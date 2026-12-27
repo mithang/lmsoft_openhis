@@ -505,6 +505,82 @@ ngoài 68 lượt này, vẫn là điều kiện promote X-21 riêng.
 | /to-chuc/nguoi-dung/[account] | Route động: mã thật từ trang danh sách cha trong cùng đợt (không bịa mã), trang chi tiết readonly có nhãn từng trường, link quay lại tới được bằng Tab và focus-visible | screenshot desktop + screenshot mobile theo tên route, post_delta=0, counts không đổi |
 | /tu-dien/loai-tu-dien | Lưới loại từ điển + SysDictionary: tìm kiếm/lọc, phân trang Trang trước/sau trả focus đúng nút (fallback nút kề), form invalid-only 0 POST | screenshot desktop + screenshot mobile theo tên route, post_delta=0, counts không đổi |
 
+## Cập nhật dot-2893 (review158 slice3b, X-21 Shell + tiêu chí screen-reader — tĩnh, không tính lượt live mới)
+
+Senior tự approve (kế hoạch respawn dot-2889): đóng residual
+Shell aside region ghi "parent" từ dot-2556 ngay trong slice
+này. `Shell.tsx`: aside `aria-label="Thanh bên quản trị
+Base HOSP"`, main `aria-label="Nội dung chính Base HOSP"`
+(giữ `id="base-hosp-main-content"` + `tabIndex={-1}`), phân
+biệt với nav `aria-label="Điều hướng chính Base HOSP"` của
+DynamicMenuNav — ba landmark complementary/navigation/main
+không trùng tên trong danh sách landmark. Skip-link giữ
+`sr-only focus:not-sr-only` tới `#base-hosp-main-content`,
+thêm `focus-visible:outline focus-visible:outline-2
+focus-visible:outline-offset-2 focus-visible:outline-teal-800`
+(WCAG 2.2 AA 2.4.7 focus visible, mẫu GOV.UK skip link).
+Khóa `tests/unit/dot2893-basehosp-review158-x21-shell.test.ts`
+(FAIL-on-base 6/7, 1 guard registry PASS).
+
+Evidence registry cập nhật theo web-checker r157:
+**138/138 lượt có evidence** = **70/138 PASS-evidence r154**
+(35 route × desktop/mobile, BUILD_ID ghi từng ô) +
+**68/138 evidence r157** (34 route × desktop/mobile, BUILD_ID
+`WTPO5TvasoCu3ZiJiMopK`: 66 lượt PASS http 200 + 2 lượt
+`/forbidden` http 403 đúng bản chất trang cấm, theo tiêu chí
+sweep http/title/overflow ngang 0/ảnh vỡ 0/console 0/h1;
+route động lấy mã thật từ trang cha). Đây **không phải PASS
+toàn bộ 138 lượt theo checklist đầy đủ dot-2883**: sweep r157
+chưa phủ probe form invalid-only/bàn phím theo họ và
+screen-reader thật. Ô registry dưới giữ nguyên trạng thái
+tại thời điểm khóa dot-2883 ("chờ web-checker r157", khóa
+test dot-2867/dot-2883); mục này là evidence r157 bổ sung —
+parent cập nhật từng ô + khóa test cũ khi xét promote.
+Slice này không login/build/live-check; Shell mới sửa tĩnh,
+cần web-checker xác nhận landmark/skip-link trên build mới.
+
+Tiêu chí kiểm screen-reader thật (điều kiện promote X-21 còn
+lại, senior tự approve; chưa chạy trong slice này): tối
+thiểu 2 tổ hợp — NVDA + Firefox hoặc Chrome trên Windows
+(desktop) và VoiceOver + Safari trên macOS hoặc iOS
+(mobile); JAWS + Chrome bổ sung nếu có bản quyền, thiếu tổ
+hợp ghi BLOCKED kèm lý do, không thay bằng đọc DOM tĩnh.
+Mẫu kiểm theo họ, mỗi họ ít nhất 1 route trên desktop và họ
+Shell/form thêm 1 route mobile: Shell/trang chủ, form
+BaseCrud, cây/menu, tablist, bảng dữ liệu, dialog/panel,
+thông báo aria-live, trang đặc biệt `/doi-mat-khau` +
+`/forbidden`. Mỗi lượt kết luận PASS/FAIL/BLOCKED kèm
+evidence: BUILD_ID, ngày giờ, phiên bản screen reader +
+trình duyệt + hệ điều hành, route, ghi chép nguyên văn
+thông báo đọc được (hoặc bản ghi), screenshot desktop/mobile
+khi kiểm kèm viewport, post_delta=0 và counts không đổi.
+
+Checklist PASS từng lượt screen-reader: danh sách landmark
+đọc đúng ba tên phân biệt "Thanh bên quản trị Base HOSP" /
+"Điều hướng chính Base HOSP" / "Nội dung chính Base HOSP",
+không landmark trùng tên; Tab đầu tiên tới skip-link, kích
+hoạt nhảy focus vào main và đọc được tiêu đề trang; thứ tự
+heading không nhảy cấp gây mất ngữ cảnh, h1 đúng trang; mục
+menu hiện tại đọc `aria-current="page"`, nhánh cây/tab đọc
+đúng trạng thái expanded/selected; mọi ô nhập đọc label +
+bắt buộc, probe invalid-only ra lỗi được đọc qua
+`aria-invalid` + `aria-describedby` trỏ đúng lỗi và focus ô
+sai đầu tiên, sửa đúng thì lỗi xóa; thông báo tải/thành
+công/lỗi đọc qua `aria-live`/`role="status"`/`role="alert"`
+mà không cướp focus; bảng đọc `caption` + header `scope`
+theo dòng/cột; dialog/panel mở đọc tiêu đề, Escape/Hủy đóng
+trả focus về nút mở (không rơi BODY). FAIL/stop: landmark
+trùng/không tên, skip-link không nhảy focus, lỗi form không
+được đọc, focus rơi BODY, hoặc bất kỳ POST ghi ngoài
+allowlist — ghi FAIL, disclose ngay; **0 POST ghi DB** thật,
+chỉ probe invalid-only/ZZFAKE đảo ngược đã allowlist như
+giao thức dot-2883.
+
+Residual: probe form/bàn phím theo họ (checklist dot-2883
+chưa phủ trong sweep r157) + screen-reader thật + xác nhận
+Shell landmark trên build chứa dot-2893 thuộc web-checker —
+X-21 giữ PARTIAL, không tự promote.
+
 ## Registry 69 route
 
 | Route | Title | Họ | Desktop | Mobile | Ghi chú |
