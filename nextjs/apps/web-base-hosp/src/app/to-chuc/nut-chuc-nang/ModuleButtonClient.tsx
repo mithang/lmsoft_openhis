@@ -686,8 +686,9 @@ export function ModuleButtonClient({
           </h2>
           <p className="mt-1 text-sm text-slate-600">
             {/* dot-2856 (review154 A404): Sửa riêng chỉ IsRoot như
-                toolbar gốc — non-root không hứa nút không tồn tại. */}
-            {isRoot
+                toolbar gốc — non-root không hứa nút không tồn tại;
+                dot-2864 fake sửa được test2 nên hint xét cả isFakeRoot. */}
+            {isRoot || (isFakeRoot && details.id === FAKE_ROOT_BUTTON_ID)
               ? 'Chế độ chỉ-đọc — bấm “Sửa” để mở biểu mẫu sửa riêng của nút này.'
               : 'Chế độ chỉ-đọc.'}
           </p>
@@ -803,6 +804,7 @@ export function ModuleButtonClient({
               ) : null}
             </label>
             <label className="flex items-center gap-2 text-sm text-slate-700">
+              <span>Tùy chọn:</span>
               <input
                 type="checkbox"
                 className="h-6 w-6 shrink-0"

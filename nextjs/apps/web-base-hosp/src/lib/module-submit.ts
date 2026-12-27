@@ -159,8 +159,21 @@ function validateModuleFamilySubmit(
   }
 
   let seenPx: number | null = null;
+  let seenPxClear = false;
   for (const key of matchingKeys(entity, 'px')) {
     const value = entity[key];
+    // dot-2864 (review155 A403): px nút null/rỗng = xóa tường
+    // minh như Form.cshtml (Ent overlay null xóa px cũ); menu
+    // giữ semantics vắng mặt cũ. Null cạnh giá trị thật mơ hồ.
+    if (
+      options.pxMin !== undefined &&
+      (value === null || (typeof value === 'string' && value.trim() === ''))
+    ) {
+      if (seenPx !== null) return 'Trường Thứ tự phải là số nguyên không âm';
+      seenPxClear = true;
+      entity[key] = null;
+      continue;
+    }
     if (typeof value === 'string' && value.trim() === '') {
       delete entity[key];
       continue;
@@ -180,8 +193,10 @@ function validateModuleFamilySubmit(
         ? 'Trường Thứ tự phải là số nguyên không âm'
         : 'Trường Thứ tự phải là số nguyên';
     }
-    if (seenPx !== null && seenPx !== px) {
-      return 'Trường Thứ tự phải là số nguyên';
+    if (seenPxClear || (seenPx !== null && seenPx !== px)) {
+      return options.pxMin !== undefined
+        ? 'Trường Thứ tự phải là số nguyên không âm'
+        : 'Trường Thứ tự phải là số nguyên';
     }
     seenPx = px;
     entity[key] = px;

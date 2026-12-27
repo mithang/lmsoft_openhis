@@ -33,8 +33,10 @@ const crud = read('src/components/BaseCrudClient.tsx');
 
 describe('dot-2856 A404 hint Sua theo gate IsRoot + nhan Tuy chon', () => {
   it('non-root khong bi hua nut Sua khong ton tai', () => {
+    // dot-2864: fake sửa được test2 (dot-2858) nên hint xét
+    // cùng điều kiện nút Sửa; non-root thường vẫn chỉ-đọc.
     expect(moduleClient).toContain(
-      "isRoot\n              ? 'Chế độ chỉ-đọc — bấm “Sửa” để mở biểu mẫu sửa riêng của nút này.'\n              : 'Chế độ chỉ-đọc.'",
+      "isRoot || (isFakeRoot && details.id === FAKE_ROOT_BUTTON_ID)\n              ? 'Chế độ chỉ-đọc — bấm “Sửa” để mở biểu mẫu sửa riêng của nút này.'\n              : 'Chế độ chỉ-đọc.'",
     );
     expect(moduleClient).toContain('Tùy chọn:');
   });

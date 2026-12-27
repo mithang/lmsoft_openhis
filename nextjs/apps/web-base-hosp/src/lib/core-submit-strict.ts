@@ -61,6 +61,7 @@ type FieldKind =
   | 'text'
   | 'code'
   | 'int'
+  | 'clearableInt'
   | 'flag'
   | 'decimal'
   | 'boolcode'
@@ -255,7 +256,10 @@ const SPECS: Record<string, ActionSpec> = {
       ['Code', 'fk', 'Mã'],
       ['UrlAddress', 'text', 'Kết nối'],
       ['Description', 'text', 'Mô tả'],
-      px,
+      // dot-2864 (review155 A403): px nút xóa được tường minh
+      // (null/rỗng -> null giữ trong entity, Ent overlay xóa
+      // px cũ như Form.cshtml post rỗng) thay vì prune vắng mặt.
+      ['px', 'clearableInt', 'Thứ tự'],
       zt,
     ],
   },
@@ -797,6 +801,9 @@ function normalizeField(kind: FieldKind, value: unknown): Normalized {
     }
     return null;
   }
+  if (kind === 'clearableInt' && (value === null || (typeof value === 'string' && value.trim() === ''))) {
+    return { comparable: '', output: null };
+  }
   if (typeof value === 'string' && value.trim() === '') {
     // Số bắt buộc explicit rỗng tier1 chặn cả khi sửa, không
     // prune thành vắng mặt giữ overlay cũ.
@@ -804,7 +811,7 @@ function normalizeField(kind: FieldKind, value: unknown): Normalized {
       ? null
       : 'absent';
   }
-  if (kind === 'int' || kind === 'posInt') {
+  if (kind === 'int' || kind === 'posInt' || kind === 'clearableInt') {
     const parsed =
       typeof value === 'number'
         ? value
