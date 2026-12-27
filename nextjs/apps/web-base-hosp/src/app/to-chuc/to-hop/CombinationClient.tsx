@@ -37,6 +37,9 @@ import {
  * chỉ xóa pzwh nên lọc cũ quay lại ở lần tìm BHYT kế tiếp).
  * dot-2923 (review163 X-21): nút mã dòng/catalog + radio lọc
  * >=44px (r162 live: 13 control <44px, nút h24, radio 24).
+ * dot-2934 (review165 slice1 X-21): radio qb/yd/wd thêm p-2.5 —
+ * h-11 w-11 trần vẫn đo 24x24 live r164; mẫu h-11 w-11 p-2.5
+ * (vai-tro/tu-dien r164 under44=0) mới đủ hộp 44x44, glyph 24px.
  */
 
 type Row = Record<string, unknown>;
@@ -473,7 +476,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
                 <input
                   type="radio"
                   aria-controls={`combination-system-grid-${tab.id}`}
-                  className="h-11 w-11 shrink-0 accent-teal-700"
+                  className="h-11 w-11 shrink-0 p-2.5 accent-teal-700"
                   name={`combination-type-${tab.id}`}
                   value={o.value}
                   checked={type === o.value}

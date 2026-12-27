@@ -30,6 +30,10 @@ import {
  * Không nút giả: action nào không khai (backend không phủ) thì không hiện nút.
  * Bảng cuộn ngang trong khung (overflow-x-auto) nên trang không tràn ngang
  * trên mobile. Cột suy từ fields khai báo; dòng rỗng hiện rỗng thật.
+ * dot-2934 (review165 slice1 X-21): mọi checkbox (chọn-tất-cả/chọn
+ * dòng/ủy quyền/cách dùng/quyền/trực/form) hộp 44x44 h-11 w-11
+ * p-2.5 thay hộp 24px đo live r164 ở thu-vien-chung; glyph giữ
+ * 24px, nhãn/aria/handler không đổi.
  */
 
 export interface BaseField {
@@ -2916,7 +2920,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 <th scope="col" className="whitespace-nowrap px-3 py-2 font-semibold">
                   <input
                     type="checkbox"
-                    className="h-6 w-6"
+                    className="h-11 w-11 shrink-0 p-2.5"
                     aria-label="Chọn tất cả bản ghi trên trang"
                     checked={allPageSelected}
                     disabled={pageIds.length === 0}
@@ -2942,7 +2946,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     <td className="whitespace-nowrap px-3 py-2">
                       <input
                         type="checkbox"
-                        className="h-6 w-6"
+                        className="h-11 w-11 shrink-0 p-2.5"
                         aria-label={`Chọn bản ghi ${identityText(row[idField])}`}
                         checked={selectedIds.includes(identityText(row[idField]))}
                         disabled={selectedIdList([identityText(row[idField])]).length !== 1}
@@ -3144,7 +3148,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 <label key={code} className="flex min-h-[44px] items-center gap-2 text-sm text-slate-700">
                   <input
                     type="checkbox"
-                    className="h-6 w-6"
+                    className="h-11 w-11 shrink-0 p-2.5"
                     checked={empSelected.includes(code)}
                     disabled={empLoading}
                     onChange={(e) => setEmpSelected(e.target.checked ? [...empSelected, code] : empSelected.filter((c) => c !== code))}
@@ -3352,7 +3356,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   <label key={o.id} className="flex min-h-[44px] items-center gap-2 text-sm text-slate-700">
                     <input
                       type="checkbox"
-                      className="h-6 w-6"
+                      className="h-11 w-11 shrink-0 p-2.5"
                       checked={dosageSelected.includes(o.value)}
                       disabled={dosageLoading}
                       onChange={(e) =>
@@ -3429,7 +3433,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   <label className="flex min-h-[44px] items-center gap-2">
                     <input
                       type="checkbox"
-                      className="h-6 w-6"
+                      className="h-11 w-11 shrink-0 p-2.5"
                       aria-label={`Chọn tất cả quyền nhóm ${g.text}`}
                       checked={g.leaves.length > 0 && pickedCount === g.leaves.length}
                       ref={(el) => {
@@ -3456,7 +3460,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                       <label key={l.id} className="flex min-h-[44px] items-center gap-2 text-sm text-slate-700">
                         <input
                           type="checkbox"
-                          className="h-6 w-6"
+                          className="h-11 w-11 shrink-0 p-2.5"
                           checked={authSelected.includes(l.id)}
                           disabled={authLoading}
                           onChange={(e) =>
@@ -3557,7 +3561,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 ) : f.name === 'zt' || f.type === 'checkbox' ? (
                   <input type="checkbox" disabled={formMode === 'details'} id={`${datalistIdPrefix}-field-${f.name}`} aria-invalid={fieldError?.name === f.name ? true : undefined} aria-describedby={fieldError?.name === f.name ? `${datalistIdPrefix}-field-${f.name}-error` : undefined}
                     checked={(form[f.name] ?? f.defaultValue ?? (f.name === 'zt' ? '1' : '0')) === '1' || form[f.name] === 'true'}
-                    onChange={(e) => { clearFieldError(f.name); setForm({ ...form, [f.name]: e.target.checked ? '1' : '0' }); }} className="h-6 w-6" />
+                    onChange={(e) => { clearFieldError(f.name); setForm({ ...form, [f.name]: e.target.checked ? '1' : '0' }); }} className="h-11 w-11 shrink-0 p-2.5" />
                 ) : f.type === 'select' ? (
                   <select
                     disabled={formMode === 'details'}
@@ -3767,7 +3771,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     <label key={d.id} className="flex min-h-[44px] items-center gap-2 text-sm text-slate-700">
                       <input
                         type="checkbox"
-                        className="h-6 w-6"
+                        className="h-11 w-11 shrink-0 p-2.5"
                         checked={dutySelected.includes(d.id)}
                         onChange={(e) =>
                           setDutySelected(
