@@ -8,6 +8,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using StackExchange.Redis;
 
 namespace Newtouch.HIS.Base.HOSP.API.Envelope
 {
@@ -39,12 +40,25 @@ namespace Newtouch.HIS.Base.HOSP.API.Envelope
     ///   Timestamp + nonce + SHA-256 payload hiệu lực (bỏ khóa
     ///   envelope cấp ngoài, JSON ổn định đúng ngữ nghĩa
     ///   JSON.stringify phía ký), so sánh FixedTimeEquals.
-    /// - Replay: nonce 128-bit dedupe trong cửa sổ (cache trong
-    ///   process, hết hạn cuối cửa sổ ±5 phút; chỉ envelope chữ ký
-    ///   đúng mới tiêu nonce). Retry token-hết-hạn của BFF dựng
-    ///   envelope/nonce mới nên không bị chặn. Multi-instance:
-    ///   dedupe chưa share qua Redis — residual vận hành, cửa sổ
-    ///   ±5 phút + ràng action/payload vẫn chặn replay chéo.
+    /// - Replay: nonce 128-bit dedupe trong cửa sổ (hết hạn cuối
+    ///   cửa sổ ±5 phút; chỉ envelope chữ ký đúng mới tiêu nonce).
+    ///   Retry token-hết-hạn/transport của BFF dựng envelope/nonce
+    ///   mới nên không bị chặn.
+    /// - dot-2890 (review158 slice4, X-04/X-09): dual-secret
+    ///   window + nonce store Redis multi-instance. Signer BFF chỉ
+    ///   ký secret hiện tại; verifier chấp nhận hiện tại +
+    ///   BFF_SESSION_SECRET_PREVIOUS hợp lệ (>=32, khác hiện tại)
+    ///   trong cửa sổ rotation — PREVIOUS đặt mà hỏng/trùng/thiếu
+    ///   hiện tại là lỗi cấu hình từ chối hết, không âm thầm bỏ
+    ///   qua. Nonce: Redis atomic SET NX + TTL tới cuối cửa sổ
+    ///   (env IDENTITY_NONCE_REDIS_CONNECTION, fallback
+    ///   RedisConfig__Connection launcher 5333 đã đặt; sentinel
+    ///   "off" tắt tường minh) — Redis đã cấu hình mà lỗi thì từ
+    ///   chối, không lùi in-process (replay chéo instance không
+    ///   mở lại khi Redis chết); Production có secret mà không có
+    ///   Redis nonce store thì từ chối; ngoài production không
+    ///   Redis giữ dedupe in-process staged/dev. Connection
+    ///   string/secret không bao giờ ghi log/echo.
     /// - dot-2875 (review156): cùng verifier áp cho hai đường
     ///   ngoài /api/Base của web-base-hosp — MedicineSupplier/Query
     ///   (action ràng "MedicineSupplier.Query") và
@@ -86,6 +100,13 @@ namespace Newtouch.HIS.Base.HOSP.API.Envelope
         private static readonly ConcurrentDictionary<string, DateTimeOffset> SeenNonces =
             new ConcurrentDictionary<string, DateTimeOffset>();
 
+        // dot-2890: multiplexer Redis nonce dùng chung, cache theo
+        // connection string (đổi env cần restart tiến trình như
+        // mọi env secret — quy trình rotation ở registry).
+        private static readonly object RedisLock = new object();
+        private static string _redisConnection;
+        private static ConnectionMultiplexer _redisMux;
+
         public static Result Verify(string rawJson, string action, bool isProduction)
             => Verify(rawJson, action, isProduction, DateTimeOffset.UtcNow, out _, out _);
 
@@ -109,14 +130,29 @@ namespace Newtouch.HIS.Base.HOSP.API.Envelope
         {
             verifiedOrganizeId = null;
             verifiedUserCode = null;
+            var production = isProduction || EnvIsProduction();
             var secret = Environment.GetEnvironmentVariable("BFF_SESSION_SECRET")?.Trim();
-            if (string.IsNullOrEmpty(secret))
+            var previous = Environment
+                .GetEnvironmentVariable("BFF_SESSION_SECRET_PREVIOUS")?.Trim();
+            if (string.IsNullOrEmpty(secret) && string.IsNullOrEmpty(previous))
             {
-                return isProduction || EnvIsProduction()
-                    ? Result.Rejected
-                    : Result.AllowedStaged;
+                return production ? Result.Rejected : Result.AllowedStaged;
             }
-            if (secret.Length < SecretMinLength) return Result.Rejected;
+            // dot-2890: có PREVIOUS mà thiếu/hỏng hiện tại, hoặc
+            // PREVIOUS hỏng/trùng hiện tại = lỗi cấu hình, từ chối
+            // hết (kể cả non-production) thay vì staged/bỏ qua.
+            if (string.IsNullOrEmpty(secret)
+                || secret.Length < SecretMinLength)
+            {
+                return Result.Rejected;
+            }
+            var secrets = new List<string> { secret };
+            if (!string.IsNullOrEmpty(previous))
+            {
+                if (previous.Length < SecretMinLength || previous == secret)
+                    return Result.Rejected;
+                secrets.Add(previous);
+            }
             if (string.IsNullOrEmpty(rawJson) || action == null) return Result.Rejected;
 
             List<KeyValuePair<string, JToken>> fields;
@@ -190,18 +226,30 @@ namespace Newtouch.HIS.Base.HOSP.API.Envelope
             // Độ dài tiền tố là số đơn vị UTF-16 cả hai phía
             // (JS string.length == C# string.Length).
             var canonicalText = string.Join("|", parts.Select(p => p.Length + ":" + p));
-            string expected;
-            using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret)))
-            {
-                expected = Base64Url(hmac.ComputeHash(Encoding.UTF8.GetBytes(canonicalText)));
-            }
+            // dot-2890: so hằng thời gian với từng secret ứng viên
+            // (hiện tại + PREVIOUS), không dừng sớm theo vị trí
+            // khớp để không lộ secret nào đã ký qua timing.
             var a = Encoding.UTF8.GetBytes(sig);
-            var b = Encoding.UTF8.GetBytes(expected);
-            if (a.Length != b.Length || !CryptographicOperations.FixedTimeEquals(a, b))
-                return Result.Rejected;
+            var matched = false;
+            foreach (var candidate in secrets)
+            {
+                string expected;
+                using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(candidate)))
+                {
+                    expected = Base64Url(
+                        hmac.ComputeHash(Encoding.UTF8.GetBytes(canonicalText)));
+                }
+                var b = Encoding.UTF8.GetBytes(expected);
+                if (a.Length == b.Length
+                    && CryptographicOperations.FixedTimeEquals(a, b))
+                {
+                    matched = true;
+                }
+            }
+            if (!matched) return Result.Rejected;
 
             // Chỉ chữ ký đúng mới tiêu nonce (chống đốt nonce giả).
-            if (!TryConsumeNonce(nonce, tsInstant + MaxSkew, utcNow))
+            if (!TryConsumeNonce(nonce, tsInstant + MaxSkew, utcNow, production))
                 return Result.Rejected;
             verifiedOrganizeId = organizeId;
             verifiedUserCode = userCode;
@@ -223,7 +271,83 @@ namespace Newtouch.HIS.Base.HOSP.API.Envelope
             return false;
         }
 
+        /// <summary>dot-2890: tiêu nonce đúng một lần trên mọi
+        /// instance. Có Redis (env riêng hoặc RedisConfig__Connection
+        /// của launcher) thì SET NX + TTL là nguồn sự thật duy nhất;
+        /// lỗi Redis = từ chối, không lùi in-process. Production
+        /// không Redis = từ chối (multi-instance không chứng minh
+        /// được dedupe); ngoài production không Redis = in-process
+        /// staged/dev như dot-2866. Sentinel "off"/"none" ở env
+        /// riêng tắt Redis tường minh (dev/test).</summary>
         private static bool TryConsumeNonce(
+            string nonce, DateTimeOffset expiry, DateTimeOffset utcNow,
+            bool production)
+        {
+            var ttl = expiry - utcNow;
+            if (ttl <= TimeSpan.Zero) return false;
+            var connection = Environment
+                .GetEnvironmentVariable("IDENTITY_NONCE_REDIS_CONNECTION")
+                ?.Trim();
+            if (string.Equals(connection, "off", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(connection, "none", StringComparison.OrdinalIgnoreCase))
+            {
+                connection = null;
+            }
+            else if (string.IsNullOrEmpty(connection))
+            {
+                connection = Environment
+                    .GetEnvironmentVariable("RedisConfig__Connection")?.Trim();
+            }
+            if (string.IsNullOrEmpty(connection))
+            {
+                if (production) return false;
+                return TryConsumeNonceInProcess(nonce, expiry, utcNow);
+            }
+            try
+            {
+                var db = RedisDb(connection);
+                if (db == null) return false;
+                // Hash nonce làm khóa: Redis không giữ nonce thô,
+                // prefix tách namespace khỏi token/session key.
+                var key = "ohis:identity-nonce:base-hosp:v2:"
+                    + Sha256Hex(nonce);
+                return db.StringSet(key, "1", ttl, When.NotExists);
+            }
+            catch
+            {
+                // Redis đã cấu hình mà không tới được/lỗi auth/parse:
+                // fail-closed, không echo connection string ra đâu.
+                return false;
+            }
+        }
+
+        private static IDatabase RedisDb(string connection)
+        {
+            lock (RedisLock)
+            {
+                if (_redisMux == null || _redisConnection != connection)
+                {
+                    var options = ConfigurationOptions.Parse(connection);
+                    // Không treo request theo timeout mặc định 5s của
+                    // StackExchange khi Redis chết; lỗi nhanh để
+                    // fail-closed. AbortOnConnectFail=false để mux
+                    // tự nối lại khi Redis hồi, lệnh lúc mất nối ném
+                    // exception và bị từ chối ở caller.
+                    options.AbortOnConnectFail = false;
+                    options.ConnectTimeout = Math.Min(options.ConnectTimeout, 2000);
+                    options.SyncTimeout = Math.Min(options.SyncTimeout, 2000);
+                    options.AsyncTimeout = Math.Min(options.AsyncTimeout, 2000);
+                    var mux = ConnectionMultiplexer.Connect(options);
+                    var old = _redisMux;
+                    _redisMux = mux;
+                    _redisConnection = connection;
+                    old?.Dispose();
+                }
+                return _redisMux.GetDatabase();
+            }
+        }
+
+        private static bool TryConsumeNonceInProcess(
             string nonce, DateTimeOffset expiry, DateTimeOffset utcNow)
         {
             if (SeenNonces.Count >= MaxNonceCache)
@@ -234,7 +358,13 @@ namespace Newtouch.HIS.Base.HOSP.API.Envelope
                 }
                 if (SeenNonces.Count >= MaxNonceCache) return false;
             }
-            return SeenNonces.TryAdd(nonce, expiry);
+            if (SeenNonces.TryAdd(nonce, expiry)) return true;
+            // Mục cũ đã hết hạn (nonce tái dùng sau cửa sổ — thực tế
+            // timestamp cũng hết hạn nên không tới đây) thì thay thế
+            // nguyên tử thay vì khóa nonce vĩnh viễn trong process.
+            return SeenNonces.TryGetValue(nonce, out var oldExpiry)
+                && oldExpiry <= utcNow
+                && SeenNonces.TryUpdate(nonce, expiry, oldExpiry);
         }
 
         /// <summary>Parse cấp ngoài giữ nguyên thứ tự/trùng khóa;

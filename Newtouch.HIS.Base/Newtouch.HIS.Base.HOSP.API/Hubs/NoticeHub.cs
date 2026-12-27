@@ -117,17 +117,30 @@ namespace Newtouch.HIS.Base.HOSP.API.Hubs
             }
 
             var secret = Environment.GetEnvironmentVariable("NOTICE_HUB_TICKET_SECRET")?.Trim();
-            if (string.IsNullOrEmpty(secret))
+            // dot-2890 (review158 X-04/X-09): dual-secret window
+            // rotation — BFF mint chi ky secret hien tai, hub chap
+            // nhan hien tai + NOTICE_HUB_TICKET_SECRET_PREVIOUS hop
+            // le (>=32, khac hien tai) trong cua so chuyen doi.
+            // PREVIOUS dat ma hong/trung/thieu hien tai la loi cau
+            // hinh tu choi het, khong staged/am tham bo qua.
+            var previous = Environment
+                .GetEnvironmentVariable("NOTICE_HUB_TICKET_SECRET_PREVIOUS")?.Trim();
+            if (string.IsNullOrEmpty(secret) && string.IsNullOrEmpty(previous))
             {
                 // Staged: chua dat secret thi legacy, identity
                 // canonical o tren van fail-closed. Production
                 // phai dat env nay cung BFF_SESSION_SECRET.
                 return (orgId, usercode, appId);
             }
-            if (secret.Length < 32)
+            if (string.IsNullOrEmpty(secret) || secret.Length < 32
+                || (!string.IsNullOrEmpty(previous)
+                    && (previous.Length < 32 || previous == secret)))
             {
                 throw new HubException("Hub thông báo chưa cấu hình đúng");
             }
+            var secrets = string.IsNullOrEmpty(previous)
+                ? new[] { secret }
+                : new[] { secret, previous };
 
             var ticket = Q("hubticket");
             var parts = ticket?.Split('.');
@@ -146,15 +159,26 @@ namespace Newtouch.HIS.Base.HOSP.API.Hubs
             }
             var payloadParts = new[] { TicketDomain, orgId, usercode, appId, parts[1], parts[2] };
             var canonical = string.Join("|", payloadParts.Select(p => p.Length + ":" + p));
-            using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret)))
+            // dot-2890: so hang thoi gian tung secret ung vien,
+            // khong dung som theo vi tri khop.
+            var a = Encoding.UTF8.GetBytes(parts[3]);
+            var matched = false;
+            foreach (var candidate in secrets)
             {
-                var expected = Base64Url(hmac.ComputeHash(Encoding.UTF8.GetBytes(canonical)));
-                var a = Encoding.UTF8.GetBytes(parts[3]);
-                var b = Encoding.UTF8.GetBytes(expected);
-                if (a.Length != b.Length || !CryptographicOperations.FixedTimeEquals(a, b))
+                using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(candidate)))
                 {
-                    throw new HubException("Thiếu thông tin kết nối hub thông báo");
+                    var expected = Base64Url(hmac.ComputeHash(Encoding.UTF8.GetBytes(canonical)));
+                    var b = Encoding.UTF8.GetBytes(expected);
+                    if (a.Length == b.Length
+                        && CryptographicOperations.FixedTimeEquals(a, b))
+                    {
+                        matched = true;
+                    }
                 }
+            }
+            if (!matched)
+            {
+                throw new HubException("Thiếu thông tin kết nối hub thông báo");
             }
             return (orgId, usercode, appId);
         }
