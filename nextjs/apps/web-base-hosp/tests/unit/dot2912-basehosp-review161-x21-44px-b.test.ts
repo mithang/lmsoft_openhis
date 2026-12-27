@@ -94,24 +94,14 @@ describe('dot2912 X-21 vùng bấm 44px nửa N-Z', () => {
     expect(userTree).toContain('aria-expanded={dialogOpen}');
   });
 
-  it('residual toàn portal 61/16 -> 33 instance/9 file, toàn bộ A-M của slice2', () => {
+  it('residual toàn portal 61/16 -> 0 instance/0 file sau khi merge cả A-M (dot-2907)', () => {
     const residual: Record<string, number> = {};
     for (const file of tsxFiles(join(root, 'src'))) {
       const hits = readFileSync(file, 'utf8').match(under44)?.length ?? 0;
       if (hits > 0) residual[basename(file)] = hits;
     }
-    expect(residual).toEqual({
-      'AgriSelectClient.tsx': 2,
-      'AntibioticTypeClient.tsx': 3,
-      'ApplicationOrganizeAuth.tsx': 6,
-      'CombinationClient.tsx': 5,
-      'CommonLibraryTabs.tsx': 2,
-      'GzybCatalogueClient.tsx': 3,
-      'ItemsDataByType.tsx': 3,
-      'MedicineBhytClient.tsx': 2,
-      'ModuleButtonClient.tsx': 7,
-    });
-    expect(Object.values(residual).reduce((a, b) => a + b, 0)).toBe(33);
+    expect(residual).toEqual({});
+    expect(Object.values(residual).reduce((a, b) => a + b, 0)).toBe(0);
   });
 
   it('registry docs ghi dot-2912 + residual 33/9, X-21 giữ PARTIAL', () => {

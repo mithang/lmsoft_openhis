@@ -49,10 +49,10 @@ describe('dot2901 X-21 vùng bấm 44px họ vai trò', () => {
     expect(role.match(/min-h-\[44px\] items-center rounded-md border border-slate-300 px-3 py-1\.5/g)?.length).toBeGreaterThanOrEqual(5);
   });
 
-  // dot-2912 (review161 slice3b) nâng tiếp 28 instance N-Z:
-  // residual hiện hành 33/9 (toàn bộ A-M), khóa chi tiết ở
-  // dot2912-basehosp-review161-x21-44px-b.test.ts.
-  it('residual toàn portal giảm 90 -> 61 (dot-2901) -> 33 instance/9 file (dot-2912)', () => {
+  // dot-2907 (A-M 33) + dot-2912 (N-Z 28) đã merge cả hai nửa:
+  // residual hiện hành 0/0, khóa chi tiết ở
+  // dot2914-basehosp-review162-x21-residual0.test.ts.
+  it('residual toàn portal giảm 90 -> 61 (dot-2901) -> 0 instance/0 file (dot-2907+dot-2912)', () => {
     let instances = 0;
     let files = 0;
     for (const file of tsxFiles(join(root, 'src'))) {
@@ -60,8 +60,8 @@ describe('dot2901 X-21 vùng bấm 44px họ vai trò', () => {
       if (hits > 0) files += 1;
       instances += hits;
     }
-    expect(instances).toBe(33);
-    expect(files).toBe(9);
+    expect(instances).toBe(0);
+    expect(files).toBe(0);
   });
 
   it('registry docs ghi dot-2901 + residual 61/16, X-21 giữ PARTIAL', () => {

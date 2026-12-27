@@ -58,7 +58,7 @@ describe('dot2907 X-21 vùng bấm 44px họ file A-M', () => {
     },
   );
 
-  it('tổng A-M đúng 33 instance, residual toàn portal còn 28/7 file N-Z', () => {
+  it('tổng A-M đúng 33 instance, residual toàn portal 0/0 sau khi merge cả N-Z (dot-2912)', () => {
     expect(aToM.reduce((sum, [, n]) => sum + n, 0)).toBe(33);
     let instances = 0;
     const files: string[] = [];
@@ -67,16 +67,8 @@ describe('dot2907 X-21 vùng bấm 44px họ file A-M', () => {
       if (hits > 0) files.push(basename(file));
       instances += hits;
     }
-    expect(instances).toBe(28);
-    expect(files.sort()).toEqual([
-      'OrganizeLookup.tsx',
-      'PermissionTreeClient.tsx',
-      'ProductUnitSelectClient.tsx',
-      'ProjectMxClient.tsx',
-      'ReportClient.tsx',
-      'UserSelectorTree.tsx',
-      'WardHeadSelectClient.tsx',
-    ]);
+    expect(instances).toBe(0);
+    expect(files.sort()).toEqual([]);
   });
 
   it('registry docs ghi dot-2907 A-M 33 + residual N-Z 28/7, X-21 giữ PARTIAL', () => {

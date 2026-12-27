@@ -684,6 +684,26 @@ trò ≥44px desktop + mobile khi kiểm live; khóa
 X-21 giữ PARTIAL tới khi residual 61 đóng + live
 keyboard/aria-tree + screen-reader thật/parent quyết (b).
 
+### Cập nhật dot-2907 (review161 slice2, tĩnh — không tính lượt live)
+
+Nửa A-M của residual 61 (chia disjoint theo chữ cái đầu
+basename với slice3b N-Z, mẫu dot-2901, an toàn layout như
+trên): AgriSelectClient 2 + AntibioticTypeClient 3 +
+ApplicationOrganizeAuth 6 + CombinationClient 5 +
+CommonLibraryTabs 2 + GzybCatalogueClient 3 +
+ItemsDataByType 3 + MedicineBhytClient 2 +
+ModuleButtonClient 7 = **33 instance/9 file A-M**
+`min-h-[36|40px]` -> `min-h-[44px]`. Residual 44px toàn
+portal sau riêng nửa này: 61/16 -> **28 instance/7 file**,
+toàn bộ N-Z (OrganizeLookup, PermissionTreeClient,
+ProductUnitSelectClient, ProjectMxClient, ReportClient,
+UserSelectorTree, WardHeadSelectClient) — slice3b xử lý,
+slice này không đụng. Web-checker đo boundingBox 9 file A-M
+≥44px desktop + mobile khi kiểm live; khóa
+`tests/unit/dot2907-basehosp-review161-x21-44px-a.test.ts`.
+X-21 giữ PARTIAL tới khi residual đóng + live
+keyboard/aria-tree + screen-reader thật/parent quyết (b).
+
 ### Cập nhật dot-2912 (review161 slice3b, tĩnh — không tính lượt live)
 
 Nửa N-Z của residual 61 (mẫu dot-2901, an toàn layout như
@@ -707,6 +727,28 @@ khi kiểm live; khóa
 `tests/unit/dot2912-basehosp-review161-x21-44px-b.test.ts`.
 X-21 giữ PARTIAL tới khi residual 33 đóng + live
 keyboard/aria-tree + screen-reader thật/parent quyết (b).
+
+### Cập nhật dot-2914 (review162 slice1, tĩnh — không tính lượt live)
+
+Cả hai nửa A-M (dot-2907, 33 instance) và N-Z (dot-2912,
+28 instance) đã merge; đo lại toàn bộ `src/**/*.tsx` theo
+đúng mẫu số cũ `min-h/min-w-[30..43px]`: residual 44px
+toàn portal **0 instance/0 file** (chuỗi 109 -> 90
+dot-2896 -> 61 dot-2901 -> 0 dot-2907+dot-2912; tổng
+`min-h-[44px]` trong src là 166 instance). Ba test
+dot2901/dot2907/dot2912 cập nhật assertion residual stale
+(33/9, 28/7, 33/9) về 0/0, số lịch sử từng bước giữ nguyên
+ở các mục trên. Ngoài mẫu số 30..43px còn đúng 3 link chữ
+gạch chân inline `min-h-[24px]` (AntibioticTypeClient 1,
+CombinationClient 2) + checkbox/nút cây `h-6 w-6` đã ghi ở
+dot-2901/dot-2912 — không tuyên bố mọi vùng bấm ≥44px;
+24px là mức tối thiểu WCAG 2.5.8 (AA) cho target không
+inline, web-checker đo boundingBox thật + parent quyết có
+nâng link inline lên 44px hay không. Khóa
+`tests/unit/dot2914-basehosp-review162-x21-residual0.test.ts`.
+X-21 giữ PARTIAL tới khi live boundingBox/keyboard/aria-tree
+chạy thật + screen-reader thật/parent quyết (b) — residual
+tĩnh 0/0 không tự promote.
 
 ## Registry 69 route
 
