@@ -907,6 +907,117 @@ tự quyết (b), không tự promote. Khóa
 (138 ô registry + residual 4 checkbox r164 + cổng promote +
 BLOCKED). X-21 giữ PARTIAL.
 
+## Cập nhật dot-2951 (review166 slice4b, đồng bộ evidence r165 — chỉ docs/test)
+
+Quy trình 6 bước, senior tự approve: Planning (đồng bộ
+registry/checklist với evidence web-checker r165 đã có, respawn
+dot-2946 blocked execution-risk — worktree wt-2946 giữ nguyên
+không đụng; chỉ docs/test, không sửa `src`, không chạy live
+mới) → Review (đối chiếu report
+`verify-r165-rebuild-webcheck-report.md` với git log tại base
+`cb6fb5c79`; build r165 là integration cherry-pick
+dot-2934+dot-2937+dot-2939+dot-2938 trên base `4144ac0a8`,
+BUILD_ID `px1MTq-cvDQfRdgHM_p3X`, rebuild PASS) → Development
+(mục này + mục I checklist promote + test khóa dot2951) →
+Testing (targeted vitest + eslint file test mới) → Review
+(residual/BLOCKED ghi trung thực dưới) → Publishing (commit
+local, parent xét promote — worker không tự promote, không
+merge/push/xóa MVC/deploy/login).
+
+Registry giữ nguyên **138 ô = 70/138 PASS-evidence r154 +
+68/138 evidence r157** (ô bảng dưới vẫn ghi trạng thái tại thời
+điểm khóa dot-2883; parent cập nhật từng ô khi xét promote).
+Sweep r165 chỉ phủ 35 route duy nhất × 2 viewport nên
+không thay thế 138 ô registry, không suy PASS 34 route còn lại.
+
+Evidence r165 (integration build trên, staging 3533): sweep
+boundingBox 35 route **vẫn còn 4 control <44px/viewport trên
+2/35 route, không đổi so r164** (33/35 route sạch, overflow
+ngang 0, aria_empty 0/35 route), giống hệt desktop 1440x900 +
+mobile 390x844: route `/to-chuc/to-hop` 3 radio 24x24
+`qb`/`yd`/`wd` (r164 ghi checkbox, r165 đính chính là radio)
+và route `/he-thong/thu-vien-chung` 1 checkbox select-all
+24x24 (disabled, effective cũng 24). Harness dot-2938 khớp độc
+lập: 35/35 route ok, totalUnder44=4, checkboxTotal=33,
+under44Effective=1, overflowRoutes=[], rc=1 FAIL đúng.
+
+Root cause đã tách biến: dot-2934 gắn class `h-11 w-11 p-2.5`
+không hiệu quả live vì globals.css `@layer base`
+`input[type='checkbox'],input[type='radio']{width/height:1.5rem}`
+— Tailwind flatten layer vào CSS build, selector
+element+attribute specificity 0-1-1 thắng utility `.h-11/.w-11`
+0-1-0 bất kể thứ tự; fixture Firefox không login đo 24x24
+computed 24px, inline 44px đo 44x44. Checkbox đạt 44 thật ở
+nguoi-dung (11) + nhan-vien (18) nhờ wrapper arbitrary variant
+specificity cao hơn. Fix đề xuất cho slice r166 (không thuộc
+slice docs/test này): globals đổi sang
+`:where(input[type='checkbox'],input[type='radio'])`
+(specificity 0, utility thắng, mặc định vẫn 24) hoặc loại trừ
+`.h-11` như mẫu `button:not(.h-6)`, kèm targeted khóa
+CSS/specificity, rà ConsultClient checkbox thiếu `p-2.5` —
+sửa class thêm nữa không có tác dụng nếu chưa sửa globals.
+
+Dialog/keyboard r165 PASS: dialog UserSelector desktop+mobile
+(opener `aria-haspopup=dialog`, Enter mở `role="dialog"`
+aria-labelledby, focus trong dialog, gợi ý Home/End hiện;
+keyboard dot-2937: 7 checkbox, ArrowDown 0→1, End →6, Home
+→0, ArrowUp kẹp 0, checked không đổi vì chỉ focus không
+toggle, Escape đóng trả focus nút mở `aria-expanded=false`,
+**0 control <44px trong dialog**, post_delta=0). Lưu ý trung
+thực: harness dialog check lỗi `opener.first.focus is not a
+function` cả 2 viewport nên dialogUnder44=0 của harness là
+chưa đo — evidence dialog lấy từ driver python + ảnh, r166
+phải sửa `opener.first()` + chờ cây dialog tải rồi đo thật.
+Keyboard tree `/tu-dien` (72 treeitem, ArrowDown/Up, Home/End)
++ ariaSnapshot sweep 35 route 0 control name rỗng PASS mẫu;
+36 họ PASS desktop+mobile (36/36 http200 + title khớp, console
+0, ảnh vỡ 0, overflow 0), session restart adopt + idle ~12
+phút PASS, POST chỉ ZZFAKE đảo ngược, counts 22 bảng không
+đổi.
+
+### Cổng promote X-21 vòng 166 (parent/web-checker đóng)
+
+X-21 chỉ là ứng viên promote khi đủ cả, theo thứ tự: (1) slice
+sửa globals specificity (`:where(...)` hoặc `not(.h-11)`) +
+targeted khóa CSS/specificity PASS, rà ConsultClient thiếu
+`p-2.5`, parent union stale dot2923/dot2925 khi merge; (2)
+rebuild build chứa sửa đó + web-checker re-sweep live
+boundingBox **under44=0 cả 2 viewport** (desktop 1440x900 +
+mobile 390x844, 35 route duy nhất, loại sr-only, kể cả
+select-all effective) kèm **dialog đo thật** (harness sửa
+`opener.first()`, chờ cây dialog, 0 control <44px trong dialog
+đo bằng boundingBox thật, không lấy số chưa đo) và
+overflow ngang 0; (3) dialog/keyboard/ariaSnapshot PASS lại
+trên build mới (dialog trap/Escape trả focus nút mở, tree
+Arrow/Home/End,
+ariaSnapshot 0 control name rỗng, 3 landmark phân biệt tên,
+skip-link nhảy focus `#base-hosp-main-content`, probe form
+invalid-only theo họ, post_delta=0, counts không đổi) + **36
+họ PASS + session restart/idle PASS** không bị đá về login;
+(4) screen-reader thật D(a) hoặc quyết định parent D(b) ghi văn
+bản (mục BLOCKED dưới); (5) parent verify evidence rồi mới
+promote trong ma trận và cập nhật 68 ô registry. Thiếu một
+cổng thì X-21 giữ PARTIAL, ma trận giữ **459/461 mục** (còn
+X-21 + X-34; X-34 chỉ đóng khi xóa Web MVC sau 461/461,
+parent quyết).
+
+**Screen-reader thật BLOCKED trong VM** (kiểm lại 2026-12-28:
+không có NVDA, không có VoiceOver, không có Orca/espeak).
+AriaSnapshot + keyboard là bằng chứng name/role/state thay thế
+một phần, **không phải PASS screen-reader**; không kiểm được
+giọng đọc + phát âm tiếng Việt, browse-mode/virtual cursor,
+rotor/landmark navigation của AT thật, thời điểm thông báo
+aria-live khi AT đọc, trải nghiệm VoiceOver mobile. Promote
+cần thêm một trong hai: (a) chạy thật NVDA + Firefox/Chrome
+trên Windows và VoiceOver + Safari trên macOS/iOS theo tiêu
+chí dot-2893, hoặc (b) parent quyết định tiêu chí thay thế
+aria-tree + keyboard là đủ và ghi quyết định — worker không
+tự quyết (b), không tự promote. Khóa
+`tests/unit/dot2951-basehosp-review166-x21-registry.test.ts`
+(138 ô registry + residual 4/viewport specificity r165 +
+dialog/keyboard PASS + cổng promote r166 + BLOCKED). X-21 giữ
+PARTIAL.
+
 ## Registry 69 route
 
 | Route | Title | Họ | Desktop | Mobile | Ghi chú |
