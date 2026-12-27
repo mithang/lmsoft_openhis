@@ -330,6 +330,32 @@ live: registry dưới vẫn 0/136 đã ghi nhận theo route, X-21 giữ
 PARTIAL tới khi web-checker phủ 136/136 + Shell aside
 (parent) + screen-reader.
 
+## Cập nhật dot-2860 (review154 slice5, tĩnh — không tính lượt live)
+
+Họ focus form ghi đã đóng 7/7 bề mặt ở dot-2849 (review152);
+residual đo được còn lại là bề mặt ghi mới
+AdminResetPasswordClient (dot-2854 review153, sau dot-2849
+nên chưa vào mẫu số nào). Đếm lại aria-invalid triage: 42
+file tsx có input/select/textarea, 18 có aria-invalid, 23
+phân loại chỉ tìm kiếm/lọc/chọn (dot-2628/2632), 1 chưa
+triage là AdminReset. Nay đóng trọn tĩnh: 2 ô bắt buộc
+aria-required + lỗi inline + aria-invalid/
+aria-describedby có điều kiện + focus ô sai đầu tiên; 4/4
+nút khóa vì prerequisite (Sinh/Hiện-Ẩn/Xóa/Đặt lại) mở khóa
+chỉ disabled khi busy, bấm khi thiếu thì lỗi inline,
+confirm/POST fail-closed; nút Đặt lại pending focus armed
+theo busy chỉ trả khi BODY (gốc -> Sinh -> panel
+tabIndex={-1} aria-busy); announcer sr-only thường trực báo
+sinh/xóa mật khẩu tạm, không đọc mật khẩu; Hiện/Ẩn
+aria-label ngữ cảnh. Mẫu số con: triage 18/42 + 23 phân
+loại + 1 chưa triage -> 19/42 + 23 phân loại, 0 chưa
+triage; nút khóa prerequisite 4/4 -> 0/4; focus chu kỳ bề
+mặt mới 0/1 -> 1/1; announcer sinh/xóa 0/2 -> 2/2 (khóa
+test dot-2860, FAIL-on-base 7/7). Đây là sửa tĩnh,
+**không** phải lượt kiểm live: registry dưới vẫn 0/136 đã
+ghi nhận theo route, X-21 giữ PARTIAL tới khi web-checker
+phủ 136/136 + Shell aside (parent) + screen-reader.
+
 ## Registry 68 route
 
 | Route | Title | Họ | Desktop | Mobile | Ghi chú |

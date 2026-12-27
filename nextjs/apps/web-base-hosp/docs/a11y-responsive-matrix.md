@@ -630,6 +630,23 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   (FAIL-on-base 6/6). Residual: Shell aside region (parent),
   registry live vẫn 0/136 + screen-reader thật thuộc
   web-checker — X-21 giữ PARTIAL, không tự promote.
+- Cập nhật dot-2860 (review154 slice5, X-21 bề mặt ghi mới
+  AdminResetPasswordClient dot-2854): đếm lại triage 42 file
+  form, 18 aria-invalid + 23 phân loại tìm kiếm/lọc/chọn + 1
+  chưa triage (AdminReset) -> 19/42 + 23 phân loại, 0 chưa
+  triage; 2 ô bắt buộc aria-required/lỗi inline
+  aria-invalid/describedby/focus ô sai đầu tiên; 4/4 nút
+  khóa prerequisite (Sinh/Hiện-Ẩn/Xóa/Đặt lại) mở khóa chỉ
+  disabled khi busy, thiếu prerequisite lỗi inline,
+  confirm/POST fail-closed; pending focus armed theo busy
+  chỉ trả khi BODY, panel tabIndex={-1} aria-busy; announcer
+  thường trực báo sinh/xóa mật khẩu tạm (không đọc mật
+  khẩu), Hiện/Ẩn aria-label ngữ cảnh (GOV.UK/APG, tiền lệ
+  dot-2805/2849). Khóa
+  `tests/unit/dot2860-basehosp-review154-x21-admin-reset.test.ts`
+  (FAIL-on-base 7/7). Residual: Shell aside region (parent),
+  registry live vẫn 0/136 + screen-reader thật thuộc
+  web-checker — X-21 giữ PARTIAL, không tự promote.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).
