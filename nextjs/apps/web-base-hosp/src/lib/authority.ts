@@ -7,6 +7,7 @@ import {
 import { baseApiUrl } from './env';
 import {
   FAKE_ROOT_AUTH_ACTIONS,
+  FAKE_ROOT_FORM_ACTIONS,
   fakeRootWriteScopeDecision,
   isSeededFakeRootOperator,
 } from './module-button-isroot-fake';
@@ -167,7 +168,8 @@ async function enrichAuthority(
  * marker seed + env demo HIS_DEMO_FAKE_ISROOT='1', xem
  * module-button-isroot-fake.ts). Không truyền action (page
  * ModuleButton, A346 callerIsRoot) = root thật duy nhất như cũ
- * — fake không thành root toàn cục, không Submit/Delete, không
+ * — fake không thành root toàn cục, không tạo/xóa nút (dot-2858
+ * chỉ sửa form test2 ghim danh tính), không
  * bỏ qua chặn reset tài khoản IsRoot, không admin.
  */
 export interface RootAuthorityOptions {
@@ -182,7 +184,12 @@ function isFakeRootDemoForAction(
   options?: RootAuthorityOptions,
 ): boolean {
   if (!options?.action) return false;
-  if (!(FAKE_ROOT_AUTH_ACTIONS as readonly string[]).includes(options.action)) {
+  // dot-2858 (A403): thêm SubmitForm sửa đúng test2 ghim danh
+  // tính; DeleteForm/tạo mới vẫn ngoài grant fake.
+  if (
+    !(FAKE_ROOT_AUTH_ACTIONS as readonly string[]).includes(options.action) &&
+    !(FAKE_ROOT_FORM_ACTIONS as readonly string[]).includes(options.action)
+  ) {
     return false;
   }
   const env = options.env ?? process.env;

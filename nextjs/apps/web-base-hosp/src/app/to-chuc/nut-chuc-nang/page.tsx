@@ -58,7 +58,8 @@ export default async function Page({
   }
   // dot-2778 (A111/A113 IsRoot fake): operator ZZFAKE chỉ mở
   // panel ủy quyền khi env demo HIS_DEMO_FAKE_ISROOT='1'
-  // (production tắt = như non-root); fake không có Tạo/Sửa/Xóa.
+  // (production tắt = như non-root); dot-2858 fake chỉ Sửa
+  // form đúng nút test2, không Tạo/Xóa/sửa nút khác.
   // dot-2782: panel dùng cùng marker seed chặt như BFF (userId
   // Id seed cố định) — không mở panel cho operator ZZFAKE
   // suffix/không seed mà BFF sẽ 403.

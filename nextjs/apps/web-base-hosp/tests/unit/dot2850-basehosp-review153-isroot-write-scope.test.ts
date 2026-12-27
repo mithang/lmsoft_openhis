@@ -161,7 +161,9 @@ describe('dot2850 IsRoot fake write scope r153', () => {
         payload: { keyValue: OTHER_BUTTON },
       },
       {
-        action: 'ModuleButton_SubmitForm',
+        // dot-2858: SubmitForm nay scoped (chỉ sửa test2 ghim);
+        // payload thiếu entity bị chặn phạm vi, xét ở dot2858.
+        action: 'Role_SubmitForm',
         operator: FAKE,
         env: DEMO,
         payload: { keyValue: FAKE_ROOT_BUTTON_ID },

@@ -20,6 +20,7 @@ import {
   type OrgOption,
 } from './module-button';
 import { auditCodeDisplay, auditDateDisplay } from '@/lib/audit-display'; // dot-2678 X-23
+import { FAKE_ROOT_BUTTON_ID } from '@/lib/module-button-isroot-fake'; // dot-2858 A403
 import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2730 X-36
 
 /**
@@ -84,7 +85,7 @@ export function ModuleButtonClient({
   isRoot: boolean;
   /** dot-2778: root thật hoặc operator fake ZZFAKE (env demo) mới mở panel ủy quyền. */
   canAuthOrgs?: boolean;
-  /** dot-2778: fake demo — chỉ ủy quyền cơ sở, không Tạo/Sửa/Xóa nút. */
+  /** dot-2778/dot-2858: fake demo — ủy quyền cơ sở + Sửa form đúng nút test2, không Tạo/Xóa/sửa nút khác. */
   isFakeRoot?: boolean;
   /** dot-2831: đúng marker seed ZZFAKE_ROOT nhưng env demo chưa bật ở server — banner khóa tường minh, không mở panel. */
   fakeRootEnvOff?: boolean;
@@ -451,7 +452,8 @@ export function ModuleButtonClient({
       {isFakeRoot && (
         <p role="status" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
           Tài khoản demo ZZFAKE (IsRoot giả, chỉ demo): chỉ ủy quyền cơ sở
-          cho nút chức năng, không tạo/sửa/xóa nút. Production thật phải
+          và sửa biểu mẫu nút test2, không tạo/xóa nút hay sửa nút khác.
+          Production thật phải
           tắt HIS_DEMO_FAKE_ISROOT và xóa tài khoản ZZFAKE.
         </p>
       )}
@@ -647,9 +649,17 @@ export function ModuleButtonClient({
                         </button>
                       </>
                     ) : canAuthOrgs ? (
+                      <>
+                      {/* dot-2858 (A403): fake chỉ Sửa đúng dòng test2, không Xóa. */}
+                      {isFakeRoot && row.id === FAKE_ROOT_BUTTON_ID ? (
+                        <button type="button" id={`module-button-edit-btn-${rowIdx}`} aria-label={`Sửa nút ${row.name} (${row.code})`} aria-expanded={form?.keyValue === row.id} aria-controls={form?.keyValue === row.id ? 'module-button-form-panel' : undefined} className="inline-flex min-h-[36px] items-center text-slate-700 underline disabled:opacity-50" disabled={busy} onClick={() => void openEdit(row, `module-button-edit-btn-${rowIdx}`)}>
+                          Sửa
+                        </button>
+                      ) : null}
                       <button type="button" id={`module-button-auth-btn-${rowIdx}`} aria-label={`Ủy quyền cơ sở cho nút ${row.name} (${row.code})`} aria-expanded={authButton?.id === row.id} aria-controls={authButton?.id === row.id ? 'module-button-auth-panel' : undefined} className="inline-flex min-h-[36px] items-center text-slate-700 underline disabled:opacity-50" disabled={busy} onClick={() => openAuth(row, `module-button-auth-btn-${rowIdx}`)}>
                         Ủy quyền cơ sở
                       </button>
+                      </>
                     ) : null}
                     </span>
                   </td>
@@ -715,7 +725,7 @@ export function ModuleButtonClient({
             ))}
           </div>
           <div className="mt-3 flex gap-2">
-            {isRoot ? (
+            {isRoot || (isFakeRoot && details.id === FAKE_ROOT_BUTTON_ID) ? (
               <button type="button" id="module-button-details-edit-btn" aria-label={`Sửa nút ${details.name} (${details.code})`} className={btnClass} disabled={busy} onClick={() => void openEdit(details, detailsOpenerRef.current ?? undefined)}>
                 Sửa
               </button>
@@ -761,6 +771,7 @@ export function ModuleButtonClient({
                 aria-describedby={fieldError?.name === 'code' ? 'module-button-code-error' : undefined}
                 className={inputClass}
                 value={form.values.code}
+                readOnly={isFakeRoot}
                 placeholder="Vui lòng nhập mã"
                 onChange={(e) => { setForm({ ...form, values: { ...form.values, code: e.target.value } }); clearFieldError('code'); }}
               />
@@ -796,6 +807,7 @@ export function ModuleButtonClient({
                 type="checkbox"
                 className="h-6 w-6 shrink-0"
                 checked={form.values.zt}
+                disabled={isFakeRoot}
                 onChange={(e) => setForm({ ...form, values: { ...form.values, zt: e.target.checked } })}
               />
               Hiệu lực
