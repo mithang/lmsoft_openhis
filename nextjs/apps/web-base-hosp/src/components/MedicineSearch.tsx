@@ -358,7 +358,7 @@ export function MedicineSearch() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: Hong hoa, 00001904-1, asplcrp"
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            className="min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
             aria-label="Từ khóa tìm thuốc"
             data-testid="medicine-search-keyword"
           />
@@ -373,7 +373,7 @@ export function MedicineSearch() {
             disabled={jxLoading || jxError !== null || allRows === null}
             aria-label="Lọc theo mã dạng bào chế"
             data-testid="medicine-search-jx-filter"
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-100 disabled:text-slate-600"
+            className="min-h-[44px] w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-100 disabled:text-slate-600"
           >
             <option value="">
               Tất cả dạng bào chế{allRows ? ` (${allRows.length} thuốc)` : ''}
@@ -469,7 +469,7 @@ export function MedicineSearch() {
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         <Link prefetch={false}
                           href={`/du-lieu-co-ban/danh-muc-thuoc/${encodeURIComponent(identityText(row.ypCode))}`}
-                          className="font-medium text-teal-700 hover:underline"
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-end font-medium text-teal-700 hover:underline"
                           data-testid="medicine-search-detail-link"
                           aria-label={`Xem chi tiết thuốc ${cell(row.ypmc)} (${identityText(row.ypCode)})`}
                         >

@@ -462,7 +462,7 @@ export function AntibioticTypeClient() {
                         e.stopPropagation();
                         onSelect(row);
                       }}
-                      className="inline-flex min-h-[24px] items-center text-left font-medium text-teal-800 underline"
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center text-left font-medium text-teal-800 underline"
                     >
                       {row.typeName}
                     </button>

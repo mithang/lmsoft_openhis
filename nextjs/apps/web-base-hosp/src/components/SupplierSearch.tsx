@@ -242,7 +242,7 @@ export function SupplierSearch() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: skyy, 00000032, hoặc tên nhà cung cấp"
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            className="min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
             aria-label="Từ khóa tìm nhà cung cấp"
             data-testid="supplier-search-keyword"
           />
@@ -313,7 +313,7 @@ export function SupplierSearch() {
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         <Link prefetch={false}
                           href={`/du-lieu-co-ban/nha-cung-cap-thuoc/${encodeURIComponent(identityText(row.gysCode))}`}
-                          className="font-medium text-teal-700 hover:underline"
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-end font-medium text-teal-700 hover:underline"
                           data-testid="supplier-search-detail-link"
                           aria-label={`Xem chi tiết nhà cung cấp ${cell(row.gysmc)} (${identityText(row.gysCode)})`}
                         >
