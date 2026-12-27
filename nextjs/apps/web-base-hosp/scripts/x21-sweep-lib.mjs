@@ -73,6 +73,12 @@ export const ROUTES_35 = [
 
 export const DIALOG_ROUTE = '/to-chuc/nguoi-dung';
 export const DIALOG_OPENER_TEXT = 'Mở hộp chọn người dùng';
+// dot-2949 (review166 slice3b): checkbox người dùng trong cây
+// dialog (UserSelectorDialog gắn data-user-selector-check) —
+// dấu hiệu cây đã tải xong để đo in-dialog, xem
+// classifyDialogTreeState/dialogTreeFactsInPage bên dưới.
+export const DIALOG_TREE_CHECKBOX_SELECTOR =
+  'input[data-user-selector-check]';
 
 export const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
@@ -213,12 +219,64 @@ export function summarizeControls(facts) {
   };
 }
 
-/** Tổng hợp toàn đợt: routes = [{route, viewport, http, ...summary|error}] */
-export function summarizeSweep(routeResults) {
+/**
+ * dot-2949 (review166 slice3b): phân loại trạng thái cây dialog
+ * từ dữ kiện trong trang (dialogTreeFactsInPage). Chỉ 'loaded'
+ * (hết loading + có checkbox người dùng thật) mới được đo
+ * in-dialog; 'error'/'empty'/'missing' là chưa-đo-được (CLI
+ * throw -> status error), 'loading' thì chờ tiếp. Chưa có
+ * checkbox lẫn thông điệp rỗng cũng là 'loading' — đo vội lúc
+ * cây chưa render chỉ thấy chrome hộp và cho under44=0 giả.
+ */
+export function classifyDialogTreeState(facts) {
+  if (!facts?.found) return 'missing';
+  if (facts.error) return 'error';
+  if (facts.loading) return 'loading';
+  if (facts.checkboxCount > 0) return 'loaded';
+  if (facts.emptyMessage) return 'empty';
+  return 'loading';
+}
+
+/**
+ * Tổng hợp toàn đợt: routes = [{route, viewport, http,
+ * ...summary|error}], dialogChecks = lượt dialog riêng (cùng
+ * object gắn vào hàng route dialog nếu hàng đó có trong mẫu).
+ * dot-2949: dialogUnder44 lấy từ summary đo thật in-dialog của
+ * dialogChecks — KHÔNG lấy dialog.under44 của lượt quét trang
+ * (hộp đang đóng nên luôn 0; r165 dialog check lỗi mà số này
+ * vẫn in 0 như đã đo). Check lỗi/thiếu summary hoặc không chạy
+ * dialog thì dialogUnder44=null (chưa đo) kèm dialogMeasured
+ * false, không nuốt lỗi thành 0. Check không gắn được vào hàng
+ * route (--routes subset) vẫn vào verdict qua tham số riêng.
+ */
+export function summarizeSweep(routeResults, dialogChecks = []) {
+  const checks = [];
+  const seen = new Set();
+  for (const check of [
+    ...routeResults.map((r) => r.dialogCheck),
+    ...dialogChecks,
+  ]) {
+    if (!check || seen.has(check)) continue;
+    seen.add(check);
+    checks.push(check);
+  }
+  // Check error không tính là đã đo kể cả khi summary dở dang
+  // còn sót (lỗi sau lúc đo, vd Escape hỏng): null chưa-đo.
+  const measuredUnder44 = (check) =>
+    check.status !== 'error' &&
+    typeof check.summary?.under44 === 'number'
+      ? check.summary.under44
+      : null;
   const byViewport = {};
   for (const name of Object.keys(VIEWPORTS)) {
     const rows = routeResults.filter((r) => r.viewport === name);
     const ok = rows.filter((r) => !r.error);
+    const vpChecks = checks.filter((c) => c.viewport === name);
+    const vpMeasured = vpChecks
+      .map(measuredUnder44)
+      .filter((n) => n !== null);
+    const dialogMeasured =
+      vpChecks.length > 0 && vpMeasured.length === vpChecks.length;
     byViewport[name] = {
       routes: rows.length,
       routesOk: ok.length,
@@ -235,7 +293,13 @@ export function summarizeSweep(routeResults) {
         (n, r) => n + r.checkbox.under44Raw,
         0,
       ),
-      dialogUnder44: ok.reduce((n, r) => n + r.dialog.under44, 0),
+      dialogUnder44: dialogMeasured
+        ? vpMeasured.reduce((n, v) => n + v, 0)
+        : null,
+      dialogMeasured,
+      dialogChecks: vpChecks.length,
+      dialogChecksError: vpChecks.filter((c) => c.status === 'error')
+        .length,
       overflowRoutes: ok
         .filter((r) => (r.overflowPx ?? 0) > 0)
         .map((r) => r.route),
@@ -244,8 +308,8 @@ export function summarizeSweep(routeResults) {
   const pass =
     routeResults.length > 0 &&
     routeResults.every((r) => !r.error && r.under44 === 0) &&
-    routeResults.every(
-      (r) => !r.dialogCheck || r.dialogCheck.status === 'pass',
+    checks.every(
+      (c) => c.status === 'pass' && measuredUnder44(c) === 0,
     );
   return { byViewport, verdict: pass ? 'PASS' : 'FAIL' };
 }
@@ -402,5 +466,39 @@ export function collectControlsInPage({ selector, scopeSelector }) {
       document.documentElement.scrollWidth -
         document.documentElement.clientWidth,
     ),
+  };
+}
+
+/**
+ * dot-2949 (review166 slice3b): dữ kiện trạng thái cây dialog
+ * chạy TRONG trang qua page.evaluate — tự chứa như
+ * collectControlsInPage. Chỉ trích dữ kiện thô trong vùng cây
+ * ([role="region"] của UserSelectorDialog: loading/lỗi/rỗng ở
+ * đó, tránh nhầm role=alert lỗi xác nhận ở chân hộp); phân
+ * loại ở classifyDialogTreeState để test thuần. CLI poll hàm
+ * này tới khi 'loaded' mới đo in-dialog.
+ */
+export function dialogTreeFactsInPage() {
+  const dialog = document.querySelector('[role="dialog"]');
+  if (!dialog) {
+    return {
+      found: false,
+      loading: false,
+      error: false,
+      emptyMessage: false,
+      checkboxCount: 0,
+    };
+  }
+  const region = dialog.querySelector('[role="region"]') ?? dialog;
+  const text = region.innerText ?? '';
+  const alert = region.querySelector('[role="alert"]');
+  return {
+    found: true,
+    loading: text.includes('Đang tải cây người dùng'),
+    error: Boolean(alert && (alert.innerText ?? '').trim()),
+    emptyMessage: text.includes('Không có người dùng nào'),
+    checkboxCount: dialog.querySelectorAll(
+      'input[data-user-selector-check]',
+    ).length,
   };
 }

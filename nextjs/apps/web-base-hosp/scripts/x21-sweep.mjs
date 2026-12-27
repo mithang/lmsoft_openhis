@@ -22,6 +22,9 @@
  *       1 = còn under44/dialog fail/route error;
  *       2 = lỗi tham số/môi trường (thiếu Playwright...).
  * Logic đo thuần ở scripts/x21-sweep-lib.mjs (khóa test dot2938).
+ * dot-2949 (review166 slice3b): opener.first() đúng locator JS,
+ * chờ cây dialog tải xong mới đo in-dialog, dialogUnder44 đo
+ * thật từ summary dialog, lỗi ghi null chưa-đo (khóa dot2949).
  */
 import { writeFileSync } from 'node:fs';
 import process from 'node:process';
@@ -31,7 +34,9 @@ import {
   DIALOG_ROUTE,
   ROUTES_35,
   VIEWPORTS,
+  classifyDialogTreeState,
   collectControlsInPage,
+  dialogTreeFactsInPage,
   parseArgs,
   summarizeControls,
   summarizeSweep,
@@ -78,6 +83,11 @@ async function sweepRoute(page, opts, route, viewportName) {
       selector: CONTROL_SELECTOR,
       scopeSelector: null,
     });
+    // dot-2949: scope không tìm thấy là lỗi đo, không phải
+    // trang 0 control under44=0.
+    if (!collected.found) {
+      throw new Error('không tìm thấy phạm vi đo toàn trang');
+    }
     Object.assign(row, summarizeControls(collected.controls));
     row.overflowPx = collected.overflowPx;
   } catch (err) {
@@ -86,9 +96,20 @@ async function sweepRoute(page, opts, route, viewportName) {
   return row;
 }
 
-/** Lượt dialog: mở UserSelector, đo riêng trong dialog, Escape. */
+/**
+ * Lượt dialog: mở UserSelector, đo riêng trong dialog, Escape.
+ * dot-2949 (review166 slice3b, bằng chứng live r165): locator
+ * JS là opener.first() (bản cũ thiếu () ném lỗi cả 2
+ * viewport); chờ cây dialog tải xong mới đo in-dialog (đo lúc
+ * loading sót checkbox cây); mọi lỗi ghi dialogUnder44=null
+ * (chưa đo), không để số 0 của lượt quét trang trình như đã đo.
+ */
 async function sweepDialog(page, opts, viewportName) {
-  const check = { route: DIALOG_ROUTE, viewport: viewportName };
+  const check = {
+    route: DIALOG_ROUTE,
+    viewport: viewportName,
+    dialogUnder44: null,
+  };
   try {
     const resp = await page.goto(opts.baseUrl + DIALOG_ROUTE, {
       waitUntil: 'domcontentloaded',
@@ -106,18 +127,48 @@ async function sweepDialog(page, opts, viewportName) {
     if (check.openerCount === 0) {
       return { ...check, status: 'error', error: 'không thấy nút mở dialog' };
     }
-    await opener.first.focus();
+    await opener.first().focus();
     await page.keyboard.press('Enter');
     await page
       .locator('[role="dialog"]')
       .first()
       .waitFor({ state: 'visible', timeout: 15_000 });
-    await page.waitForTimeout(opts.settleMs);
+    // Chờ cây tải xong: poll dữ kiện trong trang tới khi hết
+    // loading và có checkbox người dùng thật ('loaded'). Cây
+    // lỗi/rỗng/mất hộp hoặc quá 30s là error chưa-đo, không đo
+    // chrome hộp rồi báo under44=0.
+    const deadline = Date.now() + 30_000;
+    for (;;) {
+      const facts = await page.evaluate(dialogTreeFactsInPage);
+      check.treeState = classifyDialogTreeState(facts);
+      check.treeCheckboxCount = facts.checkboxCount;
+      if (check.treeState === 'loaded') break;
+      if (check.treeState !== 'loading') {
+        throw new Error(
+          `cây dialog ở trạng thái ${check.treeState} — chưa đo được in-dialog`,
+        );
+      }
+      if (Date.now() >= deadline) {
+        throw new Error(
+          'cây dialog chưa tải xong sau 30s — chưa đo được in-dialog',
+        );
+      }
+      await page.waitForTimeout(250);
+    }
+    // Layout ổn định sau khi cây render trước khi đo hộp.
+    await page.waitForTimeout(300);
     const collected = await page.evaluate(collectControlsInPage, {
       selector: CONTROL_SELECTOR,
       scopeSelector: '[role="dialog"]',
     });
+    if (!collected.found) {
+      throw new Error('không tìm thấy phạm vi dialog để đo');
+    }
     check.summary = summarizeControls(collected.controls);
+    if (check.summary.controlsMeasured === 0) {
+      throw new Error('dialog không có control nào đo được');
+    }
+    check.dialogUnder44 = check.summary.under44;
     await page.keyboard.press('Escape');
     await page.waitForTimeout(800);
     check.closedAfterEscape =
@@ -135,6 +186,8 @@ async function sweepDialog(page, opts, viewportName) {
         : 'fail';
   } catch (err) {
     check.status = 'error';
+    // Lỗi là chưa đo: null, không nuốt thành 0.
+    check.dialogUnder44 = null;
     check.error = String(err?.message ?? err).slice(0, 300);
   }
   return check;
@@ -195,7 +248,9 @@ async function main() {
     );
     if (row) row.dialogCheck = check;
   }
-  const summary = summarizeSweep(routeResults);
+  // dot-2949: truyền dialogChecks riêng để check không gắn
+  // được vào hàng route vẫn vào verdict/dialogUnder44 thật.
+  const summary = summarizeSweep(routeResults, dialogChecks);
   const report = {
     schema: 'x21-sweep/v1',
     generatedAt: new Date().toISOString(),
@@ -219,6 +274,7 @@ async function main() {
           .map(
             (v) =>
               `${v} under44=${summary.byViewport[v].totalUnder44} ` +
+              `dialogUnder44=${summary.byViewport[v].dialogUnder44 ?? 'chưa-đo'} ` +
               `routesClean=${summary.byViewport[v].routesClean}/${summary.byViewport[v].routes}`,
           )
           .join(' · ') +
