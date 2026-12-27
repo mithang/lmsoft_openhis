@@ -50,6 +50,8 @@
  * dot-2486); yfbmmc/dlmc là tên VO lưới không phải property
  * entity, Ent bỏ qua lặng lẽ mà ack giả — chặn tường minh.
  */
+import { isBadKeyText } from './alias-guard';
+
 const CODE_FIELDS = [
   { name: 'yfbmcode', label: 'Mã khoa dược' },
   { name: 'dlcode', label: 'Mã nhóm thu phí lớn' },
@@ -216,7 +218,13 @@ export function validateOpenMedicineSubmit(
     let seen: string | null = null;
     for (const key of keys) {
       const value = entity[key];
-      if (typeof value !== 'string' || value.trim() === '') {
+      if (
+        typeof value !== 'string' ||
+        value.trim() === '' ||
+        // dot-2874 review156: mã FK khoa dược/nhóm thu phí,
+        // key-check như strict fk (trước mã rác qua tier1).
+        isBadKeyText(value.trim())
+      ) {
         return `Vui lòng nhập ${field.label}`;
       }
       if (seen !== null && seen !== value.trim()) {

@@ -31,9 +31,13 @@
  * chặn 400 thay vì null giả (FindEntity(null) gốc trả null như
  * không có bản ghi).
  */
+import { isBadKeyText } from './alias-guard';
+
 const TEXT_FIELDS = [
-  { name: 'ypdwmc', label: 'Tên' },
-  { name: 'ypdwcode', label: 'Mã' },
+  { name: 'ypdwmc', label: 'Tên', key: false },
+  // dot-2874 review156: ypdwCode mã chính, key-check như
+  // strict fk (trước mã rác qua tier1); tên giữ khoảng trắng.
+  { name: 'ypdwcode', label: 'Mã', key: true },
 ] as const;
 
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
@@ -119,7 +123,11 @@ export function validateSysMedicineUnitSubmit(
     }
     for (const key of keys) {
       const value = entity[key];
-      if (typeof value !== 'string' || value.trim() === '') {
+      if (
+        typeof value !== 'string' ||
+        value.trim() === '' ||
+        (field.key && isBadKeyText(value.trim()))
+      ) {
         return `Vui lòng nhập ${field.label}`;
       }
       entity[key] = value.trim();

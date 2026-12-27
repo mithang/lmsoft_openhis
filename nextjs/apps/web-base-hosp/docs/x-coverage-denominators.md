@@ -1,4 +1,4 @@
-# Mẫu số con đo được X-02/X-21/X-22/X-23/X-36 — web-base-hosp (review109 dot-2626; X-02 dot-2627/2631; X-22/X-23 dot-2630/2632/2633/2634/2635, union dot-2637 review113; X-36 panel phụ BaseCrudClient dot-2793 review143; X-22/X-23 py/wb/pym dot-2800 review144; X-21 lưu bị chặn chưa nạp dot-2805 review145) ; mã khóa/FK dot-2806 review145; X-21 focus chu kỳ bất đồng bộ dot-2811 review146 ; dot-2812 review146; dict-code dot-2818 review147; X-21 focus lưu/tải-lại quan hệ-phân quyền dot-2823 review148; X-21 focus components dot-2828 review149; X-22/X-23 nhà cung cấp Yhzh/Yzbm dot-2835 review150; X-21 focus form ghi còn lại dot-2840 review151; X-21 focus form ghi residual cuối dot-2849 review152
+# Mẫu số con đo được X-02/X-21/X-22/X-23/X-36 — web-base-hosp (review109 dot-2626; X-02 dot-2627/2631; X-22/X-23 dot-2630/2632/2633/2634/2635, union dot-2637 review113; X-36 panel phụ BaseCrudClient dot-2793 review143; X-22/X-23 py/wb/pym dot-2800 review144; X-21 lưu bị chặn chưa nạp dot-2805 review145) ; mã khóa/FK dot-2806 review145; X-21 focus chu kỳ bất đồng bộ dot-2811 review146 ; dot-2812 review146; dict-code dot-2818 review147; X-21 focus lưu/tải-lại quan hệ-phân quyền dot-2823 review148; X-21 focus components dot-2828 review149; X-22/X-23 nhà cung cấp Yhzh/Yzbm dot-2835 review150; X-21 focus form ghi còn lại dot-2840 review151; X-21 focus form ghi residual cuối dot-2849 review152; X-22/X-23 mã tier1 residual dot-2874 review156
 
 Base quét: V2.2 `925bc8f7b`. Nguồn: ma trận verify386 (dòng
 X-02/X-21/X-22/X-23, hiệu lực 421 PASS / 40 PARTIAL / 77
@@ -627,6 +627,34 @@ nhập xuất/đơn vị thuốc, đối chiếu phục hồi xtsfxm, cây loạ
 sản phẩm ParentId — hàng đợi vòng sau. X-22/X-23 vẫn PARTIAL
 (FK live/rule từng field/ghi live đảo ngược chưa đo, worker
 không tự promote).
+
+Residual mã tier1 hàng đợi dot-2847 dot-2874 (review156
+slice4, base V2.2 `52da9b6ec`, ma trận 452/461 còn 9
+PARTIAL): mẫu số con giữ nguyên 101 action ghi (100 `ack` +
+1 `row`), 48 SubmitForm, strict 101/101, `auditShape` 39 —
+không đổi mẫu số. Hàng đợi dot-2847 sau giường/phòng 6/6
+dot-2861 còn trọn 13 spec mã/FK tier1 chưa key-check:
+quan hệ loại phí dlCode 1, mở thuốc yfbmCode/dlCode 2, ủy
+quyền qxCode/rel_value-nhóm-sfdlCode/rel_qxId/gh/phần tử
+AuthorityList 5, nhập-xuất crkfsCode 1, đơn vị thuốc
+ypdwCode 1, đối chiếu phục hồi kfsfxmCode/xtsfxmCode 2,
+loại sản phẩm parentId 1 — strict fk/audit phía trước đã
+chặn phần lớn nhưng tier1 0/13 nên mã rác whitespace nội
+bộ/phẩy/ẩn/bidi/fullwidth/hỏng qua tier1, hai lớp lệch
+nhau; parentId tự-làm-cha tier1 còn so đúng hoa/thường.
+Đã vá tier1 key-check isBadKeyText 13/13 + tự-làm-cha CI
+(rel_qxId/parentId rỗng explicit vẫn xóa/về gốc,
+AuthorityList rỗng vẫn xóa hết, mã '-'/'.'/'/' hợp lệ qua;
+tên/ghi chú/memo khoảng trắng giữ nguyên), khóa
+`tests/unit/dot2874-basehosp-review156-x22x23-tier1-residual-code.test.ts`
+FAIL-on-base 9/9 -> PASS 9/9, hồi quy liên quan 20 file/184
+test PASS. Mẫu số con họ này: tier1 key 0/13 -> 13/13;
+hàng đợi mã tier1 dot-2847 đóng trọn (6/6 + 13/13).
+Residual: Mcsx/Srm1/Srm2 không rõ nghĩa gốc giữ nguyên;
+FK tồn tại thật/rule từng field/probe invalid live +
+ghi ZZFAKE đảo ngược chứng minh audit server đóng thuộc
+web-checker/parent. X-22/X-23 vẫn PARTIAL, worker không tự
+promote.
 
 Tiêu chí promote X-22: strict 100/100 đã đạt; còn rule
 required/độ dài/định dạng của 48/48 form SubmitForm đối

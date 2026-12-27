@@ -51,6 +51,8 @@
  * như Ent/Newtonsoft, chuỗi trim tại chỗ. Hàm sửa payload đã
  * sanitize và trả lỗi tiếng Việt hoặc null khi hợp lệ.
  */
+import { isBadKeyText } from './alias-guard';
+
 const REL_BY_LX: Record<
   string,
   { ywcode: string; ywdesc: string; values?: ReadonlySet<string>; label: string }
@@ -145,15 +147,19 @@ export function validateSysMedicineAuthoritySubmit(
   }
 
   for (const field of [
-    { name: 'qxcode', label: 'Mã quyền' },
-    { name: 'qxmc', label: 'Tên quyền' },
+    // dot-2874 review156: qxCode mã chính key-check như strict
+    // fk; qxmc tên giữ khoảng trắng.
+    { name: 'qxcode', label: 'Mã quyền', key: true },
+    { name: 'qxmc', label: 'Tên quyền', key: false },
   ] as const) {
     const f = nonBlankField(entity, field.name);
     if (!f.present) {
       if (!isEdit) return `Vui lòng nhập ${field.label}`;
       continue;
     }
-    if (f.value === null) return `Vui lòng nhập ${field.label}`;
+    if (f.value === null || (field.key && isBadKeyText(f.value))) {
+      return `Vui lòng nhập ${field.label}`;
+    }
   }
 
   // Bộ rel_*: tạo mới bắt buộc trọn bộ, sửa gửi một phần là
@@ -173,7 +179,10 @@ export function validateSysMedicineAuthoritySubmit(
     if (!spec) return 'Trường Loại không hợp lệ';
     if (
       rel.value.value === null ||
-      (spec.values && !spec.values.has(rel.value.value))
+      (spec.values && !spec.values.has(rel.value.value)) ||
+      // dot-2874: loại 2 rel_value là sfdlCode FK cây thu phí
+      // (loại 1/3 đã enum), key-check mã rác.
+      (!spec.values && isBadKeyText(rel.value.value))
     ) {
       return `Vui lòng chọn ${spec.label}`;
     }
@@ -185,7 +194,14 @@ export function validateSysMedicineAuthoritySubmit(
   for (const name of ['memo', 'rel_qxid'] as const) {
     for (const k of matchingKeys(entity, name)) {
       const value = entity[k];
-      if (typeof value !== 'string') {
+      if (
+        typeof value !== 'string' ||
+        // dot-2874: rel_qxId FK quyền liên hệ key-check khi có
+        // giá trị (rỗng = xóa chủ đích); memo giữ khoảng trắng.
+        (name === 'rel_qxid' &&
+          value.trim() !== '' &&
+          isBadKeyText(value.trim()))
+      ) {
         return `Trường ${name === 'memo' ? 'Ghi chú' : 'Quyền liên hệ'} không hợp lệ`;
       }
       entity[k] = value.trim();
@@ -232,7 +248,13 @@ export function validateSysMedicineAuthorityRelationUpdateAuthority(
     }
   }
   const gh = nonBlankField(payload, 'gh');
-  if (!gh.present || gh.value === null || gh.value.length > 200) {
+  if (
+    !gh.present ||
+    gh.value === null ||
+    gh.value.length > 200 ||
+    // dot-2874: gh mã nhân viên FK, key-check như strict fk.
+    isBadKeyText(gh.value)
+  ) {
     return 'Vui lòng chọn nhân viên';
   }
 
@@ -257,7 +279,9 @@ export function validateSysMedicineAuthorityRelationUpdateAuthority(
       ) {
         continue;
       }
-      if (id.length > 200 || ids.length >= 5000) {
+      // dot-2874: phần tử AuthorityList là qxId FK, key-check
+      // mã rác (phẩy đã là dấu tách csv).
+      if (id.length > 200 || ids.length >= 5000 || isBadKeyText(id)) {
         return 'Danh sách quyền ủy quyền không hợp lệ';
       }
       ids.push(id);

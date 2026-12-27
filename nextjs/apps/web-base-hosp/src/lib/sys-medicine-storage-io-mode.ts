@@ -43,9 +43,13 @@
  * và cấm khi tạo mới, trùng field lệch giá trị bị chặn, audit
  * 4 cột bị cắt trước upstream (ForceIdentity/repo tự cấp).
  */
+import { isBadKeyText } from './alias-guard';
+
 const TEXT_FIELDS = [
-  { name: 'crkfsmc', label: 'Tên' },
-  { name: 'crkfscode', label: 'Mã' },
+  { name: 'crkfsmc', label: 'Tên', key: false },
+  // dot-2874 review156: crkfsCode mã chính, key-check như
+  // strict fk (trước mã rác qua tier1); tên giữ khoảng trắng.
+  { name: 'crkfscode', label: 'Mã', key: true },
 ] as const;
 
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
@@ -138,7 +142,11 @@ export function validateSysMedicineStorageIOModeSubmit(
     const seen = new Set<string>();
     for (const key of keys) {
       const value = entity[key];
-      if (typeof value !== 'string' || value.trim() === '') {
+      if (
+        typeof value !== 'string' ||
+        value.trim() === '' ||
+        (field.key && isBadKeyText(value.trim()))
+      ) {
         return `Vui lòng nhập ${field.label}`;
       }
       entity[key] = value.trim();
