@@ -6,6 +6,52 @@ body {
   @apply bg-slate-50 text-slate-900 antialiased;
 }
 
+/* dot-2925 (review163 slice6 X-21, senior tự approve): sàn vùng
+   bấm 44px (WCAG 2.5.5) cho control mặc định toàn portal — trước
+   đây input/select/button py-2/py-1.5 + text-sm chỉ cao ~38/36px
+   ở những chỗ chưa gắn min-h-[44px] tường minh (route client
+   slice1-5 không phải sửa từng file). Đặt trong @layer base để
+   utility Tailwind vẫn thắng khi chủ đích khác (min-h-[44px]
+   tường minh, h-10 ảnh chữ ký); riêng min-height thắng height
+   nên phải loại trừ .h-6 (nút mở nhánh cây/checkbox 24px, nhãn
+   bọc min-h-[44px] là target — residual đo live ở checklist
+   X-21 mục B/F, không suy PASS). Chỉ min-height, không đổi
+   width/display/padding nên không tràn ngang; hàng bảng/nút
+   chứa control cao lên tối thiểu 44px là chủ đích. In ấn đã ẩn
+   button/input/select/textarea ở @media print bên dưới. */
+@layer base {
+  button:not(.h-6),
+  select,
+  textarea,
+  input:not(
+      [type='checkbox'],
+      [type='radio'],
+      [type='hidden'],
+      [type='range'],
+      [type='color']
+    ) {
+    min-height: 44px;
+  }
+
+  /* Checkbox/radio mặc định trình duyệt ~13-16px: nâng ô tích
+     lên 24px (utility h-6 w-6 tường minh giữ nguyên), vùng bấm
+     44px do nhãn bọc đảm nhiệm bên dưới — ô tích 44px thật sẽ
+     phá hàng bảng/cây. Chỉ min-height cho nhãn (không đổi
+     display) để nhãn inline/table-cell không vỡ layout; nhãn
+     flex/block (mẫu phổ biến của portal) nhận đủ 44px. */
+  input[type='checkbox'],
+  input[type='radio'] {
+    width: 1.5rem;
+    height: 1.5rem;
+    flex-shrink: 0;
+  }
+
+  label:has(> input[type='checkbox']),
+  label:has(> input[type='radio']) {
+    min-height: 44px;
+  }
+}
+
 /* dot-2542 (X-21 a11y/responsive, WCAG 2.2 AA): guard dùng chung toàn
    portal — focus bàn phím luôn nhìn thấy (2.4.7), trang không tràn
    ngang do bảng/ảnh rộng (1.4.10 reflow; bảng tự cuộn trong khung

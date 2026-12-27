@@ -254,7 +254,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
             }}
             placeholder="Nội dung thông báo"
             aria-describedby={`notice-message-count${fieldError?.id === 'notice-message' ? ' notice-message-error' : ''}`}
-            className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5"
+            className="mt-1 min-h-[44px] w-full rounded border border-slate-300 px-2 py-1.5"
           />
           <span id="notice-message-count" aria-live="polite" className="mt-1 block text-xs text-slate-500">
             {message.length}/8000 ký tự

@@ -227,7 +227,7 @@ export function MaterialSearch() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: bông, gạc"
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            className="min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
             aria-label="Từ khóa tìm vật tư"
             data-testid="material-search-keyword"
           />
