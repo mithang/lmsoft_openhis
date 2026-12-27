@@ -684,33 +684,29 @@ trò ≥44px desktop + mobile khi kiểm live; khóa
 X-21 giữ PARTIAL tới khi residual 61 đóng + live
 keyboard/aria-tree + screen-reader thật/parent quyết (b).
 
-### Cập nhật dot-2907 (review161 slice2, tĩnh — không tính lượt live)
+### Cập nhật dot-2912 (review161 slice3b, tĩnh — không tính lượt live)
 
-Senior tự approve chia disjoint residual 61 instance/16 file
-theo chữ cái đầu basename: slice2 nhận họ file A-M, slice3
-nhận họ file N-Z, không trùng file. Slice2 đóng
-**33 instance/9 file A-M** (`min-h-[36|40px]` ->
-`min-h-[44px]`): AgriSelectClient 2, AntibioticTypeClient 3,
-ApplicationOrganizeAuth 6, CombinationClient 5,
-CommonLibraryTabs 2, GzybCatalogueClient 3,
-ItemsDataByType 3, MedicineBhytClient 2,
-ModuleButtonClient 7. An toàn layout: mọi instance là nút
-`inline-flex items-center`, input/select `w-full`, label
-hàng chọn, tab hoặc hàng cây `w-full` — chỉ tăng chiều cao
-tối thiểu 4–8px, không đổi bề rộng/cấu trúc/logic/aria/id,
-không đụng Shell.tsx. Residual sau slice2:
-**28 instance/7 file** toàn bộ họ N-Z của slice3
-(OrganizeLookup 6, PermissionTreeClient 3,
-ProductUnitSelectClient 2, ProjectMxClient 3,
-ReportClient 4, UserSelectorTree 8, WardHeadSelectClient
-2); khi merge cả slice2 + slice3 residual 44px phải về
-0/0 và parent cập nhật khóa đếm exact của dot-2901/dot-2907
-theo trạng thái merge. Web-checker đo boundingBox họ A-M
-≥44px desktop + mobile khi kiểm live; khóa
-`tests/unit/dot2907-basehosp-review161-x21-44px-a.test.ts`
-(FAIL-on-base 11/11). X-21 giữ PARTIAL tới khi residual
-N-Z đóng + live keyboard/aria-tree/boundingBox +
-screen-reader thật/parent quyết (b).
+Nửa N-Z của residual 61 (mẫu dot-2901, an toàn layout như
+trên; hằng class dùng chung nâng tại định nghĩa):
+OrganizeLookup 6 + PermissionTreeClient 3 +
+ProductUnitSelectClient 2 + ProjectMxClient 3 + ReportClient 4
++ UserSelectorTree 8 + WardHeadSelectClient 2 = 28 instance
+`min-h-[32|36|40px]` -> `min-h-[44px]`. Keyboard/aria cùng
+file: 7 file không có div/span/li onClick (thao tác gốc
+button/input/select/label); UserSelectorTree thêm nhãn hàng
+cây `min-h-[44px]` + nút mở hộp `aria-haspopup="dialog"`
+`aria-expanded` (APG). Checkbox `h-6 w-6` giữ ngoài mẫu số
+min-h như dot-2901, vùng bấm thật là nhãn 44px bọc quanh.
+Residual 44px toàn portal: 61/16 -> **33 instance/9 file**,
+toàn bộ A-M (ModuleButtonClient 7, ApplicationOrganizeAuth 6,
+CombinationClient 5, AntibioticTypeClient 3, GzybCatalogueClient
+3, ItemsDataByType 3, AgriSelectClient 2, CommonLibraryTabs 2,
+MedicineBhytClient 2) — slice2 xử lý, slice này không đụng.
+Web-checker đo boundingBox 7 file N-Z ≥44px desktop + mobile
+khi kiểm live; khóa
+`tests/unit/dot2912-basehosp-review161-x21-44px-b.test.ts`.
+X-21 giữ PARTIAL tới khi residual 33 đóng + live
+keyboard/aria-tree + screen-reader thật/parent quyết (b).
 
 ## Registry 69 route
 
