@@ -1,4 +1,4 @@
-# Mẫu số con đo được X-02/X-21/X-22/X-23/X-36 — web-base-hosp (review109 dot-2626; X-02 dot-2627/2631; X-22/X-23 dot-2630/2632/2633/2634/2635, union dot-2637 review113; X-36 panel phụ BaseCrudClient dot-2793 review143; X-22/X-23 py/wb/pym dot-2800 review144; X-21 lưu bị chặn chưa nạp dot-2805 review145) ; mã khóa/FK dot-2806 review145; X-21 focus chu kỳ bất đồng bộ dot-2811 review146 ; dot-2812 review146; dict-code dot-2818 review147; X-21 focus lưu/tải-lại quan hệ-phân quyền dot-2823 review148; X-21 focus components dot-2828 review149; X-22/X-23 nhà cung cấp Yhzh/Yzbm dot-2835 review150; X-21 focus form ghi còn lại dot-2840 review151; X-21 focus form ghi residual cuối dot-2849 review152; X-22/X-23 mã tier1 residual dot-2874 review156; X-22/X-23 key 6 họ/CSRF forwarded-port dot-2886 review157; X-22 probe invalid an toàn 101/101 dot-2891 review158
+# Mẫu số con đo được X-02/X-21/X-22/X-23/X-36 — web-base-hosp (review109 dot-2626; X-02 dot-2627/2631; X-22/X-23 dot-2630/2632/2633/2634/2635, union dot-2637 review113; X-36 panel phụ BaseCrudClient dot-2793 review143; X-22/X-23 py/wb/pym dot-2800 review144; X-21 lưu bị chặn chưa nạp dot-2805 review145) ; mã khóa/FK dot-2806 review145; X-21 focus chu kỳ bất đồng bộ dot-2811 review146 ; dot-2812 review146; dict-code dot-2818 review147; X-21 focus lưu/tải-lại quan hệ-phân quyền dot-2823 review148; X-21 focus components dot-2828 review149; X-22/X-23 nhà cung cấp Yhzh/Yzbm dot-2835 review150; X-21 focus form ghi còn lại dot-2840 review151; X-21 focus form ghi residual cuối dot-2849 review152; X-22/X-23 mã tier1 residual dot-2874 review156; X-22/X-23 key 6 họ/CSRF forwarded-port dot-2886 review157; X-22 probe invalid an toàn 101/101 dot-2891 review158; X-22 harness normalization probe dot-2898 review159
 
 Base quét: V2.2 `925bc8f7b`. Nguồn: ma trận verify386 (dòng
 X-02/X-21/X-22/X-23, hiệu lực 421 PASS / 40 PARTIAL / 77
@@ -52,7 +52,7 @@ dot-2637; số dot-2547 trong file đó là lịch sử tại base cũ.
 | --- | --- | ---: | ---: |
 | X-02 view | 184 `.cshtml` | kiểm kê 184/184; field-audit nêu đích danh 184/184 (22/22 SHARED/DEAD/BLOCKED dot-2631) | 0 view chưa nêu; promote chờ parent xác nhận phạm vi + live-check |
 | X-21 page/a11y | 69 page; 42 file tsx có input/select/textarea | ma trận trang 69/69; title 69/69; `th scope` 124/124; bảng có tên 27/27; file form có `aria-invalid` 19/42, triage 28/28 lịch sử + 23 phân loại chỉ tìm kiếm/lọc/chọn (19 + 23 = 42/42, dot-2879); registry live `docs/x21-live-coverage.md` 69 route × 2 = 138 lượt khóa dot-2643/dot-2867 (dot-2879 thêm `/doi-mat-khau`); hành động dòng lặp lại có aria-label ngữ cảnh dot-2643; họ lưu/mở chọn bị chặn chưa nạp/rỗng/blocked trọn inline+focus+describedby 7/7 bề mặt (11/11 instance, dot-2805; trước 0/7, khóa nút vì prerequisite 5/7 -> 0/7); họ nút chu kỳ bất đồng bộ disabled/unmount không trả focus 5/5 bề mặt (12 instance, dot-2811; trước 0/5); họ lưu/tải-lại quan hệ-phân quyền disabled/unmount không trả focus 4/4 bề mặt (16 instance, dot-2823; trước 0/4); họ components disabled/unmount không trả focus 4/4 bề mặt (5 instance, dot-2828; trước 0/4); họ form ghi còn lại disabled/unmount không trả focus 7/7 bề mặt (18/18 instance, dot-2840 4/7 + dot-2849 residual ChangePassword/NoticeSend/StaffSignature 3 bề mặt/4 instance; trước 0/7) | live 138 lượt: 70/138 PASS-evidence r154 + 68/138 chờ web-checker r157, tiêu chí 68 lượt khóa dot-2883 (chưa đo live trong repo cho 68 lượt chờ); Shell aside (parent) |
-| X-22 validation | 101 action ghi allowlist; 48 `*SubmitForm` | validator nối dispatch 101/101; strict allowlist cắt audit/identity 101/101, trong đó SubmitForm 48/48; py/wb/pym strict fk 23/23 spec (dot-2800, trước 0/23); mã khóa/FK/định danh 9/9 spec dot-2806; dict-code sqlx/zbbz/yptssx/tsypbz strict fk + tier1 key 4/4 spec (dot-2818, trước 0/4; fjCode enum tier1 1/1 đã phủ); optionsAction strict fk 19/21 + sfdl search-only + sjkmdm tier1 key = phân loại 21/21 (dot-2829); nhà cung cấp Yhzh/Yzbm strict fk + tier1 key 2/2 spec (dot-2835, trước 0/2; Khyh tên ngân hàng text 1/1) probe invalid an toàn khóa 101/101 action (dot-2891, bảng P1–P14 mục X-22) | 0 action chưa bằng chứng strict; probe live từng họ + rule từng field/FK live chưa đo hết |
+| X-22 validation | 101 action ghi allowlist; 48 `*SubmitForm` | validator nối dispatch 101/101; strict allowlist cắt audit/identity 101/101, trong đó SubmitForm 48/48; py/wb/pym strict fk 23/23 spec (dot-2800, trước 0/23); mã khóa/FK/định danh 9/9 spec dot-2806; dict-code sqlx/zbbz/yptssx/tsypbz strict fk + tier1 key 4/4 spec (dot-2818, trước 0/4; fjCode enum tier1 1/1 đã phủ); optionsAction strict fk 19/21 + sfdl search-only + sjkmdm tier1 key = phân loại 21/21 (dot-2829); nhà cung cấp Yhzh/Yzbm strict fk + tier1 key 2/2 spec (dot-2835, trước 0/2; Khyh tên ngân hàng text 1/1) probe invalid an toàn khóa 101/101 action (dot-2891, bảng P1–P14 mục X-22); harness normalization trim/dedupe/clamp/default chứng minh probe khóa vẫn invalid 101/101, biến thể bị repair khóa CẤM (dot-2898) | 0 action chưa bằng chứng strict; probe live từng họ + rule từng field/FK live chưa đo hết |
 | X-23 audit | 101 action ghi; 68 page cột audit | strict cắt audit client 101/101; cột audit đủ 4: 41/68 page, một phần 8/68, không cột trực tiếp 19/68, triage 31/31 (dot-2632); `auditShape` 39 schema | 0 action như X-22; ghi live đảo ngược từng entity chưa đo trong repo |
 | X-36 dữ liệu/nhãn đếm | 5 bề mặt phụ BaseCrudClient (emp/qx/dosage/auth/duty); 58 action paged | nhãn đếm bền vững 5/5 (qx nhãn trang dot-2666; emp/dosage/auth/duty `pagedCountStateLabel` dot-2793); bản đồ phạm vi count 58/58 action paged khóa source API dot-2836 review150 (Paged 29/full-list 29; Org 31/ScopeOrg 8/TopOrg 2/none 17); count DB cùng phạm vi đo thật 24/58 action (27 dòng phạm vi, 19 khớp raw/8 lệch-scope giải thích hết, script `scripts/x36-count-scope.mjs`) dot-2839 review151 | 34/58 action còn lại chưa đo count DB; đối chiếu nhãn Tổng live với số scope + live-check nhãn mới thuộc web-checker |
 
@@ -744,6 +744,48 @@ promote.
 | P12 dept-user 3 | `Department_UpdateYbUpload`, `User_DisabledAccount`, `User_EnabledAccount` | `{}` + `{"entity":"ZZFAKE-INVALID"}` | 400, 0 ghi |
 | P13 charge-item 2 | `SysChargeItem_UpdateZt`, `SysChargeItem_SaveYbblValue` | `{}` + `{"entity":"ZZFAKE-INVALID"}` | 400 lớp audit, 0 ghi |
 | P14 staff-file 1 | `Staff_FileUpLoad` | `{}` + `{"entity":"ZZFAKE-INVALID"}` | 400, 0 ghi |
+
+Harness normalization dot-2898 (review159 slice5, base
+V2.2 `ed273f1b3`): bảng probe P1–P14 dot-2891 được chạy
+qua mọi biến thể normalization để chứng minh payload khóa
+không bị "repair" thành ghi thật. Audit code normalization
+ghi: trim chuỗi/mã + rỗng->absent, flag trim+case, int-chuỗi
+trim, dedupe CI csv `permissionIds`/`dutyList` (core/role),
+codeList/idlist trùng bị chặn cứng (core/pharmacy); không
+clamp `Math.min/max` trong validator ghi (chỉ canonical thập
+phân), default-fill chỉ ở Export cookie fallback + list rỗng
+tường minh. Harness unit chạy 26 biến thể (trim giá trị/NBSP/
+khóa, khóa khác case/trùng case, entity trắng/rỗng/null/
+false/mảng/object-trùng/csv-trùng/số 0/âm/>int32/cực lớn/
+boolean, field phụ zt/page/rows cực trị clamp/default,
+keyValue trắng/rỗng/null/mảng-trùng) × 100/101 action (trừ
+Export) qua đúng validator lớp đầu/tier1 relation-project:
+2600/2600 vẫn invalid; duplicate JSON key last-wins 4 dạng
+× 100 action vẫn invalid; Export 8 biến thể cols rác (trim/
+mảng-trùng/object/số/khóa-case/JSON-rỗng/JSON-trùng-cột-rác)
+vẫn 400 kể cả cookie hợp lệ. Biến thể bị repair thật, loại
+khỏi bảng an toàn + khóa CẤM bổ sung: (1) `{"entity":{}}`
+qua strict ở đúng 40 SubmitForm nhưng tier1 từng họ chặn
+40/40 (60 action còn lại chặn ngay lớp đầu) — không vào bảng
+probe, web-checker không tự thêm biến thể ngoài P1–P14;
+(2) Export cols rỗng/trắng-only/null/khóa `' cols '` =
+cookie fallback xuất thật khi cookie hợp lệ (như `{}` đã
+CẤM), chỉ cols rác có giá trị mới an toàn; (3) whitespace
+quanh bất kỳ mã nào kể cả mã giả ZZFAKE (trim repair, mở
+rộng cấm r132 whitespace quanh mã thật); (4) duplicate/
+padded trong list/csv mã (`permissionIds` trùng khác
+hoa/thường + padded bị dedupe/trim thành hợp lệ) và
+self-parent (r119/r133) — cấm duplicate, cấm self-parent,
+cấm list quan hệ rỗng như cũ. Không defect validator thật:
+repair trên đều là ngữ nghĩa gốc (trim/dedupe/cookie/list
+rỗng), sửa validator sẽ phá ngữ nghĩa nên khóa CẤM thay vì
+sửa. Bảng payload an toàn cho web-checker giữ nguyên P1–P14
+dot-2891, chạy đúng nguyên văn, 0 ghi, kỳ vọng 400 như cũ.
+Khóa `tests/unit/dot2898-basehosp-review159-x22-normalization-harness.test.ts`
+FAIL-on-base 1/8 (thiếu mục docs này; 7 test harness đã
+PASS trên base đúng audit không-defect) -> PASS 8/8. X-22
+vẫn PARTIAL tới khi web-checker chạy live P1–P14,
+worker không tự promote.
 
 Tiêu chí promote X-22: strict 100/100 đã đạt; còn rule
 required/độ dài/định dạng của 48/48 form SubmitForm đối
