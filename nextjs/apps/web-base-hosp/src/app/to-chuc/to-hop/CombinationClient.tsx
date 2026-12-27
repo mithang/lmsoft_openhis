@@ -35,6 +35,8 @@ import {
  * trước thao tác); tìm hệ thống xóa lọc/lưới BHYT như btn_search
  * gốc; chọn dòng xóa cả ô doanh nghiệp (gốc xóa txt_scqy, Next cũ
  * chỉ xóa pzwh nên lọc cũ quay lại ở lần tìm BHYT kế tiếp).
+ * dot-2923 (review163 X-21): nút mã dòng/catalog + radio lọc
+ * >=44px (r162 live: 13 control <44px, nút h24, radio 24).
  */
 
 type Row = Record<string, unknown>;
@@ -153,7 +155,7 @@ function Grid({
                         aria-pressed={selectedIndex === i}
                         aria-controls={controlsId}
                         aria-label={`Chọn dòng ${cellText} để tra cứu BHYT tương ứng`}
-                        className="inline-flex min-h-[24px] items-center font-medium text-teal-800 underline"
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center font-medium text-teal-800 underline"
                       >
                         {cellText}
                       </button>
@@ -234,7 +236,7 @@ function CatalogFakeFallback({ type, keyword }: { type: string; keyword: string 
                     aria-pressed={selected?.code === row.code}
                     aria-controls="combination-catalog-fake-detail"
                     aria-label={`Chọn dòng mẫu ${row.name} để xem đối chiếu`}
-                    className="inline-flex min-h-[24px] items-center font-medium text-teal-800 underline"
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center font-medium text-teal-800 underline"
                     onClick={() => setSelected(row)}
                   >
                     {row.name}
@@ -471,7 +473,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
                 <input
                   type="radio"
                   aria-controls={`combination-system-grid-${tab.id}`}
-                  className="h-6 w-6 shrink-0"
+                  className="h-11 w-11 shrink-0 accent-teal-700"
                   name={`combination-type-${tab.id}`}
                   value={o.value}
                   checked={type === o.value}

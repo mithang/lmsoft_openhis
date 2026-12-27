@@ -57,7 +57,7 @@ describe('dot2914 X-21 residual 44px chốt 0/0', () => {
     expect(total44).toBeGreaterThanOrEqual(109);
   });
 
-  it('ngoài mẫu số: đúng 3 link inline min-h-[24px], không instance min-h/min-w nào khác dưới 30px', () => {
+  it('ngoài mẫu số: đúng 1 link inline min-h-[24px] (dot-2923 nâng 2 nút CombinationClient lên 44px), không instance min-h/min-w nào khác dưới 30px', () => {
     const under30: Record<string, string[]> = {};
     for (const { name, src } of sources) {
       const hits = src.match(/min-[hw]-\[(?:[0-9]|1[0-9]|2[0-9])px\]/g) ?? [];
@@ -65,7 +65,6 @@ describe('dot2914 X-21 residual 44px chốt 0/0', () => {
     }
     expect(under30).toEqual({
       'AntibioticTypeClient.tsx': ['min-h-[24px]'],
-      'CombinationClient.tsx': ['min-h-[24px]', 'min-h-[24px]'],
     });
   });
 

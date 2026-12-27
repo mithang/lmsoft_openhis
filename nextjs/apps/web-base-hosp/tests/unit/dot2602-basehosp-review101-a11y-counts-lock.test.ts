@@ -119,11 +119,11 @@ describe('dot-2602 review101 a11y counts live region + radio 24px + required (X-
     expect(missing).toEqual([]);
   });
 
-  it('radio duy nhất CombinationClient 24px như checkbox', () => {
+  it('radio duy nhất CombinationClient 44px h-11 w-11 (dot-2923 review163 X-21)', () => {
     const src = read('src/app/to-chuc/to-hop/CombinationClient.tsx');
     const radios = [...src.matchAll(/<input\s+type="radio"[^>]*>/gs)].map((m) => m[0]);
     expect(radios).toHaveLength(1);
-    expect(radios[0]).toContain('className="h-6 w-6 shrink-0"');
+    expect(radios[0]).toContain('className="h-11 w-11 shrink-0 accent-teal-700"');
   });
 
   it('RoleClient Tên bắt buộc có required + aria-required', () => {
@@ -144,7 +144,7 @@ describe('dot-2602 review101 a11y counts live region + radio 24px + required (X-
       const src = readFileSync(path, 'utf8');
       thNoScope += [...src.matchAll(/<th\b(?![^>]*\bscope=)[^>]*>/g)].length;
       for (const m of src.matchAll(/<input\b[^>]*?type="checkbox"[\s\S]*?\/>/g)) {
-        if (!m[0].includes('h-6 w-6')) checkboxSmall += 1;
+        if (!m[0].includes('h-6 w-6') && !m[0].includes('h-11 w-11')) checkboxSmall += 1;
       }
       faintText += [...src.matchAll(/text-(?:slate|gray|zinc|neutral|stone)-(?:300|400)\b/g)].length;
     }
