@@ -8,11 +8,13 @@ namespace Newtouch.HIS.Base.HOSP.Request
     /// dot-147: request dùng chung cho POST /api/Base/&lt;Controller&gt;_&lt;Action&gt;
     /// (parity web .NET Base HOSP + Base Web cho Next.js qua BFF).
     /// Envelope: {Token, TokenType:"base.api", Timestamp, OrganizeId,
-    /// userCode, userName, ...params phẳng cùng cấp}. Kế thừa OrgRequestBase
-    /// (OrganizeId [Required]; CommonExecute map identity token dịch vụ khi
-    /// trống). OrganizeId/identity do BFF truyền từ session đã kiểm chứng —
-    /// backend chỉ xác thực token dịch vụ svc-nextjs, không có chữ ký từng
-    /// user (contract dot-145/146). Entity ghi luôn ép OrganizeId/CreatorCode
+    /// userCode, userName, identitySig, identityNonce, ...params phẳng cùng
+    /// cấp}. Kế thừa OrgRequestBase (OrganizeId [Required]; CommonExecute map
+    /// identity token dịch vụ khi trống). OrganizeId/identity do BFF truyền từ
+    /// session đã kiểm chứng và ký identitySig HMAC v2 (dot-2822); dot-2866
+    /// backend verify chữ ký đó trên raw body khi BFF_SESSION_SECRET đặt phía
+    /// backend (identitySig/identityNonce vẫn rơi vào Extra, không bind
+    /// property). Entity ghi luôn ép OrganizeId/CreatorCode
     /// từ envelope, không tin entity client gửi cho các trường đó.
     ///
     /// Params động của từng action gốc (keyword/keyValue/entity/pagination +

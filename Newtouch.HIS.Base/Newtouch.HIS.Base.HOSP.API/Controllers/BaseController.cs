@@ -2,9 +2,12 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.IO;
 using System.Reflection;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Newtouch.HIS.Base.HOSP.API.Converters;
@@ -45,7 +48,10 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
     ///
     /// AN TOÀN / GIỚI HẠN (ghi rõ, không giấu):
     /// - OrganizeId/identity lấy từ body do BFF truyền (session đã kiểm
-    ///   chứng phía BFF); backend chỉ xác thực token dịch vụ. Entity ghi ép
+    ///   chứng phía BFF); dot-2866 backend verify thêm identitySig HMAC v2
+    /// khi BFF_SESSION_SECRET đặt phía backend (Production thiếu secret
+    /// fail-closed, non-production chưa đặt là staged — IdentitySigVerifier).
+    /// Entity ghi ép
     ///   OrganizeId (trừ danh mục dùng chung "*" theo đúng gốc Areas/Base
     ///   Web khi orgScope="*") + CreatorCode/LastModifierCode từ identity,
     ///   không tin entity client cho các trường đó; form gốc cho chọn tổ
@@ -105,6 +111,30 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
 
         private ContentResult Run(BaseRequest req, Func<BaseRequest, object> action)
         {
+            // dot-2866 (review155 X-04/X-09): verify identitySig
+            // HMAC v2 trên raw body TRƯỚC CommonExecute/seed
+            // operator — identity giả/sig giả/replay ngoài ±5
+            // phút/trùng nonce không chạm action hay Redis seed.
+            // Chưa đặt BFF_SESSION_SECRET ở non-production là
+            // staged legacy (xem IdentitySigVerifier); Production
+            // thiếu secret hoặc secret ngắn fail-closed. sub_code
+            // riêng để BFF không retry như TOKEN_IS_EXPIRED.
+            if (IdentitySigVerifier.Verify(
+                    ReadRawBody(),
+                    ControllerContext?.ActionDescriptor?.ActionName,
+                    HttpContext?.RequestServices
+                        ?.GetService(typeof(IWebHostEnvironment)) is IWebHostEnvironment env
+                        && env.IsProduction())
+                == IdentitySigVerifier.Result.Rejected)
+            {
+                return CreateResponse(new DefaultResponse
+                {
+                    code = ResponseResultCode.FAIL,
+                    sub_code = "IDENTITY_SIG_INVALID",
+                    sub_msg = "Chữ ký danh tính không hợp lệ hoặc đã hết hạn",
+                    data = null,
+                });
+            }
             Action<BaseRequest, DefaultResponse> ac = (r, resp) =>
             {
                 string seedToken = null;
@@ -147,6 +177,31 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
                 }
             };
             return CreateResponse(CommonExecute(ac, req));
+        }
+
+        /// <summary>dot-2866: raw JSON body cho IdentitySigVerifier
+        /// (Program.cs EnableBuffering cho POST /api/Base/* nên đọc
+        /// lại được sau model binding). Không đọc được/trả null thì
+        /// verifier tự quyết theo cấu hình secret (staged cho qua,
+        /// đã bật verify/Production thì từ chối).</summary>
+        private string ReadRawBody()
+        {
+            try
+            {
+                var body = HttpContext?.Request?.Body;
+                if (body == null || !body.CanSeek) return null;
+                body.Position = 0;
+                using (var reader = new StreamReader(body, leaveOpen: true))
+                {
+                    var raw = reader.ReadToEnd();
+                    body.Position = 0;
+                    return raw;
+                }
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         /// <summary>Seed OperatorProvider từ envelope (xem ghi chú đầu class,
