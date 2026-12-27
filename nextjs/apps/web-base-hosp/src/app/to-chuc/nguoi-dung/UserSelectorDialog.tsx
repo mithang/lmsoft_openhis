@@ -46,6 +46,14 @@ import {
  * trong ô tìm có từ khóa xóa từ khóa trước, Escape sau mới đóng;
  * lỗi xác nhận không có checkbox đã tích đang hiện (tích 0/bị lọc)
  * thì focus đoạn lỗi tabIndex=-1 thay vì ở lại nút không mô tả.
+ * dot-2930 (review164 slice4 dialog a11y): nền inert thật khi hộp
+ * mở (residual dot-2915 — aria-modal một mình không chặn virtual
+ * cursor screen-reader duyệt nền), khôi phục trạng thái inert cũ
+ * trước khi trả focus nút mở; Escape lúc gõ IME (isComposing) để
+ * cho bộ gõ hủy composition thay vì đóng hộp/xóa từ khóa; chỉ
+ * chuột trái trên nền mới đóng (chuột phải mở menu ngữ cảnh không
+ * mất lựa chọn); nút mở ở RoleUsersPanel thêm
+ * aria-haspopup/expanded như UserSelectorTree.
  */
 
 export interface UserSelectorDialogProps {
@@ -140,6 +148,9 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
   const [keyword, setKeyword] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  // dot-2930: backdrop là gốc chuỗi tổ tiên để inert nền (xem effect
+  // mở hộp bên dưới).
+  const backdropRef = useRef<HTMLDivElement>(null);
   // dot-2915: đoạn lỗi xác nhận nhận focus khi không có checkbox
   // đã tích nào đang render để focus (tích 0 hoặc bị lọc khỏi cây).
   const errorRef = useRef<HTMLParagraphElement>(null);
@@ -172,7 +183,29 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
     // trước đó (hộp lồng nhau khôi phục theo thứ tự đóng).
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    // dot-2930: inert nền thật — aria-modal chỉ khai báo, virtual
+    // cursor screen-reader vẫn duyệt được nền nếu không inert.
+    // Inert mọi anh em của chuỗi tổ tiên từ backdrop tới body (hộp
+    // render inline tại trang gọi, không cần portal); ghi lại trạng
+    // thái inert cũ từng phần tử để khôi phục đúng khi đóng, kể cả
+    // hộp lồng nhau. Phần tử nền thêm mới lúc hộp đang mở không
+    // được inert (residual, trap Tab vẫn giữ focus bàn phím).
+    const inerted: Array<{ el: HTMLElement; wasInert: boolean }> = [];
+    let node: HTMLElement | null = backdropRef.current;
+    while (node && node !== document.body) {
+      const parent: HTMLElement | null = node.parentElement;
+      if (!parent) break;
+      for (const sibling of Array.from(parent.children)) {
+        if (sibling === node || !(sibling instanceof HTMLElement)) continue;
+        inerted.push({ el: sibling, wasInert: sibling.inert });
+        sibling.inert = true;
+      }
+      node = parent;
+    }
     return () => {
+      // Khôi phục inert TRƯỚC khi trả focus: nút mở nằm trong vùng
+      // nền vừa inert, focus lúc còn inert bị trình duyệt nuốt.
+      for (const { el, wasInert } of inerted) el.inert = wasInert;
       document.body.style.overflow = previousOverflow;
       if (
         previouslyFocused &&
@@ -226,6 +259,9 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
     // dot-2569 (X-21): aria-modal phải giữ Tab trong hộp và trả focus
     // về phần tử mở hộp khi đóng (APG dialog pattern).
     const onKey = (e: KeyboardEvent) => {
+      // dot-2930: đang gõ IME (bộ gõ tiếng Việt) thì phím thuộc về
+      // bộ gõ — Escape hủy composition, không đóng hộp/xóa từ khóa.
+      if (e.isComposing || e.keyCode === 229) return;
       // dot-2915: hộp đang mở thì Escape thuộc về hộp — confirming
       // vẫn nuốt phím để handler cha không đóng UI bên dưới trong
       // lúc khóa ghi; đóng hộp cũng stopPropagation để một Escape
@@ -336,9 +372,12 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
 
   return (
     <div
+      ref={backdropRef}
       className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !confirming) onClose();
+        // dot-2930: chỉ chuột trái trên nền mới đóng — chuột
+        // phải/giữa mở menu ngữ cảnh không mất lựa chọn đã tích.
+        if (e.button === 0 && e.target === e.currentTarget && !confirming) onClose();
       }}
     >
       <div

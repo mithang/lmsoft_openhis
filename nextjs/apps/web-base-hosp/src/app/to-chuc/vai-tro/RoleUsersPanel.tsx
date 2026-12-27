@@ -304,9 +304,13 @@ export function RoleUsersPanel({
       ) : null}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
+        {/* dot-2930 (review164 dialog a11y): nút mở hộp khai
+            aria-haspopup/expanded như UserSelectorTree (dot-2912). */}
         <button
           type="button"
           id="role-users-open-selector-btn"
+          aria-haspopup="dialog"
+          aria-expanded={dialogOpen}
           aria-controls="role-users-panel"
           data-testid="role-users-open-selector"
           disabled={saving}
