@@ -693,7 +693,7 @@ export function RoleClient() {
                     clearFieldError('name');
                   }}
                   placeholder="Vui lòng nhập tên"
-                  className="mt-1 min-h-[40px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
+                  className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
                 />
                 {fieldError?.name === 'name' ? (
                   <span id="role-name-error" className="mt-1 block text-sm font-normal text-red-800">{fieldError.message}</span>
@@ -707,7 +707,7 @@ export function RoleClient() {
                   onChange={(e) =>
                     setForm({ ...form, values: { ...form.values, Code: e.target.value } })
                   }
-                  className="mt-1 min-h-[40px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
+                  className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
                 />
               </label>
               <label className="block text-sm font-medium text-slate-800">
@@ -722,7 +722,7 @@ export function RoleClient() {
                     setForm({ ...form, values: { ...form.values, px: e.target.value } });
                     clearFieldError('px');
                   }}
-                  className="mt-1 min-h-[40px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
                 />
                 {fieldError?.name === 'px' ? (
                   <span id="role-px-error" className="mt-1 block text-sm font-normal text-red-800">{fieldError.message}</span>
@@ -772,7 +772,7 @@ export function RoleClient() {
                       setForm({ ...form, tree: { status: 'loading' } });
                       void loadTree(form.keyValue);
                     }}
-                    className="mt-2 inline-flex min-h-[40px] items-center rounded-md border border-red-300 px-4 py-2 font-medium hover:bg-red-100"
+                    className="mt-2 inline-flex min-h-[44px] items-center rounded-md border border-red-300 px-4 py-2 font-medium hover:bg-red-100"
                   >
                     Tải lại cây quyền
                   </button>
@@ -800,7 +800,7 @@ export function RoleClient() {
                     document.getElementById('role-step-next-btn')?.focus(),
                   );
                 }}
-                className="inline-flex min-h-[40px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-60"
+                className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-60"
               >
                 Bước trước
               </button>
@@ -823,7 +823,7 @@ export function RoleClient() {
                     document.getElementById('role-step-prev-btn')?.focus(),
                   );
                 }}
-                className="inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
+                className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
               >
                 Bước tiếp theo
               </button>
@@ -833,7 +833,7 @@ export function RoleClient() {
                 disabled={saving}
                 aria-describedby={treeSaveError ? 'role-tree-save-error' : undefined}
                 onClick={() => void submit()}
-                className="inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
+                className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
               >
                 {saving ? 'Đang lưu…' : 'Hoàn thành'}
               </button>
@@ -842,7 +842,7 @@ export function RoleClient() {
               type="button"
               disabled={saving}
               onClick={closeForm}
-              className="inline-flex min-h-[40px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-60"
+              className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-60"
             >
               Hủy
             </button>
@@ -921,7 +921,7 @@ export function RoleClient() {
               ] as const).map(([label, value]) => (
                 <label key={label} className="block text-sm font-medium text-slate-800">
                   {label}
-                  <input value={value} readOnly className="mt-1 min-h-[40px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
+                  <input value={value} readOnly className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
                 </label>
               ))}
               <label className="flex items-center gap-2 self-end pb-2 text-sm font-medium text-slate-800">
@@ -941,7 +941,7 @@ export function RoleClient() {
               ] as const).map(([label, value]) => (
                 <label key={label} className="block text-sm font-medium text-slate-800">
                   {label}
-                  <input value={value} readOnly className="mt-1 min-h-[40px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
+                  <input value={value} readOnly className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
                 </label>
               ))}
             </div>
@@ -950,16 +950,16 @@ export function RoleClient() {
             {/* dot-2856 (A436): ca hai nut luon hien nhu #btn_last/
                 #btn_next goc, disabled dung dau/cuoi wizard; focus
                 chuyen nut ke khi nut vua bam thanh disabled. */}
-            <button type="button" id="role-details-prev-btn" disabled={details.step === 1} onClick={() => { setDetails({ ...details, step: 1 }); requestAnimationFrame(() => document.getElementById('role-details-next-btn')?.focus()); }} className="inline-flex min-h-[40px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-60">
+            <button type="button" id="role-details-prev-btn" disabled={details.step === 1} onClick={() => { setDetails({ ...details, step: 1 }); requestAnimationFrame(() => document.getElementById('role-details-next-btn')?.focus()); }} className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-60">
               Bước trước
             </button>
-            <button type="button" id="role-details-next-btn" disabled={details.step === 2} onClick={() => { setDetails({ ...details, step: 2 }); requestAnimationFrame(() => document.getElementById('role-details-prev-btn')?.focus()); }} className="inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60">
+            <button type="button" id="role-details-next-btn" disabled={details.step === 2} onClick={() => { setDetails({ ...details, step: 2 }); requestAnimationFrame(() => document.getElementById('role-details-prev-btn')?.focus()); }} className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60">
               Bước tiếp theo
             </button>
-            <button type="button" id="role-details-edit-btn" aria-label={`Sửa vai trò ${details.row.Name} (${details.row.Code})`} onClick={() => void openEdit(details.row, detailsOpenerRef.current ?? undefined)} className="inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">
+            <button type="button" id="role-details-edit-btn" aria-label={`Sửa vai trò ${details.row.Name} (${details.row.Code})`} onClick={() => void openEdit(details.row, detailsOpenerRef.current ?? undefined)} className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">
               Sửa
             </button>
-            <button type="button" onClick={closeDetails} className="inline-flex min-h-[40px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100">
+            <button type="button" onClick={closeDetails} className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100">
               Đóng
             </button>
           </div>
@@ -979,7 +979,7 @@ export function RoleClient() {
                   }
                 }}
                 placeholder="Tên/Mã"
-                className="mt-1 min-h-[40px] w-56 rounded-md border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 min-h-[44px] w-56 rounded-md border border-slate-300 px-3 py-2 text-sm"
               />
             </label>
             <button
@@ -988,7 +988,7 @@ export function RoleClient() {
                 setAppliedKeyword(keyword);
                 void load(1, keyword);
               }}
-              className="inline-flex min-h-[40px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100"
+              className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100"
             >
               Tìm kiếm
             </button>
@@ -998,7 +998,7 @@ export function RoleClient() {
               aria-expanded={false}
               aria-controls={undefined}
               onClick={openCreate}
-              className="inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800"
+              className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800"
             >
               Tạo mới
             </button>
@@ -1051,7 +1051,7 @@ export function RoleClient() {
                             aria-expanded={detailsRowId === row.Id}
                             aria-controls={detailsRowId === row.Id ? 'role-details-panel' : undefined}
                             onClick={() => void openDetails(row, `role-details-btn-${rowIdx}`)}
-                            className="inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-100"
+                            className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-100"
                           >
                             Chi tiết
                           </button>
@@ -1064,7 +1064,7 @@ export function RoleClient() {
                             onClick={() =>
                               void openEdit(row, `role-edit-btn-${rowIdx}`)
                             }
-                            className="inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-100"
+                            className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-100"
                           >
                             Sửa
                           </button>
@@ -1079,7 +1079,7 @@ export function RoleClient() {
                             onClick={() =>
                               openAssign(row, `role-assign-btn-${rowIdx}`)
                             }
-                            className="inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-100"
+                            className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-100"
                           >
                             Gán người dùng
                           </button>
@@ -1093,7 +1093,7 @@ export function RoleClient() {
                                 disabled={deletingId === row.Id}
                                 aria-label={`Xác nhận xóa vai trò ${row.Name} (${row.Code})`}
                                 onClick={() => void deleteRole(row)}
-                                className="inline-flex min-h-[36px] items-center rounded-md bg-red-700 px-3 py-1.5 font-medium text-white hover:bg-red-800 disabled:opacity-60"
+                                className="inline-flex min-h-[44px] items-center rounded-md bg-red-700 px-3 py-1.5 font-medium text-white hover:bg-red-800 disabled:opacity-60"
                               >
                                 {deletingId === row.Id ? 'Đang xóa…' : 'Xác nhận xóa'}
                               </button>
@@ -1102,7 +1102,7 @@ export function RoleClient() {
                                 id={`role-cancel-delete-btn-${rowIdx}`}
                                 aria-label={`Hủy xóa vai trò ${row.Name} (${row.Code})`}
                                 onClick={() => cancelConfirmDelete(rowIdx)}
-                                className="inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-100"
+                                className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-100"
                               >
                                 Hủy xóa
                               </button>
@@ -1119,7 +1119,7 @@ export function RoleClient() {
                                   : undefined
                               }
                               onClick={() => openConfirmDelete(row, rowIdx)}
-                              className="inline-flex min-h-[36px] items-center rounded-md border border-red-300 px-3 py-1.5 font-medium text-red-800 hover:bg-red-50"
+                              className="inline-flex min-h-[44px] items-center rounded-md border border-red-300 px-3 py-1.5 font-medium text-red-800 hover:bg-red-50"
                             >
                               Xóa
                             </button>
@@ -1149,7 +1149,7 @@ export function RoleClient() {
                 pageFocusRef.current = { id: 'role-prev-page-btn', fallbackId: 'role-next-page-btn' };
                 void load(page - 1, appliedKeyword);
               }}
-              className="inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-100 disabled:opacity-60"
+              className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-100 disabled:opacity-60"
             >
               Trang trước
             </button>
@@ -1162,7 +1162,7 @@ export function RoleClient() {
                 pageFocusRef.current = { id: 'role-next-page-btn', fallbackId: 'role-prev-page-btn' };
                 void load(page + 1, appliedKeyword);
               }}
-              className="inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-100 disabled:opacity-60"
+              className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-100 disabled:opacity-60"
             >
               Trang sau
             </button>

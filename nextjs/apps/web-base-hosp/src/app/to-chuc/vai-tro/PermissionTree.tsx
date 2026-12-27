@@ -150,7 +150,7 @@ export function PermissionTree({
             <div
               key={node.id}
               id={rowId(flatIndex.get(node.id) ?? 0)}
-              className="flex min-h-[36px] items-center gap-1 rounded px-1 py-1 text-sm text-slate-800 hover:bg-slate-100"
+              className="flex min-h-[44px] items-center gap-1 rounded px-1 py-1 text-sm text-slate-800 hover:bg-slate-100"
               style={{ paddingLeft: `${node.depth * 24 + 4}px` }}
             >
               {node.hasChildren ? (
