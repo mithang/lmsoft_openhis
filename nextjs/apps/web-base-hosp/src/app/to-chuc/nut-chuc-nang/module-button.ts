@@ -511,8 +511,12 @@ export async function submitButton(
     UrlAddress: values.urlAddress.trim(),
     zt: values.zt ? 'true' : 'false',
     Description: values.description.trim(),
+    // dot-2864 (review155 A403): Form.cshtml gốc luôn post px
+    // (rỗng -> binder null, Update ghi null); bỏ px khỏi entity
+    // thì Ent overlay API giữ px cũ nên xóa Thứ tự không đảo
+    // ngược được. Gửi null tường minh = xóa như gốc.
+    px: values.px.trim() ? Number(values.px.trim()) : null,
   };
-  if (values.px.trim()) entity.px = Number(values.px.trim());
   const payload: Record<string, unknown> = {
     action: 'ModuleButton_SubmitForm',
     entity,

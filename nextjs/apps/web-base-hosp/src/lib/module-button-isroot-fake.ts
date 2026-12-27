@@ -338,6 +338,7 @@ function validFakeFormPayload(payload: unknown): boolean {
   }
   if (
     entity.px !== undefined &&
+    entity.px !== null &&
     (typeof entity.px !== 'number' ||
       !Number.isInteger(entity.px) ||
       entity.px < 0)
