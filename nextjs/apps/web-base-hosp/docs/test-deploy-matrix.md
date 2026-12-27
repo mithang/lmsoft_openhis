@@ -25,8 +25,8 @@ này thì FAIL có chủ đích. Số trong bảng gồm chính lock test dot-25
 
 | Khóa đếm | Số | Cách đếm |
 |---|---:|---|
-| `unit-files` | 686 | `tests/unit/*.test.ts` (vitest include duy nhất) |
-| `unit-test-decls` | 4522 | dòng `it(`/`test(` (gồm `.each` chưa nhân hệ số) |
+| `unit-files` | 687 | `tests/unit/*.test.ts` (vitest include duy nhất) |
+| `unit-test-decls` | 4527 | dòng `it(`/`test(` (gồm `.each` chưa nhân hệ số) |
 | `e2e-spec-files` | 7 | `tests/e2e/*.spec.ts` |
 | `e2e-test-decls` | 58 | dòng `test(` trong spec |
 | `e2e-support-files` | 7 | 4 global-setup + 3 playwright config phụ |
@@ -41,7 +41,7 @@ thật; slice này chưa chạy full (xem residual).
 
 | Khóa họ | Số | Phạm vi |
 |---|---:|---|
-| `family-review-parity` | 435 | tên chứa `reviewNN`: parity từng họ màn hình/action qua các vòng review-100 |
+| `family-review-parity` | 436 | tên chứa `reviewNN`: parity từng họ màn hình/action qua các vòng review-100 |
 | `family-domain-early` | 107 | nghiệp vụ/danh mục/form/label/audit đợt đầu (thuốc, khoa, nhân viên, phí…) |
 | `family-partial-fix` | 71 | `partial-fixNN`: sửa PARTIAL từng mục ma trận |
 | `family-cross-cutting` | 39 | session/SSO/CSRF/culture/a11y/health/config/static/inventory/BFF-guard… |
@@ -49,7 +49,7 @@ thật; slice này chưa chạy full (xem residual).
 | `family-typed-schema` | 15 | typed-row/schema/shape/ack fail-closed |
 | `family-inventory-lock` | 1 | chính lock test dot-2548 này |
 
-Tổng 7 họ = 686 = `unit-files` (lock test assert).
+Tổng 7 họ = 687 = `unit-files` (lock test assert).
 
 ### E2E (Playwright Firefox, staging 127.0.0.1:3533, workers=1)
 
@@ -285,3 +285,79 @@ drift khỏi số chốt. Không có chế độ xóa/ghi. Khóa bởi
 Residual X-34: gate 461/461 chưa mở, UALogin route chưa có,
 freeze chưa làm, URL production/menu DB chưa repoint — X-34 giữ
 PARTIAL, slice này không tự promote X-34.
+
+## X-34 dot-2910 (r161) — freeze inventory 152 test + checklist parent verify 461
+
+> Base V2.2 `986cb168e`. Quy trình 6 bước, senior tự approve:
+> Planning (phân loại lại 152 test nhắc `HOSP.Web` theo dòng code
+> thật, không đếm comment) → Review (quyết định dưới) →
+> Development (mở rộng dry-run `--freeze`/`--checklist` +
+> manifest đóng băng) → Testing (lock test dot2910 + dot2903 +
+> dot2548, eslint targeted) → Review → Publishing (commit local
+> chờ parent merge; xóa thật chỉ parent khi 461/461 + verify).
+> Slice này KHÔNG xóa gì, không tự promote X-34.
+
+### Đính chính r160: 152 = 134 parity-read + 18 comment-only
+
+r160 ghi "152 test đọc trực tiếp file gốc HOSP.Web" là quá tay.
+Phân loại theo path literal trong dòng code (không phải comment):
+
+| Nhóm | base-hosp | base-web | pds | Tổng | Xử lý khi freeze |
+|---|---|---|---|---|---|
+| parity-read direct (fs-call cùng dòng path) | 12 | 1 | 0 | 13 | fixture/rewrite |
+| parity-read indirect (const/list/helper `readRepo`) | 83 | 36 | 2 | 121 | fixture/rewrite |
+| comment-only (chỉ nhắc trong comment) | 18 | 0 | 0 | 18 | giữ nguyên, không vỡ |
+
+- 134 parity-read tham chiếu **78 subpath** duy nhất của cây Web:
+  71 literal (file/thư mục, kiểm tồn tại trong cây tracked —
+  missing 0) + 7 template `${...}` (chỉ resolve lúc chạy, freeze
+  phải rà từng file chứa template). Cộng
+  `scripts/count-inventory.mjs` ngoài test.
+- Manifest đóng băng: `docs/x34-freeze-manifest.json` (152 entry
+  sorted: app/file/cls/mode/refs + sha256 canonical
+  `04ec3a5e…a5018c6`), sinh bằng
+  `node scripts/x34-deletion-dry-run.mjs --freeze`. `--check`
+  exit 1 nếu manifest/hash/số đếm lệch inventory thật — slice
+  nào thêm test parity-read phải cập nhật manifest + EXPECTED +
+  mục này cùng lúc, không sửa riêng cho khớp.
+- Cách freeze (parent, trước lệnh xóa, theo app để không chồng
+  slice): base-hosp 95 → base-web 37 → pds 2 + count-inventory.
+  Mỗi test chọn một: (a) snapshot fixture của subpath đã tham
+  chiếu vào `tests/fixtures/` của app đó rồi đọc fixture, hoặc
+  (b) bỏ assert phía gốc, giữ assert nguồn Next/BFF (khi parity
+  đã đóng ở ma trận). Không chép nguyên cây Web 309 file làm
+  fixture. Xong mỗi app: thử vắng Web trong worktree riêng của
+  parent (rename tạm cây Web, chạy unit app đó, ENOENT=0, khôi
+  phục) — không thử trên cây làm việc chung.
+
+### Checklist parent verify 461/461 trước lệnh xóa
+
+In máy đọc được: `node scripts/x34-deletion-dry-run.mjs
+--checklist` (8 mục, khóa bởi lock test dot2910):
+
+1. [ ] Ma trận review-100 hiệu dụng **461/461 PASS** + 77
+   signed-off; parent tự verify từng mục PARTIAL cũ đã đóng
+   bằng bằng chứng live, không đếm vòng hình thức.
+2. [ ] Live-check desktop+mobile sau login: chức năng/nghiệp
+   vụ/giao diện/session idle không timeout, 0 POST ghi ngoài
+   ZZFAKE đảo ngược được.
+3. [ ] Freeze xong 134 parity-read + count-inventory; thử vắng
+   Web: unit 3 app PASS, ENOENT=0; 18 comment-only giữ nguyên.
+4. [ ] Legacy route `/Login/UALogin` phía Next có mặt hoặc tile
+   SSO đã đổi; URL production Next đã quyết.
+5. [ ] Repoint SSO `SiteBaseHospWebHost` + menu DB
+   `Sys_Application.Host`/`Sys_ShortcutMenu` (backup + rollback
+   SQL riêng) + web-sso tile + mobile `dotNetPort`.
+6. [ ] Xóa cây Web 309 file + 7 ref DELETE; giữ API 38/Infra
+   348/Base.Web 138/AppId `newtouch.base.web`/Next 3533.
+7. [ ] Verify hậu-xóa: dry-run `--check` số chốt mới, grep ref
+   sống = 0 (scope §r160 mục 5), build API + sln Base, API run
+   probe, `docker compose config` không còn `basehosp`, Next
+   targeted + `/api/health`.
+8. [ ] ZZFAKE=0 trước production; rollback = revert commit xóa
+   + khôi phục menu DB từ backup.
+
+Residual X-34: gate 461/461 chưa mở, freeze mới ở mức inventory
+đóng băng (chưa rewrite 134 test), UALogin route chưa có, URL
+production/menu DB chưa repoint — X-34 giữ PARTIAL, slice này
+không tự promote X-34.
