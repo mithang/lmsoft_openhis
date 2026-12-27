@@ -1,6 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getMediUsageList } from '@/lib/baseapi';
+import { mustChangeForbidden } from '@/lib/must-change-password';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 import { intParamOf, optionalIntParamOf } from '@/lib/int-param';
 
@@ -17,6 +18,10 @@ export async function GET(req: NextRequest) {
   if (!resolution) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  // dot-2878 (review156 X-26 residual): phiên hạn chế must-change
+  // chặn 403 trước validate/upstream (lib/must-change-password).
+  const mustChange = mustChangeForbidden(req, resolution);
+  if (mustChange) return mustChange;
   const sp = req.nextUrl.searchParams;
   const q = (sp.get('q') ?? '').trim().toLowerCase();
   const page = Math.max(1, intParamOf(sp.get('page'), 1) || 1);

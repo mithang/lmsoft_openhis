@@ -11,6 +11,7 @@ import {
   withProbeTimeout,
   type DependencyProbe,
 } from '@/lib/health-probe';
+import { mustChangeForbidden } from '@/lib/must-change-password';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 
 /**
@@ -37,6 +38,10 @@ export async function GET(req: NextRequest) {
   if (!resolution) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  // dot-2878 (review156 X-26 residual): phiên hạn chế must-change
+  // chặn 403 trước validate/upstream (lib/must-change-password).
+  const mustChange = mustChangeForbidden(req, resolution);
+  if (mustChange) return mustChange;
   const operator = resolution.operator;
   const startedAt = Date.now();
   const timed = async <T,>(p: Promise<T>): Promise<{ value: T; latencyMs: number }> => {

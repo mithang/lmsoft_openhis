@@ -11,6 +11,7 @@ import {
   NOTICE_RATE_WINDOW_MS,
   NOTICE_SEND_RATE_MAX,
 } from '@/lib/notice-realtime';
+import { mustChangeForbidden } from '@/lib/must-change-password';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 
@@ -57,6 +58,10 @@ export async function GET(req: NextRequest) {
   if (!resolution) {
     return noStoreJson({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, 401);
   }
+  // dot-2878 (review156 X-26 residual): phiên hạn chế must-change
+  // chặn 403 trước validate/upstream (lib/must-change-password).
+  const mustChange = mustChangeForbidden(req, resolution);
+  if (mustChange) return mustChange;
   const methodNotAllowed = noStoreJson(
     {
       ok: false,
@@ -77,6 +82,10 @@ export async function POST(req: NextRequest) {
   if (!resolution) {
     return noStoreJson({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, 401);
   }
+  // dot-2878 (review156 X-26 residual): phiên hạn chế must-change
+  // chặn 403 trước validate/upstream (lib/must-change-password).
+  const mustChange = mustChangeForbidden(req, resolution);
+  if (mustChange) return mustChange;
   const operator = resolution.operator;
   // dot-2686: chi nhan application/json (form luon gui) —
   // body JSON kem content-type text/plain la simple request
