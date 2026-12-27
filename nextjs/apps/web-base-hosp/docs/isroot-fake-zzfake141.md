@@ -243,3 +243,27 @@ toggle/AuthAll/CancelAll đảo ngược desktop+mobile như kế
 hoạch, kèm probe truly-invalid ghi nút khác bằng fake phải
 403 phạm vi + 0 POST upstream/0 đổi counts (không dùng nút
 thật làm đích ghi thành công).
+
+### dot-2858 (review154 slice3): A403 Form — fake chỉ sửa đúng nút test2 ghim danh tính
+
+A111/A113 đã promote live r153; A403 ModuleButton/Form còn
+PARTIAL vì fake bị cấm hẳn Submit/Delete (dot-2778) và UI
+không hiện Sửa cho fake — không đường live-check ghi đảo
+ngược ngoài root thật (không tồn tại ở demo). Senior approve
+least-privilege như dot-2850: `FAKE_ROOT_FORM_ACTIONS` chỉ
+`ModuleButton_SubmitForm` sửa đúng nút test2 — `keyValue`
+nguyên văn (không alias `id`, không tạo mới), entity đúng
+trường Form.cshtml gốc, ghim `ModuleId='2'`, `Code='test2'`,
+`zt` bật (không chuyển menu/đổi mã/tắt nút grant), Name bắt
+buộc, trường lạ/alias hoa-thường fail-closed. `DeleteForm`
+ngoài grant (403 `FORBIDDEN_FAKE_ROOT_SCOPE` + audit, xóa
+test2 phá grant149 không đảo ngược nguyên Id). Enforce 3 lớp
+`fakeRootWriteScopeDecision` + `authority.ts` + dispatch BFF
+(403/audit trước validator/upstream, qua gate audit
+`allowed_fake_root_demo`); UI chỉ hiện Sửa trên dòng/chi tiết
+test2, ô Mã readOnly + Hiệu lực disabled cho fake, không
+Tạo/Xóa. Web-check r154: seed grant149, login fake 1 lần,
+goto `?moduleId=2`, Sửa test2 đổi Tên/Mô tả kèm dấu ZZFAKE
+lưu desktop+mobile rồi khôi phục nguyên trạng, probe
+truly-invalid tạo mới/xóa/sửa nút khác bằng fake phải 403
+phạm vi + counts không đổi, khóa lại + cleanup grant149.

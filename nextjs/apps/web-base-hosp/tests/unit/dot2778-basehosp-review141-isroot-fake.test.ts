@@ -42,11 +42,11 @@ describe('dot2778 IsRoot fake ZZFAKE gate', () => {
     }
   });
 
-  it('least-privilege: fake không Submit/Delete nút (A403 form vẫn root thật)', () => {
+  it('least-privilege: fake không Submit nút khác/Delete (dot-2858 chỉ sửa form test2 ghim)', () => {
     for (const action of ['ModuleButton_SubmitForm', 'ModuleButton_DeleteForm']) {
       expect(
         authorizeModuleButtonWrite({ action, isRealRoot: false, operator: FAKE, env: DEMO, payload: { keyValue: 'btn1' } }),
-      ).toMatchObject({ allowed: false, status: 403, code: 'FORBIDDEN_ROOT_ONLY' });
+      ).toMatchObject({ allowed: false, status: 403, code: 'FORBIDDEN_FAKE_ROOT_SCOPE' });
     }
   });
 

@@ -60,6 +60,17 @@ export const FAKE_ROOT_AUTH_ACTIONS = [
   'ModuleButton_AuthCancelAllOrganize',
 ] as const;
 
+/**
+ * dot-2858 (review154 A403 ModuleButton/Form): action form duy
+ * nhất fake được xét — chỉ SỬA đúng nút test2 với danh tính
+ * ghim (fakeRootWriteScopeDecision), không tạo mới/xóa.
+ * DeleteForm cố ý ngoài grant: xóa test2 phá grant149 và
+ * không đảo ngược được nguyên Id.
+ */
+export const FAKE_ROOT_FORM_ACTIONS = [
+  'ModuleButton_SubmitForm',
+] as const;
+
 const ROOT_ONLY_ACTIONS = new Set<string>([
   ...FAKE_ROOT_AUTH_ACTIONS,
   'ModuleButton_SubmitForm',
@@ -184,6 +195,8 @@ export function isSeededFakeRootOperator(
 export const FAKE_ROOT_MODULE_ID = '2';
 export const FAKE_ROOT_BUTTON_ID =
   'c4f91a9b-a583-41fc-85f0-49334a41e40a';
+/** Mã nút test2 (panel r153 "test2 (test2)") — ghim khi fake sửa form. */
+export const FAKE_ROOT_BUTTON_CODE = 'test2';
 export const FAKE_ROOT_READ_ACTIONS = [
   'ModuleButton_GetGridJson',
   'ModuleButton_GetFormJson',
@@ -244,14 +257,94 @@ export function fakeRootWriteScopeDecision(input: {
   payload?: unknown;
 }): FakeRootReadScopeDecision {
   const { action, operator, env, payload } = input;
-  if (
-    !(FAKE_ROOT_AUTH_ACTIONS as readonly string[]).includes(action) ||
-    !isSeededFakeRootOperator(operator, env)
-  ) {
+  const scopedAction =
+    (FAKE_ROOT_AUTH_ACTIONS as readonly string[]).includes(action) ||
+    (FAKE_ROOT_FORM_ACTIONS as readonly string[]).includes(action) ||
+    action === 'ModuleButton_DeleteForm';
+  if (!scopedAction || !isSeededFakeRootOperator(operator, env)) {
     return { scoped: false, allowed: true };
+  }
+  // dot-2858 (A403): DeleteForm ngoài grant fake — scoped để
+  // BFF trả 403 phạm vi + audit, không xóa test2/nút nào.
+  if (action === 'ModuleButton_DeleteForm') {
+    return { scoped: true, allowed: false };
+  }
+  if (action === 'ModuleButton_SubmitForm') {
+    return { scoped: true, allowed: validFakeFormPayload(payload) };
   }
   const p = isRecord(payload) ? payload : {};
   return { scoped: true, allowed: p.keyValue === FAKE_ROOT_BUTTON_ID };
+}
+
+/**
+ * dot-2858 (review154 A403 Form): payload sửa form của fake
+ * phải ghim danh tính nút test2 — keyValue đúng Id nguyên văn
+ * (không alias id, không tạo mới thiếu keyValue), entity đúng
+ * trường Form.cshtml gốc (khóa lạ/alias hoa-thường fail-closed
+ * như phạm vi đọc/ghi ủy quyền), ModuleId='2' + Code='test2'
+ * + zt bật (không chuyển menu, đổi mã hay tắt nút grant —
+ * live-check chỉ đổi Tên/Kết nối/Thứ tự/Mô tả rồi khôi phục).
+ * Name bắt buộc không rỗng như form gốc; UrlAddress/
+ * Description nếu có phải chuỗi; px nếu có số nguyên >= 0.
+ */
+const FAKE_FORM_ENTITY_KEYS = new Set([
+  'ModuleId',
+  'Name',
+  'Code',
+  'UrlAddress',
+  'Description',
+  'px',
+  'zt',
+]);
+
+function validFakeFormPayload(payload: unknown): boolean {
+  if (!isRecord(payload)) return false;
+  if (
+    !Object.keys(payload).every(
+      (k) => k === 'action' || k === 'keyValue' || k === 'entity',
+    )
+  ) {
+    return false;
+  }
+  if (
+    payload.action !== undefined &&
+    payload.action !== 'ModuleButton_SubmitForm'
+  ) {
+    return false;
+  }
+  if (payload.keyValue !== FAKE_ROOT_BUTTON_ID) return false;
+  const entity = payload.entity;
+  if (!isRecord(entity)) return false;
+  if (!Object.keys(entity).every((k) => FAKE_FORM_ENTITY_KEYS.has(k))) {
+    return false;
+  }
+  if (entity.ModuleId !== FAKE_ROOT_MODULE_ID) return false;
+  if (entity.Code !== FAKE_ROOT_BUTTON_CODE) return false;
+  if (
+    entity.zt !== 'true' &&
+    entity.zt !== '1' &&
+    entity.zt !== 'on' &&
+    entity.zt !== true
+  ) {
+    return false;
+  }
+  if (typeof entity.Name !== 'string' || entity.Name.trim() === '') {
+    return false;
+  }
+  for (const k of ['UrlAddress', 'Description'] as const) {
+    if (entity[k] !== undefined && typeof entity[k] !== 'string') {
+      return false;
+    }
+  }
+  if (
+    entity.px !== undefined &&
+    (typeof entity.px !== 'number' ||
+      !Number.isInteger(entity.px) ||
+      entity.px < 0)
+  ) {
+    return false;
+  }
+  return true;
 }
 
 export type FakeRootPanelState = 'none' | 'marker_env_off' | 'demo_enabled';
@@ -338,7 +431,18 @@ export function authorizeModuleButtonWrite(input: {
   if (!ROOT_ONLY_ACTIONS.has(action)) {
     return { allowed: false, status: 403, code: 'FORBIDDEN_ROOT_ONLY', fake };
   }
-  const inFakeScope = (FAKE_ROOT_AUTH_ACTIONS as readonly string[]).includes(action);
+  const inFakeScope =
+    (FAKE_ROOT_AUTH_ACTIONS as readonly string[]).includes(action) ||
+    (FAKE_ROOT_FORM_ACTIONS as readonly string[]).includes(action);
+  // dot-2858: fake xóa nút = ngoài grant tường minh 403 phạm vi.
+  if (fake && action === 'ModuleButton_DeleteForm') {
+    return {
+      allowed: false,
+      status: 403,
+      code: 'FORBIDDEN_FAKE_ROOT_SCOPE',
+      fake,
+    };
+  }
   if (!isRealRoot && !(fake && inFakeScope)) {
     return { allowed: false, status: 403, code: 'FORBIDDEN_ROOT_ONLY', fake };
   }
@@ -357,7 +461,11 @@ export function authorizeModuleButtonWrite(input: {
       fake,
     };
   }
-  if (inFakeScope && payload !== undefined && !validAuthPayload(action, payload)) {
+  if (
+    (FAKE_ROOT_AUTH_ACTIONS as readonly string[]).includes(action) &&
+    payload !== undefined &&
+    !validAuthPayload(action, payload)
+  ) {
     return { allowed: false, status: 400, code: 'INVALID_PAYLOAD', fake };
   }
   return {

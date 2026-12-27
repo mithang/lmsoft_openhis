@@ -13,6 +13,7 @@ import { validateRevisePasswordPayload } from './admin-password-reset';
 import { auditAuthzEvent } from './authz-audit';
 import {
   FAKE_ROOT_AUTH_ACTIONS,
+  FAKE_ROOT_FORM_ACTIONS,
   fakeRootReadScopeDecision,
   fakeRootWriteScopeDecision,
   hasFakeRootSeedMarker,
@@ -744,7 +745,7 @@ async function dispatchInner(
           ok: false,
           kind: 'FORBIDDEN_FAKE_ROOT_SCOPE',
           error:
-            'Tài khoản demo ZZFAKE chỉ đọc lưới nút của menu chứa nút test2 và đọc/lưu ủy quyền cơ sở của chính nút đó.',
+            'Tài khoản demo ZZFAKE chỉ đọc lưới nút của menu chứa nút test2, đọc/lưu ủy quyền cơ sở và sửa biểu mẫu của chính nút đó (không tạo/xóa nút).',
         },
         { status: 403 },
       ),
@@ -809,15 +810,19 @@ async function dispatchInner(
   // ZZFAKE_ROOT (IsRoot=1 logic, marker seed cố định) được
   // resolveRootAuthority công nhận CHỈ cho 3 action ủy quyền
   // Organizes khi env demo HIS_DEMO_FAKE_ISROOT='1' (production
-  // không đặt env = 403 như non-root; Submit/Delete vẫn root
+  // không đặt env = 403 như non-root; dot-2858 SubmitForm chỉ
+  // sửa test2 ghim danh tính, tạo/xóa vẫn root
   // thật). Mọi lần gọi ghi root-only của marker seed đều audit:
   // qua gate -> sink allowed_fake_root_demo theo kết quả cuối,
   // bị chặn (env tắt/ngoài phạm vi) -> denied_403 ngay.
   if (isRootOnlyWriteAction(action)) {
     const fakeSeedMarker = hasFakeRootSeedMarker(operator);
+    // dot-2858 (A403): audit allowed_fake_root_demo cả khi fake
+    // sửa form test2 trong phạm vi ghim danh tính.
     const fakeRootDemo =
       isSeededFakeRootOperator(operator, process.env) &&
-      (FAKE_ROOT_AUTH_ACTIONS as readonly string[]).includes(action);
+      ((FAKE_ROOT_AUTH_ACTIONS as readonly string[]).includes(action) ||
+        (FAKE_ROOT_FORM_ACTIONS as readonly string[]).includes(action));
     const fakeAuditBase = {
       action,
       actorUserId: operator.userId ?? '',
