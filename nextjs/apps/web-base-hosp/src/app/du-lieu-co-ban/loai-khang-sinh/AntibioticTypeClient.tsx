@@ -807,10 +807,13 @@ export function AntibioticTypeClient() {
             {/* dot-2888 (review158 X-36): nhãn Tổng cấp 2 theo nhóm
                 đã chọn — chưa chọn nhóm là chưa xác định (details=[]
                 khởi tạo không phải Tổng 0), đang tải/lỗi chưa xác
-                định, rỗng thật của nhóm đã chọn mới Tổng 0. */}
+                định, rỗng thật của nhóm đã chọn mới Tổng 0.
+                dot-2906 review161: nhãn tự chứa tên nhóm đã chọn
+                (mẫu ward-bed-area-count dot-2904) để đọc testid
+                phân biệt scope nhóm, không phụ thuộc heading. */}
             <p data-testid="antibiotic-detail-count" className="border-b border-slate-200 px-3 py-2 text-sm text-slate-600">
               {selectedGroup
-                ? pagedCountStateLabel({
+                ? `${pagedCountStateLabel({
                     loading: loadingDetails,
                     error: details === null && !loadingDetails ? error || 'Lỗi tải dữ liệu' : '',
                     total: details === null ? null : details.length,
@@ -818,7 +821,7 @@ export function AntibioticTypeClient() {
                     page: 1,
                     totalPages: null,
                     showPage: false,
-                  })
+                  })} — ${selectedGroup.typeName}`
                 : 'Chưa chọn nhóm lớn — chưa xác định tổng số phân loại cấp 2'}
             </p>
             {renderSelectionError('2')}
