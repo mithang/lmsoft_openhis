@@ -45,6 +45,11 @@ namespace Newtouch.HIS.Base.HOSP.API.Envelope
     ///   envelope/nonce mới nên không bị chặn. Multi-instance:
     ///   dedupe chưa share qua Redis — residual vận hành, cửa sổ
     ///   ±5 phút + ràng action/payload vẫn chặn replay chéo.
+    /// - dot-2875 (review156): cùng verifier áp cho hai đường
+    ///   ngoài /api/Base của web-base-hosp — MedicineSupplier/Query
+    ///   (action ràng "MedicineSupplier.Query") và
+    ///   notice/sendNoticeToUser (action "notice.sendNoticeToUser",
+    ///   orgid payload phải khớp OrganizeId envelope đã ký).
     /// - LƯU Ý caller khác của BaseController: web-base-web và
     ///   web-sett (User_SubmitPersonalPassword) hiện chưa ký
     ///   identitySig — đặt secret env trên 5333 trước khi các
@@ -82,11 +87,28 @@ namespace Newtouch.HIS.Base.HOSP.API.Envelope
             new ConcurrentDictionary<string, DateTimeOffset>();
 
         public static Result Verify(string rawJson, string action, bool isProduction)
-            => Verify(rawJson, action, isProduction, DateTimeOffset.UtcNow);
+            => Verify(rawJson, action, isProduction, DateTimeOffset.UtcNow, out _, out _);
+
+        public static Result Verify(
+            string rawJson, string action, bool isProduction,
+            out string organizeId, out string userCode)
+            => Verify(rawJson, action, isProduction, DateTimeOffset.UtcNow,
+                out organizeId, out userCode);
 
         public static Result Verify(
             string rawJson, string action, bool isProduction, DateTimeOffset utcNow)
+            => Verify(rawJson, action, isProduction, utcNow, out _, out _);
+
+        /// <summary>dot-2875: organizeId/userCode chỉ có giá trị
+        /// khi AllowedVerified (identity đã chứng minh bằng chữ
+        /// ký) — caller đối chiếu thêm trường đích trong payload
+        /// (vd notice.orgid) với OrganizeId đã ký.</summary>
+        public static Result Verify(
+            string rawJson, string action, bool isProduction, DateTimeOffset utcNow,
+            out string verifiedOrganizeId, out string verifiedUserCode)
         {
+            verifiedOrganizeId = null;
+            verifiedUserCode = null;
             var secret = Environment.GetEnvironmentVariable("BFF_SESSION_SECRET")?.Trim();
             if (string.IsNullOrEmpty(secret))
             {
@@ -179,9 +201,11 @@ namespace Newtouch.HIS.Base.HOSP.API.Envelope
                 return Result.Rejected;
 
             // Chỉ chữ ký đúng mới tiêu nonce (chống đốt nonce giả).
-            return TryConsumeNonce(nonce, tsInstant + MaxSkew, utcNow)
-                ? Result.AllowedVerified
-                : Result.Rejected;
+            if (!TryConsumeNonce(nonce, tsInstant + MaxSkew, utcNow))
+                return Result.Rejected;
+            verifiedOrganizeId = organizeId;
+            verifiedUserCode = userCode;
+            return Result.AllowedVerified;
         }
 
         private static bool EnvIsProduction()

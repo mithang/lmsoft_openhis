@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 import { intParamOf } from '@/lib/int-param';
 import { getSuppliers, paginateSuppliers } from '@/lib/hosp-api';
+import { identityFromOperator } from '@/lib/base-api';
 import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 
 /**
@@ -42,7 +43,8 @@ export async function GET(req: NextRequest) {
   try {
     const organizeId = sessionOrganizeId(operator);
     if (!organizeId) return applySessionCookie(req, resolution, organizeIdMissingResponse());
-    const all = await getSuppliers(parsed.data.keyword, organizeId);
+    // dot-2875: identity phiên thật vào chữ ký identitySig v2.
+    const all = await getSuppliers(parsed.data.keyword, organizeId, identityFromOperator(operator));
     const page = paginateSuppliers(all, parsed.data.page, parsed.data.pageSize);
     return applySessionCookie(req, resolution, NextResponse.json({
       ok: true,

@@ -25,6 +25,16 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
         [DefaultAuthorize]
         public ContentResult Query([FromBody] MedicineSupplierQueryRequest request)
         {
+            // dot-2875: verify identitySig v2 (action ràng
+            // MedicineSupplier.Query) trước CommonExecute/DB —
+            // svc token trần không còn đủ giả identity/org.
+            var sig = VerifyIdentitySig("MedicineSupplier.Query", out var verifiedOrg);
+            if (sig == IdentitySigVerifier.Result.Rejected
+                || (sig == IdentitySigVerifier.Result.AllowedVerified
+                    && !string.Equals(verifiedOrg, request?.OrganizeId, StringComparison.Ordinal)))
+            {
+                return IdentitySigInvalidResponse();
+            }
             Action<MedicineSupplierQueryRequest, DefaultResponse> ac = (req, resp) =>
             {
                 var codeUp = (req.keyword ?? "").ToUpper().Trim();

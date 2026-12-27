@@ -1,8 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Newtouch.HIS.Base.HOSP.API.Services;
@@ -33,6 +36,63 @@ namespace Newtouch.HIS.Base.HOSP.API.Envelope
         protected ApiControllerBase(TokenStore tokenStore)
         {
             _tokenStore = tokenStore;
+        }
+
+        /// <summary>
+        /// dot-2875 (review156 X-04/X-09): verify identitySig HMAC
+        /// v2 cho đường ngoài /api/Base (MedicineSupplier/Query,
+        /// notice/sendNoticeToUser) — cùng hợp đồng dot-2866:
+        /// secret env BFF_SESSION_SECRET phía backend bật verify,
+        /// chưa đặt ở non-production là staged legacy, Production
+        /// thiếu/ngắn fail-closed. Caller gọi TRƯỚC CommonExecute
+        /// và trả IDENTITY_SIG_INVALID khi Rejected; verifiedOrg
+        /// chỉ có khi chữ ký đúng để đối chiếu trường đích payload.
+        /// Program.cs EnableBuffering cho các path này.
+        /// </summary>
+        protected IdentitySigVerifier.Result VerifyIdentitySig(
+            string action, out string verifiedOrganizeId)
+        {
+            var isProduction = HttpContext?.RequestServices
+                    ?.GetService(typeof(IWebHostEnvironment)) is IWebHostEnvironment env
+                && env.IsProduction();
+            return IdentitySigVerifier.Verify(
+                ReadRawBody(), action, isProduction,
+                out verifiedOrganizeId, out _);
+        }
+
+        /// <summary>Raw JSON body cho IdentitySigVerifier (mẫu
+        /// BaseController.ReadRawBody dot-2866).</summary>
+        protected string ReadRawBody()
+        {
+            try
+            {
+                var body = HttpContext?.Request?.Body;
+                if (body == null || !body.CanSeek) return null;
+                body.Position = 0;
+                using (var reader = new StreamReader(body, leaveOpen: true))
+                {
+                    var raw = reader.ReadToEnd();
+                    body.Position = 0;
+                    return raw;
+                }
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Envelope từ chối identitySig dùng chung
+        /// (sub_code riêng để BFF không retry như token hết hạn).</summary>
+        protected ContentResult IdentitySigInvalidResponse()
+        {
+            return CreateResponse(new DefaultResponse
+            {
+                code = ResponseResultCode.FAIL,
+                sub_code = "IDENTITY_SIG_INVALID",
+                sub_msg = "Chữ ký danh tính không hợp lệ hoặc đã hết hạn",
+                data = null,
+            });
         }
 
         protected TResponse CommonExecute<TRequest, TResponse>(Action<TRequest, TResponse> ac, TRequest request)

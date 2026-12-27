@@ -179,30 +179,9 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
             return CreateResponse(CommonExecute(ac, req));
         }
 
-        /// <summary>dot-2866: raw JSON body cho IdentitySigVerifier
-        /// (Program.cs EnableBuffering cho POST /api/Base/* nên đọc
-        /// lại được sau model binding). Không đọc được/trả null thì
-        /// verifier tự quyết theo cấu hình secret (staged cho qua,
-        /// đã bật verify/Production thì từ chối).</summary>
-        private string ReadRawBody()
-        {
-            try
-            {
-                var body = HttpContext?.Request?.Body;
-                if (body == null || !body.CanSeek) return null;
-                body.Position = 0;
-                using (var reader = new StreamReader(body, leaveOpen: true))
-                {
-                    var raw = reader.ReadToEnd();
-                    body.Position = 0;
-                    return raw;
-                }
-            }
-            catch
-            {
-                return null;
-            }
-        }
+        // dot-2875: ReadRawBody dùng chung từ ApiControllerBase
+        // (bỏ bản sao dot-2866, hết warning CS0108 che thành viên).
+
 
         /// <summary>Seed OperatorProvider từ envelope (xem ghi chú đầu class,
         /// mẫu HerpController dot-146). Trả token seed để xóa khỏi Redis sau

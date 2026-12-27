@@ -320,7 +320,10 @@ describe('dot516 envelope phía server ghi đè client', () => {
     const hosp = hospEnvelope(
       { Token: 'gia', TokenType: 'gia', Timestamp: 'gia', keyword: 'x' },
       'token-that',
-    ) as Record<string, unknown>;
+      { userCode: '000000', userName: '' },
+      'org-1',
+      'MedicineSupplier.Query',
+    );
     expect(hosp.Token).toBe('token-that');
     expect(hosp.TokenType).toBe('base.api');
     expect(hosp.Timestamp).not.toBe('gia');

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sendNoticeToUser } from '@/lib/hosp-api';
+import { identityFromOperator } from '@/lib/base-api';
 import {
   NOTICE_SEND_MAX_BODY_LENGTH,
   parseNoticeSendBody,
@@ -191,7 +192,12 @@ export async function POST(req: NextRequest) {
       );
       return applySessionCookie(req, resolution, limited);
     }
-    await sendNoticeToUser(orgId, parsed.user, parsed.message, parsed.msgid);
+    // dot-2875: người gửi canonical là identity ký envelope
+    // (user trong payload là người nhận, không phải danh tính).
+    await sendNoticeToUser(orgId, parsed.user, parsed.message, parsed.msgid, {
+      userCode: sender,
+      userName: identityFromOperator(operator).userName,
+    });
     return applySessionCookie(req, resolution, noStoreJson({
       ok: true,
       // dot-2821: echo nguoi gui canonical de client doi chieu
