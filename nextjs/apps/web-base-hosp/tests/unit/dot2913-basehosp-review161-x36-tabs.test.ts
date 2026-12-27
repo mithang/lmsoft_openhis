@@ -81,10 +81,13 @@ describe('dot-2913 X-36 tab 11 dòng: 5 defect audit slice6', () => {
     const src = read('src/components/WardBedClient.tsx');
     // patients = mọi BN nội trú Sett trả, không phải chỉ có giường.
     expect(src).not.toContain('bệnh nhân nội trú có giường');
-    expect(src).toContain(
-      '${areaCounts.length} khu bệnh · ${patients.length} bệnh nhân nội trú',
-    );
-    expect(src).toContain("unit: 'bệnh nhân nội trú'");
+    // dot-2933 tach 2 ve theo nguon (render thanh cong van
+    // "N khu benh · M benh nhan noi tru").
+    expect(src).toContain('`${areaCounts.length} khu bệnh`');
+    expect(src).toContain('`${patients.length} bệnh nhân nội trú`');
+    // dot-2933: bo pagedCountStateLabel gop nguon, chua xac
+    // dinh ghi rieng tung ve.
+    expect(src).toContain("'Chưa xác định tổng số bệnh nhân nội trú'");
     // Đếm quan hệ khoa–khu có testid + Tổng riêng, không conflated
     // với nhãn giường cùng trang (khóa dot1934 '{relationRows.length} dòng' vẫn đúng).
     expect(src).toContain('data-testid="ward-bed-relations-count"');

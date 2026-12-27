@@ -96,10 +96,10 @@ describe('dot-2917 X-36 tab 11 dòng đính chính r161', () => {
     expect(src).toContain(
       'Chưa xác định tổng số dòng quan hệ khoa–khu — chưa tải được từ BaseAPI',
     );
-    // Nhãn thật khi tải được giữ nguyên (dot-2913 N≤M).
-    expect(src).toContain(
-      '${areaCounts.length} khu bệnh · ${patients.length} bệnh nhân nội trú',
-    );
+    // Nhãn thật khi tải được giữ nguyên (dot-2913 N≤M);
+    // dot-2933 tách 2 vế theo nguồn nên assert từng vế.
+    expect(src).toContain('`${areaCounts.length} khu bệnh`');
+    expect(src).toContain('`${patients.length} bệnh nhân nội trú`');
     expect(src).toContain('Tổng {bedCells.length} giường đang có bệnh nhân');
     expect(src).toContain('Tổng {relationRows.length} dòng quan hệ khoa–khu');
     // Tab chờ xếp + nhãn chờ xếp vẫn mount ngoài branch lỗi.

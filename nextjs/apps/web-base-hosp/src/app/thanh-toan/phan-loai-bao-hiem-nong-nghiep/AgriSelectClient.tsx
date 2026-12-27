@@ -145,7 +145,7 @@ export function AgriSelectClient() {
           phân loại BH nông nghiệp hiệu lực" (rỗng thật Tổng 0). Không aria-live: loading
           role=status + lỗi role=alert + nhãn khớp hiện hữu đã
           announce, tránh đọc trùng. */}
-      <p data-testid="agri-count" className="text-sm text-slate-600">
+      <p id="agri-count" data-testid="agri-count" className="text-sm text-slate-600">
         {rows === null && !busy && !error
           ? 'Chưa tải danh sách — chưa xác định tổng số phân loại BH nông nghiệp hiệu lực'
           : pagedCountStateLabel({
@@ -168,7 +168,7 @@ export function AgriSelectClient() {
           Cơ sở hiện tại chưa có phân loại BH nông nghiệp nào đang hiệu lực.
         </p>
       ) : null}
-      <label className="block max-w-md text-sm text-slate-700">
+      <label htmlFor="agri-select" className="block max-w-md text-sm text-slate-700">
         Chọn phân loại
         <select
           id="agri-select"
@@ -177,6 +177,7 @@ export function AgriSelectClient() {
           value={selectedCode}
           // dot-2658 (X-21): select controls preview bên dưới.
           aria-controls={selected ? 'agri-fill-preview' : undefined}
+          aria-describedby="agri-count"
           onChange={(e) => setSelectedCode(e.target.value)}
           disabled={busy || rows === null || filtered.length === 0}
         >
@@ -210,6 +211,14 @@ export function AgriSelectClient() {
                 </tr>
               </thead>
               <tbody>
+                {filtered.length === 0 ? (
+                  <tr className="border-t border-slate-100">
+                    <td colSpan={5} className={tdCls}>
+                      Không có phân loại nào khớp từ khóa — tổng số phân loại hiệu lực
+                      của cơ sở vẫn ghi ở nhãn phía trên, không phải rỗng thật.
+                    </td>
+                  </tr>
+                ) : null}
                 {filtered.slice(0, RENDER_CAP).map((r) => (
                   <tr key={r.dlCode} className="border-t border-slate-100">
                     <td className={tdCls}>{r.dlCode}</td>
