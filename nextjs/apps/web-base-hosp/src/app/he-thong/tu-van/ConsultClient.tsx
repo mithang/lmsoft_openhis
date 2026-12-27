@@ -27,7 +27,8 @@ import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2741 X-36
  * chuyên gia (checkbox chuyên gia thuộc khoa) / phòng khám thường
  * (tổ chức + khoa disabled từ InitConsultInfo, nhập số phòng khám).
  * Tạo xong reload lưới phòng khám như gốc. Chưa nạp thành công / nạp
- * lỗi / danh sách chuyên gia rỗng thì khóa nút tạo, không ghi mù.
+ * lỗi / danh sách chuyên gia rỗng / chưa chọn thì bấm tạo ra lỗi
+ * inline fail-closed, không ghi mù (dot-2883).
  */
 
 const browserFetch: ConsultFetch = (input, init) => fetch(input, init);
@@ -42,11 +43,11 @@ function errText(e: unknown): string {
 }
 
 const inputCls =
-  'min-h-[40px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900';
+  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900';
 const btnCls =
-  'inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
 const btnGhostCls =
-  'inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50';
 const thCls = 'px-3 py-2 text-left text-sm font-medium text-slate-700';
 const tdCls = 'px-3 py-2 text-sm text-slate-900';
 
@@ -74,6 +75,13 @@ export function ConsultClient() {
   // BaseCrudClient dot-2614); validateZssl/buildNormalPayload ở
   // consult.ts giữ nguyên làm lớp hai.
   const [fieldError, setFieldError] = useState<{ id: string; message: string } | null>(null);
+  // dot-2883 (review157 X-21): nút Tạo chuyên gia trước đây
+  // disabled khi chưa nạp/lỗi/rỗng/chưa chọn nên bàn phím/screen
+  // reader không tới được lý do (họ dot-2805/2860). Nay chỉ
+  // disabled khi saving; bấm thiếu prerequisite ra lỗi inline
+  // gắn checkbox (aria-invalid/describedby) + focus checkbox đầu
+  // hoặc panel, fail-closed 0 POST.
+  const [expertPickError, setExpertPickError] = useState('');
   function failField(id: string, message: string) {
     setSaveError(message);
     setFieldError({ id, message });
@@ -258,6 +266,7 @@ export function ConsultClient() {
       setPanel({ kind: 'expert', dept });
       setExperts(null);
       setExpertError('');
+      setExpertPickError('');
       setPicked([]);
       setNotice('');
       setSaveError('');
@@ -298,7 +307,26 @@ export function ConsultClient() {
   );
 
   async function submitExpert() {
-    if (panel.kind !== 'expert' || !experts || experts.length === 0) return;
+    if (panel.kind !== 'expert') return;
+    if (!experts || experts.length === 0 || picked.length === 0) {
+      const message = expertError
+        ? 'Chưa tải được danh sách chuyên gia — hãy Tải lại trước khi tạo phòng khám chuyên gia.'
+        : !experts
+          ? 'Đang tải danh sách chuyên gia — hãy chờ tải xong trước khi tạo phòng khám chuyên gia.'
+          : experts.length === 0
+            ? 'Khoa này chưa có bác sĩ chuyên gia để tạo phòng khám chuyên gia.'
+            : 'Hãy chọn ít nhất một chuyên gia trước khi tạo phòng khám chuyên gia.';
+      setExpertPickError(message);
+      requestAnimationFrame(() => {
+        const first = document.querySelector<HTMLInputElement>(
+          'input[data-consult-expert-check]',
+        );
+        if (first) first.focus();
+        else document.getElementById('consult-expert-panel')?.focus();
+      });
+      return;
+    }
+    setExpertPickError('');
     submitFocusRef.current = { id: 'consult-expert-submit-btn', fallbackId: 'consult-expert-panel' };
     setSaving(true);
     setNotice('');
@@ -650,7 +678,7 @@ export function ConsultClient() {
               Khoa này chưa có bác sĩ chuyên gia (chức vụ bác sĩ chính/phó) để tạo phòng khám chuyên gia.
             </p>
           ) : (
-            <fieldset className="mt-3">
+            <fieldset className="mt-3" aria-describedby={expertPickError ? 'consult-expert-pick-error' : undefined}>
               <legend className="text-sm font-medium text-slate-700">
                 Chọn chuyên gia (mỗi chuyên gia một phòng khám chuyên gia; đã có thì bỏ qua như bản gốc)
               </legend>
@@ -663,18 +691,22 @@ export function ConsultClient() {
                 <ul className="space-y-2">
                   {experts.map((expert) => (
                     <li key={expert.gh}>
-                      <label className="flex items-center gap-2 text-sm text-slate-900">
+                      <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-900">
                         <input
                           type="checkbox"
+                          data-consult-expert-check=""
+                          aria-invalid={expertPickError ? true : undefined}
+                          aria-describedby={expertPickError ? 'consult-expert-pick-error' : undefined}
                           className="h-6 w-6 shrink-0"
                           checked={picked.includes(expert.gh)}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            setExpertPickError('');
                             setPicked((prev) =>
                               e.target.checked
                                 ? [...prev, expert.gh]
                                 : prev.filter((gh) => gh !== expert.gh),
-                            )
-                          }
+                            );
+                          }}
                         />
                         <span>
                           {expert.name} <span className="text-slate-500">({expert.gh})</span>
@@ -686,12 +718,19 @@ export function ConsultClient() {
               </div>
             </fieldset>
           )}
+          {expertPickError ? (
+            <p id="consult-expert-pick-error" role="alert" className="mt-3 text-sm text-red-700">
+              {expertPickError}
+            </p>
+          ) : null}
           <div className="mt-4 flex gap-2">
             <button
               type="button"
               id="consult-expert-submit-btn"
               className={btnCls}
-              disabled={saving || !experts || experts.length === 0 || picked.length === 0}
+              disabled={saving}
+              aria-controls="consult-expert-panel"
+              aria-describedby={expertPickError ? 'consult-expert-pick-error' : undefined}
               onClick={() => void submitExpert()}
             >
               Tạo phòng khám chuyên gia
@@ -738,15 +777,15 @@ export function ConsultClient() {
             >
               <div>
                 <label htmlFor="consult-org-name" className="text-sm font-medium text-slate-700">
-                  Tổ chức *
+                  Tổ chức (tự động theo khoa)
                 </label>
-                <input id="consult-org-name" className={`${inputCls} mt-1 bg-slate-100`} value={initInfo.orgName} disabled />
+                <input id="consult-org-name" className={`${inputCls} mt-1 bg-slate-100`} value={initInfo.orgName} readOnly aria-readonly="true" />
               </div>
               <div>
                 <label htmlFor="consult-dept-name" className="text-sm font-medium text-slate-700">
-                  Khoa *
+                  Khoa (tự động theo khoa đã chọn)
                 </label>
-                <input id="consult-dept-name" className={`${inputCls} mt-1 bg-slate-100`} value={initInfo.ksmc} disabled />
+                <input id="consult-dept-name" className={`${inputCls} mt-1 bg-slate-100`} value={initInfo.ksmc} readOnly aria-readonly="true" />
               </div>
               <div>
                 <label htmlFor="consult-zssl" className="text-sm font-medium text-slate-700">

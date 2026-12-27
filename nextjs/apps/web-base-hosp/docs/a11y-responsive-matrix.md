@@ -676,6 +676,25 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   web-checker r156, Shell aside region (parent) — X-21 giữ
   PARTIAL, không tự promote.
 
+- Cập nhật dot-2883 (review157 slice4, X-21 tiêu chí live 68
+  lượt + Consult residual): registry giữ 138 ô = 70/138
+  PASS-evidence r154 + 68/138 chờ web-checker r157; mục tiêu
+  chí khóa trong `docs/x21-live-coverage.md` phủ đúng 34 route
+  chờ × desktop/mobile (checklist PASS/FAIL/stop, probe đặc
+  thù từng route, /forbidden 403 thật, /doi-mat-khau phiên
+  must-change ZZFAKE, route động mã thật từ cha). Defect
+  Consult còn lại đóng tĩnh: nút Tạo phòng khám chuyên gia
+  hết disabled vì prerequisite (chỉ disabled khi saving),
+  bấm chưa nạp/lỗi/rỗng/chưa chọn ra lỗi inline role=alert
+  gắn checkbox aria-invalid/describedby + focus checkbox đầu/
+  panel, fail-closed 0 POST; 2 ô tổ chức/khoa disabled "*"
+  thành readOnly aria-readonly nhãn tự động; vùng bấm nút/
+  input/nhãn checkbox 36/40px -> 44px. Khóa
+  `tests/unit/dot2883-basehosp-review157-x21-live-criteria-consult.test.ts`
+  (FAIL-on-base 7/8). Residual: 68 lượt live + screen-reader
+  thật thuộc web-checker r157, Shell aside region (parent) —
+  X-21 giữ PARTIAL, không tự promote.
+
 ## Ma trận trang (69 route)
 
 Cột bảng: số `<table>`/số `overflow-x-auto` trong page + client cục bộ
@@ -684,7 +703,7 @@ cùng thư mục (bảng của component dùng chung tính ở phần trên).
 | Route | Component chính | h1 | Bảng/cuộn cục bộ | Ghi chú |
 | --- | --- | --- | --- | --- |
 | /chon-co-so | OrgsClient | có | 0/0 | — |
-| /doi-mat-khau | ChangePasswordClient | có | 0/0 | phiên hạn chế must-change dot-2865, không Shell/menu; khóa tĩnh dot-2879, chờ live r156 |
+| /doi-mat-khau | ChangePasswordClient | có | 0/0 | phiên hạn chế must-change dot-2865, không Shell/menu; khóa tĩnh dot-2879, chờ live r157 (tiêu chí dot-2883) |
 | /du-lieu-co-ban/cach-dung-thuoc | BaseCrudClient, CatalogClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
 | /du-lieu-co-ban/chan-doan | BaseCrudClient, DiagnoseLookup | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
 | /du-lieu-co-ban/chung-hau-dong-y | BaseCrudClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
