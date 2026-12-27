@@ -39,8 +39,13 @@
  *   không trôi khỏi hợp đồng thật.
  *
  * Vận hành đầy đủ (pha 1-3, rollback, bằng chứng):
- * docs/rotation-phase2-runbook.md. Script này không tự
- * promote X-04/X-09 và không thay live-check luồng thật
+ * docs/rotation-phase2-runbook.md. Đính chính dot-2909:
+ * pha 1 không đặt `*_PREVIOUS` (PREVIOUS trùng hiện tại bị
+ * code từ chối fail-closed; giá trị khác hiện tại chỉ xuất
+ * hiện ở pha 2: hiện tại = mới, PREVIOUS = cũ, verifier
+ * 5333 trước, signer BFF sau). Script này chỉ chạy ở pha 2
+ * và không tự promote X-04/X-09, không thay live-check
+ * luồng thật
  * desktop/mobile + session/idle của web-checker.
  */
 import { Buffer } from 'node:buffer';
@@ -378,7 +383,16 @@ function readPair(env, currentName, previousName) {
   if (current.length < SECRET_MIN_LENGTH) {
     throw configError([currentName], `secret phải ≥${SECRET_MIN_LENGTH} ký tự`);
   }
-  if (previous.length < SECRET_MIN_LENGTH || previous === current) {
+  if (previous === current) {
+    // dot-2909: đúng lỗi checklist pha 1 cũ (đặt PREVIOUS
+    // trùng hiện tại) — chỉ đường quy trình đúng, không giá trị.
+    throw configError(
+      [previousName],
+      'PREVIOUS trùng hiện tại — pha 1 không đặt PREVIOUS; ' +
+        'chỉ đặt PREVIOUS = cũ khi hiện tại = mới ở pha 2',
+    );
+  }
+  if (previous.length < SECRET_MIN_LENGTH) {
     throw configError(
       [previousName],
       `PREVIOUS phải ≥${SECRET_MIN_LENGTH} ký tự và khác hiện tại`,

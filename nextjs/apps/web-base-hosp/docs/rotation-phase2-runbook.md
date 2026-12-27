@@ -1,8 +1,9 @@
 # Runbook diễn tập rotation secret — pha 2 dual-secret (X-04/X-09)
 
-Cập nhật dot-2902 (review160 slice3), sau dual-secret
-dot-2890 + ký GetToken `bffSig`/ràng negotiate `hubticket`
-dot-2897. Tài liệu vận hành này + script
+Cập nhật dot-2909 (review161 slice4, đính chính pha 1 —
+xem Trình tự ba pha) trên nền dot-2902 (review160 slice3),
+dual-secret dot-2890 + ký GetToken `bffSig`/ràng negotiate
+`hubticket` dot-2897. Tài liệu vận hành này + script
 `scripts/rotation-phase2-probe.mjs` biến bước pha 2 trong
 checklist `docs/identity-sig-registry.md` thành probe chạy
 được. **Không ghi giá trị secret/credential/token vào tài
@@ -32,6 +33,12 @@ vào shell history, không truyền qua argv (lộ qua `ps`).
 - Rotation định kỳ ≤ 90 ngày; nghi lộ secret thì bỏ qua
   pha 1, đổi thẳng hiện tại + gỡ PREVIOUS ngay (mục
   rollback), chấp nhận envelope/ticket đang bay bị từ chối.
+- **Đính chính dot-2909 (defect r160)**: bản cũ bảo pha 1
+  đặt PREVIOUS trùng secret hiện tại, nhưng PREVIOUS trùng
+  hiện tại bị code từ chối fail-closed ở BFF, backend và
+  script. Quy trình đúng: pha 1 không đặt `*_PREVIOUS`; giá
+  trị khác hiện tại chỉ xuất hiện ở pha 2 (hiện tại = mới,
+  `*_PREVIOUS` = cũ). Không nới code cho PREVIOUS trùng.
 
 ## Biến môi trường (chỉ tên, không giá trị)
 
@@ -58,12 +65,18 @@ userinfo/query/fragment.
 
 ## Trình tự ba pha (tóm tắt, chi tiết ở registry)
 
-1. **Pha 1 chuẩn bị**: đặt `*_PREVIOUS` = secret đang dùng
-   ở BFF + 5333, giữ hiện tại cũ, restart/redeploy, kiểm
-   tra luồng thật còn qua và cookie phiên cũ còn sống.
-2. **Pha 2 chuyển**: đổi secret hiện tại sang giá trị mới
-   đồng bộ BFF + 5333, giữ `*_PREVIOUS` = cũ,
-   restart/redeploy mọi instance. Chạy script mục dưới
+1. **Pha 1 chuẩn bị**: giữ hiện tại = cũ ở BFF + 5333,
+   pha 1 không đặt `*_PREVIOUS` (unset/rỗng), không đặt
+   trước secret mới vào PREVIOUS; sinh secret mới trong
+   secret store, kiểm tra luồng thật còn qua và cookie
+   phiên cũ còn sống. Không restart chỉ để chuẩn bị
+   PREVIOUS — pha này không nạp env mới.
+2. **Pha 2 chuyển**: hiện tại = mới, `*_PREVIOUS` = cũ ở
+   mọi instance, thứ tự verifier trước, signer sau — 5333
+   trước, BFF sau: 5333 deploy cặp mới/cũ trước (chấp nhận
+   cả hai), BFF deploy cùng cặp sau (bắt đầu ký mới). BFF
+   trước thì ký mới trong khi 5333 còn chỉ nhận cũ, bị từ
+   chối lệch pha. Chạy script mục dưới
    ngay sau khi các instance đã lên. Envelope/ticket ký
    secret cũ còn trong cửa sổ (±5 phút / TTL 120s) vẫn qua
    nhờ PREVIOUS; luồng mới ký secret mới; cookie cũ mất
@@ -122,8 +135,14 @@ node scripts/rotation-phase2-probe.mjs --live --confirm-phase2
 
 ## Dừng và rollback
 
-Dừng diễn tập, không gỡ PREVIOUS, khi bất kỳ điều nào sau
-đây xảy ra ngoài kỳ vọng cookie pha 2:
+Dừng diễn tập khi bất kỳ điều nào sau đây xảy ra ngoài kỳ
+vọng cookie pha 2. Khi quyết định rollback về pha 1: hiện
+tại = cũ, gỡ `*_PREVIOUS`, thứ tự signer trước, verifier
+sau — BFF trước, 5333 sau (5333 còn cửa sổ dual-secret nên
+vẫn nhận chữ ký cũ của BFF trong lúc chờ; 5333 trước sẽ chỉ
+nhận cũ trong khi BFF còn ký mới). Đang ở pha 2 mà chỉ lệch
+một nơi thì sửa nơi lệch về đúng cặp hiện tại = mới,
+`*_PREVIOUS` = cũ thay vì rollback vội:
 
 - Unsigned/sig giả qua được cổng (`AUTH_FAILED` thay vì
   `IDENTITY_SIG_INVALID`, negotiate không ticket nhận
@@ -132,18 +151,19 @@ Dừng diễn tập, không gỡ PREVIOUS, khi bất kỳ điều nào sau
   bố rotation đóng.
 - Ký PREVIOUS FAIL trong khi ký hiện tại PASS: PREVIOUS
   chưa deploy/không khớp giữa BFF, 5333 và tiến trình
-  script — khôi phục cặp env của pha trước (hiện tại +
-  PREVIOUS như trước khi đổi) + restart/redeploy, lặp probe
-  nền; không thử secret đoán.
+  script — sửa nơi lệch về cặp pha 2, hoặc rollback về
+  pha 1 theo thứ tự trên; lặp probe nền, không thử secret
+  đoán.
 - Ký hiện tại FAIL trong khi PREVIOUS PASS: secret mới
-  lệch giữa các nơi — rollback như trên, rà soát nguồn nạp
-  env (chỉ tên biến/nguồn, không in giá trị).
+  lệch giữa các nơi — sửa nơi lệch hoặc rollback như trên,
+  rà soát nguồn nạp env (chỉ tên biến/nguồn, không in giá
+  trị).
 - Replay PASS (không bị dedupe): nonce store Redis hỏng/
   không tới được — dừng, sửa Redis/env trước khi tiếp tục;
   không lùi về dedupe in-process ở production.
 - Luồng thật desktop/mobile hoặc session/idle gãy ngoài
-  việc đăng nhập lại ở pha 2: rollback cặp env pha trước,
-  ghi thời gian ICT + `sub_code`/HTTP quan sát được.
+  việc đăng nhập lại ở pha 2: rollback về pha 1 theo thứ tự
+  trên, ghi thời gian ICT + `sub_code`/HTTP quan sát được.
 
 Nghi lộ secret: đổi thẳng secret hiện tại sang giá trị mới
 + gỡ `*_PREVIOUS` ngay ở mọi nơi + restart/redeploy, người
@@ -165,9 +185,11 @@ khi ổn định.
   chứng nào thì ghi PARTIAL kèm phần thiếu, không tự
   promote X-04/X-09.
 
-## Residual sau dot-2902
+## Residual sau dot-2909
 
-- Script + runbook khóa bằng test dot2902 và dry-run
+- dot-2909 đính chính pha 1 (không đặt PREVIOUS trùng hiện
+  tại) đồng bộ registry/runbook/probe, khóa bằng test
+  dot2909; script + runbook khóa bằng test dot2902 và dry-run
   ephemeral; live pha 1–3 thật, deploy env và bằng chứng
   web-checker thuộc parent — chưa có bằng chứng live thì
   X-04/X-09 vẫn PARTIAL.

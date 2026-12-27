@@ -140,27 +140,44 @@ Quyết định senior dot-2890 (thay hai residual rotation/nonce
 dot-2882; các residual còn lại giữ nguyên):
 
 - **Quy trình rotation ≤90 ngày, 3 pha** (secret mới sinh trong
-  secret store, không ghi giá trị vào repo/log/report):
-  1. Pha chuẩn bị: đặt `BFF_SESSION_SECRET_PREVIOUS` = secret
-     đang dùng ở mọi verifier (BFF web-base-hosp + HOSP.API
-     5333) và `NOTICE_HUB_TICKET_SECRET_PREVIOUS` = cùng giá trị
-     ở 5333, giữ secret hiện tại cũ; restart/redeploy các tiến
-     trình để env có hiệu lực, kiểm tra luồng thật còn qua.
-  2. Pha chuyển: đổi secret hiện tại sang giá trị mới đồng bộ
-     BFF (`BFF_SESSION_SECRET`) + 5333 (`BFF_SESSION_SECRET` +
-     `NOTICE_HUB_TICKET_SECRET`), giữ nguyên `*_PREVIOUS` = cũ;
-     restart/redeploy. Envelope/ticket ký secret cũ đang bay
-     (tối đa ±5 phút/120s) vẫn verify qua PREVIOUS, envelope/
-     ticket mới ký secret mới — không còn cửa sổ lệch pha bị
-     từ chối như rotation đơn-secret dot-2882.
+  secret store, không ghi giá trị vào repo/log/report).
+  **Đính chính dot-2909 (review161, defect r160)**: bản gốc
+  dot-2890 bảo pha 1 đặt PREVIOUS trùng secret hiện tại, nhưng
+  PREVIOUS trùng hiện tại bị code từ chối fail-closed
+  (`identityVerificationSecrets`, backend verifier, probe) nên
+  làm đúng bản cũ là tự gây lỗi cấu hình production. Quy trình
+  đúng: pha 1 không đặt `*_PREVIOUS`; giá trị khác hiện tại chỉ
+  xuất hiện ở pha 2. Không nới code cho PREVIOUS trùng hiện
+  tại — trùng là dấu hiệu cấu hình sai.
+  1. Pha chuẩn bị: giữ secret hiện tại = cũ ở BFF + 5333,
+     pha 1 không đặt `*_PREVIOUS` (unset/rỗng cả
+     `BFF_SESSION_SECRET_PREVIOUS` lẫn
+     `NOTICE_HUB_TICKET_SECRET_PREVIOUS`), không đặt trước
+     secret mới vào PREVIOUS (hủy rotation giữa chừng sẽ để
+     lại secret thứ hai thường trực, sai ngữ nghĩa PREVIOUS);
+     sinh secret mới trong secret store, kiểm tra luồng thật
+     còn qua và cookie phiên cũ còn sống. Không restart chỉ
+     để "chuẩn bị PREVIOUS" — không có gì để nạp ở pha này.
+  2. Pha chuyển: hiện tại = mới, `*_PREVIOUS` = cũ, theo thứ
+     tự verifier trước, signer sau — 5333 trước, BFF sau: deploy
+     5333 (`BFF_SESSION_SECRET` + `NOTICE_HUB_TICKET_SECRET` =
+     mới, hai `*_PREVIOUS` = cũ) để verifier chấp nhận cả hai,
+     rồi deploy BFF (cùng cặp) để signer bắt đầu ký mới. BFF
+     trước thì ký mới trong khi 5333 còn chỉ nhận cũ, bị từ
+     chối lệch pha. Envelope/ticket ký secret cũ đang bay (tối
+     đa ±5 phút/120s) vẫn verify qua PREVIOUS, envelope/ticket
+     mới ký secret mới.
   3. Pha đóng: sau khi mọi instance đã ở secret mới và qua ít
      nhất 15 phút từ pha 2 (dư so với cửa sổ envelope/ticket),
      gỡ `*_PREVIOUS` ở mọi nơi + restart/redeploy; hoàn tất
      trong vòng 24 giờ, không để PREVIOUS sống lâu thành secret
-     thứ hai thường trực. Nghi lộ secret: bỏ qua pha 1, đổi
-     thẳng secret hiện tại + gỡ PREVIOUS ngay (chấp nhận
-     envelope/ticket đang bay bị từ chối) vì PREVIOUS khi đó
-     chính là secret đã lộ.
+     thứ hai thường trực. Rollback về pha 1: hiện tại = cũ, gỡ
+     `*_PREVIOUS`, theo thứ tự signer trước, verifier sau —
+     BFF trước, 5333 sau (5333 còn cửa sổ dual-secret nên vẫn
+     nhận chữ ký cũ của BFF trong lúc chờ). Nghi lộ secret: bỏ
+     qua pha 1, đổi thẳng secret hiện tại + gỡ PREVIOUS ngay
+     (chấp nhận envelope/ticket đang bay bị từ chối) vì
+     PREVIOUS khi đó chính là secret đã lộ.
 - **Phạm vi cửa sổ**: `identitySig` + hub ticket + (dot-2897)
   `bffSig` GetToken. Session
   cookie BFF ký cùng `BFF_SESSION_SECRET` hiện tại
@@ -264,7 +281,10 @@ ngoài ZZFAKE), session/idle còn sống.
 
 1. **Chuẩn bị**: xác nhận env có mặt (chỉ tên biến, không giá
    trị) ở BFF + 5333: `BFF_SESSION_SECRET`,
-   `NOTICE_HUB_TICKET_SECRET` cùng giá trị, Redis nonce
+   `NOTICE_HUB_TICKET_SECRET` cùng giá trị (hiện tại = cũ),
+   `*_PREVIOUS` chưa đặt (pha 1 không đặt `*_PREVIOUS`;
+   PREVIOUS trùng hiện tại bị code từ chối fail-closed, giá
+   trị khác hiện tại chỉ xuất hiện ở pha 2), Redis nonce
    (`IDENTITY_NONCE_REDIS_CONNECTION` hoặc
    `RedisConfig__Connection`) tới được từ mọi instance 5333;
    web-base-web/web-sett đang dừng hoặc đã ký (nếu đang chạy
@@ -285,15 +305,20 @@ ngoài ZZFAKE), session/idle còn sống.
    từ chối; replay cùng envelope/GetToken body lần hai →
    `IDENTITY_SIG_INVALID` (nonce dedupe, thử chéo instance
    nếu có ≥2 instance 5333).
-3. **Pha 1 chuẩn bị rotation**: đặt `*_PREVIOUS` = secret
-   đang dùng ở BFF + 5333 (cả `BFF_SESSION_SECRET_PREVIOUS`
-   và `NOTICE_HUB_TICKET_SECRET_PREVIOUS`), giữ hiện tại cũ,
-   restart/redeploy; lặp probe nền bước 1 — tất cả còn qua,
-   cookie phiên cũ còn sống.
-4. **Pha 2 chuyển**: đổi secret hiện tại sang giá trị mới
-   đồng bộ BFF + 5333, giữ `*_PREVIOUS` = cũ, restart/
-   redeploy; kỳ vọng: luồng thật (envelope/ticket/GetToken ký
-   secret mới) qua; envelope/ticket ký secret cũ còn trong
+3. **Pha 1 chuẩn bị rotation** (đính chính dot-2909): giữ
+   hiện tại = cũ ở BFF + 5333, pha 1 không đặt `*_PREVIOUS`
+   (unset/rỗng cả `BFF_SESSION_SECRET_PREVIOUS` lẫn
+   `NOTICE_HUB_TICKET_SECRET_PREVIOUS`); sinh secret mới trong
+   secret store, lên lịch ngoài giờ cao điểm, lặp probe nền
+   bước 1 — tất cả còn qua, cookie phiên cũ còn sống. Không
+   đặt PREVIOUS trùng hiện tại và không đặt trước secret mới
+   vào PREVIOUS.
+4. **Pha 2 chuyển**: hiện tại = mới, `*_PREVIOUS` = cũ, thứ tự
+   verifier trước, signer sau — 5333 trước, BFF sau (5333
+   deploy cặp mới/cũ trước để chấp nhận cả hai, BFF deploy
+   cùng cặp sau để bắt đầu ký mới; BFF trước sẽ ký mới trong
+   khi 5333 còn chỉ nhận cũ); kỳ vọng: luồng thật
+   (envelope/ticket/GetToken ký secret mới) qua; envelope/ticket ký secret cũ còn trong
    cửa sổ (±5 phút/120s, chỉ probe parent dựng sẵn không chứa
    secret trong report) vẫn qua nhờ PREVIOUS; cookie phiên ký
    cũ mất hiệu lực → đăng nhập/SSO-adopt lại mint cookie mới
@@ -313,12 +338,14 @@ ngoài ZZFAKE), session/idle còn sống.
    (`IDENTITY_SIG_INVALID` / negotiate `401` / hub từ chối);
    probe âm bước 2 lặp lại đều bị từ chối; health vẫn trả lời
    (unsigned có chủ đích); session/idle desktop+mobile PASS.
-6. **Rollback** (rollback về cặp env pha trước): bất kỳ pha nào luồng thật gãy ngoài kỳ vọng
-   cookie ở pha 2 thì dừng, khôi phục cặp env của pha trước
-   (hiện tại + PREVIOUS như trước khi đổi) + restart/redeploy,
-   lặp probe nền; không gỡ PREVIOUS khi chưa rõ nguyên nhân,
-   không thử secret/credential đoán. Nghi lộ secret: bỏ qua
-   pha 1, đổi thẳng hiện tại + gỡ PREVIOUS ngay, chấp nhận
+6. **Rollback**: bất kỳ pha nào luồng thật gãy ngoài kỳ vọng
+   cookie ở pha 2 thì dừng; rollback về pha 1: hiện tại = cũ,
+   gỡ `*_PREVIOUS`, thứ tự signer trước, verifier sau — BFF
+   trước, 5333 sau + restart/redeploy từng nơi theo thứ tự đó,
+   lặp probe nền; không thử secret/credential đoán. (Đang ở
+   pha 2 mà chỉ lệch một nơi thì sửa nơi lệch về đúng cặp
+   hiện tại = mới, `*_PREVIOUS` = cũ thay vì rollback vội.)
+   Nghi lộ secret: bỏ qua pha 1, đổi thẳng hiện tại + gỡ PREVIOUS ngay, chấp nhận
    envelope/ticket đang bay bị từ chối, người dùng đăng nhập
    lại; ghi sự kiện + thời gian vào report, không ghi giá trị.
 7. **Kết luận diễn tập**: chỉ tuyên bố rotation/nonce đóng ở
@@ -348,7 +375,9 @@ ngoài ZZFAKE), session/idle còn sống.
   PARTIAL.
 - Nonce/rotation: code dual-secret + nonce Redis (identity +
   GetToken namespace riêng) đã có; dot-2902 thêm script +
-  runbook diễn tập pha 2 khóa bằng test, residual còn là
+  runbook diễn tập pha 2 khóa bằng test; dot-2909 đính chính
+  checklist pha 1 (không đặt PREVIOUS trùng hiện tại) đồng bộ
+  registry/runbook/probe, residual còn là
   deploy/env + diễn tập live pha 1–3 theo checklist/runbook
   + lịch rotation ≤90 ngày. Dual-credential `SVC_NEXTJS_*` vẫn chưa làm
   (rotation credential dịch vụ cần backend/AuthCenter chấp
