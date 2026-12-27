@@ -1,7 +1,8 @@
 # Registry đường BFF → HOSP.API 5333 và chữ ký identity (X-04/X-09)
 
-Cập nhật dot-2875 (review156 slice5), sau backend verify
-`identitySig` HMAC v2 dot-2866. Phạm vi: mọi đường gọi từ BFF
+Cập nhật dot-2882 (review157 slice3), sau backend verify
+`identitySig` HMAC v2 dot-2866 + ký suppliers/notice dot-2875.
+Phạm vi: mọi đường gọi từ BFF
 web-base-hosp (và browser theo chỉ dẫn BFF) tới HOSP.API 5333.
 Đường tới BaseAPI 7001 / WebAPI.Manage 8016 / AuthCenter 8015 /
 Sett.API 7002 không thuộc registry này (xác thực bằng JWT/token
@@ -25,11 +26,19 @@ riêng của từng hệ, không mang identity envelope Base).
   ràng TokenType `base.api` + action đích + userCode/userName
   phiên thật + OrganizeId + Timestamp ICT ±5 phút + nonce
   128-bit (backend dedupe trong cửa sổ) + SHA-256 payload hiệu
-  lực. Envelope đã ký không retry transport cùng nonce.
+  lực. Envelope đã ký không retry transport cùng nonce:
+  suppliers/notice client ký `maxRetries: 0`; Base `postBase`
+  retry transport (mạng/5xx/JSON hỏng) dựng envelope/nonce mới
+  mỗi attempt qua body factory (dot-2882 — trước đó retry gửi
+  lại cùng nonce, attempt đầu đã tiêu nonce ở backend thì
+  retry hợp lệ bị dedupe replay từ chối). Retry token-hết-hạn
+  cũng dựng envelope mới. GetToken unsigned không nonce, giữ
+  retry như cũ.
 - Giá trị secret không ghi vào repo/docs/log/report. Rotation:
   đổi đồng bộ BFF + backend 5333 + `NOTICE_HUB_TICKET_SECRET`
   (xem dưới); dual-secret/rotation không downtime là residual
-  vận hành chưa làm.
+  vận hành chưa làm (không có env `*_PREVIOUS/*_OLD/*_NEXT`
+  nào trong code ký/verify — khóa bằng test dot-2882).
 
 ## Bảng đường gọi
 
@@ -53,6 +62,50 @@ trên). Controller HOSP.API khác (`Ward/UpdateBedOccupy`,
 có caller BFF web-base-hosp; thêm caller mới phải ký theo
 registry này trước khi dùng.
 
+## Audit dot-2882 (review157): tập đóng khóa bằng test quét máy
+
+`tests/unit/dot2882-basehosp-review157-x04x09-registry-lock.test.ts`
+quét toàn `src/` + `Controllers/` của HOSP.API và khóa đúng
+tập đã đăng ký — thêm call site/route mới ngoài registry là
+test đỏ, không lén mở đường unsigned:
+
+- `hospApiUrl()` chỉ ở `lib/base-api.ts`, `lib/hosp-api.ts`,
+  `app/api/thong-bao/route.ts` (negotiate) + định nghĩa
+  `lib/env.ts`; `process.env.HOSP_API_URL` trực tiếp chỉ ở
+  `app/api/connection-status/route.ts` (health probe).
+- Path upstream literal của hai client 5333 đúng tập đóng:
+  base-api = `Auth/GetToken` + `/api/Base/${action}` (ký);
+  hosp-api = `Auth/GetToken` + `MedicineSupplier/Query` +
+  `notice/sendNoticeToUser` (ký, client ký `maxRetries: 0`,
+  client GetToken unsigned `maxRetries: 1`).
+- Route controller backend đúng 10 họ `api/Auth|Base|
+  ChargeCategory|Items|Medicine|MedicineFormulation|
+  MedicineStorageIOMode|MedicineSupplier|Ward|notice`;
+  verify identitySig chỉ ở 3 họ đã ký (Base gọi thẳng
+  `IdentitySigVerifier.Verify`, MedicineSupplier/notice qua
+  helper `VerifyIdentitySig`), 7 họ còn lại chưa verify và
+  không có caller web-base-hosp (trừ Auth/GetToken ở dòng
+  unsigned có lý do).
+- Negotiate: query chỉ `user/orgid/appid`, không `hubticket`;
+  ticket mint sau negotiate thành công; production thiếu
+  secret chặn trước upstream; `NoticeHub` verify ticket ở
+  `OnConnected` khi `NOTICE_HUB_TICKET_SECRET` đặt.
+- Hành vi: retry transport Base 5xx → thành công mang
+  envelope/nonce mới, cả hai envelope verify đúng action;
+  body GetToken đúng 4 khóa `Account/Password/TokenType/
+  Timestamp`, không identity/sig.
+- Quyết định senior dot-2882: không ký tiếp GetToken/negotiate
+  trong slice này. GetToken là bootstrap cấp token bằng
+  credential dịch vụ (không identity người dùng; ký bằng cùng
+  secret chỉ thêm chứng minh sở hữu secret, đổi lại phải sửa
+  cả hai caller + `AuthController` và làm web-base-web/web-sett
+  chưa ký gãy ngay ở bước xin token khi bật secret backend —
+  cùng cổng rollout với Base, thuộc vòng ký của các portal đó).
+  Ràng ticket ở negotiate cần sửa `thong-bao` route (mint
+  trước + gửi kèm) + middleware backend trước SignalR
+  negotiate, ngoài phạm vi disjoint của slice; residual giữ
+  nguyên như bảng trên, không tuyên bố đã đóng.
+
 ## Residual ghi rõ (không tự promote X-04/X-09)
 
 - **web-base-web và web-sett chưa ký** `identitySig` (web-sett
@@ -71,7 +124,21 @@ registry này trước khi dùng.
   rồi live-check suppliers + gửi thông báo + Base desktop/mobile
   và session/idle. Chưa có bằng chứng live thì X-04/X-09 vẫn
   PARTIAL.
-- Nonce dedupe trong process: multi-instance chưa share Redis.
-- Rotation dual-secret/dual-credential + quy trình ≤90 ngày:
-  residual vận hành.
-- Negotiate chưa ràng ticket (bảng trên).
+- Nonce dedupe trong process (`ConcurrentDictionary`, trần
+  100000, chỉ chữ ký đúng mới tiêu nonce, hết hạn cuối cửa sổ
+  ±5 phút; đầy trần sau khi dọn hết hạn thì fail-closed từ
+  chối): multi-instance chưa share Redis, nên replay cùng
+  envelope sang instance khác trong cửa sổ chưa bị dedupe
+  chặn (vẫn bị ràng action/payload/timestamp). Ticket hub
+  không dedupe nonce: replay trong TTL 120s chỉ nối lại đúng
+  identity đã ký, trần connection/user ở hub.
+- Rotation đơn-secret: đổi secret phải đồng bộ BFF +
+  backend 5333 (`BFF_SESSION_SECRET`) + `NOTICE_HUB_TICKET_SECRET`
+  và restart/redeploy các tiến trình liên quan; trong lúc lệch
+  nhau envelope/ticket cũ bị từ chối (cửa sổ ảnh hưởng tối đa
+  ±5 phút envelope, 120s ticket). Dual-secret/dual-credential
+  + quy trình ≤90 ngày: residual vận hành chưa làm.
+- Negotiate chưa ràng ticket + GetToken unsigned: residual
+  chính xác ở bảng/audit dot-2882 trên; đóng chúng cần vòng
+  riêng chạm caller/route/backend tương ứng và cổng rollout
+  web-base-web/web-sett, không tự promote từ registry này.

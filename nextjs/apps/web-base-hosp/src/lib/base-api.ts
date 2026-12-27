@@ -3512,8 +3512,19 @@ function sleep(ms: number): Promise<void> {
  * POST HOSP.API giữ nguyên ngữ nghĩa transport cũ của ApiClient (timeout
  * 30s, retry đúng 1 lần khi mạng/timeout/HTTP 5xx, không retry lỗi nghiệp
  * vụ) nhưng parse envelope bằng parseBaseEnvelope để không mất sub_msg.
+ * dot-2882 (review157 X-04/X-09): body dạng factory được gọi lại
+ * mỗi attempt — envelope Base đã ký identitySig phải dựng
+ * envelope/nonce mới cho retry, vì attempt đầu có thể đã tới
+ * backend tiêu nonce (dedupe replay dot-2866) rồi response mới
+ * mất/5xx/JSON hỏng; gửi lại cùng nonce sẽ bị từ chối
+ * IDENTITY_SIG_INVALID dù request hợp lệ. GetToken unsigned
+ * truyền body tĩnh như cũ (không nonce để tiêu).
  */
-async function postBase<T>(path: string, body: unknown, dataSchema: z.ZodType<T, z.ZodTypeDef, unknown>): Promise<T> {
+async function postBase<T>(
+  path: string,
+  body: unknown | (() => unknown),
+  dataSchema: z.ZodType<T, z.ZodTypeDef, unknown>,
+): Promise<T> {
   const url = `${hospApiUrl()}${path}`;
   let lastError: unknown = null;
   for (let attempt = 0; attempt <= 1; attempt++) {
@@ -3523,7 +3534,7 @@ async function postBase<T>(path: string, body: unknown, dataSchema: z.ZodType<T,
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        body: JSON.stringify(typeof body === 'function' ? (body as () => unknown)() : body),
         signal: ctrl.signal,
       });
       clearTimeout(timer);
@@ -3668,7 +3679,10 @@ export async function callBase(
   const run = async (t: string): Promise<unknown> => {
     const data = await postBase(
       `/api/Base/${action}`,
-      buildBaseEnvelope(payload, t, ctx.identity, ctx.organizeId, new Date(), action),
+      // dot-2882: factory — mỗi attempt transport một
+      // envelope/nonce mới (xem postBase), kể cả retry sau
+      // token-hết-hạn ở dưới vốn đã dựng lại qua run(fresh).
+      () => buildBaseEnvelope(payload, t, ctx.identity, ctx.organizeId, new Date(), action),
       schema,
     );
     if (kind === 'ack') {
