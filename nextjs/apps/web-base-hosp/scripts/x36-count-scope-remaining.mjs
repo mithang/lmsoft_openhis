@@ -111,6 +111,106 @@ export const REMAINING_COUNT_ROWS = [
   { action: 'RehabChargeItemComparison_GetRehabChargeItemComparisonList', scope: 'org-join', ret: 'full-list', org: 'Org', rawSql: '(SELECT COUNT(*) FROM xt_kf_sfxmdz)', scopedSql: '(SELECT COUNT(*) FROM xt_kf_sfxmdz sfxmdz LEFT JOIN kf_sfxm kfsfxm ON kfsfxm.Code=sfxmdz.kfsfxmCode LEFT JOIN xt_sfxm xtsfxm ON xtsfxm.sfxmCode=sfxmdz.xtsfxmCode AND xtsfxm.OrganizeId=@org WHERE sfxmdz.OrganizeId=@org)', anchors: [[`${INFRA}/DomainServices/Rehabilitation/RehabilitationDmnService.cs`, 'from xt_kf_sfxmdz sfxmdz']], measuredR156: { raw: 4, scoped: 0 } },
 ];
 
+/**
+ * dot-2885 (review157 X-36, slice6): khóa nhãn Tổng/scope 34 họ
+ * trên + bảng live-check cho web-checker (doc data-counts-matrix).
+ * Senior tự approve: nhãn kỳ vọng suy từ measuredR156.scoped theo
+ * đúng bề mặt UI thật (anchor snippet src, lệch là đỏ), không ép
+ * một mẫu "Tổng N" chung. Nhãn sai kỳ vọng cũ sửa tại đây/doc
+ * (disjoint registry+doc+test, không sửa src): Antibiotic không
+ * nhãn Tổng (đếm dòng master-detail), Staff panel HisDoctor phía
+ * trên khác lưới Staff_GetGridJson phía dưới, Organize lookup
+ * "Trang p/t — N bản ghi" + cây Tổng 3 (mô tả "0 dòng" cũ không
+ * phải kỳ vọng), ItemsData scope '*' không có bề mặt UI, BHYT
+ * idle/chưa tra + ds1 object vắng = chưa xác định, ds2 Tổng 0.
+ * Snapshot scoped trôi khi DB/seed đổi: đo lại dot-2873 rồi cập
+ * nhật registry + doc cùng lúc; live-check thuộc web-checker.
+ */
+const APP = 'nextjs/apps/web-base-hosp';
+const BASECRUD_LABEL = [`${APP}/src/components/BaseCrudClient.tsx`, "pagedCountLabel(total, 'bản ghi', page"];
+const bc = (file, action) => [[`${APP}/${file}`, `listAction: '${action}'`], BASECRUD_LABEL];
+export const LABEL_LIVECHECK_ROWS = [
+  { action: 'Organize_GetGridJson', route: '/to-chuc', surface: 'OrganizeLookup (lưới tra cứu cơ sở)', labelKind: 'organize-lookup', unit: 'bản ghi', pageSize: 10, sample: 'keyword rỗng, trang 1', note: 'nhãn Trang p/t — N, không phải Tổng N', anchors: [[`${APP}/src/app/to-chuc/OrganizeLookup.tsx`, 'organizeGridCountLabel']] },
+  { action: 'Organize_GetTreeGridJson', route: '/to-chuc', surface: 'BaseCrud cây tổ chức', labelKind: 'basecrud', unit: 'bản ghi', pageSize: 20, sample: 'keyword rỗng; đếm node cây gồm cha/con', note: 'mô tả trang "Lưới tổ chức hệ thống gốc 0 dòng" là câu cũ, không phải kỳ vọng nhãn (kỳ vọng Tổng 3); residual sửa mô tả ngoài disjoint slice này', anchors: bc('src/app/to-chuc/page.tsx', 'Organize_GetTreeGridJson') },
+  { action: 'Department_GetTreeGridJson', route: '/to-chuc/khoa-phong', surface: 'BaseCrud cây khoa/phòng', labelKind: 'basecrud', unit: 'bản ghi', pageSize: 20, sample: 'keyword rỗng; node cây', note: 'full-list trang 1/1', anchors: bc('src/app/to-chuc/khoa-phong/page.tsx', 'Department_GetTreeGridJson') },
+  { action: 'Staff_GetGridJson', route: '/to-chuc/nhan-vien', surface: 'BaseCrud Quản trị nhân viên phía dưới', labelKind: 'basecrud', unit: 'bản ghi', pageSize: 20, sample: 'keyword rỗng', note: 'panel StaffClient HisDoctor phía trên ("dòng chức vụ · người") là API khác, không so với scope 3; chỉ nhãn BaseCrud phía dưới kỳ vọng Tổng 3 (dedupe gh, không phải 9 nhân viên)', anchors: [...bc('src/app/to-chuc/nhan-vien/page.tsx', 'Staff_GetGridJson'), [`${APP}/src/app/to-chuc/nhan-vien/StaffClient.tsx`, 'dòng chức vụ']] },
+  { action: 'Module_GetTreeGridJson', route: '/to-chuc/menu', surface: 'BaseCrud cây menu', labelKind: 'basecrud', unit: 'bản ghi', pageSize: 20, sample: 'keyword rỗng; node cây org-or-null', note: 'full-list trang 1/1 dù 52 > pageSize', anchors: bc('src/app/to-chuc/menu/page.tsx', 'Module_GetTreeGridJson') },
+  { action: 'ModuleButton_GetGridJson', route: '/to-chuc/nut-chuc-nang', surface: 'ModuleButtonClient panel nút', labelKind: 'module-button', unit: 'nút chức năng', pageSize: null, sample: "chọn menu moduleId='2' (mẫu dot-2873); idle chưa chọn = chưa xác định", note: 'không đoạn trang; phiên fake IsRoot/grid 0 nút là residual A111/A113 riêng, không kết luận nhãn sai từ phiên fake', anchors: [[`${APP}/src/app/to-chuc/nut-chuc-nang/ModuleButtonClient.tsx`, 'module-button-count']] },
+  { action: 'Combination_GetYpxxList', route: '/to-chuc/to-hop', surface: 'Combination tab Đối mã thuốc, lưới hệ thống', labelKind: 'combination-system', unit: 'bản ghi', pageSize: 10, sample: 'type=qb, keyword rỗng', note: 'pageSize 10 như gốc', anchors: [[`${APP}/src/app/to-chuc/to-hop/combination-config.ts`, "systemAction: 'Combination_GetYpxxList'"]] },
+  { action: 'Combination_GetMldzxxList', route: '/to-chuc/to-hop', surface: 'Combination tab Đối chiếu danh mục, lưới hệ thống', labelKind: 'combination-system', unit: 'bản ghi', pageSize: 16, sample: 'type=101, keyword rỗng', note: 'xt_mldz vắng: kỳ vọng lỗi + chưa xác định + panel mẫu ZZFAKE tách riêng, không Tổng 0, không đếm dòng fake', anchors: [[`${APP}/src/app/to-chuc/to-hop/combination-config.ts`, "systemAction: 'Combination_GetMldzxxList'"]] },
+  { action: 'Combination_GetYpypxxList', route: '/to-chuc/to-hop', surface: 'Combination tab Đối mã thuốc, panel Thuốc BHYT', labelKind: 'combination-bhyt', unit: 'dòng BHYT', pageSize: null, sample: 'bấm Tìm kiếm BHYT lọc rỗng; dataSource 1 rồi 2', note: 'idle chưa tra = chưa xác định; ds1 vw_gb_ypxx vắng = chưa xác định; ds2 Tổng 0; trần 200', anchors: [[`${APP}/src/app/to-chuc/to-hop/combination-config.ts`, "ybAction: 'Combination_GetYpypxxList'"], [`${APP}/src/app/to-chuc/to-hop/CombinationClient.tsx`, "unit: 'dòng BHYT'"]] },
+  { action: 'Combination_GetClxxList', route: '/to-chuc/to-hop', surface: 'Combination tab Đối mã vật tư, lưới hệ thống', labelKind: 'combination-system', unit: 'bản ghi', pageSize: 20, sample: 'type=qb, keyword rỗng', note: 'dlCode 18 + zt=1 trong scope', anchors: [[`${APP}/src/app/to-chuc/to-hop/combination-config.ts`, "systemAction: 'Combination_GetClxxList'"]] },
+  { action: 'Combination_GetYbclxxList', route: '/to-chuc/to-hop', surface: 'Combination tab Đối mã vật tư, panel Vật tư BHYT', labelKind: 'combination-bhyt', unit: 'dòng BHYT', pageSize: null, sample: 'bấm Tìm kiếm BHYT lọc rỗng; dataSource 1 rồi 2', note: 'idle chưa tra = chưa xác định; ds1 vw_gb_clxx vắng = chưa xác định; ds2 Tổng 0; trần 200', anchors: [[`${APP}/src/app/to-chuc/to-hop/combination-config.ts`, "ybAction: 'Combination_GetYbclxxList'"]] },
+  { action: 'Combination_GetXmxxList', route: '/to-chuc/to-hop', surface: 'Combination tab Đối mã hạng mục, lưới hệ thống', labelKind: 'combination-system', unit: 'bản ghi', pageSize: 20, sample: 'type=qb, keyword rỗng', note: 'records paged, trang 1 hiện 20 dòng', anchors: [[`${APP}/src/app/to-chuc/to-hop/combination-config.ts`, "systemAction: 'Combination_GetXmxxList'"]] },
+  { action: 'Combination_GetYbxmxxList', route: '/to-chuc/to-hop', surface: 'Combination tab Đối mã hạng mục, panel Hạng mục BHYT', labelKind: 'combination-bhyt', unit: 'dòng BHYT', pageSize: null, sample: 'bấm Tìm kiếm BHYT lọc rỗng; dataSource 1 rồi 2', note: 'idle chưa tra = chưa xác định; ds1 vw_gb_sfxm vắng = chưa xác định; ds2 Tổng 0; trần 200', anchors: [[`${APP}/src/app/to-chuc/to-hop/combination-config.ts`, "ybAction: 'Combination_GetYbxmxxList'"]] },
+  { action: 'ItemsData_GetGridJson', route: '/tu-dien', surface: 'ItemsDataByType BaseCrud theo loại đã chọn', labelKind: 'basecrud', unit: 'bản ghi', pageSize: 20, sample: 'chọn loại jytj (mẫu dot-2873), keyword rỗng', note: "scope org kỳ vọng Tổng 24 trang 1/1 (full-list); scope '*' (0) không có bề mặt UI (không config libraryScope) — không live-check dòng star", anchors: bc('src/components/ItemsDataByType.tsx', 'ItemsData_GetGridJson') },
+  { action: 'ItemsType_GetTreeGridJson', route: '/tu-dien/loai-tu-dien', surface: 'BaseCrud cây loại từ điển', labelKind: 'basecrud', unit: 'bản ghi', pageSize: 20, sample: 'keyword rỗng; node cây', note: 'full-list trang 1/1', anchors: bc('src/app/tu-dien/loai-tu-dien/page.tsx', 'ItemsType_GetTreeGridJson') },
+  { action: 'Registor_GetRegistorList', route: '/he-thong/dang-ky-truy-cap', surface: 'BaseCrud đăng ký truy cập', labelKind: 'basecrud', unit: 'bản ghi', pageSize: 20, sample: 'keyword rỗng', note: 'bảng vendor nay có seed ZZFAKE139: Tổng 1 thật, không còn kỳ vọng 502', anchors: bc('src/app/he-thong/dang-ky-truy-cap/page.tsx', 'Registor_GetRegistorList') },
+  { action: 'CommonLibrary_GetGridJson', route: '/he-thong/thu-vien-chung', surface: 'CommonLibraryTabs tab Thuốc cơ bản + Vật tư cơ bản', labelKind: 'basecrud', unit: 'bản ghi', pageSize: 20, sample: "tab thuốc dlCode rỗng; tab vật tư dlCode='18'; zt Tất cả, keyword rỗng", note: "scope thư viện chung '*', bảng base rỗng: Tổng 0 thật cả 2 tab", anchors: [...bc('src/app/he-thong/thu-vien-chung/page.tsx', 'CommonLibrary_GetGridJson'), [`${APP}/src/components/CommonLibraryTabs.tsx`, "fixedParams: { dlCode: '18' }"]] },
+  { action: 'SysDiagnosis_SurgeryGetGridJson', route: '/du-lieu-co-ban/chan-doan', surface: 'BaseCrud tab phẫu thuật', labelKind: 'basecrud', unit: 'bản ghi', pageSize: 20, sample: 'keyword rỗng', note: 'phân biệt lưới chẩn đoán phía trên (họ dot-2839)', anchors: bc('src/app/du-lieu-co-ban/chan-doan/page.tsx', 'SysDiagnosis_SurgeryGetGridJson') },
+  { action: 'SysMedicine_GetGridJson', route: '/du-lieu-co-ban/danh-muc-thuoc', surface: 'BaseCrud danh mục thuốc (+ /du-lieu-co-ban/thuoc zt Tất cả)', labelKind: 'basecrud', unit: 'bản ghi', pageSize: 20, sample: 'keyword rỗng, zt rỗng/tất cả', note: '304 = org join, không so raw 308; không bề mặt scope *', anchors: bc('src/app/du-lieu-co-ban/danh-muc-thuoc/page.tsx', 'SysMedicine_GetGridJson') },
+  { action: 'PharmacyDepartment_GetOpenMedicineGridJson', route: '/du-lieu-co-ban/khoa-duoc/danh-sach-mo', surface: 'BaseCrud danh sách mở thuốc', labelKind: 'basecrud', unit: 'bản ghi', pageSize: 20, sample: 'keyword rỗng', note: 'full-list trang 1/1', anchors: bc('src/app/du-lieu-co-ban/khoa-duoc/danh-sach-mo/page.tsx', 'PharmacyDepartment_GetOpenMedicineGridJson') },
+  { action: 'PharmacyWindow_GetWindowsInformation', route: '/du-lieu-co-ban/cua-so-phat-thuoc', surface: 'BaseCrud cửa sổ phát thuốc', labelKind: 'basecrud', unit: 'bản ghi', pageSize: 20, sample: 'keyword rỗng', note: 'scope org 2, không raw 4', anchors: bc('src/app/du-lieu-co-ban/cua-so-phat-thuoc/page.tsx', 'PharmacyWindow_GetWindowsInformation') },
+  { action: 'AntibioticType_SelectGridList', route: '/du-lieu-co-ban/loai-khang-sinh', surface: 'AntibioticTypeClient master-detail cấp 1/cấp 2', labelKind: 'antibiotic-rows', unit: 'dòng', pageSize: null, sample: 'cấp 1 lúc mở trang; chọn nhóm Cephalosporin xem cấp 2', note: 'không có nhãn Tổng/pager trên UI — web-checker đếm dòng hiện + ghi gap nhãn, không kết luận Tổng 0; lỗi tải = chưa xác định được rỗng', anchors: [[`${APP}/src/app/du-lieu-co-ban/loai-khang-sinh/AntibioticTypeClient.tsx`, 'Chưa xác định được danh sách có rỗng hay không.']] },
+  { action: 'SysMedicineElectronicPrescription_GetGridJson', route: '/du-lieu-co-ban/don-thuoc-dien-tu', surface: 'BaseCrud đơn thuốc điện tử', labelKind: 'basecrud', unit: 'bản ghi', pageSize: 20, sample: 'genname/medListCodg/listType/zt rỗng', note: 'bảng Sett, scope none', anchors: bc('src/app/du-lieu-co-ban/don-thuoc-dien-tu/page.tsx', 'SysMedicineElectronicPrescription_GetGridJson') },
+  { action: 'SysChargeClassification_GetTreeGridJson', route: '/thanh-toan/danh-muc-phan-loai-phi', surface: 'BaseCrud cây phân loại phí', labelKind: 'basecrud', unit: 'bản ghi', pageSize: 20, sample: 'keyword rỗng; node cây', note: 'xt_sffl nay có seed ZZFAKE139: Tổng 1, không còn 502', anchors: bc('src/app/thanh-toan/danh-muc-phan-loai-phi/page.tsx', 'SysChargeClassification_GetTreeGridJson') },
+  { action: 'SysChargeItem_GetGridJson', route: '/thanh-toan/hang-muc-phi', surface: 'BaseCrud hạng mục phí zt=1 (+ danh-muc-thu-phi/vat-tu, tab thư viện chung)', labelKind: 'basecrud', unit: 'bản ghi', pageSize: 20, sample: 'org: keyword rỗng zt=1; tab chung: sfdl rỗng', note: 'org Tổng 5854 trang 1/293; tab chung scope * bảng base Tổng 0 — ghi rõ chỗ gọi', anchors: [...bc('src/app/thanh-toan/hang-muc-phi/page.tsx', 'SysChargeItem_GetGridJson'), [`${APP}/src/components/CommonLibraryTabs.tsx`, "listAction: 'SysChargeItem_GetGridJson'"]] },
+  { action: 'SysChargeCategoryTypeRelation_GetGridJson', route: '/thanh-toan/quan-he-phan-loai-phi', surface: 'BaseCrud quan hệ phân loại phí', labelKind: 'basecrud', unit: 'bản ghi', pageSize: 20, sample: 'keyword rỗng', note: 'full-list trang 1/1', anchors: bc('src/app/thanh-toan/quan-he-phan-loai-phi/page.tsx', 'SysChargeCategoryTypeRelation_GetGridJson') },
+  { action: 'SysMedicineAuthority_GetGridJson', route: '/thanh-toan/uy-quyen-thuoc', surface: 'BaseCrud ủy quyền thuốc', labelKind: 'basecrud', unit: 'bản ghi', pageSize: 20, sample: 'keyword rỗng', note: 'zt=1 org 40, không raw 43; full-list 1/1', anchors: bc('src/app/thanh-toan/uy-quyen-thuoc/page.tsx', 'SysMedicineAuthority_GetGridJson') },
+  { action: 'SysMedicineAuthorityRelation_GetGridJson', route: '/thanh-toan/quan-he-uy-quyen-thuoc', surface: 'BaseCrud quan hệ ủy quyền thuốc', labelKind: 'basecrud', unit: 'bản ghi', pageSize: 20, sample: 'keyword rỗng', note: 'đếm nhân viên org join', anchors: bc('src/app/thanh-toan/quan-he-uy-quyen-thuoc/page.tsx', 'SysMedicineAuthorityRelation_GetGridJson') },
+  { action: 'SysWardRoom_GetGridJson', route: '/thanh-toan/phong-benh', surface: 'BaseCrud phòng bệnh', labelKind: 'basecrud', unit: 'bản ghi', pageSize: 20, sample: 'keyword rỗng', note: 'join khu/phòng/khoa', anchors: bc('src/app/thanh-toan/phong-benh/page.tsx', 'SysWardRoom_GetGridJson') },
+  { action: 'SysWardBed_GetGridJson', route: '/thanh-toan/giuong-benh', surface: 'BaseCrud giường bệnh', labelKind: 'basecrud', unit: 'bản ghi', pageSize: 20, sample: 'keyword rỗng', note: 'join khu/phòng + cổng y tế', anchors: bc('src/app/thanh-toan/giuong-benh/page.tsx', 'SysWardBed_GetGridJson') },
+  { action: 'GzybBaseInfo_CatalogueData', route: '/thanh-toan/co-so-bao-hiem-y-te', surface: 'GzybCatalogueClient theo danh mục đã chọn', labelKind: 'gzyb', unit: 'bản ghi', pageSize: 15, sample: 'chọn lần lượt 12 tbname 1301..1314 (trừ 1304/1312), key rỗng', note: 'idle chưa chọn danh mục không nhãn đếm (prompt chọn); từng tbname Tổng 0 thật trang 1/1', anchors: [[`${APP}/src/app/thanh-toan/co-so-bao-hiem-y-te/GzybCatalogueClient.tsx`, "pagedCountLabel(records, 'bản ghi'"]] },
+  { action: 'RehabChargeClassification_GetRehabChargeClassificationList', route: '/phuc-hoi/phan-loai-phi', surface: 'BaseCrud phục hồi phân loại phí', labelKind: 'basecrud', unit: 'bản ghi', pageSize: 20, sample: 'keyword rỗng', note: 'org 1, không raw 8; full-list 1/1', anchors: bc('src/app/phuc-hoi/phan-loai-phi/page.tsx', 'RehabChargeClassification_GetRehabChargeClassificationList') },
+  { action: 'RehabChargeItem_GetRehabChargeItemList', route: '/phuc-hoi/hang-muc-phi', surface: 'BaseCrud phục hồi hạng mục phí', labelKind: 'basecrud', unit: 'bản ghi', pageSize: 20, sample: 'keyword rỗng', note: 'org join 1, không raw 12; full-list 1/1', anchors: bc('src/app/phuc-hoi/hang-muc-phi/page.tsx', 'RehabChargeItem_GetRehabChargeItemList') },
+  { action: 'RehabChargeItemComparison_GetRehabChargeItemComparisonList', route: '/phuc-hoi/doi-chieu-hang-muc', surface: 'BaseCrud phục hồi đối chiếu hạng mục', labelKind: 'basecrud', unit: 'bản ghi', pageSize: 20, sample: 'keyword rỗng', note: 'org join 0 thật (raw 4 ngoài org)', anchors: bc('src/app/phuc-hoi/doi-chieu-hang-muc/page.tsx', 'RehabChargeItemComparison_GetRehabChargeItemComparisonList') },
+];
+
+/** Nhãn kỳ vọng live cho 1 dòng phạm vi, theo bề mặt UI của họ. */
+export function expectedCountLabel(label, scopeRow) {
+  const n = scopeRow.measuredR156.scoped;
+  if (label.labelKind === 'antibiotic-rows') {
+    return n < 0
+      ? 'chưa xác định được danh sách có rỗng hay không (không nhãn Tổng)'
+      : `${n} dòng hiện (không nhãn Tổng)`;
+  }
+  if (n < 0) {
+    if (label.labelKind === 'combination-bhyt')
+      return 'Không tải được dữ liệu — chưa xác định tổng số dòng BHYT (tối đa 200 dòng như hệ thống gốc)';
+    if (label.labelKind === 'combination-system')
+      return 'Không tải được dữ liệu — chưa xác định tổng số bản ghi — Trang 1/—';
+    return `Không tải được dữ liệu — chưa xác định tổng số ${label.unit} — trang 1/—`;
+  }
+  if (label.labelKind === 'organize-lookup') return `Trang 1/${Math.max(1, Math.ceil(n / label.pageSize))} — ${n} bản ghi`;
+  if (label.labelKind === 'module-button') return `Tổng ${n} nút chức năng`;
+  if (label.labelKind === 'combination-bhyt')
+    return `Tổng ${n} dòng BHYT (tối đa 200 dòng như hệ thống gốc)`;
+  if (label.labelKind === 'combination-system')
+    return `Tổng ${n} bản ghi · Trang 1/${Math.max(1, Math.ceil(n / label.pageSize))}`;
+  // basecrud/gzyb: full-list hiện nguyên danh sách = trang 1/1;
+  // paged thật dùng ceil(records/pageSize) (BaseCrud 20, Gzyb 15).
+  const pages = scopeRow.ret === 'full-list' ? 1 : Math.max(1, Math.ceil(n / label.pageSize));
+  return `Tổng ${n} ${label.unit} — trang 1/${pages}`;
+}
+
+/** Kiểm anchor nhãn UI; trả danh sách lệch (rỗng = khớp). */
+export function verifyLabelAnchors() {
+  const bad = [];
+  for (const row of LABEL_LIVECHECK_ROWS) {
+    for (const [file, snippet] of row.anchors) {
+      let src = '';
+      try {
+        src = readFileSync(join(repoRoot, file), 'utf8');
+      } catch {
+        bad.push(`${row.action} thiếu file ${file}`);
+        continue;
+      }
+      if (!src.includes(snippet)) bad.push(`${row.action} anchor nhãn lệch ${file}`);
+    }
+  }
+  return bad;
+}
+
 /** SQL SELECT-only đếm raw vs scope; scoped=-1 = object vắng. */
 export function buildRemainingCountSql(org) {
   if (!/^[A-Za-z0-9-]{1,100}$/.test(org ?? '')) {
@@ -158,7 +258,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const org = args[args.indexOf('--org') + 1];
     process.stdout.write(buildRemainingCountSql(org));
   } else {
-    const bad = verifyRemainingAnchors();
+    const bad = [...verifyRemainingAnchors(), ...verifyLabelAnchors()];
     const absent = REMAINING_COUNT_ROWS.filter((r) => r.measuredR156.scoped === -1).length;
     const match = REMAINING_COUNT_ROWS.filter(
       (r) => r.measuredR156.scoped >= 0 && r.measuredR156.raw === r.measuredR156.scoped,
@@ -168,6 +268,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         {
           actions: new Set(REMAINING_COUNT_ROWS.map((r) => r.action)).size,
           scopeRows: REMAINING_COUNT_ROWS.length,
+          labelRows: LABEL_LIVECHECK_ROWS.length,
           measuredR156: {
             rawMatch: match,
             scopeExplained: REMAINING_COUNT_ROWS.length - match - absent,
