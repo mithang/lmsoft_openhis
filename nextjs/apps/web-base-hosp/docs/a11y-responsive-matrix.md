@@ -727,6 +727,65 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   screen-reader thật BLOCKED không NVDA/VoiceOver — X-21 giữ
   PARTIAL, không tự promote.
 
+- Cập nhật dot-2905 (review160 slice6, X-21 keyboard/aria-tree
+  criteria thay screen-reader BLOCKED trong VM; senior tự
+  approve quy trình 6 bước, APG dialog/tree + GOV.UK; tránh
+  file 44px slice2 nên tiêu chí ghi ở đây thay
+  `docs/x21-live-coverage.md`): sửa defect dialog/form dùng
+  chung + tree duy nhất, khóa
+  `tests/unit/dot2905-basehosp-review160-x21-keyboard-aria.test.ts`
+  (FAIL-on-base 9/9):
+  * UserSelectorDialog: id ô tìm/vùng cây/status/lỗi qua useId
+    (trước id cứng `user-selector-search`/
+    `user-selector-confirm-error` trùng khi hai hộp cùng mount);
+    ô tìm `aria-controls` vùng cây + `aria-describedby` status
+    thường trực đếm người dùng khớp từ khóa (trước lọc im lặng
+    với screen-reader, không biết còn bao nhiêu/không khớp);
+    confirming dùng `aria-disabled` + guard thay
+    `disabled={confirming}` để focus không rơi BODY khi trang
+    gọi bắt đầu ghi (vẫn khóa Escape/nền/Hủy/Đóng/ghi lại);
+    externalError có id để nút Xác nhận `aria-describedby` tới.
+  * ItemsDataByType (tree widget duy nhất, `/tu-dien`):
+    ArrowRight tới con đầu tiên, ArrowLeft về cha gần nhất đang
+    hiện (trước không làm gì, trái APG tree); treeitem có con
+    khai `aria-expanded=true` (cây luôn mở) +
+    `aria-posinset`/`aria-setsize` theo nhóm anh em đang hiện
+    sau lọc (`itemsTypeTreeMeta`).
+  Tiêu chí đóng phần BLOCKED trong VM cho web-checker (bằng
+  chứng name/role/state + bàn phím thật, không ghi PASS screen-reader thật;
+  parent quyết promote X-21 khi đạt):
+  1. Mỗi họ 1 route (Shell/trang chủ, form BaseCrud, tree
+     `/tu-dien`, tablist, bảng, dialog chọn người dùng,
+     aria-live, `/doi-mat-khau`, `/forbidden`) × desktop+mobile:
+     Playwright Firefox `locator('body').ariaSnapshot()` lưu kèm
+     BUILD_ID/route/viewport; PASS khi 0 control
+     button/link/textbox/combobox/checkbox/radio/tab/treeitem
+     name rỗng, 0 id trùng trong DOM, landmark phân biệt tên,
+     dialog role+name+mô tả đúng, treeitem có
+     level/expanded/posinset/setsize/selected nhất quán, bảng
+     có caption/header, live region đúng họ.
+  2. Keyboard thật ghi chuỗi activeElement (tag + accessible
+     name): Tab đầu là skip-link, Enter vào
+     `#base-hosp-main-content`; mọi điểm dừng focus-visible
+     computed khác none/0; không điểm dừng ẩn/lặp vòng; tree
+     ArrowDown/Up/Right/Left/Home/End đúng APG như trên, Enter
+     chọn + announcer báo loại đã chọn.
+  3. Dialog: mở bằng bàn phím, focus vào ô tìm, gõ từ khóa
+     không khớp -> status báo không khớp + danh sách rỗng hiện;
+     xóa từ khóa -> status đếm khớp; Tab ≥2 vòng không thoát
+     hộp, Shift+Tab đầu->cuối; confirming (lưu ZZFAKE reversible
+     nếu ghi) focus không rơi BODY, Escape/nền/Hủy không đóng
+     khi đang ghi; Escape khi rảnh đóng + focus về đúng nút mở.
+  4. Form invalid-only: lỗi inline + aria-invalid/describedby
+     trỏ đúng id lỗi trong ariaSnapshot + focus ô sai đầu tiên;
+     0 POST ghi DB, post_delta=0, counts không đổi; boundingBox
+     control họ dùng chung/dialog ≥44px (residual 44px slice2
+     đo riêng, không suy PASS toàn portal).
+  Residual: live keyboard/aria-tree theo tiêu chí trên chưa
+  chạy (web-checker, build mới) + giọng đọc/phát âm tiếng Việt,
+  browse-mode/virtual cursor, rotor AT thật, VoiceOver mobile
+  vẫn ngoài VM — X-21 giữ PARTIAL, không tự promote.
+
 ## Ma trận trang (69 route)
 
 Cột bảng: số `<table>`/số `overflow-x-auto` trong page + client cục bộ

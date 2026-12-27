@@ -30,6 +30,14 @@ import {
  * không ghi DB — trang gọi tự quyết ghi (vd submitRoleUser).
  * dot-2896 (review159 X-21): mọi vùng bấm trong hộp 36/40px ->
  * 44px (nút đóng min-w cũng 44), tiêu chí GOV.UK/WCAG 2.5.5.
+ * dot-2905 (review160 slice6 X-21 keyboard/aria-tree): id ô tìm/
+ * vùng cây/status/lỗi qua useId (trước id cứng trùng khi hai hộp
+ * cùng mount); ô tìm aria-controls vùng cây + aria-describedby
+ * status đếm người dùng khớp từ khóa (trước lọc im lặng với
+ * screen-reader); confirming dùng aria-disabled + guard thay
+ * disabled để focus không rơi BODY khi trang gọi bắt đầu ghi
+ * (vẫn khóa đóng/ghi lại như cũ); externalError có id để nút
+ * Xác nhận aria-describedby tới.
  */
 
 export interface UserSelectorDialogProps {
@@ -130,6 +138,13 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
   // trùng id.
   const titleId = useId();
   const descriptionId = useId();
+  // dot-2905: id còn lại cũng duy nhất theo instance như title/
+  // description (dot-2680) — id cứng cũ trùng khi hai hộp cùng
+  // mount, label/aria-describedby trỏ nhầm hộp đầu.
+  const searchId = useId();
+  const treeRegionId = useId();
+  const searchStatusId = useId();
+  const confirmErrorId = useId();
 
   // dot-2578 (X-21, web-check r92: focus sau Escape về BODY): chụp
   // nút mở hộp trong effect khai báo TRƯỚC effect nạp dữ liệu bên
@@ -239,6 +254,18 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
   const visible = filterSelectorNodes(nodes, keyword);
   const flat = flattenSelectorTree(visible);
   const summary = checkedUsersSummary(nodes, checked);
+  // dot-2905: announcer lọc — số người dùng đang hiện sau lọc
+  // (nút cha cơ sở/khoa không tính), 3 trạng thái tải/lỗi/khớp.
+  const visibleUserCount = flat.filter(({ node }) => node.showcheck).length;
+  const searchStatus = loading
+    ? 'Đang tải cây người dùng.'
+    : error
+      ? 'Chưa tải được cây người dùng.'
+      : keyword.trim()
+        ? visibleUserCount > 0
+          ? `Tìm thấy ${visibleUserCount} người dùng khớp từ khóa.`
+          : 'Không có người dùng nào khớp từ khóa.'
+        : `Có ${visibleUserCount} người dùng trong cây chọn.`;
 
   function toggle(node: SelectorNode) {
     const key = selectorNodeKey(node);
@@ -252,6 +279,9 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
   }
 
   function confirm() {
+    // dot-2905: aria-disabled không chặn click/Enter như disabled
+    // nên guard ghi lại khi đang confirming ở đây.
+    if (confirming) return;
     const payload = selectorSubmitPayload(nodes, checked, { single, callbackType });
     if (!payload.ok) {
       // Đúng gốc: cảnh báo và modal ở lại để chọn lại.
@@ -295,20 +325,24 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
           </div>
           <button
             type="button"
-            onClick={onClose}
-            disabled={confirming}
+            onClick={() => {
+              if (!confirming) onClose();
+            }}
+            aria-disabled={confirming || undefined}
             aria-label="Đóng hộp chọn người dùng"
-            className="min-h-[44px] min-w-[44px] rounded-md border border-slate-300 px-2 text-sm font-medium text-slate-800"
+            className={`min-h-[44px] min-w-[44px] rounded-md border border-slate-300 px-2 text-sm font-medium text-slate-800 ${confirming ? 'opacity-50' : ''}`}
           >
             ✕
           </button>
         </div>
         <div className="border-b border-slate-100 px-5 py-3">
-          <label className="block text-sm font-medium text-slate-800" htmlFor="user-selector-search">
+          <label className="block text-sm font-medium text-slate-800" htmlFor={searchId}>
             Tìm theo họ tên hoặc mã nhân viên
           </label>
           <input
-            id="user-selector-search"
+            id={searchId}
+            aria-controls={treeRegionId}
+            aria-describedby={searchStatusId}
             ref={searchRef}
             type="search"
             value={keyword}
@@ -316,8 +350,11 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
             placeholder="Nhập họ tên hoặc mã nhân viên…"
             className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
           />
+          <p id={searchStatusId} role="status" className="sr-only">
+            {searchStatus}
+          </p>
         </div>
-        <div tabIndex={0} role="region" aria-label="Cây cơ sở khoa người dùng (cuộn dọc)" className="min-h-[240px] flex-1 overflow-y-auto px-5 py-3">
+        <div id={treeRegionId} tabIndex={0} role="region" aria-label="Cây cơ sở khoa người dùng (cuộn dọc)" className="min-h-[240px] flex-1 overflow-y-auto px-5 py-3">
           {error ? (
             <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
               {error}
@@ -348,7 +385,7 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
                           checked={checked.has(key)}
                           onChange={() => toggle(node)}
                           aria-invalid={confirmError && checked.has(key) ? true : undefined}
-                          aria-describedby={confirmError && checked.has(key) ? 'user-selector-confirm-error' : undefined}
+                          aria-describedby={confirmError && checked.has(key) ? confirmErrorId : undefined}
                           className="h-6 w-6 shrink-0"
                         />
                         <span>
@@ -371,7 +408,7 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
         <div className="border-t border-slate-200 px-5 py-3">
           {confirmError || externalError ? (
             <p
-              id={confirmError ? 'user-selector-confirm-error' : undefined}
+              id={confirmError || externalError ? confirmErrorId : undefined}
               className="mb-2 text-sm text-red-700"
               role="alert"
             >
@@ -392,17 +429,21 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={onClose}
-                disabled={confirming}
-                className="min-h-[44px] rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 disabled:opacity-50"
+                onClick={() => {
+                  if (!confirming) onClose();
+                }}
+                aria-disabled={confirming || undefined}
+                className={`min-h-[44px] rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 ${confirming ? 'opacity-50' : ''}`}
               >
                 Hủy
               </button>
               <button
                 type="button"
                 onClick={confirm}
-                disabled={loading || Boolean(error) || confirming}
-                className="min-h-[44px] rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50"
+                disabled={loading || Boolean(error)}
+                aria-disabled={confirming || undefined}
+                aria-describedby={externalError ? confirmErrorId : undefined}
+                className={`min-h-[44px] rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50 ${confirming ? 'opacity-50' : ''}`}
               >
                 {confirming ? 'Đang lưu…' : 'Xác nhận'}
               </button>

@@ -88,6 +88,41 @@ export function flattenItemsTypeTree(
   return out;
 }
 
+/** dot-2905 (review160 slice6 X-21 keyboard/aria-tree): meta
+ * aria-tree cho danh sách treeitem ĐANG HIỆN (sau lọc) — vị trí/
+ * cỡ nhóm anh em (cùng cha + cùng depth; cha bị lọc/mồ côi tính
+ * nhóm gốc theo depth) và có con đang hiện hay không (dòng kế
+ * sâu hơn trong DFS) để khai aria-posinset/setsize/expanded
+ * đúng APG tree pattern. */
+export function itemsTypeTreeMeta(
+  visible: { node: ItemsTypeNode; depth: number }[],
+): Map<string, { posInSet: number; setSize: number; hasChildren: boolean }> {
+  const visibleIds = new Set(visible.map(({ node }) => node.id));
+  const groupKey = ({ node, depth }: { node: ItemsTypeNode; depth: number }) =>
+    `${depth}:${node.parentId && node.parentId !== node.id && visibleIds.has(node.parentId) ? node.parentId : ''}`;
+  const groupSizes = new Map<string, number>();
+  for (const item of visible) {
+    const key = groupKey(item);
+    groupSizes.set(key, (groupSizes.get(key) ?? 0) + 1);
+  }
+  const groupSeen = new Map<string, number>();
+  const meta = new Map<
+    string,
+    { posInSet: number; setSize: number; hasChildren: boolean }
+  >();
+  visible.forEach((item, i) => {
+    const key = groupKey(item);
+    const posInSet = (groupSeen.get(key) ?? 0) + 1;
+    groupSeen.set(key, posInSet);
+    meta.set(item.node.id, {
+      posInSet,
+      setSize: groupSizes.get(key) ?? 1,
+      hasChildren: i + 1 < visible.length && visible[i + 1].depth > item.depth,
+    });
+  });
+  return meta;
+}
+
 /** Config CRUD ItemsData lọc theo loại đã chọn: list gửi itemId=node.id
  * thật, thêm mới ItemId điền sẵn node.id (sửa tay được, required). */
 export function itemsDataConfigForType(selected: ItemsTypeNode): BaseCrudConfig {
@@ -228,6 +263,8 @@ export function ItemsDataByType() {
   const tabbableId = visible.some(({ node }) => node.id === selectedId)
     ? selectedId
     : visible[0]?.node.id;
+  // dot-2905: meta aria-tree theo danh sách đang hiện (sau lọc).
+  const treeMeta = itemsTypeTreeMeta(visible);
   // dot-2830 (review149 X-36): nhãn đếm bền vững trên mọi
   // branch (trước chỉ sr-only "N khớp" khi đã tải + có nút);
   // loading/lỗi chưa xác định thắng cây cũ, rỗng thật Tổng
@@ -295,13 +332,36 @@ export function ItemsDataByType() {
               role="tree"
               aria-label="Cây loại từ điển"
               onKeyDown={(e) => {
-                if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+                if (
+                  !['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(
+                    e.key,
+                  )
+                )
+                  return;
                 const items = Array.from(
                   e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="treeitem"]'),
                 );
                 const idx = items.indexOf(document.activeElement as HTMLButtonElement);
                 if (idx < 0 || items.length === 0) return;
                 e.preventDefault();
+                // dot-2905 (APG tree): cây luôn mở (không thu gọn)
+                // nên ArrowRight tới con đầu tiên nếu có, ArrowLeft
+                // về nút cha gần nhất đang hiện; nút lá/gốc giữ
+                // nguyên focus thay vì cuộn ngang vùng cây.
+                if (e.key === 'ArrowRight') {
+                  if (idx + 1 < visible.length && visible[idx + 1].depth > visible[idx].depth)
+                    items[idx + 1]?.focus();
+                  return;
+                }
+                if (e.key === 'ArrowLeft') {
+                  for (let j = idx - 1; j >= 0; j -= 1) {
+                    if (visible[j].depth < visible[idx].depth) {
+                      items[j]?.focus();
+                      break;
+                    }
+                  }
+                  return;
+                }
                 const next =
                   e.key === 'Home'
                     ? 0
@@ -318,6 +378,9 @@ export function ItemsDataByType() {
                   type="button"
                   role="treeitem"
                   aria-level={depth + 1}
+                  aria-expanded={treeMeta.get(node.id)?.hasChildren ? true : undefined}
+                  aria-posinset={treeMeta.get(node.id)?.posInSet}
+                  aria-setsize={treeMeta.get(node.id)?.setSize}
                   aria-selected={node.id === selectedId}
                   aria-controls={node.id === selectedId ? 'items-data-panel' : undefined}
                   tabIndex={node.id === tabbableId ? 0 : -1}

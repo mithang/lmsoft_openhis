@@ -145,9 +145,11 @@ describe('dot-2628 X-21 triage bulk aria-invalid: 17/40, triage 28/28', () => {
     const dialog = read('src/app/to-chuc/nguoi-dung/UserSelectorDialog.tsx');
     for (const needle of [
       'data-user-selector-check=""',
-      "aria-describedby={confirmError && checked.has(key) ? 'user-selector-confirm-error' : undefined}",
+      // dot-2905: id lỗi qua useId (confirmErrorId) thay id cứng
+      // trùng khi hai hộp cùng mount; quan hệ describedby giữ nguyên.
+      'aria-describedby={confirmError && checked.has(key) ? confirmErrorId : undefined}',
       "querySelector<HTMLInputElement>('input[data-user-selector-check]:checked')",
-      "id={confirmError ? 'user-selector-confirm-error' : undefined}",
+      'id={confirmError || externalError ? confirmErrorId : undefined}',
     ]) {
       expect(dialog).toContain(needle);
     }
