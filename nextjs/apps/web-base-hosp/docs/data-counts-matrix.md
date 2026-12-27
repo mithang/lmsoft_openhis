@@ -1328,3 +1328,93 @@ mức scope DB tại org demo DY, nhãn live theo phiên thật chờ
 web-checker. Snapshot trôi khi seed ZZFAKE/DB đổi — đo lại bằng
 script và cập nhật registry + bảng này cùng lúc. Worker không
 login/ghi DB/build nặng và không tự promote.
+
+## Cập nhật dot-2885 (review157, X-36 nhãn Tổng 34 họ + bảng live-check)
+
+Audit tại base V2.2 `eb2ec8e7a` (Planning → Review → Development →
+Testing → Review; senior tự approve, ghi tại đây, trong registry
+và lock test dot2885; disjoint chỉ registry
+`scripts/x36-count-scope-remaining.mjs` + doc này + test, không
+sửa src): sau dot-2873 đo DB đủ 58/58, khóa nhãn kỳ vọng cho
+**34/34 họ còn lại** theo đúng bề mặt UI thật từng họ
+(`LABEL_LIVECHECK_ROWS` + `expectedCountLabel`, anchor snippet
+src lệch là đỏ; FAIL-on-base 4/4 trước sửa). Nhãn kỳ vọng suy từ
+`measuredR156.scoped` (52 dòng phạm vi): BaseCrud paged
+"Tổng N bản ghi — trang 1/ceil(N/20)", full-list/tree trang 1/1,
+Combination hệ thống "Tổng N bản ghi · Trang 1/ceil(N/pageSize
+tab)" (thuốc 10/vật tư+hạng mục 20/danh mục 16), BHYT "Tổng N
+dòng BHYT (tối đa 200…)" không đoạn trang, Gzyb pageSize 15,
+OrganizeLookup "Trang p/t — N bản ghi", ModuleButton "Tổng N nút
+chức năng". Object vắng (scoped=-1) kỳ vọng lỗi + "chưa xác
+định", không bao giờ Tổng 0.
+
+Nhãn sai kỳ vọng cũ đã sửa tại registry/doc (không sửa src trong
+disjoint slice này): (1) Antibiotic master-detail **không có
+nhãn Tổng/pager** — đếm dòng hiện cấp 1 = 3, chọn Cephalosporin
+cấp 2 = 1, ghi gap nhãn; (2) Staff trang nhân viên có 2 bề mặt —
+panel StaffClient HisDoctor phía trên ("dòng chức vụ · người")
+là API khác, chỉ BaseCrud `Staff_GetGridJson` phía dưới kỳ vọng
+Tổng 3; (3) Organize cây kỳ vọng Tổng 3, câu mô tả trang "Lưới
+tổ chức hệ thống gốc 0 dòng" là câu cũ không phải kỳ vọng (sửa
+mô tả src là residual ngoài disjoint), lookup kỳ vọng
+"Trang 1/1 — 1 bản ghi"; (4) ItemsData scope `*` (0) không có bề
+mặt UI nên không live-check dòng star, chỉ org jytj Tổng 24;
+(5) BHYT idle chưa tra = chưa xác định, ds1 object vắng = chưa
+xác định, ds2 mới Tổng 0; (6) Registor/SysChargeClassification
+nay có seed ZZFAKE139 nên kỳ vọng Tổng 1, không còn 502 vendor.
+
+### Bảng live-check 34 họ cho web-checker (write-free)
+
+Một login phiên demo org DY, desktop + mobile, keyword/lọc rỗng
+đúng cột Mẫu, **0 POST ghi**, không bấm Lưu/Xóa/Đồng bộ; ghi nhãn
+thật + rows trang 1 + BFF status từng họ, so cột Kỳ vọng (snapshot
+đo r156 — DB/seed đổi thì đo lại bằng script dot-2873 trước khi
+kết luận lệch); counts DB vector trước = sau, Locked trước/sau.
+Lệch nhãn so kỳ vọng phải giải thích bằng scope/param ghi ở cột
+Mẫu/Ghi chú hoặc ghi defect; panel ZZFAKE/HisDoctor/idle không
+đếm vào nhãn họ.
+
+| # | Action | Route | Bề mặt nhãn | Mẫu/param | Kỳ vọng nhãn (scope: nhãn) | Ghi chú |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `Organize_GetGridJson` | /to-chuc | OrganizeLookup (lưới tra cứu cơ sở) | keyword rỗng, trang 1 | parent-null: Trang 1/1 — 1 bản ghi | nhãn Trang p/t — N, không phải Tổng N |
+| 2 | `Organize_GetTreeGridJson` | /to-chuc | BaseCrud cây tổ chức | keyword rỗng; đếm node cây gồm cha/con | tree-org: Tổng 3 bản ghi — trang 1/1 | mô tả trang "Lưới tổ chức hệ thống gốc 0 dòng" là câu cũ, không phải kỳ vọng nhãn (kỳ vọng Tổng 3); residual sửa mô tả ngoài disjoint slice này |
+| 3 | `Department_GetTreeGridJson` | /to-chuc/khoa-phong | BaseCrud cây khoa/phòng | keyword rỗng; node cây | org-join: Tổng 18 bản ghi — trang 1/1 | full-list trang 1/1 |
+| 4 | `Staff_GetGridJson` | /to-chuc/nhan-vien | BaseCrud Quản trị nhân viên phía dưới | keyword rỗng | org-duty-dedupe: Tổng 3 bản ghi — trang 1/1 | panel StaffClient HisDoctor phía trên ("dòng chức vụ · người") là API khác, không so với scope 3; chỉ nhãn BaseCrud phía dưới kỳ vọng Tổng 3 (dedupe gh, không phải 9 nhân viên) |
+| 5 | `Module_GetTreeGridJson` | /to-chuc/menu | BaseCrud cây menu | keyword rỗng; node cây org-or-null | org-or-null: Tổng 52 bản ghi — trang 1/1 | full-list trang 1/1 dù 52 > pageSize |
+| 6 | `ModuleButton_GetGridJson` | /to-chuc/nut-chuc-nang | ModuleButtonClient panel nút | chọn menu moduleId='2' (mẫu dot-2873); idle chưa chọn = chưa xác định | sample-module2: Tổng 3 nút chức năng | không đoạn trang; phiên fake IsRoot/grid 0 nút là residual A111/A113 riêng, không kết luận nhãn sai từ phiên fake |
+| 7 | `Combination_GetYpxxList` | /to-chuc/to-hop | Combination tab Đối mã thuốc, lưới hệ thống | type=qb, keyword rỗng | type-qb: Tổng 304 bản ghi · Trang 1/31 | pageSize 10 như gốc |
+| 8 | `Combination_GetMldzxxList` | /to-chuc/to-hop | Combination tab Đối chiếu danh mục, lưới hệ thống | type=101, keyword rỗng | type101-absent-xt_mldz: Không tải được dữ liệu — chưa xác định tổng số bản ghi — Trang 1/— | xt_mldz vắng: kỳ vọng lỗi + chưa xác định + panel mẫu ZZFAKE tách riêng, không Tổng 0, không đếm dòng fake |
+| 9 | `Combination_GetYpypxxList` | /to-chuc/to-hop | Combination tab Đối mã thuốc, panel Thuốc BHYT | bấm Tìm kiếm BHYT lọc rỗng; dataSource 1 rồi 2 | ds1-absent-view: Không tải được dữ liệu — chưa xác định tổng số dòng BHYT (tối đa 200 dòng như hệ thống gốc)<br>ds2-top200: Tổng 0 dòng BHYT (tối đa 200 dòng như hệ thống gốc) | idle chưa tra = chưa xác định; ds1 vw_gb_ypxx vắng = chưa xác định; ds2 Tổng 0; trần 200 |
+| 10 | `Combination_GetClxxList` | /to-chuc/to-hop | Combination tab Đối mã vật tư, lưới hệ thống | type=qb, keyword rỗng | type-qb: Tổng 8 bản ghi · Trang 1/1 | dlCode 18 + zt=1 trong scope |
+| 11 | `Combination_GetYbclxxList` | /to-chuc/to-hop | Combination tab Đối mã vật tư, panel Vật tư BHYT | bấm Tìm kiếm BHYT lọc rỗng; dataSource 1 rồi 2 | ds1-absent-view: Không tải được dữ liệu — chưa xác định tổng số dòng BHYT (tối đa 200 dòng như hệ thống gốc)<br>ds2-top200: Tổng 0 dòng BHYT (tối đa 200 dòng như hệ thống gốc) | idle chưa tra = chưa xác định; ds1 vw_gb_clxx vắng = chưa xác định; ds2 Tổng 0; trần 200 |
+| 12 | `Combination_GetXmxxList` | /to-chuc/to-hop | Combination tab Đối mã hạng mục, lưới hệ thống | type=qb, keyword rỗng | type-qb: Tổng 5854 bản ghi · Trang 1/293 | records paged, trang 1 hiện 20 dòng |
+| 13 | `Combination_GetYbxmxxList` | /to-chuc/to-hop | Combination tab Đối mã hạng mục, panel Hạng mục BHYT | bấm Tìm kiếm BHYT lọc rỗng; dataSource 1 rồi 2 | ds1-absent-view: Không tải được dữ liệu — chưa xác định tổng số dòng BHYT (tối đa 200 dòng như hệ thống gốc)<br>ds2-top200: Tổng 0 dòng BHYT (tối đa 200 dòng như hệ thống gốc) | idle chưa tra = chưa xác định; ds1 vw_gb_sfxm vắng = chưa xác định; ds2 Tổng 0; trần 200 |
+| 14 | `ItemsData_GetGridJson` | /tu-dien | ItemsDataByType BaseCrud theo loại đã chọn | chọn loại jytj (mẫu dot-2873), keyword rỗng | org-sample-jytj: Tổng 24 bản ghi — trang 1/1<br>star-sample-jytj: Tổng 0 bản ghi — trang 1/1 | scope org kỳ vọng Tổng 24 trang 1/1 (full-list); scope '*' (0) không có bề mặt UI (không config libraryScope) — không live-check dòng star |
+| 15 | `ItemsType_GetTreeGridJson` | /tu-dien/loai-tu-dien | BaseCrud cây loại từ điển | keyword rỗng; node cây | all: Tổng 73 bản ghi — trang 1/1 | full-list trang 1/1 |
+| 16 | `Registor_GetRegistorList` | /he-thong/dang-ky-truy-cap | BaseCrud đăng ký truy cập | keyword rỗng | org-zt1: Tổng 1 bản ghi — trang 1/1 | bảng vendor nay có seed ZZFAKE139: Tổng 1 thật, không còn kỳ vọng 502 |
+| 17 | `CommonLibrary_GetGridJson` | /he-thong/thu-vien-chung | CommonLibraryTabs tab Thuốc cơ bản + Vật tư cơ bản | tab thuốc dlCode rỗng; tab vật tư dlCode='18'; zt Tất cả, keyword rỗng | star-yp: Tổng 0 bản ghi — trang 1/1<br>star-hc-dl18: Tổng 0 bản ghi — trang 1/1 | scope thư viện chung '*', bảng base rỗng: Tổng 0 thật cả 2 tab |
+| 18 | `SysDiagnosis_SurgeryGetGridJson` | /du-lieu-co-ban/chan-doan | BaseCrud tab phẫu thuật | keyword rỗng | none: Tổng 1 bản ghi — trang 1/1 | phân biệt lưới chẩn đoán phía trên (họ dot-2839) |
+| 19 | `SysMedicine_GetGridJson` | /du-lieu-co-ban/danh-muc-thuoc | BaseCrud danh mục thuốc (+ /du-lieu-co-ban/thuoc zt Tất cả) | keyword rỗng, zt rỗng/tất cả | org: Tổng 304 bản ghi — trang 1/16 | 304 = org join, không so raw 308; không bề mặt scope * |
+| 20 | `PharmacyDepartment_GetOpenMedicineGridJson` | /du-lieu-co-ban/khoa-duoc/danh-sach-mo | BaseCrud danh sách mở thuốc | keyword rỗng | org-join: Tổng 16 bản ghi — trang 1/1 | full-list trang 1/1 |
+| 21 | `PharmacyWindow_GetWindowsInformation` | /du-lieu-co-ban/cua-so-phat-thuoc | BaseCrud cửa sổ phát thuốc | keyword rỗng | org: Tổng 2 bản ghi — trang 1/1 | scope org 2, không raw 4 |
+| 22 | `AntibioticType_SelectGridList` | /du-lieu-co-ban/loai-khang-sinh | AntibioticTypeClient master-detail cấp 1/cấp 2 | cấp 1 lúc mở trang; chọn nhóm Cephalosporin xem cấp 2 | level1-root: 3 dòng hiện (không nhãn Tổng)<br>level2-sample-ceph: 1 dòng hiện (không nhãn Tổng) | không có nhãn Tổng/pager trên UI — web-checker đếm dòng hiện + ghi gap nhãn, không kết luận Tổng 0; lỗi tải = chưa xác định được rỗng |
+| 23 | `SysMedicineElectronicPrescription_GetGridJson` | /du-lieu-co-ban/don-thuoc-dien-tu | BaseCrud đơn thuốc điện tử | genname/medListCodg/listType/zt rỗng | sett-all: Tổng 1 bản ghi — trang 1/1 | bảng Sett, scope none |
+| 24 | `SysChargeClassification_GetTreeGridJson` | /thanh-toan/danh-muc-phan-loai-phi | BaseCrud cây phân loại phí | keyword rỗng; node cây | org: Tổng 1 bản ghi — trang 1/1 | xt_sffl nay có seed ZZFAKE139: Tổng 1, không còn 502 |
+| 25 | `SysChargeItem_GetGridJson` | /thanh-toan/hang-muc-phi | BaseCrud hạng mục phí zt=1 (+ danh-muc-thu-phi/vat-tu, tab thư viện chung) | org: keyword rỗng zt=1; tab chung: sfdl rỗng | org-zt1: Tổng 5854 bản ghi — trang 1/293<br>star-base: Tổng 0 bản ghi — trang 1/1 | org Tổng 5854 trang 1/293; tab chung scope * bảng base Tổng 0 — ghi rõ chỗ gọi |
+| 26 | `SysChargeCategoryTypeRelation_GetGridJson` | /thanh-toan/quan-he-phan-loai-phi | BaseCrud quan hệ phân loại phí | keyword rỗng | org: Tổng 47 bản ghi — trang 1/1 | full-list trang 1/1 |
+| 27 | `SysMedicineAuthority_GetGridJson` | /thanh-toan/uy-quyen-thuoc | BaseCrud ủy quyền thuốc | keyword rỗng | org-zt1: Tổng 40 bản ghi — trang 1/1 | zt=1 org 40, không raw 43; full-list 1/1 |
+| 28 | `SysMedicineAuthorityRelation_GetGridJson` | /thanh-toan/quan-he-uy-quyen-thuoc | BaseCrud quan hệ ủy quyền thuốc | keyword rỗng | org-staff: Tổng 9 bản ghi — trang 1/1 | đếm nhân viên org join |
+| 29 | `SysWardRoom_GetGridJson` | /thanh-toan/phong-benh | BaseCrud phòng bệnh | keyword rỗng | org-join: Tổng 5 bản ghi — trang 1/1 | join khu/phòng/khoa |
+| 30 | `SysWardBed_GetGridJson` | /thanh-toan/giuong-benh | BaseCrud giường bệnh | keyword rỗng | org-join: Tổng 20 bản ghi — trang 1/1 | join khu/phòng + cổng y tế |
+| 31 | `GzybBaseInfo_CatalogueData` | /thanh-toan/co-so-bao-hiem-y-te | GzybCatalogueClient theo danh mục đã chọn | chọn lần lượt 12 tbname 1301..1314 (trừ 1304/1312), key rỗng | tbname-1301: Tổng 0 bản ghi — trang 1/1<br>tbname-1302: Tổng 0 bản ghi — trang 1/1<br>tbname-1303: Tổng 0 bản ghi — trang 1/1<br>tbname-1305: Tổng 0 bản ghi — trang 1/1<br>tbname-1306: Tổng 0 bản ghi — trang 1/1<br>tbname-1307: Tổng 0 bản ghi — trang 1/1<br>tbname-1308: Tổng 0 bản ghi — trang 1/1<br>tbname-1309: Tổng 0 bản ghi — trang 1/1<br>tbname-1310: Tổng 0 bản ghi — trang 1/1<br>tbname-1311: Tổng 0 bản ghi — trang 1/1<br>tbname-1313: Tổng 0 bản ghi — trang 1/1<br>tbname-1314: Tổng 0 bản ghi — trang 1/1 | idle chưa chọn danh mục không nhãn đếm (prompt chọn); từng tbname Tổng 0 thật trang 1/1 |
+| 32 | `RehabChargeClassification_GetRehabChargeClassificationList` | /phuc-hoi/phan-loai-phi | BaseCrud phục hồi phân loại phí | keyword rỗng | org: Tổng 1 bản ghi — trang 1/1 | org 1, không raw 8; full-list 1/1 |
+| 33 | `RehabChargeItem_GetRehabChargeItemList` | /phuc-hoi/hang-muc-phi | BaseCrud phục hồi hạng mục phí | keyword rỗng | org-join: Tổng 1 bản ghi — trang 1/1 | org join 1, không raw 12; full-list 1/1 |
+| 34 | `RehabChargeItemComparison_GetRehabChargeItemComparisonList` | /phuc-hoi/doi-chieu-hang-muc | BaseCrud phục hồi đối chiếu hạng mục | keyword rỗng | org-join: Tổng 0 bản ghi — trang 1/1 | org join 0 thật (raw 4 ngoài org) |
+
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — nhãn kỳ
+vọng 34 họ đã khóa code/doc/test nhưng chưa đối chiếu live;
+web-checker chạy bảng trên sau merge + rebuild (desktop +
+mobile, 0 POST ghi) mới xét promote, quyết định thuộc
+parent/controller. Gap nhãn Antibiotic + mô tả Organize "0 dòng"
+cần slice src riêng nếu parent muốn sửa UI. Worker không
+login/build/deploy/merge/push/xóa MVC và không tự promote.
