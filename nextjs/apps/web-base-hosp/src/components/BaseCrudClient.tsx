@@ -184,6 +184,23 @@ export function detailsZtSelectValue(
   return '';
 }
 
+/** dot-2856 (review154 A442): nguon preload Details phai la
+ * record GetFormJson co Id khop dung dong da bam — null/mang/
+ * Id lech/thieu la du lieu lan, tra null de caller khong mo
+ * panel chi-doc tu dong luoi thieu field Details (Staff
+ * OrganizeId/audit), dong bo validate Id cua A404/A436.
+ * Form sua khong dung helper nay (fallback dong luoi cu). */
+export function detailsPreloadSource(
+  data: unknown,
+  idField: string,
+  id: string,
+): Record<string, unknown> | null {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  const row = data as Record<string, unknown>;
+  const srcId = identityText(row[idField] ?? row.Id ?? row.id);
+  return srcId && srcId === id.trim() ? row : null;
+}
+
 /** dot-2043: khóa cột suy từ row khi fields rỗng (quét 20 dòng đầu,
  * loại organizeId như cũ). Bảng chỉ hiện 8 cột đầu — trước đây
  * slice(0, 8) cắt im lặng, cột thứ 9 trở đi mất không dấu vết
@@ -2052,6 +2069,15 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       setError('Không xác định được bản ghi để sửa. Vui lòng tải lại danh sách rồi thử lại.');
       return;
     }
+    if (mode === 'details' && config.formAction && (!id || id === '—')) {
+      // dot-2856 (A442): khong xac dinh duoc dong thi khong mo
+      // Details tu du lieu luoi (thieu field chi-co-o-Details).
+      setForm(null);
+      setEditingId('');
+      setFormMode('add');
+      setError('Không tải được chi tiết bản ghi. Vui lòng tải lại danh sách rồi thử lại.');
+      return;
+    }
     if (config.formAction && id && id !== '—') {
       try {
         const params: Record<string, string> = config.formActionParams
@@ -2064,7 +2090,20 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           : { keyValue: id };
         const data = await bffGet(config.formAction, { ...params, ...libraryScopePayload(config) });
         if (formReqRef.current !== req) return;
-        if (config.updateAction) {
+        if (mode === 'details') {
+          // dot-2856 (A442): Details chi mo tu record GetFormJson
+          // Id khop dong; null/Id lech la fail-closed, khong hien
+          // chi tiet ban ghi khac/thieu OrganizeId+audit tu luoi.
+          const picked = detailsPreloadSource(data, idField, id);
+          if (!picked) {
+            setForm(null);
+            setEditingId('');
+            setFormMode('add');
+            setError('Không tải được chi tiết bản ghi. Vui lòng thử lại.');
+            return;
+          }
+          src = picked;
+        } else if (config.updateAction) {
           const picked = pickFormSource(data);
           if (!picked) {
             setForm(null);
@@ -2079,6 +2118,17 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         }
       } catch (e) {
         if (formReqRef.current !== req) return;
+        if (mode === 'details') {
+          // dot-2856 (A442): loi nap Details khong mo panel tu
+          // dong luoi; Form sua giu fallback cu phia duoi.
+          setForm(null);
+          setEditingId('');
+          setFormMode('add');
+          setError(
+            `Không tải được chi tiết bản ghi. ${friendlyErrorMessage(e, 'Vui lòng thử lại.')}`,
+          );
+          return;
+        }
         if (config.updateAction) {
           setForm(null);
           setEditingId('');
@@ -3555,7 +3605,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     type={f.type === 'date' ? 'date' : f.type === 'password' ? 'password' : f.type === 'email' ? 'email' : 'text'}
                     inputMode={f.type === 'number' ? (f.step === '1' ? 'numeric' : 'decimal') : undefined}
                     autoComplete={f.type === 'password' ? 'new-password' : f.type === 'email' ? 'email' : f.lookupAction ? 'off' : undefined}
-                    value={form[f.name] ?? ''}
+                    value={
+                      formMode === 'details'
+                      ? (auditCellDisplay(f.name, form[f.name]) ?? form[f.name] ?? '')
+                      : form[f.name] ?? ''
+                    }
                     onChange={(e) => {
                       clearFieldError(f.name);
                       if (f.lookupAction) onLookupChange(f, e.target.value);

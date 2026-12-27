@@ -881,13 +881,34 @@ export function RoleClient() {
               showPage: false,
             })}
           </p>
-          {details.loading ? (
+          {/* dot-2856 (review154 A436): buoc 2 cay quyen nap doc lap
+              voi GetFormJson — form loi/dang tai khong chan xem cay
+              nhu wizard goc chuyen buoc khong cho formSerialize. */}
+          {details.step === 2 ? (
+            <div className="mt-4">
+              {details.tree.status === 'loading' ? (
+                <p role="status" className="text-sm text-slate-600">Đang tải cây quyền…</p>
+              ) : details.tree.status === 'error' ? (
+                <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                  {details.tree.message}
+                </div>
+              ) : (
+                <PermissionTree
+                  nodes={details.tree.nodes}
+                  checked={details.checked}
+                  disabled={true}
+                  readOnly
+                  onChange={() => undefined}
+                />
+              )}
+            </div>
+          ) : details.loading ? (
             <p role="status" className="mt-4 text-sm text-slate-600">Đang tải thông tin vai trò…</p>
           ) : details.error ? (
             <div role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
               {details.error}
             </div>
-          ) : details.step === 1 && details.data ? (
+          ) : details.data ? (
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {([
                 ['Tên', details.data.Name],
@@ -900,6 +921,7 @@ export function RoleClient() {
                 </label>
               ))}
               <label className="flex items-center gap-2 self-end pb-2 text-sm font-medium text-slate-800">
+                <span>Tùy chọn:</span>
                 <input type="checkbox" checked={details.data.zt} disabled className="h-6 w-6 shrink-0" />
                 Hiệu lực
               </label>
@@ -919,34 +941,17 @@ export function RoleClient() {
                 </label>
               ))}
             </div>
-          ) : details.step === 2 ? (
-            <div className="mt-4">
-              {details.tree.status === 'loading' ? (
-                <p role="status" className="text-sm text-slate-600">Đang tải cây quyền…</p>
-              ) : details.tree.status === 'error' ? (
-                <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-                  {details.tree.message}
-                </div>
-              ) : (
-                <PermissionTree
-                  nodes={details.tree.nodes}
-                  checked={details.checked}
-                  disabled={true}
-                  onChange={() => undefined}
-                />
-              )}
-            </div>
           ) : null}
           <div className="mt-4 flex flex-wrap gap-2">
-            {details.step === 2 ? (
-              <button type="button" id="role-details-prev-btn" onClick={() => { setDetails({ ...details, step: 1 }); requestAnimationFrame(() => document.getElementById('role-details-next-btn')?.focus()); }} className="inline-flex min-h-[40px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100">
-                Bước trước
-              </button>
-            ) : (
-              <button type="button" id="role-details-next-btn" disabled={details.loading || !!details.error} onClick={() => { setDetails({ ...details, step: 2 }); requestAnimationFrame(() => document.getElementById('role-details-prev-btn')?.focus()); }} className="inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60">
-                Bước tiếp theo
-              </button>
-            )}
+            {/* dot-2856 (A436): ca hai nut luon hien nhu #btn_last/
+                #btn_next goc, disabled dung dau/cuoi wizard; focus
+                chuyen nut ke khi nut vua bam thanh disabled. */}
+            <button type="button" id="role-details-prev-btn" disabled={details.step === 1} onClick={() => { setDetails({ ...details, step: 1 }); requestAnimationFrame(() => document.getElementById('role-details-next-btn')?.focus()); }} className="inline-flex min-h-[40px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-60">
+              Bước trước
+            </button>
+            <button type="button" id="role-details-next-btn" disabled={details.step === 2} onClick={() => { setDetails({ ...details, step: 2 }); requestAnimationFrame(() => document.getElementById('role-details-prev-btn')?.focus()); }} className="inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60">
+              Bước tiếp theo
+            </button>
             <button type="button" id="role-details-edit-btn" aria-label={`Sửa vai trò ${details.row.Name} (${details.row.Code})`} onClick={() => void openEdit(details.row, detailsOpenerRef.current ?? undefined)} className="inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">
               Sửa
             </button>

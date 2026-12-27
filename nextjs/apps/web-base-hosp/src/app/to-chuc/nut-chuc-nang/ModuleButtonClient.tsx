@@ -675,7 +675,11 @@ export function ModuleButtonClient({
             {moduleName ? ` — ${moduleName}` : ''}
           </h2>
           <p className="mt-1 text-sm text-slate-600">
-            Chế độ chỉ-đọc — bấm “Sửa” để mở biểu mẫu sửa riêng của nút này.
+            {/* dot-2856 (review154 A404): Sửa riêng chỉ IsRoot như
+                toolbar gốc — non-root không hứa nút không tồn tại. */}
+            {isRoot
+              ? 'Chế độ chỉ-đọc — bấm “Sửa” để mở biểu mẫu sửa riêng của nút này.'
+              : 'Chế độ chỉ-đọc.'}
           </p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {([
@@ -690,6 +694,7 @@ export function ModuleButtonClient({
               </label>
             ))}
             <label className="flex items-center gap-2 text-sm text-slate-700">
+              <span>Tùy chọn:</span>
               <input type="checkbox" className="h-6 w-6 shrink-0" checked={details.zt === '1'} disabled />
               Hiệu lực
             </label>
