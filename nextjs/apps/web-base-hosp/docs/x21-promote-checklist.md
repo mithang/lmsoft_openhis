@@ -1,0 +1,147 @@
+# Checklist promote X-21 — web-base-hosp (dot-2919 review162 slice6)
+
+Quy trình 6 bước, senior tự approve: Planning (tổng hợp evidence
+X-21 rải ở `docs/x21-live-coverage.md` +
+`docs/a11y-responsive-matrix.md` thành một checklist promote duy
+nhất, không sửa component) → Review (đối chiếu mọi số liệu với
+docs/test/quét code tại base `7b7cdbe0e`) → Development (file
+này + test khóa chéo) → Testing (targeted vitest + eslint) →
+Review (residual/BLOCKED ghi trung thực) → Publishing (commit
+local, parent xét promote — worker không tự promote).
+
+**Verdict hiện tại: CHƯA promote, X-21 giữ PARTIAL.** Evidence
+tĩnh + sweep live đã đủ phần đo được trong VM; còn cổng live
+keyboard/aria-tree/probe form theo họ trên build mới và
+screen-reader thật BLOCKED (mục D). Chỉ parent promote khi mọi
+cổng ở mục E đóng, hoặc parent ghi quyết định chấp nhận tiêu
+chí thay thế ở mục D(b).
+
+## A. Registry live 138/138 lượt có evidence
+
+- Mẫu số: 69 route × 2 viewport (desktop + mobile) = 138 lượt
+  sau đăng nhập, registry khóa route khớp `src/app/**/page.tsx`
+  (dot-2643, thêm `/doi-mat-khau` dot-2879).
+- 70/138 PASS-evidence r154 (35 route × desktop/mobile,
+  BUILD_ID `VZ31vwlTRUXf-H1pyTw_U`, 2026-12-27: http 200 +
+  title khớp + overflow ngang 0 + ảnh vỡ 0 + console 0 + h1 +
+  screenshot ghi từng ô registry).
+- 68/138 evidence r157 (34 route × desktop/mobile, BUILD_ID
+  `WTPO5TvasoCu3ZiJiMopK`: 66 lượt PASS http 200 + 2 lượt
+  `/forbidden` http 403 đúng bản chất trang cấm, tiêu chí sweep
+  http/title/overflow/ảnh vỡ/console/h1, route động lấy mã thật
+  từ trang cha) — ghi ở mục dot-2893 của
+  `docs/x21-live-coverage.md`.
+- Tổng 138/138 lượt có evidence, **không phải PASS toàn bộ 138
+  lượt theo checklist đầy đủ dot-2883**: sweep r157 chưa phủ
+  probe form invalid-only + bàn phím theo họ. Ô registry của 68
+  lượt vẫn ghi "chờ web-checker r157" (khóa test dot-2867/
+  dot-2883); parent cập nhật từng ô + khóa test cũ khi xét
+  promote, worker không tự nâng evidence.
+
+## B. Vùng bấm 44px (WCAG 2.5.5) — residual min-h/min-w = 0
+
+Chuỗi đóng residual instance `min-h/min-w-[32..43px]` ngoài
+Shell, cộng dồn khớp mẫu số audit dot-2896:
+
+| Bước | Đóng | Residual còn |
+| --- | --- | --- |
+| Audit dot-2896 (review159) | 19/109 (BaseCrudClient 9 + BaseDot160Tools 3 + UserSelectorDialog 7) | 90 instance/19 file |
+| dot-2901 (review160, họ vai trò) | 29 (RoleClient 25 + RoleUsersPanel 3 + PermissionTree 1) | 61 instance/16 file |
+| dot-2907 (review161, họ file A-M) | 33/9 file | 28 instance/7 file (N-Z) |
+| dot-2912 (review161, họ file N-Z) | 28/7 file | 0 instance |
+
+19 + 29 + 33 + 28 = 109/109. Quét lại tại base `7b7cdbe0e`:
+`min-[hw]-[32..43px]` trong `src/**/*.tsx` = 0 instance;
+`min-h-[44px]` = 166 instance toàn portal. Khóa test dot-2901/
+dot-2907/dot-2912 (không sửa các test đó trong slice này).
+
+Residual ngoài mẫu số min-h/min-w, chưa có verdict live:
+28 chỗ `h-6 w-6`/13 file (checkbox + nút mở nhánh cây) — vùng
+bấm thật là nhãn `min-h-[44px]` bọc quanh hoặc thụt lề cây
+(dot-2901/dot-2912 ghi rõ giữ ngoài mẫu số). Web-checker đo
+boundingBox thật desktop + mobile và kết luận từng họ; chưa đo
+thì không suy PASS 44px toàn portal.
+
+## C. Keyboard/aria tĩnh — 0 defect đã biết ngoài Shell
+
+- Shell landmark (dot-2893 review158): aside
+  "Thanh bên quản trị Base HOSP" / nav
+  "Điều hướng chính Base HOSP" / main
+  "Nội dung chính Base HOSP" phân biệt tên, skip-link
+  `sr-only focus:not-sr-only` tới `#base-hosp-main-content` +
+  focus-visible outline teal-800. Cần web-checker xác nhận trên
+  build chứa dot-2893.
+- Audit tĩnh dot-2896 (128 file tsx ngoài Shell): focus-visible
+  toàn cục còn nguyên, 20 dòng `outline-none` đều có ring thay
+  thế (trừ h1 error tabIndex={-1}), 291 `aria-label`, nút
+  chỉ-icon thiếu tên = 0, tabIndex dương = 0, onClick trên
+  div/span/li/tr/td/p = 0, dialog duy nhất ngoài Shell
+  (UserSelectorDialog) có trap Tab/Shift+Tab + Escape + trả
+  focus nút mở + khóa cuộn nền.
+- dot-2905 (review160): UserSelectorDialog id qua useId (hết
+  trùng instance), ô tìm `aria-controls`/`aria-describedby`
+  status đếm khớp thường trực, confirming `aria-disabled` +
+  guard thay `disabled` (focus không rơi BODY); ItemsDataByType
+  tree APG ArrowRight/Left + `aria-expanded`/`aria-posinset`/
+  `aria-setsize`.
+- Họ focus disabled/unmount không trả focus đã đóng theo bề mặt
+  (dot-2805/2811/2823/2828/2840/2849, chi tiết
+  `docs/x-coverage-denominators.md` mục X-21); aria-invalid
+  triage 42/42 file form (19 có aria-invalid + 23 chỉ tìm
+  kiếm/lọc/chọn, dot-2879); `th scope` 124/124, title 69/69.
+
+Đây là bằng chứng tĩnh; live keyboard + aria-tree theo tiêu chí
+dot-2896/dot-2905 (`ariaSnapshot()` mỗi họ 1 route × desktop/mobile,
+chuỗi Tab activeElement, dialog trap ≥2 vòng, probe form
+invalid-only 0 POST ghi DB) **chưa chạy** — thuộc web-checker
+trên build mới.
+
+## D. Screen-reader thật — BLOCKED trong VM, ghi rõ
+
+VM không có NVDA, không có VoiceOver, không có Orca/espeak
+(kiểm `which` rỗng 2026-12-27, dot-2896). Aria-tree snapshot +
+keyboard thật (mục C) là bằng chứng name/role/state thay thế
+khả thi trong VM, **không phải PASS screen-reader** và không
+thay được: giọng đọc thật + phát âm tiếng Việt, browse-mode/
+virtual cursor + thứ tự đọc, rotor/landmark navigation của AT
+thật, thời điểm/mức lịch sự thông báo aria-live khi AT đọc,
+trải nghiệm VoiceOver mobile.
+
+X-21 chỉ promote khi một trong hai điều kiện, parent quyết:
+
+- (a) Chạy thật tối thiểu 2 tổ hợp theo tiêu chí dot-2893:
+  NVDA + Firefox/Chrome trên Windows (desktop) và VoiceOver +
+  Safari trên macOS/iOS (mobile), mẫu theo họ, evidence
+  BUILD_ID/phiên bản AT + trình duyệt + OS/route/ghi chép
+  thông báo đọc được/post_delta=0; thiếu tổ hợp ghi BLOCKED
+  kèm lý do.
+- (b) Parent quyết định tiêu chí thay thế aria-tree + keyboard
+  (dot-2896/dot-2905) là đủ và ghi quyết định — worker không
+  tự quyết (b), không tự promote.
+
+## E. Cổng promote còn lại (parent/web-checker đóng)
+
+- [x] Registry 138/138 lượt có evidence (70 r154 + 68 r157).
+- [x] Residual 44px min-h/min-w = 0 tĩnh (109/109, mục B).
+- [x] Audit keyboard/aria tĩnh ngoài Shell 0 defect đã biết +
+  Shell landmark/skip-link tĩnh (mục C).
+- [ ] Web-checker trên build mới (chứa dot-2893/2901/2905/
+  2907/2912): probe form invalid-only + bàn phím theo họ theo
+  checklist đầy đủ dot-2883 cho 68 lượt r157 (và mẫu họ cho
+  phần còn lại), 0 POST ghi DB, post_delta=0, counts không đổi.
+- [ ] Live keyboard + aria-tree snapshot mỗi họ × desktop/
+  mobile theo tiêu chí dot-2896/dot-2905, kèm boundingBox
+  control ≥44px và verdict 28 chỗ `h-6 w-6` ngoài mẫu số.
+- [ ] Xác nhận Shell 3 landmark + skip-link nhảy focus vào
+  main trên build mới; session sliding/idle cuối đợt không bị
+  đá về login.
+- [ ] Screen-reader thật theo D(a), hoặc quyết định parent
+  D(b) ghi văn bản.
+- [ ] Parent cập nhật 68 ô registry "chờ web-checker r157"
+  theo evidence cuối + sửa khóa test dot-2867/dot-2883 tương
+  ứng, rồi mới promote X-21 trong ma trận.
+
+Residual tóm tắt: probe form/bàn phím theo họ chưa phủ trong
+sweep r157 + live keyboard/aria-tree chưa chạy + boundingBox
+44px/`h-6 w-6` chưa đo live + screen-reader thật BLOCKED không
+NVDA/VoiceOver/Orca — X-21 giữ PARTIAL tới khi mục E đóng hết.
