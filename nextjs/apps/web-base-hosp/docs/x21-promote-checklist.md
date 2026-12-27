@@ -201,3 +201,59 @@ tường minh/sàn globals). Link global-error style minHeight
 44; ảnh chữ ký h-10 + chú thích biểu đồ h-2 không phải
 control. Chưa đo live boundingBox desktop+mobile trên build
 chứa dot-2928 thì X-21 giữ PARTIAL, mục D/E không đổi.
+
+## H. dot-2941 (review165 slice2c) — residual r164 còn 4 checkbox, cổng promote
+
+Quy trình 6 bước, senior tự approve: Planning (đồng bộ
+checklist với evidence web-checker r164, respawn
+dot-2935/dot-2940 blocked execution-risk giữ nguyên worktree;
+chỉ docs/test, không sửa `src`, không live mới) → Review (đối
+chiếu report r164 tại base `4144ac0a8`; build r164 kiểm HEAD
+`92bb3d169` BUILD_ID `hH-4M8Cant6koCTWF673Y`, trước slice sửa
+4 checkbox vòng 165) → Development (mục này + mục dot-2941 ở
+`docs/x21-live-coverage.md` + test khóa dot2941) → Testing
+(targeted vitest + eslint) → Review (residual/BLOCKED dưới) →
+Publishing (commit local, parent xét promote — worker không
+tự promote/merge/push/xóa MVC/deploy/login).
+
+Evidence r164 cập nhật mục B/E: sweep boundingBox 35 route
+duy nhất × 2 viewport còn **4 control <44px/viewport trên
+2/35 route** (r163: 158/15; 33/35 route sạch) — đúng 4 checkbox
+input 24x24: `/to-chuc/to-hop` 3 checkbox `qb`/`yd`/`wd` +
+`/he-thong/thu-vien-chung` 1 checkbox `on`, giống hệt desktop
+1440x900 + mobile 390x844. Dialog UserSelector PASS toàn bộ
+(0 control <44px trong dialog, Escape trả focus nút mở,
+post_delta=0), keyboard tree + ariaSnapshot 35 route
+0 control name rỗng PASS mẫu, 36 họ PASS, session restart +
+idle PASS. Registry không đổi: 138/138 lượt có evidence
+(70/138 r154 + 68/138 r157), sweep 35 route không thay thế
+138 ô.
+
+Cổng promote còn lại, đóng theo thứ tự (parent/web-checker;
+mục E giữ nguyên 5 ô mở cho parent, mục này không thêm ô):
+
+1. Slice sửa 4 checkbox residual xong (hộp/nhãn bọc 44px
+   scoped, không phá hàng bảng) + targeted PASS.
+2. Rebuild build chứa sửa đó, web-checker re-sweep live
+   boundingBox **under44=0 cả 2 viewport** (desktop 1440x900 +
+   mobile 390x844, 35 route, loại sr-only, kể cả dialog mở),
+   overflow ngang 0.
+3. Dialog/keyboard/ariaSnapshot PASS lại trên build mới:
+   dialog trap + Escape trả focus nút mở, tree Arrow/Home/End,
+   ariaSnapshot 0 control name rỗng + 3 landmark phân biệt
+   tên, skip-link tới `#base-hosp-main-content`, probe form
+   invalid-only theo họ, post_delta=0, counts không đổi,
+   session sliding/idle không bị đá về login.
+4. Screen-reader thật theo D(a) (NVDA + Firefox/Chrome
+   Windows, VoiceOver + Safari macOS/iOS) hoặc quyết định
+   parent D(b) ghi văn bản — hiện **BLOCKED** trong VM:
+   không có NVDA, không có VoiceOver, không có Orca/espeak;
+   ariaSnapshot/keyboard không phải PASS screen-reader,
+   worker không tự quyết (b).
+5. Parent verify evidence, cập nhật 68 ô registry + khóa test
+   cũ tương ứng, rồi mới promote X-21 trong ma trận.
+
+Chưa đủ 5 cổng trên thì verdict không đổi: **CHƯA promote,
+X-21 giữ PARTIAL**, ma trận **459/461 mục** (còn X-21 + X-34;
+X-34 chỉ đóng khi xóa Web MVC sau 461/461). Khóa
+`tests/unit/dot2941-basehosp-review165-x21-registry.test.ts`.

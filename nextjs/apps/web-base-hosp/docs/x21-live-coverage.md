@@ -833,6 +833,80 @@ tự quyết (b), không tự promote. Khóa
 (138 ô registry + số liệu r162/r163 + BLOCKED). X-21 giữ
 PARTIAL.
 
+## Cập nhật dot-2941 (review165 slice2c, đồng bộ evidence r164 — chỉ docs/test)
+
+Quy trình 6 bước, senior tự approve: Planning (đồng bộ
+registry/checklist với evidence web-checker r164 đã có, respawn
+dot-2935/dot-2940 blocked execution-risk — hai worktree đó giữ
+nguyên không đụng; không chạy live mới, không sửa `src`) →
+Review (đối chiếu report `verify-r164-rebuild-webcheck-report.md`
+với git log tại base `4144ac0a8`; phân biệt build r164 đã kiểm
+với slice sửa 4 checkbox của vòng 165 merge sau build đó) →
+Development (mục này + mục H checklist promote + test khóa
+dot2941) → Testing (targeted vitest + eslint file test mới) →
+Review (residual/BLOCKED ghi trung thực dưới) → Publishing
+(commit local, parent xét promote — worker không tự promote,
+không merge/push/xóa MVC/deploy/login).
+
+Registry giữ nguyên **138 ô = 70/138 PASS-evidence r154 +
+68/138 evidence r157** (ô bảng dưới vẫn ghi trạng thái tại thời
+điểm khóa dot-2883; parent cập nhật từng ô khi xét promote).
+Sweep r164 chỉ phủ 35 route duy nhất × 2 viewport nên
+không thay thế 138 ô registry, không suy PASS 34 route còn lại.
+
+Evidence r164 (HEAD `92bb3d169`, BUILD_ID
+`hH-4M8Cant6koCTWF673Y`, rebuild PASS): sweep boundingBox
+**còn 4 control <44px/viewport trên 2/35 route** (baseline r163
+158 control/15 route; 33/35 route sạch, vai-tro 82 control +
+tu-dien 129 control under44 ngoài sr-only = 0). Residual đúng
+4 checkbox input 24x24 giống hệt desktop 1440x900 + mobile
+390x844: route `/to-chuc/to-hop` 3 checkbox `qb`/`yd`/`wd` và
+route `/he-thong/thu-vien-chung` 1 checkbox `on`. Dialog
+UserSelector PASS toàn bộ desktop+mobile (Enter mở
+`role="dialog"`, focus vào hộp, Escape đóng trả focus đúng nút
+mở, **0 control <44px trong dialog**, r163 còn 7,
+post_delta=0); keyboard tree `/tu-dien` (72 treeitem,
+ArrowDown/Up, Home/End) + ariaSnapshot sweep 35 route
+0 control name rỗng PASS mẫu; 36 họ PASS, session restart
+adopt + idle ~12 phút PASS, counts không đổi. Đây là evidence
+của build r164 — slice sửa 4 checkbox vòng 165 chưa có
+boundingBox live trên build chứa nó, không suy PASS từ test
+tĩnh.
+
+### Cổng promote X-21 sau r164 (parent/web-checker đóng)
+
+X-21 chỉ là ứng viên promote khi đủ cả, theo thứ tự: (1) sửa
+xong 4 checkbox residual trên (hộp/nhãn bọc 44px scoped như
+các slice trước, không phá hàng bảng); (2) rebuild + web-checker
+re-sweep live boundingBox **under44=0 cả 2 viewport** (desktop
+1440x900 + mobile 390x844, 35 route duy nhất, loại sr-only,
+kể cả dialog UserSelector mở) kèm overflow ngang 0; (3) dialog
++ keyboard + ariaSnapshot PASS lại trên build mới (dialog trap/
+Escape trả focus nút mở, tree Arrow/Home/End, ariaSnapshot
+0 control name rỗng, 3 landmark phân biệt tên, skip-link nhảy
+focus `#base-hosp-main-content`, probe form invalid-only theo
+họ, post_delta=0, counts không đổi, session không bị đá về
+login); (4) parent verify evidence rồi mới promote trong ma
+trận và cập nhật 68 ô registry. Thiếu một cổng thì X-21 giữ
+PARTIAL, ma trận giữ **459/461 mục** (còn X-21 + X-34; X-34 chỉ
+đóng khi xóa Web MVC sau 461/461, parent quyết).
+
+**Screen-reader thật BLOCKED trong VM** (kiểm lại 2026-12-28:
+không có NVDA, không có VoiceOver, không có Orca/espeak).
+AriaSnapshot + keyboard là bằng chứng name/role/state thay thế
+một phần, **không phải PASS screen-reader**; không kiểm được
+giọng đọc + phát âm tiếng Việt, browse-mode/virtual cursor,
+rotor/landmark navigation của AT thật, thời điểm thông báo
+aria-live khi AT đọc, trải nghiệm VoiceOver mobile. Promote
+cần thêm một trong hai: (a) chạy thật NVDA + Firefox/Chrome
+trên Windows và VoiceOver + Safari trên macOS/iOS theo tiêu
+chí dot-2893, hoặc (b) parent quyết định tiêu chí thay thế
+aria-tree + keyboard là đủ và ghi quyết định — worker không
+tự quyết (b), không tự promote. Khóa
+`tests/unit/dot2941-basehosp-review165-x21-registry.test.ts`
+(138 ô registry + residual 4 checkbox r164 + cổng promote +
+BLOCKED). X-21 giữ PARTIAL.
+
 ## Registry 69 route
 
 | Route | Title | Họ | Desktop | Mobile | Ghi chú |
