@@ -306,21 +306,59 @@ and a.zt = '1' and b.zt = '1' and c.zt = '1'";
         }
 
         /// <summary>
-        /// Đặt lại mật khẩu
+        /// dot-2865 (X-26): quản trị đặt lại mật khẩu người khác —
+        /// đặt cờ MustChangePassword=1 buộc đổi lần đăng nhập kế
+        /// (decisions-vn-group34 mục 2). Trả cờ đã ép thật hay chưa.
         /// </summary>
-        /// <param name="userPassword"></param>
-        /// <param name="keyValue"></param>
-        public void RevisePassword(string userPassword, string userId)
+        public bool RevisePassword(string userPassword, string userId)
+        {
+            return UpdatePassword(userPassword, userId, mustChange: true);
+        }
+
+        /// <summary>
+        /// dot-2865 (X-26): tự đổi mật khẩu cá nhân — xóa cờ
+        /// MustChangePassword=0, phiên hết hạn chế.
+        /// </summary>
+        public bool ChangePersonalPassword(string userPassword, string userId)
+        {
+            return UpdatePassword(userPassword, userId, mustChange: false);
+        }
+
+        private bool UpdatePassword(string userPassword, string userId, bool mustChange)
         {
             var secretkey = Md5.md5(Comm.CreateNo(), 16).ToLower();
             var password = Md5.md5(DESEncrypt.Encrypt(Md5.md5(userPassword, 32).ToLower(), secretkey).ToLower(), 32).ToLower();
 
-            //Ở đây không thao tác trực tiếp với bảng thì không làm được nữa,Không thể qua khung nhìn
-            this.ExecuteSqlCommand("update sys_userlogon set UserSecretkey = @secretkey, UserPassword = @password where UserId = @userId and zt = '1'", new[] {
-                new SqlParameter("@userId", userId)
-                ,new SqlParameter("@secretkey", secretkey)
-                ,new SqlParameter("@password", password)
-            });
+            // dot-2865: kiểm cột tồn tại TRƯỚC bằng truy vấn riêng
+            // (không tham chiếu cột) — SQL Server bind cột lúc biên
+            // dịch nên IF/CASE guard trong cùng batch vẫn lỗi
+            // "Invalid column name" khi chưa chạy DDL. Chưa có cột:
+            // đổi mật khẩu như cũ + trả false (chưa ép được, ack
+            // mustChangeEnforced=false), không vỡ reset/đổi cá nhân
+            // khi deploy code trước DDL. Có cột: ghi mật khẩu + cờ
+            // trong MỘT UPDATE (không có trạng thái mật khẩu tạm mà
+            // thiếu cờ).
+            var columnExists = this.FirstOrDefault<int>(
+                "select case when COL_LENGTH('dbo.Sys_UserLogOn', 'MustChangePassword') is null then 0 else 1 end") == 1;
+            if (columnExists)
+            {
+                this.ExecuteSqlCommand("update sys_userlogon set UserSecretkey = @secretkey, UserPassword = @password, MustChangePassword = @mustChange where UserId = @userId and zt = '1'", new[] {
+                    new SqlParameter("@userId", userId)
+                    ,new SqlParameter("@secretkey", secretkey)
+                    ,new SqlParameter("@password", password)
+                    ,new SqlParameter("@mustChange", mustChange)
+                });
+            }
+            else
+            {
+                //Ở đây không thao tác trực tiếp với bảng thì không làm được nữa,Không thể qua khung nhìn
+                this.ExecuteSqlCommand("update sys_userlogon set UserSecretkey = @secretkey, UserPassword = @password where UserId = @userId and zt = '1'", new[] {
+                    new SqlParameter("@userId", userId)
+                    ,new SqlParameter("@secretkey", secretkey)
+                    ,new SqlParameter("@password", password)
+                });
+            }
+            return columnExists;
         }
 
         public string GetYbdmByGh(string rygh)

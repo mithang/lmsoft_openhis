@@ -3,6 +3,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { callBase } from '@/lib/base-api';
 import { baseContextFromOperator } from '@/lib/base-bff';
 import { organizeIdMissingResponse } from '@/lib/org-scope';
+import {
+  ackMustChangeEnforced,
+  clearMustChangeSession,
+} from '@/lib/must-change-password';
 import { validatePersonalPassword } from '@/lib/personal-password';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 
@@ -58,7 +62,20 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       ctx,
       'ack',
     );
-    return applySessionCookie(req, resolution, NextResponse.json({ ok: true, data }));
+    // dot-2865 (X-26): backend đã xóa cờ MustChangePassword DB —
+    // xóa cờ session BFF + operator SSO Redis, phiên hết hạn chế
+    // ngay (không chờ login lại/revalidate hồi sinh cờ cũ).
+    await clearMustChangeSession(req, resolution);
+    return applySessionCookie(
+      req,
+      resolution,
+      NextResponse.json({
+        ok: true,
+        data,
+        mustChangePassword: false,
+        mustChangeEnforced: ackMustChangeEnforced(data),
+      }),
+    );
   } catch (e) {
     return applySessionCookie(
       req,

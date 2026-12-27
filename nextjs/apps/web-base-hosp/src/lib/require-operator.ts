@@ -1,6 +1,10 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { OperatorModel } from '@his-next/shared-types';
+import {
+  MUST_CHANGE_PASSWORD_PATH,
+  operatorMustChangePassword,
+} from './must-change-password';
 import { getOrAdoptSession } from './session-adopt';
 
 /**
@@ -21,5 +25,12 @@ import { getOrAdoptSession } from './session-adopt';
 export async function requireOperator(): Promise<OperatorModel> {
   const resolution = await getOrAdoptSession({ cookies: await cookies() });
   if (!resolution) redirect('/login');
+  // dot-2865 (X-26): phiên hạn chế must-change — mọi trang qua
+  // guard này chuyển về trang đổi mật khẩu riêng (trang đó không
+  // dùng requireOperator nên không vòng lặp); BFF dispatch cũng
+  // chặn 403 mọi action trừ tự đổi, redirect chỉ là lớp UI.
+  if (operatorMustChangePassword(resolution.operator)) {
+    redirect(MUST_CHANGE_PASSWORD_PATH);
+  }
   return resolution.operator;
 }

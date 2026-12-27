@@ -107,7 +107,12 @@ namespace NewtouchHIS.Base.DomainService
             catch
             {
             }
-            return new BusResult<SysUserVEntity> { code = ResponseResultCode.SUCCESS, Data = new SysUserVEntity { Id = user.Id, Account = user.Account, TopOrganizeId = user.TopOrganizeId } };
+            // dot-2865 (X-26): cờ buộc đổi mật khẩu sau admin reset
+            // đi theo kết quả login để CheckPwd/BFF mint phiên hạn
+            // chế; chưa chạy DDL thì false (chưa ép được, không vỡ
+            // login khi deploy code trước DDL).
+            var mustChange = await GetMustChangePasswordAsync(user.Id);
+            return new BusResult<SysUserVEntity> { code = ResponseResultCode.SUCCESS, Data = new SysUserVEntity { Id = user.Id, Account = user.Account, TopOrganizeId = user.TopOrganizeId, MustChangePassword = mustChange } };
         }
 
         public async Task<OperatorModel?> BuildLoginStatusOpr(string userId, string staffOrganizeId = null)
@@ -187,7 +192,11 @@ namespace NewtouchHIS.Base.DomainService
                     TopOrganizeId = sysConfig.Top_OrganizeId,
                     AppId = sysConfig.AppId,
                     DepartmentName = staff == null ? null : await _sysDepartmentDmn.GetNameByCode(staff.DepartmentCode, staff.OrganizeId),
-                    NeedChooseOrgFlag = writedNeedChooseOrgFlag
+                    NeedChooseOrgFlag = writedNeedChooseOrgFlag,
+                    // dot-2865 (X-26): operator vào Redis SSO mang cờ
+                    // must-change để BFF adopt phiên hạn chế; đọc từ
+                    // DB (không tin entity view không có cột).
+                    MustChangePassword = await GetMustChangePasswordAsync(userEntity.Id)
                 };
 
                 // Giai doan 7-fix: khong con co IsRoot dac biet cho tai khoan "root".
@@ -218,6 +227,43 @@ namespace NewtouchHIS.Base.DomainService
             return operatorModel;
         }
         #endregion
+
+        /// <summary>
+        /// dot-2865 (X-26): đọc cờ MustChangePassword của tài khoản.
+        /// Kiểm cột tồn tại bằng truy vấn riêng trước (không tham
+        /// chiếu cột) vì SQL Server bind cột lúc biên dịch — guard
+        /// CASE/IF trong cùng batch vẫn lỗi khi chưa chạy DDL.
+        /// Chưa có cột / không có dòng logon / lỗi đọc -> false:
+        /// login không vỡ vì cơ chế ép đổi chưa triển khai xong
+        /// (ack phía reset đã báo mustChangeEnforced=false trung
+        /// thực trong giai đoạn đó); có cột thì cờ DB là nguồn thật.
+        /// </summary>
+        private async Task<bool> GetMustChangePasswordAsync(string userId)
+        {
+            try
+            {
+                var columnTable = await base.Context.Ado.GetDataTableAsync(
+                    "select case when COL_LENGTH('dbo.Sys_UserLogOn', 'MustChangePassword') is null then 0 else 1 end");
+                if (columnTable == null || columnTable.Rows.Count == 0
+                    || Convert.ToInt32(columnTable.Rows[0][0]) != 1)
+                {
+                    return false;
+                }
+                var flagTable = await base.Context.Ado.GetDataTableAsync(
+                    "select top 1 MustChangePassword from Sys_UserLogOn where UserId=@userId and zt='1'",
+                    new SugarParameter("@userId", userId));
+                if (flagTable == null || flagTable.Rows.Count == 0)
+                {
+                    return false;
+                }
+                var value = flagTable.Rows[0][0];
+                return value != null && value != System.DBNull.Value && Convert.ToBoolean(value);
+            }
+            catch
+            {
+                return false;
+            }
+        }
 
         #region private — lockout (giai doan 7-fix)
         /// <summary>

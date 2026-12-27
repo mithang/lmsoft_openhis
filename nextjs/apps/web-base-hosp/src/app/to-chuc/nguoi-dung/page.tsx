@@ -25,8 +25,9 @@ export const dynamic = 'force-dynamic';
  * Thay stub cũ (dot-114 #126). Đổi mật khẩu cá nhân (PersonalInfo gốc,
  * User/SubmitPersonalPassword) ở mục cuối trang từ dot-2396 (X-26/A350);
  * đặt lại mật khẩu người khác (RevisePassword gốc, dot-2854 nối UI
- * caller + mật khẩu tạm sinh ngẫu nhiên; must-change chưa được
- * backend ép) ở mục quản trị bên dưới.
+ * caller + mật khẩu tạm sinh ngẫu nhiên; must-change dot-2865 ép
+ * đổi ở lần đăng nhập kế qua phiên hạn chế /doi-mat-khau) ở mục
+ * quản trị bên dưới.
  * Cây chọn người dùng theo cơ sở/khoa (User_GetSysUserSelectorTree,
  * User/Selector gốc) ở mục cuối trang từ dot-2409; GetOrgUserTreeWithDept
  * (action khác) vẫn trả data=null trên mọi biến thể (probe dot-56).

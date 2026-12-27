@@ -104,11 +104,13 @@ lock test bắt khai báo tường minh từng action.
 2. A346 residual: (a) backend HOSP.API không kiểm admin của
    caller (chỉ token dịch vụ) — gate BFF là biên duy nhất,
    production bổ sung kiểm phía API khi identity ký kèm được;
-   (b) buộc đổi mật khẩu lần đăng nhập kế chưa nối được —
-   backend không có cơ chế must-change (kiểm 2026-12-26:
-   SysUserLogOnEntity/RevisePassword không cột/cờ), cần cột +
-   kiểm ở login slice riêng; (c) UI modal RevisePassword chưa
-   nối trong Next (chỉ BFF/API mở, caller UI là slice sau);
+   (b) buộc đổi mật khẩu lần đăng nhập kế đã nối dot-2865
+   (cột Sys_UserLogOn.MustChangePassword + domain đặt/xóa cờ +
+   login/operator mang cờ + BFF phiên hạn chế 403 trừ tự đổi +
+   UI /doi-mat-khau; ack mustChangeEnforced=false tới khi parent
+   chạy DDL/deploy, live ZZ đảo ngược chờ web-checker);
+   (c) UI RevisePassword đã nối dot-2854 (mật khẩu tạm sinh
+   ngẫu nhiên hiển thị 1 lần);
    (d) mật khẩu tạm admin nhập/sinh ngoài hệ thống, BFF không
    lưu plaintext/log.
 3. Audit residual: audit authz hiện là dòng JSON stdout của

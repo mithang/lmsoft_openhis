@@ -134,8 +134,8 @@ describe('dot2861 X-22/X-23 mã giường/phòng tier1 key 6/6', () => {
   });
 });
 
-describe('dot2861 X-26 must-change chưa có cột backend, tín hiệu trung thực', () => {
-  it('SysUserLogOnEntity 0 cột must-change, BFF mustChangeEnforced:false', () => {
+describe('dot2861 X-26 must-change tín hiệu trung thực (cập nhật dot-2865)', () => {
+  it('SysUserLogOnEntity có cột MustChangePassword, BFF enforced theo ack', () => {
     const entity = readFileSync(
       join(
         appRoot,
@@ -147,10 +147,13 @@ describe('dot2861 X-26 must-change chưa có cột backend, tín hiệu trung th
       'utf8',
     );
     expect(entity).toContain('Sys_UserLogOn');
-    expect(entity).not.toMatch(/mustchange|forcechange|password.*expir/i);
+    // dot-2865: cột backend đã thêm, BFF không còn false cứng —
+    // enforced theo ack DB, thiếu ack = false trong helper.
+    expect(entity).toContain('MustChangePassword');
     const bff = read('src/lib/base-bff.ts');
     expect(bff).toContain('mustChangePassword: true');
-    expect(bff).toContain('mustChangeEnforced: false');
+    expect(bff).toContain('mustChangeEnforced: ackMustChangeEnforced(data)');
+    expect(bff).not.toContain('mustChangeEnforced: false');
     expect(bff).not.toContain('mustChangeEnforced: true');
   });
 });

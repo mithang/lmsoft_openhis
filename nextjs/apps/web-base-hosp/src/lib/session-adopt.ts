@@ -113,6 +113,13 @@ export interface SessionResolution {
   operator: OperatorModel;
   /** Set-Cookie session BFF mới khi vừa adopt từ SSO; null khi dùng session cũ. */
   adoptedCookieHeader: string | null;
+  /**
+   * dot-2865 (X-26): id phiên BFF hiện hành (id trình kèm khi dùng
+   * phiên cũ, id mới khi vừa adopt) để đường tự đổi mật khẩu xóa
+   * cờ must-change đúng record — cookie trình kèm lúc adopt là id
+   * cũ đã chết, xóa theo cookie sẽ trượt phiên mới.
+   */
+  sessionId?: string;
 }
 
 type CookieReader = {
@@ -238,7 +245,7 @@ export async function getOrAdoptSession(
         // (logout/đổi người/grace request khác) -> mark false ->
         // null, không trả operator cũ của session đã chết.
         if (!markSessionSsoChecked(sessionId)) return null;
-        return { operator, adoptedCookieHeader: null };
+        return { operator, adoptedCookieHeader: null, sessionId };
       }
       if (sameIdentity(operator, ssoOperator)) {
         // dot-2676: update false = record đã mất trong lúc await ->
@@ -251,7 +258,7 @@ export async function getOrAdoptSession(
           await destroySessionPersisted(sessionId);
           return null;
         }
-        return { operator: ssoOperator, adoptedCookieHeader: null };
+        return { operator: ssoOperator, adoptedCookieHeader: null, sessionId };
       }
       // dot-2720: nhánh khác-người là đường sót của race dot-2676 —
       // record bị destroy trong lúc await (logout song song) mà vẫn
@@ -281,9 +288,10 @@ export async function getOrAdoptSession(
       return {
         operator: ssoOperator,
         adoptedCookieHeader: sessionCookieHeader(session.id, session.expiresAt),
+        sessionId: session.id,
       };
     }
-    return { operator, adoptedCookieHeader: null };
+    return { operator, adoptedCookieHeader: null, sessionId };
   }
   if (!ssoToken) return null;
   // dot-2732: id trình kèm đã bị destroy tường minh (logout/
@@ -309,6 +317,7 @@ export async function getOrAdoptSession(
   return {
     operator: ssoOperator,
     adoptedCookieHeader: sessionCookieHeader(session.id, session.expiresAt),
+    sessionId: session.id,
   };
 }
 

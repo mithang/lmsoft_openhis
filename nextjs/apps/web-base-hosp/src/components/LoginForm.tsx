@@ -55,9 +55,20 @@ export function LoginForm() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password }),
       });
-      const json = (await res.json()) as { ok: boolean; error?: string };
+      const json = (await res.json()) as {
+        ok: boolean;
+        error?: string;
+        mustChangePassword?: unknown;
+      };
       if (json.ok !== true) {
         setError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : 'Đăng nhập thất bại');
+        return;
+      }
+      // dot-2865 (X-26): phiên hạn chế must-change đi thẳng trang
+      // đổi mật khẩu, bỏ qua next (trang đích cũng bị guard chặn).
+      if (json.mustChangePassword === true) {
+        router.push('/doi-mat-khau');
+        router.refresh();
         return;
       }
       // dot-2475: đích next qua cùng luật IsLocalUrl như sso-adopt

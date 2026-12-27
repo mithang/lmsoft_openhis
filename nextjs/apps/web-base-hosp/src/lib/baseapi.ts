@@ -281,11 +281,26 @@ function envelope<T>(data: T) {
   return { AppId: baseApiAppId(), Timestamp: formatDotNetTimestamp(), Data: data };
 }
 
+/**
+ * dot-2865 (X-26): CheckPwd mang thêm MustChangePassword (bool?
+ * .NET, vendor 1/0 giữ semantics như locked) — schema dùng chung
+ * chưa khai field nên mở rộng cục bộ tại portal này, thiếu/null =
+ * không ép (backend cũ/chưa DDL), rác khác fail-closed parse.
+ */
+const CheckPwdSchema = SysUserVSchema.extend({
+  mustChangePassword: z
+    .preprocess(
+      (v) => (v === 1 ? true : v === 0 ? false : v),
+      z.boolean().nullable().optional(),
+    )
+    .transform((v) => v === true),
+});
+
 /** CheckPwd — AllowAnonymous. Password MD5 ở server (mật khẩu gốc không log/không lưu). */
 export async function checkPwd(username: string, passwordPlain: string) {
   const md5 = createHash('md5').update(passwordPlain, 'utf8').digest('hex');
   const parsed = LoginBOSchema.parse({ Username: username, Password: md5 });
-  return baseApi().post('/api/login/CheckPwd', envelope(parsed), SysUserVSchema);
+  return baseApi().post('/api/login/CheckPwd', envelope(parsed), CheckPwdSchema);
 }
 
 /** Cách dùng thuốc — AllowAnonymous. Dữ liệu tham chiếu thật (Base HOSP không có luồng nghiệp vụ nào dùng tới — xem ROUTE-INVENTORY.md §0). */

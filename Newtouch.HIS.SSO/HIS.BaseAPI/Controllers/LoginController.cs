@@ -48,7 +48,10 @@ namespace HIS.BaseAPI.Controllers
                 Account=logResult.Data.Account,
                 Id=logResult.Data.Id,
                 TopOrganizeId=logResult.Data.TopOrganizeId,
-                Locked=logResult.Data.Locked,                
+                Locked=logResult.Data.Locked,
+                // dot-2865 (X-26): BFF login trực tiếp mint phiên
+                // hạn chế buộc đổi mật khẩu khi cờ bật.
+                MustChangePassword=logResult.Data.MustChangePassword,
             }};
         }
 

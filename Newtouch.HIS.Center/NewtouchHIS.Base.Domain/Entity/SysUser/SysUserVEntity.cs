@@ -61,5 +61,14 @@ namespace NewtouchHIS.Base.Domain
         [Required, MaxLength(1)]
         public string zt { get; set; }
 
+        /// <summary>
+        /// dot-2865 (X-26): buộc đổi mật khẩu lần đăng nhập kế.
+        /// View V_C_Sys_User không có cột này nên IsIgnore — login
+        /// đọc cờ từ Sys_UserLogOn bằng SQL guard COL_LENGTH rồi
+        /// gán vào đây để CheckPwd/operator mang theo.
+        /// </summary>
+        [SugarColumn(IsIgnore = true)]
+        public bool? MustChangePassword { get; set; }
+
     }
 }
