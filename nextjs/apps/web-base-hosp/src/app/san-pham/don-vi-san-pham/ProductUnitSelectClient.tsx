@@ -103,9 +103,16 @@ export function ProductUnitSelectClient() {
           {busy ? 'Đang tải…' : 'Tải danh sách đơn vị hiệu lực'}
         </button>
         <input
+          id="product-unit-keyword"
+          data-testid="product-unit-keyword"
           className={`${inputCls} max-w-md flex-1`}
           value={keyword}
-          onChange={(e) => setKeyword(e.target.value)}
+          // dot-2913 (review161 X-36): đổi từ khóa xóa selection —
+          // preview/announcer không hiện dòng ngoài scope lọc.
+          onChange={(e) => {
+            setKeyword(e.target.value);
+            setSelectedId('');
+          }}
           placeholder="Tìm theo tên/mã/ghi chú"
           aria-label="Tìm đơn vị sản phẩm"
         />
@@ -172,7 +179,7 @@ export function ProductUnitSelectClient() {
               ))}
             </select>
           </label>
-          <p className="text-sm text-slate-600" aria-live="polite">
+          <p data-testid="product-unit-filtered-count" className="text-sm text-slate-600" aria-live="polite">
             {filtered.length} đơn vị khớp
             {filtered.length > RENDER_CAP
               ? `, chỉ hiện ${RENDER_CAP} dòng đầu — hãy thu hẹp từ khóa`

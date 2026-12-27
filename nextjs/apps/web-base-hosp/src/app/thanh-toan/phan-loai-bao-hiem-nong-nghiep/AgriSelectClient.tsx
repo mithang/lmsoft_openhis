@@ -105,9 +105,16 @@ export function AgriSelectClient() {
           {busy ? 'Đang tải…' : 'Tải danh sách phân loại hiệu lực'}
         </button>
         <input
+          id="agri-keyword"
+          data-testid="agri-keyword"
           className={`${inputCls} max-w-md flex-1`}
           value={keyword}
-          onChange={(e) => setKeyword(e.target.value)}
+          // dot-2913 (review161 X-36): đổi từ khóa xóa selection —
+          // preview/announcer không hiện dòng ngoài scope lọc.
+          onChange={(e) => {
+            setKeyword(e.target.value);
+            setSelectedCode('');
+          }}
           placeholder="Tìm theo mã/tên/mã đầu chữ"
           aria-label="Tìm phân loại BH nông nghiệp"
         />
@@ -174,7 +181,7 @@ export function AgriSelectClient() {
               ))}
             </select>
           </label>
-          <p className="text-sm text-slate-600" aria-live="polite">
+          <p data-testid="agri-filtered-count" className="text-sm text-slate-600" aria-live="polite">
             {filtered.length} phân loại khớp
             {filtered.length > RENDER_CAP
               ? `, chỉ hiện ${RENDER_CAP} dòng đầu — hãy thu hẹp từ khóa`

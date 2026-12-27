@@ -1653,3 +1653,68 @@ parent merge + rebuild (desktop + mobile, 0 POST ghi) cùng
 kết quả Antibiotic slice1 mới xét promote, quyết định thuộc
 parent/controller. Worker không login/DB/deploy/merge/push/
 xóa MVC và không tự promote.
+
+## Cập nhật dot-2913 (review161, X-36 tab 11 dòng — slice6b, respawn audit dot-2911)
+
+Audit tại base V2.2 `986cb168e` (Planning → Review →
+Development → Testing → Review; senior tự approve, ghi tại đây
+và trong lock test dot2913; disjoint chỉ
+WardHead/ProductUnit/Agri/WardBed + doc này + lock test mới +
+cập nhật lock dot2730, không đụng Antibiotic thuộc slice1,
+không Shell/middleware/session). 5 defect nhãn/scope của bảng
+11 dòng dot-2904 đã sửa: (1) WardHead nhãn Tổng gắn hậu tố
+"— vai <loadedXz>"; đổi `#ward-head-role-select` sang vai khác
+mà chưa bấm `#ward-head-load-btn` thì nhãn ghi "Chưa tải vai …
+— chưa xác định tổng số nhân viên vai này (đang hiện Tổng N …
+— vai <đã tải>…)", không để số cũ đứng dưới scope mới.
+(2) Preview stale theo từ khóa: đổi keyword xóa selection cả
+3 họ ProductUnit/Agri/WardHead (như load dot-2673), preview/
+announcer không hiện dòng ngoài scope lọc. (3) Selector còn
+thiếu: `#product-unit-keyword`, `#agri-keyword`,
+`#ward-head-keyword` (+data-testid trùng tên) và
+`product-unit-filtered-count`/`agri-filtered-count`/
+`ward-head-filtered-count` cho dòng "{filtered} … khớp", phân
+biệt scope lọc với nhãn Tổng toàn bộ. (4) WardBed nhãn toàn
+trang bỏ "có giường": `ward-bed-count` M = mọi bệnh nhân nội
+trú Sett trả, `ward-bed-area-count` N = ô giường lọc cw+zyh
+nên N ≤ M (supersede nhãn dot-2730, lock đã cập nhật ghi chú);
+thêm `ward-bed-relations-count` "Tổng N dòng quan hệ khoa–khu"
+riêng. (5) Bảng live dưới đính chính thao tác dot-2904 dòng
+6/9/10/11: select chọn chỉ mount sau khi bấm load-btn và tải
+xong, chọn option value khác rỗng đầu tiên (option đầu là
+prompt `==Vui lòng chọn==`), đổi vai WardHead không tự tải.
+Không hardcode số demo, không đổi payload/nghiệp vụ/scope
+backend.
+
+### Bảng live-check 11 dòng đã đính chính (thay bảng dot-2904)
+
+Write-free desktop+mobile, phiên demo org DY, **0 POST ghi**,
+không bấm Lưu/Xóa/Đồng bộ/Thêm/Sửa; chờ nhãn hết Đang
+tải/chưa xác định rồi mới đọc (trừ dòng chờ xếp + dòng WardHead
+chưa tải vai mới kỳ vọng chưa xác định); ghi nhãn thật theo
+selector + rows + BFF status + aria-selected. Sett shed thì
+WardBed ghi chưa-exercised trung thực.
+
+| # | Bề mặt | Thao tác chính xác | Đọc nhãn | Kỳ vọng |
+| ---: | --- | --- | --- | --- |
+| 1 | CommonLibrary yp | `/he-thong/thu-vien-chung` tab mặc định `#common-library-tab-yp`, lọc Tất cả, keyword rỗng | `section[aria-label="Thư viện dùng chung"] [data-testid="base-crud-count"]` | Tổng 0 — trang 1/1 (star-yp) |
+| 2 | CommonLibrary sfdl | bấm `#common-library-tab-sfdl`, keyword rỗng | section "Nhóm thu phí lớn cơ bản" base-crud-count | Tổng 0 (star-base); khác thì ghi thật+BFF |
+| 3 | CommonLibrary hc | bấm `#common-library-tab-hc` (dlCode 18), zt Tất cả | section "Vật tư cơ bản" base-crud-count | Tổng 0 — trang 1/1 |
+| 4 | CommonLibrary sfxm | bấm `#common-library-tab-sfxm`, sfdl prompt rỗng | section "Hạng mục thu phí cơ bản" base-crud-count | Tổng 0 (star-base) |
+| 5 | CommonLibrary yzpc | bấm `#common-library-tab-yzpc`, keyword rỗng | section "Tần suất y lệnh" base-crud-count | registry star=0 vs mẫu r100 rows=25: ghi thật, 25 = lệch scope cần chẩn đoán, không PASS máy móc |
+| 6 | WardBed tất cả khu | `/thanh-toan/giuong-benh`, `#ward-bed-area`=Tất cả, tab `#ward-bed-tab-giuong` | `ward-bed-count` M + `ward-bed-area-count` N + đếm ô bed-cell | N = số ô giường, N ≤ M, hậu tố "— Tất cả các khu", nhãn toàn trang "M bệnh nhân nội trú"; `ward-bed-relations-count` Tổng riêng |
+| 7 | WardBed chọn 1 khu | selectOption `#ward-bed-area` value khu đầu khác Tất cả | `ward-bed-area-count` + ô giường | N = ô giường khu, N ≤ M, hậu tố đúng tên khu, nhãn toàn trang không đổi |
+| 8 | WardBed chờ xếp | bấm `#ward-bed-tab-cho-xep` | `ward-bed-waiting-count` | "Chưa xác định tổng số chờ xếp giường…", không Tổng 0 |
+| 9 | ProductUnit chọn | `/san-pham/don-vi-san-pham`: bấm `#product-unit-load-btn`, chờ `product-unit-count` Tổng N, chọn option value khác rỗng đầu tiên của `#product-unit-select` (≥1; 0 ghi chưa-exercised) | count + `product-unit-filtered-count` + `#product-unit-fill-preview-title` | preview đúng đơn vị chọn; Tổng không đổi theo chọn; gõ `#product-unit-keyword` lọc mất dòng chọn → preview biến mất |
+| 10 | Agri chọn | `/thanh-toan/phan-loai-bao-hiem-nong-nghiep`: bấm `#agri-load-btn`, chờ `agri-count`, chọn option value khác rỗng đầu tiên `#agri-select` | count + `agri-filtered-count` + `#agri-fill-preview-title` | như dòng 9 với `#agri-keyword` |
+| 11 | WardHead vai | `/thanh-toan/khu-phong`: bấm `#ward-head-load-btn` tải vai đầu, đọc count; đổi `#ward-head-role-select` vai khác **chưa bấm Tải** đọc lại; rồi bấm Tải, chờ xong; trả vai đầu + bấm Tải lại | `ward-head-count` + `ward-head-filtered-count` | sau tải: Tổng N — vai đã tải; đổi select chưa tải: ghi chưa xác định vai mới (không giữ số cũ dưới scope mới); tải xong số theo vai mới; gõ `#ward-head-keyword` sau khi chọn dòng → preview biến mất |
+
+Khóa bởi
+`tests/unit/dot2913-basehosp-review161-x36-tabs.test.ts`
+(FAIL-on-base 5/5 trước sửa) + lock dot2730 đã cập nhật
+supersede nhãn WardBed. Residual trung thực không đổi:
+**X-36 giữ PARTIAL** — nhãn/selector mới + bảng đính chính cần
+web-checker xác nhận live sau parent merge + rebuild
+(desktop + mobile, 0 POST ghi) cùng kết quả Antibiotic slice1
+mới xét promote, quyết định thuộc parent/controller. Worker
+không login/DB/deploy/merge/push/xóa MVC và không tự promote.

@@ -16,7 +16,8 @@ import { pagedCountStateLabel } from '@/lib/pagination';
  * "N nhóm · hộp tin X" chỉ khi res tải xong, loading/lỗi trống
  * trơn trong aria-live (tải lại sau thành công còn giữ res cũ
  * suốt lúc tải); WardBedClient early-return loading/lỗi toàn
- * màn, nhãn "N khu bệnh · M bệnh nhân nội trú có giường" chỉ ở
+ * màn, nhãn "N khu bệnh · M bệnh nhân nội trú" (dot-2913 supersede:
+ * bỏ "có giường", patients là mọi BN nội trú Sett trả) chỉ ở
  * branch thành công; ModuleButtonClient lưới nút theo menu
  * không nhãn đếm nào, loading/lỗi/rỗng chỉ có dòng trạng thái/
  * dòng rỗng trong bảng, chưa chọn menu (idle) không nói tổng
@@ -48,7 +49,7 @@ const occurrences = (src: string, needle: string) => src.split(needle).length - 
 
 describe('dot-2730 review133 X-36 nhãn đếm Notice/WardBed/ModuleButton 3 trạng thái', () => {
   it('helper showPage:false: loading/lỗi/rỗng-thật phân biệt, total cũ không thắng', () => {
-    for (const unit of ['thông báo', 'bệnh nhân nội trú có giường', 'nút chức năng']) {
+    for (const unit of ['thông báo', 'bệnh nhân nội trú', 'nút chức năng']) {
       const loading = pagedCountStateLabel({
         loading: true, error: '', total: null, unit,
         page: 1, totalPages: null, showPage: false,
@@ -102,13 +103,15 @@ describe('dot-2730 review133 X-36 nhãn đếm Notice/WardBed/ModuleButton 3 tr�
   it('WardBedClient: bỏ early-return, nhãn đếm bền vững trước branch loading/lỗi/nội dung', () => {
     const src = read('src/components/WardBedClient.tsx');
     expect(src).toContain('pagedCountStateLabel');
-    expect(src).toContain("unit: 'bệnh nhân nội trú có giường'");
+    // dot-2913 supersede: unit bỏ "có giường" (quá scope).
+    expect(src).toContain("unit: 'bệnh nhân nội trú'");
+    expect(src).not.toContain('bệnh nhân nội trú có giường');
     expect(src).toContain('showPage: false');
     expect(src).toContain("error: loadError ?? ''");
     // Thành công giữ nguyên văn nhãn hiện hữu, đúng một chỗ.
-    expect(occurrences(src, 'bệnh nhân nội trú có giường')).toBeGreaterThanOrEqual(1);
+    expect(occurrences(src, 'bệnh nhân nội trú')).toBeGreaterThanOrEqual(1);
     expect(src).toContain(
-      '${areaCounts.length} khu bệnh · ${patients.length} bệnh nhân nội trú có giường',
+      '${areaCounts.length} khu bệnh · ${patients.length} bệnh nhân nội trú',
     );
     expect(src).not.toContain('if (loading) {');
     expect(src).not.toContain('if (loadError) {');
