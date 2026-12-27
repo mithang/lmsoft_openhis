@@ -113,8 +113,11 @@ describe('dot-2730 review133 X-36 nhãn đếm Notice/WardBed/ModuleButton 3 tr�
     expect(src).toContain(
       '${areaCounts.length} khu bệnh · ${patients.length} bệnh nhân nội trú',
     );
-    expect(src).not.toContain('if (loading) {');
-    expect(src).not.toContain('if (loadError) {');
+    // dot-2917 thu hẹp: focus effect `if (loading) {` không phải
+    // early-return render; intent gốc là không return sớm toàn
+    // màn theo loading/lỗi (nhãn đếm bền vững phía trên branch).
+    expect(src).not.toContain('if (loading) return');
+    expect(src).not.toContain('if (loadError) return');
     expect(occurrences(src, 'data-testid="ward-bed-count"')).toBe(1);
     const countLine =
       src.split('\n').find((l) => l.includes('ward-bed-count')) ?? '';

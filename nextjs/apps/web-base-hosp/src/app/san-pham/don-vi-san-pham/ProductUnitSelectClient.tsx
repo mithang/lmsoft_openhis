@@ -58,6 +58,22 @@ export function ProductUnitSelectClient() {
 
   const filtered = rows ? filterProductUnits(rows, keyword) : [];
   const selected = rows?.find((r) => r.Id === selectedId) ?? null;
+  // dot-2917 (review162 X-36): select luôn mounted (disabled khi
+  // chưa tải/đang tải/lỗi/rỗng thật/lọc rỗng) — trước đây select
+  // chỉ mount khi rows>0 nên driver r161 thấy "options rỗng"
+  // không phân biệt chưa bấm Tải với rỗng thật; prompt ghi rõ
+  // trạng thái, không prompt chọn giả.
+  const selectPrompt = busy
+    ? 'Đang tải danh sách…'
+    : error
+      ? 'Không tải được danh sách — chưa xác định'
+      : rows === null
+        ? 'Chưa tải danh sách — bấm nút Tải phía trên'
+        : rows.length === 0
+          ? 'Chưa có đơn vị sản phẩm nào đang hiệu lực (rỗng thật).'
+          : filtered.length === 0
+            ? 'Không có đơn vị nào khớp từ khóa.'
+            : '==Vui lòng chọn==';
 
   async function load() {
     pendingFocusRef.current = { id: 'product-unit-load-btn', fallbackId: 'product-unit-results' };
@@ -147,38 +163,32 @@ export function ProductUnitSelectClient() {
         </p>
       ) : null}
       {rows !== null && rows.length === 0 ? (
-        <p className="text-sm text-slate-600">
+        <p data-testid="product-unit-empty" className="text-sm text-slate-600">
           Chưa có đơn vị sản phẩm nào đang hiệu lực.
         </p>
       ) : null}
+      <label className="block max-w-md text-sm text-slate-700">
+        Chọn đơn vị
+        <select
+          id="product-unit-select"
+          data-testid="product-unit-select"
+          className={`${inputCls} mt-1`}
+          value={selectedId}
+          // dot-2658 (X-21): select controls preview bên dưới.
+          aria-controls={selected ? 'product-unit-fill-preview' : undefined}
+          onChange={(e) => setSelectedId(e.target.value)}
+          disabled={busy || rows === null || filtered.length === 0}
+        >
+          <option value="">{selectPrompt}</option>
+          {filtered.slice(0, RENDER_CAP).map((r) => (
+            <option key={r.Id} value={r.Id}>
+              {r.name}
+            </option>
+          ))}
+        </select>
+      </label>
       {rows !== null && rows.length > 0 ? (
         <>
-          <label className="block max-w-md text-sm text-slate-700">
-            Chọn đơn vị
-            <select
-              id="product-unit-select"
-              data-testid="product-unit-select"
-              className={`${inputCls} mt-1`}
-              value={selectedId}
-              // dot-2658 (X-21): select controls preview bên dưới.
-              aria-controls={selected ? 'product-unit-fill-preview' : undefined}
-              onChange={(e) => setSelectedId(e.target.value)}
-              disabled={filtered.length === 0}
-            >
-              {/* dot-2673 (review124 X-36): lọc rỗng không prompt
-                  chọn giả với select trống. */}
-              <option value="">
-                {filtered.length === 0
-                  ? 'Không có đơn vị nào khớp từ khóa.'
-                  : '==Vui lòng chọn=='}
-              </option>
-              {filtered.slice(0, RENDER_CAP).map((r) => (
-                <option key={r.Id} value={r.Id}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
-          </label>
           <p data-testid="product-unit-filtered-count" className="text-sm text-slate-600" aria-live="polite">
             {filtered.length} đơn vị khớp
             {filtered.length > RENDER_CAP

@@ -60,6 +60,21 @@ export function AgriSelectClient() {
 
   const filtered = rows ? filterAgriCategories(rows, keyword) : [];
   const selected = rows?.find((r) => r.dlCode === selectedCode) ?? null;
+  // dot-2917 (review162 X-36): select luôn mounted như
+  // ProductUnit — driver r161 thấy "options rỗng" khi chưa bấm
+  // Tải, không phân biệt chưa tải với rỗng thật của tổ chức
+  // phiên; prompt ghi rõ trạng thái, disabled tới khi có dòng.
+  const selectPrompt = busy
+    ? 'Đang tải danh sách…'
+    : error
+      ? 'Không tải được danh sách — chưa xác định'
+      : rows === null
+        ? 'Chưa tải danh sách — bấm nút Tải phía trên'
+        : rows.length === 0
+          ? 'Cơ sở hiện tại chưa có phân loại BH nông nghiệp nào đang hiệu lực (rỗng thật).'
+          : filtered.length === 0
+            ? 'Không có phân loại nào khớp từ khóa.'
+            : '==Vui lòng chọn==';
 
   async function load() {
     pendingFocusRef.current = { id: 'agri-load-btn', fallbackId: 'agri-results' };
@@ -149,38 +164,32 @@ export function AgriSelectClient() {
         </p>
       ) : null}
       {rows !== null && rows.length === 0 ? (
-        <p className="text-sm text-slate-600">
+        <p data-testid="agri-empty" className="text-sm text-slate-600">
           Cơ sở hiện tại chưa có phân loại BH nông nghiệp nào đang hiệu lực.
         </p>
       ) : null}
+      <label className="block max-w-md text-sm text-slate-700">
+        Chọn phân loại
+        <select
+          id="agri-select"
+          data-testid="agri-select"
+          className={`${inputCls} mt-1`}
+          value={selectedCode}
+          // dot-2658 (X-21): select controls preview bên dưới.
+          aria-controls={selected ? 'agri-fill-preview' : undefined}
+          onChange={(e) => setSelectedCode(e.target.value)}
+          disabled={busy || rows === null || filtered.length === 0}
+        >
+          <option value="">{selectPrompt}</option>
+          {filtered.slice(0, RENDER_CAP).map((r) => (
+            <option key={r.dlCode} value={r.dlCode}>
+              {r.dlmc}
+            </option>
+          ))}
+        </select>
+      </label>
       {rows !== null && rows.length > 0 ? (
         <>
-          <label className="block max-w-md text-sm text-slate-700">
-            Chọn phân loại
-            <select
-              id="agri-select"
-              data-testid="agri-select"
-              className={`${inputCls} mt-1`}
-              value={selectedCode}
-              // dot-2658 (X-21): select controls preview bên dưới.
-              aria-controls={selected ? 'agri-fill-preview' : undefined}
-              onChange={(e) => setSelectedCode(e.target.value)}
-              disabled={filtered.length === 0}
-            >
-              {/* dot-2673 (review124 X-36): lọc rỗng không prompt
-                  chọn giả với select trống. */}
-              <option value="">
-                {filtered.length === 0
-                  ? 'Không có phân loại nào khớp từ khóa.'
-                  : '==Vui lòng chọn=='}
-              </option>
-              {filtered.slice(0, RENDER_CAP).map((r) => (
-                <option key={r.dlCode} value={r.dlCode}>
-                  {r.dlmc}
-                </option>
-              ))}
-            </select>
-          </label>
           <p data-testid="agri-filtered-count" className="text-sm text-slate-600" aria-live="polite">
             {filtered.length} phân loại khớp
             {filtered.length > RENDER_CAP

@@ -41,25 +41,50 @@ interface BffList<T> {
   error?: string;
 }
 
-async function fetchAll(): Promise<{
+// dot-2917 (review162 X-36): 3 nguồn tải độc lập (allSettled) —
+// trước đây Promise.all all-or-nothing: Sett.API shed làm mất
+// cả khu bệnh + quan hệ khoa–khu BaseAPI vẫn khả dụng, tab chờ
+// xếp + nhãn theo khu/relations không mount, driver ghi timeout
+// locator thay vì residual rõ. Nay nguồn nào lỗi ghi chưa xác
+// định đúng scope nguồn đó, nguồn còn lại hiện số thật.
+interface WardBedSources {
   areas: PatiArea[];
   relations: WardDeptRelation[];
   patients: InHosPatientRow[];
-}> {
-  const [aRes, rRes, pRes] = await Promise.all([
-    fetch('/api/danh-muc/khu-benh'),
-    fetch('/api/danh-muc/khu-theo-khoa'),
-    fetch('/api/noi-tru/benh-nhan'),
+  areaError: string | null;
+  relationsError: string | null;
+  settError: string | null;
+}
+
+async function fetchSource<T>(url: string, fallback: string): Promise<T[]> {
+  const res = await fetch(url);
+  const json = (await res.json()) as BffList<T>;
+  if (!res.ok || json.ok !== true) {
+    throw new Error(
+      typeof json.error === 'string' && json.error.trim() ? json.error.trim() : fallback,
+    );
+  }
+  return json.data ?? [];
+}
+
+async function fetchAll(): Promise<WardBedSources> {
+  const [a, r, p] = await Promise.allSettled([
+    fetchSource<PatiArea>('/api/danh-muc/khu-benh', 'Không tải được danh sách khu bệnh'),
+    fetchSource<WardDeptRelation>('/api/danh-muc/khu-theo-khoa', 'Không tải được quan hệ khu theo khoa'),
+    fetchSource<InHosPatientRow>('/api/noi-tru/benh-nhan', 'Không tải được danh sách bệnh nhân nội trú'),
   ]);
-  const [aJson, rJson, pJson] = (await Promise.all([aRes.json(), rRes.json(), pRes.json()])) as [
-    BffList<PatiArea>,
-    BffList<WardDeptRelation>,
-    BffList<InHosPatientRow>,
-  ];
-  if (!aRes.ok || aJson.ok !== true) throw new Error(typeof aJson.error === 'string' && aJson.error.trim() ? aJson.error.trim() : 'Không tải được danh sách khu bệnh');
-  if (!rRes.ok || rJson.ok !== true) throw new Error(typeof rJson.error === 'string' && rJson.error.trim() ? rJson.error.trim() : 'Không tải được quan hệ khu theo khoa');
-  if (!pRes.ok || pJson.ok !== true) throw new Error(typeof pJson.error === 'string' && pJson.error.trim() ? pJson.error.trim() : 'Không tải được danh sách bệnh nhân nội trú');
-  return { areas: aJson.data ?? [], relations: rJson.data ?? [], patients: pJson.data ?? [] };
+  const err = (x: PromiseSettledResult<unknown>) =>
+    x.status === 'rejected'
+      ? friendlyErrorMessage(x.reason, 'Lỗi máy chủ')
+      : null;
+  return {
+    areas: a.status === 'fulfilled' ? a.value : [],
+    relations: r.status === 'fulfilled' ? r.value : [],
+    patients: p.status === 'fulfilled' ? p.value : [],
+    areaError: err(a),
+    relationsError: err(r),
+    settError: err(p),
+  };
 }
 
 const ALL_AREAS = 'all';
@@ -78,7 +103,12 @@ export function WardBedClient() {
   const [relations, setRelations] = useState<WardDeptRelation[]>([]);
   const [patients, setPatients] = useState<InHosPatientRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  // dot-2917: lỗi từng nguồn; loadError = lỗi ảnh hưởng nhãn
+  // toàn trang (Sett bệnh nhân hoặc BaseAPI khu bệnh).
+  const [settError, setSettError] = useState<string | null>(null);
+  const [areaError, setAreaError] = useState<string | null>(null);
+  const [relationsError, setRelationsError] = useState<string | null>(null);
+  const loadError = settError ?? areaError;
   const [selectedArea, setSelectedArea] = useState<string>(ALL_AREAS);
   const [tab, setTab] = useState<'giuong' | 'cho-xep'>('giuong');
   const [selectedZyh, setSelectedZyh] = useState<string | null>(null);
@@ -116,18 +146,18 @@ export function WardBedClient() {
     let cancelled = false;
     async function load() {
       setLoading(true);
-      setLoadError(null);
-      try {
-        const data = await fetchAll();
-        if (cancelled) return;
-        setAreas(data.areas);
-        setRelations(data.relations);
-        setPatients(data.patients);
-      } catch (e) {
-        if (!cancelled) setLoadError(friendlyErrorMessage(e, 'Lỗi máy chủ'));
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+      setSettError(null);
+      setAreaError(null);
+      setRelationsError(null);
+      const data = await fetchAll();
+      if (cancelled) return;
+      setAreas(data.areas);
+      setRelations(data.relations);
+      setPatients(data.patients);
+      setSettError(data.settError);
+      setAreaError(data.areaError);
+      setRelationsError(data.relationsError);
+      setLoading(false);
     }
     void load();
     return () => {
@@ -156,18 +186,18 @@ export function WardBedClient() {
     pendingFocusRef.current = { id: 'ward-bed-retry-btn', fallbackId: 'ward-bed-area', panelId: 'ward-bed-panel' };
     setSelectedZyh(null);
     setLoading(true);
-    setLoadError(null);
+    setSettError(null);
+    setAreaError(null);
+    setRelationsError(null);
     void (async () => {
-      try {
-        const data = await fetchAll();
-        setAreas(data.areas);
-        setRelations(data.relations);
-        setPatients(data.patients);
-      } catch (e) {
-        setLoadError(friendlyErrorMessage(e, 'Lỗi máy chủ'));
-      } finally {
-        setLoading(false);
-      }
+      const data = await fetchAll();
+      setAreas(data.areas);
+      setRelations(data.relations);
+      setPatients(data.patients);
+      setSettError(data.settError);
+      setAreaError(data.areaError);
+      setRelationsError(data.relationsError);
+      setLoading(false);
     })();
   }
 
@@ -201,10 +231,31 @@ export function WardBedClient() {
         <p data-testid="ward-bed-loading" role="status" className="mt-4 text-sm text-slate-600">
           Đang tải sơ đồ giường…
         </p>
-      ) : loadError ? (
+      ) : (
+        <>
+      {/* dot-2917 (review162 X-36): residual từng nguồn ghi rõ —
+          Sett.API shed/tắt thì bệnh nhân/giường chưa xác định
+          (không Tổng 0/rỗng giả), khu + quan hệ BaseAPI vẫn
+          hiện phía dưới; tab chờ xếp vẫn exercised được. */}
+      {settError || areaError || relationsError ? (
         <div data-testid="ward-bed-error" role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-4">
-          <p className="text-sm font-semibold text-red-800">Không tải được sơ đồ giường</p>
-          <p className="mt-1 text-sm text-red-700">{loadError}</p>
+          <p className="text-sm font-semibold text-red-800">Một phần dữ liệu sơ đồ giường chưa tải được</p>
+          {settError ? (
+            <p data-testid="ward-bed-sett-error" className="mt-1 text-sm text-red-700">
+              Chưa xác định tổng số bệnh nhân nội trú / giường đang có bệnh nhân — Sett.API không khả dụng
+              (có thể đang tắt/shed): {settError}
+            </p>
+          ) : null}
+          {areaError ? (
+            <p data-testid="ward-bed-area-error" className="mt-1 text-sm text-red-700">
+              Chưa xác định danh sách khu bệnh — BaseAPI không khả dụng: {areaError}
+            </p>
+          ) : null}
+          {relationsError ? (
+            <p data-testid="ward-bed-relations-error" className="mt-1 text-sm text-red-700">
+              Chưa xác định tổng số dòng quan hệ khoa–khu — BaseAPI không khả dụng: {relationsError}
+            </p>
+          ) : null}
           <button
             type="button"
             id="ward-bed-retry-btn"
@@ -215,8 +266,7 @@ export function WardBedClient() {
             Thử lại
           </button>
         </div>
-      ) : (
-        <>
+      ) : null}
       {/* Chọn khu */}
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <label htmlFor="ward-bed-area" className="text-sm font-medium text-slate-700">
@@ -226,6 +276,7 @@ export function WardBedClient() {
           id="ward-bed-area"
           data-testid="area-select"
           value={selectedArea}
+          disabled={areaError !== null}
           onChange={(e) => {
             setSelectedArea(e.target.value);
             setSelectedZyh(null);
@@ -250,7 +301,11 @@ export function WardBedClient() {
 
       {/* Widget mỗi khu */}
       <div data-testid="area-widgets" className="mt-4 grid gap-3 sm:grid-cols-3">
-        {areaCounts.length === 0 ? (
+        {areaError ? (
+          <p data-testid="area-widgets-unavailable" className="text-sm text-slate-600">
+            Chưa xác định khu bệnh — chưa tải được từ BaseAPI (không phải rỗng thật).
+          </p>
+        ) : areaCounts.length === 0 ? (
           <p data-testid="area-widgets-empty" className="text-sm text-slate-600">
             Chưa có khu bệnh nào.
           </p>
@@ -268,7 +323,8 @@ export function WardBedClient() {
                 Mã khu: <span className="font-mono">{displayText(area.bqCode)}</span>
               </p>
               <p className="mt-2 text-sm text-slate-900">
-                Giường đang có BN: <strong>{count}</strong>
+                Giường đang có BN:{' '}
+                <strong>{settError ? 'Chưa xác định (Sett.API không khả dụng)' : count}</strong>
               </p>
               <p className="mt-1 text-sm text-slate-600">
                 Tổng số giường: <strong>Chưa có dữ liệu (không có API đọc)</strong>
@@ -339,13 +395,21 @@ export function WardBedClient() {
               khi đổi khu nên sweep không phân biệt được scope;
               rỗng thật của khu hiện Tổng 0 tại đây. */}
           <p data-testid="ward-bed-area-count" className="mt-1 text-sm text-slate-600">
-            Tổng {bedCells.length} giường đang có bệnh nhân — {selectedAreaName}
+            {settError ? (
+              <>Chưa xác định tổng số giường đang có bệnh nhân — Sett.API không khả dụng, chưa đo được — {selectedAreaName}</>
+            ) : (
+              <>Tổng {bedCells.length} giường đang có bệnh nhân — {selectedAreaName}</>
+            )}
           </p>
           <p className="mt-1 text-sm text-slate-600">
             Chỉ hiện giường đang có bệnh nhân (đếm từ Sett.API API gốc). Các trạng thái
             khác chưa có dữ liệu — xem chú thích trạng thái bên dưới, không tạo ô giường trống giả.
           </p>
-          {bedCells.length === 0 ? (
+          {settError ? (
+            <p data-testid="bed-grid-unavailable" className="mt-4 rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+              Chưa xác định giường đang có bệnh nhân — Sett.API không khả dụng, chưa đo được (không phải khu rỗng thật).
+            </p>
+          ) : bedCells.length === 0 ? (
             <p data-testid="bed-grid-empty" className="mt-4 rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
               Khu này hiện không có giường nào đang có bệnh nhân theo Sett.API (dữ liệu thật, không phải lỗi tải).
             </p>
@@ -495,13 +559,21 @@ export function WardBedClient() {
         {/* dot-2913 (review161 X-36): đếm quan hệ có testid + Tổng
             riêng, không conflated với nhãn giường cùng trang. */}
         <span data-testid="ward-bed-relations-count" aria-live="polite">
-          Tổng {relationRows.length} dòng quan hệ khoa–khu
+          {relationsError ? (
+            <>Chưa xác định tổng số dòng quan hệ khoa–khu — chưa tải được từ BaseAPI</>
+          ) : (
+            <>Tổng {relationRows.length} dòng quan hệ khoa–khu</>
+          )}
         </span>{' '}
         (BaseAPI{' '}
         API gốc). API gốc chỉ nhận mã tổ chức nên bảng liệt kê toàn bộ quan hệ của
         tổ chức hiện tại — không lọc được theo khoa (lệch của nhà cung cấp gốc đã xác nhận từ mã nguồn).
       </p>
-      {relationRows.length === 0 ? (
+      {relationsError ? (
+        <p data-testid="relations-unavailable" className="mt-4 text-sm text-slate-600">
+          Chưa xác định quan hệ khoa–khu — chưa tải được từ BaseAPI (không phải rỗng thật).
+        </p>
+      ) : relationRows.length === 0 ? (
         <p data-testid="relations-empty" className="mt-4 text-sm text-slate-600">
           Chưa có quan hệ khoa–khu nào.
         </p>
