@@ -633,18 +633,18 @@ export function ModuleButtonClient({
                   <td className="whitespace-nowrap px-3 py-2">
                     <span className="flex flex-wrap gap-2">
                       {/* dot-2852 (A404): Chi tiet chi-doc cho moi nguoi xem luoi; Sua/Xoa/uy quyen giu gate goc. */}
-                      <button type="button" id={`module-button-details-btn-${rowIdx}`} aria-label={`Chi tiết nút ${row.name} (${row.code})`} aria-expanded={details?.id === row.id} aria-controls={details?.id === row.id ? 'module-button-details-panel' : undefined} className="inline-flex min-h-[36px] items-center text-slate-700 underline disabled:opacity-50" disabled={busy} onClick={() => void openDetails(row, `module-button-details-btn-${rowIdx}`)}>
+                      <button type="button" id={`module-button-details-btn-${rowIdx}`} aria-label={`Chi tiết nút ${row.name} (${row.code})`} aria-expanded={details?.id === row.id} aria-controls={details?.id === row.id ? 'module-button-details-panel' : undefined} className="inline-flex min-h-[44px] items-center text-slate-700 underline disabled:opacity-50" disabled={busy} onClick={() => void openDetails(row, `module-button-details-btn-${rowIdx}`)}>
                         Chi tiết
                       </button>
                     {isRoot ? (
                       <>
-                        <button type="button" id={`module-button-edit-btn-${rowIdx}`} aria-label={`Sửa nút ${row.name} (${row.code})`} aria-expanded={form?.keyValue === row.id} aria-controls={form?.keyValue === row.id ? 'module-button-form-panel' : undefined} className="inline-flex min-h-[36px] items-center text-slate-700 underline disabled:opacity-50" disabled={busy} onClick={() => void openEdit(row, `module-button-edit-btn-${rowIdx}`)}>
+                        <button type="button" id={`module-button-edit-btn-${rowIdx}`} aria-label={`Sửa nút ${row.name} (${row.code})`} aria-expanded={form?.keyValue === row.id} aria-controls={form?.keyValue === row.id ? 'module-button-form-panel' : undefined} className="inline-flex min-h-[44px] items-center text-slate-700 underline disabled:opacity-50" disabled={busy} onClick={() => void openEdit(row, `module-button-edit-btn-${rowIdx}`)}>
                           Sửa
                         </button>
-                        <button type="button" id={`module-button-delete-btn-${rowIdx}`} aria-label={`Xóa nút ${row.name} (${row.code})`} aria-controls="module-button-panel" className="inline-flex min-h-[36px] items-center text-red-700 underline disabled:opacity-50" disabled={busy} onClick={() => void removeButton(row, `module-button-delete-btn-${rowIdx}`)}>
+                        <button type="button" id={`module-button-delete-btn-${rowIdx}`} aria-label={`Xóa nút ${row.name} (${row.code})`} aria-controls="module-button-panel" className="inline-flex min-h-[44px] items-center text-red-700 underline disabled:opacity-50" disabled={busy} onClick={() => void removeButton(row, `module-button-delete-btn-${rowIdx}`)}>
                           Xóa
                         </button>
-                        <button type="button" id={`module-button-auth-btn-${rowIdx}`} aria-label={`Ủy quyền cơ sở cho nút ${row.name} (${row.code})`} aria-expanded={authButton?.id === row.id} aria-controls={authButton?.id === row.id ? 'module-button-auth-panel' : undefined} className="inline-flex min-h-[36px] items-center text-slate-700 underline disabled:opacity-50" disabled={busy} onClick={() => openAuth(row, `module-button-auth-btn-${rowIdx}`)}>
+                        <button type="button" id={`module-button-auth-btn-${rowIdx}`} aria-label={`Ủy quyền cơ sở cho nút ${row.name} (${row.code})`} aria-expanded={authButton?.id === row.id} aria-controls={authButton?.id === row.id ? 'module-button-auth-panel' : undefined} className="inline-flex min-h-[44px] items-center text-slate-700 underline disabled:opacity-50" disabled={busy} onClick={() => openAuth(row, `module-button-auth-btn-${rowIdx}`)}>
                           Ủy quyền cơ sở
                         </button>
                       </>
@@ -652,11 +652,11 @@ export function ModuleButtonClient({
                       <>
                       {/* dot-2858 (A403): fake chỉ Sửa đúng dòng test2, không Xóa. */}
                       {isFakeRoot && row.id === FAKE_ROOT_BUTTON_ID ? (
-                        <button type="button" id={`module-button-edit-btn-${rowIdx}`} aria-label={`Sửa nút ${row.name} (${row.code})`} aria-expanded={form?.keyValue === row.id} aria-controls={form?.keyValue === row.id ? 'module-button-form-panel' : undefined} className="inline-flex min-h-[36px] items-center text-slate-700 underline disabled:opacity-50" disabled={busy} onClick={() => void openEdit(row, `module-button-edit-btn-${rowIdx}`)}>
+                        <button type="button" id={`module-button-edit-btn-${rowIdx}`} aria-label={`Sửa nút ${row.name} (${row.code})`} aria-expanded={form?.keyValue === row.id} aria-controls={form?.keyValue === row.id ? 'module-button-form-panel' : undefined} className="inline-flex min-h-[44px] items-center text-slate-700 underline disabled:opacity-50" disabled={busy} onClick={() => void openEdit(row, `module-button-edit-btn-${rowIdx}`)}>
                           Sửa
                         </button>
                       ) : null}
-                      <button type="button" id={`module-button-auth-btn-${rowIdx}`} aria-label={`Ủy quyền cơ sở cho nút ${row.name} (${row.code})`} aria-expanded={authButton?.id === row.id} aria-controls={authButton?.id === row.id ? 'module-button-auth-panel' : undefined} className="inline-flex min-h-[36px] items-center text-slate-700 underline disabled:opacity-50" disabled={busy} onClick={() => openAuth(row, `module-button-auth-btn-${rowIdx}`)}>
+                      <button type="button" id={`module-button-auth-btn-${rowIdx}`} aria-label={`Ủy quyền cơ sở cho nút ${row.name} (${row.code})`} aria-expanded={authButton?.id === row.id} aria-controls={authButton?.id === row.id ? 'module-button-auth-panel' : undefined} className="inline-flex min-h-[44px] items-center text-slate-700 underline disabled:opacity-50" disabled={busy} onClick={() => openAuth(row, `module-button-auth-btn-${rowIdx}`)}>
                         Ủy quyền cơ sở
                       </button>
                       </>
@@ -886,7 +886,7 @@ export function ModuleButtonClient({
                   <legend className="sr-only">Cơ sở được ủy quyền</legend>
                   <div tabIndex={0} role="region" aria-label="Danh sách cơ sở được ủy quyền (cuộn dọc)" className="max-h-96 space-y-1 overflow-y-auto">
                   {orgs.options.map((o) => (
-                    <label key={o.id} className="flex min-h-[36px] items-center gap-2 text-sm text-slate-700">
+                    <label key={o.id} className="flex min-h-[44px] items-center gap-2 text-sm text-slate-700">
                       <input
                         type="checkbox"
                         className="h-6 w-6 shrink-0"

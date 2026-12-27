@@ -40,11 +40,11 @@ import {
 type Row = Record<string, unknown>;
 
 const inputCls =
-  'min-h-[40px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900';
+  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900';
 const btnCls =
-  'inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
 const btnGhostCls =
-  'inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50';
 
 async function bffGet(action: string, params: Record<string, string>): Promise<unknown> {
   const qs = new URLSearchParams({ action, ...params });
@@ -467,7 +467,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
                 : 'Lọc theo trạng thái đối mã'}
             </legend>
             {tab.typeOptions.map((o) => (
-              <label key={o.value} className="flex min-h-[40px] items-center gap-1.5 text-sm">
+              <label key={o.value} className="flex min-h-[44px] items-center gap-1.5 text-sm">
                 <input
                   type="radio"
                   aria-controls={`combination-system-grid-${tab.id}`}
@@ -757,7 +757,7 @@ export function CombinationClient() {
             className={
               t.id === active.id
                 ? btnCls
-                : 'inline-flex min-h-[40px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50'
+                : 'inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50'
             }
             onClick={() => setActiveId(t.id)}
           >

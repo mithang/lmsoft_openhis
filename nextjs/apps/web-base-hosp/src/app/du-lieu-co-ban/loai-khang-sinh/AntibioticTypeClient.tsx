@@ -61,7 +61,7 @@ interface FormState {
 }
 
 const btn =
-  'inline-flex min-h-[40px] items-center rounded-md px-4 py-2 text-sm font-medium disabled:opacity-60';
+  'inline-flex min-h-[44px] items-center rounded-md px-4 py-2 text-sm font-medium disabled:opacity-60';
 const btnPrimary = `${btn} bg-teal-700 text-white hover:bg-teal-800`;
 const btnGhost = `${btn} border border-slate-300 text-slate-800 hover:bg-slate-100`;
 
@@ -574,7 +574,7 @@ export function AntibioticTypeClient() {
                     setForm({ ...form, typeName: e.target.value });
                     if (formError) setFormError('');
                   }}
-                  className="mt-1 min-h-[40px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
                 />
                 {formError ? (
                   <span
@@ -591,7 +591,7 @@ export function AntibioticTypeClient() {
                 <select
                   value={form.qxjb}
                   onChange={(e) => setForm({ ...form, qxjb: e.target.value })}
-                  className="mt-1 min-h-[40px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
                 >
                   {QXJB_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>

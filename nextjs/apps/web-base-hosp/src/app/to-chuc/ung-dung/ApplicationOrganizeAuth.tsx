@@ -503,7 +503,7 @@ export function ApplicationOrganizeAuth() {
         aria-controls={orgPanelReady ? 'auth-org-list' : undefined}
         onChange={(e) => { setAppId(e.target.value); setNotice(''); setAppError(false); setOrgError(false); setOrgBlockedError(false); }}
         disabled={loadingApps || saving}
-        className="mt-1 min-h-[40px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
+        className="mt-1 min-h-[44px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
       >
         <option value="">==Vui lòng chọn==</option>
         {apps.map((a) => (
@@ -616,7 +616,7 @@ export function ApplicationOrganizeAuth() {
           {orgs.map((org) => (
             <label
               key={org.id}
-              className="flex min-h-[36px] cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm text-slate-800 hover:bg-slate-100"
+              className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm text-slate-800 hover:bg-slate-100"
             >
               <input
                 type="checkbox"
@@ -651,7 +651,7 @@ export function ApplicationOrganizeAuth() {
           onClick={() => void submit()}
           disabled={saving || loadingApps}
           aria-describedby={orgBlockedError ? 'auth-org-blocked-error' : undefined}
-          className="inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
+          className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
         >
           {saving ? 'Đang lưu…' : 'Lưu ủy quyền cơ sở'}
         </button>
@@ -662,7 +662,7 @@ export function ApplicationOrganizeAuth() {
           onClick={() => void authAll(true)}
           disabled={saving || loadingApps}
           aria-describedby={orgBlockedError ? 'auth-org-blocked-error' : undefined}
-          className="inline-flex min-h-[40px] items-center rounded-md border border-teal-700 px-4 py-2 text-sm font-medium text-teal-800 hover:bg-teal-50 disabled:opacity-60"
+          className="inline-flex min-h-[44px] items-center rounded-md border border-teal-700 px-4 py-2 text-sm font-medium text-teal-800 hover:bg-teal-50 disabled:opacity-60"
         >
           Ủy quyền tất cả
         </button>
@@ -673,7 +673,7 @@ export function ApplicationOrganizeAuth() {
           onClick={() => void authAll(false)}
           disabled={saving || loadingApps}
           aria-describedby={orgBlockedError ? 'auth-org-blocked-error' : undefined}
-          className="inline-flex min-h-[40px] items-center rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-60"
+          className="inline-flex min-h-[44px] items-center rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-60"
         >
           Hủy tất cả
         </button>
@@ -686,7 +686,7 @@ export function ApplicationOrganizeAuth() {
             setReloadTick((t) => t + 1);
           }}
           disabled={saving || loadingApps || loadingOrgs}
-          className="inline-flex min-h-[40px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+          className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60"
         >
           Tải lại
         </button>
