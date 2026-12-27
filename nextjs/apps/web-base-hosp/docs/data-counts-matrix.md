@@ -1718,3 +1718,93 @@ web-checker xác nhận live sau parent merge + rebuild
 (desktop + mobile, 0 POST ghi) cùng kết quả Antibiotic slice1
 mới xét promote, quyết định thuộc parent/controller. Worker
 không login/DB/deploy/merge/push/xóa MVC và không tự promote.
+
+## Cập nhật dot-2917 (review162, X-36 tab 11 dòng đính chính sau live r161)
+
+Audit tại base V2.2 `7b7cdbe0e` (Planning → Review →
+Development → Testing → Review; senior tự approve, ghi tại đây
+và trong lock test dot2917; disjoint chỉ
+WardBed/ProductUnit/Agri + doc này + lock test mới + thu hẹp
+lock dot2730, không Shell/middleware/session, không bật
+Sett/API khác, không login/DB/deploy). Live r161 (bảng
+dot-2904 cũ): CommonLibrary 5 tab + WardHead exercised PASS
+6/11; 5 dòng chưa exercised gồm WardBed 3 dòng (Sett shed,
+trang lỗi toàn màn, không option khu/tab chờ xếp) và
+ProductUnit/Agri (nhãn "Chưa tải danh sách — chưa xác định…",
+options rỗng). Chẩn đoán code/data thật, không bịa số:
+
+1. **ProductUnit/Agri options rỗng = chưa bấm Tải, không phải
+   data rỗng.** Nhãn r161 "Chưa tải danh sách" chứng minh driver
+   chưa bấm `#product-unit-load-btn`/`#agri-load-btn` (bước
+   dot-2913 đã đính chính nhưng live r161 chạy bảng dot-2904 cũ
+   thiếu bước này). Defect selector thật: select chỉ mount khi
+   `rows.length > 0` nên chưa tải/đang tải/lỗi/rỗng thật đều
+   vắng mặt giống nhau, driver không phân biệt được. Đã sửa:
+   `#product-unit-select`/`#agri-select` luôn mounted, disabled
+   tới khi có dòng khớp, prompt ghi rõ trạng thái ("Chưa tải
+   danh sách — bấm nút Tải phía trên" / đang tải / không tải
+   được—chưa xác định / rỗng thật / lọc rỗng / `==Vui lòng
+   chọn==`), kèm `product-unit-empty`/`agri-empty` cho rỗng
+   thật. Data đã đo trước đây, không suy thêm: lưới
+   ProductUnit `wz_unit` Tổng 48 (r151, không lọc tổ chức),
+   select là tập con `zt="1"` **chưa đo riêng**; lưới Agri tổ
+   chức phiên scoped 1/9 raw (r151), select `OrganizeId` phiên
+   + `zt="1"` là tập con của 1 dòng đó, **chưa đo `zt`** nên
+   không kết luận Tổng select của hai họ trước live.
+2. **WardBed Sett shed = residual, không PASS.** Defect thật:
+   `fetchAll` Promise.all all-or-nothing — Sett.API shed làm
+   mất cả khu bệnh + quan hệ khoa–khu BaseAPI vẫn khả dụng, tab
+   chờ xếp/nhãn theo khu/relations không mount. Đã sửa: 3 nguồn
+   tải độc lập (allSettled); Sett lỗi thì `ward-bed-count` +
+   `ward-bed-area-count` ghi chưa xác định (không Tổng 0/rỗng
+   giả, `bed-grid-unavailable` thay `bed-grid-empty`, widget
+   khu "Chưa xác định"), banner `ward-bed-sett-error` ghi rõ
+   Sett.API không khả dụng (có thể đang tắt/shed); khu/quan hệ
+   BaseAPI hiện số thật (`ward-bed-relations-count`), tab
+   `#ward-bed-tab-cho-xep` vẫn exercised được. Lỗi BaseAPI
+   khu/quan hệ cũng ghi chưa xác định đúng scope
+   (`ward-bed-area-error`/`ward-bed-relations-error`), không
+   hiện rỗng giả. Dòng WardBed 6/7 chỉ PASS khi parent bật
+   Sett.API một vòng exercised hoặc chấp nhận residual shed —
+   worker không tự bật Sett, không suy PASS từ nhãn tĩnh.
+3. WardHead r161 PASS trên bản cũ (đổi vai giữ Tổng 3);
+   dot-2913 đã đổi ngữ nghĩa (đổi vai chưa bấm Tải ghi chưa xác
+   định vai mới) nên dòng 11 phải exercised lại sau merge +
+   rebuild, không kế thừa PASS r161.
+
+### Bảng live-check 11 dòng đính chính (thay bảng dot-2913)
+
+Write-free desktop+mobile, phiên demo org DY, **0 POST ghi**,
+không bấm Lưu/Xóa/Đồng bộ/Thêm/Sửa; chờ nhãn hết Đang
+tải/chưa xác định rồi mới đọc (trừ dòng chờ xếp + WardHead
+chưa tải vai mới + WardBed khi Sett shed kỳ vọng chưa xác
+định); ghi nhãn thật theo selector + rows + BFF status +
+aria-selected. Sett shed thì WardBed ghi residual chưa
+exercised dòng 6/7, dòng 8 vẫn đọc được.
+
+| # | Bề mặt | Thao tác chính xác | Đọc nhãn | Kỳ vọng |
+| ---: | --- | --- | --- | --- |
+| 1 | CommonLibrary yp | `/he-thong/thu-vien-chung` tab mặc định `#common-library-tab-yp`, lọc Tất cả, keyword rỗng | `section[aria-label="Thư viện dùng chung"] [data-testid="base-crud-count"]` | Tổng 0 — trang 1/1 (r161 PASS, đọc lại) |
+| 2 | CommonLibrary sfdl | bấm `#common-library-tab-sfdl`, keyword rỗng | section "Nhóm thu phí lớn cơ bản" base-crud-count | Tổng 0 (r161 PASS, đọc lại) |
+| 3 | CommonLibrary hc | bấm `#common-library-tab-hc` (dlCode 18), zt Tất cả | section "Vật tư cơ bản" base-crud-count | Tổng 0 — trang 1/1 (r161 PASS, đọc lại) |
+| 4 | CommonLibrary sfxm | bấm `#common-library-tab-sfxm`, sfdl prompt rỗng | section "Hạng mục thu phí cơ bản" base-crud-count | Tổng 0 (r161 PASS, đọc lại) |
+| 5 | CommonLibrary yzpc | bấm `#common-library-tab-yzpc`, keyword rỗng | section "Tần suất y lệnh" base-crud-count | Tổng 0 khớp registry star (r161 live 0, hết lệch 25 cũ) |
+| 6 | WardBed tất cả khu | `/thanh-toan/giuong-benh`, `#ward-bed-area`=Tất cả, tab `#ward-bed-tab-giuong` | `ward-bed-count` M + `ward-bed-area-count` N + đếm ô bed-cell + `ward-bed-relations-count` | Sett bật: N = số ô giường, N ≤ M, hậu tố "— Tất cả các khu". Sett shed: banner `ward-bed-sett-error`, count + area-count chưa xác định, relations Tổng thật, ghi residual chưa exercised — không PASS |
+| 7 | WardBed chọn 1 khu | selectOption `#ward-bed-area` value khu đầu khác Tất cả | `ward-bed-area-count` + ô giường | Sett bật: N = ô giường khu, N ≤ M, hậu tố đúng tên khu. Sett shed: select khu vẫn chọn được (BaseAPI), area-count chưa xác định kèm tên khu, ghi residual |
+| 8 | WardBed chờ xếp | bấm `#ward-bed-tab-cho-xep` (kể cả khi Sett shed) | `ward-bed-waiting-count` | "Chưa xác định tổng số chờ xếp giường…", không Tổng 0 |
+| 9 | ProductUnit chọn | `/san-pham/don-vi-san-pham`: trước khi tải đọc prompt `#product-unit-select` disabled "Chưa tải danh sách — bấm nút Tải phía trên"; bấm `#product-unit-load-btn`, chờ `product-unit-count` Tổng N; N≥1 chọn option value khác rỗng đầu tiên; N=0 đọc `product-unit-empty` + prompt rỗng thật, ghi chưa-exercised chọn (không FAIL) | count + `product-unit-filtered-count` + `#product-unit-fill-preview-title` | preview đúng đơn vị chọn; Tổng không đổi theo chọn; gõ `#product-unit-keyword` lọc mất dòng chọn → preview biến mất. Không suy N từ lưới 48 (select tập con zt=1 chưa đo) |
+| 10 | Agri chọn | `/thanh-toan/phan-loai-bao-hiem-nong-nghiep`: prompt chưa tải như dòng 9; bấm `#agri-load-btn`, chờ `agri-count`; N≥1 chọn option value khác rỗng đầu tiên `#agri-select`; N=0 đọc `agri-empty` + prompt rỗng thật của tổ chức phiên, ghi chưa-exercised chọn | count + `agri-filtered-count` + `#agri-fill-preview-title` | như dòng 9 với `#agri-keyword`. Không suy N từ lưới scoped 1 (chưa đo zt của dòng đó) |
+| 11 | WardHead vai | `/thanh-toan/khu-phong`: bấm `#ward-head-load-btn` tải vai đầu, đọc count; đổi `#ward-head-role-select` vai khác **chưa bấm Tải** đọc lại; rồi bấm Tải, chờ xong; trả vai đầu + bấm Tải lại | `ward-head-count` + `ward-head-filtered-count` | sau tải: Tổng N — vai đã tải; đổi select chưa tải: chưa xác định vai mới (không giữ số cũ dưới scope mới — khác PASS r161 bản cũ); tải xong số theo vai mới; gõ `#ward-head-keyword` sau khi chọn dòng → preview biến mất |
+
+Khóa bởi
+`tests/unit/dot2917-basehosp-review162-x36-tabs-correct.test.ts`
++ lock dot2730 thu hẹp assertion early-return (focus effect
+`if (loading)` không phải early-return render; intent giữ
+nguyên: không `return` sớm theo loading/lỗi toàn màn).
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — nhãn/
+selector mới + bảng đính chính cần web-checker xác nhận live
+sau parent merge + rebuild (desktop + mobile, 0 POST ghi);
+WardBed dòng 6/7 còn residual Sett shed tới khi parent bật
+Sett.API một vòng hoặc chấp nhận residual, mới xét promote,
+quyết định thuộc parent/controller. Worker không
+login/DB/deploy/merge/push/xóa MVC và không tự promote.
