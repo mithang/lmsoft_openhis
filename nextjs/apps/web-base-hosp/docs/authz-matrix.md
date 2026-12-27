@@ -109,6 +109,12 @@ lock test bắt khai báo tường minh từng action.
    login/operator mang cờ + BFF phiên hạn chế 403 trừ tự đổi +
    UI /doi-mat-khau; ack mustChangeEnforced=false tới khi parent
    chạy DDL/deploy, live ZZ đảo ngược chờ web-checker);
+   dot-2878 chặn thêm 31 route BFF dữ liệu ngoài /api/base
+   (41 route = 31 guard + 10 exempt, audit test phân loại toàn
+   bộ) và dot-2881 audit lại 41 route/69 page + khóa DDL GO
+   batch + script ZZ dynamic SQL + nút đăng xuất ở
+   /doi-mat-khau — residual còn lại là live ép đổi ZZ chờ
+   web-checker, không còn route/trang hở theo kiểm kê tĩnh;
    (c) UI RevisePassword đã nối dot-2854 (mật khẩu tạm sinh
    ngẫu nhiên hiển thị 1 lần);
    (d) mật khẩu tạm admin nhập/sinh ngoài hệ thống, BFF không
