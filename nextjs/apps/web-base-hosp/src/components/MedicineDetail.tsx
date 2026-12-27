@@ -260,7 +260,7 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
         </>
       )}
       <p>
-        <Link prefetch={false} href="/du-lieu-co-ban/danh-muc-thuoc" className="text-sm font-medium text-teal-700 hover:underline">
+        <Link prefetch={false} href="/du-lieu-co-ban/danh-muc-thuoc" className="inline-flex min-h-[44px] items-center text-sm font-medium text-teal-700 hover:underline">
           ← Quay lại danh sách thuốc
         </Link>
       </p>
