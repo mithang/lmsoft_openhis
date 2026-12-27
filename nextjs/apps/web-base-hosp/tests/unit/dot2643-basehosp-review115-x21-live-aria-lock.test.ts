@@ -70,7 +70,7 @@ function tagsOf(src: string, name: string): { tag: string; end: number }[] {
 }
 
 describe('dot-2643 X-21 live-coverage registry 68 route × 2 = 136 lượt', () => {
-  it('registry khớp đúng 68 route page.tsx, mỗi route đủ desktop+mobile chưa ghi nhận', () => {
+  it('registry khớp đúng 68 route page.tsx, 70 ô PASS r154 + 66 ô chờ r155 (dot-2867)', () => {
     const docPath = 'docs/x21-live-coverage.md';
     expect(existsSync(join(appRoot, docPath))).toBe(true);
     const doc = read(docPath);
@@ -87,12 +87,19 @@ describe('dot-2643 X-21 live-coverage registry 68 route × 2 = 136 lượt', () 
       .filter((l) => l.startsWith('| /'))
       .map((l) => l.split('|').map((c) => c.trim()));
     expect(rows.map((r) => r[1]).sort()).toEqual(routes);
+    let passCells = 0;
+    let waitingCells = 0;
     for (const r of rows) {
       // cột: route | title (chứa "| Base HOSP") | họ | desktop | mobile | ghi chú
       expect(r).toHaveLength(9);
-      expect(r[5]).toContain('chưa ghi nhận');
-      expect(r[6]).toContain('chưa ghi nhận');
+      for (const cell of [r[5], r[6]]) {
+        if (cell.includes('PASS r154')) passCells += 1;
+        else if (cell.includes('chờ web-checker r155')) waitingCells += 1;
+        else throw new Error(`ô registry không rõ trạng thái: ${r[1]} ${cell}`);
+      }
     }
+    expect(passCells).toBe(70);
+    expect(waitingCells).toBe(66);
     expect(doc).toContain('136');
     expect(doc).toContain('0 POST');
     expect(doc).toContain('overflow');

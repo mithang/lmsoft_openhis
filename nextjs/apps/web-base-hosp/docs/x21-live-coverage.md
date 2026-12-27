@@ -6,14 +6,16 @@ mobile) = 136 lượt** kiểm sau đăng nhập. Registry này khóa bằng
 (route trong bảng phải khớp đúng `src/app/**/page.tsx` tại base;
 thêm/xóa page mà không cập nhật registry thì test đỏ).
 
-Trạng thái từng lượt ghi trung thực **"chưa ghi nhận theo route
-trong repo"**: các vòng web-check trước kiểm theo họ trang và ghi
-trong report vòng (hidden_files), không đối chiếu được từng
-route/viewport tại base nên không suy diễn thành PASS từng lượt.
-Web-checker điền dần từng ô khi kiểm thật: ngày + BUILD_ID + kết
-quả (PASS/defect) + tên screenshot; chỉ khi 136/136 lượt PASS
-mới đủ một điều kiện promote X-21 (còn Shell aside region do
-parent đóng + kiểm bàn phím/screen-reader theo họ form).
+Trạng thái từng lượt ghi trung thực theo evidence đã đối chiếu
+(dot-2867 review155): **70/136 lượt PASS-evidence r154**
+(35 route × desktop/mobile, BUILD_ID `VZ31vwlTRUXf-H1pyTw_U`,
+2026-12-27, http 200 + title khớp + overflow 0 + ảnh vỡ 0 +
+console 0 + h1 có + screenshot ghi trong ô), **66/136 lượt chờ
+web-checker r155** (33 route còn lại, ghi rõ "chờ web-checker
+r155" từng ô). Tổng 136/136 ô có trạng thái đo được — không phải PASS toàn bộ.
+Chỉ khi 66 lượt còn lại PASS thật mới đủ một điều
+kiện promote X-21 (còn Shell aside region do parent đóng + kiểm
+bàn phím/screen-reader theo họ form).
 
 ## Giao thức kiểm từng lượt (senior tự approve dot-2643)
 
@@ -356,78 +358,103 @@ test dot-2860, FAIL-on-base 7/7). Đây là sửa tĩnh,
 ghi nhận theo route, X-21 giữ PARTIAL tới khi web-checker
 phủ 136/136 + Shell aside (parent) + screen-reader.
 
+## Cập nhật dot-2867 (review155 slice4, đối chiếu evidence r154)
+
+Registry không còn 0/136: đối chiếu `verify-r154-webcheck/
+results.json` + `verify-r154-shots/` (BUILD_ID
+`VZ31vwlTRUXf-H1pyTw_U`, 2026-12-27) theo đúng giao thức từng
+lượt (http 200, title khớp metadata, overflow 0px, ảnh vỡ 0,
+console error 0, h1 có, screenshot desktop+mobile tồn tại):
+36 họ driver = 34 route duy nhất sau login (trùng /to-chuc và
+/thanh-toan/co-so-bao-hiem-y-te) + /login trước login (kèm probe
+invalid aria-invalid/focus) = 35 route × 2 = **70/136 lượt
+PASS-evidence r154**, mỗi ô ghi ngày + BUILD_ID + screenshot.
+Build r154 chưa gồm các slice merge sau đó nên đây là evidence
+của build đó, không suy diễn cho code mới; web-checker r155
+kiểm lại trên build mới cùng 66 lượt còn lại. /forbidden r154
+thăm trước login chỉ render trang đăng nhập nên không tính.
+33 route × 2 = **66/136 lượt chờ web-checker r155** (danh sách
+ở tổng kết cuối registry; gồm 4 route động lấy mã thật từ trang
+cha). Khóa đếm `tests/unit/dot2867-basehosp-review155-x21-
+registry.test.ts` (70 + 66 = 136/136 ô). Defect a11y hẹp sửa
+cùng slice: 2/2 link target="_blank" thêm cảnh báo sr-only
+"(mở tab mới)", link "Mở bản in mẫu" lặp nhãn nay kèm tên/MS
+biểu mẫu trong tên truy cập, 2 link in/XML vùng bấm
+min-h-[44px] (GOV.UK/WCAG 2.4.4, tiền lệ dot-2643). X-21 giữ
+PARTIAL, không tự promote.
+
 ## Registry 68 route
 
 | Route | Title | Họ | Desktop | Mobile | Ghi chú |
 | --- | --- | --- | --- | --- | --- |
-| / | Trang tổng quan | Base HOSP | Trang chủ | chưa ghi nhận | chưa ghi nhận | sau login, biểu đồ + bảng 12 tháng |
-| /chon-co-so | Chọn cơ sở y tế | Base HOSP | Khác | chưa ghi nhận | chưa ghi nhận | sau login |
-| /du-lieu-co-ban/cach-dung-thuoc | Cách dùng thuốc | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
-| /du-lieu-co-ban/chan-doan | Danh mục chẩn đoán | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
-| /du-lieu-co-ban/chung-hau-dong-y | Chứng hậu Đông y | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
-| /du-lieu-co-ban/cua-so-phat-thuoc | Cửa sổ phát thuốc | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
-| /du-lieu-co-ban/dan-toc | Dân tộc | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
-| /du-lieu-co-ban/dang-bao-che | Dạng bào chế thuốc | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
-| /du-lieu-co-ban/danh-muc-thu-phi | Danh mục hạng mục thu phí | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
-| /du-lieu-co-ban/danh-muc-thu-phi/[sfxmCode] | Chi tiết hạng mục thu phí | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | route động — lấy mã thật từ trang danh sách cha, không bịa mã |
-| /du-lieu-co-ban/danh-muc-thuoc | Danh mục thuốc | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
-| /du-lieu-co-ban/danh-muc-thuoc/[ypCode] | Chi tiết thuốc | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | route động — lấy mã thật từ trang danh sách cha, không bịa mã |
-| /du-lieu-co-ban/don-thuoc-dien-tu | Quản lý thuốc đơn điện tử | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
-| /du-lieu-co-ban/don-vi-thuoc | Đơn vị thuốc | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
-| /du-lieu-co-ban/khoa-duoc | Khoa dược | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
-| /du-lieu-co-ban/khoa-duoc/danh-sach-mo | Danh sách khoa dược mở | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
-| /du-lieu-co-ban/loai-khang-sinh | Tra cứu loại kháng sinh | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
-| /du-lieu-co-ban/nha-cung-cap-thuoc | Nhà cung cấp thuốc | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
-| /du-lieu-co-ban/nha-cung-cap-thuoc/[gysCode] | Chi tiết nhà cung cấp | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | route động — lấy mã thật từ trang danh sách cha, không bịa mã |
-| /du-lieu-co-ban/phan-loai-thuoc | Phân loại thuốc | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
-| /du-lieu-co-ban/phuong-thuc-nhap-xuat | Phương thức nhập/xuất thuốc | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
-| /du-lieu-co-ban/quoc-tich | Quốc tịch | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
-| /du-lieu-co-ban/thuoc | Thuốc (danh mục) | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
-| /du-lieu-co-ban/vat-tu | Danh mục vật tư | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
-| /forbidden | 403 — Không có quyền truy cập | Base HOSP | Khác | chưa ghi nhận | chưa ghi nhận | bề mặt 403 — kiểm trạng thái 403 + h1 |
-| /gioi-thieu | Giới thiệu nền tảng | Base HOSP | Khác | chưa ghi nhận | chưa ghi nhận | sau login |
-| /he-thong/bao-cao | Quản lý báo cáo | Base HOSP | Hệ thống | chưa ghi nhận | chưa ghi nhận | sau login |
-| /he-thong/cau-hinh-toan-cuc | Cấu hình toàn cục | Base HOSP | Hệ thống | chưa ghi nhận | chưa ghi nhận | sau login |
-| /he-thong/dang-ky-truy-cap | Đăng ký truy cập | Base HOSP | Hệ thống | chưa ghi nhận | chưa ghi nhận | sau login |
-| /he-thong/thu-vien-chung | Thư viện dùng chung | Base HOSP | Hệ thống | chưa ghi nhận | chưa ghi nhận | sau login |
-| /he-thong/tu-van | Hội chẩn / Tư vấn | Base HOSP | Hệ thống | chưa ghi nhận | chưa ghi nhận | sau login |
-| /login | Đăng nhập | Base HOSP | Khác | chưa ghi nhận | chưa ghi nhận | không cần đăng nhập — kiểm trước khi login |
-| /phuc-hoi/doi-chieu-hang-muc | Đối chiếu hạng mục | Base HOSP | Phục hồi | chưa ghi nhận | chưa ghi nhận | sau login |
-| /phuc-hoi/hang-muc-phi | Hạng mục phí phục hồi | Base HOSP | Phục hồi | chưa ghi nhận | chưa ghi nhận | sau login |
-| /phuc-hoi/phan-loai-phi | Phân loại phí phục hồi | Base HOSP | Phục hồi | chưa ghi nhận | chưa ghi nhận | sau login |
-| /san-pham/don-vi-san-pham | Đơn vị sản phẩm | Base HOSP | Sản phẩm | chưa ghi nhận | chưa ghi nhận | sau login |
-| /san-pham/loai-san-pham | Loại sản phẩm | Base HOSP | Sản phẩm | chưa ghi nhận | chưa ghi nhận | sau login |
-| /san-pham/phuong-thuc-nhap-xuat | Phương thức nhập/xuất | Base HOSP | Sản phẩm | chưa ghi nhận | chưa ghi nhận | sau login |
-| /thanh-toan/co-so-bao-hiem-y-te | Cơ sở dữ liệu BHYT | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
-| /thanh-toan/danh-muc-phan-loai-phi | Danh mục phân loại phí | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
-| /thanh-toan/du-lieu-bao-hiem-y-te | Dữ liệu BHYT | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
-| /thanh-toan/giuong-benh | Giường bệnh | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
-| /thanh-toan/hang-muc-phi | Hạng mục phí | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
-| /thanh-toan/khu-phong | Khu / Buồng bệnh | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
-| /thanh-toan/phan-loai-bao-hiem-nong-nghiep | Phân loại BH nông nghiệp | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
-| /thanh-toan/phan-loai-phi | Phân loại phí (cây) | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
-| /thanh-toan/phan-loai-phi-benh-an | Phân loại phí bệnh án | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
-| /thanh-toan/phong-benh | Phòng bệnh | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
-| /thanh-toan/quan-he-phan-loai-phi | Quan hệ loại phí | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
-| /thanh-toan/quan-he-uy-quyen-thuoc | Quan hệ ủy quyền thuốc | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
-| /thanh-toan/tan-suat-y-lenh | Tần suất y lệnh | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
-| /thanh-toan/uy-quyen-thuoc | Ủy quyền thuốc | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
-| /thong-bao | Thông báo hệ thống | Base HOSP | Khác | chưa ghi nhận | chưa ghi nhận | sau login |
-| /to-chuc | Quản lý tổ chức | Base HOSP | Tổ chức | chưa ghi nhận | chưa ghi nhận | sau login |
-| /to-chuc/chuc-vu | Chức vụ | Base HOSP | Tổ chức | chưa ghi nhận | chưa ghi nhận | sau login |
-| /to-chuc/du-an | Dự án / gói mẫu | Base HOSP | Tổ chức | chưa ghi nhận | chưa ghi nhận | sau login |
-| /to-chuc/khoa-phong | Khoa / Phòng | Base HOSP | Tổ chức | chưa ghi nhận | chưa ghi nhận | sau login |
-| /to-chuc/menu | Menu chức năng | Base HOSP | Tổ chức | chưa ghi nhận | chưa ghi nhận | sau login |
-| /to-chuc/nguoi-dung | Người dùng hệ thống | Base HOSP | Tổ chức | chưa ghi nhận | chưa ghi nhận | sau login |
-| /to-chuc/nguoi-dung/[account] | Chi tiết người dùng | Base HOSP | Tổ chức | chưa ghi nhận | chưa ghi nhận | route động — lấy mã thật từ trang danh sách cha, không bịa mã |
-| /to-chuc/nhan-vien | Nhân viên | Base HOSP | Tổ chức | chưa ghi nhận | chưa ghi nhận | sau login |
-| /to-chuc/nut-chuc-nang | Nút chức năng | Base HOSP | Tổ chức | chưa ghi nhận | chưa ghi nhận | sau login |
-| /to-chuc/phan-quyen | Phân quyền vai trò | Base HOSP | Tổ chức | chưa ghi nhận | chưa ghi nhận | sau login |
-| /to-chuc/to-hop | Tổ hợp (mẫu gộp) | Base HOSP | Tổ chức | chưa ghi nhận | chưa ghi nhận | sau login |
-| /to-chuc/ung-dung | Ứng dụng hệ thống | Base HOSP | Tổ chức | chưa ghi nhận | chưa ghi nhận | sau login |
-| /to-chuc/vai-tro | Vai trò | Base HOSP | Tổ chức | chưa ghi nhận | chưa ghi nhận | sau login |
-| /tu-dien | Quản lý từ điển | Base HOSP | Từ điển | chưa ghi nhận | chưa ghi nhận | sau login |
-| /tu-dien/loai-tu-dien | Loại từ điển | Base HOSP | Từ điển | chưa ghi nhận | chưa ghi nhận | sau login |
+| / | Trang tổng quan | Base HOSP | Trang chủ | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-home-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-home-final-mobile.png | sau login, biểu đồ + bảng 12 tháng |
+| /chon-co-so | Chọn cơ sở y tế | Base HOSP | Khác | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-chon-co-so2722-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-chon-co-so2722-final-mobile.png | sau login |
+| /du-lieu-co-ban/cach-dung-thuoc | Cách dùng thuốc | Base HOSP | Dữ liệu cơ bản | chờ web-checker r155 | chờ web-checker r155 | sau login |
+| /du-lieu-co-ban/chan-doan | Danh mục chẩn đoán | Base HOSP | Dữ liệu cơ bản | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-chan-doan-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-chan-doan-final-mobile.png | sau login |
+| /du-lieu-co-ban/chung-hau-dong-y | Chứng hậu Đông y | Base HOSP | Dữ liệu cơ bản | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-chung-hau2748-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-chung-hau2748-final-mobile.png | sau login |
+| /du-lieu-co-ban/cua-so-phat-thuoc | Cửa sổ phát thuốc | Base HOSP | Dữ liệu cơ bản | chờ web-checker r155 | chờ web-checker r155 | sau login |
+| /du-lieu-co-ban/dan-toc | Dân tộc | Base HOSP | Dữ liệu cơ bản | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-dan-toc-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-dan-toc-final-mobile.png | sau login |
+| /du-lieu-co-ban/dang-bao-che | Dạng bào chế thuốc | Base HOSP | Dữ liệu cơ bản | chờ web-checker r155 | chờ web-checker r155 | sau login |
+| /du-lieu-co-ban/danh-muc-thu-phi | Danh mục hạng mục thu phí | Base HOSP | Dữ liệu cơ bản | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-thu-phi-tra-cuu-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-thu-phi-tra-cuu-final-mobile.png | sau login |
+| /du-lieu-co-ban/danh-muc-thu-phi/[sfxmCode] | Chi tiết hạng mục thu phí | Base HOSP | Dữ liệu cơ bản | chờ web-checker r155 | chờ web-checker r155 | route động — lấy mã thật từ trang danh sách cha, không bịa mã |
+| /du-lieu-co-ban/danh-muc-thuoc | Danh mục thuốc | Base HOSP | Dữ liệu cơ bản | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-thuoc-tra-cuu-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-thuoc-tra-cuu-final-mobile.png | sau login |
+| /du-lieu-co-ban/danh-muc-thuoc/[ypCode] | Chi tiết thuốc | Base HOSP | Dữ liệu cơ bản | chờ web-checker r155 | chờ web-checker r155 | route động — lấy mã thật từ trang danh sách cha, không bịa mã |
+| /du-lieu-co-ban/don-thuoc-dien-tu | Quản lý thuốc đơn điện tử | Base HOSP | Dữ liệu cơ bản | chờ web-checker r155 | chờ web-checker r155 | sau login |
+| /du-lieu-co-ban/don-vi-thuoc | Đơn vị thuốc | Base HOSP | Dữ liệu cơ bản | chờ web-checker r155 | chờ web-checker r155 | sau login |
+| /du-lieu-co-ban/khoa-duoc | Khoa dược | Base HOSP | Dữ liệu cơ bản | chờ web-checker r155 | chờ web-checker r155 | sau login |
+| /du-lieu-co-ban/khoa-duoc/danh-sach-mo | Danh sách khoa dược mở | Base HOSP | Dữ liệu cơ bản | chờ web-checker r155 | chờ web-checker r155 | sau login |
+| /du-lieu-co-ban/loai-khang-sinh | Tra cứu loại kháng sinh | Base HOSP | Dữ liệu cơ bản | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-loai-khang-sinh-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-loai-khang-sinh-final-mobile.png | sau login |
+| /du-lieu-co-ban/nha-cung-cap-thuoc | Nhà cung cấp thuốc | Base HOSP | Dữ liệu cơ bản | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-nha-cung-cap-tra-cuu-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-nha-cung-cap-tra-cuu-final-mobile.png | sau login |
+| /du-lieu-co-ban/nha-cung-cap-thuoc/[gysCode] | Chi tiết nhà cung cấp | Base HOSP | Dữ liệu cơ bản | chờ web-checker r155 | chờ web-checker r155 | route động — lấy mã thật từ trang danh sách cha, không bịa mã |
+| /du-lieu-co-ban/phan-loai-thuoc | Phân loại thuốc | Base HOSP | Dữ liệu cơ bản | chờ web-checker r155 | chờ web-checker r155 | sau login |
+| /du-lieu-co-ban/phuong-thuc-nhap-xuat | Phương thức nhập/xuất thuốc | Base HOSP | Dữ liệu cơ bản | chờ web-checker r155 | chờ web-checker r155 | sau login |
+| /du-lieu-co-ban/quoc-tich | Quốc tịch | Base HOSP | Dữ liệu cơ bản | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-quoc-tich2748-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-quoc-tich2748-final-mobile.png | sau login |
+| /du-lieu-co-ban/thuoc | Thuốc (danh mục) | Base HOSP | Dữ liệu cơ bản | chờ web-checker r155 | chờ web-checker r155 | sau login |
+| /du-lieu-co-ban/vat-tu | Danh mục vật tư | Base HOSP | Dữ liệu cơ bản | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-vat-tu-tra-cuu-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-vat-tu-tra-cuu-final-mobile.png | sau login |
+| /forbidden | 403 — Không có quyền truy cập | Base HOSP | Khác | chờ web-checker r155 | chờ web-checker r155 | bề mặt 403 — r154 thăm trước login chỉ render trang đăng nhập (title Đăng nhập) nên không tính; chờ kiểm 403 thật + h1 |
+| /gioi-thieu | Giới thiệu nền tảng | Base HOSP | Khác | chờ web-checker r155 | chờ web-checker r155 | sau login |
+| /he-thong/bao-cao | Quản lý báo cáo | Base HOSP | Hệ thống | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-bao-cao2741-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-bao-cao2741-final-mobile.png | sau login |
+| /he-thong/cau-hinh-toan-cuc | Cấu hình toàn cục | Base HOSP | Hệ thống | chờ web-checker r155 | chờ web-checker r155 | sau login |
+| /he-thong/dang-ky-truy-cap | Đăng ký truy cập | Base HOSP | Hệ thống | chờ web-checker r155 | chờ web-checker r155 | sau login |
+| /he-thong/thu-vien-chung | Thư viện dùng chung | Base HOSP | Hệ thống | chờ web-checker r155 | chờ web-checker r155 | sau login |
+| /he-thong/tu-van | Hội chẩn / Tư vấn | Base HOSP | Hệ thống | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-tu-van2741-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-tu-van2741-final-mobile.png | sau login |
+| /login | Đăng nhập | Base HOSP | Khác | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-login-pre-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-login-pre-mobile.png | không cần đăng nhập — kiểm trước khi login |
+| /phuc-hoi/doi-chieu-hang-muc | Đối chiếu hạng mục | Base HOSP | Phục hồi | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-doi-chieu-hang-muc2754-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-doi-chieu-hang-muc2754-final-mobile.png | sau login |
+| /phuc-hoi/hang-muc-phi | Hạng mục phí phục hồi | Base HOSP | Phục hồi | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-hang-muc-phi2754-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-hang-muc-phi2754-final-mobile.png | sau login |
+| /phuc-hoi/phan-loai-phi | Phân loại phí phục hồi | Base HOSP | Phục hồi | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-phan-loai-phi2748-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-phan-loai-phi2748-final-mobile.png | sau login |
+| /san-pham/don-vi-san-pham | Đơn vị sản phẩm | Base HOSP | Sản phẩm | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-don-vi-san-pham2735-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-don-vi-san-pham2735-final-mobile.png | sau login |
+| /san-pham/loai-san-pham | Loại sản phẩm | Base HOSP | Sản phẩm | chờ web-checker r155 | chờ web-checker r155 | sau login |
+| /san-pham/phuong-thuc-nhap-xuat | Phương thức nhập/xuất | Base HOSP | Sản phẩm | chờ web-checker r155 | chờ web-checker r155 | sau login |
+| /thanh-toan/co-so-bao-hiem-y-te | Cơ sở dữ liệu BHYT | Base HOSP | Thanh toán | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-gzyb2705-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-gzyb2705-final-mobile.png | sau login |
+| /thanh-toan/danh-muc-phan-loai-phi | Danh mục phân loại phí | Base HOSP | Thanh toán | chờ web-checker r155 | chờ web-checker r155 | sau login |
+| /thanh-toan/du-lieu-bao-hiem-y-te | Dữ liệu BHYT | Base HOSP | Thanh toán | chờ web-checker r155 | chờ web-checker r155 | sau login |
+| /thanh-toan/giuong-benh | Giường bệnh | Base HOSP | Thanh toán | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-giuong-benh-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-giuong-benh-final-mobile.png | sau login |
+| /thanh-toan/hang-muc-phi | Hạng mục phí | Base HOSP | Thanh toán | chờ web-checker r155 | chờ web-checker r155 | sau login |
+| /thanh-toan/khu-phong | Khu / Buồng bệnh | Base HOSP | Thanh toán | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-khu-phong2735-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-khu-phong2735-final-mobile.png | sau login |
+| /thanh-toan/phan-loai-bao-hiem-nong-nghiep | Phân loại BH nông nghiệp | Base HOSP | Thanh toán | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-bh-nong-nghiep2735-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-bh-nong-nghiep2735-final-mobile.png | sau login |
+| /thanh-toan/phan-loai-phi | Phân loại phí (cây) | Base HOSP | Thanh toán | chờ web-checker r155 | chờ web-checker r155 | sau login |
+| /thanh-toan/phan-loai-phi-benh-an | Phân loại phí bệnh án | Base HOSP | Thanh toán | chờ web-checker r155 | chờ web-checker r155 | sau login |
+| /thanh-toan/phong-benh | Phòng bệnh | Base HOSP | Thanh toán | chờ web-checker r155 | chờ web-checker r155 | sau login |
+| /thanh-toan/quan-he-phan-loai-phi | Quan hệ loại phí | Base HOSP | Thanh toán | chờ web-checker r155 | chờ web-checker r155 | sau login |
+| /thanh-toan/quan-he-uy-quyen-thuoc | Quan hệ ủy quyền thuốc | Base HOSP | Thanh toán | chờ web-checker r155 | chờ web-checker r155 | sau login |
+| /thanh-toan/tan-suat-y-lenh | Tần suất y lệnh | Base HOSP | Thanh toán | chờ web-checker r155 | chờ web-checker r155 | sau login |
+| /thanh-toan/uy-quyen-thuoc | Ủy quyền thuốc | Base HOSP | Thanh toán | chờ web-checker r155 | chờ web-checker r155 | sau login |
+| /thong-bao | Thông báo hệ thống | Base HOSP | Khác | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-thong-bao2730-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-thong-bao2730-final-mobile.png | sau login |
+| /to-chuc | Quản lý tổ chức | Base HOSP | Tổ chức | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-orglookup2705-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-orglookup2705-final-mobile.png | sau login |
+| /to-chuc/chuc-vu | Chức vụ | Base HOSP | Tổ chức | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-chuc-vu2722-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-chuc-vu2722-final-mobile.png | sau login |
+| /to-chuc/du-an | Dự án / gói mẫu | Base HOSP | Tổ chức | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-du-an2698-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-du-an2698-final-mobile.png | sau login |
+| /to-chuc/khoa-phong | Khoa / Phòng | Base HOSP | Tổ chức | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-khoa-phong2698-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-khoa-phong2698-final-mobile.png | sau login |
+| /to-chuc/menu | Menu chức năng | Base HOSP | Tổ chức | chờ web-checker r155 | chờ web-checker r155 | sau login |
+| /to-chuc/nguoi-dung | Người dùng hệ thống | Base HOSP | Tổ chức | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-nguoi-dung2698-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-nguoi-dung2698-final-mobile.png | sau login |
+| /to-chuc/nguoi-dung/[account] | Chi tiết người dùng | Base HOSP | Tổ chức | chờ web-checker r155 | chờ web-checker r155 | route động — lấy mã thật từ trang danh sách cha, không bịa mã |
+| /to-chuc/nhan-vien | Nhân viên | Base HOSP | Tổ chức | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-nhan-vien2698-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-nhan-vien2698-final-mobile.png | sau login |
+| /to-chuc/nut-chuc-nang | Nút chức năng | Base HOSP | Tổ chức | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-nut-chuc-nang2730-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-nut-chuc-nang2730-final-mobile.png | sau login |
+| /to-chuc/phan-quyen | Phân quyền vai trò | Base HOSP | Tổ chức | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-phan-quyen2698-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-phan-quyen2698-final-mobile.png | sau login |
+| /to-chuc/to-hop | Tổ hợp (mẫu gộp) | Base HOSP | Tổ chức | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-to-hop2705-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-to-hop2705-final-mobile.png | sau login |
+| /to-chuc/ung-dung | Ứng dụng hệ thống | Base HOSP | Tổ chức | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-ung-dung2698-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-ung-dung2698-final-mobile.png | sau login |
+| /to-chuc/vai-tro | Vai trò | Base HOSP | Tổ chức | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-vai-tro-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-vai-tro-final-mobile.png | sau login |
+| /tu-dien | Quản lý từ điển | Base HOSP | Từ điển | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-tu-dien-final-desktop.png | PASS r154 2026-12-27 BUILD_ID VZ31vwlTRUXf-H1pyTw_U next-tu-dien-final-mobile.png | sau login |
+| /tu-dien/loai-tu-dien | Loại từ điển | Base HOSP | Từ điển | chờ web-checker r155 | chờ web-checker r155 | sau login |
 
 ## Cập nhật dot-2731 (review133 slice5, tĩnh — không tính lượt live)
 
@@ -438,6 +465,16 @@ landmark/controls/focus-return, 3 Detail announcer thường trực
 vẫn 0/136 đã ghi nhận theo route, X-21 giữ PARTIAL tới khi
 web-checker phủ 136/136 + Shell aside (parent) + screen-reader.
 
-Tổng: 68 route, 136 lượt (68 desktop + 68 mobile), đã ghi nhận
-theo route trong repo: 0/136 tại dot-2643. X-21 giữ PARTIAL tới
-khi web-checker phủ 136/136 + Shell aside (parent) + screen-reader.
+Tổng: 68 route, 136 lượt (68 desktop + 68 mobile) — 70/136
+PASS-evidence r154 (35 route) + 66/136 chờ web-checker r155
+(33 route: cach-dung-thuoc, cua-so-phat-thuoc, dang-bao-che,
+4 route động chi tiết, don-thuoc-dien-tu, don-vi-thuoc,
+khoa-duoc + danh-sach-mo, phan-loai-thuoc,
+phuong-thuc-nhap-xuat, thuoc, forbidden, gioi-thieu,
+cau-hinh-toan-cuc, dang-ky-truy-cap, thu-vien-chung,
+loai-san-pham, san-pham/phuong-thuc-nhap-xuat,
+danh-muc-phan-loai-phi, du-lieu-bao-hiem-y-te, hang-muc-phi,
+phan-loai-phi, phan-loai-phi-benh-an, phong-benh,
+quan-he-phan-loai-phi, quan-he-uy-quyen-thuoc, tan-suat-y-lenh,
+uy-quyen-thuoc, menu, loai-tu-dien). X-21 giữ PARTIAL tới khi
+66 lượt còn lại PASS thật + Shell aside (parent) + screen-reader.
