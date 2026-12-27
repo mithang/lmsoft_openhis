@@ -139,18 +139,132 @@ export function checkSameOrigin(headers: Headers): CsrfVerdict {
  * theo separator) + bidi/format + \p{C} tổng quát còn sót —
  * pathname giả mạo được dòng audit là trái mục đích ghi vết.
  */
+/**
+ * dot-2899 (r159 X-23): pathname audit không echo PII/secret
+ * client khai trong path — segment động đã biết thành template
+ * ([account] là định danh người dùng, [sfxmCode]/[ypCode] mã
+ * danh mục), segment dạng CCCD/SĐT (>=9 chữ số)/email/JWT/token
+ * dài (>=32 ký tự base64url có cả chữ+số) thành [redacted].
+ * Route tĩnh giữ nguyên để chẩn đoán endpoint bị probe.
+ */
+const DYNAMIC_AUDIT_SEGMENTS: Record<string, string> = {
+  '/api/nguoi-dung': '[account]',
+  '/api/danh-muc/thu-phi': '[sfxmCode]',
+  '/api/danh-muc/thuoc': '[ypCode]',
+};
+
+function redactAuditSegment(segment: string, prefix: string): string {
+  const dynamic = DYNAMIC_AUDIT_SEGMENTS[prefix];
+  if (dynamic && segment) return dynamic;
+  if (
+    /^\+?\d{9,}$/.test(segment) ||
+    /^%2b\d{9,}$/i.test(segment) ||
+    segment.includes('@') ||
+    /%40/i.test(segment) ||
+    /^[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}$/.test(segment) ||
+    (segment.length >= 32 &&
+      /^[A-Za-z0-9_-]+$/.test(segment) &&
+      /\d/.test(segment) &&
+      /[A-Za-z]/.test(segment))
+  ) {
+    return '[redacted]';
+  }
+  return segment;
+}
+
 function cleanAuditPath(pathname: string): string {
+  const segments = pathname.split('/');
+  const redacted = segments
+    .map((segment, i) =>
+      redactAuditSegment(segment, segments.slice(0, i).join('/')),
+    )
+    .join('/');
   // dot-2892: cắt theo code point — slice UTF-16 cắt đôi
   // surrogate pair ở biên 200 thành lone surrogate trong log.
-  return [...pathname.replace(/[\u2028\u2029\p{C}]/gu, '')]
+  return [...redacted.replace(/[\u2028\u2029\p{C}]/gu, '')]
     .slice(0, 200)
     .join('');
+}
+
+/** dot-2899: method/reason whitelist — U+2028/control không sống trong dòng JSON. */
+function cleanAuditMethod(method: string): string {
+  const upper = method.toUpperCase();
+  return /^[A-Z]{1,16}$/.test(upper) ? upper : 'OTHER';
+}
+
+function cleanAuditReason(reason: string): string {
+  return /^[a-z0-9-]{1,64}$/.test(reason) ? reason : 'unknown';
+}
+
+/**
+ * dot-2899 (r159 X-23): validate IP chặt edge-safe (không
+ * node:net cho middleware) tương đương isIP của
+ * resolveWebClientIp — trước đây regex ký tự cho "999.999.999.999"/
+ * "::::"/"deadbeef" vào trường ip audit. Zone id %eth0 bị từ
+ * chối (không echo tên interface; isIP node nhận nhưng audit
+ * không cần). IPv4 không leading-zero, IPv6 :: tối đa một lần,
+ * đuôi IPv4 nhúng tính 2 nhóm.
+ */
+export function isValidAuditIp(value: string): boolean {
+  if (!value || value.length > 45 || value.includes('%')) return false;
+  const ipv4 = (text: string): boolean => {
+    const parts = text.split('.');
+    return (
+      parts.length === 4 &&
+      parts.every(
+        (part) =>
+          /^\d{1,3}$/.test(part) &&
+          (part === '0' || !part.startsWith('0')) &&
+          Number(part) <= 255,
+      )
+    );
+  };
+  if (!value.includes(':')) return ipv4(value);
+  const halves = value.split('::');
+  if (halves.length > 2) return false;
+  const groups = (text: string): number | null => {
+    if (text === '') return 0;
+    const parts = text.split(':');
+    let count = 0;
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i];
+      if (part.includes('.')) {
+        if (i !== parts.length - 1 || !ipv4(part)) return null;
+        count += 2;
+      } else if (/^[0-9a-fA-F]{1,4}$/.test(part)) {
+        count += 1;
+      } else {
+        return null;
+      }
+    }
+    return count;
+  };
+  const head = groups(halves[0]);
+  if (head === null) return false;
+  if (halves.length === 1) return head === 8;
+  const tail = groups(halves[1]);
+  return tail !== null && head + tail < 8;
+}
+
+/**
+ * IP nguồn audit: hop đầu X-Forwarded-For hợp lệ, không thì
+ * x-real-ip hợp lệ, không thì rỗng — cùng thứ tự/fallback
+ * resolveWebClientIp (lib/client-ip) mà authz-audit dùng qua
+ * base-bff. Chỉ chẩn đoán, không căn cứ auth (XFF giả được khi
+ * không có proxy tin cậy).
+ */
+export function auditClientIp(headers: Headers): string {
+  const forwarded = headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? '';
+  if (isValidAuditIp(forwarded)) return forwarded;
+  const realIp = headers.get('x-real-ip')?.trim() ?? '';
+  return isValidAuditIp(realIp) ? realIp : '';
 }
 
 export function auditCsrfForbidden(
   method: string,
   pathname: string,
   reason: string,
+  headers?: Headers,
 ): void {
   // Audit stdout có chủ đích (mẫu authz-audit) — không phải log debug.
   // eslint-disable-next-line no-console
@@ -158,9 +272,13 @@ export function auditCsrfForbidden(
     JSON.stringify({
       type: 'csrf_audit',
       ts: new Date().toISOString(),
-      method: method.toUpperCase().slice(0, 16),
+      method: cleanAuditMethod(method),
       pathname: cleanAuditPath(pathname),
-      reason,
+      reason: cleanAuditReason(reason),
+      // dot-2899: csrf_audit trước đây thiếu IP nguồn trong khi
+      // write_audit/authz_audit đều có — chặn nguồn lạ là sự
+      // kiện cần truy nguồn nhất.
+      ip: headers ? auditClientIp(headers) : '',
     }),
   );
 }
@@ -173,26 +291,15 @@ export function auditCsrfForbidden(
  * không cookie, trong khi CSRF 403 cùng lớp đã có csrf_audit
  * (dot-2869). Ghi 1 dòng write_audit như csrf_audit: chỉ
  * ts/method/pathname đã làm sạch/IP hop đầu, KHÔNG echo
- * Origin/Referer/Host/cookie. IP: hop đầu X-Forwarded-For rồi
- * x-real-ip như resolveWebClientIp (lib/client-ip dùng
- * node:net, không edge-safe cho middleware) — chỉ nhận dạng
- * IP (số/hex/./:) dài <=45, rác thì rỗng, không echo header
- * thô; IP này chỉ chẩn đoán, không căn cứ auth (XFF giả được
- * khi không có proxy tin cậy, như authz-audit hiện có).
+ * Origin/Referer/Host/cookie. dot-2899: IP validate chặt
+ * edge-safe + fallback x-real-ip qua auditClientIp (trước đây
+ * regex ký tự nhận IP giả và XFF rác chặn mất x-real-ip thật).
  */
 export function auditWriteDenied401(
   method: string,
   pathname: string,
   headers: Headers,
 ): void {
-  const candidate =
-    headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    headers.get('x-real-ip')?.trim() ||
-    '';
-  const ip =
-    candidate.length <= 45 && /^[0-9a-fA-F:.]+$/.test(candidate)
-      ? candidate
-      : '';
   // Audit stdout có chủ đích (mẫu csrf_audit) — không phải log debug.
   // eslint-disable-next-line no-console
   console.info(
@@ -200,9 +307,9 @@ export function auditWriteDenied401(
       type: 'write_audit',
       ts: new Date().toISOString(),
       outcome: 'denied_401_no_cookie',
-      method: method.toUpperCase().slice(0, 16),
+      method: cleanAuditMethod(method),
       pathname: cleanAuditPath(pathname),
-      ip,
+      ip: auditClientIp(headers),
     }),
   );
 }

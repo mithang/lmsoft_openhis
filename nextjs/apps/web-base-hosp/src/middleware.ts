@@ -148,7 +148,8 @@ export function middleware(req: NextRequest) {
     if (!verdict.ok) {
       // dot-2869 (r155 X-23): để vết audit cho ghi bị chặn nguồn
       // lạ (không echo header/cookie — xem lib/csrf).
-      auditCsrfForbidden(req.method, pathname, verdict.reason);
+      // dot-2899: kèm IP nguồn validate chặt như write_audit 401.
+      auditCsrfForbidden(req.method, pathname, verdict.reason, req.headers);
       return NextResponse.json(
         {
           ok: false,
