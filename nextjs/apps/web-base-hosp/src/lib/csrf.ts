@@ -62,7 +62,27 @@ function targetHost(headers: Headers): string | null {
   // Host hợp lệ: hostname/IP[:cổng] hoặc [IPv6][:cổng]; ký tự lạ
   // (khoảng trắng, /, @, điều khiển) là header hỏng/giả -> fail-closed.
   if (!host || /[\s/@\\]/.test(host)) return null;
-  return host;
+  // dot-2886 (r157 X-22/X-23): proxy đặt XFH không cổng +
+  // X-Forwarded-Port 8443 thì Origin thật :8443 từng mismatch
+  // chặn oan mọi ghi (cùng họ default-port dot-2869). Chỉ ghép
+  // XFP khi XFH có giá trị và chưa mang cổng (XFH đã có cổng
+  // thì không ghép tránh hai nguồn cổng; không XFH thì Host
+  // quyết, XFP không xét). Phần tử đầu như XFH khi proxy chain;
+  // XFP trống coi như vắng, port không phải số 1-65535 là
+  // header hỏng -> fail-closed missing-host. Chuẩn hóa cổng
+  // mặc định dot-2869 áp sau khi ghép ở checkSameOrigin.
+  if (!forwarded) return host;
+  const hasPort = host.startsWith('[')
+    ? host.includes(']:')
+    : host.includes(':');
+  if (hasPort) return host;
+  const forwardedPort = headers.get('x-forwarded-port');
+  if (forwardedPort === null || forwardedPort.trim() === '') return host;
+  const portText = forwardedPort.split(',')[0]?.trim() ?? '';
+  if (!/^\d+$/.test(portText)) return null;
+  const port = Number(portText);
+  if (port < 1 || port > 65535) return null;
+  return `${host}:${port}`;
 }
 
 export function checkSameOrigin(headers: Headers): CsrfVerdict {
@@ -115,6 +135,9 @@ export function checkSameOrigin(headers: Headers): CsrfVerdict {
  * chỉ ts/method/pathname/reason, KHÔNG echo Origin/Referer/Host/
  * cookie client khai. Pathname do client kiểm soát nên gỡ ký tự
  * điều khiển + cắt 200 ký tự chống log injection/phình log.
+ * dot-2886 (r157): gỡ thêm U+2028/U+2029 (log parser tách dòng
+ * theo separator) + bidi/format + \p{C} tổng quát còn sót —
+ * pathname giả mạo được dòng audit là trái mục đích ghi vết.
  */
 export function auditCsrfForbidden(
   method: string,
@@ -122,8 +145,7 @@ export function auditCsrfForbidden(
   reason: string,
 ): void {
   const cleanPath = pathname
-    // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .replace(/[\u2028\u2029\p{C}]/gu, '')
     .slice(0, 200);
   // Audit stdout có chủ đích (mẫu authz-audit) — không phải log debug.
   // eslint-disable-next-line no-console
