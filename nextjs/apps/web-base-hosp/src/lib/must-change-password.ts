@@ -1,0 +1,89 @@
+import type { OperatorModel } from '@his-next/shared-types';
+import { SESSION_COOKIE, SSO_COOKIE } from './cookies';
+import {
+  persistSessionRecord,
+  updateSessionOperator,
+} from './session';
+import type { SessionResolution } from './session-adopt';
+import { clearSsoMustChangePassword } from './sso-adopt';
+
+/**
+ * dot-2865 (review155 X-26, decisions-vn-group34 mục 2): phiên hạn
+ * chế buộc đổi mật khẩu sau khi quản trị đặt lại mật khẩu tạm.
+ * Nguồn thật là cột DB Sys_UserLogOn.MustChangePassword; cờ đi theo
+ * operator (CheckPwd login trực tiếp / OperatorModel Redis SSO khi
+ * adopt) vào session BFF. OperatorModelSchema dùng chung chưa khai
+ * field này (passthrough giữ nguyên) nên đọc/ghi qua helper này
+ * thay vì sửa package dùng chung 11 portal — chỉ đúng boolean true
+ * mới là cờ bật, rác/thiếu = không ép (không khóa oan phiên cũ
+ * trước deploy).
+ */
+
+export const MUST_CHANGE_PASSWORD_KIND = 'MUST_CHANGE_PASSWORD';
+export const MUST_CHANGE_PASSWORD_ERROR =
+  'Tài khoản đang dùng mật khẩu tạm do quản trị đặt lại. Vui lòng đổi mật khẩu cá nhân trước khi tiếp tục.';
+export const MUST_CHANGE_PASSWORD_PATH = '/doi-mat-khau';
+
+type OperatorWithFlag = OperatorModel & { mustChangePassword?: unknown };
+
+export function operatorMustChangePassword(
+  operator: OperatorModel | null | undefined,
+): boolean {
+  return (operator as OperatorWithFlag | null | undefined)?.mustChangePassword === true;
+}
+
+export function withMustChangePassword(
+  operator: OperatorModel,
+  mustChangePassword: boolean,
+): OperatorModel {
+  return { ...operator, mustChangePassword } as OperatorModel;
+}
+
+/**
+ * Ack HOSP.API {result:{message,mustChangeEnforced}} (dot-2865):
+ * chỉ true tường minh mới là cờ đã ép thật trong DB; thiếu ack
+ * (backend cũ/chưa chạy DDL) = false trung thực, UI dặn đổi ngay
+ * thay vì trình bày hệ thống đã ép.
+ */
+export function ackMustChangeEnforced(data: unknown): boolean {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+  const record = data as Record<string, unknown>;
+  if (record.mustChangeEnforced === true) return true;
+  const result = record.result;
+  return Boolean(
+    result &&
+      typeof result === 'object' &&
+      !Array.isArray(result) &&
+      (result as Record<string, unknown>).mustChangeEnforced === true,
+  );
+}
+
+type CookieReader = {
+  cookies?: { get(name: string): { value: string } | undefined };
+};
+
+/**
+ * Tự đổi mật khẩu thành công (DB đã xóa cờ): xóa cờ ở session BFF
+ * hiện hành (đúng record vừa adopt qua resolution.sessionId, không
+ * theo cookie cũ đã chết) + bản operator SSO Redis (compare-and-set
+ * trong sso-adopt, không hồi sinh phiên SIDELINED). Không kéo dài
+ * grace SSO (preserveSsoMarks). Trả true khi session BFF đã xóa cờ.
+ */
+export async function clearMustChangeSession(
+  req: CookieReader,
+  resolution: SessionResolution,
+): Promise<boolean> {
+  const sessionId =
+    resolution.sessionId ?? req.cookies?.get(SESSION_COOKIE)?.value;
+  const cleared = updateSessionOperator(
+    sessionId,
+    withMustChangePassword(resolution.operator, false),
+    { preserveSsoMarks: true },
+  );
+  if (cleared) await persistSessionRecord(sessionId);
+  const ssoToken = req.cookies?.get(SSO_COOKIE)?.value;
+  if (ssoToken?.trim()) {
+    await clearSsoMustChangePassword(ssoToken).catch(() => false);
+  }
+  return cleared;
+}

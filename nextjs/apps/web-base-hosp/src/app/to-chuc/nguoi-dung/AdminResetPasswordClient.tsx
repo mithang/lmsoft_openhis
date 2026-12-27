@@ -11,10 +11,10 @@ import { fetchUserOptions, type UserOption } from './user-relations';
  * Chọn tài khoản đích từ User_GetGridJson (records = tổng thật),
  * sinh mật khẩu tạm ngẫu nhiên hiển thị 1 lần để bàn giao (không
  * lưu trữ/log), gửi đúng {keyValue, userPassword} qua /api/base.
- * Must-change: backend chưa có cột/cờ ép đổi mật khẩu lần đăng
- * nhập kế (BFF trả mustChangeEnforced=false) — UI dặn rõ người
- * dùng phải đổi mật khẩu ngay ở mục Đổi mật khẩu cá nhân, không
- * trình bày là hệ thống đã ép. Nhãn Tổng kèm phạm vi: phiên cơ
+ * Must-change dot-2865: backend đặt cờ MustChangePassword, BFF
+ * trả mustChangeEnforced theo ack DB — true thì UI báo hệ thống
+ * sẽ buộc đổi ở lần đăng nhập kế, false (chưa DDL/backend cũ) thì
+ * dặn đổi ngay, không trình bày là đã ép. Nhãn Tổng kèm phạm vi: phiên cơ
  * sở cấp cao nhất gồm mọi tài khoản trừ admin, kể cả chưa gắn
  * nhân viên (12 = 9 gắn nhân viên + 3 chưa gắn, dot-2844); phiên
  * cơ sở con chỉ gồm người dùng gắn nhân viên thuộc cơ sở đó (9).
@@ -167,9 +167,11 @@ export function AdminResetPasswordClient() {
         );
       }
       setNotice(
-        json.mustChangePassword === true && json.mustChangeEnforced === false
-          ? `Đã đặt lại mật khẩu cho ${target.account || target.name}. Bàn giao mật khẩu tạm qua kênh an toàn và dặn người dùng đổi mật khẩu ngay ở mục Đổi mật khẩu cá nhân khi đăng nhập — hệ thống gốc chưa ép đổi tự động.`
-          : `Đã đặt lại mật khẩu cho ${target.account || target.name}. Dặn người dùng đổi mật khẩu ngay khi đăng nhập.`,
+        json.mustChangePassword === true && json.mustChangeEnforced === true
+          ? `Đã đặt lại mật khẩu cho ${target.account || target.name}. Bàn giao mật khẩu tạm qua kênh an toàn — hệ thống sẽ buộc đổi mật khẩu ở lần đăng nhập kế, các chức năng khác bị khóa tới khi đổi xong.`
+          : json.mustChangePassword === true && json.mustChangeEnforced === false
+            ? `Đã đặt lại mật khẩu cho ${target.account || target.name}. Bàn giao mật khẩu tạm qua kênh an toàn và dặn người dùng đổi mật khẩu ngay ở mục Đổi mật khẩu cá nhân khi đăng nhập — máy chủ chưa bật cơ chế ép đổi tự động.`
+            : `Đã đặt lại mật khẩu cho ${target.account || target.name}. Dặn người dùng đổi mật khẩu ngay khi đăng nhập.`,
       );
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Đặt lại mật khẩu thất bại'));
@@ -200,9 +202,9 @@ export function AdminResetPasswordClient() {
       </h2>
       <p className="mt-1 text-sm text-slate-600">
         Chỉ quản trị viên mới đặt lại được (máy chủ kiểm tra và ghi nhật ký). Mật khẩu
-        tạm sinh ngẫu nhiên, chỉ hiển thị tại đây để bàn giao — không lưu lại. Người
-        dùng phải đổi mật khẩu ngay khi đăng nhập lần kế ở mục Đổi mật khẩu cá nhân;
-        hệ thống gốc chưa có cơ chế ép đổi tự động.
+        tạm sinh ngẫu nhiên, chỉ hiển thị tại đây để bàn giao — không lưu lại. Hệ
+        thống sẽ buộc đổi mật khẩu ở lần đăng nhập kế (phiên hạn chế chỉ đổi mật
+        khẩu/đăng xuất) khi máy chủ đã bật cơ chế ép đổi.
       </p>
 
       <div className="mt-4 grid gap-3">

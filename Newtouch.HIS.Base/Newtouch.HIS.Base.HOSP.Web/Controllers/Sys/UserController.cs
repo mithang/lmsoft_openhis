@@ -345,7 +345,8 @@ namespace Newtouch.HIS.Base.HOSP.Web.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult SubmitPersonalPassword(string newpwd)
         {
-            _sysUserDmnService.RevisePassword(newpwd, this.UserIdentity.UserId);
+            // dot-2865 (X-26): tự đổi cá nhân xóa cờ must-change.
+            _sysUserDmnService.ChangePersonalPassword(newpwd, this.UserIdentity.UserId);
             return Success("Đặt lại mật khẩu thành công.");
         }
 

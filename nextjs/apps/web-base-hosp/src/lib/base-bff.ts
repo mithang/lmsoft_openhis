@@ -10,6 +10,13 @@ import {
   resolveUserRootFlag,
 } from './authority';
 import { validateRevisePasswordPayload } from './admin-password-reset';
+import {
+  MUST_CHANGE_PASSWORD_ERROR,
+  MUST_CHANGE_PASSWORD_KIND,
+  ackMustChangeEnforced,
+  clearMustChangeSession,
+  operatorMustChangePassword,
+} from './must-change-password';
 import { auditAuthzEvent } from './authz-audit';
 import {
   FAKE_ROOT_AUTH_ACTIONS,
@@ -495,6 +502,42 @@ async function dispatchInner(
       ),
     );
   }
+  // dot-2865 (review155 X-26, decisions mục 2): phiên hạn chế
+  // must-change — tài khoản đang dùng mật khẩu tạm admin đặt lại
+  // (cờ DB Sys_UserLogOn.MustChangePassword đi theo operator) chỉ
+  // được tự đổi mật khẩu cá nhân qua dispatch này (đăng xuất/session
+  // ở auth route riêng); mọi action đọc/ghi khác, kể cả A346 reset
+  // người khác của chính admin đang bị cờ, chặn 403 trước
+  // validator/upstream. Action nhạy cảm bị chặn vẫn audit denied.
+  if (
+    operatorMustChangePassword(operator) &&
+    action !== 'User_SubmitPersonalPassword'
+  ) {
+    const sensitive = canonicalSensitiveAction(action);
+    if (sensitive) {
+      auditAuthzEvent({
+        action: sensitive,
+        outcome: 'denied_403',
+        actorUserId: operator.userId ?? '',
+        actorAccount: operator.userCode ?? '',
+        organizeId: ctx.organizeId,
+        ip: resolveWebClientIp(req.headers),
+      });
+    }
+    return applySessionCookie(
+      req,
+      resolution,
+      NextResponse.json(
+        {
+          ok: false,
+          kind: MUST_CHANGE_PASSWORD_KIND,
+          mustChangePassword: true,
+          error: MUST_CHANGE_PASSWORD_ERROR,
+        },
+        { status: 403 },
+      ),
+    );
+  }
   // dot-2764 (review139 A346, decisions-vn-group34 mục 2): đặt
   // lại mật khẩu người khác mở cho admin bộ ba qua BFF (trước
   // đây BLOCKED cứng dot-2491/2599 vì chưa có quyết định tiêu
@@ -594,15 +637,17 @@ async function dispatchInner(
         'ack',
       );
       auditAuthzEvent({ ...auditBase, outcome: 'allowed_success' });
-      // dot-2854 (X-26 must-change): backend chưa có cột/cờ ép
-      // đổi mật khẩu lần đăng nhập kế — trả tín hiệu tường minh
-      // để UI dặn bàn giao + đổi ngay, không ngầm hiểu đã ép.
+      // dot-2865 (X-26 must-change): domain đặt cờ
+      // MustChangePassword=1 cùng UPDATE mật khẩu tạm; ack backend
+      // cho biết cờ đã ép thật (đã chạy DDL) hay chưa — thiếu ack
+      // (backend cũ/chưa DDL) giữ false trung thực như dot-2854,
+      // UI dặn đổi ngay thay vì trình bày hệ thống đã ép.
       return reply(200, {
         ok: true,
         data,
         count: baseResultCount(data),
         mustChangePassword: true,
-        mustChangeEnforced: false,
+        mustChangeEnforced: ackMustChangeEnforced(data),
       });
     } catch (e) {
       auditAuthzEvent({ ...auditBase, outcome: 'upstream_502' });
@@ -2942,6 +2987,12 @@ async function dispatchInner(
       }
     }
     const data = await callBase(action, payload, callCtx, kind);
+    // dot-2865 (X-26): tự đổi mật khẩu qua /api/base thành công đã
+    // xóa cờ DB — xóa cờ session BFF + operator SSO Redis để phiên
+    // hết hạn chế ngay, không chờ login lại.
+    if (action === 'User_SubmitPersonalPassword') {
+      await clearMustChangeSession(req, resolution);
+    }
     return clearStaffExportCookie(
       applySessionCookie(
         req,

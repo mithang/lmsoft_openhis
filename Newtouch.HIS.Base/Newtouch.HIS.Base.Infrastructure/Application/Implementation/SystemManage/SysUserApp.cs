@@ -129,11 +129,13 @@ namespace Newtouch.HIS.Application.Implementation
             {
                 throw new Exception();
             }
+            // dot-2865 (X-26): quản trị đặt lại qua Web MVC cũng
+            // đặt cờ MustChangePassword=1 như đường HOSP.API —
+            // ủy quyền hash + cờ cho domain (guard cột thiếu ở đó),
+            // giữ nguyên ghi UserPwdPlaintext như hành vi cũ.
+            _sysUserDmnService.RevisePassword(userPassword, keyValue);
 			userLogOnEntity.UserPwdPlaintext = userPassword;
-			userLogOnEntity.UserSecretkey = Md5.md5(Comm.CreateNo(), 16).ToLower();
-            userLogOnEntity.UserPassword = Md5.md5(DESEncrypt.Encrypt(Md5.md5(userPassword, 32).ToLower(), userLogOnEntity.UserSecretkey).ToLower(), 32).ToLower();
-
-            _sysUserLogOnRepository.Update(userLogOnEntity, dstnFieldNameList: new[] { "UserPassword", "UserSecretkey", "UserPwdPlaintext" });
+            _sysUserLogOnRepository.Update(userLogOnEntity, dstnFieldNameList: new[] { "UserPwdPlaintext" });
         }
 
         /// <summary>

@@ -145,6 +145,10 @@ export function normalizeOperator(raw: unknown): OperatorModel | null {
     token: asStr(o['token']),
     access_token: asStr(o['access_token']),
     needChooseOrgFlag: asBool(o['NeedChooseOrgFlag']),
+    // dot-2865 (X-26): cờ phiên hạn chế buộc đổi mật khẩu từ
+    // OperatorModel.MustChangePassword; sai kiểu -> malformed
+    // fail-closed như các cờ quyền (không đoán 'true'/1).
+    mustChangePassword: asBool(o['MustChangePassword']),
   };
   if (malformed) return null;
   const parsed = OperatorModelSchema.safeParse(candidate);
@@ -218,4 +222,64 @@ export async function validateSsoToken(
   }
   if (confirm !== raw) return null;
   return operator;
+}
+
+type RedisClearClient = Pick<Redis, 'get' | 'eval'>;
+
+/**
+ * dot-2865 (X-26): tự đổi mật khẩu thành công đã xóa cờ DB; operator
+ * SSO trong Redis vẫn mang MustChangePassword=true chụp lúc login,
+ * revalidate/adopt kế tiếp sẽ hồi sinh phiên hạn chế dù DB đã 0.
+ * Xóa cờ ngay trên bản Redis bằng Lua compare-and-set: chỉ ghi khi
+ * raw hiện tại đúng bản vừa đọc (SSO logout/đá phiên ghi SIDELINED
+ * hoặc operator khác ghi đè giữa chừng thì không ghi — tuyệt đối
+ * không hồi sinh phiên đã chết), KEEPTTL giữ nguyên hạn trượt.
+ * Best-effort: lỗi/race trả false, cờ DB vẫn là nguồn thật và lần
+ * login SSO kế tiếp operator sạch; BFF session local đã xóa riêng.
+ */
+export async function clearSsoMustChangePassword(
+  token: string,
+  client?: RedisClearClient,
+): Promise<boolean> {
+  if (!token || !token.trim()) return false;
+  let redis: RedisClearClient;
+  try {
+    redis = client ?? redisClient();
+  } catch {
+    return false;
+  }
+  let raw: string | null;
+  try {
+    raw = await withTimeout(redis.get(ssoRedisKey(token)), 5000);
+  } catch {
+    return false;
+  }
+  if (!raw || raw === 'SIDELINED') return false;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return false;
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
+  const operator = parsed as Record<string, unknown>;
+  if (operator['MustChangePassword'] !== true) return false;
+  const next = JSON.stringify({ ...operator, MustChangePassword: false });
+  try {
+    const result = await withTimeout(
+      redis.eval(
+        "local raw = redis.call('GET', KEYS[1]) " +
+          "if raw ~= ARGV[1] then return 0 end " +
+          "redis.call('SET', KEYS[1], ARGV[2], 'KEEPTTL') return 1",
+        1,
+        ssoRedisKey(token),
+        raw,
+        next,
+      ),
+      5000,
+    );
+    return result === 1;
+  } catch {
+    return false;
+  }
 }

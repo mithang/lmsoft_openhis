@@ -957,6 +957,7 @@ export function markSessionSsoChecked(
 export function updateSessionOperator(
   presentedId: string | undefined | null,
   operator: OperatorModel,
+  opts?: { preserveSsoMarks?: boolean },
 ): boolean {
   const id = resolvePresentedSessionId(presentedId);
   if (!id || sessionTrustBlocked(id)) return false;
@@ -966,8 +967,13 @@ export function updateSessionOperator(
   if (recordExpired(rec, now)) { removeRecord(id); return false; }
   rec.operator = cloneOperator(operator);
   slideRecord(rec, now);
-  rec.ssoCheckedAt = now;
-  rec.ssoLastOkAt = now;
+  // dot-2865 (X-26): xóa cờ must-change sau tự đổi mật khẩu không
+  // phải validate SSO — giữ mốc checked/OK cũ, không kéo dài grace
+  // phiên gốc-SSO đã bị đá bằng một lần đổi mật khẩu.
+  if (!opts?.preserveSsoMarks) {
+    rec.ssoCheckedAt = now;
+    rec.ssoLastOkAt = now;
+  }
   schedulePersistRecord(id).catch(() => {});
   return true;
 }

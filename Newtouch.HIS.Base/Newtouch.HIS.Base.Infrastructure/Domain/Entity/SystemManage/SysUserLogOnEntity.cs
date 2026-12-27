@@ -82,5 +82,20 @@ namespace Newtouch.HIS.Domain.Entity
 		/// </summary>
 		public string UserPwdPlaintext { get; set; }
 
+        /// <summary>
+        /// dot-2865 (X-26, decisions-vn-group34 mục 2): buộc đổi mật
+        /// khẩu lần đăng nhập kế sau khi quản trị đặt lại mật khẩu
+        /// tạm. Cột DB Sys_UserLogOn.MustChangePassword bit NOT NULL
+        /// DEFAULT 0 (script DDL idempotent
+        /// nextjs/apps/web-base-hosp/scripts/db/must-change-password-ddl.sql,
+        /// parent chạy trước deploy). IsIgnore: ORM không tự
+        /// insert/update/select cột này — domain ghi/đọc bằng SQL
+        /// tường minh có guard COL_LENGTH, nên deploy code trước
+        /// DDL không vỡ login/tạo người dùng (cờ chỉ chưa ép được,
+        /// ack mustChangeEnforced=false trung thực).
+        /// </summary>
+        [SugarColumn(IsIgnore = true)]
+        public bool? MustChangePassword { get; set; }
+
 	}
 }

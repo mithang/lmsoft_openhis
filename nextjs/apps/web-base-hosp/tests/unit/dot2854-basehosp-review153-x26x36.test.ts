@@ -46,10 +46,13 @@ describe('dot-2854 X-26 must-change / admin reset UI', () => {
     }
   });
 
-  it('BFF reset thành công trả tín hiệu must-change chưa ép, không echo mật khẩu', () => {
+  it('BFF reset thành công trả tín hiệu must-change theo ack backend, không echo mật khẩu', () => {
+    // dot-2865: cột MustChangePassword đã nối, enforced theo ack
+    // DB (thiếu ack/chưa DDL = false trung thực trong helper).
     const bff = read('src/lib/base-bff.ts');
     expect(bff).toContain('mustChangePassword: true');
-    expect(bff).toContain('mustChangeEnforced: false');
+    expect(bff).toContain('mustChangeEnforced: ackMustChangeEnforced(data)');
+    expect(bff).not.toContain('mustChangeEnforced: false');
   });
 
   it('UI đặt lại mật khẩu nối đúng action, sinh tạm 1 lần, dặn đổi ngay', () => {

@@ -85,11 +85,21 @@ namespace Newtouch.HIS.Domain.IDomainServices
         IList<string> GetDutyListByStaffId(string orgId, string StaffId);
 
         /// <summary>
-        /// Đặt lại mật khẩu
+        /// dot-2865 (X-26): quản trị đặt lại mật khẩu người khác —
+        /// đặt cờ MustChangePassword=1 (buộc đổi lần đăng nhập kế).
+        /// Trả true khi cột cờ đã có trong DB và cờ đã được đặt
+        /// (must-change được ép thật); false khi chưa chạy DDL
+        /// (mật khẩu vẫn đổi, cờ chưa ép — caller phải báo trung
+        /// thực, không trình bày là đã ép).
         /// </summary>
-        /// <param name="userPassword"></param>
-        /// <param name="keyValue"></param>
-        void RevisePassword(string userPassword, string userId);
+        bool RevisePassword(string userPassword, string userId);
+
+        /// <summary>
+        /// dot-2865 (X-26): người dùng tự đổi mật khẩu cá nhân —
+        /// xóa cờ MustChangePassword=0. Trả true khi cột cờ đã có
+        /// (đã xóa thật); false khi chưa chạy DDL.
+        /// </summary>
+        bool ChangePersonalPassword(string userPassword, string userId);
 
         string GetYbdmByGh(string rygh);
     }

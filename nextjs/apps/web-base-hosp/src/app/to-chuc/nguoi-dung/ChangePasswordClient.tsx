@@ -12,7 +12,18 @@ import { validatePersonalPassword } from '@/lib/personal-password';
  * session); form không khai tài khoản khác, không log mật khẩu,
  * thành công thì xóa cả hai ô.
  */
-export function ChangePasswordClient({ account }: { account: string }) {
+export function ChangePasswordClient({
+  account,
+  mustChangePassword = false,
+}: {
+  account: string;
+  /**
+   * dot-2865 (X-26): phiên hạn chế buộc đổi mật khẩu (mật khẩu tạm
+   * admin đặt lại) — banner cảnh báo + đổi xong chuyển trang chủ
+   * (BFF đã xóa cờ phiên/DB trong cùng response).
+   */
+  mustChangePassword?: boolean;
+}) {
   const [newpwd, setNewpwd] = useState('');
   const [renewpwd, setRenewpwd] = useState('');
   const [busy, setBusy] = useState(false);
@@ -110,6 +121,11 @@ export function ChangePasswordClient({ account }: { account: string }) {
       );
       setNewpwd('');
       setRenewpwd('');
+      if (mustChangePassword) {
+        // dot-2865: cờ đã xóa phía BFF/DB, rời trang hạn chế.
+        window.location.assign('/');
+        return;
+      }
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Đổi mật khẩu thất bại'));
     } finally {
@@ -129,6 +145,15 @@ export function ChangePasswordClient({ account }: { account: string }) {
       aria-label="Đổi mật khẩu cá nhân"
     >
       <h2 className="text-lg font-semibold text-slate-900">Đổi mật khẩu cá nhân</h2>
+      {mustChangePassword ? (
+        <p
+          className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+          role="alert"
+        >
+          Hệ thống buộc đổi mật khẩu: tài khoản đang dùng mật khẩu tạm do quản
+          trị đặt lại, các chức năng khác bị khóa tới khi đổi xong.
+        </p>
+      ) : null}
       <p className="mt-1 text-sm text-slate-600">
         Đúng biểu mẫu gốc: chỉ nhập mật khẩu mới và xác nhận — hệ thống gốc không hỏi mật khẩu cũ.
         Mật khẩu mới 6-16 ký tự, phải bao gồm chữ cái và số. Chỉ đổi được mật khẩu của tài khoản

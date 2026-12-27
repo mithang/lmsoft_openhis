@@ -31,7 +31,8 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
     /// nhất vì backend chỉ có token dịch vụ, không kiểm được quyền
     /// admin của caller (residual production: kiểm phía API khi
     /// identity người gọi ký kèm được; buộc đổi mật khẩu lần đăng
-    /// nhập kế chưa có cơ chế must-change). API vẫn ép độ phức tạp
+    /// nhập kế qua cột MustChangePassword dot-2865, ack
+    /// mustChangeEnforced=false tới khi parent chạy DDL). API vẫn ép độ phức tạp
     /// + đích tồn tại fail-closed. User_SubmitPersonalPassword chỉ
     /// đổi mật khẩu của chính
     /// userCode trong envelope (BFF phải gọi cho session của chính người
@@ -86,6 +87,10 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
                 var logOnEntity = logOnToken is JObject jo
                     ? jo.ToObject<SysUserLogOnEntity>() : new SysUserLogOnEntity();
                 logOnEntity.UserPwdPlaintext = null;
+                // dot-2865 (X-26): cờ must-change chỉ do admin reset
+                // đặt / tự đổi xóa ở domain, client SubmitForm không
+                // tự đặt/xóa cờ qua logOnEntity gửi kèm được.
+                logOnEntity.MustChangePassword = null;
                 if (isEdit)
                 {
                     // Sửa người dùng không đổi mật khẩu qua SubmitForm.
@@ -122,8 +127,15 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
                     || !Svc<ISysUserLogOnRepository>().IQueryable()
                         .Any(p => p.UserId == keyValue && p.zt == "1"))
                     throw Fail("Không tìm thấy tài khoản.");
-                Svc<ISysUserDmnService>().RevisePassword(userPassword.Trim(), keyValue);
-                return Ok("Đặt lại mật khẩu thành công.");
+                // dot-2865 (X-26): domain đặt cờ MustChangePassword=1
+                // cùng UPDATE mật khẩu tạm; ack báo trung thực cờ đã
+                // ép thật (cột DB đã có) hay chưa chạy DDL.
+                var enforced = Svc<ISysUserDmnService>().RevisePassword(userPassword.Trim(), keyValue);
+                return Ok("Đặt lại mật khẩu thành công.", new
+                {
+                    mustChangePassword = true,
+                    mustChangeEnforced = enforced,
+                });
             });
         }
 
@@ -134,12 +146,25 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
             {
                 var newpwd = P(r, "newpwd", "newPassword");
                 Require(newpwd, "Vui lòng nhập mật khẩu mới");
+                // dot-2865 (X-26): tự đổi là đường thoát phiên hạn
+                // chế must-change nên API ép độ phức tạp như A346/BFF
+                // (trước đây chỉ BFF ép, gọi thẳng API đặt mật khẩu
+                // yếu rồi xóa cờ được).
+                if (!Regex.IsMatch(newpwd.Trim(),
+                        @"^(?![0-9]+$)(?![a-zA-Z]+$)\S{6,16}$"))
+                    throw Fail("Mật khẩu chưa đủ phức tạp: 6-16 ký tự, phải bao gồm chữ cái và số");
                 var account = UserCode(r);
                 Require(account, "Không xác định được tài khoản hiện tại");
                 var user = Svc<ISysUserRepo>().GetEntity(Constants.TopOrganizeId, account);
                 if (user == null) throw Fail("Không tìm thấy tài khoản hiện tại");
-                Svc<ISysUserDmnService>().RevisePassword(newpwd, user.Id);
-                return Ok("Đặt lại mật khẩu thành công.");
+                // dot-2865: tự đổi xóa cờ MustChangePassword=0 cùng
+                // UPDATE mật khẩu; ack cho BFF xóa cờ phiên.
+                var enforced = Svc<ISysUserDmnService>().ChangePersonalPassword(newpwd.Trim(), user.Id);
+                return Ok("Đặt lại mật khẩu thành công.", new
+                {
+                    mustChangePassword = false,
+                    mustChangeEnforced = enforced,
+                });
             });
         }
 

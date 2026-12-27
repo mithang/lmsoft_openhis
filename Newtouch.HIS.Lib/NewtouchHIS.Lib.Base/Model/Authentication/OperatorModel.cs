@@ -116,6 +116,17 @@
         /// Có cần chọn tổ chức không
         /// </summary>
         public bool NeedChooseOrgFlag { get; set; } = false;
+
+        /// <summary>
+        /// dot-2865 (X-26, decisions-vn-group34 mục 2): phiên hạn
+        /// chế buộc đổi mật khẩu — quản trị vừa đặt lại mật khẩu
+        /// tạm (Sys_UserLogOn.MustChangePassword=1). BFF portal
+        /// chặn mọi action trừ tự đổi mật khẩu/đăng xuất tới khi
+        /// đổi xong (đổi cá nhân xóa cờ DB + cờ phiên). Mặc định
+        /// false: operator cũ trong Redis trước deploy không bị
+        /// khóa oan.
+        /// </summary>
+        public bool MustChangePassword { get; set; } = false;
     }
 
 }

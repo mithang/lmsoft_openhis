@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { checkPwd } from '@/lib/baseapi';
+import { withMustChangePassword } from '@/lib/must-change-password';
 import { SESSION_COOKIE, createSessionPersisted, destroySessionPersisted, hydrateSession, sessionAncestors, sessionCookieHeader } from '@/lib/session';
 
 /**
@@ -63,12 +64,17 @@ export async function POST(req: NextRequest) {
     // destroy ở trên hủy adopt hậu duệ đang bay của id cũ.
     // dot-2767: CheckPwd là xác thực mới, reset absolute cap 12h.
     const session = await createSessionPersisted(
-      {
-        userId: user.id,
-        userCode: user.account,
-        userName: user.account,
-        topOrganizeId: user.topOrganizeId,
-      },
+      // dot-2865 (X-26): phiên hạn chế buộc đổi mật khẩu khi
+      // CheckPwd báo cờ (admin vừa đặt lại mật khẩu tạm).
+      withMustChangePassword(
+        {
+          userId: user.id,
+          userCode: user.account,
+          userName: user.account,
+          topOrganizeId: user.topOrganizeId,
+        },
+        user.mustChangePassword === true,
+      ),
       'direct',
       { predecessorId: presentedId, ancestors, resetAbsoluteCap: true },
     );
@@ -78,7 +84,12 @@ export async function POST(req: NextRequest) {
     // dot-2684: response login mang Set-Cookie phiên + danh tính —
     // no-store, cache trung gian không được giữ lại.
     const res = NextResponse.json(
-      { ok: true, user: { userCode: user.account, userId: user.id } },
+      {
+        ok: true,
+        user: { userCode: user.account, userId: user.id },
+        // dot-2865: LoginForm chuyển thẳng trang đổi mật khẩu.
+        mustChangePassword: user.mustChangePassword === true,
+      },
       { headers: { 'Cache-Control': 'no-store' } },
     );
     res.headers.set('Set-Cookie', sessionCookieHeader(session.id, session.expiresAt));

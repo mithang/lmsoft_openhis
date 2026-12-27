@@ -11,17 +11,16 @@ import { validatePersonalPasswordValue } from './personal-password';
  * log/echo mật khẩu trong lỗi. Mật khẩu tạm do admin nhập/sinh
  * ngoài hệ thống hiển thị 1 lần — BFF không lưu plaintext.
  *
- * Residual buộc đổi mật khẩu lần đăng nhập kế: backend không có
- * cơ chế must-change (SysUserLogOnEntity/RevisePassword không
- * cột/cờ tương đương, kiểm 2026-12-26) nên chưa nối được; cần
- * cột + kiểm ở login (slice backend/session riêng), ghi ở
- * docs/authz-matrix.md.
+ * Buộc đổi mật khẩu lần đăng nhập kế dot-2865 (X-26): cột DB
+ * Sys_UserLogOn.MustChangePassword, domain RevisePassword đặt cờ
+ * cùng UPDATE mật khẩu tạm, login/operator mang cờ, BFF phiên hạn
+ * chế + UI /doi-mat-khau ép đổi, tự đổi xóa cờ. Ack
+ * mustChangeEnforced=false chỉ còn khi chưa chạy DDL/backend cũ.
  *
  * dot-2854 (review153 X-26): sinh mật khẩu tạm ngẫu nhiên phía
  * client (crypto, hiển thị 1 lần cho admin bàn giao, không lưu
- * trữ/log) + BFF trả mustChangePassword=true /
- * mustChangeEnforced=false tường minh để UI dặn đổi ngay, không
- * trình bày must-change là đã được hệ thống ép.
+ * trữ/log) + BFF trả mustChangePassword/mustChangeEnforced tường
+ * minh để UI không trình bày must-change là đã ép khi chưa ép.
  */
 
 const TEMP_LETTERS = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ';

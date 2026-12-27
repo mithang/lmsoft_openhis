@@ -3,6 +3,7 @@ import {
   hasFakeRootSeedMarker,
   isSeededFakeRootOperator,
 } from '@/lib/module-button-isroot-fake';
+import { operatorMustChangePassword } from '@/lib/must-change-password';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 
 export async function GET(req: NextRequest) {
@@ -36,6 +37,9 @@ export async function GET(req: NextRequest) {
         // ZZFAKE_ROOT, demoEnabled = marker + env demo bật ở
         // server. Chỉ boolean của phiên đã xác thực, không cấp
         // quyền, không lộ env/giá trị cấu hình khác.
+        // dot-2865 (X-26): cờ phiên hạn chế của chính phiên này
+        // cho UI/web-checker, chỉ boolean đã xác thực.
+        mustChangePassword: operatorMustChangePassword(operator),
         fakeRootMarker: hasFakeRootSeedMarker(operator),
         fakeRootDemoEnabled: isSeededFakeRootOperator(operator, process.env),
       },
