@@ -1497,12 +1497,15 @@ export function crudCountLabel(state: {
   );
 }
 
+// dot-2896 (review159 X-21): vùng bấm dùng chung 40/36px -> 44px
+// (tiêu chí dự án GOV.UK/WCAG 2.5.5, tiền lệ dot-2883 Consult);
+// input/nút/nhãn checkbox/option lookup hưởng cùng hằng số.
 const inputCls =
-  'min-h-[40px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus-visible:border-teal-700 focus-visible:ring-2 focus-visible:ring-teal-600';
+  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus-visible:border-teal-700 focus-visible:ring-2 focus-visible:ring-teal-600';
 const btnCls =
-  'inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-50';
 const btnGhostCls =
-  'inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-50';
 
 /** dot-1480: marker thư viện chung gửi kèm preload/submit (BFF strip
  * marker, chỉ cấp orgScope="*" cho action form/submit allowlist). */
@@ -3138,7 +3141,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             {empDepts.map((d) => {
               const code = fmt(d.yfbmCode ?? '');
               return (
-                <label key={code} className="flex min-h-[40px] items-center gap-2 text-sm text-slate-700">
+                <label key={code} className="flex min-h-[44px] items-center gap-2 text-sm text-slate-700">
                   <input
                     type="checkbox"
                     className="h-6 w-6"
@@ -3346,7 +3349,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             return (
               <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {visible.map((o) => (
-                  <label key={o.id} className="flex min-h-[40px] items-center gap-2 text-sm text-slate-700">
+                  <label key={o.id} className="flex min-h-[44px] items-center gap-2 text-sm text-slate-700">
                     <input
                       type="checkbox"
                       className="h-6 w-6"
@@ -3423,7 +3426,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             return (
               <fieldset key={g.id || g.text} className="mt-3">
                 <legend className="text-sm font-medium text-slate-800">
-                  <label className="flex min-h-[40px] items-center gap-2">
+                  <label className="flex min-h-[44px] items-center gap-2">
                     <input
                       type="checkbox"
                       className="h-6 w-6"
@@ -3450,7 +3453,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 ) : (
                   <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {leaves.map((l) => (
-                      <label key={l.id} className="flex min-h-[40px] items-center gap-2 text-sm text-slate-700">
+                      <label key={l.id} className="flex min-h-[44px] items-center gap-2 text-sm text-slate-700">
                         <input
                           type="checkbox"
                           className="h-6 w-6"
@@ -3687,7 +3690,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                               role="option"
                               aria-selected={(lookupHighlight[f.name] ?? -1) === i}
                               data-testid={`lookup-option-${f.name}-${o.code}`}
-                              className={`flex min-h-[40px] cursor-pointer items-center px-3 py-2 text-sm text-slate-800 ${(lookupHighlight[f.name] ?? -1) === i ? 'bg-teal-50' : 'hover:bg-slate-50'}`}
+                              className={`flex min-h-[44px] cursor-pointer items-center px-3 py-2 text-sm text-slate-800 ${(lookupHighlight[f.name] ?? -1) === i ? 'bg-teal-50' : 'hover:bg-slate-50'}`}
                               onMouseDown={(e) => {
                                 e.preventDefault();
                                 selectLookupPair(f, o);
@@ -3761,7 +3764,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               ) : (
                 <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {dutyOptions.map((d) => (
-                    <label key={d.id} className="flex min-h-[40px] items-center gap-2 text-sm text-slate-700">
+                    <label key={d.id} className="flex min-h-[44px] items-center gap-2 text-sm text-slate-700">
                       <input
                         type="checkbox"
                         className="h-6 w-6"

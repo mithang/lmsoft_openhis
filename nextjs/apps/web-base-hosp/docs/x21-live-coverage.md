@@ -581,6 +581,90 @@ chưa phủ trong sweep r157) + screen-reader thật + xác nhận
 Shell landmark trên build chứa dot-2893 thuộc web-checker —
 X-21 giữ PARTIAL, không tự promote.
 
+## Cập nhật dot-2896 (review159 slice3, X-21 audit ngoài Shell + tiêu chí thay thế screen-reader trong VM)
+
+Audit tĩnh tại base `ed273f1b3`, 128 file `src/**/*.tsx` ngoài
+`Shell.tsx` (senior tự approve, quy trình 6 bước):
+
+- focus-visible: `globals.css` `:focus-visible` outline 2px
+  toàn cục còn nguyên; 20 dòng `outline-none` ngoài Shell đều
+  kèm ring thay thế (`focus:`/`focus-visible:ring-2`), trừ h1
+  `error.tsx` tabIndex={-1} focus chương trình (không phải
+  điểm dừng Tab) — 0 defect.
+- aria-label: 291 `aria-label` toàn portal; quét nút chỉ-icon
+  (text ≤2 ký tự, không aria-label/labelledby) = 0 defect thật
+  (5 ứng viên là text điều kiện). tabIndex dương 0; onClick
+  trên div/span/li/tr/td/p 0.
+- skip-link target: Shell (chỉ đọc, không sửa) href
+  `#base-hosp-main-content` khớp main id + tabIndex={-1} +
+  aria-label dot-2893; trang ngoài Shell (`/login`,
+  `/doi-mat-khau`, error, not-found) có `<main>` + h1, không
+  nav/aside nên không cần skip-link — 0 defect.
+- dialog/drawer: ngoài Shell chỉ 1 overlay
+  `UserSelectorDialog` (drawer duy nhất nằm trong Shell,
+  parent); trap Tab/Shift+Tab + kéo focus về hộp khi lọt
+  ngoài + Escape + trả focus nút mở + khóa cuộn nền đã có
+  (dot-2569/2578/2680) — 0 defect trap.
+- 44px: 109 instance `min-h/min-w-[32..43px]` trong 22 file
+  ngoài Shell. Sửa tối thiểu họ dùng chung phủ nhiều route
+  nhất + dialog duy nhất: BaseCrudClient 9 + BaseDot160Tools
+  3 + UserSelectorDialog 7 = 19/109 instance -> 44px (input/
+  nút/ghost/nhãn checkbox/option lookup/nút đóng min-w).
+  Residual đo được: 90 instance/19 file (RoleClient 25,
+  UserSelectorTree 8, ModuleButtonClient 7, OrganizeLookup 6,
+  ApplicationOrganizeAuth 6, CombinationClient 5,
+  ReportClient 4, còn lại ≤3/file) — vòng sau đóng theo họ,
+  web-checker đo boundingBox thật khi kiểm live. Khóa
+  `tests/unit/dot2896-basehosp-review159-x21-criteria.test.ts`.
+
+### Tiêu chí live keyboard + aria-tree thay thế khả thi trong VM (web-checker chạy, slice này không login)
+
+VM không có NVDA/Orca/espeak (kiểm `which` rỗng 2026-12-27);
+có Playwright Firefox. Thay thế khả thi = bằng chứng
+name/role/state + bàn phím thật, **không phải PASS
+screen-reader**:
+
+1. Aria tree snapshot mỗi họ 1 route (Shell/trang chủ, form
+   BaseCrud, cây/menu, tablist, bảng, dialog, aria-live,
+   `/doi-mat-khau`, `/forbidden`): Playwright
+   `locator('body').ariaSnapshot()` (Firefox) lưu file kèm
+   BUILD_ID/route/viewport; PASS khi: đúng 3 landmark phân
+   biệt tên dot-2893, không landmark trùng/không tên, h1 đúng
+   trang, 0 button/link/textbox/combobox/checkbox/radio
+   name rỗng trong snapshot, dialog có role dialog + name =
+   tiêu đề, bảng có caption/header, live region
+   status/alert hiện diện đúng họ.
+2. Keyboard thật cùng route: Tab từ đầu trang ghi chuỗi
+   activeElement (tag + accessible name + rect); PASS khi
+   điểm dừng đầu là skip-link, Enter nhảy focus vào
+   `#base-hosp-main-content`, mọi điểm dừng có focus nhìn
+   thấy (computed outline/box-shadow khác none/0), không
+   điểm dừng ẩn/trùng vòng lặp, khung cuộn tới được.
+3. Dialog: mở bằng bàn phím, Tab đủ vòng ≥2 lượt không thoát
+   hộp, Shift+Tab từ phần tử đầu về cuối, Escape đóng và
+   focus về đúng nút mở (không BODY); đo boundingBox nút
+   đóng/Hủy/Xác nhận/ô tìm/nhãn checkbox ≥44px.
+4. Target size: đo boundingBox các control mẫu họ BaseCrud/
+   BaseDot160 (input/nút/ghost/nhãn checkbox) ≥44px desktop
+   + mobile; residual 90 instance tĩnh ghi FAIL đo được theo
+   route nếu <44, không suy PASS toàn portal.
+5. Probe form invalid-only như dot-2883: lỗi inline +
+   aria-invalid/describedby trỏ đúng id lỗi trong aria
+   snapshot + focus ô sai đầu tiên; 0 POST ghi DB,
+   post_delta=0, counts không đổi.
+
+BLOCKED không NVDA/VoiceOver (không thay bằng aria tree,
+không tự promote): giọng đọc thật + phát âm tiếng Việt,
+browse-mode/virtual cursor + thứ tự đọc, rotor/landmark
+navigation của AT thật, thời điểm/mức lịch sự thông báo
+aria-live khi AT đọc, trải nghiệm VoiceOver mobile. X-21 chỉ
+promote khi (a) chạy thật NVDA+Firefox/Chrome Windows +
+VoiceOver+Safari theo tiêu chí dot-2893, hoặc (b) parent
+quyết định tiêu chí thay thế aria-tree+keyboard ở trên là đủ
+và ghi quyết định — worker không tự quyết (b). Residual:
+90 instance 44px/19 file + live keyboard/aria-tree chưa chạy
++ screen-reader thật BLOCKED như trên — X-21 giữ PARTIAL.
+
 ## Registry 69 route
 
 | Route | Title | Họ | Desktop | Mobile | Ghi chú |

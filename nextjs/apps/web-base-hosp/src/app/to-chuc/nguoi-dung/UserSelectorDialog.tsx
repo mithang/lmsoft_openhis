@@ -28,6 +28,8 @@ import {
  * checkstate backend (keyValue vai trò), lọc nhanh theo tên/mã
  * giữ nút cha cơ sở/khoa. Modal chỉ đọc cây + trả lựa chọn,
  * không ghi DB — trang gọi tự quyết ghi (vd submitRoleUser).
+ * dot-2896 (review159 X-21): mọi vùng bấm trong hộp 36/40px ->
+ * 44px (nút đóng min-w cũng 44), tiêu chí GOV.UK/WCAG 2.5.5.
  */
 
 export interface UserSelectorDialogProps {
@@ -296,7 +298,7 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
             onClick={onClose}
             disabled={confirming}
             aria-label="Đóng hộp chọn người dùng"
-            className="min-h-[40px] min-w-[40px] rounded-md border border-slate-300 px-2 text-sm font-medium text-slate-800"
+            className="min-h-[44px] min-w-[44px] rounded-md border border-slate-300 px-2 text-sm font-medium text-slate-800"
           >
             ✕
           </button>
@@ -312,7 +314,7 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Nhập họ tên hoặc mã nhân viên…"
-            className="mt-1 min-h-[40px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
+            className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
           />
         </div>
         <div tabIndex={0} role="region" aria-label="Cây cơ sở khoa người dùng (cuộn dọc)" className="min-h-[240px] flex-1 overflow-y-auto px-5 py-3">
@@ -336,10 +338,10 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
                   <li
                     key={key}
                     style={{ paddingLeft: `${depth * 20}px` }}
-                    className="flex min-h-[36px] items-center gap-2 py-0.5"
+                    className="flex min-h-[44px] items-center gap-2 py-0.5"
                   >
                     {node.showcheck ? (
-                      <label className="flex min-h-[36px] items-center gap-2">
+                      <label className="flex min-h-[44px] items-center gap-2">
                         <input
                           type="checkbox"
                           data-user-selector-check=""
@@ -392,7 +394,7 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
                 type="button"
                 onClick={onClose}
                 disabled={confirming}
-                className="min-h-[40px] rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 disabled:opacity-50"
+                className="min-h-[44px] rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 disabled:opacity-50"
               >
                 Hủy
               </button>
@@ -400,7 +402,7 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
                 type="button"
                 onClick={confirm}
                 disabled={loading || Boolean(error) || confirming}
-                className="min-h-[40px] rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50"
+                className="min-h-[44px] rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50"
               >
                 {confirming ? 'Đang lưu…' : 'Xác nhận'}
               </button>
