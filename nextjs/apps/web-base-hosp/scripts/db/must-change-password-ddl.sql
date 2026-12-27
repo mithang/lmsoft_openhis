@@ -36,6 +36,7 @@ ELSE
     PRINT 'MustChangePassword: cot da ton tai, no-op (idempotent)';
 
 COMMIT TRANSACTION;
+GO
 
 -- Verify đọc lại: đúng 1 cột bit NOT NULL + default (0) + counts cờ.
 SELECT c.name AS column_name,
