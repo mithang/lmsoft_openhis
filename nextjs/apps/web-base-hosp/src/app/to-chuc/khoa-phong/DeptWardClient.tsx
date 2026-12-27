@@ -256,7 +256,7 @@ export function DeptWardClient() {
           value={deptId}
           disabled={depts === null || saving}
           onChange={(e) => onDeptChange(e.target.value)}
-          className="min-w-64 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100"
+          className="min-h-[44px] min-w-64 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100"
         >
           {/* dot-2663 X-36: prompt chọn chỉ khi có khoa để chọn;
               null = chưa xác định (đầu/lỗi), rỗng thật khác prompt. */}
@@ -316,7 +316,7 @@ export function DeptWardClient() {
           <button
             type="button"
             onClick={() => void loadDepts()}
-            className="mt-2 rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800"
+            className="mt-2 inline-flex min-h-[44px] items-center rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800"
           >
             Tải lại
           </button>
@@ -367,7 +367,7 @@ export function DeptWardClient() {
               pendingFocusRef.current = { id: 'dept-ward-retry-btn', fallbackId: 'dept-ward-save-btn', panelId: 'dept-ward-panel-region' };
               void loadWards(deptId);
             }}
-            className="mt-2 rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800 disabled:bg-slate-400"
+            className="mt-2 inline-flex min-h-[44px] items-center rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800 disabled:bg-slate-400"
           >
             Tải lại
           </button>
@@ -389,7 +389,7 @@ export function DeptWardClient() {
               <ul className="space-y-2">
                 {ward.options.map((o) => (
                   <li key={o.code}>
-                    <label className="flex items-center gap-2 text-sm text-slate-900">
+                    <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-900">
                       <input
                         type="checkbox"
                         checked={selected.includes(o.code)}
@@ -418,7 +418,7 @@ export function DeptWardClient() {
           disabled={saving || depts === null}
           aria-describedby={saveError ? 'dept-ward-save-error' : undefined}
           onClick={() => void onSave()}
-          className="rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:bg-slate-400"
+          className="inline-flex min-h-[44px] items-center rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:bg-slate-400"
         >
           {saving ? 'Đang lưu…' : 'Lưu liên kết khu bệnh'}
         </button>

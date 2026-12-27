@@ -43,7 +43,7 @@ export default async function ChooseOrgPage() {
           ghi chu chon/chuyen co so nam o OrgsClient theo du lieu that. */}
       <p className="mt-1 text-sm text-slate-600">
         Thêm/sửa/xóa cơ sở tại{' '}
-        <a href="/to-chuc" className="font-medium text-blue-700 underline">
+        <a href="/to-chuc" className="inline-flex min-h-[44px] items-center font-medium text-blue-700 underline">
           Quản lý tổ chức
         </a>
         .
