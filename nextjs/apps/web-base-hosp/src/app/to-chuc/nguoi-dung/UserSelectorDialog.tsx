@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { friendlyErrorMessage } from '@his-next/i18n';
 import {
   buildUserSelectorQuery,
@@ -8,6 +8,7 @@ import {
   flattenSelectorTree,
   selectorNodeKey,
   selectorSubmitPayload,
+  userSelectorKeyAction,
   userSelectorTreeFromData,
   type CheckedUser,
   type SelectorNode,
@@ -54,6 +55,12 @@ import {
  * chuột trái trên nền mới đóng (chuột phải mở menu ngữ cảnh không
  * mất lựa chọn); nút mở ở RoleUsersPanel thêm
  * aria-haspopup/expanded như UserSelectorTree.
+ * dot-2937 (review165 slice4 X-21): cây trong hộp thêm
+ * Arrow/Home/End giữa các checkbox người dùng (mẫu PermissionTree
+ * dot-2916, helper userSelectorKeyAction dùng chung panel) thay vì
+ * chỉ Tab qua từng người; focus ở vùng cuộn thì Down/Home vào
+ * checkbox đầu, End checkbox cuối. Không giả role=tree/treeitem,
+ * không aria-expanded trên dòng (không có nút thu/mở nhánh).
  */
 
 export interface UserSelectorDialogProps {
@@ -370,6 +377,21 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
     if (closeOnConfirm) onClose();
   }
 
+  // dot-2937: Arrow/Home/End trên vùng cây (userSelectorKeyAction
+  // dùng chung panel); tổ hợp phím tắt/IME để nguyên, Escape/Tab/
+  // Space giữ handler hộp + native như cũ.
+  const onTreeKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.nativeEvent.isComposing) return;
+    const boxes = Array.from(
+      e.currentTarget.querySelectorAll<HTMLInputElement>('input[data-user-selector-check]'),
+    );
+    const index = boxes.indexOf(document.activeElement as HTMLInputElement);
+    const target = userSelectorKeyAction(boxes.length, index, e.key);
+    if (target === null) return;
+    e.preventDefault();
+    boxes[target]?.focus();
+  };
+
   return (
     <div
       ref={backdropRef}
@@ -394,6 +416,7 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
             <p id={descriptionId} className="mt-0.5 text-sm text-slate-600">
               Cơ sở → khoa → người dùng.
               {single ? ' Chỉ chọn một người dùng.' : ' Tích người dùng cần chọn.'}
+              {' Dùng phím mũi tên lên/xuống, Home/End để di chuyển giữa người dùng.'}
             </p>
           </div>
           <button
@@ -427,7 +450,7 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
             {searchStatus}
           </p>
         </div>
-        <div id={treeRegionId} tabIndex={0} role="region" aria-label="Cây cơ sở khoa người dùng (cuộn dọc)" className="min-h-[240px] flex-1 overflow-y-auto px-5 py-3">
+        <div id={treeRegionId} tabIndex={0} role="region" aria-label="Cây cơ sở khoa người dùng (cuộn dọc)" className="min-h-[240px] flex-1 overflow-y-auto px-5 py-3" onKeyDown={onTreeKeyDown}>
           {error ? (
             <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
               {error}
