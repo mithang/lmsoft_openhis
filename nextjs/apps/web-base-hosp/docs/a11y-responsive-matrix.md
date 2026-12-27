@@ -695,6 +695,26 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   thật thuộc web-checker r157, Shell aside region (parent) —
   X-21 giữ PARTIAL, không tự promote.
 
+- Cập nhật dot-2893 (review158 slice3b, X-21 Shell landmark):
+  đóng residual Shell aside region (parent) từ dot-2556 —
+  aside `aria-label="Thanh bên quản trị Base HOSP"`, main
+  `aria-label="Nội dung chính Base HOSP"`, phân biệt với nav
+  "Điều hướng chính Base HOSP" của DynamicMenuNav; skip-link
+  thêm `focus-visible:outline focus-visible:outline-2
+  focus-visible:outline-offset-2
+  focus-visible:outline-teal-800`. Registry
+  `docs/x21-live-coverage.md`: 138/138 lượt có evidence =
+  70/138 PASS-evidence r154 + 68/138 evidence r157 (66 PASS
+  http 200 + 2 `/forbidden` 403 đúng, BUILD_ID
+  `WTPO5TvasoCu3ZiJiMopK`, tiêu chí sweep; không phải PASS
+  toàn bộ theo checklist form/bàn phím dot-2883), kèm tiêu
+  chí screen-reader thật NVDA/VoiceOver theo họ. Khóa
+  `tests/unit/dot2893-basehosp-review158-x21-shell.test.ts`
+  (FAIL-on-base 6/7). Residual: probe form/bàn phím theo họ
+  + screen-reader thật chưa chạy + xác nhận Shell trên build
+  mới, thuộc web-checker — X-21 giữ PARTIAL, không tự
+  promote.
+
 ## Ma trận trang (69 route)
 
 Cột bảng: số `<table>`/số `overflow-x-auto` trong page + client cục bộ
