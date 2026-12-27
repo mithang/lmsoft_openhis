@@ -43,7 +43,7 @@ namespace NewtouchHIS.AuthenticationCenter.Controllers
                 UserCode = logResult.Data.Account,
                 UserName = login.Data.Password,
             };
-            return await _jwtService.GetTokenAsync(new JWTTokenRequest
+            var tokenResult = await _jwtService.GetTokenAsync(new JWTTokenRequest
             {
                 authType = AuthType.Web,
                 authIdentity = new AuthIdentity
@@ -59,6 +59,13 @@ namespace NewtouchHIS.AuthenticationCenter.Controllers
                     OrganizeId = login.OrganizeId
                 }
             });
+            // dot-2894 (review159 X-26): cờ must-change từ
+            // UserLogin đi kèm token, không rớt ở DTO JWTToken.
+            if (tokenResult?.Data != null)
+            {
+                tokenResult.Data.MustChangePassword = logResult.Data.MustChangePassword;
+            }
+            return tokenResult;
         }
 
     }

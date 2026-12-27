@@ -15,6 +15,13 @@
         /// </summary>
         public string? TopOrganizeId { get; set; }
 
+        /// <summary>
+        /// dot-2894 (review159 X-26): cờ buộc đổi mật khẩu của
+        /// operator trong Redis, trả qua GetUserInfo để client
+        /// không mất cờ khi đổi token lấy danh tính.
+        /// </summary>
+        public bool MustChangePassword { get; set; } = false;
+
     }
 
 }

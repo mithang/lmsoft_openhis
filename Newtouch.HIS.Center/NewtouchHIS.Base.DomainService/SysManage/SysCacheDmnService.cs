@@ -39,7 +39,7 @@ namespace NewtouchHIS.Base.DomainService.SysManage
                     return new BusResult<UserIdentity>
                     {
                         code = ResponseResultCode.SUCCESS,
-                        Data = new UserIdentity { Account = jObj.UserCode, OrganizeId = jObj.OrganizeId }
+                        Data = new UserIdentity { Account = jObj.UserCode, OrganizeId = jObj.OrganizeId, MustChangePassword = jObj.MustChangePassword }
                     };
                 }
             }

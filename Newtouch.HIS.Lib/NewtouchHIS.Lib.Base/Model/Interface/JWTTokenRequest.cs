@@ -34,6 +34,14 @@ namespace NewtouchHIS.Lib.Base.Model
     public class JWTToken
     {
         public string? Token { get; set; }
+
+        /// <summary>
+        /// dot-2894 (review159 X-26): cờ buộc đổi mật khẩu đi kèm
+        /// token cấp qua UserLogin (admin vừa reset mật khẩu tạm)
+        /// để client mint phiên hạn chế; null = đường cấp token
+        /// không qua kiểm mật khẩu người dùng (service token).
+        /// </summary>
+        public bool? MustChangePassword { get; set; }
     }
 
     /// <summary>
