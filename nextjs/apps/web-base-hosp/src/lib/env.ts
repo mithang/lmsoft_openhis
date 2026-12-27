@@ -114,6 +114,38 @@ export function identitySigningSecret(): string | null {
   if (v.length < BFF_SESSION_SECRET_MIN_LENGTH) return null;
   return v;
 }
+
+/**
+ * dot-2890 (review158 slice4, X-04/X-09): dual-secret window cho
+ * rotation secret ký identitySig/hub ticket. Signer luôn chỉ ký
+ * secret hiện tại (identitySigningSecret); verifier chấp nhận
+ * hiện tại + `BFF_SESSION_SECRET_PREVIOUS` trong cửa sổ chuyển
+ * đổi để envelope (±5 phút)/ticket (120s) ký secret cũ đang bay
+ * không bị từ chối khi các tiến trình đổi secret lệch pha.
+ * PREVIOUS đặt mà hỏng (<32/mặc định dev), trùng hiện tại, hoặc
+ * có PREVIOUS mà thiếu hiện tại hợp lệ đều là lỗi cấu hình:
+ * trả null (verifier fail-closed, productionIdentitySecretError
+ * chặn trước upstream) thay vì âm thầm bỏ qua rồi tưởng cửa sổ
+ * đang mở. Quy trình 3 pha + gỡ PREVIOUS: docs/
+ * identity-sig-registry.md. Session cookie ký cùng secret hiện
+ * tại không thuộc cửa sổ này (session.ts ngoài slice).
+ */
+export function identityVerificationSecrets(): string[] | null {
+  const current = identitySigningSecret();
+  const previousRaw =
+    process.env.BFF_SESSION_SECRET_PREVIOUS?.trim() ?? '';
+  if (!previousRaw) return current ? [current] : null;
+  if (!current) return null;
+  if (
+    previousRaw === DEV_SESSION_SECRET ||
+    previousRaw.length < BFF_SESSION_SECRET_MIN_LENGTH ||
+    previousRaw === current
+  ) {
+    return null;
+  }
+  return [current, previousRaw];
+}
+
 /**
  * dot-2813 (X-04/X-09): production thiếu BFF_SESSION_SECRET hợp lệ
  * là lỗi cấu hình tường minh (dot-2807 đặt ở session-identity-guard,
@@ -123,7 +155,10 @@ export function identitySigningSecret(): string | null {
  */
 export function productionIdentitySecretError(): string | null {
   if (process.env.NODE_ENV !== 'production') return null;
-  if (identitySigningSecret()) return null;
+  // dot-2890: PREVIOUS hỏng cũng là lỗi cấu hình production —
+  // identityVerificationSecrets null khi hiện tại thiếu/hỏng
+  // hoặc PREVIOUS đặt mà không hợp lệ (xem trên).
+  if (identityVerificationSecrets()) return null;
   return 'Thiếu cấu hình BFF_SESSION_SECRET riêng cho production (không dùng mặc định dev)';
 }
 export function hospApiUrl(): string {

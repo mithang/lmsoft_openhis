@@ -233,7 +233,11 @@ describe('dot2882 registry khóa tập đóng đường BFF -> 5333', () => {
     }
   });
 
-  it('rotation đơn-secret + nonce trong process là residual chính xác, không dual-secret lén', () => {
+  it('rotation/nonce: dot-2890 dual-secret PREVIOUS + Redis, không OLD/NEXT lén', () => {
+    // dot-2890 (review158) thay residual dot-2882: dual-secret
+    // window tường minh + nonce Redis multi-instance; khóa tập
+    // đóng giữ nguyên, chỉ kỳ vọng cập nhật theo trạng thái mới
+    // (chi tiết hành vi ở test dot2890).
     const signingFiles = [
       readApp('src/lib/env.ts'),
       readApp('src/lib/base-api.ts'),
@@ -241,13 +245,15 @@ describe('dot2882 registry khóa tập đóng đường BFF -> 5333', () => {
       readApi(join('Envelope', 'IdentitySigVerifier.cs')),
       readApi(join('Hubs', 'NoticeHub.cs')),
     ].join('\n');
-    expect(signingFiles).not.toMatch(/BFF_SESSION_SECRET_(PREVIOUS|OLD|NEXT)/);
-    expect(signingFiles).not.toMatch(/NOTICE_HUB_TICKET_SECRET_(PREVIOUS|OLD|NEXT)/);
+    expect(signingFiles).toContain('BFF_SESSION_SECRET_PREVIOUS');
+    expect(signingFiles).toContain('NOTICE_HUB_TICKET_SECRET_PREVIOUS');
+    expect(signingFiles).not.toMatch(/BFF_SESSION_SECRET_(OLD|NEXT)/);
+    expect(signingFiles).not.toMatch(/NOTICE_HUB_TICKET_SECRET_(OLD|NEXT)/);
     const verifier = readApi(join('Envelope', 'IdentitySigVerifier.cs'));
     expect(verifier).toContain('ConcurrentDictionary<string, DateTimeOffset> SeenNonces');
     expect(verifier).toContain('MaxNonceCache = 100000');
-    expect(verifier).not.toContain('StackExchange');
-    expect(verifier).not.toContain('IDatabase');
+    expect(verifier).toContain('StackExchange');
+    expect(verifier).toContain('When.NotExists');
   });
 
   it('registry ghi audit dot-2882 + residual/promote criteria chính xác', () => {

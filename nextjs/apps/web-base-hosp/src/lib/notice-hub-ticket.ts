@@ -1,5 +1,8 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { identitySigningSecret } from '@/lib/env';
+import {
+  identitySigningSecret,
+  identityVerificationSecrets,
+} from '@/lib/env';
 import {
   canonicalNoticeHubKeyPart,
   isValidNoticeHubTicketFormat,
@@ -91,8 +94,11 @@ export function verifyNoticeHubTicket(
   identity: NoticeHubTicketIdentity,
   nowMs: number = Date.now(),
 ): boolean {
-  const secret = identitySigningSecret();
-  if (!secret || !Number.isFinite(nowMs)) return false;
+  // dot-2890: verify chap nhan secret hien tai + PREVIOUS hop le
+  // trong cua so rotation (mint van chi ky hien tai); PREVIOUS
+  // hong la loi cau hinh fail-closed.
+  const secrets = identityVerificationSecrets();
+  if (!secrets || !Number.isFinite(nowMs)) return false;
   if (!isValidNoticeHubTicketFormat(ticket)) return false;
   if (!identity || typeof identity !== 'object') return false;
   const orgId = canonicalNoticeHubKeyPart(identity.orgId);
@@ -104,8 +110,12 @@ export function verifyNoticeHubTicket(
   const nowSec = Math.floor(nowMs / 1000);
   if (!Number.isInteger(expSec) || expSec < nowSec) return false;
   if (expSec > nowSec + NOTICE_HUB_TICKET_TTL_MS / 1000 + 30) return false;
-  const expected = signTicket(secret, { orgId, user, appId }, expSec, nonce);
   const a = Buffer.from(sig);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
+  let matched = false;
+  for (const secret of secrets) {
+    const expected = signTicket(secret, { orgId, user, appId }, expSec, nonce);
+    const b = Buffer.from(expected);
+    if (a.length === b.length && timingSafeEqual(a, b)) matched = true;
+  }
+  return matched;
 }

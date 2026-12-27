@@ -1,7 +1,10 @@
 # Registry đường BFF → HOSP.API 5333 và chữ ký identity (X-04/X-09)
 
-Cập nhật dot-2882 (review157 slice3), sau backend verify
-`identitySig` HMAC v2 dot-2866 + ký suppliers/notice dot-2875.
+Cập nhật dot-2890 (review158 slice4), sau backend verify
+`identitySig` HMAC v2 dot-2866 + ký suppliers/notice dot-2875 +
+khóa registry dot-2882. Dot-2890 chốt hai residual vận hành của
+dot-2882: dual-secret window khi rotation secret và nonce
+dedupe Redis multi-instance (mục audit dot-2890 dưới).
 Phạm vi: mọi đường gọi từ BFF
 web-base-hosp (và browser theo chỉ dẫn BFF) tới HOSP.API 5333.
 Đường tới BaseAPI 7001 / WebAPI.Manage 8016 / AuthCenter 8015 /
@@ -34,11 +37,18 @@ riêng của từng hệ, không mang identity envelope Base).
   retry hợp lệ bị dedupe replay từ chối). Retry token-hết-hạn
   cũng dựng envelope mới. GetToken unsigned không nonce, giữ
   retry như cũ.
-- Giá trị secret không ghi vào repo/docs/log/report. Rotation:
-  đổi đồng bộ BFF + backend 5333 + `NOTICE_HUB_TICKET_SECRET`
-  (xem dưới); dual-secret/rotation không downtime là residual
-  vận hành chưa làm (không có env `*_PREVIOUS/*_OLD/*_NEXT`
-  nào trong code ký/verify — khóa bằng test dot-2882).
+- Giá trị secret không ghi vào repo/docs/log/report. Rotation
+  dual-secret window (dot-2890): signer chỉ ký secret hiện tại
+  `BFF_SESSION_SECRET`; verifier (BFF `verifyIdentitySignature`/
+  `verifyNoticeHubTicket`, backend `IdentitySigVerifier`,
+  `NoticeHub`) chấp nhận hiện tại + `BFF_SESSION_SECRET_PREVIOUS`
+  (backend/BFF) / `NOTICE_HUB_TICKET_SECRET_PREVIOUS` (hub) hợp
+  lệ — trim, ≥32, khác hiện tại. `*_PREVIOUS` đặt mà hỏng/trùng
+  hiện tại/thiếu hiện tại hợp lệ là lỗi cấu hình fail-closed
+  (verifier từ chối hết, production BFF chặn trước upstream),
+  không âm thầm bỏ qua. Không có env `*_OLD/*_NEXT` nào — khóa
+  bằng test dot-2890 (thay khóa "chưa dual-secret" dot-2882).
+  Quy trình 3 pha ở mục audit dot-2890.
 
 ## Bảng đường gọi
 
@@ -106,6 +116,69 @@ test đỏ, không lén mở đường unsigned:
   negotiate, ngoài phạm vi disjoint của slice; residual giữ
   nguyên như bảng trên, không tuyên bố đã đóng.
 
+## Audit dot-2890 (review158): rotation dual-secret + nonce Redis
+
+Quyết định senior dot-2890 (thay hai residual rotation/nonce
+dot-2882; các residual còn lại giữ nguyên):
+
+- **Quy trình rotation ≤90 ngày, 3 pha** (secret mới sinh trong
+  secret store, không ghi giá trị vào repo/log/report):
+  1. Pha chuẩn bị: đặt `BFF_SESSION_SECRET_PREVIOUS` = secret
+     đang dùng ở mọi verifier (BFF web-base-hosp + HOSP.API
+     5333) và `NOTICE_HUB_TICKET_SECRET_PREVIOUS` = cùng giá trị
+     ở 5333, giữ secret hiện tại cũ; restart/redeploy các tiến
+     trình để env có hiệu lực, kiểm tra luồng thật còn qua.
+  2. Pha chuyển: đổi secret hiện tại sang giá trị mới đồng bộ
+     BFF (`BFF_SESSION_SECRET`) + 5333 (`BFF_SESSION_SECRET` +
+     `NOTICE_HUB_TICKET_SECRET`), giữ nguyên `*_PREVIOUS` = cũ;
+     restart/redeploy. Envelope/ticket ký secret cũ đang bay
+     (tối đa ±5 phút/120s) vẫn verify qua PREVIOUS, envelope/
+     ticket mới ký secret mới — không còn cửa sổ lệch pha bị
+     từ chối như rotation đơn-secret dot-2882.
+  3. Pha đóng: sau khi mọi instance đã ở secret mới và qua ít
+     nhất 15 phút từ pha 2 (dư so với cửa sổ envelope/ticket),
+     gỡ `*_PREVIOUS` ở mọi nơi + restart/redeploy; hoàn tất
+     trong vòng 24 giờ, không để PREVIOUS sống lâu thành secret
+     thứ hai thường trực. Nghi lộ secret: bỏ qua pha 1, đổi
+     thẳng secret hiện tại + gỡ PREVIOUS ngay (chấp nhận
+     envelope/ticket đang bay bị từ chối) vì PREVIOUS khi đó
+     chính là secret đã lộ.
+- **Phạm vi cửa sổ**: chỉ `identitySig` + hub ticket. Session
+  cookie BFF ký cùng `BFF_SESSION_SECRET` hiện tại
+  (`session.ts`, ngoài slice dot-2890) không có PREVIOUS: đổi
+  secret ở pha 2 làm cookie ký cũ mất hiệu lực, người dùng
+  đăng nhập/SSO-adopt lại để mint cookie mới — lên lịch
+  rotation ngoài giờ cao điểm và thông báo trước. Credential
+  tài khoản dịch vụ `SVC_NEXTJS_*` (GetToken) cũng không thuộc
+  cửa sổ này; dual-credential vẫn residual vận hành riêng.
+- **Nonce replay store Redis**: backend tiêu nonce bằng Redis
+  atomic `SET NX` + TTL tới cuối cửa sổ ±5 phút (khóa
+  `ohis:identity-nonce:base-hosp:v2:<sha256(nonce)>`, không giữ
+  nonce thô), nên replay cùng envelope sang instance khác bị
+  chặn như cùng instance. Connection: env riêng
+  `IDENTITY_NONCE_REDIS_CONNECTION` nếu đặt, không thì fallback
+  `RedisConfig__Connection` (launcher 5333 đã đặt cho
+  TokenStore/RedisHelper); sentinel `off`/`none` ở env riêng
+  tắt tường minh cho dev/test. Redis đã cấu hình mà lỗi/không
+  tới được = từ chối envelope, không lùi dedupe in-process
+  (chết Redis không mở lại replay chéo instance); timeout nối/
+  lệnh trần 2s, multiplexer tự nối lại khi Redis hồi, đổi env
+  cần restart. Production có secret mà không có Redis nonce
+  store (thiếu cả hai env hoặc sentinel off) = từ chối hết —
+  deploy production phải chứng minh env Redis có mặt. Ngoài
+  production không Redis giữ dedupe in-process
+  (`ConcurrentDictionary`, trần 100000) staged/dev như
+  dot-2866. Chỉ chữ ký đúng (hiện tại hoặc PREVIOUS) mới tiêu
+  nonce. Ticket hub vẫn không dedupe nonce: replay trong TTL
+  120s chỉ nối lại đúng identity đã ký, trần connection/user
+  ở hub.
+- Test dot-2890 khóa: envelope/ticket ký cũ verify trong cửa
+  sổ, hết cửa sổ bị từ chối, PREVIOUS hỏng/trùng/thiếu hiện
+  tại fail-closed, chỉ env `*_PREVIOUS` tường minh, backend
+  `SET NX` (`When.NotExists`) + hai env Redis, hub PREVIOUS.
+  Harness C# + Redis ephemeral hai process ghi trong report
+  verify-r158 slice4; chưa deploy/live thì chưa promote.
+
 ## Residual ghi rõ (không tự promote X-04/X-09)
 
 - **web-base-web và web-sett chưa ký** `identitySig` (web-sett
@@ -124,20 +197,16 @@ test đỏ, không lén mở đường unsigned:
   rồi live-check suppliers + gửi thông báo + Base desktop/mobile
   và session/idle. Chưa có bằng chứng live thì X-04/X-09 vẫn
   PARTIAL.
-- Nonce dedupe trong process (`ConcurrentDictionary`, trần
-  100000, chỉ chữ ký đúng mới tiêu nonce, hết hạn cuối cửa sổ
-  ±5 phút; đầy trần sau khi dọn hết hạn thì fail-closed từ
-  chối): multi-instance chưa share Redis, nên replay cùng
-  envelope sang instance khác trong cửa sổ chưa bị dedupe
-  chặn (vẫn bị ràng action/payload/timestamp). Ticket hub
-  không dedupe nonce: replay trong TTL 120s chỉ nối lại đúng
-  identity đã ký, trần connection/user ở hub.
-- Rotation đơn-secret: đổi secret phải đồng bộ BFF +
-  backend 5333 (`BFF_SESSION_SECRET`) + `NOTICE_HUB_TICKET_SECRET`
-  và restart/redeploy các tiến trình liên quan; trong lúc lệch
-  nhau envelope/ticket cũ bị từ chối (cửa sổ ảnh hưởng tối đa
-  ±5 phút envelope, 120s ticket). Dual-secret/dual-credential
-  + quy trình ≤90 ngày: residual vận hành chưa làm.
+- Nonce/rotation sau dot-2890: code dual-secret + nonce Redis
+  đã có (mục audit trên), residual còn là vận hành/deploy —
+  parent deploy 5333 + xác nhận env Redis nonce
+  (`IDENTITY_NONCE_REDIS_CONNECTION` hoặc
+  `RedisConfig__Connection` launcher) tới được từ mọi instance
+  5333, diễn tập rotation 3 pha trên staging (envelope/ticket
+  cũ qua trong cửa sổ, gỡ PREVIOUS xong bị từ chối, cookie
+  đăng nhập lại như ghi ở audit), và lịch rotation ≤90 ngày.
+  Chưa diễn tập live thì không tuyên bố rotation/nonce đã đóng
+  ở production. Dual-credential `SVC_NEXTJS_*` vẫn chưa làm.
 - Negotiate chưa ràng ticket + GetToken unsigned: residual
   chính xác ở bảng/audit dot-2882 trên; đóng chúng cần vòng
   riêng chạm caller/route/backend tương ứng và cổng rollout

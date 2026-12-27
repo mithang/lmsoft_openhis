@@ -5,6 +5,7 @@ import type { OperatorModel } from '@his-next/shared-types';
 import {
   hospApiUrl,
   identitySigningSecret,
+  identityVerificationSecrets,
   productionIdentitySecretError,
   svcNextjsAccount,
   svcNextjsPassword,
@@ -226,16 +227,13 @@ export function identityPayloadHash(
   return createHash('sha256').update(canonical).digest('hex');
 }
 
-function identitySignature(
+function identitySignatureWithSecret(
+  secret: string,
   identity: BaseIdentity,
   organizeId: string,
   timestamp: string,
   binding: IdentitySigBinding,
-): string | null {
-  // dot-2801: qua identitySigningSecret (env.ts) — mặc định dev
-  // không ký; dot-2822: secret <32 không ký mọi môi trường.
-  const secret = identitySigningSecret();
-  if (!secret) return null;
+): string {
   const parts = [
     IDENTITY_SIG_DOMAIN,
     BASE_TOKEN_TYPE,
@@ -249,6 +247,27 @@ function identitySignature(
   ];
   const canonical = parts.map((part) => `${part.length}:${part}`).join('|');
   return createHmac('sha256', secret).update(canonical).digest('base64url');
+}
+
+function identitySignature(
+  identity: BaseIdentity,
+  organizeId: string,
+  timestamp: string,
+  binding: IdentitySigBinding,
+): string | null {
+  // dot-2801: qua identitySigningSecret (env.ts) — mặc định dev
+  // không ký; dot-2822: secret <32 không ký mọi môi trường.
+  // dot-2890: signer chỉ ký secret HIỆN TẠI, không bao giờ ký
+  // PREVIOUS — PREVIOUS chỉ phía verify trong cửa sổ rotation.
+  const secret = identitySigningSecret();
+  if (!secret) return null;
+  return identitySignatureWithSecret(
+    secret,
+    identity,
+    organizeId,
+    timestamp,
+    binding,
+  );
 }
 
 /**
@@ -307,11 +326,27 @@ export function verifyIdentitySignature(
   if (tsMs === null || Math.abs(Date.now() - tsMs) > IDENTITY_SIG_MAX_SKEW_MS) {
     return false;
   }
-  const expected = identitySignature(identity, organizeId, timestamp, binding);
-  if (!expected) return false;
+  // dot-2890: verify chấp nhận secret hiện tại + PREVIOUS hợp lệ
+  // trong cửa sổ rotation; PREVIOUS hỏng là lỗi cấu hình
+  // (identityVerificationSecrets null) fail-closed. So sánh hằng
+  // thời gian với từng ứng viên, không dừng sớm theo vị trí khớp
+  // để không lộ secret nào đã ký qua timing.
+  const secrets = identityVerificationSecrets();
+  if (!secrets) return false;
   const a = Buffer.from(signature);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
+  let matched = false;
+  for (const secret of secrets) {
+    const expected = identitySignatureWithSecret(
+      secret,
+      identity,
+      organizeId,
+      timestamp,
+      binding,
+    );
+    const b = Buffer.from(expected);
+    if (a.length === b.length && timingSafeEqual(a, b)) matched = true;
+  }
+  return matched;
 }
 
 /**
