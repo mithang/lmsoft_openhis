@@ -395,7 +395,15 @@ async function bffData(
   return json.data;
 }
 
-/** Ack ghi {message: string}; hỏng -> chưa xác nhận, không báo thành công giả. */
+/**
+ * Ack ghi BFF {result:{message: string}} (BaseAckSchema chuẩn
+ * hóa Ok({message}) của backend; message "" là thành công
+ * thật). dot-2871 (review156 A403): trước đây đòi data.message
+ * cấp trên nên ack thật luôn ném chưa xác nhận dù SQL đã ghi
+ * (live r155 test2), form không đóng/lưới không refresh. Ack
+ * rỗng/thiếu result/message sai kiểu -> chưa xác nhận,
+ * không báo thành công giả.
+ */
 async function bffAck(
   fetchFn: ModuleButtonFetch,
   payload: Record<string, unknown>,
@@ -405,10 +413,11 @@ async function bffAck(
     headers: { 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify(payload),
   });
-  if (!isRecord(data) || typeof data.message !== 'string') {
+  const result = isRecord(data) ? data.result : null;
+  if (!isRecord(result) || typeof result.message !== 'string') {
     throw new Error('Máy chủ chưa xác nhận kết quả thao tác, vui lòng tải lại để kiểm tra');
   }
-  return data.message;
+  return result.message;
 }
 
 function requireId(id: string): string {

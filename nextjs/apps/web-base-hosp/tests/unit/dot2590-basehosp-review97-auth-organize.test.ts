@@ -80,7 +80,7 @@ describe('dot2590 A113 saveButtonOrgs không xóa ủy quyền mù', () => {
     vi.fn<ModuleButtonFetch>(async () => ({
       ok: true,
       status: 200,
-      json: async () => ({ ok: true, data: { message: 'Thao tác thành công.' } }),
+      json: async () => ({ ok: true, data: { result: { message: 'Thao tác thành công.' } } }),
     }));
 
   it('options rỗng (chưa nạp/không cơ sở) không POST [] xóa sạch', async () => {
