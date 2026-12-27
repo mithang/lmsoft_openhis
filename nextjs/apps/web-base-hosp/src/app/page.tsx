@@ -208,6 +208,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         />
       </section>
 
+      {/* dot-2920 (review163 slice1 X-21): 25 link inline cao ~20px
+          r162 (17 nhom + 7 inline + phan trang) -> min-h-[44px]
+          flex/inline-flex items-center, giu href/nhan/gach chan;
+          khoa tests/unit/dot2920-...-home-44px.test.ts. */}
       <section aria-label="Luồng quản trị" className="mt-6">
         <h2 className="text-lg font-semibold text-slate-900">Luồng quản trị bệnh viện</h2>
         <p className="mt-1 text-sm text-slate-600">
@@ -223,7 +227,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               <ul className="mt-2 flex flex-col gap-1">
                 {g.items.map((it) => (
                   <li key={it.href} className="min-w-0">
-                    <Link prefetch={false} href={it.href} className="break-words text-sm text-teal-800 underline hover:text-teal-900">
+                    <Link prefetch={false} href={it.href} className="flex min-h-[44px] items-center break-words rounded-sm px-1 text-sm text-teal-800 underline hover:text-teal-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">
                       {it.label}
                     </Link>
                   </li>
@@ -233,13 +237,13 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           ))}
         </div>
         <p className="mt-3 text-sm text-slate-600">
-          Đủ 59 trang theo danh mục chức năng: <Link prefetch={false} href="/to-chuc" className="text-teal-800 underline">tổ chức</Link>,{' '}
-          <Link prefetch={false} href="/tu-dien" className="text-teal-800 underline">từ điển</Link>,{' '}
-          <Link prefetch={false} href="/du-lieu-co-ban/thuoc" className="text-teal-800 underline">danh mục thuốc</Link>,{' '}
-          <Link prefetch={false} href="/thanh-toan/hang-muc-phi" className="text-teal-800 underline">thanh toán</Link>,{' '}
-          <Link prefetch={false} href="/phuc-hoi/hang-muc-phi" className="text-teal-800 underline">phục hồi</Link>,{' '}
-          <Link prefetch={false} href="/san-pham/loai-san-pham" className="text-teal-800 underline">sản phẩm</Link> và{' '}
-          <Link prefetch={false} href="/he-thong/cau-hinh-toan-cuc" className="text-teal-800 underline">hệ thống</Link>.
+          Đủ 59 trang theo danh mục chức năng: <Link prefetch={false} href="/to-chuc" className="inline-flex min-h-[44px] items-center rounded-sm px-1 align-middle text-teal-800 underline hover:text-teal-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">tổ chức</Link>,{' '}
+          <Link prefetch={false} href="/tu-dien" className="inline-flex min-h-[44px] items-center rounded-sm px-1 align-middle text-teal-800 underline hover:text-teal-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">từ điển</Link>,{' '}
+          <Link prefetch={false} href="/du-lieu-co-ban/thuoc" className="inline-flex min-h-[44px] items-center rounded-sm px-1 align-middle text-teal-800 underline hover:text-teal-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">danh mục thuốc</Link>,{' '}
+          <Link prefetch={false} href="/thanh-toan/hang-muc-phi" className="inline-flex min-h-[44px] items-center rounded-sm px-1 align-middle text-teal-800 underline hover:text-teal-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">thanh toán</Link>,{' '}
+          <Link prefetch={false} href="/phuc-hoi/hang-muc-phi" className="inline-flex min-h-[44px] items-center rounded-sm px-1 align-middle text-teal-800 underline hover:text-teal-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">phục hồi</Link>,{' '}
+          <Link prefetch={false} href="/san-pham/loai-san-pham" className="inline-flex min-h-[44px] items-center rounded-sm px-1 align-middle text-teal-800 underline hover:text-teal-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">sản phẩm</Link> và{' '}
+          <Link prefetch={false} href="/he-thong/cau-hinh-toan-cuc" className="inline-flex min-h-[44px] items-center rounded-sm px-1 align-middle text-teal-800 underline hover:text-teal-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">hệ thống</Link>.
         </p>
       </section>
 
@@ -332,7 +336,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               {effectivePage > 1 ? (
                 <>
                   {' '}
-                  <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${effectivePage - 1}`} className="text-teal-800 underline">
+                  <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${effectivePage - 1}`} className="inline-flex min-h-[44px] items-center rounded-sm px-1 align-middle text-teal-800 underline hover:text-teal-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">
                     Trang trước
                   </Link>
                 </>
@@ -340,7 +344,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               {effectivePage < totalPages ? (
                 <>
                   {' '}
-                  <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${effectivePage + 1}`} className="text-teal-800 underline">
+                  <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${effectivePage + 1}`} className="inline-flex min-h-[44px] items-center rounded-sm px-1 align-middle text-teal-800 underline hover:text-teal-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">
                     Trang sau
                   </Link>
                 </>
