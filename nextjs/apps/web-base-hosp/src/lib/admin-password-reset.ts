@@ -16,7 +16,44 @@ import { validatePersonalPasswordValue } from './personal-password';
  * cột/cờ tương đương, kiểm 2026-12-26) nên chưa nối được; cần
  * cột + kiểm ở login (slice backend/session riêng), ghi ở
  * docs/authz-matrix.md.
+ *
+ * dot-2854 (review153 X-26): sinh mật khẩu tạm ngẫu nhiên phía
+ * client (crypto, hiển thị 1 lần cho admin bàn giao, không lưu
+ * trữ/log) + BFF trả mustChangePassword=true /
+ * mustChangeEnforced=false tường minh để UI dặn đổi ngay, không
+ * trình bày must-change là đã được hệ thống ép.
  */
+
+const TEMP_LETTERS = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ';
+const TEMP_DIGITS = '23456789';
+
+function cryptoRandomBelow(max: number): number {
+  const buf = new Uint32Array(1);
+  const limit = Math.floor(0x100000000 / max) * max;
+  do {
+    globalThis.crypto.getRandomValues(buf);
+  } while (buf[0] >= limit);
+  return buf[0] % max;
+}
+
+/**
+ * Mật khẩu tạm 12 ký tự (8 chữ + 4 số, bỏ 0/O/1/l/I dễ nhầm khi
+ * đọc/bàn giao), luôn qua validatePersonalPasswordValue. Nguồn
+ * ngẫu nhiên tiêm được để test tất định; mặc định Web Crypto
+ * rejection-sampling, không Math.random.
+ */
+export function generateTemporaryPassword(
+  randomBelow: (max: number) => number = cryptoRandomBelow,
+): string {
+  const chars: string[] = [];
+  for (let i = 0; i < 8; i++) chars.push(TEMP_LETTERS[randomBelow(TEMP_LETTERS.length)]);
+  for (let i = 0; i < 4; i++) chars.push(TEMP_DIGITS[randomBelow(TEMP_DIGITS.length)]);
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = randomBelow(i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join('');
+}
 
 export type RevisePasswordPayload =
   | { ok: true; keyValue: string; userPassword: string }
