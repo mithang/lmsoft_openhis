@@ -1221,3 +1221,110 @@ Residual trung thực không đổi: **X-36 giữ PARTIAL** — 24/58 đã
 đo, 34/58 chưa đo count DB/live thuộc web-checker/parent; nhãn
 BHYT mới cần web-checker xác nhận live sau merge + rebuild;
 worker không login/DB ghi/build nặng và không tự promote.
+
+## Cập nhật dot-2873 (review156, X-36 đo count DB 34 action còn lại)
+
+Audit tại base V2.2 `52da9b6ec` (Planning → Review → Development →
+Testing → Review; senior tự approve, ghi tại đây, trong script và
+lock test): đo count DB cùng phạm vi cho **34/34** action còn lại
+của dot-2870 — trích lọc nội bộ service/repo/stored-proc thật từng
+action (anchor snippet source trong
+`scripts/x36-count-scope-remaining.mjs`, 52 dòng phạm vi vì nhánh
+caller/param phụ + 12 tbname Gzyb), đo SELECT-only 2026-12-27 qua
+`rs2-sql.sh` (`USE NewtouchHIS_Base;`, `-Q` + `-s ',' -W -h -1`),
+org demo DY, keyword rỗng + param mặc định client (Combination
+type=qb/101, BHYT dataSource 1+2, SysMedicine zt='' tất cả,
+SysChargeItem org zt='1' + tab chung `*`, CommonLibrary `*` tab
+thuốc dlCode='' / vật tư dlCode='18'). Mẫu cố định ghi rõ để
+web-checker chọn đúng: ModuleButton moduleId='2' (nhiều nút nhất,
+union IsOpenToOrg tái lập 3=3 nút của module), ItemsData itemId
+loại jytj (nhiều dòng nhất), Antibiotic cấp 2 parent nhóm
+Cephalosporin. Staff đếm theo định nghĩa proc `wj_xtrycx` đọc từ
+DB (join Sys_StaffDuty/Sys_Duty hiệu lực + dedupe theo gh; không
+EXEC proc): scope 3 so với 9 nhân viên org zt='1' — nhãn Tổng live
+kỳ vọng 3, không phải 9. Không login, không ghi DB, không sửa src.
+
+Kết quả: **29/52 dòng khớp** count thô toàn bảng, **19/52
+lệch-scope** đều giải thích hết bằng predicate phạm vi (org/zt/
+type/itemId/level/join/dedupe), **4/52 object vắng** —
+`xt_mldz` (Combination_GetMldzxxList mọi type, view nền
+V_S_xt_yp type101 có 78 dòng nhưng query join bảng vắng) và 3 view
+BHYT dataSource=1 mặc định `vw_gb_ypxx`/`vw_gb_clxx`/`vw_gb_sfxm`:
+kỳ vọng API 502 + nhãn "chưa xác định", không Tổng 0 giả;
+dataSource=2 đo được Tổng 0 thật (bảng BHYT rỗng). Sửa ghi chú cũ:
+Registor `xt_accessregistor` và SysChargeClassification
+`xt_sffl` nay tồn tại (seed ZZFAKE139) nên đo được 1=1, không còn
+502 vendor vắng ở demo. CommonLibrary/tab chung/Gzyb 12 tbname
+bảng tồn tại nhưng rỗng → Tổng 0 thật. Khóa bởi
+`tests/unit/dot2873-basehosp-review156-x36-measure34.test.ts`
+(phủ đúng 34, ret/org khớp dot-2870, anchor, SQL SELECT-only,
+snapshot then chốt, object vắng -1). SQL script sinh chạy lại tái
+lập 52/52 dòng khớp snapshot, 0 lệch.
+
+| Action | Scope | Raw | Scope count | Kết luận |
+| --- | --- | ---: | ---: | --- |
+| `Organize_GetGridJson` | parent-null | 4 | 1 | lệch-scope |
+| `Organize_GetTreeGridJson` | tree-org | 4 | 3 | lệch-scope |
+| `Department_GetTreeGridJson` | org-join | 19 | 18 | lệch-scope |
+| `Staff_GetGridJson` | org-duty-dedupe | 9 | 3 | lệch-scope |
+| `Module_GetTreeGridJson` | org-or-null | 58 | 52 | lệch-scope |
+| `ModuleButton_GetGridJson` | sample-module2 | 9 | 3 | lệch-scope |
+| `Combination_GetYpxxList` | type-qb | 308 | 304 | lệch-scope |
+| `Combination_GetMldzxxList` | type101-absent-xt_mldz | 78 | — | object vắng → 502/chưa xác định |
+| `Combination_GetYpypxxList` | ds1-absent-view | 0 | — | object vắng → 502/chưa xác định |
+| `Combination_GetYpypxxList` | ds2-top200 | 0 | 0 | khớp raw |
+| `Combination_GetClxxList` | type-qb | 308 | 8 | lệch-scope |
+| `Combination_GetYbclxxList` | ds1-absent-view | 0 | — | object vắng → 502/chưa xác định |
+| `Combination_GetYbclxxList` | ds2-top200 | 0 | 0 | khớp raw |
+| `Combination_GetXmxxList` | type-qb | 5854 | 5854 | khớp raw |
+| `Combination_GetYbxmxxList` | ds1-absent-view | 0 | — | object vắng → 502/chưa xác định |
+| `Combination_GetYbxmxxList` | ds2-top200 | 0 | 0 | khớp raw |
+| `ItemsData_GetGridJson` | org-sample-jytj | 391 | 24 | lệch-scope |
+| `ItemsData_GetGridJson` | star-sample-jytj | 364 | 0 | lệch-scope |
+| `ItemsType_GetTreeGridJson` | all | 73 | 73 | khớp raw |
+| `Registor_GetRegistorList` | org-zt1 | 1 | 1 | khớp raw |
+| `CommonLibrary_GetGridJson` | star-yp | 0 | 0 | khớp raw |
+| `CommonLibrary_GetGridJson` | star-hc-dl18 | 0 | 0 | khớp raw |
+| `SysDiagnosis_SurgeryGetGridJson` | none | 1 | 1 | khớp raw |
+| `SysMedicine_GetGridJson` | org | 308 | 304 | lệch-scope |
+| `PharmacyDepartment_GetOpenMedicineGridJson` | org-join | 17 | 16 | lệch-scope |
+| `PharmacyWindow_GetWindowsInformation` | org | 4 | 2 | lệch-scope |
+| `AntibioticType_SelectGridList` | level1-root | 58 | 3 | lệch-scope |
+| `AntibioticType_SelectGridList` | level2-sample-ceph | 58 | 1 | lệch-scope |
+| `SysMedicineElectronicPrescription_GetGridJson` | sett-all | 1 | 1 | khớp raw |
+| `SysChargeClassification_GetTreeGridJson` | org | 1 | 1 | khớp raw |
+| `SysChargeItem_GetGridJson` | org-zt1 | 5854 | 5854 | khớp raw |
+| `SysChargeItem_GetGridJson` | star-base | 0 | 0 | khớp raw |
+| `SysChargeCategoryTypeRelation_GetGridJson` | org | 47 | 47 | khớp raw |
+| `SysMedicineAuthority_GetGridJson` | org-zt1 | 43 | 40 | lệch-scope |
+| `SysMedicineAuthorityRelation_GetGridJson` | org-staff | 9 | 9 | khớp raw |
+| `SysWardRoom_GetGridJson` | org-join | 5 | 5 | khớp raw |
+| `SysWardBed_GetGridJson` | org-join | 20 | 20 | khớp raw |
+| `GzybBaseInfo_CatalogueData` | tbname-1301 | 0 | 0 | khớp raw |
+| `GzybBaseInfo_CatalogueData` | tbname-1302 | 0 | 0 | khớp raw |
+| `GzybBaseInfo_CatalogueData` | tbname-1303 | 0 | 0 | khớp raw |
+| `GzybBaseInfo_CatalogueData` | tbname-1305 | 0 | 0 | khớp raw |
+| `GzybBaseInfo_CatalogueData` | tbname-1306 | 0 | 0 | khớp raw |
+| `GzybBaseInfo_CatalogueData` | tbname-1307 | 0 | 0 | khớp raw |
+| `GzybBaseInfo_CatalogueData` | tbname-1308 | 0 | 0 | khớp raw |
+| `GzybBaseInfo_CatalogueData` | tbname-1309 | 0 | 0 | khớp raw |
+| `GzybBaseInfo_CatalogueData` | tbname-1310 | 0 | 0 | khớp raw |
+| `GzybBaseInfo_CatalogueData` | tbname-1311 | 0 | 0 | khớp raw |
+| `GzybBaseInfo_CatalogueData` | tbname-1313 | 0 | 0 | khớp raw |
+| `GzybBaseInfo_CatalogueData` | tbname-1314 | 0 | 0 | khớp raw |
+| `RehabChargeClassification_GetRehabChargeClassificationList` | org | 8 | 1 | lệch-scope |
+| `RehabChargeItem_GetRehabChargeItemList` | org-join | 12 | 1 | lệch-scope |
+| `RehabChargeItemComparison_GetRehabChargeItemComparisonList` | org-join | 4 | 0 | lệch-scope |
+
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — count DB
+cùng phạm vi nay đo đủ 58/58 action (24 dot-2839/2844 + 34
+dot-2873), nhưng nhãn Tổng live từng họ đối chiếu số scope này
+(desktop + mobile, write-free, 0 POST ghi, mẫu moduleId/itemId/
+parentId/tbname/type/dataSource như trên, 4 object vắng kỳ vọng
+502 + chưa xác định) vẫn thuộc web-checker sau merge + rebuild;
+action cần phiên/org-scope (tree org/module, ItemsData chọn loại,
+ModuleButton chọn menu, Antibiotic master-detail) chỉ chốt được ở
+mức scope DB tại org demo DY, nhãn live theo phiên thật chờ
+web-checker. Snapshot trôi khi seed ZZFAKE/DB đổi — đo lại bằng
+script và cập nhật registry + bảng này cùng lúc. Worker không
+login/ghi DB/build nặng và không tự promote.
