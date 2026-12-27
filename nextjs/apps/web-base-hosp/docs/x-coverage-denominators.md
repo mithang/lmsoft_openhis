@@ -1,4 +1,4 @@
-# Mẫu số con đo được X-02/X-21/X-22/X-23/X-36 — web-base-hosp (review109 dot-2626; X-02 dot-2627/2631; X-22/X-23 dot-2630/2632/2633/2634/2635, union dot-2637 review113; X-36 panel phụ BaseCrudClient dot-2793 review143; X-22/X-23 py/wb/pym dot-2800 review144; X-21 lưu bị chặn chưa nạp dot-2805 review145) ; mã khóa/FK dot-2806 review145; X-21 focus chu kỳ bất đồng bộ dot-2811 review146 ; dot-2812 review146; dict-code dot-2818 review147; X-21 focus lưu/tải-lại quan hệ-phân quyền dot-2823 review148; X-21 focus components dot-2828 review149; X-22/X-23 nhà cung cấp Yhzh/Yzbm dot-2835 review150; X-21 focus form ghi còn lại dot-2840 review151; X-21 focus form ghi residual cuối dot-2849 review152; X-22/X-23 mã tier1 residual dot-2874 review156; X-22/X-23 key 6 họ/CSRF forwarded-port dot-2886 review157
+# Mẫu số con đo được X-02/X-21/X-22/X-23/X-36 — web-base-hosp (review109 dot-2626; X-02 dot-2627/2631; X-22/X-23 dot-2630/2632/2633/2634/2635, union dot-2637 review113; X-36 panel phụ BaseCrudClient dot-2793 review143; X-22/X-23 py/wb/pym dot-2800 review144; X-21 lưu bị chặn chưa nạp dot-2805 review145) ; mã khóa/FK dot-2806 review145; X-21 focus chu kỳ bất đồng bộ dot-2811 review146 ; dot-2812 review146; dict-code dot-2818 review147; X-21 focus lưu/tải-lại quan hệ-phân quyền dot-2823 review148; X-21 focus components dot-2828 review149; X-22/X-23 nhà cung cấp Yhzh/Yzbm dot-2835 review150; X-21 focus form ghi còn lại dot-2840 review151; X-21 focus form ghi residual cuối dot-2849 review152; X-22/X-23 mã tier1 residual dot-2874 review156; X-22/X-23 key 6 họ/CSRF forwarded-port dot-2886 review157; X-22 probe invalid an toàn 101/101 dot-2891 review158
 
 Base quét: V2.2 `925bc8f7b`. Nguồn: ma trận verify386 (dòng
 X-02/X-21/X-22/X-23, hiệu lực 421 PASS / 40 PARTIAL / 77
@@ -52,7 +52,7 @@ dot-2637; số dot-2547 trong file đó là lịch sử tại base cũ.
 | --- | --- | ---: | ---: |
 | X-02 view | 184 `.cshtml` | kiểm kê 184/184; field-audit nêu đích danh 184/184 (22/22 SHARED/DEAD/BLOCKED dot-2631) | 0 view chưa nêu; promote chờ parent xác nhận phạm vi + live-check |
 | X-21 page/a11y | 69 page; 42 file tsx có input/select/textarea | ma trận trang 69/69; title 69/69; `th scope` 124/124; bảng có tên 27/27; file form có `aria-invalid` 19/42, triage 28/28 lịch sử + 23 phân loại chỉ tìm kiếm/lọc/chọn (19 + 23 = 42/42, dot-2879); registry live `docs/x21-live-coverage.md` 69 route × 2 = 138 lượt khóa dot-2643/dot-2867 (dot-2879 thêm `/doi-mat-khau`); hành động dòng lặp lại có aria-label ngữ cảnh dot-2643; họ lưu/mở chọn bị chặn chưa nạp/rỗng/blocked trọn inline+focus+describedby 7/7 bề mặt (11/11 instance, dot-2805; trước 0/7, khóa nút vì prerequisite 5/7 -> 0/7); họ nút chu kỳ bất đồng bộ disabled/unmount không trả focus 5/5 bề mặt (12 instance, dot-2811; trước 0/5); họ lưu/tải-lại quan hệ-phân quyền disabled/unmount không trả focus 4/4 bề mặt (16 instance, dot-2823; trước 0/4); họ components disabled/unmount không trả focus 4/4 bề mặt (5 instance, dot-2828; trước 0/4); họ form ghi còn lại disabled/unmount không trả focus 7/7 bề mặt (18/18 instance, dot-2840 4/7 + dot-2849 residual ChangePassword/NoticeSend/StaffSignature 3 bề mặt/4 instance; trước 0/7) | live 138 lượt: 70/138 PASS-evidence r154 + 68/138 chờ web-checker r157, tiêu chí 68 lượt khóa dot-2883 (chưa đo live trong repo cho 68 lượt chờ); Shell aside (parent) |
-| X-22 validation | 101 action ghi allowlist; 48 `*SubmitForm` | validator nối dispatch 101/101; strict allowlist cắt audit/identity 101/101, trong đó SubmitForm 48/48; py/wb/pym strict fk 23/23 spec (dot-2800, trước 0/23); mã khóa/FK/định danh 9/9 spec dot-2806; dict-code sqlx/zbbz/yptssx/tsypbz strict fk + tier1 key 4/4 spec (dot-2818, trước 0/4; fjCode enum tier1 1/1 đã phủ); optionsAction strict fk 19/21 + sfdl search-only + sjkmdm tier1 key = phân loại 21/21 (dot-2829); nhà cung cấp Yhzh/Yzbm strict fk + tier1 key 2/2 spec (dot-2835, trước 0/2; Khyh tên ngân hàng text 1/1) | 0 action chưa bằng chứng strict; rule từng field/FK live chưa đo hết |
+| X-22 validation | 101 action ghi allowlist; 48 `*SubmitForm` | validator nối dispatch 101/101; strict allowlist cắt audit/identity 101/101, trong đó SubmitForm 48/48; py/wb/pym strict fk 23/23 spec (dot-2800, trước 0/23); mã khóa/FK/định danh 9/9 spec dot-2806; dict-code sqlx/zbbz/yptssx/tsypbz strict fk + tier1 key 4/4 spec (dot-2818, trước 0/4; fjCode enum tier1 1/1 đã phủ); optionsAction strict fk 19/21 + sfdl search-only + sjkmdm tier1 key = phân loại 21/21 (dot-2829); nhà cung cấp Yhzh/Yzbm strict fk + tier1 key 2/2 spec (dot-2835, trước 0/2; Khyh tên ngân hàng text 1/1) probe invalid an toàn khóa 101/101 action (dot-2891, bảng P1–P14 mục X-22) | 0 action chưa bằng chứng strict; probe live từng họ + rule từng field/FK live chưa đo hết |
 | X-23 audit | 101 action ghi; 68 page cột audit | strict cắt audit client 101/101; cột audit đủ 4: 41/68 page, một phần 8/68, không cột trực tiếp 19/68, triage 31/31 (dot-2632); `auditShape` 39 schema | 0 action như X-22; ghi live đảo ngược từng entity chưa đo trong repo |
 | X-36 dữ liệu/nhãn đếm | 5 bề mặt phụ BaseCrudClient (emp/qx/dosage/auth/duty); 58 action paged | nhãn đếm bền vững 5/5 (qx nhãn trang dot-2666; emp/dosage/auth/duty `pagedCountStateLabel` dot-2793); bản đồ phạm vi count 58/58 action paged khóa source API dot-2836 review150 (Paged 29/full-list 29; Org 31/ScopeOrg 8/TopOrg 2/none 17); count DB cùng phạm vi đo thật 24/58 action (27 dòng phạm vi, 19 khớp raw/8 lệch-scope giải thích hết, script `scripts/x36-count-scope.mjs`) dot-2839 review151 | 34/58 action còn lại chưa đo count DB; đối chiếu nhãn Tổng live với số scope + live-check nhãn mới thuộc web-checker |
 
@@ -686,6 +686,64 @@ FAIL-on-base 14/15 -> PASS 15/15. Residual: Mcsx/Srm1/Srm2
 không rõ nghĩa gốc; FK live/rule từng field/probe invalid
 live + ghi ZZFAKE đảo ngược thuộc web-checker/parent.
 X-22/X-23 vẫn PARTIAL, worker không tự promote.
+
+Bảng probe invalid an toàn dot-2891 (review158 slice5, base
+V2.2 `df387ed34`): residual probe invalid live từng họ khóa
+thành danh sách chạy được 0 ghi. Nguyên tắc truly-invalid:
+payload phải bị validator BFF chặn 400 trước upstream, không
+phụ thuộc mã có tồn tại trong DB hay không, không chứa mã
+thật, không điền đủ field hợp lệ rồi bấm lưu (bài học
+r35/r58). Audit thực nghiệm validator lớp đầu dispatch +
+tier1 họ strict-chỉ-cắt: `{}` và `{"entity":"ZZFAKE-INVALID"}`
+bị chặn 100/101 action (91 ở lớp đầu; relation-project 9 ở
+tier1 sau strict cắt field; PersonalPassword ở validator mật
+khẩu); riêng Export `{}` không an toàn (cookie
+ExportExcelCols hợp lệ thì xuất thật + tiêu thụ cookie) nên
+probe Export là `{"cols":"ZZFAKE-NOT-JSON"}` — cols rác có
+giá trị làm cookie bị bỏ qua, tier1 400 kể cả khi cookie hợp
+lệ. Không defect validator thật trong họ này: dạng
+trông-invalid-nhưng-qua-validator là ngữ nghĩa gốc, khóa CẤM
+ở dưới, test chứng minh chúng qua validator. Cách chạy cho
+web-checker: phiên admin đã login, POST same-origin
+`/api/base` body `{"action":"<action>", ...probe}` từng dòng
+P1–P14 (mỗi action 1 probe `{}` + 1 probe entity-chuỗi; P4
+chỉ cols rác), kỳ vọng HTTP 400 + lỗi tiếng Việt, counts
+trước/sau không đổi, 0 ghi DB/upstream, evidence
+desktop+mobile kèm BUILD_ID; nhận 403 (gate admin-only) là
+chưa chứng minh validation — ghi FAIL/stop cho probe đó,
+không tính PASS; probe UI phụ: mở form, để trống required,
+bấm lưu phải lỗi client 0 POST. CẤM làm probe: keyValue/Id/
+kmdm `ZZFAKE-NOT-EXIST` đơn độc (DeleteForm/DeleteMl/
+AuthOrganize/khóa-mở tài khoản qua validator, backend
+xóa/no-op/gán tùy tồn tại); list quan hệ rỗng tường minh kèm
+khóa (`userList:[]`/`roleList:[]`/`staffIds:[]`/`yfbmCode:""`
+= xóa hết quan hệ nếu khóa trùng thật); whitespace quanh mã
+thật (bị trim thành mã thật, r132); self-parent (200 no-op,
+r119/r133); form hợp lệ + save kể cả checkbox; Export `{}`;
+PersonalPassword mật khẩu đúng định dạng (đổi thật);
+Staff_FileUpLoad file/base64 hợp lệ; SaveYbblValue điền
+xmbm/xmmc + dòng tỉ lệ. Khóa
+`tests/unit/dot2891-basehosp-review158-x22-probe-catalog.test.ts`
+FAIL-on-base 2/5 (thiếu bảng) -> PASS 5/5. X-22 vẫn PARTIAL
+tới khi web-checker chạy live bảng này, worker không tự
+promote.
+
+| Nhóm | Action | Probe khóa | Kỳ vọng |
+|---|---|---|---|
+| P1 catalog-strict 18 | `SysMedicineUsage_SubmitForm`, `SysMedicineFormulation_SubmitForm`, `SysMedicineUnit_SubmitForm`, `SysMedicineClassification_SubmitForm`, `SysMedicineStorageIOMode_SubmitForm`, `SysNation_SubmitForm`, `SysNationality_SubmitForm`, `SysTCMSyndrome_SubmitForm`, `SysDiagnosis_SubmitForm`, `SysDiagnosis_SurSubmitForm`, `SysWardRoom_SubmitForm`, `SysWardBed_SubmitForm`, `ItemsType_SubmitForm`, `SysChargeClassification_SubmitForm`, `SysAgriInsuranceChargeCategory_SubmitForm`, `SysMedicalRecordChargeCategory_SubmitForm`, `SysChargeCategoryTypeRelation_SubmitForm`, `SysMedicalOrderFrequency_SubmitForm` | `{}` + `{"entity":"ZZFAKE-INVALID"}` | 400 lớp strict, 0 ghi |
+| P2 core-strict 21 | `Organize_SubmitForm`, `Department_SubmitForm`, `Staff_SubmitForm`, `Role_SubmitForm`, `User_SubmitForm`, `Module_SubmitForm`, `ModuleButton_SubmitForm`, `Application_SubmitForm`, `ItemsData_SubmitForm`, `Registor_SubmitForm`, `SysMedicine_SubmitForm`, `MedicineSupplier_SubmitForm`, `PharmacyDepartment_OpenMedicineSubmitForm`, `PharmacyDepartment_SubmitForm`, `AntibioticType_SubmitForm_AntibioticType`, `ChargeCategory_SubmitForm`, `SysChargeItem_SubmitForm`, `SysMedicineAuthority_SubmitForm`, `RehabChargeClassification_SubmitForm`, `RehabChargeItem_SubmitForm`, `RehabChargeItemComparison_SubmitForm` | `{}` + `{"entity":"ZZFAKE-INVALID"}` | 400 lớp strict, 0 ghi |
+| P3 relation-delete 7 | `SysMedicineUsage_DeleteForm`, `SysMedicalOrderFrequency_DeleteForm`, `RehabChargeItemComparison_DeleteForm`, `Department_UpdateDeptWard`, `Staff_UpdateStaffConsult`, `Staff_UpdateStaffDuty`, `Staff_UpdateStaffWard` | `{}` + `{"entity":"ZZFAKE-INVALID"}` | 400 lớp strict, 0 ghi |
+| P4 export 1 | `Staff_OutpatientExport` | `{"cols":"ZZFAKE-NOT-JSON"}` | 400 tier1, cookie không tiêu thụ, 0 ghi |
+| P5 relation-project 10 | `Role_SubmitRoleUser`, `User_SubmitPersonalPassword`, `User_UpdateUserRole`, `User_SubmitUserStaff`, `User_SubmitUserYfbm`, `Project_InsertProjectMx`, `Project_UpdateProjectMx`, `Project_DeleteMl`, `Project_InsertMl`, `Project_UpdateMl` | `{}` + `{"entity":"ZZFAKE-INVALID"}` | 400 tier1/mật khẩu, 0 ghi |
+| P6 pharmacy-write 7 | `CommonLibrary_Sync`, `SysMedicineFormulation_SubmitUsage`, `SysMedicine_SubmitEmpowermentPharmacyDepartment`, `SysMedicine_SubmitKssForm`, `AntibioticType_DeleteData`, `ChargeCategory_UpdateZt`, `SysMedicineAuthorityRelation_UpdateAuthority` | `{}` + `{"entity":"ZZFAKE-INVALID"}` | 400 lớp strict, 0 ghi |
+| P7 audit-submit 7 | `Duty_SubmitForm`, `ProductUnit_SubmitForm`, `ProductType_SubmitForm`, `ProductCrkfs_SubmitForm`, `SysGlobalConfig_SubmitForm`, `Ward_SubmitForm`, `PharmacyWindow_SubmitForm` | `{}` + `{"entity":"ZZFAKE-INVALID"}` | 400 lớp audit-submit, 0 ghi |
+| P8 report 5 | `ReportManagement_ReportDel`, `ReportManagement_ReportDelMain`, `ReportManagement_ReportStopOrON`, `ReportManagement_SubmitForm`, `ReportManagement_SubmitFormMain` | `{}` + `{"entity":"ZZFAKE-INVALID"}` | 400, 0 ghi |
+| P9 consult 2 | `Consult_CreateExpertConsult`, `Consult_CreateNormalConsult` | `{}` + `{"entity":"ZZFAKE-INVALID"}` | 400, 0 ghi |
+| P10 auth-organize 6 | `ModuleButton_AuthAllOrganize`, `ModuleButton_AuthCancelAllOrganize`, `ModuleButton_UpdateAuthOrganizeList`, `Application_AuthAllOrganize`, `Application_AuthCancelAllOrganize`, `Application_UpdateAuthOrganizeList` | `{}` + `{"entity":"ZZFAKE-INVALID"}` | 400, 0 ghi |
+| P11 delete-form 11 | `Organize_DeleteForm`, `Role_DeleteForm`, `Module_DeleteForm`, `ModuleButton_DeleteForm`, `SysMedicineStorageIOMode_DeleteForm`, `SysWardBed_DeleteForm`, `RehabChargeClassification_DeleteForm`, `RehabChargeItem_DeleteForm`, `ProductType_DeleteForm`, `ProductUnit_DeleteForm`, `ProductCrkfs_DeleteForm` | `{}` + `{"entity":"ZZFAKE-INVALID"}` | 400, 0 ghi |
+| P12 dept-user 3 | `Department_UpdateYbUpload`, `User_DisabledAccount`, `User_EnabledAccount` | `{}` + `{"entity":"ZZFAKE-INVALID"}` | 400, 0 ghi |
+| P13 charge-item 2 | `SysChargeItem_UpdateZt`, `SysChargeItem_SaveYbblValue` | `{}` + `{"entity":"ZZFAKE-INVALID"}` | 400 lớp audit, 0 ghi |
+| P14 staff-file 1 | `Staff_FileUpLoad` | `{}` + `{"entity":"ZZFAKE-INVALID"}` | 400, 0 ghi |
 
 Tiêu chí promote X-22: strict 100/100 đã đạt; còn rule
 required/độ dài/định dạng của 48/48 form SubmitForm đối
