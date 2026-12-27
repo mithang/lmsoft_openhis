@@ -9,6 +9,7 @@ import {
   applySessionCookie,
   type SessionResolution,
 } from './session-adopt';
+import { invalidateMustChangePasswordCache } from './authority';
 import { clearSsoMustChangePassword } from './sso-adopt';
 
 /**
@@ -41,6 +42,38 @@ export function withMustChangePassword(
   mustChangePassword: boolean,
 ): OperatorModel {
   return { ...operator, mustChangePassword } as OperatorModel;
+}
+
+/** Cờ tường minh của operator: true/false, absent/rác -> undefined. */
+export function operatorMustChangeFlag(
+  operator: OperatorModel | null | undefined,
+): boolean | undefined {
+  const flag = (operator as OperatorWithFlag | null | undefined)
+    ?.mustChangePassword;
+  return typeof flag === 'boolean' ? flag : undefined;
+}
+
+/**
+ * dot-2887 (review158 X-26 propagation): hợp nhất cờ khi operator
+ * mới (snapshot SSO adopt/revalidate) thay operator hiện tại.
+ * Incoming explicit thắng (false tường minh = đã tự đổi, xóa cờ
+ * Redis qua clearSsoMustChangePassword); incoming absent (snapshot
+ * mint trước deploy dot-2865 — r157 session flag=None) giữ cờ
+ * hiện tại thay vì ghi đè mất cờ true; cả hai absent -> false
+ * tường minh để session không còn flag None. Enrich authoritative
+ * (authority.resolveMustChangePasswordFlag) boolean thì caller
+ * ghi đè sau merge này.
+ */
+export function mergeMustChangePassword(
+  current: OperatorModel | null | undefined,
+  incoming: OperatorModel,
+): OperatorModel {
+  return withMustChangePassword(
+    incoming,
+    operatorMustChangeFlag(incoming) ??
+      operatorMustChangeFlag(current) ??
+      false,
+  );
 }
 
 /**
@@ -117,6 +150,8 @@ export async function clearMustChangeSession(
     { preserveSsoMarks: true },
   );
   if (cleared) await persistSessionRecord(sessionId);
+  // dot-2887: bỏ cache enrich true, revalidate kế không hồi cờ.
+  invalidateMustChangePasswordCache(resolution.operator);
   const ssoToken = req.cookies?.get(SSO_COOKIE)?.value;
   if (ssoToken?.trim()) {
     await clearSsoMustChangePassword(ssoToken).catch(() => false);

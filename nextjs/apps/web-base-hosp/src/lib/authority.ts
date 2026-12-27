@@ -124,7 +124,12 @@ export function canonicalAdminOnlyWriteAction(
 export type AuthorityFlags = Pick<
   OperatorModel,
   'userId' | 'isRoot' | 'isAdministrator' | 'isHospAdministrator'
->;
+> & {
+  // dot-2887 (review158 X-26): cờ must-change authoritative từ
+  // BuildLoginStatusOpr (passthrough OperatorModelSchema);
+  // absent = backend chưa mang cờ, không suy ra false.
+  mustChangePassword?: boolean;
+};
 export type AuthorityFetcher = (
   operator: OperatorModel,
 ) => Promise<AuthorityFlags>;
@@ -293,11 +298,19 @@ async function fetchAuthorityFromBaseApi(
     OperatorModelSchema,
     { headers: { Authorization: `Bearer ${token}` } },
   );
+  const rawFlag = (full as Record<string, unknown>)['mustChangePassword']
+    ?? (full as Record<string, unknown>)['MustChangePassword'];
   return {
     userId: full.userId,
     isRoot: full.isRoot,
     isAdministrator: full.isAdministrator,
     isHospAdministrator: full.isHospAdministrator,
+    mustChangePassword:
+      rawFlag === true || rawFlag === 1
+        ? true
+        : rawFlag === false || rawFlag === 0
+          ? false
+          : undefined,
   };
 }
 
@@ -364,6 +377,68 @@ export async function resolveUserRootFlag(
   );
   if (full === null) return null;
   return full.isRoot === true;
+}
+
+/**
+ * dot-2887 (review158 X-26 propagation): cờ must-change
+ * authoritative từ DB qua BuildLoginStatusOpr — snapshot operator
+ * SSO trong Redis có thể thiếu cờ (mint trước deploy dot-2865)
+ * nên adopt/login không được tin snapshot absent là không ép.
+ * Chỉ tin khi userId enrich khớp phiên; backend thiếu cờ/lệch
+ * danh tính/lỗi enrich -> undefined (caller giữ merge snapshot,
+ * không khóa login vì hạ tầng enrich — residual deploy backend
+ * ghi ở report dot-2887). Fetcher tiêm được để test.
+ */
+export async function resolveMustChangePasswordFlagWith(
+  operator: OperatorModel,
+  fetchAuthority: AuthorityFetcher,
+): Promise<boolean | undefined> {
+  try {
+    const full = await enrichAuthority(operator, fetchAuthority);
+    return typeof full?.mustChangePassword === 'boolean'
+      ? full.mustChangePassword
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const mustChangeCache = new Map<
+  string,
+  { flag: boolean; expiresAt: number }
+>();
+
+/** Bản production: cache 60s chỉ kết quả boolean theo userId@org. */
+export async function resolveMustChangePasswordFlag(
+  operator: OperatorModel,
+): Promise<boolean | undefined> {
+  const userId = sessionUserId(operator);
+  if (!userId) return undefined;
+  const key = `${userId}@${sessionOrganizeId(operator) ?? ''}`;
+  const cached = mustChangeCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.flag;
+  const flag = await resolveMustChangePasswordFlagWith(
+    operator,
+    fetchAuthorityFromBaseApi,
+  );
+  if (typeof flag === 'boolean') {
+    mustChangeCache.set(key, {
+      flag,
+      expiresAt: Date.now() + AUTHORITY_CACHE_MS,
+    });
+  }
+  return flag;
+}
+
+/** Tự đổi mật khẩu xong: bỏ cache true để revalidate không hồi cờ. */
+export function invalidateMustChangePasswordCache(
+  operator: OperatorModel,
+): void {
+  const userId = sessionUserId(operator);
+  if (!userId) return;
+  for (const key of mustChangeCache.keys()) {
+    if (key.startsWith(`${userId}@`)) mustChangeCache.delete(key);
+  }
 }
 
 /**

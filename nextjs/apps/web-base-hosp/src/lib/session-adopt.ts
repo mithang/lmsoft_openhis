@@ -19,6 +19,11 @@ import {
   updateSessionOperator,
   withSessionRefresh,
 } from './session';
+import { resolveMustChangePasswordFlag } from './authority';
+import {
+  mergeMustChangePassword,
+  withMustChangePassword,
+} from './must-change-password';
 import { validateSsoToken } from './sso-adopt';
 
 /**
@@ -176,6 +181,26 @@ function sameIdentity(
   return Boolean(a.userCode && b.userCode && a.userCode === b.userCode);
 }
 
+/**
+ * dot-2887 (review158 X-26 propagation): operator SSO sắp vào
+ * session BFF phải mang cờ must-change tường minh — merge
+ * snapshot với cờ hiện tại (absent không xóa true, xem
+ * must-change-password) rồi enrich authoritative
+ * BuildLoginStatusOpr ghi đè khi backend trả boolean (snapshot
+ * Redis mint trước deploy dot-2865 thiếu cờ, r157 DB=1 mà
+ * session None). Enrich undefined giữ kết quả merge.
+ */
+async function withResolvedMustChangeFlag(
+  current: OperatorModel | null,
+  incoming: OperatorModel,
+): Promise<OperatorModel> {
+  const merged = mergeMustChangePassword(current, incoming);
+  const authoritative = await resolveMustChangePasswordFlag(merged);
+  return typeof authoritative === 'boolean'
+    ? withMustChangePassword(merged, authoritative)
+    : merged;
+}
+
 export async function getOrAdoptSession(
   req: CookieReader,
 ): Promise<SessionResolution | null> {
@@ -248,9 +273,16 @@ export async function getOrAdoptSession(
         return { operator, adoptedCookieHeader: null, sessionId };
       }
       if (sameIdentity(operator, ssoOperator)) {
+        // dot-2887: cờ must-change merge + enrich authoritative,
+        // snapshot absent không xóa cờ true của phiên hiện tại.
+        const resolvedOperator = await withResolvedMustChangeFlag(
+          operator,
+          ssoOperator,
+        );
+        if (sessionTombstoned(sessionId)) return null;
         // dot-2676: update false = record đã mất trong lúc await ->
         // null như trên, không hồi sinh phiên đã logout.
-        if (!updateSessionOperator(sessionId, ssoOperator)) return null;
+        if (!updateSessionOperator(sessionId, resolvedOperator)) return null;
         // dot-2767: operator mới (vai trò/org) phải bền Redis mới
         // tin; ghi lỗi -> hủy + null fail-closed (Redis vừa validate
         // OK nên đây là lỗi thật, không phải chớp tắt grace).
@@ -258,7 +290,7 @@ export async function getOrAdoptSession(
           await destroySessionPersisted(sessionId);
           return null;
         }
-        return { operator: ssoOperator, adoptedCookieHeader: null, sessionId };
+        return { operator: resolvedOperator, adoptedCookieHeader: null, sessionId };
       }
       // dot-2720: nhánh khác-người là đường sót của race dot-2676 —
       // record bị destroy trong lúc await (logout song song) mà vẫn
@@ -271,6 +303,15 @@ export async function getOrAdoptSession(
       // — request đang bay trình id cũ + token SSO người cũ (Redis
       // người cũ còn sống) không rơi vào nhánh adopt mint lại
       // danh tính cũ ghi đè cookie người mới.
+      // dot-2887: đổi người — cờ của người mới, không kế thừa
+      // cờ người cũ; enrich authoritative TRƯỚC destroy để lỗi/
+      // chậm enrich không để lại trạng thái đã hủy chưa mint.
+      const resolvedOperator = await withResolvedMustChangeFlag(
+        null,
+        ssoOperator,
+      );
+      await hydrateSession(sessionId);
+      if (sessionTombstoned(sessionId)) return null;
       const ancestors = sessionAncestors(sessionId);
       const seqBefore = sessionStoreWriteSeq();
       if (!destroySessionIfAlive(sessionId, { tombstone: true })) return null;
@@ -279,14 +320,14 @@ export async function getOrAdoptSession(
       // ở instance khác cạnh phiên mới. Đổi người = xác thực mới,
       // reset absolute cap.
       if (!(await flushSessionStore(seqBefore))) return null;
-      const session = await createSessionPersisted(ssoOperator, 'sso', {
+      const session = await createSessionPersisted(resolvedOperator, 'sso', {
         predecessorId: sessionId,
         ancestors,
         resetAbsoluteCap: true,
       });
       if (!session) return null;
       return {
-        operator: ssoOperator,
+        operator: resolvedOperator,
         adoptedCookieHeader: sessionCookieHeader(session.id, session.expiresAt),
         sessionId: session.id,
       };
@@ -310,12 +351,20 @@ export async function getOrAdoptSession(
   // instance khác trong lúc validate) trước khi mint.
   await hydrateSession(sessionId);
   if (sessionTombstoned(sessionId)) return null;
-  const session = await createSessionPersisted(ssoOperator, 'sso', {
+  // dot-2887: adopt tươi mang cờ tường minh + enrich (r157:
+  // snapshot thiếu cờ làm session None, login không ép đổi).
+  const resolvedOperator = await withResolvedMustChangeFlag(
+    null,
+    ssoOperator,
+  );
+  await hydrateSession(sessionId);
+  if (sessionTombstoned(sessionId)) return null;
+  const session = await createSessionPersisted(resolvedOperator, 'sso', {
     predecessorId: sessionId,
   });
   if (!session) return null;
   return {
-    operator: ssoOperator,
+    operator: resolvedOperator,
     adoptedCookieHeader: sessionCookieHeader(session.id, session.expiresAt),
     sessionId: session.id,
   };
