@@ -76,9 +76,11 @@ describe('dot2925 X-21 sàn 44px control mặc định', () => {
   });
 
   it('residual khớp quét code: h-6 w-6 và min-h-[24px]', () => {
-    expect(count(srcTsx, 'h-6 w-6')).toBe(28);
+    // dot-2928 sweep src/app: 26 -> 15 (dialog/tree 4 + shared 11)
+    expect(count(srcTsx, 'h-6 w-6')).toBe(15);
     expect(count(componentsTsx, 'h-6 w-6')).toBe(11);
-    expect(count(srcTsx, 'min-h-[24px]')).toBe(3);
+    // dot-2926/dot-2923 da dong 3 link min-h-[24px] o r163
+    expect(count(srcTsx, 'min-h-[24px]')).toBe(0);
     expect(checklist).toContain('28 lần xuất hiện toàn');
     expect(checklist).toContain('3 link `min-h-[24px]`');
     expect(checklist).toContain('X-21 giữ PARTIAL');

@@ -735,7 +735,7 @@ export function RoleClient() {
                   onChange={(e) =>
                     setForm({ ...form, values: { ...form.values, zt: e.target.checked } })
                   }
-                  className="h-6 w-6 shrink-0"
+                  className="h-11 w-11 shrink-0 p-2.5"
                 />
                 Hiệu lực
               </label>
@@ -926,7 +926,7 @@ export function RoleClient() {
               ))}
               <label className="flex items-center gap-2 self-end pb-2 text-sm font-medium text-slate-800">
                 <span>Tùy chọn:</span>
-                <input type="checkbox" checked={details.data.zt} disabled className="h-6 w-6 shrink-0" />
+                <input type="checkbox" checked={details.data.zt} disabled className="h-11 w-11 shrink-0 p-2.5" />
                 Hiệu lực
               </label>
               <label className="block text-sm font-medium text-slate-800 sm:col-span-2">

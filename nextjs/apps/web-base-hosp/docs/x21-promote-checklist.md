@@ -172,3 +172,32 @@ bọc/thụt lề cây vẫn chờ web-checker đo boundingBox desktop +
 mobile trên build chứa dot-2925, kèm overflow ngang = 0 và
 hàng bảng/header không vỡ. Chưa đo live thì X-21 giữ PARTIAL,
 mục D/E không đổi.
+
+## G. dot-2928 (review164 slice2) — sweep tĩnh src/app residual = 0
+
+Quy trình 6 bước, senior tự approve: Planning (quét tĩnh toàn
+portal button/a/Link/input/select/textarea + min-h/h- class;
+sàn globals dot-2925 phủ button/select/textarea/input trừ
+checkbox/radio/.h-6, link không được phủ) → Review (chỉ sửa
+src/app ngoài dialog/tree/Agri, không shared/WardBed/Shell;
+link inline-flex min-h/min-w-[44px], checkbox hộp 44x44
+p-2.5 giữ glyph 24px mẫu dot-2922, nút mở nhánh cây 44x44 +
+spacer lá cây w-11 căn cột) → Development (3 link khoa-dược/
+BHYT, 10 checkbox DeptWard/UserRelations/StaffRelations/
+ModuleButton×3/ApplicationOrganizeAuth/PermissionTree/
+RoleClient×2, 1 nút cây PermissionTree) → Testing (khóa
+dot2928 quét tĩnh residual=0 trong phạm vi + targeted +
+eslint) → Review (residual ngoài phạm vi dưới) → Publishing
+(commit local, parent/web-checker đo live, không tự promote).
+
+Residual ngoài phạm vi slice2, liệt kê chính xác tại base
+`92bb3d169`: `h-6 w-6` còn 15 lần xuất hiện = dialog/tree 4
+(UserSelectorDialog 1 + UserSelectorTree 2 checkbox + 1
+comment; live đã có wrapper h-11/w-11/p-2.5) + shared
+src/components 11 (BaseCrudClient 8 + BaseDot160Tools 3,
+nhãn bọc min-h-[44px]/sàn checkbox 24px). Agri/WardBed/
+Shell/AppButton: 0 control <44px theo quét tĩnh (min-h-[44px]
+tường minh/sàn globals). Link global-error style minHeight
+44; ảnh chữ ký h-10 + chú thích biểu đồ h-2 không phải
+control. Chưa đo live boundingBox desktop+mobile trên build
+chứa dot-2928 thì X-21 giữ PARTIAL, mục D/E không đổi.

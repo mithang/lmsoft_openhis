@@ -706,7 +706,7 @@ export function ModuleButtonClient({
             ))}
             <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-700">
               <span>Tùy chọn:</span>
-              <input type="checkbox" className="h-6 w-6 shrink-0" checked={details.zt === '1'} disabled />
+              <input type="checkbox" className="h-11 w-11 shrink-0 p-2.5" checked={details.zt === '1'} disabled />
               Hiệu lực
             </label>
             <label className="text-sm text-slate-700 sm:col-span-2">
@@ -807,7 +807,7 @@ export function ModuleButtonClient({
               <span>Tùy chọn:</span>
               <input
                 type="checkbox"
-                className="h-6 w-6 shrink-0"
+                className="h-11 w-11 shrink-0 p-2.5"
                 checked={form.values.zt}
                 disabled={isFakeRoot}
                 onChange={(e) => setForm({ ...form, values: { ...form.values, zt: e.target.checked } })}
@@ -889,7 +889,7 @@ export function ModuleButtonClient({
                     <label key={o.id} className="flex min-h-[44px] items-center gap-2 text-sm text-slate-700">
                       <input
                         type="checkbox"
-                        className="h-6 w-6 shrink-0"
+                        className="h-11 w-11 shrink-0 p-2.5"
                         checked={selectedOrgs.includes(o.id)}
                         disabled={busy}
                         onChange={(e) =>
