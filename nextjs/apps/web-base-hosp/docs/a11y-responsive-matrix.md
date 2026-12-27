@@ -785,6 +785,40 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   chạy (web-checker, build mới) + giọng đọc/phát âm tiếng Việt,
   browse-mode/virtual cursor, rotor AT thật, VoiceOver mobile
   vẫn ngoài VM — X-21 giữ PARTIAL, không tự promote.
+- Cập nhật dot-2916 (review162 slice3, X-21 keyboard/aria còn
+  lại; ngoài Shell.tsx + dialog UserSelector slice2 + test
+  44px dot2901/2907/2912): đo thật 129 tsx trên base
+  7b7cdbe0e bằng scanner cân bằng ngoặc — 199 button + 12 link
+  0 name rỗng (ứng viên thô đều có text qua biểu thức),
+  103 input/29 select/6 textarea ứng viên duy nhất là
+  checkbox/select BaseCrud bọc trong `<label>` nên có tên,
+  button icon-only (chỉ ▸/▾…) đều có aria-label, tabIndex
+  dương 0, div-onClick 0 (2 tr-onClick đều có nút tương đương
+  trong dòng), vùng cuộn thiếu tabIndex chỉ tree/listbox
+  (focus theo mục/activedescendant, đúng pattern). Skip-link
+  chỉ ở Shell (66/68 page); bề mặt ngoài Shell
+  (login/đổi-mật-khẩu/403/404/500/global-error) không có khối
+  nav lặp lại và mỗi bề mặt đúng 1 `<main>` — WCAG 2.4.1 đạt
+  bằng landmark, không thêm skip-link giả. Defect thật đã sửa:
+  (1) PermissionTree (cây quyền vai trò/phân quyền/chi tiết,
+  cây còn lại duy nhất ngoài ItemsDataByType dot-2905 và
+  UserSelector slice2) trước chỉ Tab qua từng nút thu nhánh +
+  từng checkbox — nay ArrowDown/Up/Home/End di chuyển giữa
+  dòng đang hiện, ArrowRight mở nhánh/tới con đầu, ArrowLeft
+  thu nhánh/về cha (APG tree, helper thuần
+  `permissionTreeKeyAction`), giữ ngữ nghĩa checkbox + Tab
+  order + tích cha/con, hint phím hiện trong hướng dẫn;
+  (2) DynamicMenuNav cấp menu trước chỉ thụt lề thị giác
+  (div/p) nên screen reader đọc phẳng — nay ul/li lồng nhau,
+  giữ class/href/aria-current; (3) forced-colors (Windows
+  High Contrast) bỏ box-shadow làm 20 chỗ outline-none +
+  focus:ring mất dấu focus — globals khôi phục outline
+  Highlight với specificity thắng utility. Khóa
+  `tests/unit/dot2916-basehosp-review162-x21-keyboard-aria.test.ts`
+  (FAIL-on-base 9/11; 2 pass là bất biến audit đã đúng).
+  Residual: live keyboard thật trên cây quyền/menu +
+  ariaSnapshot + forced-colors thật + screen-reader thật
+  thuộc web-checker — X-21 giữ PARTIAL, không tự promote.
 
 ## Ma trận trang (69 route)
 
