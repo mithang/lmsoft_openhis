@@ -74,6 +74,16 @@ import { auditCsrfForbidden, checkSameOrigin, isMutatingMethod } from '@/lib/csr
  * dot-2855 (r153 X-04): audit thấy rewrite sso-adopt + /login còn
  * thừa hưởng https cùng cơ chế EPROTO; cả 3 rewrite nội bộ nay qua
  * helper internalRewrite ép http + gỡ forwarded-* (mẫu số 3/3).
+ * dot-2881 (r157 X-26 audit): middleware cố ý KHÔNG ép
+ * must-change ở edge — edge chỉ thấy hiện diện cookie, không đọc
+ * được session store/operator nên không biết cờ; bịa cookie cờ
+ * riêng thì client tự sửa/xóa được, không phải biên bảo mật.
+ * Ép thật ở lớp 2: requireOperator redirect trang về
+ * /doi-mat-khau, mustChangeForbidden chặn 403 ở 31 route BFF
+ * dữ liệu ngoài /api/base (dot-2878), guard theo action trong
+ * dispatch /api/base (dot-2865); exempt /login + /api/auth/* +
+ * /api/health + legacy-redirect ở dưới là đường thoát/không dữ
+ * liệu, đích legacy tự qua lớp 2 như mọi trang.
  */
 /**
  * Rewrite nội bộ duy nhất của middleware (dot-2855, X-04/X-09):
