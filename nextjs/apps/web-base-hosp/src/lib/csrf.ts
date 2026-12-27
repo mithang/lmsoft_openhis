@@ -52,8 +52,12 @@ const FORBIDDEN = (reason: string): CsrfVerdict => ({ ok: false, reason });
 
 /** Host đích chuẩn hóa (thường, bỏ khoảng trắng); hỏng -> null. */
 function targetHost(headers: Headers): string | null {
-  const forwarded = headers.get('x-forwarded-host');
-  const raw = (forwarded ? forwarded.split(',')[0] : headers.get('host')) ?? '';
+  // dot-2869 (r155 X-22/X-23): X-Forwarded-Host trống/trắng (proxy
+  // gắn header rỗng) coi như vắng, rơi về Host — trước đây header
+  // rỗng đè mất Host hợp lệ thành missing-host chặn oan mọi ghi.
+  // XFH có giá trị thật vẫn quyết định như dot-2538.
+  const forwarded = headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+  const raw = forwarded ? forwarded : (headers.get('host') ?? '');
   const host = raw.trim().toLowerCase();
   // Host hợp lệ: hostname/IP[:cổng] hoặc [IPv6][:cổng]; ký tự lạ
   // (khoảng trắng, /, @, điều khiển) là header hỏng/giả -> fail-closed.
@@ -88,6 +92,48 @@ export function checkSameOrigin(headers: Headers): CsrfVerdict {
   if (origin !== null && (url.pathname !== '/' || url.search || url.hash)) {
     return FORBIDDEN('invalid-origin');
   }
-  if (url.host.toLowerCase() !== host) return FORBIDDEN('origin-mismatch');
+  // dot-2869 (r155 X-22/X-23): cổng mặc định đúng scheme là cùng
+  // endpoint — URL parser bỏ :443/:80 khỏi Origin nên Host/XFH
+  // "his.example:443" (proxy gắn cổng tường minh) từng mismatch
+  // chặn oan mọi ghi production. Chỉ gỡ cổng mặc định khớp
+  // scheme của Origin/Referer; sai scheme (:80 đối https) hoặc
+  // cổng thật khác vẫn mismatch fail-closed.
+  const defaultPort = url.protocol === 'https:' ? ':443' : ':80';
+  const normalizedHost = host.endsWith(defaultPort)
+    ? host.slice(0, -defaultPort.length)
+    : host;
+  if (url.host.toLowerCase() !== normalizedHost) {
+    return FORBIDDEN('origin-mismatch');
+  }
   return { ok: true };
+}
+
+/**
+ * dot-2869 (r155 X-23 audit): CSRF 403 ở middleware từng im lặng —
+ * ghi bị chặn nguồn lạ không để vết, authz-audit chỉ chạy trong
+ * base-bff sau session. Ghi 1 dòng JSON stdout như authz-audit:
+ * chỉ ts/method/pathname/reason, KHÔNG echo Origin/Referer/Host/
+ * cookie client khai. Pathname do client kiểm soát nên gỡ ký tự
+ * điều khiển + cắt 200 ký tự chống log injection/phình log.
+ */
+export function auditCsrfForbidden(
+  method: string,
+  pathname: string,
+  reason: string,
+): void {
+  const cleanPath = pathname
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .slice(0, 200);
+  // Audit stdout có chủ đích (mẫu authz-audit) — không phải log debug.
+  // eslint-disable-next-line no-console
+  console.info(
+    JSON.stringify({
+      type: 'csrf_audit',
+      ts: new Date().toISOString(),
+      method: method.toUpperCase().slice(0, 16),
+      pathname: cleanPath,
+      reason,
+    }),
+  );
 }

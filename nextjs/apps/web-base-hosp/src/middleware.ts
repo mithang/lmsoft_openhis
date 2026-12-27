@@ -5,7 +5,7 @@ import {
   LEGACY_REDIRECT_PATH,
   resolveLegacyRedirect,
 } from '@/lib/legacy-route-redirects';
-import { checkSameOrigin, isMutatingMethod } from '@/lib/csrf';
+import { auditCsrfForbidden, checkSameOrigin, isMutatingMethod } from '@/lib/csrf';
 
 /**
  * Route protection (lớp 1 — nhanh): mọi route trừ /login, /api/auth/*,
@@ -129,7 +129,11 @@ export function middleware(req: NextRequest) {
     });
   }
   if (pathname.startsWith('/api/') && isMutatingMethod(req.method)) {
-    if (!checkSameOrigin(req.headers).ok) {
+    const verdict = checkSameOrigin(req.headers);
+    if (!verdict.ok) {
+      // dot-2869 (r155 X-23): để vết audit cho ghi bị chặn nguồn
+      // lạ (không echo header/cookie — xem lib/csrf).
+      auditCsrfForbidden(req.method, pathname, verdict.reason);
       return NextResponse.json(
         {
           ok: false,
