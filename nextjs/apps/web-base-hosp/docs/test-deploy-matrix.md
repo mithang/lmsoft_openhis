@@ -26,7 +26,7 @@ này thì FAIL có chủ đích. Số trong bảng gồm chính lock test dot-25
 | Khóa đếm | Số | Cách đếm |
 |---|---:|---|
 | `unit-files` | 709 | `tests/unit/*.test.ts` (vitest include duy nhất) |
-| `unit-test-decls` | 4628 | dòng `it(`/`test(` (gồm `.each` chưa nhân hệ số) |
+| `unit-test-decls` | 4653 | dòng `it(`/`test(` (gồm `.each` chưa nhân hệ số) |
 | `e2e-spec-files` | 7 | `tests/e2e/*.spec.ts` |
 | `e2e-test-decls` | 58 | dòng `test(` trong spec |
 | `e2e-support-files` | 7 | 4 global-setup + 3 playwright config phụ |
