@@ -471,7 +471,7 @@ export function UsersClient() {
                 <Link prefetch={false}
                   href={`/to-chuc/nguoi-dung/${encodeURIComponent(r.account ?? '')}`}
                   data-testid={`nguoi-dung-row-${r.account ?? ''}`}
-                  className="font-mono text-[13px] font-medium text-teal-800 underline hover:text-teal-900"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center font-mono text-[13px] font-medium text-teal-800 underline hover:text-teal-900"
                 >
                   {text(r.account)}
                 </Link>
