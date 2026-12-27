@@ -166,19 +166,19 @@ describe('dot-2626 review109 X-02/X-21/X-22/X-23 denominators lock', () => {
     }
   });
 
-  it('X-21: 68 page/ma trận/title, th scope 124/124, bảng có tên 27/27, form aria-invalid 18/41 triage 28/28 còn 23 phân loại', () => {
+  it('X-21: 69 page/ma trận/title, th scope 124/124, bảng có tên 27/27, form aria-invalid 19/42 triage 28/28 còn 23 phân loại (dot-2879)', () => {
     const pages = walk(join(appRoot, 'src/app'), /^page\.tsx$/);
-    expect(pages).toHaveLength(68);
+    expect(pages).toHaveLength(69); // dot-2879: +/doi-mat-khau
     expect(
       pages.filter((p) =>
         readFileSync(p, 'utf8').includes('export const metadata'),
       ),
-    ).toHaveLength(68);
+    ).toHaveLength(69); // dot-2879: +/doi-mat-khau
     const a11y = read('docs/a11y-responsive-matrix.md');
     const pageSection = a11y.slice(a11y.indexOf('## Ma trận trang'));
     expect(
       pageSection.split('\n').filter((l) => l.startsWith('| /')),
-    ).toHaveLength(68);
+    ).toHaveLength(69); // dot-2879: +/doi-mat-khau
     expect(walk(join(appRoot, 'tests/unit'), /a11y.*\.test\.ts$/)).toHaveLength(
       15, // dot-2824: +dot2685/dot2731 a11y lock thật
     );
@@ -207,18 +207,18 @@ describe('dot-2626 review109 X-02/X-21/X-22/X-23 denominators lock', () => {
     const formFiles = tsx.filter(([, t]) =>
       /<(input|select|textarea)[\s>]/.test(t),
     );
-    expect(formFiles).toHaveLength(41); // dot-2824
+    expect(formFiles).toHaveLength(42); // dot-2879 đo lại (41 dot-2824)
     const withAriaInvalid = formFiles.filter(([, t]) =>
       t.includes('aria-invalid'),
     );
-    expect(withAriaInvalid).toHaveLength(18); // dot-2824
+    expect(withAriaInvalid).toHaveLength(19); // dot-2879 (AdminReset dot-2860)
     const remaining = formFiles
       .filter(([, t]) => !t.includes('aria-invalid'))
       .map(([p]) => p);
     expect(remaining).toHaveLength(23);
     for (const p of remaining) expect(doc).toContain(p);
-    // Live toàn trang ghi chưa đo, không khai tử số từ shots cũ.
-    for (const needle of ['18/41', 'triage 28/28', '136 lượt', 'chưa đo trong repo']) {
+    // Live: 70/138 PASS-evidence r154 + 68 chờ chưa đo trong repo.
+    for (const needle of ['19/42', 'triage 28/28', '138 lượt', '70/138', '68/138', 'chưa đo trong repo']) {
       expect(doc).toContain(needle);
     }
   });

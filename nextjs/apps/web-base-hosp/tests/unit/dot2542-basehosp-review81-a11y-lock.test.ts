@@ -116,9 +116,9 @@ describe('dot2542 X-21 khóa toàn portal (không hồi quy)', () => {
   const files = tsxFiles(join(appRoot, 'src'));
   const all = files.map((f) => readFileSync(f, 'utf8'));
 
-  it('68 page, mọi img có alt, không tabIndex dương, không a thiếu href', () => {
+  it('69 page, mọi img có alt, không tabIndex dương, không a thiếu href (dot-2879 +/doi-mat-khau)', () => {
     const pages = files.filter((f) => f.endsWith('/page.tsx'));
-    expect(pages).toHaveLength(68);
+    expect(pages).toHaveLength(69);
     for (const raw of all) {
       // dot-2559: bo comment truoc khi quet the (chu '<a>' trong
       // comment giai thich khong phai the that).
@@ -144,9 +144,9 @@ describe('dot2542 X-21 khóa toàn portal (không hồi quy)', () => {
     });
   });
 
-  it('ma trận trang docs phủ đủ 68 route', () => {
+  it('ma trận trang docs phủ đủ 69 route (dot-2879)', () => {
     const matrix = read('docs/a11y-responsive-matrix.md');
     const routes = matrix.match(/^\| \//gm) ?? [];
-    expect(routes).toHaveLength(68);
+    expect(routes).toHaveLength(69);
   });
 });

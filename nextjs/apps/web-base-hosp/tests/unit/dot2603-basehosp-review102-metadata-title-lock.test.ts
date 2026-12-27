@@ -35,6 +35,7 @@ const appDir = join(appRoot, 'src/app');
 /** Title kỳ vọng từng page (đường dẫn tương đối src/app). */
 const EXPECTED: Record<string, string> = {
   'chon-co-so/page.tsx': 'Chọn cơ sở y tế | Base HOSP',
+  'doi-mat-khau/page.tsx': 'Đổi mật khẩu | Base HOSP', // dot-2879
   'du-lieu-co-ban/cach-dung-thuoc/page.tsx': 'Cách dùng thuốc | Base HOSP',
   'du-lieu-co-ban/chan-doan/page.tsx': 'Danh mục chẩn đoán | Base HOSP',
   'du-lieu-co-ban/chung-hau-dong-y/page.tsx': 'Chứng hậu Đông y | Base HOSP',
@@ -113,9 +114,9 @@ function listPages(dir: string): string[] {
 }
 
 describe('dot-2603 metadata title từng trang (X-21)', () => {
-  it('quét đủ 68 page và bảng kỳ vọng khớp đúng tập page', () => {
+  it('quét đủ 69 page và bảng kỳ vọng khớp đúng tập page (dot-2879)', () => {
     const pages = listPages(appDir).sort();
-    expect(pages).toHaveLength(68);
+    expect(pages).toHaveLength(69);
     expect(Object.keys(EXPECTED).sort()).toEqual(pages);
   });
 

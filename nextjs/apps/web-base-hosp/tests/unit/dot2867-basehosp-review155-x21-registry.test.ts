@@ -19,6 +19,11 @@ import { describe, expect, it } from 'vitest';
  * - Tổng ô đo được 70 + 66 = 136/136 ô có trạng thái rõ; KHÔNG phải
  *   136/136 PASS. X-21 giữ PARTIAL tới khi 66 lượt còn lại PASS thật
  *   + Shell aside (parent) + screen-reader thật.
+ * dot-2879 (review156 slice2c): route mới /doi-mat-khau (dot-2865
+ * must-change) vào registry — mẫu số 69 route × 2 = 138 ô =
+ * 70 PASS-evidence r154 (giữ nguyên) + 68 chờ web-checker r156
+ * (34 route), không bịa PASS cho route mới; khóa tĩnh a11y
+ * /doi-mat-khau ở describe cuối.
  * Defect a11y hẹp còn lại (audit tĩnh ngoài Shell): 2/2 link
  * target="_blank" không cảnh báo tab mới; link "Mở bản in mẫu" lặp
  * nhãn giống hệt cho mọi biểu mẫu (WCAG 2.4.4 link purpose) và vùng
@@ -80,6 +85,7 @@ const PASS_ROUTES = [
 ];
 
 const WAITING_ROUTES = [
+  '/doi-mat-khau',
   '/du-lieu-co-ban/cach-dung-thuoc',
   '/du-lieu-co-ban/cua-so-phat-thuoc',
   '/du-lieu-co-ban/dang-bao-che',
@@ -115,14 +121,14 @@ const WAITING_ROUTES = [
   '/tu-dien/loai-tu-dien',
 ];
 
-describe('dot-2867 X-21 registry đếm 136/136 ô (70 PASS-evidence r154 + 66 chờ)', () => {
+describe('dot-2867/dot-2879 X-21 registry đếm 138/138 ô (70 PASS-evidence r154 + 68 chờ)', () => {
   const doc = read('docs/x21-live-coverage.md');
   const rows = doc
     .split('\n')
     .filter((l) => l.startsWith('| /'))
     .map((l) => l.split('|').map((c) => c.trim()));
 
-  it('68 route khớp page.tsx; 35 PASS + 33 chờ, không route nào ngoài hai tập', () => {
+  it('69 route khớp page.tsx; 35 PASS + 34 chờ, không route nào ngoài hai tập', () => {
     const routes = walk(join(appRoot, 'src/app'), 'page.tsx')
       .filter((p) => p.endsWith('/page.tsx') || p === 'src/app/page.tsx')
       .map((p) => {
@@ -130,14 +136,14 @@ describe('dot-2867 X-21 registry đếm 136/136 ô (70 PASS-evidence r154 + 66 c
         return dir === '' ? '/' : dir;
       })
       .sort();
-    expect(routes).toHaveLength(68);
+    expect(routes).toHaveLength(69);
     expect(rows.map((r) => r[1]).sort()).toEqual(routes);
     expect(PASS_ROUTES).toHaveLength(35);
-    expect(WAITING_ROUTES).toHaveLength(33);
+    expect(WAITING_ROUTES).toHaveLength(34);
     expect([...PASS_ROUTES, ...WAITING_ROUTES].sort()).toEqual(routes);
   });
 
-  it('136/136 ô có trạng thái: 70 ô PASS r154 kèm BUILD_ID+screenshot, 66 ô chờ r155', () => {
+  it('138/138 ô có trạng thái: 70 ô PASS r154 kèm BUILD_ID+screenshot, 68 ô chờ r156', () => {
     let pass = 0;
     let waiting = 0;
     for (const r of rows) {
@@ -149,21 +155,28 @@ describe('dot-2867 X-21 registry đếm 136/136 ô (70 PASS-evidence r154 + 66 c
           expect(cell).toMatch(/next-[\w-]+\.png/);
           pass += 1;
         } else {
-          expect(cell, `${r[1]} phải chờ web-checker r155`).toContain('chờ web-checker r155');
+          expect(cell, `${r[1]} phải chờ web-checker r156`).toContain('chờ web-checker r156');
           expect(cell).not.toContain('PASS');
           waiting += 1;
         }
       }
     }
     expect(pass).toBe(70);
-    expect(waiting).toBe(66);
-    expect(pass + waiting).toBe(136);
+    expect(waiting).toBe(68);
+    expect(pass + waiting).toBe(138);
   });
 
-  it('tổng kết trung thực 70/136, không khai 136/136 PASS; forbidden/login ghi rõ', () => {
-    expect(doc).toContain('70/136');
-    expect(doc).toContain('66/136');
-    expect(doc).not.toContain('136/136 PASS');
+  it('tổng kết trung thực 70/138, không khai 138/138 PASS; forbidden/login/doi-mat-khau ghi rõ', () => {
+    expect(doc).toContain('70/138');
+    expect(doc).toContain('68/138');
+    expect(doc).not.toContain('138/138 PASS');
+    expect(doc).toContain('dot-2879');
+    const doiMatKhau = rows.find((r) => r[1] === '/doi-mat-khau');
+    expect(doiMatKhau?.[5]).toContain('chờ web-checker r156');
+    expect(doiMatKhau?.[6]).toContain('chờ web-checker r156');
+    expect(doiMatKhau?.[5]).not.toContain('PASS');
+    expect(doiMatKhau?.[7]).toContain('must-change');
+    expect(doiMatKhau?.[7]).toContain('0 POST');
     expect(doc).toContain('dot-2867');
     const forbidden = rows.find((r) => r[1] === '/forbidden');
     expect(forbidden?.[7]).toContain('403');
@@ -173,7 +186,7 @@ describe('dot-2867 X-21 registry đếm 136/136 ô (70 PASS-evidence r154 + 66 c
     expect(login?.[6]).toContain('next-login-pre-mobile.png');
     for (const dyn of ['[sfxmCode]', '[ypCode]', '[gysCode]', '[account]']) {
       const row = rows.find((r) => r[1].includes(dyn));
-      expect(row?.[5]).toContain('chờ web-checker r155');
+      expect(row?.[5]).toContain('chờ web-checker r156');
       expect(row?.[7]).toContain('động');
     }
   });
@@ -199,5 +212,55 @@ describe('dot-2867 X-21 link tab mới + nhãn ngữ cảnh + vùng bấm 44px',
     expect((page.match(/min-h-\[44px\]/g) ?? []).length).toBeGreaterThanOrEqual(2);
     const login = read('src/components/LoginForm.tsx');
     expect(login).toContain('<span className="sr-only"> (mở tab mới)</span>');
+  });
+});
+
+describe('dot-2879 X-21 khóa tĩnh a11y /doi-mat-khau (chưa tính lượt live)', () => {
+  const page = read('src/app/doi-mat-khau/page.tsx');
+  const client = read('src/app/to-chuc/nguoi-dung/ChangePasswordClient.tsx');
+
+  it('page: title riêng, main + h1 trực tiếp, không Shell/menu phiên hạn chế', () => {
+    expect(page).toContain("title: 'Đổi mật khẩu | Base HOSP'");
+    expect(page).toContain('<main');
+    expect(page).toContain('<h1');
+    expect(page).toContain('Đổi mật khẩu');
+    expect(page).not.toMatch(/import[^;]*Shell/);
+    expect(page).toContain('ChangePasswordClient');
+    expect(page).toContain('mustChangePassword={mustChangePassword}');
+  });
+
+  it('panel có tên + h2, banner must-change role=alert, alert/status phân biệt', () => {
+    expect(client).toContain('id="change-password-panel"');
+    expect(client).toContain('aria-label="Đổi mật khẩu cá nhân"');
+    expect(client).toContain('<h2');
+    expect(client).toContain('aria-busy={busy}');
+    expect(client).toContain('role="alert"');
+    expect(client).toContain('role="status"');
+    expect(client).toContain('mustChangePassword ? (');
+  });
+
+  it('2 ô mật khẩu: nhãn bọc, required, autocomplete, aria-invalid/describedby + focus ô sai', () => {
+    for (const name of ['newpwd', 'renewpwd']) {
+      expect(client).toContain(`id="change-password-${name}"`);
+      expect(client).toContain(
+        `aria-invalid={fieldError?.name === '${name}' ? true : undefined}`,
+      );
+      expect(client).toContain(`'change-password-${name}-error'`);
+    }
+    expect((client.match(/type="password"/g) ?? []).length).toBe(2);
+    expect((client.match(/autoComplete="new-password"/g) ?? []).length).toBe(2);
+    expect((client.match(/aria-required="true"/g) ?? []).length).toBe(2);
+    expect(client).toContain('Mật khẩu mới *');
+    expect(client).toContain('Xác nhận mật khẩu mới *');
+    expect(client).toContain('document.getElementById(`change-password-${name}`)?.focus()');
+    expect(client).toContain('aria-readonly="true"');
+  });
+
+  it('nút xác nhận 44px + aria-controls panel, ô nhập 44px + focus ring', () => {
+    expect(client).toContain('id="change-password-submit-btn"');
+    expect(client).toContain('aria-controls="change-password-panel"');
+    expect((client.match(/min-h-\[44px\]/g) ?? []).length).toBeGreaterThanOrEqual(2);
+    expect(client).toContain('focus:ring-2');
+    expect(client).not.toMatch(/tabIndex=\{[1-9]/);
   });
 });
