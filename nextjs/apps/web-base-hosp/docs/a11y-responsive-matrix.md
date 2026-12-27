@@ -660,7 +660,23 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   web-checker r155, Shell aside region (parent) — X-21 giữ
   PARTIAL, không tự promote (contrast tĩnh đã kiểm dot-2552).
 
-## Ma trận trang (68 route)
+- Cập nhật dot-2879 (review156 slice2c, X-21 registry 69 route):
+  route mới `/doi-mat-khau` (dot-2865 must-change, không
+  Shell/menu) vào ma trận trang + registry
+  `docs/x21-live-coverage.md`: mẫu số 68 route × 2 = 136 ->
+  69 route × 2 = 138 ô = 70/138 PASS-evidence r154 (giữ
+  nguyên) + 68/138 chờ web-checker r156 (34 route, không bịa
+  PASS cho route mới). Khóa tĩnh a11y `/doi-mat-khau` (test
+  dot-2867): title riêng, main + h1, banner must-change
+  role="alert", panel section có tên + h2, 2 ô mật khẩu nhãn
+  bọc + required/aria-required + autoComplete new-password +
+  aria-invalid/aria-describedby có điều kiện + focus ô sai,
+  alert/status, 44px, aria-controls + trả focus busy.
+  Residual: 68 lượt live + screen-reader thật thuộc
+  web-checker r156, Shell aside region (parent) — X-21 giữ
+  PARTIAL, không tự promote.
+
+## Ma trận trang (69 route)
 
 Cột bảng: số `<table>`/số `overflow-x-auto` trong page + client cục bộ
 cùng thư mục (bảng của component dùng chung tính ở phần trên).
@@ -668,6 +684,7 @@ cùng thư mục (bảng của component dùng chung tính ở phần trên).
 | Route | Component chính | h1 | Bảng/cuộn cục bộ | Ghi chú |
 | --- | --- | --- | --- | --- |
 | /chon-co-so | OrgsClient | có | 0/0 | — |
+| /doi-mat-khau | ChangePasswordClient | có | 0/0 | phiên hạn chế must-change dot-2865, không Shell/menu; khóa tĩnh dot-2879, chờ live r156 |
 | /du-lieu-co-ban/cach-dung-thuoc | BaseCrudClient, CatalogClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
 | /du-lieu-co-ban/chan-doan | BaseCrudClient, DiagnoseLookup | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
 | /du-lieu-co-ban/chung-hau-dong-y | BaseCrudClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |

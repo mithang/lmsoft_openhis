@@ -7,8 +7,9 @@ import { describe, expect, it } from 'vitest';
  * dot-2643 (review115 X-21, slice2): đóng phần tự làm được còn lại
  * ngoài Shell aside (parent). Senior UI/UX tự approve:
  * 1. Mẫu số live-coverage đo được: registry
- *    docs/x21-live-coverage.md liệt kê đúng 68 route page.tsx ×
- *    desktop/mobile = 136 lượt, trạng thái từng lượt ghi trung
+ *    docs/x21-live-coverage.md liệt kê đúng 69 route page.tsx ×
+ *    desktop/mobile = 138 lượt (dot-2879 thêm /doi-mat-khau;
+ *    lúc dot-2643 là 68 × 2 = 136), trạng thái từng lượt ghi trung
  *    thực "chưa ghi nhận theo route trong repo" (không suy diễn
  *    PASS từ web-check theo họ), route động/login/forbidden có
  *    ghi chú cách kiểm; web-checker điền dần theo giao thức
@@ -25,8 +26,8 @@ import { describe, expect, it } from 'vitest';
  *    kết, tham chiếu aria tĩnh đều trỏ id tồn tại, role
  *    region/dialog/tree/listbox/tabpanel đều có tên, tab/option
  *    có aria-selected, img có alt, không tabIndex dương, h1
- *    66/68 page trực tiếp + login/forbidden ủy quyền component.
- * Residual: Shell aside (parent), live 136 lượt + screen-reader
+ *    67/69 page trực tiếp + login/forbidden ủy quyền component (dot-2879).
+ * Residual: Shell aside (parent), live 138 lượt + screen-reader
  * thật thuộc web-checker — X-21 giữ PARTIAL, không tự promote.
  */
 
@@ -69,8 +70,8 @@ function tagsOf(src: string, name: string): { tag: string; end: number }[] {
   return out;
 }
 
-describe('dot-2643 X-21 live-coverage registry 68 route × 2 = 136 lượt', () => {
-  it('registry khớp đúng 68 route page.tsx, 70 ô PASS r154 + 66 ô chờ r155 (dot-2867)', () => {
+describe('dot-2643 X-21 live-coverage registry 69 route × 2 = 138 lượt', () => {
+  it('registry khớp đúng 69 route page.tsx, 70 ô PASS r154 + 68 ô chờ r156 (dot-2867/dot-2879)', () => {
     const docPath = 'docs/x21-live-coverage.md';
     expect(existsSync(join(appRoot, docPath))).toBe(true);
     const doc = read(docPath);
@@ -81,7 +82,7 @@ describe('dot-2643 X-21 live-coverage registry 68 route × 2 = 136 lượt', () 
         return dir === '' ? '/' : dir;
       })
       .sort();
-    expect(routes).toHaveLength(68);
+    expect(routes).toHaveLength(69);
     const rows = doc
       .split('\n')
       .filter((l) => l.startsWith('| /'))
@@ -94,13 +95,13 @@ describe('dot-2643 X-21 live-coverage registry 68 route × 2 = 136 lượt', () 
       expect(r).toHaveLength(9);
       for (const cell of [r[5], r[6]]) {
         if (cell.includes('PASS r154')) passCells += 1;
-        else if (cell.includes('chờ web-checker r155')) waitingCells += 1;
+        else if (cell.includes('chờ web-checker r156')) waitingCells += 1;
         else throw new Error(`ô registry không rõ trạng thái: ${r[1]} ${cell}`);
       }
     }
     expect(passCells).toBe(70);
-    expect(waitingCells).toBe(66);
-    expect(doc).toContain('136');
+    expect(waitingCells).toBe(68);
+    expect(doc).toContain('138');
     expect(doc).toContain('0 POST');
     expect(doc).toContain('overflow');
     expect(doc).toContain('screenshot');
@@ -195,12 +196,15 @@ describe('dot-2643 X-21 aria-label ngữ cảnh cho hành động dòng lặp l�
     expect(src).toContain("aria-controls={tab === 'cho-xep' ? 'ward-bed-panel-cho-xep' : undefined}");
     expect(src).toContain('id="ward-bed-panel-giuong"');
     expect(src).toContain('id="ward-bed-panel-cho-xep"');
-    expect(src).not.toContain('id="ward-bed-panel"');
+    // dot-2828: panel ngoài id="ward-bed-panel" (focus chu kỳ
+    // Thử lại) là region bọc, không phải panel tab dùng chung —
+    // khóa đúng 1 id ngoài + 2 panel tab riêng ở trên.
+    expect((src.match(/id="ward-bed-panel"/g) ?? []).length).toBe(1);
   });
 });
 
 describe('dot-2643 X-21 guard các chiều aria đã sạch ngoài Shell', () => {
-  it('127 ô nhập/select/textarea đều có nhãn (bọc label, htmlFor hoặc aria-label)', () => {
+  it('140 ô nhập/select/textarea đều có nhãn (bọc label, htmlFor hoặc aria-label; đo lại dot-2879)', () => {
     let total = 0;
     const unlabelled: string[] = [];
     for (const f of tsxFiles) {
@@ -210,7 +214,11 @@ describe('dot-2643 X-21 guard các chiều aria đã sạch ngoài Shell', () =>
       let lm: RegExpExecArray | null;
       while ((lm = labelRe.exec(src)) !== null) labelSpans.push([lm.index, lm.index + lm[0].length]);
       const htmlFors = new Set(
-        [...src.matchAll(/htmlFor=(?:"([^"]+)"|\{`([^`]+)`\})/g)].map((m) => m[1] ?? m[2]),
+        // dot-2879: thêm dạng htmlFor={bienId} (StaffSignaturePreview
+        // inputId) — nhãn thật có, parser cũ chỉ nhận chuỗi/template.
+        [...src.matchAll(/htmlFor=(?:"([^"]+)"|\{`([^`]+)`\}|\{([A-Za-z_$][\w$]*)\})/g)].map(
+          (m) => m[1] ?? m[2] ?? m[3],
+        ),
       );
       for (const name of ['input', 'select', 'textarea']) {
         const re = new RegExp(`<${name}(?=[\\s/>])`, 'g');
@@ -220,8 +228,8 @@ describe('dot-2643 X-21 guard các chiều aria đã sạch ngoài Shell', () =>
           if (tag.includes('type="hidden"')) continue;
           total += 1;
           const wrapped = labelSpans.some(([a, b]) => a < m!.index && m!.index < b);
-          const idm = tag.match(/\bid=(?:"([^"]+)"|\{`([^`]+)`\})/);
-          const idv = idm?.[1] ?? idm?.[2];
+          const idm = tag.match(/\bid=(?:"([^"]+)"|\{`([^`]+)`\}|\{([A-Za-z_$][\w$]*)\})/);
+          const idv = idm?.[1] ?? idm?.[2] ?? idm?.[3];
           const labelled =
             wrapped ||
             tag.includes('aria-label') ||
@@ -234,7 +242,7 @@ describe('dot-2643 X-21 guard các chiều aria đã sạch ngoài Shell', () =>
         }
       }
     }
-    expect(total).toBe(127);
+    expect(total).toBe(140); // dot-2879 đo lại (127 lúc dot-2643)
     expect(unlabelled).toEqual([]);
   });
 
@@ -271,7 +279,7 @@ describe('dot-2643 X-21 guard các chiều aria đã sạch ngoài Shell', () =>
     expect(problems).toEqual([]);
   });
 
-  it('img có alt, không tabIndex dương, h1 đủ 68 page (66 trực tiếp + 2 ủy quyền)', () => {
+  it('img có alt, không tabIndex dương, h1 đủ 69 page (67 trực tiếp + 2 ủy quyền)', () => {
     for (const f of tsxFiles) {
       const src = read(f);
       for (const { tag } of tagsOf(src, 'img')) expect(tag, f).toContain('alt=');
@@ -280,7 +288,7 @@ describe('dot-2643 X-21 guard các chiều aria đã sạch ngoài Shell', () =>
     const pages = walk(join(appRoot, 'src/app'), 'page.tsx').filter(
       (p) => p.endsWith('/page.tsx') || p === 'src/app/page.tsx',
     );
-    expect(pages).toHaveLength(68);
+    expect(pages).toHaveLength(69);
     const withoutH1 = pages.filter((p) => !read(p).includes('<h1'));
     expect(withoutH1.sort()).toEqual(['src/app/forbidden/page.tsx', 'src/app/login/page.tsx']);
     expect(read('src/components/LoginForm.tsx')).toContain('<h1');
