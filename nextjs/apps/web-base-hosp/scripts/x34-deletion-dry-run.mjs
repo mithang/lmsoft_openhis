@@ -23,6 +23,12 @@
  * 18 comment-only không vỡ khi xóa.
  * Xóa thật chỉ parent làm khi ma trận 461/461 + parent verify
  * (luật 2026-12-22); script này không có chế độ xóa.
+ * dot-2929 r164: chứng minh API build độc lập về tham chiếu —
+ * đóng bao ProjectReference đệ quy từ HOSP.API + mọi HintPath/
+ * PackageReference trong bao, quét mọi .sln/.csproj (bỏ comment
+ * XML) và ref sống chưa phân loại ngoài danh sách đã biết
+ * (launcher/docker/SSO/menu SQL), để historical không giấu ref
+ * sống. Vẫn chỉ đọc, không build/xóa/DB/login.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -56,6 +62,15 @@ export const EXPECTED = {
   freezeRefSubpaths: 78,
   freezeLiteralRefsMissing: 0,
   projectRefsToWeb: 0,
+  // r164: bao tham chiếu API + ref sống chưa phân loại.
+  apiClosureProjects: 2,
+  apiClosureHintPaths: 15,
+  apiClosurePackages: 22,
+  apiClosureWebRefs: 0,
+  slnRefsToWeb: 1,
+  csprojLiveRefsToWeb: 0,
+  liveUnclassifiedRefs: 0,
+  menuSqlPortRefs: 0,
 };
 
 /** Hash canonical của manifest đóng băng (file|cls|mode|refs). */
@@ -278,6 +293,97 @@ export function collectInventory(repoRoot) {
     .filter((f) => f.endsWith('.csproj'))
     .filter((f) => read(f).includes('HOSP.Web.csproj')).length;
 
+  // r164: đóng bao tham chiếu build của HOSP.API — BFS
+  // ProjectReference đệ quy, thu mọi Reference HintPath +
+  // PackageReference trong bao; chứng minh không đường nào
+  // (trực tiếp hay truyền dẫn qua Infrastructure) chạm cây Web.
+  const stripXmlComments = (src) => src.replace(/<!--[\s\S]*?-->/g, '');
+  const resolveRel = (fromFile, rel) => {
+    const parts = fromFile.split('/').slice(0, -1);
+    for (const seg of rel.replace(/\\/g, '/').split('/')) {
+      if (seg === '..') parts.pop();
+      else if (seg && seg !== '.') parts.push(seg);
+    }
+    return parts.join('/');
+  };
+  const closureProjects = [];
+  const closureHintPaths = [];
+  const closurePackages = [];
+  const queue = [API + 'Newtouch.HIS.Base.HOSP.API.csproj'];
+  while (queue.length) {
+    const proj = queue.shift();
+    if (closureProjects.includes(proj)) continue;
+    closureProjects.push(proj);
+    const src = stripXmlComments(read(proj));
+    for (const m of src.matchAll(/<ProjectReference\s+Include="([^"]+)"/g)) {
+      queue.push(resolveRel(proj, m[1]));
+    }
+    for (const m of src.matchAll(/<HintPath>([^<]+)<\/HintPath>/g)) {
+      closureHintPaths.push(resolveRel(proj, m[1].trim()));
+    }
+    for (const m of src.matchAll(/<PackageReference\s+Include="([^"]+)"/g)) {
+      closurePackages.push(m[1]);
+    }
+  }
+  const apiClosureWebRefs = [
+    ...closureProjects,
+    ...closureHintPaths,
+  ].filter((p) => p.startsWith(WEB) || p.includes(NEEDLE)).length;
+
+  // r164: mọi solution + csproj sống (ngoài comment XML) chạm Web.
+  const slnRefsToWeb = files.filter(
+    (f) =>
+      /\.slnx?$/.test(f) &&
+      (read(f).includes('HOSP.Web.csproj') ||
+        read(f).includes('{09F67705-2AE3-4ECD-9556-37E430771A7A}')),
+  );
+  const csprojLiveRefsToWeb = files.filter(
+    (f) =>
+      f.endsWith('.csproj') &&
+      !f.startsWith(WEB) &&
+      stripXmlComments(read(f)).includes(NEEDLE),
+  );
+
+  // r164: ref sống chưa phân loại — file code/config/launcher/
+  // docker/SSO ngoài cây Web, ngoài test, ngoài danh sách đã
+  // biết, có dòng không-comment chứa tên cây Web hoặc cổng Web.
+  // Docs/.py shot lịch sử/.tsv/.csv không tính (HISTORICAL).
+  const LIVE_EXT =
+    /\.(cs|csproj|sln|slnx|props|targets|json|ya?ml|sh|conf|ts|tsx|mjs|sql|xml|config)$/;
+  const SELF =
+    'nextjs/apps/web-base-hosp/scripts/x34-deletion-dry-run.mjs';
+  const liveUnclassified = files.filter((f) => {
+    if (f.startsWith(WEB) || known.has(f) || f === SELF) return false;
+    if (/^nextjs\/apps\/[^/]+\/(tests|src\/.*__tests__)\//.test(f)) return false;
+    if (f.startsWith('docker/static/')) return false;
+    const base = f.split('/').pop();
+    if (!LIVE_EXT.test(f) && !/^Dockerfile/.test(base) && !/^\.env/.test(base)) {
+      return false;
+    }
+    // Comment XML nhiều dòng (csproj) bỏ trước khi quét từng dòng;
+    // .sql chỉ tính :5233 (5233 trần là mảnh GUID dịch DB).
+    const src = /\.(csproj|xml|config|props|targets)$/.test(f)
+      ? stripXmlComments(read(f))
+      : read(f);
+    const portNeedle = f.endsWith('.sql') ? ':5233' : '5233';
+    return src.split('\n').some((l) => {
+      const t = l.trim();
+      if (/^(\/\/|\/\*|\*|#|<!--)/.test(t)) return false;
+      return t.includes(NEEDLE) || t.includes(portNeedle);
+    });
+  });
+
+  // r164: seed/translate SQL menu không trỏ cổng Web (5233 trong
+  // .sql hiện tại chỉ là mảnh GUID, không phải :5233).
+  const menuSqlPortRefs = files.filter(
+    (f) =>
+      f.endsWith('.sql') &&
+      (read(f).includes('Sys_Application') ||
+        read(f).includes('Sys_ShortcutMenu') ||
+        read(f).includes('Sys_Module')) &&
+      (read(f).includes(':5233') || read(f).includes(NEEDLE)),
+  );
+
   const checkRefs = (refs) =>
     refs.map(([file, needle]) => ({ file, needle, present: read(file).includes(needle) }));
 
@@ -311,6 +417,18 @@ export function collectInventory(repoRoot) {
     ...freezeSummary(files, freezeEntries, read),
     historicalRefs: historical,
     projectRefsToWeb,
+    apiClosureProjects: closureProjects.length,
+    apiClosureProjectList: closureProjects,
+    apiClosureHintPaths: closureHintPaths.length,
+    apiClosureHintPathList: [...new Set(closureHintPaths)].sort(),
+    apiClosurePackages: closurePackages.length,
+    apiClosureWebRefs,
+    slnRefsToWeb: slnRefsToWeb.length,
+    slnRefsToWebList: slnRefsToWeb,
+    csprojLiveRefsToWeb: csprojLiveRefsToWeb.length,
+    liveUnclassifiedRefs: liveUnclassified.length,
+    liveUnclassifiedList: liveUnclassified,
+    menuSqlPortRefs: menuSqlPortRefs.length,
     webTreeBreakdown,
     deletionPlan,
     deletionPlanMissing: deletionPlan.filter((e) => !e.present).length,
@@ -390,6 +508,9 @@ function main() {
     log(`KEEP    API ${inv.apiFiles} / Infra ${inv.infraFiles} / Base.Web ${inv.baseWebFiles} file, AppId newtouch.base.web trong Next BFF`);
     log(`HISTORICAL comment/docs/script cũ: ${inv.historicalRefs} file (không chặn xóa)`);
     log(`ProjectReference tới Web: ${inv.projectRefsToWeb}`);
+    log(
+      `API closure (r164): ${inv.apiClosureProjects} project [${inv.apiClosureProjectList.join(', ')}], ${inv.apiClosureHintPaths} HintPath, ${inv.apiClosurePackages} PackageReference, chạm Web: ${inv.apiClosureWebRefs}; sln chạm Web: ${inv.slnRefsToWeb} [${inv.slnRefsToWebList.join(', ')}]; csproj sống chạm Web: ${inv.csprojLiveRefsToWeb}; ref sống chưa phân loại: ${inv.liveUnclassifiedRefs}; SQL menu trỏ cổng Web: ${inv.menuSqlPortRefs}`,
+    );
     for (const b of inv.blockers) log(`BLOCKER ${b}`);
     for (const d of [...drift, ...missing]) log(`DRIFT   ${d}`);
   }

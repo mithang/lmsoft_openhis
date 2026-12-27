@@ -25,8 +25,8 @@ này thì FAIL có chủ đích. Số trong bảng gồm chính lock test dot-25
 
 | Khóa đếm | Số | Cách đếm |
 |---|---:|---|
-| `unit-files` | 704 | `tests/unit/*.test.ts` (vitest include duy nhất) |
-| `unit-test-decls` | 4622 | dòng `it(`/`test(` (gồm `.each` chưa nhân hệ số) |
+| `unit-files` | 705 | `tests/unit/*.test.ts` (vitest include duy nhất) |
+| `unit-test-decls` | 4628 | dòng `it(`/`test(` (gồm `.each` chưa nhân hệ số) |
 | `e2e-spec-files` | 7 | `tests/e2e/*.spec.ts` |
 | `e2e-test-decls` | 58 | dòng `test(` trong spec |
 | `e2e-support-files` | 7 | 4 global-setup + 3 playwright config phụ |
@@ -41,7 +41,7 @@ thật; slice này chưa chạy full (xem residual).
 
 | Khóa họ | Số | Phạm vi |
 |---|---:|---|
-| `family-review-parity` | 453 | tên chứa `reviewNN`: parity từng họ màn hình/action qua các vòng review-100 |
+| `family-review-parity` | 454 | tên chứa `reviewNN`: parity từng họ màn hình/action qua các vòng review-100 |
 | `family-domain-early` | 107 | nghiệp vụ/danh mục/form/label/audit đợt đầu (thuốc, khoa, nhân viên, phí…) |
 | `family-partial-fix` | 71 | `partial-fixNN`: sửa PARTIAL từng mục ma trận |
 | `family-cross-cutting` | 39 | session/SSO/CSRF/culture/a11y/health/config/static/inventory/BFF-guard… |
@@ -49,7 +49,7 @@ thật; slice này chưa chạy full (xem residual).
 | `family-typed-schema` | 15 | typed-row/schema/shape/ack fail-closed |
 | `family-inventory-lock` | 1 | chính lock test dot-2548 này |
 
-Tổng 7 họ = 704 = `unit-files` (lock test assert).
+Tổng 7 họ = 705 = `unit-files` (lock test assert).
 
 ### E2E (Playwright Firefox, staging 127.0.0.1:3533, workers=1)
 
@@ -446,3 +446,37 @@ Blocker còn nguyên tại r163 (dry-run in 4 BLOCKER): gate chưa
 `/Login/UALogin`; freeze mới ở mức inventory; URL production
 Next + menu DB chưa repoint. X-34 giữ PARTIAL tới khi parent
 đóng checklist trên — slice này chỉ inventory/verify.
+
+## X-34 dot-2929 (r164) — deletion inventory verify + API closure
+
+> Base V2.2 `92bb3d169`. Quy trình 6 bước, senior tự approve:
+> Planning (kiểm kê lại project/solution/docker/launcher/SSO
+> host/menu + freeze tại base mới) → Review (r159–r163 mới kiểm
+> ProjectReference literal một lớp; quyết định đóng bao tham
+> chiếu đệ quy từ HOSP.API + quét ref sống chưa phân loại để
+> HISTORICAL 55 file trước slice không giấu ref sống; không build .NET trong
+> slice) → Development (dry-run mở rộng chỉ-đọc +
+> `docs/x34-deletion-inventory.md` + mục này + lock test
+> dot2929) → Testing (dry-run `--check` exit 0, targeted vitest
+> + eslint) → Review → Publishing (commit local chờ parent).
+> **KHÔNG xóa MVC/file nào**, không sửa .NET, không tự promote
+> X-34.
+
+Kết quả verify r164 (drift/missing = 0): Web 309/API 38/Infra
+348/Base.Web 138; freeze 152 = parity-read 134 + comment-only
+18, manifest hash không đổi; plan 24 entry + checklist 8 mục
+giữ nguyên. Mới: **API closure 2 project** (HOSP.API →
+Infrastructure, dừng đệ quy), **15 HintPath** rút gọn 11 DLL
+`his-dll-common/Net6`, **22 PackageReference**, chạm cây Web
+trong bao **0**; toàn repo 1 sln chạm Web (đúng entry DELETE),
+0 csproj sống chứa tên cây Web ngoài comment XML, **ref sống
+chưa phân loại 0** (7 dương tính giả đầu tiên đã phân loại:
+comment XML/`/**`, test mobile `__tests__`, GUID chứa 5233
+trong SQL dịch), **SQL menu trỏ cổng Web 0**. Xóa cây Web + 7
+ref DELETE không mất đầu vào build nào của API — điều kiện
+cần; build API-only hậu-xóa vẫn thuộc checklist parent.
+
+Blocker còn nguyên (4): gate 461/461 + parent verify; Next
+chưa có `/Login/UALogin`; freeze thật 134 parity-read +
+count-inventory; URL production + menu DB parent repoint.
+X-34 giữ PARTIAL.
