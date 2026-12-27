@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { friendlyErrorMessage } from '@his-next/i18n';
+import { pagedCountStateLabel } from '@/lib/pagination';
 import {
   antibioticFormFromData,
   antibioticRowsFromData,
@@ -714,6 +715,22 @@ export function AntibioticTypeClient() {
                 </button>
               </div>
             </div>
+            {/* dot-2888 (review158 X-36): nhãn Tổng bền vững cấp 1
+                (gap dot-2885: trước không nhãn Tổng, sweep r157
+                không đối chiếu được scope 3) — null/đang tải/lỗi
+                chưa xác định, rỗng thật Tổng 0. Không aria-live:
+                banner lỗi role=alert + announcer chọn nhóm đã có. */}
+            <p data-testid="antibiotic-group-count" className="border-b border-slate-200 px-3 py-2 text-sm text-slate-600">
+              {pagedCountStateLabel({
+                loading: loadingGroups,
+                error: groups === null && !loadingGroups ? error || 'Lỗi tải dữ liệu' : '',
+                total: groups === null ? null : groups.length,
+                unit: 'phân loại cấp 1',
+                page: 1,
+                totalPages: null,
+                showPage: false,
+              })}
+            </p>
             {renderSelectionError('1')}
             {renderTable(
               groups,
@@ -787,6 +804,23 @@ export function AntibioticTypeClient() {
                 </button>
               </div>
             </div>
+            {/* dot-2888 (review158 X-36): nhãn Tổng cấp 2 theo nhóm
+                đã chọn — chưa chọn nhóm là chưa xác định (details=[]
+                khởi tạo không phải Tổng 0), đang tải/lỗi chưa xác
+                định, rỗng thật của nhóm đã chọn mới Tổng 0. */}
+            <p data-testid="antibiotic-detail-count" className="border-b border-slate-200 px-3 py-2 text-sm text-slate-600">
+              {selectedGroup
+                ? pagedCountStateLabel({
+                    loading: loadingDetails,
+                    error: details === null && !loadingDetails ? error || 'Lỗi tải dữ liệu' : '',
+                    total: details === null ? null : details.length,
+                    unit: 'phân loại cấp 2',
+                    page: 1,
+                    totalPages: null,
+                    showPage: false,
+                  })
+                : 'Chưa chọn nhóm lớn — chưa xác định tổng số phân loại cấp 2'}
+            </p>
             {renderSelectionError('2')}
             {renderTable(
               details,
