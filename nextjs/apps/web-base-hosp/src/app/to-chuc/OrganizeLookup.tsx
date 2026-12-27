@@ -437,7 +437,7 @@ export function OrganizeLookup() {
           không nhảy layout) — đang tải/lỗi nhãn nói chưa xác định,
           nút chuyển trang khóa khi chưa có grid thật. */}
       <nav aria-label="Phân trang danh sách cơ sở" className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-700">
-        <span aria-live="polite">
+        <span aria-live="polite" data-testid="organize-grid-count">
           {organizeGridCountLabel({
             loading: gridLoading,
             error: gridError,

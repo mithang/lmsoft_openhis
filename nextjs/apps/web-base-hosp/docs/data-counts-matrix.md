@@ -1418,3 +1418,77 @@ mobile, 0 POST ghi) mới xét promote, quyết định thuộc
 parent/controller. Gap nhãn Antibiotic + mô tả Organize "0 dòng"
 cần slice src riêng nếu parent muốn sửa UI. Worker không
 login/build/deploy/merge/push/xóa MVC và không tự promote.
+
+## Cập nhật dot-2888 (review158, X-36 11 dòng lệch r157: defect nhãn vs tab/chọn)
+
+Audit tại base V2.2 `df387ed34` (Planning → Review → Development →
+Testing → Review; senior tự approve, ghi tại đây và trong lock
+test dot2888; disjoint chỉ doc này + count-label code liên quan +
+test mới, không middleware/Shell/session/denominators): web-check
+r157 đối chiếu 34 action/41 dòng scope — khớp 25, **lệch 11**,
+n/a 5. Phân loại từng dòng lệch dưới đây: **defect thật** đã sửa
+code trong slice này, dòng **cần live** tab/chọn exercised thuộc
+web-checker vòng này (code đã đúng scope, sweep r157 chưa thao
+tác nên lấy nhãn mặc định/nhãn lưới khác trên cùng trang), và
+dòng **không có bề mặt UI** không tính lệch live. Nghiên cứu mẫu
+master-data HIS + DataTables/jqGrid: mỗi lưới/panel một nhãn đếm
+bền vững 3 trạng thái gắn testid riêng; chưa chọn cha/tab/nguồn
+= chưa xác định, không Tổng 0/rỗng giả.
+
+Defect thật đã sửa: (1) Antibiotic 2 panel không có nhãn Tổng
+(gap dot-2885) — nay `antibiotic-group-count` /
+`antibiotic-detail-count` hiện "Tổng N phân loại cấp 1/cấp 2"
+(`pagedCountStateLabel` showPage:false; null/đang tải/lỗi chưa
+xác định, rỗng thật Tổng 0, chưa chọn nhóm lớn ghi rõ chưa xác
+định thay vì Tổng 0 từ `details=[]` khởi tạo); (2) mô tả trang
+Organize "Lưới tổ chức hệ thống gốc 0 dòng" stale mâu thuẫn nhãn
+cây Tổng 3 — đã bỏ, thay bằng ghi chú cây phía trên và lưới tra
+cứu phía dưới là hai phạm vi khác nhau; (3) nhãn hệ thống
+Combination và lưới lookup Organize thiếu testid nên sweep lấy
+nhầm nhãn khác — nay `combination-system-count` (tách khỏi
+`combination-yb-count`) và `organize-grid-count` (tách khỏi nhãn
+cây BaseCrud phía trên). ModuleButton/ItemsData đã có testid
+riêng từng scope (`module-button-modules-count` Tổng menu ≠
+`module-button-count` Tổng nút; `items-type-count` Tổng số loại
+≠ nhãn BaseCrud mục theo loại đã chọn) nên không sửa code.
+
+| # | Action / scope (số scope dot-2873) | Phân loại | Kỳ vọng nhãn + thao tác live vòng này |
+| ---: | --- | --- | --- |
+| 1 | `Organize_GetGridJson` parent-null = 1 | defect thật phụ đã sửa (mô tả 0 dòng + thiếu testid); không cần chọn, lookup tự tải | đọc `organize-grid-count`: Trang 1/1 — 1 bản ghi; nhãn cây phía trên Tổng 3 bản ghi là scope tree-org khác, không so với dòng này |
+| 2 | `ModuleButton_GetGridJson` sample-module2 = 3 | cần live chọn; không defect (nhãn mặc định Tổng 47 là `module-button-modules-count`, idle nút ghi chưa xác định) | chọn menu moduleId='2', đọc `module-button-count`: Tổng 3 nút chức năng (phiên gated fake r157 đã chứng Tổng 3, phiên demo chọn tay chưa exercised trong sweep) |
+| 3 | `Combination_GetClxxList` type-qb = 8 | cần live chuyển tab; không defect (mặc định tab thuốc Tổng 304) | tab Đối mã vật tư, type Tất cả, keyword rỗng, đọc `combination-system-count`: Tổng 8 bản ghi · Trang 1/1 |
+| 4 | `Combination_GetXmxxList` type-qb = 5854 | cần live chuyển tab; không defect | tab Đối mã hạng mục, type Tất cả, keyword rỗng, đọc `combination-system-count`: Tổng 5854 bản ghi · Trang 1/293 |
+| 5 | `Combination_GetYpypxxList` ds2-top200 = 0 | cần live đổi nguồn + tìm; không defect (mặc định ds1 object vắng = chưa xác định, thuộc n/a r157) | tab Đối mã thuốc, Nguồn dữ liệu = Thư mục tải BHYT, bấm Tìm kiếm BHYT lọc rỗng, đọc `combination-yb-count`: Tổng 0 dòng BHYT (tối đa 200 dòng như hệ thống gốc) |
+| 6 | `Combination_GetYbclxxList` ds2-top200 = 0 | cần live chuyển tab + đổi nguồn + tìm; không defect | tab Đối mã vật tư, Nguồn = Thư mục tải BHYT, Tìm BHYT lọc rỗng: Tổng 0 dòng BHYT (tối đa 200 dòng như hệ thống gốc) |
+| 7 | `Combination_GetYbxmxxList` ds2-top200 = 0 | cần live chuyển tab + đổi nguồn + tìm; không defect | tab Đối mã hạng mục, Nguồn = Thư mục tải BHYT, Tìm BHYT lọc rỗng: Tổng 0 dòng BHYT (tối đa 200 dòng như hệ thống gốc) |
+| 8 | `ItemsData_GetGridJson` org-sample-jytj = 24 | cần live chọn loại; không defect (nhãn mặc định Tổng 72 là `items-type-count` số loại) | chọn loại jytj trong cây Loại từ điển, đọc nhãn BaseCrud phía dưới: Tổng 24 bản ghi — trang 1/1 |
+| 9 | `ItemsData_GetGridJson` star-sample-jytj = 0 | không có bề mặt UI (không config libraryScope) — n/a live, chỉ scope DB dot-2873, không tính lệch | không live-check dòng này; kỳ vọng scope star Tổng 0 chỉ để đối chiếu DB |
+| 10 | `AntibioticType_SelectGridList` level1-root = 3 | defect thật đã sửa (thiếu nhãn Tổng); cần live đọc lại sau rebuild, không cần chọn | mở trang, đọc `antibiotic-group-count`: Tổng 3 phân loại cấp 1 |
+| 11 | `AntibioticType_SelectGridList` level2-sample-ceph = 1 | defect thật đã sửa + cần live chọn nhóm | chọn nhóm Cephalosporin, đọc `antibiotic-detail-count`: Tổng 1 phân loại cấp 2; trước khi chọn nhãn ghi chưa chọn nhóm lớn — chưa xác định |
+
+Tổng kết 11 dòng: 3 dòng defect thật đã sửa code (Antibiotic
+×2 + Organize mô tả/testid), 8 dòng cần live tab/chọn exercised
+vòng này (ModuleButton chọn module2, Combination chuyển tab
+×2 + ds2 ×3, ItemsData chọn jytj, Antibiotic cấp 2 chọn
+Cephalosporin; Organize lookup + Antibiotic cấp 1 chỉ đọc lại
+đúng testid sau rebuild), 1 dòng không có bề mặt UI
+(ItemsData star) — các nhóm chồng nhau ở dòng Antibiotic cấp 2
+và Organize nên không cộng máy móc thành 12. Live-check
+write-free: desktop + mobile, keyword/lọc rỗng đúng cột thao
+tác, **0 POST ghi**, không bấm Lưu/Xóa/Đồng bộ, ghi nhãn thật
+theo đúng testid + rows trang 1 + BFF status; snapshot scope đo
+r156 — DB/seed đổi thì đo lại trước khi kết luận lệch. Mục này
+thay thế ghi chú Antibiotic "không nhãn Tổng" ở bảng dot-2885
+(dòng 22) và residual gap nhãn/mô tả Organize cuối mục dot-2885;
+registry `scripts/x36-count-scope-remaining.mjs`
+(`antibiotic-rows`) ngoài phạm vi file slice này nên parent cập
+nhật registry + kỳ vọng dot-2885 khi merge hoặc slice sau.
+Khóa bởi
+`tests/unit/dot2888-basehosp-review158-x36-tabs.test.ts`
+(FAIL-on-base 4/5 trước sửa; test audit ModuleButton/ItemsData
+đã đúng PASS cả base).
+
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — nhãn mới
+Antibiotic/testid cần web-checker xác nhận live sau merge +
+rebuild cùng 8 dòng tab/chọn trên; worker không
+login/build/deploy/merge/push/xóa MVC và không tự promote.

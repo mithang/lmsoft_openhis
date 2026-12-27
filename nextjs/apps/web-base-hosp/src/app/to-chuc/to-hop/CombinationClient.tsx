@@ -526,7 +526,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
           }
         />
         <nav aria-label={`Phân trang ${tab.systemTitle}`} className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
-          <span aria-live="polite">
+          <span aria-live="polite" data-testid="combination-system-count">
             {pagedCountLabel(sysTotal, 'bản ghi', sysPage, sysTotal === null ? null : totalPages, ' · ', 'Trang')}
           </span>
           <button
