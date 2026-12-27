@@ -140,7 +140,7 @@ export function LoginForm() {
               rel="noreferrer"
               className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100"
             >
-              Mở trang đăng nhập chung
+              Mở trang đăng nhập chung<span className="sr-only"> (mở tab mới)</span>
             </a>
             <p className="text-xs text-slate-500">
               Lưu ý: đã đăng nhập ở hệ thống chung rồi thì mở cổng này sẽ tự vào thẳng.

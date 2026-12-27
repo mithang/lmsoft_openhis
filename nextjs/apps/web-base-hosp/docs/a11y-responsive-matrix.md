@@ -647,9 +647,18 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   (FAIL-on-base 7/7). Residual: Shell aside region (parent),
   registry live vẫn 0/136 + screen-reader thật thuộc
   web-checker — X-21 giữ PARTIAL, không tự promote.
-- Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
-  screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
-  (contrast tĩnh đã kiểm dot-2552).
+- Cập nhật dot-2867 (review155 slice4, X-21 registry đối chiếu
+  evidence r154): registry `docs/x21-live-coverage.md` nay
+  70/136 lượt PASS-evidence r154 (35 route × desktop/mobile,
+  BUILD_ID VZ31vwlTRUXf-H1pyTw_U, screenshot từng ô) + 66/136
+  lượt chờ web-checker r155 (33 route, gồm 4 route động +
+  /forbidden chưa kiểm 403 thật) = 136/136 ô đo được, không
+  phải 136/136 PASS; khóa đếm test dot-2867. Defect hẹp:
+  2/2 link target="_blank" cảnh báo sr-only "(mở tab mới)",
+  link in mẫu kèm tên/MS biểu mẫu, vùng bấm in/XML 44px.
+  Residual: 66 lượt live còn lại + screen-reader thật thuộc
+  web-checker r155, Shell aside region (parent) — X-21 giữ
+  PARTIAL, không tự promote (contrast tĩnh đã kiểm dot-2552).
 
 ## Ma trận trang (68 route)
 

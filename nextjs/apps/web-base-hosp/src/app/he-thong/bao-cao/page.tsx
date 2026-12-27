@@ -60,12 +60,16 @@ export default async function Page() {
               <span className="text-slate-500">(MS: {form.code})</span>
             </span>
             <a
-              className="rounded bg-slate-900 px-3 py-2 text-sm text-white"
+              className="inline-flex min-h-[44px] items-center rounded bg-slate-900 px-3 py-2 text-sm text-white"
               href={`/api/print/bieu-mau?form=${form.id}`}
               target="_blank"
               rel="noreferrer"
             >
               Mở bản in mẫu
+              <span className="sr-only">
+                {' '}
+                {form.title} (MS: {form.code}) (mở tab mới)
+              </span>
             </a>
           </li>
         ))}
@@ -74,7 +78,7 @@ export default async function Page() {
             XML giám định BHYT mẫu ZZFAKE (XML1–XML5, chưa ký số thật)
           </span>
           <a
-            className="rounded bg-slate-900 px-3 py-2 text-sm text-white"
+            className="inline-flex min-h-[44px] items-center rounded bg-slate-900 px-3 py-2 text-sm text-white"
             href="/api/print/bhyt-xml-mau"
           >
             Tải XML mẫu
