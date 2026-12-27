@@ -294,7 +294,7 @@ export function UserSelectorTree() {
     value: boolean,
     set: (v: boolean) => void,
   ) => (
-    <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-800">
+    <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-slate-800">
       <input
         type="checkbox"
         checked={value}
@@ -306,7 +306,7 @@ export function UserSelectorTree() {
   );
 
   return (
-    <section aria-label="Cây chọn người dùng" className="mt-8">
+    <section aria-label="Cây chọn người dùng" className="mt-8 [&_input[type=checkbox]]:h-11 [&_input[type=checkbox]]:w-11 [&_input[type=checkbox]]:shrink-0 [&_input[type=checkbox]]:cursor-pointer [&_input[type=checkbox]]:p-2.5">
       <h2 className="text-lg font-semibold text-slate-900">Chọn người dùng</h2>
       <p className="mt-1 text-sm text-slate-600">
         Cơ sở → khoa → người dùng của cơ sở đang đăng nhập, như màn hình chọn người dùng gốc.

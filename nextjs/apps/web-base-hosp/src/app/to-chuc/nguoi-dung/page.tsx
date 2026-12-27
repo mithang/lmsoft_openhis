@@ -36,6 +36,8 @@ export default async function UsersPage() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      {/* dot-2922 (review163 X-21): scoped 44px cho control do component dùng chung render trên route này (BaseCrud/export/ErrorState) — không sửa shared/globals/Shell; hộp checkbox 44px, glyph giữ 24px qua padding, label min-h 44px. */}
+      <div className="[&_button]:min-h-[44px] [&_input]:min-h-[44px] [&_select]:min-h-[44px] [&_textarea]:min-h-[44px] [&_label]:min-h-[44px] [&_input[type=checkbox]]:h-11 [&_input[type=checkbox]]:w-11 [&_input[type=checkbox]]:shrink-0 [&_input[type=checkbox]]:cursor-pointer [&_input[type=checkbox]]:p-2.5 [&_input[type=radio]]:h-11 [&_input[type=radio]]:w-11 [&_input[type=radio]]:p-2.5">
       <h1 className="text-2xl font-bold text-slate-900">Người dùng hệ thống</h1>
       <p className="mt-1 text-sm text-slate-600">
         Danh sách người dùng của tổ chức hiện tại — dữ liệu thật từ hệ thống gốc. Bấm mã tài khoản hoặc “Xem chi tiết” để mở hồ sơ người dùng.
@@ -54,6 +56,7 @@ export default async function UsersPage() {
       <UserSelectorTree />
       <AdminResetPasswordClient />
       <ChangePasswordClient account={operator.userCode ?? operator.userName ?? ''} />
+      </div>
     </Shell>
   );
 }

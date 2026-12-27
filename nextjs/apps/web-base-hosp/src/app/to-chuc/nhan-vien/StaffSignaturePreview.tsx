@@ -298,7 +298,7 @@ export function StaffSignaturePreview({
               pendingFocusRef.current = { id: retryBtnId, fallbackId: inputId, panelId };
               void load();
             }}
-            className="rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800"
           >
             Tải lại
           </button>
@@ -345,7 +345,7 @@ export function StaffSignaturePreview({
           aria-describedby={uploadError ? `${hintId} ${errorId}` : hintId}
           disabled={checking || saving}
           onChange={(e) => void onFileChange(e.currentTarget)}
-          className="mt-1 block w-full max-w-md text-sm text-slate-700 file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-100"
+          className="mt-1 block min-h-[44px] w-full max-w-md text-sm text-slate-700 file:mr-3 file:min-h-[44px] file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-2.5 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-100"
         />
         <p id={hintId} className="mt-1 text-xs text-slate-500">
           Chỉ .jpg/.png, tối đa 10kb như hệ thống gốc. Chọn ảnh để kiểm tra
@@ -393,7 +393,7 @@ export function StaffSignaturePreview({
               data-testid="staff-picture-upload-save"
               disabled={saving || !staffId.trim()}
               onClick={() => void onSave()}
-              className="rounded-md bg-blue-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-blue-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? 'Đang lưu…' : 'Lưu ảnh chữ ký'}
             </button>
@@ -415,7 +415,7 @@ export function StaffSignaturePreview({
                   }
                 });
               }}
-              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Bỏ ảnh đã chọn
             </button>

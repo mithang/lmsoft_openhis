@@ -268,7 +268,7 @@ function RelationSection({
               pendingFocusRef.current = { id: `user-relation-${kind}-reload-btn`, fallbackId: `user-relation-${kind}-save-btn`, panelId: `user-relation-${kind}-panel` };
               void load();
             }}
-            className="mt-2 rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800 disabled:bg-slate-400"
+            className="mt-2 inline-flex min-h-[44px] items-center justify-center rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800 disabled:bg-slate-400"
           >
             Tải lại
           </button>
@@ -297,7 +297,7 @@ function RelationSection({
                   <ul className="mt-1 space-y-2">
                     {g.options.map((o) => (
                       <li key={o.code}>
-                        <label className="flex items-center gap-2 text-sm text-slate-900">
+                        <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-slate-900">
                           <input
                             type="checkbox"
                             checked={selected.includes(o.code)}
@@ -331,7 +331,7 @@ function RelationSection({
           disabled={saving}
           aria-describedby={saveError ? `user-relation-${kind}-save-error` : undefined}
           onClick={() => void onSave()}
-          className="rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:bg-slate-400"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:bg-slate-400"
         >
           {saving ? 'Đang lưu…' : `Lưu ${spec.title.toLowerCase()}`}
         </button>
@@ -419,13 +419,13 @@ export function UserRelationsClient() {
               if (e.key === 'Enter') void loadUsers(keyword);
             }}
             placeholder="Họ tên/Tài khoản/Mã nhân viên"
-            className="mt-1 block w-full max-w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+            className="mt-1 block min-h-[44px] w-full max-w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
           />
         </div>
         <button
           type="button"
           onClick={() => void loadUsers(keyword)}
-          className="rounded-md bg-slate-700 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-slate-700 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800"
         >
           Tìm kiếm
         </button>
@@ -443,7 +443,7 @@ export function UserRelationsClient() {
             value={userId}
             disabled={userList === null}
             onChange={(e) => setUserId(e.target.value)}
-            className="mt-1 block w-full max-w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100"
+            className="mt-1 block min-h-[44px] w-full max-w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100"
           >
             {/* dot-2663 X-36: prompt chọn chỉ khi có người dùng để
                 chọn; null = chưa xác định, rỗng thật khác prompt. */}
@@ -499,7 +499,7 @@ export function UserRelationsClient() {
           <button
             type="button"
             onClick={() => void loadUsers(keyword)}
-            className="mt-2 rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800"
+            className="mt-2 inline-flex min-h-[44px] items-center justify-center rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800"
           >
             Tải lại
           </button>

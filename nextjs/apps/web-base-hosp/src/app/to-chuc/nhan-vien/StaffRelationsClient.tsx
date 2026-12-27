@@ -251,7 +251,7 @@ function RelationSection({
               pendingFocusRef.current = { id: `staff-relation-${kind}-reload-btn`, fallbackId: `staff-relation-${kind}-save-btn`, panelId: `staff-relation-${kind}-panel` };
               void load();
             }}
-            className="mt-2 rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800 disabled:bg-slate-400"
+            className="mt-2 inline-flex min-h-[44px] items-center justify-center rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800 disabled:bg-slate-400"
           >
             Tải lại
           </button>
@@ -273,7 +273,7 @@ function RelationSection({
               <ul className="space-y-2">
                 {state.options.map((o) => (
                   <li key={o.code}>
-                    <label className="flex items-center gap-2 text-sm text-slate-900">
+                    <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-slate-900">
                       <input
                         type="checkbox"
                         checked={selected.includes(o.code)}
@@ -303,7 +303,7 @@ function RelationSection({
           disabled={saving}
           aria-describedby={saveError ? `staff-relation-${kind}-save-error` : undefined}
           onClick={() => void onSave()}
-          className="rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:bg-slate-400"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:bg-slate-400"
         >
           {saving ? 'Đang lưu…' : `Lưu ${spec.title.toLowerCase()}`}
         </button>
@@ -420,7 +420,7 @@ export function StaffRelationsClient() {
               setStaffId('');
               void loadStaff(keyword, e.target.value);
             }}
-            className="mt-1 block w-full max-w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100"
+            className="mt-1 block min-h-[44px] w-full max-w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100"
           >
             {orgList === null ? (
               <option value="">Đang tải danh sách cơ sở…</option>
@@ -453,13 +453,13 @@ export function StaffRelationsClient() {
               if (e.key === 'Enter') void loadStaff(keyword, organizeId);
             }}
             placeholder="Mã / họ tên"
-            className="mt-1 block w-full max-w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+            className="mt-1 block min-h-[44px] w-full max-w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
           />
         </div>
         <button
           type="button"
           onClick={() => void loadStaff(keyword, organizeId)}
-          className="rounded-md bg-slate-700 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-slate-700 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800"
         >
           Tìm kiếm
         </button>
@@ -477,7 +477,7 @@ export function StaffRelationsClient() {
             value={staffId}
             disabled={staffList === null}
             onChange={(e) => setStaffId(e.target.value)}
-            className="mt-1 block w-full max-w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100"
+            className="mt-1 block min-h-[44px] w-full max-w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100"
           >
             {/* dot-2663 X-36: prompt chọn chỉ khi có nhân viên để
                 chọn; null = chưa xác định, rỗng thật khác prompt. */}
@@ -551,7 +551,7 @@ export function StaffRelationsClient() {
           <button
             type="button"
             onClick={() => void loadStaff(keyword, organizeId)}
-            className="mt-2 rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800"
+            className="mt-2 inline-flex min-h-[44px] items-center justify-center rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800"
           >
             Tải lại
           </button>
