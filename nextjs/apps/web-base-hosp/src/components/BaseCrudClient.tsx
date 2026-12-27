@@ -3067,7 +3067,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       ) : null}
 
       <nav aria-label="Phân trang danh sách" className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
-        <span aria-live="polite">
+        {/* dot-2895 (review159 X-36): testid riêng cho nhãn Tổng
+            chính — trang nhiều lưới scope theo section
+            aria-label=config.title, không lấy nhầm nhãn lưới khác. */}
+        <span aria-live="polite" data-testid="base-crud-count">
           {pagedCountLabel(total, 'bản ghi', page, total === null ? null : totalPages)}
         </span>
         <button

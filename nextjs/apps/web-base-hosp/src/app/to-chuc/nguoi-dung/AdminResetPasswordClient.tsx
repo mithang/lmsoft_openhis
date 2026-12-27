@@ -95,6 +95,12 @@ export function AdminResetPasswordClient() {
   const loadUsers = useCallback(async (kw: string) => {
     const token = ++requestRef.current;
     setListError('');
+    // dot-2895 (review159 X-36, residual dot-2870): tìm lại xóa
+    // Tổng/options của từ khóa cũ trước khi tải — nhãn ghi Đang
+    // tải/chưa xác định, không giữ số lọc trước (mẫu Gzyb/
+    // OrganizeLookup dot-2648).
+    setRecords(null);
+    setOptions(null);
     try {
       const data = await fetchUserOptions((input, init) => fetch(input, init), kw);
       if (requestRef.current !== token) return;

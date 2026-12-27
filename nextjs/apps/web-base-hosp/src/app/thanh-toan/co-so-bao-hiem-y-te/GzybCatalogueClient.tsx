@@ -397,7 +397,8 @@ export function GzybCatalogueClient() {
               </table>
             </div>
             <nav aria-label="Phân trang danh mục BHYT" className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-700">
-              <span aria-live="polite">
+              {/* dot-2895 (review159 X-36): testid riêng nhãn Tổng. */}
+              <span aria-live="polite" data-testid="gzyb-count">
                 {pagedCountLabel(records, 'bản ghi', page, records === null ? null : totalPages)}
               </span>
               <button
