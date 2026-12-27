@@ -114,7 +114,16 @@ describe('dot-2735 review134 X-36 nhãn đếm ProductUnit/Agri/WardHead 3 trạ
     it(`${item.testid}: nhãn đếm bền vững idle/loading/lỗi/loaded trước branch panel`, () => {
       const src = read(item.rel);
       expect(src).toContain('pagedCountStateLabel');
-      expect(src).toContain(`unit: '${item.unit}'`);
+      if (item.testid === 'ward-head-count') {
+        // dot-2913 supersede: unit động gắn hậu tố vai loadedXz,
+        // fallback literal khi chưa tải vai nào.
+        expect(src).toContain(
+          '`nhân viên phụ trách khu bệnh hiệu lực — vai ${wardHeadRole(loadedXz).label}`',
+        );
+        expect(src).toContain(`: '${item.unit}',`);
+      } else {
+        expect(src).toContain(`unit: '${item.unit}'`);
+      }
       expect(src).toContain('showPage: false');
       expect(src).toContain('loading: busy');
       expect(src).toContain('error,');

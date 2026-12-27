@@ -138,9 +138,16 @@ export function WardHeadSelectClient() {
           {busy ? 'Đang tải…' : `Tải danh sách ${role.label.toLowerCase()}`}
         </button>
         <input
+          id="ward-head-keyword"
+          data-testid="ward-head-keyword"
           className={`${inputCls} max-w-md flex-1 self-end`}
           value={keyword}
-          onChange={(e) => setKeyword(e.target.value)}
+          // dot-2913 (review161 X-36): đổi từ khóa xóa selection —
+          // preview/announcer không hiện dòng ngoài scope lọc.
+          onChange={(e) => {
+            setKeyword(e.target.value);
+            setSelectedGh('');
+          }}
           placeholder="Tìm theo họ tên/mã nhân viên"
           aria-label="Tìm nhân viên phụ trách khu bệnh"
         />
@@ -159,15 +166,24 @@ export function WardHeadSelectClient() {
       <p data-testid="ward-head-count" className="text-sm text-slate-600">
         {rows === null && !busy && !error
           ? 'Chưa tải danh sách — chưa xác định tổng số nhân viên phụ trách khu bệnh hiệu lực'
-          : pagedCountStateLabel({
-              loading: busy,
-              error,
-              total: rows !== null && loadedXz !== null ? rows.length : null,
-              unit: 'nhân viên phụ trách khu bệnh hiệu lực',
-              page: 1,
-              totalPages: null,
-              showPage: false,
-            })}
+          : rows !== null && loadedXz !== null && xz !== loadedXz && !busy && !error
+            ? // dot-2913 (review161 X-36): đổi select vai mà chưa
+              // bấm Tải — số/bảng vẫn của vai cũ, ghi chưa xác định
+              // vai đang chọn, số cũ chỉ kèm nhãn vai đã tải.
+              `Chưa tải vai ${role.label} đang chọn — chưa xác định tổng số nhân viên vai này (đang hiện Tổng ${rows.length} nhân viên phụ trách khu bệnh hiệu lực — vai ${wardHeadRole(loadedXz).label}; bấm Tải để cập nhật)`
+            : pagedCountStateLabel({
+                loading: busy,
+                error,
+                total: rows !== null && loadedXz !== null ? rows.length : null,
+                // dot-2913: hậu tố vai đã tải (loadedXz) gắn scope.
+                unit:
+                  loadedXz !== null
+                    ? `nhân viên phụ trách khu bệnh hiệu lực — vai ${wardHeadRole(loadedXz).label}`
+                    : 'nhân viên phụ trách khu bệnh hiệu lực',
+                page: 1,
+                totalPages: null,
+                showPage: false,
+              })}
       </p>
       {busy ? (
         <p role="status" className="text-sm text-slate-600">
@@ -182,7 +198,7 @@ export function WardHeadSelectClient() {
       ) : null}
       {rows !== null && loadedXz !== null && rows.length > 0 ? (
         <>
-          <p className="text-sm text-slate-600" aria-live="polite">
+          <p data-testid="ward-head-filtered-count" className="text-sm text-slate-600" aria-live="polite">
             {filtered.length} nhân viên vai {wardHeadRole(loadedXz).label} khớp
             {filtered.length > RENDER_CAP
               ? `, chỉ hiện ${RENDER_CAP} dòng đầu — hãy thu hẹp từ khóa`

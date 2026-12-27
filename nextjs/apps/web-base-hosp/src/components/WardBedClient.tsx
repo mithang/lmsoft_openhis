@@ -175,15 +175,18 @@ export function WardBedClient() {
   // bỏ early-return loading/lỗi toàn màn, một dòng đếm phía trên
   // mọi branch; loading/lỗi chưa xác định (pagedCountStateLabel
   // showPage:false, thắng số cũ khi tải lại), thành công giữ
-  // nguyên văn "N khu bệnh · M bệnh nhân nội trú có giường".
+  // "N khu bệnh · M bệnh nhân nội trú" — dot-2913 (review161
+  // X-36) bỏ "có giường": patients là mọi BN nội trú Sett trả,
+  // ô giường bedCells lọc cw+zyh nên N giường ≤ M, nhãn cũ quá
+  // scope khi BN chưa có giường (supersede dot-2730).
   const countLabel =
     !loading && !loadError
-      ? `${areaCounts.length} khu bệnh · ${patients.length} bệnh nhân nội trú có giường`
+      ? `${areaCounts.length} khu bệnh · ${patients.length} bệnh nhân nội trú`
       : pagedCountStateLabel({
           loading,
           error: loadError ?? '',
           total: null,
-          unit: 'bệnh nhân nội trú có giường',
+          unit: 'bệnh nhân nội trú',
           page: 1,
           totalPages: null,
           showPage: false,
@@ -488,7 +491,13 @@ export function WardBedClient() {
       {/* Quan hệ khoa–khu */}
       <h2 className="mt-8 text-lg font-semibold text-slate-900">Khu theo khoa</h2>
       <p className="mt-1 text-sm text-slate-600">
-        Quan hệ khoa — khu bệnh <span aria-live="polite">({relationRows.length} dòng)</span>, BaseAPI{' '}
+        Quan hệ khoa — khu bệnh —{' '}
+        {/* dot-2913 (review161 X-36): đếm quan hệ có testid + Tổng
+            riêng, không conflated với nhãn giường cùng trang. */}
+        <span data-testid="ward-bed-relations-count" aria-live="polite">
+          Tổng {relationRows.length} dòng quan hệ khoa–khu
+        </span>{' '}
+        (BaseAPI{' '}
         API gốc). API gốc chỉ nhận mã tổ chức nên bảng liệt kê toàn bộ quan hệ của
         tổ chức hiện tại — không lọc được theo khoa (lệch của nhà cung cấp gốc đã xác nhận từ mã nguồn).
       </p>
