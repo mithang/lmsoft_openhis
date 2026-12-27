@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Newtouch.HIS.Base.HOSP.API.Hubs;
 using Newtouch.HIS.Base.HOSP.API.Services;
@@ -98,6 +99,21 @@ builder.Services.AddControllers().AddNewtonsoftJson(options =>
 builder.Services.AddSignalR();
 
 var app = builder.Build();
+
+// dot-2866 (review155 X-04/X-09): IdentitySigVerifier đọc raw
+// JSON body sau model binding nên POST /api/Base/* phải
+// EnableBuffering trước khi vào controller. Chỉ đường Base
+// (envelope identity BFF ký), không đổi hành vi route khác.
+app.Use(async (context, next) =>
+{
+    if (HttpMethods.IsPost(context.Request.Method)
+        && context.Request.Path.StartsWithSegments(
+            "/api/Base", System.StringComparison.OrdinalIgnoreCase))
+    {
+        context.Request.EnableBuffering();
+    }
+    await next();
+});
 
 app.UseRouting();
 app.UseAuthorization();
