@@ -423,8 +423,8 @@ export function CommonLibraryTabs({ medicineConfig }: { medicineConfig: BaseCrud
             onClick={() => setActive(t.key)}
             className={
               active === t.key
-                ? 'min-h-[40px] rounded-t-md bg-teal-700 px-3 py-2 text-sm font-medium text-white'
-                : 'min-h-[40px] rounded-t-md border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50'
+                ? 'min-h-[44px] rounded-t-md bg-teal-700 px-3 py-2 text-sm font-medium text-white'
+                : 'min-h-[44px] rounded-t-md border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50'
             }
           >
             {t.label}

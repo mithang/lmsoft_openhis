@@ -304,7 +304,7 @@ export function ItemsDataByType() {
               pendingFocusRef.current = { id: 'items-type-reload-btn', fallbackId: 'items-type-filter', panelId: 'items-type-panel' };
               setReloadTick((t) => t + 1);
             }}
-            className="mt-2 inline-flex min-h-[36px] items-center rounded-md border border-red-300 px-3 py-1.5 font-medium hover:bg-red-100"
+            className="mt-2 inline-flex min-h-[44px] items-center rounded-md border border-red-300 px-3 py-1.5 font-medium hover:bg-red-100"
           >
             Tải lại cây loại từ điển
           </button>
@@ -321,7 +321,7 @@ export function ItemsDataByType() {
             onChange={(e) => setFilter(e.target.value)}
             placeholder="Tìm loại từ điển theo tên/mã"
             aria-label="Tìm loại từ điển theo tên hoặc mã"
-            className="mt-3 min-h-[40px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
+            className="mt-3 min-h-[44px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
           />
           {visible.length === 0 ? (
             <p role="status" className="mt-2 rounded-md border border-slate-200 p-2 text-sm text-slate-600">
@@ -386,7 +386,7 @@ export function ItemsDataByType() {
                   tabIndex={node.id === tabbableId ? 0 : -1}
                   onClick={() => setSelectedId(node.id)}
                   style={{ paddingLeft: `${12 + depth * 20}px` }}
-                  className={`block min-h-[36px] w-full rounded px-3 py-1.5 text-left text-sm ${
+                  className={`block min-h-[44px] w-full rounded px-3 py-1.5 text-left text-sm ${
                     node.id === selectedId
                       ? 'bg-teal-700 font-medium text-white'
                       : 'text-slate-800 hover:bg-slate-100'

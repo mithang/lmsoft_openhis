@@ -49,7 +49,7 @@ describe('dot2901 X-21 vùng bấm 44px họ vai trò', () => {
     expect(role.match(/min-h-\[44px\] items-center rounded-md border border-slate-300 px-3 py-1\.5/g)?.length).toBeGreaterThanOrEqual(5);
   });
 
-  it('residual toàn portal giảm 90 -> 61 instance/16 file', () => {
+  it('residual toàn portal giảm 90 -> 61 (dot-2901) -> 28 instance/7 file N-Z (dot-2907 A-M)', () => {
     let instances = 0;
     let files = 0;
     for (const file of tsxFiles(join(root, 'src'))) {
@@ -57,8 +57,8 @@ describe('dot2901 X-21 vùng bấm 44px họ vai trò', () => {
       if (hits > 0) files += 1;
       instances += hits;
     }
-    expect(instances).toBe(61);
-    expect(files).toBe(16);
+    expect(instances).toBe(28);
+    expect(files).toBe(7);
   });
 
   it('registry docs ghi dot-2901 + residual 61/16, X-21 giữ PARTIAL', () => {
