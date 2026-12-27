@@ -715,6 +715,18 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   mới, thuộc web-checker — X-21 giữ PARTIAL, không tự
   promote.
 
+- Cập nhật dot-2896 (review159 slice3, X-21 audit ngoài Shell):
+  focus-visible/aria-label icon-only/skip-link target/trap
+  dialog 0 defect (chi tiết + tiêu chí live keyboard/aria-tree
+  thay thế VM + phần BLOCKED không NVDA trong
+  `docs/x21-live-coverage.md`); 44px sửa 19/109 instance họ
+  dùng chung BaseCrudClient/BaseDot160Tools/UserSelectorDialog
+  -> 44px, residual 90 instance/19 file. Khóa
+  `tests/unit/dot2896-basehosp-review159-x21-criteria.test.ts`.
+  Residual: 90 instance 44px + live keyboard/aria-tree +
+  screen-reader thật BLOCKED không NVDA/VoiceOver — X-21 giữ
+  PARTIAL, không tự promote.
+
 ## Ma trận trang (69 route)
 
 Cột bảng: số `<table>`/số `overflow-x-auto` trong page + client cục bộ
