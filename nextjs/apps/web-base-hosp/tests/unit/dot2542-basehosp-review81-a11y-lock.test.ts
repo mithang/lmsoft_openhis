@@ -97,8 +97,8 @@ describe('dot2542 X-21 component dùng chung', () => {
     const src = read('src/components/BaseCrudClient.tsx');
     expect(src).toContain('focus-visible:ring-2');
     expect(src).not.toContain('className="h-5 w-5"');
-    expect(src).toContain('className="h-6 w-6"');
-    expect(src).toContain('aria-label="Phân trang danh sách"');
+    expect(src).toContain('className="h-11 w-11 shrink-0 p-2.5"'); // dot-2948: checkbox 44px từ dot2896, khóa cũ h-6 stale
+    expect(src).toContain('aria-label={`Phân trang danh sách ${config.title}`}'); // dot-2948
     // dot-2652: nhãn tổng nay qua pagedCountLabel (dot-2644/45),
     // vẫn trong span aria-live của nav phân trang.
     expect(src).toMatch(

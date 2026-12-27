@@ -192,7 +192,8 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: A00, hoặc tên chẩn đoán"
             className="min-h-[44px] min-w-0 flex-1 rounded-md border border-slate-300 px-4 py-3 text-lg"
-            aria-label="Từ khóa tìm kiếm (mã hoặc tên chẩn đoán)"
+            // dot-2948 (review166 X-21): bỏ aria-label đè <label htmlFor>
+            // — tên truy cập = nhãn hiển thị (WCAG 2.5.3 Label in Name).
           />
           <AppButton type="submit" data-testid="chan-doan-search-button" aria-controls="chan-doan-results">
             Tìm kiếm
@@ -266,6 +267,8 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                   id="chan-doan-prev"
                   variant="secondary"
                   disabled={loading || page <= 1}
+                  // dot-2948: phân biệt với 2 phân trang BaseCrud cùng trang.
+                  aria-label="Trang trước kết quả tra cứu chẩn đoán"
                   aria-controls="chan-doan-results"
                   onClick={() => gotoPage(page - 1)}
                   data-testid="chan-doan-prev"
@@ -280,6 +283,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                   id="chan-doan-next"
                   variant="secondary"
                   disabled={loading || page >= totalPages}
+                  aria-label="Trang sau kết quả tra cứu chẩn đoán"
                   aria-controls="chan-doan-results"
                   onClick={() => gotoPage(page + 1)}
                   data-testid="chan-doan-next"
