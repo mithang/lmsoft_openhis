@@ -1,6 +1,7 @@
-# X-34 — Deletion inventory Web MVC HOSP.Web (verify r164, dot-2929)
+# X-34 — Deletion inventory Web MVC HOSP.Web (verify r165, dot-2936)
 
-> Base V2.2 `92bb3d169`. **KHÔNG xóa gì trong slice này.** Xóa thật
+> Base V2.2 `4144ac0a8` (r164 tại `92bb3d169`, dot-2929).
+> **KHÔNG xóa gì trong slice này.** Xóa thật
 > chỉ parent thực thi khi ma trận hiệu dụng 461/461 + parent verify
 > (luật 2026-12-22). X-34 giữ PARTIAL, không tự promote.
 > Nguồn máy đọc: `scripts/x34-deletion-dry-run.mjs`
@@ -94,6 +95,65 @@ khớp inventory thật tại r164). Trước lệnh xóa parent phải freeze
 thật 134 parity-read + `count-inventory.mjs` (fixture snapshot
 hoặc assert nguồn Next), thử vắng Web trong worktree parent:
 unit 3 app PASS, ENOENT=0; 18 comment-only giữ nguyên.
+
+## Verify r165 tại `4144ac0a8` + đóng bao runtime/config API-only (dot-2936)
+
+Quy trình 6 bước: Planning (kiểm kê lại manifest/checklist/đường
+dẫn Web MVC/solution/docker/launcher/SSO/menu tại base mới; diff
+`92bb3d169..4144ac0a8` không chạm cây .NET/docker/SSO/mobile/
+web-sso/proxy) → Review (senior tự approve: bổ sung đóng bao
+runtime/config ngoài closure build r164, vẫn không build/xóa/
+login trong slice) → Development (dry-run thêm 11 số chốt r165 +
+mục này + lock test dot2936) → Testing (dry-run `--check` exit 0
+drift/missing 0; targeted vitest + eslint) → Review (số đối
+chiếu git grep/filesystem thật) → Publishing (commit local chờ
+parent; không merge/push/xóa MVC/deploy).
+
+Kết quả mới, tất cả chỉ đọc:
+
+- **Drift 0 tại base mới**: cây Web 309/API 38/Infra 348/Base.Web
+  138, freeze 152 = 134 parity-read + 18 comment-only, manifest
+  hash khớp, plan 24 entry đủ needle, checklist 8, blocker 4.
+- **Ref sống trong cây API+Infrastructure chạm Web: 0** (bỏ
+  comment XML/C#; Infrastructure.csproj chỉ nhắc trong comment
+  lịch sử NX3) — runtime API không đọc/gọi cây Web.
+- **Build config toàn cục: 0** file `Directory.Build.props/
+  targets`, `Directory.Packages.props`, `global.json`,
+  `nuget.config` trong repo — không cơ chế build ngầm buộc API
+  vào Web; closure cũng không `InternalsVisibleTo`.
+- **Dockerfile chạm Web: 0** — compose dùng `docker/
+  Dockerfile.app` generic + arg `PROJECT`; service `hospapi`
+  (PROJECT HOSP.API, `ASPNETCORE_URLS http://+:5333`, profile
+  `all`) độc lập với service `basehosp` bị xóa, không
+  `depends_on` lẫn nhau.
+- **Launcher API riêng có**: `run-base-api.sh` cd cây HOSP.API,
+  `ASPNETCORE_URLS=http://127.0.0.1:5333` — giữ khi xóa
+  `run-base-hosp.sh`/`run-hosp-stg.sh`. **Cảnh báo stale**:
+  launcher còn trỏ `bin/Release/net6.0/Newtouch.HIS.Base.HOSP.
+  API.dll` trong khi API đã net8.0 — ngoài allowed-path slice
+  này, parent sửa/verify run-copy trước lệnh xóa (dry-run đếm
+  `apiLauncherStaleNet6=1` để không trôi).
+- **Khóa config chỉ-Web có: 2** — `EnableMultipleLoginLimit`,
+  `MultipleLoginLimit_Count` có trong appsettings Web, không có
+  trong appsettings API; Lib `OperatorProvider` đọc khóa này
+  nhưng SSO appsettings vẫn giữ, API dùng mặc định — xóa Web
+  không mất khóa API cần. Mọi khóa còn lại API đã có bản riêng.
+- **SSO host key**: `SiteBaseHospWebHost` chỉ ở 1 file
+  (`HIS.SSO/appsettings.json`, 2 lần: URL `:5233` + AppAPIHostName
+  `"HOSP"` cho reflection) — không bản Development/BaseAPI giấu
+  host thứ hai; repoint vẫn đúng 1 chỗ như plan.
+- **Next src**: 24 file nhắc cây Web, tất cả comment parity,
+  dòng code thật chứa literal = 0 — xóa Web không vỡ runtime
+  Next (chỉ test parity-read ở FREEZE mới vỡ ENOENT).
+- API entry tự đứng: `Program.cs` `UseUrls(ASPNETCORE_URLS ??
+  http://127.0.0.1:5333)`, `MapHub<NoticeHub>("/signalr")`,
+  `MapControllers()` — không phụ thuộc host/config của Web.
+
+Kết luận r165: về tham chiếu build (r164) lẫn runtime/config
+(r165), API-only sau xóa vẫn build/run theo lý thuyết; điều
+kiện đủ vẫn là checklist parent hậu-xóa (build API + sln Base,
+probe API/Next/menu/notice, freeze ENOENT=0) khi 461/461.
+X-34 giữ PARTIAL, không tự promote.
 
 ## Blocker còn nguyên (dry-run in 4 BLOCKER)
 

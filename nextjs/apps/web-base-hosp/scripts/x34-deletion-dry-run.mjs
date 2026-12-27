@@ -29,6 +29,10 @@
  * XML) và ref sống chưa phân loại ngoài danh sách đã biết
  * (launcher/docker/SSO/menu SQL), để historical không giấu ref
  * sống. Vẫn chỉ đọc, không build/xóa/DB/login.
+ * dot-2936 r165: verify lại tại 4144ac0a8 (drift 0) + đóng bao
+ * runtime/config API-only: ref sống trong cây API/Infra, build
+ * config toàn cục, Dockerfile, khóa config chỉ-Web có, launcher
+ * API riêng, compose hospapi độc lập, SSO host key, Next src.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -71,6 +75,18 @@ export const EXPECTED = {
   csprojLiveRefsToWeb: 0,
   liveUnclassifiedRefs: 0,
   menuSqlPortRefs: 0,
+  // r165: đóng bao runtime/config API-only tại 4144ac0a8.
+  apiRuntimeWebRefs: 0,
+  buildConfigFiles: 0,
+  dockerfileWebRefs: 0,
+  webOnlyConfigKeys: 2,
+  apiLauncherRefs: 1,
+  apiLauncherStaleNet6: 1,
+  composeHospApiIndependent: 1,
+  ssoHostKeyFiles: 1,
+  ssoHostKeyOccurrences: 2,
+  nextSrcWebTreeCodeRefs: 0,
+  internalsVisibleToWeb: 0,
 };
 
 /** Hash canonical của manifest đóng băng (file|cls|mode|refs). */
@@ -384,6 +400,101 @@ export function collectInventory(repoRoot) {
       (read(f).includes(':5233') || read(f).includes(NEEDLE)),
   );
 
+  // r165: runtime/config API-only — cây API+Infra không dòng
+  // sống nào chạm Web (comment XML/C# bỏ qua; Infra.csproj chỉ
+  // nhắc trong comment lịch sử NX3), không build config toàn
+  // cục (Directory.Build.*/global.json/nuget.config) buộc API
+  // vào Web, Dockerfile không nhắc Web (compose dùng
+  // docker/Dockerfile.app generic + PROJECT arg), Next src
+  // không literal đường cây Web, closure không
+  // InternalsVisibleTo trỏ Web.
+  const stripLineComments = (src) =>
+    src
+      .split('\n')
+      .filter((l) => !/^\s*(\/\/|\/\*|\*|#|<!--)/.test(l))
+      .join('\n');
+  const apiRuntimeWebRefs = files.filter((f) => {
+    if (!f.startsWith(API) && !f.startsWith(INFRA)) return false;
+    if (!TEXT_EXT.test(f)) return false;
+    const src = stripLineComments(stripXmlComments(read(f)));
+    return src.includes(NEEDLE) || src.includes(':5233');
+  });
+  const buildConfigFiles = files.filter((f) =>
+    /(^|\/)(Directory\.Build\.(props|targets)|Directory\.Packages\.props|global\.json|nuget\.config)$/.test(
+      f,
+    ),
+  );
+  const dockerfileWebRefs = files.filter(
+    (f) =>
+      /^Dockerfile/.test(f.split('/').pop()) &&
+      (read(f).includes(NEEDLE) || read(f).includes('5233')),
+  );
+  // Next src nhắc cây Web chỉ trong comment parity (24 file
+  // tại r165, không chốt cứng vì slice khác thêm comment là
+  // lệch); dòng code thật chứa literal mới là ref sống.
+  const nextSrcFiles = files.filter(
+    (f) =>
+      f.startsWith('nextjs/apps/web-base-hosp/src/') &&
+      /\.(ts|tsx)$/.test(f) &&
+      read(f).includes(NEEDLE),
+  );
+  const nextSrcWebTreeCodeRefs = nextSrcFiles.filter((f) =>
+    stripLineComments(read(f)).includes(NEEDLE),
+  );
+  const internalsVisibleToWeb = closureProjects.filter((p) =>
+    read(p).includes('InternalsVisibleTo'),
+  ).length;
+
+  // r165: khóa config chỉ appsettings Web có mà API không có —
+  // xóa Web không mất khóa API cần; SSO appsettings vẫn giữ
+  // EnableMultipleLoginLimit (Lib OperatorProvider đọc).
+  const configKeys = (rel) =>
+    new Set(
+      [...read(rel).matchAll(/"([A-Za-z0-9_.-]+)"\s*:/g)].map((m) => m[1]),
+    );
+  const apiConfigKeys = configKeys(API + 'appsettings.json');
+  const webOnlyConfigKeyList = [
+    ...configKeys(WEB + 'appsettings.json'),
+  ]
+    .filter((k) => !apiConfigKeys.has(k))
+    .sort();
+
+  // r165: launcher API riêng + compose hospapi độc lập với
+  // service basehosp bị xóa; launcher còn trỏ bin net6.0 trong
+  // khi API đã net8.0 (stale ngoài allowed-path slice này,
+  // parent sửa — đếm để không trôi mất).
+  const apiLauncher = read('run-base-api.sh');
+  const apiLauncherRefs =
+    apiLauncher.includes('HOSP.API') && apiLauncher.includes('5333')
+      ? 1
+      : 0;
+  const apiLauncherStaleNet6 = apiLauncher.includes(
+    'bin/Release/net6.0/Newtouch.HIS.Base.HOSP.API.dll',
+  )
+    ? 1
+    : 0;
+  const compose = read('docker-compose.yml');
+  const composeHospApiIndependent =
+    compose.includes(
+      'PROJECT: Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.API/Newtouch.HIS.Base.HOSP.API.csproj',
+    ) && compose.includes('ASPNETCORE_URLS: "http://+:5333"')
+      ? 1
+      : 0;
+
+  // r165: SSO host key chỉ ở 1 file appsettings (2 lần: giá
+  // trị URL :5233 + AppAPIHostName "HOSP" cho reflection) —
+  // không bản Development/BaseAPI nào giấu host thứ hai.
+  const ssoAppsettings = files.filter((f) =>
+    /^Newtouch\.HIS\.SSO\/.*appsettings(\.[^.]+)?\.json$/.test(f),
+  );
+  const ssoHostKeyFiles = ssoAppsettings.filter((f) =>
+    read(f).includes('SiteBaseHospWebHost'),
+  );
+  const ssoHostKeyOccurrences = ssoHostKeyFiles.reduce(
+    (n, f) => n + read(f).split('SiteBaseHospWebHost').length - 1,
+    0,
+  );
+
   const checkRefs = (refs) =>
     refs.map(([file, needle]) => ({ file, needle, present: read(file).includes(needle) }));
 
@@ -429,6 +540,20 @@ export function collectInventory(repoRoot) {
     liveUnclassifiedRefs: liveUnclassified.length,
     liveUnclassifiedList: liveUnclassified,
     menuSqlPortRefs: menuSqlPortRefs.length,
+    apiRuntimeWebRefs: apiRuntimeWebRefs.length,
+    apiRuntimeWebRefList: apiRuntimeWebRefs,
+    buildConfigFiles: buildConfigFiles.length,
+    dockerfileWebRefs: dockerfileWebRefs.length,
+    webOnlyConfigKeys: webOnlyConfigKeyList.length,
+    webOnlyConfigKeyList,
+    apiLauncherRefs,
+    apiLauncherStaleNet6,
+    composeHospApiIndependent,
+    ssoHostKeyFiles: ssoHostKeyFiles.length,
+    ssoHostKeyOccurrences,
+    nextSrcWebTreeCodeRefs: nextSrcWebTreeCodeRefs.length,
+    nextSrcWebTreeCommentFiles: nextSrcFiles.length,
+    internalsVisibleToWeb,
     webTreeBreakdown,
     deletionPlan,
     deletionPlanMissing: deletionPlan.filter((e) => !e.present).length,
@@ -510,6 +635,9 @@ function main() {
     log(`ProjectReference tới Web: ${inv.projectRefsToWeb}`);
     log(
       `API closure (r164): ${inv.apiClosureProjects} project [${inv.apiClosureProjectList.join(', ')}], ${inv.apiClosureHintPaths} HintPath, ${inv.apiClosurePackages} PackageReference, chạm Web: ${inv.apiClosureWebRefs}; sln chạm Web: ${inv.slnRefsToWeb} [${inv.slnRefsToWebList.join(', ')}]; csproj sống chạm Web: ${inv.csprojLiveRefsToWeb}; ref sống chưa phân loại: ${inv.liveUnclassifiedRefs}; SQL menu trỏ cổng Web: ${inv.menuSqlPortRefs}`,
+    );
+    log(
+      `API-only runtime/config (r165): ref sống API/Infra chạm Web ${inv.apiRuntimeWebRefs}; build config toàn cục ${inv.buildConfigFiles}; Dockerfile chạm Web ${inv.dockerfileWebRefs}; khóa config chỉ-Web [${inv.webOnlyConfigKeyList.join(', ')}]; launcher API riêng ${inv.apiLauncherRefs} (stale bin net6.0: ${inv.apiLauncherStaleNet6}, parent sửa ngoài slice); compose hospapi độc lập ${inv.composeHospApiIndependent}; SSO host key ${inv.ssoHostKeyOccurrences} lần/${inv.ssoHostKeyFiles} file; Next src code literal cây Web ${inv.nextSrcWebTreeCodeRefs} (comment parity ${inv.nextSrcWebTreeCommentFiles} file); InternalsVisibleTo closure ${inv.internalsVisibleToWeb}`,
     );
     for (const b of inv.blockers) log(`BLOCKER ${b}`);
     for (const d of [...drift, ...missing]) log(`DRIFT   ${d}`);
