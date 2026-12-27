@@ -25,8 +25,8 @@ này thì FAIL có chủ đích. Số trong bảng gồm chính lock test dot-25
 
 | Khóa đếm | Số | Cách đếm |
 |---|---:|---|
-| `unit-files` | 680 | `tests/unit/*.test.ts` (vitest include duy nhất) |
-| `unit-test-decls` | 4487 | dòng `it(`/`test(` (gồm `.each` chưa nhân hệ số) |
+| `unit-files` | 681 | `tests/unit/*.test.ts` (vitest include duy nhất) |
+| `unit-test-decls` | 4493 | dòng `it(`/`test(` (gồm `.each` chưa nhân hệ số) |
 | `e2e-spec-files` | 7 | `tests/e2e/*.spec.ts` |
 | `e2e-test-decls` | 58 | dòng `test(` trong spec |
 | `e2e-support-files` | 7 | 4 global-setup + 3 playwright config phụ |
@@ -41,7 +41,7 @@ thật; slice này chưa chạy full (xem residual).
 
 | Khóa họ | Số | Phạm vi |
 |---|---:|---|
-| `family-review-parity` | 429 | tên chứa `reviewNN`: parity từng họ màn hình/action qua các vòng review-100 |
+| `family-review-parity` | 430 | tên chứa `reviewNN`: parity từng họ màn hình/action qua các vòng review-100 |
 | `family-domain-early` | 107 | nghiệp vụ/danh mục/form/label/audit đợt đầu (thuốc, khoa, nhân viên, phí…) |
 | `family-partial-fix` | 71 | `partial-fixNN`: sửa PARTIAL từng mục ma trận |
 | `family-cross-cutting` | 39 | session/SSO/CSRF/culture/a11y/health/config/static/inventory/BFF-guard… |
@@ -49,7 +49,7 @@ thật; slice này chưa chạy full (xem residual).
 | `family-typed-schema` | 15 | typed-row/schema/shape/ack fail-closed |
 | `family-inventory-lock` | 1 | chính lock test dot-2548 này |
 
-Tổng 7 họ = 680 = `unit-files` (lock test assert).
+Tổng 7 họ = 681 = `unit-files` (lock test assert).
 
 ### E2E (Playwright Firefox, staging 127.0.0.1:3533, workers=1)
 
@@ -205,3 +205,83 @@ Residual X-34: ma trận chưa 461/461 (453/461 tại base), route
 `/Login/UALogin` phía Next chưa có, URL production Next chưa
 quyết — cả ba phải đóng trước lệnh xóa; slice này không tự
 promote X-34.
+
+## X-34 dot-2903 (r160) — deletion inventory/plan hoàn thiện + dry-run
+
+> Base V2.2 `079103f3a`. Quy trình 6 bước, senior tự approve:
+> Planning (kiểm kê lại toàn repo bằng `git grep`/`ls-files`, đối
+> chiếu prep r159 ở trên) → Review (quyết định dưới) → Development
+> (script dry-run) → Testing (lock test dot2903) → Review →
+> Publishing (parent merge; xóa thật chỉ parent khi 461/461 +
+> parent verify). Slice này KHÔNG xóa gì, không tự promote X-34.
+
+### Đính chính/bổ sung so với prep r159 (kiểm chứng tại base)
+
+1. **API 38 file** (không phải 37 như r159): thêm
+   `Hubs/NoticeHubTicketVerifier.cs` (ticket auth r150). Infra
+   348 file, Base.Web 138 file, Web 309 file — đếm lại khớp r159.
+2. **AppId `newtouch.base.web` VẪN SỐNG trong Next BFF**, không
+   chỉ nằm trong appsettings Web bị xóa như r159 ghi:
+   `src/lib/env.ts:55` mặc định `BASE_API_APP_ID`, menu
+   `GetAppMenuList` (`baseapi.ts:450`), notice
+   `api/thong-bao/route.ts:338`. Hệ quả: **không gỡ** đăng ký
+   app/menu DB của AppId này khi xóa Web; chỉ gỡ friend-row nếu
+   parent xác nhận 0 caller khác (mặc định giữ).
+3. **FREEZE trước khi xóa — r159 chưa kê:** 152 test file đọc
+   trực tiếp file gốc HOSP.Web (web-base-hosp 113 gồm lock test
+   dot2903, web-base-web 37, web-pds 2) + `scripts/count-inventory.mjs`
+   (đếm signature controller gốc). Xóa Web mà chưa đóng băng
+   fixture/gỡ parity-read thì các test này vỡ ENOENT và
+   `count:inventory` vỡ — đây là việc phải làm TRƯỚC lệnh xóa,
+   không phải sau. Comment parity trong `src/` (24 file
+   base-hosp + 2 base-web) và docs/script lịch sử (55 file theo
+   dry-run) không chặn xóa, giữ làm hồ sơ.
+4. **REPOINT bổ sung:** tile `nextjs/apps/web-sso/src/app/page.tsx`
+   `dotnetUrl http://127.0.0.1:5233/Login/Index` (bỏ field khi
+   xóa, giữ `nextUrl` 3533), mobile
+   `nextjs/apps/mobile/src/features/base/module.ts`
+   `dotNetPort: 5233` + test `modules.test.ts`, comment
+   `proxy/nginx.conf:4` (chỉ comment, không upstream 5233 thật).
+   Script lịch sử `apply-base-vi.py`/`port-base-web.py`/
+   `shot-base*.py`/`bh_shot2.py` trỏ 5233/HOSP.Web: đánh dấu lịch
+   sử hoặc xóa cùng đợt, không chặn.
+5. **Verify grep r159 kỳ vọng 0 dòng là sai:** comment parity +
+   hồ sơ lịch sử còn chứa `HOSP.Web`/`:5233` hợp lệ. Lệnh verify
+   sau xóa phải scope vào ref sống: `git grep -n "HOSP\.Web\.csproj\|127\.0\.0\.1:5233" -- '*.csproj' '*.sln' 'docker-compose.yml' 'setup.sh' 'Newtouch.HIS.SSO/**' 'nextjs/apps/web-sso/src/**' 'nextjs/apps/mobile/src/**'` kỳ vọng 0; phần còn lại đối chiếu bucket HISTORICAL của dry-run.
+6. Không project nào `ProjectReference` tới Web (0 csproj) —
+   chỉ sln GUID + docker service `basehosp` tham chiếu csproj
+   Web; API chỉ ref Infrastructure nên build độc lập sau xóa
+   (verify theo lệnh r159 mục 2–6, giữ nguyên).
+
+### Script dry-run read-only
+
+`node scripts/x34-deletion-dry-run.mjs [--json] [--check]` —
+chỉ `git ls-files` + đọc file, phân loại DELETE (Web 309 file +
+7 ref: sln/docker/`run-base-hosp.sh`/`run-hosp-stg.sh`/`setup.sh`/
+`sync-assets.sh`/`DOCKER-SETUP.md`) / REPOINT (4 ref: SSO host,
+web-sso tile, mobile port, nginx comment) / FREEZE (152 test +
+count-inventory) / KEEP (API 38/Infra 348/Base.Web 138/AppId) /
+HISTORICAL (55 file), in blocker; `--check` exit 1 khi inventory
+drift khỏi số chốt. Không có chế độ xóa/ghi. Khóa bởi
+`tests/unit/dot2903-basehosp-review160-x34-deletion-inventory.test.ts`.
+
+### Thứ tự xóa (parent, khi gate mở)
+
+1. Freeze 152 test + count-inventory (fixture snapshot hoặc gỡ
+   parity-read, full unit 3 app PASS khi Web đã vắng mặt thử
+   bằng rename tạm trong worktree riêng của parent).
+2. Thêm legacy route `/Login/UALogin` phía Next (hoặc đổi tile
+   SSO) + quyết URL production; repoint SSO
+   `SiteBaseHospWebHost`, menu DB `Sys_Application.Host`/
+   `Sys_ShortcutMenu` (SELECT r159, backup/rollback riêng),
+   web-sso tile, mobile `dotNetPort`.
+3. Xóa cây Web 309 file + 7 ref DELETE; giữ API/Infra/Base.Web/
+   `his-dll-common/Net6`/AppId `newtouch.base.web`/Next 3533.
+4. Verify: dry-run `--check` cập nhật số chốt hậu-xóa, grep ref
+   sống = 0 (mục 5), build API + sln Base, API run probe,
+   `docker compose config --services` không còn `basehosp`,
+   Next targeted + `/api/health`, live-check desktop/mobile.
+
+Residual X-34: gate 461/461 chưa mở, UALogin route chưa có,
+freeze chưa làm, URL production/menu DB chưa repoint — X-34 giữ
+PARTIAL, slice này không tự promote X-34.
