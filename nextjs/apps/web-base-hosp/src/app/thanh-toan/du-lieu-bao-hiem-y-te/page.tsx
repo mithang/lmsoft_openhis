@@ -34,7 +34,7 @@ export default async function Page() {
         </p>
         <Link prefetch={false}
           href="/thanh-toan/co-so-bao-hiem-y-te"
-          className="mt-2 inline-block font-semibold text-teal-700 underline"
+          className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center font-semibold text-teal-700 underline"
         >
           Cơ sở dữ liệu BHYT
         </Link>

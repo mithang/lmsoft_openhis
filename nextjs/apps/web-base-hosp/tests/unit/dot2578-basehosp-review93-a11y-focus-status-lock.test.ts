@@ -101,7 +101,10 @@ describe('dot-2578 review93 a11y ModuleButton status + dialog focus return (X-21
       expect(src).not.toContain('h-4 w-4');
       const checkboxes = openingTags(src).filter((t) => t.includes('type="checkbox"'));
       expect(checkboxes.length).toBeGreaterThanOrEqual(1);
-      for (const tag of checkboxes) expect(tag).toContain('h-6 w-6');
+      // dot-2928: ModuleButton hop 44x44, dialog giu h-6 + wrapper
+      for (const tag of checkboxes) {
+        expect(tag.includes('h-6 w-6') || tag.includes('h-11 w-11')).toBe(true);
+      }
       const scrollFrames = openingTags(src).filter(
         (t) => t.includes('overflow-y-auto') || t.includes('overflow-x-auto'),
       );

@@ -303,7 +303,7 @@ function RelationSection({
                             checked={selected.includes(o.code)}
                             disabled={saving}
                             onChange={(e) => toggle(o.code, e.target.checked)}
-                            className="h-6 w-6 shrink-0"
+                            className="h-11 w-11 shrink-0 p-2.5"
                           />
                           <span>{o.name}</span>
                           {o.sub ? (

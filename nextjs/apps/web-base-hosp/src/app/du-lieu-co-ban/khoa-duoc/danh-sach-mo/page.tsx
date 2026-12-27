@@ -36,7 +36,7 @@ export default async function Page() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Danh sách khoa dược mở</h1>
       <p className="text-sm text-slate-600">
-        <Link href="/du-lieu-co-ban/khoa-duoc" className="text-blue-700 underline">
+        <Link href="/du-lieu-co-ban/khoa-duoc" className="inline-flex min-h-[44px] min-w-[44px] items-center text-blue-700 underline">
           ← Khoa dược
         </Link>
       </p>

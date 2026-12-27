@@ -275,12 +275,12 @@ export function PermissionTree({
                       return next;
                     })
                   }
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-slate-500 hover:bg-slate-200"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded text-slate-500 hover:bg-slate-200"
                 >
                   <span aria-hidden="true">{isCollapsed ? '▸' : '▾'}</span>
                 </button>
               ) : (
-                <span className="w-6 shrink-0" aria-hidden="true" />
+                <span className="w-11 shrink-0" aria-hidden="true" />
               )}
               <label className={`flex min-w-0 flex-1 items-center gap-2 ${readOnly ? 'cursor-default' : 'cursor-pointer'}`}>
                 <input
@@ -294,7 +294,7 @@ export function PermissionTree({
                   onChange={(e) =>
                     onChange(togglePermission(nodes, checked, node.id, e.target.checked))
                   }
-                  className="h-6 w-6 shrink-0"
+                  className="h-11 w-11 shrink-0 p-2.5"
                 />
                 <span className="min-w-0 break-words">
                   <span className="sr-only">Cấp {node.depth + 1}: </span>

@@ -68,7 +68,8 @@ describe('dot2922 X-21 44px nhan-vien + nguoi-dung + dialog UserSelector', () =>
       expect(src).toContain(
         '<label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-slate-900">',
       );
-      expect(src).toContain('className="h-6 w-6 shrink-0"');
+      // dot-2928: hop checkbox 44x44 truc tiep (p-2.5 giu glyph)
+      expect(src).toContain('className="h-11 w-11 shrink-0 p-2.5"');
     }
     expect(dialog).toContain(CB);
     expect(dialog).toContain(

@@ -631,7 +631,7 @@ export function ApplicationOrganizeAuth() {
                   });
                   if (e.target.checked) setOrgError(false);
                 }}
-                className="h-6 w-6 shrink-0"
+                className="h-11 w-11 shrink-0 p-2.5"
               />
               <span>
                 {org.text}
