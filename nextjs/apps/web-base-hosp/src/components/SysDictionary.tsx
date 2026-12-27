@@ -295,6 +295,10 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
                           <button
                             type="button"
                             data-testid={`tu-dien-open-${row.type.trim()}`}
+                            // dot-2939 (review165 X-21): nút dòng trùng tên
+                            // "Xem mục" mọi dòng — gắn loại từ điển như
+                            // nút dòng Orgs/SystemApps (dot-2655).
+                            aria-label={`Xem mục của loại ${row.type.trim()}`}
                             aria-controls="tu-dien-results"
                             onClick={() => {
                               pendingFocusRef.current = true;
