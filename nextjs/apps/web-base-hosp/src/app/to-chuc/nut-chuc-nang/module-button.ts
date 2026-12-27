@@ -402,7 +402,12 @@ async function bffData(
  * cấp trên nên ack thật luôn ném chưa xác nhận dù SQL đã ghi
  * (live r155 test2), form không đóng/lưới không refresh. Ack
  * rỗng/thiếu result/message sai kiểu -> chưa xác nhận,
- * không báo thành công giả.
+ * không báo thành công giả. dot-2880 (review157 A403):
+ * message toàn khoảng trắng trước đây trả nguyên văn — client
+ * `msg || fallback` coi chuỗi trắng là truthy nên hiện hộp
+ * thông báo trống dù form đã đóng/lưới đã refresh (họ
+ * consult/report đã trim). Trim tại đây, rỗng giữ '' để
+ * fallback client chạy.
  */
 async function bffAck(
   fetchFn: ModuleButtonFetch,
@@ -417,7 +422,7 @@ async function bffAck(
   if (!isRecord(result) || typeof result.message !== 'string') {
     throw new Error('Máy chủ chưa xác nhận kết quả thao tác, vui lòng tải lại để kiểm tra');
   }
-  return result.message;
+  return result.message.trim();
 }
 
 function requireId(id: string): string {
