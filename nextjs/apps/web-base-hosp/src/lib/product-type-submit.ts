@@ -29,6 +29,8 @@
  * thường vẫn nhận như Ent/Newtonsoft, chuỗi trim tại chỗ. Hàm sửa
  * payload đã sanitize và trả lỗi tiếng Việt hoặc null khi hợp lệ.
  */
+import { isBadKeyText } from './alias-guard';
+
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
 
 function isPlainRecord(v: unknown): v is Record<string, unknown> {
@@ -99,9 +101,19 @@ export function validateProductTypeSubmit(
       return 'Trường Cấp trên không hợp lệ';
     }
     entity[key] = value.trim();
+    // dot-2874 review156: parentId FK cây, key-check như audit
+    // strict dot-2659 (rỗng = về gốc giữ nguyên); tự-làm-cha so
+    // CI như audit strict dot-2650 (SQL CI cùng bản ghi).
+    if (entity[key] !== '' && isBadKeyText(entity[key] as string)) {
+      return 'Trường Cấp trên không hợp lệ';
+    }
     if (
       entity[key] !== '' &&
-      (entity[key] === editKey || entity[key] === entityId)
+      ((editKey !== null &&
+        (entity[key] as string).toLowerCase() === editKey.toLowerCase()) ||
+        (entityId !== null &&
+          (entity[key] as string).toLowerCase() ===
+            entityId.toLowerCase()))
     ) {
       return 'Cấp trên không được là chính loại sản phẩm này';
     }

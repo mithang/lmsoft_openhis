@@ -1,4 +1,4 @@
-# Mẫu số con đo được X-02/X-21/X-22/X-23/X-36 — web-base-hosp (review109 dot-2626; X-02 dot-2627/2631; X-22/X-23 dot-2630/2632/2633/2634/2635, union dot-2637 review113; X-36 panel phụ BaseCrudClient dot-2793 review143; X-22/X-23 py/wb/pym dot-2800 review144; X-21 lưu bị chặn chưa nạp dot-2805 review145) ; mã khóa/FK dot-2806 review145; X-21 focus chu kỳ bất đồng bộ dot-2811 review146 ; dot-2812 review146; dict-code dot-2818 review147; X-21 focus lưu/tải-lại quan hệ-phân quyền dot-2823 review148; X-21 focus components dot-2828 review149; X-22/X-23 nhà cung cấp Yhzh/Yzbm dot-2835 review150; X-21 focus form ghi còn lại dot-2840 review151; X-21 focus form ghi residual cuối dot-2849 review152
+# Mẫu số con đo được X-02/X-21/X-22/X-23/X-36 — web-base-hosp (review109 dot-2626; X-02 dot-2627/2631; X-22/X-23 dot-2630/2632/2633/2634/2635, union dot-2637 review113; X-36 panel phụ BaseCrudClient dot-2793 review143; X-22/X-23 py/wb/pym dot-2800 review144; X-21 lưu bị chặn chưa nạp dot-2805 review145) ; mã khóa/FK dot-2806 review145; X-21 focus chu kỳ bất đồng bộ dot-2811 review146 ; dot-2812 review146; dict-code dot-2818 review147; X-21 focus lưu/tải-lại quan hệ-phân quyền dot-2823 review148; X-21 focus components dot-2828 review149; X-22/X-23 nhà cung cấp Yhzh/Yzbm dot-2835 review150; X-21 focus form ghi còn lại dot-2840 review151; X-21 focus form ghi residual cuối dot-2849 review152; X-22/X-23 mã tier1 residual dot-2874 review156
 
 Base quét: V2.2 `925bc8f7b`. Nguồn: ma trận verify386 (dòng
 X-02/X-21/X-22/X-23, hiệu lực 421 PASS / 40 PARTIAL / 77
@@ -52,7 +52,7 @@ dot-2637; số dot-2547 trong file đó là lịch sử tại base cũ.
 | --- | --- | ---: | ---: |
 | X-02 view | 184 `.cshtml` | kiểm kê 184/184; field-audit nêu đích danh 184/184 (22/22 SHARED/DEAD/BLOCKED dot-2631) | 0 view chưa nêu; promote chờ parent xác nhận phạm vi + live-check |
 | X-21 page/a11y | 68 page; 40 file tsx có input/select/textarea | ma trận trang 68/68; title 68/68; `th scope` 123/123; bảng có tên 26/26; file form có `aria-invalid` 17/40, triage 28/28 (5 sửa dot-2628 + 23 phân loại chỉ tìm kiếm/lọc/chọn); registry live `docs/x21-live-coverage.md` 68 route × 2 = 136 lượt khóa dot-2643; hành động dòng lặp lại có aria-label ngữ cảnh dot-2643; họ lưu/mở chọn bị chặn chưa nạp/rỗng/blocked trọn inline+focus+describedby 7/7 bề mặt (11/11 instance, dot-2805; trước 0/7, khóa nút vì prerequisite 5/7 -> 0/7); họ nút chu kỳ bất đồng bộ disabled/unmount không trả focus 5/5 bề mặt (12 instance, dot-2811; trước 0/5); họ lưu/tải-lại quan hệ-phân quyền disabled/unmount không trả focus 4/4 bề mặt (16 instance, dot-2823; trước 0/4); họ components disabled/unmount không trả focus 4/4 bề mặt (5 instance, dot-2828; trước 0/4); họ form ghi còn lại disabled/unmount không trả focus 7/7 bề mặt (18/18 instance, dot-2840 4/7 + dot-2849 residual ChangePassword/NoticeSend/StaffSignature 3 bề mặt/4 instance; trước 0/7) | live 136 lượt đã có registry đo được, ghi nhận theo route 0/136 trong repo (web-checker điền dần); Shell aside (parent) |
-| X-22 validation | 101 action ghi allowlist; 48 `*SubmitForm` | validator nối dispatch 101/101; strict allowlist cắt audit/identity 101/101, trong đó SubmitForm 48/48; py/wb/pym strict fk 23/23 spec (dot-2800, trước 0/23); mã khóa/FK/định danh 9/9 spec dot-2806; dict-code sqlx/zbbz/yptssx/tsypbz strict fk + tier1 key 4/4 spec (dot-2818, trước 0/4; fjCode enum tier1 1/1 đã phủ); optionsAction strict fk 19/21 + sfdl search-only + sjkmdm tier1 key = phân loại 21/21 (dot-2829); nhà cung cấp Yhzh/Yzbm strict fk + tier1 key 2/2 spec (dot-2835, trước 0/2; Khyh tên ngân hàng text 1/1) | 0 action chưa bằng chứng strict; rule từng field/FK live chưa đo hết |
+| X-22 validation | 101 action ghi allowlist; 48 `*SubmitForm` | validator nối dispatch 101/101; strict allowlist cắt audit/identity 101/101, trong đó SubmitForm 48/48; py/wb/pym strict fk 23/23 spec (dot-2800, trước 0/23); mã khóa/FK/định danh 9/9 spec dot-2806; dict-code sqlx/zbbz/yptssx/tsypbz strict fk + tier1 key 4/4 spec (dot-2818, trước 0/4; fjCode enum tier1 1/1 đã phủ); optionsAction strict fk 19/21 + sfdl search-only + sjkmdm tier1 key = phân loại 21/21 (dot-2829); nhà cung cấp Yhzh/Yzbm strict fk + tier1 key 2/2 spec (dot-2835, trước 0/2; Khyh tên ngân hàng text 1/1); mã tier1 residual hàng đợi dot-2847: giường/phòng 6/6 (dot-2861) + còn lại 13/13 (dot-2874, trước 0/13) | 0 action chưa bằng chứng strict; rule từng field/FK live chưa đo hết |
 | X-23 audit | 101 action ghi; 68 page cột audit | strict cắt audit client 101/101; cột audit đủ 4: 41/68 page, một phần 8/68, không cột trực tiếp 19/68, triage 31/31 (dot-2632); `auditShape` 39 schema | 0 action như X-22; ghi live đảo ngược từng entity chưa đo trong repo |
 | X-36 dữ liệu/nhãn đếm | 5 bề mặt phụ BaseCrudClient (emp/qx/dosage/auth/duty); 58 action paged | nhãn đếm bền vững 5/5 (qx nhãn trang dot-2666; emp/dosage/auth/duty `pagedCountStateLabel` dot-2793); bản đồ phạm vi count 58/58 action paged khóa source API dot-2836 review150 (Paged 29/full-list 29; Org 31/ScopeOrg 8/TopOrg 2/none 17); count DB cùng phạm vi đo thật 24/58 action (27 dòng phạm vi, 19 khớp raw/8 lệch-scope giải thích hết, script `scripts/x36-count-scope.mjs`) dot-2839 review151 | 34/58 action còn lại chưa đo count DB; đối chiếu nhãn Tổng live với số scope + live-check nhãn mới thuộc web-checker |
 
@@ -623,6 +623,34 @@ nhập xuất/đơn vị thuốc, đối chiếu phục hồi xtsfxm, cây loạ
 sản phẩm ParentId — hàng đợi vòng sau. X-22/X-23 vẫn PARTIAL
 (FK live/rule từng field/ghi live đảo ngược chưa đo, worker
 không tự promote).
+
+Residual mã tier1 hàng đợi dot-2847 dot-2874 (review156
+slice4, base V2.2 `52da9b6ec`, ma trận 452/461 còn 9
+PARTIAL): mẫu số con giữ nguyên 101 action ghi (100 `ack` +
+1 `row`), 48 SubmitForm, strict 101/101, `auditShape` 39 —
+không đổi mẫu số. Hàng đợi dot-2847 sau giường/phòng 6/6
+dot-2861 còn trọn 13 spec mã/FK tier1 chưa key-check:
+quan hệ loại phí dlCode 1, mở thuốc yfbmCode/dlCode 2, ủy
+quyền qxCode/rel_value-nhóm-sfdlCode/rel_qxId/gh/phần tử
+AuthorityList 5, nhập-xuất crkfsCode 1, đơn vị thuốc
+ypdwCode 1, đối chiếu phục hồi kfsfxmCode/xtsfxmCode 2,
+loại sản phẩm parentId 1 — strict fk/audit phía trước đã
+chặn phần lớn nhưng tier1 0/13 nên mã rác whitespace nội
+bộ/phẩy/ẩn/bidi/fullwidth/hỏng qua tier1, hai lớp lệch
+nhau; parentId tự-làm-cha tier1 còn so đúng hoa/thường.
+Đã vá tier1 key-check isBadKeyText 13/13 + tự-làm-cha CI
+(rel_qxId/parentId rỗng explicit vẫn xóa/về gốc,
+AuthorityList rỗng vẫn xóa hết, mã '-'/'.'/'/' hợp lệ qua;
+tên/ghi chú/memo khoảng trắng giữ nguyên), khóa
+`tests/unit/dot2874-basehosp-review156-x22x23-tier1-residual-code.test.ts`
+FAIL-on-base 9/9 -> PASS 9/9, hồi quy liên quan 20 file/184
+test PASS. Mẫu số con họ này: tier1 key 0/13 -> 13/13;
+hàng đợi mã tier1 dot-2847 đóng trọn (6/6 + 13/13).
+Residual: Mcsx/Srm1/Srm2 không rõ nghĩa gốc giữ nguyên;
+FK tồn tại thật/rule từng field/probe invalid live +
+ghi ZZFAKE đảo ngược chứng minh audit server đóng thuộc
+web-checker/parent. X-22/X-23 vẫn PARTIAL, worker không tự
+promote.
 
 Tiêu chí promote X-22: strict 100/100 đã đạt; còn rule
 required/độ dài/định dạng của 48/48 form SubmitForm đối

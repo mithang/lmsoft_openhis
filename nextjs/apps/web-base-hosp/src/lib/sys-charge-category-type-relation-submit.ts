@@ -43,7 +43,9 @@ import { isBadKeyText } from './alias-guard';
 
 const REQUIRED_FIELDS = [
   { name: 'type', label: 'Loại', key: true }, // dot-2824 dict ChargeCateType
-  { name: 'dlcode', label: 'Nhóm thu phí lớn', key: false },
+  // dot-2874 review156: dlCode select FK ChargeCategory, key-check
+  // như Type dot-2824 (trước key:false mã rác qua tier1).
+  { name: 'dlcode', label: 'Nhóm thu phí lớn', key: true },
 ] as const;
 
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);

@@ -63,6 +63,8 @@
  * keyword trim >=2 ký tự như UI; lưới Index keyword tự do giữ
  * nguyên.
  */
+import { isBadKeyText } from './alias-guard';
+
 const CODE_FIELDS = [
   {
     name: 'kfsfxmcode',
@@ -301,7 +303,11 @@ export function validateRehabChargeItemComparisonSubmit(
     }
     if (
       !mergeAliases(entity, field.name, field.canonical, (value) =>
-        typeof value === 'string' && value.trim() !== ''
+        typeof value === 'string' &&
+        value.trim() !== '' &&
+        // dot-2874 review156: hai mã đối chiếu là FK kf/xt_sfxm,
+        // key-check như strict fk (trước mã rác qua tier1).
+        !isBadKeyText(value.trim())
           ? { comparable: value.trim(), output: value.trim() }
           : null,
       )
