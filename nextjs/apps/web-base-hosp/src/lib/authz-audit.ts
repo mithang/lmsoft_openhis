@@ -57,7 +57,15 @@ function clean(value: string | null | undefined): string {
     // dot-2842: tập ẩn đầy đủ như identity envelope (zero-width/
     // word-joiner/soft-hyphen/ALM/variation...) — trước chỉ
     // C0/C1/bidi/FEFF, actor/target ẩn spoof hiển thị audit.
-    .filter((ch) => !isHiddenIdentityCodePoint(ch.codePointAt(0) ?? 0))
+    // dot-2892: isHiddenIdentityCodePoint chưa gồm U+2028/
+    // U+2029 — separator sống trong dòng JSON stdout (csrf
+    // audit đã gỡ dot-2886), parser tách dòng giả mạo được.
+    .filter(
+      (ch) =>
+        ch !== '\u2028' &&
+        ch !== '\u2029' &&
+        !isHiddenIdentityCodePoint(ch.codePointAt(0) ?? 0),
+    )
     .slice(0, 128)
     .join('');
 }

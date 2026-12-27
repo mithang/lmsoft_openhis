@@ -139,14 +139,19 @@ export function checkSameOrigin(headers: Headers): CsrfVerdict {
  * theo separator) + bidi/format + \p{C} tổng quát còn sót —
  * pathname giả mạo được dòng audit là trái mục đích ghi vết.
  */
+function cleanAuditPath(pathname: string): string {
+  // dot-2892: cắt theo code point — slice UTF-16 cắt đôi
+  // surrogate pair ở biên 200 thành lone surrogate trong log.
+  return [...pathname.replace(/[\u2028\u2029\p{C}]/gu, '')]
+    .slice(0, 200)
+    .join('');
+}
+
 export function auditCsrfForbidden(
   method: string,
   pathname: string,
   reason: string,
 ): void {
-  const cleanPath = pathname
-    .replace(/[\u2028\u2029\p{C}]/gu, '')
-    .slice(0, 200);
   // Audit stdout có chủ đích (mẫu authz-audit) — không phải log debug.
   // eslint-disable-next-line no-console
   console.info(
@@ -154,8 +159,50 @@ export function auditCsrfForbidden(
       type: 'csrf_audit',
       ts: new Date().toISOString(),
       method: method.toUpperCase().slice(0, 16),
-      pathname: cleanPath,
+      pathname: cleanAuditPath(pathname),
       reason,
+    }),
+  );
+}
+
+/**
+ * dot-2892 (r158 X-23): ghi /api/* thiếu cả cookie BFF lẫn SSO
+ * bị middleware chặn 401 TRƯỚC route/base-bff — audit
+ * denied_401 của action nhạy cảm (dot-2771) và mọi vết của
+ * doi-mat-khau/notice/thong-bao không bao giờ chạy cho probe
+ * không cookie, trong khi CSRF 403 cùng lớp đã có csrf_audit
+ * (dot-2869). Ghi 1 dòng write_audit như csrf_audit: chỉ
+ * ts/method/pathname đã làm sạch/IP hop đầu, KHÔNG echo
+ * Origin/Referer/Host/cookie. IP: hop đầu X-Forwarded-For rồi
+ * x-real-ip như resolveWebClientIp (lib/client-ip dùng
+ * node:net, không edge-safe cho middleware) — chỉ nhận dạng
+ * IP (số/hex/./:) dài <=45, rác thì rỗng, không echo header
+ * thô; IP này chỉ chẩn đoán, không căn cứ auth (XFF giả được
+ * khi không có proxy tin cậy, như authz-audit hiện có).
+ */
+export function auditWriteDenied401(
+  method: string,
+  pathname: string,
+  headers: Headers,
+): void {
+  const candidate =
+    headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    headers.get('x-real-ip')?.trim() ||
+    '';
+  const ip =
+    candidate.length <= 45 && /^[0-9a-fA-F:.]+$/.test(candidate)
+      ? candidate
+      : '';
+  // Audit stdout có chủ đích (mẫu csrf_audit) — không phải log debug.
+  // eslint-disable-next-line no-console
+  console.info(
+    JSON.stringify({
+      type: 'write_audit',
+      ts: new Date().toISOString(),
+      outcome: 'denied_401_no_cookie',
+      method: method.toUpperCase().slice(0, 16),
+      pathname: cleanAuditPath(pathname),
+      ip,
     }),
   );
 }
