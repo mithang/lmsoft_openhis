@@ -25,8 +25,8 @@ này thì FAIL có chủ đích. Số trong bảng gồm chính lock test dot-25
 
 | Khóa đếm | Số | Cách đếm |
 |---|---:|---|
-| `unit-files` | 692 | `tests/unit/*.test.ts` (vitest include duy nhất) |
-| `unit-test-decls` | 4551 | dòng `it(`/`test(` (gồm `.each` chưa nhân hệ số) |
+| `unit-files` | 693 | `tests/unit/*.test.ts` (vitest include duy nhất) |
+| `unit-test-decls` | 4556 | dòng `it(`/`test(` (gồm `.each` chưa nhân hệ số) |
 | `e2e-spec-files` | 7 | `tests/e2e/*.spec.ts` |
 | `e2e-test-decls` | 58 | dòng `test(` trong spec |
 | `e2e-support-files` | 7 | 4 global-setup + 3 playwright config phụ |
@@ -41,7 +41,7 @@ thật; slice này chưa chạy full (xem residual).
 
 | Khóa họ | Số | Phạm vi |
 |---|---:|---|
-| `family-review-parity` | 441 | tên chứa `reviewNN`: parity từng họ màn hình/action qua các vòng review-100 |
+| `family-review-parity` | 442 | tên chứa `reviewNN`: parity từng họ màn hình/action qua các vòng review-100 |
 | `family-domain-early` | 107 | nghiệp vụ/danh mục/form/label/audit đợt đầu (thuốc, khoa, nhân viên, phí…) |
 | `family-partial-fix` | 71 | `partial-fixNN`: sửa PARTIAL từng mục ma trận |
 | `family-cross-cutting` | 39 | session/SSO/CSRF/culture/a11y/health/config/static/inventory/BFF-guard… |
@@ -49,7 +49,7 @@ thật; slice này chưa chạy full (xem residual).
 | `family-typed-schema` | 15 | typed-row/schema/shape/ack fail-closed |
 | `family-inventory-lock` | 1 | chính lock test dot-2548 này |
 
-Tổng 7 họ = 692 = `unit-files` (lock test assert).
+Tổng 7 họ = 693 = `unit-files` (lock test assert).
 
 ### E2E (Playwright Firefox, staging 127.0.0.1:3533, workers=1)
 
@@ -361,3 +361,56 @@ Residual X-34: gate 461/461 chưa mở, freeze mới ở mức inventory
 đóng băng (chưa rewrite 134 test), UALogin route chưa có, URL
 production/menu DB chưa repoint — X-34 giữ PARTIAL, slice này
 không tự promote X-34.
+
+## X-34 dot-2918 (r162) — deletion plan dòng-chính-xác cho parent verify 461
+
+> Base V2.2 `7b7cdbe0e`. Quy trình 6 bước, senior tự approve:
+> Planning (rà lại inventory r159–r161 tại base mới: dry-run
+> `--check` khớp nguyên — Web 309/API 38/Infra 348/Base.Web 138,
+> freeze 152 manifest hash không đổi; ref `5233` còn lại ngoài
+> plan đều là comment/docs lịch sử) → Review (quyết định: nâng
+> inventory thành plan thực thi được theo action, số dòng tính
+> động lúc chạy thay vì chốt cứng vào EXPECTED, DB chỉ mô tả
+> SELECT/cột không đụng DB) → Development (dry-run `--plan` +
+> mục này) → Testing (lock test dot2918 + dot2910 + dot2903 +
+> dot2548, eslint targeted) → Review → Publishing (commit local
+> chờ parent merge). **TUYỆT ĐỐI không xóa** MVC/file nào trong
+> slice này, không sửa .NET; xóa thật chỉ parent khi 461/461 +
+> parent verify. Slice này không tự promote X-34.
+
+### Plan 24 entry (`node scripts/x34-deletion-dry-run.mjs --plan`)
+
+In máy đọc được kèm `file:dòng` động + việc phải làm + rủi ro
+từng entry; `--check` fail nếu needle của entry nào mất khỏi
+repo. Phân loại:
+
+| Action | Số | Hạng mục |
+|---|---:|---|
+| DELETE | 8 | cây Web 309 file (Views 132/Areas 74/Controllers 52/wwwroot 37/Shims 5/Hubs 2/Helpers 2/Configs 1/Models 1/csproj/Program.cs/appsettings.json; net6.0, `UseUrls` 5233, hub `/signalr` trùng tên hub API), sln block GUID `{09F67705-2AE3-4ECD-9556-37E430771A7A}` + 4 dòng platform, docker service `basehosp` (giữ `hospapi` 5333), `run-base-hosp.sh` + `run-hosp-stg.sh` nguyên file, `setup.sh` bỏ 5233 khỏi `ALL_PORTS`, `sync-assets.sh` 2 dòng, `DOCKER-SETUP.md` dòng `basehosp` |
+| REPOINT | 4 | SSO `SiteBaseHospWebHost` → URL Next (không xóa key/`AppAPIHostName="HOSP"` — reflection `GetUALoginAddres`), web-sso tile bỏ `dotnetUrl` 5233, mobile `dotNetPort: 5233` + test, comment `proxy/nginx.conf` |
+| DB-REPOINT | 2 | `Sys_Application.Host` app HOSP (giữ dòng app/menu/quyền, chỉ repoint Host chứa `:5233`), `Sys_ShortcutMenu` AppId/MenuUrl trỏ 5233 — SELECT kiểm §r159, backup/rollback SQL riêng, parent chạy DB thật |
+| DB-KEEP | 1 | `Sys_Module.UrlAddress` + `Sys_App_Modules` giữ nguyên (Next dynamic menu đã map) |
+| KEEP | 7 | HOSP.API 38 file net8.0/5333 (gồm `NoticeHub` + ticket verifier Next đang dùng), Infrastructure 348, Base.Web 138/5238, `BusinessConfig.SiteBaseHospWebHost`, AppId `newtouch.base.web` trong BFF (menu/notice — không gỡ đăng ký app/menu DB), `his-dll-common/Net6`, Next 3533 |
+| FREEZE | 2 | 152 test = 134 parity-read (base-hosp 95/base-web 37/pds 2, direct 13/indirect 121, 78 subpath) + 18 comment-only, manifest `x34-freeze-manifest.json` hash giữ nguyên; `count-inventory.mjs` |
+
+Checklist parent verify giữ nguyên 8 mục §r161 (`--checklist`):
+461/461 + 77 signed-off, live desktop+mobile, freeze ENOENT=0,
+`/Login/UALogin`, repoint SSO/menu DB, xóa 309 + 7 ref DELETE,
+verify hậu-xóa, ZZFAKE=0 + rollback.
+
+### Rủi ro (9, in kèm `--plan`)
+
+Gate chưa 461/461; UALogin Next chưa có → tile SSO 404 nếu
+repoint sớm; menu DB còn `:5233` → menu/phím tắt chết, UPDATE
+không backup không rollback; gỡ AppId `newtouch.base.web` →
+vỡ menu/notice Next; chưa freeze → 134 test ENOENT; trùng tên
+NoticeHub Web/API và HOSP.Web/Base.Web → xóa theo grep tên là
+xóa lan; cron/watchdog/systemd/launcher máy thật ngoài repo
+còn trỏ 5233 không thấy bằng `git grep` — parent rà trước;
+production URL/TLS/cookie host chưa quyết → chưa chốt giá trị
+repoint cuối; rollback = revert commit xóa + khôi phục menu DB,
+ZZFAKE=0 trước production.
+
+Residual X-34: gate 461/461 chưa mở, freeze mới inventory, UALogin
+route chưa có, URL production/menu DB chưa repoint — X-34 giữ
+PARTIAL, slice này không tự promote X-34.

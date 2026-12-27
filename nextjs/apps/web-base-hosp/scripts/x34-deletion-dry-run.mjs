@@ -6,7 +6,11 @@
  * + blocker. Không xóa/sửa/ghi file, không DB/login/mạng.
  *
  * Chạy: node scripts/x34-deletion-dry-run.mjs [--json] [--check]
- *       [--freeze] [--checklist]
+ *       [--freeze] [--checklist] [--plan]
+ * --plan (dot-2918 r162): in deletion plan dòng-chính-xác
+ * DELETE/REPOINT/DB-REPOINT/DB-KEEP/KEEP/FREEZE + rủi ro cho
+ * parent verify khi 461/461; --check cũng fail nếu plan needle
+ * nào mất khỏi repo.
  * --check: exit 1 nếu số đếm/hash lệch EXPECTED hoặc manifest
  * đóng băng docs/x34-freeze-manifest.json lệch inventory thật
  * (cập nhật docs/test-deploy-matrix.md + EXPECTED + manifest
@@ -95,6 +99,59 @@ const KEEP_REFS = [
   ['Newtouch.HIS.Lib/NewtouchHIS.Lib.Base/Model/Conf/BusinessConfig.cs', 'SiteBaseHospWebHost'],
   [API + 'Newtouch.HIS.Base.HOSP.API.csproj', 'Newtouch.HIS.Base.Infrastructure.csproj'],
   ['nextjs/apps/web-base-hosp/scripts/count-inventory.mjs', NEEDLE],
+];
+
+/**
+ * dot-2918 r162: deletion plan dòng-chính-xác cho parent verify
+ * khi 461/461. Mỗi entry: action/target/file/needle (kiểm tồn
+ * tại + số dòng động lúc chạy, không chốt cứng số dòng vào
+ * EXPECTED vì file khác slice sửa là lệch)/detail/risk. DB entry
+ * chỉ mô tả bảng/cột + SELECT kiểm — script không đụng DB.
+ * TUYỆT ĐỐI không có chế độ xóa; parent thực thi từng entry.
+ */
+export const DELETION_PLAN = [
+  // DELETE — cây project + ref build/deploy/launcher
+  { action: 'DELETE', target: 'cây project Web MVC 309 file (Views 132/Areas 74/Controllers 52/wwwroot 37/Shims 5/Hubs 2/Helpers 2/Configs 1/Models 1/csproj/Program.cs/appsettings.json)', file: WEB + 'Newtouch.HIS.Base.HOSP.Web.csproj', needle: '<TargetFramework>net6.0</TargetFramework>', detail: 'xóa nguyên thư mục Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/ (net6.0, UseUrls 127.0.0.1:5233 Program.cs, MapHub NoticeHub /signalr trùng tên hub API)', risk: '134 test parity-read + count-inventory vỡ ENOENT nếu chưa freeze; mất bản gốc đối chiếu parity' },
+  { action: 'DELETE', target: 'solution entry Web', file: 'Newtouch.HIS.Base/Newtouch.HIS.Base.sln', needle: '{09F67705-2AE3-4ECD-9556-37E430771A7A}', detail: 'xóa block Project HOSP.Web + 4 dòng ProjectConfigurationPlatforms cùng GUID; giữ Infrastructure/Base.Web/HOSP.API', risk: 'sót 1 dòng GUID là sln build lỗi project không tồn tại' },
+  { action: 'DELETE', target: 'docker service basehosp', file: 'docker-compose.yml', needle: '  basehosp:', detail: 'xóa block service basehosp (PROJECT/DLL HOSP.Web, PORT/ports 5233, image openhis-basehosp:local, healthcheck /Login/Index); giữ hospapi 5333', risk: 'xóa nhầm hospapi là mất API Next đang gọi; profile all còn tham chiếu service đã xóa thì compose config lỗi' },
+  { action: 'DELETE', target: 'launcher run-base-hosp.sh (nguyên file)', file: 'run-base-hosp.sh', needle: '5233', detail: 'xóa file launcher Web 5233', risk: 'cron/watchdog ngoài repo còn gọi file này sẽ lỗi — parent rà lịch ngoài repo trước' },
+  { action: 'DELETE', target: 'launcher run-hosp-stg.sh (nguyên file)', file: 'run-hosp-stg.sh', needle: 'HOSP.Web', detail: 'xóa file launcher staging trỏ cây Web cũ', risk: 'như trên: rà cron/watchdog ngoài repo' },
+  { action: 'DELETE', target: 'setup.sh cổng 5233', file: 'setup.sh', needle: '5232 5233 5234', detail: 'bỏ 5233 khỏi ALL_PORTS + sửa dòng mô tả cổng Base HOSP 5233', risk: 'giữ 5233 thì setup chờ/health-check cổng không còn service' },
+  { action: 'DELETE', target: 'sync-assets.sh 2 dòng HOSP.Web', file: 'scripts/redesign/sync-assets.sh', needle: 'Newtouch.HIS.Base.HOSP.Web', detail: 'gỡ 2 entry thư mục Web khỏi danh sách sync asset (hoặc đánh dấu lịch sử)', risk: 'script chạy lại sẽ lỗi thư mục không tồn tại' },
+  { action: 'DELETE', target: 'DOCKER-SETUP.md dòng basehosp', file: 'DOCKER-SETUP.md', needle: '`basehosp` / `hospapi`', detail: 'tách dòng thành chỉ hospapi 5333', risk: 'tài liệu vận hành sai cổng/service' },
+  // REPOINT — sửa trỏ sang Next, không xóa key/field sống
+  { action: 'REPOINT', target: 'SSO host SiteBaseHospWebHost', file: 'Newtouch.HIS.SSO/HIS.SSO/appsettings.json', needle: '"SiteBaseHospWebHost": "http://127.0.0.1:5233/"', detail: 'đổi giá trị sang URL Next thật (staging http://127.0.0.1:3533/, production theo quyết deploy); KHÔNG xóa key, KHÔNG xóa AppAPIHostName.SiteBaseHospWebHost="HOSP" (GetUALoginAddres match reflection theo tên HOSP rồi ghép Login/UALogin?access_token=)', risk: 'Next chưa có /Login/UALogin thì tile SSO 404; xóa key/property là vỡ reflection âm thầm' },
+  { action: 'REPOINT', target: 'web-sso tile HOSP dotnetUrl', file: 'nextjs/apps/web-sso/src/app/page.tsx', needle: '127.0.0.1:5233/Login/Index', detail: 'bỏ dotnetUrl 5233, giữ nextUrl Next /login', risk: 'tile còn trỏ 5233 là link chết sau xóa' },
+  { action: 'REPOINT', target: 'mobile dotNetPort 5233', file: 'nextjs/apps/mobile/src/features/base/module.ts', needle: 'dotNetPort: 5233', detail: 'gỡ/đổi dotNetPort base + sửa test modules.test.ts expect 5233 cùng lúc', risk: 'mobile còn mở cổng .NET đã xóa' },
+  { action: 'REPOINT', target: 'proxy/nginx.conf comment 5233', file: 'proxy/nginx.conf', needle: 'Base HOSP 5233', detail: 'chỉ comment liệt kê cổng, không upstream 5233 thật — sửa comment', risk: 'thấp: tài liệu sai' },
+  // DB-REPOINT — parent chạy trên DB thật, backup/rollback riêng
+  { action: 'DB-REPOINT', target: 'menu DB Sys_Application.Host (app HOSP)', file: 'Newtouch.HIS.Base/Newtouch.HIS.Base.Infrastructure/Domain/Entity/SystemManage/SysApplicationEntity.cs', needle: '[SugarTable("Sys_Application")]', detail: 'SELECT Id,Name,Host,zt FROM Sys_Application WHERE Id=\'HOSP\' OR Host LIKE \'%:5233%\'; giữ dòng app (menu/quyền còn dùng), chỉ Host chứa :5233 thì repoint URL Next', risk: 'xóa dòng app là mất menu/quyền; không repoint là menu trỏ cổng chết' },
+  { action: 'DB-REPOINT', target: 'menu DB Sys_ShortcutMenu AppId/MenuUrl', file: 'Newtouch.HIS.SSO/HIS.SSO.Domain/Entity/SysManage/SysShortcutMenuEntity.cs', needle: '[SugarTable("Sys_ShortcutMenu"', detail: 'SELECT AppId,MenuUrl,COUNT(*) FROM Sys_ShortcutMenu WHERE AppId=\'HOSP\' OR MenuUrl LIKE \'%:5233%\' GROUP BY AppId,MenuUrl; repoint hoặc xóa từng dòng phím tắt trỏ 5233', risk: 'phím tắt SSO trỏ cổng chết; UPDATE không backup là không rollback được' },
+  { action: 'DB-KEEP', target: 'menu DB Sys_Module.UrlAddress + Sys_App_Modules', file: 'nextjs/apps/web-base-hosp/docs/test-deploy-matrix.md', needle: 'Sys_App_Modules', detail: 'giữ nguyên: đường dẫn tương đối trong app, Next dynamic menu đã map', risk: 'sửa/xóa là vỡ dynamic menu Next đang sống' },
+  // KEEP — xóa là vỡ luồng còn sống
+  { action: 'KEEP', target: 'HOSP.API 38 file net8.0 cổng 5333', file: API + 'Newtouch.HIS.Base.HOSP.API.csproj', needle: '<TargetFramework>net8.0</TargetFramework>', detail: 'giữ nguyên gồm Hubs/NoticeHub.cs /signalr + NoticeHubTicketVerifier (hub Next đang dùng, trùng tên hub Web bị xóa) + ProjectReference Infrastructure', risk: 'xóa nhầm theo tên HOSP là mất toàn bộ BFF backend' },
+  { action: 'KEEP', target: 'Infrastructure 348 file net8.0', file: INFRA + 'Newtouch.HIS.Base.Infrastructure.csproj', needle: '<TargetFramework>net8.0</TargetFramework>', detail: 'API + Base.Web cùng ProjectReference; entity Sys_Application nằm ở đây', risk: 'xóa là API/Base.Web không build' },
+  { action: 'KEEP', target: 'Base.Web 138 file cổng 5238', file: BASEWEB + 'Newtouch.HIS.Base.Web.csproj', needle: '<TargetFramework>net6.0</TargetFramework>', detail: 'portal khác chưa tới lượt, không xóa theo HOSP.Web', risk: 'xóa lan sang portal chưa review-100' },
+  { action: 'KEEP', target: 'BusinessConfig.SiteBaseHospWebHost property', file: 'Newtouch.HIS.Lib/NewtouchHIS.Lib.Base/Model/Conf/BusinessConfig.cs', needle: 'public string? SiteBaseHospWebHost', detail: 'giữ property + AppAPIHostName "HOSP": SSO reflection đọc theo tên', risk: 'xóa property là UALogin không resolve host' },
+  { action: 'KEEP', target: 'AppId newtouch.base.web trong Next BFF', file: 'nextjs/apps/web-base-hosp/src/lib/env.ts', needle: "'newtouch.base.web'", detail: 'BASE_API_APP_ID mặc định + menu GetAppMenuList + notice thong-bao dùng AppId này; không gỡ đăng ký app/menu DB, friend row His.NextJS giữ', risk: 'gỡ đăng ký AppId là vỡ menu/notice/login Next' },
+  { action: 'KEEP', target: 'his-dll-common/Net6 DLL dùng chung', file: API + 'Newtouch.HIS.Base.HOSP.API.csproj', needle: 'his-dll-common\\Net6', detail: 'API còn Reference cùng bộ DLL Net6 như Web', risk: 'dọn DLL theo Web là API không build/run' },
+  { action: 'KEEP', target: 'Next web-base-hosp cổng 3533', file: 'nextjs/apps/web-base-hosp/package.json', needle: '--port 3533', detail: 'portal thay thế, staging 127.0.0.1:3533', risk: '—' },
+  // FREEZE — trước lệnh xóa
+  { action: 'FREEZE', target: '152 test nhắc cây Web = 134 parity-read + 18 comment-only', file: FREEZE_MANIFEST_PATH, needle: '"sha256"', detail: 'manifest đóng băng 152 entry (base-hosp 95 parity + base-web 37 + pds 2; direct 13/indirect 121; 78 subpath, literal missing 0); freeze theo app base-hosp→base-web→pds: fixture snapshot hoặc bỏ assert phía gốc, thử vắng Web ENOENT=0', risk: 'chưa freeze mà xóa là 134 test vỡ ENOENT, mất lưới parity' },
+  { action: 'FREEZE', target: 'count-inventory.mjs đếm signature gốc', file: 'nextjs/apps/web-base-hosp/scripts/count-inventory.mjs', needle: NEEDLE, detail: 'đóng băng số đếm/fixture trước xóa hoặc gỡ phần đọc cây Web', risk: 'count:inventory vỡ sau xóa' },
+];
+
+/** Rủi ro tổng hợp parent đọc trước lệnh xóa (chi tiết §r162). */
+export const DELETION_RISKS = [
+  'gate: ma trận chưa 461/461 + parent verify thì không xóa (luật 2026-12-22), worker không tự xóa',
+  'UALogin: Next chưa có /Login/UALogin — repoint SSO host trước khi có route/tile tương đương là tile HOSP 404',
+  'menu DB: Sys_Application.Host/Sys_ShortcutMenu còn :5233 là menu/phím tắt chết; UPDATE phải backup + rollback SQL riêng',
+  'AppId newtouch.base.web còn sống trong BFF (menu/notice) — gỡ đăng ký app/menu DB là vỡ Next',
+  'freeze: 134 parity-read + count-inventory chưa fixture/rewrite là ENOENT hàng loạt sau xóa',
+  'trùng tên: NoticeHub Web (xóa) vs NoticeHub API 5333 (giữ); HOSP.Web vs Base.Web 5238 (giữ) — xóa theo grep tên là xóa lan',
+  'ngoài repo: cron/watchdog/systemd/launcher máy thật còn trỏ 5233/run-base-hosp.sh không thấy bằng git grep — parent rà trước',
+  'production URL/TLS/session cookie host của Next chưa quyết thì repoint SSO/menu chưa chốt được giá trị cuối',
+  'rollback: revert commit xóa + khôi phục menu DB từ backup; ZZFAKE=0 trước production',
 ];
 
 function trackedFiles(repoRoot) {
@@ -225,6 +282,23 @@ export function collectInventory(repoRoot) {
     refs.map(([file, needle]) => ({ file, needle, present: read(file).includes(needle) }));
 
   const legacy = read('nextjs/apps/web-base-hosp/src/lib/legacy-route-redirects.ts');
+
+  // r162: breakdown cây Web theo thư mục cấp 1 + plan kiểm
+  // needle tồn tại kèm số dòng động (parent mở đúng chỗ sửa).
+  const webTreeBreakdown = {};
+  for (const f of files) {
+    if (!f.startsWith(WEB)) continue;
+    const top = f.slice(WEB.length).split('/')[0];
+    webTreeBreakdown[top] = (webTreeBreakdown[top] ?? 0) + 1;
+  }
+  const deletionPlan = DELETION_PLAN.map((e) => {
+    const lines = read(e.file)
+      .split('\n')
+      .map((l, i) => (l.includes(e.needle) ? i + 1 : 0))
+      .filter(Boolean);
+    return { ...e, present: lines.length > 0, lines };
+  });
+
   return {
     webFiles: under(WEB),
     apiFiles: under(API),
@@ -237,6 +311,10 @@ export function collectInventory(repoRoot) {
     ...freezeSummary(files, freezeEntries, read),
     historicalRefs: historical,
     projectRefsToWeb,
+    webTreeBreakdown,
+    deletionPlan,
+    deletionPlanMissing: deletionPlan.filter((e) => !e.present).length,
+    deletionRisks: DELETION_RISKS,
     deleteRefs: checkRefs(DELETE_REFS),
     repointRefs: checkRefs(REPOINT_REFS),
     keepRefs: checkRefs(KEEP_REFS),
@@ -260,9 +338,14 @@ function main() {
   const drift = Object.entries(EXPECTED)
     .filter(([k, v]) => inv[k] !== v)
     .map(([k, v]) => `${k}: expected ${v}, got ${inv[k]}`);
-  const missing = [...inv.deleteRefs, ...inv.repointRefs, ...inv.keepRefs]
-    .filter((r) => !r.present)
-    .map((r) => `missing ref ${r.file} :: ${r.needle}`);
+  const missing = [
+    ...[...inv.deleteRefs, ...inv.repointRefs, ...inv.keepRefs]
+      .filter((r) => !r.present)
+      .map((r) => `missing ref ${r.file} :: ${r.needle}`),
+    ...inv.deletionPlan
+      .filter((e) => !e.present)
+      .map((e) => `missing plan ${e.action} ${e.file} :: ${e.needle}`),
+  ];
   if (inv.freezeManifestSha256 !== FREEZE_MANIFEST_SHA256) {
     drift.push(`freezeManifestSha256: expected ${FREEZE_MANIFEST_SHA256}, got ${inv.freezeManifestSha256}`);
   }
@@ -281,6 +364,15 @@ function main() {
     );
     log('  ]');
     log('}');
+  } else if (process.argv.includes('--plan')) {
+    log('X-34 deletion plan parent verify 461/461 (KHÔNG xóa gì)');
+    for (const e of inv.deletionPlan) {
+      log(`${e.action} ${e.target} — ${e.file}:${e.lines.join(',') || 'MISSING'}`);
+      log(`  việc: ${e.detail}`);
+      log(`  rủi ro: ${e.risk}`);
+    }
+    for (const r of inv.deletionRisks) log(`RISK ${r}`);
+    for (const d of [...drift, ...missing]) log(`DRIFT   ${d}`);
   } else if (process.argv.includes('--checklist')) {
     log('X-34 checklist parent verify 461/461 trước xóa (KHÔNG xóa gì)');
     PARENT_CHECKLIST.forEach((item, i) => log(`${i + 1}. [ ] ${item}`));
