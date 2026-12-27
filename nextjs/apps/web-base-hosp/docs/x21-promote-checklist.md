@@ -56,7 +56,9 @@ Shell, cộng dồn khớp mẫu số audit dot-2896:
 dot-2907/dot-2912 (không sửa các test đó trong slice này).
 
 Residual ngoài mẫu số min-h/min-w, chưa có verdict live:
-28 chỗ `h-6 w-6`/13 file (checkbox + nút mở nhánh cây) — vùng
+26 chỗ `h-6 w-6`/11 file (checkbox + nút mở nhánh cây; đo lại
+dot-2927 review164 sau union merge r163 — dot-2923 đã nâng
+ConsultClient + CombinationClient, từ 28/13) — vùng
 bấm thật là nhãn `min-h-[44px]` bọc quanh hoặc thụt lề cây
 (dot-2901/dot-2912 ghi rõ giữ ngoài mẫu số). Web-checker đo
 boundingBox thật desktop + mobile và kết luận từng họ; chưa đo
@@ -131,7 +133,7 @@ X-21 chỉ promote khi một trong hai điều kiện, parent quyết:
   phần còn lại), 0 POST ghi DB, post_delta=0, counts không đổi.
 - [ ] Live keyboard + aria-tree snapshot mỗi họ × desktop/
   mobile theo tiêu chí dot-2896/dot-2905, kèm boundingBox
-  control ≥44px và verdict 28 chỗ `h-6 w-6` ngoài mẫu số.
+  control ≥44px và verdict 26 chỗ `h-6 w-6` ngoài mẫu số.
 - [ ] Xác nhận Shell 3 landmark + skip-link nhảy focus vào
   main trên build mới; session sliding/idle cuối đợt không bị
   đá về login.
@@ -164,11 +166,17 @@ WardBedClient/BaseDot160Tools; không đụng Shell.tsx, không
 targeted + eslint) → Review (residual dưới) → Publishing
 (commit local, parent/web-checker đo live, không tự promote).
 
-Residual trung thực: nút/checkbox `h-6 w-6` (28 lần xuất hiện toàn
-portal gồm 1 comment, 11 trong src/components) và 3 link `min-h-[24px]`
-ở route client (AntibioticType/Combination, ngoài phạm vi
-slice6) vẫn dưới 44px ở chính phần tử — verdict theo nhãn
-bọc/thụt lề cây vẫn chờ web-checker đo boundingBox desktop +
-mobile trên build chứa dot-2925, kèm overflow ngang = 0 và
-hàng bảng/header không vỡ. Chưa đo live thì X-21 giữ PARTIAL,
-mục D/E không đổi.
+Residual trung thực (đo lại dot-2927 review164 slice1 sau
+union merge r163, base 92bb3d169): nút/checkbox `h-6 w-6`
+(26 lần xuất hiện toàn portal gồm 1 comment trong
+UserSelectorTree, 11 trong src/components, 11 file) vẫn dưới
+44px ở chính phần tử — dot-2923 đã nâng ConsultClient +
+CombinationClient (28→26) nên số 28/13 file lúc viết mục F
+không còn đúng. 0 link `min-h-[24px]` còn lại: dot-2923 nâng
+2 nút CombinationClient và dot-2926 nâng nút
+AntibioticTypeClient lên 44px (3→0), khóa exact 26/11/0 ở
+test dot2925 + exact {} dưới-30px ở test dot2914. Verdict
+theo nhãn bọc/thụt lề cây cho 26 chỗ `h-6 w-6` vẫn chờ
+web-checker đo boundingBox desktop + mobile trên build chứa
+r163, kèm overflow ngang = 0 và hàng bảng/header không vỡ.
+Chưa đo live thì X-21 giữ PARTIAL, mục D/E không đổi.

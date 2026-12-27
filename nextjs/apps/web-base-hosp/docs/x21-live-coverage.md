@@ -750,6 +750,17 @@ X-21 giữ PARTIAL tới khi live boundingBox/keyboard/aria-tree
 chạy thật + screen-reader thật/parent quyết (b) — residual
 tĩnh 0/0 không tự promote.
 
+Cập nhật dot-2927 (review164 slice1, tĩnh): sau union merge
+r163, 3 link `min-h-[24px]` ở trên đã đóng hết — dot-2923
+nâng 2 nút CombinationClient, dot-2926 nâng nút
+AntibioticTypeClient lên 44px; đo lại `src/**/*.tsx`:
+`min-h-[24px]` = 0, residual `h-6 w-6` = 26 lần/11 file
+(11 trong src/components, gồm 1 comment; dot-2923 nâng
+ConsultClient + CombinationClient từ 28/13). Khóa exact ở
+test dot2925 (26/11/0) + dot2914 (dưới-30px = {}). Số lịch
+sử mục dot-2914 giữ nguyên; verdict boundingBox cho 26 chỗ
+`h-6 w-6` vẫn chờ web-checker, X-21 giữ PARTIAL.
+
 ## Registry 69 route
 
 | Route | Title | Họ | Desktop | Mobile | Ghi chú |

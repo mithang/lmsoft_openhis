@@ -5,7 +5,12 @@ import { describe, expect, it } from 'vitest';
 /**
  * dot-2925 (review163 slice6): sàn vùng bấm 44px cho control mặc
  * định (globals @layer base + primitive dùng chung src/components)
- * và verify inventory X-34 tại 459/461. Khóa: sàn không tràn
+ * và verify inventory X-34 tại 459/461. dot-2927 (review164
+ * slice1) đo lại sau union merge r163: dot-2923 nâng Consult/
+ * CombinationClient (h-6 w-6 28->26, min-h-[24px] 3->1) và
+ * dot-2926 nâng AntibioticTypeClient (min-h-[24px] 1->0) nên
+ * residual đúng hiện tại là 26/11/0 — assertion exact giữ
+ * nguyên độ chặt, không nới lỏng. Khóa: sàn không tràn
  * ngang (chỉ min-height), loại trừ .h-6/checkbox đúng thiết kế,
  * residual h-6/min-h-[24px] ghi trung thực, X-34 không xóa MVC
  * và blocker giữ nguyên — không tự promote X-21/X-34.
@@ -76,11 +81,11 @@ describe('dot2925 X-21 sàn 44px control mặc định', () => {
   });
 
   it('residual khớp quét code: h-6 w-6 và min-h-[24px]', () => {
-    expect(count(srcTsx, 'h-6 w-6')).toBe(28);
+    expect(count(srcTsx, 'h-6 w-6')).toBe(26);
     expect(count(componentsTsx, 'h-6 w-6')).toBe(11);
-    expect(count(srcTsx, 'min-h-[24px]')).toBe(3);
-    expect(checklist).toContain('28 lần xuất hiện toàn');
-    expect(checklist).toContain('3 link `min-h-[24px]`');
+    expect(count(srcTsx, 'min-h-[24px]')).toBe(0);
+    expect(checklist).toContain('26 lần xuất hiện toàn');
+    expect(checklist).toContain('0 link `min-h-[24px]`');
     expect(checklist).toContain('X-21 giữ PARTIAL');
     expect(checklist).toContain('không đụng Shell.tsx');
   });
