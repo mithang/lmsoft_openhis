@@ -25,8 +25,8 @@ này thì FAIL có chủ đích. Số trong bảng gồm chính lock test dot-25
 
 | Khóa đếm | Số | Cách đếm |
 |---|---:|---|
-| `unit-files` | 674 | `tests/unit/*.test.ts` (vitest include duy nhất) |
-| `unit-test-decls` | 4447 | dòng `it(`/`test(` (gồm `.each` chưa nhân hệ số) |
+| `unit-files` | 675 | `tests/unit/*.test.ts` (vitest include duy nhất) |
+| `unit-test-decls` | 4455 | dòng `it(`/`test(` (gồm `.each` chưa nhân hệ số) |
 | `e2e-spec-files` | 7 | `tests/e2e/*.spec.ts` |
 | `e2e-test-decls` | 58 | dòng `test(` trong spec |
 | `e2e-support-files` | 7 | 4 global-setup + 3 playwright config phụ |
@@ -41,7 +41,7 @@ thật; slice này chưa chạy full (xem residual).
 
 | Khóa họ | Số | Phạm vi |
 |---|---:|---|
-| `family-review-parity` | 423 | tên chứa `reviewNN`: parity từng họ màn hình/action qua các vòng review-100 |
+| `family-review-parity` | 424 | tên chứa `reviewNN`: parity từng họ màn hình/action qua các vòng review-100 |
 | `family-domain-early` | 107 | nghiệp vụ/danh mục/form/label/audit đợt đầu (thuốc, khoa, nhân viên, phí…) |
 | `family-partial-fix` | 71 | `partial-fixNN`: sửa PARTIAL từng mục ma trận |
 | `family-cross-cutting` | 39 | session/SSO/CSRF/culture/a11y/health/config/static/inventory/BFF-guard… |
@@ -49,7 +49,7 @@ thật; slice này chưa chạy full (xem residual).
 | `family-typed-schema` | 15 | typed-row/schema/shape/ack fail-closed |
 | `family-inventory-lock` | 1 | chính lock test dot-2548 này |
 
-Tổng 7 họ = 674 = `unit-files` (lock test assert).
+Tổng 7 họ = 675 = `unit-files` (lock test assert).
 
 ### E2E (Playwright Firefox, staging 127.0.0.1:3533, workers=1)
 
@@ -139,3 +139,69 @@ mặc định.
   parent verify; deploy thường trực/public/TLS/systemd chờ user quyết.
 - Cập nhật ma trận này mỗi khi thêm/xóa test file hoặc đổi
   cổng/standalone/health — lock test dot-2548 sẽ FAIL nếu quên.
+
+## X-34 prep dot-2899 (r159) — inventory deletion set Web MVC (KHÔNG xóa ở slice này)
+
+> Base V2.2 `ed273f1b3`, ma trận hiệu lực 453/461. Chỉ parent xóa
+> khi 461/461 + parent verify (luật 2026-12-22); mục này là bản
+> đồ chính xác để lần xóa đó không sót tham chiếu và API còn
+> build/run. Đếm lại bằng `git ls-files` tại base.
+
+### Xóa (deletion set)
+
+| # | Hạng mục | Chi tiết tại base |
+|---|---|---|
+| 1 | Thư mục project Web | `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/` — 309 file tracked (Views 132, Areas 74, Controllers 52, wwwroot 37, Shims 5, Hubs 2, Helpers 2, Program.cs/appsettings.json/csproj/Models/Configs mỗi 1), net6.0, `UseUrls http://127.0.0.1:5233`, AppId `newtouch.base.web` |
+| 2 | Solution | `Newtouch.HIS.Base/Newtouch.HIS.Base.sln`: block Project `Newtouch.HIS.Base.HOSP.Web` GUID `{09F67705-2AE3-4ECD-9556-37E430771A7A}` + 4 dòng `ProjectConfigurationPlatforms` của GUID đó; giữ Infrastructure/Base.Web/HOSP.API |
+| 3 | Docker | `docker-compose.yml` service `basehosp` (dòng 359–381 tại base: PROJECT/DLL/PORT 5233, image `openhis-basehosp:local`, ports `5233:5233`, healthcheck `/Login/Index`); giữ service `hospapi` 5333. `DOCKER-SETUP.md:119` tách dòng `basehosp`/`hospapi` thành chỉ `hospapi` |
+| 4 | Launcher/setup | Xóa `run-base-hosp.sh` + `run-hosp-stg.sh` (cả hai trỏ đường dẫn cũ `openhis-core`/`openhis-stg`); `setup.sh` bỏ `5233` khỏi `ALL_PORTS` (dòng 76) + sửa dòng mô tả cổng (dòng 316) |
+| 5 | Script asset lịch sử | `scripts/redesign/sync-assets.sh` 2 dòng liệt kê thư mục HOSP.Web (dòng 24, 114) — gỡ hoặc đánh dấu lịch sử; các `scripts/**/REPORT.md` là hồ sơ lịch sử, không sửa |
+
+### Sửa/repoint, KHÔNG xóa (xóa là vỡ luồng còn sống)
+
+| Hạng mục | Việc phải làm khi xóa Web |
+|---|---|
+| SSO host | `Newtouch.HIS.SSO/HIS.SSO/appsettings.json:102` `SiteBaseHospWebHost=http://127.0.0.1:5233/` → URL Next portal thật (staging `http://127.0.0.1:3533/`, production theo quyết định deploy của user). KHÔNG xóa key và KHÔNG xóa `AppAPIHostName.SiteBaseHospWebHost="HOSP"` (dòng 133) + property `BusinessConfig.SiteBaseHospWebHost` (`Newtouch.HIS.Lib/.../BusinessConfig.cs:106`): `GetUALoginAddres` match reflection theo tên `"HOSP"` rồi ghép `UALoginAddress=Login/UALogin` + `?access_token=`. **Residual chặn xóa:** Next portal chưa có route `/Login/UALogin` (chỉ `/Login/Index`→`/login` trong legacy-redirects + sso-adopt qua cookie SSO) — parent/slice session phải thêm đường UALogin tương đương hoặc đổi tile SSO trước khi repoint, nếu không tile HOSP từ SSO 404 |
+| Menu DB | `Sys_Application` (entity `SysApplicationEntity`: Id/Name/Host/zt): dòng app HOSP giữ nguyên (menu/quyền còn dùng), chỉ `Host` nếu đang chứa `:5233` thì repoint cùng URL Next như SSO. `Sys_Module.UrlAddress` + `Sys_App_Modules` giữ nguyên (đường dẫn tương đối trong app, Next dynamic menu đã map). `Sys_ShortcutMenu` (SSO): dòng `AppId='HOSP'`/`MenuUrl` chứa `:5233` phải repoint hoặc xóa từng dòng — kiểm bằng SELECT ở dưới, parent chạy trên DB thật, worker không đụng DB |
+| Auth/AppId | AppId `newtouch.base.web` chỉ còn trong appsettings Web bị xóa; BFF Next dùng `His.NextJS`, HOSP.API dùng `base.api` — không xóa friend row `His.NextJS`→API.Manage/BaseAPI. Nếu DB có đăng ký app `newtouch.base.web` (Sys_Auth_AppFriend) thì parent rà và gỡ sau khi xác nhận 0 caller |
+| Giữ nguyên | `Newtouch.HIS.Base.HOSP.API` (37 file, net8.0, 5333, gồm `Hubs/NoticeHub.cs` `/signalr` — hub Web trùng tên bị xóa theo thư mục Web, hub API là bản Next đang dùng), `Newtouch.HIS.Base.Infrastructure` (API + Base.Web cùng ProjectReference), `Newtouch.HIS.Base.Web` 5238 (portal khác, chưa tới lượt), `his-dll-common/Net6/*` (API còn Reference cùng bộ DLL), Next `web-base-hosp` 3533 |
+
+### Lệnh verify sau xóa (parent chạy, theo thứ tự)
+
+```bash
+# 1. Không còn tham chiếu sống tới Web/5233 (trừ hồ sơ lịch sử scripts/**/REPORT.md + docs ma trận)
+git grep -n "HOSP\.Web\|127\.0\.0\.1:5233\|localhost:5233" -- ':!scripts/*' ':!nextjs/apps/web-base-hosp/docs/*'
+# kỳ vọng: 0 dòng
+
+# 2. API build độc lập (csproj API chỉ ProjectReference Infrastructure, không ref Web)
+~/.dotnet/dotnet build Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.API/Newtouch.HIS.Base.HOSP.API.csproj -c Release
+# 3. Solution Base build sau khi gỡ entry Web khỏi .sln
+~/.dotnet/dotnet build Newtouch.HIS.Base/Newtouch.HIS.Base.sln -c Release
+
+# 4. API run cổng tạm + probe không login (env DB/Redis/secret theo launcher hiện hành của parent,
+#    không ghi secret vào lệnh/file; ASPNETCORE_URLS được Program.cs API tôn trọng)
+#    ASPNETCORE_URLS=http://127.0.0.1:15333 ~/.dotnet/dotnet \
+#      Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.API/bin/Release/net8.0/Newtouch.HIS.Base.HOSP.API.dll
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:15333/   # kỳ vọng 404/401, không 500/refused
+
+# 5. Docker compose còn hợp lệ + không còn service basehosp
+docker compose config --services   # có hospapi, không có basehosp
+
+# 6. Next portal targeted + health staging (rebuild theo gate RAM/flock ở trên)
+cd nextjs/apps/web-base-hosp && ./node_modules/.bin/vitest run tests/unit/dot2899-basehosp-review159-x23x34-audit-ip-redact.test.ts
+curl -s http://127.0.0.1:3533/api/health
+```
+
+SELECT kiểm menu DB trước khi repoint (parent, read-only trước,
+UPDATE có backup/rollback riêng — không chạy trong slice này):
+
+```sql
+SELECT Id, Name, Host, zt FROM Sys_Application WHERE Id = 'HOSP' OR Host LIKE '%:5233%';
+SELECT AppId, MenuUrl, COUNT(*) FROM Sys_ShortcutMenu
+ WHERE AppId = 'HOSP' OR MenuUrl LIKE '%:5233%' GROUP BY AppId, MenuUrl;
+```
+
+Residual X-34: ma trận chưa 461/461 (453/461 tại base), route
+`/Login/UALogin` phía Next chưa có, URL production Next chưa
+quyết — cả ba phải đóng trước lệnh xóa; slice này không tự
+promote X-34.

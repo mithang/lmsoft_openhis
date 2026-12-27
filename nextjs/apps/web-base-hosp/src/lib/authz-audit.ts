@@ -1,4 +1,5 @@
 import { isHiddenIdentityCodePoint } from './base-api';
+import { isValidAuditIp } from './csrf';
 
 /**
  * Audit log phân quyền BFF — dot-2764 (review139 X-07/A346,
@@ -71,6 +72,11 @@ function clean(value: string | null | undefined): string {
 }
 
 export function auditAuthzEvent(event: AuthzAuditEvent): void {
+  // dot-2899 (r159 X-23): ip validate chặt như write/csrf audit
+  // — caller hiện tại qua resolveWebClientIp đã sạch, nhưng
+  // clean() một mình cho ip rác/khoảng trắng vào log nếu caller
+  // tương lai đổi nguồn; rác -> rỗng, không echo header thô.
+  const ip = clean(event.ip);
   const line: Record<string, string> = {
     type: 'authz_audit',
     ts: new Date().toISOString(),
@@ -79,7 +85,7 @@ export function auditAuthzEvent(event: AuthzAuditEvent): void {
     actorUserId: clean(event.actorUserId),
     actorAccount: clean(event.actorAccount),
     organizeId: clean(event.organizeId),
-    ip: clean(event.ip),
+    ip: isValidAuditIp(ip) ? ip : '',
   };
   const target = clean(event.targetUserId);
   if (target) line.targetUserId = target;
