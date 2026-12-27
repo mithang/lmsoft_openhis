@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type KeyboardEvent } from 'react';
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { identityText } from '@/lib/identity-text';
 import { UserSelectorDialog } from './UserSelectorDialog';
@@ -162,6 +162,45 @@ export function flattenSelectorTree(
   return out;
 }
 
+/**
+ * dot-2937 (review165 slice4 X-21): hành động phím cho cây chọn
+ * người dùng, mẫu PermissionTree dot-2916 — trước đây cả panel lẫn
+ * dialog chỉ đi bằng Tab qua từng checkbox. Down/Up di chuyển
+ * giữa các checkbox người dùng đang hiện (kẹp hai đầu, không
+ * vòng), Home/End tới đầu/cuối; index=-1 là focus đang ở vùng
+ * cuộn dialog chưa vào checkbox: Down/Home vào checkbox đầu, End
+ * checkbox cuối, Up trả null để không cướp cuộn. Left/Right trả
+ * null vì cây này không có nút thu/mở nhánh (isExpand là tùy chọn
+ * backend, mọi dòng luôn hiện — không giả role=tree/treeitem,
+ * không aria-expanded trên dòng); Space/Tab/Escape giữ nguyên
+ * ngữ nghĩa native/dialog. Trả index checkbox đích hoặc null.
+ */
+export function userSelectorKeyAction(
+  count: number,
+  index: number,
+  key: string,
+): number | null {
+  if (count <= 0) return null;
+  if (index < 0) {
+    if (key === 'ArrowDown' || key === 'Home') return 0;
+    if (key === 'End') return count - 1;
+    return null;
+  }
+  if (index >= count) return null;
+  switch (key) {
+    case 'ArrowDown':
+      return Math.min(count - 1, index + 1);
+    case 'ArrowUp':
+      return Math.max(0, index - 1);
+    case 'Home':
+      return 0;
+    case 'End':
+      return count - 1;
+    default:
+      return null;
+  }
+}
+
 export function buildUserSelectorQuery(opts: {
   isShowEmpty: boolean;
   isExpand: boolean;
@@ -289,6 +328,21 @@ export function UserSelectorTree() {
     });
   }
 
+  // dot-2937: Arrow/Home/End giữa các checkbox người dùng
+  // (userSelectorKeyAction); tổ hợp phím tắt/IME để nguyên cho
+  // trình duyệt/bộ gõ, Tab/Space giữ native.
+  const onTreeKeyDown = (e: KeyboardEvent<HTMLUListElement>) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.nativeEvent.isComposing) return;
+    const boxes = Array.from(
+      e.currentTarget.querySelectorAll<HTMLInputElement>('input[data-user-tree-check]'),
+    );
+    const index = boxes.indexOf(document.activeElement as HTMLInputElement);
+    const target = userSelectorKeyAction(boxes.length, index, e.key);
+    if (target === null) return;
+    e.preventDefault();
+    boxes[target]?.focus();
+  };
+
   const optionRow = (
     label: string,
     value: boolean,
@@ -310,7 +364,7 @@ export function UserSelectorTree() {
       <h2 className="text-lg font-semibold text-slate-900">Chọn người dùng</h2>
       <p className="mt-1 text-sm text-slate-600">
         Cơ sở → khoa → người dùng của cơ sở đang đăng nhập, như màn hình chọn người dùng gốc.
-        Tích người dùng để xem danh sách đã chọn.
+        Tích người dùng để xem danh sách đã chọn. Dùng phím mũi tên lên/xuống, Home/End để di chuyển giữa người dùng.
       </p>
       <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1">
         {optionRow('Hiện khoa/cơ sở trống', isShowEmpty, setIsShowEmpty)}
@@ -388,7 +442,7 @@ export function UserSelectorTree() {
           Không có người dùng nào trong cây chọn với tùy chọn hiện tại.
         </p>
       ) : (
-        <ul className="mt-3 text-sm text-slate-800" aria-label="Cây cơ sở khoa người dùng">
+        <ul className="mt-3 text-sm text-slate-800" aria-label="Cây cơ sở khoa người dùng" onKeyDown={onTreeKeyDown}>
           {flat.map(({ node, depth }) => {
             const key = selectorNodeKey(node);
             return (
