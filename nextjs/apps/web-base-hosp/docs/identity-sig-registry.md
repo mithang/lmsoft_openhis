@@ -1,6 +1,11 @@
 # Registry đường BFF → HOSP.API 5333 và chữ ký identity (X-04/X-09)
 
-Cập nhật dot-2897 (review159 slice4), sau backend verify
+Cập nhật dot-2902 (review160 slice3): script + runbook diễn
+tập rotation pha 2 thật `scripts/rotation-phase2-probe.mjs`
++ `docs/rotation-phase2-runbook.md` (dry-run không mạng/
+--ephemeral, live probe ZZFAKE write-free phân biệt
+sub_code, output khử secret). Trước đó dot-2897
+(review159 slice4), sau backend verify
 `identitySig` HMAC v2 dot-2866 + ký suppliers/notice dot-2875 +
 khóa registry dot-2882 + dual-secret rotation/nonce Redis
 multi-instance dot-2890. Dot-2897 audit residual unsigned còn lại
@@ -293,7 +298,14 @@ ngoài ZZFAKE), session/idle còn sống.
    secret trong report) vẫn qua nhờ PREVIOUS; cookie phiên ký
    cũ mất hiệu lực → đăng nhập/SSO-adopt lại mint cookie mới
    (đây là hành vi đúng, không phải lỗi); negotiate mới nhận
-   ticket mới và nối hub được.
+   ticket mới và nối hub được. dot-2902 khóa bước này bằng
+   script `scripts/rotation-phase2-probe.mjs` +
+   `docs/rotation-phase2-runbook.md`: dry-run env trước,
+   rồi `--live --confirm-phase2` probe ZZFAKE write-free
+   (unsigned/sig giả `IDENTITY_SIG_INVALID`/negotiate 401,
+   ký PREVIOUS/hiện tại qua cổng sig dừng ở
+   `AUTH_FAILED`/`TOKEN_IS_EXPIRED`/negotiate 200 không in
+   token, replay bị nonce dedupe), output chỉ HTTP/sub_code.
 5. **Pha 3 đóng**: chờ ≥15 phút từ pha 2 và mọi instance đã ở
    secret mới, gỡ `*_PREVIOUS` mọi nơi + restart/redeploy,
    hoàn tất trong 24 giờ; kỳ vọng: luồng thật còn qua;
@@ -335,9 +347,10 @@ ngoài ZZFAKE), session/idle còn sống.
   và session/idle. Chưa có bằng chứng live thì X-04/X-09 vẫn
   PARTIAL.
 - Nonce/rotation: code dual-secret + nonce Redis (identity +
-  GetToken namespace riêng) đã có, residual còn là vận
-  hành/deploy + diễn tập theo checklist trên + lịch rotation
-  ≤90 ngày. Dual-credential `SVC_NEXTJS_*` vẫn chưa làm
+  GetToken namespace riêng) đã có; dot-2902 thêm script +
+  runbook diễn tập pha 2 khóa bằng test, residual còn là
+  deploy/env + diễn tập live pha 1–3 theo checklist/runbook
+  + lịch rotation ≤90 ngày. Dual-credential `SVC_NEXTJS_*` vẫn chưa làm
   (rotation credential dịch vụ cần backend/AuthCenter chấp
   nhận song song — ngoài portal).
 - Unsigned còn lại có chủ đích: health probe + GetTokenbyProxy
