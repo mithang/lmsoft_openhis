@@ -40,15 +40,22 @@
  * Newtonsoft, chuỗi trim tại chỗ. Hàm sửa payload đã sanitize
  * và trả lỗi tiếng Việt hoặc null khi hợp lệ.
  */
+// dot-2861 review154 X-22/X-23: bqCode/bfCode/ksCode là mã
+// FK/duy nhất (select khu/khoa thật, bfCode duy nhất theo
+// OrganizeId ở repo gốc) nên key-check isBadKeyText như họ
+// Ward bqcode dot-2728; bfNo Số phòng + bz Ghi chú là text
+// hiển thị giữ khoảng trắng, ksCode rỗng = xóa chủ đích.
+import { isBadKeyText } from './alias-guard';
+
 const REQUIRED_FIELDS = [
-  { name: 'bqcode', label: 'Khu bệnh' },
-  { name: 'bfno', label: 'Số phòng' },
-  { name: 'bfcode', label: 'Mã phòng' },
+  { name: 'bqcode', label: 'Khu bệnh', key: true },
+  { name: 'bfno', label: 'Số phòng', key: false },
+  { name: 'bfcode', label: 'Mã phòng', key: true },
 ] as const;
 
 const OPTIONAL_STRING_FIELDS = [
-  { name: 'kscode', label: 'Khoa' },
-  { name: 'bz', label: 'Ghi chú' },
+  { name: 'kscode', label: 'Khoa', key: true },
+  { name: 'bz', label: 'Ghi chú', key: false },
 ] as const;
 
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
@@ -117,7 +124,11 @@ export function validateSysWardRoomSubmit(
     }
     for (const key of keys) {
       const value = entity[key];
-      if (typeof value !== 'string' || value.trim() === '') {
+      if (
+        typeof value !== 'string' ||
+        value.trim() === '' ||
+        (field.key && isBadKeyText(value.trim()))
+      ) {
         return `Vui lòng nhập ${field.label}`;
       }
       entity[key] = value.trim();
@@ -127,7 +138,10 @@ export function validateSysWardRoomSubmit(
   for (const field of OPTIONAL_STRING_FIELDS) {
     for (const key of matchingKeys(entity, field.name)) {
       const value = entity[key];
-      if (typeof value !== 'string') {
+      if (
+        typeof value !== 'string' ||
+        (field.key && value.trim() !== '' && isBadKeyText(value.trim()))
+      ) {
         return `Trường ${field.label} không hợp lệ`;
       }
       entity[key] = value.trim();

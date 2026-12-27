@@ -66,9 +66,9 @@
 import { isBadKeyText } from './alias-guard';
 
 const REQUIRED_FIELDS = [
-  { name: 'bqcode', canonical: 'bqCode', label: 'Mã khu bệnh', key: false },
-  { name: 'bfcode', canonical: 'bfCode', label: 'Phòng bệnh', key: false },
-  { name: 'cwcode', canonical: 'cwCode', label: 'Mã', key: false },
+  { name: 'bqcode', canonical: 'bqCode', label: 'Mã khu bệnh', key: true }, // dot-2861 mã FK/duy nhất
+  { name: 'bfcode', canonical: 'bfCode', label: 'Phòng bệnh', key: true }, // dot-2861 mã FK/duy nhất
+  { name: 'cwcode', canonical: 'cwCode', label: 'Mã', key: true }, // dot-2861 mã FK/duy nhất
   { name: 'cwmc', canonical: 'cwmc', label: 'Tên', key: false },
   { name: 'cwdj', canonical: 'cwdj', label: 'Cấp giường bệnh', key: true }, // dot-2824 dict BedGrade
 ] as const;
