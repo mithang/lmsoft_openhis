@@ -331,6 +331,8 @@ export function UserSelectorTree() {
         <label className="flex min-h-[40px] items-center gap-2 text-sm text-slate-800">
           Kết quả trả về
           <select
+            id="user-selector-callback-type"
+            data-testid="user-selector-callback-type"
             value={callbackType}
             onChange={(e) => setCallbackType(e.target.value as 'json' | 'csv')}
             className="min-h-[40px] rounded-md border border-slate-300 px-2 py-1 text-sm text-slate-900"

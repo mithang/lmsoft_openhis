@@ -331,6 +331,13 @@ export function WardBedClient() {
       {tab === 'giuong' ? (
         <div id="ward-bed-panel-giuong" role="tabpanel" aria-labelledby="ward-bed-tab-giuong" className="mt-4">
           <h2 className="text-lg font-semibold text-slate-900">Giường đang có bệnh nhân — {selectedAreaName}</h2>
+          {/* dot-2904 (review160 X-36): nhãn đếm đúng scope khu
+              đang chọn — nhãn toàn trang ward-bed-count không đổi
+              khi đổi khu nên sweep không phân biệt được scope;
+              rỗng thật của khu hiện Tổng 0 tại đây. */}
+          <p data-testid="ward-bed-area-count" className="mt-1 text-sm text-slate-600">
+            Tổng {bedCells.length} giường đang có bệnh nhân — {selectedAreaName}
+          </p>
           <p className="mt-1 text-sm text-slate-600">
             Chỉ hiện giường đang có bệnh nhân (đếm từ Sett.API API gốc). Các trạng thái
             khác chưa có dữ liệu — xem chú thích trạng thái bên dưới, không tạo ô giường trống giả.
@@ -465,6 +472,12 @@ export function WardBedClient() {
       ) : (
         <div id="ward-bed-panel-cho-xep" role="tabpanel" aria-labelledby="ward-bed-tab-cho-xep" className="mt-4">
           <h2 className="text-lg font-semibold text-slate-900">Chờ xếp giường</h2>
+          {/* dot-2904 (review160 X-36): chưa có endpoint đọc yêu
+              cầu giường -> nhãn đếm ghi chưa xác định, không
+              Tổng 0/rỗng giả như đã đo được danh sách chờ. */}
+          <p data-testid="ward-bed-waiting-count" className="mt-1 text-sm text-slate-600">
+            Chưa xác định tổng số chờ xếp giường — chưa có điểm cuối đọc yêu cầu giường.
+          </p>
           <p data-testid="waiting-empty" className="mt-4 rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
             Chưa có dữ liệu — không có điểm cuối yêu cầu giường. Danh sách chờ xếp giường sẽ hiện ở đây
             khi có điểm cuối đọc yêu cầu giường.

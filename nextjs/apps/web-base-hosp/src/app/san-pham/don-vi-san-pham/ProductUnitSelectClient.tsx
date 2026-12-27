@@ -149,6 +149,8 @@ export function ProductUnitSelectClient() {
           <label className="block max-w-md text-sm text-slate-700">
             Chọn đơn vị
             <select
+              id="product-unit-select"
+              data-testid="product-unit-select"
               className={`${inputCls} mt-1`}
               value={selectedId}
               // dot-2658 (X-21): select controls preview bên dưới.

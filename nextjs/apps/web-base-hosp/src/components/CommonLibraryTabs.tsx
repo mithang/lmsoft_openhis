@@ -416,6 +416,7 @@ export function CommonLibraryTabs({ medicineConfig }: { medicineConfig: BaseCrud
             type="button"
             role="tab"
             id={`common-library-tab-${t.key}`}
+            data-testid={`common-library-tab-${t.key}`}
             aria-controls="common-library-panel"
             aria-selected={active === t.key}
             tabIndex={active === t.key ? 0 : -1}
