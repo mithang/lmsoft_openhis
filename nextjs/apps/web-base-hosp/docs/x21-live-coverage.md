@@ -665,6 +665,25 @@ và ghi quyết định — worker không tự quyết (b). Residual:
 90 instance 44px/19 file + live keyboard/aria-tree chưa chạy
 + screen-reader thật BLOCKED như trên — X-21 giữ PARTIAL.
 
+### Cập nhật dot-2901 (review160 slice2, tĩnh — không tính lượt live)
+
+Họ vai trò (nhóm residual lớn nhất, an toàn layout: nút
+`inline-flex items-center` trong container `flex flex-wrap`,
+input `w-full`/`w-56`, hàng cây `flex` không chiều cao cố
+định): RoleClient 25 + RoleUsersPanel 3 + PermissionTree 1 =
+29 instance `min-h-[36|40px]` -> `min-h-[44px]`. Residual
+44px toàn portal: 90 -> **61 instance/16 file**
+(UserSelectorTree 8, ModuleButtonClient 7, OrganizeLookup 6,
+ApplicationOrganizeAuth 6, CombinationClient 5, ReportClient
+4, còn lại ≤3/file). Ngoài mẫu số min-h/min-w còn nút mở
+nhánh cây `h-6 w-6` + checkbox `h-6 w-6` trong họ vai trò —
+chưa sửa vòng này vì đổi bề rộng thụt lề cây, ghi residual
+riêng cho vòng sau quyết. Web-checker đo boundingBox họ vai
+trò ≥44px desktop + mobile khi kiểm live; khóa
+`tests/unit/dot2901-basehosp-review160-x21-44px.test.ts`.
+X-21 giữ PARTIAL tới khi residual 61 đóng + live
+keyboard/aria-tree + screen-reader thật/parent quyết (b).
+
 ## Registry 69 route
 
 | Route | Title | Họ | Desktop | Mobile | Ghi chú |
