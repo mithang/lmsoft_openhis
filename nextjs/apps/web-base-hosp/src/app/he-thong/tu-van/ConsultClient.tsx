@@ -31,6 +31,10 @@ import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2741 X-36
  * inline fail-closed, không ghi mù (dot-2883).
  * dot-2923 (review163 X-21): nút mã khoa + checkbox chuyên gia
  * >=44px (r162 live: 18 control <44px, nút mã h20, checkbox 24).
+ * dot-2950 (review166 slice2b X-21): checkbox chuyên gia thêm
+ * p-2.5 — h-11 w-11 trần vẫn đo 24x24 live (bệnh radio to-hop
+ * dot-2934 r164); mẫu h-11 w-11 shrink-0 p-2.5 mới đủ hộp
+ * 44x44, glyph giữ 24px, nhãn/aria/handler không đổi.
  */
 
 const browserFetch: ConsultFetch = (input, init) => fetch(input, init);
@@ -699,7 +703,7 @@ export function ConsultClient() {
                           data-consult-expert-check=""
                           aria-invalid={expertPickError ? true : undefined}
                           aria-describedby={expertPickError ? 'consult-expert-pick-error' : undefined}
-                          className="h-11 w-11 shrink-0 accent-teal-700"
+                          className="h-11 w-11 shrink-0 p-2.5 accent-teal-700"
                           checked={picked.includes(expert.gh)}
                           onChange={(e) => {
                             setExpertPickError('');

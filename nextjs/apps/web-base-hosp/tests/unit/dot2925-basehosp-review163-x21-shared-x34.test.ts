@@ -9,6 +9,11 @@ import { describe, expect, it } from 'vitest';
  * ngang (chỉ min-height), loại trừ .h-6/checkbox đúng thiết kế,
  * residual h-6/min-h-[24px] ghi trung thực, X-34 không xóa MVC
  * và blocker giữ nguyên — không tự promote X-21/X-34.
+ * Cập nhật stale lock dot-2950 (review166 slice2b): đếm gốc
+ * 15 toàn src / 11 components đã stale sau dot-2934 (r165) sửa
+ * 8 checkbox BaseCrudClient h-6 w-6 -> h-11 w-11 p-2.5; sự thật
+ * hiện tại 7 toàn src / 3 components (quét lại ở dot-2950),
+ * lock dưới đây theo số thật đó.
  */
 const root = join(__dirname, '..', '..');
 const read = (rel: string) => readFileSync(join(root, rel), 'utf8');
@@ -76,9 +81,10 @@ describe('dot2925 X-21 sàn 44px control mặc định', () => {
   });
 
   it('residual khớp quét code: h-6 w-6 và min-h-[24px]', () => {
-    // dot-2928 sweep src/app: 26 -> 15 (dialog/tree 4 + shared 11)
-    expect(count(srcTsx, 'h-6 w-6')).toBe(15);
-    expect(count(componentsTsx, 'h-6 w-6')).toBe(11);
+    // dot-2928 sweep: 26 -> 15/11; dot-2934 sua 8 checkbox
+    // BaseCrudClient -> su that 7 toan src / 3 components.
+    expect(count(srcTsx, 'h-6 w-6')).toBe(7);
+    expect(count(componentsTsx, 'h-6 w-6')).toBe(3);
     // dot-2926/dot-2923 da dong 3 link min-h-[24px] o r163
     expect(count(srcTsx, 'min-h-[24px]')).toBe(0);
     expect(checklist).toContain('28 lần xuất hiện toàn');
