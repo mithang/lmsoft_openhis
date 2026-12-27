@@ -5,7 +5,12 @@ import {
   LEGACY_REDIRECT_PATH,
   resolveLegacyRedirect,
 } from '@/lib/legacy-route-redirects';
-import { auditCsrfForbidden, checkSameOrigin, isMutatingMethod } from '@/lib/csrf';
+import {
+  auditCsrfForbidden,
+  auditWriteDenied401,
+  checkSameOrigin,
+  isMutatingMethod,
+} from '@/lib/csrf';
 
 /**
  * Route protection (lớp 1 — nhanh): mọi route trừ /login, /api/auth/*,
@@ -178,6 +183,13 @@ export function middleware(req: NextRequest) {
       // dot-2519: có cookie SSO thì để guard lớp 2 của route adopt/401;
       // thiếu cả hai mới 401 ngay tại middleware như cũ.
       if (hasSsoCookie) return NextResponse.next();
+      // dot-2892 (r158 X-23): ghi bị chặn 401 tại middleware
+      // để vết write_audit như CSRF 403 (dot-2869) — trước đây
+      // probe ghi không cookie im lặng, audit denied_401 trong
+      // base-bff không chạy tới. GET đọc không audit tránh nhiễu.
+      if (isMutatingMethod(req.method)) {
+        auditWriteDenied401(req.method, pathname, req.headers);
+      }
       return NextResponse.json(
         { ok: false, error: 'Phiên đăng nhập không hợp lệ' },
         { status: 401, headers: { 'Cache-Control': 'no-store' } },
