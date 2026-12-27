@@ -22,6 +22,7 @@ import {
 } from '@/lib/notice-realtime';
 import { mintNoticeHubTicket } from '@/lib/notice-hub-ticket';
 import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
+import { mustChangeForbidden } from '@/lib/must-change-password';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 
 // dot-2810 (review146): hop tin (noi dung co the chua thong
@@ -70,6 +71,10 @@ export async function GET(req: NextRequest) {
   // mọi response sau guard bọc applySessionCookie (refresh Max-Age).
   const resolution = await getOrAdoptSession(req);
   if (!resolution) return noStore(catalogUnauthorized());
+  // dot-2878 (review156 X-26 residual): phiên hạn chế must-change
+  // chặn 403 trước validate/upstream (lib/must-change-password).
+  const mustChange = mustChangeForbidden(req, resolution);
+  if (mustChange) return mustChange;
   const operator = resolution.operator;
   try {
     // dot-2810: cung pham vi topOrganizeId nhu negotiate/send
@@ -204,6 +209,10 @@ export async function POST(req: NextRequest) {
   // mọi response sau guard bọc applySessionCookie (refresh Max-Age).
   const resolution = await getOrAdoptSession(req);
   if (!resolution) return noStore(catalogUnauthorized());
+  // dot-2878 (review156 X-26 residual): phiên hạn chế must-change
+  // chặn 403 trước validate/upstream (lib/must-change-password).
+  const mustChange = mustChangeForbidden(req, resolution);
+  if (mustChange) return mustChange;
   const operator = resolution.operator;
   // dot-2816: negotiate chi nhan application/json body {} —
   // truoc day moi content-type/body deu qua (simple-request

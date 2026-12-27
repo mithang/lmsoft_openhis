@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { mustChangeForbidden } from '@/lib/must-change-password';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 import {
   PRINT_FORM_CATALOG,
@@ -21,6 +22,10 @@ export async function GET(req: NextRequest) {
       { status: 401, headers: { 'Cache-Control': 'no-store' } },
     );
   }
+  // dot-2878 (review156 X-26 residual): phiên hạn chế must-change
+  // chặn 403 trước validate/upstream (lib/must-change-password).
+  const mustChange = mustChangeForbidden(req, resolution);
+  if (mustChange) return mustChange;
   const form = new URL(req.url).searchParams.get('form') ?? '';
   if (!PRINT_FORM_CATALOG.some((f) => f.id === form)) {
     return applySessionCookie(

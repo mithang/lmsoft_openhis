@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { mustChangeForbidden } from '@/lib/must-change-password';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 import {
   ZZFAKE_SAMPLE_BHYT_INPUT,
@@ -19,6 +20,10 @@ export async function GET(req: NextRequest) {
       { status: 401, headers: { 'Cache-Control': 'no-store' } },
     );
   }
+  // dot-2878 (review156 X-26 residual): phiên hạn chế must-change
+  // chặn 403 trước validate/upstream (lib/must-change-password).
+  const mustChange = mustChangeForbidden(req, resolution);
+  if (mustChange) return mustChange;
   const out = buildBhytGiamDinhXml({
     ...ZZFAKE_SAMPLE_BHYT_INPUT,
     exportedAt: new Date().toISOString(),

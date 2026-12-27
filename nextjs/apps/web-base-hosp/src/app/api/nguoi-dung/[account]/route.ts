@@ -4,6 +4,7 @@ import {
   usersError,
   usersUnauthorized,
 } from '@/lib/users';
+import { mustChangeForbidden } from '@/lib/must-change-password';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 
 /**
@@ -24,6 +25,10 @@ export async function GET(
   // 401 trần; mọi response sau guard bọc applySessionCookie (refresh).
   const resolution = await getOrAdoptSession(req);
   if (!resolution) return usersUnauthorized();
+  // dot-2878 (review156 X-26 residual): phiên hạn chế must-change
+  // chặn 403 trước validate/upstream (lib/must-change-password).
+  const mustChange = mustChangeForbidden(req, resolution);
+  if (mustChange) return mustChange;
   const operator = resolution.operator;
   const account = decodeURIComponent((await params).account ?? '').trim();
   if (!account) {

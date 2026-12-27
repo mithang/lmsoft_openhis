@@ -1,10 +1,14 @@
 import type { OperatorModel } from '@his-next/shared-types';
+import { NextResponse } from 'next/server';
 import { SESSION_COOKIE, SSO_COOKIE } from './cookies';
 import {
   persistSessionRecord,
   updateSessionOperator,
 } from './session';
-import type { SessionResolution } from './session-adopt';
+import {
+  applySessionCookie,
+  type SessionResolution,
+} from './session-adopt';
 import { clearSsoMustChangePassword } from './sso-adopt';
 
 /**
@@ -37,6 +41,38 @@ export function withMustChangePassword(
   mustChangePassword: boolean,
 ): OperatorModel {
   return { ...operator, mustChangePassword } as OperatorModel;
+}
+
+/**
+ * dot-2878 (review156 X-26 residual): chặn phiên hạn chế ở route
+ * BFF dữ liệu ngoài /api/base (dispatch base đã guard theo action
+ * dot-2865, trang đã redirect qua requireOperator). Route gọi ngay
+ * sau guard 401 getOrAdoptSession, trước validate query/body và
+ * trước upstream: cờ bật -> 403 MUST_CHANGE_PASSWORD + no-store,
+ * bọc applySessionCookie để phiên vừa adopt từ SSO vẫn nhận cookie
+ * BFF mà vào được /doi-mat-khau/logout; không cờ -> null, route
+ * chạy như cũ. Exempt (doi-mat-khau/logout/health/base/auth/*,
+ * legacy-redirect) không gọi helper — audit test dot-2878 phân
+ * loại toàn bộ route, route mới chưa phân loại làm test đỏ.
+ */
+export function mustChangeForbidden(
+  req: CookieReader,
+  resolution: SessionResolution,
+): NextResponse | null {
+  if (!operatorMustChangePassword(resolution.operator)) return null;
+  return applySessionCookie(
+    req,
+    resolution,
+    NextResponse.json(
+      {
+        ok: false,
+        kind: MUST_CHANGE_PASSWORD_KIND,
+        mustChangePassword: true,
+        error: MUST_CHANGE_PASSWORD_ERROR,
+      },
+      { status: 403, headers: { 'Cache-Control': 'no-store' } },
+    ),
+  );
 }
 
 /**
