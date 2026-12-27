@@ -102,17 +102,19 @@ describe('dot-2730 review133 X-36 nhãn đếm Notice/WardBed/ModuleButton 3 tr�
 
   it('WardBedClient: bỏ early-return, nhãn đếm bền vững trước branch loading/lỗi/nội dung', () => {
     const src = read('src/components/WardBedClient.tsx');
-    expect(src).toContain('pagedCountStateLabel');
-    // dot-2913 supersede: unit bỏ "có giường" (quá scope).
-    expect(src).toContain("unit: 'bệnh nhân nội trú'");
+    // dot-2933 supersede: bo pagedCountStateLabel/loadError gop
+    // nguon Sett+BaseAPI, chua xac dinh ghi rieng tung ve;
+    // dot-2913 unit bo "có giường" (quá scope).
+    expect(src).not.toContain('const loadError');
+    expect(src).toContain("'Chưa xác định tổng số khu bệnh'");
+    expect(src).toContain("'Chưa xác định tổng số bệnh nhân nội trú'");
     expect(src).not.toContain('bệnh nhân nội trú có giường');
-    expect(src).toContain('showPage: false');
-    expect(src).toContain("error: loadError ?? ''");
     // Thành công giữ nguyên văn nhãn hiện hữu, đúng một chỗ.
     expect(occurrences(src, 'bệnh nhân nội trú')).toBeGreaterThanOrEqual(1);
-    expect(src).toContain(
-      '${areaCounts.length} khu bệnh · ${patients.length} bệnh nhân nội trú',
-    );
+    // dot-2933 tach 2 ve theo nguon (render thanh cong van
+    // "N khu benh · M benh nhan noi tru").
+    expect(src).toContain('`${areaCounts.length} khu bệnh`');
+    expect(src).toContain('`${patients.length} bệnh nhân nội trú`');
     // dot-2917 thu hẹp: focus effect `if (loading) {` không phải
     // early-return render; intent gốc là không return sớm toàn
     // màn theo loading/lỗi (nhãn đếm bền vững phía trên branch).

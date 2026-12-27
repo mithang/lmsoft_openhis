@@ -13,7 +13,6 @@ import {
   type PatiArea,
   type WardDeptRelation,
 } from '@/lib/ward-bed-shared';
-import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2730 X-36
 
 /**
  * Sơ đồ giường — client tương tác (dot-78, CHỈ ĐỌC, vòng 1).
@@ -103,12 +102,13 @@ export function WardBedClient() {
   const [relations, setRelations] = useState<WardDeptRelation[]>([]);
   const [patients, setPatients] = useState<InHosPatientRow[]>([]);
   const [loading, setLoading] = useState(true);
-  // dot-2917: lỗi từng nguồn; loadError = lỗi ảnh hưởng nhãn
-  // toàn trang (Sett bệnh nhân hoặc BaseAPI khu bệnh).
+  // dot-2917: lỗi từng nguồn. dot-2933 (review164 slice5b):
+  // bỏ loadError gộp Sett+BaseAPI — nhãn đếm phải đúng scope
+  // từng nguồn (lỗi khu không được xóa số BN đã biết và
+  // ngược lại Sett shed không được xóa số khu đã biết).
   const [settError, setSettError] = useState<string | null>(null);
   const [areaError, setAreaError] = useState<string | null>(null);
   const [relationsError, setRelationsError] = useState<string | null>(null);
-  const loadError = settError ?? areaError;
   const [selectedArea, setSelectedArea] = useState<string>(ALL_AREAS);
   const [tab, setTab] = useState<'giuong' | 'cho-xep'>('giuong');
   const [selectedZyh, setSelectedZyh] = useState<string | null>(null);
@@ -168,9 +168,24 @@ export function WardBedClient() {
   const areaCounts = useMemo(() => countPatientsByArea(patients, areas), [patients, areas]);
   // dot-1934: bang quan he theo dong da trim/dedupe/bo ma trang.
   const relationRows = useMemo(() => dedupeWardDeptRelations(relations), [relations]);
+  // dot-2933: khu đã chọn có thể biến mất sau Thử lại hoặc
+  // BaseAPI lỗi (areas=[]) — scope lưới/tiêu đề/select phải
+  // quay về Tất cả thay vì giữ mã khu treo không còn option,
+  // nếu không nhãn Tổng theo khu ghi scope không kiểm chứng
+  // được. Sett shed vẫn fail-closed riêng ở settError.
+  const effectiveSelectedArea =
+    selectedArea === ALL_AREAS ||
+    areas.some((a) => (a.bqCode ?? '').trim() === selectedArea.trim())
+      ? selectedArea
+      : ALL_AREAS;
   const bedCells: BedCell[] = useMemo(
-    () => bedCellsForArea(patients, areas, selectedArea === ALL_AREAS ? null : selectedArea),
-    [patients, areas, selectedArea],
+    () =>
+      bedCellsForArea(
+        patients,
+        areas,
+        effectiveSelectedArea === ALL_AREAS ? null : effectiveSelectedArea,
+      ),
+    [patients, areas, effectiveSelectedArea],
   );
   const selectedPatient = useMemo(
     // dot-1962: zyh BN dem trang khop selectedZyh da trim tu o giuong.
@@ -178,9 +193,10 @@ export function WardBedClient() {
     [patients, selectedZyh],
   );
   const selectedAreaName =
-    selectedArea === ALL_AREAS
+    effectiveSelectedArea === ALL_AREAS
       ? 'Tất cả các khu'
-      : (areas.find((a) => (a.bqCode ?? '').trim() === selectedArea.trim())?.bqmc?.trim() || selectedArea.trim());
+      : (areas.find((a) => (a.bqCode ?? '').trim() === effectiveSelectedArea.trim())?.bqmc?.trim() ||
+        effectiveSelectedArea.trim());
 
   function retry() {
     pendingFocusRef.current = { id: 'ward-bed-retry-btn', fallbackId: 'ward-bed-area', panelId: 'ward-bed-panel' };
@@ -209,22 +225,21 @@ export function WardBedClient() {
   // X-36) bỏ "có giường": patients là mọi BN nội trú Sett trả,
   // ô giường bedCells lọc cw+zyh nên N giường ≤ M, nhãn cũ quá
   // scope khi BN chưa có giường (supersede dot-2730).
-  const countLabel =
-    !loading && !loadError
-      ? `${areaCounts.length} khu bệnh · ${patients.length} bệnh nhân nội trú`
-      : pagedCountStateLabel({
-          loading,
-          error: loadError ?? '',
-          total: null,
-          unit: 'bệnh nhân nội trú',
-          page: 1,
-          totalPages: null,
-          showPage: false,
-        });
+  const countLabel = loading
+    ? 'Đang tải — chưa xác định tổng số khu bệnh · chưa xác định tổng số bệnh nhân nội trú'
+    : `${
+        areaError
+          ? 'Chưa xác định tổng số khu bệnh'
+          : `${areaCounts.length} khu bệnh`
+      } · ${
+        settError
+          ? 'Chưa xác định tổng số bệnh nhân nội trú'
+          : `${patients.length} bệnh nhân nội trú`
+      }`;
 
   return (
     <div id="ward-bed-panel" tabIndex={-1} aria-busy={loading}>
-      <p data-testid="ward-bed-count" aria-live="polite" className="mt-4 text-sm text-slate-600">
+      <p id="ward-bed-count" data-testid="ward-bed-count" aria-live="polite" className="mt-4 text-sm text-slate-600">
         {countLabel}
       </p>
       {loading ? (
@@ -275,8 +290,9 @@ export function WardBedClient() {
         <select
           id="ward-bed-area"
           data-testid="area-select"
-          value={selectedArea}
-          disabled={areaError !== null}
+          value={effectiveSelectedArea}
+          disabled={areaError !== null || areaCounts.length === 0}
+          aria-describedby={areaError ? 'ward-bed-area-error' : 'ward-bed-count'}
           onChange={(e) => {
             setSelectedArea(e.target.value);
             setSelectedZyh(null);
