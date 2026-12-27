@@ -94,7 +94,10 @@ describe('dot2680 X-21 UserSelectorDialog labelledby/describedby', () => {
     expect(src).toContain('aria-label="Đóng hộp chọn người dùng"');
     expect(src).toContain("e.key === 'Escape' && !confirming");
     expect(src).toContain('e.target === e.currentTarget && !confirming');
-    expect(src).toContain('disabled={confirming}');
+    // dot-2905: confirming qua aria-disabled + guard thay
+    // disabled (focus không rơi BODY khi bắt đầu ghi).
+    expect(src).toContain('aria-disabled={confirming || undefined}');
+    expect(src).not.toContain('disabled={confirming}');
   });
 });
 
