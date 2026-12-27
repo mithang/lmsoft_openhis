@@ -3,6 +3,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { SSO_COOKIE, SESSION_COOKIE } from '@/lib/cookies';
 import { clearSessionCookieHeader, createSessionPersisted, destroySessionPersisted, getSession, hydrateSession, persistSessionRecord, refreshSessionCookieHeader, sessionAlive, sessionAncestors, sessionCookieHeader, sessionSsoGraceExpired, sessionTombstoned, updateSessionOperator } from '@/lib/session';
 import { SSO_REVALIDATE_GRACE_MS } from '@/lib/session-adopt';
+import { resolveMustChangePasswordFlag } from '@/lib/authority';
+import {
+  MUST_CHANGE_PASSWORD_PATH,
+  mergeMustChangePassword,
+  operatorMustChangePassword,
+  withMustChangePassword,
+} from '@/lib/must-change-password';
 import { adoptTargetFromRequest, validateSsoToken } from '@/lib/sso-adopt';
 
 /**
@@ -126,6 +133,27 @@ export async function GET(req: NextRequest) {
     if (sessionTombstoned(sessionId)) {
       return redirectTo(loginLocation, clearSessionCookieHeader());
     }
+    // dot-2887 (review158 X-26 propagation): cờ must-change merge
+    // snapshot + enrich authoritative trước mọi mint/refresh —
+    // snapshot absent không xóa cờ true hiện tại, enrich boolean
+    // thắng snapshot thiếu cờ (r157 session None). Phiên hạn chế
+    // redirect thẳng /doi-mat-khau thay vì đích gốc.
+    const merged = mergeMustChangePassword(
+      current && sameIdentity(current, operator) ? current : null,
+      operator,
+    );
+    const authoritative = await resolveMustChangePasswordFlag(merged);
+    const resolvedOperator =
+      typeof authoritative === 'boolean'
+        ? withMustChangePassword(merged, authoritative)
+        : merged;
+    const effectiveTarget = operatorMustChangePassword(resolvedOperator)
+      ? MUST_CHANGE_PASSWORD_PATH
+      : target;
+    await hydrateSession(sessionId);
+    if (sessionTombstoned(sessionId)) {
+      return redirectTo(loginLocation, clearSessionCookieHeader());
+    }
     if (current && sameIdentity(current, operator)) {
       // dot-2676: refresh operator (vai trò/org mới) + mốc validate
       // OK tại chỗ, giữ id — trước đây giữ operator cũ và grace vẫn
@@ -133,7 +161,7 @@ export async function GET(req: NextRequest) {
       // route này. Record mất trong lúc await thì rơi xuống mint mới
       // từ token SSO hợp lệ đã trình — trừ destroy tường minh đã bị
       // cổng tombstone dot-2738 ở trên chặn trước khi tới đây.
-      if (updateSessionOperator(sessionId, operator)) {
+      if (updateSessionOperator(sessionId, resolvedOperator)) {
         // dot-2767: operator mới phải bền Redis mới giữ phiên;
         // ghi lỗi -> hủy + về login fail-closed.
         if (!(await persistSessionRecord(sessionId))) {
@@ -141,7 +169,7 @@ export async function GET(req: NextRequest) {
           return redirectTo(loginLocation, clearSessionCookieHeader());
         }
         return redirectTo(
-          target,
+          effectiveTarget,
           refreshSessionCookieHeader(sessionId) ?? undefined,
         );
       }
@@ -159,7 +187,7 @@ export async function GET(req: NextRequest) {
     ) {
       return redirectTo(loginLocation, clearSessionCookieHeader());
     }
-    const session = await createSessionPersisted(operator, 'sso', {
+    const session = await createSessionPersisted(resolvedOperator, 'sso', {
       predecessorId: sessionId,
       ancestors,
       // Đổi danh tính là xác thực mới reset cap; cùng danh tính
@@ -170,7 +198,7 @@ export async function GET(req: NextRequest) {
       return redirectTo(loginLocation, clearSessionCookieHeader());
     }
     return redirectTo(
-      target,
+      effectiveTarget,
       sessionCookieHeader(session.id, session.expiresAt),
     );
   } catch (e) {

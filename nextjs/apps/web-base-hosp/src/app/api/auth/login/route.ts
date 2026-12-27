@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { checkPwd } from '@/lib/baseapi';
+import { resolveMustChangePasswordFlag } from '@/lib/authority';
 import { withMustChangePassword } from '@/lib/must-change-password';
 import { SESSION_COOKIE, createSessionPersisted, destroySessionPersisted, hydrateSession, sessionAncestors, sessionCookieHeader } from '@/lib/session';
 
@@ -63,18 +64,23 @@ export async function POST(req: NextRequest) {
     // tường minh id tổ tiên sau đó hủy cả phiên direct này, và
     // destroy ở trên hủy adopt hậu duệ đang bay của id cũ.
     // dot-2767: CheckPwd là xác thực mới, reset absolute cap 12h.
+    // dot-2887 (review158 X-26 propagation): CheckPwd thiếu cờ
+    // (backend chưa deploy dot-2865) thì enrich authoritative
+    // BuildLoginStatusOpr; một trong hai nguồn true là phiên hạn
+    // chế, enrich undefined giữ kết quả CheckPwd.
+    const identity = {
+      userId: user.id,
+      userCode: user.account,
+      userName: user.account,
+      topOrganizeId: user.topOrganizeId,
+    };
+    const authoritative = await resolveMustChangePasswordFlag(identity);
+    const mustChangePassword =
+      user.mustChangePassword === true || authoritative === true;
     const session = await createSessionPersisted(
       // dot-2865 (X-26): phiên hạn chế buộc đổi mật khẩu khi
       // CheckPwd báo cờ (admin vừa đặt lại mật khẩu tạm).
-      withMustChangePassword(
-        {
-          userId: user.id,
-          userCode: user.account,
-          userName: user.account,
-          topOrganizeId: user.topOrganizeId,
-        },
-        user.mustChangePassword === true,
-      ),
+      withMustChangePassword(identity, mustChangePassword),
       'direct',
       { predecessorId: presentedId, ancestors, resetAbsoluteCap: true },
     );
@@ -88,7 +94,7 @@ export async function POST(req: NextRequest) {
         ok: true,
         user: { userCode: user.account, userId: user.id },
         // dot-2865: LoginForm chuyển thẳng trang đổi mật khẩu.
-        mustChangePassword: user.mustChangePassword === true,
+        mustChangePassword,
       },
       { headers: { 'Cache-Control': 'no-store' } },
     );

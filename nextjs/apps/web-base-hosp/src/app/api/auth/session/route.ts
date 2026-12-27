@@ -30,7 +30,14 @@ export async function GET(req: NextRequest) {
     NextResponse.json(
       {
         ok: true,
-        user: { userCode: operator.userCode, userName: operator.userName, userId: operator.userId },
+        user: {
+          userCode: operator.userCode,
+          userName: operator.userName,
+          userId: operator.userId,
+          // dot-2887: cờ trong cả user (client/checker đọc
+          // user.mustChangePassword) lẫn top-level dưới đây.
+          mustChangePassword: operatorMustChangePassword(operator),
+        },
         // dot-2831 (review150): cờ IsRoot fake của chính phiên
         // này để chẩn đoán panel không mở (r149 driver parse sai
         // shape nên không biết marker/env): marker = đúng seed
