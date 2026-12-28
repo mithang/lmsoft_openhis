@@ -27,33 +27,36 @@ const WEB = `Newtouch.HIS.Base/Newtouch.HIS.Base.${NEEDLE}/`;
 const MANIFEST_PATH =
   'nextjs/apps/web-base-hosp/docs/x34-freeze-manifest.json';
 
-// So chot tai base V2.2 56b6f4ed8 (vong 173). Content/ref hash
+// So chot tai base V2.2 56b6f4ed8 (vong 173), regen dot-3007
+// vong 174 tai 6dac41850: dot-3003 (merge r173) la entry
+// parity-read indirect thu 154 (doc csproj Web that), manifest
+// 153 lech that nen regen 154/19/115, parity-read 135. Content/ref hash
 // doi khi bat ky file entry hay ref target nao doi noi dung —
 // do la muc dich freeze: doi thi phai regen manifest + cap nhat
 // so chot o day cung luc, khong sua rieng mot noi cho khop.
 const EXPECTED = {
   base: '986cb168e',
-  entries: 153,
-  parityRead: 134,
+  entries: 154,
+  parityRead: 135,
   commentOnly: 19,
-  parityBaseHosp: 95,
+  parityBaseHosp: 96,
   parityBaseWeb: 37,
   parityPds: 2,
-  entriesBaseHosp: 114,
+  entriesBaseHosp: 115,
   direct: 13,
-  indirect: 121,
-  parityNoLiteralRefs: 45,
+  indirect: 122,
+  parityNoLiteralRefs: 46,
   refOccurrences: 184,
   refSubpaths: 78,
   literalRefs: 71,
   templateRefs: 7,
   templateWithPrefix: 4,
   templatePrefixless: 3,
-  entryBytes: 1286112,
+  entryBytes: 1289687,
   manifestSha256:
-    '514d543af761d05853accda257cd0c269832dc8fffd78fab315ede722d90383c',
+    '6a179ddb5577de67412c61f82d67ac80e7edee135d83c427c4fcaf9d9fcd9659',
   contentSha256:
-    'befbf99190e610a55c93506908e01e0a328c9aaa9d33d81939dc925b1e8aeb71',
+    'f7434bf7b1465a319db5417833837f857dae7ec3bd3e97d96496b0b609399a85',
   refTargetSha256:
     'b4485fe5644912f8d7259c6c9a6284b575fd2784c17b8e4d3b081639042ece49',
 };
@@ -152,7 +155,7 @@ export function verifyFreeze() {
     .join('\n');
   const manifestSha256 = sha256(canonical);
 
-  // Hash noi dung that cua 153 file entry tren dia.
+  // Hash noi dung that cua 154 file entry tren dia (dot-3007).
   const missingEntryFiles = [];
   let entryBytes = 0;
   const contentLines = [];

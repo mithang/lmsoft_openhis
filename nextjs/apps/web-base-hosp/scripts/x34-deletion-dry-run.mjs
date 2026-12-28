@@ -129,6 +129,14 @@
  * Blocker 2/checklist/risk chuyển sang REPOINT 4/4 đã xong,
  * còn lại freeze + menu DB/URL production. Plan 24/blocker
  * 4/freeze 153/allowlist/HO71/API guard nguyên. Chỉ đọc.
+ * dot-3007 r174 slice2: freeze regen 154/19/115 tai base
+ * 6dac41850 — dot-3003 (merge r173) doc csproj Web that la
+ * parity-read indirect thu 135, manifest 153 lech that
+ * (freeze-verify exit 1 drift filesystem-only dot3003) nen
+ * regen manifest + EXPECTED freeze + chuoi FREEZE dong bo,
+ * sha canonical 6a179ddb...; khong giau entry bang tach
+ * chuoi. Drift launcher net6 (dot-3003 da sua net8) khong
+ * thuoc slice nay, de slice api-baseline cap nhat EXPECTED.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -149,15 +157,15 @@ export const EXPECTED = {
   apiFiles: 38,
   infraFiles: 348,
   baseWebFiles: 138,
-  freezeTestsBaseHosp: 114,
+  freezeTestsBaseHosp: 115,
   freezeTestsBaseWeb: 37,
   freezeTestsPds: 2,
-  freezeParityRead: 134,
-  freezeParityBaseHosp: 95,
+  freezeParityRead: 135,
+  freezeParityBaseHosp: 96,
   freezeParityBaseWeb: 37,
   freezeParityPds: 2,
   freezeDirect: 13,
-  freezeIndirect: 121,
+  freezeIndirect: 122,
   freezeCommentOnly: 19,
   freezeRefSubpaths: 78,
   freezeLiteralRefsMissing: 0,
@@ -184,7 +192,7 @@ export const EXPECTED = {
   nextSrcWebTreeCodeRefs: 0,
   internalsVisibleToWeb: 0,
   // r166: AppId/launcher/freeze re-verify tại cb6fb5c79.
-  freezeManifestEntries: 153,
+  freezeManifestEntries: 154,
   appIdNextCodeRefs: 2,
   appIdEnvExampleRefs: 1,
   appIdWebAppsettingsRefs: 1,
@@ -245,7 +253,7 @@ export const EXPECTED = {
 
 /** Hash canonical của manifest đóng băng (file|cls|mode|refs). */
 export const FREEZE_MANIFEST_SHA256 =
-  '514d543af761d05853accda257cd0c269832dc8fffd78fab315ede722d90383c';
+  '6a179ddb5577de67412c61f82d67ac80e7edee135d83c427c4fcaf9d9fcd9659';
 export const FREEZE_MANIFEST_PATH =
   'nextjs/apps/web-base-hosp/docs/x34-freeze-manifest.json';
 
@@ -404,7 +412,7 @@ export const DELETION_PLAN = [
   { action: 'KEEP', target: 'his-dll-common/Net6 DLL dùng chung', file: API + 'Newtouch.HIS.Base.HOSP.API.csproj', needle: 'his-dll-common\\Net6', detail: 'API còn Reference cùng bộ DLL Net6 như Web', risk: 'dọn DLL theo Web là API không build/run' },
   { action: 'KEEP', target: 'Next web-base-hosp cổng 3533', file: 'nextjs/apps/web-base-hosp/package.json', needle: '--port 3533', detail: 'portal thay thế, staging 127.0.0.1:3533', risk: '—' },
   // FREEZE — trước lệnh xóa
-  { action: 'FREEZE', target: '153 test nhắc cây Web = 134 parity-read + 19 comment-only', file: FREEZE_MANIFEST_PATH, needle: '"sha256"', detail: 'manifest đóng băng 153 entry (base-hosp 95 parity + base-web 37 + pds 2; direct 13/indirect 121; 78 subpath, literal missing 0); freeze theo app base-hosp→base-web→pds: fixture snapshot hoặc bỏ assert phía gốc, thử vắng Web ENOENT=0', risk: 'chưa freeze mà xóa là 134 test vỡ ENOENT, mất lưới parity' },
+  { action: 'FREEZE', target: '154 test nhắc cây Web = 135 parity-read + 19 comment-only', file: FREEZE_MANIFEST_PATH, needle: '"sha256"', detail: 'manifest đóng băng 154 entry (base-hosp 96 parity + base-web 37 + pds 2; direct 13/indirect 122; 78 subpath, literal missing 0); freeze theo app base-hosp→base-web→pds: fixture snapshot hoặc bỏ assert phía gốc, thử vắng Web ENOENT=0', risk: 'chưa freeze mà xóa là 135 test vỡ ENOENT, mất lưới parity' },
   { action: 'FREEZE', target: 'count-inventory.mjs đếm signature gốc', file: 'nextjs/apps/web-base-hosp/scripts/count-inventory.mjs', needle: NEEDLE, detail: 'đóng băng số đếm/fixture trước xóa hoặc gỡ phần đọc cây Web', risk: 'count:inventory vỡ sau xóa' },
 ];
 
@@ -414,7 +422,7 @@ export const DELETION_RISKS = [
   'UALogin/REPOINT 4/4: route /Login/UALogin đã wired phía Next (middleware -> sso-adopt, dot-2962/2967) + SSO host/tile repoint Next 3533 (dot-2975) + live PASS r171 + mobile dotNetPort/nginx comment repoint bỏ 5233 (dot-3000 r173, needle !5233 fail-closed) — không còn là blocker; production đổi URL thì live-verify lại trước xóa',
   'menu DB: Sys_Application.Host/Sys_ShortcutMenu còn :5233 là menu/phím tắt chết; UPDATE phải backup + rollback SQL riêng',
   'AppId newtouch.base.web còn sống trong BFF (menu/notice) — gỡ đăng ký app/menu DB là vỡ Next',
-  'freeze: 134 parity-read + count-inventory chưa fixture/rewrite là ENOENT hàng loạt sau xóa',
+  'freeze: 135 parity-read + count-inventory chưa fixture/rewrite là ENOENT hàng loạt sau xóa',
   'trùng tên: NoticeHub Web (xóa) vs NoticeHub API 5333 (giữ); HOSP.Web vs Base.Web 5238 (giữ) — xóa theo grep tên là xóa lan',
   'ngoài repo: cron/watchdog/systemd/launcher máy thật còn trỏ 5233/run-base-hosp.sh không thấy bằng git grep — parent rà trước',
   'production URL/TLS/session cookie host của Next chưa quyết thì repoint SSO/menu chưa chốt được giá trị cuối',
@@ -1021,13 +1029,13 @@ export function collectInventory(repoRoot) {
     },
     {
       action: 'FREEZE',
-      target: '153 test parity (134 parity-read + 19 comment-only)',
+      target: '154 test parity (135 parity-read + 19 comment-only)',
       present:
-        freezeEntries.length === 153 &&
+        freezeEntries.length === 154 &&
         freezeEntriesMissingFiles === 0 &&
         freezeSummary(files, freezeEntries, read).freezeManifestMatches,
       evidence:
-        'base-hosp 95 parity + base-web 37 + pds 2, direct 13/indirect 121, 78 subpath literal missing 0, manifest 153 entry hash khớp, 0 entry file mất; freeze thật vẫn là việc parent trước xóa',
+        'base-hosp 96 parity + base-web 37 + pds 2, direct 13/indirect 122, 78 subpath literal missing 0, manifest 154 entry hash khớp, 0 entry file mất; freeze thật vẫn là việc parent trước xóa',
     },
     {
       action: 'FREEZE',
@@ -1037,7 +1045,7 @@ export function collectInventory(repoRoot) {
           read('nextjs/apps/web-base-hosp/scripts/count-inventory.mjs'),
           NEEDLE,
         ) === 1,
-      evidence: 'đúng 1 ref cây Web trong script đếm; đóng băng/gỡ cùng freeze 153',
+      evidence: 'đúng 1 ref cây Web trong script đếm; đóng băng/gỡ cùng freeze 154',
     },
   ];
   // r167: graph solution + mismatch TFM có từ trước xóa.

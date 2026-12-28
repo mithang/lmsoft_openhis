@@ -74,7 +74,8 @@ const readyInput = {
   drift: [],
   planEntries: 24,
   planGuardViolations: 0,
-  freezeParityRead: 134,
+  freezeParityRead: 135,
+  freezeManifestVerified: true,
   freezeManifestMatches: true,
   freezeDone: true,
   uaLoginNextReady: true,
@@ -111,41 +112,43 @@ describe('dot3004 X-34 evaluator r173', () => {
     expect(doc).toContain('git revert');
     expect(pack).toContain('Đính chính r173 (dot-3004, base `56b6f4ed8`');
     expect(pack).toContain('7 PASS / 4 PENDING / 0 FAIL');
+    // dot-3007 r174: manifest 154 PASS rieng, fixture PENDING.
+    expect(doc).toContain('Cập nhật r174 (dot-3007, base `6dac41850`)');
+    expect(doc).toContain('G1-freeze-manifest');
+    expect(pack).toContain('Đính chính r174 (dot-3007, base `6dac41850`');
   });
 
-  it('CLI r173: slash token true theo live r172, base moi', () => {
-    expect(scriptSrc).toContain("APPLIED_BASE_SHA = '56b6f4ed8'");
+  it('CLI r174: slash token true theo live r172, base moi', () => {
+    expect(scriptSrc).toContain("APPLIED_BASE_SHA = '6dac41850'");
     expect(scriptSrc).toContain('slashTokenStripped: true');
     expect(scriptSrc).toContain('liveTilePass: true');
-    expect(scriptSrc).toContain('ap r173 base');
+    expect(scriptSrc).toContain('ap r174 base');
   });
 
   it('moi gate PASS thi READY', async () => {
     const mod = await loadModule();
-    expect(mod.APPLIED_BASE_SHA).toBe('56b6f4ed8');
+    expect(mod.APPLIED_BASE_SHA).toBe('6dac41850');
     const result = mod.evaluateReadiness(readyInput);
     expect(result.verdict).toBe('READY');
     expect(result.blockers).toEqual([]);
-    expect(result.gates).toHaveLength(11);
+    expect(result.gates).toHaveLength(12);
     expect(
       result.gates.find((g) => g.id === 'G3-ualogin-slash-token')
         ?.detail,
     ).toContain('live r172 PASS');
   });
 
-  it('trang thai base r173: NOT_READY, dung 4 blocker PENDING', async () => {
+  it('trang thai base r174: NOT_READY, dung 3 blocker PENDING', async () => {
     const mod = await loadModule();
     const result = mod.evaluateReadiness({
       ...readyInput,
       freezeDone: false,
-      tileRepointed: false,
       dbRepointReady: false,
       apiBaselinePass: false,
     });
     expect(result.verdict).toBe('NOT_READY');
     expect(result.blockers).toEqual([
       'G1-freeze:PENDING',
-      'G3-tile:PENDING',
       'G3-db-menu:PENDING',
       'G2-api-baseline:PENDING',
     ]);
@@ -158,15 +161,15 @@ describe('dot3004 X-34 evaluator r173', () => {
     expect(byId['G3-sso-host']).toBe('PASS');
     expect(
       result.gates.filter((g) => g.status === 'PASS'),
-    ).toHaveLength(7);
+    ).toHaveLength(9);
     const freeze = result.gates.find((g) => g.id === 'G1-freeze');
-    expect(freeze?.detail).toContain('dot-2992');
-    const tile = result.gates.find((g) => g.id === 'G3-tile');
-    expect(tile?.detail).toContain('dot-2993');
+    expect(freeze?.detail).toContain('dot-3007');
+    expect(byId['G1-freeze-manifest']).toBe('PASS');
+    expect(byId['G3-tile']).toBe('PASS');
     const api = result.gates.find(
       (g) => g.id === 'G2-api-baseline',
     );
-    expect(api?.detail).toContain('net6.0 stale');
+    expect(api?.detail).toContain('net8.0');
   });
 
   it('mot gate PENDING du moi gate khac PASS van NOT_READY', async () => {

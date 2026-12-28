@@ -89,36 +89,36 @@ describe('dot3002 X-34 freeze that: hash noi dung + drift 0', () => {
     expect(script).toContain('--json');
   });
 
-  it('153 entry ton tai that, breakdown parity/comment theo app/mode', () => {
+  it('154 entry ton tai that (regen dot3007 r174), breakdown parity/comment theo app/mode', () => {
     const v = verify();
     expect(v.ok).toBe(true);
     expect(v.failures).toEqual([]);
     expect(v.base).toBe('986cb168e');
-    expect(v.entries).toBe(153);
-    expect(v.uniqueEntries).toBe(153);
+    expect(v.entries).toBe(154);
+    expect(v.uniqueEntries).toBe(154);
     expect(v.sorted).toBe(true);
-    expect(v.parityRead).toBe(134);
+    expect(v.parityRead).toBe(135);
     expect(v.commentOnly).toBe(19);
-    expect(v.parityBaseHosp).toBe(95);
+    expect(v.parityBaseHosp).toBe(96);
     expect(v.parityBaseWeb).toBe(37);
     expect(v.parityPds).toBe(2);
-    expect(v.entriesBaseHosp).toBe(114);
+    expect(v.entriesBaseHosp).toBe(115);
     expect(v.direct).toBe(13);
-    expect(v.indirect).toBe(121);
+    expect(v.indirect).toBe(122);
     expect(v.missingEntryFiles).toEqual([]);
     expect(v.drift).toEqual([]);
   }, 60_000);
 
-  it('hash that khop filesystem: canonical + content 153 file + ref target', () => {
+  it('hash that khop filesystem: canonical + content 154 file + ref target', () => {
     const v = verify();
     expect(v.manifestSha256).toBe(
-      '514d543af761d05853accda257cd0c269832dc8fffd78fab315ede722d90383c',
+      '6a179ddb5577de67412c61f82d67ac80e7edee135d83c427c4fcaf9d9fcd9659',
     );
     expect(v.manifestSha256Field).toBe(v.manifestSha256);
     expect(v.contentSha256).toBe(
-      'befbf99190e610a55c93506908e01e0a328c9aaa9d33d81939dc925b1e8aeb71',
+      'f7434bf7b1465a319db5417833837f857dae7ec3bd3e97d96496b0b609399a85',
     );
-    expect(v.entryBytes).toBe(1286112);
+    expect(v.entryBytes).toBe(1289687);
     expect(v.refTargetSha256).toBe(
       'b4485fe5644912f8d7259c6c9a6284b575fd2784c17b8e4d3b081639042ece49',
     );
@@ -136,7 +136,7 @@ describe('dot3002 X-34 freeze that: hash noi dung + drift 0', () => {
     expect(v.templateWithPrefix).toBe(4);
     expect(v.missingTemplatePrefixes).toEqual([]);
     expect(v.templatePrefixless).toBe(3);
-    expect(v.parityNoLiteralRefs).toBe(45);
+    expect(v.parityNoLiteralRefs).toBe(46);
     // Doc ghi bang chung + residual trung thuc, khong tu promote.
     expect(doc).toContain('460/461 mục');
     expect(doc).toContain('vòng 173');

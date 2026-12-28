@@ -337,9 +337,22 @@ toàn trong cùng cửa sổ thay đổi.
 | Pha | Bằng chứng phải lưu | Ký/ngày |
 |---|---|---|
 | 0 Gate + dừng | output dry-run `--check/--plan/--checklist`, hash thực thi, S1–S12 rà | |
-| 1 Freeze 153 | 134 file theo app, unit 3 app ENOENT=0 vắng Web, count-inventory | |
+| 1 Freeze 154 | 135 file theo app, unit 3 app ENOENT=0 vắng Web, count-inventory | |
 | 2 API baseline | build API dotnet8 + sln list, probe 404/400/401/405, launcher net8.0, live-check trước | |
 | 3 Repoint | diff SSO/tile/mobile/nginx, SELECT+backup+rollback SQL, SELECT hậu-UPDATE | |
 | 4 Xóa | `git status` trước commit, hash commit xóa, diff sln/docker/setup/sync/docs | |
 | 5 Hậu-xóa | dry-run số chốt mới, grep ref sống, compose config, build/run so baseline, health, live desktop/mobile, ZZFAKE=0 | |
 | 6 Rollback (nếu có) | mục fail, revert hash, SELECT khôi phục DB | |
+
+## Đính chính r174 (dot-3007, base `6dac41850`)
+
+Pha 1 freeze cập nhật số thật: manifest regen
+**154 entry = 135 parity-read + 19 comment-only**
+(base-hosp 115) vì dot-3003 merge r173 thêm 1
+parity-read; sha canonical `6a179ddb…`, content
+`f7434bf7…`, freeze-verify drift 0. Gate
+`G1-freeze-manifest` PASS, `G1-freeze` fixture/ENOENT
+vẫn PENDING (135 file theo app, unit 3 app ENOENT=0).
+Evaluator NOT_READY 8 PASS / 3 PENDING / 1 FAIL
+(dry-run drift launcher). Không xóa MVC, X-34 PARTIAL
+460/461 mục, vòng 174.
