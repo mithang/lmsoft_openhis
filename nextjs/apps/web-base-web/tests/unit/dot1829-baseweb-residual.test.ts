@@ -39,7 +39,7 @@ const readRepo = (p: string) => readFileSync(join(repo, p), 'utf8');
 describe('dot-1829 ybksbm selector Occupation gốc Department', () => {
   it('provenance: floating selector Occupation + backend id/text + allowlist sẵn', () => {
     const form = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Department/Form.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/Department/Form.cshtml',
     );
     expect(form).toContain(
       '<input type="text" id="ybksbm" name="ybksbm" class="form-control" />',

@@ -47,7 +47,7 @@ const SPEC = { sourceField: 'OrganizeId', kind: 'allowEditByOrganizeId' } as con
 describe('dot-1856 AllowEdit suy TCM + chặn Sửa theo AllowEdit', () => {
   it('provenance: formatter TCM suy OrganizeId + btn_edit chặn toggle-off; Diagnosis cột ẩn/check comment; entity có OrganizeId', () => {
     const grid = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysTCMSyndrome/Index.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/SysTCMSyndrome/Index.cshtml',
     );
     expect(grid).toContain('label: "Cho phép sửa", name: "AllowEdit"');
     expect(grid).toContain(
@@ -55,7 +55,7 @@ describe('dot-1856 AllowEdit suy TCM + chặn Sửa theo AllowEdit', () => {
     );
     expect(grid).toContain("if (AllowEdit.indexOf('fa-toggle-off') >= 0)");
     const diagnosis = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysDiagnosis/Index.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/SysDiagnosis/Index.cshtml',
     );
     expect(diagnosis).toContain('name: "AllowEdit", width: 60, align: "left",hidden: true');
     expect(diagnosis).toContain('//if (AllowEdit.indexOf');
@@ -65,7 +65,7 @@ describe('dot-1856 AllowEdit suy TCM + chặn Sửa theo AllowEdit', () => {
     expect(entity).toContain('public string OrganizeId { get; set; }');
     for (const view of ['Organize', 'ItemsData']) {
       const src = readRepo(
-        `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/${view}/Index.cshtml`,
+        `nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/${view}/Index.cshtml`,
       );
       expect(src, view).toContain("if (AllowEdit.indexOf('fa-toggle-off') >= 0)");
     }

@@ -26,7 +26,7 @@ const readRepo = (p: string) => readFileSync(join(repo, p), 'utf8');
 describe('dot-1525 jx required + yf checkbox selector', () => {
   it('gốc: jxmc required; CorrelationUsage cây checkbox GetDosageTree -> submitUsage yfCode chuỗi', () => {
     const add = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysMedicine/SysMedicineAdd.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/SysMedicine/SysMedicineAdd.cshtml',
     );
     expect(add).toContain('<span class="required">*</span>Dạng bào chế:');
     expect(add).toContain('id="jxmc" name="jxmc" autocomplete="off" class="form-control required"');

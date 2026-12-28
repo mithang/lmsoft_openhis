@@ -27,14 +27,14 @@ const spec = { valueFields: ['value'], labelFields: ['text'] };
 describe('dot-1533 flCode/ypcd blocked + zxks selector + checked strict', () => {
   it('flCode: endpoint gốc có thật nhưng action chưa allowlist → giữ mã, không tự mở', () => {
     const form = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysChargeItem/Form.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/SysChargeItem/Form.cshtml',
     );
     // Form gốc không có field flCode; zxks là select tùy chọn Department
     expect(form).not.toContain('id="flCode"');
     expect(form).toContain('<select id="zxks" name="zxks" class="form-control">');
     expect(form).toContain('url: "/Department/GetTreeSelectJson?organizeId=" + organizeId');
     const ctrl = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Controllers/Settlement/SysChargeClassificationController.cs',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Controllers/Settlement/SysChargeClassificationController.cs',
     );
     expect(ctrl).toContain('treeModel.id = item.flCode;');
     expect(ctrl).toContain('treeModel.text = item.flmc;');

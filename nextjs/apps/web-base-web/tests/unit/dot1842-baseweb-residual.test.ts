@@ -48,7 +48,7 @@ const EXACT =
 describe('dot-1842 AllowEdit Organize + fix-forward ybksbm null-clear', () => {
   it('provenance: formatter AllowEdit Organize Index gốc + API/VO set bool Id != topOrgId', () => {
     const grid = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Organize/Index.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/Organize/Index.cshtml',
     );
     expect(grid).toContain('label: "Cho phép sửa", name: "AllowEdit"');
     expect(grid).toContain('return cellvalue == 1 ?');

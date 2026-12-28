@@ -9,7 +9,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const repo = join(root, '../../..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 const readRepo = (p: string) => readFileSync(join(repo, p), 'utf8');
-const hosp = 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/';
+const hosp = 'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/';
 
 /**
  * dot-1762 — defaultValue chỉ là mặc định thêm mới, sửa bản ghi

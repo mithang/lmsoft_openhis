@@ -11,6 +11,18 @@
 > manifest đóng băng `docs/x34-freeze-manifest.json`, chi tiết lịch
 > sử r159–r163 trong `docs/test-deploy-matrix.md`.
 
+## Đính chính dot-3021 — freeze 39 hậu-xóa, parity derived 0
+
+Base `3345d69db` hậu-xóa: 39 parity-read base-web 37 + pds 2
+đã freeze sang snapshot `fixtures/x34-web-snapshot` (64
+literal code), derived parity-read **0** cả 3 app, derived
+entries 83 comment-only (base-hosp 76/base-web 7/pds 0),
+unit 39/39 PASS ENOENT=0, evaluator READY (G1-freeze PASS).
+Manifest 115 giữ archive lịch sử, sha không đổi; stale lock
+evaluator/dry-run/freeze-verify đã sửa. Chi tiết
+`docs/dot3021-x34-freeze39-postdelete.md`. Các mục dưới là
+lịch sử trước freeze 39.
+
 ## Đính chính dot-3016 — freeze snapshot base-hosp, parity còn 39
 
 Base `2cd7ce9de`: 96 parity-read base-hosp + count-inventory

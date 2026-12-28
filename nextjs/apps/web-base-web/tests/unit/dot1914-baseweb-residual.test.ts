@@ -92,7 +92,7 @@ describe('dot-1914 chặn mất chính xác decimal qua Number(v) cho 15 field d
     );
     expect(category).toContain('public decimal? sn { get; set; }');
     // Form gốc ô text: chuỗi đã gõ post nguyên văn, không qua double.
-    const hosp = 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/';
+    const hosp = 'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/';
     expect(readRepo(`${hosp}CommonLibrary/ChargeItemForm.cshtml`)).toContain(
       '<input id="dj" name="dj" type="text"',
     );

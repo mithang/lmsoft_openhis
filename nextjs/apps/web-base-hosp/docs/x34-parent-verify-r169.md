@@ -1,5 +1,14 @@
 # X-34 — Gói parent-verify sẵn sàng thực thi xóa Web MVC (r169, dot-2972)
 
+## Cập nhật dot-3021 slice1 hậu-xóa (base `3345d69db`) — freeze 39 xong
+
+> 39 parity-read base-web/pds đã freeze sang snapshot,
+> derived parity-read 0, unit 39/39 PASS ENOENT=0,
+> evaluator **READY** (G1-freeze PASS, stale lock parity 39
+> đã sửa), dry-run/freeze-verify `--check` exit 0. Manifest
+> archive 115 giữ lịch sử. Chi tiết
+> `docs/dot3021-x34-freeze39-postdelete.md`.
+
 ## Cập nhật dot-3017 slice4 hậu-xóa (base `2cd7ce9de`) — trạng thái này thắng các mục cũ
 
 > Ma trận trước xóa **460/461 mục**, chỉ X-34 PARTIAL, delta 0,

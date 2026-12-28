@@ -23,7 +23,7 @@ const readRepo = (p: string) => readFileSync(join(repo, p), 'utf8');
  * Không mở flCode/badlCode/nbdlCode/isKss/kssId.
  */
 const FORM =
-  'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysMedicine/SysMedicineAdd.cshtml';
+  'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/SysMedicine/SysMedicineAdd.cshtml';
 const CASES: Array<[string, string]> = [
   ['zycls', 'Hệ số chuyển đổi nội trú phải lớn hơn 0 số nguyên!'],
   ['mzcls', 'Hệ số chuyển đổi ngoại trú phải lớn hơn 0 số nguyên!'],

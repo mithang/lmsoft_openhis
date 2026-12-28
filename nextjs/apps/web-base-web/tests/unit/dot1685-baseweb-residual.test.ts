@@ -26,7 +26,7 @@ const infra = 'Newtouch.HIS.Base/Newtouch.HIS.Base.Infrastructure/';
 describe('dot-1685 ChargeCategory scope * lọc zt như nhánh tổ chức', () => {
   it('provenance: Index gốc post zt, FE default 1, entity base có zt', () => {
     const idx = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/ChargeCategory/Index.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/ChargeCategory/Index.cshtml',
     );
     expect(idx.match(/zt: \$\("#yxzt"\)\.val\(\)/g)).toHaveLength(2);
     expect(idx).toContain('<option value="1" selected="selected">Hiệu lực</option>');

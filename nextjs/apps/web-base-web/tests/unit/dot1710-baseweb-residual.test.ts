@@ -8,7 +8,7 @@ const repo = join(root, '../../..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 const readRepo = (p: string) => readFileSync(join(repo, p), 'utf8');
 const base = 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/';
-const hosp = 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/';
+const hosp = 'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/';
 
 /**
  * dot-1710 — audit placeholder keyword các trang BaseCrud còn lại

@@ -24,7 +24,7 @@ const readRepo = (p: string) => readFileSync(join(repo, p), 'utf8');
  * + tự sinh dot-1722). Không mở flCode/badlCode/nbdlCode/isKss/kssId.
  */
 const FORM =
-  'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysChargeItem/Form.cshtml';
+  'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/SysChargeItem/Form.cshtml';
 
 describe('dot-1733 ssdj điều kiện sfdlCode=13 như Form gốc', () => {
   it('provenance: handler gốc hiện+required khi 13, ẩn+xóa khi khác', () => {

@@ -151,6 +151,14 @@
  * arg la exit 2, script khong co che do xoa. Freeze derived
  * counts khong chot o post (test parity duoc freeze slice
  * rewrite thi so doi; manifest archive 115/sha la neo).
+ * dot-3021 slice1 hau-xoa (base 3345d69db): freeze 39
+ * parity-read base-web/pds sang snapshot dot-3016 (64
+ * literal code), derived parity-read ve 0 ca 3 app;
+ * EXPECTED_POST_DELETE chot parity/direct/indirect/
+ * refSubpaths/literalMissing = 0 (comment-only khong
+ * chot: nhac ten cay trong comment la my pham), manifest
+ * archive 115 giu lam lich su. Stale lock evaluator
+ * freezeManifestVerified doi parity 39 da sua dot-3021.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -307,12 +315,19 @@ export const EXPECTED_POST_DELETE = (() => {
   };
   for (const k of [
     'freezeTestsBaseHosp','freezeTestsBaseWeb','freezeTestsPds',
-    'freezeParityRead','freezeParityBaseHosp','freezeParityBaseWeb',
-    'freezeParityPds','freezeDirect','freezeIndirect',
-    'freezeCommentOnly','freezeRefSubpaths',
-    'freezeLiteralRefsMissing','freezeEntriesMissingFiles',
+    'freezeCommentOnly','freezeEntriesMissingFiles',
     'countInventoryWebRefs',
   ]) delete post[k];
+  // dot-3021: freeze 39 xong, parity derived phai ve 0 —
+  // test parity-read moi doc cay Web da xoa la drift FAIL.
+  post.freezeParityRead = 0;
+  post.freezeParityBaseHosp = 0;
+  post.freezeParityBaseWeb = 0;
+  post.freezeParityPds = 0;
+  post.freezeDirect = 0;
+  post.freezeIndirect = 0;
+  post.freezeRefSubpaths = 0;
+  post.freezeLiteralRefsMissing = 0;
   return post;
 })();
 
@@ -348,7 +363,7 @@ export const FREEZE_MANIFEST_PATH =
 export const PARENT_CHECKLIST = [
   'ma trận review-100 hiệu dụng 460/461 (chỉ X-34 PARTIAL còn lại, X-21 đã PASS bằng bằng chứng live) + 77 signed-off, parent tự verify; xóa xong + verify hậu-xóa mới chốt 461/461, không đếm vòng hình thức',
   'live-check desktop+mobile sau login: chức năng/nghiệp vụ/giao diện/session idle không timeout, 0 POST ghi ngoài ZZFAKE đảo ngược được',
-  'freeze base-hosp xong dot-3016: 96 parity-read + count-inventory.mjs đọc snapshot fixtures/x34-web-snapshot, parity base-hosp còn 0; còn 39 parity-read (base-web 37 + pds 2) freeze theo app, thử vắng Web trong worktree parent: unit 3 app PASS, ENOENT=0; 76 comment-only giữ nguyên',
+  'freeze xong cả 3 app: base-hosp 96 parity-read + count-inventory.mjs snapshot dot-3016, 39 parity-read base-web 37 + pds 2 snapshot dot-3021, derived parity-read 0; unit 39 file base-web/pds PASS ENOENT=0 hậu-xóa; manifest archive 115 giữ lịch sử',
   'legacy route /Login/UALogin phía Next đã wired (middleware -> sso-adopt, dot-2962/2967) + SSO host/tile đã repoint Next 3533 (dot-2975) + parent live-verify tile SSO live PASS r171 (popup 3533, không 404) — mục này đã đóng; URL production Next đã quyết (đổi URL thì live-verify lại)',
   'REPOINT 4/4 đã xong: SSO SiteBaseHospWebHost + web-sso tile (dot-2975) + mobile dotNetPort gỡ 5233 + nginx comment bỏ 5233 giữ 3533 (dot-3000 r173 slice1, dry-run needle vắng-mặt !5233 + mobile/nginxRepointed=1 fail-closed, quay lại 5233 là drift); còn repoint menu DB Sys_Application.Host/Sys_ShortcutMenu (backup + rollback SQL riêng), production đổi URL thì sửa SSO/tile + needle cùng lúc',
   'xóa cây Web 309 file + 7 ref DELETE; giữ API 38/Infra 348/Base.Web 138/AppId newtouch.base.web/Next 3533',
@@ -499,7 +514,7 @@ export const DELETION_PLAN = [
   { action: 'KEEP', target: 'his-dll-common/Net6 DLL dùng chung', file: API + 'Newtouch.HIS.Base.HOSP.API.csproj', needle: 'his-dll-common\\Net6', detail: 'API còn Reference cùng bộ DLL Net6 như Web', risk: 'dọn DLL theo Web là API không build/run' },
   { action: 'KEEP', target: 'Next web-base-hosp cổng 3533', file: 'nextjs/apps/web-base-hosp/package.json', needle: '--port 3533', detail: 'portal thay thế, staging 127.0.0.1:3533', risk: '—' },
   // FREEZE — trước lệnh xóa
-  { action: 'FREEZE', target: '115 test nhắc cây Web = 39 parity-read + 76 comment-only', file: FREEZE_MANIFEST_PATH, needle: '"sha256"', detail: 'manifest 115 entry (base-hosp 0 parity sau freeze snapshot dot-3016 + base-web 37 + pds 2; direct 1/indirect 38; 30 subpath, literal missing 0); còn freeze base-web→pds: fixture snapshot hoặc bỏ assert phía gốc, thử vắng Web ENOENT=0', risk: 'chưa freeze base-web/pds mà xóa là 39 test vỡ ENOENT, mất lưới parity' },
+  { action: 'FREEZE', target: '115 test nhắc cây Web = 39 parity-read + 76 comment-only', file: FREEZE_MANIFEST_PATH, needle: '"sha256"', detail: 'manifest archive 115 entry (39 parity-read base-web 37 + pds 2 + 76 comment-only, sha giữ lịch sử); ĐÃ freeze 39 sang snapshot dot-3021, derived parity-read 0 cả 3 app, unit 39 file PASS ENOENT=0 hậu-xóa', risk: 'snapshot lệch gốc mà không regen là lưới parity sai lặng; thêm parity-read đọc cây đã xóa là drift EXPECTED_POST_DELETE' },
   { action: 'FREEZE', target: 'count-inventory.mjs đếm signature gốc', file: 'nextjs/apps/web-base-hosp/scripts/count-inventory.mjs', needle: 'x34-web-snapshot', detail: 'ĐÃ freeze dot-3016: đếm trên snapshot fixture, 0 ref cây Web', risk: 'snapshot lệch gốc mà không regen là số đếm sai lặng' },
 ];
 
@@ -509,7 +524,7 @@ export const DELETION_RISKS = [
   'UALogin/REPOINT 4/4: route /Login/UALogin đã wired phía Next (middleware -> sso-adopt, dot-2962/2967) + SSO host/tile repoint Next 3533 (dot-2975) + live PASS r171 + mobile dotNetPort/nginx comment repoint bỏ 5233 (dot-3000 r173, needle !5233 fail-closed) — không còn là blocker; production đổi URL thì live-verify lại trước xóa',
   'menu DB: Sys_Application.Host/Sys_ShortcutMenu còn :5233 là menu/phím tắt chết; UPDATE phải backup + rollback SQL riêng',
   'AppId newtouch.base.web còn sống trong BFF (menu/notice) — gỡ đăng ký app/menu DB là vỡ Next',
-  'freeze: base-hosp 96 parity-read + count-inventory đã snapshot dot-3016; còn 39 parity-read base-web/pds chưa fixture/rewrite là ENOENT sau xóa',
+  'freeze: base-hosp 96 + count-inventory snapshot dot-3016, 39 base-web/pds snapshot dot-3021, derived parity-read 0; rủi ro còn lại là snapshot lệch gốc/regen thiếu khi sửa assert parity',
   'trùng tên: NoticeHub Web (xóa) vs NoticeHub API 5333 (giữ); HOSP.Web vs Base.Web 5238 (giữ) — xóa theo grep tên là xóa lan',
   'ngoài repo: cron/watchdog/systemd/launcher máy thật còn trỏ 5233/run-base-hosp.sh không thấy bằng git grep — parent rà trước',
   'production URL/TLS/session cookie host của Next chưa quyết thì repoint SSO/menu chưa chốt được giá trị cuối',
@@ -1150,12 +1165,13 @@ export function collectInventory(repoRoot) {
       action: 'FREEZE',
       target: '115 test parity (39 parity-read + 76 comment-only)',
       present: postDeleteState
-        ? freezeSum.freezeManifestArchiveMatches
+        ? freezeSum.freezeManifestArchiveMatches &&
+          freezeSum.freezeParityRead === 0
         : freezeEntries.length === 115 &&
           freezeEntriesMissingFiles === 0 &&
           freezeSum.freezeManifestMatches,
       evidence: postDeleteState
-        ? 'hau-xoa: manifest 115 entry (dot-3016 freeze snapshot) tu-khop sha, derived freeze khong chot (con 39 parity-read base-web/pds chua freeze)'
+        ? 'hau-xoa: manifest archive 115 tu-khop sha + derived parity-read 0 (freeze 39 base-web/pds dot-3021 xong, unit ENOENT=0)'
         : 'base-hosp 0 parity (snapshot dot-3016) + base-web 37 + pds 2, direct 1/indirect 38, 30 subpath literal missing 0, manifest 115 entry hash khớp, 0 entry file mất; còn freeze base-web/pds trước xóa',
     },
     {
@@ -1505,7 +1521,7 @@ export function collectInventory(repoRoot) {
     state: postDeleteState ? 'post-delete' : 'pre-delete',
     blockers: postDeleteState
       ? [
-          'hau-xoa dot-3017: cay Web absent = PASS khi EXPECTED_POST_DELETE drift 0 + DELETE ref/plan vang-mat dung + manifest archive 115 tu-khop; con verify API build/probe + live Next + ZZFAKE=0 truoc khi chot 461/461',
+          'hau-xoa dot-3017/3021: cay Web absent + freeze 39 xong (parity derived 0) = PASS khi EXPECTED_POST_DELETE drift 0 + DELETE ref/plan vang-mat dung + manifest archive 115 tu-khop; con verify API build/probe + live Next + ZZFAKE=0 truoc khi chot 461/461',
         ]
       : [
       'ma trận review-100 đã 460/461 (chỉ X-34 PARTIAL còn lại) — gate xóa còn parent verify + các blocker dưới, chốt 461/461 sau xóa + verify hậu-xóa',

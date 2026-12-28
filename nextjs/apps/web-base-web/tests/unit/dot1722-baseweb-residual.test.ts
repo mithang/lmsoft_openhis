@@ -23,7 +23,7 @@ const readRepo = (p: string) => readFileSync(join(repo, p), 'utf8');
  * Không mở flCode/badlCode/nbdlCode/isKss/kssId.
  */
 const B = 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views';
-const H = 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views';
+const H = 'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views';
 const CASES: Array<[string, string, string]> = [
   ['danh-muc-thu-phi', `${H}/SysChargeItem/Form.cshtml`, 'sfxmmc'],
   ['danh-muc-thuoc', `${H}/SysMedicine/SysMedicineAdd.cshtml`, 'ypmc'],

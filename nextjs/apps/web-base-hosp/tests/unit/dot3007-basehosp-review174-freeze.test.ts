@@ -108,9 +108,11 @@ describe('dot3007 freeze regen 154/19/115 vong 174', () => {
       bytes += data.length;
       return `${e.file}|${sha256(data)}`;
     });
-    expect(bytes).toBe(899550);
+    expect(bytes).toBe(899998);
+    // dot-3021: 39 file rewrite sang snapshot, content
+    // hash regen cung luc (+448 byte).
     expect(sha256(lines.join('\n'))).toBe(
-      '6afffc47b256cd5759d14268a89be9b7d60f718de18fd557e3d6d8aa7943155f',
+      '054a233aedb5e6729e3269b62a9e48513ed00a88c8a16ae2e229d39c6280fbd6',
     );
     expect(freezeScript).toContain('entries: 115');
     expect(freezeScript).toContain(manifest.sha256);
@@ -119,6 +121,7 @@ describe('dot3007 freeze regen 154/19/115 vong 174', () => {
     );
     expect(dryRunScript).toContain('freezeTestsBaseHosp: 76');
     expect(dryRunScript).toContain('freezeParityRead: 39');
+    expect(dryRunScript).toContain('post.freezeParityRead = 0');
     expect(dryRunScript).toContain('freezeManifestEntries: 115');
     expect(dryRunScript).toContain(manifest.sha256);
   });

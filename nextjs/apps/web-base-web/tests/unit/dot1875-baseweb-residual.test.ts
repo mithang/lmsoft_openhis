@@ -49,7 +49,7 @@ const YBBZ_LABELS = { '1': 'Có', '0': 'Không' };
 describe('dot-1875 valueLabels select còn sót mzzybz/ssdj/ybbz', () => {
   it('provenance: formatter mzzybz lưới SysMedicine + options ssdj/ybbz form gốc', () => {
     const grid = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysMedicine/Index.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/SysMedicine/Index.cshtml',
     );
     expect(grid).toContain("label: 'Cờ ngoại trú/nội trú', name: 'mzzybz'");
     expect(grid).toContain('return "Chung";');
@@ -57,7 +57,7 @@ describe('dot-1875 valueLabels select còn sót mzzybz/ssdj/ybbz', () => {
     expect(grid).toContain('return "Nội trú";');
     expect(grid).toContain('return "Khác";');
     const form = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysChargeItem/Form.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/SysChargeItem/Form.cshtml',
     );
     expect(form).toContain('<select id="ssdj" name="ssdj"');
     expect(form).toContain('<option value="1">Phẫu thuật cấp 1</option>');
@@ -66,7 +66,7 @@ describe('dot-1875 valueLabels select còn sót mzzybz/ssdj/ybbz', () => {
     expect(form).toContain('<option value="1">Có</option>');
     expect(form).toContain('<option value="0">Không</option>');
     const add = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysMedicine/SysMedicineAdd.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/SysMedicine/SysMedicineAdd.cshtml',
     );
     expect(add).toContain('<select id="ybbz" name="ybbz"');
     expect(add).toContain('<option value="1">Có</option>');

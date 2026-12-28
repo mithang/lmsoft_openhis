@@ -37,7 +37,7 @@ const readRepo = (p: string) => readFileSync(join(repo, p), 'utf8');
 describe('dot-1822 dj/lsj cột giá formatter number gốc', () => {
   it('provenance: formatter number + formatoptions dj 2 / lsj 4 ở grid gốc', () => {
     const charge = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysChargeItem/Index.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/SysChargeItem/Index.cshtml',
     );
     expect(charge).toContain('label: "Đơn giá", name: "dj"');
     expect(charge).toContain('formatter: "number"');
@@ -45,7 +45,7 @@ describe('dot-1822 dj/lsj cột giá formatter number gốc', () => {
       "formatoptions: { decimalPlaces: 2, defaultValue: '0.00' }",
     );
     const medicine = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysMedicine/Index.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/SysMedicine/Index.cshtml',
     );
     expect(medicine).toContain('label: "Giá bán lẻ", name: "lsj"');
     expect(medicine).toContain('formatter: "number"');

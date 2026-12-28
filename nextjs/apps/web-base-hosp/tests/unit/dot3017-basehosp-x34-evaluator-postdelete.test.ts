@@ -114,7 +114,7 @@ describe('dot3017 x34 evaluator/dry-run hau-xoa', () => {
     expect(manifest.sha256.startsWith('2dbdc66e')).toBe(true);
   });
 
-  it('EXPECTED post: web absent PASS, freeze derived khong chot', async () => {
+  it('EXPECTED post: web absent PASS, freeze parity chot 0 dot3021', async () => {
     const m = await loadDryRun();
     const post = m.EXPECTED_POST_DELETE;
     expect(post.webFiles).toBe(0);
@@ -134,7 +134,7 @@ describe('dot3017 x34 evaluator/dry-run hau-xoa', () => {
     expect(post.webOnlyConfigKeys).toBe(0);
     expect(post.appIdWebAppsettingsRefs).toBe(0);
     expect(post.freezeManifestEntries).toBe(115);
-    expect(post.freezeParityRead).toBeUndefined();
+    expect(post.freezeParityRead).toBe(0);
     expect(post.countInventoryWebRefs).toBeUndefined();
     // KEEP neo giu nguyen hau-xoa.
     expect(post.apiFiles).toBe(38);
@@ -162,10 +162,10 @@ describe('dot3017 x34 evaluator/dry-run hau-xoa', () => {
     expect(m.isPostDeleteInventory(post)).toBe(true);
     expect(m.expectedForInventory(post)).toBe(m.EXPECTED_POST_DELETE);
     expect(m.driftForInventory(post)).toEqual([]);
-    // Freeze derived doi hau-xoa khong drift (archive la neo).
+    // dot-3021: freeze xong, parity-read sot lai la drift.
     expect(
-      m.driftForInventory({ ...post, freezeParityRead: 134 }),
-    ).toEqual([]);
+      m.driftForInventory({ ...post, freezeParityRead: 134 }).join(' '),
+    ).toContain('freezeParityRead');
     // Xoa mot phan: webFiles 100 van theo pre va drift.
     expect(
       m.driftForInventory({ ...pre, webFiles: 100 }).join(' '),

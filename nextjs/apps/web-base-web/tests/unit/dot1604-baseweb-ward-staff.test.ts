@@ -43,10 +43,10 @@ const FIELDS = [
 describe('dot-1604 BaseWeb Ward trưởng khoa/y tá trưởng/trưởng KTV PHCN', () => {
   it('gốc: grid + form + selector xz=1/2/3 + entity + SELECT alias tên', () => {
     const idx = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Ward/Index.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/Ward/Index.cshtml',
     );
     const form = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Ward/Form.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/Ward/Form.cshtml',
     );
     const ent = readRepo(
       'Newtouch.HIS.Base/Newtouch.HIS.Base.Infrastructure/Domain/Entity/Settlement/SysWardEntity.cs',

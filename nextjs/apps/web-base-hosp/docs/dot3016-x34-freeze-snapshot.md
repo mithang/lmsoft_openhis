@@ -62,3 +62,11 @@ HO71 không đụng, chỉ `nextjs/apps/web-base-hosp`.
   freeze.
 - X-34 giữ PARTIAL 460/461; chốt 461/461 chỉ sau xóa +
   verify hậu-xóa do parent.
+
+## Đính chính dot-3021 (freeze 39 hậu-xóa)
+
+Residual "còn 39 parity-read base-web/pds" ở trên đã đóng
+tại base `3345d69db` hậu-xóa: 39 file rewrite sang snapshot
+này, derived parity-read 0, unit 39/39 PASS ENOENT=0,
+evaluator G1-freeze PASS. Manifest 115 giữ archive lịch sử.
+Chi tiết `docs/dot3021-x34-freeze39-postdelete.md`.

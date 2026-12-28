@@ -33,7 +33,7 @@ const count = (src: string, lit: string) => src.split(lit).length - 1;
 describe('dot-1955 PDS residual nhãn/placeholder đúng gốc', () => {
   it('gốc: SysMedicineStorageIOMode, PharmacyDepartment/Form, SysMedicineClassification/Usage, SysMedicineAdd', () => {
     const io = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/PharmacyDrugStorage/Views/SysMedicineStorageIOMode/Index.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Areas/PharmacyDrugStorage/Views/SysMedicineStorageIOMode/Index.cshtml',
     );
     expect(io).toContain(
       '<input id="txt_keyword" type="text" class="form-control" placeholder="Tên/Mã" style="width: 200px;">',
@@ -56,12 +56,12 @@ describe('dot-1955 PDS residual nhãn/placeholder đúng gốc', () => {
     );
 
     const cls = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/PharmacyDrugStorage/Views/SysMedicineClassification/Index.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Areas/PharmacyDrugStorage/Views/SysMedicineClassification/Index.cshtml',
     );
     expect(cls).toContain("{ label: 'Mã đầu chữ', name: 'py', width: 100, align: 'left' }");
 
     const usage = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/PharmacyDrugStorage/Views/SysMedicineUsage/Index.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Areas/PharmacyDrugStorage/Views/SysMedicineUsage/Index.cshtml',
     );
     expect(usage).toContain('{ label: "Pinyin", name: "py", width: 100, align: "center" }');
     expect(usage).toContain('{ label: "Loại thuốc", name: "yplx", width: 100, align: "center"');

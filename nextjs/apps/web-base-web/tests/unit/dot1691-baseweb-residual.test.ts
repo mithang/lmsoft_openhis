@@ -7,7 +7,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const repo = join(root, '../../..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 const readRepo = (p: string) => readFileSync(join(repo, p), 'utf8');
-const views = 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/';
+const views = 'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/';
 
 /**
  * dot-1691 — (1) fix-forward verify dot-1678 CONDITIONAL: test cũ

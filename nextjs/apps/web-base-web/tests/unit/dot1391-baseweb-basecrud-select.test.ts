@@ -68,11 +68,11 @@ describe('dot-1391 dang-bao-che SubmitUsage gửi jxCode thật', () => {
 
   it('gốc mở CorrelationUsage bằng jxCode, không phải jxId', () => {
     const index = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/PharmacyDrugStorage/Views/SysMedicineFormulation/Index.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Areas/PharmacyDrugStorage/Views/SysMedicineFormulation/Index.cshtml',
     );
     expect(index).toContain('jqGridRowValue().jxCode');
     const view = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/PharmacyDrugStorage/Views/SysMedicineFormulation/CorrelationUsage.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Areas/PharmacyDrugStorage/Views/SysMedicineFormulation/CorrelationUsage.cshtml',
     );
     expect(view).toContain('submitUsage?jxCode=" + keyValue');
   });
