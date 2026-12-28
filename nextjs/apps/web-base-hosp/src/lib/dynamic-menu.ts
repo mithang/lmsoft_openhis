@@ -266,35 +266,64 @@ const MENU_LABEL_BY_KEY: Readonly<Record<string, string>> = (() => {
       dict[menuLabelKey(managed)] = managed;
     }
   }
-  // Nhóm + bí danh quan sát từ Sys_Module/demo/web-checker.
-  // dot-3048 (pilot vòng 75), khôi phục ở dot-3053 sau khi union
-  // merge làm rơi: khóa tra cứu suy từ chính nhãn có dấu bằng
-  // menuLabelKey thay vì viết khóa không dấu trong mã — khóa không
-  // dấu viết thẳng làm scanner tiếng Việt có dấu (dot3027/dot3033)
-  // đỏ và dễ lệch khóa/nhãn. Cặp [nguồn khóa, nhãn] khi tên gốc
-  // trong DB khác nhãn chuẩn hiển thị (Khu phòng; nhóm Id='1111'
-  // dot-3050 giữ nguyên 3 cụm ngữ nghĩa, chỉ thêm dấu + gạch nối).
-  const aliases: Array<string | readonly [string, string]> = [
-    'Menu hệ thống', 'Quản lý hệ thống', 'Hệ thống', 'Tổ chức',
-    'Từ điển', 'Dữ liệu cơ bản', 'Quản lý dữ liệu cơ bản',
-    'Thanh toán', 'Quản lý thanh toán', 'Phục hồi', 'Sản phẩm',
-    'Dược', 'Quản lý dược', 'Tổng quan', 'Trang tổng quan',
-    'Thông báo', 'Giới thiệu', 'Chọn cơ sở', 'Quản trị viên',
-    'Quản trị', 'Người dùng', 'Menu', 'Ứng dụng', 'Tổ hợp',
-    'Dự án', 'Khoa / Phòng',
-    ['Khu phòng', 'Khu / Buồng bệnh'], 'Khu / Buồng bệnh',
-    'Thuốc', 'Phân loại bảo hiểm nông nghiệp',
-    'Dữ liệu bảo hiểm y tế', 'Cơ sở bảo hiểm y tế',
-    'Quản lý người dùng', 'Quản lý menu', 'Quản lý ứng dụng',
-    'Quản lý tổ hợp', 'Quản lý dự án', 'Quản lý thuốc',
-    'Quản lý khoa / phòng', 'Quản lý nhân viên',
-    'Quản lý chức vụ', 'Quản lý phân quyền',
-    ['Nhà thuốc Thuốc Bảo trì', 'Nhà thuốc - Thuốc - Bảo trì'],
-    'Báo cáo', 'Tư vấn', 'Hội chẩn', 'Đăng ký', 'Cấu hình',
+  // dot-3055: bí danh viết có dấu và suy khóa tra cứu bằng
+  // menuLabelKey(alias) — bản hợp nhất trước ghi khóa không
+  // dấu trần, làm khóa kiểm thử tiếng Việt dot-3027/dot-3033/
+  // dot-3048 đỏ dù khóa tra cứu không hiển thị. Hành vi giữ
+  // nguyên: cùng khóa suy ra, cùng nhãn hiển thị.
+  const aliases: ReadonlyArray<readonly [string, string]> = [
+    ['Menu hệ thống', 'Menu hệ thống'],
+    ['Quản lý hệ thống', 'Quản lý hệ thống'],
+    ['Hệ thống', 'Hệ thống'],
+    ['Tổ chức', 'Tổ chức'],
+    ['Từ điển', 'Từ điển'],
+    ['Dữ liệu cơ bản', 'Dữ liệu cơ bản'],
+    ['Quản lý dữ liệu cơ bản', 'Quản lý dữ liệu cơ bản'],
+    ['Thanh toán', 'Thanh toán'],
+    ['Quản lý thanh toán', 'Quản lý thanh toán'],
+    ['Phục hồi', 'Phục hồi'],
+    ['Sản phẩm', 'Sản phẩm'],
+    ['Dược', 'Dược'],
+    ['Quản lý dược', 'Quản lý dược'],
+    ['Tổng quan', 'Tổng quan'],
+    ['Trang tổng quan', 'Trang tổng quan'],
+    ['Thông báo', 'Thông báo'],
+    ['Giới thiệu', 'Giới thiệu'],
+    ['Chọn cơ sở', 'Chọn cơ sở'],
+    ['Quản trị viên', 'Quản trị viên'],
+    ['Quản trị', 'Quản trị'],
+    ['Người dùng', 'Người dùng'],
+    ['Menu', 'Menu'],
+    ['Ứng dụng', 'Ứng dụng'],
+    ['Tổ hợp', 'Tổ hợp'],
+    ['Dự án', 'Dự án'],
+    ['Khoa / Phòng', 'Khoa / Phòng'],
+    ['Khu phòng', 'Khu / Buồng bệnh'],
+    ['Khu / Buồng bệnh', 'Khu / Buồng bệnh'],
+    ['Thuốc', 'Thuốc'],
+    ['Phân loại bảo hiểm nông nghiệp', 'Phân loại bảo hiểm nông nghiệp'],
+    ['Dữ liệu bảo hiểm y tế', 'Dữ liệu bảo hiểm y tế'],
+    ['Cơ sở bảo hiểm y tế', 'Cơ sở bảo hiểm y tế'],
+    ['Quản lý người dùng', 'Quản lý người dùng'],
+    ['Quản lý menu', 'Quản lý menu'],
+    ['Quản lý ứng dụng', 'Quản lý ứng dụng'],
+    ['Quản lý tổ hợp', 'Quản lý tổ hợp'],
+    ['Quản lý dự án', 'Quản lý dự án'],
+    ['Quản lý thuốc', 'Quản lý thuốc'],
+    ['Quản lý khoa / phòng', 'Quản lý khoa / phòng'],
+    ['Quản lý nhân viên', 'Quản lý nhân viên'],
+    ['Quản lý chức vụ', 'Quản lý chức vụ'],
+    ['Quản lý phân quyền', 'Quản lý phân quyền'],
+    // Nhóm Sys_Module 1111 (dot-3050): giữ 3 cụm ngữ nghĩa gốc.
+    ['Nhà thuốc thuốc bảo trì', 'Nhà thuốc - Thuốc - Bảo trì'],
+    ['Báo cáo', 'Báo cáo'],
+    ['Tư vấn', 'Tư vấn'],
+    ['Hội chẩn', 'Hội chẩn'],
+    ['Đăng ký', 'Đăng ký'],
+    ['Cấu hình', 'Cấu hình'],
   ];
-  for (const alias of aliases) {
-    if (typeof alias === 'string') dict[menuLabelKey(alias)] = alias;
-    else dict[menuLabelKey(alias[0])] = alias[1];
+  for (const [alias, label] of aliases) {
+    dict[menuLabelKey(alias)] = label;
   }
   return dict;
 })();
