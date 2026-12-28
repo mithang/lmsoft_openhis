@@ -125,14 +125,20 @@ export type CatalogFallbackMode =
   | 'empty-honest'
   | 'fake-fallback';
 
-/** Chỉ lỗi tải mới fallback fake; rỗng thật không bị thay fake. */
+/**
+ * Chỉ lỗi tải mới fallback fake; rỗng thật không bị thay fake.
+ * dot-3075: notice bảng vendor vắng (BFF trả rỗng + ghi chú thay
+ * 502) cũng mở mẫu ZZFAKE gắn nhãn giả như lỗi tải — lưới thật
+ * rỗng vì thiếu DDL, không phải rỗng thật đã nạp danh mục.
+ */
 export function catalogFallbackMode(input: {
   loading: boolean;
   error: string;
   total: number | null;
+  notice?: string;
 }): CatalogFallbackMode {
   if (input.loading) return 'loading';
-  if (input.error.trim()) return 'fake-fallback';
+  if (input.error.trim() || input.notice?.trim()) return 'fake-fallback';
   // dot-2786: total lạ (NaN/âm/thập phân/vô hạn) là chưa biết,
   // không được trình thành rỗng thật hay dữ liệu thật.
   if (

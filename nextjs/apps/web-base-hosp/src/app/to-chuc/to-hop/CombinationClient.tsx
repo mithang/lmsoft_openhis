@@ -51,7 +51,10 @@ const btnCls =
 const btnGhostCls =
   'inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50';
 
-async function bffGet(action: string, params: Record<string, string>): Promise<unknown> {
+async function bffGet(
+  action: string,
+  params: Record<string, string>,
+): Promise<{ data: unknown; notice: string }> {
   const qs = new URLSearchParams({ action, ...params });
   const res = await fetch(`/api/base?${qs.toString()}`, {
     headers: { accept: 'application/json' },
@@ -60,6 +63,7 @@ async function bffGet(action: string, params: Record<string, string>): Promise<u
     ok?: boolean;
     data?: unknown;
     error?: string;
+    notice?: string;
   } | null;
   if (!res.ok || json?.ok !== true)
     throw new Error(
@@ -67,7 +71,12 @@ async function bffGet(action: string, params: Record<string, string>): Promise<u
         ? json.error.trim()
         : `Lỗi ${res.status}`,
     );
-  return json.data;
+  // dot-3075: BFF trả rỗng + notice khi bảng vendor BHYT vắng
+  // (thay 502) — UI hiện ghi chú, không trình rỗng như dữ liệu thật.
+  return {
+    data: json.data,
+    notice: typeof json.notice === 'string' ? json.notice.trim() : '',
+  };
 }
 
 function Grid({
@@ -297,6 +306,8 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
   const [sysPage, setSysPage] = useState(1);
   const [sysLoading, setSysLoading] = useState(true);
   const [sysError, setSysError] = useState('');
+  // dot-3075: ghi chú bảng vendor vắng (rỗng + notice từ BFF).
+  const [sysNotice, setSysNotice] = useState('');
   const [gjybdm, setGjybdm] = useState('');
   const [pzwh, setPzwh] = useState('');
   const [ypmc, setYpmc] = useState('');
@@ -305,6 +316,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
   const [ybLoading, setYbLoading] = useState(false);
   const [ybSearched, setYbSearched] = useState(false);
   const [ybError, setYbError] = useState('');
+  const [ybNotice, setYbNotice] = useState('');
   const sysSeq = useRef(0);
   const ybSeq = useRef(0);
   // dot-2705 (X-21): dòng hệ thống đã chọn (pressed + announcer tới
@@ -332,13 +344,14 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
       setSelectedSysLabel('');
       setSysLoading(true);
       setSysError('');
+      setSysNotice('');
       setSysTotal(null); // dot-2644: không giữ tổng của lọc/trang trước
       try {
         // dot-2648 (X-36): trang vượt cuối khi dữ liệu thu hẹp ->
         // kẹp về trang cuối thật + tải lại, không "Trang 2/1" giả.
         let wanted = page;
         for (;;) {
-          const data = await bffGet(
+          const { data, notice } = await bffGet(
             tab.systemAction,
             combinationSystemParams(tab, { keyword: kw, type: tp, page: wanted, rows: tab.pageSize }),
           );
@@ -351,6 +364,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
           }
           setSysRows(norm.rows);
           setSysTotal(norm.total);
+          setSysNotice(notice);
           setSysPage(wanted);
           break;
         }
@@ -358,6 +372,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
         if (seq !== sysSeq.current) return;
         setSysError(friendlyErrorMessage(e, 'Không tải được dữ liệu hệ thống'));
         setSysRows([]);
+        setSysNotice('');
         setSysTotal(null); // dot-2644: lỗi tải không phải Tổng 0
       } finally {
         if (seq === sysSeq.current) setSysLoading(false);
@@ -373,15 +388,21 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
       setYbSearched(true);
       setYbLoading(true);
       setYbError('');
+      setYbNotice('');
       setYbRows([]); // dot-2657 X-36: xóa kết quả BHYT của lọc cũ
       try {
-        const data = await bffGet(tab.ybAction, combinationYbParams(tab, filters));
+        const { data, notice } = await bffGet(
+          tab.ybAction,
+          combinationYbParams(tab, filters),
+        );
         if (seq !== ybSeq.current) return;
         setYbRows(normalizeRows(data).rows);
+        setYbNotice(notice);
       } catch (e) {
         if (seq !== ybSeq.current) return;
         setYbError(friendlyErrorMessage(e, 'Không tải được dữ liệu BHYT'));
         setYbRows([]);
+        setYbNotice('');
       } finally {
         if (seq === ybSeq.current) setYbLoading(false);
       }
@@ -406,6 +427,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
         ybSeq.current += 1;
         setYbRows([]);
         setYbError('');
+        setYbNotice('');
         setYbLoading(false);
         setYbSearched(false);
       }
@@ -568,10 +590,23 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
           </button>
           {tab.ybAction && <span>Chọn một dòng để tra cứu BHYT tương ứng.</span>}
         </nav>
-        {/* dot-2780 A021: chỉ tab danh-muc + lỗi tải mới fallback
-            fake-fallback ZZFAKE; rỗng thật giữ thông báo trung thực. */}
+        {/* dot-3075: bảng vendor vắng -> rỗng + ghi chú thân thiện
+            thay 502 đỏ; catalog vẫn mở mẫu ZZFAKE gắn nhãn giả. */}
+        {sysNotice && !sysLoading && !sysError && (
+          <p role="note" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            {sysNotice}
+          </p>
+        )}
+        {/* dot-2780 A021: chỉ tab danh-muc + lỗi tải/ghi chú bảng
+            vắng mới fallback fake-fallback ZZFAKE; rỗng thật giữ
+            thông báo trung thực. */}
         {tab.id === 'danh-muc' &&
-          catalogFallbackMode({ loading: sysLoading, error: sysError, total: sysTotal }) ===
+          catalogFallbackMode({
+            loading: sysLoading,
+            error: sysError,
+            total: sysTotal,
+            notice: sysNotice,
+          }) ===
             'fake-fallback' && (
               // dot-2786: remount theo type/keyword để selected mẫu
               // cũ không stale khi lọc đổi (detail của dòng đã bị lọc ra).
@@ -582,7 +617,12 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
               />
             )}
         {tab.id === 'danh-muc' &&
-          catalogFallbackMode({ loading: sysLoading, error: sysError, total: sysTotal }) ===
+          catalogFallbackMode({
+            loading: sysLoading,
+            error: sysError,
+            total: sysTotal,
+            notice: sysNotice,
+          }) ===
             'empty-honest' && (
             <p role="note" className="rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-700">
               Danh mục thật hiện 0 dòng cho loại/từ khóa này — giữ rỗng trung thực, không
@@ -696,6 +736,11 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
             }
             caption={tab.ybTitle ?? tab.systemTitle}
           />
+          {ybNotice && !ybLoading && !ybError && (
+            <p role="note" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              {ybNotice}
+            </p>
+          )}
           <p
             className="text-sm text-slate-600"
             data-testid="combination-yb-count"
