@@ -147,3 +147,93 @@ bật cờ tường minh).
 Residual: URL production + `/Login/UALogin` + freeze parity test +
 launcher API stale net6.0 vẫn là việc parent trước lệnh xóa; slice
 này không đóng X-34.
+
+## Verify lại vòng 172 (dot-2992, base V2.2 `3211aeb54`)
+
+Ma trận **460/461 mục**, vòng **172**, X-34 vẫn PARTIAL (chưa
+đóng, delta 0 mục). Slice này chỉ verify freeze/menu DB gate,
+không ghi DB, không xóa MVC. Phần dưới thay thế residual cũ ở
+cuối mục "Thứ tự parent chạy": route `/Login/UALogin` đã wired
+(dot-2962/2967/2978) và repoint code SSO/tile sang Next 3533 đã
+xong r170 (dot-2975); còn lại là live-verify của parent.
+
+### Freeze manifest khớp script/docs (kiểm tĩnh tại base)
+
+- `docs/x34-freeze-manifest.json`: **153 entry** =
+  **134 parity-read + 19 comment-only**; theo app
+  web-base-hosp 114 (95 parity + 19 comment-only),
+  web-base-web 37, web-pds 2; parity direct 13 / indirect 121;
+  78 ref subpath duy nhất; 153 file duy nhất, tồn tại thật
+  153/153 trên đĩa; entries đã sort theo `file`.
+- sha256 canonical (chuỗi `file|cls|mode|refs` nối `\n`, đúng
+  công thức `freezeSummary` trong `scripts/x34-deletion-dry-run.mjs`)
+  tính lại = `514d543af761d05853accda257cd0c269832dc8fffd78fab315ede722d90383c`,
+  khớp trường `sha256` trong manifest và số ghi trong
+  `docs/x34-deletion-inventory.md` + `docs/x34-parent-verify-pack.md`
+  (Pha 1). Trường `base` giữ `986cb168e` là mốc đóng băng gốc,
+  không phải base hiện hành — lệch base này không phải drift.
+- Khóa bằng test `tests/unit/dot2992-basehosp-review172-freeze-menu-gate.test.ts`
+  (tính lại sha + breakdown + đối chiếu docs + tính chất script).
+
+### Menu DB: 0 dòng `:5233` (SELECT read-only, 2026-12-28)
+
+Chạy nguyên trạng `scripts/x34-repoint-verify.sql` qua
+`~/workspace/rs2-sql.sh` (chỉ SELECT): cả **8/8 target
+`remaining_5233 = 0`** — Base `Sys_Application.Host`,
+`Sys_Auth_App.Host`, `Sys_Auth_App.Domain`,
+`Sys_Module.UrlAddress`, `Sys_App_Modules.ModuPath`,
+`Sys_ModuleButton.UrlAddress`; Union `Sys_Module.UrlAddress`,
+`Sys_ShortcutMenu.MenuUrl`. KEEP còn nguyên: `His.NextJS`,
+`API.Manage`, `HIS.BaseAPI`, `HIS.SSO` zt=1; module Base
+`newtouch.base.web` = 1; module Union `BASE` = 13; shortcut
+Union SETT+CIS+NULL = 13.
+
+Dry-run nguyên trạng 4 script còn lại (`@Apply=0`, exit 0):
+`x34-repoint-base.sql` 7 target đều 0 dòng sẽ đổi (gồm
+`Sys_Application.Id1(optional)` = 0 vì `@RepointApp1Host=0`),
+`x34-repoint-union.sql` 3 target đều 0, 2 script rollback báo
+no-op vì chưa có `dbo.X34_Repoint_Backup`; kiểm tra sau chạy:
+backup table vẫn **absent** ở cả 2 DB — bằng chứng 0 ghi DB.
+
+### Gate criteria freeze/menu DB trước xóa MVC (rõ PASS/FAIL)
+
+Gate chỉ PASS khi **mọi** điều kiện dưới đây có bằng chứng;
+thiếu một điều kiện = FAIL, dừng, X-34 giữ PARTIAL 460/461 mục:
+
+- **G-FREEZE-1** Manifest tại hash thực thi vẫn 153 entry,
+  sha canonical khớp trường `sha256`; mọi lệch số/sha phải
+  giải thích được (test mới nhắc cây Web) và cập nhật
+  manifest + EXPECTED + docs cùng một commit — không sửa
+  riêng một phía cho khớp.
+- **G-FREEZE-2** Freeze thật đã chạy: 134 parity-read chuyển
+  fixture snapshot/bỏ assert phía gốc theo app
+  base-hosp → base-web → pds, `count-inventory.mjs` hết đọc
+  cây Web, 19 comment-only giữ nguyên.
+- **G-FREEZE-3** Thử vắng Web trong worktree dùng-một-lần của
+  parent: unit 3 app PASS, `ENOENT=0`, bằng chứng lưu theo
+  app. Chưa có bằng chứng này = chưa được xóa.
+- **G-MENU-1** Trước UPDATE: backup DB Base + Union ngoài
+  backup từng dòng; dry-run `@Apply=0` ghi lại số dòng sẽ đổi
+  từng target; `x34-repoint-verify.sql` làm mốc trước.
+- **G-MENU-2** Chỉ parent đặt `@Apply=1` (worker không ghi
+  DB); `@NextBaseUrl` là URL production Next đã quyết
+  (host/TLS/cookie), không chứa cổng cũ, kết thúc `/`;
+  `@RepointApp1Host=1` chỉ khi parent quyết tường minh đổi
+  host vendor Id=1.
+- **G-MENU-3** Sau UPDATE: verify 8/8 `remaining_5233=0`,
+  KEEP (His.NextJS/API.Manage/HIS.BaseAPI/HIS.SSO,
+  `newtouch.base.web`=1, BASE=13, shortcut=13) còn nguyên;
+  chạy lại repoint `@Apply=1` update 0 dòng (idempotent).
+  Trên DB demo hiện tại cả 8 target đã 0 nên repoint là
+  no-op có chứng minh; DB thật/production vẫn phải qua đủ
+  G-MENU-1..3 vì dữ liệu có thể còn host cổng cũ.
+- **G-MENU-4** Rollback sẵn sàng trước khi xóa: revert commit
+  xóa + `x34-repoint-*-rollback.sql` (`@Apply=1`) khôi phục
+  OldValue từ `dbo.X34_Repoint_Backup` (giữ backup table tới
+  hết thời gian theo dõi) + khôi phục host config/tile từ git.
+
+Residual sau vòng 172: freeze thật (G-FREEZE-2/3), URL
+production Next, live-verify tile/UALogin sau repoint, và các
+gate còn lại trong `docs/dot2990-x34-gate-recount-r171.md`
+(GATE-3..7) vẫn là việc parent trước lệnh xóa; slice này
+không đóng X-34, ma trận giữ 460/461 mục.
