@@ -293,8 +293,28 @@ export async function clearSsoMustChangePassword(
   }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
   const operator = parsed as Record<string, unknown>;
-  if (operator['MustChangePassword'] !== true) return false;
-  const next = JSON.stringify({ ...operator, MustChangePassword: false });
+  // dot-2986 (r171 residual): normalizeOperator dot2976 bind field
+  // case-variant như Newtonsoft gốc, nhưng hàm này trước đây chỉ
+  // đọc/ghi khóa PascalCase — payload mustchangepassword:true
+  // không được xóa cờ (phiên hạn chế hồi sinh sau đổi mật khẩu),
+  // trùng hai case cùng true bị ghi false một khóa để lại true
+  // khóa kia làm normalizeOperator reject cả operator. Chỉ xóa
+  // khi MỌI khóa fold trùng đều đúng true (xóa hết variant, ghi
+  // canonical false); giá trị lệch nhau/sai kiểu/thiếu cờ giữ
+  // nguyên fail-closed như normalizeOperator, không tự sửa payload
+  // mơ hồ thành operator hợp lệ.
+  const flagKeys = Object.keys(operator).filter(
+    (key) => foldUaCaseKey(key) === 'mustchangepassword',
+  );
+  if (
+    flagKeys.length === 0 ||
+    !flagKeys.every((key) => operator[key] === true)
+  ) {
+    return false;
+  }
+  const cleaned: Record<string, unknown> = { ...operator };
+  for (const key of flagKeys) delete cleaned[key];
+  const next = JSON.stringify({ ...cleaned, MustChangePassword: false });
   try {
     const result = await withTimeout(
       redis.eval(

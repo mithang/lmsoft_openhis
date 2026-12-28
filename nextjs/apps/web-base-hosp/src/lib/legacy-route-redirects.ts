@@ -441,82 +441,14 @@ export function resolveUaLoginTarget(
   returnUrl: string | null | undefined,
 ): string {
   if (!returnUrl) return '/';
+  // dot-2986: resolveAdoptTarget nay tự cắt access_token mọi
+  // case/fold/encoded ở query/fragment/';'/matrix-param (trước
+  // đây logic cắt nằm riêng ở đây cho returnUrl dot2967/2976,
+  // đích adopt/login thường vẫn lọt token) — không cắt lần hai.
   const local = resolveAdoptTarget(returnUrl);
   if (local === '/') return '/';
   const path = local.split(/[?#]/)[0];
   const legacy = resolveLegacyRedirect(path, 'GET');
   if (legacy) return legacy;
-  try {
-    const url = new URL(local, 'http://local.invalid');
-    // dot-2967: cắt access_token MỌI hoa/thường của khóa — trước
-    // đây ?Access_Token=GUID trong returnUrl lọt nguyên vào đích
-    // (Location/next/history) vì delete chỉ khớp exact.
-    // dot-2976: cắt cả cặp ngăn bằng ';' trong query và cặp trong
-    // fragment (#Access_Token=…, #phan?ACCESS_TOKEN=…) — token ở
-    // các vị trí đó vẫn vào Location/history như query thường.
-    // Cắt trên chuỗi thô để giữ nguyên mã hoá của tham số còn lại.
-    const query = stripAccessTokenParams(url.search.replace(/^\?/, ''));
-    const hash = stripAccessTokenFromHash(url.hash.replace(/^#/, ''));
-    if (!query.changed && !hash.changed) return local;
-    return (
-      `${url.pathname}${query.value ? `?${query.value}` : ''}` +
-      `${hash.value ? `#${hash.value}` : ''}`
-    );
-  } catch {
-    return '/';
-  }
-}
-
-/** Khóa thô của một cặp k=v có phải access_token (mọi case/fold)? */
-function isAccessTokenPair(pair: string): boolean {
-  const eq = pair.indexOf('=');
-  const rawKey = eq === -1 ? pair : pair.slice(0, eq);
-  let key = rawKey;
-  try {
-    key = decodeURIComponent(rawKey);
-  } catch {
-    // Khóa hỏng mã hoá không phải access_token hợp lệ; giữ nguyên.
-  }
-  return foldUaCaseKey(key) === 'access_token';
-}
-
-/** Bỏ cặp access_token khỏi chuỗi tham số ngăn '&' (và ';' trong cặp). */
-function stripAccessTokenParams(raw: string): {
-  value: string;
-  changed: boolean;
-} {
-  if (!raw) return { value: raw, changed: false };
-  let changed = false;
-  const pairs: string[] = [];
-  for (const pair of raw.split('&')) {
-    const kept = pair.split(';').filter((sub) => {
-      if (isAccessTokenPair(sub)) {
-        changed = true;
-        return false;
-      }
-      return sub !== '';
-    });
-    if (kept.length > 0) pairs.push(kept.join(';'));
-  }
-  return { value: pairs.join('&'), changed };
-}
-
-/** Bỏ access_token khỏi fragment dạng k=v hoặc prefix?k=v. */
-function stripAccessTokenFromHash(raw: string): {
-  value: string;
-  changed: boolean;
-} {
-  if (!raw) return { value: raw, changed: false };
-  const q = raw.indexOf('?');
-  if (q !== -1) {
-    const params = stripAccessTokenParams(raw.slice(q + 1));
-    if (!params.changed) return { value: raw, changed: false };
-    const prefix = raw.slice(0, q);
-    return {
-      value: params.value ? `${prefix}?${params.value}` : prefix,
-      changed: true,
-    };
-  }
-  if (!raw.includes('=')) return { value: raw, changed: false };
-  return stripAccessTokenParams(raw);
+  return local;
 }
