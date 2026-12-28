@@ -93,20 +93,26 @@ describe('dot-3050 asset public cho khách (không rewrite về /login)', () => 
   });
 
   it.each(['/ICON.SVG', '/icon.svg.evil', '/manifest.webmanifest.bak', '/favicon.ico.evil'])(
-    'biến thể lạ %s của khách: fail-closed rewrite /login (không mở prefix)',
+    'biến thể lạ %s của khách: fail-closed redirect /login qua handler (dot-3054, không mở prefix)',
     (path) => {
       const res = middleware(req(path));
-      expect(rewriteTarget(res)).toContain('/login');
+      expect(rewriteTarget(res)).toContain('/api/legacy-redirect');
+      expect(
+        res.headers.get('x-middleware-request-x-guest-login-next'),
+      ).toBe(path);
     },
   );
 });
 
 describe('dot-3050 không mở trang trong, BFF khách vẫn 401', () => {
   it.each(['/gioi-thieu', '/forbidden', '/', '/to-chuc'])(
-    'khách GET %s: rewrite /login như cũ',
+    'khách GET %s: handler 307 /login?next (dot-3054 pilot 95, không mở trang trong)',
     (path) => {
       const res = middleware(req(path));
-      expect(rewriteTarget(res)).toContain('/login');
+      expect(rewriteTarget(res)).toContain('/api/legacy-redirect');
+      expect(
+        res.headers.get('x-middleware-request-x-guest-login-next'),
+      ).toBe(path);
       expect(res.headers.get('location')).toBeNull();
     },
   );

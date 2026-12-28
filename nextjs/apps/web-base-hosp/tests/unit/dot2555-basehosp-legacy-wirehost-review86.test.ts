@@ -89,12 +89,22 @@ describe('dot-2555 X-01: middleware rewrite nội bộ, không sinh Location', (
     expect(head.headers.get('x-middleware-rewrite')).toContain(LEGACY_REDIRECT_PATH);
   });
 
-  it('ngoài bảng mapping không rewrite handler (fail-closed như cũ)', () => {
+  it('ngoài bảng mapping: khách chỉ qua handler ở nhánh khách 307 /login (dot-3054), không đích legacy', () => {
     for (const path of ['/SysMedicine/Form', '/Demo/Index', '/User/SubmitForm']) {
       const res = mw(path);
-      expect(res.headers.get('x-middleware-rewrite') ?? '', path).not.toContain(
+      expect(res.headers.get('x-middleware-rewrite') ?? '', path).toContain(
         LEGACY_REDIRECT_PATH,
       );
+      // Nhánh khách: x-legacy-path rỗng tường minh, đích gốc ở
+      // x-guest-login-next — handler không cấp đích legacy nào.
+      expect(
+        res.headers.get(`x-middleware-request-${LEGACY_REDIRECT_HEADER}`),
+        path,
+      ).toBe('');
+      expect(
+        res.headers.get('x-middleware-request-x-guest-login-next'),
+        path,
+      ).toBe(path);
       expect(res.headers.get('location'), path).toBeNull();
     }
   });

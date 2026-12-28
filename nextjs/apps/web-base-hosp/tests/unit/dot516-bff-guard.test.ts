@@ -160,9 +160,10 @@ describe('dot516 middleware lớp 1', () => {
     expect(body.ok).toBe(false);
   });
 
-  it('page không session, không cookie SSO -> rewrite /login', () => {
+  it('page không session, không cookie SSO -> handler 307 /login?next (dot-3054 pilot 95)', () => {
     const res = middleware(new NextRequest('http://127.0.0.1:3533/to-chuc'));
-    expect(res.headers.get('x-middleware-rewrite')).toContain('/login');
+    expect(res.headers.get('x-middleware-rewrite')).toContain('/api/legacy-redirect');
+    expect(res.headers.get('x-middleware-request-x-guest-login-next')).toBe('/to-chuc');
   });
 
   it('page không session nhưng có cookie SSO -> rewrite sso-adopt kèm next', () => {

@@ -142,9 +142,15 @@ describe('dot-2561 X-01: rewrite nội bộ không phụ thuộc forwarded-proto
         url: `${HTTPS_STANDALONE}${path}`,
         headers: { 'x-forwarded-proto': 'https' },
       });
-      expect(res.headers.get('x-middleware-rewrite') ?? '', path).not.toContain(
-        LEGACY_REDIRECT_PATH,
+      // dot-3054: khách ngoài bảng qua handler ở nhánh khách (307
+      // /login?next) — rewrite nội bộ vẫn ép http, không đích legacy.
+      expect(res.headers.get('x-middleware-rewrite') ?? '', path).toBe(
+        `http://localhost:3533${LEGACY_REDIRECT_PATH}`,
       );
+      expect(
+        res.headers.get('x-middleware-request-x-guest-login-next'),
+        path,
+      ).toBe(path);
     }
   });
 });

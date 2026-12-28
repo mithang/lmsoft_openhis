@@ -79,11 +79,12 @@ describe('dot2535 /forbidden trả 403 thật', () => {
     expect(s).not.toContain('>Forbidden<');
   });
 
-  it('không phá session/adopt: middleware không exempt /forbidden, vẫn sso-adopt + rewrite /login', () => {
+  it('không phá session/adopt: middleware không exempt /forbidden, vẫn sso-adopt + khách redirect /login qua handler (dot-3054)', () => {
     const s = read(MW);
     expect(s).not.toContain("pathname === '/forbidden'");
     expect(s).toContain('/api/auth/sso-adopt');
-    expect(s).toContain("new URL('/login'");
+    expect(s).toContain('GUEST_LOGIN_NEXT_HEADER');
+    expect(s).toContain('internalRewrite(req, LEGACY_REDIRECT_PATH');
     const notice = read('src/lib/notice-client.ts');
     expect(notice).toContain("status === 403 ? '/forbidden'");
   });
