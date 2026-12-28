@@ -136,6 +136,23 @@ needle/EXPECTED dry-run sang trạng thái sau repoint
 test mobile + `nginx -t` conf mẫu. **KHÔNG xóa gì**;
 X-34 giữ PARTIAL, không tự promote.
 
+## Ra r173 (dot-3000) — REPOINT mobile/nginx da thuc thi
+
+Base V2.2 `56b6f4ed8`, 460/461 muc, chi con X-34 PARTIAL,
+vong 173. REPOINT mobile/nginx da thuc thi that (khong xoa
+MVC): `dotNetPort` trong mobile `lib/modules.ts` thanh
+optional, module base go gia tri cong Web MVC cu + comment
+(giu `apiPort: 5333`), test modules khoa base
+`dotNetPort` undefined + api 5333, 8 module khac giu nguyen
+cong, `proxy/nginx.conf` bo comment cong cu (upstream that
+3000/5208/5220 giu nguyen, 0 upstream/location tro cong cu).
+Lock: `tests/unit/dot3000-*.test.ts` FAIL-on-base 4/4 truoc
+khi sua. Residual cho parent cung merge: cap nhat needle/
+EXPECTED dry-run R3/R4 sang trang thai sau repoint
+(fail-closed quay lai cong cu) roi `--check` exit 0 — slice
+nay khong dung dry-run/evaluator/freeze/launcher. X-34 giu
+PARTIAL, khong tu promote, khong xoa MVC.
+
 ## Quy trình 6 bước (senior tự approve)
 
 1. **Planning** — kiểm kê lại tại `92bb3d169`: cây project/solution/

@@ -26,8 +26,12 @@ export interface FeatureModule {
   id: string;
   name: string;
   shortName: string;
-  /** Port web .NET gốc (để đối chiếu với plan §2). */
-  dotNetPort: number;
+  /**
+   * Port web .NET gốc (để đối chiếu với plan §2). Optional: module
+   * nào Web MVC đã được Next.js thay thế (Base HOSP, X-34 r173)
+   * thì bỏ field này thay vì giữ cổng chết.
+   */
+  dotNetPort?: number;
   /** Port API .NET riêng của portal (nếu có). */
   apiPort: number;
   status: ModuleStatus;

@@ -1,5 +1,5 @@
 /**
- * Shell module Base — Quản trị nền tảng (Base HOSP 5233 + Base Web 5238).
+ * Shell module Base — Quản trị nền tảng (Base HOSP Next.js web-base-hosp + Base Web 5238).
  * Trạng thái: SHELL — chỉ có mô tả + lý do chặn, chưa có dữ liệu nghiệp vụ thật.
  * Dữ liệu quản trị (tổ chức, khoa/phòng, người dùng, menu theo vai trò) đều cần
  * JWT BaseAPI (OrgList, GetsysDepartList, GetSysUserPage, GetMenuList → 401
@@ -11,7 +11,6 @@ export const baseModule: FeatureModule = {
   id: 'base',
   name: 'Quản trị nền tảng (Base)',
   shortName: 'Base',
-  dotNetPort: 5233,
   apiPort: 5333,
   status: 'SHELL',
   blockedKind: 'BLOCKED-MOBILE-TOKEN',
