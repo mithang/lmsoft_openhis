@@ -40,6 +40,16 @@ import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2741 X-36
  * handler selectDept/openExpert/openNormal guard savingRef —
  * mở panel khoa khác giữa submit trước đây bị completion đóng
  * panel mới + ghi đè selectedDept/rooms về khoa cũ.
+ * dot-2964 (review168 slice5): id/data-testid nút dòng theo mã
+ * khoa (không theo chỉ số dòng — tìm khoa khi panel mở làm id
+ * cũ trỏ sang khoa khác, đóng panel trả focus sai khoa; mẫu
+ * CatalogClient select-${code}/UsersClient row-${account}),
+ * checkbox data-testid theo gh, panel submit/đóng/tải lại
+ * data-testid duy nhất để web-checker locate strict-mode
+ * visible-only không tag DOM (residual probe r167); đóng panel
+ * opener đã bị lọc khỏi lưới thì fallback focus board khoa
+ * thay vì rơi BODY; 3 nút Tải lại khoa/chuyên gia/thường khóa
+ * khi saving như dot-2959. Bảng khoa chỉ render 1 bản.
  */
 
 const browserFetch: ConsultFetch = (input, init) => fetch(input, init);
@@ -114,9 +124,14 @@ export function ConsultClient() {
   function closePanel() {
     const openerId = panelOpenerRef.current;
     setPanel({ kind: 'none' });
-    if (openerId) {
-      requestAnimationFrame(() => document.getElementById(openerId)?.focus());
-    }
+    // dot-2964: opener có thể đã bị lọc khỏi lưới khoa khi tìm
+    // kiếm lúc panel đang mở — fallback board khoa (tabIndex
+    // -1, luôn mounted) thay vì focus rơi BODY.
+    requestAnimationFrame(() => {
+      const opener = openerId ? document.getElementById(openerId) : null;
+      if (opener) opener.focus();
+      else document.getElementById('consult-dept-panel')?.focus();
+    });
   }
   // dot-2752 (review137 X-21): nút Tìm disabled={deptLoading}
   // và nút Tải lại unmount cùng nhánh lỗi làm focus rơi BODY,
@@ -512,8 +527,10 @@ export function ConsultClient() {
               <button
                 type="button"
                 id="consult-dept-retry-btn"
+                data-testid="consult-dept-retry"
                 aria-controls="consult-dept-panel"
                 className={`${btnGhostCls} mt-2`}
+                disabled={saving}
                 onClick={() => {
                   deptFocusRef.current = { id: 'consult-dept-retry-btn', fallbackId: 'consult-dept-search-btn' };
                   void loadDepts(keyword);
@@ -535,7 +552,7 @@ export function ConsultClient() {
                   </tr>
                 </thead>
                 <tbody>
-                  {(depts ?? []).map((dept, deptIdx) => (
+                  {(depts ?? []).map((dept) => (
                     <tr
                       key={dept.code}
                       className={`border-b border-slate-100 ${selectedDept?.code === dept.code ? 'bg-teal-50' : ''}`}
@@ -543,6 +560,7 @@ export function ConsultClient() {
                       <td className={tdCls}>
                         <button
                           type="button"
+                          data-testid={`consult-dept-select-${dept.code}`}
                           className="inline-flex min-h-[44px] min-w-[44px] items-center font-medium text-teal-800 underline disabled:opacity-50"
                           disabled={saving}
                           onClick={() => selectDept(dept)}
@@ -558,25 +576,27 @@ export function ConsultClient() {
                         <span className="flex flex-wrap gap-2">
                           <button
                             type="button"
-                            id={`consult-expert-btn-${deptIdx}`}
+                            id={`consult-expert-btn-${dept.code}`}
+                            data-testid={`consult-expert-open-${dept.code}`}
                             className={btnGhostCls}
                             disabled={saving}
                             aria-label={`Tạo phòng khám chuyên gia cho khoa ${dept.name || dept.code}`}
                             aria-expanded={panel.kind === 'expert' && panel.dept.code === dept.code}
                             aria-controls={panel.kind === 'expert' && panel.dept.code === dept.code ? 'consult-expert-panel' : undefined}
-                            onClick={() => void openExpert(dept, `consult-expert-btn-${deptIdx}`)}
+                            onClick={() => void openExpert(dept, `consult-expert-btn-${dept.code}`)}
                           >
                             Phòng khám chuyên gia
                           </button>
                           <button
                             type="button"
-                            id={`consult-normal-btn-${deptIdx}`}
+                            id={`consult-normal-btn-${dept.code}`}
+                            data-testid={`consult-normal-open-${dept.code}`}
                             className={btnGhostCls}
                             disabled={saving}
                             aria-label={`Tạo phòng khám thường cho khoa ${dept.name || dept.code}`}
                             aria-expanded={panel.kind === 'normal' && panel.dept.code === dept.code}
                             aria-controls={panel.kind === 'normal' && panel.dept.code === dept.code ? 'consult-normal-panel' : undefined}
-                            onClick={() => void openNormal(dept, `consult-normal-btn-${deptIdx}`)}
+                            onClick={() => void openNormal(dept, `consult-normal-btn-${dept.code}`)}
                           >
                             Phòng khám thường
                           </button>
@@ -621,6 +641,7 @@ export function ConsultClient() {
               <button
                 type="button"
                 id="consult-room-retry-btn"
+                data-testid="consult-room-retry"
                 aria-controls="consult-room-panel"
                 className={`${btnGhostCls} mt-2`}
                 disabled={saving}
@@ -689,8 +710,10 @@ export function ConsultClient() {
               <button
                 type="button"
                 id="consult-expert-retry-btn"
+                data-testid="consult-expert-retry"
                 aria-controls="consult-expert-panel"
                 className={`${btnGhostCls} mt-2`}
+                disabled={saving}
                 onClick={() => {
                   expertFocusRef.current = { id: 'consult-expert-retry-btn', fallbackId: 'consult-expert-panel' };
                   void openExpert(panel.dept);
@@ -723,6 +746,7 @@ export function ConsultClient() {
                         <input
                           type="checkbox"
                           data-consult-expert-check=""
+                          data-testid={`consult-expert-check-${expert.gh}`}
                           aria-invalid={expertPickError ? true : undefined}
                           aria-describedby={expertPickError ? 'consult-expert-pick-error' : undefined}
                           className="h-11 w-11 shrink-0 p-2.5 accent-teal-700"
@@ -756,6 +780,7 @@ export function ConsultClient() {
             <button
               type="button"
               id="consult-expert-submit-btn"
+              data-testid="consult-expert-submit"
               className={btnCls}
               disabled={saving}
               aria-controls="consult-expert-panel"
@@ -764,7 +789,7 @@ export function ConsultClient() {
             >
               Tạo phòng khám chuyên gia
             </button>
-            <button type="button" className={btnGhostCls} disabled={saving} onClick={closePanel}>
+            <button type="button" data-testid="consult-expert-close" className={btnGhostCls} disabled={saving} onClick={closePanel}>
               Đóng
             </button>
           </div>
@@ -782,8 +807,10 @@ export function ConsultClient() {
               <button
                 type="button"
                 id="consult-normal-retry-btn"
+                data-testid="consult-normal-retry"
                 aria-controls="consult-normal-panel"
                 className={`${btnGhostCls} mt-2`}
+                disabled={saving}
                 onClick={() => {
                   normalFocusRef.current = { id: 'consult-normal-retry-btn', fallbackId: 'consult-normal-panel' };
                   void openNormal(panel.dept);
@@ -846,10 +873,10 @@ export function ConsultClient() {
                 </p>
               </div>
               <div className="flex gap-2">
-                <button type="submit" id="consult-normal-submit-btn" className={btnCls} disabled={saving}>
+                <button type="submit" id="consult-normal-submit-btn" data-testid="consult-normal-submit" className={btnCls} disabled={saving}>
                   Tạo phòng khám thường
                 </button>
-                <button type="button" className={btnGhostCls} disabled={saving} onClick={closePanel}>
+                <button type="button" data-testid="consult-normal-close" className={btnGhostCls} disabled={saving} onClick={closePanel}>
                   Đóng
                 </button>
               </div>
