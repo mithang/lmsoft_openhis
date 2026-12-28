@@ -263,7 +263,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           ))}
         </div>
         <p className="mt-3 text-sm text-slate-600">
-          Đủ 59 trang theo danh mục chức năng: <Link prefetch={false} href="/to-chuc" className="inline-flex min-h-[44px] items-center rounded-sm px-1 align-middle text-teal-800 underline hover:text-teal-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">tổ chức</Link>,{' '}
+          Đủ 69 trang (61 liên kết trong menu điều hướng) theo danh mục chức năng: <Link prefetch={false} href="/to-chuc" className="inline-flex min-h-[44px] items-center rounded-sm px-1 align-middle text-teal-800 underline hover:text-teal-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">tổ chức</Link>,{' '}
           <Link prefetch={false} href="/tu-dien" className="inline-flex min-h-[44px] items-center rounded-sm px-1 align-middle text-teal-800 underline hover:text-teal-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">từ điển</Link>,{' '}
           <Link prefetch={false} href="/du-lieu-co-ban/thuoc" className="inline-flex min-h-[44px] items-center rounded-sm px-1 align-middle text-teal-800 underline hover:text-teal-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">danh mục thuốc</Link>,{' '}
           <Link prefetch={false} href="/thanh-toan/hang-muc-phi" className="inline-flex min-h-[44px] items-center rounded-sm px-1 align-middle text-teal-800 underline hover:text-teal-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">thanh toán</Link>,{' '}
