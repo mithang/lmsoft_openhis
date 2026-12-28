@@ -136,6 +136,52 @@ needle/EXPECTED dry-run sang trạng thái sau repoint
 test mobile + `nginx -t` conf mẫu. **KHÔNG xóa gì**;
 X-34 giữ PARTIAL, không tự promote.
 
+## Gate r173 slice2 (dot-3001) — dry-run REPOINT mobile/nginx sau slice1
+
+Base V2.2 `56b6f4ed8`, 460/461 mục, chỉ X-34 PARTIAL còn
+lại, vòng 173, delta 0 mục. Quy trình 6 bước: Planning
+(r172 dot-2993 đã chốt kế hoạch atomic: mobile type
+optional + gỡ `dotNetPort` base + sửa test, bỏ 5233 khỏi
+comment nginx, cập nhật needle dry-run; vòng 173 chia
+slice1 dot-3000 thực thi mobile/nginx, slice2 dot-3001 này
+chỉ cập nhật gate) → Review (senior tự approve: gate dò
+ngữ nghĩa fail-closed thay vì needle câu chữ của slice1 —
+`mobileRepointed=1` khi `module.ts` không còn `5233` và
+còn `apiPort: 5333`; `nginxRepointed=1` khi `nginx.conf`
+không còn `5233` và còn dấu Next `3533`; needle REPOINT
+ref/plan của 2 file thành needle vắng-mặt `!5233`
+(present = file không chứa 5233, dòng vi phạm được liệt
+kê); quay lại 5233 ở bất kỳ đâu trong 2 file, kể cả
+comment lịch sử, là drift/missing `--check` exit 1; xóa
+trắng file/mất neo 5333/3533 không PASS giả) → Development
+(script dry-run + lock test dot3001 + mục này; không đụng
+mobile/nginx/evaluator/freeze/launcher/Shell) → Testing
+(detector synthetic trước/sau/quay-lại + dry-run
+`--json --check` đúng trạng thái + targeted vitest +
+eslint) → Review (đối chiếu trạng thái branch dưới) →
+Publishing (commit local chờ parent; không
+merge/push/xóa MVC/login/build, HO71 không đụng).
+**KHÔNG xóa gì**; X-34 giữ PARTIAL, không tự promote.
+
+Trạng thái hiện tại của branch slice2 (chưa merge slice1
+dot-3000): mobile `dotNetPort: 5233` + comment 5233 và
+nginx comment `Base HOSP 5233` còn nguyên tại base, nên
+dry-run `--check` **đỏ đúng thiết kế**: exit 1 với đúng 2
+drift (`mobileRepointed`/`nginxRepointed` expected 1 got
+0) + 4 missing needle `!5233` (2 ref + 2 plan), không
+drift lạ nào khác; blocker 2 in "REPOINT chưa đủ 4/4".
+Parent merge slice1 + slice2 cùng vòng 173 (slice1 gỡ
+5233 khỏi cả 2 file, giữ `apiPort: 5333` + dấu `3533`)
+thì `--check` exit 0, blocker 2 chuyển "REPOINT 4/4 đã
+xong, không còn là blocker". Nếu slice1 còn sót 5233 lịch
+sử trong comment thì gate đỏ là đúng — bỏ nốt, không nới
+needle. Plan giữ 24 entry (DELETE 8/REPOINT 4/DB-REPOINT
+2/DB-KEEP 1/KEEP 7/FREEZE 2), blocker 4, freeze 153,
+allowlist/HO71/API guard, arg lạ exit 2 nguyên. Residual
+sau REPOINT 4/4: freeze thật 134 parity-read +
+count-inventory, URL production + menu DB repoint —
+việc parent trước lệnh xóa.
+
 ## Quy trình 6 bước (senior tự approve)
 
 1. **Planning** — kiểm kê lại tại `92bb3d169`: cây project/solution/
