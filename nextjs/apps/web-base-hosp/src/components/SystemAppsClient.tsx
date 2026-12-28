@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AppTable } from '@his-next/ui-web';
 import { authTypeLabel, filterRegApps, regAppRowsState, type RegApp } from '@/lib/reg-apps';
 import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2722 X-36
+import { GridErrorState, GridLoadingState } from './DataStates'; // dot-3035
 
 /**
  * Bảng ứng dụng hệ thống chỉ-đọc — dot-123 #135 (mẫu SSO AppsClient dot-53,
@@ -93,11 +94,13 @@ export function SystemAppsClient() {
       <p className="mb-2 text-sm text-slate-600" data-testid="apps-count">{countLabel}</p>
 
       {error ? (
-        <p data-testid="apps-error" role="alert" className="text-sm text-red-700">
-          {error}
-        </p>
+        <div data-testid="apps-error">
+          <GridErrorState title="Không tải được danh sách ứng dụng hệ thống" description={error} />
+        </div>
       ) : !apps ? (
-        <p role="status" data-testid="apps-loading">Đang tải dữ liệu…</p>
+        <div data-testid="apps-loading">
+          <GridLoadingState label="Đang tải danh sách ứng dụng hệ thống…" />
+        </div>
       ) : (
         <>
       {/* dot-2712 (X-21): announcer thường trực báo đếm/chi tiết;
