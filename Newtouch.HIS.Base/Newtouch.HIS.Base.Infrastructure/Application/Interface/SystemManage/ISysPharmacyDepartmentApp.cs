@@ -14,9 +14,9 @@ namespace Newtouch.HIS.Application.Interface
         /// <param name="ypId"></param>
         /// <param name="organizeId"></param>
         /// <returns></returns>
-        // dot-247: forwardToken/forwardTokenType = token dịch vụ caller
-        // (HOSP.API) đã xác thực, chuyển tiếp sang PDS.API (xem
-        // SitePdsApiHelper.Request); null = đường mint proxy gốc (web .NET).
+        // dot-3064: forwardToken/forwardTokenType giữ cho tương thích
+        // chữ ký caller; ủy quyền nay chạy trực tiếp trong tiến trình
+        // HOSP.API 5333, không chuyển tiếp sang PDS.API 5337 nữa.
         List<SysPharmacyDepartmentVEntity> EmpowermentPharmacyDepartmentQuery(string ypId, string organizeId,
             string forwardToken = null, string forwardTokenType = null);
 

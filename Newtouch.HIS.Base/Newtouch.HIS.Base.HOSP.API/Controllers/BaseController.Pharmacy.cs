@@ -95,9 +95,9 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
                 ForceIdentity(model, r, org, keyValue.HasValue);
                 Svc<ISysMedicineDmnService>().SubmitMedicine(model, keyValue);
                 var p = PList(r, "p", "yfbmList");
-                // dot-247: chuyển tiếp token dịch vụ đã xác thực sang PDS
-                // (xem SitePdsApiHelper.Request) thay đường mint proxy cần
-                // bảng đăng ký xt_accessregistor vắng ở demo DB.
+                // dot-3064: ủy quyền ghi trực tiếp trong HOSP.API 5333
+                // (cross-DB xt_yp_bmypxx), không còn HTTP sang PDS.API
+                // 5337 đang shed; token giữ trong chữ ký tương thích.
                 var t = Svc<ISysPharmacyDepartmentApp>().SubmitEmpowermentPharmacyDepartment(
                     keyValue, P(r, "ypCode"), org, UserCode(r), p, r.Token, r.TokenType);
                 var msg = string.IsNullOrWhiteSpace(t)

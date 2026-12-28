@@ -28,7 +28,12 @@ import {
 } from './module-button-isroot-fake';
 import { resolveWebClientIp } from './client-ip';
 import { BASE_READ_ACTIONS, BASE_WRITE_ACTIONS, sanitizeBasePayload } from './base-actions';
-import { callBase, identityFromOperator, type BaseCallContext } from './base-api';
+import {
+  baseBffErrorStatus,
+  callBase,
+  identityFromOperator,
+  type BaseCallContext,
+} from './base-api';
 import { normalizePageParams } from './pagination';
 import {
   validateModuleButtonSubmit,
@@ -3027,7 +3032,9 @@ async function dispatchInner(
         resolution,
         NextResponse.json(
           { ok: false, error: friendlyErrorMessage(e, 'Không gọi được API gốc') },
-          { status: 502 },
+          // dot-3064: DeleteForm FAIL nghiệp vụ 40004 -> 400,
+          // lỗi hệ thống/mạng vẫn 502 (xem baseBffErrorStatus).
+          { status: baseBffErrorStatus(action, e) },
         ),
       ),
       staffExportCookieConsumed,
