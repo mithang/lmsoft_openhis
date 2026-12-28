@@ -357,6 +357,36 @@ export function isUaAccessTokenShape(
 }
 
 /**
+ * dot-2967 (r169 UALogin audit): model binding ASP.NET Core khớp
+ * tên query KHÔNG phân biệt hoa/thường — UALogin(string
+ * access_token, string returnUrl) gốc nhận cả ?Access_Token=…&
+ * ReturnUrl=…. Next searchParams.get khớp exact nên token hợp lệ
+ * viết khác hoa/thường bị bỏ (về login oan) và returnUrl bị mất.
+ * Helper này khớp case-insensitive như gốc, nhưng chặt hơn ở chỗ
+ * trùng lặp: nhiều giá trị KHÁC nhau cho cùng một tham số (kể cả
+ * khác hoa/thường của khóa) là mơ hồ -> trả '' tường minh
+ * (presented-nhưng-hỏng: token không validate/không rơi xuống
+ * cookie, returnUrl về `/`), không chọn bừa giá trị đầu như
+ * binding gốc. Vắng mặt -> null. Trùng cùng một giá trị -> giá trị đó.
+ */
+export function getUaLoginParam(
+  params: URLSearchParams,
+  name: string,
+): string | null {
+  const wanted = name.toLowerCase();
+  let found: string | null = null;
+  for (const [key, value] of params.entries()) {
+    if (key.toLowerCase() !== wanted) continue;
+    if (found === null) {
+      found = value;
+    } else if (found !== value) {
+      return '';
+    }
+  }
+  return found;
+}
+
+/**
  * Đích sau UALogin/Login-Index từ returnUrl gốc (IsLocalUrl của
  * gốc, chặt hơn ở Next): returnUrl là URL MVC cũ có mapping thì về
  * đích Next tương đương (tile SSO gửi /Home/Index -> `/`, query gốc
@@ -376,8 +406,14 @@ export function resolveUaLoginTarget(
   if (legacy) return legacy;
   try {
     const url = new URL(local, 'http://local.invalid');
-    if (!url.searchParams.has('access_token')) return local;
-    url.searchParams.delete('access_token');
+    // dot-2967: cắt access_token MỌI hoa/thường của khóa — trước
+    // đây ?Access_Token=GUID trong returnUrl lọt nguyên vào đích
+    // (Location/next/history) vì delete chỉ khớp exact.
+    const tokenKeys = [...url.searchParams.keys()].filter(
+      (key) => key.toLowerCase() === 'access_token',
+    );
+    if (tokenKeys.length === 0) return local;
+    for (const key of tokenKeys) url.searchParams.delete(key);
     const query = url.searchParams.toString();
     return `${url.pathname}${query ? `?${query}` : ''}${url.hash}`;
   } catch {

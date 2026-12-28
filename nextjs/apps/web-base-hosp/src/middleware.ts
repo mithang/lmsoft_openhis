@@ -5,6 +5,7 @@ import {
   LEGACY_REDIRECT_HEADER,
   LEGACY_REDIRECT_PATH,
   UA_LOGIN_TOKEN_HEADER,
+  getUaLoginParam,
   isUaAccessTokenShape,
   resolveLegacyLoginAction,
   resolveLegacyRedirect,
@@ -153,9 +154,12 @@ export function middleware(req: NextRequest) {
   if (legacyLogin && legacyLogin !== 'index') {
     const readMethod = req.method === 'GET' || req.method === 'HEAD';
     if (legacyLogin === 'ualogin' && readMethod) {
-      const token = req.nextUrl.searchParams.get('access_token');
+      // dot-2967: binding MVC khớp khóa query case-insensitive
+      // (Access_Token/ReturnUrl vẫn là UALogin gốc); trùng giá trị
+      // khác nhau -> '' hỏng tường minh, không chọn bừa.
+      const token = getUaLoginParam(req.nextUrl.searchParams, 'access_token');
       const target = resolveUaLoginTarget(
-        req.nextUrl.searchParams.get('returnUrl'),
+        getUaLoginParam(req.nextUrl.searchParams, 'returnUrl'),
       );
       return internalRewrite(
         req,
@@ -190,7 +194,7 @@ export function middleware(req: NextRequest) {
     // bỏ query nên đích sau đăng nhập bị mất khi xóa MVC. Có
     // returnUrl thì handler legacy trả /login?next=<đích đã map>;
     // không có thì rơi xuống 307 bảng cũ như trước.
-    const returnUrl = req.nextUrl.searchParams.get('returnUrl');
+    const returnUrl = getUaLoginParam(req.nextUrl.searchParams, 'returnUrl');
     if (
       returnUrl &&
       (req.method === 'GET' || req.method === 'HEAD')
