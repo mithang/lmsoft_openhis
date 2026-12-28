@@ -184,7 +184,7 @@ describe('dot-1726 BaseHosp uy-quyen-thuoc field dieu kien theo rel_lxcode', () 
     expect(client).toContain('submitDerived?: Record<string, string>;');
     expect(client).toContain('preloadFrom?: string;');
     expect(client).toContain('if (!fieldVisibleInForm(f, form)) continue;');
-    expect(client).toContain('.filter((f) => fieldVisibleInForm(f, form))');
+    expect(client).toContain(".filter((f) => formMode === 'details' || fieldVisibleInForm(f, form))");
     expect(client).toContain('entity[f.submitAsEntity ?? f.name] = value;');
     expect(client).toContain('if (f.submitDerived) Object.assign(entity, f.submitDerived);');
     expect(client).toContain('init[f.name] = conditionalPreloadValue(f, src);');
