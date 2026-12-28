@@ -1,13 +1,13 @@
-# X-34 — Deletion inventory Web MVC HOSP.Web (verify r167, dot-2955)
+# X-34 — Deletion inventory Web MVC HOSP.Web (verify r167, dot-2956)
 
-> Base V2.2 `839c75502` (460/461 mục, còn X-34 PARTIAL;
-> r166 tại `cb6fb5c79`, dot-2947; r165 tại `4144ac0a8`, dot-2936;
-> r164 tại `92bb3d169`, dot-2929).
+> Base V2.2 `839c75502`, ma trận **460/461 mục** (chỉ X-34
+> PARTIAL; r166 tại `cb6fb5c79`, dot-2947; r164 tại
+> `92bb3d169`, dot-2929).
 > **KHÔNG xóa gì trong slice này.** Xóa thật
 > chỉ parent thực thi khi ma trận hiệu dụng 461/461 + parent verify
 > (luật 2026-12-22). X-34 giữ PARTIAL, không tự promote.
 > Nguồn máy đọc: `scripts/x34-deletion-dry-run.mjs`
-> (`--check` / `--plan` / `--checklist` / `--freeze` / `--json`),
+> (`--check` / `--plan` / `--checklist` / `--freeze` / `--keep` / `--json`),
 > manifest đóng băng `docs/x34-freeze-manifest.json`, chi tiết lịch
 > sử r159–r163 trong `docs/test-deploy-matrix.md`.
 
@@ -219,83 +219,113 @@ rollback → xóa 309 file + 7 ref, giữ API/AppId/Next → verify
 hậu-xóa build/probe/grep → ZZFAKE=0 + rollback), xong mới
 chốt 461/461. Worker không tự xóa, X-34 giữ PARTIAL.
 
-## Verify r167 tại `839c75502` — REPOINT + DB từng entry (dot-2955)
+## Verify r167 tại `839c75502` — KEEP/FREEZE từng entry + API build/run proof (dot-2956)
 
-Quy trình 6 bước: Planning (460/461, chỉ X-34 PARTIAL; verify
-từng entry REPOINT 4 + DB-REPOINT 2 + DB-KEEP 1, kèm các ref
-parent phải chạm cùng lệnh xóa: solution/docker/launcher 7
-DELETE-ref + AppId KEEP — tổng 15 entry dưới; giá trị DB thật
-không SELECT trong slice, chỉ chốt entity/câu SELECT parent
-chạy) → Review (senior tự approve: không sửa DB/solution/
-docker/launcher/SSO thật, chỉ docs + lock test; hai điểm mới
-so plan cũ — web-sso `dotnetUrl` là field bắt buộc có probe/
-render, mobile `dotNetPort` là `number` bắt buộc, nên parent
-phải sửa type/điều kiện chứ không chỉ xóa giá trị) →
-Development (mục này + lock test dot2955) → Testing (dry-run
-`--check` exit 0 drift/missing 0, plan DELETE 8/REPOINT 4/
-DB-REPOINT 2/DB-KEEP 1/KEEP 7/FREEZE 2; targeted vitest +
-eslint) → Review (mọi file:dòng đối chiếu grep tại base) →
-Publishing (commit local chờ parent; không merge/push/deploy/
-login/build, không xóa MVC). X-34 giữ PARTIAL, không tự promote.
+Quy trình 6 bước: Planning (460/461, chỉ X-34; verify từng
+entry KEEP/FREEZE thay vì needle tồn tại, chuẩn bị proof API
+build/run sau xóa) → Review (senior tự approve: evidence máy
+đọc trong dry-run `--keep`; build Release chỉ dưới flock +
+RAM available ≥1400MB, run cổng tạm 15333 + probe hiệu chuẩn
+trên 5333 đang sống, không restart/deploy 5333 trong slice;
+không gate build toàn sln — lý do dưới) → Development (dry-run
+thêm 18 số chốt r167 + `API_PROOF_PLAN` 6 bước + mục này +
+lock test dot2956) → Testing (dry-run `--check/--keep` exit 0
+drift/missing 0; targeted vitest + eslint; build API thử khi
+flock/RAM cho phép — kết quả ở cuối mục) → Review (số đối
+chiếu git/filesystem/csproj thật) → Publishing (commit local
+chờ parent; không merge/push/xóa MVC/deploy/login, HO71 không
+đụng, 7 API tắt giữ nguyên). X-34 giữ PARTIAL, không tự
+promote; chốt 461/461 chỉ sau xóa + verify hậu-xóa.
 
-### Thứ tự parent thực thi (một lệnh xóa, không tách nửa vời)
+### KEEP/FREEZE từng entry (9/9 OK, missing 0)
 
-0. **Gate + chuẩn bị**: xác nhận 460/461 + 77 signed-off; freeze
-   134 parity-read + `count-inventory.mjs` (ENOENT=0 khi vắng
-   Web trong worktree thử); quyết URL production Next + có
-   route legacy `/Login/UALogin` hoặc tile tương đương (hiện
-   Next chưa có `src/app/Login`); rà cron/watchdog/systemd
-   ngoài repo trỏ `5233`/`run-base-hosp.sh`; backup DB (2 bảng
-   DB-REPOINT) + ghi rollback SQL; tag/branch điểm rollback git.
-1. **REPOINT trước, vẫn còn Web để rollback**: R1 SSO host →
-   R2 web-sso tile → R3 mobile → R4 nginx comment; deploy SSO/
-   web-sso/mobile, probe tile/login Next desktop+mobile. Sai ở
-   bước này thì revert riêng, Web 5233 vẫn sống.
-2. **DB-REPOINT**: D1 `Sys_Application.Host`, D2
-   `Sys_ShortcutMenu` trong transaction, SELECT trước/sau lưu
-   bằng chứng; D3 DB-KEEP không chạm. Rollback = SQL khôi phục
-   từ backup bước 0.
-3. **DELETE ref + cây Web cùng commit**: S1 solution, S2 docker,
-   S3–S7 launcher/setup/sync-assets/DOCKER-SETUP, rồi cây Web
-   309 file. AppId A1 giữ nguyên suốt quá trình.
-4. **Kiểm chứng hậu-xóa**: build HOSP.API + sln Base; compose
-   config không còn `basehosp`, `hospapi` 5333 health OK; grep
-   sống `HOSP.Web`/`:5233` ngoài HISTORICAL = 0; probe API
-   5333 + Next 3533 + menu động + notice + SSO tile; unit 3 app
-   freeze PASS; ZZFAKE=0. Đạt hết mới chốt 461/461.
-   Rollback toàn cục: revert commit bước 3 (+ bước 1 nếu cần)
-   và khôi phục DB bước 2 từ backup.
+| Entry | Evidence tại `839c75502` |
+|---|---|
+| KEEP HOSP.API | 38 file net8.0, 18 controller, ProjectReference duy nhất → Infrastructure, 11 HintPath + 18 PackageReference, `Hubs/NoticeHub.cs` + `NoticeHubTicketVerifier.cs`, Program `UseUrls(ASPNETCORE_URLS ?? http://127.0.0.1:5333)` + `MapHub<NoticeHub>("/signalr")` + `MapControllers()` |
+| KEEP Infrastructure (shared) | 348 file net8.0, 0 ProjectReference, 4 HintPath + 4 PackageReference, entity `SysApplicationEntity` còn; consumer ProjectReference **10 → 9 sau xóa** (HOSP.API + Base.Web + 7 API CIS/EMR/Herp/MRMS/OR/PDS/MRQC đang tắt — tắt không phải xóa, vẫn cần Infrastructure khi bật lại) |
+| KEEP Base.Web 5238 | 138 file net6.0, `UseUrls http://127.0.0.1:5238`, ProjectReference Infrastructure, 11 HintPath + 10 PackageReference; portal khác chưa tới lượt |
+| KEEP BusinessConfig.SiteBaseHospWebHost | property `Lib.Base/Model/Conf/BusinessConfig.cs:106` còn; SSO appsettings giữ 2 lần (URL repoint + AppAPIHostName `"HOSP"` reflection) |
+| KEEP AppId `newtouch.base.web` | Next code 2 ref/2 file + `.env.local.example` 1, API appsettings 0 (`base.api` riêng); không gỡ đăng ký app/menu DB |
+| KEEP his-dll-common/Net6 (shared) | 14 DLL tracked, **257 HintPath** toàn repo trỏ `his-dll-common`; bao API 15 HintPath rút 11 DLL duy nhất, tất cả tracked dưới `his-dll-common/Net6`, 0 DLL từ cây Web |
+| KEEP Next web-base-hosp 3533 | package `--port 3533`, `src/app/api/health/route.ts` có, Next src code literal cây Web 0 (24 file comment parity) |
+| FREEZE 152 test parity | 134 parity-read (base-hosp 95/base-web 37/pds 2; direct 13/indirect 121) + 18 comment-only, 78 subpath literal missing 0, manifest 152 entry hash `04ec3a5e…` khớp, **0/152 entry file mất**; freeze thật (fixture/rewrite) vẫn là việc parent trước xóa |
+| FREEZE count-inventory.mjs | đúng 1 ref cây Web; đóng băng/gỡ cùng freeze 152 |
 
-### Từng entry: vị trí, giá trị hiện tại, thao tác, rollback, kiểm chứng
+Dependency Web còn sót tại base: `apiClosureWebRefs=0`,
+`csprojLiveRefsToWeb=0`, `liveUnclassifiedRefs=0`,
+`projectRefsToWeb=0`, `apiRuntimeWebRefs=0` — xóa cây Web +
+7 ref DELETE không mất đầu vào build/run nào của API.
 
-| # | Entry — file:dòng, giá trị hiện tại | Parent thao tác | Rollback | Kiểm chứng sau |
-|---|---|---|---|---|
-| R1 | REPOINT SSO host — `Newtouch.HIS.SSO/HIS.SSO/appsettings.json:102` `"SiteBaseHospWebHost": "http://127.0.0.1:5233/"`; `:133` AppAPIHostName cùng key = `"HOSP"`; property `Newtouch.HIS.Lib/NewtouchHIS.Lib.Base/Model/Conf/BusinessConfig.cs:106` | Đổi riêng giá trị `:102` sang URL Next thật (staging `http://127.0.0.1:3533/`, production theo quyết deploy, giữ dấu `/` cuối); giữ key, giữ `:133` `"HOSP"` và property (reflection `GetUALoginAddres`, `LoginBaseController.cs:170`, match theo tên rồi ghép đường UALogin) | Trả `:102` về `http://127.0.0.1:5233/` + restart SSO | SSO tile HOSP mở Next, không 404 UALogin; grep appsettings còn đúng 1 host HOSP, không `:5233` |
-| R2 | REPOINT web-sso tile — `nextjs/apps/web-sso/src/app/page.tsx:55` appId `HOSP`, `dotnetUrl: 'http://127.0.0.1:5233/Login/Index'`, `nextUrl: ${BASE_HOSP_NEXT_URL}/login` (`:43` mặc định `http://127.0.0.1:3533`); type `:45` `dotnetUrl: string` bắt buộc, probe `:84`, render `:139`/`:149` | Bỏ `dotnetUrl` của riêng tile HOSP **và** sửa type `:45` thành optional + probe/render có điều kiện (chỉ xóa giá trị là lỗi type/render link chết); giữ `nextUrl` | Revert commit web-sso | Typecheck/lint web-sso PASS; tile HOSP chỉ còn link Next, 10 tile còn lại nguyên |
-| R3 | REPOINT mobile — `nextjs/apps/mobile/src/features/base/module.ts:14` `dotNetPort: 5233` (kèm `apiPort: 5333`); type `nextjs/apps/mobile/src/lib/modules.ts:30` `dotNetPort: number` bắt buộc; test `nextjs/apps/mobile/src/lib/__tests__/modules.test.ts:17` expect `5233` | Gỡ `dotNetPort` module base **và** sửa type `:30` optional (hoặc quyết giữ số lịch sử có comment — không để cổng chết như đang sống) + sửa test `:17` cùng commit; giữ `apiPort: 5333` | Revert commit mobile | Test modules PASS; grep mobile không còn expect/cổng 5233 sống |
-| R4 | REPOINT proxy comment — `proxy/nginx.conf:4` comment liệt kê `Base HOSP 5233` (không upstream 5233 thật; upstream chỉ `next_sample` 3000, `dotnet_sso` 5208, `dotnet_mrqc` 5220) | Sửa comment bỏ 5233 (hoặc ghi Next 3533); không đổi upstream | Revert dòng comment | `nginx -t` với conf mẫu PASS; grep conf không còn 5233 |
-| D1 | DB-REPOINT `Sys_Application.Host` — entity `Newtouch.HIS.Base/Newtouch.HIS.Base.Infrastructure/Domain/Entity/SystemManage/SysApplicationEntity.cs:11` `[SugarTable("Sys_Application")]`, `Host` tại `:27`; giá trị DB thật chưa SELECT trong slice | SELECT `Id,Name,Host,zt` WHERE `Id='HOSP'` OR Host chứa `:5233` (lưu trước); backup; chỉ UPDATE Host chứa `:5233` sang URL Next; **giữ dòng app** (menu/quyền còn dùng) | UPDATE khôi phục Host từ backup/SELECT trước | SELECT sau: 0 Host chứa `:5233`, dòng app HOSP còn; menu SSO/Next mở đúng Next |
-| D2 | DB-REPOINT `Sys_ShortcutMenu` — entity `Newtouch.HIS.SSO/HIS.SSO.Domain/Entity/SysManage/SysShortcutMenuEntity.cs:17` `[SugarTable("Sys_ShortcutMenu")]`, `AppId` `:33`, `MenuUrl` `:51`; giá trị DB thật chưa SELECT | SELECT `AppId,MenuUrl,COUNT(*)` WHERE `AppId='HOSP'` OR MenuUrl chứa `:5233` GROUP BY; backup; repoint MenuUrl sang Next hoặc xóa từng dòng phím tắt trỏ 5233 theo kết quả SELECT | Khôi phục dòng đã sửa/xóa từ backup | SELECT sau: 0 MenuUrl chứa `:5233`; phím tắt SSO không link chết |
-| D3 | DB-KEEP `Sys_Module.UrlAddress` + `Sys_App_Modules` — đường dẫn tương đối trong app, Next dynamic menu đã map (ma trận `docs/test-deploy-matrix.md`) | Không UPDATE/DELETE; chỉ SELECT đếm trước/sau để chứng minh không chạm | Không cần (không sửa) | Đếm dòng trước = sau; dynamic menu Next hiển thị đủ như trước |
-| S1 | DELETE solution entry — `Newtouch.HIS.Base/Newtouch.HIS.Base.sln:8` Project `Newtouch.HIS.Base.HOSP.Web` GUID `{09F67705-2AE3-4ECD-9556-37E430771A7A}` + `:27`–`:30` 4 dòng platform cùng GUID | Xóa block Project `:8`–`:9` (kèm EndProject) + đúng 4 dòng `:27`–`:30`; giữ Infrastructure/Base.Web/HOSP.API | Revert commit xóa | `dotnet build` sln Base PASS; grep GUID trong sln = 0 |
-| S2 | DELETE docker service — `docker-compose.yml:359`–`:382` service `basehosp` (PROJECT/DLL HOSP.Web `:365`–`:366`, `PORT "5233"` `:367`, image `openhis-basehosp:local` `:369`, `ASPNETCORE_URLS http://+:5233` `:372`, ports `:374`, healthcheck `/Login/Index` `:377`); `hospapi` `:383`–`:404` cổng 5333 độc lập | Xóa nguyên block `basehosp` `:359`–`:382`; giữ `hospapi` nguyên vẹn; profile `all` không còn tham chiếu service đã xóa | Revert commit; image cũ còn thì `compose up basehosp` lại được trước khi prune | `docker compose config` PASS, không còn `basehosp`; `hospapi` health 5333 OK |
-| S3 | DELETE launcher — `run-base-hosp.sh:8` cd cây Web, `:11` `ASPNETCORE_URLS=http://127.0.0.1:5233`, `:14` DLL net6.0 HOSP.Web | Xóa nguyên file sau khi rà cron/watchdog ngoài repo (bước 0) | Revert commit khôi phục file | Grep repo + lịch ngoài repo không còn gọi file; cổng 5233 không ai nghe |
-| S4 | DELETE launcher staging — `run-hosp-stg.sh:12` cd `~/workspace/openhis-stg/.../HOSP.Web`, `:29` DLL net6.0 HOSP.Web (cổng staging 15233 theo comment `:3`) | Xóa nguyên file; rà lịch ngoài repo như S3 | Revert commit | Như S3 |
-| S5 | DELETE setup cổng — `setup.sh:76` `ALL_PORTS` chứa `5233` (giữa 5232 và 5234); `:316` dòng mô tả `Base HOSP 5233` | Bỏ `5233` khỏi `ALL_PORTS` + sửa dòng `:316`; giữ 5333 và các cổng khác | Revert 2 dòng | `bash -n setup.sh` PASS; setup `--all` không chờ cổng 5233 |
-| S6 | DELETE sync-assets — `scripts/redesign/sync-assets.sh:24` và `:114` hai entry `"Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web"` (danh sách app + PORTAL_CSS_APPS, vòng lặp `:116`–`:120` có SKIP khi thiếu thư mục) | Gỡ cả 2 entry (giữ entry Base.Web `:25`/`:113`) | Revert 2 dòng | `bash -n` PASS; chạy script không SKIP/lỗi vì HOSP.Web |
-| S7 | DELETE tài liệu docker — `DOCKER-SETUP.md:119` dòng `` `basehosp` / `hospapi` \| 5233 / 5333 `` profile `all` | Tách thành chỉ `` `hospapi` \| 5333 `` | Revert dòng | Docs khớp compose sau S2 |
-| A1 | KEEP AppId — Next BFF `nextjs/apps/web-base-hosp/src/lib/env.ts:55` mặc định `BASE_API_APP_ID` = `newtouch.base.web`, `src/app/api/thong-bao/route.ts:338` cùng AppId, `.env.local.example:10`; bản gốc `HOSP.Web/appsettings.json:20` sẽ xóa theo cây Web; API appsettings dùng `base.api` riêng | Không đổi AppId, không gỡ đăng ký app/menu DB, giữ friend row His.NextJS; chỉ xóa bản appsettings Web theo cây | Không cần (không sửa); nếu menu/notice vỡ thì kiểm đăng ký DB trước, không đổi AppId | Login/menu GetAppMenuList/notice Next PASS sau xóa; grep BFF còn 2 code ref |
+### Project graph + API build/run proof sau xóa
 
-Lưu ý còn nguyên từ r166: launcher API `run-base-api.sh:14`
-vẫn trỏ `bin/Release/net6.0/Newtouch.HIS.Base.HOSP.API.dll`
-trong khi API net8.0 — parent sửa/verify run-copy trước lệnh
-xóa, nếu không probe API hậu-xóa (bước 4) sẽ lộ. Slice này
-không sửa launcher runtime.
+Graph: `HOSP.API (net8.0) → Infrastructure (net8.0)` duy nhất,
+Infrastructure không ProjectReference tiếp; 15 HintPath/11 DLL
++ 22 PackageReference trong bao. Solution Base hiện 4 project
+(Infrastructure/HOSP.Web/Base.Web/HOSP.API), sau gỡ entry Web
+còn 3. **Không gate build toàn sln**: Base.Web net6.0 →
+Infrastructure net8.0 là mismatch TFM có từ trước xóa
+(`slnTfmMismatchAfterDelete=1`, portal khác chưa tới lượt) —
+build sln đỏ sau xóa sẽ không phân biệt được lỗi xóa với lỗi
+cũ; proof phân biệt là build csproj API + `sln list` graph.
+
+`API_PROOF_PLAN` 6 bước (in bằng `--keep`, parent chạy sau
+lệnh xóa, script không tự chạy lệnh nào):
+
+1. Gate: `free -m` available ≥1400MB + `flock -n
+   ~/workspace/heavy-gate.lock` trống; thiếu một trong hai thì
+   chờ, không ép build, không tạo swap.
+2. Build Release dưới flock:
+   `flock ~/workspace/heavy-gate.lock timeout 900
+   ~/workspace/dotnet8/dotnet build
+   Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.API/Newtouch.HIS.Base.HOSP.API.csproj
+   -c Release --nologo -m:1` — exit 0/0 error, DLL
+   `bin/Release/net8.0/Newtouch.HIS.Base.HOSP.API.dll` tồn tại
+   (ghi sha256sum + mtime); dùng SDK `~/workspace/dotnet8`
+   (`~/.dotnet` là SDK 6.0.428, build net8.0 đỏ NETSDK1045 —
+   đo thật r167); MSB3277 DLL dùng chung là lịch sử,
+   error mới chạm cây Web = FAIL. Launcher `run-base-api.sh`
+   còn stale `bin/Release/net6.0/...` (r166, parent sửa trước
+   deploy — proof này dùng path net8.0 trực tiếp).
+3. Graph: `~/workspace/dotnet8/dotnet sln
+   Newtouch.HIS.Base/Newtouch.HIS.Base.sln list` đúng 3 project,
+   không còn Web.
+4. Dependency còn sót: dry-run `--check --keep` với EXPECTED
+   hậu-xóa parent cập nhật cùng commit xóa; ref sống = 0,
+   KEEP/FREEZE missing = 0.
+5. Run cổng tạm từ DLL vừa build (không restart 5333):
+   `ASPNETCORE_URLS=http://127.0.0.1:15333 ~/workspace/dotnet8/dotnet
+   .../bin/Release/net8.0/Newtouch.HIS.Base.HOSP.API.dll`, env
+   DB/Redis/secret theo launcher hiện hành do parent cấp
+   (source env file trong shell parent, unset proxy, không ghi
+   secret vào lệnh/file).
+6. Probe không login/ghi, mốc hiệu chuẩn trên 5333 đang sống
+   tại r167: `GET /` **404**, `GET /signalr` **400**,
+   `POST /signalr/negotiate?negotiateVersion=1` không auth
+   **401**, `GET /api/Auth/GetToken` **405** (route tồn tại).
+   Cổng tạm phải khớp 404/400/401/405; refused/500 = FAIL.
+   PASS mới deploy/restart 5333 + live-check Next
+   health/menu/notice; kill cổng tạm theo exact PID đã verify
+   cmdline.
+
+Build API trong slice r167 (trước xóa, tại `839c75502` +
+slice này): gate avail 2484MB + flock trống, lệnh bước 2 với
+SDK 8.0.428 **PASS exit 0, 0 error, 36 warning** (MSB3277/
+CS0108/CS0168/CS8981/NU1902 lịch sử), 24,72s, DLL
+`bin/Release/net8.0/Newtouch.HIS.Base.HOSP.API.dll` 256000
+byte sha256 `7ead721b…9824f`, log build 0 ref cây Web/cổng
+Web; `sln list` 4 project như graph trên. Lần đầu dùng nhầm
+`~/.dotnet` SDK 6.0.428 đỏ NETSDK1045 trong 1,23s — đã sửa
+proof plan sang `~/workspace/dotnet8/dotnet`. Không
+deploy/restart 5333 (probe sau build vẫn 404), không run cổng
+tạm trong slice (env/secret parent cấp khi hậu-xóa). Đây là
+proof build tại base chưa xóa; hậu-xóa parent chạy lại đủ
+6 bước mới chốt 461/461.
 
 ## Blocker còn nguyên (dry-run in 4 BLOCKER)
 
-1. Ma trận review-100 chưa 460/461 (còn X-21/X-34) + parent
-   verify (gate xóa; chốt 461/461 sau xóa + verify hậu-xóa).
+1. Ma trận review-100 đã 460/461 tại r167 (chỉ X-34 PARTIAL,
+   gate kích hoạt đã đạt) — còn parent verify trước lệnh xóa;
+   chốt 461/461 sau xóa + verify hậu-xóa.
 2. Next chưa có legacy route `/Login/UALogin` — repoint SSO tile
    sớm sẽ 404.
 3. Freeze test parity-read + `count-inventory.mjs` trước khi xóa
