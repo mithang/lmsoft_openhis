@@ -3576,18 +3576,18 @@ export class BaseApiError extends Error {
  * Chỉ action *_DeleteForm + code 40004 -> 400 (giữ nguyên sub_msg
  * ở caller); không dùng 404 vì 40004 còn gồm từ chối nghiệp vụ
  * khác (đang dùng/trùng) không phân biệt chắc chắn được. Lỗi hệ
- * thống 20000/mạng/BAD_SCHEMA/HTTP và action khác giữ 502.
- * dot-3068: 40004 còn là code chung của lỗi hệ thống/xác thực
- * kèm sub_code (IDENTITY_SIG_INVALID, TOKEN_*,
- * SYS_GET_ORGANIZATIONAL_FAILURE, *_IS_REQUIRED) — chỉ FAIL
- * nghiệp vụ không sub_code (Fail(msg) phía Base) mới 400, có
- * sub_code giữ 502, không che lỗi hạ tầng thành lỗi client.
+ * thống 20000/mạng/BAD_SCHEMA/HTTP giữ 502.
+ * dot-3069 (pilot live 76-100, vòng 91/100): cùng sai ngữ nghĩa ở
+ * Application_AuthAllOrganize + User_Disabled/EnabledAccount —
+ * FAIL nghiệp vụ 40004 không sub_code (Fail/FailedException phía
+ * Base) bị map 502. Mở rộng cho mọi action với guard sub_code của
+ * dot-3068: 40004 kèm sub_code hệ thống/xác thực
+ * (IDENTITY_SIG_INVALID, TOKEN_*, SYS_GET_ORGANIZATIONAL_FAILURE,
+ * *_IS_REQUIRED) vẫn 502, không che lỗi hạ tầng thành lỗi client.
  */
 export function baseBffErrorStatus(action: string, e: unknown): 400 | 502 {
-  return action.endsWith('_DeleteForm') &&
-    e instanceof BaseApiError &&
-    e.code === 40004 &&
-    !e.subCode?.trim()
+  void action;
+  return e instanceof BaseApiError && e.code === 40004 && !e.subCode?.trim()
     ? 400
     : 502;
 }

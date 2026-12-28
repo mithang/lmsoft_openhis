@@ -50,6 +50,8 @@ namespace Newtouch.HIS.Repository.AccessManage
         public AccessAuthEntity FindEntity(string keyValue)
         {
             var ety = FindEntity(p => p.Id == keyValue);
+            // dot-3069 (pilot 84/95): khoa khong ton tai -> null, khong NRE 502.
+            if (ety == null) return null;
             if (!string.IsNullOrWhiteSpace(ety.accesskey))
             {
                 ety.accesskey = "";
@@ -60,6 +62,8 @@ namespace Newtouch.HIS.Repository.AccessManage
         public AccessAuthEntity FindEntity(string keyValue, string valid)
         {
             var ety = FindEntity(p => p.Id == keyValue && p.zt == valid);
+            // dot-3069 (pilot 84/95): khoa khong ton tai -> null, khong NRE 502.
+            if (ety == null) return null;
             if (!string.IsNullOrWhiteSpace(ety.accesskey))
             {
                 ety.accesskey = "";
