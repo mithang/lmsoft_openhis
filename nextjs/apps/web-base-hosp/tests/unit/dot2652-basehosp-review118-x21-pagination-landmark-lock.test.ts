@@ -70,6 +70,9 @@ describe('dot-2652 X-21 pagination landmark + live counts', () => {
       const src = read(file);
       const navs = navBlocks(src);
       for (const nav of navs) {
+        // dot-2948: nav điều hướng chính DynamicMenuNav không phải
+        // phân trang — chỉ khóa tên nav chứa cụm Trang trước.
+        if (!src.slice(nav.start, nav.end).includes('Trang trước')) continue;
         if (!/aria-label=(?:"Phân trang|\{`Phân trang)/.test(nav.open)) {
           unnamed.push(`${file}: ${nav.open.replace(/\s+/g, ' ')}`);
         }
@@ -81,7 +84,7 @@ describe('dot-2652 X-21 pagination landmark + live counts', () => {
         }
       }
     }
-    expect(groups).toBe(15);
+    expect(groups).toBe(19); // dot-2948: 15 gốc +1 qx dot2939 +3 aria-label Trang trước riêng tên (BaseCrud/SysDictionary/DiagnoseLookup)
     expect(outside).toEqual([]);
     expect(unnamed).toEqual([]);
   });
@@ -105,7 +108,7 @@ describe('dot-2652 X-21 pagination landmark + live counts', () => {
         'aria-label="Phân trang danh sách vai trò"',
       ],
       'src/components/BaseCrudClient.tsx': [
-        'aria-label="Phân trang danh sách"',
+        'aria-label={`Phân trang danh sách ${config.title}`}', // dot-2948
         'aria-label="Phân trang quyền ủy quyền thuốc"',
       ],
       'src/components/CatalogClient.tsx': [
@@ -138,7 +141,7 @@ describe('dot-2652 X-21 pagination landmark + live counts', () => {
       /<p className="mt-3 text-sm text-slate-700" data-testid="tu-dien-total" aria-live="polite">/,
     );
     const crud = read('src/components/BaseCrudClient.tsx');
-    expect(crud).toContain('<span aria-live="polite">\n              Trang {qxPage}');
+    expect(crud).toContain('`Trang ${qxPage} — ${qxRows.length} quyền trên trang này`'); // dot-2948: nhãn qx nay template trong span aria-live
     expect(crud).toMatch(
       /<p className="mt-1 text-xs text-slate-500" aria-live="polite">\s*Hiển thị \{columns\.length\} cột đầu/,
     );

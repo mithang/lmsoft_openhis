@@ -90,6 +90,6 @@ describe('dot2939 fix 3: phân trang quyền ủy quyền phân biệt tên', ()
     expect(baseCrud).toContain('aria-label="Trang trước quyền ủy quyền thuốc"');
     expect(baseCrud).toContain('aria-label="Trang sau quyền ủy quyền thuốc"');
     expect(baseCrud).toContain('aria-label="Phân trang quyền ủy quyền thuốc"');
-    expect(baseCrud).toContain('aria-label="Phân trang danh sách"');
+    expect(baseCrud).toContain('aria-label={`Phân trang danh sách ${config.title}`}'); // dot-2948
   });
 });

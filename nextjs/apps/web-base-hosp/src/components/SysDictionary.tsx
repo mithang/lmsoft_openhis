@@ -259,9 +259,11 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
         </p>
       ) : (
         <>
-          <div className="mt-2 overflow-x-auto rounded-md ring-1 ring-slate-200" tabIndex={0} role="region" aria-label="Bảng danh sách mục từ điển (cuộn ngang)">
+          {/* dot-2948 (review166 X-21): mức 1 liệt kê loại, mức 2 mục —
+              tên vùng/caption phải đúng mức đang hiện. */}
+          <div className="mt-2 overflow-x-auto rounded-md ring-1 ring-slate-200" tabIndex={0} role="region" aria-label={selectedType === null ? 'Bảng danh sách loại từ điển (cuộn ngang)' : 'Bảng danh sách mục từ điển (cuộn ngang)'}>
             <table className="min-w-full bg-white text-left text-sm" data-testid="tu-dien-table">
-              <caption className="sr-only">Danh sách mục từ điển</caption>
+              <caption className="sr-only">{selectedType === null ? 'Danh sách loại từ điển' : 'Danh sách mục từ điển'}</caption>
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50">
                   {selectedType === null ? (
@@ -338,6 +340,8 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
               type="button"
               id="tu-dien-prev"
               data-testid="tu-dien-prev"
+              // dot-2948: phân biệt với phân trang BaseCrud cùng trang.
+              aria-label="Trang trước từ điển"
               disabled={page <= 1}
               aria-controls="tu-dien-results"
               onClick={() => {
@@ -354,6 +358,7 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
               type="button"
               id="tu-dien-next"
               data-testid="tu-dien-next"
+              aria-label="Trang sau từ điển"
               disabled={page >= totalPages}
               aria-controls="tu-dien-results"
               onClick={() => {

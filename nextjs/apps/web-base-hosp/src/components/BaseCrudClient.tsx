@@ -3073,7 +3073,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         </p>
       ) : null}
 
-      <nav aria-label="Phân trang danh sách" className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+      {/* dot-2948 (review166 X-21): trang có 2 BaseCrudClient (chẩn đoán
+          + phẫu thuật) trùng tên nav/nút phân trang — gắn config.title
+          như tiền lệ dot2652, nhãn hiển thị giữ đầu tên nút. */}
+      <nav aria-label={`Phân trang danh sách ${config.title}`} className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
         {/* dot-2895 (review159 X-36): testid riêng cho nhãn Tổng
             chính — trang nhiều lưới scope theo section
             aria-label=config.title, không lấy nhầm nhãn lưới khác. */}
@@ -3083,6 +3086,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         <button
           type="button"
           id={`${datalistIdPrefix}-prev-page-btn`}
+          aria-label={`Trang trước ${config.title}`}
           aria-controls={`${datalistIdPrefix}-grid-panel`}
           className={btnGhostCls}
           disabled={page <= 1 || loading}
@@ -3102,6 +3106,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         <button
           type="button"
           id={`${datalistIdPrefix}-next-page-btn`}
+          aria-label={`Trang sau ${config.title}`}
           aria-controls={`${datalistIdPrefix}-grid-panel`}
           className={btnGhostCls}
           disabled={page >= totalPages || loading}
