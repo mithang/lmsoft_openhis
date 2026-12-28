@@ -13,6 +13,7 @@ import {
 import { adoptTargetFromRequest, validateSsoToken } from '@/lib/sso-adopt';
 import {
   UA_LOGIN_TOKEN_HEADER,
+  getUaLoginParam,
   isUaAccessTokenShape,
   resolveUaLoginTarget,
 } from '@/lib/legacy-route-redirects';
@@ -97,11 +98,14 @@ export async function GET(req: NextRequest) {
   // keepCurrentOrLogin. Đích không bao giờ chứa access_token
   // (resolveUaLoginTarget cắt + chặn /Login/<action>).
   const uaTokenHeader = req.headers.get(UA_LOGIN_TOKEN_HEADER);
+  // dot-2967: khóa query case-insensitive như binding MVC gốc;
+  // '' (trùng giá trị khác nhau) là presented-nhưng-hỏng, không
+  // rơi xuống URL thô/cookie.
   const uaTokenQuery =
-    req.nextUrl.searchParams.get('access_token') ??
+    getUaLoginParam(req.nextUrl.searchParams, 'access_token') ??
     (() => {
       try {
-        return new URL(req.url).searchParams.get('access_token');
+        return getUaLoginParam(new URL(req.url).searchParams, 'access_token');
       } catch {
         return null;
       }
@@ -109,10 +113,10 @@ export async function GET(req: NextRequest) {
   const uaTokenPresented = uaTokenHeader !== null || uaTokenQuery !== null;
   const uaToken = uaTokenHeader ?? uaTokenQuery;
   const returnUrl =
-    req.nextUrl.searchParams.get('returnUrl') ??
+    getUaLoginParam(req.nextUrl.searchParams, 'returnUrl') ??
     (() => {
       try {
-        return new URL(req.url).searchParams.get('returnUrl');
+        return getUaLoginParam(new URL(req.url).searchParams, 'returnUrl');
       } catch {
         return null;
       }
