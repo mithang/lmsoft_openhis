@@ -428,9 +428,11 @@ async function dispatch(
             : 'allowed_success'
           : res.status === 400
             ? 'validation_400'
-            : res.status >= 500
-              ? 'upstream_502'
-              : 'denied_403',
+            : res.status === 404
+              ? 'not_found_404'
+              : res.status >= 500
+                ? 'upstream_502'
+                : 'denied_403',
     });
   }
   return res;

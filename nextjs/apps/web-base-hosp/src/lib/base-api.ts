@@ -3584,12 +3584,30 @@ export class BaseApiError extends Error {
  * dot-3068: 40004 kèm sub_code hệ thống/xác thực
  * (IDENTITY_SIG_INVALID, TOKEN_*, SYS_GET_ORGANIZATIONAL_FAILURE,
  * *_IS_REQUIRED) vẫn 502, không che lỗi hạ tầng thành lỗi client.
+ * dot-3074 (pilot fix vòng 26/32, quyết định senior tự approve):
+ * riêng "Không tìm thấy vai trò/tài khoản" là không-tìm-thấy chắc
+ * chắn (thông điệp cố định của SysRoleDmnService/UserRoleAuth/
+ * BaseController.UserStaff) nên 404 đúng ngữ nghĩa thay 400 chung
+ * hoặc 502 ở route trực tiếp; chỉ khi 40004 không sub_code, lỗi
+ * kết nối/hệ thống (20000/mạng/BAD_SCHEMA/HTTP, Error thường kể
+ * cả trùng thông điệp) giữ 502, FAIL nghiệp vụ khác giữ 400.
  */
-export function baseBffErrorStatus(action: string, e: unknown): 400 | 502 {
+const ROLE_ACCOUNT_NOT_FOUND =
+  /^Không tìm thấy (?:vai trò|tài khoản)(?=$|[\s.])/;
+
+export function baseBffErrorStatus(
+  action: string,
+  e: unknown,
+): 400 | 404 | 502 {
   void action;
-  return e instanceof BaseApiError && e.code === 40004 && !e.subCode?.trim()
-    ? 400
-    : 502;
+  if (
+    !(e instanceof BaseApiError) ||
+    e.code !== 40004 ||
+    e.subCode?.trim()
+  ) {
+    return 502;
+  }
+  return ROLE_ACCOUNT_NOT_FOUND.test(e.message.trim()) ? 404 : 400;
 }
 
 interface BaseEnvelope {

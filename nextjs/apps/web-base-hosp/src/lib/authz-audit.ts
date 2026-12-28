@@ -32,6 +32,9 @@ export type AuthzAuditOutcome =
   | 'denied_root_target_403'
   | 'denied_method_or_case_403'
   | 'validation_400'
+  // dot-3074: không tìm thấy vai trò/tài khoản upstream -> 404,
+  // audit riêng, không ghi nhầm denied_403/upstream_502.
+  | 'not_found_404'
   | 'authority_unavailable_502'
   | 'upstream_502';
 
