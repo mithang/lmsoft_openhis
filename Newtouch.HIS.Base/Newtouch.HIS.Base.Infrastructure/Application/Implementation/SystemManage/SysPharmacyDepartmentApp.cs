@@ -41,21 +41,13 @@ namespace Newtouch.HIS.Application
         public List<SysPharmacyDepartmentVEntity> EmpowermentPharmacyDepartmentQuery(string ypId, string organizeId,
             string forwardToken = null, string forwardTokenType = null)
         {
-            var reqObj = new
-            {
-                ypId = ypId,
-                organizeId = organizeId,
-                TimeStamp = DateTime.Now
-            };
-            var apiResp = SitePdsApiHelper.Request<APIRequestHelper.DefaultResponse>("api/PharmacyDepartment/EmpowermentPharmacyDepartmentQuery", reqObj, 1, forwardToken, forwardTokenType);
-            // dot-247: data null (auth/nghiệp vụ phía PDS lỗi) -> lỗi tường
-            // minh thay vì NullReferenceException như trước.
-            if (apiResp == null || apiResp.data == null)
-                throw new NewtouchHIS.Lib.Base.Exceptions.FailedException(
-                    apiResp != null && !string.IsNullOrWhiteSpace(apiResp.sub_msg) ? apiResp.sub_msg
-                    : "Không lấy được danh sách khoa dược được ủy quyền từ PDS.");
-            var response = apiResp.data.ToString();
-            return response.ToObject<List<SysPharmacyDepartmentVEntity>>();
+            // dot-3064 (pilot vòng 53): trước đây HTTP sang PDS.API
+            // 5337 (SitePdsAPIHost) — API đang shed nên Connection
+            // refused -> 502. Nay truy vấn trực tiếp trong HOSP.API
+            // 5333 (cross-DB xt_yp_bmypxx, xem PharmacyDmnService);
+            // forwardToken giữ trong chữ ký cho tương thích caller,
+            // không còn cần chuyển tiếp token sang tiến trình khác.
+            return _pharmacyDmnService.SelectEmpowermentYfbmByYp(ypId, organizeId);
         }
 
         /// <summary>
@@ -126,10 +118,8 @@ namespace Newtouch.HIS.Application
                     LastModifyTime = null,
                     Timestamp = DateTime.Now
                 };
-                var apiResp = SitePdsApiHelper.Request<APIRequestHelper.DefaultResponse>("api/PharmacyDepartment/EmpowermentPharmacyDepartment", reqObj, 1, forwardToken, forwardTokenType);
-                var response = apiResp != null && apiResp.data != null ? apiResp.data.ToString()
-                    : (apiResp != null && !string.IsNullOrWhiteSpace(apiResp.sub_msg) ? apiResp.sub_msg + ";"
-                        : "Ủy quyền khoa dược qua PDS thất bại;");
+                // dot-3064: ghi trực tiếp trong 5333 thay HTTP 5337.
+                var response = _pharmacyDmnService.EmpowermentPharmacyDepartment(reqObj);
                 if (!string.IsNullOrWhiteSpace(response)) result.Append(response);
             });
             return result.ToString();
@@ -186,10 +176,8 @@ namespace Newtouch.HIS.Application
                     LastModifyTime = null
                 });
             });
-            var apiResp = SitePdsApiHelper.Request<APIRequestHelper.DefaultResponse>("api/PharmacyDepartment/EmpowermentPharmacyDepartmentAndRemoveOld", request, 1, forwardToken, forwardTokenType);
-            var response = apiResp != null && apiResp.data != null ? apiResp.data.ToString()
-                : (apiResp != null && !string.IsNullOrWhiteSpace(apiResp.sub_msg) ? apiResp.sub_msg + ";"
-                    : "Ủy quyền khoa dược qua PDS thất bại;");
+            // dot-3064: ghi trực tiếp trong 5333 thay HTTP 5337.
+            var response = _pharmacyDmnService.EmpowermentPharmacyDepartmentAndRemoveOld(request.epds);
             if (!string.IsNullOrWhiteSpace(response)) result.Append(response);
             return result.ToString();
         }

@@ -3569,6 +3569,23 @@ export class BaseApiError extends Error {
   }
 }
 
+/**
+ * dot-3064 (quyết định senior, pilot DeleteForm khóa ZZFAKE không
+ * tồn tại): upstream trả FAIL nghiệp vụ 40004 nhưng BFF map mọi
+ * lỗi thành 502 gateway — sai ngữ nghĩa, đọc như hạ tầng hỏng.
+ * Chỉ action *_DeleteForm + code 40004 -> 400 (giữ nguyên sub_msg
+ * ở caller); không dùng 404 vì 40004 còn gồm từ chối nghiệp vụ
+ * khác (đang dùng/trùng) không phân biệt chắc chắn được. Lỗi hệ
+ * thống 20000/mạng/BAD_SCHEMA/HTTP và action khác giữ 502.
+ */
+export function baseBffErrorStatus(action: string, e: unknown): 400 | 502 {
+  return action.endsWith('_DeleteForm') &&
+    e instanceof BaseApiError &&
+    e.code === 40004
+    ? 400
+    : 502;
+}
+
 interface BaseEnvelope {
   code: number;
   msg?: string | null;
