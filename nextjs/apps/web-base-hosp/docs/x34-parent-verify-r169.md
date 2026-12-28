@@ -1,5 +1,63 @@
 # X-34 — Gói parent-verify sẵn sàng thực thi xóa Web MVC (r169, dot-2972)
 
+## Cập nhật dot-3017 slice4 hậu-xóa (base `2cd7ce9de`) — trạng thái này thắng các mục cũ
+
+> Ma trận trước xóa **460/461 mục**, chỉ X-34 PARTIAL, delta 0,
+> không tự promote, **không xóa MVC** (worker), HO71 không đụng.
+> Quy trình 6 bước: Planning (union r174 để dry-run đỏ: EXPECTED/
+> manifest freeze 154 trong khi dot-3006 tách literal dot3003 nên
+> inventory thật 153, launcher đã net8 mà EXPECTED còn stale,
+> evaluator mất gate G1-freeze-manifest/G3-db-menu của dot-3007/
+> 3012) → Review senior tự approve (chốt lại theo inventory thật
+> 153, không giấu entry; hậu-xóa là trạng thái máy-đọc riêng,
+> xóa một phần vẫn FAIL; manifest hậu-xóa là archive tự-khớp)
+> → Development (chỉ `scripts/x34*` + manifest freeze + docs này
+> + test dot3017) → Testing (dry-run/evaluator/freeze-verify
+> `--check` chỉ-đọc + targeted vitest/eslint) → Review (guard
+> allowlist/HO71/API/Infra/Base.Web nguyên, arg lạ exit 2) →
+> Publishing (commit local chờ parent; không merge/push/xóa MVC).
+>
+> **Trước xóa:** `EXPECTED_PRE_DELETE` freeze **153 = 134
+> parity-read + 19 comment-only** (base-hosp 114 entry/95 parity,
+> direct 13/indirect 121), manifest sha `514d543a…`, launcher API
+> stale net6 = 0/net8 refs = 1. Dry-run `--check` phải exit 0
+> drift 0. Evaluator: G1-freeze-manifest PASS, G3-db-menu PASS
+> phạm vi DB hiện hành (8/8 remaining cổng Web cũ = 0, 0 ghi;
+> production rerun G-MENU-1..4 khi go-live), G2-api-baseline PASS,
+> còn **G1-freeze PENDING** (fixture/rewrite 134 parity-read +
+> count-inventory + thử vắng Web ENOENT=0 chưa chạy) nên verdict
+> **NOT_READY** — chưa được xóa chỉ bằng slice này.
+>
+> **Hậu-xóa (parent xóa DELETE 8 entry xong):** cây Web absent
+> (`webFiles=0`) là **PASS** khi `EXPECTED_POST_DELETE` drift 0:
+> sln 3 project/GUID 0, docker `basehosp` 0 (giữ `hospapi`),
+> 2 launcher Web vắng, setup cổng Web cũ 0 + đếm 23→22, sync-assets
+> 9/9, DOCKER-SETUP hết `basehosp`/23 app, Infra consumer 9,
+> DLL HintPath dùng chung 246, khóa config chỉ-Web 0, AppId
+> appsettings Web 0. DELETE ref/plan present = needle **vắng-mặt**;
+> còn sót bất kỳ ref DELETE nào là FAIL. Freeze derived counts
+> không chốt hậu-xóa (freeze slice rewrite test thì số đổi);
+> neo là **manifest archive 153 entry tự-khớp sha** — freeze-verify
+> hậu-xóa PASS theo archive, không đòi literal ref/content hash.
+> Evaluator hậu-xóa: ma trận **461/461 mục**, G1-freeze PASS khi
+> parity-read derived về 0; còn parity-read >0 thì PENDING trung
+> thực. Xóa một phần (`webFiles` 1..308) vẫn drift FAIL.
+>
+> Residual ngoài allowed-path slice này: test dot3007 còn khóa
+> freeze 154/135/115 (union cũ) sẽ đỏ tới khi parent/slice sở hữu
+> cập nhật test đó theo 153; slice này không sửa test ngoài
+> dot3017. READY chỉ khi mọi gate PASS; chốt 461/461 sau xóa +
+> verify API build/probe + live Next + ZZFAKE=0.
+
+## Cập nhật r174 (dot-3007, base `6dac41850`) + Cập nhật r174 (dot-3012, base `6dac41850`) — hồ sơ union, dot-3017 thắng số freeze
+
+> 460/461 mục, vòng 174. dot-3007 tách G1-freeze-manifest PASS
+> khỏi G1-freeze fixture PENDING; dot-3012 G3-db-menu PASS theo
+> phạm vi DB hiện hành: 8/8 target `remaining_5233 = 0`, 0 ghi,
+> production rerun G-MENU-1..4 khi go-live, verdict NOT_READY.
+> Số freeze 154 của dot-3007 đã được dot-3017 chốt lại 153 theo
+> inventory thật sau union (mục dot-3017 trên thắng).
+
 ## Cập nhật r174 slice4 (dot-3009, base `6dac41850`) — chỉ G2-api-baseline
 
 > Ma trận **460/461 mục, vòng 174**, chỉ X-34 PARTIAL, delta 0

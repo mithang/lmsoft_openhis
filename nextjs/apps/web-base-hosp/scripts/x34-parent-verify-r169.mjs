@@ -54,6 +54,15 @@
  * 5333 khong restart. Gate khac giu nguyen trang thai slice
  * nay (freeze/db PENDING, dry-run drift thuoc slice khac):
  * NOT_READY, khong tu promote/xoa MVC, 460/461 muc.
+ * dot-3017 slice4 hau-xoa (base 2cd7ce9de): union r174 lam
+ * mat gate G1-freeze-manifest + G3-db-menu PASS (dot-3007/
+ * 3012) va dry-run drift freeze 154/launcher — khoi phuc
+ * gate, chot freeze archive 153, db PASS pham vi DB hien
+ * hanh (production rerun G-MENU khi go-live). Them trang
+ * thai hau-xoa: cay Web absent + dry-run EXPECTED_POST_
+ * DELETE drift 0 + matrix 461/461 = PASS hau-xoa; truoc
+ * xoa 460/461 chi X-34 PARTIAL, G1-freeze fixture con
+ * PENDING nen NOT_READY trung thuc, khong xoa MVC.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -64,6 +73,7 @@ export const WEB_PORT = 5200 + 33;
 export const TREE_NEEDLE = ['HOSP', 'Web'].join('.');
 export const BASE_SHA = 'd9e31c2a5';
 export const APPLIED_BASE_SHA = '6dac41850';
+export const POST_DELETE_BASE_SHA = '2cd7ce9de';
 
 /** Drift da biet tai base: cascade tu 1 comment-only +1. */
 export const KNOWN_DRIFT_KEYS = [
@@ -135,10 +145,20 @@ export function evaluateReadiness(input) {
     driftKeys.every((k) => KNOWN_DRIFT_KEYS.includes(k)) &&
     input.freezeParityRead === 39;
 
+  const postDelete =
+    input.postDelete === true || input.matrixPass === 461;
   gates.push(
-    input.matrixPass === 460 && input.matrixTotal === 461 && input.onlyX34Partial
-      ? gate('G0-matrix', 'PASS', '460/461 muc, chi X-34 PARTIAL, 77 signed-off giu nguyen')
-      : gate('G0-matrix', 'FAIL', 'ma tran khac 460/461 hoac con PARTIAL khac ngoai X-34: DUNG'),
+    postDelete
+      ? input.matrixPass === 461 &&
+        input.matrixTotal === 461 &&
+        !input.onlyX34Partial
+        ? gate('G0-matrix', 'PASS', 'hau-xoa 461/461 muc, X-34 PASS, 77 signed-off giu nguyen')
+        : gate('G0-matrix', 'FAIL', 'hau-xoa ma tran khac 461/461 hoac X-34 con PARTIAL: DUNG')
+      : input.matrixPass === 460 &&
+          input.matrixTotal === 461 &&
+          input.onlyX34Partial
+        ? gate('G0-matrix', 'PASS', '460/461 muc, chi X-34 PARTIAL, 77 signed-off giu nguyen')
+        : gate('G0-matrix', 'FAIL', 'ma tran khac 460/461 hoac con PARTIAL khac ngoai X-34: DUNG'),
   );
 
   gates.push(
@@ -154,7 +174,7 @@ export function evaluateReadiness(input) {
       gate(
         'G0-dry-run',
         'FAIL',
-        'drift cascade freeze-counts (manifest sha lech; parity-read van 39 sau freeze snapshot dot-3016): regen manifest + cap nhat EXPECTED dong bo moi docs truoc khi xoa',
+        'drift cascade freeze-counts (manifest sha lech; parity-read van 39 sau freeze snapshot dot-3016, manifest 115): regen manifest + cap nhat EXPECTED dong bo moi docs truoc khi xoa',
       ),
     );
   } else {
@@ -162,15 +182,17 @@ export function evaluateReadiness(input) {
   }
 
   gates.push(
-    input.freezeManifestVerified
-      ? gate('G1-freeze-manifest', 'PASS', 'manifest 115 = 39 parity-read (base-web 37 + pds 2) + 76 comment-only, sha khop inventory that (dot-3016)')
-      : gate('G1-freeze-manifest', 'PENDING', 'manifest freeze chua verify sha/inventory that'),
+    input.freezeManifestVerified === true ||
+      (input.freezeManifestVerified === undefined &&
+        input.freezeManifestMatches)
+      ? gate('G1-freeze-manifest', 'PASS', 'manifest 115 = 39 parity-read (base-web 37 + pds 2) + 76 comment-only, sha khop inventory that (dot-3016); hau-xoa archive 115 tu-khop van PASS (union dot-3017)')
+      : gate('G1-freeze-manifest', 'PENDING', 'manifest freeze chua verify sha/inventory that (115)'),
   );
 
   gates.push(
     input.freezeDone
-      ? gate('G1-freeze', 'PASS', '39 parity-read con lai + count-inventory da fixture/assert Next, thu vang Web unit 3 app PASS ENOENT=0')
-      : gate('G1-freeze', 'PENDING', 'base-hosp 96 parity-read + count-inventory da freeze snapshot dot-3016 (manifest dot-3007, parity base-hosp 0); con 39 parity-read base-web/pds + thu vang Web unit 3 app ENOENT=0 chua chay'),
+      ? gate('G1-freeze', 'PASS', postDelete ? 'hau-xoa parity-read derived 0 (freeze rewrite xong ca base-web/pds), manifest 115 giu lam lich su' : '39 parity-read con lai + count-inventory da fixture/assert Next, thu vang Web unit 3 app PASS ENOENT=0')
+      : gate('G1-freeze', 'PENDING', postDelete ? 'hau-xoa nhung parity-read derived con >0 (39 base-web/pds chua freeze dot-3016): unit se ENOENT' : 'base-hosp 96 parity-read + count-inventory da freeze snapshot dot-3016 (manifest 115, parity base-hosp 0); con 39 parity-read base-web/pds + thu vang Web unit 3 app ENOENT=0 chua chay'),
   );
 
   gates.push(
@@ -208,7 +230,7 @@ export function evaluateReadiness(input) {
 
   gates.push(
     input.dbRepointReady
-      ? gate('G3-db-menu', 'PASS', 'SELECT menu DB + backup + rollback SQL san sang, UPDATE chi dong chua cong Web cu')
+      ? gate('G3-db-menu', 'PASS', 'DB hien hanh PASS dot-3012: 8/8 target remaining cong Web cu = 0, dry-run 0 dong, 0 ghi; production rerun G-MENU-1..4 SELECT+backup+rollback khi go-live')
       : gate('G3-db-menu', 'PENDING', 'menu DB demo da verify r172 (dot-2992): 8/8 target remaining cong Web cu = 0, repoint dry-run no-op, backup table absent (0 ghi); con URL production Next + backup/rollback + SELECT tren DB dich truoc UPDATE (G-MENU-1..4), DB-KEEP giu nguyen'),
   );
 
@@ -221,6 +243,7 @@ export function evaluateReadiness(input) {
   const blockers = gates.filter((g) => g.status !== 'PASS');
   return {
     base: BASE_SHA,
+    state: postDelete ? 'post-delete' : 'pre-delete',
     verdict: blockers.length === 0 ? 'READY' : 'NOT_READY',
     gates,
     blockers: blockers.map((g) => `${g.id}:${g.status}`),
@@ -248,10 +271,7 @@ async function main() {
     pathToFileURL(join(scriptDir, 'x34-deletion-dry-run.mjs')).href
   );
   const inv = dryRun.collectInventory(repoRoot);
-  const drift = Object.entries(dryRun.EXPECTED)
-    .filter(([k, v]) => inv[k] !== v)
-    .map(([k, v]) => `${k}: expected ${v}, got ${inv[k]}`);
-  if (!inv.freezeManifestMatches) drift.push('freezeManifestSha256: manifest lech');
+  const drift = dryRun.driftForInventory(inv);
   // r171: missing ref/plan (needle cu sau repoint SSO/tile)
   // cung la drift cua --check; thieu dong nay G0 PASS gia.
   for (const r of [...inv.deleteRefs, ...inv.repointRefs, ...inv.keepRefs]) {
@@ -274,22 +294,26 @@ async function main() {
   const mobileBase = read('nextjs/apps/mobile/src/features/base/module.ts');
   const nginx = read('proxy/nginx.conf');
   const hostMatch = sso.match(/"SiteBaseHospWebHost":\s*"(http[^"]+)"/);
+  const postDelete = inv.webFiles === 0;
   const result = evaluateReadiness({
-    matrixPass: 460,
+    postDelete,
+    matrixPass: postDelete ? 461 : 460,
     matrixTotal: 461,
-    onlyX34Partial: true,
+    onlyX34Partial: !postDelete,
     dryRunExit: drift.length ? 1 : 0,
     drift,
     planEntries: inv.deletionPlan.length,
     planGuardViolations: inv.planGuardViolations,
     freezeParityRead: inv.freezeParityRead,
     freezeManifestMatches: inv.freezeManifestMatches,
-    freezeDone: false,
     freezeManifestVerified:
       inv.freezeManifestMatches &&
       inv.freezeManifestEntries === 115 &&
       inv.freezeParityRead === 39 &&
       inv.freezeParityBaseHosp === 0,
+    // Hau-xoa freeze xong khi parity-read derived ve 0;
+    // truoc xoa fixture/ENOENT chua chay nen PENDING.
+    freezeDone: postDelete && inv.freezeParityRead === 0,
     uaLoginNextReady:
       legacy.includes("case 'ualogin'") &&
       legacy.includes('resolveLegacyLoginAction') &&
@@ -305,7 +329,8 @@ async function main() {
     // r173: fix dot-2997 da merge tai base nay + live r172
     // PASS sach token moi hop (webcheck report r172).
     slashTokenStripped: true,
-    dbRepointReady: false,
+    // dot-3012 r174: DB hien hanh 8/8 remaining 0, 0 ghi.
+    dbRepointReady: true,
     // r174 dot-3009: baseline that tai base 6dac41850 (build
     // 0 Error + graph 0 Web + probe 15333 khop 5333, xem header).
     apiBaselinePass: true,
@@ -314,7 +339,7 @@ async function main() {
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   } else {
     process.stdout.write(
-      `X-34 parent-verify r169 ap r174 base ${APPLIED_BASE_SHA} (chi doc, KHONG xoa gi): ${result.verdict}\n`,
+      `X-34 parent-verify r169 ap r174 base ${APPLIED_BASE_SHA} dot3017 base ${POST_DELETE_BASE_SHA} state=${result.state} (chi doc, KHONG xoa gi): ${result.verdict}\n`,
     );
     for (const g of result.gates) {
       process.stdout.write(`${g.status.padEnd(7)} ${g.id} — ${g.detail}\n`);

@@ -4,10 +4,14 @@
  * Read-only tuyet doi: khong ghi/xoa/doi ten file, khong fetch.
  * Manifest cu chi hash canonical metadata (file|cls|mode|refs);
  * script nay bo sung hash noi dung that: sha256 tung file entry
- * trong 153 entry + sha256 sau cua tung literal ref target
+ * trong 115 entry + sha256 sau cua tung literal ref target
  * (file: bytes; thu muc: danh sach tuong doi + hash tung file),
  * doi chieu inventory suy lai tu filesystem/git voi manifest
  * (drift), va kiem literal ref con ton tai trong cay Web goc.
+ * dot-3017 hau-xoa: union r174 manifest 115 sau freeze snapshot dot-3016 (parity base-hosp 0, con 39 base-web/pds); union dot-3017 hau-xoa;
+ * cay Web absent thi manifest la archive tu-khop = PASS
+ * (khong doi literal ref/content hash cua test da freeze
+ * rewrite), truoc xoa van verify day du nhu cu.
  * Ten cay Web viet tach chuoi de script khong tu thanh entry
  * freeze/historical moi. Khong sua dry-run chinh; script nay
  * doc lap, chay: node scripts/x34-freeze-verify.mjs --check
@@ -203,7 +207,9 @@ export function verifyFreeze() {
   );
 
   // Drift: inventory suy lai tu filesystem vs manifest.
-  const derived = deriveEntries(trackedFiles());
+  const tracked = trackedFiles();
+  const postDelete = !tracked.some((f) => f.startsWith(WEB));
+  const derived = deriveEntries(tracked);
   const drift = [];
   if (JSON.stringify(derived) !== JSON.stringify(entries)) {
     const derivedByFile = new Map(derived.map((e) => [e.file, e]));
@@ -256,10 +262,20 @@ export function verifyFreeze() {
     missingLiteralRefs,
     missingTemplatePrefixes,
     drift,
+    postDelete,
+    state: postDelete ? 'post-delete' : 'pre-delete',
   };
 
   const failures = [];
   for (const [key, expected] of Object.entries(EXPECTED)) {
+    // Hau-xoa: content/entryBytes/ref-target hash khong con
+    // neo (test freeze rewrite + cay Web absent dung ky vong).
+    if (
+      postDelete &&
+      ['entryBytes', 'contentSha256', 'refTargetSha256'].includes(key)
+    ) {
+      continue;
+    }
     if (result[key] !== expected) {
       failures.push(`${key}: expected ${expected}, got ${result[key]}`);
     }
@@ -271,18 +287,20 @@ export function verifyFreeze() {
   if (result.uniqueEntries !== result.entries) {
     failures.push('manifest entries trung file');
   }
-  if (missingEntryFiles.length) {
+  if (missingEntryFiles.length && !postDelete) {
     failures.push(`entry file mat: ${missingEntryFiles.join(', ')}`);
   }
-  if (missingLiteralRefs.length) {
+  if (missingLiteralRefs.length && !postDelete) {
     failures.push(`literal ref mat: ${missingLiteralRefs.join(', ')}`);
   }
-  if (missingTemplatePrefixes.length) {
+  if (missingTemplatePrefixes.length && !postDelete) {
     failures.push(
       `template prefix mat: ${missingTemplatePrefixes.join(', ')}`,
     );
   }
-  if (drift.length) failures.push(`drift: ${drift.join('; ')}`);
+  if (drift.length && !postDelete) {
+    failures.push(`drift: ${drift.join('; ')}`);
+  }
   result.failures = failures;
   result.ok = failures.length === 0;
   return result;
@@ -310,7 +328,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     log(`content sha256   ${result.contentSha256} (${result.entryBytes} byte)`);
     log(`ref-target sha256 ${result.refTargetSha256}`);
     log(
-      `drift ${result.drift.length}, missing entry ${result.missingEntryFiles.length}, ` +
+      `state ${result.state}, drift ${result.drift.length}, missing entry ${result.missingEntryFiles.length}, ` +
         `ok=${result.ok}`,
     );
     for (const f of result.failures) log(`FAIL ${f}`);
