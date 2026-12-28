@@ -70,6 +70,17 @@
  * freeze 152 entry không đổi (identical mọi bản r167).
  * Vẫn chỉ đọc, dry-run KHÔNG xóa thật; xóa MVC chỉ parent
  * khi 461/461 + parent verify.
+ * dot-2969 r169: chẩn đoán dry-run đỏ tại d9e31c2a5 — kỳ vọng
+ * stale, không phải drift nguy hiểm: slice anh em dot-2962
+ * (merge b9b3ee819, sau dot-2961) thêm 1 test web-base-hosp
+ * nhắc tên cây Web đúng 1 lần trong comment header, không đọc
+ * file gốc nào. Freeze thật nay 153 = 134 parity-read (không
+ * đổi) + 19 comment-only; freezeTestsBaseHosp 114. Cập nhật
+ * EXPECTED + manifest (thêm entry comment-only dot2962, hash
+ * canonical mới) + chuỗi FREEZE hiện hành; số 152/18 trong
+ * đoạn lịch sử r160-r168 giữ nguyên làm mốc tại thời điểm đó.
+ * Manifest "base" giữ 986cb168e (mốc đóng băng gốc; entry
+ * refresh r169 ghi tại đây + docs). Vẫn chỉ đọc, KHÔNG xóa MVC.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -90,7 +101,7 @@ export const EXPECTED = {
   apiFiles: 38,
   infraFiles: 348,
   baseWebFiles: 138,
-  freezeTestsBaseHosp: 113,
+  freezeTestsBaseHosp: 114,
   freezeTestsBaseWeb: 37,
   freezeTestsPds: 2,
   freezeParityRead: 134,
@@ -99,7 +110,7 @@ export const EXPECTED = {
   freezeParityPds: 2,
   freezeDirect: 13,
   freezeIndirect: 121,
-  freezeCommentOnly: 18,
+  freezeCommentOnly: 19,
   freezeRefSubpaths: 78,
   freezeLiteralRefsMissing: 0,
   projectRefsToWeb: 0,
@@ -125,7 +136,7 @@ export const EXPECTED = {
   nextSrcWebTreeCodeRefs: 0,
   internalsVisibleToWeb: 0,
   // r166: AppId/launcher/freeze re-verify tại cb6fb5c79.
-  freezeManifestEntries: 152,
+  freezeManifestEntries: 153,
   appIdNextCodeRefs: 2,
   appIdEnvExampleRefs: 1,
   appIdWebAppsettingsRefs: 1,
@@ -178,7 +189,7 @@ export const EXPECTED = {
 
 /** Hash canonical của manifest đóng băng (file|cls|mode|refs). */
 export const FREEZE_MANIFEST_SHA256 =
-  '04ec3a5e875bb8dad11041c0570c7523324660711175cc2def6f1b216a5018c6';
+  '514d543af761d05853accda257cd0c269832dc8fffd78fab315ede722d90383c';
 export const FREEZE_MANIFEST_PATH =
   'nextjs/apps/web-base-hosp/docs/x34-freeze-manifest.json';
 
@@ -186,7 +197,7 @@ export const FREEZE_MANIFEST_PATH =
 export const PARENT_CHECKLIST = [
   'ma trận review-100 hiệu dụng 460/461 (chỉ X-34 PARTIAL còn lại, X-21 đã PASS bằng bằng chứng live) + 77 signed-off, parent tự verify; xóa xong + verify hậu-xóa mới chốt 461/461, không đếm vòng hình thức',
   'live-check desktop+mobile sau login: chức năng/nghiệp vụ/giao diện/session idle không timeout, 0 POST ghi ngoài ZZFAKE đảo ngược được',
-  'freeze xong: 134 test parity-read + count-inventory.mjs không còn đọc cây Web (fixture snapshot hoặc assert nguồn Next), thử vắng Web trong worktree parent: unit 3 app PASS, ENOENT=0; 18 comment-only giữ nguyên',
+  'freeze xong: 134 test parity-read + count-inventory.mjs không còn đọc cây Web (fixture snapshot hoặc assert nguồn Next), thử vắng Web trong worktree parent: unit 3 app PASS, ENOENT=0; 19 comment-only giữ nguyên',
   'legacy route /Login/UALogin phía Next có mặt hoặc tile SSO đã đổi; URL production Next đã quyết',
   'repoint SSO SiteBaseHospWebHost + menu DB Sys_Application.Host/Sys_ShortcutMenu (backup + rollback SQL riêng) + web-sso tile + mobile dotNetPort',
   'xóa cây Web 309 file + 7 ref DELETE; giữ API 38/Infra 348/Base.Web 138/AppId newtouch.base.web/Next 3533',
@@ -308,7 +319,7 @@ export const DELETION_PLAN = [
   { action: 'KEEP', target: 'his-dll-common/Net6 DLL dùng chung', file: API + 'Newtouch.HIS.Base.HOSP.API.csproj', needle: 'his-dll-common\\Net6', detail: 'API còn Reference cùng bộ DLL Net6 như Web', risk: 'dọn DLL theo Web là API không build/run' },
   { action: 'KEEP', target: 'Next web-base-hosp cổng 3533', file: 'nextjs/apps/web-base-hosp/package.json', needle: '--port 3533', detail: 'portal thay thế, staging 127.0.0.1:3533', risk: '—' },
   // FREEZE — trước lệnh xóa
-  { action: 'FREEZE', target: '152 test nhắc cây Web = 134 parity-read + 18 comment-only', file: FREEZE_MANIFEST_PATH, needle: '"sha256"', detail: 'manifest đóng băng 152 entry (base-hosp 95 parity + base-web 37 + pds 2; direct 13/indirect 121; 78 subpath, literal missing 0); freeze theo app base-hosp→base-web→pds: fixture snapshot hoặc bỏ assert phía gốc, thử vắng Web ENOENT=0', risk: 'chưa freeze mà xóa là 134 test vỡ ENOENT, mất lưới parity' },
+  { action: 'FREEZE', target: '153 test nhắc cây Web = 134 parity-read + 19 comment-only', file: FREEZE_MANIFEST_PATH, needle: '"sha256"', detail: 'manifest đóng băng 153 entry (base-hosp 95 parity + base-web 37 + pds 2; direct 13/indirect 121; 78 subpath, literal missing 0); freeze theo app base-hosp→base-web→pds: fixture snapshot hoặc bỏ assert phía gốc, thử vắng Web ENOENT=0', risk: 'chưa freeze mà xóa là 134 test vỡ ENOENT, mất lưới parity' },
   { action: 'FREEZE', target: 'count-inventory.mjs đếm signature gốc', file: 'nextjs/apps/web-base-hosp/scripts/count-inventory.mjs', needle: NEEDLE, detail: 'đóng băng số đếm/fixture trước xóa hoặc gỡ phần đọc cây Web', risk: 'count:inventory vỡ sau xóa' },
 ];
 
@@ -925,13 +936,13 @@ export function collectInventory(repoRoot) {
     },
     {
       action: 'FREEZE',
-      target: '152 test parity (134 parity-read + 18 comment-only)',
+      target: '153 test parity (134 parity-read + 19 comment-only)',
       present:
-        freezeEntries.length === 152 &&
+        freezeEntries.length === 153 &&
         freezeEntriesMissingFiles === 0 &&
         freezeSummary(files, freezeEntries, read).freezeManifestMatches,
       evidence:
-        'base-hosp 95 parity + base-web 37 + pds 2, direct 13/indirect 121, 78 subpath literal missing 0, manifest 152 entry hash khớp, 0 entry file mất; freeze thật vẫn là việc parent trước xóa',
+        'base-hosp 95 parity + base-web 37 + pds 2, direct 13/indirect 121, 78 subpath literal missing 0, manifest 153 entry hash khớp, 0 entry file mất; freeze thật vẫn là việc parent trước xóa',
     },
     {
       action: 'FREEZE',
@@ -941,7 +952,7 @@ export function collectInventory(repoRoot) {
           read('nextjs/apps/web-base-hosp/scripts/count-inventory.mjs'),
           NEEDLE,
         ) === 1,
-      evidence: 'đúng 1 ref cây Web trong script đếm; đóng băng/gỡ cùng freeze 152',
+      evidence: 'đúng 1 ref cây Web trong script đếm; đóng băng/gỡ cùng freeze 153',
     },
   ];
   // r167: graph solution + mismatch TFM có từ trước xóa.
@@ -1262,7 +1273,7 @@ function main() {
     log(`DELETE  Web tree ${inv.webFiles} file + ${inv.deleteRefs.length} ref (sln/docker/launcher/setup/sync-assets)`);
     log(`REPOINT ${inv.repointRefs.length} ref (SSO host, web-sso tile, mobile port, nginx comment)`);
     log(
-      `FREEZE  152 test nhắc HOSP.Web = parity-read ${inv.freezeParityRead} (base-hosp ${inv.freezeParityBaseHosp} + base-web ${inv.freezeParityBaseWeb} + pds ${inv.freezeParityPds}; direct ${inv.freezeDirect}/indirect ${inv.freezeIndirect}, ${inv.freezeRefSubpaths} subpath) + comment-only ${inv.freezeCommentOnly} + count-inventory.mjs; manifest ${inv.freezeManifestMatches ? 'khớp' : 'LỆCH'}`,
+      `FREEZE  ${inv.freezeParityRead + inv.freezeCommentOnly} test nhắc HOSP.Web = parity-read ${inv.freezeParityRead} (base-hosp ${inv.freezeParityBaseHosp} + base-web ${inv.freezeParityBaseWeb} + pds ${inv.freezeParityPds}; direct ${inv.freezeDirect}/indirect ${inv.freezeIndirect}, ${inv.freezeRefSubpaths} subpath) + comment-only ${inv.freezeCommentOnly} + count-inventory.mjs; manifest ${inv.freezeManifestMatches ? 'khớp' : 'LỆCH'}`,
     );
     log(`KEEP    API ${inv.apiFiles} / Infra ${inv.infraFiles} / Base.Web ${inv.baseWebFiles} file, AppId newtouch.base.web trong Next BFF`);
     log(
