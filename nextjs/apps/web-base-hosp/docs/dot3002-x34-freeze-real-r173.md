@@ -1,0 +1,100 @@
+# dot-3002 — X-34 freeze thật vòng 173 slice3 (web-base-hosp)
+
+**460/461 mục** (số mục), **vòng 173** (số vòng) — hai số riêng,
+không đọc lẫn. Chỉ X-34 còn PARTIAL, delta kỳ vọng 0 mục vòng
+này: freeze thật là điều kiện chuẩn bị trước xóa, không tự đóng
+X-34. Base V2.2 `56b6f4ed8`. Worker KHÔNG xóa MVC, không tự
+promote X-34, không merge/push/deploy/login/build, HO71 không
+đụng, không đụng mobile/nginx/dry-run chính/evaluator/launcher/
+Shell.
+
+## Quy trình 6 bước (senior tự approve)
+
+1. **Planning** — đọc manifest freeze + dry-run chính (chỉ đọc)
+   + lock test dot2910/dot2971/dot2992 tại base. Phát hiện lỗ
+   hổng: hash trong manifest chỉ là canonical metadata
+   `file|cls|mode|refs` — file entry đổi nội dung mà giữ nguyên
+   refs, hoặc file gốc bị ref đổi nội dung, đều không bị phát
+   hiện; template ref cũng chưa được kiểm prefix. Nghiên cứu
+   mẫu tương tự: lockfile của pnpm/npm khóa integrity hash theo
+   nội dung từng package, và `git hash-object`/merkle tree khóa
+   nội dung từng file — áp dụng cùng nguyên tắc: hash bytes thật
+   từng entry + hash sâu từng ref target, aggregate một hash.
+2. **Review (senior tự approve)** — phạm vi chỉ
+   `scripts/x34-freeze-verify.mjs` mới (read-only, độc lập, không
+   sửa dry-run chính để tránh chồng slice sở hữu dry-run) + tài
+   liệu này + test dot3002. KHÔNG sửa manifest: thêm field vào
+   entries sẽ làm dry-run chính báo manifest lệch (nó so
+   `JSON.stringify(entries)` nguyên trạng); số chốt content/ref
+   hash nằm trong script verify + tài liệu này, đổi nội dung là
+   script đỏ buộc regen manifest + cập nhật số chốt cùng lúc.
+   Tên cây Web gốc viết tách chuỗi trong script/test/doc để
+   chính slice này không thành entry freeze/historical mới.
+3. **Development** — script verify: suy lại freeze entries từ
+   filesystem/git theo cùng luật phân loại của dry-run, so
+   nguyên trạng với manifest (drift từng file); hash bytes thật
+   153 file entry; literal ref kiểm tồn tại + hash sâu (file:
+   bytes; thư mục: danh sách đường dẫn tương đối đã sort + hash
+   từng file); template ref kiểm prefix tĩnh; exit 1 khi
+   drift/missing/hash lệch với `--check`, `--json` cho máy đọc.
+4. **Testing** — script `--check` exit 0 tại base; probe âm:
+   thêm tạm 1 file test nhắc cây Web → script exit 1,
+   `drift=[filesystem-only: ...]`, xóa probe khôi phục sạch;
+   dry-run chính `--json --check` exit 0 drift/missing rỗng
+   (đối chiếu độc lập, không sửa); targeted vitest dot3002 +
+   eslint file test/script.
+5. **Review** — hash content/ref tính lại độc lập bằng Python
+   (thuật toán khác, cùng định nghĩa canonical) khớp script
+   Node; số đếm đối chiếu manifest + dry-run + dot2992.
+6. **Publishing** — commit local chờ parent merge/push; xóa MVC
+   thật vẫn chỉ parent khi gate đủ, worker không xóa.
+
+## Bằng chứng tại base `56b6f4ed8`
+
+- Manifest: **153 entry** duy nhất, đã sort theo file, tồn tại
+  thật **153/153** trên đĩa; **134 parity-read** (base-hosp 95 /
+  base-web 37 / pds 2; direct 13 / indirect 121) + **19
+  comment-only**; entries base-hosp 114; trường `base` giữ mốc
+  đóng băng gốc `986cb168e` (không phải drift).
+- Hash canonical metadata tính lại khớp trường `sha256`:
+  `514d543af761d05853accda257cd0c269832dc8fffd78fab315ede722d90383c`.
+- **Hash nội dung thật** 153 file entry (tổng 1.286.112 byte,
+  canonical `file|sha256(bytes)` từng dòng, sort theo file):
+  `befbf99190e610a55c93506908e01e0a328c9aaa9d33d81939dc925b1e8aeb71`
+  — Python độc lập cho cùng kết quả.
+- Parity-read refs: **184 lượt / 78 subpath duy nhất** =
+  **71 literal** (tồn tại **71/71**, missing 0; trong đó 4 ref
+  thư mục bao 284 file con) + **7 template** (4 có prefix tĩnh,
+  prefix tồn tại 4/4; 3 không prefix là residual trung thực —
+  đường dẫn dựng lúc chạy, không kiểm tĩnh được, chỉ khóa được
+  qua hash nội dung của chính file test chứa nó).
+- **Hash sâu ref target** 71 literal (canonical
+  `ref|file|sha256` hoặc `ref|dir|sha256(danh sách con đã sort)`):
+  `b4485fe5644912f8d7259c6c9a6284b575fd2784c17b8e4d3b081639042ece49`
+  — Python độc lập khớp sau khi chuẩn hóa sort danh sách con
+  (bản đầu lệch do thứ tự duyệt thư mục khác nhau giữa hai
+  ngôn ngữ; đã sửa định nghĩa canonical thành sort toàn bộ,
+  không sửa số cho khớp).
+- **45/134 parity-read không có literal ref** (đường dẫn dựng
+  bằng join/biến) — vẫn được khóa bằng hash nội dung entry,
+  nhưng target của chúng không liệt kê tĩnh được; ghi rõ để
+  parent freeze thật không tưởng đã phủ 134/134 target.
+- **Drift = 0**: inventory suy lại từ filesystem khớp manifest
+  nguyên trạng từng entry; dry-run chính `--check` exit 0,
+  `drift=[]`, `missing=[]`, `freezeManifestMatches=true`.
+- Probe âm phân biệt được: file test tạm nhắc cây Web làm
+  script exit 1 với drift `filesystem-only` đúng file đó;
+  gỡ probe xong `--check` exit 0 trở lại, cây làm việc sạch.
+
+## Residual / việc parent
+
+- Freeze thật theo nghĩa fixture/rewrite 134 parity-read +
+  `count-inventory.mjs` để vắng cây Web vẫn ENOENT=0 vẫn là
+  việc parent trước lệnh xóa; slice này khóa bằng chứng hash/
+  drift để parent biết chính xác tập file phải freeze và phát
+  hiện mọi thay đổi sau mốc này.
+- 3 template ref không prefix + 45 parity-read không literal
+  ref: target chỉ lộ lúc chạy test; parent freeze cần chạy
+  thử vắng cây Web trong worktree thử để bắt ENOENT còn lại.
+- X-34 giữ PARTIAL; chốt 461/461 chỉ sau xóa + verify hậu-xóa
+  do parent thực thi.
