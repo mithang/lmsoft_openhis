@@ -40,7 +40,10 @@ export const INVENTORY_COUNT = {
     'NoticeController/SendNoticeToUser',
     'StaffController/checkEamil',
   ],
-  pages: 68,
+  // dot-3037 pilot inventory: 69 page thật (65 tĩnh + 4 động);
+  // page thứ 69 là /doi-mat-khau thêm ở dot-2865 (X-26) nhưng
+  // hằng số chưa cập nhật nên count:inventory exit 1 từ đó.
+  pages: 69,
   bffRoutes: 41,
   allowlistRead: 170,
   allowlistWrite: 101,
