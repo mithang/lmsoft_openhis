@@ -1,6 +1,6 @@
 {
   "base": "986cb168e",
-  "sha256": "514d543af761d05853accda257cd0c269832dc8fffd78fab315ede722d90383c",
+  "sha256": "6a179ddb5577de67412c61f82d67ac80e7edee135d83c427c4fcaf9d9fcd9659",
   "entries": [
     {"app":"web-base-hosp","file":"nextjs/apps/web-base-hosp/tests/unit/dot1428-basehosp-tier2c.test.ts","cls":"comment-only","mode":"none","refs":[]},
     {"app":"web-base-hosp","file":"nextjs/apps/web-base-hosp/tests/unit/dot1449-basehosp-rowaction-params.test.ts","cls":"comment-only","mode":"none","refs":[]},
@@ -116,6 +116,7 @@
     {"app":"web-base-hosp","file":"nextjs/apps/web-base-hosp/tests/unit/dot2845-basehosp-review152-notice-actions.test.ts","cls":"parity-read","mode":"indirect","refs":["Controllers/HomeController.cs"]},
     {"app":"web-base-hosp","file":"nextjs/apps/web-base-hosp/tests/unit/dot2903-basehosp-review160-x34-deletion-inventory.test.ts","cls":"parity-read","mode":"indirect","refs":[]},
     {"app":"web-base-hosp","file":"nextjs/apps/web-base-hosp/tests/unit/dot2962-basehosp-review168-ualogin-login-blocker.test.ts","cls":"comment-only","mode":"none","refs":[]},
+    {"app":"web-base-hosp","file":"nextjs/apps/web-base-hosp/tests/unit/dot3003-basehosp-review173-launcher-net6.test.ts","cls":"parity-read","mode":"indirect","refs":[]},
     {"app":"web-base-web","file":"nextjs/apps/web-base-web/tests/unit/dot1391-baseweb-basecrud-select.test.ts","cls":"parity-read","mode":"indirect","refs":["Areas/PharmacyDrugStorage/Views/SysMedicineFormulation/CorrelationUsage.cshtml","Areas/PharmacyDrugStorage/Views/SysMedicineFormulation/Index.cshtml"]},
     {"app":"web-base-web","file":"nextjs/apps/web-base-web/tests/unit/dot1485-baseweb-parentid-tree.test.ts","cls":"parity-read","mode":"direct","refs":["Views/ChargeCategory/Form.cshtml","Views/Department/Form.cshtml","Views/Organize/Form.cshtml"]},
     {"app":"web-base-web","file":"nextjs/apps/web-base-web/tests/unit/dot1525-baseweb-jx-yf.test.ts","cls":"parity-read","mode":"indirect","refs":["Views/SysMedicine/SysMedicineAdd.cshtml"]},

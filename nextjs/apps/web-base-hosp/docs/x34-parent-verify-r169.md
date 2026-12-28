@@ -396,9 +396,29 @@ notice/tile vỡ, unit ENOENT>0, SELECT hậu-UPDATE còn dòng
 | Pha | Bằng chứng phải lưu | Ký/ngày |
 |---|---|---|
 | G0 gate | evaluator + dry-run output, hash thực thi, drift đã đóng exit 0 | |
-| G1 freeze | 134 file theo app, unit 3 app ENOENT=0 vắng Web | |
+| G1 freeze | 135 file theo app, unit 3 app ENOENT=0 vắng Web | |
 | G2 baseline | build API, sln list, mã probe 404/400/401/405, launcher net8.0 | |
 | G3 repoint | diff SSO slash/tile/mobile/nginx, SELECT+backup+rollback, live tile | |
 | Xóa | `git status` trước commit, hash commit xóa, diff sln/docker/setup | |
 | Hậu-xóa | dry-run số chốt mới, build/run so baseline, health, live, ZZFAKE=0, ls-remote | |
 | Rollback (nếu có) | mục fail, revert hash, SELECT khôi phục | |
+
+## Cập nhật r174 (dot-3007, base `6dac41850`)
+
+Freeze manifest 153/19/114 **không khớp** sha thật trên
+V2.2 hiện tại: dot-3003 (merge r173) là parity-read
+indirect thứ 135, freeze-verify exit 1 drift
+filesystem-only. Đã regen manifest **154/19/115**
+(parity-read 135 = base-hosp 96 + base-web 37 + pds 2,
+indirect 122), sha canonical `6a179ddb…`, content hash
+`f7434bf7…`, ref-target `b4485fe5…` không đổi,
+freeze-verify `--check` exit 0 drift 0. Evaluator tách
+gate: `G1-freeze-manifest` **PASS** (hash thật), còn
+`G1-freeze` **PENDING** — fixture/rewrite 135 parity-read
++ count-inventory + vắng Web ENOENT=0 chưa chạy, không
+PASS giả toàn gate. Verdict NOT_READY: 8 PASS / 3 PENDING
+(G1-freeze, G3-db-menu, G2-api-baseline) / 1 FAIL
+(G0-dry-run, 3 drift launcher EXPECTED stale sau
+dot-3003 thuộc slice api-baseline). Chi tiết:
+`docs/dot3007-x34-freeze-r174.md`. X-34 PARTIAL 460/461,
+không xóa MVC.

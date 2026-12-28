@@ -98,3 +98,14 @@ Shell.
   thử vắng cây Web trong worktree thử để bắt ENOENT còn lại.
 - X-34 giữ PARTIAL; chốt 461/461 chỉ sau xóa + verify hậu-xóa
   do parent thực thi.
+
+## Đính chính r174 (dot-3007, base `6dac41850`)
+
+Số 153/134/114 và hash `514d543a…`/`befbf991…` ở trên là
+mốc r173. Sau merge dot-3003, manifest regen
+154/135/115: sha canonical
+`6a179ddb5577de67412c61f82d67ac80e7edee135d83c427c4fcaf9d9fcd9659`,
+content hash
+`f7434bf7b1465a319db5417833837f857dae7ec3bd3e97d96496b0b609399a85`,
+ref-target không đổi. Chi tiết
+`docs/dot3007-x34-freeze-r174.md`.
