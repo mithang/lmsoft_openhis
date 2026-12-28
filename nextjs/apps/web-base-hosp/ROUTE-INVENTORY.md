@@ -53,7 +53,7 @@
 | Signature public khai báo unique (class+action) | **358** (387 thô) | script trên 72 file `*Controller.cs` HOSP.Web (+ `ControllerBase.cs` = 73 file controller như §0) |
 | Class controller unique / file `.cshtml` | **60** (12 class 2 file mirror) / **184** (131 ngoài Areas + 53 Areas; Index 66, Form 51, `_*.cshtml` 16) | script trên cây HOSP.Web — khớp §0 đợt 4 |
 | Allowlist BFF | **271** = đọc 170 + ghi 101, giao nhau 0 | khóa `BASE_READ_ACTIONS`/`BASE_WRITE_ACTIONS` (ma trận X-29 từng ghi 271 — đã đổi theo code, số này mới là hiện hành tại base trên) |
-| Page Next.js | **68** `page.tsx` | script trên `src/app` (đợt 4: 59 route; X-29 từng ghi 66 page) |
+| Page Next.js | **69** `page.tsx` | script trên `src/app` (69 = 61 href menu + 4 page tĩnh ngoài menu + 4 page động; page thứ 69 `/doi-mat-khau` thêm ở dot-2865; đợt 4: 59 route; X-29 từng ghi 66 page) |
 | BFF route | **41** `route.ts` | script trên `src/app` (bảng §6 đợt 4 đã superseded) |
 | File unit test | **355** | `tests/unit/*.test.ts` gồm test dot-2534 của vòng này |
 

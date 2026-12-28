@@ -33,7 +33,7 @@ có thể mất sau reboot → cài lại `pnpm@9.15.4`.
 > chi tiết đầy đủ: đầu `ROUTE-INVENTORY.md`
 > (phần dưới đó là lịch sử đợt 4, không dùng để kết luận hiện hành).
 
-- **68 page** (`src/app/**/page.tsx`) + **41 BFF route**
+- **69 page** (`src/app/**/page.tsx`; 61 href menu + 4 page tĩnh ngoài menu + 4 page động) + **41 BFF route**
   (`src/app/**/route.ts`), đếm bằng script tại base trên.
 - **Allowlist BFF 271 action** (`src/lib/base-actions.ts`: đọc 170 +
   ghi 101) gọi HOSP.API qua `/api/base`, kèm các BFF route riêng
