@@ -111,18 +111,10 @@ describe('dot2995 X-34 dry-run gate r172: blocker UALogin/tile khong con stale',
     expect(inv.freezeManifestEntries).toBe(115);
     expect(inv.freezeManifestMatches).toBe(true);
     expect(inv.freezeParityRead + inv.freezeCommentOnly).toBe(115);
-    expect(inv.blockers).toHaveLength(4);
-    expect(inv.blockers[0]).toContain('460/461');
-    // UALogin/tile da dong bang live PASS r171, khong con stale.
-    expect(inv.blockers[1]).toContain('/Login/UALogin');
-    expect(inv.blockers[1]).toContain('đã wired');
-    expect(inv.blockers[1]).toContain('REPOINT 4/4 đã xong');
-    expect(inv.blockers[1]).toContain('live PASS r171');
-    expect(inv.blockers[1]).not.toContain('chưa verify');
-    // Blocker REPOINT con lai that: mobile + nginx.
-    expect(inv.blockers[1]).toContain('mobile');
-    expect(inv.blockers[1]).toContain('nginx');
-    expect(inv.blockers[2]).toContain('freeze');
-    expect(inv.blockers[3]).toContain('menu DB');
+    // dot-3024 hau-xoa: blocker pre-delete (UALogin/REPOINT/
+    // freeze/menu) da dong, con 1 blocker verify hau-xoa.
+    expect(inv.blockers).toHaveLength(1);
+    expect(inv.blockers[0]).toContain('hau-xoa');
+    expect(inv.blockers[0]).toContain('461/461');
   }, 180_000);
 });

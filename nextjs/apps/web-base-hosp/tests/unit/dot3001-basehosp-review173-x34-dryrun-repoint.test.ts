@@ -136,7 +136,7 @@ describe('dot3001 X-34 dry-run REPOINT gate r173 slice2', () => {
     const inv = JSON.parse(r.stdout) as DryRun;
     expect(inv.freezeManifestEntries).toBe(115);
     expect(inv.planGuardViolations).toBe(0);
-    expect(inv.blockers).toHaveLength(4);
+    expect(inv.blockers).toHaveLength(1); // dot-3024 hau-xoa
     expect(inv.repointRefs).toHaveLength(4);
     expect(
       inv.repointRefs.filter((x) => x.needle === '!5233'),
@@ -148,7 +148,7 @@ describe('dot3001 X-34 dry-run REPOINT gate r173 slice2', () => {
       expect(inv.mobileRepointed).toBe(1);
       expect(inv.nginxRepointed).toBe(1);
       expect(inv.deletionPlanMissing).toBe(0);
-      expect(inv.blockers[1]).toContain('REPOINT 4/4 đã xong');
+      expect(inv.blockers[0]).toContain('461/461');
     } else {
       // Trang thai branch slice2 hien tai: do dung thiet ke,
       // chi drift/missing mobile+nginx, khong drift la.

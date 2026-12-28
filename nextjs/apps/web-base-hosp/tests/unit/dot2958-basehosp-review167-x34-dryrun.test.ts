@@ -144,9 +144,9 @@ describe('dot2958 X-34 dry-run guard r167', () => {
     ).toContain('số entry DELETE');
   });
 
-  it('output khop inventory 460/461: plan 24 entry, guard 0, drift 0', () => {
+  it('output khop inventory hau-xoa dot-3024: plan 24 entry, guard 0, drift 0', () => {
     const inv = dryRun();
-    expect(inv.webFiles).toBe(309);
+    expect(inv.webFiles).toBe(0); // dot-3024 hau-xoa
     expect(inv.apiFiles).toBe(38);
     expect(inv.infraFiles).toBe(348);
     expect(inv.baseWebFiles).toBe(138);
@@ -167,9 +167,9 @@ describe('dot2958 X-34 dry-run guard r167', () => {
     expect(inv.planGuardViolationList).toEqual([]);
     expect(inv.drift).toEqual([]);
     expect(inv.missing).toEqual([]);
-    expect(inv.blockers).toHaveLength(4);
-    expect(inv.blockers[0]).toContain('đã 460/461');
-    expect(inv.blockers[0]).toContain('chỉ X-34');
+    expect(inv.blockers).toHaveLength(1); // dot-3024 hau-xoa
+    expect(inv.blockers[0]).toContain('hau-xoa');
+    expect(inv.blockers[0]).toContain('Web absent');
     expect(inv.blockers.join('\n')).toContain('461/461');
   }, 120_000);
 

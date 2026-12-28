@@ -140,8 +140,8 @@ describe('dot2969 X-34 dry-run do 3: ky vong stale dot2962 comment-only', () => 
     expect(inv.freezeManifestMatches).toBe(true);
     expect(inv.keepFreezeEntryCount).toBe(9);
     expect(inv.keepFreezeMissing).toBe(0);
-    expect(inv.blockers).toHaveLength(4);
-    expect(inv.blockers[0]).toContain('460/461');
+    expect(inv.blockers).toHaveLength(1); // dot-3024 hau-xoa
+    expect(inv.blockers[0]).toContain('461/461');
   }, 180_000);
 
   it('docs x34 ghi dinh chinh r169 + pack so chot 153', () => {
