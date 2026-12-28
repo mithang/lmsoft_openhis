@@ -28,6 +28,13 @@
  * expertSelectionFromRows khôi phục tick sẵn/half + fail-closed
  * showcheck=false/parentId/hasChildren/ChildNodes lạ, trùng gh
  * khác hoa/thường (cùng nhân viên SQL CI).
+ * dot-2981 review170 slice5b: checkstate gốc luôn bằng
+ * Count(trùng gh) trong cùng payload — trùng gh checkstate=1
+ * từng vẫn tick sẵn (gốc half), dòng duy nhất checkstate>=2
+ * thành half giả, trộn 1+2 picked thắng half; nay đối chiếu
+ * checkstate == số dòng trùng gh từng dòng + Node cố định
+ * isexpand/complete=true, img/Ex1/Code/Ex3=null, lệch ném
+ * MALFORMED thay tick sai người.
  * dot-2588 review97 slice1 (A373): roomsFromRows chưa đối chiếu
  * ksCode khoa đang chọn/trùng zsId/xh âm quá int32/zt lạ, gh
  * chứa phẩy-khoảng trắng tách csv thành người khác khi tạo,
@@ -209,7 +216,10 @@ function checkstateCount(v: unknown): number | null {
  * (gốc không render checkbox), parentId/hasChildren/ChildNodes
  * lạ (Node gốc phẳng), trùng gh khác hoa/thường (cùng nhân
  * viên SQL CI, 2 checkbox một người) đều ném lỗi — tick từ
- * danh sách thiếu/lẫn sẽ tạo phòng khám sai người. Trùng gh
+ * danh sách thiếu/lẫn sẽ tạo phòng khám sai người. dot-2981:
+ * checkstate phải bằng đúng số dòng trùng gh (Count gốc) và
+ * isexpand/complete/img/Ex1/Code/Ex3 phải đúng Node cố định
+ * khi hiện diện. Trùng gh
  * cùng tên gộp 1 option; khác tên là lẫn người (dot-2586).
  * Mảng rỗng hợp lệ (khoa chưa có chuyên gia zrys/fzrys).
  */
@@ -227,8 +237,7 @@ export function expertSelectionFromRows(
   if (!Array.isArray(data)) throw new Error(MALFORMED);
   const experts: ConsultExpert[] = [];
   const seen = new Map<string, { gh: string; name: string }>();
-  const picked = new Set<string>();
-  const half = new Set<string>();
+  const parsed: { gh: string; checkstate: number }[] = [];
   for (const row of data) {
     const r = rowRecord(row);
     const gh = identityText(r.id);
@@ -244,6 +253,15 @@ export function expertSelectionFromRows(
       // lẫn cây khác, checkbox hiện ra sẽ chọn được người gốc
       // không cho chọn.
       (r.showcheck !== undefined && r.showcheck !== true) ||
+      // dot-2981: Node gốc isexpand/complete=true cố định,
+      // img/Ex1/Code/Ex3=null; có giá trị là dữ liệu lẫn cây/
+      // entity khác, không hiện checkbox từ đó.
+      (r.isexpand !== undefined && r.isexpand !== true) ||
+      (r.complete !== undefined && r.complete !== true) ||
+      (r.img !== undefined && r.img !== null && r.img !== '') ||
+      (r.Ex1 !== undefined && r.Ex1 !== null && r.Ex1 !== '') ||
+      (r.Code !== undefined && r.Code !== null && r.Code !== '') ||
+      (r.Ex3 !== undefined && r.Ex3 !== null && r.Ex3 !== '') ||
       (r.parentId !== undefined && r.parentId !== null && r.parentId !== '') ||
       (r.hasChildren !== undefined && r.hasChildren !== false) ||
       (r.ChildNodes !== undefined &&
@@ -264,14 +282,25 @@ export function expertSelectionFromRows(
       seen.set(gh.toLowerCase(), { gh, name });
       experts.push({ gh, name });
     }
-    if (checkstate === 1) picked.add(gh);
-    else half.add(gh);
+    parsed.push({ gh, checkstate });
+  }
+  // dot-2981: gốc checkstate = list.Count(t => t.gh == item.gh)
+  // nên từng dòng phải khớp số dòng trùng gh trong payload.
+  // Lệch (trùng gh checkstate=1, duy nhất checkstate>=2, trộn
+  // 1+2) là payload bị cắt/lẫn — ném lỗi thay tick sẵn/half
+  // sai người; khớp rồi tick sẵn/half suy từ Count như wdtree.
+  const counts = new Map<string, number>();
+  for (const p of parsed) counts.set(p.gh, (counts.get(p.gh) ?? 0) + 1);
+  for (const p of parsed) {
+    if (p.checkstate !== counts.get(p.gh)) throw new Error(MALFORMED);
   }
   return {
     experts,
-    initialPicked: experts.filter((e) => picked.has(e.gh)).map((e) => e.gh),
+    initialPicked: experts
+      .filter((e) => counts.get(e.gh) === 1)
+      .map((e) => e.gh),
     halfPicked: experts
-      .filter((e) => half.has(e.gh) && !picked.has(e.gh))
+      .filter((e) => (counts.get(e.gh) ?? 0) >= 2)
       .map((e) => e.gh),
   };
 }
