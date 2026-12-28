@@ -23,12 +23,13 @@ describe('dot3068 DeleteForm 40004 kèm sub_code hệ thống giữ 502', () => 
         new BaseApiError('Không tìm thấy bản ghi', 40004),
       ),
     ).toBe(400);
+    // dot-3074: riêng không tìm thấy vai trò -> 404 đúng ngữ nghĩa.
     expect(
       baseBffErrorStatus(
         'Role_DeleteForm',
         new BaseApiError('Không tìm thấy vai trò cần xóa', 40004, ''),
       ),
-    ).toBe(400);
+    ).toBe(404);
   });
 
   it('40004 kèm sub_code hệ thống/xác thực -> 502', () => {

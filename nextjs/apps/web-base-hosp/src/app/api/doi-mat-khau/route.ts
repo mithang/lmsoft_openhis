@@ -1,6 +1,6 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
-import { callBase } from '@/lib/base-api';
+import { baseBffErrorStatus, callBase } from '@/lib/base-api';
 import { baseContextFromOperator } from '@/lib/base-bff';
 import { organizeIdMissingResponse } from '@/lib/org-scope';
 import {
@@ -17,8 +17,10 @@ import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
  * keyValue/organizeId...) bị bỏ — tài khoản lấy từ session, backend
  * HOSP.API User_SubmitPersonalPassword chỉ đổi mật khẩu của chính
  * userCode trong envelope. Khớp + độ phức tạp ép phía server trước
- * upstream (backend không ép). Không log mật khẩu; lỗi upstream 502
- * trung thực, không báo thành công giả.
+ * upstream (backend không ép). Không log mật khẩu; lỗi upstream map
+ * theo baseBffErrorStatus (dot-3074: không tìm thấy tài khoản hiện
+ * tại 404, FAIL nghiệp vụ khác 400, lỗi kết nối/hệ thống 502),
+ * không báo thành công giả.
  */
 export async function POST(req: NextRequest): Promise<NextResponse> {
   // dot-2418: guard adopt/sliding như base dispatch (dot-2416/2390) —
@@ -82,7 +84,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       resolution,
       NextResponse.json(
         { ok: false, error: friendlyErrorMessage(e, 'Không gọi được API gốc') },
-        { status: 502 },
+        { status: baseBffErrorStatus('User_SubmitPersonalPassword', e) },
       ),
     );
   }
