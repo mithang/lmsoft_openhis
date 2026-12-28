@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { AppAlert } from '@his-next/ui-web';
 import { AppButton } from '@his-next/ui-web';
 import { resolveAdoptTarget, resolveSsoLoginUrl } from '@/lib/login-target';
+import { FormErrorSummary } from './DataStates'; // dot-3035
 
 // dot-2475 (A096): URL SSO fail-closed (chỉ http/https, không userinfo;
 // sai/thiếu -> 127.0.0.1:5208) thay vì ghép chuỗi thô từ env.
@@ -91,7 +92,11 @@ export function LoginForm() {
           Không dùng mã xác minh: mã xác minh đang tắt ở hệ thống (xem ghi chú dưới).
         </p>
         <form noValidate aria-label="Đăng nhập" onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
-          {error ? (
+          {fieldError ? (
+            <FormErrorSummary
+              errors={[{ fieldId: `login-${fieldError.name}`, message: fieldError.message }]}
+            />
+          ) : error ? (
             <AppAlert tone="danger" title="Đăng nhập thất bại">
               {error}
             </AppAlert>

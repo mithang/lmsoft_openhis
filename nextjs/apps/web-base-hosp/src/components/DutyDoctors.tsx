@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import type { Row } from './CatalogClient';
 import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2722 X-36
+import { GridEmptyState } from './DataStates'; // dot-3035
 
 /**
  * Bảng bác sĩ ngoại trú theo chức vụ — tải qua BFF
@@ -96,10 +97,10 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
         </div>
       ) : rows.length === 0 ? (
         <div data-testid="duty-doctors-empty">
-          <p className="mt-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
-            Chưa có bác sĩ ngoại trú nào cho chức vụ này — điểm cuối hiện trả rỗng (lỗi của nhà cung cấp gốc: không truyền
-            DutyCode). Không phải do chưa chọn chức vụ.
-          </p>
+          <GridEmptyState
+            title="Chưa có bác sĩ ngoại trú nào cho chức vụ này"
+            description="Điểm cuối hiện trả rỗng (lỗi của nhà cung cấp gốc: không truyền DutyCode). Không phải do chưa chọn chức vụ, và không phải lỗi tải dữ liệu."
+          />
           <p className="mt-2 text-sm text-slate-600">
             Nguồn: bác sĩ theo chức vụ từ hệ thống gốc.
           </p>
