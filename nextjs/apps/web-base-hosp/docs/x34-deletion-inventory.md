@@ -37,6 +37,26 @@ vòng 169, delta 0 mục. Lock test lịch sử chốt cứng 152/18/113
 stale từ merge dot2962 — parent/slice sở hữu các file đó cập
 nhật kỳ vọng 153/19/114, slice này không sửa ngoài phạm vi.
 
+## Đính chính r170 (dot-2978) — blocker UALogin stale, pack Pha 2 sai SDK
+
+Tại base `cdfde5052` dry-run `--check` exit 0 nhưng vẫn in
+BLOCKER "Next chưa có legacy route `/Login/UALogin`" — **stale**:
+route đã wired r168 dot-2962 (middleware
+`resolveLegacyLoginAction` → rewrite `/api/auth/sso-adopt`,
+token GUID + đích validate) và audit r169 dot-2967 (binding
+query case-insensitive). Bộ dò cũ tìm literal
+`'/Login/UALogin'` trong `legacy-route-redirects.ts` (0 lần,
+implementation không chứa literal đó) nên blocker không bao
+giờ tắt. Nay dry-run dò wiring máy-đọc 4 dấu (resolver +
+`getUaLoginParam` + nhánh `ualogin` middleware + handler
+sso-adopt), chốt `legacyUaLoginWired=1` vào EXPECTED (lệch =
+drift, `--check` exit 1); blocker 2 đổi thành việc thật còn
+lại: parent live-verify tile SSO sau repoint host. Số blocker
+giữ 4, plan 24, freeze 153 không đổi. Đồng thời pack Pha 2
+sửa SDK `~/workspace/dotnet8` + bỏ gate build toàn sln (trái
+`API_PROOF_PLAN` r167). **KHÔNG xóa gì**; X-34 PARTIAL,
+460/461 mục, vòng 170, delta 0.
+
 ## Quy trình 6 bước (senior tự approve)
 
 1. **Planning** — kiểm kê lại tại `92bb3d169`: cây project/solution/
@@ -542,8 +562,9 @@ sau xóa + verify hậu-xóa.
 1. Ma trận review-100 đã 460/461 (chỉ X-34 PARTIAL tại
    `839c75502`) — còn parent verify + blocker 2–4 dưới đây
    (gate xóa; chốt 461/461 sau xóa + verify hậu-xóa).
-2. Next chưa có legacy route `/Login/UALogin` — repoint SSO tile
-   sớm sẽ 404.
+2. Legacy route `/Login/UALogin` đã wired phía Next
+   (dot-2962/2967, `legacyUaLoginWired=1` r170) — còn parent
+   live-verify tile SSO sau repoint host, chưa verify chưa xóa.
 3. Freeze test parity-read + `count-inventory.mjs` trước khi xóa
    (mới inventory/manifest, chưa fixture/rewrite).
 4. URL production Next + menu DB (`Sys_Application.Host`/

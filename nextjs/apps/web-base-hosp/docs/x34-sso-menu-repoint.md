@@ -71,12 +71,13 @@ phải host điều hướng portal, ngoài phạm vi repoint.
 | mobile `dotNetPort` (`nextjs/apps/mobile/src/features/base/module.ts:14`) | `5233` | Gỡ/đổi + sửa test modules cùng lúc |
 | `proxy/nginx.conf` | comment "Base HOSP 5233" | Sửa comment |
 
-**Tiền điều kiện chưa có:** Next chưa có legacy route
-`/Login/UALogin` (chỉ có `/api/auth/sso-adopt` + `/login`). Repoint
-`SiteBaseHospWebHost` sang Next trước khi có route này (hoặc tile SSO
-đổi đích) sẽ làm luồng tile SSO ghép `Login/UALogin?access_token=…`
-trả 404. Parent quyết: thêm legacy route phía Next, hoặc đổi tile
-SSO sang `/login`/sso-adopt, **trước** bước repoint host.
+**Tiền điều kiện đã có (r168 dot-2962, audit r169 dot-2967,
+đính chính r170 dot-2978):** Next đã có legacy route
+`/Login/UALogin` — middleware `resolveLegacyLoginAction` rewrite
+nội bộ sang `/api/auth/sso-adopt` (token GUID, đích validate,
+fail-closed sai method). Repoint `SiteBaseHospWebHost` sang Next
+không còn 404 vì thiếu route; việc còn lại của parent là
+live-verify tile SSO sau repoint host trước lệnh xóa MVC.
 
 ## Đính chính giả định plan cũ (r162–r167)
 
@@ -85,8 +86,8 @@ Plan DB-REPOINT cũ giả định `Sys_Application` có app `HOSP` và
 cho thấy **cả hai đều không tồn tại trên DB demo** và không entry DB
 nào trong 2 DB chứa `:5233`. Kết luận: trên DB demo repoint DB là
 **no-op có chứng minh** (dry-run 5 script, mọi target 0); việc còn
-thật là host config SSO/file ở bảng trên + tiền điều kiện
-`/Login/UALogin`. Script vẫn cần cho DB thật/production (dữ liệu
+thật là host config SSO/file ở bảng trên + live-verify tile
+`/Login/UALogin` sau repoint (route đã wired dot-2962/2967). Script vẫn cần cho DB thật/production (dữ liệu
 khác demo có thể còn host 5233) và làm bằng chứng verify 0 dòng.
 
 ## Script (mặc định dry-run, parent mới ghi)
