@@ -136,26 +136,26 @@ tóm tắt, không chứa mật khẩu/token/storageState.
 
 | Vòng | Ngày/giờ ICT | BUILD_ID/commit | Persona | Kịch bản | Route/action | Login | POST ZZFAKE | Ảnh desktop/mobile | Console | Lỗi + mức | Sửa/retest | Kết luận |
 |---:|---|---|---|---|---|---:|---|---|---|---|---|---|
-| 1 | | | | | | | | | | | | CHƯA CHẠY |
-| 2 | | | | | | | | | | | | CHƯA CHẠY |
-| 3 | | | | | | | | | | | | CHƯA CHẠY |
-| 4 | | | | | | | | | | | | CHƯA CHẠY |
-| 5 | | | | | | | | | | | | CHƯA CHẠY |
-| 6 | | | | | | | | | | | | CHƯA CHẠY |
-| 7 | | | | | | | | | | | | CHƯA CHẠY |
-| 8 | | | | | | | | | | | | CHƯA CHẠY |
-| 9 | | | | | | | | | | | | CHƯA CHẠY |
-| 10 | | | | | | | | | | | | CHƯA CHẠY |
-| 11 | | | | | | | | | | | | CHƯA CHẠY |
-| 12 | | | | | | | | | | | | CHƯA CHẠY |
-| 13 | | | | | | | | | | | | CHƯA CHẠY |
-| 14 | | | | | | | | | | | | CHƯA CHẠY |
-| 15 | | | | | | | | | | | | CHƯA CHẠY |
-| 16 | | | | | | | | | | | | CHƯA CHẠY |
-| 17 | | | | | | | | | | | | CHƯA CHẠY |
-| 18 | | | | | | | | | | | | CHƯA CHẠY |
-| 19 | | | | | | | | | | | | CHƯA CHẠY |
-| 20 | | | | | | | | | | | | CHƯA CHẠY |
+| 1 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P6 | Khách chưa đăng nhập: mọi trang/BFF bảo vệ phải chặn | 69 trang + 41 BFF | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
+| 2 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Đăng nhập SSO một lần, nhận phiên, trang chủ/menu | / + /api/auth/session + /api/menu | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
+| 3 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Chọn cơ sở | /chon-co-so | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
+| 4 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Menu theo vai trò desktop/di động | / + /to-chuc | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
+| 5 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Trang chủ tổng quan | / | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
+| 6 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Thông báo + biểu mẫu không hợp lệ | /thong-bao | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
+| 7 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Đổi mật khẩu không hợp lệ trước khi lưu | /doi-mat-khau | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
+| 8 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Phiên trượt sau thao tác lại | / + /thong-bao | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
+| 9 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P6 | Liên kết sâu/chuyển hướng cũ | 69 trang + 41 BFF | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
+| 10 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Giới thiệu/cấm truy cập/404/nút đăng xuất | /gioi-thieu + /forbidden | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
+| 11 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Tổ chức: tìm/chi tiết/form không hợp lệ | /to-chuc | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
+| 12 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Khoa/phòng: tìm/chi tiết/form không hợp lệ | /to-chuc/khoa-phong | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
+| 13 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Nhân viên: tìm/chi tiết/form không hợp lệ | /to-chuc/nhan-vien | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
+| 14 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Người dùng: tìm/chi tiết/form không hợp lệ | /to-chuc/nguoi-dung | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
+| 15 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Vai trò ZZFAKE tạo/sửa/xóa | /to-chuc/vai-tro | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
+| 16 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Phân quyền: cây quyền, không lưu thật | /to-chuc/phan-quyen | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
+| 17 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Menu hệ thống: tìm/chi tiết | /to-chuc/menu | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
+| 18 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Ứng dụng: danh sách/ủy quyền cơ sở | /to-chuc/ung-dung | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
+| 19 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Chức vụ ZZFAKE + tổ hợp | /to-chuc/chuc-vu + /to-chuc/to-hop | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
+| 20 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Dự án/nút chức năng; P5 tách BLOCKED | /to-chuc/du-an + /to-chuc/nut-chuc-nang | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
 | 21 | | | | | | | | | | | | CHƯA CHẠY |
 | 22 | | | | | | | | | | | | CHƯA CHẠY |
 | 23 | | | | | | | | | | | | CHƯA CHẠY |
@@ -242,7 +242,16 @@ tóm tắt, không chứa mật khẩu/token/storageState.
 - Sổ lỗi: mỗi lỗi một dòng (mã, vòng phát hiện, mức Critical/High/
   Medium/Low, hạng mục gstack, bước tái hiện, ảnh trước/sau, commit
   sửa, vòng kiểm thử lại, trạng thái verified/best-effort/reverted/
-  deferred kèm lý do). Chưa có lỗi nào vì chưa chạy vòng nào.
+  deferred kèm lý do).
+- P100-01 (tiền kiểm vòng 1-20, Medium, Functional): cổng ghi harness
+  chặn cả POST đọc allowlist qua `/api/base` (vd `Duty_GetGridJson`)
+  vì thân không chứa ZZFAKE, làm lưới danh mục không tải dữ liệu và
+  vòng có phiên FAIL giả. Đã sửa trong `scripts/pilot100-lib.mjs`:
+  POST đọc thuộc 170 action allowlist + negotiate `/api/thong-bao`
+  được đi, ghi thật vẫn chỉ ZZFAKE; kiểm chứng `node --check`,
+  dry-run vòng 15 và ba ca `isAllowedWrite` (đọc PASS, ghi thật bị
+  chặn, ghi ZZFAKE được đi). Chưa verified live vì rebuild BLOCKED
+  RAM dưới đây; trạng thái best-effort chờ vòng thật.
 - Sổ ZZFAKE: mỗi dòng giả một dòng (vòng, bảng, mã ZZFAKE, script
   dọn, đã dọn và kiểm chứng hay còn sót). Chưa có dòng nào.
 - Tổng kết vòng 10/50/100 và điểm sức khỏe: ghi tại đây khi tới mốc,
@@ -263,3 +272,21 @@ tóm tắt, không chứa mật khẩu/token/storageState.
   100 vòng chưa chạy. Web-checker dựng staging xong chạy lại
   `--run-guest` cho vòng khách và `--run --storage-state` cho vòng
   có phiên (đăng nhập đúng một lần theo giao thức).
+
+- 2026-12-29 03:13–03:28 ICT, attempt vòng 1-20 (dot-3034, HEAD
+  `614ec06ab`): rebuild web-base-hosp trong worktree dưới flock
+  `heavy-gate.lock`, heap1536, poll RAM available tối đa 15 phút
+  (61 mẫu/15 giây): peak 1398MB, median 442MB, cuối 239MB, dưới gate
+  1400MB nên GATE_FAIL, không hạ gate/heap, không ép build. RAM tiếp
+  tục quanh 250–590MB nên không dựng staging 3533/Firefox để tránh
+  OOM/SQL; lõi 1433/6379/41142/7001/5208/5333/8015/8016 còn nghe,
+  7 API shed (5320/5331/5332/5334–5337) + 7002 vẫn tắt, HO71 không
+  đụng. Kết quả thật: vòng 1-20 đều BLOCKED (bảng trên), 0 PASS,
+  0 FAIL, 20 BLOCKED, không đếm vào 100; 0 lần đăng nhập, 0 POST,
+  0 dòng ZZFAKE. Kịch bản phân biệt từng vòng 1-20 đã ghi vào
+  registry `ROUND_SCENARIOS` trong `scripts/pilot100-lib.mjs` và
+  harness đo thêm tràn ngang/control dưới 44px/chụp mọi trang hai
+  viewport. Chạy lại nguyên vòng 1-20 khi RAM available ≥1400MB:
+  rebuild heap1536 flock, staging 3533, khách P6 vòng 1/9 trước,
+  rồi đúng một lần đăng nhập SSO và tái dùng storageState.
+  Bằng chứng: `hidden_files/pilot100/build.log` (goal workspace).

@@ -45,6 +45,7 @@ import {
   parseArgs,
   planRound,
   routesForBand,
+  scenarioForRound,
   scanInventory,
   summarizeChecks,
   validateArgs,
@@ -177,7 +178,8 @@ async function runWithSession() {
     process.exit(2);
   }
   const band = bandForRound(args.round);
-  const routes = routesForBand(band, inventory.pages);
+  const scenario = scenarioForRound(args.round);
+  const routes = scenario?.routes?.length ? scenario.routes : routesForBand(band, inventory.pages);
   const evidenceDir = args.evidenceDir ?? `/tmp/pilot100-round-${String(args.round).padStart(3, '0')}`;
   mkdirSync(evidenceDir, { recursive: true });
   const blockedWrites = [];
@@ -188,7 +190,7 @@ async function runWithSession() {
       const context = await browser.newContext({ viewport, storageState: args.storageState });
       await context.route('**/*', async (route) => {
         const req = route.request();
-        if (isAllowedWrite(req.method(), req.url(), req.postData() ?? '')) return route.continue();
+        if (isAllowedWrite(req.method(), req.url(), req.postData() ?? '', inventory.readActions)) return route.continue();
         blockedWrites.push({ method: req.method(), url: req.url() });
         return route.abort('blockedbyclient');
       });
@@ -214,7 +216,28 @@ async function runWithSession() {
         page.off('pageerror', onPageError);
         const finalPath = new URL(page.url()).pathname;
         const sessionLost = finalPath === '/login' && route !== '/login';
-        const pass = !error && status !== null && status < 500 && !sessionLost && consoleErrors.length === 0;
+        // Đo giao diện thật: tràn ngang, control tương tác dưới 44px,
+        // tiêu đề/nội dung (không chỉ mã trạng thái).
+        const metrics = error ? null : await page.evaluate(() => {
+          const els = [...document.querySelectorAll('button, a[href], input, select, textarea, [role="button"]')];
+          const under44 = els.filter((el) => {
+            const r = el.getBoundingClientRect();
+            const style = getComputedStyle(el);
+            return r.width > 0 && r.height > 0 && style.visibility !== 'hidden' && (r.height < 44 || r.width < 24);
+          }).map((el) => `${el.tagName}:${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 40)}`);
+          return {
+            title: document.title,
+            h1: document.querySelector('h1')?.textContent?.trim() ?? null,
+            overflowPx: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
+            under44Count: under44.length,
+            under44Sample: under44.slice(0, 8),
+            textHead: (document.body?.innerText ?? '').slice(0, 300),
+          };
+        }).catch(() => null);
+        const bodyError = metrics ? /Application error|Internal Server Error/i.test(metrics.textHead) : false;
+        const pass = !error && status !== null && status < 500 && !sessionLost
+          && consoleErrors.length === 0 && !bodyError
+          && (metrics?.overflowPx ?? 0) === 0 && (metrics?.under44Count ?? 0) === 0;
         checks.push({
           kind: 'page',
           viewport: viewportName,
@@ -222,12 +245,16 @@ async function runWithSession() {
           status,
           finalPath,
           consoleErrors,
+          metrics,
           pass,
-          reason: error ?? (sessionLost ? 'đá về /login — phiên hết hạn' : consoleErrors.length ? 'console có lỗi' : 'trang tải sạch'),
+          reason: error ?? (sessionLost ? 'đá về /login — phiên hết hạn'
+            : bodyError ? 'thân trang báo lỗi ứng dụng'
+            : consoleErrors.length ? 'console có lỗi'
+            : (metrics?.overflowPx ?? 0) > 0 ? `tràn ngang ${metrics.overflowPx}px`
+            : (metrics?.under44Count ?? 0) > 0 ? `${metrics.under44Count} control dưới 44px`
+            : 'trang tải sạch'),
         });
-        if (!pass || route === routes[0]) {
-          await page.screenshot({ path: join(evidenceDir, `${viewportName}-${route.replace(/\//g, '_') || 'home'}.png`) }).catch(() => {});
-        }
+        await page.screenshot({ path: join(evidenceDir, `${viewportName}-${route.replace(/\//g, '_') || 'home'}.png`) }).catch(() => {});
       }
       await context.close();
     }
@@ -240,6 +267,7 @@ async function runWithSession() {
     mode: 'run',
     round: args.round,
     family: band.family,
+    scenario,
     personas: band.personas,
     login: false,
     harnessLogins: 0,

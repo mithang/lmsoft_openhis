@@ -188,12 +188,59 @@ export function classifyGuestBff(route, status, bodyError = false) {
 }
 
 /**
- * Cổng ghi fail-closed: chỉ POST/PUT/PATCH/DELETE mang dấu ZZFAKE
- * trong URL hoặc thân mới được đi; còn lại harness chặn và ghi FAIL.
+ * Kịch bản phân biệt từng vòng 1-20 (pilot thật 2026-12-29): mỗi vòng
+ * một ca làm việc riêng theo persona/họ của tracker, không lặp cùng
+ * một lượt quét họ cho mọi vòng. Vòng 21-100 bổ sung registry khi tới
+ * lượt; thiếu kịch bản thì harness dùng routesForBand và ghi rõ.
  */
-export function isAllowedWrite(method, url, bodyText = '') {
+export const ROUND_SCENARIOS = {
+  1: { persona: 'P6', title: 'Khách chưa đăng nhập: mọi trang/BFF bảo vệ phải chặn', routes: [], mode: 'guest' },
+  2: { persona: 'P1', title: 'Đăng nhập SSO một lần, nhận phiên portal, trang chủ và menu', routes: ['/'] },
+  3: { persona: 'P1', title: 'Chọn cơ sở: danh sách cơ sở và trạng thái cơ sở hiện tại', routes: ['/chon-co-so'] },
+  4: { persona: 'P1', title: 'Menu theo vai trò: điều hướng desktop/di động tới họ tổ chức', routes: ['/', '/to-chuc'] },
+  5: { persona: 'P1', title: 'Trang chủ tổng quan: thẻ chức năng, liên kết và bố cục', routes: ['/'] },
+  6: { persona: 'P1', title: 'Thông báo: danh sách và kiểm tra biểu mẫu gửi không hợp lệ', routes: ['/thong-bao'] },
+  7: { persona: 'P1', title: 'Đổi mật khẩu: dữ liệu không hợp lệ bị chặn trước khi lưu', routes: ['/doi-mat-khau'] },
+  8: { persona: 'P1', title: 'Phiên trượt: phiên/menu còn sống sau thao tác lại', routes: ['/', '/thong-bao'] },
+  9: { persona: 'P6', title: 'Liên kết sâu và chuyển hướng cũ không lộ dữ liệu/token', routes: [], mode: 'guest' },
+  10: { persona: 'P1', title: 'Giới thiệu, cấm truy cập, trang không tồn tại và nút đăng xuất', routes: ['/gioi-thieu', '/forbidden'] },
+  11: { persona: 'P1', title: 'Tổ chức: tìm kiếm, danh sách và chi tiết cơ sở', routes: ['/to-chuc'] },
+  12: { persona: 'P1', title: 'Khoa/phòng: tìm kiếm và cây/danh sách khoa phòng', routes: ['/to-chuc/khoa-phong'] },
+  13: { persona: 'P1', title: 'Nhân viên: tìm kiếm và chi tiết nhân viên', routes: ['/to-chuc/nhan-vien'] },
+  14: { persona: 'P1', title: 'Người dùng: tìm kiếm và chi tiết tài khoản', routes: ['/to-chuc/nguoi-dung'] },
+  15: { persona: 'P1', title: 'Vai trò: tạo/sửa/xóa vai trò ZZFAKE đảo ngược', routes: ['/to-chuc/vai-tro'] },
+  16: { persona: 'P1', title: 'Phân quyền: cây quyền của vai trò, không lưu thay đổi thật', routes: ['/to-chuc/phan-quyen'] },
+  17: { persona: 'P1', title: 'Menu hệ thống: cây menu và chi tiết mục menu', routes: ['/to-chuc/menu'] },
+  18: { persona: 'P1', title: 'Ứng dụng: danh sách ứng dụng và ủy quyền cơ sở', routes: ['/to-chuc/ung-dung'] },
+  19: { persona: 'P1', title: 'Chức vụ ZZFAKE và tổ hợp: danh mục tổ chức phụ trợ', routes: ['/to-chuc/chuc-vu', '/to-chuc/to-hop'] },
+  20: { persona: 'P1', title: 'Dự án/gói mẫu và nút chức năng; ca thiếu quyền P5 tách BLOCKED', routes: ['/to-chuc/du-an', '/to-chuc/nut-chuc-nang'] },
+};
+
+export function scenarioForRound(round) {
+  return ROUND_SCENARIOS[round] ?? null;
+}
+
+/**
+ * Cổng ghi fail-closed: POST đọc thuộc allowlist đọc (170 action,
+ * vd Duty_GetGridJson qua /api/base) và negotiate thông báo không ghi
+ * DB nên được đi; mọi ghi thật chỉ được đi khi mang dấu ZZFAKE trong
+ * URL hoặc thân. Thiếu danh sách đọc thì giữ hành vi cũ chặt nhất.
+ * Sửa 2026-12-29: bản đầu chặn cả POST đọc, làm vòng có phiên FAIL
+ * giả vì lưới danh mục không tải được dữ liệu.
+ */
+export function isAllowedWrite(method, url, bodyText = '', readActions = null) {
   if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(method.toUpperCase())) return true;
-  return /ZZFAKE/i.test(url) || /ZZFAKE/i.test(bodyText ?? '');
+  if (/ZZFAKE/i.test(url) || /ZZFAKE/i.test(bodyText ?? '')) return true;
+  let pathname = '';
+  try { pathname = new URL(url).pathname; } catch { pathname = String(url); }
+  if (pathname === '/api/thong-bao') return true; // negotiate SignalR, không ghi DB
+  if (readActions && pathname === '/api/base') {
+    try {
+      const action = JSON.parse(bodyText ?? '{}')?.action;
+      if (action && readActions.includes(action)) return true;
+    } catch { /* thân không phải JSON: chặn */ }
+  }
+  return false;
 }
 
 /** Tổng kết vòng từ danh sách kiểm tra {pass}; BLOCKED tách riêng. */
@@ -207,10 +254,12 @@ export function summarizeChecks(checks) {
 export function planRound(round) {
   const band = bandForRound(round);
   if (!band) return null;
+  const scenario = scenarioForRound(round);
   return {
     round,
     family: band.family,
     familyLabel: band.label,
+    scenario,
     personas: band.personas.map((id) => ({ id, label: PERSONAS[id] })),
     steps: [
       'Orient: kiểm chứng phiên/menu/trang đích đúng nội dung mong đợi, không chỉ mã trạng thái',
