@@ -170,3 +170,77 @@ video {
     overflow-wrap: anywhere;
   }
 }
+
+/* dot-3029 (slice9 hậu X-34, senior tự approve — docs/ux-upgrade-dot3029.md):
+   nâng cấp UX theo chuẩn HIS/EMR hiện đại (admin console Epic/Oracle Health:
+   thẻ KPI, mục dạng thẻ, trạng thái rõ; NHS/GOV.UK: chữ rõ, tương phản cao,
+   target ≥44px). Chỉ trình bày: không đổi nghiệp vụ/API/route. Lớp dùng
+   chung ở @layer components để utility Tailwind tại chỗ vẫn thắng. */
+@layer components {
+  /* Thẻ mục nội dung: bo góc lớn, viền nhẹ, bóng mềm — thay hộp phẳng
+     border+bg-white rải rác khiến trang chủ trông sơ sài. */
+  .his-surface {
+    @apply rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5;
+  }
+  /* Thẻ KPI trạng thái kết nối trên dashboard. */
+  .his-kpi {
+    @apply rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md;
+  }
+  /* Hero đầu trang chủ: dải teal đậm như banner admin console HIS. */
+  .his-hero {
+    @apply rounded-2xl bg-gradient-to-br from-teal-900 via-teal-800 to-teal-700 p-5 text-white shadow-md sm:p-6;
+  }
+  /* Chỉ dấu mục menu đang chọn ở sidebar (vạch trái + bóng nhẹ). */
+  .his-nav-active {
+    @apply shadow-sm ring-1 ring-inset ring-teal-900/20;
+    box-shadow: inset 4px 0 0 #99f6e4;
+  }
+  /* Khung xương khi đang tải (menu theo quyền): shimmer tôn trọng
+     prefers-reduced-motion ở guard phía trên (animation ~0). */
+  .his-skeleton {
+    @apply rounded-md bg-slate-200;
+    background-image: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+    background-size: 200% 100%;
+    animation: his-shimmer 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes his-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+/* Bảng dữ liệu toàn portal: đầu bảng dính khi cuộn trong khung
+   overflow-x-auto, dòng hover để dò mắt (chuẩn lưới HIS), chuyển
+   màu mượt. Không đổi cột/dữ liệu. */
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+tbody tr {
+  transition: background-color 120ms ease-in-out;
+}
+tbody tr:hover {
+  background-color: #f0fdfa;
+}
+
+/* Hover/focus mượt cho liên kết-nút; focus-visible outline đã có ở trên. */
+a, button {
+  transition: background-color 120ms ease-in-out, color 120ms ease-in-out,
+    box-shadow 120ms ease-in-out;
+}
+::selection {
+  background-color: #99f6e4;
+  color: #042f2e;
+}
+
+@media print {
+  .his-surface, .his-kpi, .his-hero {
+    box-shadow: none !important;
+    border: none !important;
+    background: #fff !important;
+    color: #000 !important;
+    padding: 0 !important;
+  }
+}

@@ -129,9 +129,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <header className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-900">Trang chủ — Quản trị bệnh viện</h1>
-        <p className="mt-1 text-sm text-slate-600">
+      <header className="his-hero mb-6">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Trang chủ — Quản trị bệnh viện</h1>
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-teal-50">
           Xin chào <strong>{operator.userName ?? operator.userCode ?? ''}</strong>
           {operator.userCode ? ` (${operator.userCode})` : ''} — cổng quản trị bệnh viện.
           Luồng quản trị: tổ chức → khoa/phòng → nhân viên → vai trò/quyền → danh mục dùng chung.
@@ -146,11 +146,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <p className="mt-3">
           <a
             href="/api/auth/return-sso-home"
-            className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-600"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-white px-4 py-2 text-sm font-semibold text-teal-900 shadow-sm hover:bg-teal-50 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-teal-800"
           >
             Về trang chủ SSO
           </a>{' '}
-          <span className="text-sm text-slate-600">
+          <span className="text-sm text-teal-50">
             Kết thúc phiên cổng này và quay về trang chủ đăng nhập chung để chọn cổng khác.
           </span>
         </p>
@@ -167,14 +167,40 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </div>
       ) : null}
 
+
+      {/* dot-3029 slice9: thẻ KPI trạng thái 5 nguồn dữ liệu thật
+          (gated) như dashboard HIS hiện đại — số/chữ lấy nguyên từ
+          kết quả probe trực tiếp, lỗi hiện rõ chưa kết nối, không bịa. */}
+      <section aria-label="Tổng quan kết nối dữ liệu" className="mt-6" data-testid="home-kpi">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          {gated.map((g) => (
+            <li key={g.name} className="his-kpi">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{g.name}</p>
+              <p className="mt-2 break-words text-base font-bold text-slate-900">{g.detail}</p>
+              <p className="mt-2">
+                <span
+                  className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${
+                    g.status === 'fulfilled'
+                      ? 'bg-teal-50 text-teal-800 ring-1 ring-inset ring-teal-200'
+                      : 'bg-red-50 text-red-800 ring-1 ring-inset ring-red-200'
+                  }`}
+                >
+                  {g.status === 'fulfilled' ? '● Kết nối được' : '● Chưa kết nối được'}
+                </span>
+              </p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       {/* dot-2458 (review54 A077 Default): Menu nhanh 5 the goc
           Default.cshtml (nhan + mau nen nguyen van) truoc day thieu
           han o trang chu Next. Dich goc la trang ghi no/hoan phi
           (OutpatientAccounting/OutpatientRefund/BookkeepInHos/
           InpatientRefund) chua co trang tuong ung trong cong Base
           HOSP Next — hien the + ghi ro chua mo, KHONG link/nut gia. */}
-      <section aria-label="Menu nhanh" className="mt-6" data-testid="home-quick-menu">
-        <h2 className="text-lg font-semibold text-slate-900">Menu nhanh</h2>
+      <section aria-label="Menu nhanh" className="his-surface mt-6" data-testid="home-quick-menu">
+        <h2 className="text-lg font-bold tracking-tight text-slate-900">Menu nhanh</h2>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {[
             { label: 'Ghi nợ ngoại trú', color: '#fc8675' },
@@ -185,7 +211,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           ].map((tile) => (
             <div
               key={tile.label}
-              className="min-h-[105px] rounded-md p-4 text-white"
+              className="min-h-[105px] rounded-xl p-4 text-white shadow-sm"
               style={{ backgroundColor: tile.color }}
             >
               <h3 className="text-base font-semibold leading-snug">{tile.label}</h3>
@@ -199,8 +225,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </p>
       </section>
 
-      <section aria-label="Biểu đồ số lượng người khám" className="mt-6">
-        <h2 className="text-lg font-semibold text-slate-900">Số lượt khám</h2>
+      <section aria-label="Biểu đồ số lượng người khám" className="his-surface mt-6">
+        <h2 className="text-lg font-bold tracking-tight text-slate-900">Số lượt khám</h2>
         <p className="mt-1 text-sm text-slate-600">Số lượng người khám ngoại trú / nội trú theo 12 tháng của năm hiện tại.</p>
         <VisitNumChart
           data={visitRes.status === 'fulfilled' ? visitRes.value : null}
@@ -212,8 +238,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           r162 (17 nhom + 7 inline + phan trang) -> min-h-[44px]
           flex/inline-flex items-center, giu href/nhan/gach chan;
           khoa tests/unit/dot2920-...-home-44px.test.ts. */}
-      <section aria-label="Luồng quản trị" className="mt-6">
-        <h2 className="text-lg font-semibold text-slate-900">Luồng quản trị bệnh viện</h2>
+      <section aria-label="Luồng quản trị" className="his-surface mt-6">
+        <h2 className="text-lg font-bold tracking-tight text-slate-900">Luồng quản trị bệnh viện</h2>
         <p className="mt-1 text-sm text-slate-600">
           Thứ tự làm việc chuẩn của quản trị nền tảng: mở tổ chức, thêm khoa/phòng, thêm nhân viên,
           gán vai trò và phân quyền, rồi mới dùng các danh mục dùng chung (thuốc, phí, giường…).
@@ -222,7 +248,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </p>
         <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&_*]:min-w-0 [&_p]:break-words">
           {MENU_GROUPS.map((g) => (
-            <div key={g.name} className="min-w-0 rounded-md border border-slate-200 bg-white p-4">
+            <div key={g.name} className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/60 p-4 transition-shadow hover:shadow-sm">
               <h3 className="text-sm font-semibold text-slate-900">{g.name}</h3>
               <ul className="mt-2 flex flex-col gap-1">
                 {g.items.map((it) => (
@@ -247,8 +273,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </p>
       </section>
 
-      <section aria-label="Trạng thái kết nối" className="mt-6" data-testid="connection-status">
-        <h2 className="text-lg font-semibold text-slate-900">Trạng thái kết nối (kiểm tra trực tiếp)</h2>
+      <section aria-label="Trạng thái kết nối" className="his-surface mt-6" data-testid="connection-status">
+        <h2 className="text-lg font-bold tracking-tight text-slate-900">Trạng thái kết nối (kiểm tra trực tiếp)</h2>
         <p className="mt-1 text-sm text-slate-600">
           {blockedCount === 0
             ? 'Tất cả 5 nguồn dữ liệu đã kết nối được.'
@@ -274,8 +300,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </div>
       </section>
 
-      <section aria-label="Dữ liệu tham chiếu thật" className="mt-6">
-        <h2 className="text-lg font-semibold text-slate-900">Dữ liệu tham chiếu thật — cách dùng thuốc</h2>
+      <section aria-label="Dữ liệu tham chiếu thật" className="his-surface mt-6">
+        <h2 className="text-lg font-bold tracking-tight text-slate-900">Dữ liệu tham chiếu thật — cách dùng thuốc</h2>
         <p className="mt-1 text-sm text-slate-600">
           Dữ liệu thật từ hệ thống gốc. Đây là dữ liệu tham chiếu chứng minh
           Kết nối tới hệ thống gốc còn hoạt động — <strong>không phải</strong> số liệu quản trị của Base HOSP.
@@ -313,9 +339,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 name="q"
                 defaultValue={q}
                 placeholder="Tìm theo tên / mã / mã vần…"
-                className="min-h-[44px] min-w-0 flex-1 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+                className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-slate-300 px-3 text-base shadow-sm outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
               />
-              <button type="submit" className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">
+              <button type="submit" className="inline-flex min-h-[44px] items-center rounded-lg bg-teal-700 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2">
                 Tìm kiếm
               </button>
             </form>
