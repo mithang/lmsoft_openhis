@@ -1038,3 +1038,17 @@ không tự promote.
   đảo ngược/parent chấp nhận bằng chứng tương đương —
   thuộc web-checker/parent, X-22/X-23 giữ PARTIAL tới khi
   parent cập nhật ma trận.
+
+## dot-2971 (r169) — audit mẫu số tại base d9e31c2a5
+
+Quy trình 6 bước, senior tự approve như mục dot-2971 trong
+`docs/test-deploy-matrix.md`. Recount độc lập tại base khớp mẫu số
+đã khóa: **184 `.cshtml`** cây Web gốc, **69 `page.tsx`**,
+**42 file `.tsx`** có input/select/textarea — không mẫu số nào
+stale, không sửa số lịch sử phía trên. Trạng thái hiện hành khác
+thân doc cũ: ma trận hiệu lực **460/461** mục, X-02/X-21/X-22/
+X-23/X-36 đã PASS (parent promote các vòng trước), chỉ X-34
+PARTIAL còn lại chờ freeze thật + parent verify + xóa MVC bởi
+parent; các câu "giữ PARTIAL/chờ web-checker" phía trên là lịch sử
+tại base của từng mục, không còn là trạng thái r169. Slice này
+không tự promote mục nào, không sửa `src/`.
