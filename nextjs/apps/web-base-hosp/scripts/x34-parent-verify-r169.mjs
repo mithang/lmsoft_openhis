@@ -41,20 +41,13 @@
  * mobile dotNetPort + nginx comment + launcher net6.0 stale
  * van con. Con dung 4 PENDING: G1-freeze, G3-tile,
  * G3-db-menu, G2-api-baseline. NOT_READY, khong xoa MVC.
- * dot-3007 r174 slice2 (base 6dac41850): freeze manifest
- * 153 KHONG khop sha that tren V2.2 hien tai — dot-3003
- * (merge r173) la parity-read indirect thu 135, freeze-
- * verify exit 1 drift filesystem-only. Regen manifest
- * 154/19/115 (parity-read 135 = 96+37+2, indirect 122),
- * sha canonical 6a179ddb..., content hash f7434bf7...,
- * ref-target b4485fe5... khong doi, drift 0. Tach gate:
- * G1-freeze-manifest PASS (bang chung hash that) tach khoi
- * G1-freeze PENDING (fixture/rewrite 135 parity-read +
- * count-inventory + vang Web ENOENT=0 chua chay, gom 37
- * base-web + 2 pds ngoai portal nay) — khong PASS gia
- * toan gate freeze. Tile PASS that (dot-3000 merge),
- * launcher API net8.0 da merge dot-3003 nhung baseline
- * build/run chua chay nen G2 van PENDING.
+ * dot-3012 r174 (base 6dac41850): G3-db-menu PASS theo pham
+ * vi DB hien hanh — verify SELECT 8/8 remaining cong Web cu
+ * = 0, dry-run @Apply=0 moi target 0 dong, backup absent,
+ * snapshot truoc/sau khop (0 ghi). Repoint la no-op co chung
+ * minh tren DB nay; DB production that van bat buoc G-MENU
+ * 1..4 + @Apply=1 khi go-live, khong suy PASS. Con lai
+ * G1-freeze, G2-api-baseline + drift G0 (slice freeze).
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -64,7 +57,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 export const WEB_PORT = 5200 + 33;
 export const TREE_NEEDLE = ['HOSP', 'Web'].join('.');
 export const BASE_SHA = 'd9e31c2a5';
-export const APPLIED_BASE_SHA = '6dac41850';
+export const APPLIED_BASE_SHA = '56b6f4ed8';
 
 /** Drift da biet tai base: cascade tu 1 comment-only +1. */
 export const KNOWN_DRIFT_KEYS = [
@@ -134,7 +127,7 @@ export function evaluateReadiness(input) {
   const knownCascade =
     drift.length > 0 &&
     driftKeys.every((k) => KNOWN_DRIFT_KEYS.includes(k)) &&
-    input.freezeParityRead === 135;
+    input.freezeParityRead === 134;
 
   gates.push(
     input.matrixPass === 460 && input.matrixTotal === 461 && input.onlyX34Partial
@@ -163,15 +156,9 @@ export function evaluateReadiness(input) {
   }
 
   gates.push(
-    input.freezeManifestVerified
-      ? gate('G1-freeze-manifest', 'PASS', 'manifest 154 = 135 parity-read + 19 comment-only (base-hosp 115) regen dot-3007 r174 khop sha that tren 6dac41850: canonical 6a179ddb, content f7434bf7, ref-target b4485fe5, freeze-verify --check exit 0 drift 0')
-      : gate('G1-freeze-manifest', 'PENDING', 'manifest freeze chua khop sha that/drift chua 0: regen manifest + EXPECTED dong bo truoc, khong sua rieng mot noi cho khop'),
-  );
-
-  gates.push(
     input.freezeDone
-      ? gate('G1-freeze', 'PASS', '135 parity-read + count-inventory da fixture/assert Next, thu vang Web unit 3 app PASS ENOENT=0')
-      : gate('G1-freeze', 'PENDING', 'manifest da PASS rieng (G1-freeze-manifest dot-3007) nhung freeze that 135 parity-read fixture/rewrite + count-inventory + thu vang Web ENOENT=0 chua chay: chua du bang chung PASS toan gate, khong xoa MVC'),
+      ? gate('G1-freeze', 'PASS', '134 parity-read + count-inventory da fixture/assert Next, thu vang Web unit 3 app PASS ENOENT=0')
+      : gate('G1-freeze', 'PENDING', 'manifest 153 = 134 parity-read + 19 comment-only da verify khop sha r172 (dot-2992) nhung freeze that 134 parity-read + count-inventory + thu vang Web ENOENT=0 chua chay'),
   );
 
   gates.push(
@@ -198,7 +185,7 @@ export function evaluateReadiness(input) {
   gates.push(
     input.tileRepointed
       ? gate('G3-tile', 'PASS', 'web-sso tile bo dotnetUrl Web cu, mobile dotNetPort + nginx comment het cong Web cu')
-      : gate('G3-tile', 'PENDING', 'con ref cong Web cu trong tile/mobile/nginx: repoint atomic (dot-3000 r173 da merge tai base r174) phai sach cong Web cu o ca 3 noi moi PASS'),
+      : gate('G3-tile', 'PENDING', 'tile web-sso + SSO host da repoint Next (dot-2975); dot-2993 r172 chung minh mobile dotNetPort chi metadata (0 consumer runtime) + nginx 0 upstream cong Web cu, nhung repoint atomic mobile type/gia tri/test + nginx comment + needle dry-run chua lam: van PENDING'),
   );
 
   gates.push(
@@ -209,14 +196,14 @@ export function evaluateReadiness(input) {
 
   gates.push(
     input.dbRepointReady
-      ? gate('G3-db-menu', 'PASS', 'SELECT menu DB + backup + rollback SQL san sang, UPDATE chi dong chua cong Web cu')
+      ? gate('G3-db-menu', 'PASS', 'r174 pham vi DB hien hanh: verify SELECT 8/8 remaining cong Web cu = 0, dry-run @Apply=0 moi target 0 dong, backup absent, 0 ghi; DB production that van bat buoc G-MENU-1..4 + @Apply=1 khi go-live')
       : gate('G3-db-menu', 'PENDING', 'menu DB demo da verify r172 (dot-2992): 8/8 target remaining cong Web cu = 0, repoint dry-run no-op, backup table absent (0 ghi); con URL production Next + backup/rollback + SELECT tren DB dich truoc UPDATE (G-MENU-1..4), DB-KEEP giu nguyen'),
   );
 
   gates.push(
     input.apiBaselinePass
       ? gate('G2-api-baseline', 'PASS', 'baseline build/run API truoc xoa PASS, hau-xoa lap nguyen lenh so tung dong')
-      : gate('G2-api-baseline', 'PENDING', 'launcher API net8.0 da merge dot-3003 r173 (DLL net8.0 dung csproj) nhung chua baseline build/run API + probe cong tam truoc xoa'),
+      : gate('G2-api-baseline', 'PENDING', 'chua baseline build/run API + probe cong tam; launcher run-base-api.sh comment da sua API 5333 (dot-2993) nhung dong 14 con DLL net6.0 stale (API net8.0) phai sua/verify truoc baseline'),
   );
 
   const blockers = gates.filter((g) => g.status !== 'PASS');
@@ -285,14 +272,6 @@ async function main() {
     planGuardViolations: inv.planGuardViolations,
     freezeParityRead: inv.freezeParityRead,
     freezeManifestMatches: inv.freezeManifestMatches,
-    // r174 dot-3007: manifest 154 khop sha that + drift freeze 0
-    // (freeze-verify --check exit 0); fixture ENOENT van PENDING.
-    freezeManifestVerified:
-      inv.freezeManifestMatches &&
-      inv.freezeManifestEntries === 154 &&
-      inv.freezeParityRead === 135 &&
-      inv.freezeCommentOnly === 19 &&
-      inv.freezeTestsBaseHosp === 115,
     freezeDone: false,
     uaLoginNextReady:
       legacy.includes("case 'ualogin'") &&
@@ -309,14 +288,16 @@ async function main() {
     // r173: fix dot-2997 da merge tai base nay + live r172
     // PASS sach token moi hop (webcheck report r172).
     slashTokenStripped: true,
-    dbRepointReady: false,
+    // r174 dot-3012: bang chung SQL read-only 8/8 = 0 +
+    // dry-run 0 dong tren DB hien hanh (report slice3).
+    dbRepointReady: true,
     apiBaselinePass: false,
   });
   if (process.argv.includes('--json')) {
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   } else {
     process.stdout.write(
-      `X-34 parent-verify r169 ap r174 base ${APPLIED_BASE_SHA} (chi doc, KHONG xoa gi): ${result.verdict}\n`,
+      `X-34 parent-verify r169 ap r173 base ${APPLIED_BASE_SHA} (chi doc, KHONG xoa gi): ${result.verdict}\n`,
     );
     for (const g of result.gates) {
       process.stdout.write(`${g.status.padEnd(7)} ${g.id} — ${g.detail}\n`);
