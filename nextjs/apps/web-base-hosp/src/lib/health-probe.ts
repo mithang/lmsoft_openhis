@@ -103,7 +103,7 @@ export async function probeHttpDependency(opts: {
   let origin: string;
   try {
     const parsed = new URL((opts.url ?? '').trim());
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error('protocol');
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error('giao thức không hỗ trợ');
     origin = parsed.origin;
   } catch {
     return settled(b, 'misconfigured', 'Chưa cấu hình địa chỉ dịch vụ phía máy chủ', null);
@@ -174,7 +174,7 @@ export async function probeRedisDependency(opts: {
 /** PING Redis thật từ env server-side; client dùng một lần rồi đóng, không retry. */
 export async function pingRedisFromEnv(timeoutMs: number = PROBE_TIMEOUT_MS): Promise<string> {
   const url = process.env.REDIS_URL?.trim();
-  if (!url) throw new Error('missing redis config');
+  if (!url) throw new Error('Thiếu cấu hình Redis kho phiên đăng nhập');
   const client = new Redis(url, {
     password: process.env.REDIS_PASSWORD || undefined,
     lazyConnect: true,

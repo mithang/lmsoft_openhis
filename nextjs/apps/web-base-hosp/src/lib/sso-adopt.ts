@@ -78,7 +78,7 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   return Promise.race([
     p,
     new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error('Redis timeout')), ms),
+      setTimeout(() => reject(new Error('Hết thời gian chờ Redis')), ms),
     ),
   ]);
 }
