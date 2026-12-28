@@ -1,32 +1,50 @@
 # X-34 — Gói parent-verify sẵn sàng thực thi xóa Web MVC (r169, dot-2972)
 
-## Cập nhật r174 (dot-3012, base `6dac41850`) — G3-db-menu PASS theo phạm vi DB hiện hành
+## Cập nhật r174 slice4 (dot-3009, base `6dac41850`) — chỉ G2-api-baseline
 
 > Ma trận **460/461 mục, vòng 174**, chỉ X-34 PARTIAL, delta 0
-> mục, không tự promote, không xóa MVC, không ghi DB. Quy trình
-> 6 bước: Planning (PENDING `G3-db-menu` còn vì URL production
-> + G-MENU-1..4 trên DB đích) → Review senior tự approve (gate
-> xóa MVC xét DB hiện hành mà việc xóa tác động: 0 dòng chứa
-> `:5233` nên repoint là no-op có chứng minh, không có UPDATE
-> nào để backup/rollback; DB production thật chưa có vẫn bắt
-> buộc đủ G-MENU-1..4 + `@Apply=1` khi go-live, không PASS giả
-> cho production) → Development (evaluator `dbRepointReady:
-> true` + docs + test dot3012) → Testing (SQL read-only slice3
-> + targeted + eslint + evaluator chỉ-đọc) → Review → Publishing
-> (commit local chờ parent; worker không merge/push/xóa MVC).
+> mục, không tự promote, không xóa MVC. Quy trình 6 bước:
+> Planning (Pha 2 pack: build/graph/probe baseline) → Review
+> senior tự approve (PASS chỉ khi build thật 0 Error + graph
+> API không chạm cây Web + probe cổng tạm khớp hiệu chuẩn
+> 5333; thiếu một vế giữ PENDING) → Development (evaluator
+> `apiBaselinePass: true` + docs này/pack + test dot3009) →
+> Testing (build/probe thật + targeted vitest/eslint) →
+> Review (gate khác giữ nguyên slice này) → Publishing
+> (commit local chờ parent; không merge/push/xóa MVC/deploy,
+> 7 API khác giữ tắt, HO71 không đụng).
 >
-> Bằng chứng r174 (2026-12-28, SELECT/dry-run, 0 ghi):
-> `x34-repoint-verify.sql` **8/8 target `remaining_5233 = 0`**;
-> dry-run `@Apply=0` base 7 target + union 3 target đều
-> `rows_to_change = 0`, 2 rollback no-op, backup table absent
-> cả 2 DB, snapshot trước/sau khớp từng số. KEEP nguyên
-> (`API.Manage`, `HIS.BaseAPI`, `His.NextJS`, `HIS.SSO` zt=1;
-> `newtouch.base.web`=1; BASE=13; shortcut=13).
+> **G2-api-baseline: PASS tại base `6dac41850`.** Bằng chứng
+> thật 2026-12-28: launcher `run-base-api.sh:14` đã
+> `bin/Release/net8.0/...HOSP.API.dll` (dot-3003 merge);
+> `flock ~/workspace/heavy-gate.lock` + RAM gate available
+> 2421MB (≥1400), SDK `~/workspace/dotnet8/dotnet` 8.0.428,
+> build Release `Newtouch.HIS.Base.HOSP.API.csproj -m:1`
+> exit 0, **0 Error / 36 Warning**, 28,40s; DLL API sha256
+> `d69522c649f407af6bbbb93fa1c639570a8dddb6a1117c5bb26b2d1511a6c0b3`
+> (256000 byte), Infrastructure sha256
+> `737e9341c5b7eace47f429434c01697fdccd25f2cc5d6307753d7a9286049c04`.
+> Graph closure đúng **2 project** API → Infrastructure,
+> 15 HintPath đều `his-dll-common/Net6` (11 DLL duy nhất),
+> 22 PackageReference, **chạm cây Web 0** (API 0 literal,
+> Infrastructure chỉ 2 comment lịch sử trong csproj);
+> `dotnet sln list` exit 0 đúng 4 project trước xóa
+> (Infrastructure/HOSP.Web/Base.Web/HOSP.API — hậu-xóa phải
+> còn 3, không gate build toàn sln vì mismatch TFM cũ).
+> Run DLL vừa build cổng tạm **15333** (env DB/Redis như
+> launcher, proxy unset, không login/ghi): GET `/` 404,
+> GET `/signalr` 400, POST negotiate không auth 401,
+> GET `/api/Auth/GetToken` 405 — khớp nguyên hiệu chuẩn
+> cùng 4 probe trên 5333 đang chạy; kill đúng PID đã verify
+> cmdline, 15333 đóng, 5333 không restart. Hậu-xóa parent
+> lặp nguyên lệnh Pha 2 so từng dòng với baseline này.
 >
-> **Verdict vẫn NOT_READY — chưa được xóa.** `G3-db-menu` PASS;
-> còn `G1-freeze`, `G2-api-baseline` PENDING và drift `G0-dry-run`
-> tại base (slice freeze/integration đóng). READY chỉ khi mọi
-> gate PASS; xóa + verify hậu-xóa PASS mới chốt 461/461 mục.
+> Verdict tại branch slice này vẫn **NOT_READY** (evaluator
+> 8 PASS / 2 PENDING freeze+db-menu / 1 FAIL G0-dry-run
+> drift freeze/launcher-counts thuộc slice r174 khác —
+> slice này không sửa EXPECTED/manifest/freeze/DB). READY
+> chỉ khi mọi gate PASS sau union + parent verify; xóa +
+> verify hậu-xóa PASS mới chốt 461/461 mục.
 
 ## Cập nhật r173 (dot-3004, base `56b6f4ed8`) — trạng thái này thắng các mục cũ bên dưới
 
@@ -424,29 +442,9 @@ notice/tile vỡ, unit ENOENT>0, SELECT hậu-UPDATE còn dòng
 | Pha | Bằng chứng phải lưu | Ký/ngày |
 |---|---|---|
 | G0 gate | evaluator + dry-run output, hash thực thi, drift đã đóng exit 0 | |
-| G1 freeze | 135 file theo app, unit 3 app ENOENT=0 vắng Web | |
+| G1 freeze | 134 file theo app, unit 3 app ENOENT=0 vắng Web | |
 | G2 baseline | build API, sln list, mã probe 404/400/401/405, launcher net8.0 | |
 | G3 repoint | diff SSO slash/tile/mobile/nginx, SELECT+backup+rollback, live tile | |
 | Xóa | `git status` trước commit, hash commit xóa, diff sln/docker/setup | |
 | Hậu-xóa | dry-run số chốt mới, build/run so baseline, health, live, ZZFAKE=0, ls-remote | |
 | Rollback (nếu có) | mục fail, revert hash, SELECT khôi phục | |
-
-## Cập nhật r174 (dot-3007, base `6dac41850`)
-
-Freeze manifest 153/19/114 **không khớp** sha thật trên
-V2.2 hiện tại: dot-3003 (merge r173) là parity-read
-indirect thứ 135, freeze-verify exit 1 drift
-filesystem-only. Đã regen manifest **154/19/115**
-(parity-read 135 = base-hosp 96 + base-web 37 + pds 2,
-indirect 122), sha canonical `6a179ddb…`, content hash
-`f7434bf7…`, ref-target `b4485fe5…` không đổi,
-freeze-verify `--check` exit 0 drift 0. Evaluator tách
-gate: `G1-freeze-manifest` **PASS** (hash thật), còn
-`G1-freeze` **PENDING** — fixture/rewrite 135 parity-read
-+ count-inventory + vắng Web ENOENT=0 chưa chạy, không
-PASS giả toàn gate. Verdict NOT_READY: 8 PASS / 3 PENDING
-(G1-freeze, G3-db-menu, G2-api-baseline) / 1 FAIL
-(G0-dry-run, 3 drift launcher EXPECTED stale sau
-dot-3003 thuộc slice api-baseline). Chi tiết:
-`docs/dot3007-x34-freeze-r174.md`. X-34 PARTIAL 460/461,
-không xóa MVC.

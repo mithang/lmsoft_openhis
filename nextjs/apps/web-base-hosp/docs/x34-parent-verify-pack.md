@@ -105,6 +105,24 @@
 > Không tự promote/xóa MVC; READY khi mọi gate PASS, xóa +
 > verify hậu-xóa mới chốt 461/461 mục.
 
+## Đính chính r174 slice4 (dot-3009, base `6dac41850`, 460/461 mục vòng 174)
+
+> Chỉ trạng thái `G2-api-baseline` thắng đính chính r173:
+> **PASS**. Pha 2 đã chạy thật tại base này — launcher
+> net8.0 (dot-3003), build Release HOSP.API SDK
+> `~/workspace/dotnet8` dưới `flock ~/workspace/heavy-gate.lock`
+> + RAM available 2421MB: exit 0, 0 Error/36 Warning,
+> 28,40s, DLL sha256 `d69522c6…a6c0b3`; closure 2 project
+> API→Infrastructure, 15 HintPath/22 PackageReference,
+> chạm cây Web 0; `sln list` 4 project trước xóa; probe
+> cổng tạm 15333 không login/ghi 404/400/401/405 khớp
+> hiệu chuẩn 5333, kill đúng PID, 5333 không restart.
+> S7 phía baseline/launcher đóng; hậu-xóa lặp nguyên lệnh
+> Pha 2 so baseline. Gate còn lại (freeze/db-menu/dry-run
+> drift) thuộc slice/parent khác — verdict slice này vẫn
+> NOT_READY, không tự promote/xóa MVC, chốt 461/461 chỉ
+> sau xóa + verify hậu-xóa PASS.
+
 ## Pha 0 — Điều kiện kích hoạt + tiêu chí DỪNG ngay
 
 Chạy trước, lưu output vào biên bản parent:
