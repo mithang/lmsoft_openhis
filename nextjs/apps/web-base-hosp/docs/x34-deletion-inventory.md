@@ -699,3 +699,35 @@ Ngoài repo: cron/watchdog/systemd/launcher máy thật còn trỏ
 5233/`run-base-hosp.sh` không thấy bằng git — parent rà trước
 lệnh xóa. Rollback = revert commit xóa + khôi phục menu DB từ
 backup; ZZFAKE=0 trước production.
+
+## Rà r173 slice4 (dot-3003) — launcher net6.0/5233
+
+Base V2.2 `56b6f4ed8`, ma trận **460/461 mục, vòng 173**, chỉ
+X-34 PARTIAL. Quy trình 6 bước, senior tự approve: Planning
+(rà `run-base-api.sh`/`run-base-hosp.sh`/`run-hosp-stg.sh`/
+`setup.sh`/`docker-compose.yml`/`docker/Dockerfile.app`/
+`nextjs/deploy/` đối chiếu csproj + DLL thật trên đĩa
+run-copy) → Review (phân loại stale-đúng/sai dưới đây, không
+xóa MVC, không sửa cây Web) → Development (1 dòng launcher
+API + mục này + lock test dot3003) → Testing (targeted
+vitest + eslint + `bash -n`) → Review (residual docker ghi
+rõ, không promote) → Publishing (commit local chờ parent).
+
+| Nơi | Hiện trạng | Kết luận |
+|---|---|---|
+| `run-base-api.sh:14` | trỏ `bin/Release/net6.0/Newtouch.HIS.Base.HOSP.API.dll` trong khi `Newtouch.HIS.Base.HOSP.API.csproj` là `net8.0`; DLL net8.0 thật trên run-copy mới hơn (2026-12-27) DLL net6.0 stale (2026-12-16) | **STALE — đã sửa sang `net8.0`** đúng DLL thật, giữ cổng 5333/cd HOSP.API/env nguyên vẹn |
+| `run-base-hosp.sh:11,14` | Web 5233, DLL `net6.0/...HOSP.Web.dll`; `HOSP.Web.csproj` vẫn `net6.0` | ĐÚNG hiện tại — KEEP tới commit xóa X-34 (DELETE nguyên file), không sửa |
+| `run-hosp-stg.sh:3,29` | staging Web 15233 (prod 5233), DLL Web `net6.0` | ĐÚNG — DELETE cùng X-34, không sửa |
+| `setup.sh:76,316,318` | `ALL_PORTS` + chú thích còn 5233 (Base HOSP) và 5333 (HOSP.API), 0 ref `net6.0` | ĐÚNG — bỏ 5233 chỉ trong commit xóa X-34 |
+| `docker-compose.yml` `basehosp`/`hospapi` | 5233 Web / 5333 API, DLL đúng tên | ĐÚNG cổng — xóa service `basehosp` chỉ ở X-34, giữ `hospapi` |
+| `docker/Dockerfile.app:26,39` | image dùng chung 23 app: `sdk:6.0` + `aspnet:6.0-jammy`, trong khi HOSP.API (và 39 csproj khác) đã `net8.0` | **RESIDUAL ngoài allowed slice này** (file dùng chung mọi portal): `hospapi` docker build/run bằng image 6.0 sẽ không khớp TFM net8.0 — parent cần slice riêng tham số hoá phiên bản dotnet theo service, không sửa lén trong slice base-hosp |
+| `nextjs/deploy/run-next-portal.sh:26`, `recovery-next.sh:33` | `web-base-hosp` 3533, 0 ref 5233/`net6.0` | ĐÚNG — KEEP |
+
+Mục này thắng các ghi chú cũ trong tài liệu này về
+"launcher API stale net6.0" (r166–r172): từ dot-3003
+launcher API đã trỏ net8.0. Residual còn lại của gate
+launcher: parent verify run-copy thật (file trên máy chạy
+có thể là bản copy riêng ngoài repo) + baseline API +
+docker image 6.0 ở trên, trước lệnh xóa. Không deploy/
+restart service trong slice này; X-34 giữ PARTIAL, không
+tự promote, HO71 không đụng.
