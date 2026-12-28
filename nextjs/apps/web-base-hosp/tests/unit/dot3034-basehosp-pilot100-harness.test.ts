@@ -53,8 +53,13 @@ describe('dot3034 pilot100 harness', () => {
     expect(lib.planRound(1).safety).toMatchObject({ maxLogins: 1, writesOnlyZzfake: true, harnessHoldsPassword: false });
   });
 
-  it('tracker đủ 100 vòng CHƯA CHẠY, không PASS sẵn, có dấu tiếng Việt', () => {
-    expect(tracker.match(/CHƯA CHẠY/g)).toHaveLength(100);
+  it('tracker đủ 100 vòng: 20 BLOCKED vòng 1–20 + 80 CHƯA CHẠY, không PASS sẵn, có dấu tiếng Việt', () => {
+    // dot-3048 (pilot batch C vòng 74): vòng 1–20 đã ghi BLOCKED
+    // thật (cổng RAM) nên CHƯA CHẠY còn 80; khóa cũ kỳ vọng 100
+    // làm test đỏ oan và che mất trạng thái thật của tracker.
+    expect(tracker.match(/^\| \d+ \|/gm)).toHaveLength(100);
+    expect(tracker.match(/\| BLOCKED \|/g)).toHaveLength(20);
+    expect(tracker.match(/\| CHƯA CHẠY \|/g)).toHaveLength(80);
     expect(tracker).not.toMatch(/\|\s*PASS\s*\|/);
     for (const needle of ['ZZFAKE', 'BLOCKED', 'storageState', '44px', 'desktop', 'mobile', 'pilot100-round.mjs', '--run-guest']) {
       expect(tracker).toContain(needle);

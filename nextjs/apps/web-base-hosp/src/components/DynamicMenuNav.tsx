@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import {
   FALLBACK_MENU_ITEMS,
   activeMenuItem,
+  displayMenuLabel,
   fetchDynamicMenu,
   pinnedNavItems,
   type DynamicMenuItem,
@@ -120,11 +121,11 @@ function MenuItems({
                     : 'text-slate-800 hover:bg-teal-50 hover:text-teal-900'
                 }`}
               >
-                {item.label}
+                {displayMenuLabel(item.label, item.href)}
               </Link>
             ) : (
               <p className="px-3 pb-1 pt-3 text-xs font-bold uppercase tracking-wider text-slate-500">
-                {item.label}
+                {displayMenuLabel(item.label, item.href)}
               </p>
             )}
             {item.children.length > 0 ? (
