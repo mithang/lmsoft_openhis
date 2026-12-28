@@ -798,3 +798,66 @@ có thể là bản copy riêng ngoài repo) + baseline API +
 docker image 6.0 ở trên, trước lệnh xóa. Không deploy/
 restart service trong slice này; X-34 giữ PARTIAL, không
 tự promote, HO71 không đụng.
+
+## Chốt 461 slice6 (dot-3019) — trạng thái hậu-xóa X-34, đóng khi parent merge+verify
+
+Base V2.2 `2cd7ce9de`, ma trận **460/461 mục**, chỉ X-34
+PARTIAL, 77 mục SIGNED-OFF (538 = 460 + 1 + 77;
+538 - 77 = 461). Quy trình 6 bước: Planning (đối chiếu
+inventory + pack parent-verify r174 tại base: cây Web MVC
+309 file còn nguyên, API 38 file net8.0/5333,
+Infrastructure 348 file, Next 3533) → Review (senior tự
+approve: slice6 chỉ ghi trạng thái hậu-xóa + điều kiện
+đóng; **không** xóa MVC, **không** merge/push, **không**
+tự promote ma trận goal `verify386` — parent là người
+merge các slice xóa, verify hậu-xóa rồi mới promote) →
+Development (mục này + lock test dot3019, không literal
+tên cây/cổng Web trong test để không thành freeze entry
+mới) → Testing (targeted vitest dot3019 + eslint file
+test; FAIL-on-base trước khi ghi mục này) → Review (mục
+này không phải bằng chứng đã xóa: tại base X-34 **chưa
+đóng**, mọi câu hậu-xóa dưới đây là điều kiện/tiêu chí,
+chỉ thành sự thật sau parent merge+verify) → Publishing
+(commit local branch `dot-3019-basehosp-x34-matrix461`
+chờ parent; HO71 không đụng).
+
+### Trạng thái hậu-xóa đích (chỉ đúng sau parent merge+verify)
+
+| Hạng mục | Trạng thái đích |
+|---|---|
+| Cây Web MVC HOSP.Web | Đã xóa 309 file; DELETE 8 entry xong (cây + 2 launcher + ref sln/compose/setup/sync-assets/DOCKER-SETUP); cổng 5233 đóng, 0 ref sống `HOSP.Web`/5233 ngoài docs lịch sử + test đã freeze/rewrite |
+| .NET còn lại của Base HOSP | Chỉ HOSP.API (net8.0, 5333, gồm NoticeHub) + Infrastructure; solution Base còn đúng 3 project; API build Release 0 error, probe khớp baseline 404/400/401/405 |
+| Portal duy nhất | Next.js web-base-hosp 3533; `/api/health` 200; SSO host/tile + UALogin đáp Next, không token ở URL đích; menu động + notice sống; session idle không timeout |
+| REPOINT/DB | REPOINT 4/4 giữ nguyên (SSO/tile/mobile/nginx); menu DB repoint xong, verify remaining 5233 = 0 cả 8 target, KEEP AppId `newtouch.base.web`/menu/quyền nguyên vẹn, backup/rollback SQL sẵn |
+| Freeze/counts | Freeze parity test chạy trên cây thật ENOENT=0; dry-run/evaluator số chốt hậu-xóa xanh (hoặc retired có ghi biên bản); counts test-deploy-matrix parent fix sau merge union |
+| Ngoài phạm vi | Base.Web (portal web-base-web) + 10 portal khác giữ nguyên; HO71 không đụng; ZZFAKE=0 trước production |
+
+### Điều kiện đóng X-34 → 461/461 mục (parent thực thi)
+
+1. Parent merge commit xóa (DELETE 8 entry) + các slice
+   vòng này, push + ls-remote verify; worker không tự
+   xóa/merge/push và không tự promote ma trận goal.
+2. Verify hậu-xóa Pha 4 pack r174 PASS toàn bộ: dry-run
+   `--check` exit 0 số chốt mới, sln list đúng 3 project,
+   compose không còn service Web, ref sống = 0, cổng
+   5233 đóng, health 3533 200, build/probe API khớp
+   baseline, live desktop+mobile sau login PASS (chức
+   năng/nghiệp vụ/giao diện/session, 0 POST ghi ngoài
+   ZZFAKE đảo ngược), freeze ENOENT=0.
+3. Chỉ khi 1+2 PASS: parent promote X-34 PARTIAL → PASS,
+   ma trận **461/461 mục** (460 + 1), cập nhật ma trận
+   goal + biên bản hash commit xóa, commit chốt riêng.
+4. Bất kỳ mục nào fail: X-34 giữ PARTIAL, ma trận giữ
+   460/461 mục, ghi mục fail + bằng chứng, rollback theo
+   Pha 5 pack r174 (`git revert` commit xóa + khôi phục
+   DB từ backup); không chốt 461/461, không xóa lại tới
+   khi fix + chạy lại từ Pha 0.
+
+Counts slice này (branch-local, parent fix sau merge
+union như r174): unit-files 764 → 765, unit-test-decls
+4995 → 5000 (test dot3019 đúng 5 decl),
+family-domain-early 108 → 109; slice6 không sửa
+test-deploy-matrix theo allowed-path nên lock counts
+dot2548 chỉ xanh lại sau parent fix counts. Residual:
+mục này không thay verify thật — READY/xóa/461 vẫn là
+quyết định + bằng chứng của parent, không tự nhận.
