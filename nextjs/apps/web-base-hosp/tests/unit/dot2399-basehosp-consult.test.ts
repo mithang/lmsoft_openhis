@@ -121,7 +121,8 @@ describe('dot-2399 roomsFromRows (A048 GetConsultListByDept)', () => {
 describe('dot-2399 expertsFromRows (A050 GetExpertListByDept)', () => {
   it('Node id=value=gh text=name, trùng gh gộp 1 giữ tên đầu', () => {
     expect(
-      expertsFromRows([expertRow('BS01', 'BS Một', 2), expertRow('BS01', 'BS Một'), expertRow('BS02', 'BS Hai')]),
+      // dot-2981: checkstate gốc = Count(trùng gh) nên 2 dòng BS01 đều 2.
+      expertsFromRows([expertRow('BS01', 'BS Một', 2), expertRow('BS01', 'BS Một', 2), expertRow('BS02', 'BS Hai')]),
     ).toEqual([
       { gh: 'BS01', name: 'BS Một' },
       { gh: 'BS02', name: 'BS Hai' },
