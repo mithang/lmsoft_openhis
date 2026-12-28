@@ -112,6 +112,23 @@
  * (production đổi URL thì live-verify lại theo URL mới).
  * Blocker giữ 4/plan 24/freeze 153, allowlist/HO71/API guard
  * nguyên, arg lạ exit 2. Vẫn chỉ đọc, KHÔNG xóa MVC.
+ * dot-3001 r173 slice2: gate REPOINT mobile/nginx chuyển sang
+ * trạng thái SAU repoint của slice1 dot-3000 (mobile gỡ
+ * dotNetPort base 5233 + comment, nginx bỏ 5233 khỏi comment
+ * giữ dấu Next 3533) theo kế hoạch atomic r172 dot-2993.
+ * EXPECTED thêm mobileRepointed=1/nginxRepointed=1 dò ngữ
+ * nghĩa fail-closed (mobile: không còn 5233 + apiPort 5333;
+ * nginx: không còn 5233 + còn 3533) và needle vắng-mặt
+ * '!5233' cho REPOINT ref/plan (present = file KHÔNG chứa
+ * 5233) — không phụ thuộc câu chữ slice1, quay lại 5233 ở
+ * bất kỳ đâu trong 2 file là drift/missing, --check exit 1.
+ * TRẠNG THÁI branch slice2 này (base 56b6f4ed8, CHƯA merge
+ * slice1): mobile/nginx còn 5233 nên --check ĐỎ ĐÚNG THIẾT
+ * KẾ (2 drift mobile/nginxRepointed + missing !5233 ref/plan);
+ * parent merge slice1+slice2 cùng vòng thì --check exit 0.
+ * Blocker 2/checklist/risk chuyển sang REPOINT 4/4 đã xong,
+ * còn lại freeze + menu DB/URL production. Plan 24/blocker
+ * 4/freeze 153/allowlist/HO71/API guard nguyên. Chỉ đọc.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -221,6 +238,9 @@ export const EXPECTED = {
   // r171: SSO host + tile đã repoint Next 3533 (dot-2975).
   ssoHostRepointed: 1,
   ssoTileRepointed: 1,
+  // r173: mobile + nginx đã repoint (slice1 dot-3000).
+  mobileRepointed: 1,
+  nginxRepointed: 1,
 };
 
 /** Hash canonical của manifest đóng băng (file|cls|mode|refs). */
@@ -235,7 +255,7 @@ export const PARENT_CHECKLIST = [
   'live-check desktop+mobile sau login: chức năng/nghiệp vụ/giao diện/session idle không timeout, 0 POST ghi ngoài ZZFAKE đảo ngược được',
   'freeze xong: 134 test parity-read + count-inventory.mjs không còn đọc cây Web (fixture snapshot hoặc assert nguồn Next), thử vắng Web trong worktree parent: unit 3 app PASS, ENOENT=0; 19 comment-only giữ nguyên',
   'legacy route /Login/UALogin phía Next đã wired (middleware -> sso-adopt, dot-2962/2967) + SSO host/tile đã repoint Next 3533 (dot-2975) + parent live-verify tile SSO live PASS r171 (popup 3533, không 404) — mục này đã đóng; URL production Next đã quyết (đổi URL thì live-verify lại)',
-  'SSO SiteBaseHospWebHost + web-sso tile đã repoint (dot-2975, giữ nguyên, production đổi URL thì sửa cả hai + dry-run needle); còn repoint menu DB Sys_Application.Host/Sys_ShortcutMenu (backup + rollback SQL riêng) + mobile dotNetPort + nginx comment',
+  'REPOINT 4/4 đã xong: SSO SiteBaseHospWebHost + web-sso tile (dot-2975) + mobile dotNetPort gỡ 5233 + nginx comment bỏ 5233 giữ 3533 (dot-3000 r173 slice1, dry-run needle vắng-mặt !5233 + mobile/nginxRepointed=1 fail-closed, quay lại 5233 là drift); còn repoint menu DB Sys_Application.Host/Sys_ShortcutMenu (backup + rollback SQL riêng), production đổi URL thì sửa SSO/tile + needle cùng lúc',
   'xóa cây Web 309 file + 7 ref DELETE; giữ API 38/Infra 348/Base.Web 138/AppId newtouch.base.web/Next 3533',
   'verify hậu-xóa: dry-run --check số chốt mới, grep ref sống=0, build Release HOSP.API (+Infrastructure) dưới flock/RAM gate + sln list graph 3 project (không gate build toàn sln: Base.Web net6.0->Infrastructure net8.0 mismatch có từ trước xóa), API run cổng tạm + probe, docker compose config không còn basehosp, Next targeted + /api/health',
   'ZZFAKE=0 trước production; rollback = revert commit xóa + khôi phục menu DB từ backup',
@@ -294,6 +314,31 @@ export const API_PROOF_PLAN = [
   },
 ];
 
+/**
+ * dot-3001 r173: bộ dò REPOINT mobile/nginx thuần chuỗi
+ * (export để lock test chứng minh trước/sau/quay-lại mà
+ * không sửa file mobile/nginx). Fail-closed nghiêm: bất kỳ
+ * 5233 nào còn sót (kể cả comment lịch sử) đều chưa repoint;
+ * phải còn neo sống apiPort 5333 (mobile) / Next 3533
+ * (nginx) để xóa trắng file không PASS giả.
+ */
+export function isMobileRepointed(src) {
+  return (
+    typeof src === 'string' &&
+    src.length > 0 &&
+    !src.includes('5233') &&
+    src.includes('apiPort: 5333')
+  );
+}
+export function isNginxRepointed(src) {
+  return (
+    typeof src === 'string' &&
+    src.length > 0 &&
+    !src.includes('5233') &&
+    src.includes('3533')
+  );
+}
+
 const DELETE_REFS = [
   ['Newtouch.HIS.Base/Newtouch.HIS.Base.sln', '{09F67705-2AE3-4ECD-9556-37E430771A7A}'],
   ['docker-compose.yml', 'basehosp:'],
@@ -308,8 +353,10 @@ const REPOINT_REFS = [
   // trạng thái sau repoint, quay lại 5233 là missing/drift.
   ['Newtouch.HIS.SSO/HIS.SSO/appsettings.json', '"SiteBaseHospWebHost": "http://127.0.0.1:3533/"'],
   ['nextjs/apps/web-sso/src/app/page.tsx', 'nextUrl: `${BASE_HOSP_NEXT_URL}/login`'],
-  ['nextjs/apps/mobile/src/features/base/module.ts', 'dotNetPort: 5233'],
-  ['proxy/nginx.conf', 'Base HOSP 5233'],
+  // r173: needle vắng-mặt '!5233' — present khi file không
+  // còn 5233 (sau repoint slice1 dot-3000); quay lại là missing.
+  ['nextjs/apps/mobile/src/features/base/module.ts', '!5233'],
+  ['proxy/nginx.conf', '!5233'],
 ];
 const KEEP_REFS = [
   // AppId newtouch.base.web VẪN sống trong Next BFF (menu/notice/login)
@@ -342,8 +389,8 @@ export const DELETION_PLAN = [
   // REPOINT — sửa trỏ sang Next, không xóa key/field sống
   { action: 'REPOINT', target: 'SSO host SiteBaseHospWebHost (đã repoint dot-2975)', file: 'Newtouch.HIS.SSO/HIS.SSO/appsettings.json', needle: '"SiteBaseHospWebHost": "http://127.0.0.1:3533/"', detail: 'ĐÃ đổi 5233 -> Next staging http://127.0.0.1:3533/ (dot-2975, giữ slash cuối); parent verify giữ nguyên, production đổi URL thì sửa giá trị + needle dry-run cùng lúc; KHÔNG xóa key, KHÔNG xóa AppAPIHostName.SiteBaseHospWebHost="HOSP" (GetUALoginAddres match reflection theo tên HOSP rồi ghép Login/UALogin?access_token=)', risk: 'route /Login/UALogin đã wired phía Next (dot-2962/2967) + tile/host đã repoint live PASS r171 (popup 3533); production đổi URL mà không live-verify lại thì vẫn có thể 404; quay lại 5233 là drift fail-closed; xóa key/property là vỡ reflection âm thầm' },
   { action: 'REPOINT', target: 'web-sso tile HOSP (đã repoint dot-2975)', file: 'nextjs/apps/web-sso/src/app/page.tsx', needle: 'nextUrl: `${BASE_HOSP_NEXT_URL}/login`', detail: 'ĐÃ bỏ dotnetUrl 5233 của tile HOSP, chỉ còn nextUrl Next /login (dotnetUrl optional + probe/render có guard, 10 tile khác nguyên); parent verify giữ nguyên', risk: 'thêm lại dotnetUrl/5233 cho tile HOSP là link chết sau xóa + ssoTileRepointed=0 drift fail-closed' },
-  { action: 'REPOINT', target: 'mobile dotNetPort 5233', file: 'nextjs/apps/mobile/src/features/base/module.ts', needle: 'dotNetPort: 5233', detail: 'gỡ/đổi dotNetPort base + sửa test modules.test.ts expect 5233 cùng lúc', risk: 'mobile còn mở cổng .NET đã xóa' },
-  { action: 'REPOINT', target: 'proxy/nginx.conf comment 5233', file: 'proxy/nginx.conf', needle: 'Base HOSP 5233', detail: 'chỉ comment liệt kê cổng, không upstream 5233 thật — sửa comment', risk: 'thấp: tài liệu sai' },
+  { action: 'REPOINT', target: 'mobile dotNetPort base (đã repoint dot-3000 r173 slice1)', file: 'nextjs/apps/mobile/src/features/base/module.ts', needle: '!5233', detail: 'ĐÃ gỡ dotNetPort 5233 của module base + comment 5233 (type dotNetPort optional + test modules.test.ts sửa cùng slice1); giữ apiPort 5333; needle vắng-mặt !5233 + mobileRepointed=1 (không 5233 + apiPort 5333) fail-closed', risk: 'thêm lại 5233/dotNetPort 5233 là metadata trỏ cổng .NET đã xóa + drift/missing --check exit 1' },
+  { action: 'REPOINT', target: 'proxy/nginx.conf comment (đã repoint dot-3000 r173 slice1)', file: 'proxy/nginx.conf', needle: '!5233', detail: 'ĐÃ bỏ 5233 khỏi comment liệt kê cổng, giữ dấu Next web-base-hosp 3533, vẫn 0 upstream/location/proxy_pass 5233; needle vắng-mặt !5233 + nginxRepointed=1 (không 5233 + còn 3533) fail-closed', risk: 'thêm lại 5233 (kể cả comment lịch sử) là drift/missing --check exit 1; thêm upstream 5233 là route tới cổng đã xóa' },
   // DB-REPOINT — parent chạy trên DB thật, backup/rollback riêng
   { action: 'DB-REPOINT', target: 'menu DB Sys_Application.Host (app HOSP)', file: 'Newtouch.HIS.Base/Newtouch.HIS.Base.Infrastructure/Domain/Entity/SystemManage/SysApplicationEntity.cs', needle: '[SugarTable("Sys_Application")]', detail: 'SELECT Id,Name,Host,zt FROM Sys_Application WHERE Id=\'HOSP\' OR Host LIKE \'%:5233%\'; giữ dòng app (menu/quyền còn dùng), chỉ Host chứa :5233 thì repoint URL Next', risk: 'xóa dòng app là mất menu/quyền; không repoint là menu trỏ cổng chết' },
   { action: 'DB-REPOINT', target: 'menu DB Sys_ShortcutMenu AppId/MenuUrl', file: 'Newtouch.HIS.SSO/HIS.SSO.Domain/Entity/SysManage/SysShortcutMenuEntity.cs', needle: '[SugarTable("Sys_ShortcutMenu"', detail: 'SELECT AppId,MenuUrl,COUNT(*) FROM Sys_ShortcutMenu WHERE AppId=\'HOSP\' OR MenuUrl LIKE \'%:5233%\' GROUP BY AppId,MenuUrl; repoint hoặc xóa từng dòng phím tắt trỏ 5233', risk: 'phím tắt SSO trỏ cổng chết; UPDATE không backup là không rollback được' },
@@ -364,7 +411,7 @@ export const DELETION_PLAN = [
 /** Rủi ro tổng hợp parent đọc trước lệnh xóa (chi tiết §r162). */
 export const DELETION_RISKS = [
   'gate: ma trận chưa 461/461 + parent verify thì không xóa (luật 2026-12-22), worker không tự xóa',
-  'UALogin: route /Login/UALogin đã wired phía Next (middleware -> sso-adopt, dot-2962/2967) + SSO host/tile đã repoint Next 3533 (dot-2975) + live PASS r171 (tile popup 3533, UALogin valid/case-variant) — không còn là blocker; production đổi URL thì live-verify lại trước xóa',
+  'UALogin/REPOINT 4/4: route /Login/UALogin đã wired phía Next (middleware -> sso-adopt, dot-2962/2967) + SSO host/tile repoint Next 3533 (dot-2975) + live PASS r171 + mobile dotNetPort/nginx comment repoint bỏ 5233 (dot-3000 r173, needle !5233 fail-closed) — không còn là blocker; production đổi URL thì live-verify lại trước xóa',
   'menu DB: Sys_Application.Host/Sys_ShortcutMenu còn :5233 là menu/phím tắt chết; UPDATE phải backup + rollback SQL riêng',
   'AppId newtouch.base.web còn sống trong BFF (menu/notice) — gỡ đăng ký app/menu DB là vỡ Next',
   'freeze: 134 parity-read + count-inventory chưa fixture/rewrite là ENOENT hàng loạt sau xóa',
@@ -1002,8 +1049,20 @@ export function collectInventory(repoRoot) {
   const slnTfmMismatchAfterDelete =
     baseWebProj.tfm === 'net6.0' && infraProj.tfm === 'net8.0' ? 1 : 0;
 
+  // r173: needle '!X' là needle vắng-mặt — present khi file
+  // KHÔNG chứa X (trạng thái sau repoint); needle thường
+  // present khi file chứa. File vắng/rỗng: needle vắng-mặt
+  // vẫn present nhưng bộ dò EXPECTED neo 5333/3533 sẽ drift.
+  const needlePresent = (src, needle) =>
+    needle.startsWith('!')
+      ? !src.includes(needle.slice(1))
+      : src.includes(needle);
   const checkRefs = (refs) =>
-    refs.map(([file, needle]) => ({ file, needle, present: read(file).includes(needle) }));
+    refs.map(([file, needle]) => ({
+      file,
+      needle,
+      present: needlePresent(read(file), needle),
+    }));
 
   const legacy = read('nextjs/apps/web-base-hosp/src/lib/legacy-route-redirects.ts');
   // r170: wiring UALogin thật nằm ở middleware + handler
@@ -1048,6 +1107,19 @@ export function collectInventory(repoRoot) {
       ? 1
       : 0;
 
+  // r173 slice2: REPOINT mobile/nginx của slice1 dot-3000 —
+  // dò ngữ nghĩa fail-closed (xem isMobile/isNginxRepointed).
+  // Branch slice2 chưa merge slice1: cả hai = 0, --check đỏ
+  // đúng thiết kế; merge đủ slice1+slice2 thì = 1, exit 0.
+  const mobileRepointed = isMobileRepointed(
+    read('nextjs/apps/mobile/src/features/base/module.ts'),
+  )
+    ? 1
+    : 0;
+  const nginxRepointed = isNginxRepointed(read('proxy/nginx.conf'))
+    ? 1
+    : 0;
+
   // r162: breakdown cây Web theo thư mục cấp 1 + plan kiểm
   // needle tồn tại kèm số dòng động (parent mở đúng chỗ sửa).
   const webTreeBreakdown = {};
@@ -1057,7 +1129,19 @@ export function collectInventory(repoRoot) {
     webTreeBreakdown[top] = (webTreeBreakdown[top] ?? 0) + 1;
   }
   const deletionPlan = DELETION_PLAN.map((e) => {
-    const lines = read(e.file)
+    const src = read(e.file);
+    // r173: needle vắng-mặt '!5233' không có dòng chứa — lines
+    // là các dòng vi phạm (chứa 5233) để parent mở đúng chỗ;
+    // present khi 0 dòng vi phạm.
+    if (e.needle.startsWith('!')) {
+      const bad = e.needle.slice(1);
+      const lines = src
+        .split('\n')
+        .map((l, i) => (l.includes(bad) ? i + 1 : 0))
+        .filter(Boolean);
+      return { ...e, present: lines.length === 0, lines };
+    }
+    const lines = src
       .split('\n')
       .map((l, i) => (l.includes(e.needle) ? i + 1 : 0))
       .filter(Boolean);
@@ -1253,11 +1337,17 @@ export function collectInventory(repoRoot) {
     legacyUaLoginWired,
     ssoHostRepointed,
     ssoTileRepointed,
+    mobileRepointed,
+    nginxRepointed,
     blockers: [
       'ma trận review-100 đã 460/461 (chỉ X-34 PARTIAL còn lại) — gate xóa còn parent verify + các blocker dưới, chốt 461/461 sau xóa + verify hậu-xóa',
-      legacyUaLoginWired && ssoHostRepointed && ssoTileRepointed
-        ? 'REPOINT còn lại: mobile dotNetPort + comment nginx chưa repoint (UALogin/tile không còn là blocker — legacy route /Login/UALogin đã wired phía Next (middleware -> sso-adopt, dot-2962/2967) + SSO host/tile đã repoint Next 3533 (dot-2975) + parent live-verify tile SSO live PASS r171 popup 3533; production đổi URL thì live-verify lại)'
-        : 'UALogin/SSO host/tile chưa đủ wired+repoint (legacyUaLoginWired/ssoHostRepointed/ssoTileRepointed phải đều 1) — tile SSO có thể 404',
+      legacyUaLoginWired &&
+      ssoHostRepointed &&
+      ssoTileRepointed &&
+      mobileRepointed &&
+      nginxRepointed
+        ? 'REPOINT 4/4 đã xong, không còn là blocker (UALogin/tile: legacy route /Login/UALogin đã wired phía Next (middleware -> sso-adopt, dot-2962/2967) + SSO host/tile repoint Next 3533 (dot-2975) + live PASS r171 popup 3533; mobile dotNetPort + nginx comment đã bỏ 5233 (dot-3000 r173 slice1, needle !5233 fail-closed); production đổi URL thì live-verify lại)'
+        : 'REPOINT chưa đủ 4/4 (legacyUaLoginWired/ssoHostRepointed/ssoTileRepointed/mobileRepointed/nginxRepointed phải đều 1; branch slice2 dot-3001 chưa merge slice1 dot-3000 thì mobile/nginx=0 và --check đỏ đúng thiết kế) — chưa xóa',
       'freeze test parity-read HOSP.Web + count-inventory.mjs trước khi xóa',
       'URL production Next + menu DB (Sys_Application.Host/Sys_ShortcutMenu) parent repoint',
     ],
@@ -1324,7 +1414,7 @@ function main() {
   } else if (process.argv.includes('--plan')) {
     log('X-34 deletion plan parent verify 461/461 (KHÔNG xóa gì)');
     for (const e of inv.deletionPlan) {
-      log(`${e.action} ${e.target} — ${e.file}:${e.lines.join(',') || 'MISSING'}`);
+      log(`${e.action} ${e.target} — ${e.file}:${e.present ? e.lines.join(',') || 'vắng-mặt đúng kỳ vọng' : `MISSING/vi-phạm dòng ${e.lines.join(',') || '?'}`}`);
       log(`  việc: ${e.detail}`);
       log(`  rủi ro: ${e.risk}`);
     }
@@ -1353,7 +1443,7 @@ function main() {
   } else {
     log('X-34 dry-run (read-only, KHÔNG xóa gì)');
     log(`DELETE  Web tree ${inv.webFiles} file + ${inv.deleteRefs.length} ref (sln/docker/launcher/setup/sync-assets)`);
-    log(`REPOINT ${inv.repointRefs.length} ref (SSO host + web-sso tile đã repoint Next 3533 dot-2975, còn mobile port + nginx comment)`);
+    log(`REPOINT ${inv.repointRefs.length} ref (SSO host + web-sso tile Next 3533 dot-2975; mobile/nginx needle !5233 r173: mobileRepointed=${inv.mobileRepointed} nginxRepointed=${inv.nginxRepointed} — 0 là chưa merge slice1 dot-3000/quay lại 5233, --check đỏ fail-closed)`);
     log(
       `FREEZE  ${inv.freezeParityRead + inv.freezeCommentOnly} test nhắc HOSP.Web = parity-read ${inv.freezeParityRead} (base-hosp ${inv.freezeParityBaseHosp} + base-web ${inv.freezeParityBaseWeb} + pds ${inv.freezeParityPds}; direct ${inv.freezeDirect}/indirect ${inv.freezeIndirect}, ${inv.freezeRefSubpaths} subpath) + comment-only ${inv.freezeCommentOnly} + count-inventory.mjs; manifest ${inv.freezeManifestMatches ? 'khớp' : 'LỆCH'}`,
     );
