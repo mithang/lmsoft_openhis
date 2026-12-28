@@ -130,6 +130,33 @@ cùng phạm vi; hợp đồng chức năng báo pass/fail/blocked/not-run.
 
 ## 6. Bảng tiến độ 100 vòng
 
+### Trạng thái hiện hành tại base V2.2 `7e9dc3e6d` (dot-3063)
+
+- Vòng 1–25: LIVE PASS (24 sạch + vòng 11 PASS* residual vendor
+  `xt_mldz` vắng, A021). Bằng chứng ngoài repo:
+  `hidden_files/verify-pilot-live-1-25-report.md`.
+- Vòng 26–50: LIVE PASS* (21 PASS sạch, 144/151 checks; residual
+  vòng 26/32 BFF 502 cho lỗi nghiệp vụ upstream, vòng 37/38 lưới
+  BHYT 502 do bảng vendor vắng; vòng 41 đã sửa + retest live PASS).
+  Bằng chứng: `hidden_files/verify-pilot-live-26-50-report.md`.
+- Vòng 51–75: TARGETED PASS 25/25 (352 test), CHỜ LIVE BÙ — chưa
+  tính live PASS. Bằng chứng:
+  `hidden_files/verify-demo-slice6-pilot51-75.md`.
+- Vòng 76–94, 96, 97, 99, 100: CHƯA CHẠY.
+- Vòng 95, 98: ĐÃ RETEST targeted PASS (dot-3054, 226/226), CHỜ
+  LIVE BÙ sau rebuild.
+- Tổng: 50/100 live PASS kèm residual ghi rõ, 25 chờ live bù,
+  2 retest chờ live bù, 23 chưa chạy. Chưa đạt 100/100 pilot live.
+- Ma trận review-100: 460/461 mục, vòng 174, chỉ X-34 PARTIAL;
+  pilot không tự promote mục nào.
+- Kiểm kê tại base: 69 trang, 41 tuyến BFF, 271 action
+  (170 đọc + 101 ghi, 53 controller), 61 href menu, 794 unit file /
+  5176 decl trước test khóa dot-3063.
+
+Bảng chi tiết dưới đây là lịch sử attempt RAM-gate 2026-12-29
+03:13 ICT (vòng 1–20 BLOCKED), đã bị thay thế bởi trạng thái hiện
+hành ở trên; không còn là trạng thái hiện hành.
+
 Cột bằng chứng: ảnh desktop/di động và JSON lưu ngoài repo theo vòng
 (`hidden_files/pilot100/round-NNN/`), bảng này chỉ ghi đường dẫn và
 tóm tắt, không chứa mật khẩu/token/storageState.
