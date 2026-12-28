@@ -71,18 +71,6 @@
 > xóa MVC; READY chỉ khi mọi gate PASS, xóa + verify hậu-xóa
 > mới chốt 461/461 mục.
 
-## Đính chính r174 (dot-3012, base `6dac41850`, 460/461 mục vòng 174)
-
-> Trạng thái này thắng đính chính r173 về `G3-db-menu`:
-> **PASS theo phạm vi DB hiện hành** — verify SELECT 8/8
-> `remaining_5233 = 0`, dry-run `@Apply=0` mọi target 0 dòng,
-> backup absent, snapshot trước/sau khớp (0 ghi DB). Repoint
-> trên DB này là no-op có chứng minh; DB production thật vẫn
-> bắt buộc G-MENU-1..4 + `@Apply=1` khi go-live, không suy
-> PASS cho production. Verdict evaluator vẫn **NOT_READY**
-> (`G1-freeze`, `G2-api-baseline` PENDING + drift G0 tại base
-> thuộc slice freeze/integration); không tự promote/xóa MVC.
-
 ## Đính chính r173 (dot-3004, base `56b6f4ed8`, 460/461 mục vòng 173)
 
 > Trạng thái này thắng đính chính r172 khi mâu thuẫn. Các slice
@@ -104,24 +92,6 @@
 > lệnh ở mục r173 của `docs/x34-parent-verify-r169.md`.
 > Không tự promote/xóa MVC; READY khi mọi gate PASS, xóa +
 > verify hậu-xóa mới chốt 461/461 mục.
-
-## Đính chính r174 slice4 (dot-3009, base `6dac41850`, 460/461 mục vòng 174)
-
-> Chỉ trạng thái `G2-api-baseline` thắng đính chính r173:
-> **PASS**. Pha 2 đã chạy thật tại base này — launcher
-> net8.0 (dot-3003), build Release HOSP.API SDK
-> `~/workspace/dotnet8` dưới `flock ~/workspace/heavy-gate.lock`
-> + RAM available 2421MB: exit 0, 0 Error/36 Warning,
-> 28,40s, DLL sha256 `d69522c6…a6c0b3`; closure 2 project
-> API→Infrastructure, 15 HintPath/22 PackageReference,
-> chạm cây Web 0; `sln list` 4 project trước xóa; probe
-> cổng tạm 15333 không login/ghi 404/400/401/405 khớp
-> hiệu chuẩn 5333, kill đúng PID, 5333 không restart.
-> S7 phía baseline/launcher đóng; hậu-xóa lặp nguyên lệnh
-> Pha 2 so baseline. Gate còn lại (freeze/db-menu/dry-run
-> drift) thuộc slice/parent khác — verdict slice này vẫn
-> NOT_READY, không tự promote/xóa MVC, chốt 461/461 chỉ
-> sau xóa + verify hậu-xóa PASS.
 
 ## Pha 0 — Điều kiện kích hoạt + tiêu chí DỪNG ngay
 
@@ -367,22 +337,270 @@ toàn trong cùng cửa sổ thay đổi.
 | Pha | Bằng chứng phải lưu | Ký/ngày |
 |---|---|---|
 | 0 Gate + dừng | output dry-run `--check/--plan/--checklist`, hash thực thi, S1–S12 rà | |
-| 1 Freeze 154 | 135 file theo app, unit 3 app ENOENT=0 vắng Web, count-inventory | |
+| 1 Freeze 153 | 134 file theo app, unit 3 app ENOENT=0 vắng Web, count-inventory | |
 | 2 API baseline | build API dotnet8 + sln list, probe 404/400/401/405, launcher net8.0, live-check trước | |
 | 3 Repoint | diff SSO/tile/mobile/nginx, SELECT+backup+rollback SQL, SELECT hậu-UPDATE | |
 | 4 Xóa | `git status` trước commit, hash commit xóa, diff sln/docker/setup/sync/docs | |
 | 5 Hậu-xóa | dry-run số chốt mới, grep ref sống, compose config, build/run so baseline, health, live desktop/mobile, ZZFAKE=0 | |
 | 6 Rollback (nếu có) | mục fail, revert hash, SELECT khôi phục DB | |
 
-## Đính chính r174 (dot-3007, base `6dac41850`)
+## Cập nhật r174 (dot-3013) — lệnh xóa X-34 chi tiết, senior tự approve
 
-Pha 1 freeze cập nhật số thật: manifest regen
-**154 entry = 135 parity-read + 19 comment-only**
-(base-hosp 115) vì dot-3003 merge r173 thêm 1
-parity-read; sha canonical `6a179ddb…`, content
-`f7434bf7…`, freeze-verify drift 0. Gate
-`G1-freeze-manifest` PASS, `G1-freeze` fixture/ENOENT
-vẫn PENDING (135 file theo app, unit 3 app ENOENT=0).
-Evaluator NOT_READY 8 PASS / 3 PENDING / 1 FAIL
-(dry-run drift launcher). Không xóa MVC, X-34 PARTIAL
-460/461 mục, vòng 174.
+Base V2.2 `6dac41850`, ma trận **460/461 mục, vòng 174**, chỉ
+X-34 PARTIAL, delta 0. Mục này là bản áp vào repo của pack
+slice5 vòng174 (dot-3010 bị execution-risk block, worktree
+wt-3010 giữ nguyên; respawn dot-3013). Worker KHÔNG tự xóa
+MVC, không merge/push/deploy, HO71 không đụng — mọi lệnh xóa
+dưới đây chỉ parent thực thi sau merge vòng174 khi Pha 0 xanh.
+Tại base `6dac41850` pack **chưa READY**: dry-run `--plan`
+đúng plan 24 entry (DELETE 8/REPOINT 4/DB-REPOINT 2/DB-KEEP 1/
+KEEP 7/FREEZE 2) nhưng còn drift 10 dòng stale sau r173
+(freeze 135/96/122/115 thay 134/95/121/114, manifest sha lệch,
+apiLauncherStale expected 1 got 0, net8Refs expected 0 got 1,
+keepFreezeMissing 1) — slice anh em r174/integration phải
+đóng, `--check` chưa exit 0 thì DỪNG, không xóa.
+
+Quy trình 6 bước: Planning (đối chiếu inventory tại base:
+cây Web **309 file** Views 132/Areas 74/Controllers 52/
+wwwroot 37/Shims 5/Hubs 2/Helpers 2/Configs 1/Models 1/
+csproj/Program.cs/appsettings.json; plan **24 entry** =
+**DELETE 8**/REPOINT 4/DB-REPOINT 2/DB-KEEP 1/KEEP 7/FREEZE 2;
+bảng **15 entry** R1–R4 + D1–D3 + S1–S7 + A1 là khung lệnh
+parent) → Review (REPOINT 4/4 đã xong: SSO/tile dot-2975,
+mobile/nginx dot-3000 r173, launcher API net8.0 dot-3003;
+lệnh xóa chỉ còn DELETE 8 + DB verify/repoint + verify
+hậu-xóa; thứ tự senior chốt: gate → DB → sửa 5 file ref →
+`git rm` cây+launcher cuối → verify → chốt 461/461; mọi lệnh
+sửa file có assert đếm trước/sau, lệch là dừng) →
+Development (mục r174 này + test dot3013 khóa 309/DELETE 8/
+15 entry, không literal tên cây/cổng Web trong test) →
+Testing (targeted vitest dot3013 + eslint file test; assert
+đếm thật tại base: sln GUID 5 dòng, compose block 24 dòng,
+setup `23 apps` x5, sync-assets 2 entry, DOCKER-SETUP
+`23 app` x8, SSO `:102` 3533/ + `:133` HOSP, mobile/nginx/
+tile 0 ref cổng Web) → Review (không PASS giả: evaluator/
+freeze/API baseline/DB đích vẫn là gate parent, pack chưa
+READY tại base) → Publishing (commit local branch dot-3013
+cho parent; không merge/push/deploy/xóa MVC, HO71 không
+đụng; counts test-deploy-matrix parent fix sau merge vòng
+như r173).
+
+### Pha 0 — Gate kích hoạt (sau merge vòng174, tất cả phải xanh)
+
+```bash
+git rev-parse HEAD   # ghi hash thực thi (sau merge r174)
+git status --short   # phải sạch
+node nextjs/apps/web-base-hosp/scripts/x34-deletion-dry-run.mjs --check
+echo "exit=$?"       # PHẢI 0, drift/missing/guard = 0
+node nextjs/apps/web-base-hosp/scripts/x34-parent-verify-r169.mjs --check
+echo "exit=$?"       # PHẢI 0 = READY (mọi gate PASS)
+git ls-files Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web | wc -l   # = 309
+```
+
+DỪNG ngay (X-34 giữ PARTIAL 460/461) nếu: ma trận ≠ 460/461
+hoặc còn PARTIAL khác; dry-run/evaluator chưa xanh (kể cả
+drift freeze/launcher ở base `6dac41850` chưa được r174 đóng);
+freeze thử vắng Web còn ENOENT > 0; API baseline Pha 2 chưa
+PASS; SELECT DB ra dòng ngoài dự kiến hoặc chưa backup/
+rollback; URL production Next chưa quyết; live desktop/mobile
+sau login chưa PASS hoặc session timeout; login probe fail
+1 lần (không retry); RAM dưới gate build/có build khác chạy;
+cron/watchdog/systemd ngoài repo còn trỏ 5233/
+`run-base-hosp.sh`; ZZFAKE ≠ 0 khi xét production; bất kỳ
+bước nào chạm HO71/API/Infrastructure/Base.Web/AppId
+`newtouch.base.web` theo hướng xóa.
+
+### Pha 1 — Verify REPOINT 4/4 + DB (trước lệnh xóa, Web còn làm đường lui)
+
+15 entry trạng thái tại base: R1 SSO
+`Newtouch.HIS.SSO/HIS.SSO/appsettings.json:102`
+`"SiteBaseHospWebHost": "http://127.0.0.1:3533/"` (giữ slash
+cuối, giữ `:133` `"HOSP"`, giữ property BusinessConfig:106);
+R2 tile web-sso chỉ `nextUrl` Next `/login`; R3 mobile gỡ
+`dotNetPort` 5233 giữ `apiPort: 5333`; R4 nginx comment hết
+5233 giữ 3533, 0 upstream 5233. Verify:
+
+```bash
+grep -n 'SiteBaseHospWebHost' Newtouch.HIS.SSO/HIS.SSO/appsettings.json
+grep -rn '5233' nextjs/apps/mobile/src/features/base/module.ts \
+  proxy/nginx.conf nextjs/apps/web-sso/src/app/page.tsx && echo STOP || echo OK
+```
+
+Production đổi URL: sửa giá trị `:102` + needle dry-run +
+`BASE_HOSP_NEXT_URL` tile cùng lúc, live-verify tile/UALogin
+lại trước xóa. D1/D2 DB-REPOINT + D3 DB-KEEP bằng script sẵn
+có (mặc định `@Apply=0` chỉ SELECT; demo DB đã
+remaining_5233=0, DB đích/production parent chạy thật):
+
+```bash
+# sqlcmd -b, DB đích parent xác định từ connection config, ghi biên bản
+# 1) x34-repoint-verify.sql            -> 8 target remaining_5233 = 0?
+# 2) x34-repoint-base.sql  @Apply=0    -> đếm rows_to_change, lưu output
+#    x34-repoint-union.sql @Apply=0    -> như trên
+# 3) Đặt @NextBaseUrl = URL Next thật (kết thúc /), @Apply=1, chạy cả 2
+#    (backup tự ghi dbo.X34_Repoint_Backup trước UPDATE)
+# 4) x34-repoint-verify.sql            -> remaining_5233 = 0 cả 8,
+#    KEEP His.NextJS/API.Manage/HIS.BaseAPI/HIS.SSO + module
+#    newtouch.base.web còn nguyên; @@ROWCOUNT khớp bước 2
+```
+
+Lệch bất kỳ → dừng, rollback DB bằng
+`x34-repoint-base-rollback.sql` + `x34-repoint-union-rollback.sql`
+(`@Apply=0` xem trước, `@Apply=1` khôi phục từ backup).
+
+### Pha 2 — API baseline (trước xóa, lặp nguyên lệnh hậu-xóa)
+
+KEEP nguyên: HOSP.API 38 file net8.0 cổng 5333 (gồm
+NoticeHub `/signalr` trùng tên hub Web), Infrastructure 348,
+Base.Web 138 cổng 5238, `run-base-api.sh` đã net8.0
+(dot-3003, parent verify run-copy thật).
+
+```bash
+free -m   # available >= 1400MB, flock trống; thiếu thì chờ
+flock ~/workspace/heavy-gate.lock timeout 900 ~/workspace/dotnet8/dotnet build \
+  Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.API/Newtouch.HIS.Base.HOSP.API.csproj \
+  -c Release --nologo -m:1        # exit 0, 0 error
+~/workspace/dotnet8/dotnet sln Newtouch.HIS.Base/Newtouch.HIS.Base.sln list
+# trước xóa: 4 project; hậu-xóa: đúng 3 (không gate build toàn sln:
+# Base.Web net6.0 -> Infrastructure net8.0 mismatch có từ trước)
+ASPNETCORE_URLS=http://127.0.0.1:15333 ~/workspace/dotnet8/dotnet \
+  Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.API/bin/Release/net8.0/Newtouch.HIS.Base.HOSP.API.dll &
+# env DB/Redis/secret parent cấp như launcher, proxy unset, không ghi secret
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:15333/                 # 404
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:15333/signalr          # 400
+curl -s -o /dev/null -w '%{http_code}\n' -X POST 'http://127.0.0.1:15333/signalr/negotiate?negotiateVersion=1'  # 401
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:15333/api/Auth/GetToken # 405
+# dừng probe bằng đúng PID đã verify cmdline; refused/500 = FAIL/dừng
+```
+
+### Pha 3 — DELETE 8 entry, một commit xóa (chỉ parent)
+
+Thứ tự: sửa 5 file ref (S1 solution, S2 docker, S5 setup,
+S6 sync-assets, S7 DOCKER-SETUP) → `git rm` launcher (S3/S4)
+→ `git rm` cây Web 309 file cuối. Mọi assert lệch = dừng,
+`git checkout -- <file>` khôi phục file đó, điều tra.
+
+```bash
+# S1 solution: xóa Project block dòng 8-9 + 4 dòng platform 27-30,
+# GUID {09F67705-2AE3-4ECD-9556-37E430771A7A} nhắc 5 dòng -> 0
+python3 - <<'PY'
+p='Newtouch.HIS.Base/Newtouch.HIS.Base.sln'; s=open(p).read().splitlines(True)
+g='{09F67705-2AE3-4ECD-9556-37E430771A7A}'
+assert sum(g in l for l in s)==5, 'GUID count != 5'
+out=[]; i=0
+while i < len(s):
+    if g in s[i] and s[i].startswith('Project('):
+        assert s[i+1].strip()=='EndProject'; i+=2; continue
+    if g in s[i]: i+=1; continue
+    out.append(s[i]); i+=1
+assert len(s)-len(out)==6
+open(p,'w').writelines(out)
+PY
+grep -c '09F67705' Newtouch.HIS.Base/Newtouch.HIS.Base.sln || echo "GUID=0 OK"
+
+# S2 docker: xóa block basehosp dòng 359-382 (24 dòng gồm trống cuối),
+# giữ hospapi 5333 ngay sau; 0 depends_on trỏ basehosp (đã verify)
+python3 - <<'PY'
+p='docker-compose.yml'; s=open(p).read().splitlines(True)
+a=[i for i,l in enumerate(s) if l.rstrip()=='  basehosp:']
+b=[i for i,l in enumerate(s) if l.rstrip()=='  hospapi:']
+assert len(a)==1 and len(b)==1 and b[0]-a[0]==24, (a,b)
+open(p,'w').writelines(s[:a[0]]+s[b[0]:])
+PY
+grep -n 'basehosp' docker-compose.yml && echo STOP || echo OK
+docker compose --profile all config --services | grep -x hospapi
+
+# S5 setup.sh: ALL_PORTS dòng 76 bỏ 5233, mô tả dòng 316, 23 apps x5 -> 22
+test "$(grep -c '23 apps' setup.sh)" = 5
+sed -i 's/5232 5233 5234/5232 5234/; s/Base HOSP 5233, //; s/23 apps/22 apps/g' setup.sh
+grep -n '5233' setup.sh && echo STOP || echo OK
+bash -n setup.sh
+
+# S6 sync-assets: gỡ đúng 2 entry cây Web (dòng 24, 114), mảng 10->9
+test "$(grep -c 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web' scripts/redesign/sync-assets.sh)" = 2
+sed -i '\|Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web|d' scripts/redesign/sync-assets.sh
+grep -c 'HOSP.Web' scripts/redesign/sync-assets.sh || echo "0 OK"
+bash -n scripts/redesign/sync-assets.sh
+
+# S7 DOCKER-SETUP: dòng 119 chỉ hospapi; đếm 23 app x8 -> 22,
+# 19/23 -> 18/22, 20 profile all -> 19
+test "$(grep -o '23 app' DOCKER-SETUP.md | wc -l)" = 8
+python3 - <<'PY'
+p='DOCKER-SETUP.md'; s=open(p).read()
+old='| `basehosp` / `hospapi` | 5233 / 5333 | Base HOSP Web / API | profile `all` |'
+assert s.count(old)==1
+s=s.replace(old,'| `hospapi` | 5333 | Base HOSP API | profile `all` |')
+s=s.replace('19/23','18/22').replace('20 profile','19 profile')
+s=s.replace('23 app','22 app')
+assert '23 app' not in s and 'basehosp' not in s
+open(p,'w').write(s)
+PY
+
+# S3+S4 launcher nguyên file (đã rà cron/watchdog ngoài repo ở Pha 0)
+git rm run-base-hosp.sh run-hosp-stg.sh
+# Entry 1: cây Web MVC 309 file
+git rm -r Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web
+
+# Đối chiếu trước commit: đúng 311 file xóa (309+2) + 5 file sửa ref
+# (+ số chốt dry-run/manifest/docs hậu-xóa parent cập nhật cùng commit,
+#  webFiles 0, không nới guard allowlist); không lan API/Infra/Base.Web/HO71
+git status --short | wc -l
+git diff --cached --stat | tail -1
+git diff --stat
+```
+
+Cấm trong commit xóa: sửa logic API/Next, gỡ AppId/menu DB,
+đụng HO71, đổi secret/launcher API, cap SQL.
+
+### Pha 4 — Verify hậu-xóa → chốt 461/461
+
+Tất cả PASS mới chốt; một mục fail → Pha 5 rollback.
+
+```bash
+node nextjs/apps/web-base-hosp/scripts/x34-deletion-dry-run.mjs --check  # exit 0 số chốt mới
+~/workspace/dotnet8/dotnet sln Newtouch.HIS.Base/Newtouch.HIS.Base.sln list  # đúng 3 project
+docker compose --profile all config >/dev/null   # không basehosp, hospapi còn
+bash -n setup.sh scripts/redesign/sync-assets.sh
+git grep -n 'HOSP\.Web' -- ':!nextjs/apps/web-base-hosp/docs' ':!nextjs/apps/web-base-hosp/tests' || echo "ref song=0"
+ss -ltn | grep ':5233' && echo STOP || echo "5233 da dong"
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3533/api/health   # 200
+# Lặp NGUYÊN lệnh Pha 2: build API + probe 15333 404/400/401/405 so baseline
+```
+
+Cộng live-check parent/web-checker: desktop + mobile sau
+login (chức năng/nghiệp vụ/giao diện, session idle không
+timeout, menu dynamic + notice sống, tile SSO mở Next không
+404, UALogin không token ở URL đích, 0 POST ghi ngoài ZZFAKE
+đảo ngược), unit 3 app freeze PASS ENOENT=0 trên cây thật,
+ZZFAKE=0 trước production. Parent ghi biên bản + hash commit
+xóa, cập nhật ma trận X-34 PASS → **461/461 mục**, commit
+chốt riêng, push + ls-remote verify, xóa branch đã merge.
+
+### Pha 5 — Rollback
+
+Kích hoạt khi build/run API lệch baseline, login/menu/notice
+vỡ, tile 404, ENOENT > 0, DB còn dòng `:5233` ngoài dự kiến
+không sửa tiến an toàn được trong cửa sổ thay đổi:
+
+1. `git revert <commit-xóa>` (không reset --hard lịch sử đã
+   push); repoint code là nguyên nhân thì revert tiếp theo
+   thứ tự ngược.
+2. DB: `x34-repoint-*-rollback.sql` `@Apply=1` khôi phục từ
+   `X34_Repoint_Backup`; chạy `x34-repoint-verify.sql` xác
+   nhận Host/MenuUrl gốc trở lại.
+3. SSO `SiteBaseHospWebHost` trả giá trị gốc nếu đã đổi;
+   khởi động lại Web 5233 bằng launcher đã khôi phục (chỉ khi
+   thật cần đường lui), probe `/Login/Index`.
+4. X-34 về PARTIAL, ma trận 460/461, ghi mục fail + bằng
+   chứng; không xóa lại tới khi fix + chạy lại từ Pha 0.
+
+### Test khóa pack r174 (dot-3013)
+
+`tests/unit/dot3013-basehosp-review174-delete-pack.test.ts`
+đọc mục r174 này + inventory, assert: `309 file`, `DELETE 8`,
+`15 entry`, plan `24 entry`, từng lệnh `git rm -r` cây Web/
+2 launcher, GUID sln, block compose 24 dòng, setup/sync/
+DOCKER assert đếm, REPOINT 4/4 + DB script `@Apply=0/1`,
+probe `404/400/401/405`, health 3533, `461/461`, rollback
+`git revert`, tiêu chí DỪNG + drift base `6dac41850`; đồng
+thời assert pack không ghi READY tại base.
