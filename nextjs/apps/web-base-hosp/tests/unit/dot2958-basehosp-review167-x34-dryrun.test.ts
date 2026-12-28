@@ -19,6 +19,9 @@ import { describe, expect, it } from 'vitest';
  * khong xoa Web MVC, khong merge/push/deploy/login/build).
  * X-34 giu PARTIAL, khong tu promote. File nay co y khong chua
  * literal ten cay goc de khong tu tang freeze count 152.
+ * dot-2980 r170: ky vong freeze cap nhat 153/19/114 (entry
+ * comment-only dot2962, manifest regen r169); so 152/18/113
+ * trong header la lich su vong goc.
  */
 
 const appRoot = join(__dirname, '..', '..');
@@ -148,7 +151,7 @@ describe('dot2958 X-34 dry-run guard r167', () => {
     expect(inv.infraFiles).toBe(348);
     expect(inv.baseWebFiles).toBe(138);
     expect(inv.freezeParityRead).toBe(134);
-    expect(inv.freezeCommentOnly).toBe(18);
+    expect(inv.freezeCommentOnly).toBe(19);
     expect(inv.freezeManifestMatches).toBe(true);
     expect(inv.planActionCounts).toEqual({
       DELETE: 8,

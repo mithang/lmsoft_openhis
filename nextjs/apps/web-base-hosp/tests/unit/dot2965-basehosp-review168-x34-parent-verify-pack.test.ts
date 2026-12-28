@@ -18,6 +18,9 @@ import { describe, expect, it } from 'vitest';
  * merge/push/login/build nang, HO71 khong dung).
  * X-34 giu PARTIAL, khong tu promote. File nay co y khong chua
  * literal ten cay goc/cuong Web de khong tu tang freeze 152.
+ * dot-2980 r170: ky vong freeze cap nhat 153/19/114 (entry
+ * comment-only dot2962, manifest regen r169); so 152/18/113
+ * trong header la lich su vong goc.
  */
 
 const appRoot = join(__dirname, '..', '..');
@@ -71,16 +74,16 @@ describe('dot2965 X-34 parent-verify pack r168', () => {
     expect(pack).toContain('HO71');
   });
 
-  it('pha 1 freeze 152 = 134 parity-read + 18 comment-only, manifest khop', () => {
-    expect(pack).toContain('152 = 134 parity-read');
-    expect(pack).toContain('18 comment-only');
+  it('pha 1 freeze 153 = 134 parity-read + 19 comment-only, manifest khop', () => {
+    expect(pack).toContain('153 = 134 parity-read');
+    expect(pack).toContain('19 comment-only');
     expect(pack).toContain('web-base-hosp 95');
     expect(pack).toContain('web-base-web 37');
     expect(pack).toContain('web-pds 2');
     expect(pack).toContain('direct 13 / indirect 121');
     expect(pack).toContain('count-inventory.mjs');
     expect(pack).toContain('ENOENT');
-    expect(manifest.entries).toHaveLength(152);
+    expect(manifest.entries).toHaveLength(153);
     expect(manifest.base).toBe('986cb168e');
     expect(pack).toContain(manifest.sha256);
   });
@@ -153,7 +156,7 @@ describe('dot2965 X-34 parent-verify pack r168', () => {
     expect(mod.EXPECTED.webFiles).toBe(309);
     expect(mod.EXPECTED.apiFiles).toBe(38);
     expect(mod.EXPECTED.freezeParityRead).toBe(134);
-    expect(mod.EXPECTED.freezeCommentOnly).toBe(18);
+    expect(mod.EXPECTED.freezeCommentOnly).toBe(19);
     expect(mod.EXPECTED.planGuardViolations).toBe(0);
     expect(pack).toContain('DELETE 8 / REPOINT 4 / DB-REPOINT 2');
   });

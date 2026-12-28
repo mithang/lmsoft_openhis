@@ -18,6 +18,9 @@ import { describe, expect, it } from 'vitest';
  * khong merge/push/deploy/login). X-34 giu PARTIAL, khong tu
  * promote. File nay co y khong chua literal ten cay goc/cam
  * hai cham de khong tu tang freeze count 152.
+ * dot-2980 r170: ky vong freeze cap nhat 153/19/114 (entry
+ * comment-only dot2962, manifest regen r169); so 152/18/113
+ * trong header la lich su vong goc.
  */
 
 const appRoot = join(__dirname, '..', '..');
@@ -89,9 +92,9 @@ describe('dot2947 X-34 deletion inventory re-verify r166', () => {
     expect(inv.webFiles).toBe(309);
     expect(inv.apiFiles).toBe(38);
     expect(inv.freezeParityRead).toBe(134);
-    expect(inv.freezeCommentOnly).toBe(18);
+    expect(inv.freezeCommentOnly).toBe(19);
     expect(inv.freezeManifestMatches).toBe(true);
-    expect(inv.freezeManifestEntries).toBe(152);
+    expect(inv.freezeManifestEntries).toBe(153);
     expect(inv.freezeManifestBase).toBe('986cb168e');
     expect(inv.countInventoryWebRefs).toBe(1);
     expect(inv.liveUnclassifiedRefs).toBe(0);

@@ -7,6 +7,9 @@ import { describe, expect, it } from 'vitest';
  * d9e31c2a5. Chỉ đọc tĩnh 2 doc được phép + manifest freeze; không
  * sửa code app, không xóa MVC. Tên cây Web gốc viết tách chuỗi để
  * chính test này không thành entry freeze comment-only mới.
+ * dot-2980 r170: ky vong freeze cap nhat 153/19/114 (entry
+ * comment-only dot2962, manifest regen r169); so 152/18/113
+ * trong header la lich su vong goc.
  */
 
 const appRoot = join(__dirname, '..', '..');
@@ -48,11 +51,12 @@ describe('dot-2971 review169 freeze/counts audit', () => {
     expect(matrix).toContain('733 unit file / 4811 decl');
   });
 
-  it('freeze drift tại base được ghi đúng số, không giấu manifest lệch', () => {
+  it('freeze 153 đã regen khớp inventory, drift r169 đã đóng', () => {
     const manifest = JSON.parse(
       readFileSync(join(appRoot, 'docs', 'x34-freeze-manifest.json'), 'utf8'),
     ) as { base: string; sha256: string; entries: unknown[] };
-    expect(manifest.entries).toHaveLength(152);
+    expect(manifest.entries).toHaveLength(153);
+    expect(manifest.sha256.startsWith('514d543af761')).toBe(true);
     expect(manifest.base).toBe('986cb168e');
     // Inventory thật tại base: 153 = parity-read 134 + comment-only 19
     // (base-hosp 114 = 95 + 19), do dot2962 thêm 1 comment-only.
