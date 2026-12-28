@@ -5,6 +5,15 @@ const nextConfig: NextConfig = {
   // Standalone: server.js tự chứa dependency đã trace (dot-213 đo RAM/deploy).
   output: 'standalone',
   outputFileTracingRoot: path.join(__dirname, '../../'),
+  // dot-2997 (r172, residual live r171): router Next mặc định sinh
+  // 308 chuẩn hoá slash-cuối TRƯỚC middleware, giữ nguyên query —
+  // /LoGiN/UaLoGiN/?Access_Token=… lộ token trong Location hop đầu.
+  // Tắt redirect của router; middleware tự xử lý mọi slash-cuối
+  // (UALogin/legacy rewrite nội bộ, page thường qua legacy handler
+  // 307 canonical đã cắt access_token, /api/* rewrite nội bộ giữ
+  // method/body) nên không Location nào chứa token. Không đặt
+  // trailingSlash:true (đổi canonical mọi route + asset).
+  skipTrailingSlashRedirect: true,
   reactStrictMode: true,
   transpilePackages: [
     '@his-next/api-client',

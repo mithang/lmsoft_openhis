@@ -4,11 +4,13 @@ import {
   LEGACY_NEXT_HEADER,
   LEGACY_REDIRECT_HEADER,
   LEGACY_REDIRECT_PATH,
+  LEGACY_SLASH_TARGET_HEADER,
   UA_LOGIN_TOKEN_HEADER,
   getUaLoginParam,
   isUaAccessTokenShape,
   resolveLegacyLoginAction,
   resolveLegacyRedirect,
+  resolveTrailingSlashTarget,
   resolveUaLoginTarget,
 } from '@/lib/legacy-route-redirects';
 import {
@@ -95,6 +97,18 @@ import {
  * dispatch /api/base (dot-2865); exempt /login + /api/auth/* +
  * /api/health + legacy-redirect ở dưới là đường thoát/không dữ
  * liệu, đích legacy tự qua lớp 2 như mọi trang.
+ * dot-2997 (r172, residual live r171): next.config đặt
+ * skipTrailingSlashRedirect:true nên router không còn sinh 308
+ * slash-cuối giữ query (UALogin slash + Access_Token từng lộ
+ * token trong Location hop đầu). Middleware tự xử lý slash-cuối:
+ * Login/legacy như cũ ở trên; page thường có session qua legacy
+ * handler 307 canonical đã cắt access_token (không Location ở
+ * middleware, dot-2555); /api/* + /_next/* rewrite nội bộ
+ * canonical giữ method/body (POST /api/auth/login/ không vỡ);
+ * exempt/session phân loại theo canonical (/api/health/ không
+ * 401 oan, /login/?next= giữ next). Asset matcher loại trừ
+ * (_next/static, _next/image, favicon.ico) slash-cuối nay 404
+ * thay 308 — không token/không nghiệp vụ, ghi residual report.
  */
 /**
  * Rewrite nội bộ duy nhất của middleware (dot-2855, X-04/X-09):
@@ -140,6 +154,21 @@ function internalRewrite(
 
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  // dot-2997: đích canonical slash-cuối (query đã cắt
+  // access_token) + path canonical để phân loại exempt/api/session
+  // như dạng không slash; null khi không slash-cuối/root/độc.
+  const slashTarget = resolveTrailingSlashTarget(
+    pathname,
+    req.nextUrl.search,
+  );
+  const canonicalPath = slashTarget
+    ? slashTarget.split('?')[0]
+    : pathname;
+  const slashHandlerRewrite = () =>
+    internalRewrite(req, LEGACY_REDIRECT_PATH, {
+      [LEGACY_REDIRECT_HEADER]: pathname,
+      [LEGACY_SLASH_TARGET_HEADER]: slashTarget ?? '',
+    });
   // dot-2962 (r168 X-34): action Login MVC cũ đáp host Next sau khi
   // xóa HOSP.Web + repoint SSO SiteBaseHospWebHost (tile SSO dựng
   // /Login/UALogin?access_token=…&returnUrl=/Home/Index). Xử lý
@@ -188,6 +217,17 @@ export function middleware(req: NextRequest) {
     return internalRewrite(req, LEGACY_REDIRECT_PATH, {
       [LEGACY_REDIRECT_HEADER]: pathname,
     });
+  }
+  if (
+    pathname === '/login/' &&
+    slashTarget &&
+    (req.method === 'GET' || req.method === 'HEAD')
+  ) {
+    // dot-2997: trang Next /login kèm slash — canonical hoá qua
+    // handler giữ query (?next=… đã cắt access_token), không rơi
+    // nhánh Index legacy ép next=/ như /Login/Index. Method ghi
+    // vẫn fail-closed ở nhánh Index dưới (405 handler).
+    return slashHandlerRewrite();
   }
   if (legacyLogin === 'index' && pathname !== '/login') {
     // /Login/Index?returnUrl=… (và /Login?returnUrl=…): bảng legacy
@@ -242,14 +282,36 @@ export function middleware(req: NextRequest) {
       );
     }
   }
-  if (
-    pathname === '/login' ||
-    pathname === '/api/health' ||
+  // dot-2997: phân loại theo canonical để slash-variant của route
+  // exempt/api giữ đúng bề mặt dạng không slash (/api/health/
+  // không 401 oan), trừ handler legacy exact-match ở dưới.
+  const isApiPath =
+    pathname.startsWith('/api/') ||
+    canonicalPath === '/api' ||
+    canonicalPath.startsWith('/api/');
+  const isExemptPath =
+    canonicalPath === '/login' ||
+    canonicalPath === '/api/health' ||
+    // Handler legacy giữ exempt exact-match dot-2555: biến thể
+    // slash /api/legacy-redirect/ không exempt (401 khi không
+    // cookie) — không caller hợp lệ nào gọi thẳng dạng slash,
+    // middleware luôn rewrite tới canonical.
     pathname === LEGACY_REDIRECT_PATH ||
+    canonicalPath.startsWith('/api/auth/') ||
     pathname.startsWith('/api/auth/') ||
+    canonicalPath.startsWith('/_next/') ||
     pathname.startsWith('/_next/') ||
-    pathname === '/favicon.ico'
-  ) {
+    canonicalPath === '/favicon.ico';
+  if (isExemptPath) {
+    if (slashTarget) {
+      // /api/* + /_next/*: rewrite nội bộ canonical giữ
+      // method/body/query sạch token, không Location. Page exempt
+      // slash (/login//): qua legacy handler 307 canonical.
+      if (isApiPath || canonicalPath.startsWith('/_next/')) {
+        return internalRewrite(req, slashTarget);
+      }
+      return slashHandlerRewrite();
+    }
     return NextResponse.next();
   }
   // dot-2707: cookie toàn khoảng trắng là không có cookie
@@ -260,10 +322,16 @@ export function middleware(req: NextRequest) {
   const hasSessionCookie = Boolean(req.cookies.get(SESSION_COOKIE)?.value?.trim());
   const hasSsoCookie = Boolean(req.cookies.get(SSO_COOKIE)?.value?.trim());
   if (!hasSessionCookie) {
-    if (pathname.startsWith('/api/')) {
+    if (isApiPath) {
       // dot-2519: có cookie SSO thì để guard lớp 2 của route adopt/401;
       // thiếu cả hai mới 401 ngay tại middleware như cũ.
-      if (hasSsoCookie) return NextResponse.next();
+      // dot-2997: slash-variant rewrite canonical để route khớp,
+      // guard lớp 2 vẫn quyết adopt/401 như dạng không slash.
+      if (hasSsoCookie) {
+        return slashTarget
+          ? internalRewrite(req, slashTarget)
+          : NextResponse.next();
+      }
       // dot-2892 (r158 X-23): ghi bị chặn 401 tại middleware
       // để vết write_audit như CSRF 403 (dot-2869) — trước đây
       // probe ghi không cookie im lặng, audit denied_401 trong
@@ -282,15 +350,29 @@ export function middleware(req: NextRequest) {
       // request, route adopt đọc làm dự phòng (xem adoptTargetFromRequest).
       // dot-2855: qua internalRewrite ép http/gỡ forwarded-* như
       // legacy (trước đây adopt thừa hưởng https -> EPROTO sau proxy TLS).
+      // dot-2997: slash-cuối thì đích adopt là canonical đã cắt
+      // access_token, không quay lại dạng slash kèm token sau mint.
+      const adoptNext = slashTarget ?? pathname + req.nextUrl.search;
       return internalRewrite(
         req,
         '/api/auth/sso-adopt',
-        { 'x-adopt-next': pathname + req.nextUrl.search },
-        { next: pathname + req.nextUrl.search },
+        { 'x-adopt-next': adoptNext },
+        { next: adoptNext },
       );
     }
     // dot-2855: /login cũng qua internalRewrite (cùng lý do adopt).
     return internalRewrite(req, '/login');
+  }
+  if (slashTarget) {
+    // dot-2997: có session + slash-cuối — /api/* + /_next/*
+    // rewrite nội bộ canonical (giữ method/body, CSRF đã kiểm ở
+    // trên cho method ghi /api), page thường qua legacy handler
+    // 307 canonical sạch token. Page method ghi tới handler
+    // GET/HEAD-only trả 405 như POST canonical vào page trước đây.
+    if (isApiPath || canonicalPath.startsWith('/_next/')) {
+      return internalRewrite(req, slashTarget);
+    }
+    return slashHandlerRewrite();
   }
   return NextResponse.next();
 }
