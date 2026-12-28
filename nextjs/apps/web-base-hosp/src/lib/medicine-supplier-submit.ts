@@ -96,6 +96,57 @@ function positiveInt(value: unknown): number | null {
   return Number.isInteger(n) && n > 0 && n <= 2147483647 ? n : null;
 }
 
+/**
+ * dot-3052 pilot live vòng 41: đọc nhà cung cấp thuốc chưa có
+ * validator phía BFF nên GetFormJson keyValue không phải số lọt
+ * tới HOSP.API KeyInt và trả 502 thay vì 400 fail-closed như các
+ * GetFormJson họ khác. Ép khóa số nguyên dương int32 (alias
+ * keyValue/id lệch nhau = mơ hồ, chặn) cho form và
+ * keyword/page/rows đúng dạng cho lưới; chỉ sửa payload đã
+ * sanitize, trả lỗi tiếng Việt hoặc null khi hợp lệ.
+ */
+export function validateMedicineSupplierRead(
+  action: string,
+  payload: Record<string, unknown>,
+): string | null {
+  if (action === 'MedicineSupplier_GetFormJson') {
+    let key: number | null = null;
+    for (const keyName of ['keyvalue', 'id'] as const) {
+      for (const k of matchingKeys(payload, keyName)) {
+        const value = payload[k];
+        if (typeof value === 'string' && value.trim() === '') continue;
+        const parsed = positiveInt(value);
+        if (parsed === null || (key !== null && key !== parsed)) {
+          return 'Bản ghi nhà cung cấp thuốc không hợp lệ';
+        }
+        if (typeof value === 'string') payload[k] = value.trim();
+        key = parsed;
+      }
+    }
+    return key === null ? 'Bản ghi nhà cung cấp thuốc không hợp lệ' : null;
+  }
+  if (action === 'MedicineSupplier_GetGridJson') {
+    for (const k of matchingKeys(payload, 'keyword')) {
+      const value = payload[k];
+      if (typeof value !== 'string') {
+        return 'Từ khóa tìm kiếm không hợp lệ';
+      }
+      payload[k] = value.trim();
+    }
+    for (const keyName of ['page', 'rows'] as const) {
+      for (const k of matchingKeys(payload, keyName)) {
+        if (positiveInt(payload[k]) === null) {
+          return keyName === 'page'
+            ? 'Số trang không hợp lệ'
+            : 'Số dòng mỗi trang không hợp lệ';
+        }
+      }
+    }
+    return null;
+  }
+  return null;
+}
+
 export function validateMedicineSupplierSubmit(
   payload: Record<string, unknown>,
 ): string | null {
