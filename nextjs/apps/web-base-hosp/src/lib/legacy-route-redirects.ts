@@ -1,4 +1,7 @@
-import { resolveAdoptTarget } from './login-target';
+import {
+  resolveAdoptTarget,
+  stripAccessTokenFromTarget,
+} from './login-target';
 
 /**
  * dot-2537 review80 slice1 (X-01): redirect URL MVC gốc sang route Next.
@@ -451,4 +454,77 @@ export function resolveUaLoginTarget(
   const legacy = resolveLegacyRedirect(path, 'GET');
   if (legacy) return legacy;
   return local;
+}
+
+/**
+ * dot-2997 (r172, residual live r171): slash-cuối sau khi
+ * next.config đặt skipTrailingSlashRedirect:true. Trước đây router
+ * Next sinh 308 chuẩn hoá slash trước middleware và giữ nguyên
+ * query, nên /LoGiN/UaLoGiN/?Access_Token=… lộ token trong
+ * Location hop đầu (cùng host, chưa mint). Middleware nay tự xử
+ * lý: UALogin/legacy table đã nhận slash-cuối sẵn (rewrite nội bộ,
+ * không Location); page thường slash-cuối qua legacy handler trả
+ * 307 canonical (middleware không sinh Location, dot-2555);
+ * /api/* slash-cuối rewrite nội bộ canonical giữ method/body
+ * (308 cũ giữ POST /api/auth/login/, redirect qua handler
+ * GET/HEAD-only sẽ vỡ login slash-variant).
+ */
+
+/** Header nội bộ middleware -> legacy-redirect mang đích canonical slash-cuối. */
+export const LEGACY_SLASH_TARGET_HEADER = 'x-legacy-slash-target';
+
+/**
+ * Đích canonical cho pathname slash-cuối (cắt mọi slash cuối, giữ
+ * query đã cắt access_token mọi case/fold/encoded qua
+ * stripAccessTokenFromTarget dot-2986), hoặc null nếu không phải
+ * slash-cuối xử lý được (root `/`, `//` đầu, backslash/khoảng
+ * trắng/control — fail-closed giữ hành vi 404/guard cũ).
+ * `search` là chuỗi query kèm `?` đầu hoặc rỗng.
+ */
+export function resolveTrailingSlashTarget(
+  pathname: string,
+  search: string,
+): string | null {
+  if (pathname.length <= 1 || !pathname.endsWith('/')) return null;
+  if (!pathname.startsWith('/') || pathname.startsWith('//')) return null;
+  // eslint-disable-next-line no-control-regex
+  if (/[\\\s\u0000-\u001f\u007f]/.test(pathname)) return null;
+  const canonical = pathname.replace(/\/+$/, '');
+  if (!canonical || canonical === '/') return null;
+  const rawSearch = search.startsWith('?') ? search : '';
+  return stripAccessTokenFromTarget(`${canonical}${rawSearch}`);
+}
+
+/**
+ * Re-validate đích slash-cuối tại legacy handler: đích phải đúng
+ * canonical của chính legacyPath (chỉ khác slash cuối + query),
+ * là page nội bộ (không /api, /_next, /login/<action> — các bề
+ * mặt đó middleware rewrite nội bộ hoặc fail-closed riêng), qua
+ * resolveAdoptTarget chống open-redirect/encoded-dot và sạch
+ * access_token (header giả kèm token vẫn bị cắt trước Location).
+ * Gọi thẳng handler kèm header giả cũng chỉ tới được canonical
+ * của path tự khai, không open-redirect. Sai -> null (404).
+ */
+export function validateTrailingSlashRedirect(
+  legacyPath: string | null | undefined,
+  target: string | null | undefined,
+): string | null {
+  if (!legacyPath || !target) return null;
+  const expected = resolveTrailingSlashTarget(legacyPath, '');
+  if (!expected) return null;
+  const clean = stripAccessTokenFromTarget(target);
+  const cleanPath = clean.split(/[?#]/)[0];
+  if (cleanPath !== expected) return null;
+  if (
+    cleanPath === '/api' ||
+    cleanPath.startsWith('/api/') ||
+    cleanPath.startsWith('/_next/')
+  ) {
+    return null;
+  }
+  // resolveAdoptTarget chặn //evil, backslash/control, encoded
+  // dot/slash và /login/<action>; đích hợp lệ trả nguyên (đã sạch
+  // token ở trên) nên lệch nhau là đích độc -> fail-closed.
+  if (resolveAdoptTarget(clean) !== clean) return null;
+  return clean;
 }

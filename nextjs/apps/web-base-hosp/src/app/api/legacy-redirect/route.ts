@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   LEGACY_NEXT_HEADER,
   LEGACY_REDIRECT_HEADER,
+  LEGACY_SLASH_TARGET_HEADER,
   resolveLegacyLoginAction,
   resolveLegacyRedirect,
+  validateTrailingSlashRedirect,
 } from '@/lib/legacy-route-redirects';
 import { resolveAdoptTarget } from '@/lib/login-target';
 
@@ -18,9 +20,11 @@ import { resolveAdoptTarget } from '@/lib/login-target';
  * Location TƯƠNG ĐỐI thì browser tự giải theo host hiện tại — đúng
  * mẫu sso-adopt 302 đã PASS live.
  *
- * An toàn: đích CHỈ từ bảng legacy-route-redirects đã validate,
- * re-resolve từ pathname gốc ở header x-legacy-path (middleware ghi
- * đè header client). Không nhận query dest/next tự do, không đọc
+ * An toàn: đích CHỈ từ bảng legacy-route-redirects đã validate
+ * (hoặc canonical slash-cuối dot-2997 re-validate từ chính
+ * pathname gốc), re-resolve từ pathname gốc ở header x-legacy-path
+ * (middleware ghi đè header client). Không nhận query dest/next tự
+ * do ngoài đích canonical đó, không đọc
  * Host/forwarded/config — gọi thẳng handler kèm header giả cũng chỉ
  * tới được đích trong bảng; ngoài bảng/thiếu header -> 404, không
  * Location. Chỉ GET/HEAD (method khác Next trả 405; CSRF middleware
@@ -53,9 +57,22 @@ function legacyRedirect(req: NextRequest): NextResponse {
       },
     });
   }
-  const destination = legacyPath
+  const legacyDestination = legacyPath
     ? resolveLegacyRedirect(legacyPath, req.method)
     : null;
+  // dot-2997 (r172): page thường slash-cuối — middleware mang
+  // đích canonical qua x-legacy-slash-target sau khi router tắt
+  // 308 (skipTrailingSlashRedirect). Bảng legacy thắng trước
+  // (/Duty/Index/ về đích Next, không canonical /Duty/Index);
+  // đích slash re-validate tại handler: đúng canonical của
+  // legacyPath, page nội bộ, sạch access_token — header giả cũng
+  // chỉ tới được canonical của path tự khai, sai thì 404 dưới.
+  const destination =
+    legacyDestination ??
+    validateTrailingSlashRedirect(
+      legacyPath,
+      req.headers.get(LEGACY_SLASH_TARGET_HEADER),
+    );
   if (!destination) {
     return NextResponse.json(
       { ok: false, error: 'Không tìm thấy trang' },

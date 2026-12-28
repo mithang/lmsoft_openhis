@@ -177,3 +177,36 @@ lowercase, khóa Redis/so `==` exact):
 - Không đổi: tên cookie/header (header vốn case-insensitive,
   cookie exact như gốc), `SIDELINED` exact, method UALogin chỉ
   GET/HEAD (chặt hơn gốc có chủ đích từ dot-2962).
+
+## Đính chính r172 (dot-2997): slash-cuối UALogin không còn 308 chứa token
+
+Residual live r171: `GET /LoGiN/UaLoGiN/?Access_Token=…` trả 308
+chuẩn hoá slash của router Next trước middleware, `Access_Token`
+còn nguyên trong `Location` hop đầu (cùng host, chưa mint ở hop
+này). Nay `next.config.ts` đặt `skipTrailingSlashRedirect: true`
+và middleware tự xử lý mọi slash-cuối, không Location nào ở
+middleware (dot-2555):
+
+- UALogin/Login/legacy table slash-cuối: như cũ — rewrite nội bộ
+  sso-adopt/handler tương đương, token chỉ qua header nội bộ
+  `x-ua-login-token`, không vào Location/next.
+- Page thường slash-cuối có session: qua legacy handler trả 307
+  tương đối canonical, query giữ nguyên trừ `access_token` mọi
+  case/fold/encoded bị cắt; `/login/?next=…` giữ `next`.
+- `/api/*` + `/_next/*` slash-cuối: rewrite nội bộ canonical giữ
+  method/body/query sạch token (POST `/api/auth/login/` không vỡ
+  như redirect handler GET/HEAD-only), CSRF method ghi vẫn kiểm
+  trước, exempt/session phân loại theo canonical
+  (`/api/health/` không 401 oan, api không cookie vẫn 401, có
+  cookie SSO vẫn guard lớp 2 quyết; riêng
+  `/api/legacy-redirect/` giữ exempt exact-match dot-2555 —
+  401 khi không cookie, không caller hợp lệ gọi dạng slash).
+- Handler re-validate đích canonical từ chính pathname gốc:
+  header giả chỉ tới được canonical của path tự khai, đích
+  `/api/*`, `/_next/*`, `/login/<action>`, open-redirect đều
+  404 fail-closed.
+- Residual: asset matcher loại trừ (`_next/static`,
+  `_next/image`, `favicon.ico`) slash-cuối nay 404 thay 308 —
+  không token, không nghiệp vụ. Live-check sau rebuild (parent/
+  web-checker): UALogin slash + token giả không còn 308 chứa
+  token, page thường/api slash-cuối không hồi quy.
