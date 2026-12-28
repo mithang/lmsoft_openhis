@@ -35,6 +35,11 @@ import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2741 X-36
  * p-2.5 — h-11 w-11 trần vẫn đo 24x24 live (bệnh radio to-hop
  * dot-2934 r164); mẫu h-11 w-11 shrink-0 p-2.5 mới đủ hộp
  * 44x44, glyph giữ 24px, nhãn/aria/handler không đổi.
+ * dot-2959 (review167 slice1b): nút dòng khoa (chọn khoa/chuyên
+ * gia/thường) + checkbox chuyên gia + ô zssl khóa khi saving,
+ * handler selectDept/openExpert/openNormal guard savingRef —
+ * mở panel khoa khác giữa submit trước đây bị completion đóng
+ * panel mới + ghi đè selectedDept/rooms về khoa cũ.
  */
 
 const browserFetch: ConsultFetch = (input, init) => fetch(input, init);
@@ -101,6 +106,11 @@ export function ConsultClient() {
   // về BODY khi nút Đóng/Lưu unmount cùng panel. Chỉ ghi opener
   // khi mở từ dòng; nút Tải lại trong panel không ghi đè.
   const panelOpenerRef = useRef<string | null>(null);
+  // dot-2959 (review167 slice1b): guard đồng bộ chống mở panel/
+  // chọn khoa khác giữa submit (nút dòng cũng disabled={saving}
+  // nhưng click đã xếp hàng/gọi thẳng handler vẫn phải chặn).
+  // Bật/tắt cùng setSaving trong 2 submit, trước mọi await.
+  const savingRef = useRef(false);
   function closePanel() {
     const openerId = panelOpenerRef.current;
     setPanel({ kind: 'none' });
@@ -258,6 +268,7 @@ export function ConsultClient() {
 
   const selectDept = useCallback(
     (dept: ConsultDept) => {
+      if (savingRef.current) return;
       setSelectedDept(dept);
       setRooms(null);
       void loadRooms(dept);
@@ -267,6 +278,7 @@ export function ConsultClient() {
 
   const openExpert = useCallback(
     async (dept: ConsultDept, openerId?: string) => {
+      if (savingRef.current) return;
       if (openerId) panelOpenerRef.current = openerId;
       selectDept(dept);
       setPanel({ kind: 'expert', dept });
@@ -291,6 +303,7 @@ export function ConsultClient() {
 
   const openNormal = useCallback(
     async (dept: ConsultDept, openerId?: string) => {
+      if (savingRef.current) return;
       if (openerId) panelOpenerRef.current = openerId;
       selectDept(dept);
       setPanel({ kind: 'normal', dept });
@@ -334,6 +347,7 @@ export function ConsultClient() {
     }
     setExpertPickError('');
     submitFocusRef.current = { id: 'consult-expert-submit-btn', fallbackId: 'consult-expert-panel' };
+    savingRef.current = true;
     setSaving(true);
     setNotice('');
     setSaveError('');
@@ -360,6 +374,7 @@ export function ConsultClient() {
     } catch (e) {
       setSaveError(errText(e));
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   }
@@ -375,6 +390,7 @@ export function ConsultClient() {
     }
     setFieldError(null);
     submitFocusRef.current = { id: 'consult-normal-submit-btn', fallbackId: 'consult-normal-panel' };
+    savingRef.current = true;
     setSaving(true);
     setNotice('');
     setSaveError('');
@@ -393,6 +409,7 @@ export function ConsultClient() {
     } catch (e) {
       setSaveError(errText(e));
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   }
@@ -448,6 +465,7 @@ export function ConsultClient() {
               id="consult-keyword"
               className={inputCls}
               placeholder="Tên khoa/Mã khoa"
+              disabled={saving}
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
             />
@@ -456,7 +474,7 @@ export function ConsultClient() {
               id="consult-dept-search-btn"
               aria-controls="consult-dept-panel"
               className={btnCls}
-              disabled={deptLoading}
+              disabled={deptLoading || saving}
             >
               Tìm
             </button>
@@ -525,7 +543,8 @@ export function ConsultClient() {
                       <td className={tdCls}>
                         <button
                           type="button"
-                          className="inline-flex min-h-[44px] min-w-[44px] items-center font-medium text-teal-800 underline"
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center font-medium text-teal-800 underline disabled:opacity-50"
+                          disabled={saving}
                           onClick={() => selectDept(dept)}
                           aria-label={`Chọn khoa ${dept.name || dept.code} (${dept.code})`}
                           aria-pressed={selectedDept?.code === dept.code}
@@ -541,6 +560,7 @@ export function ConsultClient() {
                             type="button"
                             id={`consult-expert-btn-${deptIdx}`}
                             className={btnGhostCls}
+                            disabled={saving}
                             aria-label={`Tạo phòng khám chuyên gia cho khoa ${dept.name || dept.code}`}
                             aria-expanded={panel.kind === 'expert' && panel.dept.code === dept.code}
                             aria-controls={panel.kind === 'expert' && panel.dept.code === dept.code ? 'consult-expert-panel' : undefined}
@@ -552,6 +572,7 @@ export function ConsultClient() {
                             type="button"
                             id={`consult-normal-btn-${deptIdx}`}
                             className={btnGhostCls}
+                            disabled={saving}
                             aria-label={`Tạo phòng khám thường cho khoa ${dept.name || dept.code}`}
                             aria-expanded={panel.kind === 'normal' && panel.dept.code === dept.code}
                             aria-controls={panel.kind === 'normal' && panel.dept.code === dept.code ? 'consult-normal-panel' : undefined}
@@ -602,6 +623,7 @@ export function ConsultClient() {
                 id="consult-room-retry-btn"
                 aria-controls="consult-room-panel"
                 className={`${btnGhostCls} mt-2`}
+                disabled={saving}
                 onClick={() => {
                   roomFocusRef.current = { id: 'consult-room-retry-btn', fallbackId: 'consult-room-panel' };
                   void loadRooms(selectedDept);
@@ -704,6 +726,7 @@ export function ConsultClient() {
                           aria-invalid={expertPickError ? true : undefined}
                           aria-describedby={expertPickError ? 'consult-expert-pick-error' : undefined}
                           className="h-11 w-11 shrink-0 p-2.5 accent-teal-700"
+                          disabled={saving}
                           checked={picked.includes(expert.gh)}
                           onChange={(e) => {
                             setExpertPickError('');
@@ -804,6 +827,7 @@ export function ConsultClient() {
                   min={1}
                   max={200}
                   step={1}
+                  disabled={saving}
                   required
                   aria-required="true"
                   aria-invalid={fieldError?.id === 'consult-zssl' ? true : undefined}
