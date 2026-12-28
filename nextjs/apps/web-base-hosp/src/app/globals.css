@@ -34,13 +34,20 @@ body {
   }
 
   /* Checkbox/radio mặc định trình duyệt ~13-16px: nâng ô tích
-     lên 24px (utility h-6 w-6 tường minh giữ nguyên), vùng bấm
-     44px do nhãn bọc đảm nhiệm bên dưới — ô tích 44px thật sẽ
-     phá hàng bảng/cây. Chỉ min-height cho nhãn (không đổi
-     display) để nhãn inline/table-cell không vỡ layout; nhãn
-     flex/block (mẫu phổ biến của portal) nhận đủ 44px. */
-  input[type='checkbox'],
-  input[type='radio'] {
+     lên 24px, vùng bấm 44px do nhãn bọc đảm nhiệm bên dưới —
+     ô tích 44px thật sẽ phá hàng bảng/cây. Chỉ min-height cho
+     nhãn (không đổi display) để nhãn inline/table-cell không vỡ
+     layout; nhãn flex/block (mẫu phổ biến của portal) nhận đủ
+     44px. dot-2943 (review166 slice1 X-21, senior tự approve):
+     bọc :where(...) để specificity base = (0,0,0) — selector
+     trần input[type='checkbox'] là (0,1,1), thắng utility
+     .h-11/.w-11 (0,1,0) vì Tailwind v3 không phát cascade
+     layer gốc (chỉ sắp xếp base trước utilities), nên h-11
+     w-11 trần vẫn đo 24x24 live r164 và phải thêm p-2.5 làm
+     workaround. Sau :where: utility kích thước luôn thắng
+     (h-11/w-11 = 44px thật, h-6/w-6 = 24px giữ nguyên), không
+     gắn utility thì mặc định vẫn 1.5rem = 24px. */
+  :where(input[type='checkbox'], input[type='radio']) {
     width: 1.5rem;
     height: 1.5rem;
     flex-shrink: 0;
