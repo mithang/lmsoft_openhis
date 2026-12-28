@@ -54,7 +54,7 @@ describe('dot3006 superset docs r174: khoi phuc union r173', () => {
     expect(slice1).toBeGreaterThan(-1);
     expect(slice2).toBeGreaterThan(slice1);
     expect(superset).toBeGreaterThan(slice2);
-    expect(doc).toContain('REPOINT mobile/nginx da thuc thi');
+    expect(doc).toContain('REPOINT mobile/nginx đã thực thi');
     expect(doc).toContain('mobileRepointed=1');
     expect(doc).toContain('nginxRepointed=1');
     expect(doc).toContain('460/461 mục');

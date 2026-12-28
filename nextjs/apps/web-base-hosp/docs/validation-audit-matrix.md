@@ -941,7 +941,7 @@ client khai user/orgid khác bị bỏ qua, cookie giả guard
 null 401 GET/POST 0 upstream/fetch, broadcast hub giữ nhãn
 chưa xác thực, chỉ sendToUser verified). Lưu ý parent khi
 merge: 1 assertion dot2791 khóa hành vi range0 cũ
-("Khong gioi han" hiện cho người không phải người nhận) đã
+("Không giới hạn" hiện cho người không phải người nhận) đã
 bị thay thế có chủ đích — cần cập nhật assertion đó ngoài
 phạm vi slice này. Residual: hub không auth (nối thẳng mạo
 danh org:user, connectionToken không bind identity phía
@@ -1061,76 +1061,76 @@ không gửi notice thật, không whitespace quanh mã thật).
 
 ## dot-2833 review150 — Notice hub auth/identity binding BFF->SignalR (A081/A114/A115/X-16)
 
-Planning/Review (senior tu approve, quy trinh 6 buoc): residual
-hub backend khong auth (noi thang mao danh org:user, broadcast
-chua xac thuc nguon) dong bang hub ticket: BFF mint HMAC-SHA256
-TTL 120s rang orgId+user+appId+exp+nonce bang BFF_SESSION_SECRET
-(identitySigningSecret >=32, domain rieng
+Planning/Review (senior tự approve, quy trình 6 bước): residual
+hub backend không auth (nối thẳng mạo danh org:user, broadcast
+chưa xác thực nguồn) đóng bằng hub ticket: BFF mint HMAC-SHA256
+TTL 120s ràng orgId+user+appId+exp+nonce bằng BFF_SESSION_SECRET
+(identitySigningSecret >=32, domain riêng
 ohis-next-notice-hub:base-hosp:v1, lib/notice-hub-ticket
-server-only); production thieu secret thi negotiate 502
-IDENTITY_CONFIG truoc upstream, ngoai production hubTicket=null
-staged. Client validator chot dinh dang ticket,
-buildHubWebSocketUrl gan hubticket. Backend NoticeHub
-(HOSP.API): identity query canonical NFC fail-closed (het khoa
-an danh ":"), env NOTICE_HUB_TICKET_SECRET dat cung gia tri
-secret (>=32, ngan = tu choi het) thi bat buoc ticket dung
-identity/exp, FixedTimeEquals, HubException truoc dang ky;
-chua dat thi staged legacy. Method broadcast/group
-client-goi-duoc luon HubException (push chi tu server qua
-sendNoticeToUser [DefaultAuthorize]), GET getmsg tat broadcast
-khong-auth (410, khong caller trong repo), tran 10
-connection/user + 10000 user. Khoa
+server-only); production thiếu secret thì negotiate 502
+IDENTITY_CONFIG trước upstream, ngoài production hubTicket=null
+staged. Client validator chốt định dạng ticket,
+buildHubWebSocketUrl gắn hubticket. Backend NoticeHub
+(HOSP.API): identity query canonical NFC fail-closed (hết khóa
+ẩn danh ":"), env NOTICE_HUB_TICKET_SECRET đặt cùng giá trị
+secret (>=32, ngắn = từ chối hết) thì bắt buộc ticket đúng
+identity/exp, FixedTimeEquals, HubException trước đăng ký;
+chưa đặt thì staged legacy. Method broadcast/group
+client-gọi-được luôn HubException (push chỉ từ server qua
+sendNoticeToUser [DefaultAuthorize]), GET getmsg tắt broadcast
+không-auth (410, không caller trong repo), trần 10
+connection/user + 10000 user. Khóa
 dot2833-basehosp-review150-notice (FAIL-on-base, PASS targeted
-+ backend build dotnet8 0 error, HMAC canonical JS/Python khop).
-Residual: parent dat NOTICE_HUB_TICKET_SECRET=BFF_SESSION_SECRET
-2 phia + deploy HOSP.API + rebuild portal roi live-check
-2 phien that (ticket phien A khong noi duoc danh tinh B, probe
-truly-invalid, khong gui notice that); rate-limit trong process
-BFF, RecipientType/AppId/CreateTime can backend;
-A081/A114/A115/X-16 giu PARTIAL, khong tu promote.
++ backend build dotnet8 0 error, HMAC canonical JS/Python khớp).
+Residual: parent đặt NOTICE_HUB_TICKET_SECRET=<redacted>
+2 phía + deploy HOSP.API + rebuild portal rồi live-check
+2 phiên thật (ticket phiên A không nối được danh tính B, probe
+truly-invalid, không gửi notice thật); rate-limit trong process
+BFF, RecipientType/AppId/CreateTime cần backend;
+A081/A114/A115/X-16 giữ PARTIAL, không tự promote.
 
 ## dot-2838 review151 — Notice hub ticket residual client/BFF (A081/A114/A115/X-16)
 
-Planning/Review (senior tu approve, quy trinh 6 buoc): ra soat
-sau deploy dot-2833 — (1) client validator chi chot dinh dang
-ticket, ticket het han/exp xa tuong lai van noi hub bi tu choi
-roi hen noi lai 12 lan deterministic; nay chot cua so tuoi exp
-(now, now+150s] (TTL 120 + lech dong ho 30, cung tran hub),
-ngoai cua so fail-closed null state. Moi connect/reconnect
-negotiate lai nen ticket tuoi; 2 tab/phien mint nonce rieng,
+Planning/Review (senior tự approve, quy trình 6 bước): rà soát
+sau deploy dot-2833 — (1) client validator chỉ chốt định dạng
+ticket, ticket hết hạn/exp xa tương lai vẫn nối hub bị từ chối
+rồi hẹn nối lại 12 lần deterministic; nay chốt cửa sổ tuổi exp
+(now, now+150s] (TTL 120 + lệch đồng hồ 30, cùng trần hub),
+ngoài cửa sổ fail-closed null state. Mỗi connect/reconnect
+negotiate lại nên ticket tươi; 2 tab/phiên mint nonce riêng,
 generation guard 1 WS/tab. (2) 502 IDENTITY_CONFIG (production
-thieu secret, deterministic) la terminal o client + nut thu
-cong trung thuc ngay, khong hammer 12 lan; UPSTREAM 502 van tu
-noi lai. (3) BFF pre-check productionIdentitySecretError truoc
-upstream nhu cu nhung mint sau upstream thanh cong, ticket
-khong mat toi 10/120s tuoi luc negotiate. Ticket chi trong
-JSON no-store + query WS hubticket, khong log/URL trang/loi
-hien thi. Khoa dot2838-basehosp-review151-notice (FAIL-on-base
-4/4 -> PASS targeted, cum notice 8 file 63/63, eslint sach;
-probe truly-invalid ZZFAKE-NOT-EXIST o validator thuan, 0
-login/gui notice that). Residual: live-check 2 phien that sau
-deploy (slice1/parent), ticket replay trong TTL chi dung
-identity nguoi giu; A081/A114/A115/X-16 giu PARTIAL.
+thiếu secret, deterministic) là terminal ở client + nút thủ
+công trung thực ngay, không hammer 12 lần; UPSTREAM 502 vẫn tự
+nối lại. (3) BFF pre-check productionIdentitySecretError trước
+upstream như cũ nhưng mint sau upstream thành công, ticket
+không mất tới 10/120s tuổi lúc negotiate. Ticket chỉ trong
+JSON no-store + query WS hubticket, không log/URL trang/lỗi
+hiển thị. Khóa dot2838-basehosp-review151-notice (FAIL-on-base
+4/4 -> PASS targeted, cụm notice 8 file 63/63, eslint sạch;
+probe truly-invalid ZZFAKE-NOT-EXIST ở validator thuần, 0
+login/gửi notice thật). Residual: live-check 2 phiên thật sau
+deploy (slice1/parent), ticket replay trong TTL chỉ đúng
+identity người giữ; A081/A114/A115/X-16 giữ PARTIAL.
 
 ## dot-2845 review152 — Notice actions checklist A081/A114/A115
 
-Planning/Review (senior tu approve, quy trinh 6 buoc): X-16
-da promote r151 (ticket 2 phien live), ra soat checklist goc
+Planning/Review (senior tự approve, quy trình 6 bước): X-16
+đã promote r151 (ticket 2 phiên live), rà soát checklist gốc
 Notice/Home Notice vs Next (docs/notice-actions-matrix.md).
-Hai thieu sot that con lai: (1) A081 deep-link/menu
-Sys_Module /Home/Notice chua co legacy redirect (4 action
-Home khac da co) -> 404 du /thong-bao tuong duong; nay them
-mapping A081 (127 mapping, GET/HEAD, POST/segment thua
-fail-closed). (2) A114 broadcast showMessage khong auth da
-tat o backend (getmsg 410 dot-2833, hub method deny) nhung
-client van render showMessage/add* kem nhan chua xac thuc;
-nay chi render sendToUser qua toVerifiedNoticeRealtimeMessage,
-target khac bo han. A115 giu duong co auth BFF -> HOSP.API
-[DefaultAuthorize], org tu session, ack trung thuc. Khoa
+Hai thiếu sót thật còn lại: (1) A081 deep-link/menu
+Sys_Module /Home/Notice chưa có legacy redirect (4 action
+Home khác đã có) -> 404 dù /thong-bao tương đương; nay thêm
+mapping A081 (127 mapping, GET/HEAD, POST/segment thừa
+fail-closed). (2) A114 broadcast showMessage không auth đã
+tắt ở backend (getmsg 410 dot-2833, hub method deny) nhưng
+client vẫn render showMessage/add* kèm nhãn chưa xác thực;
+nay chỉ render sendToUser qua toVerifiedNoticeRealtimeMessage,
+target khác bỏ hẳn. A115 giữ đường có auth BFF -> HOSP.API
+[DefaultAuthorize], org từ session, ack trung thực. Khóa
 dot2845-basehosp-review152-notice-actions (FAIL-on-base 4/6
 -> PASS targeted + eslint; probe truly-invalid
-ZZFAKE-NOT-EXIST o validator thuan, khong whitespace ma
-that, 0 login/gui notice that). Ung vien promote
+ZZFAKE-NOT-EXIST ở validator thuần, không whitespace mã
+thật, 0 login/gửi notice thật). Ứng viên promote
 A081/A114/A115 sau parent merge/rebuild/live-check
-/Home/Notice desktop/mobile; worker khong tu promote, chua
-doi bucket views-matrix/denominators.
+/Home/Notice desktop/mobile; worker không tự promote, chưa
+đổi bucket views-matrix/denominators.
