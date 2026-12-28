@@ -10,6 +10,110 @@
  */
 
 /**
+ * dot-2986 (r171 UALogin residual): cắt access_token khỏi đích sau
+ * đăng nhập ở cổng chung này — trước đây chỉ returnUrl UALogin
+ * (resolveUaLoginTarget dot2967/2976) được cắt, còn deep-link
+ * trang kèm ?access_token=… qua middleware adopt, ?next= của
+ * sso-adopt/LoginForm và x-legacy-next gọi thẳng handler đều giữ
+ * token phiên SSO trong Location/next/history/Referer. Đích trang
+ * không bao giờ cần access_token (token chỉ trình ở UALogin/
+ * cookie) nên cắt mọi case/fold ſ, khóa percent-encoded (kể cả
+ * double-encoded/đệm khoảng trắng), ở query/fragment, cặp ngăn
+ * ';' và matrix-param ';access_token=' trong path. Cắt trên chuỗi
+ * thô để giữ nguyên mã hoá/thứ tự tham số còn lại.
+ */
+function isAccessTokenPair(pair: string): boolean {
+  const eq = pair.indexOf('=');
+  const rawKey = eq === -1 ? pair : pair.slice(0, eq);
+  let key = rawKey;
+  for (let i = 0; i < 3 && key.includes('%'); i += 1) {
+    try {
+      const decoded = decodeURIComponent(key);
+      if (decoded === key) break;
+      key = decoded;
+    } catch {
+      break;
+    }
+  }
+  return key.trim().toLowerCase().replace(/ſ/g, 's') === 'access_token';
+}
+
+function stripAccessTokenParams(raw: string): {
+  value: string;
+  changed: boolean;
+} {
+  if (!raw) return { value: raw, changed: false };
+  let changed = false;
+  const pairs: string[] = [];
+  for (const pair of raw.split('&')) {
+    const kept = pair.split(';').filter((sub) => {
+      if (isAccessTokenPair(sub)) {
+        changed = true;
+        return false;
+      }
+      return sub !== '';
+    });
+    if (kept.length > 0) pairs.push(kept.join(';'));
+  }
+  return { value: pairs.join('&'), changed };
+}
+
+function stripAccessTokenFromHash(raw: string): {
+  value: string;
+  changed: boolean;
+} {
+  if (!raw) return { value: raw, changed: false };
+  const q = raw.indexOf('?');
+  if (q !== -1) {
+    const params = stripAccessTokenParams(raw.slice(q + 1));
+    if (!params.changed) return { value: raw, changed: false };
+    const prefix = raw.slice(0, q);
+    return {
+      value: params.value ? `${prefix}?${params.value}` : prefix,
+      changed: true,
+    };
+  }
+  if (!raw.includes('=')) return { value: raw, changed: false };
+  return stripAccessTokenParams(raw);
+}
+
+export function stripAccessTokenFromTarget(target: string): string {
+  const hashIdx = target.indexOf('#');
+  const beforeHash = hashIdx === -1 ? target : target.slice(0, hashIdx);
+  const hash = hashIdx === -1 ? '' : target.slice(hashIdx + 1);
+  const queryIdx = beforeHash.indexOf('?');
+  const rawPath = queryIdx === -1 ? beforeHash : beforeHash.slice(0, queryIdx);
+  const query = queryIdx === -1 ? '' : beforeHash.slice(queryIdx + 1);
+  // Matrix-param trong path: /to-chuc;access_token=… (segment đầu
+  // của mỗi đoạn là tên route, các phần ';' sau là tham số).
+  let pathChanged = false;
+  const path = rawPath
+    .split('/')
+    .map((segment) => {
+      if (!segment.includes(';')) return segment;
+      const [head, ...params] = segment.split(';');
+      const kept = params.filter((sub) => {
+        if (isAccessTokenPair(sub)) {
+          pathChanged = true;
+          return false;
+        }
+        return sub !== '';
+      });
+      return kept.length > 0 ? `${head};${kept.join(';')}` : head;
+    })
+    .join('/');
+  const strippedQuery = stripAccessTokenParams(query);
+  const strippedHash = stripAccessTokenFromHash(hash);
+  if (!pathChanged && !strippedQuery.changed && !strippedHash.changed) {
+    return target;
+  }
+  return (
+    `${path}${strippedQuery.value ? `?${strippedQuery.value}` : ''}` +
+    `${strippedHash.value ? `#${strippedHash.value}` : ''}`
+  );
+}
+
+/**
  * Đích redirect sau adopt/login — CHỈ path tương đối cùng origin.
  * `/`, `/to-chuc`, `/du-lieu-co-ban/danh-muc-thuoc?x=1` được; URL tuyệt
  * đối, `//evil`, backslash, khoảng trắng/control (kể cả `/\t/evil`,
@@ -83,7 +187,9 @@ export function resolveAdoptTarget(next: string | null | undefined): string {
   } catch {
     return '/';
   }
-  return next;
+  // dot-2986: đích hợp lệ vẫn phải sạch access_token trước khi
+  // thành Location/next (xem stripAccessTokenFromTarget).
+  return stripAccessTokenFromTarget(next);
 }
 
 /**
