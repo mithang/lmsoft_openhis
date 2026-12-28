@@ -14,7 +14,8 @@ describe('feature modules (9 portal)', () => {
     expect(byId['or']?.dotNetPort).toBe(5231);
     expect(byId['mrqc']?.dotNetPort).toBe(5220);
     expect(byId['sett']?.dotNetPort).toBe(5221);
-    expect(byId['base']?.dotNetPort).toBe(5233);
+    expect(byId['base']?.dotNetPort).toBeUndefined();
+    expect(byId['base']?.apiPort).toBe(5333);
   });
 
   it('mọi mô-đun đều SHELL + có lý do chặn + cách mở khóa + ít nhất 1 chức năng dự kiến', () => {
