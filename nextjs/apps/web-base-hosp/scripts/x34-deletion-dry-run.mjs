@@ -39,10 +39,16 @@
  * net6.0 còn đúng 1 file (cảnh báo parent, không sửa launcher),
  * manifest freeze 152 entry; checklist kích hoạt khi 460/461
  * (chỉ X-34 PARTIAL), chốt 461/461 sau xóa + verify hậu-xóa.
+ * dot-2954 r167: verify chi tiết từng entry DELETE (8 entry)
+ * tại 839c75502 khi ma trận 460/461 chỉ còn X-34 — path tồn
+ * tại, thuộc Web MVC, size/count từng entry, API/Next không
+ * dùng DELETE target nào; phát hiện setup.sh/DOCKER-SETUP.md
+ * còn đếm 23 app (5 + 8 lần) phải thành 22 sau xóa, plan cũ
+ * chưa ghi. Vẫn chỉ đọc, không xóa file MVC thật.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -102,6 +108,26 @@ export const EXPECTED = {
   apiLauncherStaleNet6Files: 1,
   apiLauncherNet8Refs: 0,
   countInventoryWebRefs: 1,
+  // r167: chi tiết từng entry DELETE tại 839c75502.
+  deletePlanEntries: 8,
+  deleteTreeBytes: 2218834,
+  deleteTreeCshtml: 184,
+  deleteTreeCs: 84,
+  deleteSlnGuidLines: 5,
+  deleteSlnProjects: 4,
+  deleteComposeBlockLines: 24,
+  deleteComposeBasehospMentions: 2,
+  deleteComposeDependsOnBasehosp: 0,
+  deleteLauncherBytes: 2835,
+  deleteLauncherLines: 43,
+  deleteSetupPortLines: 2,
+  deleteSetupAppCountMentions: 5,
+  deleteSyncAssetsLines: 2,
+  deleteSyncAppsCount: 10,
+  deleteSyncCssAppsCount: 10,
+  deleteDockerSetupBasehospLines: 1,
+  deleteDockerSetupAppCountMentions: 8,
+  deleteTargetsApiNextRefs: 0,
 };
 
 /** Hash canonical của manifest đóng băng (file|cls|mode|refs). */
@@ -158,13 +184,13 @@ const KEEP_REFS = [
 export const DELETION_PLAN = [
   // DELETE — cây project + ref build/deploy/launcher
   { action: 'DELETE', target: 'cây project Web MVC 309 file (Views 132/Areas 74/Controllers 52/wwwroot 37/Shims 5/Hubs 2/Helpers 2/Configs 1/Models 1/csproj/Program.cs/appsettings.json)', file: WEB + 'Newtouch.HIS.Base.HOSP.Web.csproj', needle: '<TargetFramework>net6.0</TargetFramework>', detail: 'xóa nguyên thư mục Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/ (net6.0, UseUrls 127.0.0.1:5233 Program.cs, MapHub NoticeHub /signalr trùng tên hub API)', risk: '134 test parity-read + count-inventory vỡ ENOENT nếu chưa freeze; mất bản gốc đối chiếu parity' },
-  { action: 'DELETE', target: 'solution entry Web', file: 'Newtouch.HIS.Base/Newtouch.HIS.Base.sln', needle: '{09F67705-2AE3-4ECD-9556-37E430771A7A}', detail: 'xóa block Project HOSP.Web + 4 dòng ProjectConfigurationPlatforms cùng GUID; giữ Infrastructure/Base.Web/HOSP.API', risk: 'sót 1 dòng GUID là sln build lỗi project không tồn tại' },
-  { action: 'DELETE', target: 'docker service basehosp', file: 'docker-compose.yml', needle: '  basehosp:', detail: 'xóa block service basehosp (PROJECT/DLL HOSP.Web, PORT/ports 5233, image openhis-basehosp:local, healthcheck /Login/Index); giữ hospapi 5333', risk: 'xóa nhầm hospapi là mất API Next đang gọi; profile all còn tham chiếu service đã xóa thì compose config lỗi' },
+  { action: 'DELETE', target: 'solution entry Web', file: 'Newtouch.HIS.Base/Newtouch.HIS.Base.sln', needle: '{09F67705-2AE3-4ECD-9556-37E430771A7A}', detail: 'xóa 6 dòng: block Project HOSP.Web (Project+EndProject, GUID nhắc 5 dòng) + 4 dòng ProjectConfigurationPlatforms cùng GUID; giữ 3 project Infrastructure/Base.Web/HOSP.API', risk: 'sót 1 dòng GUID là sln build lỗi project không tồn tại' },
+  { action: 'DELETE', target: 'docker service basehosp', file: 'docker-compose.yml', needle: '  basehosp:', detail: 'xóa block service basehosp 24 dòng gồm dòng trống cuối (PROJECT/DLL HOSP.Web, PORT/ports 5233, image openhis-basehosp:local, healthcheck /Login/Index; basehosp chỉ nhắc 2 lần trong block, 0 depends_on trỏ tới); giữ hospapi 5333', risk: 'xóa nhầm hospapi là mất API Next đang gọi; profile all còn tham chiếu service đã xóa thì compose config lỗi' },
   { action: 'DELETE', target: 'launcher run-base-hosp.sh (nguyên file)', file: 'run-base-hosp.sh', needle: '5233', detail: 'xóa file launcher Web 5233', risk: 'cron/watchdog ngoài repo còn gọi file này sẽ lỗi — parent rà lịch ngoài repo trước' },
   { action: 'DELETE', target: 'launcher run-hosp-stg.sh (nguyên file)', file: 'run-hosp-stg.sh', needle: 'HOSP.Web', detail: 'xóa file launcher staging trỏ cây Web cũ', risk: 'như trên: rà cron/watchdog ngoài repo' },
-  { action: 'DELETE', target: 'setup.sh cổng 5233', file: 'setup.sh', needle: '5232 5233 5234', detail: 'bỏ 5233 khỏi ALL_PORTS + sửa dòng mô tả cổng Base HOSP 5233', risk: 'giữ 5233 thì setup chờ/health-check cổng không còn service' },
-  { action: 'DELETE', target: 'sync-assets.sh 2 dòng HOSP.Web', file: 'scripts/redesign/sync-assets.sh', needle: 'Newtouch.HIS.Base.HOSP.Web', detail: 'gỡ 2 entry thư mục Web khỏi danh sách sync asset (hoặc đánh dấu lịch sử)', risk: 'script chạy lại sẽ lỗi thư mục không tồn tại' },
-  { action: 'DELETE', target: 'DOCKER-SETUP.md dòng basehosp', file: 'DOCKER-SETUP.md', needle: '`basehosp` / `hospapi`', detail: 'tách dòng thành chỉ hospapi 5333', risk: 'tài liệu vận hành sai cổng/service' },
+  { action: 'DELETE', target: 'setup.sh cổng 5233', file: 'setup.sh', needle: '5232 5233 5234', detail: 'bỏ 5233 khỏi ALL_PORTS (26 cổng) + sửa dòng mô tả cổng Base HOSP 5233 + đổi đếm 23 apps (5 lần) thành 22 apps', risk: 'giữ 5233 thì setup chờ/health-check cổng không còn service' },
+  { action: 'DELETE', target: 'sync-assets.sh 2 dòng HOSP.Web', file: 'scripts/redesign/sync-assets.sh', needle: 'Newtouch.HIS.Base.HOSP.Web', detail: 'gỡ 2 entry thư mục Web khỏi 2 mảng APPS/PORTAL_CSS_APPS (mỗi mảng 10 -> 9 entry; hoặc đánh dấu lịch sử)', risk: 'thấp: cả 2 vòng lặp có guard SKIP thư mục vắng, chỉ thừa entry/dòng SKIP nếu không gỡ' },
+  { action: 'DELETE', target: 'DOCKER-SETUP.md dòng basehosp', file: 'DOCKER-SETUP.md', needle: '`basehosp` / `hospapi`', detail: 'tách dòng thành chỉ hospapi 5333 + đổi đếm 23 app (8 lần, gồm 19/23 UseUrls và 20 profile all) thành 22 app/18/22/19 profile all', risk: 'tài liệu vận hành sai cổng/service' },
   // REPOINT — sửa trỏ sang Next, không xóa key/field sống
   { action: 'REPOINT', target: 'SSO host SiteBaseHospWebHost', file: 'Newtouch.HIS.SSO/HIS.SSO/appsettings.json', needle: '"SiteBaseHospWebHost": "http://127.0.0.1:5233/"', detail: 'đổi giá trị sang URL Next thật (staging http://127.0.0.1:3533/, production theo quyết deploy); KHÔNG xóa key, KHÔNG xóa AppAPIHostName.SiteBaseHospWebHost="HOSP" (GetUALoginAddres match reflection theo tên HOSP rồi ghép Login/UALogin?access_token=)', risk: 'Next chưa có /Login/UALogin thì tile SSO 404; xóa key/property là vỡ reflection âm thầm' },
   { action: 'REPOINT', target: 'web-sso tile HOSP dotnetUrl', file: 'nextjs/apps/web-sso/src/app/page.tsx', needle: '127.0.0.1:5233/Login/Index', detail: 'bỏ dotnetUrl 5233, giữ nextUrl Next /login', risk: 'tile còn trỏ 5233 là link chết sau xóa' },
@@ -562,6 +588,47 @@ export function collectInventory(repoRoot) {
     return { ...e, present: lines.length > 0, lines };
   });
 
+  // r167: chi tiết từng entry DELETE — size/count thật trên
+  // filesystem + chứng minh API/Infra/Next src không dùng
+  // DELETE target nào (launcher/GUID/image basehosp). Đếm
+  // 23 app trong setup/DOCKER là phần plan cũ chưa ghi: xóa
+  // service basehosp thì 23 -> 22 app, phải sửa cùng lệnh xóa.
+  const webTreeFiles = files.filter((f) => f.startsWith(WEB));
+  const fileBytes = (rel) => {
+    try {
+      return statSync(join(repoRoot, rel)).size;
+    } catch {
+      return 0;
+    }
+  };
+  const linesOf = (rel) => read(rel).split('\n');
+  const slnSrc = read('Newtouch.HIS.Base/Newtouch.HIS.Base.sln');
+  const composeLines = linesOf('docker-compose.yml');
+  const composeStart = composeLines.findIndex((l) => l === '  basehosp:');
+  const composeNext = composeLines.findIndex(
+    (l, i) => i > composeStart && /^ {2}[a-z0-9_-]+:$/.test(l),
+  );
+  const syncSrc = read('scripts/redesign/sync-assets.sh');
+  const syncArrayCount = (name) => {
+    const m = syncSrc.match(new RegExp(`${name}=\\(([\\s\\S]*?)\\)`));
+    return m ? (m[1].match(/"[^"]+"/g) ?? []).length : 0;
+  };
+  const launcherFiles = ['run-base-hosp.sh', 'run-hosp-stg.sh'];
+  const deleteTargetNeedles = [
+    'run-base-hosp.sh',
+    'run-hosp-stg.sh',
+    '{09F67705-2AE3-4ECD-9556-37E430771A7A}',
+    'openhis-basehosp',
+  ];
+  const deleteTargetsApiNextRefs = files.filter(
+    (f) =>
+      (f.startsWith(API) ||
+        f.startsWith(INFRA) ||
+        f.startsWith('nextjs/apps/web-base-hosp/src/')) &&
+      TEXT_EXT.test(f) &&
+      deleteTargetNeedles.some((n) => read(f).includes(n)),
+  ).length;
+
   return {
     webFiles: under(WEB),
     apiFiles: under(API),
@@ -625,6 +692,50 @@ export function collectInventory(repoRoot) {
       NEEDLE,
     ),
     webTreeBreakdown,
+    deletePlanEntries: deletionPlan.filter((e) => e.action === 'DELETE')
+      .length,
+    deleteTreeBytes: webTreeFiles.reduce((n, f) => n + fileBytes(f), 0),
+    deleteTreeCshtml: webTreeFiles.filter((f) => f.endsWith('.cshtml'))
+      .length,
+    deleteTreeCs: webTreeFiles.filter((f) => f.endsWith('.cs')).length,
+    deleteSlnGuidLines: slnSrc
+      .split('\n')
+      .filter((l) => l.includes('{09F67705-2AE3-4ECD-9556-37E430771A7A}'))
+      .length,
+    deleteSlnProjects: (slnSrc.match(/^Project\(/gm) ?? []).length,
+    deleteComposeBlockLines:
+      composeStart >= 0 && composeNext > composeStart
+        ? composeNext - composeStart
+        : 0,
+    deleteComposeBasehospMentions: occurrences(compose, 'basehosp'),
+    deleteComposeDependsOnBasehosp: composeLines.filter((l) =>
+      /depends_on:.*basehosp|- basehosp\s*$/.test(l),
+    ).length,
+    deleteLauncherBytes: launcherFiles.reduce(
+      (n, f) => n + fileBytes(f),
+      0,
+    ),
+    deleteLauncherLines: launcherFiles.reduce(
+      (n, f) => n + linesOf(f).filter(Boolean).length,
+      0,
+    ),
+    deleteSetupPortLines: linesOf('setup.sh').filter((l) =>
+      l.includes('5233'),
+    ).length,
+    deleteSetupAppCountMentions: occurrences(read('setup.sh'), '23 apps'),
+    deleteSyncAssetsLines: linesOf('scripts/redesign/sync-assets.sh').filter(
+      (l) => l.includes(NEEDLE),
+    ).length,
+    deleteSyncAppsCount: syncArrayCount('APPS'),
+    deleteSyncCssAppsCount: syncArrayCount('PORTAL_CSS_APPS'),
+    deleteDockerSetupBasehospLines: linesOf('DOCKER-SETUP.md').filter((l) =>
+      l.includes('basehosp'),
+    ).length,
+    deleteDockerSetupAppCountMentions: occurrences(
+      read('DOCKER-SETUP.md'),
+      '23 app',
+    ),
+    deleteTargetsApiNextRefs,
     deletionPlan,
     deletionPlanMissing: deletionPlan.filter((e) => !e.present).length,
     deletionRisks: DELETION_RISKS,
@@ -632,7 +743,7 @@ export function collectInventory(repoRoot) {
     repointRefs: checkRefs(REPOINT_REFS),
     keepRefs: checkRefs(KEEP_REFS),
     blockers: [
-      'ma trận review-100 chưa 460/461 (còn X-21/X-34; gate xóa, chốt 461/461 sau xóa + verify hậu-xóa) + parent verify',
+      'ma trận review-100 460/461 (chỉ còn X-34; gate xóa đã tới, chốt 461/461 sau xóa + verify hậu-xóa) + parent verify trước lệnh xóa',
       ...(legacy.includes("'/Login/UALogin'")
         ? []
         : ['Next chưa có legacy route /Login/UALogin — repoint SSO tile sẽ 404']),
@@ -711,6 +822,9 @@ function main() {
     );
     log(
       `AppId/launcher/freeze (r166): AppId newtouch.base.web code Next ${inv.appIdNextCodeRefs} ref/${inv.appIdNextCodeFileList.length} file + env example ${inv.appIdEnvExampleRefs}, appsettings Web ${inv.appIdWebAppsettingsRefs} (bị xóa), API appsettings ${inv.appIdInApiAppsettings} (base.api riêng); launcher API stale net6.0 ${inv.apiLauncherStaleNet6Files} file [${inv.apiLauncherStaleNet6FileList.join(', ')}], path net8.0 ${inv.apiLauncherNet8Refs} (parent sửa, không sửa launcher trong slice); manifest freeze ${inv.freezeManifestEntries} entry base ${inv.freezeManifestBase} hash ${inv.freezeManifestMatches ? 'khớp' : 'LỆCH'}; count-inventory ref cây Web ${inv.countInventoryWebRefs}`,
+    );
+    log(
+      `DELETE entries (r167): ${inv.deletePlanEntries} entry; cây Web ${inv.webFiles} file/${inv.deleteTreeBytes} byte (cshtml ${inv.deleteTreeCshtml}/cs ${inv.deleteTreeCs}); sln GUID ${inv.deleteSlnGuidLines} dòng/${inv.deleteSlnProjects} project; compose block basehosp ${inv.deleteComposeBlockLines} dòng, nhắc ${inv.deleteComposeBasehospMentions}, depends_on tới ${inv.deleteComposeDependsOnBasehosp}; launcher 2 file ${inv.deleteLauncherBytes} byte/${inv.deleteLauncherLines} dòng; setup cổng ${inv.deleteSetupPortLines} dòng + đếm 23 apps ${inv.deleteSetupAppCountMentions} lần -> 22; sync-assets ${inv.deleteSyncAssetsLines} dòng, mảng ${inv.deleteSyncAppsCount}/${inv.deleteSyncCssAppsCount} -> 9/9; DOCKER-SETUP basehosp ${inv.deleteDockerSetupBasehospLines} dòng + đếm 23 app ${inv.deleteDockerSetupAppCountMentions} lần -> 22; API/Next dùng DELETE target: ${inv.deleteTargetsApiNextRefs}`,
     );
     for (const b of inv.blockers) log(`BLOCKER ${b}`);
     for (const d of [...drift, ...missing]) log(`DRIFT   ${d}`);
