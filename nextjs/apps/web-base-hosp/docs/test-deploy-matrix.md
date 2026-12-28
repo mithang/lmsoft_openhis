@@ -25,8 +25,8 @@ này thì FAIL có chủ đích. Số trong bảng gồm chính lock test dot-25
 
 | Khóa đếm | Số | Cách đếm |
 |---|---:|---|
-| `unit-files` | 733 | `tests/unit/*.test.ts` (vitest include duy nhất) |
-| `unit-test-decls` | 4811 | dòng `it(`/`test(` (gồm `.each` chưa nhân hệ số) |
+| `unit-files` | 734 | `tests/unit/*.test.ts` (vitest include duy nhất) |
+| `unit-test-decls` | 4815 | dòng `it(`/`test(` (gồm `.each` chưa nhân hệ số) |
 | `e2e-spec-files` | 7 | `tests/e2e/*.spec.ts` |
 | `e2e-test-decls` | 58 | dòng `test(` trong spec |
 | `e2e-support-files` | 7 | 4 global-setup + 3 playwright config phụ |
@@ -41,7 +41,7 @@ thật; slice này chưa chạy full (xem residual).
 
 | Khóa họ | Số | Phạm vi |
 |---|---:|---|
-| `family-review-parity` | 482 | tên chứa `reviewNN`: parity từng họ màn hình/action qua các vòng review-100 |
+| `family-review-parity` | 483 | tên chứa `reviewNN`: parity từng họ màn hình/action qua các vòng review-100 |
 | `family-domain-early` | 107 | nghiệp vụ/danh mục/form/label/audit đợt đầu (thuốc, khoa, nhân viên, phí…) |
 | `family-partial-fix` | 71 | `partial-fixNN`: sửa PARTIAL từng mục ma trận |
 | `family-cross-cutting` | 39 | session/SSO/CSRF/culture/a11y/health/config/static/inventory/BFF-guard… |
@@ -49,7 +49,7 @@ thật; slice này chưa chạy full (xem residual).
 | `family-typed-schema` | 15 | typed-row/schema/shape/ack fail-closed |
 | `family-inventory-lock` | 1 | chính lock test dot-2548 này |
 
-Tổng 7 họ = 733 = `unit-files` (lock test assert).
+Tổng 7 họ = 734 = `unit-files` (lock test assert).
 
 ### E2E (Playwright Firefox, staging 127.0.0.1:3533, workers=1)
 
@@ -480,3 +480,39 @@ Blocker còn nguyên (4): gate 461/461 + parent verify; Next
 chưa có `/Login/UALogin`; freeze thật 134 parity-read +
 count-inventory; URL production + menu DB parent repoint.
 X-34 giữ PARTIAL.
+
+## dot-2971 (r169) — audit counts/freeze tại base d9e31c2a5
+
+> Quy trình 6 bước, senior tự approve: Planning (đếm lại counts +
+> freeze manifest so HEAD) → Review (chỉ 2 doc + test dot2971 được
+> phép; manifest/script EXPECTED ngoài allowed paths nên không tự
+> regen trong slice này) → Development (sửa counts gồm chính test
+> mới + ghi drift freeze) → Testing (targeted vitest dot2548 lock +
+> dot2971) → Review → Publishing (commit local chờ parent; KHÔNG
+> merge/push/xóa MVC/deploy, không tự promote).
+
+Counts tại base trước slice: **733 unit file / 4811 decl** khớp
+filesystem (parent fix r168 `d9e31c2a5` đã đúng); thêm test dot2971
+(4 decl, họ review-parity) nên bảng trên cập nhật 734 / 4815 /
+family-review-parity 483. E2E/fixture không đổi (7 spec / 58 decl /
+7 support / 4 fixture, lock dot2548 assert).
+
+Freeze: **manifest LỆCH tại base** — manifest đóng băng 152 entry
+(base `986cb168e`, sha256 `04ec3a5e875b…`) nhưng inventory thật
+`x34-deletion-dry-run.mjs --check` exit 1 với **153 test** =
+parity-read 134 (base-hosp 95 + base-web 37 + pds 2, direct
+13/indirect 121, 78 subpath) + **comment-only 19** (trước 18);
+base-hosp **114** (trước 113). Entry mới duy nhất:
+`dot2962-basehosp-review168-ualogin-login-blocker.test.ts`
+(comment-only, r168); 0 entry mất/đổi, sha256 inventory thật
+`514d543af761…`, keepFreezeMissing=1 hệ quả cùng drift. Các số
+"152/18" ở mục r159–r164 phía trên là lịch sử tại base cũ, không
+còn hiện hành. Việc sửa thật (regen manifest 153 entry + cập nhật
+EXPECTED `freezeTestsBaseHosp=114`, `freezeCommentOnly=19`,
+`freezeManifestEntries=153` + hash) nằm ngoài allowed paths slice
+này — parent/slice dry-run r169 làm, rồi `--check` phải exit 0
+trước bất kỳ lệnh xóa nào. Test dot2971 viết tách tên cây Web để
+không tự thành entry freeze thứ 154.
+
+Ma trận hiệu lực **460/461**, chỉ X-34 PARTIAL còn lại; blocker
+freeze thật + UALogin + repoint + parent verify giữ nguyên.
