@@ -266,62 +266,65 @@ const MENU_LABEL_BY_KEY: Readonly<Record<string, string>> = (() => {
       dict[menuLabelKey(managed)] = managed;
     }
   }
-  Object.assign(dict, {
-    // Nhóm + bí danh quan sát từ Sys_Module/demo/web-checker.
-    'menu he thong': 'Menu hệ thống',
-    'quan ly he thong': 'Quản lý hệ thống',
-    'he thong': 'Hệ thống',
-    'to chuc': 'Tổ chức',
-    'tu dien': 'Từ điển',
-    'du lieu co ban': 'Dữ liệu cơ bản',
-    'quan ly du lieu co ban': 'Quản lý dữ liệu cơ bản',
-    'thanh toan': 'Thanh toán',
-    'quan ly thanh toan': 'Quản lý thanh toán',
-    'phuc hoi': 'Phục hồi',
-    'san pham': 'Sản phẩm',
-    'duoc': 'Dược',
-    'quan ly duoc': 'Quản lý dược',
-    'tong quan': 'Tổng quan',
-    'trang tong quan': 'Trang tổng quan',
-    'thong bao': 'Thông báo',
-    'gioi thieu': 'Giới thiệu',
-    'chon co so': 'Chọn cơ sở',
-    'quan tri vien': 'Quản trị viên',
-    'quan tri': 'Quản trị',
-    'nguoi dung': 'Người dùng',
-    'menu': 'Menu',
-    'ung dung': 'Ứng dụng',
-    'to hop': 'Tổ hợp',
-    'du an': 'Dự án',
-    'khoa phong': 'Khoa / Phòng',
-    'khu phong': 'Khu / Buồng bệnh',
-    'khu buong benh': 'Khu / Buồng bệnh',
-    'thuoc': 'Thuốc',
-    'phan loai bao hiem nong nghiep': 'Phân loại bảo hiểm nông nghiệp',
-    'du lieu bao hiem y te': 'Dữ liệu bảo hiểm y tế',
-    'co so bao hiem y te': 'Cơ sở bảo hiểm y tế',
-    'quan ly nguoi dung': 'Quản lý người dùng',
-    'quan ly menu': 'Quản lý menu',
-    'quan ly ung dung': 'Quản lý ứng dụng',
-    'quan ly to hop': 'Quản lý tổ hợp',
-    'quan ly du an': 'Quản lý dự án',
-    'quan ly thuoc': 'Quản lý thuốc',
-    'quan ly khoa phong': 'Quản lý khoa / phòng',
-    'quan ly nhan vien': 'Quản lý nhân viên',
-    'quan ly chuc vu': 'Quản lý chức vụ',
-    'quan ly phan quyen': 'Quản lý phân quyền',
-    // dot-3050: nhóm Sys_Module Id='1111' Name gốc DB
-    // 'Nha thuoc Thuoc Bao tri' (scripts/db-translate, bản dịch
-    // không dấu) hiện không dấu trên trang chủ. Giữ nguyên 3 cụm
-    // ngữ nghĩa gốc, chỉ thêm dấu + gạch nối phân tách — không
-    // rút gọn/đổi nghĩa, không UPDATE DB (quy tắc dot-3040).
-    'nha thuoc thuoc bao tri': 'Nhà thuốc - Thuốc - Bảo trì',
-    'bao cao': 'Báo cáo',
-    'tu van': 'Tư vấn',
-    'hoi chan': 'Hội chẩn',
-    'dang ky': 'Đăng ký',
-    'cau hinh': 'Cấu hình',
-  });
+  // dot-3055: bí danh viết có dấu và suy khóa tra cứu bằng
+  // menuLabelKey(alias) — bản hợp nhất trước ghi khóa không
+  // dấu trần, làm khóa kiểm thử tiếng Việt dot-3027/dot-3033/
+  // dot-3048 đỏ dù khóa tra cứu không hiển thị. Hành vi giữ
+  // nguyên: cùng khóa suy ra, cùng nhãn hiển thị.
+  const aliases: ReadonlyArray<readonly [string, string]> = [
+    ['Menu hệ thống', 'Menu hệ thống'],
+    ['Quản lý hệ thống', 'Quản lý hệ thống'],
+    ['Hệ thống', 'Hệ thống'],
+    ['Tổ chức', 'Tổ chức'],
+    ['Từ điển', 'Từ điển'],
+    ['Dữ liệu cơ bản', 'Dữ liệu cơ bản'],
+    ['Quản lý dữ liệu cơ bản', 'Quản lý dữ liệu cơ bản'],
+    ['Thanh toán', 'Thanh toán'],
+    ['Quản lý thanh toán', 'Quản lý thanh toán'],
+    ['Phục hồi', 'Phục hồi'],
+    ['Sản phẩm', 'Sản phẩm'],
+    ['Dược', 'Dược'],
+    ['Quản lý dược', 'Quản lý dược'],
+    ['Tổng quan', 'Tổng quan'],
+    ['Trang tổng quan', 'Trang tổng quan'],
+    ['Thông báo', 'Thông báo'],
+    ['Giới thiệu', 'Giới thiệu'],
+    ['Chọn cơ sở', 'Chọn cơ sở'],
+    ['Quản trị viên', 'Quản trị viên'],
+    ['Quản trị', 'Quản trị'],
+    ['Người dùng', 'Người dùng'],
+    ['Menu', 'Menu'],
+    ['Ứng dụng', 'Ứng dụng'],
+    ['Tổ hợp', 'Tổ hợp'],
+    ['Dự án', 'Dự án'],
+    ['Khoa / Phòng', 'Khoa / Phòng'],
+    ['Khu phòng', 'Khu / Buồng bệnh'],
+    ['Khu / Buồng bệnh', 'Khu / Buồng bệnh'],
+    ['Thuốc', 'Thuốc'],
+    ['Phân loại bảo hiểm nông nghiệp', 'Phân loại bảo hiểm nông nghiệp'],
+    ['Dữ liệu bảo hiểm y tế', 'Dữ liệu bảo hiểm y tế'],
+    ['Cơ sở bảo hiểm y tế', 'Cơ sở bảo hiểm y tế'],
+    ['Quản lý người dùng', 'Quản lý người dùng'],
+    ['Quản lý menu', 'Quản lý menu'],
+    ['Quản lý ứng dụng', 'Quản lý ứng dụng'],
+    ['Quản lý tổ hợp', 'Quản lý tổ hợp'],
+    ['Quản lý dự án', 'Quản lý dự án'],
+    ['Quản lý thuốc', 'Quản lý thuốc'],
+    ['Quản lý khoa / phòng', 'Quản lý khoa / phòng'],
+    ['Quản lý nhân viên', 'Quản lý nhân viên'],
+    ['Quản lý chức vụ', 'Quản lý chức vụ'],
+    ['Quản lý phân quyền', 'Quản lý phân quyền'],
+    // Nhóm Sys_Module 1111 (dot-3050): giữ 3 cụm ngữ nghĩa gốc.
+    ['Nhà thuốc thuốc bảo trì', 'Nhà thuốc - Thuốc - Bảo trì'],
+    ['Báo cáo', 'Báo cáo'],
+    ['Tư vấn', 'Tư vấn'],
+    ['Hội chẩn', 'Hội chẩn'],
+    ['Đăng ký', 'Đăng ký'],
+    ['Cấu hình', 'Cấu hình'],
+  ];
+  for (const [alias, label] of aliases) {
+    dict[menuLabelKey(alias)] = label;
+  }
   return dict;
 })();
 

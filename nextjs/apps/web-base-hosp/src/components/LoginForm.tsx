@@ -86,7 +86,14 @@ export function LoginForm() {
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-8">
       <div className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-md">
-        <h1 className="text-xl font-bold text-slate-900">Viet HIS — Quản trị bệnh viện (Base HOSP)</h1>
+        {/* dot-3055: biểu tượng chung Viet HIS (dot-3039, cùng
+            favicon/manifest) ở màn đầu tiên của buổi giới thiệu —
+            trước đây chỉ có chữ, không nhận diện thương hiệu.
+            alt rỗng vì tên hệ thống đã có ngay trong tiêu đề. */}
+        <div className="flex items-center gap-3">
+          <img src="/icon.svg" alt="" width={48} height={48} className="h-12 w-12 shrink-0" />
+          <h1 className="min-w-0 text-xl font-bold text-slate-900">Viet HIS — Quản trị bệnh viện (Base HOSP)</h1>
+        </div>
         <p className="mt-1 text-sm text-slate-600">
           Đăng nhập để vào quản trị bệnh viện — xác thực qua hệ thống gốc thật.
           Không dùng mã xác minh: mã xác minh đang tắt ở hệ thống (xem ghi chú dưới).

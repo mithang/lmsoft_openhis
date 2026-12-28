@@ -41,7 +41,7 @@ export default async function Page() {
         hệ thống gốc, chỉ đọc, chỉ gồm ứng dụng đang hoạt động.
       </p>
       <p className="mt-1 text-sm text-slate-600">
-        Lưu ý: cổng SSO (quan-tri/ung-dung) đã có trang quản trị tương đương; trang này chỉ tra cứu tại 
+        Lưu ý: cổng đăng nhập chung đã có mục Quản trị ứng dụng tương đương; trang này chỉ tra cứu tại 
         Base HOSP. Thêm/sửa/xóa ứng dụng ở mục quản trị bên dưới. Tên miền/máy chủ nguyên văn từ API, rỗng hiện —.
       </p>
       <div className="mt-4">
