@@ -310,6 +310,12 @@ const MENU_LABEL_BY_KEY: Readonly<Record<string, string>> = (() => {
     'quan ly nhan vien': 'Quản lý nhân viên',
     'quan ly chuc vu': 'Quản lý chức vụ',
     'quan ly phan quyen': 'Quản lý phân quyền',
+    // dot-3050: nhóm Sys_Module Id='1111' Name gốc DB
+    // 'Nha thuoc Thuoc Bao tri' (scripts/db-translate, bản dịch
+    // không dấu) hiện không dấu trên trang chủ. Giữ nguyên 3 cụm
+    // ngữ nghĩa gốc, chỉ thêm dấu + gạch nối phân tách — không
+    // rút gọn/đổi nghĩa, không UPDATE DB (quy tắc dot-3040).
+    'nha thuoc thuoc bao tri': 'Nhà thuốc - Thuốc - Bảo trì',
     'bao cao': 'Báo cáo',
     'tu van': 'Tư vấn',
     'hoi chan': 'Hội chẩn',

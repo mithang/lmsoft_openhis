@@ -7,13 +7,13 @@ Base kiểm kê: V2.2 `0d3217c8f`. Nguồn gốc:
 `Newtouch.HIS.Base.HOSP.Web` ngoài `wwwroot` (view/layout) và trong CSS
 của chính wwwroot, tại base trên.
 
-Phía Next (`nextjs/apps/web-base-hosp`): **không có thư mục `public/`**,
-không tham chiếu ảnh/logo tĩnh nào trong `src/`; branding là chữ
-("Viet HIS — Base HOSP" ở Shell, "Viet HIS — Quản trị bệnh viện
+Phía Next (`nextjs/apps/web-base-hosp`): `public/` chỉ có biểu tượng
+chung Viet HIS (`icon.svg` + `manifest.webmanifest` dot-3039,
+`favicon.ico` dot-3050 sinh từ cùng biểu tượng); branding còn lại là
+chữ ("Viet HIS — Base HOSP" ở Shell, "Viet HIS — Quản trị bệnh viện
 (Base HOSP)" ở LoginForm). Không copy logo/seal/QR của vendor sang Next
-và **không bịa** logo bệnh viện thật — logo/favicon/ảnh nền thật chờ
-bệnh viện/user cung cấp (residual cuối tài liệu). Không xóa asset gốc
-nào trong slice này; việc xóa Web MVC vẫn theo cổng 100 vòng review.
+và **không bịa** logo bệnh viện thật — logo/ảnh nền thật chờ bệnh
+viện/user cung cấp (residual cuối tài liệu).
 
 Phân loại: **A** = có tương đương Next (không cần copy file) ·
 **B** = không còn dùng ngay ở gốc (0 ref, hoặc file rỗng/trùng) ·
@@ -68,16 +68,17 @@ ngoài (Windows-only, không port). Tổng: A 17 + B 15 + C 3 + D 2 = 37 file.
   comment/ghi chú sửa (chính comment ghi sau sửa phải là `none`); file
   `logo-03.png` không có trong wwwroot này.
 - Next không kế thừa các tham chiếu chết trên: lock test quét `src/`
-  khẳng định 0 asset tĩnh vỡ (ngoại lệ residual favicon dưới đây).
+  khẳng định 0 asset tĩnh vỡ (favicon residual đã đóng dot-3050, xem dưới).
 
 ## Residual (không tự quyết, không bịa)
 
-1. **favicon.ico**: `src/middleware.ts` loại trừ `/favicon.ico` khỏi
-   matcher nhưng app chưa có file favicon/`src/app/icon.*` nào, nên
-   trình duyệt dùng icon mặc định. Cần logo thật do bệnh viện/user
-   cung cấp rồi mới thêm `public/favicon.ico` hoặc `src/app/icon.*`
-   và cập nhật matrix + lock test cùng lúc. Không tự vẽ/bịa logo,
-   không dùng logo vendor (NewTouch/logo1/LOGO_login).
+1. **favicon.ico** (đóng dot-3050): trước đây matcher loại trừ
+   `/favicon.ico` nhưng app chưa có file nên 404 cả khách lẫn đã
+   đăng nhập. Nay `public/favicon.ico` sinh từ biểu tượng chung
+   Viet HIS (`public/icon.svg`, dot-3039 — dấu thập y tế trên nền
+   xanh ngọc, không phải logo bệnh viện cụ thể, không dùng logo
+   vendor NewTouch/logo1/LOGO_login); khi bệnh viện có bộ nhận
+   diện thật thì thay cả icon.svg + favicon.ico cùng lúc.
 2. **Logo/ảnh nền login thật** (mục 4, 7, 15): hiện thay bằng chữ;
    khi có bộ nhận diện thật của bệnh viện thì bổ sung asset vào
    `public/assets/` và cập nhật matrix.
@@ -89,4 +90,4 @@ ngoài (Windows-only, không port). Tổng: A 17 + B 15 + C 3 + D 2 = 37 file.
 Lock: `tests/unit/dot2526-basehosp-static-assets-review76.test.ts`
 (wwwroot đúng 37 file khớp danh sách; matrix chứa đủ 37 đường dẫn;
 không asset vendor nào bị copy sang `public/`/`src/app`; mọi asset
-tĩnh Next tham chiếu đều tồn tại, trừ residual `/favicon.ico`).
+tĩnh Next tham chiếu đều tồn tại, gồm `/favicon.ico` dot-3050).
