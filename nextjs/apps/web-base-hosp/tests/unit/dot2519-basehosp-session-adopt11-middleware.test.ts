@@ -329,8 +329,10 @@ describe('dot2519 middleware cookie-missing case', () => {
     expect(res.headers.get('x-middleware-rewrite')).toContain('/api/auth/sso-adopt');
   });
 
-  it('page thiếu cả hai -> rewrite /login như cũ; exempt giữ nguyên', () => {
-    expect(middleware(mwReq('/', {})).headers.get('x-middleware-rewrite')).toContain('/login');
+  it('page thiếu cả hai -> handler 307 /login?next (dot-3054 pilot 95); exempt giữ nguyên', () => {
+    const guest = middleware(mwReq('/', {}));
+    expect(guest.headers.get('x-middleware-rewrite')).toContain('/api/legacy-redirect');
+    expect(guest.headers.get('x-middleware-request-x-guest-login-next')).toBe('/');
     for (const path of ['/login', '/api/health', '/api/auth/session']) {
       const res = middleware(mwReq(path, {}));
       expect(res.headers.get('x-middleware-next'), path).toBe('1');

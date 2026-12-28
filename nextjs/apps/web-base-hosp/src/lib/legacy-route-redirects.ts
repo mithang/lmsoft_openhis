@@ -305,6 +305,16 @@ export const UA_LOGIN_TOKEN_HEADER = 'x-ua-login-token';
 /** Header nội bộ middleware -> legacy-redirect mang đích next đã map. */
 export const LEGACY_NEXT_HEADER = 'x-legacy-next';
 
+/**
+ * Header nội bộ middleware -> legacy-redirect mang đích trang gốc của
+ * khách chưa đăng nhập (dot-3054, pilot vòng 95): handler re-validate
+ * bằng resolveAdoptTarget rồi trả 307 tương đối `/login?next=<đích>`.
+ * Middleware ghi đè header này (kèm xóa rỗng các header legacy) khi
+ * rewrite khách; gọi thẳng handler kèm header giả cũng chỉ tới được
+ * /login?next=<path nội bộ> — đúng bề mặt tự gõ URL đó.
+ */
+export const GUEST_LOGIN_NEXT_HEADER = 'x-guest-login-next';
+
 export type LegacyLoginAction =
   | 'index'
   | 'ualogin'

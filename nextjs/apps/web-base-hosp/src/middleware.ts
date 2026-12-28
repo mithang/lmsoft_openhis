@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
 import {
+  GUEST_LOGIN_NEXT_HEADER,
   LEGACY_NEXT_HEADER,
   LEGACY_REDIRECT_HEADER,
   LEGACY_REDIRECT_PATH,
@@ -121,6 +122,20 @@ import {
  * trong: /gioi-thieu (requireOperator+Shell) và /forbidden
  * (bề mặt 403 sau đăng nhập, dot-2535) khách vẫn rewrite
  * /login/sso-adopt, BFF khách vẫn 401 — khóa dot3050 test.
+ * dot-3054 (retest pilot vòng 95, web-check live FAIL): khách
+ * GET/HEAD trang trong trước đây nhận 200 thân /login do rewrite
+ * (thanh địa chỉ vẫn hiện trang trong, deep link sau đăng nhập
+ * mất vì rewrite /login trần không mang next). Nay middleware
+ * rewrite nội bộ tới handler legacy-redirect mang đích gốc qua
+ * header x-guest-login-next (ghi đè, kèm xóa rỗng header legacy
+ * để header giả của khách không lái được handler); handler
+ * re-validate đích bằng resolveAdoptTarget (chỉ path nội bộ, cắt
+ * access_token) và trả 307 Location TƯƠNG ĐỐI /login?next=<đích>
+ * — mẫu dot-2555, không sinh Location ở middleware nên không vỡ
+ * cookie host-bound 127.0.0.1 (N-01). Slash-cuối thì đích là
+ * canonical đã cắt token. Method ghi tới page giữ rewrite /login
+ * fail-closed (307 giữ method sẽ POST vào trang login); có cookie
+ * SSO vẫn sso-adopt, BFF khách vẫn 401 — khóa dot3054 test.
  */
 /**
  * Rewrite nội bộ duy nhất của middleware (dot-2855, X-04/X-09):
@@ -377,7 +392,22 @@ export function middleware(req: NextRequest) {
         { next: adoptNext },
       );
     }
-    // dot-2855: /login cũng qua internalRewrite (cùng lý do adopt).
+    // dot-3054 (pilot vòng 95): khách GET/HEAD trang trong ->
+    // handler legacy-redirect trả 307 tương đối /login?next=<đích
+    // gốc> (xem đầu file). Đích slash-cuối là canonical sạch token;
+    // header legacy xóa rỗng tường minh để header giả của khách
+    // không chen được nhánh legacy của handler.
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      const guestNext = slashTarget ?? pathname + req.nextUrl.search;
+      return internalRewrite(req, LEGACY_REDIRECT_PATH, {
+        [GUEST_LOGIN_NEXT_HEADER]: guestNext,
+        [LEGACY_REDIRECT_HEADER]: '',
+        [LEGACY_NEXT_HEADER]: '',
+        [LEGACY_SLASH_TARGET_HEADER]: '',
+      });
+    }
+    // Method ghi tới page: giữ rewrite /login fail-closed như cũ
+    // (dot-2855: qua internalRewrite cùng lý do adopt).
     return internalRewrite(req, '/login');
   }
   if (slashTarget) {

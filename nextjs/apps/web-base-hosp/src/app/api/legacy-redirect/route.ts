@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
+  GUEST_LOGIN_NEXT_HEADER,
   LEGACY_NEXT_HEADER,
   LEGACY_REDIRECT_HEADER,
   LEGACY_SLASH_TARGET_HEADER,
@@ -30,9 +31,40 @@ import { resolveAdoptTarget } from '@/lib/login-target';
  * Location. Chỉ GET/HEAD (method khác Next trả 405; CSRF middleware
  * vẫn chặn method ghi cross-origin trước exempt). Không session:
  * redirect legacy chạy trước session như dot-2537, đích tự guard.
+ * dot-3054: cùng handler còn nhận nhánh khách chưa đăng nhập
+ * (x-guest-login-next, không kèm x-legacy-path) trả 307 tương đối
+ * /login?next=<đích nội bộ đã validate> — xem legacyRedirect.
  */
 function legacyRedirect(req: NextRequest): NextResponse {
   const legacyPath = req.headers.get(LEGACY_REDIRECT_HEADER);
+  // dot-3054 (pilot vòng 95): khách chưa đăng nhập GET/HEAD trang
+  // trong — middleware rewrite nội bộ tới đây mang đích gốc qua
+  // x-guest-login-next (ghi đè, kèm x-legacy-path rỗng tường minh).
+  // Chỉ nhận nhánh khách khi không có legacyPath: request legacy
+  // thật (middleware đặt x-legacy-path) thắng header khách giả.
+  // Đích re-validate bằng resolveAdoptTarget (chỉ path nội bộ, cắt
+  // access_token, đích auth/login-action về `/`); đích là chính
+  // /login thì về `/` tránh vòng next=/login. Gọi thẳng handler kèm
+  // header giả cũng chỉ tới /login?next=<nội bộ>. Trả 307 Location
+  // tương đối + no-store như nhánh legacy dưới.
+  const guestNext = req.headers.get(GUEST_LOGIN_NEXT_HEADER);
+  if (guestNext !== null && !legacyPath) {
+    const resolved = resolveAdoptTarget(guestNext);
+    const next =
+      resolved === '/login' ||
+      resolved.startsWith('/login?') ||
+      resolved.startsWith('/login#')
+        ? '/'
+        : resolved;
+    return new NextResponse(null, {
+      status: 307,
+      headers: {
+        Location: `/login?next=${encodeURIComponent(next)}`,
+        'Cache-Control': 'no-store',
+        'Referrer-Policy': 'no-referrer',
+      },
+    });
+  }
   // dot-2962: /Login và /Login/Index kèm returnUrl — đích /login
   // kèm next đã map ở middleware (x-legacy-next). Re-validate tại
   // handler: next chỉ path nội bộ qua resolveAdoptTarget (gọi thẳng

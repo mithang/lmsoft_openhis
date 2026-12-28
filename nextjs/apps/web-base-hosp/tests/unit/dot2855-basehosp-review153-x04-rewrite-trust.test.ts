@@ -97,19 +97,19 @@ describe('dot-2855 X-04: rewrite sso-adopt không phụ thuộc forwarded-proto'
   });
 });
 
-describe('dot-2855 X-04: rewrite /login không phụ thuộc forwarded-proto', () => {
-  it('forwarded-proto https + không cookie -> rewrite http /login, không Location', () => {
+describe('dot-2855 X-04: khách redirect /login qua handler không phụ thuộc forwarded-proto (dot-3054)', () => {
+  it('forwarded-proto https + không cookie -> rewrite http handler khách, không Location ở middleware', () => {
     const res = mw('/to-chuc/nguoi-dung', {
       url: `${HTTPS_STANDALONE}/to-chuc/nguoi-dung`,
       headers: { host: '127.0.0.1:3533', 'x-forwarded-proto': 'https' },
     });
     expect(res.headers.get('x-middleware-rewrite')).toBe(
-      'http://localhost:3533/login',
+      'http://localhost:3533/api/legacy-redirect',
     );
     expect(res.headers.get('location')).toBeNull();
   });
 
-  it('gỡ forwarded-* khỏi hop login; cookie trắng vẫn coi như không cookie', () => {
+  it('gỡ forwarded-* khỏi hop khách; cookie trắng vẫn coi như không cookie', () => {
     const res = mw('/', {
       url: `${HTTPS_STANDALONE}/`,
       headers: {
@@ -120,17 +120,17 @@ describe('dot-2855 X-04: rewrite /login không phụ thuộc forwarded-proto', (
       },
     });
     expect(res.headers.get('x-middleware-rewrite')).toBe(
-      'http://localhost:3533/login',
+      'http://localhost:3533/api/legacy-redirect',
     );
     for (const name of ['x-forwarded-proto', 'x-forwarded-host', 'forwarded']) {
       expect(res.headers.get(`x-middleware-request-${name}`), name).toBeNull();
     }
   });
 
-  it('không forwarded giữ nguyên rewrite /login như cũ', () => {
+  it('không forwarded vẫn rewrite http handler khách như cũ', () => {
     const res = mw('/', { url: 'http://localhost:3533/' });
     expect(res.headers.get('x-middleware-rewrite')).toBe(
-      'http://localhost:3533/login',
+      'http://localhost:3533/api/legacy-redirect',
     );
   });
 });
@@ -139,9 +139,11 @@ describe('dot-2855 mẫu số 3/3: mọi rewrite nội bộ qua helper ép http'
   it('middleware không còn NextResponse.rewrite trực tiếp ngoài helper', () => {
     const src = readFileSync(join(process.cwd(), 'src/middleware.ts'), 'utf8');
     const direct = src.match(/NextResponse\.rewrite\(/g) ?? [];
-    // Chỉ 1 chỗ duy nhất trong helper internalRewrite; 3 đích
-    // (legacy-redirect/sso-adopt/login) đều gọi helper.
+    // Chỉ 1 chỗ duy nhất trong helper internalRewrite; mọi đích
+    // đều gọi helper. Kỳ vọng cũ 3 đã cũ trên base e3c060def
+    // (đếm thật 14 sau dot-2962/2997 thêm nhánh legacy/slash);
+    // dot-3054 thêm nhánh khách GET/HEAD -> 15.
     expect(direct).toHaveLength(1);
-    expect(src.match(/internalRewrite\(\s*req,/g) ?? []).toHaveLength(3);
+    expect(src.match(/internalRewrite\(\s*req,/g) ?? []).toHaveLength(15);
   });
 });
