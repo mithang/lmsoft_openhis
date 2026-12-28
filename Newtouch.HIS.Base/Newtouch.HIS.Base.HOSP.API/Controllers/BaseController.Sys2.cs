@@ -696,6 +696,34 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
 
         #region Combination (Tổ hợp/đối chiếu BHYT - chỉ đọc)
 
+        // dot-3075 (pilot vòng 37/38): bảng/view vendor BHYT vắng
+        // trên demo DB (xt_mldz của GetMldzxxList; vw_gb_ypxx/
+        // G_yb_wm_tcmpat_info_b, vw_gb_clxx/G_yb_mcs_info_b,
+        // vw_gb_sfxm/G_yb_ylfuxm_new_list_b của 3 lưới BHYT theo
+        // dataSource 1/2) -> SqlException 208 bị ApiControllerBase
+        // sanitize thành lỗi kết nối DB chung + BFF 502. Bắt đúng
+        // 208 (IsMissingTableError, tiền lệ dot-2413) thành Fail
+        // tường minh sub_code VENDOR_TABLE_MISSING nêu tên bảng để
+        // BFF hiện rỗng + ghi chú thân thiện; lỗi DB khác ném tiếp
+        // như cũ. Không bịa DDL/seed bảng vendor, không trả rỗng
+        // giả ở API — quyết định rỗng + ghi chú là của BFF/UI.
+        private static T CombinationVendorRead<T>(Func<T> read, string table)
+        {
+            try
+            {
+                return read();
+            }
+            catch (Exception ex)
+            {
+                if (!IsMissingTableError(ex)) throw;
+                var fail = Fail("Bảng danh mục BHYT (" + table + ") " +
+                    "chưa có trong cơ sở dữ liệu của môi trường này. " +
+                    "Cần cài đặt/nạp bảng vendor rồi thử lại.");
+                fail.Code = "VENDOR_TABLE_MISSING";
+                throw fail;
+            }
+        }
+
         [HttpPost("Combination_GetYpxxList")]
         public ContentResult Combination_GetYpxxList([FromBody] BaseRequest req)
         {
@@ -711,20 +739,22 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
         [HttpPost("Combination_GetMldzxxList")]
         public ContentResult Combination_GetMldzxxList([FromBody] BaseRequest req)
         {
-            return Run(req, r =>
+            return Run(req, r => CombinationVendorRead(() =>
             {
                 var pagination = Page(r, "Id desc");
                 var rows = Svc<ISysMedicineDmnService>()
                     .GetPaginationListMldzxx(Org(r), pagination, P(r, "type"), Keyword(r));
                 return Paged(rows, pagination);
-            });
+            }, "xt_mldz"));
         }
 
         [HttpPost("Combination_GetYpypxxList")]
         public ContentResult Combination_GetYpypxxList([FromBody] BaseRequest req)
         {
-            return Run(req, r => Svc<ISysMedicineDmnService>().GetYpypxxlist(Org(r),
-                P(r, "ypmc"), P(r, "py"), P(r, "gjybdm"), P(r, "pzwh"), P(r, "dataSource")));
+            return Run(req, r => CombinationVendorRead(
+                () => Svc<ISysMedicineDmnService>().GetYpypxxlist(Org(r),
+                    P(r, "ypmc"), P(r, "py"), P(r, "gjybdm"), P(r, "pzwh"), P(r, "dataSource")),
+                P(r, "dataSource") == "2" ? "G_yb_wm_tcmpat_info_b" : "vw_gb_ypxx"));
         }
 
         [HttpPost("Combination_GetClxxList")]
@@ -742,8 +772,10 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
         [HttpPost("Combination_GetYbclxxList")]
         public ContentResult Combination_GetYbclxxList([FromBody] BaseRequest req)
         {
-            return Run(req, r => Svc<ISysMedicineDmnService>().GetYbclxxlist(Org(r),
-                P(r, "ypmc"), P(r, "py"), P(r, "gjybdm"), P(r, "pzwh"), P(r, "dataSource")));
+            return Run(req, r => CombinationVendorRead(
+                () => Svc<ISysMedicineDmnService>().GetYbclxxlist(Org(r),
+                    P(r, "ypmc"), P(r, "py"), P(r, "gjybdm"), P(r, "pzwh"), P(r, "dataSource")),
+                P(r, "dataSource") == "2" ? "G_yb_mcs_info_b" : "vw_gb_clxx"));
         }
 
         [HttpPost("Combination_GetXmxxList")]
@@ -761,8 +793,10 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
         [HttpPost("Combination_GetYbxmxxList")]
         public ContentResult Combination_GetYbxmxxList([FromBody] BaseRequest req)
         {
-            return Run(req, r => Svc<ISysMedicineDmnService>().GetYbxmxxlist(Org(r),
-                P(r, "ypmc"), P(r, "py"), P(r, "gjybdm"), P(r, "pzwh"), P(r, "dataSource")));
+            return Run(req, r => CombinationVendorRead(
+                () => Svc<ISysMedicineDmnService>().GetYbxmxxlist(Org(r),
+                    P(r, "ypmc"), P(r, "py"), P(r, "gjybdm"), P(r, "pzwh"), P(r, "dataSource")),
+                P(r, "dataSource") == "2" ? "G_yb_ylfuxm_new_list_b" : "vw_gb_sfxm"));
         }
 
         [HttpPost("Combination_SaveYpYb")]

@@ -181,6 +181,7 @@ import {
 } from './sys-medicine-authority-submit';
 import { validateGzybBaseInfoRead } from './gzyb-base-info';
 import { validateCombinationRead } from './combination-read';
+import { combinationVendorMissingEmpty } from './combination-vendor-missing';
 import { validateSysMedicineElectronicPrescriptionRead } from './sys-medicine-electronic-prescription';
 import {
   validateSysNationSubmit,
@@ -3026,6 +3027,28 @@ async function dispatchInner(
       staffExportCookieConsumed,
     );
   } catch (e) {
+    // dot-3075 (pilot vòng 37/38): bảng/view vendor BHYT vắng
+    // (xt_mldz, vw_gb_/G_yb_) — HOSP.API Fail tường minh
+    // VENDOR_TABLE_MISSING, BFF map đúng 4 action đọc đối mã
+    // thành rỗng + ghi chú thân thiện thay 502 đỏ; lỗi khác giữ
+    // nguyên đường dưới (không nuốt lỗi DB, không giả dữ liệu).
+    const vendorMissing = combinationVendorMissingEmpty(action, e);
+    if (vendorMissing) {
+      return clearStaffExportCookie(
+        applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({
+            ok: true,
+            data: vendorMissing.data,
+            count: 0,
+            kind: vendorMissing.kind,
+            notice: vendorMissing.notice,
+          }),
+        ),
+        staffExportCookieConsumed,
+      );
+    }
     return clearStaffExportCookie(
       applySessionCookie(
         req,
