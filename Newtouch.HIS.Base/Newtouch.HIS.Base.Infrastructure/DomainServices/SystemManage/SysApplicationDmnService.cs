@@ -137,6 +137,15 @@ values(newid(), '*', @appId, GETDATE(), @creatorCode, '1')",
         /// <param name="appId"></param>
         public void AuthCancelAllOrganize(string appId)
         {
+            // dot-3069 (pilot 91): ung dung khong ton tai phai fail ro
+            // nhu AuthAllOrganize (dot-491), khong Success gia 200.
+            var exists = this.FindList<int>(
+                "select count(1) from Sys_Application where Id = @appId",
+                new SqlParameter[] { new SqlParameter("@appId", appId) }).FirstOrDefault();
+            if (exists == 0)
+            {
+                throw new FailedException("Không tìm thấy ứng dụng cần ủy quyền.");
+            }
             var sql = @"delete from Sys_OrganizeApplication where ApplicationId = @appId";
             Sql.ExecuteCommand(sql, new SqlParameter[] {
                 new SqlParameter("@appId", appId)

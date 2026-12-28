@@ -55,13 +55,14 @@ describe('dot3064 empowerment 502 + DeleteForm map', () => {
         new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA'),
       ),
     ).toBe(502);
-    // Phạm vi hẹp: action không phải DeleteForm giữ nguyên 502.
+    // dot-3069 mở rộng: FAIL nghiệp vụ 40004 không sub_code -> 400
+    // cho mọi action (pilot 91/100), không còn phạm vi hẹp DeleteForm.
     expect(
       baseBffErrorStatus(
         'ProductUnit_SubmitForm',
         new BaseApiError('Mã đã tồn tại', 40004),
       ),
-    ).toBe(502);
+    ).toBe(400);
     expect(baseBffErrorStatus('ProductUnit_DeleteForm', new Error('x'))).toBe(
       502,
     );
