@@ -52,6 +52,25 @@
 6. **Publishing** — commit local branch slice, chờ parent;
    xóa thật chỉ parent chạy gói này khi đủ điều kiện Pha 0.
 
+## Đính chính r172 (dot-2994, base `3211aeb54`, 460/461 mục vòng 172)
+
+> Thay trạng thái gate cũ ở Pha 0/S4 khi mâu thuẫn: dry-run
+> `--check` đã xanh (dot-2984), UALogin + tile SSO live PASS
+> r171 (tile popup Next 3533 desktop, home desktop+mobile,
+> idle 11,9 phút, URL đích không `access_token`) — phần
+> live-verify S4 đóng. Residual mới tách riêng: slash cuối
+> `/LoGiN/UaLoGiN/` 308 Location còn `Access_Token` cùng host;
+> slice1 r172 chưa merge tại base này nên là blocker
+> `G3-ualogin-slash-token` trong evaluator
+> `scripts/x34-parent-verify-r169.mjs` (fail-closed tới khi
+> fix merge + live re-probe sạch token mọi hop). Blocker còn
+> lại: freeze thật S3, mobile `dotNetPort`/nginx comment,
+> menu DB SELECT/backup/rollback S6, API baseline + launcher
+> `run-base-api.sh:14` net6.0 stale S7, URL production S5,
+> ZZFAKE/cron S12. Verdict **NOT_READY**; không tự promote/
+> xóa MVC; READY chỉ khi mọi gate PASS, xóa + verify hậu-xóa
+> mới chốt 461/461 mục.
+
 ## Pha 0 — Điều kiện kích hoạt + tiêu chí DỪNG ngay
 
 Chạy trước, lưu output vào biên bản parent:

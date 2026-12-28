@@ -20,6 +20,18 @@
  * x34-deletion-dry-run --check con exit 1 (slice2 so huu
  * script do, slice nay khong dung). Dry-run mac dinh exit 0;
  * --check exit 1 khi NOT_READY.
+ * dot-2994 r172 (base 3211aeb54): dry-run --check xanh that
+ * (dot-2984 wired sau repoint), UALogin + tile SSO live PASS
+ * r171 (tile popup Next 3533 desktop, home desktop+mobile,
+ * idle 11,9 phut, URL dich khong access_token) nen
+ * G3-live-tile PASS. Residual live r171 chua dong: slash cuoi
+ * /LoGiN/UaLoGiN/ tra 308 Location con Access_Token cung host
+ * -> gate rieng G3-ualogin-slash-token PENDING, slice1 r172
+ * chua merge tai base nay thi van blocker; chi PASS khi fix
+ * da merge + live re-probe hop chuan hoa khong con token.
+ * Con lai: G1-freeze, G3-tile (mobile/nginx), G3-db-menu,
+ * G2-api-baseline. Verdict NOT_READY trung thuc, khong tu
+ * promote/xoa; READY chi khi moi gate PASS.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -29,7 +41,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 export const WEB_PORT = 5200 + 33;
 export const TREE_NEEDLE = ['HOSP', 'Web'].join('.');
 export const BASE_SHA = 'd9e31c2a5';
-export const APPLIED_BASE_SHA = '512edaccb';
+export const APPLIED_BASE_SHA = '3211aeb54';
 
 /** Drift da biet tai base: cascade tu 1 comment-only +1. */
 export const KNOWN_DRIFT_KEYS = [
@@ -139,6 +151,12 @@ export function evaluateReadiness(input) {
       : gate('G3-ualogin-next', 'FAIL', 'Next chua nhan /Login/UALogin: repoint host se 404 tile'),
   );
 
+  gates.push(
+    input.slashTokenStripped
+      ? gate('G3-ualogin-slash-token', 'PASS', 'slash cuoi UALogin: hop chuan hoa/redirect dich khong con access_token (fix da merge + live re-probe PASS)')
+      : gate('G3-ualogin-slash-token', 'PENDING', 'residual live r171: /LoGiN/UaLoGiN/ (slash cuoi) 308 Location con Access_Token cung host 3533, session chua mint o hop dau; slice1 r172 chua merge tai base 3211aeb54 nen van blocker — PASS chi khi fix merge + live re-probe khong con token o moi hop'),
+  );
+
   const host = typeof input.ssoHostValue === 'string' ? input.ssoHostValue : '';
   if (host && !host.endsWith('/')) {
     gates.push(gate('G3-sso-host', 'FAIL', 'SiteBaseHospWebHost thieu slash cuoi: UALoginAddress Login/UALogin khong slash dau se thanh host+Login/UALogin dinh nhau'));
@@ -151,13 +169,13 @@ export function evaluateReadiness(input) {
   gates.push(
     input.tileRepointed
       ? gate('G3-tile', 'PASS', 'web-sso tile bo dotnetUrl Web cu, mobile dotNetPort + nginx comment het cong Web cu')
-      : gate('G3-tile', 'PENDING', 'tile web-sso da bo dotnetUrl Web cu (dot-2975) nhung mobile dotNetPort + test modules va nginx comment con cong Web cu: chua xong G3-tile'),
+      : gate('G3-tile', 'PENDING', 'tile web-sso da bo dotnetUrl Web cu (dot-2975) nhung mobile dotNetPort + test modules va nginx comment con cong Web cu (kiem tai base r172): chua xong G3-tile'),
   );
 
   gates.push(
     input.liveTilePass
-      ? gate('G3-live-tile', 'PASS', 'live tile SSO desktop+mobile vao thang Next khong 404, URL dap khong chua access_token, session idle khong timeout')
-      : gate('G3-live-tile', 'PENDING', 'chua live-check tile sau repoint (desktop+mobile, token hong ve /login?next=, 0 POST ghi ngoai ZZFAKE)'),
+      ? gate('G3-live-tile', 'PASS', 'live r171 PASS: tile SSO popup thang Next 3533 (desktop), UALogin mint 302 ve / khong access_token tren URL dich, home desktop+mobile 200, idle 11,9 phut session con song, 0 POST ghi ngoai ZZFAKE')
+      : gate('G3-live-tile', 'PENDING', 'chua live-check tile/UALogin sau repoint (tile vao thang Next, URL dich khong access_token, idle khong timeout, 0 POST ghi ngoai ZZFAKE)'),
   );
 
   gates.push(
@@ -169,7 +187,7 @@ export function evaluateReadiness(input) {
   gates.push(
     input.apiBaselinePass
       ? gate('G2-api-baseline', 'PASS', 'baseline build/run API truoc xoa PASS, hau-xoa lap nguyen lenh so tung dong')
-      : gate('G2-api-baseline', 'PENDING', 'chua baseline build API + probe cong tam; launcher API stale net6.0 phai sua/verify truoc'),
+      : gate('G2-api-baseline', 'PENDING', 'chua baseline build API + probe cong tam; launcher run-base-api.sh:14 con net6.0 stale (kiem tai base r172) phai sua/verify truoc'),
   );
 
   const blockers = gates.filter((g) => g.status !== 'PASS');
@@ -249,7 +267,11 @@ async function main() {
       !tile.includes(`:${WEB_PORT}/Login/Index`) &&
       !mobileBase.includes(String(WEB_PORT)) &&
       !nginx.includes(String(WEB_PORT)),
-    liveTilePass: false,
+    // r172: bang chung live r171 (webcheck report) — tile/UALogin PASS.
+    liveTilePass: true,
+    // Fail-closed: slice1 slash-token chua merge tai base nay;
+    // parent chi doi true sau merge + live re-probe, khong doan tu code.
+    slashTokenStripped: false,
     dbRepointReady: false,
     apiBaselinePass: false,
   });
@@ -257,7 +279,7 @@ async function main() {
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   } else {
     process.stdout.write(
-      `X-34 parent-verify r169 ap r171 base ${APPLIED_BASE_SHA} (chi doc, KHONG xoa gi): ${result.verdict}\n`,
+      `X-34 parent-verify r169 ap r172 base ${APPLIED_BASE_SHA} (chi doc, KHONG xoa gi): ${result.verdict}\n`,
     );
     for (const g of result.gates) {
       process.stdout.write(`${g.status.padEnd(7)} ${g.id} — ${g.detail}\n`);

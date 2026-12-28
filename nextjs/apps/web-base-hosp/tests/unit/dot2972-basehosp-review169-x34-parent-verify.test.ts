@@ -79,6 +79,7 @@ const readyInput = {
   freezeManifestMatches: true,
   freezeDone: true,
   uaLoginNextReady: true,
+  slashTokenStripped: true,
   ssoHostValue: 'http://127.0.0.1:3533/',
   tileRepointed: true,
   liveTilePass: true,
@@ -151,7 +152,8 @@ describe('dot2972 X-34 parent-verify pack r169', () => {
     expect(doc).toContain('SiteBaseHospWebHost=http://127.0.0.1:3533/');
     expect(doc).toContain('slice2 vòng 171, slice');
     expect(doc).toContain('Dry-run mặc định (không `--check`)');
-    expect(scriptSrc).toContain("APPLIED_BASE_SHA = '512edaccb'");
+    // dot-2994 r172 nang applied base; muc r171 trong doc giu lam ho so.
+    expect(scriptSrc).toContain("APPLIED_BASE_SHA = '3211aeb54'");
     expect(scriptSrc).toContain('missingRef:');
     expect(scriptSrc).toContain('missingPlan');
     expect(scriptSrc).toContain('inv.deletionPlan');

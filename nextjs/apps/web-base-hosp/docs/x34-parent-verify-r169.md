@@ -1,5 +1,61 @@
 # X-34 — Gói parent-verify sẵn sàng thực thi xóa Web MVC (r169, dot-2972)
 
+## Cập nhật r172 (dot-2994, base `3211aeb54`) — trạng thái này thắng các mục cũ bên dưới
+
+> Ma trận **460/461 mục, vòng 172**, chỉ X-34 PARTIAL, không tự
+> promote, không xóa MVC. Quy trình 6 bước: Planning (đối chiếu
+> bằng chứng live r171 + dry-run tại base mới + residual slash)
+> → Review senior tự approve (live PASS chỉ đóng đúng gate có
+> bằng chứng; residual token slash-cuối tách gate riêng
+> fail-closed, không gộp vào UALogin/tile đã PASS để che) →
+> Development (evaluator + docs + test dot2994, không đụng
+> dry-run/freeze/middleware/inventory) → Testing (evaluator +
+> dry-run read-only, targeted + eslint) → Review (blocker còn
+> lại liệt kê đủ) → Publishing (commit local chờ parent;
+> worker không merge/push/xóa MVC/deploy, HO71 không đụng).
+>
+> **Đã đóng bằng bằng chứng thật:** (1) `x34-deletion-dry-run.mjs
+> --check` xanh tại base (dot-2984 wired sau repoint SSO/tile,
+> drift/missing/guard 0) → G0-dry-run PASS, hết FAIL needle cũ
+> của mục r171 dưới đây. (2) Live r171: UALogin mint 302 về `/`
+> không `access_token` trên URL đích, token sai/GUID lạ/thiếu
+> fail-closed; tile SSO HOSP popup thẳng Next 3533 (desktop),
+> home desktop+mobile 200, idle 11,9 phút session còn sống,
+> 0 POST ghi ngoài ZZFAKE đảo ngược → G3-live-tile PASS.
+> (3) SSO host `http://127.0.0.1:3533/` giữ slash cuối +
+> `AppAPIHostName` HOSP (dot-2975/2985) → G3-sso-host PASS.
+>
+> **Blocker còn lại — verdict NOT_READY, chưa được xóa:**
+> - `G3-ualogin-slash-token` PENDING: residual live r171
+>   `/LoGiN/UaLoGiN/` (slash cuối) trả 308 với `Access_Token`
+>   còn nguyên trong Location (cùng host 3533, session chưa
+>   mint ở hop đầu). Slice1 vòng 172 sửa việc này **chưa merge
+>   tại base `3211aeb54`** nên vẫn là blocker ghi rõ; gate chỉ
+>   PASS khi fix đã merge + live re-probe mọi hop không còn
+>   token. Evaluator fail-closed `slashTokenStripped: false`,
+>   parent không tự suy PASS từ code chưa merge.
+> - `G1-freeze` PENDING: freeze thật 134 parity-read +
+>   count-inventory + thử vắng Web ENOENT=0 chưa chạy (manifest
+>   153 = 134 + 19 comment-only đã chốt chỉ là số đếm).
+> - `G3-tile` PENDING: mobile `dotNetPort: 5233` + test modules
+>   và comment `proxy/nginx.conf` còn cổng Web cũ (kiểm tại
+>   base r172); tile web-sso phía code đã xong.
+> - `G3-db-menu` PENDING: SELECT menu DB đích + backup +
+>   rollback SQL trước UPDATE chưa ký (demo inventory 0 dòng
+>   `:5233` không thay SELECT trên DB đích); DB-KEEP giữ nguyên.
+> - `G2-api-baseline` PENDING: baseline build/run API + probe
+>   cổng tạm chưa chạy; `run-base-api.sh:14` còn `net6.0` stale
+>   (API net8.0) phải sửa/verify trước.
+>
+> Dòng BLOCKER chữ trong dry-run còn ghi "còn parent
+> live-verify tile" là text cũ chưa cập nhật (script thuộc
+> slice khác, không đụng); gate máy-đọc evaluator + bằng
+> chứng live r171 ở trên mới là trạng thái đúng.
+>
+> READY chỉ khi **mọi** gate PASS; một PENDING/FAIL là
+> NOT_READY (`--check` exit 1 đúng thiết kế, mặc định exit 0
+> chỉ-đọc). Xóa xong + verify hậu-xóa PASS mới chốt 461/461.
+
 ## Cập nhật áp dụng r171 (dot-2983, base `512edaccb`) — phần này thay thế trạng thái cũ bên dưới
 
 > Gói staging dot2972 được parent cho phép áp trực tiếp ở
