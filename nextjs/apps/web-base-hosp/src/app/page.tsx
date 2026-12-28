@@ -9,6 +9,7 @@ import { VisitNumChart } from '@/components/VisitNumChart';
 import { fetchVisitNum } from '@/lib/visit-num';
 import { intParamOf } from '@/lib/int-param';
 import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2709 X-36
+import { displayMenuLabel } from '@/lib/dynamic-menu'; // dot-3043 lời chào có dấu
 
 // dot-2603 (review102 X-21): title riêng từng trang (WCAG 2.4.2),
 // tên trang khớp h1/menu gốc + hậu tố portal như forbidden/page.tsx.
@@ -132,7 +133,16 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       <header className="his-hero mb-6">
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Trang chủ — Quản trị bệnh viện</h1>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-teal-50">
-          Xin chào <strong>{operator.userName ?? operator.userCode ?? ''}</strong>
+          {/* dot-3043: userName từ DB có thể không dấu ("Quan tri
+              vien") — hiển thị qua helper dot-3040 để lời chào có
+              dấu đầy đủ ("Quản trị viên"); userCode là mã định danh
+              giữ nguyên, không đổi key/identifier. */}
+          Xin chào{' '}
+          <strong>
+            {operator.userName
+              ? displayMenuLabel(operator.userName)
+              : (operator.userCode ?? '')}
+          </strong>
           {operator.userCode ? ` (${operator.userCode})` : ''} — cổng quản trị bệnh viện.
           Luồng quản trị: tổ chức → khoa/phòng → nhân viên → vai trò/quyền → danh mục dùng chung.
           Menu theo vai trò lấy từ hệ thống gốc; thanh điều hướng là nhóm tĩnh theo danh mục chức năng — không giả vờ lọc theo vai trò.
