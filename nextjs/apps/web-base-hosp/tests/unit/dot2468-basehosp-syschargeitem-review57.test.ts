@@ -202,7 +202,7 @@ describe('dot-2468 SysChargeItem review 57', () => {
       expect(src, rel).toContain("{ name: 'ssdj', label: 'Cấp phẫu thuật', type: 'select', options:");
       expect(src, rel).toContain("{ name: 'zt', label: 'Hiệu lực' }");
       expect(src, rel).toContain(
-        "{ name: 'dwjls', label: 'Số lượng đơn vị tính', type: 'number', step: '1', defaultValue: '1', hideInTable: true }",
+        "{ name: 'dwjls', label: 'Số lượng đơn vị tính', type: 'number', step: '1', defaultValue: '1', hideInTable: true, placeholder: '' }",
       );
     }
   });
