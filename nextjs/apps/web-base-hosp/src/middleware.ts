@@ -109,6 +109,18 @@ import {
  * 401 oan, /login/?next= giữ next). Asset matcher loại trừ
  * (_next/static, _next/image, favicon.ico) slash-cuối nay 404
  * thay 308 — không token/không nghiệp vụ, ghi residual report.
+ * dot-3050 (defect web-check live): asset public dot-3039
+ * (/icon.svg, /manifest.webmanifest) chưa vào exempt nên khách
+ * bị rewrite về thân /login 200 text/html, /favicon.ico không có
+ * file nên 404 cả hai trạng thái. Senior tự approve: exempt
+ * exact-match đúng 3 asset public (favicon.ico sinh từ biểu
+ * tượng chung Viet HIS dot-3039, không bịa logo bệnh viện);
+ * cố ý KHÔNG thêm matcher prefix cho icon/manifest để biến thể
+ * slash được canonical hoá như exempt khác và biến thể
+ * prefix/case lạ vẫn fail-closed về /login. Không mở trang
+ * trong: /gioi-thieu (requireOperator+Shell) và /forbidden
+ * (bề mặt 403 sau đăng nhập, dot-2535) khách vẫn rewrite
+ * /login/sso-adopt, BFF khách vẫn 401 — khóa dot3050 test.
  */
 /**
  * Rewrite nội bộ duy nhất của middleware (dot-2855, X-04/X-09):
@@ -301,7 +313,12 @@ export function middleware(req: NextRequest) {
     pathname.startsWith('/api/auth/') ||
     canonicalPath.startsWith('/_next/') ||
     pathname.startsWith('/_next/') ||
-    canonicalPath === '/favicon.ico';
+    // dot-3050: asset public exact-match (xem đầu file) — khách
+    // nhận đúng file tĩnh, không thân /login; canonical để biến
+    // thể slash đi slash handler như exempt khác.
+    canonicalPath === '/favicon.ico' ||
+    canonicalPath === '/icon.svg' ||
+    canonicalPath === '/manifest.webmanifest';
   if (isExemptPath) {
     if (slashTarget) {
       // /api/* + /_next/*: rewrite nội bộ canonical giữ

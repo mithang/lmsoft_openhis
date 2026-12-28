@@ -12,11 +12,11 @@ import { describe, expect, it } from 'vitest';
  *
  * Khóa phía Next: mọi tham chiếu asset tĩnh trong src (đường dẫn tuyệt
  * đối .png/.jpg/.gif/.ico/.svg/.css/.js hoặc url(...) trong CSS) phải
- * tồn tại thật dưới public/ hoặc src/app — 0 ảnh vỡ tĩnh. Ngoại lệ duy
- * nhất đã biết: '/favicon.ico' chỉ xuất hiện trong matcher/loại trừ
- * middleware mà chưa có file (residual ghi trong matrix, chờ logo thật
- * do bệnh viện/user quyết); nếu sau này thêm file favicon hoặc thêm
- * asset vỡ mới, test này FAIL có chủ đích để cập nhật matrix cùng lúc.
+ * tồn tại thật dưới public/ hoặc src/app — 0 ảnh vỡ tĩnh, không ngoại
+ * lệ: residual '/favicon.ico' (chỉ có trong matcher, chưa có file) đã
+ * đóng ở dot-3050 bằng public/favicon.ico sinh từ biểu tượng chung
+ * Viet HIS dot-3039 (không bịa logo bệnh viện); asset vỡ mới sẽ FAIL
+ * có chủ đích để cập nhật matrix cùng lúc.
  */
 
 const appRoot = join(__dirname, '..', '..');
@@ -113,7 +113,7 @@ describe('dot-2526 X-33 static wwwroot 37 file -> matrix', () => {
     }
   });
 
-  it('mọi asset tĩnh Next tham chiếu đều tồn tại (0 ảnh vỡ), trừ favicon residual', () => {
+  it('mọi asset tĩnh Next tham chiếu đều tồn tại (0 ảnh vỡ, gồm favicon dot-3050)', () => {
     const srcFiles = walk(join(appRoot, 'src')).filter((f) =>
       /\.(ts|tsx|css)$/.test(f),
     );
@@ -137,7 +137,8 @@ describe('dot-2526 X-33 static wwwroot 37 file -> matrix', () => {
         !existsSync(join(appRoot, 'src', 'app', clean))
       );
     });
-    // Residual duy nhất đã ghi matrix: chưa có favicon thật, không bịa logo.
-    expect(missing.sort()).toEqual(['/favicon.ico']);
+    // dot-3050: favicon.ico đã có file thật (biểu tượng chung Viet
+    // HIS), không còn ngoại lệ residual nào.
+    expect(missing.sort()).toEqual([]);
   });
 });
