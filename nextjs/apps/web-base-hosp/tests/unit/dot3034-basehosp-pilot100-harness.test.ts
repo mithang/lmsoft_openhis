@@ -53,15 +53,15 @@ describe('dot3034 pilot100 harness', () => {
     expect(lib.planRound(1).safety).toMatchObject({ maxLogins: 1, writesOnlyZzfake: true, harnessHoldsPassword: false });
   });
 
-  it('tracker đủ 100 vòng theo sổ thật: 66 PASS + 1 PASS* + 8 FAIL + 25 CHƯA CHẠY LIVE', () => {
-    // dot-3071: sổ từng vòng lập từ results.json/report thật thay
-    // bảng attempt cổng RAM cũ (20 BLOCKED + 80 CHƯA CHẠY); đếm
-    // chi tiết khóa ở dot3071, ở đây giữ khóa tổng không nâng khống.
+  it('tracker đủ 100 vòng theo sổ thật: 90 PASS + 1 PASS* + 9 FAIL + 0 CHƯA CHẠY LIVE', () => {
+    // dot-3071/dot-3082: sổ từng vòng lập từ results.json/report
+    // thật (51–75 live 24 PASS/1 FAIL); đếm chi tiết khóa ở
+    // dot3071/dot3082, ở đây giữ khóa tổng không nâng khống.
     expect(tracker.match(/^\| \d+ \|/gm)).toHaveLength(100);
-    expect(tracker.match(/\| PASS \|/g)).toHaveLength(66);
+    expect(tracker.match(/\| PASS \|/g)).toHaveLength(90);
     expect(tracker.match(/\| PASS\* \|/g)).toHaveLength(1);
-    expect(tracker.match(/\| FAIL \|/g)).toHaveLength(8);
-    expect(tracker.match(/\| CHƯA CHẠY LIVE \|/g)).toHaveLength(25);
+    expect(tracker.match(/\| FAIL \|/g)).toHaveLength(9);
+    expect(tracker.match(/\| CHƯA CHẠY LIVE \|/g) ?? []).toHaveLength(0);
     for (const needle of ['ZZFAKE', 'BLOCKED', 'storageState', '44px', 'desktop', 'mobile', 'pilot100-round.mjs', '--run-guest']) {
       expect(tracker).toContain(needle);
     }
