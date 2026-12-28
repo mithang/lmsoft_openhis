@@ -45,10 +45,10 @@ const readRepo = (p: string) => readFileSync(join(repo, p), 'utf8');
 describe('dot-1613 BaseWeb Department ybksbm/UploadYB/RevokeYB/yjbz/zxks/zlks', () => {
   it('gốc: grid + form + entity + SELECT dept.* + API FindEntity/ApplyFlag', () => {
     const idx = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Department/Index.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/Department/Index.cshtml',
     );
     const form = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Department/Form.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/Department/Form.cshtml',
     );
     const ent = readRepo(
       'Newtouch.HIS.Base/Newtouch.HIS.Base.Infrastructure/Domain/Entity/SystemManage/SysDepartmentEntity.cs',
@@ -177,16 +177,16 @@ describe('dot-1613 BaseWeb Department ybksbm/UploadYB/RevokeYB/yjbz/zxks/zlks', 
 describe('dot-1613 BaseWeb Rehab CollectionMethod + px', () => {
   it('gốc: grid/form CollectionMethod required + px hai trang, enum 1/2, entity int? px', () => {
     const idx = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/RehabChargeItem/Index.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/RehabChargeItem/Index.cshtml',
     );
     const form = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/RehabChargeItem/Form.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/RehabChargeItem/Form.cshtml',
     );
     const clsIdx = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/RehabChargeClassification/Index.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/RehabChargeClassification/Index.cshtml',
     );
     const clsForm = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/RehabChargeClassification/Form.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/RehabChargeClassification/Form.cshtml',
     );
     const enumDb = readRepo(
       'Newtouch.HIS.Base/Newtouch.HIS.Base.Infrastructure/Infrastructure/EnumDB.cs',

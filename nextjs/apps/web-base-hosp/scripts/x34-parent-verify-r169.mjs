@@ -63,6 +63,11 @@
  * DELETE drift 0 + matrix 461/461 = PASS hau-xoa; truoc
  * xoa 460/461 chi X-34 PARTIAL, G1-freeze fixture con
  * PENDING nen NOT_READY trung thuc, khong xoa MVC.
+ * dot-3021 slice1 hau-xoa (base 3345d69db): freeze 39
+ * parity-read base-web/pds sang snapshot, derived parity
+ * ve 0 nen G1-freeze PASS; stale lock freezeManifest-
+ * Verified doi parity 39 (freeze xong lai PENDING gia)
+ * da sua: hau-xoa parity 0, truoc xoa parity 39.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -185,7 +190,7 @@ export function evaluateReadiness(input) {
     input.freezeManifestVerified === true ||
       (input.freezeManifestVerified === undefined &&
         input.freezeManifestMatches)
-      ? gate('G1-freeze-manifest', 'PASS', 'manifest 115 = 39 parity-read (base-web 37 + pds 2) + 76 comment-only, sha khop inventory that (dot-3016); hau-xoa archive 115 tu-khop van PASS (union dot-3017)')
+      ? gate('G1-freeze-manifest', 'PASS', 'manifest archive 115 = 39 parity-read (base-web 37 + pds 2) + 76 comment-only, sha tu-khop (dot-3016/3017); hau-xoa freeze 39 xong dot-3021 derived parity 0 van PASS')
       : gate('G1-freeze-manifest', 'PENDING', 'manifest freeze chua verify sha/inventory that (115)'),
   );
 
@@ -306,10 +311,13 @@ async function main() {
     planGuardViolations: inv.planGuardViolations,
     freezeParityRead: inv.freezeParityRead,
     freezeManifestMatches: inv.freezeManifestMatches,
+    // dot-3021: truoc xoa parity derived 39 (manifest khop
+    // inventory), hau-xoa freeze xong parity derived 0 —
+    // doi 39 ca hau-xoa la stale lock PENDING gia.
     freezeManifestVerified:
       inv.freezeManifestMatches &&
       inv.freezeManifestEntries === 115 &&
-      inv.freezeParityRead === 39 &&
+      inv.freezeParityRead === (postDelete ? 0 : 39) &&
       inv.freezeParityBaseHosp === 0,
     // Hau-xoa freeze xong khi parity-read derived ve 0;
     // truoc xoa fixture/ENOENT chua chay nen PENDING.

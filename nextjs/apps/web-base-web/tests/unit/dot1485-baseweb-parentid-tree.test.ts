@@ -131,12 +131,12 @@ describe('dot-1485 config 5 khoi + bang chung goc/API/allowlist', () => {
   });
 
   it('goc .NET: 4 form bindSelect dung endpoint, Organize required', () => {
-    const org = readRepo('Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Organize/Form.cshtml');
+    const org = readRepo('nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/Organize/Form.cshtml');
     expect(org).toContain('<select id="ParentId" name="ParentId" class="form-control required">');
     expect(org).toContain('url: "/Organize/GetChildTreeSelectJson"');
-    const dept = readRepo('Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Department/Form.cshtml');
+    const dept = readRepo('nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/Department/Form.cshtml');
     expect(dept).toContain('url: "/Department/GetTreeSelectJson?treeidFieldName=Id&organizeId=" + organizeId');
-    const charge = readRepo('Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/ChargeCategory/Form.cshtml');
+    const charge = readRepo('nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/ChargeCategory/Form.cshtml');
     expect(charge).toContain('url: "/ChargeCategory/GetTreeSelectJson?treeidFieldName=dlId&organizeId=" + organizeId');
     const items = readRepo('Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/ItemsType/Form.cshtml');
     expect(items).toContain('url: "/ItemsType/GetTreeSelectJson"');

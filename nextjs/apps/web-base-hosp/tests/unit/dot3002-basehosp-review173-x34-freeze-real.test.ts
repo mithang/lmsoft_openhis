@@ -58,6 +58,12 @@ interface FreezeVerify {
   missingEntryFiles: string[];
   missingLiteralRefs: string[];
   missingTemplatePrefixes: string[];
+  snapshotMissingLiteralRefs: string[];
+  snapshotMissingTemplatePrefixes: string[];
+  derivedEntries: number;
+  derivedParityRead: number;
+  derivedCommentOnly: number;
+  state: string;
   drift: string[];
   failures: string[];
   ok: boolean;
@@ -89,7 +95,7 @@ describe('dot3002 X-34 freeze that: hash noi dung + drift 0', () => {
     expect(script).toContain('--json');
   });
 
-  it('154 entry ton tai that (regen dot3007 r174), breakdown parity/comment theo app/mode', () => {
+  it('archive 115 + derived parity 0 hau-xoa dot3021, breakdown theo app/mode', () => {
     const v = verify();
     expect(v.ok).toBe(true);
     expect(v.failures).toEqual([]);
@@ -106,35 +112,46 @@ describe('dot3002 X-34 freeze that: hash noi dung + drift 0', () => {
     expect(v.direct).toBe(1);
     expect(v.indirect).toBe(38);
     expect(v.missingEntryFiles).toEqual([]);
-    expect(v.drift).toEqual([]);
+    // dot-3021 hau-xoa: manifest archive 115 giu lich su,
+    // derived con 83 comment-only, parity-read ve 0;
+    // drift archive-vs-derived 39 la ky vong, khong FAIL.
+    expect(v.state).toBe('post-delete');
+    expect(v.derivedEntries).toBe(83);
+    expect(v.derivedParityRead).toBe(0);
+    expect(v.derivedCommentOnly).toBe(83);
+    expect(v.drift).toHaveLength(39);
   }, 60_000);
 
-  it('hash that khop filesystem: canonical + content 154 file + ref target', () => {
+  it('hash that khop filesystem: canonical archive + content 115 file dot3021', () => {
     const v = verify();
     expect(v.manifestSha256).toBe(
       '2dbdc66e46ace2912a9a22aa16b45d52b541d61eff57fe0dc9d34e0b3a7ec73a',
     );
     expect(v.manifestSha256Field).toBe(v.manifestSha256);
+    // dot-3021: 39 file rewrite sang snapshot (+448 byte).
     expect(v.contentSha256).toBe(
-      '6afffc47b256cd5759d14268a89be9b7d60f718de18fd557e3d6d8aa7943155f',
+      '054a233aedb5e6729e3269b62a9e48513ed00a88c8a16ae2e229d39c6280fbd6',
     );
-    expect(v.entryBytes).toBe(899550);
+    expect(v.entryBytes).toBe(899998);
+    // Cay goc da xoa: ref-target hash rong, ref song o snapshot.
     expect(v.refTargetSha256).toBe(
-      'f7536d437e6b7662cb8e2c3efb8c29bc819eba3a7c0613b1709ca6bba654b82c',
+      'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
     );
   }, 60_000);
 
-  it('parity refs con ton tai: 71 literal missing 0, template/residual ro', () => {
+  it('parity refs song trong snapshot dot3021, cay goc vang dung ky vong', () => {
     const v = verify();
     expect(v.refOccurrences).toBe(64);
     expect(v.refSubpaths).toBe(30);
     expect(v.literalRefs).toBe(29);
-    expect(v.missingLiteralRefs).toEqual([]);
-    expect(v.literalDirRefs).toBe(3);
-    expect(v.literalDirFiles).toBe(276);
+    expect(v.missingLiteralRefs).toHaveLength(29);
+    expect(v.snapshotMissingLiteralRefs).toEqual([]);
+    expect(v.snapshotMissingTemplatePrefixes).toEqual([]);
+    expect(v.literalDirRefs).toBe(0);
+    expect(v.literalDirFiles).toBe(0);
     expect(v.templateRefs).toBe(1);
     expect(v.templateWithPrefix).toBe(1);
-    expect(v.missingTemplatePrefixes).toEqual([]);
+    expect(v.missingTemplatePrefixes).toHaveLength(1);
     expect(v.templatePrefixless).toBe(0);
     expect(v.parityNoLiteralRefs).toBe(0);
     // Doc ghi bang chung + residual trung thuc, khong tu promote.

@@ -12,6 +12,13 @@
  * cay Web absent thi manifest la archive tu-khop = PASS
  * (khong doi literal ref/content hash cua test da freeze
  * rewrite), truoc xoa van verify day du nhu cu.
+ * dot-3021 slice1 hau-xoa (base 3345d69db): freeze 39
+ * base-web/pds sang snapshot xong — hau-xoa khong con
+ * bo qua drift mu: derived parity-read phai ve 0 va moi
+ * literal ref archive phai ton tai trong snapshot
+ * fixtures/x34-web-snapshot, thieu la FAIL. Manifest
+ * 115 giu lam archive lich su, drift archive-vs-derived
+ * chi bao cao, khong FAIL.
  * Ten cay Web viet tach chuoi de script khong tu thanh entry
  * freeze/historical moi. Khong sua dry-run chinh; script nay
  * doc lap, chay: node scripts/x34-freeze-verify.mjs --check
@@ -30,6 +37,8 @@ const NEEDLE = 'HOSP' + '.Web';
 const WEB = `Newtouch.HIS.Base/Newtouch.HIS.Base.${NEEDLE}/`;
 const MANIFEST_PATH =
   'nextjs/apps/web-base-hosp/docs/x34-freeze-manifest.json';
+const SNAPSHOT =
+  'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/';
 
 // So chot regen dot-3016 (base 2cd7ce9de): 96 parity-read
 // base-hosp + count-inventory da freeze sang snapshot fixture
@@ -56,11 +65,13 @@ const EXPECTED = {
   templateRefs: 1,
   templateWithPrefix: 1,
   templatePrefixless: 0,
-  entryBytes: 899550,
+  entryBytes: 899998,
   manifestSha256:
     '2dbdc66e46ace2912a9a22aa16b45d52b541d61eff57fe0dc9d34e0b3a7ec73a',
+  // dot-3021: 39 file freeze rewrite sang snapshot (+448
+  // byte) nen content hash regen cung luc, khong sua rieng.
   contentSha256:
-    '6afffc47b256cd5759d14268a89be9b7d60f718de18fd557e3d6d8aa7943155f',
+    '054a233aedb5e6729e3269b62a9e48513ed00a88c8a16ae2e229d39c6280fbd6',
   refTargetSha256:
     'f7536d437e6b7662cb8e2c3efb8c29bc819eba3a7c0613b1709ca6bba654b82c',
 };
@@ -205,6 +216,18 @@ export function verifyFreeze() {
     (r) =>
       !existsSync(join(repoRoot, WEB + r.split('${')[0].replace(/\/$/, ''))),
   );
+  // dot-3021: hau-xoa literal ref archive phai song trong
+  // snapshot (noi 39 test da freeze doc), khong chi vang
+  // mat o cay goc.
+  const snapshotMissingLiteralRefs = literalRefs.filter(
+    (r) => !existsSync(join(repoRoot, SNAPSHOT + r.replace(/\/$/, ''))),
+  );
+  const snapshotMissingTemplatePrefixes = templateWithPrefix.filter(
+    (r) =>
+      !existsSync(
+        join(repoRoot, SNAPSHOT + r.split('${')[0].replace(/\/$/, '')),
+      ),
+  );
 
   // Drift: inventory suy lai tu filesystem vs manifest.
   const tracked = trackedFiles();
@@ -261,6 +284,13 @@ export function verifyFreeze() {
     missingEntryFiles,
     missingLiteralRefs,
     missingTemplatePrefixes,
+    snapshotMissingLiteralRefs,
+    snapshotMissingTemplatePrefixes,
+    derivedEntries: derived.length,
+    derivedParityRead: derived.filter((e) => e.cls === 'parity-read')
+      .length,
+    derivedCommentOnly: derived.filter((e) => e.cls === 'comment-only')
+      .length,
     drift,
     postDelete,
     state: postDelete ? 'post-delete' : 'pre-delete',
@@ -301,6 +331,24 @@ export function verifyFreeze() {
   if (drift.length && !postDelete) {
     failures.push(`drift: ${drift.join('; ')}`);
   }
+  // dot-3021: hau-xoa freeze xong thi derived parity-read
+  // ve 0 + ref archive song trong snapshot; con parity-read
+  // doc cay da xoa la FAIL, khong PASS gia archive.
+  if (postDelete && result.derivedParityRead !== 0) {
+    failures.push(
+      `derivedParityRead hau-xoa: expected 0, got ${result.derivedParityRead}`,
+    );
+  }
+  if (postDelete && snapshotMissingLiteralRefs.length) {
+    failures.push(
+      `snapshot thieu literal ref: ${snapshotMissingLiteralRefs.join(', ')}`,
+    );
+  }
+  if (postDelete && snapshotMissingTemplatePrefixes.length) {
+    failures.push(
+      `snapshot thieu template prefix: ${snapshotMissingTemplatePrefixes.join(', ')}`,
+    );
+  }
   result.failures = failures;
   result.ok = failures.length === 0;
   return result;
@@ -328,7 +376,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     log(`content sha256   ${result.contentSha256} (${result.entryBytes} byte)`);
     log(`ref-target sha256 ${result.refTargetSha256}`);
     log(
-      `state ${result.state}, drift ${result.drift.length}, missing entry ${result.missingEntryFiles.length}, ` +
+      `derived ${result.derivedEntries} entry = parity-read ${result.derivedParityRead} + comment-only ${result.derivedCommentOnly}; ` +
+        `snapshot literal missing ${result.snapshotMissingLiteralRefs.length}, template prefix missing ${result.snapshotMissingTemplatePrefixes.length}`,
+    );
+    log(
+      `state ${result.state}, drift archive-vs-derived ${result.drift.length}, missing entry ${result.missingEntryFiles.length}, ` +
         `ok=${result.ok}`,
     );
     for (const f of result.failures) log(`FAIL ${f}`);

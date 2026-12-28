@@ -119,3 +119,18 @@ snapshot; manifest 115 = 39 parity-read (base-web 37 + pds 2)
 content hash `6afffc47b256cd5759d14268a89be9b7d60f718de18fd557e3d6d8aa7943155f` (899550 byte),
 ref-target `f7536d437e6b7662cb8e2c3efb8c29bc819eba3a7c0613b1709ca6bba654b82c`.
 Chi tiết `docs/dot3016-x34-freeze-snapshot.md`.
+
+## Đính chính dot-3021 (freeze 39 hậu-xóa, base `3345d69db`)
+
+39 parity-read base-web 37 + pds 2 đã freeze sang snapshot
+`fixtures/x34-web-snapshot` (64 literal code), derived
+parity-read còn **0** cả 3 app, derived entries 83
+comment-only. Manifest 115 giữ làm archive lịch sử, sha
+canonical không đổi. Content hash regen
+`054a233aedb5e6729e3269b62a9e48513ed00a88c8a16ae2e229d39c6280fbd6`
+(899998 byte, +448 do rewrite path). Cây gốc đã xóa nên
+ref-target hash rỗng
+`e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`;
+literal ref archive 29/29 + template prefix 1/1 tồn tại
+trong snapshot, freeze-verify `--check` exit 0. Chi tiết
+`docs/dot3021-x34-freeze39-postdelete.md`.

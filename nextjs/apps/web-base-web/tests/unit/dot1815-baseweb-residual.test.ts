@@ -48,7 +48,7 @@ const EXACT =
 describe('dot-1815 AllowEdit ItemsData cột Cho phép sửa theo grid gốc', () => {
   it('provenance: formatter AllowEdit Index gốc + API/VO set bool OrganizeId != *', () => {
     const grid = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/ItemsData/Index.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/ItemsData/Index.cshtml',
     );
     expect(grid).toContain('label: "Cho phép sửa", name: "AllowEdit"');
     expect(grid).toContain('return cellvalue == 1 ?');

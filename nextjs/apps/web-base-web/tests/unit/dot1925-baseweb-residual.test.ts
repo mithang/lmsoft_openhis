@@ -54,7 +54,7 @@ describe('dot-1925 so khớp đệm trắng khi nạp sửa/hiển thị BaseWeb
     expect(entity).toContain('public string sfdlCode { get; set; }');
     expect(entity).toContain('public string ssdj { get; set; }');
     const form = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysChargeItem/Form.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/SysChargeItem/Form.cshtml',
     );
     expect(form).toContain('$("#sfdlCode").change(function () {');
     expect(form).toContain('if ($("#sfdlCode").val() == "13") {');

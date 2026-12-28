@@ -50,7 +50,7 @@ describe('dot-1949 PDS residual nhãn/placeholder đúng gốc', () => {
     );
 
     const io = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/PharmacyDrugStorage/Views/SysMedicineStorageIOMode/Index.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Areas/PharmacyDrugStorage/Views/SysMedicineStorageIOMode/Index.cshtml',
     );
     expect(io).toContain('label: "Cờ xuất/nhập kho", name: "crkbz"');
     expect(io).toContain('cellvalue == "0" ? "Nhập kho" : "Xuất kho"');

@@ -123,7 +123,7 @@ describe('dot-1591 BaseWeb cột Sửa cuối LastModifierCode', () => {
         (c) => ['Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views', c] as [string, string],
       ),
       ...['SysChargeItem', 'Department', 'Ward', 'ChargeCategory', 'User'].map(
-        (c) => ['Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views', c] as [string, string],
+        (c) => ['nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views', c] as [string, string],
       ),
     ];
     for (const [base, c] of grids) {

@@ -31,20 +31,20 @@ const itemsSpec = { valueFields: ['id'], labelFields: ['text'] };
 describe('dot-1543 BaseWeb sqlx + CategoryCode ItemsData selector', () => {
   it('gốc: sqlx tùy chọn ExamTypeID, CategoryCode required OrganizeType, node {id=Code,text=Name}', () => {
     const form = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysChargeItem/Form.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/SysChargeItem/Form.cshtml',
     );
     expect(form).toContain('<select id="sqlx" name="sqlx" class="form-control">');
     expect(form).toContain('url: "/ItemsData/GetSelectJson"');
     expect(form).toContain('param: { code: "ExamTypeID" }');
     const orgForm = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Organize/Form.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/Organize/Form.cshtml',
     );
     expect(orgForm).toContain(
       '<select id="CategoryCode" name="CategoryCode" class="form-control required">',
     );
     expect(orgForm).toContain('param: { code: "OrganizeType" }');
     const orgIndex = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Organize/Index.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/Organize/Index.cshtml',
     );
     expect(orgIndex).toContain("label: 'Phân loại cơ sở', name: 'CategoryCode'");
     // Backend parity trả {id=item.Code, text=item.Name}, zt='1'

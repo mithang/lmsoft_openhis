@@ -43,7 +43,7 @@ describe('dot-1598 BaseWeb SysMedicine đủ 4 cột audit', () => {
 
   it('grid gốc HOSP SysMedicine có đủ 4 cột audit đúng nhãn/thứ tự', () => {
     const grid = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysMedicine/Index.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/SysMedicine/Index.cshtml',
     );
     let pos = -1;
     for (const [f, label] of AUDIT) {

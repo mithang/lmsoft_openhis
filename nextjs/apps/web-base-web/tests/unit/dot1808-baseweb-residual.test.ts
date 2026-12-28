@@ -17,9 +17,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const repo = join(root, '../../..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 const readRepo = (p: string) => readFileSync(join(repo, p), 'utf8');
-const hosp = 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/';
+const hosp = 'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/';
 const hospArea =
-  'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/PharmacyDrugStorage/Views/';
+  'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Areas/PharmacyDrugStorage/Views/';
 
 /**
  * dot-1808 — cột select mzzybz/crkbz/yplx hiện mã thô 0/1/2 thay

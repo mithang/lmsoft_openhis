@@ -151,7 +151,7 @@ describe('dot-1581 BaseWeb cột audit grid gốc vs VO', () => {
       expect(idx, c).toContain("{ label: 'Thời gian tạo', name: 'CreateTime'");
       expect(idx, c).toContain("{ label: 'Thời gian sửa cuối', name: 'LastModifyTime'");
     }
-    const hosp = 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views';
+    const hosp = 'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views';
     for (const c of ['SysChargeItem', 'SysMedicine', 'Department', 'Ward', 'ChargeCategory', 'User']) {
       const idx = readRepo(`${hosp}/${c}/Index.cshtml`);
       expect(idx, c).toContain("label: 'Người tạo', name: 'CreatorCode'");
