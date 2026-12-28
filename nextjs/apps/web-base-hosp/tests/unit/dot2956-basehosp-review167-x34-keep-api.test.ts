@@ -18,6 +18,9 @@ import { describe, expect, it } from 'vitest';
  * 7 API tat giu nguyen). X-34 giu PARTIAL, khong tu promote.
  * File nay co y khong chua literal ten cay goc/cam hai cham de
  * khong tu tang freeze count 152.
+ * dot-2980 r170: ky vong freeze cap nhat 153/19/114 (entry
+ * comment-only dot2962, manifest regen r169); so 152/18/113
+ * trong header la lich su vong goc.
  */
 
 const appRoot = join(__dirname, '..', '..');
@@ -130,14 +133,14 @@ describe('dot2956 X-34 KEEP/FREEZE tung entry + API proof r167', () => {
     expect(inv.apiClosureWebRefs).toBe(0);
   }, 120_000);
 
-  it('DLL dung chung + freeze 152 entry ton tai that', () => {
+  it('DLL dung chung + freeze 153 entry ton tai that', () => {
     const inv = dryRun();
     expect(inv.dllCommonNet6Dlls).toBe(14);
     expect(inv.dllCommonHintRefs).toBe(257);
     expect(inv.apiClosureUniqueHintPaths).toBe(11);
     expect(inv.freezeParityRead).toBe(134);
-    expect(inv.freezeCommentOnly).toBe(18);
-    expect(inv.freezeManifestEntries).toBe(152);
+    expect(inv.freezeCommentOnly).toBe(19);
+    expect(inv.freezeManifestEntries).toBe(153);
     expect(inv.freezeManifestMatches).toBe(true);
     expect(inv.freezeEntriesMissingFiles).toBe(0);
     expect(inv.freezeLiteralRefsMissing).toBe(0);

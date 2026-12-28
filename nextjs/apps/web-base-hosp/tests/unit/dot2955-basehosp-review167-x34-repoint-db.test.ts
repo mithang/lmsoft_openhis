@@ -19,6 +19,9 @@ import { describe, expect, it } from 'vitest';
  * khong merge/push/deploy/login/build, khong xoa MVC, HO71
  * khong dung). X-34 giu PARTIAL, khong tu promote. File nay
  * co y dung literal ghep de khong tu tang freeze count 152.
+ * dot-2980 r170: ky vong freeze cap nhat 153/19/114 (entry
+ * comment-only dot2962, manifest regen r169); so 152/18/113
+ * trong header la lich su vong goc.
  */
 
 const appRoot = join(__dirname, '..', '..');
@@ -73,7 +76,7 @@ describe('dot2955 X-34 REPOINT + DB verify r167', () => {
     expect(inv.deletionPlanMissing).toBe(0);
     expect(inv.drift).toEqual([]);
     expect(inv.missing).toEqual([]);
-    expect(inv.freezeParityRead + inv.freezeCommentOnly).toBe(152);
+    expect(inv.freezeParityRead + inv.freezeCommentOnly).toBe(153);
   }, 120_000);
 
   it('R1-R4 REPOINT: file:dong + gia tri hien tai dung base', () => {

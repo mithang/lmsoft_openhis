@@ -16,6 +16,9 @@ import { describe, expect, it } from 'vitest';
  * MVC/file, không sửa .NET, không merge/push/deploy/login).
  * X-34 giữ PARTIAL, không tự promote. File này cố ý không chứa
  * literal tên cây gốc/cổng kèm hai chấm để không tự tăng count.
+ * dot-2980 r170: ky vong freeze cap nhat 153/19/114 (entry
+ * comment-only dot2962, manifest regen r169); so 152/18/113
+ * trong header la lich su vong goc.
  */
 
 const appRoot = join(__dirname, '..', '..');
@@ -140,10 +143,10 @@ describe('dot2918 r162 X-34 deletion plan parent verify 461', () => {
     expect(keep.some((e) => e.target.includes('Base.Web'))).toBe(true);
   }, 60_000);
 
-  it('freeze 152 giữ nguyên + checklist 8 mục + 9 rủi ro', () => {
+  it('freeze 153 giữ nguyên + checklist 8 mục + 9 rủi ro', () => {
     const inv = dryRun();
     expect(inv.freezeParityRead).toBe(134);
-    expect(inv.freezeCommentOnly).toBe(18);
+    expect(inv.freezeCommentOnly).toBe(19);
     expect(inv.freezeManifestMatches).toBe(true);
     expect(inv.parentChecklist).toHaveLength(8);
     expect(inv.deletionRisks).toHaveLength(9);

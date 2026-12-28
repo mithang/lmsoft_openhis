@@ -17,6 +17,9 @@ import { describe, expect, it } from 'vitest';
  * Review -> Publishing (parent merge; xóa thật chỉ parent khi
  * 461/461 + verify, worker không xóa/merge/push/deploy/login).
  * X-34 giữ PARTIAL, không tự promote.
+ * dot-2980 r170: ky vong freeze cap nhat 153/19/114 (entry
+ * comment-only dot2962, manifest regen r169); so 152/18/113
+ * trong header la lich su vong goc.
  */
 
 const appRoot = join(__dirname, '..', '..');
@@ -76,7 +79,7 @@ describe('dot2903 X-34 deletion inventory dry-run', () => {
   it('FREEZE: test parity-read HOSP.Web phải đóng băng trước khi xóa', () => {
     const inv = dryRun();
     // Gồm chính file test này (chuỗi HOSP.Web trong comment/assert).
-    expect(inv.freezeTestsBaseHosp).toBe(113);
+    expect(inv.freezeTestsBaseHosp).toBe(114);
     expect(inv.freezeTestsBaseWeb).toBe(37);
     expect(inv.freezeTestsPds).toBe(2);
     expect(inv.freezeTestsOther).toBe(0);
@@ -102,7 +105,7 @@ describe('dot2903 X-34 deletion inventory dry-run', () => {
   it('ma trận ghi plan r160 + đính chính r159, không tự promote X-34', () => {
     expect(doc).toContain('dot-2903 (r160)');
     expect(doc).toContain('x34-deletion-dry-run.mjs');
-    expect(doc).toContain('152 test');
+    expect(doc).toContain('153 test');
     expect(doc).toContain('API 38 file');
     expect(doc).toContain('không tự promote X-34');
   });

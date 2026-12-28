@@ -17,6 +17,9 @@ import { describe, expect, it } from 'vitest';
  * 461/461 + verify, worker không xóa/merge/push/deploy/login).
  * X-34 giữ PARTIAL, không tự promote. File test này cố ý không
  * chứa literal tên cây gốc để không tự tăng count 152.
+ * dot-2980 r170: ky vong freeze cap nhat 153/19/114 (entry
+ * comment-only dot2962, manifest regen r169); so 152/18/113
+ * trong header la lich su vong goc.
  */
 
 const appRoot = join(__dirname, '..', '..');
@@ -73,9 +76,9 @@ describe('dot2910 X-34 freeze inventory + checklist parent 461', () => {
     expect(script).toContain('KHÔNG xóa');
   });
 
-  it('152 = 134 parity-read (95/37/2, direct 13/indirect 121) + 18 comment-only', () => {
+  it('153 = 134 parity-read (95/37/2, direct 13/indirect 121) + 19 comment-only', () => {
     const inv = dryRun();
-    expect(inv.freezeTestsBaseHosp).toBe(113);
+    expect(inv.freezeTestsBaseHosp).toBe(114);
     expect(inv.freezeTestsBaseWeb).toBe(37);
     expect(inv.freezeTestsPds).toBe(2);
     expect(inv.freezeParityRead).toBe(134);
@@ -84,7 +87,7 @@ describe('dot2910 X-34 freeze inventory + checklist parent 461', () => {
     expect(inv.freezeParityPds).toBe(2);
     expect(inv.freezeDirect).toBe(13);
     expect(inv.freezeIndirect).toBe(121);
-    expect(inv.freezeCommentOnly).toBe(18);
+    expect(inv.freezeCommentOnly).toBe(19);
     expect(inv.drift).toEqual([]);
     expect(inv.missing).toEqual([]);
   }, 60_000);
@@ -96,12 +99,12 @@ describe('dot2910 X-34 freeze inventory + checklist parent 461', () => {
     expect(inv.freezeManifestMatches).toBe(true);
     expect(manifest.base).toBe('986cb168e');
     expect(manifest.sha256).toBe(inv.freezeManifestSha256);
-    expect(manifest.entries).toHaveLength(152);
+    expect(manifest.entries).toHaveLength(153);
     const files = manifest.entries.map((e) => e.file);
     expect(files).toEqual([...files].sort());
-    expect(new Set(files).size).toBe(152);
+    expect(new Set(files).size).toBe(153);
     const commentOnly = manifest.entries.filter((e) => e.cls === 'comment-only');
-    expect(commentOnly).toHaveLength(18);
+    expect(commentOnly).toHaveLength(19);
     expect(commentOnly.every((e) => e.app === 'web-base-hosp' && e.refs.length === 0)).toBe(true);
   }, 60_000);
 
@@ -120,7 +123,8 @@ describe('dot2910 X-34 freeze inventory + checklist parent 461', () => {
 
   it('ma trận ghi §r161 đính chính r160 + freeze theo app, không tự promote', () => {
     expect(doc).toContain('dot-2910 (r161)');
-    expect(doc).toContain('134 parity-read + 18 comment-only');
+    expect(doc).toContain('153 test');
+    expect(doc).toContain('comment-only 19');
     expect(doc).toContain('x34-freeze-manifest.json');
     expect(doc).toContain('base-hosp 95 → base-web 37 → pds 2');
     expect(doc).toContain('Checklist parent verify 461/461');
