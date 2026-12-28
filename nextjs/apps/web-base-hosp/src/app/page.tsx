@@ -201,6 +201,16 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             </li>
           ))}
         </ul>
+        {/* dot-3078 slice5 demo-ready: số lượng trên các thẻ lấy từ
+            môi trường trình diễn, có thể gồm dòng giả ZZFAKE (tổ
+            chức/khoa/tài khoản kiểm thử) — ghi rõ ngay tại thẻ số
+            để không trình bày như số liệu thật của bệnh viện. */}
+        <p className="mt-3 text-sm text-slate-600" data-testid="home-zzfake-note">
+          Lưu ý dữ liệu trình diễn: số lượng ở các thẻ trên lấy trực tiếp từ môi trường trình diễn
+          và có thể gồm các dòng dữ liệu giả mang dấu <strong>ZZFAKE</strong> dùng để kiểm thử và
+          trình diễn — không phải số liệu thật của bệnh viện. Dữ liệu thật chỉ nhập khi triển khai
+          tại bệnh viện; toàn bộ dòng ZZFAKE được dọn sạch, đếm về không trước khi đưa vào sử dụng thật.
+        </p>
       </section>
 
       {/* dot-2458 (review54 A077 Default): Menu nhanh 5 the goc
