@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import {
   FALLBACK_MENU_ITEMS,
   activeMenuItem,
+  displayMenuLabel,
   fetchDynamicMenu,
   pinnedNavItems,
   type DynamicMenuItem,
@@ -75,6 +76,15 @@ import { LogoutButton } from './LogoutButton';
  * nguyên văn thông báo: đổi tài khoản/số mục là hiện lại, phiên
  * mới hiện lại nếu chưa sửa cấu hình). Người dùng chủ động ẩn
  * sau khi đã thấy, không tự biến mất lặng.
+ *
+ * dot-3040 + dot-3044 (union verify): nhãn render qua
+ * displayMenuLabel (lib) để tên Sys_Module không dấu từ DB
+ * ("Menu he thong", "Quan ly vai tro") hiện có dấu đầy đủ kể cả
+ * khi state đến từ initialState/SSR; id/href/route không đổi,
+ * tên đã có dấu giữ nguyên. Union merge dot-3041 từng lấy
+ * nguyên bản mobile và làm rơi phần này ở component (lib vẫn
+ * còn) — dot-3044 khôi phục, khóa test union để hai tính năng
+ * (có dấu + thu gọn mobile/banner) luôn cùng tồn tại.
  */
 
 const MENU_PANEL_ID = 'base-hosp-menu-panel';
@@ -120,11 +130,11 @@ function MenuItems({
                     : 'text-slate-800 hover:bg-teal-50 hover:text-teal-900'
                 }`}
               >
-                {item.label}
+                {displayMenuLabel(item.label, item.href)}
               </Link>
             ) : (
               <p className="px-3 pb-1 pt-3 text-xs font-bold uppercase tracking-wider text-slate-500">
-                {item.label}
+                {displayMenuLabel(item.label, item.href)}
               </p>
             )}
             {item.children.length > 0 ? (
