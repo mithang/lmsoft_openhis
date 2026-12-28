@@ -205,7 +205,7 @@ function stableJson(value: unknown, seen: Set<object>): string | null {
   }
   // undefined/function/symbol/bigint: JSON.stringify bỏ ở object,
   // null ở mảng — bigint ném ở tầng gửi như cũ.
-  if (typeof value === 'bigint') throw new TypeError('payload bigint');
+  if (typeof value === 'bigint') throw new TypeError('payload chứa bigint');
   return null;
 }
 

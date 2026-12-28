@@ -451,7 +451,7 @@ async function storeCmd<T>(fn: (client: SessionStoreClient) => Promise<T>): Prom
   return Promise.race([
     run,
     new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error('Session store timeout')), timeoutMs),
+      setTimeout(() => reject(new Error('Hết thời gian chờ kho phiên đăng nhập')), timeoutMs),
     ),
   ]);
 }
@@ -872,7 +872,7 @@ export async function createSessionPersisted(
 /** Chờ hàng đợi xả; task lỗi sau sinceSeq thì throw fail-closed. */
 async function flushSessionStoreOrThrow(sinceSeq: number): Promise<void> {
   await storeQueue;
-  if (lastFailedSeq > sinceSeq) throw new Error('Session store write failed');
+  if (lastFailedSeq > sinceSeq) throw new Error('Ghi kho phiên đăng nhập thất bại');
 }
 
 /**
