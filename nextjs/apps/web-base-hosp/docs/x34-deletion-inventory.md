@@ -57,6 +57,28 @@ sửa SDK `~/workspace/dotnet8` + bỏ gate build toàn sln (trái
 `API_PROOF_PLAN` r167). **KHÔNG xóa gì**; X-34 PARTIAL,
 460/461 mục, vòng 170, delta 0.
 
+## Đính chính r171 (dot-2984) — dry-run đỏ sau merge dot-2975
+
+Tại base `512edaccb` dry-run `--check` exit 1 với 3 DRIFT
+(missing ref tile + missing plan REPOINT SSO host/tile) —
+**kỳ vọng stale, không phải drift nguy hiểm**: dot-2975
+(r170, merge `15ed211db`) đã thực thi 2/4 REPOINT — SSO
+`SiteBaseHospWebHost` `http://127.0.0.1:5233/` →
+`http://127.0.0.1:3533/` (giữ slash cuối +
+`AppAPIHostName="HOSP"`) và tile HOSP web-sso bỏ
+`dotnetUrl` 5233 chỉ còn `nextUrl` Next `/login` — nhưng
+needle plan/ref trong dry-run còn chờ trạng thái trước
+repoint (các dòng R1/R2 và bảng REPOINT bên dưới là mốc
+trước dot-2975). Nay needle chốt trạng thái sau repoint,
+thêm `ssoHostRepointed=1`/`ssoTileRepointed=1` vào
+EXPECTED dò máy-đọc fail-closed (quay lại 5233 = drift,
+`--check` exit 1); REPOINT giữ 4, plan 24, blocker 4,
+guard allowlist/HO71/API nguyên. Blocker còn lại: parent
+live-verify tile/host đã repoint; URL production/menu
+DB/mobile `dotNetPort`/nginx comment chưa repoint.
+**KHÔNG xóa gì**; X-34 PARTIAL, 460/461 mục, vòng 171,
+delta 0.
+
 ## Quy trình 6 bước (senior tự approve)
 
 1. **Planning** — kiểm kê lại tại `92bb3d169`: cây project/solution/
