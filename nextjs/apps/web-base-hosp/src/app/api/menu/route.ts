@@ -89,7 +89,11 @@ export async function GET(req: NextRequest) {
   // dot-2878 (review156 X-26 residual): phiên hạn chế must-change
   // chặn 403 trước validate/upstream (lib/must-change-password).
   const mustChange = mustChangeForbidden(req, resolution);
-  if (mustChange) return mustChange;
+  // dot-3048 (pilot batch C vòng 71): phản hồi chặn must-change
+  // cũng phải no-store như mọi phản hồi /api/menu (dot-2784) —
+  // trước đây lọt một đường trả không bọc, trình duyệt/proxy có
+  // thể đệm phản hồi theo quyền của phiên hạn chế.
+  if (mustChange) return noStore(mustChange);
   const operator = resolution.operator;
   if (!operator.userCode?.trim()) {
     return noStore(NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 }));
