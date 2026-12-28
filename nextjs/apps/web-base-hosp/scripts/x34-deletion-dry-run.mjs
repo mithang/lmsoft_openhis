@@ -39,6 +39,13 @@
  * net6.0 còn đúng 1 file (cảnh báo parent, không sửa launcher),
  * manifest freeze 152 entry; checklist kích hoạt khi 460/461
  * (chỉ X-34 PARTIAL), chốt 461/461 sau xóa + verify hậu-xóa.
+ * dot-2958 r167: tại 839c75502 ma trận 460/461 (chỉ X-34
+ * PARTIAL) — guard fail-closed cho plan: mọi entry phải khớp
+ * allowlist chính-xác theo action, DELETE/REPOINT không được
+ * chạm cây API/Infra/Base.Web, path tuyệt đối/../
+ * HO71/ngoài allowlist đều là violation làm --check exit 1;
+ * arg lạ (vd --delete/--apply) exit 2 thay vì lặng lẽ dry-run;
+ * read() từ chối path thoát repoRoot. Vẫn không ghi/xóa gì.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -102,6 +109,8 @@ export const EXPECTED = {
   apiLauncherStaleNet6Files: 1,
   apiLauncherNet8Refs: 0,
   countInventoryWebRefs: 1,
+  // r167: guard allowlist plan, violation phải luôn 0.
+  planGuardViolations: 0,
 };
 
 /** Hash canonical của manifest đóng băng (file|cls|mode|refs). */
@@ -200,6 +209,120 @@ export const DELETION_RISKS = [
   'rollback: revert commit xóa + khôi phục menu DB từ backup; ZZFAKE=0 trước production',
 ];
 
+/**
+ * dot-2958 r167: allowlist chính-xác cho DELETION_PLAN — viết
+ * tay độc lập với plan (không suy ra từ plan) để một sửa đổi
+ * tương lai thêm entry DELETE/REPOINT ngoài phạm vi, chạm cây
+ * API/Infra/Base.Web, HO71 hay path thoát repo đều fail
+ * --check thay vì lặng lẽ vào plan parent thực thi. Muốn đổi
+ * phạm vi phải sửa plan + allowlist + inventory doc cùng lúc
+ * và được parent verify lại.
+ */
+export const PLAN_ALLOWLIST = {
+  DELETE: [
+    WEB + 'Newtouch.HIS.Base.HOSP.Web.csproj',
+    'Newtouch.HIS.Base/Newtouch.HIS.Base.sln',
+    'docker-compose.yml',
+    'run-base-hosp.sh',
+    'run-hosp-stg.sh',
+    'setup.sh',
+    'scripts/redesign/sync-assets.sh',
+    'DOCKER-SETUP.md',
+  ],
+  REPOINT: [
+    'Newtouch.HIS.SSO/HIS.SSO/appsettings.json',
+    'nextjs/apps/web-sso/src/app/page.tsx',
+    'nextjs/apps/mobile/src/features/base/module.ts',
+    'proxy/nginx.conf',
+  ],
+  'DB-REPOINT': [
+    INFRA + 'Domain/Entity/SystemManage/SysApplicationEntity.cs',
+    'Newtouch.HIS.SSO/HIS.SSO.Domain/Entity/SysManage/SysShortcutMenuEntity.cs',
+  ],
+  'DB-KEEP': ['nextjs/apps/web-base-hosp/docs/test-deploy-matrix.md'],
+  KEEP: [
+    API + 'Newtouch.HIS.Base.HOSP.API.csproj',
+    INFRA + 'Newtouch.HIS.Base.Infrastructure.csproj',
+    BASEWEB + 'Newtouch.HIS.Base.Web.csproj',
+    'Newtouch.HIS.Lib/NewtouchHIS.Lib.Base/Model/Conf/BusinessConfig.cs',
+    'nextjs/apps/web-base-hosp/src/lib/env.ts',
+    'nextjs/apps/web-base-hosp/package.json',
+  ],
+  FREEZE: [
+    FREEZE_MANIFEST_PATH,
+    'nextjs/apps/web-base-hosp/scripts/count-inventory.mjs',
+  ],
+};
+
+/** Số entry chốt theo action (KEEP API csproj xuất hiện 2 lần). */
+export const PLAN_ACTION_COUNTS = {
+  DELETE: 8,
+  REPOINT: 4,
+  'DB-REPOINT': 2,
+  'DB-KEEP': 1,
+  KEEP: 7,
+  FREEZE: 2,
+};
+
+// Chỉ DELETE/REPOINT sửa file; DB-REPOINT sửa DB, file trong
+// entry chỉ là bằng chứng entity (SysApplicationEntity nằm ở
+// Infra) nên không áp rule cây bảo vệ, vẫn bị allowlist khóa.
+const MUTATING_ACTIONS = new Set(['DELETE', 'REPOINT']);
+const PROTECTED_TREES = [API, INFRA, BASEWEB];
+
+/**
+ * Kiểm plan thuần (không đọc/ghi file): trả danh sách
+ * violation, rỗng = plan nằm trọn trong allowlist.
+ */
+export function validateDeletionPlan(plan = DELETION_PLAN) {
+  const violations = [];
+  if (!Array.isArray(plan)) return ['plan không phải mảng'];
+  const counts = {};
+  for (const e of plan) {
+    const action = e?.action;
+    const file = e?.file;
+    counts[action] = (counts[action] ?? 0) + 1;
+    if (!Object.hasOwn(PLAN_ALLOWLIST, action ?? '')) {
+      violations.push(`action lạ: ${String(action)} (${String(file)})`);
+      continue;
+    }
+    if (typeof file !== 'string' || !file) {
+      violations.push(`${action} thiếu file`);
+      continue;
+    }
+    if (
+      file.startsWith('/') ||
+      file.includes('\\') ||
+      file.includes('\0') ||
+      file.split('/').includes('..')
+    ) {
+      violations.push(`${action} path thoát repo: ${file}`);
+    }
+    if (/ho71/i.test(file)) {
+      violations.push(`${action} chạm HO71 (cấm tuyệt đối): ${file}`);
+    }
+    if (
+      MUTATING_ACTIONS.has(action) &&
+      PROTECTED_TREES.some((tree) => file.startsWith(tree))
+    ) {
+      violations.push(
+        `${action} chạm cây được bảo vệ API/Infra/Base.Web: ${file}`,
+      );
+    }
+    if (!PLAN_ALLOWLIST[action].includes(file)) {
+      violations.push(`${action} ngoài allowlist: ${file}`);
+    }
+  }
+  for (const [action, expected] of Object.entries(PLAN_ACTION_COUNTS)) {
+    if ((counts[action] ?? 0) !== expected) {
+      violations.push(
+        `số entry ${action}: expected ${expected}, got ${counts[action] ?? 0}`,
+      );
+    }
+  }
+  return violations;
+}
+
 function trackedFiles(repoRoot) {
   // --others: file mới chưa commit (chính lock test slice này) vẫn đếm,
   // để dry-run trước commit khớp trạng thái sau commit/CI.
@@ -264,6 +387,17 @@ function freezeSummary(files, entries, read) {
 export function collectInventory(repoRoot) {
   const files = trackedFiles(repoRoot);
   const read = (rel) => {
+    // r167 guard: chỉ đọc path tương đối trong repo — path
+    // tuyệt đối, backslash hay đoạn .. đều từ chối (trả rỗng
+    // như file vắng, số chốt sẽ lệch và --check fail).
+    if (
+      typeof rel !== 'string' ||
+      rel.startsWith('/') ||
+      rel.includes('\\') ||
+      rel.split('/').includes('..')
+    ) {
+      return '';
+    }
     try {
       return readFileSync(join(repoRoot, rel), 'utf8');
     } catch {
@@ -627,12 +761,20 @@ export function collectInventory(repoRoot) {
     webTreeBreakdown,
     deletionPlan,
     deletionPlanMissing: deletionPlan.filter((e) => !e.present).length,
+    planActionCounts: Object.fromEntries(
+      Object.keys(PLAN_ACTION_COUNTS).map((action) => [
+        action,
+        deletionPlan.filter((e) => e.action === action).length,
+      ]),
+    ),
+    planGuardViolationList: validateDeletionPlan(),
+    planGuardViolations: validateDeletionPlan().length,
     deletionRisks: DELETION_RISKS,
     deleteRefs: checkRefs(DELETE_REFS),
     repointRefs: checkRefs(REPOINT_REFS),
     keepRefs: checkRefs(KEEP_REFS),
     blockers: [
-      'ma trận review-100 chưa 460/461 (còn X-21/X-34; gate xóa, chốt 461/461 sau xóa + verify hậu-xóa) + parent verify',
+      'ma trận review-100 đã 460/461 (chỉ X-34 PARTIAL còn lại tại 839c75502) — gate xóa còn parent verify + các blocker dưới, chốt 461/461 sau xóa + verify hậu-xóa',
       ...(legacy.includes("'/Login/UALogin'")
         ? []
         : ['Next chưa có legacy route /Login/UALogin — repoint SSO tile sẽ 404']),
@@ -644,7 +786,25 @@ export function collectInventory(repoRoot) {
 
 const log = (...args) => process.stdout.write(`${args.join(' ')}\n`);
 
+const ALLOWED_ARGS = new Set([
+  '--json',
+  '--check',
+  '--freeze',
+  '--checklist',
+  '--plan',
+]);
+
 function main() {
+  // r167 guard fail-closed: arg lạ (vd --delete/--apply/
+  // --force) không được lặng lẽ thành dry-run exit 0 — script
+  // không có chế độ xóa và phải nói rõ điều đó.
+  const unknownArgs = process.argv.slice(2).filter((a) => !ALLOWED_ARGS.has(a));
+  if (unknownArgs.length) {
+    process.stderr.write(
+      `x34 dry-run: arg không hỗ trợ ${unknownArgs.join(' ')} — script chỉ đọc, không có chế độ xóa/ghi; arg hợp lệ: ${[...ALLOWED_ARGS].join(' ')}\n`,
+    );
+    process.exit(2);
+  }
   const appRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
   const repoRoot = join(appRoot, '..', '..', '..');
   const inv = collectInventory(repoRoot);
@@ -664,6 +824,9 @@ function main() {
   }
   if (!inv.freezeManifestMatches) {
     drift.push(`freeze manifest ${FREEZE_MANIFEST_PATH} lệch inventory thật`);
+  }
+  for (const v of inv.planGuardViolationList) {
+    drift.push(`plan guard: ${v}`);
   }
 
   if (process.argv.includes('--freeze')) {
@@ -701,6 +864,9 @@ function main() {
       `FREEZE  152 test nhắc HOSP.Web = parity-read ${inv.freezeParityRead} (base-hosp ${inv.freezeParityBaseHosp} + base-web ${inv.freezeParityBaseWeb} + pds ${inv.freezeParityPds}; direct ${inv.freezeDirect}/indirect ${inv.freezeIndirect}, ${inv.freezeRefSubpaths} subpath) + comment-only ${inv.freezeCommentOnly} + count-inventory.mjs; manifest ${inv.freezeManifestMatches ? 'khớp' : 'LỆCH'}`,
     );
     log(`KEEP    API ${inv.apiFiles} / Infra ${inv.infraFiles} / Base.Web ${inv.baseWebFiles} file, AppId newtouch.base.web trong Next BFF`);
+    log(
+      `GUARD   plan allowlist ${inv.deletionPlan.length} entry (DELETE ${inv.planActionCounts.DELETE}/REPOINT ${inv.planActionCounts.REPOINT}/DB-REPOINT ${inv.planActionCounts['DB-REPOINT']}/DB-KEEP ${inv.planActionCounts['DB-KEEP']}/KEEP ${inv.planActionCounts.KEEP}/FREEZE ${inv.planActionCounts.FREEZE}), violation ${inv.planGuardViolations} — ngoài allowlist/HO71/API/Infra/Base.Web/path thoát repo đều fail --check (r167)`,
+    );
     log(`HISTORICAL comment/docs/script cũ: ${inv.historicalRefs} file (không chặn xóa)`);
     log(`ProjectReference tới Web: ${inv.projectRefsToWeb}`);
     log(

@@ -1,7 +1,8 @@
-# X-34 — Deletion inventory Web MVC HOSP.Web (verify r166, dot-2947)
+# X-34 — Deletion inventory Web MVC HOSP.Web (verify r167, dot-2958)
 
-> Base V2.2 `cb6fb5c79` (r165 tại `4144ac0a8`, dot-2936;
-> r164 tại `92bb3d169`, dot-2929).
+> Base V2.2 `839c75502`, ma trận 460/461 (chỉ X-34 PARTIAL);
+> r166 tại `cb6fb5c79` (dot-2947), r165 tại `4144ac0a8`
+> (dot-2936), r164 tại `92bb3d169` (dot-2929).
 > **KHÔNG xóa gì trong slice này.** Xóa thật
 > chỉ parent thực thi khi ma trận hiệu dụng 461/461 + parent verify
 > (luật 2026-12-22). X-34 giữ PARTIAL, không tự promote.
@@ -218,10 +219,59 @@ rollback → xóa 309 file + 7 ref, giữ API/AppId/Next → verify
 hậu-xóa build/probe/grep → ZZFAKE=0 + rollback), xong mới
 chốt 461/461. Worker không tự xóa, X-34 giữ PARTIAL.
 
+## Verify r167 tại `839c75502` — dry-run an toàn + guard allowlist (dot-2958)
+
+Quy trình 6 bước: Planning (chạy dry-run read-only tại base
+460/461, đối chiếu output với bảng inventory r164–r166; rà
+script tìm API ghi/xóa/mạng/DB) → Review (senior tự approve:
+script hiện chỉ `readFileSync` + `execFileSync('git',
+['ls-files',…])` + ghi stdout, nhưng chưa có guard cho plan —
+entry tương lai chạm API/HO71/ngoài phạm vi vẫn qua `--check`
+nếu needle tồn tại, và arg lạ như `--delete` bị lặng lẽ bỏ
+qua thành dry-run exit 0; bổ sung guard fail-closed, không
+đổi số chốt inventory, không xóa/sửa MVC/launcher) →
+Development (allowlist chính-xác + `validateDeletionPlan` +
+arg allowlist exit 2 + read() từ chối path thoát repo + sửa
+blocker stale "chưa 460/461") → Testing (dry-run `--check`
+exit 0, status git sạch trước/sau; targeted vitest dot2958 +
+dot2947/dot2936; eslint targeted) → Review (output khớp
+DELETE 8/REPOINT 4/DB-REPOINT 2/DB-KEEP 1/KEEP 7/FREEZE 2 =
+24 entry, cây Web 309/API 38/Infra 348/Base.Web 138, freeze
+152 = 134 parity-read + 18 comment-only) → Publishing
+(commit local chờ parent; không merge/push/xóa MVC/deploy/
+login/build Next).
+
+Guard r167 (`planGuardViolations=0` chốt trong EXPECTED,
+violation vào drift nên `--check` exit 1):
+
+- Mọi entry plan phải khớp allowlist chính-xác theo action
+  viết tay độc lập với plan; số entry từng action chốt
+  8/4/2/1/7/2 — thêm/bớt entry mà không sửa allowlist +
+  inventory doc cùng lúc là fail.
+- DELETE/REPOINT chạm cây HOSP.API/Infrastructure/Base.Web
+  là violation (DB-REPOINT sửa DB, file entry chỉ là bằng
+  chứng entity nên khóa bằng allowlist); path chứa HO71
+  (không phân biệt hoa/thường), path tuyệt đối, backslash,
+  đoạn `..`, action lạ đều violation.
+- Arg ngoài `--json/--check/--freeze/--checklist/--plan`
+  (vd `--delete`, `--apply`, `--force`) exit 2 kèm thông báo
+  script không có chế độ xóa — không lặng lẽ dry-run.
+- `read()` từ chối path tuyệt đối/backslash/`..` ngoài
+  repoRoot; script vẫn không có API ghi/xóa/rename/mkdir,
+  không fetch/DB/login, exec duy nhất là `git ls-files`.
+
+Residual giữ nguyên: freeze thật 134 parity-read +
+count-inventory, legacy route `/Login/UALogin`, URL
+production + repoint menu DB, launcher API stale net6.0 —
+đều việc parent trước lệnh xóa. X-34 giữ PARTIAL, không tự
+promote; xóa thật chỉ parent khi verify xong, chốt 461/461
+sau xóa + verify hậu-xóa.
+
 ## Blocker còn nguyên (dry-run in 4 BLOCKER)
 
-1. Ma trận review-100 chưa 460/461 (còn X-21/X-34) + parent
-   verify (gate xóa; chốt 461/461 sau xóa + verify hậu-xóa).
+1. Ma trận review-100 đã 460/461 (chỉ X-34 PARTIAL tại
+   `839c75502`) — còn parent verify + blocker 2–4 dưới đây
+   (gate xóa; chốt 461/461 sau xóa + verify hậu-xóa).
 2. Next chưa có legacy route `/Login/UALogin` — repoint SSO tile
    sớm sẽ 404.
 3. Freeze test parity-read + `count-inventory.mjs` trước khi xóa
