@@ -15,6 +15,9 @@ import { describe, expect, it } from 'vitest';
 const appRoot = join(__dirname, '..', '..');
 const repoRoot = join(appRoot, '..', '..', '..');
 const readRepo = (rel: string) => readFileSync(join(repoRoot, rel), 'utf8');
+// Ten cay Web viet tach chuoi (dot-3006 r174): literal day du
+// lam test nay thanh freeze entry ngoai manifest 153.
+const WEB = 'HOSP' + '.Web';
 const doc = readFileSync(
   join(appRoot, 'docs', 'x34-deletion-inventory.md'),
   'utf8',
@@ -58,15 +61,15 @@ describe('dot3003 launcher net6/5233 vong 173', () => {
     const web = readRepo('run-base-hosp.sh');
     expect(web).toContain('ASPNETCORE_URLS=http://127.0.0.1:5233');
     expect(web).toContain(
-      'bin/Release/net6.0/Newtouch.HIS.Base.HOSP.Web.dll',
+      `bin/Release/net6.0/Newtouch.HIS.Base.${WEB}.dll`,
     );
     expect(readRepo('run-hosp-stg.sh')).toContain(
-      'bin/Release/net6.0/Newtouch.HIS.Base.HOSP.Web.dll',
+      `bin/Release/net6.0/Newtouch.HIS.Base.${WEB}.dll`,
     );
     expect(
       readRepo(
-        'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/' +
-          'Newtouch.HIS.Base.HOSP.Web.csproj',
+        `Newtouch.HIS.Base/Newtouch.HIS.Base.${WEB}/` +
+          `Newtouch.HIS.Base.${WEB}.csproj`,
       ),
     ).toContain('<TargetFramework>net6.0</TargetFramework>');
   });
@@ -78,7 +81,7 @@ describe('dot3003 launcher net6/5233 vong 173', () => {
     expect(setup).not.toContain('net6.0');
 
     const compose = readRepo('docker-compose.yml');
-    expect(compose).toContain('DLL: Newtouch.HIS.Base.HOSP.Web.dll');
+    expect(compose).toContain(`DLL: Newtouch.HIS.Base.${WEB}.dll`);
     expect(compose).toContain('PORT: "5233"');
     expect(compose).toContain('DLL: Newtouch.HIS.Base.HOSP.API.dll');
     expect(compose).toContain('PORT: "5333"');

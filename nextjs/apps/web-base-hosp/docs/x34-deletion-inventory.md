@@ -136,6 +136,23 @@ needle/EXPECTED dry-run sang trạng thái sau repoint
 test mobile + `nginx -t` conf mẫu. **KHÔNG xóa gì**;
 X-34 giữ PARTIAL, không tự promote.
 
+## Ra r173 (dot-3000) — REPOINT mobile/nginx da thuc thi
+
+Base V2.2 `56b6f4ed8`, 460/461 muc, chi con X-34 PARTIAL,
+vong 173. REPOINT mobile/nginx da thuc thi that (khong xoa
+MVC): `dotNetPort` trong mobile `lib/modules.ts` thanh
+optional, module base go gia tri cong Web MVC cu + comment
+(giu `apiPort: 5333`), test modules khoa base
+`dotNetPort` undefined + api 5333, 8 module khac giu nguyen
+cong, `proxy/nginx.conf` bo comment cong cu (upstream that
+3000/5208/5220 giu nguyen, 0 upstream/location tro cong cu).
+Lock: `tests/unit/dot3000-*.test.ts` FAIL-on-base 4/4 truoc
+khi sua. Residual cho parent cung merge: cap nhat needle/
+EXPECTED dry-run R3/R4 sang trang thai sau repoint
+(fail-closed quay lai cong cu) roi `--check` exit 0 — slice
+nay khong dung dry-run/evaluator/freeze/launcher. X-34 giu
+PARTIAL, khong tu promote, khong xoa MVC.
+
 ## Gate r173 slice2 (dot-3001) — dry-run REPOINT mobile/nginx sau slice1
 
 Base V2.2 `56b6f4ed8`, 460/461 mục, chỉ X-34 PARTIAL còn
@@ -181,6 +198,40 @@ allowlist/HO71/API guard, arg lạ exit 2 nguyên. Residual
 sau REPOINT 4/4: freeze thật 134 parity-read +
 count-inventory, URL production + menu DB repoint —
 việc parent trước lệnh xóa.
+
+## Hợp nhất superset r174 (dot-3006) — khôi phục mục dot-3000 bị union nuốt
+
+Base V2.2 `6dac41850`, 460/461 mục, chỉ X-34 PARTIAL còn
+lại, vòng 174, delta 0 mục. Quy trình 6 bước: Planning
+(union merge r173 `7170de085` giữ mục dot-3001, nuốt mục
+dot-3000 cùng vị trí chèn nên dot3000 đỏ; đồng thời merge
+dot-3003 làm dot3001/dot3002 đỏ: test dot3003 chứa literal
+tên cây Web nên thành freeze entry thứ 154 ngoài manifest
+153, và launcher API đã sửa net8.0 nhưng EXPECTED dry-run
+còn chốt stale net6.0) → Review (senior tự approve: khôi
+phục nguyên văn mục dot-3000 từ `efac2da70` ngay trước mục
+dot-3001, không sửa test dot3000/3001/3002 để né; tách
+chuỗi literal trong test dot3003 giữ nguyên assertion để
+freeze trở lại đúng 153 entry/hash đã chốt; cập nhật
+EXPECTED dry-run theo launcher thật sau dot-3003:
+`apiLauncherStaleNet6=0`, `apiLauncherStaleNet6Files=0`,
+`apiLauncherNet8Refs=1`, quay lại net6.0 là drift exit 1)
+→ Development (mục này + mục dot-3000 khôi phục + tách
+chuỗi dot3003 + EXPECTED/header dry-run + lock dot3006;
+không đụng mobile/nginx/launcher/evaluator/Shell) →
+Testing (FAIL-on-base 3 file/5 test đỏ trước khi sửa,
+targeted dot3000+3001+3002+3006 + dot3003, dry-run
+`--check` + freeze-verify `--check` exit 0, eslint file
+chạm) → Review (superset: cả hai mục r173 slice1+slice2
+cùng tồn tại đúng thứ tự, freeze 153/hash không đổi,
+blocker 4/plan 24 nguyên) → Publishing (commit local chờ
+parent; không merge/push/xóa MVC/deploy/login/build,
+HO71 không đụng). **KHÔNG xóa gì**; X-34 giữ PARTIAL,
+không tự promote. Residual: test cũ dot2936/dot2947 còn
+khóa số launcher stale r165/r166 (đỏ từ sau dot-3003,
+ngoài allowed-path slice này, parent xử lý khi recount);
+freeze thật + count-inventory + URL production/menu DB
+vẫn là việc parent trước lệnh xóa.
 
 ## Quy trình 6 bước (senior tự approve)
 

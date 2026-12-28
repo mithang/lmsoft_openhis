@@ -129,6 +129,15 @@
  * Blocker 2/checklist/risk chuyển sang REPOINT 4/4 đã xong,
  * còn lại freeze + menu DB/URL production. Plan 24/blocker
  * 4/freeze 153/allowlist/HO71/API guard nguyên. Chỉ đọc.
+ * dot-3006 r174 slice1: hợp nhất superset sau union merge
+ * r173 — mục docs dot-3000 bị nuốt đã khôi phục nguyên văn;
+ * launcher API dot-3003 đã sửa net8.0 nên EXPECTED launcher
+ * chuyển sang trạng thái thật (apiLauncherStaleNet6=0,
+ * apiLauncherStaleNet6Files=0, apiLauncherNet8Refs=1; quay
+ * lại bin net6.0 là drift --check exit 1); test dot3003 tách
+ * chuỗi literal tên cây Web nên freeze trở lại 153 entry/
+ * hash manifest đã chốt. Blocker 4/plan 24 nguyên. Chỉ đọc,
+ * KHÔNG xóa MVC.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -177,7 +186,7 @@ export const EXPECTED = {
   dockerfileWebRefs: 0,
   webOnlyConfigKeys: 2,
   apiLauncherRefs: 1,
-  apiLauncherStaleNet6: 1,
+  apiLauncherStaleNet6: 0,
   composeHospApiIndependent: 1,
   ssoHostKeyFiles: 1,
   ssoHostKeyOccurrences: 2,
@@ -189,8 +198,8 @@ export const EXPECTED = {
   appIdEnvExampleRefs: 1,
   appIdWebAppsettingsRefs: 1,
   appIdInApiAppsettings: 0,
-  apiLauncherStaleNet6Files: 1,
-  apiLauncherNet8Refs: 0,
+  apiLauncherStaleNet6Files: 0,
+  apiLauncherNet8Refs: 1,
   countInventoryWebRefs: 1,
   // r167: guard allowlist plan, violation phải luôn 0.
   planGuardViolations: 0,
@@ -1457,10 +1466,10 @@ function main() {
       `API closure (r164): ${inv.apiClosureProjects} project [${inv.apiClosureProjectList.join(', ')}], ${inv.apiClosureHintPaths} HintPath, ${inv.apiClosurePackages} PackageReference, chạm Web: ${inv.apiClosureWebRefs}; sln chạm Web: ${inv.slnRefsToWeb} [${inv.slnRefsToWebList.join(', ')}]; csproj sống chạm Web: ${inv.csprojLiveRefsToWeb}; ref sống chưa phân loại: ${inv.liveUnclassifiedRefs}; SQL menu trỏ cổng Web: ${inv.menuSqlPortRefs}`,
     );
     log(
-      `API-only runtime/config (r165): ref sống API/Infra chạm Web ${inv.apiRuntimeWebRefs}; build config toàn cục ${inv.buildConfigFiles}; Dockerfile chạm Web ${inv.dockerfileWebRefs}; khóa config chỉ-Web [${inv.webOnlyConfigKeyList.join(', ')}]; launcher API riêng ${inv.apiLauncherRefs} (stale bin net6.0: ${inv.apiLauncherStaleNet6}, parent sửa ngoài slice); compose hospapi độc lập ${inv.composeHospApiIndependent}; SSO host key ${inv.ssoHostKeyOccurrences} lần/${inv.ssoHostKeyFiles} file; Next src code literal cây Web ${inv.nextSrcWebTreeCodeRefs} (comment parity ${inv.nextSrcWebTreeCommentFiles} file); InternalsVisibleTo closure ${inv.internalsVisibleToWeb}`,
+      `API-only runtime/config (r165): ref sống API/Infra chạm Web ${inv.apiRuntimeWebRefs}; build config toàn cục ${inv.buildConfigFiles}; Dockerfile chạm Web ${inv.dockerfileWebRefs}; khóa config chỉ-Web [${inv.webOnlyConfigKeyList.join(', ')}]; launcher API riêng ${inv.apiLauncherRefs} (stale bin net6.0: ${inv.apiLauncherStaleNet6}, đã sửa net8.0 dot-3003 r173); compose hospapi độc lập ${inv.composeHospApiIndependent}; SSO host key ${inv.ssoHostKeyOccurrences} lần/${inv.ssoHostKeyFiles} file; Next src code literal cây Web ${inv.nextSrcWebTreeCodeRefs} (comment parity ${inv.nextSrcWebTreeCommentFiles} file); InternalsVisibleTo closure ${inv.internalsVisibleToWeb}`,
     );
     log(
-      `AppId/launcher/freeze (r166): AppId newtouch.base.web code Next ${inv.appIdNextCodeRefs} ref/${inv.appIdNextCodeFileList.length} file + env example ${inv.appIdEnvExampleRefs}, appsettings Web ${inv.appIdWebAppsettingsRefs} (bị xóa), API appsettings ${inv.appIdInApiAppsettings} (base.api riêng); launcher API stale net6.0 ${inv.apiLauncherStaleNet6Files} file [${inv.apiLauncherStaleNet6FileList.join(', ')}], path net8.0 ${inv.apiLauncherNet8Refs} (parent sửa, không sửa launcher trong slice); manifest freeze ${inv.freezeManifestEntries} entry base ${inv.freezeManifestBase} hash ${inv.freezeManifestMatches ? 'khớp' : 'LỆCH'}; count-inventory ref cây Web ${inv.countInventoryWebRefs}`,
+      `AppId/launcher/freeze (r166): AppId newtouch.base.web code Next ${inv.appIdNextCodeRefs} ref/${inv.appIdNextCodeFileList.length} file + env example ${inv.appIdEnvExampleRefs}, appsettings Web ${inv.appIdWebAppsettingsRefs} (bị xóa), API appsettings ${inv.appIdInApiAppsettings} (base.api riêng); launcher API stale net6.0 ${inv.apiLauncherStaleNet6Files} file [${inv.apiLauncherStaleNet6FileList.join(', ')}], path net8.0 ${inv.apiLauncherNet8Refs} (đã sửa dot-3003 r173, EXPECTED chốt r174 dot-3006); manifest freeze ${inv.freezeManifestEntries} entry base ${inv.freezeManifestBase} hash ${inv.freezeManifestMatches ? 'khớp' : 'LỆCH'}; count-inventory ref cây Web ${inv.countInventoryWebRefs}`,
     );
     log(
       `DELETE entries (r167): ${inv.deletePlanEntries} entry; cây Web ${inv.webFiles} file/${inv.deleteTreeBytes} byte (cshtml ${inv.deleteTreeCshtml}/cs ${inv.deleteTreeCs}); sln GUID ${inv.deleteSlnGuidLines} dòng/${inv.deleteSlnProjects} project; compose block basehosp ${inv.deleteComposeBlockLines} dòng, nhắc ${inv.deleteComposeBasehospMentions}, depends_on tới ${inv.deleteComposeDependsOnBasehosp}; launcher 2 file ${inv.deleteLauncherBytes} byte/${inv.deleteLauncherLines} dòng; setup cổng ${inv.deleteSetupPortLines} dòng + đếm 23 apps ${inv.deleteSetupAppCountMentions} lần -> 22; sync-assets ${inv.deleteSyncAssetsLines} dòng, mảng ${inv.deleteSyncAppsCount}/${inv.deleteSyncCssAppsCount} -> 9/9; DOCKER-SETUP basehosp ${inv.deleteDockerSetupBasehospLines} dòng + đếm 23 app ${inv.deleteDockerSetupAppCountMentions} lần -> 22; API/Next dùng DELETE target: ${inv.deleteTargetsApiNextRefs}`,
