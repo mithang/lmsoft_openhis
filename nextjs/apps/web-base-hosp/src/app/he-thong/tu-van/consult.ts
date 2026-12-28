@@ -20,6 +20,14 @@
  * gh khác tên từng giữ tên đầu lặng lẽ (tick tạo phòng cho người
  * hiển thị sai tên), InitConsultInfo ksCode rỗng từng tự điền
  * khoa đang mở che dữ liệu lẫn; nay cả hai ném MALFORMED.
+ * dot-2968 review169 slice3: checkstate gốc = Count(trùng gh
+ * trong list), wdtree getCheckedNodes() chỉ lấy showcheck &&
+ * checkstate==1 — chuyên gia duy nhất luôn tick sẵn khi mở
+ * ExpertForm, trùng gh checkstate>=2 là half không tick. Next
+ * trước đây bỏ qua checkstate (picked rỗng) lệch gốc; nay
+ * expertSelectionFromRows khôi phục tick sẵn/half + fail-closed
+ * showcheck=false/parentId/hasChildren/ChildNodes lạ, trùng gh
+ * khác hoa/thường (cùng nhân viên SQL CI).
  * dot-2588 review97 slice1 (A373): roomsFromRows chưa đối chiếu
  * ksCode khoa đang chọn/trùng zsId/xh âm quá int32/zt lạ, gh
  * chứa phẩy-khoảng trắng tách csv thành người khác khi tạo,
@@ -192,38 +200,84 @@ function checkstateCount(v: unknown): number | null {
 
 /**
  * Rows GetExpertListByDept (Node id=value=gh, text=name,
- * checkstate=Count trùng gh) -> option checkbox chuyên gia.
- * Fail-closed: thiếu gh/tên, value lệch id hoặc checkstate hỏng đều
- * ném lỗi — tick từ danh sách thiếu sẽ tạo phòng khám sai người.
- * Trùng gh (checkstate>1 khi SQL distinct vẫn lọt trùng) gộp 1
- * option giữ tên đầu. Mảng rỗng hợp lệ (khoa chưa có chuyên gia
- * zrys/fzrys), UI khóa nút tạo riêng.
+ * checkstate=Count trùng gh) -> option checkbox chuyên gia +
+ * trạng thái tick ban đầu đúng wdtree gốc (dot-2968):
+ * getCheckedNodes() chỉ lấy showcheck && checkstate==1 nên
+ * chuyên gia duy nhất (checkstate=1) tick sẵn, trùng gh
+ * (checkstate>=2, icon half) không tick. Fail-closed: thiếu
+ * gh/tên, value lệch id, checkstate hỏng, showcheck=false
+ * (gốc không render checkbox), parentId/hasChildren/ChildNodes
+ * lạ (Node gốc phẳng), trùng gh khác hoa/thường (cùng nhân
+ * viên SQL CI, 2 checkbox một người) đều ném lỗi — tick từ
+ * danh sách thiếu/lẫn sẽ tạo phòng khám sai người. Trùng gh
+ * cùng tên gộp 1 option; khác tên là lẫn người (dot-2586).
+ * Mảng rỗng hợp lệ (khoa chưa có chuyên gia zrys/fzrys).
  */
-export function expertsFromRows(data: unknown): ConsultExpert[] {
+export interface ConsultExpertSelection {
+  experts: ConsultExpert[];
+  /** gh tick sẵn checkstate==1, thứ tự hiển thị. */
+  initialPicked: string[];
+  /** gh trùng checkstate>=2: half/indeterminate, chưa tick. */
+  halfPicked: string[];
+}
+
+export function expertSelectionFromRows(
+  data: unknown,
+): ConsultExpertSelection {
   if (!Array.isArray(data)) throw new Error(MALFORMED);
-  const out: ConsultExpert[] = [];
-  const seen = new Map<string, string>();
+  const experts: ConsultExpert[] = [];
+  const seen = new Map<string, { gh: string; name: string }>();
+  const picked = new Set<string>();
+  const half = new Set<string>();
   for (const row of data) {
     const r = rowRecord(row);
     const gh = identityText(r.id);
     const name = identityText(r.text);
-    if (!gh || /[\s,]/.test(gh) || !name || checkstateCount(r.checkstate) === null) {
+    const checkstate = checkstateCount(r.checkstate);
+    if (
+      !gh ||
+      /[\s,]/.test(gh) ||
+      !name ||
+      checkstate === null ||
+      // dot-2968: Node gốc showcheck=true/parentId=null/
+      // hasChildren=false, không ChildNodes; lệch là dữ liệu
+      // lẫn cây khác, checkbox hiện ra sẽ chọn được người gốc
+      // không cho chọn.
+      (r.showcheck !== undefined && r.showcheck !== true) ||
+      (r.parentId !== undefined && r.parentId !== null && r.parentId !== '') ||
+      (r.hasChildren !== undefined && r.hasChildren !== false) ||
+      (r.ChildNodes !== undefined &&
+        r.ChildNodes !== null &&
+        (!Array.isArray(r.ChildNodes) || r.ChildNodes.length > 0))
+    ) {
       throw new Error(MALFORMED);
     }
     if (r.value !== undefined && r.value !== null && identityText(r.value) !== gh) {
       throw new Error(MALFORMED);
     }
-    const prevName = seen.get(gh);
-    if (prevName !== undefined) {
-      // dot-2586: trùng gh (checkstate>1) chỉ hợp lệ khi cùng tên;
-      // khác tên là lẫn người, giữ tên đầu sẽ tạo phòng sai người.
-      if (prevName !== name) throw new Error(MALFORMED);
-      continue;
+    const prev = seen.get(gh.toLowerCase());
+    if (prev !== undefined) {
+      // dot-2586: trùng gh chỉ hợp lệ khi cùng tên; dot-2968:
+      // khác hoa/thường là cùng nhân viên nhưng 2 identity.
+      if (prev.gh !== gh || prev.name !== name) throw new Error(MALFORMED);
+    } else {
+      seen.set(gh.toLowerCase(), { gh, name });
+      experts.push({ gh, name });
     }
-    seen.set(gh, name);
-    out.push({ gh, name });
+    if (checkstate === 1) picked.add(gh);
+    else half.add(gh);
   }
-  return out;
+  return {
+    experts,
+    initialPicked: experts.filter((e) => picked.has(e.gh)).map((e) => e.gh),
+    halfPicked: experts
+      .filter((e) => half.has(e.gh) && !picked.has(e.gh))
+      .map((e) => e.gh),
+  };
+}
+
+export function expertsFromRows(data: unknown): ConsultExpert[] {
+  return expertSelectionFromRows(data).experts;
 }
 
 /**
@@ -392,16 +446,23 @@ export async function fetchRooms(
   );
 }
 
-/** A050: chuyên gia (zrys/fzrys) thuộc khoa cho form chuyên gia. */
+/** A050: chuyên gia (zrys/fzrys) thuộc khoa + tick sẵn checkstate gốc. */
+export async function fetchExpertSelection(
+  fetchFn: ConsultFetch,
+  ksCode: string,
+): Promise<ConsultExpertSelection> {
+  const code = ksCode.trim();
+  if (!code) throw new Error('Vui lòng chọn khoa.');
+  return expertSelectionFromRows(
+    await bffGet(fetchFn, 'Consult_GetExpertListByDept', { ksCode: code }),
+  );
+}
+
 export async function fetchExperts(
   fetchFn: ConsultFetch,
   ksCode: string,
 ): Promise<ConsultExpert[]> {
-  const code = ksCode.trim();
-  if (!code) throw new Error('Vui lòng chọn khoa.');
-  return expertsFromRows(
-    await bffGet(fetchFn, 'Consult_GetExpertListByDept', { ksCode: code }),
-  );
+  return (await fetchExpertSelection(fetchFn, ksCode)).experts;
 }
 
 /** A052: thông tin khởi tạo form phòng khám thường của khoa. */
