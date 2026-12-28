@@ -6,7 +6,7 @@ import {
   createExpertConsult,
   createNormalConsult,
   fetchDepts,
-  fetchExperts,
+  fetchExpertSelection,
   fetchInitInfo,
   fetchRooms,
   validateZssl,
@@ -50,6 +50,12 @@ import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2741 X-36
  * opener đã bị lọc khỏi lưới thì fallback focus board khoa
  * thay vì rơi BODY; 3 nút Tải lại khoa/chuyên gia/thường khóa
  * khi saving như dot-2959. Bảng khoa chỉ render 1 bản.
+ * dot-2968 (review169 slice3): tick sẵn chuyên gia checkstate=1
+ * như wdtree gốc (chuyên gia duy nhất luôn tick sẵn ở
+ * ExpertForm; trùng gh checkstate>=2 half/indeterminate chưa
+ * tick) thay picked rỗng lệch gốc; legend ghi rõ tick sẵn +
+ * bỏ tick người không tạo để tránh tạo hàng loạt ngoài ý muốn,
+ * bỏ tick hết vẫn invalid-first 0 POST như dot-2883.
  */
 
 const browserFetch: ConsultFetch = (input, init) => fetch(input, init);
@@ -85,6 +91,8 @@ export function ConsultClient() {
   const [experts, setExperts] = useState<ConsultExpert[] | null>(null);
   const [expertError, setExpertError] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
+  // dot-2968: gh trùng checkstate>=2 half/indeterminate ban đầu.
+  const [halfPicked, setHalfPicked] = useState<string[]>([]);
   const [initInfo, setInitInfo] = useState<ConsultInitInfo | null>(null);
   const [initError, setInitError] = useState('');
   const [zssl, setZssl] = useState('');
@@ -301,13 +309,16 @@ export function ConsultClient() {
       setExpertError('');
       setExpertPickError('');
       setPicked([]);
+      setHalfPicked([]);
       setNotice('');
       setSaveError('');
       const req = ++panelReqRef.current;
       try {
-        const rows = await fetchExperts(browserFetch, dept.code);
+        const selection = await fetchExpertSelection(browserFetch, dept.code);
         if (panelReqRef.current !== req) return;
-        setExperts(rows);
+        setExperts(selection.experts);
+        setPicked(selection.initialPicked);
+        setHalfPicked(selection.halfPicked);
       } catch (e) {
         if (panelReqRef.current !== req) return;
         setExpertError(errText(e));
@@ -731,7 +742,7 @@ export function ConsultClient() {
           ) : (
             <fieldset className="mt-3" aria-describedby={expertPickError ? 'consult-expert-pick-error' : undefined}>
               <legend className="text-sm font-medium text-slate-700">
-                Chọn chuyên gia (mỗi chuyên gia một phòng khám chuyên gia; đã có thì bỏ qua như bản gốc)
+                Chọn chuyên gia (mỗi chuyên gia một phòng khám chuyên gia; chuyên gia duy nhất được chọn sẵn như bản gốc — bỏ tick người không tạo; đã có phòng thì bỏ qua như bản gốc)
               </legend>
               {/* dot-2661 (X-21): đếm đã chọn nhìn thấy + live —
                   lý do nút tạo khóa khi chưa chọn phải thấy được. */}
@@ -745,6 +756,14 @@ export function ConsultClient() {
                       <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-900">
                         <input
                           type="checkbox"
+                          ref={(el) => {
+                            if (el) {
+                              el.indeterminate =
+                                halfPicked.includes(expert.gh) &&
+                                !picked.includes(expert.gh);
+                            }
+                          }}
+                          aria-label={`Chọn chuyên gia ${expert.name} (${expert.gh})`}
                           data-consult-expert-check=""
                           data-testid={`consult-expert-check-${expert.gh}`}
                           aria-invalid={expertPickError ? true : undefined}
@@ -754,6 +773,7 @@ export function ConsultClient() {
                           checked={picked.includes(expert.gh)}
                           onChange={(e) => {
                             setExpertPickError('');
+                            setHalfPicked((prev) => prev.filter((gh) => gh !== expert.gh));
                             setPicked((prev) =>
                               e.target.checked
                                 ? [...prev, expert.gh]
