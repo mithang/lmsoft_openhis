@@ -8,7 +8,7 @@ import { BASE_READ_ACTIONS, BASE_WRITE_ACTIONS } from '../../src/lib/base-action
  * dot-3034 — khóa harness pilot demo 100 vòng web-base-hosp.
  * Kiểm kê quét từ mã thật phải khớp 69 trang, 41 tuyến BFF, 271
  * action (170 đọc + 101 ghi, 53 controller), 61 href menu; tracker
- * đủ 100 vòng CHƯA CHẠY không PASS sẵn; harness không mật khẩu,
+ * đủ 100 vòng theo sổ thật dot-3071; harness không mật khẩu,
  * không tự đăng nhập, ghi chỉ ZZFAKE, vòng khách P6 fail-closed.
  */
 const root = join(__dirname, '..', '..');
@@ -53,14 +53,15 @@ describe('dot3034 pilot100 harness', () => {
     expect(lib.planRound(1).safety).toMatchObject({ maxLogins: 1, writesOnlyZzfake: true, harnessHoldsPassword: false });
   });
 
-  it('tracker đủ 100 vòng: 20 BLOCKED vòng 1–20 + 80 CHƯA CHẠY, không PASS sẵn, có dấu tiếng Việt', () => {
-    // dot-3048 (pilot batch C vòng 74): vòng 1–20 đã ghi BLOCKED
-    // thật (cổng RAM) nên CHƯA CHẠY còn 80; khóa cũ kỳ vọng 100
-    // làm test đỏ oan và che mất trạng thái thật của tracker.
+  it('tracker đủ 100 vòng theo sổ thật: 66 PASS + 1 PASS* + 8 FAIL + 25 CHƯA CHẠY LIVE', () => {
+    // dot-3071: sổ từng vòng lập từ results.json/report thật thay
+    // bảng attempt cổng RAM cũ (20 BLOCKED + 80 CHƯA CHẠY); đếm
+    // chi tiết khóa ở dot3071, ở đây giữ khóa tổng không nâng khống.
     expect(tracker.match(/^\| \d+ \|/gm)).toHaveLength(100);
-    expect(tracker.match(/\| BLOCKED \|/g)).toHaveLength(20);
-    expect(tracker.match(/\| CHƯA CHẠY \|/g)).toHaveLength(80);
-    expect(tracker).not.toMatch(/\|\s*PASS\s*\|/);
+    expect(tracker.match(/\| PASS \|/g)).toHaveLength(66);
+    expect(tracker.match(/\| PASS\* \|/g)).toHaveLength(1);
+    expect(tracker.match(/\| FAIL \|/g)).toHaveLength(8);
+    expect(tracker.match(/\| CHƯA CHẠY LIVE \|/g)).toHaveLength(25);
     for (const needle of ['ZZFAKE', 'BLOCKED', 'storageState', '44px', 'desktop', 'mobile', 'pilot100-round.mjs', '--run-guest']) {
       expect(tracker).toContain(needle);
     }
