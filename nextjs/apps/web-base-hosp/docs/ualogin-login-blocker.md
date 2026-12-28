@@ -149,3 +149,31 @@ Theo thứ tự, cùng đợt repoint/xóa X-34 (checklist
    khác host/không cookie SSO vẫn vào được; `/Login/OutLogin`,
    `/Login/ReturnSSOHome`, `/Login/Index?returnUrl=/Home/Index`;
    URL đáp cuối không chứa `access_token`.
+
+## Đính chính r170 (dot-2976): UALogin case-variant
+
+Audit mọi mặt hoa/thường của luồng UALogin so gốc (routing,
+model binding, Newtonsoft đều OrdinalIgnoreCase; token GUID
+lowercase, khóa Redis/so `==` exact):
+
+- Path controller/action ASCII case, slash cuối, khóa query
+  `Access_Token`/`ReturnUrl` đã đúng từ dot-2962/dot-2967.
+- Segment id thừa theo route gốc `{controller}/{action}/{id?}`,
+  percent-encoded chữ ASCII trong segment, fold ſ->s/K->k:
+  trước đây rơi xuống adopt-theo-cookie hoặc rewrite `/login`
+  giữ `access_token` trên URL; nay nhận diện đúng action gốc
+  (encoded separator/dot, double-encode, hai segment thừa vẫn
+  fail-closed không nhận diện).
+- GUID uppercase/mixed là token hỏng ở gốc (Redis exact miss):
+  nay chặn ngay ở shape, không chạm Redis bằng khóa variant.
+- Operator JSON field khác hoa/thường bind như Newtonsoft gốc;
+  trùng field khác case khác giá trị hoặc cờ quyền variant sai
+  kiểu thì reject cả operator, không chọn bừa/lờ đi.
+- `access_token` mọi case/fold bị cắt khỏi đích returnUrl ở cả
+  query, cặp ngăn `;` và fragment.
+- `Index` gốc chỉ GET: method ghi tới mọi dạng variant của
+  `/Login/Index` fail-closed 405; dạng id/encoded kèm
+  `returnUrl` vẫn mang đích đã map sang `/login?next=`.
+- Không đổi: tên cookie/header (header vốn case-insensitive,
+  cookie exact như gốc), `SIDELINED` exact, method UALogin chỉ
+  GET/HEAD (chặt hơn gốc có chủ đích từ dot-2962).

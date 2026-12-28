@@ -310,15 +310,53 @@ export type LegacyLoginAction =
   | 'getwebclientip'
   | 'fail-closed';
 
-/** Nhận diện /Login/<action> cũ; null nếu không phải action Login. */
+/**
+ * dot-2976 (r170 UALogin case-variant): fold khóa/tên theo
+ * OrdinalIgnoreCase của gốc (routing, model binding, Newtonsoft)
+ * — ngoài ASCII hoa/thường còn fold đơn ſ (U+017F) -> s; K
+ * (U+212A) đã về k qua toLowerCase. JS toLowerCase giữ nguyên ſ
+ * nên acceſs_token/ReturnſſoHome trước đây không khớp ở Next
+ * trong khi gốc vẫn bind/route đúng action đó.
+ */
+export function foldUaCaseKey(key: string): string {
+  return key.toLowerCase().replace(/ſ/g, 's');
+}
+
+/**
+ * Chuẩn hoá pathname Login trước khi nhận diện action: giải mã
+ * percent-encoded CHỈ chữ ASCII (%55 -> U) và hai ký tự fold
+ * UTF-8 (ſ %C5%BF, K %E2%84%AA) — routing gốc giải mã segment
+ * rồi khớp OrdinalIgnoreCase nên các dạng này vẫn chạy đúng
+ * action; encoded separator/dot (%2F, %2E) và double-encode
+ * (%2555) giữ nguyên để không tự tạo segment/action mới.
+ */
+function normalizeLegacyLoginPath(pathname: string): string {
+  return pathname
+    .replace(/%c5%bf/gi, 's')
+    .replace(/%e2%84%aa/gi, 'k')
+    .replace(/%([0-9a-f]{2})/gi, (raw, hex: string) => {
+      const ch = String.fromCharCode(parseInt(hex, 16));
+      return /[A-Za-z]/.test(ch) ? ch : raw;
+    })
+    .replace(/ſ/g, 's')
+    .replace(/K/g, 'k');
+}
+
+/**
+ * Nhận diện /Login/<action> cũ; null nếu không phải action Login.
+ * dot-2976: route gốc {controller=Login}/{action=Index}/{id?}
+ * nên một segment id thừa vẫn chạy action (id bị bỏ như gốc);
+ * hai segment thừa/slash đôi/chấm cuối không khớp route gốc.
+ */
 export function resolveLegacyLoginAction(
   pathname: string,
 ): LegacyLoginAction | null {
-  const match = /^\/login\/([a-z]+)\/?$/i.exec(pathname);
+  const normalized = normalizeLegacyLoginPath(pathname);
+  const match = /^\/login\/([a-z]+)(?:\/[^/]+)?\/?$/i.exec(normalized);
   if (!match) {
-    return /^\/login\/?$/i.test(pathname) ? 'index' : null;
+    return /^\/login\/?$/i.test(normalized) ? 'index' : null;
   }
-  switch (match[1].toLowerCase()) {
+  switch (foldUaCaseKey(match[1])) {
     case 'index':
       return 'index';
     case 'ualogin':
@@ -344,13 +382,17 @@ export function resolveLegacyLoginAction(
  * (LoginBaseController.GetUALoginAddres lấy đúng token đó). Gốc nhận
  * mọi chuỗi làm khóa Redis (kể cả khóa list:Token_…), Next
  * fail-closed: token sai dạng không chạm Redis, không mint.
+ * dot-2976: Guid.ToString() sinh lowercase và gốc so token == /
+ * khóa Redis exact, nên GUID uppercase/mixed là token hỏng ở gốc
+ * (Redis miss) — Next chặn ngay ở shape, không chạm Redis bằng
+ * khóa case-variant để dò phiên.
  */
 export function isUaAccessTokenShape(
   token: string | null | undefined,
 ): token is string {
   return (
     typeof token === 'string' &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(
       token,
     )
   );
@@ -373,10 +415,10 @@ export function getUaLoginParam(
   params: URLSearchParams,
   name: string,
 ): string | null {
-  const wanted = name.toLowerCase();
+  const wanted = foldUaCaseKey(name);
   let found: string | null = null;
   for (const [key, value] of params.entries()) {
-    if (key.toLowerCase() !== wanted) continue;
+    if (foldUaCaseKey(key) !== wanted) continue;
     if (found === null) {
       found = value;
     } else if (found !== value) {
@@ -409,14 +451,72 @@ export function resolveUaLoginTarget(
     // dot-2967: cắt access_token MỌI hoa/thường của khóa — trước
     // đây ?Access_Token=GUID trong returnUrl lọt nguyên vào đích
     // (Location/next/history) vì delete chỉ khớp exact.
-    const tokenKeys = [...url.searchParams.keys()].filter(
-      (key) => key.toLowerCase() === 'access_token',
+    // dot-2976: cắt cả cặp ngăn bằng ';' trong query và cặp trong
+    // fragment (#Access_Token=…, #phan?ACCESS_TOKEN=…) — token ở
+    // các vị trí đó vẫn vào Location/history như query thường.
+    // Cắt trên chuỗi thô để giữ nguyên mã hoá của tham số còn lại.
+    const query = stripAccessTokenParams(url.search.replace(/^\?/, ''));
+    const hash = stripAccessTokenFromHash(url.hash.replace(/^#/, ''));
+    if (!query.changed && !hash.changed) return local;
+    return (
+      `${url.pathname}${query.value ? `?${query.value}` : ''}` +
+      `${hash.value ? `#${hash.value}` : ''}`
     );
-    if (tokenKeys.length === 0) return local;
-    for (const key of tokenKeys) url.searchParams.delete(key);
-    const query = url.searchParams.toString();
-    return `${url.pathname}${query ? `?${query}` : ''}${url.hash}`;
   } catch {
     return '/';
   }
+}
+
+/** Khóa thô của một cặp k=v có phải access_token (mọi case/fold)? */
+function isAccessTokenPair(pair: string): boolean {
+  const eq = pair.indexOf('=');
+  const rawKey = eq === -1 ? pair : pair.slice(0, eq);
+  let key = rawKey;
+  try {
+    key = decodeURIComponent(rawKey);
+  } catch {
+    // Khóa hỏng mã hoá không phải access_token hợp lệ; giữ nguyên.
+  }
+  return foldUaCaseKey(key) === 'access_token';
+}
+
+/** Bỏ cặp access_token khỏi chuỗi tham số ngăn '&' (và ';' trong cặp). */
+function stripAccessTokenParams(raw: string): {
+  value: string;
+  changed: boolean;
+} {
+  if (!raw) return { value: raw, changed: false };
+  let changed = false;
+  const pairs: string[] = [];
+  for (const pair of raw.split('&')) {
+    const kept = pair.split(';').filter((sub) => {
+      if (isAccessTokenPair(sub)) {
+        changed = true;
+        return false;
+      }
+      return sub !== '';
+    });
+    if (kept.length > 0) pairs.push(kept.join(';'));
+  }
+  return { value: pairs.join('&'), changed };
+}
+
+/** Bỏ access_token khỏi fragment dạng k=v hoặc prefix?k=v. */
+function stripAccessTokenFromHash(raw: string): {
+  value: string;
+  changed: boolean;
+} {
+  if (!raw) return { value: raw, changed: false };
+  const q = raw.indexOf('?');
+  if (q !== -1) {
+    const params = stripAccessTokenParams(raw.slice(q + 1));
+    if (!params.changed) return { value: raw, changed: false };
+    const prefix = raw.slice(0, q);
+    return {
+      value: params.value ? `${prefix}?${params.value}` : prefix,
+      changed: true,
+    };
+  }
+  if (!raw.includes('=')) return { value: raw, changed: false };
+  return stripAccessTokenParams(raw);
 }

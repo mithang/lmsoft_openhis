@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   LEGACY_NEXT_HEADER,
   LEGACY_REDIRECT_HEADER,
+  resolveLegacyLoginAction,
   resolveLegacyRedirect,
 } from '@/lib/legacy-route-redirects';
 import { resolveAdoptTarget } from '@/lib/login-target';
@@ -34,10 +35,12 @@ function legacyRedirect(req: NextRequest): NextResponse {
   // handler kèm header giả cũng chỉ tới /login?next=<nội bộ>, đúng
   // bề mặt tự gõ URL đó). /login trần không qua bảng legacy
   // (resolveLegacyRedirect trả null tránh vòng) nên nhận diện riêng.
-  const normalized = legacyPath?.toLowerCase().replace(/\/$/, '');
+  // dot-2976: nhận diện Index mọi case/id/encoded variant bằng
+  // chính resolver middleware dùng, không so chuỗi exact nữa.
   const legacyNext = req.headers.get(LEGACY_NEXT_HEADER);
   if (
-    (normalized === '/login' || normalized === '/login/index') &&
+    legacyPath !== null &&
+    resolveLegacyLoginAction(legacyPath) === 'index' &&
     legacyNext !== null
   ) {
     const next = resolveAdoptTarget(legacyNext);
@@ -56,12 +59,12 @@ function legacyRedirect(req: NextRequest): NextResponse {
   if (!destination) {
     return NextResponse.json(
       { ok: false, error: 'Không tìm thấy trang' },
-      { status: 404, headers: { 'Cache-Control': 'no-store' } },
+      { status: 404, headers: { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } },
     );
   }
   return new NextResponse(null, {
     status: 307,
-    headers: { Location: destination, 'Cache-Control': 'no-store' },
+    headers: { Location: destination, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' },
   });
 }
 
