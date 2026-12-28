@@ -10,6 +10,8 @@ import { describe, expect, it } from 'vitest';
  * min-h/min-w-[44px] và checkbox/radio h-11 w-11 (44px) +
  * accent-teal-700, giữ nguyên business/aria/handler. Control còn
  * lại đã qua inputCls/btnCls/btnGhostCls min-h-[44px] từ trước.
+ * dot-2959: class nut ma khoa them disabled:opacity-50 (khoa
+ * khi saving) — stale lock cap nhat, 44px giu nguyen.
  * Không shared/globals/Shell/route khác. X-21 giữ PARTIAL tới
  * khi web-checker đo lại boundingBox live + parent promote.
  * Cập nhật stale lock dot-2950 (review166 slice2b): class trần
@@ -84,7 +86,7 @@ describe('dot2923 X-21 tu-van + to-hop control >=44px', () => {
 
   it('tu-van: nút mã khoa 44x44 + checkbox chuyên gia 44px, business giữ nguyên', () => {
     expect(consult).toContain(
-      'className="inline-flex min-h-[44px] min-w-[44px] items-center font-medium text-teal-800 underline"',
+      'className="inline-flex min-h-[44px] min-w-[44px] items-center font-medium text-teal-800 underline disabled:opacity-50"',
     );
     expect(consult).toContain('onClick={() => selectDept(dept)}');
     expect(consult).toContain('aria-pressed={selectedDept?.code === dept.code}');
