@@ -720,7 +720,7 @@ const visitNumItemSchema = z
     if (!('num' in v) || 'Num' in v) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'phan tu so luong nguoi kham phai co dung mot khoa num',
+        message: 'phần tử số lượng người khám phải có đúng một khóa num',
       });
     }
   });
@@ -744,7 +744,7 @@ export const VisitNumBoSchema = z
       if (hasPascal === hasCamel) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: `${pascal} phai co dung mot khoa Pascal/camel`,
+          message: `${pascal} phải có đúng một khóa Pascal/camel`,
         });
       }
     }
