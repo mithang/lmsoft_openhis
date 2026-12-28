@@ -39,6 +39,13 @@
  * net6.0 còn đúng 1 file (cảnh báo parent, không sửa launcher),
  * manifest freeze 152 entry; checklist kích hoạt khi 460/461
  * (chỉ X-34 PARTIAL), chốt 461/461 sau xóa + verify hậu-xóa.
+ * dot-2956 r167: ma trận 460/461 (chỉ X-34), verify từng entry
+ * KEEP (7) + FREEZE (2) bằng evidence máy đọc (consumer
+ * Infrastructure dùng chung gồm 7 API đang tắt, DLL dùng chung,
+ * freeze 152 entry tồn tại thật) + API_PROOF_PLAN hậu-xóa
+ * (project graph, build Release dưới flock/RAM gate, run cổng
+ * tạm + probe 5333-calibrated, dependency Web còn sót = 0).
+ * Vẫn chỉ đọc: không build/xóa/deploy/restart/login trong script.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -102,6 +109,25 @@ export const EXPECTED = {
   apiLauncherStaleNet6Files: 1,
   apiLauncherNet8Refs: 0,
   countInventoryWebRefs: 1,
+  // r167: verify từng entry KEEP/FREEZE + API proof hậu-xóa.
+  keepFreezeEntryCount: 9,
+  keepFreezeMissing: 0,
+  apiControllers: 18,
+  apiHintPaths: 11,
+  apiPackages: 18,
+  infraHintPaths: 4,
+  infraPackages: 4,
+  infraConsumers: 10,
+  infraConsumersAfterDelete: 9,
+  baseWebHintPaths: 11,
+  baseWebPackages: 10,
+  dllCommonNet6Dlls: 14,
+  dllCommonHintRefs: 257,
+  apiClosureUniqueHintPaths: 11,
+  freezeEntriesMissingFiles: 0,
+  slnProjects: 4,
+  slnTfmMismatchAfterDelete: 1,
+  apiProofSteps: 6,
 };
 
 /** Hash canonical của manifest đóng băng (file|cls|mode|refs). */
@@ -118,8 +144,61 @@ export const PARENT_CHECKLIST = [
   'legacy route /Login/UALogin phía Next có mặt hoặc tile SSO đã đổi; URL production Next đã quyết',
   'repoint SSO SiteBaseHospWebHost + menu DB Sys_Application.Host/Sys_ShortcutMenu (backup + rollback SQL riêng) + web-sso tile + mobile dotNetPort',
   'xóa cây Web 309 file + 7 ref DELETE; giữ API 38/Infra 348/Base.Web 138/AppId newtouch.base.web/Next 3533',
-  'verify hậu-xóa: dry-run --check số chốt mới, grep ref sống=0, build API + sln Base, API run probe, docker compose config không còn basehosp, Next targeted + /api/health',
+  'verify hậu-xóa: dry-run --check số chốt mới, grep ref sống=0, build Release HOSP.API (+Infrastructure) dưới flock/RAM gate + sln list graph 3 project (không gate build toàn sln: Base.Web net6.0->Infrastructure net8.0 mismatch có từ trước xóa), API run cổng tạm + probe, docker compose config không còn basehosp, Next targeted + /api/health',
   'ZZFAKE=0 trước production; rollback = revert commit xóa + khôi phục menu DB từ backup',
+];
+
+/**
+ * dot-2956 r167: kế hoạch chứng minh API build/run hậu-xóa cho
+ * parent chạy SAU lệnh xóa (script không tự chạy lệnh nào).
+ * Mốc probe hiệu chuẩn trên 5333 đang sống tại r167 (không
+ * login/ghi): GET / 404, GET /signalr 400, POST negotiate
+ * không auth 401, GET /api/Auth/GetToken 405 (route tồn tại).
+ * Build chỉ khi RAM available >=1400MB và flock trống; dưới
+ * gate thì chờ, không ép, không tạo swap, không restart 5333
+ * trước khi proof cổng tạm PASS.
+ */
+export const API_PROOF_PLAN = [
+  {
+    step: 'gate RAM/flock trước build',
+    command:
+      "free -m; flock -n ~/workspace/heavy-gate.lock -c 'echo FLOCK_FREE' || echo FLOCK_BUSY",
+    expect: 'available >=1400MB và FLOCK_FREE; thiếu một trong hai thì chờ, không build',
+  },
+  {
+    step: 'build Release HOSP.API (kéo Infrastructure) dưới flock',
+    command:
+      'flock ~/workspace/heavy-gate.lock timeout 900 ~/workspace/dotnet8/dotnet build Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.API/Newtouch.HIS.Base.HOSP.API.csproj -c Release --nologo -m:1',
+    expect:
+      'exit 0, 0 error; DLL Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.API/bin/Release/net8.0/Newtouch.HIS.Base.HOSP.API.dll tồn tại (ghi sha256sum + mtime); cảnh báo MSB3277 DLL dùng chung là lịch sử, error mới chạm cây Web = FAIL',
+  },
+  {
+    step: 'project graph solution sau gỡ entry Web',
+    command: '~/workspace/dotnet8/dotnet sln Newtouch.HIS.Base/Newtouch.HIS.Base.sln list',
+    expect:
+      'đúng 3 project Infrastructure/Base.Web/HOSP.API, không còn Web; KHÔNG gate build toàn sln vì Base.Web net6.0 -> Infrastructure net8.0 mismatch có từ trước xóa (slnTfmMismatchAfterDelete=1, portal khác chưa tới lượt)',
+  },
+  {
+    step: 'dependency Web còn sót',
+    command:
+      'node nextjs/apps/web-base-hosp/scripts/x34-deletion-dry-run.mjs --check --keep',
+    expect:
+      'parent cập nhật EXPECTED hậu-xóa cùng commit xóa; liveUnclassifiedRefs=0, csprojLiveRefsToWeb=0, apiClosureWebRefs=0, KEEP/FREEZE missing=0',
+  },
+  {
+    step: 'run API cổng tạm từ DLL vừa build (không restart 5333)',
+    command:
+      'ASPNETCORE_URLS=http://127.0.0.1:15333 ~/workspace/dotnet8/dotnet Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.API/bin/Release/net8.0/Newtouch.HIS.Base.HOSP.API.dll',
+    expect:
+      'parent cấp env DB/Redis/secret theo launcher hiện hành (source env file trong shell parent, unset proxy, không ghi secret vào lệnh/file); process nghe 15333, log không lỗi thiếu DLL/config Web',
+  },
+  {
+    step: 'probe không login/ghi rồi kill đúng PID cổng tạm',
+    command:
+      "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:15333/ ; curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:15333/signalr ; curl -s -o /dev/null -w '%{http_code}' -X POST 'http://127.0.0.1:15333/signalr/negotiate?negotiateVersion=1' ; curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:15333/api/Auth/GetToken",
+    expect:
+      '404 / 400 / 401 / 405 như mốc 5333 r167; refused/500 = FAIL. PASS mới deploy/restart 5333 + live-check Next health/menu/notice, kill cổng tạm theo exact PID đã verify cmdline',
+  },
 ];
 
 const DELETE_REFS = [
@@ -541,6 +620,168 @@ export function collectInventory(repoRoot) {
       read(f).includes('bin/Release/net6.0/Newtouch.HIS.Base.HOSP.API.dll'),
   );
 
+  // r167: verify từng entry KEEP (7) + FREEZE (2) bằng evidence
+  // máy đọc, không chỉ needle tồn tại. Infrastructure là shared:
+  // 10 csproj ProjectReference (API + Web bị xóa + Base.Web +
+  // 7 API portal khác đang tắt CIS/EMR/Herp/MRMS/OR/PDS/MRQC),
+  // sau xóa còn 9 consumer. his-dll-common/Net6: 14 DLL tracked,
+  // 257 HintPath toàn repo, bao API dùng 11 DLL duy nhất đều
+  // tracked. Freeze 152: mọi entry file còn tồn tại tracked.
+  const csprojStats = (rel) => {
+    const src = stripXmlComments(read(rel));
+    return {
+      tfm: src.match(/<TargetFramework>([^<]+)/)?.[1] ?? '',
+      projRefs: [...src.matchAll(/<ProjectReference\s+Include="([^"]+)"/g)].map(
+        (m) => resolveRel(rel, m[1]),
+      ),
+      hintPaths: [...src.matchAll(/<HintPath>([^<]+)<\/HintPath>/g)].map((m) =>
+        resolveRel(rel, m[1].trim()),
+      ),
+      packages: [...src.matchAll(/<PackageReference\s+Include="([^"]+)"/g)].length,
+    };
+  };
+  const apiProj = csprojStats(API + 'Newtouch.HIS.Base.HOSP.API.csproj');
+  const infraProj = csprojStats(
+    INFRA + 'Newtouch.HIS.Base.Infrastructure.csproj',
+  );
+  const baseWebProj = csprojStats(BASEWEB + 'Newtouch.HIS.Base.Web.csproj');
+  const infraConsumers = files.filter(
+    (f) =>
+      f.endsWith('.csproj') &&
+      stripXmlComments(read(f)).includes(
+        'Newtouch.HIS.Base.Infrastructure.csproj',
+      ),
+  );
+  const infraConsumersAfterDelete = infraConsumers.filter(
+    (f) => !f.startsWith(WEB),
+  );
+  const dllCommonHintRefs = files
+    .filter((f) => f.endsWith('.csproj'))
+    .reduce(
+      (n, f) =>
+        n +
+        [...stripXmlComments(read(f)).matchAll(/<HintPath>([^<]+)<\/HintPath>/g)]
+          .filter((m) => m[1].includes('his-dll-common')).length,
+      0,
+    );
+  const dllCommonNet6Dlls = files.filter(
+    (f) => f.startsWith('his-dll-common/Net6/') && f.endsWith('.dll'),
+  );
+  const freezeEntriesMissingFiles = freezeEntries.filter(
+    (e) => !files.includes(e.file),
+  ).length;
+  const apiProgram = read(API + 'Program.cs');
+  const keepFreezeEntries = [
+    {
+      action: 'KEEP',
+      target: 'HOSP.API',
+      present:
+        under(API) === 38 &&
+        apiProj.tfm === 'net8.0' &&
+        apiProj.projRefs.length === 1 &&
+        apiProj.projRefs[0].startsWith(INFRA) &&
+        files.includes(API + 'Hubs/NoticeHub.cs') &&
+        files.includes(API + 'Hubs/NoticeHubTicketVerifier.cs') &&
+        apiProgram.includes('http://127.0.0.1:5333') &&
+        apiProgram.includes('MapHub<NoticeHub>("/signalr")') &&
+        apiProgram.includes('MapControllers()'),
+      evidence: `38 file, net8.0, 18 controller, ProjectReference duy nhất Infrastructure, ${apiProj.hintPaths.length} HintPath/${apiProj.packages} PackageReference, NoticeHub+ticket verifier, UseUrls 5333/MapHub/MapControllers`,
+    },
+    {
+      action: 'KEEP',
+      target: 'Infrastructure (shared)',
+      present:
+        under(INFRA) === 348 &&
+        infraProj.tfm === 'net8.0' &&
+        infraProj.projRefs.length === 0 &&
+        infraConsumersAfterDelete.length === 9 &&
+        files.includes(
+          INFRA + 'Domain/Entity/SystemManage/SysApplicationEntity.cs',
+        ),
+      evidence: `348 file, net8.0, 0 ProjectReference, ${infraProj.hintPaths.length} HintPath/${infraProj.packages} PackageReference, consumer ${infraConsumers.length} -> ${infraConsumersAfterDelete.length} sau xóa (HOSP.API + Base.Web + 7 API CIS/EMR/Herp/MRMS/OR/PDS/MRQC đang tắt)`,
+    },
+    {
+      action: 'KEEP',
+      target: 'Base.Web 5238',
+      present:
+        under(BASEWEB) === 138 &&
+        baseWebProj.tfm === 'net6.0' &&
+        baseWebProj.projRefs.length === 1 &&
+        read(BASEWEB + 'Program.cs').includes('http://127.0.0.1:5238'),
+      evidence: `138 file, net6.0, UseUrls 5238, ProjectReference Infrastructure, ${baseWebProj.hintPaths.length} HintPath/${baseWebProj.packages} PackageReference; portal khác chưa tới lượt`,
+    },
+    {
+      action: 'KEEP',
+      target: 'BusinessConfig.SiteBaseHospWebHost',
+      present:
+        read(
+          'Newtouch.HIS.Lib/NewtouchHIS.Lib.Base/Model/Conf/BusinessConfig.cs',
+        ).includes('public string? SiteBaseHospWebHost') &&
+        ssoHostKeyOccurrences === 2,
+      evidence:
+        'property Lib.Base còn, SSO appsettings giữ 2 lần (URL repoint + AppAPIHostName HOSP cho reflection)',
+    },
+    {
+      action: 'KEEP',
+      target: 'AppId newtouch.base.web (Next BFF)',
+      present:
+        appIdNextCodeRefs === 2 &&
+        occurrences(
+          read('nextjs/apps/web-base-hosp/.env.local.example'),
+          'BASE_API_APP_ID=newtouch.base.web',
+        ) === 1 &&
+        occurrences(read(API + 'appsettings.json'), 'newtouch.base.web') === 0,
+      evidence:
+        'code Next 2 ref/2 file + env example 1, API appsettings 0 (base.api riêng); không gỡ đăng ký app/menu DB',
+    },
+    {
+      action: 'KEEP',
+      target: 'his-dll-common/Net6 (shared DLL)',
+      present:
+        dllCommonNet6Dlls.length === 14 &&
+        [...new Set(closureHintPaths)].every((h) => files.includes(h)),
+      evidence: `14 DLL tracked, ${dllCommonHintRefs} HintPath toàn repo, bao API 15 HintPath/11 DLL duy nhất đều tracked dưới his-dll-common/Net6, 0 DLL từ cây Web`,
+    },
+    {
+      action: 'KEEP',
+      target: 'Next web-base-hosp 3533',
+      present:
+        read('nextjs/apps/web-base-hosp/package.json').includes('--port 3533') &&
+        files.includes('nextjs/apps/web-base-hosp/src/app/api/health/route.ts') &&
+        nextSrcWebTreeCodeRefs.length === 0,
+      evidence:
+        'package port 3533, /api/health route có, Next src code literal cây Web 0 (chỉ comment parity)',
+    },
+    {
+      action: 'FREEZE',
+      target: '152 test parity (134 parity-read + 18 comment-only)',
+      present:
+        freezeEntries.length === 152 &&
+        freezeEntriesMissingFiles === 0 &&
+        freezeSummary(files, freezeEntries, read).freezeManifestMatches,
+      evidence:
+        'base-hosp 95 parity + base-web 37 + pds 2, direct 13/indirect 121, 78 subpath literal missing 0, manifest 152 entry hash khớp, 0 entry file mất; freeze thật vẫn là việc parent trước xóa',
+    },
+    {
+      action: 'FREEZE',
+      target: 'count-inventory.mjs',
+      present:
+        occurrences(
+          read('nextjs/apps/web-base-hosp/scripts/count-inventory.mjs'),
+          NEEDLE,
+        ) === 1,
+      evidence: 'đúng 1 ref cây Web trong script đếm; đóng băng/gỡ cùng freeze 152',
+    },
+  ];
+  // r167: graph solution + mismatch TFM có từ trước xóa.
+  const slnProjects = [
+    ...read('Newtouch.HIS.Base/Newtouch.HIS.Base.sln').matchAll(
+      /Project\("[^"]+"\) = "([^"]+)", "([^"]+\.csproj)"/g,
+    ),
+  ].map((m) => m[1]);
+  const slnTfmMismatchAfterDelete =
+    baseWebProj.tfm === 'net6.0' && infraProj.tfm === 'net8.0' ? 1 : 0;
+
   const checkRefs = (refs) =>
     refs.map(([file, needle]) => ({ file, needle, present: read(file).includes(needle) }));
 
@@ -620,6 +861,30 @@ export function collectInventory(repoRoot) {
       apiLauncher,
       'bin/Release/net8.0/Newtouch.HIS.Base.HOSP.API.dll',
     ),
+    keepFreezeEntries,
+    keepFreezeEntryCount: keepFreezeEntries.length,
+    keepFreezeMissing: keepFreezeEntries.filter((e) => !e.present).length,
+    apiControllers: files.filter((f) =>
+      f.startsWith(API + 'Controllers/'),
+    ).length,
+    apiHintPaths: apiProj.hintPaths.length,
+    apiPackages: apiProj.packages,
+    infraHintPaths: infraProj.hintPaths.length,
+    infraPackages: infraProj.packages,
+    infraConsumers: infraConsumers.length,
+    infraConsumersAfterDelete: infraConsumersAfterDelete.length,
+    infraConsumerList: infraConsumers,
+    baseWebHintPaths: baseWebProj.hintPaths.length,
+    baseWebPackages: baseWebProj.packages,
+    dllCommonNet6Dlls: dllCommonNet6Dlls.length,
+    dllCommonHintRefs,
+    apiClosureUniqueHintPaths: [...new Set(closureHintPaths)].length,
+    freezeEntriesMissingFiles,
+    slnProjects: slnProjects.length,
+    slnProjectList: slnProjects,
+    slnTfmMismatchAfterDelete,
+    apiProofSteps: API_PROOF_PLAN.length,
+    apiProofPlan: API_PROOF_PLAN,
     countInventoryWebRefs: occurrences(
       read('nextjs/apps/web-base-hosp/scripts/count-inventory.mjs'),
       NEEDLE,
@@ -632,7 +897,7 @@ export function collectInventory(repoRoot) {
     repointRefs: checkRefs(REPOINT_REFS),
     keepRefs: checkRefs(KEEP_REFS),
     blockers: [
-      'ma trận review-100 chưa 460/461 (còn X-21/X-34; gate xóa, chốt 461/461 sau xóa + verify hậu-xóa) + parent verify',
+      'ma trận review-100 đã 460/461 tại r167 (chỉ X-34 PARTIAL; gate kích hoạt đã đạt) — còn parent verify trước lệnh xóa, chốt 461/461 sau xóa + verify hậu-xóa',
       ...(legacy.includes("'/Login/UALogin'")
         ? []
         : ['Next chưa có legacy route /Login/UALogin — repoint SSO tile sẽ 404']),
@@ -686,6 +951,19 @@ function main() {
     }
     for (const r of inv.deletionRisks) log(`RISK ${r}`);
     for (const d of [...drift, ...missing]) log(`DRIFT   ${d}`);
+  } else if (process.argv.includes('--keep')) {
+    log('X-34 KEEP/FREEZE từng entry + API proof hậu-xóa (r167, KHÔNG xóa/build gì)');
+    for (const e of inv.keepFreezeEntries) {
+      log(`${e.action} ${e.target}: ${e.present ? 'OK' : 'MISSING'} — ${e.evidence}`);
+    }
+    log(
+      `Project graph: HOSP.API -> Infrastructure (duy nhất); sln ${inv.slnProjects} project [${inv.slnProjectList.join(', ')}], mismatch TFM sau xóa ${inv.slnTfmMismatchAfterDelete} (Base.Web net6.0->Infrastructure net8.0, có từ trước)`,
+    );
+    API_PROOF_PLAN.forEach((p, i) => {
+      log(`PROOF ${i + 1}. ${p.step}: ${p.command}`);
+      log(`  kỳ vọng: ${p.expect}`);
+    });
+    for (const d of [...drift, ...missing]) log(`DRIFT   ${d}`);
   } else if (process.argv.includes('--checklist')) {
     log('X-34 checklist parent verify khi 460/461 (chỉ X-34 PARTIAL) trước xóa, chốt 461/461 sau xóa + verify hậu-xóa (KHÔNG xóa gì)');
     PARENT_CHECKLIST.forEach((item, i) => log(`${i + 1}. [ ] ${item}`));
@@ -711,6 +989,9 @@ function main() {
     );
     log(
       `AppId/launcher/freeze (r166): AppId newtouch.base.web code Next ${inv.appIdNextCodeRefs} ref/${inv.appIdNextCodeFileList.length} file + env example ${inv.appIdEnvExampleRefs}, appsettings Web ${inv.appIdWebAppsettingsRefs} (bị xóa), API appsettings ${inv.appIdInApiAppsettings} (base.api riêng); launcher API stale net6.0 ${inv.apiLauncherStaleNet6Files} file [${inv.apiLauncherStaleNet6FileList.join(', ')}], path net8.0 ${inv.apiLauncherNet8Refs} (parent sửa, không sửa launcher trong slice); manifest freeze ${inv.freezeManifestEntries} entry base ${inv.freezeManifestBase} hash ${inv.freezeManifestMatches ? 'khớp' : 'LỆCH'}; count-inventory ref cây Web ${inv.countInventoryWebRefs}`,
+    );
+    log(
+      `KEEP/FREEZE từng entry (r167): ${inv.keepFreezeEntries.length} entry, missing ${inv.keepFreezeMissing}; Infrastructure consumer ${inv.infraConsumers} -> ${inv.infraConsumersAfterDelete} sau xóa; DLL dùng chung ${inv.dllCommonNet6Dlls} DLL/${inv.dllCommonHintRefs} HintPath; freeze entry file mất ${inv.freezeEntriesMissingFiles}; API proof ${inv.apiProofSteps} bước (--keep)`,
     );
     for (const b of inv.blockers) log(`BLOCKER ${b}`);
     for (const d of [...drift, ...missing]) log(`DRIFT   ${d}`);

@@ -1,12 +1,13 @@
-# X-34 — Deletion inventory Web MVC HOSP.Web (verify r166, dot-2947)
+# X-34 — Deletion inventory Web MVC HOSP.Web (verify r167, dot-2956)
 
-> Base V2.2 `cb6fb5c79` (r165 tại `4144ac0a8`, dot-2936;
-> r164 tại `92bb3d169`, dot-2929).
+> Base V2.2 `839c75502`, ma trận **460/461 mục** (chỉ X-34
+> PARTIAL; r166 tại `cb6fb5c79`, dot-2947; r164 tại
+> `92bb3d169`, dot-2929).
 > **KHÔNG xóa gì trong slice này.** Xóa thật
 > chỉ parent thực thi khi ma trận hiệu dụng 461/461 + parent verify
 > (luật 2026-12-22). X-34 giữ PARTIAL, không tự promote.
 > Nguồn máy đọc: `scripts/x34-deletion-dry-run.mjs`
-> (`--check` / `--plan` / `--checklist` / `--freeze` / `--json`),
+> (`--check` / `--plan` / `--checklist` / `--freeze` / `--keep` / `--json`),
 > manifest đóng băng `docs/x34-freeze-manifest.json`, chi tiết lịch
 > sử r159–r163 trong `docs/test-deploy-matrix.md`.
 
@@ -218,10 +219,113 @@ rollback → xóa 309 file + 7 ref, giữ API/AppId/Next → verify
 hậu-xóa build/probe/grep → ZZFAKE=0 + rollback), xong mới
 chốt 461/461. Worker không tự xóa, X-34 giữ PARTIAL.
 
+## Verify r167 tại `839c75502` — KEEP/FREEZE từng entry + API build/run proof (dot-2956)
+
+Quy trình 6 bước: Planning (460/461, chỉ X-34; verify từng
+entry KEEP/FREEZE thay vì needle tồn tại, chuẩn bị proof API
+build/run sau xóa) → Review (senior tự approve: evidence máy
+đọc trong dry-run `--keep`; build Release chỉ dưới flock +
+RAM available ≥1400MB, run cổng tạm 15333 + probe hiệu chuẩn
+trên 5333 đang sống, không restart/deploy 5333 trong slice;
+không gate build toàn sln — lý do dưới) → Development (dry-run
+thêm 18 số chốt r167 + `API_PROOF_PLAN` 6 bước + mục này +
+lock test dot2956) → Testing (dry-run `--check/--keep` exit 0
+drift/missing 0; targeted vitest + eslint; build API thử khi
+flock/RAM cho phép — kết quả ở cuối mục) → Review (số đối
+chiếu git/filesystem/csproj thật) → Publishing (commit local
+chờ parent; không merge/push/xóa MVC/deploy/login, HO71 không
+đụng, 7 API tắt giữ nguyên). X-34 giữ PARTIAL, không tự
+promote; chốt 461/461 chỉ sau xóa + verify hậu-xóa.
+
+### KEEP/FREEZE từng entry (9/9 OK, missing 0)
+
+| Entry | Evidence tại `839c75502` |
+|---|---|
+| KEEP HOSP.API | 38 file net8.0, 18 controller, ProjectReference duy nhất → Infrastructure, 11 HintPath + 18 PackageReference, `Hubs/NoticeHub.cs` + `NoticeHubTicketVerifier.cs`, Program `UseUrls(ASPNETCORE_URLS ?? http://127.0.0.1:5333)` + `MapHub<NoticeHub>("/signalr")` + `MapControllers()` |
+| KEEP Infrastructure (shared) | 348 file net8.0, 0 ProjectReference, 4 HintPath + 4 PackageReference, entity `SysApplicationEntity` còn; consumer ProjectReference **10 → 9 sau xóa** (HOSP.API + Base.Web + 7 API CIS/EMR/Herp/MRMS/OR/PDS/MRQC đang tắt — tắt không phải xóa, vẫn cần Infrastructure khi bật lại) |
+| KEEP Base.Web 5238 | 138 file net6.0, `UseUrls http://127.0.0.1:5238`, ProjectReference Infrastructure, 11 HintPath + 10 PackageReference; portal khác chưa tới lượt |
+| KEEP BusinessConfig.SiteBaseHospWebHost | property `Lib.Base/Model/Conf/BusinessConfig.cs:106` còn; SSO appsettings giữ 2 lần (URL repoint + AppAPIHostName `"HOSP"` reflection) |
+| KEEP AppId `newtouch.base.web` | Next code 2 ref/2 file + `.env.local.example` 1, API appsettings 0 (`base.api` riêng); không gỡ đăng ký app/menu DB |
+| KEEP his-dll-common/Net6 (shared) | 14 DLL tracked, **257 HintPath** toàn repo trỏ `his-dll-common`; bao API 15 HintPath rút 11 DLL duy nhất, tất cả tracked dưới `his-dll-common/Net6`, 0 DLL từ cây Web |
+| KEEP Next web-base-hosp 3533 | package `--port 3533`, `src/app/api/health/route.ts` có, Next src code literal cây Web 0 (24 file comment parity) |
+| FREEZE 152 test parity | 134 parity-read (base-hosp 95/base-web 37/pds 2; direct 13/indirect 121) + 18 comment-only, 78 subpath literal missing 0, manifest 152 entry hash `04ec3a5e…` khớp, **0/152 entry file mất**; freeze thật (fixture/rewrite) vẫn là việc parent trước xóa |
+| FREEZE count-inventory.mjs | đúng 1 ref cây Web; đóng băng/gỡ cùng freeze 152 |
+
+Dependency Web còn sót tại base: `apiClosureWebRefs=0`,
+`csprojLiveRefsToWeb=0`, `liveUnclassifiedRefs=0`,
+`projectRefsToWeb=0`, `apiRuntimeWebRefs=0` — xóa cây Web +
+7 ref DELETE không mất đầu vào build/run nào của API.
+
+### Project graph + API build/run proof sau xóa
+
+Graph: `HOSP.API (net8.0) → Infrastructure (net8.0)` duy nhất,
+Infrastructure không ProjectReference tiếp; 15 HintPath/11 DLL
++ 22 PackageReference trong bao. Solution Base hiện 4 project
+(Infrastructure/HOSP.Web/Base.Web/HOSP.API), sau gỡ entry Web
+còn 3. **Không gate build toàn sln**: Base.Web net6.0 →
+Infrastructure net8.0 là mismatch TFM có từ trước xóa
+(`slnTfmMismatchAfterDelete=1`, portal khác chưa tới lượt) —
+build sln đỏ sau xóa sẽ không phân biệt được lỗi xóa với lỗi
+cũ; proof phân biệt là build csproj API + `sln list` graph.
+
+`API_PROOF_PLAN` 6 bước (in bằng `--keep`, parent chạy sau
+lệnh xóa, script không tự chạy lệnh nào):
+
+1. Gate: `free -m` available ≥1400MB + `flock -n
+   ~/workspace/heavy-gate.lock` trống; thiếu một trong hai thì
+   chờ, không ép build, không tạo swap.
+2. Build Release dưới flock:
+   `flock ~/workspace/heavy-gate.lock timeout 900
+   ~/workspace/dotnet8/dotnet build
+   Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.API/Newtouch.HIS.Base.HOSP.API.csproj
+   -c Release --nologo -m:1` — exit 0/0 error, DLL
+   `bin/Release/net8.0/Newtouch.HIS.Base.HOSP.API.dll` tồn tại
+   (ghi sha256sum + mtime); dùng SDK `~/workspace/dotnet8`
+   (`~/.dotnet` là SDK 6.0.428, build net8.0 đỏ NETSDK1045 —
+   đo thật r167); MSB3277 DLL dùng chung là lịch sử,
+   error mới chạm cây Web = FAIL. Launcher `run-base-api.sh`
+   còn stale `bin/Release/net6.0/...` (r166, parent sửa trước
+   deploy — proof này dùng path net8.0 trực tiếp).
+3. Graph: `~/workspace/dotnet8/dotnet sln
+   Newtouch.HIS.Base/Newtouch.HIS.Base.sln list` đúng 3 project,
+   không còn Web.
+4. Dependency còn sót: dry-run `--check --keep` với EXPECTED
+   hậu-xóa parent cập nhật cùng commit xóa; ref sống = 0,
+   KEEP/FREEZE missing = 0.
+5. Run cổng tạm từ DLL vừa build (không restart 5333):
+   `ASPNETCORE_URLS=http://127.0.0.1:15333 ~/workspace/dotnet8/dotnet
+   .../bin/Release/net8.0/Newtouch.HIS.Base.HOSP.API.dll`, env
+   DB/Redis/secret theo launcher hiện hành do parent cấp
+   (source env file trong shell parent, unset proxy, không ghi
+   secret vào lệnh/file).
+6. Probe không login/ghi, mốc hiệu chuẩn trên 5333 đang sống
+   tại r167: `GET /` **404**, `GET /signalr` **400**,
+   `POST /signalr/negotiate?negotiateVersion=1` không auth
+   **401**, `GET /api/Auth/GetToken` **405** (route tồn tại).
+   Cổng tạm phải khớp 404/400/401/405; refused/500 = FAIL.
+   PASS mới deploy/restart 5333 + live-check Next
+   health/menu/notice; kill cổng tạm theo exact PID đã verify
+   cmdline.
+
+Build API trong slice r167 (trước xóa, tại `839c75502` +
+slice này): gate avail 2484MB + flock trống, lệnh bước 2 với
+SDK 8.0.428 **PASS exit 0, 0 error, 36 warning** (MSB3277/
+CS0108/CS0168/CS8981/NU1902 lịch sử), 24,72s, DLL
+`bin/Release/net8.0/Newtouch.HIS.Base.HOSP.API.dll` 256000
+byte sha256 `7ead721b…9824f`, log build 0 ref cây Web/cổng
+Web; `sln list` 4 project như graph trên. Lần đầu dùng nhầm
+`~/.dotnet` SDK 6.0.428 đỏ NETSDK1045 trong 1,23s — đã sửa
+proof plan sang `~/workspace/dotnet8/dotnet`. Không
+deploy/restart 5333 (probe sau build vẫn 404), không run cổng
+tạm trong slice (env/secret parent cấp khi hậu-xóa). Đây là
+proof build tại base chưa xóa; hậu-xóa parent chạy lại đủ
+6 bước mới chốt 461/461.
+
 ## Blocker còn nguyên (dry-run in 4 BLOCKER)
 
-1. Ma trận review-100 chưa 460/461 (còn X-21/X-34) + parent
-   verify (gate xóa; chốt 461/461 sau xóa + verify hậu-xóa).
+1. Ma trận review-100 đã 460/461 tại r167 (chỉ X-34 PARTIAL,
+   gate kích hoạt đã đạt) — còn parent verify trước lệnh xóa;
+   chốt 461/461 sau xóa + verify hậu-xóa.
 2. Next chưa có legacy route `/Login/UALogin` — repoint SSO tile
    sớm sẽ 404.
 3. Freeze test parity-read + `count-inventory.mjs` trước khi xóa
