@@ -1,5 +1,33 @@
 # X-34 — Gói parent-verify sẵn sàng thực thi xóa Web MVC (r169, dot-2972)
 
+## Cập nhật r174 (dot-3012, base `6dac41850`) — G3-db-menu PASS theo phạm vi DB hiện hành
+
+> Ma trận **460/461 mục, vòng 174**, chỉ X-34 PARTIAL, delta 0
+> mục, không tự promote, không xóa MVC, không ghi DB. Quy trình
+> 6 bước: Planning (PENDING `G3-db-menu` còn vì URL production
+> + G-MENU-1..4 trên DB đích) → Review senior tự approve (gate
+> xóa MVC xét DB hiện hành mà việc xóa tác động: 0 dòng chứa
+> `:5233` nên repoint là no-op có chứng minh, không có UPDATE
+> nào để backup/rollback; DB production thật chưa có vẫn bắt
+> buộc đủ G-MENU-1..4 + `@Apply=1` khi go-live, không PASS giả
+> cho production) → Development (evaluator `dbRepointReady:
+> true` + docs + test dot3012) → Testing (SQL read-only slice3
+> + targeted + eslint + evaluator chỉ-đọc) → Review → Publishing
+> (commit local chờ parent; worker không merge/push/xóa MVC).
+>
+> Bằng chứng r174 (2026-12-28, SELECT/dry-run, 0 ghi):
+> `x34-repoint-verify.sql` **8/8 target `remaining_5233 = 0`**;
+> dry-run `@Apply=0` base 7 target + union 3 target đều
+> `rows_to_change = 0`, 2 rollback no-op, backup table absent
+> cả 2 DB, snapshot trước/sau khớp từng số. KEEP nguyên
+> (`API.Manage`, `HIS.BaseAPI`, `His.NextJS`, `HIS.SSO` zt=1;
+> `newtouch.base.web`=1; BASE=13; shortcut=13).
+>
+> **Verdict vẫn NOT_READY — chưa được xóa.** `G3-db-menu` PASS;
+> còn `G1-freeze`, `G2-api-baseline` PENDING và drift `G0-dry-run`
+> tại base (slice freeze/integration đóng). READY chỉ khi mọi
+> gate PASS; xóa + verify hậu-xóa PASS mới chốt 461/461 mục.
+
 ## Cập nhật r173 (dot-3004, base `56b6f4ed8`) — trạng thái này thắng các mục cũ bên dưới
 
 > Ma trận **460/461 mục, vòng 173**, chỉ X-34 PARTIAL, delta 0

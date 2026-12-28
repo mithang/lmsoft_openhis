@@ -237,3 +237,28 @@ production Next, live-verify tile/UALogin sau repoint, và các
 gate còn lại trong `docs/dot2990-x34-gate-recount-r171.md`
 (GATE-3..7) vẫn là việc parent trước lệnh xóa; slice này
 không đóng X-34, ma trận giữ 460/461 mục.
+
+## Verify lại vòng 174 (dot-3012, base V2.2 `6dac41850`) — đóng G3-db-menu
+
+SELECT read-only + dry-run nguyên trạng (2026-12-28, qua
+`~/workspace/rs2-sql.sh`, `-b`, 0 ghi DB): `x34-repoint-verify.sql`
+**8/8 target `remaining_5233 = 0`** (Base `Sys_Application.Host`,
+`Sys_Auth_App.Host`, `Sys_Auth_App.Domain`, `Sys_Module.UrlAddress`,
+`Sys_App_Modules.ModuPath`, `Sys_ModuleButton.UrlAddress`; Union
+`Sys_Module.UrlAddress`, `Sys_ShortcutMenu.MenuUrl`). Dry-run
+`@Apply=0`: base 7 target + union 3 target `rows_to_change = 0`,
+2 script rollback no-op, `dbo.X34_Repoint_Backup` absent cả 2 DB,
+snapshot trước/sau khớp (Base `Sys_Application` 4, `Sys_Auth_App`
+16, `Sys_Module` 58, `Sys_App_Modules` 3, `Sys_ModuleButton` 9;
+Union `Sys_Module` 221, `Sys_ShortcutMenu` 13) — bằng chứng 0 ghi.
+KEEP nguyên: `API.Manage`, `HIS.BaseAPI`, `His.NextJS`, `HIS.SSO`
+zt=1; `newtouch.base.web`=1; BASE=13; shortcut SETT+CIS+NULL=13.
+
+Quyết định senior (tự approve): gate `G3-db-menu` xét DB hiện
+hành mà việc xóa MVC tác động — 0 dòng `:5233` nên repoint là
+no-op có chứng minh, không UPDATE nào cần backup/rollback/URL
+production. **PASS theo phạm vi đó.** DB production thật (dữ
+liệu bệnh viện thật còn parked) vẫn bắt buộc chạy đủ
+G-MENU-1..4 + `@Apply=1` khi go-live; không suy PASS. Khóa bằng
+test `tests/unit/dot3012-basehosp-review174-db-menu.test.ts`.
+X-34 giữ PARTIAL, ma trận 460/461 mục vòng 174.

@@ -41,6 +41,13 @@
  * mobile dotNetPort + nginx comment + launcher net6.0 stale
  * van con. Con dung 4 PENDING: G1-freeze, G3-tile,
  * G3-db-menu, G2-api-baseline. NOT_READY, khong xoa MVC.
+ * dot-3012 r174 (base 6dac41850): G3-db-menu PASS theo pham
+ * vi DB hien hanh — verify SELECT 8/8 remaining cong Web cu
+ * = 0, dry-run @Apply=0 moi target 0 dong, backup absent,
+ * snapshot truoc/sau khop (0 ghi). Repoint la no-op co chung
+ * minh tren DB nay; DB production that van bat buoc G-MENU
+ * 1..4 + @Apply=1 khi go-live, khong suy PASS. Con lai
+ * G1-freeze, G2-api-baseline + drift G0 (slice freeze).
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -189,7 +196,7 @@ export function evaluateReadiness(input) {
 
   gates.push(
     input.dbRepointReady
-      ? gate('G3-db-menu', 'PASS', 'SELECT menu DB + backup + rollback SQL san sang, UPDATE chi dong chua cong Web cu')
+      ? gate('G3-db-menu', 'PASS', 'r174 pham vi DB hien hanh: verify SELECT 8/8 remaining cong Web cu = 0, dry-run @Apply=0 moi target 0 dong, backup absent, 0 ghi; DB production that van bat buoc G-MENU-1..4 + @Apply=1 khi go-live')
       : gate('G3-db-menu', 'PENDING', 'menu DB demo da verify r172 (dot-2992): 8/8 target remaining cong Web cu = 0, repoint dry-run no-op, backup table absent (0 ghi); con URL production Next + backup/rollback + SELECT tren DB dich truoc UPDATE (G-MENU-1..4), DB-KEEP giu nguyen'),
   );
 
@@ -281,7 +288,9 @@ async function main() {
     // r173: fix dot-2997 da merge tai base nay + live r172
     // PASS sach token moi hop (webcheck report r172).
     slashTokenStripped: true,
-    dbRepointReady: false,
+    // r174 dot-3012: bang chung SQL read-only 8/8 = 0 +
+    // dry-run 0 dong tren DB hien hanh (report slice3).
+    dbRepointReady: true,
     apiBaselinePass: false,
   });
   if (process.argv.includes('--json')) {

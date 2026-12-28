@@ -71,6 +71,18 @@
 > xóa MVC; READY chỉ khi mọi gate PASS, xóa + verify hậu-xóa
 > mới chốt 461/461 mục.
 
+## Đính chính r174 (dot-3012, base `6dac41850`, 460/461 mục vòng 174)
+
+> Trạng thái này thắng đính chính r173 về `G3-db-menu`:
+> **PASS theo phạm vi DB hiện hành** — verify SELECT 8/8
+> `remaining_5233 = 0`, dry-run `@Apply=0` mọi target 0 dòng,
+> backup absent, snapshot trước/sau khớp (0 ghi DB). Repoint
+> trên DB này là no-op có chứng minh; DB production thật vẫn
+> bắt buộc G-MENU-1..4 + `@Apply=1` khi go-live, không suy
+> PASS cho production. Verdict evaluator vẫn **NOT_READY**
+> (`G1-freeze`, `G2-api-baseline` PENDING + drift G0 tại base
+> thuộc slice freeze/integration); không tự promote/xóa MVC.
+
 ## Đính chính r173 (dot-3004, base `56b6f4ed8`, 460/461 mục vòng 173)
 
 > Trạng thái này thắng đính chính r172 khi mâu thuẫn. Các slice
