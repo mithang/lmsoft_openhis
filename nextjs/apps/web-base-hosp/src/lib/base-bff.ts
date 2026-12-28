@@ -65,7 +65,10 @@ import {
   validatePharmacyWindowRead,
   validatePharmacyWindowSubmit,
 } from './pharmacy-window';
-import { validateMedicineSupplierSubmit } from './medicine-supplier-submit';
+import {
+  validateMedicineSupplierRead,
+  validateMedicineSupplierSubmit,
+} from './medicine-supplier-submit';
 import {
   validateRehabChargeClassificationList,
   validateRehabChargeClassificationRead,
@@ -2808,6 +2811,22 @@ async function dispatchInner(
     // đầu chữ nhưng API không Require — gọi thẳng /api/base tạo
     // xt_ypgys mồ côi/xóa tên mã cũ/zt lạ thành 0 lặng lẽ. Ép
     // required + Bz/px/zt/khóa phía server.
+    // dot-3052 pilot live vòng 41: đọc lưới/form nhà cung cấp
+    // thuốc khóa/keyword/page-rows fail-closed phía BFF, không
+    // để keyValue rác lọt upstream thành 502.
+    if (
+      action === 'MedicineSupplier_GetGridJson' ||
+      action === 'MedicineSupplier_GetFormJson'
+    ) {
+      const invalid = validateMedicineSupplierRead(action, payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
     if (action === 'MedicineSupplier_SubmitForm') {
       const invalid = validateMedicineSupplierSubmit(payload);
       if (invalid) {
