@@ -25,8 +25,8 @@ này thì FAIL có chủ đích. Số trong bảng gồm chính lock test dot-25
 
 | Khóa đếm | Số | Cách đếm |
 |---|---:|---|
-| `unit-files` | 746 | `tests/unit/*.test.ts` (vitest include duy nhất) |
-| `unit-test-decls` | 4897 | dòng `it(`/`test(` (gồm `.each` chưa nhân hệ số) |
+| `unit-files` | 752 | `tests/unit/*.test.ts` (vitest include duy nhất) |
+| `unit-test-decls` | 4937 | dòng `it(`/`test(` (gồm `.each` chưa nhân hệ số) |
 | `e2e-spec-files` | 7 | `tests/e2e/*.spec.ts` |
 | `e2e-test-decls` | 58 | dòng `test(` trong spec |
 | `e2e-support-files` | 7 | 4 global-setup + 3 playwright config phụ |
@@ -41,7 +41,7 @@ thật; slice này chưa chạy full (xem residual).
 
 | Khóa họ | Số | Phạm vi |
 |---|---:|---|
-| `family-review-parity` | 494 | tên chứa `reviewNN`: parity từng họ màn hình/action qua các vòng review-100 |
+| `family-review-parity` | 500 | tên chứa `reviewNN`: parity từng họ màn hình/action qua các vòng review-100 |
 | `family-domain-early` | 108 | nghiệp vụ/danh mục/form/label/audit đợt đầu (thuốc, khoa, nhân viên, phí…) |
 | `family-partial-fix` | 71 | `partial-fixNN`: sửa PARTIAL từng mục ma trận |
 | `family-cross-cutting` | 39 | session/SSO/CSRF/culture/a11y/health/config/static/inventory/BFF-guard… |
@@ -49,7 +49,7 @@ thật; slice này chưa chạy full (xem residual).
 | `family-typed-schema` | 15 | typed-row/schema/shape/ack fail-closed |
 | `family-inventory-lock` | 1 | chính lock test dot-2548 này |
 
-Tổng 7 họ = 746 = `unit-files` (lock test assert).
+Tổng 7 họ = 752 = `unit-files` (lock test assert).
 
 ### E2E (Playwright Firefox, staging 127.0.0.1:3533, workers=1)
 
@@ -493,8 +493,8 @@ X-34 giữ PARTIAL.
 
 Counts tại base trước slice: **733 unit file / 4811 decl** khớp
 filesystem (parent fix r168 `d9e31c2a5` đã đúng); thêm test dot2971
-(4 decl, họ review-parity) nên bảng trên cập nhật 746 / 4897 /
-family-review-parity 494. E2E/fixture không đổi (7 spec / 58 decl /
+(4 decl, họ review-parity) nên bảng trên cập nhật 752 / 4937 /
+family-review-parity 500. E2E/fixture không đổi (7 spec / 58 decl /
 7 support / 4 fixture, lock dot2548 assert).
 
 Freeze: **manifest LỆCH tại base** — manifest đóng băng 152 entry
