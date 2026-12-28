@@ -42,7 +42,9 @@ const MRMS_NEXT_URL = nextUrl('NEXT_PUBLIC_MRMS_NEXT_URL', 'http://127.0.0.1:353
 const OR_NEXT_URL = nextUrl('NEXT_PUBLIC_OR_NEXT_URL', 'http://127.0.0.1:3531');
 const BASE_HOSP_NEXT_URL = nextUrl('NEXT_PUBLIC_BASE_HOSP_NEXT_URL', 'http://127.0.0.1:3533');
 const BASE_WEB_NEXT_URL = nextUrl('NEXT_PUBLIC_BASE_WEB_NEXT_URL', 'http://127.0.0.1:3538');
-const PORTALS: { appId: string; name: string; desc: string; dotnetUrl: string; nextUrl?: string }[] = [
+// dotnetUrl optional: portal đã repoint hẳn sang Next (Base HOSP, dot-2975)
+// không còn bản gốc để probe/mở — Web MVC cũ sẽ bị xóa (X-34).
+const PORTALS: { appId: string; name: string; desc: string; dotnetUrl?: string; nextUrl?: string }[] = [
   { appId: 'His.SSO', name: 'SSO — Cổng đăng nhập tập trung', desc: 'Chính cổng này (bản cổng mới, song song bản gốc).', dotnetUrl: 'http://127.0.0.1:5208/Login/Index', nextUrl: `${SSO_NEXT_URL}/login` },
   { appId: 'MRQC', name: 'MRQC — Kiểm soát chất lượng hồ sơ', desc: 'Cổng kiểm soát chất lượng hồ sơ bản cổng mới.', dotnetUrl: 'http://127.0.0.1:5220/Login/Index', nextUrl: `${MRQC_NEXT_URL}/login` },
   { appId: 'SETT', name: 'Sett — Kế toán viện phí', desc: 'Cổng kế toán viện phí bản cổng mới.', dotnetUrl: 'http://127.0.0.1:5221/Login/Index', nextUrl: `${SETT_NEXT_URL}/login` },
@@ -52,7 +54,7 @@ const PORTALS: { appId: string; name: string; desc: string; dotnetUrl: string; n
   { appId: 'EMR', name: 'EMR — Bệnh án điện tử', desc: 'Cổng bệnh án điện tử bản cổng mới.', dotnetUrl: 'http://127.0.0.1:5235/Login/Index', nextUrl: `${EMR_NEXT_URL}/login` },
   { appId: 'MR', name: 'MRMS — Quản lý hồ sơ', desc: 'Cổng quản lý hồ sơ bản cổng mới.', dotnetUrl: 'http://127.0.0.1:5232/Login/Index', nextUrl: `${MRMS_NEXT_URL}/login` },
   { appId: 'OR', name: 'OR — Phòng mổ', desc: 'Cổng phòng mổ bản cổng mới.', dotnetUrl: 'http://127.0.0.1:5231/Login/Index', nextUrl: `${OR_NEXT_URL}/login` },
-  { appId: 'HOSP', name: 'Base HOSP — Quản trị nền tảng', desc: 'Cổng quản trị nền tảng bản cổng mới.', dotnetUrl: 'http://127.0.0.1:5233/Login/Index', nextUrl: `${BASE_HOSP_NEXT_URL}/login` },
+  { appId: 'HOSP', name: 'Base HOSP — Quản trị nền tảng', desc: 'Cổng quản trị nền tảng bản cổng mới.', nextUrl: `${BASE_HOSP_NEXT_URL}/login` },
   { appId: 'BASE', name: 'Base Web — Quản trị cơ sở', desc: 'Cổng quản trị cơ sở bản cổng mới.', dotnetUrl: 'http://127.0.0.1:5238/Login/Index', nextUrl: `${BASE_WEB_NEXT_URL}/login` },
 ];
 
@@ -81,7 +83,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     getSysUserPage(operator, 1, 1),
     getMenuList(operator),
     getRegAppList(operator),
-    Promise.all(PORTALS.map(async (p) => { const [dotnet, next] = await Promise.all([probeUrl(p.dotnetUrl), p.nextUrl ? probeUrl(p.nextUrl) : Promise.resolve(null)]); return { appId: p.appId, dotnet, next }; })),
+    Promise.all(PORTALS.map(async (p) => { const [dotnet, next] = await Promise.all([p.dotnetUrl ? probeUrl(p.dotnetUrl) : Promise.resolve(null), p.nextUrl ? probeUrl(p.nextUrl) : Promise.resolve(null)]); return { appId: p.appId, dotnet, next }; })),
   ]);
 
   const drugs = drugRes.status === 'fulfilled' ? drugRes.value : null;
@@ -136,8 +138,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                     <p className="font-medium text-slate-900">{p.name}</p>
                     <p className="text-sm text-slate-600">{p.desc}</p>
                     <p className="mt-1 text-xs text-slate-500" data-testid={`portal-status-${p.appId}`}>
-                      Bản gốc: {probe ? `${probe.dotnet.ok ? 'đang chạy' : 'không phản hồi'} (${probe.dotnet.status})` : 'chưa kiểm tra'}
-                      {p.nextUrl ? ` · Bản cổng mới: ${probe?.next ? `${probe.next.ok ? 'đang chạy' : 'không phản hồi'} (${probe.next.status})` : 'chưa kiểm tra'}` : ''}
+                      {p.dotnetUrl ? `Bản gốc: ${probe?.dotnet ? `${probe.dotnet.ok ? 'đang chạy' : 'không phản hồi'} (${probe.dotnet.status})` : 'chưa kiểm tra'} · ` : ''}
+                      {p.nextUrl ? `Bản cổng mới: ${probe?.next ? `${probe.next.ok ? 'đang chạy' : 'không phản hồi'} (${probe.next.status})` : 'chưa kiểm tra'}` : ''}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -146,9 +148,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                         Mở bản cổng mới
                       </a>
                     ) : null}
-                    <a href={p.dotnetUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100">
-                      Mở bản gốc
-                    </a>
+                    {p.dotnetUrl ? (
+                      <a href={p.dotnetUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100">
+                        Mở bản gốc
+                      </a>
+                    ) : null}
                   </div>
                 </li>
               );
