@@ -1,6 +1,7 @@
-# X-34 — Deletion inventory Web MVC HOSP.Web (verify r166, dot-2947)
+# X-34 — Deletion inventory Web MVC HOSP.Web (verify r167, dot-2954)
 
-> Base V2.2 `cb6fb5c79` (r165 tại `4144ac0a8`, dot-2936;
+> Base V2.2 `839c75502`, ma trận **460/461 mục** chỉ còn X-34
+> (r166 tại `cb6fb5c79`, dot-2947; r165 tại `4144ac0a8`, dot-2936;
 > r164 tại `92bb3d169`, dot-2929).
 > **KHÔNG xóa gì trong slice này.** Xóa thật
 > chỉ parent thực thi khi ma trận hiệu dụng 461/461 + parent verify
@@ -218,10 +219,52 @@ rollback → xóa 309 file + 7 ref, giữ API/AppId/Next → verify
 hậu-xóa build/probe/grep → ZZFAKE=0 + rollback), xong mới
 chốt 461/461. Worker không tự xóa, X-34 giữ PARTIAL.
 
+## Verify r167 tại `839c75502` — từng entry DELETE (dot-2954)
+
+Quy trình 6 bước: Planning (đọc inventory/freeze manifest/
+dry-run hiện có, đối chiếu từng path DELETE với filesystem/
+git thật tại base mới) → Review (senior tự approve: khóa
+size/count/risk từng entry vào dry-run EXPECTED + test
+dot2954; không xóa file MVC thật, không sửa launcher/
+compose/setup runtime trong slice) → Development (dry-run
+thêm 19 số chốt r167 + sửa detail plan setup/DOCKER/sln/
+compose/sync-assets + mục này) → Testing (dry-run `--check`
+exit 0 drift/missing 0; targeted vitest + eslint) → Review
+(số đối chiếu filesystem thật, không sửa EXPECTED cho khớp
+nếu chưa giải thích được lệch) → Publishing (commit local
+chờ parent; không merge/push/xóa MVC/deploy/login/build).
+X-34 giữ PARTIAL, không tự promote; gate xóa 460/461 đã tới,
+chỉ parent thực thi lệnh xóa + verify hậu-xóa mới chốt
+461/461.
+
+8 entry DELETE, tất cả path tồn tại, thuộc Web MVC hoặc ref
+chỉ trỏ Web MVC, API/Infra/Next src dùng DELETE target nào:
+**0** (`deleteTargetsApiNextRefs=0`, cùng apiClosureWebRefs=0,
+nextSrc code literal=0, ref sống chưa phân loại=0):
+
+| # | Entry DELETE | Size/count thật | Rủi ro khi xóa |
+|---|---|---|---|
+| 1 | Cây `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/` | 309 file, **2.218.834 byte**; Views 132/Areas 74/Controllers 52/wwwroot 37/Shims 5/Hubs 2/Helpers 2/Configs 1/Models 1/root 3 (csproj net6.0/Program.cs UseUrls 5233/appsettings.json); .cshtml 184, .cs 84, .js 15, ảnh 19, .css 3 | 134 parity-read + count-inventory ENOENT nếu chưa freeze; mất gốc đối chiếu; NoticeHub Web trùng tên hub API 5333 (giữ) |
+| 2 | `Newtouch.HIS.Base.sln` entry Web | GUID nhắc **5 dòng**, xóa 6 dòng (Project+EndProject+4 platform); sln 40 dòng/2.653 byte, giữ 3 project Infra/Base.Web/HOSP.API | Sót 1 dòng GUID là sln build lỗi project không tồn tại |
+| 3 | `docker-compose.yml` service `basehosp` | Block **24 dòng** (359–382 gồm dòng trống cuối); `basehosp` nhắc 2 lần đều trong block, **0 depends_on** trỏ tới; giữ `hospapi` 5333 ngay sau | Xóa nhầm hospapi là mất API Next đang gọi; profile `all` 20 -> 19 service |
+| 4 | `run-base-hosp.sh` nguyên file | 14 dòng, 976 byte; cd cây Web, chạy DLL net6.0 cổng 5233 | Cron/watchdog ngoài repo còn gọi sẽ lỗi — parent rà lịch ngoài repo |
+| 5 | `run-hosp-stg.sh` nguyên file | 29 dòng, 1.859 byte; staging worktree/cổng 15233, DLL Web net6.0 (2 launcher cộng 43 dòng/2.835 byte) | Như trên; ref trong repo chỉ docs/report/test lịch sử, 0 code sống |
+| 6 | `setup.sh` cổng 5233 | **2 dòng** chứa 5233 (ALL_PORTS 26 cổng dòng 76 + mô tả dòng 316); **phát hiện mới: đếm `23 apps` còn 5 lần** phải thành 22 apps | Giữ 5233 thì setup chờ cổng không còn service; giữ 23 apps là tài liệu/log vận hành sai |
+| 7 | `scripts/redesign/sync-assets.sh` 2 dòng | 2 dòng (24, 114) trong 2 mảng APPS/PORTAL_CSS_APPS, mỗi mảng **10 -> 9** entry | Script chạy lại chỉ SKIP thừa (cả 2 vòng lặp có guard `[ -d ]`), không lỗi — gỡ để danh sách sạch |
+| 8 | `DOCKER-SETUP.md` dòng `basehosp` | **1 dòng** basehosp (119, tách thành chỉ hospapi); **phát hiện mới: đếm `23 app` còn 8 lần** (gồm 19/23 UseUrls, 20 profile all) phải thành 22 app/18/22/19 | Tài liệu vận hành sai cổng/service/số app |
+
+Kết luận r167: 8/8 entry DELETE xác minh chi tiết, không
+entry nào là của API/Next, không ref sống mới; phần plan cũ
+thiếu duy nhất là đếm 23 app trong setup/DOCKER (đã bổ sung
+vào detail plan + khóa test). Freeze manifest 152 entry vẫn
+khớp, drift 0. Blocker còn lại là việc parent: freeze thật,
+legacy route/URL production, repoint SSO/menu DB, rà lịch
+ngoài repo, rồi mới xóa + verify hậu-xóa.
+
 ## Blocker còn nguyên (dry-run in 4 BLOCKER)
 
-1. Ma trận review-100 chưa 460/461 (còn X-21/X-34) + parent
-   verify (gate xóa; chốt 461/461 sau xóa + verify hậu-xóa).
+1. Ma trận review-100 đã 460/461 (chỉ còn X-34) — parent
+   verify trước lệnh xóa; chốt 461/461 sau xóa + verify hậu-xóa.
 2. Next chưa có legacy route `/Login/UALogin` — repoint SSO tile
    sớm sẽ 404.
 3. Freeze test parity-read + `count-inventory.mjs` trước khi xóa
