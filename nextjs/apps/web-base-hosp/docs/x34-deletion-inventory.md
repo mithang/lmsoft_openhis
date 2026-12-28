@@ -11,6 +11,32 @@
 > manifest đóng băng `docs/x34-freeze-manifest.json`, chi tiết lịch
 > sử r159–r163 trong `docs/test-deploy-matrix.md`.
 
+## Đính chính r169 (dot-2969) — freeze 153, dry-run xanh trở lại
+
+Tại base V2.2 `d9e31c2a5` dry-run `--check` đỏ (exit 1) với
+5 dòng drift, làm đỏ 3 mục test dot2961. Chẩn đoán: **kỳ vọng
+stale, không phải drift nguy hiểm** — slice anh em dot-2962
+(merge `b9b3ee819`, sau dot-2961 `99fa0622a`) thêm test
+`dot2962-basehosp-review168-ualogin-login-blocker.test.ts`
+nhắc tên cây Web đúng 1 lần trong comment header, không đọc
+file gốc nào (comment-only, không vỡ khi xóa MVC). Số thật
+hiện tại, thay cho mọi số freeze 152/18 ở các mục lịch sử
+dưới đây: **153 = 134 parity-read** (base-hosp 95/base-web
+37/pds 2; direct 13/indirect 121; 78 subpath, literal
+missing 0) **+ 19 comment-only**; `freezeTestsBaseHosp=114`;
+manifest 153 entry (thêm entry comment-only dot2962), sha256
+canonical
+`514d543af761d05853accda257cd0c269832dc8fffd78fab315ede722d90383c`,
+trường `base` giữ `986cb168e` là mốc đóng băng gốc. EXPECTED
++ manifest + chuỗi FREEZE hiện hành trong script đã cập nhật
+cùng lúc; dry-run `--check` exit 0, drift/missing rỗng,
+KEEP/FREEZE missing 0. **KHÔNG xóa gì**; X-34 giữ PARTIAL,
+không tự promote, ma trận 460/461 mục, còn 1 PARTIAL X-34,
+vòng 169, delta 0 mục. Lock test lịch sử chốt cứng 152/18/113
+(dot2903/2910/2918/2929/2936/2947/2955/2956/2958/2965) đã
+stale từ merge dot2962 — parent/slice sở hữu các file đó cập
+nhật kỳ vọng 153/19/114, slice này không sửa ngoài phạm vi.
+
 ## Quy trình 6 bước (senior tự approve)
 
 1. **Planning** — kiểm kê lại tại `92bb3d169`: cây project/solution/

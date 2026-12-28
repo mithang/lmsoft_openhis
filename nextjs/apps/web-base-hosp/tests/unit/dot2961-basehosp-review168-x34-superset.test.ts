@@ -22,7 +22,8 @@ import { describe, expect, it } from 'vitest';
  * cho parent; khong merge/push/login/build, HO71 khong
  * dung). X-34 giu PARTIAL, khong tu promote. File nay co y
  * khong chua literal ten cay goc de khong tu tang freeze
- * count 152.
+ * count 152 tai r168; r169 dot-2969 cap nhat ky vong
+ * 153/19 vi slice anh em dot-2962 them 1 comment-only.
  */
 
 const appRoot = join(__dirname, '..', '..');
@@ -191,20 +192,20 @@ describe('dot2961 X-34 superset script + manifest r168', () => {
     expect(inv.blockers.join('\n')).toContain('461/461');
   }, 180_000);
 
-  it('freeze-manifest 152 entry khop script, hash khong doi', () => {
+  it('freeze-manifest 153 entry khop script (r169 dot-2969)', () => {
     const inv = dryRun();
-    expect(manifest.entries).toHaveLength(152);
+    expect(manifest.entries).toHaveLength(153);
     expect(
       manifest.entries.filter((e) => e.cls === 'parity-read'),
     ).toHaveLength(134);
     expect(
       manifest.entries.filter((e) => e.cls === 'comment-only'),
-    ).toHaveLength(18);
+    ).toHaveLength(19);
     expect(script).toContain(manifest.sha256);
-    expect(inv.freezeManifestEntries).toBe(152);
+    expect(inv.freezeManifestEntries).toBe(153);
     expect(inv.freezeManifestMatches).toBe(true);
     expect(inv.freezeParityRead).toBe(134);
-    expect(inv.freezeCommentOnly).toBe(18);
+    expect(inv.freezeCommentOnly).toBe(19);
   }, 180_000);
 
   it('--keep chay duoc (khong bi arg guard chan), in proof 6 buoc', () => {

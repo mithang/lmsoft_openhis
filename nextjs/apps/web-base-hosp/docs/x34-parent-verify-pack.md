@@ -76,21 +76,23 @@ bất kỳ điều nào sau đây đúng:
 verify) là việc parent đóng trước lệnh xóa, không phải lý do
 worker tự xóa hay tự promote.
 
-## Pha 1 — Freeze 152 parity test (trước mọi lệnh xóa)
+## Pha 1 — Freeze 153 parity test (trước mọi lệnh xóa)
 
-Số chốt: **152 = 134 parity-read** (web-base-hosp 95 +
+Số chốt: **153 = 134 parity-read** (web-base-hosp 95 +
 web-base-web 37 + web-pds 2; direct 13 / indirect 121;
-78 subpath, literal missing 0) **+ 18 comment-only**;
-manifest `docs/x34-freeze-manifest.json` 152 entry, base
+78 subpath, literal missing 0) **+ 19 comment-only**;
+manifest `docs/x34-freeze-manifest.json` 153 entry (entry
+comment-only dot2962 thêm r169 dot-2969; xem đính chính
+r169 trong `docs/x34-deletion-inventory.md`), base
 `986cb168e`, sha256 canonical
-`04ec3a5e875bb8dad11041c0570c7523324660711175cc2def6f1b216a5018c6`;
+`514d543af761d05853accda257cd0c269832dc8fffd78fab315ede722d90383c`;
 cộng `scripts/count-inventory.mjs` (1 ref cây Web).
 
 Thứ tự parent làm (commit riêng, trước commit xóa):
 
 1. Theo từng app base-hosp → base-web → pds: mỗi parity-read
    chuyển sang fixture snapshot của file gốc cần assert, hoặc
-   bỏ assert phía gốc giữ assert phía Next; 18 comment-only
+   bỏ assert phía gốc giữ assert phía Next; 19 comment-only
    giữ nguyên. Không sửa EXPECTED/manifest cho khớp nếu chưa
    giải thích được lệch.
 2. `count-inventory.mjs`: đóng băng số đếm/fixture hoặc gỡ
@@ -271,7 +273,7 @@ toàn trong cùng cửa sổ thay đổi.
 | Pha | Bằng chứng phải lưu | Ký/ngày |
 |---|---|---|
 | 0 Gate + dừng | output dry-run `--check/--plan/--checklist`, hash thực thi, S1–S12 rà | |
-| 1 Freeze 152 | 134 file theo app, unit 3 app ENOENT=0 vắng Web, count-inventory | |
+| 1 Freeze 153 | 134 file theo app, unit 3 app ENOENT=0 vắng Web, count-inventory | |
 | 2 API baseline | build API+sln, mã HTTP probe, launcher net8.0, live-check trước | |
 | 3 Repoint | diff SSO/tile/mobile/nginx, SELECT+backup+rollback SQL, SELECT hậu-UPDATE | |
 | 4 Xóa | `git status` trước commit, hash commit xóa, diff sln/docker/setup/sync/docs | |
