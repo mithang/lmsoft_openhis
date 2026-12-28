@@ -1,12 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   FALLBACK_MENU_ITEMS,
   activeMenuItem,
-  displayMenuLabel,
   fetchDynamicMenu,
   pinnedNavItems,
   type DynamicMenuItem,
@@ -57,11 +56,30 @@ import { LogoutButton } from './LogoutButton';
  * tuyệt đối từng mục (mất active ở chi tiết, trùng current khi
  * cha/con cùng đích).
  *
- * dot-3040: nhãn render qua displayMenuLabel (lib) để tên
- * Sys_Module không dấu từ DB ("Menu he thong", "Quan ly vai tro")
- * hiện có dấu đầy đủ kể cả khi state đến từ initialState/SSR;
- * id/href/route không đổi, tên đã có dấu giữ nguyên.
+ * dot-3041 (web-checker mobile 390x844): menu dọc đầy đủ chiếm
+ * toàn màn, nội dung chính dưới fold; banner vàng mục chưa hiển
+ * thị hiện nguyên văn mọi màn. Senior UX tự approve (mẫu admin
+ * console HIS/EMR + GOV.UK header: desktop sidebar cố định,
+ * mobile disclosure thu gọn, nội dung trước — không cuộn ngang,
+ * không cắt nhãn): dưới lg menu THU GỌN mặc định, nút mở/đóng
+ * >=44px có aria-expanded/aria-controls/nhãn tiếng Việt có dấu,
+ * chọn mục xong (đổi pathname) hoặc Escape thì tự đóng; từ lg
+ * nút ẩn và panel luôn hiện như cũ nên desktop không đổi. Không
+ * cần sửa Shell.tsx: thu gọn nằm trọn trong component này.
+ * Banner tách mức độ, không giấu lỗi thật: fallback/empty (không
+ * tải được menu / chưa cấp menu) giữ role=alert nguyên văn, không
+ * ẩn được; authorized một phần (còn mục dùng được, chỉ thiếu cấu
+ * hình vài mục) là thông báo cấu hình — thu thành 1 dòng tóm tắt
+ * role=status + nút Chi tiết xem nguyên văn + nút Ẩn chỉ trong
+ * phiên trình duyệt hiện tại (sessionStorage theo userCode +
+ * nguyên văn thông báo: đổi tài khoản/số mục là hiện lại, phiên
+ * mới hiện lại nếu chưa sửa cấu hình). Người dùng chủ động ẩn
+ * sau khi đã thấy, không tự biến mất lặng.
  */
+
+const MENU_PANEL_ID = 'base-hosp-menu-panel';
+const MENU_NOTICE_DETAIL_ID = 'base-hosp-menu-notice-detail';
+const MENU_NOTICE_DISMISSED_PREFIX = 'base-hosp:menu-notice-dismissed:';
 
 const LOADING_STATE: DynamicMenuState = {
   kind: 'fallback',
@@ -102,11 +120,11 @@ function MenuItems({
                     : 'text-slate-800 hover:bg-teal-50 hover:text-teal-900'
                 }`}
               >
-                {displayMenuLabel(item.label, item.href)}
+                {item.label}
               </Link>
             ) : (
               <p className="px-3 pb-1 pt-3 text-xs font-bold uppercase tracking-wider text-slate-500">
-                {displayMenuLabel(item.label, item.href)}
+                {item.label}
               </p>
             )}
             {item.children.length > 0 ? (
@@ -151,6 +169,62 @@ export function DynamicMenuNav({
   }
   const loading = state === LOADING_STATE;
   const [reloadNonce, setReloadNonce] = useState(0);
+  // dot-3041: mobile thu gọn mặc định; desktop (lg) panel luôn
+  // hiện bằng class nên state này không ảnh hưởng desktop.
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const [noticeDetailOpen, setNoticeDetailOpen] = useState(false);
+  const [dismissedNoticeKey, setDismissedNoticeKey] = useState<string | null>(
+    null,
+  );
+
+  // Chọn mục xong thì đóng menu mobile để nội dung trang mới
+  // hiện ngay đầu màn, không bị menu che như trước.
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
+  // Chỉ authorized một phần mới là thông báo cấu hình thu gọn
+  // được; fallback/empty giữ banner alert nguyên văn (xem đầu file).
+  const hiddenCount = state.unmappedCount + state.orphanCount;
+  const partialNotice =
+    state.kind === 'authorized' && state.message && hiddenCount > 0
+      ? state.message
+      : null;
+  const noticeKey = partialNotice ? `${userCode}\n${partialNotice}` : null;
+  const noticeDismissed =
+    noticeKey !== null && dismissedNoticeKey === noticeKey;
+
+  useEffect(() => {
+    setNoticeDetailOpen(false);
+    if (!noticeKey) return;
+    try {
+      if (
+        window.sessionStorage.getItem(
+          `${MENU_NOTICE_DISMISSED_PREFIX}${noticeKey}`,
+        ) !== null
+      ) {
+        setDismissedNoticeKey(noticeKey);
+      }
+    } catch {
+      // sessionStorage bị chặn (chế độ riêng tư): cứ hiện thông
+      // báo, không giấu lỗi cấu hình.
+    }
+  }, [noticeKey]);
+
+  const dismissNotice = () => {
+    if (!noticeKey) return;
+    setDismissedNoticeKey(noticeKey);
+    try {
+      window.sessionStorage.setItem(
+        `${MENU_NOTICE_DISMISSED_PREFIX}${noticeKey}`,
+        '1',
+      );
+    } catch {
+      // Không lưu được thì chỉ ẩn trong lần mount này; màn sau
+      // hiện lại — vẫn đúng hướng không giấu lỗi.
+    }
+  };
 
   useEffect(() => {
     if (!autoFetch) return;
@@ -181,15 +255,73 @@ export function DynamicMenuNav({
       aria-label="Điều hướng chính Base HOSP"
       aria-busy={loading || undefined}
       className="flex flex-col gap-3 px-2 pb-2"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && mobileOpen) {
+          setMobileOpen(false);
+          // Trả focus về nút mở, không để focus rơi vào panel ẩn.
+          toggleRef.current?.focus();
+        }
+      }}
     >
-      {loading ? (
-        <div aria-hidden="true" className="flex flex-col gap-2 px-1">
-          <div className="his-skeleton h-11 w-full" />
-          <div className="his-skeleton h-11 w-5/6" />
-          <div className="his-skeleton h-11 w-4/6" />
+      {/* dot-3041: nút mở/đóng chỉ có ở mobile; desktop sidebar
+          luôn hiện nên nút ẩn từ lg. */}
+      <button
+        ref={toggleRef}
+        type="button"
+        aria-expanded={mobileOpen}
+        aria-controls={MENU_PANEL_ID}
+        aria-label={mobileOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
+        onClick={() => setMobileOpen((open) => !open)}
+        className="flex min-h-[44px] w-full items-center justify-between rounded-lg px-3 py-2 text-sm font-semibold text-teal-900 hover:bg-teal-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 lg:hidden"
+      >
+        <span>Menu điều hướng</span>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+          className={`h-5 w-5 shrink-0 transition-transform ${mobileOpen ? 'rotate-180' : ''}`}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="m5 7.5 5 5 5-5" />
+        </svg>
+      </button>
+      {partialNotice && !noticeDismissed ? (
+        <div className="mx-1 rounded-md border border-amber-300 bg-amber-50 px-3 text-sm text-amber-900">
+          <div className="flex flex-wrap items-center gap-x-1">
+            <p role="status" className="min-w-0 flex-1 py-2">
+              Có {hiddenCount} mục menu chưa hiển thị được.
+            </p>
+            <button
+              type="button"
+              aria-expanded={noticeDetailOpen}
+              aria-controls={noticeDetailOpen ? MENU_NOTICE_DETAIL_ID : undefined}
+              onClick={() => setNoticeDetailOpen((open) => !open)}
+              className="min-h-[44px] px-2 font-medium underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
+            >
+              Chi tiết
+            </button>
+            <button
+              type="button"
+              aria-label="Ẩn thông báo menu chưa hiển thị trong phiên này"
+              onClick={dismissNotice}
+              className="min-h-[44px] px-2 font-medium underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
+            >
+              Ẩn
+            </button>
+          </div>
+          {noticeDetailOpen ? (
+            <p id={MENU_NOTICE_DETAIL_ID} className="pb-3">
+              {partialNotice} Chọn Ẩn chỉ ẩn thông báo trong phiên làm
+              việc hiện tại; phiên mới sẽ hiện lại nếu cấu hình menu
+              chưa được sửa.
+            </p>
+          ) : null}
         </div>
       ) : null}
-      {state.message ? (
+      {state.message && !partialNotice ? (
         <p
           role={loading ? 'status' : 'alert'}
           className="mx-1 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
@@ -197,16 +329,32 @@ export function DynamicMenuNav({
           {state.message}
         </p>
       ) : null}
-      <MenuItems
-        items={items}
-        activeItem={activeMenuItem(items, pathname)}
-        depth={0}
-      />
-      {showLogoutInFallback && state.kind !== 'authorized' ? (
-        <div className="px-3 py-2">
-          <LogoutButton />
-        </div>
-      ) : null}
+      <div
+        id={MENU_PANEL_ID}
+        className={
+          mobileOpen
+            ? 'flex flex-col gap-3'
+            : 'hidden lg:flex lg:flex-col lg:gap-3'
+        }
+      >
+        {loading ? (
+          <div aria-hidden="true" className="flex flex-col gap-2 px-1">
+            <div className="his-skeleton h-11 w-full" />
+            <div className="his-skeleton h-11 w-5/6" />
+            <div className="his-skeleton h-11 w-4/6" />
+          </div>
+        ) : null}
+        <MenuItems
+          items={items}
+          activeItem={activeMenuItem(items, pathname)}
+          depth={0}
+        />
+        {showLogoutInFallback && state.kind !== 'authorized' ? (
+          <div className="px-3 py-2">
+            <LogoutButton />
+          </div>
+        ) : null}
+      </div>
     </nav>
   );
 }
