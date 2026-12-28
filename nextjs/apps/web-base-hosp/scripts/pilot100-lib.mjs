@@ -294,6 +294,7 @@ export function parseArgs(argv) {
     run: false,
     runGuest: false,
     inventory: false,
+    matrix: false,
     storageState: null,
     baseUrl: 'http://127.0.0.1:3533',
     out: null,
@@ -306,6 +307,7 @@ export function parseArgs(argv) {
     else if (a === '--run') out.run = true;
     else if (a === '--run-guest') out.runGuest = true;
     else if (a === '--inventory') out.inventory = true;
+    else if (a === '--matrix') out.matrix = true;
     else if (a === '--round') out.round = Number(argv[++i]);
     else if (a === '--storage-state') out.storageState = argv[++i] ?? null;
     else if (a === '--base-url') out.baseUrl = argv[++i] ?? out.baseUrl;
@@ -327,4 +329,221 @@ export function validateArgs(args) {
     return 'vòng có phiên bắt buộc --storage-state (harness không tự đăng nhập)';
   }
   return null;
+}
+
+/**
+ * Ma trận phân bổ pilot 100 vòng (dot-3045, slice3): phân bổ xác định
+ * (deterministic) toàn bộ bề mặt thật — 69 trang, 41 tuyến BFF, 271
+ * action allowlist của 53 controller — vào vòng 1–90 (phủ chính, mỗi
+ * mục đúng một vòng) và vòng 91–100 hồi quy chéo chạm lại toàn bộ.
+ * Controller chưa khai họ hoặc mục chưa phân bổ là lỗi fail-closed
+ * trong coverageReport, không tự bỏ qua. Không đăng nhập, không mạng,
+ * không POST: đây là kế hoạch chạy, vòng thật do web-checker thực thi.
+ */
+export const CONTROLLER_FAMILY = {
+  // Tổ chức và phân quyền (11)
+  Application: 'to-chuc-phan-quyen', Department: 'to-chuc-phan-quyen',
+  Duty: 'to-chuc-phan-quyen', Module: 'to-chuc-phan-quyen',
+  ModuleButton: 'to-chuc-phan-quyen', Organize: 'to-chuc-phan-quyen',
+  Project: 'to-chuc-phan-quyen', Role: 'to-chuc-phan-quyen',
+  RoleAuthorize: 'to-chuc-phan-quyen', Staff: 'to-chuc-phan-quyen',
+  User: 'to-chuc-phan-quyen',
+  // Dữ liệu cơ bản và dược (18)
+  AntibioticType: 'du-lieu-co-ban-duoc', Combination: 'du-lieu-co-ban-duoc',
+  ItemsData: 'du-lieu-co-ban-duoc', ItemsType: 'du-lieu-co-ban-duoc',
+  MedicineSupplier: 'du-lieu-co-ban-duoc', PharmacyDepartment: 'du-lieu-co-ban-duoc',
+  PharmacyWindow: 'du-lieu-co-ban-duoc', SysDiagnosis: 'du-lieu-co-ban-duoc',
+  SysMedicine: 'du-lieu-co-ban-duoc', SysMedicineClassification: 'du-lieu-co-ban-duoc',
+  SysMedicineElectronicPrescription: 'du-lieu-co-ban-duoc',
+  SysMedicineFormulation: 'du-lieu-co-ban-duoc',
+  SysMedicineStorageIOMode: 'du-lieu-co-ban-duoc', SysMedicineUnit: 'du-lieu-co-ban-duoc',
+  SysMedicineUsage: 'du-lieu-co-ban-duoc', SysNation: 'du-lieu-co-ban-duoc',
+  SysNationality: 'du-lieu-co-ban-duoc', SysTCMSyndrome: 'du-lieu-co-ban-duoc',
+  // Thanh toán/BHYT, phục hồi, sản phẩm, từ điển (19)
+  ChargeCategory: 'thanh-toan-phuc-hoi', GzybBaseInfo: 'thanh-toan-phuc-hoi',
+  ProductCrkfs: 'thanh-toan-phuc-hoi', ProductType: 'thanh-toan-phuc-hoi',
+  ProductUnit: 'thanh-toan-phuc-hoi', RehabChargeClassification: 'thanh-toan-phuc-hoi',
+  RehabChargeItem: 'thanh-toan-phuc-hoi', RehabChargeItemComparison: 'thanh-toan-phuc-hoi',
+  SysAgriInsuranceChargeCategory: 'thanh-toan-phuc-hoi',
+  SysChargeCategoryTypeRelation: 'thanh-toan-phuc-hoi',
+  SysChargeClassification: 'thanh-toan-phuc-hoi', SysChargeItem: 'thanh-toan-phuc-hoi',
+  SysMedicalOrderFrequency: 'thanh-toan-phuc-hoi',
+  SysMedicalRecordChargeCategory: 'thanh-toan-phuc-hoi',
+  SysMedicineAuthority: 'thanh-toan-phuc-hoi',
+  SysMedicineAuthorityRelation: 'thanh-toan-phuc-hoi',
+  SysWardBed: 'thanh-toan-phuc-hoi', SysWardRoom: 'thanh-toan-phuc-hoi',
+  Ward: 'thanh-toan-phuc-hoi',
+  // Hệ thống và thông báo (5)
+  CommonLibrary: 'he-thong-thong-bao', Consult: 'he-thong-thong-bao',
+  Registor: 'he-thong-thong-bao', ReportManagement: 'he-thong-thong-bao',
+  SysGlobalConfig: 'he-thong-thong-bao',
+};
+
+/** Họ chính của một trang theo tiền tố; '/' và trang đơn lẻ vào phiên. */
+export function pageFamily(route) {
+  if (route.startsWith('/to-chuc')) return 'to-chuc-phan-quyen';
+  if (route.startsWith('/du-lieu-co-ban')) return 'du-lieu-co-ban-duoc';
+  if (/^\/(thanh-toan|phuc-hoi|san-pham|tu-dien)/.test(route)) return 'thanh-toan-phuc-hoi';
+  if (route.startsWith('/he-thong')) return 'he-thong-thong-bao';
+  return 'phien-khung'; // /, login, chon-co-so, doi-mat-khau, thong-bao, gioi-thieu, forbidden
+}
+
+/** Họ chính của tuyến BFF; /api/base dùng chung mọi họ, gán phiên làm chính. */
+export function bffFamily(route) {
+  if (/^\/api\/(nguoi-dung|to-chuc|applications)/.test(route)) return 'to-chuc-phan-quyen';
+  if (/^\/api\/(danh-muc|drug-|hosp\/suppliers)/.test(route)) return 'du-lieu-co-ban-duoc';
+  if (/^\/api\/(noi-tru|print|tu-dien|visit-num)/.test(route)) return 'thanh-toan-phuc-hoi';
+  if (/^\/api\/(hosp\/notice|thong-bao)/.test(route)) return 'he-thong-thong-bao';
+  return 'phien-khung'; // auth, base, co-so, connection-status, doi-mat-khau, health, legacy-redirect, menu
+}
+
+/** Chia mảng đã sắp xếp thành n phần liên tục cân bằng (chênh tối đa 1). */
+export function chunkBalanced(items, n) {
+  const out = Array.from({ length: n }, () => []);
+  const base = Math.floor(items.length / n);
+  const extra = items.length % n;
+  let i = 0;
+  for (let r = 0; r < n; r += 1) {
+    const size = base + (r < extra ? 1 : 0);
+    out[r] = items.slice(i, i + size);
+    i += size;
+  }
+  return out;
+}
+
+const PRIMARY_PERSONA = {
+  'phien-khung': 'P1', 'to-chuc-phan-quyen': 'P1', 'du-lieu-co-ban-duoc': 'P2',
+  'thanh-toan-phuc-hoi': 'P3', 'he-thong-thong-bao': 'P1', 'hoi-quy-cheo': 'P1',
+};
+
+/**
+ * Dựng ma trận 100 vòng từ kiểm kê thật. Vòng 1–90 phủ chính mỗi
+ * trang/action/controller/tuyến BFF đúng một lần theo họ; vòng
+ * 91–100 hồi quy chạm lại toàn bộ trang+action theo lát cắt thứ 10,
+ * vòng 100 thêm quét khách P6 + kiểm chứng không còn ZZFAKE.
+ * Persona: họ chính; vòng chia hết cho 5 là P5 âm tính (ghi phải bị
+ * chặn); vòng 1 và 9 khách P6 theo kịch bản đã duyệt dot-3034.
+ */
+export function buildPilotMatrix(inventory) {
+  const readSet = new Set(inventory.readActions);
+  const rounds = [];
+  for (const band of ROUND_BANDS.slice(0, 5)) {
+    const n = band.to - band.from + 1;
+    const pages = inventory.pages.filter((p) => pageFamily(p) === band.family).sort();
+    const bff = inventory.bffRoutes.filter((r) => bffFamily(r) === band.family).sort();
+    const controllers = Object.keys(inventory.controllers)
+      .filter((c) => CONTROLLER_FAMILY[c] === band.family).sort();
+    const actions = [...inventory.readActions, ...inventory.writeActions]
+      .filter((a) => CONTROLLER_FAMILY[a.split('_')[0]] === band.family).sort();
+    const pageChunks = chunkBalanced(pages, n);
+    const bffChunks = chunkBalanced(bff, n);
+    const actionChunks = chunkBalanced(actions, n);
+    // Căn trang phân bổ với kịch bản đã duyệt (vòng 1-20): trang của
+    // kịch bản phải thuộc đúng vòng đó, hoán đổi 1-1 để vẫn phủ kín
+    // mỗi trang đúng một vòng chính.
+    for (let i = 0; i < n; i += 1) {
+      const scenario = scenarioForRound(band.from + i);
+      for (const route of scenario?.routes ?? []) {
+        if (pageChunks[i].includes(route)) continue;
+        const j = pageChunks.findIndex((chunk) => chunk.includes(route));
+        if (j < 0) continue; // trang họ khác: kịch bản vẫn chạy, phủ chính ở họ của nó
+        // Không lấy trang đã căn cho kịch bản vòng trước (vd '/' vòng 2).
+        if ((scenarioForRound(band.from + j)?.routes ?? []).includes(route)) continue;
+        const swapAt = pageChunks[i].findIndex(
+          (r) => !(scenarioForRound(band.from + j)?.routes ?? []).includes(r),
+        );
+        if (swapAt < 0) { pageChunks[j].splice(pageChunks[j].indexOf(route), 1); pageChunks[i].push(route); }
+        else {
+          const tmp = pageChunks[i][swapAt];
+          pageChunks[i][swapAt] = route;
+          pageChunks[j][pageChunks[j].indexOf(route)] = tmp;
+        }
+      }
+    }
+    for (let i = 0; i < n; i += 1) {
+      const round = band.from + i;
+      const acts = actionChunks[i];
+      const scenario = scenarioForRound(round);
+      rounds.push({
+        round, family: band.family, familyLabel: band.label,
+        persona: scenario?.persona ?? (round % 5 === 0 ? 'P5'
+          : acts.some((a) => a.startsWith('Rehab')) ? 'P4' : PRIMARY_PERSONA[band.family]),
+        title: scenario?.title ?? `${band.label}: lát ${i + 1}/${n} của họ`,
+        mode: scenario?.mode === 'guest' ? 'guest'
+          : acts.some((a) => !readSet.has(a)) ? 'read+zzfake-write+negative' : 'read+negative',
+        pages: pageChunks[i], bffRoutes: bffChunks[i],
+        readActions: acts.filter((a) => readSet.has(a)),
+        writeActions: acts.filter((a) => !readSet.has(a)),
+        controllers: [...new Set(acts.map((a) => a.split('_')[0]))].sort(),
+        familyControllers: controllers,
+      });
+    }
+  }
+  const allPages = [...inventory.pages].sort();
+  const allActions = [...inventory.readActions, ...inventory.writeActions].sort();
+  const pageChunks = chunkBalanced(allPages, 10);
+  const actionChunks = chunkBalanced(allActions, 10);
+  const regressionPersonas = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P1', 'P2', 'P3', 'P6'];
+  for (let i = 0; i < 10; i += 1) {
+    const acts = actionChunks[i];
+    rounds.push({
+      round: 91 + i, family: 'hoi-quy-cheo', familyLabel: 'Hồi quy chéo và bền phiên',
+      persona: regressionPersonas[i],
+      title: i === 9
+        ? 'Quét cuối: khách P6 mọi trang/BFF, menu 61 href, không còn ZZFAKE, console sạch'
+        : `Hồi quy lát ${i + 1}/10 toàn bề mặt + ca lỗi đã sửa thuộc lát`,
+      mode: i === 9 ? 'guest+final-sweep' : 'regression',
+      pages: pageChunks[i], bffRoutes: i === 9 ? [...inventory.bffRoutes].sort() : [],
+      readActions: acts.filter((a) => readSet.has(a)),
+      writeActions: acts.filter((a) => !readSet.has(a)),
+      controllers: [...new Set(acts.map((a) => a.split('_')[0]))].sort(),
+      familyControllers: Object.keys(inventory.controllers).sort(),
+    });
+  }
+  return rounds;
+}
+
+/**
+ * Đối chiếu ma trận với kiểm kê: phủ chính vòng 1–90 phải đủ và
+ * không trùng; hồi quy 91–100 phải chạm lại đủ trang+action;
+ * controller lạ (chưa khai họ) là lỗi. Trả {ok, primary, regression,
+ * problems} — problems rỗng mới được coi là ma trận hợp lệ.
+ */
+export function coverageReport(inventory, matrix) {
+  const problems = [];
+  for (const c of Object.keys(inventory.controllers)) {
+    if (!CONTROLLER_FAMILY[c]) problems.push(`controller chưa khai họ: ${c}`);
+  }
+  const tally = (rounds, pick) => {
+    const seen = new Map();
+    for (const r of rounds) for (const item of pick(r)) seen.set(item, (seen.get(item) ?? 0) + 1);
+    return seen;
+  };
+  const check = (label, expected, seen, exactOnce) => {
+    const missing = expected.filter((x) => !seen.has(x));
+    const dup = exactOnce ? [...seen].filter(([, v]) => v > 1).map(([k]) => k) : [];
+    if (missing.length) problems.push(`${label} chưa phủ: ${missing.join(', ')}`);
+    if (dup.length) problems.push(`${label} trùng vòng chính: ${dup.join(', ')}`);
+    return { covered: expected.length - missing.length, total: expected.length, missing, duplicates: dup };
+  };
+  const primary = matrix.filter((r) => r.round <= 90);
+  const regression = matrix.filter((r) => r.round >= 91);
+  if (matrix.length !== 100) problems.push(`ma trận có ${matrix.length} vòng, cần 100`);
+  const allActions = [...inventory.readActions, ...inventory.writeActions];
+  const report = {
+    ok: false,
+    primary: {
+      pages: check('trang', inventory.pages, tally(primary, (r) => r.pages), true),
+      bffRoutes: check('tuyến BFF', inventory.bffRoutes, tally(primary, (r) => r.bffRoutes), true),
+      actions: check('action', allActions, tally(primary, (r) => [...r.readActions, ...r.writeActions]), true),
+      controllers: check('controller', Object.keys(inventory.controllers), tally(primary, (r) => r.controllers), false),
+    },
+    regression: {
+      pages: check('trang hồi quy', inventory.pages, tally(regression, (r) => r.pages), false),
+      actions: check('action hồi quy', allActions, tally(regression, (r) => [...r.readActions, ...r.writeActions]), false),
+    },
+    problems,
+  };
+  report.ok = problems.length === 0;
+  return report;
 }
