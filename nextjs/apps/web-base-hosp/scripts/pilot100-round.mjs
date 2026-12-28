@@ -37,6 +37,8 @@ import {
   SURFACE,
   VIEWPORTS,
   bandForRound,
+  buildPilotMatrix,
+  coverageReport,
   classifyGuestBff,
   classifyGuestPage,
   concretizeRoute,
@@ -56,6 +58,7 @@ const HELP = `pilot100-round — một vòng pilot demo 100 vòng web-base-hosp
   --round N           vòng 1..100 (mặc định 1)
   --json              xuất JSON máy đọc
   --inventory         xuất kiểm kê 69 trang/41 tuyến BFF/271 action (không mạng)
+  --matrix            xuất ma trận phân bổ 100 vòng + báo cáo phủ (không mạng)
   --run-guest         vòng thật P6 không đăng nhập, chỉ GET, không POST
   --run               vòng thật có phiên (bắt buộc --storage-state)
   --storage-state <f> phiên web-checker xuất sau 1 lần đăng nhập
@@ -82,7 +85,7 @@ const diffs = inventoryDiff(inventory);
 
 function emit(result, exitCode) {
   if (args.out) writeFileSync(args.out, `${JSON.stringify(result, null, 2)}\n`);
-  if (args.json || args.out) console.log(JSON.stringify(result, null, 2));
+  if (args.json || args.out || args.inventory || args.matrix) console.log(JSON.stringify(result, null, 2));
   process.exit(exitCode);
 }
 
@@ -90,6 +93,19 @@ if (args.inventory) {
   emit(
     { mode: 'inventory', login: false, network: false, writes: false, counts: inventory.counts, diffs, ...inventory },
     diffs.length === 0 ? 0 : 1,
+  );
+}
+
+if (args.matrix) {
+  const matrix = buildPilotMatrix(inventory);
+  const coverage = coverageReport(inventory, matrix);
+  emit(
+    {
+      mode: 'matrix', login: false, network: false, writes: false, posts: 0,
+      counts: inventory.counts, diffs, coverage,
+      rounds: matrix.map(({ familyControllers, ...r }) => r),
+    },
+    diffs.length === 0 && coverage.ok ? 0 : 1,
   );
 }
 
@@ -299,6 +315,7 @@ else {
     inventoryCounts: inventory.counts,
     inventoryDiffs: diffs,
     bandRoutes: routesForBand(bandForRound(args.round), inventory.pages),
+    allocation: buildPilotMatrix(inventory).find((r) => r.round === args.round),
     ...planRound(args.round),
   };
   if (args.json || args.out) emit(plan, diffs.length === 0 ? 0 : 1);
