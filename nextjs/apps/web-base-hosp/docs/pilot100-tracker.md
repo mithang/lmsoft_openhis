@@ -128,141 +128,167 @@ cùng phạm vi; hợp đồng chức năng báo pass/fail/blocked/not-run.
   giao thức (md5 bằng `md5sum`), xuất storageState, rồi gọi `--run`;
   harness không bao giờ tự đăng nhập hay giữ mật khẩu.
 
-## 6. Bảng tiến độ 100 vòng
+## 6. Sổ pilot 100 vòng — trạng thái thật tại base V2.2 `c9fbb3b0c` (dot-3071)
 
-### Trạng thái hiện hành tại base V2.2 `7e9dc3e6d` (dot-3063)
+Sổ này lập từ bằng chứng thật ngoài repo (thư mục goal
+`hidden_files/`): `verify-pilot-live-1-25/results.json` +
+`retest-results.json` + report, `verify-pilot-live-26-50/results.json`
+(run2) + report, `verify-pilot-live-51-75/` (chỉ có driver +
+`preflight.log`, **không có `results.json`** — chưa chạy live),
+`verify-pilot-live-76-100/results.json` + `report-webchecker.md`.
+Không vòng nào được nâng khống: targeted/preflight không tính live
+PASS, vòng FAIL đã sửa mã nhưng chưa retest live vẫn ghi FAIL.
 
-- Vòng 1–25: LIVE PASS (24 sạch + vòng 11 PASS* residual vendor
-  `xt_mldz` vắng, A021). Bằng chứng ngoài repo:
-  `hidden_files/verify-pilot-live-1-25-report.md`.
-- Vòng 26–50: LIVE PASS* (21 PASS sạch, 144/151 checks; residual
-  vòng 26/32 BFF 502 cho lỗi nghiệp vụ upstream, vòng 37/38 lưới
-  BHYT 502 do bảng vendor vắng; vòng 41 đã sửa + retest live PASS).
-  Bằng chứng: `hidden_files/verify-pilot-live-26-50-report.md`.
-- Vòng 51–75: TARGETED PASS 25/25 (352 test), CHỜ LIVE BÙ — chưa
-  tính live PASS. Bằng chứng:
-  `hidden_files/verify-demo-slice6-pilot51-75.md`.
-- Vòng 76–94, 96, 97, 99, 100: CHƯA CHẠY.
-- Vòng 95, 98: ĐÃ RETEST targeted PASS (dot-3054, 226/226), CHỜ
-  LIVE BÙ sau rebuild.
-- Tổng: 50/100 live PASS kèm residual ghi rõ, 25 chờ live bù,
-  2 retest chờ live bù, 23 chưa chạy. Chưa đạt 100/100 pilot live.
-- Ma trận review-100: 460/461 mục, vòng 174, chỉ X-34 PARTIAL;
-  pilot không tự promote mục nào.
-- Kiểm kê tại base: 69 trang, 41 tuyến BFF, 271 action
-  (170 đọc + 101 ghi, 53 controller), 61 href menu, 794 unit file /
-  5176 decl trước test khóa dot-3063.
+### Tổng đếm thật (khóa bằng test dot3071)
 
-Bảng chi tiết dưới đây là lịch sử attempt RAM-gate 2026-12-29
-03:13 ICT (vòng 1–20 BLOCKED), đã bị thay thế bởi trạng thái hiện
-hành ở trên; không còn là trạng thái hiện hành.
+- **66/100 vòng live PASS** sạch + **1 vòng PASS\*** residual vendor
+  (vòng 11) + **8 vòng FAIL** (26, 32, 37, 38, 84, 91, 95, 100) +
+  **25 vòng CHƯA CHẠY LIVE** (51–75, mới targeted PASS 25/25 và
+  preflight driver PASS). Cộng đủ 100 vòng, **chưa đạt 100/100
+  pilot live**.
+- Vòng 1–25: 24 PASS (vòng 21 đạt ở retest) + vòng 11 PASS\*
+  residual `xt_mldz`; 58 kiểm tra trang desktop/mobile + 29 API,
+  1 lần đăng nhập/lượt, đếm dòng 8 bảng không đổi
+  `13,11,161,10,19,20,5854,5`, Locked=0 trước/sau, 0 POST ghi dữ
+  liệu (7 validator payload rỗng → 400 fail-closed).
+- Vòng 26–50: 21 PASS / 4 FAIL, 144/151 checks, BUILD_ID
+  `7-ghknlab5TOFyPWiEoAZ`, 1 lần đăng nhập, đếm dòng không đổi,
+  0 dòng ZZFAKE tạo mới. Vòng 41 FAIL ở run1, sửa D1 dot-3052 rồi
+  retest live PASS ở run2.
+- Vòng 51–75: **CHƯA CHẠY LIVE** — targeted PASS 25/25 (352 test,
+  slice6) và preflight driver PASS (25 vòng, 61 action đọc + 32
+  action ghi) chỉ là chuẩn bị; cần web-checker chạy live bù đúng
+  một lần đăng nhập theo giao thức. Riêng retest action
+  empowerment/DeleteForm của vòng 53 đã live PASS trong lượt
+  76–100, không tính vòng 53 live PASS.
+- Vòng 76–100: 21 PASS / 4 FAIL, 449/460 checks, BUILD_ID
+  `PSAnqUSulXSNZc7qm4dEZ`, 1 lần đăng nhập, khách vòng 100 PASS
+  (69 trang khách 307, BFF khách 401), đếm dòng 12 bảng không đổi
+  `13,11,308,87,43,71,262,1,58,5854,5,664`, Locked=0, interlock
+  chặn 1 POST giao diện, 0 ghi dữ liệu.
+- **Vòng 84, 91, 95, 100: FAIL, CHỜ RETEST live.** Lỗi gốc đã sửa
+  ở dot-3069 và đã merge vào V2.2 (merge `59f371faa`): BFF map lỗi
+  nghiệp vụ 40004 không `sub_code` → 400 (giữ 502 cho lỗi hệ
+  thống/xác thực có `sub_code`), `AccessAuthRepo` null-guard hết
+  NRE khóa không tồn tại, `AuthCancelAllOrganize` kiểm tồn tại hết
+  Success giả. Retest live chưa chạy: cần parent deploy HOSP.API
+  (backend) + rebuild Next.js (BFF) rồi chạy lại đúng 4 vòng.
+  Kỳ vọng nói thẳng: vòng 84/95 hết NRE; vòng 91 còn 4 lưới
+  `Combination_*` 502 do bảng/view vendor vắng; vòng 100 còn BFF
+  `/api/noi-tru/benh-nhan` 502 vì Sett.API đang tắt theo lệnh một
+  portal. Vòng 26/32 cùng lớp 40004 cũng chưa retest live.
+- Ma trận review-100 giữ nguyên: 460/461 mục, vòng 174, chỉ
+  X-34 PARTIAL; pilot không tự promote mục nào. Kiểm kê tại base:
+  69 trang, 41 tuyến BFF, 271 action (170 đọc + 101 ghi, 53
+  controller), 61 href menu.
+- Lịch sử attempt cổng RAM 2026-12-29 03:13 ICT (vòng 1–20
+  BLOCKED, GATE_FAIL) đã bị thay thế bởi các lượt live trên; chi
+  tiết giữ ở mục 8, không còn là trạng thái hiện hành.
 
-Cột bằng chứng: ảnh desktop/di động và JSON lưu ngoài repo theo vòng
-(`hidden_files/pilot100/round-NNN/`), bảng này chỉ ghi đường dẫn và
-tóm tắt, không chứa mật khẩu/token/storageState.
+### Bảng từng vòng 1–100
 
-| Vòng | Ngày/giờ ICT | BUILD_ID/commit | Persona | Kịch bản | Route/action | Login | POST ZZFAKE | Ảnh desktop/mobile | Console | Lỗi + mức | Sửa/retest | Kết luận |
-|---:|---|---|---|---|---|---:|---|---|---|---|---|---|
-| 1 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P6 | Khách chưa đăng nhập: mọi trang/BFF bảo vệ phải chặn | 69 trang + 41 BFF | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
-| 2 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Đăng nhập SSO một lần, nhận phiên, trang chủ/menu | / + /api/auth/session + /api/menu | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
-| 3 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Chọn cơ sở | /chon-co-so | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
-| 4 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Menu theo vai trò desktop/di động | / + /to-chuc | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
-| 5 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Trang chủ tổng quan | / | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
-| 6 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Thông báo + biểu mẫu không hợp lệ | /thong-bao | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
-| 7 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Đổi mật khẩu không hợp lệ trước khi lưu | /doi-mat-khau | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
-| 8 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Phiên trượt sau thao tác lại | / + /thong-bao | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
-| 9 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P6 | Liên kết sâu/chuyển hướng cũ | 69 trang + 41 BFF | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
-| 10 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Giới thiệu/cấm truy cập/404/nút đăng xuất | /gioi-thieu + /forbidden | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
-| 11 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Tổ chức: tìm/chi tiết/form không hợp lệ | /to-chuc | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
-| 12 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Khoa/phòng: tìm/chi tiết/form không hợp lệ | /to-chuc/khoa-phong | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
-| 13 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Nhân viên: tìm/chi tiết/form không hợp lệ | /to-chuc/nhan-vien | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
-| 14 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Người dùng: tìm/chi tiết/form không hợp lệ | /to-chuc/nguoi-dung | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
-| 15 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Vai trò ZZFAKE tạo/sửa/xóa | /to-chuc/vai-tro | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
-| 16 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Phân quyền: cây quyền, không lưu thật | /to-chuc/phan-quyen | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
-| 17 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Menu hệ thống: tìm/chi tiết | /to-chuc/menu | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
-| 18 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Ứng dụng: danh sách/ủy quyền cơ sở | /to-chuc/ung-dung | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
-| 19 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Chức vụ ZZFAKE + tổ hợp | /to-chuc/chuc-vu + /to-chuc/to-hop | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
-| 20 | 2026-12-29 03:13–03:28 ICT | chưa rebuild (GATE_FAIL) | P1 | Dự án/nút chức năng; P5 tách BLOCKED | /to-chuc/du-an + /to-chuc/nut-chuc-nang | 0 | 0 | chưa chụp | chưa chạy | RAM gate | chạy lại khi RAM ≥1400MB | BLOCKED |
-| 21 | | | | | | | | | | | | CHƯA CHẠY |
-| 22 | | | | | | | | | | | | CHƯA CHẠY |
-| 23 | | | | | | | | | | | | CHƯA CHẠY |
-| 24 | | | | | | | | | | | | CHƯA CHẠY |
-| 25 | | | | | | | | | | | | CHƯA CHẠY |
-| 26 | | | | | | | | | | | | CHƯA CHẠY |
-| 27 | | | | | | | | | | | | CHƯA CHẠY |
-| 28 | | | | | | | | | | | | CHƯA CHẠY |
-| 29 | | | | | | | | | | | | CHƯA CHẠY |
-| 30 | | | | | | | | | | | | CHƯA CHẠY |
-| 31 | | | | | | | | | | | | CHƯA CHẠY |
-| 32 | | | | | | | | | | | | CHƯA CHẠY |
-| 33 | | | | | | | | | | | | CHƯA CHẠY |
-| 34 | | | | | | | | | | | | CHƯA CHẠY |
-| 35 | | | | | | | | | | | | CHƯA CHẠY |
-| 36 | | | | | | | | | | | | CHƯA CHẠY |
-| 37 | | | | | | | | | | | | CHƯA CHẠY |
-| 38 | | | | | | | | | | | | CHƯA CHẠY |
-| 39 | | | | | | | | | | | | CHƯA CHẠY |
-| 40 | | | | | | | | | | | | CHƯA CHẠY |
-| 41 | | | | | | | | | | | | CHƯA CHẠY |
-| 42 | | | | | | | | | | | | CHƯA CHẠY |
-| 43 | | | | | | | | | | | | CHƯA CHẠY |
-| 44 | | | | | | | | | | | | CHƯA CHẠY |
-| 45 | | | | | | | | | | | | CHƯA CHẠY |
-| 46 | | | | | | | | | | | | CHƯA CHẠY |
-| 47 | | | | | | | | | | | | CHƯA CHẠY |
-| 48 | | | | | | | | | | | | CHƯA CHẠY |
-| 49 | | | | | | | | | | | | CHƯA CHẠY |
-| 50 | | | | | | | | | | | | CHƯA CHẠY |
-| 51 | | | | | | | | | | | | CHƯA CHẠY |
-| 52 | | | | | | | | | | | | CHƯA CHẠY |
-| 53 | | | | | | | | | | | | CHƯA CHẠY |
-| 54 | | | | | | | | | | | | CHƯA CHẠY |
-| 55 | | | | | | | | | | | | CHƯA CHẠY |
-| 56 | | | | | | | | | | | | CHƯA CHẠY |
-| 57 | | | | | | | | | | | | CHƯA CHẠY |
-| 58 | | | | | | | | | | | | CHƯA CHẠY |
-| 59 | | | | | | | | | | | | CHƯA CHẠY |
-| 60 | | | | | | | | | | | | CHƯA CHẠY |
-| 61 | | | | | | | | | | | | CHƯA CHẠY |
-| 62 | | | | | | | | | | | | CHƯA CHẠY |
-| 63 | | | | | | | | | | | | CHƯA CHẠY |
-| 64 | | | | | | | | | | | | CHƯA CHẠY |
-| 65 | | | | | | | | | | | | CHƯA CHẠY |
-| 66 | | | | | | | | | | | | CHƯA CHẠY |
-| 67 | | | | | | | | | | | | CHƯA CHẠY |
-| 68 | | | | | | | | | | | | CHƯA CHẠY |
-| 69 | | | | | | | | | | | | CHƯA CHẠY |
-| 70 | | | | | | | | | | | | CHƯA CHẠY |
-| 71 | | | | | | | | | | | | CHƯA CHẠY |
-| 72 | | | | | | | | | | | | CHƯA CHẠY |
-| 73 | | | | | | | | | | | | CHƯA CHẠY |
-| 74 | | | | | | | | | | | | CHƯA CHẠY |
-| 75 | | | | | | | | | | | | CHƯA CHẠY |
-| 76 | | | | | | | | | | | | CHƯA CHẠY |
-| 77 | | | | | | | | | | | | CHƯA CHẠY |
-| 78 | | | | | | | | | | | | CHƯA CHẠY |
-| 79 | | | | | | | | | | | | CHƯA CHẠY |
-| 80 | | | | | | | | | | | | CHƯA CHẠY |
-| 81 | | | | | | | | | | | | CHƯA CHẠY |
-| 82 | | | | | | | | | | | | CHƯA CHẠY |
-| 83 | | | | | | | | | | | | CHƯA CHẠY |
-| 84 | | | | | | | | | | | | CHƯA CHẠY |
-| 85 | | | | | | | | | | | | CHƯA CHẠY |
-| 86 | | | | | | | | | | | | CHƯA CHẠY |
-| 87 | | | | | | | | | | | | CHƯA CHẠY |
-| 88 | | | | | | | | | | | | CHƯA CHẠY |
-| 89 | | | | | | | | | | | | CHƯA CHẠY |
-| 90 | | | | | | | | | | | | CHƯA CHẠY |
-| 91 | | | | | | | | | | | | CHƯA CHẠY |
-| 92 | | | | | | | | | | | | CHƯA CHẠY |
-| 93 | | | | | | | | | | | | CHƯA CHẠY |
-| 94 | | | | | | | | | | | | CHƯA CHẠY |
-| 95 | | | | | | | | | | | | CHƯA CHẠY |
-| 96 | | | | | | | | | | | | CHƯA CHẠY |
-| 97 | | | | | | | | | | | | CHƯA CHẠY |
-| 98 | | | | | | | | | | | | CHƯA CHẠY |
-| 99 | | | | | | | | | | | | CHƯA CHẠY |
-| 100 | | | | | | | | | | | | CHƯA CHẠY |
+| Vòng | Route / họ kiểm | Checks | Kết luận | Ghi chú thật / bằng chứng |
+|---:|---|---:|---|---|
+| 1 | `/to-chuc/khoa-phong` | 2 trang d/m | PASS | `Department_GetTreeGridJson` 200 |
+| 2 | `/to-chuc/nhan-vien` | 2 trang d/m | PASS | `Staff_GetGridJson` 200 |
+| 3 | `/to-chuc/nguoi-dung` | 2 trang d/m | PASS | `User_GetGridJson` 200 |
+| 4 | `/to-chuc/vai-tro` | 2 trang d/m | PASS | `Role_GetGridJson` 200 |
+| 5 | `/to-chuc/phan-quyen` | 2 trang d/m | PASS | `Role_GetGridJson` 200 |
+| 6 | `/to-chuc/menu` | 2 trang d/m | PASS | `Module_GetTreeGridJson` 200 |
+| 7 | `/to-chuc/nut-chuc-nang` | 2 trang d/m | PASS | `ModuleButton_GetGridJson` 200 |
+| 8 | `/to-chuc/ung-dung` | 2 trang d/m | PASS | `Application_GetGridJson` 200 |
+| 9 | `/to-chuc/chuc-vu` | 2 trang d/m | PASS | `Duty_GetGridJson` 200 |
+| 10 | `/to-chuc/du-an` | 2 trang d/m | PASS | `Project_TreeViewdata` 200 |
+| 11 | `/to-chuc/to-hop` | 2 trang d/m | PASS* | retest `Combination_GetMldzxxList` type=101 → 502 bảng vendor `xt_mldz` vắng (residual A021); tab mặc định dữ liệu thật 11 dòng |
+| 12 | `/du-lieu-co-ban/dan-toc` + `/du-lieu-co-ban/quoc-tich` | 4 trang d/m | PASS | `SysNation_GetGridJson` 200, `SysNationality_GetGridJson` 200 |
+| 13 | `/du-lieu-co-ban/chan-doan` | 2 trang d/m | PASS | `SysDiagnosis_GetGridJson` 200 |
+| 14 | `/du-lieu-co-ban/danh-muc-thuoc` | 2 trang d/m | PASS | `SysMedicine_GetGridJson` 200 |
+| 15 | `/du-lieu-co-ban/thuoc` | 2 trang d/m | PASS | `SysMedicine_GetGridJson` 200 |
+| 16 | `/du-lieu-co-ban/vat-tu` | 2 trang d/m | PASS | `SysChargeItem_GetGridJson` 200 |
+| 17 | `/du-lieu-co-ban/danh-muc-thu-phi` | 2 trang d/m | PASS | `SysChargeItem_GetGridJson` 200 |
+| 18 | `/du-lieu-co-ban/nha-cung-cap-thuoc` | 2 trang d/m | PASS | `MedicineSupplier_GetGridJson` 200 |
+| 19 | `/du-lieu-co-ban/dang-bao-che` + `/du-lieu-co-ban/don-vi-thuoc` | 4 trang d/m | PASS | `SysMedicineFormulation_GetGridJson` 200, `SysMedicineUnit_GetGridJson` 200 |
+| 20 | `/du-lieu-co-ban/cach-dung-thuoc` | 2 trang d/m | PASS | `SysMedicineUsage_GetGridJson` 200 |
+| 21 | `/du-lieu-co-ban/loai-khang-sinh` + `/du-lieu-co-ban/phan-loai-thuoc` | 4 trang d/m | PASS | retest `AntibioticType_SelectGridList` typelevel=1 → 200, 3 dòng (lượt đầu thiếu tham số 400) |
+| 22 | `/du-lieu-co-ban/cua-so-phat-thuoc` + `/du-lieu-co-ban/khoa-duoc` | 4 trang d/m | PASS | `PharmacyDepartment_GetGridJson` 200, `PharmacyWindow_GetWindowsInformation` 200 |
+| 23 | `/du-lieu-co-ban/chung-hau-dong-y` | 2 trang d/m | PASS | `SysTCMSyndrome_GetGridJson` 200 |
+| 24 | `/du-lieu-co-ban/don-thuoc-dien-tu` | 2 trang d/m | PASS | `SysMedicineElectronicPrescription_GetGridJson` 200 |
+| 25 | `/du-lieu-co-ban/phuong-thuc-nhap-xuat` | 2 trang d/m | PASS | `SysMedicineStorageIOMode_GetGridJson` 200 |
+| 26 | `/to-chuc/vai-tro` | 4/5 | FAIL | `Role_DeleteForm` ZZFAKE → 502 “Không tìm thấy vai trò cần xóa” (chặn đúng, đếm dòng không đổi; cùng lớp lỗi nghiệp vụ 40004 đã sửa ở dot-3069, chưa retest live) |
+| 27 | `/to-chuc/phan-quyen` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 28 | `/to-chuc/nhan-vien` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 29 | `/to-chuc/nhan-vien` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 30 | `/to-chuc/nhan-vien` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 31 | `/to-chuc/nhan-vien` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 32 | `/to-chuc/nguoi-dung` | 3/5 | FAIL | `User_DisabledAccount`/`User_EnabledAccount` ZZFAKE → 502 “Không tìm thấy tài khoản.” (chặn đúng; cùng lớp 40004 đã sửa ở dot-3069, chưa retest live) |
+| 33 | `/to-chuc/nguoi-dung` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 34 | `/to-chuc/nguoi-dung` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 35 | `/to-chuc/nguoi-dung` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 36 | `/du-lieu-co-ban/cach-dung-thuoc` | 7/7 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 37 | `/du-lieu-co-ban/chan-doan` | 6/7 | FAIL | `Combination_GetMldzxxList` → 502 bảng vendor `xt_mldz` vắng ở DB demo; trang vẫn đạt |
+| 38 | `/du-lieu-co-ban/chung-hau-dong-y` | 4/7 | FAIL | 3 lưới BHYT `Combination_GetYbclxxList`/`GetYbxmxxList`/`GetYpypxxList` → 502 bảng/view vendor vắng; lưới hệ thống đạt |
+| 39 | `/du-lieu-co-ban/cua-so-phat-thuoc` | 7/7 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 40 | `/du-lieu-co-ban/dan-toc` | 7/7 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 41 | `/du-lieu-co-ban/dang-bao-che` | 7/7 | PASS | đạt sau sửa D1 dot-3052 (`MedicineSupplier_GetFormJson` khóa không phải số: 502 → 400 fail-closed), retest live run2 |
+| 42 | `/du-lieu-co-ban/danh-muc-thu-phi` | 7/7 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 43 | `/du-lieu-co-ban/danh-muc-thu-phi/ZZFAKE-PILOT3052-KHONG-TON-TAI` | 7/7 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 44 | `/du-lieu-co-ban/danh-muc-thuoc` | 7/7 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 45 | `/du-lieu-co-ban/danh-muc-thuoc/ZZFAKE-PILOT3052-KHONG-TON-TAI` | 7/7 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 46 | `/du-lieu-co-ban/don-thuoc-dien-tu` | 7/7 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 47 | `/du-lieu-co-ban/don-vi-thuoc` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 48 | `/du-lieu-co-ban/khoa-duoc` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 49 | `/du-lieu-co-ban/khoa-duoc/danh-sach-mo` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 50 | `/du-lieu-co-ban/loai-khang-sinh` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 51 | `/du-lieu-co-ban/nha-cung-cap-thuoc` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
+| 52 | `/du-lieu-co-ban/nha-cung-cap-thuoc/ZZFAKE-PILOT3057-KHONG-TON-TAI` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
+| 53 | `/du-lieu-co-ban/phan-loai-thuoc` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live; riêng retest action empowerment/DeleteForm live PASS trong lượt 76–100, không tính vòng 53 live |
+| 54 | `/du-lieu-co-ban/phuong-thuc-nhap-xuat` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
+| 55 | `/du-lieu-co-ban/quoc-tich` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
+| 56 | `/du-lieu-co-ban/thuoc` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
+| 57 | `/du-lieu-co-ban/vat-tu` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
+| 58 | `/du-lieu-co-ban/dan-toc` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
+| 59 | `/du-lieu-co-ban/quoc-tich` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
+| 60 | `/du-lieu-co-ban/chung-hau-dong-y` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
+| 61 | `/phuc-hoi/doi-chieu-hang-muc` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
+| 62 | `/phuc-hoi/phan-loai-phi` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
+| 63 | `/san-pham/loai-san-pham` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
+| 64 | `/san-pham/phuong-thuc-nhap-xuat` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
+| 65 | `/thanh-toan/co-so-bao-hiem-y-te` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
+| 66 | `/thanh-toan/danh-muc-phan-loai-phi` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
+| 67 | `/thanh-toan/du-lieu-bao-hiem-y-te` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
+| 68 | `/thanh-toan/giuong-benh` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
+| 69 | `/thanh-toan/hang-muc-phi` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
+| 70 | `/thanh-toan/khu-phong` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
+| 71 | `/thanh-toan/phan-loai-bao-hiem-nong-nghiep` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
+| 72 | `/thanh-toan/phan-loai-phi` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
+| 73 | `/thanh-toan/phan-loai-phi-benh-an` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
+| 74 | `/thanh-toan/phong-benh` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
+| 75 | `/thanh-toan/quan-he-phan-loai-phi` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
+| 76 | `/thanh-toan/quan-he-uy-quyen-thuoc` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 77 | `/thanh-toan/tan-suat-y-lenh` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 78 | `/thanh-toan/uy-quyen-thuoc` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 79 | `/tu-dien` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 80 | `/tu-dien/loai-tu-dien` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 81 | `/he-thong/bao-cao` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 82 | `/he-thong/cau-hinh-toan-cuc` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 83 | `/he-thong/dang-ky-truy-cap` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 84 | `/he-thong/thu-vien-chung` | 4/5 | FAIL | `Registor_GetRegistorForm` khóa ZZFAKE không tồn tại → 502 NRE `AccessAuthRepo`; đã sửa null-guard dot-3069 (đã merge), CHỜ RETEST live sau deploy HOSP.API + rebuild |
+| 85 | `/he-thong/tu-van` | 4/4 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 86 | `/he-thong/bao-cao` | 4/4 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 87 | `/he-thong/bao-cao` | 4/4 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 88 | `/he-thong/bao-cao` | 4/4 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 89 | `/he-thong/bao-cao` | 4/4 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 90 | `/he-thong/cau-hinh-toan-cuc` | 4/4 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 91 | hồi quy 7 trang: `/`, `/chon-co-so`, `/doi-mat-khau`, … | 30/36 | FAIL | 4 `Combination_GetMldzxxList`/`GetYbclxxList`/`GetYbxmxxList`/`GetYpypxxList` → 502 bảng/view vendor vắng (giới hạn vendor, kỳ vọng còn sau retest) + `Application_AuthAllOrganize` 502 lớp 40004 + `AuthCancelAllOrganize` 200 Success giả; hai ca sau đã sửa dot-3069, CHỜ RETEST live |
+| 92 | hồi quy 7 trang: `/du-lieu-co-ban/dan-toc`, `/du-lieu-co-ban/dang-bao-che`, `/du-lieu-co-ban/danh-muc-thu-phi`, … | 35/35 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 93 | hồi quy 7 trang: `/du-lieu-co-ban/don-vi-thuoc`, `/du-lieu-co-ban/khoa-duoc`, `/du-lieu-co-ban/khoa-duoc/danh-sach-mo`, … | 35/35 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 94 | hồi quy 7 trang: `/du-lieu-co-ban/phuong-thuc-nhap-xuat`, `/du-lieu-co-ban/quoc-tich`, `/du-lieu-co-ban/thuoc`, … | 35/35 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 95 | hồi quy 6 trang: `/he-thong/cau-hinh-toan-cuc`, `/he-thong/dang-ky-truy-cap`, `/he-thong/thu-vien-chung`, … | 33/34 | FAIL | `Registor_GetRegistorForm` khóa ZZFAKE không tồn tại → 502 NRE như vòng 84; đã sửa dot-3069, CHỜ RETEST live (retest targeted dot-3054 trước đó không thay live) |
+| 96 | hồi quy 7 trang: `/phuc-hoi/phan-loai-phi`, `/san-pham/don-vi-san-pham`, `/san-pham/loai-san-pham`, … | 35/35 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 97 | hồi quy 7 trang: `/thanh-toan/giuong-benh`, `/thanh-toan/hang-muc-phi`, `/thanh-toan/khu-phong`, … | 35/35 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 98 | hồi quy 7 trang: `/thanh-toan/quan-he-phan-loai-phi`, `/thanh-toan/quan-he-uy-quyen-thuoc`, `/thanh-toan/tan-suat-y-lenh`, … | 35/35 | PASS | live PASS lượt này (thay trạng thái retest targeted dot-3054 trước đó) |
+| 99 | hồi quy 7 trang: `/to-chuc/du-an`, `/to-chuc/khoa-phong`, `/to-chuc/menu`, … | 35/35 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 100 | hồi quy 6 trang: `/to-chuc/phan-quyen`, `/to-chuc/to-hop`, `/to-chuc/ung-dung`, … | 66/69 | FAIL | `User_DisabledAccount`/`User_EnabledAccount` → 502 lớp 40004 (đã sửa dot-3069) + BFF `/api/noi-tru/benh-nhan` 502 vì Sett.API tắt theo lệnh một portal (giới hạn còn lại); CHỜ RETEST live |
 
 ## 7. Sổ lỗi và sổ ZZFAKE
 
@@ -277,8 +303,9 @@ tóm tắt, không chứa mật khẩu/token/storageState.
   POST đọc thuộc 170 action allowlist + negotiate `/api/thong-bao`
   được đi, ghi thật vẫn chỉ ZZFAKE; kiểm chứng `node --check`,
   dry-run vòng 15 và ba ca `isAllowedWrite` (đọc PASS, ghi thật bị
-  chặn, ghi ZZFAKE được đi). Chưa verified live vì rebuild BLOCKED
-  RAM dưới đây; trạng thái best-effort chờ vòng thật.
+  chặn, ghi ZZFAKE được đi). Đã verified live ở các lượt vòng
+  1–50 và 76–100 mục 6 (lưới danh mục tải dữ liệu thật, interlock
+  chỉ chặn POST ghi ngoài ZZFAKE).
 - Sổ ZZFAKE: mỗi dòng giả một dòng (vòng, bảng, mã ZZFAKE, script
   dọn, đã dọn và kiểm chứng hay còn sót). Chưa có dòng nào.
 - Tổng kết vòng 10/50/100 và điểm sức khỏe: ghi tại đây khi tới mốc,
@@ -296,7 +323,8 @@ tóm tắt, không chứa mật khẩu/token/storageState.
   (ECONNREFUSED) và một tiến trình `next build` của slice khác đang
   chạy trên main tree nên không tự dựng portal tránh tranh chấp
   `.next`. Lần thử này KHÔNG tính là vòng 9; bảng trên giữ nguyên
-  100 vòng chưa chạy. Web-checker dựng staging xong chạy lại
+  100 vòng chưa chạy tại thời điểm đó (đã thay thế bởi sổ mục 6).
+  Web-checker dựng staging xong chạy lại
   `--run-guest` cho vòng khách và `--run --storage-state` cho vòng
   có phiên (đăng nhập đúng một lần theo giao thức).
 
@@ -308,7 +336,7 @@ tóm tắt, không chứa mật khẩu/token/storageState.
   tục quanh 250–590MB nên không dựng staging 3533/Firefox để tránh
   OOM/SQL; lõi 1433/6379/41142/7001/5208/5333/8015/8016 còn nghe,
   7 API shed (5320/5331/5332/5334–5337) + 7002 vẫn tắt, HO71 không
-  đụng. Kết quả thật: vòng 1-20 đều BLOCKED (bảng trên), 0 PASS,
+  đụng. Kết quả thật tại attempt đó: vòng 1-20 đều BLOCKED, 0 PASS,
   0 FAIL, 20 BLOCKED, không đếm vào 100; 0 lần đăng nhập, 0 POST,
   0 dòng ZZFAKE. Kịch bản phân biệt từng vòng 1-20 đã ghi vào
   registry `ROUND_SCENARIOS` trong `scripts/pilot100-lib.mjs` và

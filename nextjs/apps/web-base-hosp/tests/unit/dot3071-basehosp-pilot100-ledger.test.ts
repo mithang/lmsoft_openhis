@@ -1,0 +1,80 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+// dot-3071 sổ pilot 100 vòng trạng thái thật tại base V2.2 c9fbb3b0c:
+// đếm từng dòng bảng mục 6 của tracker, khóa không nâng khống
+// targeted/preflight thành live PASS, vòng FAIL đã sửa mã nhưng
+// chưa retest live vẫn FAIL.
+const tracker = readFileSync(
+  join(process.cwd(), 'docs', 'pilot100-tracker.md'),
+  'utf8',
+);
+
+type Conclusion = 'PASS' | 'PASS*' | 'FAIL' | 'CHƯA CHẠY LIVE';
+const rows = new Map<number, { conclusion: Conclusion; line: string }>();
+for (const line of tracker.split('\n')) {
+  const m = line.match(
+    /^\| (\d+) \|.*\| (PASS\*|PASS|FAIL|CHƯA CHẠY LIVE) \|/,
+  );
+  if (m) rows.set(Number(m[1]), { conclusion: m[2] as Conclusion, line });
+}
+const byConclusion = (c: Conclusion) =>
+  [...rows.entries()].filter(([, r]) => r.conclusion === c).map(([n]) => n);
+
+describe('dot3071 sổ pilot100 đếm thật từng vòng', () => {
+  it('đủ đúng 100 vòng 1–100, không trùng, không thiếu', () => {
+    expect(rows.size).toBe(100);
+    expect([...rows.keys()].sort((a, b) => a - b)).toEqual(
+      Array.from({ length: 100 }, (_, i) => i + 1),
+    );
+  });
+
+  it('tổng thật: 66 PASS + 1 PASS* + 8 FAIL + 25 CHƯA CHẠY LIVE', () => {
+    expect(byConclusion('PASS')).toHaveLength(66);
+    expect(byConclusion('PASS*')).toEqual([11]);
+    expect(byConclusion('FAIL')).toEqual([26, 32, 37, 38, 84, 91, 95, 100]);
+    expect(byConclusion('CHƯA CHẠY LIVE')).toEqual(
+      Array.from({ length: 25 }, (_, i) => 51 + i),
+    );
+    expect(tracker).toContain('66/100 vòng live PASS');
+    expect(tracker).toContain('chưa đạt 100/100');
+    expect(tracker).not.toContain('100/100 pilot live PASS');
+  });
+
+  it('từng dải khớp bằng chứng results.json/report', () => {
+    // 1–25: 24 PASS (21 retest) + 11 PASS* residual xt_mldz
+    expect(byConclusion('PASS').filter((n) => n <= 25)).toHaveLength(24);
+    expect(rows.get(11)?.line).toContain('xt_mldz');
+    expect(rows.get(21)?.line).toContain('retest');
+    // 26–50: 21 PASS / 4 FAIL, 144/151 checks
+    expect(
+      byConclusion('PASS').filter((n) => n >= 26 && n <= 50),
+    ).toHaveLength(21);
+    expect(tracker).toContain('144/151 checks');
+    // 51–75: không có results.json live, chỉ targeted + preflight
+    expect(tracker).toContain('không có `results.json`');
+    expect(rows.get(53)?.line).toContain('không tính vòng 53 live');
+    // 76–100: 21 PASS / 4 FAIL, 449/460 checks
+    expect(byConclusion('PASS').filter((n) => n >= 76)).toHaveLength(21);
+    expect(tracker).toContain('449/460 checks');
+  });
+
+  it('vòng 84/91/95/100 FAIL chờ retest live sau sửa dot-3069', () => {
+    for (const n of [84, 91, 95, 100]) {
+      expect(rows.get(n)?.conclusion).toBe('FAIL');
+      expect(rows.get(n)?.line).toContain('CHỜ RETEST live');
+      expect(rows.get(n)?.line).toContain('dot-3069');
+    }
+    expect(tracker).toContain('Vòng 84, 91, 95, 100: FAIL, CHỜ RETEST live');
+    // giới hạn còn lại nói thẳng, không hứa PASS sau retest
+    expect(rows.get(91)?.line).toContain('vendor vắng');
+    expect(rows.get(100)?.line).toContain('Sett.API tắt');
+  });
+
+  it('ma trận và kiểm kê giữ nguyên, không tự promote', () => {
+    expect(tracker).toContain('460/461 mục, vòng 174');
+    expect(tracker).toContain('X-34 PARTIAL');
+    expect(tracker).toContain('69 trang, 41 tuyến BFF, 271 action');
+  });
+});
