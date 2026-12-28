@@ -24,3 +24,29 @@ export async function POST(req: NextRequest) {
   res.headers.set('Set-Cookie', clearSessionCookieHeader());
   return res;
 }
+
+/**
+ * GET /api/auth/logout — CHỈ cho đường legacy /Login/OutLogin
+ * (dot-2962 r168, middleware rewrite; gốc OutLogin [HttpGet] hủy
+ * phiên cổng rồi RedirectToAction Login/Index). UI Next vẫn đăng
+ * xuất bằng POST ở trên. GET hủy phiên có bề mặt logout-CSRF như
+ * gốc/ReturnSSOHome (chỉ phiên BFF cổng này, phiên SSO không bị
+ * chạm nên adopt lại được) — residual ghi docs/
+ * ualogin-login-blocker.md, không mở thêm dữ liệu. Redis lỗi vẫn
+ * xóa cookie + về /login như ReturnSSOHome (không giữ người dùng ở
+ * cổng), retry hủy họ đã xếp trong destroySessionPersisted.
+ */
+export async function GET(req: NextRequest) {
+  const sessionId = req.cookies.get(SESSION_COOKIE)?.value;
+  await hydrateSession(sessionId);
+  await destroySessionPersisted(sessionId, { tombstone: true });
+  return new NextResponse(null, {
+    status: 302,
+    headers: {
+      Location: '/login',
+      'Cache-Control': 'no-store',
+      'Referrer-Policy': 'no-referrer',
+      'Set-Cookie': clearSessionCookieHeader(),
+    },
+  });
+}

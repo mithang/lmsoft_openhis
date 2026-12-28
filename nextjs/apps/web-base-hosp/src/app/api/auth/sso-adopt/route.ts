@@ -11,6 +11,11 @@ import {
   withMustChangePassword,
 } from '@/lib/must-change-password';
 import { adoptTargetFromRequest, validateSsoToken } from '@/lib/sso-adopt';
+import {
+  UA_LOGIN_TOKEN_HEADER,
+  isUaAccessTokenShape,
+  resolveUaLoginTarget,
+} from '@/lib/legacy-route-redirects';
 
 /**
  * GET /api/auth/sso-adopt?next=/... — nhận phiên SSO .NET đã đăng nhập
@@ -61,6 +66,9 @@ function redirectTo(location: string, setCookie?: string): NextResponse {
   const headers: Record<string, string> = {
     Location: location,
     'Cache-Control': 'no-store',
+    // dot-2962: request UALogin mang access_token trên URL — không
+    // để URL đó thành Referer của trang đích/tài nguyên của nó.
+    'Referrer-Policy': 'no-referrer',
   };
   if (setCookie) headers['Set-Cookie'] = setCookie;
   return new NextResponse(null, { status: 302, headers });
@@ -76,14 +84,59 @@ function sameIdentity(
 }
 
 export async function GET(req: NextRequest) {
-  const target = adoptTargetFromRequest(req);
+  // dot-2962 (r168 X-34): đường UALogin cũ đáp host Next sau xóa
+  // MVC — middleware rewrite /Login/UALogin?access_token=…&
+  // returnUrl=… sang đây, token qua header nội bộ (ghi đè client),
+  // đích đã map qua x-adopt-next. Gọi thẳng route kèm
+  // ?access_token=&returnUrl= cũng cùng hợp đồng gốc. Token trình
+  // tường minh thắng cookie SSO (tile SSO là ý định đổi danh tính
+  // như AddCurrent gốc; cookie host-only nên khác host không có
+  // cookie, access_token là kênh duy nhất). Token trình mà sai
+  // dạng GUID -> không validate, không rơi xuống cookie (gốc:
+  // token hỏng -> trang Login), session BFF còn sống vẫn giữ theo
+  // keepCurrentOrLogin. Đích không bao giờ chứa access_token
+  // (resolveUaLoginTarget cắt + chặn /Login/<action>).
+  const uaTokenHeader = req.headers.get(UA_LOGIN_TOKEN_HEADER);
+  const uaTokenQuery =
+    req.nextUrl.searchParams.get('access_token') ??
+    (() => {
+      try {
+        return new URL(req.url).searchParams.get('access_token');
+      } catch {
+        return null;
+      }
+    })();
+  const uaTokenPresented = uaTokenHeader !== null || uaTokenQuery !== null;
+  const uaToken = uaTokenHeader ?? uaTokenQuery;
+  const returnUrl =
+    req.nextUrl.searchParams.get('returnUrl') ??
+    (() => {
+      try {
+        return new URL(req.url).searchParams.get('returnUrl');
+      } catch {
+        return null;
+      }
+    })();
+  // returnUrl chỉ có nghĩa trong hợp đồng UALogin (đi cùng
+  // access_token); adopt thường từ deep link trang có query
+  // returnUrl riêng của trang không bị chiếm đích.
+  const target =
+    returnUrl !== null && uaTokenPresented && uaTokenHeader === null
+      ? resolveUaLoginTarget(returnUrl)
+      : adoptTargetFromRequest(req);
   const loginLocation = `/login?next=${encodeURIComponent(target)}`;
   const sessionId = req.cookies.get(SESSION_COOKIE)?.value;
   await hydrateSession(sessionId);
   const current = getSession(sessionId);
   const rawSsoToken = req.cookies.get(SSO_COOKIE)?.value;
   // dot-2676: token toàn khoảng trắng tính như thiếu cookie SSO.
-  const ssoToken = rawSsoToken?.trim() ? rawSsoToken : undefined;
+  const ssoToken = uaTokenPresented
+    ? isUaAccessTokenShape(uaToken)
+      ? uaToken
+      : undefined
+    : rawSsoToken?.trim()
+      ? rawSsoToken
+      : undefined;
 
   // dot-2676: nhánh không validate OK được (thiếu cookie/SSO chết/
   // lỗi) dùng cùng grace với guard: session direct hoặc gốc-SSO trong
