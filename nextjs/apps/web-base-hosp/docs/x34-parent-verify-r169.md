@@ -1,5 +1,73 @@
 # X-34 — Gói parent-verify sẵn sàng thực thi xóa Web MVC (r169, dot-2972)
 
+## Cập nhật r173 (dot-3004, base `56b6f4ed8`) — trạng thái này thắng các mục cũ bên dưới
+
+> Ma trận **460/461 mục, vòng 173**, chỉ X-34 PARTIAL, delta 0
+> mục, không tự promote, không xóa MVC. Quy trình 6 bước:
+> Planning (đối chiếu evaluator với bằng chứng r172 đã merge:
+> slash-token dot-2997 + live, freeze/menu dot-2992,
+> mobile/nginx/launcher dot-2993, dry-run dot-2995) → Review
+> senior tự approve (gate chỉ PASS khi có bằng chứng merge +
+> live/verify thật; verify tĩnh manifest/menu demo không thay
+> freeze thật/DB đích; comment launcher không thay sửa DLL
+> stale) → Development (evaluator + 2 docs parent-verify +
+> test dot3004; không đụng mobile/nginx/dry-run/freeze
+> manifest/launcher/Shell/HO71) → Testing (evaluator/dry-run
+> chỉ-đọc + targeted + eslint) → Review (4 blocker PENDING
+> dưới) → Publishing (commit local chờ parent; worker không
+> merge/push/xóa MVC/login/build).
+>
+> **Verdict r173: NOT_READY — chưa được xóa.** 7 PASS /
+> 4 PENDING / 0 FAIL. READY chỉ khi mọi gate PASS; xóa +
+> verify hậu-xóa PASS mới chốt 461/461 mục.
+
+| Gate | r173 | Bằng chứng / còn thiếu |
+|---|---|---|
+| G0-matrix | PASS | 460/461 mục, chỉ X-34 PARTIAL, 77 signed-off giữ nguyên |
+| G0-plan-guard | PASS | plan 24 entry (DELETE 8/REPOINT 4/DB-REPOINT 2/DB-KEEP 1/KEEP 7/FREEZE 2), guard violation 0 |
+| G0-dry-run | PASS | `x34-deletion-dry-run.mjs --check` exit 0 tại base, drift/missing/guard 0, manifest khớp |
+| G1-freeze | **PENDING** | manifest 153 = 134 parity-read + 19 comment-only verify khớp sha r172 (dot-2992); freeze thật 134 + count-inventory + thử vắng Web unit 3 app ENOENT=0 chưa chạy |
+| G3-ualogin-next | PASS | Next nhận `/Login/UALogin` dot-2962, token GUID, returnUrl map |
+| G3-ualogin-slash-token | PASS | fix dot-2997 đã merge + live r172: token giả slash-cuối 302 `/login?next=%2F` sạch token không 308, token thật 302 `/` Location sạch token, page/api slash không hồi quy |
+| G3-sso-host | PASS | `SiteBaseHospWebHost=http://127.0.0.1:3533/` giữ slash cuối + `AppAPIHostName` HOSP |
+| G3-tile | **PENDING** | tile web-sso xong; dot-2993 chứng minh mobile `dotNetPort: 5233` chỉ metadata (0 consumer runtime) + nginx 0 upstream 5233, nhưng repoint atomic (mobile type optional + gỡ giá trị base + test modules + bỏ 5233 comment nginx + needle dry-run) chưa làm — sửa lẻ làm `--check` đỏ |
+| G3-live-tile | PASS | live r171+r172: tile popup Next 3533, UALogin 302 `/` sạch token, home desktop+mobile, 36 họ ×2 viewport, idle 11,9 phút, 0 POST ghi ngoài ZZFAKE |
+| G3-db-menu | **PENDING** | DB demo verify r172 (dot-2992): 8/8 target `remaining_5233=0`, repoint dry-run no-op, backup table absent (0 ghi); còn URL production Next (host/TLS/cookie) + G-MENU-1..4 trên DB đích (backup, SELECT, rollback SQL trước UPDATE) |
+| G2-api-baseline | **PENDING** | baseline build/run API + probe cổng tạm chưa chạy; `run-base-api.sh` comment đã sửa API 5333 (dot-2993) nhưng dòng 14 còn DLL `net6.0` stale (API net8.0) |
+
+### Lệnh parent từng pha (chỉ parent chạy; dừng ngay khi pha fail)
+
+```bash
+# Pha 0 gate (mọi pha sau chỉ khi READY hoặc pha đó đóng blocker):
+git rev-parse HEAD
+node nextjs/apps/web-base-hosp/scripts/x34-parent-verify-r169.mjs
+node nextjs/apps/web-base-hosp/scripts/x34-parent-verify-r169.mjs --check  # exit 1 = NOT_READY, chưa xóa
+node nextjs/apps/web-base-hosp/scripts/x34-deletion-dry-run.mjs --check --plan --keep
+# Pha 1 freeze (đóng G1): fixture/bỏ assert gốc 134 parity-read theo app
+#   base-hosp -> base-web -> pds + count-inventory hết đọc cây Web;
+#   thử vắng Web trong worktree dùng-một-lần, unit 3 app PASS ENOENT=0.
+# Pha 2 launcher+baseline (đóng G2): sửa run-base-api.sh:14 net6.0 -> net8.0
+#   (commit riêng), RAM>=1400MB + flock, build HOSP.API csproj bằng
+#   ~/workspace/dotnet8, sln list, run cổng tạm 15333 probe 404/400/401/405.
+# Pha 3 repoint (đóng G3-tile/G3-db-menu): MỘT commit atomic mobile
+#   type optional + gỡ dotNetPort base + test + nginx comment + needle
+#   dry-run, --check exit 0 + test mobile + nginx -t; DB đích SELECT +
+#   backup + rollback SQL rồi mới UPDATE (xem Pha 3 pack), SELECT lại 0 dòng :5233.
+# Pha 4 xóa (chỉ khi evaluator READY): git rm -r cây Web + 2 launcher Web,
+#   sửa sln GUID/docker basehosp/setup/sync-assets/DOCKER-SETUP + số chốt
+#   hậu-xóa cùng commit; git status đối chiếu không lan API/Infra/Base.Web/HO71.
+# Pha 5 hậu-xóa: dry-run số chốt mới exit 0, grep ref sống 0 ngoài docs lịch sử,
+#   lặp nguyên lệnh Pha 2 so baseline, health 3533, live desktop/mobile,
+#   ZZFAKE=0 -> chốt 461/461, push + ls-remote khớp, xóa branch đã merge.
+# Pha 6 rollback khi bất kỳ verify fail: git revert commit xóa (không reset
+#   --hard), revert repoint ngược thứ tự nếu là nguyên nhân, khôi phục menu
+#   DB bằng rollback SQL + SELECT xác nhận, khôi phục SSO host gốc nếu đã đổi,
+#   X-34 về PARTIAL 460/461 ghi mục fail + bằng chứng.
+```
+
+Chi tiết lệnh/bằng chứng từng pha: `docs/x34-parent-verify-pack.md`
+Pha 0–6 (đính chính r173 ở đó thắng khi mâu thuẫn trạng thái).
+
 ## Cập nhật r172 (dot-2994, base `3211aeb54`) — trạng thái này thắng các mục cũ bên dưới
 
 > Ma trận **460/461 mục, vòng 172**, chỉ X-34 PARTIAL, không tự

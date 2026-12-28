@@ -71,6 +71,28 @@
 > xóa MVC; READY chỉ khi mọi gate PASS, xóa + verify hậu-xóa
 > mới chốt 461/461 mục.
 
+## Đính chính r173 (dot-3004, base `56b6f4ed8`, 460/461 mục vòng 173)
+
+> Trạng thái này thắng đính chính r172 khi mâu thuẫn. Các slice
+> r172 đã merge vào base: slash-token dot-2997 + live r172 PASS
+> (302 sạch token, không 308) → `G3-ualogin-slash-token` PASS,
+> hết blocker slash; freeze/menu dot-2992 verify manifest 153
+> khớp sha + menu DB demo 8/8 `remaining_5233=0` (repoint
+> dry-run no-op, 0 ghi) nhưng freeze thật + DB đích/production
+> chưa ký; mobile/nginx/launcher dot-2993 chỉ gate/comment
+> (mobile `dotNetPort` 0 consumer runtime, nginx 0 upstream
+> 5233, comment launcher API 5333) — giá trị mobile/nginx
+> comment và DLL `net6.0` stale dòng 14 launcher vẫn còn.
+> Evaluator r173: **7 PASS / 4 PENDING / 0 FAIL, verdict
+> NOT_READY**; blocker còn đúng 4: `G1-freeze` (Pha 1),
+> `G3-tile` (Pha 3 atomic mobile/nginx/needle), `G3-db-menu`
+> (Pha 3 URL production + G-MENU-1..4 DB đích),
+> `G2-api-baseline` (Pha 2 sửa launcher net8.0 + baseline).
+> Lệnh parent từng pha + rollback: Pha 0–6 dưới đây, tóm tắt
+> lệnh ở mục r173 của `docs/x34-parent-verify-r169.md`.
+> Không tự promote/xóa MVC; READY khi mọi gate PASS, xóa +
+> verify hậu-xóa mới chốt 461/461 mục.
+
 ## Pha 0 — Điều kiện kích hoạt + tiêu chí DỪNG ngay
 
 Chạy trước, lưu output vào biên bản parent:
