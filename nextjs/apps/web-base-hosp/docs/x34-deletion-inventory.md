@@ -79,6 +79,63 @@ DB/mobile `dotNetPort`/nginx comment chưa repoint.
 **KHÔNG xóa gì**; X-34 PARTIAL, 460/461 mục, vòng 171,
 delta 0.
 
+## Rà r172 (dot-2993) — mobile `dotNetPort` + nginx/launcher gate
+
+Base V2.2 `3211aeb54`, 460/461 mục, còn X-34 PARTIAL, vòng
+172, delta 0 mục. Quy trình 6 bước: Planning (quét
+`5233`/`dotNetPort` trong mobile, `proxy/`, `nextjs/deploy/`,
+launcher/`setup.sh`/compose tại base) → Review (senior tự
+approve: phân loại dưới; **không** thực thi REPOINT
+mobile/nginx trong slice này — lý do fail-closed dưới; chỉ
+sửa comment config an toàn không đổi needle/upstream) →
+Development (mục này + comment `proxy/nginx.conf` +
+comment `run-base-api.sh:2` + lock test dot2993) → Testing
+(targeted vitest + eslint + dry-run `--check`) → Review
+(đối chiếu file:dòng bằng grep tại base) → Publishing
+(commit local chờ parent; không merge/push/xóa MVC/deploy/
+login, HO71 không đụng). Không sửa dry-run/parent-verify,
+freeze manifest, middleware, mobile app logic.
+
+### Phân loại DELETE / REPOINT / KEEP (file:dòng tại `3211aeb54`)
+
+| Loại | Ref | Kết luận |
+|---|---|---|
+| REPOINT | `nextjs/apps/mobile/src/features/base/module.ts:14` `dotNetPort: 5233` (+ comment `:2` Base HOSP 5233) | Metadata shell, không phải kết nối (chứng minh dưới); parent gỡ cùng type/test |
+| REPOINT | `nextjs/apps/mobile/src/lib/modules.ts:30` `dotNetPort: number` bắt buộc | Phải thành optional (hoặc gỡ field toàn bộ) cùng lúc, chỉ xóa giá trị base là lỗi type |
+| REPOINT | `nextjs/apps/mobile/src/lib/__tests__/modules.test.ts:17` expect base 5233 | Sửa/bỏ expect cùng commit mobile |
+| REPOINT | `proxy/nginx.conf:4` comment `Base HOSP 5233` | Chỉ comment; 0 upstream/location/`proxy_pass` tới 5233 (upstream thật: `next_sample` 3000, `dotnet_sso` 5208, `dotnet_mrqc` 5220) |
+| DELETE | `run-base-hosp.sh:2,8,11,14`; `run-hosp-stg.sh:3,12,29` | Launcher Web MVC nguyên file — parent xóa cùng lệnh xóa, rà cron/watchdog ngoài repo trước |
+| DELETE | `setup.sh:76` `ALL_PORTS` chứa 5233, `setup.sh:316` mô tả; `docker-compose.yml:359-382` service `basehosp` (5233 tại 367/372/374/377); `DOCKER-SETUP.md:119` | Đã trong plan DELETE 8 entry; không sửa lẻ trong slice này |
+| KEEP | `nextjs/apps/mobile/src/features/base/module.ts:15` `apiPort: 5333`; 8 module mobile còn lại `dotNetPort` 5220/5221/5231/5232/5234-5237 | API HOSP giữ; portal khác chưa tới lượt xóa Web |
+| KEEP | `nextjs/deploy/run-next-portal.sh:26` web-base-hosp 3533; `nextjs/deploy/recovery-next.sh:33,37`; `nextjs/deploy/README.md:17`; `nextjs/deploy/systemd/openhis-next@.service` (ExecStart launcher Next, 0 ref 5233); `docs/operations/proxy-parallel.md` (0 ref 5233) | Đường Next thay thế đã đúng cổng, không repoint |
+| KEEP | `run-base-api.sh` API 5333 (cd HOSP.API, `ASPNETCORE_URLS` 5333) | Giữ; slice này chỉ sửa comment `:2` `web` → `API` cho đúng bản chất, không đổi lệnh/cổng/DLL stale net6.0 (parent vẫn phải sửa trước deploy hậu-xóa) |
+
+Chứng minh mobile không mở cổng chết: `dotNetPort` xuất
+hiện đúng 19 lần trong `nextjs/apps/mobile/src` = 9 định
+nghĩa module + 1 khai báo type + 9 expect test; consumer
+runtime ngoài định nghĩa/type/test = **0** (không UI, fetch,
+URL hay navigation nào đọc field này). Rủi ro còn lại là
+metadata/test sai sau xóa, không phải mobile gọi 5233.
+
+### Vì sao chưa thực thi REPOINT mobile/nginx tại r172
+
+Cả hai ref đều là needle sống trong dry-run
+(`REPOINT_REFS` + plan R3/R4): sửa mobile/nginx mà không
+sửa needle cùng lúc sẽ làm `--check` đỏ missing/drift —
+đúng sự cố dot-2975 → r171 phải đính chính. Slice này bị
+cấm sửa dry-run và mobile logic ngoài config, nên senior
+quyết định không tạo gate đỏ mới. Thay vào đó
+`proxy/nginx.conf` được thêm comment X-34 ghi rõ Next
+3533 là thay thế, 5233 chỉ là comment lịch sử, cấm thêm
+upstream 5233 — giữ nguyên needle `Base HOSP 5233` nên
+dry-run vẫn xanh. Parent thực thi **atomic một commit**:
+(1) mobile type optional + gỡ `dotNetPort` base + sửa
+test `:17`; (2) bỏ 5233 khỏi comment nginx; (3) cập nhật
+needle/EXPECTED dry-run sang trạng thái sau repoint
+(fail-closed quay lại 5233); rồi `--check` exit 0 +
+test mobile + `nginx -t` conf mẫu. **KHÔNG xóa gì**;
+X-34 giữ PARTIAL, không tự promote.
+
 ## Quy trình 6 bước (senior tự approve)
 
 1. **Planning** — kiểm kê lại tại `92bb3d169`: cây project/solution/

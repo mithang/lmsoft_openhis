@@ -1,5 +1,5 @@
 #!/bin/bash
-# Base HOSP web on 5333 (proxy env MUST be unset for server-side loopback calls;
+# Base HOSP API on 5333 (KEEP sau X-34; proxy env MUST be unset for server-side loopback calls;
 # DOTNET_SYSTEM_NET_DISABLEIPV6=true keeps dotnet loopback off the IPv6-mapped
 # path that the sandbox routes to its denial proxy -- proven by the MRMS agent.
 # SA password via env override (never printed, never written to appsettings).)
