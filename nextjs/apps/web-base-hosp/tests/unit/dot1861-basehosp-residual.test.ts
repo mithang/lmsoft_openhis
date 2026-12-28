@@ -28,7 +28,11 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
-const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+const hosp = (rel: string) => read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 const count = (src: string, needle: string) => src.split(needle).length - 1;
 const names = (src: string) => [...src.matchAll(/\{\s*name: '([^']+)'/g)].map((m) => m[1]);
 
@@ -52,7 +56,7 @@ describe('dot-1861 BaseHosp loc select + formatter Don thuoc dien tu', () => {
 
   it('goc Index: 2 select loc + options + change reload + formatter + nhan 4 cot', () => {
     const idx = hosp(
-      'Newtouch.HIS.Base.HOSP.Web/Views/SysMedicineElectronicPrescription/Index.cshtml',
+      'Views/SysMedicineElectronicPrescription/Index.cshtml',
     );
     expect(idx).toContain('<select class="form-control" id="listType">');
     expect(idx).toContain('<option value="">Tất cả</option>');

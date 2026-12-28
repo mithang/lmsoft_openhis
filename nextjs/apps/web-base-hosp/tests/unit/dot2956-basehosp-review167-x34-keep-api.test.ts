@@ -138,9 +138,9 @@ describe('dot2956 X-34 KEEP/FREEZE tung entry + API proof r167', () => {
     expect(inv.dllCommonNet6Dlls).toBe(14);
     expect(inv.dllCommonHintRefs).toBe(257);
     expect(inv.apiClosureUniqueHintPaths).toBe(11);
-    expect(inv.freezeParityRead).toBe(134);
-    expect(inv.freezeCommentOnly).toBe(19);
-    expect(inv.freezeManifestEntries).toBe(153);
+    expect(inv.freezeParityRead).toBe(39);
+    expect(inv.freezeCommentOnly).toBe(76);
+    expect(inv.freezeManifestEntries).toBe(115);
     expect(inv.freezeManifestMatches).toBe(true);
     expect(inv.freezeEntriesMissingFiles).toBe(0);
     expect(inv.freezeLiteralRefsMissing).toBe(0);

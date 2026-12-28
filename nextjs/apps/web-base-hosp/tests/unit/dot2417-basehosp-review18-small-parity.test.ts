@@ -30,12 +30,16 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
-const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+const hosp = (rel: string) => read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 const count = (src: string, needle: string) => src.split(needle).length - 1;
 
 describe('dot-2417 review18 chon-co-so bo CRUD trung', () => {
   it('goc UserOrgChoose chi chon co so (SwithOrg), khong CRUD Organize', () => {
-    const origin = hosp('Newtouch.HIS.Base.HOSP.Web/Views/Home/UserOrgChoose.cshtml');
+    const origin = hosp('Views/Home/UserOrgChoose.cshtml');
     expect(origin).toContain('url: "/Home/SwithOrg"');
     expect(origin).not.toContain('Organize/SubmitForm');
     expect(origin).not.toContain('Organize/DeleteForm');
@@ -66,7 +70,7 @@ describe('dot-2417 review18 chon-co-so bo CRUD trung', () => {
 describe('dot-2417 review18 Rehab cot audit', () => {
   it('goc RehabChargeItem/RehabChargeClassification Index co CreateTime/LastModifyTime', () => {
     for (const view of ['RehabChargeItem/Index.cshtml', 'RehabChargeClassification/Index.cshtml']) {
-      const idx = hosp(`Newtouch.HIS.Base.HOSP.Web/Views/${view}`);
+      const idx = hosp(`Views/${view}`);
       expect(idx).toContain("name: 'CreateTime'");
       expect(idx).toContain("name: 'LastModifyTime'");
     }
@@ -102,7 +106,7 @@ describe('dot-2417 review18 Rehab cot audit', () => {
 
 describe('dot-2417 review18 khoa-phong cot UploadYB/RevokeYB', () => {
   it('goc Department Index formatter UploadYB/RevokeYB + entity int?', () => {
-    const idx = hosp('Newtouch.HIS.Base.HOSP.Web/Views/Department/Index.cshtml');
+    const idx = hosp('Views/Department/Index.cshtml');
     expect(idx).toContain("label: 'Tải lên BHYT', name: 'UploadYB'");
     expect(idx).toContain('return "Đã tải lên"');
     expect(idx).toContain("label: 'Thu hồi khỏi BHYT', name: 'RevokeYB'");

@@ -150,8 +150,8 @@ describe('dot2958 X-34 dry-run guard r167', () => {
     expect(inv.apiFiles).toBe(38);
     expect(inv.infraFiles).toBe(348);
     expect(inv.baseWebFiles).toBe(138);
-    expect(inv.freezeParityRead).toBe(134);
-    expect(inv.freezeCommentOnly).toBe(19);
+    expect(inv.freezeParityRead).toBe(39);
+    expect(inv.freezeCommentOnly).toBe(76);
     expect(inv.freezeManifestMatches).toBe(true);
     expect(inv.planActionCounts).toEqual({
       DELETE: 8,

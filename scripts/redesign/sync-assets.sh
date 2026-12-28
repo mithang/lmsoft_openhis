@@ -21,7 +21,6 @@ APPS=(
   "Newtouch.HIS.OR/Newtouch.OR.Web"
   "Newtouch.HIS.Herp/Newtouch.Herp.Web"
   "Newtouch.HIS.EMR/Newtouch.EMR.Web"
-  "Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web"
   "Newtouch.HIS.Base/Newtouch.HIS.Base.Web"
   "Newtouch.HIS.CIS/Newtouch.CIS.Web"
   "Newtouch.HIS.PDS/Newtouch.PDS.Web"
@@ -111,7 +110,6 @@ PORTAL_CSS_APPS=(
   "Newtouch.MRQC.Web"
   "Newtouch.Sett.Web"
   "Newtouch.HIS.Base/Newtouch.HIS.Base.Web"
-  "Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web"
 )
 for app in "${PORTAL_CSS_APPS[@]}"; do
   dest="$ROOT/$app/wwwroot"

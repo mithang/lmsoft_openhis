@@ -42,7 +42,11 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
-const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+const hosp = (rel: string) => read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 const count = (src: string, needle: string) => src.split(needle).length - 1;
 
 const NAMES = [
@@ -76,8 +80,8 @@ describe('dot-1759 BaseHosp tab khang sinh yp/hc thu vien chung', () => {
 
   it('goc SysCommonMedicineAdd + SysCommonStuffAdd: isKss/tab/SaveKss/OrganizeId *', () => {
     for (const rel of [
-      'Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/SysCommonMedicineAdd.cshtml',
-      'Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/SysCommonStuffAdd.cshtml',
+      'Views/CommonLibrary/SysCommonMedicineAdd.cshtml',
+      'Views/CommonLibrary/SysCommonStuffAdd.cshtml',
     ]) {
       const form = hosp(rel);
       expect(form).toContain('href="#antibioticInfo"');

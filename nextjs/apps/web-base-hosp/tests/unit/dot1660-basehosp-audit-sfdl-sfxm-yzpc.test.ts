@@ -36,7 +36,11 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
-const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+const hosp = (rel: string) => read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 
 const AUDIT = [
   "{ name: 'CreatorCode', label: 'Người tạo', hideInForm: true }",
@@ -56,31 +60,31 @@ const PAGES = [
 describe('dot-1660 cot audit sfdl/sfxm/yzpc BaseHosp', () => {
   it('goc: luoi thuong + CommonLibrary co audit, form khong input audit', () => {
     for (const grid of [
-      'Newtouch.HIS.Base.HOSP.Web/Views/ChargeCategory/Index.cshtml',
-      'Newtouch.HIS.Base.HOSP.Web/Views/SysChargeItem/Index.cshtml',
-      'Newtouch.HIS.Base.HOSP.Web/Views/SysMedicalOrderFrequency/Index.cshtml',
-      'Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/Index.cshtml',
+      'Views/ChargeCategory/Index.cshtml',
+      'Views/SysChargeItem/Index.cshtml',
+      'Views/SysMedicalOrderFrequency/Index.cshtml',
+      'Views/CommonLibrary/Index.cshtml',
     ]) {
       const src = hosp(grid);
       for (const name of NAMES) expect(src).toContain(`name: '${name}'`);
     }
     for (const form of [
-      'Newtouch.HIS.Base.HOSP.Web/Views/ChargeCategory/Form.cshtml',
-      'Newtouch.HIS.Base.HOSP.Web/Views/SysChargeItem/Form.cshtml',
-      'Newtouch.HIS.Base.HOSP.Web/Views/SysMedicalOrderFrequency/Form.cshtml',
-      'Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/SysCommonChargeCategoryForm.cshtml',
-      'Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/ChargeItemForm.cshtml',
-      'Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/SysMedicalOrderFrequencyForm.cshtml',
+      'Views/ChargeCategory/Form.cshtml',
+      'Views/SysChargeItem/Form.cshtml',
+      'Views/SysMedicalOrderFrequency/Form.cshtml',
+      'Views/CommonLibrary/SysCommonChargeCategoryForm.cshtml',
+      'Views/CommonLibrary/ChargeItemForm.cshtml',
+      'Views/CommonLibrary/SysMedicalOrderFrequencyForm.cshtml',
     ]) {
       const src = hosp(form);
       for (const name of NAMES) expect(src).not.toContain(`name="${name}"`);
     }
     // sn/px: form+luoi ChargeCategory goc co; yzpc luoi khong px
-    const ccForm = hosp('Newtouch.HIS.Base.HOSP.Web/Views/ChargeCategory/Form.cshtml');
+    const ccForm = hosp('Views/ChargeCategory/Form.cshtml');
     expect(ccForm).toContain('name="sn"');
     expect(ccForm).toContain('name="px"');
     const yzpcGrid = hosp(
-      'Newtouch.HIS.Base.HOSP.Web/Views/SysMedicalOrderFrequency/Index.cshtml',
+      'Views/SysMedicalOrderFrequency/Index.cshtml',
     );
     expect(yzpcGrid).not.toContain("name: 'px'");
   });

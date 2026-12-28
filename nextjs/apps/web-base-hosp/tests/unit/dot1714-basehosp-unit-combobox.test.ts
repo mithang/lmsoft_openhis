@@ -37,7 +37,11 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
-const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+const hosp = (rel: string) => read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 const count = (src: string, needle: string) => src.split(needle).length - 1;
 
 const UNITS = ['bzdw', 'jldw', 'zycldw', 'mzcldw', 'zxdw'];
@@ -73,9 +77,9 @@ describe('dot-1714 BaseHosp combobox don vi + fix-forward dot-1705-verify', () =
 
   it('goc 3 form: 5 input text + ypdwFloatingSelector SysMedicineUnit ghi ypdwmc', () => {
     const forms = [
-      'Newtouch.HIS.Base.HOSP.Web/Views/SysMedicine/SysMedicineAdd.cshtml',
-      'Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/SysCommonMedicineAdd.cshtml',
-      'Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/SysCommonStuffAdd.cshtml',
+      'Views/SysMedicine/SysMedicineAdd.cshtml',
+      'Views/CommonLibrary/SysCommonMedicineAdd.cshtml',
+      'Views/CommonLibrary/SysCommonStuffAdd.cshtml',
     ].map(hosp);
     for (const form of forms) {
       expect(count(form, 'ypdwFloatingSelector({')).toBe(5);

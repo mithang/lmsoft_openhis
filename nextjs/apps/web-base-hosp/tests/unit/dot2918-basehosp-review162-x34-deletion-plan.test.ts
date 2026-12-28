@@ -145,8 +145,8 @@ describe('dot2918 r162 X-34 deletion plan parent verify 461', () => {
 
   it('freeze 153 giữ nguyên + checklist 8 mục + 9 rủi ro', () => {
     const inv = dryRun();
-    expect(inv.freezeParityRead).toBe(134);
-    expect(inv.freezeCommentOnly).toBe(19);
+    expect(inv.freezeParityRead).toBe(39);
+    expect(inv.freezeCommentOnly).toBe(76);
     expect(inv.freezeManifestMatches).toBe(true);
     expect(inv.parentChecklist).toHaveLength(8);
     expect(inv.deletionRisks).toHaveLength(9);

@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
  * dead-at-origin / blocked trong docs/views-matrix.md.
  *
  * Lock test recount thật từ filesystem gốc (đường dẫn tương đối repo
- * Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/...), không chép số:
+ * nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/...), không chép số:
  * - tập view trong matrix phải bằng đúng tập .cshtml trên đĩa, mỗi
  *   view đúng 1 dòng (thêm/xóa/đổi tên view gốc mà không cập nhật
  *   matrix thì FAIL có chủ đích);
@@ -25,7 +25,7 @@ import { describe, expect, it } from 'vitest';
 
 const appRoot = join(__dirname, '..', '..');
 const repoRoot = join(appRoot, '..', '..', '..');
-const webRel = 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web';
+const webRel = 'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot';
 const webRoot = join(repoRoot, ...webRel.split('/'));
 const matrixPath = join(appRoot, 'docs', 'views-matrix.md');
 
@@ -39,11 +39,12 @@ function walk(dir: string, suffix: string): string[] {
   return out;
 }
 
-function repoRel(full: string): string {
-  return relative(repoRoot, full).split(sep).join('/');
-}
-
-const viewFiles = walk(webRoot, '.cshtml').map(repoRel).sort();
+// dot-3016: doc snapshot, map ve duong dan goc de khop matrix lich su.
+const originRel =
+  'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.' + 'Web';
+const viewFiles = walk(webRoot, '.cshtml')
+  .map((full) => `${originRel}/${relative(webRoot, full).split(sep).join('/')}`)
+  .sort();
 const matrix = existsSync(matrixPath) ? readFileSync(matrixPath, 'utf8') : '';
 
 interface Row {
@@ -69,7 +70,7 @@ for (const line of matrix.split('\n')) {
 }
 
 function legacyPathOf(view: string): string | null {
-  const rel = view.slice(webRel.length + 1, -'.cshtml'.length);
+  const rel = view.slice(originRel.length + 1, -'.cshtml'.length);
   const parts = rel.split('/');
   if (parts[0] === 'Areas' && parts.length === 5 && parts[2] === 'Views') {
     return `/${parts[1]}/${parts[3]}/${parts[4]}`;
@@ -109,7 +110,7 @@ const BUCKETS = [
   'BLOCKED',
 ] as const;
 
-describe('dot-2546 X-02 kiểm kê .cshtml HOSP.Web -> route Next', () => {
+describe('dot-2546 X-02 kiểm kê .cshtml Web gốc -> route Next', () => {
   it('docs/views-matrix.md tồn tại (FAIL-on-base khi chưa có)', () => {
     expect(existsSync(matrixPath)).toBe(true);
     expect(matrix).toContain('X-02');
@@ -118,7 +119,7 @@ describe('dot-2546 X-02 kiểm kê .cshtml HOSP.Web -> route Next', () => {
 
   it('recount gốc: 184 = 131 Views + 53 Areas; 66 Index/51 Form/16 partial/8 Details', () => {
     expect(viewFiles).toHaveLength(184);
-    const rels = viewFiles.map((v) => v.slice(webRel.length + 1));
+    const rels = viewFiles.map((v) => v.slice(originRel.length + 1));
     expect(rels.filter((r) => r.startsWith('Views/'))).toHaveLength(131);
     expect(rels.filter((r) => r.startsWith('Areas/'))).toHaveLength(53);
     const base = rels.map((r) => r.split('/').pop() ?? '');

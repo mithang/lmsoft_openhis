@@ -42,28 +42,28 @@ const windowPage = readFileSync(
 const deptIndex = readFileSync(
   join(
     repoRoot,
-    'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/PharmacyDepartment/Index.cshtml',
+    'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/PharmacyDepartment/Index.cshtml',
   ),
   'utf8',
 );
 const deptForm = readFileSync(
   join(
     repoRoot,
-    'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/PharmacyDepartment/Form.cshtml',
+    'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/PharmacyDepartment/Form.cshtml',
   ),
   'utf8',
 );
 const windowIndex = readFileSync(
   join(
     repoRoot,
-    'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/PharmacyWindow/Index.cshtml',
+    'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/PharmacyWindow/Index.cshtml',
   ),
   'utf8',
 );
 const windowForm = readFileSync(
   join(
     repoRoot,
-    'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/PharmacyWindow/Form.cshtml',
+    'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/PharmacyWindow/Form.cshtml',
   ),
   'utf8',
 );

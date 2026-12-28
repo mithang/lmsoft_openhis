@@ -69,7 +69,7 @@ describe('dot2845 A081 legacy /Home/Notice -> /thong-bao', () => {
 
   it('goc A081 auth+ViewBag, Next requireOperator+3 component', () => {
     const home = repoRead(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Controllers/HomeController.cs',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Controllers/HomeController.cs',
     );
     expect(home).toContain('public IActionResult Notice()');
     expect(home).toContain('ViewBag.UserCode = opr.UserCode');

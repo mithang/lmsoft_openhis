@@ -44,7 +44,7 @@ const apiHub = readFileSync(
 const webHub = readFileSync(
   join(
     process.cwd(),
-    '../../../Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Hubs/NoticeHub.cs',
+    'fixtures/x34-web-snapshot/Hubs/NoticeHub.cs',
   ),
   'utf8',
 );

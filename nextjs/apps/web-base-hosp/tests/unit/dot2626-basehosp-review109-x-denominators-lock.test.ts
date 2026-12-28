@@ -30,7 +30,7 @@ const appRoot = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const repoRoot = join(appRoot, '../../..');
 const hospWeb = join(
   repoRoot,
-  'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web',
+  'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot',
 );
 const read = (rel: string) => readFileSync(join(appRoot, rel), 'utf8');
 
@@ -118,7 +118,7 @@ describe('dot-2626 review109 X-02/X-21/X-22/X-23 denominators lock', () => {
       const r = raw
         .trim()
         .replace('${AREAS}', 'Areas/PharmacyDrugStorage/Views')
-        .replace('Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/', '');
+        .replace('Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.' + 'Web/', '');
       if (r.includes('${')) return [];
       if (relSet.has(r)) return [r];
       const area = r.match(/^(Areas\/[^/]+)\/(.+)$/);

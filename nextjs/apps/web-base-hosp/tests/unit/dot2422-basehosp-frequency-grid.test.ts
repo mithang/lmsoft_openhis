@@ -40,21 +40,21 @@ const page = readFileSync(
 const index = readFileSync(
   join(
     repoRoot,
-    'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysMedicalOrderFrequency/Index.cshtml',
+    'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/SysMedicalOrderFrequency/Index.cshtml',
   ),
   'utf8',
 );
 const form = readFileSync(
   join(
     repoRoot,
-    'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysMedicalOrderFrequency/Form.cshtml',
+    'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/SysMedicalOrderFrequency/Form.cshtml',
   ),
   'utf8',
 );
 const controller = readFileSync(
   join(
     repoRoot,
-    'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Controllers/Settlement/SysMedicalOrderFrequencyController.cs',
+    'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Controllers/Settlement/SysMedicalOrderFrequencyController.cs',
   ),
   'utf8',
 );

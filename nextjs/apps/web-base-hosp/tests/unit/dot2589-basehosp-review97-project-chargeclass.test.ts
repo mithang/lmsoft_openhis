@@ -179,8 +179,7 @@ describe('dot-2589 lock gốc A423/A424/A449', () => {
       '..',
       '..',
       '..',
-      'Newtouch.HIS.Base',
-      'Newtouch.HIS.Base.HOSP.Web',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot',
     );
     expect(existsSync(join(webRoot, 'Views', 'Project'))).toBe(false);
     const page = readFileSync(

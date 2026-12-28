@@ -399,7 +399,7 @@ describe('dot2577 đối chiếu gốc + nối dispatch + docs', () => {
     const form = readFileSync(
       join(
         repoRoot,
-        'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Sys/Views/SysGlobalConfig/Form.cshtml',
+        'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Areas/Sys/Views/SysGlobalConfig/Form.cshtml',
       ),
       'utf8',
     );

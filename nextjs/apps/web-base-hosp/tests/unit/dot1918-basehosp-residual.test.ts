@@ -38,7 +38,7 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const names = (src: string) => [...src.matchAll(/\{\s*name: '([^']+)'/g)].map((m) => m[1]);
-const hospWeb = join(repoRoot, 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web');
+const hospWeb = join(repoRoot, 'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot');
 const hospApi = join(repoRoot, 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.API/Controllers');
 
 // [file FE tuong doi src, placeholder, view goc, action luoi goc, listAction FE]

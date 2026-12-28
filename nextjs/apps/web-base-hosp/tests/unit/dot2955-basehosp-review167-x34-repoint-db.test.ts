@@ -76,7 +76,7 @@ describe('dot2955 X-34 REPOINT + DB verify r167', () => {
     expect(inv.deletionPlanMissing).toBe(0);
     expect(inv.drift).toEqual([]);
     expect(inv.missing).toEqual([]);
-    expect(inv.freezeParityRead + inv.freezeCommentOnly).toBe(153);
+    expect(inv.freezeParityRead + inv.freezeCommentOnly).toBe(115);
   }, 120_000);
 
   it('R1-R4 REPOINT: file:dong + gia tri hien tai dung base', () => {

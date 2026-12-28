@@ -26,7 +26,11 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
-const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+const hosp = (rel: string) => read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 const names = (src: string) => [...src.matchAll(/\{\s*name: '([^']+)'/g)].map((m) => m[1]);
 
 describe('dot-1880 BaseHosp loc zt/ypflCode + nhan py Thuoc', () => {
@@ -48,7 +52,7 @@ describe('dot-1880 BaseHosp loc zt/ypflCode + nhan py Thuoc', () => {
   });
 
   it('goc Index/Add: zt mac dinh Tat ca + ypflCode loc + postData + py Ma dau chu', () => {
-    const idx = hosp('Newtouch.HIS.Base.HOSP.Web/Views/SysMedicine/Index.cshtml');
+    const idx = hosp('Views/SysMedicine/Index.cshtml');
     expect(idx).toContain('Trạng thái hiệu lực:');
     expect(idx).toContain('<select id="zt" name="zt" class="form-control">');
     expect(idx).toContain('<option value="" selected="selected">Tất cả</option>');
@@ -58,7 +62,7 @@ describe('dot-1880 BaseHosp loc zt/ypflCode + nhan py Thuoc', () => {
     expect(idx).toContain('id="ypflCode" name="ypflCode"');
     expect(idx).toContain('zt: $("#zt").val(), ypflCode:');
     expect(idx).toContain("{ label: 'Mã đầu chữ', name: 'py'");
-    const form = hosp('Newtouch.HIS.Base.HOSP.Web/Views/SysMedicine/SysMedicineAdd.cshtml');
+    const form = hosp('Views/SysMedicine/SysMedicineAdd.cshtml');
     expect(form).toContain('Mã đầu chữ:');
   });
 

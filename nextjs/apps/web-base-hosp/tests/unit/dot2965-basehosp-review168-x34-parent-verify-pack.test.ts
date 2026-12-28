@@ -83,7 +83,7 @@ describe('dot2965 X-34 parent-verify pack r168', () => {
     expect(pack).toContain('direct 13 / indirect 121');
     expect(pack).toContain('count-inventory.mjs');
     expect(pack).toContain('ENOENT');
-    expect(manifest.entries).toHaveLength(153);
+    expect(manifest.entries).toHaveLength(115);
     expect(manifest.base).toBe('986cb168e');
     expect(pack).toContain(manifest.sha256);
   });
@@ -155,8 +155,8 @@ describe('dot2965 X-34 parent-verify pack r168', () => {
     expect(mod.PARENT_CHECKLIST).toHaveLength(8);
     expect(mod.EXPECTED.webFiles).toBe(309);
     expect(mod.EXPECTED.apiFiles).toBe(38);
-    expect(mod.EXPECTED.freezeParityRead).toBe(134);
-    expect(mod.EXPECTED.freezeCommentOnly).toBe(19);
+    expect(mod.EXPECTED.freezeParityRead).toBe(39);
+    expect(mod.EXPECTED.freezeCommentOnly).toBe(76);
     expect(mod.EXPECTED.planGuardViolations).toBe(0);
     expect(pack).toContain('DELETE 8 / REPOINT 4 / DB-REPOINT 2');
   });

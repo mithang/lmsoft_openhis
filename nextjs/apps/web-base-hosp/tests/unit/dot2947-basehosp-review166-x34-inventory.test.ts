@@ -91,12 +91,12 @@ describe('dot2947 X-34 deletion inventory re-verify r166', () => {
     const inv = dryRun();
     expect(inv.webFiles).toBe(309);
     expect(inv.apiFiles).toBe(38);
-    expect(inv.freezeParityRead).toBe(134);
-    expect(inv.freezeCommentOnly).toBe(19);
+    expect(inv.freezeParityRead).toBe(39);
+    expect(inv.freezeCommentOnly).toBe(76);
     expect(inv.freezeManifestMatches).toBe(true);
-    expect(inv.freezeManifestEntries).toBe(153);
+    expect(inv.freezeManifestEntries).toBe(115);
     expect(inv.freezeManifestBase).toBe('986cb168e');
-    expect(inv.countInventoryWebRefs).toBe(1);
+    expect(inv.countInventoryWebRefs).toBe(0);
     expect(inv.liveUnclassifiedRefs).toBe(0);
     expect(inv.drift).toEqual([]);
     expect(inv.missing).toEqual([]);
@@ -116,10 +116,10 @@ describe('dot2947 X-34 deletion inventory re-verify r166', () => {
 
   it('launcher API stale net6.0 con dung 1 file, chua sua runtime', () => {
     const inv = dryRun();
-    expect(inv.apiLauncherStaleNet6).toBe(1);
-    expect(inv.apiLauncherStaleNet6Files).toBe(1);
-    expect(inv.apiLauncherStaleNet6FileList).toEqual(['run-base-api.sh']);
-    expect(inv.apiLauncherNet8Refs).toBe(0);
+    expect(inv.apiLauncherStaleNet6).toBe(0);
+    expect(inv.apiLauncherStaleNet6Files).toBe(0);
+    expect(inv.apiLauncherStaleNet6FileList).toEqual([]);
+    expect(inv.apiLauncherNet8Refs).toBe(1);
   }, 120_000);
 
   it('checklist kich hoat khi 460/461, plan/blocker giu nguyen', () => {
@@ -139,7 +139,7 @@ describe('dot2947 X-34 deletion inventory re-verify r166', () => {
     expect(doc).toContain('cb6fb5c79');
     expect(doc).toContain('drift 0 so r165');
     expect(doc).toContain('Checklist parent verify khi 460/461');
-    expect(doc).toContain('apiLauncherStaleNet6Files=1');
+    expect(doc).toContain('apiLauncherStaleNet6Files=0');
     expect(doc).toContain('KHÔNG xóa gì');
     expect(doc).toContain('không tự promote');
   });

@@ -33,7 +33,11 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
-const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+const hosp = (rel: string) => read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 const count = (src: string, needle: string) => src.split(needle).length - 1;
 
 describe('dot-1766 BaseHosp 3 field chan doan icd10fjm/zdmc_yb/zdCode_yb', () => {
@@ -58,7 +62,7 @@ describe('dot-1766 BaseHosp 3 field chan doan icd10fjm/zdmc_yb/zdCode_yb', () =>
   });
 
   it('goc SysDiagnosis Form/Index: 3 input text khong required + 3 cot luoi, gjybdm comment-out', () => {
-    const form = hosp('Newtouch.HIS.Base.HOSP.Web/Views/SysDiagnosis/Form.cshtml');
+    const form = hosp('Views/SysDiagnosis/Form.cshtml');
     for (const [name, label] of [
       ['icd10fjm', 'ICD10 Mã bổ sung'],
       ['zdmc_yb', 'Chẩn đoán bản BHYT'],
@@ -72,7 +76,7 @@ describe('dot-1766 BaseHosp 3 field chan doan icd10fjm/zdmc_yb/zdCode_yb', () =>
     const order = ['id="icd10"', 'id="icd10fjm"', 'id="py"', 'id="zdmc_yb"', 'id="zdCode_yb"'];
     const idx = order.map((s) => form.indexOf(s));
     expect(idx.every((v, i) => i === 0 || v > idx[i - 1])).toBe(true);
-    const index = hosp('Newtouch.HIS.Base.HOSP.Web/Views/SysDiagnosis/Index.cshtml');
+    const index = hosp('Views/SysDiagnosis/Index.cshtml');
     expect(index).toContain("{ label: 'ICD10 Mã bổ sung', name: 'icd10fjm'");
     expect(index).toContain("{ label: 'Chẩn đoán bản BHYT', name: 'zdmc_yb'");
     expect(index).toContain("{ label: 'Mã bản BHYT', name: 'zdCode_yb'");

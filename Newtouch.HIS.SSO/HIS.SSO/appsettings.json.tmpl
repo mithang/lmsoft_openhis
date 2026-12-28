@@ -97,6 +97,9 @@
       "SiteStaticHost": "http://{{ .PublicIP }}:{{ .Services.PublicWebPort.Static }}/",
       "SiteBaseAPIHost": "http://{{ .LanIP }}:{{ .Services.LanAPIPort.Base }}/",
       "SiteBaseWebHost": "http://{{ .PublicIP }}:{{ .Services.PublicWebPort.Base }}/",
+      // X-34 dot-3018: BaseHosp la cong Next web-base-hosp (3533 o staging,
+      // production cap cong/URL Next tuong duong), KHONG phai Web MVC cu;
+      // giu slash cuoi de ghep Login/UALogin khong thanh double-slash.
       "SiteBaseHospWebHost": "http://{{ .PublicIP }}:{{ .Services.PublicWebPort.BaseHosp }}/",
       "SiteSettAPIHost": "http://{{ .LanIP }}:{{ .Services.LanAPIPort.Sett }}/",
       "SiteSettWebHost": "http://{{ .PublicIP }}:{{ .Services.PublicWebPort.Sett }}/",

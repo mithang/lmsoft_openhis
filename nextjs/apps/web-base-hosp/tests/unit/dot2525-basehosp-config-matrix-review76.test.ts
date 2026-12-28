@@ -38,8 +38,7 @@ const appsettings = JSON.parse(
   readFileSync(
     join(
       repoRoot,
-      'Newtouch.HIS.Base',
-      'Newtouch.HIS.Base.HOSP.Web',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot',
       'appsettings.json',
     ),
     'utf8',
@@ -119,7 +118,7 @@ const NEXT_SECRET_ENVS = [
   'SVC_NEXTJS_PASSWORD',
 ];
 
-describe('dot-2525 X-32 config matrix HOSP.Web -> Next web-base-hosp', () => {
+describe('dot-2525 X-32 config matrix Web gốc -> Next web-base-hosp', () => {
   it('docs/config-matrix.md tồn tại, ghi nguyên tắc chỉ tên key + không tự promote', () => {
     expect(existsSync(docPath)).toBe(true);
     expect(doc).toContain('X-32');

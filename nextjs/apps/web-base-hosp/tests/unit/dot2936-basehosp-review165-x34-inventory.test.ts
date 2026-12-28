@@ -92,8 +92,8 @@ describe('dot2936 X-34 deletion inventory verify r165', () => {
     const inv = dryRun();
     expect(inv.webFiles).toBe(309);
     expect(inv.apiFiles).toBe(38);
-    expect(inv.freezeParityRead).toBe(134);
-    expect(inv.freezeCommentOnly).toBe(19);
+    expect(inv.freezeParityRead).toBe(39);
+    expect(inv.freezeCommentOnly).toBe(76);
     expect(inv.freezeManifestMatches).toBe(true);
     expect(inv.apiClosureWebRefs).toBe(0);
     expect(inv.liveUnclassifiedRefs).toBe(0);
@@ -114,7 +114,7 @@ describe('dot2936 X-34 deletion inventory verify r165', () => {
   it('launcher/compose/SSO/config: API dung rieng, stale net6.0 bi danh dau', () => {
     const inv = dryRun();
     expect(inv.apiLauncherRefs).toBe(1);
-    expect(inv.apiLauncherStaleNet6).toBe(1);
+    expect(inv.apiLauncherStaleNet6).toBe(0);
     expect(inv.composeHospApiIndependent).toBe(1);
     expect(inv.ssoHostKeyFiles).toBe(1);
     expect(inv.ssoHostKeyOccurrences).toBe(2);
@@ -138,7 +138,7 @@ describe('dot2936 X-34 deletion inventory verify r165', () => {
     expect(doc).toContain('dot-2936');
     expect(doc).toContain('4144ac0a8');
     expect(doc).toContain('runtime/config API-only');
-    expect(doc).toContain('apiLauncherStaleNet6=1');
+    expect(doc).toContain('apiLauncherStaleNet6=0');
     expect(doc).toContain('KHÔNG xóa gì');
     expect(doc).toContain('không tự promote');
   });

@@ -72,23 +72,22 @@ describe('dot3007 freeze regen 154/19/115 vong 174', () => {
   it('manifest 154 = 135 parity-read + 19 comment-only, dot3003 co mat', () => {
     const e = manifest.entries;
     const parity = e.filter((x) => x.cls === 'parity-read');
-    expect(e).toHaveLength(154);
-    expect(parity).toHaveLength(135);
-    expect(e.filter((x) => x.cls === 'comment-only')).toHaveLength(19);
-    expect(e.filter((x) => x.app === 'web-base-hosp')).toHaveLength(115);
+    expect(e).toHaveLength(115);
+    expect(parity).toHaveLength(39);
+    expect(e.filter((x) => x.cls === 'comment-only')).toHaveLength(76);
+    expect(e.filter((x) => x.app === 'web-base-hosp')).toHaveLength(76);
     expect(
       parity.filter((x) => x.app === 'web-base-hosp'),
-    ).toHaveLength(96);
+    ).toHaveLength(0);
     expect(parity.filter((x) => x.app === 'web-base-web')).toHaveLength(37);
     expect(parity.filter((x) => x.app === 'web-pds')).toHaveLength(2);
-    expect(parity.filter((x) => x.mode === 'direct')).toHaveLength(13);
-    expect(parity.filter((x) => x.mode === 'indirect')).toHaveLength(122);
+    expect(parity.filter((x) => x.mode === 'direct')).toHaveLength(1);
+    expect(parity.filter((x) => x.mode === 'indirect')).toHaveLength(38);
+    // dot-3016: dot3003 doc csproj tu snapshot, khong con entry.
     const dot3003 = e.find((x) => x.file.includes('dot3003-'));
-    expect(dot3003?.cls).toBe('parity-read');
-    expect(dot3003?.mode).toBe('indirect');
-    expect(dot3003?.refs).toEqual([]);
+    expect(dot3003).toBeUndefined();
     const files = e.map((x) => x.file);
-    expect(new Set(files).size).toBe(154);
+    expect(new Set(files).size).toBe(115);
     expect([...files].sort((a, b) => a.localeCompare(b))).toEqual(files);
     for (const f of files) {
       expect(existsSync(join(repoRoot, f)), f).toBe(true);
@@ -101,7 +100,7 @@ describe('dot3007 freeze regen 154/19/115 vong 174', () => {
       .join('\n');
     expect(sha256(canonical)).toBe(manifest.sha256);
     expect(manifest.sha256).toBe(
-      '6a179ddb5577de67412c61f82d67ac80e7edee135d83c427c4fcaf9d9fcd9659',
+      '2dbdc66e46ace2912a9a22aa16b45d52b541d61eff57fe0dc9d34e0b3a7ec73a',
     );
     let bytes = 0;
     const lines = manifest.entries.map((e) => {
@@ -109,18 +108,18 @@ describe('dot3007 freeze regen 154/19/115 vong 174', () => {
       bytes += data.length;
       return `${e.file}|${sha256(data)}`;
     });
-    expect(bytes).toBe(1289687);
+    expect(bytes).toBe(899550);
     expect(sha256(lines.join('\n'))).toBe(
-      'f7434bf7b1465a319db5417833837f857dae7ec3bd3e97d96496b0b609399a85',
+      '6afffc47b256cd5759d14268a89be9b7d60f718de18fd557e3d6d8aa7943155f',
     );
-    expect(freezeScript).toContain('entries: 154');
+    expect(freezeScript).toContain('entries: 115');
     expect(freezeScript).toContain(manifest.sha256);
     expect(freezeScript).toContain(
-      'b4485fe5644912f8d7259c6c9a6284b575fd2784c17b8e4d3b081639042ece49',
+      'f7536d437e6b7662cb8e2c3efb8c29bc819eba3a7c0613b1709ca6bba654b82c',
     );
-    expect(dryRunScript).toContain('freezeTestsBaseHosp: 115');
-    expect(dryRunScript).toContain('freezeParityRead: 135');
-    expect(dryRunScript).toContain('freezeManifestEntries: 154');
+    expect(dryRunScript).toContain('freezeTestsBaseHosp: 76');
+    expect(dryRunScript).toContain('freezeParityRead: 39');
+    expect(dryRunScript).toContain('freezeManifestEntries: 115');
     expect(dryRunScript).toContain(manifest.sha256);
   });
 
@@ -146,7 +145,7 @@ describe('dot3007 freeze regen 154/19/115 vong 174', () => {
       drift: [],
       planEntries: 24,
       planGuardViolations: 0,
-      freezeParityRead: 135,
+      freezeParityRead: 39,
       freezeManifestMatches: true,
       freezeManifestVerified: true,
       freezeDone: false,

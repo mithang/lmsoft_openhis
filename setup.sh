@@ -4,8 +4,8 @@
 #   ./setup.sh            Start the 6 core services (SQL Server, Redis,
 #                         static host, BaseAPI, Sett-API, SSO) and run a
 #                         demo-login smoke test.
-#   ./setup.sh --all      Same, plus the other 17 apps (profile "all",
-#                         23 apps total).
+#   ./setup.sh --all      Same, plus the other 19 apps (profile "all",
+#                         22 apps total).
 #   ./setup.sh --skip-restore
 #                         Skip the database restore step (databases are
 #                         already in the sqldata volume).
@@ -73,7 +73,7 @@ log "Using: $COMPOSE"
 # ------------------------------------------------------------------ step 2
 # Ports the core setup needs; --all needs every app port as well.
 CORE_PORTS="1433 6379 41142 5208 7001 7002"
-ALL_PORTS="1433 6379 41142 5208 5220 5221 5231 5232 5233 5234 5235 5236 5237 5238 5320 5331 5332 5333 5334 5335 5336 5337 7001 7002 8015 8016"
+ALL_PORTS="1433 6379 41142 5208 5220 5221 5231 5232 5234 5235 5236 5237 5238 5320 5331 5332 5333 5334 5335 5336 5337 7001 7002 8015 8016"
 if [ "$ALL" -eq 1 ]; then PORTS="$ALL_PORTS"; else PORTS="$CORE_PORTS"; fi
 
 port_busy() { # $1 = port -> 0 if busy
@@ -194,7 +194,7 @@ log "Backups present: $(ls sqlbackup/*.bak | wc -l) .bak files in ./sqlbackup/"
 
 # ------------------------------------------------------------------ step 5
 if [ "$ALL" -eq 1 ]; then
-  log "Building all images (23 apps — first build downloads the .NET SDK + NuGet packages, allow several minutes)..."
+  log "Building all images (22 apps — first build downloads the .NET SDK + NuGet packages, allow several minutes)..."
   $COMPOSE --profile all build
 else
   log "Building core images (BaseAPI, Sett-API, SSO, static — first build downloads the .NET SDK + NuGet packages, allow several minutes)..."
@@ -242,7 +242,7 @@ fi
 
 # ------------------------------------------------------------------ step 8
 if [ "$ALL" -eq 1 ]; then
-  log "Starting all 23 apps..."
+  log "Starting all 22 apps..."
   $COMPOSE --profile all up -d
 else
   log "Starting core apps (BaseAPI, Sett-API, SSO, static)..."
@@ -312,8 +312,8 @@ portal tiles open the other apps.
 EOF
 if [ "$ALL" -eq 1 ]; then
 cat <<'EOF'
-Full profile is up (all 23 apps):
-  Sett 5221, MRQC 5220, OR 5231, MRMS 5232, Base HOSP 5233,
+Full profile is up (all 22 apps):
+  Sett 5221, MRQC 5220, OR 5231, MRMS 5232,
   CIS 5234, EMR 5235, Herp 5236, PDS 5237, Base Web 5238,
   MRQC.API 5320, OR.API 5331, MRMS.API 5332, HOSP.API 5333,
   CIS.API 5334, EMR.API 5335, Herp.API 5336, PDS.API 5337,
@@ -321,7 +321,7 @@ Full profile is up (all 23 apps):
 EOF
 else
 cat <<'EOF'
-Only the 6 core services are up. To start all 23 apps:
+Only the 6 core services are up. To start all 22 apps:
   ./setup.sh --all
 (or: docker compose --profile all up -d)
 EOF

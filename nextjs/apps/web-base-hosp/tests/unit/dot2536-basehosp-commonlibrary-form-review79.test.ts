@@ -26,7 +26,7 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const hospWeb = (rel: string) =>
   readFileSync(
-    join(repoRoot, 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web', rel),
+    join(repoRoot, 'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot', rel),
     'utf8',
   );
 

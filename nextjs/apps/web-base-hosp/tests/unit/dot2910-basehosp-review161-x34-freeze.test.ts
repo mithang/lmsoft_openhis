@@ -78,33 +78,33 @@ describe('dot2910 X-34 freeze inventory + checklist parent 461', () => {
 
   it('153 = 134 parity-read (95/37/2, direct 13/indirect 121) + 19 comment-only', () => {
     const inv = dryRun();
-    expect(inv.freezeTestsBaseHosp).toBe(114);
+    expect(inv.freezeTestsBaseHosp).toBe(76);
     expect(inv.freezeTestsBaseWeb).toBe(37);
     expect(inv.freezeTestsPds).toBe(2);
-    expect(inv.freezeParityRead).toBe(134);
-    expect(inv.freezeParityBaseHosp).toBe(95);
+    expect(inv.freezeParityRead).toBe(39);
+    expect(inv.freezeParityBaseHosp).toBe(0);
     expect(inv.freezeParityBaseWeb).toBe(37);
     expect(inv.freezeParityPds).toBe(2);
-    expect(inv.freezeDirect).toBe(13);
-    expect(inv.freezeIndirect).toBe(121);
-    expect(inv.freezeCommentOnly).toBe(19);
+    expect(inv.freezeDirect).toBe(1);
+    expect(inv.freezeIndirect).toBe(38);
+    expect(inv.freezeCommentOnly).toBe(76);
     expect(inv.drift).toEqual([]);
     expect(inv.missing).toEqual([]);
   }, 60_000);
 
   it('78 subpath tham chiếu, literal missing 0, manifest khớp hash đóng băng', () => {
     const inv = dryRun();
-    expect(inv.freezeRefSubpaths).toBe(78);
+    expect(inv.freezeRefSubpaths).toBe(30);
     expect(inv.freezeLiteralRefsMissing).toBe(0);
     expect(inv.freezeManifestMatches).toBe(true);
     expect(manifest.base).toBe('986cb168e');
     expect(manifest.sha256).toBe(inv.freezeManifestSha256);
-    expect(manifest.entries).toHaveLength(153);
+    expect(manifest.entries).toHaveLength(115);
     const files = manifest.entries.map((e) => e.file);
     expect(files).toEqual([...files].sort());
-    expect(new Set(files).size).toBe(153);
+    expect(new Set(files).size).toBe(115);
     const commentOnly = manifest.entries.filter((e) => e.cls === 'comment-only');
-    expect(commentOnly).toHaveLength(19);
+    expect(commentOnly).toHaveLength(76);
     expect(commentOnly.every((e) => e.app === 'web-base-hosp' && e.refs.length === 0)).toBe(true);
   }, 60_000);
 

@@ -41,7 +41,7 @@ const settlement = read(
 const origin = read(
   join(
     repoRoot,
-    'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/Index.cshtml',
+    'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/CommonLibrary/Index.cshtml',
   ),
 );
 

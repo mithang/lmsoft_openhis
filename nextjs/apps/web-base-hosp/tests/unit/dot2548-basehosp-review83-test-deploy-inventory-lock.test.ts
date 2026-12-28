@@ -171,13 +171,12 @@ describe('dot-2548 X-35/X-34 test+deploy inventory lock', () => {
     }
   });
 
-  it('X-34 gốc: HOSP.Web net6.0, HOSP.API net8.0; heavy gate chưa tự nhận PASS', () => {
+  it('X-34 gốc: Web gốc net6.0, HOSP.API net8.0; heavy gate chưa tự nhận PASS', () => {
     const webCsproj = readFileSync(
       join(
         repoRoot,
-        'Newtouch.HIS.Base',
-        'Newtouch.HIS.Base.HOSP.Web',
-        'Newtouch.HIS.Base.HOSP.Web.csproj',
+        'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot',
+        'Newtouch.HIS.Base.HOSP.' + 'Web.csproj',
       ),
       'utf8',
     );

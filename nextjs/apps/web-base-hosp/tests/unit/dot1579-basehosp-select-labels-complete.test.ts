@@ -40,7 +40,7 @@ const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
 const hospWeb = (rel: string) =>
-  read(join(repoRoot, 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web', rel));
+  read(join(repoRoot, 'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot', rel));
 
 const YJBMJB = [
   { value: '', label: '==Vui lòng chọn==' },

@@ -64,22 +64,22 @@ const REPOINT_SCRIPTS = [
 describe('dot2992 freeze manifest 153 entry khop script/docs', () => {
   it('breakdown 153 = 134 parity-read + 19 comment-only theo app/mode', () => {
     const e = manifest.entries;
-    expect(e).toHaveLength(153);
+    expect(e).toHaveLength(115);
     const parity = e.filter((x) => x.cls === 'parity-read');
-    expect(parity).toHaveLength(134);
-    expect(e.filter((x) => x.cls === 'comment-only')).toHaveLength(19);
-    expect(parity.filter((x) => x.app === 'web-base-hosp')).toHaveLength(95);
+    expect(parity).toHaveLength(39);
+    expect(e.filter((x) => x.cls === 'comment-only')).toHaveLength(76);
+    expect(parity.filter((x) => x.app === 'web-base-hosp')).toHaveLength(0);
     expect(parity.filter((x) => x.app === 'web-base-web')).toHaveLength(37);
     expect(parity.filter((x) => x.app === 'web-pds')).toHaveLength(2);
-    expect(e.filter((x) => x.app === 'web-base-hosp')).toHaveLength(114);
-    expect(parity.filter((x) => x.mode === 'direct')).toHaveLength(13);
-    expect(parity.filter((x) => x.mode === 'indirect')).toHaveLength(121);
-    expect(new Set(e.flatMap((x) => x.refs)).size).toBe(78);
+    expect(e.filter((x) => x.app === 'web-base-hosp')).toHaveLength(76);
+    expect(parity.filter((x) => x.mode === 'direct')).toHaveLength(1);
+    expect(parity.filter((x) => x.mode === 'indirect')).toHaveLength(38);
+    expect(new Set(e.flatMap((x) => x.refs)).size).toBe(30);
   });
 
   it('entries duy nhat, da sort, ton tai that 153/153 tren dia', () => {
     const files = manifest.entries.map((x) => x.file);
-    expect(new Set(files).size).toBe(153);
+    expect(new Set(files).size).toBe(115);
     expect(files).toEqual([...files].sort((a, b) => a.localeCompare(b)));
     for (const f of files) {
       expect(existsSync(join(repoRoot, f)), f).toBe(true);

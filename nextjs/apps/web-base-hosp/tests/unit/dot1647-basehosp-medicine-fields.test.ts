@@ -39,7 +39,11 @@ const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
 const hosp = (rel: string) =>
-  read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+  read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 
 const COMMON = [
   "{ name: 'spm', label: 'Tên thương mại', hideInTable: true }",
@@ -71,9 +75,9 @@ const FORM_NAMES = [
 describe('dot-1647 SysMedicine fields BaseHosp', () => {
   it('goc: 3 form + luoi + display-none/field chet', () => {
     const forms = [
-      'Newtouch.HIS.Base.HOSP.Web/Views/SysMedicine/SysMedicineAdd.cshtml',
-      'Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/SysCommonMedicineAdd.cshtml',
-      'Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/SysCommonStuffAdd.cshtml',
+      'Views/SysMedicine/SysMedicineAdd.cshtml',
+      'Views/CommonLibrary/SysCommonMedicineAdd.cshtml',
+      'Views/CommonLibrary/SysCommonStuffAdd.cshtml',
     ].map(hosp);
     for (const form of forms) {
       for (const name of FORM_NAMES) expect(form).toContain(`name="${name}"`);
@@ -89,7 +93,7 @@ describe('dot-1647 SysMedicine fields BaseHosp', () => {
     expect(forms[0]).toContain('name="kcyjz"');
     expect(forms[1]).not.toContain('name="kcyjz"');
     expect(forms[2]).not.toContain('name="kcyjz"');
-    const grid = hosp('Newtouch.HIS.Base.HOSP.Web/Views/SysMedicine/Index.cshtml');
+    const grid = hosp('Views/SysMedicine/Index.cshtml');
     // dot-1994: dich label doi mot so cot sang nhay kep (name: "ybdm").
     for (const col of ['ybdm', 'gjybmc', 'gjybdm', 'zfxz', 'mzcls', 'zycls', 'djdw', 'zfbl', 'ycmc', 'ypbzdm', 'mzzybz', 'cxjje']) {
       expect(grid).toMatch(new RegExp(`name: ['"]${col}['"]`));
@@ -98,7 +102,7 @@ describe('dot-1647 SysMedicine fields BaseHosp', () => {
     for (const col of ['pzwh', 'mrjl', 'ybgg', 'bz', 'pfj', 'zxdw', 'bzs', 'dcxl', 'mbxl', 'kcyjz', 'ypzsm']) {
       expect(grid).not.toMatch(new RegExp(`name: ['"]${col}['"]`));
     }
-    const commonGrid = hosp('Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/Index.cshtml');
+    const commonGrid = hosp('Views/CommonLibrary/Index.cshtml');
     expect(commonGrid).toContain("name: 'ypzsm'");
   });
 

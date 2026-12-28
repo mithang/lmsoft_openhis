@@ -42,7 +42,11 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
-const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+const hosp = (rel: string) => read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 
 const YPSX =
   "{ name: 'ypsxCode', label: 'Thuốc đặc biệt', type: 'select', required: true, hideInTable: true, defaultValue: '9', showWhen: { field: 'rel_lxcode', equals: '1' }, preloadFrom: 'rel_value', submitAsEntity: 'rel_value', submitDerived: { rel_lxywcode: 'tsypbz', rel_lxywdesc: 'Thuốc đặc biệt' }, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '9', label: 'Thuốc gây mê' }, { value: '4', label: 'Thuốc độc' }, { value: '5', label: 'Thuốc hướng thần loại 1' }, { value: '6', label: 'Thuốc hướng thần loại 2' }] }";
@@ -73,7 +77,7 @@ describe('dot-1726 BaseHosp uy-quyen-thuoc field dieu kien theo rel_lxcode', () 
   });
 
   it('goc Form: 3 div dieu kien + enum + suy rel_value/rel_lxyw* khi submit', () => {
-    const form = hosp('Newtouch.HIS.Base.HOSP.Web/Views/SysMedicineAuthority/Form.cshtml');
+    const form = hosp('Views/SysMedicineAuthority/Form.cshtml');
     for (const div of ['div_ypsx', 'div_sfdl', 'div_kss']) {
       expect(form).toContain(`<tr id="${div}">`);
     }

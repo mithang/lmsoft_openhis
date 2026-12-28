@@ -255,7 +255,7 @@ describe('dot-2568 Consult audit/identity prune + dispatch + docs', () => {
     const normalForm = readFileSync(
       join(
         repoRoot,
-        'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Consult/NormalForm.cshtml',
+        'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/Consult/NormalForm.cshtml',
       ),
       'utf8',
     );

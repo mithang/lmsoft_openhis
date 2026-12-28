@@ -29,7 +29,11 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
-const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+const hosp = (rel: string) => read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 const count = (src: string, needle: string) => src.split(needle).length - 1;
 const names = (src: string) => [...src.matchAll(/\{\s*name: '([^']+)'/g)].map((m) => m[1]);
 
@@ -53,7 +57,7 @@ describe('dot-1844 BaseHosp loc Don thuoc dien tu genname/medListCodg', () => {
 
   it('goc Index loc text genname/medListCodg + postData gui dung 2 param', () => {
     const idx = hosp(
-      'Newtouch.HIS.Base.HOSP.Web/Views/SysMedicineElectronicPrescription/Index.cshtml',
+      'Views/SysMedicineElectronicPrescription/Index.cshtml',
     );
     expect(idx).toContain('Tên thuốc:');
     expect(idx).toContain('<input id="genname" type="text" class="form-control" />');

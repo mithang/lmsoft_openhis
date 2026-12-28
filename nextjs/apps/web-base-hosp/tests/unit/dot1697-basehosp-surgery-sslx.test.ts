@@ -39,7 +39,11 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
-const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+const hosp = (rel: string) => read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 const count = (src: string, needle: string) => src.split(needle).length - 1;
 
 // dot-2509: ssmc/ssm_yb/ssmc_yb tách hideInForm (cột lưới gốc) +
@@ -57,7 +61,7 @@ const SSLX = [
 
 describe('dot-1697 Surgery/sslx BaseHosp', () => {
   it('gốc: lưới Surgery 8 cột + formatter sslx/zt, form required + EnumSSLX, chỉ tạo/sửa', () => {
-    const grid = hosp('Newtouch.HIS.Base.HOSP.Web/Views/SysDiagnosis/Surgery.cshtml');
+    const grid = hosp('Views/SysDiagnosis/Surgery.cshtml');
     for (const col of [
       '{ label: "Mã bản quốc gia lâm sàng", name: "ssm"',
       "{ label: 'Tên bản quốc gia lâm sàng', name: 'ssmc'",
@@ -73,7 +77,7 @@ describe('dot-1697 Surgery/sslx BaseHosp', () => {
       expect(grid).toContain(col);
     expect(grid).not.toContain("name: 'CreatorCode'");
     expect(grid).not.toContain('btn_delete');
-    const form = hosp('Newtouch.HIS.Base.HOSP.Web/Views/SysDiagnosis/SurgeryFrom.cshtml');
+    const form = hosp('Views/SysDiagnosis/SurgeryFrom.cshtml');
     for (const input of [
       '<input id="ssm" name="ssm" type="text" class="form-control required"',
       '<input id="ssmc" name="ssmc" type="text" class="form-control required"',

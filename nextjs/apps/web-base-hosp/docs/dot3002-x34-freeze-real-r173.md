@@ -109,3 +109,13 @@ content hash
 `f7434bf7b1465a319db5417833837f857dae7ec3bd3e97d96496b0b609399a85`,
 ref-target không đổi. Chi tiết
 `docs/dot3007-x34-freeze-r174.md`.
+
+## Đính chính dot-3016 (freeze snapshot base-hosp)
+
+96 parity-read base-hosp + count-inventory đã freeze sang
+snapshot; manifest 115 = 39 parity-read (base-web 37 + pds 2)
++ 76 comment-only, sha canonical
+`2dbdc66e46ace2912a9a22aa16b45d52b541d61eff57fe0dc9d34e0b3a7ec73a`,
+content hash `6afffc47b256cd5759d14268a89be9b7d60f718de18fd557e3d6d8aa7943155f` (899550 byte),
+ref-target `f7536d437e6b7662cb8e2c3efb8c29bc819eba3a7c0613b1709ca6bba654b82c`.
+Chi tiết `docs/dot3016-x34-freeze-snapshot.md`.

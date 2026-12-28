@@ -28,7 +28,7 @@ const appRoot = process.cwd();
 const repoRoot = join(appRoot, '../../..');
 const hospWeb = join(
   repoRoot,
-  'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web',
+  'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot',
 );
 const view = (p: string) => readFileSync(join(hospWeb, p), 'utf8');
 const page = (p: string) =>

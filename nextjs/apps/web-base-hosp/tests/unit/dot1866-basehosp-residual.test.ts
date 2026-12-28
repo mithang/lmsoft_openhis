@@ -24,7 +24,11 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
-const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+const hosp = (rel: string) => read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 const names = (src: string) => [...src.matchAll(/\{\s*name: '([^']+)'/g)].map((m) => m[1]);
 
 describe('dot-1866 BaseHosp loc zt + nhan Phan loai phi', () => {
@@ -46,7 +50,7 @@ describe('dot-1866 BaseHosp loc zt + nhan Phan loai phi', () => {
   });
 
   it('goc Index/Form: select zt mac dinh 1 + postData + nhan Ten/Ma/Ma dau chu', () => {
-    const idx = hosp('Newtouch.HIS.Base.HOSP.Web/Views/ChargeCategory/Index.cshtml');
+    const idx = hosp('Views/ChargeCategory/Index.cshtml');
     expect(idx).toContain('<select id="yxzt" name="zt" class="form-control">');
     expect(idx).toContain('<option value="" >Tất cả</option>');
     expect(idx).toContain('<option value="0">Vô hiệu</option>');
@@ -54,7 +58,7 @@ describe('dot-1866 BaseHosp loc zt + nhan Phan loai phi', () => {
     expect(idx).toContain('zt: $("#yxzt").val()');
     expect(idx).toContain("{ label: 'Tên', name: 'dlmc'");
     expect(idx).toContain('{ label: "Mã", name: "dlCode"');
-    const form = hosp('Newtouch.HIS.Base.HOSP.Web/Views/ChargeCategory/Form.cshtml');
+    const form = hosp('Views/ChargeCategory/Form.cshtml');
     expect(form).toContain('Mã đầu chữ:');
   });
 

@@ -33,7 +33,11 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
-const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+const hosp = (rel: string) => read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 const count = (src: string, needle: string) => src.split(needle).length - 1;
 const names = (src: string) => [...src.matchAll(/\{\s*name: '([^']+)'/g)].map((m) => m[1]);
 
@@ -56,13 +60,13 @@ describe('dot-1828 BaseHosp Description/px Organize', () => {
   });
 
   it('goc Organize cot Description/px hien sau Address truoc audit, form textarea + px text khong required', () => {
-    const idx = hosp('Newtouch.HIS.Base.HOSP.Web/Views/Organize/Index.cshtml');
+    const idx = hosp('Views/Organize/Index.cshtml');
     expect(idx).toContain("{ label: 'Ghi chú', name: 'Description', width: 200, align: 'left' }");
     expect(idx).toContain("{ label: 'Thứ tự', name: 'px', width: 40, align: 'left' }");
     expect(idx.indexOf("name: 'Address'")).toBeLessThan(idx.indexOf("name: 'Description'"));
     expect(idx.indexOf("name: 'Description'")).toBeLessThan(idx.indexOf("name: 'px'"));
     expect(idx.indexOf("name: 'px'")).toBeLessThan(idx.indexOf("name: 'CreatorCode'"));
-    const form = hosp('Newtouch.HIS.Base.HOSP.Web/Views/Organize/Form.cshtml');
+    const form = hosp('Views/Organize/Form.cshtml');
     expect(form).toContain('Giới thiệu:');
     expect(form).toContain(
       '<textarea id="Description" name="Description" class="form-control" style="height: 50px;"></textarea>',

@@ -28,7 +28,11 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
-const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+const hosp = (rel: string) => read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 const count = (src: string, needle: string) => src.split(needle).length - 1;
 const names = (src: string) => [...src.matchAll(/\{\s*name: '([^']+)'/g)].map((m) => m[1]);
 
@@ -70,7 +74,7 @@ describe('dot-1854 BaseHosp 15 cot luoi Don thuoc dien tu', () => {
 
   it('goc Index colModel 15 cot hien dung thu tu/nhan, oppoolFlag hidden', () => {
     const idx = hosp(
-      'Newtouch.HIS.Base.HOSP.Web/Views/SysMedicineElectronicPrescription/Index.cshtml',
+      'Views/SysMedicineElectronicPrescription/Index.cshtml',
     );
     let pos = idx.indexOf("name: 'prodname'");
     expect(pos).toBeGreaterThan(-1);

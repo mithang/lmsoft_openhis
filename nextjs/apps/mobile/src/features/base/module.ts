@@ -1,5 +1,7 @@
 /**
- * Shell module Base — Quản trị nền tảng (Base HOSP Next.js web-base-hosp + Base Web 5238).
+ * Shell module Base — Quản trị nền tảng (Base HOSP Next.js web-base-hosp
+ * 3533 + Base Web 5238). X-34 dot-3018: không còn dotNetPort của Web MVC
+ * cũ — repoint atomic cùng SSO SiteBaseHospWebHost + nginx comment.
  * Trạng thái: SHELL — chỉ có mô tả + lý do chặn, chưa có dữ liệu nghiệp vụ thật.
  * Dữ liệu quản trị (tổ chức, khoa/phòng, người dùng, menu theo vai trò) đều cần
  * JWT BaseAPI (OrgList, GetsysDepartList, GetSysUserPage, GetMenuList → 401

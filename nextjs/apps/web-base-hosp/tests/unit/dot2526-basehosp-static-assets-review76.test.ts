@@ -23,8 +23,7 @@ const appRoot = join(__dirname, '..', '..');
 const repoRoot = join(appRoot, '..', '..', '..');
 const wwwroot = join(
   repoRoot,
-  'Newtouch.HIS.Base',
-  'Newtouch.HIS.Base.HOSP.Web',
+  'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot',
   'wwwroot',
 );
 const matrixPath = join(appRoot, 'docs', 'static-assets-matrix.md');

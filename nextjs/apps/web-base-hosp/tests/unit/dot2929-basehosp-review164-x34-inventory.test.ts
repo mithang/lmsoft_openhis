@@ -99,8 +99,8 @@ describe('dot2929 X-34 deletion inventory verify r164', () => {
     expect(inv.apiFiles).toBe(38);
     expect(inv.infraFiles).toBe(348);
     expect(inv.baseWebFiles).toBe(138);
-    expect(inv.freezeParityRead).toBe(134);
-    expect(inv.freezeCommentOnly).toBe(19);
+    expect(inv.freezeParityRead).toBe(39);
+    expect(inv.freezeCommentOnly).toBe(76);
     expect(inv.freezeManifestMatches).toBe(true);
     expect(inv.drift).toEqual([]);
     expect(inv.missing).toEqual([]);

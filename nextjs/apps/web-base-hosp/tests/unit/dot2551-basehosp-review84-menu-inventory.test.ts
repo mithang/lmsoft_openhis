@@ -27,8 +27,7 @@ const baseapi = readFileSync(join(appRoot, 'src', 'lib', 'baseapi.ts'), 'utf8');
 const original = readFileSync(
   join(
     repoRoot,
-    'Newtouch.HIS.Base',
-    'Newtouch.HIS.Base.HOSP.Web',
+    'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot',
     'Controllers',
     'ClientsDataController.cs',
   ),

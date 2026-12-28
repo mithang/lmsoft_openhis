@@ -20,6 +20,14 @@
 > DB-KEEP 1 / KEEP 7 / FREEZE 2. Tài liệu này không sửa các
 > docs X-34 khác (tránh chồng slice r168 khác).
 
+> Đính chính dot-3016 (base `2cd7ce9de`): base-hosp 96
+> parity-read + count-inventory đã freeze snapshot
+> `fixtures/x34-web-snapshot`; manifest hiện hành 115 =
+> 39 parity-read (base-web 37 + pds 2) + 76 comment-only,
+> sha256 canonical
+> `2dbdc66e46ace2912a9a22aa16b45d52b541d61eff57fe0dc9d34e0b3a7ec73a`.
+> Pha 1 còn freeze 39 parity-read base-web/pds + thử vắng Web.
+
 ## Quy trình 6 bước (senior tự approve)
 
 1. **Planning** — gom inventory r164–r167 thành một gói thực

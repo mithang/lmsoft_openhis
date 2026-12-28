@@ -116,7 +116,16 @@ describe('dot-2690 X-23 quét page config so lưới gốc', () => {
         }
       }
       if (!page) continue;
-      const vs = readFileSync(join(repoRoot, view), 'utf8');
+      const vs = readFileSync(
+        join(
+          repoRoot,
+          view.replace(
+            /^Newtouch\.HIS\.Base\/Newtouch\.HIS\.Base\.HOSP\.Web\//,
+            'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/',
+          ),
+        ),
+        'utf8',
+      );
       const orig = AUDIT.filter((c) =>
         new RegExp(`name:\\s*['"]${c}['"]`).test(vs),
       );
@@ -144,7 +153,7 @@ describe('dot-2690 X-23 quét page config so lưới gốc', () => {
     const surgery = readFileSync(
       join(
         repoRoot,
-        'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysDiagnosis/Surgery.cshtml',
+        'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/SysDiagnosis/Surgery.cshtml',
       ),
       'utf8',
     );
