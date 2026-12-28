@@ -334,3 +334,61 @@ Chưa đủ 5 cổng trên thì verdict không đổi: **CHƯA promote,
 X-21 giữ PARTIAL**, ma trận **459/461 mục** (còn X-21 + X-34;
 X-34 chỉ đóng khi xóa Web MVC sau 461/461). Khóa
 `tests/unit/dot2951-basehosp-review166-x21-registry.test.ts`.
+
+## J. dot-2957 (review167 slice5) — parent promote X-21 r166, recount độc lập 460/461 mục
+
+Quy trình 6 bước, senior tự approve: Planning (verify độc lập
+460/461 mục sau parent promote X-21, không tin số đầu ma trận;
+recount từ từng dòng trạng thái + sổ promote + danh sách ký bỏ)
+→ Review (đối chiếu evidence r166 + residual trung thực) →
+Development (mục này + test khóa recount, không sửa `src`,
+không sửa lịch sử mục A–I) → Testing (targeted vitest +
+eslint) → Review (chỉ X-34 còn PARTIAL, không mục lén PARTIAL)
+→ Publishing (commit local; worker không tự
+promote/merge/push/deploy/login/build/xóa MVC).
+
+Evidence promote X-21 (web-checker r166, base `cb6fb5c79`,
+BUILD_ID `p4cHtGtaYSlzN3ybBJC_n`): sweep boundingBox 35 route
+duy nhất **under44=0 + effective=0 cả 2 viewport** (desktop
+1440x900 + mobile 390x844, harness độc lập khớp rc=0,
+dialogMeasured dialogUnder44=0), dialog/keyboard/ariaSnapshot
+PASS, 36 họ PASS, session restart + idle 12 phút PASS, POST ZZ
+đảo ngược counts không đổi. Parent đã promote X-21 trên
+evidence đó. Residual ghi trung thực, không xóa: Consult
+checkbox boundingBox live trên panel chuyên gia **chưa đo**
+(panel chưa mở trong probe; fixture CSS build đo 44x44);
+screen-reader thật **BLOCKED** trong VM (không
+NVDA/VoiceOver/Orca) — ariaSnapshot/keyboard không phải PASS
+screen-reader. Hai residual này thuộc quyết định promote của
+parent, worker không tự hạ/nâng.
+
+Recount độc lập từ ma trận verify386 (538 dòng ID duy nhất =
+502 action A001–A502 + 36 cross-cutting X-01–X-36; cột trạng
+thái dòng là mốc r98–99 trước ký bỏ):
+
+| Nhóm | Số | Cách đếm |
+| --- | ---: | --- |
+| PASS mốc dòng | 421 | đếm trực tiếp cột trạng thái |
+| PARTIAL mốc dòng | 96 | đếm trực tiếp |
+| STUB/MISSING/BLOCKED | 21 | 1 + 4 + 16, ký bỏ 2026-12-25 |
+| Promote sau ký bỏ | 39 | sổ promote đầu ma trận, ID duy nhất, cả 39 đều PARTIAL ở mốc dòng |
+| Route kế thừa chết ký bỏ | 56 | PARTIAL còn lại trừ X-34, cả 56 dòng đều ghi chết/không view/kế thừa (A289 ghi dead-at-origin) |
+| PARTIAL hiệu lực còn lại | 1 | chỉ **X-34** (chỉ đóng khi xóa Web MVC + verify hậu-xóa) |
+
+39 promote: X-02 (r114), A183 (r115), A014 (r138), X-07+A346
+(r141), A401/A499/A163/A449/X-15/X-06/A021 (r142),
+A153/A154/A155/A157 (r145), X-03/A020 (r148), A211 (r149),
+X-16 (r151), A111/A113/A407/A081/A114/A115 (r153),
+A436/A442/A296/A426 (r154), A404 (r155), A403 (r157),
+X-26/X-23/X-22 (r159), X-04/X-09 (r160), X-36 (r161),
+X-21 (r166).
+
+Kết luận recount: **460 PASS / 1 PARTIAL (X-34) / 77
+SIGNED-OFF = 538; mẫu số hiệu lực 461, tức 460/461 mục, vòng
+167** (460/461 là số mục, 167 là số vòng — hai số riêng).
+Không mục nào lén PARTIAL ngoài X-34: 96 PARTIAL mốc dòng =
+39 promote + 56 ký bỏ + X-34, khớp không dư. Chưa xóa Web
+MVC; gate xóa theo `docs/x34-deletion-inventory.md` là
+460/461 + parent verify, chốt 461/461 sau xóa + verify
+hậu-xóa. Khóa
+`tests/unit/dot2957-basehosp-review167-matrix460.test.ts`.
