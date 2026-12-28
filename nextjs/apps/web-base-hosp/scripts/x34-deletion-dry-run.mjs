@@ -89,6 +89,19 @@
  * Nay dò máy-đọc wiring thật (EXPECTED legacyUaLoginWired=1,
  * lệch là drift); blocker còn lại là parent live-verify tile
  * sau repoint host. Vẫn chỉ đọc, KHÔNG xóa MVC.
+ * dot-2984 r171: dry-run --check đỏ exit 1 (3 DRIFT) tại
+ * 512edaccb sau merge dot-2975 — kỳ vọng stale, không phải
+ * drift nguy hiểm: dot-2975 đã thực thi 2/4 REPOINT (SSO
+ * SiteBaseHospWebHost 5233 -> Next 3533 giữ slash cuối +
+ * AppAPIHostName "HOSP"; tile HOSP web-sso bỏ dotnetUrl
+ * 5233, chỉ còn nextUrl /login) nhưng needle plan/ref còn
+ * chờ trạng thái trước repoint. Nay needle chốt trạng thái
+ * sau repoint + EXPECTED ssoHostRepointed=1/
+ * ssoTileRepointed=1 dò máy-đọc fail-closed (quay lại 5233
+ * là drift exit 1); REPOINT giữ 4/plan 24/blocker 4,
+ * allowlist/HO71/API guard nguyên. Blocker còn lại: parent
+ * live-verify tile/host đã repoint + URL production/menu
+ * DB/mobile/nginx chưa repoint. Vẫn chỉ đọc, KHÔNG xóa MVC.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -195,6 +208,9 @@ export const EXPECTED = {
   apiProofSteps: 6,
   // r170: legacy /Login/UALogin đã wired phía Next (dot-2962/2967).
   legacyUaLoginWired: 1,
+  // r171: SSO host + tile đã repoint Next 3533 (dot-2975).
+  ssoHostRepointed: 1,
+  ssoTileRepointed: 1,
 };
 
 /** Hash canonical của manifest đóng băng (file|cls|mode|refs). */
@@ -208,8 +224,8 @@ export const PARENT_CHECKLIST = [
   'ma trận review-100 hiệu dụng 460/461 (chỉ X-34 PARTIAL còn lại, X-21 đã PASS bằng bằng chứng live) + 77 signed-off, parent tự verify; xóa xong + verify hậu-xóa mới chốt 461/461, không đếm vòng hình thức',
   'live-check desktop+mobile sau login: chức năng/nghiệp vụ/giao diện/session idle không timeout, 0 POST ghi ngoài ZZFAKE đảo ngược được',
   'freeze xong: 134 test parity-read + count-inventory.mjs không còn đọc cây Web (fixture snapshot hoặc assert nguồn Next), thử vắng Web trong worktree parent: unit 3 app PASS, ENOENT=0; 19 comment-only giữ nguyên',
-  'legacy route /Login/UALogin phía Next đã wired (middleware -> sso-adopt, dot-2962/2967) — parent live-verify tile SSO sau repoint host không 404; URL production Next đã quyết',
-  'repoint SSO SiteBaseHospWebHost + menu DB Sys_Application.Host/Sys_ShortcutMenu (backup + rollback SQL riêng) + web-sso tile + mobile dotNetPort',
+  'legacy route /Login/UALogin phía Next đã wired (middleware -> sso-adopt, dot-2962/2967) + SSO host/tile đã repoint Next 3533 (dot-2975) — parent live-verify tile SSO không 404; URL production Next đã quyết',
+  'SSO SiteBaseHospWebHost + web-sso tile đã repoint (dot-2975, giữ nguyên, production đổi URL thì sửa cả hai + dry-run needle); còn repoint menu DB Sys_Application.Host/Sys_ShortcutMenu (backup + rollback SQL riêng) + mobile dotNetPort + nginx comment',
   'xóa cây Web 309 file + 7 ref DELETE; giữ API 38/Infra 348/Base.Web 138/AppId newtouch.base.web/Next 3533',
   'verify hậu-xóa: dry-run --check số chốt mới, grep ref sống=0, build Release HOSP.API (+Infrastructure) dưới flock/RAM gate + sln list graph 3 project (không gate build toàn sln: Base.Web net6.0->Infrastructure net8.0 mismatch có từ trước xóa), API run cổng tạm + probe, docker compose config không còn basehosp, Next targeted + /api/health',
   'ZZFAKE=0 trước production; rollback = revert commit xóa + khôi phục menu DB từ backup',
@@ -278,8 +294,10 @@ const DELETE_REFS = [
   ['DOCKER-SETUP.md', 'basehosp'],
 ];
 const REPOINT_REFS = [
-  ['Newtouch.HIS.SSO/HIS.SSO/appsettings.json', 'SiteBaseHospWebHost'],
-  ['nextjs/apps/web-sso/src/app/page.tsx', '127.0.0.1:5233'],
+  // r171: 2 ref đầu đã repoint xong (dot-2975) — needle chốt
+  // trạng thái sau repoint, quay lại 5233 là missing/drift.
+  ['Newtouch.HIS.SSO/HIS.SSO/appsettings.json', '"SiteBaseHospWebHost": "http://127.0.0.1:3533/"'],
+  ['nextjs/apps/web-sso/src/app/page.tsx', 'nextUrl: `${BASE_HOSP_NEXT_URL}/login`'],
   ['nextjs/apps/mobile/src/features/base/module.ts', 'dotNetPort: 5233'],
   ['proxy/nginx.conf', 'Base HOSP 5233'],
 ];
@@ -312,8 +330,8 @@ export const DELETION_PLAN = [
   { action: 'DELETE', target: 'sync-assets.sh 2 dòng HOSP.Web', file: 'scripts/redesign/sync-assets.sh', needle: 'Newtouch.HIS.Base.HOSP.Web', detail: 'gỡ 2 entry thư mục Web khỏi 2 mảng APPS/PORTAL_CSS_APPS (mỗi mảng 10 -> 9 entry; hoặc đánh dấu lịch sử)', risk: 'thấp: cả 2 vòng lặp có guard SKIP thư mục vắng, chỉ thừa entry/dòng SKIP nếu không gỡ' },
   { action: 'DELETE', target: 'DOCKER-SETUP.md dòng basehosp', file: 'DOCKER-SETUP.md', needle: '`basehosp` / `hospapi`', detail: 'tách dòng thành chỉ hospapi 5333 + đổi đếm 23 app (8 lần, gồm 19/23 UseUrls và 20 profile all) thành 22 app/18/22/19 profile all', risk: 'tài liệu vận hành sai cổng/service' },
   // REPOINT — sửa trỏ sang Next, không xóa key/field sống
-  { action: 'REPOINT', target: 'SSO host SiteBaseHospWebHost', file: 'Newtouch.HIS.SSO/HIS.SSO/appsettings.json', needle: '"SiteBaseHospWebHost": "http://127.0.0.1:5233/"', detail: 'đổi giá trị sang URL Next thật (staging http://127.0.0.1:3533/, production theo quyết deploy); KHÔNG xóa key, KHÔNG xóa AppAPIHostName.SiteBaseHospWebHost="HOSP" (GetUALoginAddres match reflection theo tên HOSP rồi ghép Login/UALogin?access_token=)', risk: 'route /Login/UALogin đã wired phía Next (dot-2962/2967) nhưng chưa live-verify sau repoint host thì tile SSO vẫn có thể 404; xóa key/property là vỡ reflection âm thầm' },
-  { action: 'REPOINT', target: 'web-sso tile HOSP dotnetUrl', file: 'nextjs/apps/web-sso/src/app/page.tsx', needle: '127.0.0.1:5233/Login/Index', detail: 'bỏ dotnetUrl 5233, giữ nextUrl Next /login', risk: 'tile còn trỏ 5233 là link chết sau xóa' },
+  { action: 'REPOINT', target: 'SSO host SiteBaseHospWebHost (đã repoint dot-2975)', file: 'Newtouch.HIS.SSO/HIS.SSO/appsettings.json', needle: '"SiteBaseHospWebHost": "http://127.0.0.1:3533/"', detail: 'ĐÃ đổi 5233 -> Next staging http://127.0.0.1:3533/ (dot-2975, giữ slash cuối); parent verify giữ nguyên, production đổi URL thì sửa giá trị + needle dry-run cùng lúc; KHÔNG xóa key, KHÔNG xóa AppAPIHostName.SiteBaseHospWebHost="HOSP" (GetUALoginAddres match reflection theo tên HOSP rồi ghép Login/UALogin?access_token=)', risk: 'route /Login/UALogin đã wired phía Next (dot-2962/2967) nhưng chưa live-verify tile/host đã repoint thì vẫn có thể 404; quay lại 5233 là drift fail-closed; xóa key/property là vỡ reflection âm thầm' },
+  { action: 'REPOINT', target: 'web-sso tile HOSP (đã repoint dot-2975)', file: 'nextjs/apps/web-sso/src/app/page.tsx', needle: 'nextUrl: `${BASE_HOSP_NEXT_URL}/login`', detail: 'ĐÃ bỏ dotnetUrl 5233 của tile HOSP, chỉ còn nextUrl Next /login (dotnetUrl optional + probe/render có guard, 10 tile khác nguyên); parent verify giữ nguyên', risk: 'thêm lại dotnetUrl/5233 cho tile HOSP là link chết sau xóa + ssoTileRepointed=0 drift fail-closed' },
   { action: 'REPOINT', target: 'mobile dotNetPort 5233', file: 'nextjs/apps/mobile/src/features/base/module.ts', needle: 'dotNetPort: 5233', detail: 'gỡ/đổi dotNetPort base + sửa test modules.test.ts expect 5233 cùng lúc', risk: 'mobile còn mở cổng .NET đã xóa' },
   { action: 'REPOINT', target: 'proxy/nginx.conf comment 5233', file: 'proxy/nginx.conf', needle: 'Base HOSP 5233', detail: 'chỉ comment liệt kê cổng, không upstream 5233 thật — sửa comment', risk: 'thấp: tài liệu sai' },
   // DB-REPOINT — parent chạy trên DB thật, backup/rollback riêng
@@ -336,7 +354,7 @@ export const DELETION_PLAN = [
 /** Rủi ro tổng hợp parent đọc trước lệnh xóa (chi tiết §r162). */
 export const DELETION_RISKS = [
   'gate: ma trận chưa 461/461 + parent verify thì không xóa (luật 2026-12-22), worker không tự xóa',
-  'UALogin: route /Login/UALogin đã wired phía Next (middleware -> sso-adopt, dot-2962/2967) — repoint SSO host xong phải live-verify tile HOSP, chưa verify mà xóa là rủi ro 404 chưa loại trừ',
+  'UALogin: route /Login/UALogin đã wired phía Next (middleware -> sso-adopt, dot-2962/2967) + SSO host/tile đã repoint Next 3533 (dot-2975) — phải live-verify tile HOSP, chưa verify mà xóa là rủi ro 404 chưa loại trừ',
   'menu DB: Sys_Application.Host/Sys_ShortcutMenu còn :5233 là menu/phím tắt chết; UPDATE phải backup + rollback SQL riêng',
   'AppId newtouch.base.web còn sống trong BFF (menu/notice) — gỡ đăng ký app/menu DB là vỡ Next',
   'freeze: 134 parity-read + count-inventory chưa fixture/rewrite là ENOENT hàng loạt sau xóa',
@@ -991,6 +1009,35 @@ export function collectInventory(repoRoot) {
       ? 1
       : 0;
 
+  // r171: 2/4 REPOINT đã thực thi ở dot-2975 — dò trạng thái
+  // sau repoint fail-closed: SSO host Next 3533 (slash cuối,
+  // reflection ghép Login/UALogin) + AppAPIHostName "HOSP",
+  // appsettings không còn 5233; tile HOSP chỉ nextUrl /login,
+  // không dotnetUrl, page không còn 127.0.0.1:5233. Quay lại
+  // trạng thái cũ là EXPECTED lệch -> --check exit 1.
+  const ssoAppsettingsSrc = read(
+    'Newtouch.HIS.SSO/HIS.SSO/appsettings.json',
+  );
+  const ssoHostRepointed =
+    ssoAppsettingsSrc.includes(
+      '"SiteBaseHospWebHost": "http://127.0.0.1:3533/"',
+    ) &&
+    ssoAppsettingsSrc.includes('"SiteBaseHospWebHost": "HOSP"') &&
+    !ssoAppsettingsSrc.includes('127.0.0.1:5233')
+      ? 1
+      : 0;
+  const ssoTilePage = read('nextjs/apps/web-sso/src/app/page.tsx');
+  const hospTileLine = ssoTilePage
+    .split('\n')
+    .find((l) => l.includes("appId: 'HOSP'"));
+  const ssoTileRepointed =
+    hospTileLine !== undefined &&
+    hospTileLine.includes('nextUrl: `${BASE_HOSP_NEXT_URL}/login`') &&
+    !hospTileLine.includes('dotnetUrl') &&
+    !ssoTilePage.includes('127.0.0.1:5233')
+      ? 1
+      : 0;
+
   // r162: breakdown cây Web theo thư mục cấp 1 + plan kiểm
   // needle tồn tại kèm số dòng động (parent mở đúng chỗ sửa).
   const webTreeBreakdown = {};
@@ -1194,11 +1241,13 @@ export function collectInventory(repoRoot) {
     repointRefs: checkRefs(REPOINT_REFS),
     keepRefs: checkRefs(KEEP_REFS),
     legacyUaLoginWired,
+    ssoHostRepointed,
+    ssoTileRepointed,
     blockers: [
       'ma trận review-100 đã 460/461 (chỉ X-34 PARTIAL còn lại) — gate xóa còn parent verify + các blocker dưới, chốt 461/461 sau xóa + verify hậu-xóa',
-      legacyUaLoginWired
-        ? 'legacy route /Login/UALogin đã wired phía Next (middleware -> sso-adopt, dot-2962/2967) — còn parent live-verify tile SSO sau repoint host, chưa verify thì chưa xóa'
-        : 'Next chưa có legacy route /Login/UALogin — repoint SSO tile sẽ 404',
+      legacyUaLoginWired && ssoHostRepointed && ssoTileRepointed
+        ? 'legacy route /Login/UALogin đã wired phía Next (middleware -> sso-adopt, dot-2962/2967) + SSO host/tile đã repoint Next 3533 (dot-2975) — còn parent live-verify tile SSO, chưa verify thì chưa xóa'
+        : 'UALogin/SSO host/tile chưa đủ wired+repoint (legacyUaLoginWired/ssoHostRepointed/ssoTileRepointed phải đều 1) — tile SSO có thể 404',
       'freeze test parity-read HOSP.Web + count-inventory.mjs trước khi xóa',
       'URL production Next + menu DB (Sys_Application.Host/Sys_ShortcutMenu) parent repoint',
     ],
@@ -1294,7 +1343,7 @@ function main() {
   } else {
     log('X-34 dry-run (read-only, KHÔNG xóa gì)');
     log(`DELETE  Web tree ${inv.webFiles} file + ${inv.deleteRefs.length} ref (sln/docker/launcher/setup/sync-assets)`);
-    log(`REPOINT ${inv.repointRefs.length} ref (SSO host, web-sso tile, mobile port, nginx comment)`);
+    log(`REPOINT ${inv.repointRefs.length} ref (SSO host + web-sso tile đã repoint Next 3533 dot-2975, còn mobile port + nginx comment)`);
     log(
       `FREEZE  ${inv.freezeParityRead + inv.freezeCommentOnly} test nhắc HOSP.Web = parity-read ${inv.freezeParityRead} (base-hosp ${inv.freezeParityBaseHosp} + base-web ${inv.freezeParityBaseWeb} + pds ${inv.freezeParityPds}; direct ${inv.freezeDirect}/indirect ${inv.freezeIndirect}, ${inv.freezeRefSubpaths} subpath) + comment-only ${inv.freezeCommentOnly} + count-inventory.mjs; manifest ${inv.freezeManifestMatches ? 'khớp' : 'LỆCH'}`,
     );
