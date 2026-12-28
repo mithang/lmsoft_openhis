@@ -11,4 +11,4 @@ exec env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY 
   ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://127.0.0.1:5333 \
   BusinessDB__DefaultConn="Data Source=localhost;Initial Catalog={0};User ID=sa;Password=$MSSQL_SA_PASSWORD" \
   RedisConfig__Connection="127.0.0.1:6379,password=$REDIS_PASSWORD" \
-  ~/.dotnet/dotnet bin/Release/net8.0/Newtouch.HIS.Base.HOSP.API.dll >> ~/workspace/openhis-core/base-api.log 2>&1
+  ~/workspace/dotnet8/dotnet bin/Release/net8.0/Newtouch.HIS.Base.HOSP.API.dll >> ~/workspace/openhis-core/base-api.log 2>&1
