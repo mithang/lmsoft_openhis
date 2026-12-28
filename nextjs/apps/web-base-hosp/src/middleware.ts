@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
 import {
+  LEGACY_NEXT_HEADER,
   LEGACY_REDIRECT_HEADER,
   LEGACY_REDIRECT_PATH,
+  UA_LOGIN_TOKEN_HEADER,
+  isUaAccessTokenShape,
+  resolveLegacyLoginAction,
   resolveLegacyRedirect,
+  resolveUaLoginTarget,
 } from '@/lib/legacy-route-redirects';
 import {
   auditCsrfForbidden,
@@ -134,6 +139,68 @@ function internalRewrite(
 
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  // dot-2962 (r168 X-34): action Login MVC cũ đáp host Next sau khi
+  // xóa HOSP.Web + repoint SSO SiteBaseHospWebHost (tile SSO dựng
+  // /Login/UALogin?access_token=…&returnUrl=/Home/Index). Xử lý
+  // TRƯỚC bảng legacy/session: UALogin không có mapping page và
+  // adopt thường đặt next=<path gốc> làm token lọt next + 404 sau
+  // mint. Rewrite nội bộ (không Location ở middleware, dot-2555);
+  // header token/đích do middleware ghi đè, client giả cũng chỉ tới
+  // được handler auth với token GUID tự trình (đúng bề mặt UALogin
+  // gốc) và đích nội bộ đã validate. Chi tiết:
+  // docs/ualogin-login-blocker.md.
+  const legacyLogin = resolveLegacyLoginAction(pathname);
+  if (legacyLogin && legacyLogin !== 'index') {
+    const readMethod = req.method === 'GET' || req.method === 'HEAD';
+    if (legacyLogin === 'ualogin' && readMethod) {
+      const token = req.nextUrl.searchParams.get('access_token');
+      const target = resolveUaLoginTarget(
+        req.nextUrl.searchParams.get('returnUrl'),
+      );
+      return internalRewrite(
+        req,
+        '/api/auth/sso-adopt',
+        {
+          'x-adopt-next': target,
+          // Token sai dạng/thiếu -> header rỗng tường minh: route
+          // không rơi xuống cookie SSO (gốc: token hỏng -> trang
+          // Login) và không chạm Redis với khóa lạ.
+          [UA_LOGIN_TOKEN_HEADER]: isUaAccessTokenShape(token) ? token : '',
+        },
+        { next: target },
+      );
+    }
+    if (legacyLogin === 'outlogin' && readMethod) {
+      return internalRewrite(req, '/api/auth/logout');
+    }
+    if (legacyLogin === 'returnssohome' && readMethod) {
+      return internalRewrite(req, '/api/auth/return-sso-home');
+    }
+    if (legacyLogin === 'getwebclientip' && readMethod) {
+      return internalRewrite(req, '/api/auth/client-ip');
+    }
+    // GetAuthCode/GetUALoginAddres/CheckLogin + sai method:
+    // fail-closed 404/405 ở handler legacy, không adopt/mint.
+    return internalRewrite(req, LEGACY_REDIRECT_PATH, {
+      [LEGACY_REDIRECT_HEADER]: pathname,
+    });
+  }
+  if (legacyLogin === 'index') {
+    // /Login/Index?returnUrl=… (và /Login?returnUrl=…): bảng legacy
+    // bỏ query nên đích sau đăng nhập bị mất khi xóa MVC. Có
+    // returnUrl thì handler legacy trả /login?next=<đích đã map>;
+    // không có thì rơi xuống 307 bảng cũ như trước.
+    const returnUrl = req.nextUrl.searchParams.get('returnUrl');
+    if (
+      returnUrl &&
+      (req.method === 'GET' || req.method === 'HEAD')
+    ) {
+      return internalRewrite(req, LEGACY_REDIRECT_PATH, {
+        [LEGACY_REDIRECT_HEADER]: pathname,
+        [LEGACY_NEXT_HEADER]: resolveUaLoginTarget(returnUrl),
+      });
+    }
+  }
   if (resolveLegacyRedirect(pathname, req.method)) {
     // dot-2555: rewrite nội bộ tới handler, KHÔNG sinh Location ở
     // middleware (standalone viết lại host trên wire, r85). Mang

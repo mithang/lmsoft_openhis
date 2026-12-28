@@ -1,3 +1,5 @@
+import { resolveAdoptTarget } from './login-target';
+
 /**
  * dot-2537 review80 slice1 (X-01): redirect URL MVC gốc sang route Next.
  *
@@ -253,4 +255,132 @@ export function resolveLegacyRedirect(
   // vòng lặp; /Login viết hoa vẫn được chuẩn hóa một lần sang /login.
   if (destination === normalized) return null;
   return destination;
+}
+
+/**
+ * dot-2962 review168 slice3 (X-34 UALogin blocker — docs/
+ * ualogin-login-blocker.md): action Login MVC cũ khi parent xóa
+ * HOSP.Web và repoint SSO SiteBaseHospWebHost sang host Next.
+ *
+ * Luồng gốc: tile SSO (WorkSpace.cshtml) POST SSO
+ * /Login/GetUALoginAddres?appId=HOSP -> LoginBaseController ghép
+ * SiteBaseHospWebHost + UALoginAddress ("Login/UALogin") +
+ * ?access_token=<token phiên SSO> rồi JS cộng
+ * &returnUrl=%2FHome%2FIndex và điều hướng browser. Sau repoint,
+ * URL đó đáp host Next: /Login/UALogin?access_token=…&returnUrl=…
+ * Trước dot này Next không có mapping: có cookie SSO thì middleware
+ * adopt đặt next=/Login/UALogin?… (mint xong quay lại 404, token
+ * lọt next), không cookie (khác host — cookie SSO host-only, không
+ * Domain) thì rewrite /login và token hợp lệ bị bỏ. Cả hai đều vỡ
+ * tile SSO ngay khi xóa MVC.
+ *
+ * Senior approve: KHÔNG thêm dòng vào bảng LEGACY_ROUTE_REDIRECTS
+ * (đích là handler auth có query token, không phải page; bảng chốt
+ * đích page thật + bỏ query). Middleware nhận diện riêng các action
+ * Login cũ (không phân biệt hoa/thường như routing MVC, slash cuối
+ * tùy chọn) và rewrite nội bộ tới handler Next tương đương:
+ * - UALogin GET/HEAD -> /api/auth/sso-adopt (tái dùng mint/
+ *   tombstone/must-change/đổi danh tính; access_token qua header
+ *   nội bộ UA_LOGIN_TOKEN_HEADER do middleware ghi đè, returnUrl
+ *   đã map qua header x-adopt-next sẵn có).
+ * - OutLogin GET/HEAD -> /api/auth/logout (GET legacy, xem route).
+ * - ReturnSSOHome GET/HEAD -> /api/auth/return-sso-home.
+ * - GetWebClientIp GET/HEAD -> /api/auth/client-ip.
+ * - Index/Login kèm returnUrl -> handler legacy-redirect trả
+ *   /login?next=<đích đã map> (không kèm returnUrl thì giữ 307
+ *   bảng cũ).
+ * - GetAuthCode (captcha tắt, gốc 404), GetUALoginAddres (chỉ SSO
+ *   host mới là nơi tile gọi; trên host HOSP không có caller vào),
+ *   CheckLogin (POST form AjaxResult cũ — form Next dùng JSON
+ *   /api/auth/login) và UALogin/OutLogin/… sai method: fail-closed
+ *   qua handler legacy-redirect (404/405, không mint, không adopt).
+ */
+
+/** Header nội bộ middleware -> sso-adopt mang access_token UALogin. */
+export const UA_LOGIN_TOKEN_HEADER = 'x-ua-login-token';
+
+/** Header nội bộ middleware -> legacy-redirect mang đích next đã map. */
+export const LEGACY_NEXT_HEADER = 'x-legacy-next';
+
+export type LegacyLoginAction =
+  | 'index'
+  | 'ualogin'
+  | 'outlogin'
+  | 'returnssohome'
+  | 'getwebclientip'
+  | 'fail-closed';
+
+/** Nhận diện /Login/<action> cũ; null nếu không phải action Login. */
+export function resolveLegacyLoginAction(
+  pathname: string,
+): LegacyLoginAction | null {
+  const match = /^\/login\/([a-z]+)\/?$/i.exec(pathname);
+  if (!match) {
+    return /^\/login\/?$/i.test(pathname) ? 'index' : null;
+  }
+  switch (match[1].toLowerCase()) {
+    case 'index':
+      return 'index';
+    case 'ualogin':
+      return 'ualogin';
+    case 'outlogin':
+      return 'outlogin';
+    case 'returnssohome':
+      return 'returnssohome';
+    case 'getwebclientip':
+      return 'getwebclientip';
+    case 'getauthcode':
+    case 'getualoginaddres':
+    case 'checklogin':
+      return 'fail-closed';
+    default:
+      return null;
+  }
+}
+
+/**
+ * access_token UALogin chỉ nhận dạng GUID canonical — token phiên
+ * SSO do OperatorProvider.AddCurrent sinh Guid.NewGuid().ToString()
+ * (LoginBaseController.GetUALoginAddres lấy đúng token đó). Gốc nhận
+ * mọi chuỗi làm khóa Redis (kể cả khóa list:Token_…), Next
+ * fail-closed: token sai dạng không chạm Redis, không mint.
+ */
+export function isUaAccessTokenShape(
+  token: string | null | undefined,
+): token is string {
+  return (
+    typeof token === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      token,
+    )
+  );
+}
+
+/**
+ * Đích sau UALogin/Login-Index từ returnUrl gốc (IsLocalUrl của
+ * gốc, chặt hơn ở Next): returnUrl là URL MVC cũ có mapping thì về
+ * đích Next tương đương (tile SSO gửi /Home/Index -> `/`, query gốc
+ * bỏ như mọi legacy); là path Next thì giữ qua resolveAdoptTarget
+ * nhưng cắt access_token khỏi query để token không lan sang
+ * next/history/Referer; còn lại (tuyệt đối, //evil, /Login/<action>,
+ * /api/auth/*, hỏng mã hoá) -> `/` fail-closed.
+ */
+export function resolveUaLoginTarget(
+  returnUrl: string | null | undefined,
+): string {
+  if (!returnUrl) return '/';
+  const local = resolveAdoptTarget(returnUrl);
+  if (local === '/') return '/';
+  const path = local.split(/[?#]/)[0];
+  const legacy = resolveLegacyRedirect(path, 'GET');
+  if (legacy) return legacy;
+  try {
+    const url = new URL(local, 'http://local.invalid');
+    if (!url.searchParams.has('access_token')) return local;
+    url.searchParams.delete('access_token');
+    const query = url.searchParams.toString();
+    return `${url.pathname}${query ? `?${query}` : ''}${url.hash}`;
+  } catch {
+    return '/';
+  }
 }

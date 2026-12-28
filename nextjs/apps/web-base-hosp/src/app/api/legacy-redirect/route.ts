@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
+  LEGACY_NEXT_HEADER,
   LEGACY_REDIRECT_HEADER,
   resolveLegacyRedirect,
 } from '@/lib/legacy-route-redirects';
+import { resolveAdoptTarget } from '@/lib/login-target';
 
 /**
  * GET|HEAD /api/legacy-redirect — đích rewrite nội bộ của middleware
@@ -26,6 +28,28 @@ import {
  */
 function legacyRedirect(req: NextRequest): NextResponse {
   const legacyPath = req.headers.get(LEGACY_REDIRECT_HEADER);
+  // dot-2962: /Login và /Login/Index kèm returnUrl — đích /login
+  // kèm next đã map ở middleware (x-legacy-next). Re-validate tại
+  // handler: next chỉ path nội bộ qua resolveAdoptTarget (gọi thẳng
+  // handler kèm header giả cũng chỉ tới /login?next=<nội bộ>, đúng
+  // bề mặt tự gõ URL đó). /login trần không qua bảng legacy
+  // (resolveLegacyRedirect trả null tránh vòng) nên nhận diện riêng.
+  const normalized = legacyPath?.toLowerCase().replace(/\/$/, '');
+  const legacyNext = req.headers.get(LEGACY_NEXT_HEADER);
+  if (
+    (normalized === '/login' || normalized === '/login/index') &&
+    legacyNext !== null
+  ) {
+    const next = resolveAdoptTarget(legacyNext);
+    return new NextResponse(null, {
+      status: 307,
+      headers: {
+        Location: `/login?next=${encodeURIComponent(next)}`,
+        'Cache-Control': 'no-store',
+        'Referrer-Policy': 'no-referrer',
+      },
+    });
+  }
   const destination = legacyPath
     ? resolveLegacyRedirect(legacyPath, req.method)
     : null;

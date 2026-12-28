@@ -68,6 +68,18 @@ export function resolveAdoptTarget(next: string | null | undefined): string {
     ) {
       return '/';
     }
+    // dot-2962 (r168 X-34 UALogin blocker): đích là action Login MVC
+    // cũ (/Login/UALogin?access_token=…, OutLogin, ReturnSSOHome,
+    // CheckLogin, GetUALoginAddres, GetAuthCode, GetWebClientIp,
+    // Index) không phải deep link trang — trước đây middleware adopt
+    // đặt next=<path gốc> nên mint xong 302 quay lại chính
+    // /Login/UALogin kèm access_token (404/vòng + token lọt vào
+    // next/history). Chặn mọi /login/<action> về `/`; /login trần
+    // (trang Next) vẫn giữ. Middleware xử lý riêng từng action cũ
+    // (xem legacy-route-redirects.ts) trước khi tới adopt.
+    if (normalizedPath.startsWith('/login/')) {
+      return '/';
+    }
   } catch {
     return '/';
   }
