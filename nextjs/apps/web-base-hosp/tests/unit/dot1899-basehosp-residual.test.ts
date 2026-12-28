@@ -31,7 +31,7 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const names = (src: string) => [...src.matchAll(/\{\s*name: '([^']+)'/g)].map((m) => m[1]);
-const views = join(repoRoot, 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views');
+const views = join(repoRoot, 'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views');
 
 // [trang FE, placeholder, so config, view goc]
 const cases: [string, string, number, string][] = [

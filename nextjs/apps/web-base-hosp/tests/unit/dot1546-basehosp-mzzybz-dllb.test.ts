@@ -45,14 +45,14 @@ const DLLB_FIELD =
 describe('dot-1546 mzzybz/dllb khong con raw trong o bang BaseHosp', () => {
   it('goc: formatter + dropdown dllb required + EnumSfdlDllb', () => {
     const idx = read(
-      join(repoRoot, 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/ChargeCategory/Index.cshtml'),
+      join(repoRoot, 'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/ChargeCategory/Index.cshtml'),
     );
     expect(idx).toContain('label: "Cờ ngoại trú/nội trú", name: "mzzybz"');
     expect(idx).toContain('label: "Loại nhóm lớn", name: "dllb"');
     for (const s of ['"Chung"', '"Ngoại trú"', '"Nội trú"', '"Thuốc"', '"Hạng mục điều trị"', '"Hạng mục không điều trị"'])
       expect(idx).toContain(s);
     for (const form of ['ChargeCategory/Form.cshtml', 'CommonLibrary/SysCommonChargeCategoryForm.cshtml']) {
-      const src = read(join(repoRoot, 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views', form));
+      const src = read(join(repoRoot, 'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views', form));
       expect(src).toContain('DropDownList("dllb", Newtouch.Infrastructure.EnumSfdlDllb.yp.ToDescSelectList()');
       expect(src).toContain('form-control required');
     }

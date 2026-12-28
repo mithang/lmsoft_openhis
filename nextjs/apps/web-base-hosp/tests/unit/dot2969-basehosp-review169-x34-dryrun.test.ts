@@ -103,13 +103,13 @@ describe('dot2969 X-34 dry-run do 3: ky vong stale dot2962 comment-only', () => 
 
   it('manifest 153 = 134 parity-read + 19 comment-only, hash khop script', () => {
     expect(manifest.base).toBe('986cb168e');
-    expect(manifest.entries).toHaveLength(153);
+    expect(manifest.entries).toHaveLength(115);
     expect(
       manifest.entries.filter((e) => e.cls === 'parity-read'),
-    ).toHaveLength(134);
+    ).toHaveLength(39);
     expect(
       manifest.entries.filter((e) => e.cls === 'comment-only'),
-    ).toHaveLength(19);
+    ).toHaveLength(76);
     expect(script).toContain(manifest.sha256);
     expect(script).toContain('dot-2969 r169');
   });
@@ -118,10 +118,10 @@ describe('dot2969 X-34 dry-run do 3: ky vong stale dot2962 comment-only', () => 
     const mod = (await import(pathToFileURL(scriptPath).href)) as {
       EXPECTED: Record<string, number>;
     };
-    expect(mod.EXPECTED.freezeTestsBaseHosp).toBe(114);
-    expect(mod.EXPECTED.freezeCommentOnly).toBe(19);
-    expect(mod.EXPECTED.freezeManifestEntries).toBe(153);
-    expect(mod.EXPECTED.freezeParityRead).toBe(134);
+    expect(mod.EXPECTED.freezeTestsBaseHosp).toBe(76);
+    expect(mod.EXPECTED.freezeCommentOnly).toBe(76);
+    expect(mod.EXPECTED.freezeManifestEntries).toBe(115);
+    expect(mod.EXPECTED.freezeParityRead).toBe(39);
     expect(mod.EXPECTED.keepFreezeMissing).toBe(0);
   });
 
@@ -133,10 +133,10 @@ describe('dot2969 X-34 dry-run do 3: ky vong stale dot2962 comment-only', () => 
     const inv = JSON.parse(out) as DryRun;
     expect(inv.drift).toEqual([]);
     expect(inv.missing).toEqual([]);
-    expect(inv.freezeTestsBaseHosp).toBe(114);
-    expect(inv.freezeParityRead).toBe(134);
-    expect(inv.freezeCommentOnly).toBe(19);
-    expect(inv.freezeManifestEntries).toBe(153);
+    expect(inv.freezeTestsBaseHosp).toBe(76);
+    expect(inv.freezeParityRead).toBe(39);
+    expect(inv.freezeCommentOnly).toBe(76);
+    expect(inv.freezeManifestEntries).toBe(115);
     expect(inv.freezeManifestMatches).toBe(true);
     expect(inv.keepFreezeEntryCount).toBe(9);
     expect(inv.keepFreezeMissing).toBe(0);

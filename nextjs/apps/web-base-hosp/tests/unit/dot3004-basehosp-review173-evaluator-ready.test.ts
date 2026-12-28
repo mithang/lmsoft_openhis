@@ -74,7 +74,7 @@ const readyInput = {
   drift: [],
   planEntries: 24,
   planGuardViolations: 0,
-  freezeParityRead: 135,
+  freezeParityRead: 39,
   freezeManifestVerified: true,
   freezeManifestMatches: true,
   freezeDone: true,

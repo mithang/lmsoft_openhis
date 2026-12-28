@@ -41,7 +41,11 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
-const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+const hosp = (rel: string) => read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 const count = (src: string, needle: string) => src.split(needle).length - 1;
 const names = (src: string) => [...src.matchAll(/\{\s*name: '([^']+)'/g)].map((m) => m[1]);
 
@@ -64,22 +68,22 @@ describe('dot-1803 BaseHosp AllowEdit Cho phep sua 3 luoi', () => {
   });
 
   it('goc 3 luoi co cot AllowEdit hien, SysDiagnosis hidden nen khong them', () => {
-    const org = hosp('Newtouch.HIS.Base.HOSP.Web/Views/Organize/Index.cshtml');
+    const org = hosp('Views/Organize/Index.cshtml');
     expect(org).toContain('label: "Cho phép sửa", name: "AllowEdit", width: 95');
     expect(org.indexOf('name: \'CategoryCode\'')).toBeLessThan(org.indexOf('name: "AllowEdit"'));
     expect(org.indexOf('name: "AllowEdit"')).toBeLessThan(org.indexOf("name: 'TelePhone'"));
-    const items = hosp('Newtouch.HIS.Base.HOSP.Web/Views/ItemsData/Index.cshtml');
+    const items = hosp('Views/ItemsData/Index.cshtml');
     expect(items).toContain('label: "Cho phép sửa", name: "AllowEdit", width: 95');
     expect(items.indexOf("name: 'Code'")).toBeLessThan(items.indexOf('name: "AllowEdit"'));
     expect(items.indexOf('name: "AllowEdit"')).toBeLessThan(items.indexOf('name: "Description"'));
-    const tcm = hosp('Newtouch.HIS.Base.HOSP.Web/Views/SysTCMSyndrome/Index.cshtml');
+    const tcm = hosp('Views/SysTCMSyndrome/Index.cshtml');
     expect(tcm).toContain('label: "Cho phép sửa", name: "AllowEdit", width: 60');
     expect(tcm).toContain(
       "return !(!!!rowData.OrganizeId || rowData.OrganizeId === '*') ? \"<i class=\\\"fa fa-toggle-on\\\"></i>\" : \"<i class=\\\"fa fa-toggle-off\\\"></i>\";",
     );
     expect(tcm.indexOf("name: 'wb'")).toBeLessThan(tcm.indexOf('name: "AllowEdit"'));
     expect(tcm.indexOf('name: "AllowEdit"')).toBeLessThan(tcm.indexOf('name: "zt"'));
-    const diag = hosp('Newtouch.HIS.Base.HOSP.Web/Views/SysDiagnosis/Index.cshtml');
+    const diag = hosp('Views/SysDiagnosis/Index.cshtml');
     expect(diag).toContain(
       'label: "Cho phép sửa", name: "AllowEdit", width: 60, align: "left",hidden: true ,',
     );

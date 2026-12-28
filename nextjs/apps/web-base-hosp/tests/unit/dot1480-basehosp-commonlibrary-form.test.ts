@@ -47,10 +47,10 @@ const pharmacy = read(
   join(repoRoot, 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.API/Controllers/BaseController.Pharmacy.cs'),
 );
 const originIndex = read(
-  join(repoRoot, 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/Index.cshtml'),
+  join(repoRoot, 'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/CommonLibrary/Index.cshtml'),
 );
 const originForm = (name: string) =>
-  read(join(repoRoot, `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/${name}`));
+  read(join(repoRoot, `nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/CommonLibrary/${name}`));
 
 const EXPECTED = {
   sfdl: { formAction: 'ChargeCategory_GetFormJson', submitAction: 'ChargeCategory_SubmitForm' },

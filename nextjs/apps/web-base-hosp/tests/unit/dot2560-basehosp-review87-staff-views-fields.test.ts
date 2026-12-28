@@ -26,7 +26,7 @@ const appRoot = join(__dirname, '..', '..');
 const repoRoot = join(appRoot, '..', '..', '..');
 const staffViews = join(
   repoRoot,
-  'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Staff',
+  'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/Staff',
 );
 const view = (name: string) => readFileSync(join(staffViews, name), 'utf8');
 const page = readFileSync(

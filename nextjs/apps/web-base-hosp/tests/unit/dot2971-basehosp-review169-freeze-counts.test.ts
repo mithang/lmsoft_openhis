@@ -55,8 +55,8 @@ describe('dot-2971 review169 freeze/counts audit', () => {
     const manifest = JSON.parse(
       readFileSync(join(appRoot, 'docs', 'x34-freeze-manifest.json'), 'utf8'),
     ) as { base: string; sha256: string; entries: unknown[] };
-    expect(manifest.entries).toHaveLength(153);
-    expect(manifest.sha256.startsWith('514d543af761')).toBe(true);
+    expect(manifest.entries).toHaveLength(115);
+    expect(manifest.sha256.startsWith('2dbdc66e46ac')).toBe(true);
     expect(manifest.base).toBe('986cb168e');
     // Inventory thật tại base: 153 = parity-read 134 + comment-only 19
     // (base-hosp 114 = 95 + 19), do dot2962 thêm 1 comment-only.

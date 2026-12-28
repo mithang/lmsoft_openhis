@@ -43,7 +43,11 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
-const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+const hosp = (rel: string) => read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 const count = (src: string, needle: string) => src.split(needle).length - 1;
 
 describe('dot-1774 BaseHosp ybksbm khoa/phong + Bz NCC thuoc', () => {
@@ -68,7 +72,7 @@ describe('dot-1774 BaseHosp ybksbm khoa/phong + Bz NCC thuoc', () => {
   });
 
   it('goc Department Form/Index: ybksbm text khong required + floating selector Occupation + cot luoi', () => {
-    const form = hosp('Newtouch.HIS.Base.HOSP.Web/Views/Department/Form.cshtml');
+    const form = hosp('Views/Department/Form.cshtml');
     expect(form).toContain('Mã khoa quốc gia:');
     expect(form).toContain(
       '<input type="text" id="ybksbm" name="ybksbm" class="form-control" />',
@@ -85,7 +89,7 @@ describe('dot-1774 BaseHosp ybksbm khoa/phong + Bz NCC thuoc', () => {
     expect(form).toContain("$('#ybksbm').val($thistr.attr('data-id'));");
     expect(form).toContain("{ label: 'Mã khoa quốc gia', name: 'id'");
     expect(form).toContain("{ label: 'Tên khoa quốc gia', name: 'text'");
-    const index = hosp('Newtouch.HIS.Base.HOSP.Web/Views/Department/Index.cshtml');
+    const index = hosp('Views/Department/Index.cshtml');
     expect(index).toContain('{ label: "Tên khoa quốc gia", width: 115, name: "gjksmc" }');
     expect(index).toContain('{ label: "Mã khoa quốc gia", width: 115, name: "ybksbm" }');
   });
@@ -113,7 +117,7 @@ describe('dot-1774 BaseHosp ybksbm khoa/phong + Bz NCC thuoc', () => {
   });
 
   it('goc MedicineSupplier Form/Index + FE: Bz textarea Ghi chu sau zt, luoi goc khong cot Bz', () => {
-    const form = hosp('Newtouch.HIS.Base.HOSP.Web/Views/MedicineSupplier/Form.cshtml');
+    const form = hosp('Views/MedicineSupplier/Form.cshtml');
     expect(form).toContain('Ghi chú:');
     expect(form).toContain(
       '<textarea id="Bz" name="Bz" class="form-control" style="height: 60px;"></textarea>',
@@ -121,7 +125,7 @@ describe('dot-1774 BaseHosp ybksbm khoa/phong + Bz NCC thuoc', () => {
     const order = ['id="zt"', 'id="Bz"'];
     const idx = order.map((s) => form.indexOf(s));
     expect(idx[1]).toBeGreaterThan(idx[0]);
-    const index = hosp('Newtouch.HIS.Base.HOSP.Web/Views/MedicineSupplier/Index.cshtml');
+    const index = hosp('Views/MedicineSupplier/Index.cshtml');
     expect(index).not.toContain("name: 'Bz'");
     const src = page('du-lieu-co-ban/nha-cung-cap-thuoc');
     expect(src).toContain(

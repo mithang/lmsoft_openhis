@@ -40,7 +40,11 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
-const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+const hosp = (rel: string) => read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 const count = (src: string, needle: string) => src.split(needle).length - 1;
 const names = (src: string) => [...src.matchAll(/\{\s*name: '([^']+)'/g)].map((m) => m[1]);
 
@@ -63,19 +67,19 @@ describe('dot-1821 BaseHosp cot OrganizeId luoi Menu', () => {
   });
 
   it('goc Module cot OrganizeId hien sau Target truoc Description, form hidden, luoi khac hidden', () => {
-    const idx = hosp('Newtouch.HIS.Base.HOSP.Web/Views/Module/Index.cshtml');
+    const idx = hosp('Views/Module/Index.cshtml');
     expect(idx).toContain(
       "{ label: 'Chỉ cơ sở hiện tại không', name: 'OrganizeId', width: 155, align: 'left', formatter: function (cellvalue) { return !!cellvalue ? \"Có\" : \"\"; } }",
     );
     expect(idx.indexOf("name: 'Target'")).toBeLessThan(idx.indexOf("name: 'OrganizeId'"));
     expect(idx.indexOf("name: 'OrganizeId'")).toBeLessThan(idx.indexOf("name: 'Description'"));
-    const form = hosp('Newtouch.HIS.Base.HOSP.Web/Views/Module/Form.cshtml');
+    const form = hosp('Views/Module/Form.cshtml');
     expect(form).toContain('<input type="hidden" name="OrganizeId" id="OrganizeId" />');
     for (const rel of [
-      'Newtouch.HIS.Base.HOSP.Web/Areas/ProductManage/Views/ProductType/Index.cshtml',
-      'Newtouch.HIS.Base.HOSP.Web/Areas/ProductManage/Views/ProductUnit/Index.cshtml',
-      'Newtouch.HIS.Base.HOSP.Web/Areas/ProductManage/Views/ProductCrkfs/Index.cshtml',
-      'Newtouch.HIS.Base.HOSP.Web/Views/User/Index.cshtml',
+      'Areas/ProductManage/Views/ProductType/Index.cshtml',
+      'Areas/ProductManage/Views/ProductUnit/Index.cshtml',
+      'Areas/ProductManage/Views/ProductCrkfs/Index.cshtml',
+      'Views/User/Index.cshtml',
     ]) {
       expect(hosp(rel)).toContain("{ label: 'OrganizeId', name: 'OrganizeId', hidden: true }");
     }

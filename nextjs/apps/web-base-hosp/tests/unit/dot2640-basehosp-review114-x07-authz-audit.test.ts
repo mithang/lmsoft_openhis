@@ -31,7 +31,7 @@ const appRoot = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const repoRoot = join(appRoot, '../../..');
 const readApp = (rel: string) => readFileSync(join(appRoot, rel), 'utf8');
 const readRepo = (rel: string) => readFileSync(join(repoRoot, rel), 'utf8');
-const HOSP_WEB = 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web';
+const HOSP_WEB = 'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot';
 
 describe('dot-2640 review114 X-07 registry action ghi (101 từ dot-2794)', () => {
   it('registry khớp đúng allowlist ghi: 101/101, không thừa/thiếu', () => {

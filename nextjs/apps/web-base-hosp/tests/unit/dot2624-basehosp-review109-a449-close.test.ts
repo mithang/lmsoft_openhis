@@ -32,7 +32,7 @@ import { validateSysChargeClassificationSubmit } from '@/lib/sys-charge-classifi
  */
 const appRoot = process.cwd();
 const repoRoot = join(appRoot, '../../..');
-const hospWeb = join(repoRoot, 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web');
+const hospWeb = join(repoRoot, 'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot');
 const read = (p: string) => readFileSync(p, 'utf8');
 const view = (p: string) => read(join(hospWeb, p));
 const page = read(

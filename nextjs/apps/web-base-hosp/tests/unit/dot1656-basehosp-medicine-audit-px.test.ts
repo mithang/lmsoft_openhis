@@ -30,7 +30,11 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
-const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+const hosp = (rel: string) => read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 
 const AUDIT = [
   "{ name: 'CreatorCode', label: 'Người tạo', hideInForm: true }",
@@ -45,8 +49,8 @@ const NAMES = ['CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime'
 describe('dot-1656 cot audit/px thuoc BaseHosp', () => {
   it('goc: luoi co audit/px, form khong input audit/px', () => {
     for (const grid of [
-      'Newtouch.HIS.Base.HOSP.Web/Views/SysMedicine/Index.cshtml',
-      'Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/Index.cshtml',
+      'Views/SysMedicine/Index.cshtml',
+      'Views/CommonLibrary/Index.cshtml',
     ]) {
       const src = hosp(grid);
       for (const name of [...NAMES, 'px']) {
@@ -54,9 +58,9 @@ describe('dot-1656 cot audit/px thuoc BaseHosp', () => {
       }
     }
     for (const form of [
-      'Newtouch.HIS.Base.HOSP.Web/Views/SysMedicine/SysMedicineAdd.cshtml',
-      'Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/SysCommonMedicineAdd.cshtml',
-      'Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/SysCommonStuffAdd.cshtml',
+      'Views/SysMedicine/SysMedicineAdd.cshtml',
+      'Views/CommonLibrary/SysCommonMedicineAdd.cshtml',
+      'Views/CommonLibrary/SysCommonStuffAdd.cshtml',
     ]) {
       const src = hosp(form);
       for (const name of [...NAMES, 'px']) {

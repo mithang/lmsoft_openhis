@@ -128,7 +128,7 @@ describe('dot2984 X-34 dry-run: SSO host/tile da repoint (dot-2975)', () => {
     expect(inv.blockers).toHaveLength(4);
     expect(inv.blockers[0]).toContain('460/461');
     expect(inv.blockers[1]).toContain('đã wired');
-    expect(inv.blockers[1]).toContain('đã repoint Next 3533');
+    expect(inv.blockers[1]).toContain('REPOINT 4/4 đã xong');
     expect(inv.blockers[1]).toContain('live-verify');
   }, 180_000);
 });

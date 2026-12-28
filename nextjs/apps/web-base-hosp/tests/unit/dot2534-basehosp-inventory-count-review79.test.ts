@@ -24,8 +24,7 @@ const appRoot = join(__dirname, '..', '..');
 const repoRoot = join(appRoot, '..', '..', '..');
 const webRoot = join(
   repoRoot,
-  'Newtouch.HIS.Base',
-  'Newtouch.HIS.Base.HOSP.Web',
+  'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot',
 );
 const inventory = readFileSync(join(appRoot, 'ROUTE-INVENTORY.md'), 'utf8');
 const readme = readFileSync(join(appRoot, 'README.md'), 'utf8');

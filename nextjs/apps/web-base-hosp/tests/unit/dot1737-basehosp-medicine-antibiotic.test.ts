@@ -57,7 +57,11 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
-const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+const hosp = (rel: string) => read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 const count = (src: string, needle: string) => src.split(needle).length - 1;
 
 const FIELDS = [
@@ -98,7 +102,7 @@ describe('dot-1737 BaseHosp tab khang sinh isKss/kssId 2 trang thuoc', () => {
   });
 
   it('goc SysMedicineAdd: isKss/kssId + tab + bindSelect + SaveKss truoc', () => {
-    const form = hosp('Newtouch.HIS.Base.HOSP.Web/Views/SysMedicine/SysMedicineAdd.cshtml');
+    const form = hosp('Views/SysMedicine/SysMedicineAdd.cshtml');
     expect(form).toContain('<input type="radio" name="isKss" class="optionsRadios formClearIgnore" value="1" />Có');
     expect(form).toContain('checked="checked" value="0" />Không');
     expect(form).toContain('<input type="hidden" id="kssId" name="kssId"');
@@ -119,7 +123,7 @@ describe('dot-1737 BaseHosp tab khang sinh isKss/kssId 2 trang thuoc', () => {
     expect(form).toContain('postData.kssId = kssId;');
     expect(form).toContain('url: "/SysMedicine/SubmitKssForm"');
     expect(form).toContain('kssData.kssLevel1TypeId = typeval1.split("|")[0];');
-    const grid = hosp('Newtouch.HIS.Base.HOSP.Web/Views/SysMedicine/Index.cshtml');
+    const grid = hosp('Views/SysMedicine/Index.cshtml');
     for (const col of ['isKss', 'kssType1', 'qxjb', 'DDDnum']) {
       expect(grid).not.toContain(`name: '${col}'`);
     }

@@ -69,7 +69,7 @@ describe('dot-2844 review152 X-36 User count 12 vs scope 9', () => {
     );
     // Gốc MVC: OrganizeId từ DDL chọn cơ sở trên toolbar.
     const view = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/User/Index.cshtml',
+      'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/User/Index.cshtml',
     );
     expect(view).toContain('_OrganizeIdDDLToolbarSearchView');
     expect(view).toContain('OrganizeId: $("#OrganizeId").val()');

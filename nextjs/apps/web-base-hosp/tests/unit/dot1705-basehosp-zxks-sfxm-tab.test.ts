@@ -36,7 +36,7 @@ const fieldsOf = (src: string) =>
 describe('dot-1705 BaseHosp zxks tab sfxm + fix-forward dot1321', () => {
   it('goc ChargeItemForm: zxks select khong required + bindSelect Department organizeId=* + preload, nbdlCode display:none', () => {
     const form = read(
-      join(repoRoot, 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/ChargeItemForm.cshtml'),
+      join(repoRoot, 'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/CommonLibrary/ChargeItemForm.cshtml'),
     );
     expect(form.split('<select id="zxks" name="zxks" class="form-control">').length - 1).toBe(1);
     expect(form).toContain('Khoa thực hiện mặc định:');

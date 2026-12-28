@@ -133,7 +133,7 @@ export function evaluateReadiness(input) {
   const knownCascade =
     drift.length > 0 &&
     driftKeys.every((k) => KNOWN_DRIFT_KEYS.includes(k)) &&
-    input.freezeParityRead === 134;
+    input.freezeParityRead === 39;
 
   gates.push(
     input.matrixPass === 460 && input.matrixTotal === 461 && input.onlyX34Partial
@@ -154,7 +154,7 @@ export function evaluateReadiness(input) {
       gate(
         'G0-dry-run',
         'FAIL',
-        'drift cascade comment-only +1 (freezeTestsBaseHosp 113->114, freezeCommentOnly 18->19, keepFreezeMissing 0->1, manifest sha lech; parity-read van 134): dong freeze-counts truoc, khuyen nghi go literal khoi comment dot2962 de ve 152, hoac cap nhat EXPECTED+manifest len 153 dong bo moi docs',
+        'drift cascade freeze-counts (manifest sha lech; parity-read van 39 sau freeze snapshot dot-3016): regen manifest + cap nhat EXPECTED dong bo moi docs truoc khi xoa',
       ),
     );
   } else {
@@ -162,9 +162,15 @@ export function evaluateReadiness(input) {
   }
 
   gates.push(
+    input.freezeManifestVerified
+      ? gate('G1-freeze-manifest', 'PASS', 'manifest 115 = 39 parity-read (base-web 37 + pds 2) + 76 comment-only, sha khop inventory that (dot-3016)')
+      : gate('G1-freeze-manifest', 'PENDING', 'manifest freeze chua verify sha/inventory that'),
+  );
+
+  gates.push(
     input.freezeDone
-      ? gate('G1-freeze', 'PASS', '134 parity-read + count-inventory da fixture/assert Next, thu vang Web unit 3 app PASS ENOENT=0')
-      : gate('G1-freeze', 'PENDING', 'manifest 153 = 134 parity-read + 19 comment-only da verify khop sha r172 (dot-2992) nhung freeze that 134 parity-read + count-inventory + thu vang Web ENOENT=0 chua chay'),
+      ? gate('G1-freeze', 'PASS', '39 parity-read con lai + count-inventory da fixture/assert Next, thu vang Web unit 3 app PASS ENOENT=0')
+      : gate('G1-freeze', 'PENDING', 'base-hosp 96 parity-read + count-inventory da freeze snapshot dot-3016 (manifest dot-3007, parity base-hosp 0); con 39 parity-read base-web/pds + thu vang Web unit 3 app ENOENT=0 chua chay'),
   );
 
   gates.push(
@@ -279,6 +285,11 @@ async function main() {
     freezeParityRead: inv.freezeParityRead,
     freezeManifestMatches: inv.freezeManifestMatches,
     freezeDone: false,
+    freezeManifestVerified:
+      inv.freezeManifestMatches &&
+      inv.freezeManifestEntries === 115 &&
+      inv.freezeParityRead === 39 &&
+      inv.freezeParityBaseHosp === 0,
     uaLoginNextReady:
       legacy.includes("case 'ualogin'") &&
       legacy.includes('resolveLegacyLoginAction') &&

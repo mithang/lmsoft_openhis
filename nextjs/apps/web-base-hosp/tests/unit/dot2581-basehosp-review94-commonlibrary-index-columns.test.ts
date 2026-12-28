@@ -27,7 +27,7 @@ const read = (p: string) => readFileSync(p, 'utf8');
 const origin = read(
   join(
     repoRoot,
-    'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/Index.cshtml',
+    'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/CommonLibrary/Index.cshtml',
   ),
 );
 const page = read(join(appRoot, 'src/app/he-thong/thu-vien-chung/page.tsx'));
@@ -146,7 +146,7 @@ describe('dot-2581 A370 CommonLibrary/Index cot yp/hc', () => {
     const revise = read(
       join(
         repoRoot,
-        'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/User/RevisePassword.cshtml',
+        'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/User/RevisePassword.cshtml',
       ),
     );
     expect(revise).toContain('url: "/User/SubmitRevisePassword"');

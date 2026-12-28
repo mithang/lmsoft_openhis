@@ -43,7 +43,11 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
-const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+const hosp = (rel: string) => read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 const count = (src: string, needle: string) => src.split(needle).length - 1;
 
 const LEV = [
@@ -82,7 +86,7 @@ describe('dot-1790 BaseHosp Registor AuthorizedLev/AuthorizedPeriod', () => {
   });
 
   it('goc Registor Form/Index + enum: 2 dropdown required sau RegCode truoc py, luoi 2 cot', () => {
-    const form = hosp('Newtouch.HIS.Base.HOSP.Web/Areas/AccessManage/Views/Registor/Form.cshtml');
+    const form = hosp('Areas/AccessManage/Views/Registor/Form.cshtml');
     expect(form).toContain('Cấp quyền:');
     expect(form).toContain(
       '@Html.DropDownList("AuthorizedLev", Newtouch.Infrastructure.EnumAuthorizedLev.saltaccess.ToDescSelectList(), "==Vui lòng chọn==", new { @class = "form-control required" })',
@@ -112,7 +116,7 @@ describe('dot-1790 BaseHosp Registor AuthorizedLev/AuthorizedPeriod', () => {
       'year = 3',
     ])
       expect(en).toContain(lit);
-    const index = hosp('Newtouch.HIS.Base.HOSP.Web/Areas/AccessManage/Views/Registor/Index.cshtml');
+    const index = hosp('Areas/AccessManage/Views/Registor/Index.cshtml');
     expect(index).toContain("label: 'Cấp quyền', name: 'AuthorizedLev'");
     expect(index).toContain("label: 'Thời hạn ủy quyền', name: 'AuthorizedPeriod'");
   });

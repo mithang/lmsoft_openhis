@@ -33,7 +33,11 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
-const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+const hosp = (rel: string) => read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 const count = (src: string, needle: string) => src.split(needle).length - 1;
 const names = (src: string) => [...src.matchAll(/\{\s*name: '([^']+)'/g)].map((m) => m[1]);
 
@@ -56,10 +60,10 @@ describe('dot-1836 BaseHosp px Khoa duoc + Description Nguoi dung', () => {
   });
 
   it('goc PharmacyDepartment cot px hien, form px text sau py truoc zt khong required', () => {
-    const idx = hosp('Newtouch.HIS.Base.HOSP.Web/Views/PharmacyDepartment/Index.cshtml');
+    const idx = hosp('Views/PharmacyDepartment/Index.cshtml');
     expect(idx).toContain("{ label: 'Thứ tự', name: 'px', width: 40, align: 'left' }");
     expect(idx.indexOf("name: 'LastModifyTime'")).toBeLessThan(idx.indexOf("name: 'px'"));
-    const form = hosp('Newtouch.HIS.Base.HOSP.Web/Views/PharmacyDepartment/Form.cshtml');
+    const form = hosp('Views/PharmacyDepartment/Form.cshtml');
     expect(form).toContain('Thứ tự:');
     expect(form).toContain(
       '<input id="px" name="px" type="text" class="form-control" placeholder="" />',
@@ -85,13 +89,13 @@ describe('dot-1836 BaseHosp px Khoa duoc + Description Nguoi dung', () => {
   });
 
   it('goc User cot Description sau Locked truoc zt, form khong input; FE hideInForm sau Locked', () => {
-    const idx = hosp('Newtouch.HIS.Base.HOSP.Web/Views/User/Index.cshtml');
+    const idx = hosp('Views/User/Index.cshtml');
     expect(idx).toContain(
       "{ label: 'Ghi chú nhân viên', name: 'Description', width: 200, align: 'left' }",
     );
     expect(idx.indexOf('name: "Locked"')).toBeLessThan(idx.indexOf("name: 'Description'"));
     expect(idx.indexOf("name: 'Description'")).toBeLessThan(idx.indexOf('name: "zt"'));
-    const form = hosp('Newtouch.HIS.Base.HOSP.Web/Views/User/Form.cshtml');
+    const form = hosp('Views/User/Form.cshtml');
     expect(form).not.toContain('name="Description"');
     const fe = page('to-chuc/nguoi-dung');
     expect(fe).toContain(

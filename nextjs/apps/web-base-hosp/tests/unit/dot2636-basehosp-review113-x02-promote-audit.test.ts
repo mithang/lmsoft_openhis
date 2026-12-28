@@ -27,7 +27,7 @@ import { describe, expect, it } from 'vitest';
 
 const appRoot = join(__dirname, '..', '..');
 const repoRoot = join(appRoot, '..', '..', '..');
-const hospWeb = join(repoRoot, 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web');
+const hospWeb = join(repoRoot, 'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot');
 const read = (root: string, rel: string) => readFileSync(join(root, rel), 'utf8');
 
 const CHARGE_PAGES = [

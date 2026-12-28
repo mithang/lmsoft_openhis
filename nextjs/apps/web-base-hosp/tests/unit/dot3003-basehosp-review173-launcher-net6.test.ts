@@ -68,7 +68,7 @@ describe('dot3003 launcher net6/5233 vong 173', () => {
     );
     expect(
       readRepo(
-        `Newtouch.HIS.Base/Newtouch.HIS.Base.${WEB}/` +
+        `nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/` +
           `Newtouch.HIS.Base.${WEB}.csproj`,
       ),
     ).toContain('<TargetFramework>net6.0</TargetFramework>');

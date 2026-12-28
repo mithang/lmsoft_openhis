@@ -94,17 +94,17 @@ describe('dot3002 X-34 freeze that: hash noi dung + drift 0', () => {
     expect(v.ok).toBe(true);
     expect(v.failures).toEqual([]);
     expect(v.base).toBe('986cb168e');
-    expect(v.entries).toBe(154);
-    expect(v.uniqueEntries).toBe(154);
+    expect(v.entries).toBe(115);
+    expect(v.uniqueEntries).toBe(115);
     expect(v.sorted).toBe(true);
-    expect(v.parityRead).toBe(135);
-    expect(v.commentOnly).toBe(19);
-    expect(v.parityBaseHosp).toBe(96);
+    expect(v.parityRead).toBe(39);
+    expect(v.commentOnly).toBe(76);
+    expect(v.parityBaseHosp).toBe(0);
     expect(v.parityBaseWeb).toBe(37);
     expect(v.parityPds).toBe(2);
-    expect(v.entriesBaseHosp).toBe(115);
-    expect(v.direct).toBe(13);
-    expect(v.indirect).toBe(122);
+    expect(v.entriesBaseHosp).toBe(76);
+    expect(v.direct).toBe(1);
+    expect(v.indirect).toBe(38);
     expect(v.missingEntryFiles).toEqual([]);
     expect(v.drift).toEqual([]);
   }, 60_000);
@@ -112,31 +112,31 @@ describe('dot3002 X-34 freeze that: hash noi dung + drift 0', () => {
   it('hash that khop filesystem: canonical + content 154 file + ref target', () => {
     const v = verify();
     expect(v.manifestSha256).toBe(
-      '6a179ddb5577de67412c61f82d67ac80e7edee135d83c427c4fcaf9d9fcd9659',
+      '2dbdc66e46ace2912a9a22aa16b45d52b541d61eff57fe0dc9d34e0b3a7ec73a',
     );
     expect(v.manifestSha256Field).toBe(v.manifestSha256);
     expect(v.contentSha256).toBe(
-      'f7434bf7b1465a319db5417833837f857dae7ec3bd3e97d96496b0b609399a85',
+      '6afffc47b256cd5759d14268a89be9b7d60f718de18fd557e3d6d8aa7943155f',
     );
-    expect(v.entryBytes).toBe(1289687);
+    expect(v.entryBytes).toBe(899550);
     expect(v.refTargetSha256).toBe(
-      'b4485fe5644912f8d7259c6c9a6284b575fd2784c17b8e4d3b081639042ece49',
+      'f7536d437e6b7662cb8e2c3efb8c29bc819eba3a7c0613b1709ca6bba654b82c',
     );
   }, 60_000);
 
   it('parity refs con ton tai: 71 literal missing 0, template/residual ro', () => {
     const v = verify();
-    expect(v.refOccurrences).toBe(184);
-    expect(v.refSubpaths).toBe(78);
-    expect(v.literalRefs).toBe(71);
+    expect(v.refOccurrences).toBe(64);
+    expect(v.refSubpaths).toBe(30);
+    expect(v.literalRefs).toBe(29);
     expect(v.missingLiteralRefs).toEqual([]);
-    expect(v.literalDirRefs).toBe(4);
-    expect(v.literalDirFiles).toBe(284);
-    expect(v.templateRefs).toBe(7);
-    expect(v.templateWithPrefix).toBe(4);
+    expect(v.literalDirRefs).toBe(3);
+    expect(v.literalDirFiles).toBe(276);
+    expect(v.templateRefs).toBe(1);
+    expect(v.templateWithPrefix).toBe(1);
     expect(v.missingTemplatePrefixes).toEqual([]);
-    expect(v.templatePrefixless).toBe(3);
-    expect(v.parityNoLiteralRefs).toBe(46);
+    expect(v.templatePrefixless).toBe(0);
+    expect(v.parityNoLiteralRefs).toBe(0);
     // Doc ghi bang chung + residual trung thuc, khong tu promote.
     expect(doc).toContain('460/461 mục');
     expect(doc).toContain('vòng 173');

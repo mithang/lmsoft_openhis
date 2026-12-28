@@ -150,6 +150,11 @@ const API = 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.API/';
 const INFRA = 'Newtouch.HIS.Base/Newtouch.HIS.Base.Infrastructure/';
 const BASEWEB = 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/';
 const NEEDLE = 'HOSP.Web';
+// dot-3016: snapshot fixture freeze (ban sao dong bang cay Web
+// cho parity test base-hosp) khong phai ref song/consumer that.
+const SNAPSHOT = 'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/';
+const SNAPSHOT_MANIFEST =
+  'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot-manifest.json';
 
 /** Số chốt tại base V2.2 986cb168e + chính slice dot-2910. */
 export const EXPECTED = {
@@ -157,17 +162,17 @@ export const EXPECTED = {
   apiFiles: 38,
   infraFiles: 348,
   baseWebFiles: 138,
-  freezeTestsBaseHosp: 115,
+  freezeTestsBaseHosp: 76,
   freezeTestsBaseWeb: 37,
   freezeTestsPds: 2,
-  freezeParityRead: 135,
-  freezeParityBaseHosp: 96,
+  freezeParityRead: 39,
+  freezeParityBaseHosp: 0,
   freezeParityBaseWeb: 37,
   freezeParityPds: 2,
-  freezeDirect: 13,
-  freezeIndirect: 122,
-  freezeCommentOnly: 19,
-  freezeRefSubpaths: 78,
+  freezeDirect: 1,
+  freezeIndirect: 38,
+  freezeCommentOnly: 76,
+  freezeRefSubpaths: 30,
   freezeLiteralRefsMissing: 0,
   projectRefsToWeb: 0,
   // r164: bao tham chiếu API + ref sống chưa phân loại.
@@ -185,21 +190,21 @@ export const EXPECTED = {
   dockerfileWebRefs: 0,
   webOnlyConfigKeys: 2,
   apiLauncherRefs: 1,
-  apiLauncherStaleNet6: 1,
+  apiLauncherStaleNet6: 0,
   composeHospApiIndependent: 1,
   ssoHostKeyFiles: 1,
   ssoHostKeyOccurrences: 2,
   nextSrcWebTreeCodeRefs: 0,
   internalsVisibleToWeb: 0,
   // r166: AppId/launcher/freeze re-verify tại cb6fb5c79.
-  freezeManifestEntries: 154,
+  freezeManifestEntries: 115,
   appIdNextCodeRefs: 2,
   appIdEnvExampleRefs: 1,
   appIdWebAppsettingsRefs: 1,
   appIdInApiAppsettings: 0,
-  apiLauncherStaleNet6Files: 1,
-  apiLauncherNet8Refs: 0,
-  countInventoryWebRefs: 1,
+  apiLauncherStaleNet6Files: 0,
+  apiLauncherNet8Refs: 1,
+  countInventoryWebRefs: 0,
   // r167: guard allowlist plan, violation phải luôn 0.
   planGuardViolations: 0,
   // r167: chi tiết từng entry DELETE tại 839c75502.
@@ -253,7 +258,7 @@ export const EXPECTED = {
 
 /** Hash canonical của manifest đóng băng (file|cls|mode|refs). */
 export const FREEZE_MANIFEST_SHA256 =
-  '6a179ddb5577de67412c61f82d67ac80e7edee135d83c427c4fcaf9d9fcd9659';
+  '2dbdc66e46ace2912a9a22aa16b45d52b541d61eff57fe0dc9d34e0b3a7ec73a';
 export const FREEZE_MANIFEST_PATH =
   'nextjs/apps/web-base-hosp/docs/x34-freeze-manifest.json';
 
@@ -261,7 +266,7 @@ export const FREEZE_MANIFEST_PATH =
 export const PARENT_CHECKLIST = [
   'ma trận review-100 hiệu dụng 460/461 (chỉ X-34 PARTIAL còn lại, X-21 đã PASS bằng bằng chứng live) + 77 signed-off, parent tự verify; xóa xong + verify hậu-xóa mới chốt 461/461, không đếm vòng hình thức',
   'live-check desktop+mobile sau login: chức năng/nghiệp vụ/giao diện/session idle không timeout, 0 POST ghi ngoài ZZFAKE đảo ngược được',
-  'freeze xong: 134 test parity-read + count-inventory.mjs không còn đọc cây Web (fixture snapshot hoặc assert nguồn Next), thử vắng Web trong worktree parent: unit 3 app PASS, ENOENT=0; 19 comment-only giữ nguyên',
+  'freeze base-hosp xong dot-3016: 96 parity-read + count-inventory.mjs đọc snapshot fixtures/x34-web-snapshot, parity base-hosp còn 0; còn 39 parity-read (base-web 37 + pds 2) freeze theo app, thử vắng Web trong worktree parent: unit 3 app PASS, ENOENT=0; 76 comment-only giữ nguyên',
   'legacy route /Login/UALogin phía Next đã wired (middleware -> sso-adopt, dot-2962/2967) + SSO host/tile đã repoint Next 3533 (dot-2975) + parent live-verify tile SSO live PASS r171 (popup 3533, không 404) — mục này đã đóng; URL production Next đã quyết (đổi URL thì live-verify lại)',
   'REPOINT 4/4 đã xong: SSO SiteBaseHospWebHost + web-sso tile (dot-2975) + mobile dotNetPort gỡ 5233 + nginx comment bỏ 5233 giữ 3533 (dot-3000 r173 slice1, dry-run needle vắng-mặt !5233 + mobile/nginxRepointed=1 fail-closed, quay lại 5233 là drift); còn repoint menu DB Sys_Application.Host/Sys_ShortcutMenu (backup + rollback SQL riêng), production đổi URL thì sửa SSO/tile + needle cùng lúc',
   'xóa cây Web 309 file + 7 ref DELETE; giữ API 38/Infra 348/Base.Web 138/AppId newtouch.base.web/Next 3533',
@@ -373,7 +378,7 @@ const KEEP_REFS = [
   ['nextjs/apps/web-base-hosp/src/app/api/thong-bao/route.ts', "'newtouch.base.web'"],
   ['Newtouch.HIS.Lib/NewtouchHIS.Lib.Base/Model/Conf/BusinessConfig.cs', 'SiteBaseHospWebHost'],
   [API + 'Newtouch.HIS.Base.HOSP.API.csproj', 'Newtouch.HIS.Base.Infrastructure.csproj'],
-  ['nextjs/apps/web-base-hosp/scripts/count-inventory.mjs', NEEDLE],
+  ['nextjs/apps/web-base-hosp/scripts/count-inventory.mjs', 'x34-web-snapshot'],
 ];
 
 /**
@@ -386,7 +391,7 @@ const KEEP_REFS = [
  */
 export const DELETION_PLAN = [
   // DELETE — cây project + ref build/deploy/launcher
-  { action: 'DELETE', target: 'cây project Web MVC 309 file (Views 132/Areas 74/Controllers 52/wwwroot 37/Shims 5/Hubs 2/Helpers 2/Configs 1/Models 1/csproj/Program.cs/appsettings.json)', file: WEB + 'Newtouch.HIS.Base.HOSP.Web.csproj', needle: '<TargetFramework>net6.0</TargetFramework>', detail: 'xóa nguyên thư mục Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/ (net6.0, UseUrls 127.0.0.1:5233 Program.cs, MapHub NoticeHub /signalr trùng tên hub API)', risk: '134 test parity-read + count-inventory vỡ ENOENT nếu chưa freeze; mất bản gốc đối chiếu parity' },
+  { action: 'DELETE', target: 'cây project Web MVC 309 file (Views 132/Areas 74/Controllers 52/wwwroot 37/Shims 5/Hubs 2/Helpers 2/Configs 1/Models 1/csproj/Program.cs/appsettings.json)', file: WEB + 'Newtouch.HIS.Base.HOSP.Web.csproj', needle: '<TargetFramework>net6.0</TargetFramework>', detail: 'xóa nguyên thư mục Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/ (net6.0, UseUrls 127.0.0.1:5233 Program.cs, MapHub NoticeHub /signalr trùng tên hub API)', risk: '39 test parity-read base-web/pds vỡ ENOENT nếu chưa freeze (base-hosp đã snapshot dot-3016); mất bản gốc đối chiếu parity' },
   { action: 'DELETE', target: 'solution entry Web', file: 'Newtouch.HIS.Base/Newtouch.HIS.Base.sln', needle: '{09F67705-2AE3-4ECD-9556-37E430771A7A}', detail: 'xóa 6 dòng: block Project HOSP.Web (Project+EndProject, GUID nhắc 5 dòng) + 4 dòng ProjectConfigurationPlatforms cùng GUID; giữ 3 project Infrastructure/Base.Web/HOSP.API', risk: 'sót 1 dòng GUID là sln build lỗi project không tồn tại' },
   { action: 'DELETE', target: 'docker service basehosp', file: 'docker-compose.yml', needle: '  basehosp:', detail: 'xóa block service basehosp 24 dòng gồm dòng trống cuối (PROJECT/DLL HOSP.Web, PORT/ports 5233, image openhis-basehosp:local, healthcheck /Login/Index; basehosp chỉ nhắc 2 lần trong block, 0 depends_on trỏ tới); giữ hospapi 5333', risk: 'xóa nhầm hospapi là mất API Next đang gọi; profile all còn tham chiếu service đã xóa thì compose config lỗi' },
   { action: 'DELETE', target: 'launcher run-base-hosp.sh (nguyên file)', file: 'run-base-hosp.sh', needle: '5233', detail: 'xóa file launcher Web 5233', risk: 'cron/watchdog ngoài repo còn gọi file này sẽ lỗi — parent rà lịch ngoài repo trước' },
@@ -412,8 +417,8 @@ export const DELETION_PLAN = [
   { action: 'KEEP', target: 'his-dll-common/Net6 DLL dùng chung', file: API + 'Newtouch.HIS.Base.HOSP.API.csproj', needle: 'his-dll-common\\Net6', detail: 'API còn Reference cùng bộ DLL Net6 như Web', risk: 'dọn DLL theo Web là API không build/run' },
   { action: 'KEEP', target: 'Next web-base-hosp cổng 3533', file: 'nextjs/apps/web-base-hosp/package.json', needle: '--port 3533', detail: 'portal thay thế, staging 127.0.0.1:3533', risk: '—' },
   // FREEZE — trước lệnh xóa
-  { action: 'FREEZE', target: '154 test nhắc cây Web = 135 parity-read + 19 comment-only', file: FREEZE_MANIFEST_PATH, needle: '"sha256"', detail: 'manifest đóng băng 154 entry (base-hosp 96 parity + base-web 37 + pds 2; direct 13/indirect 122; 78 subpath, literal missing 0); freeze theo app base-hosp→base-web→pds: fixture snapshot hoặc bỏ assert phía gốc, thử vắng Web ENOENT=0', risk: 'chưa freeze mà xóa là 135 test vỡ ENOENT, mất lưới parity' },
-  { action: 'FREEZE', target: 'count-inventory.mjs đếm signature gốc', file: 'nextjs/apps/web-base-hosp/scripts/count-inventory.mjs', needle: NEEDLE, detail: 'đóng băng số đếm/fixture trước xóa hoặc gỡ phần đọc cây Web', risk: 'count:inventory vỡ sau xóa' },
+  { action: 'FREEZE', target: '115 test nhắc cây Web = 39 parity-read + 76 comment-only', file: FREEZE_MANIFEST_PATH, needle: '"sha256"', detail: 'manifest 115 entry (base-hosp 0 parity sau freeze snapshot dot-3016 + base-web 37 + pds 2; direct 1/indirect 38; 30 subpath, literal missing 0); còn freeze base-web→pds: fixture snapshot hoặc bỏ assert phía gốc, thử vắng Web ENOENT=0', risk: 'chưa freeze base-web/pds mà xóa là 39 test vỡ ENOENT, mất lưới parity' },
+  { action: 'FREEZE', target: 'count-inventory.mjs đếm signature gốc', file: 'nextjs/apps/web-base-hosp/scripts/count-inventory.mjs', needle: 'x34-web-snapshot', detail: 'ĐÃ freeze dot-3016: đếm trên snapshot fixture, 0 ref cây Web', risk: 'snapshot lệch gốc mà không regen là số đếm sai lặng' },
 ];
 
 /** Rủi ro tổng hợp parent đọc trước lệnh xóa (chi tiết §r162). */
@@ -422,7 +427,7 @@ export const DELETION_RISKS = [
   'UALogin/REPOINT 4/4: route /Login/UALogin đã wired phía Next (middleware -> sso-adopt, dot-2962/2967) + SSO host/tile repoint Next 3533 (dot-2975) + live PASS r171 + mobile dotNetPort/nginx comment repoint bỏ 5233 (dot-3000 r173, needle !5233 fail-closed) — không còn là blocker; production đổi URL thì live-verify lại trước xóa',
   'menu DB: Sys_Application.Host/Sys_ShortcutMenu còn :5233 là menu/phím tắt chết; UPDATE phải backup + rollback SQL riêng',
   'AppId newtouch.base.web còn sống trong BFF (menu/notice) — gỡ đăng ký app/menu DB là vỡ Next',
-  'freeze: 135 parity-read + count-inventory chưa fixture/rewrite là ENOENT hàng loạt sau xóa',
+  'freeze: base-hosp 96 parity-read + count-inventory đã snapshot dot-3016; còn 39 parity-read base-web/pds chưa fixture/rewrite là ENOENT sau xóa',
   'trùng tên: NoticeHub Web (xóa) vs NoticeHub API 5333 (giữ); HOSP.Web vs Base.Web 5238 (giữ) — xóa theo grep tên là xóa lan',
   'ngoài repo: cron/watchdog/systemd/launcher máy thật còn trỏ 5233/run-base-hosp.sh không thấy bằng git grep — parent rà trước',
   'production URL/TLS/session cookie host của Next chưa quyết thì repoint SSO/menu chưa chốt được giá trị cuối',
@@ -732,6 +737,7 @@ export function collectInventory(repoRoot) {
     (f) =>
       f.endsWith('.csproj') &&
       !f.startsWith(WEB) &&
+      !f.startsWith(SNAPSHOT) &&
       stripXmlComments(read(f)).includes(NEEDLE),
   );
 
@@ -744,7 +750,14 @@ export function collectInventory(repoRoot) {
   const SELF =
     'nextjs/apps/web-base-hosp/scripts/x34-deletion-dry-run.mjs';
   const liveUnclassified = files.filter((f) => {
-    if (f.startsWith(WEB) || known.has(f) || f === SELF) return false;
+    if (
+      f.startsWith(WEB) ||
+      f.startsWith(SNAPSHOT) ||
+      f === SNAPSHOT_MANIFEST ||
+      known.has(f) ||
+      f === SELF
+    )
+      return false;
     if (/^nextjs\/apps\/[^/]+\/(tests|src\/.*__tests__)\//.test(f)) return false;
     if (f.startsWith('docker/static/')) return false;
     const base = f.split('/').pop();
@@ -923,6 +936,7 @@ export function collectInventory(repoRoot) {
   const infraConsumers = files.filter(
     (f) =>
       f.endsWith('.csproj') &&
+      !f.startsWith(SNAPSHOT) &&
       stripXmlComments(read(f)).includes(
         'Newtouch.HIS.Base.Infrastructure.csproj',
       ),
@@ -931,7 +945,7 @@ export function collectInventory(repoRoot) {
     (f) => !f.startsWith(WEB),
   );
   const dllCommonHintRefs = files
-    .filter((f) => f.endsWith('.csproj'))
+    .filter((f) => f.endsWith('.csproj') && !f.startsWith(SNAPSHOT))
     .reduce(
       (n, f) =>
         n +
@@ -1029,13 +1043,13 @@ export function collectInventory(repoRoot) {
     },
     {
       action: 'FREEZE',
-      target: '154 test parity (135 parity-read + 19 comment-only)',
+      target: '115 test parity (39 parity-read + 76 comment-only)',
       present:
-        freezeEntries.length === 154 &&
+        freezeEntries.length === 115 &&
         freezeEntriesMissingFiles === 0 &&
         freezeSummary(files, freezeEntries, read).freezeManifestMatches,
       evidence:
-        'base-hosp 96 parity + base-web 37 + pds 2, direct 13/indirect 122, 78 subpath literal missing 0, manifest 154 entry hash khớp, 0 entry file mất; freeze thật vẫn là việc parent trước xóa',
+        'base-hosp 0 parity (snapshot dot-3016) + base-web 37 + pds 2, direct 1/indirect 38, 30 subpath literal missing 0, manifest 115 entry hash khớp, 0 entry file mất; còn freeze base-web/pds trước xóa',
     },
     {
       action: 'FREEZE',
@@ -1044,8 +1058,11 @@ export function collectInventory(repoRoot) {
         occurrences(
           read('nextjs/apps/web-base-hosp/scripts/count-inventory.mjs'),
           NEEDLE,
-        ) === 1,
-      evidence: 'đúng 1 ref cây Web trong script đếm; đóng băng/gỡ cùng freeze 154',
+        ) === 0 &&
+        read('nextjs/apps/web-base-hosp/scripts/count-inventory.mjs').includes(
+          'x34-web-snapshot',
+        ),
+      evidence: '0 ref cây Web, đếm trên snapshot fixture (dot-3016)',
     },
   ];
   // r167: graph solution + mismatch TFM có từ trước xóa.
@@ -1356,7 +1373,7 @@ export function collectInventory(repoRoot) {
       nginxRepointed
         ? 'REPOINT 4/4 đã xong, không còn là blocker (UALogin/tile: legacy route /Login/UALogin đã wired phía Next (middleware -> sso-adopt, dot-2962/2967) + SSO host/tile repoint Next 3533 (dot-2975) + live PASS r171 popup 3533; mobile dotNetPort + nginx comment đã bỏ 5233 (dot-3000 r173 slice1, needle !5233 fail-closed); production đổi URL thì live-verify lại)'
         : 'REPOINT chưa đủ 4/4 (legacyUaLoginWired/ssoHostRepointed/ssoTileRepointed/mobileRepointed/nginxRepointed phải đều 1; branch slice2 dot-3001 chưa merge slice1 dot-3000 thì mobile/nginx=0 và --check đỏ đúng thiết kế) — chưa xóa',
-      'freeze test parity-read HOSP.Web + count-inventory.mjs trước khi xóa',
+      'freeze 39 parity-read base-web/pds còn lại trước khi xóa (base-hosp + count-inventory đã snapshot dot-3016)',
       'URL production Next + menu DB (Sys_Application.Host/Sys_ShortcutMenu) parent repoint',
     ],
   };

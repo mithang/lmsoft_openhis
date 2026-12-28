@@ -75,8 +75,9 @@ const readyInput = {
   drift: [],
   planEntries: 24,
   planGuardViolations: 0,
-  freezeParityRead: 134,
+  freezeParityRead: 39,
   freezeManifestMatches: true,
+  freezeManifestVerified: true,
   freezeDone: true,
   uaLoginNextReady: true,
   slashTokenStripped: true,
@@ -153,7 +154,7 @@ describe('dot2972 X-34 parent-verify pack r169', () => {
     expect(doc).toContain('slice2 vòng 171, slice');
     expect(doc).toContain('Dry-run mặc định (không `--check`)');
     // dot-2994 r172 nang applied base; muc r171 trong doc giu lam ho so.
-    expect(scriptSrc).toContain("APPLIED_BASE_SHA = '3211aeb54'");
+    expect(scriptSrc).toContain("APPLIED_BASE_SHA = '6dac41850'");
     expect(scriptSrc).toContain('missingRef:');
     expect(scriptSrc).toContain('missingPlan');
     expect(scriptSrc).toContain('inv.deletionPlan');
@@ -189,8 +190,8 @@ describe('dot2972 X-34 parent-verify pack r169', () => {
     expect(byId['G3-sso-host']).toBe('PENDING');
     expect(byId['G1-freeze']).toBe('PENDING');
     const dry = result.gates.find((g) => g.id === 'G0-dry-run');
-    expect(dry?.detail).toContain('comment-only +1');
-    expect(dry?.detail).toContain('parity-read van 134');
+    expect(dry?.detail).toContain('drift cascade freeze-counts');
+    expect(dry?.detail).toContain('parity-read van 39');
   });
 
   it('evaluator: moi gate PASS thi READY, danh sach du', async () => {

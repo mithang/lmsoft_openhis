@@ -31,7 +31,11 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
-const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+const hosp = (rel: string) => read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 
 const SNIPPET: Record<string, string> = {
   'CreatorCode|Người tạo': "{ name: 'CreatorCode', label: 'Người tạo', hideInForm: true }",
@@ -84,7 +88,7 @@ const PAGES: Array<[string, string, Col[]]> = [
 describe('dot-1677 cot audit to-chuc/tu-dien/he-thong/thanh-toan BaseHosp', () => {
   it('goc: luoi co cot audit dung nhan/thu tu, form khong input audit', () => {
     for (const [, view, cols] of PAGES) {
-      const grid = hosp(`Newtouch.HIS.Base.HOSP.Web/${view}/Index.cshtml`);
+      const grid = hosp(`${view}/Index.cshtml`);
       let at = -1;
       for (const [name, label] of cols) {
         const needle = `label: '${label}', name: '${name}'`;
@@ -101,7 +105,7 @@ describe('dot-1677 cot audit to-chuc/tu-dien/he-thong/thanh-toan BaseHosp', () =
       const formPath = join(
         repoRoot,
         'Newtouch.HIS.Base',
-        `Newtouch.HIS.Base.HOSP.Web/${view}/Form.cshtml`,
+        `${view}/Form.cshtml`,
       );
       if (existsSync(formPath)) {
         const form = read(formPath);
@@ -115,7 +119,7 @@ describe('dot-1677 cot audit to-chuc/tu-dien/he-thong/thanh-toan BaseHosp', () =
       'Views/ReportManagement',
       'Areas/Settlement/Views/GzybBaseInfo',
     ]) {
-      const grid = hosp(`Newtouch.HIS.Base.HOSP.Web/${view}/Index.cshtml`);
+      const grid = hosp(`${view}/Index.cshtml`);
       for (const name of NAMES4) expect(grid).not.toContain(`name: '${name}'`);
     }
   });
@@ -148,7 +152,7 @@ describe('dot-1677 cot audit to-chuc/tu-dien/he-thong/thanh-toan BaseHosp', () =
   });
 
   it('dot-2399 tu-van: luoi ConsultClient cot Thoi gian tao/Nguoi tao dung luoi goc', () => {
-    const grid = hosp('Newtouch.HIS.Base.HOSP.Web/Views/Consult/Index.cshtml');
+    const grid = hosp('Views/Consult/Index.cshtml');
     const atTime = grid.indexOf("label: 'Thời gian tạo', name: 'CreateTime'");
     const atCreator = grid.indexOf("label: 'Người tạo', name: 'CreatorCode'");
     expect(atTime).toBeGreaterThan(-1);

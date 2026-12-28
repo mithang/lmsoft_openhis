@@ -25,7 +25,11 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
-const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+const hosp = (rel: string) => read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 
 const AUDIT = [
   "{ name: 'CreatorCode', label: 'Người tạo', hideInForm: true }",
@@ -56,16 +60,16 @@ const PAGES: Array<[string, string]> = [
 describe('dot-1666 cot audit catalog du-lieu-co-ban BaseHosp', () => {
   it('goc: 9 luoi co du 4 cot audit dung nhan, form khong input audit', () => {
     for (const [, ctrl] of PAGES) {
-      const grid = hosp(`Newtouch.HIS.Base.HOSP.Web/Views/${ctrl}/Index.cshtml`);
+      const grid = hosp(`Views/${ctrl}/Index.cshtml`);
       for (const name of NAMES) {
         expect(grid).toContain(`label: '${LABELS[name]}', name: '${name}'`);
         expect(grid).not.toContain(`name="${name}"`);
       }
     }
     for (const form of [
-      'Newtouch.HIS.Base.HOSP.Web/Views/MedicineSupplier/Form.cshtml',
-      'Newtouch.HIS.Base.HOSP.Web/Views/PharmacyDepartment/Form.cshtml',
-      'Newtouch.HIS.Base.HOSP.Web/Views/PharmacyWindow/Form.cshtml',
+      'Views/MedicineSupplier/Form.cshtml',
+      'Views/PharmacyDepartment/Form.cshtml',
+      'Views/PharmacyWindow/Form.cshtml',
     ]) {
       const src = hosp(form);
       for (const name of NAMES) expect(src).not.toContain(`name="${name}"`);

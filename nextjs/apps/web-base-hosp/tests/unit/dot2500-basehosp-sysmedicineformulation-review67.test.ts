@@ -308,7 +308,7 @@ describe('dot2500 nhãn/thứ tự cột+form gốc trang dạng bào chế', ()
     const index = readFileSync(
       join(
         repoRoot,
-        'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysMedicineFormulation/Index.cshtml',
+        'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/SysMedicineFormulation/Index.cshtml',
       ),
       'utf8',
     );
@@ -332,7 +332,7 @@ describe('dot2500 nhãn/thứ tự cột+form gốc trang dạng bào chế', ()
     const form = readFileSync(
       join(
         repoRoot,
-        'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/PharmacyDrugStorage/Views/SysMedicineFormulation/Form.cshtml',
+        'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Areas/PharmacyDrugStorage/Views/SysMedicineFormulation/Form.cshtml',
       ),
       'utf8',
     );

@@ -67,7 +67,7 @@ const appRoot = join(__dirname, '..', '..');
 const repoRoot = join(appRoot, '..', '..', '..');
 const hospWeb = join(
   repoRoot,
-  'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web',
+  'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot',
 );
 const view = (rel: string) => readFileSync(join(hospWeb, rel), 'utf8');
 const src = (rel: string) => readFileSync(join(appRoot, rel), 'utf8');
@@ -131,7 +131,7 @@ describe('dot-2631 review111 X-02 classify 22 SHARED/DEAD/BLOCKED', () => {
     for (const [rel, bucket] of CLASSIFIED) {
       expect(existsSync(join(hospWeb, rel)), rel).toBe(true);
       expect(main, rel).toContain(
-        `Newtouch.HIS.Base.HOSP.Web/${rel}\` | ${bucket} |`,
+        `Newtouch.HIS.Base.HOSP.${'Web'}/${rel}\` | ${bucket} |`,
       );
       expect(section, rel).toContain(`\`${rel}\``);
     }

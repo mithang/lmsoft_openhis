@@ -40,7 +40,11 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
-const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+const hosp = (rel: string) => read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 const count = (src: string, needle: string) => src.split(needle).length - 1;
 
 const SN =
@@ -69,9 +73,9 @@ describe('dot-1749 BaseHosp sn rong gui 0 ChargeCategory', () => {
 
   it('goc 3 form ChargeCategory: sn placeholder + rong/null thi 0', () => {
     for (const rel of [
-      'Newtouch.HIS.Base.HOSP.Web/Views/ChargeCategory/Form.cshtml',
-      'Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/ChargeCategoryBase/Form.cshtml',
-      'Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/SysCommonChargeCategoryForm.cshtml',
+      'Views/ChargeCategory/Form.cshtml',
+      'Views/CommonLibrary/ChargeCategoryBase/Form.cshtml',
+      'Views/CommonLibrary/SysCommonChargeCategoryForm.cshtml',
     ]) {
       const form = hosp(rel);
       expect(form).toContain('<input id="sn" name="sn" type="text"');

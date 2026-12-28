@@ -11,6 +11,22 @@
 > manifest đóng băng `docs/x34-freeze-manifest.json`, chi tiết lịch
 > sử r159–r163 trong `docs/test-deploy-matrix.md`.
 
+## Đính chính dot-3016 — freeze snapshot base-hosp, parity còn 39
+
+Base `2cd7ce9de`: 96 parity-read base-hosp + count-inventory
+đã freeze sang snapshot `fixtures/x34-web-snapshot` (309 file,
+hash ở `fixtures/x34-web-snapshot-manifest.json`), parity
+base-hosp còn **0**. Manifest hiện hành **115 = 39 parity-read**
+(base-web 37/pds 2; direct 1/indirect 38; 30 subpath, literal
+missing 0) **+ 76 comment-only**; `freezeTestsBaseHosp=76`;
+sha256 canonical
+`2dbdc66e46ace2912a9a22aa16b45d52b541d61eff57fe0dc9d34e0b3a7ec73a`.
+Dry-run `--check` exit 0 drift/missing rỗng (kèm khôi phục
+EXPECTED launcher `apiLauncherStaleNet6=0`,
+`apiLauncherStaleNet6Files=0`, `apiLauncherNet8Refs=1`).
+Còn freeze 39 parity-read base-web/pds trước xóa; X-34 giữ
+PARTIAL 460/461 mục, không tự promote, KHÔNG xóa MVC.
+
 ## Đính chính r169 (dot-2969) — freeze 153, dry-run xanh trở lại
 
 Tại base V2.2 `d9e31c2a5` dry-run `--check` đỏ (exit 1) với

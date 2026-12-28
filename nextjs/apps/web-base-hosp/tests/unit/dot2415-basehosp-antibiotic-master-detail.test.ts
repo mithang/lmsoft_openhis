@@ -34,7 +34,11 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const app = (rel: string) => read(join(appRoot, rel));
-const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+const hosp = (rel: string) => read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 
 const row1 = {
   Id: 'g1',
@@ -56,7 +60,7 @@ const row2 = {
 describe('dot-2415 antibiotic master-detail: spec goc', () => {
   it('view/controller/API goc: 2 luoi, F3/F4/F6, form label+hidden parent', () => {
     const query = hosp(
-      'Newtouch.HIS.Base.HOSP.Web/Views/AntibioticType/AntibioticTypeQuerry.cshtml',
+      'Views/AntibioticType/AntibioticTypeQuerry.cshtml',
     );
     expect(query).toContain('url: "/AntibioticType/SelectGridList?typelevel=1"');
     expect(query).toContain('url: "/AntibioticType/SelectGridList?typelevel=2"');
@@ -71,7 +75,7 @@ describe('dot-2415 antibiotic master-detail: spec goc', () => {
     );
     expect(query).toContain('$("#DetailList").clearGridData();');
     const form = hosp(
-      'Newtouch.HIS.Base.HOSP.Web/Views/AntibioticType/AntibioticTypeSettingForm.cshtml',
+      'Views/AntibioticType/AntibioticTypeSettingForm.cshtml',
     );
     expect(form).toContain('<label id="typelevel" name="typelevel">Phân loại cấp 1</label>');
     expect(form).toContain('<input type="hidden" id="parentId" />');
@@ -80,7 +84,7 @@ describe('dot-2415 antibiotic master-detail: spec goc', () => {
     expect(form).toContain("data.qxjbmc = $('#qxjb').find(\"option:selected\").text();");
     expect(form).toContain('$.modalAlert("Vui lòng nhập tên phân loại", "warning");');
     const ctrl = hosp(
-      'Newtouch.HIS.Base.HOSP.Web/Controllers/PharmacyDrugStorage/AntibioticTypeController.cs',
+      'Controllers/PharmacyDrugStorage/AntibioticTypeController.cs',
     );
     expect(ctrl).toContain('SelectGridList(string typelevel, string parentId = null)');
     expect(ctrl).toContain('GetValidListByOrg(OrganizeId, typelevel, parentId)');

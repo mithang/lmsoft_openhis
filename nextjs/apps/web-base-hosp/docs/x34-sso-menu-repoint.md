@@ -7,6 +7,10 @@
 > X-34 giữ PARTIAL, không tự promote; chốt 461/461 sau xóa + verify
 > hậu-xóa (checklist tổng: `docs/x34-deletion-inventory.md`).
 
+> Đính chính dot-3016: freeze manifest hiện hành 115 entry,
+> sha256 `2dbdc66e46ace2912a9a22aa16b45d52b541d61eff57fe0dc9d34e0b3a7ec73a`
+> (base-hosp parity 0 sau snapshot, còn 39 base-web/pds).
+
 ## Quy trình 6 bước (senior tự approve)
 
 1. **Planning** — inventory chính xác mọi entry host/menu trỏ

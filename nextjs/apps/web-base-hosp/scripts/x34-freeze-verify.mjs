@@ -27,38 +27,38 @@ const WEB = `Newtouch.HIS.Base/Newtouch.HIS.Base.${NEEDLE}/`;
 const MANIFEST_PATH =
   'nextjs/apps/web-base-hosp/docs/x34-freeze-manifest.json';
 
-// So chot tai base V2.2 56b6f4ed8 (vong 173), regen dot-3007
-// vong 174 tai 6dac41850: dot-3003 (merge r173) la entry
-// parity-read indirect thu 154 (doc csproj Web that), manifest
-// 153 lech that nen regen 154/19/115, parity-read 135. Content/ref hash
+// So chot regen dot-3016 (base 2cd7ce9de): 96 parity-read
+// base-hosp + count-inventory da freeze sang snapshot fixture
+// fixtures/x34-web-snapshot, parity base-hosp con 0; manifest
+// 115 = 39 parity-read (base-web 37 + pds 2) + 76 comment-only. Content/ref hash
 // doi khi bat ky file entry hay ref target nao doi noi dung —
 // do la muc dich freeze: doi thi phai regen manifest + cap nhat
 // so chot o day cung luc, khong sua rieng mot noi cho khop.
 const EXPECTED = {
   base: '986cb168e',
-  entries: 154,
-  parityRead: 135,
-  commentOnly: 19,
-  parityBaseHosp: 96,
+  entries: 115,
+  parityRead: 39,
+  commentOnly: 76,
+  parityBaseHosp: 0,
   parityBaseWeb: 37,
   parityPds: 2,
-  entriesBaseHosp: 115,
-  direct: 13,
-  indirect: 122,
-  parityNoLiteralRefs: 46,
-  refOccurrences: 184,
-  refSubpaths: 78,
-  literalRefs: 71,
-  templateRefs: 7,
-  templateWithPrefix: 4,
-  templatePrefixless: 3,
-  entryBytes: 1289687,
+  entriesBaseHosp: 76,
+  direct: 1,
+  indirect: 38,
+  parityNoLiteralRefs: 0,
+  refOccurrences: 64,
+  refSubpaths: 30,
+  literalRefs: 29,
+  templateRefs: 1,
+  templateWithPrefix: 1,
+  templatePrefixless: 0,
+  entryBytes: 899550,
   manifestSha256:
-    '6a179ddb5577de67412c61f82d67ac80e7edee135d83c427c4fcaf9d9fcd9659',
+    '2dbdc66e46ace2912a9a22aa16b45d52b541d61eff57fe0dc9d34e0b3a7ec73a',
   contentSha256:
-    'f7434bf7b1465a319db5417833837f857dae7ec3bd3e97d96496b0b609399a85',
+    '6afffc47b256cd5759d14268a89be9b7d60f718de18fd557e3d6d8aa7943155f',
   refTargetSha256:
-    'b4485fe5644912f8d7259c6c9a6284b575fd2784c17b8e4d3b081639042ece49',
+    'f7536d437e6b7662cb8e2c3efb8c29bc819eba3a7c0613b1709ca6bba654b82c',
 };
 
 const TEXT_EXT =
@@ -155,7 +155,7 @@ export function verifyFreeze() {
     .join('\n');
   const manifestSha256 = sha256(canonical);
 
-  // Hash noi dung that cua 154 file entry tren dia (dot-3007).
+  // Hash noi dung that cua 115 file entry tren dia (dot-3007).
   const missingEntryFiles = [];
   let entryBytes = 0;
   const contentLines = [];

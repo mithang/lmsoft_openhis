@@ -1,0 +1,85 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Mapster" Version="7.4.0" />
+    <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="6.0.27" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="7.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="7.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.2" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Log4Net.AspNetCore" Version="6.0.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="NPOI" Version="2.6.2" />
+    <PackageReference Include="SqlSugarCore" Version="5.1.4.222" />
+    <PackageReference Include="StackExchange.Redis" Version="2.6.122" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Newtouch.HIS.Base.Infrastructure\Newtouch.HIS.Base.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- net6.0 vendor base layer (read-only references; run copy is never modified) -->
+    <!-- NX10-001: Framework.Web run-copy Oct 26 stale (832f1421) -> his-dll-common/Net6 (14f66856, build tuoi Release tu HEAD 83757e7a; API-identical run-copy, 232 dong apidump; DLL moi them vao his-dll-common vi truoc day chua co). Mau NX9-001. -->
+    <Reference Include="NewtouchHIS.Framework.Web">
+      <HintPath>..\..\his-dll-common\Net6\NewtouchHIS.Framework.Web.dll</HintPath>
+    </Reference>
+    <!-- NX11-001: Lib.Framework run-copy Oct 26 stale (7ce459d4) -> his-dll-common/Net6 (69ce92a1, build tuoi Release tu HEAD 4f88a51b; API-identical run-copy, 37 dong apidump nx11; DLL moi them vao his-dll-common vi truoc day chua co). Mau NX10-001. -->
+    <Reference Include="NewtouchHIS.Lib.Framework">
+      <HintPath>..\..\his-dll-common\Net6\NewtouchHIS.Lib.Framework.dll</HintPath>
+    </Reference>
+    <!-- NX3-003: Lib.Base KHONG dung run-copy nua — DLL run-copy fa27fc8f (Oct 26,
+         truoc BA-005) thieu UseTranStrict va SiteBaseHospWebHost (BusinessConfig.cs:106,
+         NX2-002). Tro sang build-reference trong repo (his-dll-common/Net6, NX-006
+         refresh + NX3-003 refresh tu HEAD) theo dung mau NX-004 (MRQC) va quy uoc
+         cua Center/Lib/SSO. Cac DLL vendor khac giu nguyen HintPath run-copy.
+         HOSP.Web khong goi truc tiep SiteBaseHospWebHost (chi SSO doc qua reflection,
+         SSO build Lib.Base tu source qua ProjectReference) nen redirect an toan. -->
+    <Reference Include="NewtouchHIS.Lib.Base">
+      <HintPath>..\..\his-dll-common\Net6\NewtouchHIS.Lib.Base.dll</HintPath>
+    </Reference>
+    <!-- NX10-001: Lib.Redis run-copy Oct 26 (06ac8d62) -> his-dll-common/Net6 (06ac8d62, byte-identical run-copy; API-identical build tuoi HEAD, 97 dong apidump). -->
+    <Reference Include="NewtouchHIS.Lib.Redis">
+      <HintPath>..\..\his-dll-common\Net6\NewtouchHIS.Lib.Redis.dll</HintPath>
+    </Reference>
+    <!-- NX11-001: Lib.Services run-copy Oct 26 (350ca891) -> his-dll-common/Net6 (91cea542, API-identical run-copy + build tuoi HEAD, 126 dong apidump nx11, diff rong ca 3 chieu; giu ban his-dll-common san co theo tien le DrgGroup NX10-001). -->
+    <Reference Include="NewtouchHIS.Lib.Services">
+      <HintPath>..\..\his-dll-common\Net6\NewtouchHIS.Lib.Services.dll</HintPath>
+    </Reference>
+    <!-- NX9-001: Base.Domain run-copy Oct 26 stale (26cec002, submitRoleUser void -> CS4008 + bug crash C124 async void) -> his-dll-common/Net6 (a10bb9a9, build tuoi tu HEAD d9154270, NX8-003 refresh; reflection API-identical carrier NX7 7272d4ba per NX8-001). Mau NX5-001/NX8-001. -->
+    <Reference Include="NewtouchHIS.Base.Domain">
+      <HintPath>..\..\his-dll-common\Net6\NewtouchHIS.Base.Domain.dll</HintPath>
+    </Reference>
+    <!-- NX10-001: DrgGroup chs_drg_11 run-copy Oct 26 (ffc08a00) -> his-dll-common/Net6 (e50ffae3; API-identical run-copy + build tuoi HEAD, 59 dong apidump; hash khac chi do metadata build). -->
+    <Reference Include="NewtouchHIS.DrgGroup.chs_drg_11">
+      <HintPath>..\..\his-dll-common\Net6\NewtouchHIS.DrgGroup.chs_drg_11.dll</HintPath>
+    </Reference>
+    <!-- NX10-001: DrgGroup wuhan_2022 run-copy Oct 26 (7b816182) -> his-dll-common/Net6 (6ab99dfb; API-identical run-copy + build tuoi HEAD, 58 dong apidump; hash khac chi do metadata build). -->
+    <Reference Include="NewtouchHIS.DrgGroup.wuhan_2022">
+      <HintPath>..\..\his-dll-common\Net6\NewtouchHIS.DrgGroup.wuhan_2022.dll</HintPath>
+    </Reference>
+    <!-- NX9-001: Base.DomainService run-copy Oct 26 stale (064ee357, submitRoleUser void + thieu DbNames helper + login-failure-limit) -> his-dll-common/Net6 (15d3e298, build tuoi tu HEAD d9154270, NX8-003 refresh, mang guard SysRole GetForm/DeleteForm). -->
+    <Reference Include="NewtouchHIS.Base.DomainService">
+      <HintPath>..\..\his-dll-common\Net6\NewtouchHIS.Base.DomainService.dll</HintPath>
+    </Reference>
+    <!-- NX9-001: Base.Repository run-copy Oct 26 stale (f722ede3) -> his-dll-common/Net6 (d8da4214, build tuoi tu HEAD; reflection API-identical run-copy nen khong doi hanh vi, chi dong bo vintage). -->
+    <Reference Include="NewtouchHIS.Base.Repository">
+      <HintPath>..\..\his-dll-common\Net6\NewtouchHIS.Base.Repository.dll</HintPath>
+    </Reference>
+    <!-- NX10-001: Lib.DataBaseSvr run-copy Oct 26 (e45da48d) -> his-dll-common/Net6 (e45da48d, byte-identical run-copy; API-identical build tuoi HEAD, 8 dong apidump). -->
+    <Reference Include="NewtouchHIS.Lib.DataBaseSvr">
+      <HintPath>..\..\his-dll-common\Net6\NewtouchHIS.Lib.DataBaseSvr.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Update="Configs\Log4Net.config">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+</Project>

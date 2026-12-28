@@ -25,7 +25,11 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
-const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+const hosp = (rel: string) => read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 
 const SNIPPET: Record<string, string> = {
   CreatorCode: "{ name: 'CreatorCode', label: 'Người tạo', hideInForm: true }",
@@ -61,11 +65,11 @@ const PAGES: Array<[string, string, string[]]> = [
 describe('dot-1671 cot audit Ward/chan-doan/san-pham BaseHosp', () => {
   it('goc: luoi co cot audit dung nhan (crkfs thuoc chi 2 cot thoi gian), form khong input audit', () => {
     for (const [, view, names] of PAGES) {
-      const grid = hosp(`Newtouch.HIS.Base.HOSP.Web/${view}/Index.cshtml`);
+      const grid = hosp(`${view}/Index.cshtml`);
       for (const name of names) {
         expect(grid).toContain(`label: '${LABELS[name]}', name: '${name}'`);
       }
-      const form = hosp(`Newtouch.HIS.Base.HOSP.Web/${view}/Form.cshtml`);
+      const form = hosp(`${view}/Form.cshtml`);
       for (const name of NAMES4) {
         expect(form).not.toContain(`name="${name}"`);
         expect(grid).not.toContain(`name="${name}"`);
@@ -73,7 +77,7 @@ describe('dot-1671 cot audit Ward/chan-doan/san-pham BaseHosp', () => {
     }
     // crkfs thuoc: luoi goc KHONG co CreatorCode/LastModifierCode
     const crkfs = hosp(
-      'Newtouch.HIS.Base.HOSP.Web/Areas/PharmacyDrugStorage/Views/SysMedicineStorageIOMode/Index.cshtml',
+      'Areas/PharmacyDrugStorage/Views/SysMedicineStorageIOMode/Index.cshtml',
     );
     expect(crkfs).not.toContain("name: 'CreatorCode'");
     expect(crkfs).not.toContain("name: 'LastModifierCode'");

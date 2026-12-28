@@ -134,7 +134,7 @@ describe('dot3001 X-34 dry-run REPOINT gate r173 slice2', () => {
       maxBuffer: 32 * 1024 * 1024,
     });
     const inv = JSON.parse(r.stdout) as DryRun;
-    expect(inv.freezeManifestEntries).toBe(153);
+    expect(inv.freezeManifestEntries).toBe(115);
     expect(inv.planGuardViolations).toBe(0);
     expect(inv.blockers).toHaveLength(4);
     expect(inv.repointRefs).toHaveLength(4);

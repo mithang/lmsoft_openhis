@@ -31,7 +31,7 @@ import { resolveSsoHomeUrl } from '@/lib/login-target';
 
 const appRoot = join(__dirname, '..', '..');
 const repoRoot = join(appRoot, '..', '..', '..');
-const hospWeb = join(repoRoot, 'Newtouch.HIS.Base', 'Newtouch.HIS.Base.HOSP.Web');
+const hospWeb = join(repoRoot, 'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot');
 const hospLogin = readFileSync(join(hospWeb, 'Controllers', 'LoginController.cs'), 'utf8');
 const baseLogin = readFileSync(
   join(repoRoot, 'Newtouch.HIS.SSO', 'NewtouchHIS.Framework.Web', 'Controllers', 'LoginBaseController.cs'),
@@ -74,7 +74,7 @@ describe('dot2557 A095 OprBeforeSave — hook rỗng, không phải action UI c�
     expect(add).toBeGreaterThan(call);
   });
 
-  it('không view/link HOSP.Web nào trỏ OprBeforeSave; inventory xếp non-IActionResult', () => {
+  it('không view/link Web gốc nào trỏ OprBeforeSave; inventory xếp non-IActionResult', () => {
     for (const file of cshtmlFiles(join(hospWeb, 'Views'))) {
       expect(readFileSync(file, 'utf8'), file).not.toContain('OprBeforeSave');
     }

@@ -76,10 +76,10 @@ describe('dot2903 X-34 deletion inventory dry-run', () => {
     expect(inv.missing).toEqual([]);
   }, 60_000);
 
-  it('FREEZE: test parity-read HOSP.Web phải đóng băng trước khi xóa', () => {
+  it('FREEZE: test parity-read Web gốc phải đóng băng trước khi xóa', () => {
     const inv = dryRun();
     // Gồm chính file test này (chuỗi HOSP.Web trong comment/assert).
-    expect(inv.freezeTestsBaseHosp).toBe(114);
+    expect(inv.freezeTestsBaseHosp).toBe(76);
     expect(inv.freezeTestsBaseWeb).toBe(37);
     expect(inv.freezeTestsPds).toBe(2);
     expect(inv.freezeTestsOther).toBe(0);

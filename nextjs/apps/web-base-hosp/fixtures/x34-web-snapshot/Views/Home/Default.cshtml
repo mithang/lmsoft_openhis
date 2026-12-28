@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <title>Trang chủ — Quản trị hệ thống</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link href="@MvcHelper.GetStaticResourceScriptUrl("~/css/framework-font.css")" rel="stylesheet" />
+    <link href="@MvcHelper.GetStaticResourceScriptUrl("~/css/framework-ui.css")" rel="stylesheet" />
+    <script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/jquery/jquery.choose.js")"></script>
+    <link href="@MvcHelper.GetStaticResourceScriptUrl("~/css/framework-theme.css")" rel="stylesheet" />
+    <link href="@MvcHelper.GetStaticResourceScriptUrl("~/css/redesign-tokens.css", false)" rel="stylesheet" />
+    <link href="@MvcHelper.GetStaticResourceScriptUrl("~/js/bootstrap/bootstrap.min.css")" rel="stylesheet" />
+    <link href="@MvcHelper.GetStaticResourceScriptUrl("~/css/framework-theme.css")" rel="stylesheet" />
+    <script src="@MvcHelper.GetStaticResourceScriptUrl("~/js/charts/Chart.js")"></script>
+    <script>
+        $(function () {
+            GetSalaryChart();
+            GetLeaveChart();
+            // Newtouchtab chỉ tồn tại khi Default chạy trong iframe của khung Home;
+            // mở standalone thì để link điều hướng bình thường thay vì vỡ script.
+            if (window.parent && window.parent.$ && window.parent.$.Newtouchtab) {
+                $('.menuItem').on('click', window.parent.$.Newtouchtab.addTab);
+            }
+        });
+
+        function GetSalaryChart() {
+            //var randomScalingFactor = function () { return Math.round(Math.random() * 100) };
+            var OutpatientList =[];
+            var InpatientList = [];
+            //Biểu đồ đường Lấy số lượng người khám
+            $.ajax({
+                url: "/Home/GetVisitNum?r=" + Math.random(),
+                dataType: "json",
+                async: false,
+                cache: false,
+                success: function (data) {
+                    if (data.data) {
+                        OutpatientList = data.data.OutpatientList || [];
+                        InpatientList = data.data.InpatientList || [];
+                    } else {
+                        OutpatientList = [];
+                        InpatientList = [];
+                    }
+                    // Dashboard luôn vẽ 12 tháng: list ngắn hơn 12 (kể cả rỗng)
+                    // thì đệm {num:0} thay vì truy cập OutpatientList[0..11].num
+                    // rồi vỡ khi list rỗng/ngắn (lỗi chập chờn theo dữ liệu).
+                    while (OutpatientList.length < 12) { OutpatientList.push({ num: 0 }); }
+                    while (InpatientList.length < 12) { InpatientList.push({ num: 0 }); }
+                }
+            });
+
+            var lineChartData = {
+                labels: ["1 Tháng", "2 Tháng", "3 Tháng", "4 Tháng", "5 Tháng", "6 Tháng", "7 Tháng", "8 Tháng", "9 Tháng", "10 Tháng", "11 Tháng", "12 Tháng"],
+                datasets: [
+                    {
+                        label: "My First dataset",
+                        fillColor: "rgba(220,220,220,0.2)",
+                        strokeColor: "rgba(220,220,220,1)",
+                        pointColor: "rgba(220,220,220,1)",
+                        pointStrokeColor: "#fff",
+                        pointHighlightFill: "#fff",
+                        pointHighlightStroke: "rgba(220,220,220,1)",
+                        //data: [200, 11, 11,11, randomScalingFactor(), randomScalingFactor(), randomScalingFactor(), randomScalingFactor(), randomScalingFactor(), randomScalingFactor(), randomScalingFactor(), randomScalingFactor()]
+                        data: [
+                            OutpatientList[0].num, OutpatientList[1].num, OutpatientList[2].num, OutpatientList[3].num, OutpatientList[4].num, OutpatientList[5].num, OutpatientList[6].num, OutpatientList[7].num, OutpatientList[8].num, OutpatientList[9].num, OutpatientList[10].num, OutpatientList[11].num
+                        ]
+                    },
+                    {
+                        label: "My Second dataset",
+                        fillColor: "rgba(151,187,205,0.2)",
+                        strokeColor: "rgba(151,187,205,1)",
+                        pointColor: "rgba(151,187,205,1)",
+                        pointStrokeColor: "#fff",
+                        pointHighlightFill: "#fff",
+                        pointHighlightStroke: "rgba(151,187,205,1)",
+                        //data: [randomScalingFactor(), randomScalingFactor(), randomScalingFactor(), randomScalingFactor(), randomScalingFactor(), randomScalingFactor(), randomScalingFactor(), randomScalingFactor(), randomScalingFactor(), randomScalingFactor(), randomScalingFactor(), randomScalingFactor()]
+                        data: [
+                            InpatientList[0].num, InpatientList[1].num, InpatientList[2].num, InpatientList[3].num, InpatientList[4].num, InpatientList[5].num, InpatientList[6].num, InpatientList[7].num, InpatientList[8].num, InpatientList[9].num, InpatientList[10].num, InpatientList[11].num
+                        ]
+                    }
+                ]
+            }
+            var ctx = document.getElementById("salarychart").getContext("2d");
+            window.myLine = new Chart(ctx).Line(lineChartData, {
+                responsive: false,
+                bezierCurve: false
+            });
+        }
+        function GetLeaveChart() {
+            //var randomScalingFactor = function () { return Math.round(Math.random() * 100) };
+            //Biểu đồ tròn Lấy số lượng người khám
+            var outpatientCount = 0;
+            var inpatientCount = 0;
+            $.ajax({
+                url: "/Home/GetVisitNum?r=" + Math.random(),
+                dataType: "json",
+                async: false,
+                cache: false,
+                success: function (data) {
+                    if (data.data != null && data.data.OutpatientList != null) {
+                        for (var i = 0; i < data.data.OutpatientList.length; i++) {
+                            outpatientCount += data.data.OutpatientList[i].num;
+                        }
+                    }
+                    if (data.data != null && data.data.InpatientList != null) {
+                        for (var i = 0; i < data.data.InpatientList.length; i++) {
+                            inpatientCount += data.data.InpatientList[i].num;
+                        }
+                    }
+                }
+            })
+            //var a_value = randomScalingFactor();
+            //var b_value = randomScalingFactor();
+            var doughnutData = [
+	            {
+	                value: outpatientCount,
+	                color: "#46BFBD",
+	                highlight: "#5AD3D1",
+	                label: "Ngoại trú"
+	            },
+	            {
+	                value: inpatientCount,
+	                color: "#FDB45C",
+	                highlight: "#FFC870",
+	                label: "Nội trú"
+	            }
+            ];
+            // REDESIGN home-responsive: doughnut toàn 0 vẽ trắng trơn — thay bằng
+            // trạng thái rỗng trung tính + nút tải lại, không bịa số liệu.
+            // U7-011: thêm class trình bày rd-empty-panel cho panel-body để CSS
+            // căn giữa dọc trạng thái rỗng trong khung 350px (xem <style> dưới);
+            // class chỉ gắn ở nhánh rỗng này nên khi có dữ liệu layout không đổi.
+            if (outpatientCount + inpatientCount === 0) {
+                $("#leavechart").closest(".panel-body").addClass("rd-empty-panel").html('<div class="rd-empty"><div style="font-size:28px;">&#9432;</div><p>Chưa có số liệu lượt khám để vẽ biểu đồ.</p><p class="rd-empty-action"><button type="button" class="btn btn-default" onclick="location.reload()">Tải lại</button></p></div>');
+                return;
+            }
+            var ctx = document.getElementById("leavechart").getContext("2d");
+            window.myDoughnut = new Chart(ctx).Doughnut(doughnutData, { responsive: false });
+            $("#a_value").html(outpatientCount + " người");
+            $("#b_value").html(inpatientCount + " người");
+        }
+    </script>
+    @* REDESIGN home-responsive (chặng C): dashboard trong iframe co giãn theo viewport.
+       KPI: desktop giữ tối đa 5 thẻ/hàng (float gốc), tablet 3 cột, mobile 2 cột
+       (class .rd-kpi-grid của foundation + rule con ở đây vì thẻ KPI dùng float 20%);
+       2 cột biểu đồ xếp dọc ở <=991px; không scale, không thu nhỏ font. *@
+    <style>
+        #areascontent { min-width: 0; }
+        .dashboard-stats-item h5, .dashboard-stats-item h4 { padding-right: 40px; line-height: 1.35; }
+        @* U7-011: nhãn tile tràn thẻ + trạng thái rỗng panel phải (đo live
+           vòng 1, probe u7-basehosp/after/):
+           - Cả 5 thẻ tile hiện scrollH 109 > clientH 105 (thẻ thứ 4,
+             "Thực hiện ghi nợ nội trú" 3 dòng, scrollH 133): thẻ cao
+             105px, padding 20px + h4 2–3 dòng + margin mặc định của
+             Bootstrap vượt 105px. Sửa chỉ trình bày (mẫu U7-010 Base
+             Web, U7-007 PDS): padding 10px 14px + h4 margin 0 +
+             line-height 1.35, KHÔNG đổi height 105px nên khối biểu đồ
+             dưới không xê dịch, KHÔNG đổi nhãn/đích/icon. Không reset
+             box-sizing toàn cục (bài học U7-004). Neo #areascontent
+             (1,1,0) để thắng rule gốc `.dashboard-stats-item
+             { padding: 20px; }` ở <style> cuối <body> (bài học vòng 2
+             của U7-010), không dùng !important.
+           - Panel phải trống: .rd-empty đã có sẵn (tokens) nhưng dính
+             mép trên panel-body cao 177px, panel chỉ cao 215px trong
+             khung ngoài 350px nên dưới thừa ~135px trắng. Căn giữa dọc
+             bằng flex trên .panel-body.rd-empty-panel (class chỉ gắn ở
+             nhánh rỗng trong GetLeaveChart, khi có dữ liệu không gắn
+             nên biểu đồ doughnut + legend + số liệu không bị ảnh hưởng);
+             panel-body cao 308px + heading ~41px ≈ 349px, vừa khung
+             350px. Câu chữ + nút "Tải lại" giữ nguyên.
+           - Icon trang trí 90px mờ 0.3 cắt qua chữ nhãn ở cả 5 thẻ
+             (đo live icon_text_overlap=true 5/5): giảm độ mờ icon xuống
+             0.18 (chỉ trình bày, không đổi kích thước/vị trí/nhãn/icon):
+             chữ trắng nổi hẳn lên trên glyph mờ. Neo #areascontent để
+             thắng rule gốc `.dashboard-stats-item .stat-icon` ở <style>
+             cuối <body>. *@
+        #areascontent .dashboard-stats-item { padding: 10px 14px; }
+        #areascontent .dashboard-stats-item h4 { margin-top: 0; margin-bottom: 0; line-height: 1.35; }
+        #areascontent .dashboard-stats-item .stat-icon { opacity: .18; }
+        .rd-empty-panel { height: 308px; display: flex; align-items: center; justify-content: center; }
+        @@media (max-width: 991px) {
+            #areascontent .rows > div { float: none !important; width: 100% !important; }
+            #areascontent .rows > div > div { height: auto !important; }
+            #container { min-width: 0 !important; width: 100% !important; }
+            canvas { max-width: 100% !important; }
+        }
+        @@media (max-width: 767px) {
+            .rd-kpi-grid { display: grid !important; grid-template-columns: 1fr 1fr; gap: 12px; }
+            .rd-kpi-grid::before, .rd-kpi-grid::after { display: none !important; content: none !important; }
+            .rd-kpi-grid > * { float: none !important; width: auto !important; }
+            .rd-kpi-grid .dashboard-stats, .rd-kpi-grid .dashboard-statss { float: none !important; width: auto !important; }
+            .rd-kpi-grid .dashboard-stats-item { margin-right: 0 !important; height: auto !important; min-height: 105px; padding: 16px 12px; }
+            .rd-kpi-grid .dashboard-stats-item h2 { font-size: 28px; line-height: 1.2; }
+            .rd-kpi-grid .dashboard-stats-item h5, .rd-kpi-grid .dashboard-stats-item h4 { line-height: 1.35; white-space: normal; }
+            .rd-kpi-grid .dashboard-stats-item .stat-icon { font-size: 22px; }
+        }
+        @@media (min-width: 768px) and (max-width: 991px) {
+            .rd-kpi-grid { display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+            .rd-kpi-grid::before, .rd-kpi-grid::after { display: none !important; content: none !important; }
+            .rd-kpi-grid > * { float: none !important; width: auto !important; }
+            .rd-kpi-grid .dashboard-stats, .rd-kpi-grid .dashboard-statss { float: none !important; width: auto !important; }
+            .rd-kpi-grid .dashboard-stats-item { margin-right: 0 !important; height: auto !important; min-height: 105px; }
+            .rd-kpi-grid .dashboard-stats-item h5, .rd-kpi-grid .dashboard-stats-item h4 { line-height: 1.35; white-space: normal; }
+        }
+    </style>
+</head>
+<body>
+    <div id="areascontent">
+        <div class="rows" style="margin-bottom: 1%; border: 1px solid #e6e6e6; overflow: hidden; padding-left: 1px;">
+            <div class="panel panel-default">
+                <div class="panel-heading">
+                    <i class="fa fa-line-chart fa-lg" style="padding-right: 5px;"></i>Menu nhanh
+                    @*<div style="float: right; position: relative; top: -4px; right: 0px;">
+                            <iframe name="weather_inc" src="http://i.tianqi.com/index.php?c=code&id=1" width="330" height="35" frameborder="0" marginwidth="0" marginheight="0" scrolling="no"></iframe>
+                        </div>*@
+                </div>
+                <div class="panel-body rd-kpi-grid">
+                    <a class="menuItem" href="/OutpatientManage/OutpatientAccounting/Index">
+                        <div class="dashboard-stats">
+                            <div class="dashboard-stats-item" style="background-color: #fc8675;">
+                                @*<h2 class="m-top-none">8</h2>*@
+                                @* U7-011: icon tile cũ là glyph chung chung
+                                   không đúng nghĩa (person/hard-drive/cart/
+                                   gavel/truck, như MRMS trước U7-005, Base Web
+                                   U7-010); đổi class-only sang glyph FA 4.7
+                                   đúng nghĩa nghiệp vụ ghi nợ/hoàn phí, giữ
+                                   nguyên vị trí/kích thước/độ mờ. Nhãn + đích
+                                   + màu nền thẻ giữ nguyên 100%. *@
+                                <h4>Ghi nợ ngoại trú</h4>
+                                <div class="stat-icon">
+                                    <i class="fa fa-money fa-3x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                    <a class="menuItem" href="/OutpatientManage/OutpatientRefund/Index">
+                        <div class="dashboard-stats">
+                            <div class="dashboard-stats-item" style="background-color: #6bafbd;">
+                                @*<h2 class="m-top-none">12</h2>*@
+                                <h4>Hoàn phí ngoại trú</h4>
+                                <div class="stat-icon">
+                                    <i class="fa fa-undo fa-3x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                    <a class="menuItem" href="/HospitalizationManage/BookkeepInHos/Accounting">
+                        <div class="dashboard-stats">
+                            <div class="dashboard-stats-item" style="background-color: #f3ce85;">
+                                @*<h2 class="m-top-none">2</h2>*@
+                                <h4>Ghi nợ nội trú</h4>
+                                <div class="stat-icon">
+                                    <i class="fa fa-credit-card fa-3x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                    <a class="menuItem" href="/HospitalizationManage/BookkeepInHos/AccountingExecution">
+                        <div class="dashboard-stats">
+                            <div class="dashboard-stats-item" style="background-color: #949FB1;">
+                                @*<h2 class="m-top-none">6</h2>*@
+                                <h4>Thực hiện ghi nợ nội trú</h4>
+                                <div class="stat-icon">
+                                    <i class="fa fa-file-text-o fa-3x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                    <a class="menuItem" href="/HospitalizationManage/InpatientRefund/Index">
+                        <div class="dashboard-stats">
+                            <div class="dashboard-stats-item" style="background-color: #65cea7; margin-right: 0px;">
+                                @*<h2 class="m-top-none">268</h2>*@
+                                <h4>Hoàn phí nội trú</h4>
+                                <div class="stat-icon">
+                                    <i class="fa fa-reply fa-3x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="rows" style="margin-bottom: 1%; overflow: hidden;">
+            <div style="float: left; width: 69%;">
+                <div style="height: 350px; border: 1px solid #e6e6e6; background-color: #fff;">
+                    <div class="panel panel-default">
+                        <div class="panel-heading">
+                            <i class="fa fa-area-chart fa-lg" style="padding-right: 5px;"></i>Số lượt khám
+                            <div style="float: right">
+                                <span style="font-weight: 500;"><i class="fa fa-square" style="color: #dcdcdc; font-size: 20px; padding-right: 5px; vertical-align: middle; margin-top: -3px;"></i>Ngoại trú</span>
+                                <span style="margin-left: 10px; font-weight: 500;"><i class="fa fa-square" style="color: #97bbcd; font-size: 20px; padding-right: 5px; vertical-align: middle; margin-top: -3px;"></i>Nội trú</span>
+                            </div>
+                        </div>
+                        <div class="panel-body" style="padding-bottom: 0px;">
+                            <canvas id="salarychart" style="height: 285px; width: 100%; padding-right: 10px;"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div style="float: right; width: 30%;">
+                <div style="height: 350px; border: 1px solid #e6e6e6; background-color: #fff;">
+                    <div class="panel panel-default">
+                        <div class="panel-heading"><i class="fa fa-pie-chart fa-lg" style="padding-right: 5px;"></i>Thống kê loại khám</div>
+                        <div class="panel-body" style="padding-top: 20px;">
+                            <canvas id="leavechart" style="height: 160px; width: 100%;"></canvas>
+                            <div style="text-align: center; padding-top: 20px;">
+                                <span><i class="fa fa-square" style="color: #46bfbd; font-size: 20px; padding-right: 5px; vertical-align: middle; margin-top: -3px;"></i>Ngoại trú</span>
+                                <span style="margin-left: 10px;"><i class="fa fa-square" style="color: #fdb45c; font-size: 20px; padding-right: 5px; vertical-align: middle; margin-top: -3px;"></i>Nội trú</span>
+                            </div>
+                            <div style="margin-top: 20px; padding-top: 18px; height: 60px; border-top: 1px solid #e6e6e6;">
+                                <div style="width: 25%; text-align: center; float: left;margin-left:23%">
+                                    <span id="a_value">0 người</span>
+                                    <p style="color: #a1a1a1">Ngoại trú</p>
+                                </div>
+                                <div style="width: 25%; text-align: center; float: left;">
+                                    <span id="b_value">0 người</span>
+                                    <p style="color: #a1a1a1">Nội trú</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        @*<div class="rows" style="overflow: hidden;">
+                <div style="float: left; width: 34%; margin-right: 1%;">
+                    <div style="height: 265px; border: 1px solid #e6e6e6; background-color: #fff;">
+                        <div class="panel panel-default">
+                            <div class="panel-heading"><i class="fa fa-thumbs-o-up fa-lg" style="padding-right: 5px;"></i>Cập nhật hệ thống</div>
+                            <div class="panel-body">
+                                <ul>
+                                    <li><a href="#">Phát hành phiên bản hệ thốngV1.7</a><span class="time">2016-12-21</span></li>
+                                    <li><a href="#">Phát hành phiên bản hệ thốngV1.6</a><span class="time">2016-12-20</span></li>
+                                    <li><a href="#">Phát hành phiên bản hệ thốngV1.5</a><span class="time">2016-12-19</span></li>
+                                    <li><a href="#">Phát hành phiên bản hệ thốngV1.4</a><span class="time">2016-12-17</span></li>
+                                    <li><a href="#">Phát hành phiên bản hệ thốngV1.3</a><span class="time">2016-12-17</span></li>
+                                    <li><a href="#">Phát hành phiên bản hệ thốngV1.2</a><span class="time">2016-12-13</span></li>
+                                    <li><a href="#">Nâng cấp phiên bản hệ thốngV1.1</a><span class="time">2016-12-12</span></li>
+                                    <li><a href="#">Phát hành phiên bản hệ thốngV1.0</a><span class="time">2016-12-12</span></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div style="float: left; width: 34%; margin-right: 1%;">
+                    <div style="height: 265px; border: 1px solid #e6e6e6; background-color: #fff;">
+                        <div class="panel panel-default">
+                            <div class="panel-heading"><i class="fa fa-rss fa-lg" style="padding-right: 5px;"></i>Thông báo</div>
+                            <div class="panel-body">
+                                <ul>
+                                    <li><a href="#">[Thông báo] Nội quy nhân viên mới, thực hiện ngay từ hôm nay</a><span class="time">2016-12-21</span></li>
+                                    <li><a href="#">[Thông cáo] Hướng dẫn sử dụng văn phòng OA</a><span class="time">2016-12-21</span></li>
+                                    <li><a href="#">[Thông cáo] Hướng dẫn du lịch tập thể dịp lễ Lao động</a><span class="time">2016-12-21</span></li>
+                                    <li><a href="#">[Thông báo] Hội nghị Bộ trưởng Tài chính và Thống đốc ngân hàng trung ương G20 năm 2016</a><span class="time">2016-12-21</span></li>
+                                    <li><a href="#">[Thông báo] Hội nghị Bộ trưởng Tài chính và Thống đốc ngân hàng trung ương G20 năm 2016</a><span class="time">2016-12-21</span></li>
+                                    <li><a href="#">[Thông báo] Lựa chọn tốt nhất cho giá trị thương hiệu</a><span class="time">2016-12-21</span></li>
+                                    <li><a href="#">[Thông cáo] Trung tâm mua sắm nâng cấp toàn diện, hàng chính hãng tự doanh</a><span class="time">2016-12-21</span></li>
+                                    <li><a href="#">[Thông cáo] Trung tâm mua sắm nâng cấp toàn diện, hàng chính hãng tự doanh</a><span class="time">2016-12-21</span></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div style="float: right; width: 30%;">
+                    <div style="height: 265px; border: 1px solid #e6e6e6; background-color: #fff;">
+                        <div class="panel panel-default">
+                            <div class="panel-heading"><i class="fa fa-send fa-lg" style="padding-right: 5px;"></i>Văn hóa doanh nghiệp</div>
+                            <div class="panel-body">
+                                <ul>
+                                    <li><a href="#">Đổi mới công tác xây dựng Đảng và tư tưởng chính trị trong doanh nghiệp</a><span class="time">2016-12-02</span></li>
+                                    <li><a href="#">Phác thảo sơ bộ hệ thống đạo đức doanh nghiệp nhà nước hiện đại</a><span class="time">2016-12-18</span></li>
+                                    <li><a href="#">Phân tích nguồn gốc vấn đề văn hóa doanh nghiệp nhà nước và nhiệm vụ tái tạo văn hóa</a><span class="time">2016-12-26</span></li>
+                                    <li><a href="#">Xây dựng văn hóa doanh nghiệp nhà nước phải nhấn mạnh văn hóa nhân viên</a><span class="time">2016-12-20</span></li>
+                                    <li><a href="#">Tăng cường xây dựng công dân doanh nghiệp Thúc đẩy doanh nghiệp phát triển hài hòa</a><span class="time">2016-12-08</span></li>
+                                    <li><a href="#">Không ngừng nâng cao tinh thần Đại Khánh Thực hiện doanh nghiệp phát triển bền vững</a><span class="time">2016-12-22</span></li>
+                                    <li><a href="#">Lấy phát triển khoa học làm định hướng con đường hài hòa giữa con người và nước càng rộng mở</a><span class="time">2016-12-15</span></li>
+                                    <li><a href="#">Lấy phát triển khoa học làm định hướng con đường hài hòa giữa con người và nước càng rộng mở</a><span class="time">2016-12-15</span></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>*@
+    </div>
+    <style>
+        #copyrightcontent {
+            height: 30px;
+            line-height: 29px;
+            overflow: hidden;
+            position: absolute;
+            top: 100%;
+            margin-top: -30px;
+            width: 100%;
+            background-color: #fff;
+            border: 1px solid #e6e6e6;
+            padding-left: 10px;
+            padding-right: 10px;
+        }
+
+        .dashboard-stats {
+            float: left;
+            width: 20%;
+        }
+
+        .dashboard-stats-item {
+            position: relative;
+            overflow: hidden;
+            color: #fff;
+            cursor: pointer;
+            height: 105px;
+            margin-right: 25px;
+            margin-bottom: 10px;
+            padding: 20px 20px;
+        }
+
+            .dashboard-stats-item .m-top-none {
+                margin-top: 2px;
+            }
+
+            .dashboard-stats-item h2 {
+                font-size: 35px;
+                font-family: inherit;
+                line-height: 1.1;
+                font-weight: 500;
+            }
+
+            .dashboard-stats-item h5 {
+                font-size: 14px;
+                font-family: inherit;
+                margin-top: 3px;
+                line-height: 1.1;
+            }
+
+
+            .dashboard-stats-item .stat-icon {
+                position: absolute;
+                top: 10px;
+                right: 10px;
+                font-size: 30px;
+                opacity: .3;
+            }
+
+        .dashboard-stats i.fa.stats-icon {
+            width: 50px;
+            padding: 20px;
+            font-size: 50px;
+            text-align: center;
+            color: #fff;
+            height: 50px;
+            border-radius: 10px;
+        }
+
+        .panel-default {
+            border: none;
+            border-radius: 0px;
+            margin-bottom: 0px;
+            box-shadow: none;
+            -webkit-box-shadow: none;
+        }
+
+            .panel-default > .panel-heading {
+                color: #777;
+                background-color: #fff;
+                border-color: #e6e6e6;
+                padding: 10px 10px;
+            }
+
+            .panel-default > .panel-body {
+                padding: 10px;
+                padding-bottom: 0px;
+            }
+
+                .panel-default > .panel-body ul {
+                    overflow: hidden;
+                    padding: 0;
+                    margin: 0px;
+                    margin-top: -5px;
+                }
+
+                    .panel-default > .panel-body ul li {
+                        line-height: 27px;
+                        list-style-type: none;
+                        white-space: nowrap;
+                        text-overflow: ellipsis;
+                    }
+
+                        .panel-default > .panel-body ul li .time {
+                            color: #a1a1a1;
+                            float: right;
+                            padding-right: 5px;
+                        }
+    </style>
+</body>
+</html>

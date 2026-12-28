@@ -43,7 +43,11 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
-const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+const hosp = (rel: string) => read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 
 const JX =
   "{ name: 'jx', label: 'Dạng bào chế', type: 'select', hideInTable: true, required: true, optionsAction: 'SysMedicineFormulation_GetListSelectJson', optionsValueField: 'jxCode', optionsLabelField: 'jxmc' }";
@@ -58,9 +62,9 @@ const count = (src: string, needle: string) => src.split(needle).length - 1;
 describe('dot-1684 FK/catalog thuốc BaseHosp', () => {
   it('gốc: 3 form mrpc/mryf/jx, ypfl chỉ 2 form thuốc, Stuff không input phân loại', () => {
     const forms = [
-      'Newtouch.HIS.Base.HOSP.Web/Views/SysMedicine/SysMedicineAdd.cshtml',
-      'Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/SysCommonMedicineAdd.cshtml',
-      'Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/SysCommonStuffAdd.cshtml',
+      'Views/SysMedicine/SysMedicineAdd.cshtml',
+      'Views/CommonLibrary/SysCommonMedicineAdd.cshtml',
+      'Views/CommonLibrary/SysCommonStuffAdd.cshtml',
     ].map(hosp);
     for (const form of forms) {
       expect(form).toContain('<select id="mrpc" name="mrpc"');
@@ -83,7 +87,7 @@ describe('dot-1684 FK/catalog thuốc BaseHosp', () => {
     }
     expect(forms[2]).not.toContain('name="ypflMc"');
     expect(forms[2]).not.toContain('name="ypflCode"');
-    const grid = hosp('Newtouch.HIS.Base.HOSP.Web/Views/SysMedicine/Index.cshtml');
+    const grid = hosp('Views/SysMedicine/Index.cshtml');
     // dot-1994: chi luoi chinh — ypflCode nam o colModel floating
     // selector phan loai (sau $('#ypflMc')), khong phai cot luoi chinh.
     const mainGrid = grid.split("$('#ypflMc').newtouchFloatingSelector")[0];

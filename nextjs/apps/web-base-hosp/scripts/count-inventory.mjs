@@ -14,11 +14,10 @@ import { fileURLToPath } from 'node:url';
 
 const appRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const repoRoot = join(appRoot, '..', '..', '..');
-const webRoot = join(
-  repoRoot,
-  'Newtouch.HIS.Base',
-  'Newtouch.HIS.Base.HOSP.Web',
-);
+// dot-3016 X-34 freeze: doc snapshot fixture thay cay Web goc
+// (xoa MVC khong lam count:inventory ENOENT; hash khoa o
+// fixtures/x34-web-snapshot-manifest.json).
+const webRoot = join(appRoot, 'fixtures/x34-web-snapshot');
 
 function walk(dir, pred, out = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

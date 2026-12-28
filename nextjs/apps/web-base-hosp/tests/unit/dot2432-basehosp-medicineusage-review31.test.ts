@@ -39,7 +39,7 @@ const page = readFileSync(
 );
 const hospWeb = join(
   repoRoot,
-  'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web',
+  'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot',
 );
 const areaIndex = readFileSync(
   join(hospWeb, 'Areas/PharmacyDrugStorage/Views/SysMedicineUsage/Index.cshtml'),

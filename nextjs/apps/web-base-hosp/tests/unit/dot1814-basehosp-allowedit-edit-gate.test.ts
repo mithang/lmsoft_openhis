@@ -40,7 +40,11 @@ const appRoot = join(unitDir, '../..');
 const repoRoot = join(appRoot, '../../..');
 const read = (p: string) => readFileSync(p, 'utf8');
 const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
-const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
+const hosp = (rel: string) => read(
+    rel.startsWith('Newtouch.')
+      ? join(repoRoot, 'Newtouch.HIS.Base', rel)
+      : join(appRoot, 'fixtures/x34-web-snapshot', rel),
+  );
 const count = (src: string, needle: string) => src.split(needle).length - 1;
 const names = (src: string) => [...src.matchAll(/\{\s*name: '([^']+)'/g)].map((m) => m[1]);
 
@@ -64,9 +68,9 @@ describe('dot-1814 BaseHosp gate Sua theo AllowEdit 3 luoi', () => {
 
   it('goc btn_edit 3 luoi return som khi toggle-off, SysDiagnosis comment-out', () => {
     for (const rel of [
-      'Newtouch.HIS.Base.HOSP.Web/Views/Organize/Index.cshtml',
-      'Newtouch.HIS.Base.HOSP.Web/Views/ItemsData/Index.cshtml',
-      'Newtouch.HIS.Base.HOSP.Web/Views/SysTCMSyndrome/Index.cshtml',
+      'Views/Organize/Index.cshtml',
+      'Views/ItemsData/Index.cshtml',
+      'Views/SysTCMSyndrome/Index.cshtml',
     ]) {
       const src = hosp(rel);
       expect(src).toContain('function btn_edit() {');
@@ -80,7 +84,7 @@ describe('dot-1814 BaseHosp gate Sua theo AllowEdit 3 luoi', () => {
       const add = src.slice(src.indexOf('function btn_add()'), src.indexOf('function btn_edit()'));
       expect(add).not.toContain('AllowEdit');
     }
-    const diag = hosp('Newtouch.HIS.Base.HOSP.Web/Views/SysDiagnosis/Index.cshtml');
+    const diag = hosp('Views/SysDiagnosis/Index.cshtml');
     expect(diag).toContain('//var AllowEdit = $("#gridList").jqGridRowValue().AllowEdit;');
     expect(diag).toContain("//if (AllowEdit.indexOf('fa-toggle-off') >= 0) {");
     expect(page('du-lieu-co-ban/chan-doan')).not.toContain('editGateAllowEdit');

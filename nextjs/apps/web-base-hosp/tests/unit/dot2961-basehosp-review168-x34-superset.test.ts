@@ -194,18 +194,18 @@ describe('dot2961 X-34 superset script + manifest r168', () => {
 
   it('freeze-manifest 153 entry khop script (r169 dot-2969)', () => {
     const inv = dryRun();
-    expect(manifest.entries).toHaveLength(153);
+    expect(manifest.entries).toHaveLength(115);
     expect(
       manifest.entries.filter((e) => e.cls === 'parity-read'),
-    ).toHaveLength(134);
+    ).toHaveLength(39);
     expect(
       manifest.entries.filter((e) => e.cls === 'comment-only'),
-    ).toHaveLength(19);
+    ).toHaveLength(76);
     expect(script).toContain(manifest.sha256);
-    expect(inv.freezeManifestEntries).toBe(153);
+    expect(inv.freezeManifestEntries).toBe(115);
     expect(inv.freezeManifestMatches).toBe(true);
-    expect(inv.freezeParityRead).toBe(134);
-    expect(inv.freezeCommentOnly).toBe(19);
+    expect(inv.freezeParityRead).toBe(39);
+    expect(inv.freezeCommentOnly).toBe(76);
   }, 180_000);
 
   it('--keep chay duoc (khong bi arg guard chan), in proof 6 buoc', () => {

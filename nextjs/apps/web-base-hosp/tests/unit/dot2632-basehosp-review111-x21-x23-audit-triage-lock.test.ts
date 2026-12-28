@@ -40,7 +40,7 @@ const appRoot = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const repoRoot = join(appRoot, '../../..');
 const hospWeb = join(
   repoRoot,
-  'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web',
+  'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot',
 );
 const read = (p: string) => readFileSync(join(appRoot, p), 'utf8');
 const readWeb = (p: string) => readFileSync(join(hospWeb, p), 'utf8');

@@ -1,0 +1,2482 @@
+{
+  "base": "2cd7ce9de",
+  "origin": "Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web",
+  "files": 309,
+  "verbatim": 289,
+  "binaryPlaceholder": 19,
+  "redactedStructure": 1,
+  "entries": [
+    {
+      "path": "Areas/AccessManage/Controllers/RegistorController.cs",
+      "kind": "verbatim",
+      "originBytes": 3603,
+      "originSha256": "51fbe6021afba2f348edc25481a539deeab251f93f9f29604e69a6230bd9cb77",
+      "snapshotBytes": 3603,
+      "snapshotSha256": "51fbe6021afba2f348edc25481a539deeab251f93f9f29604e69a6230bd9cb77"
+    },
+    {
+      "path": "Areas/AccessManage/Views/Registor/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 5549,
+      "originSha256": "e386299b16e2e3085a75a51076ccec0000b0b1dc57695af69bc3255522d39c3d",
+      "snapshotBytes": 5549,
+      "snapshotSha256": "e386299b16e2e3085a75a51076ccec0000b0b1dc57695af69bc3255522d39c3d"
+    },
+    {
+      "path": "Areas/AccessManage/Views/Registor/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 6159,
+      "originSha256": "35652f1845c8f7b5d9490266f767a283c4da4622b66fb36fcdf36e1465140224",
+      "snapshotBytes": 6159,
+      "snapshotSha256": "35652f1845c8f7b5d9490266f767a283c4da4622b66fb36fcdf36e1465140224"
+    },
+    {
+      "path": "Areas/AccessManage/Views/_ViewImports.cshtml",
+      "kind": "verbatim",
+      "originBytes": 233,
+      "originSha256": "a174900d47de38c86c23fe32700c0494b2779da4e49c22f71edd627d691e9930",
+      "snapshotBytes": 233,
+      "snapshotSha256": "a174900d47de38c86c23fe32700c0494b2779da4e49c22f71edd627d691e9930"
+    },
+    {
+      "path": "Areas/PharmacyDrugStorage/Controllers/SysMedicineClassificationController.cs",
+      "kind": "verbatim",
+      "originBytes": 2822,
+      "originSha256": "f05e435a90986434df9265fb5617f0a116c5ff83863eb2157475fab62bb1a8d0",
+      "snapshotBytes": 2822,
+      "snapshotSha256": "f05e435a90986434df9265fb5617f0a116c5ff83863eb2157475fab62bb1a8d0"
+    },
+    {
+      "path": "Areas/PharmacyDrugStorage/Controllers/SysMedicineFormulationController.cs",
+      "kind": "verbatim",
+      "originBytes": 4707,
+      "originSha256": "085844625ea75ccf9c52c0dea0d3ddef041cbf02438bbb4e98faa885c437f174",
+      "snapshotBytes": 4707,
+      "snapshotSha256": "085844625ea75ccf9c52c0dea0d3ddef041cbf02438bbb4e98faa885c437f174"
+    },
+    {
+      "path": "Areas/PharmacyDrugStorage/Controllers/SysMedicineStorageIOModeController.cs",
+      "kind": "verbatim",
+      "originBytes": 2720,
+      "originSha256": "af21e940aa1d002a07871c17d3c5a3f054e827fcea13cfb44db61de08bf1aaf0",
+      "snapshotBytes": 2720,
+      "snapshotSha256": "af21e940aa1d002a07871c17d3c5a3f054e827fcea13cfb44db61de08bf1aaf0"
+    },
+    {
+      "path": "Areas/PharmacyDrugStorage/Controllers/SysMedicineUnitController.cs",
+      "kind": "verbatim",
+      "originBytes": 1892,
+      "originSha256": "a1a896efb82ce247c1e6cddd99a0ab37408d5299cb5f3cfca5062966aa04a34d",
+      "snapshotBytes": 1892,
+      "snapshotSha256": "a1a896efb82ce247c1e6cddd99a0ab37408d5299cb5f3cfca5062966aa04a34d"
+    },
+    {
+      "path": "Areas/PharmacyDrugStorage/Controllers/SysMedicineUsageController.cs",
+      "kind": "verbatim",
+      "originBytes": 2362,
+      "originSha256": "51d4261c64a50bbb4966cef0cc209d0e378cc7a2b5d7bbe7299bf5b76ca15429",
+      "snapshotBytes": 2362,
+      "snapshotSha256": "51d4261c64a50bbb4966cef0cc209d0e378cc7a2b5d7bbe7299bf5b76ca15429"
+    },
+    {
+      "path": "Areas/PharmacyDrugStorage/Views/SysMedicineClassification/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 3565,
+      "originSha256": "54c625d9dbc43ae8c60c66d0f97506c3aa81a8372526eda0b671f2a078890d46",
+      "snapshotBytes": 3565,
+      "snapshotSha256": "54c625d9dbc43ae8c60c66d0f97506c3aa81a8372526eda0b671f2a078890d46"
+    },
+    {
+      "path": "Areas/PharmacyDrugStorage/Views/SysMedicineClassification/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4389,
+      "originSha256": "1a03af354a5d706001efe3c8f55e8e7fc5cb0a949abfb818e4d06ed5d0bfa011",
+      "snapshotBytes": 4389,
+      "snapshotSha256": "1a03af354a5d706001efe3c8f55e8e7fc5cb0a949abfb818e4d06ed5d0bfa011"
+    },
+    {
+      "path": "Areas/PharmacyDrugStorage/Views/SysMedicineFormulation/CorrelationUsage.cshtml",
+      "kind": "verbatim",
+      "originBytes": 1341,
+      "originSha256": "3ef035a8d3a8d838435b7a9daafb80234ab9d0c71d2019831e7fdac871ec8307",
+      "snapshotBytes": 1341,
+      "snapshotSha256": "3ef035a8d3a8d838435b7a9daafb80234ab9d0c71d2019831e7fdac871ec8307"
+    },
+    {
+      "path": "Areas/PharmacyDrugStorage/Views/SysMedicineFormulation/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 3291,
+      "originSha256": "fcdb0f97ff2523f31a429890cd28e4b761c5388ee2510605929b7fe8ec356e98",
+      "snapshotBytes": 3291,
+      "snapshotSha256": "fcdb0f97ff2523f31a429890cd28e4b761c5388ee2510605929b7fe8ec356e98"
+    },
+    {
+      "path": "Areas/PharmacyDrugStorage/Views/SysMedicineFormulation/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4756,
+      "originSha256": "14f0fd3aba3b0190cc8dd79894280a721a12b3cfc7b2afde44feb38ef9977ef8",
+      "snapshotBytes": 4756,
+      "snapshotSha256": "14f0fd3aba3b0190cc8dd79894280a721a12b3cfc7b2afde44feb38ef9977ef8"
+    },
+    {
+      "path": "Areas/PharmacyDrugStorage/Views/SysMedicineStorageIOMode/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 3201,
+      "originSha256": "845f0f438ea9ce2fbce895f68bca46b3dd3e074863a8ebd5402cbfa98e7e15da",
+      "snapshotBytes": 3201,
+      "snapshotSha256": "845f0f438ea9ce2fbce895f68bca46b3dd3e074863a8ebd5402cbfa98e7e15da"
+    },
+    {
+      "path": "Areas/PharmacyDrugStorage/Views/SysMedicineStorageIOMode/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 5277,
+      "originSha256": "44b6864f582833290d74e2ab5546c59c17769bd061e642329d11b07d9b7de56c",
+      "snapshotBytes": 5277,
+      "snapshotSha256": "44b6864f582833290d74e2ab5546c59c17769bd061e642329d11b07d9b7de56c"
+    },
+    {
+      "path": "Areas/PharmacyDrugStorage/Views/SysMedicineUnit/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 2810,
+      "originSha256": "b082a4866a2f60c04edfc416fb7ec1cb9c0ea804114007294c41b2aea16f6d67",
+      "snapshotBytes": 2810,
+      "snapshotSha256": "b082a4866a2f60c04edfc416fb7ec1cb9c0ea804114007294c41b2aea16f6d67"
+    },
+    {
+      "path": "Areas/PharmacyDrugStorage/Views/SysMedicineUnit/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 3803,
+      "originSha256": "e998e92f499cef282186ce52b20d58f465d7e1d80ee290848ae2ad6a0c52030a",
+      "snapshotBytes": 3803,
+      "snapshotSha256": "e998e92f499cef282186ce52b20d58f465d7e1d80ee290848ae2ad6a0c52030a"
+    },
+    {
+      "path": "Areas/PharmacyDrugStorage/Views/SysMedicineUsage/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 3209,
+      "originSha256": "a23b3d3a5c54bd8357fb656c67146c8d6636471e6f35e24c139b7ca18e05e248",
+      "snapshotBytes": 3209,
+      "snapshotSha256": "a23b3d3a5c54bd8357fb656c67146c8d6636471e6f35e24c139b7ca18e05e248"
+    },
+    {
+      "path": "Areas/PharmacyDrugStorage/Views/SysMedicineUsage/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4542,
+      "originSha256": "0409fd05e99b27a04ecf42e17b454853a7350c61fbc1d883b7f2fd2c3d2769a3",
+      "snapshotBytes": 4542,
+      "snapshotSha256": "0409fd05e99b27a04ecf42e17b454853a7350c61fbc1d883b7f2fd2c3d2769a3"
+    },
+    {
+      "path": "Areas/PharmacyDrugStorage/Views/_ViewImports.cshtml",
+      "kind": "verbatim",
+      "originBytes": 233,
+      "originSha256": "a174900d47de38c86c23fe32700c0494b2779da4e49c22f71edd627d691e9930",
+      "snapshotBytes": 233,
+      "snapshotSha256": "a174900d47de38c86c23fe32700c0494b2779da4e49c22f71edd627d691e9930"
+    },
+    {
+      "path": "Areas/ProductManage/Controllers/ProductCrkfsController.cs",
+      "kind": "verbatim",
+      "originBytes": 2920,
+      "originSha256": "bf1829e5672d58b1e0d6d4898dca20c8ab91bd8b8572a545c39d792694d37693",
+      "snapshotBytes": 2920,
+      "snapshotSha256": "bf1829e5672d58b1e0d6d4898dca20c8ab91bd8b8572a545c39d792694d37693"
+    },
+    {
+      "path": "Areas/ProductManage/Controllers/ProductTypeController.cs",
+      "kind": "verbatim",
+      "originBytes": 3963,
+      "originSha256": "5a8a87704bdc4b076c4ec5951163e50b1f49348f52821118d6064c9d04c1eb9a",
+      "snapshotBytes": 3963,
+      "snapshotSha256": "5a8a87704bdc4b076c4ec5951163e50b1f49348f52821118d6064c9d04c1eb9a"
+    },
+    {
+      "path": "Areas/ProductManage/Controllers/ProductUnitController.cs",
+      "kind": "verbatim",
+      "originBytes": 3177,
+      "originSha256": "731d99e5070366c22e0aea06ecf68a1b445446313553b8d7203cfe01bd77963f",
+      "snapshotBytes": 3177,
+      "snapshotSha256": "731d99e5070366c22e0aea06ecf68a1b445446313553b8d7203cfe01bd77963f"
+    },
+    {
+      "path": "Areas/ProductManage/Views/ProductCrkfs/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 2929,
+      "originSha256": "33cf50e211e2f84b1b9722e55b8295c9501dd968c50671fb27c27875ad9138f2",
+      "snapshotBytes": 2929,
+      "snapshotSha256": "33cf50e211e2f84b1b9722e55b8295c9501dd968c50671fb27c27875ad9138f2"
+    },
+    {
+      "path": "Areas/ProductManage/Views/ProductCrkfs/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 6748,
+      "originSha256": "e60670cfde649896254a879cbde6319ddb5a10758c7c6084d27196051c6a3036",
+      "snapshotBytes": 6748,
+      "snapshotSha256": "e60670cfde649896254a879cbde6319ddb5a10758c7c6084d27196051c6a3036"
+    },
+    {
+      "path": "Areas/ProductManage/Views/ProductType/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 3613,
+      "originSha256": "3e68fdac007dbb40a6e78bc51479eca411506f19d893b306f7f36d52f91ec3a8",
+      "snapshotBytes": 3613,
+      "snapshotSha256": "3e68fdac007dbb40a6e78bc51479eca411506f19d893b306f7f36d52f91ec3a8"
+    },
+    {
+      "path": "Areas/ProductManage/Views/ProductType/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 6486,
+      "originSha256": "3f973c9771fc299c57f6053306053232acbd798b76b92353b0f44b26a7479911",
+      "snapshotBytes": 6486,
+      "snapshotSha256": "3f973c9771fc299c57f6053306053232acbd798b76b92353b0f44b26a7479911"
+    },
+    {
+      "path": "Areas/ProductManage/Views/ProductUnit/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 2704,
+      "originSha256": "ec472b4411267d5285f31f4c54eb1e05bf11d03cf78b2367d2e54b202d9b2172",
+      "snapshotBytes": 2704,
+      "snapshotSha256": "ec472b4411267d5285f31f4c54eb1e05bf11d03cf78b2367d2e54b202d9b2172"
+    },
+    {
+      "path": "Areas/ProductManage/Views/ProductUnit/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 6456,
+      "originSha256": "60a8af53ddecae0678a1713173202ea309566b451f78b2b93344f125b8c02917",
+      "snapshotBytes": 6456,
+      "snapshotSha256": "60a8af53ddecae0678a1713173202ea309566b451f78b2b93344f125b8c02917"
+    },
+    {
+      "path": "Areas/ProductManage/Views/_ViewImports.cshtml",
+      "kind": "verbatim",
+      "originBytes": 233,
+      "originSha256": "a174900d47de38c86c23fe32700c0494b2779da4e49c22f71edd627d691e9930",
+      "snapshotBytes": 233,
+      "snapshotSha256": "a174900d47de38c86c23fe32700c0494b2779da4e49c22f71edd627d691e9930"
+    },
+    {
+      "path": "Areas/Settlement/Controllers/GzybBaseInfoController.cs",
+      "kind": "verbatim",
+      "originBytes": 5146,
+      "originSha256": "f8315cf0ecf7cd111eb01668e4181e69946aa02d9bd2d1cb4a3bcc1d56e18e8a",
+      "snapshotBytes": 5146,
+      "snapshotSha256": "f8315cf0ecf7cd111eb01668e4181e69946aa02d9bd2d1cb4a3bcc1d56e18e8a"
+    },
+    {
+      "path": "Areas/Settlement/Controllers/SysDiagnosisController.cs",
+      "kind": "verbatim",
+      "originBytes": 2967,
+      "originSha256": "658c3a34814f9d6d90b4c484b9680693df8c70437d25c9c9e85c2e7c0098edac",
+      "snapshotBytes": 2967,
+      "snapshotSha256": "658c3a34814f9d6d90b4c484b9680693df8c70437d25c9c9e85c2e7c0098edac"
+    },
+    {
+      "path": "Areas/Settlement/Controllers/SysTCMSyndromeController.cs",
+      "kind": "verbatim",
+      "originBytes": 2784,
+      "originSha256": "9d36fef32bcf26a9806ac73fadf4bb6de0be8b78ceaef99f41480fe35db65a04",
+      "snapshotBytes": 2784,
+      "snapshotSha256": "9d36fef32bcf26a9806ac73fadf4bb6de0be8b78ceaef99f41480fe35db65a04"
+    },
+    {
+      "path": "Areas/Settlement/Views/GzybBaseInfo/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 7022,
+      "originSha256": "25ced0ba99559790049cf7dd70b4a06693e9ec9a5c997dabcb3107dd36dcddd4",
+      "snapshotBytes": 7022,
+      "snapshotSha256": "25ced0ba99559790049cf7dd70b4a06693e9ec9a5c997dabcb3107dd36dcddd4"
+    },
+    {
+      "path": "Areas/Settlement/Views/GzybBaseInfo/MedicalInsuranceCatalogue.cshtml",
+      "kind": "verbatim",
+      "originBytes": 26557,
+      "originSha256": "03578dc7ff348611ac194ced5268790d3b53d440902a15a70b08fe490e4417e4",
+      "snapshotBytes": 26557,
+      "snapshotSha256": "03578dc7ff348611ac194ced5268790d3b53d440902a15a70b08fe490e4417e4"
+    },
+    {
+      "path": "Areas/Settlement/Views/SysDiagnosis/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4561,
+      "originSha256": "15687652604d0b199eca0c05f803a11a7c12456f38dc88013b299947aea69258",
+      "snapshotBytes": 4561,
+      "snapshotSha256": "15687652604d0b199eca0c05f803a11a7c12456f38dc88013b299947aea69258"
+    },
+    {
+      "path": "Areas/Settlement/Views/SysDiagnosis/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4412,
+      "originSha256": "d7ae6371f2aea7a5fe3d22d7fed0c4b7516b85a33b251ab988f1e097d39b6dd4",
+      "snapshotBytes": 4412,
+      "snapshotSha256": "d7ae6371f2aea7a5fe3d22d7fed0c4b7516b85a33b251ab988f1e097d39b6dd4"
+    },
+    {
+      "path": "Areas/Settlement/Views/SysTCMSyndrome/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 3528,
+      "originSha256": "b3063823f1741033e12b08edcabd6357b0ed971d2d17d491a64548b0793bc61e",
+      "snapshotBytes": 3528,
+      "snapshotSha256": "b3063823f1741033e12b08edcabd6357b0ed971d2d17d491a64548b0793bc61e"
+    },
+    {
+      "path": "Areas/Settlement/Views/SysTCMSyndrome/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4155,
+      "originSha256": "1400bd00ec3f1535f97177ac6adaf824778b0929c51224dfa05654ac20f77531",
+      "snapshotBytes": 4155,
+      "snapshotSha256": "1400bd00ec3f1535f97177ac6adaf824778b0929c51224dfa05654ac20f77531"
+    },
+    {
+      "path": "Areas/Settlement/Views/_ViewImports.cshtml",
+      "kind": "verbatim",
+      "originBytes": 233,
+      "originSha256": "a174900d47de38c86c23fe32700c0494b2779da4e49c22f71edd627d691e9930",
+      "snapshotBytes": 233,
+      "snapshotSha256": "a174900d47de38c86c23fe32700c0494b2779da4e49c22f71edd627d691e9930"
+    },
+    {
+      "path": "Areas/Sys/Controllers/ApplicationController.cs",
+      "kind": "verbatim",
+      "originBytes": 3900,
+      "originSha256": "a24415710363ef900acdc1ad8e68a8ef40d12759b6761d7d813f84bb24783fac",
+      "snapshotBytes": 3900,
+      "snapshotSha256": "a24415710363ef900acdc1ad8e68a8ef40d12759b6761d7d813f84bb24783fac"
+    },
+    {
+      "path": "Areas/Sys/Controllers/CombinationController.cs",
+      "kind": "verbatim",
+      "originBytes": 6830,
+      "originSha256": "8ea00cb9b1567eb612ce3544d0a87a1b03d9fe6fc03a053964deac93fec9880d",
+      "snapshotBytes": 6830,
+      "snapshotSha256": "8ea00cb9b1567eb612ce3544d0a87a1b03d9fe6fc03a053964deac93fec9880d"
+    },
+    {
+      "path": "Areas/Sys/Controllers/DutyController.cs",
+      "kind": "verbatim",
+      "originBytes": 1693,
+      "originSha256": "c2f72d20c61ae92a2e16c9bc4d3eaf2e20759e9ea6fe4ff889a54ad122c4b292",
+      "snapshotBytes": 1693,
+      "snapshotSha256": "c2f72d20c61ae92a2e16c9bc4d3eaf2e20759e9ea6fe4ff889a54ad122c4b292"
+    },
+    {
+      "path": "Areas/Sys/Controllers/ItemsDataController.cs",
+      "kind": "verbatim",
+      "originBytes": 2519,
+      "originSha256": "079fb66dc5465f4d6ad8dd0ade81b12775decdfdf799467990747b5245844806",
+      "snapshotBytes": 2519,
+      "snapshotSha256": "079fb66dc5465f4d6ad8dd0ade81b12775decdfdf799467990747b5245844806"
+    },
+    {
+      "path": "Areas/Sys/Controllers/ItemsTypeController.cs",
+      "kind": "verbatim",
+      "originBytes": 4383,
+      "originSha256": "658c6b327d072948d9b9ba40b4d637425b20ae658609a1223bbcd0d3eb3b98e9",
+      "snapshotBytes": 4383,
+      "snapshotSha256": "658c6b327d072948d9b9ba40b4d637425b20ae658609a1223bbcd0d3eb3b98e9"
+    },
+    {
+      "path": "Areas/Sys/Controllers/OrganizeController.cs",
+      "kind": "verbatim",
+      "originBytes": 5168,
+      "originSha256": "d2bbaf2b8f5b3715057d2edebf02c1a22008f5d88a3adb12afc2ecc6d784c2d4",
+      "snapshotBytes": 5168,
+      "snapshotSha256": "d2bbaf2b8f5b3715057d2edebf02c1a22008f5d88a3adb12afc2ecc6d784c2d4"
+    },
+    {
+      "path": "Areas/Sys/Controllers/SysGlobalConfigController.cs",
+      "kind": "verbatim",
+      "originBytes": 1853,
+      "originSha256": "304153bff010d3f4565a0e77a3ecb90570bc5bb6ca993b5db45eaf4766bc7064",
+      "snapshotBytes": 1853,
+      "snapshotSha256": "304153bff010d3f4565a0e77a3ecb90570bc5bb6ca993b5db45eaf4766bc7064"
+    },
+    {
+      "path": "Areas/Sys/Controllers/SysNationController.cs",
+      "kind": "verbatim",
+      "originBytes": 1755,
+      "originSha256": "0c5f87741570f36086806d7b027040b541621a6203621c39b04df559f93091e8",
+      "snapshotBytes": 1755,
+      "snapshotSha256": "0c5f87741570f36086806d7b027040b541621a6203621c39b04df559f93091e8"
+    },
+    {
+      "path": "Areas/Sys/Controllers/SysNationalityController.cs",
+      "kind": "verbatim",
+      "originBytes": 1816,
+      "originSha256": "780d0bdc965107c0a54d3b741fc2d8666a812c96116bc87b2a737cfe2951943d",
+      "snapshotBytes": 1816,
+      "snapshotSha256": "780d0bdc965107c0a54d3b741fc2d8666a812c96116bc87b2a737cfe2951943d"
+    },
+    {
+      "path": "Areas/Sys/Views/Application/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 2475,
+      "originSha256": "ae8370de1ebfcf1b03858d3386d32dfc3d9519dc50d0b6baf9cc97989fea9d85",
+      "snapshotBytes": 2475,
+      "snapshotSha256": "ae8370de1ebfcf1b03858d3386d32dfc3d9519dc50d0b6baf9cc97989fea9d85"
+    },
+    {
+      "path": "Areas/Sys/Views/Application/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 3731,
+      "originSha256": "15add772ebd0d9f850c9aee6c92f66fc65adedae1b8e686e9c439325e3220833",
+      "snapshotBytes": 3731,
+      "snapshotSha256": "15add772ebd0d9f850c9aee6c92f66fc65adedae1b8e686e9c439325e3220833"
+    },
+    {
+      "path": "Areas/Sys/Views/Application/Organizes.cshtml",
+      "kind": "verbatim",
+      "originBytes": 2183,
+      "originSha256": "c937e5f41b5f7fbea6a34c4f5f43a62629221e2a5e4737ba0ad9d3d2e963eac3",
+      "snapshotBytes": 2183,
+      "snapshotSha256": "c937e5f41b5f7fbea6a34c4f5f43a62629221e2a5e4737ba0ad9d3d2e963eac3"
+    },
+    {
+      "path": "Areas/Sys/Views/Combination/CatalogComparison.cshtml",
+      "kind": "verbatim",
+      "originBytes": 12099,
+      "originSha256": "3c5b65a97cd1b9093165eb1217893bcfe667d00d73aeb4073e9f4abf1566283f",
+      "snapshotBytes": 12099,
+      "snapshotSha256": "3c5b65a97cd1b9093165eb1217893bcfe667d00d73aeb4073e9f4abf1566283f"
+    },
+    {
+      "path": "Areas/Sys/Views/Combination/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 11822,
+      "originSha256": "ef6a063bb5c11e613add02b63c747e7144bfcb70b14663be8462ff14c2007bd8",
+      "snapshotBytes": 11822,
+      "snapshotSha256": "ef6a063bb5c11e613add02b63c747e7144bfcb70b14663be8462ff14c2007bd8"
+    },
+    {
+      "path": "Areas/Sys/Views/Combination/materialIndex.cshtml",
+      "kind": "verbatim",
+      "originBytes": 11716,
+      "originSha256": "277ce7fa0352bc9a2b7369076c9d48df8453cf4a4cd4f8d9b61b271c1a6ab030",
+      "snapshotBytes": 11716,
+      "snapshotSha256": "277ce7fa0352bc9a2b7369076c9d48df8453cf4a4cd4f8d9b61b271c1a6ab030"
+    },
+    {
+      "path": "Areas/Sys/Views/Combination/projectIndex.cshtml",
+      "kind": "verbatim",
+      "originBytes": 10917,
+      "originSha256": "c7d5dcf16ca0c4234dc7321a4fad6bb5e410b305d07a3bbd271cb208f654f908",
+      "snapshotBytes": 10917,
+      "snapshotSha256": "c7d5dcf16ca0c4234dc7321a4fad6bb5e410b305d07a3bbd271cb208f654f908"
+    },
+    {
+      "path": "Areas/Sys/Views/Duty/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 2704,
+      "originSha256": "0c81d8310d059153bd7a108ab17d5a4ae1a0f7a05146405d7ce931dee7d16518",
+      "snapshotBytes": 2704,
+      "snapshotSha256": "0c81d8310d059153bd7a108ab17d5a4ae1a0f7a05146405d7ce931dee7d16518"
+    },
+    {
+      "path": "Areas/Sys/Views/Duty/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 3984,
+      "originSha256": "f97357a01cde151cac9786fb09eb0c379a15612655016664b7bb23d3aaee6215",
+      "snapshotBytes": 3984,
+      "snapshotSha256": "f97357a01cde151cac9786fb09eb0c379a15612655016664b7bb23d3aaee6215"
+    },
+    {
+      "path": "Areas/Sys/Views/ItemsData/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 2795,
+      "originSha256": "1fce092310435131cf7275147e46dedb2de46b67ebc7ca807f7f8a9eb45e77a8",
+      "snapshotBytes": 2795,
+      "snapshotSha256": "1fce092310435131cf7275147e46dedb2de46b67ebc7ca807f7f8a9eb45e77a8"
+    },
+    {
+      "path": "Areas/Sys/Views/ItemsData/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 6219,
+      "originSha256": "ec44e754552da910f20cc1a68dbe776066741f06494115cf9ae284f6e1ad6f52",
+      "snapshotBytes": 6219,
+      "snapshotSha256": "ec44e754552da910f20cc1a68dbe776066741f06494115cf9ae284f6e1ad6f52"
+    },
+    {
+      "path": "Areas/Sys/Views/ItemsType/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 3170,
+      "originSha256": "d939073e9babf57cbc8f6f725ec0006fd26aa737afa237cb4f3d593e1d831b8c",
+      "snapshotBytes": 3170,
+      "snapshotSha256": "d939073e9babf57cbc8f6f725ec0006fd26aa737afa237cb4f3d593e1d831b8c"
+    },
+    {
+      "path": "Areas/Sys/Views/ItemsType/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 3908,
+      "originSha256": "5888e6dcfa633be459f27927ea2da2712b911602219ac49f8931d72da72647af",
+      "snapshotBytes": 3908,
+      "snapshotSha256": "5888e6dcfa633be459f27927ea2da2712b911602219ac49f8931d72da72647af"
+    },
+    {
+      "path": "Areas/Sys/Views/Organize/Applications.cshtml",
+      "kind": "verbatim",
+      "originBytes": 590,
+      "originSha256": "54f77bccb511b4f656e04f0ca1f7ccbdce91b6b694df45a8ef7774183c3d006f",
+      "snapshotBytes": 590,
+      "snapshotSha256": "54f77bccb511b4f656e04f0ca1f7ccbdce91b6b694df45a8ef7774183c3d006f"
+    },
+    {
+      "path": "Areas/Sys/Views/Organize/Details.cshtml",
+      "kind": "verbatim",
+      "originBytes": 5819,
+      "originSha256": "3397aa0fe96f74f579451c5248c2b5e1282a6f63c786ec8b868fb10a71b9f628",
+      "snapshotBytes": 5819,
+      "snapshotSha256": "3397aa0fe96f74f579451c5248c2b5e1282a6f63c786ec8b868fb10a71b9f628"
+    },
+    {
+      "path": "Areas/Sys/Views/Organize/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 5238,
+      "originSha256": "0ff4c5601d2b80e73a5725c92b87d7c51c8fba366bdaecc97fb7077af20f0c37",
+      "snapshotBytes": 5238,
+      "snapshotSha256": "0ff4c5601d2b80e73a5725c92b87d7c51c8fba366bdaecc97fb7077af20f0c37"
+    },
+    {
+      "path": "Areas/Sys/Views/Organize/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 5176,
+      "originSha256": "c6ac7b196ac23334c4bf11acb06f3a721b46cd2f41b4c73d7f1036fc3218a794",
+      "snapshotBytes": 5176,
+      "snapshotSha256": "c6ac7b196ac23334c4bf11acb06f3a721b46cd2f41b4c73d7f1036fc3218a794"
+    },
+    {
+      "path": "Areas/Sys/Views/SysGlobalConfig/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 3032,
+      "originSha256": "ea71132d9ca06bc5c7b63b268cf46ef92a94c3d2b575e4be619d872fbc056c2d",
+      "snapshotBytes": 3032,
+      "snapshotSha256": "ea71132d9ca06bc5c7b63b268cf46ef92a94c3d2b575e4be619d872fbc056c2d"
+    },
+    {
+      "path": "Areas/Sys/Views/SysGlobalConfig/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 5019,
+      "originSha256": "e9ae711d8d55896e91b98d4d8048d0f033028b8f15d4036e94b5e1a8bf3ef46a",
+      "snapshotBytes": 5019,
+      "snapshotSha256": "e9ae711d8d55896e91b98d4d8048d0f033028b8f15d4036e94b5e1a8bf3ef46a"
+    },
+    {
+      "path": "Areas/Sys/Views/SysNation/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 3258,
+      "originSha256": "2b7fd7da215bf4ab84b1398ff130a6374d27955f656271f09b3601fe2d3d10f7",
+      "snapshotBytes": 3258,
+      "snapshotSha256": "2b7fd7da215bf4ab84b1398ff130a6374d27955f656271f09b3601fe2d3d10f7"
+    },
+    {
+      "path": "Areas/Sys/Views/SysNation/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4227,
+      "originSha256": "06425c073061c58402645e12ed2421c8a2d4aeb1d939aae7d25df2ccb60b9630",
+      "snapshotBytes": 4227,
+      "snapshotSha256": "06425c073061c58402645e12ed2421c8a2d4aeb1d939aae7d25df2ccb60b9630"
+    },
+    {
+      "path": "Areas/Sys/Views/SysNationality/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 3268,
+      "originSha256": "eedcb7ae939cfd3e74540e1224421e33275f91e873b5a45587b3d77d85ab16af",
+      "snapshotBytes": 3268,
+      "snapshotSha256": "eedcb7ae939cfd3e74540e1224421e33275f91e873b5a45587b3d77d85ab16af"
+    },
+    {
+      "path": "Areas/Sys/Views/SysNationality/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4248,
+      "originSha256": "82c05752c8eff7ac73cdbbf3d3bf9d970ec9af63d3bec5acfca8d292ce2d9d02",
+      "snapshotBytes": 4248,
+      "snapshotSha256": "82c05752c8eff7ac73cdbbf3d3bf9d970ec9af63d3bec5acfca8d292ce2d9d02"
+    },
+    {
+      "path": "Areas/Sys/Views/_ViewImports.cshtml",
+      "kind": "verbatim",
+      "originBytes": 233,
+      "originSha256": "a174900d47de38c86c23fe32700c0494b2779da4e49c22f71edd627d691e9930",
+      "snapshotBytes": 233,
+      "snapshotSha256": "a174900d47de38c86c23fe32700c0494b2779da4e49c22f71edd627d691e9930"
+    },
+    {
+      "path": "Configs/Log4Net.config",
+      "kind": "verbatim",
+      "originBytes": 3613,
+      "originSha256": "1b0f46bd115581d46b58be8ec340b7f913d949d40c77da85a8ea43854e1f7250",
+      "snapshotBytes": 3613,
+      "snapshotSha256": "1b0f46bd115581d46b58be8ec340b7f913d949d40c77da85a8ea43854e1f7250"
+    },
+    {
+      "path": "Controllers/ClientsDataController.cs",
+      "kind": "verbatim",
+      "originBytes": 7638,
+      "originSha256": "b571ec774e332563ea3b983916fdd8aec3c2315780b4354ee6cd3a6859d9686f",
+      "snapshotBytes": 7638,
+      "snapshotSha256": "b571ec774e332563ea3b983916fdd8aec3c2315780b4354ee6cd3a6859d9686f"
+    },
+    {
+      "path": "Controllers/ControllerBase.cs",
+      "kind": "verbatim",
+      "originBytes": 860,
+      "originSha256": "94104e181962d5f0817ef80440a886f59b3f1562d137e6616b0057a6f6fa087a",
+      "snapshotBytes": 860,
+      "snapshotSha256": "94104e181962d5f0817ef80440a886f59b3f1562d137e6616b0057a6f6fa087a"
+    },
+    {
+      "path": "Controllers/ErrorController.cs",
+      "kind": "verbatim",
+      "originBytes": 843,
+      "originSha256": "58ff8f9639feb66d5255ebe8c74c1345d13a3660dae811ee09c43b36bd9f7447",
+      "snapshotBytes": 843,
+      "snapshotSha256": "58ff8f9639feb66d5255ebe8c74c1345d13a3660dae811ee09c43b36bd9f7447"
+    },
+    {
+      "path": "Controllers/HomeController.cs",
+      "kind": "verbatim",
+      "originBytes": 11465,
+      "originSha256": "b6293c44e0bdee69038a14481427ba5db458eb8084d28425810dd4203149f047",
+      "snapshotBytes": 11465,
+      "snapshotSha256": "b6293c44e0bdee69038a14481427ba5db458eb8084d28425810dd4203149f047"
+    },
+    {
+      "path": "Controllers/LoginController.cs",
+      "kind": "verbatim",
+      "originBytes": 6396,
+      "originSha256": "3bd4745200b561d3b1e31a72a6b289ead9d3f5ca6e5625df81e039e318705718",
+      "snapshotBytes": 6396,
+      "snapshotSha256": "3bd4745200b561d3b1e31a72a6b289ead9d3f5ca6e5625df81e039e318705718"
+    },
+    {
+      "path": "Controllers/NoticeController.cs",
+      "kind": "verbatim",
+      "originBytes": 2429,
+      "originSha256": "8e8ebbd31951cd4c59345a9a5de698710d3b255ebc79123a087eea9213617a80",
+      "snapshotBytes": 2429,
+      "snapshotSha256": "8e8ebbd31951cd4c59345a9a5de698710d3b255ebc79123a087eea9213617a80"
+    },
+    {
+      "path": "Controllers/PharmacyDrugStorage/AntibioticTypeController.cs",
+      "kind": "verbatim",
+      "originBytes": 3923,
+      "originSha256": "5d567661509c6a6979d1fe39e9e85f5b6c5a9f8a5a35a519f56c0864b47d9b4d",
+      "snapshotBytes": 3923,
+      "snapshotSha256": "5d567661509c6a6979d1fe39e9e85f5b6c5a9f8a5a35a519f56c0864b47d9b4d"
+    },
+    {
+      "path": "Controllers/PharmacyDrugStorage/MedicineSupplierController.cs",
+      "kind": "verbatim",
+      "originBytes": 3184,
+      "originSha256": "87d54ef0ca5d11e47d3e6ddf8311649bbb0de19d5f93b00b8834467f6bf47c86",
+      "snapshotBytes": 3184,
+      "snapshotSha256": "87d54ef0ca5d11e47d3e6ddf8311649bbb0de19d5f93b00b8834467f6bf47c86"
+    },
+    {
+      "path": "Controllers/PharmacyDrugStorage/PharmacyDepartmentController.cs",
+      "kind": "verbatim",
+      "originBytes": 5697,
+      "originSha256": "265d1ef8fe28780cbafde39b095b3a7f36309dbbf3b3433bb6742e53b2496ebe",
+      "snapshotBytes": 5697,
+      "snapshotSha256": "265d1ef8fe28780cbafde39b095b3a7f36309dbbf3b3433bb6742e53b2496ebe"
+    },
+    {
+      "path": "Controllers/PharmacyDrugStorage/PharmacyWindowController.cs",
+      "kind": "verbatim",
+      "originBytes": 3900,
+      "originSha256": "0cd6e47507e5cf275e9edf3ee34a00bd34578f82d6480c277742d3e853becd9b",
+      "snapshotBytes": 3900,
+      "snapshotSha256": "0cd6e47507e5cf275e9edf3ee34a00bd34578f82d6480c277742d3e853becd9b"
+    },
+    {
+      "path": "Controllers/PharmacyDrugStorage/SysMedicineClassificationController.cs",
+      "kind": "verbatim",
+      "originBytes": 1660,
+      "originSha256": "6572c876430b8d886d17ccac00b804e9683072d0b91e5569454315b1ac63e8dd",
+      "snapshotBytes": 1660,
+      "snapshotSha256": "6572c876430b8d886d17ccac00b804e9683072d0b91e5569454315b1ac63e8dd"
+    },
+    {
+      "path": "Controllers/PharmacyDrugStorage/SysMedicineController.cs",
+      "kind": "verbatim",
+      "originBytes": 10960,
+      "originSha256": "0e03ad052bb63be044a90e8911dd12d2573d649601bfdffcf9e0aab355632da1",
+      "snapshotBytes": 10960,
+      "snapshotSha256": "0e03ad052bb63be044a90e8911dd12d2573d649601bfdffcf9e0aab355632da1"
+    },
+    {
+      "path": "Controllers/PharmacyDrugStorage/SysMedicineElectronicPrescriptionController.cs",
+      "kind": "verbatim",
+      "originBytes": 1924,
+      "originSha256": "57747b0c1b3a58401d204961467e686a4857e7e6b18a88d10c745943003266c5",
+      "snapshotBytes": 1924,
+      "snapshotSha256": "57747b0c1b3a58401d204961467e686a4857e7e6b18a88d10c745943003266c5"
+    },
+    {
+      "path": "Controllers/PharmacyDrugStorage/SysMedicineFormulationController.cs",
+      "kind": "verbatim",
+      "originBytes": 1621,
+      "originSha256": "27ac34ee4d4cdcafd87275dc0ec60d7dc4393e957e32c035612ea3ff9fdd8b46",
+      "snapshotBytes": 1621,
+      "snapshotSha256": "27ac34ee4d4cdcafd87275dc0ec60d7dc4393e957e32c035612ea3ff9fdd8b46"
+    },
+    {
+      "path": "Controllers/PharmacyDrugStorage/SysMedicineUnitController.cs",
+      "kind": "verbatim",
+      "originBytes": 1193,
+      "originSha256": "d44441966bf84c04e2b5d3d73d1daf373e1c15b4ca898fa836c5571c38a8065d",
+      "snapshotBytes": 1193,
+      "snapshotSha256": "d44441966bf84c04e2b5d3d73d1daf373e1c15b4ca898fa836c5571c38a8065d"
+    },
+    {
+      "path": "Controllers/PharmacyDrugStorage/SysMedicineUsageController.cs",
+      "kind": "verbatim",
+      "originBytes": 1279,
+      "originSha256": "5ed7df526b690265aa29bbf4c1cc2daceb6bad28eb0277ae59470026f0472ede",
+      "snapshotBytes": 1279,
+      "snapshotSha256": "5ed7df526b690265aa29bbf4c1cc2daceb6bad28eb0277ae59470026f0472ede"
+    },
+    {
+      "path": "Controllers/Rehabilitation/RehabChargeClassificationController.cs",
+      "kind": "verbatim",
+      "originBytes": 2413,
+      "originSha256": "00906cd025f01bea48c95bd75b432eec84538d2de7d368729df1c1bbada520c4",
+      "snapshotBytes": 2413,
+      "snapshotSha256": "00906cd025f01bea48c95bd75b432eec84538d2de7d368729df1c1bbada520c4"
+    },
+    {
+      "path": "Controllers/Rehabilitation/RehabChargeItemComparisonController.cs",
+      "kind": "verbatim",
+      "originBytes": 4342,
+      "originSha256": "7407c053f6d2653987441b1728462fa0119f680b0805fbfa61867bc01b116c56",
+      "snapshotBytes": 4342,
+      "snapshotSha256": "7407c053f6d2653987441b1728462fa0119f680b0805fbfa61867bc01b116c56"
+    },
+    {
+      "path": "Controllers/Rehabilitation/RehabChargeItemController.cs",
+      "kind": "verbatim",
+      "originBytes": 3183,
+      "originSha256": "92c27df7ed8219102368a8ee7823d2f804affa335798475361252271104a627f",
+      "snapshotBytes": 3183,
+      "snapshotSha256": "92c27df7ed8219102368a8ee7823d2f804affa335798475361252271104a627f"
+    },
+    {
+      "path": "Controllers/ReportManagementController.cs",
+      "kind": "verbatim",
+      "originBytes": 6659,
+      "originSha256": "26060a8b530dd253d97336cde40fd23bb72d9a0b51afb250a5c5bd11ef518bbc",
+      "snapshotBytes": 6659,
+      "snapshotSha256": "26060a8b530dd253d97336cde40fd23bb72d9a0b51afb250a5c5bd11ef518bbc"
+    },
+    {
+      "path": "Controllers/Settlement/ChargeCategoryController.cs",
+      "kind": "verbatim",
+      "originBytes": 13596,
+      "originSha256": "62929bb3ade048dfea96605c70ccdc250e1cc130659a30a439548b89bdda2a42",
+      "snapshotBytes": 13596,
+      "snapshotSha256": "62929bb3ade048dfea96605c70ccdc250e1cc130659a30a439548b89bdda2a42"
+    },
+    {
+      "path": "Controllers/Settlement/SysAgriInsuranceChargeCategoryController.cs",
+      "kind": "verbatim",
+      "originBytes": 3126,
+      "originSha256": "ea21a0cbe1b6bf1d2edd99a8aed364179903316d6a70ac98f2a52012fdca8807",
+      "snapshotBytes": 3126,
+      "snapshotSha256": "ea21a0cbe1b6bf1d2edd99a8aed364179903316d6a70ac98f2a52012fdca8807"
+    },
+    {
+      "path": "Controllers/Settlement/SysChargeCategoryTypeRelationController.cs",
+      "kind": "verbatim",
+      "originBytes": 2663,
+      "originSha256": "a900166128ca503767c86912c8db89de15b9c855904e9f97ee5b2e7c1d40b6e5",
+      "snapshotBytes": 2663,
+      "snapshotSha256": "a900166128ca503767c86912c8db89de15b9c855904e9f97ee5b2e7c1d40b6e5"
+    },
+    {
+      "path": "Controllers/Settlement/SysChargeClassificationController.cs",
+      "kind": "verbatim",
+      "originBytes": 4877,
+      "originSha256": "62ce94dd18d68a6e080ee88b56498cddaac7a5d378abb7ecf51fdbd65c765393",
+      "snapshotBytes": 4877,
+      "snapshotSha256": "62ce94dd18d68a6e080ee88b56498cddaac7a5d378abb7ecf51fdbd65c765393"
+    },
+    {
+      "path": "Controllers/Settlement/SysChargeItemController.cs",
+      "kind": "verbatim",
+      "originBytes": 9132,
+      "originSha256": "10f1feeb80060f5e4f0c0ffc64bdb5c199d7c8d1f73a65a542b4a95788aa2bd1",
+      "snapshotBytes": 9132,
+      "snapshotSha256": "10f1feeb80060f5e4f0c0ffc64bdb5c199d7c8d1f73a65a542b4a95788aa2bd1"
+    },
+    {
+      "path": "Controllers/Settlement/SysDiagnosisController.cs",
+      "kind": "verbatim",
+      "originBytes": 4899,
+      "originSha256": "947fb99acd859b4cac361cd13161c6ee1a186a71c1f27d005443e670a70609f6",
+      "snapshotBytes": 4899,
+      "snapshotSha256": "947fb99acd859b4cac361cd13161c6ee1a186a71c1f27d005443e670a70609f6"
+    },
+    {
+      "path": "Controllers/Settlement/SysMedicalOrderFrequencyController.cs",
+      "kind": "verbatim",
+      "originBytes": 2469,
+      "originSha256": "ad0e77d2a44f86c42dd5f88e26568164630976f11d0a9e26c8d8975a9e652aca",
+      "snapshotBytes": 2469,
+      "snapshotSha256": "ad0e77d2a44f86c42dd5f88e26568164630976f11d0a9e26c8d8975a9e652aca"
+    },
+    {
+      "path": "Controllers/Settlement/SysMedicalRecordChargeCategoryController.cs",
+      "kind": "verbatim",
+      "originBytes": 3110,
+      "originSha256": "aa791c574d356a4ac8685907e2db777b3a4e343c9413c9b1dd9c605b147ad9de",
+      "snapshotBytes": 3110,
+      "snapshotSha256": "aa791c574d356a4ac8685907e2db777b3a4e343c9413c9b1dd9c605b147ad9de"
+    },
+    {
+      "path": "Controllers/Settlement/SysMedicineAuthorityController.cs",
+      "kind": "verbatim",
+      "originBytes": 4240,
+      "originSha256": "65006acff1d89af81ec48d185221df0103c4aa7f5ad02d33a5ce981d3c8d8889",
+      "snapshotBytes": 4240,
+      "snapshotSha256": "65006acff1d89af81ec48d185221df0103c4aa7f5ad02d33a5ce981d3c8d8889"
+    },
+    {
+      "path": "Controllers/Settlement/SysMedicineAuthorityRelationController.cs",
+      "kind": "verbatim",
+      "originBytes": 9440,
+      "originSha256": "cb50cc30cc165a0e4c2f05a6985353a5af391cfcc30b0be62670d7e28236c254",
+      "snapshotBytes": 9440,
+      "snapshotSha256": "cb50cc30cc165a0e4c2f05a6985353a5af391cfcc30b0be62670d7e28236c254"
+    },
+    {
+      "path": "Controllers/Settlement/SysTCMSyndromeController.cs",
+      "kind": "verbatim",
+      "originBytes": 3470,
+      "originSha256": "f3c688c496beaef1553cab86617f94b8e12999cae4318d385f9f9350e755776a",
+      "snapshotBytes": 3470,
+      "snapshotSha256": "f3c688c496beaef1553cab86617f94b8e12999cae4318d385f9f9350e755776a"
+    },
+    {
+      "path": "Controllers/Settlement/SysWardBedController.cs",
+      "kind": "verbatim",
+      "originBytes": 4429,
+      "originSha256": "f963066bbaae888258a1d73fea292cb19b460c159d2b64a32b71922a1256edfa",
+      "snapshotBytes": 4429,
+      "snapshotSha256": "f963066bbaae888258a1d73fea292cb19b460c159d2b64a32b71922a1256edfa"
+    },
+    {
+      "path": "Controllers/Settlement/SysWardRoomController.cs",
+      "kind": "verbatim",
+      "originBytes": 3914,
+      "originSha256": "fc4db625f7fd4ba9c0000690524c3ca421766ad4f0ca4974ffff6480a7327c93",
+      "snapshotBytes": 3914,
+      "snapshotSha256": "fc4db625f7fd4ba9c0000690524c3ca421766ad4f0ca4974ffff6480a7327c93"
+    },
+    {
+      "path": "Controllers/Settlement/WardController.cs",
+      "kind": "verbatim",
+      "originBytes": 3060,
+      "originSha256": "025f9d3915742a055c89489a561db6bf08ed2a4ad607b9b67322ea74cc999c2d",
+      "snapshotBytes": 3060,
+      "snapshotSha256": "025f9d3915742a055c89489a561db6bf08ed2a4ad607b9b67322ea74cc999c2d"
+    },
+    {
+      "path": "Controllers/Sys/CommonLibraryController.cs",
+      "kind": "verbatim",
+      "originBytes": 14113,
+      "originSha256": "a5c36d25a1e08c850089a4716650a2005b2a4a9a2e57adb9468d247addc8e7ff",
+      "snapshotBytes": 14113,
+      "snapshotSha256": "a5c36d25a1e08c850089a4716650a2005b2a4a9a2e57adb9468d247addc8e7ff"
+    },
+    {
+      "path": "Controllers/Sys/ConsultController.cs",
+      "kind": "verbatim",
+      "originBytes": 8105,
+      "originSha256": "9a1b4ba235b72353981ab88467ca925270c42c922e0dc902123d461475931d89",
+      "snapshotBytes": 8105,
+      "snapshotSha256": "9a1b4ba235b72353981ab88467ca925270c42c922e0dc902123d461475931d89"
+    },
+    {
+      "path": "Controllers/Sys/DataMedicalInsuranceController.cs",
+      "kind": "verbatim",
+      "originBytes": 350,
+      "originSha256": "9eca0fe3dc085fb4a33f1945a64732cc49b7c855b472f294d51d23ed57e71095",
+      "snapshotBytes": 350,
+      "snapshotSha256": "9eca0fe3dc085fb4a33f1945a64732cc49b7c855b472f294d51d23ed57e71095"
+    },
+    {
+      "path": "Controllers/Sys/DemoController.cs",
+      "kind": "verbatim",
+      "originBytes": 218,
+      "originSha256": "bc152504654088fbd842328ad583136871723e31b8f79aaa2ba19f5d0743cf0a",
+      "snapshotBytes": 218,
+      "snapshotSha256": "bc152504654088fbd842328ad583136871723e31b8f79aaa2ba19f5d0743cf0a"
+    },
+    {
+      "path": "Controllers/Sys/DepartmentController.cs",
+      "kind": "verbatim",
+      "originBytes": 7800,
+      "originSha256": "abe896e9333790f15315564c1d035b6994534779eb1e9172786c1d3a9d955c91",
+      "snapshotBytes": 7800,
+      "snapshotSha256": "abe896e9333790f15315564c1d035b6994534779eb1e9172786c1d3a9d955c91"
+    },
+    {
+      "path": "Controllers/Sys/DutyController.cs",
+      "kind": "verbatim",
+      "originBytes": 2177,
+      "originSha256": "1d2a3c2998934fc2594c3234c069ecac3ea4106f5cd0887f0abba0bbf33eb420",
+      "snapshotBytes": 2177,
+      "snapshotSha256": "1d2a3c2998934fc2594c3234c069ecac3ea4106f5cd0887f0abba0bbf33eb420"
+    },
+    {
+      "path": "Controllers/Sys/ItemsDataController.cs",
+      "kind": "verbatim",
+      "originBytes": 3378,
+      "originSha256": "05f451eb96b509ac6cffa008c32ec0c5d8fe167accf881dccb120f16718baa40",
+      "snapshotBytes": 3378,
+      "snapshotSha256": "05f451eb96b509ac6cffa008c32ec0c5d8fe167accf881dccb120f16718baa40"
+    },
+    {
+      "path": "Controllers/Sys/ItemsTypeController.cs",
+      "kind": "verbatim",
+      "originBytes": 2964,
+      "originSha256": "a7997370e5a3a636107c904cc52aa32e765a8ee6a907c0a907381dce64b8e26b",
+      "snapshotBytes": 2964,
+      "snapshotSha256": "a7997370e5a3a636107c904cc52aa32e765a8ee6a907c0a907381dce64b8e26b"
+    },
+    {
+      "path": "Controllers/Sys/ModuleButtonController.cs",
+      "kind": "verbatim",
+      "originBytes": 4134,
+      "originSha256": "99d6f89134fd287ff46669f78107c82334466a0dae87b8862bd0d66e96728349",
+      "snapshotBytes": 4134,
+      "snapshotSha256": "99d6f89134fd287ff46669f78107c82334466a0dae87b8862bd0d66e96728349"
+    },
+    {
+      "path": "Controllers/Sys/ModuleController.cs",
+      "kind": "verbatim",
+      "originBytes": 4918,
+      "originSha256": "4b9ad1289b3aa796895788193daf0d08412a13731145cf3ceaca45118542ec21",
+      "snapshotBytes": 4918,
+      "snapshotSha256": "4b9ad1289b3aa796895788193daf0d08412a13731145cf3ceaca45118542ec21"
+    },
+    {
+      "path": "Controllers/Sys/OrganizeController.cs",
+      "kind": "verbatim",
+      "originBytes": 7345,
+      "originSha256": "10c77eabefa87793c6607f51b9af5992f962fd6b592faab7cf4616a7ea8d0081",
+      "snapshotBytes": 7345,
+      "snapshotSha256": "10c77eabefa87793c6607f51b9af5992f962fd6b592faab7cf4616a7ea8d0081"
+    },
+    {
+      "path": "Controllers/Sys/ProjectController.cs",
+      "kind": "verbatim",
+      "originBytes": 8909,
+      "originSha256": "650cbc1f25b48fef3646d6e879513b0929a7065453e066853ebcba292773f567",
+      "snapshotBytes": 8909,
+      "snapshotSha256": "650cbc1f25b48fef3646d6e879513b0929a7065453e066853ebcba292773f567"
+    },
+    {
+      "path": "Controllers/Sys/RoleAuthorizeController.cs",
+      "kind": "verbatim",
+      "originBytes": 2530,
+      "originSha256": "20e4337323e6b02c88d9502f2c0ccec79b1ce2745e25706c8bd4f7dce96d18d2",
+      "snapshotBytes": 2530,
+      "snapshotSha256": "20e4337323e6b02c88d9502f2c0ccec79b1ce2745e25706c8bd4f7dce96d18d2"
+    },
+    {
+      "path": "Controllers/Sys/RoleController.cs",
+      "kind": "verbatim",
+      "originBytes": 5378,
+      "originSha256": "1ef471620e3d296e3ca31945778ec44debf34508a7e80d5839a3f6d38e85ba1a",
+      "snapshotBytes": 5378,
+      "snapshotSha256": "1ef471620e3d296e3ca31945778ec44debf34508a7e80d5839a3f6d38e85ba1a"
+    },
+    {
+      "path": "Controllers/Sys/StaffController.cs",
+      "kind": "verbatim",
+      "originBytes": 19147,
+      "originSha256": "996288d2d3ed13d7e3d2663e58344cdf15b0ef8f8f7577a22569dc03728360bf",
+      "snapshotBytes": 19147,
+      "snapshotSha256": "996288d2d3ed13d7e3d2663e58344cdf15b0ef8f8f7577a22569dc03728360bf"
+    },
+    {
+      "path": "Controllers/Sys/SysNationController.cs",
+      "kind": "verbatim",
+      "originBytes": 1727,
+      "originSha256": "852e3b4d872ef3c8d7603268dd0cb28892afd23a200cc3543e7d413d2c837452",
+      "snapshotBytes": 1727,
+      "snapshotSha256": "852e3b4d872ef3c8d7603268dd0cb28892afd23a200cc3543e7d413d2c837452"
+    },
+    {
+      "path": "Controllers/Sys/SysNationalityController.cs",
+      "kind": "verbatim",
+      "originBytes": 1788,
+      "originSha256": "0bc8e0b747fb387434452b799f464d2b524f07147f96e1712fbdc92a2a5062c6",
+      "snapshotBytes": 1788,
+      "snapshotSha256": "0bc8e0b747fb387434452b799f464d2b524f07147f96e1712fbdc92a2a5062c6"
+    },
+    {
+      "path": "Controllers/Sys/UserController.cs",
+      "kind": "verbatim",
+      "originBytes": 16352,
+      "originSha256": "6bd04d475640812a2eaa011a81f9cfb4d96a07a6a0c15c35464eacec13fd458a",
+      "snapshotBytes": 16352,
+      "snapshotSha256": "6bd04d475640812a2eaa011a81f9cfb4d96a07a6a0c15c35464eacec13fd458a"
+    },
+    {
+      "path": "Helpers/DecimalModelBinder.cs",
+      "kind": "verbatim",
+      "originBytes": 4015,
+      "originSha256": "ca2389ef800f5fe68f935dfbd073c4a58678bddb31cb70380a699d9879a5f801",
+      "snapshotBytes": 4015,
+      "snapshotSha256": "ca2389ef800f5fe68f935dfbd073c4a58678bddb31cb70380a699d9879a5f801"
+    },
+    {
+      "path": "Helpers/DecimalParseHelper.cs",
+      "kind": "verbatim",
+      "originBytes": 2836,
+      "originSha256": "c135b939ff7ede9f6844308fd2ab7ef1b8e2aaa1be7814ceb42bbbded9d00b5c",
+      "snapshotBytes": 2836,
+      "snapshotSha256": "c135b939ff7ede9f6844308fd2ab7ef1b8e2aaa1be7814ceb42bbbded9d00b5c"
+    },
+    {
+      "path": "Hubs/ConnectionMapping.cs",
+      "kind": "verbatim",
+      "originBytes": 1801,
+      "originSha256": "f83aa4c2e19ab2f12ee26be996952c04286ea46506d284f68737a07ba7d989a2",
+      "snapshotBytes": 1801,
+      "snapshotSha256": "f83aa4c2e19ab2f12ee26be996952c04286ea46506d284f68737a07ba7d989a2"
+    },
+    {
+      "path": "Hubs/NoticeHub.cs",
+      "kind": "verbatim",
+      "originBytes": 7136,
+      "originSha256": "bde53e6e30ef3db51d75d15fe9ed2290b1ad5f427ebc62e790db9c5f6a7a4018",
+      "snapshotBytes": 7136,
+      "snapshotSha256": "bde53e6e30ef3db51d75d15fe9ed2290b1ad5f427ebc62e790db9c5f6a7a4018"
+    },
+    {
+      "path": "Models/BottomButtonViewModel.cs",
+      "kind": "verbatim",
+      "originBytes": 3140,
+      "originSha256": "36e2d554db5e9547a0ccaa5c66661a99541b5cb66326a7ddbea5fd9e2bdf7de7",
+      "snapshotBytes": 3140,
+      "snapshotSha256": "36e2d554db5e9547a0ccaa5c66661a99541b5cb66326a7ddbea5fd9e2bdf7de7"
+    },
+    {
+      "path": "Newtouch.HIS.Base.HOSP.Web.csproj",
+      "kind": "verbatim",
+      "originBytes": 5992,
+      "originSha256": "b2a7b40e3c580c8dcc0866b52f5d486de9742b17f1fc69bb651774b346f9b2bb",
+      "snapshotBytes": 5992,
+      "snapshotSha256": "b2a7b40e3c580c8dcc0866b52f5d486de9742b17f1fc69bb651774b346f9b2bb"
+    },
+    {
+      "path": "Program.cs",
+      "kind": "verbatim",
+      "originBytes": 4586,
+      "originSha256": "aaadc11c7ac9e35b64e49bc5e81dfa3d95c3ba3ada956b6508e819e9167d4447",
+      "snapshotBytes": 4586,
+      "snapshotSha256": "aaadc11c7ac9e35b64e49bc5e81dfa3d95c3ba3ada956b6508e819e9167d4447"
+    },
+    {
+      "path": "Shims/EnumExtensions.cs",
+      "kind": "verbatim",
+      "originBytes": 4977,
+      "originSha256": "d9effffa0c3b4b4a5b06100142575cd0f26f598d40da9032919980549583f3b7",
+      "snapshotBytes": 4977,
+      "snapshotSha256": "d9effffa0c3b4b4a5b06100142575cd0f26f598d40da9032919980549583f3b7"
+    },
+    {
+      "path": "Shims/ExcelShim.cs",
+      "kind": "verbatim",
+      "originBytes": 4530,
+      "originSha256": "b654d902ccd559faec414eb9da0b6a2e257cd53e303a5cca5e8625c7a0eb7d74",
+      "snapshotBytes": 4530,
+      "snapshotSha256": "b654d902ccd559faec414eb9da0b6a2e257cd53e303a5cca5e8625c7a0eb7d74"
+    },
+    {
+      "path": "Shims/MapperShims.cs",
+      "kind": "verbatim",
+      "originBytes": 950,
+      "originSha256": "07482003f61c03c30d2e5f7b499127de07fe4fbf1ee846f86b479a6bd4f48e60",
+      "snapshotBytes": 950,
+      "snapshotSha256": "07482003f61c03c30d2e5f7b499127de07fe4fbf1ee846f86b479a6bd4f48e60"
+    },
+    {
+      "path": "Shims/TreeShims.cs",
+      "kind": "verbatim",
+      "originBytes": 10798,
+      "originSha256": "185f00ebcce0883e84c3b41df099071dd63aec11160b7546b57fc8cd2e63f5a3",
+      "snapshotBytes": 10798,
+      "snapshotSha256": "185f00ebcce0883e84c3b41df099071dd63aec11160b7546b57fc8cd2e63f5a3"
+    },
+    {
+      "path": "Shims/YibaoShim.cs",
+      "kind": "verbatim",
+      "originBytes": 1527,
+      "originSha256": "d353375b12a98b06c5ca8d36424a96bf04f9e70b938322c96a240aa78de8a04c",
+      "snapshotBytes": 1527,
+      "snapshotSha256": "d353375b12a98b06c5ca8d36424a96bf04f9e70b938322c96a240aa78de8a04c"
+    },
+    {
+      "path": "Views/AntibioticType/AntibioticTypeQuerry.cshtml",
+      "kind": "verbatim",
+      "originBytes": 9269,
+      "originSha256": "406f691721c79754ed486bb4611fddf566ed443c56b10e4f4755bcf09c78e4e6",
+      "snapshotBytes": 9269,
+      "snapshotSha256": "406f691721c79754ed486bb4611fddf566ed443c56b10e4f4755bcf09c78e4e6"
+    },
+    {
+      "path": "Views/AntibioticType/AntibioticTypeSettingForm.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4749,
+      "originSha256": "c48598834b6814950885c47283dab6b6e60f2c9ae4465372e4c3f2abae980ff0",
+      "snapshotBytes": 4749,
+      "snapshotSha256": "c48598834b6814950885c47283dab6b6e60f2c9ae4465372e4c3f2abae980ff0"
+    },
+    {
+      "path": "Views/ChargeCategory/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 7734,
+      "originSha256": "614a6f879eb11a33b5109fcb11499c59fe7d5d01eac03a1d771f54c3dc03e949",
+      "snapshotBytes": 7734,
+      "snapshotSha256": "614a6f879eb11a33b5109fcb11499c59fe7d5d01eac03a1d771f54c3dc03e949"
+    },
+    {
+      "path": "Views/ChargeCategory/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 7924,
+      "originSha256": "abbeaa5d82f3181443f32861a141f93100e8f32e05ef68e50443ed11d379c514",
+      "snapshotBytes": 7924,
+      "snapshotSha256": "abbeaa5d82f3181443f32861a141f93100e8f32e05ef68e50443ed11d379c514"
+    },
+    {
+      "path": "Views/CommonLibrary/ChargeCategoryBase/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 7734,
+      "originSha256": "614a6f879eb11a33b5109fcb11499c59fe7d5d01eac03a1d771f54c3dc03e949",
+      "snapshotBytes": 7734,
+      "snapshotSha256": "614a6f879eb11a33b5109fcb11499c59fe7d5d01eac03a1d771f54c3dc03e949"
+    },
+    {
+      "path": "Views/CommonLibrary/ChargeItemForm.cshtml",
+      "kind": "verbatim",
+      "originBytes": 20986,
+      "originSha256": "16c0106bc32994e2be7fffe145d434713d74c8b11d11ca1744555b5d9e9f691c",
+      "snapshotBytes": 20986,
+      "snapshotSha256": "16c0106bc32994e2be7fffe145d434713d74c8b11d11ca1744555b5d9e9f691c"
+    },
+    {
+      "path": "Views/CommonLibrary/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 50404,
+      "originSha256": "b4995497b2591221b431ccf4579161e19609d4a246b76dc0b91fa4a8514945c3",
+      "snapshotBytes": 50404,
+      "snapshotSha256": "b4995497b2591221b431ccf4579161e19609d4a246b76dc0b91fa4a8514945c3"
+    },
+    {
+      "path": "Views/CommonLibrary/SysCommonChargeCategoryForm.cshtml",
+      "kind": "verbatim",
+      "originBytes": 7820,
+      "originSha256": "f12726135ced11fd260b74eba73f9773ba296a14e0ff7153964dbc51a030ce4c",
+      "snapshotBytes": 7820,
+      "snapshotSha256": "f12726135ced11fd260b74eba73f9773ba296a14e0ff7153964dbc51a030ce4c"
+    },
+    {
+      "path": "Views/CommonLibrary/SysCommonMedicineAdd.cshtml",
+      "kind": "verbatim",
+      "originBytes": 62664,
+      "originSha256": "623cde46710a61b917a4f8dd5de98fb0dded5a8b11466888b0c8412335c94421",
+      "snapshotBytes": 62664,
+      "snapshotSha256": "623cde46710a61b917a4f8dd5de98fb0dded5a8b11466888b0c8412335c94421"
+    },
+    {
+      "path": "Views/CommonLibrary/SysCommonStuffAdd.cshtml",
+      "kind": "verbatim",
+      "originBytes": 61798,
+      "originSha256": "2c2136439bc693fba49d20514146453f26cea5e1dbac9f56a84ffeb56995c577",
+      "snapshotBytes": 61798,
+      "snapshotSha256": "2c2136439bc693fba49d20514146453f26cea5e1dbac9f56a84ffeb56995c577"
+    },
+    {
+      "path": "Views/CommonLibrary/SysMedicalOrderFrequencyForm.cshtml",
+      "kind": "verbatim",
+      "originBytes": 6458,
+      "originSha256": "d01ee60ca8ccba8b64995166175f7b89787544f4255176f70a2a0c0eafff2deb",
+      "snapshotBytes": 6458,
+      "snapshotSha256": "d01ee60ca8ccba8b64995166175f7b89787544f4255176f70a2a0c0eafff2deb"
+    },
+    {
+      "path": "Views/Consult/ExpertForm.cshtml",
+      "kind": "verbatim",
+      "originBytes": 1274,
+      "originSha256": "f4ede591429c16c48390d1ea08a6cf30966410ba8f0a6d058a5a5414caa9b589",
+      "snapshotBytes": 1274,
+      "snapshotSha256": "f4ede591429c16c48390d1ea08a6cf30966410ba8f0a6d058a5a5414caa9b589"
+    },
+    {
+      "path": "Views/Consult/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 8165,
+      "originSha256": "4361df60d2ed2f523e0ed28bf5f615e2ce1557abf4dbea96071a806629f5a314",
+      "snapshotBytes": 8165,
+      "snapshotSha256": "4361df60d2ed2f523e0ed28bf5f615e2ce1557abf4dbea96071a806629f5a314"
+    },
+    {
+      "path": "Views/Consult/NormalForm.cshtml",
+      "kind": "verbatim",
+      "originBytes": 3402,
+      "originSha256": "449114a22a5c11c58662c8dc1ae3cf97e524da80994350df7b038e6b818ef055",
+      "snapshotBytes": 3402,
+      "snapshotSha256": "449114a22a5c11c58662c8dc1ae3cf97e524da80994350df7b038e6b818ef055"
+    },
+    {
+      "path": "Views/DataMedicalInsurance/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 287,
+      "originSha256": "9aaa936e3fa7b72ee8544819068e5c7b848746b58d0a43394b34e014f8bbfa3a",
+      "snapshotBytes": 287,
+      "snapshotSha256": "9aaa936e3fa7b72ee8544819068e5c7b848746b58d0a43394b34e014f8bbfa3a"
+    },
+    {
+      "path": "Views/Demo/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 956,
+      "originSha256": "b6b9018fa532aa1b07704e135b15104a9560701c98cc15e645429875cce50449",
+      "snapshotBytes": 956,
+      "snapshotSha256": "b6b9018fa532aa1b07704e135b15104a9560701c98cc15e645429875cce50449"
+    },
+    {
+      "path": "Views/Demo/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 948,
+      "originSha256": "0071e1a9a9a71e6ddc7e3779d4cf016856d0782723055960d90ec19e1ad86072",
+      "snapshotBytes": 948,
+      "snapshotSha256": "0071e1a9a9a71e6ddc7e3779d4cf016856d0782723055960d90ec19e1ad86072"
+    },
+    {
+      "path": "Views/Department/Details.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4957,
+      "originSha256": "de1676f07939ea44dd95334b7272060f2e6f38e7541adaa3b496a8b73afe97ad",
+      "snapshotBytes": 4957,
+      "snapshotSha256": "de1676f07939ea44dd95334b7272060f2e6f38e7541adaa3b496a8b73afe97ad"
+    },
+    {
+      "path": "Views/Department/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 9507,
+      "originSha256": "d7b88e4671262cfcaf1498bf24116d31591062640fdfc3b1003802860ba5ccea",
+      "snapshotBytes": 9507,
+      "snapshotSha256": "d7b88e4671262cfcaf1498bf24116d31591062640fdfc3b1003802860ba5ccea"
+    },
+    {
+      "path": "Views/Department/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 12172,
+      "originSha256": "7a43d3f3c2dd57daabd616920ebfa93f2fff01ac96daa04adef6758b393416c1",
+      "snapshotBytes": 12172,
+      "snapshotSha256": "7a43d3f3c2dd57daabd616920ebfa93f2fff01ac96daa04adef6758b393416c1"
+    },
+    {
+      "path": "Views/Department/WardInfo.cshtml",
+      "kind": "verbatim",
+      "originBytes": 1073,
+      "originSha256": "f0fcb886cad08204bc56226640654b7556686578d151066dca9fab6f52602e61",
+      "snapshotBytes": 1073,
+      "snapshotSha256": "f0fcb886cad08204bc56226640654b7556686578d151066dca9fab6f52602e61"
+    },
+    {
+      "path": "Views/Duty/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 2948,
+      "originSha256": "ea1b13bb9e1a4beadd2c5a0b988b8826aa2d2d9729adc5890d87bb353c7d3357",
+      "snapshotBytes": 2948,
+      "snapshotSha256": "ea1b13bb9e1a4beadd2c5a0b988b8826aa2d2d9729adc5890d87bb353c7d3357"
+    },
+    {
+      "path": "Views/Home/About.cshtml",
+      "kind": "verbatim",
+      "originBytes": 9978,
+      "originSha256": "bf44b91c57625a050c9db5ab3825d929d2d038959d56a648fd4d67c75e85b97e",
+      "snapshotBytes": 9978,
+      "snapshotSha256": "bf44b91c57625a050c9db5ab3825d929d2d038959d56a648fd4d67c75e85b97e"
+    },
+    {
+      "path": "Views/Home/Default.cshtml",
+      "kind": "verbatim",
+      "originBytes": 30147,
+      "originSha256": "386fb8fe3ce845e74087eaf375d896846fe4a0940e8ae4cbe8258f894eba9362",
+      "snapshotBytes": 30147,
+      "snapshotSha256": "386fb8fe3ce845e74087eaf375d896846fe4a0940e8ae4cbe8258f894eba9362"
+    },
+    {
+      "path": "Views/Home/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 38973,
+      "originSha256": "ef05aea5fedeea020556d85139f09a2ee6500a19f80b1fc4792e891a066ab6a5",
+      "snapshotBytes": 38973,
+      "snapshotSha256": "ef05aea5fedeea020556d85139f09a2ee6500a19f80b1fc4792e891a066ab6a5"
+    },
+    {
+      "path": "Views/Home/Notice.cshtml",
+      "kind": "verbatim",
+      "originBytes": 7630,
+      "originSha256": "6c3e273d7ce3734b1f905787185e60c27918d82057b14c4edf55c0e2f98e5bdd",
+      "snapshotBytes": 7630,
+      "snapshotSha256": "6c3e273d7ce3734b1f905787185e60c27918d82057b14c4edf55c0e2f98e5bdd"
+    },
+    {
+      "path": "Views/Home/UserOrgChoose.cshtml",
+      "kind": "verbatim",
+      "originBytes": 1654,
+      "originSha256": "cf0140ccfe646cd9517b35ff8dbfa8944a19080c5a2ffa1e18682a917e3f3fc1",
+      "snapshotBytes": 1654,
+      "snapshotSha256": "cf0140ccfe646cd9517b35ff8dbfa8944a19080c5a2ffa1e18682a917e3f3fc1"
+    },
+    {
+      "path": "Views/ItemsData/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 3502,
+      "originSha256": "ab2620502f3c6feba47ce96ba4788bfe26c41bb63fa02929d1cf17431e9d1826",
+      "snapshotBytes": 3502,
+      "snapshotSha256": "ab2620502f3c6feba47ce96ba4788bfe26c41bb63fa02929d1cf17431e9d1826"
+    },
+    {
+      "path": "Views/ItemsData/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 7502,
+      "originSha256": "8b1dee487fc5637b588ebc16129979a36153ace890fe92c84e1caf6bd4081a01",
+      "snapshotBytes": 7502,
+      "snapshotSha256": "8b1dee487fc5637b588ebc16129979a36153ace890fe92c84e1caf6bd4081a01"
+    },
+    {
+      "path": "Views/ItemsType/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 210,
+      "originSha256": "eaf34705fed83536723d15fd1f3011d04ed811f70f6f0a2377c8abdaa6f97f2e",
+      "snapshotBytes": 210,
+      "snapshotSha256": "eaf34705fed83536723d15fd1f3011d04ed811f70f6f0a2377c8abdaa6f97f2e"
+    },
+    {
+      "path": "Views/ItemsType/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 2866,
+      "originSha256": "b0deeeee1f30c2c492e6797cd7d90fefacbc460618813b11d3db2fff9e41767c",
+      "snapshotBytes": 2866,
+      "snapshotSha256": "b0deeeee1f30c2c492e6797cd7d90fefacbc460618813b11d3db2fff9e41767c"
+    },
+    {
+      "path": "Views/Login/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 12057,
+      "originSha256": "ddefb84022b670fafe88245625ea2a00e8b3eae4407827938e153d649230598c",
+      "snapshotBytes": 12057,
+      "snapshotSha256": "ddefb84022b670fafe88245625ea2a00e8b3eae4407827938e153d649230598c"
+    },
+    {
+      "path": "Views/Login/XXsyzLsA",
+      "kind": "verbatim",
+      "originBytes": 11963,
+      "originSha256": "345a5a14f3c6a722a22a810caf7bfcad2d3996d8b5a6bd3d4776c2f24ba3e84c",
+      "snapshotBytes": 11963,
+      "snapshotSha256": "345a5a14f3c6a722a22a810caf7bfcad2d3996d8b5a6bd3d4776c2f24ba3e84c"
+    },
+    {
+      "path": "Views/MedicineSupplier/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 7183,
+      "originSha256": "1148b5884dd0c37b2d17b76ed840f511dee85864e20485d25bce1613a20ba84c",
+      "snapshotBytes": 7183,
+      "snapshotSha256": "1148b5884dd0c37b2d17b76ed840f511dee85864e20485d25bce1613a20ba84c"
+    },
+    {
+      "path": "Views/MedicineSupplier/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4541,
+      "originSha256": "d40fceab4c9eaad5ccfadbe1325690bdb68fff03e126b0b1dee00d92b22de938",
+      "snapshotBytes": 4541,
+      "snapshotSha256": "d40fceab4c9eaad5ccfadbe1325690bdb68fff03e126b0b1dee00d92b22de938"
+    },
+    {
+      "path": "Views/Module/Details.cshtml",
+      "kind": "verbatim",
+      "originBytes": 5415,
+      "originSha256": "8abeebcc753abf5eafdb4ece19a197c86d96e7b1cf4ce8fb97df79cdba7707c7",
+      "snapshotBytes": 5415,
+      "snapshotSha256": "8abeebcc753abf5eafdb4ece19a197c86d96e7b1cf4ce8fb97df79cdba7707c7"
+    },
+    {
+      "path": "Views/Module/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4546,
+      "originSha256": "6bb7818605d31d79de87fe08f9db23207ac6f9762eafb6f3ee2632a0ec871b64",
+      "snapshotBytes": 4546,
+      "snapshotSha256": "6bb7818605d31d79de87fe08f9db23207ac6f9762eafb6f3ee2632a0ec871b64"
+    },
+    {
+      "path": "Views/Module/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 7325,
+      "originSha256": "598fbe37ce14b5946227668a5571d50a1f67373f53875a6ec6f0b2ed00b8437a",
+      "snapshotBytes": 7325,
+      "snapshotSha256": "598fbe37ce14b5946227668a5571d50a1f67373f53875a6ec6f0b2ed00b8437a"
+    },
+    {
+      "path": "Views/Module/Organizes.cshtml",
+      "kind": "verbatim",
+      "originBytes": 2268,
+      "originSha256": "b3bb83b6d07e016e7a558327ece7784abf40ec0e7d0e0bcdfa7a4ebfd842d2d7",
+      "snapshotBytes": 2268,
+      "snapshotSha256": "b3bb83b6d07e016e7a558327ece7784abf40ec0e7d0e0bcdfa7a4ebfd842d2d7"
+    },
+    {
+      "path": "Views/ModuleButton/CloneButton.cshtml",
+      "kind": "verbatim",
+      "originBytes": 795,
+      "originSha256": "a781dad55281442413181c51aad921478a405be3f7d6e303b84263eb37c88ca4",
+      "snapshotBytes": 795,
+      "snapshotSha256": "a781dad55281442413181c51aad921478a405be3f7d6e303b84263eb37c88ca4"
+    },
+    {
+      "path": "Views/ModuleButton/Details.cshtml",
+      "kind": "verbatim",
+      "originBytes": 3447,
+      "originSha256": "a38a62f1e2b8933669da7a9b7505e659464a18aaffdc94472fd505040e80e23b",
+      "snapshotBytes": 3447,
+      "snapshotSha256": "a38a62f1e2b8933669da7a9b7505e659464a18aaffdc94472fd505040e80e23b"
+    },
+    {
+      "path": "Views/ModuleButton/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 3051,
+      "originSha256": "8a349ed2d769071eb74fcafa7c1222ab74122ea2113d320f3561ace790efe7ea",
+      "snapshotBytes": 3051,
+      "snapshotSha256": "8a349ed2d769071eb74fcafa7c1222ab74122ea2113d320f3561ace790efe7ea"
+    },
+    {
+      "path": "Views/ModuleButton/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 5159,
+      "originSha256": "363b6bd2a4a649fbfd2911d755b9914b1e50edd6c3be507b4c9b9de7dc277d56",
+      "snapshotBytes": 5159,
+      "snapshotSha256": "363b6bd2a4a649fbfd2911d755b9914b1e50edd6c3be507b4c9b9de7dc277d56"
+    },
+    {
+      "path": "Views/ModuleButton/Organizes.cshtml",
+      "kind": "verbatim",
+      "originBytes": 2304,
+      "originSha256": "3305e54f089581894f3d819d496e11d3ce6f310dfd27c4093bfc1b1bfdc9430f",
+      "snapshotBytes": 2304,
+      "snapshotSha256": "3305e54f089581894f3d819d496e11d3ce6f310dfd27c4093bfc1b1bfdc9430f"
+    },
+    {
+      "path": "Views/Organize/Details.cshtml",
+      "kind": "verbatim",
+      "originBytes": 6433,
+      "originSha256": "26f135de63590ae10c8920806632e8aef05eb761e89a60f0f0327b42b17a5101",
+      "snapshotBytes": 6433,
+      "snapshotSha256": "26f135de63590ae10c8920806632e8aef05eb761e89a60f0f0327b42b17a5101"
+    },
+    {
+      "path": "Views/Organize/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 8461,
+      "originSha256": "e3e963a5c284b43dad4734501be979b027fedfa8afa41fb57fff54fad81cd680",
+      "snapshotBytes": 8461,
+      "snapshotSha256": "e3e963a5c284b43dad4734501be979b027fedfa8afa41fb57fff54fad81cd680"
+    },
+    {
+      "path": "Views/Organize/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 7457,
+      "originSha256": "11520f395fdb10a6b163175c14814f1ac0ef2fe1c280767eea5049118bea907e",
+      "snapshotBytes": 7457,
+      "snapshotSha256": "11520f395fdb10a6b163175c14814f1ac0ef2fe1c280767eea5049118bea907e"
+    },
+    {
+      "path": "Views/PharmacyDepartment/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 8792,
+      "originSha256": "31262be1c25fd78eb2a90571f5f6d64f3218634b0943211985459009c5889584",
+      "snapshotBytes": 8792,
+      "snapshotSha256": "31262be1c25fd78eb2a90571f5f6d64f3218634b0943211985459009c5889584"
+    },
+    {
+      "path": "Views/PharmacyDepartment/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4405,
+      "originSha256": "b32f7bad2166baa1262d91f610f36da0a8a2af3f11cbf88606e70dacb4c43f17",
+      "snapshotBytes": 4405,
+      "snapshotSha256": "b32f7bad2166baa1262d91f610f36da0a8a2af3f11cbf88606e70dacb4c43f17"
+    },
+    {
+      "path": "Views/PharmacyDepartment/OpenMadicineForm.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4409,
+      "originSha256": "6b6669fac6e7cf4a0c642fe8edfa09c557a4f2d5e9249509012dbf4a3e07ccd4",
+      "snapshotBytes": 4409,
+      "snapshotSha256": "6b6669fac6e7cf4a0c642fe8edfa09c557a4f2d5e9249509012dbf4a3e07ccd4"
+    },
+    {
+      "path": "Views/PharmacyDepartment/OpenMedicineIndex.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4192,
+      "originSha256": "71b42b373fe127652c4693631d4a61959c89ed97bf468fedfec0741344d90d5e",
+      "snapshotBytes": 4192,
+      "snapshotSha256": "71b42b373fe127652c4693631d4a61959c89ed97bf468fedfec0741344d90d5e"
+    },
+    {
+      "path": "Views/PharmacyWindow/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 5072,
+      "originSha256": "92d6bd4b6877f3b130bda2b200c0f4ae1c388b0b60068207b5ff7ffb3cc4362e",
+      "snapshotBytes": 5072,
+      "snapshotSha256": "92d6bd4b6877f3b130bda2b200c0f4ae1c388b0b60068207b5ff7ffb3cc4362e"
+    },
+    {
+      "path": "Views/PharmacyWindow/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4163,
+      "originSha256": "f4792bba461162b10669ead96fcca0cb1468c1c544e1528c42b778068ebc1cb5",
+      "snapshotBytes": 4163,
+      "snapshotSha256": "f4792bba461162b10669ead96fcca0cb1468c1c544e1528c42b778068ebc1cb5"
+    },
+    {
+      "path": "Views/RehabChargeClassification/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4111,
+      "originSha256": "cf8ebf4793c1777cece63e5d68ba86b71a606f594516b1c01b4c91ba8fd85f05",
+      "snapshotBytes": 4111,
+      "snapshotSha256": "cf8ebf4793c1777cece63e5d68ba86b71a606f594516b1c01b4c91ba8fd85f05"
+    },
+    {
+      "path": "Views/RehabChargeClassification/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4338,
+      "originSha256": "c33bbbc03113413a3c7ffec03ec517b850aa6d7dd97cc0cd1430cc4f3686f4e4",
+      "snapshotBytes": 4338,
+      "snapshotSha256": "c33bbbc03113413a3c7ffec03ec517b850aa6d7dd97cc0cd1430cc4f3686f4e4"
+    },
+    {
+      "path": "Views/RehabChargeItem/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 5037,
+      "originSha256": "204f497c19a1a59e6deb8916257632457550c3a01b1f7482b3b6afa42f553863",
+      "snapshotBytes": 5037,
+      "snapshotSha256": "204f497c19a1a59e6deb8916257632457550c3a01b1f7482b3b6afa42f553863"
+    },
+    {
+      "path": "Views/RehabChargeItem/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4809,
+      "originSha256": "f79f525e087ac3e3e0c441cddbb16b6911669894a9c382c2484271eb66b8c2d8",
+      "snapshotBytes": 4809,
+      "snapshotSha256": "f79f525e087ac3e3e0c441cddbb16b6911669894a9c382c2484271eb66b8c2d8"
+    },
+    {
+      "path": "Views/RehabChargeItemComparison/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 6778,
+      "originSha256": "9067ad6ad4ee9f60d0e09f807477bb06dbe867b29a289c3ccb87710ee6d2ee94",
+      "snapshotBytes": 6778,
+      "snapshotSha256": "9067ad6ad4ee9f60d0e09f807477bb06dbe867b29a289c3ccb87710ee6d2ee94"
+    },
+    {
+      "path": "Views/RehabChargeItemComparison/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4441,
+      "originSha256": "24ea5e1a2f8f05261f9aff3fbded49b093e38560279276564307f41862ecad35",
+      "snapshotBytes": 4441,
+      "snapshotSha256": "24ea5e1a2f8f05261f9aff3fbded49b093e38560279276564307f41862ecad35"
+    },
+    {
+      "path": "Views/ReportManagement/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 5784,
+      "originSha256": "ae04a8a74b0c288a84c64d98d1d2bd36052570843e520d7a50c7ed3842bfea21",
+      "snapshotBytes": 5784,
+      "snapshotSha256": "ae04a8a74b0c288a84c64d98d1d2bd36052570843e520d7a50c7ed3842bfea21"
+    },
+    {
+      "path": "Views/ReportManagement/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 17009,
+      "originSha256": "f82dc5a9284400afd20a4a29dd13f74ce5ebfe2227f93cfc8b5a3b69c188c649",
+      "snapshotBytes": 17009,
+      "snapshotSha256": "f82dc5a9284400afd20a4a29dd13f74ce5ebfe2227f93cfc8b5a3b69c188c649"
+    },
+    {
+      "path": "Views/ReportManagement/MianForm.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4887,
+      "originSha256": "ff1c9baaa1bdfb084fcaca7b2ac66cc4cecf43b33112aeb6713e84f1d117d26d",
+      "snapshotBytes": 4887,
+      "snapshotSha256": "ff1c9baaa1bdfb084fcaca7b2ac66cc4cecf43b33112aeb6713e84f1d117d26d"
+    },
+    {
+      "path": "Views/Role/Details.cshtml",
+      "kind": "verbatim",
+      "originBytes": 5490,
+      "originSha256": "14b07d961926c2701dc1a2be4aee2412b630bd97739699c53a37637066c53694",
+      "snapshotBytes": 5490,
+      "snapshotSha256": "14b07d961926c2701dc1a2be4aee2412b630bd97739699c53a37637066c53694"
+    },
+    {
+      "path": "Views/Role/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 7729,
+      "originSha256": "f08b1d47ca27ff73bb167d156e2ba9784a8b70be236affe87e6ba243d4486dfc",
+      "snapshotBytes": 7729,
+      "snapshotSha256": "f08b1d47ca27ff73bb167d156e2ba9784a8b70be236affe87e6ba243d4486dfc"
+    },
+    {
+      "path": "Views/Role/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 6595,
+      "originSha256": "b3c066b4180d072b23ac1aba740522fccf5dcb12d02816667e1a84e2e12daf2b",
+      "snapshotBytes": 6595,
+      "snapshotSha256": "b3c066b4180d072b23ac1aba740522fccf5dcb12d02816667e1a84e2e12daf2b"
+    },
+    {
+      "path": "Views/Role/Users.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4871,
+      "originSha256": "c037e2f9b57ec9b61719a03ab01ffa587413e80c7dc6e7abd8d2704868d5e51c",
+      "snapshotBytes": 4871,
+      "snapshotSha256": "c037e2f9b57ec9b61719a03ab01ffa587413e80c7dc6e7abd8d2704868d5e51c"
+    },
+    {
+      "path": "Views/Shared/Error.cshtml",
+      "kind": "verbatim",
+      "originBytes": 2271,
+      "originSha256": "4708f095aa5d04b7ca7644aa2f8a8ee85fc459c15f01103c833caa8b564188b2",
+      "snapshotBytes": 2271,
+      "snapshotSha256": "4708f095aa5d04b7ca7644aa2f8a8ee85fc459c15f01103c833caa8b564188b2"
+    },
+    {
+      "path": "Views/Shared/_BottomButtonsView.cshtml",
+      "kind": "verbatim",
+      "originBytes": 849,
+      "originSha256": "e36e218be4cb9a4715a4fa7bff6cc294e720c79bc2963b9cf3004db57fe4eea2",
+      "snapshotBytes": 849,
+      "snapshotSha256": "e36e218be4cb9a4715a4fa7bff6cc294e720c79bc2963b9cf3004db57fe4eea2"
+    },
+    {
+      "path": "Views/Shared/_Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 3597,
+      "originSha256": "e1274811e9b9cee92b8a3cfdd6a4566234f3d8b615d7688ee4dbfec8eb361195",
+      "snapshotBytes": 3597,
+      "snapshotSha256": "e1274811e9b9cee92b8a3cfdd6a4566234f3d8b615d7688ee4dbfec8eb361195"
+    },
+    {
+      "path": "Views/Shared/_Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 3171,
+      "originSha256": "82501580c8013649aa8d210a92b35023cc37559baa8fdb499d95bef33dd82e49",
+      "snapshotBytes": 3171,
+      "snapshotSha256": "82501580c8013649aa8d210a92b35023cc37559baa8fdb499d95bef33dd82e49"
+    },
+    {
+      "path": "Views/Shared/_Layout.cshtml",
+      "kind": "verbatim",
+      "originBytes": 1544,
+      "originSha256": "51e6f29f8a8812e3a9cea468eb7f88d15da41be898283c119169a3ecc994164d",
+      "snapshotBytes": 1544,
+      "snapshotSha256": "51e6f29f8a8812e3a9cea468eb7f88d15da41be898283c119169a3ecc994164d"
+    },
+    {
+      "path": "Views/Shared/_LayoutIndex.cshtml",
+      "kind": "verbatim",
+      "originBytes": 2195,
+      "originSha256": "721daa3c7e0a823a0ec7699559b5313dee0a3dc538057537a0afec720f91ab17",
+      "snapshotBytes": 2195,
+      "snapshotSha256": "721daa3c7e0a823a0ec7699559b5313dee0a3dc538057537a0afec720f91ab17"
+    },
+    {
+      "path": "Views/Shared/_MiddleButtonsView.cshtml",
+      "kind": "verbatim",
+      "originBytes": 828,
+      "originSha256": "b1c8780625d073161014aae037ad035b47a5bc05104525ab25f7fd45e834e322",
+      "snapshotBytes": 828,
+      "snapshotSha256": "b1c8780625d073161014aae037ad035b47a5bc05104525ab25f7fd45e834e322"
+    },
+    {
+      "path": "Views/Shared/_OrganizeIdDDLToolbarSearchView.cshtml",
+      "kind": "verbatim",
+      "originBytes": 836,
+      "originSha256": "d765490d793c00bbef6913ea18b649ba1140df39da4dfbede746995c6c7f069d",
+      "snapshotBytes": 836,
+      "snapshotSha256": "d765490d793c00bbef6913ea18b649ba1140df39da4dfbede746995c6c7f069d"
+    },
+    {
+      "path": "Views/Shared/_YibaoCommonView.cshtml",
+      "kind": "verbatim",
+      "originBytes": 530,
+      "originSha256": "9dc89818fe7ee3c868d7050bb798e3e214a46c5d2482bf145ec553534aa40521",
+      "snapshotBytes": 530,
+      "snapshotSha256": "9dc89818fe7ee3c868d7050bb798e3e214a46c5d2482bf145ec553534aa40521"
+    },
+    {
+      "path": "Views/Shared/_crossDomain.cshtml",
+      "kind": "verbatim",
+      "originBytes": 80,
+      "originSha256": "a56efc808bd5a27c5f0d724499a8df7c4ba8a4375ce3f375c4dbb23cdfbfc5e1",
+      "snapshotBytes": 80,
+      "snapshotSha256": "a56efc808bd5a27c5f0d724499a8df7c4ba8a4375ce3f375c4dbb23cdfbfc5e1"
+    },
+    {
+      "path": "Views/Staff/ConsultInfo.cshtml",
+      "kind": "verbatim",
+      "originBytes": 1148,
+      "originSha256": "c4c46c20f0c72d3e8d3b1296556edc1d2e87230e6242e0fa6a7c279fe7824dd9",
+      "snapshotBytes": 1148,
+      "snapshotSha256": "c4c46c20f0c72d3e8d3b1296556edc1d2e87230e6242e0fa6a7c279fe7824dd9"
+    },
+    {
+      "path": "Views/Staff/Details.cshtml",
+      "kind": "verbatim",
+      "originBytes": 7677,
+      "originSha256": "254b85938cea9ee4010d43fb203dce44113bb5a4ad4a089927c293aa4cca0d21",
+      "snapshotBytes": 7677,
+      "snapshotSha256": "254b85938cea9ee4010d43fb203dce44113bb5a4ad4a089927c293aa4cca0d21"
+    },
+    {
+      "path": "Views/Staff/Duties.cshtml",
+      "kind": "verbatim",
+      "originBytes": 992,
+      "originSha256": "93a1095dafc8867fc04422b669916b419c7a96811381b10970e2e77eee3808b5",
+      "snapshotBytes": 992,
+      "snapshotSha256": "93a1095dafc8867fc04422b669916b419c7a96811381b10970e2e77eee3808b5"
+    },
+    {
+      "path": "Views/Staff/ExcelExportChooseColumns.cshtml",
+      "kind": "verbatim",
+      "originBytes": 2037,
+      "originSha256": "a46443d60dd692e7ad776bba4562a45e81a18a4d352e5c0756b8c85741f303cf",
+      "snapshotBytes": 2037,
+      "snapshotSha256": "a46443d60dd692e7ad776bba4562a45e81a18a4d352e5c0756b8c85741f303cf"
+    },
+    {
+      "path": "Views/Staff/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 20545,
+      "originSha256": "d1906f3f4e39bd705007950f41c31c326a801010b0111ba2e7be44ba383ebfb1",
+      "snapshotBytes": 20545,
+      "snapshotSha256": "d1906f3f4e39bd705007950f41c31c326a801010b0111ba2e7be44ba383ebfb1"
+    },
+    {
+      "path": "Views/Staff/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 14378,
+      "originSha256": "1ad28b4205165fb694d45ce41b48f91ea50d7af82e574d2ac5b8168790182108",
+      "snapshotBytes": 14378,
+      "snapshotSha256": "1ad28b4205165fb694d45ce41b48f91ea50d7af82e574d2ac5b8168790182108"
+    },
+    {
+      "path": "Views/Staff/Selector.cshtml",
+      "kind": "verbatim",
+      "originBytes": 2062,
+      "originSha256": "6f280ab09154eee2d14e92691f9ceb2eb6009ff29c387601939ec98896f2c16c",
+      "snapshotBytes": 2062,
+      "snapshotSha256": "6f280ab09154eee2d14e92691f9ceb2eb6009ff29c387601939ec98896f2c16c"
+    },
+    {
+      "path": "Views/Staff/WardInfo.cshtml",
+      "kind": "verbatim",
+      "originBytes": 1083,
+      "originSha256": "0d775cdbd3be395d9964fddb8935d3f1a7a088593972d115510b54395fb7fc1c",
+      "snapshotBytes": 1083,
+      "snapshotSha256": "0d775cdbd3be395d9964fddb8935d3f1a7a088593972d115510b54395fb7fc1c"
+    },
+    {
+      "path": "Views/SysAgriInsuranceChargeCategory/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 5556,
+      "originSha256": "944c15cc4c17b91a770ae6c6b109468f84a5a2a9acd15f0ed4a98c24ad985c12",
+      "snapshotBytes": 5556,
+      "snapshotSha256": "944c15cc4c17b91a770ae6c6b109468f84a5a2a9acd15f0ed4a98c24ad985c12"
+    },
+    {
+      "path": "Views/SysAgriInsuranceChargeCategory/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4900,
+      "originSha256": "1261e72e66f7a564738aa89b196df3c394a46741cca195510b8593ac7cb86e58",
+      "snapshotBytes": 4900,
+      "snapshotSha256": "1261e72e66f7a564738aa89b196df3c394a46741cca195510b8593ac7cb86e58"
+    },
+    {
+      "path": "Views/SysChargeCategoryTypeRelation/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4392,
+      "originSha256": "22014cc824c68d890ae8918da47deecd3032f4f787b6b582d3a5bda20fc512c1",
+      "snapshotBytes": 4392,
+      "snapshotSha256": "22014cc824c68d890ae8918da47deecd3032f4f787b6b582d3a5bda20fc512c1"
+    },
+    {
+      "path": "Views/SysChargeCategoryTypeRelation/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 5245,
+      "originSha256": "9b5a6681d3040ae483728da2ab7dec112a7ab0a620c2f4c1f4a6bf982f3d3472",
+      "snapshotBytes": 5245,
+      "snapshotSha256": "9b5a6681d3040ae483728da2ab7dec112a7ab0a620c2f4c1f4a6bf982f3d3472"
+    },
+    {
+      "path": "Views/SysChargeClassification/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4688,
+      "originSha256": "0b2857fd5b5516c9584d8239dd137b74a66c698fb254cb5c89cbefb9137de402",
+      "snapshotBytes": 4688,
+      "snapshotSha256": "0b2857fd5b5516c9584d8239dd137b74a66c698fb254cb5c89cbefb9137de402"
+    },
+    {
+      "path": "Views/SysChargeClassification/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4664,
+      "originSha256": "a8594e0475eb3bf85a82535525017b0d617e4ad8d0c43f9a62bcb3cea182268a",
+      "snapshotBytes": 4664,
+      "snapshotSha256": "a8594e0475eb3bf85a82535525017b0d617e4ad8d0c43f9a62bcb3cea182268a"
+    },
+    {
+      "path": "Views/SysChargeItem/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 21388,
+      "originSha256": "7138b91c88811e558d261fdd88f51f7d36ea10953114969d280660f3a1616011",
+      "snapshotBytes": 21388,
+      "snapshotSha256": "7138b91c88811e558d261fdd88f51f7d36ea10953114969d280660f3a1616011"
+    },
+    {
+      "path": "Views/SysChargeItem/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 10903,
+      "originSha256": "f57d8498e5f0e56789fa2bfd4196389b56bc74527181b7e8eda10f88e90590ec",
+      "snapshotBytes": 10903,
+      "snapshotSha256": "f57d8498e5f0e56789fa2bfd4196389b56bc74527181b7e8eda10f88e90590ec"
+    },
+    {
+      "path": "Views/SysChargeItem/ybbxblForm.cshtml",
+      "kind": "verbatim",
+      "originBytes": 7394,
+      "originSha256": "6f5ac09ba7477de4f7c1148bf6d0272e380c95a79208b5fc8e450ce95694096d",
+      "snapshotBytes": 7394,
+      "snapshotSha256": "6f5ac09ba7477de4f7c1148bf6d0272e380c95a79208b5fc8e450ce95694096d"
+    },
+    {
+      "path": "Views/SysDiagnosis/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 8030,
+      "originSha256": "fb5ff0d2028e291b19689ed3535df2b9faa4c8fbf10d31601b24d2963126f215",
+      "snapshotBytes": 8030,
+      "snapshotSha256": "fb5ff0d2028e291b19689ed3535df2b9faa4c8fbf10d31601b24d2963126f215"
+    },
+    {
+      "path": "Views/SysDiagnosis/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 5635,
+      "originSha256": "fbf5f0d84c31889eb037074280ca91addc28c56bbf33c3fd99ba9f4305ac2d06",
+      "snapshotBytes": 5635,
+      "snapshotSha256": "fbf5f0d84c31889eb037074280ca91addc28c56bbf33c3fd99ba9f4305ac2d06"
+    },
+    {
+      "path": "Views/SysDiagnosis/Surgery.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4126,
+      "originSha256": "f1f72fb1740f71f2f0d6739d165bf03c226e126572777a8b4e3915d8c33663a6",
+      "snapshotBytes": 4126,
+      "snapshotSha256": "f1f72fb1740f71f2f0d6739d165bf03c226e126572777a8b4e3915d8c33663a6"
+    },
+    {
+      "path": "Views/SysDiagnosis/SurgeryFrom.cshtml",
+      "kind": "verbatim",
+      "originBytes": 3968,
+      "originSha256": "ea627702194654afd46aacfd897268b398eb3d571120e57bae033de216ebcdcc",
+      "snapshotBytes": 3968,
+      "snapshotSha256": "ea627702194654afd46aacfd897268b398eb3d571120e57bae033de216ebcdcc"
+    },
+    {
+      "path": "Views/SysMedicalOrderFrequency/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 6956,
+      "originSha256": "1a69007457174e7790df70623ab63dc0694879a0c565abb06fd1b2a5b398e6a2",
+      "snapshotBytes": 6956,
+      "snapshotSha256": "1a69007457174e7790df70623ab63dc0694879a0c565abb06fd1b2a5b398e6a2"
+    },
+    {
+      "path": "Views/SysMedicalOrderFrequency/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 6075,
+      "originSha256": "7482517be5a63e2d1acc811f36e38b52922185d488a2e53564a68ca9c052eac5",
+      "snapshotBytes": 6075,
+      "snapshotSha256": "7482517be5a63e2d1acc811f36e38b52922185d488a2e53564a68ca9c052eac5"
+    },
+    {
+      "path": "Views/SysMedicalRecordChargeCategory/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4835,
+      "originSha256": "4922f18fb2ec9b230ffb3ab79db497f15f8d409f0d04ab50258f90cc796593a0",
+      "snapshotBytes": 4835,
+      "snapshotSha256": "4922f18fb2ec9b230ffb3ab79db497f15f8d409f0d04ab50258f90cc796593a0"
+    },
+    {
+      "path": "Views/SysMedicalRecordChargeCategory/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4239,
+      "originSha256": "ff7f68358c109bb060546ec7f859e58861c367a533111827126c02533d1b3e4a",
+      "snapshotBytes": 4239,
+      "snapshotSha256": "ff7f68358c109bb060546ec7f859e58861c367a533111827126c02533d1b3e4a"
+    },
+    {
+      "path": "Views/SysMedicine/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 12007,
+      "originSha256": "91b2757087a687e7f844b47b5680e949c84a40121078f49551ed8298ed01b5ce",
+      "snapshotBytes": 12007,
+      "snapshotSha256": "91b2757087a687e7f844b47b5680e949c84a40121078f49551ed8298ed01b5ce"
+    },
+    {
+      "path": "Views/SysMedicine/SysMedicineAdd.cshtml",
+      "kind": "verbatim",
+      "originBytes": 63820,
+      "originSha256": "2da23edd684850317ded388749f9ba9fa04e49a063d5d329b9b897903a100f76",
+      "snapshotBytes": 63820,
+      "snapshotSha256": "2da23edd684850317ded388749f9ba9fa04e49a063d5d329b9b897903a100f76"
+    },
+    {
+      "path": "Views/SysMedicineAuthority/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 8176,
+      "originSha256": "1fb18490e8ba04c72a72a5255b1976b41e27e0eb5fd445ce3cb5a921e0ac9f15",
+      "snapshotBytes": 8176,
+      "snapshotSha256": "1fb18490e8ba04c72a72a5255b1976b41e27e0eb5fd445ce3cb5a921e0ac9f15"
+    },
+    {
+      "path": "Views/SysMedicineAuthority/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4166,
+      "originSha256": "7cd41e14e9533b38459ceb1c3be68b5dbca077900f77cf1a1511e8bfd84d08da",
+      "snapshotBytes": 4166,
+      "snapshotSha256": "7cd41e14e9533b38459ceb1c3be68b5dbca077900f77cf1a1511e8bfd84d08da"
+    },
+    {
+      "path": "Views/SysMedicineAuthorityRelation/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 2361,
+      "originSha256": "d17fd949f716b65a29fa2c6de88eb1c4fbcfd641e8b0b7b149055acc5383348f",
+      "snapshotBytes": 2361,
+      "snapshotSha256": "d17fd949f716b65a29fa2c6de88eb1c4fbcfd641e8b0b7b149055acc5383348f"
+    },
+    {
+      "path": "Views/SysMedicineAuthorityRelation/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 7450,
+      "originSha256": "7bf633ff0dcc8b40eb39b46a1f6ceea3cac976576eef7ed3e00e095e33c90275",
+      "snapshotBytes": 7450,
+      "snapshotSha256": "7bf633ff0dcc8b40eb39b46a1f6ceea3cac976576eef7ed3e00e095e33c90275"
+    },
+    {
+      "path": "Views/SysMedicineClassification/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 3041,
+      "originSha256": "e6ad4b34d78f813d7cfc04808ac030838653fbe8c9a18709f6770fa7288787e2",
+      "snapshotBytes": 3041,
+      "snapshotSha256": "e6ad4b34d78f813d7cfc04808ac030838653fbe8c9a18709f6770fa7288787e2"
+    },
+    {
+      "path": "Views/SysMedicineElectronicPrescription/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 6605,
+      "originSha256": "4c2608b361ff9fca9a21ed8c51cfa86a442106d8488de548b1c5d6a25c2b56da",
+      "snapshotBytes": 6605,
+      "snapshotSha256": "4c2608b361ff9fca9a21ed8c51cfa86a442106d8488de548b1c5d6a25c2b56da"
+    },
+    {
+      "path": "Views/SysMedicineFormulation/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 2983,
+      "originSha256": "006431368b712a0f90923a0126dbdf4cd2ba2b90d0b5ee12e8bfed4a575ce911",
+      "snapshotBytes": 2983,
+      "snapshotSha256": "006431368b712a0f90923a0126dbdf4cd2ba2b90d0b5ee12e8bfed4a575ce911"
+    },
+    {
+      "path": "Views/SysMedicineUnit/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 2684,
+      "originSha256": "2bcf89786592d8e79638b374c36c279841b5b38adca4b2497e4737ff7bfda9e9",
+      "snapshotBytes": 2684,
+      "snapshotSha256": "2bcf89786592d8e79638b374c36c279841b5b38adca4b2497e4737ff7bfda9e9"
+    },
+    {
+      "path": "Views/SysMedicineUsage/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 3691,
+      "originSha256": "2dce7f5adea28ea70ea65aae3b5088c86b26069c6ef1ce73170bca6f9d9e75e5",
+      "snapshotBytes": 3691,
+      "snapshotSha256": "2dce7f5adea28ea70ea65aae3b5088c86b26069c6ef1ce73170bca6f9d9e75e5"
+    },
+    {
+      "path": "Views/SysNation/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 2912,
+      "originSha256": "cd9084712e54ba7833f2adfca529a5ee2f9e0f1fd877a81dfc9082cdd882a780",
+      "snapshotBytes": 2912,
+      "snapshotSha256": "cd9084712e54ba7833f2adfca529a5ee2f9e0f1fd877a81dfc9082cdd882a780"
+    },
+    {
+      "path": "Views/SysNationality/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 2917,
+      "originSha256": "c03a8a449dc6f1039b0d31e25d79d4a80781cc67e395fce0e3015d2d6c5d441b",
+      "snapshotBytes": 2917,
+      "snapshotSha256": "c03a8a449dc6f1039b0d31e25d79d4a80781cc67e395fce0e3015d2d6c5d441b"
+    },
+    {
+      "path": "Views/SysTCMSyndrome/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 5223,
+      "originSha256": "334684a7f23ca82b638834c51ab53310c860d1fdb604ba50da703454b2f57691",
+      "snapshotBytes": 5223,
+      "snapshotSha256": "334684a7f23ca82b638834c51ab53310c860d1fdb604ba50da703454b2f57691"
+    },
+    {
+      "path": "Views/SysTCMSyndrome/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4956,
+      "originSha256": "8c514315c3796b601e453f1dfd9ce564cdaf0ab7d8851359b015dcea00894c62",
+      "snapshotBytes": 4956,
+      "snapshotSha256": "8c514315c3796b601e453f1dfd9ce564cdaf0ab7d8851359b015dcea00894c62"
+    },
+    {
+      "path": "Views/SysWardBed/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 9592,
+      "originSha256": "7ba9c229ec9913062910e405ca7003be32a033b4974f161c3d4d18ce97166228",
+      "snapshotBytes": 9592,
+      "snapshotSha256": "7ba9c229ec9913062910e405ca7003be32a033b4974f161c3d4d18ce97166228"
+    },
+    {
+      "path": "Views/SysWardBed/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 5251,
+      "originSha256": "9321d47aa2021eb1df2d4ff3408dbf4b900b7e6d20bf143ae446fce046247075",
+      "snapshotBytes": 5251,
+      "snapshotSha256": "9321d47aa2021eb1df2d4ff3408dbf4b900b7e6d20bf143ae446fce046247075"
+    },
+    {
+      "path": "Views/SysWardRoom/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 6950,
+      "originSha256": "e153f6ca6fc17f128c82696b3364be172577f794356a6937c24228d32368cd55",
+      "snapshotBytes": 6950,
+      "snapshotSha256": "e153f6ca6fc17f128c82696b3364be172577f794356a6937c24228d32368cd55"
+    },
+    {
+      "path": "Views/SysWardRoom/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4568,
+      "originSha256": "cda51f73c1d1ecf8d670b3b0af63bd237791a07cac7510bc3f04b094af7877fb",
+      "snapshotBytes": 4568,
+      "snapshotSha256": "cda51f73c1d1ecf8d670b3b0af63bd237791a07cac7510bc3f04b094af7877fb"
+    },
+    {
+      "path": "Views/User/CorrelationPharmacy.cshtml",
+      "kind": "verbatim",
+      "originBytes": 1382,
+      "originSha256": "ce5cf93db00014ee863b414ede37519adc569d7d28e06dbb79a91c9202b0ad4c",
+      "snapshotBytes": 1382,
+      "snapshotSha256": "ce5cf93db00014ee863b414ede37519adc569d7d28e06dbb79a91c9202b0ad4c"
+    },
+    {
+      "path": "Views/User/Details.cshtml",
+      "kind": "verbatim",
+      "originBytes": 2227,
+      "originSha256": "c525710c9d736fdf726859d9298d7bbfc8ae13fe9cf1de198b51a2b13262220f",
+      "snapshotBytes": 2227,
+      "snapshotSha256": "c525710c9d736fdf726859d9298d7bbfc8ae13fe9cf1de198b51a2b13262220f"
+    },
+    {
+      "path": "Views/User/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4682,
+      "originSha256": "ff18297df2381f77b2b149ba7ec5543a721514bf5c41559ca7135839bb5cbe14",
+      "snapshotBytes": 4682,
+      "snapshotSha256": "ff18297df2381f77b2b149ba7ec5543a721514bf5c41559ca7135839bb5cbe14"
+    },
+    {
+      "path": "Views/User/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 11529,
+      "originSha256": "89433a819ee16a9fd858b178a0aeb1ba8a3401c92227f399c927f5cfe354d09d",
+      "snapshotBytes": 11529,
+      "snapshotSha256": "89433a819ee16a9fd858b178a0aeb1ba8a3401c92227f399c927f5cfe354d09d"
+    },
+    {
+      "path": "Views/User/PersonalInfo.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4098,
+      "originSha256": "6ee16f0b817072bad9eeb09b30aa8181514c958a43bd4369237c28a77026bbda",
+      "snapshotBytes": 4098,
+      "snapshotSha256": "6ee16f0b817072bad9eeb09b30aa8181514c958a43bd4369237c28a77026bbda"
+    },
+    {
+      "path": "Views/User/RevisePassword.cshtml",
+      "kind": "verbatim",
+      "originBytes": 2945,
+      "originSha256": "9597a3c2dcfb5a10da1c1009409ca0a7fb26da269a1a921401a6948ed70a3b84",
+      "snapshotBytes": 2945,
+      "snapshotSha256": "9597a3c2dcfb5a10da1c1009409ca0a7fb26da269a1a921401a6948ed70a3b84"
+    },
+    {
+      "path": "Views/User/Roles.cshtml",
+      "kind": "verbatim",
+      "originBytes": 1037,
+      "originSha256": "986c9a2330e5d762018e4e6eff7668484301cabaeeb8075db42cb4e451326fe7",
+      "snapshotBytes": 1037,
+      "snapshotSha256": "986c9a2330e5d762018e4e6eff7668484301cabaeeb8075db42cb4e451326fe7"
+    },
+    {
+      "path": "Views/User/Selector.cshtml",
+      "kind": "verbatim",
+      "originBytes": 2191,
+      "originSha256": "c2e3154efcdbcca03577cc1e0f5eb9eb10c696f1b8f90cb0a5e1890f25a1f182",
+      "snapshotBytes": 2191,
+      "snapshotSha256": "c2e3154efcdbcca03577cc1e0f5eb9eb10c696f1b8f90cb0a5e1890f25a1f182"
+    },
+    {
+      "path": "Views/Ward/Form.cshtml",
+      "kind": "verbatim",
+      "originBytes": 8576,
+      "originSha256": "cf086a08b2fccc6bd2c695f1af93379c99f32e4636cbb6ced4e2fe0cf4906b91",
+      "snapshotBytes": 8576,
+      "snapshotSha256": "cf086a08b2fccc6bd2c695f1af93379c99f32e4636cbb6ced4e2fe0cf4906b91"
+    },
+    {
+      "path": "Views/Ward/Index.cshtml",
+      "kind": "verbatim",
+      "originBytes": 4657,
+      "originSha256": "98956be4295be7b4c3f5035d05ab2ee45bfc9172e54e17c451569c0f6a8703ed",
+      "snapshotBytes": 4657,
+      "snapshotSha256": "98956be4295be7b4c3f5035d05ab2ee45bfc9172e54e17c451569c0f6a8703ed"
+    },
+    {
+      "path": "Views/_ViewImports.cshtml",
+      "kind": "verbatim",
+      "originBytes": 233,
+      "originSha256": "a174900d47de38c86c23fe32700c0494b2779da4e49c22f71edd627d691e9930",
+      "snapshotBytes": 233,
+      "snapshotSha256": "a174900d47de38c86c23fe32700c0494b2779da4e49c22f71edd627d691e9930"
+    },
+    {
+      "path": "Views/_ViewStart.cshtml",
+      "kind": "verbatim",
+      "originBytes": 23,
+      "originSha256": "bf8b905f948cf58260133ae2c9260fc4865c7f742f6c8389079dcafc1a41e0ea",
+      "snapshotBytes": 23,
+      "snapshotSha256": "bf8b905f948cf58260133ae2c9260fc4865c7f742f6c8389079dcafc1a41e0ea"
+    },
+    {
+      "path": "appsettings.json",
+      "kind": "redacted-structure",
+      "originBytes": 2683,
+      "originSha256": "9ed2e1e151d025ce37b85f23a4234025516e34b90a92264a7ab32e384d0f2326",
+      "snapshotBytes": 2120,
+      "snapshotSha256": "ece35065f012f4f635dc671b4430600d50e9b0ef7616a185858c82b40d6e70a1"
+    },
+    {
+      "path": "wwwroot/Content/css/login.css",
+      "kind": "verbatim",
+      "originBytes": 5115,
+      "originSha256": "7ac50b07b1d714a3071a1fb9ded3f2451b861b1466362ce9c5962b2bf5ed2389",
+      "snapshotBytes": 5115,
+      "snapshotSha256": "7ac50b07b1d714a3071a1fb9ded3f2451b861b1466362ce9c5962b2bf5ed2389"
+    },
+    {
+      "path": "wwwroot/Content/img/002.png",
+      "kind": "binary-placeholder",
+      "originBytes": 3416,
+      "originSha256": "3cfb027c0ee88f429b3ac78a0a66b48530015d414377d00fc279731a5afcfea1",
+      "snapshotBytes": 0,
+      "snapshotSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "wwwroot/Content/img/LOGO_login.png",
+      "kind": "binary-placeholder",
+      "originBytes": 1915,
+      "originSha256": "eb9256f39b8ef8f7b2515f5f1f33d19f207958c5261db0f7cbaee6288eb59bfe",
+      "snapshotBytes": 0,
+      "snapshotSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "wwwroot/Content/img/NewTouch.png",
+      "kind": "binary-placeholder",
+      "originBytes": 5082,
+      "originSha256": "94f8cf8f1e887102c9ab20144c13652ed3070655b3fd79a8a7a72c225e40faa3",
+      "snapshotBytes": 0,
+      "snapshotSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "wwwroot/Content/img/ajax-loader.gif",
+      "kind": "binary-placeholder",
+      "originBytes": 5793,
+      "originSha256": "07236f6814a40623bab43f2043860c97678bc7deedbf06feff92f0d6e6673bf5",
+      "snapshotBytes": 0,
+      "snapshotSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "wwwroot/Content/img/alipay.jpg",
+      "kind": "binary-placeholder",
+      "originBytes": 2229,
+      "originSha256": "c4fb96bf0abfcdee873e7ce16ca3c2196391b092277d85bad3057fa69d35cdf9",
+      "snapshotBytes": 0,
+      "snapshotSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "wwwroot/Content/img/bj-01.jpg",
+      "kind": "binary-placeholder",
+      "originBytes": 95583,
+      "originSha256": "881fb6be9eee10d37bd947a1c383d8bb8a84a02bcce91299c62e3f5505e1393e",
+      "snapshotBytes": 0,
+      "snapshotSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "wwwroot/Content/img/button_pm_close.png",
+      "kind": "binary-placeholder",
+      "originBytes": 166,
+      "originSha256": "407d7690752fdc8eceee83cfa6eb23ae21cbf5717ebf742c8dcd1648bd0c846b",
+      "snapshotBytes": 0,
+      "snapshotSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "wwwroot/Content/img/cy-reward-title-bg.jpg",
+      "kind": "binary-placeholder",
+      "originBytes": 3504,
+      "originSha256": "8d48a6eb03b623085fd97978c04e3b87a1f9bf2ae6a5d2c6fa3d4dbfbe58d252",
+      "snapshotBytes": 0,
+      "snapshotSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "wwwroot/Content/img/loading.gif",
+      "kind": "binary-placeholder",
+      "originBytes": 8069,
+      "originSha256": "f7fa0014ef4dd23a286d58182e12824593a6622a97e80604711c2a32bfe30ace",
+      "snapshotBytes": 0,
+      "snapshotSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "wwwroot/Content/img/login-icon.png",
+      "kind": "binary-placeholder",
+      "originBytes": 7548,
+      "originSha256": "b0391e0982c673e2cac69fb83525891cfcf980887c359a4b7ab0ade3e8423d2e",
+      "snapshotBytes": 0,
+      "snapshotSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "wwwroot/Content/img/login-submit.png",
+      "kind": "binary-placeholder",
+      "originBytes": 2635,
+      "originSha256": "9e0360d6fef003617a720e24cd4857f591676690726b68aca2c0f1e2a4c32534",
+      "snapshotBytes": 0,
+      "snapshotSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "wwwroot/Content/img/login_failed.png",
+      "kind": "binary-placeholder",
+      "originBytes": 14839,
+      "originSha256": "a480d1a4148da46b6e10e823276b7c67c0b5a5a376581951a61d399f2ff1e373",
+      "snapshotBytes": 0,
+      "snapshotSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "wwwroot/Content/img/logo.png",
+      "kind": "binary-placeholder",
+      "originBytes": 3907,
+      "originSha256": "66278279de1855987cb80835312f5355c40215439b45067874639bfd175f56db",
+      "snapshotBytes": 0,
+      "snapshotSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "wwwroot/Content/img/logo1.png",
+      "kind": "binary-placeholder",
+      "originBytes": 4467,
+      "originSha256": "d0bbb0343c906676552d5b12bf93d0b7b0c226c7c7c539ba8cd15e46e6a199c0",
+      "snapshotBytes": 0,
+      "snapshotSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "wwwroot/Content/img/man.png",
+      "kind": "binary-placeholder",
+      "originBytes": 1122,
+      "originSha256": "422e46d0d0571d7e3c086453d128bdcd1878fb2a3dacd12b20853d17e3601f73",
+      "snapshotBytes": 0,
+      "snapshotSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "wwwroot/Content/img/radio1.jpg",
+      "kind": "binary-placeholder",
+      "originBytes": 1449,
+      "originSha256": "d69d1cb58b5905fedd414ca6cbeddf6f96b2f6d5fc3575fa02e17b9eedd11e26",
+      "snapshotBytes": 0,
+      "snapshotSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "wwwroot/Content/img/radio2.jpg",
+      "kind": "binary-placeholder",
+      "originBytes": 1411,
+      "originSha256": "fe8429ad9dc796c0ee946ce4ae5443a74ae7dd88aa7033e193e78784434ea800",
+      "snapshotBytes": 0,
+      "snapshotSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "wwwroot/Content/img/wechat.jpg",
+      "kind": "binary-placeholder",
+      "originBytes": 2599,
+      "originSha256": "a8a80d48e0ac7025edeaa10832fd53d427a07413e692026cffaea46dc0c8483b",
+      "snapshotBytes": 0,
+      "snapshotSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "wwwroot/Content/img/yaoshi.png",
+      "kind": "binary-placeholder",
+      "originBytes": 1059,
+      "originSha256": "9df9b2cc00ca5828e00305b9191c77e8ba82b20cf1bd2f5fd511ace9aeef27e2",
+      "snapshotBytes": 0,
+      "snapshotSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "wwwroot/Content/js/StockTicker.js",
+      "kind": "verbatim",
+      "originBytes": 1784,
+      "originSha256": "90d050cf39eabb1447982ccfbe08f310a693a86e8c82142f203d8f19ed909b6b",
+      "snapshotBytes": 1784,
+      "snapshotSha256": "90d050cf39eabb1447982ccfbe08f310a693a86e8c82142f203d8f19ed909b6b"
+    },
+    {
+      "path": "wwwroot/Content/js/catalogl.js",
+      "kind": "verbatim",
+      "originBytes": 38332,
+      "originSha256": "5829d039ea63bc88e91150524bce07657cfee27ae8c62819897cb5e81912cf59",
+      "snapshotBytes": 38332,
+      "snapshotSha256": "5829d039ea63bc88e91150524bce07657cfee27ae8c62819897cb5e81912cf59"
+    },
+    {
+      "path": "wwwroot/Content/js/framework-clientdata.js",
+      "kind": "verbatim",
+      "originBytes": 735,
+      "originSha256": "017bc7e036a4d85d9c3cd549fce4d80fe1a2004f964a7f4e6ff718c3367676e4",
+      "snapshotBytes": 735,
+      "snapshotSha256": "017bc7e036a4d85d9c3cd549fce4d80fe1a2004f964a7f4e6ff718c3367676e4"
+    },
+    {
+      "path": "wwwroot/Content/js/guianyibao.common.js",
+      "kind": "verbatim",
+      "originBytes": 4656,
+      "originSha256": "91e191b1e2f4920acc72391244ff181a9760a8acabceb7a3bdc610acf266f0e9",
+      "snapshotBytes": 4656,
+      "snapshotSha256": "91e191b1e2f4920acc72391244ff181a9760a8acabceb7a3bdc610acf266f0e9"
+    },
+    {
+      "path": "wwwroot/Content/js/guianyibaoBase.common.js",
+      "kind": "verbatim",
+      "originBytes": 316,
+      "originSha256": "88fb298b911069333f4ae7fbfdb033d8faa01443e5e5ac34328abf2c57ecf136",
+      "snapshotBytes": 316,
+      "snapshotSha256": "88fb298b911069333f4ae7fbfdb033d8faa01443e5e5ac34328abf2c57ecf136"
+    },
+    {
+      "path": "wwwroot/Content/js/index.js",
+      "kind": "verbatim",
+      "originBytes": 0,
+      "originSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "snapshotBytes": 0,
+      "snapshotSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "wwwroot/Content/js/indextab.js",
+      "kind": "verbatim",
+      "originBytes": 14759,
+      "originSha256": "e31f3d1e8cc5852d56bb53e2c44f030c7fd54e4b73445233c237455e4e201db4",
+      "snapshotBytes": 14759,
+      "snapshotSha256": "e31f3d1e8cc5852d56bb53e2c44f030c7fd54e4b73445233c237455e4e201db4"
+    },
+    {
+      "path": "wwwroot/Content/js/jquery-1.6.4.min.js",
+      "kind": "verbatim",
+      "originBytes": 91669,
+      "originSha256": "951d6bae39eb172f57a88bd686f7a921cf060fd21f59648f0d20b6a8f98fc5a5",
+      "snapshotBytes": 91669,
+      "snapshotSha256": "951d6bae39eb172f57a88bd686f7a921cf060fd21f59648f0d20b6a8f98fc5a5"
+    },
+    {
+      "path": "wwwroot/Content/js/jquery.signalR-2.4.3.js",
+      "kind": "verbatim",
+      "originBytes": 136772,
+      "originSha256": "d859e2feab829218694fff31da4eb31c9fba6903a46630da56e3f8cc4dc1b80a",
+      "snapshotBytes": 136772,
+      "snapshotSha256": "d859e2feab829218694fff31da4eb31c9fba6903a46630da56e3f8cc4dc1b80a"
+    },
+    {
+      "path": "wwwroot/Content/js/jquery.signalR-2.4.3.min.js",
+      "kind": "verbatim",
+      "originBytes": 40843,
+      "originSha256": "485a2413c5d08cfc41644a4cd8a9cf9ab7268c48711cb7739dd5f37c992221ba",
+      "snapshotBytes": 40843,
+      "snapshotSha256": "485a2413c5d08cfc41644a4cd8a9cf9ab7268c48711cb7739dd5f37c992221ba"
+    },
+    {
+      "path": "wwwroot/Content/js/medicine.js",
+      "kind": "verbatim",
+      "originBytes": 1737,
+      "originSha256": "bde587ad8502ff8f7406be508161141f0d47e1f4e0693b430d30adeb1b27a091",
+      "snapshotBytes": 1737,
+      "snapshotSha256": "bde587ad8502ff8f7406be508161141f0d47e1f4e0693b430d30adeb1b27a091"
+    },
+    {
+      "path": "wwwroot/Content/js/newtouch-clientdata.js",
+      "kind": "verbatim",
+      "originBytes": 1866,
+      "originSha256": "a096419536464f2c09bcdeeb4a4568b88926be4d82415f0596981addd65d20c3",
+      "snapshotBytes": 1866,
+      "snapshotSha256": "a096419536464f2c09bcdeeb4a4568b88926be4d82415f0596981addd65d20c3"
+    },
+    {
+      "path": "wwwroot/css/redesign-portal.css",
+      "kind": "verbatim",
+      "originBytes": 54614,
+      "originSha256": "92ddcff690aa15c9563896779782702fa5ff721e0f065304e2b82417a91216bd",
+      "snapshotBytes": 54614,
+      "snapshotSha256": "92ddcff690aa15c9563896779782702fa5ff721e0f065304e2b82417a91216bd"
+    },
+    {
+      "path": "wwwroot/css/redesign-tokens.css",
+      "kind": "verbatim",
+      "originBytes": 14498,
+      "originSha256": "ac6290e98ea122605ea1836901595d604b463f02c73469b9599e36982f949eeb",
+      "snapshotBytes": 14498,
+      "snapshotSha256": "ac6290e98ea122605ea1836901595d604b463f02c73469b9599e36982f949eeb"
+    },
+    {
+      "path": "wwwroot/js/base-vi.js",
+      "kind": "verbatim",
+      "originBytes": 2044,
+      "originSha256": "2f318fc4b115010e6c78afd6f735bf59f56b0c89871b33894efe1cca0309dd8e",
+      "snapshotBytes": 2044,
+      "snapshotSha256": "2f318fc4b115010e6c78afd6f735bf59f56b0c89871b33894efe1cca0309dd8e"
+    },
+    {
+      "path": "wwwroot/js/jqgrid/grid.locale-vi.js",
+      "kind": "verbatim",
+      "originBytes": 4696,
+      "originSha256": "738992e095f8108a91d4422e2773d424517515952b205b4bcd3e0b288a0fbc62",
+      "snapshotBytes": 4696,
+      "snapshotSha256": "738992e095f8108a91d4422e2773d424517515952b205b4bcd3e0b288a0fbc62"
+    },
+    {
+      "path": "wwwroot/js/redesign-grid.js",
+      "kind": "verbatim",
+      "originBytes": 12130,
+      "originSha256": "b26ca22dbcedc2fa3830d7b1de5c501f48ff8c152981560d8e407c1db6bff996",
+      "snapshotBytes": 12130,
+      "snapshotSha256": "b26ca22dbcedc2fa3830d7b1de5c501f48ff8c152981560d8e407c1db6bff996"
+    }
+  ]
+}
