@@ -37,7 +37,7 @@ export function VisitNumChart({ data: rawData, error }: { data: VisitNumData | n
   const line = (key: 'outpatient' | 'inpatient') =>
     data.months.map((m, i) => `${x(i)},${y(m[key])}`).join(' ');
   return (
-    <div className="mt-3" data-testid="visit-num-chart">
+    <div className="his-surface mt-3" data-testid="visit-num-chart">
       {!data.hasData ? (
         <AppAlert tone="info" title="Tài khoản này không có số liệu thống kê">
           Hệ thống gốc không trả dữ liệu cho tài khoản hiện tại. Bảng dưới đệm 0
@@ -64,8 +64,8 @@ export function VisitNumChart({ data: rawData, error }: { data: VisitNumData | n
           aria-label={`Biểu đồ đường số lượng người khám 12 tháng: ngoại trú tổng ${data.outpatientTotal}, nội trú tổng ${data.inpatientTotal}`}
         >
           <line x1={PAD} y1={H - PAD} x2={W - PAD} y2={H - PAD} stroke="#cbd5e1" />
-          <polyline points={line('outpatient')} fill="none" stroke="#0f766e" strokeWidth="2" />
-          <polyline points={line('inpatient')} fill="none" stroke="#d97706" strokeWidth="2" />
+          <polyline points={line('outpatient')} fill="none" stroke="#0f766e" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+          <polyline points={line('inpatient')} fill="none" stroke="#d97706" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
           {data.months.map((m, i) => (
             <g key={m.month}>
               <circle cx={x(i)} cy={y(m.outpatient)} r="3" fill="#0f766e" />

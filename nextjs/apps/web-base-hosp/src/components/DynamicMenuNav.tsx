@@ -90,16 +90,16 @@ function MenuItems({
                 href={item.href}
                 prefetch={false}
                 aria-current={active ? 'page' : undefined}
-                className={`flex min-h-[44px] items-center rounded-md px-3 py-2 text-sm font-medium ${
+                className={`flex min-h-[44px] items-center rounded-lg px-3 py-2 text-sm font-medium ${
                   active
-                    ? 'bg-teal-700 text-white'
-                    : 'text-slate-800 hover:bg-slate-100'
+                    ? 'his-nav-active bg-teal-700 font-semibold text-white'
+                    : 'text-slate-800 hover:bg-teal-50 hover:text-teal-900'
                 }`}
               >
                 {item.label}
               </Link>
             ) : (
-              <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <p className="px-3 pb-1 pt-3 text-xs font-bold uppercase tracking-wider text-slate-500">
                 {item.label}
               </p>
             )}
@@ -176,6 +176,13 @@ export function DynamicMenuNav({
       aria-busy={loading || undefined}
       className="flex flex-col gap-3 px-2 pb-2"
     >
+      {loading ? (
+        <div aria-hidden="true" className="flex flex-col gap-2 px-1">
+          <div className="his-skeleton h-11 w-full" />
+          <div className="his-skeleton h-11 w-5/6" />
+          <div className="his-skeleton h-11 w-4/6" />
+        </div>
+      ) : null}
       {state.message ? (
         <p
           role={loading ? 'status' : 'alert'}
