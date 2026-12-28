@@ -22,7 +22,7 @@ export default async function AboutPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Giới thiệu nền tảng — Base HOSP</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Cổng quản trị bệnh viện  — nơi quản trị
+        Cổng quản trị bệnh viện — nơi quản trị
         dữ liệu nền tảng dùng chung cho toàn hệ OpenHIS.
       </p>
       <section aria-label="Phạm vi quản trị" className="mt-6 rounded-md border border-slate-200 bg-white p-4">
@@ -39,6 +39,14 @@ export default async function AboutPage() {
         <p className="mt-2 text-sm text-slate-700">
           Trang này là trang tĩnh, không hiển thị số liệu quản trị. Các danh sách quản trị đã nối thật
           qua API gốc và mã truy cập dịch vụ — xem từng trang để biết trạng thái chặn thật còn lại.
+        </p>
+        {/* dot-3078 slice5 demo-ready: quy ước ZZFAKE nói rõ ngay ở
+            chặng 1 (giới thiệu) để dòng dữ liệu giả ở các chặng sau
+            không bị trình bày như dữ liệu thật của bệnh viện. */}
+        <p className="mt-2 text-sm text-slate-700" data-testid="gioi-thieu-zzfake-note">
+          Dòng nào mang dấu <strong>ZZFAKE</strong> là dữ liệu giả dùng để trình diễn và kiểm thử,
+          không phải dữ liệu thật của bệnh viện. Dữ liệu thật chỉ nhập khi triển khai tại bệnh viện;
+          toàn bộ dòng ZZFAKE được dọn sạch, đếm về không trước khi đưa vào sử dụng thật.
         </p>
       </section>
     </Shell>
