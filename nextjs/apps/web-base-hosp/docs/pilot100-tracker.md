@@ -128,23 +128,21 @@ cùng phạm vi; hợp đồng chức năng báo pass/fail/blocked/not-run.
   giao thức (md5 bằng `md5sum`), xuất storageState, rồi gọi `--run`;
   harness không bao giờ tự đăng nhập hay giữ mật khẩu.
 
-## 6. Sổ pilot 100 vòng — trạng thái thật tại base V2.2 `c9fbb3b0c` (dot-3071)
+## 6. Sổ pilot 100 vòng — trạng thái thật tại base V2.2 `73200339b` (live 51–75 + demo, BUILD_ID `j9MzHe9lfcJAkhlvSAz1i`)
 
 Sổ này lập từ bằng chứng thật ngoài repo (thư mục goal
 `hidden_files/`): `verify-pilot-live-1-25/results.json` +
 `retest-results.json` + report, `verify-pilot-live-26-50/results.json`
-(run2) + report, `verify-pilot-live-51-75/` (chỉ có driver +
-`preflight.log`, **không có `results.json`** — chưa chạy live),
+(run2) + report, `verify-pilot-live-51-75/results.json` + `demo-results.json` + report (live 24 PASS / 1 FAIL),
 `verify-pilot-live-76-100/results.json` + `report-webchecker.md`.
 Không vòng nào được nâng khống: targeted/preflight không tính live
 PASS, vòng FAIL đã sửa mã nhưng chưa retest live vẫn ghi FAIL.
 
 ### Tổng đếm thật (khóa bằng test dot3071)
 
-- **66/100 vòng live PASS** sạch + **1 vòng PASS\*** residual vendor
-  (vòng 11) + **8 vòng FAIL** (26, 32, 37, 38, 84, 91, 95, 100) +
-  **25 vòng CHƯA CHẠY LIVE** (51–75, mới targeted PASS 25/25 và
-  preflight driver PASS). Cộng đủ 100 vòng, **chưa đạt 100/100
+- **90/100 vòng live PASS** sạch + **1 vòng PASS\*** residual vendor
+  (vòng 11) + **9 vòng FAIL** (26, 32, 37, 38, 61, 84, 91, 95, 100) +
+  **0 vòng CHƯA CHẠY LIVE**. Cộng đủ 100 vòng, **chưa đạt 100/100
   pilot live**.
 - Vòng 1–25: 24 PASS (vòng 21 đạt ở retest) + vòng 11 PASS\*
   residual `xt_mldz`; 58 kiểm tra trang desktop/mobile + 29 API,
@@ -155,12 +153,18 @@ PASS, vòng FAIL đã sửa mã nhưng chưa retest live vẫn ghi FAIL.
   `7-ghknlab5TOFyPWiEoAZ`, 1 lần đăng nhập, đếm dòng không đổi,
   0 dòng ZZFAKE tạo mới. Vòng 41 FAIL ở run1, sửa D1 dot-3052 rồi
   retest live PASS ở run2.
-- Vòng 51–75: **CHƯA CHẠY LIVE** — targeted PASS 25/25 (352 test,
-  slice6) và preflight driver PASS (25 vòng, 61 action đọc + 32
-  action ghi) chỉ là chuẩn bị; cần web-checker chạy live bù đúng
-  một lần đăng nhập theo giao thức. Riêng retest action
-  empowerment/DeleteForm của vòng 53 đã live PASS trong lượt
-  76–100, không tính vòng 53 live PASS.
+- Vòng 51–75: **24 PASS / 1 FAIL, 149/150 checks**, BUILD_ID
+  `j9MzHe9lfcJAkhlvSAz1i`, 1 lần đăng nhập, retest khách (guest
+  307/next, cắt access_token, header giả, HEAD, POST không 307,
+  BFF 401, asset exempt) 17/17 PASS trước login, đếm dòng 11 bảng
+  không đổi `13,11,308,87,43,71,262,1,58,5854,5`, Locked=0,
+  interlock chặn 0 POST giao diện, ghi âm tính ZZFAKE 32/32 bị
+  chặn 400. Vòng 61 FAIL chỉ vì BFF `/api/noi-tru/benh-nhan` 502
+  Sett.API tắt theo lệnh một portal. Demo 6 chặng desktop+mobile
+  6/6 PASS + idle 12 phút PASS trên cùng BUILD_ID (1 lần đăng
+  nhập riêng, đếm dòng không đổi); residual: `/to-chuc` còn 6 ký
+  tự CJK (tên tổ chức demo), interlock chặn 4 POST poll
+  `/api/thong-bao` trong demo (0 ghi gửi đi).
 - Vòng 76–100: 21 PASS / 4 FAIL, 449/460 checks, BUILD_ID
   `PSAnqUSulXSNZc7qm4dEZ`, 1 lần đăng nhập, khách vòng 100 PASS
   (69 trang khách 307, BFF khách 401), đếm dòng 12 bảng không đổi
@@ -239,31 +243,31 @@ PASS, vòng FAIL đã sửa mã nhưng chưa retest live vẫn ghi FAIL.
 | 48 | `/du-lieu-co-ban/khoa-duoc` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 49 | `/du-lieu-co-ban/khoa-duoc/danh-sach-mo` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 50 | `/du-lieu-co-ban/loai-khang-sinh` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
-| 51 | `/du-lieu-co-ban/nha-cung-cap-thuoc` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
-| 52 | `/du-lieu-co-ban/nha-cung-cap-thuoc/ZZFAKE-PILOT3057-KHONG-TON-TAI` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
-| 53 | `/du-lieu-co-ban/phan-loai-thuoc` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live; riêng retest action empowerment/DeleteForm live PASS trong lượt 76–100, không tính vòng 53 live |
-| 54 | `/du-lieu-co-ban/phuong-thuc-nhap-xuat` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
-| 55 | `/du-lieu-co-ban/quoc-tich` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
-| 56 | `/du-lieu-co-ban/thuoc` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
-| 57 | `/du-lieu-co-ban/vat-tu` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
-| 58 | `/du-lieu-co-ban/dan-toc` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
-| 59 | `/du-lieu-co-ban/quoc-tich` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
-| 60 | `/du-lieu-co-ban/chung-hau-dong-y` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
-| 61 | `/phuc-hoi/doi-chieu-hang-muc` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
-| 62 | `/phuc-hoi/phan-loai-phi` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
-| 63 | `/san-pham/loai-san-pham` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
-| 64 | `/san-pham/phuong-thuc-nhap-xuat` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
-| 65 | `/thanh-toan/co-so-bao-hiem-y-te` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
-| 66 | `/thanh-toan/danh-muc-phan-loai-phi` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
-| 67 | `/thanh-toan/du-lieu-bao-hiem-y-te` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
-| 68 | `/thanh-toan/giuong-benh` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
-| 69 | `/thanh-toan/hang-muc-phi` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
-| 70 | `/thanh-toan/khu-phong` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
-| 71 | `/thanh-toan/phan-loai-bao-hiem-nong-nghiep` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
-| 72 | `/thanh-toan/phan-loai-phi` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
-| 73 | `/thanh-toan/phan-loai-phi-benh-an` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
-| 74 | `/thanh-toan/phong-benh` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
-| 75 | `/thanh-toan/quan-he-phan-loai-phi` (kịch bản driver) | — | CHƯA CHẠY LIVE | targeted PASS (slice6, 25/25 vòng, 352 test) + preflight driver PASS; chưa có `results.json` live |
+| 51 | `/du-lieu-co-ban/nha-cung-cap-thuoc` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 52 | `/du-lieu-co-ban/nha-cung-cap-thuoc/ZZFAKE-PILOT3057-KHONG-TON-TAI` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 53 | `/du-lieu-co-ban/phan-loai-thuoc` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 54 | `/du-lieu-co-ban/phuong-thuc-nhap-xuat` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 55 | `/du-lieu-co-ban/quoc-tich` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 56 | `/du-lieu-co-ban/thuoc` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 57 | `/du-lieu-co-ban/vat-tu` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 58 | `/du-lieu-co-ban/dan-toc` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 59 | `/du-lieu-co-ban/quoc-tich` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 60 | `/du-lieu-co-ban/chung-hau-dong-y` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 61 | `/phuc-hoi/doi-chieu-hang-muc` | 7/8 | FAIL | BFF `/api/noi-tru/benh-nhan` → 502 Sett.API tắt theo lệnh một portal (giới hạn còn lại); trang + 3 đọc + 2 ghi âm tính đạt, đếm dòng không đổi |
+| 62 | `/phuc-hoi/phan-loai-phi` | 8/8 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 63 | `/san-pham/loai-san-pham` | 8/8 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 64 | `/san-pham/phuong-thuc-nhap-xuat` | 7/7 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 65 | `/thanh-toan/co-so-bao-hiem-y-te` | 7/7 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 66 | `/thanh-toan/danh-muc-phan-loai-phi` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 67 | `/thanh-toan/du-lieu-bao-hiem-y-te` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 68 | `/thanh-toan/giuong-benh` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 69 | `/thanh-toan/hang-muc-phi` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 70 | `/thanh-toan/khu-phong` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 71 | `/thanh-toan/phan-loai-bao-hiem-nong-nghiep` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 72 | `/thanh-toan/phan-loai-phi` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 73 | `/thanh-toan/phan-loai-phi-benh-an` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 74 | `/thanh-toan/phong-benh` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
+| 75 | `/thanh-toan/quan-he-phan-loai-phi` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 76 | `/thanh-toan/quan-he-uy-quyen-thuoc` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 77 | `/thanh-toan/tan-suat-y-lenh` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 78 | `/thanh-toan/uy-quyen-thuoc` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |

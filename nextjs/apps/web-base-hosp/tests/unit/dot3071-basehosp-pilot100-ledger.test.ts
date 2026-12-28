@@ -30,14 +30,12 @@ describe('dot3071 sổ pilot100 đếm thật từng vòng', () => {
     );
   });
 
-  it('tổng thật: 66 PASS + 1 PASS* + 8 FAIL + 25 CHƯA CHẠY LIVE', () => {
-    expect(byConclusion('PASS')).toHaveLength(66);
+  it('tổng thật: 90 PASS + 1 PASS* + 9 FAIL + 0 CHƯA CHẠY LIVE', () => {
+    expect(byConclusion('PASS')).toHaveLength(90);
     expect(byConclusion('PASS*')).toEqual([11]);
-    expect(byConclusion('FAIL')).toEqual([26, 32, 37, 38, 84, 91, 95, 100]);
-    expect(byConclusion('CHƯA CHẠY LIVE')).toEqual(
-      Array.from({ length: 25 }, (_, i) => 51 + i),
-    );
-    expect(tracker).toContain('66/100 vòng live PASS');
+    expect(byConclusion('FAIL')).toEqual([26, 32, 37, 38, 61, 84, 91, 95, 100]);
+expect(byConclusion('CHƯA CHẠY LIVE')).toEqual([]);
+    expect(tracker).toContain('90/100 vòng live PASS');
     expect(tracker).toContain('chưa đạt 100/100');
     expect(tracker).not.toContain('100/100 pilot live PASS');
   });
@@ -52,9 +50,13 @@ describe('dot3071 sổ pilot100 đếm thật từng vòng', () => {
       byConclusion('PASS').filter((n) => n >= 26 && n <= 50),
     ).toHaveLength(21);
     expect(tracker).toContain('144/151 checks');
-    // 51–75: không có results.json live, chỉ targeted + preflight
-    expect(tracker).toContain('không có `results.json`');
-    expect(rows.get(53)?.line).toContain('không tính vòng 53 live');
+    // 51–75: live 24 PASS / 1 FAIL (61 Sett.API tắt), 149/150 checks
+    expect(
+      byConclusion('PASS').filter((n) => n >= 51 && n <= 75),
+    ).toHaveLength(24);
+    expect(rows.get(61)?.conclusion).toBe('FAIL');
+    expect(rows.get(61)?.line).toContain('Sett.API tắt');
+    expect(tracker).toContain('149/150 checks');
     // 76–100: 21 PASS / 4 FAIL, 449/460 checks
     expect(byConclusion('PASS').filter((n) => n >= 76)).toHaveLength(21);
     expect(tracker).toContain('449/460 checks');
