@@ -3577,11 +3577,17 @@ export class BaseApiError extends Error {
  * ở caller); không dùng 404 vì 40004 còn gồm từ chối nghiệp vụ
  * khác (đang dùng/trùng) không phân biệt chắc chắn được. Lỗi hệ
  * thống 20000/mạng/BAD_SCHEMA/HTTP và action khác giữ 502.
+ * dot-3068: 40004 còn là code chung của lỗi hệ thống/xác thực
+ * kèm sub_code (IDENTITY_SIG_INVALID, TOKEN_*,
+ * SYS_GET_ORGANIZATIONAL_FAILURE, *_IS_REQUIRED) — chỉ FAIL
+ * nghiệp vụ không sub_code (Fail(msg) phía Base) mới 400, có
+ * sub_code giữ 502, không che lỗi hạ tầng thành lỗi client.
  */
 export function baseBffErrorStatus(action: string, e: unknown): 400 | 502 {
   return action.endsWith('_DeleteForm') &&
     e instanceof BaseApiError &&
-    e.code === 40004
+    e.code === 40004 &&
+    !e.subCode?.trim()
     ? 400
     : 502;
 }
