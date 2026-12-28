@@ -2,7 +2,7 @@
 #
 #   ./setup.sh            -> 6 core services only (sqlserver, redis, static,
 #                              baseapi, settapi, sso)
-#   ./setup.sh --all      -> all 23 apps (adds profile "all")
+#   ./setup.sh --all      -> all 22 apps (adds profile "all")
 #   docker compose --profile all up -d   -> same, manually
 #
 # Host ports are the SAME numbers as on the VM, so every URL in the docs
@@ -187,7 +187,7 @@ services:
       retries: 12
       start_period: 60s
 
-  # ------------------------------------------- full profile (20 more apps)
+  # ------------------------------------------- full profile (19 more apps)
   sett:
     profiles: ["all"]
     build:
@@ -351,30 +351,6 @@ services:
     depends_on: *app-depends
     healthcheck:
       test: ["CMD", "curl", "-s", "-o", "/dev/null", "http://127.0.0.1:5332/"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 60s
-
-  basehosp:
-    profiles: ["all"]
-    build:
-      context: .
-      dockerfile: docker/Dockerfile.app
-      args:
-        PROJECT: Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Newtouch.HIS.Base.HOSP.Web.csproj
-        DLL: Newtouch.HIS.Base.HOSP.Web.dll
-        PORT: "5233"
-        CONFIG: Release
-    image: openhis-basehosp:local
-    environment:
-      <<: *app-env
-      ASPNETCORE_URLS: "http://+:5233"
-    ports:
-      - "5233:5233"
-    depends_on: *app-depends
-    healthcheck:
-      test: ["CMD", "curl", "-s", "-o", "/dev/null", "http://127.0.0.1:5233/Login/Index"]
       interval: 10s
       timeout: 5s
       retries: 12

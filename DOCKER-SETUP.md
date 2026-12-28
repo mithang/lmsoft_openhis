@@ -4,7 +4,7 @@ Chỉ cần chạy một lệnh là test được:
 
 ```bash
 ./setup.sh            # 6 dịch vụ lõi: SQL Server, Redis, static, BaseAPI, Sett-API, SSO
-./setup.sh --all      # đủ 23 app (thêm profile "all")
+./setup.sh --all      # đủ 22 app (thêm profile "all")
 ```
 
 Sau đó mở **http://127.0.0.1:5208** (dùng `127.0.0.1`, không dùng `localhost`)
@@ -24,7 +24,7 @@ và đăng nhập demo **`000000` / `000000`**.
 |---|---|
 | Docker | Docker Desktop (Windows/macOS) hoặc Docker Engine (Linux), kèm Compose v2 (`docker compose`). Không dùng `sudo`/`systemctl` trong script. |
 | Hệ điều hành | Linux, macOS, hoặc Windows với **WSL2** / Git Bash. Script là bash, không chạy trên `cmd.exe` / PowerShell thuần. |
-| RAM | Tối thiểu **4 GB trống cho lõi**, **8 GB cho full 23 app**. SQL Server 2022 trong container cần ~2 GB riêng. |
+| RAM | Tối thiểu **4 GB trống cho lõi**, **8 GB cho full 22 app**. SQL Server 2022 trong container cần ~2 GB riêng. |
 | Đĩa | ~10 GB cho images + 701 MB backup + dữ liệu SQL sau restore. |
 | Mạng | Lần build đầu cần Internet (tải .NET SDK 6.0 + NuGet packages). |
 | Công cụ | `python3` (bước restore), `curl`, `openssl` (sinh secret; thiếu thì dùng `/dev/urandom`). |
@@ -69,7 +69,7 @@ git clone <repo> && cd <repo>        # hoặc vào thư mục repo đã có
 Script làm, theo thứ tự:
 
 1. Kiểm tra `docker` + `docker compose` + `python3` + `curl`.
-2. Kiểm tra các cổng 1433/6379/41142/5208/7001/7002 (full: thêm 17 cổng
+2. Kiểm tra các cổng 1433/6379/41142/5208/7001/7002 (full: thêm 19 cổng
    app) còn trống. **Cổng bận thì báo rõ cổng nào + tiến trình nào và
    dừng — không tự kill gì.**
 3. Sinh `.env` nếu chưa có (SA_PASSWORD, REDIS_PASSWORD, APP_SECRET,
@@ -96,7 +96,7 @@ Dừng / mở lại:
 docker compose down        # dừng hết, giữ dữ liệu (volumes sqldata/redisdata)
 docker compose down -v     # dừng hết + XÓA dữ liệu (DB + Redis)
 docker compose up -d       # mở lại lõi
-docker compose --profile all up -d   # mở lại đủ 23 app
+docker compose --profile all up -d   # mở lại đủ 22 app
 docker compose logs -f sso          # xem log một service
 ```
 
@@ -116,7 +116,7 @@ Cổng host giữ nguyên số như trên VM, nên mọi URL trong tài liệu �
 | `mrqc` / `mrqcapi` | 5220 / 5320 | MRQC Web / API | profile `all` |
 | `or` / `orapi` | 5231 / 5331 | OR Web / API | profile `all` |
 | `mrms` / `mrmsapi` | 5232 / 5332 | MRMS Web / API | profile `all` |
-| `basehosp` / `hospapi` | 5233 / 5333 | Base HOSP Web / API | profile `all` |
+| `hospapi` | 5333 | Base HOSP API | profile `all` |
 | `cis` / `cisapi` | 5234 / 5334 | CIS Web / API | profile `all` |
 | `emr` / `emrapi` | 5235 / 5335 | EMR Web / API | profile `all` |
 | `herp` / `herpapi` | 5236 / 5336 | Herp Web / API | profile `all` |
@@ -125,7 +125,7 @@ Cổng host giữ nguyên số như trên VM, nên mọi URL trong tài liệu �
 | `authcenter` | 8015 | AuthenticationCenter | profile `all` |
 | `apimanage` | 8016 | WebAPI.Manage | profile `all` |
 
-Tất cả 23 app build từ **một Dockerfile chung** (`docker/Dockerfile.app`,
+Tất cả 22 app build từ **một Dockerfile chung** (`docker/Dockerfile.app`,
 multi-stage `dotnet/sdk:6.0` → `dotnet/aspnet:6.0`), tham số hoá bằng
 build args `PROJECT` / `DLL` / `PORT` / `CONFIG` (mặc định Release).
 Các Dockerfile có sẵn trong repo (HIS.SSO, AuthenticationCenter,
@@ -183,7 +183,7 @@ dùng secret riêng từng app**. SSO portal không cần AppSecret (không có
 `SSOAuthIdentity` trong appsettings của nó — đã grep). `.env` không bao
 giờ được commit (đã thêm vào `.gitignore`).
 
-**`UseUrls` hardcode:** 19/23 app hardcode `UseUrls("http://127.0.0.1:PORT")`
+**`UseUrls` hardcode:** 18/22 app hardcode `UseUrls("http://127.0.0.1:PORT")`
 trong `Program.cs` (vd CIS Web 5234, CIS API 5334, Sett 5221, MRQC 5220…);
 `ASPNETCORE_URLS` không override được `UseUrls`. Dockerfile patch lúc
 **build** bằng sed (`127.0.0.1` → `*`) trên **bản copy trong stage build**
@@ -244,9 +244,9 @@ xem log trước khi kết luận lỗi.
   thành hàm `curl_loopback()`); `shellcheck` không có trên VM nên chưa
   chạy. `python3 -m py_compile docker/db/restore_dbs.py` OK,
   `python3 -m py_compile docker/static/static-cors-server.py` OK,
-  `yaml.safe_load docker-compose.yml` OK + kiểm tra cấu trúc: 26 service,
-  23 app (6 lõi + 20 profile `all`), cổng không trùng, đủ 23 `.csproj`
-  tồn tại, tên DLL khớp tên project, env override có đủ trên cả 23 app,
+  `yaml.safe_load docker-compose.yml` OK + kiểm tra cấu trúc: 25 service,
+  22 app (6 lõi + 19 profile `all`), cổng không trùng, đủ 22 `.csproj`
+  tồn tại, tên DLL khớp tên project, env override có đủ trên cả 22 app,
   `depends_on` merge-key resolve đúng.
 - Logic sinh câu `RESTORE ... WITH MOVE` chạy read-only với sqlcmd live
   trên VM: `RESTORE FILELISTONLY` trên backup tươi
@@ -264,7 +264,7 @@ xem log trước khi kết luận lỗi.
 - Mapping host server-side vs browser-facing: grep từng key trong `.cs`
   / `.cshtml` (bảng §5). Giá trị chết `HIS.BaseAPI` / `HIS.AuthCenter`
   và giá trị cũ `localhost:7003` / `localhost:17361` đã xác minh bằng code.
-- Đường dẫn `.csproj` + tên DLL + cổng của cả 23 app: đối chiếu
+- Đường dẫn `.csproj` + tên DLL + cổng của cả 22 app: đối chiếu
   `run-*.sh`, `recovery.sh` và thư mục `bin/Release` trên VM.
 - Không có secret thật nào trong file commit (grep tên biến / giá trị
   secret — chỉ còn lời gọi `rand_pw`/`rand_hex` trong `setup.sh` và
@@ -275,7 +275,7 @@ xem log trước khi kết luận lỗi.
 - Chưa từng `docker compose build` / `up` thật: Dockerfile, compose
   healthcheck, thứ tự `depends_on`, restore trong container, login
   smoke test đều là **lý thuyết dựa trên code đã đọc**, chưa chạy.
-- Chưa biết `dotnet publish` Release có thành công cho 20 app còn lại
+- Chưa biết `dotnet publish` Release có thành công cho 19 app còn lại
   không (chỉ thử 3 project lõi — cả 3 đều PASS, xem trên).
 - Chưa biết SQL Server 2022 container + 14 DB restore mất bao lâu /
   tốn bao nhiêu RAM trên máy user.
