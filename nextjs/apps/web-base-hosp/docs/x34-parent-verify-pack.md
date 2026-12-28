@@ -38,7 +38,17 @@
 4. **Testing** — dry-run `--check` exit 0 tại base; targeted
    vitest dot2965; eslint targeted file test.
 5. **Review** — số đếm khớp dry-run `--plan`/`--checklist`
-   thật (309/38/348/138, freeze 152, plan 24, blocker 4).
+   thật (309/38/348/138, freeze 153, plan 24, blocker 4).
+7. **Đính chính r170 (dot-2978, base `cdfde5052`)** — blocker
+   UALogin cũ stale: route `/Login/UALogin` đã wired r168
+   dot-2962 (middleware `resolveLegacyLoginAction` → rewrite
+   `/api/auth/sso-adopt`) + audit r169 dot-2967; dry-run nay
+   dò wiring máy-đọc (`legacyUaLoginWired=1`) thay literal
+   sai. Pha 2 sửa SDK `~/workspace/dotnet8` (SDK `~/.dotnet`
+   6.0.428 build net8.0 đỏ NETSDK1045, đo r167) và bỏ gate
+   build toàn sln (mismatch TFM Base.Web net6.0 →
+   Infrastructure net8.0 có từ trước xóa; proof phân biệt là
+   build csproj API + `sln list`, khớp `API_PROOF_PLAN`).
 6. **Publishing** — commit local branch slice, chờ parent;
    xóa thật chỉ parent chạy gói này khi đủ điều kiện Pha 0.
 
@@ -62,7 +72,7 @@ bất kỳ điều nào sau đây đúng:
 | S1 | Ma trận ≠ 460/461 (còn mục PARTIAL khác ngoài X-34) hoặc 77 signed-off bị mở lại |
 | S2 | Dry-run `--check` exit ≠ 0, drift/missing/guard-violation ≠ 0, ref sống chưa phân loại ≠ 0 |
 | S3 | Freeze chưa xong: còn parity-read đọc cây Web, thử vắng Web ENOENT > 0 (Pha 1) |
-| S4 | Next chưa có legacy route `/Login/UALogin` **và** tile SSO chưa đổi — repoint host sẽ 404 |
+| S4 | Legacy route `/Login/UALogin` mất wiring (`legacyUaLoginWired≠1` trong dry-run) **hoặc** chưa live-verify tile SSO sau repoint host — tile có thể 404 |
 | S5 | URL production Next (host/TLS/cookie) chưa quyết → chưa chốt được giá trị repoint SSO/menu |
 | S6 | SELECT menu DB ra dòng ngoài dự kiến (Host/MenuUrl lạ, số dòng ≠ biên bản) hoặc chưa có backup + rollback SQL |
 | S7 | Baseline build/run API (Pha 2) fail, hoặc launcher API stale net6.0 chưa sửa/verify run-copy |
@@ -72,8 +82,9 @@ bất kỳ điều nào sau đây đúng:
 | S11 | Bất kỳ bước nào chạm HO71, cây HOSP.API/Infrastructure/Base.Web theo hướng DELETE/REPOINT, hoặc AppId `newtouch.base.web` |
 | S12 | ZZFAKE ≠ 0 khi xét production; cron/watchdog/systemd ngoài repo còn trỏ 5233/`run-base-hosp.sh` chưa rà |
 
-4 blocker dry-run in ra tại base (S3/S4/S5 + gate parent
-verify) là việc parent đóng trước lệnh xóa, không phải lý do
+4 blocker dry-run in ra tại base (gate parent + live-verify
+UALogin sau repoint S4 + freeze S3 + URL/menu S5/S6; r170
+blocker UALogin không còn là "chưa có route") — việc parent đóng trước lệnh xóa, không phải lý do
 worker tự xóa hay tự promote.
 
 ## Pha 1 — Freeze 153 parity test (trước mọi lệnh xóa)
@@ -140,16 +151,28 @@ Baseline (trước xóa) và lặp lại **nguyên lệnh** hậu-xóa,
 so kết quả từng dòng:
 
 ```bash
-# Build API-only + solution Base (một build tại một thời điểm, RAM gate S10)
-~/.dotnet/dotnet build Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.API/Newtouch.HIS.Base.HOSP.API.csproj -c Release
-~/.dotnet/dotnet build Newtouch.HIS.Base/Newtouch.HIS.Base.sln -c Release
-# Run probe cổng tạm (không tranh 5333 đang sống), proxy env unset như launcher
-ASPNETCORE_URLS=http://127.0.0.1:15333 ~/.dotnet/dotnet \
+# Build API-only dưới flock + RAM gate S10 (available >=1400MB).
+# SDK BẮT BUỘC ~/workspace/dotnet8: ~/.dotnet là SDK 6.0.428,
+# build net8.0 đỏ NETSDK1045 (đo thật r167).
+flock ~/workspace/heavy-gate.lock timeout 900 ~/workspace/dotnet8/dotnet build \
+  Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.API/Newtouch.HIS.Base.HOSP.API.csproj \
+  -c Release --nologo -m:1
+# Graph solution (KHÔNG gate build toàn sln: Base.Web net6.0 ->
+# Infrastructure net8.0 mismatch TFM có từ trước xóa, đỏ không
+# phân biệt được lỗi xóa; hậu-xóa list phải đúng 3 project)
+~/workspace/dotnet8/dotnet sln Newtouch.HIS.Base/Newtouch.HIS.Base.sln list
+# Run probe cổng tạm (không tranh 5333), env DB/Redis/secret
+# parent cấp như launcher, proxy env unset, không ghi secret
+ASPNETCORE_URLS=http://127.0.0.1:15333 ~/workspace/dotnet8/dotnet \
   Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.API/bin/Release/net8.0/Newtouch.HIS.Base.HOSP.API.dll &
+# Probe hiệu chuẩn r167 trên 5333, cổng tạm phải khớp nguyên:
+# GET / 404, GET /signalr 400, POST negotiate không auth 401,
+# GET /api/Auth/GetToken 405. Refused/500 = FAIL.
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:15333/
-# ghi mã HTTP baseline; hậu-xóa phải bằng baseline (API root
-# không hứa 200 — docker healthcheck hospapi cũng chỉ curl
-# không -f). Dừng tiến trình probe bằng đúng PID sau khi ghi.
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:15333/signalr
+curl -s -o /dev/null -w '%{http_code}\n' -X POST 'http://127.0.0.1:15333/signalr/negotiate?negotiateVersion=1'
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:15333/api/Auth/GetToken
+# Dừng tiến trình probe bằng đúng PID đã verify cmdline.
 ```
 
 Cộng probe sống qua harness live-checker của parent (login
@@ -235,7 +258,7 @@ Tất cả PASS mới chốt 461/461; một mục fail → Pha 6.
 node nextjs/apps/web-base-hosp/scripts/x34-deletion-dry-run.mjs --check  # exit 0 với số chốt mới
 git grep -n "HOSP\.Web" -- ':!nextjs/apps/web-base-hosp/docs'  # ref sống = 0 (historical docs còn lại là lịch sử)
 docker compose config >/dev/null   # không còn service basehosp, hospapi còn
-# Lặp nguyên lệnh Pha 2: build API + sln Base, run probe so baseline
+# Lặp nguyên lệnh Pha 2: build API (dotnet8, flock/RAM) + sln list 3 project, run probe 404/400/401/405 so baseline
 # Next: targeted vitest + eslint, /api/health trên 3533
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3533/api/health
 ss -ltn | grep 5233 || echo "5233 da dong"   # listener Web đã hết
@@ -274,7 +297,7 @@ toàn trong cùng cửa sổ thay đổi.
 |---|---|---|
 | 0 Gate + dừng | output dry-run `--check/--plan/--checklist`, hash thực thi, S1–S12 rà | |
 | 1 Freeze 153 | 134 file theo app, unit 3 app ENOENT=0 vắng Web, count-inventory | |
-| 2 API baseline | build API+sln, mã HTTP probe, launcher net8.0, live-check trước | |
+| 2 API baseline | build API dotnet8 + sln list, probe 404/400/401/405, launcher net8.0, live-check trước | |
 | 3 Repoint | diff SSO/tile/mobile/nginx, SELECT+backup+rollback SQL, SELECT hậu-UPDATE | |
 | 4 Xóa | `git status` trước commit, hash commit xóa, diff sln/docker/setup/sync/docs | |
 | 5 Hậu-xóa | dry-run số chốt mới, grep ref sống, compose config, build/run so baseline, health, live desktop/mobile, ZZFAKE=0 | |
