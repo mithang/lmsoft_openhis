@@ -91,27 +91,27 @@ describe('dot3017 x34 evaluator/dry-run hau-xoa', () => {
     expect(testSrc).not.toContain(webPort);
   });
 
-  it('EXPECTED pre chot lai 153/134/114 + launcher net8', async () => {
+  it('EXPECTED pre union dot-3016/3017: manifest 115/39/76 + launcher net8', async () => {
     const m = await loadDryRun();
     expect(m.EXPECTED).toBe(m.EXPECTED_PRE_DELETE);
     expect(m.EXPECTED.webFiles).toBe(309);
-    expect(m.EXPECTED.freezeTestsBaseHosp).toBe(114);
-    expect(m.EXPECTED.freezeParityRead).toBe(134);
-    expect(m.EXPECTED.freezeParityBaseHosp).toBe(95);
-    expect(m.EXPECTED.freezeIndirect).toBe(121);
-    expect(m.EXPECTED.freezeManifestEntries).toBe(153);
+    expect(m.EXPECTED.freezeTestsBaseHosp).toBe(76);
+    expect(m.EXPECTED.freezeParityRead).toBe(39);
+    expect(m.EXPECTED.freezeParityBaseHosp).toBe(0);
+    expect(m.EXPECTED.freezeIndirect).toBe(38);
+    expect(m.EXPECTED.freezeManifestEntries).toBe(115);
     expect(m.EXPECTED.apiLauncherStaleNet6).toBe(0);
     expect(m.EXPECTED.apiLauncherStaleNet6Files).toBe(0);
     expect(m.EXPECTED.apiLauncherNet8Refs).toBe(1);
-    expect(manifest.entries).toHaveLength(153);
+    expect(manifest.entries).toHaveLength(115);
     expect(
       manifest.entries.filter((e) => e.cls === 'parity-read'),
-    ).toHaveLength(134);
+    ).toHaveLength(39);
     expect(manifest.entries.some((e) => e.file.includes('dot3003-'))).toBe(
       false,
     );
     expect(manifest.sha256).toBe(m.FREEZE_MANIFEST_SHA256);
-    expect(manifest.sha256.startsWith('514d543a')).toBe(true);
+    expect(manifest.sha256.startsWith('2dbdc66e')).toBe(true);
   });
 
   it('EXPECTED post: web absent PASS, freeze derived khong chot', async () => {
@@ -133,7 +133,7 @@ describe('dot3017 x34 evaluator/dry-run hau-xoa', () => {
     expect(post.dllCommonHintRefs).toBe(246);
     expect(post.webOnlyConfigKeys).toBe(0);
     expect(post.appIdWebAppsettingsRefs).toBe(0);
-    expect(post.freezeManifestEntries).toBe(153);
+    expect(post.freezeManifestEntries).toBe(115);
     expect(post.freezeParityRead).toBeUndefined();
     expect(post.countInventoryWebRefs).toBeUndefined();
     // KEEP neo giu nguyen hau-xoa.
@@ -241,7 +241,7 @@ describe('dot3017 x34 evaluator/dry-run hau-xoa', () => {
     expect(doc).toContain('460/461 mục');
     expect(doc).toContain('461/461 mục');
     expect(doc).toContain('EXPECTED_POST_DELETE');
-    expect(doc).toContain('manifest archive 153');
+    expect(doc).toContain('manifest archive 115');
     expect(doc).toContain('NOT_READY');
     expect(doc).toContain('dot3007');
     expect(doc).toContain('không xóa MVC');

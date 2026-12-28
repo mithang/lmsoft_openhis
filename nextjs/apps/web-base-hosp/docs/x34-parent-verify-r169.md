@@ -37,7 +37,7 @@
 > appsettings Web 0. DELETE ref/plan present = needle **vắng-mặt**;
 > còn sót bất kỳ ref DELETE nào là FAIL. Freeze derived counts
 > không chốt hậu-xóa (freeze slice rewrite test thì số đổi);
-> neo là **manifest archive 153 entry tự-khớp sha** — freeze-verify
+> neo là **manifest archive 115 (union dot-3016 freeze snapshot + dot-3017 hau-xoa) entry tự-khớp sha** — freeze-verify
 > hậu-xóa PASS theo archive, không đòi literal ref/content hash.
 > Evaluator hậu-xóa: ma trận **461/461 mục**, G1-freeze PASS khi
 > parity-read derived về 0; còn parity-read >0 thì PENDING trung
