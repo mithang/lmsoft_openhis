@@ -257,3 +257,80 @@ Chưa đủ 5 cổng trên thì verdict không đổi: **CHƯA promote,
 X-21 giữ PARTIAL**, ma trận **459/461 mục** (còn X-21 + X-34;
 X-34 chỉ đóng khi xóa Web MVC sau 461/461). Khóa
 `tests/unit/dot2941-basehosp-review165-x21-registry.test.ts`.
+
+## I. dot-2951 (review166 slice4b) — r165 sweep vẫn 4/viewport do specificity, cổng promote r166
+
+Quy trình 6 bước, senior tự approve: Planning (đồng bộ
+checklist với evidence web-checker r165, respawn dot-2946
+blocked execution-risk, wt-2946 giữ nguyên; chỉ docs/test,
+không sửa `src`, không live mới) → Review (đối chiếu report
+`verify-r165-rebuild-webcheck-report.md` tại base `cb6fb5c79`;
+build r165 integration dot-2934+dot-2937+dot-2939+dot-2938
+trên base `4144ac0a8`, BUILD_ID `px1MTq-cvDQfRdgHM_p3X`) →
+Development (mục này + mục dot-2951 ở
+`docs/x21-live-coverage.md` + test khóa dot2951) → Testing
+(targeted vitest + eslint) → Review (residual/BLOCKED dưới) →
+Publishing (commit local, parent xét promote — worker không
+tự promote/merge/push/xóa MVC/deploy/login).
+
+Evidence r165 cập nhật mục B/E: cổng 1 mục H (sửa 4 checkbox
+bằng class) đã làm ở dot-2934 nhưng **không hiệu quả live** —
+sweep boundingBox 35 route duy nhất × 2 viewport vẫn **4
+control <44px/viewport trên 2/35 route**, y hệt r164
+(33/35 route sạch, overflow ngang 0, aria_empty 0):
+`/to-chuc/to-hop`
+3 radio 24x24 `qb`/`yd`/`wd` + `/he-thong/thu-vien-chung` 1
+checkbox select-all 24x24 disabled (effective 24), giống hệt
+desktop 1440x900 + mobile 390x844; harness dot-2938 khớp độc
+lập totalUnder44=4, under44Effective=1, rc=1. Root cause
+specificity: globals `@layer base`
+`input[type='checkbox'],input[type='radio']{1.5rem}` selector
+0-1-1 thắng utility `.h-11/.w-11` 0-1-0 sau khi Tailwind
+flatten layer; fixture Firefox đo 24x24, inline 44px đo
+44x44. Dialog UserSelector + keyboard dot-2937 PASS toàn bộ
+desktop+mobile (ArrowDown/End/Home/ArrowUp kẹp, checked không
+đổi, Escape trả focus nút mở, **0 control <44px trong
+dialog**, post_delta=0; harness dialog lỗi `opener.first.focus`
+nên số dialog của harness là chưa đo, evidence từ driver +
+ảnh), keyboard tree + ariaSnapshot 35 route 0 control name
+rỗng PASS mẫu, 36 họ PASS, session restart + idle ~12 phút
+PASS, counts không đổi. Registry không đổi:
+138/138 lượt có evidence (70/138 r154 + 68/138 r157),
+sweep 35 route không
+thay thế 138 ô.
+
+Cổng promote vòng 166 còn lại, đóng theo thứ tự
+(parent/web-checker; mục E giữ nguyên 5 ô mở cho parent, mục
+này không thêm ô):
+
+1. Slice sửa globals specificity xong (`:where(...)`
+   specificity 0 hoặc `not(.h-11)` như `button:not(.h-6)`)
+   + targeted khóa CSS/specificity PASS; rà ConsultClient
+   checkbox thiếu `p-2.5`; parent union stale dot2923/dot2925
+   khi merge. Sửa class thêm không thay được cổng này.
+2. Rebuild build chứa sửa đó, web-checker re-sweep live
+   boundingBox **under44=0 cả 2 viewport** (desktop 1440x900 +
+   mobile 390x844, 35 route, loại sr-only, kể cả select-all
+   effective) + **dialog đo thật** (harness sửa
+   `opener.first()` + chờ cây dialog tải, 0 control <44px
+   trong dialog bằng boundingBox thật) + overflow ngang 0.
+3. Dialog/keyboard/ariaSnapshot PASS lại trên build mới:
+   dialog trap + Escape trả focus nút mở, tree Arrow/Home/End,
+   ariaSnapshot 0 control name rỗng + 3 landmark phân biệt
+   tên, skip-link tới `#base-hosp-main-content`, probe form
+   invalid-only theo họ, post_delta=0, counts không đổi +
+   **36 họ PASS + session restart/idle PASS** không bị đá về
+   login.
+4. Screen-reader thật theo D(a) (NVDA + Firefox/Chrome
+   Windows, VoiceOver + Safari macOS/iOS) hoặc quyết định
+   parent D(b) ghi văn bản — hiện **BLOCKED** trong VM:
+   không có NVDA, không có VoiceOver, không có Orca/espeak;
+   ariaSnapshot/keyboard **không phải PASS screen-reader**,
+   worker không tự quyết (b).
+5. Parent verify evidence, cập nhật 68 ô registry + khóa test
+   cũ tương ứng, rồi mới promote X-21 trong ma trận.
+
+Chưa đủ 5 cổng trên thì verdict không đổi: **CHƯA promote,
+X-21 giữ PARTIAL**, ma trận **459/461 mục** (còn X-21 + X-34;
+X-34 chỉ đóng khi xóa Web MVC sau 461/461). Khóa
+`tests/unit/dot2951-basehosp-review166-x21-registry.test.ts`.
