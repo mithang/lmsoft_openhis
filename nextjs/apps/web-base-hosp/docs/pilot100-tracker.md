@@ -181,8 +181,10 @@ PASS, vòng FAIL đã sửa mã nhưng chưa retest live vẫn ghi FAIL.
   `Combination_*` 502 do bảng/view vendor vắng; vòng 100 còn BFF
   `/api/noi-tru/benh-nhan` 502 vì Sett.API đang tắt theo lệnh một
   portal. Vòng 26/32 cùng lớp 40004 cũng chưa retest live.
-- Ma trận review-100 giữ nguyên: 460/461 mục, vòng 174, chỉ
-  X-34 PARTIAL; pilot không tự promote mục nào. Kiểm kê tại base:
+- Ma trận review-100: **461/461 mục** (461 PASS / 0 PARTIAL /
+  77 SIGNED-OFF; X-34 PASS hậu-xóa Web MVC + verify live, parent
+  chốt — 461/461 là số mục, vòng review cuối trước xóa là 174);
+  pilot không tự promote mục nào. Kiểm kê tại base:
   69 trang, 41 tuyến BFF, 271 action (170 đọc + 101 ghi, 53
   controller), 61 href menu.
 - Lịch sử attempt cổng RAM 2026-12-29 03:13 ICT (vòng 1–20

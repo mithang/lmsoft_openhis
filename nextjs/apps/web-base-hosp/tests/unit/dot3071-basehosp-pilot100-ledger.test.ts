@@ -75,8 +75,10 @@ expect(byConclusion('CHƯA CHẠY LIVE')).toEqual([]);
   });
 
   it('ma trận và kiểm kê giữ nguyên, không tự promote', () => {
-    expect(tracker).toContain('460/461 mục, vòng 174');
-    expect(tracker).toContain('X-34 PARTIAL');
+    expect(tracker).toContain('461/461 mục');
+    expect(tracker).toContain('461 PASS / 0 PARTIAL');
+    expect(tracker).toContain('X-34 PASS hậu-xóa');
+    expect(tracker).not.toContain('460/461 mục');
     expect(tracker).toContain('69 trang, 41 tuyến BFF, 271 action');
   });
 });
