@@ -56,6 +56,13 @@ import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2741 X-36
  * tick) thay picked rỗng lệch gốc; legend ghi rõ tick sẵn +
  * bỏ tick người không tạo để tránh tạo hàng loạt ngoài ý muốn,
  * bỏ tick hết vẫn invalid-first 0 POST như dot-2883.
+ * dot-2989 (review171 slice5b): submitExpert/submitNormal thêm
+ * guard savingRef.current ở lệnh đầu tiên — nút Tạo khóa
+ * khi saving chỉ chặn click sau khi render lại,
+ * double-click/Enter xếp hàng trước render vẫn gửi 2 POST tạo
+ * phòng trùng (normal không dedupe ở gốc). Guard trước cả
+ * validate/focus để lần gọi thừa không ghi đè lỗi giữa submit;
+ * finally tắt ref như cũ nên lỗi xong bấm lại được.
  */
 
 const browserFetch: ConsultFetch = (input, init) => fetch(input, init);
@@ -352,6 +359,7 @@ export function ConsultClient() {
   );
 
   async function submitExpert() {
+    if (savingRef.current) return;
     if (panel.kind !== 'expert') return;
     if (!experts || experts.length === 0 || picked.length === 0) {
       const message = expertError
@@ -406,6 +414,7 @@ export function ConsultClient() {
   }
 
   async function submitNormal() {
+    if (savingRef.current) return;
     if (panel.kind !== 'normal' || !initInfo) return;
     // dot-2628: tiền-validate zssl đúng validateZssl để gắn lỗi
     // vào ô; form noValidate để lỗi inline thay bong bóng native.
