@@ -1,0 +1,24 @@
+{
+    "background_color": "#f8fafc",
+    "categories": [
+        "medical",
+        "productivity"
+    ],
+    "description": "Cổng Base HOSP: quản trị bệnh viện — tổ chức, khoa/phòng, nhân viên, vai trò/quyền, danh mục dùng chung.",
+    "dir": "ltr",
+    "display": "standalone",
+    "icons": [
+        {
+            "purpose": "any maskable",
+            "sizes": "any",
+            "src": "/icon.svg",
+            "type": "image/svg+xml"
+        }
+    ],
+    "lang": "vi-VN",
+    "name": "Base HOSP — Quản trị bệnh viện | Viet HIS",
+    "scope": "/",
+    "short_name": "Base HOSP",
+    "start_url": "/",
+    "theme_color": "#0f766e"
+}

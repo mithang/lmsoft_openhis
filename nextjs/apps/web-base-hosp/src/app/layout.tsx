@@ -2,18 +2,43 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import './globals.css';
 
+// dot-3039 (a11y/assets): biểu tượng + manifest chung Viet HIS
+// (public/icon.svg, public/manifest.webmanifest) — không bịa logo
+// hay tên bệnh viện cụ thể; openGraph vi_VN không khai url vì chưa
+// có tên miền production được duyệt.
 export const metadata: Metadata = {
   title: 'Base HOSP — Quản trị bệnh viện | Viet HIS',
   description:
     'Cổng Base HOSP cổng mới: quản trị bệnh viện — tổ chức, khoa/phòng, nhân viên, vai trò/quyền, danh mục dùng chung. Dữ liệu thật qua máy chủ — hệ thống gốc.',
+  applicationName: 'Viet HIS — Base HOSP',
+  manifest: '/manifest.webmanifest',
+  icons: {
+    icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],
+    shortcut: [{ url: '/icon.svg', type: 'image/svg+xml' }],
+    apple: [{ url: '/icon.svg', type: 'image/svg+xml' }],
+  },
+  openGraph: {
+    title: 'Base HOSP — Quản trị bệnh viện | Viet HIS',
+    description:
+      'Cổng Base HOSP: quản trị bệnh viện — tổ chức, khoa/phòng, nhân viên, vai trò/quyền, danh mục dùng chung.',
+    siteName: 'Viet HIS — Base HOSP',
+    locale: 'vi_VN',
+    type: 'website',
+    images: [
+      { url: '/icon.svg', alt: 'Biểu tượng Viet HIS — Base HOSP' },
+    ],
+  },
   robots: { index: false, follow: false },
 };
 
 // dot-2542 (X-21): viewport tường minh cho mobile; không khóa zoom
 // (maximumScale/userScalable) để người dùng phóng to được (WCAG 1.4.4).
+// dot-3039: themeColor #0f766e trùng viền focus toàn portal và
+// theme_color trong manifest (trắng trên nền này tương phản 5,47:1).
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  themeColor: '#0f766e',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
