@@ -189,16 +189,25 @@ export function middleware(req: NextRequest) {
       [LEGACY_REDIRECT_HEADER]: pathname,
     });
   }
-  if (legacyLogin === 'index') {
+  if (legacyLogin === 'index' && pathname !== '/login') {
     // /Login/Index?returnUrl=… (và /Login?returnUrl=…): bảng legacy
     // bỏ query nên đích sau đăng nhập bị mất khi xóa MVC. Có
     // returnUrl thì handler legacy trả /login?next=<đích đã map>;
     // không có thì rơi xuống 307 bảng cũ như trước.
+    // dot-2976 (case-variant): Index gốc [HttpGet] nên method ghi
+    // tới mọi dạng /Login/Index (kể cả case/id/encoded variant)
+    // fail-closed 405 ở handler, không rewrite trang login 200;
+    // dạng variant không có trong bảng legacy (id thừa, encoded)
+    // vẫn về /login?next=<đích đã map> thay vì adopt-theo-cookie.
+    // /login trần là trang Next, exempt như cũ để không vòng lặp.
+    const readMethod = req.method === 'GET' || req.method === 'HEAD';
+    if (!readMethod) {
+      return internalRewrite(req, LEGACY_REDIRECT_PATH, {
+        [LEGACY_REDIRECT_HEADER]: pathname,
+      });
+    }
     const returnUrl = getUaLoginParam(req.nextUrl.searchParams, 'returnUrl');
-    if (
-      returnUrl &&
-      (req.method === 'GET' || req.method === 'HEAD')
-    ) {
+    if (returnUrl || !resolveLegacyRedirect(pathname, req.method)) {
       return internalRewrite(req, LEGACY_REDIRECT_PATH, {
         [LEGACY_REDIRECT_HEADER]: pathname,
         [LEGACY_NEXT_HEADER]: resolveUaLoginTarget(returnUrl),

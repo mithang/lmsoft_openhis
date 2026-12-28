@@ -88,7 +88,9 @@ describe('dot2962 helper thuần', () => {
 
   it('access_token chỉ GUID canonical (token AddCurrent gốc)', () => {
     expect(isUaAccessTokenShape(GUID)).toBe(true);
-    expect(isUaAccessTokenShape(GUID.toUpperCase())).toBe(true);
+    // dot-2976 r170: Guid.ToString() lowercase + Redis/== gốc
+    // exact nên GUID uppercase là token hỏng, chặn ở shape.
+    expect(isUaAccessTokenShape(GUID.toUpperCase())).toBe(false);
     for (const bad of [
       '',
       null,

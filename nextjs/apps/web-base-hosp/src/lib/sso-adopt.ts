@@ -1,6 +1,7 @@
 import Redis from 'ioredis';
 import { OperatorModelSchema, type OperatorModel } from '@his-next/shared-types';
 import { redisPassword, redisUrl } from './env';
+import { foldUaCaseKey } from './legacy-route-redirects';
 // Đích adopt dùng chung với LoginForm (client) — helper thuần ở
 // login-target.ts (file này server-only vì ioredis); re-export giữ
 // nguyên đường import cũ của route/test.
@@ -100,6 +101,35 @@ export function normalizeOperator(raw: unknown): OperatorModel | null {
   // (đúng IsNullOrWhiteSpace của UALogin/GetCurrent gốc; field trắng
   // như TopOrganizeId không được lọt xuống envelope OrganizeId).
   let malformed = false;
+  // dot-2976 (r170 UALogin case-variant): Newtonsoft gốc
+  // DeserializeObject<OperatorModel> khớp tên property
+  // OrdinalIgnoreCase — payload field khác hoa/thường (userid,
+  // isroot, mustchangepassword) vẫn bind ở gốc, Next trước đây
+  // đọc exact PascalCase nên identity variant mất oan và cờ
+  // quyền variant sai kiểu bị lờ thay vì reject. Nay khớp fold
+  // như gốc, chặt hơn ở trùng lặp: cùng field khác case mà giá
+  // trị KHÁC nhau là mơ hồ -> malformed reject cả operator,
+  // không chọn bừa theo thứ tự khóa như Newtonsoft.
+  const byFoldedKey = new Map<string, unknown[]>();
+  for (const [key, value] of Object.entries(o)) {
+    const folded = foldUaCaseKey(key);
+    const list = byFoldedKey.get(folded);
+    if (list) list.push(value);
+    else byFoldedKey.set(folded, [value]);
+  }
+  const field = (name: string): unknown => {
+    const values = byFoldedKey.get(foldUaCaseKey(name));
+    if (!values || values.length === 0) return undefined;
+    const first = values[0];
+    const same = values.every(
+      (v) => v === first || JSON.stringify(v) === JSON.stringify(first),
+    );
+    if (!same) {
+      malformed = true;
+      return undefined;
+    }
+    return first;
+  };
   const asStr = (v: unknown): string | null => {
     if (v === null || v === undefined) return null;
     if (typeof v !== 'string') { malformed = true; return null; }
@@ -119,36 +149,36 @@ export function normalizeOperator(raw: unknown): OperatorModel | null {
     return v;
   };
   const candidate = {
-    userId: asStr(o['UserId']),
-    staffId: asStr(o['StaffId']),
-    userCode: asStr(o['UserCode']),
-    rygh: asStr(o['rygh']),
-    userName: asStr(o['UserName']),
-    departmentCode: asStr(o['DepartmentCode']),
-    yfbmCodeList: asStrArr(o['yfbmCodeList']),
-    roleIdList: asStrArr(o['RoleIdList']),
-    roleCodeList: asStrArr(o['RoleCodeList']),
-    isHospAdministrator: asBool(o['IsHospAdministrator']),
-    isAdministrator: asBool(o['IsAdministrator']),
-    isRoot: asBool(o['IsRoot']),
-    loginIPAddress: asStr(o['LoginIPAddress']),
-    loginIPAddressName: asStr(o['LoginIPAddressName']),
+    userId: asStr(field('UserId')),
+    staffId: asStr(field('StaffId')),
+    userCode: asStr(field('UserCode')),
+    rygh: asStr(field('rygh')),
+    userName: asStr(field('UserName')),
+    departmentCode: asStr(field('DepartmentCode')),
+    yfbmCodeList: asStrArr(field('yfbmCodeList')),
+    roleIdList: asStrArr(field('RoleIdList')),
+    roleCodeList: asStrArr(field('RoleCodeList')),
+    isHospAdministrator: asBool(field('IsHospAdministrator')),
+    isAdministrator: asBool(field('IsAdministrator')),
+    isRoot: asBool(field('IsRoot')),
+    loginIPAddress: asStr(field('LoginIPAddress')),
+    loginIPAddressName: asStr(field('LoginIPAddressName')),
     // dot-2515: LoginTime (DateTime? trong OperatorModel.cs) là field
     // 22/22 còn thiếu — trước đây có mặt sai kiểu (số/object) bị bỏ
     // qua âm thầm, phiên vẫn mint; nay typed fail-closed như các
     // field khác, chuỗi ISO giữ nguyên qua passthrough của schema.
-    loginTime: asStr(o['LoginTime']),
-    topOrganizeId: asStr(o['TopOrganizeId']),
-    organizeId: asStr(o['OrganizeId']),
-    appId: asStr(o['AppId']),
-    departmentName: asStr(o['DepartmentName']),
-    token: asStr(o['token']),
-    access_token: asStr(o['access_token']),
-    needChooseOrgFlag: asBool(o['NeedChooseOrgFlag']),
+    loginTime: asStr(field('LoginTime')),
+    topOrganizeId: asStr(field('TopOrganizeId')),
+    organizeId: asStr(field('OrganizeId')),
+    appId: asStr(field('AppId')),
+    departmentName: asStr(field('DepartmentName')),
+    token: asStr(field('token')),
+    access_token: asStr(field('access_token')),
+    needChooseOrgFlag: asBool(field('NeedChooseOrgFlag')),
     // dot-2865 (X-26): cờ phiên hạn chế buộc đổi mật khẩu từ
     // OperatorModel.MustChangePassword; sai kiểu -> malformed
     // fail-closed như các cờ quyền (không đoán 'true'/1).
-    mustChangePassword: asBool(o['MustChangePassword']),
+    mustChangePassword: asBool(field('MustChangePassword')),
   };
   if (malformed) return null;
   const parsed = OperatorModelSchema.safeParse(candidate);
