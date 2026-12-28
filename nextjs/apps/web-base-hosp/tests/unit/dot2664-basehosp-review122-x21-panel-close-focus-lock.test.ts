@@ -34,13 +34,15 @@ import { describe, expect, it } from 'vitest';
 const appRoot = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (p: string) => readFileSync(join(appRoot, p), 'utf8');
 
+// dot-2964 (review168 slice5): id nut dong Consult doi deptIdx -> dept.code
+// (on dinh khi tim khoa luc panel mo, focus ve dung khoa); khoa cu cap nhat.
 describe('dot-2664 X-21 panel-close focus return + ModuleButton disclosure', () => {
   it('ConsultClient: id nút dòng + aria-label khoa, đóng/lưu trả focus về nút mở', () => {
     const src = read('src/app/he-thong/tu-van/ConsultClient.tsx');
     expect(src).toContain('const panelOpenerRef = useRef<string | null>(null);');
     expect(src).toContain('function closePanel() {');
-    expect(src).toContain('id={`consult-expert-btn-${deptIdx}`}');
-    expect(src).toContain('id={`consult-normal-btn-${deptIdx}`}');
+    expect(src).toContain('id={`consult-expert-btn-${dept.code}`}');
+    expect(src).toContain('id={`consult-normal-btn-${dept.code}`}');
     expect(src).toContain(
       'aria-label={`Tạo phòng khám chuyên gia cho khoa ${dept.name || dept.code}`}',
     );
@@ -50,8 +52,8 @@ describe('dot-2664 X-21 panel-close focus return + ModuleButton disclosure', () 
     expect(src).toContain(
       'aria-label={`Chọn khoa ${dept.name || dept.code} (${dept.code})`}',
     );
-    expect(src).toContain('void openExpert(dept, `consult-expert-btn-${deptIdx}`)');
-    expect(src).toContain('void openNormal(dept, `consult-normal-btn-${deptIdx}`)');
+    expect(src).toContain('void openExpert(dept, `consult-expert-btn-${dept.code}`)');
+    expect(src).toContain('void openNormal(dept, `consult-normal-btn-${dept.code}`)');
     // 2 nút Đóng + 2 lưu thành công đều qua closePanel, không setPanel none trần trong panel
     expect(src.match(/onClick=\{closePanel\}/g)).toHaveLength(2);
     expect(src.match(/closePanel\(\);/g)?.length).toBeGreaterThanOrEqual(2);

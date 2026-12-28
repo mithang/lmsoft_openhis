@@ -34,10 +34,10 @@ describe('dot2959 review167 slice1b consult saving lock', () => {
     expect(tagAround('onClick={() => selectDept(dept)}')).toContain(
       'disabled={saving}',
     );
-    expect(tagAround('consult-expert-btn-${deptIdx}')).toContain(
+    expect(tagAround('consult-expert-btn-${dept.code}')).toContain(
       'disabled={saving}',
     );
-    expect(tagAround('consult-normal-btn-${deptIdx}')).toContain(
+    expect(tagAround('consult-normal-btn-${dept.code}')).toContain(
       'disabled={saving}',
     );
   });
@@ -81,11 +81,13 @@ describe('dot2959 review167 slice1b consult saving lock', () => {
     expect(consult).toContain('consultWriteReflected(before, after');
     expect(consult).toContain('dot-2959 (review167 slice1b)');
     // Nut Tao/Dong van khoa saving nhu truoc (4 nut panel).
+    // dot-2964: +3 nut Tai lai khoa/chuyen gia/thuong khoa saving
+    // (11 -> 14), id nut dong doi deptIdx -> dept.code.
     const codeOnly = consult
       .split('\n')
       .filter((line) => !line.trimStart().startsWith('//'))
       .join('\n');
     const savingDisabled = codeOnly.split('disabled={saving}').length - 1;
-    expect(savingDisabled).toBe(11);
+    expect(savingDisabled).toBe(14);
   });
 });
