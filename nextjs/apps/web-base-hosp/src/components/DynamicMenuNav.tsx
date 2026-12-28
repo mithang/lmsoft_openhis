@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import {
   FALLBACK_MENU_ITEMS,
   activeMenuItem,
+  displayMenuLabel,
   fetchDynamicMenu,
   pinnedNavItems,
   type DynamicMenuItem,
@@ -55,6 +56,11 @@ import { LogoutButton } from './LogoutButton';
  * mục menu vẫn giữ highlight + đúng 1 aria-current, thay so khớp
  * tuyệt đối từng mục (mất active ở chi tiết, trùng current khi
  * cha/con cùng đích).
+ *
+ * dot-3040: nhãn render qua displayMenuLabel (lib) để tên
+ * Sys_Module không dấu từ DB ("Menu he thong", "Quan ly vai tro")
+ * hiện có dấu đầy đủ kể cả khi state đến từ initialState/SSR;
+ * id/href/route không đổi, tên đã có dấu giữ nguyên.
  */
 
 const LOADING_STATE: DynamicMenuState = {
@@ -96,11 +102,11 @@ function MenuItems({
                     : 'text-slate-800 hover:bg-teal-50 hover:text-teal-900'
                 }`}
               >
-                {item.label}
+                {displayMenuLabel(item.label, item.href)}
               </Link>
             ) : (
               <p className="px-3 pb-1 pt-3 text-xs font-bold uppercase tracking-wider text-slate-500">
-                {item.label}
+                {displayMenuLabel(item.label, item.href)}
               </p>
             )}
             {item.children.length > 0 ? (

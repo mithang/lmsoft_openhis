@@ -154,6 +154,190 @@ export const KNOWN_NEXT_HREFS: readonly string[] = [
 
 const KNOWN = new Set(KNOWN_NEXT_HREFS);
 
+/**
+ * dot-3040 (yêu cầu 2026-12-29: mọi nội dung tiếng Việt hiển thị
+ * phải có dấu đầy đủ; quy trình 6 bước, senior tự approve):
+ * web-checker thấy menu trái "Menu he thong" / "Quan ly vai tro".
+ * Nguồn là Sys_Module.Name trong DB (authorizeMenu/data phẳng qua
+ * /api/menu) render nguyên văn — chuỗi cứng Next (fallback/ghim)
+ * đã có dấu. Mẫu admin console HIS/EMR: nhãn điều hướng là thuật
+ * ngữ chuẩn sản phẩm, không phụ thuộc cách nhập dữ liệu gốc; sửa
+ * ở tầng hiển thị, không UPDATE DB, không đổi id/key/href/route.
+ * Thứ tự quyết định trong displayMenuLabel:
+ * 1) Tên đã có dấu (quản trị tùy biến) giữ nguyên.
+ * 2) Tên không dấu khớp từ điển thuật ngữ -> bản có dấu giữ ngữ
+ *    nghĩa gốc ("Quan ly vai tro" -> "Quản lý vai trò").
+ * 3) Lá không dấu lạ nhưng href là route Next đã chứng minh ->
+ *    nhãn chuẩn theo href dưới đây (tiêu đề trang tương ứng,
+ *    khóa đủ 61/61 KNOWN_NEXT_HREFS bằng test dot3040).
+ * 4) Nhóm không dấu ngoài từ điển giữ nguyên — không đoán dấu
+ *    sai; cần sửa tên trong DB/seed khi web-check phát hiện.
+ * "Quan tri vien" (userName DB ở lời chào trang chủ) cũng qua
+ * helper này: displayMenuLabel('Quan tri vien') -> 'Quản trị
+ * viên' để slice trang chủ dùng chung (ngoài allowed-path dot-3040).
+ */
+export const MENU_LABEL_BY_HREF: Readonly<Record<string, string>> = {
+  '/': 'Trang chủ',
+  '/gioi-thieu': 'Giới thiệu nền tảng',
+  '/chon-co-so': 'Chọn cơ sở y tế',
+  '/thong-bao': 'Thông báo hệ thống',
+  '/to-chuc': 'Quản lý tổ chức',
+  '/to-chuc/khoa-phong': 'Khoa / Phòng',
+  '/to-chuc/nhan-vien': 'Nhân viên',
+  '/to-chuc/chuc-vu': 'Chức vụ',
+  '/to-chuc/vai-tro': 'Vai trò',
+  '/to-chuc/phan-quyen': 'Phân quyền vai trò',
+  '/to-chuc/nguoi-dung': 'Người dùng hệ thống',
+  '/to-chuc/menu': 'Menu chức năng',
+  '/to-chuc/nut-chuc-nang': 'Nút chức năng',
+  '/to-chuc/ung-dung': 'Ứng dụng hệ thống',
+  '/to-chuc/to-hop': 'Tổ hợp (mẫu gộp)',
+  '/to-chuc/du-an': 'Dự án / gói mẫu',
+  '/tu-dien': 'Quản lý từ điển',
+  '/tu-dien/loai-tu-dien': 'Loại từ điển',
+  '/du-lieu-co-ban/dan-toc': 'Dân tộc',
+  '/du-lieu-co-ban/quoc-tich': 'Quốc tịch',
+  '/du-lieu-co-ban/chan-doan': 'Danh mục chẩn đoán',
+  '/du-lieu-co-ban/chung-hau-dong-y': 'Chứng hậu Đông y',
+  '/du-lieu-co-ban/cach-dung-thuoc': 'Cách dùng thuốc',
+  '/du-lieu-co-ban/dang-bao-che': 'Dạng bào chế thuốc',
+  '/du-lieu-co-ban/don-vi-thuoc': 'Đơn vị thuốc',
+  '/du-lieu-co-ban/phan-loai-thuoc': 'Phân loại thuốc',
+  '/du-lieu-co-ban/phuong-thuc-nhap-xuat': 'Phương thức nhập/xuất thuốc',
+  '/du-lieu-co-ban/thuoc': 'Thuốc (danh mục)',
+  '/du-lieu-co-ban/danh-muc-thuoc': 'Danh mục thuốc',
+  '/du-lieu-co-ban/danh-muc-thu-phi': 'Danh mục hạng mục thu phí',
+  '/du-lieu-co-ban/vat-tu': 'Danh mục vật tư',
+  '/du-lieu-co-ban/nha-cung-cap-thuoc': 'Nhà cung cấp thuốc',
+  '/du-lieu-co-ban/khoa-duoc': 'Khoa dược',
+  '/du-lieu-co-ban/cua-so-phat-thuoc': 'Cửa sổ phát thuốc',
+  '/du-lieu-co-ban/loai-khang-sinh': 'Tra cứu loại kháng sinh',
+  '/du-lieu-co-ban/don-thuoc-dien-tu': 'Quản lý thuốc đơn điện tử',
+  '/thanh-toan/phan-loai-phi': 'Phân loại phí (cây)',
+  '/thanh-toan/danh-muc-phan-loai-phi': 'Danh mục phân loại phí',
+  '/thanh-toan/hang-muc-phi': 'Hạng mục phí',
+  '/thanh-toan/quan-he-phan-loai-phi': 'Quan hệ loại phí',
+  '/thanh-toan/tan-suat-y-lenh': 'Tần suất y lệnh',
+  '/thanh-toan/phan-loai-bao-hiem-nong-nghiep': 'Phân loại BH nông nghiệp',
+  '/thanh-toan/phan-loai-phi-benh-an': 'Phân loại phí bệnh án',
+  '/thanh-toan/uy-quyen-thuoc': 'Ủy quyền thuốc',
+  '/thanh-toan/quan-he-uy-quyen-thuoc': 'Quan hệ ủy quyền thuốc',
+  '/thanh-toan/khu-phong': 'Khu / Buồng bệnh',
+  '/thanh-toan/phong-benh': 'Phòng bệnh',
+  '/thanh-toan/giuong-benh': 'Giường bệnh',
+  '/thanh-toan/du-lieu-bao-hiem-y-te': 'Dữ liệu BHYT',
+  '/thanh-toan/co-so-bao-hiem-y-te': 'Cơ sở dữ liệu BHYT',
+  '/phuc-hoi/phan-loai-phi': 'Phân loại phí phục hồi',
+  '/phuc-hoi/hang-muc-phi': 'Hạng mục phí phục hồi',
+  '/phuc-hoi/doi-chieu-hang-muc': 'Đối chiếu hạng mục',
+  '/san-pham/loai-san-pham': 'Loại sản phẩm',
+  '/san-pham/don-vi-san-pham': 'Đơn vị sản phẩm',
+  '/san-pham/phuong-thuc-nhap-xuat': 'Phương thức nhập/xuất',
+  '/he-thong/cau-hinh-toan-cuc': 'Cấu hình toàn cục',
+  '/he-thong/dang-ky-truy-cap': 'Đăng ký truy cập',
+  '/he-thong/bao-cao': 'Quản lý báo cáo',
+  '/he-thong/thu-vien-chung': 'Thư viện dùng chung',
+  '/he-thong/tu-van': 'Hội chẩn / Tư vấn',
+};
+
+/** Chuẩn hóa khóa tra từ điển: bỏ dấu, thường hóa, gộp dấu phân cách. */
+function menuLabelKey(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[Đđ]/g, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+
+/**
+ * Từ điển thuật ngữ menu không dấu -> có dấu. Sinh từ nhãn chuẩn
+ * theo href + biến thể "Quản lý …" (dạng Sys_Module hay dùng),
+ * rồi ghi đè/bổ sung nhóm + bí danh đã quan sát ở DB/demo.
+ */
+const MENU_LABEL_BY_KEY: Readonly<Record<string, string>> = (() => {
+  const dict: Record<string, string> = {};
+  for (const label of Object.values(MENU_LABEL_BY_HREF)) {
+    dict[menuLabelKey(label)] = label;
+    if (!label.startsWith('Quản lý ')) {
+      const managed = `Quản lý ${label.charAt(0).toLowerCase()}${label.slice(1)}`;
+      dict[menuLabelKey(managed)] = managed;
+    }
+  }
+  Object.assign(dict, {
+    // Nhóm + bí danh quan sát từ Sys_Module/demo/web-checker.
+    'menu he thong': 'Menu hệ thống',
+    'quan ly he thong': 'Quản lý hệ thống',
+    'he thong': 'Hệ thống',
+    'to chuc': 'Tổ chức',
+    'tu dien': 'Từ điển',
+    'du lieu co ban': 'Dữ liệu cơ bản',
+    'quan ly du lieu co ban': 'Quản lý dữ liệu cơ bản',
+    'thanh toan': 'Thanh toán',
+    'quan ly thanh toan': 'Quản lý thanh toán',
+    'phuc hoi': 'Phục hồi',
+    'san pham': 'Sản phẩm',
+    'duoc': 'Dược',
+    'quan ly duoc': 'Quản lý dược',
+    'tong quan': 'Tổng quan',
+    'trang tong quan': 'Trang tổng quan',
+    'thong bao': 'Thông báo',
+    'gioi thieu': 'Giới thiệu',
+    'chon co so': 'Chọn cơ sở',
+    'quan tri vien': 'Quản trị viên',
+    'quan tri': 'Quản trị',
+    'nguoi dung': 'Người dùng',
+    'menu': 'Menu',
+    'ung dung': 'Ứng dụng',
+    'to hop': 'Tổ hợp',
+    'du an': 'Dự án',
+    'khoa phong': 'Khoa / Phòng',
+    'khu phong': 'Khu / Buồng bệnh',
+    'khu buong benh': 'Khu / Buồng bệnh',
+    'thuoc': 'Thuốc',
+    'phan loai bao hiem nong nghiep': 'Phân loại bảo hiểm nông nghiệp',
+    'du lieu bao hiem y te': 'Dữ liệu bảo hiểm y tế',
+    'co so bao hiem y te': 'Cơ sở bảo hiểm y tế',
+    'quan ly nguoi dung': 'Quản lý người dùng',
+    'quan ly menu': 'Quản lý menu',
+    'quan ly ung dung': 'Quản lý ứng dụng',
+    'quan ly to hop': 'Quản lý tổ hợp',
+    'quan ly du an': 'Quản lý dự án',
+    'quan ly thuoc': 'Quản lý thuốc',
+    'quan ly khoa phong': 'Quản lý khoa / phòng',
+    'quan ly nhan vien': 'Quản lý nhân viên',
+    'quan ly chuc vu': 'Quản lý chức vụ',
+    'quan ly phan quyen': 'Quản lý phân quyền',
+    'bao cao': 'Báo cáo',
+    'tu van': 'Tư vấn',
+    'hoi chan': 'Hội chẩn',
+    'dang ky': 'Đăng ký',
+    'cau hinh': 'Cấu hình',
+  });
+  return dict;
+})();
+
+const HAS_DIACRITIC = /[À-ỹĐđ]/;
+
+/**
+ * Nhãn menu hiển thị có dấu đầy đủ từ tên gốc DB (xem quyết định
+ * dot-3040 ở MENU_LABEL_BY_HREF). Thuần, không đổi id/href/key;
+ * tên đã có dấu và nhóm lạ ngoài từ điển giữ nguyên văn (đã trim).
+ */
+export function displayMenuLabel(name: string, href?: string | null): string {
+  const trimmed = name.trim().replace(/\s+/g, ' ');
+  if (!trimmed) return trimmed;
+  // Tra từ điển trước: tên dấu một phần ("Quản ly vai tro") vẫn
+  // được chuẩn hóa đủ dấu; tên tùy biến có dấu ngoài từ điển giữ.
+  const known = MENU_LABEL_BY_KEY[menuLabelKey(trimmed)];
+  if (known) return known;
+  if (HAS_DIACRITIC.test(trimmed)) return trimmed;
+  if (href && MENU_LABEL_BY_HREF[href]) return MENU_LABEL_BY_HREF[href];
+  return trimmed;
+}
+
 /** Tập tối thiểu khi lỗi/chưa cấp quyền — đăng xuất do Shell giữ. */
 export const FALLBACK_MENU_ITEMS: readonly DynamicMenuItem[] = [
   { id: 'fallback-home', label: 'Trang chủ', href: '/', children: [] },
@@ -392,7 +576,14 @@ function toItems(
       if (seenHrefs.has(href)) continue;
       seenHrefs.add(href);
     }
-    items.push({ id: node.id, label: node.name, href, children });
+    // dot-3040: nhãn hiển thị có dấu từ Sys_Module.Name không dấu;
+    // id/href giữ nguyên (xem displayMenuLabel).
+    items.push({
+      id: node.id,
+      label: displayMenuLabel(node.name, href),
+      href,
+      children,
+    });
   }
   return items;
 }
