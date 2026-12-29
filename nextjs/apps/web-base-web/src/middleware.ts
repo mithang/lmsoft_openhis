@@ -27,6 +27,20 @@ import { SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
  * link dot-91: rewrite làm mất `?next=` ở `req.nextUrl` của route handler nên
  * mang đích theo bằng header request `x-adopt-next` (route adopt đọc làm dự
  * phòng — xem adoptTargetFromRequest).
+ *
+ * dot-3388 (vòng 8 slice 1/6): asset nhận diện dot-3377
+ * (/icon.svg, /apple-icon.png từ src/app, /manifest.webmanifest từ
+ * src/app/manifest.ts, cùng 3 PNG public mà manifest tham chiếu
+ * /icon-192.png, /icon-512.png, /icon-maskable-512.png) chưa vào
+ * exempt nên khách bị rewrite về thân /login 200 text/html thay vì
+ * đúng content-type (image/svg+xml, image/png,
+ * application/manifest+json do Next tự phục vụ theo quy ước file).
+ * Senior tự approve theo tiền lệ web-base-hosp dot-3050/3115:
+ * exempt exact-match từng asset trong middleware, cố ý KHÔNG thêm
+ * matcher prefix để biến thể slash/case/prefix lạ vẫn fail-closed
+ * về /login (hoặc sso-adopt khi có cookie SSO) thay vì lọt qua
+ * matcher; matcher giữ nguyên loại trừ _next/static, _next/image,
+ * favicon.ico. Không mở trang/API trong nào — khóa dot3388 test.
  */
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -35,7 +49,16 @@ export function middleware(req: NextRequest) {
     pathname === '/api/health' ||
     pathname.startsWith('/api/auth/') ||
     pathname.startsWith('/_next/') ||
-    pathname === '/favicon.ico'
+    // dot-3388: asset nhận diện/manifest exact-match (xem đầu file) —
+    // khách nhận đúng file tĩnh + content-type, không thân /login,
+    // không sso-adopt; biến thể slash/case/prefix vẫn fail-closed.
+    pathname === '/favicon.ico' ||
+    pathname === '/icon.svg' ||
+    pathname === '/apple-icon.png' ||
+    pathname === '/manifest.webmanifest' ||
+    pathname === '/icon-192.png' ||
+    pathname === '/icon-512.png' ||
+    pathname === '/icon-maskable-512.png'
   ) {
     return NextResponse.next();
   }
