@@ -525,7 +525,7 @@ NormalForm.cshtml ksCode ẩn required + zssl required number,
 submit {ksCode, zssl}. Backend HOSP.API `BaseController.Sys2.cs`
 CreateExpert chỉ chặn expert rỗng (PList bỏ phần tử rỗng) và gh
 không thấy nhân viên — ksCode vắng/rỗng/khoa không tồn tại không
-kiểm, Insert xt_zs ksCode null/khoa ma mồ côi; gh trùng continue
+kiểm, Insert xt_zs ksCode null/khoa mã mồ côi; gh trùng continue
 lặng theo zsCode, gh lạ giữa csv throw sau khi đã Insert các gh
 trước (ghi dở). CreateNormal zssl=PInt??0 chỉ chặn ngoài 0..200
 nên thiếu/rỗng/0 = Success giả 0 phòng khám; ksCode thiếu rơi

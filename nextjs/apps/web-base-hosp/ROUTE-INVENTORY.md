@@ -57,8 +57,8 @@
 | BFF route | **41** `route.ts` | script trên `src/app` (bảng §6 đợt 4 đã superseded) |
 | File unit test | **355** | `tests/unit/*.test.ts` gồm test dot-2534 của vòng này |
 
-Trạng thái từng action/mục X, bằng chứng live và blocker: **chỉ tra ma
-trận verify386**, không tra §3 dưới đây. Chưa đủ 538/538 PASS thì chưa
+Trạng thái từng action/mục X, bằng chứng live và blocker: **chỉ tra ma trận
+verify386**, không tra §3 dưới đây. Chưa đủ 538/538 PASS thì chưa
 xóa Web MVC HOSP (cổng review-100).
 
 ---

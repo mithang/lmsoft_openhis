@@ -1224,7 +1224,7 @@ export function sessionTombstoned(
  * (session-adopt) dùng làm cổng fail-closed: record đã bị destroy
  * song song (logout/đổi người/grace) hoặc hết hạn trong lúc await
  * -> false, không mint phiên mới hồi sinh sau logout. Kiểm tra +
- * xóa đồng bộ trong một lượt JS (không await chen giữa) nên không
+ * xóa đồng bộ trong một lượt JS (không await chèn giữa) nên không
  * còn cửa sổ TOCTOU trước createSession ngay sau đó ở caller.
  */
 export function destroySessionIfAlive(
