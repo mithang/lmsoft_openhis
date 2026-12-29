@@ -39,9 +39,9 @@ describe('dot-3292 BaseCrudClient premium', () => {
 
   it('bảng: header sticky gradient, zebra + hover, cuộn trong container', () => {
     expect(crud).toContain('.bh-crud3292 .bh-table thead th{position:sticky;top:0');
-    expect(crud).toContain('linear-gradient(180deg,#f0fdfa,#e2f2ee)');
-    expect(crud).toContain('tbody tr:nth-child(even){background:#f8fafc}');
-    expect(crud).toContain('tbody tr:hover{background:#f0fdfa}');
+    expect(crud).toContain('linear-gradient(180deg,#123a52,#0d5c55)'); // dot-3325 header đậm
+    expect(crud).toContain('tbody tr:nth-child(even){background:#f2f8f7}'); // dot-3325
+    expect(crud).toContain('tbody tr:hover{background:#e2f2ec'); // dot-3325
     expect(crud).toContain('tr:has(>td input[type="checkbox"]:checked)');
     expect(count(crud, 'bh-table-wrap mt-4 max-w-full overflow-auto')).toBe(2);
     expect(crud).toContain('.bh-table-wrap{max-height:min(72vh,760px)');
@@ -53,8 +53,8 @@ describe('dot-3292 BaseCrudClient premium', () => {
   it('badge trạng thái zt giữ nguyên chữ Đang dùng (1)/Ngừng dùng (0)', () => {
     expect(crud).toContain('<span className={badgeOnCls}>Đang dùng (1)</span>');
     expect(crud).toContain('<span className={badgeOffCls}>Ngừng dùng (0)</span>');
-    expect(crud).toContain('.bh-badge-on{background:#ecfdf5');
-    expect(crud).toContain('.bh-badge-off{background:#fff7ed');
+    expect(crud).toContain('.bh-badge-on{background:linear-gradient(180deg,#ecfdf5,#d1fae5)'); // dot-3325
+    expect(crud).toContain('.bh-badge-off{background:linear-gradient(180deg,#fff7ed,#ffedd5)'); // dot-3325
   });
 
   it('phân cấp nút primary/thêm mới/secondary/danger, vùng bấm >=44px', () => {
