@@ -53,21 +53,27 @@ const SHELL_CSS = `
 .bh-shell aside::-webkit-scrollbar-thumb { background: rgba(94,234,212,.35); border-radius: 999px; }
 .bh-shell aside nav a {
   position: relative; border-radius: 12px; color: #cbd5e1;
+  font-size: .9375rem; line-height: 1.45; letter-spacing: .005em;
   transition: background-color 140ms ease, color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
 }
 .bh-shell aside nav a:hover {
-  background: rgba(255,255,255,.08); color: #ffffff;
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.10);
+  background: linear-gradient(90deg, rgba(45,212,191,.16), rgba(255,255,255,.06));
+  color: #ffffff; transform: translateX(2px);
+  box-shadow: inset 0 0 0 1px rgba(94,234,212,.22), 0 8px 18px -10px rgba(0,0,0,.7);
+}
+.bh-shell aside nav a:focus-visible {
+  outline: 2px solid #5eead4; outline-offset: 2px; color: #ffffff;
 }
 .bh-shell aside nav a.his-nav-active {
   background: linear-gradient(90deg, #0f766e 0%, #0d9488 55%, #0891b2 130%);
   color: #ffffff; font-weight: 600;
-  box-shadow: inset 4px 0 0 #5eead4, 0 6px 16px -6px rgba(13,148,136,.65);
+  box-shadow: inset 4px 0 0 #5eead4, inset 0 1px 0 rgba(255,255,255,.35), 0 12px 24px -10px rgba(13,148,136,.85);
 }
 .bh-shell aside nav a.his-nav-active:hover { background: linear-gradient(90deg, #115e59 0%, #0f766e 55%, #0e7490 130%); color: #ffffff; }
 .bh-shell aside nav li > p {
   display: flex; align-items: center; gap: .625rem; color: #5eead4;
-  letter-spacing: .14em;
+  letter-spacing: .14em; font-size: .72rem; font-weight: 800;
+  text-transform: uppercase; margin-top: .5rem;
 }
 .bh-shell aside nav li > p::after {
   content: ""; flex: 1 1 auto; height: 1px; min-width: 1.5rem;
@@ -85,9 +91,14 @@ const SHELL_CSS = `
 .bh-shell .bh-userchip button { width: 100%; min-height: 44px; }
 .bh-main-wrap {
   background:
-    radial-gradient(720px 320px at 85% -80px, rgba(20,184,166,.14), rgba(20,184,166,0) 70%),
-    radial-gradient(560px 280px at -120px 12%, rgba(8,145,178,.10), rgba(8,145,178,0) 70%),
-    linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+    radial-gradient(760px 340px at 88% -90px, rgba(20,184,166,.18), rgba(20,184,166,0) 70%),
+    radial-gradient(600px 300px at -140px 10%, rgba(8,145,178,.12), rgba(8,145,178,0) 70%),
+    radial-gradient(520px 260px at 55% 110%, rgba(99,102,241,.07), rgba(99,102,241,0) 70%),
+    linear-gradient(180deg, #f8fafc 0%, #eef4f6 55%, #f1f5f9 100%);
+}
+.bh-header-accent {
+  height: 3px;
+  background: linear-gradient(90deg, #0f766e, #14b8a6 35%, #06b6d4 65%, #6366f1);
 }
 @media (max-width: 1023.5px) {
   .bh-shell #base-hosp-menu-panel {
@@ -108,7 +119,7 @@ function LogoMark() {
   return (
     <span
       aria-hidden="true"
-      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-400 via-teal-500 to-cyan-600 text-white shadow-lg shadow-teal-950/40 ring-1 ring-white/30"
+      className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] bg-gradient-to-br from-teal-300 via-teal-500 to-cyan-600 text-white shadow-xl shadow-teal-950/50 ring-1 ring-white/40"
     >
       <svg
         viewBox="0 0 24 24"
@@ -199,10 +210,10 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
           className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-teal-400/20 blur-3xl"
         />
         <div className="relative px-4 pb-3 pt-4 sm:px-5 sm:pt-5">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3.5 rounded-2xl bg-white/[0.06] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] ring-1 ring-white/10 backdrop-blur">
             <LogoMark />
             <div className="min-w-0">
-              <p className="truncate text-lg font-bold leading-tight tracking-tight text-white">
+              <p className="truncate text-[19px] font-extrabold leading-tight tracking-tight text-white">
                 Viet HIS — Base HOSP
               </p>
               <p className="mt-0.5 text-xs font-medium uppercase tracking-[0.14em] text-teal-300">
@@ -224,7 +235,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
           <DynamicMenuNav userCode={userCode} />
         </div>
         <div className="bh-userchip relative mt-auto hidden px-4 pb-5 pt-3 lg:block">
-          <div className="rounded-2xl bg-white/[0.06] p-3 shadow-inner ring-1 ring-white/10">
+          <div className="rounded-2xl bg-gradient-to-br from-white/[0.10] to-white/[0.04] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_16px_30px_-18px_rgba(0,0,0,0.8)] ring-1 ring-teal-300/20 backdrop-blur">
             <div className="flex items-center gap-3">
               <span
                 aria-hidden="true"
@@ -249,11 +260,12 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
         </div>
       </aside>
       <div className="bh-main-wrap flex min-w-0 flex-1 flex-col">
-        <header className="no-print sticky top-0 z-30 border-b border-slate-200/80 bg-white/75 shadow-[0_1px_12px_-6px_rgba(15,23,42,0.25)] backdrop-blur-md">
+        <header className="no-print sticky top-0 z-30 border-b border-slate-200/80 bg-white/75 shadow-[0_10px_30px_-18px_rgba(15,23,42,0.45)] backdrop-blur-md">
+          <div aria-hidden="true" className="bh-header-accent" />
           <div className="mx-auto flex min-h-[60px] w-full max-w-[1440px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-6 lg:px-8">
             <div className="min-w-0 flex-1">
               <nav aria-label="Đường dẫn vị trí">
-                <ol className="flex flex-wrap items-center gap-1 text-[13px] text-slate-500">
+                <ol className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-full bg-white/70 py-1 pl-4 pr-2 text-[13px] text-slate-500 shadow-sm ring-1 ring-slate-200/90">
                   <li className="font-medium">Viet HIS</li>
                   <li aria-hidden="true">
                     <ChevronIcon />
@@ -279,7 +291,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                 href="/"
                 prefetch={false}
                 aria-label="Trang chủ Base HOSP"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white px-3 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 transition hover:text-teal-800 hover:ring-teal-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white px-3 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 transition duration-200 hover:-translate-y-0.5 hover:text-teal-800 hover:shadow-md hover:shadow-teal-700/15 hover:ring-teal-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
               >
                 <HomeIcon />
                 <span className="hidden sm:inline">Trang chủ</span>
@@ -288,12 +300,12 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                 href="/thong-bao"
                 prefetch={false}
                 aria-label="Thông báo"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white px-3 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 transition hover:text-teal-800 hover:ring-teal-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white px-3 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 transition duration-200 hover:-translate-y-0.5 hover:text-teal-800 hover:shadow-md hover:shadow-teal-700/15 hover:ring-teal-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
               >
                 <BellIcon />
                 <span className="hidden sm:inline">Thông báo</span>
               </Link>
-              <span className="hidden items-center gap-2 rounded-full bg-teal-50 py-1 pl-1 pr-3 ring-1 ring-teal-100 md:inline-flex">
+              <span className="hidden items-center gap-2 rounded-full bg-gradient-to-r from-teal-50 to-cyan-50 py-1 pl-1 pr-3 shadow-sm ring-1 ring-teal-200/80 md:inline-flex">
                 <span
                   aria-hidden="true"
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-600 to-teal-700 text-xs font-bold text-white"
@@ -310,7 +322,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
             </div>
           </div>
         </header>
-        <main id="base-hosp-main-content" tabIndex={-1} aria-label="Nội dung chính Base HOSP" className="mx-auto w-full max-w-[1440px] min-w-0 flex-1 px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 lg:px-8">
+        <main id="base-hosp-main-content" tabIndex={-1} aria-label="Nội dung chính Base HOSP" className="mx-auto w-full max-w-[1440px] min-w-0 flex-1 px-4 py-6 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-8 lg:px-10">
           {children}
         </main>
       </div>
