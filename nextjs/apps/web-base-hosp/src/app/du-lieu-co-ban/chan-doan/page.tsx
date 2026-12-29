@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
+import { DuLieuAmberNote, DuLieuHero, DuLieuSection } from '../DuLieuPremium';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { DiagnoseLookup } from '@/components/DiagnoseLookup';
 import { requireOperator } from '@/lib/require-operator';
@@ -33,21 +34,36 @@ export default async function ChanDoanPage() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Danh mục chẩn đoán</h1>
-      <p className="mt-1 text-sm text-slate-600">
+      {/* dot-3309 premium dữ liệu cơ bản: hero gradient + badge nhóm +
+          thẻ tóm tắt trình bày (không bịa số) theo mẫu trang chủ. */}
+      <DuLieuHero
+        badge="Dữ liệu cơ bản · Lâm sàng"
+        title="Danh mục chẩn đoán"
+        highlights={[
+          { label: 'Phạm vi', value: 'Mã chẩn đoán gốc' },
+          { label: 'Tra cứu', value: 'Chỉ đọc theo mã hoặc tên' },
+          { label: 'Quản trị', value: 'Chẩn đoán · Phẫu thuật' },
+        ]}
+      >
+        <p>
         Tra cứu mã chẩn đoán theo mã hoặc tên — dữ liệu thật từ hệ thống gốc, chỉ đọc, 15
         dòng/trang. Tên chẩn đoán tiếng Trung giữ nguyên văn như dữ liệu gốc.
-      </p>
-      <p className="mt-1 text-sm text-slate-600">
+        </p>
+      </DuLieuHero>
+      <DuLieuAmberNote>
         Lưu ý: cột mã ICD-10 của API (ZDDM_ICD10) bằng đúng mã gốc ZDDM ở toàn bộ danh mục, không phải bảng map
         sang ICD-10 quốc tế; danh mục có lẫn mã hội chứng Đông y (ZY/ZZ), hiện đúng mã gốc. Thêm/sửa chẩn đoán
         ở mục quản trị bên dưới.
-      </p>
-      <div className="mt-4">
+      </DuLieuAmberNote>
+      <DuLieuSection eyebrow="Tra cứu" title="Tra cứu chẩn đoán" description="Tìm mã chẩn đoán theo mã hoặc tên trong phần tra cứu chỉ đọc.">
         <DiagnoseLookup />
-      </div>
+      </DuLieuSection>
+      <DuLieuSection eyebrow="Quản trị danh mục">
       <BaseCrudClient config={{ title: "Quản trị chẩn đoán", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysDiagnosis_GetGridJson', idField: 'zdId', fields: [{ name: 'zdmc', label: 'Tên chẩn đoán bản quốc gia lâm sàng', required: true, placeholder: 'Vui lòng nhập tên' }, { name: 'zdCode', label: 'Mã chẩn đoán bản quốc gia lâm sàng', required: true, placeholder: 'Vui lòng nhập mã' }, { name: 'zdlx', label: 'Loại chẩn đoán', type: 'select', dictCode: 'DiagnosisType' }, { name: 'icd10', label: 'ICD10', placeholder: '' }, { name: 'icd10fjm', label: 'ICD10 Mã bổ sung', placeholder: '' }, { name: 'py', label: 'Mã đầu chữ', required: true, placeholder: '' }, { name: 'zdmc_yb', label: 'Chẩn đoán bản BHYT', placeholder: '' }, { name: 'zdCode_yb', label: 'Mã bản BHYT', placeholder: '' }, { name: 'wb', label: 'Mã Wubi', hideInTable: true, placeholder: '' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', hideInTable: true, placeholder: '' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'mxb', label: 'Bệnh mạn tính', type: 'checkbox', defaultValue: '1', hideInTable: true }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysDiagnosis_GetFormJson', submitAction: 'SysDiagnosis_SubmitForm' }} />
+      </DuLieuSection>
+      <DuLieuSection eyebrow="Quản trị danh mục">
       <BaseCrudClient config={{ title: "Quản trị phẫu thuật", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Danh mục phẫu thuật đọc/ghi thật qua API gốc, đúng lưới/biểu mẫu phẫu thuật gốc (chỉ tạo mới/sửa, không xóa).", listAction: 'SysDiagnosis_SurgeryGetGridJson', idField: 'id', fields: [{ name: 'ssm', label: 'Mã bản quốc gia lâm sàng', required: true, placeholder: 'Vui lòng nhập mã' }, { name: 'ssmc', label: 'Tên bản quốc gia lâm sàng', hideInForm: true }, { name: 'ssmc', label: 'Tên phẫu thuật bản quốc gia lâm sàng', required: true, hideInTable: true, placeholder: 'Vui lòng nhập tên' }, { name: 'ssmc_yb', label: 'Tên phẫu thuật bản BHYT', hideInForm: true }, { name: 'ssm_yb', label: 'Mã phẫu thuật bản BHYT', hideInForm: true }, { name: 'ssm_yb', label: 'Mã phẫu thuật BHYT', hideInTable: true, placeholder: '' }, { name: 'ssmc_yb', label: 'Tên phẫu thuật BHYT', hideInTable: true, placeholder: '' }, { name: 'ssjb', label: 'Cấp phẫu thuật', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: '1' }, { value: '2', label: '2' }, { value: '3', label: '3' }] }, { name: 'sslx', label: 'Loại phẫu thuật', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Loại chẩn đoán' }, { value: '1', label: 'Loại điều trị' }, { value: '2', label: 'Loại thủ thuật' }, { value: '3', label: 'Phẫu thuật' }] }, { name: 'pym', label: 'Mã Pinyin', required: true, placeholder: '' }, { name: 'zt', label: 'Hiệu lực' }], formAction: 'SysDiagnosis_SurgeryUpGetGridJson', submitAction: 'SysDiagnosis_SurSubmitForm' }} />
+      </DuLieuSection>
     </Shell>
   );
 }

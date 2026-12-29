@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
+import { DuLieuHero, DuLieuSection } from '../DuLieuPremium';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { SupplierSearch } from '@/components/SupplierSearch';
 import { requireOperator } from '@/lib/require-operator';
@@ -28,16 +29,29 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Nhà cung cấp thuốc</h1>
-      <p className="mt-1 text-sm text-slate-600">
+      {/* dot-3309 premium dữ liệu cơ bản: hero gradient + badge nhóm +
+          thẻ tóm tắt trình bày (không bịa số) theo mẫu trang chủ. */}
+      <DuLieuHero
+        badge="Dữ liệu cơ bản · Dược"
+        title="Nhà cung cấp thuốc"
+        highlights={[
+          { label: 'Phạm vi', value: 'Nhà cung cấp thuốc' },
+          { label: 'Tra cứu', value: 'Chỉ đọc, xem chi tiết' },
+          { label: 'Quản trị', value: 'Nhà cung cấp thuốc' },
+        ]}
+      >
+        <p>
         Danh mục nhà cung cấp thuốc (SysMedicineSupplier): bảng NCC có tìm kiếm theo tên/mã/mã vần và phân
         trang. Dữ liệu thật từ hệ thống gốc, chỉ đọc. Bấm “Xem chi tiết” để xem thông tin một nhà
         cung cấp.
-      </p>
-      <div className="mt-4">
+        </p>
+      </DuLieuHero>
+      <DuLieuSection eyebrow="Tra cứu" title="Tra cứu nhà cung cấp thuốc" description="Tìm theo tên, mã hoặc mã đầu chữ trong phần tra cứu chỉ đọc.">
         <SupplierSearch />
-      </div>
+      </DuLieuSection>
+      <DuLieuSection eyebrow="Quản trị danh mục">
       <BaseCrudClient config={{ title: "Quản trị nhà cung cấp thuốc", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'MedicineSupplier_GetGridJson', idField: 'gysId', fields: [{ name: 'gysmc', label: 'Tên', placeholder: 'Vui lòng nhập tên', required: true }, { name: 'gysCode', label: 'Mã', placeholder: 'Vui lòng nhập mã', required: true }, { name: 'Dz', label: 'Địa chỉ', placeholder: 'Vui lòng nhập địa chỉ', required: true }, { name: 'Lxdh', label: 'Số điện thoại liên hệ', placeholder: 'Vui lòng nhập số điện thoại liên hệ', required: true }, { name: 'py', label: 'Mã đầu chữ', placeholder: '', required: true }, { name: 'px', label: 'Thứ tự', placeholder: '', type: 'number', step: '1' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'Bz', label: 'Ghi chú', placeholder: '', type: 'textarea', hideInTable: true }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'MedicineSupplier_GetFormJson', submitAction: 'MedicineSupplier_SubmitForm' }} />
+      </DuLieuSection>
     </Shell>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
+import { DuLieuHero, DuLieuSection } from '../DuLieuPremium';
 import { requireOperator } from '@/lib/require-operator';
 import { AntibioticTypeClient } from './AntibioticTypeClient';
 
@@ -23,8 +24,22 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Tra cứu loại kháng sinh</h1>
-      <AntibioticTypeClient />
+      {/* dot-3309 premium dữ liệu cơ bản: hero gradient + badge nhóm +
+          thẻ tóm tắt trình bày (không bịa số) theo mẫu trang chủ. */}
+      <DuLieuHero
+        badge="Dữ liệu cơ bản · Dược"
+        title="Tra cứu loại kháng sinh"
+        highlights={[
+          { label: 'Phạm vi', value: 'Nhóm lớn · Phân loại chi tiết' },
+          { label: 'Nguồn dữ liệu', value: 'Dữ liệu thật từ hệ thống gốc' },
+          { label: 'Thao tác', value: 'Quản trị hai cấp' },
+        ]}
+      >
+        <p>Phân loại kháng sinh hai cấp: nhóm lớn cấp một và phân loại chi tiết cấp hai theo nhóm đã chọn — dữ liệu thật qua hệ thống gốc.</p>
+      </DuLieuHero>
+      <DuLieuSection eyebrow="Phân loại hai cấp" title="Nhóm lớn và phân loại chi tiết" description="Chọn nhóm lớn để xem và quản trị phân loại chi tiết tương ứng.">
+        <AntibioticTypeClient />
+      </DuLieuSection>
     </Shell>
   );
 }
