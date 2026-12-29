@@ -117,12 +117,12 @@ describe('dot-3301 premium form/dialog/detail — lớp CSS', () => {
 
 describe('dot-3301 áp class vào form/dialog/detail, logic giữ nguyên', () => {
   it('NoticeSendForm: thẻ biểu mẫu, field, lỗi, nút chính; POST/validate giữ nguyên', () => {
-    expect(notice).toContain('className="his-form-card mt-6"');
+    expect(notice).toContain('className="his-form-card his-surface mt-8"');
     expect(notice).toContain('className="his-form-grid mt-4"');
     expect(notice.split('className="his-field"').length - 1).toBe(2);
-    expect(notice.split('className="his-input mt-1"').length - 1).toBe(2);
+    expect(notice.split('className="his-input mt-1.5 min-h-[48px]').length - 1).toBe(2);
     expect(notice.split('className="his-field-error"').length - 1).toBe(2);
-    expect(notice).toContain('className="his-btn-primary mt-4 min-h-[44px] px-5 disabled:opacity-50"');
+    expect(notice).toContain('className="his-btn-primary mt-4 inline-flex min-h-[48px]');
     expect(notice).toContain("fetch('/api/hosp/notice'");
     expect(notice).toContain('noticeSendFieldError(user, message)');
     expect(notice).toContain('Gửi thông báo');
