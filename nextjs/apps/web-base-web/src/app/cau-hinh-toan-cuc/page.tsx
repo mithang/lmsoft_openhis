@@ -19,7 +19,7 @@ export default async function Page() {
       <PremiumCatalogHero
         eyebrow="Viet HIS — Cấu hình hệ thống"
         title="Cấu hình toàn cục"
-        intro="Số cấu hình toàn hệ thống: mã, tên, giá trị và ghi chú. Các cổng khác đọc các tham số này lúc chạy."
+        intro="Danh mục cấu hình toàn hệ thống: mã, tên, giá trị và ghi chú. Các cổng khác đọc các tham số này lúc chạy."
         note="Dữ liệu thật qua API gốc · Đọc và ghi đúng thao tác gốc · Chỉ quản trị nên sửa."
       />
       <PremiumCatalogCard label="Cấu hình toàn cục">
@@ -31,7 +31,7 @@ export default async function Page() {
           ]}
           emptyHint="Nếu bảng trống, hãy xóa từ khóa tìm kiếm. Nếu hiện lỗi tải dữ liệu, bấm Thử lại trong khung lỗi; tuyệt đối không lưu giá trị rỗng cho cấu hình đang dùng."
         />
-        <BaseCrudClient config={{ title: "Cấu hình toàn cục", description: "Số cấu hình toàn hệ thống: mã + tên + giá trị + ghi chú. Các cổng khác đọc các tham số này lúc chạy. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'SysGlobalConfig_GetGridJson', idField: 'Id', fields: [{ name: 'Code', label: 'Mã cấu hình' , required: true, placeholder: 'Vui lòng nhập mã'}, { name: 'Name', label: 'Tên cấu hình' , required: true, placeholder: 'Vui lòng nhập tên'}, { name: 'Value', label: 'Giá trị' , required: true, placeholder: 'Vui lòng nhập giá trị'}, { name: 'Memo', label: 'Ghi chú' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysGlobalConfig_GetFormJson', submitAction: 'SysGlobalConfig_SubmitForm', note: "Cấu hình toàn cục là ghi nhạy cảm — chỉ tài khoản quản trị nên sửa." }} />
+        <BaseCrudClient config={{ title: "Cấu hình toàn cục", description: "Danh mục cấu hình toàn hệ thống: mã + tên + giá trị + ghi chú. Các cổng khác đọc các tham số này lúc chạy. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'SysGlobalConfig_GetGridJson', idField: 'Id', fields: [{ name: 'Code', label: 'Mã cấu hình' , required: true, placeholder: 'Vui lòng nhập mã'}, { name: 'Name', label: 'Tên cấu hình' , required: true, placeholder: 'Vui lòng nhập tên'}, { name: 'Value', label: 'Giá trị' , required: true, placeholder: 'Vui lòng nhập giá trị'}, { name: 'Memo', label: 'Ghi chú' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysGlobalConfig_GetFormJson', submitAction: 'SysGlobalConfig_SubmitForm', note: "Cấu hình toàn cục là ghi nhạy cảm — chỉ tài khoản quản trị nên sửa." }} />
       </PremiumCatalogCard>
     </Shell>
   );

@@ -297,7 +297,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <h2 className="text-lg font-bold text-[#073B5C]">Dữ liệu tham chiếu thật — cách dùng thuốc</h2>
         <p className="mt-1 text-sm leading-relaxed text-[#476274]">
           Dữ liệu thật từ hệ thống gốc. Đây là dữ liệu tham chiếu chứng minh
-          Kết nối tới hệ thống gốc còn hoạt động — <strong>không phải</strong> số liệu quản trị của Base Web.
+          kết nối tới hệ thống gốc còn hoạt động — <strong>không phải</strong> số liệu quản trị của Base Web.
           {formulations ? ` Có ${formatNumber(formulations.length)} dạng bào chế liên hệ cách dùng.` : ''}
         </p>
         {formulations ? null : (
