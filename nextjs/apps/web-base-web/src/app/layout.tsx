@@ -9,7 +9,32 @@ import './globals.css';
 // khai icons/manifest tại đây để tránh trùng thẻ. Không bịa logo
 // hay tên bệnh viện cụ thể; openGraph vi_VN không khai url vì chưa
 // có tên miền production được duyệt. Mọi chữ hiển thị có dấu đầy đủ.
+//
+// dot-3401 (vòng 10 web-base-web, slice 3/6): metadataBase tường minh
+// để Next.js không cảnh báo và không tự suy ra địa chỉ máy cục bộ khi ghép URL
+// tuyệt đối cho Open Graph/Twitter. Địa chỉ công khai lấy từ
+// NEXT_PUBLIC_APP_URL (đặt trước khi build/chạy production); khi biến
+// chưa đặt, trống, sai định dạng hoặc không phải http/https thì dùng
+// địa chỉ nội bộ cố định của cổng này là 127.0.0.1:3538 — trùng host
+// SSO/cookie của hệ thống, không bịa tên miền production.
+function resolveMetadataBase(): URL {
+  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (configured) {
+    try {
+      const url = new URL(configured);
+      if (url.protocol === 'http:' || url.protocol === 'https:') {
+        return url;
+      }
+    } catch {
+      // Địa chỉ cấu hình sai: rơi xuống địa chỉ dự phòng bên dưới
+      // thay vì làm hỏng metadata của toàn cổng.
+    }
+  }
+  return new URL('http://127.0.0.1:3538');
+}
+
 export const metadata: Metadata = {
+  metadataBase: resolveMetadataBase(),
   title: 'Base Web — Quản trị dữ liệu cơ sở | Viet HIS',
   description:
     'Cổng quản trị dữ liệu cơ sở: từ điển, cơ sở, dữ liệu cơ bản. Dữ liệu thật từ hệ thống gốc.',
