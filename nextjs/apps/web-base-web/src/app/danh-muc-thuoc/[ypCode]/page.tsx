@@ -4,6 +4,7 @@ import { DetailGroups, fmtDetail } from '@/components/DetailGroups';
 import { getMedicineByCode, resolveManageOrganizeId } from '@/lib/manage-api';
 import { requireOperator } from '@/lib/require-operator';
 import { PremiumCatalogCard, PremiumCatalogHero } from '../../du-lieu-co-ban/PremiumCatalogHero';
+import { PremiumGuideStrip } from '../PremiumGuideStrip';
 import { flagLabel, jzlxLabel, zfxzLabel } from '@/lib/code-labels';
 import { lookupLabel } from '@/lib/code-lookups';
 import {
@@ -108,6 +109,16 @@ export default async function MedicineDetailPage({ params }: { params: Promise<{
           },
         ]}
         />
+        <div className="mt-5">
+          <PremiumGuideStrip
+          steps={[
+            'Kiểm tra mã thuốc, dạng bào chế, hàm lượng và giá trước khi dùng.',
+            'Trường hiện dấu gạch ngang là dữ liệu gốc chưa có, không phải lỗi tải.',
+            'Muốn sửa thuốc, quay về danh sách rồi dùng mục quản trị.',
+          ]}
+          emptyHint="Nếu mã thuốc không tồn tại, hệ thống báo không tìm thấy trang. Hãy kiểm tra lại mã trên đường dẫn hoặc quay về danh mục thuốc để tìm theo tên."
+          />
+        </div>
       </PremiumCatalogCard>
     </Shell>
   );
