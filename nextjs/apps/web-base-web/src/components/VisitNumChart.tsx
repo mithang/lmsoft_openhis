@@ -1,20 +1,63 @@
+import Link from 'next/link';
 import { AppAlert, AppTable } from '@his-next/ui-web';
 import { formatNumber } from '@his-next/i18n';
 import type { VisitNumData } from '@/lib/visit-num';
 
 /**
+ * dot-3387 (slice 6/6 vòng 7 web-base-web): diễn giải lỗi vận hành
+ * thành tiếng Việt có dấu cho trang chủ + /co-so. Mã kỹ thuật gốc
+ * (ví dụ IDENTITY_SIG_INVALID) được giữ để quản trị tra cứu, nhưng
+ * câu chính luôn nói rõ nguyên nhân vận hành và việc cần làm; không
+ * bao giờ thay dữ liệu chưa tải được bằng số 0 hay danh sách rỗng
+ * giả. Chỉ trình bày — không đổi logic gọi API/route.
+ */
+export function describeOperationalError(raw?: string | null): string {
+  const detail = (raw ?? '').trim();
+  if (/IDENTITY_SIG_INVALID|identity[_ -]?sig|chữ ký danh tính/i.test(detail)) {
+    return 'Máy chủ chưa xác thực được danh tính của phiên làm việc nên chưa trả dữ liệu thật. Đây là lỗi xác thực/cấu hình phía máy chủ, không phải do thao tác của bạn và không có nghĩa là số liệu bằng 0. Hãy thử tải lại; nếu vẫn lỗi, báo quản trị hệ thống kiểm tra cấu hình ký danh tính giữa các máy chủ và gửi kèm mã lỗi IDENTITY_SIG_INVALID.';
+  }
+  if (/\b401\b|\b403\b|unauthorized|forbidden|không có quyền|chưa đăng nhập/i.test(detail)) {
+    return 'Phiên làm việc hoặc mã truy cập dịch vụ chưa được hệ thống gốc chấp nhận nên dữ liệu thật chưa tải được. Hãy thử tải lại; nếu vẫn lỗi, đăng nhập lại hoặc báo quản trị hệ thống kiểm tra quyền truy cập của tài khoản.';
+  }
+  if (/\b502\b|\b503\b|\b504\b|bad gateway|service unavailable|gateway timeout/i.test(detail)) {
+    return 'Hệ thống gốc đang không phản hồi hoặc phản hồi quá lâu nên dữ liệu thật chưa tải được. Hãy chờ ít phút rồi thử tải lại; nếu vẫn lỗi, báo quản trị hệ thống kiểm tra tình trạng máy chủ gốc.';
+  }
+  if (/không kết nối được máy chủ|phản hồi quá lâu/i.test(detail)) {
+    return `${detail.replace(/\.?$/, '.')} Dữ liệu thật chưa tải được nên trang không hiển thị số 0 thay thế.`;
+  }
+  if (detail && /[àáảãạăắằẳẵặâấầẩẫậèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵđ]/i.test(detail)) {
+    return detail;
+  }
+  return detail
+    ? `Chưa tải được dữ liệu thật từ hệ thống gốc. Hãy thử tải lại; nếu vẫn lỗi, báo quản trị hệ thống và gửi kèm chi tiết kỹ thuật: ${detail}`
+    : 'Chưa tải được dữ liệu thật từ hệ thống gốc và máy chủ không trả chi tiết lỗi. Hãy thử tải lại; nếu vẫn lỗi, báo quản trị hệ thống kiểm tra tình trạng kết nối.';
+}
+
+/**
  * Biểu đồ số lượng người khám 12 tháng (Home/GetVisitNum) — dot-161.
  * Dữ liệu thật từ HOSP.API Home_GetVisitNum qua BFF; vẽ đường SVG ngoại
- * trú/nội trú + bảng 12 tháng (đệm 0 tháng thiếu như bản .NET gốc).
- * API lỗi -> alert lỗi thật, không vẽ số bịa. Backend trả data null
- * (root) -> ghi rõ không thống kê, bảng đệm 0 như gốc.
+ * trú/nội trú + bảng 12 tháng. dot-3387: API lỗi hoặc hệ thống gốc
+ * không trả số liệu thì hiện cảnh báo tiếng Việt có dấu kèm nút thử
+ * lại/điều hướng, KHÔNG vẽ biểu đồ/bảng số 0 giả.
  */
 export function VisitNumChart({ data, error }: { data: VisitNumData | null; error?: string }) {
-  if (!data) {
+  if (!data || !data.hasData) {
     return (
-      <div className="mt-3" data-testid="visit-num-error">
-        <AppAlert tone="danger" title="Chưa tải được số lượng người khám">
-          {typeof error === 'string' && error.trim() ? error.trim() : 'Không rõ lỗi'} — chưa kết nối được hệ thống gốc, vui lòng thử lại hoặc liên hệ quản trị.
+      <div className="mt-3 min-w-0 max-w-full" data-testid="visit-num-error">
+        <AppAlert tone={data ? 'info' : 'danger'} title={data ? 'Chưa có số liệu người khám cho tài khoản này' : 'Chưa tải được số lượng người khám'}>
+          <p className="min-w-0 break-words leading-relaxed">
+            {data
+              ? 'Hệ thống gốc không trả số liệu thống kê cho tài khoản hiện tại. Trang không hiển thị biểu đồ hay bảng số 0 thay thế vì đó không phải số liệu thật của cơ sở.'
+              : describeOperationalError(error)}
+          </p>
+          <p className="mt-3 flex flex-wrap gap-2">
+            <Link prefetch={false} href="/" className="inline-flex min-h-[44px] items-center rounded-lg bg-[#0A5C8C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0A4D73] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2">
+              Thử tải lại trang chủ
+            </Link>
+            <Link prefetch={false} href="/#trang-thai-ket-noi" className="inline-flex min-h-[44px] items-center rounded-lg border border-[#A9C6D8] bg-white px-4 py-2 text-sm font-semibold text-[#0A5C8C] hover:bg-[#F4F9FC] hover:text-[#073B5C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2">
+              Xem trạng thái kết nối
+            </Link>
+          </p>
         </AppAlert>
       </div>
     );
@@ -28,18 +71,12 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
   const line = (key: 'outpatient' | 'inpatient') =>
     data.months.map((m, i) => `${x(i)},${y(m[key])}`).join(' ');
   return (
-    <div className="mt-3" data-testid="visit-num-chart">
-      {!data.hasData ? (
-        <AppAlert tone="info" title="Tài khoản này không có số liệu thống kê">
-          Hệ thống gốc không trả dữ liệu cho tài khoản hiện tại. Bảng dưới đệm 0
-          như bản gốc, không phải số liệu thật của cơ sở.
-        </AppAlert>
-      ) : null}
-      <p className="mt-2 text-sm text-slate-600">
+    <div className="mt-3 min-w-0 max-w-full" data-testid="visit-num-chart">
+      <p className="mt-2 break-words text-sm leading-relaxed text-[#476274]">
         Tổng 12 tháng năm hiện tại: ngoại trú <strong>{formatNumber(data.outpatientTotal)} người</strong>, nội trú{' '}
         <strong>{formatNumber(data.inpatientTotal)} người</strong> (phạm vi theo tài khoản đăng nhập).
       </p>
-      <div className="mt-2 overflow-x-auto">
+      <div className="mt-2 max-w-full overflow-x-auto">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="min-w-[560px] w-full"
@@ -60,7 +97,7 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
           ))}
         </svg>
       </div>
-      <p className="mt-1 flex flex-wrap gap-4 text-sm text-slate-600">
+      <p className="mt-1 flex flex-wrap gap-4 text-sm text-[#476274]">
         <span>
           <span aria-hidden="true" className="mr-1 inline-block h-2 w-4 rounded bg-[var(--his-ocean-primary)]" />
           Ngoại trú
@@ -70,7 +107,7 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
           Nội trú
         </span>
       </p>
-      <div className="mt-3 overflow-x-auto">
+      <div className="mt-3 max-w-full overflow-x-auto">
         <AppTable
           caption="Số lượng người khám theo tháng (ngoại trú / nội trú)"
           columns={[

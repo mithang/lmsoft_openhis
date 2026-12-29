@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Shell } from '@/components/Shell';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { TopOrgsClient } from '@/components/TopOrgsClient';
@@ -52,6 +53,34 @@ export default async function Page() {
           </ul>
         </div>
         </section>
+        {/* dot-3387 slice 6/6 vòng 7: hướng dẫn vận hành khi dữ liệu cơ sở thật chưa tải được (kể cả IDENTITY_SIG_INVALID từ máy chủ). Bảng CRUD phía dưới tự hiện cảnh báo role="alert" + nút tải lại; khối này giải thích nguyên nhân và lối đi tiếp, không hiện số 0/danh sách rỗng giả, không đổi logic gọi API/route. */}
+        <details className="group min-w-0 max-w-full rounded-2xl border border-[#D7E6EF] bg-white shadow-sm" data-testid="co-so-load-guidance">
+          <summary className="flex min-h-[44px] cursor-pointer flex-wrap items-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold text-[#073B5C] hover:bg-[#F4F9FC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-inset">
+            <span aria-hidden="true" className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0A5C8C] text-xs font-extrabold text-white">i</span>
+            <span className="min-w-0 break-words">Nếu danh sách cơ sở chưa tải được thì làm gì?</span>
+          </summary>
+          <div className="min-w-0 space-y-3 border-t border-[#D7E6EF] px-5 py-4 text-sm leading-relaxed text-[#476274]">
+            <p className="break-words">
+              Khi bảng phía dưới báo lỗi, dữ liệu cơ sở thật chưa tải được — bảng trống hay số lượng 0 trong lúc lỗi
+              <strong className="text-[#073B5C]"> không có nghĩa là bệnh viện chưa có cơ sở nào</strong>.
+              Hãy bấm nút tải lại trong cảnh báo của bảng trước; tránh thêm, sửa hoặc xóa cơ sở cho tới khi danh sách tải lại thành công.
+            </p>
+            <p className="break-words">
+              Nếu cảnh báo chứa mã <code className="break-all rounded bg-[#F4F9FC] px-1.5 py-0.5 font-mono text-xs font-semibold text-[#073B5C]">IDENTITY_SIG_INVALID</code>,
+              máy chủ chưa xác thực được danh tính của phiên làm việc: đây là lỗi xác thực/cấu hình phía máy chủ,
+              không phải do thao tác của bạn. Hãy thử tải lại trang; nếu vẫn lỗi, báo quản trị hệ thống kiểm tra cấu hình
+              ký danh tính giữa các máy chủ, gửi kèm mã lỗi và thời gian xảy ra.
+            </p>
+            <p className="flex flex-wrap gap-2">
+              <Link prefetch={false} href="/co-so" className="inline-flex min-h-[44px] items-center rounded-lg bg-[#0A5C8C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0A4D73] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2">
+                Thử tải lại trang cơ sở
+              </Link>
+              <Link prefetch={false} href="/" className="inline-flex min-h-[44px] items-center rounded-lg border border-[#A9C6D8] bg-white px-4 py-2 text-sm font-semibold text-[#0A5C8C] hover:bg-[#F4F9FC] hover:text-[#073B5C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2">
+                Về trang chủ xem trạng thái kết nối
+              </Link>
+            </p>
+          </div>
+        </details>
         <div className="min-w-0 max-w-full">
           <TopOrgsClient />
         </div>
