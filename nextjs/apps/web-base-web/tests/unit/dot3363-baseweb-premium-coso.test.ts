@@ -1,0 +1,159 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * dot-3363 slice 2/6 vòng 4 web-base-web: premium ocean xanh biển
+ * (#073B5C/#0A5C8C + trắng sạch, token Shell/globals vòng 3) cho
+ * co-so/**, ung-dung/**, quan-tri/**. Khóa: hero gradient xanh biển
+ * đậm chữ trắng + thẻ phạm vi tiếng Việt có dấu, KPI người dùng suy
+ * từ dữ liệu thật đã tải (không số bịa), nút/link/ô nhập >=44px,
+ * focus ring ocean, mobile bọc min-w-0/max-w-full + bảng cuộn trong
+ * khung (không tràn ngang trang), không còn teal, và logic/API/
+ * route/testid giữ nguyên (chỉ trình bày).
+ */
+const pages: Record<string, string> = {
+  'co-so': readFileSync('src/app/co-so/page.tsx', 'utf8'),
+  'co-so/chi-tiet': readFileSync('src/app/co-so/chi-tiet/page.tsx', 'utf8'),
+  'co-so/ung-dung': readFileSync('src/app/co-so/ung-dung/page.tsx', 'utf8'),
+  'ung-dung': readFileSync('src/app/ung-dung/page.tsx', 'utf8'),
+  'ung-dung/co-so': readFileSync('src/app/ung-dung/co-so/page.tsx', 'utf8'),
+  'quan-tri/nguoi-dung': readFileSync('src/app/quan-tri/nguoi-dung/page.tsx', 'utf8'),
+  'quan-tri/nguoi-dung/[account]': readFileSync(
+    'src/app/quan-tri/nguoi-dung/[account]/page.tsx',
+    'utf8',
+  ),
+};
+const users = readFileSync('src/app/quan-tri/nguoi-dung/UsersClient.tsx', 'utf8');
+const detail = readFileSync(
+  'src/app/quan-tri/nguoi-dung/[account]/UserDetailClient.tsx',
+  'utf8',
+);
+
+describe('dot-3363 hero premium ocean 7 trang co-so/ung-dung/quan-tri', () => {
+  it('mọi trang: hero gradient xanh biển đậm, tiêu đề trắng, thẻ phạm vi có dấu', () => {
+    for (const [name, src] of Object.entries(pages)) {
+      expect(src, name).toContain('bg-[image:var(--his-gradient-sidebar)]');
+      expect(src, name).toContain('text-2xl font-extrabold tracking-tight text-white sm:text-3xl');
+      expect(src, name).toContain('text-[var(--his-sidebar-text)]');
+      expect(src, name).toContain('aria-label="Phạm vi trang"');
+      expect(src, name).toContain('Dữ liệu thật');
+      // Mobile: bọc co trong khung, hero cắt trang trí, tiêu đề xuống dòng.
+      expect(src, name).toContain('className="min-w-0 max-w-full space-y-5"');
+      expect(src, name).toContain('relative overflow-hidden rounded-2xl');
+      expect(src, name).not.toContain('teal-');
+      expect(src, name).not.toContain('text-2xl font-bold text-slate-900');
+    }
+  });
+
+  it('tiêu đề/mô tả tiếng Việt có dấu giữ nguyên nội dung gốc', () => {
+    expect(pages['co-so']).toContain('>Quản lý cơ sở</h1>');
+    expect(pages['co-so']).toContain('Tổ chức / cơ sở khám chữa bệnh trong hệ thống');
+    expect(pages['co-so/chi-tiet']).toContain('>Chi tiết cơ sở</h1>');
+    expect(pages['co-so/ung-dung']).toContain('>Ứng dụng của cơ sở</h1>');
+    expect(pages['ung-dung']).toContain('>Ứng dụng hệ thống</h1>');
+    expect(pages['ung-dung']).toContain('className="his-alert"');
+    expect(pages['ung-dung/co-so']).toContain('>Cơ sở của ứng dụng</h1>');
+    expect(pages['quan-tri/nguoi-dung']).toContain('>Quản trị người dùng</h1>');
+    expect(pages['quan-tri/nguoi-dung/[account]']).toContain('Người dùng:');
+    expect(pages['quan-tri/nguoi-dung/[account]']).toContain('break-all font-mono');
+  });
+
+  it('logic/API/route giữ nguyên: client, action CRUD, testid, ghi chú chỉ-đọc', () => {
+    expect(pages['co-so']).toContain('<TopOrgsClient />');
+    expect(pages['co-so']).toContain("listAction: 'Organize_GetTreeGridJson'");
+    expect(pages['co-so/ung-dung']).toContain("action: 'Application_AuthAllOrganize'");
+    expect(pages['ung-dung']).toContain('<SystemAppsClient />');
+    expect(pages['ung-dung/co-so']).toContain('<AppOrgAuthClient />');
+    expect(pages['quan-tri/nguoi-dung']).toContain('<UsersClient />');
+    expect(pages['quan-tri/nguoi-dung']).toContain('<StaffExportForm />');
+    expect(pages['quan-tri/nguoi-dung']).toContain('data-testid="readonly-note"');
+    expect(pages['quan-tri/nguoi-dung/[account]']).toContain(
+      '<UserDetailClient account={decoded} />',
+    );
+    expect(pages['quan-tri/nguoi-dung/[account]']).toContain('data-testid="readonly-note"');
+    for (const src of Object.values(pages)) {
+      expect(src).toContain('requireOperator()');
+      expect(src).toContain("export const dynamic = 'force-dynamic';");
+    }
+  });
+});
+
+describe('dot-3363 UsersClient premium ocean', () => {
+  it('thanh công cụ thẻ trắng, ô nhập/nút >=44px, focus ring ocean, không teal', () => {
+    expect(users).not.toContain('teal-');
+    expect(users).not.toContain('min-h-[40px]');
+    expect(users).toContain('rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4');
+    expect(users).toContain('bg-[image:var(--his-gradient-primary)]');
+    expect(users).toContain('hover:bg-[image:var(--his-gradient-primary-hover)]');
+    expect(users).toContain('focus-visible:ring-[rgb(18_131_195/0.55)]');
+    expect(users).toContain('focus:border-[var(--his-ocean-primary)]');
+    // Link tài khoản trong bảng cũng đạt đích chạm 44px.
+    expect(users).toContain(
+      'inline-flex min-h-[44px] min-w-[44px] items-center break-all rounded-md px-1 font-mono',
+    );
+    expect(users).toContain('text-[var(--his-ocean-primary)]');
+  });
+
+  it('KPI suy từ dữ liệu thật đã tải, nhãn tiếng Việt có dấu, không số bịa', () => {
+    expect(users).toContain('aria-label="Tổng quan người dùng"');
+    expect(users).toContain('Tổng người dùng');
+    expect(users).toContain('Đang hiển thị');
+    expect(users).toContain('Đã khóa trên trang này');
+    expect(users).toContain('Chỉ tính các dòng đang hiển thị');
+    expect(users).toContain(
+      'const lockedOnPage = (rows ?? []).filter((r) => r.locked === true).length;',
+    );
+    expect(users).toContain('grid grid-cols-1 gap-3 sm:grid-cols-3');
+  });
+
+  it('bảng cuộn trong khung, huy hiệu trạng thái, phân trang thẻ, testid giữ nguyên', () => {
+    expect(users).toContain(
+      'data-testid="nguoi-dung-table" className="his-crud-table min-w-0 max-w-full overflow-x-auto rounded-2xl"',
+    );
+    expect(users).toContain('border-red-200 bg-red-50 text-red-800');
+    expect(users).toContain('bg-[var(--his-ocean-tint)] text-[var(--his-ocean-header)]');
+    for (const id of [
+      'nguoi-dung-search',
+      'nguoi-dung-dept',
+      'nguoi-dung-search-btn',
+      'nguoi-dung-sort',
+      'nguoi-dung-pagesize',
+      'nguoi-dung-count',
+      'nguoi-dung-pagination',
+      'nguoi-dung-prev',
+      'nguoi-dung-next',
+    ]) {
+      expect(users).toContain(`data-testid="${id}"`);
+    }
+    // Đường dữ liệu giữ nguyên.
+    expect(users).toContain('fetch(`/api/nguoi-dung?${params.toString()}`');
+    expect(users).toContain('href={`/quan-tri/nguoi-dung/${encodeURIComponent(');
+  });
+});
+
+describe('dot-3363 UserDetailClient premium ocean', () => {
+  it('hồ sơ thẻ trắng viền ocean, mục vai trò/phiên thẻ nền nhạt, không teal', () => {
+    expect(detail).not.toContain('teal-');
+    expect(detail).toContain(
+      '<dl className="rounded-2xl border border-[var(--his-ocean-border)] bg-white px-5 py-2 shadow-[var(--his-shadow-sm)]">',
+    );
+    expect(detail).toContain('text-[var(--his-ocean-header)]');
+    expect(detail).toContain('[overflow-wrap:anywhere]');
+    expect(detail).toContain('bg-[image:var(--his-gradient-primary)]');
+    expect(detail).toContain('data-testid="nguoi-dung-roles"');
+    expect(detail).toContain('data-testid="nguoi-dung-sessions"');
+    expect(detail).toContain('Vai trò đang giữ');
+    expect(detail).toContain('Phiên đang mở');
+  });
+
+  it('nút quay lại >=44px + focus ring ở cả trạng thái lỗi và hồ sơ', () => {
+    const backLinks = detail.match(/Quay lại danh sách người dùng/g) ?? [];
+    expect(backLinks).toHaveLength(2);
+    expect(detail).not.toContain('text-teal-800 underline');
+    expect(detail).toContain('min-h-[44px] min-w-[44px]');
+    expect(detail).toContain('focus-visible:ring-[rgb(18_131_195/0.55)]');
+    // Đường dữ liệu giữ nguyên.
+    expect(detail).toContain('fetch(`/api/nguoi-dung/${encodeURIComponent(account)}`');
+    expect(detail).toContain('action=Role_GetRoleList');
+  });
+});

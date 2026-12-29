@@ -17,9 +17,9 @@ interface DetailResponse {
 
 function Field({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-col gap-0.5 border-b border-slate-100 py-2 last:border-0 sm:flex-row sm:gap-4">
-      <dt className="w-48 shrink-0 text-sm font-medium text-slate-600">{label}</dt>
-      <dd className="min-w-0 break-all text-sm text-slate-900">{value}</dd>
+    <div className="flex min-w-0 flex-col gap-0.5 border-b border-[var(--his-ocean-tint-strong)] py-3 last:border-0 sm:flex-row sm:gap-4">
+      <dt className="w-48 shrink-0 text-sm font-semibold text-[var(--his-ocean-header)]">{label}</dt>
+      <dd className="min-w-0 text-sm leading-6 text-[var(--his-ocean-text)] [overflow-wrap:anywhere]">{value}</dd>
     </div>
   );
 }
@@ -116,10 +116,10 @@ export function UserDetailClient({ account }: { account: string }) {
 
   if (loadError) {
     return (
-      <div data-testid="nguoi-dung-detail-error">
+      <div data-testid="nguoi-dung-detail-error" className="min-w-0 max-w-full">
         <ErrorState title="Không tải được hồ sơ người dùng" description={loadError} />
         <p className="mt-4">
-          <Link prefetch={false} href="/quan-tri/nguoi-dung" className="text-sm font-medium text-teal-800 underline hover:text-teal-900">
+          <Link prefetch={false} href="/quan-tri/nguoi-dung" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)] focus-visible:ring-offset-2">
             ← Quay lại danh sách người dùng
           </Link>
         </p>
@@ -128,15 +128,16 @@ export function UserDetailClient({ account }: { account: string }) {
   }
   if (row === null) {
     return (
-      <div data-testid="nguoi-dung-detail-loading">
+      <div data-testid="nguoi-dung-detail-loading" className="min-w-0 max-w-full rounded-2xl border border-[var(--his-ocean-border)] bg-white p-5 shadow-[var(--his-shadow-sm)]">
         <LoadingState label="Đang tải hồ sơ người dùng…" />
       </div>
     );
   }
 
   return (
-    <div data-testid="nguoi-dung-detail">
-      <dl className="rounded-md border border-slate-200 bg-white px-4 py-2">
+    <div data-testid="nguoi-dung-detail" className="min-w-0 max-w-full space-y-6">
+      {/* dot-3363 slice 2/6 vòng 4: hồ sơ premium ocean, chỉ trình bày. */}
+      <dl className="rounded-2xl border border-[var(--his-ocean-border)] bg-white px-5 py-2 shadow-[var(--his-shadow-sm)]">
         <Field label="Tài khoản" value={text(row.account)} />
         <Field label="Tên nhân viên" value={text(row.name)} />
         <Field label="Mã nhân viên" value={text(row.gh)} />
@@ -155,11 +156,12 @@ export function UserDetailClient({ account }: { account: string }) {
         />
       </dl>
 
-      <section className="mt-6" aria-labelledby="roles-heading">
-        <h2 id="roles-heading" className="text-lg font-semibold text-slate-900">
+      <section aria-labelledby="roles-heading">
+        <h2 id="roles-heading" className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-[var(--his-ocean-deep)]">
+          <span aria-hidden="true" className="h-5 w-1 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />
           Vai trò đang giữ
         </h2>
-        <div className="mt-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700" data-testid="nguoi-dung-roles">
+        <div className="mt-3 rounded-2xl border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-4 text-sm leading-6 text-[var(--his-ocean-text)] shadow-[var(--his-shadow-sm)]" data-testid="nguoi-dung-roles">
           {rolesError ? (
             <span>Chưa tải được vai trò: {rolesError}</span>
           ) : roles === null ? (
@@ -169,9 +171,9 @@ export function UserDetailClient({ account }: { account: string }) {
           ) : (
             <ul className="flex flex-wrap gap-2">
               {roles.map((r) => (
-                <li key={r.id} className="rounded-full border border-teal-200 bg-teal-50 px-3 py-1 font-medium text-teal-900">
+                <li key={r.id} className="inline-flex min-h-[32px] items-center rounded-full border border-[var(--his-ocean-border)] bg-white px-3 py-1 font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)]">
                   {r.name}
-                  {r.code ? <span className="ml-1 font-normal text-teal-700">({r.code})</span> : null}
+                  {r.code ? <span className="ml-1 font-normal text-[var(--his-ocean-primary)]">({r.code})</span> : null}
                 </li>
               ))}
             </ul>
@@ -179,22 +181,23 @@ export function UserDetailClient({ account }: { account: string }) {
         </div>
       </section>
 
-      <section className="mt-6" aria-labelledby="sessions-heading">
-        <h2 id="sessions-heading" className="text-lg font-semibold text-slate-900">
+      <section aria-labelledby="sessions-heading">
+        <h2 id="sessions-heading" className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-[var(--his-ocean-deep)]">
+          <span aria-hidden="true" className="h-5 w-1 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />
           Phiên đang mở
         </h2>
-        <p className="mt-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700" data-testid="nguoi-dung-sessions">
+        <p className="mt-3 rounded-2xl border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-4 text-sm leading-6 text-[var(--his-ocean-text)] shadow-[var(--his-shadow-sm)]" data-testid="nguoi-dung-sessions">
           Không có điểm cuối nào trả thông tin phiên đăng nhập.
         </p>
       </section>
 
-      <p className="mt-6 text-sm text-slate-600">
+      <p className="text-sm text-[var(--his-ocean-text-muted)]">
         Nguồn: hồ sơ người dùng từ hệ thống gốc.
       </p>
-      <p className="mt-4">
+      <p>
         <Link prefetch={false}
           href="/quan-tri/nguoi-dung"
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-100"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)] focus-visible:ring-offset-2"
         >
           ← Quay lại danh sách người dùng
         </Link>
