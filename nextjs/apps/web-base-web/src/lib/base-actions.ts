@@ -167,11 +167,20 @@ export const BASE_WRITE_ACTIONS: Record<string, BaseResultKind> = {
 /** Trường identity/envelope client không được khai (BFF tự truyền từ session).
  * dot-285: khóa thường hóa chữ thường, so không phân biệt hoa-thường như
  * Sett/MRMS/OR/PDS (dot-244) — backend .NET bind JSON không phân biệt
- * hoa-thường nên `ORGANIZEID`/`creatorcode` lồng trong entity vẫn phải bỏ. */
+ * hoa-thường nên `ORGANIZEID`/`creatorcode` lồng trong entity vẫn phải bỏ.
+ * dot-3383 (vòng 7 slice 2/6): thêm identitysig/identitynonce — chữ ký
+ * identity là của BFF ký trong envelope (slice 1 base-api/env), client
+ * tự khai mọi hoa-thường/cấp lồng (payload/entity/mảng) đều bị cắt tại
+ * sanitize, trước cả lớp stripClientIdentitySignature ở base-bff
+ * (defense-in-depth theo mẫu web-base-hosp dot-2807/2813/2822); khóa
+ * trùng cạnh identitySig thật của BFF là mơ hồ khi backend bind JSON
+ * không phân biệt hoa-thường, và nonce giả có thể làm dedupe phía
+ * backend chặn nhầm envelope thật. */
 export const BASE_FORBIDDEN_FIELDS = new Set([
   'appid', 'token', 'tokentype', 'timestamp',
   'organizeid', 'toporganizeid',
   'usercode', 'rygh', 'username', 'creatorcode', 'lastmodifiercode', 'orgscope',
+  'identitysig', 'identitynonce',
 ]);
 
 /** dot-523 (CARRY dot-517 #2): đệ quy mảng lồng mảng mọi cấp — entity trong
