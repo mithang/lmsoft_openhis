@@ -28,8 +28,9 @@
 | Đồng bộ dot-3219 | Nền `V2.2` tại `54ca40746`, nhánh `dot-3219-business-planning`: đồng bộ lại số pilot 99+1+0 với residual dot-3214 (chưa residual nào đóng), chốt GO có điều kiện và NO-GO năm tuyên bố dot-3216 và rà soát ZZFAKE dot-3200 (chín dạng phá hoại hình thức đã bịt, tồn đọng synonym và nội dung `RS2_SQL` còn chặn chạy thật, chưa phải lần dọn thật), chi tiết lộ trình kinh doanh giai đoạn tiếp theo là giai đoạn 15 quản trị tổ chức, nhân lực y tế, quan hệ lao động và văn hóa bệnh viện ở mục 5, gắn gói P0/P1/P2 với cơ cấu tổ chức, định biên và vị trí việc làm, tuyển dụng, bổ nhiệm, luân chuyển và quy hoạch cán bộ, phân công chuyên môn, lịch trực, chấm công và nghỉ phép, tiền lương, phụ cấp đặc thù, thu nhập tăng thêm và bảo hiểm xã hội, đánh giá, thi đua khen thưởng, kỷ luật và đạo đức nghề nghiệp, văn hóa tổ chức, an toàn lao động, quan hệ lao động và bàn giao khi nghỉ việc, nghỉ hưu; chỉ tài liệu và khóa kiểm thử dot3219 (`tests/unit/dot3219-business-planning-phase15.test.ts`) của cổng đầu tiên `web-base-hosp`, không sửa mã sản phẩm, không chuyển cổng khi người dùng chưa đồng ý |
 | Đồng bộ dot-3237 | Nền `V2.2` tại `4b37c4faf`, nhánh `dot-3237-business-planning`: đồng bộ lại số pilot 99+1+0 với residual dot-3222 (chưa residual nào đóng), chốt GO có điều kiện và NO-GO năm tuyên bố dot-3223 và rà soát ZZFAKE dot-3225 (chín dạng phá hoại hình thức nữa đã bịt, tồn đọng synonym, view, hàm ngoài sổ và nội dung `RS2_SQL` còn chặn chạy thật, chưa phải lần dọn thật), chi tiết lộ trình kinh doanh giai đoạn tiếp theo là giai đoạn 16 y tế số, an toàn thông tin, bảo vệ dữ liệu và quản trị công nghệ bệnh viện ở mục 5, gắn gói P0/P1/P2 với chiến lược y tế số, kiến trúc hệ thống và quản trị thay đổi công nghệ, an toàn thông tin, danh tính, truy cập và đặc quyền, bảo vệ dữ liệu cá nhân, dữ liệu sức khỏe và quyền của người bệnh, nhân viên, sao lưu, phục hồi, liên tục vận hành công nghệ và ứng phó sự cố, tích hợp, liên thông, quản trị giao diện lập trình ứng dụng và nhà cung cấp công nghệ, đo lường, kiểm toán công nghệ và văn hóa an toàn thông tin; chỉ tài liệu và khóa kiểm thử dot3237 (`tests/unit/dot3237-business-planning-phase16.test.ts`) của cổng đầu tiên `web-base-hosp`, không sửa mã sản phẩm, không chuyển cổng khi người dùng chưa đồng ý |
 | Đồng bộ dot-3239 | Nền `V2.2` tại `9b8077b78`, nhánh `dot-3239-business-planning`: đồng bộ lại số pilot 99+1+0 với residual dot-3236 (chưa residual nào đóng), chốt GO có điều kiện và NO-GO năm tuyên bố dot-3231 và rà soát ZZFAKE dot-3232 (mười chín dạng phá hoại hình thức nữa đã bịt, tồn đọng synonym, view, hàm ngoài sổ, số đếm viết cứng và nội dung `RS2_SQL` còn chặn chạy thật, chưa phải lần dọn thật), chi tiết lộ trình kinh doanh giai đoạn tiếp theo là giai đoạn 17 quản trị rủi ro, tuân thủ, kiểm toán và đạo đức, minh bạch bệnh viện ở mục 5, gắn gói P0/P1/P2 với quản trị rủi ro doanh nghiệp và sổ rủi ro, tuân thủ pháp lý, thanh tra, kiểm tra và khắc phục kiến nghị, kiểm toán nội bộ, kiểm soát nội bộ, phòng chống gian lận, tham nhũng, lãng phí và xung đột lợi ích, đạo đức nghề nghiệp, khiếu nại, tố cáo và bảo vệ người tố cáo, minh bạch, công khai, trách nhiệm giải trình và truyền thông khủng hoảng, đo lường rủi ro, tuân thủ, bảo đảm độc lập và văn hóa tuân thủ; chỉ tài liệu và khóa kiểm thử dot3239 (`tests/unit/dot3239-business-planning-phase17.test.ts`) của cổng đầu tiên `web-base-hosp`, không sửa mã sản phẩm, không chuyển cổng khi người dùng chưa đồng ý |
+| Đồng bộ dot-3246 | Nền `V2.2` tại `7f3379bbf`, nhánh `dot-3246-business-planning`: đồng bộ lại số pilot 99+1+0 với residual dot-3242 (chưa residual nào đóng), chốt GO có điều kiện và NO-GO năm tuyên bố dot-3243 và rà soát ZZFAKE dot-3244 (hai mươi bốn dạng phá hoại hình thức nữa đã bịt, tồn đọng synonym, view, hàm ngoài sổ, số đếm viết cứng, điều kiện giả mạo và nội dung `RS2_SQL` còn chặn chạy thật, chưa phải lần dọn thật), chi tiết lộ trình kinh doanh giai đoạn tiếp theo là giai đoạn 18 chiến lược, đầu tư, cơ sở vật chất, trang thiết bị y tế và hạ tầng bệnh viện ở mục 5, gắn gói P0/P1/P2 với chiến lược, quy hoạch phát triển và danh mục đầu tư, dự án xây dựng, cải tạo cơ sở vật chất, vòng đời trang thiết bị y tế từ nhu cầu đến thanh lý, hạ tầng kỹ thuật điện, nước, khí y tế, điều hòa, phòng cháy chữa cháy và môi trường, tài sản công, đất đai, liên doanh, liên kết và xã hội hóa, đo lường hiệu quả đầu tư, vòng đời tài sản và bảo đảm độc lập; chỉ tài liệu và khóa kiểm thử dot3246 (`tests/unit/dot3246-business-planning-phase18.test.ts`) của cổng đầu tiên `web-base-hosp`, không sửa mã sản phẩm, không chuyển cổng khi người dùng chưa đồng ý |
 | Ngày lập | 29/12/2026 |
-| Tài liệu nền trong kho mã | `docs/ux-redesign-senior-approve.md`, `docs/decisions-vn-group34.md`, `docs/demo-gonogo-final-dot3099.md`, `docs/demo-ready-2026-12-30.md`, `docs/pilot100-tracker.md`, `docs/demo-gonogo-dot3106.md`, `docs/pilot-residual-production-dot3111.md`, `docs/pilot-residual-production-dot3117.md`, `docs/demo-gonogo-screenshots-dot3118.md`, `docs/pilot-residual-production-dot3123.md`, `docs/demo-gonogo-screenshots-dot3124.md`, `docs/zzfake-verify-readonly-dot3125.md`, `docs/pilot-residual-production-dot3130.md`, `docs/demo-gonogo-screenshots-dot3131.md`, `docs/zzfake-verify-readonly-dot3133.md`, `docs/zzfake-verify-readonly-dot3138.md`, `docs/pilot-residual-production-dot3139.md`, `docs/demo-gonogo-screenshots-dot3140.md`, `docs/pilot-residual-production-dot3145.md`, `docs/demo-gonogo-screenshots-dot3146.md`, `docs/zzfake-verify-readonly-dot3152.md`, `docs/pilot-residual-production-dot3153.md`, `docs/demo-gonogo-screenshots-dot3154.md`, `docs/zzfake-verify-readonly-dot3158.md`, `docs/pilot-residual-production-dot3165.md`, `docs/demo-gonogo-screenshots-dot3166.md`, `docs/pilot-residual-production-dot3173.md`, `docs/demo-gonogo-screenshots-dot3174.md`, `docs/zzfake-verify-readonly-dot3176.md`, `docs/zzfake-verify-readonly-dot3180.md`, `docs/pilot-residual-production-dot3181.md`, `docs/demo-gonogo-screenshots-dot3182.md`, `docs/zzfake-verify-readonly-dot3193.md`, `docs/pilot-residual-production-dot3194.md`, `docs/demo-gonogo-screenshots-dot3195.md`, `docs/zzfake-verify-readonly-dot3200.md`, `docs/pilot-residual-production-dot3201.md`, `docs/demo-gonogo-screenshots-dot3202.md`, `docs/pilot-residual-production-dot3207.md`, `docs/demo-gonogo-screenshots-dot3208.md`, `docs/pilot-residual-production-dot3214.md`, `docs/demo-gonogo-screenshots-dot3216.md`, `docs/pilot-residual-production-dot3222.md`, `docs/demo-gonogo-screenshots-dot3223.md`, `docs/zzfake-verify-readonly-dot3225.md`, `docs/pilot-residual-production-dot3236.md`, `docs/demo-gonogo-screenshots-dot3231.md`, `docs/zzfake-verify-readonly-dot3232.md` |
+| Tài liệu nền trong kho mã | `docs/ux-redesign-senior-approve.md`, `docs/decisions-vn-group34.md`, `docs/demo-gonogo-final-dot3099.md`, `docs/demo-ready-2026-12-30.md`, `docs/pilot100-tracker.md`, `docs/demo-gonogo-dot3106.md`, `docs/pilot-residual-production-dot3111.md`, `docs/pilot-residual-production-dot3117.md`, `docs/demo-gonogo-screenshots-dot3118.md`, `docs/pilot-residual-production-dot3123.md`, `docs/demo-gonogo-screenshots-dot3124.md`, `docs/zzfake-verify-readonly-dot3125.md`, `docs/pilot-residual-production-dot3130.md`, `docs/demo-gonogo-screenshots-dot3131.md`, `docs/zzfake-verify-readonly-dot3133.md`, `docs/zzfake-verify-readonly-dot3138.md`, `docs/pilot-residual-production-dot3139.md`, `docs/demo-gonogo-screenshots-dot3140.md`, `docs/pilot-residual-production-dot3145.md`, `docs/demo-gonogo-screenshots-dot3146.md`, `docs/zzfake-verify-readonly-dot3152.md`, `docs/pilot-residual-production-dot3153.md`, `docs/demo-gonogo-screenshots-dot3154.md`, `docs/zzfake-verify-readonly-dot3158.md`, `docs/pilot-residual-production-dot3165.md`, `docs/demo-gonogo-screenshots-dot3166.md`, `docs/pilot-residual-production-dot3173.md`, `docs/demo-gonogo-screenshots-dot3174.md`, `docs/zzfake-verify-readonly-dot3176.md`, `docs/zzfake-verify-readonly-dot3180.md`, `docs/pilot-residual-production-dot3181.md`, `docs/demo-gonogo-screenshots-dot3182.md`, `docs/zzfake-verify-readonly-dot3193.md`, `docs/pilot-residual-production-dot3194.md`, `docs/demo-gonogo-screenshots-dot3195.md`, `docs/zzfake-verify-readonly-dot3200.md`, `docs/pilot-residual-production-dot3201.md`, `docs/demo-gonogo-screenshots-dot3202.md`, `docs/pilot-residual-production-dot3207.md`, `docs/demo-gonogo-screenshots-dot3208.md`, `docs/pilot-residual-production-dot3214.md`, `docs/demo-gonogo-screenshots-dot3216.md`, `docs/pilot-residual-production-dot3222.md`, `docs/demo-gonogo-screenshots-dot3223.md`, `docs/zzfake-verify-readonly-dot3225.md`, `docs/pilot-residual-production-dot3236.md`, `docs/demo-gonogo-screenshots-dot3231.md`, `docs/zzfake-verify-readonly-dot3232.md`, `docs/pilot-residual-production-dot3242.md`, `docs/demo-gonogo-screenshots-dot3243.md`, `docs/zzfake-verify-readonly-dot3244.md` |
 | Ngôn ngữ | Tiếng Việt có dấu đầy đủ |
 | Giới hạn trung thực | Không bịa số liệu thị trường: tài liệu này không nêu thị phần, doanh thu, số bệnh viện khách hàng hay giá bán của bất kỳ hãng nào, vì không có nguồn kiểm chứng được trong kho mã. Mọi nhận định về hãng tương tự chỉ ở mức mẫu tính năng công khai đã ghi trong `docs/ux-redesign-senior-approve.md` mục 3 |
 
@@ -352,6 +353,32 @@ không sao chép giao diện, tài liệu hay quy chế tuân thủ của hãng 
 nêu thị phần, giá hay số khách hàng của hãng nào và không hứa không gian
 lận, không tham nhũng hay không bị thanh tra xử lý khi cổng quản trị hiện
 tại chưa nghiệm thu các phần đó trên dữ liệu thật của cơ sở.
+
+Đồng bộ dot-3246 kiểm tra lại nguồn công khai ngày 29/12/2026 ở mức định tính
+cho chiến lược, đầu tư và hạ tầng giai đoạn 18: VNPT HIS công bố quản lý tổng
+thể cho nhiều mô hình cơ sở, quản lý khoa, phòng, nhân viên và báo cáo cho các
+cấp quản lý; Viettel HIS công bố quản lý tổng thể toàn bộ hoạt động bệnh viện
+từ tiếp nhận đến ra viện, quản lý khoa, phòng, dược, vật tư, tài chính cho
+nhiều quy mô bệnh viện và báo cáo tổng hợp; FPT eHospital công bố quản lý tài
+chính chặt chẽ qua hệ thống báo cáo, tích hợp chữ ký số, bệnh án điện tử và
+bảo hiểm xã hội, bảo hiểm y tế cho nhà quản lý. Ở phía pháp lý Việt Nam, Luật
+Đầu tư công 58/2024/QH15 và Luật Xây dựng 50/2014/QH13 cùng văn bản sửa đổi,
+bổ sung còn hiệu lực quy định chủ trương, thẩm định, quản lý dự án đầu tư xây
+dựng; Nghị định 98/2021/NĐ-CP cùng văn bản sửa đổi, bổ sung còn hiệu lực quy
+định quản lý trang thiết bị y tế từ phân loại, lưu hành đến sử dụng, bảo trì;
+Luật Quản lý, sử dụng tài sản công 15/2017/QH14 và Luật Đất đai 31/2024/QH15
+quy định quản lý, sử dụng, khai thác tài sản công và đất đai theo thẩm quyền;
+Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ 55/2024/QH15, Luật Bảo vệ môi
+trường 72/2020/QH14 và Luật Đo lường 04/2011/QH12 quy định an toàn cháy, môi
+trường và kiểm định, hiệu chuẩn phương tiện đo theo phạm vi áp dụng. Bài học
+cho giai đoạn 18 là bán năng lực chiến lược, đầu tư và hạ tầng khép kín từ quy
+hoạch, danh mục đầu tư, dự án xây dựng, vòng đời trang thiết bị, hạ tầng kỹ
+thuật đến hiệu quả đầu tư và vòng đời tài sản dựa trên hồ sơ thật đã nghiệm
+thu — không bán một danh mục thiết bị đẹp đứng một mình, không sao chép giao
+diện, tài liệu hay quy trình đầu tư của hãng nào, không nêu thị phần, giá hay
+số khách hàng của hãng nào và không hứa công trình, thiết bị hay hạ tầng đạt
+chuẩn nào khi cổng quản trị hiện tại chưa nghiệm thu các phần đó trên dữ liệu
+thật của cơ sở.
 
 ### 2.2. Hệ thống quốc tế và mã nguồn mở
 
@@ -2036,6 +2063,117 @@ quản trị rủi ro, không khai residual chưa đóng thành tính năng đã
   17 chưa thoát, dù pilot trình diễn ghi 99+1+0 và ma trận rà soát ghi
   461/461 mục.
 
+### Giai đoạn 18 — Chiến lược, đầu tư, cơ sở vật chất, trang thiết bị y tế và hạ tầng bệnh viện
+
+Giai đoạn 18 không thêm nhóm tính năng mới ngoài P0, P1 và P2; giai đoạn 18
+là lớp chiến lược, đầu tư và nền tảng vật chất bao quanh toàn bộ hành trình
+đã dựng ở các giai đoạn trước, để sản phẩm không chỉ đúng nghiệp vụ, điều
+hành được, chứng minh được chất lượng, bền vững tài chính, đúng người đúng vị
+trí, đáng tin về công nghệ và được quản trị có kiểm soát mà còn giúp ban giám
+đốc, hội đồng quản lý và cơ quan chủ quản chứng minh được bệnh viện phát
+triển có quy hoạch: chiến lược và danh mục đầu tư có thẩm định, dự án xây
+dựng, cải tạo đúng chủ trương và an toàn công trình, trang thiết bị y tế được
+quản lý trọn vòng đời từ nhu cầu, mua sắm, tiếp nhận, kiểm định, hiệu chuẩn,
+bảo trì đến thanh lý, hạ tầng kỹ thuật điện, nước, khí y tế, điều hòa, phòng
+cháy chữa cháy và môi trường được kiểm tra định kỳ, tài sản công, đất đai,
+liên doanh, liên kết và xã hội hóa đúng thẩm quyền, hiệu quả đầu tư và vòng
+đời tài sản được đo bằng hồ sơ chứ không bằng khẩu hiệu. Giai đoạn 18 khác
+giai đoạn 11 ở chỗ giai đoạn 11 điều hành luồng vận hành hằng ngày, còn giai
+đoạn 18 quản trị quyết định đầu tư và vòng đời tài sản, công trình, thiết bị,
+hạ tầng dài hạn. Thứ tự sáu bước dưới đây là thứ tự phụ thuộc hồ sơ đầu tư:
+chưa có chiến lược, quy hoạch và danh mục đầu tư thì chưa thẩm định được dự
+án xây dựng hay mua sắm thiết bị, chưa quản lý vòng đời trang thiết bị thì
+hạ tầng kỹ thuật chỉ là danh sách máy móc, chưa rõ tài sản công, đất đai và
+thẩm quyền liên doanh, liên kết thì chưa xã hội hóa được, chưa đo hiệu quả
+đầu tư và bảo đảm độc lập thì chưa chứng minh được danh mục đầu tư đúng.
+Đây là lộ trình phụ thuộc, không phải cam kết ngày tháng; không hứa ngày hoàn
+thành công trình, ngày thiết bị đưa vào sử dụng, ngày đạt chuẩn cơ sở vật
+chất hay ngày thu hồi vốn đầu tư nào khi chưa có cơ sở vận hành thật nghiệm
+thu, và không dùng giai đoạn 18 để hứa kèm tính năng P1 hoặc P2 trong phạm vi
+hợp đồng P0, hay dùng danh mục thiết bị đẹp để che tồn đọng nghiệm thu của
+các giai đoạn trước.
+
+**Đồng bộ pilot cho giai đoạn 18:** sổ pilot hiện hành vẫn là 99+1+0 = 100
+(99 vòng PASS sạch, 1 vòng PASS* là vòng 11 vì bảng nhà cung cấp gốc
+`xt_mldz` vắng, 0 vòng FAIL, 0 vòng chưa chạy trực tiếp) theo
+`docs/pilot100-tracker.md`, residual `docs/pilot-residual-production-dot3242.md`,
+chốt `docs/demo-gonogo-screenshots-dot3243.md` và rà soát ZZFAKE
+`docs/zzfake-verify-readonly-dot3244.md`. Residual dot-3242 kết luận chưa
+residual nào đóng và không có bằng chứng trực tiếp mới nào trong các bản hợp
+nhất tới nền `7f3379bbf` đóng thêm residual; kết luận hiện hành vẫn là GO có
+điều kiện để trình diễn trực tiếp sáu chặng theo dot-3243, đồng thời NO-GO
+năm tuyên bố: pilot đạt tuyệt đối, dùng thật ngay, trình diễn màn phụ thuộc
+dịch vụ thanh toán hoặc danh mục nhà cung cấp như dữ liệu thật, hứa thông báo
+đẩy thời gian thực đã chứng minh trực tiếp, và tuyên bố bản của cơ sở
+`9b8077b78` đã được kiểm tra trực tiếp trọn vòng hay bộ ảnh final22 là ảnh
+của chính cơ sở `9b8077b78`. Số pilot 99+1+0 là bằng chứng trình diễn của
+cổng quản trị, không phải cổng vào giai đoạn 18, không thay biên bản UAT giai
+đoạn 1, không thay nghiệm thu P1 giai đoạn 2 hay P2 giai đoạn 3, không thay
+điều kiện thoát giai đoạn 4, giai đoạn 5, giai đoạn 6, giai đoạn 7, giai đoạn
+8, giai đoạn 9, giai đoạn 10, giai đoạn 11, giai đoạn 12, giai đoạn 13, giai
+đoạn 14, giai đoạn 15, giai đoạn 16 hay giai đoạn 17, không chứng minh dữ
+liệu nội trú thật khi dịch vụ thanh toán còn tắt theo lệnh tập trung một
+cổng, không chứng minh thông báo thời gian thực đã đạt trực tiếp trên bản
+hiện hành và không chứng minh chiến lược, đầu tư, cơ sở vật chất, trang thiết
+bị y tế, hạ tầng kỹ thuật, tài sản công hay hiệu quả đầu tư đã vận hành.
+Bốn residual dot-3242 phải nói thẳng trong mọi hồ sơ đầu tư giai đoạn 18:
+vòng 11 còn PASS* vì thiếu định nghĩa dữ liệu nhà cung cấp gốc, đường nội
+trú còn degrade có kiểm soát, thông báo thời gian thực chưa chứng minh trực
+tiếp và hub còn thiếu xác thực phía backend, tên tổ chức mẫu còn ký tự Trung
+Quốc chờ tên bệnh viện thật. Rà soát ZZFAKE dot-3244 đã bịt hai mươi bốn dạng
+phá hoại hình thức nữa nhưng tồn đọng synonym, view, hàm ngoài sổ, số đếm
+viết cứng, điều kiện giả mạo và nội dung `RS2_SQL` còn ngoài mô hình hình
+thức, chưa phải lần dọn thật và chưa chứng minh số dòng ZZFAKE bằng 0 trên cơ
+sở dữ liệu vận hành. Chưa đóng residual nào bằng bằng chứng trực tiếp thì
+không mở khóa tuyên bố tương ứng trong hồ sơ chiến lược và danh mục đầu tư,
+hồ sơ dự án xây dựng, hồ sơ vòng đời trang thiết bị, hồ sơ hạ tầng kỹ thuật,
+hồ sơ tài sản công, đất đai và liên doanh, liên kết hay hồ sơ hiệu quả đầu
+tư và vòng đời tài sản ở bất kỳ bước giai đoạn 18 nào, dù pilot trình diễn
+ghi 99+1+0 và ma trận rà soát ghi 461/461 mục.
+
+**Cổng vào giai đoạn 18 (điều kiện bắt đầu, thiếu một mục là chưa mở chiến
+lược, đầu tư và hạ tầng):** ít nhất một cơ sở vận hành thật đã thoát giai đoạn
+17 hoặc ghi rõ mục chưa đạt kèm lý do được hai bên ký; bốn residual dot-3242
+và năm tuyên bố NO-GO dot-3243 được ghi nguyên văn vào hồ sơ đầu tư; bảng
+phạm vi P0, P1, P2 kèm trạng thái bằng chứng còn hiệu lực cho từng danh mục
+đầu tư, từng dự án xây dựng, từng nhóm trang thiết bị và từng hệ thống hạ
+tầng kỹ thuật; quy chế chiến lược và danh mục đầu tư, quy chế quản lý dự án
+xây dựng, quy chế vòng đời trang thiết bị y tế, quy chế hạ tầng kỹ thuật và
+an toàn cháy, môi trường, quy chế tài sản công, đất đai, liên doanh, liên kết
+và xã hội hóa, quy chế đo hiệu quả đầu tư và bảo đảm độc lập cùng điều kiện
+dừng đã ký. Nếu khách hàng là cơ sở công lập, hồ sơ giai đoạn 18 phải trung
+thực theo Luật Đấu thầu 22/2023/QH15: không khai dự án, thiết bị, hạ tầng hay
+hiệu quả đầu tư chưa nghiệm thu như đã vận hành, không khai số pilot 99+1+0
+thành năng lực đầu tư, không khai residual chưa đóng thành tính năng đã có.
+
+| Bước giai đoạn 18 | Gói tính năng và mẫu hệ thống tương tự | Tiêu chí hoàn thành đo được (DOD) | Rủi ro pháp lý Việt Nam và biện pháp | Đầu vào bệnh viện phải cấp và điều kiện dừng |
+| --- | --- | --- | --- | --- |
+| 18.1 Chiến lược, quy hoạch phát triển, danh mục đầu tư và thẩm định chủ trương | P1-5 báo cáo quản trị làm lõi danh mục đầu tư và thứ tự ưu tiên, P0-8 phân quyền, nhật ký cho từng quyết định chủ trương, P2-4 phân tích dữ liệu nâng cao cho dự báo nhu cầu giường, thiết bị sau khi giai đoạn 3 thoát thật, P1-6 đa cơ sở cho danh mục đầu tư hợp nhất và riêng từng cơ sở; mẫu VNPT HIS báo cáo cho các cấp quản lý, Viettel HIS quản lý tổng thể và báo cáo tổng hợp, FPT eHospital báo cáo cho nhà quản lý, Epic danh sách công việc cá nhân cho việc thẩm định | Mỗi danh mục đầu tư có nhu cầu chuyên môn, hiện trạng năng lực, phương án không đầu tư, chi phí vòng đời, nguồn vốn, chủ sở hữu và quyết định chủ trương truy vết được, dự án ngoài quy hoạch, danh mục đã phê duyệt có quyết định điều chỉnh của cấp có thẩm quyền chứ không tự thêm lặng lẽ; thứ tự ưu tiên đầu tư đối chiếu được với nhu cầu giường, nhân lực, thiết bị và khả năng chi trả, chưa đo được nhu cầu thật thì ghi chưa đo; số dòng ZZFAKE trong dữ liệu chiến lược và danh mục đầu tư bằng 0 | Luật Đầu tư công 58/2024/QH15 và Luật Khám bệnh, chữa bệnh 15/2023/QH15 theo phạm vi áp dụng: chủ trương đầu tư, quy hoạch phát triển cơ sở phải đúng thẩm quyền và quy hoạch được phê duyệt; Luật Đấu thầu 22/2023/QH15: không khai danh mục đầu tư, năng lực thiết bị chưa nghiệm thu thành năng lực đã chứng minh | Bệnh viện cấp chiến lược, quy hoạch phát triển, danh mục đầu tư, hiện trạng giường, nhân lực, thiết bị và đầu mối kế hoạch, đầu tư; dừng tuyên bố chiến lược, đầu tư qua hệ thống khi dự án ngoài danh mục vẫn triển khai không quyết định, danh mục không có chủ sở hữu và nguồn vốn, nhu cầu đầu tư không có số liệu hiện trạng, hoặc dữ liệu danh mục đầu tư còn dòng ZZFAKE |
+| 18.2 Dự án đầu tư xây dựng, cải tạo, mở rộng cơ sở vật chất và an toàn công trình | P0-8 phân quyền, nhật ký cho từng dự án, gói thầu, biên bản nghiệm thu, P0-9 tài liệu và đào tạo cho bàn giao đưa công trình vào sử dụng, P1-5 báo cáo quản trị cho tiến độ, giải ngân và tồn đọng dự án; mẫu VNPT HIS quản lý tổng thể cho nhiều mô hình cơ sở, Viettel HIS quản lý khoa, phòng, tài chính cho nhiều quy mô bệnh viện, FPT eHospital báo cáo cho nhà quản lý, Oracle Health dữ liệu hợp nhất cho đối chiếu dự án đa cơ sở | Mỗi dự án xây dựng, cải tạo có chủ trương, thiết kế, dự toán, gói thầu, tiến độ, giải ngân, biên bản nghiệm thu, quyết toán và hồ sơ hoàn công truy vết được, thay đổi thiết kế, phát sinh khối lượng có phê duyệt của cấp có thẩm quyền chứ không ghi miệng; công trình đưa vào sử dụng có nghiệm thu, kiểm tra an toàn, phòng cháy chữa cháy và bàn giao cho đơn vị sử dụng, hạng mục chưa nghiệm thu vẫn ghi chưa nghiệm thu chứ không ghi đã hoàn thành; số dòng ZZFAKE trong dữ liệu dự án xây dựng bằng 0 | Luật Xây dựng 50/2014/QH13 cùng văn bản sửa đổi, bổ sung còn hiệu lực và Luật Đầu tư công 58/2024/QH15 theo phạm vi áp dụng: thẩm định, phê duyệt, quản lý chất lượng, nghiệm thu và quyết toán dự án đúng trình tự, thẩm quyền; Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ 55/2024/QH15: công trình chưa đủ điều kiện an toàn cháy không đưa vào sử dụng như đã đủ điều kiện | Bệnh viện cấp hồ sơ chủ trương, thiết kế, dự toán, hợp đồng, nghiệm thu, hoàn công và đầu mối quản lý dự án, kỹ thuật; dừng tuyên bố cơ sở vật chất qua hệ thống khi hạng mục chưa nghiệm thu vẫn ghi đã hoàn thành, phát sinh không phê duyệt vẫn giải ngân, công trình chưa đủ điều kiện an toàn vẫn đưa vào sử dụng, hoặc dữ liệu dự án còn dòng ZZFAKE |
+| 18.3 Trang thiết bị y tế: nhu cầu, mua sắm, tiếp nhận, kiểm định, hiệu chuẩn, bảo trì và thanh lý | P1-4 quản lý dược và vật tư sâu làm lõi tồn kho, lô, hạn dùng cho vật tư kèm thiết bị, P0-8 nhật ký cho từng thiết bị, lần bảo trì và sự cố, P1-3 tích hợp xét nghiệm, chẩn đoán hình ảnh cho thiết bị cận lâm sàng sau khi giai đoạn 2 thoát thật; mẫu VNPT HIS quản lý khoa, phòng, nhân viên và danh mục dùng chung, Viettel HIS quản lý dược, vật tư, tài chính, FPT eHospital quản lý tài chính chặt chẽ qua hệ thống báo cáo, Epic không gian làm việc theo vai trò | Mỗi trang thiết bị y tế có nhu cầu chuyên môn, cấu hình, nguồn gốc, số đăng ký lưu hành hoặc giấy phép nhập khẩu theo quy định, biên bản tiếp nhận, nghiệm thu, người quản lý, vị trí đặt, lịch kiểm định, hiệu chuẩn, bảo trì và trạng thái sử dụng truy vết được, thiết bị hết hạn kiểm định, hiệu chuẩn hoặc đang hỏng vẫn ghi đúng trạng thái chứ không ghi sẵn sàng sử dụng; sự cố thiết bị, thu hồi, cảnh báo an toàn của nhà sản xuất, cơ quan quản lý có trạng thái xử lý và thiết bị thay thế, thanh lý có hội đồng, phê duyệt và xử lý dữ liệu, phụ kiện kèm theo; số dòng ZZFAKE trong dữ liệu trang thiết bị bằng 0 | Nghị định 98/2021/NĐ-CP cùng văn bản sửa đổi, bổ sung còn hiệu lực về quản lý trang thiết bị y tế: phân loại, lưu hành, nhập khẩu, sử dụng, bảo trì và thu hồi đúng quy định, không dùng thiết bị chưa đủ điều kiện lưu hành như đã đủ điều kiện; Luật Đo lường 04/2011/QH12: phương tiện đo thuộc diện kiểm định phải kiểm định, hiệu chuẩn đúng hạn; Luật Đấu thầu 22/2023/QH15: cấu hình, xuất xứ, bảo hành trong hồ sơ mua sắm không khai vượt bằng chứng | Bệnh viện cấp danh mục trang thiết bị, hồ sơ lưu hành, tiếp nhận, kiểm định, hiệu chuẩn, bảo trì, sự cố và đầu mối vật tư, trang thiết bị; dừng tuyên bố trang thiết bị qua hệ thống khi thiết bị hết hạn kiểm định vẫn ghi sẵn sàng, thiết bị hỏng không có trạng thái và phương án thay thế, cảnh báo thu hồi chưa xử lý vẫn sử dụng, hoặc dữ liệu thiết bị còn dòng ZZFAKE |
+| 18.4 Hạ tầng kỹ thuật điện, nước, khí y tế, điều hòa, phòng cháy chữa cháy và môi trường | P0-7 sao lưu, phục hồi và giám sát vận hành làm lõi cảnh báo hạ tầng, P0-8 nhật ký cho từng lần kiểm tra, bảo trì hệ thống kỹ thuật, P1-5 báo cáo quản trị cho sự cố, thời gian gián đoạn theo khoa, phòng; mẫu Viettel HIS quản lý tổng thể và báo cáo tổng hợp, VNPT HIS báo cáo cho các cấp quản lý, FPT eHospital báo cáo cho nhà quản lý, Oracle Health dữ liệu hợp nhất cho hạ tầng đa cơ sở | Mỗi hệ thống điện, nước, khí y tế, điều hòa, thang máy, phòng cháy chữa cháy, xử lý nước thải và chất thải y tế có sơ đồ, công suất, đơn vị vận hành, lịch kiểm tra, bảo trì, kết quả đo kiểm và phương án dự phòng truy vết được, hệ thống quá hạn kiểm tra, đo kiểm vẫn ghi quá hạn chứ không ghi đạt; sự cố mất điện, mất nước, rò khí y tế, cháy, tràn nước thải có nhật ký thời gian, phạm vi ảnh hưởng, biện pháp khắc phục và kiểm tra lại, diễn tập phương án khẩn cấp có biên bản và tồn đọng khắc phục; số dòng ZZFAKE trong dữ liệu hạ tầng kỹ thuật bằng 0 | Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ 55/2024/QH15: kiểm tra, bảo dưỡng hệ thống phòng cháy chữa cháy và điều kiện an toàn cháy đúng quy định còn hiệu lực; Luật Bảo vệ môi trường 72/2020/QH14: nước thải, chất thải y tế, khí thải phải xử lý, quan trắc theo giấy phép và quy định áp dụng; Luật Khám bệnh, chữa bệnh 15/2023/QH15: hạ tầng không bảo đảm an toàn người bệnh thì không khai cơ sở đủ điều kiện hoạt động phần tương ứng | Bệnh viện cấp sơ đồ hạ tầng, hồ sơ kiểm tra, đo kiểm, giấy phép môi trường, phương án khẩn cấp và đầu mối kỹ thuật, an toàn; dừng tuyên bố hạ tầng qua hệ thống khi hệ thống quá hạn kiểm tra vẫn ghi đạt, sự cố nghiêm trọng không ghi nhật ký, phương án dự phòng chưa diễn tập vẫn khai sẵn sàng, hoặc dữ liệu hạ tầng còn dòng ZZFAKE |
+| 18.5 Tài sản công, đất đai, liên doanh, liên kết và xã hội hóa | P0-8 phân quyền, nhật ký cho từng tài sản, hợp đồng liên doanh, liên kết, P0-6 hóa đơn điện tử và thanh toán cho đối soát thu, chi liên kết, P1-6 đa cơ sở cho tài sản hợp nhất và riêng từng cơ sở sau khi giai đoạn 2 thoát thật; mẫu FPT eHospital quản lý tài chính chặt chẽ qua hệ thống báo cáo, VNPT HIS báo cáo thống kê bảo hiểm y tế và quản lý tổng thể, Viettel HIS quản lý tài chính và báo cáo tổng hợp, Epic danh sách công việc cá nhân cho hồ sơ tài sản cần xử lý | Mỗi tài sản, thửa đất, công trình, thiết bị liên doanh, liên kết có nguồn gốc, giá trị sổ sách, đơn vị quản lý, hiện trạng sử dụng, hợp đồng, thời hạn, phân chia thu, chi và quyết định phê duyệt của cấp có thẩm quyền truy vết được, tài sản dùng sai mục đích, cho thuê, liên kết ngoài phê duyệt vẫn ghi đúng trạng thái chứ không ghi đúng quy định; giá dịch vụ, thu, chi của hoạt động liên doanh, liên kết, xã hội hóa đối chiếu được với hợp đồng và báo cáo tài chính kỳ tương ứng, hết hạn hợp đồng có phương án gia hạn, chấm dứt và bàn giao tài sản, dữ liệu người bệnh; số dòng ZZFAKE trong dữ liệu tài sản và liên kết bằng 0 | Luật Quản lý, sử dụng tài sản công 15/2017/QH14 và Luật Đất đai 31/2024/QH15: quản lý, sử dụng, khai thác, cho thuê, liên doanh, liên kết tài sản công, đất đai đúng thẩm quyền, mục đích và trình tự; Luật Đầu tư theo phương thức đối tác công tư 64/2020/QH14 chỉ áp dụng khi dự án thuộc phạm vi luật này, không gọi mọi liên kết là đối tác công tư; Luật Đấu thầu 22/2023/QH15 và Luật Phòng, chống tham nhũng 36/2018/QH14: xung đột lợi ích trong liên doanh, liên kết phải khai báo và kiểm soát | Bệnh viện cấp sổ tài sản, hồ sơ đất đai, hợp đồng liên doanh, liên kết, quyết định phê duyệt, báo cáo thu, chi và đầu mối tài chính, pháp chế; dừng tuyên bố tài sản, liên kết qua hệ thống khi tài sản dùng ngoài phê duyệt vẫn ghi đúng quy định, hợp đồng hết hạn vẫn thu, chi không phương án xử lý, phân chia thu, chi lệch hợp đồng chưa giải trình, hoặc dữ liệu tài sản còn dòng ZZFAKE |
+| 18.6 Đo lường hiệu quả đầu tư, vòng đời tài sản, bảo đảm độc lập và cải tiến danh mục | P2-4 phân tích dữ liệu nâng cao cho hiệu quả đầu tư, dự báo thay thế thiết bị sau khi giai đoạn 3 thoát thật, P1-5 báo cáo quản trị cho công suất sử dụng, chi phí bảo trì và tồn đọng đầu tư, P2-5 phân tích chi phí theo ca bệnh cho chi phí khấu hao, bảo trì trong giá thành sau khi giai đoạn 3 thoát thật; mẫu Oracle Health dữ liệu hợp nhất cho phân tích quản trị, Epic cảnh báo có màu kèm chữ và danh sách công việc cá nhân, VNPT HIS báo cáo thống kê theo mô hình cơ sở, FPT eHospital báo cáo cho nhà quản lý | Mỗi dự án, thiết bị, hệ thống hạ tầng trọng yếu công bố kèm định nghĩa chỉ số, kỳ đo, mẫu số và giới hạn diễn giải về công suất sử dụng, thời gian ngừng hoạt động, chi phí bảo trì, sửa chữa và mức đáp ứng nhu cầu chuyên môn, chưa đo được hiệu quả đầu tư, thời gian thu hồi vốn hay mức cải thiện chất lượng nhờ đầu tư thì ghi chưa đo, không suy từ việc thiết bị mới được mua; đánh giá sau đầu tư, kiểm kê tài sản và bảo đảm độc lập có kiến nghị, chủ sở hữu, hạn khắc phục và kiểm tra lại, tài sản hư hỏng, hết khấu hao, không còn nhu cầu có phương án sửa chữa, điều chuyển hoặc thanh lý đúng thẩm quyền; số dòng ZZFAKE trong dữ liệu hiệu quả đầu tư và vòng đời tài sản bằng 0 | Luật Đầu tư công 58/2024/QH15, Luật Quản lý, sử dụng tài sản công 15/2017/QH14 và Nghị định 05/2019/NĐ-CP về kiểm toán nội bộ theo phạm vi áp dụng: đánh giá sau đầu tư, kiểm kê, thanh lý và bảo đảm độc lập không thay quyết định của cấp có thẩm quyền; Luật Đấu thầu 22/2023/QH15: không khai hiệu quả đầu tư, công suất thiết bị hay chuẩn cơ sở vật chất chưa đo thành năng lực đã chứng minh trong hồ sơ chào hàng | Bệnh viện cấp bộ chỉ số hiệu quả đầu tư, kế hoạch kiểm kê, đánh giá sau đầu tư, bảo đảm độc lập và đầu mối kế hoạch, tài chính, kiểm toán nội bộ; dừng mở rộng đầu tư, hạ tầng khi chỉ số không rõ định nghĩa và mẫu số, thiết bị công suất thấp vẫn mua thêm cùng loại không giải trình, kiến nghị sau đầu tư quá hạn vẫn ghi đã đóng, hoặc tranh chấp tài sản, hợp đồng liên kết chưa xử lý vẫn tuyên bố đầu tư hiệu quả |
+
+- Giai đoạn 18 không tạo quyền tuyên bố mới: danh mục đầu tư không thành cam
+  kết dự án hiệu quả, biên bản nghiệm thu công trình không thành cam kết cơ
+  sở vật chất đạt chuẩn, danh mục trang thiết bị không thành cam kết thiết bị
+  luôn sẵn sàng, lịch kiểm tra hạ tầng không thành cam kết không sự cố kỹ
+  thuật, hợp đồng liên doanh, liên kết không thành cam kết đúng pháp luật mọi
+  kỳ, một kỳ công suất sử dụng cao không thành cam kết thu hồi vốn đầu tư.
+- Điều kiện thoát giai đoạn: chiến lược, quy hoạch phát triển, danh mục đầu
+  tư và thẩm định chủ trương, dự án đầu tư xây dựng, cải tạo, mở rộng cơ sở
+  vật chất và an toàn công trình, trang thiết bị y tế từ nhu cầu, mua sắm,
+  tiếp nhận, kiểm định, hiệu chuẩn, bảo trì đến thanh lý, hạ tầng kỹ thuật
+  điện, nước, khí y tế, điều hòa, phòng cháy chữa cháy và môi trường, tài sản
+  công, đất đai, liên doanh, liên kết và xã hội hóa, đo lường hiệu quả đầu
+  tư, vòng đời tài sản, bảo đảm độc lập và cải tiến danh mục đều đã dùng thật
+  tại ít nhất một cơ sở vận hành thật hoặc ghi rõ mục chưa đạt kèm lý do được
+  hai bên ký; residual dot-3242 liên quan tới tuyên bố đầu tư, hạ tầng đã đóng
+  bằng bằng chứng trực tiếp hoặc tuyên bố tương ứng vẫn bị khóa theo NO-GO
+  dot-3243. Thiếu một điều kiện này thì giai đoạn 18 chưa thoát, dù pilot
+  trình diễn ghi 99+1+0 và ma trận rà soát ghi 461/461 mục.
+
 ## 6. Tiêu chí hoàn thành đo được (DOD)
 
 Các ngưỡng dưới đây là mục tiêu nội bộ để nghiệm thu, không phải số liệu thị
@@ -2144,6 +2282,11 @@ ghi đạt.
 | Kiểm toán và đạo đức giai đoạn 17 | Kiểm tra tách nhiệm vụ và kiểm soát bù trừ chu trình trọng yếu, tính độc lập của kiểm toán nội bộ, khai báo xung đột lợi ích, hạn giải quyết khiếu nại, tố cáo và quyền truy cập danh tính người tố cáo | Người kiểm toán kiêm nhiệm đơn vị được kiểm toán thì chưa tuyên bố kiểm toán độc lập; danh tính người tố cáo lộ ngoài vai trò được phân công thì dừng mở rộng; số dòng ZZFAKE trong dữ liệu kiểm toán, khiếu nại, tố cáo bằng 0 |
 | Minh bạch và đo lường giai đoạn 17 | Đối chiếu số liệu công khai với báo cáo nguồn kỳ mẫu, nhật ký đính chính và phát ngôn khủng hoảng, định nghĩa, kỳ đo, mẫu số của chỉ số rủi ro, tuân thủ và kiến nghị quá hạn | Số liệu công khai lệch nguồn chưa đính chính thì chưa tuyên bố minh bạch; chưa đo được văn hóa tuân thủ thì ghi chưa đo; số dòng ZZFAKE trong dữ liệu công khai, đo lường bằng 0 |
 | Cổng ra giai đoạn 17 | Đối chiếu quản trị rủi ro và sổ rủi ro, tuân thủ và khắc phục kiến nghị, kiểm toán nội bộ và phòng chống gian lận, tham nhũng, đạo đức, khiếu nại, tố cáo, minh bạch và giải trình, đo lường và văn hóa tuân thủ và residual dot-3236 liên quan | Đủ điều kiện thoát giai đoạn 17 ở mục 5; pilot 99+1+0 và ma trận 461/461 mục không thay được điều kiện nào |
+| Cổng vào giai đoạn 18 | Kiểm tra điều kiện thoát giai đoạn 17, bốn residual dot-3242 và năm tuyên bố NO-GO dot-3243 trong hồ sơ đầu tư, bảng phạm vi P0, P1, P2 từng danh mục đầu tư, dự án xây dựng, nhóm trang thiết bị và hệ thống hạ tầng, quy chế chiến lược, đầu tư, xây dựng, trang thiết bị, hạ tầng, tài sản công, liên doanh, liên kết và đo hiệu quả đầu tư | Đủ 100% mục cổng vào có văn bản hoặc bằng chứng; thiếu một mục thì chưa mở chiến lược, đầu tư và hạ tầng |
+| Chiến lược và xây dựng giai đoạn 18 | Đối chiếu danh mục đầu tư với quy hoạch, nhu cầu giường, nhân lực, thiết bị và nguồn vốn, đối chiếu dự án xây dựng với chủ trương, thiết kế, dự toán, nghiệm thu, hoàn công và quyết toán | Dự án ngoài danh mục không quyết định điều chỉnh thì chưa tuyên bố đầu tư có quy hoạch; hạng mục chưa nghiệm thu vẫn ghi chưa nghiệm thu; số dòng ZZFAKE trong dữ liệu chiến lược, dự án bằng 0 |
+| Thiết bị và hạ tầng giai đoạn 18 | Đối chiếu danh mục trang thiết bị với hồ sơ lưu hành, tiếp nhận, kiểm định, hiệu chuẩn, bảo trì và cảnh báo thu hồi, đối chiếu hạ tầng điện, nước, khí y tế, điều hòa, phòng cháy chữa cháy, môi trường với lịch kiểm tra, đo kiểm và nhật ký sự cố | Thiết bị hết hạn kiểm định vẫn ghi sẵn sàng thì chưa tuyên bố thiết bị sẵn sàng; hệ thống quá hạn kiểm tra vẫn ghi đạt thì dừng mở rộng; số dòng ZZFAKE trong dữ liệu thiết bị, hạ tầng bằng 0 |
+| Tài sản và hiệu quả đầu tư giai đoạn 18 | Đối chiếu sổ tài sản, đất đai, hợp đồng liên doanh, liên kết với quyết định phê duyệt và báo cáo thu, chi kỳ mẫu, định nghĩa, kỳ đo, mẫu số của chỉ số công suất, chi phí bảo trì và hiệu quả đầu tư | Tài sản dùng ngoài phê duyệt vẫn ghi đúng quy định thì chưa tuyên bố tài sản, liên kết đúng quy định; chưa đo được hiệu quả đầu tư thì ghi chưa đo; số dòng ZZFAKE trong dữ liệu tài sản, hiệu quả đầu tư bằng 0 |
+| Cổng ra giai đoạn 18 | Đối chiếu chiến lược và danh mục đầu tư, dự án xây dựng và cơ sở vật chất, vòng đời trang thiết bị y tế, hạ tầng kỹ thuật và an toàn cháy, môi trường, tài sản công, đất đai và liên doanh, liên kết, hiệu quả đầu tư và vòng đời tài sản và residual dot-3242 liên quan | Đủ điều kiện thoát giai đoạn 18 ở mục 5; pilot 99+1+0 và ma trận 461/461 mục không thay được điều kiện nào |
 
 ## 7. Rủi ro pháp lý tại Việt Nam
 
@@ -2241,6 +2384,12 @@ soát văn bản còn hiệu lực khi ký hợp đồng thật.
 | Đạo đức nghề nghiệp, khiếu nại, tố cáo và bảo vệ người tố cáo | Luật Khiếu nại 02/2011/QH13; Luật Tố cáo 25/2018/QH14; Luật Khám bệnh, chữa bệnh 15/2023/QH15 về đạo đức nghề nghiệp; Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP | Lộ danh tính người tố cáo, trả thù người tố cáo, giải quyết khiếu nại, tố cáo quá hạn hoặc sai thẩm quyền, người bị tố cáo tự giải quyết hồ sơ của mình | Mã tiếp nhận, thẩm quyền, hạn trả lời, phân quyền hồ sơ và bảo vệ người tố cáo thuộc bước 17.4 |
 | Minh bạch, công khai và trách nhiệm giải trình | Luật Tiếp cận thông tin 104/2016/QH13; Luật Phòng, chống tham nhũng 36/2018/QH14 về công khai, minh bạch; Luật Khám bệnh, chữa bệnh 15/2023/QH15; Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 | Số liệu công khai lệch báo cáo nguồn, sửa lặng lẽ không đính chính, công khai lộ dữ liệu người bệnh, phát ngôn suy đoán thành sự thật khi khủng hoảng | Nội dung công khai có căn cứ, kỳ, phê duyệt, đính chính và người phát ngôn được phân công thuộc bước 17.5 |
 | Đo lường rủi ro, tuân thủ và văn hóa tuân thủ | Nghị định 05/2019/NĐ-CP; Luật Thanh tra 11/2022/QH15; Luật Phòng, chống tham nhũng 36/2018/QH14; Luật Tố cáo 25/2018/QH14; Luật Đấu thầu 22/2023/QH15 | Chỉ số không rõ định nghĩa và mẫu số, một kỳ không phát hiện vi phạm bị khai thành không gian lận và văn hóa tuân thủ đã chứng minh, kiến nghị quá hạn ghi đã đóng | Chỉ số kèm định nghĩa, kỳ đo, mẫu số và giới hạn diễn giải, bảo đảm độc lập và kiến nghị có hạn khắc phục thuộc bước 17.6 |
+| Chiến lược, quy hoạch và danh mục đầu tư bệnh viện | Luật Đầu tư công 58/2024/QH15; Luật Khám bệnh, chữa bệnh 15/2023/QH15; Luật Đấu thầu 22/2023/QH15 | Đầu tư ngoài quy hoạch, danh mục đã phê duyệt, nhu cầu đầu tư không có số liệu hiện trạng, khai năng lực thiết bị chưa nghiệm thu thành năng lực đã chứng minh | Danh mục đầu tư có nhu cầu, hiện trạng, chi phí vòng đời, nguồn vốn và quyết định chủ trương thuộc bước 18.1 |
+| Dự án xây dựng, cải tạo cơ sở vật chất | Luật Xây dựng 50/2014/QH13 cùng văn bản sửa đổi, bổ sung còn hiệu lực; Luật Đầu tư công 58/2024/QH15; Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ 55/2024/QH15 | Hạng mục chưa nghiệm thu ghi đã hoàn thành, phát sinh không phê duyệt vẫn giải ngân, công trình chưa đủ điều kiện an toàn vẫn đưa vào sử dụng | Hồ sơ chủ trương, thiết kế, dự toán, nghiệm thu, hoàn công, quyết toán và điều kiện an toàn thuộc bước 18.2 |
+| Trang thiết bị y tế và đo lường | Nghị định 98/2021/NĐ-CP cùng văn bản sửa đổi, bổ sung còn hiệu lực; Luật Đo lường 04/2011/QH12; Luật Đấu thầu 22/2023/QH15 | Thiết bị chưa đủ điều kiện lưu hành vẫn sử dụng, hết hạn kiểm định, hiệu chuẩn vẫn ghi sẵn sàng, cảnh báo thu hồi chưa xử lý, khai cấu hình, xuất xứ vượt bằng chứng | Hồ sơ lưu hành, tiếp nhận, kiểm định, hiệu chuẩn, bảo trì, sự cố, thu hồi và thanh lý thuộc bước 18.3 |
+| Hạ tầng kỹ thuật, an toàn cháy và môi trường | Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ 55/2024/QH15; Luật Bảo vệ môi trường 72/2020/QH14; Luật Khám bệnh, chữa bệnh 15/2023/QH15 | Hệ thống quá hạn kiểm tra, đo kiểm ghi đạt, sự cố điện, nước, khí y tế, cháy, nước thải không ghi nhật ký, khai cơ sở đủ điều kiện khi hạ tầng không bảo đảm an toàn | Sơ đồ hạ tầng, lịch kiểm tra, đo kiểm, giấy phép môi trường, phương án khẩn cấp và diễn tập thuộc bước 18.4 |
+| Tài sản công, đất đai, liên doanh, liên kết và xã hội hóa | Luật Quản lý, sử dụng tài sản công 15/2017/QH14; Luật Đất đai 31/2024/QH15; Luật Đầu tư theo phương thức đối tác công tư 64/2020/QH14 theo phạm vi áp dụng; Luật Phòng, chống tham nhũng 36/2018/QH14 | Tài sản, đất đai dùng sai mục đích hoặc ngoài phê duyệt, hợp đồng hết hạn vẫn thu, chi, phân chia thu, chi lệch hợp đồng, xung đột lợi ích không khai báo | Sổ tài sản, hồ sơ đất đai, quyết định phê duyệt, hợp đồng, đối soát thu, chi và bàn giao khi hết hạn thuộc bước 18.5 |
+| Hiệu quả đầu tư và vòng đời tài sản | Luật Đầu tư công 58/2024/QH15; Luật Quản lý, sử dụng tài sản công 15/2017/QH14; Nghị định 05/2019/NĐ-CP; Luật Đấu thầu 22/2023/QH15 | Chỉ số không rõ định nghĩa và mẫu số, mua thêm thiết bị công suất thấp không giải trình, khai thu hồi vốn, chuẩn cơ sở vật chất chưa đo thành năng lực đã chứng minh | Chỉ số kèm định nghĩa, kỳ đo, mẫu số, đánh giá sau đầu tư, kiểm kê và bảo đảm độc lập thuộc bước 18.6 |
 
 ## 8. Mô hình kinh doanh gợi ý và điều kiện tiên quyết
 
@@ -2402,6 +2551,20 @@ mô thị trường và không dự báo doanh thu.
     nhũng, tuân thủ tuyệt đối hay đạt chuẩn quản trị nào khi chưa đo trên
     vận hành thật, và không khai sổ rủi ro hay quy chế tuân thủ chưa đối
     chiếu thành năng lực đã chứng minh.
+
+20. **Chiến lược, đầu tư và hạ tầng giai đoạn 18:** sau quản trị rủi ro,
+    tuân thủ và kiểm toán, doanh thu bền vững đến từ chiến lược, quy hoạch
+    phát triển, danh mục đầu tư và thẩm định chủ trương, dự án đầu tư xây
+    dựng, cải tạo, mở rộng cơ sở vật chất và an toàn công trình, trang thiết
+    bị y tế từ nhu cầu, mua sắm, tiếp nhận, kiểm định, hiệu chuẩn, bảo trì
+    đến thanh lý, hạ tầng kỹ thuật điện, nước, khí y tế, điều hòa, phòng
+    cháy chữa cháy và môi trường, tài sản công, đất đai, liên doanh, liên
+    kết và xã hội hóa, đo lường hiệu quả đầu tư, vòng đời tài sản, bảo đảm
+    độc lập và cải tiến danh mục ở các bước 18.1 đến 18.6; không bán đầu tư
+    bằng cách hứa hoàn thành công trình, thiết bị luôn sẵn sàng, đạt chuẩn
+    cơ sở vật chất hay thu hồi vốn đầu tư nào khi chưa đo trên vận hành
+    thật, và không khai danh mục thiết bị hay quy chế đầu tư chưa đối chiếu
+    thành năng lực đã chứng minh.
 
 ## 9. Phê duyệt của senior và việc tiếp theo
 
@@ -2626,6 +2789,22 @@ làm cơ sở xếp ưu tiên kinh doanh cho cổng quản trị bệnh viện:
   HIS, Viettel HIS, FPT eHospital, Epic và Oracle Health, không phải cam kết
   ngày không gian lận, ngày không tham nhũng, ngày tuân thủ tuyệt đối hay
   ngày đạt chuẩn quản trị nào và không mở khóa tuyên bố nào khi residual
+  tương ứng chưa đóng, không chuyển cổng khi người dùng chưa đồng ý.
+- Phê duyệt đồng bộ dot-3246: số pilot vẫn là 99+1+0 với vòng 11
+  PASS* còn tồn đọng bảng `xt_mldz`, đường nội trú còn degrade, thông báo
+  thời gian thực chưa chứng minh trực tiếp và hub còn thiếu xác thực, tên tổ
+  chức mẫu còn ký tự Trung Quốc theo residual dot-3242 (chưa residual nào
+  đóng); kết luận hiện hành là GO có điều kiện để trình diễn trực tiếp sáu
+  chặng đồng thời NO-GO năm tuyên bố theo dot-3243, rà soát ZZFAKE dot-3244
+  đã bịt hai mươi bốn dạng phá hoại hình thức nữa nhưng tồn đọng synonym,
+  view, hàm ngoài sổ, số đếm viết cứng, điều kiện giả mạo và nội dung
+  `RS2_SQL` còn chặn chạy thật, chưa phải lần dọn thật; chi tiết sáu bước
+  giai đoạn 18 (18.1 đến 18.6) cùng cổng vào và cổng ra ở mục 5 là lớp
+  chiến lược, đầu tư, cơ sở vật chất, trang thiết bị y tế và hạ tầng bệnh
+  viện bao quanh P0, P1, P2 so với mẫu VNPT HIS, Viettel HIS, FPT
+  eHospital, Epic và Oracle Health, không phải cam kết ngày hoàn thành công
+  trình, ngày thiết bị đưa vào sử dụng, ngày đạt chuẩn cơ sở vật chất hay
+  ngày thu hồi vốn đầu tư nào và không mở khóa tuyên bố nào khi residual
   tương ứng chưa đóng, không chuyển cổng khi người dùng chưa đồng ý.
 - Phê duyệt tiêu chí đo được ở mục 6 làm mẫu nghiệm thu; ngưỡng nào chưa đo
   trên dữ liệu thật thì ghi chưa đo.
