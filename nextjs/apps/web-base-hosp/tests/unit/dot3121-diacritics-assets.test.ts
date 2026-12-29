@@ -411,6 +411,7 @@ describe('dot3121 assets favicon/manifest/icon', () => {
       'dir',
       'display',
       'icons',
+      'id', // dot-3143: id PWA tường minh
       'lang',
       'name',
       'scope',

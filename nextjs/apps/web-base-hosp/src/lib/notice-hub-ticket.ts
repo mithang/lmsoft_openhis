@@ -11,7 +11,7 @@ import {
 /**
  * dot-2833 (review150 X-16/A081/A114/A115): hub ticket
  * BFF->SignalR. Hub goc khong auth: ai biet URL /signalr cung
- * tu khai user/orgid mao danh nhan thong bao nguoi khác.
+ * tu khai user/orgid mao danh nhan thong bao người khác.
  * BFF (da xac thuc session) mint ticket HMAC-SHA256 ngan han
  * rang orgId+user+appId+exp+nonce bang BFF_SESSION_SECRET
  * (identitySigningSecret: chi secret tường minh >=32, khong
@@ -19,8 +19,8 @@ import {
  * verify cung canonical khi env NOTICE_HUB_TICKET_SECRET dat
  * cung gia tri secret (parent dat env 2 phía khi deploy;
  * chua dat thi staged legacy + identity fail-closed o hub).
- * Ticket lo cho chinh browser cua nguoi dung, TTL 120s, chi
- * dung duoc cho dung identity da ky — replay trong TTL chi
+ * Ticket lo cho chinh browser cua người dung, TTL 120s, chi
+ * dung được cho dung identity da ky — replay trong TTL chi
  * noi lai dung phien cua chinh ho (tran connection/user o
  * hub). Server-only: khong import tu client component.
  */

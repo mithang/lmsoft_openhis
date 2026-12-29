@@ -26,7 +26,7 @@ import { mustChangeForbidden } from '@/lib/must-change-password';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 
 // dot-2810 (review146): hop tin (noi dung co the chua thong
-// tin benh an) + connectionToken negotiate khong duoc cache —
+// tin bệnh an) + connectionToken negotiate khong được cache —
 // applySessionCookie chi ep no-store khi gan cookie adopt/
 // refresh (throttle co the bo qua), nen route tu dat trên moi
 // response cua minh ke ca loi.
@@ -106,11 +106,11 @@ export async function GET(req: NextRequest) {
         ),
       );
     }
-    // dot-2791: hop tin loc dung nguoi nhan session (SQL
+    // dot-2791: hop tin loc dung người nhan session (SQL
     // NoticeQuery khong loc Recipient) — thieu/ma hong thi
     // 403 fail-closed nhu negotiate POST, khong tra hop tin
-    // cua nguoi khác hay rong gia.
-    // dot-2810: chi userCode la khoa hub/ma nguoi nhan (xem GET).
+    // cua người khác hay rong gia.
+    // dot-2810: chi userCode la khoa hub/ma người nhan (xem GET).
   const rawUser = operator.userCode?.trim() || '';
     if (!rawUser) {
       return applySessionCookie(
@@ -292,7 +292,7 @@ export async function POST(req: NextRequest) {
       ),
     );
   }
-  // dot-2810: chi userCode la khoa hub/ma nguoi nhan (xem GET).
+  // dot-2810: chi userCode la khoa hub/ma người nhan (xem GET).
   const rawUser = operator.userCode?.trim() || '';
   if (!rawUser) {
     return applySessionCookie(
@@ -346,8 +346,8 @@ export async function POST(req: NextRequest) {
   // dot-2897 (review159 X-04/X-09): mint TRƯỚC negotiate va
   // gui kem query hubticket — backend middleware verify cung
   // ticket trước khi SignalR cap connectionToken (trước đây
-  // negotiate unsigned, ai biet identity cung xin duoc token
-  // du khong noi hub duoc). Ticket dung lai cho WebSocket:
+  // negotiate unsigned, ai biet identity cung xin được token
+  // du khong noi hub được). Ticket dung lai cho WebSocket:
   // TTL 120s, negotiate tran 10s nen con >=110s tuổi khi
   // browser noi (dot-2838 mint sau chi tiet kiem toi 10s,
   // khong dang doi lay negotiate khong xac thuc). Staged

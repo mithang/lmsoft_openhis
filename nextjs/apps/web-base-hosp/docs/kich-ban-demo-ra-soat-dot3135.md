@@ -149,7 +149,7 @@ không thử lại liên tục.
   khô mặc định, mọi điều kiện kiểm tra được phải đạt trước lệnh
   gọi cơ sở dữ liệu đầu tiên, kiểm tra hình thức không phân biệt
   hoa thường, từ chối gán lại cờ chạy khô kể cả dạng compound,
-  comment chen, `SELECT INTO` đa dòng, `FETCH INTO` và
+  comment chèn, `SELECT INTO` đa dòng, `FETCH INTO` và
   `OUTPUT INTO`, và không chạy thật sát giờ giới thiệu. Người
   giới thiệu không tự chạy lệnh dọn dữ liệu trong buổi giới
   thiệu, không seed mới sát giờ.

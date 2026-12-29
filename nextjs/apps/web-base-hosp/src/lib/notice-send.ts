@@ -54,9 +54,9 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
     return { ok: false, error: 'Thiếu người nhận hoặc nội dung thông báo' };
   }
   // dot-2755: segment chuan hoa NFC trước validate/dedupe —
-  // ma dang phan ra NFD nhin nhu ma NFC nhung FindUser khoa
+  // ma dang phan ra NFD nhin nhu ma NFC nhưng FindUser khoa
   // ordinal orgId:usercode khong khop (phantom ack SUCCESS),
-  // va gui ca hai dang cung mot ma tung dem 2 nguoi nhan.
+  // va gui ca hai dang cung mot ma tung dem 2 người nhan.
   // Dong bo chuan hoa user/orgId duong noi (notice-realtime).
   const segments = record.user.split(',').map((s) => s.trim().normalize('NFC'));
   // dot-2599 (review100 A115): trần segment THÔ trước dedupe —
@@ -78,7 +78,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
         // eslint-disable-next-line no-control-regex
         /[\s\u0000-\u001f\u007f]/.test(s) ||
         // dot-2681: ma chua ky tu an ("000000\u200b") khong
-        // dedupe thanh ma that duoc — FindUser khop nguyên van
+        // dedupe thanh ma that được — FindUser khop nguyên van
         // nen khong trung ai ma ack SUCCESS + dem phantom
         // (invalid phai invalid-that sau dedupe, bai hoc r96).
         hasInvisibleNoticeChars(s) ||
@@ -157,13 +157,13 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
     msgid = record.msgid.trim();
     // dot-2596: msgid là mã định danh, khoảng trắng/điều khiển
     // bên trong là lệch spec như segment người nhận ở trên.
-    // dot-2681: them ky tu an nhu ma nguoi nhan.
+    // dot-2681: them ky tu an nhu ma người nhan.
     if (
       // eslint-disable-next-line no-control-regex
       /[\s\u0000-\u001f\u007f]/.test(msgid) ||
       hasInvisibleNoticeChars(msgid) ||
       // dot-2729: msgid phay/fullwidth/'&nbsp;' la ma khong
-      // tra cuu noi, dong bo segment nguoi nhan o trên.
+      // tra cuu noi, dong bo segment người nhan o trên.
       hasBadNoticeIdentityChars(msgid)
     ) {
       return { ok: false, error: 'Mã thông báo không hợp lệ' };
@@ -224,8 +224,8 @@ export function assertNoticeSendAck(ack: unknown, message: string): void {
  * {ok:true,data:{recipientCount}} (dot-2459, sau dedupe) thay
  * input tho cua form. Backend SendNoticeToUser tra SUCCESS ke
  * ca khi ma khong ton tai/khong co phien ket noi (FindUser
- * khong khop thi bo qua) nen text khong khang dinh nguoi nhan
- * da nhan duoc — chi noi da gui toi N ma, phien dang ket noi
+ * khong khop thi bo qua) nen text khong khang dinh người nhan
+ * da nhan được — chi noi da gui toi N ma, phien dang ket noi
  * moi nhan. Ack lệch spec -> null de form bao that bai, khong
  * thanh cong gia.
  */

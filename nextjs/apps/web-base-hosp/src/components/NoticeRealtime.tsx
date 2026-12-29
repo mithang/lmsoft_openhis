@@ -165,7 +165,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
       }
       // dot-2821: negotiate cap danh tinh phien cookie hien
       // tai; lệch tai khoan dang hien thi (doi o tab khác) thi
-      // khong mo socket nhan tin nguoi moi duoi header cu —
+      // khong mo socket nhan tin người moi duoi header cu —
       // reload de server render lai dung tai khoan.
       if (noticeIdentityMismatch(expectedUserCode, negotiate.user)) {
         terminalRef.current = true;
@@ -185,7 +185,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
         }),
       );
       wsRef.current = ws;
-      // dot-2686: socket mo nhung hub khong gui khung
+      // dot-2686: socket mo nhưng hub khong gui khung
       // handshake -> dong sau tran de onclose hen noi lai,
       // khong treo "connecting" (ping/watchdog chua chay).
       handshakeTimerRef.current = setTimeout(() => {

@@ -927,7 +927,7 @@ export function dutySelectionFromRows(data: unknown): {
   if (!Array.isArray(data)) return { options, selected: [] };
   const seen = new Set<string>();
   // dot-1941 (verify dot-1932 CONDITIONAL dieu kien 2): dedupe giu
-  // dong dau lam option nhung selected phai OR checkstate moi dong
+  // dong dau lam option nhưng selected phai OR checkstate moi dong
   // trung ma da trim - dong dau chua chon + dong trung dem da chon
   // trước đây mat selected, luu form go vi tri dang gan. Ghi nhan
   // checked theo id trước khi bo dong trung/nhan trang, selected
@@ -986,7 +986,7 @@ export function authorityTreeFromRows(data: unknown): {
   const leaves: { parentId: string; leaf: AuthorityLeaf }[] = [];
   const seenLeaf = new Set<string>();
   // dot-1941 (verify dot-1932 CONDITIONAL dieu kien 2): nhu duty,
-  // la trung ma da trim giu dong dau nhung checked OR moi dong trung.
+  // la trung ma da trim giu dong dau nhưng checked OR moi dong trung.
   const checkedIds = new Set<string>();
   for (const r of data) {
     if (!r || typeof r !== 'object') continue;
@@ -1036,7 +1036,7 @@ export function authorityTreeFromRows(data: unknown): {
 
 /** dot-1501: AuthorityList csv nguyên payload goc
  * String($("#AuthorityList").getCheckedNodes()): quet DOM theo thu tu
- * cay (nhom roi la cua nhom), gom ca id nhom khi co it nhat mot la duoc
+ * cay (nhom roi la cua nhom), gom ca id nhom khi co it nhat mot la được
  * chon (checkbox_1/2 cua wdtree) trước cac la da chon cua nhom do.
  * Chi gui id la ton tai trong cay da tai (khong GUID go tay/gia);
  * rong = '' tường minh (backend PListOrClear: xoa het uy quyen). */
@@ -1064,7 +1064,7 @@ export interface AuthorityGridRow { name: string; qxCode: string; qxmc: string }
 /** dot-1520: luoi phai goc SysMedicineAuthorityRelation Index
  * gridListQx (GetGridQx {gh, organizeId, keyword txt_keyword_Qx},
  * colModel name/qxCode/qxmc, Id hidden) — residual dot-1501. API
- * HOSP.API tra list phang (allowlist kind rows) nhung van nhan
+ * HOSP.API tra list phang (allowlist kind rows) nhưng van nhan
  * page/rows qua Pagination (mac dinh rows=15 neu khong gui, cap 500)
  * va khong tra total, nen gui tường minh page/rows=20 nhu luoi chinh
  * va chi biet "con trang sau" khi trang đầy; organizeId BFF lay tu
@@ -1171,7 +1171,7 @@ export function multiSelectPayload(
   return { [action.selectedIdsParam]: ids };
 }
 
-/** dot-1950: khoa duoc uy quyen — dong trung/dem ma khoa thanh
+/** dot-1950: khoa được uy quyen — dong trung/dem ma khoa thanh
  * checkbox trung key, ma trang thanh checkbox gia gui '' trong p,
  * selected dem/trung khong khop code checkbox. Trim ma, bo ma
  * trang, dedupe giu dong dau (khong gop hoa/thuong); selected
@@ -1248,7 +1248,7 @@ export interface BaseCrudConfig {
   toolbarActions?: BaseRowAction[];
   /** Ủy quyền khoa dược cho thuốc (form gốc SysMedicine): checkbox yfbmCode. */
   pharmacyEmpowerment?: boolean;
-  /** dot-1501: gan quyen thuoc theo nhan vien (goc
+  /** dot-1501: gan quyen thuoc theo nhan viên (goc
    * SysMedicineAuthorityRelation Index btn_edit -> Form treeview):
    * nut dong "Gan quyen" tai SysMedicineAuthorityRelation_GetAuthorityList
    * {gh} (checkstate>0 = dang gan), luu
@@ -1284,7 +1284,7 @@ export interface BaseCrudConfig {
    * co kssId thi nap SysMedicine_GetKssById, submit isKss=1 thi
    * SysMedicine_SubmitKssForm trước lay Id gan entity.kssId,
    * isKss=0 thi entity.kssId="" nhu goc. Kss org session ke ca form
-   * thu vien chung (goc cung /SysMedicine/GetKssById+SubmitKssForm),
+   * thu viện chung (goc cung /SysMedicine/GetKssById+SubmitKssForm),
    * khong gui libraryScope cho 2 action nay. */
   medicineAntibiotic?: boolean;
   /** dot-1480: form Thêm/Sửa thư viện chung (CommonLibrary gốc
@@ -1569,7 +1569,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [empSelected, setEmpSelected] = useState<string[]>([]);
   const [empLoading, setEmpLoading] = useState(false);
   const [editingId, setEditingId] = useState('');
-  // dot-2765: che do panel form — details chi-doc, edit/add ghi duoc.
+  // dot-2765: che do panel form — details chi-doc, edit/add ghi được.
   const [formMode, setFormMode] = useState<'add' | 'edit' | 'details'>('add');
   // dot-2629 A211: OrganizeId của bản ghi đang sửa (GetFormJson
   // data.OrganizeId như gốc) cho GetFormPicture; rỗng = cơ sở phiên.
@@ -1643,7 +1643,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   // phan hoi cham ghi de ket qua moi; bam Sua A roi B, A ve muon
   // nap form A trong khi editingId=B -> luu ghi de B bang du lieu
   // A; uy quyen tương tu ghi nham thuoc. Chi yeu cau moi nhat
-  // duoc ghi state (ke ca error/loading), dong panel/huy form
+  // được ghi state (ke ca error/loading), dong panel/huy form
   // tang seq de ket qua muon khong mo lai.
   const loadSeqRef = useRef(0);
   const formReqRef = useRef(0);
@@ -2050,7 +2050,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     if (mode === 'details') detailsRowRef.current = row;
     // dot-2772: Details -> Form rieng phai dong panel chi-doc
     // trước khi nap lai, khong de field Details thanh enabled
-    // trong luc cho GetFormJson (flash ghi duoc la pha chi-doc).
+    // trong luc cho GetFormJson (flash ghi được la pha chi-doc).
     if (mode === 'edit' && formMode === 'details') setForm(null);
     const req = ++formReqRef.current;
     clearLookupState();
@@ -2077,7 +2077,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       return;
     }
     if (mode === 'details' && config.formAction && (!id || id === '—')) {
-      // dot-2856 (A442): khong xac dinh duoc dong thi khong mo
+      // dot-2856 (A442): khong xac dinh được dong thi khong mo
       // Details tu du lieu luoi (thieu field chi-co-o-Details).
       setForm(null);
       setEditingId('');
@@ -2287,7 +2287,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }
 
   // dot-2614: bao loi validate ca banner lan canh o, focus thang
-  // vao o sai dau tien (validate dung o loi dau tien) de nguoi dung
+  // vao o sai dau tien (validate dung o loi dau tien) de người dung
   // ban phim/screen reader khong phai tu tim o loi.
   function failField(name: string, message: string) {
     setError(message);
@@ -2583,8 +2583,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     const gh = identityText(row.gh); // dot-2053
     if (!gh) {
       // Thieu gh thi khong goi GetGridQx: backend loc b.gh=@gh rong
-      // se tra [] va UI se bao "chua gan quyen" gia cho nhan vien
-      // khong xac dinh duoc (goc chi tai Qx khi chon dong co gh).
+      // se tra [] va UI se bao "chua gan quyen" gia cho nhan viên
+      // khong xac dinh được (goc chi tai Qx khi chon dong co gh).
       setError('Vui lòng chọn nhân viên có mã nhân viên để xem quyền đã gán');
       return;
     }
@@ -2667,9 +2667,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
     setNotice('');
     setError('');
-    // dot-1950: mo gan quyen nhan vien khác trong luc luu thi
-    // reload cay cu khong duoc ghi de authGroups/authSelected
-    // cua nhan vien moi (luu tiep se gui csv cay cu cho gh moi).
+    // dot-1950: mo gan quyen nhan viên khác trong luc luu thi
+    // reload cay cu khong được ghi de authGroups/authSelected
+    // cua nhan viên moi (luu tiep se gui csv cay cu cho gh moi).
     // dot-1962 fix-forward verify dot-1950: writeBusyRef chung.
     if (writeBusyRef.current) return;
     const req = ++authReqRef.current;
@@ -2689,7 +2689,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       setAuthGroups(tree.groups);
       setAuthSelected(tree.selected);
       setAuthLoaded(true);
-      // dot-1520: luoi Qx dang mo cho cung nhan vien thi tai lai dung
+      // dot-1520: luoi Qx dang mo cho cung nhan viên thi tai lai dung
       // trang/loc dang xem (goc reloadGrid Qx sau khi dong Form);
       // loi tai Qx hien trong panel Qx, khong che thong bao luu thanh cong.
       if (qxRow && identityText(qxRow.gh) === gh) { // dot-2053
@@ -2853,7 +2853,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 onChange={(e) => {
                   const next = { ...search, [f.name]: e.target.value };
                   setSearch(next);
-                  // dot-1962: select ap ngay nhung khong keo theo
+                  // dot-1962: select ap ngay nhưng khong keo theo
                   // draft keyword/text chua bam Tim.
                   const nextApplied = { ...appliedSearch, [f.name]: e.target.value };
                   setAppliedSearch(nextApplied);
@@ -3746,7 +3746,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               </label>
             ))}
           </div>
-          {/* dot-2852 (A442): Details dung field goc — panel chu ky/vi tri ghi duoc chi o Form Sua rieng. */}
+          {/* dot-2852 (A442): Details dung field goc — panel chu ky/vi tri ghi được chi o Form Sua rieng. */}
           {config.staffSignaturePreview && formMode !== 'details' ? (
             <StaffSignaturePreview
               key={`picture-${editingId}-${editingOrganizeId}`}

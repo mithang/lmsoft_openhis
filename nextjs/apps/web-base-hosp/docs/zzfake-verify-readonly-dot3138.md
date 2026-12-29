@@ -49,7 +49,7 @@ truy vết).
    `sys.` hoặc `dbo.` tùy chọn rồi `sp_executesql` mang
    `N'SELECT` ở verify, hoặc `EXEC sp_executesql` với
    payload tùy ý ở cleanup vì cleanup hợp lệ đang dùng
-   biến `@sql`. Chen chuỗi hay định danh giả mạo dạng
+   biến `@sql`. Chèn chuỗi hay định danh giả mạo dạng
    hợp lệ không cân bằng được, vì mỗi dạng giả tăng cả
    ba số đếm trong khi `EXEC` thật xấu chỉ tăng số đếm
    thứ nhất. Thứ hai, dấu chấm phẩy nằm trong chuỗi ký
@@ -217,7 +217,7 @@ chứng ghi lại thì coi như chưa đạt.
       dot-3133 và kỷ luật dot-3138: đủ chín cleanup,
       mười verify, bảy seed, không tệp SQL lạ ngoài sổ
       hai mươi sáu tệp, không lệnh gán lại `@DryRun` ở
-      mọi dạng trực tiếp, compound, comment chen,
+      mọi dạng trực tiếp, compound, comment chèn,
       `FETCH INTO`, tham số `OUTPUT` và dấu chấm phẩy
       trong chuỗi, verify chỉ đọc gồm không
       `SELECT INTO`, `FETCH INTO`, `OUTPUT INTO` đa
