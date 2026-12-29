@@ -738,3 +738,276 @@ body textarea:focus {
     color: #000000 !important;
   }
 }
+
+/* dot-3300 (PREMIUM bảng dữ liệu/list dùng chung, senior tự approve —
+   quyết định + nghiên cứu app tương tự ghi ở PremiumDataTable.tsx):
+   lớp chồng cuối file, chỉ trình bày — không đổi nghiệp vụ/API/route/
+   DOM. Nâng mọi bảng/list còn lại (ngoài CRUD/catalog dot-3292 và
+   trạng thái dot-3293) lên chuẩn lưới HIS hiện đại: khung bảng thẻ
+   bo góc + bóng, đầu bảng chữ hoa dính, zebra/hover/focus/đã chọn,
+   badge trạng thái theo tông, chip mã, thanh công cụ tìm kiếm/lọc
+   dạng thẻ, thanh phân trang dạng thẻ + chỉ báo trang, nhãn đếm
+   dạng pill. Guard cũ giữ nguyên: sàn 44px, focus-visible, clip
+   ngang, reduced-motion, forced-colors, print (khối cuối lớp này). */
+
+/* Khung cuộn bảng thành thẻ: bo góc lớn, viền tint, bóng mềm, thanh
+   cuộn mảnh; bảng vẫn cuộn trong khung nên mobile không tràn trang. */
+main .overflow-x-auto:has(> table),
+main .overflow-auto:has(> table) {
+  border: 1px solid var(--his-border);
+  border-radius: var(--his-radius-lg);
+  background: var(--his-surface);
+  box-shadow: var(--his-shadow-sm);
+  scrollbar-width: thin;
+  scrollbar-color: var(--his-scrollbar-thumb) var(--his-scrollbar-track);
+}
+main section.his-table-card {
+  border-radius: var(--his-radius-lg);
+  border-color: var(--his-border);
+  box-shadow: var(--his-shadow-md);
+  overflow: hidden;
+}
+
+/* Đầu bảng: chữ hoa nhỏ giãn chữ như lưới quản trị, dính khi cuộn
+   (sticky/gradient/chữ trắng từ dot-3029 + dot-3298 giữ nguyên). */
+main thead th[class] {
+  padding-block: 0.8rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+main tbody td {
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid #eef2f5;
+}
+main tbody tr:nth-child(even) {
+  background-color: #f7fafb;
+}
+main tbody tr:hover {
+  background-color: #ecfdf5;
+  box-shadow: inset 3px 0 0 var(--his-teal-600);
+}
+main tbody tr:focus-within {
+  background-color: #ccfbf1;
+  box-shadow: inset 3px 0 0 var(--his-teal-700);
+}
+main tbody tr:has(> td input[type='checkbox']:checked) {
+  background-color: #d1fae5;
+  box-shadow: inset 3px 0 0 var(--his-teal-700);
+}
+
+/* Thanh công cụ tìm kiếm/lọc: thẻ gradient nhẹ, vạch teal trên,
+   nhãn chữ hoa nhỏ, ô nhập nền tint + vòng focus rõ. */
+main form[role='search'] {
+  border: 1px solid var(--his-border);
+  border-top: 3px solid var(--his-teal-700);
+  border-radius: var(--his-radius-lg);
+  background: linear-gradient(180deg, #ffffff, #f4faf9);
+  box-shadow: var(--his-shadow-sm);
+  padding: var(--his-space-4);
+}
+main form[role='search'] label > span {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--his-navy-800);
+}
+main form[role='search'] input:not([type='checkbox']):not([type='radio']),
+main form[role='search'] select {
+  background-color: #fbfefe;
+  border-color: var(--his-border-strong);
+}
+main form[role='search'] input:focus,
+main form[role='search'] select:focus {
+  border-color: var(--his-teal-700);
+  box-shadow: var(--his-focus-ring);
+  /* Không tắt outline: guard :focus-visible 2px phía trên vẫn thắng
+     cho bàn phím, vòng ring chỉ là lớp phụ. */
+}
+
+/* Nhãn đếm kết quả dạng pill (aria-live giữ nguyên ở nơi gọi). */
+.his-table-count,
+main [data-testid='tu-dien-total'] {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--his-space-2);
+  max-width: 100%;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid #99f6e4;
+  border-radius: var(--his-radius-pill);
+  background: var(--his-teal-50);
+  color: var(--his-teal-800);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Badge trạng thái theo tông (chấm + chữ, tương phản AA) và chip mã. */
+.his-badge-dot {
+  flex-shrink: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--his-radius-pill);
+  background: currentColor;
+}
+.his-badge-success {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #065f46;
+}
+.his-badge-warning {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+.his-badge-danger {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+.his-badge-info {
+  background: #f0f9ff;
+  border-color: #bae6fd;
+  color: #0c4a6e;
+}
+.his-badge-neutral {
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+  color: #334155;
+}
+.his-code-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--his-border);
+  border-radius: var(--his-radius-sm);
+  background: var(--his-surface-tint);
+  color: var(--his-navy-800);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Thanh phân trang dạng thẻ: nút pill ≥44px, trang hiện tại gradient,
+   chỉ báo "Trang X / Y" dạng pill navy. Loại trừ .bh-pagination của
+   CRUD dot-3292 (đã có thẻ riêng, tránh thẻ lồng thẻ). */
+main nav[aria-label^='Phân trang']:not(.bh-pagination) {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--his-space-2);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--his-border);
+  border-radius: var(--his-radius-lg);
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
+  box-shadow: var(--his-shadow-sm);
+}
+main nav[aria-label^='Phân trang'] :where(button, a) {
+  min-height: 44px;
+  border-radius: var(--his-radius-pill);
+  font-weight: 600;
+}
+main nav[aria-label^='Phân trang'] :where(button, a):not(:disabled):hover {
+  border-color: var(--his-teal-600);
+  box-shadow: var(--his-shadow-sm);
+}
+main nav[aria-label^='Phân trang'] [aria-current='page'] {
+  background: var(--his-gradient-primary);
+  color: #ffffff;
+  border-color: transparent;
+}
+.his-pagination-summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.35rem 0.85rem;
+  border-radius: var(--his-radius-pill);
+  background: var(--his-navy-800);
+  color: #ffffff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Khổ hẹp: toolbar/pagination xếp gọn trong khung, đầu bảng hẹp lại,
+   không tràn ngang (overflow-x: clip ở guard phía trên vẫn giữ). */
+@media (max-width: 639px) {
+  main form[role='search'] {
+    padding: var(--his-space-3);
+  }
+  main thead th[class] {
+    padding-inline: 0.75rem;
+  }
+  main nav[aria-label^='Phân trang']:not(.bh-pagination) {
+    justify-content: space-between;
+  }
+  .his-table-count,
+  main [data-testid='tu-dien-total'] {
+    border-radius: var(--his-radius-md);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main tbody tr,
+  main nav[aria-label^='Phân trang'] :where(button, a) {
+    transition: none;
+  }
+}
+
+/* Forced-colors: trả màu hệ thống cho thẻ bảng/toolbar/pagination/
+   badge để vẫn phân biệt được khi gradient/bóng bị bỏ. */
+@media (forced-colors: active) {
+  main .overflow-x-auto:has(> table),
+  main form[role='search'],
+  main nav[aria-label^='Phân trang']:not(.bh-pagination),
+  .his-badge,
+  .his-code-chip,
+  .his-table-count,
+  main [data-testid='tu-dien-total'],
+  .his-pagination-summary {
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: none;
+    border-color: CanvasText;
+  }
+  main tbody tr:hover,
+  main tbody tr:focus-within,
+  main tbody tr:has(> td input[type='checkbox']:checked) {
+    background: Canvas;
+    box-shadow: none;
+  }
+}
+
+/* Print: bỏ thẻ/gradient/bóng premium của bảng, chữ đen nền trắng. */
+@media print {
+  main .overflow-x-auto:has(> table),
+  main section.his-table-card,
+  main form[role='search'],
+  main nav[aria-label^='Phân trang']:not(.bh-pagination),
+  .his-badge,
+  .his-code-chip,
+  .his-table-count,
+  main [data-testid='tu-dien-total'],
+  .his-pagination-summary {
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: none !important;
+  }
+  main tbody tr:nth-child(even),
+  main tbody tr:hover,
+  main tbody tr:focus-within {
+    background-color: #ffffff !important;
+    box-shadow: none !important;
+  }
+  main thead th[class] {
+    text-transform: none;
+    letter-spacing: normal;
+  }
+}

@@ -8,6 +8,13 @@ import { formatCellValue } from '@his-next/i18n';
 import { formatViDecimalCell } from '@/lib/culture'; // dot-2544
 import { identityText } from '@/lib/identity-text';
 import { clampedPagedPage, pagedCountStateLabel } from '@/lib/pagination'; // dot-2654/2694 X-36
+import {
+  CodeChip,
+  PaginationSummary,
+  StatusBadge,
+  TableEmptyState,
+  TableLoadingState,
+} from './PremiumDataTable'; // dot-3300 premium bảng/list
 
 /** 1 hạng mục thu phí — đúng field WebAPI.Manage `GetChargeItemPage` trả (SysChargeItemVO). */
 export interface ChargeItemRow {
@@ -378,7 +385,7 @@ export function ChargeItemSearch() {
       >
         {/* dot-2694 X-36: nhãn đếm aria-live bền vững 3 trạng thái
             (loading/lỗi/rỗng-thật), không unmount theo section rows>0. */}
-        <p className="mb-2 text-sm text-slate-600" data-testid="charge-item-search-count" aria-live="polite">
+        <p className="his-table-count mb-3" data-testid="charge-item-search-count" aria-live="polite">
           {pagedCountStateLabel({
             loading: loading || !searched,
             error: error ?? '',
@@ -388,19 +395,22 @@ export function ChargeItemSearch() {
             totalPages: searched && !error ? totalPages : null,
           })}
         </p>
-        {loading && <p role="status" data-testid="charge-item-search-loading">Đang tải dữ liệu…</p>}
+        {loading && (
+          <TableLoadingState data-testid="charge-item-search-loading" label="Đang tải dữ liệu…" />
+        )}
         {!loading && error && (
           <p data-testid="charge-item-search-error" role="alert" className="text-sm text-red-700">
             {error}
           </p>
         )}
         {!loading && !error && searched && (!rows || rows.length === 0) && (
-          <p data-testid="charge-item-search-empty">
-            Không tìm thấy hạng mục thu phí nào với điều kiện đã nhập.
-          </p>
+          <TableEmptyState
+            data-testid="charge-item-search-empty"
+            title="Không tìm thấy hạng mục thu phí nào với điều kiện đã nhập."
+          />
         )}
         {!loading && !error && rows && rows.length > 0 && (
-          <section aria-label="Danh sách hạng mục thu phí" className="rounded-lg border border-slate-200 bg-white">
+          <section aria-label="Danh sách hạng mục thu phí" className="his-table-card rounded-2xl border border-slate-200 bg-white">
             <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng kết quả tra cứu hạng mục thu phí (cuộn ngang)">
               <table className="w-full min-w-[900px] text-left text-sm">
                 <caption className="sr-only">Kết quả tra cứu hạng mục thu phí</caption>
@@ -425,7 +435,7 @@ export function ChargeItemSearch() {
                       className="border-b border-slate-100 last:border-0"
                       data-testid="charge-item-search-row"
                     >
-                      <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.sfxmCode)}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-slate-700"><CodeChip label={cell(row.sfxmCode)} /></td>
                       <td className="break-words px-4 py-3 font-medium text-slate-900">{cell(row.sfxmmc)}</td>
                       <td className="break-words px-4 py-3 text-slate-700">
                         {cell(row.sfdlCode)}
@@ -437,7 +447,7 @@ export function ChargeItemSearch() {
                         Tính chất tự trả {cell(row.zfxz)} · Tỷ lệ tự trả {cell(row.zfbl, 'zfbl')}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">
-                        {mzzybzLabelClient(row.mzzybz)}
+                        <StatusBadge label={mzzybzLabelClient(row.mzzybz)} />
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         <Link prefetch={false}
@@ -459,6 +469,7 @@ export function ChargeItemSearch() {
                 <AppButton type="button" id="charge-item-search-prev" disabled={loading || page <= 1} aria-controls="charge-item-search-results" onClick={() => gotoPage(page - 1)}>
                   Trang trước
                 </AppButton>
+                <PaginationSummary page={page} totalPages={totalPages} />
                 <AppButton
                   type="button"
                   id="charge-item-search-next"
@@ -473,7 +484,7 @@ export function ChargeItemSearch() {
           </section>
         )}
         {!loading && !error && !searched && (
-          <p role="status" className="text-sm text-slate-600">Đang tải danh sách hạng mục thu phí…</p>
+          <TableLoadingState data-testid="charge-item-search-initial-loading" label="Đang tải danh sách hạng mục thu phí…" />
         )}
       </div>
 

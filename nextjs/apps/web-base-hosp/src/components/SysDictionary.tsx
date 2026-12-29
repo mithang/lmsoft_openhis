@@ -9,6 +9,13 @@ import {
   type SysDictionaryPage,
 } from '@/lib/sys-dictionary-page';
 import { clampedPagedPage, pagedCountStateLabel } from '@/lib/pagination'; // dot-2694 X-36
+import {
+  CodeChip,
+  PaginationSummary,
+  StatusBadge,
+  TableEmptyState,
+  TableLoadingState,
+} from './PremiumDataTable'; // dot-3300 premium bảng/list
 
 const PAGE_SIZE = 15;
 
@@ -250,9 +257,9 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
         data-testid="tu-dien-board"
       >
       {loading ? (
-        <p role="status" className="mt-4 text-sm text-slate-600" data-testid="tu-dien-loading">
-          Đang tải từ điển…
-        </p>
+        <div className="mt-4">
+          <TableLoadingState data-testid="tu-dien-loading" label="Đang tải từ điển…" />
+        </div>
       ) : error ? (
         <p role="alert" className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" data-testid="tu-dien-error">
           {error}
@@ -289,7 +296,7 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
                 {selectedType === null
                   ? ((res?.rows ?? []) as GroupSummary[]).map((row) => (
                       <tr key={row.type} className="border-b border-slate-100 last:border-0">
-                        <td className="whitespace-nowrap px-3 py-2 font-mono text-slate-800">{row.type}</td>
+                        <td className="whitespace-nowrap px-3 py-2 font-mono text-slate-800"><CodeChip label={row.type} /></td>
                         <td className="whitespace-nowrap px-3 py-2 text-slate-800">
                           {row.itemCount}
                         </td>
@@ -322,13 +329,16 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
                         <td className="whitespace-nowrap px-3 py-2 font-mono text-slate-800">
                           {cellText(row.code)}
                         </td>
-                        <td className="whitespace-nowrap px-3 py-2 text-slate-800">{cellText(row.zt, 'zt')}</td>
+                        <td className="whitespace-nowrap px-3 py-2 text-slate-800"><StatusBadge label={cellText(row.zt, 'zt')} /></td>
                       </tr>
                     ))}
                 {(res?.rows ?? []).length === 0 ? (
                   <tr>
-                    <td colSpan={3} className="px-3 py-4 text-center text-slate-500">
-                      {selectedType === null ? 'Không có loại nào khớp.' : 'Loại này không có mục nào.'}
+                    <td colSpan={3} className="px-3 py-4">
+                      <TableEmptyState
+                        data-testid="tu-dien-empty"
+                        title={selectedType === null ? 'Không có loại nào khớp.' : 'Loại này không có mục nào.'}
+                      />
                     </td>
                   </tr>
                 ) : null}
@@ -354,6 +364,7 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
             >
               Trang trước
             </button>
+            <PaginationSummary page={page} totalPages={totalPages} />
             <button
               type="button"
               id="tu-dien-next"
