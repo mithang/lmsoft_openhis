@@ -141,14 +141,16 @@ describe('dot3102 kế hoạch kinh doanh cổng quản trị bệnh viện', ()
     }
   });
 
-  it('lộ trình mười một giai đoạn có điều kiện thoát, không hứa ngày', () => {
+  it('lộ trình mười ba giai đoạn có điều kiện thoát, không hứa ngày', () => {
     // dot-3127 thêm giai đoạn 4 thương mại hóa nên số điều kiện thoát 4 → 5;
     // dot-3136 thêm giai đoạn 5 chuẩn hóa, chứng nhận, tăng trưởng nên 5 → 6;
     // dot-3142 thêm giai đoạn 6 vận hành trưởng thành, bền vững dài hạn nên 6 → 7;
     // dot-3150 thêm giai đoạn 7 kế thừa, phân khúc cơ sở nhỏ, thế hệ tiếp theo nên 7 → 8;
     // dot-3156 thêm giai đoạn 8 hệ sinh thái mở, liên thông chuẩn quốc tế, danh mục sản phẩm nên 8 → 9;
     // dot-3170 thêm giai đoạn 9 sức khỏe dân số, y tế dự phòng, chăm sóc theo giá trị nên 9 → 10;
-    // dot-3178 thêm giai đoạn 10 chăm sóc tại nhà, bệnh viện ảo, liên tục chăm sóc ngoài cơ sở nên 10 → 11.
+    // dot-3178 thêm giai đoạn 10 chăm sóc tại nhà, bệnh viện ảo, liên tục chăm sóc ngoài cơ sở nên 10 → 11;
+    // dot-3184 thêm giai đoạn 11 vận hành bệnh viện thông minh, trung tâm điều hành, bền vững nên 11 → 12;
+    // dot-3198 thêm giai đoạn 12 chất lượng lâm sàng, an toàn người bệnh, kiểm định chất lượng nên 12 → 13.
     for (const needle of [
       'Giai đoạn 0 — Từ trình diễn đến sẵn sàng thí điểm',
       'Giai đoạn 1 — Thí điểm một cơ sở và vận hành thật đầu tiên',
@@ -161,13 +163,15 @@ describe('dot3102 kế hoạch kinh doanh cổng quản trị bệnh viện', ()
       'Giai đoạn 8 — Hệ sinh thái mở, liên thông chuẩn quốc tế và mở rộng danh mục sản phẩm có kiểm soát',
       'Giai đoạn 9 — Sức khỏe dân số, y tế dự phòng và chăm sóc theo giá trị gắn Sổ sức khỏe điện tử',
       'Giai đoạn 10 — Chăm sóc tại nhà, bệnh viện ảo và liên tục chăm sóc ngoài cơ sở',
+      'Giai đoạn 11 — Vận hành bệnh viện thông minh, trung tâm điều hành và bền vững',
+      'Giai đoạn 12 — Chất lượng lâm sàng, an toàn người bệnh, kiểm định chất lượng và trải nghiệm người bệnh',
       'không phải cam kết ngày tháng',
       'Điều kiện thoát giai đoạn',
       'biên bản UAT đạt, dữ liệu giả ZZFAKE bằng 0',
     ]) {
       expect(norm(doc), needle).toContain(needle);
     }
-    expect(norm(doc).match(/Điều kiện thoát giai đoạn/g)).toHaveLength(11);
+    expect(norm(doc).match(/Điều kiện thoát giai đoạn/g)).toHaveLength(13);
   });
 
   it('tiêu chí hoàn thành đo được đủ hàng nghiệm thu', () => {
