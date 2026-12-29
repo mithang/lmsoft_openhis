@@ -1,8 +1,11 @@
 # Tập dượt giới thiệu tối 30/12/2026 — cổng quản trị nền tảng bệnh viện (dot-3093)
 
 Tài liệu này là bản tập dượt trên giấy cho buổi giới thiệu tối
-30/12/2026, chỉ dành cho portal đầu tiên `web-base-hosp` trên nền
-V2.2 `83ea59d50`. Nội dung kế thừa kịch bản sáu chặng đã khóa ở
+30/12/2026, chỉ dành cho portal đầu tiên `web-base-hosp`; bản gốc
+trên nền V2.2 `83ea59d50`, đã kiểm chứng lại ở dot-3097 trên nền
+V2.2 `b91e525f7` (mười sáu tuyến đối chiếu trang thật, sổ ZZFAKE
+đối chiếu dot-3036 và dot-3095).
+Nội dung kế thừa kịch bản sáu chặng đã khóa ở
 dot-3080 và dot-3088 cùng tài liệu sẵn sàng giới thiệu: giữ nguyên
 mười sáu tuyến, mười sáu slug ảnh dự phòng, thứ tự trình diễn và
 quy ước ZZFAKE; bổ sung mốc phút từng chặng, lời thoại đọc nguyên
@@ -100,12 +103,20 @@ không cắt phần nêu giới hạn thật.
   đổi trên dữ liệu thật. Khung điện thoại: mở màn khoa/phòng, gõ
   tìm kiếm, cuộn bảng dữ liệu, không tràn ngang.
 - **Dữ liệu ZZFAKE/thật:** phải nói rõ ngay khi thấy: tổ chức
-  `ZZFAKE137` và `ZZFAKE_TOP`; một khoa/phòng mang dấu ZZFAKE; nhân
-  viên ZZFAKE gồm chuyên gia hội chẩn `ZZFAKE169A/B`; tài khoản
-  `ZZFAKE_ROOT`, `ZZFAKE_MENU_A/B` đang khóa chỉ để kiểm thử quyền
-  và menu; vai trò `ZZFAKE_MENU_A/B` và `ZZFAKE3036_DEMO` nếu đã
-  seed. Phần còn lại là dữ liệu mẫu của môi trường trình diễn,
-  không trình bày như dữ liệu thật của bệnh viện.
+  `ZZFAKE137` và `ZZFAKE_TOP`; một khoa/phòng mã `ZZFAKE`; năm nhân
+  viên ZZFAKE gồm chuyên gia hội chẩn `ZZFAKE169A/B`, `ZZFAKE_ROOT`
+  và `ZZFAKE_MENU_A/B`; tài khoản `ZZFAKE_ROOT`, `ZZFAKE_MENU_A/B`
+  đang khóa chỉ để kiểm thử quyền và menu; vai trò `ZZFAKE_MENU_A/B`
+  và `ZZFAKE3036_DEMO` nếu đã seed, vai trò giả không có quyền cấp
+  sẵn ở màn phân quyền; màn menu không có dòng ZZFAKE. Phần còn lại
+  là dữ liệu mẫu của môi trường trình diễn, không trình bày như dữ
+  liệu thật của bệnh viện. Nói thẳng hai tồn đọng hiển thị ngay tại
+  chặng này: tên tổ chức demo ở màn tổ chức còn sáu ký tự Trung Quốc
+  (dữ liệu mẫu chờ tên bệnh viện thật, không đọc như tên bệnh viện
+  thật, không tuyên bố toàn bộ chữ hiển thị đã hết ký tự Trung
+  Quốc) và tên một số dòng giả có thể không có dấu do cột mã hóa cũ
+  (người giới thiệu nói tiếng Việt có dấu, không tuyên bố tên dòng
+  giả đạt chuẩn hiển thị có dấu).
 - **Đường lui khi lỗi:** một màn trong bảy màn lỗi hoặc trắng: tải
   lại đúng một lần; vẫn lỗi thì nói rõ lỗi, mở ảnh dự phòng của
   đúng màn đó theo slug ở trên và đi tiếp sang màn kế, ghi lỗi vào
@@ -126,9 +137,12 @@ không cắt phần nêu giới hạn thật.
   và không dấu; khung điện thoại gõ một từ khóa ở mỗi màn, trạng
   thái không tìm thấy có lời giải thích tiếng Việt dễ hiểu, kết
   quả không tràn ngang.
-- **Dữ liệu ZZFAKE/thật:** danh mục thuốc và chẩn đoán là dữ liệu
-  mẫu của môi trường trình diễn; dòng nào mang dấu ZZFAKE thì nói
-  rõ là dòng giả, không trình bày như danh mục thật của bệnh viện.
+- **Dữ liệu ZZFAKE/thật:** chặng này không có dòng ZZFAKE theo lần
+  rà dot-3036 (thuốc không dòng ZZFAKE, chẩn đoán không dòng ZZFAKE); danh mục
+  thuốc và chẩn đoán là dữ liệu mẫu của môi trường trình diễn, không
+  trình bày như danh mục thật của bệnh viện. Nếu kiểm tra trước buổi
+  giới thiệu thấy dòng ZZFAKE bất ngờ ở hai màn này thì phải nói rõ
+  ngay là dòng giả, không lướt qua.
 - **Đường lui khi lỗi:** tra cứu lỗi hoặc màn trắng: tải lại đúng
   một lần; vẫn lỗi thì chuyển ảnh dự phòng `11-thuoc` hoặc
   `12-chan-doan` tương ứng, nói rõ sự cố và tiếp tục chặng bốn.
@@ -146,9 +160,12 @@ không cắt phần nêu giới hạn thật.
   thay đổi trong buổi giới thiệu. Khung điện thoại mở cả hai màn,
   cuộn bảng; đơn giá và trạng thái giường đọc được, không tràn
   ngang.
-- **Dữ liệu ZZFAKE/thật:** dòng phí giả họ `ZZFAKE137` nếu xuất
-  hiện phải nói rõ là dữ liệu mẫu giả kiểm thử; không trình bày
-  bất kỳ con số nào như doanh thu hay bảng giá thật.
+- **Dữ liệu ZZFAKE/thật:** chặng này không có dòng ZZFAKE theo lần
+  rà dot-3036 (hạng mục phí không dòng ZZFAKE, giường bệnh không dòng ZZFAKE
+  và ít dòng vì là dữ liệu mẫu); nếu kiểm tra trước buổi giới thiệu thấy
+  dòng phí giả họ `ZZFAKE137` bất ngờ xuất hiện thì phải nói rõ là
+  dữ liệu mẫu giả kiểm thử. Không trình bày bất kỳ con số nào như
+  doanh thu hay bảng giá thật.
 - **Đường lui khi lỗi:** màn phí hoặc giường bệnh lỗi: tải lại
   đúng một lần; vẫn lỗi thì dùng ảnh dự phòng `13-hang-muc-phi`
   hoặc `14-giuong-benh`, nói rõ đó là ảnh chụp trước. Người xem
@@ -167,10 +184,11 @@ không cắt phần nêu giới hạn thật.
 - **Thao tác:** chỉ đọc danh sách và trạng thái thông báo; mở hội
   chẩn xem phòng và chuyên gia, chỉ mở xem. Khung điện thoại mở cả
   hai màn từ điều hướng thu gọn, không tràn ngang.
-- **Dữ liệu ZZFAKE/thật:** phải nói rõ: chuyên gia hội chẩn giả
-  `ZZFAKE169A/B` và dòng tư vấn giả `ZZFAKE139` cố ý không gắn nhân
-  viên thật. Thông báo trên màn là dữ liệu mẫu của môi trường
-  trình diễn.
+- **Dữ liệu ZZFAKE/thật:** màn thông báo không có dòng ZZFAKE và
+  không gửi thông báo giả trong buổi giới thiệu; thông báo trên màn
+  là dữ liệu mẫu của môi trường trình diễn. Ở màn hội chẩn phải nói
+  rõ: chuyên gia hội chẩn giả `ZZFAKE169A/B` ở khoa `KS01` và dòng
+  tư vấn giả `ZZFAKE139` cố ý không gắn nhân viên thật.
 - **Đường lui khi lỗi:** màn thông báo hoặc hội chẩn lỗi: tải lại
   đúng một lần; vẫn lỗi thì chuyển ảnh dự phòng `15-thong-bao`
   hoặc `16-hoi-chan` và nói rõ sự cố. Tuyệt đối không bấm gửi thử
@@ -194,8 +212,8 @@ không cắt phần nêu giới hạn thật.
   khung điện thoại cho thấy điều hướng thu gọn, nội dung chính lên
   trước, không tràn ngang; mời người xem tự chạm thử một mục menu
   nếu điều kiện cho phép.
-- **Dữ liệu ZZFAKE/thật:** nhắc lại toàn bộ dòng ZZFAKE đã thấy là
-  dữ liệu mẫu giả có đánh dấu, có kế hoạch dọn sạch đếm về không
+- **Dữ liệu ZZFAKE/thật:** chặng này không có dòng ZZFAKE mới; nhắc
+  lại toàn bộ dòng ZZFAKE đã thấy là dữ liệu mẫu giả có đánh dấu, có kế hoạch dọn sạch đếm về không
   trước go-live, dữ liệu thật chỉ nhập khi triển khai tại bệnh
   viện.
 - **Đường lui khi lỗi:** phiên hết hạn ở chặng kết: tải lại đúng
@@ -249,7 +267,12 @@ nói rõ lý do.
   khóa, phiên trượt ba mươi phút còn đủ cho mười phút trình diễn.
 - [ ] Mười sáu màn trong kịch bản mở được, không màn trắng, không
   tràn ngang ở máy tính 1440×900 và điện thoại 390×844; chữ hiển
-  thị tiếng Việt có dấu đầy đủ, không chữ Trung Quốc hiển thị.
+  thị tiếng Việt có dấu đầy đủ, trừ hai tồn đọng đã biết và đã có
+  câu nói thẳng: tên tổ chức demo ở màn tổ chức còn sáu ký tự Trung
+  Quốc và tên một số dòng giả không có dấu do cột mã hóa cũ. Ngoài
+  hai điểm đã biết này, không còn chữ Trung Quốc hiển thị; không
+  tuyên bố đã hết ký tự Trung Quốc hay tên dòng giả đạt chuẩn có
+  dấu.
 - [ ] Bộ ảnh dự phòng đủ ba mươi hai ảnh, mười sáu slug nhân hai
   kích thước, mở thử từng slug, ảnh nào là trang đăng nhập đội lốt
   màn chức năng thì chụp lại hoặc ghi rõ chưa đạt.
@@ -300,6 +323,11 @@ nói rõ lý do.
   mời xem trực tiếp ở chặng một và chặng sáu. Kiểm tra trình đọc
   màn hình thật chưa làm được trong máy ảo hiện tại nên chưa tuyên
   bố đạt đầy đủ khả năng tiếp cận.
+- **“Sao còn chữ Trung Quốc trên màn tổ chức?”** — Đó là tên tổ
+  chức của dữ liệu mẫu trong môi trường trình diễn, còn sáu ký tự
+  Trung Quốc và chờ tên bệnh viện thật khi triển khai; chúng tôi
+  không bịa tên thay thế và không tuyên bố toàn bộ chữ hiển thị đã
+  hết ký tự Trung Quốc.
 - **“Triển khai thật cần gì?”** — Dữ liệu tổ chức, khoa/phòng, nhân
   viên, danh mục và bảng giá thật của bệnh viện; đào tạo nhân viên
   thật; nghiệm thu vận hành; dọn sạch ZZFAKE đếm về không; và lộ
@@ -317,6 +345,11 @@ nói rõ lý do.
 - Residual dữ liệu: toàn bộ dòng ZZFAKE là dữ liệu mẫu giả có đánh
   dấu, phải dọn sạch đếm về không trước go-live; dữ liệu bệnh viện
   thật, tên bệnh viện thật và bảng giá thật chưa nạp.
+- Residual hiển thị: tên tổ chức demo ở màn tổ chức còn sáu ký tự
+  Trung Quốc chờ tên bệnh viện thật; tên một số dòng giả không có
+  dấu do cột mã hóa cũ. Không tuyên bố toàn bộ chữ hiển thị đã hết
+  ký tự Trung Quốc, không tuyên bố tên dòng giả đạt chuẩn hiển thị
+  tiếng Việt có dấu.
 - Residual vận hành: chưa nghiệm thu với nhân viên bệnh viện thật,
   chưa đào tạo vận hành thật, đồng bộ bảo hiểm y tế ra ngoài đang
   chặn có chủ đích chờ phê duyệt riêng, kiểm tra trình đọc màn
