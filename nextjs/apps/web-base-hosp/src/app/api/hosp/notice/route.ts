@@ -157,7 +157,7 @@ export async function POST(req: NextRequest) {
     // dot-2816: người gửi phải có danh tính userCode chuẩn
     // như đường doc/negotiate (dot-2810) — trước đây thiếu/
     // hong userCode van gửi bằng token dịch vu, không truy vet
-    // được người gửi va không rate-limit theo người gửi được.
+    // được người gửi và không rate-limit theo người gửi được.
     // Không fallback userId (hai field khác nhau).
     const rawSender = operator.userCode?.trim() || '';
     if (!rawSender) {

@@ -332,7 +332,7 @@ describe('dot3205 diacritics lớp mới rieng/luu/luoi/choi/sot/het/bam/thong/r
     expect(commentCorpus).toContain('lưu tiếp se gửi');
     expect(commentCorpus).toContain('lưới phải gốc');
     expect(commentCorpus).toContain('lưới chính');
-    expect(commentCorpus).toContain('tu chối');
+    expect(commentCorpus).toContain('từ chối');
     expect(commentCorpus).toContain('con sót');
     expect(commentCorpus).toContain('xóa hết uy quyền');
     expect(commentCorpus).toContain('hết hạn');
@@ -343,7 +343,7 @@ describe('dot3205 diacritics lớp mới rieng/luu/luoi/choi/sot/het/bam/thong/r
     expect(commentCorpus).toContain('sum từng loại');
     expect(commentCorpus).toContain('làm gate sửa');
     expect(commentCorpus).toContain('từng làm phep');
-    expect(commentCorpus).toContain('lấy tu src');
+    expect(commentCorpus).toContain('lấy từ src');
     expect(commentCorpus).toContain('lấy Id gán');
     expect(commentCorpus).toContain('cây quyền');
     expect(commentCorpus).toContain('cây cu');

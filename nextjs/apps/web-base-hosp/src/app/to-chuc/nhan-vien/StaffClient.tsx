@@ -98,7 +98,7 @@ export function StaffClient() {
   const [keyword, setKeyword] = useState('');
   const [appliedKeyword, setAppliedKeyword] = useState('');
 
-  // dot-1941: load không seq - đổi tu khoa nhanh, phản hoi cham
+  // dot-1941: load không seq - đổi từ khoa nhanh, phản hoi cham
   // của yêu cầu cu ghi de kết qua mới (mẫu seqRef nơi khác).
   const seqRef = useRef(0);
   const load = useCallback(async () => {

@@ -95,7 +95,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
 
   // dot-2821: bfcache khôi phuc trang (back/forward) sau khi
   // đăng xuất/đăng nhập tài khoản khác — xóa hộp tin phiên cu
-  // va tải lai theo phiên hiện tại như menu dot-2809.
+  // và tải lai theo phiên hiện tại như menu dot-2809.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;

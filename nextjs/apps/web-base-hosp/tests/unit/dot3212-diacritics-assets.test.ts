@@ -300,7 +300,7 @@ describe('dot3212 diacritics lớp mới gui/giu/rong/khop/ke/mo', () => {
     expect(commentCorpus).toContain('không gửi');
     expect(commentCorpus).toContain('gửi bằng token');
     expect(commentCorpus).toContain('giữ nguyên');
-    expect(commentCorpus).toContain('Giữ nguyên thu tu');
+    expect(commentCorpus).toContain('Giữ nguyên thu tự');
     expect(commentCorpus).toContain('không khớp');
     expect(commentCorpus).toContain('khớp FindUser');
     expect(commentCorpus).toContain('không mở lai form');

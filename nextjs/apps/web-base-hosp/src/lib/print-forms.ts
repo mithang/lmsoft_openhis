@@ -295,9 +295,9 @@ function bodySections(id: PrintFormId, d: PrintFormData): string {
     if (!c.procedure?.trim()) {
       throw new Error('Thiếu nội dung phẫu thuật/thủ thuật cam kết');
     }
-    // dot-2785: giay cam kết phap ly phải có người đại dien va y
+    // dot-2785: giay cam kết phap ly phải có người đại dien và y
     // kiến dong y/không dong y ro rang; câu kết luan theo dung y
-    // kiến, không in "cam kết như trên" khi da tu chối/chưa có y kiến.
+    // kiến, không in "cam kết như trên" khi da từ chối/chưa có y kiến.
     if (!c.representative?.trim()) {
       throw new Error('Thiếu người bệnh/đại diện cam kết');
     }

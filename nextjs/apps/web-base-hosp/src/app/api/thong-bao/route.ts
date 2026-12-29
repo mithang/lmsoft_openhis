@@ -28,7 +28,7 @@ import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 // dot-2810 (review146): hộp tin (nội dung có the chưa thông
 // tin bệnh an) + connectionToken negotiate không được cache —
 // applySessionCookie chi ep no-store khi gán cookie adopt/
-// refresh (throttle có the bo qua), nên route tu đặt trên mọi
+// refresh (throttle có the bo qua), nên route tự đặt trên mọi
 // response của minh kể cả lỗi.
 function noStoreJson(body: unknown, status = 200): NextResponse {
   return NextResponse.json(body, {
@@ -87,7 +87,7 @@ export async function GET(req: NextRequest) {
     // dot-2804 (review145): org đường doc cung canonical như
     // negotiate/send (dot-2761) — trước đây GET giữ nguyên van
     // nên org NFD lệch OrganizeId NFC của dong nhóm (502 ca
-    // trang) va org chứa ":"/ký tự hỏng van gọi upstream với
+    // trang) và org chứa ":"/ký tự hỏng van gọi upstream với
     // danh tính không khớp khoa hub orgId:usercode. Fail-
     // closed 403 INVALID_ORGANIZE như POST, không fallback
     // cơ so khác.
@@ -218,7 +218,7 @@ export async function POST(req: NextRequest) {
   // trước đây mọi content-type/body đều qua (simple-request
   // text/plain cross-site không preflight chi con middleware
   // CSRF chan, body khai user/orgid bi bo qua lang, body lon
-  // không trần). Dong bo đường gửi dot-2686; identity chi tu
+  // không trần). Dong bo đường gửi dot-2686; identity chi từ
   // session nên field nào trong body cung là lệch spec.
   const contentType = (req.headers.get('content-type') ?? '')
     .split(';', 1)[0]
@@ -274,7 +274,7 @@ export async function POST(req: NextRequest) {
   // dot-2761: identity session là thanh phần khoa hub
   // orgId:usercode — chuẩn hoa NFC + fail-closed 403 khi
   // chứa ":"/ký tự hỏng ngay tại BFF (trước đây tra ok:true
-  // nguyên van, client mới tu chối sau khi da gọi upstream;
+  // nguyên van, client mới từ chối sau khi da gọi upstream;
   // org/user NFD lệch khoa phiên nối/gửi da chuẩn hoa
   // dot-2755). Không fallback cơ so/danh tính khác.
   const organizeId = canonicalNoticeHubKeyPart(rawOrganizeId);
@@ -343,7 +343,7 @@ export async function POST(req: NextRequest) {
   // dot-2813). Ngoài production thiếu secret thì hubTicket
   // null staged (backend chưa đặt NOTICE_HUB_TICKET_SECRET
   // van nhận legacy + identity fail-closed).
-  // dot-2897 (review159 X-04/X-09): mint TRƯỚC negotiate va
+  // dot-2897 (review159 X-04/X-09): mint TRƯỚC negotiate và
   // gửi kèm query hubticket — backend middleware verify cung
   // ticket trước khi SignalR cap connectionToken (trước đây
   // negotiate unsigned, ai biết identity cung xin được token

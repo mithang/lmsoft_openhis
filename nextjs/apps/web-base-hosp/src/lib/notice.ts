@@ -28,9 +28,9 @@ import {
 // dot-2716 (review131, respawn kế hoạch dot-2711): schema
 // server dong bo strict với client notice-center dot-2703.
 // Trước đây optStr ep so huu hạn thanh chuỗi gia (AppId:123
-// -> '123', Title:0 -> '0') trai spec string? nullable, va
+// -> '123', Title:0 -> '0') trai spec string? nullable, và
 // chuỗi tùy chọn chứa bidi/điều khiển/chi-ky-tu-an/lone-
-// surrogate/dài không trần qua BFF rồi client tu chối ca
+// surrogate/dài không trần qua BFF rồi client từ chối ca
 // payload. Nay tách optDisplayStr/optIdentityStr: chi chuỗi
 // that trong trần (mã 256, tên/tieu de 2000, mô tả/nội dung
 // 20000 — dong bo NOTICE_CENTER_MAX_* phía client), trang
@@ -157,9 +157,9 @@ const reqDisplayStr = (maxLength: number) =>
         // trước đây hasInvisibleNoticeChars chan ca ZWJ/ZWNJ/
         // variation selector/soft-hyphen trong text that nên
         // 1 GroupName emoji ghep/script làm 502 ca hộp tin,
-        // trong khi Title/Content tùy chọn va đường gửi
+        // trong khi Title/Content tùy chọn và đường gửi
         // (dot-2681/2703) chap nhận. Chi chan điều khiển/bidi
-        // gia mạo, lone surrogate va chuỗi chi gom ký tự ẩn.
+        // gia mạo, lone surrogate và chuỗi chi gom ký tự ẩn.
         !DANGEROUS_DISPLAY_CHARS.test(v) &&
         !hasLoneSurrogate(v) &&
         v.replace(INVISIBLE_ONLY_CHARS, '').trim().length > 0,
@@ -403,10 +403,10 @@ export type NoticeItem = z.infer<typeof NoticeItemSchema>;
  * theo NoticeModel gốc — backend NoticeController.SendNoticeToUser
  * tách req.user bằng Split(',') rồi FindUser(orgid, u) khớp nguyên
  * van từng segment, không tìm thay ai van tra SUCCESS. Trước đây
- * BFF chi trim ca chuỗi: " , ,", "000000,,0376" (segment rỗng) va
+ * BFF chi trim ca chuỗi: " , ,", "000000,,0376" (segment rỗng) và
  * "000000, 0376" (segment dính khoảng trang) đều qua, backend gửi
  * cho 0 người mà UI bao "da gửi" gia. Nay: phải là chuỗi, mỗi
- * segment trim xong không rỗng, bo trung giữ thu tu, nối lại bằng
+ * segment trim xong không rỗng, bo trung giữ thu tự, nối lại bằng
  * dấu phẩy; sai -> null de route tra 400, không gọi upstream.
  */
 export function parseNoticeRecipients(user: unknown): string | null {
@@ -504,9 +504,9 @@ export const NOTICE_INBOX_DISPLAY_LIMIT = 500;
  * Nhóm thông báo: mọi dòng phải có GroupTag+GroupName theo spec, giữ nguyên văn.
  * dot-2777 (review141 A081): chi nhóm zt='1' mới con hiệu lực
  * (IEntity.NewEntity zt='1', ModifiedEntity(isDel) zt='0',
- * StringLength(1); NoticeQuery SQL lọc a.ZT='1', AddNotice tu
+ * StringLength(1); NoticeQuery SQL lọc a.ZT='1', AddNotice từ
  * chối group zt != '1'). GetNoticeGroup vendor chi lắp where
- * tu field Data khác null (AssembledWhereEqual) nên Data={}
+ * từ field Data khác null (AssembledWhereEqual) nên Data={}
  * cu tra ca nhóm da xóa mem hiện như đang cấu hình. Nay
  * getNoticeGroups xin zt='1' o nguon; normalize phong thu
  * lop hai: bo zt='0' nếu vendor cu không lọc, zt ngoài
@@ -586,13 +586,13 @@ export function normalizeNoticeItems(
   // tin chưa gửi. Lọc o BFF: chi NoticeStu da gửi/da doc
   // (1/2), RecipientType user (2 = nhóm người dung, session
   // không có mã nhóm de chung minh thanh viên -> an, residual
-  // ghi report), va dung mã người nhận segment csv nguyên van
+  // ghi report), và dung mã người nhận segment csv nguyên van
   // NFC hoặc NoticeRange toàn viện (1).
   // Pham vi khoa/khu/nhóm (10/20/21/30/31) không suy doan
-  // thanh viên tu session -> chi qua khi dung mã người nhận.
+  // thanh viên từ session -> chi qua khi dung mã người nhận.
   // dot-2804 (review145): bo bypass NoticeRange=0 dot-2791 —
   // MsgNoticeRangeEnum.None=0 là pham vi nhóm mặc định/không
-  // gioi hạn (AddNotice copy tu nhóm), không phải phat cho
+  // gioi hạn (AddNotice copy từ nhóm), không phải phat cho
   // mỗi người; Recipient [Required] ghi ro mã nhận nên tin
   // range0 của người khác từng lộ sang hộp tin mỗi user.
   // Chi Org=1 ("Toan vien") mới bypass Recipient.
@@ -632,7 +632,7 @@ export function normalizeNoticeItems(
 /**
  * dot-2791: SQL NoticeQuery join nhóm nhưng không select/lọc
  * b.zt — tin của nhóm da xóa mem (zt='0', dot-2777) van hiện
- * trong hộp tin du nhóm không con hiệu lực/AddNotice tu chối.
+ * trong hộp tin du nhóm không con hiệu lực/AddNotice từ chối.
  * Đối chiếu GroupTag với nhóm zt='1' da lọc o BFF; nhóm không
  * con hiệu lực thì tin an (không phải lỗi upstream -> không
  * 502 ca trang). Route ap dung trước summarize/projection.
@@ -693,10 +693,10 @@ export function summarizeNotice(
  * dot-2582 (review95 A081): projection display-only cho browser.
  * Schema van validate đầy du field [Required] o server, nhưng
  * response BFF trước đây tra nguyên dong: OrganizeId/Id/zt/
- * GroupYwlx/NoticeRange (nhóm) va Recipient/RecipientName/
+ * GroupYwlx/NoticeRange (nhóm) và Recipient/RecipientName/
  * NoticeStu/AppId/AppName/NoticeId (hộp tin) đều ra client du
  * UI chi hiện GroupTag/GroupName/GroupDesc/DefaultTitle/AppId
- * va Title/Content/GroupName/SendFrom(Name)/CreateTime. Nay chi
+ * và Title/Content/GroupName/SendFrom(Name)/CreateTime. Nay chi
  * field hiển thị mới qua biên BFF; summarizeNotice van tính trên
  * dong đầy du o server trước khi project.
  */

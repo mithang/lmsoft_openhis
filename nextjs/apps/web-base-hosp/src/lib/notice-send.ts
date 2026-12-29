@@ -56,7 +56,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   // dot-2755: segment chuẩn hoa NFC trước validate/dedupe —
   // mã đang phân ra NFD nhin như mã NFC nhưng FindUser khoa
   // ordinal orgId:usercode không khớp (phantom ack SUCCESS),
-  // va gửi ca hai dạng cùng một mã từng đếm 2 người nhận.
+  // và gửi ca hai dạng cùng một mã từng đếm 2 người nhận.
   // Dong bo chuẩn hoa user/orgId đường nối (notice-realtime).
   const segments = record.user.split(',').map((s) => s.trim().normalize('NFC'));
   // dot-2599 (review100 A115): trần segment THÔ trước dedupe —
@@ -117,7 +117,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   }
   // dot-2686: lone surrogate trong message (JSON "\ud800")
   // là ký tự hỏng — .NET/JSON upstream có the thay U+FFFD,
-  // ack so nguyên van lệch va phía nhận render hong. Mã nhận/
+  // ack so nguyên van lệch và phía nhận render hong. Mã nhận/
   // msgid da chan qua hasInvisibleNoticeChars o trên/dưới.
   if (hasLoneSurrogate(message)) {
     return { ok: false, error: 'Nội dung thông báo chứa ký tự không hợp lệ' };
@@ -126,7 +126,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   // (ZWSP/soft-hyphen/hangul filler/word joiner/BOM...) từng
   // qua vi chi chan message-chi-an + bidi/điều khiển; phía
   // nhận sanitize go chung nên nội dung hiển thị lệch ack
-  // nguyên van, va probe "invalid" sanitize thanh hợp lệ
+  // nguyên van, và probe "invalid" sanitize thanh hợp lệ
   // (bai hoc r96/r119/r122: invalid phải invalid-that sau
   // dedupe/sanitize). ZWJ/ZWNJ/variation selector trong
   // emoji/script that van hợp lệ (dot-2681).

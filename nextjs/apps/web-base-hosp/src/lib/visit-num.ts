@@ -125,7 +125,7 @@ export function isVisitNumEmpty(data: VisitNumData): boolean {
  * VisitNumChart trước đây tin VisitNumData typed trần, nên months
  * thiếu/trung thang, tổng lệch sum thang, so am/lẻ hoặc
  * hasData=false (root pad 0) mà có so đều vẽ đường/bảng gia.
- * Bất biến tu normalizeVisitNum: dung 12 thang 1..12 theo thu tu,
+ * Bất biến từ normalizeVisitNum: dung 12 thang 1..12 theo thu tự,
  * count nguyên không am, tổng = sum từng loại, hasData=false thì
  * mỗi so đều 0. Lệch -> null de chart hiện alert lỗi that.
  */

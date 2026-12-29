@@ -55,7 +55,7 @@ export function filterOrgs(orgs: Org[], keyword: string): Org[] {
  * dung {organizeId:string,name:string} ('' khi upstream
  * null/thiếu, giữ dong '(chưa đặt tên)'); SysOrgIndexVo gốc
  * {string? OrganizeId, string? Name} da qua SysOrgSchema +
- * normalizeOrg o BFF. Trước đây dong rác bi lọc lang va field
+ * normalizeOrg o BFF. Trước đây dong rác bi lọc lang và field
  * rác (null/object/so) bi coerce thanh '' -> cơ so gia "(chưa
  * đặt tên)" / mất dong that mà UI bao tổng so như that. Nay
  * bất kỳ dong/field lệch spec -> null de hiện lỗi; mang rỗng
