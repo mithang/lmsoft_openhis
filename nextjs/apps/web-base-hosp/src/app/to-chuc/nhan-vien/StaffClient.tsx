@@ -4,6 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2709 X-36
+import { ToChucStats } from '../ToChucPremium';
 
 /**
  * Bảng nhân viên chỉ-đọc qua BFF (API.Manage HisDoctorQuery,
@@ -174,10 +175,23 @@ export function StaffClient() {
 
   return (
     <div>
+      {/* dot-3303 premium: thẻ chỉ số từ số thật đã tải (đang tải/lỗi
+          không hiện thẻ); nhãn đếm aria-live cũ giữ nguyên bên dưới. */}
+      {rows !== null && !loadError ? (
+        <ToChucStats
+          testId="nhan-vien-stats"
+          stats={[
+            { label: 'Dòng chức vụ', value: String(total), hint: 'Theo từ khóa tìm kiếm hiện tại', tone: 'teal' },
+            { label: 'Số người', value: String(distinctPeople), hint: 'Một người có thể giữ nhiều chức vụ', tone: 'navy' },
+            { label: 'Toàn bộ nguồn', value: String(upstreamTotal), hint: 'Dòng chức vụ trước khi lọc từ khóa', tone: 'cyan' },
+            { label: 'Đang hiển thị', value: String(rows.length), hint: 'Dòng trong bảng bên dưới', tone: 'amber' },
+          ]}
+        />
+      ) : null}
       <form
         role="search"
         aria-label="Tìm nhân viên"
-        className="mb-4 flex flex-wrap items-end gap-2"
+        className="mb-4 flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
         onSubmit={(e) => {
           e.preventDefault();
           pendingFocusRef.current = true;
@@ -191,14 +205,14 @@ export function StaffClient() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Nhập mã nhân viên, họ tên hoặc chức vụ"
-            className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+            className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 text-base shadow-sm outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
           />
         </label>
         <button
           type="submit"
           data-testid="nhan-vien-search-btn"
           aria-controls="nhan-vien-results"
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-teal-700 px-4 text-sm font-medium text-white hover:bg-teal-800"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-gradient-to-br from-teal-700 to-teal-900 px-5 text-sm font-semibold text-white shadow-sm hover:from-teal-800 hover:to-teal-950"
         >
           Tìm kiếm
         </button>

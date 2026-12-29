@@ -3,6 +3,7 @@ import { Shell } from '@/components/Shell';
 import { resolveRootAuthority } from '@/lib/authority';
 import { fakeRootPanelState } from '@/lib/module-button-isroot-fake';
 import { requireOperator } from '@/lib/require-operator';
+import { ToChucHero } from '../ToChucPremium';
 import { ModuleButtonClient } from './ModuleButtonClient';
 
 // dot-2603 (review102 X-21): title riêng từng trang (WCAG 2.4.2),
@@ -72,7 +73,14 @@ export default async function Page({
   const fakeRootEnvOff = panelState === 'marker_env_off';
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Nút chức năng</h1>
+      {/* dot-3303 premium: banner hero Tổ chức (chỉ trình bày). */}
+      <ToChucHero
+        icon="nut"
+        description="Chọn menu để xem và quản trị các nút chức năng thuộc menu đó, kèm ủy quyền cơ sở theo từng nút. Thao tác ghi theo đúng quyền của tài khoản hiện tại."
+        chips={['Nút theo menu', 'Ủy quyền cơ sở', 'Theo quyền tài khoản', 'Dữ liệu thật từ hệ thống gốc']}
+      >
+        <h1 className="text-2xl font-bold text-slate-900">Nút chức năng</h1>
+      </ToChucHero>
       <ModuleButtonClient
         isRoot={isRoot}
         canAuthOrgs={isRoot || isFakeRoot}

@@ -3,6 +3,7 @@ import { Shell } from '@/components/Shell';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { CatalogClient } from '@/components/CatalogClient';
 import { requireOperator } from '@/lib/require-operator';
+import { ToChucHero } from '../ToChucPremium';
 import { DeptWardClient } from './DeptWardClient';
 
 // dot-2603 (review102 X-21): title riêng từng trang (WCAG 2.4.2),
@@ -24,11 +25,14 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Khoa / Phòng</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Danh sách khoa/phòng của tổ chức hiện tại (đã lọc theo tổ chức của phiên đăng nhập).
-        Dữ liệu thật từ hệ thống gốc, hiển thị đúng tên gốc trả về.
-      </p>
+      {/* dot-3303 premium: banner hero Tổ chức (chỉ trình bày). */}
+      <ToChucHero
+        icon="khoa-phong"
+        description="Danh sách khoa/phòng của tổ chức hiện tại, đã lọc theo tổ chức của phiên đăng nhập. Dữ liệu thật từ hệ thống gốc, hiển thị đúng tên gốc trả về; quản trị khoa/phòng và liên kết khu bệnh ở các mục bên dưới."
+        chips={['Theo tổ chức hiện tại', 'Dữ liệu thật từ hệ thống gốc', 'Liên kết khu bệnh']}
+      >
+        <h1 className="text-2xl font-bold text-slate-900">Khoa / Phòng</h1>
+      </ToChucHero>
       <div className="mt-4">
         <CatalogClient
           slug="khoa"

@@ -3,6 +3,7 @@ import { Shell } from '@/components/Shell';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { ChucVuClient } from '@/components/ChucVuClient';
 import { requireOperator } from '@/lib/require-operator';
+import { ToChucHero } from '../ToChucPremium';
 
 // dot-2603 (review102 X-21): title riêng từng trang (WCAG 2.4.2),
 // tên trang khớp h1/menu gốc + hậu tố portal như forbidden/page.tsx.
@@ -23,11 +24,14 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Chức vụ</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Danh sách 10 chức vụ nhân viên (bác sĩ khám sức khỏe, nhân viên thu phí…) — dùng khi phân công
-        nhân viên theo chức vụ. Dữ liệu thật từ hệ thống gốc. 
-      </p>
+      {/* dot-3303 premium: banner hero Tổ chức (chỉ trình bày). */}
+      <ToChucHero
+        icon="chuc-vu"
+        description="Danh sách 10 chức vụ nhân viên (bác sĩ khám sức khỏe, nhân viên thu phí…) — dùng khi phân công nhân viên theo chức vụ. Dữ liệu thật từ hệ thống gốc; quản trị chức vụ ở mục bên dưới."
+        chips={['Phân công theo chức vụ', 'Dữ liệu thật từ hệ thống gốc']}
+      >
+        <h1 className="text-2xl font-bold text-slate-900">Chức vụ</h1>
+      </ToChucHero>
       <div className="mt-4">
         <ChucVuClient />
       </div>

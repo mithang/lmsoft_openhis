@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { requireOperator } from '@/lib/require-operator';
+import { ToChucHero } from '../ToChucPremium';
 import { RoleClient } from './RoleClient';
 
 // dot-2603 (review102 X-21): title riêng từng trang (WCAG 2.4.2),
@@ -23,7 +24,14 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Vai trò</h1>
+      {/* dot-3303 premium: banner hero Tổ chức (chỉ trình bày). */}
+      <ToChucHero
+        icon="vai-tro"
+        description="Quản trị vai trò người dùng theo biểu mẫu hai bước của hệ thống gốc: thông tin vai trò, rồi cây quyền chức năng được gán kèm khi lưu."
+        chips={['Biểu mẫu hai bước', 'Cây quyền kèm theo', 'Dữ liệu thật từ hệ thống gốc']}
+      >
+        <h1 className="text-2xl font-bold text-slate-900">Vai trò</h1>
+      </ToChucHero>
       <RoleClient />
     </Shell>
   );

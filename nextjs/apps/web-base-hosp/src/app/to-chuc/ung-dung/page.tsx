@@ -4,6 +4,7 @@ import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { SystemAppsClient } from '@/components/SystemAppsClient';
 import { ApplicationOrganizeAuth } from './ApplicationOrganizeAuth';
 import { requireOperator } from '@/lib/require-operator';
+import { ToChucHero } from '../ToChucPremium';
 
 // dot-2603 (review102 X-21): title riêng từng trang (WCAG 2.4.2),
 // tên trang khớp h1/menu gốc + hậu tố portal như forbidden/page.tsx.
@@ -35,13 +36,16 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Ứng dụng hệ thống</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Các ứng dụng đã đăng ký trong hệ thống (mã ứng dụng + tên + loại cấp quyền + tên miền) — dữ liệu thật qua
-        hệ thống gốc, chỉ đọc, chỉ gồm ứng dụng đang hoạt động.
-      </p>
-      <p className="mt-1 text-sm text-slate-600">
-        Lưu ý: cổng đăng nhập chung đã có mục Quản trị ứng dụng tương đương; trang này chỉ tra cứu tại 
+      {/* dot-3303 premium: banner hero Tổ chức (chỉ trình bày). */}
+      <ToChucHero
+        icon="ung-dung"
+        description="Các ứng dụng đã đăng ký trong hệ thống (mã ứng dụng, tên, loại cấp quyền và tên miền) — dữ liệu thật qua hệ thống gốc, chỉ gồm ứng dụng đang hoạt động."
+        chips={['Chỉ ứng dụng đang hoạt động', 'Tra cứu tại Base HOSP', 'Dữ liệu thật từ hệ thống gốc']}
+      >
+        <h1 className="text-2xl font-bold text-slate-900">Ứng dụng hệ thống</h1>
+      </ToChucHero>
+      <p className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 shadow-sm">
+        Lưu ý: cổng đăng nhập chung đã có mục Quản trị ứng dụng tương đương; trang này chỉ tra cứu tại
         Base HOSP. Thêm/sửa/xóa ứng dụng ở mục quản trị bên dưới. Tên miền/máy chủ nguyên văn từ API, rỗng hiện —.
       </p>
       <div className="mt-4">

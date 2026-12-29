@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { requireOperator } from '@/lib/require-operator';
+import { ToChucHero } from '../ToChucPremium';
 import { PermissionTreeClient } from './PermissionTreeClient';
 
 // dot-2603 (review102 X-21): title riêng từng trang (WCAG 2.4.2),
@@ -22,7 +23,14 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Phân quyền vai trò</h1>
+      {/* dot-3303 premium: banner hero Tổ chức (chỉ trình bày). */}
+      <ToChucHero
+        icon="phan-quyen"
+        description="Chọn vai trò, tích chọn trên cây quyền chức năng rồi lưu để gán quyền cho vai trò. Dữ liệu thật qua hệ thống gốc, đúng bước phân quyền của biểu mẫu vai trò gốc."
+        chips={['Cây quyền chức năng', 'Gán quyền theo vai trò', 'Dữ liệu thật từ hệ thống gốc']}
+      >
+        <h1 className="text-2xl font-bold text-slate-900">Phân quyền vai trò</h1>
+      </ToChucHero>
       <PermissionTreeClient />
     </Shell>
   );
