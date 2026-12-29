@@ -52,11 +52,11 @@ async function bffPost(action: string, payload: Record<string, unknown>): Promis
 // dot-3412: premium ocean/trắng (bảng gradient đầu, thẻ trạng thái, focus-visible, đích chạm ≥44px) theo mẫu HIS/EMR, senior tự approve; không đổi logic/API/form-binding.
 // dot-3359: đích chạm form tối thiểu 44px + vòng focus rõ.
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-base text-[var(--his-ocean-text)] shadow-[0_1px_2px_rgb(7_59_92/0.06)] outline-none transition placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.35)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:bg-[var(--his-ocean-bg)] sm:text-sm';
+  'min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-base text-[var(--his-ocean-text)] shadow-[0_1px_2px_rgb(7_59_92/0.06)] outline-none transition placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:bg-[var(--his-ocean-bg)] sm:text-sm';
 const btnCls =
-  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-semibold text-white shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[rgb(18_131_195/0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none';
+  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-semibold text-white shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none';
 const btnGhostCls =
-  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-medium text-[var(--his-ocean-header)] transition hover:border-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] focus:outline-none focus:ring-2 focus:ring-[rgb(18_131_195/0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-medium text-[var(--his-ocean-header)] transition hover:border-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:opacity-50';
 
 function Status({ error, notice }: { error: string; notice: string }) {
   return (
@@ -255,7 +255,7 @@ export function ChargeItemYbblForm() {
             placeholder="Mã hạng mục phí"
           />
           {fieldError?.key === 'xmbm' ? (
-            <span id="ybbl-error-xmbm" className="mt-1 block text-xs font-medium text-red-700">
+            <span id="ybbl-error-xmbm" className="mt-1 block text-sm font-medium text-red-700">
               {fieldError.message}
             </span>
           ) : null}
@@ -272,14 +272,14 @@ export function ChargeItemYbblForm() {
             Lưu tỉ lệ BHYT
           </button>
           {dirty ? (
-            <span role="status" className="self-center text-sm font-medium text-amber-800">
+            <span role="status" className="self-center text-sm font-medium text-[var(--his-ocean-header)]">
               Có thay đổi chưa lưu
             </span>
           ) : null}
         </div>
       </div>
       {loaded && loadedCode !== xmbm.trim() ? (
-        <p role="alert" className="mt-3 rounded-[var(--his-radius-md)] border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
+        <p role="alert" className="mt-3 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)] px-4 py-3 text-sm font-medium text-[var(--his-ocean-deep)]">
           Mã hạng mục đã đổi so với dữ liệu tỉ lệ đang hiển thị (mã {loadedCode}). Vui lòng tải lại tỉ lệ cho mã mới trước khi lưu.
         </p>
       ) : null}
@@ -305,7 +305,7 @@ export function ChargeItemYbblForm() {
                     <td key={f.name} className="px-3 py-2.5 align-middle">
                       <input
                         id={`ybbl-${i}-${f.name}`}
-                        className="min-h-[44px] min-w-[44px] w-28 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-base text-[var(--his-ocean-text)] outline-none transition focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.35)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:bg-[var(--his-ocean-bg)] sm:text-sm"
+                        className="min-h-[44px] min-w-[44px] w-28 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-base text-[var(--his-ocean-text)] outline-none transition focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:bg-[var(--his-ocean-bg)] sm:text-sm"
                         type="number"
                         min={0}
                         max={100}
@@ -326,7 +326,7 @@ export function ChargeItemYbblForm() {
                       {fieldError?.key === `${i}-${f.name}` ? (
                         <span
                           id={`ybbl-error-${i}-${f.name}`}
-                          className="mt-1 block max-w-40 text-xs font-medium text-red-700"
+                          className="mt-1 block max-w-40 text-sm font-medium text-red-700"
                         >
                           {fieldError.message}
                         </span>
@@ -451,7 +451,7 @@ export function StaffExportForm() {
           ))}
         </div>
         {colsError ? (
-          <p id={colsErrorId} role="alert" className="mt-1 text-xs font-medium text-red-700">
+          <p id={colsErrorId} role="alert" className="mt-1 text-sm font-medium text-red-700">
             {colsError}
           </p>
         ) : null}

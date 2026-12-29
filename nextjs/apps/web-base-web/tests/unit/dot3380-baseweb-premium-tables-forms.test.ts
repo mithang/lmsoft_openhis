@@ -40,7 +40,7 @@ describe('dot-3380 BaseCrudClient bảng/CRUD/biểu mẫu', () => {
     expect(crud).toContain('border-[var(--his-control-border)]');
     expect(crud).toContain('focus-visible:outline-2');
     expect(crud).toContain('focus-visible:outline-[var(--his-ocean-primary)]');
-    expect(crud).toContain('focus-visible:ring-[rgb(18_131_195/0.55)]');
+    expect(crud).toContain('focus-visible:ring-[var(--his-ocean-accent)]');
     expect(crud).toContain('placeholder:text-[var(--his-ocean-text-muted)]');
     // Chữ ô nhập 16px mobile, 14px từ sm.
     expect(crud).toContain('text-base text-[var(--his-ocean-text)]');
@@ -79,8 +79,8 @@ describe('dot-3380 bảng/biểu mẫu dùng chung còn lại', () => {
       expect(src).toContain('className="his-crud-table max-w-full"');
       expect(src).not.toContain('min-h-[40px]');
     }
-    // Placeholder giữ tên dữ liệu thật không dấu trong DB gốc.
-    expect(charge).toContain('placeholder="Ví dụ: 04, Phi xet nghiem…"');
+    // Placeholder tiếng Việt đủ dấu (dot-3398; neo cũ không dấu đã stale).
+    expect(charge).toContain('placeholder="Ví dụ: 04, Phí xét nghiệm…"');
   });
 
   it('ClientsDataPanel: bảng region/scope/caption, summary + ô tìm 44px focus rõ', () => {

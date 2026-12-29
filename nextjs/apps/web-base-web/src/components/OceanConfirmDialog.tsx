@@ -101,7 +101,7 @@ export function OceanConfirmDialog({
             ref={cancelRef}
             data-testid="ocean-confirm-cancel"
             onClick={onCancel}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-white px-4 py-2 text-sm font-medium text-[var(--his-ocean-header)] transition hover:bg-[var(--his-ocean-tint)] focus:outline-none focus:ring-2 focus:ring-[rgb(18_131_195/0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-white px-4 py-2 text-sm font-medium text-[var(--his-ocean-header)] transition hover:bg-[var(--his-ocean-tint)] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]"
           >
             {request.cancelLabel ?? 'Hủy bỏ'}
           </button>
@@ -112,8 +112,8 @@ export function OceanConfirmDialog({
             onClick={onConfirm}
             className={
               request.danger
-                ? 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] bg-red-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-[rgb(220_38_38/0.4)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700'
-                : 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-medium text-white transition hover:bg-[image:var(--his-gradient-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[rgb(18_131_195/0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]'
+                ? 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] bg-red-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700'
+                : 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-medium text-white transition hover:bg-[image:var(--his-gradient-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]'
             }
           >
             {request.confirmLabel}

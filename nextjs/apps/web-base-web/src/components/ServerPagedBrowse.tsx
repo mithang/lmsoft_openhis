@@ -235,7 +235,7 @@ export function ServerPagedBrowse({
                   <select
                     value={params[f.name] ?? ''}
                     onChange={(e) => setParams({ ...params, [f.name]: e.target.value })}
-                    className="min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none transition focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.35)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] placeholder:text-[var(--his-ocean-text-muted)]"
+                    className="min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none transition focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] placeholder:text-[var(--his-ocean-text-muted)]"
                   >
                     {f.options.map((o) => (
                       <option key={o.value} value={o.value}>
@@ -249,7 +249,7 @@ export function ServerPagedBrowse({
                     value={params[f.name] ?? ''}
                     onChange={(e) => setParams({ ...params, [f.name]: e.target.value })}
                     placeholder={f.placeholder}
-                    className="min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none transition focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.35)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] placeholder:text-[var(--his-ocean-text-muted)]"
+                    className="min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none transition focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] placeholder:text-[var(--his-ocean-text-muted)]"
                   />
                 )}
               </label>
@@ -302,7 +302,7 @@ export function ServerPagedBrowse({
                       <Link prefetch={false}
                         aria-label={`Xem chi tiết ${code}`}
                         href={`${detailHrefPrefix}${encodeURIComponent(code)}`}
-                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] px-2 font-medium text-[var(--his-ocean-primary)] underline decoration-[var(--his-ocean-accent-soft)] underline-offset-2 transition hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)]"
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] px-2 font-medium text-[var(--his-ocean-primary)] underline decoration-[var(--his-ocean-accent-soft)] underline-offset-2 transition hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)]"
                       >
                         Xem
                       </Link>
@@ -320,7 +320,7 @@ export function ServerPagedBrowse({
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-sm font-medium text-[var(--his-ocean-header)] transition hover:border-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)] focus-visible:ring-offset-1"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-sm font-medium text-[var(--his-ocean-header)] transition hover:border-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-1"
                   onClick={() => {
                     setParams(defaultParams);
                     setPage(1);

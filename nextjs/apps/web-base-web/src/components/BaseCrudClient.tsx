@@ -513,21 +513,26 @@ export function normalizeRows(data: unknown): { rows: Row[]; total: number } | n
 // trước đây phần bảng/lọc chỉ 40px. Viền ô nhập/nút phụ dùng token
 // --his-control-border #5f8dab (3,57:1 trên trắng, đạt AA cho thành
 // phần giao diện; viền tint #d7e6ef chỉ 1,28:1). Focus bàn phím:
-// outline đặc xanh biển chính 2px lệch 1px kèm ring tint, nhìn rõ
-// trên trắng lẫn nền zebra. Chữ ô nhập 16px ở mobile (không bị
+// outline đặc xanh biển chính 2px lệch 1px kèm ring đặc accent
+// #1283c3 (dot-3418 vòng 12: ring tint trong suốt cũ chỉ
+// 1,57–2,09:1 trên trắng, dưới ngưỡng 3:1 của chỉ báo focus;
+// ring đặc đạt 4,15:1, danger ring đặc đỏ #b91c1c 6,47:1).
+// Cảnh báo amber cũ chuyển thẻ ocean vạch trái xanh biển chính
+// chữ deep trên tint (10,64:1), đỏ chỉ còn cho lỗi/phá hủy.
+// Chữ ô nhập 16px ở mobile (không bị
 // trình duyệt phóng to khi chạm), 14px từ sm để bảng quản trị gọn.
 // Nút Xóa dùng danger riêng (chữ/viền đỏ #b91c1c 6,47:1 trên trắng)
 // thay nút phụ ocean như nút Sửa, tránh bấm nhầm hành động phá hủy.
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-base text-[var(--his-ocean-text)] shadow-[0_1px_2px_rgb(7_59_92/0.06)] outline-none transition placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.35)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-[rgb(18_131_195/0.55)] disabled:cursor-not-allowed disabled:bg-[var(--his-ocean-bg)] sm:text-sm';
+  'min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-base text-[var(--his-ocean-text)] shadow-[0_1px_2px_rgb(7_59_92/0.06)] outline-none transition placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-[var(--his-ocean-accent)] disabled:cursor-not-allowed disabled:bg-[var(--his-ocean-bg)] sm:text-sm';
 const inputErrorCls =
-  ' border-red-700 focus:border-red-700 focus:ring-[rgb(185_28_28/0.3)] focus-visible:outline-red-700';
+  ' border-red-700 focus:border-red-700 focus:ring-red-700 focus-visible:outline-red-700';
 const btnCls =
-  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[var(--his-radius-sm)] bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-semibold text-white shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[rgb(18_131_195/0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-[rgb(18_131_195/0.55)] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none';
+  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[var(--his-radius-sm)] bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-semibold text-white shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-[var(--his-ocean-accent)] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none';
 const btnGhostCls =
-  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-sm font-medium text-[var(--his-ocean-header)] transition hover:border-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] focus:outline-none focus:ring-2 focus:ring-[rgb(18_131_195/0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-[rgb(18_131_195/0.55)] disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-sm font-medium text-[var(--his-ocean-header)] transition hover:border-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-[var(--his-ocean-accent)] disabled:cursor-not-allowed disabled:opacity-50';
 const btnDangerCls =
-  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[var(--his-radius-sm)] border border-red-700 bg-white px-3 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-[rgb(185_28_28/0.3)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[var(--his-radius-sm)] border border-red-700 bg-white px-3 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:cursor-not-allowed disabled:opacity-50';
 // Biểu mẫu dùng cùng class 44px với bảng/lọc (dot-3380 gộp một chuẩn).
 const formInputCls = inputCls;
 const formBtnCls = btnCls;
@@ -1433,7 +1438,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       <h2 className="text-lg font-semibold text-[var(--his-ocean-deep)]">{config.title}</h2>
       <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">{config.description}</p>
       {config.note ? (
-        <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p className="mt-2 rounded-md border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-medium text-[var(--his-ocean-deep)]">
           {config.note}
         </p>
       ) : null}
@@ -1483,7 +1488,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           </label>
           {treeState === 'error' ? (
             <>
-              <p role="alert" className="min-w-0 flex-1 basis-64 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              <p role="alert" className="min-w-0 flex-1 basis-64 rounded-md border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-medium text-[var(--his-ocean-deep)]">
                 Không tải được cây loại từ điển. Vui lòng thử tải lại; danh sách mục chỉ hiện sau khi chọn được loại.
               </p>
               <button type="button" className={btnGhostCls} onClick={() => void loadTree()}>
@@ -1491,7 +1496,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               </button>
             </>
           ) : treeState === 'ready' && treeOptions.length === 0 ? (
-            <p role="status" className="min-w-0 flex-1 basis-64 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <p role="status" className="min-w-0 flex-1 basis-64 rounded-md border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-medium text-[var(--his-ocean-deep)]">
               Chưa có loại từ điển nào đang dùng để chọn.
             </p>
           ) : null}
@@ -1500,7 +1505,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
       {parentField && parentState === 'error' ? (
         <div className="mt-3 flex flex-wrap items-end gap-2">
-          <p role="alert" className="min-w-0 flex-1 basis-64 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <p role="alert" className="min-w-0 flex-1 basis-64 rounded-md border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-medium text-[var(--his-ocean-deep)]">
             Không tải được cây cấp cha. Danh sách vẫn xem được; khi sửa, cấp cha hiện tại được giữ nguyên cho tới khi tải lại được cây.
           </p>
           <button type="button" className={btnGhostCls} onClick={() => void loadParentTree()}>
@@ -1508,14 +1513,14 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           </button>
         </div>
       ) : parentField && parentState === 'ready' && parentOptions.length === 0 ? (
-        <p role="status" className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p role="status" className="mt-3 rounded-md border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-medium text-[var(--his-ocean-deep)]">
           Chưa có cấp cha nào đang dùng để chọn.
         </p>
       ) : null}
 
       {codeFields.some((f) => codeStates[f.name] === 'error') ? (
         <div className="mt-3 flex flex-wrap items-end gap-2">
-          <p role="alert" className="min-w-0 flex-1 basis-64 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <p role="alert" className="min-w-0 flex-1 basis-64 rounded-md border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-medium text-[var(--his-ocean-deep)]">
             Không tải được danh sách chọn ({codeFields.filter((f) => codeStates[f.name] === 'error').map((f) => f.label).join(', ')}). Danh sách vẫn xem được; khi sửa, giá trị hiện tại được giữ nguyên cho tới khi tải lại được danh sách.
           </p>
           <button type="button" className={btnGhostCls} onClick={() => void loadCodeSelectors()}>
@@ -1760,7 +1765,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             </p>
           ) : checkState === 'error' ? (
             <div className="mt-3 flex flex-wrap items-end gap-2">
-              <p role="alert" className="min-w-0 flex-1 basis-64 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              <p role="alert" className="min-w-0 flex-1 basis-64 rounded-md border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-medium text-[var(--his-ocean-deep)]">
                 Không tải được danh sách {checkPanel.action.checkSelector.label.toLowerCase()}.
                 Liên hệ hiện tại được giữ nguyên; tải lại được danh sách mới lưu được.
               </p>
@@ -1966,7 +1971,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   />
                 )}
                 {fieldErrors[f.name] ? (
-                  <span id={crudFieldErrorId(formIdPrefix, f.name)} className="mt-1 block text-xs font-medium text-red-700">
+                  <span id={crudFieldErrorId(formIdPrefix, f.name)} className="mt-1 block text-sm font-medium text-red-700">
                     {fieldErrors[f.name]}
                   </span>
                 ) : null}
