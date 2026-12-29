@@ -66,6 +66,8 @@ describe('dot3102 kế hoạch kinh doanh cổng quản trị bệnh viện', ()
       'docs/decisions-vn-group34.md',
       'docs/demo-gonogo-final-dot3099.md',
       'docs/demo-ready-2026-12-30.md',
+      'docs/pilot100-tracker.md',
+      'docs/demo-gonogo-dot3106.md',
       'tests/unit/dot3102-planning-kinh-doanh.test.ts',
     ]) {
       expect(existsSync(join(appRoot, rel)), rel).toBe(true);
@@ -101,8 +103,11 @@ describe('dot3102 kế hoạch kinh doanh cổng quản trị bệnh viện', ()
       'Ma trận rà soát đạt 461/461 mục',
       '461 PASS, 0 PARTIAL, 77 mục đã được người dùng ký duyệt loại bỏ',
       'Con số 461/461 là số mục, không phải số vòng',
-      '97+1+2 = 100',
-      'GO có điều kiện để trình diễn trực tiếp, không phải GO vận hành thật tại bệnh viện',
+      '99+1+0 = 100',
+      'thay thế số cũ 97+1+2',
+      'chưa đạt 100/100 dữ liệu thật',
+      'GO có điều kiện để trình diễn trực tiếp theo',
+      'không phải GO vận hành thật tại bệnh viện',
       'Tên tổ chức mẫu còn ký tự Trung Quốc',
       'dữ liệu giả đánh dấu ZZFAKE',
       'số dòng ZZFAKE bằng 0',

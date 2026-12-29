@@ -11,8 +11,9 @@
 | Cổng áp dụng | `web-base-hosp` — quản trị bệnh viện: tổ chức, khoa/phòng, nhân viên, vai trò/quyền, danh mục dùng chung, thanh toán, phục hồi, hệ thống |
 | Nền mã nguồn | Nhánh chính `V2.2` tại `599ccbdcf` |
 | Nhánh lập kế hoạch | `dot-3102-business-planning` |
+| Đồng bộ dot-3108 | Nền `V2.2` tại `4f1ae90da`, nhánh `dot-3108-business-planning-phase`: đồng bộ số pilot 99+1+0 ở mục 3.1 và chi tiết lộ trình kinh doanh giai đoạn 1 ở mục 5; chỉ cổng đầu tiên `web-base-hosp`, không sửa mã sản phẩm |
 | Ngày lập | 29/12/2026 |
-| Tài liệu nền trong kho mã | `docs/ux-redesign-senior-approve.md`, `docs/decisions-vn-group34.md`, `docs/demo-gonogo-final-dot3099.md`, `docs/demo-ready-2026-12-30.md` |
+| Tài liệu nền trong kho mã | `docs/ux-redesign-senior-approve.md`, `docs/decisions-vn-group34.md`, `docs/demo-gonogo-final-dot3099.md`, `docs/demo-ready-2026-12-30.md`, `docs/pilot100-tracker.md`, `docs/demo-gonogo-dot3106.md` |
 | Ngôn ngữ | Tiếng Việt có dấu đầy đủ |
 | Giới hạn trung thực | Không bịa số liệu thị trường: tài liệu này không nêu thị phần, doanh thu, số bệnh viện khách hàng hay giá bán của bất kỳ hãng nào, vì không có nguồn kiểm chứng được trong kho mã. Mọi nhận định về hãng tương tự chỉ ở mức mẫu tính năng công khai đã ghi trong `docs/ux-redesign-senior-approve.md` mục 3 |
 
@@ -25,13 +26,17 @@ Kế hoạch này tuân thủ quy trình bắt buộc cho mọi nhiệm vụ:
 2. **Review (rà soát, senior tự phê duyệt):** senior rà soát tính trung thực
    của khoảng cách tính năng, tính đo được của tiêu chí ở mục 6 và rủi ro
    pháp lý ở mục 7, rồi tự phê duyệt ở mục 9.
-3. **Development (phát triển):** vòng này chỉ soạn tài liệu kế hoạch và khóa
-   kiểm thử cấu trúc; không sửa mã sản phẩm, không thêm nút giả, không hứa
-   tính năng chưa có.
+3. **Development (phát triển):** vòng dot-3102 chỉ soạn tài liệu kế hoạch và
+   khóa kiểm thử cấu trúc; vòng dot-3108 chỉ đồng bộ số pilot 99+1+0, chi
+   tiết hóa giai đoạn 1 và khóa kiểm thử của nó; cả hai không sửa mã sản
+   phẩm, không thêm nút giả, không hứa tính năng chưa có.
 4. **Testing (kiểm thử):** kiểm thử đơn vị
    `tests/unit/dot3102-planning-kinh-doanh.test.ts` khóa
    cấu trúc tài liệu, tên hệ thống tương tự, căn cứ pháp lý, tiêu chí đo được,
-   tiếng Việt có dấu và điều cấm bịa số liệu thị trường.
+   tiếng Việt có dấu và điều cấm bịa số liệu thị trường; khóa
+   `tests/unit/dot3108-business-planning-phase.test.ts` khóa riêng số pilot
+   99+1+0 đối chiếu sổ pilot, đủ tính năng P0 trong giai đoạn 1, tiêu chí đo
+   được và rủi ro pháp lý Việt Nam của từng bước giai đoạn 1.
 5. **Review (rà soát lại):** đối chiếu lại từng khẳng định với tài liệu nền;
    khẳng định nào chưa có bằng chứng trực tiếp thì ghi rõ là kế hoạch hoặc
    tồn đọng, không ghi là đã đạt.
@@ -87,11 +92,23 @@ và bị cấm trong kế hoạch này.
 - Ma trận rà soát đạt 461/461 mục (461 PASS, 0 PARTIAL, 77 mục đã được người
   dùng ký duyệt loại bỏ), vòng rà soát cuối trước khi xóa lớp Web MVC là vòng
   174. Con số 461/461 là số mục, không phải số vòng.
-- Pilot trình diễn một trăm vòng ghi 97+1+2 = 100: 97 vòng PASS sạch, 1 vòng
-  PASS có ghi chú và 2 vòng FAIL còn tồn đọng đã nêu thẳng trong
-  `docs/demo-gonogo-final-dot3099.md`.
-- Kết luận hiện hành là GO có điều kiện để trình diễn trực tiếp, không phải
-  GO vận hành thật tại bệnh viện.
+- Pilot trình diễn một trăm vòng ghi 99+1+0 = 100: 99 vòng PASS sạch, 1 vòng
+  PASS* và 0 vòng FAIL, đồng thời 0 vòng chưa chạy trực tiếp (live). Số này
+  thay thế số cũ 97+1+2 tại nền trước và khớp sổ `docs/pilot100-tracker.md`
+  cùng chốt `docs/demo-gonogo-dot3106.md`. Vòng PASS* là vòng 11: bảng nhà
+  cung cấp gốc `xt_mldz` vắng trong cơ sở dữ liệu trình diễn, còn tồn đọng
+  định nghĩa dữ liệu (DDL) cho vận hành thật; PASS* không phải PASS sạch.
+  Hai vòng 61 và 100 từng FAIL vì đường nội trú phụ thuộc dịch vụ thanh toán
+  đang tắt đã đạt ở kiểm tra lại trực tiếp final3 (vòng 61 PASS 8/8, vòng
+  100 PASS 68/68) với phản hồi suy giảm có kiểm soát (degrade) khi dịch vụ
+  đó vẫn tắt; degrade không phải dữ liệu nội trú thật. Vì vòng 11 còn
+  PASS*, chưa đạt 100/100 dữ liệu thật và không tuyên bố 100/100 dữ liệu
+  thật.
+- Kết luận hiện hành là GO có điều kiện để trình diễn trực tiếp theo
+  `docs/demo-gonogo-dot3106.md`, không phải GO vận hành thật tại bệnh viện.
+  Số pilot 99+1+0 không tự chứng minh dịch vụ thanh toán đang chạy, không
+  tự chứng minh thông báo thời gian thực và không thay kiểm thử chấp nhận
+  (UAT) với nhân viên thật ở giai đoạn 1.
 - Giao diện tiếng Việt có dấu, menu theo vai trò, phiên đăng nhập trượt ba
   mươi phút, cổng kiểm tra quyền cho hành động nhạy cảm và nguyên tắc chỉ
   hiện số liệu thật đã có trong tài liệu nền.
@@ -104,10 +121,15 @@ và bị cấm trong kế hoạch này.
 2. Dữ liệu trình diễn là dữ liệu giả đánh dấu ZZFAKE; trước khi vận hành thật
    phải dọn sạch và kiểm tra số dòng ZZFAKE bằng 0.
 3. Một số bảng và danh mục của nhà cung cấp gốc chưa có định nghĩa dữ liệu
-   thật; phần đang chạy bằng dữ liệu giả chỉ chứng minh luồng, không chứng
-   minh dữ liệu bảo hiểm y tế thật.
+   thật, gồm bảng `xt_mldz` của vòng pilot 11 PASS*; phần đang chạy bằng dữ
+   liệu giả hoặc trả rỗng có kiểm soát chỉ chứng minh luồng, không chứng
+   minh dữ liệu bảo hiểm y tế thật. Vòng 11 chỉ đóng thành PASS sạch khi có
+   định nghĩa và dữ liệu nhà cung cấp thật rồi kiểm tra lại trực tiếp đạt.
 4. Đường nội trú phụ thuộc dịch vụ thanh toán đang tắt theo lệnh tập trung
-   một cổng, nên chưa trình diễn trọn vẹn luồng nội trú.
+   một cổng; phản hồi degrade đã giúp vòng pilot 61 và 100 đạt trong cấu
+   hình một cổng, nhưng chưa trình diễn trọn vẹn luồng nội trú bằng dữ liệu
+   nội trú thật. Giai đoạn 1 muốn hứa luồng nội trú thật phải bật đúng dịch
+   vụ phụ thuộc trong phạm vi hợp đồng và kiểm tra lại trực tiếp.
 5. Thông báo thời gian thực chưa được chứng minh lại ở lượt kiểm tra cuối;
    không hứa tin đẩy tức thì cho khách hàng.
 6. Chưa có gói cài đặt, nhập dữ liệu ban đầu, đào tạo, hỗ trợ và cam kết mức
@@ -173,13 +195,43 @@ chứng thư số thật và lịch UAT của bệnh viện.
 
 ### Giai đoạn 1 — Thí điểm một cơ sở và vận hành thật đầu tiên
 
-- Triển khai toàn bộ nhóm P0 tại một cơ sở thí điểm: cài đặt, nhập dữ liệu
-  thật, danh mục chuẩn, bảo hiểm y tế, chữ ký số, hóa đơn, sao lưu phục hồi,
-  đào tạo và UAT.
+Giai đoạn 1 chỉ triển khai tại một cơ sở thí điểm và chỉ gồm toàn bộ nhóm
+P0 (P0-1 đến P0-10); tính năng P1 và P2 không nằm trong phạm vi hợp đồng
+giai đoạn 1, không được hứa kèm để chốt bán hàng. Thứ tự sáu bước dưới đây
+là thứ tự phụ thuộc: bước sau chỉ bắt đầu khi cổng ra của bước trước có
+biên bản hoặc bằng chứng đo được, không chạy song song trên dữ liệu thật
+khi chưa chốt phạm vi, quyền truy cập và sao lưu. Đây là lộ trình phụ
+thuộc, không phải cam kết ngày tháng; không hứa ngày vận hành thật khi bệnh
+viện chưa cung cấp dữ liệu thật, chứng thư số thật, hạ tầng và nhân sự UAT.
+
+**Cổng vào giai đoạn 1 (điều kiện bắt đầu, thiếu một mục là chưa bắt đầu
+trên dữ liệu thật):** hợp đồng hoặc văn bản thí điểm ký rõ phạm vi P0, cơ
+sở thí điểm, chủ sở hữu nghiệp vụ phía bệnh viện và điều kiện dừng; hồ sơ
+bản quyền mã nguồn và thư viện đã kiểm kê theo mục 7; bệnh viện cử nhân sự
+nghiệp vụ, quản trị hệ thống và UAT theo vai trò; thỏa thuận xử lý dữ liệu
+cá nhân, vị trí lưu trữ và quyền truy cập đã ký; hạ tầng cài đặt, sao lưu
+và môi trường kiểm thử tách khỏi vận hành thật đã sẵn sàng. Nếu khách hàng
+là cơ sở công lập, hồ sơ kỹ thuật phải trung thực theo Luật Đấu thầu
+22/2023/QH15: không khai tính năng P1/P2 như đã có, không khai số pilot
+99+1+0 thành nghiệm thu vận hành thật.
+
+| Bước giai đoạn 1 | Tính năng P0 | Tiêu chí hoàn thành đo được (DOD) | Rủi ro pháp lý Việt Nam và biện pháp | Đầu vào bệnh viện phải cấp và điều kiện dừng |
+| --- | --- | --- | --- | --- |
+| 1.1 Khảo sát, chốt phạm vi và kịch bản UAT | P0-10 (chuẩn bị), P0-9 (chuẩn bị) | 100% luồng trong phạm vi có kịch bản UAT ký trước, mỗi kịch bản ghi vai trò, dữ liệu mẫu thật đã ẩn danh khi cần, kết quả mong đợi và mức lỗi; danh sách ngoài phạm vi P1/P2 được ký xác nhận | Luật Khám bệnh, chữa bệnh 15/2023/QH15 Điều 10 và Điều 69 cùng Thông tư 32/2023/TT-BYT: quy trình và biểu mẫu khảo sát sai mẫu sẽ làm hồ sơ điện tử mất giá trị pháp lý; biện pháp là đối chiếu biểu mẫu với văn bản còn hiệu lực tại thời điểm ký và ghi mã mẫu vào kịch bản UAT | Bệnh viện cấp quy trình hiện tại, biểu mẫu đang dùng và người phê duyệt nghiệp vụ; dừng khi chưa có chủ sở hữu nghiệp vụ hoặc phạm vi còn hứa tính năng ngoài P0 |
+| 1.2 Cài đặt, bảo mật nền và sao lưu trước dữ liệu thật | P0-1, P0-7, P0-8 | Cài từ máy trắng theo tài liệu hoàn thành trong một buổi làm việc, không sửa mã nguồn tại chỗ, có nhật ký cài đặt; hành động ngoài quyền bị chặn 100% trong bộ ca thử theo vai trò; nhật ký kiểm toán ghi đủ người, thời gian, đối tượng; diễn tập phục hồi vào máy riêng thành công và ghi lại thời gian phục hồi cùng mức mất dữ liệu tối đa đã thỏa thuận | Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP: dữ liệu sức khỏe là dữ liệu cá nhân nhạy cảm, phân quyền rộng hoặc bí mật cấu hình lộ là sự cố dữ liệu; Luật An toàn thông tin mạng 86/2015/QH13 và Luật An ninh mạng 24/2018/QH14 cùng Nghị định 53/2022/NĐ-CP: thiết kế theo cấp độ phù hợp, tối thiểu cấp độ 3 theo quyết định đã ghi trong kho mã, đánh giá chính thức khi triển khai thật | Bệnh viện cấp hạ tầng, tài khoản quản trị của bệnh viện và chính sách mật khẩu; tài khoản trình diễn phải bị vô hiệu hóa hoặc đổi mật khẩu khi bàn giao theo quyết định của bệnh viện; dừng nạp dữ liệu thật khi chưa diễn tập phục hồi đạt |
+| 1.3 Nhập dữ liệu ban đầu và danh mục chuẩn có hiệu lực | P0-2, P0-3 | 100% dòng lỗi khi nhập có lý do và vị trí dòng; nhập lại cùng tệp không tạo bản ghi trùng; đối chiếu số dòng vào, số dòng lỗi, số dòng trùng khớp báo cáo nhập; 0 mã danh mục không rõ nguồn; mọi thay đổi giá có người phê duyệt và lịch sử; số dòng ZZFAKE bằng 0 trên cơ sở dữ liệu vận hành trước ngày vận hành thật | Luật Bảo hiểm y tế sửa đổi 51/2024/QH15 và Nghị định 188/2025/NĐ-CP: sai danh mục, sai giá hoặc sai hiệu lực dẫn tới xuất toán bảo hiểm y tế; biện pháp là chỉ nạp danh mục từ nguồn chính thức do bệnh viện hoặc cơ quan quản lý cung cấp, không tự chế danh mục, không nạp dữ liệu giả ZZFAKE vào vận hành thật | Bệnh viện cấp tệp tổ chức, khoa/phòng, nhân viên, thuốc, dịch vụ kỹ thuật, hạng mục phí và văn bản nguồn của danh mục; dừng khi nguồn danh mục không rõ hoặc còn dòng ZZFAKE chưa dọn |
+| 1.4 Tích hợp bảo hiểm y tế, chữ ký số và hóa đơn điện tử | P0-4, P0-5, P0-6 | Tệp XML bảo hiểm y tế mẫu qua kiểm tra cấu trúc bằng công cụ của cơ quan bảo hiểm xã hội và ký số tổ chức kiểm tra được, lỗi giám định tra cứu được tới từng hồ sơ; hồ sơ đã ký kiểm tra được chữ ký, truy xuất được sau phục hồi sao lưu và không sửa được sau ký mà không để lại dấu vết; số hóa đơn, số tiền và trạng thái đối soát cuối ngày khớp 100% với báo cáo viện phí mẫu trên môi trường của nhà cung cấp hóa đơn | Quyết định 130/QĐ-BYT và các văn bản sửa đổi về định dạng XML: sai định dạng hoặc thiếu ký số tổ chức thì dữ liệu chi phí không được quỹ bảo hiểm y tế thanh toán; Luật Giao dịch điện tử 20/2023/QH15 Điều 22 và Điều 23 cùng Thông tư 13/2025/TT-BYT: chữ ký không đúng quy định làm hồ sơ bệnh án điện tử mất giá trị pháp lý, chỉ tích hợp nhà cung cấp dịch vụ chữ ký số được cấp phép; hóa đơn điện tử phải qua nhà cung cấp được cấp phép và rà soát quy định thuế tại thời điểm triển khai, không tự phát hành ngoài quy định | Bệnh viện cấp chứng thư số thật của tổ chức và của người ký, tài khoản kết nối bảo hiểm y tế và hóa đơn điện tử; bản trình diễn chỉ dùng chứng thư giả đánh dấu rõ; dừng hứa thanh toán bảo hiểm y tế thật khi chưa có chứng thư số thật hoặc tệp XML mẫu chưa qua kiểm tra |
+| 1.5 Tài liệu, đào tạo và hỗ trợ vận hành | P0-9, P0-7 (giám sát) | Mỗi vai trò có hướng dẫn riêng và đạt bài kiểm tra thực hành sau đào tạo, kết quả lưu vào hồ sơ nghiệm thu; nhân viên bệnh viện tự hoàn thành các luồng chính không cần người bán thao tác hộ; yêu cầu hỗ trợ được ghi nhận với thời gian phản hồi và thời gian xử lý để đối chiếu cam kết mức dịch vụ đã ký theo tháng | Thông tư 33/2025/TT-BYT về thời hạn lưu trữ hồ sơ: đào tạo và tài liệu quản trị phải gồm chính sách lưu trữ theo loại hồ sơ, không xóa hoặc mất hồ sơ trước hạn; Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15: đào tạo phải gồm quyền tối thiểu, đúng mục đích và cách xử lý khi nghi lộ dữ liệu | Bệnh viện cử đủ nhân sự theo vai trò và ca trực để đào tạo, xác nhận lịch đào tạo; dừng vận hành thật khi vai trò trọng yếu chưa có người đạt bài kiểm tra thực hành |
+| 1.6 UAT, vận hành song song và cổng vận hành thật | P0-10, P0-1 (quay lui), P0-7 | Kịch bản UAT ký trước chạy với nhân viên thật trên dữ liệu thật của bệnh viện: không còn lỗi mức chặn, lỗi còn lại có kế hoạch xử lý được hai bên ký; vận hành song song có kiểm soát trong thời gian hai bên thỏa thuận với đối soát số liệu hằng ngày và chênh lệch được ghi lý do 100%; trước ngày vận hành thật, số dòng ZZFAKE bằng 0, diễn tập phục hồi đạt, tài khoản trình diễn đã xử lý theo quyết định của bệnh viện | Toàn bộ căn cứ ở mục 7 phải rà soát lại văn bản còn hiệu lực tại thời điểm ký nghiệm thu; rủi ro lớn nhất là nghiệm thu miệng trên dữ liệu giả hoặc tuyên bố pilot nội bộ 99+1+0 thay cho UAT thật, vì pilot chỉ chứng minh phần mềm chạy trong cấu hình trình diễn một cổng, vòng 11 còn PASS* và degrade nội trú không phải dữ liệu thật | Bệnh viện ký biên bản UAT và nghiệm thu vận hành thật, xác nhận điều kiện quay lui khi lỗi mức chặn xuất hiện; dừng vận hành thật và quay lui theo kế hoạch khi còn lỗi mức chặn, còn ZZFAKE, hoặc đối soát song song chênh lệch chưa rõ nguyên nhân |
+
 - Vận hành song song có kiểm soát với quy trình hiện tại của bệnh viện trong
-  thời gian hai bên thỏa thuận, đối soát số liệu hằng ngày.
+  thời gian hai bên thỏa thuận, đối soát số liệu hằng ngày; chênh lệch chưa
+  rõ nguyên nhân là điều kiện dừng mở rộng phạm vi, không ghi đè số liệu để
+  khớp báo cáo.
 - Điều kiện thoát giai đoạn: biên bản UAT đạt, dữ liệu giả ZZFAKE bằng 0,
-  diễn tập phục hồi đạt, và bệnh viện ký nghiệm thu vận hành thật.
+  diễn tập phục hồi đạt, và bệnh viện ký nghiệm thu vận hành thật. Thiếu
+  một trong bốn điều kiện này thì giai đoạn 1 chưa thoát, dù pilot trình
+  diễn ghi 99+1+0 và ma trận rà soát ghi 461/461 mục.
 
 ### Giai đoạn 2 — Cạnh tranh và mở rộng
 
@@ -218,12 +270,20 @@ ghi đạt.
 | Dữ liệu giả | Truy vấn đếm dấu ZZFAKE trên toàn bộ cơ sở dữ liệu vận hành | Số dòng ZZFAKE bằng 0 trước ngày vận hành thật |
 | Tiếng Việt | Rà soát nhãn, thông báo, tài liệu hiển thị và kiểm thử khóa dấu | 100% nội dung hiển thị có dấu đầy đủ, trừ tên riêng và mã kỹ thuật có giải thích |
 | Hỗ trợ vận hành | Ghi nhận yêu cầu hỗ trợ, thời gian phản hồi và thời gian xử lý theo cam kết | Báo cáo hằng tháng đối chiếu cam kết mức dịch vụ đã ký, không tự đánh giá miệng |
+| Cổng vào giai đoạn 1 | Kiểm tra danh mục điều kiện bắt đầu ở mục 5 trước khi nạp dữ liệu thật | Đủ 100% mục cổng vào có văn bản hoặc bằng chứng; thiếu một mục thì chưa bắt đầu trên dữ liệu thật |
+| Cổng ra giai đoạn 1 | Đối chiếu biên bản UAT, đếm ZZFAKE, biên bản diễn tập phục hồi và nghiệm thu vận hành thật | Đủ bốn điều kiện thoát giai đoạn 1; pilot 99+1+0 và ma trận 461/461 mục không thay được điều kiện nào trong bốn điều kiện này |
 
 ## 7. Rủi ro pháp lý tại Việt Nam
 
 Căn cứ dưới đây lấy từ `docs/decisions-vn-group34.md` đã nghiên cứu và tự
 quyết theo ủy quyền; khi triển khai thật phải rà soát lại văn bản còn hiệu
 lực tại thời điểm ký hợp đồng, vì văn bản y tế và dữ liệu thay đổi nhanh.
+Bảng ở mục 5 đã ánh xạ từng rủi ro pháp lý vào bước giai đoạn 1 tương ứng
+(1.1 biểu mẫu và hồ sơ, 1.2 dữ liệu cá nhân và an toàn thông tin, 1.3 danh
+mục bảo hiểm y tế, 1.4 XML bảo hiểm y tế, chữ ký số và hóa đơn điện tử, 1.5
+lưu trữ hồ sơ, 1.6 rà soát lại toàn bộ trước nghiệm thu); bảng dưới đây là
+danh mục căn cứ đầy đủ để đối chiếu, không phải tư vấn pháp lý thay cho rà
+soát văn bản còn hiệu lực khi ký hợp đồng thật.
 
 | Lĩnh vực | Căn cứ đã ghi trong kho mã | Rủi ro nếu làm sai | Biện pháp trong kế hoạch |
 | --- | --- | --- | --- |
@@ -269,6 +329,11 @@ làm cơ sở xếp ưu tiên kinh doanh cho cổng quản trị bệnh viện:
 - Phê duyệt cách phân nhóm P0, P1, P2 ở mục 4 và thứ tự giai đoạn ở mục 5;
   nhóm P0 là điều kiện để ký hợp đồng triển khai đầu tiên, không được cắt bỏ
   để chào giá thấp.
+- Phê duyệt đồng bộ dot-3108: số pilot hiện hành là 99+1+0 với vòng 11
+  PASS* còn tồn đọng bảng `xt_mldz`, chưa đạt 100/100 dữ liệu thật; chi tiết
+  sáu bước giai đoạn 1 (1.1 đến 1.6) cùng cổng vào và cổng ra ở mục 5 là lộ
+  trình phụ thuộc để chuẩn bị hợp đồng thí điểm một cơ sở, không phải cam
+  kết ngày vận hành thật.
 - Phê duyệt tiêu chí đo được ở mục 6 làm mẫu nghiệm thu; ngưỡng nào chưa đo
   trên dữ liệu thật thì ghi chưa đo.
 - Phê duyệt danh mục rủi ro pháp lý ở mục 7 và yêu cầu rà soát lại văn bản
