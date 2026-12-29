@@ -155,8 +155,8 @@ export interface BedCell {
 }
 
 /** Đếm BN (giường đang có BN) theo khu — join theo tên khu `bqmc` (BN không có `bqCode`).
- * dot-1932: widget khu map areas nguyên van nen khu trung/dem trang
- * thanh widget trung dem lai cung so BN, khu ma trang thanh widget
+ * dot-1932: widget khu map areas nguyên van nen khu trung/đệm trắng
+ * thanh widget trung đếm lại cung so BN, khu ma trang thanh widget
  * gia không chọn được o dropdown (dot-1924 da bo khỏi dropdown).
  * Dedupe theo bqCode da trim giữ khu đầu (nhu dropdown +
  * patientsInArea find đầu), bo ma trang, bqCode tra về da trim,
@@ -185,8 +185,8 @@ export function countPatientsByArea(
 }
 
 /** dot-1934: bảng quan hệ khu-theo-khoa map relations nguyên van
- * nen dong trung/dem trang thanh dong trung gia, ma trang hiện o
- * trong (?? chi bắt null) va dem dong gom ca dong gia. Trim ma
+ * nen dong trung/đệm trắng thanh dong trung gia, ma trang hiện o
+ * trong (?? chi bắt null) va đếm dòng gồm ca dong gia. Trim ma
  * khoa/khu + tên hai đầu, bo dong thiếu ma khoa hoặc ma khu
  * (quan hệ cần ca hai đầu, nhu dropdown/widget bo ma trang),
  * dedupe theo cap ma da trim giữ dong đầu, tên trang -> null de
@@ -219,7 +219,7 @@ export function patientsInArea(
   areaCode: string | null,
 ): InHosPatientRow[] {
   if (areaCode === null) return patients;
-  // dot-1924: ma khu dem trang hai phía; ma trang không phải "tat ca khu".
+  // dot-1924: ma khu đệm trắng hai phía; ma trang không phải "tat ca khu".
   const want = areaCode.trim();
   if (!want) return [];
   const area = areas.find((a) => (a.bqCode ?? '').trim() === want);
@@ -237,8 +237,8 @@ export function bedCellsForArea(
   return patientsInArea(patients, areas, areaCode)
     .filter((p) => (p.cw ?? '').trim() !== '' && (p.zyh ?? '').trim() !== '')
     .map((p) => ({
-      // dot-1962: zyh/xm/bqmc dem-trang: key/selectedZyh lệch
-      // ma BN da trim, tên trang dem hiện o trong thay vi —.
+      // dot-1962: zyh/xm/bqmc đệm-trắng: key/selectedZyh lệch
+      // ma BN da trim, tên trắng đệm hiện o trong thay vi —.
       zyh: (p.zyh ?? '').trim(),
       cw: (p.cw ?? '').trim(),
       xm: p.xm?.trim() ? p.xm.trim() : null,

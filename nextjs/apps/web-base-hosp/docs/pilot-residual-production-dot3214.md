@@ -48,7 +48,7 @@ danh hay logic:
   cấp, dữ liệu nội trú thật, lượt gửi thời gian thực hay tên tổ
   chức thật.
 - Dot-3205 sửa dấu lớp riêng, lưu, lưới, chơi, sót, hết, bám,
-  thông, rồi, từng, làm, lấy, cây, khang, kéo, hủy, hẹn, cân,
+  thông, rồi, từng, làm, lấy, cây, kháng, kéo, hủy, hẹn, cân,
   tồn, toàn, thời, gắn, tùy, mạo trong 282 chú thích trên 30
   tệp, xử lý rồi, gắn, tồn, thông theo ngữ cảnh, bốn trích
   nguyên văn giữ nguyên, khóa đóng kín tham chiếu bố cục,

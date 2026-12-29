@@ -1,6 +1,6 @@
 /**
- * dot-1924: dedupe dropdown ma dem trang ngoài BaseCrudClient.
- * Ma char dem/trung dong thanh option trung + React key trung, ma
+ * dot-1924: dedupe dropdown ma đệm trắng ngoài BaseCrudClient.
+ * Ma char đệm/trung dong thanh option trung + React key trung, ma
  * trang thanh option value trang trung placeholder/"Tat ca", trong
  * khi đích den da trim (buildChargeItemPageQuery trim category,
  * /api/nguoi-dung departmentCode zod trim + filterByDepartmentCode
@@ -31,7 +31,7 @@ export function dedupeDropdownOptions(
           : '';
     if (!value || seen.has(value)) continue;
     seen.add(value);
-    // dot-1941: nhan tên dem trang giữ nguyên van; trim nhan hiển thi.
+    // dot-1941: nhan tên đệm trắng giữ nguyên van; trim nhan hiển thi.
     // dot-2059: nhãn không phải chuỗi/số hữu hạn lùi value, không crash .trim.
     const label =
       typeof o.label === 'string'

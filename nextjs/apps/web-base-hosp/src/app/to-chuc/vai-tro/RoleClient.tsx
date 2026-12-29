@@ -887,7 +887,7 @@ export function RoleClient() {
           </p>
           {/* dot-2856 (review154 A436): bước 2 cây quyền nạp doc lập
               với GetFormJson — form loi/dang tai không chan xem cây
-              nhu wizard goc chuyển bước không cho formSerialize. */}
+              nhu wizard gốc chuyển bước không cho formSerialize. */}
           {details.step === 2 ? (
             <div className="mt-4">
               {details.tree.status === 'loading' ? (
@@ -948,7 +948,7 @@ export function RoleClient() {
           ) : null}
           <div className="mt-4 flex flex-wrap gap-2">
             {/* dot-2856 (A436): ca hai nút luôn hiện nhu #btn_last/
-                #btn_next goc, disabled dung đầu/cuối wizard; focus
+                #btn_next gốc, disabled dung đầu/cuối wizard; focus
                 chuyển nút kế khi nút vua bấm thanh disabled. */}
             <button type="button" id="role-details-prev-btn" disabled={details.step === 1} onClick={() => { setDetails({ ...details, step: 1 }); requestAnimationFrame(() => document.getElementById('role-details-next-btn')?.focus()); }} className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-60">
               Bước trước

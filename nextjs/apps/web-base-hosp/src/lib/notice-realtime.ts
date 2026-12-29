@@ -76,8 +76,8 @@ export function parseSignalRFrames(chunk: string): {
   messages: SignalRMessage[];
   rest: string;
   overflow: boolean;
-  // dot-2681: so khung da quet (ca hong/rỗng) de component dem
-  // rate-cap xuyên chunk, không chi tran từng chunk.
+  // dot-2681: so khung da quet (ca hong/rỗng) de component đếm
+  // rate-cap xuyên chunk, không chi trần từng chunk.
   examined: number;
 } {
   if (chunk.length > MAX_SIGNALR_CHUNK_LENGTH) {
@@ -209,9 +209,9 @@ export function noticeReconnectDecision(attempts: number): NoticeReconnectDecisi
  * dot-2681 (review125, residual dot-2669): reconnect delay co
  * định 5s làm moi terminal cung hẹn một lúc khi hub restart
  * (thundering herd vào negotiate). Exponential backoff 2s ->
- * tran 30s + equal jitter (nua dưới co định, nua trên ngau
+ * trần 30s + equal jitter (nua dưới co định, nua trên ngau
  * nhien) theo pattern SignalR Core client; attempt sai kiểu
- * về bac tran, random sai kiểu kep về [0,1] — không bao giờ
+ * về bac trần, random sai kiểu kep về [0,1] — không bao giờ
  * retry tuc thi. randomValue tiêm được de test xác định.
  */
 export const NOTICE_RECONNECT_BASE_MS = 2000;
@@ -245,7 +245,7 @@ export function noticeReconnectDelayMs(
  */
 export const NOTICE_REALTIME_STALE_MS = 45000;
 
-// dot-2686: tran cho negotiate fetch + handshake WebSocket.
+// dot-2686: trần cho negotiate fetch + handshake WebSocket.
 // Trước đây BFF/hub treo (socket mở nhưng không gửi khung
 // handshake) giữ status "connecting" vo hạn — watchdog ping
 // chi chay sau handshake. 15s = 1 chu ky ping keep-alive.
@@ -259,12 +259,12 @@ export function isNoticeRealtimeStale(lastFrameAtMs: number, nowMs: number): boo
 }
 
 /**
- * dot-2681: rate-cap khung xuyên chunk. Tran 256 khung/chunk
+ * dot-2681: rate-cap khung xuyên chunk. Trần 256 khung/chunk
  * (dot-2611/2669) không chan flood nhiều chunk nho lien tuc
  * (hub không auth broadcast được) bắt browser parse/setState
- * không tran theo thời gian. 1024 khung/10s la du cho burst
+ * không trần theo thời gian. 1024 khung/10s la du cho burst
  * thông bao that + ping 15s; vượt -> component dong terminal
- * nhu overflow. Count sai kiểu/am kep về 0, không am bo dem.
+ * nhu overflow. Count sai kiểu/am kep về 0, không am bộ đếm.
  */
 export const NOTICE_FRAME_RATE_MAX = 1024;
 export const NOTICE_FRAME_RATE_WINDOW_MS = 10000;
@@ -469,12 +469,12 @@ export function stripNoticeDisplayChars(text: string): string {
 // dot-2729 (review133, respawn kế hoạch dot-2725): định danh
 // notice chua ky tu gia mạo/hong dong bo tap isBadKeyText
 // (alias-guard dot-2706/2713, không import de notice lib tu
-// chua nhu tran 500 dot-2611): fullwidth FF01-FF65/FFE0-FFEF
+// chua nhu trần 500 dot-2611): fullwidth FF01-FF65/FFE0-FFEF
 // (kể cả phẩy fullwidth FF0C không bi split csv), U+FFFD,
 // noncharacter FDD0-FDEF/FFFE/FFFF/cuối mặt phang, phẩy
 // trong ma don, placeholder '&nbsp;' nguyên van. Ma nhu vay
 // nhin nhu that nhưng FindUser/SQL CI khớp nguyên van không
-// trung đích nào: ack SUCCESS dem phantom, khoa hub
+// trung đích nào: ack SUCCESS đếm phantom, khoa hub
 // orgid|user không khớp ma UI bao connected gia (invalid
 // phải invalid-that sau dedupe). Chi ap định danh/token/
 // hubUrl — text hiển thi/message fullwidth/FFFD la noi dung
@@ -496,7 +496,7 @@ export function hasBadNoticeIdentityChars(text: string): boolean {
  * NFC (phantom ack SUCCESS), org/user chua ":" trung khoa
  * cap danh tính khác (a:b/c == a/b:c), negotiate van tra
  * ok:true rồi client moi tu chối. Nay BFF dung chung một
- * canonical: NFC, fail-closed (null) khi rỗng/vượt tran
+ * canonical: NFC, fail-closed (null) khi rỗng/vượt trần
  * 256 nhu validator client/chua trang/ky tu an/gia mạo/":".
  * Caller tu trim gia tri session trước (sessionOrganizeId/
  * userCode) — ham không trim lang de dong bo
@@ -679,7 +679,7 @@ export function parseNegotiateResponse(raw: unknown): { connectionToken: string 
     throw new Error('Phản hồi negotiate SignalR không hợp lệ');
   }
   const token = obj.connectionToken;
-  // dot-2681: dong bo tran token 4096 phía client (dot-2669)
+  // dot-2681: dong bo trần token 4096 phía client (dot-2669)
   // ngay o BFF + token chua trang/ky tu an không bao giờ khớp
   // phiên hub; transports flood cung fail-closed.
   // dot-2703: token bao quanh khoảng trang không trim lang —
@@ -712,7 +712,7 @@ export function parseNegotiateResponse(raw: unknown): { connectionToken: string 
         transport.transport === 'WebSockets' &&
         Array.isArray(transport.transferFormats) &&
         // dot-2826: transferFormats flood (hub chi co Text/
-        // Binary) fail-closed nhu transports tran 16 o trên.
+        // Binary) fail-closed nhu transports trần 16 o trên.
         transport.transferFormats.length <= 16 &&
         transport.transferFormats.includes('Text')
       );
@@ -723,10 +723,10 @@ export function parseNegotiateResponse(raw: unknown): { connectionToken: string 
   return { connectionToken: token };
 }
 
-// dot-2810 (review146): tran body negotiate trước JSON.parse.
-// Response hop lệ chi gom connectionToken (tran 4096) +
-// availableTransports (tran 16) nen 64K la du; trước đây BFF
-// upstream.json() doc/parse không tran rồi parseNegotiate-
+// dot-2810 (review146): trần body negotiate trước JSON.parse.
+// Response hop lệ chi gom connectionToken (trần 4096) +
+// availableTransports (trần 16) nen 64K la du; trước đây BFF
+// upstream.json() doc/parse không trần rồi parseNegotiate-
 // Response moi kiểm token — hub hong/doc tra JSON không lộ
 // tốn RAM BFF trước khi bi tu chối. JSON hong cung fail-closed
 // cung một loi generic, không echo body upstream.
@@ -749,14 +749,14 @@ export function parseNegotiateResponseText(text: string): { connectionToken: str
  * dot-2816 (review147 X-16): rate-limit BFF theo danh tính
  * session org:user cho negotiate (mint connectionToken
  * upstream) va gửi thông bao (token dịch vu, tới 500 người
- * nhan/lan). Trước đây ca hai không tran theo thời gian: phiên
+ * nhan/lan). Trước đây ca hai không trần theo thời gian: phiên
  * da dang nhập hammer negotiate/spam sendToUser không gioi hạn
- * (hub không auth, không co lop chan nào phía backend). Tran
+ * (hub không auth, không co lop chan nào phía backend). Trần
  * rộng rãi cho người that: negotiate 60/phut (reconnect tối da
  * 12 lan backoff + nhiều tab), gửi 20/phut (form người dung).
- * Cua so co định trong process BFF; nhiều instance thi tran
+ * Cua so co định trong process BFF; nhiều instance thi trần
  * nhan theo so instance (residual, cần store chung khi scale
- * ngang). Map co tran khoa + don hết hạn de không phinh RAM;
+ * ngang). Map co trần khoa + don hết hạn de không phinh RAM;
  * đầy khoa moi thi fail-closed. Key/now hong, dong ho lui:
  * không mở khoa sớm.
  */
@@ -764,8 +764,8 @@ export const NOTICE_RATE_WINDOW_MS = 60_000;
 export const NOTICE_NEGOTIATE_RATE_MAX = 60;
 export const NOTICE_SEND_RATE_MAX = 20;
 // dot-2821 (review148 X-16): đường doc nhom/hop tin cung co
-// tran nhu negotiate/gửi — moi GET la 2 upstream MsgQueue,
-// trước đây phiên da dang nhập hammer doc không tran trong
+// trần nhu negotiate/gửi — moi GET la 2 upstream MsgQueue,
+// trước đây phiên da dang nhập hammer doc không trần trong
 // khi hai đường kia da bi chan dot-2816. 60/phut du cho tai
 // trang + thu lai thu công + nhiều tab.
 export const NOTICE_READ_RATE_MAX = 60;
@@ -848,7 +848,7 @@ export function isValidNoticeHubTicketFormat(value: unknown): value is string {
 /**
  * dot-2838 (review151 X-16): cua so tuổi ticket phía client —
  * exp phải o (now, now+150s] (TTL BFF 120s + lệch dong ho
- * 30s, cung tran verify phía hub). Ticket hết hạn (response
+ * 30s, cung trần verify phía hub). Ticket hết hạn (response
  * cu bi cap lai) hay exp xa tương lai (BFF lệch spec cap
  * ticket song dài, pha TTL) đều fail-closed ngay tai
  * validator thay vi noi hub bi tu chối rồi hẹn noi lai 12 lan
@@ -919,7 +919,7 @@ export function parseNoticeNegotiateState(
       // fullwidth con bi URL parser chuẩn hoa lang thanh
       // host that) -> khoa hub không khớp đích/connected gia.
       hasBadNoticeIdentityChars(value) ||
-      // dot-2743: khoa hub goc la orgId + ":" + usercode
+      // dot-2743: khoa hub gốc la orgId + ":" + usercode
       // (NoticeHub.Key) nen ":" trong user/orgId làm trung
       // khoa giữa hai danh tính (a:b/c == a/b:c) — phiên nay
       // nhan thông bao cua danh tính kia. hubUrl/token/appId
@@ -971,8 +971,8 @@ export function buildHubWebSocketUrl(
   // dot-2703: fail-closed nhu parseNoticeNegotiateState —
   // trước đây ham nay trim lang token/identity, xóa fragment
   // lang, giữ query la/credential san trong hubUrl va không
-  // tran/whitespace/ky tu an, nen đường gọi thang (không qua
-  // validator) van tao WS lệch spec/connected gia. Tran dong
+  // trần/whitespace/ky tu an, nen đường gọi thang (không qua
+  // validator) van tao WS lệch spec/connected gia. Trần dong
   // bo parseNoticeNegotiateState: token 4096, identity 256.
   if (
     typeof hubHttpUrl !== 'string' ||

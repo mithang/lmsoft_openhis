@@ -42,11 +42,11 @@ export interface VisitNumData {
 // BO null duy nhất la nhanh root o HomeController/Home_GetVisitNum.
 // Trước đây normalize nuot moi lệch spec thanh so 0 gia: raw mang ->
 // hasData true 12 thang 0, raw chuỗi/so -> hasData false gia root,
-// list thiếu/null/chuỗi -> dem 0, >12 cắt lang (tổng doughnut goc
-// cộng ca list), item so tran/chuỗi num/lẻ/am/bool -> so gia trên
+// list thiếu/null/chuỗi -> đếm 0, >12 cắt lang (tổng doughnut gốc
+// cộng ca list), item số trần/chuỗi num/lẻ/am/bool -> so gia trên
 // bieu do. Nay lệch spec throw tường minh (route 502 / trang alert
-// loi that); giữ dung hanh vi goc: BO null -> hasData false dem 0,
-// list ngan hon 12 dem 0 (Default.cshtml while length<12), num
+// loi that); giữ dung hanh vi gốc: BO null -> hasData false đếm 0,
+// list ngan hon 12 đếm 0 (Default.cshtml while length<12), num
 // null (int?) -> 0. Alias camel chi dung khi Pascal vắng mặt hẳn —
 // Pascal co mặt ma hong không lui camel tốt de che loi upstream.
 function numOf(v: unknown, label: string): number {
@@ -111,7 +111,7 @@ export function normalizeVisitNum(raw: unknown): VisitNumData {
 }
 
 /**
- * dot-2473 (review59 A077): doughnut goc Default.cshtml tổng
+ * dot-2473 (review59 A077): doughnut gốc Default.cshtml tổng
  * ngoài+noi = 0 thi thay bằng trang thai rỗng "Chua co so liệu
  * luot kham de ve bieu do." thay vi bieu do trang. BO null (root,
  * hasData=false) da co alert riêng, không phải rỗng nay.
@@ -122,7 +122,7 @@ export function isVisitNumEmpty(data: VisitNumData): boolean {
 
 /**
  * dot-2510 (review71 A077): validator runtime cho du liệu chart —
- * VisitNumChart trước đây tin VisitNumData typed tran, nen months
+ * VisitNumChart trước đây tin VisitNumData typed trần, nen months
  * thiếu/trung thang, tổng lệch sum thang, so am/lẻ hoặc
  * hasData=false (root pad 0) ma co so đều vẽ đường/bảng gia.
  * Bất biến tu normalizeVisitNum: dung 12 thang 1..12 theo thu tu,
@@ -168,7 +168,7 @@ export async function fetchVisitNum(operator: OperatorModel): Promise<VisitNumDa
   // dot-2510 (review71 A079): nhanh root/admin/org o backend quyết
   // định boi userCode trong envelope; identity rỗng/trang lot
   // UserCode(r)='' rồi rơi nhanh org thường — thống kê theo org
-  // không danh tính (goc opr null -> loi phiên). Chan trước
+  // không danh tính (gốc opr null -> loi phiên). Chan trước
   // upstream; trim nhu backend UserCode(r).Trim().
   const identity = identityFromOperator(operator);
   if (!identity.userCode.trim()) {

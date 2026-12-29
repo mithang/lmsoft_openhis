@@ -295,7 +295,7 @@ describe('dot3179 diacritics lớp mới dinh/loc/tinh/chuoi/mat/bat/luc/cat/dic
     expect(commentCorpus).not.toContain('hiệu lúc');
     expect(commentCorpus).toContain('lực + tag');
     expect(commentCorpus).toContain('dịch vu');
-    expect(commentCorpus).toContain('Đích goc');
+    expect(commentCorpus).toContain('Đích gốc');
     expect(commentCorpus).toContain('tối da');
     expect(commentCorpus).toContain('tới 500');
     expect(commentCorpus).toContain('điều kiện');
@@ -307,7 +307,7 @@ describe('dot3179 diacritics lớp mới dinh/loc/tinh/chuoi/mat/bat/luc/cat/dic
     // Mẫu từng dạng có dấu từ lượt sửa dot-3179.
     expect(commentCorpus).toContain('lọc lang');
     expect(commentCorpus).toContain('chuỗi trang');
-    expect(commentCorpus).toContain('cắt tran');
+    expect(commentCorpus).toContain('cắt trần');
     // Route/identifier không bị thêm dấu.
     expect(corpus).toContain('/doi-mat-khau');
     expect(corpus).not.toContain('/doi-mặt-khau');

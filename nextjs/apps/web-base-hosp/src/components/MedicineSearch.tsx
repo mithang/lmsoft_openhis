@@ -26,7 +26,7 @@ export interface MedicineRow {
 }
 
 function cell(v: unknown, key?: string): string {
-  // dot-1962: gia tri dem/trang dem hiện nguyên van/o trong.
+  // dot-1962: gia tri đệm/trắng đệm hiện nguyên van/o trong.
   const s = (formatViDecimalCell(v, key) ?? formatCellValue(v, key)).trim();
   return s || '—';
 }
