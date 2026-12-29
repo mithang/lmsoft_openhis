@@ -2032,3 +2032,251 @@ main button.bg-teal-700:active:not(:disabled) {
     text-shadow: none !important;
   }
 }
+
+/* dot-3327 (PREMIUM typography/token, senior tự approve): lớp chồng
+   cuối file, chỉ trình bày — không đổi nghiệp vụ/API/route/DOM.
+   Chuẩn tham chiếu: admin console HIS/EMR cao cấp (Epic/Oracle
+   Health: thang chữ rõ cấp, số liệu thẳng cột) + NHS/GOV.UK (chữ
+   thân bài dễ đọc, tương phản AA). Be Vietnam Pro nạp thật ở
+   layout.tsx bằng next/font (tự host lúc build, subset vietnamese,
+   runtime không tải mạng) và nối vào token --his-font-sans tại đây;
+   trước dot này font stack chỉ khai tên mà không nạp nên đa số máy
+   rơi về font hệ thống. Mọi guard phía trên giữ nguyên: sàn 44px,
+   focus-visible #0f766e, overflow-x clip, reduced-motion,
+   forced-colors, print. Quy tắc thang chữ dùng :where(...) để
+   specificity bằng 0 — utility Tailwind tại chỗ (text-2xl,
+   text-white, font-semibold...) luôn thắng, lớp này chỉ đặt nền
+   mặc định cho phần tử chưa gắn utility và bổ sung token/class
+   his-* cho các slice dùng dần. */
+:root {
+  /* Họ chữ: biến next/font đứng đầu, sau là tên font cài sẵn trên
+     máy rồi font hệ thống — mất font vẫn đọc đúng dấu tiếng Việt. */
+  --his-font-sans:
+    var(--font-be-vietnam-pro), 'Be Vietnam Pro', system-ui, -apple-system,
+    'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --his-font-mono:
+    ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, 'Liberation Mono',
+    monospace;
+  /* Thang chữ: thân bài 15px/1.6 (mật độ HIS nhưng không chật),
+     chú thích 12-13px, tiêu đề tăng dần tới display co giãn theo
+     khổ màn hình bằng clamp để hero không tràn điện thoại. */
+  --his-text-xs: 0.75rem;
+  --his-text-sm: 0.8125rem;
+  --his-text-base: 0.9375rem;
+  --his-text-md: 1rem;
+  --his-text-lg: 1.125rem;
+  --his-text-xl: 1.25rem;
+  --his-text-2xl: 1.5rem;
+  --his-text-3xl: clamp(1.625rem, 1.35rem + 1.2vw, 2rem);
+  --his-text-display: clamp(1.875rem, 1.4rem + 2.2vw, 2.75rem);
+  --his-leading-tight: 1.18;
+  --his-leading-heading: 1.25;
+  --his-leading-body: 1.6;
+  --his-leading-relaxed: 1.7;
+  --his-weight-regular: 400;
+  --his-weight-medium: 500;
+  --his-weight-semibold: 600;
+  --his-weight-bold: 700;
+  --his-weight-extrabold: 800;
+  --his-tracking-tight: -0.018em;
+  --his-tracking-normal: 0;
+  --his-tracking-eyebrow: 0.08em;
+  /* Màu ngữ nghĩa trạng thái (chữ trên nền nhạt cùng cặp, đều đạt
+     AA cho chữ thường — test dot-3327 tính tương phản từ hex). */
+  --his-success: #047857;
+  --his-success-bg: #ecfdf5;
+  --his-warning: #92400e;
+  --his-warning-bg: #fffbeb;
+  --his-danger: #b91c1c;
+  --his-danger-bg: #fef2f2;
+  --his-info: #1d4ed8;
+  --his-info-bg: #eff6ff;
+  --his-link: #0f766e;
+  --his-link-hover: #115e59;
+  /* Bổ sung thang khoảng cách/bo góc/bóng còn thiếu để nhất quán
+     với token dot-3298/dot-3322 (không định nghĩa lại token cũ). */
+  --his-space-7: 1.75rem;
+  --his-space-8: 2rem;
+  --his-space-10: 2.5rem;
+  --his-space-12: 3rem;
+  --his-radius-xs: 6px;
+  --his-shadow-xs: 0 1px 2px rgb(10 31 51 / 0.05);
+  --his-shadow-card:
+    0 1px 2px rgb(10 31 51 / 0.05), 0 8px 24px -12px rgb(10 31 51 / 0.14);
+  --his-shadow-card-hover:
+    0 2px 4px rgb(10 31 51 / 0.06), 0 16px 36px -16px rgb(10 31 51 / 0.22);
+}
+
+/* Nền chữ toàn portal: áp Be Vietnam Pro thật lên body (kế thừa
+   xuống mọi phần tử), nhịp dòng thân bài thoáng cho dấu tiếng Việt
+   không chạm dòng trên/dưới. Không đặt font-size cứng lên body
+   ngoài token base để utility text-* tại chỗ vẫn quyết định. */
+body {
+  font-family: var(--his-font-sans);
+  font-size: var(--his-text-base);
+  line-height: var(--his-leading-body);
+  color: var(--his-text);
+  text-rendering: optimizeLegibility;
+  font-kerning: normal;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Điều khiển biểu mẫu kế thừa họ chữ portal thay vì font mặc định
+   của trình duyệt (preflight đã inherit nhưng khai tường minh để
+   token thắng cả khi utility font-* vắng mặt). */
+:where(button, input, select, textarea) {
+  font-family: inherit;
+  letter-spacing: var(--his-tracking-normal);
+}
+:where(code, kbd, samp, pre) {
+  font-family: var(--his-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Thang tiêu đề mặc định (specificity 0 nhờ :where): cấp bậc rõ
+   h1 lớn nhất tới h6 nhỏ nhất, chữ đậm + tracking chặt kiểu admin
+   console cao cấp; màu kế thừa ngữ cảnh nên tiêu đề trên hero tối
+   (text-white/.his-hero-title) không bị nhuộm tối. */
+:where(h1, h2, h3, h4, h5, h6) {
+  font-family: inherit;
+  line-height: var(--his-leading-heading);
+  letter-spacing: var(--his-tracking-tight);
+  overflow-wrap: break-word;
+}
+:where(h1) {
+  font-size: var(--his-text-3xl);
+  font-weight: var(--his-weight-extrabold);
+  line-height: var(--his-leading-tight);
+  text-wrap: balance;
+}
+:where(h2) {
+  font-size: var(--his-text-xl);
+  font-weight: var(--his-weight-bold);
+  text-wrap: balance;
+}
+:where(h3) {
+  font-size: var(--his-text-lg);
+  font-weight: var(--his-weight-bold);
+}
+:where(h4) {
+  font-size: var(--his-text-md);
+  font-weight: var(--his-weight-semibold);
+}
+:where(h5, h6) {
+  font-size: var(--his-text-base);
+  font-weight: var(--his-weight-semibold);
+}
+:where(strong, b) {
+  font-weight: var(--his-weight-bold);
+}
+:where(small) {
+  font-size: var(--his-text-xs);
+  line-height: 1.5;
+}
+:where(a) {
+  text-underline-offset: 2px;
+}
+
+/* Số liệu thẳng cột: bảng dữ liệu, thời gian, kết quả tính và mọi
+   nơi gắn .his-num dùng chữ số tabular (bề rộng đều) để cột tiền/
+   số lượng/ngày giờ không nhảy khi dữ liệu đổi — chuẩn lưới HIS. */
+:where(table, time, output, .his-num) {
+  font-variant-numeric: tabular-nums;
+}
+.his-num {
+  font-feature-settings: 'tnum' 1;
+}
+
+/* Class chữ dùng chung cho các slice premium dùng dần. */
+.his-display {
+  font-size: var(--his-text-display);
+  font-weight: var(--his-weight-extrabold);
+  line-height: var(--his-leading-tight);
+  letter-spacing: var(--his-tracking-tight);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.his-lede {
+  font-size: var(--his-text-lg);
+  line-height: var(--his-leading-relaxed);
+  overflow-wrap: break-word;
+}
+.his-eyebrow {
+  font-size: var(--his-text-xs);
+  font-weight: var(--his-weight-bold);
+  letter-spacing: var(--his-tracking-eyebrow);
+  text-transform: uppercase;
+}
+.his-caption {
+  font-size: var(--his-text-sm);
+  line-height: 1.55;
+  color: var(--his-text-muted);
+}
+.his-kpi-value {
+  font-size: var(--his-text-2xl);
+  font-weight: var(--his-weight-extrabold);
+  line-height: var(--his-leading-tight);
+  letter-spacing: var(--his-tracking-tight);
+  font-variant-numeric: tabular-nums;
+}
+.his-badge-success,
+.his-badge-warning,
+.his-badge-danger,
+.his-badge-info {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--his-space-1);
+  border-radius: var(--his-radius-pill);
+  padding: 0.125rem 0.625rem;
+  font-size: var(--his-text-xs);
+  font-weight: var(--his-weight-semibold);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.his-badge-success {
+  color: var(--his-success);
+  background-color: var(--his-success-bg);
+}
+.his-badge-warning {
+  color: var(--his-warning);
+  background-color: var(--his-warning-bg);
+}
+.his-badge-danger {
+  color: var(--his-danger);
+  background-color: var(--his-danger-bg);
+}
+.his-badge-info {
+  color: var(--his-info);
+  background-color: var(--his-info-bg);
+}
+
+/* Điện thoại: thân bài giữ nguyên 15px (không thu nhỏ gây khó đọc),
+   tiêu đề h1 hạ một nấc qua clamp của token; đoạn văn tránh tràn
+   từ dài. Sàn chạm 44px ở guard phía trên không đổi. */
+@media (max-width: 639px) {
+  :where(h2) {
+    font-size: var(--his-text-lg);
+  }
+  .his-lede {
+    font-size: var(--his-text-md);
+  }
+}
+
+@media print {
+  body {
+    font-family: var(--his-font-sans);
+    font-size: 11pt;
+    line-height: 1.5;
+    color: #000000;
+  }
+  .his-badge-success,
+  .his-badge-warning,
+  .his-badge-danger,
+  .his-badge-info {
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    outline: 1px solid #000000;
+  }
+}

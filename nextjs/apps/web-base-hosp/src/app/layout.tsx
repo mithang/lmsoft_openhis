@@ -1,6 +1,33 @@
 import type { Metadata, Viewport } from 'next';
+import { Be_Vietnam_Pro } from 'next/font/google';
 import type { ReactNode } from 'react';
 import './globals.css';
+
+// dot-3327 (PREMIUM typography/token, senior tự approve): Be Vietnam
+// Pro THẬT cho toàn portal — trước đây token design-tokens chỉ khai
+// tên 'Be Vietnam Pro' trong font stack mà không nơi nào nạp font,
+// nên máy không cài sẵn font này sẽ rơi về Segoe UI/Roboto và dấu
+// tiếng Việt hiển thị lệch nhịp. next/font/google tải + tự host
+// file font lúc BUILD (kèm subset vietnamese cho đủ dấu), runtime
+// không gọi mạng ra Google; display swap + fallback hệ thống giữ
+// chữ đọc được ngay cả khi font chưa kịp áp. Chỉ nạp 5 độ đậm dùng
+// thật trong portal (400 thân bài, 500/600 nhãn-nút, 700/800 tiêu
+// đề/KPI) để nhẹ payload; biến --font-be-vietnam-pro nối vào token
+// --his-font-sans ở globals.css.
+const beVietnamPro = Be_Vietnam_Pro({
+  subsets: ['vietnamese', 'latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  display: 'swap',
+  variable: '--font-be-vietnam-pro',
+  fallback: [
+    'system-ui',
+    '-apple-system',
+    'Segoe UI',
+    'Roboto',
+    'Noto Sans',
+    'sans-serif',
+  ],
+});
 
 // dot-3039 (a11y/assets): biểu tượng + manifest chung Viet HIS
 // (public/icon.svg, public/manifest.webmanifest) — không bịa logo
@@ -87,7 +114,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="vi">
+    <html lang="vi" className={beVietnamPro.variable}>
       <body>{children}</body>
     </html>
   );
