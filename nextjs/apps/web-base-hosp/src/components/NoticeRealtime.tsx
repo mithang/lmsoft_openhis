@@ -73,7 +73,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
   // connect tăng gen; handler của gen cũ bị bỏ, socket cũ đóng.
   const connectGenRef = useRef(0);
   // dot-2681: mốc khung cuối (watchdog half-open) + bộ đếm
-  // rate-cap khung xuyên chunk, reset moi lan connect.
+  // rate-cap khung xuyên chunk, reset mỗi lan connect.
   const lastFrameRef = useRef(0);
   const frameRateRef = useRef<NoticeFrameRateState | null>(null);
   // dot-2686: hủy negotiate fetch đang bay + timer handshake
@@ -112,7 +112,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
       const abort = new AbortController();
       abortRef.current = abort;
       negotiateTimer = setTimeout(() => abort.abort(), NOTICE_NEGOTIATE_TIMEOUT_MS);
-      // dot-2816: negotiate chi nhan JSON {} (BFF fail-closed
+      // dot-2816: negotiate chi nhận JSON {} (BFF fail-closed
       // simple-request/body khai identity), identity tu session.
       const r = await fetch('/api/thong-bao', {
         method: 'POST',
@@ -164,8 +164,8 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
         );
       }
       // dot-2821: negotiate cap danh tính phiên cookie hiện
-      // tai; lệch tài khoản đang hiển thị (đổi o tab khác) thi
-      // không mở socket nhan tin người moi dưới header cu —
+      // tại; lệch tài khoản đang hiển thị (đổi o tab khác) thì
+      // không mở socket nhận tin người mới dưới header cu —
       // reload de server render lai dung tài khoản.
       if (noticeIdentityMismatch(expectedUserCode, negotiate.user)) {
         terminalRef.current = true;
@@ -254,7 +254,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
             pingRef.current = setInterval(() => {
               if (stale() || wsRef.current !== ws) return;
               // dot-2681: watchdog half-open — qua 45s không
-              // khung nào (ping keep-alive server 15s) thi dong
+              // khung nào (ping keep-alive server 15s) thì dong
               // de onclose hẹn nối lại, không bao connected gia.
               if (isNoticeRealtimeStale(lastFrameRef.current, Date.now())) {
                 ws.close();
@@ -271,7 +271,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
             // dot-2681: terminal phải set status error + lỗi
             // chung nếu hub không kèm error — trước đây status
             // giữ "connected" gia va không co nút nối lại.
-            // allowReconnect=true thi disconnected ngay, onclose
+            // allowReconnect=true thì disconnected ngay, onclose
             // hẹn nối lại theo backoff.
             if (!close.allowReconnect) {
               terminalRef.current = true;
@@ -352,7 +352,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
 
   // dot-2821: bfcache khôi phuc trang sau khi đổi tài khoản —
   // xóa tin realtime phiên cu, dong socket cu (connect tu dong)
-  // va negotiate lai theo phiên hiện tai nhu menu dot-2809.
+  // va negotiate lai theo phiên hiện tại nhu menu dot-2809.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;

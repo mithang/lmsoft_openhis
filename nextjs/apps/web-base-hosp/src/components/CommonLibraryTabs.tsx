@@ -66,7 +66,7 @@ import { commonLibraryMedicineGridColumns } from '@/lib/common-library-grid-colu
  * gridList5 chỉ keyword/orgId) nên không thêm. Nhãn py Mã đầu
  * chữ theo lưới gốc gridList1/3/4 (py hidden) + form sfdl
  * SysCommonChargeCategoryForm py Ma đầu chu; kèm sweep toàn
- * web-base-hosp nhan py/staffPY Ma-van -> Ma đầu chu (gốc
+ * web-base-hosp nhận py/staffPY Ma-van -> Ma đầu chu (gốc
  * HOSP.Web Views không co Ma-van, py lưới/form đều Ma đầu chu).
  * dot-1893: tab yp thêm 2 ô keyword phụ gốc txt_keyword_yp2
  * placeholder Quy cách -> postData ypgg + txt_keyword_yp3

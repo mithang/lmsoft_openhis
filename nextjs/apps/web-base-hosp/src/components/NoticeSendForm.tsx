@@ -71,7 +71,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
 
   // dot-2821: bfcache khôi phuc trang sau khi đổi tài khoản —
   // xóa ban nháp/kết qua của phiên cu, không gửi nham nội dung
-  // người trước soan dưới danh tính phiên moi.
+  // người trước soan dưới danh tính phiên mới.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
@@ -104,7 +104,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
   async function submit() {
     if (busyRef.current) return;
     // dot-2826: validate guong spec BFF trước POST — ma/message
-    // chac chan 400 thi lỗi inline dung o + focus, 0 POST.
+    // chac chan 400 thì lỗi inline dung o + focus, 0 POST.
     const invalid = noticeSendFieldError(user, message);
     if (invalid) {
       failField(
@@ -122,7 +122,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
     setBusy(true);
     setResult(null);
     // dot-2816: timeout nhu negotiate dot-2686 — BFF/upstream
-    // treo từng giữ busy vo hạn, nút gửi khoa mai. Qua trần thi
+    // treo từng giữ busy vo hạn, nút gửi khoa mai. Qua trần thì
     // chưa ro kết qua (server co the da đẩy), bao kiểm tra
     // trước khi gửi lai de không trung thông bao.
     const abort = new AbortController();
@@ -213,7 +213,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
           <input
             id="notice-recipients"
             // dot-2826: khoa ban nháp khi đang gửi — sửa giữa
-            // chung rồi thanh công xóa message moi soan.
+            // chung rồi thanh công xóa message mới soan.
             disabled={busy}
             required
             aria-required="true"

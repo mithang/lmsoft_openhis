@@ -25,10 +25,10 @@ import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 import { mustChangeForbidden } from '@/lib/must-change-password';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 
-// dot-2810 (review146): hop tin (nội dung co the chưa thông
+// dot-2810 (review146): hộp tin (nội dung co the chưa thông
 // tin bệnh an) + connectionToken negotiate không được cache —
 // applySessionCookie chi ep no-store khi gán cookie adopt/
-// refresh (throttle co the bo qua), nên route tu đặt trên moi
+// refresh (throttle co the bo qua), nên route tu đặt trên mọi
 // response của minh kể cả lỗi.
 function noStoreJson(body: unknown, status = 200): NextResponse {
   return NextResponse.json(body, {
@@ -58,7 +58,7 @@ function noStore<T extends { headers: Headers }>(res: T): T {
  * Upstream hỏng/thiếu token -> 502, không token giả. Org lấy top-first
  * như /api/hosp/notice gửi, để khóa hub orgid|user khớp đích FindUser.
  */
-// dot-2821: rate-limit doc nhóm/hop tin theo org:user (xem
+// dot-2821: rate-limit doc nhóm/hộp tin theo org:user (xem
 // lib/notice-realtime); module-level trong process BFF.
 const readRateLimiter = createNoticeRateLimiter({
   max: NOTICE_READ_RATE_MAX,
@@ -78,9 +78,9 @@ export async function GET(req: NextRequest) {
   const operator = resolution.operator;
   try {
     // dot-2810: cung pham vi topOrganizeId nhu negotiate/send
-    // (trước đây GET uu tiên organizeId hiện tai nên nhóm/hop
+    // (trước đây GET uu tiên organizeId hiện tại nên nhóm/hộp
     // tin một co so, khoa hub/đích gửi co so khác khi top khác
-    // organize — 2 phiên không chung scope). Thiếu top thi
+    // organize — 2 phiên không chung scope). Thiếu top thì
     // sessionOrganizeId fallback organize nhu cu.
     const rawOrganizeId = sessionOrganizeId(operator);
     if (!rawOrganizeId) return applySessionCookie(req, resolution, noStore(organizeIdMissingResponse()));
@@ -106,11 +106,11 @@ export async function GET(req: NextRequest) {
         ),
       );
     }
-    // dot-2791: hop tin lọc dung người nhan session (SQL
-    // NoticeQuery không lọc Recipient) — thiếu/ma hong thi
-    // 403 fail-closed nhu negotiate POST, không tra hop tin
+    // dot-2791: hộp tin lọc dung người nhận session (SQL
+    // NoticeQuery không lọc Recipient) — thiếu/ma hong thì
+    // 403 fail-closed nhu negotiate POST, không tra hộp tin
     // của người khác hay rỗng gia.
-    // dot-2810: chi userCode la khoa hub/ma người nhan (xem GET).
+    // dot-2810: chi userCode la khoa hub/ma người nhận (xem GET).
   const rawUser = operator.userCode?.trim() || '';
     if (!rawUser) {
       return applySessionCookie(
@@ -166,8 +166,8 @@ export async function GET(req: NextRequest) {
       ok: true,
       // dot-2821: echo danh tính phiên da doc (canonical) de
       // client đối chiếu tài khoản đang hiển thị nhu menu
-      // dot-2803 — đổi tài khoản o tab khác thi hop tin phiên
-      // moi không hiện dưới header tài khoản cu.
+      // dot-2803 — đổi tài khoản o tab khác thì hộp tin phiên
+      // mới không hiện dưới header tài khoản cu.
       user,
       orgId: organizeId,
       // dot-2582: chi field hiển thị qua biên BFF (projection
@@ -214,8 +214,8 @@ export async function POST(req: NextRequest) {
   const mustChange = mustChangeForbidden(req, resolution);
   if (mustChange) return mustChange;
   const operator = resolution.operator;
-  // dot-2816: negotiate chi nhan application/json body {} —
-  // trước đây moi content-type/body đều qua (simple-request
+  // dot-2816: negotiate chi nhận application/json body {} —
+  // trước đây mọi content-type/body đều qua (simple-request
   // text/plain cross-site không preflight chi con middleware
   // CSRF chan, body khai user/orgid bi bo qua lang, body lon
   // không trần). Dong bo đường gửi dot-2686; identity chi tu
@@ -273,8 +273,8 @@ export async function POST(req: NextRequest) {
   if (!rawOrganizeId) return applySessionCookie(req, resolution, noStore(organizeIdMissingResponse()));
   // dot-2761: identity session la thanh phần khoa hub
   // orgId:usercode — chuẩn hoa NFC + fail-closed 403 khi
-  // chứa ":"/ký tự hỏng ngay tai BFF (trước đây tra ok:true
-  // nguyên van, client moi tu chối sau khi da gọi upstream;
+  // chứa ":"/ký tự hỏng ngay tại BFF (trước đây tra ok:true
+  // nguyên van, client mới tu chối sau khi da gọi upstream;
   // org/user NFD lệch khoa phiên nối/gửi da chuẩn hoa
   // dot-2755). Không fallback co so/danh tính khác.
   const organizeId = canonicalNoticeHubKeyPart(rawOrganizeId);
@@ -292,7 +292,7 @@ export async function POST(req: NextRequest) {
       ),
     );
   }
-  // dot-2810: chi userCode la khoa hub/ma người nhan (xem GET).
+  // dot-2810: chi userCode la khoa hub/ma người nhận (xem GET).
   const rawUser = operator.userCode?.trim() || '';
   if (!rawUser) {
     return applySessionCookie(
@@ -338,11 +338,11 @@ export async function POST(req: NextRequest) {
   const appId = 'newtouch.base.web';
   // dot-2833 (review150 X-16): hub ticket rang identity
   // session (lib/notice-hub-ticket). Production thiếu secret
-  // hop lệ thi 502 IDENTITY_CONFIG trước upstream — không cap
+  // hợp lệ thì 502 IDENTITY_CONFIG trước upstream — không cap
   // đường nối hub không xác thực o production (dong bo
-  // dot-2813). Ngoài production thiếu secret thi hubTicket
+  // dot-2813). Ngoài production thiếu secret thì hubTicket
   // null staged (backend chưa đặt NOTICE_HUB_TICKET_SECRET
-  // van nhan legacy + identity fail-closed).
+  // van nhận legacy + identity fail-closed).
   // dot-2897 (review159 X-04/X-09): mint TRƯỚC negotiate va
   // gửi kèm query hubticket — backend middleware verify cung
   // ticket trước khi SignalR cap connectionToken (trước đây
@@ -352,7 +352,7 @@ export async function POST(req: NextRequest) {
   // browser nối (dot-2838 mint sau chi tiết kiệm tới 10s,
   // không đáng đổi lấy negotiate không xác thực). Staged
   // thiếu secret ngoài production: hubTicket null, không gửi
-  // param, backend chưa đặt secret van nhan legacy.
+  // param, backend chưa đặt secret van nhận legacy.
   const identityConfigResponse = () =>
     applySessionCookie(
       req,

@@ -750,7 +750,7 @@ export const VisitNumBoSchema = z
     }
   });
 
-// dot-2510: action kind 'any' da đối chiếu spec đăng ký typed tai
+// dot-2510: action kind 'any' da đối chiếu spec đăng ký typed tại
 // đây (Home_GetVisitNum không nam base-actions allowlist, route
 // riêng /api/visit-num, nên không vào BASE_TYPED_ROW_SCHEMAS khoa
 // 52 action row dot-2373). callBase chọn schema nay thay

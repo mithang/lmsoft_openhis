@@ -44,8 +44,8 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
     try {
       const r = await fetch('/api/thong-bao', { signal: abort.signal });
       // dot-2826: seq kiểm trước forbidden — load cu tra 403
-      // sau khi load moi (bfcache/thu lai) da bắt đầu từng
-      // redirect /forbidden de phiên moi hop lệ.
+      // sau khi load mới (bfcache/thu lai) da bắt đầu từng
+      // redirect /forbidden de phiên mới hợp lệ.
       if (seq !== seqRef.current) return;
       // dot-2474 (A067): 403 NO_ORGANIZE terminal -> /forbidden.
       const forbidden = forbiddenRedirectPath(r.status);
@@ -54,7 +54,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
         return;
       }
       // dot-2826: trần body trước JSON.parse nhu negotiate/
-      // send dot-2816 (trần rỗng cho spec hop tin tối da o
+      // send dot-2816 (trần rỗng cho spec hộp tin tối da o
       // notice-center), không parse JSON không trần.
       const json: unknown = parseNoticeJsonText(
         await r.text().catch(() => ''),
@@ -64,8 +64,8 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
       // dot-2473: validator fail-closed thay cast trần.
       const state = r.ok ? noticeCenterState(json) : null;
       // dot-2821: echo danh tính lệch tài khoản đang hiển thị
-      // (đổi tài khoản o tab khác/thiếu echo) — không hiện hop
-      // tin phiên moi dưới header cu; reload de server render
+      // (đổi tài khoản o tab khác/thiếu echo) — không hiện hộp
+      // tin phiên mới dưới header cu; reload de server render
       // lai dung tài khoản, guard chong vong lặp trong helper.
       if (state && noticeIdentityMismatch(expectedUserCode, state.user)) {
         if (reloadForNoticeIdentityMismatch()) return;
@@ -94,8 +94,8 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
   }, [load]);
 
   // dot-2821: bfcache khôi phuc trang (back/forward) sau khi
-  // đăng xuất/đăng nhập tài khoản khác — xóa hop tin phiên cu
-  // va tai lai theo phiên hiện tai nhu menu dot-2809.
+  // đăng xuất/đăng nhập tài khoản khác — xóa hộp tin phiên cu
+  // va tải lai theo phiên hiện tại nhu menu dot-2809.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
@@ -194,7 +194,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
           ) : null}
           {inbox.length === 0 ? (
             <p className="mt-2 text-sm text-slate-600" data-testid="thong-bao-inbox-empty">
-              {/* dot-2798: rỗng co the do pham vi người nhan/
+              {/* dot-2798: rỗng co the do pham vi người nhận/
                   nhóm chưa chung minh thanh viên (dot-2791),
                   không chi do AppId — nói trung tính. */}
               Hộp tin đang trống — chưa có thông báo nào hiển thị cho tài khoản này

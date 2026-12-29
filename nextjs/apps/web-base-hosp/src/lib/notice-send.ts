@@ -56,7 +56,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   // dot-2755: segment chuẩn hoa NFC trước validate/dedupe —
   // ma đang phân ra NFD nhin nhu ma NFC nhưng FindUser khoa
   // ordinal orgId:usercode không khớp (phantom ack SUCCESS),
-  // va gửi ca hai dạng cùng một ma từng đếm 2 người nhan.
+  // va gửi ca hai dạng cùng một ma từng đếm 2 người nhận.
   // Dong bo chuẩn hoa user/orgId đường nối (notice-realtime).
   const segments = record.user.split(',').map((s) => s.trim().normalize('NFC'));
   // dot-2599 (review100 A115): trần segment THÔ trước dedupe —
@@ -108,16 +108,16 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
     return { ok: false, error: 'Thiếu người nhận hoặc nội dung thông báo' };
   }
   // dot-2681: message chi gom ký tự ẩn (ZWSP/ZWJ/hangul
-  // filler...) qua trim rồi đẩy qua hub, phía nhan sanitize
+  // filler...) qua trim rồi đẩy qua hub, phía nhận sanitize
   // thanh rỗng ma ack van bao da gửi — invalid phải
   // invalid-that. ZWJ/ZWNJ trong text that (emoji/script)
-  // van hop lệ vi con phần hiển thị.
+  // van hợp lệ vi con phần hiển thị.
   if (!stripInvisibleNoticeChars(message).trim()) {
     return { ok: false, error: 'Thiếu người nhận hoặc nội dung thông báo' };
   }
   // dot-2686: lone surrogate trong message (JSON "\ud800")
   // la ký tự hỏng — .NET/JSON upstream co the thay U+FFFD,
-  // ack so nguyên van lệch va phía nhan render hong. Ma nhan/
+  // ack so nguyên van lệch va phía nhận render hong. Ma nhận/
   // msgid da chan qua hasInvisibleNoticeChars o trên/dưới.
   if (hasLoneSurrogate(message)) {
     return { ok: false, error: 'Nội dung thông báo chứa ký tự không hợp lệ' };
@@ -125,11 +125,11 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   // dot-2703 (review129): ký tự ẩn gia mạo TRONG text that
   // (ZWSP/soft-hyphen/hangul filler/word joiner/BOM...) từng
   // qua vi chi chan message-chi-an + bidi/điều khiển; phía
-  // nhan sanitize go chung nên nội dung hiển thị lệch ack
-  // nguyên van, va probe "invalid" sanitize thanh hop lệ
+  // nhận sanitize go chung nên nội dung hiển thị lệch ack
+  // nguyên van, va probe "invalid" sanitize thanh hợp lệ
   // (bai hoc r96/r119/r122: invalid phải invalid-that sau
   // dedupe/sanitize). ZWJ/ZWNJ/variation selector trong
-  // emoji/script that van hop lệ (dot-2681).
+  // emoji/script that van hợp lệ (dot-2681).
   if (hasDeceptiveInvisibleNoticeChars(message)) {
     return { ok: false, error: 'Nội dung thông báo chứa ký tự không hợp lệ' };
   }
@@ -157,13 +157,13 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
     msgid = record.msgid.trim();
     // dot-2596: msgid là mã định danh, khoảng trắng/điều khiển
     // bên trong là lệch spec như segment người nhận ở trên.
-    // dot-2681: thêm ký tự ẩn nhu ma người nhan.
+    // dot-2681: thêm ký tự ẩn nhu ma người nhận.
     if (
       // eslint-disable-next-line no-control-regex
       /[\s\u0000-\u001f\u007f]/.test(msgid) ||
       hasInvisibleNoticeChars(msgid) ||
       // dot-2729: msgid phẩy/fullwidth/'&nbsp;' la ma không
-      // tra cứu nổi, dong bo segment người nhan o trên.
+      // tra cứu nổi, dong bo segment người nhận o trên.
       hasBadNoticeIdentityChars(msgid)
     ) {
       return { ok: false, error: 'Mã thông báo không hợp lệ' };
@@ -176,12 +176,12 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
 }
 
 /**
- * dot-2681: trần body BFF trước JSON.parse. Body hop lệ tối da
+ * dot-2681: trần body BFF trước JSON.parse. Body hợp lệ tối da
  * ~500 ma x 128 + message 8000 + msgid (kể cả escape unicode)
  * nên 256K ký tự la du; trước đây req.json() parse body không
- * trần rồi validator moi chan theo field. Route con kiểm
+ * trần rồi validator mới chan theo field. Route con kiểm
  * content-length trước khi doc; chunked không content-length
- * thi trần nay van chan parse/validator (residual: da doc vào
+ * thì trần nay van chan parse/validator (residual: da doc vào
  * RAM, cần gioi hạn o tang proxy nếu phoi public).
  */
 export const NOTICE_SEND_MAX_BODY_LENGTH = 262_144;
@@ -223,10 +223,10 @@ export function assertNoticeSendAck(ack: unknown, message: string): void {
  * dot-2473 (review59 A081): text thanh công theo ack BFF
  * {ok:true,data:{recipientCount}} (dot-2459, sau dedupe) thay
  * input tho của form. Backend SendNoticeToUser tra SUCCESS kể
- * cả khi ma không tồn tai/không co phiên kết nối (FindUser
- * không khớp thi bo qua) nên text không kháng định người nhan
- * da nhan được — chi nói da gửi tới N ma, phiên đang kết nối
- * moi nhan. Ack lệch spec -> null de form bao that bai, không
+ * cả khi ma không tồn tại/không co phiên kết nối (FindUser
+ * không khớp thì bo qua) nên text không kháng định người nhận
+ * da nhận được — chi nói da gửi tới N ma, phiên đang kết nối
+ * mới nhận. Ack lệch spec -> null de form bao that bai, không
  * thanh công gia.
  */
 export function noticeSendSuccessText(json: unknown): string | null {

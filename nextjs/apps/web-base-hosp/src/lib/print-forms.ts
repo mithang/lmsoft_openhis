@@ -358,7 +358,7 @@ export function renderPrintFormHtml(
   const printedAt = formatPrintTime(data.printedAt);
   // dot-2785 (decisions muc 7): du liệu mang dấu ZZFAKE luôn co
   // banner du co fake bi tat (không trinh bay fake nhu that);
-  // fake:true ma không dấu ZZFAKE o co so/ma người bệnh thi chan
+  // fake:true ma không dấu ZZFAKE o co so/ma người bệnh thì chan
   // (mẫu gia phải danh dấu ZZFAKE, production nhập that).
   const fakeMarked = /ZZFAKE/i.test(
     `${data.facility.name} ${data.facility.code ?? ''} ${data.patient.code}`,

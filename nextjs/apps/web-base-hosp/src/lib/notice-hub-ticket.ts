@@ -11,14 +11,14 @@ import {
 /**
  * dot-2833 (review150 X-16/A081/A114/A115): hub ticket
  * BFF->SignalR. Hub gốc không auth: ai biết URL /signalr cung
- * tu khai user/orgid mạo danh nhan thông bao người khác.
+ * tu khai user/orgid mạo danh nhận thông bao người khác.
  * BFF (da xác thực session) mint ticket HMAC-SHA256 ngan hạn
  * rang orgId+user+appId+exp+nonce bằng BFF_SESSION_SECRET
  * (identitySigningSecret: chi secret tường minh >=32, không
  * mặc định dev), domain separation riêng. Backend NoticeHub
  * verify cung canonical khi env NOTICE_HUB_TICKET_SECRET đặt
  * cung gia tri secret (parent đặt env 2 phía khi deploy;
- * chưa đặt thi staged legacy + identity fail-closed o hub).
+ * chưa đặt thì staged legacy + identity fail-closed o hub).
  * Ticket lộ cho chính browser của người dung, TTL 120s, chi
  * dung được cho dung identity da ký — replay trong TTL chi
  * nối lại dung phiên của chính ho (trần connection/user o
@@ -61,7 +61,7 @@ function signTicket(
 }
 
 /**
- * Mint ticket; null khi chưa cấu hình secret hop lệ (caller
+ * Mint ticket; null khi chưa cấu hình secret hợp lệ (caller
  * quyết staged hay fail-closed production) hoặc identity hong
  * (không ký danh tính không canonical: org/user qua
  * canonicalNoticeHubKeyPart, appId cung chuẩn khoa hub).
@@ -84,9 +84,9 @@ export function mintNoticeHubTicket(
 }
 
 /**
- * Verify ticket (hop dong cho backend/test 2 phiên): định
+ * Verify ticket (hợp dong cho backend/test 2 phiên): định
  * dạng, hạn (không qua TTL + lệch dong ho 30s o exp tương
- * lai xa), chữ ký timing-safe dung identity. Moi sai lệch
+ * lai xa), chữ ký timing-safe dung identity. Mới sai lệch
  * fail-closed false, không fallback identity khác.
  */
 export function verifyNoticeHubTicket(
@@ -94,8 +94,8 @@ export function verifyNoticeHubTicket(
   identity: NoticeHubTicketIdentity,
   nowMs: number = Date.now(),
 ): boolean {
-  // dot-2890: verify chap nhan secret hiện tai + PREVIOUS hop lệ
-  // trong cửa sổ rotation (mint van chi ký hiện tai); PREVIOUS
+  // dot-2890: verify chap nhận secret hiện tại + PREVIOUS hợp lệ
+  // trong cửa sổ rotation (mint van chi ký hiện tại); PREVIOUS
   // hong la lỗi cấu hình fail-closed.
   const secrets = identityVerificationSecrets();
   if (!secrets || !Number.isFinite(nowMs)) return false;

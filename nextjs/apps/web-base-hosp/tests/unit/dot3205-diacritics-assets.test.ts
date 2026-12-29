@@ -317,7 +317,7 @@ describe('dot3205 diacritics lớp mới rieng/luu/luoi/choi/sot/het/bam/thong/r
     expect(commentCorpus).toContain('gắn với o');
     expect(commentCorpus).not.toContain('gán nhất');
     expect(commentCorpus).not.toContain('gần quyền');
-    expect(commentCorpus).toContain('tồn tai');
+    expect(commentCorpus).toContain('tồn tại');
     expect(commentCorpus).toContain('tốn RAM');
     expect(commentCorpus).not.toContain('tồn RAM');
     expect(commentCorpus).not.toContain('tốn tai');

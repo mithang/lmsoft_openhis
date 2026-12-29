@@ -51,7 +51,7 @@ export function filterOrgs(orgs: Org[], keyword: string): Org[] {
 /**
  * dot-2132 (partial-fix86): chốt danh sach co so phía client — BFF
  * GET /api/co-so tra catalogOk {ok:true,data:normalizeOrg[]}.
- * dot-2473 (review59 A083) siet fail-closed: spec BFF moi dong
+ * dot-2473 (review59 A083) siet fail-closed: spec BFF mỗi dong
  * dung {organizeId:string,name:string} ('' khi upstream
  * null/thiếu, giữ dong '(chưa đặt tên)'); SysOrgIndexVo gốc
  * {string? OrganizeId, string? Name} da qua SysOrgSchema +

@@ -20,7 +20,7 @@ import {
  *   (dot-2791: Data={} cu làm ksrq/jsrq null, SQL so sanh NULL
  *   -> rỗng vinh viễn). Vendor lọc org + AppId request
  *   ("His.NextJS") + cửa sổ ngay, không lọc Recipient/NoticeStu
- *   -> BFF lọc dung người nhan + da gửi/da doc + nhóm hiệu lực.
+ *   -> BFF lọc dung người nhận + da gửi/da doc + nhóm hiệu lực.
  * Field theo VO vendor (chỉ đọc): MsgNoticeGroupVO / MsgNoticeQueueQueryRspoVO.
  * Không hiện DefaultContent (template placeholder {0}…) như nội dung thật.
  */
@@ -34,7 +34,7 @@ import {
 // payload. Nay tách optDisplayStr/optIdentityStr: chi chuỗi
 // that trong trần (ma 256, tên/tieu de 2000, mô tả/nội dung
 // 20000 — dong bo NOTICE_CENTER_MAX_* phía client), trang
-// ASCII/rỗng/null hop lệ, lệch spec -> null nhu sai kiểu
+// ASCII/rỗng/null hợp lệ, lệch spec -> null nhu sai kiểu
 // khác (dot-2075); so/bool/object -> null.
 const NOTICE_MAX_ID_LENGTH = 256;
 const NOTICE_MAX_NAME_LENGTH = 2000;
@@ -130,14 +130,14 @@ const optIdentityStr = z
 const reqIdentityStr = z
   .string()
   .refine(isStrictIdentity, 'định danh bắt buộc phải strict nguyên văn');
-// dot-2729: Recipient o MsgNoticeQueue la DANH SACH ma nhan
+// dot-2729: Recipient o MsgNoticeQueue la DANH SACH ma nhận
 // csv (fixture dot-2582 '000001,000002') nên phẩy ASCII la
 // dấu tách that, không chan nhu ma don; từng segment phải
 // strict (segment rỗng/fullwidth/hong/'&nbsp;' fail-closed),
 // tổng van trần 256 nhu reqIdentityStr trước đây.
 // dot-2791: entity ghi Recipient danh sach ma, dài hon 1000
-// moi tách nhiều lan gửi — trần tổng 256 cu làm dong that
-// nhiều người nhan 502 ca hop tin. Trần 4096 van chan flood.
+// mới tách nhiều lan gửi — trần tổng 256 cu làm dong that
+// nhiều người nhận 502 ca hộp tin. Trần 4096 van chan flood.
 const NOTICE_MAX_RECIPIENT_LENGTH = 4096;
 const reqRecipientStr = z.string().refine(
   (v) =>
@@ -156,9 +156,9 @@ const reqDisplayStr = (maxLength: number) =>
         // dot-2826: dong bo optDisplayStr/client center —
         // trước đây hasInvisibleNoticeChars chan ca ZWJ/ZWNJ/
         // variation selector/soft-hyphen trong text that nên
-        // 1 GroupName emoji ghep/script làm 502 ca hop tin,
+        // 1 GroupName emoji ghep/script làm 502 ca hộp tin,
         // trong khi Title/Content tùy chọn va đường gửi
-        // (dot-2681/2703) chap nhan. Chi chan điều khiển/bidi
+        // (dot-2681/2703) chap nhận. Chi chan điều khiển/bidi
         // gia mạo, lone surrogate va chuỗi chi gom ký tự ẩn.
         !DANGEROUS_DISPLAY_CHARS.test(v) &&
         !hasLoneSurrogate(v) &&
@@ -192,7 +192,7 @@ const reqDateTime = z.string().refine((v) => {
   }
   // dot-2686: Date.UTC map nam 0-99 thanh 1900-1999 nên
   // 0001-01-01 (DateTime min .NET) bi loại oan; nam 0000
-  // không tồn tai trong DateTime .NET.
+  // không tồn tại trong DateTime .NET.
   if (y < 1) return false;
   const date = new Date(Date.UTC(2000, mo - 1, d));
   date.setUTCFullYear(y);
@@ -221,8 +221,8 @@ const looseStr = z
 
 // dot-2787 (review142, X-22/X-23): mien enum BaseEnum gốc —
 // GroupYwlxEnum 0/1/2, MsgNoticeRangeEnum 0/1/2/10/20/21/30/31,
-// NoticeStuEnum 0/1/2/9. reqInt trước đây nhan 999/-5 thanh
-// nhóm/hop tin binh thường gia (nhu zt='2' trước dot-2777).
+// NoticeStuEnum 0/1/2/9. reqInt trước đây nhận 999/-5 thanh
+// nhóm/hộp tin binh thường gia (nhu zt='2' trước dot-2777).
 const reqEnumInt = (values: readonly number[]) =>
   reqInt.refine((v) => values.includes(v), 'giá trị enum ngoài miền gốc');
 // dot-2787 (X-23 audit): MsgNoticeGroupVO/MsgNoticeQueue-
@@ -230,9 +230,9 @@ const reqEnumInt = (values: readonly number[]) =>
 // LastModifierCode StringLength(50) nullable, LastModifyTime
 // DateTime? nullable) nhưng schema cu strip lang ca ba —
 // audit object/so/vượt 50/ký tự ẩn, LastModifyTime rác đều
-// qua BFF 200. Vắng/null giữ hop lệ (NoticeQuery SQL không
+// qua BFF 200. Vắng/null giữ hợp lệ (NoticeQuery SQL không
 // select audit; seed legacy CreatorCode co the null, bắt
-// buộc se 502 oan ca trang), audit CO MẶT thi dung spec
+// buộc se 502 oan ca trang), audit CO MẶT thì dung spec
 // fail-closed; trang ASCII <=50 la legacy rỗng. Audit van
 // không ra client (projection dot-2582 chi field hiển thị).
 // Kiểm xong cắt bo (transform undefined) giữ khoa dot-2582:
@@ -256,10 +256,10 @@ const optAuditTime = z
   .optional()
   .transform((): undefined => undefined);
 // dot-2791 (X-22/X-23): field VO/SQL select nhưng không hiển
-// thi (DefaultContent template {0}, ContentData/OpenPathPara
+// thì (DefaultContent template {0}, ContentData/OpenPathPara
 // chứa tham so bệnh an zyh=..., ExecCron) trước đây strip lang
 // không kiểm: object/so/chuỗi không trần/ký tự ẩn đều qua BFF.
-// Vắng/null hop lệ (SQL/VO nullable), co mặt thi dung spec
+// Vắng/null hợp lệ (SQL/VO nullable), co mặt thì dung spec
 // optDisplay/optIdentity rồi cắt bo nhu audit dot-2787 —
 // không o lai dong server/client (khoa dot-2582).
 // Không dung optDisplayStr/optIdentityStr o đây: hai ham do
@@ -343,8 +343,8 @@ export const NoticeItemSchema = z
     SendFrom: reqIdentityStr,
     SendFromName: optDisplayStr(NOTICE_MAX_NAME_LENGTH),
     // dot-2798: MsgNoticeQueueEntity ghi RecipientType=
-    // usergroup (2) thi Recipient rỗng — bắt strict không
-    // rỗng làm 1 dong nhóm người dung that 502 ca hop tin
+    // usergroup (2) thì Recipient rỗng — bắt strict không
+    // rỗng làm 1 dong nhóm người dung that 502 ca hộp tin
     // du normalize se an dong do. Rỗng/null chuẩn hoa ''
     // rồi superRefine dưới đây chi cho qua khi type=2;
     // type user/vắng mặt ma rỗng van fail-closed.
@@ -359,7 +359,7 @@ export const NoticeItemSchema = z
     // RecipientType — kiểm spec fail-closed; chi
     // NoticeRange/RecipientType/NoticeGroupId (dot-2798) o
     // lai dong server de lọc pham vi/nhóm, con lai cắt.
-    // Vắng mặt hop lệ (fixture/vendor cu không select).
+    // Vắng mặt hợp lệ (fixture/vendor cu không select).
     GroupDesc: optStrippedDisplay(NOTICE_MAX_CONTENT_LENGTH),
     ContentData: optStrippedDisplay(NOTICE_MAX_CONTENT_LENGTH),
     OpenPath: optStrippedDisplay(NOTICE_MAX_NAME_LENGTH),
@@ -374,7 +374,7 @@ export const NoticeItemSchema = z
     AppName: optDisplayStr(NOTICE_MAX_NAME_LENGTH),
     CreateTime: reqDateTime,
     // dot-2787: audit IEntity nhu nhóm — SQL không select
-    // nên vắng/null hop lệ, co mặt rác thi fail-closed.
+    // nên vắng/null hợp lệ, co mặt rác thì fail-closed.
     CreatorCode: optAuditCode,
     LastModifyTime: optAuditTime,
     LastModifierCode: optAuditCode,
@@ -384,7 +384,7 @@ export const NoticeItemSchema = z
   // ngoài spec (DefaultContentData/OpenPathPara/ContentData/
   // audit CreatorCode...) không được ra khỏi BFF.
   .strip()
-  // dot-2798: Recipient rỗng chi hop lệ o dong nhóm người
+  // dot-2798: Recipient rỗng chi hợp lệ o dong nhóm người
   // dung (RecipientType=2, entity ghi trường rỗng); dong
   // user/vắng type ma rỗng la du liệu hong fail-closed.
   .superRefine((row, ctx) => {
@@ -399,13 +399,13 @@ export const NoticeItemSchema = z
 export type NoticeItem = z.infer<typeof NoticeItemSchema>;
 
 /**
- * dot-2458 (review54 Home A081): chuẩn hoa người nhan thông bao đẩy
+ * dot-2458 (review54 Home A081): chuẩn hoa người nhận thông bao đẩy
  * theo NoticeModel gốc — backend NoticeController.SendNoticeToUser
  * tách req.user bằng Split(',') rồi FindUser(orgid, u) khớp nguyên
  * van từng segment, không tìm thay ai van tra SUCCESS. Trước đây
  * BFF chi trim ca chuỗi: " , ,", "000000,,0376" (segment rỗng) va
  * "000000, 0376" (segment dính khoảng trang) đều qua, backend gửi
- * cho 0 người ma UI bao "da gửi" gia. Nay: phải la chuỗi, moi
+ * cho 0 người ma UI bao "da gửi" gia. Nay: phải la chuỗi, mỗi
  * segment trim xong không rỗng, bo trung giữ thu tu, nối lại bằng
  * dấu phẩy; sai -> null de route tra 400, không gọi upstream.
  */
@@ -502,7 +502,7 @@ export const NOTICE_INBOX_DISPLAY_LIMIT = 500;
 
 /**
  * Nhóm thông báo: mọi dòng phải có GroupTag+GroupName theo spec, giữ nguyên văn.
- * dot-2777 (review141 A081): chi nhóm zt='1' moi con hiệu lực
+ * dot-2777 (review141 A081): chi nhóm zt='1' mới con hiệu lực
  * (IEntity.NewEntity zt='1', ModifiedEntity(isDel) zt='0',
  * StringLength(1); NoticeQuery SQL lọc a.ZT='1', AddNotice tu
  * chối group zt != '1'). GetNoticeGroup vendor chi lắp where
@@ -544,8 +544,8 @@ export function normalizeNoticeGroups(
   }
   // dot-2798: AddNoticeGroup chan trung GroupTag zt='1'
   // cung co so — trung tag hiệu lực la du liệu hong, lọc
-  // hop tin/client theo tag se mơ hồ giữa hai nhóm. Tag
-  // trung với nhóm da xóa mem (zt='0') la tai dung hop lệ.
+  // hộp tin/client theo tag se mơ hồ giữa hai nhóm. Tag
+  // trung với nhóm da xóa mem (zt='0') la tái dung hợp lệ.
   const seenActiveTags = new Set<string>();
   for (const r of list) {
     if (r.zt !== '1') continue;
@@ -565,9 +565,9 @@ export function normalizeNoticeItems(
   const list = requireNoticeRows(rows, 'hộp tin thông báo');
   for (const r of list) requireNoticeGroupIdentity(r, 'hộp tin thông báo');
   // dot-2826 (A081): SQL NoticeQuery lọc a.ZT='1' nhưng không
-  // select a.zt — vắng/null zt la dong song hop lệ; vendor cu/
+  // select a.zt — vắng/null zt la dong song hợp lệ; vendor cu/
   // lỗi tra zt da xóa mem ('0'/0/false) từng hiện nhu tin song
-  // (nhóm zt='0' da lọc dot-2777, dong hop tin con sót). An
+  // (nhóm zt='0' da lọc dot-2777, dong hộp tin con sót). An
   // dong da xóa, zt ngoài mien 0/1 la du liệu hong throw nhu
   // nhóm, không hiện gia. Ap dung ca đường không scope.
   const active = list.filter((r) => {
@@ -581,21 +581,21 @@ export function normalizeNoticeItems(
   // dot-2791 (A081/A114, least-privilege decisions-vn-group34):
   // SQL NoticeQuery không lọc Recipient/NoticeStu — chi lọc
   // org/AppId/cửa sổ ngay. Mở cửa sổ ngay (getNoticeInbox)
-  // ma tra nguyên danh sach thi moi user doc thông bao của
+  // ma tra nguyên danh sach thì mỗi user doc thông bao của
   // người khác (Content mẫu MRQC chứa thông tin bệnh an) +
   // tin chưa gửi. Lọc o BFF: chi NoticeStu da gửi/da doc
   // (1/2), RecipientType user (2 = nhóm người dung, session
   // không co ma nhóm de chung minh thanh viên -> an, residual
-  // ghi report), va dung ma người nhan segment csv nguyên van
+  // ghi report), va dung ma người nhận segment csv nguyên van
   // NFC hoặc NoticeRange toàn viện (1).
   // Pham vi khoa/khu/nhóm (10/20/21/30/31) không suy doan
-  // thanh viên tu session -> chi qua khi dung ma người nhan.
+  // thanh viên tu session -> chi qua khi dung ma người nhận.
   // dot-2804 (review145): bo bypass NoticeRange=0 dot-2791 —
   // MsgNoticeRangeEnum.None=0 la pham vi nhóm mặc định/không
   // gioi hạn (AddNotice copy tu nhóm), không phải phat cho
-  // moi người; Recipient [Required] ghi ro ma nhan nên tin
-  // range0 của người khác từng lộ sang hop tin moi user.
-  // Chi Org=1 ("Toan vien") moi bypass Recipient.
+  // mỗi người; Recipient [Required] ghi ro ma nhận nên tin
+  // range0 của người khác từng lộ sang hộp tin mỗi user.
+  // Chi Org=1 ("Toan vien") mới bypass Recipient.
   const user = userCode.normalize('NFC');
   if (!isStrictIdentity(user) || user.includes(':')) {
     throw new Error('Mã người dùng phiên không hợp lệ cho hộp tin thông báo');
@@ -632,11 +632,11 @@ export function normalizeNoticeItems(
 /**
  * dot-2791: SQL NoticeQuery join nhóm nhưng không select/lọc
  * b.zt — tin của nhóm da xóa mem (zt='0', dot-2777) van hiện
- * trong hop tin du nhóm không con hiệu lực/AddNotice tu chối.
+ * trong hộp tin du nhóm không con hiệu lực/AddNotice tu chối.
  * Đối chiếu GroupTag với nhóm zt='1' da lọc o BFF; nhóm không
- * con hiệu lực thi tin an (không phải lỗi upstream -> không
+ * con hiệu lực thì tin an (không phải lỗi upstream -> không
  * 502 ca trang). Route ap dung trước summarize/projection.
- * dot-2798: đối chiếu NoticeGroupId khi co (tag tai dung).
+ * dot-2798: đối chiếu NoticeGroupId khi co (tag tái dung).
  */
 export function filterNoticeInboxToActiveGroups(
   inbox: NoticeItem[],
@@ -645,15 +645,15 @@ export function filterNoticeInboxToActiveGroups(
   const activeTags = new Set(groups.map((g) => g.GroupTag));
   const tagById = new Map(groups.map((g) => [g.Id, g.GroupTag]));
   return inbox.filter((r) => {
-    // dot-2798: co NoticeGroupId thi đối chiếu Id nhóm hiệu
+    // dot-2798: co NoticeGroupId thì đối chiếu Id nhóm hiệu
     // lực + tag của chính nhóm do (SQL join b.Id=
-    // a.NoticeGroupId, select b.GroupTag) — tag bi tai dung
+    // a.NoticeGroupId, select b.GroupTag) — tag bi tái dung
     // sau khi nhóm cu xóa mem không kéo tin cu hiện lai.
     // dot-2804: chi VẮNG mặt (undefined, vendor cu không
-    // select) moi fallback GroupTag; co mặt nhưng null/trang
+    // select) mới fallback GroupTag; co mặt nhưng null/trang
     // la dong không join được b.Id nào (NoticeGroupId
     // [Required] o entity) — fallback tag kéo tin nhóm da
-    // xóa/tai dung tag hiện lai, nên an fail-closed.
+    // xóa/tái dung tag hiện lai, nên an fail-closed.
     if (r.NoticeGroupId === undefined) {
       return activeTags.has(r.GroupTag);
     }
@@ -694,10 +694,10 @@ export function summarizeNotice(
  * Schema van validate đầy du field [Required] o server, nhưng
  * response BFF trước đây tra nguyên dong: OrganizeId/Id/zt/
  * GroupYwlx/NoticeRange (nhóm) va Recipient/RecipientName/
- * NoticeStu/AppId/AppName/NoticeId (hop tin) đều ra client du
+ * NoticeStu/AppId/AppName/NoticeId (hộp tin) đều ra client du
  * UI chi hiện GroupTag/GroupName/GroupDesc/DefaultTitle/AppId
  * va Title/Content/GroupName/SendFrom(Name)/CreateTime. Nay chi
- * field hiển thị moi qua biên BFF; summarizeNotice van tính trên
+ * field hiển thị mới qua biên BFF; summarizeNotice van tính trên
  * dong đầy du o server trước khi project.
  */
 export interface NoticeGroupForClient {
@@ -788,7 +788,7 @@ export async function getNoticeGroups(organizeId: string): Promise<NoticeGroup[]
  * dot-2791: cửa sổ ngay NoticeQuery. SQL vendor lọc
  * a.CreateTime>=@ksrq AND <=@jsrq (MsgQueueDmnService), caller
  * gốc MRQC gửi ksrq/jsrq tu form; BFF cu gửi Data={} nên hai
- * tham so null -> so sanh với NULL không bao giờ dung -> hop
+ * tham so null -> so sanh với NULL không bao giờ dung -> hộp
  * tin rỗng vinh viễn kể cả khi AppId khớp (residual A081 ghi
  * nham chi do AppId MRQC/His.NextJS). Nay gửi cửa sổ rỗng
  * 2000 -> ngay mai (lệch dong ho vendor/BFF) + Recipient ma
