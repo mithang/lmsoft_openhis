@@ -16,7 +16,7 @@ import { mustChangeForbidden } from '@/lib/must-change-password';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 
-// dot-2816: ack/loi gui không cache (dong bo thong-bao
+// dot-2816: ack/loi gửi không cache (dong bo thong-bao
 // dot-2810); applySessionCookie chi ep no-store khi gán cookie.
 function noStoreJson(body: unknown, status = 200): NextResponse {
   return NextResponse.json(body, {
@@ -25,7 +25,7 @@ function noStoreJson(body: unknown, status = 200): NextResponse {
   });
 }
 
-// dot-2816: rate-limit gui theo org:nguoi-gui (xem
+// dot-2816: rate-limit gửi theo org:nguoi-gui (xem
 // lib/notice-realtime); module-level trong process BFF.
 const sendRateLimiter = createNoticeRateLimiter({
   max: NOTICE_SEND_RATE_MAX,
@@ -88,7 +88,7 @@ export async function POST(req: NextRequest) {
   const mustChange = mustChangeForbidden(req, resolution);
   if (mustChange) return mustChange;
   const operator = resolution.operator;
-  // dot-2686: chi nhan application/json (form luôn gui) —
+  // dot-2686: chi nhan application/json (form luôn gửi) —
   // body JSON kèm content-type text/plain la simple request
   // cross-site không preflight, không phải đường chính thức.
   const contentType = (req.headers.get('content-type') ?? '')
@@ -135,10 +135,10 @@ export async function POST(req: NextRequest) {
       return applySessionCookie(req, resolution, missing);
     }
     // dot-2761: org session la nua khoa hub orgId:usercode
-    // cua FindUser — chuẩn hoa NFC khop phiên noi dot-2755
+    // cua FindUser — chuẩn hoa NFC khớp phiên noi dot-2755
     // (org NFD từng la phantom ack SUCCESS), fail-closed
     // 403 khi chua ":"/ky tu hong (trung khoa cap danh tính
-    // khác/gui nham co so), không fallback co so khác.
+    // khác/gửi nham co so), không fallback co so khác.
     const orgId = canonicalNoticeHubKeyPart(rawOrgId);
     if (!orgId) {
       return applySessionCookie(
@@ -154,10 +154,10 @@ export async function POST(req: NextRequest) {
         ),
       );
     }
-    // dot-2816: người gui phải co danh tính userCode chuẩn
+    // dot-2816: người gửi phải co danh tính userCode chuẩn
     // nhu đường doc/negotiate (dot-2810) — trước đây thiếu/
-    // hong userCode van gui bằng token dịch vu, không truy vet
-    // được người gui va không rate-limit theo người gui được.
+    // hong userCode van gửi bằng token dịch vu, không truy vet
+    // được người gửi va không rate-limit theo người gửi được.
     // Không fallback userId (hai field khác nhau).
     const rawSender = operator.userCode?.trim() || '';
     if (!rawSender) {
@@ -209,7 +209,7 @@ export async function POST(req: NextRequest) {
     });
     return applySessionCookie(req, resolution, noStoreJson({
       ok: true,
-      // dot-2821: echo người gui canonical de client doi chiếu
+      // dot-2821: echo người gửi canonical de client doi chiếu
       // tai khoản dang hiển thi — doi tai khoản o tab khác thi
       // ack không gán cho tai khoản cu trên trang.
       data: { recipientCount: parsed.recipients.length, sender },

@@ -85,14 +85,14 @@ export function noticeSendSuccessText(recipientCount: number): string {
 
 /**
  * dot-2816 (review147 X-16): tran doc response BFF phía client
- * trước JSON.parse cho negotiate/ack gui (spec nho: negotiate
+ * trước JSON.parse cho negotiate/ack gửi (spec nho: negotiate
  * hubUrl<=2048 + token<=4096 + identity<=256x3, ack chi
  * recipientCount/loi generic) — trước đây r.json() parse không
  * tran rồi validator moi kiểm field. Hop tin NoticeCenter
  * không ap tran nay: 500 dong x noi dung 20000 ky tu la hop lệ
  * theo spec BFF, tran nho se cắt oan du liệu that.
  * Timeout fetch center/send dong bo negotiate dot-2686 (15s):
- * trước đây BFF/upstream treo giu loading/busy vo hạn, không
+ * trước đây BFF/upstream treo giữ loading/busy vo hạn, không
  * co nút thu lai (nút chi hiện o trang thai loi).
  */
 export const NOTICE_CLIENT_TIMEOUT_MS = 15_000;
@@ -116,10 +116,10 @@ export function parseNoticeJsonText(text: unknown, maxLength: number): unknown {
 }
 
 /**
- * dot-2816: text loi gui thông bao — trước đây NoticeSendForm
+ * dot-2816: text loi gửi thông bao — trước đây NoticeSendForm
  * render detail/error nguyên van không tran/bidi/điều khiển
  * (đường realtime dot-2681 va center dot-2798 da sanitize,
- * form gui con sót). Sanitize + cắt 500 nhu loi hub; sai
+ * form gửi con sót). Sanitize + cắt 500 nhu loi hub; sai
  * kiểu/trang thi thông bao chung theo HTTP status, không echo
  * payload la.
  */
@@ -142,7 +142,7 @@ export function noticeSendErrorText(json: unknown, status: number): string {
  * khoản trang dang hiển thi (server render) nhu menu dot-2803.
  * Doi tai khoản o tab khác thi phiên cookie da la người moi:
  * hop tin/socket/ack cua người moi không được hiện dưới header
- * người cu. Expected rong (trang render không co userCode) thi
+ * người cu. Expected rỗng (trang render không co userCode) thi
  * không kiểm được — BFF se 403 NO_USER trước khi echo; actual
  * thiếu/sai kiểu khi expected co gia tri la lệch fail-closed.
  * So sanh trim + NFC de cung một ma khác dang chuẩn hoa không
@@ -182,7 +182,7 @@ export function reloadForNoticeIdentityMismatch(): boolean {
 }
 
 /**
- * dot-2821: sender echo trong ack gui — phải la danh tính
+ * dot-2821: sender echo trong ack gửi — phải la danh tính
  * canonical nguyên van nhu BFF cap (dot-2816/2821); thiếu/sai
  * kiểu/chua ':'/trang la ack lệch spec, không gán thanh công
  * cho tai khoản dang hiển thi.
@@ -200,11 +200,11 @@ export function noticeSendAckSender(json: unknown): string | null {
 }
 
 /**
- * dot-2826 (review149 A115): validate form gui phía client
+ * dot-2826 (review149 A115): validate form gửi phía client
  * guong dung spec BFF parseNoticeSendBody (lib/notice-send,
  * không import de tranh kéo zod vào bundle nhu tran 500
  * dot-2514) — trước đây form chi kiểm trang nen ma nhan chua
- * ':'/ky tu an/segment rong/trên 500, message chi ky tu an/
+ * ':'/ky tu an/segment rỗng/trên 500, message chi ky tu an/
  * deceptive/điều khiển đều POST chac chan 400 rồi bao loi
  * chung o banner thay loi inline canh o + focus (GOV.UK/NHS
  * dot-2623), va probe invalid không invalid-that o client.

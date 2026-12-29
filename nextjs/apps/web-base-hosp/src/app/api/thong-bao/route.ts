@@ -29,7 +29,7 @@ import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 // tin bệnh an) + connectionToken negotiate không được cache —
 // applySessionCookie chi ep no-store khi gán cookie adopt/
 // refresh (throttle co the bo qua), nen route tu đặt trên moi
-// response cua minh ke ca loi.
+// response cua minh kể cả loi.
 function noStoreJson(body: unknown, status = 200): NextResponse {
   return NextResponse.json(body, {
     status,
@@ -79,16 +79,16 @@ export async function GET(req: NextRequest) {
   try {
     // dot-2810: cung pham vi topOrganizeId nhu negotiate/send
     // (trước đây GET uu tiên organizeId hiện tai nen nhom/hop
-    // tin một co so, khoa hub/đích gui co so khác khi top khác
+    // tin một co so, khoa hub/đích gửi co so khác khi top khác
     // organize — 2 phiên không chung scope). Thiếu top thi
     // sessionOrganizeId fallback organize nhu cu.
     const rawOrganizeId = sessionOrganizeId(operator);
     if (!rawOrganizeId) return applySessionCookie(req, resolution, noStore(organizeIdMissingResponse()));
     // dot-2804 (review145): org đường doc cung canonical nhu
-    // negotiate/send (dot-2761) — trước đây GET giu nguyên van
+    // negotiate/send (dot-2761) — trước đây GET giữ nguyên van
     // nen org NFD lệch OrganizeId NFC cua dong nhom (502 ca
     // trang) va org chua ":"/ky tu hong van gọi upstream với
-    // danh tính không khop khoa hub orgId:usercode. Fail-
+    // danh tính không khớp khoa hub orgId:usercode. Fail-
     // closed 403 INVALID_ORGANIZE nhu POST, không fallback
     // co so khác.
     const organizeId = canonicalNoticeHubKeyPart(rawOrganizeId);
@@ -109,7 +109,7 @@ export async function GET(req: NextRequest) {
     // dot-2791: hop tin lọc dung người nhan session (SQL
     // NoticeQuery không lọc Recipient) — thiếu/ma hong thi
     // 403 fail-closed nhu negotiate POST, không tra hop tin
-    // cua người khác hay rong gia.
+    // cua người khác hay rỗng gia.
     // dot-2810: chi userCode la khoa hub/ma người nhan (xem GET).
   const rawUser = operator.userCode?.trim() || '';
     if (!rawUser) {
@@ -218,7 +218,7 @@ export async function POST(req: NextRequest) {
   // trước đây moi content-type/body đều qua (simple-request
   // text/plain cross-site không preflight chi con middleware
   // CSRF chan, body khai user/orgid bi bo qua lang, body lon
-  // không tran). Dong bo đường gui dot-2686; identity chi tu
+  // không tran). Dong bo đường gửi dot-2686; identity chi tu
   // session nen field nào trong body cung la lệch spec.
   const contentType = (req.headers.get('content-type') ?? '')
     .split(';', 1)[0]
@@ -275,7 +275,7 @@ export async function POST(req: NextRequest) {
   // orgId:usercode — chuẩn hoa NFC + fail-closed 403 khi
   // chua ":"/ky tu hong ngay tai BFF (trước đây tra ok:true
   // nguyên van, client moi tu chối sau khi da gọi upstream;
-  // org/user NFD lệch khoa phiên noi/gui da chuẩn hoa
+  // org/user NFD lệch khoa phiên noi/gửi da chuẩn hoa
   // dot-2755). Không fallback co so/danh tính khác.
   const organizeId = canonicalNoticeHubKeyPart(rawOrganizeId);
   if (!organizeId) {
@@ -344,14 +344,14 @@ export async function POST(req: NextRequest) {
   // null staged (backend chua đặt NOTICE_HUB_TICKET_SECRET
   // van nhan legacy + identity fail-closed).
   // dot-2897 (review159 X-04/X-09): mint TRƯỚC negotiate va
-  // gui kèm query hubticket — backend middleware verify cung
+  // gửi kèm query hubticket — backend middleware verify cung
   // ticket trước khi SignalR cap connectionToken (trước đây
   // negotiate unsigned, ai biết identity cung xin được token
   // du không noi hub được). Ticket dung lai cho WebSocket:
   // TTL 120s, negotiate tran 10s nen con >=110s tuổi khi
   // browser noi (dot-2838 mint sau chi tiết kiệm tới 10s,
   // không dang doi lấy negotiate không xác thực). Staged
-  // thiếu secret ngoài production: hubTicket null, không gui
+  // thiếu secret ngoài production: hubTicket null, không gửi
   // param, backend chua đặt secret van nhan legacy.
   const identityConfigResponse = () =>
     applySessionCookie(

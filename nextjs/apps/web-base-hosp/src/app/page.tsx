@@ -111,7 +111,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       : drugs
     : null;
   const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
-  // dot-2510: page vượt tổng trang trước đây slice rong + hiện
+  // dot-2510: page vượt tổng trang trước đây slice rỗng + hiện
   // "Trang 999/1" va emptyTitle gia du du liệu that co; kep về
   // trang cuối that (link trước/sau + nhan trang theo effectivePage).
   const effectivePage = Math.min(page, totalPages);
@@ -218,7 +218,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           hẳn o trang chu Next. Đích goc la trang ghi no/hoan phi
           (OutpatientAccounting/OutpatientRefund/BookkeepInHos/
           InpatientRefund) chua co trang tương ung trong cổng Base
-          HOSP Next — hiện the + ghi ro chua mo, KHÔNG link/nút gia. */}
+          HOSP Next — hiện the + ghi ro chua mở, KHÔNG link/nút gia. */}
       <section aria-label="Menu nhanh" className="his-surface mt-6" data-testid="home-quick-menu">
         <h2 className="text-lg font-bold tracking-tight text-slate-900">Menu nhanh</h2>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -256,7 +256,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
       {/* dot-2920 (review163 slice1 X-21): 25 link inline cao ~20px
           r162 (17 nhom + 7 inline + phân trang) -> min-h-[44px]
-          flex/inline-flex items-center, giu href/nhan/gach chan;
+          flex/inline-flex items-center, giữ href/nhan/gach chan;
           khoa tests/unit/dot2920-...-home-44px.test.ts. */}
       <section aria-label="Luồng quản trị" className="his-surface mt-6">
         <h2 className="text-lg font-bold tracking-tight text-slate-900">Luồng quản trị bệnh viện</h2>
