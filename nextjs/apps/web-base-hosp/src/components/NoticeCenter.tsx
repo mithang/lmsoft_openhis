@@ -72,7 +72,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
         setError('Phiên đăng nhập đã thay đổi, vui lòng tải lại trang');
         setRes(null);
       } else if (!state) {
-        // dot-2798: sanitize + cắt trần text loi BFF nhu
+        // dot-2798: sanitize + cắt trần text lỗi BFF nhu
         // đường realtime, không render nguyên van.
         setError(noticeCenterErrorText(json));
         setRes(null);
@@ -195,7 +195,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
           {inbox.length === 0 ? (
             <p className="mt-2 text-sm text-slate-600" data-testid="thong-bao-inbox-empty">
               {/* dot-2798: rỗng co the do pham vi người nhan/
-                  nhom chua chung minh thanh viên (dot-2791),
+                  nhóm chua chung minh thanh viên (dot-2791),
                   không chi do AppId — noi trung tính. */}
               Hộp tin đang trống — chưa có thông báo nào hiển thị cho tài khoản này
               {res?.groupAppIds?.length

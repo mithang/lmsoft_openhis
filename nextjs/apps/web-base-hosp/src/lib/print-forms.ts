@@ -16,7 +16,7 @@
  *
  * dot-2785 (review142): banner ZZFAKE không tat được bằng co
  * fake, cam kết bắt buộc đại dien + y kiến, dong cham soc bắt
- * buộc ngay giờ, o trong "—", loại ky tu điều khiển.
+ * buộc ngay giờ, o trong "—", loại ký tự điều khiển.
  *
  * Residual: nối dữ liệu hồ sơ/chi phí thật từ API EMR/CIS/Sett,
  * render PDF phía server + ký số tổ chức thật. X-15 promote cần
@@ -202,8 +202,8 @@ export const ZZFAKE_SAMPLE_PRINT_DATA: PrintFormData = {
 };
 
 function esc(value: string | undefined): string {
-  // dot-2785: o trong/trang hiện "—" nhu thiếu du liệu, loại ky
-  // tu điều khiển (tru tab/xuống dong) khỏi ban in.
+  // dot-2785: o trong/trang hiện "—" nhu thiếu du liệu, loại ký
+  // tự điều khiển (tru tab/xuống dong) khỏi ban in.
   const clean = (value ?? '').replace(
     // eslint-disable-next-line no-control-regex
     /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,

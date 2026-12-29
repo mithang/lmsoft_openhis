@@ -136,7 +136,7 @@ export const ZZFAKE_SAMPLE_BHYT_INPUT: BhytXmlInput = {
 };
 
 function escXml(value: string): string {
-  // dot-2785: loại ky tu điều khiển không hop lệ trong XML 1.0
+  // dot-2785: loại ký tự điều khiển không hop lệ trong XML 1.0
   // (giữ tab/xuống dong/CR), tranh file giam định hong cấu truc.
   return value
     // eslint-disable-next-line no-control-regex

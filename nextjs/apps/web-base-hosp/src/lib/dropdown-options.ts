@@ -4,7 +4,7 @@
  * trang thanh option value trang trung placeholder/"Tat ca", trong
  * khi đích den da trim (buildChargeItemPageQuery trim category,
  * /api/nguoi-dung departmentCode zod trim + filterByDepartmentCode
- * trim want, patientsInArea trim bqCode) nen cac option do cung một
+ * trim want, patientsInArea trim bqCode) nên cac option do cung một
  * đích. Dedupe theo value da trim, giữ nhan + thu tu option đầu
  * tiên, value la ma da trim, ma trang/vắng loại, không gộp
  * hoa/thường (quyết định riêng).

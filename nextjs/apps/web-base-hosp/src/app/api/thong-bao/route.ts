@@ -28,8 +28,8 @@ import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 // dot-2810 (review146): hop tin (noi dung co the chua thông
 // tin bệnh an) + connectionToken negotiate không được cache —
 // applySessionCookie chi ep no-store khi gán cookie adopt/
-// refresh (throttle co the bo qua), nen route tu đặt trên moi
-// response cua minh kể cả loi.
+// refresh (throttle co the bo qua), nên route tu đặt trên moi
+// response cua minh kể cả lỗi.
 function noStoreJson(body: unknown, status = 200): NextResponse {
   return NextResponse.json(body, {
     status,
@@ -58,7 +58,7 @@ function noStore<T extends { headers: Headers }>(res: T): T {
  * Upstream hỏng/thiếu token -> 502, không token giả. Org lấy top-first
  * như /api/hosp/notice gửi, để khóa hub orgid|user khớp đích FindUser.
  */
-// dot-2821: rate-limit doc nhom/hop tin theo org:user (xem
+// dot-2821: rate-limit doc nhóm/hop tin theo org:user (xem
 // lib/notice-realtime); module-level trong process BFF.
 const readRateLimiter = createNoticeRateLimiter({
   max: NOTICE_READ_RATE_MAX,
@@ -78,7 +78,7 @@ export async function GET(req: NextRequest) {
   const operator = resolution.operator;
   try {
     // dot-2810: cung pham vi topOrganizeId nhu negotiate/send
-    // (trước đây GET uu tiên organizeId hiện tai nen nhom/hop
+    // (trước đây GET uu tiên organizeId hiện tai nên nhóm/hop
     // tin một co so, khoa hub/đích gửi co so khác khi top khác
     // organize — 2 phiên không chung scope). Thiếu top thi
     // sessionOrganizeId fallback organize nhu cu.
@@ -86,8 +86,8 @@ export async function GET(req: NextRequest) {
     if (!rawOrganizeId) return applySessionCookie(req, resolution, noStore(organizeIdMissingResponse()));
     // dot-2804 (review145): org đường doc cung canonical nhu
     // negotiate/send (dot-2761) — trước đây GET giữ nguyên van
-    // nen org NFD lệch OrganizeId NFC cua dong nhom (502 ca
-    // trang) va org chua ":"/ky tu hong van gọi upstream với
+    // nên org NFD lệch OrganizeId NFC cua dong nhóm (502 ca
+    // trang) va org chua ":"/ký tự hỏng van gọi upstream với
     // danh tính không khớp khoa hub orgId:usercode. Fail-
     // closed 403 INVALID_ORGANIZE nhu POST, không fallback
     // co so khác.
@@ -159,7 +159,7 @@ export async function GET(req: NextRequest) {
       getNoticeGroups(organizeId),
       getNoticeInbox(organizeId, user),
     ]);
-    // dot-2791: an tin cua nhom da xóa mem (SQL không lọc b.zt).
+    // dot-2791: an tin cua nhóm da xóa mem (SQL không lọc b.zt).
     const inbox = filterNoticeInboxToActiveGroups(rawInbox, groups);
     const summary = summarizeNotice(groups, inbox);
     return applySessionCookie(req, resolution, noStoreJson({
@@ -219,7 +219,7 @@ export async function POST(req: NextRequest) {
   // text/plain cross-site không preflight chi con middleware
   // CSRF chan, body khai user/orgid bi bo qua lang, body lon
   // không trần). Dong bo đường gửi dot-2686; identity chi tu
-  // session nen field nào trong body cung la lệch spec.
+  // session nên field nào trong body cung la lệch spec.
   const contentType = (req.headers.get('content-type') ?? '')
     .split(';', 1)[0]
     .trim()
@@ -273,7 +273,7 @@ export async function POST(req: NextRequest) {
   if (!rawOrganizeId) return applySessionCookie(req, resolution, noStore(organizeIdMissingResponse()));
   // dot-2761: identity session la thanh phần khoa hub
   // orgId:usercode — chuẩn hoa NFC + fail-closed 403 khi
-  // chua ":"/ky tu hong ngay tai BFF (trước đây tra ok:true
+  // chua ":"/ký tự hỏng ngay tai BFF (trước đây tra ok:true
   // nguyên van, client moi tu chối sau khi da gọi upstream;
   // org/user NFD lệch khoa phiên noi/gửi da chuẩn hoa
   // dot-2755). Không fallback co so/danh tính khác.
@@ -348,7 +348,7 @@ export async function POST(req: NextRequest) {
   // ticket trước khi SignalR cap connectionToken (trước đây
   // negotiate unsigned, ai biết identity cung xin được token
   // du không noi hub được). Ticket dung lai cho WebSocket:
-  // TTL 120s, negotiate trần 10s nen con >=110s tuổi khi
+  // TTL 120s, negotiate trần 10s nên con >=110s tuổi khi
   // browser noi (dot-2838 mint sau chi tiết kiệm tới 10s,
   // không dang doi lấy negotiate không xác thực). Staged
   // thiếu secret ngoài production: hubTicket null, không gửi

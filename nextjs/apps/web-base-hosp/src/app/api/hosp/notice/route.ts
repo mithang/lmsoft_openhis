@@ -16,7 +16,7 @@ import { mustChangeForbidden } from '@/lib/must-change-password';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 
-// dot-2816: ack/loi gửi không cache (dong bo thong-bao
+// dot-2816: ack/lỗi gửi không cache (dong bo thong-bao
 // dot-2810); applySessionCookie chi ep no-store khi gán cookie.
 function noStoreJson(body: unknown, status = 200): NextResponse {
   return NextResponse.json(body, {
@@ -137,7 +137,7 @@ export async function POST(req: NextRequest) {
     // dot-2761: org session la nua khoa hub orgId:usercode
     // cua FindUser — chuẩn hoa NFC khớp phiên noi dot-2755
     // (org NFD từng la phantom ack SUCCESS), fail-closed
-    // 403 khi chua ":"/ky tu hong (trung khoa cap danh tính
+    // 403 khi chua ":"/ký tự hỏng (trung khoa cap danh tính
     // khác/gửi nham co so), không fallback co so khác.
     const orgId = canonicalNoticeHubKeyPart(rawOrgId);
     if (!orgId) {

@@ -104,7 +104,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
   async function submit() {
     if (busyRef.current) return;
     // dot-2826: validate guong spec BFF trước POST — ma/message
-    // chac chan 400 thi loi inline dung o + focus, 0 POST.
+    // chac chan 400 thi lỗi inline dung o + focus, 0 POST.
     const invalid = noticeSendFieldError(user, message);
     if (invalid) {
       failField(
@@ -154,7 +154,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
       const successText = r.ok ? noticeSendSuccessText(json) : null;
       // dot-2821: ack echo sender lệch tai khoản dang hiển thi
       // (doi tai khoản o tab khác lúc dang gửi) — không bao
-      // thanh công gán cho tai khoản cu; tin co the da đẩy nen
+      // thanh công gán cho tai khoản cu; tin co the da đẩy nên
       // noi trung thực + reload de render dung tai khoản.
       if (
         recipientCount !== null &&
@@ -172,7 +172,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
       } else if (r.ok && json?.ok === true) {
         setResult({ ok: false, text: 'Phản hồi xác nhận gửi thông báo không hợp lệ, vui lòng kiểm tra lại trước khi gửi lại.' });
       } else {
-        // dot-2816: sanitize + cắt trần text loi nhu đường
+        // dot-2816: sanitize + cắt trần text lỗi nhu đường
         // realtime/center, không render nguyên van detail/error.
         setResult({ ok: false, text: noticeSendErrorText(json, r.status) });
       }

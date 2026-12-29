@@ -323,7 +323,7 @@ describe('dot3192 diacritics lớp mới sua/phan/han/bang/mot/cau/tim/nap/khoi/
     expect(commentCorpus).toContain('nút Tìm');
     expect(commentCorpus).toContain('nạp lai GetFormJson');
     expect(commentCorpus).toContain('không gộp hoa/thường');
-    expect(commentCorpus).toContain('loi kèm token');
+    expect(commentCorpus).toContain('lỗi kèm token');
     expect(commentCorpus).toContain('VẮNG mặt');
     expect(commentCorpus).toContain('vắng/null');
     expect(commentCorpus).not.toContain('Vang mặt');

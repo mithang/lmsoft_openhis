@@ -34,10 +34,10 @@ export function forbiddenRedirectPath(status: number): string | null {
 }
 
 /**
- * dot-2838 (review151 X-16): kind loi negotiate deterministic
+ * dot-2838 (review151 X-16): kind lỗi negotiate deterministic
  * phía BFF — IDENTITY_CONFIG (production thiếu secret ticket,
- * 502) thu lai không doi kết qua nen terminal ngay + nút thu
- * công, không hammer negotiate 12 lan nhu loi UPSTREAM 502
+ * 502) thu lai không doi kết qua nên terminal ngay + nút thu
+ * công, không hammer negotiate 12 lan nhu lỗi UPSTREAM 502
  * tam thời (van retry theo isRetryableNoticeStatus).
  */
 export function isTerminalNoticeNegotiateKind(kind: unknown): boolean {
@@ -47,7 +47,7 @@ export function isTerminalNoticeNegotiateKind(kind: unknown): boolean {
 export function isRetryableNoticeStatus(status: number | null): boolean {
   // dot-2582: trước đây moi status tru 401/403 đều retry — 400/
   // 404/405/429 (terminal, thu lai không doi kết qua) cung hammer
-  // negotiate tới 12 lan, trai spec o trên. Chi loi upstream/
+  // negotiate tới 12 lan, trai spec o trên. Chi lỗi upstream/
   // mang (500/502/503/504/không co status) moi tu noi lai.
   return status === null || status === 500 || status === 502 || status === 503 || status === 504;
 }
@@ -87,13 +87,13 @@ export function noticeSendSuccessText(recipientCount: number): string {
  * dot-2816 (review147 X-16): trần doc response BFF phía client
  * trước JSON.parse cho negotiate/ack gửi (spec nho: negotiate
  * hubUrl<=2048 + token<=4096 + identity<=256x3, ack chi
- * recipientCount/loi generic) — trước đây r.json() parse không
+ * recipientCount/lỗi generic) — trước đây r.json() parse không
  * trần rồi validator moi kiểm field. Hop tin NoticeCenter
- * không ap trần nay: 500 dong x noi dung 20000 ky tu la hop lệ
+ * không ap trần nay: 500 dong x noi dung 20000 ký tự la hop lệ
  * theo spec BFF, trần nho se cắt oan du liệu that.
  * Timeout fetch center/send dong bo negotiate dot-2686 (15s):
  * trước đây BFF/upstream treo giữ loading/busy vo hạn, không
- * co nút thu lai (nút chi hiện o trang thai loi).
+ * co nút thu lai (nút chi hiện o trang thai lỗi).
  */
 export const NOTICE_CLIENT_TIMEOUT_MS = 15_000;
 export const NOTICE_NEGOTIATE_RESPONSE_MAX_LENGTH = 16_384;
@@ -116,10 +116,10 @@ export function parseNoticeJsonText(text: unknown, maxLength: number): unknown {
 }
 
 /**
- * dot-2816: text loi gửi thông bao — trước đây NoticeSendForm
+ * dot-2816: text lỗi gửi thông bao — trước đây NoticeSendForm
  * render detail/error nguyên van không trần/bidi/điều khiển
  * (đường realtime dot-2681 va center dot-2798 da sanitize,
- * form gửi con sót). Sanitize + cắt 500 nhu loi hub; sai
+ * form gửi con sót). Sanitize + cắt 500 nhu lỗi hub; sai
  * kiểu/trang thi thông bao chung theo HTTP status, không echo
  * payload la.
  */
@@ -157,7 +157,7 @@ export function noticeIdentityMismatch(expected: unknown, actual: unknown): bool
 /**
  * dot-2821: reload trang khi danh tính lệch de server render
  * lai dung tai khoản phiên hiện tai, kèm guard 10s chong vong
- * lặp nếu lệch van con sau reload (lúc do component hiện loi
+ * lặp nếu lệch van con sau reload (lúc do component hiện lỗi
  * trung thực thay vi reload mai).
  */
 export function noticeIdentityReloadAllowed(lastReloadMs: unknown, nowMs: unknown): boolean {
@@ -203,12 +203,12 @@ export function noticeSendAckSender(json: unknown): string | null {
  * dot-2826 (review149 A115): validate form gửi phía client
  * guong dung spec BFF parseNoticeSendBody (lib/notice-send,
  * không import de tranh kéo zod vào bundle nhu trần 500
- * dot-2514) — trước đây form chi kiểm trang nen ma nhan chua
- * ':'/ky tu an/segment rỗng/trên 500, message chi ky tu an/
- * deceptive/điều khiển đều POST chac chan 400 rồi bao loi
- * chung o banner thay loi inline canh o + focus (GOV.UK/NHS
+ * dot-2514) — trước đây form chi kiểm trang nên ma nhan chua
+ * ':'/ký tự ẩn/segment rỗng/trên 500, message chi ký tự ẩn/
+ * deceptive/điều khiển đều POST chac chan 400 rồi bao lỗi
+ * chung o banner thay lỗi inline canh o + focus (GOV.UK/NHS
  * dot-2623), va probe invalid không invalid-that o client.
- * Nay chan trước POST (0 POST), loi dung o, không echo gia
+ * Nay chan trước POST (0 POST), lỗi dung o, không echo gia
  * tri người dung nhập. Trần dong bo notice-send: 500 segment
  * tho, ma 128, message 8000 (sau trim nhu BFF).
  */

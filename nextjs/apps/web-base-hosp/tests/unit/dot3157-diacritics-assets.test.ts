@@ -261,7 +261,7 @@ describe('dot3157 diacritics lớp mới lieu/quyen/duoi/nhieu/cuoi/giua/tiep/bi
     const read = (rel: string) => readFileSync(join(appRoot, rel), 'utf8');
     // Ngữ cảnh đặc biệt đối chiếu tay: liều/biệt, không phải liệu/biết.
     expect(read('src/components/BaseCrudClient.tsx')).toContain('khoảng liều/tan suat');
-    expect(read('src/components/BaseCrudClient.tsx')).toContain('dac biệt/Nhom');
+    expect(read('src/components/BaseCrudClient.tsx')).toContain('dac biệt/Nhóm');
     expect(commentCorpus).not.toContain('khoang liệu');
     expect(commentCorpus).not.toContain('dac biết');
     // Mẫu từng dạng có dấu từ lượt sửa dot-3157.
@@ -276,7 +276,7 @@ describe('dot3157 diacritics lớp mới lieu/quyen/duoi/nhieu/cuoi/giua/tiep/bi
     expect(commentCorpus).toContain('tu xuống dong');
     expect(commentCorpus).toContain('nghiệp vu');
     expect(commentCorpus).toContain('mở khoa sớm');
-    expect(commentCorpus).toContain('camel tốt de che loi');
+    expect(commentCorpus).toContain('camel tốt de che lỗi');
     expect(commentCorpus).toContain('(ma tuần tu)');
     expect(commentCorpus).toContain('trường hop');
     expect(commentCorpus).toContain('ghi trường rỗng');

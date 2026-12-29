@@ -214,7 +214,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       {/* dot-2458 (review54 A077 Default): Menu nhanh 5 the gốc
-          Default.cshtml (nhan + màu nen nguyên van) trước đây thiếu
+          Default.cshtml (nhan + màu nền nguyên van) trước đây thiếu
           hẳn o trang chu Next. Đích gốc la trang ghi no/hoan phi
           (OutpatientAccounting/OutpatientRefund/BookkeepInHos/
           InpatientRefund) chua co trang tương ung trong cổng Base
@@ -255,7 +255,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       {/* dot-2920 (review163 slice1 X-21): 25 link inline cao ~20px
-          r162 (17 nhom + 7 inline + phân trang) -> min-h-[44px]
+          r162 (17 nhóm + 7 inline + phân trang) -> min-h-[44px]
           flex/inline-flex items-center, giữ href/nhan/gach chan;
           khoa tests/unit/dot2920-...-home-44px.test.ts. */}
       <section aria-label="Luồng quản trị" className="his-surface mt-6">

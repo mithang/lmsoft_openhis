@@ -108,7 +108,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
     let negotiateTimer: ReturnType<typeof setTimeout> | null = null;
     try {
       // dot-2686: negotiate treo -> abort sau trần, catch dưới
-      // coi nhu loi mang (status null) va hẹn noi lai backoff.
+      // coi nhu lỗi mang (status null) va hẹn noi lai backoff.
       const abort = new AbortController();
       abortRef.current = abort;
       negotiateTimer = setTimeout(() => abort.abort(), NOTICE_NEGOTIATE_TIMEOUT_MS);
@@ -150,8 +150,8 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
             : undefined;
         throw Object.assign(
           new Error(
-            // dot-2681: text loi BFF cung sanitize + cắt trần
-            // nhu loi hub, không render nguyên van không trần.
+            // dot-2681: text lỗi BFF cung sanitize + cắt trần
+            // nhu lỗi hub, không render nguyên van không trần.
             sanitizeHubErrorText(record?.error) ??
               'Không kết nối được kênh thông báo thời gian thực',
           ),
@@ -268,7 +268,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
           if (close) {
             // dot-2514: hub đóng chủ động; allowReconnect=false
             // là terminal, không tự nối lại đè quyết định hub.
-            // dot-2681: terminal phải set status error + loi
+            // dot-2681: terminal phải set status error + lỗi
             // chung nếu hub không kèm error — trước đây status
             // giữ "connected" gia va không co nút noi lai.
             // allowReconnect=true thi disconnected ngay, onclose

@@ -422,7 +422,7 @@ function isBadKeyText(value: string): boolean {
     /\p{C}/u.test(value) ||
     /[\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Armenian}\p{Script=Cherokee}\p{Script=Coptic}\p{Script=Lisu}\p{Script=Canadian_Aboriginal}]/u.test(value) ||
     /^\p{M}/u.test(value) ||
-    // dot-2713 review130: lone surrogate la ky tu hong (notice dot-2686).
+    // dot-2713 review130: lone surrogate la ký tự hỏng (notice dot-2686).
     /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(value)
   );
 }
