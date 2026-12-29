@@ -76,21 +76,21 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
         Tổng 12 tháng năm hiện tại: ngoại trú <strong>{formatNumber(data.outpatientTotal)} người</strong>, nội trú{' '}
         <strong>{formatNumber(data.inpatientTotal)} người</strong> (phạm vi theo tài khoản đăng nhập).
       </p>
-      <div className="mt-2 max-w-full overflow-x-auto">
+      <div className="mt-2 max-w-full overflow-x-auto rounded-xl border border-[#D7E6EF] bg-[#F4F9FC] p-2">
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className="min-w-[560px] w-full"
+          className="h-auto min-w-[560px] max-w-full w-full"
           role="img"
           aria-label={`Biểu đồ đường số lượng người khám 12 tháng: ngoại trú tổng ${data.outpatientTotal}, nội trú tổng ${data.inpatientTotal}`}
         >
-          <line x1={PAD} y1={H - PAD} x2={W - PAD} y2={H - PAD} stroke="#cbd5e1" />
-          <polyline points={line('outpatient')} fill="none" className="[stroke:var(--his-ocean-primary)]" strokeWidth="2" />
-          <polyline points={line('inpatient')} fill="none" stroke="#d97706" strokeWidth="2" />
+          <line x1={PAD} y1={H - PAD} x2={W - PAD} y2={H - PAD} stroke="#A9C6D8" />
+          <polyline points={line('outpatient')} fill="none" stroke="#0A5C8C" strokeWidth="2.5" />
+          <polyline points={line('inpatient')} fill="none" stroke="#1283C3" strokeWidth="2.5" strokeDasharray="6 3" />
           {data.months.map((m, i) => (
             <g key={m.month}>
-              <circle cx={x(i)} cy={y(m.outpatient)} r="3" className="[fill:var(--his-ocean-primary)]" />
-              <circle cx={x(i)} cy={y(m.inpatient)} r="3" fill="#d97706" />
-              <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="#475569">
+              <circle cx={x(i)} cy={y(m.outpatient)} r="3" fill="#0A5C8C" />
+              <circle cx={x(i)} cy={y(m.inpatient)} r="3" fill="#1283C3" />
+              <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="#476274">
                 Th{m.month}
               </text>
             </g>
@@ -99,11 +99,11 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
       </div>
       <p className="mt-1 flex flex-wrap gap-4 text-sm text-[#476274]">
         <span>
-          <span aria-hidden="true" className="mr-1 inline-block h-2 w-4 rounded bg-[var(--his-ocean-primary)]" />
+          <span aria-hidden="true" className="mr-1 inline-block h-2 w-4 rounded bg-[#0A5C8C]" />
           Ngoại trú
         </span>
         <span>
-          <span aria-hidden="true" className="mr-1 inline-block h-2 w-4 rounded bg-amber-600" />
+          <span aria-hidden="true" className="mr-1 inline-block h-2 w-4 rounded bg-[#1283C3]" />
           Nội trú
         </span>
       </p>

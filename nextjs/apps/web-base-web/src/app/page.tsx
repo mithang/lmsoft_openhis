@@ -131,9 +131,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <header className="his-home-hero mb-6 overflow-hidden rounded-2xl bg-gradient-to-br from-[#073B5C] to-[#0A4D73] p-5 shadow-md sm:p-6">
+      <header className="his-home-hero mb-6 max-w-full overflow-hidden rounded-2xl border border-[#0A4D73] bg-gradient-to-br from-[#073B5C] to-[#0A4D73] p-4 shadow-md sm:p-6">
         <p className="text-xs font-semibold uppercase tracking-wide text-[#9CCFE8]">Viet HIS — Base Web</p>
-        <h1 className="mt-1 text-2xl font-bold text-white">Trang chủ — Quản trị dữ liệu cơ sở</h1>
+        <h1 className="mt-1 break-words text-2xl font-bold leading-tight text-white">Trang chủ — Quản trị dữ liệu cơ sở</h1>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#EAF4FA]">
           Xin chào <strong className="text-white">{operator.userName ?? operator.userCode ?? ''}</strong>
           {operator.userCode ? ` (${operator.userCode})` : ''} — cổng quản trị dữ liệu cơ sở.
@@ -148,12 +148,12 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </p>
         <ul aria-label="Chỉ số dữ liệu nền" className="mt-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
           {kpis.map((k) => (
-            <li key={k.label}>
+            <li key={k.label} className="min-w-0">
               <Link
                 prefetch={false}
                 href={k.href}
                 aria-label={k.connected ? `${k.label}: ${k.value}. ${k.note}` : `${k.label}: chưa kết nối được dữ liệu thật, số liệu chưa tải được và không phải bằng 0. ${k.note}`}
-                className="his-kpi-card block min-h-[44px] min-w-0 break-words rounded-xl bg-white p-4 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2"
+                className="his-kpi-card block h-full min-h-[44px] min-w-0 break-words rounded-xl border border-[#D7E6EF] bg-white p-4 shadow-sm transition hover:border-[#1283C3] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2"
               >
                 <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#476274]">
                   <span aria-hidden="true" className={k.connected ? 'his-status-dot' : 'his-status-dot his-status-dot--warn'} />
@@ -188,7 +188,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </div>
       ) : null}
 
-      <section aria-label="Biểu đồ số lượng người khám" className="his-home-section mt-6 rounded-2xl border border-[#D7E6EF] bg-white p-5 shadow-sm">
+      <section aria-label="Biểu đồ số lượng người khám" className="his-home-section mt-6 min-w-0 max-w-full rounded-2xl border border-[#D7E6EF] bg-white p-4 shadow-sm sm:p-5">
         <h2 className="text-lg font-bold text-[#073B5C]">Số lượng người khám (ngoại trú / nội trú, 12 tháng)</h2>
         <VisitNumChart
           data={visitRes.status === 'fulfilled' ? visitRes.value : null}
@@ -196,7 +196,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         />
       </section>
 
-      <section aria-label="Nhóm danh mục quản trị" className="his-home-section mt-6 rounded-2xl border border-[#D7E6EF] bg-white p-5 shadow-sm">
+      <section aria-label="Nhóm danh mục quản trị" className="his-home-section mt-6 min-w-0 max-w-full rounded-2xl border border-[#D7E6EF] bg-white p-4 shadow-sm sm:p-5">
         <h2 className="text-lg font-bold text-[#073B5C]">Nhóm danh mục quản trị</h2>
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           {MENU_GROUPS.map((g) => (
@@ -205,7 +205,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               <ul className="mt-2 grid gap-1 sm:grid-cols-2">
                 {g.items.map((it) => (
                   <li key={it.href}>
-                    <Link prefetch={false} href={it.href} className="flex min-h-[44px] items-center rounded-lg px-2 py-1.5 text-sm font-medium text-[#0A5C8C] hover:bg-white hover:text-[#073B5C] hover:underline">
+                    <Link prefetch={false} href={it.href} className="flex min-h-[44px] min-w-0 items-center break-words rounded-lg px-2 py-1.5 text-sm font-medium text-[#0A5C8C] hover:bg-white hover:text-[#073B5C] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-1">
                       {it.label}
                     </Link>
                   </li>
@@ -216,7 +216,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </div>
       </section>
 
-      <section id="trang-thai-ket-noi" aria-label="Trạng thái kết nối" className="his-home-section mt-6 min-w-0 max-w-full scroll-mt-24 rounded-2xl border border-[#D7E6EF] bg-white p-5 shadow-sm" data-testid="connection-status">
+      <section id="trang-thai-ket-noi" aria-label="Trạng thái kết nối" className="his-home-section mt-6 min-w-0 max-w-full scroll-mt-24 rounded-2xl border border-[#D7E6EF] bg-white p-4 shadow-sm sm:p-5" data-testid="connection-status">
         <h2 className="text-lg font-bold text-[#073B5C]">Trạng thái kết nối (kiểm tra trực tiếp)</h2>
         <p className="mt-1 text-sm leading-relaxed text-[#476274]">
           {blockedCount === 0
@@ -243,7 +243,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </div>
       </section>
 
-      <section aria-label="Dữ liệu tham chiếu thật" className="his-home-section mt-6 rounded-2xl border border-[#D7E6EF] bg-white p-5 shadow-sm">
+      <section aria-label="Dữ liệu tham chiếu thật" className="his-home-section mt-6 min-w-0 max-w-full rounded-2xl border border-[#D7E6EF] bg-white p-4 shadow-sm sm:p-5">
         <h2 className="text-lg font-bold text-[#073B5C]">Dữ liệu tham chiếu thật — cách dùng thuốc</h2>
         <p className="mt-1 text-sm leading-relaxed text-[#476274]">
           Dữ liệu thật từ hệ thống gốc. Đây là dữ liệu tham chiếu chứng minh
@@ -295,9 +295,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 name="q"
                 defaultValue={q}
                 placeholder="Tìm theo tên / mã / mã vần…"
-                className="min-h-[44px] flex-1 rounded-lg border border-[#A9C6D8] bg-white px-3 text-base text-[#102A3C] outline-none focus:border-[#0A5C8C] focus:ring-2 focus:ring-[#1283C3]/40"
+                className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-[#A9C6D8] bg-white px-3 text-base text-[#102A3C] outline-none focus:border-[#0A5C8C] focus:ring-2 focus:ring-[#1283C3]/40"
               />
-              <button type="submit" className="inline-flex min-h-[44px] items-center rounded-lg bg-[#0A5C8C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0A4D73]">
+              <button type="submit" className="inline-flex min-h-[44px] items-center rounded-lg bg-[#0A5C8C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0A4D73] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2">
                 Tìm kiếm
               </button>
             </form>
@@ -318,7 +318,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               {page > 1 ? (
                 <>
                   {' '}
-                  <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page - 1}`} className="font-medium text-[#0A5C8C] underline hover:text-[#073B5C]">
+                  <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page - 1}`} className="inline-flex min-h-[44px] items-center rounded px-2 font-medium text-[#0A5C8C] underline hover:text-[#073B5C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3]">
                     Trang trước
                   </Link>
                 </>
@@ -326,7 +326,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               {page < totalPages ? (
                 <>
                   {' '}
-                  <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page + 1}`} className="font-medium text-[#0A5C8C] underline hover:text-[#073B5C]">
+                  <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page + 1}`} className="inline-flex min-h-[44px] items-center rounded px-2 font-medium text-[#0A5C8C] underline hover:text-[#073B5C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3]">
                     Trang sau
                   </Link>
                 </>
