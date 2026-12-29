@@ -14,6 +14,7 @@ import {
 import { PermissionTree } from '../vai-tro/PermissionTree';
 import { ToChucState } from '../ToChucPremium';
 import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2753 X-36
+import './phan-quyen-premium.css'; // dot-3324 premium form phân quyền (chỉ trình bày, phạm vi .pq-*)
 
 /**
  * dot-2414 (review16, P0): trang Phân quyền vai trò thật thay bảng
@@ -55,6 +56,10 @@ export function PermissionTreeClient() {
   const [roleId, setRoleId] = useState('');
   const [loadState, setLoadState] = useState<LoadState>({ status: 'idle' });
   const [checked, setChecked] = useState<string[]>([]);
+  // dot-3324: tập quyền như lúc cây vừa tải xong — nút Hủy thay
+  // đổi khôi phục đúng tập này (không gọi API), chỉ báo chưa lưu
+  // so checked với tập gốc; nạp lại cây sau lưu cập nhật tập gốc.
+  const [initialChecked, setInitialChecked] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -132,11 +137,13 @@ export function PermissionTreeClient() {
     if (!roleId) {
       setLoadState({ status: 'idle' });
       setChecked([]);
+      setInitialChecked([]);
       return;
     }
     let cancelled = false;
     setLoadState({ status: 'loading' });
     setChecked([]);
+    setInitialChecked([]);
     const treeQs = new URLSearchParams({
       action: 'RoleAuthorize_GetPermissionTree',
       roleId,
@@ -156,6 +163,7 @@ export function PermissionTreeClient() {
         const form = roleFormFromData(formData);
         if (form.id !== roleId) throw new Error('Dữ liệu vai trò không khớp vai trò đã chọn');
         setChecked(tree.checked);
+        setInitialChecked(tree.checked);
         setLoadState({
           status: 'loaded',
           nodes: tree.nodes,
@@ -171,6 +179,7 @@ export function PermissionTreeClient() {
       .catch((e) => {
         if (cancelled) return;
         setChecked([]);
+        setInitialChecked([]);
         setLoadState({
           status: 'error',
           message: friendlyErrorMessage(
@@ -260,187 +269,322 @@ export function PermissionTreeClient() {
   // (IDREF không treo) + announcer thường trực, focus giữ tại
   // select (APG/GOV.UK status).
   const selectedRole = roles.find((r) => r.Id === roleId);
+  // dot-3324: thay đổi chưa lưu = tập đã tích khác tập lúc tải
+  // (so theo tập, không theo thứ tự tích). Hủy chỉ khôi phục cây
+  // trên màn hình, không gửi gì lên hệ thống.
+  const isDirty =
+    loadState.status === 'loaded' &&
+    (checked.length !== initialChecked.length ||
+      checked.some((id) => !initialChecked.includes(id)));
+  function cancelChanges() {
+    if (saving || loadState.status !== 'loaded' || !isDirty) return;
+    setChecked(initialChecked);
+    setError('');
+    setTreeSaveError(false);
+    setNotice('Đã hủy các thay đổi chưa lưu, cây quyền trở về trạng thái đã tải.');
+  }
+
   const treeAnnouncer =
     loadState.status === 'loaded'
       ? `Đã nạp cây quyền cho vai trò ${selectedRole?.Name ?? roleId} bên dưới.`
       : '';
 
+  // dot-3324 PREMIUM: form trần -> 2 thẻ bước (chọn vai trò ->
+  // gán quyền) + chú giải trạng thái tích + thanh hành động dính
+  // đáy (Hủy thay đổi khôi phục cây đã tải, Lưu nổi bật). Chỉ
+  // trình bày + hủy cục bộ: giữ nguyên id/testid/aria/handler/
+  // API/validate/fail-closed, tiếng Việt có dấu, không nút giả.
   return (
-    <div>
-      <p className="mt-1 text-sm text-slate-600">
+    <div className="pq-form">
+      <p className="pq-intro">
         Cây quyền hệ thống (menu hiệu lực) theo vai trò: chọn vai trò, tích các quyền được gán rồi
-        lưu. Lưu sẽ thay toàn bộ quyền của vai trò bằng danh sách đã tích, như biểu mẫu vai trò
-        gốc.
+        lưu. <strong>Lưu sẽ thay toàn bộ quyền của vai trò</strong> bằng danh sách đã tích, như
+        biểu mẫu vai trò gốc.
       </p>
 
-      <label
-        className="mt-4 block text-sm font-medium text-slate-800"
-        htmlFor="permission-role-select"
-      >
-        Vai trò
-      </label>
-      <select
-        id="permission-role-select"
-        required
-        aria-required="true"
-        aria-invalid={roleError}
-        aria-describedby={roleError ? 'permission-role-error' : undefined}
-        aria-controls={loadState.status === 'loaded' ? 'permission-tree-panel' : undefined}
-        value={roleId}
-        disabled={loadingRoles || saving}
-        onChange={(e) => {
-          setRoleId(e.target.value);
-          setNotice('');
-          setError('');
-          setRoleError(false);
-          setTreeSaveError(false);
-        }}
-        className="mt-1 min-h-[44px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm rounded-xl bg-slate-50/70 shadow-inner focus:border-teal-700 focus:bg-white focus:ring-2 focus:ring-teal-600/40 text-slate-900"
-      >
-        <option value="">==Vui lòng chọn==</option>
-        {roles.map((role) => (
-          <option key={role.Id} value={role.Id}>
-            {role.Name}
-            {role.Code ? ` (${role.Code})` : ''}
-          </option>
-        ))}
-      </select>
-      <p className="sr-only" role="status">
-        {treeAnnouncer}
-      </p>
-      {roleError ? (
-        <span id="permission-role-error" className="mt-1 block text-sm text-red-700">
-          Vui lòng chọn vai trò trước khi lưu phân quyền.
-        </span>
-      ) : null}
-      {rolesTotal !== null && rolesTotal > roles.length ? (
-        <p className="mt-2 text-sm text-amber-800" aria-live="polite">
-          Danh sách vai trò đang hiện {roles.length}/{rolesTotal} mục đầu; vai trò ngoài danh sách
-          này phân quyền tại trang Vai trò.
-        </p>
-      ) : null}
+      <section className="pq-card" aria-labelledby="permission-step1-title">
+        <div className="pq-card-head">
+          <span className="pq-step" aria-hidden="true">
+            1
+          </span>
+          <div>
+            <h2 id="permission-step1-title" className="pq-card-title">
+              Chọn vai trò
+            </h2>
+            <p className="pq-card-sub">
+              Chọn vai trò cần gán quyền; cây quyền hiện tại của vai trò sẽ tải ở bước 2.
+            </p>
+          </div>
+          <div className="pq-card-head-aside">
+            {/* dot-2753 (review137 X-36): nhãn đếm bền vững danh sách
+                vai trò theo rolesTotal (tổng thật, option chỉ trang
+                đầu) — lỗi tải suy từ total null chưa từng tải được để
+                lỗi lưu không lật nhãn, rỗng thật Tổng 0; amber cắt
+                trang dưới giữ nguyên. Không aria-live. */}
+            <p className="his-table-count pq-count-pill" data-testid="permission-roles-count">
+              {pagedCountStateLabel({
+                loading: loadingRoles,
+                error: !loadingRoles && rolesTotal === null ? 'Không tải được danh sách vai trò' : '',
+                total: rolesTotal,
+                unit: 'vai trò',
+                page: 1,
+                totalPages: null,
+                showPage: false,
+              })}
+            </p>
+          </div>
+        </div>
 
-      {/* dot-2753 (review137 X-36): nhãn đếm bền vững danh sách
-          vai trò theo rolesTotal (tổng thật, option chỉ trang
-          đầu) — lỗi tải suy từ total null chưa từng tải được để
-          lỗi lưu không lật nhãn, rỗng thật Tổng 0; amber cắt
-          trang trên giữ nguyên. Không aria-live. */}
-      <p className="his-table-count mt-3 text-sm text-slate-600" data-testid="permission-roles-count">
-        {pagedCountStateLabel({
-          loading: loadingRoles,
-          error: !loadingRoles && rolesTotal === null ? 'Không tải được danh sách vai trò' : '',
-          total: rolesTotal,
-          unit: 'vai trò',
-          page: 1,
-          totalPages: null,
-          showPage: false,
-        })}
-      </p>
+        <div className="pq-role-grid">
+          <div>
+            <label className="pq-label" htmlFor="permission-role-select">
+              Vai trò <span className="pq-required" aria-hidden="true">*</span>
+            </label>
+            <select
+              id="permission-role-select"
+              required
+              aria-required="true"
+              aria-invalid={roleError}
+              aria-describedby={roleError ? 'permission-role-error' : undefined}
+              aria-controls={loadState.status === 'loaded' ? 'permission-tree-panel' : undefined}
+              value={roleId}
+              disabled={loadingRoles || saving}
+              onChange={(e) => {
+                setRoleId(e.target.value);
+                setNotice('');
+                setError('');
+                setRoleError(false);
+                setTreeSaveError(false);
+              }}
+              className="pq-select"
+            >
+              <option value="">==Vui lòng chọn==</option>
+              {roles.map((role) => (
+                <option key={role.Id} value={role.Id}>
+                  {role.Name}
+                  {role.Code ? ` (${role.Code})` : ''}
+                </option>
+              ))}
+            </select>
+            <p className="sr-only" role="status">
+              {treeAnnouncer}
+            </p>
+            {roleError ? (
+              <span id="permission-role-error" className="pq-field-error">
+                Vui lòng chọn vai trò trước khi lưu phân quyền.
+              </span>
+            ) : null}
+            {rolesTotal !== null && rolesTotal > roles.length ? (
+              <p className="pq-warn" aria-live="polite">
+                Danh sách vai trò đang hiện {roles.length}/{rolesTotal} mục đầu; vai trò ngoài danh
+                sách này phân quyền tại trang Vai trò.
+              </p>
+            ) : null}
+          </div>
+
+          <div className="pq-role-summary">
+            <p className="pq-role-summary-title">Vai trò đang phân quyền</p>
+            {selectedRole ? (
+              <>
+                <p className="pq-role-summary-name">{selectedRole.Name}</p>
+                <p className="pq-role-summary-meta">
+                  {selectedRole.Code ? `Mã vai trò: ${selectedRole.Code}. ` : ''}
+                  {loadState.status === 'loaded'
+                    ? `Đã gán ${initialChecked.length}/${loadState.nodes.length} quyền khi tải cây; đang tích ${checked.length} quyền.`
+                    : 'Đang chờ cây quyền của vai trò này tải xong ở bước 2.'}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="pq-role-summary-name">Chưa chọn vai trò</p>
+                <p className="pq-role-summary-meta">
+                  Sau khi chọn, tên và mã vai trò cùng số quyền đã gán sẽ hiện tại đây để đối chiếu
+                  trước khi lưu.
+                </p>
+              </>
+            )}
+          </div>
+        </div>
+      </section>
 
       {error ? (
-        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 rounded-2xl border-l-4 border-l-red-600 bg-gradient-to-b from-red-50 to-white shadow-sm text-sm text-red-800">
+        <div role="alert" className="pq-banner pq-banner-error">
           {error}
         </div>
       ) : null}
       {notice ? (
-        <div role="status" className="mt-3 rounded-md border border-teal-200 bg-teal-50 p-3 rounded-2xl border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white shadow-sm text-sm text-teal-900">
+        <div role="status" className="pq-banner pq-banner-ok">
           {notice}
         </div>
       ) : null}
 
-      {/* dot-2753 (review137 X-36): nhãn đếm bền vững cây quyền
-          — idle chưa chọn vai trò ghi rõ chưa xác định (không
-          rỗng giả), loading/lỗi chưa xác định, rỗng thật Tổng 0
-          cạnh câu rỗng nguyên văn trong PermissionTree, legend
-          "Đã chọn" giữ nguyên. */}
-      <p className="his-table-count mt-4 text-sm text-slate-600" data-testid="permission-tree-count">
-        {!roleId
-          ? 'Chưa chọn vai trò — chưa xác định tổng số quyền'
-          : pagedCountStateLabel({
-              loading: loadState.status === 'loading' || (loadState.status === 'idle' && !!roleId),
-              error: loadState.status === 'error' ? loadState.message : '',
-              total: loadState.status === 'loaded' ? loadState.nodes.length : null,
-              unit: 'quyền',
-              page: 1,
-              totalPages: null,
-              showPage: false,
-            })}
-      </p>
-
-      <div
-        id="permission-tree-region"
-        tabIndex={-1}
-        aria-busy={saving || loadState.status === 'loading'}
-        aria-describedby={treeSaveError ? 'permission-tree-save-error' : undefined}
-        className="mt-4"
-      >
-        {treeSaveError ? (
-          <p id="permission-tree-save-error" className="mb-3 text-sm font-medium text-red-700">
-            Chưa tải xong cây quyền, chưa lưu được để tránh xóa quyền hiện tại.
-          </p>
-        ) : null}
-        {loadingRoles ? (
-          <ToChucState kind="loading" role="status">Đang tải danh sách vai trò…</ToChucState>
-        ) : !roleId ? (
-          // dot-2660 X-36: prompt chọn chỉ khi thật có vai trò để
-          // chọn; chưa tải được/rỗng thật ghi đúng trạng thái.
-          <p className="text-sm text-slate-600">
-            {rolesTotal === null
-              ? 'Chưa xác định được danh sách vai trò có rỗng hay không.'
-              : roles.length === 0
-                ? 'Chưa có vai trò nào.'
-                : 'Vui lòng chọn một bản ghi'}
-          </p>
-        ) : loadState.status === 'loading' ? (
-          <ToChucState kind="loading" role="status">Đang tải cây quyền…</ToChucState>
-        ) : loadState.status === 'error' ? (
-          <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 rounded-2xl border-l-4 border-l-red-600 bg-gradient-to-b from-red-50 to-white shadow-sm text-sm text-red-800">
-            <p>{loadState.message}</p>
-            <button
-              type="button"
-              id="permission-reload-btn"
-              aria-controls="permission-tree-region"
-              onClick={() => {
-                pendingFocusRef.current = { id: 'permission-reload-btn', fallbackId: 'permission-save-btn', panelId: 'permission-tree-region' };
-                setTreeSaveError(false);
-                setReloadTick((t) => t + 1);
-              }}
-              className="mt-2 inline-flex min-h-[44px] items-center rounded-md border border-red-300 px-4 py-2 font-medium hover:bg-red-100 rounded-xl bg-white shadow-sm focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
-            >
-              Tải lại cây quyền
-            </button>
+      <section className="pq-card" aria-labelledby="permission-step2-title">
+        <div className="pq-card-head">
+          <span className="pq-step" aria-hidden="true">
+            2
+          </span>
+          <div>
+            <h2 id="permission-step2-title" className="pq-card-title">
+              Gán quyền chức năng
+            </h2>
+            <p className="pq-card-sub">
+              Tích nhóm quyền (menu cha) sẽ tích cả quyền con; tích quyền con tự tích nhóm cha.
+            </p>
           </div>
-        ) : loadState.status === 'loaded' ? (
-          <section
-            id="permission-tree-panel"
-            aria-label={`Cây quyền của vai trò ${selectedRole?.Name ?? roleId}`}
-          >
-            <PermissionTree
-              nodes={loadState.nodes}
-              checked={checked}
-              disabled={saving}
-              onChange={setChecked}
-            />
-          </section>
+          <div className="pq-card-head-aside">
+            {/* dot-2753 (review137 X-36): nhãn đếm bền vững cây quyền
+                — idle chưa chọn vai trò ghi rõ chưa xác định (không
+                rỗng giả), loading/lỗi chưa xác định, rỗng thật Tổng 0
+                cạnh câu rỗng nguyên văn trong PermissionTree, legend
+                "Đã chọn" giữ nguyên. */}
+            <p className="his-table-count pq-count-pill" data-testid="permission-tree-count">
+              {!roleId
+                ? 'Chưa chọn vai trò — chưa xác định tổng số quyền'
+                : pagedCountStateLabel({
+                    loading: loadState.status === 'loading' || (loadState.status === 'idle' && !!roleId),
+                    error: loadState.status === 'error' ? loadState.message : '',
+                    total: loadState.status === 'loaded' ? loadState.nodes.length : null,
+                    unit: 'quyền',
+                    page: 1,
+                    totalPages: null,
+                    showPage: false,
+                  })}
+            </p>
+            {loadState.status === 'loaded' ? (
+              <span className={`pq-dirty ${isDirty ? 'pq-dirty-yes' : 'pq-dirty-no'}`}>
+                {isDirty ? 'Có thay đổi chưa lưu' : 'Chưa có thay đổi'}
+              </span>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="pq-legend" aria-label="Chú giải trạng thái tích quyền">
+          <span className="pq-legend-title">Chú giải:</span>
+          <span className="pq-legend-item">
+            <span className="pq-swatch pq-swatch-on" aria-hidden="true">
+              ✓
+            </span>
+            Đã gán quyền
+          </span>
+          <span className="pq-legend-item">
+            <span className="pq-swatch pq-swatch-partial" aria-hidden="true">
+              –
+            </span>
+            Nhóm gán một phần (chưa tích hết quyền con)
+          </span>
+          <span className="pq-legend-item">
+            <span className="pq-swatch pq-swatch-off" aria-hidden="true">
+              ✓
+            </span>
+            Chưa gán quyền
+          </span>
+        </div>
+
+        <div
+          id="permission-tree-region"
+          tabIndex={-1}
+          aria-busy={saving || loadState.status === 'loading'}
+          aria-describedby={treeSaveError ? 'permission-tree-save-error' : undefined}
+          className="pq-tree-region"
+        >
+          {treeSaveError ? (
+            <p id="permission-tree-save-error" className="mb-3 text-sm font-medium text-red-700">
+              Chưa tải xong cây quyền, chưa lưu được để tránh xóa quyền hiện tại.
+            </p>
+          ) : null}
+          {loadingRoles ? (
+            <ToChucState kind="loading" role="status">Đang tải danh sách vai trò…</ToChucState>
+          ) : !roleId ? (
+            // dot-2660 X-36: prompt chọn chỉ khi thật có vai trò để
+            // chọn; chưa tải được/rỗng thật ghi đúng trạng thái.
+            <p className="pq-empty">
+              {rolesTotal === null
+                ? 'Chưa xác định được danh sách vai trò có rỗng hay không.'
+                : roles.length === 0
+                  ? 'Chưa có vai trò nào.'
+                  : 'Vui lòng chọn một bản ghi'}
+            </p>
+          ) : loadState.status === 'loading' ? (
+            <ToChucState kind="loading" role="status">Đang tải cây quyền…</ToChucState>
+          ) : loadState.status === 'error' ? (
+            <div role="alert" className="pq-banner pq-banner-error">
+              <p>{loadState.message}</p>
+              <button
+                type="button"
+                id="permission-reload-btn"
+                aria-controls="permission-tree-region"
+                onClick={() => {
+                  pendingFocusRef.current = { id: 'permission-reload-btn', fallbackId: 'permission-save-btn', panelId: 'permission-tree-region' };
+                  setTreeSaveError(false);
+                  setReloadTick((t) => t + 1);
+                }}
+                className="pq-reload-btn"
+              >
+                Tải lại cây quyền
+              </button>
+            </div>
+          ) : loadState.status === 'loaded' ? (
+            <section
+              id="permission-tree-panel"
+              aria-label={`Cây quyền của vai trò ${selectedRole?.Name ?? roleId}`}
+              className="pq-tree"
+            >
+              <PermissionTree
+                nodes={loadState.nodes}
+                checked={checked}
+                disabled={saving}
+                onChange={setChecked}
+              />
+            </section>
+          ) : null}
+        </div>
+      </section>
+
+      <div className="pq-actions">
+        <div className="pq-actions-summary">
+          <p className="pq-actions-title">
+            {selectedRole
+              ? `Phân quyền cho vai trò ${selectedRole.Name}`
+              : 'Chưa chọn vai trò để phân quyền'}{' '}
+            {loadState.status === 'loaded' ? (
+              <span className={`pq-dirty ${isDirty ? 'pq-dirty-yes' : 'pq-dirty-no'}`}>
+                {isDirty ? 'Có thay đổi chưa lưu' : 'Chưa có thay đổi'}
+              </span>
+            ) : null}
+          </p>
+          <p className="pq-actions-meta">
+            {loadState.status === 'loaded'
+              ? `Đang tích ${checked.length}/${loadState.nodes.length} quyền. Lưu sẽ thay toàn bộ quyền của vai trò bằng danh sách đã tích; Hủy thay đổi đưa cây về trạng thái đã tải.`
+              : 'Chọn vai trò và chờ cây quyền tải xong, sau đó tích quyền rồi lưu tại đây.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          id="permission-cancel-btn"
+          aria-controls="permission-tree-region"
+          onClick={cancelChanges}
+          disabled={saving || loadState.status !== 'loaded' || !isDirty}
+          className="pq-btn-cancel"
+        >
+          Hủy thay đổi
+        </button>
+        <button
+          type="button"
+          id="permission-save-btn"
+          aria-controls="permission-tree-region"
+          onClick={() => void submit()}
+          disabled={saving || loadingRoles}
+          aria-describedby={treeSaveError ? 'permission-tree-save-error' : undefined}
+          className="pq-btn-save"
+        >
+          {saving ? 'Đang lưu…' : 'Lưu phân quyền'}
+        </button>
+        {roleId && loadState.status !== 'loaded' ? (
+          <p className="pq-save-hint">
+            Chưa lưu được cho tới khi cây quyền tải thành công, để không xóa quyền hiện tại của vai trò.
+          </p>
         ) : null}
       </div>
-
-      <button
-        type="button"
-        id="permission-save-btn"
-        aria-controls="permission-tree-region"
-        onClick={() => void submit()}
-        disabled={saving || loadingRoles}
-        aria-describedby={treeSaveError ? 'permission-tree-save-error' : undefined}
-        className="mt-4 inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 rounded-xl bg-gradient-to-br from-teal-700 to-teal-900 font-semibold shadow-md ring-1 ring-teal-950/20 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-60"
-      >
-        {saving ? 'Đang lưu…' : 'Lưu phân quyền'}
-      </button>
-      {roleId && loadState.status !== 'loaded' ? (
-        <p className="mt-2 text-sm text-amber-800">
-          Chưa lưu được cho tới khi cây quyền tải thành công, để không xóa quyền hiện tại của vai trò.
-        </p>
-      ) : null}
     </div>
   );
 }
