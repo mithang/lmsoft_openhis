@@ -43,6 +43,7 @@ export default async function Page() {
           thẻ tóm tắt trình bày (không bịa số) theo mẫu trang chủ. */}
       <DuLieuHero
         badge="Dữ liệu cơ bản · Dược"
+        icon="thuoc"
         title="Dạng bào chế thuốc"
         highlights={[
           { label: 'Phạm vi', value: 'Dạng bào chế và cách dùng' },
@@ -60,7 +61,7 @@ export default async function Page() {
       <DuLieuAmberNote testId="readonly-note">
         Phần ghi ở mục quản trị bên dưới.
       </DuLieuAmberNote>
-      <DuLieuSection eyebrow="Tra cứu" title="Tra cứu dạng bào chế" description="Tìm theo mã dạng bào chế hoặc mã cách dùng liên hệ trong phần tra cứu chỉ đọc.">
+      <DuLieuSection icon="thuoc" eyebrow="Tra cứu" title="Tra cứu dạng bào chế" description="Tìm theo mã dạng bào chế hoặc mã cách dùng liên hệ trong phần tra cứu chỉ đọc.">
         <CatalogClient
           slug="dang-bao-che"
           testId="dang-bao-che"
@@ -77,7 +78,7 @@ export default async function Page() {
           fetchUrl="/api/drug-formulations"
         />
       </DuLieuSection>
-      <DuLieuSection eyebrow="Quản trị danh mục">
+      <DuLieuSection icon="thuoc" eyebrow="Quản trị danh mục">
       <BaseCrudClient config={{ title: "Quản trị dạng bào chế", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysMedicineFormulation_GetGridJson', idField: 'jxId', fields: [{ name: 'jxmc', label: 'Tên', required: true, placeholder: 'Vui lòng nhập tên' }, { name: 'jxCode', label: 'Mã', required: true, placeholder: 'Vui lòng nhập mã' }, { name: 'py', label: 'Mã đầu chữ', required: true, placeholder: '' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', placeholder: '', hideInTable: true }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }, { name: 'px', label: 'Thứ tự', hideInForm: true }], formAction: 'SysMedicineFormulation_GetFormJson', submitAction: 'SysMedicineFormulation_SubmitForm', medicineDosageTree: true, note: 'Bấm Cách dùng liên quan trên dòng dạng bào chế để xem/tích cây cách dùng đang liên hệ như biểu mẫu gốc; lưu thay toàn bộ tập cách dùng đã chọn.' }} />
       </DuLieuSection>
     </Shell>

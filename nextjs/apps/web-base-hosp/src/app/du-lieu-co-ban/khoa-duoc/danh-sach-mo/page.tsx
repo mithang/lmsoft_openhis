@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Shell } from '@/components/Shell';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
+import { DuLieuHero, DuLieuSection } from '../../DuLieuPremium';
 import { requireOperator } from '@/lib/require-operator';
 
 // dot-2603 (review102 X-21): title riêng từng trang (WCAG 2.4.2),
@@ -34,13 +35,28 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Danh sách khoa dược mở</h1>
-      <p className="text-sm text-slate-600">
-        <Link href="/du-lieu-co-ban/khoa-duoc" className="inline-flex min-h-[44px] min-w-[44px] items-center text-blue-700 underline">
+      {/* dot-3313 premium đợt 4: hero + thẻ quản trị như 18 màn
+          danh mục; liên kết về và config CRUD giữ nguyên. */}
+      <DuLieuHero
+        badge="Dữ liệu cơ bản · Dược"
+        icon="khoa-duoc"
+        title="Danh sách khoa dược mở"
+        highlights={[
+          { label: 'Phạm vi', value: 'Nhóm thu phí lớn được mở theo khoa dược' },
+          { label: 'Nguồn dữ liệu', value: 'Dữ liệu thật từ hệ thống gốc' },
+          { label: 'Thao tác', value: 'Tạo mới và sửa, không xóa' },
+        ]}
+      >
+        <p>Hạn chế thuốc theo khoa dược: khoa dược chỉ nhập kho/phát thuốc thuộc nhóm thu phí lớn được mở.</p>
+      </DuLieuHero>
+      <p className="mb-2 text-sm text-slate-600">
+        <Link href="/du-lieu-co-ban/khoa-duoc" className="inline-flex min-h-[44px] min-w-[44px] items-center text-blue-700 underline rounded-full bg-white px-4 font-semibold shadow-sm ring-1 ring-teal-200 transition hover:bg-teal-50">
           ← Khoa dược
         </Link>
       </p>
+      <DuLieuSection icon="khoa-duoc" eyebrow="Quản trị danh mục">
       <BaseCrudClient config={{ title: "Danh sách khoa dược mở", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Hạn chế thuốc theo khoa dược: khoa dược chỉ nhập kho/phát thuốc thuộc nhóm thu phí lớn được mở (ví dụ khoa Đông y chỉ mở nhóm thuốc Đông y). Dữ liệu thật qua API gốc — tạo mới/sửa đúng thao tác gốc, không xóa.", listAction: 'PharmacyDepartment_GetOpenMedicineGridJson', idField: 'Id', fields: [{ name: 'yfbmmc', label: 'Tên khoa dược', hideInForm: true }, { name: 'yfbmCode', label: 'Mã khoa dược', type: 'select', required: true, hideInTable: true, optionsAction: 'PharmacyWindow_PharmacyDepartmentList', optionsValueField: 'yfbmCode', optionsLabelField: 'yfbmmc' }, { name: 'dlmc', label: 'Tên nhóm lớn', hideInForm: true }, { name: 'dlCode', label: 'Mã nhóm thu phí lớn', type: 'select', required: true, hideInTable: true, optionsAction: 'ChargeCategory_GetTreeSelectJson' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', hideInTable: true, placeholder: '' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }, { name: 'px', label: 'Thứ tự', hideInForm: true }], formAction: 'PharmacyDepartment_GetOpenMedicineFormJson', submitAction: 'PharmacyDepartment_OpenMedicineSubmitForm' }} />
+      </DuLieuSection>
     </Shell>
   );
 }

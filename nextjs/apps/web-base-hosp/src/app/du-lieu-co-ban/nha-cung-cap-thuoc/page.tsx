@@ -33,6 +33,7 @@ export default async function Page() {
           thẻ tóm tắt trình bày (không bịa số) theo mẫu trang chủ. */}
       <DuLieuHero
         badge="Dữ liệu cơ bản · Dược"
+        icon="to-chuc"
         title="Nhà cung cấp thuốc"
         highlights={[
           { label: 'Phạm vi', value: 'Nhà cung cấp thuốc' },
@@ -46,10 +47,10 @@ export default async function Page() {
         cung cấp.
         </p>
       </DuLieuHero>
-      <DuLieuSection eyebrow="Tra cứu" title="Tra cứu nhà cung cấp thuốc" description="Tìm theo tên, mã hoặc mã đầu chữ trong phần tra cứu chỉ đọc.">
+      <DuLieuSection icon="to-chuc" eyebrow="Tra cứu" title="Tra cứu nhà cung cấp thuốc" description="Tìm theo tên, mã hoặc mã đầu chữ trong phần tra cứu chỉ đọc.">
         <SupplierSearch />
       </DuLieuSection>
-      <DuLieuSection eyebrow="Quản trị danh mục">
+      <DuLieuSection icon="to-chuc" eyebrow="Quản trị danh mục">
       <BaseCrudClient config={{ title: "Quản trị nhà cung cấp thuốc", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'MedicineSupplier_GetGridJson', idField: 'gysId', fields: [{ name: 'gysmc', label: 'Tên', placeholder: 'Vui lòng nhập tên', required: true }, { name: 'gysCode', label: 'Mã', placeholder: 'Vui lòng nhập mã', required: true }, { name: 'Dz', label: 'Địa chỉ', placeholder: 'Vui lòng nhập địa chỉ', required: true }, { name: 'Lxdh', label: 'Số điện thoại liên hệ', placeholder: 'Vui lòng nhập số điện thoại liên hệ', required: true }, { name: 'py', label: 'Mã đầu chữ', placeholder: '', required: true }, { name: 'px', label: 'Thứ tự', placeholder: '', type: 'number', step: '1' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'Bz', label: 'Ghi chú', placeholder: '', type: 'textarea', hideInTable: true }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'MedicineSupplier_GetFormJson', submitAction: 'MedicineSupplier_SubmitForm' }} />
       </DuLieuSection>
     </Shell>

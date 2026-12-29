@@ -35,6 +35,7 @@ export default async function Page() {
           thẻ tóm tắt trình bày (không bịa số) theo mẫu trang chủ. */}
       <DuLieuHero
         badge="Dữ liệu cơ bản · Đông y"
+        icon="chan-doan"
         title="Chứng hậu Đông y"
         highlights={[
           { label: 'Phạm vi', value: 'Chứng hậu Đông y' },
@@ -44,7 +45,7 @@ export default async function Page() {
       >
         <p>Danh mục chứng hậu dùng trong khám Đông y — dữ liệu thật qua hệ thống gốc. Bản ghi dùng chung chỉ xem; lưới trống nghĩa là chưa có chứng hậu nào cho tổ chức của phiên đăng nhập hoặc từ khóa không khớp.</p>
       </DuLieuHero>
-      <DuLieuSection eyebrow="Quản trị danh mục">
+      <DuLieuSection icon="chan-doan" eyebrow="Quản trị danh mục">
       <BaseCrudClient config={{ title: "Chứng hậu Đông y", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Chứng hậu Đông y: danh mục chứng hậu dùng trong khám Đông y, dữ liệu thật qua API gốc. Lưới trống nghĩa là chưa có chứng hậu nào cho tổ chức của phiên đăng nhập hoặc từ khóa không khớp — bấm Thêm mới để tạo chứng hậu đầu tiên, không có dữ liệu mẫu. Bản ghi dùng chung (Cho phép sửa tắt) chỉ xem, không sửa được như bản gốc.", listAction: 'SysTCMSyndrome_GetGridJson', idField: 'zhId', fields: [{ name: 'zhmc', label: 'Tên' , required: true, placeholder: 'Vui lòng nhập tên'}, { name: 'zhCode', label: 'Mã' , required: true, placeholder: 'Vui lòng nhập mã'}, { name: 'py', label: 'Mã đầu chữ' , required: true, placeholder: ''}, { name: 'wb', label: 'Mã Wubi', placeholder: '' }, { name: 'AllowEdit', label: 'Cho phép sửa', hideInForm: true }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', hideInTable: true, placeholder: '' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }, { name: 'px', label: 'Thứ tự', hideInForm: true }], formAction: 'SysTCMSyndrome_GetFormJson', submitAction: 'SysTCMSyndrome_SubmitForm', editGateAllowEdit: true }} />
       </DuLieuSection>
     </Shell>

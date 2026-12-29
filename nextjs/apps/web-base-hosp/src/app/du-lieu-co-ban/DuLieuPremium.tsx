@@ -1,17 +1,30 @@
 import type { ReactNode } from 'react';
 
 /**
- * dot-3309 (PREMIUM dữ liệu cơ bản, senior tự approve theo mẫu trang
- * chủ đã merge): khung trình bày dùng chung cho 18 màn dữ liệu cơ
- * bản (thuốc, chẩn đoán, vật tư, thu phí, danh mục dùng chung…).
- * Trước đây các màn này chỉ có h1 + mô tả xám trên nền phẳng, trông
- * đơn giản/sơ sài so với trang chủ. Nay: hero gradient his-hero +
- * badge nhóm + thẻ tóm tắt kính mờ (chỉ trình bày phạm vi/nguồn/
- * thao tác suy từ chính màn hình, KHÔNG bịa số liệu), tra cứu và
- * quản trị bọc trong thẻ his-surface bo góc đổ bóng, cảnh báo là
- * thẻ amber có vạch trái. Chỉ trình bày: không đổi nghiệp vụ, API,
- * route, quyền, form-binding hay config của BaseCrudClient/
- * CatalogClient; giữ nguyên h1, mô tả, testid và liên kết cũ.
+ * dot-3309 + dot-3313 (PREMIUM dữ liệu cơ bản đợt 4, senior tự
+ * approve theo mẫu trang chủ đã merge): khung trình bày dùng chung
+ * cho 18 màn dữ liệu cơ bản (thuốc, chẩn đoán, vật tư, thu phí,
+ * danh mục dùng chung…) và các trang chi tiết/trang con cùng khu.
+ * dot-3309 đã có hero gradient + badge nhóm + thẻ tóm tắt kính mờ
+ * (chỉ trình bày phạm vi/nguồn/thao tác suy từ chính màn hình,
+ * KHÔNG bịa số liệu). dot-3313 nâng sâu phần còn phẳng:
+ * - hero: icon SVG riêng theo nhóm (thuốc/chẩn đoán/vật tư/thu
+ *   phí/khoa dược/kháng sinh…) trong chip kính + watermark lớn mờ,
+ *   họa tiết chấm + quầng sáng + đường nhịp trang trí, thẻ tóm tắt
+ *   có icon SVG, vạch gradient trên đầu thẻ và hiệu ứng nâng nhẹ;
+ * - thẻ mục: eyebrow thành pill, chip icon gradient, và lớp trình
+ *   bày scoped cho nội dung bên trong (tra cứu/quản trị của
+ *   BaseCrudClient/CatalogClient/client trong khu): toolbar lọc/
+ *   tìm kiếm thành panel kính gradient, bảng header đậm teal chữ
+ *   trắng bo góc, zebra + hover hàng, ô nhập/chọn bo góc đổ bóng
+ *   focus ring, nút bo góc, dialog bo góc lớn đổ bóng sâu, cảnh
+ *   báo/trạng thái bo góc, pill đếm đậm. Chỉ selector hậu duệ trong
+ *   thẻ mục này — không chạm globals.css/Shell/component dùng chung.
+ * Chỉ trình bày: không đổi nghiệp vụ, API, route, quyền,
+ * form-binding hay config của BaseCrudClient/CatalogClient; giữ
+ * nguyên h1, mô tả, id/testid/aria và liên kết cũ. Chữ trắng/teal-50
+ * trên nền hero/header đậm đạt AA; mobile min-w-0, bảng cuộn ngang
+ * trong khung như cũ, không tràn trang.
  */
 
 export interface DuLieuHighlight {
@@ -19,15 +32,156 @@ export interface DuLieuHighlight {
   value: string;
 }
 
+export type DuLieuIconName =
+  | 'thuoc'
+  | 'chan-doan'
+  | 'vat-tu'
+  | 'thu-phi'
+  | 'danh-muc'
+  | 'to-chuc'
+  | 'quoc-te'
+  | 'bao-hiem'
+  | 'khoa-duoc'
+  | 'khang-sinh';
+
+const ICON_PATHS: Record<DuLieuIconName, ReactNode> = {
+  // Viên nang thuốc.
+  thuoc: (
+    <>
+      <path d="m10.5 20.5-7-7a4.95 4.95 0 1 1 7-7l7 7a4.95 4.95 0 1 1-7 7Z" />
+      <path d="m8.5 8.5 7 7" />
+    </>
+  ),
+  // Bảng kẹp + đường nhịp chẩn đoán.
+  'chan-doan': (
+    <>
+      <rect x="5" y="4" width="14" height="17" rx="2" />
+      <path d="M9 4.5V3h6v1.5" />
+      <path d="M8 13h2.5l1.5-3 2 5 1.5-2H17" />
+    </>
+  ),
+  // Hộp vật tư.
+  'vat-tu': (
+    <>
+      <path d="M21 8 12 3 3 8v8l9 5 9-5V8Z" />
+      <path d="m3 8 9 5 9-5" />
+      <path d="M12 13v8" />
+    </>
+  ),
+  // Thẻ giá thu phí.
+  'thu-phi': (
+    <>
+      <path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2c0 .5.2 1 .6 1.4l8.7 8.7a2 2 0 0 0 2.8 0l7.2-7.2a2 2 0 0 0 0-2.8l-8.7-8.7Z" />
+      <circle cx="7.5" cy="7.5" r="1.3" />
+    </>
+  ),
+  // Lớp danh mục.
+  'danh-muc': (
+    <>
+      <path d="m12 2.5 9 4.7-9 4.7-9-4.7 9-4.7Z" />
+      <path d="m3.6 12.2 8.4 4.4 8.4-4.4" />
+      <path d="m3.6 16.7 8.4 4.4 8.4-4.4" />
+    </>
+  ),
+  // Tòa nhà tổ chức/nhà cung cấp.
+  'to-chuc': (
+    <>
+      <path d="M5 21V4.5A1.5 1.5 0 0 1 6.5 3h7A1.5 1.5 0 0 1 15 4.5V21" />
+      <path d="M15 9.5h3.5A1.5 1.5 0 0 1 20 11v10" />
+      <path d="M3 21h18" />
+      <path d="M8.5 7h.01M11.5 7h.01M8.5 10.5h.01M11.5 10.5h.01M8.5 14h.01M11.5 14h.01" />
+    </>
+  ),
+  // Quả địa cầu quốc tịch/dân tộc.
+  'quoc-te': (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18" />
+      <path d="M12 3a13.5 13.5 0 0 1 0 18 13.5 13.5 0 0 1 0-18Z" />
+    </>
+  ),
+  // Khiên bảo hiểm y tế.
+  'bao-hiem': (
+    <>
+      <path d="M12 22s8-3.6 8-10V5.2L12 2 4 5.2V12c0 6.4 8 10 8 10Z" />
+      <path d="m8.8 11.6 2.2 2.2 4.2-4.3" />
+    </>
+  ),
+  // Bình thí nghiệm khoa dược.
+  'khoa-duoc': (
+    <>
+      <path d="M10 2.5v5.7L4.6 18.1A2 2 0 0 0 6.4 21h11.2a2 2 0 0 0 1.8-2.9L14 8.2V2.5" />
+      <path d="M8.5 2.5h7" />
+      <path d="M7.2 15h9.6" />
+    </>
+  ),
+  // Vi khuẩn kháng sinh.
+  'khang-sinh': (
+    <>
+      <circle cx="12" cy="12" r="4.2" />
+      <path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1" />
+      <circle cx="12" cy="12" r="1" />
+    </>
+  ),
+};
+
+export function DuLieuIcon({
+  name,
+  className = 'h-5 w-5',
+}: {
+  name: DuLieuIconName;
+  className?: string;
+}) {
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      {ICON_PATHS[name]}
+    </svg>
+  );
+}
+
+/** Icon thẻ tóm tắt theo vị trí: phạm vi / nguồn dữ liệu / thao tác. */
+const HIGHLIGHT_ICONS: ReactNode[] = [
+  // Phạm vi: vòng tròn đích.
+  <>
+    <circle cx="12" cy="12" r="9" />
+    <circle cx="12" cy="12" r="5" />
+    <circle cx="12" cy="12" r="1.1" />
+  </>,
+  // Nguồn dữ liệu: cơ sở dữ liệu.
+  <>
+    <ellipse cx="12" cy="5.2" rx="8" ry="3" />
+    <path d="M4 5.2v13.6c0 1.7 3.6 3 8 3s8-1.3 8-3V5.2" />
+    <path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />
+  </>,
+  // Thao tác: thanh trượt điều chỉnh.
+  <>
+    <path d="M4 7h9M17.5 7H20M4 17h3.5M12 17h8" />
+    <circle cx="15.2" cy="7" r="2.3" />
+    <circle cx="9.7" cy="17" r="2.3" />
+  </>,
+];
+
 export function DuLieuHero({
   badge,
   title,
   highlights,
+  icon = 'danh-muc',
   children,
 }: {
   badge: string;
   title: string;
   highlights: DuLieuHighlight[];
+  icon?: DuLieuIconName;
   children?: ReactNode;
 }) {
   return (
@@ -51,13 +205,47 @@ export function DuLieuHero({
         aria-hidden="true"
         className="pointer-events-none absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-teal-300/20 blur-3xl"
       />
+      {/* Watermark icon nhóm + vòng nhẫn + đường nhịp: họa tiết
+          premium riêng từng nhóm màn, mờ sau nội dung. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-6 top-1/2 hidden -translate-y-1/2 text-teal-100/[0.13] sm:block"
+      >
+        <DuLieuIcon name={icon} className="h-52 w-52 -rotate-6" />
+      </div>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-16 -top-16 h-44 w-44 rounded-full border border-teal-100/15"
+      />
+      <svg
+        aria-hidden="true"
+        focusable="false"
+        viewBox="0 0 320 36"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-9 w-full text-emerald-300/25"
+      >
+        <path
+          d="M0 20h70l10-12 14 22 10-16 8 6h68l10-12 14 22 10-16 8 6h98"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+      </svg>
       <div className="relative">
-        <p className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-teal-50 ring-1 ring-inset ring-white/25 backdrop-blur">
+        <p className="inline-flex max-w-full flex-wrap items-center gap-2.5 rounded-full bg-white/10 py-1.5 pl-1.5 pr-3.5 text-xs font-semibold uppercase tracking-[0.14em] text-teal-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.3)] ring-1 ring-inset ring-white/25 backdrop-blur">
+          <span
+            aria-hidden="true"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-300/40 to-cyan-400/30 text-emerald-100 ring-1 ring-inset ring-white/30"
+          >
+            <DuLieuIcon name={icon} className="h-4 w-4" />
+          </span>
+          {badge}
           <span
             aria-hidden="true"
             className="h-2 w-2 shrink-0 rounded-full bg-emerald-300 shadow-[0_0_0_4px_rgba(110,231,183,0.25)]"
           />
-          {badge}
         </p>
         <h1 className="mt-5 max-w-3xl text-[30px] font-extrabold leading-[1.12] tracking-tight text-white sm:text-[38px]">
           {title}
@@ -71,11 +259,32 @@ export function DuLieuHero({
             hình, không con số bịa; số thật (nếu có) nằm trong mô tả
             và lưới dữ liệu bên dưới như trước. */}
         <dl className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {highlights.map((item) => (
+          {highlights.map((item, index) => (
             <div
               key={item.label}
-              className="flex min-w-0 flex-col rounded-2xl bg-white/10 px-4 py-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] ring-1 ring-inset ring-white/20 backdrop-blur-md"
+              className="relative flex min-w-0 flex-col overflow-hidden rounded-2xl bg-white/10 px-4 py-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_16px_32px_-20px_rgba(0,0,0,0.7)] ring-1 ring-inset ring-white/20 backdrop-blur-md transition duration-200 motion-safe:hover:-translate-y-0.5"
             >
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-300 via-teal-300 to-cyan-400"
+              />
+              <span
+                aria-hidden="true"
+                className="order-0 mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-white/25 to-white/5 text-emerald-100 ring-1 ring-inset ring-white/25"
+              >
+                <svg
+                  focusable="false"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-5 w-5"
+                >
+                  {HIGHLIGHT_ICONS[index % HIGHLIGHT_ICONS.length]}
+                </svg>
+              </span>
               <dt className="order-2 mt-1 block break-words text-xs font-medium leading-snug text-teal-50">
                 {item.label}
               </dt>
@@ -90,15 +299,44 @@ export function DuLieuHero({
   );
 }
 
+/**
+ * Lớp trình bày scoped cho nội dung tra cứu/quản trị bên trong thẻ
+ * mục: chỉ hậu duệ của thẻ này, không đổi markup/id/testid/aria của
+ * component nghiệp vụ. Toolbar kính, header bảng đậm, zebra/hover,
+ * form bo góc focus ring, dialog/trạng thái/pill đếm premium.
+ */
+const SECTION_BODY_CLS = [
+  'min-w-0',
+  '[&>section]:mt-0',
+  // Toolbar lọc/tìm kiếm: panel kính gradient.
+  '[&_.bh-toolbar]:rounded-2xl [&_.bh-toolbar]:border [&_.bh-toolbar]:border-teal-100 [&_.bh-toolbar]:bg-gradient-to-r [&_.bh-toolbar]:from-teal-50/90 [&_.bh-toolbar]:via-white/80 [&_.bh-toolbar]:to-cyan-50/90 [&_.bh-toolbar]:p-3.5 [&_.bh-toolbar]:shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_14px_30px_-22px_rgba(13,84,94,0.55)] [&_.bh-toolbar]:backdrop-blur',
+  // Khung bảng + header đậm + zebra/hover.
+  '[&_.bh-table-wrap]:rounded-2xl [&_.bh-table-wrap]:shadow-[0_18px_40px_-28px_rgba(8,51,58,0.55)] [&_.bh-table-wrap]:ring-1 [&_.bh-table-wrap]:ring-teal-900/10',
+  '[&_thead_th]:bg-gradient-to-b [&_thead_th]:from-[#0e5561] [&_thead_th]:to-[#08333a] [&_thead_th]:text-teal-50 [&_thead_th]:shadow-[inset_0_-1px_0_rgba(153,246,228,0.35)]',
+  '[&_thead_th:first-child]:rounded-tl-2xl [&_thead_th:last-child]:rounded-tr-2xl',
+  '[&_tbody_tr]:transition-colors [&_tbody_tr:nth-child(even)]:bg-teal-50/60 [&_tbody_tr:hover]:bg-cyan-50/90',
+  // Form/dialog/nút: bo góc, đổ bóng nhẹ, focus ring rõ (AA).
+  '[&_input]:rounded-xl [&_input]:shadow-sm [&_select]:rounded-xl [&_select]:shadow-sm [&_textarea]:rounded-xl [&_textarea]:shadow-sm',
+  '[&_input:focus-visible]:outline-none [&_input:focus-visible]:ring-2 [&_input:focus-visible]:ring-teal-600 [&_select:focus-visible]:outline-none [&_select:focus-visible]:ring-2 [&_select:focus-visible]:ring-teal-600 [&_textarea:focus-visible]:outline-none [&_textarea:focus-visible]:ring-2 [&_textarea:focus-visible]:ring-teal-600',
+  '[&_button]:rounded-xl [&_button]:shadow-sm [&_button]:transition [&_button:focus-visible]:outline-none [&_button:focus-visible]:ring-2 [&_button:focus-visible]:ring-teal-600 [&_button:focus-visible]:ring-offset-1',
+  "[&_[role='dialog']]:rounded-[24px] [&_[role='dialog']]:shadow-[0_36px_80px_-32px_rgba(8,51,58,0.65)] [&_dialog]:rounded-[24px] [&_dialog]:shadow-[0_36px_80px_-32px_rgba(8,51,58,0.65)]",
+  // Trạng thái lỗi/thông báo + pill đếm.
+  "[&_[role='alert']]:rounded-2xl [&_[role='alert']]:shadow-sm",
+  '[&_.bh-count-pill]:bg-teal-800 [&_.bh-count-pill]:font-bold [&_.bh-count-pill]:text-teal-50 [&_.bh-count-pill]:shadow-sm [&_.bh-count-pill]:ring-1 [&_.bh-count-pill]:ring-teal-900/30',
+  '[&_.bh-panel]:rounded-[20px] [&_.bh-panel]:shadow-[0_20px_44px_-30px_rgba(8,51,58,0.6)] [&_.bh-panel]:ring-1 [&_.bh-panel]:ring-teal-900/5',
+].join(' ');
+
 export function DuLieuSection({
   eyebrow,
   title,
   description,
+  icon = 'danh-muc',
   children,
 }: {
   eyebrow: string;
   title?: string;
   description?: string;
+  icon?: DuLieuIconName;
   children: ReactNode;
 }) {
   return (
@@ -106,17 +344,23 @@ export function DuLieuSection({
       aria-label={title ?? eyebrow}
       className="his-surface mt-6 min-w-0 rounded-[20px] border-slate-200/80 bg-gradient-to-b from-white to-slate-50/70 p-4 shadow-[0_20px_48px_-28px_rgba(15,23,42,0.5)] ring-1 ring-slate-900/5 sm:p-6"
     >
-      <div className="mb-4 flex min-w-0 items-start gap-3">
+      <div className="mb-4 flex min-w-0 items-start gap-3.5">
         <span
           aria-hidden="true"
-          className="mt-0.5 h-9 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-teal-500 to-cyan-600"
-        />
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-600 to-cyan-700 text-white shadow-[0_12px_24px_-12px_rgba(13,84,94,0.8)] ring-1 ring-teal-900/20"
+        >
+          <DuLieuIcon name={icon} className="h-[22px] w-[22px]" />
+        </span>
         <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-teal-700">
+          <p className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-teal-700 ring-1 ring-inset ring-teal-100">
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 shrink-0 rounded-full bg-teal-500"
+            />
             {eyebrow}
           </p>
           {title ? (
-            <h2 className="mt-0.5 break-words text-lg font-bold tracking-tight text-slate-900">
+            <h2 className="mt-1.5 break-words text-lg font-bold tracking-tight text-slate-900">
               {title}
             </h2>
           ) : null}
@@ -126,10 +370,18 @@ export function DuLieuSection({
             </p>
           ) : null}
         </div>
+        <span
+          aria-hidden="true"
+          className="ml-auto hidden shrink-0 items-center gap-1 pt-2 sm:flex"
+        >
+          <span className="h-1.5 w-1.5 rounded-full bg-teal-200" />
+          <span className="h-1.5 w-1.5 rounded-full bg-teal-300" />
+          <span className="h-1.5 w-6 rounded-full bg-gradient-to-b from-teal-500 to-cyan-600" />
+        </span>
       </div>
       {/* Thẻ quản trị/tra cứu bên trong tự có mt-4/mt-6; bỏ để không
           cộng dồn khoảng trắng với đầu thẻ his-surface. */}
-      <div className="min-w-0 [&>section]:mt-0">{children}</div>
+      <div className={SECTION_BODY_CLS}>{children}</div>
     </section>
   );
 }
@@ -143,14 +395,27 @@ export function DuLieuAmberNote({
 }) {
   return (
     <p
-      className="mt-6 flex items-start gap-3 rounded-[16px] border border-amber-200 border-l-4 border-l-amber-500 bg-amber-50/90 px-4 py-3 text-sm leading-relaxed text-amber-900 shadow-sm"
+      className="mt-6 flex items-start gap-3 rounded-[16px] border border-amber-200 border-l-4 border-l-amber-500 bg-amber-50/90 bg-gradient-to-r from-amber-50 to-amber-50/60 px-4 py-3.5 text-sm leading-relaxed text-amber-900 shadow-[0_16px_36px_-26px_rgba(146,64,14,0.7)]"
       data-testid={testId}
     >
       <span
         aria-hidden="true"
-        className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-500 text-xs font-extrabold text-white shadow-sm"
+        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-amber-600 text-white shadow-sm ring-1 ring-amber-700/30"
       >
-        !
+        <svg
+          focusable="false"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="h-4 w-4"
+        >
+          <path d="M12 3.5 2.8 20h18.4L12 3.5Z" />
+          <path d="M12 10v4.5" />
+          <path d="M12 17.4h.01" />
+        </svg>
       </span>
       <span className="min-w-0">{children}</span>
     </p>
