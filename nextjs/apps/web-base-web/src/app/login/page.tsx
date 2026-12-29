@@ -18,6 +18,10 @@ import { LoginForm } from '@/components/LoginForm';
  * globals.css bị mất khi merge, hero có lớp sóng xanh biển trang
  * trí (.his-login-hero), chấm trạng thái ở điểm chính và dòng lưu ý
  * dưới thẻ biểu mẫu; không đụng biểu mẫu/logic đăng nhập.
+ * dot-3396 (slice 3/6 vòng 9): hero lớn hơn trên máy tính, vạch
+ * nhấn xanh biển sáng dưới tiêu đề, biểu mẫu trong LoginForm đổi
+ * hẳn sang tông ocean (bỏ slate), ô nhập nền xanh rất nhạt và
+ * sáng trắng khi nhận tiêu điểm; logic đăng nhập giữ nguyên.
  */
 export default function LoginPage() {
   return (
@@ -33,7 +37,7 @@ export default function LoginPage() {
           <div className="flex items-center gap-3">
             <span
               aria-hidden="true"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-base font-extrabold tracking-tight text-[#073B5C]"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-base font-extrabold tracking-tight text-[#073B5C] shadow-md ring-2 ring-white/30"
             >
               VH
             </span>
@@ -42,7 +46,8 @@ export default function LoginPage() {
               <span className="block text-xs font-medium text-[#C2DCEC]">Hệ thống thông tin bệnh viện</span>
             </p>
           </div>
-          <p className="mt-6 text-2xl font-bold leading-snug text-white">Quản trị dữ liệu cơ sở</p>
+          <p className="mt-6 text-2xl font-bold leading-snug text-white sm:text-3xl">Quản trị dữ liệu cơ sở</p>
+          <span aria-hidden="true" className="mt-3 block h-1 w-16 rounded-full bg-[#7FC3E6]" />
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#EAF4FA]">
             Danh mục, tổ chức, ứng dụng và cấu hình nền dùng chung cho toàn viện — chính xác, kiểm soát được và tra cứu nhanh theo mã.
           </p>

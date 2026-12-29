@@ -8,6 +8,11 @@ import { VisitNumChart, describeOperationalError } from '@/components/VisitNumCh
 import { fetchVisitNum } from '@/lib/visit-num';
 import { intParamOf } from '@/lib/int-param';
 
+// dot-3396 (slice 3/6 vòng 9): nâng tiếp trang chủ premium ocean —
+// dải truy cập nhanh tới bốn danh mục dùng nhiều nhất ngay trong
+// hero, thẻ chỉ số có vòng mũi tên, nhóm danh mục có huy hiệu số
+// mục thật và dấu › từng mục, tiêu đề mục có mô tả ngắn; số liệu
+// vẫn lấy thẳng từ dữ liệu thật, không thêm lời gọi dữ liệu nào.
 export const dynamic = 'force-dynamic';
 
 interface PageProps {
@@ -133,7 +138,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <header className="his-home-hero mb-6 max-w-full overflow-hidden rounded-2xl border border-[#0A4D73] bg-gradient-to-br from-[#073B5C] to-[#0A4D73] p-4 shadow-md sm:p-6">
         <p className="text-xs font-semibold uppercase tracking-wide text-[#9CCFE8]">Viet HIS — Base Web</p>
-        <h1 className="mt-1 break-words text-2xl font-bold leading-tight text-white">Trang chủ — Quản trị dữ liệu cơ sở</h1>
+        <h1 className="mt-1 break-words text-2xl font-bold leading-tight text-white sm:text-3xl">Trang chủ — Quản trị dữ liệu cơ sở</h1>
+        <span aria-hidden="true" className="mt-3 block h-1 w-16 rounded-full bg-[#7FC3E6]" />
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#EAF4FA]">
           Xin chào <strong className="text-white">{operator.userName ?? operator.userCode ?? ''}</strong>
           {operator.userCode ? ` (${operator.userCode})` : ''} — cổng quản trị dữ liệu cơ sở.
@@ -146,6 +152,28 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             ? 'Trạng thái kết nối: tất cả 5 nguồn dữ liệu đang kết nối'
             : `Trạng thái kết nối: ${blockedCount}/5 nguồn dữ liệu chưa kết nối — xem chi tiết bên dưới`}
         </p>
+        <nav aria-label="Truy cập nhanh" className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          {[
+            { href: '/tu-dien', label: 'Quản lý từ điển' },
+            { href: '/co-so', label: 'Quản lý cơ sở' },
+            { href: '/quan-tri/nguoi-dung', label: 'Người dùng' },
+            { href: '/cau-hinh-toan-cuc', label: 'Cấu hình toàn cục' },
+          ].map((item, index) => (
+            <Link
+              key={item.href}
+              prefetch={false}
+              href={item.href}
+              className={`inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 break-words rounded-lg px-3 py-2 text-center text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#073B5C] ${
+                index === 0
+                  ? 'bg-white text-[#073B5C] shadow-sm hover:bg-[#EDF5FA]'
+                  : 'border border-white/40 bg-white/10 text-white hover:bg-white/20'
+              }`}
+            >
+              <span className="min-w-0 break-words">{item.label}</span>
+              <span aria-hidden="true" className="shrink-0 leading-none">›</span>
+            </Link>
+          ))}
+        </nav>
         <ul aria-label="Chỉ số dữ liệu nền" className="mt-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
           {kpis.map((k) => (
             <li key={k.label} className="min-w-0">
@@ -155,9 +183,17 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 aria-label={k.connected ? `${k.label}: ${k.value}. ${k.note}` : `${k.label}: chưa kết nối được dữ liệu thật, số liệu chưa tải được và không phải bằng 0. ${k.note}`}
                 className="his-kpi-card block h-full min-h-[44px] min-w-0 break-words rounded-xl border border-[#D7E6EF] bg-white p-4 shadow-sm transition hover:border-[#1283C3] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2"
               >
-                <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#476274]">
-                  <span aria-hidden="true" className={k.connected ? 'his-status-dot' : 'his-status-dot his-status-dot--warn'} />
-                  {k.label}
+                <span className="flex items-start justify-between gap-2">
+                  <span className="flex min-w-0 items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#476274]">
+                    <span aria-hidden="true" className={k.connected ? 'his-status-dot' : 'his-status-dot his-status-dot--warn'} />
+                    <span className="min-w-0 break-words">{k.label}</span>
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#EDF5FA] text-base font-bold leading-none text-[#0A5C8C]"
+                  >
+                    ›
+                  </span>
                 </span>
                 <span className="mt-1 block break-words text-2xl font-extrabold tabular-nums text-[#073B5C]">{k.value}</span>
                 {k.connected ? null : <span className="sr-only">Số liệu chưa tải được, không phải bằng 0.</span>}
@@ -190,6 +226,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
       <section aria-label="Biểu đồ số lượng người khám" className="his-home-section mt-6 min-w-0 max-w-full rounded-2xl border border-[#D7E6EF] bg-white p-4 shadow-sm sm:p-5">
         <h2 className="text-lg font-bold text-[#073B5C]">Số lượng người khám (ngoại trú / nội trú, 12 tháng)</h2>
+        <p className="mt-1 text-sm leading-relaxed text-[#476274]">
+          Dữ liệu thật từ hệ thống gốc, tách rõ ngoại trú và nội trú theo từng tháng.
+        </p>
         <VisitNumChart
           data={visitRes.status === 'fulfilled' ? visitRes.value : null}
           error={visitRes.status === 'rejected' ? friendlyErrorMessage(visitRes.reason, 'Không rõ lỗi') : undefined}
@@ -198,15 +237,24 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
       <section aria-label="Nhóm danh mục quản trị" className="his-home-section mt-6 min-w-0 max-w-full rounded-2xl border border-[#D7E6EF] bg-white p-4 shadow-sm sm:p-5">
         <h2 className="text-lg font-bold text-[#073B5C]">Nhóm danh mục quản trị</h2>
+        <p className="mt-1 text-sm leading-relaxed text-[#476274]">
+          Toàn bộ {formatNumber(MENU_GROUPS.reduce((sum, g) => sum + g.items.length, 0))} danh mục nền, xếp theo nhóm nghiệp vụ để tra cứu nhanh.
+        </p>
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           {MENU_GROUPS.map((g) => (
             <div key={g.name} className="his-menu-group rounded-xl border border-[#D7E6EF] bg-[#F4F9FC] p-4">
-              <h3 className="text-sm font-bold uppercase tracking-wide text-[#0A4D73]">{g.name}</h3>
+              <h3 className="flex min-w-0 items-center justify-between gap-2 text-sm font-bold uppercase tracking-wide text-[#0A4D73]">
+                <span className="min-w-0 break-words">{g.name}</span>
+                <span className="shrink-0 rounded-full border border-[#D7E6EF] bg-white px-2 py-0.5 text-[11px] font-bold normal-case tracking-normal text-[#073B5C]">
+                  {g.items.length} mục
+                </span>
+              </h3>
               <ul className="mt-2 grid gap-1 sm:grid-cols-2">
                 {g.items.map((it) => (
                   <li key={it.href}>
-                    <Link prefetch={false} href={it.href} className="flex min-h-[44px] min-w-0 items-center break-words rounded-lg px-2 py-1.5 text-sm font-medium text-[#0A5C8C] hover:bg-white hover:text-[#073B5C] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-1">
-                      {it.label}
+                    <Link prefetch={false} href={it.href} className="flex min-h-[44px] min-w-0 items-center gap-1.5 break-words rounded-lg px-2 py-1.5 text-sm font-medium text-[#0A5C8C] hover:bg-white hover:text-[#073B5C] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-1">
+                      <span className="min-w-0 flex-1 break-words">{it.label}</span>
+                      <span aria-hidden="true" className="shrink-0 leading-none text-[#476274]">›</span>
                     </Link>
                   </li>
                 ))}
