@@ -7,6 +7,8 @@
  * aria-hidden và tôn trọng giảm chuyển động qua his-skeleton.
  * Chỉ trình bày: không biểu mẫu giả, không nút bấm giả.
  *
+ * dot-3322 (PREMIUM đợt 5): đồng bộ his-login-shell/card,
+ * his-brand-panel navy-teal sâu + hoa văn/ECG trang trí.
  * dot-3308 (PREMIUM đăng nhập): khung chờ đồng bộ thẻ đăng nhập
  * hai cột thật — cột thương hiệu gradient teal đậm chữ trắng
  * tương phản cao (điểm sáng nhất #115e59, trắng 7,58:1), cột biểu
@@ -18,7 +20,7 @@ export default function LoginLoading() {
       role="status"
       aria-live="polite"
       aria-busy="true"
-      className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-gradient-to-br from-teal-100 via-slate-100 to-cyan-50 px-4 py-8"
+      className="his-login-shell relative flex min-h-dvh items-center justify-center overflow-hidden px-4 py-8 sm:px-6"
     >
       <div
         aria-hidden="true"
@@ -28,22 +30,28 @@ export default function LoginLoading() {
         aria-hidden="true"
         className="pointer-events-none absolute -bottom-40 -right-24 h-96 w-96 rounded-full bg-cyan-400/20 blur-3xl"
       />
-      <div className="relative grid w-full min-w-0 max-w-4xl overflow-hidden rounded-[28px] border border-white/70 bg-white/95 shadow-[0_32px_80px_-24px_rgba(4,47,46,0.45)] ring-1 ring-teal-950/10 backdrop-blur-xl lg:grid-cols-[1.05fr_1fr]">
-        <section className="relative min-w-0 overflow-hidden bg-[linear-gradient(135deg,#042f2e,#134e4a_55%,#115e59)] p-6 text-white sm:p-10">
+      <div className="his-login-card relative grid w-full min-w-0 max-w-5xl overflow-hidden lg:grid-cols-[1.08fr_1fr]">
+        <section className="his-brand-panel relative min-w-0 p-6 pb-16 text-white sm:p-10 sm:pb-20">
+          <div aria-hidden="true" className="his-hero-pattern" />
           <div aria-hidden="true" className="his-hero-shade" />
+          <div aria-hidden="true" className="his-hero-ecg">
+            <svg viewBox="0 0 600 44" preserveAspectRatio="none" fill="none" aria-hidden="true">
+              <path d="M0 26h90l14-14 18 24 14-10h84l14-18 20 28 14-10h92l14-14 18 24 14-10h194" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+            </svg>
+          </div>
           <div aria-hidden="true" className="his-hero-rings -right-24 -top-24 h-64 w-64" />
           <div className="relative">
           <div className="flex min-w-0 items-center gap-3">
             {/* Biểu tượng chung Viet HIS (dot-3039), không phải logo bệnh viện cụ thể. */}
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white shadow-lg ring-1 ring-white/50">
+            <span className="his-logo-tile h-16 w-16 shrink-0">
               <img src="/icon.svg" alt="" width={48} height={48} className="h-12 w-12 shrink-0" />
             </span>
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm font-semibold uppercase tracking-widest text-teal-100 ring-1 ring-inset ring-white/25">
+            <span className="his-eyebrow-pill his-chip-glass">
               <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300" />
               Viet HIS
             </span>
           </div>
-          <p className="mt-5 break-words text-2xl font-extrabold leading-snug tracking-tight text-white sm:text-[32px]">
+          <p className="his-hero-title mt-6 break-words text-[28px] sm:text-4xl">
             Viet HIS — Quản trị bệnh viện (Base HOSP)
           </p>
           <p className="mt-3 text-[15px] leading-relaxed text-teal-50">
@@ -57,7 +65,7 @@ export default function LoginLoading() {
           </div>
           </div>
         </section>
-        <section className="his-form-accent min-w-0 bg-gradient-to-b from-white to-teal-50/70 p-6 sm:p-10">
+        <section className="his-form-panel his-form-accent min-w-0 p-6 sm:p-10">
           <p className="text-2xl font-extrabold tracking-tight text-slate-900">Đăng nhập</p>
           <p className="mt-1.5 text-[15px] leading-relaxed text-slate-600">
             Đang chuẩn bị biểu mẫu đăng nhập, vui lòng chờ trong giây lát.
