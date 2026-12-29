@@ -27,8 +27,9 @@
 | Đồng bộ dot-3211 | Nền `V2.2` tại `3a0bfb8f5`, nhánh `dot-3211-business-planning`: đồng bộ lại số pilot 99+1+0 với residual dot-3207 (chưa residual nào đóng), chốt GO có điều kiện và NO-GO năm tuyên bố dot-3208 và rà soát ZZFAKE dot-3200 (chín dạng phá hoại hình thức đã bịt, tồn đọng synonym và nội dung `RS2_SQL` còn chặn chạy thật, chưa phải lần dọn thật), chi tiết lộ trình kinh doanh giai đoạn tiếp theo là giai đoạn 14 tài chính bệnh viện, chuỗi doanh thu, giám định bảo hiểm y tế và bền vững tài chính ở mục 5, gắn gói P0/P1/P2 với quản trị giá dịch vụ và tự chủ tài chính, chuỗi doanh thu viện phí và công nợ người bệnh, giám định bảo hiểm y tế và xử lý xuất toán, mua sắm đấu thầu thuốc, vật tư, thiết bị và thanh toán nhà cung cấp, kế toán, hóa đơn điện tử, thuế, tài sản và kiểm toán nội bộ, phân tích chi phí theo ca bệnh và công khai tài chính; chỉ tài liệu và khóa kiểm thử dot3211 (`tests/unit/dot3211-business-planning-phase14.test.ts`) của cổng đầu tiên `web-base-hosp`, không sửa mã sản phẩm, không chuyển cổng khi người dùng chưa đồng ý |
 | Đồng bộ dot-3219 | Nền `V2.2` tại `54ca40746`, nhánh `dot-3219-business-planning`: đồng bộ lại số pilot 99+1+0 với residual dot-3214 (chưa residual nào đóng), chốt GO có điều kiện và NO-GO năm tuyên bố dot-3216 và rà soát ZZFAKE dot-3200 (chín dạng phá hoại hình thức đã bịt, tồn đọng synonym và nội dung `RS2_SQL` còn chặn chạy thật, chưa phải lần dọn thật), chi tiết lộ trình kinh doanh giai đoạn tiếp theo là giai đoạn 15 quản trị tổ chức, nhân lực y tế, quan hệ lao động và văn hóa bệnh viện ở mục 5, gắn gói P0/P1/P2 với cơ cấu tổ chức, định biên và vị trí việc làm, tuyển dụng, bổ nhiệm, luân chuyển và quy hoạch cán bộ, phân công chuyên môn, lịch trực, chấm công và nghỉ phép, tiền lương, phụ cấp đặc thù, thu nhập tăng thêm và bảo hiểm xã hội, đánh giá, thi đua khen thưởng, kỷ luật và đạo đức nghề nghiệp, văn hóa tổ chức, an toàn lao động, quan hệ lao động và bàn giao khi nghỉ việc, nghỉ hưu; chỉ tài liệu và khóa kiểm thử dot3219 (`tests/unit/dot3219-business-planning-phase15.test.ts`) của cổng đầu tiên `web-base-hosp`, không sửa mã sản phẩm, không chuyển cổng khi người dùng chưa đồng ý |
 | Đồng bộ dot-3237 | Nền `V2.2` tại `4b37c4faf`, nhánh `dot-3237-business-planning`: đồng bộ lại số pilot 99+1+0 với residual dot-3222 (chưa residual nào đóng), chốt GO có điều kiện và NO-GO năm tuyên bố dot-3223 và rà soát ZZFAKE dot-3225 (chín dạng phá hoại hình thức nữa đã bịt, tồn đọng synonym, view, hàm ngoài sổ và nội dung `RS2_SQL` còn chặn chạy thật, chưa phải lần dọn thật), chi tiết lộ trình kinh doanh giai đoạn tiếp theo là giai đoạn 16 y tế số, an toàn thông tin, bảo vệ dữ liệu và quản trị công nghệ bệnh viện ở mục 5, gắn gói P0/P1/P2 với chiến lược y tế số, kiến trúc hệ thống và quản trị thay đổi công nghệ, an toàn thông tin, danh tính, truy cập và đặc quyền, bảo vệ dữ liệu cá nhân, dữ liệu sức khỏe và quyền của người bệnh, nhân viên, sao lưu, phục hồi, liên tục vận hành công nghệ và ứng phó sự cố, tích hợp, liên thông, quản trị giao diện lập trình ứng dụng và nhà cung cấp công nghệ, đo lường, kiểm toán công nghệ và văn hóa an toàn thông tin; chỉ tài liệu và khóa kiểm thử dot3237 (`tests/unit/dot3237-business-planning-phase16.test.ts`) của cổng đầu tiên `web-base-hosp`, không sửa mã sản phẩm, không chuyển cổng khi người dùng chưa đồng ý |
+| Đồng bộ dot-3239 | Nền `V2.2` tại `9b8077b78`, nhánh `dot-3239-business-planning`: đồng bộ lại số pilot 99+1+0 với residual dot-3236 (chưa residual nào đóng), chốt GO có điều kiện và NO-GO năm tuyên bố dot-3231 và rà soát ZZFAKE dot-3232 (mười chín dạng phá hoại hình thức nữa đã bịt, tồn đọng synonym, view, hàm ngoài sổ, số đếm viết cứng và nội dung `RS2_SQL` còn chặn chạy thật, chưa phải lần dọn thật), chi tiết lộ trình kinh doanh giai đoạn tiếp theo là giai đoạn 17 quản trị rủi ro, tuân thủ, kiểm toán và đạo đức, minh bạch bệnh viện ở mục 5, gắn gói P0/P1/P2 với quản trị rủi ro doanh nghiệp và sổ rủi ro, tuân thủ pháp lý, thanh tra, kiểm tra và khắc phục kiến nghị, kiểm toán nội bộ, kiểm soát nội bộ, phòng chống gian lận, tham nhũng, lãng phí và xung đột lợi ích, đạo đức nghề nghiệp, khiếu nại, tố cáo và bảo vệ người tố cáo, minh bạch, công khai, trách nhiệm giải trình và truyền thông khủng hoảng, đo lường rủi ro, tuân thủ, bảo đảm độc lập và văn hóa tuân thủ; chỉ tài liệu và khóa kiểm thử dot3239 (`tests/unit/dot3239-business-planning-phase17.test.ts`) của cổng đầu tiên `web-base-hosp`, không sửa mã sản phẩm, không chuyển cổng khi người dùng chưa đồng ý |
 | Ngày lập | 29/12/2026 |
-| Tài liệu nền trong kho mã | `docs/ux-redesign-senior-approve.md`, `docs/decisions-vn-group34.md`, `docs/demo-gonogo-final-dot3099.md`, `docs/demo-ready-2026-12-30.md`, `docs/pilot100-tracker.md`, `docs/demo-gonogo-dot3106.md`, `docs/pilot-residual-production-dot3111.md`, `docs/pilot-residual-production-dot3117.md`, `docs/demo-gonogo-screenshots-dot3118.md`, `docs/pilot-residual-production-dot3123.md`, `docs/demo-gonogo-screenshots-dot3124.md`, `docs/zzfake-verify-readonly-dot3125.md`, `docs/pilot-residual-production-dot3130.md`, `docs/demo-gonogo-screenshots-dot3131.md`, `docs/zzfake-verify-readonly-dot3133.md`, `docs/zzfake-verify-readonly-dot3138.md`, `docs/pilot-residual-production-dot3139.md`, `docs/demo-gonogo-screenshots-dot3140.md`, `docs/pilot-residual-production-dot3145.md`, `docs/demo-gonogo-screenshots-dot3146.md`, `docs/zzfake-verify-readonly-dot3152.md`, `docs/pilot-residual-production-dot3153.md`, `docs/demo-gonogo-screenshots-dot3154.md`, `docs/zzfake-verify-readonly-dot3158.md`, `docs/pilot-residual-production-dot3165.md`, `docs/demo-gonogo-screenshots-dot3166.md`, `docs/pilot-residual-production-dot3173.md`, `docs/demo-gonogo-screenshots-dot3174.md`, `docs/zzfake-verify-readonly-dot3176.md`, `docs/zzfake-verify-readonly-dot3180.md`, `docs/pilot-residual-production-dot3181.md`, `docs/demo-gonogo-screenshots-dot3182.md`, `docs/zzfake-verify-readonly-dot3193.md`, `docs/pilot-residual-production-dot3194.md`, `docs/demo-gonogo-screenshots-dot3195.md`, `docs/zzfake-verify-readonly-dot3200.md`, `docs/pilot-residual-production-dot3201.md`, `docs/demo-gonogo-screenshots-dot3202.md`, `docs/pilot-residual-production-dot3207.md`, `docs/demo-gonogo-screenshots-dot3208.md`, `docs/pilot-residual-production-dot3214.md`, `docs/demo-gonogo-screenshots-dot3216.md`, `docs/pilot-residual-production-dot3222.md`, `docs/demo-gonogo-screenshots-dot3223.md`, `docs/zzfake-verify-readonly-dot3225.md` |
+| Tài liệu nền trong kho mã | `docs/ux-redesign-senior-approve.md`, `docs/decisions-vn-group34.md`, `docs/demo-gonogo-final-dot3099.md`, `docs/demo-ready-2026-12-30.md`, `docs/pilot100-tracker.md`, `docs/demo-gonogo-dot3106.md`, `docs/pilot-residual-production-dot3111.md`, `docs/pilot-residual-production-dot3117.md`, `docs/demo-gonogo-screenshots-dot3118.md`, `docs/pilot-residual-production-dot3123.md`, `docs/demo-gonogo-screenshots-dot3124.md`, `docs/zzfake-verify-readonly-dot3125.md`, `docs/pilot-residual-production-dot3130.md`, `docs/demo-gonogo-screenshots-dot3131.md`, `docs/zzfake-verify-readonly-dot3133.md`, `docs/zzfake-verify-readonly-dot3138.md`, `docs/pilot-residual-production-dot3139.md`, `docs/demo-gonogo-screenshots-dot3140.md`, `docs/pilot-residual-production-dot3145.md`, `docs/demo-gonogo-screenshots-dot3146.md`, `docs/zzfake-verify-readonly-dot3152.md`, `docs/pilot-residual-production-dot3153.md`, `docs/demo-gonogo-screenshots-dot3154.md`, `docs/zzfake-verify-readonly-dot3158.md`, `docs/pilot-residual-production-dot3165.md`, `docs/demo-gonogo-screenshots-dot3166.md`, `docs/pilot-residual-production-dot3173.md`, `docs/demo-gonogo-screenshots-dot3174.md`, `docs/zzfake-verify-readonly-dot3176.md`, `docs/zzfake-verify-readonly-dot3180.md`, `docs/pilot-residual-production-dot3181.md`, `docs/demo-gonogo-screenshots-dot3182.md`, `docs/zzfake-verify-readonly-dot3193.md`, `docs/pilot-residual-production-dot3194.md`, `docs/demo-gonogo-screenshots-dot3195.md`, `docs/zzfake-verify-readonly-dot3200.md`, `docs/pilot-residual-production-dot3201.md`, `docs/demo-gonogo-screenshots-dot3202.md`, `docs/pilot-residual-production-dot3207.md`, `docs/demo-gonogo-screenshots-dot3208.md`, `docs/pilot-residual-production-dot3214.md`, `docs/demo-gonogo-screenshots-dot3216.md`, `docs/pilot-residual-production-dot3222.md`, `docs/demo-gonogo-screenshots-dot3223.md`, `docs/zzfake-verify-readonly-dot3225.md`, `docs/pilot-residual-production-dot3236.md`, `docs/demo-gonogo-screenshots-dot3231.md`, `docs/zzfake-verify-readonly-dot3232.md` |
 | Ngôn ngữ | Tiếng Việt có dấu đầy đủ |
 | Giới hạn trung thực | Không bịa số liệu thị trường: tài liệu này không nêu thị phần, doanh thu, số bệnh viện khách hàng hay giá bán của bất kỳ hãng nào, vì không có nguồn kiểm chứng được trong kho mã. Mọi nhận định về hãng tương tự chỉ ở mức mẫu tính năng công khai đã ghi trong `docs/ux-redesign-senior-approve.md` mục 3 |
 
@@ -324,6 +325,33 @@ quy trình an toàn thông tin của hãng nào, không nêu thị phần, giá 
 khách hàng của hãng nào và không hứa không bị tấn công, không rò rỉ dữ liệu
 hay đạt cấp độ an toàn thông tin khi cổng quản trị hiện tại chưa nghiệm thu
 các phần đó trên dữ liệu thật của cơ sở.
+
+Đồng bộ dot-3239 kiểm tra lại nguồn công khai ngày 29/12/2026 ở mức định tính
+cho quản trị rủi ro, tuân thủ và kiểm toán giai đoạn 17: VNPT HIS công bố
+phân hệ báo cáo cho các cấp quản lý, thống kê bảo hiểm y tế phục vụ cơ quan
+bảo hiểm xã hội, hạn chế gian lận và cảnh báo trùng thẻ bảo hiểm y tế trên
+hệ thống; Viettel HIS công bố quản lý tổng thể toàn bộ hoạt động bệnh viện
+từ tiếp nhận đến ra viện, báo cáo tổng hợp và kiến trúc mở tuân thủ chuẩn
+HL7 FHIR; FPT eHospital công bố quản lý tài chính chặt chẽ qua hệ thống báo
+cáo, tích hợp chữ ký số, bệnh án điện tử và bảo hiểm xã hội, bảo hiểm y tế
+cho nhà quản lý, kiến trúc hướng dịch vụ và cổng dữ liệu mở. Ở phía pháp lý
+Việt Nam, Nghị định 05/2019/NĐ-CP quy định kiểm toán nội bộ trong cơ quan
+nhà nước, đơn vị sự nghiệp công lập và doanh nghiệp theo nguyên tắc độc
+lập, khách quan, người làm kiểm toán nội bộ không kiêm nhiệm công việc
+thuộc đối tượng kiểm toán; Luật Phòng, chống tham nhũng 36/2018/QH14 quy
+định công khai, minh bạch, kiểm soát xung đột lợi ích và xử lý hành vi tham
+nhũng; Luật Thanh tra 11/2022/QH15 quy định hoạt động thanh tra và xử lý
+sau thanh tra; Luật Khiếu nại 02/2011/QH13 và Luật Tố cáo 25/2018/QH14 quy
+định giải quyết khiếu nại, tố cáo và bảo vệ người tố cáo; Luật Tiếp cận
+thông tin 104/2016/QH13 quy định công khai thông tin của cơ quan nhà nước
+theo phạm vi áp dụng. Bài học cho giai đoạn 17 là bán năng lực quản trị
+rủi ro, tuân thủ và kiểm toán khép kín từ sổ rủi ro, kiểm soát nội bộ, kiểm
+toán độc lập, khiếu nại, tố cáo đến minh bạch và khắc phục kiến nghị dựa
+trên hồ sơ thật đã nghiệm thu — không bán một sổ rủi ro đẹp đứng một mình,
+không sao chép giao diện, tài liệu hay quy chế tuân thủ của hãng nào, không
+nêu thị phần, giá hay số khách hàng của hãng nào và không hứa không gian
+lận, không tham nhũng hay không bị thanh tra xử lý khi cổng quản trị hiện
+tại chưa nghiệm thu các phần đó trên dữ liệu thật của cơ sở.
 
 ### 2.2. Hệ thống quốc tế và mã nguồn mở
 
@@ -1898,6 +1926,116 @@ tin, không khai residual chưa đóng thành tính năng đã có.
   NO-GO dot-3223. Thiếu một điều kiện này thì giai đoạn 16 chưa thoát, dù
   pilot trình diễn ghi 99+1+0 và ma trận rà soát ghi 461/461 mục.
 
+### Giai đoạn 17 — Quản trị rủi ro, tuân thủ, kiểm toán và đạo đức, minh bạch bệnh viện
+
+Giai đoạn 17 không thêm nhóm tính năng mới ngoài P0, P1 và P2; giai đoạn 17
+là lớp quản trị rủi ro, tuân thủ và niềm tin thể chế bao quanh toàn bộ hành
+trình đã dựng ở các giai đoạn trước, để sản phẩm không chỉ đúng nghiệp vụ,
+điều hành được, chứng minh được chất lượng, bền vững tài chính, đúng người
+đúng vị trí và đáng tin về công nghệ mà còn giúp ban giám đốc, hội đồng quản
+lý và cơ quan chủ quản chứng minh được bệnh viện được quản trị có kiểm soát:
+rủi ro được nhận diện và có chủ sở hữu, nghĩa vụ pháp lý được theo dõi tới
+hạn, kiểm toán nội bộ độc lập với đơn vị được kiểm toán, gian lận, tham
+nhũng, lãng phí và xung đột lợi ích bị phòng ngừa bằng kiểm soát chứ không
+chỉ bằng khẩu hiệu, khiếu nại và tố cáo được giải quyết đúng thẩm quyền và
+bảo vệ người tố cáo, thông tin công khai và trách nhiệm giải trình có hồ sơ,
+kiến nghị thanh tra, kiểm tra, kiểm toán được khắc phục và kiểm tra lại.
+Thứ tự sáu bước dưới đây là thứ tự phụ thuộc hồ sơ quản trị: chưa có sổ rủi
+ro và khẩu vị rủi ro thì chưa xếp được ưu tiên kiểm soát, chưa theo dõi
+nghĩa vụ tuân thủ thì chưa kiểm toán được mức tuân thủ, chưa kiểm soát nội
+bộ và phòng chống gian lận thì đạo đức nghề nghiệp chỉ là cam kết miệng,
+chưa giải quyết khiếu nại, tố cáo minh bạch thì chưa công khai và giải
+trình đáng tin, chưa đo lường và bảo đảm độc lập thì chưa chứng minh được
+văn hóa tuân thủ. Đây là lộ trình phụ thuộc, không phải cam kết ngày tháng;
+không hứa ngày không còn rủi ro, ngày không gian lận, ngày không tham nhũng
+hay ngày đạt chuẩn quản trị nào khi chưa có cơ sở vận hành thật nghiệm thu,
+và không dùng giai đoạn 17 để hứa kèm tính năng P1 hoặc P2 trong phạm vi
+hợp đồng P0, hay dùng sổ rủi ro đẹp để che tồn đọng nghiệm thu của các giai
+đoạn trước.
+
+**Đồng bộ pilot cho giai đoạn 17:** sổ pilot hiện hành vẫn là 99+1+0 = 100
+(99 vòng PASS sạch, 1 vòng PASS* là vòng 11 vì bảng nhà cung cấp gốc
+`xt_mldz` vắng, 0 vòng FAIL, 0 vòng chưa chạy trực tiếp) theo
+`docs/pilot100-tracker.md`, residual `docs/pilot-residual-production-dot3236.md`,
+chốt `docs/demo-gonogo-screenshots-dot3231.md` và rà soát ZZFAKE
+`docs/zzfake-verify-readonly-dot3232.md`. Residual dot-3236 kết luận chưa
+residual nào đóng và không có bằng chứng trực tiếp mới nào trong các bản hợp
+nhất tới nền `9b8077b78` đóng thêm residual; kết luận hiện hành vẫn là GO có
+điều kiện để trình diễn trực tiếp sáu chặng theo dot-3231, đồng thời NO-GO
+năm tuyên bố: pilot đạt tuyệt đối, dùng thật ngay, trình diễn màn phụ thuộc
+dịch vụ thanh toán hoặc danh mục nhà cung cấp như dữ liệu thật, hứa thông báo
+đẩy thời gian thực đã chứng minh trực tiếp, và tuyên bố bản của cơ sở
+`4b37c4faf` đã được kiểm tra trực tiếp trọn vòng hay bộ ảnh final21 là ảnh
+của chính cơ sở `4b37c4faf`. Số pilot 99+1+0 là bằng chứng trình diễn của
+cổng quản trị, không phải cổng vào giai đoạn 17, không thay biên bản UAT giai
+đoạn 1, không thay nghiệm thu P1 giai đoạn 2 hay P2 giai đoạn 3, không thay
+điều kiện thoát giai đoạn 4, giai đoạn 5, giai đoạn 6, giai đoạn 7, giai đoạn
+8, giai đoạn 9, giai đoạn 10, giai đoạn 11, giai đoạn 12, giai đoạn 13, giai
+đoạn 14, giai đoạn 15 hay giai đoạn 16, không chứng minh dữ liệu nội trú thật
+khi dịch vụ thanh toán còn tắt theo lệnh tập trung một cổng, không chứng
+minh thông báo thời gian thực đã đạt trực tiếp trên bản hiện hành và không
+chứng minh sổ rủi ro, tuân thủ pháp lý, kiểm toán nội bộ, phòng chống gian
+lận, tham nhũng, khiếu nại, tố cáo hay minh bạch, giải trình đã vận hành.
+Bốn residual dot-3236 phải nói thẳng trong mọi hồ sơ quản trị giai đoạn 17:
+vòng 11 còn PASS* vì thiếu định nghĩa dữ liệu nhà cung cấp gốc, đường nội
+trú còn degrade có kiểm soát, thông báo thời gian thực chưa chứng minh trực
+tiếp và hub còn thiếu xác thực phía backend, tên tổ chức mẫu còn ký tự Trung
+Quốc chờ tên bệnh viện thật. Rà soát ZZFAKE dot-3232 đã bịt mười chín dạng
+phá hoại hình thức nữa nhưng tồn đọng synonym, view, hàm ngoài sổ, số đếm
+viết cứng và nội dung `RS2_SQL` còn ngoài mô hình hình thức, chưa phải lần
+dọn thật và chưa chứng minh số dòng ZZFAKE bằng 0 trên cơ sở dữ liệu vận
+hành. Chưa đóng residual nào bằng bằng chứng trực tiếp thì không mở khóa
+tuyên bố tương ứng trong hồ sơ quản trị rủi ro, hồ sơ tuân thủ và thanh tra,
+hồ sơ kiểm toán nội bộ và phòng chống gian lận, hồ sơ đạo đức, khiếu nại và
+tố cáo, hồ sơ minh bạch và giải trình hay hồ sơ đo lường và văn hóa tuân
+thủ ở bất kỳ bước giai đoạn 17 nào, dù pilot trình diễn ghi 99+1+0 và ma
+trận rà soát ghi 461/461 mục.
+
+**Cổng vào giai đoạn 17 (điều kiện bắt đầu, thiếu một mục là chưa mở quản
+trị rủi ro, tuân thủ và kiểm toán):** ít nhất một cơ sở vận hành thật đã
+thoát giai đoạn 16 hoặc ghi rõ mục chưa đạt kèm lý do được hai bên ký; bốn
+residual dot-3236 và năm tuyên bố NO-GO dot-3231 được ghi nguyên văn vào hồ
+sơ quản trị; bảng phạm vi P0, P1, P2 kèm trạng thái bằng chứng còn hiệu lực
+cho từng nhóm rủi ro, từng nghĩa vụ tuân thủ và từng đơn vị được kiểm toán;
+quy chế quản trị rủi ro và khẩu vị rủi ro, danh mục nghĩa vụ pháp lý, quy chế
+kiểm toán nội bộ và kiểm soát nội bộ, quy chế phòng, chống tham nhũng và
+xung đột lợi ích, quy chế đạo đức nghề nghiệp, khiếu nại và tố cáo, quy chế
+công khai, minh bạch và truyền thông khủng hoảng, quy chế đo lường và bảo
+đảm độc lập cùng điều kiện dừng đã ký. Nếu khách hàng là cơ sở công lập, hồ
+sơ giai đoạn 17 phải trung thực theo Luật Đấu thầu 22/2023/QH15: không khai
+không gian lận, không tham nhũng, tuân thủ tuyệt đối hay kiểm toán độc lập
+chưa nghiệm thu như đã vận hành, không khai số pilot 99+1+0 thành năng lực
+quản trị rủi ro, không khai residual chưa đóng thành tính năng đã có.
+
+| Bước giai đoạn 17 | Gói tính năng và mẫu hệ thống tương tự | Tiêu chí hoàn thành đo được (DOD) | Rủi ro pháp lý Việt Nam và biện pháp | Đầu vào bệnh viện phải cấp và điều kiện dừng |
+| --- | --- | --- | --- | --- |
+| 17.1 Quản trị rủi ro doanh nghiệp, khẩu vị rủi ro, sổ rủi ro và kế hoạch ứng phó | P0-8 phân quyền, nhật ký và P1-5 báo cáo quản trị làm lõi sổ rủi ro, P2-4 phân tích dữ liệu nâng cao cho chỉ số rủi ro sớm sau khi giai đoạn 3 thoát thật, P1-6 đa cơ sở cho sổ rủi ro hợp nhất và riêng từng cơ sở; mẫu VNPT HIS báo cáo cho các cấp quản lý và thống kê bảo hiểm y tế, Viettel HIS quản lý tổng thể và báo cáo tổng hợp, FPT eHospital báo cáo cho nhà quản lý, Epic danh sách công việc cá nhân cho việc ứng phó rủi ro | Mỗi rủi ro trọng yếu có nguyên nhân, hậu quả, mức độ trước và sau kiểm soát, chủ sở hữu, biện pháp ứng phó, hạn rà soát và ngưỡng chấp nhận truy vết được, rủi ro vượt khẩu vị rủi ro đã phê duyệt có quyết định xử lý của cấp có thẩm quyền chứ không tự hạ mức lặng lẽ; sự cố, sự cố suýt xảy ra và thay đổi pháp lý, tổ chức, hệ thống làm phát sinh rủi ro mới được ghi vào sổ kèm kỳ rà soát, rủi ro đã đóng có bằng chứng kiểm tra lại; số dòng ZZFAKE trong dữ liệu sổ rủi ro bằng 0 | Luật Khám bệnh, chữa bệnh 15/2023/QH15 về quản lý chất lượng và trách nhiệm của cơ sở khám bệnh, chữa bệnh: rủi ro an toàn người bệnh không được chấp nhận chỉ vì lý do tài chính; Nghị định 05/2019/NĐ-CP về kiểm toán nội bộ: quản trị rủi ro là đối tượng bảo đảm độc lập, không tự đánh giá thay kiểm toán; Luật Đấu thầu 22/2023/QH15: không khai sổ rủi ro chưa vận hành thành năng lực đã chứng minh | Bệnh viện cấp quy chế quản trị rủi ro, khẩu vị rủi ro, danh mục rủi ro trọng yếu và đầu mối quản trị rủi ro; dừng tuyên bố quản trị rủi ro qua hệ thống khi rủi ro vượt ngưỡng vẫn vận hành không quyết định, sổ rủi ro không có chủ sở hữu và hạn rà soát, sự cố nghiêm trọng không ghi vào sổ, hoặc dữ liệu sổ rủi ro còn dòng ZZFAKE |
+| 17.2 Tuân thủ pháp lý, theo dõi nghĩa vụ, thanh tra, kiểm tra và khắc phục kiến nghị | P0-9 tài liệu và đào tạo cho phổ biến nghĩa vụ tuân thủ, P0-8 nhật ký cho từng nghĩa vụ, kiến nghị và hạn khắc phục, P1-5 báo cáo quản trị cho nghĩa vụ quá hạn theo khoa, phòng; mẫu VNPT HIS quản lý tổng thể cho nhiều mô hình cơ sở, Viettel HIS quản lý khoa, phòng, dược, vật tư, tài chính cho nhiều quy mô bệnh viện, FPT eHospital bệnh án điện tử, chữ ký số và báo cáo cho nhà quản lý, Oracle Health dữ liệu hợp nhất cho đối chiếu kiến nghị đa cơ sở | Mỗi nghĩa vụ pháp lý áp dụng cho cơ sở có văn bản căn cứ còn hiệu lực, chủ sở hữu, chu kỳ thực hiện, bằng chứng hoàn thành và hạn tiếp theo truy vết được, văn bản hết hiệu lực hoặc bị thay thế được cập nhật kèm ngày hiệu lực chứ không áp dụng lặng lẽ bản cũ; kết luận thanh tra, kiểm tra, kiểm toán và kiến nghị của cơ quan có thẩm quyền có trạng thái khắc phục, người phụ trách, hạn xử lý và bằng chứng kiểm tra lại, kiến nghị quá hạn vẫn ghi quá hạn chứ không ghi đã khắc phục; số dòng ZZFAKE trong dữ liệu tuân thủ và kiến nghị bằng 0 | Luật Thanh tra 11/2022/QH15 về hoạt động thanh tra, kết luận thanh tra và xử lý sau thanh tra theo thẩm quyền: không cản trở thanh tra, không sửa hồ sơ để đối phó thanh tra; Luật Khám bệnh, chữa bệnh 15/2023/QH15 và văn bản chuyên ngành còn hiệu lực tại thời điểm kiểm tra: nghĩa vụ tuân thủ phải rà soát lại khi văn bản thay đổi; Luật Đấu thầu 22/2023/QH15: không khai tuân thủ tuyệt đối chưa kiểm chứng thành năng lực đã chứng minh | Bệnh viện cấp danh mục nghĩa vụ pháp lý, kết luận thanh tra, kiểm tra, kiểm toán còn hiệu lực, quy chế theo dõi kiến nghị và đầu mối pháp chế, tuân thủ; dừng tuyên bố tuân thủ qua hệ thống khi nghĩa vụ quá hạn không có trạng thái xử lý, kiến nghị cơ quan có thẩm quyền quá hạn vẫn ghi đã khắc phục, hồ sơ bị sửa ngược trước thanh tra, hoặc dữ liệu tuân thủ còn dòng ZZFAKE |
+| 17.3 Kiểm toán nội bộ, kiểm soát nội bộ, phòng chống gian lận, tham nhũng, lãng phí và xung đột lợi ích | P0-8 phân quyền theo vai trò, nhật ký kiểm toán làm lõi kiểm soát nội bộ và tách nhiệm vụ, P0-6 hóa đơn điện tử và thanh toán cho kiểm soát dòng tiền, P2-4 phân tích dữ liệu nâng cao cho phát hiện bất thường sau khi giai đoạn 3 thoát thật; mẫu VNPT HIS hạn chế gian lận và cảnh báo trùng thẻ bảo hiểm y tế, Viettel HIS quản lý tổng thể và báo cáo tổng hợp, FPT eHospital quản lý tài chính chặt chẽ qua hệ thống báo cáo, Epic không gian làm việc theo vai trò | Mỗi chu trình trọng yếu như mua sắm, thu viện phí, giám định bảo hiểm y tế, dược, vật tư, nhân sự có kiểm soát phòng ngừa, phát hiện, người thực hiện và người kiểm tra tách bạch, trường hợp kiêm nhiệm không tách được có kiểm soát bù trừ được phê duyệt; kế hoạch kiểm toán nội bộ theo rủi ro, báo cáo kiểm toán có kiến nghị, chủ sở hữu, hạn khắc phục và kiểm tra lại, người làm kiểm toán nội bộ không kiểm toán công việc mình kiêm nhiệm; khai báo xung đột lợi ích, quà tặng, tài trợ và quan hệ với nhà cung cấp của vị trí trọng yếu có trạng thái rà soát, bất thường gian lận được điều tra theo trình tự chứ không kết luận miệng; số dòng ZZFAKE trong dữ liệu kiểm toán và kiểm soát nội bộ bằng 0 | Nghị định 05/2019/NĐ-CP về kiểm toán nội bộ trong đơn vị sự nghiệp công lập và doanh nghiệp: độc lập, khách quan, người làm kiểm toán nội bộ không kiêm nhiệm công việc thuộc đối tượng kiểm toán, đơn vị thuộc diện bắt buộc phải tổ chức kiểm toán nội bộ theo quy định còn hiệu lực; Luật Phòng, chống tham nhũng 36/2018/QH14 về công khai, minh bạch, kiểm soát xung đột lợi ích, kê khai tài sản, thu nhập theo đối tượng và xử lý hành vi tham nhũng; Luật Thực hành tiết kiệm, chống lãng phí 44/2013/QH13 và Luật Đấu thầu 22/2023/QH15: không dùng kiểm soát nội bộ để lách trình tự mua sắm, không khai không tham nhũng chưa kiểm chứng | Bệnh viện cấp quy chế kiểm toán nội bộ, kiểm soát nội bộ, phòng, chống tham nhũng, xung đột lợi ích, kế hoạch kiểm toán theo rủi ro và đầu mối kiểm toán nội bộ độc lập; dừng tuyên bố kiểm toán, kiểm soát qua hệ thống khi người kiểm toán kiêm nhiệm đơn vị được kiểm toán, một người vừa tạo vừa phê duyệt giao dịch trọng yếu không kiểm soát bù trừ, xung đột lợi ích chưa khai báo vẫn tham gia quyết định mua sắm, hoặc dữ liệu kiểm toán còn dòng ZZFAKE |
+| 17.4 Đạo đức nghề nghiệp, y đức, khiếu nại, tố cáo và bảo vệ người tố cáo | P0-8 phân quyền, nhật ký cho từng hồ sơ khiếu nại, tố cáo và quyết định xử lý, P0-9 đào tạo và bài kiểm tra sau đào tạo cho đạo đức nghề nghiệp theo vai trò, P1-8 thông báo thời gian thực cho cảnh báo hạn giải quyết chỉ khi đã chứng minh trực tiếp; mẫu FPT eHospital chữ ký số gắn trách nhiệm tới người hành nghề và báo cáo cho nhà quản lý, VNPT HIS quản lý khoa, phòng, nhân viên, Viettel HIS danh mục nhân viên và vai trò cho nhiều quy mô, Epic danh sách công việc cá nhân cho hồ sơ cần giải quyết | Mỗi khiếu nại, tố cáo, phản ánh có mã tiếp nhận, thẩm quyền giải quyết, hạn trả lời, trạng thái, kết quả và quyền khiếu nại tiếp theo truy vết được, hồ sơ quá hạn được leo thang chứ không đóng lặng lẽ; danh tính người tố cáo và nội dung tố cáo chỉ truy cập theo vai trò được phân công, hành vi trả thù, trù dập người tố cáo bị ghi nhận và xử lý theo quy định, tố cáo sai sự thật được phân biệt với phản ánh thiện chí chưa đủ bằng chứng; vi phạm đạo đức nghề nghiệp có trình tự xem xét, ý kiến giải trình và quyết định xử lý, chưa đo được mức độ tin cậy của kênh tố cáo thì ghi chưa đo; số dòng ZZFAKE trong dữ liệu khiếu nại, tố cáo và đạo đức bằng 0 | Luật Khiếu nại 02/2011/QH13 về trình tự, thẩm quyền và thời hạn giải quyết khiếu nại, Luật Tố cáo 25/2018/QH14 về giải quyết tố cáo, bảo vệ người tố cáo và xử lý hành vi trả thù, trù dập theo văn bản còn hiệu lực; Luật Khám bệnh, chữa bệnh 15/2023/QH15 về đạo đức nghề nghiệp, quyền của người bệnh và trách nhiệm người hành nghề; Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP: hồ sơ khiếu nại, tố cáo chỉ truy cập đúng mục đích và đúng vai trò | Bệnh viện cấp quy chế đạo đức nghề nghiệp, tiếp công dân, giải quyết khiếu nại, tố cáo, bảo vệ người tố cáo và đầu mối thanh tra, pháp chế; dừng tuyên bố đạo đức, khiếu nại qua hệ thống khi danh tính người tố cáo bị lộ ngoài vai trò được phân công, hồ sơ quá hạn vẫn ghi đã giải quyết, người bị tố cáo tự giải quyết hồ sơ của mình, hoặc dữ liệu khiếu nại, tố cáo còn dòng ZZFAKE |
+| 17.5 Minh bạch, công khai, trách nhiệm giải trình, quan hệ cơ quan quản lý và truyền thông khủng hoảng | P1-5 báo cáo quản trị và P0-9 tài liệu công khai làm lõi công khai, giải trình, P0-8 nhật ký cho từng nội dung công khai, đính chính và phát ngôn, P1-6 đa cơ sở cho công khai hợp nhất và riêng từng cơ sở; mẫu VNPT HIS báo cáo cho các cấp quản lý và thống kê bảo hiểm y tế, Viettel HIS báo cáo tổng hợp quản lý bệnh viện, FPT eHospital báo cáo tài chính và bảo hiểm cho nhà quản lý, Oracle Health dữ liệu hợp nhất cho giải trình đa cơ sở | Mỗi nội dung công khai bắt buộc có căn cứ, kỳ công khai, người phê duyệt, phiên bản và đường đính chính truy vết được, số liệu công khai đối chiếu khớp báo cáo nguồn kỳ tương ứng, sai lệch được đính chính công khai chứ không sửa lặng lẽ; yêu cầu giải trình của cơ quan quản lý, người bệnh và cộng đồng có trạng thái, hạn trả lời và người phát ngôn được phân công, khủng hoảng truyền thông, sự cố nghiêm trọng có nhật ký quyết định, thông tin đã kiểm chứng và thông tin chưa rõ ghi rõ chưa rõ, không phát ngôn suy đoán thành sự thật; số dòng ZZFAKE trong dữ liệu công khai và giải trình bằng 0 | Luật Tiếp cận thông tin 104/2016/QH13 về công khai thông tin của cơ quan nhà nước theo phạm vi áp dụng và thông tin được tiếp cận có điều kiện, Luật Phòng, chống tham nhũng 36/2018/QH14 về công khai, minh bạch trong hoạt động của cơ quan, tổ chức, đơn vị; Luật Khám bệnh, chữa bệnh 15/2023/QH15 về quyền của người bệnh và bảo mật thông tin người bệnh: công khai không lộ danh tính, tình trạng sức khỏe ngoài quy định; Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15: báo cáo công khai nhóm nhỏ lộ danh tính phải gộp hoặc ẩn | Bệnh viện cấp danh mục nội dung công khai, quy chế phát ngôn, truyền thông khủng hoảng, đầu mối cơ quan quản lý và người phát ngôn; dừng tuyên bố minh bạch qua hệ thống khi số liệu công khai lệch báo cáo nguồn chưa đính chính, thông tin chưa kiểm chứng được phát ngôn thành sự thật, nội dung công khai lộ dữ liệu người bệnh, hoặc dữ liệu công khai còn dòng ZZFAKE |
+| 17.6 Đo lường rủi ro, tuân thủ, bảo đảm độc lập, cải tiến và văn hóa tuân thủ | P2-4 phân tích dữ liệu nâng cao cho chỉ số rủi ro, tuân thủ sau khi giai đoạn 3 thoát thật, P1-5 báo cáo quản trị cho kiến nghị, khiếu nại và kiểm soát quá hạn, P0-9 đào tạo và bài kiểm tra sau đào tạo cho nhận thức tuân thủ theo vai trò; mẫu Oracle Health dữ liệu hợp nhất cho phân tích quản trị, Epic cảnh báo có màu kèm chữ và danh sách công việc cá nhân, VNPT HIS báo cáo thống kê theo mô hình cơ sở, FPT eHospital báo cáo cho nhà quản lý | Mỗi chỉ số rủi ro, tuân thủ, kiểm toán, khiếu nại công bố kèm định nghĩa, kỳ đo, mẫu số và giới hạn diễn giải, chưa đo được văn hóa tuân thủ, hiệu quả phòng chống gian lận hay mức giảm vi phạm thì ghi chưa đo, không suy từ một kỳ không phát hiện vi phạm; bảo đảm độc lập theo ba tuyến kiểm soát có đánh giá định kỳ, kiến nghị kiểm toán, thanh tra quá hạn vẫn ghi quá hạn, đào tạo tuân thủ có bài kiểm tra theo vai trò và người chưa đạt chưa được giao việc trọng yếu tương ứng; số dòng ZZFAKE trong dữ liệu đo lường rủi ro và tuân thủ bằng 0 | Nghị định 05/2019/NĐ-CP về kiểm toán nội bộ và Luật Thanh tra 11/2022/QH15 về xử lý sau thanh tra: bảo đảm độc lập không thay trách nhiệm của người đứng đầu và cơ quan có thẩm quyền; Luật Phòng, chống tham nhũng 36/2018/QH14 và Luật Tố cáo 25/2018/QH14: chỉ số tuân thủ không được dùng để che giấu vi phạm hoặc gây áp lực không tố cáo; Luật Đấu thầu 22/2023/QH15: không khai văn hóa tuân thủ, không gian lận hay quản trị rủi ro chưa đo thành năng lực đã chứng minh trong hồ sơ chào hàng | Bệnh viện cấp bộ chỉ số rủi ro, tuân thủ, kế hoạch bảo đảm độc lập, chương trình đào tạo tuân thủ và đầu mối kiểm toán nội bộ, pháp chế; dừng mở rộng quản trị rủi ro, tuân thủ khi chỉ số không rõ định nghĩa và mẫu số, kiến nghị quá hạn vẫn ghi đã đóng, một kỳ không phát hiện vi phạm vẫn tuyên bố không gian lận, hoặc tranh chấp trách nhiệm vi phạm chưa xử lý vẫn tuyên bố bệnh viện tuân thủ tuyệt đối |
+
+- Giai đoạn 17 không tạo quyền tuyên bố mới: sổ rủi ro không thành cam kết
+  không còn rủi ro, danh mục nghĩa vụ tuân thủ không thành chứng nhận tuân
+  thủ pháp luật, kế hoạch kiểm toán nội bộ không thành cam kết không gian
+  lận, quy chế đạo đức không thành cam kết không vi phạm y đức, nội dung
+  công khai không thành cam kết minh bạch tuyệt đối, một kỳ không phát hiện
+  vi phạm không thành cam kết văn hóa tuân thủ.
+- Điều kiện thoát giai đoạn: quản trị rủi ro doanh nghiệp, khẩu vị rủi ro, sổ
+  rủi ro và kế hoạch ứng phó, tuân thủ pháp lý, theo dõi nghĩa vụ, thanh tra,
+  kiểm tra và khắc phục kiến nghị, kiểm toán nội bộ, kiểm soát nội bộ, phòng
+  chống gian lận, tham nhũng, lãng phí và xung đột lợi ích, đạo đức nghề
+  nghiệp, y đức, khiếu nại, tố cáo và bảo vệ người tố cáo, minh bạch, công
+  khai, trách nhiệm giải trình, quan hệ cơ quan quản lý và truyền thông
+  khủng hoảng, đo lường rủi ro, tuân thủ, bảo đảm độc lập, cải tiến và văn
+  hóa tuân thủ đều đã dùng thật tại ít nhất một cơ sở vận hành thật hoặc ghi
+  rõ mục chưa đạt kèm lý do được hai bên ký; residual dot-3236 liên quan tới
+  tuyên bố quản trị đã đóng bằng bằng chứng trực tiếp hoặc tuyên bố tương
+  ứng vẫn bị khóa theo NO-GO dot-3231. Thiếu một điều kiện này thì giai đoạn
+  17 chưa thoát, dù pilot trình diễn ghi 99+1+0 và ma trận rà soát ghi
+  461/461 mục.
+
 ## 6. Tiêu chí hoàn thành đo được (DOD)
 
 Các ngưỡng dưới đây là mục tiêu nội bộ để nghiệm thu, không phải số liệu thị
@@ -2001,6 +2139,11 @@ ghi đạt.
 | Bảo vệ dữ liệu và phục hồi giai đoạn 16 | Đối chiếu mục đích, căn cứ, thời hạn lưu trữ từng nhóm dữ liệu, trạng thái yêu cầu của chủ thể dữ liệu, thỏa thuận và nhật ký chia sẻ dữ liệu, diễn tập phục hồi, thời gian phục hồi, dữ liệu mất tối đa và hồ sơ sự cố an toàn thông tin | Chia sẻ dữ liệu sức khỏe không thỏa thuận và không nhật ký thì chưa tuyên bố bảo vệ dữ liệu; chưa diễn tập phục hồi thì ghi chưa đo; sự cố chưa rõ nguyên nhân không ghi đã khắc phục; số dòng ZZFAKE trong dữ liệu bảo vệ dữ liệu, sao lưu và sự cố bằng 0 |
 | Tích hợp và kiểm toán công nghệ giai đoạn 16 | Đối chiếu thỏa thuận xử lý dữ liệu đối tác, khóa truy cập, diễn tập thu hồi khóa, lỗi liên thông tới từng bản ghi, định nghĩa và mẫu số chỉ số công nghệ, kiến nghị kiểm toán và hạn khắc phục | Đối tác chưa thỏa thuận thì chưa nhận dữ liệu sức khỏe thật; khóa sai, khóa hết hạn bị chặn và ghi nhật ký; chỉ số chưa đo ghi chưa đo; kiến nghị quá hạn ghi quá hạn; số dòng ZZFAKE trong dữ liệu tích hợp, đo lường và kiểm toán công nghệ bằng 0 |
 | Cổng ra giai đoạn 16 | Đối chiếu chiến lược y tế số, kiến trúc và quản trị thay đổi, an toàn thông tin, danh tính và đặc quyền, bảo vệ dữ liệu cá nhân và dữ liệu sức khỏe, sao lưu, phục hồi và ứng phó sự cố, tích hợp và nhà cung cấp công nghệ, đo lường, kiểm toán công nghệ và văn hóa an toàn thông tin và residual dot-3222 liên quan | Đủ điều kiện thoát giai đoạn 16 ở mục 5; pilot 99+1+0 và ma trận 461/461 mục không thay được điều kiện nào |
+| Cổng vào giai đoạn 17 | Kiểm tra điều kiện thoát giai đoạn 16, bốn residual dot-3236 và năm tuyên bố NO-GO dot-3231 trong hồ sơ quản trị, bảng phạm vi P0, P1, P2 từng nhóm rủi ro, nghĩa vụ tuân thủ và đơn vị được kiểm toán, quy chế quản trị rủi ro, tuân thủ, kiểm toán nội bộ, phòng, chống tham nhũng, đạo đức, khiếu nại, tố cáo, công khai và đo lường | Đủ 100% mục cổng vào có văn bản hoặc bằng chứng; thiếu một mục thì chưa mở quản trị rủi ro, tuân thủ và kiểm toán |
+| Rủi ro và tuân thủ giai đoạn 17 | Đối chiếu sổ rủi ro với sự cố, thay đổi pháp lý và quyết định xử lý rủi ro vượt ngưỡng, đối chiếu nghĩa vụ pháp lý với văn bản còn hiệu lực, kết luận thanh tra, kiểm tra và bằng chứng khắc phục kiến nghị | Rủi ro vượt khẩu vị rủi ro không quyết định xử lý thì chưa tuyên bố quản trị rủi ro; kiến nghị quá hạn vẫn ghi quá hạn; số dòng ZZFAKE trong dữ liệu rủi ro, tuân thủ bằng 0 |
+| Kiểm toán và đạo đức giai đoạn 17 | Kiểm tra tách nhiệm vụ và kiểm soát bù trừ chu trình trọng yếu, tính độc lập của kiểm toán nội bộ, khai báo xung đột lợi ích, hạn giải quyết khiếu nại, tố cáo và quyền truy cập danh tính người tố cáo | Người kiểm toán kiêm nhiệm đơn vị được kiểm toán thì chưa tuyên bố kiểm toán độc lập; danh tính người tố cáo lộ ngoài vai trò được phân công thì dừng mở rộng; số dòng ZZFAKE trong dữ liệu kiểm toán, khiếu nại, tố cáo bằng 0 |
+| Minh bạch và đo lường giai đoạn 17 | Đối chiếu số liệu công khai với báo cáo nguồn kỳ mẫu, nhật ký đính chính và phát ngôn khủng hoảng, định nghĩa, kỳ đo, mẫu số của chỉ số rủi ro, tuân thủ và kiến nghị quá hạn | Số liệu công khai lệch nguồn chưa đính chính thì chưa tuyên bố minh bạch; chưa đo được văn hóa tuân thủ thì ghi chưa đo; số dòng ZZFAKE trong dữ liệu công khai, đo lường bằng 0 |
+| Cổng ra giai đoạn 17 | Đối chiếu quản trị rủi ro và sổ rủi ro, tuân thủ và khắc phục kiến nghị, kiểm toán nội bộ và phòng chống gian lận, tham nhũng, đạo đức, khiếu nại, tố cáo, minh bạch và giải trình, đo lường và văn hóa tuân thủ và residual dot-3236 liên quan | Đủ điều kiện thoát giai đoạn 17 ở mục 5; pilot 99+1+0 và ma trận 461/461 mục không thay được điều kiện nào |
 
 ## 7. Rủi ro pháp lý tại Việt Nam
 
@@ -2092,6 +2235,12 @@ soát văn bản còn hiệu lực khi ký hợp đồng thật.
 | Sao lưu, phục hồi và ứng phó sự cố an toàn thông tin | Luật An toàn thông tin mạng 86/2015/QH13; Luật An ninh mạng 24/2018/QH14; Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP; Luật Khám bệnh, chữa bệnh 15/2023/QH15 | Bản sao lưu chưa diễn tập phục hồi, sự cố rò rỉ dữ liệu thông báo chậm hoặc ghi đã khắc phục khi chưa rõ nguyên nhân, gián đoạn làm mất hồ sơ bệnh án đã ký | Diễn tập phục hồi đo thời gian và dữ liệu mất tối đa, sự cố có chỉ huy ứng phó, nhật ký quyết định và bài học sau sự cố thuộc bước 16.4 |
 | Tích hợp, giao diện lập trình ứng dụng và nhà cung cấp công nghệ | Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP về chia sẻ, chuyển dữ liệu cá nhân; Luật An toàn thông tin mạng 86/2015/QH13; Luật An ninh mạng 24/2018/QH14; Luật Đấu thầu 22/2023/QH15 | Đối tác chưa thỏa thuận vẫn nhận dữ liệu sức khỏe thật, khóa truy cập không thu hồi được, nhà cung cấp giữ dữ liệu sau khi hết mục đích, khai tích hợp chưa nghiệm thu thành năng lực đã chứng minh | Thỏa thuận xử lý dữ liệu, khóa có chủ sở hữu và diễn tập thu hồi, lỗi liên thông tra cứu tới từng bản ghi thuộc bước 16.5 |
 | Đo lường, kiểm toán công nghệ và văn hóa an toàn thông tin | Luật An toàn thông tin mạng 86/2015/QH13; Luật An ninh mạng 24/2018/QH14; Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP; Luật Đấu thầu 22/2023/QH15 | Chỉ số không rõ định nghĩa và mẫu số, kiến nghị kiểm toán quá hạn ghi đã đóng, một kỳ không sự cố bị khai thành văn hóa an toàn thông tin và cấp độ an toàn thông tin đã chứng minh | Chỉ số kèm định nghĩa, kỳ đo, mẫu số và giới hạn diễn giải, kiến nghị kiểm toán có chủ sở hữu và hạn khắc phục thuộc bước 16.6 |
+| Quản trị rủi ro và khẩu vị rủi ro bệnh viện | Luật Khám bệnh, chữa bệnh 15/2023/QH15 về quản lý chất lượng; Nghị định 05/2019/NĐ-CP về kiểm toán nội bộ và quản trị rủi ro; Luật Đấu thầu 22/2023/QH15 | Rủi ro an toàn người bệnh bị chấp nhận vì lý do tài chính, sổ rủi ro tự đánh giá thay bảo đảm độc lập, khai quản trị rủi ro chưa vận hành thành năng lực đã chứng minh | Sổ rủi ro có chủ sở hữu, ngưỡng chấp nhận và quyết định xử lý rủi ro vượt ngưỡng thuộc bước 17.1 |
+| Tuân thủ, thanh tra và khắc phục kiến nghị | Luật Thanh tra 11/2022/QH15 về thanh tra và xử lý sau thanh tra; Luật Khám bệnh, chữa bệnh 15/2023/QH15 và văn bản chuyên ngành còn hiệu lực; Luật Đấu thầu 22/2023/QH15 | Cản trở thanh tra, sửa hồ sơ để đối phó thanh tra, kiến nghị quá hạn ghi đã khắc phục, áp dụng văn bản hết hiệu lực | Danh mục nghĩa vụ có văn bản căn cứ còn hiệu lực, kiến nghị có trạng thái, hạn và bằng chứng kiểm tra lại thuộc bước 17.2 |
+| Kiểm toán nội bộ, kiểm soát nội bộ và phòng, chống tham nhũng | Nghị định 05/2019/NĐ-CP về kiểm toán nội bộ; Luật Phòng, chống tham nhũng 36/2018/QH14; Luật Thực hành tiết kiệm, chống lãng phí 44/2013/QH13; Luật Đấu thầu 22/2023/QH15 | Kiểm toán nội bộ kiêm nhiệm đơn vị được kiểm toán, một người vừa tạo vừa phê duyệt giao dịch trọng yếu, xung đột lợi ích không khai báo, khai không tham nhũng chưa kiểm chứng | Tách nhiệm vụ, kiểm soát bù trừ, kiểm toán độc lập theo rủi ro và khai báo xung đột lợi ích thuộc bước 17.3 |
+| Đạo đức nghề nghiệp, khiếu nại, tố cáo và bảo vệ người tố cáo | Luật Khiếu nại 02/2011/QH13; Luật Tố cáo 25/2018/QH14; Luật Khám bệnh, chữa bệnh 15/2023/QH15 về đạo đức nghề nghiệp; Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP | Lộ danh tính người tố cáo, trả thù người tố cáo, giải quyết khiếu nại, tố cáo quá hạn hoặc sai thẩm quyền, người bị tố cáo tự giải quyết hồ sơ của mình | Mã tiếp nhận, thẩm quyền, hạn trả lời, phân quyền hồ sơ và bảo vệ người tố cáo thuộc bước 17.4 |
+| Minh bạch, công khai và trách nhiệm giải trình | Luật Tiếp cận thông tin 104/2016/QH13; Luật Phòng, chống tham nhũng 36/2018/QH14 về công khai, minh bạch; Luật Khám bệnh, chữa bệnh 15/2023/QH15; Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 | Số liệu công khai lệch báo cáo nguồn, sửa lặng lẽ không đính chính, công khai lộ dữ liệu người bệnh, phát ngôn suy đoán thành sự thật khi khủng hoảng | Nội dung công khai có căn cứ, kỳ, phê duyệt, đính chính và người phát ngôn được phân công thuộc bước 17.5 |
+| Đo lường rủi ro, tuân thủ và văn hóa tuân thủ | Nghị định 05/2019/NĐ-CP; Luật Thanh tra 11/2022/QH15; Luật Phòng, chống tham nhũng 36/2018/QH14; Luật Tố cáo 25/2018/QH14; Luật Đấu thầu 22/2023/QH15 | Chỉ số không rõ định nghĩa và mẫu số, một kỳ không phát hiện vi phạm bị khai thành không gian lận và văn hóa tuân thủ đã chứng minh, kiến nghị quá hạn ghi đã đóng | Chỉ số kèm định nghĩa, kỳ đo, mẫu số và giới hạn diễn giải, bảo đảm độc lập và kiến nghị có hạn khắc phục thuộc bước 17.6 |
 
 ## 8. Mô hình kinh doanh gợi ý và điều kiện tiên quyết
 
@@ -2240,6 +2389,19 @@ mô thị trường và không dự báo doanh thu.
     không rò rỉ dữ liệu hay tích hợp toàn bộ đối tác khi chưa đo trên vận
     hành thật, và không khai sơ đồ kiến trúc hay quy chế an toàn thông tin
     chưa đối chiếu thành năng lực đã chứng minh.
+
+19. **Quản trị rủi ro, tuân thủ và kiểm toán giai đoạn 17:** sau y tế số, an
+    toàn thông tin và bảo vệ dữ liệu, doanh thu bền vững đến từ quản trị rủi
+    ro doanh nghiệp, khẩu vị rủi ro và sổ rủi ro, tuân thủ pháp lý, thanh
+    tra, kiểm tra và khắc phục kiến nghị, kiểm toán nội bộ, kiểm soát nội
+    bộ, phòng chống gian lận, tham nhũng, lãng phí và xung đột lợi ích, đạo
+    đức nghề nghiệp, khiếu nại, tố cáo và bảo vệ người tố cáo, minh bạch,
+    công khai, trách nhiệm giải trình và truyền thông khủng hoảng, đo lường
+    rủi ro, tuân thủ, bảo đảm độc lập và văn hóa tuân thủ ở các bước 17.1
+    đến 17.6; không bán quản trị bằng cách hứa không gian lận, không tham
+    nhũng, tuân thủ tuyệt đối hay đạt chuẩn quản trị nào khi chưa đo trên
+    vận hành thật, và không khai sổ rủi ro hay quy chế tuân thủ chưa đối
+    chiếu thành năng lực đã chứng minh.
 
 ## 9. Phê duyệt của senior và việc tiếp theo
 
@@ -2449,6 +2611,21 @@ làm cơ sở xếp ưu tiên kinh doanh cho cổng quản trị bệnh viện:
   eHospital, Epic và Oracle Health, không phải cam kết ngày đạt cấp độ an
   toàn thông tin, ngày không còn sự cố, ngày không rò rỉ dữ liệu hay ngày
   tích hợp toàn bộ đối tác nào và không mở khóa tuyên bố nào khi residual
+  tương ứng chưa đóng, không chuyển cổng khi người dùng chưa đồng ý.
+- Phê duyệt đồng bộ dot-3239: số pilot vẫn là 99+1+0 với vòng 11
+  PASS* còn tồn đọng bảng `xt_mldz`, đường nội trú còn degrade, thông báo
+  thời gian thực chưa chứng minh trực tiếp và hub còn thiếu xác thực, tên tổ
+  chức mẫu còn ký tự Trung Quốc theo residual dot-3236 (chưa residual nào
+  đóng); kết luận hiện hành là GO có điều kiện để trình diễn trực tiếp sáu
+  chặng đồng thời NO-GO năm tuyên bố theo dot-3231, rà soát ZZFAKE dot-3232
+  đã bịt mười chín dạng phá hoại hình thức nữa nhưng tồn đọng synonym, view,
+  hàm ngoài sổ, số đếm viết cứng và nội dung `RS2_SQL` còn chặn chạy thật,
+  chưa phải lần dọn thật; chi tiết sáu bước giai đoạn 17 (17.1 đến 17.6)
+  cùng cổng vào và cổng ra ở mục 5 là lớp quản trị rủi ro, tuân thủ, kiểm
+  toán và đạo đức, minh bạch bệnh viện bao quanh P0, P1, P2 so với mẫu VNPT
+  HIS, Viettel HIS, FPT eHospital, Epic và Oracle Health, không phải cam kết
+  ngày không gian lận, ngày không tham nhũng, ngày tuân thủ tuyệt đối hay
+  ngày đạt chuẩn quản trị nào và không mở khóa tuyên bố nào khi residual
   tương ứng chưa đóng, không chuyển cổng khi người dùng chưa đồng ý.
 - Phê duyệt tiêu chí đo được ở mục 6 làm mẫu nghiệm thu; ngưỡng nào chưa đo
   trên dữ liệu thật thì ghi chưa đo.
