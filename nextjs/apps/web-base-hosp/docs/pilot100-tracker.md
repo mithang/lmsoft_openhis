@@ -128,7 +128,7 @@ cùng phạm vi; hợp đồng chức năng báo pass/fail/blocked/not-run.
   giao thức (md5 bằng `md5sum`), xuất storageState, rồi gọi `--run`;
   harness không bao giờ tự đăng nhập hay giữ mật khẩu.
 
-## 6. Sổ pilot 100 vòng — trạng thái thật cuối tại base V2.2 `83ea59d50` (dot-3092: retest live 26/32/37/38/84/95 PASS, BUILD_ID `oGQNPkztZYcyR58KYbtmD`)
+## 6. Sổ pilot 100 vòng — trạng thái thật cuối tại base V2.2 `b91e525f7` (dot-3096: vòng 91 retest live PASS 36/36, BUILD_ID `bYWEwBqWt50JjyM_5Bgw6`; vòng 61/100 FAIL chờ retest live sau fix dot-3090)
 
 Sổ này lập từ bằng chứng thật ngoài repo (thư mục goal
 `hidden_files/`): `verify-pilot-live-1-25/results.json` +
@@ -140,17 +140,26 @@ retest `verify-dot3070-webchecker-retest/` (84/91/95/100, BUILD_ID
 `verify-pilot-retest-webcheck-report.md` + `results.json` (26/32/37/38/
 84/95: 6/6 vòng PASS, 63/63 checks, BUILD_ID `oGQNPkztZYcyR58KYbtmD`,
 đúng 1 lần đăng nhập, Locked=0 trước/sau, đếm 22 bảng không đổi,
-0 POST ghi từ giao diện, demo 6 chặng 6/6 + idle 12 phút PASS).
+0 POST ghi từ giao diện, demo 6 chặng 6/6 + idle 12 phút PASS) và
+retest cuối `verify-demo-final2-webcheck/results.json` +
+`verify-demo-final2-webcheck-report.md` tại V2.2 `83ea59d50`,
+BUILD_ID `bYWEwBqWt50JjyM_5Bgw6`, `status=DONE`, đúng 1 lần đăng
+nhập, Locked=0 trước/sau, đếm 22 bảng không đổi, 0 POST ghi từ giao
+diện gửi đi (interlock chặn 11 POST negotiate): vòng 91 PASS 36/36,
+vòng 61 FAIL 7/8 và vòng 100 FAIL 67/68, cả hai chỉ vì BFF
+`/api/noi-tru/benh-nhan` → 502 Sett.API tắt (shed). Fix degrade
+trung thực khi Sett.API shed của dot-3090 đã merge sau lượt retest
+đó nhưng chưa retest live, nên 61/100 vẫn FAIL chờ retest live.
 Không vòng nào được nâng khống: targeted/preflight không tính live
 PASS, vòng FAIL đã sửa mã nhưng chưa retest live vẫn ghi FAIL.
 
 ### Tổng đếm thật (khóa bằng test dot3071)
 
-- **96/100 vòng live PASS** sạch + **1 vòng PASS\*** residual vendor
-  (vòng 11) + **3 vòng FAIL** (61, 91, 100) +
+- **97/100 vòng live PASS** sạch + **1 vòng PASS\*** residual vendor
+  (vòng 11) + **2 vòng FAIL** (61, 100) +
   **0 vòng CHƯA CHẠY LIVE**. Cộng đủ 100 vòng, **chưa đạt 100/100
-  pilot live** — không tuyên bố 100/100 khi còn 3 vòng FAIL và
-  1 vòng PASS\* residual.
+  pilot live** — không tuyên bố 100/100 khi còn 2 vòng FAIL chờ
+  retest live và 1 vòng PASS\* residual.
 - Vòng 1–25: 24 PASS (vòng 21 đạt ở retest) + vòng 11 PASS\*
   residual `xt_mldz`; 58 kiểm tra trang desktop/mobile + 29 API,
   1 lần đăng nhập/lượt, đếm dòng 8 bảng không đổi
@@ -184,42 +193,50 @@ PASS, vòng FAIL đã sửa mã nhưng chưa retest live vẫn ghi FAIL.
   dot-3069: map lỗi nghiệp vụ 40004 không `sub_code` → 400,
   `AccessAuthRepo` null-guard hết NRE, `AuthCancelAllOrganize`
   kiểm tồn tại hết Success giả) đóng vòng 84 (5/5) và 95 (34/34),
-  cả hai PASS lại ở retest cuối; dải này nay **23 PASS / 2 FAIL**
-  (91, 100).
-- **Ba vòng FAIL còn lại, nguyên nhân nói thẳng:** vòng 61 (7/8) và
-  vòng 100 (68/69) chỉ còn BFF `/api/noi-tru/benh-nhan` → 502 vì
+  cả hai PASS lại ở retest cuối. Retest cuối dot-3096
+  (BUILD_ID `bYWEwBqWt50JjyM_5Bgw6`) đóng vòng 91 PASS 36/36;
+  dải này nay **24 PASS / 1 FAIL** (100).
+- **Hai vòng FAIL còn lại, nguyên nhân nói thẳng:** vòng 61 (7/8) và
+  vòng 100 (67/68 ở retest cuối; lượt dot-3070 trước đó 68/69 —
+  mẫu số khác do driver, retest sau phải giải thích mẫu số, không
+  tự sửa cho khớp) chỉ còn BFF `/api/noi-tru/benh-nhan` → 502 vì
   Sett.API đang tắt (shed) theo lệnh một portal — không phải lỗi
-  trang/giao diện của web-base-hosp, nhưng vẫn FAIL cho tới khi
-  Sett.API chạy lại và retest live đạt. Vòng 91 (32/36) chỉ còn
-  4 lưới `Combination_GetMldzxxList`/`GetYbclxxList`/
-  `GetYbxmxxList`/`GetYpypxxList` → 502 vì bảng/view vendor
-  (DDL/danh mục BHYT vendor) vắng ở DB demo — production cần DDL
-  và dữ liệu vendor thật; rỗng + ghi chú không phải dữ liệu BHYT
-  thật. Vòng 11 giữ **PASS\*** residual: tab mặc định dữ liệu thật
+  trang/giao diện của web-base-hosp. Fix dot-3090 (degrade trung
+  thực nội trú khi Sett.API shed) đã merge nhưng chưa retest live,
+  nên hai vòng vẫn FAIL chờ retest live sau fix dot-3090, không
+  tuyên bố PASS trước live retest. Vòng 91 đã đóng thật ở retest
+  cuối: PASS 36/36, 7 lưới Combination đều 200 (4 lưới
+  `Combination_GetMldzxxList`/`GetYbclxxList`/`GetYbxmxxList`/
+  `GetYpypxxList` bảng/view vendor vắng nay trả rỗng có kiểm soát
+  + ghi chú thay 502) — production vẫn cần DDL và dữ liệu vendor
+  thật; rỗng + ghi chú không phải dữ liệu BHYT thật. Vòng 11 giữ
+  **PASS\*** residual: tab mặc định dữ liệu thật
   11 dòng đạt, nhưng `Combination_GetMldzxxList` type=101 từng
   502 vì bảng vendor `xt_mldz` vắng (residual A021) và vòng 11
   chưa được retest live riêng sau sửa dot-3075, nên không nâng
   thành PASS sạch.
-- **Tiêu chí retest sau fix dot-3090/3091:** chỉ đổi kết luận
-  61/91/100 (và PASS\* vòng 11) khi có retest live thật đúng kịch
-  bản gốc của vòng đó sau khi fix dot-3090/3091 đã merge + deploy
-  (HOSP.API/BFF rebuild, Sett.API chạy lại nếu fix chạm đường nội
-  trú), chép nguyên kết luận từ `results.json` của lượt retest:
-  đúng 1 lần đăng nhập, Locked=0 trước/sau, đếm dòng trước/sau
-  không đổi, 0 POST ghi ngoài ZZFAKE âm tính, ảnh desktop+mobile,
-  checks đạt toàn bộ mẫu số gốc (61: 8/8, 91: 36/36, 100: 69/69;
-  vòng 11: type=101 trả 200 dữ liệu thật hoặc rỗng + ghi chú
-  `VENDOR_TABLE_MISSING` đúng bảng). Sửa mã đã merge + targeted
-  PASS **không tuyên bố PASS trước live retest**; chưa retest live
-  vẫn ghi FAIL/PASS\* như sổ này.
+- **Tiêu chí retest sau fix dot-3090:** chỉ đổi kết luận
+  61/100 (và PASS\* vòng 11) khi có retest live thật đúng kịch
+  bản gốc của vòng đó sau khi fix dot-3090 đã merge + deploy
+  (BFF rebuild; Sett.API giữ tắt theo lệnh một portal để chứng
+  minh degrade, hoặc chạy lại nếu parent quyết đổi cấu hình —
+  ghi rõ cấu hình trong kết quả), chép nguyên kết luận từ
+  `results.json` của lượt retest: đúng 1 lần đăng nhập, Locked=0
+  trước/sau, đếm dòng trước/sau không đổi, 0 POST ghi ngoài ZZFAKE
+  âm tính, ảnh desktop+mobile, checks đạt toàn bộ mẫu số của lượt
+  retest (61: 8/8; 100: toàn bộ mẫu số, giải thích rõ 68 hay 69
+  so với hai lượt trước; vòng 11: type=101 trả 200 dữ liệu thật
+  hoặc rỗng + ghi chú `VENDOR_TABLE_MISSING` đúng bảng). Sửa mã đã
+  merge + targeted PASS **không tuyên bố PASS trước live retest**;
+  chưa retest live vẫn ghi FAIL/PASS\* như sổ này.
 - **Câu nói trung thực khi demo/giới thiệu sản phẩm:** "Portal đầu
-  tiên web-base-hosp đã qua 100 vòng pilot demo live: 96 vòng PASS
-  sạch, 1 vòng PASS\* còn residual bảng vendor, 3 vòng còn FAIL —
-  hai vòng vì Sett.API của portal thanh toán đang tắt theo lệnh
-  tập trung một portal, một vòng vì thiếu DDL/danh mục BHYT của
-  vendor trong DB demo. Chúng tôi chưa tuyên bố đạt 100/100; ba
+  tiên web-base-hosp đã qua 100 vòng pilot demo live: 97 vòng PASS
+  sạch, 1 vòng PASS\* còn residual bảng vendor, 2 vòng còn FAIL —
+  cả hai vì BFF nội trú phụ thuộc Sett.API của portal thanh toán
+  đang tắt theo lệnh tập trung một portal; fix degrade đã merge
+  nhưng chưa retest live. Chúng tôi chưa tuyên bố đạt 100/100; hai
   vòng này chỉ đóng khi retest live sau fix đạt toàn bộ checks."
-  Không nói "100/100 pilot PASS", không giấu 3 vòng FAIL, không
+  Không nói "100/100 pilot PASS", không giấu 2 vòng FAIL, không
   trình bày dữ liệu ZZFAKE/rỗng vendor là dữ liệu thật.
 - Ma trận review-100: **461/461 mục** (461 PASS / 0 PARTIAL /
   77 SIGNED-OFF; X-34 PASS hậu-xóa Web MVC + verify live, parent
@@ -295,7 +312,7 @@ PASS, vòng FAIL đã sửa mã nhưng chưa retest live vẫn ghi FAIL.
 | 58 | `/du-lieu-co-ban/dan-toc` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 59 | `/du-lieu-co-ban/quoc-tich` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 60 | `/du-lieu-co-ban/chung-hau-dong-y` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
-| 61 | `/phuc-hoi/doi-chieu-hang-muc` | 7/8 | FAIL | BFF `/api/noi-tru/benh-nhan` → 502 Sett.API tắt (shed) theo lệnh một portal (giới hạn còn lại); trang + 3 đọc + 2 ghi âm tính đạt, đếm dòng không đổi; chờ Sett.API chạy lại/fix dot-3090/3091 + retest live, chưa tuyên bố đạt |
+| 61 | `/phuc-hoi/doi-chieu-hang-muc` | 7/8 | FAIL | retest cuối BUILD_ID `bYWEwBqWt50JjyM_5Bgw6`: BFF `/api/noi-tru/benh-nhan` → 502 Sett.API tắt (shed) theo lệnh một portal (giới hạn còn lại); trang + 3 đọc + 2 ghi âm tính đạt, đếm dòng không đổi; fix degrade dot-3090 đã merge, chờ retest live sau fix, chưa tuyên bố đạt |
 | 62 | `/phuc-hoi/phan-loai-phi` | 8/8 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 63 | `/san-pham/loai-san-pham` | 8/8 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 64 | `/san-pham/phuong-thuc-nhap-xuat` | 7/7 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
@@ -325,7 +342,7 @@ PASS, vòng FAIL đã sửa mã nhưng chưa retest live vẫn ghi FAIL.
 | 88 | `/he-thong/bao-cao` | 4/4 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 89 | `/he-thong/bao-cao` | 4/4 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 90 | `/he-thong/cau-hinh-toan-cuc` | 4/4 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
-| 91 | hồi quy 7 trang: `/`, `/chon-co-so`, `/doi-mat-khau`, … | 32/36 | FAIL | retest dot-3070: phần nghiệp vụ đã đóng (400 đúng); chỉ còn 4 `Combination_GetMldzxxList`/`GetYbclxxList`/`GetYbxmxxList`/`GetYpypxxList` → 502 bảng/view vendor vắng, thiếu DDL/danh mục BHYT vendor ở DB demo; chờ fix dot-3090/3091 + retest live, chưa tuyên bố đạt |
+| 91 | hồi quy 7 trang: `/`, `/chon-co-so`, `/doi-mat-khau`, … | 36/36 | PASS | retest live cuối BUILD_ID `bYWEwBqWt50JjyM_5Bgw6` PASS 36/36: 7 trang đạt, 18/18 đọc 200 gồm 7 lưới Combination (4 lưới bảng/view vendor vắng trả rỗng có kiểm soát + ghi chú thay 502, không phải dữ liệu BHYT thật), 10/10 ghi âm tính 400 tiếng Việt có dấu |
 | 92 | hồi quy 7 trang: `/du-lieu-co-ban/dan-toc`, `/du-lieu-co-ban/dang-bao-che`, `/du-lieu-co-ban/danh-muc-thu-phi`, … | 35/35 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 93 | hồi quy 7 trang: `/du-lieu-co-ban/don-vi-thuoc`, `/du-lieu-co-ban/khoa-duoc`, `/du-lieu-co-ban/khoa-duoc/danh-sach-mo`, … | 35/35 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 94 | hồi quy 7 trang: `/du-lieu-co-ban/phuong-thuc-nhap-xuat`, `/du-lieu-co-ban/quoc-tich`, `/du-lieu-co-ban/thuoc`, … | 35/35 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
@@ -334,7 +351,7 @@ PASS, vòng FAIL đã sửa mã nhưng chưa retest live vẫn ghi FAIL.
 | 97 | hồi quy 7 trang: `/thanh-toan/giuong-benh`, `/thanh-toan/hang-muc-phi`, `/thanh-toan/khu-phong`, … | 35/35 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 98 | hồi quy 7 trang: `/thanh-toan/quan-he-phan-loai-phi`, `/thanh-toan/quan-he-uy-quyen-thuoc`, `/thanh-toan/tan-suat-y-lenh`, … | 35/35 | PASS | live PASS lượt này (thay trạng thái retest targeted dot-3054 trước đó) |
 | 99 | hồi quy 7 trang: `/to-chuc/du-an`, `/to-chuc/khoa-phong`, `/to-chuc/menu`, … | 35/35 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
-| 100 | hồi quy 6 trang: `/to-chuc/phan-quyen`, `/to-chuc/to-hop`, `/to-chuc/ung-dung`, … | 68/69 | FAIL | retest dot-3070: `User_DisabledAccount`/`User_EnabledAccount` nay 400 đúng (đã sửa dot-3069); chỉ còn BFF `/api/noi-tru/benh-nhan` 502 vì Sett.API tắt (shed) theo lệnh một portal; chờ Sett.API chạy lại/fix dot-3090/3091 + retest live, chưa tuyên bố đạt |
+| 100 | hồi quy 6 trang: `/to-chuc/phan-quyen`, `/to-chuc/to-hop`, `/to-chuc/ung-dung`, … | 67/68 | FAIL | retest live cuối BUILD_ID `bYWEwBqWt50JjyM_5Bgw6` 67/68 (lượt dot-3070 trước đó 68/69, mẫu số driver khác): 6 trang + 15/15 đọc + 12/12 ghi âm tính đạt; chỉ còn BFF `/api/noi-tru/benh-nhan` 502 vì Sett.API tắt (shed) theo lệnh một portal; fix degrade dot-3090 đã merge, chờ retest live sau fix, chưa tuyên bố đạt |
 
 ### Chi tiết vòng 51–75 (dot-3082, áp lại khung dot-3081 theo live thật)
 
@@ -346,8 +363,9 @@ checks thật từ `verify-pilot-live-51-75/results.json`
 (`status=DONE`, BUILD_ID `j9MzHe9lfcJAkhlvSAz1i`,
 `login_attempts=1`, Locked=0 trước/sau, đếm dòng 11 bảng không đổi
 `counts_unchanged=true`, interlock chặn 0 POST giao diện, negotiate
-0): **24 PASS / 1 FAIL (vòng 61)**, toàn sổ nay **96 PASS + 1 PASS\* +
-3 FAIL (61, 91, 100) + 0 vòng chưa chạy = 100** (dot-3092), vẫn **chưa đạt 100/100** pilot
+0): **24 PASS / 1 FAIL (vòng 61)**, toàn sổ nay **97 PASS + 1 PASS\* +
+2 FAIL (61, 100) + 0 vòng chưa chạy = 100** (dot-3096, vòng 91 đã
+retest live PASS 36/36), vẫn **chưa đạt 100/100** pilot
 live. Số vòng và kết luận trong bảng chi tiết in đậm để không đếm
 trùng với bảng sổ chính 100 vòng ở trên.
 
@@ -385,18 +403,19 @@ tự sửa mẫu số cho khớp.
 | **74** | `/thanh-toan/phong-benh` | 3 | 1 | — | 6/6 | — | **PASS** |
 | **75** | `/thanh-toan/quan-he-phan-loai-phi` | 3 | 1 | — | 6/6 | — | **PASS** |
 
-Điều kiện đổi kết luận ba vòng FAIL còn lại (61, 91, 100) và
+Điều kiện đổi kết luận hai vòng FAIL còn lại (61, 100) và
 PASS\* vòng 11 — chỉ đổi khi có retest live thật đúng kịch bản
-vòng đó sau fix dot-3090/3091, chép nguyên kết luận từ
+vòng đó sau fix dot-3090, chép nguyên kết luận từ
 `results.json` của lượt retest (`status=DONE`, `build_id`,
 `login_attempts=1`, Locked=0 trước/sau, đếm dòng không đổi, số
 POST giao diện bị interlock chặn và negotiate ghi rõ; ảnh
-desktop+mobile; checks 8/8, 36/36, 69/69 tương ứng). Vòng
-26/32/37/38/84/95 đã đóng bằng retest live thật ở mục 6; nguyên
+desktop+mobile; checks 61: 8/8, 100: toàn bộ mẫu số của lượt
+retest kèm giải thích 68/69). Vòng 26/32/37/38/84/95/91 đã đóng
+bằng retest live thật ở mục 6; nguyên
 tắc giữ nguyên: **sửa mã chưa retest vẫn FAIL**, không tuyên bố
 PASS trước live retest. Vòng 61/100 còn phụ thuộc Sett.API đang
-tắt (shed) theo lệnh một portal, vòng 91 thiếu DDL vendor; 502
-vendor/Sett vẫn FAIL kèm nhãn nguyên nhân, không hạ chuẩn,
+tắt (shed) theo lệnh một portal; 502
+Sett vẫn FAIL kèm nhãn nguyên nhân, không hạ chuẩn,
 PASS\* chỉ khi residual được parent chấp nhận và ghi rõ như vòng 11.
 Mỗi lượt retest cập nhật đồng bộ dòng vòng, tổng đếm toàn sổ (tổng
 bốn nhóm luôn bằng 100) và test khóa `dot3071`/`dot3082` trong cùng
