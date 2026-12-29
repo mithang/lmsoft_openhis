@@ -5,6 +5,10 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LogoutButton } from './LogoutButton';
 
+// dot-3422 (slice 6 vòng 12): khả năng tiếp cận khung — liên kết
+// bỏ qua điều hướng và liên kết đường dẫn phân cấp đạt vùng bấm
+// 44px, thương hiệu bấm về trang chủ kèm nhãn đọc màn hình, nhãn
+// điều hướng nhanh 12px; không đổi menu/route/logic phiên.
 // dot-3396 (slice 3/6 vòng 9): nâng tiếp premium ocean nhìn thấy
 // được — nhãn nhóm có huy hiệu số mục thật, mục điều hướng có chấm
 // trạng thái + dấu ›, thanh điều hướng nhanh điện thoại có biểu
@@ -185,25 +189,32 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
       {/* Bỏ qua điều hướng — tới thẳng nội dung chính (bàn phím / screen reader). */}
       <a
         href="#base-web-main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[#073B5C] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:flex focus:min-h-[44px] focus:items-center focus:rounded-lg focus:bg-[#073B5C] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-[#1283C3] focus:ring-offset-2"
       >
         Bỏ qua điều hướng — tới nội dung chính
       </a>
       <aside className="his-sidebar max-w-full shrink-0 bg-gradient-to-b from-[#073B5C] to-[#0A4D73] text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:flex-col lg:overflow-y-auto">
-        <div className="his-brand relative flex items-center gap-3 border-b border-white/10 px-4 py-4">
-          <span
-            aria-hidden="true"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-base font-extrabold tracking-tight text-[#073B5C] shadow-md ring-2 ring-white/30"
-          >
-            VH
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-lg font-bold leading-tight text-white">Viet HIS — Base Web</span>
-            <span className="mt-0.5 block text-xs text-[#C2DCEC]">Quản trị dữ liệu cơ sở</span>
-          </span>
-          <span className="hidden shrink-0 rounded-full border border-white/25 bg-white/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-[#EAF4FA] sm:block">
-            Cổng quản trị
-          </span>
+        <div className="his-brand relative border-b border-white/10">
+          <Link
+            prefetch={false}
+            href="/"
+            aria-label="Viet HIS — Base Web, về trang chủ"
+            className="flex min-h-[44px] min-w-0 items-center gap-3 px-4 py-4 transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+            >
+            <span
+              aria-hidden="true"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-base font-extrabold tracking-tight text-[#073B5C] shadow-md ring-2 ring-white/30"
+            >
+              VH
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-lg font-bold leading-tight text-white">Viet HIS — Base Web</span>
+              <span className="mt-0.5 block text-xs text-[#C2DCEC]">Quản trị dữ liệu cơ sở</span>
+            </span>
+            <span className="hidden shrink-0 rounded-full border border-white/25 bg-white/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-[#EAF4FA] sm:block">
+              Cổng quản trị
+            </span>
+          </Link>
         </div>
         {/* Điện thoại: menu đầy đủ thu trong mục mở/đóng để nội dung
             không bị đẩy xuống sau 34 mục; lối tắt thường dùng ở
@@ -258,7 +269,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                     Trang chủ
                   </span>
                 ) : (
-                  <Link prefetch={false} href="/" className="rounded font-medium text-[#0A5C8C] hover:text-[#073B5C] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2">
+                  <Link prefetch={false} href="/" className="inline-flex min-h-[44px] items-center rounded-lg px-2 font-medium text-[#0A5C8C] hover:bg-[#EDF5FA] hover:text-[#073B5C] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2">
                     Trang chủ
                   </Link>
                 )}
@@ -272,7 +283,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                   <li aria-hidden="true" className="hidden shrink-0 text-[#476274] sm:block">
                     ›
                   </li>
-                  <li aria-current="page" className="min-w-0 truncate font-semibold text-[#073B5C]">
+                  <li aria-current="page" title={current.label} className="min-w-0 truncate font-semibold text-[#073B5C]">
                     {current.label}
                   </li>
                 </>
@@ -317,7 +328,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                   prefetch={false}
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-0.5 break-words border-t-2 px-1 py-1.5 text-center text-[11px] leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1283C3] ${
+                  className={`flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-0.5 break-words border-t-2 px-1 py-1.5 text-center text-xs leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1283C3] ${
                     active
                       ? 'border-[#1283C3] bg-[#F4F9FC] font-bold text-[#073B5C]'
                       : 'border-transparent font-medium text-[#476274]'

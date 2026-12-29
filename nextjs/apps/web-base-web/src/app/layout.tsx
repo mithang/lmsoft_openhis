@@ -79,6 +79,10 @@ export const metadata: Metadata = {
 
 // Viewport tường minh cho mobile; không khóa zoom
 // (maximumScale/userScalable) để người dùng phóng to được (WCAG 1.4.4).
+// dot-3422 (vòng 12, slice 6): viewportFit cover để đệm vùng an
+// toàn env(safe-area-inset-*) của thanh điều hướng nhanh dưới
+// cùng và nội dung chính có tác dụng thật trên thiết bị có tai
+// thỏ; thiếu khai này trình duyệt trả vùng an toàn bằng 0.
 // themeColor #073B5C là xanh biển đậm ocean của biểu tượng/manifest
 // (trắng trên nền này tương phản 11,74:1). colorScheme sáng tường
 // minh — giao diện chỉ có nền sáng nên thanh cuộn và điều khiển mặc
@@ -86,6 +90,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  viewportFit: 'cover',
   themeColor: '#073B5C',
   colorScheme: 'light',
 };
