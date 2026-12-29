@@ -226,7 +226,7 @@ export function assertNoticeSendAck(ack: unknown, message: string): void {
  * cả khi mã không tồn tại/không có phiên kết nối (FindUser
  * không khớp thì bo qua) nên text không kháng định người nhận
  * da nhận được — chi nói da gửi tới N mã, phiên đang kết nối
- * mới nhận. Ack lệch spec -> null de form bao that bai, không
+ * mới nhận. Ack lệch spec -> null để form bao that bai, không
  * thanh công gia.
  */
 export function noticeSendSuccessText(json: unknown): string | null {

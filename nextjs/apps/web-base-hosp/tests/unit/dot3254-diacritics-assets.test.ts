@@ -321,7 +321,7 @@ describe('dot3254 diacritics lớp mới la/nhu/ban/lan', () => {
     expect(commentCorpus).toContain('mỗi lần connect');
     expect(commentCorpus).toContain('nhận/lần');
     expect(commentCorpus).toContain('du liệu lẫn');
-    expect(commentCorpus).toContain('banner lẫn canh');
+    expect(commentCorpus).toContain('banner lẫn cạnh');
     expect(commentCorpus).toContain('không lan sang');
     expect(commentCorpus).not.toContain('1 lẫn');
     expect(commentCorpus).not.toContain('du liệu lần');

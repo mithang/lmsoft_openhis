@@ -21,7 +21,7 @@ export const dynamic = 'force-dynamic';
 
 interface PageProps {
   // dot-2510 (review71 A080): query lặp (?q=a&q=b) runtime là
-  // string[] du type khai string — khai dung de guard ben dưới.
+  // string[] du type khai string — khai dung để guard bên dưới.
   searchParams: Promise<{ q?: string | string[]; page?: string | string[] }>;
 }
 

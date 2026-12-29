@@ -58,7 +58,7 @@ export function filterOrgs(orgs: Org[], keyword: string): Org[] {
  * normalizeOrg o BFF. Trước đây dong rác bi lọc lang và field
  * rác (null/object/so) bi coerce thanh '' -> cơ so gia "(chưa
  * đặt tên)" / mất dong that mà UI bao tổng so như that. Nay
- * bất kỳ dong/field lệch spec -> null de hiện lỗi; mang rỗng
+ * bất kỳ dong/field lệch spec -> null để hiện lỗi; mang rỗng
  * that giữ [].
  */
 export function orgRowsState(data: unknown): Org[] | null {

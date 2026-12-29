@@ -166,7 +166,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
       // dot-2821: negotiate cap danh tính phiên cookie hiện
       // tại; lệch tài khoản đang hiển thị (đổi o tab khác) thì
       // không mở socket nhận tin người mới dưới header cu —
-      // reload de server render lai dung tài khoản.
+      // reload để server render lai dung tài khoản.
       if (noticeIdentityMismatch(expectedUserCode, negotiate.user)) {
         terminalRef.current = true;
         if (reloadForNoticeIdentityMismatch()) return;
@@ -186,7 +186,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
       );
       wsRef.current = ws;
       // dot-2686: socket mở nhưng hub không gửi khung
-      // handshake -> dong sau trần de onclose hẹn nối lại,
+      // handshake -> dong sau trần để onclose hẹn nối lại,
       // không treo "connecting" (ping/watchdog chưa chay).
       handshakeTimerRef.current = setTimeout(() => {
         if (stale() || wsRef.current !== ws) return;
@@ -255,7 +255,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
               if (stale() || wsRef.current !== ws) return;
               // dot-2681: watchdog half-open — qua 45s không
               // khung nào (ping keep-alive server 15s) thì dong
-              // de onclose hẹn nối lại, không bao connected gia.
+              // để onclose hẹn nối lại, không bao connected gia.
               if (isNoticeRealtimeStale(lastFrameRef.current, Date.now())) {
                 ws.close();
                 return;

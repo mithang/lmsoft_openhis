@@ -145,7 +145,7 @@ export function noticeSendErrorText(json: unknown, status: number): string {
  * người cu. Expected rỗng (trang render không có userCode) thì
  * không kiểm được — BFF se 403 NO_USER trước khi echo; actual
  * thiếu/sai kiểu khi expected có gia tri là lệch fail-closed.
- * So sanh trim + NFC de cung một mã khác dạng chuẩn hoa không
+ * So sanh trim + NFC để cung một mã khác dạng chuẩn hoa không
  * bi coi là đổi tài khoản.
  */
 export function noticeIdentityMismatch(expected: unknown, actual: unknown): boolean {
@@ -155,7 +155,7 @@ export function noticeIdentityMismatch(expected: unknown, actual: unknown): bool
 }
 
 /**
- * dot-2821: reload trang khi danh tính lệch de server render
+ * dot-2821: reload trang khi danh tính lệch để server render
  * lai dung tài khoản phiên hiện tại, kèm guard 10s chong vong
  * lặp nếu lệch van con sau reload (lúc do component hiện lỗi
  * trung thực thay vi reload mai).
@@ -202,11 +202,11 @@ export function noticeSendAckSender(json: unknown): string | null {
 /**
  * dot-2826 (review149 A115): validate form gửi phía client
  * guong dung spec BFF parseNoticeSendBody (lib/notice-send,
- * không import de tranh kéo zod vào bundle như trần 500
+ * không import để tranh kéo zod vào bundle như trần 500
  * dot-2514) — trước đây form chi kiểm trang nên mã nhận chứa
  * ':'/ký tự ẩn/segment rỗng/trên 500, message chi ký tự ẩn/
  * deceptive/điều khiển đều POST chac chan 400 rồi bao lỗi
- * chung o banner thay lỗi inline canh o + focus (GOV.UK/NHS
+ * chung o banner thay lỗi inline cạnh o + focus (GOV.UK/NHS
  * dot-2623), và probe invalid không invalid-that o client.
  * Nay chan trước POST (0 POST), lỗi dung o, không echo gia
  * tri người dung nhập. Trần dong bo notice-send: 500 segment
