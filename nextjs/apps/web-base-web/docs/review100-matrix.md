@@ -1,7 +1,7 @@
 # Ma trận review100 — web-base-web (Base Web) vs Web MVC gốc
 
 - **Lập:** 2026-12-30, slice 1/6 dot-3343, từ V2.2 `2a59fdec6`.
-- **Cập nhật:** vòng 6 slice 6/6 dot-3381, từ V2.2 `e7c15756a`: ghi quyết định tự quyết mẫu số hiệu lực **112** (loại 18 BLOCKED chết/hard-ban + 1 MISSING `Login/GetUALoginAddres` theo quyết định fail-closed không lộ token dot-3352), còn **PASS-code 112/112** trên mẫu số hiệu lực; lịch sử denominator 131 giữ nguyên bên dưới. Trước đó: vòng 5 slice 1/6 dot-3369, từ V2.2 `93acf56af` (đã gồm vòng 1 dot-3343..3348, vòng 2 dot-3349..3354, vòng 3 dot-3355..3361 và vòng 4 dot-3362..3368 đã merge, riêng dot-3364 không có commit riêng — xem delta thật vòng 4): ghi delta thật vòng 4 vào bảng trạng thái; mọi PASS vẫn là PASS-code, chưa live-check vòng review100. Chưa xóa Web MVC ở slice này: chỉ xóa sau khi live-check vòng review100 đạt và parent verify.
+- **Cập nhật:** vòng 7 slice 5/6 dot-3386, từ V2.2 `9dc0a53f7`: ghi `identitySig` là mục **đang làm, chưa live** (registry `docs/identity-sig-registry.md` + kế hoạch kiểm tra trực tiếp 112 mục theo họ trang ở cuối ma trận); không mục nào đổi trạng thái, không tự nâng PASS live khi chưa có bằng chứng trực tiếp, mẫu số hiệu lực vẫn **112** và **PASS-code 112/112**. Trước đó: vòng 6 slice 6/6 dot-3381, từ V2.2 `e7c15756a`: ghi quyết định tự quyết mẫu số hiệu lực **112** (loại 18 BLOCKED chết/hard-ban + 1 MISSING `Login/GetUALoginAddres` theo quyết định fail-closed không lộ token dot-3352), còn **PASS-code 112/112** trên mẫu số hiệu lực; lịch sử denominator 131 giữ nguyên bên dưới. Trước đó: vòng 5 slice 1/6 dot-3369, từ V2.2 `93acf56af` (đã gồm vòng 1 dot-3343..3348, vòng 2 dot-3349..3354, vòng 3 dot-3355..3361 và vòng 4 dot-3362..3368 đã merge, riêng dot-3364 không có commit riêng — xem delta thật vòng 4): ghi delta thật vòng 4 vào bảng trạng thái; mọi PASS vẫn là PASS-code, chưa live-check vòng review100. Chưa xóa Web MVC ở slice này: chỉ xóa sau khi live-check vòng review100 đạt và parent verify.
 - **Nguồn gốc:** `Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Controllers` (20 controller concrete + `ControllerBase` trừu tượng hoá Details) + base dùng chung `NewtouchHIS.Framework.Web` (`BaseController`/`OrgControllerBase`/`LoginBaseController` trong `Newtouch.HIS.SSO`).
 - **Đối chiếu Next:** `nextjs/apps/web-base-web/src/app` (route), BFF `src/app/api/base` + allowlist `src/lib/base-actions.ts` (HOSP.API `BaseController`, contract `<Controller>_<Action>`), caller UI trong `src`.
 - **Tài liệu cũ:** `ROUTE-INVENTORY.md` (2026-12-11) giữ làm lịch sử; trạng thái SHELL/BLOCKED-NO-API trong đó đã lỗi thời sau dot-147 (BFF /api/base) và các vòng sau — ma trận này thay thế về trạng thái.
@@ -230,3 +230,84 @@ Tổng sau delta thật vòng 4: PASS-code 112 / PARTIAL 0 / MISSING 1 / BLOCKED
 - Kiểm thử đơn vị: 181 file `tests/unit/*.test.ts` tại dot-3369 (180 file tại V2.2 `93acf56af` sau vòng 4 đã merge + 1 file guard mới của dot-3369; ảnh chụp trước đó là 175 file tại dot-3362 và 168 file tại dot-3356); slice khác thêm file kiểm thử thì số này tăng, guard chỉ khóa mức tối thiểu để không đỏ oan khi merge song song. Kiểm thử đầu-cuối: 4 file `tests/e2e/*.spec.ts` + 3 file `*.setup.ts`.
 - Triển khai: cổng Next.js của web-base-web là 3538 (khớp `dev`/`start` trong `package.json` và bảng cổng 11 ứng dụng ở `nextjs/deploy/README.md`); cổng .NET gốc 5238 đang shed. Đổi cổng phải sửa cả ba nơi cùng lúc, guard dot-3354 kiểm tra chéo.
 - Guard liên quan: dot-3343 khóa ma trận, dot-3344 khóa token ocean, dot-3345 khóa tiếng Việt có dấu/CJK trong mã nguồn, dot-3354 khóa tài liệu có dấu/CJK + token ocean + số liệu kiểm thử/triển khai; dot-3356 cập nhật hai guard ma trận/tài liệu theo delta thật vòng 2 (111/0/1/19); dot-3362 thêm guard khóa delta thật vòng 3 (112/0/1/18, mục 13 PASS, mục 6 vẫn MISSING, mẫu số hiệu lực đề xuất 113 chưa ký); dot-3369 thêm guard khóa delta thật vòng 4 (giữ nguyên 112/0/1/18, dot-3364 không có commit riêng, mọi PASS vẫn là PASS-code chưa live-check).
+
+## Vòng 7 `identitySig`: đang làm, chưa live (dot-3386)
+
+- Vòng 7 ký đường BFF → HOSP.API (`POST /api/Base/<Action>` bằng
+  `identitySig`, `POST /api/Auth/GetToken` bằng `bffSig`) theo
+  registry `docs/identity-sig-registry.md`: domain phía máy chủ đang
+  kiểm chứng, biến môi trường staging và production (chỉ tên biến,
+  không ghi giá trị secret), rotation ba pha tối đa 90 ngày, và
+  residual BaseAPI/Manage chưa ký kèm lý do.
+- Slice dot-3386 chỉ ghi tài liệu và khóa tài liệu; các slice ký
+  vòng 7 chạy song song chưa merge vào nền `9dc0a53f7` của slice
+  này. Vì vậy `identitySig` ghi là **đang làm, chưa live**: không
+  mục nào trong bảng 131 đổi trạng thái, PASS vẫn là PASS-code
+  112/112 trên mẫu số hiệu lực, chưa có PASS live nào được ghi.
+  Chỉ ghi PASS live từng mục khi có bằng chứng kiểm tra trực tiếp
+  theo kế hoạch dưới đây và parent verify; phát hiện defect thì
+  mục đó quay về PARTIAL hoặc MISSING trên mẫu số hiệu lực, sửa
+  xong kiểm lại mới nâng.
+- Cổng xóa Web MVC vẫn đóng: cần kiểm tra trực tiếp đủ 112 mục,
+  100 vòng review thật (mục dưới) đạt, rồi parent verify mới xóa.
+
+## Kế hoạch kiểm tra trực tiếp 112 mục theo họ trang
+
+Chia 112 mục của mẫu số hiệu lực theo họ trang để kiểm tra trực
+tiếp từng họ trọn vẹn, số mục mỗi họ cộng đúng 112; số thứ tự mục
+lấy theo bảng 131 ở trên, 19 mục đã loại khỏi mẫu số hiệu lực
+không kiểm tra lại trong kế hoạch này.
+
+| Họ trang | Mục trong bảng 131 | Số mục | Trọng tâm kiểm tra trực tiếp |
+| --- | --- | ---: | --- |
+| Đăng nhập, trang chủ, từ điển khách | 1, 2, 4, 5, 7, 8, 9, 10, 11, 13 | 10 | Đăng nhập thật tối đa một lần với hash đã kiểm tra, nhận phiên SSO, về trang chủ SSO không lộ khóa phiên, biểu đồ lượt khám dữ liệu thật, đăng xuất; desktop và mobile |
+| Từ điển dữ liệu và loại dữ liệu | 14, 15, 17–20, 21, 22, 24–28 | 13 | Lưới, cây, biểu mẫu thêm/sửa, chọn dữ liệu; ghi đảo ngược trên hàng giả đánh dấu rõ, đếm bản ghi trước và sau |
+| Cơ sở và ứng dụng | 29–35, 36, 37, 39–45 | 16 | Cây cơ sở, chi tiết cơ sở, lưới cơ sở cấp cao nhất chỉ đọc, ủy quyền cơ sở cho ứng dụng, cấp và thu tất cả; danh sách rỗng bị chặn đúng gốc |
+| Thuốc: đơn vị, dạng bào chế, cách dùng, phân loại | 46, 47, 49–51, 52, 53, 55–60, 61, 62, 64–67, 68, 69, 71–74 | 25 | Bốn trang danh mục thuốc, liên hệ cách dùng, xóa biểu mẫu cách dùng; ghi đảo ngược, kiểm tra dữ liệu thật hiển thị đủ dấu tiếng Việt |
+| Vị trí, chẩn đoán, quốc tịch, dân tộc | 75, 76, 78–80, 81, 82, 84–86, 87, 88, 90–92, 93, 94, 96–98 | 20 | Bốn trang danh mục dùng chung mẫu CRUD; tìm kiếm, phân trang, biểu mẫu, lỗi theo trường khi dữ liệu không hợp lệ trước khi lưu |
+| Phương thức nhập xuất, chứng hậu đông y, cấu hình toàn cục | 99, 100, 102–104, 105, 106, 108–110, 111, 112, 114–116 | 15 | Ba trang danh mục; cấu hình toàn cục chỉ ghi trên hàng giả đánh dấu rõ và khôi phục nguyên trạng sau kiểm tra |
+| Phục hồi chức năng: phân loại phí và khoản thu | 117, 118, 120–123, 124, 125, 127–131 | 13 | Danh sách, biểu mẫu, xóa, chọn phân loại phí; ghi đảo ngược, đối chiếu số tiền và mã hiển thị với dữ liệu thật |
+| **Tổng mẫu số hiệu lực** |  | **112** | 10 + 13 + 16 + 25 + 20 + 15 + 13 = 112 |
+
+Quy tắc chung cho mọi họ, áp dụng từng vòng kiểm tra:
+
+- Đăng nhập demo tối đa một lần mỗi cổng, kiểm tra script gửi đúng
+  hash đã tính trước khi đăng nhập; sai một lần là dừng và điều
+  tra, không thử lại. Dùng `http://127.0.0.1:5208` cho SSO.
+- Kiểm tra không ghi theo mặc định: probe biểu mẫu phải làm một
+  trường không hợp lệ trước khi bấm lưu, kể cả trường hộp kiểm đã
+  tích sẵn phải bỏ tích; ghi duy nhất trên hàng giả đánh dấu rõ và
+  đảo ngược được, đếm bản ghi trước và sau, công khai ngay mọi
+  lần ghi ngoài ý muốn kèm cách dọn.
+- Mỗi họ kiểm tra desktop và mobile, ảnh chụp sau đăng nhập, giao
+  diện ocean xanh biển và trắng, tiếng Việt đủ dấu, phiên không
+  hết hạn sớm khi để yên và khi thao tác liên tục.
+- Riêng vòng 7 `identitySig`, trước hoặc cùng lượt kiểm tra họ đầu
+  tiên: probe âm không chạm cơ sở dữ liệu (envelope không ký, chữ
+  ký giả, chữ ký của action khác, phát lại cùng envelope,
+  `GetToken` không ký) đều phải nhận `IDENTITY_SIG_INVALID`;
+  luồng thật của mọi họ phải qua khi đã bật kiểm chứng phía máy
+  chủ, nếu một họ nhận `IDENTITY_SIG_INVALID` ở luồng thật thì
+  dừng, ghi defect, không tắt kiểm chứng để cho qua.
+- Bằng chứng mỗi họ: thời gian, mã HTTP và `sub_code` khi có, ảnh
+  desktop và mobile, số lần ghi (bằng 0 ngoài hàng giả), kết quả
+  phiên và để yên, danh sách defect kèm mục bị hạ trạng thái.
+
+## Tiến tới 100 vòng review
+
+- 100 vòng review là 100 lượt kiểm tra thật, không đếm hình thức:
+  mỗi vòng quét đủ 112 mục theo bảy họ trang ở trên đối chiếu gốc
+  Web MVC (chức năng, nghiệp vụ, giao diện, phiên), cộng probe âm
+  `identitySig` và kiểm tra tài sản giao diện; vòng nào phát hiện
+  defect thì sửa, kiểm lại họ chứa defect và ghi delta thật vào ma
+  trận này trước khi tính vòng tiếp theo.
+- Thứ tự ưu tiên: vòng đầu đóng bằng chứng live 112 mục và
+  `identitySig` trên staging; các vòng sau lặp lại toàn bộ bảy họ
+  với trọng tâm luân phiên (ghi đảo ngược, trợ năng, mobile, phiên
+  dài, lỗi mạng và thử lại không phát lại nonce, rotation secret
+  khi tới lịch) để defect hồi quy bị bắt sớm.
+- Chỉ khi 100 vòng đạt, ma trận hiệu lực vẫn 112/112 ở trạng thái
+  PASS live và parent verify xong mới xóa Web MVC của Base Web,
+  để lại API và cổng Next.js; thiếu vòng hoặc thiếu bằng chứng
+  thì ghi rõ số vòng đã đạt và phần còn thiếu, không tuyên bố
+  hoàn thành.
