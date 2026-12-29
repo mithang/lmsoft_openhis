@@ -40,10 +40,17 @@ export function decodeJwtExp(token: string): number | null {
   try {
     const parts = token.split('.');
     if (parts.length !== 3 || !parts[1]) return null;
-    const payload = JSON.parse(
+    const payload: unknown = JSON.parse(
       Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'),
-    ) as { exp?: unknown };
-    return typeof payload.exp === 'number' ? payload.exp : null;
+    );
+    // dot-3372: exp lệch spec trước đây qua nguyên — Infinity làm
+    // expiresAtMs=Infinity (token cache vĩnh viễn, không bao giờ xin
+    // lại), lẻ/âm/0 thành hạn giả. Chỉ exp nguyên dương an toàn
+    // (giây epoch AuthCenter) mới là hạn thật; còn lại null để
+    // caller dùng fallback 60s như cũ, không cache vô hạn.
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null;
+    const exp = (payload as { exp?: unknown }).exp;
+    return typeof exp === 'number' && Number.isSafeInteger(exp) && exp > 0 ? exp : null;
   } catch {
     return null;
   }

@@ -305,9 +305,36 @@ export function checkedCodeOptionsOrNull(
   spec: Pick<CodeSelectorSpec, 'valueFields' | 'labelFields'>,
 ): CheckedCodeOption[] | null {
   if (!Array.isArray(data)) return null;
-  const options = parseCheckedCodeOptions(data, spec);
-  if (data.length > 0 && options.length === 0) return null;
-  return options;
+  // dot-3372: bản strict trước đây chỉ chặn khi parse ra 0 options —
+  // mảng trộn dòng thật + dòng rác/trùng mã mơ hồ/checkstate hỏng
+  // vẫn ready với danh sách thiếu, Lưu ghi lại tập liên hệ thiếu
+  // (xóa liên hệ của dòng bị bỏ lặng). Nay mọi dòng đều phải đúng
+  // spec node {mã, tên, checkstate int Count >= 0 / chuỗi nguyên /
+  // bool}: dòng không phải object, thiếu mã/tên, trùng mã khác tên
+  // hoặc checkstate có mặt mà hỏng -> null (error + khóa Lưu).
+  // [] thật, checkstate 0 thật và trùng mã cùng tên (gộp OR) giữ.
+  const nameByValue = new Map<string, string>();
+  for (const raw of data) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const rec = raw as Record<string, unknown>;
+    const value = pick(rec, spec.valueFields);
+    const name = pick(rec, spec.labelFields);
+    if (!value || !name) return null;
+    const prevName = nameByValue.get(value);
+    if (prevName !== undefined && prevName !== name) return null;
+    nameByValue.set(value, name);
+    const state = [rec.checkstate, rec.checkState, rec.checked].find(
+      (v) => v !== undefined,
+    );
+    if (state !== undefined) {
+      const valid =
+        typeof state === 'boolean' ||
+        (typeof state === 'number' && Number.isSafeInteger(state) && state >= 0) ||
+        (typeof state === 'string' && /^\d+$/.test(state.trim()));
+      if (!valid) return null;
+    }
+  }
+  return parseCheckedCodeOptions(data, spec);
 }
 
 /**
