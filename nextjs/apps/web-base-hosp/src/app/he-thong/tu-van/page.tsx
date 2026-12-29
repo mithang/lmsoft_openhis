@@ -30,7 +30,9 @@ export default async function Page() {
       <header className="his-hero relative overflow-hidden">
         <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-teal-300/20 blur-3xl" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 right-40 h-40 w-40 rounded-full bg-cyan-200/10 blur-3xl" />
-        <div className="relative">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 bg-[radial-gradient(circle_at_top_right,rgba(153,246,228,0.22),transparent_62%)] sm:block" />
+        <div className="relative grid gap-5 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-end">
+          <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-200">
             Hệ thống · Base HOSP
           </p>
@@ -49,8 +51,38 @@ export default async function Page() {
               Phòng khám chuyên gia · Phòng khám thường
             </p>
           </div>
+          </div>
+          {/* dot-3315 premium đợt 4: thẻ kính tóm tắt phạm vi thật của màn hình trong hero. */}
+          <aside aria-label="Tóm tắt phạm vi màn hình" className="min-w-0 rounded-2xl bg-white/10 p-4 shadow-lg shadow-teal-950/20 ring-1 ring-white/25 backdrop-blur-sm">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-200">Phạm vi màn hình</p>
+            <ul className="mt-3 space-y-3">
+              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-teal-300 ring-4 ring-teal-300/20" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-teal-200">Bước đầu tiên</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-white">Chọn khoa</span></span></li>
+              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-teal-300 ring-4 ring-teal-300/20" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-teal-200">Phòng khám</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-white">Chuyên gia hoặc thường</span></span></li>
+              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-teal-300 ring-4 ring-teal-300/20" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-teal-200">Trạng thái từng phòng</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-white">Hiệu lực hoặc không hiệu lực</span></span></li>
+            </ul>
+          </aside>
         </div>
       </header>
+
+      {/* dot-3315 premium đợt 4: thẻ hướng dẫn thao tác thật của màn hình, chỉ trình bày. */}
+      <section aria-label="Quy trình hội chẩn và tư vấn" className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <article className="group min-w-0 overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-b from-white to-teal-50/70 p-4 shadow-sm transition duration-200 hover:border-teal-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5">
+          <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-600 to-teal-900 text-base font-extrabold text-white shadow-md shadow-teal-900/20 ring-1 ring-teal-200">1</p>
+          <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">Chọn khoa cần tư vấn</h2>
+          <p className="mt-1 text-sm leading-relaxed text-slate-600">Tìm theo tên khoa hoặc mã khoa rồi chọn đúng khoa trong danh sách.</p>
+        </article>
+        <article className="group min-w-0 overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-b from-white to-teal-50/70 p-4 shadow-sm transition duration-200 hover:border-teal-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5">
+          <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-600 to-teal-900 text-base font-extrabold text-white shadow-md shadow-teal-900/20 ring-1 ring-teal-200">2</p>
+          <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">Xem phòng khám của khoa</h2>
+          <p className="mt-1 text-sm leading-relaxed text-slate-600">Danh sách bên cạnh cho thấy mã, tên, thời gian tạo và trạng thái hiệu lực.</p>
+        </article>
+        <article className="group min-w-0 overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-b from-white to-teal-50/70 p-4 shadow-sm transition duration-200 hover:border-teal-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5">
+          <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-600 to-teal-900 text-base font-extrabold text-white shadow-md shadow-teal-900/20 ring-1 ring-teal-200">3</p>
+          <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">Tạo phòng khám phù hợp</h2>
+          <p className="mt-1 text-sm leading-relaxed text-slate-600">Tạo phòng chuyên gia theo bác sĩ thuộc khoa hoặc phòng thường theo số lượng.</p>
+        </article>
+      </section>
+
       <ConsultClient />
     </Shell>
   );

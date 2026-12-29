@@ -43,7 +43,9 @@ export default async function DictionaryTypesPage() {
       <header className="his-hero relative overflow-hidden">
         <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-teal-300/20 blur-3xl" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 right-40 h-40 w-40 rounded-full bg-cyan-200/10 blur-3xl" />
-        <div className="relative">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 bg-[radial-gradient(circle_at_top_right,rgba(153,246,228,0.22),transparent_62%)] sm:block" />
+        <div className="relative grid gap-5 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-end">
+          <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-200">
             Từ điển · Base HOSP
           </p>
@@ -62,8 +64,38 @@ export default async function DictionaryTypesPage() {
               Danh sách loại · Số mục con
             </p>
           </div>
+          </div>
+          {/* dot-3315 premium đợt 4: thẻ kính tóm tắt phạm vi thật của màn hình trong hero. */}
+          <aside aria-label="Tóm tắt phạm vi màn hình" className="min-w-0 rounded-2xl bg-white/10 p-4 shadow-lg shadow-teal-950/20 ring-1 ring-white/25 backdrop-blur-sm">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-200">Phạm vi màn hình</p>
+            <ul className="mt-3 space-y-3">
+              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-teal-300 ring-4 ring-teal-300/20" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-teal-200">Danh sách loại</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-white">Kèm số mục con</span></span></li>
+              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-teal-300 ring-4 ring-teal-300/20" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-teal-200">Mã loại</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-white">Nguyên văn hệ thống</span></span></li>
+              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-teal-300 ring-4 ring-teal-300/20" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-teal-200">Quản trị loại</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-white">Mục quản trị bên dưới</span></span></li>
+            </ul>
+          </aside>
         </div>
       </header>
+
+      {/* dot-3315 premium đợt 4: thẻ hướng dẫn thao tác thật của màn hình, chỉ trình bày. */}
+      <section aria-label="Cách làm việc với loại từ điển" className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <article className="group min-w-0 overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-b from-white to-teal-50/70 p-4 shadow-sm transition duration-200 hover:border-teal-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5">
+          <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-600 to-teal-900 text-base font-extrabold text-white shadow-md shadow-teal-900/20 ring-1 ring-teal-200">1</p>
+          <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">Xem loại và số mục con</h2>
+          <p className="mt-1 text-sm leading-relaxed text-slate-600">Số mục con cho biết loại đang chứa bao nhiêu mục từ điển dùng chung.</p>
+        </article>
+        <article className="group min-w-0 overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-b from-white to-teal-50/70 p-4 shadow-sm transition duration-200 hover:border-teal-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5">
+          <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-600 to-teal-900 text-base font-extrabold text-white shadow-md shadow-teal-900/20 ring-1 ring-teal-200">2</p>
+          <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">Mở mục của từng loại</h2>
+          <p className="mt-1 text-sm leading-relaxed text-slate-600">Xem mục con ngay tại chỗ để đối chiếu tên, mã và trạng thái.</p>
+        </article>
+        <article className="group min-w-0 overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-b from-white to-teal-50/70 p-4 shadow-sm transition duration-200 hover:border-teal-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5">
+          <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-600 to-teal-900 text-base font-extrabold text-white shadow-md shadow-teal-900/20 ring-1 ring-teal-200">3</p>
+          <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">Quản trị ở mục bên dưới</h2>
+          <p className="mt-1 text-sm leading-relaxed text-slate-600">Thêm hoặc sửa loại ở phần quản trị, gồm cấp trên, thứ tự, ghi chú và hiệu lực.</p>
+        </article>
+      </section>
+
       <SysDictionary />
       <BaseCrudClient config={{ title: "Quản trị loại từ điển", keywordPlaceholder: 'Tên/Mã', description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsType_GetTreeGridJson', idField: 'Id', fields: [{ name: 'ParentId', label: 'Cấp trên', type: 'select', optionsAction: 'ItemsType_GetTreeSelectJson', hideInTable: true }, { name: 'Name', label: 'Tên', required: true, placeholder: 'Vui lòng nhập tên' }, { name: 'Code', label: 'Mã', required: true, placeholder: 'Vui lòng nhập mã' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', placeholder: '' }, { name: 'Description', label: 'Ghi chú', type: 'textarea', placeholder: '' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'ItemsType_GetFormJson', submitAction: 'ItemsType_SubmitForm' }} />
     </Shell>

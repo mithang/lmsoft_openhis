@@ -45,9 +45,9 @@ function errText(e: unknown): string {
 
 // dot-3306 premium: the/bang/form/trang thai dong bo his-hero/his-surface/his-state (chi trinh bay).
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/30';
+  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:shadow-md';
 const btnCls =
-  'inline-flex min-h-[44px] items-center rounded-md bg-teal-700 bg-gradient-to-br from-teal-700 to-teal-900 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-teal-900/20 transition hover:shadow-lg disabled:opacity-50 disabled:shadow-none';
+  'inline-flex min-h-[44px] items-center rounded-md bg-teal-700 bg-gradient-to-br from-teal-700 to-teal-900 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-teal-900/20 transition hover:shadow-lg disabled:opacity-50 disabled:shadow-none motion-safe:active:translate-y-px';
 const btnGhostCls =
   'inline-flex min-h-[44px] items-center rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-900 disabled:opacity-50';
 const btnDangerCls =
@@ -331,6 +331,13 @@ export function ReportClient() {
           reload();
         }}
       >
+        <div className="w-full min-w-0">
+          <h2 className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-slate-900">
+            <span aria-hidden="true" className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-teal-500 to-teal-800" />
+            Lọc cây báo cáo
+          </h2>
+          <p className="mt-1 text-sm leading-relaxed text-slate-600">Lọc theo tên và loại báo cáo; thao tác thêm, sửa, xóa và bật hoặc vô hiệu nằm ngay trên từng dòng của cây.</p>
+        </div>
         <div className="min-w-[200px] flex-1">
           <label className={labelCls} htmlFor="report-keyword">
             Tên báo cáo
@@ -372,20 +379,31 @@ export function ReportClient() {
         </button>
       </form>
 
+      {/* dot-3315 premium đợt 4: chỉ số thật tính từ cây báo cáo đang
+          hiển thị; đang tải hoặc lỗi thì hiện dấu gạch, không bịa số. */}
+      <section aria-label="Chỉ số cây báo cáo đang hiển thị" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {[
+          { label: 'Dòng cây báo cáo', value: !loading && !loadError && rows !== null ? rows.length : '—', note: 'Theo điều kiện lọc hiện tại' },
+          { label: 'Báo cáo chính', value: !loading && !loadError && rows !== null ? rows.filter((row) => row.kind === 'main').length : '—', note: 'Dòng cấp chính trong cây' },
+          { label: 'Chi tiết báo cáo', value: !loading && !loadError && rows !== null ? rows.filter((row) => row.kind === 'detail').length : '—', note: 'Dòng chi tiết trong cây' },
+          { label: 'Đang dừng', value: !loading && !loadError && rows !== null ? rows.filter((row) => row.stopped).length : '—', note: 'Chi tiết đang vô hiệu' },
+        ].map((card) => (
+          <article key={card.label} className="his-kpi min-w-0 border-t-4 border-t-teal-600 bg-gradient-to-b from-white to-teal-50/60">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal-800">{card.label}</p>
+            <p className="mt-1 text-3xl font-extrabold leading-none tracking-tight text-slate-900">{card.value}</p>
+            <p className="mt-2 text-sm leading-snug text-slate-600">{card.note}</p>
+          </article>
+        ))}
+      </section>
+
       {notice ? (
-        <p role="status" className="his-state text-sm font-medium text-teal-900">
-          {notice}
-        </p>
+        <p role="status" className="his-state text-sm font-medium text-teal-900 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg></span><span className="min-w-0 break-words">{notice}</span></p>
       ) : null}
       {actionError ? (
-        <p role="alert" className="his-state his-state-error text-sm font-medium text-red-800">
-          {actionError}
-        </p>
+        <p role="alert" className="his-state his-state-error text-sm font-medium text-red-800 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-700 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /></svg></span><span className="min-w-0 break-words">{actionError}</span></p>
       ) : null}
       {loadError ? (
-        <p role="alert" className="his-state his-state-error text-sm font-medium text-red-800">
-          {loadError}
-        </p>
+        <p role="alert" className="his-state his-state-error text-sm font-medium text-red-800 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-700 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /></svg></span><span className="min-w-0 break-words">{loadError}</span></p>
       ) : null}
 
       {/* dot-2661 (X-21): announcer thường trực mở panel form
@@ -430,25 +448,26 @@ export function ReportClient() {
         aria-busy={loading}
       >
       {loading ? (
-        <p role="status" className="his-state his-state-empty text-sm text-slate-600">Đang tải cây báo cáo…</p>
+        <p role="status" className="his-state his-state-empty text-sm text-slate-600 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm motion-safe:animate-spin"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-6.2-8.6" /></svg></span><span className="min-w-0 break-words">Đang tải cây báo cáo…</span></p>
       ) : rows !== null && rows.length === 0 ? (
-        <p className="his-state his-state-empty text-sm text-slate-600">Không có báo cáo nào khớp điều kiện lọc.</p>
+        <p className="his-state his-state-empty text-sm text-slate-600 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-500 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg></span><span className="min-w-0 break-words">Không có báo cáo nào khớp điều kiện lọc.</span></p>
       ) : rows !== null ? (
         <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           {rows.map((row, rowIdx) => (
             <li
               key={row.id}
-              className="flex flex-wrap items-center gap-2 px-3 py-2 transition hover:bg-teal-50/70"
-              style={{ paddingLeft: `${12 + row.depth * 24}px` }}
+              className="flex flex-wrap items-center gap-2 px-3 py-2.5 transition odd:bg-white even:bg-slate-50/70 hover:bg-teal-50/80 focus-within:bg-teal-50"
+              style={{ paddingLeft: `min(${12 + row.depth * 24}px, 16vw)` }}
             >
               <span
                 className={
                   row.kind === 'detail'
-                    ? 'min-w-0 flex-1 text-sm text-slate-700'
-                    : 'min-w-0 flex-1 text-sm font-bold text-slate-900'
+                    ? 'min-w-0 flex-1 break-words text-sm leading-relaxed text-slate-700'
+                    : 'min-w-0 flex-1 break-words text-sm font-bold leading-relaxed text-slate-900'
                 }
               >
                 <span className="sr-only">Cấp {row.depth + 1}: </span>
+                <span aria-hidden="true" className={row.kind === 'detail' ? 'mr-2 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700 ring-1 ring-slate-200' : 'mr-2 inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-1 text-xs font-bold text-teal-800 ring-1 ring-teal-200'}><span className="h-1.5 w-1.5 rounded-full bg-current" />{row.kind === 'root' ? 'Gốc' : row.kind === 'main' ? 'Báo cáo chính' : 'Chi tiết'}</span>
                 {row.stopped ? <span className="mr-2 inline-flex items-center rounded-full bg-red-50 px-2 py-0.5 text-xs font-bold text-red-700 ring-1 ring-red-200">[Dừng]</span> : null}
                 {row.reportName || row.reportCode || row.id}
               </span>
@@ -574,17 +593,13 @@ export function ReportClient() {
                 : 'Sửa báo cáo'}
           </h2>
           {panelError ? (
-            <p role="alert" className="his-state his-state-error mt-3 text-sm font-medium text-red-800">
-              {panelError}
-            </p>
+            <p role="alert" className="his-state his-state-error mt-3 text-sm font-medium text-red-800 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-700 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /></svg></span><span className="min-w-0 break-words">{panelError}</span></p>
           ) : panelHospitalsEmpty ? (
-            <p className="his-state his-state-empty mt-3 text-sm text-slate-600">
-              Chưa có tổ chức nào để gán báo cáo.
-            </p>
+            <p className="his-state his-state-empty mt-3 text-sm text-slate-600 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-500 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg></span><span className="min-w-0 break-words">Chưa có tổ chức nào để gán báo cáo.</span></p>
           ) : !panelReady ? (
-            <p role="status" className="his-state his-state-empty mt-3 text-sm text-slate-600">Đang nạp thông tin biểu mẫu…</p>
+            <p role="status" className="his-state his-state-empty mt-3 text-sm text-slate-600 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm motion-safe:animate-spin"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-6.2-8.6" /></svg></span><span className="min-w-0 break-words">Đang nạp thông tin biểu mẫu…</span></p>
           ) : (
-            <div className="mt-4 grid gap-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 shadow-sm sm:grid-cols-2 sm:p-5">
+            <div className="mt-4 grid gap-4 rounded-2xl border border-teal-100 bg-gradient-to-b from-teal-50/70 to-white p-4 shadow-sm ring-1 ring-teal-50 sm:grid-cols-2 sm:p-5">
               <div>
                 <label className={labelCls} htmlFor="report-hospital">
                   * Tổ chức
@@ -612,7 +627,7 @@ export function ReportClient() {
                   ) : null}
                 </select>
                 {fieldError?.id === 'report-hospital' ? (
-                  <span id="report-hospital-error" className="mt-1 block text-sm text-red-800">{fieldError.message}</span>
+                  <span id="report-hospital-error" className="mt-1 flex items-start gap-2 text-sm font-medium text-red-800"><span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-red-700 text-white"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4" /><path d="M12 17h.01" /></svg></span><span className="min-w-0 break-words">{fieldError.message}</span></span>
                 ) : null}
               </div>
               {panel.kind === 'main' && parent ? (
@@ -659,7 +674,7 @@ export function ReportClient() {
                       onChange={(e) => { setReportName(e.target.value); clearFieldError('report-name'); }}
                     />
                     {fieldError?.id === 'report-name' ? (
-                      <span id="report-name-error" className="mt-1 block text-sm text-red-800">{fieldError.message}</span>
+                      <span id="report-name-error" className="mt-1 flex items-start gap-2 text-sm font-medium text-red-800"><span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-red-700 text-white"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4" /><path d="M12 17h.01" /></svg></span><span className="min-w-0 break-words">{fieldError.message}</span></span>
                     ) : null}
                   </div>
                   <div>
@@ -678,7 +693,7 @@ export function ReportClient() {
                       onChange={(e) => { setPx(e.target.value); clearFieldError('report-px'); }}
                     />
                     {fieldError?.id === 'report-px' ? (
-                      <span id="report-px-error" className="mt-1 block text-sm text-red-800">{fieldError.message}</span>
+                      <span id="report-px-error" className="mt-1 flex items-start gap-2 text-sm font-medium text-red-800"><span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-red-700 text-white"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4" /><path d="M12 17h.01" /></svg></span><span className="min-w-0 break-words">{fieldError.message}</span></span>
                     ) : null}
                   </div>
                 </>
@@ -712,7 +727,7 @@ export function ReportClient() {
                       onChange={(e) => { setName(e.target.value); clearFieldError('report-detail-name'); }}
                     />
                     {fieldError?.id === 'report-detail-name' ? (
-                      <span id="report-detail-name-error" className="mt-1 block text-sm text-red-800">{fieldError.message}</span>
+                      <span id="report-detail-name-error" className="mt-1 flex items-start gap-2 text-sm font-medium text-red-800"><span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-red-700 text-white"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4" /><path d="M12 17h.01" /></svg></span><span className="min-w-0 break-words">{fieldError.message}</span></span>
                     ) : null}
                   </div>
                   <div>
@@ -757,7 +772,7 @@ export function ReportClient() {
                       onChange={(e) => { setName(e.target.value); clearFieldError('report-detail-name'); }}
                     />
                     {fieldError?.id === 'report-detail-name' ? (
-                      <span id="report-detail-name-error" className="mt-1 block text-sm text-red-800">{fieldError.message}</span>
+                      <span id="report-detail-name-error" className="mt-1 flex items-start gap-2 text-sm font-medium text-red-800"><span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-red-700 text-white"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4" /><path d="M12 17h.01" /></svg></span><span className="min-w-0 break-words">{fieldError.message}</span></span>
                     ) : null}
                   </div>
                   <div>
@@ -775,7 +790,7 @@ export function ReportClient() {
               ) : null}
             </div>
           )}
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-200 pt-4">
             <button
               type="button"
               id="report-save-btn"

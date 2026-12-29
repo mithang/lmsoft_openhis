@@ -30,7 +30,9 @@ export default async function NoticePage() {
           dần theo khổ màn hình, không tràn ngang điện thoại. */}
       <header className="his-hero relative overflow-hidden">
         <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-teal-300/20 blur-3xl" />
-        <div className="relative">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 bg-[radial-gradient(circle_at_top_right,rgba(153,246,228,0.22),transparent_62%)] sm:block" />
+        <div className="relative grid gap-5 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-end">
+          <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-200">
             Phối hợp nội bộ · Base HOSP
           </p>
@@ -45,8 +47,19 @@ export default async function NoticePage() {
             Tài khoản hiện tại:{' '}
             <strong className="break-all text-white">{operator.userCode ?? operator.userName ?? ''}</strong>
           </p>
+          </div>
+          {/* dot-3315 premium đợt 4: thẻ kính tóm tắt phạm vi thật của màn hình trong hero. */}
+          <aside aria-label="Tóm tắt phạm vi màn hình" className="min-w-0 rounded-2xl bg-white/10 p-4 shadow-lg shadow-teal-950/20 ring-1 ring-white/25 backdrop-blur-sm">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-200">Phạm vi màn hình</p>
+            <ul className="mt-3 space-y-3">
+              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-teal-300 ring-4 ring-teal-300/20" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-teal-200">Hộp tin</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-white">Chỉ đọc</span></span></li>
+              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-teal-300 ring-4 ring-teal-300/20" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-teal-200">Thông báo đẩy mới</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-white">Hiện theo thời gian thực</span></span></li>
+              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-teal-300 ring-4 ring-teal-300/20" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-teal-200">Gửi thông báo đẩy</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-white">Không lưu hộp tin</span></span></li>
+            </ul>
+          </aside>
         </div>
       </header>
+
       {/* dot-3307 premium phụ: thẻ hướng dẫn đọc trạng thái hộp tin.
           Hệ thống gốc không ghi trạng thái đã đọc ở màn này nên ghi rõ
           hộp tin trống không đồng nghĩa đã đọc hết; chỉ trình bày. */}
@@ -67,9 +80,9 @@ export default async function NoticePage() {
         ].map((card) => (
           <article
             key={card.title}
-            className="min-w-0 rounded-2xl border border-teal-100 bg-gradient-to-b from-white to-teal-50/60 p-4 shadow-sm transition-shadow hover:shadow-md"
+            className="group min-w-0 overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-b from-white to-teal-50/60 p-4 shadow-sm transition duration-200 hover:border-teal-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5"
           >
-            <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm">
+            <p aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-teal-600 to-teal-900 text-white shadow-md shadow-teal-900/20 ring-1 ring-teal-200">
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
                 <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
