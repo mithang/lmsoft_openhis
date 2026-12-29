@@ -85,13 +85,45 @@ const MENU_GROUPS: { name: string; items: { href: string; label: string }[] }[] 
 // dot-3297 premium home: màu nhấn + ký hiệu viết tắt cho 5 thẻ KPI
 // theo đúng thứ tự nguồn dữ liệu thật trong `gated` bên dưới — chỉ
 // trình bày, không thêm số liệu/nút/chức năng mới.
-const KPI_STYLES: { mark: string; chip: string; bar: string }[] = [
-  { mark: 'TC', chip: 'bg-teal-700 text-white shadow-teal-700/30', bar: 'from-teal-500 via-teal-600 to-cyan-500' },
-  { mark: 'KP', chip: 'bg-cyan-700 text-white shadow-cyan-700/30', bar: 'from-cyan-500 via-sky-600 to-teal-500' },
-  { mark: 'ND', chip: 'bg-indigo-700 text-white shadow-indigo-700/30', bar: 'from-indigo-500 via-violet-600 to-cyan-500' },
-  { mark: 'MQ', chip: 'bg-violet-700 text-white shadow-violet-700/30', bar: 'from-violet-500 via-fuchsia-600 to-indigo-500' },
-  { mark: 'UD', chip: 'bg-emerald-700 text-white shadow-emerald-700/30', bar: 'from-emerald-500 via-teal-600 to-cyan-500' },
+const KPI_STYLES: { mark: string; chip: string; bar: string; card: string }[] = [
+  { mark: 'TC', chip: 'bg-white/20 text-white shadow-black/20 ring-1 ring-inset ring-white/40', bar: 'from-teal-300 via-cyan-300 to-emerald-300', card: 'from-teal-800 via-teal-700 to-cyan-700 shadow-teal-900/40 hover:shadow-teal-800/50' },
+  { mark: 'KP', chip: 'bg-white/20 text-white shadow-black/20 ring-1 ring-inset ring-white/40', bar: 'from-cyan-300 via-sky-300 to-teal-300', card: 'from-cyan-800 via-sky-700 to-blue-700 shadow-sky-900/40 hover:shadow-sky-800/50' },
+  { mark: 'ND', chip: 'bg-white/20 text-white shadow-black/20 ring-1 ring-inset ring-white/40', bar: 'from-indigo-300 via-violet-300 to-cyan-300', card: 'from-indigo-800 via-indigo-700 to-violet-700 shadow-indigo-900/40 hover:shadow-indigo-800/50' },
+  { mark: 'MQ', chip: 'bg-white/20 text-white shadow-black/20 ring-1 ring-inset ring-white/40', bar: 'from-violet-300 via-fuchsia-300 to-indigo-300', card: 'from-violet-800 via-purple-700 to-fuchsia-700 shadow-purple-900/40 hover:shadow-purple-800/50' },
+  { mark: 'UD', chip: 'bg-white/20 text-white shadow-black/20 ring-1 ring-inset ring-white/40', bar: 'from-emerald-300 via-teal-300 to-cyan-300', card: 'from-emerald-800 via-emerald-700 to-teal-700 shadow-emerald-900/40 hover:shadow-emerald-800/50' },
 ];
+
+// dot-3299 premium đợt 2: icon SVG thật (currentColor) cho từng thẻ
+// KPI/menu nhanh/nhóm mô-đun thay ký hiệu chữ/số thứ tự — mẫu thẻ
+// chỉ số gradient của HIS hiện đại (Epic/Viettel/VNPT). Chỉ trình
+// bày: số liệu, href, nhãn và logic lấy dữ liệu giữ nguyên.
+const KPI_ICON_PATHS: string[][] = [
+  ['M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16', 'M2 21h20', 'M12 7h.01M12 11h.01M12 15h.01M8 7h.01M8 11h.01'],
+  ['m12 3 9 5-9 5-9-5 9-5Z', 'm3 13 9 5 9-5'],
+  ['M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z', 'M22 21v-2a4 4 0 0 0-3-3.87', 'M16 3.13a4 4 0 0 1 0 7.75'],
+  ['M4 6h16M4 12h16M4 18h10', 'm17 17 2 2 4-4'],
+  ['M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
+];
+const QUICK_ICON_PATHS: string[][] = [
+  ['M6 2h12v20l-3-2-3 2-3-2-3 2V2Z', 'M9 7h6M9 11h6'],
+  ['M9 14 4 9l5-5', 'M4 9h10a6 6 0 0 1 0 12h-3'],
+  ['M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8', 'M2 17h20', 'M6 10V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4'],
+  ['M9 4h6v3H9z', 'M9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3', 'm9 15 2 2 4-4'],
+  ['M9 14 4 9l5-5', 'M4 9h10a6 6 0 0 1 0 12h-3'],
+];
+const GROUP_ICON_PATHS: string[][] = KPI_ICON_PATHS.slice(0, 1).concat([
+  ['M12 3c4.97 0 9 1.34 9 3s-4.03 3-9 3-9-1.34-9-3 4.03-3 9-3Z', 'M3 6v12c0 1.66 4.03 3 9 3s9-1.34 9-3V6', 'M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3'],
+  ['M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z', 'M16 12h.01', 'M3 10h18'],
+]);
+function PremiumIcon({ paths, className }: { paths: string[]; className: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      {paths.map((d) => (
+        <path key={d} d={d} />
+      ))}
+    </svg>
+  );
+}
 
 export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
@@ -156,7 +188,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_0_4px_rgba(110,231,183,0.25)]" />
           Cổng quản trị bệnh viện
         </p>
-        <h1 className="mt-4 max-w-3xl text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl">Trang chủ — Quản trị bệnh viện</h1>
+        <h1 className="mt-5 max-w-3xl text-[34px] font-extrabold leading-[1.12] tracking-tight text-white sm:text-[44px]">Trang chủ — Quản trị bệnh viện</h1>
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-teal-50 sm:text-[15px]">
           {/* dot-3043: userName từ DB có thể không dấu ("Quan tri
               vien") — hiển thị qua helper dot-3040 để lời chào có
@@ -192,6 +224,19 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         {/* dot-3297: dải số liệu kính mờ — mọi con số suy trực tiếp
             từ kết quả kiểm tra thật (gated/blockedCount) và danh mục
             điều hướng thật (MENU_GROUPS), không số liệu bịa. */}
+        {/* dot-3299: dải 5 bước luồng quản trị (đúng thứ tự nghiệp vụ
+            đã ghi ở đoạn giới thiệu) dạng stepper kính mờ. */}
+        <ol aria-label="Luồng quản trị năm bước" className="mt-7 flex flex-wrap items-center gap-x-2 gap-y-2.5">
+          {['Tổ chức', 'Khoa / Phòng', 'Nhân viên', 'Vai trò / Quyền', 'Danh mục dùng chung'].map((step, i) => (
+            <li key={step} className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-2.5 rounded-full bg-white/10 py-1.5 pl-1.5 pr-4 text-[13px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3)] ring-1 ring-inset ring-white/25 backdrop-blur-md transition hover:bg-white/20">
+                <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-teal-300 to-cyan-500 text-xs font-extrabold text-teal-950 shadow-md shadow-teal-950/30">{i + 1}</span>
+                {step}
+              </span>
+              {i < 4 ? <span aria-hidden="true" className="hidden h-px w-4 bg-gradient-to-r from-teal-300/70 to-cyan-300/20 sm:block" /> : null}
+            </li>
+          ))}
+        </ol>
         <dl className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
           {[
             { value: `${gated.length - blockedCount}/${gated.length}`, label: 'Nguồn dữ liệu kết nối được' },
@@ -232,24 +277,21 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </div>
         <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {gated.map((g, i) => (
-            <li key={g.name} className="his-kpi group relative min-w-0 overflow-hidden rounded-[16px] border-slate-200/80 bg-gradient-to-b from-white to-slate-50/80 p-5 pt-6 shadow-[0_16px_38px_-22px_rgba(15,23,42,0.45)] ring-1 ring-slate-900/5 transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_44px_-20px_rgba(13,84,80,0.45)]">
-              <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r ${g.status === 'fulfilled' ? KPI_STYLES[i].bar : 'from-red-500 via-rose-600 to-orange-500'}`} />
-              <div className="flex items-start justify-between gap-3">
-                <p className="min-w-0 break-words text-xs font-bold uppercase tracking-[0.08em] text-slate-500">{g.name}</p>
-                <span aria-hidden="true" className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold tracking-wide shadow-lg ${KPI_STYLES[i].chip}`}>
-                  {KPI_STYLES[i].mark}
+            <li key={g.name} className={`his-kpi group relative min-w-0 overflow-hidden rounded-[20px] bg-gradient-to-br p-5 pt-6 text-white shadow-[0_22px_40px_-18px] ring-1 ring-white/20 transition duration-300 hover:-translate-y-1.5 ${g.status === 'fulfilled' ? KPI_STYLES[i].card : 'from-red-800 via-rose-700 to-orange-700 shadow-rose-900/40 hover:shadow-rose-800/50'}`}>
+              <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r ${g.status === 'fulfilled' ? KPI_STYLES[i].bar : 'from-red-300 via-rose-300 to-orange-300'}`} />
+              <span aria-hidden="true" className="pointer-events-none absolute -bottom-14 -right-10 h-36 w-36 rounded-full border-[14px] border-white/10 transition duration-300 group-hover:scale-110" />
+              <span aria-hidden="true" className="pointer-events-none absolute -right-2 -top-10 h-24 w-24 rounded-full bg-white/15 blur-2xl" />
+              <div className="relative flex items-start justify-between gap-3">
+                <p className="min-w-0 break-words text-xs font-bold uppercase tracking-[0.12em] text-white/85">{g.name}</p>
+                <span aria-hidden="true" data-mark={KPI_STYLES[i].mark} className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-lg backdrop-blur transition duration-300 group-hover:scale-105 ${KPI_STYLES[i].chip}`}>
+                  <PremiumIcon paths={KPI_ICON_PATHS[i]} className="h-6 w-6" />
                 </span>
               </div>
-              <p className="mt-3 break-words text-xl font-extrabold leading-snug tracking-tight text-slate-900">{g.detail}</p>
-              <p className="mt-2">
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold shadow-sm ${
-                    g.status === 'fulfilled'
-                      ? 'bg-teal-50 text-teal-800 ring-1 ring-inset ring-teal-200'
-                      : 'bg-red-50 text-red-800 ring-1 ring-inset ring-red-200'
-                  }`}
-                >
-                  {g.status === 'fulfilled' ? '● Kết nối được' : '● Chưa kết nối được'}
+              <p className="relative mt-4 break-words text-[26px] font-extrabold leading-tight tracking-tight tabular-nums drop-shadow-sm">{g.detail}</p>
+              <p className="relative mt-3">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5 text-xs font-bold text-white shadow-inner ring-1 ring-inset ring-white/35 backdrop-blur">
+                  <span aria-hidden="true" className={`h-2 w-2 rounded-full ${g.status === 'fulfilled' ? 'bg-emerald-300 shadow-[0_0_0_3px_rgba(110,231,183,0.35)]' : 'bg-red-200 shadow-[0_0_0_3px_rgba(254,202,202,0.35)]'}`} />
+                  {g.status === 'fulfilled' ? 'Kết nối được' : 'Chưa kết nối được'}
                 </span>
               </p>
             </li>
@@ -289,8 +331,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               style={{ backgroundColor: tile.color, backgroundImage: `linear-gradient(140deg, ${tile.color} 0%, ${tile.shade} 115%)` }}
             >
               <div aria-hidden="true" className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-white/20 blur-xl" />
-              <span aria-hidden="true" className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white/25 text-xs font-extrabold tracking-wider shadow-inner ring-1 ring-inset ring-white/40 backdrop-blur">
-                {String(i + 1).padStart(2, '0')}
+              <span aria-hidden="true" className="relative inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white/25 shadow-inner ring-1 ring-inset ring-white/40 backdrop-blur">
+                <PremiumIcon paths={QUICK_ICON_PATHS[i]} className="h-6 w-6" />
               </span>
               <h3 className="relative mt-3 break-words text-base font-bold leading-snug drop-shadow-sm">{tile.label}</h3>
               <p className="relative mt-2.5 inline-flex rounded-full bg-black/25 px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ring-white/25">Chưa mở trong cổng này</p>
@@ -325,17 +367,23 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           lưới tổ chức chưa có dòng (chờ quyết nghiệp vụ) và thiếu bảng phân loại phí từ nhà cung cấp.
         </p>
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&_*]:min-w-0 [&_p]:break-words">
-          {MENU_GROUPS.map((g) => (
+          {MENU_GROUPS.map((g, gi) => (
             <div key={g.name} className="group min-w-0 rounded-[16px] border border-slate-200/90 bg-gradient-to-b from-white to-slate-50/90 p-5 shadow-[0_14px_34px_-24px_rgba(15,23,42,0.55)] ring-1 ring-slate-900/5 transition duration-300 hover:-translate-y-1 hover:border-teal-200 hover:shadow-[0_24px_44px_-22px_rgba(13,84,80,0.5)]">
               <div className="flex items-start justify-between gap-3">
-                <h3 className="min-w-0 break-words text-base font-bold tracking-tight text-slate-900">{g.name}</h3>
+                <h3 className="flex min-w-0 items-center gap-3 break-words text-base font-bold tracking-tight text-slate-900">
+                  <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-teal-600 to-cyan-700 text-white shadow-md shadow-teal-700/30 ring-1 ring-white/40">
+                    <PremiumIcon paths={GROUP_ICON_PATHS[gi]} className="h-5 w-5" />
+                  </span>
+                  {g.name}
+                </h3>
                 <span className="shrink-0 rounded-full bg-teal-50 px-2.5 py-1 text-xs font-bold text-teal-800 ring-1 ring-inset ring-teal-100">{g.items.length} chức năng</span>
               </div>
               <ul className="mt-2 flex flex-col gap-1">
                 {g.items.map((it) => (
-                  <li key={it.href} className="min-w-0">
+                  <li key={it.href} className="min-w-0 rounded-xl px-2 transition duration-200 hover:bg-teal-50 hover:shadow-[inset_0_0_0_1px_rgba(13,148,136,0.18)]">
                     <Link prefetch={false} href={it.href} className="flex min-h-[44px] items-center break-words rounded-sm px-1 text-sm text-teal-800 underline hover:text-teal-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">
-                      {it.label}
+                      <span className="min-w-0 flex-1">{it.label}</span>
+                      <span aria-hidden="true" className="ml-2 shrink-0 text-teal-600 no-underline">→</span>
                     </Link>
                   </li>
                 ))}
@@ -411,7 +459,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           </div>
         ) : (
           <>
-            <form method="get" className="mt-3 flex flex-wrap gap-2" role="search" aria-label="Tìm cách dùng thuốc">
+            <form method="get" className="mt-4 flex flex-wrap gap-2.5 rounded-2xl bg-gradient-to-b from-slate-50 to-white p-3 shadow-inner ring-1 ring-slate-200" role="search" aria-label="Tìm cách dùng thuốc">
               <label className="sr-only" htmlFor="q">
                 Tìm cách dùng thuốc
               </label>
@@ -420,9 +468,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 name="q"
                 defaultValue={q}
                 placeholder="Tìm theo tên / mã / mã vần…"
-                className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-slate-300 px-3 text-base shadow-sm outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+                className="min-h-[44px] h-12 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-4 text-base shadow-sm outline-none transition focus:border-teal-600 focus:ring-4 focus:ring-teal-600/20"
               />
-              <button type="submit" className="inline-flex min-h-[44px] items-center rounded-lg bg-teal-700 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2">
+              <button type="submit" className="inline-flex min-h-[44px] h-12 items-center rounded-xl bg-gradient-to-r from-teal-700 to-cyan-700 px-6 py-2 text-sm font-bold text-white shadow-md shadow-teal-700/30 transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-teal-700/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2">
                 Tìm kiếm
               </button>
             </form>
