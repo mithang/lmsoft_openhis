@@ -31,7 +31,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
   // POST thứ hai (thông báo đẩy trùng tới người nhận).
   const busyRef = useRef(false);
   // dot-2821: generation huy kết qua gui dang bay khi bfcache
-  // khoi phuc trang (phiên co the da doi tai khoản).
+  // khôi phuc trang (phiên co the da doi tai khoản).
   const submitGenRef = useRef(0);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   // dot-2623 (review108 X-21): nút gửi không khóa vì ô trống nữa
@@ -69,7 +69,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
     }
   }, [busy]);
 
-  // dot-2821: bfcache khoi phuc trang sau khi doi tai khoản —
+  // dot-2821: bfcache khôi phuc trang sau khi doi tai khoản —
   // xóa ban nhap/kết qua cua phiên cu, không gui nham noi dung
   // người trước soan dưới danh tính phiên moi.
   useEffect(() => {
@@ -122,7 +122,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
     setBusy(true);
     setResult(null);
     // dot-2816: timeout nhu negotiate dot-2686 — BFF/upstream
-    // treo tung giu busy vo han, nút gui khoa mai. Qua tran thi
+    // treo tung giu busy vo hạn, nút gui khoa mai. Qua tran thi
     // chua ro kết qua (server co the da đẩy), bao kiểm tra
     // trước khi gui lai de không trung thong bao.
     const abort = new AbortController();
@@ -212,7 +212,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
           Người nhận (mã)
           <input
             id="notice-recipients"
-            // dot-2826: khoa ban nhap khi dang gui — sua giữa
+            // dot-2826: khoa ban nhap khi dang gui — sửa giữa
             // chung roi thanh cong xóa message moi soan.
             disabled={busy}
             required

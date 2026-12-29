@@ -39,7 +39,7 @@ export interface VisitNumData {
 // List<InpatientVisitNumVO> InpatientList}, VO chi co int? num;
 // CommonDmnService.GetVisitNum SQL f_split dung 12 thang nam hiện
 // tai, isnull(num1,0) (count >= 0), FindList().ToList() không null;
-// BO null duy nhat la nhanh root o HomeController/Home_GetVisitNum.
+// BO null duy nhất la nhanh root o HomeController/Home_GetVisitNum.
 // Trước đây normalize nuot moi lệch spec thanh so 0 gia: raw mang ->
 // hasData true 12 thang 0, raw chuỗi/so -> hasData false gia root,
 // list thiếu/null/chuỗi -> dem 0, >12 cắt lang (tổng doughnut goc
@@ -47,7 +47,7 @@ export interface VisitNumData {
 // bieu do. Nay lệch spec throw tường minh (route 502 / trang alert
 // loi that); giu dung hanh vi goc: BO null -> hasData false dem 0,
 // list ngan hon 12 dem 0 (Default.cshtml while length<12), num
-// null (int?) -> 0. Alias camel chi dung khi Pascal vang mặt han —
+// null (int?) -> 0. Alias camel chi dung khi Pascal vắng mặt hẳn —
 // Pascal co mặt ma hong không lui camel tốt de che loi upstream.
 function numOf(v: unknown, label: string): number {
   if (v === null) return 0;
@@ -56,7 +56,7 @@ function numOf(v: unknown, label: string): number {
 }
 
 function listOf(raw: Record<string, unknown>, pascal: string, camel: string): number[] {
-  // dot-2510 (review71 A079): producer Newtonsoft chi serialize mot
+  // dot-2510 (review71 A079): producer Newtonsoft chi serialize một
   // casing cho moi property; ca Pascal+camel cung co la payload
   // hong — trước đây Pascal thang lang, camel lệch bi che. Dong
   // bo VisitNumBoSchema o base-api (lop typed trước normalize).
@@ -112,7 +112,7 @@ export function normalizeVisitNum(raw: unknown): VisitNumData {
 
 /**
  * dot-2473 (review59 A077): doughnut goc Default.cshtml tổng
- * ngoai+noi = 0 thi thay bang trang thai rong "Chua co so liệu
+ * ngoài+noi = 0 thi thay bằng trang thai rong "Chua co so liệu
  * luot kham de ve bieu do." thay vi bieu do trang. BO null (root,
  * hasData=false) da co alert rieng, không phải rong nay.
  */
@@ -124,7 +124,7 @@ export function isVisitNumEmpty(data: VisitNumData): boolean {
  * dot-2510 (review71 A077): validator runtime cho du liệu chart —
  * VisitNumChart trước đây tin VisitNumData typed tran, nen months
  * thiếu/trung thang, tổng lệch sum thang, so am/le hoac
- * hasData=false (root pad 0) ma co so đều ve đường/bang gia.
+ * hasData=false (root pad 0) ma co so đều vẽ đường/bảng gia.
  * Bất biến tu normalizeVisitNum: dung 12 thang 1..12 theo thu tu,
  * count nguyên không am, tổng = sum tung loại, hasData=false thi
  * moi so đều 0. Lệch -> null de chart hiện alert loi that.

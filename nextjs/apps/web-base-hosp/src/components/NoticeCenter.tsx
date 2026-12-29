@@ -38,7 +38,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
     setLoading(true);
     setError(null);
     // dot-2816: timeout nhu negotiate dot-2686 — BFF/upstream
-    // treo tung giu loading vo han, không co nút thu lai.
+    // treo tung giu loading vo hạn, không co nút thu lai.
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), NOTICE_CLIENT_TIMEOUT_MS);
     try {
@@ -93,7 +93,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
     void load();
   }, [load]);
 
-  // dot-2821: bfcache khoi phuc trang (back/forward) sau khi
+  // dot-2821: bfcache khôi phuc trang (back/forward) sau khi
   // dang xuat/dang nhap tai khoản khác — xóa hop tin phiên cu
   // va tai lai theo phiên hiện tai nhu menu dot-2809.
   useEffect(() => {

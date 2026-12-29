@@ -86,8 +86,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
   const sp = await searchParams;
   // dot-2510: q lap la mang -> (sp.q).trim crash 500 trước đây;
-  // q không phải chuỗi don thi bo lọc (không doan phan tu nào),
-  // page mang/rác intParamOf da ve fallback.
+  // q không phải chuỗi don thi bo lọc (không doan phần tu nào),
+  // page mang/rác intParamOf da về fallback.
   const q = (typeof sp.q === 'string' ? sp.q : '').trim();
   const page = Math.max(1, intParamOf(typeof sp.page === 'string' ? sp.page : undefined, 1) || 1);
   const rowsPerPage = 10;
@@ -112,7 +112,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     : null;
   const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
   // dot-2510: page vuot tổng trang trước đây slice rong + hiện
-  // "Trang 999/1" va emptyTitle gia du du liệu that co; kep ve
+  // "Trang 999/1" va emptyTitle gia du du liệu that co; kep về
   // trang cuối that (link trước/sau + nhan trang theo effectivePage).
   const effectivePage = Math.min(page, totalPages);
   const pageRows = filtered
@@ -215,7 +215,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
       {/* dot-2458 (review54 A077 Default): Menu nhanh 5 the goc
           Default.cshtml (nhan + mau nen nguyên van) trước đây thiếu
-          han o trang chu Next. Đích goc la trang ghi no/hoan phi
+          hẳn o trang chu Next. Đích goc la trang ghi no/hoan phi
           (OutpatientAccounting/OutpatientRefund/BookkeepInHos/
           InpatientRefund) chua co trang tương ung trong cong Base
           HOSP Next — hiện the + ghi ro chua mo, KHÔNG link/nút gia. */}
@@ -255,7 +255,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       {/* dot-2920 (review163 slice1 X-21): 25 link inline cao ~20px
-          r162 (17 nhom + 7 inline + phan trang) -> min-h-[44px]
+          r162 (17 nhom + 7 inline + phân trang) -> min-h-[44px]
           flex/inline-flex items-center, giu href/nhan/gach chan;
           khoa tests/unit/dot2920-...-home-44px.test.ts. */}
       <section aria-label="Luồng quản trị" className="his-surface mt-6">

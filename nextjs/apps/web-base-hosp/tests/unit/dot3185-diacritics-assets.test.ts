@@ -295,14 +295,14 @@ describe('dot3185 diacritics lớp mới ten/nut/xoa/kiem/vao/ket/loai/deu/goi/c
     expect(commentCorpus).toContain('kết qua');
     expect(commentCorpus).toContain('kết noi');
     expect(commentCorpus).toContain('cam kết bắt buộc');
-    expect(commentCorpus).toContain('cau kết luan');
+    expect(commentCorpus).toContain('câu kết luan');
     expect(commentCorpus).toContain('bao kiểm tra');
     expect(commentCorpus).toContain('Kiểm xong');
     // Mẫu từng dạng có dấu từ lượt sửa dot-3185.
     expect(commentCorpus).toContain('Hiện tên/ma');
     expect(commentCorpus).toContain('KHÔNG link/nút gia');
     expect(commentCorpus).toContain('xóa mem');
-    expect(commentCorpus).toContain('Sua/Xóa/uy');
+    expect(commentCorpus).toContain('Sửa/Xóa/uy');
     expect(commentCorpus).toContain('không vào entity');
     expect(commentCorpus).toContain('loại ky tu');
     expect(commentCorpus).toContain('Thong ke loại');
@@ -315,7 +315,7 @@ describe('dot3185 diacritics lớp mới ten/nut/xoa/kiem/vao/ket/loai/deu/goi/c
     expect(commentCorpus).toContain('rác đều');
     expect(commentCorpus).toContain('thêm option');
     expect(commentCorpus).toContain('Chi tiết');
-    expect(commentCorpus).toContain('tách khoi draft');
+    expect(commentCorpus).toContain('tách khỏi draft');
     expect(commentCorpus).toContain('dau tách that');
     expect(commentCorpus).toContain('so sanh với');
     expect(commentCorpus).toContain('trung với nhom');

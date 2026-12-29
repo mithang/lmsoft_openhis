@@ -92,7 +92,7 @@ export function noticeSendSuccessText(recipientCount: number): string {
  * không ap tran nay: 500 dong x noi dung 20000 ky tu la hop le
  * theo spec BFF, tran nho se cắt oan du liệu that.
  * Timeout fetch center/send dong bo negotiate dot-2686 (15s):
- * trước đây BFF/upstream treo giu loading/busy vo han, không
+ * trước đây BFF/upstream treo giu loading/busy vo hạn, không
  * co nút thu lai (nút chi hiện o trang thai loi).
  */
 export const NOTICE_CLIENT_TIMEOUT_MS = 15_000;
@@ -145,7 +145,7 @@ export function noticeSendErrorText(json: unknown, status: number): string {
  * người cu. Expected rong (trang render không co userCode) thi
  * không kiểm được — BFF se 403 NO_USER trước khi echo; actual
  * thiếu/sai kiểu khi expected co gia tri la lệch fail-closed.
- * So sanh trim + NFC de cung mot ma khác dang chuẩn hoa không
+ * So sanh trim + NFC de cung một ma khác dang chuẩn hoa không
  * bi coi la doi tai khoản.
  */
 export function noticeIdentityMismatch(expected: unknown, actual: unknown): boolean {
@@ -156,7 +156,7 @@ export function noticeIdentityMismatch(expected: unknown, actual: unknown): bool
 
 /**
  * dot-2821: reload trang khi danh tính lệch de server render
- * lai dung tai khoản phiên hiện tai, kem guard 10s chong vong
+ * lai dung tai khoản phiên hiện tai, kèm guard 10s chong vong
  * lap neu lệch van con sau reload (lúc do component hiện loi
  * trung thực thay vi reload mai).
  */

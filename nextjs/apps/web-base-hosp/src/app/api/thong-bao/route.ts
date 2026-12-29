@@ -79,7 +79,7 @@ export async function GET(req: NextRequest) {
   try {
     // dot-2810: cung pham vi topOrganizeId nhu negotiate/send
     // (trước đây GET uu tien organizeId hiện tai nen nhom/hop
-    // tin mot co so, khoa hub/đích gui co so khác khi top khác
+    // tin một co so, khoa hub/đích gui co so khác khi top khác
     // organize — 2 phiên không chung scope). Thiếu top thi
     // sessionOrganizeId fallback organize nhu cu.
     const rawOrganizeId = sessionOrganizeId(operator);
@@ -271,7 +271,7 @@ export async function POST(req: NextRequest) {
   }
   const rawOrganizeId = sessionOrganizeId(operator);
   if (!rawOrganizeId) return applySessionCookie(req, resolution, noStore(organizeIdMissingResponse()));
-  // dot-2761: identity session la thanh phan khoa hub
+  // dot-2761: identity session la thanh phần khoa hub
   // orgId:usercode — chuẩn hoa NFC + fail-closed 403 khi
   // chua ":"/ky tu hong ngay tai BFF (trước đây tra ok:true
   // nguyên van, client moi tu choi sau khi da gọi upstream;
@@ -340,18 +340,18 @@ export async function POST(req: NextRequest) {
   // session (lib/notice-hub-ticket). Production thiếu secret
   // hop le thi 502 IDENTITY_CONFIG trước upstream — không cap
   // đường noi hub không xac thực o production (dong bo
-  // dot-2813). Ngoai production thiếu secret thi hubTicket
+  // dot-2813). Ngoài production thiếu secret thi hubTicket
   // null staged (backend chua dat NOTICE_HUB_TICKET_SECRET
   // van nhan legacy + identity fail-closed).
   // dot-2897 (review159 X-04/X-09): mint TRƯỚC negotiate va
-  // gui kem query hubticket — backend middleware verify cung
+  // gui kèm query hubticket — backend middleware verify cung
   // ticket trước khi SignalR cap connectionToken (trước đây
   // negotiate unsigned, ai biết identity cung xin được token
   // du không noi hub được). Ticket dung lai cho WebSocket:
   // TTL 120s, negotiate tran 10s nen con >=110s tuổi khi
   // browser noi (dot-2838 mint sau chi tiết kiệm tới 10s,
   // không dang doi lay negotiate không xac thực). Staged
-  // thiếu secret ngoai production: hubTicket null, không gui
+  // thiếu secret ngoài production: hubTicket null, không gui
   // param, backend chua dat secret van nhan legacy.
   const identityConfigResponse = () =>
     applySessionCookie(
@@ -395,7 +395,7 @@ export async function POST(req: NextRequest) {
     });
     if (!upstream.ok) throw new Error(`Hub SignalR trả HTTP ${upstream.status}`);
     // dot-2810: tran body trước parse (content-length + do
-    // dai text that, chunked không content-length van chan o
+    // dài text that, chunked không content-length van chan o
     // parseNegotiateResponseText).
     const contentLength = Number(upstream.headers.get('content-length'));
     if (Number.isFinite(contentLength) && contentLength > MAX_NEGOTIATE_RESPONSE_LENGTH) {

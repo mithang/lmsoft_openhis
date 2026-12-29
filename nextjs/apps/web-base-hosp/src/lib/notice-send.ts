@@ -54,9 +54,9 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
     return { ok: false, error: 'Thiếu người nhận hoặc nội dung thông báo' };
   }
   // dot-2755: segment chuẩn hoa NFC trước validate/dedupe —
-  // ma dang phan ra NFD nhin nhu ma NFC nhưng FindUser khoa
+  // ma dang phân ra NFD nhin nhu ma NFC nhưng FindUser khoa
   // ordinal orgId:usercode không khop (phantom ack SUCCESS),
-  // va gui ca hai dang cung mot ma tung dem 2 người nhan.
+  // va gui ca hai dang cung một ma tung dem 2 người nhan.
   // Dong bo chuẩn hoa user/orgId đường noi (notice-realtime).
   const segments = record.user.split(',').map((s) => s.trim().normalize('NFC'));
   // dot-2599 (review100 A115): trần segment THÔ trước dedupe —
@@ -86,7 +86,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
         // không bi split)/FFFD/noncharacter/'&nbsp;' không
         // khop FindUser ma ack SUCCESS dem phantom.
         hasBadNoticeIdentityChars(s) ||
-        // dot-2755: ":" la dau phan cach khoa hub
+        // dot-2755: ":" la dau phân cach khoa hub
         // orgId:usercode (dot-2743 chan o đường noi, đường
         // gui con sot): segment "b:c" khoa "org:b:c" trung
         // phiên cap danh tính khác (org "org:b", user "c")
@@ -111,7 +111,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   // filler...) qua trim roi đẩy qua hub, phía nhan sanitize
   // thanh rong ma ack van bao da gui — invalid phải
   // invalid-that. ZWJ/ZWNJ trong text that (emoji/script)
-  // van hop le vi con phan hiển thi.
+  // van hop le vi con phần hiển thi.
   if (!stripInvisibleNoticeChars(message).trim()) {
     return { ok: false, error: 'Thiếu người nhận hoặc nội dung thông báo' };
   }
@@ -182,7 +182,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
  * tran roi validator moi chan theo field. Route con kiểm
  * content-length trước khi doc; chunked không content-length
  * thi tran nay van chan parse/validator (residual: da doc vào
- * RAM, can gioi han o tang proxy neu phoi public).
+ * RAM, can gioi hạn o tang proxy neu phoi public).
  */
 export const NOTICE_SEND_MAX_BODY_LENGTH = 262_144;
 

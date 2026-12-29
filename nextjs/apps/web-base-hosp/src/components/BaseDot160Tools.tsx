@@ -93,9 +93,9 @@ export function ChargeItemYbblForm() {
   const [xmmc, setXmmc] = useState('');
   const [rows, setRows] = useState<Row[]>([]);
   const [loaded, setLoaded] = useState(false);
-  // dot-1962: ma/tên da tai (applied) tách khoi draft xmbm/xmmc;
-  // trước đây tai A roi sua o ma thanh B, Luu ghi entityList cua
-  // A dưới xmbm B. Luu dung applied cua lan tai gan nhat.
+  // dot-1962: ma/tên da tai (applied) tách khỏi draft xmbm/xmmc;
+  // trước đây tai A roi sửa o ma thanh B, Luu ghi entityList cua
+  // A dưới xmbm B. Luu dung applied cua lan tai gan nhất.
   const [loadedCode, setLoadedCode] = useState('');
   const [loadedName, setLoadedName] = useState('');
   const [busy, setBusy] = useState(false);
