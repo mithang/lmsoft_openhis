@@ -170,7 +170,9 @@ describe('dot-1945 fix-forward dot-1938 + double-click/latest-wins ngoài BaseCr
     expect(client).toContain('if (!config.deleteAction || actionBusyRef.current) return;');
     expect(client.split('actionBusyRef.current = true;').length - 1).toBe(2);
     expect(client.split('actionBusyRef.current = false;').length - 1).toBe(2);
-    expect(client.split('disabled={writeBusy}').length - 1).toBe(4);
+    // dot-3409: nút Thêm mới ở trạng thái rỗng (emptyState) cũng
+    // disabled={writeBusy} nên 5 chỗ — khóa chặt hơn dot-1945, không nới.
+    expect(client.split('disabled={writeBusy}').length - 1).toBe(5);
     // checkPanel save khóa đồng bộ như saving.
     expect(client).toContain('checkSavingRef.current');
     expect(client).toContain("if (!checkPanel || checkState !== 'ready' || checkSavingRef.current) return;");

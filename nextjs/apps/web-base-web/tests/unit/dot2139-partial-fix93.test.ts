@@ -17,7 +17,6 @@ describe('dot-2139 web-base-web envelope ok phải đúng true', () => {
   // [file, biến envelope, tổng số `<bien>.ok !== true` trong file sau dot-2139]
   const files: [string, string, number][] = [
     ['src/components/ChargeFeeBrowse.tsx', 'json', 1],
-    ['src/components/DiagnoseLookup.tsx', 'json', 1],
     ['src/components/LoginForm.tsx', 'json', 1],
     ['src/components/ServerPagedBrowse.tsx', 'json', 1],
   ];
@@ -30,6 +29,15 @@ describe('dot-2139 web-base-web envelope ok phải đúng true', () => {
       const pat = new RegExp(`${v.replace('?', '\\?')}` + '\\.ok !== true', 'g');
       expect(s.match(pat), rel).toHaveLength(n);
     }
+    // dot-3409: DiagnoseLookup không còn guard tại chỗ từ dot-2183 —
+    // envelope được kiểm fail-closed trong lib/diagnose-page.ts
+    // (json.ok !== true đúng 1 chỗ), component chỉ dùng kết quả parse.
+    const lookup = read('src/components/DiagnoseLookup.tsx');
+    expect(lookup).not.toContain('!json.ok');
+    expect(lookup).not.toContain('!json?.ok');
+    expect(lookup).toContain('diagnosePageState(json, p, pageSize)');
+    const diagnosePage = read('src/lib/diagnose-page.ts');
+    expect(diagnosePage.match(/json\.ok !== true/g)).toHaveLength(1);
   });
 
   it('spec BFF: mọi ok: trong api/lib là literal boolean', () => {

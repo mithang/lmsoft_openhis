@@ -62,12 +62,12 @@ const BARE = new Set(
   ).split(' '),
 );
 
-// Đúng 3 chuỗi đã audit dot-3345, khoá nguyên văn: chuỗi mới
-// thiếu dấu không lọt qua allowlist này.
+// dot-3409: 2 placeholder ví dụ ChargeFeeBrowse đã có dấu đầy đủ
+// từ dot-3398 nên allowlist chỉ còn đúng 1 chuỗi đã audit dot-3345
+// ("đổi so với" đúng chính tả không dấu), khoá nguyên văn: chuỗi
+// mới thiếu dấu không lọt qua allowlist này.
 const ALLOWLIST = new Set([
   'Mã hạng mục đã đổi so với dữ liệu tỉ lệ đang hiển thị. Vui lòng tải lại tỉ lệ cho mã mới trước khi lưu.',
-  'Ví dụ: 04, Phi xet nghiem…',
-  'Ví dụ: 20240613, So kham ngoai tru…',
 ]);
 
 const BANNED_HEX = [
@@ -200,8 +200,8 @@ describe('dot3375 components: ocean thay teal, dấu/CJK guard', () => {
     expect(colors).toEqual([]);
     expect(bare).toEqual([]);
     expect(cjk).toEqual([]);
-    // Allowlist đúng 3 chuỗi đã audit, không phình thêm.
-    expect(allowlisted).toHaveLength(3);
+    // Allowlist đúng 1 chuỗi đã audit, không phình thêm (dot-3409).
+    expect(allowlisted).toHaveLength(1);
   }, 60000);
 
   it('7 file đã sửa dùng token ocean đúng chỗ teal/hex cũ', () => {
@@ -212,8 +212,11 @@ describe('dot3375 components: ocean thay teal, dấu/CJK guard', () => {
         'border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm text-[var(--his-ocean-deep)]',
       ],
       'src/components/AppOrgAuthClient.tsx': [
-        'text-sm text-[var(--his-ocean-header)]',
-        'bg-[var(--his-ocean-primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--his-ocean-header)]',
+        // dot-3409: premium ocean khôi phục dot-3407 — thông báo
+        // font-medium, nút chính gradient ocean thay bg đặc cũ.
+        'text-sm font-medium text-[var(--his-ocean-header)]',
+        'bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-semibold text-white',
+        'hover:bg-[image:var(--his-gradient-primary-hover)]',
       ],
       'src/components/LoginForm.tsx': [
         'focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)]',
@@ -221,22 +224,24 @@ describe('dot3375 components: ocean thay teal, dấu/CJK guard', () => {
       'src/components/ChargeFeeBrowse.tsx': [
         // dot-3380: ring tint + outline đặc ocean khi focus bàn phím.
         'focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.35)] focus-visible:outline-2',
-        // Placeholder ví dụ tên dữ liệu thật giữ nguyên (dot-3345).
-        'placeholder="Ví dụ: 04, Phi xet nghiem…"',
-        "placeholder: 'Ví dụ: 20240613, So kham ngoai tru…'",
+        // dot-3409: placeholder ví dụ đã có dấu đầy đủ (dot-3398).
+        'placeholder="Ví dụ: 04, Phí xét nghiệm…"',
+        "placeholder: 'Ví dụ: 20240613, Sổ khám ngoại trú…'",
       ],
+      // dot-3409: vòng focus premium ocean dùng rgb nhấn trong suốt.
       'src/components/OrgsClient.tsx': [
-        'focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)]',
+        'focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.4)]',
       ],
       'src/components/SystemAppsClient.tsx': [
-        'focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)]',
+        'focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.4)]',
       ],
       'src/components/VisitNumChart.tsx': [
-        '[stroke:var(--his-ocean-primary)]',
-        '[fill:var(--his-ocean-primary)]',
-        'rounded bg-[var(--his-ocean-primary)]',
-        // Series nội trú amber giữ nguyên, không đổi nghiệp vụ biểu đồ.
-        'stroke="#d97706"',
+        // dot-3409: hai series xanh biển đậm/nhạt, chú giải khớp màu
+        // đường — vẫn 0 teal/hex teal, không đổi nghiệp vụ biểu đồ.
+        'stroke="#0A5C8C"',
+        'stroke="#1283C3"',
+        'rounded bg-[#0A5C8C]',
+        'rounded bg-[#1283C3]',
       ],
     };
     for (const [rel, list] of Object.entries(anchors)) {
