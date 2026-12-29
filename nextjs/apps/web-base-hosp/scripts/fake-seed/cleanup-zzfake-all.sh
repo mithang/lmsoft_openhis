@@ -46,6 +46,20 @@
 # nam trong so da biet 9 cleanup + 10 verify + 7 seed; tep
 # SQL la (ho ZZFAKE moi chua vao so, chua co cleanup/verify/
 # all-zero) la TU CHOI o ca ba che do, ke ca chay kho.
+# dot-3133: bit khe hinh thuc da dong (SELECT INTO xuong
+# dong/comment, SET/SELECT @DryRun compound va comment chen,
+# FETCH INTO, OUTPUT). Preflight chuan hoa ma SQL truoc khi
+# quet: bo comment dong va comment khoi (ke ca long nhau)
+# nhung giu nguyen chuoi ky tu (dau comment trong chuoi khong
+# an ma that sau chuoi), roi noi dong. Verify cam SELECT
+# INTO / FETCH INTO / OUTPUT INTO o moi dang xuong dong hay
+# comment chen; tham so OUTPUT cua sp_executesql (khong co
+# INTO) van hop le. Cleanup cam gan lai @DryRun qua SET/
+# SELECT compound (SET @x = 1, @DryRun = 0), comment chen
+# quanh SET/@DryRun/dau =, FETCH ... INTO @DryRun, tham so
+# @DryRun OUTPUT va OUTPUT ... INTO; DECLARE @DryRun phai
+# dung mot lan. Can perl cho buoc chuan hoa; thieu perl la
+# TU CHOI, khong quet thieu roi cho qua.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -102,9 +116,99 @@ fail_preflight() {
 
 # Dem so lan xuat hien cua mot chuoi co dinh trong file.
 count_fixed() {
-  local n
-  n="$(grep -o -F "$2" "$1" | wc -l || true)"
-  echo "${n//[[:space:]]/}"
+  # Dem bang bash thuan, khong spawn grep/wc cho tung tep:
+  # preflight chay o ca ba che do nen phai nhanh duoi tai.
+  local content n=0
+  content="$(<"$1")"
+  while [[ "$content" == *"$2"* ]]; do
+    content="${content#*"$2"}"
+    n=$((n + 1))
+  done
+  echo "$n"
+}
+
+# dot-3133: chuan hoa ma SQL de quet hinh thuc khong bi
+# xuong dong/comment danh lua. Bo comment -- den cuoi dong
+# va comment khoi /* */ (long nhau), thay bang khoang trang;
+# giu nguyen chuoi '...' (ke ca '' thoat), dinh danh [...]
+# va "..." nen dau comment trong chuoi/dinh danh khong an
+# ma that phia sau, va tu khoa trong chuoi van bi quet nhu
+# truoc. Khong phai trinh phan tich T-SQL day du.
+declare -A NORMALIZED_CODE=()
+load_normalized_code() {
+  # Mot lan goi perl duy nhat chuan hoa ca 19 tep cleanup
+  # va verify; ban ghi cach nhau bang RS/US, hai ky tu dieu
+  # khien nay bi thay bang khoang trang trong ban chuan hoa
+  # nen khong the gia mao ranh gioi ban ghi.
+  command -v perl >/dev/null 2>&1 || fail_preflight "thieu perl cho chuan hoa preflight dot-3133"
+  local record name
+  while IFS= read -r -d $'\x1e' record; do
+    name="${record%%$'\x1f'*}"
+    NORMALIZED_CODE["$name"]="${record#*$'\x1f'}"
+  done < <(perl - "$@" <<'PERL'
+use strict;
+use warnings;
+for my $file (@ARGV) {
+  open(my $fh, '<', $file) or die "open $file: $!";
+  local $/;
+  my $src = <$fh>;
+  close($fh);
+  $src = '' unless defined $src;
+  my $out = '';
+  my $i = 0;
+  my $len = length($src);
+  while ($i < $len) {
+    my $two = substr($src, $i, 2);
+    if ($two eq '--') {
+      my $nl = index($src, "\n", $i);
+      if ($nl < 0) { $out .= ' '; last; }
+      $out .= " \n";
+      $i = $nl + 1;
+      next;
+    }
+    if ($two eq '/*') {
+      my $depth = 1;
+      $i += 2;
+      while ($i < $len && $depth > 0) {
+        my $pair = substr($src, $i, 2);
+        if ($pair eq '/*') { $depth++; $i += 2; }
+        elsif ($pair eq '*/') { $depth--; $i += 2; }
+        else { $i++; }
+      }
+      $out .= ' ';
+      next;
+    }
+    my $ch = substr($src, $i, 1);
+    if ($ch eq "'" || $ch eq '"' || $ch eq '[') {
+      my $close = $ch eq '[' ? ']' : $ch;
+      $out .= $ch;
+      $i++;
+      while ($i < $len) {
+        my $c = substr($src, $i, 1);
+        $out .= $c;
+        $i++;
+        if ($c eq $close) {
+          if ($i < $len && substr($src, $i, 1) eq $close) {
+            $out .= $close;
+            $i++;
+            next;
+          }
+          last;
+        }
+      }
+      next;
+    }
+    $out .= $ch;
+    $i++;
+  }
+  $out =~ tr/\x1e\x1f/  /;
+  my $base = $file;
+  $base =~ s{.*/}{};
+  print $base . "\x1f" . $out . "\x1e";
+}
+PERL
+  )
+  [ "${#NORMALIZED_CODE[@]}" = "$#" ] || fail_preflight "chuan hoa dot-3133 thieu tep (${#NORMALIZED_CODE[@]}/$#)"
 }
 
 preflight_inventory() {
@@ -132,6 +236,7 @@ preflight_inventory() {
         ;;
     esac
   done
+  load_normalized_code "${CLEANUPS[@]/#/$SCRIPT_DIR/}" "${VERIFIES[@]/#/$SCRIPT_DIR/}"
   for f in "${CLEANUPS[@]}"; do
     # Moi cleanup phai nam trong danh sach lat co; ngoai danh
     # sach thi khong bao gio chay thang khong lat co.
@@ -147,30 +252,72 @@ preflight_inventory() {
     # khai bao, khong lat nham dong chu thich hay chuoi.
     n1="$(count_fixed "$SCRIPT_DIR/$f" '@DryRun bit = 1')"
     [ "$n1" = "1" ] || fail_preflight "$f co $n1 cum '@DryRun bit = 1', can dung 1"
-    # dot-3125: cam gan lai @DryRun sau khai bao, moi dang
-    # hoa/thuong va khoang cach (SET @DryRun = 0, set
-    # @dryrun=0, SELECT @DryRun = 1). Chi xet dong code,
-    # bo dong chu thich SQL nguyen dong.
-    code="$(grep -vE '^[[:space:]]*--' "$SCRIPT_DIR/$f" || true)"
-    if printf '%s' "$code" | tr '\n' ' ' | grep -Eqi '\b(SET|SELECT)[[:space:]]+@DryRun[[:space:]]*='; then
+    # dot-3125 + dot-3133: cam gan lai @DryRun sau khai bao
+    # o moi dang: SET/SELECT truc tiep, compound sau dau
+    # phay (SET @x = 1, @DryRun = 0 ke ca bieu thuc chua dau
+    # phay), comment chen quanh SET/@DryRun/dau =, FETCH
+    # ... INTO @DryRun (ke ca danh sach compound), tham so
+    # @DryRun OUTPUT cua sp_executesql/thu tuc, OUTPUT ...
+    # INTO, va DECLARE @DryRun lan thu hai (compound hay
+    # comment chen). Quet tren ban da chuan hoa comment va
+    # noi dong; so sanh CASE WHEN @DryRun = 1 hop le khong
+    # bi cam vi khong dung sau SET/SELECT truc tiep hay sau
+    # dau phay trong lenh SET/SELECT.
+    code="${NORMALIZED_CODE[$f]//$'\n'/ }"
+    # Quet nhanh mot grep hop nhat; chi khi trung moi quet
+    # tung dang de bao ly do cu the o duoi.
+    if printf '%s' "$code" | grep -Eqi '\b(SET|SELECT)[[:space:]]+@DryRun[[:space:]]*=|\b(SET|SELECT)\b[^;]*,[[:space:]]*@DryRun[[:space:]]*=|\bFETCH\b[^;]*\bINTO\b[^;]*@DryRun\b|@DryRun[[:space:]]+OUTPUT\b|\bOUTPUT\b[^;]*\bINTO\b'; then
+    if printf '%s' "$code" | grep -Eqi '\b(SET|SELECT)[[:space:]]+@DryRun[[:space:]]*='; then
       fail_preflight "$f chua lenh gan lai @DryRun (SET/SELECT @DryRun =), dot-3125 tu choi"
     fi
+    if printf '%s' "$code" | grep -Eqi '\b(SET|SELECT)\b[^;]*,[[:space:]]*@DryRun[[:space:]]*='; then
+      fail_preflight "$f chua lenh gan lai @DryRun compound (SET/SELECT ..., @DryRun =), dot-3133 tu choi"
+    fi
+    if printf '%s' "$code" | grep -Eqi '\bFETCH\b[^;]*\bINTO\b[^;]*@DryRun\b'; then
+      fail_preflight "$f chua FETCH INTO @DryRun gan lai co kho, dot-3133 tu choi"
+    fi
+    if printf '%s' "$code" | grep -Eqi '@DryRun[[:space:]]+OUTPUT\b'; then
+      fail_preflight "$f chua tham so @DryRun OUTPUT gan lai co kho, dot-3133 tu choi"
+    fi
+    if printf '%s' "$code" | grep -Eqi '\bOUTPUT\b[^;]*\bINTO\b'; then
+      fail_preflight "$f chua OUTPUT INTO, dot-3133 tu choi"
+    fi
+    fail_preflight "$f chua lenh gan lai @DryRun, dot-3133 tu choi"
+    fi
+    n1="$(printf '%s' "$code" | grep -oiE '\bDECLARE\b[^;]*@DryRun\b' | wc -l || true)"
+    [ "${n1//[[:space:]]/}" = "1" ] || fail_preflight "$f co ${n1//[[:space:]]/} khai bao DECLARE @DryRun sau chuan hoa dot-3133, can dung 1"
   done
 }
 
 preflight_verify_readonly() {
-  local f code bad
+  local f code joined bad
   for f in "${VERIFIES[@]}"; do
-    # Bo dong chu thich SQL: chi xet dong code that.
-    code="$(grep -vE '^[[:space:]]*--' "$SCRIPT_DIR/$f" || true)"
+    # dot-3133: chuan hoa comment (dong + khoi long nhau,
+    # giu chuoi) roi noi dong truoc khi quet, nen SELECT
+    # INTO / FETCH INTO / OUTPUT INTO xuong dong hay co
+    # comment chen khong con lot; tu khoa trong comment
+    # that khong con bi chan oan, tu khoa trong chuoi van
+    # bi quet. Tham so OUTPUT cua sp_executesql khong co
+    # INTO nen van hop le.
+    code="${NORMALIZED_CODE[$f]}"
+    joined="${code//$'\n'/ }"
     # dot-3125: moi quet duoi day KHONG phan biet hoa thuong
     # (T-SQL cung vay): delete/DeLeTe/exec chu thuong khong
     # con lot qua nhu truoc dot-3125.
-    if printf '%s\n' "$code" | grep -Eqi '\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|MERGE|GRANT|REVOKE|BACKUP|RESTORE|DBCC)\b'; then
+    if printf '%s' "$joined" | grep -Eqi '\bFETCH\b[^;]*\bINTO\b|\bOUTPUT\b[^;]*\bINTO\b|\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|MERGE|GRANT|REVOKE|BACKUP|RESTORE|DBCC)\b|\bSELECT\b[^;]*\bINTO\b'; then
+    if printf '%s' "$joined" | grep -Eqi '\bFETCH\b[^;]*\bINTO\b'; then
+      fail_preflight "$f chua FETCH INTO, verify phai chi doc (dot-3133)"
+    fi
+    if printf '%s' "$joined" | grep -Eqi '\bOUTPUT\b[^;]*\bINTO\b'; then
+      fail_preflight "$f chua OUTPUT INTO, verify phai chi doc (dot-3133)"
+    fi
+    if printf '%s' "$joined" | grep -Eqi '\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|MERGE|GRANT|REVOKE|BACKUP|RESTORE|DBCC)\b'; then
       fail_preflight "$f chua lenh ghi/DDL, verify phai chi doc"
     fi
-    if printf '%s\n' "$code" | grep -Eqi '\bSELECT\b[^;]*\bINTO\b'; then
+    if printf '%s' "$joined" | grep -Eqi '\bSELECT\b[^;]*\bINTO\b'; then
       fail_preflight "$f chua SELECT INTO tao bang, verify phai chi doc"
+    fi
+    fail_preflight "$f chua lenh ghi/DDL, verify phai chi doc"
     fi
     # Moi EXEC phai la sp_executesql va payload mo dau SELECT.
     bad="$(printf '%s\n' "$code" | grep -Ei '\bEXEC(UTE)?\b' | grep -vi 'sp_executesql' || true)"
@@ -179,8 +326,8 @@ preflight_verify_readonly() {
     # dong, moi sp_executesql phai di kem N'SELECT ngay sau,
     # khong phan biet hoa thuong o ca ten thu tuc lan payload.
     local n_exec n_sel
-    n_exec="$(printf '%s' "$code" | grep -oi 'sp_executesql' | wc -l || true)"
-    n_sel="$(printf '%s' "$code" | tr '\n' ' ' | grep -oiE "sp_executesql[[:space:]]+N'SELECT" | wc -l || true)"
+    n_exec="$(printf '%s' "$joined" | grep -oi 'sp_executesql' | wc -l || true)"
+    n_sel="$(printf '%s' "$joined" | grep -oiE "sp_executesql[[:space:]]+N'SELECT" | wc -l || true)"
     [ "${n_exec//[[:space:]]/}" = "${n_sel//[[:space:]]/}" ] || fail_preflight "$f chua sp_executesql khong mang SELECT"
   done
 }
@@ -204,6 +351,7 @@ case "$mode" in
     echo "DRY-RUN (mac dinh): chi in ke hoach, 0 ghi DB, khong goi rs2-sql.sh"
     echo "PREFLIGHT OK (dot-3116): du 9 cleanup + 10 verify, moi cleanup dung mot co kho @DryRun = 1, verify chi doc."
     echo "PREFLIGHT dot-3125: kiem ke du 7 seed, khong file SQL la ngoai so 26 tep, khong SET @DryRun, quet verify khong phan biet hoa thuong."
+    echo "PREFLIGHT dot-3133: chuan hoa comment/noi dong; cam SELECT INTO, FETCH INTO, OUTPUT INTO da dong; cam SET/SELECT @DryRun compound/comment, FETCH INTO @DryRun, @DryRun OUTPUT."
     echo "Thu tu cleanup khi parent chay --execute:"
     i=1
     for f in "${CLEANUPS[@]}"; do echo "  $i. $f"; i=$((i + 1)); done
