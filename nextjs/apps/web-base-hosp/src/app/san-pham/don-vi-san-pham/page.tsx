@@ -29,23 +29,23 @@ export default async function Page() {
           (gradient teal, eyebrow nhóm, chip điểm chính thật của màn),
           thay h1 trần; chỉ trình bày, config/API giữ nguyên. */}
       <header className="his-hero relative overflow-hidden">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-teal-300/20 blur-3xl" />
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 left-1/3 h-40 w-40 rounded-full bg-emerald-300/10 blur-3xl" />
+        <div aria-hidden="true" className="his-hero-shade" />
+        <div aria-hidden="true" className="his-hero-rings -right-20 -top-24 h-56 w-56" />
         <div className="relative">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-200">
+          <p className="his-eyebrow-pill"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300" />
             Danh mục sản phẩm · Base HOSP
           </p>
-          <h1 className="mt-1 text-[clamp(1.5rem,6vw,2rem)] font-extrabold leading-tight tracking-tight">
+          <h1 className="mt-3 text-[clamp(1.5rem,6vw,2rem)] font-extrabold leading-tight tracking-tight text-white drop-shadow-sm">
             Đơn vị sản phẩm
           </h1>
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-teal-50 sm:text-[15px]">
             Danh mục đơn vị tính của sản phẩm; panel đối chiếu bên dưới cho xem trước các đơn vị đang hiệu lực mà biểu mẫu sản phẩm gốc sẽ điền.
           </p>
           <ul aria-label="Điểm chính của màn Đơn vị sản phẩm" className="mt-4 flex flex-wrap gap-2">
-            <li className="inline-flex min-h-[36px] items-center rounded-full bg-white/10 px-3 py-1 text-[13px] font-semibold text-teal-50 ring-1 ring-white/25">Tên đơn vị</li>
-            <li className="inline-flex min-h-[36px] items-center rounded-full bg-white/10 px-3 py-1 text-[13px] font-semibold text-teal-50 ring-1 ring-white/25">Ghi chú</li>
-            <li className="inline-flex min-h-[36px] items-center rounded-full bg-white/10 px-3 py-1 text-[13px] font-semibold text-teal-50 ring-1 ring-white/25">Panel đối chiếu chỉ đọc</li>
-            <li className="inline-flex min-h-[36px] items-center rounded-full bg-white/10 px-3 py-1 text-[13px] font-semibold text-teal-50 ring-1 ring-white/25">Dữ liệu thật qua API gốc</li>
+            <li className="his-chip-glass inline-flex min-h-[36px] items-center rounded-full bg-white/10 px-3 py-1 text-[13px] font-semibold text-teal-50 ring-1 ring-white/25">Tên đơn vị</li>
+            <li className="his-chip-glass inline-flex min-h-[36px] items-center rounded-full bg-white/10 px-3 py-1 text-[13px] font-semibold text-teal-50 ring-1 ring-white/25">Ghi chú</li>
+            <li className="his-chip-glass inline-flex min-h-[36px] items-center rounded-full bg-white/10 px-3 py-1 text-[13px] font-semibold text-teal-50 ring-1 ring-white/25">Panel đối chiếu chỉ đọc</li>
+            <li className="his-chip-glass inline-flex min-h-[36px] items-center rounded-full bg-white/10 px-3 py-1 text-[13px] font-semibold text-teal-50 ring-1 ring-white/25">Dữ liệu thật qua API gốc</li>
           </ul>
         </div>
       </header>

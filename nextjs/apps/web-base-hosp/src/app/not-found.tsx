@@ -13,8 +13,16 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col items-center justify-center px-4 py-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] text-center">
-      <div className="his-surface w-full max-w-xl overflow-hidden !p-0 text-left sm:text-center"><div className="bg-gradient-to-br from-teal-900 via-teal-800 to-teal-700 px-5 py-6 text-white sm:px-8"><p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-200">Base HOSP · Quản trị bệnh viện</p>
-      <p className="mt-2 text-5xl font-extrabold tracking-tight">404</p></div><div className="px-5 py-6 sm:px-8">
+      <div className="his-surface his-premium-card w-full max-w-xl overflow-hidden !p-0 text-left sm:text-center"><div className="bg-gradient-to-br from-teal-900 via-teal-800 to-teal-700 relative overflow-hidden px-5 py-7 text-white sm:px-8"><div aria-hidden="true" className="his-hero-shade" />
+          <div aria-hidden="true" className="his-hero-rings -right-16 -top-20 h-44 w-44" />
+          <div className="relative">
+          <span aria-hidden="true" className="his-state-icon">
+            <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" stroke="currentColor" strokeWidth="1.8" /><path d="m15 15 5 5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" /><path d="M8.2 10.5h4.6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+          </span>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-100">Base HOSP · Quản trị bệnh viện</p>
+      <p className="mt-2 text-6xl font-extrabold tracking-tight drop-shadow-sm">404</p>
+          <span aria-hidden="true" className="his-accent-line mt-3 sm:mx-auto" />
+          </div></div><div className="px-5 py-6 sm:px-8">
       <h1 className="text-[clamp(1.375rem,6vw,1.75rem)] font-extrabold leading-tight tracking-tight text-slate-900">Không tìm thấy trang</h1>
       <p className="mt-3 text-[15px] leading-relaxed text-slate-700">
         Trang bạn yêu cầu không có trong cổng Base HOSP, hoặc địa chỉ đã thay đổi. Kiểm tra lại địa chỉ đã nhập,
@@ -22,7 +30,7 @@ export default function NotFound() {
       </p>
       <a
         href="/"
-        className="mt-6 inline-flex min-h-[44px] w-full touch-manipulation items-center justify-center rounded-xl bg-teal-700 px-5 py-3 text-[15px] font-semibold text-white shadow-sm hover:bg-teal-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 sm:w-auto"
+        className="his-btn-shine mt-6 inline-flex min-h-[44px] w-full touch-manipulation items-center justify-center rounded-xl bg-gradient-to-b from-teal-700 to-teal-800 px-5 py-3 text-[15px] font-semibold text-white shadow-lg shadow-teal-900/20 hover:from-teal-800 hover:to-teal-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 sm:w-auto"
       >
         Về trang tổng quan
       </a>

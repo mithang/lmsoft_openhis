@@ -796,6 +796,16 @@ body textarea:focus {
    cuộn mảnh; bảng vẫn cuộn trong khung nên mobile không tràn trang. */
 main .overflow-x-auto:has(> table),
 main .overflow-auto:has(> table) {
+  /* dot-3316 KHẨN: khối này ở base d68696948 bị merge dot-3300/
+     dot-3301 lồng chéo làm mất thân + dấu đóng (unclosed block);
+     khôi phục đúng thân gốc dot-3300 rồi đóng khối tại đây. */
+  border: 1px solid var(--his-border);
+  border-radius: var(--his-radius-lg);
+  background: var(--his-surface);
+  box-shadow: var(--his-shadow-sm);
+  scrollbar-width: thin;
+  scrollbar-color: var(--his-scrollbar-thumb) var(--his-scrollbar-track);
+}
 /* dot-3301 (PREMIUM form/dialog/detail, senior tự approve): nâng cấp
    biểu mẫu/hộp thoại/chi tiết theo EMR hiện đại (Epic/Oracle Health
    admin console: thẻ mục có đầu mục, ô nhập focus ring rõ, nút chính/
@@ -819,8 +829,7 @@ main .overflow-auto:has(> table) {
   border-radius: var(--his-radius-lg);
   background: var(--his-surface);
   box-shadow: var(--his-shadow-sm);
-  scrollbar-width: thin;
-  scrollbar-color: var(--his-scrollbar-thumb) var(--his-scrollbar-track);
+  padding: var(--his-space-4);
 }
 main section.his-table-card {
   border-radius: var(--his-radius-lg);
@@ -833,7 +842,11 @@ main section.his-table-card {
    (sticky/gradient/chữ trắng từ dot-3029 + dot-3298 giữ nguyên). */
 main thead th[class] {
   padding-block: 0.8rem;
-  padding: var(--his-space-4);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 :where(.his-form-section-head) {
   display: flex;
@@ -1290,7 +1303,14 @@ main nav[aria-label^='Phân trang'] [aria-current='page'] {
   main thead th[class] {
     text-transform: none;
     letter-spacing: normal;
+  }
 }
+/* dot-3316 KHẨN sửa lỗi cú pháp có sẵn ở base d68696948 (tổng
+   thiếu 2 dấu đóng: khối khung bảng dòng ~798 ở trên và khối
+   @media print này thiếu dấu đóng @media) làm build FAIL
+   "Unclosed block"; các quy tắc his-detail-*/form phía dưới
+   thuộc dot-3301 ở cấp gốc, không thuộc print, nên đóng đúng
+   tại đây để giữ nguyên ngữ nghĩa print. */
 :where(.his-detail-item dd) {
   margin-top: var(--his-space-1);
   color: var(--his-text);
@@ -1447,6 +1467,179 @@ main button.bg-teal-700:active:not(:disabled) {
 @media print {
   :where(.his-form-card, .his-form-section, .his-dialog, .his-detail-card, .his-detail-item, .his-back-link),
   main fieldset {
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}
+
+/* dot-3316 (PREMIUM đợt 4 — đăng nhập + màn phụ + design system,
+   senior tự approve, mẫu cổng quản trị HIS/EMR cao cấp Epic/Oracle
+   Health + NHS/GOV.UK tương phản AA): CHỈ thêm class his-* MỚI ở
+   cuối file, không đổi bất kỳ class cũ nào nên khu vực khác
+   (Shell/trang chủ/tổ chức/dữ liệu/thanh toán/hệ thống) không hồi
+   quy. Bảo đảm hero không trắng-trên-trắng theo cấu tạo: lớp phủ
+   his-hero-shade chỉ LÀM TỐI thêm (gradient đen-teal alpha .38→.12)
+   chồng lên nền gradient đậm sẵn có, quầng sáng trong chính lớp shade
+   alpha thấp (≤.16) ở góc, phần còn lại luôn làm tối; chữ hero
+   trắng/teal-50/teal-100 trên điểm sáng nhất #115e59 đã ≥6,73:1
+   (dot-3308) nên sau lớp phủ tối tương phản chỉ tăng. Mọi class
+   mới tôn trọng reduced-motion/forced-colors/print và không gây
+   tràn ngang trên điện thoại (max-width:100%, overflow-wrap). */
+.his-hero-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(560px 300px at 88% -10%, rgb(252 211 77 / 0.14), transparent 62%),
+    radial-gradient(520px 320px at -8% 112%, rgb(45 212 191 / 0.16), transparent 60%),
+    linear-gradient(160deg, rgb(2 26 25 / 0.38), rgb(2 26 25 / 0.12) 55%, rgb(2 26 25 / 0.3));
+}
+.his-hero-rings {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 9999px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  box-shadow: 0 0 0 28px rgb(255 255 255 / 0.03), 0 0 0 64px rgb(255 255 255 / 0.02);
+}
+.his-accent-line {
+  display: block;
+  width: 56px;
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #f59e0b, #fcd34d);
+  box-shadow: 0 2px 10px rgb(245 158 11 / 0.45);
+}
+.his-eyebrow-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  border-radius: 9999px;
+  padding: 0.3rem 0.75rem;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #ccfbf1;
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28);
+  backdrop-filter: blur(6px);
+  overflow-wrap: anywhere;
+}
+.his-chip-glass {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 6px 16px -8px rgb(2 26 25 / 0.55);
+  backdrop-filter: blur(6px);
+}
+.his-glass-card {
+  background: linear-gradient(150deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.06));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 14px 30px -16px rgb(2 26 25 / 0.65);
+  backdrop-filter: blur(8px);
+  transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+.his-glass-card:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(150deg, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.08));
+}
+.his-premium-card {
+  position: relative;
+  box-shadow: 0 18px 44px -22px rgb(10 31 51 / 0.35), 0 2px 8px rgb(10 31 51 / 0.06);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+.his-premium-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 24px 52px -22px rgb(10 31 51 / 0.42), 0 4px 12px rgb(10 31 51 / 0.08);
+}
+.his-state-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  color: #ffffff;
+  background: linear-gradient(150deg, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.08));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35), 0 14px 28px -14px rgb(2 26 25 / 0.7);
+  backdrop-filter: blur(6px);
+}
+.his-btn-shine {
+  position: relative;
+  overflow: hidden;
+}
+.his-btn-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.28) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 600ms ease;
+}
+.his-btn-shine:hover::after {
+  transform: translateX(120%);
+}
+.his-form-accent {
+  position: relative;
+}
+.his-form-accent::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: linear-gradient(90deg, #0f766e, #14b8a6 45%, #f59e0b);
+}
+.his-skeleton-card {
+  border-radius: 20px;
+  border: 1px solid #e2e8f0;
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
+  box-shadow: 0 16px 40px -24px rgb(10 31 51 / 0.35);
+}
+@media (prefers-reduced-motion: reduce) {
+  .his-glass-card,
+  .his-premium-card,
+  .his-btn-shine::after {
+    transition: none !important;
+  }
+  .his-glass-card:hover,
+  .his-premium-card:hover {
+    transform: none;
+  }
+  .his-btn-shine::after {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  .his-hero-shade,
+  .his-hero-rings,
+  .his-btn-shine::after,
+  .his-form-accent::before {
+    display: none;
+  }
+  .his-eyebrow-pill,
+  .his-glass-card,
+  .his-state-icon,
+  .his-skeleton-card {
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  .his-accent-line {
+    background: Highlight;
+    box-shadow: none;
+  }
+}
+@media print {
+  .his-hero-shade,
+  .his-hero-rings,
+  .his-btn-shine::after,
+  .his-form-accent::before {
+    display: none !important;
+  }
+  .his-premium-card,
+  .his-skeleton-card {
     box-shadow: none !important;
     background: #ffffff !important;
     color: #000000 !important;

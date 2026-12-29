@@ -29,7 +29,10 @@ export default function LoginLoading() {
         className="pointer-events-none absolute -bottom-40 -right-24 h-96 w-96 rounded-full bg-cyan-400/20 blur-3xl"
       />
       <div className="relative grid w-full min-w-0 max-w-4xl overflow-hidden rounded-[28px] border border-white/70 bg-white/95 shadow-[0_32px_80px_-24px_rgba(4,47,46,0.45)] ring-1 ring-teal-950/10 backdrop-blur-xl lg:grid-cols-[1.05fr_1fr]">
-        <section className="min-w-0 bg-[linear-gradient(135deg,#042f2e,#134e4a_55%,#115e59)] p-6 text-white sm:p-10">
+        <section className="relative min-w-0 overflow-hidden bg-[linear-gradient(135deg,#042f2e,#134e4a_55%,#115e59)] p-6 text-white sm:p-10">
+          <div aria-hidden="true" className="his-hero-shade" />
+          <div aria-hidden="true" className="his-hero-rings -right-24 -top-24 h-64 w-64" />
+          <div className="relative">
           <div className="flex min-w-0 items-center gap-3">
             {/* Biểu tượng chung Viet HIS (dot-3039), không phải logo bệnh viện cụ thể. */}
             <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white shadow-lg ring-1 ring-white/50">
@@ -46,13 +49,15 @@ export default function LoginLoading() {
           <p className="mt-3 text-[15px] leading-relaxed text-teal-50">
             Đang tải trang đăng nhập…
           </p>
+          <span aria-hidden="true" className="his-accent-line mt-4" />
           <div aria-hidden="true" className="mt-6 hidden flex-col gap-3 lg:flex">
-            <span className="h-16 rounded-2xl bg-white/10 ring-1 ring-inset ring-white/25" />
-            <span className="h-16 rounded-2xl bg-white/10 ring-1 ring-inset ring-white/25" />
-            <span className="h-16 rounded-2xl bg-white/10 ring-1 ring-inset ring-white/25" />
+            <span className="his-glass-card h-16 rounded-2xl bg-white/10 ring-1 ring-inset ring-white/25" />
+            <span className="his-glass-card h-16 rounded-2xl bg-white/10 ring-1 ring-inset ring-white/25" />
+            <span className="his-glass-card h-16 rounded-2xl bg-white/10 ring-1 ring-inset ring-white/25" />
+          </div>
           </div>
         </section>
-        <section className="min-w-0 bg-gradient-to-b from-white to-teal-50/70 p-6 sm:p-10">
+        <section className="his-form-accent min-w-0 bg-gradient-to-b from-white to-teal-50/70 p-6 sm:p-10">
           <p className="text-2xl font-extrabold tracking-tight text-slate-900">Đăng nhập</p>
           <p className="mt-1.5 text-[15px] leading-relaxed text-slate-600">
             Đang chuẩn bị biểu mẫu đăng nhập, vui lòng chờ trong giây lát.

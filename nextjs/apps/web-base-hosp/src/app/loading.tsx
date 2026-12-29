@@ -58,12 +58,8 @@ export default function Loading() {
         aria-hidden="true"
         className="relative overflow-hidden border-b border-teal-900/20 bg-gradient-to-br from-teal-950 via-teal-900 to-teal-800 px-4 py-4 text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r"
       >
-        <div
-          className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-teal-400/20 blur-2xl"
-        />
-        <div
-          className="pointer-events-none absolute -bottom-20 -left-10 h-44 w-44 rounded-full bg-cyan-300/10 blur-2xl"
-        />
+        <div aria-hidden="true" className="his-hero-shade" />
+        <div aria-hidden="true" className="his-hero-rings -right-20 -top-20 h-52 w-52" />
         <div className="relative flex min-w-0 items-center gap-3">
           {/* Biểu tượng chung Viet HIS (dot-3039), không phải logo bệnh viện cụ thể. */}
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white shadow-md ring-1 ring-white/40">
@@ -75,7 +71,7 @@ export default function Loading() {
           </div>
         </div>
         <div className="relative mt-6 hidden flex-col gap-2 lg:flex">
-          <span className="his-skeleton ld-shimmer h-11 w-full rounded-xl bg-white/15" />
+          <span className="his-glass-card his-skeleton ld-shimmer h-11 w-full rounded-xl bg-white/15" />
           <span className="his-skeleton ld-shimmer h-11 w-11/12 rounded-xl bg-white/10" />
           <span className="his-skeleton ld-shimmer h-11 w-full rounded-xl bg-white/10" />
           <span className="his-skeleton ld-shimmer h-11 w-4/5 rounded-xl bg-white/10" />
@@ -88,7 +84,8 @@ export default function Loading() {
       </div>
       <main className="ld-fade-up mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 py-6">
         <div aria-hidden="true" className="ld-bar h-1.5 w-full rounded-full" />
-        <p className="mt-5 text-lg font-bold tracking-tight text-slate-900">Đang tải trang…</p>
+        <span aria-hidden="true" className="his-accent-line mt-6" />
+        <p className="mt-3 text-xl font-extrabold tracking-tight text-slate-900">Đang tải trang…</p>
         <p className="mt-1 max-w-prose text-sm leading-relaxed text-slate-600">
           Hệ thống đang lấy dữ liệu thật từ máy chủ. Vui lòng chờ trong giây lát, không cần bấm
           tải lại trang.
@@ -100,7 +97,7 @@ export default function Loading() {
           {[0, 1, 2].map((i) => (
             <span
               key={i}
-              className="flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+              className="his-skeleton-card flex min-w-0 flex-col gap-3 p-4"
             >
               <span className="his-skeleton ld-shimmer h-10 w-10 rounded-full" />
               <span className="his-skeleton ld-shimmer h-5 w-3/5 rounded-md" />
@@ -110,7 +107,7 @@ export default function Loading() {
         </div>
         <div
           aria-hidden="true"
-          className="mt-4 flex w-full min-w-0 flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+          className="his-skeleton-card mt-4 flex w-full min-w-0 flex-col gap-2 p-4"
         >
           <span className="his-skeleton ld-shimmer h-10 w-full rounded-lg bg-teal-100/70" />
           {['w-full', 'w-11/12', 'w-full', 'w-4/5'].map((w, i) => (
