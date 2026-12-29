@@ -138,7 +138,7 @@ export async function POST(req: NextRequest) {
     // của FindUser — chuẩn hoa NFC khớp phiên nối dot-2755
     // (org NFD từng là phantom ack SUCCESS), fail-closed
     // 403 khi chứa ":"/ký tự hỏng (trung khoa cap danh tính
-    // khác/gửi nham co so), không fallback co so khác.
+    // khác/gửi nham cơ so), không fallback cơ so khác.
     const orgId = canonicalNoticeHubKeyPart(rawOrgId);
     if (!orgId) {
       return applySessionCookie(
@@ -154,7 +154,7 @@ export async function POST(req: NextRequest) {
         ),
       );
     }
-    // dot-2816: người gửi phải co danh tính userCode chuẩn
+    // dot-2816: người gửi phải có danh tính userCode chuẩn
     // như đường doc/negotiate (dot-2810) — trước đây thiếu/
     // hong userCode van gửi bằng token dịch vu, không truy vet
     // được người gửi va không rate-limit theo người gửi được.

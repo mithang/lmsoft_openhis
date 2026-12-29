@@ -190,7 +190,7 @@ export function validateDepartmentSubmit(
  * PList(r,"wardList") — vắng mặt thành danh sách rỗng rồi
  * UpdateDepartmentWard xóa TOÀN BỘ Sys_DepartmentWardRelation của
  * khoa và trả Success; wardList object/bool/số/mảng rác bị
- * P/PList ToString thành bqCode rác chèn quan hệ ma. UI Next luôn
+ * P/PList ToString thành bqCode rác chèn quan hệ mã. UI Next luôn
  * gửi đủ nhưng gọi thẳng /api/base bỏ qua UI được (Staff ward đã ép
  * dot-2444, Department ward chưa). BFF ép tường minh: keyValue/id
  * chuỗi không trắng (hai khóa lệch nhau = mơ hồ, chặn), wardList

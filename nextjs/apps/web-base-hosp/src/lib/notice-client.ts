@@ -48,7 +48,7 @@ export function isRetryableNoticeStatus(status: number | null): boolean {
   // dot-2582: trước đây mọi status tru 401/403 đều retry — 400/
   // 404/405/429 (terminal, thu lai không đổi kết qua) cung hammer
   // negotiate tới 12 lần, trai spec o trên. Chi lỗi upstream/
-  // mang (500/502/503/504/không co status) mới tu nối lại.
+  // mang (500/502/503/504/không có status) mới tu nối lại.
   return status === null || status === 500 || status === 502 || status === 503 || status === 504;
 }
 
@@ -93,7 +93,7 @@ export function noticeSendSuccessText(recipientCount: number): string {
  * theo spec BFF, trần nho se cắt oan du liệu that.
  * Timeout fetch center/send dong bo negotiate dot-2686 (15s):
  * trước đây BFF/upstream treo giữ loading/busy vo hạn, không
- * co nút thu lai (nút chi hiện o trang thai lỗi).
+ * có nút thu lai (nút chi hiện o trang thai lỗi).
  */
 export const NOTICE_CLIENT_TIMEOUT_MS = 15_000;
 export const NOTICE_NEGOTIATE_RESPONSE_MAX_LENGTH = 16_384;
@@ -142,10 +142,10 @@ export function noticeSendErrorText(json: unknown, status: number): string {
  * khoản trang đang hiển thị (server render) như menu dot-2803.
  * Đổi tài khoản o tab khác thì phiên cookie da là người mới:
  * hộp tin/socket/ack của người mới không được hiện dưới header
- * người cu. Expected rỗng (trang render không co userCode) thì
+ * người cu. Expected rỗng (trang render không có userCode) thì
  * không kiểm được — BFF se 403 NO_USER trước khi echo; actual
- * thiếu/sai kiểu khi expected co gia tri là lệch fail-closed.
- * So sanh trim + NFC de cung một ma khác dạng chuẩn hoa không
+ * thiếu/sai kiểu khi expected có gia tri là lệch fail-closed.
+ * So sanh trim + NFC de cung một mã khác dạng chuẩn hoa không
  * bi coi là đổi tài khoản.
  */
 export function noticeIdentityMismatch(expected: unknown, actual: unknown): boolean {
@@ -203,14 +203,14 @@ export function noticeSendAckSender(json: unknown): string | null {
  * dot-2826 (review149 A115): validate form gửi phía client
  * guong dung spec BFF parseNoticeSendBody (lib/notice-send,
  * không import de tranh kéo zod vào bundle như trần 500
- * dot-2514) — trước đây form chi kiểm trang nên ma nhận chứa
+ * dot-2514) — trước đây form chi kiểm trang nên mã nhận chứa
  * ':'/ký tự ẩn/segment rỗng/trên 500, message chi ký tự ẩn/
  * deceptive/điều khiển đều POST chac chan 400 rồi bao lỗi
  * chung o banner thay lỗi inline canh o + focus (GOV.UK/NHS
  * dot-2623), va probe invalid không invalid-that o client.
  * Nay chan trước POST (0 POST), lỗi dung o, không echo gia
  * tri người dung nhập. Trần dong bo notice-send: 500 segment
- * tho, ma 128, message 8000 (sau trim như BFF).
+ * tho, mã 128, message 8000 (sau trim như BFF).
  */
 export interface NoticeSendFieldError {
   field: 'recipients' | 'message';

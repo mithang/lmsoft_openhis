@@ -25,10 +25,10 @@ import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 import { mustChangeForbidden } from '@/lib/must-change-password';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 
-// dot-2810 (review146): hộp tin (nội dung co the chưa thông
+// dot-2810 (review146): hộp tin (nội dung có the chưa thông
 // tin bệnh an) + connectionToken negotiate không được cache —
 // applySessionCookie chi ep no-store khi gán cookie adopt/
-// refresh (throttle co the bo qua), nên route tu đặt trên mọi
+// refresh (throttle có the bo qua), nên route tu đặt trên mọi
 // response của minh kể cả lỗi.
 function noStoreJson(body: unknown, status = 200): NextResponse {
   return NextResponse.json(body, {
@@ -79,7 +79,7 @@ export async function GET(req: NextRequest) {
   try {
     // dot-2810: cung pham vi topOrganizeId như negotiate/send
     // (trước đây GET uu tiên organizeId hiện tại nên nhóm/hộp
-    // tin một co so, khoa hub/đích gửi co so khác khi top khác
+    // tin một cơ so, khoa hub/đích gửi cơ so khác khi top khác
     // organize — 2 phiên không chung scope). Thiếu top thì
     // sessionOrganizeId fallback organize như cu.
     const rawOrganizeId = sessionOrganizeId(operator);
@@ -90,7 +90,7 @@ export async function GET(req: NextRequest) {
     // trang) va org chứa ":"/ký tự hỏng van gọi upstream với
     // danh tính không khớp khoa hub orgId:usercode. Fail-
     // closed 403 INVALID_ORGANIZE như POST, không fallback
-    // co so khác.
+    // cơ so khác.
     const organizeId = canonicalNoticeHubKeyPart(rawOrganizeId);
     if (!organizeId) {
       return applySessionCookie(
@@ -107,10 +107,10 @@ export async function GET(req: NextRequest) {
       );
     }
     // dot-2791: hộp tin lọc dung người nhận session (SQL
-    // NoticeQuery không lọc Recipient) — thiếu/ma hong thì
+    // NoticeQuery không lọc Recipient) — thiếu/mã hong thì
     // 403 fail-closed như negotiate POST, không tra hộp tin
     // của người khác hay rỗng gia.
-    // dot-2810: chi userCode là khoa hub/ma người nhận (xem GET).
+    // dot-2810: chi userCode là khoa hub/mã người nhận (xem GET).
   const rawUser = operator.userCode?.trim() || '';
     if (!rawUser) {
       return applySessionCookie(
@@ -276,7 +276,7 @@ export async function POST(req: NextRequest) {
   // chứa ":"/ký tự hỏng ngay tại BFF (trước đây tra ok:true
   // nguyên van, client mới tu chối sau khi da gọi upstream;
   // org/user NFD lệch khoa phiên nối/gửi da chuẩn hoa
-  // dot-2755). Không fallback co so/danh tính khác.
+  // dot-2755). Không fallback cơ so/danh tính khác.
   const organizeId = canonicalNoticeHubKeyPart(rawOrganizeId);
   if (!organizeId) {
     return applySessionCookie(
@@ -292,7 +292,7 @@ export async function POST(req: NextRequest) {
       ),
     );
   }
-  // dot-2810: chi userCode là khoa hub/ma người nhận (xem GET).
+  // dot-2810: chi userCode là khoa hub/mã người nhận (xem GET).
   const rawUser = operator.userCode?.trim() || '';
   if (!rawUser) {
     return applySessionCookie(

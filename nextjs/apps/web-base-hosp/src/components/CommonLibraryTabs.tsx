@@ -65,9 +65,9 @@ import { commonLibraryMedicineGridColumns } from '@/lib/common-library-grid-colu
  * Tab sfdl/yzpc gốc không select zt (gridList2 zt='' cứng,
  * gridList5 chỉ keyword/orgId) nên không thêm. Nhãn py Mã đầu
  * chữ theo lưới gốc gridList1/3/4 (py hidden) + form sfdl
- * SysCommonChargeCategoryForm py Ma đầu chu; kèm sweep toàn
- * web-base-hosp nhận py/staffPY Ma-van -> Ma đầu chu (gốc
- * HOSP.Web Views không co Ma-van, py lưới/form đều Ma đầu chu).
+ * SysCommonChargeCategoryForm py Mã đầu chu; kèm sweep toàn
+ * web-base-hosp nhận py/staffPY Ma-van -> Mã đầu chu (gốc
+ * HOSP.Web Views không có Ma-van, py lưới/form đều Mã đầu chu).
  * dot-1893: tab yp thêm 2 ô keyword phụ gốc txt_keyword_yp2
  * placeholder Quy cách -> postData ypgg + txt_keyword_yp3
  * placeholder Tên nhà sản xuất -> ycmc (gridList1 + reload,
@@ -132,7 +132,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     submitAction: 'ChargeCategory_SubmitForm',
     idField: 'dlId',
     // dot-2536 review79: form dung SysCommonChargeCategoryForm gốc
-    // (Tên/Ma/py/dllb/ParentId/fjCode/3 bao cao/mzzybz/px/sn/zt),
+    // (Tên/Mã/py/dllb/ParentId/fjCode/3 bao cao/mzzybz/px/sn/zt),
     // cột dung gridList2 (mzzybz trước dllb, px sau audit) bằng
     // mzzybz/px cot-only + form-only; validator/required giữ nguyên.
     fields: [
@@ -266,12 +266,12 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     submitAction: 'SysChargeItem_SubmitForm',
     searchFields: [{ name: 'sfdl', label: 'Nhóm thu phí lớn', type: 'select', optionsAction: 'ChargeCategory_GetTreeSelectJson', options: [{ value: '', label: '==Vui lòng chọn==' }] }],
     idField: 'sfxmId',
-    // dot-2536 review79: form dung ChargeItemForm gốc (Tên/Ma/py/
+    // dot-2536 review79: form dung ChargeItemForm gốc (Tên/Mã/py/
     // ssdj/zfxz/zfbl/jjcl/dj/dw/dwjls/sfdlCode/badlCode/zxks/pzwh/
     // gg/sccj/ybbz/gjybdm/ybdm-Ma BHYT tỉnh/mzzybz/cxjje-Giá trần
-    // BHYT/gjybmc/co x3/sqlx/wjdm/duration/px/zt/bz; nbdlCode an
+    // BHYT/gjybmc/cờ x3/sqlx/wjdm/duration/px/zt/bz; nbdlCode an
     // display:none gốc không render), cột dung gridList4 (gg/ybdm-
-    // Ma BHYT/gjybdm/gjybmc/sccj trước zfxz/dj/sfdlmc/cxjje-So tiền
+    // Mã BHYT/gjybdm/gjybmc/sccj trước zfxz/dj/sfdlmc/cxjje-So tiền
     // vượt giá trần/zt/audit/px) bằng cot-only + form-only cho
     // gg/ybdm/gjybdm/gjybmc/sccj/cxjje/px; validator giữ nguyên.
     fields: [

@@ -701,7 +701,7 @@ const nonBlankStr = z
 // f_split dung 12 thang isnull(num,0) (count >= 0), BO null duy
 // nhất là nhanh root (parseBaseEnvelope tra null trước schema).
 // Producer Newtonsoft chi serialize một casing: ca Pascal+camel
-// cung co (kể cả item {num,Num}) là payload hong, không chọn lang
+// cung có (kể cả item {num,Num}) là payload hong, không chọn lang
 // một ben che ben kia. List ngan hon 12 giữ nguyên de normalize
 // đếm 0 như Default.cshtml; field lạ passthrough convention.
 const visitNumItemSchema = z

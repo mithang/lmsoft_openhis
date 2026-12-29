@@ -279,7 +279,7 @@ describe('dot3199 diacritics lớp mới dau/le/nhap/cong/hoac/vuot/xac/mau/lap/
     // Ngữ cảnh đồng âm đối chiếu tay từng cụm.
     expect(commentCorpus).toContain('đầu tiên');
     expect(commentCorpus).toContain('dong đầu');
-    expect(commentCorpus).toContain('Ma đầu chu');
+    expect(commentCorpus).toContain('Mã đầu chu');
     expect(commentCorpus).toContain('dấu tách');
     expect(commentCorpus).toContain('dấu phẩy');
     expect(commentCorpus).toContain('dấu tich');

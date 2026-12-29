@@ -15,8 +15,8 @@ export interface RegApp {
   authType: number | null;
 }
 
-// dot-1962: tên/ma đệm-trắng truthy hiện o trong, key/testid/
-// selected lệch ma da trim; chuẩn hoa trim ngay khi normalize.
+// dot-1962: tên/mã đệm-trắng truthy hiện o trong, key/testid/
+// selected lệch mã da trim; chuẩn hoa trim ngay khi normalize.
 // dot-2067: alias đầu rác (mảng/object/bool/số) hoặc chỉ-khoảng-trắng
 // từng chặn alias thật phía sau qua `??` — lấy chuỗi không trống đầu
 // tiên; mã 'Infinity'/'NaN' dạng chữ coi như thiếu (mẫu dot-2064),
