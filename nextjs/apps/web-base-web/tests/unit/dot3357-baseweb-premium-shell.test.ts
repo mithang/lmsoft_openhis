@@ -8,6 +8,16 @@ import { describe, expect, it } from 'vitest';
  * giá trị trong phạm vi, không còn lớp màu cũ/cầu vồng, tương phản
  * AA cho cặp chữ/nền dùng thật, breadcrumb gọn, điều hướng nhanh
  * điện thoại không che nội dung, tiếng Việt có dấu.
+ *
+ * dot-3376 (base e7c15756a): hai assertion CSS dưới đây đang đỏ
+ * vì bug thật, không phải assertion lỗi thời — dot-3357 đã thêm
+ * rule .his-bottom-nav/.his-main/.his-login-shell vào
+ * globals.css, nhưng merge dot-3358 (2de7eeb51, slice song song
+ * cùng sửa globals.css) đã làm mất toàn bộ các rule đó trong khi
+ * Shell/login vẫn dùng các class này. Theo phạm vi dot-3376 chỉ
+ * sửa test và báo parent, không sửa src, nên giữ nguyên
+ * assertion để slice sửa globals.css khôi phục rule; không nới
+ * lỏng/xóa guard để che hồi quy điều hướng điện thoại/đăng nhập.
  */
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 const shell = read('src/components/Shell.tsx');
