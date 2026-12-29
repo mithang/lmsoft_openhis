@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
+import { ThanhToanHero } from '../ThanhToanHero';
 
 // dot-2603 (review102 X-21): title riêng từng trang (WCAG 2.4.2),
 // tên trang khớp h1/menu gốc + hậu tố portal như forbidden/page.tsx.
@@ -21,7 +22,19 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Phòng bệnh</h1>
+      <ThanhToanHero
+        title="Phòng bệnh"
+        group="Nội trú và giường bệnh"
+        accent="cyan"
+        iconPaths={["M13 4h3a2 2 0 0 1 2 2v14", "M2 20h20", "M13 20h9", "M10 12v.01", "M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.562Z"]}
+        description="Danh mục phòng trong từng khu bệnh cùng khoa phụ trách, là đơn vị quản lý giường bệnh và bố trí bệnh nhân nội trú theo khu vực điều trị."
+        chips={["Phòng theo khu bệnh", "Khoa phụ trách", "Dữ liệu thật qua API gốc"]}
+        highlights={[
+          { value: '13 trường', label: 'Trường trên lưới và biểu mẫu của màn hình' },
+          { value: '3 trường bắt buộc', label: 'Thông tin phải nhập khi tạo hoặc sửa' },
+          { value: 'Số phòng/Mã phòng/Mã khu bệnh', label: 'Phạm vi tìm kiếm trên lưới dữ liệu' },
+        ]}
+      />
       <BaseCrudClient config={{ title: "Phòng bệnh", keywordPlaceholder: 'Số phòng/Mã phòng/Mã khu bệnh', description: "Phòng bệnh: danh mục phòng trong khu + khoa phụ trách. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'SysWardRoom_GetGridJson', idField: 'bfId', fields: [{ name: 'bqCode', label: 'Khu bệnh', type: 'select', required: true, hideInTable: true, optionsAction: 'SysWardBed_GetWardBindSelect' }, { name: 'bfNo', label: 'Số phòng', required: true, placeholder: 'Vui lòng nhập số phòng' }, { name: 'bfCode', label: 'Mã phòng', required: true, placeholder: 'Vui lòng nhập mã' }, { name: 'bqmc', label: 'Khu bệnh', hideInForm: true }, { name: 'ksCode', label: 'Khoa', type: 'select', optionsAction: 'Department_GetTreeSelectJson', hideInTable: true }, { name: 'ksmc', label: 'Khoa', hideInForm: true }, { name: 'bz', label: 'Ghi chú', type: 'textarea', placeholder: '' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', placeholder: '' }], formAction: 'SysWardRoom_GetFormJson', submitAction: 'SysWardRoom_SubmitForm' }} />
     </Shell>
   );

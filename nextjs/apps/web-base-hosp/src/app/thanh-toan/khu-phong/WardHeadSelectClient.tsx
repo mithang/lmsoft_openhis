@@ -22,12 +22,15 @@ import {
 
 const browserFetch: WardHeadFetch = (input, init) => fetch(input, init);
 const RENDER_CAP = 100;
+// dot-3305 premium thanh toán: ô nhập/nút/bảng nâng cấp trình bày
+// (bo góc lớn, vòng focus rõ, nút gradient, đầu bảng đậm) — giữ
+// nguyên id, handler, form-binding và dữ liệu thật bên dưới.
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900';
+  'min-h-[48px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 hover:border-teal-400 focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-600/15 aria-[invalid=true]:border-red-500 aria-[invalid=true]:ring-red-500/15';
 const btnCls =
-  'inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
-const thCls = 'px-2 py-1.5 text-left font-medium text-slate-600';
-const tdCls = 'px-2 py-1.5 align-top text-slate-800';
+  'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-gradient-to-r from-teal-800 to-cyan-700 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-teal-900/25 transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:translate-y-0 disabled:opacity-50 disabled:shadow-none';
+const thCls = 'bg-gradient-to-r from-teal-900 to-cyan-800 px-3 py-3 text-left text-[13px] font-bold uppercase tracking-wide text-white first:rounded-tl-2xl last:rounded-tr-2xl';
+const tdCls = 'px-3 py-2.5 align-top text-slate-800';
 
 export function WardHeadSelectClient() {
   const [xz, setXz] = useState(1);
@@ -97,9 +100,9 @@ export function WardHeadSelectClient() {
   }
 
   return (
-    <section aria-labelledby="ward-head-select-heading" className="mt-6 space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+    <section aria-labelledby="ward-head-select-heading" className="his-surface relative mt-6 space-y-4 overflow-hidden rounded-3xl border-teal-100 bg-gradient-to-br from-white via-white to-teal-50/70 p-5 shadow-[0_20px_45px_-24px_rgba(4,47,46,0.45)] sm:p-6">
       <div>
-        <h2 id="ward-head-select-heading" className="text-base font-semibold text-slate-900">
+        <h2 id="ward-head-select-heading" className="text-lg font-extrabold tracking-tight text-slate-900">
           Nhân viên phụ trách khu bệnh
         </h2>
         <p className="text-sm text-slate-600">
@@ -110,6 +113,22 @@ export function WardHeadSelectClient() {
         </p>
         {error ? <p role="alert" className="mt-2 text-sm text-red-700">{error}</p> : null}
       </div>
+      {/* dot-3305: thẻ KPI từ dữ liệu thật đã tải (tổng nhân viên,
+          đang hiển thị sau lọc, vai đang tra cứu, đã chọn hay chưa);
+          chưa tải thì hiện dấu gạch, không bịa số. */}
+      <ul data-testid="ward-head-kpi" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Chỉ số nhân viên phụ trách khu bệnh">
+        {[
+          { value: rows === null ? '—' : String(rows.length), label: 'Nhân viên hiệu lực đã tải', card: 'from-teal-800 via-teal-700 to-cyan-700 shadow-teal-900/40' },
+          { value: rows === null ? '—' : String(filtered.length), label: 'Đang hiển thị sau khi lọc từ khóa', card: 'from-cyan-800 via-sky-700 to-blue-700 shadow-sky-900/40' },
+          { value: role?.label ?? '—', label: 'Vai phụ trách đang tra cứu', card: 'from-indigo-800 via-indigo-700 to-violet-700 shadow-indigo-900/40' },
+          { value: selected ? selected.Name : 'Chưa chọn', label: 'Nhân viên đang chọn để đối chiếu mã', card: 'from-emerald-800 via-teal-700 to-cyan-700 shadow-emerald-900/40' },
+        ].map((k) => (
+          <li key={k.label} className={`his-kpi relative min-w-0 overflow-hidden rounded-2xl border-0 bg-gradient-to-br p-4 pt-5 text-white shadow-[0_18px_36px_-16px] ring-1 ring-white/20 transition duration-300 hover:-translate-y-1 ${k.card}`}>
+            <p className="break-words text-lg font-extrabold leading-snug tracking-tight">{k.value}</p>
+            <p className="mt-1 text-[13px] leading-snug text-white/85">{k.label}</p>
+          </li>
+        ))}
+      </ul>
       <div className="flex flex-wrap gap-2">
         <label className="text-sm text-slate-700">
           Vai phụ trách
@@ -210,7 +229,7 @@ export function WardHeadSelectClient() {
               Không có nhân viên nào khớp từ khóa.
             </p>
           ) : null}
-          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Nhân viên phụ trách khu bệnh (cuộn ngang)">
+          <div className="overflow-x-auto rounded-2xl border border-teal-100 shadow-sm" tabIndex={0} role="region" aria-label="Bảng Nhân viên phụ trách khu bệnh (cuộn ngang)">
             <table className="min-w-full text-sm">
               <caption className="sr-only">Nhân viên phụ trách khu bệnh</caption>
               <thead>
@@ -223,14 +242,14 @@ export function WardHeadSelectClient() {
               </thead>
               <tbody>
                 {filtered.slice(0, RENDER_CAP).map((r) => (
-                  <tr key={r.gh} className="border-t border-slate-100">
+                  <tr key={r.gh} className="border-t border-slate-100 odd:bg-white even:bg-teal-50/50 transition hover:bg-cyan-50">
                     <td className={tdCls}>{r.Name}</td>
                     <td className={tdCls}>{r.gh}</td>
                     <td className={tdCls}>{r.zc}</td>
                     <td className={tdCls}>
                       <button
                         type="button"
-                        className="text-teal-700 underline"
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-teal-50 px-3 py-1.5 font-semibold text-teal-800 ring-1 ring-inset ring-teal-200 transition hover:bg-teal-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
                         aria-label={`Chọn nhân viên ${r.Name} (${r.gh})`}
                         // dot-2658 (X-21): dòng đang chọn là toggle
                         // pressed + controls tới preview giá trị điền.
@@ -259,7 +278,7 @@ export function WardHeadSelectClient() {
         <section
           id="ward-head-fill-preview"
           aria-labelledby="ward-head-fill-preview-title"
-          className="rounded-md bg-slate-50 p-3 text-sm text-slate-700"
+          className="rounded-2xl border border-teal-100 bg-gradient-to-br from-teal-50 to-cyan-50 p-4 text-sm text-slate-700 shadow-sm"
         >
           <p id="ward-head-fill-preview-title" className="font-medium text-slate-900">
             Giá trị form khu bệnh gốc sẽ điền khi chọn {selected.Name}:

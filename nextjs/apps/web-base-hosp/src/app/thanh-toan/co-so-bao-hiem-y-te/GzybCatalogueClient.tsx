@@ -56,12 +56,15 @@ function cellText(v: unknown): string {
   return '—';
 }
 
+// dot-3305 premium thanh toán: ô nhập/nút/bảng nâng cấp trình bày
+// (bo góc lớn, vòng focus rõ, nút gradient, đầu bảng đậm) — giữ
+// nguyên id, handler, form-binding và dữ liệu thật bên dưới.
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900';
+  'min-h-[48px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 hover:border-teal-400 focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-600/15 aria-[invalid=true]:border-red-500 aria-[invalid=true]:ring-red-500/15';
 const btnCls =
-  'inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
+  'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-gradient-to-r from-teal-800 to-cyan-700 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-teal-900/25 transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:translate-y-0 disabled:opacity-50 disabled:shadow-none';
 const btnGhostCls =
-  'inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center justify-center rounded-full border border-teal-200 bg-white px-4 py-2 text-sm font-semibold text-teal-800 shadow-sm transition hover:border-teal-400 hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-50';
 
 export function GzybCatalogueClient() {
   const [tbname, setTbname] = useState('0');
@@ -267,12 +270,28 @@ export function GzybCatalogueClient() {
     });
 
   return (
-    <div className="space-y-4">
-      <section aria-labelledby="gzyb-catalogue-heading" className="rounded-md border border-slate-200 bg-white p-4">
-        <h2 id="gzyb-catalogue-heading" className="text-base font-semibold text-slate-900">Danh mục BHYT</h2>
+    <div className="space-y-5">
+      <section aria-labelledby="gzyb-catalogue-heading" className="his-surface relative overflow-hidden rounded-3xl border-teal-100 bg-gradient-to-br from-white via-white to-teal-50/70 p-5 shadow-[0_20px_45px_-24px_rgba(4,47,46,0.45)] sm:p-6">
+        <h2 id="gzyb-catalogue-heading" className="text-lg font-extrabold tracking-tight text-slate-900">Danh mục BHYT</h2>
         <p className="mt-1 text-sm text-slate-600">
           Chọn danh mục để xem số phiên bản hiện có và dữ liệu danh mục đã tải trong hệ thống.
         </p>
+        {/* dot-3305: thẻ KPI từ dữ liệu thật đang nạp (tổng bản ghi,
+            số phiên bản, danh mục đang chọn, số thứ tự lớn nhất);
+            chưa biết thì hiện dấu gạch, không bịa số. */}
+        <ul data-testid="gzyb-kpi" className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Chỉ số danh mục BHYT đang nạp">
+          {[
+            { value: records === null ? '—' : String(records), label: 'Tổng bản ghi của danh mục đang chọn', card: 'from-teal-800 via-teal-700 to-cyan-700 shadow-teal-900/40' },
+            { value: bbh, label: 'Số phiên bản danh mục hiện có', card: 'from-cyan-800 via-sky-700 to-blue-700 shadow-sky-900/40' },
+            { value: isGzybCatalogueCode(tbname) ? (GZYB_CATALOGUES.find((c) => c.code === tbname)?.label ?? '—') : 'Chưa chọn', label: 'Danh mục BHYT đang tra cứu', card: 'from-indigo-800 via-indigo-700 to-violet-700 shadow-indigo-900/40' },
+            { value: maxLsh === null ? 'Chưa lấy' : String(maxLsh), label: 'Số thứ tự lớn nhất của hạng mục BHYT', card: 'from-violet-800 via-purple-700 to-fuchsia-700 shadow-purple-900/40' },
+          ].map((k) => (
+            <li key={k.label} className={`his-kpi relative min-w-0 overflow-hidden rounded-2xl border-0 bg-gradient-to-br p-4 pt-5 text-white shadow-[0_18px_36px_-16px] ring-1 ring-white/20 transition duration-300 hover:-translate-y-1 ${k.card}`}>
+              <p className="break-words text-lg font-extrabold leading-snug tracking-tight">{k.value}</p>
+              <p className="mt-1 text-[13px] leading-snug text-white/85">{k.label}</p>
+            </li>
+          ))}
+        </ul>
         <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
           <label className="block text-sm text-slate-700" htmlFor="gzyb-catalogue">
             Danh mục:
@@ -358,7 +377,7 @@ export function GzybCatalogueClient() {
             id="gzyb-catalogue-panel"
             aria-label={`Dữ liệu ${GZYB_CATALOGUES.find((c) => c.code === tbname)?.label ?? 'danh mục BHYT'}`}
           >
-            <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label={`Bảng ${GZYB_CATALOGUES.find((c) => c.code === tbname)?.label ?? 'danh mục cơ sở BHYT'} (cuộn ngang)`}>
+            <div className="mt-4 overflow-x-auto rounded-2xl border border-teal-100 shadow-sm" tabIndex={0} role="region" aria-label={`Bảng ${GZYB_CATALOGUES.find((c) => c.code === tbname)?.label ?? 'danh mục cơ sở BHYT'} (cuộn ngang)`}>
               <table className="min-w-full border-collapse text-sm">
                 <caption className="sr-only">
                   {GZYB_CATALOGUES.find((c) => c.code === tbname)?.label ??
@@ -369,7 +388,7 @@ export function GzybCatalogueClient() {
                     {columns.map((c) => (
                       <th scope="col"
                         key={c.name}
-                        className="border-b border-slate-200 px-2 py-2 text-left font-medium text-slate-700"
+                        className="bg-gradient-to-r from-indigo-900 to-cyan-800 px-3 py-3 text-left text-[13px] font-bold uppercase tracking-wide text-white"
                       >
                         {c.label}
                       </th>
@@ -378,9 +397,9 @@ export function GzybCatalogueClient() {
                 </thead>
                 <tbody>
                   {rows.map((r, i) => (
-                    <tr key={i} className="odd:bg-slate-50">
+                    <tr key={i} className="odd:bg-white even:bg-teal-50/50 transition hover:bg-cyan-50">
                       {columns.map((c) => (
-                        <td key={c.name} className="border-b border-slate-100 px-2 py-1.5 text-slate-800">
+                        <td key={c.name} className="border-b border-slate-100 px-3 py-2.5 text-slate-800">
                           {cellText(r[c.name])}
                         </td>
                       ))}
@@ -388,7 +407,7 @@ export function GzybCatalogueClient() {
                   ))}
                   {!loading && rows.length === 0 ? (
                     <tr>
-                      <td colSpan={columns.length} className="px-2 py-3 text-slate-600">
+                      <td colSpan={columns.length} className="px-4 py-8 text-center text-slate-600">
                         {error ? 'Không tải được dữ liệu danh mục — chưa xác định được danh mục có rỗng hay không.' : 'Không có dữ liệu danh mục.'}
                       </td>
                     </tr>
@@ -432,8 +451,8 @@ export function GzybCatalogueClient() {
         )}
       </section>
 
-      <section aria-labelledby="gzyb-basic-heading" className="rounded-md border border-slate-200 bg-white p-4">
-        <h2 id="gzyb-basic-heading" className="text-base font-semibold text-slate-900">Thông tin cơ bản BHYT</h2>
+      <section aria-labelledby="gzyb-basic-heading" className="his-surface relative overflow-hidden rounded-3xl border-indigo-100 bg-gradient-to-br from-white via-white to-indigo-50/70 p-5 shadow-[0_20px_45px_-24px_rgba(30,27,75,0.45)] sm:p-6">
+        <h2 id="gzyb-basic-heading" className="text-lg font-extrabold tracking-tight text-slate-900">Thông tin cơ bản BHYT</h2>
         <p className="mt-1 text-sm text-slate-600">
           Số thứ tự lớn nhất của hạng mục BHYT trong hệ thống (lấy trước khi tải danh mục hạng mục
           dịch vụ như thao tác gốc).
@@ -465,7 +484,7 @@ export function GzybCatalogueClient() {
             Lấy số thứ tự lớn nhất
           </button>
           {maxLsh !== null ? (
-            <span id="gzyb-maxlsh-result" className="text-sm text-slate-800">
+            <span id="gzyb-maxlsh-result" className="inline-flex min-h-[44px] items-center rounded-full bg-indigo-50 px-4 py-2 text-sm text-indigo-900 ring-1 ring-inset ring-indigo-200">
               Số thứ tự lớn nhất: <strong>{maxLsh}</strong>
             </span>
           ) : null}
@@ -477,7 +496,7 @@ export function GzybCatalogueClient() {
         ) : null}
       </section>
 
-      <p className="text-sm text-slate-600">
+      <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900">
         Chưa mở ở cổng mới: tải danh mục BHYT/ICD10 và tải đối chiếu mã (cần dịch vụ BHYT cục bộ
         trên máy trạm; lưu đối chiếu mã là ghi đối chiếu BHYT, giữ chặn chờ quyết định riêng).
         Trang này chỉ đọc danh mục và số phiên bản thật trong hệ thống.
