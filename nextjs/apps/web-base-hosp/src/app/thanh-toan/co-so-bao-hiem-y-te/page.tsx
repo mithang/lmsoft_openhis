@@ -37,6 +37,7 @@ export default async function Page() {
           { value: '15 dòng', label: 'Số dòng hiển thị trên mỗi trang' },
           { value: 'Chỉ đọc', label: 'Không ghi đối chiếu mã ở cổng mới' },
         ]}
+        flow={["Chọn danh mục BHYT cần tra cứu", "Xem số phiên bản danh mục hiện có", "Tìm thuốc hoặc hạng mục trong danh mục", "Lấy số thứ tự lớn nhất của hạng mục BHYT"]}
       />
       <GzybCatalogueClient />
     </Shell>

@@ -42,6 +42,7 @@ export default async function Page() {
           { value: 'Theo cây quyền gốc', label: 'Gán quyền theo cây quyền của hệ thống gốc' },
           { value: 'Mã nhân viên/Họ tên/Khoa phòng', label: 'Phạm vi tìm kiếm trên lưới dữ liệu' },
         ]}
+        flow={["Tìm nhân viên theo mã, họ tên hoặc khoa phòng", "Xem quyền ủy quyền thuốc đã gán", "Gán quyền theo cây quyền gốc", "Kiểm tra thuốc đặc biệt và kháng sinh"]}
       />
       <BaseCrudClient config={{ title: "Quan hệ ủy quyền thuốc", keywordPlaceholder: 'Mã nhân viên/Họ tên/Khoa phòng', description: "Xem quyền ủy quyền thuốc đã gán và gán quyền cho nhân viên theo cây quyền gốc (thuốc đặc biệt, nhóm thu phí lớn, kháng sinh). Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'SysMedicineAuthorityRelation_GetGridJson', idField: 'Id', fields: [{ name: 'gh', label: 'Mã nhân viên' }, { name: 'Name', label: 'Họ tên' }, { name: 'DepartmentName', label: 'Khoa' }, { name: 'DepartmentCode', label: 'Mã khoa' }, { name: 'zt', label: 'Hiệu lực' }], medicineAuthorityAssignment: true, note: 'Bấm Quyền đã gán trên dòng nhân viên để xem lưới quyền hiện tại, hoặc Gán quyền để thay đổi. Chọn tổ chức theo phiên đăng nhập như các trang Base khác.' }} />
     </Shell>
