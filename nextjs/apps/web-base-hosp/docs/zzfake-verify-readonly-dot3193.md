@@ -1,0 +1,323 @@
+# Bịt khe hở ZZFAKE ELSE trước cổng, thoát sớm, nối chuỗi SQL động, VT và RS2_SQL, checklist zero-ZZFAKE — web-base-hosp (dot-3193)
+
+Cơ sở V2.2 `2dddfa644`, cổng điều phối
+`scripts/fake-seed/cleanup-zzfake-all.sh` sau dot-3180.
+Slice này chứng minh chín dạng phá hoại còn qua
+preflight dot-3180 trên bản sao tạm (trạng thái 0, verify
+giả lập gọi đủ mười lần), rồi sửa cổng điều phối để bịt
+chúng, thêm khóa test dot-3193 và giữ checklist
+zero-ZZFAKE đầy đủ. Không seed mới, không sửa tệp SQL
+trong sổ, không chạy cleanup hay verify trên cơ sở dữ
+liệu thật, không trình bày dữ liệu giả như dữ liệu thật,
+và mọi dòng giả vẫn phải dọn sạch đếm về không trước
+go-live. Chạy khô mặc định vẫn không gọi `rs2-sql.sh`,
+kể cả khi cờ xác nhận chạy thật đã đặt mà không có đối
+số `--execute`.
+
+## Quy trình sáu bước và phê duyệt của senior
+
+- Planning (lập kế hoạch): đọc sổ dot-3095/3098/3104,
+  preflight dot-3110/3116/3125/3133/3138/3152/3158/3180
+  và tồn đọng ghi thẳng của dot-3180. Kiểm tra bản
+  nguyên vẹn trước khi sửa: verify không có `RETURN`,
+  cleanup chỉ có `RETURN` trong cổng khô và mẫu
+  `COL_LENGTH` no-op của họ must-change, cleanup/verify
+  không nối chuỗi quanh dấu nháy, không `REPLACE()`/
+  `FORMATMESSAGE()`/`STUFF()`/`STRING_AGG()`/
+  `TRANSLATE()`, không dòng `EXIT`/`QUIT`/`RESET`,
+  không byte VT; `ELSE` hợp lệ trong thân cleanup là
+  `ELSE SELECT 'KEEP ...'` sau cổng và `CASE ... ELSE`
+  trong verify. Chín dạng phá hoại dưới đây đều qua
+  preflight cũ trên bản sao tạm bằng chương trình giả
+  lập thay `rs2-sql.sh`.
+- Review (rà soát, senior tự phê duyệt): senior tự phê
+  duyệt thiết kế bịt khe hở trước khi viết: đếm `ELSE`
+  ngoài `CASE` ở vùng trước cổng thay vì cấm mọi
+  `ELSE`, cấm thoát sớm thay vì phân tích điều kiện,
+  cấm dựng chuỗi SQL động thay vì liệt kê từng từ khóa
+  ghi, từ chối byte VT như FF/CR lạ, và giải tên trần
+  `RS2_SQL` qua PATH rồi kiểm tra cả tệp lẫn thư mục
+  cha. Phần không bịt được bằng kiểm tra hình thức
+  (synonym/view/hàm ngoài sổ, nội dung `RS2_SQL`, điều
+  kiện `IF 1 = 0` bọc phần đếm, số đếm viết cứng, đổi
+  tệp giữa preflight và lệnh gọi) ghi thẳng là tồn
+  đọng, không tuyên bố đã an toàn tuyệt đối.
+- Development (phát triển): chỉ sửa cổng điều phối,
+  tài liệu này và khóa test dot-3193. Không sửa tệp SQL
+  trong sổ, không seed mới, không đổi thứ tự cleanup và
+  verify, không đổi ba chế độ chạy khô/verify/chạy thật.
+- Testing (kiểm thử): khóa test dot-3193 phá hoại bản
+  sao tạm bằng chương trình giả lập thay `rs2-sql.sh`;
+  bản nguyên vẹn qua chạy khô không cần `rs2-sql.sh`
+  tồn tại, `CASE ... ELSE` trước cổng và mẫu
+  `COL_LENGTH` no-op không bị chặn oan. Không đăng
+  nhập, không dựng bản, không ghi cơ sở dữ liệu thật.
+- Review (rà soát lại): đối chiếu checklist
+  zero-ZZFAKE, phân biệt chặn demo và chặn go-live ở
+  dưới; tồn đọng synonym/nội dung `RS2_SQL` chặn chạy
+  `--execute` trên bản mã chưa được parent rà diff,
+  không chặn demo khi tệp trong sổ đúng nguyên bản đã
+  rà soát và dữ liệu giả được nói rõ.
+- Publishing (phát hành): commit cục bộ trên nhánh
+  dot-3193 chờ parent rà soát, không merge, không push,
+  không đụng portal khác, HO71 không đụng.
+
+## Chín dạng phá hoại nay đã bịt
+
+Mọi dạng phá hoại dưới đây bị preflight từ chối với
+trạng thái 2 và 0 lệnh gọi chương trình giả lập, ở cả
+chạy khô mặc định lẫn `--verify` giả lập. Đây là bằng
+chứng preflight hình thức, không phải bằng chứng câu
+SQL đã chạy trên cơ sở dữ liệu thật.
+
+### ELSE trước cổng khô (đã bịt)
+
+Dạng `IF 1 = 1 SELECT 1; ELSE IF @DryRun = 1 BEGIN ...
+RETURN; END` biến cổng khô thành nhánh `ELSE` không bao
+giờ chạy, nên lệnh ghi phía sau chạy thật cả khi chạy
+trực tiếp từng cleanup ở chế độ khô mặc định, dù dot-3180
+đã cấm `ELSE` trong cổng và gắn ngay sau cổng. Nay vùng
+trước cổng không được chứa `ELSE` ngoài `CASE`: số
+`ELSE` trước cổng không được vượt số `CASE` trước cổng,
+nên `CASE ... ELSE` hợp lệ không bị chặn oan còn nhánh
+`ELSE` giấu cổng bị từ chối trước mọi lệnh gọi cơ sở dữ
+liệu.
+
+### Thoát sớm giả thành công: RETURN và EXIT/QUIT/RESET (đã bịt)
+
+Verify chứa `RETURN;` trước phần đếm, dòng sqlcmd
+`EXIT`/`QUIT`/`RESET` trên tệp gốc, hay cleanup chứa
+`RETURN;` ngay sau cổng khô đều qua preflight cũ: verify
+thoát trước khi đếm và cleanup thoát trước khi xóa đều
+báo thành công giả mà số đếm không về không. Nay verify
+cấm mọi `RETURN`, dòng `EXIT`/`QUIT`/`RESET` trên tệp
+gốc bị từ chối như `ED` kể cả trong comment, và cleanup
+cấm `RETURN` sau cổng ngoài mẫu `IF COL_LENGTH(...) IS
+NULL BEGIN PRINT ...; RETURN; END` no-op của họ
+must-change khi cột vắng. `RETURN` trong chuỗi ký tự
+cũng bị từ chối (chặn oan an toàn, tệp trong sổ không
+chứa dạng đó).
+
+### SQL động dựng bằng nối chuỗi và hàm biến đổi chuỗi (đã bịt một phần)
+
+Verify `EXEC sp_executesql N'SELECT 1; DEL' + N'ETE
+FROM ...'` và cleanup dựng `@s` bằng `REPLACE(N'DELXETE
+...', N'X', N'')` rồi `EXEC sp_executesql @s` đều qua
+preflight cũ vì từ khóa ghi không xuất hiện dạng chữ để
+quét, dù dot-3180 đã cấm `CHAR()`/`CONCAT()`. Nay
+cleanup và verify cấm nối chuỗi quanh dấu nháy
+(`'...' + N'...'`, `+= N'...'`), `REPLACE()`,
+`FORMATMESSAGE()`, `STUFF()`, `STRING_AGG()` và
+`TRANSLATE()`. Phần chưa bịt được ghi thẳng: verify đọc
+qua synonym, view hoặc hàm ngoài sổ, điều kiện `IF 1 = 0`
+bọc phần đếm và số đếm viết cứng vẫn qua preflight vì
+kiểm tra hình thức không xét đích của đối tượng trong cơ
+sở dữ liệu và không chứng minh số đếm đúng. Parent rà
+mọi tên đối tượng lạ và điều kiện bọc phần đếm trong chín
+cleanup và mười verify trước `--execute`; kiểm tra về
+không vẫn là cổng cuối, còn dòng giả ngoài sổ thì NO-GO.
+
+### Byte VT trước chỉ thị sqlcmd (đã bịt)
+
+Byte VT (0x0B) đầu dòng trước chỉ thị sqlcmd qua
+preflight cũ vì dot-3180 chỉ từ chối FF và CR không đi
+kèm LF, và quét dòng gốc chỉ nhận khoảng trắng/dấu tab
+trước chỉ thị. Nay tệp cleanup/verify chứa byte VT bị
+từ chối như FF/CR lạ, bất kể sqlcmd thật xử lý byte đó
+ra sao. Tệp CRLF bình thường vẫn hợp lệ vì CR nằm cuối
+dòng đi kèm LF.
+
+### RS2_SQL tên trần qua PATH, symlink thư mục cha và hardlink (đã bịt một phần)
+
+`RS2_SQL` dạng tên trần trỏ qua PATH tới symlink và
+`RS2_SQL` đi qua symlink thư mục cha đều qua preflight
+cũ vì dot-3180 chỉ kiểm tra symlink trực tiếp khi đường
+dẫn chứa dấu gạch chéo. Nay tên trần được giải thành
+đường dẫn qua PATH rồi kiểm tra như đường dẫn đầy đủ:
+tệp không là symlink, thư mục cha không qua symlink
+(đối chiếu đường dẫn vật lý) và tệp không là hardlink
+(`nlink` lớn hơn 1). Phần chưa bịt được ghi thẳng: nội
+dung của `RS2_SQL` đúng bản và việc đổi tệp giữa
+preflight và lệnh gọi bởi cùng một người dùng hệ điều
+hành vẫn ngoài mô hình hình thức. Parent chạy đúng bản
+mã đã rà soát trên máy đã khóa và đối chiếu mã băm hai
+mươi sáu tệp với commit đã rà soát trước `--execute`.
+
+### Giới hạn hình thức ghi thẳng
+
+Preflight là kiểm tra hình thức trên mã nguồn, không
+phải trình phân tích T-SQL đầy đủ và không chứng minh
+câu SQL chạy đúng trên dữ liệu thật. Khóa test dot-3193
+dùng chương trình giả lập thay `rs2-sql.sh` trên bản sao
+tạm: nó chứng minh preflight từ chối từng dạng phá hoại
+với 0 lệnh gọi, nhưng không chứng minh số đếm thật và
+không phải bằng chứng đếm về không. Sổ vẫn đúng chín
+cleanup, mười verify và bảy seed:
+
+- cleanup-zzfake-must-change.sql
+- cleanup-demo-zzfake3036.sql
+- cleanup-zzfake169-consult.sql
+- cleanup-zzfake149-isroot-grant.sql
+- cleanup-zzfake146-menu.sql
+- cleanup-zzfake142-root.sql
+- cleanup-zzfake137-top.sql
+- cleanup-zzfake153.sql
+- cleanup-zzfake139.sql
+- verify-zzfake-must-change.sql
+- verify-demo-zzfake3036.sql
+- verify-zzfake169-consult.sql
+- verify-zzfake149-isroot-grant.sql
+- verify-zzfake146-menu.sql
+- verify-zzfake142-root.sql
+- verify-zzfake137-top.sql
+- verify-zzfake153.sql
+- verify-zzfake139.sql
+- verify-zzfake-all-zero.sql
+- seed-demo-zzfake3036.sql
+- seed-zzfake139.sql
+- seed-zzfake142-root.sql
+- seed-zzfake146-menu.sql
+- seed-zzfake149-isroot-grant.sql
+- seed-zzfake153.sql
+- seed-zzfake169-consult.sql
+
+## Ba chế độ giữ nguyên sau dot-3193
+
+```bash
+# Chạy khô mặc định (an toàn, không ghi): preflight rồi in kế hoạch
+bash scripts/fake-seed/cleanup-zzfake-all.sh
+# Verify chỉ đọc toàn bộ họ và kiểm tra về không
+bash scripts/fake-seed/cleanup-zzfake-all.sh --verify
+# Chỉ parent, sau demo và sao lưu: cleanup thật rồi verify
+ZZFAKE_CLEANUP_EXECUTE=1 bash scripts/fake-seed/cleanup-zzfake-all.sh --execute
+```
+
+Chạy khô mặc định vẫn không cần `rs2-sql.sh` tồn tại.
+Cờ xác nhận một mình không chạy thật, thừa đối số và đối
+số không rõ vẫn bị từ chối như dot-3110, và cổng điều
+phối không bao giờ gọi seed ở mọi chế độ. Trước
+`--execute`, parent vẫn rà diff hai mươi sáu tệp, rà
+tên đối tượng lạ có thể là synonym/view/hàm, rà điều
+kiện bọc phần đếm, đối chiếu mã băm với commit đã rà
+soát và xác nhận `rs2-sql.sh` đúng bản.
+
+## Checklist zero-ZZFAKE trước go-live
+
+Chỉ go-live khi mọi mục dưới đây đạt. Mỗi lần chạy ghi
+lại bằng chứng: thời gian máy chủ, người chạy, lệnh đã
+chạy, chín cột tổng từng họ,
+`total_zzfake_left_must_be_0` và verdict. Thiếu bằng
+chứng ghi lại thì coi như chưa đạt.
+
+- [ ] Đã sao lưu cơ sở dữ liệu demo, tắt cờ môi trường
+      demo và khóa lại mọi tài khoản giả trước khi chạy
+      cleanup thật; ghi lại thời điểm sao lưu và người
+      thực hiện.
+- [ ] Chạy khô mặc định báo preflight đạt trên đúng bản
+      mã sẽ chạy thật, gồm kiểm kê dot-3125, chuẩn hóa
+      dot-3133, kỷ luật dot-3138, bịt khe dot-3152,
+      dot-3158, dot-3180 và dot-3193: đủ chín cleanup,
+      mười verify, bảy seed, không tệp SQL lạ ngoài sổ
+      hai mươi sáu tệp, cả hai mươi sáu tệp là UTF-8
+      không BOM và không byte NUL, không tệp trong sổ
+      là liên kết hay hardlink, thư mục `fake-seed` và
+      script không qua symlink, mỗi cleanup đúng một
+      cổng `IF @DryRun = 1 BEGIN ... RETURN; END` với
+      thân cổng không `ELSE`/`IF`/`BEGIN`/`WHILE`,
+      không `ELSE` gắn sau cổng, không `ELSE` ngoài
+      `CASE` trước cổng, không `RETURN` sau cổng ngoài
+      mẫu `COL_LENGTH` no-op, verify không `RETURN`,
+      không `GOTO`, không chỉ thị sqlcmd trên tệp gốc
+      kể cả trong comment gồm dòng `EXIT`/`QUIT`/
+      `RESET`, không biến script `$(...)`, `GO` trên
+      tệp gốc chỉ dòng cuối không số đếm, không byte
+      FF/VT/CR lạ, verify chỉ đọc gồm không
+      `NEXT VALUE FOR`, giao dịch, con trỏ, gợi ý khóa
+      giữ khóa và `SET` ngoài `NOCOUNT`, cleanup không
+      `SET NOEXEC`/`SHOWPLAN_*`, cleanup/verify không
+      `CHAR()`/`CONCAT()`/nối chuỗi quanh dấu nháy/
+      `REPLACE()`/`FORMATMESSAGE()`/`STUFF()`, tên ba
+      phần chỉ `NewtouchHIS_Base` và `NewtouchHIS_Sett`,
+      không tên bốn phần và không dạng `DB..bang`.
+      Preflight lỗi thì dừng, sửa mã và rà soát lại,
+      không chạy tay từng cleanup để né cổng điều phối.
+- [ ] Parent đã rà phần tồn đọng dot-3193: không tên
+      đối tượng lạ có thể là synonym/view/hàm ngoài sổ
+      trong chín cleanup và mười verify, không điều
+      kiện `IF 1 = 0` bọc phần đếm hay số đếm viết cứng,
+      mã băm hai mươi sáu tệp khớp commit đã rà soát,
+      `RS2_SQL` không phải symlink/hardlink, không qua
+      symlink thư mục cha, tên trần qua PATH đã giải
+      đúng tệp và đúng bản đã rà soát. Chưa rà xong thì
+      không chạy `--execute`.
+- [ ] Đã chạy verify chỉ đọc trước cleanup và số đếm
+      khớp sổ dot-3104; còn dòng ZZFAKE không rõ họ thì
+      dừng go-live, điều tra và bổ sung sổ trước, không
+      xóa tay không truy vết.
+- [ ] Parent chạy đúng một lệnh
+      `ZZFAKE_CLEANUP_EXECUTE=1 bash scripts/fake-seed/cleanup-zzfake-all.sh --execute`,
+      không thêm đối số, không chạy sát giờ demo và
+      không chạy trên cơ sở dữ liệu production có dữ
+      liệu thật chưa đối chiếu.
+- [ ] Từng verify họ báo cột tổng về không:
+      `zzfake137_top_left_must_be_0`,
+      `zzfake139_left_must_be_0`,
+      `zzfake142_left_must_be_0`,
+      `zzfake146_left_must_be_0`,
+      `zzfake149_left_must_be_0`,
+      `zzfake153_left_must_be_0`,
+      `zzfake169_left_must_be_0`,
+      `zzfake3036_left_must_be_0` và
+      `zzfake_must_change_left_must_be_0` đều bằng không.
+- [ ] `verify-zzfake-all-zero.sql` báo
+      `total_zzfake_left_must_be_0` bằng không và verdict
+      GO; ngoại lệ duy nhất là nhật ký kiểm toán
+      `Sys_Log`, giữ dấu để truy vết.
+- [ ] Hai phần cleanup tự động không xóa đã được parent
+      xử lý tay theo snapshot: dòng
+      `Sys_OrganizeAuthorize` người tạo mang dấu ZZFAKE
+      ngoài phạm vi tổ chức đỉnh giả và dòng ủy quyền
+      explicit của tổ chức demo trên ứng dụng 3/4 nếu
+      buổi kiểm tra đã tạo; tuyệt đối không đụng dòng
+      `*` của ứng dụng 1/2; xử lý xong chạy lại verify
+      toàn bộ và ghi bằng chứng mới.
+- [ ] Schema bảng nhà cung cấp giả họ 139/153 đã được
+      thay bằng DDL thật của nhà cung cấp hoặc đã cleanup
+      và kiểm tra trực tiếp lại; dữ liệu bệnh viện thật
+      chỉ nhập sau khi checklist này đạt toàn bộ.
+- [ ] Bằng chứng lần chạy verify cuối (thời gian máy
+      chủ, người chạy, chín cột tổng, tổng toàn bộ,
+      verdict GO) đã được lưu kèm hồ sơ go-live; không
+      tuyên bố zero-ZZFAKE chỉ bằng khóa test tĩnh hay
+      chương trình giả lập.
+
+## Phân biệt chặn demo và chặn go-live
+
+| Tình trạng | Chặn demo? | Chặn go-live? | Cách xử lý đúng |
+|---|---|---|---|
+| Dòng ZZFAKE trong sổ còn hiện diện, dấu nhìn thấy được, người giới thiệu nói rõ là dữ liệu giả | Không | Có, cho tới khi dọn sạch đếm về không | Giữ nguyên cho buổi demo, không cleanup sát giờ; dọn sau demo theo checklist trên |
+| Tồn đọng synonym/nội dung `RS2_SQL`/điều kiện bọc phần đếm dot-3193 còn ngoài mô hình hình thức, nhưng hai mươi sáu tệp đúng nguyên bản commit đã rà soát và parent chưa chạy `--execute` | Không | Có, cho tới khi parent rà diff theo checklist | Demo bình thường trên dữ liệu giả đã khai rõ; không chạy cleanup thật trên bản mã chưa rà |
+| Tệp trong sổ lệch khỏi commit đã rà soát, thư mục `fake-seed` là symlink, tệp trong sổ là hardlink, hoặc mã băm không khớp | Có, tới khi khôi phục đúng bản đã rà soát | Có | Bản mã dọn dẹp đã lệch khỏi sổ; khôi phục và rà soát lại, không né cổng điều phối |
+| Preflight chạy khô thất bại, gồm cổng `@DryRun` sai dạng, `ELSE` trong/trước/sau cổng, `RETURN` thoát sớm, chỉ thị sqlcmd trên tệp gốc gồm `EXIT`/`QUIT`/`RESET`, `GO` không phải dòng cuối, byte FF/VT/CR lạ, `SET SHOWPLAN_*` trong cleanup, `CHAR()`/`CONCAT()`/nối chuỗi/`REPLACE()`, verify không còn chỉ đọc, tên ba phần lạc cơ sở dữ liệu | Có, tới khi mã được sửa và preflight đạt lại | Có | Sửa và rà soát lại, không chạy tay từng cleanup |
+| Verify thấy dòng giả ngoài sổ hoặc dòng giả mất dấu nhìn thấy được | Có, NO-GO tới khi sổ cập nhật và thuộc câu nói rõ | Có | Cập nhật sổ kèm bằng chứng verify chỉ đọc; không giấu dòng giả khỏi người xem |
+| Cleanup chạy khô mặc định chưa được parent chạy thật | Không | Có | Trạng thái đúng trước demo; chỉ chạy thật sau demo và sao lưu |
+| Cột tổng `*_left_must_be_0` của bất kỳ họ nào khác không sau cleanup | Không còn là vấn đề demo | Có, NO-GO | Điều tra từng dòng còn lại, xử lý tay phần ủy quyền theo snapshot, chạy lại verify |
+| Nhật ký `Sys_Log` còn dấu ZZFAKE | Không | Không | Ngoại lệ duy nhất, giữ để truy vết kiểm toán |
+| Chưa nghiệm thu với nhân viên bệnh viện thật, chưa có dữ liệu và bảng giá thật | Không chặn demo giới thiệu sản phẩm | Có | Nghiệm thu và nhập dữ liệu thật là điều kiện triển khai thật, không trình bày dữ liệu giả thay thế |
+
+## Tồn đọng trung thực còn lại
+
+- Verify đọc qua synonym, view hoặc hàm ngoài sổ, điều
+  kiện `IF 1 = 0` bọc phần đếm, số đếm viết cứng và nội
+  dung `RS2_SQL` vẫn ngoài mô hình hình thức; đổi tệp
+  giữa preflight và lệnh gọi bởi cùng người dùng hệ điều
+  hành cũng vậy. Parent rà diff, đối chiếu mã băm và
+  chạy trên máy đã khóa trước `--execute`.
+- Slice này không chạy verify hay cleanup thật, nên số
+  đếm thật và verdict zero-ZZFAKE vẫn chờ parent chạy
+  `--verify` trước demo và chạy lại sau cleanup thật.
+- Dòng giả phía Sett vẫn trong sổ dù Sett.API đang tắt
+  theo lệnh một portal; verify toàn bộ đếm cả phía
+  Sett.
+- Không chuyển sang portal tiếp theo cho tới khi người
+  dùng đồng ý.
