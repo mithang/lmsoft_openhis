@@ -5,6 +5,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LogoutButton } from './LogoutButton';
 
+// dot-3390 (slice 3/6 vòng 8): premium ocean — thanh bên tự mang
+// gradient #073B5C→#0A4D73 chữ trắng (không phụ thuộc globals.css của
+// slice khác), mọi liên kết điều hướng/breadcrumb/thanh dưới có vòng
+// focus ocean nhìn rõ, nội dung chính chặn tràn ngang trên điện thoại;
+// không đổi menu/route/logic phiên.
 // dot-3349: link "Về trang chủ SSO" = Login/ReturnSSOHome gốc (thẻ <a>
 // thường, không next/link để prefetch không GET hủy phiên cổng này);
 // từ dot-3352 link này nằm trong LogoutButton, Shell chỉ đặt nút đó
@@ -136,7 +141,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                   href={item.href}
                   prefetch={false}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex min-h-[44px] items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                  className={`flex min-h-[44px] min-w-0 items-center break-words rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#073B5C] ${
                     active
                       ? 'bg-[#0A5C8C] font-semibold text-white shadow-[inset_4px_0_0_#1283C3]'
                       : 'text-[#EAF4FA] hover:bg-white/10 hover:text-white'
@@ -161,7 +166,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
       >
         Bỏ qua điều hướng — tới nội dung chính
       </a>
-      <aside className="his-sidebar shrink-0 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:flex-col lg:overflow-y-auto">
+      <aside className="his-sidebar max-w-full shrink-0 bg-gradient-to-b from-[#073B5C] to-[#0A4D73] text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:flex-col lg:overflow-y-auto">
         <div className="flex items-center gap-3 border-b border-white/10 px-4 py-4">
           <span
             aria-hidden="true"
@@ -178,7 +183,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
             không bị đẩy xuống sau 34 mục; lối tắt thường dùng ở
             thanh điều hướng nhanh dưới cùng. */}
         <details className="px-2 pb-3 lg:hidden">
-          <summary className="flex min-h-[44px] cursor-pointer items-center rounded-lg bg-white/10 px-3 py-2 text-sm font-semibold text-white">
+          <summary className="flex min-h-[44px] cursor-pointer items-center rounded-lg bg-white/10 px-3 py-2 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#073B5C]">
             Danh mục điều hướng
           </summary>
           <nav aria-label="Điều hướng chính Base Web" className="mt-2 flex flex-col gap-3">
@@ -189,12 +194,12 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
           {renderNav()}
         </nav>
         <div className="mt-auto hidden px-4 py-4 lg:block">
-          <div className="rounded-xl border border-white/10 bg-white/10 p-3">
+          <div className="rounded-xl border border-white/20 bg-white/10 p-3">
             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#9CCFE8]">
               <span aria-hidden="true" className="his-status-dot" />
               Phiên đăng nhập đang hoạt động
             </p>
-            <p className="mt-1.5 text-sm text-[#C2DCEC]">
+            <p className="mt-1.5 break-all text-sm text-[#C2DCEC]">
               Đã đăng nhập: <strong className="text-white">{userCode}</strong>
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -213,7 +218,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                     Trang chủ
                   </span>
                 ) : (
-                  <Link prefetch={false} href="/" className="font-medium text-[#0A5C8C] hover:text-[#073B5C] hover:underline">
+                  <Link prefetch={false} href="/" className="rounded font-medium text-[#0A5C8C] hover:text-[#073B5C] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2">
                     Trang chủ
                   </Link>
                 )}
@@ -247,7 +252,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
             </div>
           </div>
         </header>
-        <main id="base-web-main-content" tabIndex={-1} className="his-main mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main id="base-web-main-content" tabIndex={-1} className="his-main mx-auto w-full min-w-0 max-w-[1600px] flex-1 overflow-x-clip px-4 py-6 sm:px-6 lg:px-8">
           {children}
         </main>
       </div>
@@ -264,7 +269,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                   prefetch={false}
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 border-t-2 px-1 py-1.5 text-center text-xs leading-tight ${
+                  className={`flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-0.5 break-words border-t-2 px-1 py-1.5 text-center text-xs leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1283C3] ${
                     active
                       ? 'border-[#1283C3] bg-[#F4F9FC] font-bold text-[#073B5C]'
                       : 'border-transparent font-medium text-[#476274]'
