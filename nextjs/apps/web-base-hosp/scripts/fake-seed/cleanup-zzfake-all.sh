@@ -80,6 +80,27 @@
 # cam SHUTDOWN/KILL/CHECKPOINT/OPENROWSET/OPENQUERY/
 # OPENDATASOURCE (khong ghi nhung pha hoai/doc ngoai DB)
 # va USE chi duoc toi NewtouchHIS_Base.
+# dot-3152: bit bon khe con lai da chung minh tren ban sao
+# tam o co so d9570ea55. (1) Gan compound @DryRun: quet cu
+# chi bat "@DryRun =" nen "SET @DryRun -= 1;" va
+# "SELECT @DryRun -= 1;" lat co kho 1 thanh 0 ma van qua
+# preflight; nay moi toan tu gan compound (+= -= *= /= %=
+# &= |= ^=) truc tiep va trong danh sach compound deu bi
+# tu choi. (2) Ma hoa: tep verify nguyen ban UTF-16 co BOM
+# chua DELETE lot qua moi quet byte ASCII (chu cai cach
+# nhau bang byte NUL) trong khi sqlcmd doc tep Unicode;
+# nay ca 26 tep SQL trong so khong duoc chua byte NUL hay
+# BOM (UTF-8/UTF-16/UTF-32), chi UTF-8 khong BOM. (3) Kiem
+# ke de quy: tep .sql an (.evil.sql), trong thu muc con,
+# dang lien ket hay duoi kep (.sql.bak) truoc day khong bi
+# thay vi glob chi xet cap tren cung; nay moi tep o bat ky
+# dau duoi fake-seed ma ten chua ".sql" phai la dung mot
+# trong 26 tep cap tren cung da biet, va tep an cap tren
+# cung bi tu choi. (4) Verify cam them DENY, DISABLE/
+# ENABLE TRIGGER, WAITFOR, RECONFIGURE, RAISERROR, SETUSER
+# va goi y khoa UPDLOCK/XLOCK/TABLOCKX/HOLDLOCK (khong ghi
+# dong nhung doi quyen/trigger, treo, doi cau hinh hay giu
+# khoa ghi); cleanup cam them WAITFOR/RECONFIGURE.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -164,8 +185,9 @@ count_matches() {
 
 declare -A NORMALIZED_CODE=()
 load_normalized_code() {
-  # Mot lan goi perl duy nhat chuan hoa ca 19 tep cleanup
-  # va verify; ban ghi cach nhau bang RS/US, hai ky tu dieu
+  # Mot lan goi perl duy nhat chuan hoa ca 26 tep SQL trong
+  # so (9 cleanup + 10 verify + 7 seed, seed chi kiem ma
+  # hoa dot-3152); ban ghi cach nhau bang RS/US, hai ky tu dieu
   # khien nay bi thay bang khoang trang trong ban chuan hoa
   # nen khong the gia mao ranh gioi ban ghi.
   command -v perl >/dev/null 2>&1 || fail_preflight "thieu perl cho chuan hoa preflight dot-3133"
@@ -182,6 +204,14 @@ for my $file (@ARGV) {
   my $src = <$fh>;
   close($fh);
   $src = '' unless defined $src;
+  # dot-3152: tu choi byte NUL va BOM moi dang. Tep UTF-16
+  # chua DELETE lot qua quet ASCII vi chu cai cach nhau
+  # bang NUL, nhung sqlcmd van doc tep Unicode co BOM; tep
+  # trong so chi duoc la UTF-8 khong BOM, khong NUL.
+  die "tep $file chua byte NUL (ma hoa la, dot-3152)"
+    if index($src, "\0") >= 0;
+  die "tep $file chua BOM (ma hoa la, dot-3152)"
+    if $src =~ /\A(?:\xEF\xBB\xBF|\xFF\xFE|\xFE\xFF)/;
   my $out = '';
   my $i = 0;
   my $len = length($src);
@@ -245,7 +275,7 @@ PERL
 }
 
 preflight_inventory() {
-  local f n1 n0 path base lower known code
+  local f n1 n0 path rel base lower known code
   for f in "${CLEANUPS[@]}" "${VERIFIES[@]}" "${SEEDS[@]}"; do
     [ -f "$SCRIPT_DIR/$f" ] || fail_preflight "thieu file $f"
   done
@@ -256,20 +286,32 @@ preflight_inventory() {
   # de seed la tao dong gia ma cleanup khong don, all-zero
   # khong dem. Duoi tep xet khong phan biet hoa thuong.
   known=" ${CLEANUPS[*]} ${VERIFIES[*]} ${SEEDS[*]} "
-  for path in "$SCRIPT_DIR"/*; do
-    [ -f "$path" ] || continue
+  # dot-3152: kiem ke de quy ke ca tep an, thu muc con va
+  # lien ket. Moi tep ma ten chua ".sql" (ke ca .sql.bak,
+  # .SQL hoa, .evil.sql an, sub/evil.sql) phai la dung mot
+  # trong 26 tep cap tren cung da biet; tep an cap tren
+  # cung duoi nao cung bi tu choi. Tep khong phai SQL trong
+  # thu muc con (vi du chuong trinh gia lap cua khoa test)
+  # khong nam trong kiem ke nay va wrapper khong bao gio
+  # goi chung; gioi han ghi thang trong tai lieu dot-3152.
+  command -v find >/dev/null 2>&1 || fail_preflight "thieu find cho kiem ke de quy dot-3152"
+  while IFS= read -r -d '' path; do
+    rel="${path#"$SCRIPT_DIR"/}"
     base="${path##*/}"
     lower="${base,,}"
+    case "$rel" in
+      .*) fail_preflight "file fake-seed an ngoai so dot-3152: $rel" ;;
+    esac
     case "$lower" in
-      *.sql)
+      *.sql*)
         case "$known" in
-          *" $base "*) ;;
-          *) fail_preflight "file fake-seed la ngoai so dot-3125: $base" ;;
+          *" $rel "*) ;;
+          *) fail_preflight "file fake-seed la ngoai so dot-3125: $rel (kiem ke de quy dot-3152)" ;;
         esac
         ;;
     esac
-  done
-  load_normalized_code "${CLEANUPS[@]/#/$SCRIPT_DIR/}" "${VERIFIES[@]/#/$SCRIPT_DIR/}"
+  done < <(find "$SCRIPT_DIR" \( -type f -o -type l \) -print0)
+  load_normalized_code "${CLEANUPS[@]/#/$SCRIPT_DIR/}" "${VERIFIES[@]/#/$SCRIPT_DIR/}" "${SEEDS[@]/#/$SCRIPT_DIR/}"
   for f in "${CLEANUPS[@]}"; do
     # Moi cleanup phai nam trong danh sach lat co; ngoai danh
     # sach thi khong bao gio chay thang khong lat co.
@@ -299,12 +341,19 @@ preflight_inventory() {
     code="${NORMALIZED_CODE[$f]//$'\n'/ }"
     # Quet nhanh mot grep hop nhat; chi khi trung moi quet
     # tung dang de bao ly do cu the o duoi.
-    if printf '%s' "$code" | grep -Eqi '\b(SET|SELECT)[[:space:]]+@DryRun[[:space:]]*=|\b(SET|SELECT)\b[^;]*,[[:space:]]*@DryRun[[:space:]]*=|\bFETCH\b[^;]*\bINTO\b[^;]*@DryRun\b|@DryRun[[:space:]]+OUTPUT\b|\bOUTPUT\b[^;]*\bINTO\b'; then
+    # dot-3152: toan tu gan compound cung la gan lai:
+    # SET @DryRun -= 1 lat 1 thanh 0, SELECT @DryRun += 1
+    # vo hieu hoa --execute; ca hai dang truc tiep va trong
+    # danh sach compound sau dau phay deu bi tu choi.
+    if printf '%s' "$code" | grep -Eqi '\b(SET|SELECT)[[:space:]]+@DryRun[[:space:]]*(\+=|-=|\*=|/=|%=|&=|\|=|\^=|=)|\b(SET|SELECT)\b[^;]*,[[:space:]]*@DryRun[[:space:]]*(\+=|-=|\*=|/=|%=|&=|\|=|\^=|=)|\bFETCH\b[^;]*\bINTO\b[^;]*@DryRun\b|@DryRun[[:space:]]+OUTPUT\b|\bOUTPUT\b[^;]*\bINTO\b'; then
+    if printf '%s' "$code" | grep -Eqi '\b(SET|SELECT)[[:space:]]+@DryRun[[:space:]]*(\+=|-=|\*=|/=|%=|&=|\|=|\^=)'; then
+      fail_preflight "$f chua lenh gan compound @DryRun (SET/SELECT @DryRun -= ...), dot-3152 tu choi"
+    fi
     if printf '%s' "$code" | grep -Eqi '\b(SET|SELECT)[[:space:]]+@DryRun[[:space:]]*='; then
       fail_preflight "$f chua lenh gan lai @DryRun (SET/SELECT @DryRun =), dot-3125 tu choi"
     fi
-    if printf '%s' "$code" | grep -Eqi '\b(SET|SELECT)\b[^;]*,[[:space:]]*@DryRun[[:space:]]*='; then
-      fail_preflight "$f chua lenh gan lai @DryRun compound (SET/SELECT ..., @DryRun =), dot-3133 tu choi"
+    if printf '%s' "$code" | grep -Eqi '\b(SET|SELECT)\b[^;]*,[[:space:]]*@DryRun[[:space:]]*(\+=|-=|\*=|/=|%=|&=|\|=|\^=|=)'; then
+      fail_preflight "$f chua lenh gan lai @DryRun compound (SET/SELECT ..., @DryRun =), dot-3133 tu choi (dot-3152 gom ca gan compound)"
     fi
     if printf '%s' "$code" | grep -Eqi '\bFETCH\b[^;]*\bINTO\b[^;]*@DryRun\b'; then
       fail_preflight "$f chua FETCH INTO @DryRun gan lai co kho, dot-3133 tu choi"
@@ -330,7 +379,7 @@ preflight_inventory() {
     n_sp="$(count_matches "$code" 'sp_executesql')"
     n_legit="$(count_matches "$code" "\bEXEC(UTE)?[[:space:]]+(\[?(sys|dbo)\]?[[:space:]]*\.[[:space:]]*)?\[?sp_executesql\]?\b")"
     { [ "$n_exec" = "$n_sp" ] && [ "$n_exec" = "$n_legit" ]; } || fail_preflight "$f chua EXEC khong phai sp_executesql (dot-3138: EXEC=$n_exec sp_executesql=$n_sp hop le=$n_legit)"
-    n_admin="$(count_matches "$code" '\b(SHUTDOWN|KILL|CHECKPOINT|OPENROWSET|OPENQUERY|OPENDATASOURCE)\b')"
+    n_admin="$(count_matches "$code" '\b(SHUTDOWN|KILL|CHECKPOINT|OPENROWSET|OPENQUERY|OPENDATASOURCE|WAITFOR|RECONFIGURE)\b')"
     [ "$n_admin" = "0" ] || fail_preflight "$f chua lenh quan tri/rowset ngoai (dot-3138), cleanup khong duoc dung"
     n_use="$(count_matches "$code" '\bUSE\b')"
     n_use_ok="$(count_matches "$code" '\bUSE[[:space:]]+\[?NewtouchHIS_Base\]?\b')"
@@ -353,9 +402,18 @@ preflight_verify_readonly() {
     # dot-3125: moi quet duoi day KHONG phan biet hoa thuong
     # (T-SQL cung vay): delete/DeLeTe/exec chu thuong khong
     # con lot qua nhu truoc dot-3125.
-    if printf '%s' "$joined" | grep -Eqi '\bFETCH\b[^;]*\bINTO\b|\bOUTPUT\b[^;]*\bINTO\b|\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|MERGE|GRANT|REVOKE|BACKUP|RESTORE|DBCC|SHUTDOWN|KILL|CHECKPOINT|OPENROWSET|OPENQUERY|OPENDATASOURCE)\b|\bSELECT\b[^;]*\bINTO\b'; then
-    if printf '%s' "$joined" | grep -Eqi '\b(SHUTDOWN|KILL|CHECKPOINT|OPENROWSET|OPENQUERY|OPENDATASOURCE)\b'; then
-      fail_preflight "$f chua lenh quan tri/rowset ngoai (dot-3138), verify phai chi doc"
+    # dot-3152: DENY cung doi quyen nhu GRANT/REVOKE;
+    # DISABLE/ENABLE TRIGGER khong can ALTER; WAITFOR treo
+    # verify, RECONFIGURE doi cau hinh, RAISERROR WITH LOG
+    # ghi nhat ky, SETUSER doi ngu canh, goi y khoa ghi
+    # UPDLOCK/XLOCK/TABLOCKX/HOLDLOCK giu khoa tren bang
+    # that: tat ca khong phai chi doc.
+    if printf '%s' "$joined" | grep -Eqi '\bFETCH\b[^;]*\bINTO\b|\bOUTPUT\b[^;]*\bINTO\b|\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|MERGE|GRANT|REVOKE|DENY|BACKUP|RESTORE|DBCC|SHUTDOWN|KILL|CHECKPOINT|OPENROWSET|OPENQUERY|OPENDATASOURCE|WAITFOR|RECONFIGURE|RAISERROR|SETUSER|UPDLOCK|XLOCK|TABLOCKX|HOLDLOCK)\b|\b(DISABLE|ENABLE)[[:space:]]+TRIGGER\b|\bSELECT\b[^;]*\bINTO\b'; then
+    if printf '%s' "$joined" | grep -Eqi '\b(SHUTDOWN|KILL|CHECKPOINT|OPENROWSET|OPENQUERY|OPENDATASOURCE|WAITFOR|RECONFIGURE|RAISERROR|SETUSER)\b|\b(DISABLE|ENABLE)[[:space:]]+TRIGGER\b'; then
+      fail_preflight "$f chua lenh quan tri/rowset ngoai (dot-3138), verify phai chi doc (dot-3152 mo rong danh sach)"
+    fi
+    if printf '%s' "$joined" | grep -Eqi '\b(UPDLOCK|XLOCK|TABLOCKX|HOLDLOCK)\b'; then
+      fail_preflight "$f chua goi y khoa ghi (dot-3152), verify phai chi doc"
     fi
     if printf '%s' "$joined" | grep -Eqi '\bFETCH\b[^;]*\bINTO\b'; then
       fail_preflight "$f chua FETCH INTO, verify phai chi doc (dot-3133)"
@@ -363,7 +421,7 @@ preflight_verify_readonly() {
     if printf '%s' "$joined" | grep -Eqi '\bOUTPUT\b[^;]*\bINTO\b'; then
       fail_preflight "$f chua OUTPUT INTO, verify phai chi doc (dot-3133)"
     fi
-    if printf '%s' "$joined" | grep -Eqi '\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|MERGE|GRANT|REVOKE|BACKUP|RESTORE|DBCC)\b'; then
+    if printf '%s' "$joined" | grep -Eqi '\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|MERGE|GRANT|REVOKE|DENY|BACKUP|RESTORE|DBCC)\b'; then
       fail_preflight "$f chua lenh ghi/DDL, verify phai chi doc"
     fi
     if printf '%s' "$joined" | grep -Eqi '\bSELECT\b[^;]*\bINTO\b'; then
@@ -408,6 +466,7 @@ case "$mode" in
     echo "PREFLIGHT dot-3125: kiem ke du 7 seed, khong file SQL la ngoai so 26 tep, khong SET @DryRun, quet verify khong phan biet hoa thuong."
     echo "PREFLIGHT dot-3133: chuan hoa comment/noi dong; cam SELECT INTO, FETCH INTO, OUTPUT INTO da dong; cam SET/SELECT @DryRun compound/comment, FETCH INTO @DryRun, @DryRun OUTPUT."
     echo "PREFLIGHT dot-3138: ky luat EXEC ba so dem (khong EXEC cung dong/payload/EXECUTE(@sql) lot qua), dau cham phay trong chuoi khong cat quet, cam SHUTDOWN/KILL/CHECKPOINT/OPENROWSET/OPENQUERY/OPENDATASOURCE, USE chi toi NewtouchHIS_Base."
+    echo "PREFLIGHT dot-3152: cam gan compound @DryRun (+= -= *= /= %= &= |= ^=), ca 26 tep SQL khong byte NUL/BOM (UTF-16 khong lot quet), kiem ke de quy tep .sql an/thu muc con/duoi kep, verify cam DENY/DISABLE-ENABLE TRIGGER/WAITFOR/RECONFIGURE/RAISERROR/SETUSER/goi y khoa ghi."
     echo "Thu tu cleanup khi parent chay --execute:"
     i=1
     for f in "${CLEANUPS[@]}"; do echo "  $i. $f"; i=$((i + 1)); done
