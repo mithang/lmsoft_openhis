@@ -86,8 +86,9 @@ export function OrgsClient() {
                 <button
                   type="button"
                   data-testid="org-detail-btn"
+                  aria-label={`Xem chi tiết cơ sở ${r.name || '(chưa đặt tên)'}`}
                   onClick={() => setSelectedIdx((orgs ?? []).indexOf(r))}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] focus-visible:ring-offset-2"
                 >
                   Xem
                 </button>
@@ -112,7 +113,7 @@ export function OrgsClient() {
             <button
               type="button"
               onClick={() => setSelectedIdx(null)}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] focus-visible:ring-offset-2"
             >
               Đóng chi tiết
             </button>

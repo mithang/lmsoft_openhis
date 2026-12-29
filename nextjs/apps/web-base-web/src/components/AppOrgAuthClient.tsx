@@ -327,7 +327,7 @@ export function AppOrgAuthClient() {
               data-testid="app-org-auth-save"
               disabled={busy || !dirty}
               onClick={save}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-[var(--his-ocean-primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--his-ocean-header)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-[var(--his-ocean-primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--his-ocean-header)] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] focus-visible:ring-offset-2"
             >
               Lưu ủy quyền
             </button>
@@ -336,7 +336,7 @@ export function AppOrgAuthClient() {
               data-testid="app-org-auth-all"
               disabled={busy}
               onClick={() => setConfirmAction('all')}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] focus-visible:ring-offset-2"
             >
               Ủy quyền tất cả
             </button>
@@ -345,7 +345,7 @@ export function AppOrgAuthClient() {
               data-testid="app-org-auth-cancel-all"
               disabled={busy}
               onClick={() => setConfirmAction('cancel-all')}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] focus-visible:ring-offset-2"
             >
               Hủy tất cả
             </button>

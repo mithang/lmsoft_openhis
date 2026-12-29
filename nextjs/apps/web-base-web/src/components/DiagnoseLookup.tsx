@@ -106,8 +106,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: A00, hoặc tên chẩn đoán"
-            className="min-w-0 flex-1 rounded-md border border-slate-300 px-4 py-3 text-lg"
-            aria-label="Từ khóa tìm kiếm (mã hoặc tên chẩn đoán)"
+            className="min-h-[44px] min-w-0 flex-1 rounded-md border border-slate-300 px-4 py-3 text-lg outline-none focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)]"
           />
           <AppButton type="submit" data-testid="chan-doan-search-button">
             Tìm kiếm

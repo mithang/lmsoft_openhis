@@ -95,8 +95,9 @@ export function SystemAppsClient() {
                 <button
                   type="button"
                   data-testid={`app-detail-btn-${r.appId}`}
+                  aria-label={`Xem chi tiết ứng dụng ${r.appName || r.appId}`}
                   onClick={() => setSelectedId(r.appId)}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] focus-visible:ring-offset-2"
                 >
                   Xem
                 </button>
@@ -121,7 +122,7 @@ export function SystemAppsClient() {
             <button
               type="button"
               onClick={() => setSelectedId(null)}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] focus-visible:ring-offset-2"
             >
               Đóng chi tiết
             </button>
