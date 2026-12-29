@@ -32,12 +32,12 @@ export default async function MedicineListPage() {
           {
             name: 'keyword',
             label: 'Tìm theo tên mã thuốc',
-            placeholder: 'VD: Aspirin, 00001904-1…',
+            placeholder: 'Ví dụ: Aspirin, 00001904-1…',
           },
           {
             name: 'code',
             label: 'Lọc theo nhóm thuốc',
-            placeholder: 'VD: 01 — để trống = tất cả',
+            placeholder: 'Ví dụ: 01 — để trống = tất cả',
           },
         ]}
         columns={[
