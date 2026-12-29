@@ -20,6 +20,11 @@ export const dynamic = 'force-dynamic';
  * con, probe-gate dot-132 2026-12-14 qua GetItemDetailsList) + BlockedPanel
  * phần GHI ItemsData SubmitForm/DeleteForm (BLOCKED-NO-API, ghi #1).
  * Không form giả, không nút ghi giả, không mock/hardcode dữ liệu.
+ * dot-3374 (trợ năng): mục xem từ điển dùng aria-labelledby trỏ tới
+ * h2, liên kết (đã min-h 44px + vòng focus) có aria-describedby tới
+ * đoạn mô tả số lượng; bổ sung placeholder tiếng Việt có dấu cho
+ * trường Mô tả/Thứ tự còn thiếu (nhãn trường do BaseCrudClient gắn
+ * htmlFor, không thay nhãn bằng placeholder).
  */
 export default async function Page() {
   const operator = await requireOperator();
@@ -41,24 +46,25 @@ export default async function Page() {
       </header>
 
       <section
-        aria-label="Từ điển dùng chung"
+        aria-labelledby="tu-dien-dung-chung-tieu-de"
         data-testid="tu-dien-sys-items-link"
         className="mb-6 rounded-2xl border border-[var(--his-ocean-border)] bg-white p-5 shadow-[var(--his-shadow-sm)] sm:p-6"
       >
         <p className="inline-flex rounded-full bg-[var(--his-ocean-tint)] px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[var(--his-ocean-primary)]">Dữ liệu dùng chung</p>
-        <h2 className="mt-1 text-lg font-bold text-[var(--his-ocean-deep)]">Xem từ điển dùng chung (dữ liệu thật, chỉ-đọc)</h2>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
+        <h2 id="tu-dien-dung-chung-tieu-de" className="mt-1 text-lg font-bold text-[var(--his-ocean-deep)]">Xem từ điển dùng chung (dữ liệu thật, chỉ-đọc)</h2>
+        <p id="tu-dien-dung-chung-mo-ta" className="mt-2 max-w-3xl text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
           Danh sách 72 loại từ điển / 388 mục con (đang dùng) từ {SYS_ITEMS_SOURCE} — tìm kiếm theo loại, đếm số mục và liệt kê các mục trong từng loại.
         </p>
         <Link prefetch={false}
           href={SYS_ITEMS_HREF}
+          aria-describedby="tu-dien-dung-chung-mo-ta"
           className="mt-4 inline-flex min-h-[44px] items-center rounded-xl bg-[image:var(--his-gradient-primary)] px-5 py-2 text-sm font-semibold text-white shadow-[var(--his-shadow-sm)] hover:bg-[image:var(--his-gradient-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2"
         >
           Mở từ điển dùng chung
         </Link>
       </section>
       <ClientsDataPanel />
-      <BaseCrudClient config={{ title: "Quản trị mục từ điển", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsData_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên mục' , required: true, placeholder: 'Vui lòng nhập tên'}, { name: 'Code', label: 'Mã mục' , required: true, placeholder: 'Vui lòng nhập mã'}, { name: 'AllowEdit', label: 'Cho phép sửa', hideInForm: true, valueLabels: { 'true': 'Được sửa', 'false': 'Không được sửa', '': 'Không được sửa' } }, { name: 'ItemId', label: 'Loại từ điển', type: 'select', required: true }, { name: 'Description', label: 'Mô tả', type: 'textarea' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'ItemsData_GetFormJson', submitAction: 'ItemsData_SubmitForm', itemsTypeFilter: true, note: "Chọn loại từ điển ở cây phía trên để xem/thêm/sửa các mục của loại đó như trang gốc; thêm mới lấy loại đang chọn, đổi loại ngay trong biểu mẫu nếu cần." }} />
+      <BaseCrudClient config={{ title: "Quản trị mục từ điển", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsData_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên mục' , required: true, placeholder: 'Vui lòng nhập tên'}, { name: 'Code', label: 'Mã mục' , required: true, placeholder: 'Vui lòng nhập mã'}, { name: 'AllowEdit', label: 'Cho phép sửa', hideInForm: true, valueLabels: { 'true': 'Được sửa', 'false': 'Không được sửa', '': 'Không được sửa' } }, { name: 'ItemId', label: 'Loại từ điển', type: 'select', required: true }, { name: 'Description', label: 'Mô tả', type: 'textarea', placeholder: 'Vui lòng nhập mô tả' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', placeholder: 'Vui lòng nhập thứ tự' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'ItemsData_GetFormJson', submitAction: 'ItemsData_SubmitForm', itemsTypeFilter: true, note: "Chọn loại từ điển ở cây phía trên để xem/thêm/sửa các mục của loại đó như trang gốc; thêm mới lấy loại đang chọn, đổi loại ngay trong biểu mẫu nếu cần." }} />
     </Shell>
   );
 }
