@@ -41,6 +41,15 @@ import { describe, expect, it } from 'vitest';
  * khoá chéo gây đỏ oan); màu ngữ nghĩa mới (đỏ/xanh lá/amber)
  * muốn vào trang con phải thêm allowlist kèm lý do.
  * Publishing: commit local cho parent; không merge/push/build.
+ *
+ * dot-3376 cập nhật theo sự thật hiện tại: premium catalog
+ * (dot-3368) đã bỏ hộp amber ở hai trang danh mục thuốc/thu
+ * phí, amber chỉ còn ở hai trang quản trị người dùng nên
+ * allowlist thu hẹp từ 4 xuống đúng 2 file; hai trang chi
+ * tiết danh mục nay dùng PremiumCatalogHero/Card (gradient
+ * ocean #073B5C -> #0A4D73) thay liên kết token cũ, neo hồi
+ * quy khóa component premium + không teal/amber thay vì khóa
+ * class liên kết đã bị thay thế.
  */
 
 // Âm tiết khi viết đúng gần như luôn mang dấu; dạng trần trong
@@ -76,14 +85,6 @@ const BANNED_HEX = [
 ];
 
 const AMBER_ALLOWLIST: Array<{ file: string; reason: string }> = [
-  {
-    file: 'src/app/danh-muc-thu-phi/page.tsx',
-    reason: 'hộp cảnh báo amber "Phần ghi ở mục quản trị bên dưới" — warning ngữ nghĩa',
-  },
-  {
-    file: 'src/app/danh-muc-thuoc/page.tsx',
-    reason: 'hộp cảnh báo amber "Phần ghi ở mục quản trị bên dưới" — warning ngữ nghĩa',
-  },
   {
     file: 'src/app/quan-tri/nguoi-dung/page.tsx',
     reason: 'hộp cảnh báo amber phần ghi/quản trị — warning ngữ nghĩa',
@@ -250,16 +251,23 @@ describe('dot3360 quét trang con web-base-web: dấu/CJK/ocean', () => {
     );
   }, 60000);
 
-  it('3 trang con đã đổi teal -> token ocean (neo hồi quy)', () => {
+  it('3 trang con premium ocean, không teal/amber sót (neo hồi quy)', () => {
     const read = (rel: string) => readFileSync(join(appRoot, rel), 'utf8');
+    // Hai trang chi tiết danh mục dùng hero/card premium dùng
+    // chung; khóa cả component để ocean không chỉ nằm ở tên gọi.
+    const hero = read('src/app/du-lieu-co-ban/PremiumCatalogHero.tsx');
+    expect(hero).toContain('from-[#073B5C] to-[#0A4D73]');
+    expect(hero).toContain('border-[var(--his-ocean-border)]');
+    expect(hero).not.toContain('teal');
     for (const rel of [
       'src/app/danh-muc-thu-phi/[sfxmCode]/page.tsx',
       'src/app/danh-muc-thuoc/[ypCode]/page.tsx',
     ]) {
       const t = read(rel);
-      expect(t).toContain('text-[var(--his-ocean-primary)]');
-      expect(t).toContain('hover:text-[var(--his-ocean-deep)]');
+      expect(t).toContain('PremiumCatalogHero');
+      expect(t).toContain('PremiumCatalogCard');
       expect(t).not.toContain('teal');
+      expect(t).not.toContain('amber');
     }
     const tuDien = read('src/app/tu-dien/page.tsx');
     expect(tuDien).toContain('border-[var(--his-ocean-border)]');

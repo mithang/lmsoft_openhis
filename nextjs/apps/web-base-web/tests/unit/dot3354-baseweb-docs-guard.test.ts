@@ -11,6 +11,11 @@ import { describe, expect, it } from 'vitest';
  *   dot-3356 (vòng 3) cập nhật delta thật vòng 2 đã merge:
  *   PASS-code 111 / PARTIAL 0 / MISSING 1 / BLOCKED 19 = 131,
  *   GetUALoginAddres vẫn MISSING, ClientsData đang làm vòng 3.
+ *   dot-3376 cập nhật theo delta thật vòng 3+4 đã merge:
+ *   dot-3355 đóng ClientsData thành PASS-code, vòng 4 không
+ *   đổi denominator: PASS 112 / PARTIAL 0 / MISSING 1 /
+ *   BLOCKED 18 = 131; ảnh chụp kiểm thử mới nhất trong ma
+ *   trận là 181 file unit tại dot-3369.
  *   README ngoài phạm vi dot-3356 nên guard này không khóa số
  *   trong README nữa (parent cập nhật README theo số mới).
  * - Tiếng Việt có dấu + CJK 0 trong docs/*.md và README (mã nguồn
@@ -76,7 +81,7 @@ function bareTokensIn(text: string): string[] {
 const CJK = /[㐀-䶿一-鿿豈-﫿]/;
 
 describe('dot-3354 guard tài liệu web-base-web', () => {
-  it('ma trận ghi delta thật vòng 2: 111/0/1/19, các mục đã đóng đều PASS', () => {
+  it('ma trận ghi delta thật vòng 3+4: 112/0/1/18, các mục đã đóng đều PASS', () => {
     const rows = [
       ...matrix.matchAll(
         /^\| (\d+) \| `([A-Za-z]+)\/([A-Za-z]+)` \|.*\| (PASS|PARTIAL|MISSING|BLOCKED) \|/gm,
@@ -84,12 +89,12 @@ describe('dot-3354 guard tài liệu web-base-web', () => {
     ];
     expect(rows).toHaveLength(131);
     const count = (s: string) => rows.filter((r) => r[4] === s).length;
-    expect(count('PASS')).toBe(111);
+    expect(count('PASS')).toBe(112);
     expect(count('PARTIAL')).toBe(0);
     expect(count('MISSING')).toBe(1);
-    expect(count('BLOCKED')).toBe(19);
+    expect(count('BLOCKED')).toBe(18);
     expect(matrix).toContain(
-      'PASS 111 + PARTIAL 0 + MISSING 1 + BLOCKED 19 = 131',
+      'PASS 112 + PARTIAL 0 + MISSING 1 + BLOCKED 18 = 131',
     );
     const byKey = new Map(rows.map((r) => [`${r[2]}/${r[3]}`, r[4]]));
     for (const key of [
@@ -104,18 +109,26 @@ describe('dot-3354 guard tài liệu web-base-web', () => {
     // dot-3352 fail-closed không lộ token là quyết định không port,
     // không phải chức năng đã port: giữ MISSING, không tự nâng PASS.
     expect(byKey.get('Login/GetUALoginAddres')).toBe('MISSING');
-    expect(byKey.get('ClientsData/GetClientsDataJson')).toBe('BLOCKED');
+    // dot-3355: endpoint HOSP.API thật + allowlist BFF + caller
+    // ClientsDataPanel, nên mục 13 nay là PASS-code.
+    expect(byKey.get('ClientsData/GetClientsDataJson')).toBe('PASS');
   });
 
-  it('delta thật vòng 2 đã merge, việc vòng 3 chưa tự cộng PASS', () => {
+  it('delta thật vòng 2+3+4 đã merge, không tự cộng PASS ngoài denominator', () => {
+    // Lịch sử vòng 2 giữ nguyên để truy vết, trạng thái hiện tại
+    // lấy theo tổng sau vòng 3 và vòng 4.
     expect(matrix).toContain('Delta thật vòng 2 đã merge (dot-3349..3354)');
     expect(matrix).toContain('PASS-code 111 / PARTIAL 0 / MISSING 1 / BLOCKED 19 = 131');
+    expect(matrix).toContain('Delta thật vòng 3 đã merge (dot-3355..3361)');
+    expect(matrix).toContain('Tổng sau delta thật vòng 3: PASS-code 112 / PARTIAL 0 / MISSING 1 / BLOCKED 18 = 131');
+    expect(matrix).toContain('Delta thật vòng 4 đã merge (dot-3362..3368)');
+    expect(matrix).toContain('Tổng sau delta thật vòng 4: PASS-code 112 / PARTIAL 0 / MISSING 1 / BLOCKED 18 = 131');
     expect(matrix).toContain('vẫn MISSING, không tự nâng PASS');
-    expect(matrix).toContain('đang làm ở vòng 3, chưa đóng nên chưa tính PASS');
     expect(matrix).toContain('vẫn cần user ký loại 18 mục chết/hard-ban');
     expect(matrix).toContain('18 mục chờ user ký loại khỏi mẫu số hiệu lực, không tự loại');
-    // Bảng trạng thái hiện tại không được nhảy trước lên 112/113.
-    expect(matrix).not.toContain('| PASS | 112 |');
+    // Bảng trạng thái hiện tại đúng 112, không nhảy trước lên 113
+    // khi GetUALoginAddres còn MISSING và mẫu số hiệu lực chưa ký.
+    expect(matrix).toContain('| PASS | 112 |');
     expect(matrix).not.toContain('| PASS | 113 |');
   });
 
@@ -172,10 +185,13 @@ describe('dot-3354 guard tài liệu web-base-web', () => {
     const unitFiles = readdirSync(join(root, 'tests/unit')).filter((f) =>
       f.endsWith('.test.ts'),
     );
-    // Ảnh chụp dot-3356 là 168; slice song song thêm file thì tăng,
-    // guard khóa mức tối thiểu thay vì số cứng để merge không đỏ oan.
-    expect(unitFiles.length).toBeGreaterThanOrEqual(168);
-    expect(matrix).toContain('168 file `tests/unit/*.test.ts` tại dot-3356');
+    // Ảnh chụp mới nhất trong ma trận là 181 tại dot-3369 (lịch
+    // sử 168 tại dot-3356 vẫn ghi để truy vết); slice song song
+    // thêm file thì tăng, guard khóa mức tối thiểu theo ảnh chụp
+    // mới nhất thay vì số cứng để merge không đỏ oan.
+    expect(unitFiles.length).toBeGreaterThanOrEqual(181);
+    expect(matrix).toContain('181 file `tests/unit/*.test.ts` tại dot-3369');
+    expect(matrix).toContain('168 file tại dot-3356');
     const e2e = readdirSync(join(root, 'tests/e2e'));
     expect(e2e.filter((f) => f.endsWith('.spec.ts'))).toHaveLength(4);
     expect(e2e.filter((f) => f.endsWith('.setup.ts'))).toHaveLength(3);
