@@ -111,9 +111,22 @@ import { LogoutButton } from './LogoutButton';
  * sidebar ngả vàng rất nhạt, Chi tiết/Ẩn trong phiên như cũ).
  * Banner nằm trong luồng tài liệu, thu gọn chiều cao, không fixed nên
  * không che nội dung; không giấu lỗi thật.
+ *
+ * dot-3331 banner gọn (web-checker: cảnh báo thiếu cấu hình một
+ * phần vẫn hiện 30/32 ảnh mọi màn tới khi bấm Ẩn): đây là cảnh
+ * báo cấu hình, không phải lỗi/rỗng, nên không được chiếm mọi
+ * màn làm việc. Senior tự approve: trang chủ hiện banner đầy đủ
+ * như cũ (nơi người dùng đáp xuống sau đăng nhập, thấy rõ để báo
+ * quản trị); mọi màn khác chỉ còn chip nhỏ mặc định thu gọn
+ * (biểu tượng + số mục chưa hiển thị, đích bấm >=44px), bấm chip
+ * mới mở banner kèm Chi tiết/Ẩn như cũ, đổi trang là chip tự
+ * thu lại. Không giấu hẳn: tín hiệu cấu hình vẫn còn ở mọi màn,
+ * chỉ hết chiếm chỗ. Lỗi/rỗng thật (fallback/empty) không đổi:
+ * role=alert nguyên văn, rõ ràng, không ẩn/thu gọn được.
  */
 
 const MENU_PANEL_ID = 'base-hosp-menu-panel';
+const MENU_PARTIAL_NOTICE_ID = 'base-hosp-menu-partial-notice';
 const MENU_NOTICE_DETAIL_ID = 'base-hosp-menu-notice-detail';
 const MENU_NOTICE_DISMISSED_PREFIX = 'base-hosp:menu-notice-dismissed:';
 
@@ -444,6 +457,12 @@ export function DynamicMenuNav({
   const [mobileOpen, setMobileOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const [noticeDetailOpen, setNoticeDetailOpen] = useState(false);
+  // dot-3331: chip cảnh báo cấu hình ở màn ngoài trang chủ mặc
+  // định thu gọn; chỉ nhớ pathname đang mở nên đổi trang là tự
+  // thu lại, không cần effect dọn.
+  const [noticeChipOpenPath, setNoticeChipOpenPath] = useState<string | null>(
+    null,
+  );
   const [dismissedNoticeKey, setDismissedNoticeKey] = useState<string | null>(
     null,
   );
@@ -464,6 +483,12 @@ export function DynamicMenuNav({
   const noticeKey = partialNotice ? `${userCode}\n${partialNotice}` : null;
   const noticeDismissed =
     noticeKey !== null && dismissedNoticeKey === noticeKey;
+  // dot-3331: banner cấu hình đầy đủ chỉ ở trang chủ, hoặc khi
+  // người dùng chủ động mở chip ở màn khác; mặc định thu gọn.
+  const isHomePage = pathname === '/';
+  const noticeChipOpen =
+    !isHomePage && pathname !== null && noticeChipOpenPath === pathname;
+  const showPartialBanner = isHomePage || noticeChipOpen;
 
   useEffect(() => {
     setNoticeDetailOpen(false);
@@ -592,7 +617,59 @@ export function DynamicMenuNav({
         </svg>
       </button>
       {partialNotice && !noticeDismissed ? (
+        <div className="flex min-w-0 flex-col gap-2">
+          {/* dot-3331: ngoài trang chủ chỉ chip nhỏ thu gọn; bấm
+              mới mở banner đầy đủ bên dưới (Chi tiết/Ẩn giữ nguyên). */}
+          {!isHomePage ? (
+            <button
+              type="button"
+              data-testid="menu-partial-chip"
+              aria-expanded={noticeChipOpen}
+              aria-controls={
+                noticeChipOpen ? MENU_PARTIAL_NOTICE_ID : undefined
+              }
+              aria-label={`${hiddenCount} mục menu chưa hiển thị, ${
+                noticeChipOpen ? 'thu gọn' : 'mở'
+              } cảnh báo cấu hình menu`}
+              onClick={() => {
+                setNoticeChipOpenPath(noticeChipOpen ? null : pathname);
+                setNoticeDetailOpen(false);
+              }}
+              className="mx-1 inline-flex min-h-[44px] w-fit max-w-full items-center gap-1.5 self-start rounded-full bg-amber-400/10 px-3 py-1.5 text-xs font-medium text-amber-100 ring-1 ring-inset ring-amber-300/30 backdrop-blur hover:bg-amber-400/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="h-3.5 w-3.5 shrink-0 text-amber-200"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M12 4 2.8 20h18.4L12 4Z" />
+                <path d="M12 10v4.5M12 17.4h.01" />
+              </svg>
+              <span className="min-w-0 whitespace-nowrap">
+                {hiddenCount} mục menu chưa hiển thị
+              </span>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 20 20"
+                className={`h-4 w-4 shrink-0 transition-transform motion-reduce:transition-none ${noticeChipOpen ? 'rotate-180' : ''}`}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="m5 7.5 5 5 5-5" />
+              </svg>
+            </button>
+          ) : null}
+          {showPartialBanner ? (
         <div
+          id={MENU_PARTIAL_NOTICE_ID}
           data-testid="menu-partial-notice"
           className="mx-1 rounded-2xl bg-gradient-to-br from-white/[0.09] to-amber-400/[0.08] px-2.5 text-[13px] leading-snug text-slate-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_12px_28px_-18px_rgba(0,0,0,0.8)] ring-1 ring-amber-300/25 backdrop-blur"
         >
@@ -641,6 +718,8 @@ export function DynamicMenuNav({
               việc hiện tại; phiên mới sẽ hiện lại nếu cấu hình menu
               chưa được sửa.
             </p>
+          ) : null}
+        </div>
           ) : null}
         </div>
       ) : null}
