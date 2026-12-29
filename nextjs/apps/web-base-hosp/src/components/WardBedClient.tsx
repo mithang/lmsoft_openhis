@@ -35,9 +35,14 @@ import {
 interface BffList<T> {
   ok: boolean;
   data: T[];
-  total?: number;
+  total?: number | null;
   found?: boolean;
   error?: string;
+  // dot-3090: BFF degrade khi Sett.API tắt/shed (rỗng + ghi chú).
+  degraded?: boolean;
+  kind?: string;
+  notice?: string;
+  note?: string;
 }
 
 // dot-2917 (review162 X-36): 3 nguồn tải độc lập (allSettled) —
@@ -53,9 +58,21 @@ interface WardBedSources {
   areaError: string | null;
   relationsError: string | null;
   settError: string | null;
+  // dot-3090: ghi chú degrade Sett.API tắt/shed (BFF 200 rỗng +
+  // notice) — khác settError (lỗi thật 502): hiện ghi chú thân
+  // thiện nhưng nhãn đếm vẫn "Chưa xác định", không Tổng 0 giả.
+  settNotice: string | null;
 }
 
-async function fetchSource<T>(url: string, fallback: string): Promise<T[]> {
+interface FetchSourceResult<T> {
+  data: T[];
+  notice: string | null;
+}
+
+async function fetchSource<T>(
+  url: string,
+  fallback: string,
+): Promise<FetchSourceResult<T>> {
   const res = await fetch(url);
   const json = (await res.json()) as BffList<T>;
   if (!res.ok || json.ok !== true) {
@@ -63,7 +80,15 @@ async function fetchSource<T>(url: string, fallback: string): Promise<T[]> {
       typeof json.error === 'string' && json.error.trim() ? json.error.trim() : fallback,
     );
   }
-  return json.data ?? [];
+  const notice =
+    json.degraded === true && json.kind === 'SETT_API_UNAVAILABLE'
+      ? (typeof json.notice === 'string' && json.notice.trim()
+          ? json.notice.trim()
+          : typeof json.note === 'string' && json.note.trim()
+            ? json.note.trim()
+            : 'Dịch vụ Sett.API hiện không khả dụng nên chưa xác định được bệnh nhân nội trú.')
+      : null;
+  return { data: json.data ?? [], notice };
 }
 
 async function fetchAll(): Promise<WardBedSources> {
@@ -77,12 +102,13 @@ async function fetchAll(): Promise<WardBedSources> {
       ? friendlyErrorMessage(x.reason, 'Lỗi máy chủ')
       : null;
   return {
-    areas: a.status === 'fulfilled' ? a.value : [],
-    relations: r.status === 'fulfilled' ? r.value : [],
-    patients: p.status === 'fulfilled' ? p.value : [],
+    areas: a.status === 'fulfilled' ? a.value.data : [],
+    relations: r.status === 'fulfilled' ? r.value.data : [],
+    patients: p.status === 'fulfilled' ? p.value.data : [],
     areaError: err(a),
     relationsError: err(r),
     settError: err(p),
+    settNotice: p.status === 'fulfilled' ? p.value.notice : null,
   };
 }
 
@@ -107,6 +133,8 @@ export function WardBedClient() {
   // từng nguồn (lỗi khu không được xóa số BN đã biết và
   // ngược lại Sett shed không được xóa số khu đã biết).
   const [settError, setSettError] = useState<string | null>(null);
+  // dot-3090: ghi chú degrade Sett.API tắt/shed, tách khỏi lỗi thật.
+  const [settNotice, setSettNotice] = useState<string | null>(null);
   const [areaError, setAreaError] = useState<string | null>(null);
   const [relationsError, setRelationsError] = useState<string | null>(null);
   const [selectedArea, setSelectedArea] = useState<string>(ALL_AREAS);
@@ -147,6 +175,7 @@ export function WardBedClient() {
     async function load() {
       setLoading(true);
       setSettError(null);
+      setSettNotice(null);
       setAreaError(null);
       setRelationsError(null);
       const data = await fetchAll();
@@ -155,6 +184,7 @@ export function WardBedClient() {
       setRelations(data.relations);
       setPatients(data.patients);
       setSettError(data.settError);
+      setSettNotice(data.settNotice);
       setAreaError(data.areaError);
       setRelationsError(data.relationsError);
       setLoading(false);
@@ -198,11 +228,12 @@ export function WardBedClient() {
       : (areas.find((a) => (a.bqCode ?? '').trim() === effectiveSelectedArea.trim())?.bqmc?.trim() ||
         effectiveSelectedArea.trim());
 
-  function retry() {
-    pendingFocusRef.current = { id: 'ward-bed-retry-btn', fallbackId: 'ward-bed-area', panelId: 'ward-bed-panel' };
+  function retry(originId = 'ward-bed-retry-btn') {
+    pendingFocusRef.current = { id: originId, fallbackId: 'ward-bed-area', panelId: 'ward-bed-panel' };
     setSelectedZyh(null);
     setLoading(true);
     setSettError(null);
+    setSettNotice(null);
     setAreaError(null);
     setRelationsError(null);
     void (async () => {
@@ -211,6 +242,7 @@ export function WardBedClient() {
       setRelations(data.relations);
       setPatients(data.patients);
       setSettError(data.settError);
+      setSettNotice(data.settNotice);
       setAreaError(data.areaError);
       setRelationsError(data.relationsError);
       setLoading(false);
@@ -225,6 +257,9 @@ export function WardBedClient() {
   // X-36) bỏ "có giường": patients là mọi BN nội trú Sett trả,
   // ô giường bedCells lọc cw+zyh nên N giường ≤ M, nhãn cũ quá
   // scope khi BN chưa có giường (supersede dot-2730).
+  // dot-3090: degrade (settNotice) cũng là chưa đo được như lỗi
+  // thật — nhãn đếm/widget/lưới giữ Chưa xác định, không Tổng 0 giả.
+  const settUnknown = settError !== null || settNotice !== null;
   const countLabel = loading
     ? 'Đang tải — chưa xác định tổng số khu bệnh · chưa xác định tổng số bệnh nhân nội trú'
     : `${
@@ -232,7 +267,7 @@ export function WardBedClient() {
           ? 'Chưa xác định tổng số khu bệnh'
           : `${areaCounts.length} khu bệnh`
       } · ${
-        settError
+        settUnknown
           ? 'Chưa xác định tổng số bệnh nhân nội trú'
           : `${patients.length} bệnh nhân nội trú`
       }`;
@@ -275,8 +310,33 @@ export function WardBedClient() {
             type="button"
             id="ward-bed-retry-btn"
             aria-controls="ward-bed-panel"
-            onClick={retry}
+            onClick={() => retry()}
             className="mt-3 inline-flex min-h-[44px] items-center rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800"
+          >
+            Thử lại
+          </button>
+        </div>
+      ) : null}
+      {/* dot-3090 (pilot vòng 61/100): Sett.API tắt/shed -> BFF
+          degrade 200 rỗng + notice; hiện ghi chú thân thiện
+          (không alert đỏ 502), nhãn đếm vẫn Chưa xác định phía
+          trên/dưới, khu + quan hệ BaseAPI vẫn hiện thật. */}
+      {settNotice && !settError ? (
+        <div
+          data-testid="ward-bed-sett-notice"
+          role="note"
+          className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-4"
+        >
+          <p className="text-sm font-semibold text-amber-900">
+            Chưa xác định bệnh nhân nội trú — Sett.API đang không khả dụng
+          </p>
+          <p className="mt-1 text-sm text-amber-800">{settNotice}</p>
+          <button
+            type="button"
+            id="ward-bed-sett-retry-btn"
+            aria-controls="ward-bed-panel"
+            onClick={() => retry('ward-bed-sett-retry-btn')}
+            className="mt-3 inline-flex min-h-[44px] items-center rounded-md bg-amber-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-800"
           >
             Thử lại
           </button>
@@ -340,7 +400,7 @@ export function WardBedClient() {
               </p>
               <p className="mt-2 text-sm text-slate-900">
                 Giường đang có BN:{' '}
-                <strong>{settError ? 'Chưa xác định (Sett.API không khả dụng)' : count}</strong>
+                <strong>{settUnknown ? 'Chưa xác định (Sett.API không khả dụng)' : count}</strong>
               </p>
               <p className="mt-1 text-sm text-slate-600">
                 Tổng số giường: <strong>Chưa có dữ liệu (không có API đọc)</strong>
@@ -411,7 +471,7 @@ export function WardBedClient() {
               khi đổi khu nên sweep không phân biệt được scope;
               rỗng thật của khu hiện Tổng 0 tại đây. */}
           <p data-testid="ward-bed-area-count" className="mt-1 text-sm text-slate-600">
-            {settError ? (
+            {settUnknown ? (
               <>Chưa xác định tổng số giường đang có bệnh nhân — Sett.API không khả dụng, chưa đo được — {selectedAreaName}</>
             ) : (
               <>Tổng {bedCells.length} giường đang có bệnh nhân — {selectedAreaName}</>
@@ -421,7 +481,7 @@ export function WardBedClient() {
             Chỉ hiện giường đang có bệnh nhân (đếm từ Sett.API API gốc). Các trạng thái
             khác chưa có dữ liệu — xem chú thích trạng thái bên dưới, không tạo ô giường trống giả.
           </p>
-          {settError ? (
+          {settUnknown ? (
             <p data-testid="bed-grid-unavailable" className="mt-4 rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
               Chưa xác định giường đang có bệnh nhân — Sett.API không khả dụng, chưa đo được (không phải khu rỗng thật).
             </p>
