@@ -18,12 +18,16 @@ import {
 
 const browserFetch: ProductUnitFetch = (input, init) => fetch(input, init);
 const RENDER_CAP = 100;
+// dot-3307 premium phụ: chỉ nâng trình bày panel đối chiếu (thẻ
+// bo góc lớn, bóng mềm, focus ring teal, bảng zebra/hover, dòng
+// đang chọn tô sáng, trạng thái rỗng his-state) — id/testid/aria,
+// logic tải/lọc/chọn và nội dung giữ nguyên.
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900';
+  'min-h-[44px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-600/30';
 const btnCls =
-  'inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
-const thCls = 'px-2 py-1.5 text-left font-medium text-slate-600';
-const tdCls = 'px-2 py-1.5 align-top text-slate-800';
+  'inline-flex min-h-[44px] items-center rounded-xl bg-gradient-to-b from-teal-700 to-teal-800 px-4 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:from-teal-800 hover:to-teal-900 disabled:opacity-50';
+const thCls = 'px-3 py-2.5 text-left text-[13px] font-bold uppercase tracking-wide text-teal-900';
+const tdCls = 'px-3 py-2.5 align-top text-slate-800';
 
 export function ProductUnitSelectClient() {
   const [rows, setRows] = useState<ProductUnitRow[] | null>(null);
@@ -102,12 +106,15 @@ export function ProductUnitSelectClient() {
   }
 
   return (
-    <section aria-labelledby="product-unit-select-heading" className="mt-6 space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+    <section aria-labelledby="product-unit-select-heading" className="mt-6 space-y-4 rounded-3xl border border-slate-200/80 bg-gradient-to-b from-white to-slate-50/70 p-4 shadow-[0_16px_44px_-20px_rgba(15,23,42,0.25)] sm:p-6">
       <div>
-        <h2 id="product-unit-select-heading" className="text-base font-semibold text-slate-900">
+        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-700">
+          Đối chiếu trước khi nhập · Chỉ đọc
+        </p>
+        <h2 id="product-unit-select-heading" className="mt-1 text-xl font-extrabold tracking-tight text-slate-900">
           Đơn vị hiệu lực cho chọn sản phẩm
         </h2>
-        <p className="text-sm text-slate-600">
+        <p className="mt-1 max-w-3xl text-sm leading-relaxed text-slate-600">
           Danh sách đơn vị đang hiệu lực mà form sản phẩm gốc dùng cho ô đơn vị
           nhỏ nhất và đơn vị sản phẩm. Panel chỉ đọc để đối chiếu trước khi nhập;
           không ghi dữ liệu.
@@ -144,7 +151,7 @@ export function ProductUnitSelectClient() {
           đơn vị sản phẩm hiệu lực" (rỗng thật Tổng 0). Không aria-live: loading
           role=status + lỗi role=alert + nhãn khớp hiện hữu đã
           announce, tránh đọc trùng. */}
-      <p data-testid="product-unit-count" className="text-sm text-slate-600">
+      <p data-testid="product-unit-count" className="inline-flex max-w-full flex-wrap items-center rounded-full bg-teal-50 px-3 py-1.5 text-sm font-medium text-teal-900 ring-1 ring-teal-100">
         {rows === null && !busy && !error
           ? 'Chưa tải danh sách — chưa xác định tổng số đơn vị sản phẩm hiệu lực'
           : pagedCountStateLabel({
@@ -158,16 +165,17 @@ export function ProductUnitSelectClient() {
             })}
       </p>
       {busy ? (
-        <p role="status" className="text-sm text-slate-600">
+        <p role="status" className="his-state text-sm text-slate-700">
           Đang tải danh sách đơn vị hiệu lực…
         </p>
       ) : null}
       {rows !== null && rows.length === 0 ? (
-        <p data-testid="product-unit-empty" className="text-sm text-slate-600">
-          Chưa có đơn vị sản phẩm nào đang hiệu lực.
+        <p data-testid="product-unit-empty" className="his-state his-state-empty text-[15px] leading-relaxed text-slate-700">
+          Chưa có đơn vị sản phẩm nào đang hiệu lực. Khi có đơn vị được bật
+          hiệu lực ở danh mục phía trên, danh sách chọn sẽ hiện tại đây.
         </p>
       ) : null}
-      <label className="block max-w-md text-sm text-slate-700">
+      <label className="block max-w-md text-sm font-semibold text-slate-700">
         Chọn đơn vị
         <select
           id="product-unit-select"
@@ -189,17 +197,17 @@ export function ProductUnitSelectClient() {
       </label>
       {rows !== null && rows.length > 0 ? (
         <>
-          <p data-testid="product-unit-filtered-count" className="text-sm text-slate-600" aria-live="polite">
+          <p data-testid="product-unit-filtered-count" className="text-sm font-medium text-slate-600" aria-live="polite">
             {filtered.length} đơn vị khớp
             {filtered.length > RENDER_CAP
               ? `, chỉ hiện ${RENDER_CAP} dòng đầu — hãy thu hẹp từ khóa`
               : ''}
             .
           </p>
-          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Đơn vị hiệu lực cho chọn sản phẩm (cuộn ngang)">
+          <div className="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" tabIndex={0} role="region" aria-label="Bảng Đơn vị hiệu lực cho chọn sản phẩm (cuộn ngang)">
             <table className="min-w-full text-sm">
               <caption className="sr-only">Đơn vị hiệu lực cho chọn sản phẩm</caption>
-              <thead>
+              <thead className="bg-teal-50/80">
                 <tr>
                   <th scope="col" className={thCls}>Tên đơn vị</th>
                   <th scope="col" className={thCls}>Mã đơn vị</th>
@@ -208,9 +216,21 @@ export function ProductUnitSelectClient() {
               </thead>
               <tbody>
                 {filtered.slice(0, RENDER_CAP).map((r) => (
-                  <tr key={r.Id} className="border-t border-slate-100">
-                    <td className={tdCls}>{r.name}</td>
-                    <td className={tdCls}>{r.Id}</td>
+                  <tr
+                    key={r.Id}
+                    data-selected={r.Id === selectedId ? 'true' : undefined}
+                    className={`border-t border-slate-100 odd:bg-white even:bg-slate-50/60 hover:bg-teal-50/70 ${
+                      r.Id === selectedId ? 'bg-teal-50 font-medium shadow-[inset_4px_0_0_#0f766e]' : ''
+                    }`}
+                  >
+                    <td className={tdCls}>
+                      {r.name}{' '}
+                      <span className="his-badge">Hiệu lực</span>
+                      {r.Id === selectedId ? (
+                        <span className="his-badge">Đang chọn</span>
+                      ) : null}
+                    </td>
+                    <td className={`${tdCls} break-all font-mono text-[13px]`}>{r.Id}</td>
                     <td className={tdCls}>{r.remark}</td>
                   </tr>
                 ))}
@@ -227,14 +247,14 @@ export function ProductUnitSelectClient() {
         <section
           id="product-unit-fill-preview"
           aria-labelledby="product-unit-fill-preview-title"
-          className="rounded-md bg-slate-50 p-3 text-sm text-slate-700"
+          className="rounded-2xl border border-teal-100 bg-gradient-to-b from-teal-50/80 to-white p-4 text-sm text-slate-700 shadow-sm"
         >
-          <p id="product-unit-fill-preview-title" className="font-medium text-slate-900">
+          <p id="product-unit-fill-preview-title" className="font-bold text-slate-900">
             Giá trị form sản phẩm gốc sẽ điền khi chọn đơn vị này:
           </p>
           <ul className="mt-1 grid gap-1 sm:grid-cols-2">
             {Object.entries(productUnitFill(selected)).map(([k, v]) => (
-              <li key={k}>
+              <li key={k} className="min-w-0 break-words rounded-xl bg-white px-3 py-2 ring-1 ring-teal-100">
                 <span className="font-mono text-xs">{k}</span> = {v}
               </li>
             ))}

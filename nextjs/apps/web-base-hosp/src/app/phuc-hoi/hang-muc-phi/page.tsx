@@ -36,7 +36,30 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Hạng mục phí phục hồi</h1>
+      {/* dot-3307 premium phụ: hero đầu trang như trang chủ/thông báo
+          (gradient teal, eyebrow nhóm, chip điểm chính thật của màn),
+          thay h1 trần; chỉ trình bày, config/API giữ nguyên. */}
+      <header className="his-hero relative overflow-hidden">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-teal-300/20 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 left-1/3 h-40 w-40 rounded-full bg-emerald-300/10 blur-3xl" />
+        <div className="relative">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-200">
+            Phục hồi chức năng · Base HOSP
+          </p>
+          <h1 className="mt-1 text-[clamp(1.5rem,6vw,2rem)] font-extrabold leading-tight tracking-tight">
+            Hạng mục phí phục hồi
+          </h1>
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-teal-50 sm:text-[15px]">
+            Hạng mục thu phí phục hồi chức năng theo phân loại phí, tính theo số lần dịch vụ hoặc theo thời lượng, đúng thao tác tạo mới và sửa của màn gốc.
+          </p>
+          <ul aria-label="Điểm chính của màn Hạng mục phí phục hồi" className="mt-4 flex flex-wrap gap-2">
+            <li className="inline-flex min-h-[36px] items-center rounded-full bg-white/10 px-3 py-1 text-[13px] font-semibold text-teal-50 ring-1 ring-white/25">Theo phân loại phí</li>
+            <li className="inline-flex min-h-[36px] items-center rounded-full bg-white/10 px-3 py-1 text-[13px] font-semibold text-teal-50 ring-1 ring-white/25">Số lần dịch vụ</li>
+            <li className="inline-flex min-h-[36px] items-center rounded-full bg-white/10 px-3 py-1 text-[13px] font-semibold text-teal-50 ring-1 ring-white/25">Theo thời lượng</li>
+            <li className="inline-flex min-h-[36px] items-center rounded-full bg-white/10 px-3 py-1 text-[13px] font-semibold text-teal-50 ring-1 ring-white/25">Dữ liệu thật qua API gốc</li>
+          </ul>
+        </div>
+      </header>
       <BaseCrudClient config={{ title: "Hạng mục phí phục hồi", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Hạng mục phí phục hồi: danh mục hạng mục thu phí phục hồi chức năng theo phân loại phí. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'RehabChargeItem_GetRehabChargeItemList', idField: 'sfxmId', fields: [{ name: 'Name', label: 'Tên', hideInForm: true }, { name: 'Code', label: 'Mã', hideInForm: true }, { name: 'sfflName', label: 'Phân loại', hideInForm: true }, { name: 'py', label: 'Mã đầu chữ', hideInForm: true }, { name: 'CollectionMethod', label: 'Phương thức tính phí', hideInForm: true, options: [{ value: '1', label: 'Số lần dịch vụ' }, { value: '2', label: 'Thời lượng' }] }, { name: 'zt', label: 'Hiệu lực', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }, { name: 'px', label: 'Thứ tự', hideInForm: true }, { name: 'Name', label: 'Tên', required: true, hideInTable: true, placeholder: '' }, { name: 'Code', label: 'Mã', required: true, hideInTable: true, placeholder: '' }, { name: 'py', label: 'Mã đầu chữ', required: true, hideInTable: true, placeholder: '' }, { name: 'CollectionMethod', label: 'Phương thức tính phí', type: 'select', required: true, hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Số lần dịch vụ' }, { value: '2', label: 'Thời lượng' }] }, { name: 'sfflCode', label: 'Phân loại', type: 'select', required: true, hideInTable: true, optionsAction: 'RehabChargeItem_GetsfflBindSelect' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', hideInTable: true, placeholder: '' }, { name: 'zt', label: 'Hiệu lực', hideInTable: true }], formAction: 'RehabChargeItem_GetFormJson', submitAction: 'RehabChargeItem_SubmitForm' }} />
     </Shell>
   );

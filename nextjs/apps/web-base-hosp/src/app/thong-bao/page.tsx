@@ -47,6 +47,39 @@ export default async function NoticePage() {
           </p>
         </div>
       </header>
+      {/* dot-3307 premium phụ: thẻ hướng dẫn đọc trạng thái hộp tin.
+          Hệ thống gốc không ghi trạng thái đã đọc ở màn này nên ghi rõ
+          hộp tin trống không đồng nghĩa đã đọc hết; chỉ trình bày. */}
+      <section aria-label="Cách đọc thông báo trên màn này" className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {[
+          {
+            title: 'Hộp tin chỉ đọc',
+            body: 'Nhóm thông báo và hộp tin lấy từ hệ thống gốc, chỉ để xem. Tên nhóm giữ nguyên văn hệ thống, không tự dịch.',
+          },
+          {
+            title: 'Hộp tin trống nghĩa là gì',
+            body: 'Chưa có thông báo nào hiển thị cho tài khoản này. Màn này không ghi trạng thái đã đọc, nên trống không đồng nghĩa đã đọc hết.',
+          },
+          {
+            title: 'Đẩy thời gian thực',
+            body: 'Thông báo đẩy mới hiện ngay trong phiên đang mở và không lưu lịch sử; gửi đẩy tới người nhận cũng không lưu vào hộp tin.',
+          },
+        ].map((card) => (
+          <article
+            key={card.title}
+            className="min-w-0 rounded-2xl border border-teal-100 bg-gradient-to-b from-white to-teal-50/60 p-4 shadow-sm transition-shadow hover:shadow-md"
+          >
+            <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+              </svg>
+            </p>
+            <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">{card.title}</h2>
+            <p className="mt-1 text-sm leading-relaxed text-slate-600">{card.body}</p>
+          </article>
+        ))}
+      </section>
       {/* dot-2821: expectedUserCode để 3 component đối chiếu
           echo danh tính BFF với tài khoản đang hiển thị. */}
       <NoticeCenter expectedUserCode={operator.userCode ?? ''} />
