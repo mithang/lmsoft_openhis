@@ -21,7 +21,14 @@ với bộ ảnh dự phòng đã kiểm kê lại 32/32, bản chốt bốn res
 là dot-3117 và rà soát ZZFAKE chỉ đọc kèm cổng preflight là
 dot-3116; mười sáu tuyến, sáu chặng, lời thoại và ZZFAKE từng
 chặng không đổi, chi tiết đối chiếu nằm ở tài liệu rà soát
-dot-3119 cùng họ kịch bản.
+dot-3119 cùng họ kịch bản. Cập nhật rà soát dot-3126 trên cơ sở
+V2.2 `30791e4e1`: bản này vẫn là bản đọc chính thức tối
+30/12/2026, chốt sát giờ đi kèm nay là tài liệu GO/NO-GO dot-3124
+với bộ ảnh dự phòng đã kiểm kê lại 32/32, bản rà lại bốn residual
+là dot-3123 và rà soát ZZFAKE chỉ đọc kèm cổng preflight là
+dot-3125; mười sáu tuyến, sáu chặng, lời thoại và ZZFAKE từng
+chặng không đổi, chi tiết đối chiếu nằm ở tài liệu rà soát
+dot-3126 cùng họ kịch bản.
 
 Trạng thái trung thực phải nói đúng, không nâng khống: bảng rà
 soát đạt 461/461 mục; sổ pilot đạt 99 vòng PASS, 1 vòng PASS* còn
