@@ -83,6 +83,8 @@ export function AppOrgAuthClient() {
   const searchId = useId();
   const groupErrorId = useId();
   const seq = useRef(0);
+  // dot-3397: thử tải lại danh sách ứng dụng tại chỗ khi lỗi.
+  const [appsReloadSeq, setAppsReloadSeq] = useState(0);
 
   const loadOrgs = useCallback(async (id: string) => {
     const mySeq = ++seq.current;
@@ -121,7 +123,7 @@ export function AppOrgAuthClient() {
     return () => {
       alive = false;
     };
-  }, [loadOrgs]);
+  }, [loadOrgs, appsReloadSeq]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -180,15 +182,32 @@ export function AppOrgAuthClient() {
 
   if (error && !apps) {
     return (
-      <p data-testid="app-org-auth-error" role="alert" className="text-sm text-red-700">
-        {error}
-      </p>
+      <div data-testid="app-org-auth-error" role="alert" className="rounded-[var(--his-radius-md)] border border-red-200 bg-red-50 px-3 py-3 text-sm text-red-800">
+        <p>{error}</p>
+        <button
+          type="button"
+          data-testid="app-org-auth-retry"
+          onClick={() => {
+            setError(null);
+            setAppsReloadSeq((n) => n + 1);
+          }}
+          className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-red-700 bg-white px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(185_28_28/0.4)]"
+        >
+          Thử tải lại
+        </button>
+      </div>
     );
   }
-  if (!apps) return <p data-testid="app-org-auth-loading">Đang tải danh sách ứng dụng…</p>;
+  if (!apps)
+    return (
+      <p data-testid="app-org-auth-loading" role="status" aria-live="polite" className="text-sm font-medium text-[var(--his-ocean-text-muted)]">
+        <span aria-hidden="true" className="his-crud-spinner" />
+        Đang tải danh sách ứng dụng…
+      </p>
+    );
   if (apps.length === 0) {
     return (
-      <p data-testid="app-org-auth-empty" className="text-sm text-slate-600">
+      <p data-testid="app-org-auth-empty" role="status" className="rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-3 text-sm font-medium text-[var(--his-ocean-deep)]">
         Chưa có ứng dụng hệ thống nào để ủy quyền cơ sở. Tạo ứng dụng ở mục quản trị bên dưới trước.
       </p>
     );
@@ -197,7 +216,7 @@ export function AppOrgAuthClient() {
   return (
     <section aria-label="Ủy quyền cơ sở cho ứng dụng" data-testid="app-org-auth">
       <div className="flex flex-wrap items-end gap-2">
-        <label htmlFor={appSelectId} className="flex min-w-64 grow flex-col gap-1 text-sm font-medium text-slate-800">
+        <label htmlFor={appSelectId} className="flex w-full min-w-0 grow flex-col gap-1 text-sm font-semibold text-[var(--his-ocean-deep)] sm:w-auto sm:min-w-64">
           Ứng dụng
           <select
             id={appSelectId}
@@ -213,7 +232,7 @@ export function AppOrgAuthClient() {
               }
               switchApp(e.target.value);
             }}
-            className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)]"
+            className="min-h-[44px] w-full min-w-0 rounded-md border border-[var(--his-control-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.4)]"
           >
             {apps.map((a) => (
               <option key={a.id} value={a.id}>
@@ -223,7 +242,7 @@ export function AppOrgAuthClient() {
             ))}
           </select>
         </label>
-        <label htmlFor={searchId} className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
+        <label htmlFor={searchId} className="flex w-full min-w-0 grow flex-col gap-1 text-sm font-semibold text-[var(--his-ocean-deep)] sm:w-auto">
           Tìm cơ sở (tên / mã)
           <input
             id={searchId}
@@ -232,31 +251,32 @@ export function AppOrgAuthClient() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Ví dụ: bệnh viện"
-            className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)]"
+            className="min-h-[44px] w-full min-w-0 rounded-md border border-[var(--his-control-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.4)]"
           />
         </label>
       </div>
 
       {error ? (
-        <p data-testid="app-org-auth-error" role="alert" className="mt-3 text-sm text-red-700">
+        <p data-testid="app-org-auth-error" role="alert" className="mt-3 rounded-[var(--his-radius-md)] border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800">
           {error}
         </p>
       ) : null}
       {notice ? (
-        <p data-testid="app-org-auth-notice" role="status" className="mt-3 text-sm text-[var(--his-ocean-header)]">
+        <p data-testid="app-org-auth-notice" role="status" aria-live="polite" className="mt-3 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-medium text-[var(--his-ocean-header)]">
           {notice}
         </p>
       ) : null}
 
       {!orgs && !error ? (
-        <p data-testid="app-org-auth-orgs-loading" className="mt-3">
+        <p data-testid="app-org-auth-orgs-loading" role="status" aria-live="polite" className="mt-3 text-sm font-medium text-[var(--his-ocean-text-muted)]">
+          <span aria-hidden="true" className="his-crud-spinner" />
           Đang tải danh sách cơ sở…
         </p>
       ) : null}
 
       {orgs ? (
         <>
-          <p className="mt-3 text-sm text-slate-600" data-testid="app-org-auth-count">
+          <p role="status" aria-live="polite" className="mt-3 text-sm font-medium text-[var(--his-ocean-text-muted)]" data-testid="app-org-auth-count">
             Đã ủy quyền {checked.size} / {orgs.length} cơ sở
             {dirty ? (
               <span role="status" className="font-medium text-amber-800">
@@ -276,7 +296,7 @@ export function AppOrgAuthClient() {
             </p>
           ) : null}
           {orgs.length === 0 ? (
-            <p className="mt-2 text-sm text-slate-600">
+            <p role="status" className="mt-2 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-3 text-sm font-medium text-[var(--his-ocean-deep)]">
               Chưa có cơ sở nào đang hoạt động để ủy quyền.
             </p>
           ) : (
@@ -284,11 +304,11 @@ export function AppOrgAuthClient() {
               role="group"
               aria-label="Danh sách cơ sở ủy quyền"
               aria-describedby={groupError ? groupErrorId : undefined}
-              className="mt-2 max-h-96 divide-y divide-slate-100 overflow-y-auto rounded-md border border-slate-200"
+              className="his-crud-scroll mt-2 max-h-96 divide-y divide-[var(--his-ocean-border)] overflow-y-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white"
             >
               {filtered.map((org) => (
                 <li key={org.id}>
-                  <label className="flex min-h-[44px] cursor-pointer items-center gap-3 px-3 py-2 text-sm text-slate-900 hover:bg-slate-50">
+                  <label className="flex min-h-[44px] cursor-pointer items-center gap-3 px-3 py-2 text-sm text-[var(--his-ocean-text)] transition-colors hover:bg-[var(--his-ocean-tint)] has-[:focus-visible]:bg-[var(--his-ocean-tint-strong)]">
                     <input
                       type="checkbox"
                       data-testid={`app-org-auth-check-${org.id}`}
@@ -303,31 +323,31 @@ export function AppOrgAuthClient() {
                           return next;
                         });
                       }}
-                      className="h-5 w-5 shrink-0"
+                      className="h-5 w-5 shrink-0 accent-[var(--his-ocean-primary)]"
                     />
                     <span className="min-w-0">
                       {org.name}
                       {org.code ? (
-                        <span className="ml-2 font-mono text-[13px] text-slate-500">{org.code}</span>
+                        <span className="ml-2 break-all font-mono text-[13px] font-medium text-[var(--his-ocean-text-muted)]">{org.code}</span>
                       ) : null}
                     </span>
                   </label>
                 </li>
               ))}
               {filtered.length === 0 ? (
-                <li className="px-3 py-3 text-sm text-slate-600">
+                <li role="status" className="bg-[var(--his-ocean-tint)] px-3 py-4 text-center text-sm font-medium text-[var(--his-ocean-deep)]">
                   Không tìm thấy cơ sở nào khớp từ khóa.
                 </li>
               ) : null}
             </ul>
           )}
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-3 flex flex-wrap gap-2" aria-busy={busy || undefined}>
             <button
               type="button"
               data-testid="app-org-auth-save"
               disabled={busy || !dirty}
               onClick={save}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-[var(--his-ocean-primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--his-ocean-header)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-md bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-semibold text-white shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)] disabled:cursor-not-allowed disabled:bg-none disabled:bg-[var(--his-ocean-tint-strong)] disabled:text-[var(--his-ocean-text-muted)] disabled:shadow-none sm:flex-none"
             >
               Lưu ủy quyền
             </button>
@@ -336,7 +356,7 @@ export function AppOrgAuthClient() {
               data-testid="app-org-auth-all"
               disabled={busy}
               onClick={() => setConfirmAction('all')}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-md border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--his-ocean-header)] transition hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)] disabled:cursor-not-allowed disabled:border-[var(--his-ocean-border)] disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)] sm:flex-none"
             >
               Ủy quyền tất cả
             </button>
@@ -345,12 +365,12 @@ export function AppOrgAuthClient() {
               data-testid="app-org-auth-cancel-all"
               disabled={busy}
               onClick={() => setConfirmAction('cancel-all')}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-md border border-red-700 bg-white px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(185_28_28/0.4)] disabled:cursor-not-allowed disabled:border-red-200 disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)] sm:flex-none"
             >
               Hủy tất cả
             </button>
           </div>
-          <p className="mt-2 text-sm text-slate-600">
+          <p className="mt-2 text-sm text-[var(--his-ocean-text-muted)]">
             Bỏ tích hết rồi lưu không được hệ thống gốc chấp nhận — muốn thu hết quyền, dùng nút
             “Hủy tất cả”.
           </p>

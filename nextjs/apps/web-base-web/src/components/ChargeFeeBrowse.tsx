@@ -126,7 +126,7 @@ export function ChargeFeeBrowse() {
         </div>
       </form>
 
-      <div className="mt-4" data-testid="charge-category-result">
+      <div className="mt-4 min-w-0" data-testid="charge-category-result" aria-busy={loading || undefined}>
         {loading ? (
           <LoadingState label="Đang tải nhóm thu phí thật từ API gốc…" />
         ) : error ? (
@@ -137,7 +137,7 @@ export function ChargeFeeBrowse() {
           />
         ) : (
           <>
-            <p className="mb-2 text-sm text-[var(--his-ocean-text-muted)]" data-testid="charge-category-count">
+            <p role="status" aria-live="polite" className="mb-2 text-sm font-medium text-[var(--his-ocean-text-muted)]" data-testid="charge-category-count">
               {(categories?.length ?? 0) === 0
                 ? 'Không tìm thấy nhóm thu phí nào với điều kiện trên.'
                 : `Tìm thấy ${categories?.length} nhóm thu phí thật.`}
@@ -183,7 +183,7 @@ export function ChargeFeeBrowse() {
             />
             </div>
             {totalCatPages > 1 ? (
-              <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="charge-category-pagination">
+              <nav aria-label="Phân trang nhóm thu phí" className="mt-3 flex flex-wrap items-center gap-2" data-testid="charge-category-pagination">
                 <AppButton variant="secondary" disabled={catPage <= 1} onClick={() => setCatPage(catPage - 1)}>
                   Trang trước
                 </AppButton>
@@ -197,7 +197,7 @@ export function ChargeFeeBrowse() {
                 >
                   Trang sau
                 </AppButton>
-              </div>
+              </nav>
             ) : null}
           </>
         )}
