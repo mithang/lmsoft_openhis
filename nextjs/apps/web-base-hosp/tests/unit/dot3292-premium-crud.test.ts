@@ -67,7 +67,8 @@ describe('dot-3292 BaseCrudClient premium', () => {
     expect(crud).toContain('-add-btn`}\n            className={btnAddCls}');
     expect(crud).toContain('className={btnDangerCls} aria-label={`Xóa bản ghi');
     expect(crud).toContain('onClick={() => void deleteRow(row)}>Xóa</button>');
-    expect(count(crud, 'min-h-[44px]')).toBeGreaterThanOrEqual(10);
+    // dot-3328 nâng input/nút chính/thẻ chọn lên 48px: đếm cả hai mức >=44px.
+    expect(count(crud, 'min-h-[44px]') + count(crud, 'min-h-[48px]')).toBeGreaterThanOrEqual(10);
     expect(count(crud, 'h-11 w-11 shrink-0 cursor-pointer accent-teal-700')).toBe(8);
   });
 

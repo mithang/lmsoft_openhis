@@ -1508,14 +1508,19 @@ export function crudCountLabel(state: {
 // (emerald) / secondary (trắng, viền) / danger (đỏ); input
 // rounded-xl + focus ring 4px mờ, chữ 16px trên mobile tránh
 // trình duyệt tự phóng to khi chạm ô nhập. Vùng bấm >=44px giữ nguyên.
+// dot-3328 (PREMIUM form): ô nhập cao 48px, đệm rộng, bóng trong nhẹ,
+// viền hover teal, focus ring 4px rõ; nhãn semibold đậm hơn nền thẻ
+// trường (bh-field) để quét mắt nhanh dưới hero. Props/validate giữ nguyên.
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-base text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus-visible:border-teal-600 focus-visible:ring-4 focus-visible:ring-teal-600/20 disabled:bg-slate-50 disabled:text-slate-500 sm:text-sm';
+  'min-h-[48px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base font-normal text-slate-900 shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)] caret-teal-700 outline-none transition placeholder:font-normal placeholder:text-slate-400 hover:border-teal-400 focus-visible:border-teal-600 focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-teal-600/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 sm:text-sm';
+const labelCls =
+  'text-[13px] font-semibold leading-snug tracking-[0.01em] text-slate-800';
 const btnCls =
-  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-teal-600 to-teal-700 px-5 py-2 text-sm font-semibold text-white shadow-md shadow-teal-700/20 transition hover:from-teal-700 hover:to-teal-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-600/30 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-50 disabled:shadow-none';
+  'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-teal-600 to-teal-700 px-6 py-2.5 text-sm font-semibold tracking-[0.01em] text-white shadow-lg shadow-teal-700/25 transition hover:from-teal-700 hover:to-teal-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-600/30 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-50 disabled:shadow-none';
 const btnAddCls =
-  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-emerald-600 to-teal-700 px-5 py-2 text-sm font-semibold text-white shadow-md shadow-emerald-700/20 transition hover:from-emerald-700 hover:to-teal-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-600/30 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-50 disabled:shadow-none';
+  'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-emerald-600 to-teal-700 px-6 py-2.5 text-sm font-semibold tracking-[0.01em] text-white shadow-lg shadow-emerald-700/25 transition hover:from-emerald-700 hover:to-teal-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-600/30 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-50 disabled:shadow-none';
 const btnGhostCls =
-  'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 shadow-sm transition hover:border-teal-400 hover:bg-teal-50 hover:text-teal-900 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-600/25 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-50 disabled:shadow-none';
+  'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white/90 px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-teal-500 hover:bg-teal-50 hover:text-teal-900 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-600/25 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-50 disabled:shadow-none';
 const btnDangerCls =
   'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-1.5 text-sm font-medium text-red-700 shadow-sm transition hover:border-red-600 hover:bg-red-600 hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-600/25 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-50 disabled:shadow-none';
 // dot-3292 (premium redesign slice D): style tự chứa, scope duy nhất
@@ -1580,6 +1585,26 @@ const premiumCrudCss = `
 .bh-crud3292 input[aria-invalid="true"],.bh-crud3292 select[aria-invalid="true"],.bh-crud3292 textarea[aria-invalid="true"]{border-color:#dc2626!important;box-shadow:0 0 0 4px rgb(220 38 38/.16)}
 .bh-crud3292 .bh-field-error::before{content:"!";display:inline-flex;align-items:center;justify-content:center;width:1.1rem;height:1.1rem;flex:none;border-radius:999px;background:#dc2626;color:#fff;font-size:.75rem;font-weight:800}
 .bh-crud3292 button:disabled,.bh-crud3292 input:disabled,.bh-crud3292 select:disabled,.bh-crud3292 textarea:disabled{cursor:not-allowed}
+/* dot-3328 PREMIUM form: thẻ trường nhóm nhãn+ô nhập, focus-within
+   nổi viền teal, lỗi validate nổi thẻ đỏ; hàng nút cuối biểu mẫu
+   dính đáy panel, mobile 1 cột nút chạm >=48px toàn chiều ngang. */
+.bh-crud3292 .bh-field{background:linear-gradient(180deg,#fff,#f8fafc);border:1px solid #e2e8f0;border-radius:1rem;padding:.8rem .9rem;box-shadow:0 1px 2px rgb(15 23 42/.04);transition:border-color .15s ease,box-shadow .15s ease,background .15s ease}
+.bh-crud3292 .bh-field:hover{border-color:#cbd5e1}
+.bh-crud3292 .bh-field:focus-within{border-color:#14b8a6;background:#fff;box-shadow:0 0 0 4px rgb(20 184 166/.15),0 10px 24px -16px rgb(15 118 110/.45)}
+.bh-crud3292 .bh-field:has([aria-invalid="true"]){border-color:#fca5a5;background:linear-gradient(180deg,#fff,#fef2f2);box-shadow:0 0 0 4px rgb(220 38 38/.10)}
+.bh-crud3292 .bh-field-error{border-left:4px solid #dc2626!important;font-weight:600;box-shadow:0 6px 16px -10px rgb(185 28 28/.5)}
+.bh-crud3292 .bh-toolbar .bh-field{flex:1 1 12rem}
+.bh-crud3292 .bh-toolbar button{min-height:48px}
+.bh-crud3292 .bh-form-actions{position:sticky;bottom:0;z-index:3;background:linear-gradient(180deg,rgb(255 255 255/.88),#fff);backdrop-filter:blur(6px)}
+.bh-crud3292 .bh-form-actions button{min-height:48px}
+.bh-crud3292 .bh-field select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230f766e' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .9rem center;padding-right:2.6rem}
+.bh-crud3292 .bh-field textarea{min-height:6rem;resize:vertical;line-height:1.55}
+.bh-crud3292 .bh-field>input[type="checkbox"]{align-self:flex-start}
+.bh-crud3292 .bh-check-card:has(input:checked){border-color:#5eead4;background:#f0fdfa;box-shadow:inset 3px 0 0 var(--bh-teal)}
+.bh-crud3292 .bh-check-card:focus-within{border-color:#14b8a6;box-shadow:0 0 0 4px rgb(20 184 166/.15)}
+@media (max-width:640px){.bh-crud3292 .bh-field{padding:.75rem}.bh-crud3292 .bh-toolbar .bh-field{flex-basis:100%}.bh-crud3292 .bh-toolbar button{flex:1 1 100%}.bh-crud3292 .bh-form-actions{flex-direction:column-reverse}.bh-crud3292 .bh-form-actions button{width:100%}}
+@media (prefers-reduced-motion:reduce){.bh-crud3292 .bh-field{transition:none}}
+@media (forced-colors:active){.bh-crud3292 .bh-field,.bh-crud3292 .bh-check-card{border:1px solid CanvasText}.bh-crud3292 .bh-field:focus-within{outline:2px solid Highlight}}
 @media (max-width:640px){.bh-crud3292 .bh-toolbar{padding:.75rem}.bh-crud3292 .bh-table-wrap{max-height:65vh;border-radius:1rem;box-shadow:inset -14px 0 14px -14px rgb(8 47 73/.4),0 14px 30px -22px rgb(8 47 73/.4)}.bh-crud3292 .bh-table thead th{padding:.8rem .75rem}.bh-crud3292 .bh-table tbody td{padding:.7rem .75rem}.bh-crud3292 .bh-table td.bh-table-state{padding:2rem 1rem}}
 @media (prefers-reduced-motion:reduce){.bh-crud3292 .bh-table tbody tr{transition:none}.bh-crud3292 .bh-state-spinner,.bh-crud3292 .bh-state-skeleton span{animation:none}}
 @media (forced-colors:active){.bh-crud3292 .bh-table thead th,.bh-crud3292 .bh-badge,.bh-crud3292 .bh-state-icon{background:Canvas;color:CanvasText;box-shadow:none}.bh-crud3292 .bh-table tbody tr:hover,.bh-crud3292 .bh-table tbody tr:focus-within{background:Canvas;box-shadow:none}}
@@ -2911,7 +2936,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
       <div className="bh-toolbar mt-4 flex flex-wrap items-end gap-3">
         {!config.hideKeyword ? (
-          <label className="flex min-w-0 flex-1 basis-48 flex-col gap-1.5 text-sm font-medium text-slate-700">
+          <label className={`bh-field flex min-w-0 flex-1 basis-48 flex-col gap-2 ${labelCls}`}>
             Từ khóa
             <input
               className={inputCls}
@@ -2923,7 +2948,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           </label>
         ) : null}
         {(config.searchFields ?? []).map((f) => (
-          <label key={f.name} className="flex min-w-0 flex-1 basis-40 flex-col gap-1.5 text-sm font-medium text-slate-700">
+          <label key={f.name} className={`bh-field flex min-w-0 flex-1 basis-40 flex-col gap-2 ${labelCls}`}>
             {f.label}
             {f.type === 'select' ? (
               <select
@@ -3229,7 +3254,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             {empDepts.map((d) => {
               const code = fmt(d.yfbmCode ?? '');
               return (
-                <label key={code} className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 text-sm text-slate-700 transition hover:border-teal-300 hover:bg-teal-50/70">
+                <label key={code} className="bh-check-card flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 text-sm font-medium text-slate-700 transition hover:border-teal-300 hover:bg-teal-50/70">
                   <input
                     type="checkbox"
                     className="h-11 w-11 shrink-0 cursor-pointer accent-teal-700 p-2.5"
@@ -3246,7 +3271,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           <p className="mt-2 text-sm text-slate-600" aria-live="polite">
             Đã chọn {empSelected.length} khoa dược.
           </p>
-          <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+          <div className="bh-form-actions mt-5 flex flex-wrap gap-2.5 border-t border-slate-200 pt-4">
             <button type="button" className={btnCls} disabled={empLoading} onClick={() => void saveEmpowerment()}>
               Lưu ủy quyền
             </button>
@@ -3271,7 +3296,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             Lưới quyền ủy quyền thuốc hiện tại của nhân viên, chỉ đọc như lưới phía phải trang gốc. Muốn thay đổi, bấm Gán quyền.
           </p>
           <div className="bh-toolbar mt-4 flex flex-wrap items-end gap-3">
-            <label className="flex min-w-0 flex-1 basis-48 flex-col gap-1.5 text-sm font-medium text-slate-700">
+            <label className={`bh-field flex min-w-0 flex-1 basis-48 flex-col gap-2 ${labelCls}`}>
               Mã quyền / Tên quyền
               <input
                 className={inputCls}
@@ -3418,7 +3443,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               showPage: false,
             })}
           </p>
-          <label className="mt-3 flex min-w-0 flex-col gap-1.5 text-sm font-medium text-slate-700">
+          <label className={`bh-field mt-3 flex min-w-0 flex-col gap-2 ${labelCls}`}>
             Cách dùng
             <input
               className={inputCls}
@@ -3441,7 +3466,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             return (
               <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {visible.map((o) => (
-                  <label key={o.id} className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 text-sm text-slate-700 transition hover:border-teal-300 hover:bg-teal-50/70">
+                  <label key={o.id} className="bh-check-card flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 text-sm font-medium text-slate-700 transition hover:border-teal-300 hover:bg-teal-50/70">
                     <input
                       type="checkbox"
                       className="h-11 w-11 shrink-0 cursor-pointer accent-teal-700 p-2.5"
@@ -3464,7 +3489,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           <p className="mt-2 text-sm text-slate-600" aria-live="polite">
             Đã chọn {dosageSelected.length} cách dùng.
           </p>
-          <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+          <div className="bh-form-actions mt-5 flex flex-wrap gap-2.5 border-t border-slate-200 pt-4">
             <button type="button" className={btnCls} disabled={dosageLoading || !dosageLoaded} onClick={() => void saveDosageTree()}>
               Lưu cách dùng liên quan
             </button>
@@ -3499,7 +3524,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               showPage: false,
             })}
           </p>
-          <label className="mt-3 flex min-w-0 flex-col gap-1.5 text-sm font-medium text-slate-700">
+          <label className={`bh-field mt-3 flex min-w-0 flex-col gap-2 ${labelCls}`}>
             Tên quyền
             <input
               className={inputCls}
@@ -3518,7 +3543,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             return (
               <fieldset key={g.id || g.text} className="mt-3">
                 <legend className="text-sm font-semibold text-slate-800">
-                  <label className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 transition hover:border-teal-300 hover:bg-teal-50/70">
+                  <label className="bh-check-card flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 font-medium transition hover:border-teal-300 hover:bg-teal-50/70">
                     <input
                       type="checkbox"
                       className="h-11 w-11 shrink-0 cursor-pointer accent-teal-700 p-2.5"
@@ -3545,7 +3570,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 ) : (
                   <div className="mt-1 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     {leaves.map((l) => (
-                      <label key={l.id} className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 text-sm text-slate-700 transition hover:border-teal-300 hover:bg-teal-50/70">
+                      <label key={l.id} className="bh-check-card flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 text-sm font-medium text-slate-700 transition hover:border-teal-300 hover:bg-teal-50/70">
                         <input
                           type="checkbox"
                           className="h-11 w-11 shrink-0 cursor-pointer accent-teal-700 p-2.5"
@@ -3583,7 +3608,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           <p className="mt-2 text-sm text-slate-600" aria-live="polite">
             Đã chọn {authSelected.length} quyền.
           </p>
-          <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+          <div className="bh-form-actions mt-5 flex flex-wrap gap-2.5 border-t border-slate-200 pt-4">
             <button type="button" className={btnCls} disabled={authLoading || !authLoaded} onClick={() => void saveAuthorityAssignment()}>
               Lưu gán quyền
             </button>
@@ -3609,7 +3634,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               Chế độ chỉ-đọc — bấm “Sửa” để mở biểu mẫu sửa riêng của bản ghi này.
             </p>
           ) : null}
-          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="bh-form-grid mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4">
             {(formMode === 'details'
               ? detailsFieldsOf(config.fields, config.detailsFields, config.detailsExtraFields)
               : formFields(config.fields))
@@ -3622,7 +3647,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               // gốc; showWhen chi ap dung Form thêm/sửa.
               .filter((f) => formMode === 'details' || fieldVisibleInForm(f, form))
               .map((f) => (
-              <label key={f.name} className="flex min-w-0 flex-col gap-1.5 text-sm font-medium text-slate-700">
+              <label key={f.name} className={`bh-field flex min-w-0 flex-col gap-2 ${labelCls}`}>
                 {formMode === 'details'
                   ? (config.detailsLabels?.[f.name] ?? f.label)
                   : f.label}
@@ -3834,8 +3859,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             />
           ) : null}
           {config.staffDutyList && formMode !== 'details' ? (
-            <fieldset className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/50 p-4">
-              <legend className="px-1 text-sm font-semibold text-slate-800">Vị trí liên quan</legend>
+            <fieldset className="mt-5 rounded-2xl border border-slate-200 bg-gradient-to-b from-white to-slate-50/70 p-4 shadow-sm sm:p-5">
+              <legend className="rounded-full border border-teal-100 bg-teal-50 px-3 py-1 text-sm font-bold text-teal-900">Vị trí liên quan</legend>
               <p className="mt-1 text-sm text-slate-600" data-testid="base-crud-duty-count">
                 {pagedCountStateLabel({
                   loading: !dutyLoaded && !dutyError,
@@ -3856,7 +3881,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               ) : (
                 <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   {dutyOptions.map((d) => (
-                    <label key={d.id} className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 text-sm text-slate-700 transition hover:border-teal-300 hover:bg-teal-50/70">
+                    <label key={d.id} className="bh-check-card flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 text-sm font-medium text-slate-700 transition hover:border-teal-300 hover:bg-teal-50/70">
                       <input
                         type="checkbox"
                         className="h-11 w-11 shrink-0 cursor-pointer accent-teal-700 p-2.5"
@@ -3876,7 +3901,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               )}
             </fieldset>
           ) : null}
-          <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+          <div className="bh-form-actions mt-5 flex flex-wrap gap-2.5 border-t border-slate-200 pt-4">
             {formMode === 'details' ? (
               <button
                 type="button"
