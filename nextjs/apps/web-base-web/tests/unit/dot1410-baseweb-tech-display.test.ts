@@ -97,7 +97,10 @@ describe('dot-1410 khong hien GUID/nhan tho', () => {
     const src = readApp('src/components/BaseCrudClient.tsx');
     expect(src).not.toContain('Xóa bản ghi ${id}');
     expect(src).not.toContain('Sửa bản ghi ${editingId}');
-    expect(src).toContain("window.confirm('Xóa bản ghi này?");
+    // dot-3417: xác nhận xóa qua OceanConfirmDialog (dot-3365), không window.confirm.
+    expect(src).not.toContain('window.confirm');
+    expect(src).toContain("message: 'Xóa bản ghi này? Thao tác này ghi thật vào hệ thống.',");
+    expect(src).toContain("setPendingConfirm({ kind: 'delete', row });");
     expect(src).toContain("editingId ? 'Sửa bản ghi' : 'Thêm mới'");
     expect(src).toContain('creator|modifier');
     // Payload xoa/sua van gui id that

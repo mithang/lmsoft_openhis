@@ -58,15 +58,17 @@ describe('dot-3368 hero + thẻ premium ocean dùng chung', () => {
 describe('dot-3368 bảng/nút/ô nhập dữ liệu cơ bản', () => {
   it('CatalogClient: bảng his-crud-table cuộn trong khung, tìm kiếm ≥44px focus ocean', () => {
     expect(client).toContain('className="his-crud-table min-w-0 max-w-full"');
-    expect(client).toContain('min-h-[44px] w-full min-w-0 rounded-lg border border-[#A9C6D8]');
-    expect(client).toContain('focus:border-[#0A5C8C] focus:ring-2 focus:ring-[#1283C3]/40');
+    // dot-3417: viền/focus dùng token ocean thay hex cứng.
+    expect(client).toContain('min-h-[44px] w-full min-w-0 rounded-lg border border-[var(--his-control-border)]');
+    expect(client).toContain('focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.4)]');
     expect(client).toContain('bg-[var(--his-ocean-bg)]');
   });
 
   it('nút chọn/phân trang ≥44px cả hai chiều, focus-visible ring ocean, disabled rõ', () => {
     expect(client).toContain('min-h-[44px] min-w-[44px]');
     expect(client).toContain('focus-visible:ring-[rgb(18_131_195/0.55)]');
-    expect(client).toContain('disabled:cursor-not-allowed disabled:opacity-40');
+    // dot-3417: disabled nay đổi viền/nền/chữ token thay opacity.
+    expect(client).toContain('disabled:cursor-not-allowed disabled:border-[var(--his-ocean-border)] disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)]');
     expect(client).toContain('Trang trước');
     expect(client).toContain('Trang sau');
   });
@@ -80,7 +82,7 @@ describe('dot-3368 bảng/nút/ô nhập dữ liệu cơ bản', () => {
   });
 
   it('liên hệ cách dùng + bác sĩ theo chức vụ: select/chip/bảng ocean, ≥44px', () => {
-    expect(link).toContain('focus:border-[#0A5C8C]');
+    expect(link).toContain('focus:border-[var(--his-ocean-primary)]');
     expect(link).toContain('inline-flex min-h-[44px] items-center rounded-full');
     expect(duty).toContain('className="his-crud-table mt-3 min-w-0 max-w-full"');
     expect(duty).toContain('text-[var(--his-ocean-deep)]');

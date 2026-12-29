@@ -61,7 +61,8 @@ describe('dot-1745 zycls/mzcls/bzs số nguyên dương như submitForm gốc', 
       "if (!isPositiveInteger((form[f.name] ?? '').trim())) {",
     );
     expect(client).toContain("setForm({ ...form, [f.name]: '' });");
-    expect(client).toContain('setError(f.positiveInteger);');
+    // dot-3417: dot-3351 failField(f.name, ...) thay setError trực tiếp.
+    expect(client).toContain('failField(f.name, f.positiveInteger);');
     expect(client).toContain('f.positiveInteger ? 1');
     // Kiểm positiveInteger đứng trước vòng validate required/entity.
     expect(client.indexOf('isPositiveInteger((form[f.name]')).toBeLessThan(

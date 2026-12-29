@@ -94,7 +94,7 @@ describe('dot-1886 fix-forward dot1366 + số nguyên step 1', () => {
     expect(client).toContain(
       "if (f.type === 'number' && v !== '' && f.step === '1' && !Number.isInteger(Number(v))) {",
     );
-    expect(client).toContain('setError(`Trường ${f.label} phải là số nguyên`);');
+    expect(client).toContain('failField(f.name, `Trường ${f.label} phải là số nguyên`);');
     // Đứng sau validate finite/không âm và trước khi ghi entity.
     expect(client.indexOf('phải là số nguyên')).toBeGreaterThan(
       client.indexOf('phải là số không âm'),

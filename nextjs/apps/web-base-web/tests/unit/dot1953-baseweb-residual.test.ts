@@ -126,7 +126,8 @@ describe('dot-1953 khóa ghi chéo + đóng editor cũ + identity đệm trắng
     expect(client).toContain('if (!config.deleteAction || actionBusyRef.current) return;');
     expect(client).toContain("if (!checkPanel || checkState !== 'ready' || checkSavingRef.current) return;");
     // Disabled chéo.
-    expect(client.split('disabled={writeBusy}').length - 1).toBe(4);
+    // dot-3417: 5 chỗ — thêm nút Thêm mới ở trạng thái rỗng (dot-3351).
+    expect(client.split('disabled={writeBusy}').length - 1).toBe(5);
     expect(client).toContain('disabled={writeBusy || rowAllowEdit(config.fields, row) === false}');
     expect(client).toContain('disabled={saving || editLoading || actionBusy || checkSaving}');
     expect(client).toContain("disabled={checkState !== 'ready' || checkSaving || saving || actionBusy}");

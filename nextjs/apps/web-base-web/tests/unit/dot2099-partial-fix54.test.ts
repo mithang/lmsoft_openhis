@@ -20,10 +20,18 @@ describe('dot-2099 base-web checkstate + visit-num guard', () => {
       ['E', true], ['F', true], ['G', true], ['H', false],
     ]);
   });
-  it('visit num chuỗi hex/khoa học -> 0, nguyên thập phân/số JSON giữ', () => {
+  it('visit num chuỗi hex/khoa học/chuỗi số -> lỗi rõ (dot-3366 fail-closed), số nguyên/null giữ', () => {
+    // dot-3417: dot-3366 thay luật nén thành 0 của dot-2099 — num gốc
+    // int|null, lệch spec ném lỗi tiếng Việt thay vì số khám giả.
+    for (const bad of ['0x10', '1e2', '12', ' 3 ']) {
+      expect(
+        () => normalizeVisitNum({ OutpatientList: [{ num: bad }], InpatientList: [] }),
+        bad,
+      ).toThrowError('Dữ liệu số lượng khám trả về không đúng định dạng');
+    }
     const d = normalizeVisitNum({
-      OutpatientList: [{ num: '0x10' }, { num: '1e2' }, { num: '12' }, { num: 7 }],
-      InpatientList: [{ num: ' 3 ' }],
+      OutpatientList: [{ num: 0 }, { num: null }, { num: 12 }, { num: 7 }],
+      InpatientList: [{ num: 3 }],
     });
     expect(d.months.slice(0, 4).map((m) => m.outpatient)).toEqual([0, 0, 12, 7]);
     expect(d.inpatientTotal).toBe(3);

@@ -162,7 +162,7 @@ describe('dot-1914 chặn mất chính xác decimal qua Number(v) cho 15 field d
       "if (f.type === 'number' && v !== '' && (f.step !== '1' || f.positiveInteger) && isDecimalPrecisionLost(v)) {",
     );
     expect(client).toContain(
-      'setError(`Trường ${f.label} có quá nhiều chữ số thập phân, hệ thống không giữ đúng giá trị đã nhập`);',
+      'failField(f.name, `Trường ${f.label} có quá nhiều chữ số thập phân, hệ thống không giữ đúng giá trị đã nhập`);',
     );
     expect(client.indexOf('có quá nhiều chữ số thập phân')).toBeGreaterThan(
       client.indexOf('vượt giới hạn số thập phân'),

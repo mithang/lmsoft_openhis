@@ -78,9 +78,9 @@ describe('dot-1655 FE wire 2 trang co-so + chan-doan', () => {
   it('co-so + co-so/chi-tiet: 3 field text tùy chọn đúng thứ tự form gốc', () => {
     for (const p of ['src/app/co-so/page.tsx', 'src/app/co-so/chi-tiet/page.tsx']) {
       const page = read(p);
-      expect(page, p).toContain("{ name: 'gjjgdm', label: 'Mã quốc gia' }");
-      expect(page, p).toContain("{ name: 'ybxzqhCode', label: 'Mã phân vùng hành chính BHYT' }");
-      expect(page, p).toContain("{ name: 'ybxzqhName', label: 'Tên phân vùng hành chính BHYT' }");
+      expect(page, p).toContain("{ name: 'gjjgdm', label: 'Mã quốc gia', placeholder: 'Vui lòng nhập mã quốc gia' }");
+      expect(page, p).toContain("{ name: 'ybxzqhCode', label: 'Mã phân vùng hành chính BHYT', placeholder: 'Vui lòng nhập mã phân vùng' }");
+      expect(page, p).toContain("{ name: 'ybxzqhName', label: 'Tên phân vùng hành chính BHYT', placeholder: 'Vui lòng nhập tên phân vùng' }");
       const order = ['Code', 'gjjgdm', 'CategoryCode', 'ybxzqhCode', 'ybxzqhName', 'TelePhone'].map(
         (f) => page.indexOf(`name: '${f}'`),
       );

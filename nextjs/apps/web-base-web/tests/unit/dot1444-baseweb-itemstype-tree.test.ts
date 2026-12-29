@@ -114,8 +114,9 @@ describe('dot-1444 BaseWeb cây chọn loại từ điển ItemsData', () => {
     expect(client).toContain('useState(!config.itemsTypeFilter)');
     // Thêm mới lấy loại đang chọn; submit chặn ItemId trống/lạ
     expect(client).toContain('if (config.itemsTypeFilter) init.ItemId = selectedTypeId;');
-    expect(client).toContain("setError('Vui lòng chọn loại từ điển');");
-    expect(client).toContain("setError('Vui lòng chọn loại từ điển trong danh sách');");
+    // dot-3417: dot-3351 báo lỗi tại trường qua failField (vẫn setError bên trong).
+    expect(client).toContain("failField('ItemId', 'Vui lòng chọn loại từ điển');");
+    expect(client).toContain("failField('ItemId', 'Vui lòng chọn loại từ điển trong danh sách');");
     expect(client).toContain('isKnownItemsType(treeOptions, itemId)');
     // Lỗi tải cây: thông báo tiếng Việt + tải lại, không nhập tay
     expect(client).toContain('Không tải được cây loại từ điển. Vui lòng thử tải lại');

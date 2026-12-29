@@ -70,8 +70,10 @@ describe('dot-3355 ClientsData/GetClientsDataJson', () => {
     expect(panel).toContain('Dữ liệu khởi tạo phía máy khách');
     expect(panel).toContain('Cơ sở cấp cao nhất');
     expect(panel).toContain('Từ điển dùng chung');
-    expect(panel).toContain('#073B5C');
-    expect(panel).toContain('#0A4D73');
+    // dot-3417: dot-3412 thay hex cứng bằng token ocean.
+    expect(panel).toContain('bg-[var(--his-ocean-deep)]');
+    expect(panel).toContain('border-[var(--his-ocean-border)]');
+    expect(panel).not.toContain('#073B5C');
     expect(panel).toContain('bg-white');
   });
 

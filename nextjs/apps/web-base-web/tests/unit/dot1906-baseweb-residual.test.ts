@@ -133,7 +133,7 @@ describe('dot-1906 trần decimal.MaxValue cho 15 field decimal gốc', () => {
       `export const DECIMAL_MAX_NUMBER = Number('${DECIMAL_MAX}');`,
     );
     expect(client).toContain(
-      `setError(\`Trường \${f.label} vượt giới hạn số thập phân (tối đa ${DECIMAL_MAX})\`);`,
+      `failField(f.name, \`Trường \${f.label} vượt giới hạn số thập phân (tối đa ${DECIMAL_MAX})\`);`,
     );
     expect(client).toContain(
       'min={f.type === \'number\' ? (f.positiveInteger ? 1 : f.allowNegative ? -DECIMAL_MAX_NUMBER : 0) : undefined}',

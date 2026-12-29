@@ -39,7 +39,7 @@ describe('dot-455 email format validation', () => {
   });
 
   it('các form có Email khai type email, không bắt buộc', () => {
-    expect(read('src/app/co-so/page.tsx')).toContain("{ name: 'Email', label: 'Email', type: 'email' }");
-    expect(read('src/app/co-so/chi-tiet/page.tsx')).toContain("{ name: 'Email', label: 'Email', type: 'email' }");
+    expect(read('src/app/co-so/page.tsx')).toContain("{ name: 'Email', label: 'Email', type: 'email', placeholder: 'Vui lòng nhập địa chỉ email' }");
+    expect(read('src/app/co-so/chi-tiet/page.tsx')).toContain("{ name: 'Email', label: 'Email', type: 'email', placeholder: 'Vui lòng nhập địa chỉ email' }");
   });
 });

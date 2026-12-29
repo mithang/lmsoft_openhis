@@ -18,6 +18,31 @@ const shell = read('src/components/Shell.tsx');
 const home = read('src/app/page.tsx');
 const login = read('src/app/login/page.tsx');
 const css = read('src/app/globals.css');
+// dot-3417: globals.css nay có nhiều khối @media print/forced-colors
+// xếp chồng theo vòng; trích mọi khối cân bằng ngoặc thay vì slice từ
+// khối cuối (khối cuối là lớp dot-3410, không chứa rule của vòng này).
+function mediaBlocks(source: string, query: string): string {
+  const blocks: string[] = [];
+  let from = 0;
+  for (;;) {
+    const start = source.indexOf(query, from);
+    if (start < 0) break;
+    const open = source.indexOf('{', start);
+    let depth = 0;
+    let end = open;
+    for (; end < source.length; end += 1) {
+      if (source[end] === '{') depth += 1;
+      else if (source[end] === '}') {
+        depth -= 1;
+        if (depth === 0) break;
+      }
+    }
+    blocks.push(source.slice(start, end + 1));
+    from = end + 1;
+  }
+  return blocks.join('\n');
+}
+
 const scope = `${shell}\n${home}\n${login}`;
 
 describe('dot-3379 premium ocean Shell/trang chủ/đăng nhập vòng 6', () => {
@@ -29,8 +54,8 @@ describe('dot-3379 premium ocean Shell/trang chủ/đăng nhập vòng 6', () =>
     expect(css).toMatch(/\.his-bottom-nav \{[^}]*padding-bottom: env\(safe-area-inset-bottom\)/);
     expect(css).toMatch(/\.his-main \{[^}]*padding-bottom: calc\(6rem \+ env\(safe-area-inset-bottom\)\)/);
     expect(css).toMatch(/@media \(min-width: 1024px\) \{\s*\.his-main \{\s*padding-bottom: 2rem/);
-    expect(css.slice(css.lastIndexOf('@media print'))).toContain('.his-bottom-nav');
-    expect(css.slice(css.lastIndexOf('@media print'))).toContain('.his-topbar');
+    expect(mediaBlocks(css, '@media print')).toContain('.his-bottom-nav');
+    expect(mediaBlocks(css, '@media print')).toContain('.his-topbar');
   });
 
   it('khôi phục khung đăng nhập .his-login-* và giữ nguyên biểu mẫu thật', () => {
@@ -84,7 +109,7 @@ describe('dot-3379 premium ocean Shell/trang chủ/đăng nhập vòng 6', () =>
     expect(css).toContain('.his-status-dot--warn');
     expect(scope.match(/his-status-dot/g)?.length).toBeGreaterThanOrEqual(6);
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^}]*\.his-kpi-card/);
-    expect(css.slice(css.lastIndexOf('@media (forced-colors: active)'))).toContain('.his-sidebar');
+    expect(mediaBlocks(css, '@media (forced-colors: active)')).toContain('.his-sidebar');
   });
 
   it('tiếng Việt có dấu ở mốc giao diện mới', () => {

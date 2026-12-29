@@ -82,9 +82,11 @@ describe('dot-3390 trang chủ + biểu đồ premium ocean', () => {
   it('biểu đồ: hai đường ocean phân biệt bằng nét đứt, khung trắng/xanh nhạt cuộn trong khung', () => {
     expect(chart).toContain('stroke="#0A5C8C" strokeWidth="2.5"');
     expect(chart).toContain('stroke="#1283C3" strokeWidth="2.5" strokeDasharray="6 3"');
-    expect(chart).toContain('overflow-x-auto rounded-xl border border-[#D7E6EF] bg-[#F4F9FC] p-2');
-    expect(chart).toContain('bg-[#0A5C8C]');
-    expect(chart).toContain('bg-[#1283C3]');
+    // dot-3417: khung/chú giải dùng token ocean, vùng cuộn focus được.
+    expect(chart).toContain('overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-2');
+    expect(chart).toContain('role="region" aria-label="Biểu đồ số lượng người khám 12 tháng" tabIndex={0}');
+    expect(chart).toContain('rounded bg-[var(--his-ocean-primary)]');
+    expect(chart).toContain('rounded bg-[var(--his-ocean-accent)]');
     expect(chart).not.toContain('#d97706');
     expect(chart).not.toContain('amber-600');
   });

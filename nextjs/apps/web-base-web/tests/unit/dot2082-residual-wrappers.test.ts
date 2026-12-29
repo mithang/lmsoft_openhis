@@ -19,8 +19,11 @@ describe('dot-2082 web-base-web wrapper output-type', () => {
     expect(src('src/lib/base-api.ts')).toContain(
       'parseBaseEnvelope<T>(json: unknown, dataSchema: z.ZodType<T, z.ZodTypeDef, unknown>)',
     );
+    // dot-3417: dot-3382 body là factory để nonce identitySig dựng mới mỗi attempt.
+    expect(src('src/lib/base-api.ts')).toContain('async function postBase<T>(');
+    expect(src('src/lib/base-api.ts')).toContain('body: unknown | (() => unknown),');
     expect(src('src/lib/base-api.ts')).toContain(
-      'postBase<T>(path: string, body: unknown, dataSchema: z.ZodType<T, z.ZodTypeDef, unknown>)',
+      'dataSchema: z.ZodType<T, z.ZodTypeDef, unknown>,',
     );
   });
 });
