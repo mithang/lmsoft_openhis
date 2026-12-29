@@ -291,10 +291,12 @@ describe('dot3078 demo 6 chặng + trang chính: dấu, CJK, ZZFAKE', () => {
       join(appRoot, 'src/app/gioi-thieu/page.tsx'),
       'utf8',
     );
-    expect(about).toContain('data-testid="gioi-thieu-zzfake-note"');
-    expect(about).toContain('là dữ liệu giả dùng để trình diễn và kiểm thử');
-    expect(about).toContain('không phải dữ liệu thật của bệnh viện');
-    expect(about).toContain('Dữ liệu thật chỉ nhập khi triển khai tại bệnh viện');
+    // dot-3094: dot-3079 viết lại trang giới thiệu, ghi chú ZZFAKE
+    // còn nguyên ý với wording mới (không còn testid cũ).
+    expect(about).toContain('là dữ liệu giả có đánh dấu');
+    expect(about).toContain('để trình diễn và kiểm thử, không phải dữ liệu thật của bệnh viện');
+    expect(about).toContain('toàn bộ ZZFAKE được dọn sạch đếm về không trước khi triển khai thật');
+    expect(about).toContain('dữ liệu thật chỉ nhập khi triển khai tại bệnh viện');
   });
 
   it('kịch bản demo 6 chặng giữ đủ chặng và mục ZZFAKE từng chặng', () => {
