@@ -15,9 +15,9 @@ interface DetailResponse {
 
 function Field({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-col gap-0.5 border-b border-slate-100 py-2 last:border-0 sm:flex-row sm:gap-4">
-      <dt className="w-48 shrink-0 text-sm font-medium text-slate-600">{label}</dt>
-      <dd className="min-w-0 break-all text-sm text-slate-900">{value}</dd>
+    <div className="his-detail-item flex min-w-0 flex-col gap-1 rounded-2xl border border-slate-200 bg-gradient-to-b from-white to-teal-50/50 p-3.5 shadow-sm ring-1 ring-slate-200/50">
+      <dt className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">{label}</dt>
+      <dd className="min-w-0 break-all text-sm font-semibold leading-relaxed text-slate-900">{value}</dd>
     </div>
   );
 }
@@ -117,7 +117,7 @@ export function UserDetailClient({ account }: { account: string }) {
       <div data-testid="nguoi-dung-detail-error">
         <ErrorState title="Không tải được hồ sơ người dùng" description={loadError} />
         <p className="mt-4">
-          <Link prefetch={false} href="/to-chuc/nguoi-dung" className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-100">
+          <Link prefetch={false} href="/to-chuc/nguoi-dung" className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-xl bg-white shadow-sm hover:border-teal-600 hover:text-teal-900 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2">
             ← Quay lại danh sách người dùng
           </Link>
         </p>
@@ -134,7 +134,7 @@ export function UserDetailClient({ account }: { account: string }) {
 
   return (
     <div data-testid="nguoi-dung-detail">
-      <dl className="rounded-md border border-slate-200 bg-white px-4 py-2">
+      <dl className="his-detail-card grid gap-3 rounded-3xl border border-slate-200 bg-gradient-to-b from-white to-slate-50 p-4 shadow-md ring-1 ring-slate-200/60 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">
         <Field label="Tài khoản" value={text(row.account)} />
         <Field label="Tên nhân viên" value={text(row.name)} />
         <Field label="Mã nhân viên" value={text(row.gh)} />
@@ -156,11 +156,11 @@ export function UserDetailClient({ account }: { account: string }) {
         />
       </dl>
 
-      <section className="mt-6" aria-labelledby="roles-heading">
-        <h2 id="roles-heading" className="text-lg font-semibold text-slate-900">
+      <section className="his-detail-card mt-6 rounded-3xl border border-slate-200 bg-gradient-to-b from-white to-slate-50 p-4 shadow-md ring-1 ring-slate-200/60 sm:p-5" aria-labelledby="roles-heading">
+        <h2 id="roles-heading" className="text-lg font-semibold text-slate-900 text-xl font-extrabold tracking-tight">
           Vai trò đang giữ
         </h2>
-        <div className="mt-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700" data-testid="nguoi-dung-roles">
+        <div className="mt-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 shadow-inner" data-testid="nguoi-dung-roles">
           {rolesError ? (
             <span>Chưa tải được vai trò: {rolesError}</span>
           ) : roles === null ? (
@@ -170,7 +170,7 @@ export function UserDetailClient({ account }: { account: string }) {
           ) : (
             <ul className="flex flex-wrap gap-2">
               {roles.map((r) => (
-                <li key={r.id} className="rounded-full border border-teal-200 bg-teal-50 px-3 py-1 font-medium text-teal-900">
+                <li key={r.id} className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-teal-200 bg-gradient-to-br from-teal-50 to-cyan-50 px-3.5 py-1 font-semibold text-teal-900 shadow-sm ring-1 ring-teal-100"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-teal-600" />
                   {r.name}
                   {r.code ? <span className="ml-1 font-normal text-teal-700">({r.code})</span> : null}
                 </li>
@@ -180,11 +180,11 @@ export function UserDetailClient({ account }: { account: string }) {
         </div>
       </section>
 
-      <section className="mt-6" aria-labelledby="sessions-heading">
-        <h2 id="sessions-heading" className="text-lg font-semibold text-slate-900">
+      <section className="his-detail-card mt-6 rounded-3xl border border-slate-200 bg-gradient-to-b from-white to-slate-50 p-4 shadow-md ring-1 ring-slate-200/60 sm:p-5" aria-labelledby="sessions-heading">
+        <h2 id="sessions-heading" className="text-lg font-semibold text-slate-900 text-xl font-extrabold tracking-tight">
           Phiên đang mở
         </h2>
-        <p className="mt-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700" data-testid="nguoi-dung-sessions">
+        <p className="mt-3 rounded-2xl border border-amber-200 border-l-4 border-l-amber-500 bg-gradient-to-b from-amber-50 to-white px-4 py-3 text-sm font-medium text-amber-950 shadow-sm" data-testid="nguoi-dung-sessions">
           Không có điểm cuối nào trả thông tin phiên đăng nhập.
         </p>
       </section>
@@ -195,7 +195,7 @@ export function UserDetailClient({ account }: { account: string }) {
       <p className="mt-4">
         <Link prefetch={false}
           href="/to-chuc/nguoi-dung"
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-100"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-xl bg-white shadow-sm hover:border-teal-600 hover:text-teal-900 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
         >
           ← Quay lại danh sách người dùng
         </Link>

@@ -485,7 +485,7 @@ export function ApplicationOrganizeAuth() {
 
   return (
     <section aria-labelledby="auth-org-heading" className="mt-6">
-      <h2 id="auth-org-heading" className="text-lg font-semibold text-slate-900">Ủy quyền cơ sở</h2>
+      <h2 id="auth-org-heading" className="text-lg font-semibold text-slate-900 text-xl font-extrabold tracking-tight">Ủy quyền cơ sở</h2>
       <p className="mt-1 text-sm text-slate-600">
         Chọn ứng dụng rồi tích các cơ sở được ủy quyền, như chức năng gốc. Lưu sẽ ghi danh sách đã
         tích cho ứng dụng đó.
@@ -503,7 +503,7 @@ export function ApplicationOrganizeAuth() {
         aria-controls={orgPanelReady ? 'auth-org-list' : undefined}
         onChange={(e) => { setAppId(e.target.value); setNotice(''); setAppError(false); setOrgError(false); setOrgBlockedError(false); }}
         disabled={loadingApps || saving}
-        className="mt-1 min-h-[44px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
+        className="mt-1 min-h-[44px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm rounded-xl bg-slate-50/70 shadow-inner focus:border-teal-700 focus:bg-white focus:ring-2 focus:ring-teal-600/40 text-slate-900"
       >
         <option value="">==Vui lòng chọn==</option>
         {apps.map((a) => (
@@ -531,7 +531,7 @@ export function ApplicationOrganizeAuth() {
           đầu) — lỗi tải suy từ total null chưa từng tải được để
           lỗi lưu không lật nhãn, tải lại loading thắng total cũ,
           rỗng thật Tổng 0; amber cắt trang trên giữ nguyên. */}
-      <p className="mt-3 text-sm text-slate-600" data-testid="auth-apps-count">
+      <p className="his-table-count mt-3 text-sm text-slate-600" data-testid="auth-apps-count">
         {pagedCountStateLabel({
           loading: loadingApps,
           error: !loadingApps && appsTotal === null ? 'Không tải được danh sách ứng dụng' : '',
@@ -543,12 +543,12 @@ export function ApplicationOrganizeAuth() {
         })}
       </p>
       {error ? (
-        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 rounded-2xl border-l-4 border-l-red-600 bg-gradient-to-b from-red-50 to-white shadow-sm text-sm text-red-800">
           {error}
         </div>
       ) : null}
       {notice ? (
-        <div role="status" className="mt-3 rounded-md border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900">
+        <div role="status" className="mt-3 rounded-md border border-teal-200 bg-teal-50 p-3 rounded-2xl border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white shadow-sm text-sm text-teal-900">
           {notice}
         </div>
       ) : null}
@@ -558,7 +558,7 @@ export function ApplicationOrganizeAuth() {
           loadedAppId còn lệch và chưa có lỗi) / lỗi tải cơ sở
           (loadedAppId lệch kèm error) chưa xác định thắng danh
           sách cũ, rỗng thật Tổng 0 cạnh câu rỗng nguyên văn. */}
-      <p className="mt-3 text-sm text-slate-600" data-testid="auth-orgs-count">
+      <p className="his-table-count mt-3 text-sm text-slate-600" data-testid="auth-orgs-count">
         {!appId
           ? 'Chưa chọn ứng dụng — chưa xác định tổng số cơ sở'
           : pagedCountStateLabel({
@@ -583,7 +583,7 @@ export function ApplicationOrganizeAuth() {
           </p>
         ) : null}
       {loadingApps ? (
-        <p role="status" className="mt-3 text-sm text-slate-600">Đang tải danh sách ứng dụng…</p>
+        <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white p-4 text-sm font-medium text-teal-950 shadow-sm">Đang tải danh sách ứng dụng…</p>
       ) : !appId ? (
         // dot-2660 X-36: prompt chọn chỉ khi thật có ứng dụng để
         // chọn; chưa tải được/rỗng thật ghi đúng trạng thái.
@@ -595,7 +595,7 @@ export function ApplicationOrganizeAuth() {
               : 'Vui lòng chọn một bản ghi'}
         </p>
       ) : loadingOrgs ? (
-        <p role="status" className="mt-3 text-sm text-slate-600">Đang tải danh sách cơ sở…</p>
+        <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white p-4 text-sm font-medium text-teal-950 shadow-sm">Đang tải danh sách cơ sở…</p>
       ) : orgs.length === 0 ? (
         // dot-2660 X-36: rỗng chỉ khẳng định khi đã tải thành
         // công cho ứng dụng đang chọn; lỗi tải orgs=[] không
@@ -612,7 +612,7 @@ export function ApplicationOrganizeAuth() {
             Vui lòng chọn tổ chức được ủy quyền.
           </p>
         ) : null}
-        <div id="auth-org-list" tabIndex={0} role="region" aria-label="Danh sách cơ sở được ủy quyền (cuộn dọc)" aria-describedby={orgError ? 'auth-org-error' : undefined} className="mt-3 max-h-80 overflow-y-auto rounded-md border border-slate-200 p-2">
+        <div id="auth-org-list" tabIndex={0} role="region" aria-label="Danh sách cơ sở được ủy quyền (cuộn dọc)" aria-describedby={orgError ? 'auth-org-error' : undefined} className="mt-3 max-h-80 overflow-y-auto rounded-md border border-slate-200 p-2 rounded-2xl bg-gradient-to-b from-white to-slate-50 shadow-inner">
           {orgs.map((org) => (
             <label
               key={org.id}
@@ -651,7 +651,7 @@ export function ApplicationOrganizeAuth() {
           onClick={() => void submit()}
           disabled={saving || loadingApps}
           aria-describedby={orgBlockedError ? 'auth-org-blocked-error' : undefined}
-          className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
+          className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 rounded-xl bg-gradient-to-br from-teal-700 to-teal-900 font-semibold shadow-md ring-1 ring-teal-950/20 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-60"
         >
           {saving ? 'Đang lưu…' : 'Lưu ủy quyền cơ sở'}
         </button>

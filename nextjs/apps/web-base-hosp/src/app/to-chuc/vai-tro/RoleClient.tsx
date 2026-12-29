@@ -16,6 +16,7 @@ import { auditCodeDisplay, auditDateDisplay } from '@/lib/audit-display'; // dot
 import { clampedPagedPage, pagedCountStateLabel } from '@/lib/pagination'; // dot-2644/2648/2687 X-36
 import { PermissionTree } from './PermissionTree';
 import { RoleUsersPanel } from './RoleUsersPanel';
+import { ToChucBadge, ToChucState } from '../ToChucPremium';
 
 /**
  * dot-2414 (review16, P0): trang Vai trò thật thay generic
@@ -583,12 +584,12 @@ export function RoleClient() {
       </p>
 
       {error ? (
-        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 rounded-2xl border-l-4 border-l-red-600 bg-gradient-to-b from-red-50 to-white shadow-sm text-sm text-red-800">
           {error}
         </div>
       ) : null}
       {notice ? (
-        <div role="status" className="mt-3 rounded-md border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900">
+        <div role="status" className="mt-3 rounded-md border border-teal-200 bg-teal-50 p-3 rounded-2xl border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white shadow-sm text-sm text-teal-900">
           {notice}
         </div>
       ) : null}
@@ -613,25 +614,25 @@ export function RoleClient() {
           tabIndex={-1}
           aria-labelledby="role-form-heading"
           aria-describedby={treeSaveError ? 'role-tree-save-error' : undefined}
-          className="mt-4 rounded-md border border-slate-200 p-4"
+          className="mt-4 rounded-md border border-slate-200 p-4 his-form-card rounded-2xl bg-gradient-to-b from-white to-slate-50 shadow-md ring-1 ring-slate-200/60"
         >
           <h2
             id="role-form-heading"
             tabIndex={-1}
-            className="text-lg font-semibold text-slate-900"
+            className="text-lg font-semibold text-slate-900 text-xl font-extrabold tracking-tight"
           >
             {form.keyValue ? 'Sửa vai trò' : 'Tạo mới vai trò'}
           </h2>
           <ol className="mt-3 flex flex-wrap gap-2 text-sm">
             <li
               aria-current={form.step === 1 ? 'step' : undefined}
-              className={`rounded-md px-3 py-1.5 ${form.step === 1 ? 'bg-teal-700 font-medium text-white' : 'bg-slate-100 text-slate-700'}`}
+              className={`rounded-md px-3 py-1.5 rounded-full font-semibold ${form.step === 1 ? 'bg-teal-700 font-medium text-white bg-gradient-to-br from-teal-700 to-teal-900 shadow-md ring-1 ring-teal-950/20' : 'bg-slate-100 text-slate-700 ring-1 ring-slate-200'}`}
             >
               1. Thông tin vai trò
             </li>
             <li
               aria-current={form.step === 2 ? 'step' : undefined}
-              className={`rounded-md px-3 py-1.5 ${form.step === 2 ? 'bg-teal-700 font-medium text-white' : 'bg-slate-100 text-slate-700'}`}
+              className={`rounded-md px-3 py-1.5 rounded-full font-semibold ${form.step === 2 ? 'bg-teal-700 font-medium text-white bg-gradient-to-br from-teal-700 to-teal-900 shadow-md ring-1 ring-teal-950/20' : 'bg-slate-100 text-slate-700 ring-1 ring-slate-200'}`}
             >
               2. Quyền chức năng
             </li>
@@ -655,7 +656,7 @@ export function RoleClient() {
               PermissionTree). Không aria-live: loading
               role=status + lỗi role=alert + announcer form đã
               announce, tránh đọc trùng. */}
-          <p className="mt-3 text-sm text-slate-600" data-testid="role-tree-count">
+          <p className="his-table-count mt-3 text-sm text-slate-600" data-testid="role-tree-count">
             {pagedCountStateLabel({
               loading: form.tree.status === 'loading',
               error: form.tree.status === 'error' ? form.tree.message : '',
@@ -668,9 +669,9 @@ export function RoleClient() {
           </p>
 
           {form.formLoading ? (
-            <p role="status" className="mt-4 text-sm text-slate-600">Đang tải thông tin vai trò…</p>
+            <div className="mt-4"><ToChucState kind="loading" role="status">Đang tải thông tin vai trò…</ToChucState></div>
           ) : form.formError ? (
-            <div role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+            <div role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 rounded-2xl border-l-4 border-l-red-600 bg-gradient-to-b from-red-50 to-white shadow-sm text-sm text-red-800">
               {form.formError}
             </div>
           ) : form.step === 1 ? (
@@ -693,7 +694,7 @@ export function RoleClient() {
                     clearFieldError('name');
                   }}
                   placeholder="Vui lòng nhập tên"
-                  className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
+                  className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-xl bg-slate-50/70 shadow-inner focus:border-teal-700 focus:bg-white focus:ring-2 focus:ring-teal-600/40 disabled:bg-slate-100"
                 />
                 {fieldError?.name === 'name' ? (
                   <span id="role-name-error" className="mt-1 block text-sm font-normal text-red-800">{fieldError.message}</span>
@@ -707,7 +708,7 @@ export function RoleClient() {
                   onChange={(e) =>
                     setForm({ ...form, values: { ...form.values, Code: e.target.value } })
                   }
-                  className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
+                  className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-xl bg-slate-50/70 shadow-inner focus:border-teal-700 focus:bg-white focus:ring-2 focus:ring-teal-600/40 disabled:bg-slate-100"
                 />
               </label>
               <label className="block text-sm font-medium text-slate-800">
@@ -722,7 +723,7 @@ export function RoleClient() {
                     setForm({ ...form, values: { ...form.values, px: e.target.value } });
                     clearFieldError('px');
                   }}
-                  className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-xl bg-slate-50/70 shadow-inner focus:border-teal-700 focus:bg-white focus:ring-2 focus:ring-teal-600/40"
                 />
                 {fieldError?.name === 'px' ? (
                   <span id="role-px-error" className="mt-1 block text-sm font-normal text-red-800">{fieldError.message}</span>
@@ -747,7 +748,7 @@ export function RoleClient() {
                     setForm({ ...form, values: { ...form.values, Description: e.target.value } })
                   }
                   rows={3}
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-xl bg-slate-50/70 shadow-inner focus:border-teal-700 focus:bg-white focus:ring-2 focus:ring-teal-600/40"
                 />
               </label>
               {isSystemRole ? (
@@ -762,9 +763,9 @@ export function RoleClient() {
                   đầu section form (bền vững suốt form), không lặp
                   ở branch bước 2 để tránh trùng data-testid. */}
               {form.tree.status === 'loading' ? (
-                <p role="status" className="text-sm text-slate-600">Đang tải cây quyền…</p>
+                <ToChucState kind="loading" role="status">Đang tải cây quyền…</ToChucState>
               ) : form.tree.status === 'error' ? (
-                <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 rounded-2xl border-l-4 border-l-red-600 bg-gradient-to-b from-red-50 to-white shadow-sm text-sm text-red-800">
                   <p>{form.tree.message}</p>
                   <button
                     type="button"
@@ -772,7 +773,7 @@ export function RoleClient() {
                       setForm({ ...form, tree: { status: 'loading' } });
                       void loadTree(form.keyValue);
                     }}
-                    className="mt-2 inline-flex min-h-[44px] items-center rounded-md border border-red-300 px-4 py-2 font-medium hover:bg-red-100"
+                    className="mt-2 inline-flex min-h-[44px] items-center rounded-md border border-red-300 px-4 py-2 font-medium hover:bg-red-100 rounded-xl bg-white shadow-sm focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
                   >
                     Tải lại cây quyền
                   </button>
@@ -800,7 +801,7 @@ export function RoleClient() {
                     document.getElementById('role-step-next-btn')?.focus(),
                   );
                 }}
-                className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-60"
+                className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-xl bg-white shadow-sm hover:border-teal-600 hover:text-teal-900 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-60"
               >
                 Bước trước
               </button>
@@ -823,7 +824,7 @@ export function RoleClient() {
                     document.getElementById('role-step-prev-btn')?.focus(),
                   );
                 }}
-                className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
+                className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 rounded-xl bg-gradient-to-br from-teal-700 to-teal-900 font-semibold shadow-md ring-1 ring-teal-950/20 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-60"
               >
                 Bước tiếp theo
               </button>
@@ -833,7 +834,7 @@ export function RoleClient() {
                 disabled={saving}
                 aria-describedby={treeSaveError ? 'role-tree-save-error' : undefined}
                 onClick={() => void submit()}
-                className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
+                className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 rounded-xl bg-gradient-to-br from-teal-700 to-teal-900 font-semibold shadow-md ring-1 ring-teal-950/20 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-60"
               >
                 {saving ? 'Đang lưu…' : 'Hoàn thành'}
               </button>
@@ -842,7 +843,7 @@ export function RoleClient() {
               type="button"
               disabled={saving}
               onClick={closeForm}
-              className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-60"
+              className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-xl bg-white shadow-sm hover:border-teal-600 hover:text-teal-900 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-60"
             >
               Hủy
             </button>
@@ -858,23 +859,23 @@ export function RoleClient() {
         <section
           id="role-details-panel"
           aria-labelledby="role-details-heading"
-          className="mt-4 rounded-md border border-slate-200 p-4"
+          className="mt-4 rounded-md border border-slate-200 p-4 his-form-card rounded-2xl bg-gradient-to-b from-white to-slate-50 shadow-md ring-1 ring-slate-200/60"
         >
-          <h2 id="role-details-heading" tabIndex={-1} className="text-lg font-semibold text-slate-900">
+          <h2 id="role-details-heading" tabIndex={-1} className="text-lg font-semibold text-slate-900 text-xl font-extrabold tracking-tight">
             Chi tiết vai trò {details.row.Name} ({details.row.Code})
           </h2>
           <p className="mt-1 text-sm text-slate-600">
             Chế độ chỉ-đọc — bấm “Sửa” để mở biểu mẫu sửa riêng của vai trò này.
           </p>
           <ol className="mt-3 flex flex-wrap gap-2 text-sm">
-            <li aria-current={details.step === 1 ? 'step' : undefined} className={`rounded-md px-3 py-1.5 ${details.step === 1 ? 'bg-teal-700 font-medium text-white' : 'bg-slate-100 text-slate-700'}`}>
+            <li aria-current={details.step === 1 ? 'step' : undefined} className={`rounded-md px-3 py-1.5 rounded-full font-semibold ${details.step === 1 ? 'bg-teal-700 font-medium text-white bg-gradient-to-br from-teal-700 to-teal-900 shadow-md ring-1 ring-teal-950/20' : 'bg-slate-100 text-slate-700 ring-1 ring-slate-200'}`}>
               1. Thông tin vai trò
             </li>
-            <li aria-current={details.step === 2 ? 'step' : undefined} className={`rounded-md px-3 py-1.5 ${details.step === 2 ? 'bg-teal-700 font-medium text-white' : 'bg-slate-100 text-slate-700'}`}>
+            <li aria-current={details.step === 2 ? 'step' : undefined} className={`rounded-md px-3 py-1.5 rounded-full font-semibold ${details.step === 2 ? 'bg-teal-700 font-medium text-white bg-gradient-to-br from-teal-700 to-teal-900 shadow-md ring-1 ring-teal-950/20' : 'bg-slate-100 text-slate-700 ring-1 ring-slate-200'}`}>
               2. Quyền chức năng
             </li>
           </ol>
-          <p className="mt-3 text-sm text-slate-600" data-testid="role-details-tree-count">
+          <p className="his-table-count mt-3 text-sm text-slate-600" data-testid="role-details-tree-count">
             {pagedCountStateLabel({
               loading: details.tree.status === 'loading',
               error: details.tree.status === 'error' ? details.tree.message : '',
@@ -891,9 +892,9 @@ export function RoleClient() {
           {details.step === 2 ? (
             <div className="mt-4">
               {details.tree.status === 'loading' ? (
-                <p role="status" className="text-sm text-slate-600">Đang tải cây quyền…</p>
+                <ToChucState kind="loading" role="status">Đang tải cây quyền…</ToChucState>
               ) : details.tree.status === 'error' ? (
-                <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 rounded-2xl border-l-4 border-l-red-600 bg-gradient-to-b from-red-50 to-white shadow-sm text-sm text-red-800">
                   {details.tree.message}
                 </div>
               ) : (
@@ -907,9 +908,9 @@ export function RoleClient() {
               )}
             </div>
           ) : details.loading ? (
-            <p role="status" className="mt-4 text-sm text-slate-600">Đang tải thông tin vai trò…</p>
+            <div className="mt-4"><ToChucState kind="loading" role="status">Đang tải thông tin vai trò…</ToChucState></div>
           ) : details.error ? (
-            <div role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+            <div role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 rounded-2xl border-l-4 border-l-red-600 bg-gradient-to-b from-red-50 to-white shadow-sm text-sm text-red-800">
               {details.error}
             </div>
           ) : details.data ? (
@@ -921,7 +922,7 @@ export function RoleClient() {
               ] as const).map(([label, value]) => (
                 <label key={label} className="block text-sm font-medium text-slate-800">
                   {label}
-                  <input value={value} readOnly className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
+                  <input value={value} readOnly className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-xl bg-slate-50/70 shadow-inner focus:border-teal-700 focus:bg-white focus:ring-2 focus:ring-teal-600/40" />
                 </label>
               ))}
               <label className="flex items-center gap-2 self-end pb-2 text-sm font-medium text-slate-800">
@@ -931,7 +932,7 @@ export function RoleClient() {
               </label>
               <label className="block text-sm font-medium text-slate-800 sm:col-span-2">
                 Ghi chú
-                <textarea value={details.data.Description} readOnly rows={3} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
+                <textarea value={details.data.Description} readOnly rows={3} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-xl bg-slate-50/70 shadow-inner focus:border-teal-700 focus:bg-white focus:ring-2 focus:ring-teal-600/40" />
               </label>
               {([
                 ['Người tạo', auditCodeDisplay(details.data.CreatorCode)],
@@ -941,7 +942,7 @@ export function RoleClient() {
               ] as const).map(([label, value]) => (
                 <label key={label} className="block text-sm font-medium text-slate-800">
                   {label}
-                  <input value={value} readOnly className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
+                  <input value={value} readOnly className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-xl bg-slate-50/70 shadow-inner focus:border-teal-700 focus:bg-white focus:ring-2 focus:ring-teal-600/40" />
                 </label>
               ))}
             </div>
@@ -950,16 +951,16 @@ export function RoleClient() {
             {/* dot-2856 (A436): ca hai nút luôn hiện như #btn_last/
                 #btn_next gốc, disabled dung đầu/cuối wizard; focus
                 chuyển nút kế khi nút vua bấm thanh disabled. */}
-            <button type="button" id="role-details-prev-btn" disabled={details.step === 1} onClick={() => { setDetails({ ...details, step: 1 }); requestAnimationFrame(() => document.getElementById('role-details-next-btn')?.focus()); }} className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-60">
+            <button type="button" id="role-details-prev-btn" disabled={details.step === 1} onClick={() => { setDetails({ ...details, step: 1 }); requestAnimationFrame(() => document.getElementById('role-details-next-btn')?.focus()); }} className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-xl bg-white shadow-sm hover:border-teal-600 hover:text-teal-900 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-60">
               Bước trước
             </button>
-            <button type="button" id="role-details-next-btn" disabled={details.step === 2} onClick={() => { setDetails({ ...details, step: 2 }); requestAnimationFrame(() => document.getElementById('role-details-prev-btn')?.focus()); }} className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60">
+            <button type="button" id="role-details-next-btn" disabled={details.step === 2} onClick={() => { setDetails({ ...details, step: 2 }); requestAnimationFrame(() => document.getElementById('role-details-prev-btn')?.focus()); }} className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 rounded-xl bg-gradient-to-br from-teal-700 to-teal-900 font-semibold shadow-md ring-1 ring-teal-950/20 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-60">
               Bước tiếp theo
             </button>
-            <button type="button" id="role-details-edit-btn" aria-label={`Sửa vai trò ${details.row.Name} (${details.row.Code})`} onClick={() => void openEdit(details.row, detailsOpenerRef.current ?? undefined)} className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">
+            <button type="button" id="role-details-edit-btn" aria-label={`Sửa vai trò ${details.row.Name} (${details.row.Code})`} onClick={() => void openEdit(details.row, detailsOpenerRef.current ?? undefined)} className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 rounded-xl bg-gradient-to-br from-teal-700 to-teal-900 font-semibold shadow-md ring-1 ring-teal-950/20 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2">
               Sửa
             </button>
-            <button type="button" onClick={closeDetails} className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100">
+            <button type="button" onClick={closeDetails} className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-xl bg-white shadow-sm hover:border-teal-600 hover:text-teal-900 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2">
               Đóng
             </button>
           </div>
@@ -979,7 +980,7 @@ export function RoleClient() {
                   }
                 }}
                 placeholder="Tên/Mã"
-                className="mt-1 min-h-[44px] w-56 rounded-md border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 min-h-[44px] w-56 rounded-md border border-slate-300 px-3 py-2 text-sm rounded-xl bg-slate-50/70 shadow-inner focus:border-teal-700 focus:bg-white focus:ring-2 focus:ring-teal-600/40"
               />
             </label>
             <button
@@ -988,7 +989,7 @@ export function RoleClient() {
                 setAppliedKeyword(keyword);
                 void load(1, keyword);
               }}
-              className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100"
+              className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-xl bg-white shadow-sm hover:border-teal-600 hover:text-teal-900 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
             >
               Tìm kiếm
             </button>
@@ -998,7 +999,7 @@ export function RoleClient() {
               aria-expanded={false}
               aria-controls={undefined}
               onClick={openCreate}
-              className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800"
+              className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 rounded-xl bg-gradient-to-br from-teal-700 to-teal-900 font-semibold shadow-md ring-1 ring-teal-950/20 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
             >
               Tạo mới
             </button>
@@ -1009,14 +1010,14 @@ export function RoleClient() {
               lưới unmount ở nhánh loading/rỗng/lỗi. */}
           <div id="role-grid-panel" tabIndex={-1} role="region" aria-label="Danh sách vai trò">
           {loading ? (
-            <p role="status" className="mt-4 text-sm text-slate-600">Đang tải danh sách vai trò…</p>
+            <div className="mt-4"><ToChucState kind="loading" role="status">Đang tải danh sách vai trò…</ToChucState></div>
           ) : rows.length === 0 ? (
             <p className="mt-4 text-sm text-slate-600">{error ? 'Không tải được danh sách vai trò — chưa xác định được danh sách có rỗng hay không.' : 'Chưa có vai trò nào.'}</p>
           ) : (
-            <div className="mt-4 overflow-x-auto rounded-md border border-slate-200" tabIndex={0} role="region" aria-label="Bảng Danh sách vai trò (cuộn ngang)">
+            <div className="mt-4 overflow-x-auto rounded-md border border-slate-200 rounded-2xl bg-white shadow-md ring-1 ring-slate-200/70" tabIndex={0} role="region" aria-label="Bảng Danh sách vai trò (cuộn ngang)">
               <table className="min-w-full text-left text-sm">
                 <caption className="sr-only">Danh sách vai trò</caption>
-                <thead className="bg-slate-50 text-slate-700">
+                <thead className="bg-slate-50 text-slate-700 bg-gradient-to-r from-[#123a52] to-teal-800 text-white [&_th]:py-3 [&_th]:text-xs [&_th]:font-bold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-white">
                   <tr>
                     <th scope="col" className="px-3 py-2 font-medium">Tên</th>
                     <th scope="col" className="px-3 py-2 font-medium">Mã</th>
@@ -1032,11 +1033,11 @@ export function RoleClient() {
                 </thead>
                 <tbody>
                   {rows.map((row, rowIdx) => (
-                    <tr key={row.Id} className="border-t border-slate-100">
+                    <tr key={row.Id} className="border-t border-slate-100 odd:bg-white even:bg-slate-50/70 hover:bg-teal-50 focus-within:bg-teal-50">
                       <td className="px-3 py-2 font-medium text-slate-900">{row.Name}</td>
                       <td className="px-3 py-2">{row.Code}</td>
                       <td className="px-3 py-2">{row.Description}</td>
-                      <td className="px-3 py-2">{row.zt === '1' ? 'Hiệu lực' : 'Ngừng'}</td>
+                      <td className="px-3 py-2"><ToChucBadge tone={row.zt === '1' ? 'success' : 'neutral'}>{row.zt === '1' ? 'Hiệu lực' : 'Ngừng'}</ToChucBadge></td>
                       <td className="px-3 py-2">{auditCodeDisplay(row.CreatorCode)}</td>
                       <td className="px-3 py-2">{auditDateDisplay(row.CreateTime)}</td>
                       <td className="px-3 py-2">{auditCodeDisplay(row.LastModifierCode)}</td>

@@ -181,17 +181,17 @@ export function StaffClient() {
         <ToChucStats
           testId="nhan-vien-stats"
           stats={[
-            { label: 'Dòng chức vụ', value: String(total), hint: 'Theo từ khóa tìm kiếm hiện tại', tone: 'teal' },
-            { label: 'Số người', value: String(distinctPeople), hint: 'Một người có thể giữ nhiều chức vụ', tone: 'navy' },
-            { label: 'Toàn bộ nguồn', value: String(upstreamTotal), hint: 'Dòng chức vụ trước khi lọc từ khóa', tone: 'cyan' },
-            { label: 'Đang hiển thị', value: String(rows.length), hint: 'Dòng trong bảng bên dưới', tone: 'amber' },
+            { label: 'Dòng chức vụ', value: String(total), hint: 'Theo từ khóa tìm kiếm hiện tại', tone: 'teal', icon: 'chuc-vu' },
+            { label: 'Số người', value: String(distinctPeople), hint: 'Một người có thể giữ nhiều chức vụ', tone: 'navy', icon: 'nhan-vien' },
+            { label: 'Toàn bộ nguồn', value: String(upstreamTotal), hint: 'Dòng chức vụ trước khi lọc từ khóa', tone: 'cyan', icon: 'to-chuc' },
+            { label: 'Đang hiển thị', value: String(rows.length), hint: 'Dòng trong bảng bên dưới', tone: 'amber', icon: 'menu' },
           ]}
         />
       ) : null}
       <form
         role="search"
         aria-label="Tìm nhân viên"
-        className="mb-4 flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+        className="mb-4 flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm border-t-4 border-t-teal-700 bg-gradient-to-b from-white to-teal-50/50 shadow-md ring-1 ring-slate-200/60"
         onSubmit={(e) => {
           e.preventDefault();
           pendingFocusRef.current = true;
@@ -218,7 +218,7 @@ export function StaffClient() {
         </button>
       </form>
 
-      <p className="mb-2 text-sm text-slate-600" data-testid="nhan-vien-count" aria-live="polite">{countLabel}</p>
+      <p className="his-table-count mb-3 text-sm text-slate-600" data-testid="nhan-vien-count" aria-live="polite">{countLabel}</p>
 
       <div
         id="nhan-vien-results"
@@ -240,16 +240,16 @@ export function StaffClient() {
           <LoadingState label="Đang tải danh sách nhân viên…" />
         </div>
       ) : (
-      <div data-testid="nhan-vien-table">
+      <div data-testid="nhan-vien-table" className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-md ring-1 ring-slate-200/70">
         <AppTable
           caption="Danh sách nhân viên theo chức vụ"
           columns={[
-            { key: 'code', header: 'Mã nhân viên', render: (r: StaffRow) => <span className="font-mono text-[13px]">{text(r.code)}</span> },
+            { key: 'code', header: 'Mã nhân viên', render: (r: StaffRow) => <span className="his-code-chip font-mono text-[13px]">{text(r.code)}</span> },
             { key: 'name', header: 'Họ tên', render: (r: StaffRow) => text(r.name) },
             { key: 'position', header: 'Chức vụ / vị trí', render: (r: StaffRow) => text(r.position) },
             { key: 'title', header: 'Chức danh', render: (r: StaffRow) => text(r.title) },
             { key: 'deptRole', header: 'Vai trò khoa (LIS)', render: (r: StaffRow) => text(r.deptRole) },
-            { key: 'hisCode', header: 'Mã HIS', render: (r: StaffRow) => <span className="font-mono text-[13px]">{text(r.hisCode)}</span> },
+            { key: 'hisCode', header: 'Mã HIS', render: (r: StaffRow) => <span className="his-code-chip font-mono text-[13px]">{text(r.hisCode)}</span> },
             { key: 'phone', header: 'Điện thoại', render: (r: StaffRow) => text(r.phone) },
           ]}
           rows={rows}

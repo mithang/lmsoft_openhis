@@ -22,6 +22,7 @@ import {
 import { auditCodeDisplay, auditDateDisplay } from '@/lib/audit-display'; // dot-2678 X-23
 import { FAKE_ROOT_BUTTON_ID } from '@/lib/module-button-isroot-fake'; // dot-2858 A403
 import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2730 X-36
+import { ToChucBadge } from '../ToChucPremium';
 
 /**
  * dot-2400 (A106-A113): bản Next của ModuleButton Index/Form/Organizes
@@ -431,11 +432,11 @@ export function ModuleButtonClient({
   };
 
   const inputClass =
-    'min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900';
+    'min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-xl bg-slate-50/70 shadow-inner focus:border-teal-700 focus:bg-white focus:ring-2 focus:ring-teal-600/40 text-slate-900';
   const btnClass =
     'inline-flex min-h-[44px] items-center justify-center rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-50';
   const btnGhost =
-    'inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-700 disabled:opacity-50';
+    'inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 py-2 text-sm rounded-xl bg-white font-medium shadow-sm hover:border-teal-600 hover:text-teal-900 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 text-slate-700 disabled:opacity-50';
 
   return (
     <div id="module-button-panel" tabIndex={-1} aria-busy={busy} className="mt-4 space-y-4">
@@ -450,7 +451,7 @@ export function ModuleButtonClient({
             : ' Tài khoản hiện tại chỉ xem, tạo/sửa/xóa/ủy quyền dành cho quản trị gốc như trang gốc.')}
       </p>
       {isFakeRoot && (
-        <p role="status" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p role="status" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 rounded-2xl border-l-4 border-l-amber-500 shadow-sm text-sm text-amber-900">
           Tài khoản demo ZZFAKE (IsRoot giả, chỉ demo): chỉ ủy quyền cơ sở
           và sửa biểu mẫu nút test2, không tạo/xóa nút hay sửa nút khác.
           Production thật phải
@@ -545,7 +546,7 @@ export function ModuleButtonClient({
         )}
       </div>
       {moduleError && (
-        <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 rounded-2xl border-l-4 border-l-red-600 shadow-sm text-sm text-red-800">
           {moduleError}{' '}
           <button type="button" className="inline-flex min-h-[44px] items-center underline" onClick={() => void loadModules()}>
             Thử lại
@@ -559,7 +560,7 @@ export function ModuleButtonClient({
           </p>
         )}
         {error && (
-          <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 rounded-2xl border-l-4 border-l-red-600 shadow-sm text-sm text-red-800">
             {error}
           </p>
         )}
@@ -595,17 +596,17 @@ export function ModuleButtonClient({
               showPage: false,
             })}
       </p>
-      {buttons.kind === 'loading' && <p role="status" className="text-sm text-slate-600">Đang tải nút chức năng…</p>}
+      {buttons.kind === 'loading' && <p role="status" className="his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white p-4 text-sm font-medium text-teal-950 shadow-sm">Đang tải nút chức năng…</p>}
       {buttons.kind === 'error' && (
-        <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 rounded-2xl border-l-4 border-l-red-600 shadow-sm text-sm text-red-800">
           {buttons.message}
         </p>
       )}
       {buttons.kind === 'loaded' && (
-        <div className="overflow-x-auto rounded-md border border-slate-200" tabIndex={0} role="region" aria-label="Bảng Nút chức năng (cuộn ngang)">
+        <div className="overflow-x-auto rounded-md border border-slate-200 rounded-2xl bg-white shadow-md ring-1 ring-slate-200/70" tabIndex={0} role="region" aria-label="Bảng Nút chức năng (cuộn ngang)">
           <table className="min-w-full text-left text-sm">
             <caption className="sr-only">Nút chức năng</caption>
-            <thead className="bg-slate-50 text-slate-700">
+            <thead className="bg-slate-50 text-slate-700 bg-gradient-to-r from-[#123a52] to-teal-800 text-white [&_th]:py-3 [&_th]:text-xs [&_th]:font-bold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-white">
               <tr>
                 {['Tên', 'Kết nối', 'Mã', 'Mở cho cơ sở', 'Giới thiệu', 'Thứ tự', 'Hiệu lực', 'Người tạo', 'Thời gian tạo', 'Sửa cuối', 'Thời gian sửa cuối', 'Thao tác'].map(
                   (h) => (
@@ -618,14 +619,14 @@ export function ModuleButtonClient({
             </thead>
             <tbody>
               {buttons.rows.map((row, rowIdx) => (
-                <tr key={row.id} className="border-t border-slate-100">
+                <tr key={row.id} className="border-t border-slate-100 odd:bg-white even:bg-slate-50/70 hover:bg-teal-50 focus-within:bg-teal-50">
                   <td className="px-3 py-2">{row.name}</td>
                   <td className="px-3 py-2">{row.urlAddress}</td>
                   <td className="px-3 py-2">{row.code}</td>
                   <td className="px-3 py-2">{row.isOpenToOrg ? 'Có' : 'Không'}</td>
                   <td className="px-3 py-2">{row.description}</td>
                   <td className="px-3 py-2">{row.px ?? ''}</td>
-                  <td className="px-3 py-2">{row.zt === '1' ? 'Hiệu lực' : 'Ngừng'}</td>
+                  <td className="px-3 py-2"><ToChucBadge tone={row.zt === '1' ? 'success' : 'neutral'}>{row.zt === '1' ? 'Hiệu lực' : 'Ngừng'}</ToChucBadge></td>
                   <td className="px-3 py-2">{auditCodeDisplay(row.creatorCode)}</td>
                   <td className="px-3 py-2">{auditDateDisplay(row.createTime)}</td>
                   <td className="px-3 py-2">{auditCodeDisplay(row.lastModifierCode)}</td>
@@ -666,7 +667,7 @@ export function ModuleButtonClient({
                 </tr>
               ))}
               {buttons.rows.length === 0 && (
-                <tr className="border-t border-slate-100">
+                <tr className="border-t border-slate-100 odd:bg-white even:bg-slate-50/70 hover:bg-teal-50 focus-within:bg-teal-50">
                   <td className="px-3 py-3 text-slate-500" colSpan={12}>
                     Menu này chưa có nút chức năng nào.
                   </td>
@@ -679,8 +680,8 @@ export function ModuleButtonClient({
 
 
       {details && (
-        <section id="module-button-details-panel" aria-labelledby="module-button-details-heading" aria-busy={busy} className="rounded-md border border-slate-200 p-4">
-          <h2 id="module-button-details-heading" tabIndex={-1} className="text-base font-semibold text-slate-900">
+        <section id="module-button-details-panel" aria-labelledby="module-button-details-heading" aria-busy={busy} className="rounded-md border border-slate-200 p-4 his-form-card rounded-2xl bg-gradient-to-b from-white to-slate-50 shadow-md ring-1 ring-slate-200/60">
+          <h2 id="module-button-details-heading" tabIndex={-1} className="text-base font-semibold text-slate-900 text-lg font-extrabold tracking-tight">
             Chi tiết nút {details.name} ({details.code})
             {moduleName ? ` — ${moduleName}` : ''}
           </h2>
@@ -739,8 +740,8 @@ export function ModuleButtonClient({
       )}
 
       {form && (
-        <section id="module-button-form-panel" aria-labelledby="module-button-form-heading" aria-busy={busy} className="rounded-md border border-slate-200 p-4">
-          <h2 id="module-button-form-heading" className="text-base font-semibold text-slate-900">
+        <section id="module-button-form-panel" aria-labelledby="module-button-form-heading" aria-busy={busy} className="rounded-md border border-slate-200 p-4 his-form-card rounded-2xl bg-gradient-to-b from-white to-slate-50 shadow-md ring-1 ring-slate-200/60">
+          <h2 id="module-button-form-heading" className="text-base font-semibold text-slate-900 text-lg font-extrabold tracking-tight">
             {form.keyValue ? 'Sửa nút' : 'Thêm nút mới'}
             {moduleName ? ` — ${moduleName}` : ''}
           </h2>
@@ -836,8 +837,8 @@ export function ModuleButtonClient({
       )}
 
       {authButton && (
-        <section id="module-button-auth-panel" tabIndex={-1} aria-labelledby="module-button-auth-heading" aria-busy={busy} className="rounded-md border border-slate-200 p-4">
-          <h2 id="module-button-auth-heading" className="text-base font-semibold text-slate-900">
+        <section id="module-button-auth-panel" tabIndex={-1} aria-labelledby="module-button-auth-heading" aria-busy={busy} className="rounded-md border border-slate-200 p-4 his-form-card rounded-2xl bg-gradient-to-b from-white to-slate-50 shadow-md ring-1 ring-slate-200/60">
+          <h2 id="module-button-auth-heading" className="text-base font-semibold text-slate-900 text-lg font-extrabold tracking-tight">
             Ủy quyền cơ sở — {authButton.name} ({authButton.code})
           </h2>
           {/* dot-2759 (review138 X-36): nhãn đếm 3 trạng thái bền
@@ -860,9 +861,9 @@ export function ModuleButtonClient({
                   showPage: false,
                 })}
           </p>
-          {orgs.kind === 'loading' && <p role="status" className="mt-2 text-sm text-slate-600">Đang tải danh sách cơ sở…</p>}
+          {orgs.kind === 'loading' && <p role="status" className="mt-2 his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white p-4 text-sm font-medium text-teal-950 shadow-sm">Đang tải danh sách cơ sở…</p>}
           {orgs.kind === 'error' && (
-            <p role="alert" className="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+            <p role="alert" className="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 rounded-2xl border-l-4 border-l-red-600 shadow-sm text-sm text-red-800">
               {orgs.message}{' '}
               <button type="button" className="inline-flex min-h-[44px] items-center underline" onClick={() => void loadOrgs(authButton.id)}>
                 Thử lại

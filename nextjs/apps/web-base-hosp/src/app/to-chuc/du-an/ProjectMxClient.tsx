@@ -55,7 +55,7 @@ function errText(e: unknown): string {
 }
 
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900';
+  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm rounded-xl bg-slate-50/70 shadow-inner focus:border-teal-700 focus:bg-white focus:ring-2 focus:ring-teal-600/40 text-slate-900';
 const btnCls =
   'inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
 const btnGhostCls =
@@ -300,7 +300,7 @@ export function ProjectMxClient() {
 
   return (
     <section id="project-mx-section" tabIndex={-1} aria-labelledby="project-mx-heading" className="mt-8 rounded-lg border border-slate-200 bg-white p-4">
-      <h2 id="project-mx-heading" className="text-lg font-semibold text-slate-900">Chi tiết gói mẫu (Mx)</h2>
+      <h2 id="project-mx-heading" className="text-lg font-semibold text-slate-900 text-xl font-extrabold tracking-tight">Chi tiết gói mẫu (Mx)</h2>
       <p className="mt-1 text-sm text-slate-600">
         Chọn dự án để xem các hạng mục phí/thuốc đã gộp trong gói, thêm ứng viên chưa nằm trong
         gói nào, xóa chi tiết khỏi gói, hoặc xóa dự án không còn mục con. Dữ liệu thật qua API
@@ -324,7 +324,7 @@ export function ProjectMxClient() {
           </button>
         </div>
       ) : !catalog ? (
-        <p role="status" className="mt-4 text-sm text-slate-600">Đang tải danh sách dự án…</p>
+        <p role="status" className="mt-4 his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white p-4 text-sm font-medium text-teal-950 shadow-sm">Đang tải danh sách dự án…</p>
       ) : catalog.projects.length === 0 ? (
         <p className="mt-4 text-sm text-slate-600">
           Chưa có dự án/gói mẫu nào. Thêm dự án ở bảng phía trên trước.
@@ -395,7 +395,7 @@ export function ProjectMxClient() {
               ) : null}
             </div>
           ) : null}
-          {loading ? <p role="status" className="mt-3 text-sm text-slate-600">Đang tải chi tiết gói…</p> : null}
+          {loading ? <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white p-4 text-sm font-medium text-teal-950 shadow-sm">Đang tải chi tiết gói…</p> : null}
           {/* dot-2698 (review128 X-21): announcer thường trực báo
               chi tiết gói đã nạp bên dưới, focus giữ tại select
               (APG/GOV.UK status); không kèm số đếm để lưu xong
@@ -435,7 +435,7 @@ export function ProjectMxClient() {
                   <table className="w-full text-left text-sm">
                     <caption className="sr-only">Chi tiết đang hiệu lực</caption>
                     <thead>
-                      <tr className="border-b border-slate-200 text-slate-600">
+                      <tr className="border-b border-slate-200 text-slate-600 bg-gradient-to-r from-[#123a52] to-teal-800 text-white [&_th]:px-3 [&_th]:py-3 [&_th]:text-xs [&_th]:font-bold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-white">
                         <th scope="col" className="py-2 pr-3 font-medium">Mã hạng mục/thuốc (xmdm)</th>
                         <th scope="col" className="py-2 pr-3 font-medium">Người tạo</th>
                         <th scope="col" className="py-2 pr-3 font-medium">Thời gian tạo</th>

@@ -361,7 +361,7 @@ export function UserSelectorTree() {
 
   return (
     <section aria-label="Cây chọn người dùng" className="mt-8 [&_input[type=checkbox]]:h-11 [&_input[type=checkbox]]:w-11 [&_input[type=checkbox]]:shrink-0 [&_input[type=checkbox]]:cursor-pointer [&_input[type=checkbox]]:p-2.5">
-      <h2 className="text-lg font-semibold text-slate-900">Chọn người dùng</h2>
+      <h2 className="text-lg font-semibold text-slate-900 text-xl font-extrabold tracking-tight">Chọn người dùng</h2>
       <p className="mt-1 text-sm text-slate-600">
         Cơ sở → khoa → người dùng của cơ sở đang đăng nhập, như màn hình chọn người dùng gốc.
         Tích người dùng để xem danh sách đã chọn. Dùng phím mũi tên lên/xuống, Home/End để di chuyển giữa người dùng.
@@ -402,7 +402,7 @@ export function UserSelectorTree() {
           aria-haspopup="dialog"
           aria-expanded={dialogOpen}
           onClick={() => setDialogOpen(true)}
-          className="min-h-[44px] rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800"
+          className="min-h-[44px] rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 rounded-xl bg-gradient-to-br from-teal-700 to-teal-900 font-semibold shadow-md ring-1 ring-teal-950/20 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
         >
           Mở hộp chọn người dùng
         </button>
@@ -431,12 +431,12 @@ export function UserSelectorTree() {
         }}
       />
       {error ? (
-        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 rounded-2xl border-l-4 border-l-red-600 bg-gradient-to-b from-red-50 to-white shadow-sm text-sm text-red-800">
           {error}
         </div>
       ) : null}
       {loading ? (
-        <p role="status" className="mt-3 text-sm text-slate-600">Đang tải cây người dùng…</p>
+        <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white p-4 text-sm font-medium text-teal-950 shadow-sm">Đang tải cây người dùng…</p>
       ) : flat.length === 0 && !error ? (
         <p className="mt-3 text-sm text-slate-600">
           Không có người dùng nào trong cây chọn với tùy chọn hiện tại.
@@ -465,21 +465,22 @@ export function UserSelectorTree() {
                       aria-describedby={confirmError && checked.has(key) ? 'user-tree-confirm-error' : undefined}
                       className="h-6 w-6 shrink-0"
                     />
-                    <span>
+                    <span className="min-w-0 break-words">
                       <span className="sr-only">Cấp {depth + 1}: </span>
+                      <span aria-hidden="true" className="mr-2 inline-flex shrink-0 items-center rounded-full bg-teal-700 px-2 py-0.5 align-middle text-[11px] font-bold text-white shadow-sm">Cấp {depth + 1}</span>
                       {node.text || node.id}
-                      {node.code ? <span className="text-slate-500"> ({node.code})</span> : null}
+                      {node.code ? <span className="his-code-chip ml-1 align-middle text-slate-600">({node.code})</span> : null}
                     </span>
                   </label>
                 ) : (
-                  <span className="font-medium"><span className="sr-only">Cấp {depth + 1}: </span>{node.text || node.id}</span>
+                  <span className="min-w-0 break-words font-semibold text-slate-900"><span className="sr-only">Cấp {depth + 1}: </span><span aria-hidden="true" className="mr-2 inline-flex shrink-0 items-center rounded-full bg-[#123a52] px-2 py-0.5 align-middle text-[11px] font-bold text-white shadow-sm">Cấp {depth + 1}</span>{node.text || node.id}</span>
                 )}
               </li>
             );
           })}
         </ul>
       )}
-      <div className="mt-4 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800">
+      <div className="mt-4 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 rounded-2xl border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white shadow-sm">
         <p className="font-medium" aria-live="polite">
           {/* dot-2673 (review124 X-36): đếm chọn 3 trạng thái —
               tải lại không hiện số/danh sách cũ, lỗi tải không
