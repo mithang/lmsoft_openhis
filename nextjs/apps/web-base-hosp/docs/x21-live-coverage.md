@@ -886,8 +886,8 @@ Escape trả focus nút mở, tree Arrow/Home/End, ariaSnapshot
 0 control name rỗng, 3 landmark phân biệt tên, skip-link nhảy
 focus `#base-hosp-main-content`, probe form invalid-only theo
 họ, post_delta=0, counts không đổi, session không bị đá về
-login); (4) parent verify evidence rồi mới promote trong ma
-trận và cập nhật 68 ô registry. Thiếu một cổng thì X-21 giữ
+login); (4) parent verify evidence rồi mới promote trong ma trận
+và cập nhật 68 ô registry. Thiếu một cổng thì X-21 giữ
 PARTIAL, ma trận giữ **459/461 mục** (còn X-21 + X-34; X-34 chỉ
 đóng khi xóa Web MVC sau 461/461, parent quyết).
 

@@ -402,7 +402,7 @@ export function middleware(req: NextRequest) {
     // handler legacy-redirect trả 307 tương đối /login?next=<đích
     // gốc> (xem đầu file). Đích slash-cuối là canonical sạch token;
     // header legacy xóa rỗng tường minh để header giả của khách
-    // không chen được nhánh legacy của handler.
+    // không chèn được nhánh legacy của handler.
     if (req.method === 'GET' || req.method === 'HEAD') {
       const guestNext = slashTarget ?? pathname + req.nextUrl.search;
       return internalRewrite(req, LEGACY_REDIRECT_PATH, {

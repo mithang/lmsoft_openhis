@@ -2872,7 +2872,7 @@ async function dispatchInner(
     }
     // dot-2568 (review90 slice2 X-22/X-23): 2 action ghi Consult
     // chưa validator, đi generic — API CreateExpert không kiểm
-    // ksCode/khoa tồn tại (Insert xt_zs ksCode null/khoa ma mồ
+    // ksCode/khoa tồn tại (Insert xt_zs ksCode null/khoa mã mồ
     // côi, gh lạ giữa csv ghi dở), CreateNormal zssl thiếu/0 =
     // Success giả 0 phòng, payload phẳng kèm audit/identity/
     // entity-only client khai lọt tới API. Ép required form gốc

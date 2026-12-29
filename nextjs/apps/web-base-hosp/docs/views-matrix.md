@@ -683,7 +683,7 @@ Residual có chủ đích (không tự promote, không sửa ngoài slice):
   (py/px trước kzr_gh/hsz_gh/kfzlsz_gh, audit cuối) lệch lưới gốc
   (kzr_gh/hsz_gh/kfzlsz_gh/py trước zt/audit, px cuối); SysWardRoom
   px cuối theo lưới nhưng Form gốc px trước zt; SysWardBed cwdj
-  hideInTable chen giữa cwlx và 4 phí để cả form/lưới đúng thứ tự
+  hideInTable chèn giữa cwlx và 4 phí để cả form/lưới đúng thứ tự
   gốc. Tách thứ tự form/lưới toàn cục cần đổi BaseCrudClient dùng
   chung, ngoài scope slice.
 - Nhãn lệch gốc: Ward kfzlsz_gh lưới "Kỹ thuật viên phục hồi chức
