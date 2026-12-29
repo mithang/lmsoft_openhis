@@ -39,18 +39,28 @@ export default async function MustChangePasswordPage() {
           + điểm nhấn hổ phách; phiên hạn chế vẫn không có Shell/bottom nav,
           không đổi luồng đổi mật khẩu/đăng xuất. */}
       <header className="his-hero relative overflow-hidden bg-[linear-gradient(135deg,#042f2e,#134e4a_55%,#115e59)] shadow-[0_20px_48px_-20px_rgba(4,47,46,0.55)] ring-1 ring-teal-950/20">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-14 -top-16 h-40 w-40 rounded-full bg-teal-300/10 blur-3xl" />
+        <div aria-hidden="true" className="his-hero-shade" />
+        <div aria-hidden="true" className="his-hero-rings -right-16 -top-20 h-48 w-48" />
         <div className="relative">
           <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-teal-100 ring-1 ring-inset ring-white/25">
             <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300" />
             Bảo mật tài khoản · Base HOSP
           </p>
-          <h1 className="mt-3 text-[clamp(1.5rem,6vw,2rem)] font-extrabold leading-tight tracking-tight text-white drop-shadow-sm">
-            Đổi mật khẩu
-          </h1>
+          <div className="mt-4 flex min-w-0 items-center gap-3">
+            <span aria-hidden="true" className="his-state-icon shrink-0">
+              <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" aria-hidden="true">
+                <path d="M12 3.5 5 6v5.2c0 4.4 2.9 7.6 7 9.3 4.1-1.7 7-4.9 7-9.3V6l-7-2.5Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+                <path d="m9.2 11.8 2 2 3.6-3.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <h1 className="min-w-0 text-[clamp(1.5rem,6vw,2rem)] font-extrabold leading-tight tracking-tight text-white drop-shadow-sm">
+              Đổi mật khẩu
+            </h1>
+          </div>
+          <span aria-hidden="true" className="his-accent-line mt-4" />
         </div>
       </header>
-      <p className="mt-4 rounded-2xl border border-teal-100 bg-teal-50/70 px-4 py-3 text-[15px] leading-relaxed text-slate-700 shadow-sm">
+      <p className="his-premium-card mt-4 rounded-2xl border border-teal-100 bg-gradient-to-r from-teal-50 to-white px-4 py-3 text-[15px] leading-relaxed text-slate-700 shadow-sm">
         {mustChangePassword
           ? 'Tài khoản đang dùng mật khẩu tạm do quản trị đặt lại. Đổi mật khẩu cá nhân để tiếp tục sử dụng hệ thống.'
           : 'Đổi mật khẩu của tài khoản đang đăng nhập.'}

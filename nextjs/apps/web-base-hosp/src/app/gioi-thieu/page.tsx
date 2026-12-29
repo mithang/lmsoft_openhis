@@ -103,7 +103,8 @@ export default async function AboutPage() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <header className="his-hero relative mb-6 overflow-hidden bg-[linear-gradient(135deg,#042f2e,#134e4a_55%,#115e59)] shadow-[0_20px_48px_-20px_rgba(4,47,46,0.55)] ring-1 ring-teal-950/20">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-teal-300/10 blur-3xl" />
+        <div aria-hidden="true" className="his-hero-shade" />
+        <div aria-hidden="true" className="his-hero-rings -right-20 -top-24 h-56 w-56" />
         <div className="relative">
           <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-teal-100 ring-1 ring-inset ring-white/25">
             <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300" />
@@ -118,6 +119,7 @@ export default async function AboutPage() {
           dùng chung. Luồng trình diễn đi đúng thứ tự quản trị thật, từ trang
           chủ tới tổ chức, dữ liệu cơ bản, thanh toán rồi thông báo và hội chẩn.
         </p>
+        <span aria-hidden="true" className="his-accent-line mt-4" />
         </div>
       </header>
 
@@ -134,7 +136,7 @@ export default async function AboutPage() {
           {DEMO_STAGES.map((stage) => (
             <li
               key={stage.step}
-              className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-gradient-to-b from-white to-teal-50/50 p-4 shadow-sm ring-1 ring-slate-900/5 transition duration-200 hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-5"
+              className="his-premium-card flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-b from-white to-teal-50/50 p-4 shadow-sm ring-1 ring-slate-900/5 transition duration-200 hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-5 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-gradient-to-r before:from-teal-700 before:via-teal-500 before:to-amber-400"
             >
               <p className="inline-flex w-fit items-center gap-1.5 rounded-full bg-teal-700 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-white shadow-sm">
                 {stage.step}
@@ -174,7 +176,7 @@ export default async function AboutPage() {
         </ul>
       </section>
 
-      <section aria-label="Lưu ý về dữ liệu" className="his-surface mt-6 border-l-4 border-l-amber-400 bg-amber-50/50">
+      <section aria-label="Lưu ý về dữ liệu" className="his-surface his-premium-card mt-6 border-l-4 border-l-amber-400 bg-amber-50/50">
         <h2 className="text-lg font-bold tracking-tight text-slate-900">Lưu ý về dữ liệu</h2>
         <p className="mt-2 text-sm leading-relaxed text-slate-700">
           Trang này là trang tĩnh, không hiển thị số liệu quản trị. Các danh sách quản trị đã nối thật

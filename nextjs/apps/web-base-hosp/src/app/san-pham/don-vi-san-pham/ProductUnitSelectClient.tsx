@@ -106,7 +106,7 @@ export function ProductUnitSelectClient() {
   }
 
   return (
-    <section aria-labelledby="product-unit-select-heading" className="mt-6 space-y-4 rounded-3xl border border-slate-200/80 bg-gradient-to-b from-white to-slate-50/70 p-4 shadow-[0_16px_44px_-20px_rgba(15,23,42,0.25)] sm:p-6">
+    <section aria-labelledby="product-unit-select-heading" className="his-premium-card mt-6 space-y-4 overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-b from-white to-slate-50/70 p-4 shadow-[0_16px_44px_-20px_rgba(15,23,42,0.25)] sm:p-6 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-gradient-to-r before:from-teal-700 before:via-teal-500 before:to-amber-400">
       <div>
         <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-700">
           Đối chiếu trước khi nhập · Chỉ đọc
@@ -207,7 +207,7 @@ export function ProductUnitSelectClient() {
           <div className="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" tabIndex={0} role="region" aria-label="Bảng Đơn vị hiệu lực cho chọn sản phẩm (cuộn ngang)">
             <table className="min-w-full text-sm">
               <caption className="sr-only">Đơn vị hiệu lực cho chọn sản phẩm</caption>
-              <thead className="bg-teal-50/80">
+              <thead className="bg-gradient-to-r from-teal-50 via-white to-teal-50/60">
                 <tr>
                   <th scope="col" className={thCls}>Tên đơn vị</th>
                   <th scope="col" className={thCls}>Mã đơn vị</th>

@@ -11,10 +11,18 @@
 export default function Forbidden() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col items-center justify-center px-4 py-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] text-center">
-      <div className="his-surface w-full max-w-xl overflow-hidden !p-0 text-left sm:text-center">
-        <div className="bg-gradient-to-br from-amber-800 via-amber-700 to-amber-600 px-5 py-6 text-white sm:px-8">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-amber-100">Base HOSP · Quản trị bệnh viện</p>
-      <p className="mt-2 text-5xl font-extrabold tracking-tight">403</p></div><div className="px-5 py-6 sm:px-8">
+      <div className="his-surface his-premium-card w-full max-w-xl overflow-hidden !p-0 text-left sm:text-center">
+        <div className="bg-gradient-to-br from-amber-900 via-amber-800 to-amber-700 relative overflow-hidden px-5 py-7 text-white sm:px-8">
+          <div aria-hidden="true" className="his-hero-shade" />
+          <div aria-hidden="true" className="his-hero-rings -right-16 -top-20 h-44 w-44" />
+          <div className="relative">
+          <span aria-hidden="true" className="his-state-icon">
+            <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2" stroke="currentColor" strokeWidth="1.8" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /><circle cx="12" cy="15.2" r="1.4" fill="currentColor" /></svg>
+          </span>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-amber-50">Base HOSP · Quản trị bệnh viện</p>
+      <p className="mt-2 text-6xl font-extrabold tracking-tight drop-shadow-sm">403</p>
+          <span aria-hidden="true" className="his-accent-line mt-3 sm:mx-auto" />
+          </div></div><div className="px-5 py-6 sm:px-8">
       <h1 className="text-[clamp(1.375rem,6vw,1.75rem)] font-extrabold leading-tight tracking-tight text-slate-900">Không có quyền truy cập</h1>
       <p className="mt-3 text-[15px] leading-relaxed text-slate-700">
         Tài khoản hiện tại không có quyền mở nội dung này trong cổng Base HOSP. Nếu công việc cần quyền này, liên
@@ -23,7 +31,7 @@ export default function Forbidden() {
       </p>
       <a
         href="/"
-        className="mt-6 inline-flex min-h-[44px] w-full touch-manipulation items-center justify-center rounded-xl bg-teal-700 px-5 py-3 text-[15px] font-semibold text-white shadow-sm hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 sm:w-auto"
+        className="his-btn-shine mt-6 inline-flex min-h-[44px] w-full touch-manipulation items-center justify-center rounded-xl bg-gradient-to-b from-teal-700 to-teal-800 px-5 py-3 text-[15px] font-semibold text-white shadow-lg shadow-teal-900/20 hover:from-teal-800 hover:to-teal-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 sm:w-auto"
       >
         Về trang tổng quan
       </a>

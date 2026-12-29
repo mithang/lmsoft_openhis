@@ -25,6 +25,12 @@ const SSO_LOGIN_URL = resolveSsoLoginUrl(process.env.NEXT_PUBLIC_SSO_URL);
  *
  * dot-3293 (PREMIUM REDESIGN slice E, senior tự approve): thẻ đăng
  * nhập chia hai cột theo mẫu cổng quản trị HIS/EMR cao cấp — cột
+ * dot-3316 (PREMIUM đợt 4): lớp phủ his-hero-shade chỉ làm tối thêm
+ * (đen-teal alpha .38→.12 + quầng góc ≤.16) + vòng trang trí
+ * his-hero-rings + vạch hổ phách his-accent-line + thẻ kính
+ * his-glass-card nâng khi rê chuột + viền trên biểu mẫu
+ * his-form-accent + nút his-btn-shine; tương phản hero chỉ tăng
+ * so với mốc AA dot-3308, không thể trắng-trên-trắng.
  * dot-3308 (PREMIUM đăng nhập, senior tự approve): sửa gốc rễ hero
  * khó đọc — background-size 28px trước đây áp cho CẢ lớp gradient
  * (gradient bị lát ô 28px, chữ nằm trên ô sáng/tối xen kẽ) và điểm
@@ -147,10 +153,9 @@ export function LoginForm() {
       <div className="lg-fade-up relative grid w-full min-w-0 max-w-4xl overflow-hidden rounded-[28px] border border-white/70 bg-white/95 shadow-[0_32px_80px_-24px_rgba(4,47,46,0.45)] ring-1 ring-teal-950/10 backdrop-blur-xl lg:grid-cols-[1.05fr_1fr]">
         {/* Cột thương hiệu: gradient + dấu hiệu tin cậy đúng sự thật hệ thống. */}
         <section className="lg-brand-grid relative min-w-0 overflow-hidden bg-gradient-to-br from-teal-950 via-teal-900 to-teal-700 p-6 text-white sm:p-10">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-teal-300/10 blur-3xl"
-          />
+          <div aria-hidden="true" className="his-hero-shade" />
+          <div aria-hidden="true" className="his-hero-rings -right-24 -top-24 h-64 w-64" />
+          <div aria-hidden="true" className="his-hero-rings -bottom-32 -left-20 h-56 w-56" />
           <div className="relative">
             {/* dot-3055: biểu tượng chung Viet HIS (dot-3039, cùng
                 favicon/manifest) ở màn đầu tiên của buổi giới thiệu —
@@ -171,13 +176,14 @@ export function LoginForm() {
             <h1 className="mt-5 break-words text-2xl font-extrabold leading-snug tracking-tight text-white drop-shadow-sm sm:text-[32px]">
               Viet HIS — Quản trị bệnh viện (Base HOSP)
             </h1>
+            <span aria-hidden="true" className="his-accent-line mt-4" />
             <p className="mt-3 max-w-prose text-[15px] leading-relaxed text-teal-50">
               Đăng nhập để vào quản trị bệnh viện — xác thực qua hệ thống gốc thật.
               Không dùng mã xác minh: mã xác minh đang tắt ở hệ thống (xem ghi chú dưới).
             </p>
             <ul className="mt-6 flex flex-wrap gap-2 lg:flex-col lg:gap-3">
               {TRUST_CUES.map((cue) => (
-                <li key={cue.title} className="flex min-w-0 items-start gap-2.5 rounded-full bg-white/10 px-3 py-2 ring-1 ring-inset ring-white/25 backdrop-blur-sm lg:rounded-2xl lg:p-4">
+                <li key={cue.title} className="his-glass-card flex min-w-0 items-start gap-2.5 rounded-full bg-white/10 px-3 py-2 ring-1 ring-inset ring-white/25 backdrop-blur-sm lg:rounded-2xl lg:p-4">
                   <span
                     aria-hidden="true"
                     className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/15 ring-1 ring-inset ring-white/30 lg:mt-0.5 lg:h-7 lg:w-7"
@@ -205,7 +211,7 @@ export function LoginForm() {
         </section>
 
         {/* Cột biểu mẫu. */}
-        <section className="min-w-0 bg-gradient-to-b from-white to-teal-50/70 p-6 sm:p-10">
+        <section className="his-form-accent min-w-0 bg-gradient-to-b from-white to-teal-50/70 p-6 sm:p-10">
           <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">Đăng nhập</h2>
           <p className="mt-1.5 text-[15px] leading-relaxed text-slate-600">
             Nhập tài khoản được cấp để vào cổng quản trị bệnh viện.
@@ -302,7 +308,7 @@ export function LoginForm() {
             <AppButton
               type="submit"
               loading={loading}
-              className="min-h-[52px] w-full rounded-xl bg-gradient-to-b from-teal-700 to-teal-800 text-base font-semibold shadow-lg shadow-teal-900/25 transition hover:from-teal-800 hover:to-teal-900 hover:shadow-xl hover:shadow-teal-900/30 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-600/40 active:translate-y-px"
+              className="his-btn-shine min-h-[52px] w-full rounded-xl bg-gradient-to-b from-teal-700 to-teal-800 text-base font-semibold shadow-lg shadow-teal-900/25 transition hover:from-teal-800 hover:to-teal-900 hover:shadow-xl hover:shadow-teal-900/30 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-600/40 active:translate-y-px"
             >
               Đăng nhập
             </AppButton>
