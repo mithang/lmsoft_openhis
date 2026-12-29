@@ -34,7 +34,7 @@ export default async function Page() {
       <section
         aria-label="Từ điển dùng chung"
         data-testid="tu-dien-sys-items-link"
-        className="mt-4 rounded-md border border-teal-200 bg-teal-50 p-4"
+        className="mt-4 rounded-md border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] p-4"
       >
         <h2 className="text-base font-semibold text-slate-900">Xem từ điển dùng chung (dữ liệu thật, chỉ-đọc)</h2>
         <p className="mt-1 text-sm text-slate-700">
@@ -42,7 +42,7 @@ export default async function Page() {
         </p>
         <Link prefetch={false}
           href={SYS_ITEMS_HREF}
-          className="mt-3 inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800"
+          className="mt-3 inline-flex min-h-[44px] items-center rounded-md bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[image:var(--his-gradient-primary-hover)]"
         >
           Mở từ điển dùng chung
         </Link>
