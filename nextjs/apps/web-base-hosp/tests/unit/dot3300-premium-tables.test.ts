@@ -119,7 +119,7 @@ describe('dot-3300 lớp CSS bảng toàn portal', () => {
     expect(print).toContain('background: #ffffff !important');
     expect(print).toContain('color: #000000 !important');
     expect(print).toContain('box-shadow: none !important');
-    expect(layer).not.toContain('min-width:');
+    expect(layer.replaceAll('@media (min-width:', '@media (')).not.toContain('min-width:'); // media query hợp lệ, cấm thuộc tính gây tràn
     expect(layer).not.toMatch(/(^|[^-])width:\s*(100vw|[5-9]\d\dpx|\d{4,}px)/m);
   });
 

@@ -121,7 +121,7 @@ describe('dot-3316 KHẨN globals.css: cân bằng ngoặc, không unclosed bloc
     expect(added).toContain('@media (prefers-reduced-motion: reduce)');
     expect(added).toContain('@media (forced-colors: active)');
     expect(added).toContain('@media print');
-    expect(added).not.toContain('min-width:');
+    expect(added.replaceAll('@media (min-width:', '@media (')).not.toContain('min-width:');
   });
 });
 
@@ -170,7 +170,7 @@ describe('dot-3316 màn phụ premium đồng bộ', () => {
       expect(src).toContain('his-hero-shade');
       expect(src).toContain('his-hero-rings');
       expect(src).toContain('his-accent-line');
-      expect(src).toContain('his-premium-card');
+      expect(src).toContain('his-panel-premium');
       expect(src).not.toContain('text-teal-200');
     }
     expect(changePassword).toContain('his-state-icon');
@@ -179,13 +179,14 @@ describe('dot-3316 màn phụ premium đồng bộ', () => {
     expect(orgs).toContain('<OrgsClient />');
   });
 
-  it('sản phẩm/phục hồi: hero phủ tối, eyebrow pill teal-100, chip kính, config nguyên vẹn', () => {
+  it('sản phẩm/phục hồi: hero phủ tối, eyebrow pill xanh biển nhạt, chip kính, config nguyên vẹn', () => {
     for (const page of crudPages) {
       expect(page).toContain('className="his-hero relative overflow-hidden"');
       expect(page).toContain('his-hero-shade');
       expect(page).toContain('his-eyebrow-pill');
       expect(page).toContain('his-chip-glass');
-      expect(page).toContain('bg-amber-300');
+      expect(page).toContain('bg-[#9CC6DE]'); // dot-3340 ocean: chấm eyebrow xanh biển nhạt, bỏ hổ phách
+      expect(page).not.toContain('bg-amber-300');
       expect(page).not.toContain('text-teal-200');
       expect(page).toContain('<BaseCrudClient config={{');
       expect(page.match(/<h1/g)).toHaveLength(1);

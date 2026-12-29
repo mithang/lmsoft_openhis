@@ -39,9 +39,9 @@ describe('dot-3292 BaseCrudClient premium', () => {
 
   it('bảng: header sticky gradient, zebra + hover, cuộn trong container', () => {
     expect(crud).toContain('.bh-crud3292 .bh-table thead th{position:sticky;top:0');
-    expect(crud).toContain('linear-gradient(180deg,#123a52,#0d5c55)'); // dot-3325 header đậm
-    expect(crud).toContain('tbody tr:nth-child(even){background:#f2f8f7}'); // dot-3325
-    expect(crud).toContain('tbody tr:hover{background:#e2f2ec'); // dot-3325
+    expect(crud).toContain('linear-gradient(180deg,#073B5C,#0A4D73)'); // dot-3325 header đậm
+    expect(crud).toContain('tbody tr:nth-child(even){background:#F4F9FC}'); // dot-3325
+    expect(crud).toContain('tbody tr:hover{background:#E8F3F9'); // dot-3325
     expect(crud).toContain('tr:has(>td input[type="checkbox"]:checked)');
     expect(count(crud, 'bh-table-wrap mt-4 max-w-full overflow-auto')).toBe(2);
     expect(crud).toContain('.bh-table-wrap{max-height:min(72vh,760px)');
@@ -53,14 +53,14 @@ describe('dot-3292 BaseCrudClient premium', () => {
   it('badge trạng thái zt giữ nguyên chữ Đang dùng (1)/Ngừng dùng (0)', () => {
     expect(crud).toContain('<span className={badgeOnCls}>Đang dùng (1)</span>');
     expect(crud).toContain('<span className={badgeOffCls}>Ngừng dùng (0)</span>');
-    expect(crud).toContain('.bh-badge-on{background:linear-gradient(180deg,#ecfdf5,#d1fae5)'); // dot-3325
-    expect(crud).toContain('.bh-badge-off{background:linear-gradient(180deg,#fff7ed,#ffedd5)'); // dot-3325
+    expect(crud).toContain('.bh-badge-on{background:#EAF6EE;border-color:#A9D6B5;color:#166534}'); // dot-3325
+    expect(crud).toContain('.bh-badge-off{background:#FBF3E4;border-color:#E3CDA3;color:#9A3412}'); // dot-3325
   });
 
   it('phân cấp nút primary/thêm mới/secondary/danger, vùng bấm >=44px', () => {
-    expect(crud).toContain('from-teal-600 to-teal-700');
+    expect(crud).toContain('bg-[#0A5C8C]');
     expect(crud).toContain('const btnAddCls');
-    expect(crud).toContain('from-emerald-600 to-teal-700');
+    expect(crud).toContain('bg-[#0A5C8C]');
     expect(crud).toContain('const btnDangerCls');
     expect(crud).toContain('hover:bg-red-600 hover:text-white');
     // Thêm mới dùng btnAddCls, Xóa dùng btnDangerCls, handler giữ nguyên.
@@ -69,11 +69,11 @@ describe('dot-3292 BaseCrudClient premium', () => {
     expect(crud).toContain('onClick={() => void deleteRow(row)}>Xóa</button>');
     // dot-3328 nâng input/nút chính/thẻ chọn lên 48px: đếm cả hai mức >=44px.
     expect(count(crud, 'min-h-[44px]') + count(crud, 'min-h-[48px]')).toBeGreaterThanOrEqual(10);
-    expect(count(crud, 'h-11 w-11 shrink-0 cursor-pointer accent-teal-700')).toBe(8);
+    expect(count(crud, 'h-11 w-11 shrink-0 cursor-pointer accent-[#0A5C8C]')).toBe(8);
   });
 
   it('input focus ring + validation aria-invalid rõ, lỗi có nền đỏ', () => {
-    expect(crud).toContain('focus-visible:ring-4 focus-visible:ring-teal-600/20');
+    expect(crud).toContain('focus-visible:ring-4 focus-visible:ring-[#0A5C8C]/20');
     expect(crud).toContain('input[aria-invalid="true"]');
     expect(crud).toContain('border-color:#dc2626!important');
     expect(crud).toContain('bh-field-error mt-1.5 flex items-center gap-2 rounded-lg border border-red-100 bg-red-50');
@@ -107,9 +107,9 @@ describe('dot-3292 CatalogClient premium', () => {
     expect(catalog).toContain('.bh-catalog3292 thead th{position:sticky;top:0');
     // dot-3332: header gradient đậm chữ trắng như BaseCrud, bỏ
     // gradient nhạt cũ (web-checker: header Khoa/Phòng vẫn nhạt).
-    expect(catalog).toContain('linear-gradient(180deg,#123a52,#0d5c55);color:#fff');
-    expect(catalog).toContain('tbody tr:nth-child(even){background:#f8fafc}');
-    expect(catalog).toContain('tbody tr:hover{background:#f0fdfa}');
+    expect(catalog).toContain('linear-gradient(180deg,#073B5C,#0A4D73);color:#fff');
+    expect(catalog).toContain('tbody tr:nth-child(even){background:#F4F9FC}');
+    expect(catalog).toContain('tbody tr:hover{background:#E8F3F9;box-shadow:inset 3px 0 0 #0A5C8C}');
     expect(catalog).toContain('bh-table-wrap max-w-full overflow-auto rounded-2xl');
     expect(catalog).toContain('table{min-width:560px');
     // Container trong của AppTable không chặn sticky của header.
@@ -120,17 +120,19 @@ describe('dot-3292 CatalogClient premium', () => {
     expect(catalog).toContain("text === 'Có' || text === 'Đang dùng (1)'");
     expect(catalog).toContain("text === 'Không' || text === 'Ngừng dùng (0)'");
     expect(catalog).toContain('const text = cellText(r[c.field ?? c.key], c.format, c.field ?? c.key);');
-    expect(catalog).toContain('.bh-badge-on{background:#ecfdf5');
-    expect(catalog).toContain('.bh-badge-off{background:#fff7ed');
+    expect(catalog).toContain('.bh-badge-on{background:#EAF6EE;border-color:#A9D6B5;color:#166534}');
+    expect(catalog).toContain('.bh-badge-off{background:#FBF3E4;border-color:#E3CDA3;color:#9A3412}');
   });
 
   it('search focus ring, nút chọn/phân trang >=44px, API giữ nguyên', () => {
-    expect(catalog).toContain('focus:ring-4 focus:ring-teal-600/20');
+    expect(catalog).toContain('focus:ring-4 focus:ring-[#0A5C8C]/20');
     expect(catalog).toContain('const catalogPageBtnCls');
     expect(count(catalog, 'className={catalogPageBtnCls}')).toBe(2);
-    expect(catalog).toContain('from-teal-600 to-teal-700');
-    // 3 định nghĩa: ô tìm, catalogPageBtnCls (2 nút trang), nút chọn dòng.
-    expect(count(catalog, 'min-h-[44px]')).toBeGreaterThanOrEqual(3);
+    expect(catalog).toContain('bg-[#0A5C8C]');
+    // dot-3338 OCEAN: ô tìm nâng 44->48px; còn 2 định nghĩa 44px
+    // (catalogPageBtnCls 2 nút trang, nút chọn dòng).
+    expect(catalog).toContain('min-h-[48px] w-full min-w-0 rounded-xl');
+    expect(count(catalog, 'min-h-[44px]')).toBeGreaterThanOrEqual(2);
     expect(catalog).toContain('fetch(fetchUrl ?? `/api/danh-muc/${slug}`');
     expect(catalog).toContain('Trang trước');
     expect(catalog).toContain('Trang sau');

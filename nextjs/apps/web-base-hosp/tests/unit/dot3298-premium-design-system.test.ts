@@ -121,7 +121,7 @@ describe('dot-3298 premium design-system', () => {
     expect(premium).toContain('@media (max-width: 639px)');
     expect(premium).toMatch(/@media \(max-width: 639px\) \{[\s\S]*?\.his-toolbar \{\s*flex-direction: column/);
     expect(premium).not.toMatch(/(^|[^-])width:\s*(100vw|[5-9]\d\dpx|\d{4,}px)/m);
-    expect(premium).not.toContain('min-width:');
+    expect(premium.replaceAll('@media (min-width:', '@media (')).not.toContain('min-width:'); // media query hợp lệ, cấm thuộc tính gây tràn
     expect(premium).toContain('max-width: 100%');
   });
 

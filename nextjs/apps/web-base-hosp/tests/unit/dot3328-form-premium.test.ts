@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 // dot-3328 PREMIUM form (shared BaseCrudClient, cơ sở 78371d719):
 // chỉ trình bày form/input/button dùng chung — thẻ trường bh-field
-// (nhãn semibold rõ, focus-within teal, lỗi validate nổi thẻ đỏ),
+// (nhãn semibold rõ, focus-within xanh biển, lỗi validate nổi thẻ đỏ),
 // ô nhập/nút chính 48px, nút phụ phân cấp, hàng nút dính đáy,
 // mobile 1 cột chạm dễ. Props/validate/handler/API giữ nguyên;
 // không globals.css, không Shell, không bảng, không route cụ thể.
@@ -19,9 +19,9 @@ describe('dot-3328 premium form/input/button dùng chung', () => {
     expect(crud).toContain(
       "'min-h-[48px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-2.5",
     );
-    expect(crud).toContain('focus-visible:ring-4 focus-visible:ring-teal-600/20');
-    expect(crud).toContain('hover:border-teal-400');
-    expect(crud).toContain('caret-teal-700');
+    expect(crud).toContain('focus-visible:ring-4 focus-visible:ring-[#0A5C8C]/20');
+    expect(crud).toContain('hover:border-[#5B93B5]');
+    expect(crud).toContain('caret-[#0A5C8C]');
     expect(crud).toContain(
       "const labelCls =\n  'text-[13px] font-semibold leading-snug tracking-[0.01em] text-slate-800';",
     );
@@ -32,10 +32,10 @@ describe('dot-3328 premium form/input/button dùng chung', () => {
     expect(count('${labelCls}')).toBe(6);
   });
 
-  it('thẻ trường: focus-within teal, lỗi validate nổi bật, select có chevron', () => {
+  it('thẻ trường: focus-within xanh biển, lỗi validate nổi bật, select có chevron', () => {
     expect(crud).toContain('.bh-crud3292 .bh-field{');
-    expect(crud).toContain('.bh-crud3292 .bh-field:focus-within{border-color:#14b8a6');
-    expect(crud).toContain('box-shadow:0 0 0 4px rgb(20 184 166/.15)');
+    expect(crud).toContain('.bh-crud3292 .bh-field:focus-within{border-color:#0A5C8C');
+    expect(crud).toContain('box-shadow:0 0 0 4px rgb(10 92 140/.16)');
     expect(crud).toContain('.bh-crud3292 .bh-field:has([aria-invalid="true"])');
     expect(crud).toContain('border-color:#fca5a5');
     expect(crud).toContain(
@@ -50,10 +50,10 @@ describe('dot-3328 premium form/input/button dùng chung', () => {
 
   it('phân cấp nút chính/phụ/thêm mới, hàng nút dính đáy >=48px', () => {
     expect(crud).toContain(
-      "'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-teal-600 to-teal-700 px-6",
+      "'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#0A5C8C] px-6",
     );
-    expect(crud).toContain('from-emerald-600 to-teal-700 px-6');
-    // Nút phụ: trắng viền, chữ semibold, hover teal (không gradient).
+    expect(crud).toContain('bg-[#0A5C8C] px-6');
+    // Nút phụ: trắng viền, chữ semibold, hover xanh biển (không gradient).
     expect(crud).toContain('border border-slate-300 bg-white/90 px-4 py-2 text-sm font-semibold text-slate-700');
     expect(count('bh-form-actions mt-5 flex flex-wrap gap-2.5')).toBe(4);
     expect(crud).toContain('.bh-crud3292 .bh-form-actions{position:sticky;bottom:0');
@@ -79,7 +79,7 @@ describe('dot-3328 premium form/input/button dùng chung', () => {
       'mt-5 rounded-2xl border border-slate-200 bg-gradient-to-b from-white to-slate-50/70 p-4 shadow-sm sm:p-5',
     );
     expect(crud).toContain(
-      'rounded-full border border-teal-100 bg-teal-50 px-3 py-1 text-sm font-bold text-teal-900">Vị trí liên quan</legend>',
+      'rounded-full border border-[#C9DEEB] bg-[#F4F9FC] px-3 py-1 text-sm font-bold text-[#073B5C]">Vị trí liên quan</legend>',
     );
   });
 

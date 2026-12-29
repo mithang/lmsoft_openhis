@@ -25,7 +25,7 @@ describe('dot-3311 hero trung tâm điều hành', () => {
     expect(page).toContain('xl:grid-cols-[minmax(0,1fr)_340px]');
     expect(page).toContain('conic-gradient(from 210deg');
     expect(page).toContain('backgroundSize: \'56px 56px\'');
-    expect(page).toContain('from-emerald-300 via-cyan-300 to-indigo-300');
+    expect(page).toContain('from-[#1283C3] via-[#7FC4E8] to-[#1283C3]'); // dot-3337 ocean, bỏ cầu vồng
     expect(page).toContain('Trang chủ — Quản trị bệnh viện');
     expect(page).toContain('aria-label="Luồng quản trị năm bước"');
   });
@@ -47,24 +47,24 @@ describe('dot-3311 KPI + menu nhanh + mô-đun', () => {
     expect(page).toContain('data-testid="home-kpi"');
     expect(page).toContain('gated.map((g, i)');
     expect(page).toContain('{g.endpoint}');
-    expect(page).toContain('text-white/[0.13]');
-    expect(page).toContain('w-full bg-gradient-to-r from-emerald-200 to-cyan-200');
+    expect(page).toContain('text-[#0A4D73]/[0.07]');
+    expect(page).toContain('w-full bg-gradient-to-r from-[#1283C3] to-[#0A4D73]');
     expect(page).toContain('tabular-nums');
   });
 
-  it('menu nhanh vân chéo + icon nâng, giữ 5 mục/màu gốc, không liên kết giả', () => {
+  it('menu nhanh vân chéo + icon nâng, giữ 5 mục, màu xanh biển, không liên kết giả', () => {
     expect(page).toContain('data-testid="home-quick-menu"');
     expect(page).toContain('repeating-linear-gradient(135deg');
-    expect(page).toContain('group-hover/tile:scale-110');
+    expect(page).toContain('group-hover/tile:scale-105');
     for (const label of ['Ghi nợ ngoại trú', 'Hoàn phí nội trú', 'Chưa mở trong cổng này']) {
       expect(page).toContain(label);
     }
   });
 
-  it('thẻ mô-đun nhấn màu từng nhóm + mũi tên chip, giữ 17 liên kết', () => {
+  it('thẻ mô-đun nhấn xanh biển thống nhất + mũi tên chip, giữ 17 liên kết', () => {
     expect(page).toContain('GROUP_ACCENTS[gi].bar');
     expect(page).toContain('GROUP_ACCENTS[gi].icon');
-    expect(page).toContain('group-hover/link:bg-teal-700');
+    expect(page).toContain('group-hover/link:bg-[#0A4D73]');
     const groups = page.slice(page.indexOf('const MENU_GROUPS'), page.indexOf('const KPI_STYLES'));
     expect(groups.match(/\{ href: '\//g)).toHaveLength(17);
     expect(page.match(/his-surface mt-8 rounded-\[16px\]/g)).toHaveLength(5);

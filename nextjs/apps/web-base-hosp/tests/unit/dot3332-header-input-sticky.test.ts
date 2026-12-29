@@ -30,14 +30,14 @@ function contrast(a: string, b: string): number {
 }
 
 describe('dot-3332 header CatalogClient đậm như BaseCrud', () => {
-  it('gradient đậm #123a52->#0d5c55 chữ trắng, viền teal, sticky giữ nguyên', () => {
+  it('gradient đậm #073B5C->#0A4D73 chữ trắng, viền xanh biển, sticky giữ nguyên', () => {
     // Cùng cặp màu header BaseCrudClient đang dùng.
-    expect(crud).toContain('background:linear-gradient(180deg,#123a52,#0d5c55);color:#fff');
+    expect(crud).toContain('background:linear-gradient(180deg,#073B5C,#0A4D73);color:#fff');
     expect(catalog).toContain(
-      '.bh-catalog3292 thead th{position:sticky;top:0;z-index:2;background:linear-gradient(180deg,#123a52,#0d5c55);color:#fff',
+      '.bh-catalog3292 thead th{position:sticky;top:0;z-index:2;background:linear-gradient(180deg,#073B5C,#0A4D73);color:#fff',
     );
     expect(catalog).toContain('font-weight:800;letter-spacing:.055em');
-    expect(catalog).toContain('border-bottom:2px solid #14b8a6');
+    expect(catalog).toContain('border-bottom:2px solid #0A5C8C');
     expect(catalog).toContain('.bh-catalog3292 thead th:first-child{border-top-left-radius:1rem}');
     expect(catalog).toContain('.bh-catalog3292 thead th:last-child{border-top-right-radius:1rem}');
     // Gradient nhạt cũ không còn ở header (vẫn còn ở hover/count pill).
@@ -46,8 +46,8 @@ describe('dot-3332 header CatalogClient đậm như BaseCrud', () => {
   });
 
   it('chữ trắng tương phản AA trên cả hai đầu gradient; in/forced-colors đọc được', () => {
-    expect(contrast('#ffffff', '#123a52')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#ffffff', '#0d5c55')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#ffffff', '#073B5C')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#ffffff', '#0A4D73')).toBeGreaterThanOrEqual(4.5);
     expect(catalog).toContain(
       '@media (forced-colors:active){.bh-catalog3292 thead th{background:Canvas;color:CanvasText;box-shadow:none}}',
     );
