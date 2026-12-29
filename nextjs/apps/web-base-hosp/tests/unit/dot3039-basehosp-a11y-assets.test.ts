@@ -40,7 +40,7 @@ describe('dot-3039 metadata layout', () => {
   });
 
   it('themeColor ở viewport, không khóa zoom (WCAG 1.4.4 giữ nguyên)', () => {
-    expect(layout).toContain("themeColor: '#0f766e'");
+    expect(layout).toContain("themeColor: '#073b5c'"); // dot-3335 ocean
     expect(layout).not.toMatch(/maximumScale\s*:/);
     expect(layout).not.toMatch(/userScalable\s*:/);
     expect(layout).toContain('<html lang="vi">');

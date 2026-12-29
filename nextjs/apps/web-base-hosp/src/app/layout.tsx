@@ -100,15 +100,16 @@ export const metadata: Metadata = {
 
 // dot-2542 (X-21): viewport tường minh cho mobile; không khóa zoom
 // (maximumScale/userScalable) để người dùng phóng to được (WCAG 1.4.4).
-// dot-3039: themeColor #0f766e trùng viền focus toàn portal và
-// theme_color trong manifest (trắng trên nền này tương phản 5,47:1).
+// dot-3335 (OCEAN): themeColor #073b5c là xanh biển đậm của
+// sidebar/hero/header (trắng trên nền này tương phản 11,74:1);
+// manifest/icon thuộc slice assets riêng, parent đồng bộ khi merge.
 // dot-3151: colorScheme sáng tường minh — giao diện chỉ có nền sáng
-// (slate-50, background_color #f8fafc của manifest) nên thanh cuộn và
+// (#f4f9fc theo palette ocean) nên thanh cuộn và
 // điều khiển mặc định của trình duyệt không tự chuyển tối lệch nền.
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#0f766e',
+  themeColor: '#073b5c',
   colorScheme: 'light',
 };
 

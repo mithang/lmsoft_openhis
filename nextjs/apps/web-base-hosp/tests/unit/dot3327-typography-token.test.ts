@@ -109,7 +109,7 @@ describe('dot-3327 typography/token premium', () => {
       '--his-danger-bg:',
       '--his-info:',
       '--his-info-bg:',
-      '--his-link: #0f766e',
+      '--his-link: #0a5c8c',
       '--his-space-8: 2rem',
       '--his-space-12: 3rem',
       '--his-radius-xs: 6px',
@@ -127,13 +127,13 @@ describe('dot-3327 typography/token premium', () => {
     ] as const) {
       expect(contrast(tokenHex(fg), tokenHex(bg))).toBeGreaterThanOrEqual(4.5);
     }
-    // Chữ liên kết teal-700 trên trắng đạt AA chữ thường.
-    expect(contrast('#0f766e', '#ffffff')).toBeGreaterThanOrEqual(4.5);
+    // Chữ liên kết xanh biển chính trên trắng đạt AA chữ thường (dot-3335).
+    expect(contrast('#0a5c8c', '#ffffff')).toBeGreaterThanOrEqual(4.5);
   });
 
   it('giữ nguyên guard cũ trước lớp typography (44px/focus/clip/motion/forced/print)', () => {
     expect(before).toContain('min-height: 44px');
-    expect(before).toContain('outline: 2px solid #0f766e');
+    expect(before).toContain('outline: 2px solid #0a5c8c');
     expect(before).toContain('overflow-x: clip');
     expect(before).toContain('@media (prefers-reduced-motion: reduce)');
     expect(before).toContain('@media (forced-colors: active)');
