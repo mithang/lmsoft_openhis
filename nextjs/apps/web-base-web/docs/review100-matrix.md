@@ -1,7 +1,7 @@
 # Ma trận review100 — web-base-web (Base Web) vs Web MVC gốc
 
 - **Lập:** 2026-12-30, slice 1/6 dot-3343, từ V2.2 `2a59fdec6`.
-- **Cập nhật:** vòng 2 slice 6/6 dot-3354, từ V2.2 `49f00e99f` (đã gồm vòng 1 dot-3343..3348 đã merge): ghi delta thật của dot-3347 và delta dự kiến vòng 2 ở mục riêng, chưa tự cộng mục chưa merge/chưa live-check.
+- **Cập nhật:** vòng 3 slice 2/6 dot-3356, từ V2.2 `6e081a91d` (đã gồm vòng 1 dot-3343..3348 và vòng 2 dot-3349..3354 đã merge): ghi delta thật vòng 2 vào bảng trạng thái; mọi PASS vẫn là PASS-code, chưa live-check vòng review100.
 - **Nguồn gốc:** `Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Controllers` (20 controller concrete + `ControllerBase` trừu tượng hoá Details) + base dùng chung `NewtouchHIS.Framework.Web` (`BaseController`/`OrgControllerBase`/`LoginBaseController` trong `Newtouch.HIS.SSO`).
 - **Đối chiếu Next:** `nextjs/apps/web-base-web/src/app` (route), BFF `src/app/api/base` + allowlist `src/lib/base-actions.ts` (HOSP.API `BaseController`, contract `<Controller>_<Action>`), caller UI trong `src`.
 - **Tài liệu cũ:** `ROUTE-INVENTORY.md` (2026-12-11) giữ làm lịch sử; trạng thái SHELL/BLOCKED-NO-API trong đó đã lỗi thời sau dot-147 (BFF /api/base) và các vòng sau — ma trận này thay thế về trạng thái.
@@ -19,19 +19,19 @@
 
 Kiểm chứng phụ: 21 file controller (20 concrete + ControllerBase), 51 file `.cshtml` (17 Index + 17 Form danh mục, Organize Details, Application Organizes, SysMedicineFormulation CorrelationUsage, Home Index/Default/About, Login Index, Organize Applications mồ côi không action, 7 Shared, 2 cấu hình view). View mồ côi `Organize/Applications.cshtml` không có action nên không vào denominator; route Next `/co-so/ung-dung` vẫn tồn tại.
 
-**Denominator hiệu lực đề xuất (chưa ký):** 131 − 18 BLOCKED chết/hard-ban (16 Details không view + GetAuthCode captcha tắt + GetNewFieldUniqueValue cấm gọi) = **113**. Theo tiền lệ web-base-hosp (user ký bỏ 56 route chết + 21 blocked ngày 2026-12-25), việc loại 18 mục này khỏi mẫu số cần user ký; slice này không tự loại. `ClientsData/GetClientsDataJson` giữ trong mẫu số hiệu lực vì có thể mở bằng endpoint API mới.
+**Denominator hiệu lực đề xuất (chưa ký):** 131 − 18 BLOCKED chết/hard-ban (16 Details không view + GetAuthCode captcha tắt + GetNewFieldUniqueValue cấm gọi) = **113**. Theo tiền lệ web-base-hosp (user ký bỏ 56 route chết + 21 blocked ngày 2026-12-25), việc loại 18 mục này khỏi mẫu số cần user ký; slice này không tự loại. `ClientsData/GetClientsDataJson` giữ trong mẫu số hiệu lực vì có thể mở bằng endpoint API mới; mục này đang được làm ở vòng 3 nhưng chưa đóng nên vẫn BLOCKED trong bảng dưới. `Login/GetUALoginAddres` không nằm trong 18 mục trên và không tự loại khỏi mẫu số (lý do ở mục 6 và phần việc còn lại).
 
-## Trạng thái hiện tại sau vòng 1 đã merge (bằng chứng code, chưa live-check vòng review100)
+## Trạng thái hiện tại sau vòng 2 đã merge (bằng chứng code, chưa live-check vòng review100)
 
-Khởi đầu dot-3343: PASS 106 / PARTIAL 5 / MISSING 1 / BLOCKED 19. Delta thật đã merge: dot-3347 nối cây chọn từng cơ sở cho ứng dụng, đóng 3 PARTIAL (`Organize/GetAuthOrganizeList`, `Application/Organizes`, `Application/UpdateAuthOrganizeList`) thành PASS-code; dot-3348 sửa parity danh mục thuốc/thu phí ngoài denominator nên không đổi số mục. PASS ở đây vẫn là PASS-code, chưa phải PASS live-check.
+Khởi đầu dot-3343: PASS 106 / PARTIAL 5 / MISSING 1 / BLOCKED 19. Vòng 1 đã merge: dot-3347 đóng 3 PARTIAL thành PASS-code, đưa về PASS 109 / PARTIAL 2 / MISSING 1 / BLOCKED 19; dot-3348 ngoài denominator. Delta thật vòng 2 đã merge (dot-3349..3354, chi tiết ở mục delta thật vòng 2): dot-3349 + dot-3352 đóng `Login/ReturnSSOHome` PARTIAL thành PASS-code, dot-3350 đóng `Organize/GetGridJson` PARTIAL thành PASS-code; dot-3352 ghi quyết định fail-closed cho `Login/GetUALoginAddres` nhưng mục này vẫn MISSING (không tự nâng, lý do ở mục 6); dot-3351 (biểu mẫu), dot-3353 (dữ liệu/API) và dot-3354 (tài liệu/guard) nằm ngoài denominator nên không đổi số mục. PASS ở đây vẫn là PASS-code, chưa phải PASS live-check.
 
 | Trạng thái | Số | Nghĩa ở vòng khởi đầu này |
 |---|---:|---|
-| PASS | 109 | Route/BFF tồn tại + caller UI thật + action trong allowlist/backend tương ứng, không dấu hiệu chặn trong code. Đây là PASS-code khởi đầu; vòng review100 phải live-check (đăng nhập, dữ liệu thật, ghi đảo ngược, desktop+mobile, session) mới giữ PASS. |
-| PARTIAL | 2 | Có một phần (route/allowlist) nhưng thiếu caller UI hoặc lệch hành vi gốc, ghi rõ từng mục. |
-| MISSING | 1 | Chưa có route/UI tương đương. |
+| PASS | 111 | Route/BFF tồn tại + caller UI thật + action trong allowlist/backend tương ứng, không dấu hiệu chặn trong code. Đây là PASS-code khởi đầu; vòng review100 phải live-check (đăng nhập, dữ liệu thật, ghi đảo ngược, desktop+mobile, session) mới giữ PASS. |
+| PARTIAL | 0 | Hai PARTIAL sau vòng 1 (`Login/ReturnSSOHome`, `Organize/GetGridJson`) đã đóng ở vòng 2; không còn mục PARTIAL. |
+| MISSING | 1 | `Login/GetUALoginAddres`: chưa có route/UI tương đương; quyết định fail-closed ở dot-3352 là quyết định không port chiều ra, không phải chức năng đã port nên không tính PASS. |
 | BLOCKED | 19 | Chết ở gốc, hard-ban, hoặc không có API (ghi rõ loại). |
-| **Tổng** | **131** | PASS 109 + PARTIAL 2 + MISSING 1 + BLOCKED 19 = 131. Trên mẫu số hiệu lực đề xuất 113: PASS 109/113. |
+| **Tổng** | **131** | PASS 111 + PARTIAL 0 + MISSING 1 + BLOCKED 19 = 131. Trên mẫu số hiệu lực đề xuất 113 (chưa ký): PASS-code 111/113; 2 mục còn lại trên mẫu số hiệu lực là `Login/GetUALoginAddres` MISSING và `ClientsData/GetClientsDataJson` BLOCKED đang làm vòng 3. |
 
 ## Ma trận từng mục (131)
 
@@ -42,14 +42,14 @@ Khởi đầu dot-3343: PASS 106 / PARTIAL 5 / MISSING 1 / BLOCKED 19. Delta th�
 | 3 | `Login/GetAuthCode` | — | BLOCKED | HARD-BAN: captcha tắt (`Is_CheckChkCode=false`), gốc trả 404 |
 | 4 | `Login/OutLogin` | BFF `POST /api/auth/logout` + nút Đăng xuất | PASS | Kế thừa LoginBaseController |
 | 5 | `Login/UALogin` | middleware rewrite → BFF `GET /api/auth/sso-adopt` | PASS | Nhận phiên SSO Redis (dot-96, 11/11) |
-| 6 | `Login/GetUALoginAddres` | — | MISSING | Kế thừa LoginBaseController; chưa có route/UI sinh địa chỉ UALogin chiều ra |
-| 7 | `Login/ReturnSSOHome` | Đăng xuất → `/login` (link SSO ở form login) | PARTIAL | Chưa có nút về SSO sau đăng nhập như gốc; không xóa phiên SSO 5208 |
+| 6 | `Login/GetUALoginAddres` | — | MISSING | Kế thừa LoginBaseController; dot-3352 quyết định fail-closed không port chiều ra và có guard không lộ token, nhưng gốc sinh địa chỉ cổng đích kèm khóa phiên SSO nên chức năng chưa được port: giữ MISSING, không tự nâng PASS, chờ user ký loại hoặc duyệt thiết kế chiều ra an toàn |
+| 7 | `Login/ReturnSSOHome` | BFF `GET /api/auth/return-sso-home` + nút Về trang chủ SSO | PASS | dot-3349 + dot-3352: hủy phiên cổng này, xóa cookie cờ đăng nhập, về trang chủ SSO theo cấu hình fail-closed (thiếu/sai thì về `/login`), không chạm phiên SSO; PASS-code, chưa live-check vòng review100 |
 | 8 | `Home/Index` | `/` (Shell + tổng quan) | PASS | Guard chưa đăng nhập → `/login` |
 | 9 | `Home/Default` | `/` (nội dung tổng quan + biểu đồ) | PASS | Gộp vào trang chủ, không iframe như gốc |
 | 10 | `Home/About` | `/gioi-thieu` | PASS | Trang tĩnh |
 | 11 | `Home/GetVisitNum` | BFF `GET /api/visit-num` → HOSP.API `Home_GetVisitNum` | PASS | Biểu đồ 12 tháng dữ liệu thật (dot-161) |
 | 12 | `Home/GetNewFieldUniqueValue` | — | BLOCKED | HARD-BAN: ghi DB Sett sinh số chứng từ, cấm gọi probe |
-| 13 | `ClientsData/GetClientsDataJson` | — | BLOCKED | BLOCKED-NO-API: không endpoint tương đương; BFF 503 chết đã gỡ dot-1999, caller UI = 0 |
+| 13 | `ClientsData/GetClientsDataJson` | — | BLOCKED | BLOCKED-NO-API: không endpoint tương đương; BFF 503 chết đã gỡ dot-1999, caller UI = 0; đang làm ở vòng 3, chưa đóng nên chưa tính PASS |
 | 14 | `ItemsData/Index` | `/tu-dien` | PASS | Kế thừa BaseController; trang danh sách BaseCrudClient |
 | 15 | `ItemsData/Form` | `/tu-dien` (biểu mẫu thêm/sửa) | PASS | Kế thừa BaseController; modal form BaseCrudClient |
 | 16 | `ItemsData/Details` | — | BLOCKED | Chết ở gốc: kế thừa ControllerBase.Details nhưng không có view Details.cshtml |
@@ -68,7 +68,7 @@ Khởi đầu dot-3343: PASS 106 / PARTIAL 5 / MISSING 1 / BLOCKED 19. Delta th�
 | 29 | `Organize/Index` | `/co-so` | PASS | Kế thừa BaseController; trang danh sách BaseCrudClient |
 | 30 | `Organize/Form` | `/co-so` (biểu mẫu thêm/sửa) | PASS | Kế thừa BaseController; modal form BaseCrudClient |
 | 31 | `Organize/Details` | `/co-so/chi-tiet` | PASS | Controller duy nhất có view Details gốc |
-| 32 | `Organize/GetGridJson` | `/co-so` | PARTIAL | Allowlist BFF có nhưng caller UI = 0; UI dùng `Organize_GetTreeGridJson` (biến thể HOSP) |
+| 32 | `Organize/GetGridJson` | `/co-so` + BFF `POST/GET /api/base` (`Organize_GetGridJson`) | PASS | dot-3350: caller UI thật `TopOrgsClient` lưới cơ sở cấp cao nhất chỉ đọc đúng gốc, cây quản trị CRUD giữ nguyên; PASS-code, chưa live-check vòng review100 |
 | 33 | `Organize/GetFormJson` | `/co-so` + BFF `POST/GET /api/base` (`Organize_GetFormJson`) | PASS | Allowlist `src/lib/base-actions.ts` + caller UI thật |
 | 34 | `Organize/SubmitForm` | `/co-so` + BFF `POST/GET /api/base` (`Organize_SubmitForm`) | PASS | Allowlist `src/lib/base-actions.ts` + caller UI thật |
 | 35 | `Organize/GetAuthOrganizeList` | `/ung-dung/co-so` + BFF `POST/GET /api/base` (`Organize_GetAuthOrganizeList`) | PASS | dot-3347: caller UI thật `AppOrgAuthClient`, parser fail-closed; chưa live-check vòng review100 |
@@ -171,28 +171,25 @@ Khởi đầu dot-3343: PASS 106 / PARTIAL 5 / MISSING 1 / BLOCKED 19. Delta th�
 
 ## Việc còn lại theo trạng thái (đầu vào cho các slice tiếp theo)
 
-- **PARTIAL (2):** `Login/ReturnSSOHome` (nút về SSO sau đăng nhập), `Organize/GetGridJson` (caller UI hoặc xác nhận biến thể cây thay thế rồi ghi quyết định).
-- **MISSING (1):** `Login/GetUALoginAddres` — đánh giá nhu cầu chiều ra (SSO tile 5208 đang đảm nhiệm chiều vào) trước khi làm.
-- **BLOCKED (19):** 16 Details chết ở gốc + 2 hard-ban chờ user ký loại khỏi mẫu số hiệu lực; `ClientsData/GetClientsDataJson` chờ quyết định thêm endpoint API hay bỏ (caller UI hiện = 0, dữ liệu đã có qua sys-items/co-so/menu).
+- **PARTIAL (0):** không còn mục PARTIAL sau vòng 2 đã merge.
+- **MISSING (1):** `Login/GetUALoginAddres` — gốc (`LoginBaseController.GetUALoginAddres`) ghép địa chỉ cổng đích từ cấu hình host ứng dụng rồi gắn khóa phiên SSO hiện tại vào địa chỉ trả cho trình duyệt; phía Next không có registry host ứng dụng tương đương và dot-3352 đã quyết định fail-closed không trả khóa phiên cho trình duyệt, kèm guard khóa việc không lộ token. Quyết định đó giữ an toàn nhưng không tạo chức năng sinh địa chỉ chiều ra, nên trung thực là vẫn MISSING chứ không phải PASS-code hay PARTIAL. Đóng mục này cần user ký loại khỏi mẫu số, hoặc duyệt một thiết kế chiều ra an toàn (ví dụ chuyển hướng phía máy chủ) rồi mới port và kiểm chứng.
+- **BLOCKED (19):** 16 Details chết ở gốc + 2 hard-ban = 18 mục chờ user ký loại khỏi mẫu số hiệu lực, không tự loại; `ClientsData/GetClientsDataJson` đang làm ở vòng 3 (endpoint API + caller UI), chưa đóng nên vẫn BLOCKED và vẫn nằm trong mẫu số hiệu lực đề xuất.
 - **Ngoài denominator (không đếm, review riêng):** route Next từ HOSP/BaseAPI không thuộc Base Web gốc — `/du-lieu-co-ban/khoa`, `khu-benh`, `nhom-thu-phi`, `chuc-vu` (trùng Duty), `ma-loi`, `phuong-thuc-tra-tien-mat`, `tinh-chat-benh-nhan` (ItemsData theo loại), `/danh-muc-thuoc`, `/danh-muc-thu-phi`, `/quan-tri/nguoi-dung`. Xoá Web MVC Base Web chỉ gate trên 131 mục trên, nhưng các route phụ này vẫn phải live-check trước demo.
 - **Lưu ý comment lỗi thời trong code:** nhiều trang còn comment BLOCKED-NO-API/stub từ trước dot-147 (vd `src/app/tu-dien/page.tsx`, `src/app/co-so/page.tsx`, `src/lib/blocked.ts` mục master-data) trong khi CRUD thật đã nối — slice sau nên sửa comment để không đọc nhầm trạng thái.
 
-## Delta dự kiến vòng 2 (chưa tính vào trạng thái trên)
+## Delta thật vòng 2 đã merge (dot-3349..3354)
 
-Tại base `49f00e99f`, các slice vòng 2 chạy song song chưa merge nên slice docs/guard này không tự cộng PASS cho việc chưa nhìn thấy code đã merge và chưa live-check. Delta chỉ được ghi vào bảng trạng thái khi parent đã merge slice tương ứng và kiểm chứng lại; mỗi dòng dưới đây là dự kiến có điều kiện, không phải kết quả:
-
-| Nếu slice vòng 2 đóng được | Delta dự kiến | Trạng thái sau delta đó (nếu các mục khác giữ nguyên) |
+| Slice đã merge | Mục | Delta thật |
 |---|---|---|
-| `Login/ReturnSSOHome` | PARTIAL −1, PASS +1 | PASS 110 / PARTIAL 1 / MISSING 1 / BLOCKED 19 |
-| `Organize/GetGridJson` (caller UI thật, hoặc quyết định biến thể cây được ghi và duyệt) | PARTIAL −1, PASS +1 | PASS 110 / PARTIAL 1 / MISSING 1 / BLOCKED 19 |
-| `Login/GetUALoginAddres` | MISSING −1, PASS +1 | PASS 110 / PARTIAL 2 / MISSING 0 / BLOCKED 19 |
-| `ClientsData/GetClientsDataJson` (endpoint API thật + caller UI thật) | BLOCKED −1, PASS +1 | PASS 110 / PARTIAL 2 / MISSING 1 / BLOCKED 18 |
-| Cả 4 mục trên | PASS +4 | PASS 113 / PARTIAL 0 / MISSING 0 / BLOCKED 18, tức 113/113 trên mẫu số hiệu lực đề xuất 113 (vẫn cần user ký loại 18 mục chết/hard-ban) |
+| dot-3349 + dot-3352 | `Login/ReturnSSOHome` (mục 7) | PARTIAL thành PASS-code: route về trang chủ SSO + nút Về trang chủ SSO, fail-closed theo cấu hình, không chạm phiên SSO |
+| dot-3350 | `Organize/GetGridJson` (mục 32) | PARTIAL thành PASS-code: caller UI thật lưới cơ sở cấp cao nhất chỉ đọc, cây CRUD giữ nguyên |
+| dot-3352 | `Login/GetUALoginAddres` (mục 6) | Không đổi trạng thái: quyết định fail-closed không lộ token được ghi trong mã nguồn và guard, nhưng chức năng gốc chưa được port nên vẫn MISSING, không tự nâng PASS |
+| dot-3351, dot-3353, dot-3354 | Ngoài denominator | Biểu mẫu, dữ liệu/API, tài liệu/guard (gồm khóa token ocean xanh biển + trắng): không đổi số mục của ma trận 131 |
 
-Việc ngoài denominator (parity danh mục, nâng cấp giao diện ocean xanh biển + trắng, tiếng Việt có dấu) không làm tăng PASS của ma trận 131 mục; chúng được khóa bằng guard riêng, không cộng dồn vào delta.
+Tổng sau delta thật vòng 2: PASS-code 111 / PARTIAL 0 / MISSING 1 / BLOCKED 19 = 131. Việc còn lại có điều kiện, chưa tính vào trạng thái trên: `ClientsData/GetClientsDataJson` đang làm vòng 3, nếu đóng bằng endpoint API thật + caller UI thật thì PASS-code 112 / BLOCKED 18; `Login/GetUALoginAddres` chỉ đổi trạng thái khi user ký loại hoặc duyệt thiết kế chiều ra an toàn rồi port xong. Kể cả khi hai mục đó đóng, vẫn cần user ký loại 18 mục chết/hard-ban mới có mẫu số hiệu lực 113, và mọi PASS vẫn phải qua live-check vòng review100 mới giữ được.
 
-## Số liệu kiểm thử và triển khai (ảnh chụp dot-3354)
+## Số liệu kiểm thử và triển khai (ảnh chụp dot-3356)
 
-- Kiểm thử đơn vị: 163 file `tests/unit/*.test.ts` tại dot-3354 (162 file ở base `49f00e99f` + 1 file guard dot-3354); slice khác thêm file kiểm thử thì số này tăng, guard chỉ khóa mức tối thiểu để không đỏ oan khi merge song song. Kiểm thử đầu-cuối: 4 file `tests/e2e/*.spec.ts` + 3 file `*.setup.ts`.
+- Kiểm thử đơn vị: 168 file `tests/unit/*.test.ts` tại dot-3356 (163 file ở ảnh chụp dot-3354 + 5 file của dot-3349..3353 đã merge); slice khác thêm file kiểm thử thì số này tăng, guard chỉ khóa mức tối thiểu để không đỏ oan khi merge song song. Kiểm thử đầu-cuối: 4 file `tests/e2e/*.spec.ts` + 3 file `*.setup.ts`.
 - Triển khai: cổng Next.js của web-base-web là 3538 (khớp `dev`/`start` trong `package.json` và bảng cổng 11 ứng dụng ở `nextjs/deploy/README.md`); cổng .NET gốc 5238 đang shed. Đổi cổng phải sửa cả ba nơi cùng lúc, guard dot-3354 kiểm tra chéo.
-- Guard liên quan: dot-3343 khóa ma trận, dot-3344 khóa token ocean, dot-3345 khóa tiếng Việt có dấu/CJK trong mã nguồn, dot-3354 khóa delta + tài liệu có dấu/CJK + token ocean + số liệu kiểm thử/triển khai.
+- Guard liên quan: dot-3343 khóa ma trận, dot-3344 khóa token ocean, dot-3345 khóa tiếng Việt có dấu/CJK trong mã nguồn, dot-3354 khóa tài liệu có dấu/CJK + token ocean + số liệu kiểm thử/triển khai; dot-3356 cập nhật hai guard ma trận/tài liệu theo delta thật vòng 2 (111/0/1/19).
