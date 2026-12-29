@@ -77,6 +77,65 @@ export function validateBasePagination(payload: Record<string, unknown>): string
   return null;
 }
 
+/**
+ * dot-3383 (vòng 7 slice 2/6): cắt identitySig/identityNonce do
+ * client tự khai, mọi hoa-thường và mọi cấp lồng (payload/entity/
+ * mảng lồng mảng), tại biên BFF trước khi dispatch — lớp thứ hai
+ * sau BASE_FORBIDDEN_FIELDS của sanitizeBasePayload (base-actions),
+ * theo mẫu web-base-hosp session-identity-guard/base-bff
+ * (dot-2807/2813/2822). Backend .NET bind JSON không phân biệt
+ * hoa-thường nên khóa giả cạnh identitySig thật BFF ký trong
+ * envelope (slice 1 base-api/env) là mơ hồ, nonce giả còn có thể
+ * bị dedupe phía backend dùng chặn envelope thật; chỉ chữ ký/nonce
+ * của BFF trong envelope mới được đi upstream. Không đổi nghiệp vụ:
+ * mọi khóa khác giữ nguyên giá trị/kiểu (kể cả null tường minh
+ * entity.ParentId do sanitize giữ), không sửa tại chỗ input.
+ * Trần sâu 64 như hosp: quá sâu cắt thành rỗng theo kiểu chứa
+ * (fail-closed); WeakMap ghi nhớ object đã cắt nên cấu trúc vòng/
+ * dùng chung tham chiếu (caller trực tiếp truyền, JSON dispatch
+ * không tạo được) không đệ quy vô hạn hay bùng nổ hàm mũ theo số
+ * đường tới cùng một object. `__proto__` cũng bỏ để gán khóa
+ * không đổi prototype object kết quả (sanitize đã bỏ trước ở
+ * đường dispatch).
+ */
+const MAX_STRIP_DEPTH = 64;
+
+function stripIdentitySigValue(
+  value: unknown,
+  depth: number,
+  seen: WeakMap<object, unknown>,
+): unknown {
+  if (Array.isArray(value)) {
+    if (depth > MAX_STRIP_DEPTH) return [];
+    const hit = seen.get(value);
+    if (hit !== undefined) return hit;
+    const out: unknown[] = [];
+    seen.set(value, out);
+    for (const item of value) out.push(stripIdentitySigValue(item, depth + 1, seen));
+    return out;
+  }
+  if (value && typeof value === 'object') {
+    if (depth > MAX_STRIP_DEPTH) return {};
+    const hit = seen.get(value);
+    if (hit !== undefined) return hit;
+    const out: Record<string, unknown> = {};
+    seen.set(value, out);
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      const lk = k.toLowerCase();
+      if (lk === 'identitysig' || lk === 'identitynonce' || k === '__proto__') continue;
+      out[k] = stripIdentitySigValue(v, depth + 1, seen);
+    }
+    return out;
+  }
+  return value;
+}
+
+export function stripClientIdentitySignature<T extends Record<string, unknown>>(
+  payload: T,
+): T {
+  return stripIdentitySigValue(payload, 0, new WeakMap()) as T;
+}
+
 export function baseResultCount(data: unknown): number {
   if (Array.isArray(data)) return data.length;
   if (data && typeof data === 'object') {
@@ -113,7 +172,10 @@ async function dispatch(
     );
   }
   try {
-    const payload = sanitizeBasePayload(rawInput);
+    // dot-3383: strip lớp hai sau sanitize, trước validator/
+    // upstream — identitySig/identityNonce client không tới
+    // callBase dù sanitize có hồi quy (mẫu hosp dot-2807).
+    const payload = stripClientIdentitySignature(sanitizeBasePayload(rawInput));
     // dot-3353: page/rows/pagination hỏng -> 400, không gọi upstream
     // (validateBasePagination ở trên; sanitize đã bỏ null nên khóa có
     // mặt là giá trị thật client gửi).
