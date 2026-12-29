@@ -4,6 +4,7 @@ import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { WardBedClient } from '@/components/WardBedClient';
 import { requireOperator } from '@/lib/require-operator';
 import { ThanhToanHero } from '../ThanhToanHero';
+import { ThanhToanFinanceScope } from '../ThanhToanFinanceScope';
 
 // dot-2603 (review102 X-21): title riêng từng trang (WCAG 2.4.2),
 // tên trang khớp h1/menu gốc + hậu tố portal như forbidden/page.tsx.
@@ -72,8 +73,10 @@ export default async function Page() {
         ]}
         flow={["Xem sơ đồ giường đang có bệnh nhân theo khu", "Tìm giường theo mã hoặc tên", "Tạo mới hoặc sửa giường, loại và cấp giường", "Kiểm tra các khoản phí giường trên lưới"]}
       />
+      <ThanhToanFinanceScope>
       <WardBedClient />
       <BaseCrudClient config={{ title: "Quản trị giường bệnh", keywordPlaceholder: 'Mã/Tên', description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysWardBed_GetGridJson', idField: 'cwId', fields: [{ name: 'bqCode', label: 'Mã khu bệnh', type: 'select', required: true, hideInTable: true, optionsAction: 'SysWardBed_GetWardBindSelect' }, { name: 'bfCode', label: 'Phòng bệnh', type: 'select', required: true, hideInTable: true, optionsAction: 'SysWardRoom_GetWardRoomValidSelect', optionsDependsOn: 'bqCode' }, { name: 'cwCode', label: 'Mã', required: true, placeholder: '' }, { name: 'cwmc', label: 'Tên', required: true, placeholder: '' }, { name: 'bqmc', label: 'Khu bệnh', hideInForm: true }, { name: 'bfNo', label: 'Phòng bệnh', hideInForm: true }, { name: 'cwlx', label: 'Loại giường bệnh', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Nam' }, { value: '2', label: 'Nữ' }, { value: '3', label: 'Hỗn hợp' }] }, { name: 'cwdj', label: 'Cấp giường bệnh', type: 'select', required: true, hideInTable: true, dictCode: 'BedGrade' }, { name: 'cwf', label: 'Phí giường bệnh', hideInForm: true }, { name: 'djyyjsf', label: 'Phụ thu bệnh viện theo hạng', hideInForm: true }, { name: 'bszlf', label: 'Phí điều trị phòng bệnh', hideInForm: true }, { name: 'yymjkqjhf', label: 'Phí lọc không khí tiệt khuẩn y tế', hideInForm: true }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysWardBed_GetFormJson', submitAction: 'SysWardBed_SubmitForm' }} />
+      </ThanhToanFinanceScope>
     </Shell>
   );
 }

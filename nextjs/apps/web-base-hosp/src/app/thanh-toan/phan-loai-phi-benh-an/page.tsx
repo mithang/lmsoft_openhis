@@ -3,6 +3,7 @@ import { Shell } from '@/components/Shell';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 import { ThanhToanHero } from '../ThanhToanHero';
+import { ThanhToanFinanceScope } from '../ThanhToanFinanceScope';
 
 // dot-2603 (review102 X-21): title riêng từng trang (WCAG 2.4.2),
 // tên trang khớp h1/menu gốc + hậu tố portal như forbidden/page.tsx.
@@ -39,7 +40,9 @@ export default async function Page() {
         ]}
         flow={["Tìm theo tên, mã hoặc mã đầu chữ", "Kiểm tra nhóm phí dùng cho bệnh án", "Tạo mới hoặc sửa phân loại phí bệnh án", "Dùng cho tổng hợp chi phí điều trị"]}
       />
+      <ThanhToanFinanceScope>
       <BaseCrudClient config={{ title: "Phân loại phí bệnh án", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Phân loại phí bệnh án: danh mục phân loại phí dùng cho bệnh án. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'SysMedicalRecordChargeCategory_GetGridJson', idField: 'dlId', fields: [{ name: 'dlmc', label: 'Tên', required: true, placeholder: 'Vui lòng nhập tên' }, { name: 'dlCode', label: 'Mã', required: true, placeholder: 'Vui lòng nhập mã' }, { name: 'py', label: 'Mã đầu chữ', required: true, placeholder: '' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', placeholder: '' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysMedicalRecordChargeCategory_GetFormJson', submitAction: 'SysMedicalRecordChargeCategory_SubmitForm' }} />
+      </ThanhToanFinanceScope>
     </Shell>
   );
 }

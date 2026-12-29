@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Shell } from '@/components/Shell';
 import { requireOperator } from '@/lib/require-operator';
 import { ThanhToanHero } from '../ThanhToanHero';
+import { ThanhToanFinanceScope } from '../ThanhToanFinanceScope';
 
 // dot-2603 (review102 X-21): title riêng từng trang (WCAG 2.4.2),
 // tên trang khớp h1/menu gốc + hậu tố portal như forbidden/page.tsx.
@@ -38,20 +39,23 @@ export default async function Page() {
         ]}
         flow={["Trang gốc không có nghiệp vụ để chuyển đổi", "Không tải hay ghi dữ liệu BHYT tại trang này", "Chuyển tới Cơ sở dữ liệu BHYT thật", "Tra cứu danh mục BHYT tại trang đích"]}
       />
-      <div className="his-surface relative overflow-hidden rounded-3xl border-teal-100 bg-gradient-to-br from-white via-teal-50/60 to-cyan-50 p-5 shadow-[0_24px_55px_-24px_rgba(4,47,46,0.5)] sm:p-7">
+      <ThanhToanFinanceScope>
+      <div className="his-surface relative overflow-hidden rounded-3xl border-teal-100 bg-gradient-to-br from-white via-teal-50/60 to-cyan-50 p-5 shadow-[0_30px_64px_-28px_rgba(4,47,46,0.55)] ring-1 ring-teal-900/5 sm:rounded-[28px] sm:p-7">
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-amber-700 via-orange-500 to-teal-600" />
         <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full border-[18px] border-teal-100/70" />
-        <span aria-hidden="true" className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-700 to-orange-700 text-white shadow-lg shadow-amber-900/25 ring-1 ring-white/40">
+        <span aria-hidden="true" className="pointer-events-none absolute -bottom-16 -left-10 h-40 w-40 rounded-full border-[14px] border-amber-100/70" />
+        <span aria-hidden="true" className="relative mb-4 flex h-14 w-14 items-center justify-center rounded-[20px] bg-gradient-to-br from-amber-700 via-orange-600 to-rose-600 text-white shadow-xl shadow-amber-900/30 ring-1 ring-white/40">
           <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
             <path d="m9 12 2 2 4-4" />
           </svg>
         </span>
-        <p className="max-w-3xl text-sm leading-relaxed text-slate-700 sm:text-[15px]">
+        <p className="relative max-w-3xl text-sm leading-relaxed text-slate-700 sm:text-[15px]">
           Danh mục bảo hiểm y tế thật (đọc/ghi đúng action gốc GzybBaseInfo) ở trang:
         </p>
         <Link prefetch={false}
           href="/thanh-toan/co-so-bao-hiem-y-te"
-          className="mt-4 inline-flex min-h-[48px] min-w-[44px] items-center gap-2 rounded-full bg-gradient-to-r from-teal-800 to-cyan-700 px-5 py-2.5 font-semibold text-white shadow-lg shadow-teal-900/25 transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
+          className="relative mt-5 inline-flex min-h-[52px] min-w-[44px] items-center gap-2 rounded-full bg-gradient-to-r from-teal-800 via-cyan-700 to-indigo-700 px-6 py-3 font-bold text-white shadow-xl shadow-teal-900/30 ring-1 ring-white/30 transition hover:-translate-y-0.5 hover:shadow-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
         >
           Cơ sở dữ liệu BHYT
           <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -59,6 +63,7 @@ export default async function Page() {
           </svg>
         </Link>
       </div>
+      </ThanhToanFinanceScope>
     </Shell>
   );
 }

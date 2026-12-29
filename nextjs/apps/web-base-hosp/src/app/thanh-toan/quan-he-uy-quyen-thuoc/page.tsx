@@ -3,6 +3,7 @@ import { Shell } from '@/components/Shell';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 import { ThanhToanHero } from '../ThanhToanHero';
+import { ThanhToanFinanceScope } from '../ThanhToanFinanceScope';
 
 // dot-2603 (review102 X-21): title riêng từng trang (WCAG 2.4.2),
 // tên trang khớp h1/menu gốc + hậu tố portal như forbidden/page.tsx.
@@ -44,7 +45,9 @@ export default async function Page() {
         ]}
         flow={["Tìm nhân viên theo mã, họ tên hoặc khoa phòng", "Xem quyền ủy quyền thuốc đã gán", "Gán quyền theo cây quyền gốc", "Kiểm tra thuốc đặc biệt và kháng sinh"]}
       />
+      <ThanhToanFinanceScope>
       <BaseCrudClient config={{ title: "Quan hệ ủy quyền thuốc", keywordPlaceholder: 'Mã nhân viên/Họ tên/Khoa phòng', description: "Xem quyền ủy quyền thuốc đã gán và gán quyền cho nhân viên theo cây quyền gốc (thuốc đặc biệt, nhóm thu phí lớn, kháng sinh). Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'SysMedicineAuthorityRelation_GetGridJson', idField: 'Id', fields: [{ name: 'gh', label: 'Mã nhân viên' }, { name: 'Name', label: 'Họ tên' }, { name: 'DepartmentName', label: 'Khoa' }, { name: 'DepartmentCode', label: 'Mã khoa' }, { name: 'zt', label: 'Hiệu lực' }], medicineAuthorityAssignment: true, note: 'Bấm Quyền đã gán trên dòng nhân viên để xem lưới quyền hiện tại, hoặc Gán quyền để thay đổi. Chọn tổ chức theo phiên đăng nhập như các trang Base khác.' }} />
+      </ThanhToanFinanceScope>
     </Shell>
   );
 }

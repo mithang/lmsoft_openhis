@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { requireOperator } from '@/lib/require-operator';
 import { ThanhToanHero } from '../ThanhToanHero';
+import { ThanhToanFinanceScope } from '../ThanhToanFinanceScope';
 import { GzybCatalogueClient } from './GzybCatalogueClient';
 
 // dot-2603 (review102 X-21): title riêng từng trang (WCAG 2.4.2),
@@ -39,7 +40,9 @@ export default async function Page() {
         ]}
         flow={["Chọn danh mục BHYT cần tra cứu", "Xem số phiên bản danh mục hiện có", "Tìm thuốc hoặc hạng mục trong danh mục", "Lấy số thứ tự lớn nhất của hạng mục BHYT"]}
       />
+      <ThanhToanFinanceScope>
       <GzybCatalogueClient />
+      </ThanhToanFinanceScope>
     </Shell>
   );
 }

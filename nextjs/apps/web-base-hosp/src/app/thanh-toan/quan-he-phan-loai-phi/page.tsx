@@ -3,6 +3,7 @@ import { Shell } from '@/components/Shell';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 import { ThanhToanHero } from '../ThanhToanHero';
+import { ThanhToanFinanceScope } from '../ThanhToanFinanceScope';
 
 // dot-2603 (review102 X-21): title riêng từng trang (WCAG 2.4.2),
 // tên trang khớp h1/menu gốc + hậu tố portal như forbidden/page.tsx.
@@ -36,7 +37,9 @@ export default async function Page() {
         ]}
         flow={["Tìm theo mã loại hoặc mã nhóm lớn", "Kiểm tra liên hệ loại phí với phân loại", "Tạo mới hoặc sửa quan hệ loại phí", "Đối chiếu khi tính phí và bảo hiểm y tế"]}
       />
+      <ThanhToanFinanceScope>
       <BaseCrudClient config={{ title: "Quan hệ loại phí", keywordPlaceholder: 'Mã loại/Mã nhóm lớn', description: "Hệ loại phí: liên hệ loại phí với phân loại. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'SysChargeCategoryTypeRelation_GetGridJson', idField: 'Id', fields: [{ name: 'Type', label: 'Loại', type: 'select', required: true, dictCode: 'ChargeCateType' }, { name: 'dlCode', label: 'Nhóm thu phí lớn', type: 'select', optionsAction: 'ChargeCategory_GetTreeSelectJson', required: true }, { name: 'dlmc', label: 'Tên nhóm lớn', hideInForm: true }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', placeholder: '' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysChargeCategoryTypeRelation_GetFormJson', submitAction: 'SysChargeCategoryTypeRelation_SubmitForm' }} />
+      </ThanhToanFinanceScope>
     </Shell>
   );
 }

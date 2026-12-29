@@ -3,6 +3,7 @@ import { Shell } from '@/components/Shell';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 import { ThanhToanHero } from '../ThanhToanHero';
+import { ThanhToanFinanceScope } from '../ThanhToanFinanceScope';
 
 // dot-2603 (review102 X-21): title riêng từng trang (WCAG 2.4.2),
 // tên trang khớp h1/menu gốc + hậu tố portal như forbidden/page.tsx.
@@ -36,7 +37,9 @@ export default async function Page() {
         ]}
         flow={["Tìm phòng theo số phòng, mã phòng hoặc mã khu", "Kiểm tra khoa phụ trách của phòng", "Tạo mới hoặc sửa phòng bệnh", "Bố trí giường bệnh theo khu vực điều trị"]}
       />
+      <ThanhToanFinanceScope>
       <BaseCrudClient config={{ title: "Phòng bệnh", keywordPlaceholder: 'Số phòng/Mã phòng/Mã khu bệnh', description: "Phòng bệnh: danh mục phòng trong khu + khoa phụ trách. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'SysWardRoom_GetGridJson', idField: 'bfId', fields: [{ name: 'bqCode', label: 'Khu bệnh', type: 'select', required: true, hideInTable: true, optionsAction: 'SysWardBed_GetWardBindSelect' }, { name: 'bfNo', label: 'Số phòng', required: true, placeholder: 'Vui lòng nhập số phòng' }, { name: 'bfCode', label: 'Mã phòng', required: true, placeholder: 'Vui lòng nhập mã' }, { name: 'bqmc', label: 'Khu bệnh', hideInForm: true }, { name: 'ksCode', label: 'Khoa', type: 'select', optionsAction: 'Department_GetTreeSelectJson', hideInTable: true }, { name: 'ksmc', label: 'Khoa', hideInForm: true }, { name: 'bz', label: 'Ghi chú', type: 'textarea', placeholder: '' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', placeholder: '' }], formAction: 'SysWardRoom_GetFormJson', submitAction: 'SysWardRoom_SubmitForm' }} />
+      </ThanhToanFinanceScope>
     </Shell>
   );
 }
