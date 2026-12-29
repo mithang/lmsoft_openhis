@@ -37,6 +37,7 @@ export default async function Page() {
           { value: '3 trường bắt buộc', label: 'Thông tin phải nhập khi tạo hoặc sửa' },
           { value: 'Tên/Mã/Mã đầu chữ', label: 'Phạm vi tìm kiếm trên lưới dữ liệu' },
         ]}
+        flow={["Tìm theo tên, mã hoặc mã đầu chữ", "Kiểm tra nhóm phí dùng cho bệnh án", "Tạo mới hoặc sửa phân loại phí bệnh án", "Dùng cho tổng hợp chi phí điều trị"]}
       />
       <BaseCrudClient config={{ title: "Phân loại phí bệnh án", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Phân loại phí bệnh án: danh mục phân loại phí dùng cho bệnh án. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'SysMedicalRecordChargeCategory_GetGridJson', idField: 'dlId', fields: [{ name: 'dlmc', label: 'Tên', required: true, placeholder: 'Vui lòng nhập tên' }, { name: 'dlCode', label: 'Mã', required: true, placeholder: 'Vui lòng nhập mã' }, { name: 'py', label: 'Mã đầu chữ', required: true, placeholder: '' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', placeholder: '' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysMedicalRecordChargeCategory_GetFormJson', submitAction: 'SysMedicalRecordChargeCategory_SubmitForm' }} />
     </Shell>

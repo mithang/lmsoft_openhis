@@ -36,8 +36,16 @@ export default async function Page() {
           { value: '1 liên kết', label: 'Tới Cơ sở dữ liệu BHYT thật' },
           { value: 'Chỉ đọc', label: 'Không tải hay ghi dữ liệu BHYT' },
         ]}
+        flow={["Trang gốc không có nghiệp vụ để chuyển đổi", "Không tải hay ghi dữ liệu BHYT tại trang này", "Chuyển tới Cơ sở dữ liệu BHYT thật", "Tra cứu danh mục BHYT tại trang đích"]}
       />
-      <div className="his-surface relative overflow-hidden rounded-3xl border-teal-100 bg-gradient-to-br from-white via-teal-50/60 to-cyan-50 p-5 shadow-[0_20px_45px_-24px_rgba(4,47,46,0.45)] sm:p-6">
+      <div className="his-surface relative overflow-hidden rounded-3xl border-teal-100 bg-gradient-to-br from-white via-teal-50/60 to-cyan-50 p-5 shadow-[0_24px_55px_-24px_rgba(4,47,46,0.5)] sm:p-7">
+        <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full border-[18px] border-teal-100/70" />
+        <span aria-hidden="true" className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-700 to-orange-700 text-white shadow-lg shadow-amber-900/25 ring-1 ring-white/40">
+          <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+        </span>
         <p className="max-w-3xl text-sm leading-relaxed text-slate-700 sm:text-[15px]">
           Danh mục bảo hiểm y tế thật (đọc/ghi đúng action gốc GzybBaseInfo) ở trang:
         </p>
@@ -46,6 +54,9 @@ export default async function Page() {
           className="mt-4 inline-flex min-h-[48px] min-w-[44px] items-center gap-2 rounded-full bg-gradient-to-r from-teal-800 to-cyan-700 px-5 py-2.5 font-semibold text-white shadow-lg shadow-teal-900/25 transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
         >
           Cơ sở dữ liệu BHYT
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
         </Link>
       </div>
     </Shell>
