@@ -22,6 +22,14 @@ import type { BaseResultKind } from './base-api';
 // BHYT Yb* (FloatingYPXX/GetYbName/FloatingYPXNHXX/GetYbbxblData),
 // GetItemDetailsByCode (giá), Staff_OutpatientExport (xls).
 export const BASE_READ_ACTIONS: Record<string, BaseResultKind> = {
+  // dot-3355: ClientsData_GetClientsDataJson trả đối tượng
+  // {dataItems, topOrganize} (gốc ClientsData/GetClientsDataJson)
+  // không khớp paged/rows/row typed nên khai 'any' tại BFF và
+  // parser fail-closed parseClientsData ở caller
+  // (components/ClientsDataPanel.tsx) chặn mọi lệch spec/trường
+  // lạ trước khi render; backend chiếu topOrganize tối thiểu
+  // Id/Code/Name/ShortName/zt, không lộ liên hệ cơ sở.
+  'ClientsData_GetClientsDataJson': 'any',
   'Application_GetGridJson': 'paged',
   'Application_GetFormJson': 'row',
   'Duty_GetGridJson': 'paged',

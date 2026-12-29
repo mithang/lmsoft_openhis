@@ -1,0 +1,294 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+
+/**
+ * Dữ liệu khởi tạo phía máy khách — dot-3355 (mục 13 ma trận
+ * review100 web-base-web, trước đây BLOCKED-NO-API).
+ * Nguồn gốc: ClientsDataController.GetClientsDataJson (Base Web)
+ * trả { dataItems, topOrganize } cho framework-clientdata.js —
+ * dataItems là từ điển dùng chung gồm cả mục vô hiệu
+ * (mã loại -> {mã mục: tên mục}), topOrganize là cơ sở cấp cao
+ * nhất gồm cả vô hiệu. Nay đọc thật qua BFF
+ * /api/base?action=ClientsData_GetClientsDataJson (allowlist
+ * base-actions.ts, identity từ phiên đăng nhập); backend
+ * HOSP.API chiếu topOrganize tối thiểu Id/Code/Name/ShortName/zt,
+ * không trả điện thoại/email/địa chỉ/người phụ trách.
+ * Chỉ đọc, không ghi dữ liệu.
+ */
+
+export interface ClientsTopOrganize {
+  Id: string;
+  Code: string | null;
+  Name: string | null;
+  ShortName: string | null;
+  zt: string | null;
+}
+
+export interface ClientsData {
+  dataItems: Record<string, Record<string, string | null>>;
+  topOrganize: ClientsTopOrganize[];
+}
+
+function isPlainRecord(v: unknown): v is Record<string, unknown> {
+  return !!v && typeof v === 'object' && !Array.isArray(v);
+}
+
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+/**
+ * Parser fail-closed cho payload ClientsData: BFF khai kind 'any'
+ * vì shape {dataItems, topOrganize} không khớp paged/rows/row
+ * typed của base-api.ts, nên mọi lệch spec đều chặn tại đây thay
+ * vì render rỗng/thiếu giả — data không phải đối tượng, count
+ * BFF khác 1 (baseResultCount của đối tượng), khóa lạ ngoài
+ * dataItems/topOrganize (kể cả trường nhạy cảm lọt thêm như
+ * TelePhone/token), mã loại/mã mục trống hoặc khóa nguy hiểm,
+ * tên mục không phải chuỗi/null, topOrganize không phải mảng,
+ * cơ sở thiếu Id/trùng Id/có trường ngoài chiếu tối thiểu đều
+ * trả null để giao diện hiện lỗi tường minh. Rỗng thật
+ * ({}, []) giữ nguyên.
+ */
+export function parseClientsData(data: unknown, count: unknown): ClientsData | null {
+  if (!isPlainRecord(data)) return null;
+  if (count !== 1) return null;
+  const keys = Object.keys(data);
+  if (keys.length !== 2 || !('dataItems' in data) || !('topOrganize' in data)) return null;
+  if (!isPlainRecord(data.dataItems) || !Array.isArray(data.topOrganize)) return null;
+
+  const dataItems: Record<string, Record<string, string | null>> = {};
+  for (const [typeCode, entries] of Object.entries(data.dataItems)) {
+    if (!typeCode.trim() || UNSAFE_KEYS.has(typeCode) || !isPlainRecord(entries)) return null;
+    const parsedEntries: Record<string, string | null> = {};
+    for (const [entryCode, entryName] of Object.entries(entries)) {
+      if (!entryCode.trim() || UNSAFE_KEYS.has(entryCode)) return null;
+      if (entryName !== null && typeof entryName !== 'string') return null;
+      parsedEntries[entryCode] = entryName;
+    }
+    dataItems[typeCode] = parsedEntries;
+  }
+
+  const seenOrgIds = new Set<string>();
+  const topOrganize: ClientsTopOrganize[] = [];
+  for (const org of data.topOrganize) {
+    if (!isPlainRecord(org)) return null;
+    const orgKeys = Object.keys(org).sort();
+    if (orgKeys.join(',') !== 'Code,Id,Name,ShortName,zt') return null;
+    if (typeof org.Id !== 'string' || !org.Id.trim() || seenOrgIds.has(org.Id)) return null;
+    for (const field of ['Code', 'Name', 'ShortName', 'zt'] as const) {
+      if (org[field] !== null && typeof org[field] !== 'string') return null;
+    }
+    seenOrgIds.add(org.Id);
+    topOrganize.push({
+      Id: org.Id,
+      Code: org.Code as string | null,
+      Name: org.Name as string | null,
+      ShortName: org.ShortName as string | null,
+      zt: org.zt as string | null,
+    });
+  }
+
+  return { dataItems, topOrganize };
+}
+
+function statusLabel(zt: string | null): string {
+  if (zt === '1') return 'Hiệu lực';
+  if (zt === '0') return 'Vô hiệu';
+  return zt?.trim() ? zt : 'Chưa rõ';
+}
+
+export function ClientsDataPanel() {
+  const [data, setData] = useState<ClientsData | null>(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [keyword, setKeyword] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await fetch('/api/base?action=ClientsData_GetClientsDataJson', {
+        headers: { accept: 'application/json' },
+      });
+      const json = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        data?: unknown;
+        count?: unknown;
+        error?: unknown;
+      } | null;
+      if (!res.ok || json?.ok !== true) {
+        throw new Error(
+          typeof json?.error === 'string' && json.error.trim()
+            ? json.error.trim()
+            : `Không tải được dữ liệu khởi tạo (lỗi ${res.status})`,
+        );
+      }
+      const parsed = parseClientsData(json.data, json.count);
+      if (!parsed) throw new Error('Dữ liệu khởi tạo trả về không đúng định dạng');
+      setData(parsed);
+    } catch (e) {
+      setData(null);
+      setError(e instanceof Error ? e.message : 'Không tải được dữ liệu khởi tạo');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const dictionaryTypes = useMemo(() => {
+    if (!data) return [];
+    const q = keyword.trim().toLowerCase();
+    return Object.entries(data.dataItems)
+      .map(([typeCode, entries]) => ({
+        typeCode,
+        entries: Object.entries(entries).sort(([a], [b]) => a.localeCompare(b)),
+      }))
+      .filter(
+        ({ typeCode, entries }) =>
+          !q ||
+          typeCode.toLowerCase().includes(q) ||
+          entries.some(
+            ([code, name]) =>
+              code.toLowerCase().includes(q) || (name ?? '').toLowerCase().includes(q),
+          ),
+      )
+      .sort((a, b) => a.typeCode.localeCompare(b.typeCode));
+  }, [data, keyword]);
+
+  const entryTotal = useMemo(
+    () =>
+      data
+        ? Object.values(data.dataItems).reduce((sum, entries) => sum + Object.keys(entries).length, 0)
+        : 0,
+    [data],
+  );
+
+  return (
+    <section
+      aria-label="Dữ liệu khởi tạo phía máy khách"
+      data-testid="clients-data-panel"
+      className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#073B5C] px-4 py-3 text-white">
+        <div>
+          <h2 className="text-base font-semibold">Dữ liệu khởi tạo phía máy khách</h2>
+          <p className="mt-0.5 text-sm text-white/85">
+            Từ điển dùng chung và cơ sở cấp cao nhất như dữ liệu gốc nạp cho giao diện, gồm cả mục vô hiệu.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void load()}
+          disabled={loading}
+          className="min-h-[44px] rounded-md bg-white px-4 py-2 text-sm font-medium text-[#073B5C] hover:bg-slate-100 disabled:opacity-60"
+        >
+          {loading ? 'Đang tải…' : 'Tải lại'}
+        </button>
+      </div>
+
+      <div className="p-4">
+        {error ? (
+          <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+            {error}
+          </p>
+        ) : null}
+        {loading && !data ? <p className="text-sm text-slate-600">Đang tải dữ liệu khởi tạo…</p> : null}
+
+        {data ? (
+          <>
+            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {[
+                ['Loại từ điển', Object.keys(data.dataItems).length],
+                ['Mục từ điển', entryTotal],
+                ['Cơ sở cấp cao nhất', data.topOrganize.length],
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+                  <dt className="text-xs font-medium uppercase tracking-wide text-[#0A4D73]">{label}</dt>
+                  <dd className="mt-1 text-xl font-bold text-[#073B5C]">{value}</dd>
+                </div>
+              ))}
+            </dl>
+
+            <h3 className="mt-5 text-sm font-semibold text-[#073B5C]">Cơ sở cấp cao nhất</h3>
+            {data.topOrganize.length === 0 ? (
+              <p className="mt-1 text-sm text-slate-600">Chưa có cơ sở cấp cao nhất nào.</p>
+            ) : (
+              <div className="mt-2 overflow-x-auto">
+                <table className="min-w-full text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-[#0A4D73]">
+                      <th className="px-2 py-2 font-semibold">Tên cơ sở</th>
+                      <th className="px-2 py-2 font-semibold">Mã cơ sở</th>
+                      <th className="px-2 py-2 font-semibold">Tên ngắn</th>
+                      <th className="px-2 py-2 font-semibold">Trạng thái</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.topOrganize.map((org) => (
+                      <tr key={org.Id} className="border-b border-slate-100">
+                        <td className="px-2 py-2 text-slate-900">{org.Name?.trim() || 'Chưa có tên'}</td>
+                        <td className="px-2 py-2 text-slate-700">{org.Code?.trim() || '—'}</td>
+                        <td className="px-2 py-2 text-slate-700">{org.ShortName?.trim() || '—'}</td>
+                        <td className="px-2 py-2 text-slate-700">{statusLabel(org.zt)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            <div className="mt-5 flex flex-wrap items-end justify-between gap-3">
+              <h3 className="text-sm font-semibold text-[#073B5C]">Từ điển dùng chung</h3>
+              <label className="text-sm text-slate-700">
+                <span className="mb-1 block font-medium">Tìm loại hoặc mục từ điển</span>
+                <input
+                  type="search"
+                  value={keyword}
+                  onChange={(e) => setKeyword(e.target.value)}
+                  placeholder="Nhập mã hoặc tên cần tìm"
+                  className="min-h-[44px] w-full min-w-[240px] rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0A4D73] focus:ring-2 focus:ring-[#0A4D73]/30"
+                />
+              </label>
+            </div>
+            {dictionaryTypes.length === 0 ? (
+              <p className="mt-2 text-sm text-slate-600">
+                {keyword.trim()
+                  ? 'Không tìm thấy loại hoặc mục từ điển phù hợp.'
+                  : 'Chưa có loại từ điển nào.'}
+              </p>
+            ) : (
+              <ul className="mt-2 divide-y divide-slate-100">
+                {dictionaryTypes.map(({ typeCode, entries }) => (
+                  <li key={typeCode}>
+                    <details className="py-2">
+                      <summary className="min-h-[44px] cursor-pointer py-2 text-sm text-slate-900">
+                        <span className="font-semibold text-[#073B5C]">{typeCode}</span>{' '}
+                        <span className="text-slate-600">({entries.length} mục)</span>
+                      </summary>
+                      {entries.length === 0 ? (
+                        <p className="pb-2 pl-4 text-sm text-slate-600">Loại này chưa có mục nào.</p>
+                      ) : (
+                        <ul className="pb-2 pl-4 text-sm">
+                          {entries.map(([code, name]) => (
+                            <li key={code} className="py-1 text-slate-700">
+                              <span className="font-medium text-slate-900">{code}</span>
+                              {' — '}
+                              {name?.trim() || 'Chưa có tên'}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </details>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        ) : null}
+      </div>
+    </section>
+  );
+}
