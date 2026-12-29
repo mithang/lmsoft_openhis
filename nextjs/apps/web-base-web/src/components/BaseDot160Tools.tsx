@@ -51,11 +51,11 @@ async function bffPost(action: string, payload: Record<string, unknown>): Promis
 
 // dot-3359: đích chạm form tối thiểu 44px + vòng focus rõ.
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600';
+  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)]';
 const btnCls =
-  'inline-flex min-h-[44px] items-center justify-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-600 disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center justify-center rounded-md bg-[var(--his-ocean-primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--his-ocean-header)] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] disabled:cursor-not-allowed disabled:opacity-50';
 const btnGhostCls =
-  'inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-teal-600 disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] disabled:cursor-not-allowed disabled:opacity-50';
 
 function Status({ error, notice }: { error: string; notice: string }) {
   return (
@@ -66,7 +66,7 @@ function Status({ error, notice }: { error: string; notice: string }) {
         </p>
       ) : null}
       {notice ? (
-        <p role="status" className="mt-3 rounded-md border border-teal-200 bg-teal-50 px-3 py-2 text-sm text-teal-900">
+        <p role="status" className="mt-3 rounded-md border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm text-[var(--his-ocean-deep)]">
           {notice}
         </p>
       ) : null}
@@ -303,7 +303,7 @@ export function ChargeItemYbblForm() {
                     <td key={f.name} className="px-2 py-2">
                       <input
                         id={`ybbl-${i}-${f.name}`}
-                        className="min-h-[44px] w-28 rounded border border-slate-300 px-2 py-1 outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+                        className="min-h-[44px] w-28 rounded border border-slate-300 px-2 py-1 outline-none focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)]"
                         type="number"
                         min={0}
                         max={100}

@@ -47,11 +47,11 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
           aria-label={`Biểu đồ đường số lượng người khám 12 tháng: ngoại trú tổng ${data.outpatientTotal}, nội trú tổng ${data.inpatientTotal}`}
         >
           <line x1={PAD} y1={H - PAD} x2={W - PAD} y2={H - PAD} stroke="#cbd5e1" />
-          <polyline points={line('outpatient')} fill="none" stroke="#0f766e" strokeWidth="2" />
+          <polyline points={line('outpatient')} fill="none" className="[stroke:var(--his-ocean-primary)]" strokeWidth="2" />
           <polyline points={line('inpatient')} fill="none" stroke="#d97706" strokeWidth="2" />
           {data.months.map((m, i) => (
             <g key={m.month}>
-              <circle cx={x(i)} cy={y(m.outpatient)} r="3" fill="#0f766e" />
+              <circle cx={x(i)} cy={y(m.outpatient)} r="3" className="[fill:var(--his-ocean-primary)]" />
               <circle cx={x(i)} cy={y(m.inpatient)} r="3" fill="#d97706" />
               <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="#475569">
                 Th{m.month}
@@ -62,7 +62,7 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
       </div>
       <p className="mt-1 flex flex-wrap gap-4 text-sm text-slate-600">
         <span>
-          <span aria-hidden="true" className="mr-1 inline-block h-2 w-4 rounded bg-teal-700" />
+          <span aria-hidden="true" className="mr-1 inline-block h-2 w-4 rounded bg-[var(--his-ocean-primary)]" />
           Ngoại trú
         </span>
         <span>
