@@ -26,8 +26,88 @@ export function manageApiUrl(): string {
   if (!v) throw new Error('Thiếu cấu hình MANAGE_API_URL (vd http://127.0.0.1:8016)');
   return v.replace(/\/+$/, '');
 }
+const DEV_SESSION_SECRET = 'dev-only-change-me';
+/**
+ * dot-3382 (vòng 7 slice 1/6, mẫu web-base-hosp dot-2801/2822/
+ * 2890): secret phiên BFF đồng thời là secret ký identitySig v2
+ * cho envelope HOSP.API (lib/identity-sig.ts) — cùng giá trị với
+ * BFF_SESSION_SECRET phía backend 5333 thì backend mới verify
+ * được. Production fail-closed: thiếu secret, còn mặc định dev
+ * (giá trị ai cũng biết trong repo) hoặc ngắn hơn 32 ký tự sau
+ * trim đều throw rõ ràng thay vì chạy với secret biết trước/yếu.
+ * Ngoài production giữ mặc định dev để chạy local. Giá trị
+ * secret không bao giờ ghi log/echo.
+ */
+export const BFF_SESSION_SECRET_MIN_LENGTH = 32;
+
 export function sessionSecret(): string {
-  return process.env.BFF_SESSION_SECRET || 'dev-only-change-me';
+  const v = process.env.BFF_SESSION_SECRET?.trim() ?? '';
+  if (process.env.NODE_ENV === 'production') {
+    if (!v || v === DEV_SESSION_SECRET || v.length < BFF_SESSION_SECRET_MIN_LENGTH) {
+      throw new Error(
+        'Thiếu cấu hình BFF_SESSION_SECRET riêng cho production (không dùng mặc định dev)',
+      );
+    }
+    return v;
+  }
+  return v || DEV_SESSION_SECRET;
+}
+
+/**
+ * Secret được phép ký identity envelope — chỉ khi đặt tường
+ * minh qua env, không phải mặc định dev (mọi môi trường: staging
+ * đặt nhầm giá trị dev trong repo thì chữ ký ai cũng giả được,
+ * tệ hơn không ký ở giai đoạn staged) và >= 32 ký tự sau trim
+ * (secret ngắn thì identitySig trong envelope là oracle
+ * brute-force offline). Không đủ điều kiện -> null (không ký,
+ * staged unsigned), không throw để không vỡ luồng Base hiện
+ * tại khi backend chưa bật verify.
+ */
+export function identitySigningSecret(): string | null {
+  const v = process.env.BFF_SESSION_SECRET?.trim() ?? '';
+  if (!v || v === DEV_SESSION_SECRET) return null;
+  if (v.length < BFF_SESSION_SECRET_MIN_LENGTH) return null;
+  return v;
+}
+
+/**
+ * Dual-secret window cho rotation secret ký: signer luôn chỉ ký
+ * secret hiện tại (identitySigningSecret); verifier chấp nhận
+ * hiện tại + `BFF_SESSION_SECRET_PREVIOUS` trong cửa sổ chuyển
+ * đổi để envelope (±5 phút) ký secret cũ đang bay không bị từ
+ * chối khi các tiến trình đổi secret lệch pha. PREVIOUS đặt mà
+ * hỏng (<32/mặc định dev), trùng hiện tại, hoặc có PREVIOUS mà
+ * thiếu hiện tại hợp lệ đều là lỗi cấu hình: trả null (verifier
+ * fail-closed, productionIdentitySecretError chặn trước
+ * upstream) thay vì âm thầm bỏ qua rồi tưởng cửa sổ đang mở.
+ */
+export function identityVerificationSecrets(): string[] | null {
+  const current = identitySigningSecret();
+  const previousRaw =
+    process.env.BFF_SESSION_SECRET_PREVIOUS?.trim() ?? '';
+  if (!previousRaw) return current ? [current] : null;
+  if (!current) return null;
+  if (
+    previousRaw === DEV_SESSION_SECRET ||
+    previousRaw.length < BFF_SESSION_SECRET_MIN_LENGTH ||
+    previousRaw === current
+  ) {
+    return null;
+  }
+  return [current, previousRaw];
+}
+
+/**
+ * Production thiếu BFF_SESSION_SECRET hợp lệ (hoặc PREVIOUS đặt
+ * mà hỏng) là lỗi cấu hình tường minh: callBase/getBaseToken
+ * chặn trước upstream thay vì gửi envelope/GetToken unsigned để
+ * backend từ chối IDENTITY_SIG_INVALID khó chẩn đoán. Ngoài
+ * production null (staged unsigned dev/test như cũ).
+ */
+export function productionIdentitySecretError(): string | null {
+  if (process.env.NODE_ENV !== 'production') return null;
+  if (identityVerificationSecrets()) return null;
+  return 'Thiếu cấu hình BFF_SESSION_SECRET riêng cho production (không dùng mặc định dev)';
 }
 /** Redis chứa phiên SSO .NET (cùng Redis với stack .NET: 127.0.0.1:6379). */
 export function redisUrl(): string {

@@ -2,7 +2,21 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { OperatorModel } from '@his-next/shared-types';
-import { hospApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
+import {
+  hospApiUrl,
+  productionIdentitySecretError,
+  svcNextjsAccount,
+  svcNextjsPassword,
+} from './env';
+import {
+  getTokenSigFields,
+  identitySigFields,
+  stripClientIdentitySignature,
+} from './identity-sig';
+
+// dot-3382: re-export để caller/test khóa hợp đồng ký tại một
+// đầu mối (mẫu web-base-hosp base-api chứa cả hai hàm này).
+export { identityPayloadHash, stripClientIdentitySignature } from './identity-sig';
 
 /**
  * Client BFF gọi BaseController trên HOSP.API 5333 — dot-147 (Base parity).
@@ -24,6 +38,13 @@ import { hospApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
  * payload client không ghi đè được envelope/identity (buildBaseEnvelope đặt
  * envelope sau payload). Backend tin identity kèm svc token — BFF là biên
  * tin cậy duy nhất cho danh tính người dùng (như contract dot-145/146).
+ * dot-3382: envelope + Auth/GetToken ký identitySig/bffSig v2
+ * (lib/identity-sig.ts) khi BFF_SESSION_SECRET tường minh >=32
+ * được đặt — backend 5333 verify khi cùng secret đặt phía đó;
+ * chưa đặt thì staged unsigned như cũ (production chặn
+ * IDENTITY_CONFIG). Residual staging: .env.local của app còn
+ * secret mặc định dev nên chưa ký — parent đặt secret >=32
+ * trùng phía backend/hosp (không ghi secret vào repo).
  */
 
 export const BASE_TOKEN_TYPE = 'base.api';
@@ -35,12 +56,74 @@ export interface BaseIdentity {
   userName: string;
 }
 
+/**
+ * dot-3382 (mẫu web-base-hosp dot-2842 X-09): tập ký tự
+ * ẩn/control phải gỡ khỏi identity — backend IdentitySigVerifier
+ * từ chối identity chứa các ký tự này khi verify bật (hai
+ * userCode nhìn giống hệt, khác identity backend). Tập khớp
+ * isHiddenIdentityCodePoint phía hosp/backend.
+ */
+export function isHiddenIdentityCodePoint(code: number): boolean {
+  return (
+    code <= 0x1f ||
+    (code >= 0x7f && code <= 0x9f) ||
+    code === 0x00ad ||
+    code === 0x034f ||
+    code === 0x061c ||
+    code === 0x115f ||
+    code === 0x1160 ||
+    code === 0x17b4 ||
+    code === 0x17b5 ||
+    code === 0x180e ||
+    (code >= 0x200b && code <= 0x200f) ||
+    (code >= 0x202a && code <= 0x202e) ||
+    (code >= 0x2060 && code <= 0x206f) ||
+    code === 0x3164 ||
+    (code >= 0xfe00 && code <= 0xfe0f) ||
+    code === 0xfeff ||
+    code === 0xffa0 ||
+    (code >= 0xfff9 && code <= 0xfffb) ||
+    (code >= 0xd800 && code <= 0xdfff) ||
+    (code >= 0xfdd0 && code <= 0xfdef) ||
+    code === 0xfffe ||
+    code === 0xffff ||
+    (code >= 0xe0000 && code <= 0xe007f) ||
+    (code >= 0xe0100 && code <= 0xe01ef) ||
+    (code > 0xffff && (code & 0xfffe) === 0xfffe)
+  );
+}
+
+function cleanIdentity(identity: BaseIdentity): BaseIdentity {
+  const clean = (v: unknown) =>
+    typeof v === 'string'
+      ? [...v]
+          .filter((ch) => !isHiddenIdentityCodePoint(ch.codePointAt(0) ?? 0))
+          .join('')
+          .trim()
+      : '';
+  // userCode >128 ký tự là bất thường -> rỗng để guard phía
+  // trên fail-closed thay vì gửi danh tính dài tùy ý xuống
+  // envelope; userName cắt 256 code point (trần backend verify).
+  const userCode = clean(identity.userCode);
+  return {
+    userCode: [...userCode].length > 128 ? '' : userCode,
+    userName: [...clean(identity.userName)].slice(0, 256).join(''),
+  };
+}
+
 export function identityFromOperator(operator: OperatorModel): BaseIdentity {
   // dot-2050: identity object/bool/không hữu hạn -> '' (guard ghi
   // chặn) thay '[object Object]' gửi xuống backend; số hữu hạn giữ.
+  // dot-3382: gỡ ký tự ẩn/control + trim hai đầu như backend
+  // UserCode(r).Trim()/IsCleanIdentity — identity đệm trắng ký
+  // nguyên văn thì chữ ký khớp nhưng verify từ chối, và hai danh
+  // tính ký khác nhau cùng một identity backend.
   const str = (v: unknown) =>
     typeof v === 'string' ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : '';
-  return { userCode: str(operator.userCode), userName: str(operator.userName) };
+  return cleanIdentity({
+    userCode: str(operator.userCode),
+    userName: str(operator.userName),
+  });
 }
 
 export function formatBaseTimestamp(d = new Date()): string {
@@ -70,27 +153,73 @@ const BASE_ENVELOPE_FIELDS = new Set([
   'appid', 'token', 'tokentype', 'timestamp', 'organizeid', 'usercode', 'username',
 ]);
 
-/** Payload trước, envelope + identity sau: client không ghi đè được. */
+/**
+ * Payload trước, envelope + identity sau: client không ghi đè
+ * được. dot-3382: cắt identitySig/identityNonce client mọi
+ * hoa-thường/cấp lồng tại nguồn envelope, rồi ký identitySig v2
+ * (lib/identity-sig.ts, mẫu web-base-hosp X-04/X-09) ràng action
+ * đích + identity đã làm sạch + OrganizeId đã trim + Timestamp
+ * + nonce mới + hash payload hiệu lực — callBase truyền action
+ * thật (Home_GetVisitNum, Organize_*...); caller trực tiếp
+ * không truyền thì ràng chuỗi rỗng. Chưa có secret mạnh thì
+ * không sig lẫn nonce (staged unsigned như cũ).
+ */
 export function buildBaseEnvelope(
   payload: Record<string, unknown>,
   token: string,
   identity: BaseIdentity,
   organizeId: string,
   now = new Date(),
+  action = '',
 ): Record<string, unknown> {
   const filtered: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(payload)) {
     if (k === '__proto__' || BASE_ENVELOPE_FIELDS.has(k.toLowerCase())) continue;
     filtered[k] = v;
   }
+  const rest = stripClientIdentitySignature(filtered);
+  const clean = cleanIdentity(identity);
+  const org = organizeId.trim();
+  const timestamp = formatBaseTimestamp(now);
   return {
-    ...filtered,
-    OrganizeId: organizeId,
+    ...rest,
+    OrganizeId: org,
     Token: token,
     TokenType: BASE_TOKEN_TYPE,
-    Timestamp: formatBaseTimestamp(now),
-    userCode: identity.userCode,
-    userName: identity.userName,
+    Timestamp: timestamp,
+    userCode: clean.userCode,
+    userName: clean.userName,
+    ...identitySigFields(clean, org, timestamp, action, rest),
+  };
+}
+
+export interface GetTokenBody {
+  Account: string;
+  Password: string;
+  TokenType: string;
+  Timestamp: string;
+  bffNonce?: string;
+  bffSig?: string;
+}
+
+/**
+ * Body Auth/GetToken; ký bffSig khi có secret mạnh (backend
+ * VerifyGetToken yêu cầu khi BFF_SESSION_SECRET đặt phía 5333,
+ * mẫu web-base-hosp dot-2897), staged đúng 4 khóa khi chưa.
+ */
+export function buildGetTokenBody(
+  account: string,
+  passwordMd5: string,
+  tokenType: string,
+  now: Date = new Date(),
+): GetTokenBody {
+  const timestamp = formatBaseTimestamp(now);
+  return {
+    Account: account,
+    Password: passwordMd5,
+    TokenType: tokenType,
+    Timestamp: timestamp,
+    ...getTokenSigFields(account, passwordMd5, tokenType, timestamp),
   };
 }
 
@@ -1122,7 +1251,14 @@ function sleep(ms: number): Promise<void> {
  * 30s, retry đúng 1 lần khi mạng/timeout/HTTP 5xx, không retry lỗi nghiệp
  * vụ) nhưng parse envelope bằng parseBaseEnvelope để không mất sub_msg.
  */
-async function postBase<T>(path: string, body: unknown, dataSchema: z.ZodType<T, z.ZodTypeDef, unknown>): Promise<T> {
+async function postBase<T>(
+  path: string,
+  // dot-3382: factory — mỗi attempt transport dựng body mới để
+  // nonce identitySig/bffSig không bị backend dedupe chặn khi
+  // attempt đầu thực ra đã tới nơi (mẫu web-base-hosp dot-2882).
+  body: unknown | (() => unknown),
+  dataSchema: z.ZodType<T, z.ZodTypeDef, unknown>,
+): Promise<T> {
   const url = `${hospApiUrl()}${path}`;
   let lastError: unknown = null;
   for (let attempt = 0; attempt <= 1; attempt++) {
@@ -1132,7 +1268,7 @@ async function postBase<T>(path: string, body: unknown, dataSchema: z.ZodType<T,
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        body: JSON.stringify(typeof body === 'function' ? body() : body),
         signal: ctrl.signal,
       });
       clearTimeout(timer);
@@ -1202,19 +1338,24 @@ export function isBaseTokenInvalidError(e: unknown): boolean {
 }
 
 export async function getBaseToken(): Promise<string> {
+  // dot-3382: production thiếu secret hợp lệ thì không xin token
+  // unsigned (kể cả khi còn token cache) — cùng cổng
+  // IDENTITY_CONFIG với callBase.
+  const identitySecretError = productionIdentitySecretError();
+  if (identitySecretError) {
+    throw new BaseApiError(identitySecretError, 'IDENTITY_CONFIG');
+  }
   if (tokenStore.cached && baseTokenCacheValid(Date.now(), tokenStore.cached.expiresAtMs)) {
     return tokenStore.cached.token;
   }
   tokenStore.inFlight ??= (async () => {
     const passwordMd5 = createHash('md5').update(svcNextjsPassword(), 'utf-8').digest('hex');
+    const account = svcNextjsAccount();
     const res = await postBase(
       '/api/Auth/GetToken',
-      {
-        Account: svcNextjsAccount(),
-        Password: passwordMd5,
-        TokenType: BASE_TOKEN_TYPE,
-        Timestamp: formatBaseTimestamp(),
-      },
+      // Factory: retry transport dựng bffNonce/bffSig/Timestamp
+      // mới, không gửi lại nonce đã tiêu.
+      () => buildGetTokenBody(account, passwordMd5, BASE_TOKEN_TYPE),
       GetTokenDataSchema,
     );
     if (!res?.token) throw new BaseApiError('Không lấy được mã truy cập dịch vụ', 'TOKEN_EMPTY');
@@ -1244,6 +1385,15 @@ export async function callBase(
   ctx: BaseCallContext,
   kind: BaseResultKind,
 ): Promise<unknown> {
+  // dot-3382: production thiếu BFF_SESSION_SECRET hợp lệ thì
+  // chặn tại callBase trước token/fetch — caller trực tiếp
+  // (visit-num biểu đồ trang chủ, /co-so Organize_*) không gửi
+  // envelope unsigned ở production để backend từ chối
+  // IDENTITY_SIG_INVALID khó chẩn đoán.
+  const identitySecretError = productionIdentitySecretError();
+  if (identitySecretError) {
+    throw new BaseApiError(identitySecretError, 'IDENTITY_CONFIG');
+  }
   // dot-2084: schema chọn theo kind, T=unknown là OUTPUT, input unknown (mẫu post dot-2081) — không cast.
   const schema: z.ZodType<unknown, z.ZodTypeDef, unknown> =
     kind === 'paged'
@@ -1259,7 +1409,10 @@ export async function callBase(
   const run = async (t: string): Promise<unknown> => {
     const data = await postBase(
       `/api/Base/${action}`,
-      buildBaseEnvelope(payload, t, ctx.identity, ctx.organizeId),
+      // dot-3382: factory + action thật vào ràng buộc chữ ký —
+      // mỗi attempt một envelope/nonce mới, kể cả retry sau
+      // token-hết-hạn ở dưới vốn đã dựng lại qua run(fresh).
+      () => buildBaseEnvelope(payload, t, ctx.identity, ctx.organizeId, new Date(), action),
       schema,
     );
     // dot-3366: null lệch spec ở paged/rows/any -> BAD_SCHEMA,
