@@ -2,14 +2,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// dot-3084 audit sổ pilot100, chốt cuối dot-3096: vòng
+// dot-3084 audit sổ pilot100, chốt cuối dot-3105: vòng
 // 26/32/37/38/84/95 đã retest live PASS (dot-3070 BUILD_ID
 // N4DyUF1kReWNU7bMnYDzU; retest BUILD_ID oGQNPkztZYcyR58KYbtmD,
-// 63/63 checks, đếm 22 bảng không đổi) và vòng 91 retest live
-// PASS 36/36 BUILD_ID bYWEwBqWt50JjyM_5Bgw6. Còn 61/100 FAIL
-// Sett.API shed chờ retest live sau fix dot-3090, 11 PASS*
-// residual xt_mldz — không PASS giả từ targeted, không tuyên bố
-// trước live retest.
+// 63/63 checks, đếm 22 bảng không đổi), vòng 91 PASS 36/36 và
+// vòng 61 PASS 8/8, 100 PASS 68/68 retest final3 BUILD_ID
+// VAXGZmkMb_aQBUBOjlYV2. Còn 11 PASS* residual xt_mldz — không
+// PASS giả từ targeted, không tuyên bố 100/100 dữ liệu thật.
 const tracker = readFileSync(join(process.cwd(), 'docs', 'pilot100-tracker.md'), 'utf8');
 
 const rows = new Map<number, { conclusion: string; checks: string; line: string }>();
@@ -20,15 +19,15 @@ for (const line of tracker.split('\n')) {
 const byConclusion = (c: string) =>
   [...rows.entries()].filter(([, r]) => r.conclusion === c).map(([n]) => n);
 
-describe('dot3084 audit sổ pilot100 chốt cuối dot-3096', () => {
-  it('tổng thật cuối: 97 PASS + 1 PASS* + 2 FAIL = 100, chưa 100/100', () => {
+describe('dot3084 audit sổ pilot100 chốt cuối dot-3105', () => {
+  it('tổng thật cuối: 99 PASS + 1 PASS* + 0 FAIL = 100, chưa 100/100 dữ liệu thật', () => {
     expect(rows.size).toBe(100);
-    expect(byConclusion('PASS')).toHaveLength(97);
+    expect(byConclusion('PASS')).toHaveLength(99);
     expect(byConclusion('PASS*')).toEqual([11]);
-    expect(byConclusion('FAIL')).toEqual([61, 100]);
+    expect(byConclusion('FAIL')).toEqual([]);
     expect(byConclusion('CHƯA CHẠY LIVE')).toEqual([]);
-    expect(tracker).toContain('97/100 vòng live PASS');
-    expect(tracker).toContain('chưa đạt 100/100');
+    expect(tracker).toContain('99/100 vòng live PASS');
+    expect(tracker).toContain('chưa đạt 100/100 dữ liệu thật');
     expect(tracker).not.toContain('100/100 pilot live PASS');
   });
 
@@ -60,28 +59,29 @@ describe('dot3084 audit sổ pilot100 chốt cuối dot-3096', () => {
     expect(tracker).toContain('chưa retest live vẫn ghi FAIL');
   });
 
-  it('vòng 91 PASS 36/36 retest cuối; 61/100 FAIL chờ retest sau dot-3090', () => {
+  it('vòng 91 PASS 36/36; 61/100 PASS retest final3 sau dot-3090', () => {
     expect(rows.get(91)?.conclusion).toBe('PASS');
     expect(rows.get(91)?.checks).toBe('36/36');
     expect(rows.get(91)?.line).toContain('vendor vắng');
     expect(rows.get(91)?.line).toContain('bYWEwBqWt50JjyM_5Bgw6');
-    expect(rows.get(100)?.conclusion).toBe('FAIL');
-    expect(rows.get(100)?.checks).toBe('67/68');
+    expect(rows.get(100)?.conclusion).toBe('PASS');
+    expect(rows.get(100)?.checks).toBe('68/68');
     expect(rows.get(100)?.line).toContain('68/69');
-    expect(rows.get(100)?.line).toContain('Sett.API tắt');
-    expect(rows.get(61)?.conclusion).toBe('FAIL');
-    expect(rows.get(61)?.checks).toBe('7/8');
+    expect(rows.get(100)?.line).toContain('Sett.API tắt (shed)');
+    expect(rows.get(61)?.conclusion).toBe('PASS');
+    expect(rows.get(61)?.checks).toBe('8/8');
     expect(rows.get(61)?.line).toContain('Sett.API tắt (shed)');
     expect(rows.get(11)?.conclusion).toBe('PASS*');
     expect(rows.get(11)?.line).toContain('xt_mldz');
-    // dải 76–100 sau retest: 24 PASS / 1 FAIL
-    expect(byConclusion('PASS').filter((n) => n >= 76)).toHaveLength(24);
+    // dải 76–100 sau retest: 25 PASS / 0 FAIL
+    expect(byConclusion('PASS').filter((n) => n >= 76)).toHaveLength(25);
     expect(tracker).toContain('461/461 mục');
     expect(tracker).toContain('vòng review cuối trước xóa là 174');
     // tiêu chí retest dot-3090 + câu nói demo trung thực
-    expect(tracker).toContain('Tiêu chí retest sau fix dot-3090');
-    expect(tracker).toContain('61: 8/8; 100: toàn bộ mẫu số');
-    expect(tracker).toContain('không tuyên bố PASS trước live retest');
+    expect(tracker).toContain('Tiêu chí retest sau fix dot-3090 (đã đạt ở final3');
+    expect(tracker).toContain('vòng 61 đạt 8/8');
+    expect(tracker).toContain('vòng 100 đạt 68/68');
+    expect(tracker).toContain('không tuyên bố PASS trước live');
     expect(tracker).toContain('Chúng tôi chưa tuyên bố đạt 100/100');
     expect(tracker).toContain('Không nói "100/100 pilot PASS"');
   });
