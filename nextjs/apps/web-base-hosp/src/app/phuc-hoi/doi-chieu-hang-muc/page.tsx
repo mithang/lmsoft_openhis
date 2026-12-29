@@ -58,7 +58,30 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Đối chiếu hạng mục</h1>
+      {/* dot-3307 premium phụ: hero đầu trang như trang chủ/thông báo
+          (gradient teal, eyebrow nhóm, chip điểm chính thật của màn),
+          thay h1 trần; chỉ trình bày, config/API giữ nguyên. */}
+      <header className="his-hero relative overflow-hidden">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-teal-300/20 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 left-1/3 h-40 w-40 rounded-full bg-emerald-300/10 blur-3xl" />
+        <div className="relative">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-200">
+            Phục hồi chức năng · Base HOSP
+          </p>
+          <h1 className="mt-1 text-[clamp(1.5rem,6vw,2rem)] font-extrabold leading-tight tracking-tight">
+            Đối chiếu hạng mục
+          </h1>
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-teal-50 sm:text-[15px]">
+            Liên hệ hạng mục phục hồi với hạng mục HIS: gõ từ 2 ký tự để chọn từ danh mục gốc, mã được điền tự động, đơn giá và thời lượng HIS hiện rõ để đối chiếu.
+          </p>
+          <ul aria-label="Điểm chính của màn Đối chiếu hạng mục" className="mt-4 flex flex-wrap gap-2">
+            <li className="inline-flex min-h-[36px] items-center rounded-full bg-white/10 px-3 py-1 text-[13px] font-semibold text-teal-50 ring-1 ring-white/25">Chọn từ danh mục gốc</li>
+            <li className="inline-flex min-h-[36px] items-center rounded-full bg-white/10 px-3 py-1 text-[13px] font-semibold text-teal-50 ring-1 ring-white/25">Tự điền mã</li>
+            <li className="inline-flex min-h-[36px] items-center rounded-full bg-white/10 px-3 py-1 text-[13px] font-semibold text-teal-50 ring-1 ring-white/25">Đơn giá HIS</li>
+            <li className="inline-flex min-h-[36px] items-center rounded-full bg-white/10 px-3 py-1 text-[13px] font-semibold text-teal-50 ring-1 ring-white/25">Thời lượng HIS</li>
+          </ul>
+        </div>
+      </header>
       <BaseCrudClient config={{ title: "Đối chiếu hạng mục", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Đối chiếu hạng mục phục hồi: liên hệ hạng mục phục hồi với hạng mục hệ thống. Gõ tên/mã/mã đầu chữ hạng mục (từ 2 ký tự) để chọn từ danh mục gốc và tự điền mã. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'RehabChargeItemComparison_GetRehabChargeItemComparisonList', idField: 'sfxmdzId', fields: [{ name: 'kfsfxmCode', label: 'Mã hạng mục phục hồi chức năng', hideInForm: true }, { name: 'kfsfxmName', label: 'Tên hạng mục phục hồi chức năng', hideInForm: true }, { name: 'xtsfxmCode', label: 'HIS Mã hạng mục', hideInForm: true }, { name: 'xtsfxmName', label: 'HIS Tên hạng mục', hideInForm: true }, { name: 'dj', label: 'HIS Đơn giá hạng mục', type: 'number', step: 'any', hideInForm: true }, { name: 'xtsfxm_duration', label: 'HIS Thời lượng hạng mục', type: 'number', hideInForm: true }, { name: 'kfsfxmName', placeholder: '', label: 'Tên hạng mục phục hồi chức năng', required: true, hideInTable: true, lookupAction: 'RehabChargeItemComparison_GetRehabBindSelect', lookupNameField: 'Name', lookupCodeField: 'Code', lookupTargetField: 'kfsfxmCode', lookupExtraFields: ['py'], submitExclude: true }, { name: 'xtsfxmName', placeholder: '', label: 'HIS Tên hạng mục', required: true, hideInTable: true, lookupAction: 'RehabChargeItemComparison_GetHisBindSelect', lookupNameField: 'sfxmmc', lookupCodeField: 'sfxmCode', lookupTargetField: 'xtsfxmCode', lookupExtraFields: ['py', 'dj', 'duration'], submitExclude: true }, { name: 'kfsfxmCode', placeholder: '', label: 'Mã hạng mục phục hồi chức năng', required: true, hideInTable: true }, { name: 'xtsfxmCode', placeholder: '', label: 'HIS Mã hạng mục', required: true, hideInTable: true }, { name: 'zt', label: 'Hiệu lực' }], formAction: 'RehabChargeItemComparison_GetFormJson', submitAction: 'RehabChargeItemComparison_SubmitForm' }} />
     </Shell>
   );
