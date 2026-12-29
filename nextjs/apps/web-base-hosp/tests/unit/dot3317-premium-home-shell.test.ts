@@ -21,10 +21,6 @@ const homeCss = readFileSync(
   join(root, 'src/app/home-premium.module.css'),
   'utf8',
 );
-const shellCss = readFileSync(
-  join(root, 'src/components/shell-premium.module.css'),
-  'utf8',
-);
 
 function braceBalance(css: string): number {
   let depth = 0;
@@ -80,25 +76,22 @@ describe('dot-3317 hero trung tâm điều hành đợt 5', () => {
   });
 });
 
-describe('dot-3317 Shell kính gradient đợt 5', () => {
-  it('sidebar nhiều lớp + vệt sáng nav + chip kính qua CSS module', () => {
-    expect(shell).toContain("import styles from './shell-premium.module.css'");
-    expect(shell).toContain('styles.sidebar');
-    expect(shell).toContain('styles.brandCard');
-    expect(shell).toContain('styles.logoMark');
-    expect(shellCss).toContain('.sidebar :global(nav a)::after');
-    expect(shellCss).toContain('.sidebar :global(nav a.his-nav-active)');
-    expect(shellCss).toContain('@keyframes navActiveGlow');
-    expect(shellCss).toContain('color: #a5f3fc');
+describe('dot-3317 Shell (dot-3336 ocean thay kính gradient)', () => {
+  it('sidebar ocean tự chứa trong Shell, bỏ CSS module teal', () => {
+    expect(shell).not.toContain("from './shell-premium.module.css'");
+    expect(shell).toContain('#073B5C');
+    expect(shell).toContain('#0A4D73');
+    expect(shell).toContain('bh-sidebar-mesh');
+    expect(shell).toContain('bh-brand-glow');
+    expect(shell).toContain('.bh-shell aside nav a.his-nav-active');
     expect(shell).toContain('<DynamicMenuNav userCode={userCode} />');
     expect(shell).not.toMatch(/import[^;]*globals/);
   });
 
-  it('header kính bão hòa + vệt sáng hành động, chỉ liên kết thật', () => {
-    expect(shell).toContain('styles.header');
-    expect(shellCss).toContain('.header :global(a)');
-    expect(shell).toContain('styles.accountChip');
-    expect(shellCss).toContain('backdrop-filter: blur(18px) saturate(1.55)');
+  it('header trắng sạch + chip tài khoản ocean, chỉ liên kết thật', () => {
+    expect(shell).toContain('bg-white/95');
+    expect(shell).toContain('backdrop-blur-md');
+    expect(shell).toContain('bg-[#073B5C]');
     expect(shell).toContain('href="/thong-bao"');
     expect(shell).toContain('aria-label="Đường dẫn vị trí"');
     expect(shell).not.toContain('type="search"');
@@ -118,13 +111,12 @@ describe('dot-3317 Shell kính gradient đợt 5', () => {
 
 describe('dot-3317 CSS module an toàn', () => {
   it('cân bằng ngoặc = 0, không dấu vết xung đột, có giảm chuyển động', () => {
-    for (const css of [homeCss, shellCss]) {
+    for (const css of [homeCss]) {
       expect(braceBalance(css)).toBe(0);
       expect(css).not.toMatch(/^(<{7}|={7}|>{7})/m);
       expect(css).toContain('@media (prefers-reduced-motion: reduce)');
       expect(css).toContain('@media print');
     }
     expect(homeCss).toContain('@media (max-width: 640px)');
-    expect(shellCss).toContain('@media (max-width: 1023.5px)');
   });
 });

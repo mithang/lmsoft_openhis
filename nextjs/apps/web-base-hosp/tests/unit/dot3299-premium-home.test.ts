@@ -57,13 +57,13 @@ describe('dot-3299 Shell premium đợt 2', () => {
     expect(shell).toContain('backdrop-blur');
     expect(shell).toContain('transform: translateX(2px)');
     expect(shell).toContain('.bh-shell aside nav a:focus-visible');
-    expect(shell).toContain('inset 4px 0 0 #5eead4');
+    expect(shell).toContain('inset 4px 0 0 #1283c3');
     expect(shell).toContain('<DynamicMenuNav userCode={userCode} />');
   });
 
   it('header vạch gradient + breadcrumb pill, chỉ liên kết thật, sàn 44px', () => {
     expect(shell).toContain('bh-header-accent');
-    expect(shell).toContain('linear-gradient(90deg, #0f766e, #14b8a6 35%, #06b6d4 65%, #6366f1)');
+    expect(shell).toContain('linear-gradient(90deg, #073B5C, #0A4D73 55%, #1283C3)');
     expect(shell).toContain('aria-label="Đường dẫn vị trí"');
     expect(shell).toContain('href="/thong-bao"');
     expect(shell).not.toContain('type="search"');

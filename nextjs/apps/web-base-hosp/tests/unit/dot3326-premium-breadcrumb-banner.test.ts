@@ -62,10 +62,10 @@ describe('dot-3326 breadcrumb 1 dòng, không tràn 390px', () => {
 });
 
 describe('dot-3326 banner vàng chỉ khi cần, thu gọn premium', () => {
-  it('đang tải trung tính teal, không còn hộp vàng đặc mọi màn', () => {
+  it('đang tải trung tính ocean, không còn hộp vàng đặc mọi màn', () => {
     expect(nav).toContain('data-testid="menu-state-notice"');
     expect(nav).toContain("role={loading ? 'status' : 'alert'}");
-    expect(nav).toContain('ring-teal-300/20');
+    expect(nav).toContain('ring-white/20');
     expect(nav).toContain('motion-reduce:animate-none');
     // Hộp vàng đặc cũ (amber-50 + viền trái dày) đã bỏ hẳn.
     expect(nav).not.toContain('border-amber-300 border-l-4 bg-amber-50/80');
@@ -75,8 +75,8 @@ describe('dot-3326 banner vàng chỉ khi cần, thu gọn premium', () => {
   it('lỗi/rỗng vẫn alert nguyên văn, không ẩn được, vàng nhạt kính tối', () => {
     expect(nav).toContain('{state.message && !partialNotice ? (');
     expect(nav).toContain('<span className="min-w-0">{state.message}</span>');
-    expect(nav).toContain('to-amber-400/[0.1]');
-    expect(nav).toContain('ring-amber-300/30');
+    expect(nav).toContain('bg-[#FFFBEB]');
+    expect(nav).toContain('ring-amber-300/60');
   });
 
   it('thiếu cấu hình một phần: 1 hàng gọn, Chi tiết/Ẩn phiên như cũ', () => {
