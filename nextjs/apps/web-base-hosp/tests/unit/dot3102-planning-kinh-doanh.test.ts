@@ -141,11 +141,12 @@ describe('dot3102 kế hoạch kinh doanh cổng quản trị bệnh viện', ()
     }
   });
 
-  it('lộ trình tám giai đoạn có điều kiện thoát, không hứa ngày', () => {
+  it('lộ trình chín giai đoạn có điều kiện thoát, không hứa ngày', () => {
     // dot-3127 thêm giai đoạn 4 thương mại hóa nên số điều kiện thoát 4 → 5;
     // dot-3136 thêm giai đoạn 5 chuẩn hóa, chứng nhận, tăng trưởng nên 5 → 6;
     // dot-3142 thêm giai đoạn 6 vận hành trưởng thành, bền vững dài hạn nên 6 → 7;
-    // dot-3150 thêm giai đoạn 7 kế thừa, phân khúc cơ sở nhỏ, thế hệ tiếp theo nên 7 → 8.
+    // dot-3150 thêm giai đoạn 7 kế thừa, phân khúc cơ sở nhỏ, thế hệ tiếp theo nên 7 → 8;
+    // dot-3156 thêm giai đoạn 8 hệ sinh thái mở, liên thông chuẩn quốc tế, danh mục sản phẩm nên 8 → 9.
     for (const needle of [
       'Giai đoạn 0 — Từ trình diễn đến sẵn sàng thí điểm',
       'Giai đoạn 1 — Thí điểm một cơ sở và vận hành thật đầu tiên',
@@ -155,13 +156,14 @@ describe('dot3102 kế hoạch kinh doanh cổng quản trị bệnh viện', ()
       'Giai đoạn 5 — Chuẩn hóa sản phẩm, chứng nhận và tăng trưởng sau cơ sở đầu tiên',
       'Giai đoạn 6 — Vận hành trưởng thành, cải tiến liên tục và bền vững dài hạn',
       'Giai đoạn 7 — Kế thừa, phân khúc cơ sở nhỏ và thế hệ sản phẩm tiếp theo',
+      'Giai đoạn 8 — Hệ sinh thái mở, liên thông chuẩn quốc tế và mở rộng danh mục sản phẩm có kiểm soát',
       'không phải cam kết ngày tháng',
       'Điều kiện thoát giai đoạn',
       'biên bản UAT đạt, dữ liệu giả ZZFAKE bằng 0',
     ]) {
       expect(norm(doc), needle).toContain(needle);
     }
-    expect(norm(doc).match(/Điều kiện thoát giai đoạn/g)).toHaveLength(8);
+    expect(norm(doc).match(/Điều kiện thoát giai đoạn/g)).toHaveLength(9);
   });
 
   it('tiêu chí hoàn thành đo được đủ hàng nghiệm thu', () => {
