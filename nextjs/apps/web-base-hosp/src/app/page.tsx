@@ -111,7 +111,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       : drugs
     : null;
   const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
-  // dot-2510: page vuot tổng trang trước đây slice rong + hien
+  // dot-2510: page vuot tổng trang trước đây slice rong + hiện
   // "Trang 999/1" va emptyTitle gia du du liệu that co; kep ve
   // trang cuối that (link trước/sau + nhan trang theo effectivePage).
   const effectivePage = Math.min(page, totalPages);
@@ -214,11 +214,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       {/* dot-2458 (review54 A077 Default): Menu nhanh 5 the goc
-          Default.cshtml (nhan + mau nen nguyên van) trước đây thieu
+          Default.cshtml (nhan + mau nen nguyên van) trước đây thiếu
           han o trang chu Next. Dich goc la trang ghi no/hoan phi
           (OutpatientAccounting/OutpatientRefund/BookkeepInHos/
           InpatientRefund) chua co trang tương ung trong cong Base
-          HOSP Next — hien the + ghi ro chua mo, KHÔNG link/nut gia. */}
+          HOSP Next — hiện the + ghi ro chua mo, KHÔNG link/nut gia. */}
       <section aria-label="Menu nhanh" className="his-surface mt-6" data-testid="home-quick-menu">
         <h2 className="text-lg font-bold tracking-tight text-slate-900">Menu nhanh</h2>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">

@@ -8,7 +8,7 @@ import { formatViDecimalCell } from '@/lib/culture'; // dot-2544
 import { identityText, isNonFiniteText } from '@/lib/identity-text';
 
 function cell(v: unknown, key?: string): string {
-  // dot-1962: gia tri dem/trang dem hien nguyên van/o trong.
+  // dot-1962: gia tri dem/trang dem hiện nguyên van/o trong.
   const s = (formatViDecimalCell(v, key) ?? formatCellValue(v, key)).trim();
   return s || '—';
 }
@@ -17,7 +17,7 @@ function cell(v: unknown, key?: string): string {
  * SysMedicineAdd.cshtml:176-180 (1 Có / 0 Không); giá trị khác/rỗng
  * giữ fallback formatCellValue (mã gốc/—), không bịa nhãn. */
 export function ybbzLabelClient(code: unknown): string {
-  // dot-1962: co dem trang (' 1 ') trước đây rot nhan hien ma tho.
+  // dot-1962: co dem trang (' 1 ') trước đây rot nhan hiện ma tho.
   // dot-2062: mang [1]/['0']/bool/object/Infinity trước đây thanh
   // nhan Co/Không gia hoac 'true'/'[object Object]'/'Infinity';
   // identityText chi nhan chuoi/so huu han, rac -> '' -> '—'.

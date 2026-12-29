@@ -45,7 +45,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
       const r = await fetch('/api/thong-bao', { signal: abort.signal });
       // dot-2826: seq kiem trước forbidden — load cu tra 403
       // sau khi load moi (bfcache/thu lai) da bat dau tung
-      // redirect /forbidden de phien moi hop le.
+      // redirect /forbidden de phiên moi hop le.
       if (seq !== seqRef.current) return;
       // dot-2474 (A067): 403 NO_ORGANIZE terminal -> /forbidden.
       const forbidden = forbiddenRedirectPath(r.status);
@@ -63,9 +63,9 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
       if (seq !== seqRef.current) return;
       // dot-2473: validator fail-closed thay cast tran.
       const state = r.ok ? noticeCenterState(json) : null;
-      // dot-2821: echo danh tinh lệch tai khoan dang hien thi
-      // (doi tai khoan o tab khác/thieu echo) — không hien hop
-      // tin phien moi dưới header cu; reload de server render
+      // dot-2821: echo danh tinh lệch tai khoan dang hiển thi
+      // (doi tai khoan o tab khác/thiếu echo) — không hiện hop
+      // tin phiên moi dưới header cu; reload de server render
       // lai dung tai khoan, guard chong vong lap trong helper.
       if (state && noticeIdentityMismatch(expectedUserCode, state.user)) {
         if (reloadForNoticeIdentityMismatch()) return;
@@ -94,8 +94,8 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
   }, [load]);
 
   // dot-2821: bfcache khoi phuc trang (back/forward) sau khi
-  // dang xuat/dang nhap tai khoan khác — xoa hop tin phien cu
-  // va tai lai theo phien hien tai nhu menu dot-2809.
+  // dang xuat/dang nhap tai khoan khác — xoa hop tin phiên cu
+  // va tai lai theo phiên hiện tai nhu menu dot-2809.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;

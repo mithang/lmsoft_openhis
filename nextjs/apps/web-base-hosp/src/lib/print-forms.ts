@@ -16,7 +16,7 @@
  *
  * dot-2785 (review142): banner ZZFAKE không tat được bang co
  * fake, cam ket bat buoc dai dien + y kien, dong cham soc bat
- * buoc ngay gio, o trong "—", loai ky tu dieu khien.
+ * buoc ngay gio, o trong "—", loai ky tu điều khien.
  *
  * Residual: nối dữ liệu hồ sơ/chi phí thật từ API EMR/CIS/Sett,
  * render PDF phía server + ký số tổ chức thật. X-15 promote cần
@@ -202,8 +202,8 @@ export const ZZFAKE_SAMPLE_PRINT_DATA: PrintFormData = {
 };
 
 function esc(value: string | undefined): string {
-  // dot-2785: o trong/trang hien "—" nhu thieu du liệu, loai ky
-  // tu dieu khien (tru tab/xuống dong) khoi ban in.
+  // dot-2785: o trong/trang hiện "—" nhu thiếu du liệu, loai ky
+  // tu điều khien (tru tab/xuống dong) khoi ban in.
   const clean = (value ?? '').replace(
     // eslint-disable-next-line no-control-regex
     /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,
@@ -278,7 +278,7 @@ function bodySections(id: PrintFormId, d: PrintFormData): string {
     if (!obs.length) {
       throw new Error('Thiếu dòng theo dõi/chăm sóc cho phiếu chăm sóc');
     }
-    // dot-2785: dong theo doi thieu ngay gio không truy vet được.
+    // dot-2785: dong theo doi thiếu ngay gio không truy vet được.
     if (obs.some((o) => !o.at?.trim())) {
       throw new Error('Dòng theo dõi/chăm sóc thiếu ngày giờ');
     }
@@ -356,7 +356,7 @@ export function renderPrintFormHtml(
     throw new Error('Thiếu người in');
   }
   const printedAt = formatPrintTime(data.printedAt);
-  // dot-2785 (decisions muc 7): du liệu mang dau ZZFAKE luon co
+  // dot-2785 (decisions muc 7): du liệu mang dau ZZFAKE luôn co
   // banner du co fake bi tat (không trinh bay fake nhu that);
   // fake:true ma không dau ZZFAKE o co so/ma người bệnh thi chan
   // (mau gia phai danh dau ZZFAKE, production nhap that).

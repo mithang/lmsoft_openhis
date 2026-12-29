@@ -73,7 +73,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
   // connect tăng gen; handler của gen cũ bị bỏ, socket cũ đóng.
   const connectGenRef = useRef(0);
   // dot-2681: mốc khung cuối (watchdog half-open) + bo dem
-  // rate-cap khung xuyen chunk, reset moi lan connect.
+  // rate-cap khung xuyên chunk, reset moi lan connect.
   const lastFrameRef = useRef(0);
   const frameRateRef = useRef<NoticeFrameRateState | null>(null);
   // dot-2686: huy negotiate fetch dang bay + timer handshake
@@ -163,8 +163,8 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
           },
         );
       }
-      // dot-2821: negotiate cap danh tinh phien cookie hien
-      // tai; lệch tai khoan dang hien thi (doi o tab khác) thi
+      // dot-2821: negotiate cap danh tinh phiên cookie hiện
+      // tai; lệch tai khoan dang hiển thi (doi o tab khác) thi
       // không mo socket nhan tin người moi dưới header cu —
       // reload de server render lai dung tai khoan.
       if (noticeIdentityMismatch(expectedUserCode, negotiate.user)) {
@@ -325,7 +325,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
       if (negotiateTimer) clearTimeout(negotiateTimer);
       if (stale()) return;
       setStatus('error');
-      // dot-2686: abort do timeout negotiate không hien text
+      // dot-2686: abort do timeout negotiate không hiện text
       // AbortError tieng Anh cua trinh duyet.
       setError(
         e instanceof Error && e.name !== 'AbortError'
@@ -351,8 +351,8 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
   }, [expectedUserCode]);
 
   // dot-2821: bfcache khoi phuc trang sau khi doi tai khoan —
-  // xoa tin realtime phien cu, dong socket cu (connect tu dong)
-  // va negotiate lai theo phien hien tai nhu menu dot-2809.
+  // xoa tin realtime phiên cu, dong socket cu (connect tu dong)
+  // va negotiate lai theo phiên hiện tai nhu menu dot-2809.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;

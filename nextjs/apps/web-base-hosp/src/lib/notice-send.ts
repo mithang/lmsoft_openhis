@@ -53,11 +53,11 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   if (typeof record.user !== 'string' || typeof record.message !== 'string') {
     return { ok: false, error: 'Thiếu người nhận hoặc nội dung thông báo' };
   }
-  // dot-2755: segment chuan hoa NFC trước validate/dedupe —
+  // dot-2755: segment chuẩn hoa NFC trước validate/dedupe —
   // ma dang phan ra NFD nhin nhu ma NFC nhưng FindUser khoa
   // ordinal orgId:usercode không khop (phantom ack SUCCESS),
   // va gui ca hai dang cung mot ma tung dem 2 người nhan.
-  // Dong bo chuan hoa user/orgId duong noi (notice-realtime).
+  // Dong bo chuẩn hoa user/orgId duong noi (notice-realtime).
   const segments = record.user.split(',').map((s) => s.trim().normalize('NFC'));
   // dot-2599 (review100 A115): trần segment THÔ trước dedupe —
   // trước đây 501+ segment trùng vẫn qua (dedupe còn 1 mã) nên
@@ -89,7 +89,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
         // dot-2755: ":" la dau phan cach khoa hub
         // orgId:usercode (dot-2743 chan o duong noi, duong
         // gui con sot): segment "b:c" khoa "org:b:c" trung
-        // phien cap danh tinh khác (org "org:b", user "c")
+        // phiên cap danh tinh khác (org "org:b", user "c")
         // — gui nham nguoi/co so hoac phantom dem recipient.
         s.includes(':'),
     )
@@ -111,7 +111,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   // filler...) qua trim roi đẩy qua hub, phía nhan sanitize
   // thanh rong ma ack van bao da gui — invalid phai
   // invalid-that. ZWJ/ZWNJ trong text that (emoji/script)
-  // van hop le vi con phan hien thi.
+  // van hop le vi con phan hiển thi.
   if (!stripInvisibleNoticeChars(message).trim()) {
     return { ok: false, error: 'Thiếu người nhận hoặc nội dung thông báo' };
   }
@@ -124,8 +124,8 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   }
   // dot-2703 (review129): ky tu an gia mao TRONG text that
   // (ZWSP/soft-hyphen/hangul filler/word joiner/BOM...) tung
-  // qua vi chi chan message-chi-an + bidi/dieu khien; phía
-  // nhan sanitize go chung nen noi dung hien thi lệch ack
+  // qua vi chi chan message-chi-an + bidi/điều khien; phía
+  // nhan sanitize go chung nen noi dung hiển thi lệch ack
   // nguyên van, va probe "invalid" sanitize thanh hop le
   // (bai hoc r96/r119/r122: invalid phai invalid-that sau
   // dedupe/sanitize). ZWJ/ZWNJ/variation selector trong
@@ -223,9 +223,9 @@ export function assertNoticeSendAck(ack: unknown, message: string): void {
  * dot-2473 (review59 A081): text thanh cong theo ack BFF
  * {ok:true,data:{recipientCount}} (dot-2459, sau dedupe) thay
  * input tho cua form. Backend SendNoticeToUser tra SUCCESS ke
- * ca khi ma không ton tai/không co phien ket noi (FindUser
+ * ca khi ma không ton tai/không co phiên ket noi (FindUser
  * không khop thi bo qua) nen text không khang dinh người nhan
- * da nhan được — chi noi da gui toi N ma, phien dang ket noi
+ * da nhan được — chi noi da gui toi N ma, phiên dang ket noi
  * moi nhan. Ack lệch spec -> null de form bao that bai, không
  * thanh cong gia.
  */

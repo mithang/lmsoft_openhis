@@ -701,7 +701,7 @@ const nonBlankStr = z
 // f_split dung 12 thang isnull(num,0) (count >= 0), BO null duy
 // nhat la nhanh root (parseBaseEnvelope tra null trước schema).
 // Producer Newtonsoft chi serialize mot casing: ca Pascal+camel
-// cung co (ke ca item {num,Num}) la payload hong, không chon lang
+// cung co (ke ca item {num,Num}) la payload hong, không chọn lang
 // mot ben che ben kia. List ngan hon 12 giu nguyên de normalize
 // dem 0 nhu Default.cshtml; field la passthrough convention.
 const visitNumItemSchema = z
@@ -753,7 +753,7 @@ export const VisitNumBoSchema = z
 // dot-2510: action kind 'any' da doi chieu spec dang ky typed tai
 // đây (Home_GetVisitNum không nam base-actions allowlist, route
 // rieng /api/visit-num, nen không vao BASE_TYPED_ROW_SCHEMAS khoa
-// 52 action row dot-2373). callBase chon schema nay thay
+// 52 action row dot-2373). callBase chọn schema nay thay
 // z.unknown; action 'any' chua dang ky giu nguyên hanh vi cu.
 const BASE_TYPED_ANY_SCHEMAS: Record<
   string,

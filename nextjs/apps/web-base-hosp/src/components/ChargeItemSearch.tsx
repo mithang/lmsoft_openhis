@@ -34,14 +34,14 @@ export interface ChargeCategoryRow {
 }
 
 function cell(v: unknown, key?: string): string {
-  // dot-1962: gia tri dem/trang dem hien nguyên van/o trong.
+  // dot-1962: gia tri dem/trang dem hiện nguyên van/o trong.
   const s = (formatViDecimalCell(v, key) ?? formatCellValue(v, key)).trim();
   return s || '—';
 }
 
 /** Nhãn ngoại/nội trú — khớp BFF `mzzybzLabel` (0 chung / 1 ngoại trú / 2 nội trú). */
 export function mzzybzLabelClient(code: string | null | undefined): string {
-  // dot-1962: ma dem trang (' 1 ') trước đây rot nhan hien ma tho.
+  // dot-1962: ma dem trang (' 1 ') trước đây rot nhan hiện ma tho.
   const c = (code ?? '').trim();
   if (c === '0') return 'Chung';
   if (c === '1') return 'Ngoại trú';
@@ -128,7 +128,7 @@ export function chargeCategoriesOf(json: unknown): ChargeCategoryRow[] | null {
 export function ChargeItemSearch() {
   const [keyword, setKeyword] = useState('');
   const [category, setCategory] = useState('');
-  // dot-1962: loc da ap dung tach khoi draft (chuyen trang
+  // dot-1962: loc da ap dung tach khoi draft (chuyển trang
   // không keo tu khoa/nhom chua bam Tim). Select nhom chi la
   // draft nhu form goc bam Tim moi loc.
   const [appliedKeyword, setAppliedKeyword] = useState('');

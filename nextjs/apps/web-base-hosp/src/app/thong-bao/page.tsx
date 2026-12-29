@@ -31,7 +31,7 @@ export default async function NoticePage() {
         <strong>{operator.userCode ?? operator.userName ?? ''}</strong>.
       </p>
       {/* dot-2821: expectedUserCode de 3 component doi chieu
-          echo danh tinh BFF voi tai khoan dang hien thi. */}
+          echo danh tinh BFF voi tai khoan dang hiển thi. */}
       <NoticeCenter expectedUserCode={operator.userCode ?? ''} />
       <NoticeRealtime expectedUserCode={operator.userCode ?? ''} />
       <NoticeSendForm expectedUserCode={operator.userCode ?? ''} />

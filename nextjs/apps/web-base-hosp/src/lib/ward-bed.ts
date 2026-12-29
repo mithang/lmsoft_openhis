@@ -224,7 +224,7 @@ export async function getInHosPatients(organizeId: string): Promise<InHosPatient
   }
   // dot-2389: PatientAnonService.InHosPatientQuery (cs:97-99) chi
   // Ok(rows) khi rows.Count > 0; 0 dong la Fail 40004 (route tra
-  // rong trung thuc found:false). SUCCESS + data null/thieu/[]/
+  // rong trung thuc found:false). SUCCESS + data null/thiếu/[]/
   // không-mang la payload lệch spec — trước đây `env.data ?? []`
   // nuot thanh rong gia 200 found:false, che loi upstream. Nem
   // SettApiError ERROR (không phai 40004) de route tra 502.

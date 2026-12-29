@@ -21,7 +21,7 @@ import {
  * chua dat thi staged legacy + identity fail-closed o hub).
  * Ticket lo cho chinh browser cua người dung, TTL 120s, chi
  * dung được cho dung identity da ky — replay trong TTL chi
- * noi lai dung phien cua chinh ho (tran connection/user o
+ * noi lai dung phiên cua chinh ho (tran connection/user o
  * hub). Server-only: không import tu client component.
  */
 export const NOTICE_HUB_TICKET_TTL_MS = 120_000;
@@ -62,9 +62,9 @@ function signTicket(
 
 /**
  * Mint ticket; null khi chua cau hinh secret hop le (caller
- * quyet staged hay fail-closed production) hoac identity hong
+ * quyết staged hay fail-closed production) hoac identity hong
  * (không ky danh tinh không canonical: org/user qua
- * canonicalNoticeHubKeyPart, appId cung chuan khoa hub).
+ * canonicalNoticeHubKeyPart, appId cung chuẩn khoa hub).
  */
 export function mintNoticeHubTicket(
   identity: NoticeHubTicketIdentity,
@@ -84,7 +84,7 @@ export function mintNoticeHubTicket(
 }
 
 /**
- * Verify ticket (hop dong cho backend/test 2 phien): dinh
+ * Verify ticket (hop dong cho backend/test 2 phiên): dinh
  * dang, han (không qua TTL + lệch dong ho 30s o exp tương
  * lai xa), chu ky timing-safe dung identity. Moi sai lệch
  * fail-closed false, không fallback identity khác.
@@ -94,8 +94,8 @@ export function verifyNoticeHubTicket(
   identity: NoticeHubTicketIdentity,
   nowMs: number = Date.now(),
 ): boolean {
-  // dot-2890: verify chap nhan secret hien tai + PREVIOUS hop le
-  // trong cua so rotation (mint van chi ky hien tai); PREVIOUS
+  // dot-2890: verify chap nhan secret hiện tai + PREVIOUS hop le
+  // trong cua so rotation (mint van chi ky hiện tai); PREVIOUS
   // hong la loi cau hinh fail-closed.
   const secrets = identityVerificationSecrets();
   if (!secrets || !Number.isFinite(nowMs)) return false;

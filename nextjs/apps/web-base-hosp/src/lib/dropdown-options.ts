@@ -7,7 +7,7 @@
  * trim want, patientsInArea trim bqCode) nen cac option do cung mot
  * dich. Dedupe theo value da trim, giu nhan + thu tu option dau
  * tien, value la ma da trim, ma trang/vang loai, không gop
- * hoa/thuong (quyet dinh rieng).
+ * hoa/thuong (quyết dinh rieng).
  */
 export interface DropdownOption {
   value: unknown;
@@ -31,7 +31,7 @@ export function dedupeDropdownOptions(
           : '';
     if (!value || seen.has(value)) continue;
     seen.add(value);
-    // dot-1941: nhan ten dem trang giu nguyên van; trim nhan hien thi.
+    // dot-1941: nhan ten dem trang giu nguyên van; trim nhan hiển thi.
     // dot-2059: nhãn không phải chuỗi/số hữu hạn lùi value, không crash .trim.
     const label =
       typeof o.label === 'string'

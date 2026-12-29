@@ -29,19 +29,19 @@ import {
 // server dong bo strict voi client notice-center dot-2703.
 // Trước đây optStr ep so huu han thanh chuoi gia (AppId:123
 // -> '123', Title:0 -> '0') trai spec string? nullable, va
-// chuoi tuy chon chua bidi/dieu khien/chi-ky-tu-an/lone-
+// chuoi tuy chọn chua bidi/điều khien/chi-ky-tu-an/lone-
 // surrogate/dai không tran qua BFF roi client tu choi ca
 // payload. Nay tach optDisplayStr/optIdentityStr: chi chuoi
 // that trong tran (ma 256, ten/tieu de 2000, mo ta/noi dung
 // 20000 — dong bo NOTICE_CENTER_MAX_* phía client), trang
-// ASCII/rong/null hop le, lệch spec -> null nhu sai kieu
+// ASCII/rong/null hop le, lệch spec -> null nhu sai kiểu
 // khác (dot-2075); so/bool/object -> null.
 const NOTICE_MAX_ID_LENGTH = 256;
 const NOTICE_MAX_NAME_LENGTH = 2000;
 const NOTICE_MAX_CONTENT_LENGTH = 20000;
 // Dong bo DANGEROUS_DISPLAY_CHARS/INVISIBLE_ONLY_CHARS o
 // notice-center (không import de giu hai phía doc lap nhu
-// tran 500 dong dot-2611): dieu khien C0/C1 + bidi/format
+// tran 500 dong dot-2611): điều khien C0/C1 + bidi/format
 // gia mao + tag-char; text dai giu tab/xuống dong, ZWJ/ZWNJ/
 // variation selector trong text that (emoji) không bi chan.
 const DANGEROUS_DISPLAY_CHARS =
@@ -52,7 +52,7 @@ const INVISIBLE_ONLY_CHARS =
   /[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff9-\ufffb\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu;
 const isAsciiBlank = (v: string): boolean => /^[ \t\r\n]*$/.test(v);
 // Dinh danh strict nguyên van: không khoang trang bat ky vi
-// tri, không ky tu an/bidi/dieu khien/lone-surrogate
+// tri, không ky tu an/bidi/điều khien/lone-surrogate
 // (hasInvisibleNoticeChars dot-2686), tran 256.
 // dot-2729: + tap gia mao/hong isBadKeyText (fullwidth/FFFD/
 // noncharacter/phay/'&nbsp;') — GroupTag/SendFrom/AppId/zt
@@ -125,8 +125,8 @@ const optIdentityStr = z
 // BFF 502 tường minh, con Id/OrganizeId/Recipient/zt trang
 // không ai chan. Nay reqIdentityStr strict nhu client
 // (tran 256), reqDisplayStr tran 2000 cho GroupName (ten
-// hien thi giu khoang trang trong, dot-2686 van chan ky tu
-// an/bidi/dieu khien).
+// hiển thi giu khoang trang trong, dot-2686 van chan ky tu
+// an/bidi/điều khien).
 const reqIdentityStr = z
   .string()
   .refine(isStrictIdentity, 'định danh bắt buộc phải strict nguyên văn');
@@ -157,8 +157,8 @@ const reqDisplayStr = (maxLength: number) =>
         // trước đây hasInvisibleNoticeChars chan ca ZWJ/ZWNJ/
         // variation selector/soft-hyphen trong text that nen
         // 1 GroupName emoji ghep/script lam 502 ca hop tin,
-        // trong khi Title/Content tuy chon va duong gui
-        // (dot-2681/2703) chap nhan. Chi chan dieu khien/bidi
+        // trong khi Title/Content tuy chọn va duong gui
+        // (dot-2681/2703) chap nhan. Chi chan điều khien/bidi
         // gia mao, lone surrogate va chuoi chi gom ky tu an.
         !DANGEROUS_DISPLAY_CHARS.test(v) &&
         !hasLoneSurrogate(v) &&
@@ -234,7 +234,7 @@ const reqEnumInt = (values: readonly number[]) =>
 // select audit; seed legacy CreatorCode co the null, bat
 // buoc se 502 oan ca trang), audit CO MAT thi dung spec
 // fail-closed; trang ASCII <=50 la legacy rong. Audit van
-// không ra client (projection dot-2582 chi field hien thi).
+// không ra client (projection dot-2582 chi field hiển thi).
 // Kiem xong cat bo (transform undefined) giu khoa dot-2582:
 // audit không o lai dong server/client, chi chan rac o bien.
 const optAuditCode = z
@@ -255,7 +255,7 @@ const optAuditTime = z
   .union([z.null(), reqDateTime])
   .optional()
   .transform((): undefined => undefined);
-// dot-2791 (X-22/X-23): field VO/SQL select nhưng không hien
+// dot-2791 (X-22/X-23): field VO/SQL select nhưng không hiển
 // thi (DefaultContent template {0}, ContentData/OpenPathPara
 // chua tham so bệnh an zyh=..., ExecCron) trước đây strip lang
 // không kiem: object/so/chuoi không tran/ky tu an deu qua BFF.
@@ -263,7 +263,7 @@ const optAuditTime = z
 // optDisplay/optIdentity roi cat bo nhu audit dot-2787 —
 // không o lai dong server/client (khoa dot-2582).
 // Không dung optDisplayStr/optIdentityStr o đây: hai ham do
-// bien gia tri lệch spec thanh null (field hien thi tuy chon),
+// bien gia tri lệch spec thanh null (field hiển thi tuy chọn),
 // con field an co mat rac phai fail-closed nhu audit.
 const optStrippedDisplay = (maxLength: number) =>
   z
@@ -313,7 +313,7 @@ export const NoticeGroupSchema = z
     GroupYwlx: reqEnumInt([0, 1, 2]),
     NoticeRange: reqEnumInt([0, 1, 2, 10, 20, 21, 30, 31]),
     DefaultTitle: optDisplayStr(NOTICE_MAX_NAME_LENGTH),
-    // dot-2791: template/duong dan mac dinh không hien thi.
+    // dot-2791: template/duong dan mac dinh không hiển thi.
     DefaultContent: optStrippedDisplay(NOTICE_MAX_CONTENT_LENGTH),
     DefaultContentData: optStrippedDisplay(NOTICE_MAX_CONTENT_LENGTH),
     DefaultOpenPath: optStrippedDisplay(NOTICE_MAX_NAME_LENGTH),
@@ -345,7 +345,7 @@ export const NoticeItemSchema = z
     // dot-2798: MsgNoticeQueueEntity ghi RecipientType=
     // usergroup (2) thi Recipient rong — bat strict không
     // rong lam 1 dong nhom người dung that 502 ca hop tin
-    // du normalize se an dong do. Rong/null chuan hoa ''
+    // du normalize se an dong do. Rong/null chuẩn hoa ''
     // roi superRefine dưới đây chi cho qua khi type=2;
     // type user/vang mat ma rong van fail-closed.
     Recipient: z
@@ -399,7 +399,7 @@ export const NoticeItemSchema = z
 export type NoticeItem = z.infer<typeof NoticeItemSchema>;
 
 /**
- * dot-2458 (review54 Home A081): chuan hoa người nhan thong bao đẩy
+ * dot-2458 (review54 Home A081): chuẩn hoa người nhan thong bao đẩy
  * theo NoticeModel goc — backend NoticeController.SendNoticeToUser
  * tach req.user bang Split(',') roi FindUser(orgid, u) khop nguyên
  * van tung segment, không tim thay ai van tra SUCCESS. Trước đây
@@ -411,7 +411,7 @@ export type NoticeItem = z.infer<typeof NoticeItemSchema>;
  */
 export function parseNoticeRecipients(user: unknown): string | null {
   if (typeof user !== 'string') return null;
-  // dot-2755: dong bo parseNoticeSendBody — chuan hoa NFC
+  // dot-2755: dong bo parseNoticeSendBody — chuẩn hoa NFC
   // segment trước validate/dedupe (khoa hub ordinal).
   const parts = user.split(',').map((part) => part.trim().normalize('NFC'));
   // dot-2596 (review99 A115): đồng bộ parseNoticeSendBody —
@@ -507,7 +507,7 @@ export const NOTICE_INBOX_DISPLAY_LIMIT = 500;
  * StringLength(1); NoticeQuery SQL loc a.ZT='1', AddNotice tu
  * choi group zt != '1'). GetNoticeGroup vendor chi lap where
  * tu field Data khác null (AssembledWhereEqual) nen Data={}
- * cu tra ca nhom da xoa mem hien nhu dang cau hinh. Nay
+ * cu tra ca nhom da xoa mem hiện nhu dang cau hinh. Nay
  * getNoticeGroups xin zt='1' o nguon; normalize phong thu
  * lop hai: bo zt='0' neu vendor cu không loc, zt ngoai
  * '0'/'1' la du liệu hong -> throw tường minh (BFF 502).
@@ -523,7 +523,7 @@ export function normalizeNoticeGroups(
   }
   for (const r of list) requireNoticeGroupIdentity(r, 'nhóm thông báo');
   // dot-2791: vendor where OrganizeId+zt nhưng BFF không kiem
-  // dong tra ve — nhom co so khác (vendor cu/loi) hien nhu
+  // dong tra ve — nhom co so khác (vendor cu/loi) hiện nhu
   // cau hinh cua co so session. Lệch co so -> 502 tường minh,
   // không loc lang (loc lang che loi scope upstream). Trung
   // khoa chinh Id cung la du liệu hong (PK Msg_NoticeGroup).
@@ -566,10 +566,10 @@ export function normalizeNoticeItems(
   for (const r of list) requireNoticeGroupIdentity(r, 'hộp tin thông báo');
   // dot-2826 (A081): SQL NoticeQuery loc a.ZT='1' nhưng không
   // select a.zt — vang/null zt la dong song hop le; vendor cu/
-  // loi tra zt da xoa mem ('0'/0/false) tung hien nhu tin song
+  // loi tra zt da xoa mem ('0'/0/false) tung hiện nhu tin song
   // (nhom zt='0' da loc dot-2777, dong hop tin con sot). An
   // dong da xoa, zt ngoai mien 0/1 la du liệu hong throw nhu
-  // nhom, không hien gia. Ap dung ca duong không scope.
+  // nhom, không hiện gia. Ap dung ca duong không scope.
   const active = list.filter((r) => {
     if (r.zt === undefined || r.zt === null || r.zt === '1' || r.zt === 1 || r.zt === true) {
       return true;
@@ -610,8 +610,8 @@ export function normalizeNoticeItems(
   // dot-2804: dedupe dong trung Id/NoticeId khi co dinh danh
   // strict — AddNotice tach nhiều ban copy cung NoticeId khi
   // Recipient dai (entity ghi "duy nhat trong lan nay, de gui
-  // nhiều lan"), join/upstream trung dong cung vay: hien/dem
-  // trung inboxCount la gia. Vang/trang Id (SQL hien không
+  // nhiều lan"), join/upstream trung dong cung vay: hiện/dem
+  // trung inboxCount la gia. Vang/trang Id (SQL hiện không
   // select Id/NoticeId) không dedupe theo noi dung — hai tin
   // giong nhau that van la hai tin.
   const seenIds = new Set<string>();
@@ -631,7 +631,7 @@ export function normalizeNoticeItems(
 
 /**
  * dot-2791: SQL NoticeQuery join nhom nhưng không select/loc
- * b.zt — tin cua nhom da xoa mem (zt='0', dot-2777) van hien
+ * b.zt — tin cua nhom da xoa mem (zt='0', dot-2777) van hiện
  * trong hop tin du nhom không con hieu luc/AddNotice tu choi.
  * Doi chieu GroupTag voi nhom zt='1' da loc o BFF; nhom không
  * con hieu luc thi tin an (không phai loi upstream -> không
@@ -648,12 +648,12 @@ export function filterNoticeInboxToActiveGroups(
     // dot-2798: co NoticeGroupId thi doi chieu Id nhom hieu
     // luc + tag cua chinh nhom do (SQL join b.Id=
     // a.NoticeGroupId, select b.GroupTag) — tag bi tai dung
-    // sau khi nhom cu xoa mem không keo tin cu hien lai.
+    // sau khi nhom cu xoa mem không keo tin cu hiện lai.
     // dot-2804: chi VANG mat (undefined, vendor cu không
     // select) moi fallback GroupTag; co mat nhưng null/trang
     // la dong không join được b.Id nao (NoticeGroupId
     // [Required] o entity) — fallback tag keo tin nhom da
-    // xoa/tai dung tag hien lai, nen an fail-closed.
+    // xoa/tai dung tag hiện lai, nen an fail-closed.
     if (r.NoticeGroupId === undefined) {
       return activeTags.has(r.GroupTag);
     }
@@ -695,9 +695,9 @@ export function summarizeNotice(
  * response BFF trước đây tra nguyên dong: OrganizeId/Id/zt/
  * GroupYwlx/NoticeRange (nhom) va Recipient/RecipientName/
  * NoticeStu/AppId/AppName/NoticeId (hop tin) deu ra client du
- * UI chi hien GroupTag/GroupName/GroupDesc/DefaultTitle/AppId
+ * UI chi hiện GroupTag/GroupName/GroupDesc/DefaultTitle/AppId
  * va Title/Content/GroupName/SendFrom(Name)/CreateTime. Nay chi
- * field hien thi moi qua bien BFF; summarizeNotice van tinh trên
+ * field hiển thi moi qua bien BFF; summarizeNotice van tinh trên
  * dong đầy du o server trước khi project.
  */
 export interface NoticeGroupForClient {
@@ -792,7 +792,7 @@ export async function getNoticeGroups(organizeId: string): Promise<NoticeGroup[]
  * tin rong vinh viễn ke ca khi AppId khop (residual A081 ghi
  * nham chi do AppId MRQC/His.NextJS). Nay gui cua so rong
  * 2000 -> ngay mai (lệch dong ho vendor/BFF) + Recipient ma
- * session (field MsgNoticeQueueQueryVO, vendor hien bo qua
+ * session (field MsgNoticeQueueQueryVO, vendor hiện bo qua
  * nhưng dung spec; loc that o normalizeNoticeItems).
  */
 export function noticeInboxQueryData(
