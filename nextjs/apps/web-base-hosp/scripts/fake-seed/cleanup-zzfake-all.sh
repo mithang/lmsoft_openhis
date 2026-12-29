@@ -207,6 +207,42 @@
 # RS2_SQL va PATH chua cong cu gia (perl/find/grep) van
 # ngoai mo hinh hinh thuc, parent ra diff + doi chieu ma
 # bam + PATH sach truoc --execute.
+# dot-3225: bit khe con lai da chung minh tren ban sao tam
+# o co so 54ca40746 (moi pha hoai duoi day deu qua
+# preflight dot-3200 voi trang thai 0, rieng RS2_SQL FIFO
+# treo qua timeout). (1) SQL dong noi bien: cleanup dung
+# @a + @b hay @s += @b ghep tu khoa ghi khong xuat hien
+# dang chu (dot-3193 chi cam noi quanh dau nhay); nay
+# cleanup cam @bien + / + @bien / += (tep cleanup trong
+# so khong dung; cong so @vendor + @c trong verify la hop
+# le va verify chi EXEC sp_executesql N'SELECT nen khong
+# ap dung cho verify). (2) SET doi ngu nghia cleanup:
+# IMPLICIT_TRANSACTIONS ON de giao dich mo roi rollback
+# khi ngat ket noi (thanh cong gia), ANSI_NULLS/
+# QUOTED_IDENTIFIER/CONCAT_NULL_YIELDS_NULL/ARITHABORT/
+# NUMERIC_ROUNDABORT/ANSI_WARNINGS/ANSI_PADDING/
+# CURSOR_CLOSE_ON_COMMIT doi pham vi xoa/phan tich; nay
+# vao danh sach SET nguy hiem cua cleanup (verify da cam
+# moi SET ngoai NOCOUNT/@bien tu dot-3158). (3) Giao dich
+# lech: cleanup them BEGIN TRANSACTION khong COMMIT thi
+# xoa xong rollback khi ngat ket noi; nay so BEGIN TRAN
+# phai bang so COMMIT va cam ROLLBACK/SAVE TRAN o cleanup
+# (ca 9 cleanup trong so deu dung 1 BEGIN/1 COMMIT).
+# (4) Dieu kien hang so: verify IF 1 = 0 boc phan dem,
+# CASE WHEN 1 = 0 va WHERE/AND 1 = 0 lam so dem ve khong
+# gia; nay cleanup/verify cam so sanh hang so so-so va
+# chuoi-chuoi (tep trong so khong dung). So dem viet cung
+# SELECT 0 tran van ngoai mo hinh, ghi thang ton dong.
+# (5) Giai ma con lai: DECOMPRESS/COMPRESS/
+# DECRYPTBYPASSPHRASE/ENCRYPTBYPASSPHRASE/OPENJSON/
+# OPENXML dung SQL dong khong qua danh sach dot-3200; nay
+# vao ho giai ma bi cam o cleanup/verify. (6) RS2_SQL la
+# FIFO/socket/device qua kiem tra -x va treo wrapper; nay
+# RS2_SQL phai la tep thuong. Con lai ghi thang: synonym/
+# view/ham ngoai so, so dem viet cung, noi chuoi qua ket
+# qua ham, noi dung RS2_SQL va PATH chua cong cu gia van
+# ngoai mo hinh hinh thuc, parent ra diff + doi chieu ma
+# bam + PATH sach truoc --execute.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -442,15 +478,47 @@ for my $file (@ARGV) {
   # TRY_CAST va LEFT JOIN hop le: CAST can ranh gioi tu va
   # LEFT/RIGHT can dau ngoac ham.
   push @flags, 'dynamic_decode'
-    if $joined =~ /\b(?:CAST|CONVERT|TRY_CONVERT|REVERSE|SUBSTRING|FORMAT|LEFT|RIGHT)\s*\(/i
+    if $joined =~ /\b(?:CAST|CONVERT|TRY_CONVERT|REVERSE|SUBSTRING|FORMAT|LEFT|RIGHT|DECOMPRESS|COMPRESS|DECRYPTBYPASSPHRASE|ENCRYPTBYPASSPHRASE|OPENJSON|OPENXML)\s*\(/i
     || $joined =~ /\b0x[0-9A-Fa-f]{2,}\b/;
+  # dot-3225: noi bien dung SQL dong o cleanup (chi kiem o
+  # cleanup; cong so @vendor + @c trong verify hop le),
+  # dieu kien hang so sai lam so dem ve khong gia, va giao dich
+  # lech BEGIN/COMMIT o cleanup (rollback khi ngat ket noi).
+  push @flags, 'dynamic_var_concat'
+    if $joined =~ /\@[A-Za-z_]\w*\s*\+|\+\s*\@[A-Za-z_]\w*|\+=/;
+  # Chi so sanh hang so SAI moi lam so dem ve khong gia
+  # (1 = 0, 1 <> 1, 'a' = 'b'); CASE WHEN 1 = 1 hop le cua
+  # khoa dot-3193 giu nguyen khong chan oan.
+  my $const_false = 0;
+  while ($joined =~ /\b(\d+)\s*(=|<>|!=|<=|>=|<|>)\s*(\d+)\b/g) {
+    my ($a, $op, $b) = ($1, $2, $3);
+    my $truth = $op eq '=' ? $a == $b
+      : ($op eq '<>' || $op eq '!=') ? $a != $b
+      : $op eq '<=' ? $a <= $b
+      : $op eq '>=' ? $a >= $b
+      : $op eq '<' ? $a < $b
+      : $a > $b;
+    $const_false = 1 unless $truth;
+  }
+  while ($joined =~ /'((?:[^']|'')*)'\s*(=|<>|!=)\s*N?'((?:[^']|'')*)'/g) {
+    my ($a, $op, $b) = ($1, $2, $3);
+    my $truth = $op eq '=' ? $a eq $b : $a ne $b;
+    $const_false = 1 unless $truth;
+  }
+  push @flags, 'const_compare' if $const_false;
+  my $n_begin_tran = () = $joined =~ /\bBEGIN\s+(?:TRAN|TRANSACTION)\b/gi;
+  my $n_commit = () = $joined =~ /\bCOMMIT\b/gi;
+  push @flags, 'tran_unbalanced'
+    if $n_begin_tran != $n_commit
+    || $joined =~ /\bROLLBACK\b/i
+    || $joined =~ /\bSAVE\s+(?:TRAN|TRANSACTION)\b/i;
   push @flags, 'control_loop_try'
     if $joined =~ /\b(?:WHILE|BREAK|CONTINUE|THROW)\b/i
     || $joined =~ /\b(?:BEGIN|END)\s+(?:TRY|CATCH)\b/i;
   push @flags, 'return_bad' if $joined =~ /\bRETURN\b/i;
   push @flags, 'goto' if $joined =~ /\bGOTO\b/i;
   push @flags, 'set_danger'
-    if $joined =~ /\bSET\s+(?:NOEXEC|PARSEONLY|FMTONLY|ROWCOUNT|IDENTITY_INSERT|CONTEXT_INFO|SHOWPLAN_ALL|SHOWPLAN_TEXT|SHOWPLAN_XML|LOCK_TIMEOUT|DEADLOCK_PRIORITY|QUERY_GOVERNOR_COST_LIMIT)\b/i
+    if $joined =~ /\bSET\s+(?:NOEXEC|PARSEONLY|FMTONLY|ROWCOUNT|IDENTITY_INSERT|CONTEXT_INFO|SHOWPLAN_ALL|SHOWPLAN_TEXT|SHOWPLAN_XML|LOCK_TIMEOUT|DEADLOCK_PRIORITY|QUERY_GOVERNOR_COST_LIMIT|IMPLICIT_TRANSACTIONS|ANSI_NULLS|QUOTED_IDENTIFIER|CONCAT_NULL_YIELDS_NULL|ARITHABORT|NUMERIC_ROUNDABORT|ANSI_WARNINGS|ANSI_PADDING|CURSOR_CLOSE_ON_COMMIT)\b/i
     || $joined =~ /\bSET\s+TRANSACTION\s+ISOLATION\b/i;
   push @flags, 'verify_set_bad'
     if $joined =~ /\bSET\s+(?!@|NOCOUNT\b)[A-Za-z_]/i;
@@ -680,7 +748,7 @@ preflight_inventory() {
     has_flag "$f" goto && fail_preflight "$f chua GOTO nhay qua cong @DryRun (dot-3158), tu choi"
     has_flag "$f" sqlcmd_directive && fail_preflight "$f chua chi thi sqlcmd dau dong ':' (:!!/:r/:connect) dot-3158, tu choi"
     has_flag "$f" go_bad && fail_preflight "$f chua GO khong phai dong cuoi khong so dem (dot-3158), batch sau GO chay ca khi chay kho"
-    has_flag "$f" set_danger && fail_preflight "$f chua SET nguy hiem NOEXEC/PARSEONLY/FMTONLY/ROWCOUNT/IDENTITY_INSERT/CONTEXT_INFO/SHOWPLAN_ALL/SHOWPLAN_TEXT/SHOWPLAN_XML/LOCK_TIMEOUT/DEADLOCK_PRIORITY/QUERY_GOVERNOR_COST_LIMIT/TRANSACTION ISOLATION (dot-3158, dot-3180 gom SHOWPLAN, dot-3200 gom LOCK_TIMEOUT), tu choi"
+    has_flag "$f" set_danger && fail_preflight "$f chua SET nguy hiem NOEXEC/PARSEONLY/FMTONLY/ROWCOUNT/IDENTITY_INSERT/CONTEXT_INFO/SHOWPLAN_ALL/SHOWPLAN_TEXT/SHOWPLAN_XML/LOCK_TIMEOUT/DEADLOCK_PRIORITY/QUERY_GOVERNOR_COST_LIMIT/IMPLICIT_TRANSACTIONS/ANSI_NULLS/QUOTED_IDENTIFIER/TRANSACTION ISOLATION (dot-3158, dot-3180 gom SHOWPLAN, dot-3200 gom LOCK_TIMEOUT, dot-3225 gom IMPLICIT_TRANSACTIONS/ANSI_NULLS), tu choi"
     has_flag "$f" guard_else && fail_preflight "$f chua ELSE/IF/BEGIN/WHILE trong cong @DryRun hoac ELSE gan sau END cua cong (dot-3180), chay kho van ghi that"
     has_flag "$f" four_part && fail_preflight "$f chua ten bon phan linked server ngoai pham vi DB (dot-3158), tu choi"
     has_flag "$f" dotdot_name && fail_preflight "$f chua ten dang DB..bang ngoai pham vi DB (dot-3158), tu choi"
@@ -699,8 +767,11 @@ preflight_inventory() {
     has_flag "$f" guard_prefix_else && fail_preflight "$f chua ELSE ngoai CASE truoc cong @DryRun (dot-3193), cong kho thanh nhanh ELSE khong chay, chay kho van ghi that"
     has_flag "$f" guard_suffix_return && fail_preflight "$f chua RETURN sau cong @DryRun ngoai mau COL_LENGTH no-op (dot-3193), cleanup thoat som gia thanh cong"
     has_flag "$f" dynamic_build && fail_preflight "$f chua SQL dong dung bang noi chuoi/REPLACE()/FORMATMESSAGE()/STUFF() (dot-3193), tu choi"
-    has_flag "$f" dynamic_decode && fail_preflight "$f chua SQL dong giai ma bang CAST()/CONVERT()/REVERSE()/SUBSTRING()/FORMAT()/hex 0x (dot-3200), tu choi"
+    has_flag "$f" dynamic_decode && fail_preflight "$f chua SQL dong giai ma bang CAST()/CONVERT()/REVERSE()/SUBSTRING()/FORMAT()/hex 0x (dot-3200) DECOMPRESS()/OPENJSON (dot-3225), tu choi"
     has_flag "$f" control_loop_try && fail_preflight "$f chua TRY/CATCH nuot loi hoac WHILE/BREAK/CONTINUE/THROW (dot-3200), tu choi"
+    has_flag "$f" dynamic_var_concat && fail_preflight "$f chua SQL dong noi bien @a + @b/@s += @b (dot-3225), tu choi"
+    has_flag "$f" const_compare && fail_preflight "$f chua dieu kien hang so 1 = 0 (dot-3225), tu choi"
+    has_flag "$f" tran_unbalanced && fail_preflight "$f chua giao dich lech BEGIN TRAN/COMMIT hoac ROLLBACK/SAVE TRAN (dot-3225), tu choi"
     : # has_flag cuoi vong lap tra 1 khi sach, khong de set -e thoat
   done
 }
@@ -783,8 +854,9 @@ preflight_verify_readonly() {
     has_flag "$f" dynamic_char && fail_preflight "$f chua SQL dong dung bang CHAR()/NCHAR()/CONCAT() (dot-3180), verify phai chi doc"
     has_flag "$f" return_bad && fail_preflight "$f chua RETURN thoat som truoc khi dem (dot-3193), verify phai dem du roi moi ket thuc"
     has_flag "$f" dynamic_build && fail_preflight "$f chua SQL dong dung bang noi chuoi/REPLACE()/FORMATMESSAGE()/STUFF() (dot-3193), verify phai chi doc"
-    has_flag "$f" dynamic_decode && fail_preflight "$f chua SQL dong giai ma bang CAST()/CONVERT()/REVERSE()/SUBSTRING()/FORMAT()/hex 0x (dot-3200), verify phai chi doc"
+    has_flag "$f" dynamic_decode && fail_preflight "$f chua SQL dong giai ma bang CAST()/CONVERT()/REVERSE()/SUBSTRING()/FORMAT()/hex 0x (dot-3200) DECOMPRESS()/OPENJSON (dot-3225), verify phai chi doc"
     has_flag "$f" control_loop_try && fail_preflight "$f chua TRY/CATCH nuot loi hoac WHILE/BREAK/CONTINUE/THROW boc phan dem (dot-3200), verify phai chi doc"
+    has_flag "$f" const_compare && fail_preflight "$f chua dieu kien hang so 1 = 0 boc/loc phan dem (dot-3225), verify phai chi doc"
     : # has_flag cuoi vong lap tra 1 khi sach, khong de set -e thoat
   done
 }
@@ -806,6 +878,9 @@ preflight_rs2() {
       ;;
   esac
   [ ! -L "$rs2" ] || fail_preflight "rs2-sql.sh la lien ket (symlink) dot-3180, tu choi: $rs2"
+  # dot-3225: FIFO/socket/device qua kiem tra -x nhung treo
+  # wrapper khi goi; RS2_SQL phai la tep thuong.
+  [ -f "$rs2" ] || fail_preflight "rs2-sql.sh khong phai tep thuong dot-3225 (FIFO/socket/device), tu choi: $rs2"
   [ -x "$rs2" ] || fail_preflight "rs2-sql.sh khong chay duoc: $rs2"
   dir="$(cd "$(dirname "$rs2")" && pwd)"
   physical="$(cd "$(dirname "$rs2")" && pwd -P)"
@@ -834,6 +909,7 @@ case "$mode" in
     echo "PREFLIGHT dot-3180: cam ELSE/IF/BEGIN/WHILE trong cong @DryRun va ELSE gan sau END cua cong, chi thi sqlcmd ':'/'!!'/'ED' va GO quet tren tep goc ke ca trong comment (GO chi dong cuoi), cam byte FF/CR khong di kem LF, cleanup cam SET SHOWPLAN_ALL/TEXT/XML, cleanup/verify cam CHAR()/NCHAR()/CONCAT(), thu muc fake-seed/script/RS2_SQL khong symlink, tep trong so khong hardlink."
     echo "PREFLIGHT dot-3193: cam ELSE ngoai CASE truoc cong @DryRun, RETURN thoat som trong verify va sau cong cleanup (tru mau COL_LENGTH no-op), dong sqlcmd EXIT/QUIT/RESET tren tep goc, SQL dong dung bang noi chuoi/REPLACE()/FORMATMESSAGE()/STUFF()/STRING_AGG()/TRANSLATE(), byte VT, RS2_SQL ten tran qua PATH/symlink thu muc cha/hardlink."
     echo "PREFLIGHT dot-3200: cam TRY/CATCH nuot loi va WHILE/BREAK/CONTINUE/THROW boc phan dem o cleanup/verify, SQL dong giai ma CAST()/CONVERT()/TRY_CONVERT()/REVERSE()/SUBSTRING()/FORMAT()/LEFT()/RIGHT()/hex 0x, moi byte C0 ngoai tab/LF/CR va DEL, symlink bat ky ten nao/FIFO/socket/device/thu muc ten .sql trong fake-seed, cleanup cam SET LOCK_TIMEOUT/DEADLOCK_PRIORITY/QUERY_GOVERNOR_COST_LIMIT."
+    echo "PREFLIGHT dot-3225: cleanup cam SQL dong noi bien @a + @b/@s += @b, SET IMPLICIT_TRANSACTIONS/ANSI_NULLS/QUOTED_IDENTIFIER va ho doi ngu nghia, giao dich lech BEGIN TRAN/COMMIT/ROLLBACK; cleanup/verify cam dieu kien hang so 1 = 0 va giai ma DECOMPRESS/COMPRESS/DECRYPTBYPASSPHRASE/OPENJSON/OPENXML; RS2_SQL phai la tep thuong (khong FIFO/socket/device)."
     echo "Thu tu cleanup khi parent chay --execute:"
     i=1
     for f in "${CLEANUPS[@]}"; do echo "  $i. $f"; i=$((i + 1)); done
