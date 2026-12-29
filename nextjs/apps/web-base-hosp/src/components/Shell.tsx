@@ -46,6 +46,17 @@ import styles from './shell-premium.module.css'; // dot-3317 premium đợt 5 (c
  * dữ liệu tổ chức nên không bịa tên bệnh viện/cơ sở. Mọi đích bấm
  * ≥44px, tiếng Việt có dấu, mobile panel menu thành thẻ drawer
  * cuộn riêng (max-height dvh) + đệm safe-area đáy, không tràn ngang.
+ *
+ * dot-3326 premium breadcrumb: ở khổ điện thoại breadcrumb cũ
+ * flex-wrap vỡ thành nhiều dòng, chevron mồ côi và header dính
+ * cao che nội dung. Nay header 1 hàng không xuống dòng,
+ * breadcrumb 1 dòng duy nhất: ẩn cấp "Viet HIS" dưới sm (thương
+ * hiệu đã ở khối sidebar ngay trên), cấp cuối ellipsis kèm
+ * title + aria-current, cuộn ngang ẩn thanh cuộn làm lưới an
+ * toàn khi chữ dài — không tràn ở 390px. Liên kết Trang
+ * chủ/Thông báo ở header ẩn dưới sm vì thanh điều hướng đáy
+ * điện thoại + menu ghim đã có đúng 2 đích đó (không mất điều
+ * hướng, bỏ trùng lặp chật chội); từ sm hiện lại như cũ.
  */
 
 /** CSS trình bày phạm vi Shell (dot-3290) — xem ghi chú đầu file. */
@@ -307,36 +318,44 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
       <div className={`bh-main-wrap flex min-w-0 flex-1 flex-col ${styles.mainWrap}`}>
         <header className={`no-print sticky top-0 z-30 border-b border-teal-900/10 bg-white/75 [background-image:linear-gradient(90deg,rgba(255,255,255,0.92),rgba(240,253,250,0.82),rgba(255,255,255,0.92))] shadow-[0_14px_36px_-18px_rgba(8,60,56,0.5)] backdrop-blur-md ${styles.header}`}>
           <div aria-hidden="true" className={`bh-header-accent ${styles.headerAccent}`} />
-          <div className="mx-auto flex min-h-[60px] w-full max-w-[1440px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-6 lg:px-8">
+          <div className="mx-auto flex min-h-[60px] w-full max-w-[1440px] flex-nowrap items-center gap-x-2 px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:gap-x-3 sm:px-6 lg:px-8">
             <div className="min-w-0 flex-1">
-              <nav aria-label="Đường dẫn vị trí">
-                <ol className={`inline-flex max-w-full flex-wrap items-center gap-1 rounded-full bg-gradient-to-r from-white to-teal-50/90 py-1 pl-4 pr-2 text-[13px] text-slate-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_10px_24px_-16px_rgba(8,60,56,0.55)] ring-1 ring-teal-900/10 ${styles.breadcrumb}`}>
-                  <li className="font-medium">Viet HIS</li>
-                  <li aria-hidden="true">
+              <nav aria-label="Đường dẫn vị trí" className="min-w-0">
+                {/* dot-3326: 1 dòng, không wrap; cấp cuối ellipsis,
+                    cuộn ngang ẩn thanh cuộn là lưới an toàn. */}
+                <ol className={`flex w-fit max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto overflow-y-hidden whitespace-nowrap rounded-full bg-gradient-to-r from-white to-teal-50/90 py-1 pl-3 pr-2 text-[13px] text-slate-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_10px_24px_-16px_rgba(8,60,56,0.55)] ring-1 ring-teal-900/10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-1 sm:pl-4 ${styles.breadcrumb}`}>
+                  <li className="hidden shrink-0 font-medium sm:block">Viet HIS</li>
+                  <li aria-hidden="true" className="hidden shrink-0 sm:block">
                     <ChevronIcon />
                   </li>
-                  <li>
+                  <li className="shrink-0">
                     <Link
                       href="/"
                       prefetch={false}
-                      className="inline-flex min-h-[44px] items-center rounded-lg px-1 font-semibold text-teal-800 hover:text-teal-600 hover:underline hover:underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+                      className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-lg px-0.5 font-semibold text-teal-800 hover:text-teal-600 hover:underline hover:underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 sm:px-1"
                     >
                       Base HOSP
                     </Link>
                   </li>
-                  <li aria-hidden="true">
+                  <li aria-hidden="true" className="shrink-0">
                     <ChevronIcon />
                   </li>
-                  <li className="font-medium text-slate-700">Quản trị bệnh viện</li>
+                  <li
+                    aria-current="page"
+                    title="Quản trị bệnh viện"
+                    className="min-w-0 truncate font-medium text-slate-700"
+                  >
+                    Quản trị bệnh viện
+                  </li>
                 </ol>
               </nav>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <Link
                 href="/"
                 prefetch={false}
                 aria-label="Trang chủ Base HOSP"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-gradient-to-b from-white to-slate-50 px-3.5 text-sm font-semibold text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_20px_-14px_rgba(15,23,42,0.6)] ring-1 ring-slate-200 transition duration-200 hover:-translate-y-0.5 hover:from-teal-700 hover:to-cyan-700 hover:text-white hover:shadow-lg hover:shadow-teal-700/30 hover:ring-teal-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+                className="hidden min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full bg-gradient-to-b from-white to-slate-50 px-3.5 text-sm sm:inline-flex font-semibold text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_20px_-14px_rgba(15,23,42,0.6)] ring-1 ring-slate-200 transition duration-200 hover:-translate-y-0.5 hover:from-teal-700 hover:to-cyan-700 hover:text-white hover:shadow-lg hover:shadow-teal-700/30 hover:ring-teal-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
               >
                 <HomeIcon />
                 <span className="hidden sm:inline">Trang chủ</span>
@@ -345,7 +364,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                 href="/thong-bao"
                 prefetch={false}
                 aria-label="Thông báo"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-gradient-to-b from-white to-slate-50 px-3.5 text-sm font-semibold text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_20px_-14px_rgba(15,23,42,0.6)] ring-1 ring-slate-200 transition duration-200 hover:-translate-y-0.5 hover:from-teal-700 hover:to-cyan-700 hover:text-white hover:shadow-lg hover:shadow-teal-700/30 hover:ring-teal-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+                className="hidden min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full bg-gradient-to-b from-white to-slate-50 px-3.5 text-sm sm:inline-flex font-semibold text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_20px_-14px_rgba(15,23,42,0.6)] ring-1 ring-slate-200 transition duration-200 hover:-translate-y-0.5 hover:from-teal-700 hover:to-cyan-700 hover:text-white hover:shadow-lg hover:shadow-teal-700/30 hover:ring-teal-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
               >
                 <BellIcon />
                 <span className="hidden sm:inline">Thông báo</span>
@@ -365,7 +384,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                   {userCode}
                 </span>
               </span>
-              <span className="bh-userchip lg:hidden">
+              <span className="bh-userchip shrink-0 lg:hidden">
                 <LogoutButton />
               </span>
             </div>
