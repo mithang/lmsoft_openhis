@@ -80,7 +80,7 @@ export default async function NoticePage() {
         ].map((card) => (
           <article
             key={card.title}
-            className="group min-w-0 overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-b from-white to-teal-50/60 p-4 shadow-sm transition duration-200 hover:border-teal-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5"
+            className="group relative min-w-0 overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-b from-white to-teal-50/70 p-4 pt-5 shadow-sm transition duration-200 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-gradient-to-r before:from-teal-700 before:via-teal-500 before:to-amber-400 hover:border-teal-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5 sm:pt-6"
           >
             <p aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-teal-600 to-teal-900 text-white shadow-md shadow-teal-900/20 ring-1 ring-teal-200">
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

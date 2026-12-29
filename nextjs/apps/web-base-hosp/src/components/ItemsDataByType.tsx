@@ -1,5 +1,11 @@
 'use client';
 
+import {
+  PremiumIcon,
+  PremiumKpiStrip,
+  PremiumStateIcon,
+} from '@/components/premium-he-thong';
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { BaseCrudClient, type BaseCrudConfig } from './BaseCrudClient';
@@ -283,19 +289,63 @@ export function ItemsDataByType() {
         });
 
   return (
-    <section id="items-type-panel" tabIndex={-1} aria-busy={loading} aria-labelledby="items-type-heading" className="mt-6">
-      <h2 id="items-type-heading" className="text-lg font-semibold text-slate-900">Loại từ điển</h2>
-      <p className="mt-1 text-sm text-slate-600">
-        Chọn một loại trong cây để xem và quản trị các mục thuộc loại đó, như trang gốc.
-      </p>
+    <section id="items-type-panel" tabIndex={-1} aria-busy={loading} aria-labelledby="items-type-heading" className="his-surface mt-6 border-t-4 border-t-teal-600">
+      {/* dot-3321 premium đợt 5: đầu mục + chỉ số thật của cây loại. */}
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+        <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-600 to-teal-900 text-white shadow-md shadow-teal-900/20 ring-1 ring-teal-200">
+          <PremiumIcon name="book" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 id="items-type-heading" className="text-xl font-extrabold tracking-tight text-slate-900">Loại từ điển</h2>
+          <p className="mt-0.5 text-sm leading-relaxed text-slate-600">
+            Chọn một loại trong cây để xem và quản trị các mục thuộc loại đó, như trang gốc.
+          </p>
+        </div>
+        {!loading && !error ? (
+          <span className="inline-flex min-h-[36px] shrink-0 items-center rounded-full bg-teal-700 px-3 py-1 text-sm font-bold text-white shadow-sm tabular-nums">
+            {nodes.length} loại
+          </span>
+        ) : null}
+      </div>
+      <PremiumKpiStrip
+        ariaLabel="Chỉ số cây loại từ điển"
+        items={[
+          {
+            label: 'Loại trong cây',
+            value: !loading && !error ? nodes.length : '—',
+            note: 'Toàn bộ loại hệ thống gốc trả về',
+            icon: 'layers',
+          },
+          {
+            label: 'Đang khớp tìm kiếm',
+            value: !loading && !error ? visible.length : '—',
+            note: 'Theo ô tìm loại bên dưới',
+            icon: 'search',
+          },
+          {
+            label: 'Loại đang chọn',
+            value: selected ? selected.text : 'Chưa chọn',
+            note: selected
+              ? 'Danh mục thuộc loại hiện bên dưới cây'
+              : 'Chọn một loại để mở danh mục quản trị',
+            icon: 'check',
+          },
+        ]}
+      />
       <p className="mt-2 text-sm text-slate-600" data-testid="items-type-count" aria-live="polite">
         {countLabel}
       </p>
       {loading ? (
-        <p role="status" className="mt-3 text-sm text-slate-600">Đang tải cây loại từ điển…</p>
+        <p role="status" className="his-state mt-4 flex items-start gap-3 text-sm font-medium text-slate-700">
+          <PremiumStateIcon variant="loading" />
+          <span className="min-w-0 pt-2">Đang tải cây loại từ điển…</span>
+        </p>
       ) : error ? (
-        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-          <p>{error}</p>
+        <div role="alert" className="his-state his-state-error mt-4 text-sm text-red-800">
+          <div className="flex items-start gap-3">
+            <PremiumStateIcon variant="error" />
+            <p className="min-w-0 break-words pt-2">{error}</p>
+          </div>
           <button
             type="button"
             id="items-type-reload-btn"
@@ -304,14 +354,15 @@ export function ItemsDataByType() {
               pendingFocusRef.current = { id: 'items-type-reload-btn', fallbackId: 'items-type-filter', panelId: 'items-type-panel' };
               setReloadTick((t) => t + 1);
             }}
-            className="mt-2 inline-flex min-h-[44px] items-center rounded-md border border-red-300 px-3 py-1.5 font-medium hover:bg-red-100"
+            className="mt-3 inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-white px-4 py-2 font-semibold text-red-800 shadow-sm ring-1 ring-red-300 transition hover:bg-red-100"
           >
             Tải lại cây loại từ điển
           </button>
         </div>
       ) : nodes.length === 0 ? (
-        <p className="mt-3 text-sm text-slate-600">
-          Chưa có loại từ điển nào trong hệ thống gốc.
+        <p className="his-state his-state-empty mt-4 flex items-start gap-3 text-sm text-slate-700">
+          <PremiumStateIcon variant="empty" />
+          <span className="min-w-0 pt-2">Chưa có loại từ điển nào trong hệ thống gốc.</span>
         </p>
       ) : (
         <>
@@ -321,11 +372,12 @@ export function ItemsDataByType() {
             onChange={(e) => setFilter(e.target.value)}
             placeholder="Tìm loại từ điển theo tên/mã"
             aria-label="Tìm loại từ điển theo tên hoặc mã"
-            className="mt-3 min-h-[44px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
+            className="mt-4 min-h-[48px] w-full max-w-md rounded-xl border border-slate-300 bg-white px-4 py-2 text-base text-slate-900 shadow-sm transition focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/30"
           />
           {visible.length === 0 ? (
-            <p role="status" className="mt-2 rounded-md border border-slate-200 p-2 text-sm text-slate-600">
-              Không có loại từ điển khớp từ khóa.
+            <p role="status" className="his-state his-state-empty mt-3 flex items-start gap-3 text-sm text-slate-700">
+              <PremiumStateIcon variant="empty" />
+              <span className="min-w-0 pt-2">Không có loại từ điển khớp từ khóa.</span>
             </p>
           ) : (
             <div
@@ -370,7 +422,7 @@ export function ItemsDataByType() {
                       : Math.min(items.length - 1, Math.max(0, idx + (e.key === 'ArrowDown' ? 1 : -1)));
                 items[next]?.focus();
               }}
-              className="mt-2 max-h-72 overflow-y-auto rounded-md border border-slate-200 p-1"
+              className="mt-3 max-h-80 overflow-y-auto rounded-2xl border border-teal-100 bg-gradient-to-b from-white to-teal-50/40 p-2 shadow-inner"
             >
               {visible.map(({ node, depth }) => (
                 <button
@@ -386,13 +438,23 @@ export function ItemsDataByType() {
                   tabIndex={node.id === tabbableId ? 0 : -1}
                   onClick={() => setSelectedId(node.id)}
                   style={{ paddingLeft: `${12 + depth * 20}px` }}
-                  className={`block min-h-[44px] w-full rounded px-3 py-1.5 text-left text-sm ${
+                  className={`flex min-h-[48px] w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition ${
                     node.id === selectedId
-                      ? 'bg-teal-700 font-medium text-white'
-                      : 'text-slate-800 hover:bg-slate-100'
+                      ? 'bg-gradient-to-r from-teal-700 to-teal-900 font-semibold text-white shadow-md shadow-teal-900/20'
+                      : 'text-slate-800 hover:bg-teal-50 hover:text-teal-950'
                   }`}
                 >
-                  {node.text}
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                      node.id === selectedId
+                        ? 'bg-white/15 text-white ring-1 ring-white/30'
+                        : 'bg-teal-50 text-teal-800 ring-1 ring-teal-100'
+                    }`}
+                  >
+                    <PremiumIcon name="book" className="h-4 w-4" />
+                  </span>
+                  <span className="min-w-0 break-words">{node.text}</span>
                   {node.code ? (
                     <span className={node.id === selectedId ? 'text-teal-100' : 'text-slate-500'}>
                       {' '}
@@ -421,8 +483,9 @@ export function ItemsDataByType() {
           <BaseCrudClient key={selected.id} config={itemsDataConfigForType(selected)} />
         </section>
       ) : !loading && !error && nodes.length > 0 ? (
-        <p className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-          Vui lòng chọn nhóm từ điển lớn bên trái trước.
+        <p className="mt-4 flex items-start gap-3 rounded-2xl border border-amber-200 bg-gradient-to-b from-amber-50 to-white p-4 text-sm font-medium text-amber-900 shadow-sm">
+          <PremiumStateIcon variant="empty" />
+          <span className="min-w-0 pt-2">Vui lòng chọn nhóm từ điển lớn bên trái trước.</span>
         </p>
       ) : null}
     </section>

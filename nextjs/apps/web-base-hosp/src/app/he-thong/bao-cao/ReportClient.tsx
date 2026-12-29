@@ -1,5 +1,7 @@
 'use client';
 
+import { PremiumKpiStrip } from '@/components/premium-he-thong';
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   deleteDetail,
@@ -381,20 +383,15 @@ export function ReportClient() {
 
       {/* dot-3315 premium đợt 4: chỉ số thật tính từ cây báo cáo đang
           hiển thị; đang tải hoặc lỗi thì hiện dấu gạch, không bịa số. */}
-      <section aria-label="Chỉ số cây báo cáo đang hiển thị" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {[
-          { label: 'Dòng cây báo cáo', value: !loading && !loadError && rows !== null ? rows.length : '—', note: 'Theo điều kiện lọc hiện tại' },
-          { label: 'Báo cáo chính', value: !loading && !loadError && rows !== null ? rows.filter((row) => row.kind === 'main').length : '—', note: 'Dòng cấp chính trong cây' },
-          { label: 'Chi tiết báo cáo', value: !loading && !loadError && rows !== null ? rows.filter((row) => row.kind === 'detail').length : '—', note: 'Dòng chi tiết trong cây' },
-          { label: 'Đang dừng', value: !loading && !loadError && rows !== null ? rows.filter((row) => row.stopped).length : '—', note: 'Chi tiết đang vô hiệu' },
-        ].map((card) => (
-          <article key={card.label} className="his-kpi min-w-0 border-t-4 border-t-teal-600 bg-gradient-to-b from-white to-teal-50/60">
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal-800">{card.label}</p>
-            <p className="mt-1 text-3xl font-extrabold leading-none tracking-tight text-slate-900">{card.value}</p>
-            <p className="mt-2 text-sm leading-snug text-slate-600">{card.note}</p>
-          </article>
-        ))}
-      </section>
+      <PremiumKpiStrip
+        ariaLabel="Chỉ số cây báo cáo đang hiển thị"
+        items={[
+          { label: 'Dòng cây báo cáo', value: !loading && !loadError && rows !== null ? rows.length : '—', note: 'Theo điều kiện lọc hiện tại', icon: 'list' },
+          { label: 'Báo cáo chính', value: !loading && !loadError && rows !== null ? rows.filter((row) => row.kind === 'main').length : '—', note: 'Dòng cấp chính trong cây', icon: 'layers' },
+          { label: 'Chi tiết báo cáo', value: !loading && !loadError && rows !== null ? rows.filter((row) => row.kind === 'detail').length : '—', note: 'Dòng chi tiết trong cây', icon: 'book' },
+          { label: 'Đang dừng', value: !loading && !loadError && rows !== null ? rows.filter((row) => row.stopped).length : '—', note: 'Chi tiết đang vô hiệu', icon: 'clock' },
+        ]}
+      />
 
       {notice ? (
         <p role="status" className="his-state text-sm font-medium text-teal-900 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg></span><span className="min-w-0 break-words">{notice}</span></p>
@@ -452,11 +449,11 @@ export function ReportClient() {
       ) : rows !== null && rows.length === 0 ? (
         <p className="his-state his-state-empty text-sm text-slate-600 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-500 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg></span><span className="min-w-0 break-words">Không có báo cáo nào khớp điều kiện lọc.</span></p>
       ) : rows !== null ? (
-        <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ring-1 ring-teal-100">
           {rows.map((row, rowIdx) => (
             <li
               key={row.id}
-              className="flex flex-wrap items-center gap-2 px-3 py-2.5 transition odd:bg-white even:bg-slate-50/70 hover:bg-teal-50/80 focus-within:bg-teal-50"
+              className="flex flex-wrap items-center gap-2 border-l-4 border-l-transparent px-3 py-3 transition odd:bg-white even:bg-teal-50/40 hover:border-l-teal-600 hover:bg-teal-50 focus-within:border-l-teal-600 focus-within:bg-teal-50"
               style={{ paddingLeft: `min(${12 + row.depth * 24}px, 16vw)` }}
             >
               <span
