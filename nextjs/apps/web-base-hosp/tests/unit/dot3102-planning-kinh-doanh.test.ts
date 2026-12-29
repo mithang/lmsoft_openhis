@@ -141,19 +141,21 @@ describe('dot3102 kế hoạch kinh doanh cổng quản trị bệnh viện', ()
     }
   });
 
-  it('lộ trình bốn giai đoạn có điều kiện thoát, không hứa ngày', () => {
+  it('lộ trình năm giai đoạn có điều kiện thoát, không hứa ngày', () => {
+    // dot-3127 thêm giai đoạn 4 thương mại hóa nên số điều kiện thoát 4 → 5.
     for (const needle of [
       'Giai đoạn 0 — Từ trình diễn đến sẵn sàng thí điểm',
       'Giai đoạn 1 — Thí điểm một cơ sở và vận hành thật đầu tiên',
       'Giai đoạn 2 — Cạnh tranh và mở rộng',
       'Giai đoạn 3 — Sản phẩm trưởng thành',
+      'Giai đoạn 4 — Thương mại hóa và vận hành bền vững',
       'không phải cam kết ngày tháng',
       'Điều kiện thoát giai đoạn',
       'biên bản UAT đạt, dữ liệu giả ZZFAKE bằng 0',
     ]) {
       expect(norm(doc), needle).toContain(needle);
     }
-    expect(norm(doc).match(/Điều kiện thoát giai đoạn/g)).toHaveLength(4);
+    expect(norm(doc).match(/Điều kiện thoát giai đoạn/g)).toHaveLength(5);
   });
 
   it('tiêu chí hoàn thành đo được đủ hàng nghiệm thu', () => {
