@@ -51,7 +51,14 @@ phiên rảnh mười hai phút thay cho kết luận PARTIAL của final8,
 bản rà lại bốn residual là dot-3145 và rà soát ZZFAKE chỉ đọc kèm
 cổng preflight là dot-3138; mười sáu tuyến, sáu chặng, lời thoại
 và ZZFAKE từng chặng không đổi, chi tiết đối chiếu nằm ở tài liệu
-rà soát dot-3149 cùng họ kịch bản.
+rà soát dot-3149 cùng họ kịch bản. Cập nhật rà soát dot-3155 trên cơ
+sở V2.2 `caed3b9df`: bản này vẫn là bản đọc chính thức tối
+30/12/2026, chốt sát giờ đi kèm nay là tài liệu GO/NO-GO dot-3154
+với bộ ảnh dự phòng đã kiểm kê lại 32/32 và bằng chứng final10 đạt
+phiên rảnh mười hai phút, bản rà lại bốn residual là dot-3153 và rà
+soát ZZFAKE chỉ đọc kèm cổng preflight là dot-3152; mười sáu tuyến,
+sáu chặng, lời thoại và ZZFAKE từng chặng không đổi, chi tiết đối
+chiếu nằm ở tài liệu rà soát dot-3155 cùng họ kịch bản.
 
 Trạng thái trung thực phải nói đúng, không nâng khống: bảng rà
 soát đạt 461/461 mục; sổ pilot đạt 99 vòng PASS, 1 vòng PASS* còn
