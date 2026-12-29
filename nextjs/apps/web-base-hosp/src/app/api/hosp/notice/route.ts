@@ -88,7 +88,7 @@ export async function POST(req: NextRequest) {
   const mustChange = mustChangeForbidden(req, resolution);
   if (mustChange) return mustChange;
   const operator = resolution.operator;
-  // dot-2686: chi nhan application/json (form luon gui) —
+  // dot-2686: chi nhan application/json (form luôn gui) —
   // body JSON kem content-type text/plain la simple request
   // cross-site không preflight, không phai duong chinh thuc.
   const contentType = (req.headers.get('content-type') ?? '')
@@ -135,7 +135,7 @@ export async function POST(req: NextRequest) {
       return applySessionCookie(req, resolution, missing);
     }
     // dot-2761: org session la nua khoa hub orgId:usercode
-    // cua FindUser — chuan hoa NFC khop phien noi dot-2755
+    // cua FindUser — chuẩn hoa NFC khop phiên noi dot-2755
     // (org NFD tung la phantom ack SUCCESS), fail-closed
     // 403 khi chua ":"/ky tu hong (trung khoa cap danh tinh
     // khác/gui nham co so), không fallback co so khác.
@@ -154,8 +154,8 @@ export async function POST(req: NextRequest) {
         ),
       );
     }
-    // dot-2816: người gui phai co danh tinh userCode chuan
-    // nhu duong doc/negotiate (dot-2810) — trước đây thieu/
+    // dot-2816: người gui phai co danh tinh userCode chuẩn
+    // nhu duong doc/negotiate (dot-2810) — trước đây thiếu/
     // hong userCode van gui bang token dich vu, không truy vet
     // được người gui va không rate-limit theo người gui được.
     // Không fallback userId (hai field khác nhau).
@@ -210,7 +210,7 @@ export async function POST(req: NextRequest) {
     return applySessionCookie(req, resolution, noStoreJson({
       ok: true,
       // dot-2821: echo người gui canonical de client doi chieu
-      // tai khoan dang hien thi — doi tai khoan o tab khác thi
+      // tai khoan dang hiển thi — doi tai khoan o tab khác thi
       // ack không gan cho tai khoan cu trên trang.
       data: { recipientCount: parsed.recipients.length, sender },
     }));

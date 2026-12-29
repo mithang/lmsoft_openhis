@@ -35,7 +35,7 @@ export function forbiddenRedirectPath(status: number): string | null {
 
 /**
  * dot-2838 (review151 X-16): kind loi negotiate deterministic
- * phía BFF — IDENTITY_CONFIG (production thieu secret ticket,
+ * phía BFF — IDENTITY_CONFIG (production thiếu secret ticket,
  * 502) thu lai không doi ket qua nen terminal ngay + nut thu
  * cong, không hammer negotiate 12 lan nhu loi UPSTREAM 502
  * tam thoi (van retry theo isRetryableNoticeStatus).
@@ -93,7 +93,7 @@ export function noticeSendSuccessText(recipientCount: number): string {
  * theo spec BFF, tran nho se cat oan du liệu that.
  * Timeout fetch center/send dong bo negotiate dot-2686 (15s):
  * trước đây BFF/upstream treo giu loading/busy vo han, không
- * co nut thu lai (nut chi hien o trang thai loi).
+ * co nut thu lai (nut chi hiện o trang thai loi).
  */
 export const NOTICE_CLIENT_TIMEOUT_MS = 15_000;
 export const NOTICE_NEGOTIATE_RESPONSE_MAX_LENGTH = 16_384;
@@ -117,10 +117,10 @@ export function parseNoticeJsonText(text: unknown, maxLength: number): unknown {
 
 /**
  * dot-2816: text loi gui thong bao — trước đây NoticeSendForm
- * render detail/error nguyên van không tran/bidi/dieu khien
+ * render detail/error nguyên van không tran/bidi/điều khien
  * (duong realtime dot-2681 va center dot-2798 da sanitize,
  * form gui con sot). Sanitize + cat 500 nhu loi hub; sai
- * kieu/trang thi thong bao chung theo HTTP status, không echo
+ * kiểu/trang thi thong bao chung theo HTTP status, không echo
  * payload la.
  */
 export function noticeSendErrorText(json: unknown, status: number): string {
@@ -139,13 +139,13 @@ export function noticeSendErrorText(json: unknown, status: number): string {
 /**
  * dot-2821 (review148 X-16/A081/A114/A115): doi chieu danh tinh
  * echo tu BFF (GET user, negotiate user, ack sender) voi tai
- * khoan trang dang hien thi (server render) nhu menu dot-2803.
- * Doi tai khoan o tab khác thi phien cookie da la người moi:
- * hop tin/socket/ack cua người moi không được hien dưới header
+ * khoan trang dang hiển thi (server render) nhu menu dot-2803.
+ * Doi tai khoan o tab khác thi phiên cookie da la người moi:
+ * hop tin/socket/ack cua người moi không được hiện dưới header
  * người cu. Expected rong (trang render không co userCode) thi
  * không kiem được — BFF se 403 NO_USER trước khi echo; actual
- * thieu/sai kieu khi expected co gia tri la lệch fail-closed.
- * So sanh trim + NFC de cung mot ma khác dang chuan hoa không
+ * thiếu/sai kiểu khi expected co gia tri la lệch fail-closed.
+ * So sanh trim + NFC de cung mot ma khác dang chuẩn hoa không
  * bi coi la doi tai khoan.
  */
 export function noticeIdentityMismatch(expected: unknown, actual: unknown): boolean {
@@ -156,8 +156,8 @@ export function noticeIdentityMismatch(expected: unknown, actual: unknown): bool
 
 /**
  * dot-2821: reload trang khi danh tinh lệch de server render
- * lai dung tai khoan phien hien tai, kem guard 10s chong vong
- * lap neu lệch van con sau reload (luc do component hien loi
+ * lai dung tai khoan phiên hiện tai, kem guard 10s chong vong
+ * lap neu lệch van con sau reload (luc do component hiện loi
  * trung thuc thay vi reload mai).
  */
 export function noticeIdentityReloadAllowed(lastReloadMs: unknown, nowMs: unknown): boolean {
@@ -183,9 +183,9 @@ export function reloadForNoticeIdentityMismatch(): boolean {
 
 /**
  * dot-2821: sender echo trong ack gui — phai la danh tinh
- * canonical nguyên van nhu BFF cap (dot-2816/2821); thieu/sai
- * kieu/chua ':'/trang la ack lệch spec, không gan thanh cong
- * cho tai khoan dang hien thi.
+ * canonical nguyên van nhu BFF cap (dot-2816/2821); thiếu/sai
+ * kiểu/chua ':'/trang la ack lệch spec, không gan thanh cong
+ * cho tai khoan dang hiển thi.
  */
 export function noticeSendAckSender(json: unknown): string | null {
   if (!json || typeof json !== 'object' || Array.isArray(json)) return null;
@@ -205,7 +205,7 @@ export function noticeSendAckSender(json: unknown): string | null {
  * không import de tranh keo zod vao bundle nhu tran 500
  * dot-2514) — trước đây form chi kiem trang nen ma nhan chua
  * ':'/ky tu an/segment rong/trên 500, message chi ky tu an/
- * deceptive/dieu khien deu POST chac chan 400 roi bao loi
+ * deceptive/điều khien deu POST chac chan 400 roi bao loi
  * chung o banner thay loi inline canh o + focus (GOV.UK/NHS
  * dot-2623), va probe invalid không invalid-that o client.
  * Nay chan trước POST (0 POST), loi dung o, không echo gia

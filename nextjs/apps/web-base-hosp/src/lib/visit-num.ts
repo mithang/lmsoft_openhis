@@ -37,12 +37,12 @@ export interface VisitNumData {
 // spec .NET chung minh payload lệch dang bat kha thi hop le —
 // VisitNumBO {List<OutpatientVisitNumVO> OutpatientList,
 // List<InpatientVisitNumVO> InpatientList}, VO chi co int? num;
-// CommonDmnService.GetVisitNum SQL f_split dung 12 thang nam hien
+// CommonDmnService.GetVisitNum SQL f_split dung 12 thang nam hiện
 // tai, isnull(num1,0) (count >= 0), FindList().ToList() không null;
 // BO null duy nhat la nhanh root o HomeController/Home_GetVisitNum.
 // Trước đây normalize nuot moi lệch spec thanh so 0 gia: raw mang ->
 // hasData true 12 thang 0, raw chuoi/so -> hasData false gia root,
-// list thieu/null/chuoi -> dem 0, >12 cat lang (tổng doughnut goc
+// list thiếu/null/chuoi -> dem 0, >12 cat lang (tổng doughnut goc
 // cong ca list), item so tran/chuoi num/le/am/bool -> so gia trên
 // bieu do. Nay lệch spec throw tường minh (route 502 / trang alert
 // loi that); giu dung hanh vi goc: BO null -> hasData false dem 0,
@@ -123,11 +123,11 @@ export function isVisitNumEmpty(data: VisitNumData): boolean {
 /**
  * dot-2510 (review71 A077): validator runtime cho du liệu chart —
  * VisitNumChart trước đây tin VisitNumData typed tran, nen months
- * thieu/trung thang, tổng lệch sum thang, so am/le hoac
+ * thiếu/trung thang, tổng lệch sum thang, so am/le hoac
  * hasData=false (root pad 0) ma co so deu ve duong/bang gia.
  * Bat bien tu normalizeVisitNum: dung 12 thang 1..12 theo thu tu,
  * count nguyên không am, tổng = sum tung loai, hasData=false thi
- * moi so deu 0. Lệch -> null de chart hien alert loi that.
+ * moi so deu 0. Lệch -> null de chart hiện alert loi that.
  */
 export function validateVisitNumData(raw: unknown): VisitNumData | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
@@ -165,10 +165,10 @@ export function resolveVisitNumOrganizeId(operator: OperatorModel): string | nul
 export async function fetchVisitNum(operator: OperatorModel): Promise<VisitNumData> {
   const organizeId = resolveVisitNumOrganizeId(operator);
   if (!organizeId) throw new Error('Phiên đăng nhập thiếu thông tin cơ sở');
-  // dot-2510 (review71 A079): nhanh root/admin/org o backend quyet
+  // dot-2510 (review71 A079): nhanh root/admin/org o backend quyết
   // dinh boi userCode trong envelope; identity rong/trang lot
   // UserCode(r)='' roi roi nhanh org thuong — thong ke theo org
-  // không danh tinh (goc opr null -> loi phien). Chan trước
+  // không danh tinh (goc opr null -> loi phiên). Chan trước
   // upstream; trim nhu backend UserCode(r).Trim().
   const identity = identityFromOperator(operator);
   if (!identity.userCode.trim()) {

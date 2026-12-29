@@ -106,8 +106,8 @@ export function OrgsClient() {
       {/* dot-2458 (review54 A083): ghi chu theo du liệu that thay
           cau ghi cung "1 co so/khong ma" cua probe dot-124 trên
           trang — upstream tra them co so/co ma thi cau cu noi sai.
-          Chuyen co so (Home/SwithOrg) van BLOCKED-NO-API o moi
-          trường hop: không nut chon gia nhu UserOrgChoose goc. */}
+          Chuyển co so (Home/SwithOrg) van BLOCKED-NO-API o moi
+          trường hop: không nut chọn gia nhu UserOrgChoose goc. */}
       <p className="mb-2 text-sm text-slate-600" data-testid="orgs-switch-note">
         {orgs.length === 0
           ? 'Lưu ý: hệ thống gốc chưa trả cơ sở y tế nào nên chưa chọn/chuyển cơ sở được tại đây — việc chuyển cơ sở vẫn thực hiện ở bản gốc.'
