@@ -34,31 +34,45 @@ export interface VisitNumData {
 }
 
 function numOf(v: unknown): number {
-  // dot-2099: num gốc int|null — chuỗi '0x10'/'1e2' qua Number()
-  // trần thành số người khám giả trên biểu đồ/tổng; chỉ nguyên
-  // thập phân thuần (số JSON hữu hạn giữ trunc như cũ).
-  if (typeof v === 'number') return Number.isFinite(v) ? Math.trunc(v) : 0;
-  if (typeof v === 'string' && /^[+-]?\d+$/.test(v.trim())) {
-    const n = Number(v.trim());
-    return Number.isSafeInteger(n) ? n : 0;
-  }
-  return 0;
+  // dot-3366: num gốc int|null (VisitNumBO) — trước đây chuỗi/
+  // bool/lẻ/âm/thiếu đều nén thành 0 hoặc trunc thành số người
+  // khám giả trên biểu đồ/tổng mà không báo lỗi (dot-2099 mới
+  // chặn chuỗi hex/mũ). Nay lệch spec ném lỗi tường minh tiếng
+  // Việt; num null thật vẫn thành 0 như gốc, 0 thật giữ nguyên.
+  if (v === null) return 0;
+  if (typeof v === 'number' && Number.isSafeInteger(v) && v >= 0) return v;
+  throw new Error('Dữ liệu số lượng khám trả về không đúng định dạng');
 }
 
 function listOf(raw: Record<string, unknown>, pascal: string, camel: string): number[] {
-  const list = raw[pascal] ?? raw[camel];
-  if (!Array.isArray(list)) return [];
-  return list.map((item) =>
-    item && typeof item === 'object' ? numOf((item as Record<string, unknown>).num) : numOf(item),
-  );
+  const list = pascal in raw ? raw[pascal] : raw[camel];
+  // dot-3366: VisitNumBO luôn đủ hai danh sách; thiếu/không phải
+  // mảng trước đây thành [] đệm 0 cả năm (rỗng giả), nay lỗi rõ.
+  // Danh sách [] thật vẫn hợp lệ (đệm 0 như gốc), thừa >12 cắt
+  // như cũ (khóa test dot-161).
+  if (!Array.isArray(list)) {
+    throw new Error('Dữ liệu số lượng khám trả về không đúng định dạng');
+  }
+  return list.map((item) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item) || !('num' in item)) {
+      throw new Error('Dữ liệu số lượng khám trả về không đúng định dạng');
+    }
+    return numOf((item as Record<string, unknown>).num);
+  });
 }
 
 /** Chuẩn hóa VisitNumBO -> đúng 12 tháng, đệm 0 tháng thiếu (như gốc). */
 export function normalizeVisitNum(raw: unknown): VisitNumData {
-  const hasData = raw != null && typeof raw === 'object';
+  // dot-3366: chỉ null (root không thống kê, hasData false) hoặc
+  // đối tượng VisitNumBO mới hợp lệ; mảng/chuỗi/số/bool trước
+  // đây thành biểu đồ 0 cả năm như dữ liệu thật, nay lỗi rõ.
+  if (raw !== null && (typeof raw !== 'object' || Array.isArray(raw))) {
+    throw new Error('Dữ liệu số lượng khám trả về không đúng định dạng');
+  }
+  const hasData = raw !== null;
   const obj = hasData ? (raw as Record<string, unknown>) : {};
-  const outpatient = listOf(obj, 'OutpatientList', 'outpatientList');
-  const inpatient = listOf(obj, 'InpatientList', 'inpatientList');
+  const outpatient = hasData ? listOf(obj, 'OutpatientList', 'outpatientList') : [];
+  const inpatient = hasData ? listOf(obj, 'InpatientList', 'inpatientList') : [];
   const months: VisitNumMonth[] = Array.from({ length: 12 }, (_, i) => ({
     month: i + 1,
     outpatient: outpatient[i] ?? 0,

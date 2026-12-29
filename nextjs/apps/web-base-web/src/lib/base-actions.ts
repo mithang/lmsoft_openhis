@@ -18,15 +18,17 @@ import type { BaseResultKind } from './base-api';
 // SysMedicineFormulation_GetDosageTree Select Node ToList,
 // SysMedicine_GetUsageFloat IList<SysMedicineUsageEntity>) khai 'rows'
 // (BaseRowsSchema dot-2114 lọc dòng object, non-array fail-closed)
-// thay 'any' passthrough lọt dòng null/rác crash render. Giữ 'any':
-// BHYT Yb* (FloatingYPXX/GetYbName/FloatingYPXNHXX/GetYbbxblData),
-// GetItemDetailsByCode (giá), Staff_OutpatientExport (xls).
+// thay 'any' passthrough lọt dòng null/rác crash render. Các action
+// còn khai 'any' (BHYT Yb*, GetItemDetailsByCode, Staff_OutpatientExport,
+// ClientsData) nay typed fail-closed theo action ở base-api.ts
+// (dot-3366, baseAnySchemaForAction) — kind giữ nguyên, không passthrough.
 export const BASE_READ_ACTIONS: Record<string, BaseResultKind> = {
   // dot-3355: ClientsData_GetClientsDataJson trả đối tượng
   // {dataItems, topOrganize} (gốc ClientsData/GetClientsDataJson)
   // không khớp paged/rows/row typed nên khai 'any' tại BFF và
-  // parser fail-closed parseClientsData ở caller
-  // (components/ClientsDataPanel.tsx) chặn mọi lệch spec/trường
+  // schema fail-closed ClientsDataSchema ở base-api.ts (dot-3366)
+  // + parser parseClientsData ở caller (ClientsDataPanel.tsx)
+  // chặn mọi lệch spec/trường
   // lạ trước khi render; backend chiếu topOrganize tối thiểu
   // Id/Code/Name/ShortName/zt, không lộ liên hệ cơ sở.
   'ClientsData_GetClientsDataJson': 'any',

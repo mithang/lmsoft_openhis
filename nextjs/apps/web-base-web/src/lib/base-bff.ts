@@ -84,7 +84,13 @@ export function baseResultCount(data: unknown): number {
     if (Array.isArray(rows)) return rows.length;
     return 1;
   }
-  return data == null ? 0 : 1;
+  // dot-3366: null thật (row không thấy bản ghi) count 0 giữ
+  // nguyên; scalar/bool/undefined không thuộc shape nào của
+  // contract typed (paged/rows/row/ack/any đều mảng/object/null)
+  // nên count 1 cũ là tổng giả — ném lỗi để dispatch trả 502
+  // tường minh thay vì {ok:true, count:1} cho payload lệch spec.
+  if (data === null) return 0;
+  throw new Error('Dữ liệu trả về không đúng định dạng');
 }
 
 async function dispatch(
