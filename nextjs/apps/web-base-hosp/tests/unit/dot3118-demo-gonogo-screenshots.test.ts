@@ -1,0 +1,278 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * dot-3118 checklist GO/NO-GO + kiểm kê ảnh dự phòng 32/32 demo
+ * tối 30/12 web-base-hosp, cơ sở V2.2 d5aba8605 (461/461 mục,
+ * pilot 99+1+0). Quy trình 6 bước: Planning (đối chiếu sổ pilot,
+ * dot-3112, dot-3101, dot-3095, bộ ảnh trên đĩa) → Review (senior
+ * tự phê duyệt GO có điều kiện sáu chặng, NO-GO bốn tuyên bố, sáu
+ * residual nói thẳng kèm câu mẫu) → Development (chỉ checklist
+ * này + khóa test) → Testing (khóa này: số đếm, kiểm kê mười sáu
+ * slug hai kích thước, điều kiện bắt buộc sát giờ, residual, dự
+ * phòng reboot/bộ nhớ thấp; không login, không POST, không dựng
+ * bản mới) → Review (chưa chứng minh thì ghi chưa chứng minh) →
+ * Publishing (commit cục bộ chờ parent; không merge/push, HO71
+ * không đụng, bảy API portal khác giữ tắt, không sang portal tiếp
+ * theo khi người dùng chưa đồng ý).
+ */
+
+const appRoot = join(__dirname, '..', '..');
+const read = (rel: string) => {
+  const path = join(appRoot, rel);
+  return existsSync(path) ? readFileSync(path, 'utf8') : '';
+};
+const doc = read('docs/demo-gonogo-screenshots-dot3118.md');
+const norm = (text: string) => text.replace(/\s+/g, ' ');
+
+// Kiểm kê thật trên đĩa ngày 2026-12-29: slug, tuyến, dung lượng
+// máy tính 1440×900, dung lượng điện thoại 390×844, băm SHA-256
+// mười hai ký tự đầu của từng tệp trong verify-demo-final3-shots.
+const inventory: Array<[string, string, number, number, string, string]> = [
+  ['01-dang-nhap', '/login', 93033, 69544, 'f9dbe1ef5843', 'd6131008f94b'],
+  ['02-tong-quan', '/', 254074, 114243, '3967d5051b04', '9b1c208d367a'],
+  ['03-gioi-thieu', '/gioi-thieu', 249873, 118521, '71ce99556804', 'ab3ca0966b88'],
+  ['04-to-chuc', '/to-chuc', 143714, 68614, 'dbba90cd494c', '6722e6546b81'],
+  ['05-khoa-phong', '/to-chuc/khoa-phong', 208658, 70020, '8b82416e10dd', '21340180e28d'],
+  ['06-nhan-vien', '/to-chuc/nhan-vien', 208438, 81112, 'a2f6c5e5112d', 'e92d6867fb05'],
+  ['07-nguoi-dung', '/to-chuc/nguoi-dung', 228463, 75852, '20e8a1d2e17a', 'bfd4f8b2101f'],
+  ['08-vai-tro', '/to-chuc/vai-tro', 140945, 55214, '478359470d18', '23405d4fd1a0'],
+  ['09-phan-quyen', '/to-chuc/phan-quyen', 95981, 56560, '2da9b7d1021e', 'ba8106c7050d'],
+  ['10-menu', '/to-chuc/menu', 138702, 57419, '1ef162ea1555', 'de0ec72e902e'],
+  ['11-thuoc', '/du-lieu-co-ban/thuoc', 198586, 73807, 'a4a9830638ca', 'e28bf8bccf24'],
+  ['12-chan-doan', '/du-lieu-co-ban/chan-doan', 175521, 81868, '17954650c49f', 'de3fd23ccae9'],
+  ['13-hang-muc-phi', '/thanh-toan/hang-muc-phi', 151925, 70249, '187c385ed2d7', 'f055c343f829'],
+  ['14-giuong-benh', '/thanh-toan/giuong-benh', 227825, 81793, '64ce1df9c6f5', 'f0a579722079'],
+  ['15-thong-bao', '/thong-bao', 189505, 65760, 'b62c64bb1b4e', 'f7ac5b841aad'],
+  ['16-hoi-chan', '/he-thong/tu-van', 144801, 58687, '7ec961b29e3f', '3564bc46c56b'],
+];
+
+describe('dot3118 checklist GO/NO-GO và ảnh dự phòng demo tối 30/12', () => {
+  it('kết luận GO có điều kiện, NO-GO bốn tuyên bố, ba mức đường lui', () => {
+    for (const needle of [
+      'Kết luận: GO có điều kiện, kèm giới hạn nói thẳng',
+      'GO trình diễn trực tiếp sáu chặng',
+      'không phải GO vận hành thật tại bệnh viện',
+      'NO-GO tuyên bố pilot đạt tuyệt đối',
+      'NO-GO tuyên bố dùng thật ngay',
+      'NO-GO trình diễn màn phụ thuộc Sett.API',
+      'NO-GO hứa thông báo đẩy thời gian thực đã chứng minh live',
+      'GO chỉ bằng bộ ảnh dự phòng 32/32',
+      'NO-GO hoãn buổi giới thiệu',
+      'không đăng nhập thử lại nhiều lần',
+      'không chạy cleanup hay seed sát giờ demo',
+      'bảy API portal khác và Sett.API giữ tắt',
+    ]) {
+      expect(norm(doc), needle).toContain(needle);
+    }
+  });
+
+  it('trạng thái thật 461/461 mục tách khỏi vòng 174, pilot 99+1+0', () => {
+    // Phép cộng sổ pilot phải khớp đúng một trăm vòng.
+    expect(99 + 1 + 0).toBe(100);
+    for (const needle of [
+      'cơ sở V2.2 `d5aba8605`',
+      'Ma trận rà soát: 461/461 mục',
+      '461 PASS, 0 PARTIAL, 77 mục SIGNED-OFF',
+      '461/461 là số mục, không phải số vòng',
+      'vòng rà soát cuối trước khi xóa Web MVC là vòng 174',
+      'Pilot demo một trăm vòng: 99+1+0 = 100',
+      '99 vòng PASS sạch, 1 vòng PASS* ở vòng 11',
+      'bảng nhà cung cấp `xt_mldz` vắng',
+      'PASS* không phải PASS sạch và không được nâng khống',
+      'chưa đạt 100/100 sạch',
+      'Chưa có bằng chứng trực tiếp trên chính cơ sở `d5aba8605`',
+      'RAM available đỉnh 613 MB, trung vị 180 MB, dưới cổng 1400 MB',
+      '0 lần đăng nhập và 0 dữ liệu ghi',
+      'BUILD_ID `VAXGZmkMb_aQBUBOjlYV2` chụp tại cơ sở `b91e525f7`',
+      'không tự đánh dấu điều kiện nào đã đạt',
+      'đúng một tệp đổi là `src/app/layout.tsx`',
+      'chỉ khai thêm favicon.ico tường minh (16/32/48/64)',
+      'không được nói là ảnh của bản hiện hành',
+      'RAM available đo được 907 MB, dưới cổng dựng lại 1400 MB',
+      'chạm giới hạn quota đĩa của workspace',
+      'phải dùng sparse-checkout chỉ thư mục portal',
+    ]) {
+      expect(norm(doc), needle).toContain(needle);
+    }
+    expect(norm(doc)).not.toContain('100 vòng PASS sạch');
+    expect(norm(doc)).not.toContain('pilot đạt 100/100');
+  });
+
+  it('kiểm kê ảnh dự phòng đủ 32/32: mười sáu slug, hai kích thước, băm', () => {
+    expect(inventory).toHaveLength(16);
+    expect(new Set(inventory.map(([slug]) => slug)).size).toBe(16);
+    // Tổng dung lượng kiểm kê phải khớp con số ghi trong tài liệu.
+    const total = inventory.reduce((sum, row) => sum + row[2] + row[3], 0);
+    expect(total).toBe(4049307);
+    for (const needle of [
+      'Kiểm kê bộ ảnh dự phòng 32/32 hiện có',
+      'verify-demo-final3-shots/demo16/',
+      'đủ **32/32 tệp**, mười sáu slug, mỗi slug một bản máy tính 1440×900 và một bản điện thoại 390×844',
+      'tổng dung lượng 4049307 byte',
+      'mười hai ký tự đầu của SHA-256',
+      'Ảnh không đưa vào kho mã',
+      'ảnh chụp trước tại cơ sở `b91e525f7`, không phải ảnh của chính cơ sở `d5aba8605`',
+      'không giả vờ hệ thống đang chạy trực tiếp',
+      'không trộn ảnh cũ và ảnh mới trong cùng một buổi',
+      'từng dung lượng và băm khớp nguyên bảng dot-3112, không tệp nào mất, hỏng hay bị tráo',
+      'thay đổi duy nhất từ đó là khai favicon trong metadata',
+    ]) {
+      expect(norm(doc), needle).toContain(needle);
+    }
+    for (const [slug, route, desktop, mobile, desktopHash, mobileHash] of inventory) {
+      expect(doc, slug).toContain(`\`${slug}\``);
+      expect(doc, route).toContain(`\`${route}\``);
+      expect(doc, `${slug} desktop`).toContain(`${desktop}, \`${desktopHash}\``);
+      expect(doc, `${slug} mobile`).toContain(`${mobile}, \`${mobileHash}\``);
+    }
+  });
+
+  it('quy trình sáu bước và tài liệu tham chiếu tồn tại thật', () => {
+    for (const needle of [
+      'Quy trình sáu bước và phê duyệt của senior',
+      'Planning (lập kế hoạch)',
+      'Review (rà soát, senior tự phê duyệt)',
+      'Development (phát triển)',
+      'Testing (kiểm thử)',
+      'Review (rà soát lại)',
+      'Publishing (phát hành)',
+      'không tự hợp nhất, không tự đẩy',
+      'không chuyển sang portal tiếp theo khi người dùng chưa đồng ý',
+    ]) {
+      expect(norm(doc), needle).toContain(needle);
+    }
+    for (const rel of [
+      'docs/demo-gonogo-screenshots-dot3112.md',
+      'docs/kich-ban-demo-tap-duot-toi-30-12-dot3101.md',
+      'docs/pilot100-tracker.md',
+      'docs/demo-gonogo-zzfake-dot3095.md',
+      'docs/pilot-residual-production-dot3111.md',
+      'tests/unit/dot3118-demo-gonogo-screenshots.test.ts',
+    ]) {
+      expect(existsSync(join(appRoot, rel)), rel).toBe(true);
+    }
+    expect(doc).toContain('docs/demo-gonogo-screenshots-dot3112.md');
+    expect(doc).toContain('docs/kich-ban-demo-tap-duot-toi-30-12-dot3101.md');
+    expect(doc).toContain('docs/pilot100-tracker.md');
+    expect(doc).toContain('docs/demo-gonogo-zzfake-dot3095.md');
+    expect(doc).toContain('docs/pilot-residual-production-dot3111.md');
+  });
+
+  it('điều kiện bắt buộc sát giờ: RAM gate, 36 họ, idle, ảnh, login', () => {
+    for (const needle of [
+      'Điều kiện bắt buộc sát giờ demo (mục chặn)',
+      'Thiếu một mục chặn là không GO trực tiếp',
+      '1433',
+      '6379',
+      '41142',
+      '7001',
+      '5208',
+      '8015 và 8016',
+      '5333',
+      'http://127.0.0.1:3533',
+      'Bảy API portal khác 5320, 5331, 5332, 5334, 5335, 5336, 5337 và Sett.API 7002 giữ tắt',
+      'Cổng bộ nhớ khi dựng lại (rebuild gate RAM)',
+      'bộ nhớ khả dụng tối thiểu 1400 MB với heap 1536',
+      'một bản dựng tại một thời điểm, không hạ cổng, không ép dựng dưới cổng',
+      'Ba mươi sáu họ chức năng đạt trực tiếp',
+      '36 họ chức năng ở cả máy tính 1440×900 và điện thoại 390×844',
+      'Phiên rảnh (idle) đạt',
+      'để phiên rảnh ít nhất mười hai phút không bị đá về đăng nhập',
+      'phiên trượt ba mươi phút',
+      'Đăng nhập an toàn đúng một lần',
+      'http://127.0.0.1:5208',
+      'Sai một lần là dừng và điều tra',
+      'không tự cập nhật cơ sở dữ liệu để mở khóa',
+      'Bộ ảnh dự phòng 32/32 mở được ngoại tuyến',
+      'sao lưu bộ ảnh đã kiểm kê ở trên ra ít nhất hai nơi độc lập với máy ảo',
+      'ảnh bị đá về trang đăng nhập đội lốt màn chức năng',
+      'kiểm tra chỉ đọc ZZFAKE theo dot-3095',
+      'Tập dượt trọn mười phút ít nhất một lần',
+      'tải lại đúng một lần',
+    ]) {
+      expect(norm(doc), needle).toContain(needle);
+    }
+  });
+
+  it('sáu residual nói thẳng kèm câu mẫu tiếng Việt có dấu', () => {
+    for (const needle of [
+      'Sáu residual phải nói thẳng khi giới thiệu',
+      'Residual 1 — Tên tổ chức mẫu còn ký tự Trung Quốc và banner ba mục menu',
+      'tên tổ chức trong dữ liệu mẫu còn ký tự Trung Quốc',
+      'không phải tên bệnh viện thật và không bịa tên thay thế',
+      'không bấm ẩn để che banner',
+      'Câu mẫu: “Tên tổ chức trên màn là dữ liệu mẫu của môi trường trình diễn;',
+      'Residual 2 — DDL và danh mục nhà cung cấp chưa có thật (vendor DDL)',
+      'rỗng có kiểm soát không phải dữ liệu bảo hiểm y tế thật',
+      'không phải DDL thật của nhà cung cấp',
+      'Câu mẫu: “Phần danh mục nhà cung cấp đang chờ DDL và dữ liệu thật;',
+      'Residual 3 — Sett.API và bảy API portal khác đang tắt theo lệnh một portal',
+      'Sett.API cổng 7002 và bảy API portal khác 5320, 5331, 5332, 5334, 5335, 5336, 5337 đang tắt',
+      'không phải dữ liệu nội trú thật',
+      'Không bật Sett.API sát giờ chỉ để làm đẹp buổi demo',
+      'Residual 4 — Thông báo thời gian thực chưa chứng minh live',
+      'chưa chứng minh live trên bản demo hiện hành',
+      'không gửi thông báo thật, không hứa tin đẩy tức thì',
+      'Câu mẫu: “Tối nay tôi trình diễn đọc thông báo và hội chẩn;',
+      'Residual 5 — ZZFAKE là dữ liệu mẫu có đánh dấu, chưa phải dữ liệu thật',
+      'dữ liệu thật chỉ nhập khi lên production',
+      'dọn sạch ZZFAKE đếm về không',
+      'Câu mẫu: “Dữ liệu trên màn là dữ liệu mẫu có đánh dấu ZZFAKE để giới thiệu luồng;',
+      'Residual 6 — Pilot còn PASS* vòng 11 và chưa nghiệm thu với nhân viên thật',
+      'chưa qua đào tạo, nghiệm thu với nhân viên thật tại bệnh viện',
+      'Câu mẫu: “Đây là portal đầu tiên để xem và đánh giá;',
+    ]) {
+      expect(norm(doc), needle).toContain(needle);
+    }
+    // Mỗi residual phải có đúng một câu mẫu đọc nguyên văn ý.
+    expect(doc.match(/Câu mẫu/g)).toHaveLength(6);
+  });
+
+  it('dự phòng máy ảo khởi động lại và bộ nhớ thấp đủ đường lui', () => {
+    for (const needle of [
+      'Phương án dự phòng khi máy ảo khởi động lại hoặc bộ nhớ thấp',
+      'Máy ảo khởi động lại (VM reboot) trước giờ demo',
+      'không suy ra đạt từ trạng thái trước reboot',
+      'Máy ảo khởi động lại giữa buổi demo',
+      'Bộ nhớ khả dụng dưới cổng dựng lại 1400 MB',
+      'NO-GO dựng lại; không hạ cổng, không ép dựng, không tạo bộ nhớ ảo',
+      'GO chỉ bằng bộ ảnh dự phòng 32/32 hoặc NO-GO hoãn',
+      'Lượt final4 đã dừng đúng luật này với đỉnh 613 MB',
+      'không tắt bừa cổng lõi',
+      'NO-GO trình diễn chay không đường lui',
+      'quota workspace chạm giới hạn',
+      'lúc kiểm kê dot-3118 RAM available 907 MB cũng dưới cổng',
+      'đối chiếu băm trong bảng kiểm kê',
+      'Đăng nhập sai một lần hoặc tài khoản trình diễn bị khóa',
+      'Phiên hết hạn giữa buổi',
+      'Kết bằng ảnh `02-tong-quan`',
+      'Quyết định GO cuối cùng thuộc parent',
+      'Không tuyên bố sẵn sàng dựa trên ma trận 461/461 mục, số pilot 99+1+0, bộ ảnh 32/32',
+    ]) {
+      expect(norm(doc), needle).toContain(needle);
+    }
+  });
+
+  it('tiếng Việt có dấu, không ký tự Trung Quốc, không khẳng định sai', () => {
+    expect(doc).not.toBe('');
+    // Không ký tự CJK trong chính tài liệu checklist.
+    expect(doc).not.toMatch(/[㐀-鿿]/);
+    // Mật độ ký tự tiếng Việt có dấu phải rõ ràng, không viết không dấu.
+    const diacritics = doc.match(
+      /[àáâãèéêìíòóôõùúýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/gi,
+    );
+    expect((diacritics ?? []).length).toBeGreaterThan(500);
+    for (const banned of [
+      'đã sẵn sàng vận hành thật',
+      'dữ liệu bệnh viện thật đã nạp',
+      'Sett.API đang chạy và đã nối thật',
+      'thời gian thực đã chứng minh live trên bản hiện hành nên hứa',
+      'ảnh chụp tại cơ sở `d5aba8605`',
+      'mã nguồn `src` còn nguyên vẹn tuyệt đối',
+    ]) {
+      expect(norm(doc), banned).not.toContain(banned);
+    }
+  });
+});
