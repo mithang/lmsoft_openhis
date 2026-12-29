@@ -9,7 +9,11 @@
 .pq-form {
   display: grid;
   gap: 1.25rem;
-  padding-bottom: 0.5rem;
+  /* dot-3332: thanh Lưu/Hủy dính đáy (.pq-actions, bottom 0.75rem,
+     cao ~5.125rem, có dòng gợi ý ~7.125rem) che một phần chú giải/
+     cuối cây quyền khi cuộn desktop — đệm đáy >= chiều cao thanh +
+     khoảng dính để nội dung cuộn qua khỏi thanh, không bị che. */
+  padding-bottom: 8rem;
 }
 
 .pq-intro {
@@ -512,6 +516,12 @@
 
 /* ---------- Điện thoại ---------- */
 @media (max-width: 639px) {
+  /* dot-3332: điện thoại thanh dính xếp dọc (tóm tắt + 2 nút +
+     gợi ý) cao hơn desktop nên đệm đáy lớn hơn tương ứng. */
+  .pq-form {
+    padding-bottom: 11rem;
+  }
+
   .pq-card {
     padding: 1.125rem;
     border-radius: 1.25rem;

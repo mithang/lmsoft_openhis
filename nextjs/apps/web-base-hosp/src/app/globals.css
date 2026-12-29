@@ -2280,3 +2280,27 @@ body {
     outline: 1px solid #000000;
   }
 }
+
+/* dot-3332 (FIX PREMIUM header/input/sticky, senior tự approve):
+   ô nhập/chọn toàn portal cao thật >= 48px (web-checker đo live
+   44-46px: sàn base 44px dot-2925 + utility min-h-[44px] tường
+   minh ở route client thắng base, padding py-2 cho ~46px). Đặt
+   cuối file, selector body + chuỗi :not() có specificity cao hơn
+   utility min-h-[44px]/his-input nên nâng mọi input/select lên
+   48px thật (box-sizing border-box của preflight) mà không sửa
+   từng route; ô premium cao hơn sàn giữ nguyên chiều cao riêng
+   qua loại trừ .his-input-premium (56px) / .pq-select (52px) —
+   không loại trừ thì rule này hạ chúng xuống 48px. Loại trừ
+   checkbox/radio (ô tích 24px + nhãn bọc 44px, dot-2943),
+   hidden/range/color và .sr-only (ô ẩn chủ đích). Textarea
+   nhiều dòng không thuộc sàn này. Chỉ trình bày: không đổi
+   API/validate/handler. */
+body
+  input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not(
+    [type='range']
+  ):not([type='color']):not(.sr-only):not(.his-input-premium):not(
+    .pq-select
+  ),
+body select:not(.sr-only):not(.his-input-premium):not(.pq-select) {
+  min-height: 48px;
+}

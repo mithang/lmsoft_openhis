@@ -60,7 +60,10 @@ export function cellText(value: unknown, format: CatalogColumn['format'], key?: 
 // .bh-catalog3292 — không sửa globals/Shell/AppTable dùng chung,
 // không đổi API/logic. Bảng cuộn trong container (overflow auto +
 // max-height, min-width) nên mobile không tràn trang; header sticky
-// + gradient nhẹ, zebra + hover, badge trạng thái Có/Không.
+// + gradient đậm chữ trắng như BaseCrudClient (dot-3332: gradient
+// nhạt #f0fdfa cũ đè cả rule đậm .tc5-scope vì <style> inline đứng
+// sau stylesheet, làm header Khoa/Phòng nhạt hơn bảng quản trị),
+// zebra + hover, badge trạng thái Có/Không.
 const premiumCatalogCss = `
 .bh-catalog3292 .bh-toolbar{background:linear-gradient(180deg,#fff,#f8fafc);border:1px solid #e2e8f0;border-radius:1rem;padding:1rem;box-shadow:0 1px 2px rgb(15 23 42/.04),0 10px 28px -14px rgb(15 23 42/.18)}
 .bh-catalog3292 .bh-table-wrap{max-height:min(72vh,760px);overscroll-behavior:contain;scrollbar-gutter:stable}
@@ -68,7 +71,9 @@ const premiumCatalogCss = `
 .bh-catalog3292 .bh-table-wrap:not(:has(table)){padding:1.5rem}
 .bh-catalog3292 .bh-table-wrap>div{overflow:visible;border:0;border-radius:0}
 .bh-catalog3292 table{min-width:560px;border-collapse:separate;border-spacing:0}
-.bh-catalog3292 thead th{position:sticky;top:0;z-index:2;background:linear-gradient(180deg,#f0fdfa,#e2f2ee);color:#134e4a;font-size:.75rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:.8rem 1rem;box-shadow:inset 0 -1px 0 #99d5c9,0 4px 10px -6px rgb(15 23 42/.25)}
+.bh-catalog3292 thead th{position:sticky;top:0;z-index:2;background:linear-gradient(180deg,#123a52,#0d5c55);color:#fff;font-size:.75rem;font-weight:800;letter-spacing:.055em;text-transform:uppercase;white-space:nowrap;padding:.9rem 1rem;border-bottom:2px solid #14b8a6;box-shadow:0 10px 18px -12px rgb(8 47 73/.65)}
+.bh-catalog3292 thead th:first-child{border-top-left-radius:1rem}
+.bh-catalog3292 thead th:last-child{border-top-right-radius:1rem}
 .bh-catalog3292 tbody td{padding:.75rem 1rem;line-height:1.55;vertical-align:top}
 .bh-catalog3292 tbody tr{transition:background-color .15s ease}
 .bh-catalog3292 tbody tr:nth-child(even){background:#f8fafc}
@@ -82,6 +87,8 @@ const premiumCatalogCss = `
 .bh-catalog3292 button:disabled{cursor:not-allowed}
 @media (max-width:640px){.bh-catalog3292 .bh-toolbar{padding:.75rem}.bh-catalog3292 .bh-table-wrap{max-height:65vh}}
 @media (prefers-reduced-motion:reduce){.bh-catalog3292 tbody tr{transition:none}}
+@media (forced-colors:active){.bh-catalog3292 thead th{background:Canvas;color:CanvasText;box-shadow:none}}
+@media print{.bh-catalog3292 thead th{background:#fff;color:#000;border-bottom:1px solid #000;box-shadow:none}}
 `;
 const catalogBadgeOnCls = 'bh-badge bh-badge-on';
 const catalogBadgeOffCls = 'bh-badge bh-badge-off';

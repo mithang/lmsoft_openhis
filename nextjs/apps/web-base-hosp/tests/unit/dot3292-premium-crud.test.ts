@@ -105,7 +105,9 @@ describe('dot-3292 CatalogClient premium', () => {
 
   it('bảng AppTable: header sticky gradient, zebra + hover, cuộn trong container', () => {
     expect(catalog).toContain('.bh-catalog3292 thead th{position:sticky;top:0');
-    expect(catalog).toContain('linear-gradient(180deg,#f0fdfa,#e2f2ee)');
+    // dot-3332: header gradient đậm chữ trắng như BaseCrud, bỏ
+    // gradient nhạt cũ (web-checker: header Khoa/Phòng vẫn nhạt).
+    expect(catalog).toContain('linear-gradient(180deg,#123a52,#0d5c55);color:#fff');
     expect(catalog).toContain('tbody tr:nth-child(even){background:#f8fafc}');
     expect(catalog).toContain('tbody tr:hover{background:#f0fdfa}');
     expect(catalog).toContain('bh-table-wrap max-w-full overflow-auto rounded-2xl');
