@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Biểu tượng Viet HIS — Base Web</title>
+  <desc id="desc">Dấu thập y tế màu trắng trên nền xanh biển đậm, biểu tượng chung của hệ thống quản trị dữ liệu cơ sở Viet HIS.</desc>
+  <!-- dot-3377: biểu tượng chung Viet HIS, không phải logo bệnh viện cụ thể.
+       Chỉ hai màu: xanh biển đậm #073B5C và trắng #FFFFFF.
+       Nội dung nằm trong vùng an toàn maskable (tâm 256, bán kính ~170). -->
+  <rect width="512" height="512" rx="96" fill="#073B5C"/>
+  <path fill="#FFFFFF" d="M216 136h80v80h80v80h-80v80h-80v-80h-80v-80h80z"/>
+</svg>
