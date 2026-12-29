@@ -1,0 +1,549 @@
+/*
+ * dot-3317 premium đợt 5 — trang chủ Base HOSP (chỉ trình bày).
+ * Mẫu trung tâm điều hành HIS/EMR hiện đại (Epic/Oracle Health/
+ * VNPT HIS/Viettel/FPT eHospital): hero nhiều lớp kính + aurora,
+ * thẻ KPI gradient có huy hiệu trạng thái thật, thẻ mô-đun giàu
+ * thị giác, micro-interaction hover/focus, responsive điện thoại.
+ * CSS module cục bộ của trang chủ — không sửa globals.css, không
+ * đổi id/testid/aria/route/API/nghiệp vụ/dữ liệu thật. Mọi chuyển
+ * động tắt khi người dùng chọn giảm chuyển động.
+ */
+
+/* ---------- Hero trung tâm điều hành ---------- */
+.hero.hero {
+  isolation: isolate;
+  border-radius: 28px;
+  background:
+    radial-gradient(900px 420px at 92% -18%, rgba(34, 211, 238, 0.34), rgba(34, 211, 238, 0) 62%),
+    radial-gradient(720px 380px at -8% 112%, rgba(16, 185, 129, 0.3), rgba(16, 185, 129, 0) 64%),
+    radial-gradient(560px 300px at 48% -30%, rgba(99, 102, 241, 0.28), rgba(99, 102, 241, 0) 66%),
+    linear-gradient(128deg, #021a1c 0%, #042f2e 34%, #064e4a 58%, #0b5563 82%, #155e75 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 0 0 1px rgba(94, 234, 212, 0.22),
+    0 36px 72px -28px rgba(4, 47, 46, 0.72),
+    0 12px 28px -16px rgba(8, 145, 178, 0.55);
+}
+.heroAurora {
+  position: absolute;
+  inset: -42% -18% auto auto;
+  width: 34rem;
+  height: 34rem;
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0.5;
+  background: conic-gradient(
+    from 140deg,
+    rgba(45, 212, 191, 0) 0deg,
+    rgba(45, 212, 191, 0.5) 72deg,
+    rgba(56, 189, 248, 0.16) 138deg,
+    rgba(129, 140, 248, 0.42) 214deg,
+    rgba(45, 212, 191, 0) 300deg
+  );
+  filter: blur(46px);
+  animation: heroAuroraDrift 18s ease-in-out infinite alternate;
+}
+.heroSheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    rgba(255, 255, 255, 0) 34%,
+    rgba(204, 251, 241, 0.13) 47%,
+    rgba(255, 255, 255, 0) 60%
+  );
+  background-size: 240% 100%;
+  background-position: 130% 0;
+  animation: heroSheenSweep 9s ease-in-out infinite;
+}
+.heroOrbit {
+  position: absolute;
+  right: -7.5rem;
+  top: 50%;
+  width: 30rem;
+  height: 30rem;
+  translate: 0 -50%;
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0.55;
+  background:
+    radial-gradient(closest-side, transparent 71%, rgba(94, 234, 212, 0.34) 72%, transparent 73%),
+    radial-gradient(closest-side, transparent 84%, rgba(125, 211, 252, 0.3) 85%, transparent 86%),
+    radial-gradient(closest-side, transparent 95%, rgba(167, 243, 208, 0.28) 96%, transparent 97%);
+  animation: heroOrbitSpin 46s linear infinite;
+}
+.heroOrbit::after {
+  content: "";
+  position: absolute;
+  left: 12%;
+  top: 6%;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 999px;
+  background: #6ee7b7;
+  box-shadow: 0 0 0 6px rgba(110, 231, 183, 0.22), 0 0 22px rgba(110, 231, 183, 0.9);
+}
+.heroCorners {
+  position: absolute;
+  inset: 0.85rem;
+  pointer-events: none;
+  opacity: 0.5;
+  background:
+    linear-gradient(rgba(153, 246, 228, 0.75), rgba(153, 246, 228, 0.75)) left top / 1.4rem 2px no-repeat,
+    linear-gradient(rgba(153, 246, 228, 0.75), rgba(153, 246, 228, 0.75)) left top / 2px 1.4rem no-repeat,
+    linear-gradient(rgba(153, 246, 228, 0.75), rgba(153, 246, 228, 0.75)) right top / 1.4rem 2px no-repeat,
+    linear-gradient(rgba(153, 246, 228, 0.75), rgba(153, 246, 228, 0.75)) right top / 2px 1.4rem no-repeat,
+    linear-gradient(rgba(153, 246, 228, 0.6), rgba(153, 246, 228, 0.6)) left bottom / 1.4rem 2px no-repeat,
+    linear-gradient(rgba(153, 246, 228, 0.6), rgba(153, 246, 228, 0.6)) left bottom / 2px 1.4rem no-repeat,
+    linear-gradient(rgba(153, 246, 228, 0.6), rgba(153, 246, 228, 0.6)) right bottom / 1.4rem 2px no-repeat,
+    linear-gradient(rgba(153, 246, 228, 0.6), rgba(153, 246, 228, 0.6)) right bottom / 2px 1.4rem no-repeat;
+}
+.heroTitle {
+  text-wrap: balance;
+  text-shadow: 0 2px 26px rgba(2, 32, 31, 0.55);
+}
+.eyebrowDot {
+  animation: eyebrowPulse 2.6s ease-in-out infinite;
+}
+.stepPill {
+  transition: transform 220ms ease, background-color 220ms ease, box-shadow 220ms ease;
+}
+.stepPill:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 14px 26px -14px rgba(0, 0, 0, 0.75);
+}
+.statCard.statCard {
+  border-radius: 18px;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.06) 55%, rgba(94, 234, 212, 0.1)),
+    rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(14px) saturate(1.35);
+  -webkit-backdrop-filter: blur(14px) saturate(1.35);
+}
+.statCard::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, rgba(110, 231, 183, 0), #6ee7b7, #67e8f9, rgba(103, 232, 249, 0));
+  opacity: 0.85;
+}
+.statusPanel.statusPanel {
+  border-radius: 22px;
+  background:
+    linear-gradient(165deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05) 52%, rgba(34, 211, 238, 0.1)),
+    rgba(4, 47, 46, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 0 0 1px rgba(153, 246, 228, 0.2),
+    0 30px 56px -26px rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(18px) saturate(1.45);
+  -webkit-backdrop-filter: blur(18px) saturate(1.45);
+}
+.statusSegments {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-top: 0.65rem;
+}
+.statusSegment {
+  height: 0.45rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+.statusSegmentOk {
+  background: linear-gradient(90deg, #34d399, #2dd4bf, #22d3ee);
+  box-shadow: 0 0 14px rgba(45, 212, 191, 0.55);
+}
+.statusSegmentBad {
+  background: linear-gradient(90deg, #fb7185, #f97316);
+  box-shadow: 0 0 14px rgba(251, 113, 133, 0.5);
+}
+.hero :global(a[href='/api/auth/return-sso-home']) {
+  position: relative;
+  overflow: hidden;
+  transition: transform 220ms ease, box-shadow 220ms ease, background-color 220ms ease;
+}
+.hero :global(a[href='/api/auth/return-sso-home'])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(112deg, transparent 32%, rgba(13, 148, 136, 0.18) 50%, transparent 68%);
+  transform: translateX(-120%);
+  transition: transform 520ms ease;
+  pointer-events: none;
+}
+.hero :global(a[href='/api/auth/return-sso-home']):hover::after,
+.hero :global(a[href='/api/auth/return-sso-home']):focus-visible::after {
+  transform: translateX(120%);
+}
+.hero :global(a[href='/api/auth/return-sso-home']):active {
+  transform: translateY(0) scale(0.985);
+}
+
+/* ---------- Tiêu đề mục + panel ---------- */
+.section.section {
+  position: relative;
+  border-radius: 22px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 0 0 1px rgba(13, 84, 80, 0.06),
+    0 26px 56px -30px rgba(15, 23, 42, 0.55);
+  transition: box-shadow 280ms ease, transform 280ms ease, border-color 280ms ease;
+}
+.section.section:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 0 0 1px rgba(13, 148, 136, 0.14),
+    0 34px 66px -30px rgba(13, 84, 80, 0.5);
+}
+.headingBar {
+  background-size: 100% 220%;
+  box-shadow: 0 6px 16px -6px rgba(13, 148, 136, 0.75);
+  animation: headingBarFlow 5s ease-in-out infinite alternate;
+}
+
+/* ---------- Thẻ KPI ---------- */
+.kpiCard.kpiCard {
+  border-radius: 22px;
+  isolation: isolate;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+    0 26px 46px -20px rgba(4, 47, 46, 0.62);
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 300ms ease;
+}
+.kpiCard.kpiCard:hover {
+  transform: translateY(-6px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.26),
+    0 38px 62px -22px rgba(4, 47, 46, 0.72);
+}
+.kpiCard::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(112deg, transparent 30%, rgba(255, 255, 255, 0.22) 48%, transparent 66%);
+  transform: translateX(-125%);
+  transition: transform 640ms ease;
+}
+.kpiCard:hover::after {
+  transform: translateX(125%);
+}
+.kpiIcon.kpiIcon {
+  position: relative;
+  border-radius: 16px;
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.1) 58%),
+    rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.38),
+    0 14px 26px -12px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.kpiIcon::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  opacity: 0.75;
+  transition: transform 300ms ease, opacity 300ms ease;
+}
+.kpiCard:hover .kpiIcon::before {
+  transform: scale(1.08);
+  opacity: 1;
+}
+.kpiBadge {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 10px 20px -12px rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.kpiLiveBadge {
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: rgba(2, 32, 31, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+/* ---------- Menu nhanh ---------- */
+.quickTile.quickTile {
+  border-radius: 20px;
+  isolation: isolate;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -18px 30px -22px rgba(0, 0, 0, 0.65),
+    0 22px 40px -20px rgba(15, 23, 42, 0.66);
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 300ms ease;
+}
+.quickTile.quickTile:hover {
+  transform: translateY(-6px) scale(1.012);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -18px 30px -22px rgba(0, 0, 0, 0.6),
+    0 36px 56px -22px rgba(15, 23, 42, 0.74);
+}
+.quickTile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 28%, rgba(255, 255, 255, 0.3) 48%, transparent 68%);
+  transform: translateX(-125%);
+  transition: transform 620ms ease;
+}
+.quickTile:hover::after {
+  transform: translateX(125%);
+}
+.quickIcon {
+  position: relative;
+}
+.quickIcon::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 999px;
+  border: 1px dashed rgba(255, 255, 255, 0.55);
+  opacity: 0.8;
+  transition: transform 420ms ease, opacity 300ms ease;
+}
+.quickTile:hover .quickIcon::before {
+  transform: rotate(38deg) scale(1.06);
+  opacity: 1;
+}
+
+/* ---------- Thẻ mô-đun ---------- */
+.moduleCard.moduleCard {
+  border-radius: 20px;
+  isolation: isolate;
+  background:
+    radial-gradient(320px 180px at 108% -12%, rgba(45, 212, 191, 0.16), rgba(45, 212, 191, 0) 66%),
+    linear-gradient(180deg, #ffffff 0%, #f8fafc 72%, #f0fdfa 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 18px 38px -24px rgba(15, 23, 42, 0.55);
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 300ms ease, border-color 300ms ease;
+}
+.moduleCard.moduleCard:hover {
+  transform: translateY(-6px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 0 0 1px rgba(13, 148, 136, 0.16),
+    0 34px 58px -26px rgba(13, 84, 80, 0.58);
+}
+.moduleWatermark {
+  position: absolute;
+  right: -1.1rem;
+  bottom: -1.4rem;
+  color: rgba(13, 148, 136, 0.09);
+  pointer-events: none;
+  transition: transform 420ms ease, color 300ms ease;
+}
+.moduleCard:hover .moduleWatermark {
+  transform: rotate(-6deg) scale(1.1);
+  color: rgba(13, 148, 136, 0.15);
+}
+.moduleLink {
+  position: relative;
+}
+.moduleLink::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #14b8a6, #0891b2);
+  transform: translateY(-50%);
+  transition: height 240ms ease;
+}
+.moduleLink:hover::before,
+.moduleLink:focus-within::before {
+  height: 62%;
+}
+.moduleLink a {
+  transition: color 180ms ease, transform 220ms ease;
+}
+.moduleLink:hover a {
+  transform: translateX(3px);
+}
+.moduleLink a:focus-visible {
+  border-radius: 10px;
+  box-shadow: 0 0 0 4px rgba(45, 212, 191, 0.28);
+}
+
+/* ---------- Tìm kiếm / phân trang ---------- */
+.searchPanel.searchPanel {
+  border-radius: 20px;
+  background:
+    radial-gradient(420px 160px at 96% -40%, rgba(45, 212, 191, 0.2), rgba(45, 212, 191, 0) 68%),
+    linear-gradient(180deg, rgba(240, 253, 250, 0.95), #ffffff);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 0 0 1px rgba(13, 84, 80, 0.1),
+    0 20px 40px -28px rgba(13, 84, 80, 0.72);
+}
+.searchPanel:focus-within {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 0 0 1px rgba(13, 148, 136, 0.32),
+    0 0 0 4px rgba(45, 212, 191, 0.16),
+    0 24px 44px -28px rgba(13, 84, 80, 0.72);
+}
+.searchPanel :global(button[type='submit']) {
+  position: relative;
+  overflow: hidden;
+  transition: transform 220ms ease, box-shadow 220ms ease;
+}
+.searchPanel :global(button[type='submit'])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(112deg, transparent 30%, rgba(255, 255, 255, 0.32) 50%, transparent 70%);
+  transform: translateX(-125%);
+  transition: transform 520ms ease;
+  pointer-events: none;
+}
+.searchPanel :global(button[type='submit']):hover::after,
+.searchPanel :global(button[type='submit']):focus-visible::after {
+  transform: translateX(125%);
+}
+.searchPanel :global(button[type='submit']):active {
+  transform: translateY(0) scale(0.985);
+}
+
+@keyframes heroAuroraDrift {
+  from {
+    transform: translate3d(4%, -4%, 0) rotate(0deg) scale(1);
+  }
+  to {
+    transform: translate3d(-7%, 6%, 0) rotate(24deg) scale(1.12);
+  }
+}
+@keyframes heroSheenSweep {
+  0%,
+  58% {
+    background-position: 130% 0;
+  }
+  86%,
+  100% {
+    background-position: -60% 0;
+  }
+}
+@keyframes heroOrbitSpin {
+  from {
+    rotate: 0deg;
+  }
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes eyebrowPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 4px rgba(110, 231, 183, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(110, 231, 183, 0.1);
+  }
+}
+@keyframes headingBarFlow {
+  from {
+    background-position: 50% 0%;
+  }
+  to {
+    background-position: 50% 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero.hero {
+    border-radius: 22px;
+  }
+  .heroOrbit {
+    right: -13rem;
+    width: 23rem;
+    height: 23rem;
+    opacity: 0.38;
+  }
+  .heroCorners {
+    inset: 0.55rem;
+    opacity: 0.36;
+  }
+  .section.section,
+  .kpiCard.kpiCard,
+  .quickTile.quickTile,
+  .moduleCard.moduleCard {
+    border-radius: 18px;
+  }
+  .section.section:hover,
+  .kpiCard.kpiCard:hover,
+  .quickTile.quickTile:hover,
+  .moduleCard.moduleCard:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heroAurora,
+  .heroSheen,
+  .heroOrbit,
+  .eyebrowDot,
+  .headingBar {
+    animation: none;
+  }
+  .stepPill,
+  .hero :global(a[href='/api/auth/return-sso-home']),
+  .hero :global(a[href='/api/auth/return-sso-home'])::after,
+  .section.section,
+  .kpiCard.kpiCard,
+  .kpiCard::after,
+  .kpiIcon::before,
+  .quickTile.quickTile,
+  .quickTile::after,
+  .quickIcon::before,
+  .moduleCard.moduleCard,
+  .moduleWatermark,
+  .moduleLink::before,
+  .moduleLink a,
+  .searchPanel :global(button[type='submit']),
+  .searchPanel :global(button[type='submit'])::after {
+    transition: none;
+  }
+  .stepPill:hover,
+  .section.section:hover,
+  .kpiCard.kpiCard:hover,
+  .quickTile.quickTile:hover,
+  .moduleCard.moduleCard:hover,
+  .moduleLink:hover a {
+    transform: none;
+  }
+}
+
+@media print {
+  .heroAurora,
+  .heroSheen,
+  .heroOrbit,
+  .heroCorners {
+    display: none;
+  }
+  .section.section,
+  .kpiCard.kpiCard,
+  .quickTile.quickTile,
+  .moduleCard.moduleCard {
+    box-shadow: none;
+    transform: none;
+  }
+}

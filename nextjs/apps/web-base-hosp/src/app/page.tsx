@@ -10,6 +10,7 @@ import { fetchVisitNum } from '@/lib/visit-num';
 import { intParamOf } from '@/lib/int-param';
 import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2709 X-36
 import { displayMenuLabel } from '@/lib/dynamic-menu'; // dot-3043 lời chào có dấu
+import styles from './home-premium.module.css'; // dot-3317 premium đợt 5 (chỉ trình bày)
 
 // dot-2603 (review102 X-21): title riêng từng trang (WCAG 2.4.2),
 // tên trang khớp h1/menu gốc + hậu tố portal như forbidden/page.tsx.
@@ -180,7 +181,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <header className="his-hero relative mb-8 overflow-hidden rounded-[24px] bg-gradient-to-br from-[#03201f] via-teal-900 to-[#0b5563] p-6 shadow-[0_28px_60px_-24px_rgba(4,47,46,0.65)] ring-1 ring-teal-950/40 sm:p-8">
+      <header className={`his-hero relative mb-8 overflow-hidden rounded-[24px] bg-gradient-to-br from-[#03201f] via-teal-900 to-[#0b5563] p-6 shadow-[0_28px_60px_-24px_rgba(4,47,46,0.65)] ring-1 ring-teal-950/40 sm:p-8 ${styles.hero}`}>
         {/* dot-3297: họa tiết chấm + quầng sáng trang trí, không
             tương tác, không che nội dung (pointer-events-none). */}
         <div
@@ -196,16 +197,22 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.13]" style={{ backgroundImage: 'linear-gradient(rgba(153,246,228,0.55) 1px, transparent 1px), linear-gradient(90deg, rgba(153,246,228,0.55) 1px, transparent 1px)', backgroundSize: '56px 56px', maskImage: 'radial-gradient(ellipse 90% 90% at 70% 20%, black 30%, transparent 78%)', WebkitMaskImage: 'radial-gradient(ellipse 90% 90% at 70% 20%, black 30%, transparent 78%)' }} />
         <div aria-hidden="true" className="pointer-events-none absolute -right-40 top-1/2 hidden h-[480px] w-[480px] -translate-y-1/2 rounded-full opacity-25 lg:block" style={{ background: 'conic-gradient(from 210deg, transparent 0deg, rgba(45,212,191,0.65) 70deg, transparent 150deg, rgba(56,189,248,0.5) 230deg, transparent 320deg)', maskImage: 'radial-gradient(closest-side, transparent 62%, black 63%, black 72%, transparent 73%)', WebkitMaskImage: 'radial-gradient(closest-side, transparent 62%, black 63%, black 72%, transparent 73%)' }} />
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-emerald-300 via-cyan-300 to-indigo-300" />
+        {/* dot-3317: aurora + vệt sáng quét + quỹ đạo + góc ngắm
+            trung tâm điều hành — trang trí thuần, không số liệu. */}
+        <div aria-hidden="true" className={styles.heroAurora} />
+        <div aria-hidden="true" className={styles.heroOrbit} />
+        <div aria-hidden="true" className={styles.heroSheen} />
+        <div aria-hidden="true" className={styles.heroCorners} />
         <svg aria-hidden="true" viewBox="0 0 600 60" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 h-14 w-full opacity-[0.22]">
           <path d="M0 34h90l14-16 18 30 12-14h110l14-22 20 38 12-16h120l14-16 18 30 12-14h146" fill="none" stroke="#5eead4" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
         </svg>
         <div className="relative grid min-w-0 gap-8 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start">
         <div className="min-w-0">
         <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-teal-50 ring-1 ring-inset ring-white/25 backdrop-blur">
-          <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_0_4px_rgba(110,231,183,0.25)]" />
+          <span aria-hidden="true" className={`h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_0_4px_rgba(110,231,183,0.25)] ${styles.eyebrowDot}`} />
           Cổng quản trị bệnh viện
         </p>
-        <h1 className="mt-5 max-w-3xl text-[34px] font-extrabold leading-[1.12] tracking-tight text-white sm:text-[44px]">Trang chủ — Quản trị bệnh viện</h1>
+        <h1 className={`mt-5 max-w-3xl text-[34px] font-extrabold leading-[1.12] tracking-tight text-white sm:text-[44px] ${styles.heroTitle}`}>Trang chủ — Quản trị bệnh viện</h1>
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-teal-50 sm:text-[15px]">
           {/* dot-3043: userName từ DB có thể không dấu ("Quan tri
               vien") — hiển thị qua helper dot-3040 để lời chào có
@@ -246,7 +253,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <ol aria-label="Luồng quản trị năm bước" className="mt-7 flex flex-wrap items-center gap-x-2 gap-y-2.5">
           {['Tổ chức', 'Khoa / Phòng', 'Nhân viên', 'Vai trò / Quyền', 'Danh mục dùng chung'].map((step, i) => (
             <li key={step} className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-2.5 rounded-full bg-white/10 py-1.5 pl-1.5 pr-4 text-[13px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3)] ring-1 ring-inset ring-white/25 backdrop-blur-md transition hover:bg-white/20">
+              <span className={`inline-flex items-center gap-2.5 rounded-full bg-white/10 py-1.5 pl-1.5 pr-4 text-[13px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3)] ring-1 ring-inset ring-white/25 backdrop-blur-md transition hover:bg-white/20 ${styles.stepPill}`}>
                 <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-teal-300 to-cyan-500 text-xs font-extrabold text-teal-950 shadow-md shadow-teal-950/30">{i + 1}</span>
                 {step}
               </span>
@@ -260,7 +267,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             { value: `${MENU_GROUPS.reduce((sum, g) => sum + g.items.length, 0)}`, label: 'Chức năng quản trị trong luồng' },
             { value: `${MENU_GROUPS.length}`, label: 'Nhóm quản trị bệnh viện' },
           ].map((stat) => (
-            <div key={stat.label} className="group/stat relative flex min-w-0 flex-col overflow-hidden rounded-2xl bg-gradient-to-b from-white/[0.16] to-white/[0.07] px-4 py-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_16px_32px_-20px_rgba(0,0,0,0.7)] ring-1 ring-inset ring-white/25 backdrop-blur-md transition duration-300 hover:-translate-y-0.5 hover:bg-white/[0.18]">
+            <div key={stat.label} className={`group/stat relative flex min-w-0 flex-col overflow-hidden rounded-2xl bg-gradient-to-b from-white/[0.16] to-white/[0.07] px-4 py-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_16px_32px_-20px_rgba(0,0,0,0.7)] ring-1 ring-inset ring-white/25 backdrop-blur-md transition duration-300 hover:-translate-y-0.5 hover:bg-white/[0.18] ${styles.statCard}`}>
               <dt className="order-2 mt-1 block break-words text-xs font-medium leading-snug text-teal-50">{stat.label}</dt>
               <dd className="order-1 text-[28px] font-extrabold tabular-nums tracking-tight text-white drop-shadow-sm">{stat.value}</dd>
             </div>
@@ -270,13 +277,21 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         {/* dot-3311: panel kính trạng thái nguồn dữ liệu — mọi dòng
             lấy nguyên từ gated thật (tên/chi tiết/trạng thái kiểm
             tra trực tiếp), không số liệu hay nút giả. */}
-        <div className="min-w-0 rounded-[20px] bg-white/[0.09] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_24px_48px_-24px_rgba(0,0,0,0.65)] ring-1 ring-inset ring-white/25 backdrop-blur-xl">
+        <div className={`min-w-0 rounded-[20px] bg-white/[0.09] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_24px_48px_-24px_rgba(0,0,0,0.65)] ring-1 ring-inset ring-white/25 backdrop-blur-xl ${styles.statusPanel}`}>
           <div className="flex items-end justify-between gap-3">
             <p className="min-w-0 break-words text-xs font-bold uppercase tracking-[0.14em] text-teal-100">Tổng quan kết nối dữ liệu</p>
             <p className="shrink-0 text-3xl font-extrabold tabular-nums tracking-tight text-white">{`${gated.length - blockedCount}/${gated.length}`}</p>
           </div>
           <div aria-hidden="true" className="mt-3 h-2 overflow-hidden rounded-full bg-white/15 ring-1 ring-inset ring-white/20">
             <div className="h-full rounded-full bg-gradient-to-r from-emerald-300 via-teal-300 to-cyan-300" style={{ width: `${gated.length ? ((gated.length - blockedCount) / gated.length) * 100 : 0}%` }} />
+          </div>
+          {/* dot-3317: dải 5 đoạn trạng thái — mỗi đoạn là một nguồn
+              gated thật (xanh kết nối được, đỏ chưa), trang trí
+              lặp lại danh sách ngay dưới nên ẩn khỏi trình đọc. */}
+          <div aria-hidden="true" className={styles.statusSegments}>
+            {gated.map((g) => (
+              <span key={g.name} className={`${styles.statusSegment} ${g.status === 'fulfilled' ? styles.statusSegmentOk : styles.statusSegmentBad}`} />
+            ))}
           </div>
           <ul className="mt-4 flex flex-col divide-y divide-white/10">
             {gated.map((g) => (
@@ -312,14 +327,14 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       <section aria-label="Tổng quan kết nối dữ liệu" className="mt-8" data-testid="home-kpi">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
           <h2 className="flex items-center gap-3 text-lg font-bold tracking-tight text-slate-900">
-            <span aria-hidden="true" className="h-8 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-teal-500 to-cyan-600" />
+            <span aria-hidden="true" className={`h-8 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-teal-500 to-cyan-600 ${styles.headingBar}`} />
             Tổng quan kết nối dữ liệu
           </h2>
           <p className="text-sm text-slate-600">Kiểm tra trực tiếp từ hệ thống gốc</p>
         </div>
         <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {gated.map((g, i) => (
-            <li key={g.name} className={`his-kpi group relative min-w-0 overflow-hidden rounded-[20px] bg-gradient-to-br p-5 pt-6 text-white shadow-[0_22px_40px_-18px] ring-1 ring-white/20 transition duration-300 hover:-translate-y-1.5 ${g.status === 'fulfilled' ? KPI_STYLES[i].card : 'from-red-800 via-rose-700 to-orange-700 shadow-rose-900/40 hover:shadow-rose-800/50'}`}>
+            <li key={g.name} className={`his-kpi group relative min-w-0 overflow-hidden rounded-[20px] bg-gradient-to-br p-5 pt-6 text-white shadow-[0_22px_40px_-18px] ring-1 ring-white/20 transition duration-300 hover:-translate-y-1.5 ${styles.kpiCard} ${g.status === 'fulfilled' ? KPI_STYLES[i].card : 'from-red-800 via-rose-700 to-orange-700 shadow-rose-900/40 hover:shadow-rose-800/50'}`}>
               <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r ${g.status === 'fulfilled' ? KPI_STYLES[i].bar : 'from-red-300 via-rose-300 to-orange-300'}`} />
               <span aria-hidden="true" className="pointer-events-none absolute -bottom-14 -right-10 h-36 w-36 rounded-full border-[14px] border-white/10 transition duration-300 group-hover:scale-110" />
               <span aria-hidden="true" className="pointer-events-none absolute -right-2 -top-10 h-24 w-24 rounded-full bg-white/15 blur-2xl" />
@@ -327,16 +342,23 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               <span aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.14]" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.85) 1px, transparent 0)', backgroundSize: '18px 18px', maskImage: 'linear-gradient(135deg, black, transparent 65%)', WebkitMaskImage: 'linear-gradient(135deg, black, transparent 65%)' }} />
               <div className="relative flex items-start justify-between gap-3">
                 <p className="min-w-0 break-words text-xs font-bold uppercase tracking-[0.12em] text-white/85">{g.name}</p>
-                <span aria-hidden="true" data-mark={KPI_STYLES[i].mark} className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-lg backdrop-blur transition duration-300 group-hover:scale-105 ${KPI_STYLES[i].chip}`}>
+                <span aria-hidden="true" data-mark={KPI_STYLES[i].mark} className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-lg backdrop-blur transition duration-300 group-hover:scale-105 ${styles.kpiIcon} ${KPI_STYLES[i].chip}`}>
                   <PremiumIcon paths={KPI_ICON_PATHS[i]} className="h-6 w-6" />
                 </span>
               </div>
               <p className="relative mt-4 break-words text-[28px] font-extrabold leading-tight tracking-tight tabular-nums drop-shadow-sm">{g.detail}</p>
               <p className="relative mt-1 break-words text-xs font-medium text-white/85">{g.endpoint}</p>
-              <p className="relative mt-3">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5 text-xs font-bold text-white shadow-inner ring-1 ring-inset ring-white/35 backdrop-blur">
+              <p className="relative mt-3 flex flex-wrap items-center gap-2">
+                <span className={`inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5 text-xs font-bold text-white shadow-inner ring-1 ring-inset ring-white/35 backdrop-blur ${styles.kpiBadge}`}>
                   <span aria-hidden="true" className={`h-2 w-2 rounded-full ${g.status === 'fulfilled' ? 'bg-emerald-300 shadow-[0_0_0_3px_rgba(110,231,183,0.35)]' : 'bg-red-200 shadow-[0_0_0_3px_rgba(254,202,202,0.35)]'}`} />
+                  <PremiumIcon paths={g.status === 'fulfilled' ? ['m5 13 4 4L19 7'] : ['M12 8v5', 'M12 16.5h.01', 'M10.3 3.9 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z']} className="h-3.5 w-3.5" />
                   {g.status === 'fulfilled' ? 'Kết nối được' : 'Chưa kết nối được'}
+                </span>
+                {/* dot-3317: huy hiệu nguồn kiểm tra — đúng bản chất
+                    probe trực tiếp của gated, không xu hướng bịa. */}
+                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-white ${styles.kpiLiveBadge}`}>
+                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-cyan-200" />
+                  Kiểm tra trực tiếp
                 </span>
               </p>
               <span aria-hidden="true" className="relative mt-4 block h-1.5 overflow-hidden rounded-full bg-black/25 ring-1 ring-inset ring-white/20">
@@ -363,8 +385,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           (OutpatientAccounting/OutpatientRefund/BookkeepInHos/
           InpatientRefund) chưa có trang tương ung trong cổng Base
           HOSP Next — hiện the + ghi ro chưa mở, KHÔNG link/nút gia. */}
-      <section aria-label="Menu nhanh" className="his-surface mt-8 rounded-[16px] border-slate-200/80 bg-gradient-to-b from-white to-slate-50/70 p-5 shadow-[0_20px_48px_-28px_rgba(15,23,42,0.5)] ring-1 ring-slate-900/5 sm:p-6" data-testid="home-quick-menu">
-        <h2 className="flex items-center gap-3 text-lg font-bold tracking-tight text-slate-900"><span aria-hidden="true" className="h-8 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-orange-400 to-rose-500" />Menu nhanh</h2>
+      <section aria-label="Menu nhanh" className={`his-surface mt-8 rounded-[16px] border-slate-200/80 bg-gradient-to-b from-white to-slate-50/70 p-5 shadow-[0_20px_48px_-28px_rgba(15,23,42,0.5)] ring-1 ring-slate-900/5 sm:p-6 ${styles.section}`} data-testid="home-quick-menu">
+        <h2 className="flex items-center gap-3 text-lg font-bold tracking-tight text-slate-900"><span aria-hidden="true" className={`h-8 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-orange-400 to-rose-500 ${styles.headingBar}`} />Menu nhanh</h2>
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
           {[
             { label: 'Ghi nợ ngoại trú', color: '#fc8675', shade: '#c2410c' },
@@ -375,13 +397,13 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           ].map((tile, i) => (
             <div
               key={tile.label}
-              className="group/tile relative min-h-[144px] min-w-0 overflow-hidden rounded-[16px] p-4 text-white shadow-[0_18px_36px_-20px_rgba(15,23,42,0.65)] ring-1 ring-black/10 transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_30px_48px_-20px_rgba(15,23,42,0.75)]"
+              className={`group/tile relative min-h-[144px] min-w-0 overflow-hidden rounded-[16px] p-4 text-white shadow-[0_18px_36px_-20px_rgba(15,23,42,0.65)] ring-1 ring-black/10 transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_30px_48px_-20px_rgba(15,23,42,0.75)] ${styles.quickTile}`}
               style={{ backgroundColor: tile.color, backgroundImage: `linear-gradient(140deg, ${tile.color} 0%, ${tile.shade} 115%)` }}
             >
               <div aria-hidden="true" className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-white/20 blur-xl" />
               <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.16]" style={{ backgroundImage: 'repeating-linear-gradient(135deg, rgba(255,255,255,0.75) 0 1px, transparent 1px 14px)', maskImage: 'linear-gradient(120deg, transparent 45%, black)', WebkitMaskImage: 'linear-gradient(120deg, transparent 45%, black)' }} />
               <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1.5 bg-black/25" />
-              <span aria-hidden="true" className="relative inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_12px_24px_-12px_rgba(0,0,0,0.65)] ring-1 ring-inset ring-white/50 backdrop-blur transition duration-300 group-hover/tile:scale-110 group-hover/tile:-rotate-3">
+              <span aria-hidden="true" className={`relative inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_12px_24px_-12px_rgba(0,0,0,0.65)] ring-1 ring-inset ring-white/50 backdrop-blur transition duration-300 group-hover/tile:scale-110 group-hover/tile:-rotate-3 ${styles.quickIcon}`}>
                 <PremiumIcon paths={QUICK_ICON_PATHS[i]} className="h-6 w-6" />
               </span>
               <h3 className="relative mt-3 break-words text-base font-bold leading-snug drop-shadow-sm">{tile.label}</h3>
@@ -395,8 +417,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </p>
       </section>
 
-      <section aria-label="Biểu đồ số lượng người khám" className="his-surface mt-8 rounded-[16px] border-slate-200/80 bg-gradient-to-b from-white via-white to-cyan-50/50 p-5 shadow-[inset_0_4px_0_rgba(8,145,178,0.75),0_24px_52px_-28px_rgba(15,23,42,0.55)] ring-1 ring-slate-900/5 sm:p-6">
-        <h2 className="flex items-center gap-3 text-lg font-bold tracking-tight text-slate-900"><span aria-hidden="true" className="h-8 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-cyan-500 to-teal-700" />Số lượt khám</h2>
+      <section aria-label="Biểu đồ số lượng người khám" className={`his-surface mt-8 rounded-[16px] border-slate-200/80 bg-gradient-to-b from-white via-white to-cyan-50/50 p-5 shadow-[inset_0_4px_0_rgba(8,145,178,0.75),0_24px_52px_-28px_rgba(15,23,42,0.55)] ring-1 ring-slate-900/5 sm:p-6 ${styles.section}`}>
+        <h2 className="flex items-center gap-3 text-lg font-bold tracking-tight text-slate-900"><span aria-hidden="true" className={`h-8 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-cyan-500 to-teal-700 ${styles.headingBar}`} />Số lượt khám</h2>
         <p className="mt-1 text-sm text-slate-600">Số lượng người khám ngoại trú / nội trú theo 12 tháng của năm hiện tại.</p>
         <VisitNumChart
           data={visitRes.status === 'fulfilled' ? visitRes.value : null}
@@ -408,8 +430,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           r162 (17 nhóm + 7 inline + phân trang) -> min-h-[44px]
           flex/inline-flex items-center, giữ href/nhãn/gach chân;
           khoa tests/unit/dot2920-...-home-44px.test.ts. */}
-      <section aria-label="Luồng quản trị" className="his-surface mt-8 rounded-[16px] border-slate-200/80 bg-gradient-to-b from-white via-white to-teal-50/60 p-5 shadow-[inset_0_4px_0_rgba(13,148,136,0.8),0_24px_52px_-28px_rgba(15,23,42,0.55)] ring-1 ring-slate-900/5 sm:p-6">
-        <h2 className="flex items-center gap-3 text-lg font-bold tracking-tight text-slate-900"><span aria-hidden="true" className="h-8 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-teal-500 to-emerald-700" />Luồng quản trị bệnh viện</h2>
+      <section aria-label="Luồng quản trị" className={`his-surface mt-8 rounded-[16px] border-slate-200/80 bg-gradient-to-b from-white via-white to-teal-50/60 p-5 shadow-[inset_0_4px_0_rgba(13,148,136,0.8),0_24px_52px_-28px_rgba(15,23,42,0.55)] ring-1 ring-slate-900/5 sm:p-6 ${styles.section}`}>
+        <h2 className="flex items-center gap-3 text-lg font-bold tracking-tight text-slate-900"><span aria-hidden="true" className={`h-8 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-teal-500 to-emerald-700 ${styles.headingBar}`} />Luồng quản trị bệnh viện</h2>
         <p className="mt-1 text-sm text-slate-600">
           Thứ tự làm việc chuẩn của quản trị nền tảng: mở tổ chức, thêm khoa/phòng, thêm nhân viên,
           gán vai trò và phân quyền, rồi mới dùng các danh mục dùng chung (thuốc, phí, giường…).
@@ -418,8 +440,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </p>
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&_*]:min-w-0 [&_p]:break-words">
           {MENU_GROUPS.map((g, gi) => (
-            <div key={g.name} className="group relative min-w-0 overflow-hidden rounded-[16px] border border-slate-200/90 bg-gradient-to-b from-white to-slate-50/90 p-5 pt-6 shadow-[0_14px_34px_-24px_rgba(15,23,42,0.55)] ring-1 ring-slate-900/5 transition duration-300 hover:-translate-y-1.5 hover:border-teal-200 hover:shadow-[0_28px_50px_-22px_rgba(13,84,80,0.55)]">
+            <div key={g.name} className={`group relative min-w-0 overflow-hidden rounded-[16px] border border-slate-200/90 bg-gradient-to-b from-white to-slate-50/90 p-5 pt-6 shadow-[0_14px_34px_-24px_rgba(15,23,42,0.55)] ring-1 ring-slate-900/5 transition duration-300 hover:-translate-y-1.5 hover:border-teal-200 hover:shadow-[0_28px_50px_-22px_rgba(13,84,80,0.55)] ${styles.moduleCard}`}>
               <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r ${GROUP_ACCENTS[gi].bar}`} />
+              <span aria-hidden="true" className={styles.moduleWatermark}><PremiumIcon paths={GROUP_ICON_PATHS[gi]} className="h-28 w-28" /></span>
               <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-teal-100/50 blur-2xl transition duration-300 group-hover:scale-125" />
               <div className="relative flex items-start justify-between gap-3">
                 <h3 className="flex min-w-0 items-center gap-3 break-words text-base font-bold tracking-tight text-slate-900">
@@ -432,7 +455,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               </div>
               <ul className="relative mt-3 flex flex-col gap-1">
                 {g.items.map((it) => (
-                  <li key={it.href} className="group/link min-w-0 rounded-xl px-2 transition duration-200 hover:bg-gradient-to-r hover:from-teal-50 hover:to-cyan-50/60 hover:shadow-[inset_0_0_0_1px_rgba(13,148,136,0.22),0_10px_20px_-16px_rgba(13,84,80,0.7)]">
+                  <li key={it.href} className={`group/link min-w-0 rounded-xl px-2 transition duration-200 hover:bg-gradient-to-r hover:from-teal-50 hover:to-cyan-50/60 hover:shadow-[inset_0_0_0_1px_rgba(13,148,136,0.22),0_10px_20px_-16px_rgba(13,84,80,0.7)] ${styles.moduleLink}`}>
                     <Link prefetch={false} href={it.href} className="flex min-h-[44px] items-center break-words rounded-sm px-1 text-sm text-teal-800 underline hover:text-teal-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">
                       <span className="min-w-0 flex-1">{it.label}</span>
                       <span aria-hidden="true" className="ml-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teal-700/10 font-bold text-teal-800 no-underline ring-1 ring-inset ring-teal-700/15 transition duration-200 group-hover/link:translate-x-0.5 group-hover/link:bg-teal-700 group-hover/link:text-white">→</span>
@@ -454,8 +477,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </p>
       </section>
 
-      <section aria-label="Trạng thái kết nối" className="his-surface mt-8 rounded-[16px] border-slate-200/80 bg-gradient-to-b from-white via-white to-emerald-50/50 p-5 shadow-[inset_0_4px_0_rgba(5,150,105,0.75),0_24px_52px_-28px_rgba(15,23,42,0.55)] ring-1 ring-slate-900/5 sm:p-6" data-testid="connection-status">
-        <h2 className="flex items-center gap-3 text-lg font-bold tracking-tight text-slate-900"><span aria-hidden="true" className="h-8 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-emerald-500 to-teal-700" />Trạng thái kết nối (kiểm tra trực tiếp)</h2>
+      <section aria-label="Trạng thái kết nối" className={`his-surface mt-8 rounded-[16px] border-slate-200/80 bg-gradient-to-b from-white via-white to-emerald-50/50 p-5 shadow-[inset_0_4px_0_rgba(5,150,105,0.75),0_24px_52px_-28px_rgba(15,23,42,0.55)] ring-1 ring-slate-900/5 sm:p-6 ${styles.section}`} data-testid="connection-status">
+        <h2 className="flex items-center gap-3 text-lg font-bold tracking-tight text-slate-900"><span aria-hidden="true" className={`h-8 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-emerald-500 to-teal-700 ${styles.headingBar}`} />Trạng thái kết nối (kiểm tra trực tiếp)</h2>
         <p className="mt-1 text-sm text-slate-600">
           {blockedCount === 0
             ? 'Tất cả 5 nguồn dữ liệu đã kết nối được.'
@@ -481,8 +504,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </div>
       </section>
 
-      <section aria-label="Dữ liệu tham chiếu thật" className="his-surface mt-8 rounded-[16px] border-slate-200/80 bg-gradient-to-b from-white via-white to-indigo-50/50 p-5 shadow-[inset_0_4px_0_rgba(99,102,241,0.7),0_24px_52px_-28px_rgba(15,23,42,0.55)] ring-1 ring-slate-900/5 sm:p-6">
-        <h2 className="flex items-center gap-3 text-lg font-bold tracking-tight text-slate-900"><span aria-hidden="true" className="h-8 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-indigo-500 to-violet-700" />Dữ liệu tham chiếu thật — cách dùng thuốc</h2>
+      <section aria-label="Dữ liệu tham chiếu thật" className={`his-surface mt-8 rounded-[16px] border-slate-200/80 bg-gradient-to-b from-white via-white to-indigo-50/50 p-5 shadow-[inset_0_4px_0_rgba(99,102,241,0.7),0_24px_52px_-28px_rgba(15,23,42,0.55)] ring-1 ring-slate-900/5 sm:p-6 ${styles.section}`}>
+        <h2 className="flex items-center gap-3 text-lg font-bold tracking-tight text-slate-900"><span aria-hidden="true" className={`h-8 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-indigo-500 to-violet-700 ${styles.headingBar}`} />Dữ liệu tham chiếu thật — cách dùng thuốc</h2>
         <p className="mt-1 text-sm text-slate-600">
           Dữ liệu thật từ hệ thống gốc. Đây là dữ liệu tham chiếu chứng minh
           Kết nối tới hệ thống gốc còn hoạt động — <strong>không phải</strong> số liệu quản trị của Base HOSP.
@@ -511,7 +534,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           </div>
         ) : (
           <>
-            <form method="get" className="relative mt-4 flex flex-wrap gap-2.5 rounded-2xl bg-gradient-to-b from-teal-50/80 to-white p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_16px_34px_-26px_rgba(13,84,80,0.8)] ring-1 ring-teal-900/10" role="search" aria-label="Tìm cách dùng thuốc">
+            <form method="get" className={`relative mt-4 flex flex-wrap gap-2.5 rounded-2xl bg-gradient-to-b from-teal-50/80 to-white p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_16px_34px_-26px_rgba(13,84,80,0.8)] ring-1 ring-teal-900/10 ${styles.searchPanel}`} role="search" aria-label="Tìm cách dùng thuốc">
               <label className="sr-only" htmlFor="q">
                 Tìm cách dùng thuốc
               </label>

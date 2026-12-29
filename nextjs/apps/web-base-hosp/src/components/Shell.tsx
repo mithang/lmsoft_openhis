@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { DynamicMenuNav } from './DynamicMenuNav';
 import { LogoutButton } from './LogoutButton';
 import { MobileBottomNav } from './MobileBottomNav'; // dot-3302 premium mobile
+import styles from './shell-premium.module.css'; // dot-3317 premium đợt 5 (chỉ trình bày)
 
 /**
  * Shell portal Base HOSP — pattern admin console / quản trị bệnh viện của SaaS
@@ -155,7 +156,7 @@ function LogoMark() {
   return (
     <span
       aria-hidden="true"
-      className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] bg-gradient-to-br from-teal-300 via-teal-500 to-cyan-600 text-white shadow-xl shadow-teal-950/50 ring-1 ring-white/40"
+      className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] bg-gradient-to-br from-teal-300 via-teal-500 to-cyan-600 text-white shadow-xl shadow-teal-950/50 ring-1 ring-white/40 ${styles.logoMark}`}
     >
       <svg
         viewBox="0 0 24 24"
@@ -239,7 +240,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
       >
         Bỏ qua điều hướng — tới nội dung chính
       </a>
-      <aside aria-label="Thanh bên quản trị Base HOSP" className="relative shrink-0 overflow-hidden bg-gradient-to-b from-teal-950 via-[#0b2e35] to-slate-900 text-slate-100 shadow-xl shadow-slate-900/20 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-80 lg:flex-col lg:overflow-y-auto">
+      <aside aria-label="Thanh bên quản trị Base HOSP" className={`relative shrink-0 overflow-hidden bg-gradient-to-b from-teal-950 via-[#0b2e35] to-slate-900 text-slate-100 shadow-xl shadow-slate-900/20 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-80 lg:flex-col lg:overflow-y-auto ${styles.sidebar}`}>
         {/* Vầng sáng trang trí khối thương hiệu (không chứa thông tin). */}
         <div
           aria-hidden="true"
@@ -249,7 +250,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
         <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 hidden w-px bg-gradient-to-b from-teal-300/60 via-cyan-300/25 to-transparent lg:block" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -left-24 h-64 w-64 rounded-full bg-indigo-500/15 blur-3xl" />
         <div className="relative px-4 pb-3 pt-4 sm:px-5 sm:pt-5">
-          <div className="bh-brand-glow relative flex items-center gap-3.5 overflow-hidden rounded-2xl bg-gradient-to-br from-white/[0.13] via-white/[0.07] to-cyan-400/[0.08] p-3.5 ring-1 ring-white/10 backdrop-blur">
+          <div className={`bh-brand-glow relative flex items-center gap-3.5 overflow-hidden rounded-2xl bg-gradient-to-br from-white/[0.13] via-white/[0.07] to-cyan-400/[0.08] p-3.5 ring-1 ring-white/10 backdrop-blur ${styles.brandCard}`}>
             <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-300 via-teal-300 to-cyan-300" />
             <span className="relative shrink-0">
               <LogoMark />
@@ -278,7 +279,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
           <DynamicMenuNav userCode={userCode} />
         </div>
         <div className="bh-userchip relative mt-auto hidden px-4 pb-5 pt-3 lg:block">
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-white/[0.13] via-white/[0.07] to-cyan-400/[0.09] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_20px_36px_-18px_rgba(0,0,0,0.85)] ring-1 ring-teal-300/25 backdrop-blur">
+          <div className={`relative overflow-hidden rounded-2xl bg-gradient-to-br from-white/[0.13] via-white/[0.07] to-cyan-400/[0.09] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_20px_36px_-18px_rgba(0,0,0,0.85)] ring-1 ring-teal-300/25 backdrop-blur ${styles.userCard}`}>
             <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-cyan-300 via-teal-300 to-emerald-300" />
             <div className="flex items-center gap-3">
               <span
@@ -303,13 +304,13 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
           </div>
         </div>
       </aside>
-      <div className="bh-main-wrap flex min-w-0 flex-1 flex-col">
-        <header className="no-print sticky top-0 z-30 border-b border-teal-900/10 bg-white/75 [background-image:linear-gradient(90deg,rgba(255,255,255,0.92),rgba(240,253,250,0.82),rgba(255,255,255,0.92))] shadow-[0_14px_36px_-18px_rgba(8,60,56,0.5)] backdrop-blur-md">
-          <div aria-hidden="true" className="bh-header-accent" />
+      <div className={`bh-main-wrap flex min-w-0 flex-1 flex-col ${styles.mainWrap}`}>
+        <header className={`no-print sticky top-0 z-30 border-b border-teal-900/10 bg-white/75 [background-image:linear-gradient(90deg,rgba(255,255,255,0.92),rgba(240,253,250,0.82),rgba(255,255,255,0.92))] shadow-[0_14px_36px_-18px_rgba(8,60,56,0.5)] backdrop-blur-md ${styles.header}`}>
+          <div aria-hidden="true" className={`bh-header-accent ${styles.headerAccent}`} />
           <div className="mx-auto flex min-h-[60px] w-full max-w-[1440px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-6 lg:px-8">
             <div className="min-w-0 flex-1">
               <nav aria-label="Đường dẫn vị trí">
-                <ol className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-full bg-gradient-to-r from-white to-teal-50/90 py-1 pl-4 pr-2 text-[13px] text-slate-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_10px_24px_-16px_rgba(8,60,56,0.55)] ring-1 ring-teal-900/10">
+                <ol className={`inline-flex max-w-full flex-wrap items-center gap-1 rounded-full bg-gradient-to-r from-white to-teal-50/90 py-1 pl-4 pr-2 text-[13px] text-slate-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_10px_24px_-16px_rgba(8,60,56,0.55)] ring-1 ring-teal-900/10 ${styles.breadcrumb}`}>
                   <li className="font-medium">Viet HIS</li>
                   <li aria-hidden="true">
                     <ChevronIcon />
@@ -349,11 +350,11 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                 <BellIcon />
                 <span className="hidden sm:inline">Thông báo</span>
               </Link>
-              <span className="hidden items-center gap-2 rounded-full bg-white/80 px-3 py-2 text-xs font-bold uppercase tracking-[0.08em] text-teal-900 shadow-sm ring-1 ring-teal-900/10 xl:inline-flex">
+              <span className={`hidden items-center gap-2 rounded-full bg-white/80 px-3 py-2 text-xs font-bold uppercase tracking-[0.08em] text-teal-900 shadow-sm ring-1 ring-teal-900/10 xl:inline-flex ${styles.contextChip}`}>
                 <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-teal-600 shadow-[0_0_0_3px_rgba(13,148,136,0.2)]" />
                 Base HOSP · Quản trị bệnh viện
               </span>
-              <span className="hidden items-center gap-2 rounded-full bg-gradient-to-r from-teal-800 via-teal-700 to-cyan-700 py-1 pl-1 pr-3.5 shadow-lg shadow-teal-800/25 ring-1 ring-teal-600/50 md:inline-flex">
+              <span className={`hidden items-center gap-2 rounded-full bg-gradient-to-r from-teal-800 via-teal-700 to-cyan-700 py-1 pl-1 pr-3.5 shadow-lg shadow-teal-800/25 ring-1 ring-teal-600/50 md:inline-flex ${styles.accountChip}`}>
                 <span
                   aria-hidden="true"
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/20 text-xs font-bold text-white ring-1 ring-inset ring-white/40"

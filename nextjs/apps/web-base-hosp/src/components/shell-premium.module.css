@@ -1,0 +1,408 @@
+/*
+ * dot-3317 premium đợt 5 — Shell Base HOSP (chỉ trình bày).
+ * Mẫu khung quản trị HIS/EMR hiện đại (Epic/Oracle Health/VNPT
+ * HIS/Viettel/FPT eHospital): sidebar kính gradient nhiều lớp,
+ * trạng thái đang chọn phát sáng rõ, header kính mờ bão hòa,
+ * micro-interaction hover/focus, responsive điện thoại.
+ * CSS module cục bộ của Shell — không sửa globals.css, không đổi
+ * menu động/route/phiên/landmark/aria/đăng xuất. Selector :global
+ * chỉ áp trong phạm vi class đã băm của module này. Mọi chuyển
+ * động tắt khi người dùng chọn giảm chuyển động.
+ */
+
+/* ---------- Sidebar kính gradient ---------- */
+.sidebar.sidebar {
+  isolation: isolate;
+  background:
+    radial-gradient(520px 300px at 112% -6%, rgba(34, 211, 238, 0.3), rgba(34, 211, 238, 0) 62%),
+    radial-gradient(460px 340px at -18% 108%, rgba(99, 102, 241, 0.26), rgba(99, 102, 241, 0) 64%),
+    radial-gradient(380px 240px at 50% 38%, rgba(20, 184, 166, 0.16), rgba(20, 184, 166, 0) 70%),
+    linear-gradient(178deg, #03201f 0%, #042f2e 30%, #0b2e35 58%, #0f172a 100%);
+  box-shadow:
+    inset -1px 0 0 rgba(94, 234, 212, 0.18),
+    18px 0 44px -28px rgba(2, 32, 31, 0.85);
+}
+.sidebar::before {
+  content: "";
+  position: absolute;
+  inset: -24% -42% auto auto;
+  width: 22rem;
+  height: 22rem;
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0.5;
+  background: conic-gradient(
+    from 120deg,
+    rgba(45, 212, 191, 0) 0deg,
+    rgba(45, 212, 191, 0.42) 80deg,
+    rgba(56, 189, 248, 0.14) 150deg,
+    rgba(129, 140, 248, 0.36) 226deg,
+    rgba(45, 212, 191, 0) 310deg
+  );
+  filter: blur(42px);
+  animation: sidebarAuroraDrift 16s ease-in-out infinite alternate;
+}
+.sidebar::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 3px;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(110, 231, 183, 0),
+    #5eead4 18%,
+    #22d3ee 52%,
+    #818cf8 82%,
+    rgba(129, 140, 248, 0)
+  );
+  background-size: 100% 220%;
+  opacity: 0.85;
+  animation: sidebarRailFlow 7s ease-in-out infinite alternate;
+}
+
+/* Mục menu động: kính, chip biểu tượng, vệt sáng khi rê chuột. */
+.sidebar :global(nav a) {
+  overflow: hidden;
+  border-radius: 14px;
+}
+.sidebar :global(nav a)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(112deg, transparent 30%, rgba(204, 251, 241, 0.16) 50%, transparent 70%);
+  transform: translateX(-125%);
+  transition: transform 540ms ease;
+}
+.sidebar :global(nav a):hover::after,
+.sidebar :global(nav a):focus-visible::after {
+  transform: translateX(125%);
+}
+.sidebar :global(nav a > span:first-child) {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.07));
+  color: #99f6e4;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 0 0 1px rgba(153, 246, 228, 0.24);
+  transition: transform 240ms ease, background-color 240ms ease, color 240ms ease, box-shadow 240ms ease;
+}
+.sidebar :global(nav a:hover > span:first-child),
+.sidebar :global(nav a:focus-visible > span:first-child) {
+  transform: scale(1.08) rotate(-3deg);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 0 0 1px rgba(153, 246, 228, 0.45),
+    0 10px 20px -10px rgba(45, 212, 191, 0.8);
+}
+.sidebar :global(nav a.his-nav-active > span:first-child) {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.14));
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.45),
+    0 12px 24px -12px rgba(0, 0, 0, 0.7);
+}
+.sidebar :global(nav a.his-nav-active) {
+  animation: navActiveGlow 3.4s ease-in-out infinite;
+}
+.sidebar :global(nav a:focus-visible) {
+  box-shadow: 0 0 0 4px rgba(45, 212, 191, 0.3);
+}
+
+/* Tiêu đề nhóm trên nền tối: chữ + chip kính rõ tương phản. */
+.sidebar :global(nav li > p > span:nth-child(2)) {
+  color: #a5f3fc;
+}
+.sidebar :global(nav li > p > span:first-child) {
+  background: linear-gradient(150deg, rgba(94, 234, 212, 0.3), rgba(34, 211, 238, 0.14));
+  color: #ccfbf1;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 0 0 1px rgba(153, 246, 228, 0.32);
+}
+.sidebar :global(nav ul ul) {
+  border-left: 1px solid rgba(94, 234, 212, 0.24);
+}
+
+/* Nút mở menu điện thoại: kính tối đồng bộ sidebar. */
+.sidebar :global(nav > button) {
+  backdrop-filter: blur(12px) saturate(1.3);
+  -webkit-backdrop-filter: blur(12px) saturate(1.3);
+  transition: background-color 220ms ease, transform 220ms ease, box-shadow 220ms ease;
+}
+.sidebar :global(nav > button:hover) {
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 0 0 1px rgba(153, 246, 228, 0.4),
+    0 14px 28px -16px rgba(0, 0, 0, 0.8);
+}
+.sidebar :global(nav > button:focus-visible) {
+  outline: 2px solid #5eead4;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(45, 212, 191, 0.3);
+}
+
+/* ---------- Thương hiệu + thẻ người dùng ---------- */
+.brandCard.brandCard {
+  border-radius: 20px;
+  background:
+    radial-gradient(300px 150px at 108% -24%, rgba(34, 211, 238, 0.34), rgba(34, 211, 238, 0) 66%),
+    linear-gradient(140deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.06) 54%, rgba(45, 212, 191, 0.13));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 0 0 1px rgba(153, 246, 228, 0.26),
+    0 26px 46px -24px rgba(0, 0, 0, 0.88);
+  backdrop-filter: blur(16px) saturate(1.45);
+  -webkit-backdrop-filter: blur(16px) saturate(1.45);
+}
+.brandCard::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(112deg, transparent 32%, rgba(255, 255, 255, 0.16) 50%, transparent 68%);
+  transform: translateX(-125%);
+  transition: transform 700ms ease;
+}
+.brandCard:hover::after {
+  transform: translateX(125%);
+}
+.logoMark {
+  position: relative;
+  background:
+    radial-gradient(circle at 28% 18%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 46%),
+    linear-gradient(140deg, #5eead4 0%, #14b8a6 42%, #0891b2 78%, #2563eb 118%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.42),
+    0 18px 34px -14px rgba(13, 148, 136, 0.9);
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.logoMark::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 22px;
+  border: 1px solid rgba(153, 246, 228, 0.42);
+  opacity: 0.85;
+  transition: transform 320ms ease, opacity 320ms ease;
+}
+.brandCard:hover .logoMark {
+  transform: translateY(-2px) rotate(-3deg) scale(1.04);
+}
+.brandCard:hover .logoMark::before {
+  transform: scale(1.07);
+  opacity: 1;
+}
+.userCard.userCard {
+  border-radius: 20px;
+  background:
+    radial-gradient(300px 150px at 108% -24%, rgba(56, 189, 248, 0.3), rgba(56, 189, 248, 0) 66%),
+    linear-gradient(140deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06) 54%, rgba(45, 212, 191, 0.12));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 0 0 1px rgba(153, 246, 228, 0.26),
+    0 26px 46px -24px rgba(0, 0, 0, 0.88);
+  backdrop-filter: blur(16px) saturate(1.45);
+  -webkit-backdrop-filter: blur(16px) saturate(1.45);
+}
+
+/* ---------- Nền nội dung + header kính ---------- */
+.mainWrap.mainWrap {
+  background:
+    radial-gradient(860px 380px at 92% -110px, rgba(20, 184, 166, 0.22), rgba(20, 184, 166, 0) 70%),
+    radial-gradient(680px 340px at -160px 8%, rgba(8, 145, 178, 0.15), rgba(8, 145, 178, 0) 70%),
+    radial-gradient(620px 320px at 58% 112%, rgba(99, 102, 241, 0.1), rgba(99, 102, 241, 0) 70%),
+    linear-gradient(rgba(13, 84, 80, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(13, 84, 80, 0.05) 1px, transparent 1px),
+    linear-gradient(180deg, #f8fafc 0%, #edf5f6 52%, #eef2f7 100%);
+  background-size: auto, auto, auto, 44px 44px, 44px 44px, auto;
+}
+.header.header {
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.9), rgba(240, 253, 250, 0.78) 46%, rgba(236, 254, 255, 0.86)),
+    rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 -1px 0 rgba(13, 84, 80, 0.1),
+    0 18px 40px -20px rgba(8, 60, 56, 0.55);
+  backdrop-filter: blur(18px) saturate(1.55);
+  -webkit-backdrop-filter: blur(18px) saturate(1.55);
+}
+.headerAccent {
+  background-size: 220% 100%;
+  animation: headerAccentFlow 8s ease-in-out infinite alternate;
+}
+.breadcrumb.breadcrumb {
+  background:
+    linear-gradient(120deg, rgba(255, 255, 255, 0.96), rgba(240, 253, 250, 0.9) 58%, rgba(236, 254, 255, 0.92));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 0 0 1px rgba(13, 84, 80, 0.08),
+    0 12px 28px -18px rgba(8, 60, 56, 0.62);
+  backdrop-filter: blur(12px) saturate(1.35);
+  -webkit-backdrop-filter: blur(12px) saturate(1.35);
+}
+.header :global(a) {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 220ms ease,
+    box-shadow 220ms ease,
+    color 200ms ease,
+    background-color 200ms ease;
+}
+.header :global(a)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(112deg, transparent 30%, rgba(255, 255, 255, 0.42) 50%, transparent 70%);
+  transform: translateX(-125%);
+  transition: transform 520ms ease;
+}
+.header :global(a):hover::after,
+.header :global(a):focus-visible::after {
+  transform: translateX(125%);
+}
+.header :global(a) svg {
+  transition: transform 240ms ease;
+}
+.header :global(a):hover svg,
+.header :global(a):focus-visible svg {
+  transform: translateY(-1px) scale(1.12);
+}
+.header :global(a):active {
+  transform: translateY(0) scale(0.97);
+}
+.header :global(a):focus-visible {
+  box-shadow: 0 0 0 4px rgba(45, 212, 191, 0.3);
+}
+.contextChip.contextChip {
+  background:
+    linear-gradient(120deg, rgba(255, 255, 255, 0.94), rgba(240, 253, 250, 0.86));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 0 0 1px rgba(13, 84, 80, 0.08),
+    0 12px 26px -18px rgba(8, 60, 56, 0.6);
+  backdrop-filter: blur(12px) saturate(1.35);
+  -webkit-backdrop-filter: blur(12px) saturate(1.35);
+}
+.accountChip.accountChip {
+  background:
+    radial-gradient(180px 80px at 108% -30%, rgba(103, 232, 249, 0.55), rgba(103, 232, 249, 0) 68%),
+    linear-gradient(95deg, #042f2e 0%, #0f766e 52%, #0891b2 112%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 0 0 1px rgba(153, 246, 228, 0.3),
+    0 16px 32px -16px rgba(13, 84, 80, 0.78);
+}
+
+@keyframes sidebarAuroraDrift {
+  from {
+    transform: translate3d(6%, -4%, 0) rotate(0deg) scale(1);
+  }
+  to {
+    transform: translate3d(-8%, 8%, 0) rotate(22deg) scale(1.14);
+  }
+}
+@keyframes sidebarRailFlow {
+  from {
+    background-position: 50% 0%;
+  }
+  to {
+    background-position: 50% 100%;
+  }
+}
+@keyframes navActiveGlow {
+  0%,
+  100% {
+    box-shadow:
+      inset 4px 0 0 #5eead4,
+      inset 0 1px 0 rgba(255, 255, 255, 0.4),
+      inset 0 0 0 1px rgba(94, 234, 212, 0.35),
+      0 14px 28px -10px rgba(13, 148, 136, 0.82);
+  }
+  50% {
+    box-shadow:
+      inset 4px 0 0 #99f6e4,
+      inset 0 1px 0 rgba(255, 255, 255, 0.48),
+      inset 0 0 0 1px rgba(153, 246, 228, 0.5),
+      0 18px 34px -10px rgba(8, 145, 178, 0.95);
+  }
+}
+@keyframes headerAccentFlow {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+
+@media (max-width: 1023.5px) {
+  .sidebar.sidebar {
+    box-shadow:
+      inset 0 -1px 0 rgba(94, 234, 212, 0.2),
+      0 22px 44px -28px rgba(2, 32, 31, 0.85);
+  }
+  .sidebar::after {
+    inset: auto 0 0 0;
+    width: auto;
+    height: 3px;
+    background: linear-gradient(
+      90deg,
+      rgba(110, 231, 183, 0),
+      #5eead4 22%,
+      #22d3ee 55%,
+      #818cf8 84%,
+      rgba(129, 140, 248, 0)
+    );
+    background-size: 220% 100%;
+    animation-name: headerAccentFlow;
+  }
+  .brandCard.brandCard {
+    border-radius: 18px;
+  }
+  .header.header {
+    backdrop-filter: blur(16px) saturate(1.45);
+    -webkit-backdrop-filter: blur(16px) saturate(1.45);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar::before,
+  .sidebar::after,
+  .sidebar :global(nav a.his-nav-active),
+  .headerAccent {
+    animation: none;
+  }
+  .sidebar :global(nav a)::after,
+  .sidebar :global(nav a > span:first-child),
+  .sidebar :global(nav > button),
+  .brandCard::after,
+  .logoMark,
+  .logoMark::before,
+  .header :global(a),
+  .header :global(a)::after,
+  .header :global(a) svg {
+    transition: none;
+  }
+  .sidebar :global(nav a:hover > span:first-child),
+  .sidebar :global(nav > button:hover),
+  .brandCard:hover .logoMark,
+  .header :global(a):hover svg {
+    transform: none;
+  }
+}
+
+@media print {
+  .sidebar::before,
+  .sidebar::after {
+    display: none;
+  }
+  .mainWrap.mainWrap {
+    background: #ffffff;
+  }
+}
