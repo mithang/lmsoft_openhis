@@ -1520,25 +1520,57 @@ const btnDangerCls =
   'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-1.5 text-sm font-medium text-red-700 shadow-sm transition hover:border-red-600 hover:bg-red-600 hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-600/25 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-50 disabled:shadow-none';
 // dot-3292 (premium redesign slice D): style tự chứa, scope duy nhất
 // .bh-crud3292 — không sửa globals/Shell, không đổi API/logic/POST.
-// Toolbar card, header bảng sticky + gradient nhẹ, zebra + hover,
-// badge trạng thái, pagination bar, form panel, focus ring,
-// validation [aria-invalid] rõ; bảng cuộn trong container
-// (max-height + overflow auto) nên mobile không tràn trang.
+// Toolbar card, header bảng sticky, zebra + hover, badge trạng thái,
+// pagination bar, form panel, focus ring, validation [aria-invalid]
+// rõ; bảng cuộn trong container (max-height + overflow auto) nên
+// mobile không tràn trang.
+// dot-3325 (PREMIUM bảng dưới hero, senior tự approve): header cũ
+// gradient teal rất nhạt (#f0fdfa) trông thường dưới hero đậm, cột
+// số căn trái, empty/loading một dòng chữ trần. Nghiên cứu lưới
+// quản trị HIS/EMR hiện đại (Epic/Oracle Health admin console,
+// NHS/GOV.UK tương phản AA + vùng bấm >=44px): header gradient
+// navy->teal đậm dính + chữ trắng đậm giãn chữ, khung thẻ bo góc
+// lớn viền tint + bóng lớp, zebra/hover/focus-within/đã chọn rõ
+// để dò mắt, số liệu căn phải tabular-nums, badge trạng thái
+// gradient + chấm có vòng, empty/loading có biểu tượng + khung
+// xương giữ ngữ cảnh lưới, mobile cuộn ngang mượt trong khung
+// (momentum + thanh cuộn mảnh + bóng gợi ý mép) không vỡ trang.
+// Chỉ trình bày: giữ nguyên props/config, handler, API, dữ liệu,
+// chữ trạng thái/empty/loading, id/testid/aria của dot-3292.
 const premiumCrudCss = `
 .bh-crud3292{--bh-teal:#0f766e;--bh-ink:#0f172a}
 .bh-crud3292 .bh-toolbar{background:linear-gradient(180deg,#fff,#f8fafc);border:1px solid #e2e8f0;border-radius:1rem;padding:1rem;box-shadow:0 1px 2px rgb(15 23 42/.04),0 10px 28px -14px rgb(15 23 42/.18)}
-.bh-crud3292 .bh-table-wrap{max-height:min(72vh,760px);overscroll-behavior:contain;scrollbar-gutter:stable}
+.bh-crud3292 .bh-table-wrap{max-height:min(72vh,760px);overscroll-behavior:contain;scrollbar-gutter:stable;border:1px solid #c9e2db;border-radius:1.25rem;background:linear-gradient(180deg,#fff,#fbfefd);box-shadow:inset 0 1px 0 #fff,0 1px 2px rgb(15 23 42/.05),0 18px 38px -22px rgb(8 47 73/.35);-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#99c9bd #eef6f3}
+.bh-crud3292 .bh-table-wrap::-webkit-scrollbar{width:10px;height:10px}
+.bh-crud3292 .bh-table-wrap::-webkit-scrollbar-track{background:#eef6f3;border-radius:999px}
+.bh-crud3292 .bh-table-wrap::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#5fb3a1,#0f766e);border:2px solid #eef6f3;border-radius:999px}
 .bh-crud3292 .bh-table-wrap:focus-visible{outline:3px solid rgb(13 148 136/.45);outline-offset:2px}
 .bh-crud3292 .bh-table{border-collapse:separate;border-spacing:0}
-.bh-crud3292 .bh-table thead th{position:sticky;top:0;z-index:2;background:linear-gradient(180deg,#f0fdfa,#e2f2ee);color:#134e4a;box-shadow:inset 0 -1px 0 #99d5c9,0 4px 10px -6px rgb(15 23 42/.25)}
-.bh-crud3292 .bh-table tbody tr{transition:background-color .15s ease}
-.bh-crud3292 .bh-table tbody tr:nth-child(even){background:#f8fafc}
-.bh-crud3292 .bh-table tbody tr:hover{background:#f0fdfa}
-.bh-crud3292 .bh-table tbody tr:has(>td input[type="checkbox"]:checked){background:#e0f2f1;box-shadow:inset 3px 0 0 var(--bh-teal)}
-.bh-crud3292 .bh-badge{display:inline-flex;align-items:center;gap:.4rem;min-height:28px;padding:.15rem .65rem;border-radius:999px;border:1px solid;font-size:.8125rem;font-weight:600;line-height:1.25;white-space:nowrap}
-.bh-crud3292 .bh-badge::before{content:"";width:.5rem;height:.5rem;flex:none;border-radius:999px;background:currentColor}
-.bh-crud3292 .bh-badge-on{background:#ecfdf5;border-color:#a7f3d0;color:#047857}
-.bh-crud3292 .bh-badge-off{background:#fff7ed;border-color:#fed7aa;color:#c2410c}
+.bh-crud3292 .bh-table thead th{position:sticky;top:0;z-index:3;padding:.9rem 1rem;background:linear-gradient(180deg,#123a52,#0d5c55);color:#fff;font-size:.75rem;font-weight:800;letter-spacing:.055em;text-transform:uppercase;white-space:nowrap;border-bottom:2px solid #14b8a6;box-shadow:0 10px 18px -12px rgb(8 47 73/.65)}
+.bh-crud3292 .bh-table thead th:first-child{border-top-left-radius:1.2rem}
+.bh-crud3292 .bh-table thead th:last-child{border-top-right-radius:1.2rem}
+.bh-crud3292 .bh-table thead th input[type="checkbox"]{accent-color:#5eead4}
+.bh-crud3292 .bh-table tbody td{padding:.8rem 1rem;border-bottom:1px solid #e3eeea;font-variant-numeric:tabular-nums}
+.bh-crud3292 .bh-table tbody tr{transition:background-color .15s ease,box-shadow .15s ease}
+.bh-crud3292 .bh-table tbody tr:nth-child(even){background:#f2f8f7}
+.bh-crud3292 .bh-table tbody tr:hover{background:#e2f2ec;box-shadow:inset 3px 0 0 #14b8a6}
+.bh-crud3292 .bh-table tbody tr:focus-within{background:#d3ede3;box-shadow:inset 3px 0 0 var(--bh-teal)}
+.bh-crud3292 .bh-table tbody tr:has(>td input[type="checkbox"]:checked){background:#c9ead9;box-shadow:inset 3px 0 0 var(--bh-teal)}
+.bh-crud3292 .bh-table .bh-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bh-crud3292 .bh-badge{display:inline-flex;align-items:center;gap:.45rem;min-height:30px;padding:.2rem .7rem;border-radius:999px;border:1px solid;font-size:.8125rem;font-weight:700;line-height:1.25;white-space:nowrap;box-shadow:inset 0 1px 0 rgb(255 255 255/.7),0 1px 2px rgb(15 23 42/.06)}
+.bh-crud3292 .bh-badge::before{content:"";width:.5rem;height:.5rem;flex:none;border-radius:999px;background:currentColor;box-shadow:0 0 0 3px rgb(15 118 110/.14)}
+.bh-crud3292 .bh-badge-on{background:linear-gradient(180deg,#ecfdf5,#d1fae5);border-color:#6ee7b7;color:#065f46}
+.bh-crud3292 .bh-badge-off{background:linear-gradient(180deg,#fff7ed,#ffedd5);border-color:#fdba74;color:#9a3412}
+.bh-crud3292 .bh-table td.bh-table-state{padding:2.75rem 1.25rem;background:linear-gradient(180deg,#f7fbfa,#eef6f3);text-align:center}
+.bh-crud3292 .bh-table-state-box{display:flex;flex-direction:column;align-items:center;gap:.65rem;max-width:34rem;margin:0 auto;color:#475569;font-size:.875rem;line-height:1.6}
+.bh-crud3292 .bh-state-icon{display:flex;align-items:center;justify-content:center;width:3rem;height:3rem;border-radius:999px;background:linear-gradient(180deg,#fff,#ccfbf1);border:1px solid #99f6e4;color:#0f766e;box-shadow:0 8px 18px -10px rgb(15 118 110/.55)}
+.bh-crud3292 .bh-state-spinner{width:1.35rem;height:1.35rem;border-radius:999px;border:3px solid #99f6e4;border-top-color:#0f766e;animation:bh-state-spin .8s linear infinite}
+@keyframes bh-state-spin{to{transform:rotate(360deg)}}
+.bh-crud3292 .bh-state-skeleton{display:flex;flex-direction:column;gap:.45rem;width:min(26rem,100%)}
+.bh-crud3292 .bh-state-skeleton span{display:block;height:.7rem;border-radius:999px;background:linear-gradient(90deg,#dbe9e5,#f2f8f7,#dbe9e5);background-size:200% 100%;animation:bh-state-shimmer 1.4s ease-in-out infinite}
+.bh-crud3292 .bh-state-skeleton span:nth-child(2){width:82%;align-self:center}
+.bh-crud3292 .bh-state-skeleton span:nth-child(3){width:64%;align-self:center}
+@keyframes bh-state-shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
 .bh-crud3292 .bh-panel{position:relative;overflow:hidden}
 .bh-crud3292 .bh-panel::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,#0f766e,#10b981,#14b8a6)}
 .bh-crud3292 .bh-panel-title{display:flex;align-items:center;gap:.55rem}
@@ -1548,8 +1580,10 @@ const premiumCrudCss = `
 .bh-crud3292 input[aria-invalid="true"],.bh-crud3292 select[aria-invalid="true"],.bh-crud3292 textarea[aria-invalid="true"]{border-color:#dc2626!important;box-shadow:0 0 0 4px rgb(220 38 38/.16)}
 .bh-crud3292 .bh-field-error::before{content:"!";display:inline-flex;align-items:center;justify-content:center;width:1.1rem;height:1.1rem;flex:none;border-radius:999px;background:#dc2626;color:#fff;font-size:.75rem;font-weight:800}
 .bh-crud3292 button:disabled,.bh-crud3292 input:disabled,.bh-crud3292 select:disabled,.bh-crud3292 textarea:disabled{cursor:not-allowed}
-@media (max-width:640px){.bh-crud3292 .bh-toolbar{padding:.75rem}.bh-crud3292 .bh-table-wrap{max-height:65vh}}
-@media (prefers-reduced-motion:reduce){.bh-crud3292 .bh-table tbody tr{transition:none}}
+@media (max-width:640px){.bh-crud3292 .bh-toolbar{padding:.75rem}.bh-crud3292 .bh-table-wrap{max-height:65vh;border-radius:1rem;box-shadow:inset -14px 0 14px -14px rgb(8 47 73/.4),0 14px 30px -22px rgb(8 47 73/.4)}.bh-crud3292 .bh-table thead th{padding:.8rem .75rem}.bh-crud3292 .bh-table tbody td{padding:.7rem .75rem}.bh-crud3292 .bh-table td.bh-table-state{padding:2rem 1rem}}
+@media (prefers-reduced-motion:reduce){.bh-crud3292 .bh-table tbody tr{transition:none}.bh-crud3292 .bh-state-spinner,.bh-crud3292 .bh-state-skeleton span{animation:none}}
+@media (forced-colors:active){.bh-crud3292 .bh-table thead th,.bh-crud3292 .bh-badge,.bh-crud3292 .bh-state-icon{background:Canvas;color:CanvasText;box-shadow:none}.bh-crud3292 .bh-table tbody tr:hover,.bh-crud3292 .bh-table tbody tr:focus-within{background:Canvas;box-shadow:none}}
+@media print{.bh-crud3292 .bh-table-wrap{max-height:none;overflow:visible;border:none;border-radius:0;box-shadow:none}.bh-crud3292 .bh-table thead th{background:#fff;color:#000;border-bottom:1px solid #000;box-shadow:none}.bh-crud3292 .bh-table tbody tr:nth-child(even),.bh-crud3292 .bh-table tbody tr:hover{background:#fff;box-shadow:none}.bh-crud3292 .bh-badge{background:#fff;box-shadow:none}}
 `;
 const badgeOnCls = 'bh-badge bh-badge-on';
 const badgeOffCls = 'bh-badge bh-badge-off';
@@ -2974,16 +3008,16 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 </th>
               ) : null}
               {columns.map((c) => (
-                <th scope="col" key={c.key} className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide">{c.label}</th>
+                <th scope="col" key={c.key} className={`whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide${c.numeric || formatViDecimalCell(0, c.key) !== null ? ' bh-num' : ''}`}>{c.label}</th>
               ))}
               {hasRowButtons ? <th scope="col" className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide">Thao tác</th> : null}
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td className="px-4 py-10 text-center text-sm text-slate-500" colSpan={columns.length + (hasMultiSelect ? 1 : 0) + (hasRowButtons ? 1 : 0)}><span role="status">Đang tải dữ liệu thật…</span></td></tr>
+              <tr><td className="bh-table-state px-4 py-10 text-center text-sm text-slate-500" colSpan={columns.length + (hasMultiSelect ? 1 : 0) + (hasRowButtons ? 1 : 0)}><span className="bh-table-state-box"><span aria-hidden="true" className="bh-state-icon"><span className="bh-state-spinner" /></span><span role="status">Đang tải dữ liệu thật…</span><span aria-hidden="true" className="bh-state-skeleton"><span /><span /><span /></span></span></td></tr>
             ) : rows.length === 0 ? (
-              <tr><td className="px-4 py-10 text-center text-sm text-slate-500" colSpan={columns.length + (hasMultiSelect ? 1 : 0) + (hasRowButtons ? 1 : 0)}>{error ? 'Không tải được dữ liệu — chưa xác định được danh mục có rỗng hay không.' : total !== null && total > 0 ? 'Trang này không còn dữ liệu — danh mục vẫn còn bản ghi ở trang trước.' : 'Chưa có dữ liệu.'}</td></tr>
+              <tr><td className="bh-table-state px-4 py-10 text-center text-sm text-slate-500" colSpan={columns.length + (hasMultiSelect ? 1 : 0) + (hasRowButtons ? 1 : 0)}><span className="bh-table-state-box"><span aria-hidden="true" className="bh-state-icon"><svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9.5 5.2 4h13.6L21 9.5V19a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19Z" /><path d="M3 9.5h6l1.2 2h3.6l1.2-2h6" /></svg></span><span>{error ? 'Không tải được dữ liệu — chưa xác định được danh mục có rỗng hay không.' : total !== null && total > 0 ? 'Trang này không còn dữ liệu — danh mục vẫn còn bản ghi ở trang trước.' : 'Chưa có dữ liệu.'}</span></span></td></tr>
             ) : (
               rows.map((row, i) => (
                 <tr key={`${identityText(row[idField]) || 'row'}-${i}`} className="border-t border-slate-100 align-top">
@@ -3007,7 +3041,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     </td>
                   ) : null}
                   {columns.map((c) => (
-                    <td key={c.key} className="max-w-[240px] break-words px-4 py-3 align-top leading-relaxed text-slate-800">
+                    <td key={c.key} className={`max-w-[240px] break-words px-4 py-3 align-top leading-relaxed text-slate-800${c.numeric || formatViDecimalCell(0, c.key) !== null ? ' bh-num' : ''}`}>
                       {auditCellDisplay(c.key, row[c.key]) ??
                         (c.key === 'zt'
                         ? identityText(row[c.key]) === '1' // dot-2053: zt mảng ['1'] không thành Đang dùng
@@ -3292,15 +3326,15 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               </thead>
               <tbody>
                 {qxLoading ? (
-                  <tr><td className="px-4 py-10 text-center text-sm text-slate-500" colSpan={3}><span role="status">Đang tải quyền đã gán…</span></td></tr>
+                  <tr><td className="bh-table-state px-4 py-10 text-center text-sm text-slate-500" colSpan={3}><span className="bh-table-state-box"><span aria-hidden="true" className="bh-state-icon"><span className="bh-state-spinner" /></span><span role="status">Đang tải quyền đã gán…</span><span aria-hidden="true" className="bh-state-skeleton"><span /><span /><span /></span></span></td></tr>
                 ) : qxRows.length === 0 ? (
                   <tr>
-                    <td className="px-4 py-10 text-center text-sm text-slate-500" colSpan={3}>
-                      {qxError
+                    <td className="bh-table-state px-4 py-10 text-center text-sm text-slate-500" colSpan={3}>
+                      <span className="bh-table-state-box"><span aria-hidden="true" className="bh-state-icon"><svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9.5 5.2 4h13.6L21 9.5V19a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19Z" /><path d="M3 9.5h6l1.2 2h3.6l1.2-2h6" /></svg></span><span>{qxError
                         ? 'Chưa tải được quyền đã gán.'
                         : qxSearch
                           ? `Không có quyền nào khớp “${qxSearch}”.`
-                          : 'Nhân viên này chưa được gán quyền ủy quyền thuốc.'}
+                          : 'Nhân viên này chưa được gán quyền ủy quyền thuốc.'}</span></span>
                     </td>
                   </tr>
                 ) : (
