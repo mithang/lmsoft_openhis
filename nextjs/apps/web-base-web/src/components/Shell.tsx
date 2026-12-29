@@ -5,6 +5,9 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LogoutButton } from './LogoutButton';
 
+// dot-3349: link "Về trang chủ SSO" = Login/ReturnSSOHome gốc (thẻ <a>
+// thường, không next/link để prefetch không GET hủy phiên cổng này).
+
 /**
  * Shell portal Base Web — pattern admin console / quản trị hệ thống của SaaS
  * healthcare chuẩn (quản trị người dùng, tổ chức, vai trò, tham số hệ thống):
@@ -126,7 +129,13 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
           <p className="text-sm text-slate-600">
             Đã đăng nhập: <strong>{userCode}</strong>
           </p>
-          <div className="mt-2">
+          <div className="mt-2 flex flex-wrap gap-2">
+            <a
+              href="/api/auth/return-sso-home"
+              className="inline-flex min-h-[44px] items-center rounded-md border border-teal-700 px-3 py-2 text-sm font-medium text-teal-800 hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+            >
+              Về trang chủ SSO
+            </a>
             <LogoutButton />
           </div>
         </div>
@@ -136,7 +145,15 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
           <p className="text-sm text-slate-600">
             Đã đăng nhập: <strong>{userCode}</strong>
           </p>
-          <LogoutButton />
+          <div className="flex flex-wrap gap-2">
+            <a
+              href="/api/auth/return-sso-home"
+              className="inline-flex min-h-[44px] items-center rounded-md border border-teal-700 px-3 py-2 text-sm font-medium text-teal-800 hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+            >
+              Về trang chủ SSO
+            </a>
+            <LogoutButton />
+          </div>
         </div>
         {children}
       </main>

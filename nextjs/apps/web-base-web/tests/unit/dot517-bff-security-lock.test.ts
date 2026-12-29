@@ -119,24 +119,27 @@ describe('dot517 khóa tĩnh mọi BFF route web-base-web', () => {
     }))
     .sort((a, b) => a.rel.localeCompare(b.rel));
 
-  it('đúng 33 route; miễn guard session chỉ login/logout/sso-adopt/health', () => {
-    expect(routes).toHaveLength(33);
+  it('đúng 34 route; miễn guard session chỉ login/logout/sso-adopt/return-sso-home/health', () => {
+    expect(routes).toHaveLength(34);
     // sso-adopt có đọc getSession (đã có phiên thì redirect) nhưng không phải
     // guard 401; health (dot-1272) unauth hằng số, không đọc session/DB/env
-    // (khóa riêng bên dưới) — cả hai miễn theo path tường minh, 29 route còn
+    // (khóa riêng bên dưới); return-sso-home (dot-3349) như logout: hủy
+    // phiên cổng này + redirect SSO, chưa đăng nhập vẫn 302 như gốc
+    // ReturnSSOHome — miễn theo path tường minh, 29 route còn
     // lại bắt buộc guard. Thêm exempt mới phải sửa test này có chủ đích.
     const exempt = [
       'auth/login/route.ts',
       'auth/logout/route.ts',
       'auth/sso-adopt/route.ts',
+      'auth/return-sso-home/route.ts',
       'health/route.ts',
     ];
-    expect(exempt).toHaveLength(4);
+    expect(exempt).toHaveLength(5);
     for (const rel of exempt) {
       expect(routes.some((r) => r.rel === rel), rel).toBe(true);
     }
     const guarded = routes.filter((r) => !exempt.includes(r.rel));
-    // 29 guarded + 4 exempt = 33; health không làm nới guard route nào khác.
+    // 29 guarded + 5 exempt = 34; health không làm nới guard route nào khác.
     expect(guarded).toHaveLength(29);
     expect(guarded.length + exempt.length).toBe(routes.length);
     for (const route of guarded) {
@@ -155,6 +158,7 @@ describe('dot517 khóa tĩnh mọi BFF route web-base-web', () => {
         route.rel.startsWith('auth/login') ||
         route.rel.startsWith('auth/logout') ||
         route.rel.startsWith('auth/sso-adopt') ||
+        route.rel.startsWith('auth/return-sso-home') ||
         route.rel === 'health/route.ts'
       ) {
         continue;
