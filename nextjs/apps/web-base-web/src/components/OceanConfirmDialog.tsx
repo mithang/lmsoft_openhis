@@ -5,7 +5,7 @@ import { trapFocusIndex } from '@/lib/form-a11y';
 
 /**
  * dot-3359 (slice 5/6 web-base-web vòng 3): hộp thoại xác nhận dùng
- * chung thay window.confirm trong phạm vi form — giao diện ocean
+ * chung thay hộp thoại xác nhận của trình duyệt — giao diện ocean
  * (token --his-ocean-*), tiếng Việt có dấu, role="alertdialog" +
  * aria-modal + aria-labelledby/describedby cho trình đọc màn hình,
  * nút cao tối thiểu 44px, Esc/bấm nền = hủy, Tab giữ trong hộp

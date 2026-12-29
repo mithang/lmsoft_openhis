@@ -71,7 +71,7 @@ export function AppOrgAuthClient() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // dot-3359: xác nhận bằng hộp thoại ocean thay window.confirm;
+  // dot-3359: xác nhận bằng hộp thoại ocean thay hộp thoại trình duyệt;
   // đổi ứng dụng khi đang có thay đổi chưa lưu cũng phải xác nhận
   // (trước đây mất lựa chọn đã tích lặng lẽ), lỗi "chưa chọn cơ
   // sở" gắn vào nhóm danh sách + focus ô tích đầu tiên.

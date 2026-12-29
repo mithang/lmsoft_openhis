@@ -556,6 +556,17 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   // dot-3359: hủy form đã sửa xác nhận bằng hộp thoại ocean.
   const [confirmDiscardForm, setConfirmDiscardForm] = useState(false);
+  // dot-3365: hành động dòng/toolbar có confirm + xóa bản ghi cũng
+  // xác nhận bằng OceanConfirmDialog (aria/focus trap/Esc, nút
+  // 44px) thay hộp thoại trình duyệt; hủy = không POST như cũ.
+  // pendingConfirmRef khóa đồng bộ: hộp thoại đang mở thì không
+  // mở hộp thoại thứ hai/ghi đè thao tác đang chờ xác nhận.
+  const [pendingConfirm, setPendingConfirm] = useState<
+    | { kind: 'action'; action: BaseRowAction; row?: Row }
+    | { kind: 'delete'; row: Row }
+    | null
+  >(null);
+  const pendingConfirmRef = useRef(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const formIdPrefix = useId().replace(/[^A-Za-z0-9_-]+/g, '');
   const [keyword, setKeyword] = useState('');
@@ -1270,11 +1281,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
   }
 
-  async function runAction(a: BaseRowAction, row?: Row) {
+  async function runAction(a: BaseRowAction, row?: Row, confirmed = false) {
     // dot-1945: đang có action/delete POST chờ thì bỏ qua
     // (không hiện confirm/prompt lần hai, không POST trùng).
     if (actionBusyRef.current) return;
     if (savingRef.current || checkSavingRef.current) return;
+    if (!confirmed && pendingConfirmRef.current) return;
     const payload: Record<string, unknown> = {};
     for (const [param, src] of Object.entries(a.params ?? {})) {
       payload[param] = src.startsWith('=') ? src.slice(1) : row ? rowIdentity(row[src]) : '';
@@ -1292,7 +1304,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       setError('Bản ghi thiếu mã để thực hiện thao tác. Vui lòng tải lại danh sách rồi thử lại.');
       return;
     }
-    if (a.confirm && !window.confirm(a.confirm)) return;
+    if (a.confirm && !confirmed) {
+      pendingConfirmRef.current = true;
+      setPendingConfirm({ kind: 'action', action: a, row });
+      return;
+    }
     if (a.checkSelector) {
       const params = checkSelectorParams(payload); // dot-2064
       if (Object.values(params).some((v) => !v || v === '—')) {
@@ -1328,8 +1344,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
     setNotice('');
     setError('');
-    // Khóa đồng bộ trước await (confirm/prompt ở trên là
-    // đồng bộ nên double-click không lọt qua khe này).
+    // Khóa đồng bộ trước await (xác nhận qua hộp thoại ocean đã
+    // xong trước khi tới đây, prompt ở trên đồng bộ nên
+    // double-click không lọt qua khe này).
     actionBusyRef.current = true;
     setActionBusy(true);
     try {
@@ -1345,9 +1362,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
   }
 
-  async function deleteRow(row: Row) {
+  async function deleteRow(row: Row, confirmed = false) {
     if (!config.deleteAction || actionBusyRef.current) return;
     if (savingRef.current || checkSavingRef.current) return;
+    if (!confirmed && pendingConfirmRef.current) return;
     const id = rowIdentity(row[idField]) || rowIdentity(row.Id) || rowIdentity(row.id);
     // dot-2054: id thiếu/rác không confirm/POST xóa keyValue rỗng.
     if (!id) {
@@ -1355,7 +1373,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       setError('Không xác định được bản ghi để xóa. Vui lòng tải lại danh sách rồi thử lại.');
       return;
     }
-    if (!window.confirm('Xóa bản ghi này? Thao tác này ghi thật vào hệ thống.')) return;
+    if (!confirmed) {
+      pendingConfirmRef.current = true;
+      setPendingConfirm({ kind: 'delete', row });
+      return;
+    }
     setNotice('');
     setError('');
     actionBusyRef.current = true;
@@ -1964,6 +1986,40 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           />
         </div>
       ) : null}
+      <OceanConfirmDialog
+        request={
+          pendingConfirm?.kind === 'delete'
+            ? {
+                title: 'Xác nhận xóa bản ghi',
+                message: 'Xóa bản ghi này? Thao tác này ghi thật vào hệ thống.',
+                confirmLabel: 'Xóa bản ghi',
+                cancelLabel: 'Hủy bỏ',
+                danger: true,
+              }
+            : pendingConfirm?.kind === 'action'
+              ? {
+                  title: pendingConfirm.action.label,
+                  message: pendingConfirm.action.confirm ?? '',
+                  confirmLabel: pendingConfirm.action.label,
+                  cancelLabel: 'Hủy bỏ',
+                }
+              : null
+        }
+        onCancel={() => {
+          pendingConfirmRef.current = false;
+          setPendingConfirm(null);
+        }}
+        onConfirm={() => {
+          const pending = pendingConfirm;
+          pendingConfirmRef.current = false;
+          setPendingConfirm(null);
+          if (pending?.kind === 'delete') {
+            void deleteRow(pending.row, true);
+          } else if (pending?.kind === 'action') {
+            void runAction(pending.action, pending.row, true);
+          }
+        }}
+      />
     </section>
   );
 }
