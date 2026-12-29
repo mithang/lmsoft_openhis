@@ -73,3 +73,458 @@ body {
     overflow-wrap: anywhere;
   }
 }
+
+/* dot-3344 (slice 2/6 web-base-web, OCEAN, senior tự approve): palette
+   xanh biển + trắng nghiêm túc, cùng token web-base-hosp (dot-3335) để
+   hai portal quản trị nền tảng đồng nhất thị giác — xanh biển đậm
+   #073b5c/#0a4d73 (sidebar/hero/đầu bảng), xanh biển chính #0a5c8c,
+   accent sáng #1283c3 (chỉ viền/trang trí/chữ lớn: trắng trên accent
+   4,15:1 chưa đạt AA chữ thường), nền trắng/#f4f9fc, viền #d7e6ef,
+   chữ #102a3c, chữ phụ #476274. Tương phản AA đã đo: trắng/#073b5c
+   11,74:1, trắng/#0a4d73 9,04:1, trắng/#0a5c8c 7,19:1,
+   #102a3c/#f4f9fc 13,96:1, #476274/trắng 6,43:1, #0a5c8c/trắng
+   7,19:1. Bỏ teal làm màu chủ đạo; xanh lá/vàng/đỏ chỉ còn ở token
+   trạng thái success/warning/danger. Lớp này chỉ bổ sung token +
+   utility his-* và nhuộm lại utility legacy teal/slate bằng selector
+   hẹp sau @tailwind utilities (thắng utility cùng specificity nhờ
+   thứ tự nguồn), không sửa component/Shell; guard in ấn phía trên giữ
+   nguyên, khối @media print cuối file trả nền trắng khi in. */
+:root {
+  --his-ocean-deep: #073b5c;
+  --his-ocean-header: #0a4d73;
+  --his-ocean-primary: #0a5c8c;
+  --his-ocean-accent: #1283c3;
+  --his-ocean-accent-soft: #7fc3e6;
+  --his-ocean-bg: #f4f9fc;
+  --his-ocean-tint: #edf5fa;
+  --his-ocean-tint-strong: #dceef7;
+  --his-ocean-border: #d7e6ef;
+  --his-ocean-text: #102a3c;
+  --his-ocean-text-muted: #476274;
+  /* Alias legacy: tên token cũ trỏ về ocean để slice khác chưa đổi
+     tên không vỡ; slice mới dùng --his-ocean-* ở trên. */
+  --his-teal-50: #f4f9fc;
+  --his-teal-100: #dceef7;
+  --his-teal-600: #1283c3;
+  --his-teal-700: #0a5c8c;
+  --his-teal-800: #0a4d73;
+  --his-teal-900: #073b5c;
+  --his-navy-700: #0a4d73;
+  --his-navy-800: #073b5c;
+  --his-navy-900: #073b5c;
+  --his-accent: #1283c3;
+  --his-accent-strong: #0a5c8c;
+  /* Bề mặt / chữ / viền. */
+  --his-surface: #ffffff;
+  --his-surface-muted: #f4f9fc;
+  --his-surface-tint: #edf5fa;
+  --his-border: #d7e6ef;
+  --his-border-strong: #a9c6d8;
+  --his-text: #102a3c;
+  --his-text-muted: #476274;
+  --his-sidebar-text: #eaf4fa;
+  --his-sidebar-muted: #c2dcec;
+  --his-sidebar-group: #9ccfe8;
+  /* Trạng thái: luôn kèm chữ/icon, không dùng màu đơn độc. */
+  --his-success: #047857;
+  --his-success-bg: #ecfdf5;
+  --his-warning: #92400e;
+  --his-warning-bg: #fffbeb;
+  --his-danger: #b91c1c;
+  --his-danger-bg: #fef2f2;
+  --his-info: #0a5c8c;
+  --his-info-bg: #edf5fa;
+  /* Gradient dùng chung. */
+  --his-gradient-primary: linear-gradient(135deg, #0a5c8c, #0a4d73);
+  --his-gradient-primary-hover: linear-gradient(135deg, #0a4d73, #073b5c);
+  --his-gradient-sidebar: linear-gradient(180deg, #073b5c, #0a4d73);
+  --his-gradient-thead: linear-gradient(180deg, #0a4d73, #073b5c);
+  --his-gradient-page: linear-gradient(180deg, #ffffff, #f4f9fc);
+  /* Bóng / bo góc / khoảng cách. */
+  --his-shadow-sm: 0 1px 2px rgb(7 59 92 / 0.06), 0 1px 3px rgb(7 59 92 / 0.08);
+  --his-shadow-md: 0 4px 14px rgb(7 59 92 / 0.1), 0 2px 4px rgb(7 59 92 / 0.06);
+  --his-shadow-lg: 0 14px 34px rgb(7 59 92 / 0.16), 0 4px 10px rgb(7 59 92 / 0.08);
+  --his-radius-sm: 8px;
+  --his-radius-md: 12px;
+  --his-radius-lg: 16px;
+  --his-radius-pill: 999px;
+  --his-space-1: 0.25rem;
+  --his-space-2: 0.5rem;
+  --his-space-3: 0.75rem;
+  --his-space-4: 1rem;
+  --his-space-5: 1.25rem;
+  --his-space-6: 1.5rem;
+  /* Focus + thanh cuộn. */
+  --his-focus: #0a5c8c;
+  --his-focus-ring: 0 0 0 3px rgb(10 92 140 / 0.2);
+  --his-scrollbar-thumb: #a9c6d8;
+  --his-scrollbar-thumb-hover: #0a5c8c;
+  --his-scrollbar-track: transparent;
+}
+
+/* Nền trang trắng → #f4f9fc, chữ ocean; Shell bọc bg-slate-50 nên
+   gradient đặt thêm trên main mới thấy trong portal. Chỉ background/
+   color, không đổi kích thước nên không tràn ngang. */
+body {
+  background-color: var(--his-ocean-bg);
+  background-image: var(--his-gradient-page);
+  background-attachment: fixed;
+  color: var(--his-ocean-text);
+}
+main {
+  background-image: linear-gradient(180deg, #ffffff, #f4f9fc);
+}
+
+/* Focus bàn phím luôn nhìn thấy (WCAG 2.4.7), vòng xanh biển chính. */
+:focus-visible {
+  outline: 2px solid var(--his-focus);
+  outline-offset: 2px;
+}
+
+/* Thanh cuộn mảnh theo token; sidebar thumb sáng trên nền đậm. */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--his-scrollbar-thumb) var(--his-scrollbar-track);
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--his-scrollbar-track);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--his-scrollbar-thumb);
+  border-radius: var(--his-radius-pill);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--his-scrollbar-thumb-hover);
+  background-clip: padding-box;
+}
+aside::-webkit-scrollbar-thumb {
+  background: rgb(234 244 250 / 0.35);
+  background-clip: padding-box;
+}
+
+/* Sidebar Shell: xanh biển đậm gradient, chữ sáng AA (#eaf4fa/#073b5c
+   10,52:1; #c2dcec 8,24:1; #9ccfe8 6,99:1). Selector nhắm đúng utility
+   chữ tối đang dùng trong Shell thay vì `aside p/a` trần để hộp cảnh
+   báo nền sáng (nếu có) không bị nhuộm chữ sáng trên nền sáng. */
+/* aside.bg-white: Shell gắn bg-white/border-slate-200 lên aside,
+   selector trần `aside` (0,0,1) thua utility (0,1,0) nên phải kèm
+   class để gradient thắng mà không sửa Shell. */
+aside.bg-white {
+  background: var(--his-gradient-sidebar);
+  color: var(--his-sidebar-text);
+  border-color: rgb(234 244 250 / 0.14);
+  box-shadow: var(--his-shadow-md);
+}
+aside .text-teal-800 {
+  color: var(--his-sidebar-group);
+}
+aside .text-teal-900 {
+  color: var(--his-teal-100);
+}
+aside .text-slate-500 {
+  color: var(--his-sidebar-group);
+}
+aside .text-slate-600 {
+  color: var(--his-sidebar-muted);
+}
+aside .text-slate-800 {
+  color: var(--his-sidebar-text);
+}
+/* Kèm class hover:bg-slate-100 của Shell: `aside nav a:hover`
+   (0,1,3) thua utility hover (0,2,0) ở cột class. */
+aside nav a.hover\:bg-slate-100:hover {
+  background-color: rgb(234 244 250 / 0.1);
+  color: #ffffff;
+}
+aside nav a.bg-teal-700 {
+  box-shadow: inset 4px 0 0 #9ccfe8, var(--his-shadow-sm);
+}
+/* Focus trong sidebar: vòng sáng phụ để đủ rõ trên nền xanh biển đậm. */
+aside :focus-visible {
+  outline: 2px solid var(--his-focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgb(156 207 232 / 0.55);
+}
+
+/* Nhuộm utility legacy teal → ocean (component chưa đổi class).
+   bg-teal-700 là nút chính/nav active/skip-link: gradient xanh biển,
+   chữ trắng sẵn có trên #0a5c8c đạt 7,19:1; hover bg-teal-800 đậm dần
+   về #073b5c. text-teal-700/800/900 → primary/header/deep (AA trên
+   trắng và #f4f9fc); nền/viền teal nhạt → tint/border ocean. */
+.bg-teal-50 {
+  background-color: var(--his-ocean-tint);
+}
+.bg-teal-700 {
+  background: var(--his-gradient-primary);
+}
+.bg-teal-800 {
+  background-color: var(--his-ocean-header);
+}
+.hover\:bg-teal-800:hover {
+  background: var(--his-gradient-primary-hover);
+}
+.focus\:bg-teal-700:focus {
+  background: var(--his-gradient-primary);
+}
+.text-teal-700 {
+  color: var(--his-ocean-primary);
+}
+.text-teal-800 {
+  color: var(--his-ocean-header);
+}
+.text-teal-900 {
+  color: var(--his-ocean-deep);
+}
+.hover\:text-teal-900:hover {
+  color: var(--his-ocean-deep);
+}
+.border-teal-200 {
+  border-color: var(--his-ocean-border);
+}
+.border-teal-700 {
+  border-color: var(--his-ocean-primary);
+}
+.focus\:border-teal-700:focus {
+  border-color: var(--his-ocean-primary);
+}
+.focus\:ring-teal-600:focus {
+  --tw-ring-color: rgb(18 131 195 / 0.45);
+}
+
+/* Nhuộm bề mặt/chữ/viền slate → ocean tương đương độ sáng: nền trang
+   và thẻ phụ #f4f9fc, hover tint đậm, viền #d7e6ef/#a9c6d8, chữ chính
+   #102a3c, chữ phụ #476274 (6,43:1 trên trắng, hơn slate-500 cũ).
+   slate-700/800 giữ nguyên trung tính nghiêm túc. */
+.bg-slate-50 {
+  background-color: var(--his-ocean-bg);
+}
+.bg-slate-100 {
+  background-color: var(--his-ocean-tint-strong);
+}
+.hover\:bg-slate-100:hover {
+  background-color: var(--his-ocean-tint);
+}
+.border-slate-200 {
+  border-color: var(--his-ocean-border);
+}
+.border-slate-300 {
+  border-color: var(--his-border-strong);
+}
+.text-slate-500,
+.text-slate-600 {
+  color: var(--his-ocean-text-muted);
+}
+.text-slate-900 {
+  color: var(--his-ocean-text);
+}
+
+/* Thẻ nội dung trắng trong main: viền tint + bóng mềm ocean. Chỉ
+   border-color/shadow, không đổi padding/layout. */
+main .bg-white.rounded-md,
+main .bg-white.rounded-lg,
+main .bg-white.rounded-xl,
+main .bg-white.rounded-2xl {
+  border-color: var(--his-border);
+  box-shadow: var(--his-shadow-sm);
+}
+
+/* Đầu bảng xanh biển đậm, chữ trắng AA (gradient dọc liền mạch giữa
+   các ô th). Loại trừ thead cảnh báo bg-amber-100 chủ đích. */
+thead:not(.bg-amber-100) th {
+  background: var(--his-gradient-thead);
+  color: #ffffff;
+  border-bottom: 2px solid var(--his-ocean-header);
+}
+thead:not(.bg-amber-100) th :where(a, button):not([class*='bg-']) {
+  color: #ffffff;
+}
+
+/* Ô nhập toàn portal: vòng focus ocean; không đặt border/background ở
+   trạng thái thường để không đè aria-invalid/disabled. */
+body input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='range']):not([type='color']):focus,
+body select:focus,
+body textarea:focus {
+  box-shadow: var(--his-focus-ring);
+}
+
+/* Utility design-system his-* cho trang dùng dần, cùng tên web-base-hosp.
+   Bọc :where(...) để specificity = 0 (utility Tailwind tại chỗ vẫn
+   thắng khi chủ đích khác) và để ngoài @layer components — Tailwind
+   purge class trong layer chưa được dùng trong content, design-system
+   phải luôn có mặt trong CSS. */
+:where(.his-btn, .his-btn-primary) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--his-space-2);
+  min-height: 44px;
+  padding: var(--his-space-2) var(--his-space-4);
+  border: 1px solid var(--his-border-strong);
+  border-radius: var(--his-radius-md);
+  background: var(--his-surface);
+  color: var(--his-ocean-deep);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  cursor: pointer;
+  box-shadow: var(--his-shadow-sm);
+  transition: background-color 120ms ease-in-out, box-shadow 120ms ease-in-out,
+    border-color 120ms ease-in-out;
+}
+:where(.his-btn:hover, .his-btn-primary:hover) {
+  background: var(--his-surface-tint);
+  border-color: var(--his-ocean-accent);
+  box-shadow: var(--his-shadow-md);
+}
+:where(.his-btn:disabled, .his-btn-primary:disabled) {
+  cursor: not-allowed;
+  opacity: 0.55;
+  box-shadow: none;
+}
+:where(.his-btn-primary) {
+  border-color: transparent;
+  background: var(--his-gradient-primary);
+  color: #ffffff;
+}
+:where(.his-btn-primary:hover) {
+  background: var(--his-gradient-primary-hover);
+  border-color: transparent;
+}
+:where(.his-input) {
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  padding: var(--his-space-2) var(--his-space-3);
+  border: 1px solid var(--his-border-strong);
+  border-radius: var(--his-radius-md);
+  background: var(--his-surface);
+  color: var(--his-text);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  transition: box-shadow 120ms ease-in-out, border-color 120ms ease-in-out;
+}
+:where(.his-input:focus) {
+  border-color: var(--his-ocean-primary);
+  box-shadow: var(--his-focus-ring);
+}
+:where(.his-badge) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--his-space-1);
+  min-height: 24px;
+  padding: 0.125rem var(--his-space-2);
+  border: 1px solid var(--his-border);
+  border-radius: var(--his-radius-pill);
+  background: var(--his-ocean-tint-strong);
+  color: var(--his-ocean-header);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1rem;
+  white-space: nowrap;
+}
+:where(.his-card, .his-surface) {
+  border: 1px solid var(--his-border);
+  border-radius: var(--his-radius-lg);
+  background: var(--his-surface);
+  color: var(--his-text);
+  padding: var(--his-space-4);
+  box-shadow: var(--his-shadow-sm);
+}
+:where(.his-table-wrap) {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--his-border);
+  border-radius: var(--his-radius-lg);
+  background: var(--his-surface);
+  box-shadow: var(--his-shadow-sm);
+}
+:where(.his-page-title) {
+  color: var(--his-ocean-deep);
+  font-size: clamp(1.375rem, 1rem + 2vw, 1.75rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+:where(.his-toolbar) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--his-space-3);
+  padding: var(--his-space-3) var(--his-space-4);
+  border: 1px solid var(--his-border);
+  border-radius: var(--his-radius-lg);
+  background: var(--his-surface);
+  box-shadow: var(--his-shadow-sm);
+}
+:where(.his-alert) {
+  padding: var(--his-space-3) var(--his-space-4);
+  border: 1px solid var(--his-border-strong);
+  border-left: 4px solid var(--his-ocean-primary);
+  border-radius: var(--his-radius-md);
+  background: var(--his-ocean-bg);
+  color: var(--his-ocean-deep);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* Mobile: thẻ/bảng co trong khung, tiêu đề xuống dòng. */
+@media (max-width: 639px) {
+  .his-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .his-card,
+  .his-surface,
+  .his-table-wrap {
+    border-radius: var(--his-radius-md);
+  }
+  .his-badge {
+    white-space: normal;
+  }
+}
+
+/* Forced-colors (Windows High Contrast): gradient/bóng bị hệ thống bỏ,
+   trả màu hệ thống để sidebar/đầu bảng/nút chính vẫn phân biệt được,
+   focus dùng Highlight. */
+@media (forced-colors: active) {
+  aside.bg-white,
+  thead:not(.bg-amber-100) th,
+  .his-btn-primary,
+  .bg-teal-700 {
+    background: ButtonFace;
+    color: ButtonText;
+  }
+  html body :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+/* In ấn: lớp ocean không nhuộm giấy — nền trắng, đầu bảng chữ đen,
+   sidebar/nút/form đã ẩn ở khối print phía trên. */
+@media print {
+  body,
+  main {
+    background: #fff;
+  }
+  thead:not(.bg-amber-100) th {
+    background: none;
+    color: #000;
+    border-bottom: 1px solid #000;
+  }
+  main .bg-white.rounded-md,
+  main .bg-white.rounded-lg,
+  main .bg-white.rounded-xl,
+  main .bg-white.rounded-2xl {
+    box-shadow: none;
+  }
+}
