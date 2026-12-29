@@ -39,7 +39,7 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
         if (!r.ok || body?.ok !== true) {
           throw new Error(errorText(body?.error, `Không tải được dữ liệu (HTTP ${r.status})`));
         }
-        if (!Array.isArray(body.data)) throw new Error('máy chủ trả dữ liệu không phải danh sách.');
+        if (!Array.isArray(body.data)) throw new Error('Máy chủ trả dữ liệu không phải danh sách.');
         // dot-2054: dòng không phải object bỏ (render crash).
         if (!cancelled)
           setRows(
