@@ -86,7 +86,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
   const sp = await searchParams;
   // dot-2510: q lặp la mang -> (sp.q).trim crash 500 trước đây;
-  // q không phải chuỗi don thi bo lọc (không doan phần tu nào),
+  // q không phải chuỗi don thì bo lọc (không doan phần tu nào),
   // page mang/rác intParamOf da về fallback.
   const q = (typeof sp.q === 'string' ? sp.q : '').trim();
   const page = Math.max(1, intParamOf(typeof sp.page === 'string' ? sp.page : undefined, 1) || 1);
@@ -113,7 +113,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
   // dot-2510: page vượt tổng trang trước đây slice rỗng + hiện
   // "Trang 999/1" va emptyTitle gia du du liệu that co; kep về
-  // trang cuối that (link trước/sau + nhan trang theo effectivePage).
+  // trang cuối that (link trước/sau + nhãn trang theo effectivePage).
   const effectivePage = Math.min(page, totalPages);
   const pageRows = filtered
     ? filtered.slice((effectivePage - 1) * rowsPerPage, effectivePage * rowsPerPage)
@@ -214,7 +214,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       {/* dot-2458 (review54 A077 Default): Menu nhanh 5 the gốc
-          Default.cshtml (nhan + màu nền nguyên van) trước đây thiếu
+          Default.cshtml (nhận + màu nền nguyên van) trước đây thiếu
           hẳn o trang chu Next. Đích gốc la trang ghi no/hoan phi
           (OutpatientAccounting/OutpatientRefund/BookkeepInHos/
           InpatientRefund) chưa có trang tương ung trong cổng Base
@@ -256,7 +256,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
       {/* dot-2920 (review163 slice1 X-21): 25 link inline cao ~20px
           r162 (17 nhóm + 7 inline + phân trang) -> min-h-[44px]
-          flex/inline-flex items-center, giữ href/nhan/gach chan;
+          flex/inline-flex items-center, giữ href/nhãn/gach chan;
           khoa tests/unit/dot2920-...-home-44px.test.ts. */}
       <section aria-label="Luồng quản trị" className="his-surface mt-6">
         <h2 className="text-lg font-bold tracking-tight text-slate-900">Luồng quản trị bệnh viện</h2>

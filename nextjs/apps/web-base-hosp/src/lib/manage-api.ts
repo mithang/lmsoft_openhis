@@ -452,7 +452,7 @@ export function findChargeItemByCode(
 
 /** Nhãn ngoại/nội trú từ mzzybz: 0 chung / 1 ngoại trú / 2 nội trú; khác → mã gốc. */
 export function mzzybzLabel(code: string | null | undefined): string {
-  // dot-1962: ma đệm trắng rot nhan / ma trang thanh 'Ma    '.
+  // dot-1962: ma đệm trắng rot nhãn / ma trang thanh 'Ma    '.
   const c = (code ?? '').trim();
   if (c === '0') return 'Chung (ngoại + nội trú)';
   if (c === '1') return 'Ngoại trú';

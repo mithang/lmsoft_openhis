@@ -302,7 +302,7 @@ describe('dot3192 diacritics lớp mới sua/phan/han/bang/mot/cau/tim/nap/khoi/
     expect(commentCorpus).toContain('gửi bằng token');
     expect(commentCorpus).not.toContain('bằng quan hệ');
     expect(commentCorpus).toContain('câu ghi cung');
-    expect(commentCorpus).toContain('yeu cầu moi nhất');
+    expect(commentCorpus).toContain('yeu cầu mới nhất');
     expect(commentCorpus).toContain('cấu hình');
     expect(commentCorpus).toContain('cấu truc');
     expect(commentCorpus).not.toContain('câu hình');

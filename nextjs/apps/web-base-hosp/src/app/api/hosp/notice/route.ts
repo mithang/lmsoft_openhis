@@ -88,7 +88,7 @@ export async function POST(req: NextRequest) {
   const mustChange = mustChangeForbidden(req, resolution);
   if (mustChange) return mustChange;
   const operator = resolution.operator;
-  // dot-2686: chi nhan application/json (form luôn gửi) —
+  // dot-2686: chi nhận application/json (form luôn gửi) —
   // body JSON kèm content-type text/plain la simple request
   // cross-site không preflight, không phải đường chính thức.
   const contentType = (req.headers.get('content-type') ?? '')
@@ -210,7 +210,7 @@ export async function POST(req: NextRequest) {
     return applySessionCookie(req, resolution, noStoreJson({
       ok: true,
       // dot-2821: echo người gửi canonical de client đối chiếu
-      // tài khoản đang hiển thị — đổi tài khoản o tab khác thi
+      // tài khoản đang hiển thị — đổi tài khoản o tab khác thì
       // ack không gán cho tài khoản cu trên trang.
       data: { recipientCount: parsed.recipients.length, sender },
     }));

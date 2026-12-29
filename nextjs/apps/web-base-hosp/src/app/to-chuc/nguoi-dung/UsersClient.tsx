@@ -177,8 +177,8 @@ export function UsersClient() {
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
 
   // dot-1941: load không seq - đổi trang/tu khoa/khoa nhanh, phần
-  // hoi cham của yêu cầu cu ghi de kết qua moi (mẫu seqRef cac
-  // component tìm kiểm khác). Chi yeu cầu moi nhất được ghi state.
+  // hoi cham của yêu cầu cu ghi de kết qua mới (mẫu seqRef cac
+  // component tìm kiểm khác). Chi yeu cầu mới nhất được ghi state.
   const seqRef = useRef(0);
   // dot-2712 (X-21): mỗi lần tìm/lọc/sắp xếp/đổi trang load() đều
   // setRows(null) tháo toàn bộ form+lưới nên focus rơi BODY —

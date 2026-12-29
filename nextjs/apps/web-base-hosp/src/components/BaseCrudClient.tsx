@@ -66,7 +66,7 @@ export interface BaseField {
    * /AntibioticType/GetSelectJson gốc); thiếu = tên field cha. */
   optionsDependsOnParam?: string;
   /** dot-1737: gia tri field cha dạng "Id|qxjb" (option
-   * AntibioticType_GetSelectJson gốc id=Id|qxjb) thi param chi lấy
+   * AntibioticType_GetSelectJson gốc id=Id|qxjb) thì param chi lấy
    * phần trước dấu tách (parentId=typeval.split("|")[0] gốc). */
   optionsDependsOnSplit?: string;
   /** dot-1737: field form chi de suy payload phu (tab kháng sinh
@@ -75,8 +75,8 @@ export interface BaseField {
   submitExclude?: boolean;
   /** dot-1749: field so de trong gửi 0 nhu submitForm gốc
    * ChargeCategory/Form (+ ChargeCategoryBase/SysCommonCharge
-   * CategoryForm): postData.sn rỗng/null thi postData.sn = 0.
-   * Không khai = rỗng thi bo khỏi entity nhu cu (Ent merge old
+   * CategoryForm): postData.sn rỗng/null thì postData.sn = 0.
+   * Không khai = rỗng thì bo khỏi entity nhu cu (Ent merge old
    * giữ gia tri cu khi sửa, null khi tao). */
   submitEmptyAsZero?: boolean;
   /** dot-1714: combobox free-text như floating selector gốc
@@ -101,7 +101,7 @@ export interface BaseField {
    * SysMedicineAuthority/Form (getSelectByLx theo rel_lxcode): chi
    * render + validate required + vào payload khi form[field] ===
    * equals; field an không gửi (gốc chi suy rel_value tu div đang
-   * hiện). Không khai = hiện moi lúc nhu cu. */
+   * hiện). Không khai = hiện mọi lúc nhu cu. */
   showWhen?: { field: string; equals: string };
   /** dot-1726: gửi entity[submitAsEntity] thay entity[name] (ypsxCode/
    * sfdlCode/kssCode đều suy thanh rel_value nhu submitForm gốc). */
@@ -144,9 +144,9 @@ export const tableFields = (fields: BaseField[]) =>
 export const formFields = (fields: BaseField[]) => fields.filter((f) => !f.hideInForm);
 
 /** dot-2772 (review140 A401/A499): tap field của panel Chi tiết
- * dung view Details gốc — khai detailsFields thi lấy dung thu tu
+ * dung view Details gốc — khai detailsFields thì lấy dung thu tu
  * khai (gom field hideInForm nhu audit CreatorCode/CreateTime
- * của Module/Details), tên không tồn tai bi bo, password/
+ * của Module/Details), tên không tồn tại bi bo, password/
  * createOnly không bao giờ hiện o Details (User/Details gốc
  * không co mật khau). Không khai = formFields nhu dot-2765.
  * dot-2785 (review142): không khai detailsFields cung loại
@@ -220,7 +220,7 @@ export function inferredColumnKeys(rows: Record<string, unknown>[]): string[] {
   return keys;
 }
 
-/** dot-1726: field điều kiện (showWhen) co hiện trong form hiện tai
+/** dot-1726: field điều kiện (showWhen) co hiện trong form hiện tại
  * không; không khai showWhen = luôn hiện. Gia tri thiếu = ''. */
 export function fieldVisibleInForm(
   field: BaseField,
@@ -235,8 +235,8 @@ export function fieldVisibleInForm(
 /** dot-1749: gia tri gửi entity của 1 field form: rỗng + không khai
  * submitEmptyAsZero = không gửi (include=false, Ent merge old giữ
  * cu); rỗng + submitEmptyAsZero = gửi 0 nhu postData.sn gốc
- * ChargeCategory (xóa sn khi sửa phải về 0, tao moi sn=0 không
- * null); co gia tri thi number ep Number nhu cu, con lai chuỗi. */
+ * ChargeCategory (xóa sn khi sửa phải về 0, tao mới sn=0 không
+ * null); co gia tri thì number ep Number nhu cu, con lai chuỗi. */
 export function fieldSubmitValue(
   field: BaseField,
   v: string,
@@ -313,11 +313,11 @@ export function conditionalPreloadValue(
 
 /** dot-1737: tab kháng sinh form thuoc gốc (SysMedicineAdd /
  * SysCommonMedicineAdd / SysCommonStuffAdd, #antibioticInfo):
- * isKss=1 moi hiện tab, kssType1 required, kssType2 theo parentId=
+ * isKss=1 mới hiện tab, kssType1 required, kssType2 theo parentId=
  * kssType1.split("|")[0], đổi type1/type2 suy qxjb=split("|")[1]
  * (type1 rỗng -> qxjb 0), preload GetKssById{kssId} nạp
  * kssLevel1/2TypeId+qxjb+jlfw/pcfw/DDD/xj/kp/kssjldw, submit
- * SaveKss trước (SubmitKssForm) lấy Id gán kssId, isKss=0 thi
+ * SaveKss trước (SubmitKssForm) lấy Id gán kssId, isKss=0 thì
  * kssId="" nhu postData gốc. */
 export function antibioticQxjbFromType(
   fieldName: string,
@@ -469,9 +469,9 @@ export function liveOptionsFromRows(
     const id = (r as Row)[valueField];
     const text = (r as Row)[labelField];
     // dot-1932: ma đệm trắng nguyên van thanh option trung/trang gia
-    // trong khi submit form da trim moi field không-phải-password va
-    // preload/nhan cột khớp ma da trim; dedupe theo ma da trim, bo ma
-    // hoặc nhan trang, giữ nhan/thu tu đầu, không gộp hoa/thường.
+    // trong khi submit form da trim mỗi field không-phải-password va
+    // preload/nhãn cột khớp ma da trim; dedupe theo ma da trim, bo ma
+    // hoặc nhãn trang, giữ nhãn/thu tu đầu, không gộp hoa/thường.
     // dot-2053: mã/nhãn object/mảng/bool/không hữu hạn bỏ mục,
     // không tạo option '[object Object]'/'true' chọn rồi gửi đi.
     const value = identityText(id);
@@ -479,8 +479,8 @@ export function liveOptionsFromRows(
     if (!value || !label) continue;
     if (seen.has(value)) continue;
     seen.add(value);
-    // dot-1941: nhan tên đệm trắng hiện nguyên van trong dropdown/
-    // nhan cột; trim nhan (chi hiển thị, value/payload không đổi).
+    // dot-1941: nhãn tên đệm trắng hiện nguyên van trong dropdown/
+    // nhãn cột; trim nhãn (chi hiển thị, value/payload không đổi).
     out.push({ value, label });
   }
   return out;
@@ -727,7 +727,7 @@ export function knownSelectCellLabel(
   )
     return undefined;
   // dot-1934: ma đệm trắng hai phía (gia tri dong ' 1 ' / option
-  // ' 1 ') trước đây khớp exact nên rot nhan, hiện ma tho đệm;
+  // ' 1 ') trước đây khớp exact nên rot nhãn, hiện ma tho đệm;
   // submit form von trim field nay nên ma đệm cung một đích.
   // Trim hai phía, ma trang không khớp option trang, không gộp
   // hoa/thường (Target 'OPEN' van la ma la), payload không đổi.
@@ -788,7 +788,7 @@ export function knownFlagCellLabel(
   row?: Record<string, unknown>,
 ): string | undefined {
   // dot-1934: co đệm trắng (' 1 '/' 0 '/' true ') trước đây khớp
-  // exact nên rot nhan; riêng AllowEdit ' 0 ' làm gate sửa
+  // exact nên rot nhãn; riêng AllowEdit ' 0 ' làm gate sửa
   // (allowEditBlocksEdit) không chan du cột la Không, OrganizeId
   // ' * '/trang suy sai thanh Co, zt ' 1 ' làm Locked thanh Vo
   // hiệu. Trim chuỗi hai phía, trang không thanh co, không gộp
@@ -801,14 +801,14 @@ export function knownFlagCellLabel(
         ? false
         : undefined;
   if (name === 'isSynch') {
-    // dot-1364 map SQL gốc, giữ ma kèm nhan: 2 chưa có ma BHYT,
+    // dot-1364 map SQL gốc, giữ ma kèm nhãn: 2 chưa có ma BHYT,
     // 1 da dong bo, 0 chưa dong bo; ma la/rỗng -> fallback formatCellValue.
     const code = identityText(value); // dot-2053: mảng [1]/bool không thành mã đồng bộ
     const label = { '2': 'Chưa có mã BHYT', '1': 'Đã đồng bộ', '0': 'Chưa đồng bộ' }[code];
     return label ? `${code} — ${label}` : undefined;
   }
   // dot-2417 review18: cột UploadYB/RevokeYB lưới Department/Index
-  // gốc formatter 1 Da tai len/Da thu hoi, 0 Chưa tai len/Chưa thu
+  // gốc formatter 1 Da tải len/Da thu hoi, 0 Chưa tải len/Chưa thu
   // hoi (else gốc cung Chưa, FE gia tri la/rỗng fallback — không
   // bia trang thai BHYT khi du liệu thiếu). Chi cột doc hideInForm,
   // không đổi luong ghi Department_UpdateYbUpload.
@@ -907,7 +907,7 @@ export function staffIdentityDerive(
 ): { Birthday: string; Gender: string } | null {
   const id = (zjh ?? '').trim();
   // dot-1994: 17 ký tự đầu phải la so, ký tự cuối so/X (checksum) —
-  // X o vi tri 15-17 (ma tuần tu) không phải so giay to hop lệ, không suy.
+  // X o vi tri 15-17 (ma tuần tu) không phải so giay to hợp lệ, không suy.
   if ((zjlx ?? '').trim() !== '1' || !/^\d{17}[\dXx]$/.test(id)) return null; // dot-1950: zjlx đệm không suy Birthday/Gender
   const csrq = id.slice(6, 14);
   if (!/^\d{8}$/.test(csrq) || !/^\d$/.test(id.charAt(16))) return null;
@@ -927,17 +927,17 @@ export function dutySelectionFromRows(data: unknown): {
   if (!Array.isArray(data)) return { options, selected: [] };
   const seen = new Set<string>();
   // dot-1941 (verify dot-1932 CONDITIONAL điều kiện 2): dedupe giữ
-  // dong đầu làm option nhưng selected phải OR checkstate moi dong
+  // dong đầu làm option nhưng selected phải OR checkstate mỗi dong
   // trung ma da trim - dong đầu chưa chọn + dong trung đệm da chọn
-  // trước đây mất selected, lưu form go vi tri đang gán. Ghi nhan
-  // checked theo id trước khi bo dong trung/nhan trang, selected
+  // trước đây mất selected, lưu form go vi tri đang gán. Ghi nhận
+  // checked theo id trước khi bo dong trung/nhãn trang, selected
   // theo thu tu option, id xuat hiện 1 lan, không gộp hoa/thường.
   const checkedIds = new Set<string>();
   for (const r of data) {
     if (!r || typeof r !== 'object') continue;
     // dot-1932: id đệm/trắng/trung nguyên van thanh checkbox trung
     // hoặc gia; id trang da chọn gửi dutyList=' ' ma PListOrClear
-    // backend coi la xóa hết vi tri. Trim id, bo trang/nhan trang,
+    // backend coi la xóa hết vi tri. Trim id, bo trang/nhãn trang,
     // dedupe giữ dong đầu nhu liveOptions/authority, không gộp
     // hoa/thường (PList backend trim từng phần csv).
     const id = identityText((r as Row).id); // dot-2053
@@ -974,7 +974,7 @@ export interface AuthorityGroup { id: string; text: string; leaves: AuthorityLea
  * Thuoc dac biệt/Nhóm thu phi lon/Kháng sinh), la parentId=rel_lxcode,
  * id=qxId (GUID nội bộ, không hiện), text=qxmc, value=qxCode,
  * checkstate>0 = đang gán cho gh. La parentId không khớp nhóm nào van
- * hiện dưới heading tổng hop (id '' không gửi) thay vi biến mất am tham;
+ * hiện dưới heading tổng hợp (id '' không gửi) thay vi biến mất am tham;
  * bo row thiếu id/text, trung id la lấy ban đầu. */
 export function authorityTreeFromRows(data: unknown): {
   groups: AuthorityGroup[];
@@ -986,18 +986,18 @@ export function authorityTreeFromRows(data: unknown): {
   const leaves: { parentId: string; leaf: AuthorityLeaf }[] = [];
   const seenLeaf = new Set<string>();
   // dot-1941 (verify dot-1932 CONDITIONAL điều kiện 2): nhu duty,
-  // la trung ma da trim giữ dong đầu nhưng checked OR moi dong trung.
+  // la trung ma da trim giữ dong đầu nhưng checked OR mỗi dong trung.
   const checkedIds = new Set<string>();
   for (const r of data) {
     if (!r || typeof r !== 'object') continue;
     const row = r as Row;
     // dot-1932: id/parentId đệm trắng nguyên van làm la rơi khỏi nhóm
     // (parentId '1' không khớp nhóm ' 1 ') thanh "Quyền khác" va csv
-    // thiếu id nhóm, id trang thanh la gia; trim hai phía, bo nhan
+    // thiếu id nhóm, id trang thanh la gia; trim hai phía, bo nhãn
     // trang, dedupe theo id da trim, không gộp hoa/thường.
     const id = identityText(row.id); // dot-2053
     const text = identityText(row.text);
-    // Ghi checked của la trước khi bo nhan trang/trung (OR dot-1941).
+    // Ghi checked của la trước khi bo nhãn trang/trung (OR dot-1941).
     if (id && row.parentId != null && checkedCount(row.checkstate)) checkedIds.add(id);
     if (!id || !text) continue;
     // dot-1941 (verify dot-1932 CONDITIONAL điều kiện 1): nhóm chi
@@ -1038,7 +1038,7 @@ export function authorityTreeFromRows(data: unknown): {
  * String($("#AuthorityList").getCheckedNodes()): quet DOM theo thu tu
  * cây (nhóm rồi la của nhóm), gom ca id nhóm khi co it nhất một la được
  * chọn (checkbox_1/2 của wdtree) trước cac la da chọn của nhóm do.
- * Chi gửi id la tồn tai trong cây da tai (không GUID go tay/gia);
+ * Chi gửi id la tồn tại trong cây da tải (không GUID go tay/gia);
  * rỗng = '' tường minh (backend PListOrClear: xóa hết uy quyền). */
 export function authorityListCsv(groups: AuthorityGroup[], selected: string[]): string {
   // dot-1950: selected/id la đệm không khớp nhau -> csv thiếu la,
@@ -1064,7 +1064,7 @@ export interface AuthorityGridRow { name: string; qxCode: string; qxmc: string }
 /** dot-1520: lưới phải gốc SysMedicineAuthorityRelation Index
  * gridListQx (GetGridQx {gh, organizeId, keyword txt_keyword_Qx},
  * colModel name/qxCode/qxmc, Id hidden) — residual dot-1501. API
- * HOSP.API tra list phang (allowlist kind rows) nhưng van nhan
+ * HOSP.API tra list phang (allowlist kind rows) nhưng van nhận
  * page/rows qua Pagination (mặc định rows=15 nếu không gửi, cap 500)
  * va không tra total, nên gửi tường minh page/rows=20 nhu lưới chính
  * va chi biết "con trang sau" khi trang đầy; organizeId BFF lấy tu
@@ -1227,7 +1227,7 @@ export interface BaseCrudConfig {
    * không nút Lưu), nút "Sửa" riêng (dong + trong panel) chuyển
    * sang sửa. Chi bật o Module/User; không khai = nhu cu. */
   detailsReadonly?: boolean;
-  /** dot-2772: tap field + nhan dung view Details gốc (Module 12
+  /** dot-2772: tap field + nhận dung view Details gốc (Module 12
    * field gom audit không EnName; User Account/zt/px không mất
    * khau). Chi co tac dung khi detailsReadonly. */
   detailsFields?: string[];
@@ -1248,15 +1248,15 @@ export interface BaseCrudConfig {
   toolbarActions?: BaseRowAction[];
   /** Ủy quyền khoa dược cho thuốc (form gốc SysMedicine): checkbox yfbmCode. */
   pharmacyEmpowerment?: boolean;
-  /** dot-1501: gán quyền thuoc theo nhan viên (gốc
+  /** dot-1501: gán quyền thuoc theo nhân viên (gốc
    * SysMedicineAuthorityRelation Index btn_edit -> Form treeview):
-   * nút dong "Gán quyền" tai SysMedicineAuthorityRelation_GetAuthorityList
+   * nút dong "Gán quyền" tải SysMedicineAuthorityRelation_GetAuthorityList
    * {gh} (checkstate>0 = đang gán), lưu
    * SysMedicineAuthorityRelation_UpdateAuthority {gh, AuthorityList csv}
    * nguyên payload gốc. Hiện tên/ma quyền, không prompt GUID raw.
    * dot-1520: kèm nút "Quyền da gán" read-only mở lưới phải gốc
    * SysMedicineAuthorityRelation_GetGridQx {gh, keyword, page, rows}
-   * (cột name/qxCode/qxmc), tai lai sau khi lưu gán quyền nhu
+   * (cột name/qxCode/qxmc), tải lai sau khi lưu gán quyền nhu
    * reloadGrid Qx gốc. */
   medicineAuthorityAssignment?: boolean;
   /** dot-2411: cách dùng liên quan dạng bào chế (gốc
@@ -1281,9 +1281,9 @@ export interface BaseCrudConfig {
   staffSignaturePreview?: boolean;
   /** dot-1737: tab kháng sinh form thuoc gốc: field isKss + subfield
    * showWhen isKss=1 (submitExclude) khai trong fields; preload sửa
-   * co kssId thi nạp SysMedicine_GetKssById, submit isKss=1 thi
+   * co kssId thì nạp SysMedicine_GetKssById, submit isKss=1 thì
    * SysMedicine_SubmitKssForm trước lấy Id gán entity.kssId,
-   * isKss=0 thi entity.kssId="" nhu gốc. Kss org session kể cả form
+   * isKss=0 thì entity.kssId="" nhu gốc. Kss org session kể cả form
    * thu viện chung (gốc cung /SysMedicine/GetKssById+SubmitKssForm),
    * không gửi libraryScope cho 2 action nay. */
   medicineAntibiotic?: boolean;
@@ -1548,8 +1548,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   );
   // dot-1962: keyword/search text la o nhập (draft) chưa ap dung
   // cho den nút Tìm/Enter (nhu qxSearch dot-1520); trước đây
-  // chuyển trang/tai lai sau luu-xoa-action/select lọc dung draft
-  // chưa tìm nên trang 2 của lọc cu lai tra kết qua lọc moi chưa
+  // chuyển trang/tải lai sau luu-xoa-action/select lọc dung draft
+  // chưa tìm nên trang 2 của lọc cu lai tra kết qua lọc mới chưa
   // bấm tìm, tổng/trang lệch. applied* la lọc của lan load gán
   // nhất; select searchField ap ngay chi cap nhật khoa của no,
   // giữ applied của o text đang sửa do.
@@ -1640,9 +1640,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const dosageReqRef = useRef(0);
   // dot-1950: seq race toàn cuc BaseCrudClient (load/openEdit/
   // empowerment chưa có nhu duty/auth/qx): đổi trang/tu khoa nhanh
-  // phản hoi cham ghi de kết qua moi; bấm Sửa A rồi B, A về muon
+  // phản hoi cham ghi de kết qua mới; bấm Sửa A rồi B, A về muon
   // nạp form A trong khi editingId=B -> lưu ghi de B bằng du liệu
-  // A; uy quyền tương tu ghi nham thuoc. Chi yeu cầu moi nhất
+  // A; uy quyền tương tu ghi nham thuoc. Chi yeu cầu mới nhất
   // được ghi state (kể cả error/loading), dong panel/hủy form
   // tang seq de kết qua muon không mở lai.
   const loadSeqRef = useRef(0);
@@ -1664,7 +1664,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const panelOpenerRef = useRef<Record<string, string | null>>({});
   // dot-2772: dong đang xem Chi tiết — nút Sửa trong Details mở
   // Form riêng (openEdit 'edit' nạp lai GetFormJson nhu A400/A498
-  // gốc), không flip panel Details thanh form tai cho.
+  // gốc), không flip panel Details thanh form tại cho.
   const detailsRowRef = useRef<Row | null>(null);
   function returnPanelFocus(kind: string) {
     const openerId = panelOpenerRef.current[kind];
@@ -2077,7 +2077,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       return;
     }
     if (mode === 'details' && config.formAction && (!id || id === '—')) {
-      // dot-2856 (A442): không xác định được dong thi không mở
+      // dot-2856 (A442): không xác định được dong thì không mở
       // Details tu du liệu lưới (thiếu field chi-co-o-Details).
       setForm(null);
       setEditingId('');
@@ -2195,7 +2195,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 : String(v);
     }
     // dot-1737: preload tab kháng sinh theo kssId nhu gốc
-    // GetKssById; lỗi nạp thi de trong (kssType1 required chan lưu
+    // GetKssById; lỗi nạp thì de trong (kssType1 required chan lưu
     // khi isKss=1, không ghi de du liệu cu) va bao lỗi.
     if (config.medicineAntibiotic && preloadScalar(src.kssId)) {
       init.kssId = preloadScalar(src.kssId) as string;
@@ -2582,9 +2582,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   async function loadAuthorityGrid(row: Row, page: number, keyword: string) {
     const gh = identityText(row.gh); // dot-2053
     if (!gh) {
-      // Thiếu gh thi không gọi GetGridQx: backend lọc b.gh=@gh rỗng
-      // se tra [] va UI se bao "chưa gán quyền" gia cho nhan viên
-      // không xác định được (gốc chi tai Qx khi chọn dong co gh).
+      // Thiếu gh thì không gọi GetGridQx: backend lọc b.gh=@gh rỗng
+      // se tra [] va UI se bao "chưa gán quyền" gia cho nhân viên
+      // không xác định được (gốc chi tải Qx khi chọn dong co gh).
       setError('Vui lòng chọn nhân viên có mã nhân viên để xem quyền đã gán');
       return;
     }
@@ -2625,7 +2625,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     const gh = identityText(row.gh); // dot-2053
     setNotice('');
     if (!gh) {
-      // Gốc btn_edit chan khi chưa chọn ban ghi; thiếu gh thi không gọi
+      // Gốc btn_edit chan khi chưa chọn ban ghi; thiếu gh thì không gọi
       // GetAuthorityList (backend tra cây không checkstate, lưu se ghi sai).
       setError('Vui lòng chọn nhân viên có mã nhân viên để gán quyền');
       return;
@@ -2667,9 +2667,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
     setNotice('');
     setError('');
-    // dot-1950: mở gán quyền nhan viên khác trong lúc lưu thi
+    // dot-1950: mở gán quyền nhân viên khác trong lúc lưu thì
     // reload cây cu không được ghi de authGroups/authSelected
-    // của nhan viên moi (lưu tiếp se gửi csv cây cu cho gh moi).
+    // của nhân viên mới (lưu tiếp se gửi csv cây cu cho gh mới).
     // dot-1962 fix-forward verify dot-1950: writeBusyRef chung.
     if (writeBusyRef.current) return;
     const req = ++authReqRef.current;
@@ -2682,16 +2682,16 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       });
       if (authReqRef.current !== req) return;
       setNotice(ackMessage(data));
-      // Tai lai cây de dấu tich khớp du liệu vua ghi (gốc reloadGrid Qx).
+      // Tải lai cây de dấu tich khớp du liệu vua ghi (gốc reloadGrid Qx).
       const fresh = await bffGet('SysMedicineAuthorityRelation_GetAuthorityList', { gh });
       if (authReqRef.current !== req) return;
       const tree = authorityTreeFromRows(fresh);
       setAuthGroups(tree.groups);
       setAuthSelected(tree.selected);
       setAuthLoaded(true);
-      // dot-1520: lưới Qx đang mở cho cung nhan viên thi tai lai dung
+      // dot-1520: lưới Qx đang mở cho cung nhân viên thì tải lai dung
       // trang/lọc đang xem (gốc reloadGrid Qx sau khi dong Form);
-      // lỗi tai Qx hiện trong panel Qx, không che thông bao lưu thanh công.
+      // lỗi tải Qx hiện trong panel Qx, không che thông bao lưu thanh công.
       if (qxRow && identityText(qxRow.gh) === gh) { // dot-2053
         await loadAuthorityGrid(qxRow, qxPage, qxSearch);
       }

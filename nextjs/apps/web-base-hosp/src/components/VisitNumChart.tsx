@@ -44,7 +44,7 @@ export function VisitNumChart({ data: rawData, error }: { data: VisitNumData | n
           như bản gốc, không phải số liệu thật của cơ sở.
         </AppAlert>
       ) : null}
-      {/* dot-2473: nhan panel gốc Default.cshtml "Thong ke loại
+      {/* dot-2473: nhận panel gốc Default.cshtml "Thong ke loại
           kham" + trang thai rỗng doughnut tổng 0 (câu gốc). */}
       <h3 className="mt-3 text-base font-semibold text-slate-900">Thống kê loại khám</h3>
       {isVisitNumEmpty(data) ? (

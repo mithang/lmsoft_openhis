@@ -297,7 +297,7 @@ describe('dot3233 diacritics lớp mới nhom/nen/loi/ky', () => {
     expect(commentCorpus).toContain('nên route tu đặt');
     // nhom là nhóm kể cả hoa, loi là lỗi.
     expect(commentCorpus).toContain('Nhóm thu phi lon');
-    expect(commentCorpus).toContain('nhóm/hop');
+    expect(commentCorpus).toContain('nhóm/hộp');
     expect(commentCorpus).toContain('lỗi kèm token');
     expect(commentCorpus).toContain('báo lỗi');
     // Slug identifier giữ nguyên, không sửa oan.

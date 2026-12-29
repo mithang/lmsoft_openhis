@@ -286,7 +286,7 @@ describe('dot3199 diacritics lớp mới dau/le/nhap/cong/hoac/vuot/xac/mau/lap/
     expect(commentCorpus).toContain('danh dấu ZZFAKE');
     expect(commentCorpus).not.toContain('dấu tiên');
     expect(commentCorpus).not.toContain('đầu tách');
-    expect(commentCorpus).toContain('hop lệ');
+    expect(commentCorpus).toContain('hợp lệ');
     expect(commentCorpus).toContain('tiền lệ');
     expect(commentCorpus).toContain('am/lẻ');
     expect(commentCorpus).toContain('dong lẻ ra');
@@ -309,7 +309,7 @@ describe('dot3199 diacritics lớp mới dau/le/nhap/cong/hoac/vuot/xac/mau/lap/
     expect(commentCorpus).toContain('uu tiên');
     expect(commentCorpus).toContain('So tiền');
     // Mẫu từng dạng có dấu từ lượt sửa dot-3199.
-    expect(commentCorpus).toContain('hoặc nhan trang');
+    expect(commentCorpus).toContain('hoặc nhãn trang');
     expect(commentCorpus).toContain('vượt trần');
     expect(commentCorpus).toContain('xác thực');
     expect(commentCorpus).toContain('mui giờ');

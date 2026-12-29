@@ -136,7 +136,7 @@ export const ZZFAKE_SAMPLE_BHYT_INPUT: BhytXmlInput = {
 };
 
 function escXml(value: string): string {
-  // dot-2785: loại ký tự điều khiển không hop lệ trong XML 1.0
+  // dot-2785: loại ký tự điều khiển không hợp lệ trong XML 1.0
   // (giữ tab/xuống dong/CR), tranh file giam định hong cấu truc.
   return value
     // eslint-disable-next-line no-control-regex
@@ -270,7 +270,7 @@ function validateBhytXmlInput(input: BhytXmlInput): void {
 
 export function buildBhytGiamDinhXml(input: BhytXmlInput): BhytXmlOutput {
   validateBhytXmlInput(input);
-  // dot-2785: cert fake cần DU dấu ZZFAKE o moi định danh khoa
+  // dot-2785: cert fake cần DU dấu ZZFAKE o mỗi định danh khoa
   // (co so, ma người bệnh, the BHYT, MA_LK) — trước đây chi cần
   // 1 trong MA_LK/ma BN la qua du co so/the la du liệu that.
   const fakeMarked = [
