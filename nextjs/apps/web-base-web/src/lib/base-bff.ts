@@ -2,7 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { BASE_READ_ACTIONS, BASE_WRITE_ACTIONS, sanitizeBasePayload } from './base-actions';
 import { callBase, identityFromOperator, type BaseCallContext } from './base-api';
-import { getSession, SESSION_COOKIE } from './session';
+import { getSession, SESSION_COOKIE, withSessionRefresh } from './session';
 import { intParamOf } from './int-param';
 
 /**
@@ -165,10 +165,17 @@ async function dispatch(
   // dot-523 (CARRY dot-517 #1): hasOwn — action 'constructor'/'toString'/
   // '__proto__'... không được kế thừa truthy từ Object.prototype qua cổng 403.
   const kind = Object.hasOwn(allowlist, action) ? allowlist[action] : undefined;
+  // dot-3395: mọi response SAU guard phiên (403/400/200/502) đồng bộ
+  // cookie trượt throttle 60 giây — hoạt động qua /api/base (gồm
+  // ClientsData LC-010) không bị trình duyệt xóa cookie ở phút 30.
+  // 401 của guard ở trên không bọc refresh.
   if (!kind) {
-    return NextResponse.json(
-      { ok: false, error: `Thao tác không nằm trong allowlist: ${action || '(thiếu action)'}` },
-      { status: 403 },
+    return withSessionRefresh(
+      req,
+      NextResponse.json(
+        { ok: false, error: `Thao tác không nằm trong allowlist: ${action || '(thiếu action)'}` },
+        { status: 403 },
+      ),
     );
   }
   try {
@@ -181,18 +188,27 @@ async function dispatch(
     // mặt là giá trị thật client gửi).
     const paginationError = validateBasePagination(payload);
     if (paginationError) {
-      return NextResponse.json({ ok: false, error: paginationError }, { status: 400 });
+      return withSessionRefresh(
+        req,
+        NextResponse.json({ ok: false, error: paginationError }, { status: 400 }),
+      );
     }
     // Base Web là bản Areas: chẩn đoán/chứng hậu/mục từ điển là danh mục
     // dùng chung OrganizeId="*" (backend BaseController.Catalog/Sys2) —
     // BFF tự truyền orgScope, client không khai được (sanitize đã bỏ).
     if (/^(SysDiagnosis|SysTCMSyndrome|ItemsData)_/.test(action)) payload.orgScope = '*';
     const data = await callBase(action, payload, ctx, kind);
-    return NextResponse.json({ ok: true, data, count: baseResultCount(data) });
+    return withSessionRefresh(
+      req,
+      NextResponse.json({ ok: true, data, count: baseResultCount(data) }),
+    );
   } catch (e) {
-    return NextResponse.json(
-      { ok: false, error: friendlyErrorMessage(e, 'Không gọi được API gốc') },
-      { status: 502 },
+    return withSessionRefresh(
+      req,
+      NextResponse.json(
+        { ok: false, error: friendlyErrorMessage(e, 'Không gọi được API gốc') },
+        { status: 502 },
+      ),
     );
   }
 }

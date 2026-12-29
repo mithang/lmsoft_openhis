@@ -1,6 +1,6 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
-import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { getSession, SESSION_COOKIE, withSessionRefresh } from '@/lib/session';
 import { fetchVisitNum } from '@/lib/visit-num';
 
 /**
@@ -18,11 +18,15 @@ export async function GET(req: NextRequest) {
   }
   try {
     const data = await fetchVisitNum(operator);
-    return NextResponse.json({ ok: true, data });
+    // dot-3395: qua guard rồi thì đồng bộ cookie trượt (throttle 60s).
+    return withSessionRefresh(req, NextResponse.json({ ok: true, data }));
   } catch (e) {
-    return NextResponse.json(
-      { ok: false, error: friendlyErrorMessage(e, 'Không gọi được API gốc') },
-      { status: 502 },
+    return withSessionRefresh(
+      req,
+      NextResponse.json(
+        { ok: false, error: friendlyErrorMessage(e, 'Không gọi được API gốc') },
+        { status: 502 },
+      ),
     );
   }
 }

@@ -38,10 +38,27 @@ import type { OperatorModel } from '@his-next/shared-types';
  * - Store nội bộ giữ id trần; mọi entry public normalize giá trị trình
  *   kèm qua resolvePresentedSessionId. Signed sai/thiếu secret verify
  *   -> null mọi môi trường, không lùi về tin id trần trong signed.
+ *
+ * dot-3395 (vòng 9 slice 2/6, họ F1 L1, mẫu web-base-hosp
+ * dot-2390): Max-Age cookie phải refresh theo hoạt động. Trước đây
+ * getSession trượt expiresAt phía server nhưng cookie Max-Age cố
+ * định 30 phút từ lúc mint và không route nào phát lại, nên trình
+ * duyệt xóa cookie đúng phút 30 dù đang thao tác — phiên đăng nhập
+ * trực tiếp (không cookie SSO để adopt lại) bị đá cứng, trái cam
+ * kết "trượt theo thao tác" trên trang đăng nhập và tiêu chí L1
+ * "phiên không hết hạn sớm". Nay refreshSessionCookieHeader cấp lại
+ * cookie khi phiên còn sống và đã qua throttle 60 giây, wiring ở
+ * GET /api/auth/session, GET /api/visit-num, nhánh đã-có-phiên của
+ * sso-adopt và dispatch /api/base (đường ClientsData LC-010).
+ * Không refresh ở middleware (edge không đọc được store; refresh mù
+ * gia hạn cả cookie chết/giả và chặn sso-adopt) và không ở RSC
+ * requireOperator (không Set-Cookie khi render được).
  */
 import { SESSION_COOKIE } from './cookies';
 export { SESSION_COOKIE };
 const SESSION_TTL_MS = 30 * 60 * 1000;
+/** Throttle phát lại cookie trượt — tối đa 1 Set-Cookie/phút/phiên. */
+export const SESSION_COOKIE_REFRESH_INTERVAL_MS = 60 * 1000;
 
 /** Độ dài tối thiểu của BFF_SESSION_SECRET để ký cookie (mẫu hosp). */
 export const BFF_SESSION_SECRET_MIN_LENGTH = 32;
@@ -124,7 +141,7 @@ function resolveDestroyableSessionId(
   return resolvePresentedSessionId(presented);
 }
 
-interface SessionRecord { operator: OperatorModel; expiresAt: number; }
+interface SessionRecord { operator: OperatorModel; expiresAt: number; cookieIssuedAt: number; }
 const store = new Map<string, SessionRecord>();
 
 export function createSession(operator: OperatorModel): { id: string; expiresAt: number } {
@@ -133,8 +150,9 @@ export function createSession(operator: OperatorModel): { id: string; expiresAt:
   const secretError = productionSessionSecretError();
   if (secretError) throw new Error(secretError);
   const id = randomUUID();
-  const expiresAt = Date.now() + SESSION_TTL_MS;
-  store.set(id, { operator, expiresAt });
+  const now = Date.now();
+  const expiresAt = now + SESSION_TTL_MS;
+  store.set(id, { operator, expiresAt, cookieIssuedAt: now });
   return { id, expiresAt };
 }
 
@@ -155,13 +173,73 @@ export function destroySession(id: string | undefined | null): void {
 }
 
 export function sessionCookieHeader(id: string, expiresAt: number): string {
+  // dot-3395: id không phải token cookie-safe (chứa ';', CRLF,
+  // Domain=...) không được echo vào Set-Cookie — trả header xóa
+  // cookie thay vì header có thể bị injection/chia tách (mẫu hosp
+  // dot-2670). Id thật luôn là randomUUID từ createSession.
+  if (!SESSION_ID_RE.test(id)) return clearSessionCookieHeader();
   const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
   // dot-3384: ký giá trị cookie khi có secret mạnh. Production thiếu
   // secret mạnh không tới được đây qua createSession (đã throw); gọi
   // trực tiếp vẫn ra cookie trần nhưng getSession ở production từ chối
   // id trần nên vẫn fail-closed đầu-cuối.
   const value = sessionCookieValue(id);
-  return `${SESSION_COOKIE}=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${Math.floor((expiresAt - Date.now()) / 1000)}${secure}`;
+  // dot-3395: kẹp Max-Age [0, TTL] — expiresAt NaN/quá khứ không ra
+  // Max-Age=NaN/âm, mốc xa không kéo cookie dài hơn TTL trượt.
+  const remainingMs = expiresAt - Date.now();
+  const maxAge = Number.isFinite(remainingMs)
+    ? Math.min(SESSION_TTL_MS / 1000, Math.max(0, Math.floor(remainingMs / 1000)))
+    : 0;
+  return `${SESSION_COOKIE}=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secure}`;
+}
+
+/**
+ * dot-3395: header refresh cookie theo trượt phía server. Chỉ cấp
+ * khi phiên còn sống VÀ đã qua throttle từ lần cấp cookie gần nhất;
+ * đồng thời trượt expiresAt +30 phút như getSession. Id rỗng/lạ/
+ * hết hạn/đã hủy -> null (hết hạn thì xóa record), không hồi sinh,
+ * không mint phiên mới. Caller phải gắn header vào response
+ * (Set-Cookie) thì trình duyệt mới gia hạn Max-Age.
+ */
+export function refreshSessionCookieHeader(
+  presentedId: string | undefined | null,
+): string | null {
+  const bareId = resolvePresentedSessionId(presentedId);
+  if (!bareId) return null;
+  const rec = store.get(bareId);
+  if (!rec) return null;
+  const now = Date.now();
+  if (rec.expiresAt < now) { store.delete(bareId); return null; }
+  rec.expiresAt = now + SESSION_TTL_MS;
+  if (now - rec.cookieIssuedAt < SESSION_COOKIE_REFRESH_INTERVAL_MS) return null;
+  rec.cookieIssuedAt = now;
+  return sessionCookieHeader(bareId, rec.expiresAt);
+}
+
+/**
+ * dot-3395: gắn Set-Cookie refresh Max-Age vào response SAU khi
+ * phiên đã qua guard của route. Guard (getSession) đã trượt expiry
+ * phía server; header này đồng bộ cookie trình duyệt theo mốc
+ * trượt đó, không kéo dài phiên hơn server, không mint/hồi sinh —
+ * refresh trả null (chưa đến hạn throttle hoặc phiên không còn
+ * sống) thì response giữ nguyên. Response 401 của guard KHÔNG bọc
+ * helper này. Type cấu trúc để session.ts không phụ thuộc
+ * next/server; NextRequest/NextResponse khớp.
+ */
+export function withSessionRefresh<T extends { headers: Headers }>(
+  req: { cookies?: { get(name: string): { value: string } | undefined } },
+  res: T,
+): T {
+  const header = refreshSessionCookieHeader(req.cookies?.get(SESSION_COOKIE)?.value);
+  // append thay vì set — không ghi đè Set-Cookie route đã đặt trước.
+  if (header) {
+    res.headers.append('Set-Cookie', header);
+    // Response mang Set-Cookie phiên cũng phải no-store như response
+    // auth — cache trung gian không giữ/phát lại id phiên kèm dữ
+    // liệu đã xác thực. Chỉ ép khi thật sự gắn cookie.
+    res.headers.set('Cache-Control', 'no-store');
+  }
+  return res;
 }
 
 export function clearSessionCookieHeader(): string {
