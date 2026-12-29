@@ -128,23 +128,20 @@ cùng phạm vi; hợp đồng chức năng báo pass/fail/blocked/not-run.
   giao thức (md5 bằng `md5sum`), xuất storageState, rồi gọi `--run`;
   harness không bao giờ tự đăng nhập hay giữ mật khẩu.
 
-## 6. Sổ pilot 100 vòng — trạng thái thật tại base V2.2 `d740adf00` (audit dot-3084: retest dot-3070 + sửa dot-3074/3075 đã merge, chưa retest)
+## 6. Sổ pilot 100 vòng — trạng thái thật tại base V2.2 `73200339b` (live 51–75 + demo, BUILD_ID `j9MzHe9lfcJAkhlvSAz1i`)
 
 Sổ này lập từ bằng chứng thật ngoài repo (thư mục goal
 `hidden_files/`): `verify-pilot-live-1-25/results.json` +
 `retest-results.json` + report, `verify-pilot-live-26-50/results.json`
 (run2) + report, `verify-pilot-live-51-75/results.json` + `demo-results.json` + report (live 24 PASS / 1 FAIL),
-`verify-pilot-live-76-100/results.json` + `report-webchecker.md`,
-retest `verify-dot3070-webchecker-retest/results.json` +
-`report-webchecker.md` (vòng 84/91/95/100, BUILD_ID
-`N4DyUF1kReWNU7bMnYDzU`, 1 lần đăng nhập, đếm dòng không đổi).
+`verify-pilot-live-76-100/results.json` + `report-webchecker.md`.
 Không vòng nào được nâng khống: targeted/preflight không tính live
 PASS, vòng FAIL đã sửa mã nhưng chưa retest live vẫn ghi FAIL.
 
 ### Tổng đếm thật (khóa bằng test dot3071)
 
-- **92/100 vòng live PASS** sạch + **1 vòng PASS\*** residual vendor
-  (vòng 11) + **7 vòng FAIL** (26, 32, 37, 38, 61, 91, 100) +
+- **90/100 vòng live PASS** sạch + **1 vòng PASS\*** residual vendor
+  (vòng 11) + **9 vòng FAIL** (26, 32, 37, 38, 61, 84, 91, 95, 100) +
   **0 vòng CHƯA CHẠY LIVE**. Cộng đủ 100 vòng, **chưa đạt 100/100
   pilot live**.
 - Vòng 1–25: 24 PASS (vòng 21 đạt ở retest) + vòng 11 PASS\*
@@ -168,34 +165,26 @@ PASS, vòng FAIL đã sửa mã nhưng chưa retest live vẫn ghi FAIL.
   nhập riêng, đếm dòng không đổi); residual: `/to-chuc` còn 6 ký
   tự CJK (tên tổ chức demo), interlock chặn 4 POST poll
   `/api/thong-bao` trong demo (0 ghi gửi đi).
-- Vòng 76–100: lượt đầu 21 PASS / 4 FAIL, 449/460 checks, BUILD_ID
-  `PSAnqUSulXSNZc7qm4dEZ`; retest dot-3070 sau deploy HOSP.API +
-  rebuild (BUILD_ID `N4DyUF1kReWNU7bMnYDzU`, 1 lần đăng nhập, đếm
-  dòng 12 bảng không đổi `13,11,308,87,43,71,262,1,58,5854,5,664`,
-  Locked=0) đóng vòng 84 (5/5) và 95 (34/34), vòng 91 còn 32/36,
-  vòng 100 còn 68/69. Sau retest dải này **23 PASS / 2 FAIL**.
-- **Audit dot-3084 vòng chờ retest (26/32/37/38/84/95):** vòng
-  84/95 **đã retest live PASS** ở dot-3070 (sửa null-guard dot-3069
-  đã deploy, `Registor_GetRegistorForm` khóa ZZFAKE 200, hết 502
-  NRE) — sổ cũ ghi chờ retest là lỗi thời, nay ghi PASS. Vòng 91
-  retest còn FAIL 32/36 chỉ vì 4 lưới `Combination_*` 502 bảng/view
-  vendor vắng (phần nghiệp vụ đã đóng, nay 400 đúng); vòng 100 còn
-  FAIL 68/69 chỉ vì BFF `/api/noi-tru/benh-nhan` 502 Sett.API tắt
-  theo lệnh một portal. Vòng 26/32: sửa dot-3074 đã merge vào V2.2
-  (merge `d31de42cf`, không tìm thấy vai trò/tài khoản → 404 thay
-  502, giữ 502 lỗi kết nối; targeted 31/31) nhưng **chưa retest
-  live** nên vẫn FAIL, CHỜ RETEST live sau rebuild. Vòng 37/38:
-  sửa dot-3075 đã merge (merge `3aeaec5d4`, HOSP.API bắt đúng
-  SqlException 208 `VENDOR_TABLE_MISSING`, BFF trả rỗng + ghi chú
-  tiếng Việt có dấu thay 502 đỏ; targeted 7/7, C# chưa compile ở
-  slice) nhưng **chưa retest live** nên vẫn FAIL, CHỜ RETEST live
-  sau deploy HOSP.API + rebuild; production vẫn cần DDL/danh mục
-  vendor thật (`xt_mldz`, `vw_gb_*`/`G_yb_*`), rỗng + ghi chú không
-  phải dữ liệu BHYT thật. Vòng 11 PASS\* cùng action
-  `Combination_GetMldzxxList` cũng chờ retest cùng đợt 37/38, giữ
-  nguyên PASS\* residual tới khi có bằng chứng live.
-- Ma trận review-100 giữ nguyên: 460/461 mục, vòng 174, chỉ
-  X-34 PARTIAL; pilot không tự promote mục nào. Kiểm kê tại base:
+- Vòng 76–100: 21 PASS / 4 FAIL, 449/460 checks, BUILD_ID
+  `PSAnqUSulXSNZc7qm4dEZ`, 1 lần đăng nhập, khách vòng 100 PASS
+  (69 trang khách 307, BFF khách 401), đếm dòng 12 bảng không đổi
+  `13,11,308,87,43,71,262,1,58,5854,5,664`, Locked=0, interlock
+  chặn 1 POST giao diện, 0 ghi dữ liệu.
+- **Vòng 84, 91, 95, 100: FAIL, CHỜ RETEST live.** Lỗi gốc đã sửa
+  ở dot-3069 và đã merge vào V2.2 (merge `59f371faa`): BFF map lỗi
+  nghiệp vụ 40004 không `sub_code` → 400 (giữ 502 cho lỗi hệ
+  thống/xác thực có `sub_code`), `AccessAuthRepo` null-guard hết
+  NRE khóa không tồn tại, `AuthCancelAllOrganize` kiểm tồn tại hết
+  Success giả. Retest live chưa chạy: cần parent deploy HOSP.API
+  (backend) + rebuild Next.js (BFF) rồi chạy lại đúng 4 vòng.
+  Kỳ vọng nói thẳng: vòng 84/95 hết NRE; vòng 91 còn 4 lưới
+  `Combination_*` 502 do bảng/view vendor vắng; vòng 100 còn BFF
+  `/api/noi-tru/benh-nhan` 502 vì Sett.API đang tắt theo lệnh một
+  portal. Vòng 26/32 cùng lớp 40004 cũng chưa retest live.
+- Ma trận review-100: **461/461 mục** (461 PASS / 0 PARTIAL /
+  77 SIGNED-OFF; X-34 PASS hậu-xóa Web MVC + verify live, parent
+  chốt — 461/461 là số mục, vòng review cuối trước xóa là 174);
+  pilot không tự promote mục nào. Kiểm kê tại base:
   69 trang, 41 tuyến BFF, 271 action (170 đọc + 101 ghi, 53
   controller), 61 href menu.
 - Lịch sử attempt cổng RAM 2026-12-29 03:13 ICT (vòng 1–20
@@ -231,19 +220,19 @@ PASS, vòng FAIL đã sửa mã nhưng chưa retest live vẫn ghi FAIL.
 | 23 | `/du-lieu-co-ban/chung-hau-dong-y` | 2 trang d/m | PASS | `SysTCMSyndrome_GetGridJson` 200 |
 | 24 | `/du-lieu-co-ban/don-thuoc-dien-tu` | 2 trang d/m | PASS | `SysMedicineElectronicPrescription_GetGridJson` 200 |
 | 25 | `/du-lieu-co-ban/phuong-thuc-nhap-xuat` | 2 trang d/m | PASS | `SysMedicineStorageIOMode_GetGridJson` 200 |
-| 26 | `/to-chuc/vai-tro` | 4/5 | FAIL | `Role_DeleteForm` ZZFAKE → 502 “Không tìm thấy vai trò cần xóa” (chặn đúng, đếm dòng không đổi); sửa dot-3074 đã merge (404 đúng ngữ nghĩa, targeted 31/31), CHỜ RETEST live — chưa retest live vẫn ghi FAIL |
+| 26 | `/to-chuc/vai-tro` | 4/5 | FAIL | `Role_DeleteForm` ZZFAKE → 502 “Không tìm thấy vai trò cần xóa” (chặn đúng, đếm dòng không đổi; cùng lớp lỗi nghiệp vụ 40004 đã sửa ở dot-3069, chưa retest live) |
 | 27 | `/to-chuc/phan-quyen` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 28 | `/to-chuc/nhan-vien` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 29 | `/to-chuc/nhan-vien` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 30 | `/to-chuc/nhan-vien` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 31 | `/to-chuc/nhan-vien` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
-| 32 | `/to-chuc/nguoi-dung` | 3/5 | FAIL | `User_DisabledAccount`/`User_EnabledAccount` ZZFAKE → 502 “Không tìm thấy tài khoản.” (chặn đúng); sửa dot-3074 đã merge (404, targeted 31/31), CHỜ RETEST live — chưa retest live vẫn ghi FAIL |
+| 32 | `/to-chuc/nguoi-dung` | 3/5 | FAIL | `User_DisabledAccount`/`User_EnabledAccount` ZZFAKE → 502 “Không tìm thấy tài khoản.” (chặn đúng; cùng lớp 40004 đã sửa ở dot-3069, chưa retest live) |
 | 33 | `/to-chuc/nguoi-dung` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 34 | `/to-chuc/nguoi-dung` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 35 | `/to-chuc/nguoi-dung` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 36 | `/du-lieu-co-ban/cach-dung-thuoc` | 7/7 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
-| 37 | `/du-lieu-co-ban/chan-doan` | 6/7 | FAIL | `Combination_GetMldzxxList` → 502 bảng vendor `xt_mldz` vắng ở DB demo; trang vẫn đạt; sửa dot-3075 đã merge (rỗng + ghi chú `VENDOR_TABLE_MISSING`, targeted 7/7), CHỜ RETEST live sau deploy HOSP.API + rebuild |
-| 38 | `/du-lieu-co-ban/chung-hau-dong-y` | 4/7 | FAIL | 3 lưới BHYT `Combination_GetYbclxxList`/`GetYbxmxxList`/`GetYpypxxList` → 502 bảng/view vendor vắng; lưới hệ thống đạt; sửa dot-3075 đã merge (rỗng + ghi chú, targeted 7/7), CHỜ RETEST live sau deploy HOSP.API + rebuild |
+| 37 | `/du-lieu-co-ban/chan-doan` | 6/7 | FAIL | `Combination_GetMldzxxList` → 502 bảng vendor `xt_mldz` vắng ở DB demo; trang vẫn đạt |
+| 38 | `/du-lieu-co-ban/chung-hau-dong-y` | 4/7 | FAIL | 3 lưới BHYT `Combination_GetYbclxxList`/`GetYbxmxxList`/`GetYpypxxList` → 502 bảng/view vendor vắng; lưới hệ thống đạt |
 | 39 | `/du-lieu-co-ban/cua-so-phat-thuoc` | 7/7 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 40 | `/du-lieu-co-ban/dan-toc` | 7/7 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 41 | `/du-lieu-co-ban/dang-bao-che` | 7/7 | PASS | đạt sau sửa D1 dot-3052 (`MedicineSupplier_GetFormJson` khóa không phải số: 502 → 400 fail-closed), retest live run2 |
@@ -289,23 +278,23 @@ PASS, vòng FAIL đã sửa mã nhưng chưa retest live vẫn ghi FAIL.
 | 81 | `/he-thong/bao-cao` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 82 | `/he-thong/cau-hinh-toan-cuc` | 6/6 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 83 | `/he-thong/dang-ky-truy-cap` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
-| 84 | `/he-thong/thu-vien-chung` | 5/5 | PASS | lượt đầu `Registor_GetRegistorForm` khóa ZZFAKE → 502 NRE `AccessAuthRepo`; sửa null-guard dot-3069, retest live dot-3070 PASS 5/5 (200 ok, hết NRE, BUILD_ID `N4DyUF1kReWNU7bMnYDzU`) |
+| 84 | `/he-thong/thu-vien-chung` | 4/5 | FAIL | `Registor_GetRegistorForm` khóa ZZFAKE không tồn tại → 502 NRE `AccessAuthRepo`; đã sửa null-guard dot-3069 (đã merge), CHỜ RETEST live sau deploy HOSP.API + rebuild |
 | 85 | `/he-thong/tu-van` | 4/4 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 86 | `/he-thong/bao-cao` | 4/4 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 87 | `/he-thong/bao-cao` | 4/4 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 88 | `/he-thong/bao-cao` | 4/4 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 89 | `/he-thong/bao-cao` | 4/4 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 90 | `/he-thong/cau-hinh-toan-cuc` | 4/4 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
-| 91 | hồi quy 7 trang: `/`, `/chon-co-so`, `/doi-mat-khau`, … | 32/36 | FAIL | retest dot-3070: `Application_AuthAllOrganize`/`AuthCancelAllOrganize` nay 400 đúng (đã sửa dot-3069); chỉ còn 4 `Combination_GetMldzxxList`/`GetYbclxxList`/`GetYbxmxxList`/`GetYpypxxList` → 502 bảng/view vendor vắng (giới hạn vendor, sửa dot-3075 đã merge chờ retest cùng vòng 37/38) |
+| 91 | hồi quy 7 trang: `/`, `/chon-co-so`, `/doi-mat-khau`, … | 30/36 | FAIL | 4 `Combination_GetMldzxxList`/`GetYbclxxList`/`GetYbxmxxList`/`GetYpypxxList` → 502 bảng/view vendor vắng (giới hạn vendor, kỳ vọng còn sau retest) + `Application_AuthAllOrganize` 502 lớp 40004 + `AuthCancelAllOrganize` 200 Success giả; hai ca sau đã sửa dot-3069, CHỜ RETEST live |
 | 92 | hồi quy 7 trang: `/du-lieu-co-ban/dan-toc`, `/du-lieu-co-ban/dang-bao-che`, `/du-lieu-co-ban/danh-muc-thu-phi`, … | 35/35 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 93 | hồi quy 7 trang: `/du-lieu-co-ban/don-vi-thuoc`, `/du-lieu-co-ban/khoa-duoc`, `/du-lieu-co-ban/khoa-duoc/danh-sach-mo`, … | 35/35 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 94 | hồi quy 7 trang: `/du-lieu-co-ban/phuong-thuc-nhap-xuat`, `/du-lieu-co-ban/quoc-tich`, `/du-lieu-co-ban/thuoc`, … | 35/35 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
-| 95 | hồi quy 6 trang: `/he-thong/cau-hinh-toan-cuc`, `/he-thong/dang-ky-truy-cap`, `/he-thong/thu-vien-chung`, … | 34/34 | PASS | lượt đầu `Registor_GetRegistorForm` → 502 NRE như vòng 84; sửa dot-3069, retest live dot-3070 PASS 34/34 (200 ok) |
+| 95 | hồi quy 6 trang: `/he-thong/cau-hinh-toan-cuc`, `/he-thong/dang-ky-truy-cap`, `/he-thong/thu-vien-chung`, … | 33/34 | FAIL | `Registor_GetRegistorForm` khóa ZZFAKE không tồn tại → 502 NRE như vòng 84; đã sửa dot-3069, CHỜ RETEST live (retest targeted dot-3054 trước đó không thay live) |
 | 96 | hồi quy 7 trang: `/phuc-hoi/phan-loai-phi`, `/san-pham/don-vi-san-pham`, `/san-pham/loai-san-pham`, … | 35/35 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 97 | hồi quy 7 trang: `/thanh-toan/giuong-benh`, `/thanh-toan/hang-muc-phi`, `/thanh-toan/khu-phong`, … | 35/35 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 98 | hồi quy 7 trang: `/thanh-toan/quan-he-phan-loai-phi`, `/thanh-toan/quan-he-uy-quyen-thuoc`, `/thanh-toan/tan-suat-y-lenh`, … | 35/35 | PASS | live PASS lượt này (thay trạng thái retest targeted dot-3054 trước đó) |
 | 99 | hồi quy 7 trang: `/to-chuc/du-an`, `/to-chuc/khoa-phong`, `/to-chuc/menu`, … | 35/35 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
-| 100 | hồi quy 6 trang: `/to-chuc/phan-quyen`, `/to-chuc/to-hop`, `/to-chuc/ung-dung`, … | 68/69 | FAIL | retest dot-3070: `User_DisabledAccount`/`User_EnabledAccount` nay 400 đúng (đã sửa dot-3069); chỉ còn BFF `/api/noi-tru/benh-nhan` 502 vì Sett.API tắt theo lệnh một portal (giới hạn còn lại) |
+| 100 | hồi quy 6 trang: `/to-chuc/phan-quyen`, `/to-chuc/to-hop`, `/to-chuc/ung-dung`, … | 66/69 | FAIL | `User_DisabledAccount`/`User_EnabledAccount` → 502 lớp 40004 (đã sửa dot-3069) + BFF `/api/noi-tru/benh-nhan` 502 vì Sett.API tắt theo lệnh một portal (giới hạn còn lại); CHỜ RETEST live |
 
 ## 7. Sổ lỗi và sổ ZZFAKE
 
