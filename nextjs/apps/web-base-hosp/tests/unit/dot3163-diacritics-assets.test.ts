@@ -271,7 +271,7 @@ describe('dot3163 diacritics lớp mới hien/phien/thieu/chuan/chon/dieu/chuyen
     expect(commentCorpus).toContain('phiên cookie');
     expect(commentCorpus).toContain('Thiếu top');
     expect(commentCorpus).toContain('chuẩn hoa');
-    expect(commentCorpus).toContain('tuy chọn');
+    expect(commentCorpus).toContain('tùy chọn');
     expect(commentCorpus).toContain('điều kiện');
     expect(commentCorpus).toContain('Chuyển co so');
     expect(commentCorpus).toContain('luôn hiện');

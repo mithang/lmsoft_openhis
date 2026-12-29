@@ -38,13 +38,13 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
     setLoading(true);
     setError(null);
     // dot-2816: timeout nhu negotiate dot-2686 — BFF/upstream
-    // treo tung giu loading vo hạn, không co nút thu lai.
+    // treo từng giu loading vo hạn, không co nút thu lai.
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), NOTICE_CLIENT_TIMEOUT_MS);
     try {
       const r = await fetch('/api/thong-bao', { signal: abort.signal });
       // dot-2826: seq kiểm trước forbidden — load cu tra 403
-      // sau khi load moi (bfcache/thu lai) da bắt đầu tung
+      // sau khi load moi (bfcache/thu lai) da bắt đầu từng
       // redirect /forbidden de phiên moi hop lệ.
       if (seq !== seqRef.current) return;
       // dot-2474 (A067): 403 NO_ORGANIZE terminal -> /forbidden.

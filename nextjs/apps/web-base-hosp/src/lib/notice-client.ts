@@ -38,7 +38,7 @@ export function forbiddenRedirectPath(status: number): string | null {
  * phía BFF — IDENTITY_CONFIG (production thiếu secret ticket,
  * 502) thu lai không doi kết qua nen terminal ngay + nút thu
  * công, không hammer negotiate 12 lan nhu loi UPSTREAM 502
- * tam thoi (van retry theo isRetryableNoticeStatus).
+ * tam thời (van retry theo isRetryableNoticeStatus).
  */
 export function isTerminalNoticeNegotiateKind(kind: unknown): boolean {
   return kind === 'IDENTITY_CONFIG';
@@ -88,7 +88,7 @@ export function noticeSendSuccessText(recipientCount: number): string {
  * trước JSON.parse cho negotiate/ack gui (spec nho: negotiate
  * hubUrl<=2048 + token<=4096 + identity<=256x3, ack chi
  * recipientCount/loi generic) — trước đây r.json() parse không
- * tran roi validator moi kiểm field. Hop tin NoticeCenter
+ * tran rồi validator moi kiểm field. Hop tin NoticeCenter
  * không ap tran nay: 500 dong x noi dung 20000 ky tu la hop lệ
  * theo spec BFF, tran nho se cắt oan du liệu that.
  * Timeout fetch center/send dong bo negotiate dot-2686 (15s):
@@ -116,11 +116,11 @@ export function parseNoticeJsonText(text: unknown, maxLength: number): unknown {
 }
 
 /**
- * dot-2816: text loi gui thong bao — trước đây NoticeSendForm
+ * dot-2816: text loi gui thông bao — trước đây NoticeSendForm
  * render detail/error nguyên van không tran/bidi/điều khiển
  * (đường realtime dot-2681 va center dot-2798 da sanitize,
- * form gui con sot). Sanitize + cắt 500 nhu loi hub; sai
- * kiểu/trang thi thong bao chung theo HTTP status, không echo
+ * form gui con sót). Sanitize + cắt 500 nhu loi hub; sai
+ * kiểu/trang thi thông bao chung theo HTTP status, không echo
  * payload la.
  */
 export function noticeSendErrorText(json: unknown, status: number): string {
@@ -184,7 +184,7 @@ export function reloadForNoticeIdentityMismatch(): boolean {
 /**
  * dot-2821: sender echo trong ack gui — phải la danh tính
  * canonical nguyên van nhu BFF cap (dot-2816/2821); thiếu/sai
- * kiểu/chua ':'/trang la ack lệch spec, không gan thanh công
+ * kiểu/chua ':'/trang la ack lệch spec, không gán thanh công
  * cho tai khoản dang hiển thi.
  */
 export function noticeSendAckSender(json: unknown): string | null {
@@ -202,10 +202,10 @@ export function noticeSendAckSender(json: unknown): string | null {
 /**
  * dot-2826 (review149 A115): validate form gui phía client
  * guong dung spec BFF parseNoticeSendBody (lib/notice-send,
- * không import de tranh keo zod vào bundle nhu tran 500
+ * không import de tranh kéo zod vào bundle nhu tran 500
  * dot-2514) — trước đây form chi kiểm trang nen ma nhan chua
  * ':'/ky tu an/segment rong/trên 500, message chi ky tu an/
- * deceptive/điều khiển đều POST chac chan 400 roi bao loi
+ * deceptive/điều khiển đều POST chac chan 400 rồi bao loi
  * chung o banner thay loi inline canh o + focus (GOV.UK/NHS
  * dot-2623), va probe invalid không invalid-that o client.
  * Nay chan trước POST (0 POST), loi dung o, không echo gia

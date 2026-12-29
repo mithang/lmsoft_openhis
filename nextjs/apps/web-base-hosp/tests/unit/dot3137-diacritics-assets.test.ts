@@ -279,12 +279,12 @@ describe('dot3137 diacritics lớp mới day/lech/phia/khac/tuoi', () => {
     // tuoi: tuổi ticket (age) khác tươi (fresh, isNoticeHubTicketFresh).
     const realtime = read('src/lib/notice-realtime.ts');
     expect(realtime).toContain('cua so tuổi ticket phía client');
-    expect(realtime).toContain('luon tươi trong cua so nay');
+    expect(realtime).toContain('luôn tươi trong cua so nay');
     expect(read('src/app/api/thong-bao/route.ts')).toContain('110s tuổi khi');
     // day: đầy/đẩy khác đây.
     expect(read('src/components/BaseCrudClient.tsx')).toContain('khi trang đầy');
     expect(read('src/components/NoticeSendForm.tsx')).toContain('da đẩy');
-    expect(read('src/lib/notice.ts')).toContain('thong bao đẩy');
+    expect(read('src/lib/notice.ts')).toContain('thông bao đẩy');
     // Identifier/key Intl không bị sửa thành văn xuôi.
     const { corpus } = scanSrc();
     expect(corpus.split("day: '2-digit'").length - 1).toBeGreaterThanOrEqual(4);

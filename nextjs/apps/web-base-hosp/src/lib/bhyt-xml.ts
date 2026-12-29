@@ -232,7 +232,7 @@ function validateBhytXmlInput(input: BhytXmlInput): void {
     throw new Error('NGAY_RA không hợp lệ hoặc trước NGAY_VAO');
   }
   if (!e.maBenh.trim()) throw new Error('Thiếu MA_BENH_CHINH (mã bệnh chính)');
-  // dot-2785 (review142): ma bắt buộc XML1 + quan hệ thoi gian
+  // dot-2785 (review142): ma bắt buộc XML1 + quan hệ thời gian
   // nghiệp vu — trước đây thiếu ma/ngay sinh sau ngay vào/điều tri
   // ngoài hạn the/NGAY_KQ trước NGAY_YL/dien biến ngoài dot điều
   // tri/ho so 0 dong chi phi van xuat được XML giam định sai.
@@ -270,8 +270,8 @@ function validateBhytXmlInput(input: BhytXmlInput): void {
 
 export function buildBhytGiamDinhXml(input: BhytXmlInput): BhytXmlOutput {
   validateBhytXmlInput(input);
-  // dot-2785: cert fake can DU dấu ZZFAKE o moi định danh khoa
-  // (co so, ma người bệnh, the BHYT, MA_LK) — trước đây chi can
+  // dot-2785: cert fake cần DU dấu ZZFAKE o moi định danh khoa
+  // (co so, ma người bệnh, the BHYT, MA_LK) — trước đây chi cần
   // 1 trong MA_LK/ma BN la qua du co so/the la du liệu that.
   const fakeMarked = [
     input.facilityCode,

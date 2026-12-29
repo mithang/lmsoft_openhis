@@ -25,9 +25,9 @@ import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 import { mustChangeForbidden } from '@/lib/must-change-password';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 
-// dot-2810 (review146): hop tin (noi dung co the chua thong
+// dot-2810 (review146): hop tin (noi dung co the chua thông
 // tin bệnh an) + connectionToken negotiate không được cache —
-// applySessionCookie chi ep no-store khi gan cookie adopt/
+// applySessionCookie chi ep no-store khi gán cookie adopt/
 // refresh (throttle co the bo qua), nen route tu đặt trên moi
 // response cua minh ke ca loi.
 function noStoreJson(body: unknown, status = 200): NextResponse {
@@ -274,7 +274,7 @@ export async function POST(req: NextRequest) {
   // dot-2761: identity session la thanh phần khoa hub
   // orgId:usercode — chuẩn hoa NFC + fail-closed 403 khi
   // chua ":"/ky tu hong ngay tai BFF (trước đây tra ok:true
-  // nguyên van, client moi tu choi sau khi da gọi upstream;
+  // nguyên van, client moi tu chối sau khi da gọi upstream;
   // org/user NFD lệch khoa phiên noi/gui da chuẩn hoa
   // dot-2755). Không fallback co so/danh tính khác.
   const organizeId = canonicalNoticeHubKeyPart(rawOrganizeId);
@@ -350,7 +350,7 @@ export async function POST(req: NextRequest) {
   // du không noi hub được). Ticket dung lai cho WebSocket:
   // TTL 120s, negotiate tran 10s nen con >=110s tuổi khi
   // browser noi (dot-2838 mint sau chi tiết kiệm tới 10s,
-  // không dang doi lay negotiate không xác thực). Staged
+  // không dang doi lấy negotiate không xác thực). Staged
   // thiếu secret ngoài production: hubTicket null, không gui
   // param, backend chua đặt secret van nhan legacy.
   const identityConfigResponse = () =>

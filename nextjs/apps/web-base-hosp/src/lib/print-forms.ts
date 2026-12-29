@@ -297,7 +297,7 @@ function bodySections(id: PrintFormId, d: PrintFormData): string {
     }
     // dot-2785: giay cam kết phap ly phải co người đại dien va y
     // kiến dong y/không dong y ro rang; câu kết luan theo dung y
-    // kiến, không in "cam kết nhu trên" khi da tu choi/chua co y kiến.
+    // kiến, không in "cam kết nhu trên" khi da tu chối/chua co y kiến.
     if (!c.representative?.trim()) {
       throw new Error('Thiếu người bệnh/đại diện cam kết');
     }

@@ -17,7 +17,7 @@ import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 
 // dot-2816: ack/loi gui không cache (dong bo thong-bao
-// dot-2810); applySessionCookie chi ep no-store khi gan cookie.
+// dot-2810); applySessionCookie chi ep no-store khi gán cookie.
 function noStoreJson(body: unknown, status = 200): NextResponse {
   return NextResponse.json(body, {
     status,
@@ -136,7 +136,7 @@ export async function POST(req: NextRequest) {
     }
     // dot-2761: org session la nua khoa hub orgId:usercode
     // cua FindUser — chuẩn hoa NFC khop phiên noi dot-2755
-    // (org NFD tung la phantom ack SUCCESS), fail-closed
+    // (org NFD từng la phantom ack SUCCESS), fail-closed
     // 403 khi chua ":"/ky tu hong (trung khoa cap danh tính
     // khác/gui nham co so), không fallback co so khác.
     const orgId = canonicalNoticeHubKeyPart(rawOrgId);
@@ -211,7 +211,7 @@ export async function POST(req: NextRequest) {
       ok: true,
       // dot-2821: echo người gui canonical de client doi chiếu
       // tai khoản dang hiển thi — doi tai khoản o tab khác thi
-      // ack không gan cho tai khoản cu trên trang.
+      // ack không gán cho tai khoản cu trên trang.
       data: { recipientCount: parsed.recipients.length, sender },
     }));
   } catch {

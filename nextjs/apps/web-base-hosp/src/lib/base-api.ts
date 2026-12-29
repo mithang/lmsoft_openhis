@@ -752,7 +752,7 @@ export const VisitNumBoSchema = z
 
 // dot-2510: action kind 'any' da doi chiếu spec dang ky typed tai
 // đây (Home_GetVisitNum không nam base-actions allowlist, route
-// rieng /api/visit-num, nen không vào BASE_TYPED_ROW_SCHEMAS khoa
+// riêng /api/visit-num, nen không vào BASE_TYPED_ROW_SCHEMAS khoa
 // 52 action row dot-2373). callBase chọn schema nay thay
 // z.unknown; action 'any' chua dang ky giu nguyên hanh vi cu.
 const BASE_TYPED_ANY_SCHEMAS: Record<

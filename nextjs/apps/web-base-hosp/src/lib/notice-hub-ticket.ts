@@ -11,11 +11,11 @@ import {
 /**
  * dot-2833 (review150 X-16/A081/A114/A115): hub ticket
  * BFF->SignalR. Hub goc không auth: ai biết URL /signalr cung
- * tu khai user/orgid mao danh nhan thong bao người khác.
+ * tu khai user/orgid mạo danh nhan thông bao người khác.
  * BFF (da xác thực session) mint ticket HMAC-SHA256 ngan hạn
  * rang orgId+user+appId+exp+nonce bằng BFF_SESSION_SECRET
  * (identitySigningSecret: chi secret tường minh >=32, không
- * mặc định dev), domain separation rieng. Backend NoticeHub
+ * mặc định dev), domain separation riêng. Backend NoticeHub
  * verify cung canonical khi env NOTICE_HUB_TICKET_SECRET đặt
  * cung gia tri secret (parent đặt env 2 phía khi deploy;
  * chua đặt thi staged legacy + identity fail-closed o hub).

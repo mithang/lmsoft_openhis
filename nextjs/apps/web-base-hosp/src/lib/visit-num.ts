@@ -114,7 +114,7 @@ export function normalizeVisitNum(raw: unknown): VisitNumData {
  * dot-2473 (review59 A077): doughnut goc Default.cshtml tổng
  * ngoài+noi = 0 thi thay bằng trang thai rong "Chua co so liệu
  * luot kham de ve bieu do." thay vi bieu do trang. BO null (root,
- * hasData=false) da co alert rieng, không phải rong nay.
+ * hasData=false) da co alert riêng, không phải rong nay.
  */
 export function isVisitNumEmpty(data: VisitNumData): boolean {
   return data.hasData && data.outpatientTotal + data.inpatientTotal === 0;
@@ -126,7 +126,7 @@ export function isVisitNumEmpty(data: VisitNumData): boolean {
  * thiếu/trung thang, tổng lệch sum thang, so am/lẻ hoặc
  * hasData=false (root pad 0) ma co so đều vẽ đường/bảng gia.
  * Bất biến tu normalizeVisitNum: dung 12 thang 1..12 theo thu tu,
- * count nguyên không am, tổng = sum tung loại, hasData=false thi
+ * count nguyên không am, tổng = sum từng loại, hasData=false thi
  * moi so đều 0. Lệch -> null de chart hiện alert loi that.
  */
 export function validateVisitNumData(raw: unknown): VisitNumData | null {
@@ -167,7 +167,7 @@ export async function fetchVisitNum(operator: OperatorModel): Promise<VisitNumDa
   if (!organizeId) throw new Error('Phiên đăng nhập thiếu thông tin cơ sở');
   // dot-2510 (review71 A079): nhanh root/admin/org o backend quyết
   // định boi userCode trong envelope; identity rong/trang lot
-  // UserCode(r)='' roi roi nhanh org thường — thong ke theo org
+  // UserCode(r)='' rồi rơi nhanh org thường — thông ke theo org
   // không danh tính (goc opr null -> loi phiên). Chan trước
   // upstream; trim nhu backend UserCode(r).Trim().
   const identity = identityFromOperator(operator);

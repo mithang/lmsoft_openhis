@@ -292,7 +292,7 @@ describe('dot3143 diacritics lớp mới duoc/nhung/nguoi/benh/vien', () => {
     expect(crud).toContain('thu viện chung');
     expect(read('src/lib/legacy-route-redirects.ts')).toContain('ung viên');
     expect(read('src/lib/notice.ts')).toContain('vinh viễn');
-    expect(read('src/lib/notice.ts')).toContain('toan viện');
+    expect(read('src/lib/notice.ts')).toContain('toàn viện');
     expect(read('src/lib/notice.ts')).toContain('thanh viên');
     // Ví dụ dữ liệu gốc không bị sửa giả thành văn xuôi.
     expect(read('src/lib/dynamic-menu.ts')).toContain('"Quan tri vien"');

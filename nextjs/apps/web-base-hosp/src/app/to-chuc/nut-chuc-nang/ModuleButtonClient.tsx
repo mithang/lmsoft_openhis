@@ -104,7 +104,7 @@ export function ModuleButtonClient({
   } | null>(null);
   const [authButton, setAuthButton] = useState<ButtonRow | null>(null);
   // dot-2852 (review153 A404): chi tiết chi-doc dung
-  // Views/ModuleButton/Details.cshtml, nạp GetFormJson rieng.
+  // Views/ModuleButton/Details.cshtml, nạp GetFormJson riêng.
   const [details, setDetails] = useState<ButtonRow | null>(null);
   const [orgs, setOrgs] = useState<OrgState>({ kind: 'idle' });
   const [selectedOrgs, setSelectedOrgs] = useState<string[]>([]);
@@ -632,7 +632,7 @@ export function ModuleButtonClient({
                   <td className="px-3 py-2">{auditDateDisplay(row.lastModifyTime)}</td>
                   <td className="whitespace-nowrap px-3 py-2">
                     <span className="flex flex-wrap gap-2">
-                      {/* dot-2852 (A404): Chi tiết chi-doc cho moi người xem luoi; Sửa/Xóa/uy quyền giu gate goc. */}
+                      {/* dot-2852 (A404): Chi tiết chi-doc cho moi người xem lưới; Sửa/Xóa/uy quyền giu gate goc. */}
                       <button type="button" id={`module-button-details-btn-${rowIdx}`} aria-label={`Chi tiết nút ${row.name} (${row.code})`} aria-expanded={details?.id === row.id} aria-controls={details?.id === row.id ? 'module-button-details-panel' : undefined} className="inline-flex min-h-[44px] items-center text-slate-700 underline disabled:opacity-50" disabled={busy} onClick={() => void openDetails(row, `module-button-details-btn-${rowIdx}`)}>
                         Chi tiết
                       </button>

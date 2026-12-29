@@ -65,9 +65,9 @@ import { commonLibraryMedicineGridColumns } from '@/lib/common-library-grid-colu
  * Tab sfdl/yzpc gốc không select zt (gridList2 zt='' cứng,
  * gridList5 chỉ keyword/orgId) nên không thêm. Nhãn py Mã đầu
  * chữ theo lưới gốc gridList1/3/4 (py hidden) + form sfdl
- * SysCommonChargeCategoryForm py Ma đầu chu; kèm sweep toan
+ * SysCommonChargeCategoryForm py Ma đầu chu; kèm sweep toàn
  * web-base-hosp nhan py/staffPY Ma-van -> Ma đầu chu (goc
- * HOSP.Web Views không co Ma-van, py luoi/form đều Ma đầu chu).
+ * HOSP.Web Views không co Ma-van, py lưới/form đều Ma đầu chu).
  * dot-1893: tab yp thêm 2 ô keyword phụ gốc txt_keyword_yp2
  * placeholder Quy cách -> postData ypgg + txt_keyword_yp3
  * placeholder Tên nhà sản xuất -> ycmc (gridList1 + reload,
@@ -179,7 +179,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     libraryScope: true,
     formAction: 'CommonLibrary_GetFormJson',
     submitAction: 'SysMedicine_SubmitForm',
-    medicineAntibiotic: true, // dot-1759 tab khang sinh SysCommonStuffAdd goc
+    medicineAntibiotic: true, // dot-1759 tab kháng sinh SysCommonStuffAdd goc
     idField: 'ypId',
     // dot-2581 review94 A370: cột gridList3 goc (cot-only dung
     // chung tab yp, lib/common-library-grid-columns) + form cu
