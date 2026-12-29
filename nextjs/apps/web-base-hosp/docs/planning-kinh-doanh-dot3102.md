@@ -21,8 +21,9 @@
 | Đồng bộ dot-3156 | Nền `V2.2` tại `caed3b9df`, nhánh `dot-3156-business-planning`: đồng bộ lại số pilot 99+1+0 với residual dot-3153 (chưa residual nào đóng), chốt GO có điều kiện và NO-GO năm tuyên bố dot-3154 và rà soát ZZFAKE chỉ đọc dot-3152, chi tiết lộ trình kinh doanh giai đoạn tiếp theo là giai đoạn 8 hệ sinh thái mở, liên thông chuẩn quốc tế và mở rộng danh mục sản phẩm có kiểm soát ở mục 5, gắn gói P0/P1/P2 với danh mục đa cổng sau khi người dùng đồng ý, chợ ứng dụng đối tác qua môi trường thử, liên thông HL7 FHIR và DICOM, trí tuệ nhân tạo có quản trị, bản địa hóa hợp tác quốc tế và quản trị danh mục đầu tư sản phẩm; chỉ tài liệu và khóa kiểm thử dot3156 của cổng đầu tiên `web-base-hosp`, không sửa mã sản phẩm, không chuyển cổng khi người dùng chưa đồng ý |
 | Đồng bộ dot-3170 | Nền `V2.2` tại `e39095e47`, nhánh `dot-3170-business-planning`: đồng bộ lại số pilot 99+1+0 với residual dot-3165 (chưa residual nào đóng), chốt GO có điều kiện và NO-GO năm tuyên bố dot-3166 và rà soát ZZFAKE chỉ đọc dot-3158, chi tiết lộ trình kinh doanh giai đoạn tiếp theo là giai đoạn 9 sức khỏe dân số, y tế dự phòng và chăm sóc theo giá trị gắn Sổ sức khỏe điện tử ở mục 5, gắn gói P0/P1/P2 với liên thông Sổ sức khỏe điện tử qua cơ chế chính thức, quản lý bệnh mạn tính và sàng lọc, phân tầng nguy cơ dân số, chỉ số chất lượng và kết quả điều trị, hợp đồng dựa trên kết quả và quản trị dữ liệu thứ cấp; chỉ tài liệu và khóa kiểm thử dot3170 của cổng đầu tiên `web-base-hosp`, không sửa mã sản phẩm, không chuyển cổng khi người dùng chưa đồng ý |
 | Đồng bộ dot-3178 | Nền `V2.2` tại `bef37a360`, nhánh `dot-3178-business-planning`: đồng bộ lại số pilot 99+1+0 với residual dot-3173 (chưa residual nào đóng), chốt GO có điều kiện và NO-GO năm tuyên bố dot-3174 và rà soát ZZFAKE chỉ đọc dot-3176 (khe hở còn lại chưa đóng), chi tiết lộ trình kinh doanh giai đoạn tiếp theo là giai đoạn 10 chăm sóc tại nhà, bệnh viện ảo và liên tục chăm sóc ngoài cơ sở ở mục 5, gắn gói P0/P1/P2 với kế hoạch chăm sóc sau xuất viện, theo dõi chỉ số từ xa bằng thiết bị y tế kết nối, khám chữa bệnh từ xa và hội chẩn từ xa, phục hồi chức năng và chăm sóc giảm nhẹ tại nhà, điều phối chuyển tuyến và cấp cứu, an toàn chăm sóc ngoài cơ sở; chỉ tài liệu và khóa kiểm thử dot3178 (`tests/unit/dot3178-business-planning-phase10.test.ts`) của cổng đầu tiên `web-base-hosp`, không sửa mã sản phẩm, không chuyển cổng khi người dùng chưa đồng ý |
+| Đồng bộ dot-3184 | Nền `V2.2` tại `caef9ca54`, nhánh `dot-3184-business-planning`: đồng bộ lại số pilot 99+1+0 với residual dot-3181 (chưa residual nào đóng), chốt GO có điều kiện và NO-GO năm tuyên bố dot-3182 và rà soát ZZFAKE dot-3180 (sáu họ khe hở hình thức đã bịt, tồn đọng synonym và nội dung `RS2_SQL` còn chặn chạy thật, chưa phải lần dọn thật), chi tiết lộ trình kinh doanh giai đoạn tiếp theo là giai đoạn 11 vận hành bệnh viện thông minh, trung tâm điều hành và bền vững ở mục 5, gắn gói P0/P1/P2 với trung tâm điều hành luồng người bệnh và giường bệnh, điều phối nhân lực và ca trực, chuỗi cung ứng dược, vật tư, thiết bị, năng lượng, môi trường và chất thải y tế, ứng phó thảm họa, dịch bệnh và liên tục vận hành, đo lường vận hành và kiểm toán niềm tin số; chỉ tài liệu và khóa kiểm thử dot3184 (`tests/unit/dot3184-business-planning-phase11.test.ts`) của cổng đầu tiên `web-base-hosp`, không sửa mã sản phẩm, không chuyển cổng khi người dùng chưa đồng ý |
 | Ngày lập | 29/12/2026 |
-| Tài liệu nền trong kho mã | `docs/ux-redesign-senior-approve.md`, `docs/decisions-vn-group34.md`, `docs/demo-gonogo-final-dot3099.md`, `docs/demo-ready-2026-12-30.md`, `docs/pilot100-tracker.md`, `docs/demo-gonogo-dot3106.md`, `docs/pilot-residual-production-dot3111.md`, `docs/pilot-residual-production-dot3117.md`, `docs/demo-gonogo-screenshots-dot3118.md`, `docs/pilot-residual-production-dot3123.md`, `docs/demo-gonogo-screenshots-dot3124.md`, `docs/zzfake-verify-readonly-dot3125.md`, `docs/pilot-residual-production-dot3130.md`, `docs/demo-gonogo-screenshots-dot3131.md`, `docs/zzfake-verify-readonly-dot3133.md`, `docs/zzfake-verify-readonly-dot3138.md`, `docs/pilot-residual-production-dot3139.md`, `docs/demo-gonogo-screenshots-dot3140.md`, `docs/pilot-residual-production-dot3145.md`, `docs/demo-gonogo-screenshots-dot3146.md`, `docs/zzfake-verify-readonly-dot3152.md`, `docs/pilot-residual-production-dot3153.md`, `docs/demo-gonogo-screenshots-dot3154.md`, `docs/zzfake-verify-readonly-dot3158.md`, `docs/pilot-residual-production-dot3165.md`, `docs/demo-gonogo-screenshots-dot3166.md`, `docs/pilot-residual-production-dot3173.md`, `docs/demo-gonogo-screenshots-dot3174.md`, `docs/zzfake-verify-readonly-dot3176.md` |
+| Tài liệu nền trong kho mã | `docs/ux-redesign-senior-approve.md`, `docs/decisions-vn-group34.md`, `docs/demo-gonogo-final-dot3099.md`, `docs/demo-ready-2026-12-30.md`, `docs/pilot100-tracker.md`, `docs/demo-gonogo-dot3106.md`, `docs/pilot-residual-production-dot3111.md`, `docs/pilot-residual-production-dot3117.md`, `docs/demo-gonogo-screenshots-dot3118.md`, `docs/pilot-residual-production-dot3123.md`, `docs/demo-gonogo-screenshots-dot3124.md`, `docs/zzfake-verify-readonly-dot3125.md`, `docs/pilot-residual-production-dot3130.md`, `docs/demo-gonogo-screenshots-dot3131.md`, `docs/zzfake-verify-readonly-dot3133.md`, `docs/zzfake-verify-readonly-dot3138.md`, `docs/pilot-residual-production-dot3139.md`, `docs/demo-gonogo-screenshots-dot3140.md`, `docs/pilot-residual-production-dot3145.md`, `docs/demo-gonogo-screenshots-dot3146.md`, `docs/zzfake-verify-readonly-dot3152.md`, `docs/pilot-residual-production-dot3153.md`, `docs/demo-gonogo-screenshots-dot3154.md`, `docs/zzfake-verify-readonly-dot3158.md`, `docs/pilot-residual-production-dot3165.md`, `docs/demo-gonogo-screenshots-dot3166.md`, `docs/pilot-residual-production-dot3173.md`, `docs/demo-gonogo-screenshots-dot3174.md`, `docs/zzfake-verify-readonly-dot3176.md`, `docs/zzfake-verify-readonly-dot3180.md`, `docs/pilot-residual-production-dot3181.md`, `docs/demo-gonogo-screenshots-dot3182.md` |
 | Ngôn ngữ | Tiếng Việt có dấu đầy đủ |
 | Giới hạn trung thực | Không bịa số liệu thị trường: tài liệu này không nêu thị phần, doanh thu, số bệnh viện khách hàng hay giá bán của bất kỳ hãng nào, vì không có nguồn kiểm chứng được trong kho mã. Mọi nhận định về hãng tương tự chỉ ở mức mẫu tính năng công khai đã ghi trong `docs/ux-redesign-senior-approve.md` mục 3 |
 
@@ -169,6 +170,23 @@ vai trò và dữ liệu hợp nhất nhiều môi trường chăm sóc. Bài h�
 sao chép giao diện hay tài liệu của hãng nào, không nêu thị phần, giá hay số
 khách hàng của hãng nào và không hứa bệnh viện ảo, theo dõi từ xa hay chăm
 sóc tại nhà khi cổng quản trị hiện tại chưa nghiệm thu các phần đó.
+
+
+Đồng bộ dot-3184 kiểm tra lại nguồn công khai ngày 29/12/2026 ở mức định tính
+cho vận hành bệnh viện thông minh giai đoạn 11: mẫu VNPT HIS quản lý tổng thể
+có tích hợp hoạch định nguồn lực bệnh viện và báo cáo thống kê theo mô hình cơ
+sở, Viettel HIS quản lý khoa/phòng, dược, vật tư, tài chính và hàng đợi cho
+nhiều quy mô bệnh viện, FPT eHospital hàng đợi thông minh và báo cáo cho nhà
+quản lý, Epic danh sách công việc theo vai trò và phân tích dữ liệu quanh hồ
+sơ bệnh án điện tử, Oracle Health dữ liệu hợp nhất nhiều môi trường chăm sóc
+cho phân tích vận hành. Bài học cho giai đoạn 11 là bán năng lực điều hành dựa
+trên dữ liệu vận hành thật đã nghiệm thu — luồng người bệnh, giường bệnh, nhân
+lực, dược, vật tư, thiết bị và năng lượng nhìn trên cùng một bức tranh có chủ
+sở hữu và nhật ký — không bán một màn hình tổng quan đẹp đứng một mình, không
+sao chép giao diện hay tài liệu của hãng nào, không nêu thị phần, giá hay số
+khách hàng của hãng nào và không hứa trung tâm điều hành, dự báo nhu cầu hay
+bệnh viện xanh khi cổng quản trị hiện tại chưa nghiệm thu các phần đó trên dữ
+liệu thật của cơ sở.
 
 ### 2.2. Hệ thống quốc tế và mã nguồn mở
 
@@ -1108,6 +1126,106 @@ không khai residual chưa đóng thành tính năng đã có.
   Thiếu một điều kiện này thì giai đoạn 10 chưa thoát, dù pilot trình diễn
   ghi 99+1+0 và ma trận rà soát ghi 461/461 mục.
 
+### Giai đoạn 11 — Vận hành bệnh viện thông minh, trung tâm điều hành và bền vững
+
+Giai đoạn 11 không thêm nhóm tính năng mới ngoài P0, P1 và P2; giai đoạn 11
+là lớp điều hành bao quanh toàn bộ hành trình đã dựng ở các giai đoạn trước,
+để sản phẩm không chỉ đúng nghiệp vụ từng màn hình mà còn giúp ban giám đốc
+và trưởng khoa điều hành được cả cơ sở theo thời gian gần thực: luồng người
+bệnh và giường bệnh không tắc nghẽn không chủ, nhân lực và ca trực khớp nhu
+cầu thật, dược, vật tư và thiết bị không đứt gãy giữa chừng, năng lượng, môi
+trường và chất thải y tế được quản trị như một phần của an toàn người bệnh,
+thảm họa, dịch bệnh và gián đoạn hệ thống có phương án liên tục vận hành đã
+diễn tập, và mọi quyết định điều hành đều đo được, kiểm toán được thay vì dựa
+vào cảm tính. Thứ tự sáu bước dưới đây là thứ tự phụ thuộc điều hành: chưa rõ
+luồng người bệnh và giường bệnh thì chưa điều phối nhân lực theo nhu cầu,
+chưa rõ tồn kho và thiết bị thì chưa cam kết lịch mổ, lịch thủ thuật, chưa
+quản trị năng lượng và chất thải thì chưa gọi là bệnh viện bền vững, chưa diễn
+tập gián đoạn thì chưa tuyên bố liên tục vận hành. Đây là lộ trình phụ thuộc,
+không phải cam kết ngày tháng; không hứa ngày mở trung tâm điều hành, ngày dự
+báo nhu cầu tự động, ngày đạt bệnh viện xanh hay ngày tiết kiệm chi phí vận
+hành khi chưa có cơ sở vận hành thật nghiệm thu, và không dùng giai đoạn 11
+để hứa kèm tính năng P1 hoặc P2 trong phạm vi hợp đồng P0, hay dùng màn hình
+điều hành để che tồn đọng nghiệm thu của các giai đoạn trước.
+
+**Đồng bộ pilot cho giai đoạn 11:** sổ pilot hiện hành vẫn là 99+1+0 = 100
+(99 vòng PASS sạch, 1 vòng PASS* là vòng 11 vì bảng nhà cung cấp gốc
+`xt_mldz` vắng, 0 vòng FAIL, 0 vòng chưa chạy trực tiếp) theo
+`docs/pilot100-tracker.md`, residual `docs/pilot-residual-production-dot3181.md`,
+chốt `docs/demo-gonogo-screenshots-dot3182.md` và rà soát ZZFAKE
+`docs/zzfake-verify-readonly-dot3180.md`. Residual dot-3181 kết luận chưa
+residual nào đóng và không có bằng chứng trực tiếp mới nào trong các bản hợp
+nhất tới nền `caef9ca54` đóng thêm residual; kết luận hiện hành vẫn là GO có
+điều kiện để trình diễn trực tiếp sáu chặng theo dot-3182, đồng thời NO-GO
+năm tuyên bố: pilot đạt tuyệt đối, dùng thật ngay, trình diễn màn phụ thuộc
+dịch vụ thanh toán hoặc danh mục nhà cung cấp như dữ liệu thật, hứa thông báo
+đẩy thời gian thực đã chứng minh trực tiếp, và tuyên bố final12, final13 hay
+final14 đạt toàn bộ hay bản của cơ sở `bef37a360` đã được kiểm tra trực tiếp
+trọn vòng. Số pilot 99+1+0 là bằng chứng trình diễn của cổng quản trị, không
+phải cổng vào giai đoạn 11, không thay biên bản UAT giai đoạn 1, không thay
+nghiệm thu P1 giai đoạn 2 hay P2 giai đoạn 3, không thay điều kiện thoát giai
+đoạn 4, giai đoạn 5, giai đoạn 6, giai đoạn 7, giai đoạn 8, giai đoạn 9 hay
+giai đoạn 10, không chứng minh dữ liệu nội trú thật khi dịch vụ thanh toán
+còn tắt theo lệnh tập trung một cổng, không chứng minh thông báo thời gian
+thực đã đạt trực tiếp trên bản hiện hành và không chứng minh trung tâm điều
+hành, điều phối nhân lực, chuỗi cung ứng, quản trị năng lượng hay ứng phó
+thảm họa đã vận hành. Bốn residual dot-3181 phải nói thẳng trong mọi hồ sơ
+vận hành thông minh giai đoạn 11: vòng 11 còn PASS* vì thiếu định nghĩa dữ
+liệu nhà cung cấp gốc, đường nội trú còn degrade có kiểm soát, thông báo thời
+gian thực chưa chứng minh trực tiếp và hub còn thiếu xác thực phía backend,
+tên tổ chức mẫu còn ký tự Trung Quốc chờ tên bệnh viện thật. Rà soát ZZFAKE
+dot-3180 đã bịt sáu họ khe hở hình thức của dot-3176 nhưng tồn đọng synonym
+và nội dung `RS2_SQL` còn ngoài mô hình hình thức, chưa phải lần dọn thật và
+chưa chứng minh số dòng ZZFAKE bằng 0 trên cơ sở dữ liệu vận hành. Chưa đóng
+residual nào bằng bằng chứng trực tiếp thì không mở khóa tuyên bố tương ứng
+trong hồ sơ trung tâm điều hành, hồ sơ điều phối nhân lực, hồ sơ chuỗi cung
+ứng, hồ sơ năng lượng và môi trường, hồ sơ ứng phó thảm họa hay hồ sơ đo
+lường vận hành ở bất kỳ bước giai đoạn 11 nào, dù pilot trình diễn ghi
+99+1+0 và ma trận rà soát ghi 461/461 mục.
+
+**Cổng vào giai đoạn 11 (điều kiện bắt đầu, thiếu một mục là chưa mở vận hành
+bệnh viện thông minh và trung tâm điều hành):** ít nhất một cơ sở vận hành
+thật đã thoát giai đoạn 10 hoặc ghi rõ mục chưa đạt kèm lý do được hai bên ký;
+bốn residual dot-3181 và năm tuyên bố NO-GO dot-3182 được ghi nguyên văn vào
+hồ sơ vận hành thông minh; bảng phạm vi P0, P1, P2 kèm trạng thái bằng chứng
+còn hiệu lực cho từng luồng điều hành, từng khoa/phòng, từng nhóm nhân lực,
+từng nhóm dược, vật tư, thiết bị và từng hệ thống kỹ thuật của tòa nhà; quy
+chế trung tâm điều hành, quy chế điều phối nhân lực và ca trực, quy chế chuỗi
+cung ứng và bảo trì thiết bị, quy chế năng lượng, môi trường và chất thải y
+tế, phương án ứng phó thảm họa, dịch bệnh và liên tục vận hành, bộ chỉ số vận
+hành có chủ sở hữu và điều kiện dừng đã ký. Nếu khách hàng là cơ sở công lập,
+hồ sơ giai đoạn 11 phải trung thực theo Luật Đấu thầu 22/2023/QH15: không khai
+trung tâm điều hành, dự báo nhu cầu, bệnh viện xanh hay liên tục vận hành chưa
+nghiệm thu như đã vận hành, không khai số pilot 99+1+0 thành kết quả điều
+hành, không khai residual chưa đóng thành tính năng đã có.
+
+| Bước giai đoạn 11 | Gói tính năng và mẫu hệ thống tương tự | Tiêu chí hoàn thành đo được (DOD) | Rủi ro pháp lý Việt Nam và biện pháp | Đầu vào bệnh viện phải cấp và điều kiện dừng |
+| --- | --- | --- | --- | --- |
+| 11.1 Trung tâm điều hành luồng người bệnh, giường bệnh và lịch thủ thuật | P1-1 đăng ký, hàng đợi và nhắc hẹn, P1-6 báo cáo, bảng điều hành và P2-4 phân tích dữ liệu nâng cao làm lõi điều hành, P0-8 phân quyền, nhật ký cho từng quyết định điều phối; mẫu FPT eHospital hàng đợi thông minh và báo cáo cho nhà quản lý, Viettel HIS hàng đợi và khoa/phòng, VNPT HIS báo cáo thống kê theo mô hình cơ sở, Epic danh sách công việc theo vai trò cho việc điều hành cần xử lý | Mỗi điểm tắc nghẽn luồng người bệnh như chờ khám, chờ giường, chờ phòng mổ, chờ xuất viện có người chịu trách nhiệm, ngưỡng cảnh báo đã phê duyệt và nhật ký quyết định điều phối truy vết được tới hồ sơ nguồn; trạng thái giường bệnh đối chiếu khớp danh sách nội trú thật theo kỳ kiểm kê, giường trống hiển thị sai bị đánh dấu sự cố dữ liệu chứ không dùng để nhận bệnh; thời gian chờ, thời gian nằm viện và tỷ lệ hủy lịch thủ thuật đo theo kỳ trên dữ liệu thật, chưa đo được thì ghi chưa đo; số dòng ZZFAKE trong dữ liệu điều hành bằng 0 | Luật Khám bệnh, chữa bệnh 15/2023/QH15: điều phối giường bệnh, lịch thủ thuật thuộc quản lý chất lượng và an toàn người bệnh của cơ sở, ưu tiên cấp cứu không bị đánh đổi vì chỉ số luồng; Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP: màn hình điều hành chỉ hiển thị dữ liệu tối thiểu cần thiết theo vai trò, không lộ danh tính người bệnh trên màn hình công cộng; Luật Đấu thầu 22/2023/QH15: không khai chỉ số luồng chưa đo thành năng lực điều hành đã chứng minh | Bệnh viện cấp quy chế điều hành, ngưỡng cảnh báo từng điểm tắc nghẽn, đội trực điều hành và quy trình leo thang; dừng mở trung tâm điều hành khi trạng thái giường bệnh chưa đối chiếu khớp nội trú thật, điểm tắc nghẽn chưa có người chịu trách nhiệm, ngưỡng cảnh báo chưa phê duyệt, hoặc dữ liệu điều hành còn dòng ZZFAKE |
+| 11.2 Điều phối nhân lực, ca trực, năng lực hành nghề và an toàn lao động | P0-3 quản trị tổ chức, nhân viên, vai trò và quyền làm lõi nhân lực, P1-6 báo cáo, bảng điều hành và P2-4 phân tích dữ liệu nâng cao cho dự báo nhu cầu nhân lực, P0-10 đào tạo và nghiệm thu với nhân viên thật cho từng quy chế ca trực; mẫu Viettel HIS khoa/phòng và nhân sự theo quy mô cơ sở, VNPT HIS quản lý tổng thể tích hợp hoạch định nguồn lực bệnh viện, Epic danh sách công việc theo vai trò, Oracle Health dữ liệu hợp nhất nhiều môi trường chăm sóc | Mỗi ca trực có danh sách nhân lực khớp giấy phép hành nghề, phạm vi chuyên môn và chứng chỉ còn hiệu lực, người hết hiệu lực bị chặn xếp ca độc lập và cảnh báo cho trưởng khoa; nhu cầu nhân lực theo luồng người bệnh ở bước 11.1 đối chiếu được với nhân lực thực có, thiếu hụt leo thang thay vì xếp ca vượt sức; giờ làm thêm, trực đêm và sự cố an toàn lao động ghi nhận, đo theo kỳ trên dữ liệu thật, chưa đo được thì ghi chưa đo; số dòng ZZFAKE trong danh sách nhân lực và ca trực bằng 0 | Luật Khám bệnh, chữa bệnh 15/2023/QH15: người hành nghề chỉ làm việc trong phạm vi chuyên môn và giấy phép còn hiệu lực, xếp ca sai phạm vi là rủi ro an toàn người bệnh; Luật An toàn, vệ sinh lao động 84/2015/QH13 và quy định lao động còn hiệu lực: thời giờ làm việc, nghỉ ngơi, trực đêm và bảo hộ lao động phải đúng quy định, không dùng hệ thống để ép ca vượt giới hạn; Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15: dữ liệu nhân viên chỉ dùng đúng mục đích quản trị nhân lực, kiểm soát truy cập theo vai trò | Bệnh viện cấp định mức nhân lực từng khoa, quy chế ca trực, danh mục giấy phép và chứng chỉ cần theo dõi; dừng điều phối nhân lực qua hệ thống khi giấy phép hành nghề chưa đối chiếu, ca trực còn người hết hiệu lực xếp độc lập, định mức chưa phê duyệt, hoặc danh sách nhân lực còn dòng ZZFAKE |
+| 11.3 Chuỗi cung ứng dược, vật tư, thiết bị và bảo trì có kiểm soát | P1-4 dược, vật tư và liên thông dữ liệu dược, P0-2 danh mục dùng chung có hiệu lực theo thời gian và P1-6 báo cáo, bảng điều hành làm lõi cung ứng, P0-7 sao lưu, giám sát cho từng luồng tồn kho; mẫu Viettel HIS dược, vật tư và tài chính, VNPT HIS hoạch định nguồn lực bệnh viện và báo cáo thống kê, FPT eHospital báo cáo cho nhà quản lý, Epic phân tích dữ liệu quanh hồ sơ bệnh án điện tử | Mỗi mặt hàng dược, vật tư và thiết bị truy vết được tới lô, hạn dùng, nhà cung cấp và khoa sử dụng, tồn kho đối chiếu khớp kiểm kê thật theo kỳ, lệch tồn kho bị đánh dấu sự cố chứ không tự điều chỉnh lặng lẽ; cảnh báo sắp hết, sắp hết hạn và thiết bị đến kỳ bảo trì, kiểm định có người chịu trách nhiệm xử lý, quá hạn chưa xử lý phải leo thang; thiết bị chưa rõ lưu hành, hết hạn kiểm định bị chặn đưa vào sử dụng lâm sàng; số dòng ZZFAKE trong dữ liệu tồn kho và thiết bị bằng 0 | Luật Dược 105/2016/QH13 và quy định quản lý dược còn hiệu lực: thuốc phải đúng nguồn gốc, điều kiện bảo quản, hạn dùng và sổ theo dõi, thuốc kiểm soát đặc biệt tuân thủ điều kiện riêng; Nghị định 98/2021/NĐ-CP về quản lý thiết bị y tế, được sửa đổi bởi Nghị định 07/2023/NĐ-CP: thiết bị phải đúng phân loại, lưu hành, kiểm định và bảo trì theo quy định, dùng đúng mục đích sử dụng đã lưu hành; Luật Đấu thầu 22/2023/QH15: mua sắm dược, vật tư, thiết bị của cơ sở công lập đúng trình tự, không dùng cảnh báo tồn kho để lách thủ tục mua sắm | Bệnh viện cấp danh mục dược, vật tư, thiết bị kèm định mức tồn kho, lịch bảo trì, kiểm định và đầu mối kho; dừng điều phối cung ứng qua hệ thống khi tồn kho chưa đối chiếu kiểm kê thật, thiết bị hết hạn kiểm định vẫn xếp lịch sử dụng, thuốc sắp hết hạn không có người xử lý, hoặc dữ liệu tồn kho còn dòng ZZFAKE |
+| 11.4 Năng lượng, môi trường, chất thải y tế và bệnh viện bền vững | P1-6 báo cáo, bảng điều hành và P2-4 phân tích dữ liệu nâng cao làm lõi đo lường bền vững, P0-7 sao lưu, giám sát cho hệ thống kỹ thuật tòa nhà, P0-8 phân quyền, nhật ký cho từng chỉ số môi trường; mẫu VNPT HIS báo cáo thống kê theo mô hình cơ sở, Viettel HIS quản lý tổng thể nhiều quy mô bệnh viện, FPT eHospital báo cáo cho nhà quản lý, Oracle Health dữ liệu hợp nhất cho phân tích vận hành | Mỗi chỉ số điện, nước, khí y tế và chất thải y tế có định nghĩa, nguồn đo, kỳ đo và người chịu trách nhiệm, số đo mất kết nối hiển thị mất dữ liệu chứ không nội suy thành mức bình thường; chất thải y tế phân loại, thu gom, lưu giữ và bàn giao truy vết được tới từng đợt, lệch khối lượng giữa phát sinh và bàn giao bị điều tra; mục tiêu tiết kiệm năng lượng và giảm chất thải chỉ công bố khi đã đo trên dữ liệu thật đủ kỳ, chưa đo được thì ghi chưa đo; số dòng ZZFAKE trong dữ liệu năng lượng và chất thải bằng 0 | Luật Bảo vệ môi trường 72/2020/QH14, Nghị định 08/2022/NĐ-CP và Thông tư 20/2021/TT-BYT về quản lý chất thải y tế: phân loại, thu gom, lưu giữ, vận chuyển và xử lý chất thải y tế đúng quy định, không để chất thải nguy hại lẫn chất thải thông thường; Luật Sử dụng năng lượng tiết kiệm và hiệu quả 50/2010/QH12 và quy định còn hiệu lực: kiểm toán năng lượng và báo cáo sử dụng năng lượng theo phạm vi áp dụng; Luật Phòng cháy và chữa cháy 27/2001/QH10, được sửa đổi bởi Luật 40/2013/QH13: hệ thống kỹ thuật tòa nhà, khí y tế và kho hóa chất phải đáp ứng điều kiện an toàn phòng cháy, chữa cháy | Bệnh viện cấp sơ đồ hệ thống kỹ thuật, điểm đo năng lượng, quy trình chất thải y tế và đầu mối môi trường; dừng tuyên bố bệnh viện bền vững khi chỉ số năng lượng, chất thải chưa đo đủ kỳ, chất thải y tế chưa truy vết bàn giao, điểm đo mất kết nối bị hiển thị như bình thường, hoặc dữ liệu môi trường còn dòng ZZFAKE |
+| 11.5 Ứng phó thảm họa, dịch bệnh, gián đoạn và liên tục vận hành | Toàn bộ P0 là lõi không cắt bỏ, P0-7 sao lưu, giám sát và phục hồi, P1-6 báo cáo, bảng điều hành và P2-3 liên thông hồ sơ sức khỏe điện tử làm lõi liên tục vận hành; mẫu Epic danh sách công việc theo vai trò khi sự cố, Oracle Health dữ liệu hợp nhất nhiều môi trường chăm sóc, VNPT HIS chia sẻ dữ liệu giữa các bệnh viện trong cùng hệ thống, FPT eHospital cổng dữ liệu mở theo phê duyệt | Mỗi kịch bản gián đoạn như mất điện, mất mạng, sự cố hệ thống, dịch bệnh bùng phát, quá tải cấp cứu có phương án vận hành thủ công, người chỉ huy, ngưỡng kích hoạt và diễn tập định kỳ đạt quy trình đã ký trước khi tuyên bố sẵn sàng; sao lưu phục hồi được kiểm chứng bằng diễn tập khôi phục thật, thời gian khôi phục và lượng dữ liệu mất tối đa đo trên diễn tập, chưa diễn tập thì ghi chưa đo; khi vận hành thủ công, hồ sơ giấy được nhập bù và đối chiếu không tạo trùng, không làm sai lệch hồ sơ gốc; số dòng ZZFAKE trong dữ liệu diễn tập lẫn vào vận hành thật bằng 0 | Luật Phòng, chống bệnh truyền nhiễm 03/2007/QH12 và quy định phòng, chống thiên tai, tình trạng khẩn cấp còn hiệu lực: ứng phó dịch bệnh, thảm họa đúng thẩm quyền, báo cáo đúng cơ quan quản lý, không tự công bố thông tin dịch bệnh ngoài thẩm quyền; Luật An toàn thông tin mạng 86/2015/QH13 và Luật An ninh mạng 24/2018/QH14: ứng phó sự cố an ninh mạng, sao lưu và khôi phục theo cấp độ hệ thống; Luật Khám bệnh, chữa bệnh 15/2023/QH15: gián đoạn vận hành không làm mất quyền cấp cứu của người bệnh, hồ sơ nhập bù phải truy xuất được nguồn gốc | Bệnh viện cấp phương án ứng phó từng kịch bản, đội chỉ huy sự cố, lịch diễn tập và quy trình vận hành thủ công; dừng tuyên bố liên tục vận hành khi chưa diễn tập khôi phục thật, phương án thủ công chưa ký, ngưỡng kích hoạt chưa rõ, hoặc dữ liệu diễn tập còn lẫn dòng ZZFAKE vào vận hành thật |
+| 11.6 Đo lường vận hành, cải tiến luồng và kiểm toán niềm tin số | P1-6 báo cáo, bảng điều hành, P2-2 cảnh báo hỗ trợ quyết định và P2-4 phân tích dữ liệu nâng cao làm lõi đo lường, P0-8 phân quyền, nhật ký cho từng chỉ số và từng quyết định điều hành; mẫu Epic phân tích dữ liệu quanh hồ sơ bệnh án điện tử, Oracle Health dữ liệu hợp nhất nhiều môi trường chăm sóc, FPT eHospital báo cáo cho nhà quản lý, VNPT HIS báo cáo thống kê theo mô hình cơ sở | Mỗi chỉ số vận hành có định nghĩa tử số, mẫu số, kỳ đo, nguồn dữ liệu và chủ sở hữu, đối chiếu được với báo cáo nguồn kỳ mẫu, chưa đủ dữ liệu thật thì ghi chưa đo, không nội suy thành đạt; cải tiến luồng chỉ ghi nhận kết quả khi đo trước và sau trên cùng định nghĩa chỉ số, không chọn lọc khoa dễ để đẹp số; kiểm toán định kỳ đối chiếu nhật ký quyết định điều hành, ca trực, tồn kho và chất thải với nguồn, phát hiện sửa số lặng lẽ phải bị xử lý; quyền truy cập dữ liệu điều hành rà soát theo kỳ, thu hồi ngay khi hết vai trò và số dòng ZZFAKE trong dữ liệu kiểm toán bằng 0 | Luật Đấu thầu 22/2023/QH15: không khai chỉ số vận hành, tiết kiệm hay bền vững chưa đo thành năng lực đã chứng minh trong hồ sơ chào hàng; Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP: phân tích vận hành dùng dữ liệu tối thiểu cần thiết, nhóm báo cáo quá nhỏ lộ danh tính phải gộp hoặc ẩn; Luật Khám bệnh, chữa bệnh 15/2023/QH15: cải tiến luồng không được làm giảm an toàn người bệnh, chỉ số đẹp không thay quản lý chất lượng thật | Bệnh viện cấp bộ chỉ số vận hành, lịch kiểm toán, đầu mối quản lý chất lượng và quy chế công bố chỉ số; dừng mở rộng vận hành thông minh khi chỉ số chưa đo bị ghi là đạt, kiểm toán phát hiện sửa số lặng lẽ, cải tiến luồng làm tăng sự cố an toàn, hoặc quyền truy cập dữ liệu điều hành chưa thu hồi của người đã hết vai trò |
+
+- Giai đoạn 11 không tạo quyền tuyên bố mới: trung tâm điều hành không thành
+  cam kết hết tắc nghẽn hay hết chờ đợi, điều phối nhân lực không thành cam
+  kết đủ nhân lực mọi ca, cảnh báo tồn kho không thành cam kết không bao giờ
+  đứt thuốc, đo năng lượng và chất thải không thành chứng nhận bệnh viện
+  xanh, diễn tập gián đoạn không thành cam kết không gián đoạn, chỉ số vận
+  hành đẹp không thành chứng nhận chất lượng.
+- Điều kiện thoát giai đoạn: trung tâm điều hành luồng người bệnh, giường
+  bệnh và lịch thủ thuật, điều phối nhân lực, ca trực và an toàn lao động,
+  chuỗi cung ứng dược, vật tư, thiết bị và bảo trì có kiểm soát, năng lượng,
+  môi trường, chất thải y tế và bệnh viện bền vững, ứng phó thảm họa, dịch
+  bệnh, gián đoạn và liên tục vận hành, đo lường vận hành, cải tiến luồng và
+  kiểm toán niềm tin số đều đã dùng thật tại ít nhất một cơ sở vận hành thật
+  hoặc ghi rõ mục chưa đạt kèm lý do được hai bên ký; residual dot-3181 liên
+  quan tới tuyên bố vận hành thông minh đã đóng bằng bằng chứng trực tiếp
+  hoặc tuyên bố tương ứng vẫn bị khóa theo NO-GO dot-3182. Thiếu một điều
+  kiện này thì giai đoạn 11 chưa thoát, dù pilot trình diễn ghi 99+1+0 và ma
+  trận rà soát ghi 461/461 mục.
+
 ## 6. Tiêu chí hoàn thành đo được (DOD)
 
 Các ngưỡng dưới đây là mục tiêu nội bộ để nghiệm thu, không phải số liệu thị
@@ -1181,6 +1299,11 @@ ghi đạt.
 | Bệnh viện ảo và chăm sóc tại nhà giai đoạn 10 | Đối chiếu danh mục bệnh được khám chữa bệnh từ xa, điều kiện cơ sở tổ chức, xác thực định danh, kết luận và đơn thuốc điện tử đã ký, lượt khám chuyển trực tiếp, mục tiêu chăm sóc và buổi thăm tại nhà | Bệnh ngoài danh mục được phép thì chưa mở lượt khám từ xa; thuốc kiểm soát đặc biệt tuân thủ điều kiện kê đơn còn hiệu lực; buổi thăm tại nhà truy vết được tới kế hoạch chăm sóc; số dòng ZZFAKE trong danh sách chương trình tại nhà bằng 0 |
 | Chuyển tuyến, cấp cứu và an toàn giai đoạn 10 | Đối chiếu phiếu chuyển cơ sở đã ký, xác nhận của cơ sở tiếp nhận, nhật ký thời điểm cảnh báo, quyết định chuyển, vận chuyển và bàn giao, diễn tập cấp cứu, sự cố ngoài cơ sở và kiểm toán chất lượng tại nhà | Cơ sở tiếp nhận chưa xác nhận thì chưa điều phối chuyển qua hệ thống; chưa đo được chỉ số an toàn tại nhà thì ghi chưa đo; sự cố mức chặn chưa xử lý thì chưa mở rộng chăm sóc ngoài cơ sở; số dòng ZZFAKE trong danh sách chuyển tuyến và dữ liệu kiểm toán bằng 0 |
 | Cổng ra giai đoạn 10 | Đối chiếu kế hoạch chăm sóc sau xuất viện, theo dõi chỉ số từ xa, khám chữa bệnh từ xa và hội chẩn từ xa, phục hồi chức năng và chăm sóc giảm nhẹ tại nhà, điều phối chuyển tuyến và cấp cứu, an toàn chăm sóc ngoài cơ sở và residual dot-3173 liên quan | Đủ điều kiện thoát giai đoạn 10 ở mục 5; pilot 99+1+0 và ma trận 461/461 mục không thay được điều kiện nào |
+| Cổng vào giai đoạn 11 | Kiểm tra điều kiện thoát giai đoạn 10, bốn residual dot-3181 và năm tuyên bố NO-GO dot-3182 trong hồ sơ vận hành thông minh, bảng phạm vi P0, P1, P2 từng luồng điều hành, khoa/phòng, nhóm nhân lực, nhóm dược, vật tư, thiết bị và hệ thống kỹ thuật, quy chế trung tâm điều hành, điều phối nhân lực, chuỗi cung ứng, năng lượng, môi trường, chất thải y tế, phương án ứng phó thảm họa và bộ chỉ số vận hành | Đủ 100% mục cổng vào có văn bản hoặc bằng chứng; thiếu một mục thì chưa mở vận hành bệnh viện thông minh và trung tâm điều hành |
+| Điều hành luồng và nhân lực giai đoạn 11 | Đối chiếu trạng thái giường bệnh với danh sách nội trú thật, nhật ký quyết định điều phối, ngưỡng cảnh báo điểm tắc nghẽn, danh sách ca trực với giấy phép hành nghề và phạm vi chuyên môn, giờ làm thêm và sự cố an toàn lao động | Giường trống hiển thị sai thì chưa dùng để nhận bệnh; người hết hiệu lực giấy phép thì chưa xếp ca độc lập; chưa đo được thời gian chờ hay thiếu hụt nhân lực thì ghi chưa đo; số dòng ZZFAKE trong dữ liệu điều hành, nhân lực và ca trực bằng 0 |
+| Chuỗi cung ứng và bền vững giai đoạn 11 | Đối chiếu tồn kho dược, vật tư với kiểm kê thật, lô, hạn dùng và điều kiện bảo quản, lịch bảo trì, kiểm định thiết bị, số đo điện, nước, khí y tế và biên bản bàn giao chất thải y tế từng đợt | Lệch tồn kho chưa điều tra thì chưa điều chỉnh lặng lẽ; thiết bị hết hạn kiểm định thì chưa đưa vào sử dụng lâm sàng; chưa đo đủ kỳ năng lượng, chất thải thì chưa tuyên bố bệnh viện bền vững; số dòng ZZFAKE trong dữ liệu tồn kho, thiết bị, năng lượng và chất thải bằng 0 |
+| Liên tục vận hành và kiểm toán giai đoạn 11 | Đối chiếu phương án ứng phó thảm họa, dịch bệnh, gián đoạn, biên bản diễn tập khôi phục thật và vận hành thủ công, định nghĩa chỉ số vận hành với báo cáo nguồn kỳ mẫu, nhật ký quyết định điều hành và rà soát quyền truy cập | Chưa diễn tập khôi phục thật thì chưa tuyên bố liên tục vận hành; chỉ số chưa đo thì ghi chưa đo, không nội suy thành đạt; kiểm toán phát hiện sửa số lặng lẽ thì chưa mở rộng vận hành thông minh; số dòng ZZFAKE trong dữ liệu diễn tập và kiểm toán bằng 0 |
+| Cổng ra giai đoạn 11 | Đối chiếu trung tâm điều hành luồng người bệnh và giường bệnh, điều phối nhân lực và ca trực, chuỗi cung ứng dược, vật tư, thiết bị, năng lượng, môi trường và chất thải y tế, ứng phó thảm họa và liên tục vận hành, đo lường vận hành và kiểm toán niềm tin số và residual dot-3181 liên quan | Đủ điều kiện thoát giai đoạn 11 ở mục 5; pilot 99+1+0 và ma trận 461/461 mục không thay được điều kiện nào |
 
 ## 7. Rủi ro pháp lý tại Việt Nam
 
@@ -1239,6 +1362,11 @@ soát văn bản còn hiệu lực khi ký hợp đồng thật.
 | Khám chữa bệnh từ xa và bệnh viện ảo | Luật Khám bệnh, chữa bệnh 15/2023/QH15 Điều 53, Nghị định 96/2023/NĐ-CP Điều 87 và Thông tư 30/2023/TT-BYT về danh mục bệnh, bệnh lý được khám bệnh, chữa bệnh từ xa | Khám từ xa ngoài danh mục được phép, cơ sở chưa đủ điều kiện tổ chức, kê thuốc kiểm soát đặc biệt qua trực tuyến trái điều kiện kê đơn, khai lượt khám từ xa được bảo hiểm y tế chi trả khi cơ chế thanh toán chưa cho phép | Chỉ khám từ xa trong danh mục và đúng phạm vi chuyên môn, xác thực định danh, ký số kết luận và đơn thuốc điện tử, chuyển khám trực tiếp khi có dấu hiệu cảnh báo thuộc bước 10.3, rà soát văn bản còn hiệu lực khi ký hợp đồng |
 | Thiết bị y tế kết nối và phần mềm theo dõi tại nhà | Nghị định 98/2021/NĐ-CP về quản lý thiết bị y tế, được sửa đổi bởi Nghị định 07/2023/NĐ-CP, về phân loại mức độ rủi ro, công bố tiêu chuẩn áp dụng và đăng ký lưu hành | Nối thiết bị đo tại nhà chưa rõ phân loại, số lưu hành vào hồ sơ, dùng thiết bị ngoài mục đích sử dụng đã lưu hành, số đo lỗi bị ghi thành kết quả lâm sàng | Chỉ nối thiết bị đã rõ phân loại, lưu hành và mục đích sử dụng, đánh dấu số đo lỗi, trùng và mất kết nối, ngưỡng cảnh báo được hội đồng chuyên môn phê duyệt thuộc bước 10.2 |
 | Chăm sóc tại nhà, chuyển tuyến và cấp cứu ngoài cơ sở | Luật Khám bệnh, chữa bệnh 15/2023/QH15 về phạm vi chuyên môn, quyền của người bệnh, quản lý chất lượng và Thông tư 13/2025/TT-BYT về hồ sơ bệnh án điện tử, phiếu chuyển cơ sở | Chăm sóc tại nhà vượt phạm vi chuyên môn, thuốc kiểm soát đặc biệt tại nhà sai điều kiện bảo quản, chuyển tuyến chậm hoặc mất quyền lợi bảo hiểm y tế vì lỗi điều phối, đẩy trách nhiệm sự cố cho gia đình | Kế hoạch chăm sóc có chủ sở hữu, phiếu chuyển cơ sở ký số và cơ sở tiếp nhận xác nhận, sự cố ngoài cơ sở thuộc quản lý chất lượng của cơ sở tổ chức chăm sóc thuộc các bước 10.1, 10.4, 10.5 và 10.6 |
+
+| Vận hành thông minh, nhân lực và an toàn lao động | Luật Khám bệnh, chữa bệnh 15/2023/QH15 về phạm vi chuyên môn, giấy phép hành nghề và quản lý chất lượng; Luật An toàn, vệ sinh lao động 84/2015/QH13 về thời giờ làm việc, nghỉ ngơi và bảo hộ lao động | Xếp ca người hết hiệu lực giấy phép hoặc ngoài phạm vi chuyên môn, ép ca vượt giới hạn lao động, màn hình điều hành lộ danh tính người bệnh, ưu tiên chỉ số luồng hơn cấp cứu | Đối chiếu giấy phép trước khi xếp ca, ngưỡng cảnh báo và leo thang thiếu hụt nhân lực, dữ liệu điều hành tối thiểu theo vai trò thuộc các bước 11.1 và 11.2 |
+| Chuỗi cung ứng dược, vật tư và thiết bị | Luật Dược 105/2016/QH13 về nguồn gốc, bảo quản, hạn dùng của thuốc; Nghị định 98/2021/NĐ-CP, được sửa đổi bởi Nghị định 07/2023/NĐ-CP, về phân loại, lưu hành, kiểm định và bảo trì thiết bị y tế; Luật Đấu thầu 22/2023/QH15 về mua sắm của cơ sở công lập | Thuốc hết hạn, sai điều kiện bảo quản vẫn cấp phát, thiết bị hết hạn kiểm định vẫn dùng lâm sàng, cảnh báo tồn kho bị dùng để lách thủ tục mua sắm | Truy vết lô, hạn dùng, kiểm kê đối chiếu, chặn thiết bị hết hạn kiểm định và mua sắm đúng trình tự thuộc bước 11.3 |
+| Năng lượng, môi trường, chất thải y tế và phòng cháy | Luật Bảo vệ môi trường 72/2020/QH14, Nghị định 08/2022/NĐ-CP, Thông tư 20/2021/TT-BYT về quản lý chất thải y tế, Luật Sử dụng năng lượng tiết kiệm và hiệu quả 50/2010/QH12, Luật Phòng cháy và chữa cháy 27/2001/QH10 được sửa đổi bởi Luật 40/2013/QH13 | Chất thải nguy hại lẫn chất thải thông thường, bàn giao chất thải không truy vết, tuyên bố bệnh viện xanh khi chưa đo đủ kỳ, hệ thống khí y tế và kho hóa chất không đạt điều kiện phòng cháy, chữa cháy | Phân loại, thu gom, lưu giữ và bàn giao chất thải truy vết từng đợt, đo năng lượng theo kỳ và chỉ công bố mục tiêu bền vững khi đã đo thật thuộc bước 11.4 |
+| Thảm họa, dịch bệnh và liên tục vận hành | Luật Phòng, chống bệnh truyền nhiễm 03/2007/QH12, quy định phòng, chống thiên tai và tình trạng khẩn cấp còn hiệu lực, Luật An toàn thông tin mạng 86/2015/QH13 và Luật An ninh mạng 24/2018/QH14 | Công bố thông tin dịch bệnh ngoài thẩm quyền, sao lưu chưa diễn tập khôi phục đã tuyên bố sẵn sàng, hồ sơ nhập bù sau vận hành thủ công tạo trùng hoặc sai lệch hồ sơ gốc | Phương án ứng phó đúng thẩm quyền, diễn tập khôi phục và vận hành thủ công, nhập bù đối chiếu không tạo trùng thuộc bước 11.5 |
 
 ## 8. Mô hình kinh doanh gợi ý và điều kiện tiên quyết
 
@@ -1317,6 +1445,16 @@ mô thị trường và không dự báo doanh thu.
     chưa có đội trực nhận cảnh báo, khám mọi bệnh trên trực tuyến ngoài danh
     mục, nối thiết bị chưa rõ lưu hành, hay khai thanh toán bảo hiểm y tế cho
     chăm sóc tại nhà khi cơ chế thanh toán chưa cho phép.
+
+13. **Vận hành bệnh viện thông minh và bền vững giai đoạn 11:** sau chăm sóc
+    tại nhà và bệnh viện ảo, doanh thu bền vững đến từ trung tâm điều hành
+    luồng người bệnh và giường bệnh, điều phối nhân lực và ca trực, chuỗi
+    cung ứng dược, vật tư, thiết bị, quản trị năng lượng, môi trường và chất
+    thải y tế, ứng phó thảm họa và liên tục vận hành, đo lường vận hành và
+    kiểm toán niềm tin số ở các bước 11.1 đến 11.6; không bán vận hành thông
+    minh bằng cách hứa hết tắc nghẽn, không đứt thuốc, bệnh viện xanh hay
+    không gián đoạn khi chưa đo và chưa diễn tập trên vận hành thật, và không
+    khai chỉ số vận hành chưa đo thành năng lực đã chứng minh.
 
 ## 9. Phê duyệt của senior và việc tiếp theo
 
@@ -1436,6 +1574,21 @@ làm cơ sở xếp ưu tiên kinh doanh cho cổng quản trị bệnh viện:
   ngày chăm sóc tại nhà hay ngày thanh toán bảo hiểm y tế cho chăm sóc ngoài
   cơ sở và không mở khóa tuyên bố nào khi residual tương ứng chưa đóng,
   không chuyển cổng khi người dùng chưa đồng ý.
+- Phê duyệt đồng bộ dot-3184: số pilot vẫn là 99+1+0 với vòng 11
+  PASS* còn tồn đọng bảng `xt_mldz`, đường nội trú còn degrade, thông báo
+  thời gian thực chưa chứng minh trực tiếp và hub còn thiếu xác thực, tên tổ
+  chức mẫu còn ký tự Trung Quốc theo residual dot-3181 (chưa residual nào
+  đóng); kết luận hiện hành là GO có điều kiện để trình diễn trực tiếp sáu
+  chặng đồng thời NO-GO năm tuyên bố theo dot-3182, rà soát ZZFAKE dot-3180
+  đã bịt sáu họ khe hở hình thức nhưng tồn đọng synonym và nội dung
+  `RS2_SQL` còn chặn chạy thật, chưa phải lần dọn thật; chi tiết sáu bước
+  giai đoạn 11 (11.1 đến 11.6) cùng cổng vào và cổng ra ở mục 5 là lớp vận
+  hành bệnh viện thông minh, trung tâm điều hành và bền vững bao quanh P0,
+  P1, P2 so với mẫu VNPT HIS, Viettel HIS, FPT eHospital, Epic và Oracle
+  Health, không phải cam kết ngày mở trung tâm điều hành, ngày dự báo nhu
+  cầu tự động, ngày đạt bệnh viện xanh hay ngày tiết kiệm chi phí vận hành
+  và không mở khóa tuyên bố nào khi residual tương ứng chưa đóng, không
+  chuyển cổng khi người dùng chưa đồng ý.
 - Phê duyệt tiêu chí đo được ở mục 6 làm mẫu nghiệm thu; ngưỡng nào chưa đo
   trên dữ liệu thật thì ghi chưa đo.
 - Phê duyệt danh mục rủi ro pháp lý ở mục 7 và yêu cầu rà soát lại văn bản
