@@ -292,8 +292,8 @@ describe('dot3199 diacritics lớp mới dau/le/nhap/cong/hoac/vuot/xac/mau/lap/
     expect(commentCorpus).toContain('dong lẻ ra');
     expect(commentCorpus).not.toContain('hop lẻ');
     expect(commentCorpus).toContain('o nhập');
-    expect(commentCorpus).toContain('ban nháp');
-    expect(commentCorpus).not.toContain('ban nhập');
+    expect(commentCorpus).toContain('bản nháp');
+    expect(commentCorpus).not.toContain('bản nhập');
     expect(commentCorpus).toContain('thanh công');
     expect(commentCorpus).toContain('thu công');
     expect(commentCorpus).toContain('cộng ca list');

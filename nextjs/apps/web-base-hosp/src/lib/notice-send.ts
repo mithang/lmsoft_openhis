@@ -54,7 +54,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
     return { ok: false, error: 'Thiếu người nhận hoặc nội dung thông báo' };
   }
   // dot-2755: segment chuẩn hoa NFC trước validate/dedupe —
-  // ma đang phân ra NFD nhin nhu ma NFC nhưng FindUser khoa
+  // ma đang phân ra NFD nhin như ma NFC nhưng FindUser khoa
   // ordinal orgId:usercode không khớp (phantom ack SUCCESS),
   // va gửi ca hai dạng cùng một ma từng đếm 2 người nhận.
   // Dong bo chuẩn hoa user/orgId đường nối (notice-realtime).
@@ -86,7 +86,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
         // không bi split)/FFFD/noncharacter/'&nbsp;' không
         // khớp FindUser ma ack SUCCESS đếm phantom.
         hasBadNoticeIdentityChars(s) ||
-        // dot-2755: ":" la dấu phân cach khoa hub
+        // dot-2755: ":" là dấu phân cach khoa hub
         // orgId:usercode (dot-2743 chan o đường nối, đường
         // gửi con sót): segment "b:c" khoa "org:b:c" trung
         // phiên cap danh tính khác (org "org:b", user "c")
@@ -116,7 +116,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
     return { ok: false, error: 'Thiếu người nhận hoặc nội dung thông báo' };
   }
   // dot-2686: lone surrogate trong message (JSON "\ud800")
-  // la ký tự hỏng — .NET/JSON upstream co the thay U+FFFD,
+  // là ký tự hỏng — .NET/JSON upstream co the thay U+FFFD,
   // ack so nguyên van lệch va phía nhận render hong. Ma nhận/
   // msgid da chan qua hasInvisibleNoticeChars o trên/dưới.
   if (hasLoneSurrogate(message)) {
@@ -157,12 +157,12 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
     msgid = record.msgid.trim();
     // dot-2596: msgid là mã định danh, khoảng trắng/điều khiển
     // bên trong là lệch spec như segment người nhận ở trên.
-    // dot-2681: thêm ký tự ẩn nhu ma người nhận.
+    // dot-2681: thêm ký tự ẩn như ma người nhận.
     if (
       // eslint-disable-next-line no-control-regex
       /[\s\u0000-\u001f\u007f]/.test(msgid) ||
       hasInvisibleNoticeChars(msgid) ||
-      // dot-2729: msgid phẩy/fullwidth/'&nbsp;' la ma không
+      // dot-2729: msgid phẩy/fullwidth/'&nbsp;' là ma không
       // tra cứu nổi, dong bo segment người nhận o trên.
       hasBadNoticeIdentityChars(msgid)
     ) {
@@ -178,7 +178,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
 /**
  * dot-2681: trần body BFF trước JSON.parse. Body hợp lệ tối da
  * ~500 ma x 128 + message 8000 + msgid (kể cả escape unicode)
- * nên 256K ký tự la du; trước đây req.json() parse body không
+ * nên 256K ký tự là du; trước đây req.json() parse body không
  * trần rồi validator mới chan theo field. Route con kiểm
  * content-length trước khi doc; chunked không content-length
  * thì trần nay van chan parse/validator (residual: da doc vào

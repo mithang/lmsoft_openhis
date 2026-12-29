@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
   if (mustChange) return mustChange;
   const operator = resolution.operator;
   // dot-2686: chi nhận application/json (form luôn gửi) —
-  // body JSON kèm content-type text/plain la simple request
+  // body JSON kèm content-type text/plain là simple request
   // cross-site không preflight, không phải đường chính thức.
   const contentType = (req.headers.get('content-type') ?? '')
     .split(';', 1)[0]
@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
   }
   // dot-2681: trần body trước khi doc/parse (content-length
   // vượt trần -> 413 không doc; con lai parseNoticeSendJsonText
-  // chan theo do dài text + JSON hong -> 400 nhu cu).
+  // chan theo do dài text + JSON hong -> 400 như cu).
   const contentLength = Number(req.headers.get('content-length'));
   if (Number.isFinite(contentLength) && contentLength > NOTICE_SEND_MAX_BODY_LENGTH) {
     return applySessionCookie(req, resolution, noStoreJson(
@@ -134,9 +134,9 @@ export async function POST(req: NextRequest) {
       missing.headers.set('Cache-Control', 'no-store');
       return applySessionCookie(req, resolution, missing);
     }
-    // dot-2761: org session la nua khoa hub orgId:usercode
+    // dot-2761: org session là nua khoa hub orgId:usercode
     // của FindUser — chuẩn hoa NFC khớp phiên nối dot-2755
-    // (org NFD từng la phantom ack SUCCESS), fail-closed
+    // (org NFD từng là phantom ack SUCCESS), fail-closed
     // 403 khi chứa ":"/ký tự hỏng (trung khoa cap danh tính
     // khác/gửi nham co so), không fallback co so khác.
     const orgId = canonicalNoticeHubKeyPart(rawOrgId);
@@ -155,7 +155,7 @@ export async function POST(req: NextRequest) {
       );
     }
     // dot-2816: người gửi phải co danh tính userCode chuẩn
-    // nhu đường doc/negotiate (dot-2810) — trước đây thiếu/
+    // như đường doc/negotiate (dot-2810) — trước đây thiếu/
     // hong userCode van gửi bằng token dịch vu, không truy vet
     // được người gửi va không rate-limit theo người gửi được.
     // Không fallback userId (hai field khác nhau).

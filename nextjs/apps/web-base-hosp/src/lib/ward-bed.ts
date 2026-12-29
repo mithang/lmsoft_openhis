@@ -223,9 +223,9 @@ export async function getInHosPatients(organizeId: string): Promise<InHosPatient
     throw new SettApiError(env.code, typeof env.msg === 'string' && env.msg.trim() ? env.msg.trim() : `Sett.API trả mã ${env.code}`);
   }
   // dot-2389: PatientAnonService.InHosPatientQuery (cs:97-99) chi
-  // Ok(rows) khi rows.Count > 0; 0 dong la Fail 40004 (route tra
+  // Ok(rows) khi rows.Count > 0; 0 dong là Fail 40004 (route tra
   // rỗng trung thực found:false). SUCCESS + data null/thiếu/[]/
-  // không-mang la payload lệch spec — trước đây `env.data ?? []`
+  // không-mang là payload lệch spec — trước đây `env.data ?? []`
   // nuot thanh rỗng gia 200 found:false, che lỗi upstream. Nem
   // SettApiError ERROR (không phải 40004) de route tra 502.
   if (!Array.isArray(env.data) || env.data.length === 0) {

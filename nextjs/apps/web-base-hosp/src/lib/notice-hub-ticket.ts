@@ -96,7 +96,7 @@ export function verifyNoticeHubTicket(
 ): boolean {
   // dot-2890: verify chap nhận secret hiện tại + PREVIOUS hợp lệ
   // trong cửa sổ rotation (mint van chi ký hiện tại); PREVIOUS
-  // hong la lỗi cấu hình fail-closed.
+  // hong là lỗi cấu hình fail-closed.
   const secrets = identityVerificationSecrets();
   if (!secrets || !Number.isFinite(nowMs)) return false;
   if (!isValidNoticeHubTicketFormat(ticket)) return false;

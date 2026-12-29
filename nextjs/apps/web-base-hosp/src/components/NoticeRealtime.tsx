@@ -73,7 +73,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
   // connect tăng gen; handler của gen cũ bị bỏ, socket cũ đóng.
   const connectGenRef = useRef(0);
   // dot-2681: mốc khung cuối (watchdog half-open) + bộ đếm
-  // rate-cap khung xuyên chunk, reset mỗi lan connect.
+  // rate-cap khung xuyên chunk, reset mỗi lần connect.
   const lastFrameRef = useRef(0);
   const frameRateRef = useRef<NoticeFrameRateState | null>(null);
   // dot-2686: hủy negotiate fetch đang bay + timer handshake
@@ -108,7 +108,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
     let negotiateTimer: ReturnType<typeof setTimeout> | null = null;
     try {
       // dot-2686: negotiate treo -> abort sau trần, catch dưới
-      // coi nhu lỗi mang (status null) va hẹn nối lại backoff.
+      // coi như lỗi mang (status null) va hẹn nối lại backoff.
       const abort = new AbortController();
       abortRef.current = abort;
       negotiateTimer = setTimeout(() => abort.abort(), NOTICE_NEGOTIATE_TIMEOUT_MS);
@@ -151,14 +151,14 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
         throw Object.assign(
           new Error(
             // dot-2681: text lỗi BFF cung sanitize + cắt trần
-            // nhu lỗi hub, không render nguyên van không trần.
+            // như lỗi hub, không render nguyên van không trần.
             sanitizeHubErrorText(record?.error) ??
               'Không kết nối được kênh thông báo thời gian thực',
           ),
           {
             status: r.status,
             // dot-2838: IDENTITY_CONFIG deterministic ->
-            // terminal ngay, không hẹn nối lại 12 lan.
+            // terminal ngay, không hẹn nối lại 12 lần.
             terminal: isTerminalNoticeNegotiateKind(record?.kind),
           },
         );
@@ -203,8 +203,8 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
       ws.onmessage = (event) => {
         if (stale()) return;
         // dot-2681: protocol JSON chi khung text; khung binary
-        // la hub lệch spec — trước đây bi nuot lang (co the la
-        // close/error bi mất), nay terminal nhu overflow.
+        // là hub lệch spec — trước đây bi nuot lang (co the là
+        // close/error bi mất), nay terminal như overflow.
         if (typeof event.data !== 'string') {
           terminalRef.current = true;
           setError('Kênh thông báo thời gian thực trả dữ liệu không hợp lệ.');
@@ -352,7 +352,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
 
   // dot-2821: bfcache khôi phuc trang sau khi đổi tài khoản —
   // xóa tin realtime phiên cu, dong socket cu (connect tu dong)
-  // va negotiate lai theo phiên hiện tại nhu menu dot-2809.
+  // va negotiate lai theo phiên hiện tại như menu dot-2809.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;

@@ -1,13 +1,13 @@
 /**
  * Chốt response BFF thông bao phía client — tách file thuan
- * (không import ApiClient/env server nhu lib/notice.ts) de
+ * (không import ApiClient/env server như lib/notice.ts) de
  * NoticeCenter client dung được.
  */
 /**
  * dot-2473 (review59 A081): chốt response BFF /api/thong-bao phía
  * client fail-closed. Spec route: {ok:true, groups:NoticeGroup[],
  * inbox:NoticeItem[], groupCount, inboxCount, groupAppIds} với
- * count = do dài mang (summarizeNotice) va field hiển thị la
+ * count = do dài mang (summarizeNotice) va field hiển thị là
  * string|null (schema dot-2221: GroupTag/GroupName bắt buộc không
  * trang o ca hai mang). Trước đây NoticeCenter cast trần: groups/
  * inbox không phải mang vo render, count lệch hiện so gia o dong
@@ -17,7 +17,7 @@
  */
 export interface NoticeCenterState {
   groups: Array<{ GroupTag: string; GroupName: string; GroupDesc?: string | null; DefaultTitle?: string | null; AppId?: string | null }>;
-  // dot-2514: GroupTag/SendFrom/CreateTime la reqStr o schema BFF
+  // dot-2514: GroupTag/SendFrom/CreateTime là reqStr o schema BFF
   // (dot-2221) nên kiểu client không con nullable cho 3 field nay.
   inbox: Array<{ GroupTag: string; GroupName: string; Title?: string | null; Content?: string | null; SendFromName?: string | null; SendFrom: string; CreateTime: string }>;
   groupAppIds: string[];
@@ -80,18 +80,18 @@ const DANGEROUS_DISPLAY_CHARS =
 const INVISIBLE_ONLY_CHARS =
   // eslint-disable-next-line no-misleading-character-class -- co y kiểm combining/format an
   /[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff9-\ufffb\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu;
-// dot-2729: ban sao tap gia mạo/hong hasBadNoticeIdentityChars
+// dot-2729: bản sao tap gia mạo/hong hasBadNoticeIdentityChars
 // o notice-realtime (không import de giữ client center doc lập
-// nhu INVISIBLE_ONLY_CHARS): fullwidth/FFFD/noncharacter/phẩy
-// + '&nbsp;' nguyên van trong định danh strict la ma gia.
+// như INVISIBLE_ONLY_CHARS): fullwidth/FFFD/noncharacter/phẩy
+// + '&nbsp;' nguyên van trong định danh strict là ma gia.
 const BAD_IDENTITY_CHARS =
   /[,\uff01-\uff65\uffe0-\uffef\ufffd\ufdd0-\ufdef\ufffe\uffff\u{1fffe}\u{1ffff}\u{2fffe}\u{2ffff}\u{3fffe}\u{3ffff}\u{4fffe}\u{4ffff}\u{5fffe}\u{5ffff}\u{6fffe}\u{6ffff}\u{7fffe}\u{7ffff}\u{8fffe}\u{8ffff}\u{9fffe}\u{9ffff}\u{afffe}\u{affff}\u{bfffe}\u{bffff}\u{cfffe}\u{cffff}\u{dfffe}\u{dffff}\u{efffe}\u{effff}\u{ffffe}\u{fffff}\u{10fffe}\u{10ffff}]/u;
 const hasBadIdentityChars = (v: string): boolean =>
   v.toLowerCase() === '&nbsp;' || BAD_IDENTITY_CHARS.test(v);
 
-// dot-2703: lone surrogate la ký tự hỏng (server reqStr chan
+// dot-2703: lone surrogate là ký tự hỏng (server reqStr chan
 // qua hasInvisibleNoticeChars dot-2686, client con sót) —
-// render thay the, định danh hong trong nhu ma that.
+// render thay the, định danh hong trong như ma that.
 const hasLoneSurrogate = (v: string): boolean => {
   for (let i = 0; i < v.length; i += 1) {
     const code = v.charCodeAt(i);
@@ -121,11 +121,11 @@ const optDisplayStr = (v: unknown, maxLength: number): boolean =>
     (/^[ \t\r\n]*$/.test(v) ||
       v.replace(INVISIBLE_ONLY_CHARS, '').trim().length > 0));
 
-// dot-2703: AppId la định danh tùy chọn — trước đây di đường
+// dot-2703: AppId là định danh tùy chọn — trước đây di đường
 // optDisplayStr nên "MR QC"/"MR\u200bQC"/" MRQC" qua, trong
 // khi summarizeNotice BFF trim+dedupe nên groupAppIds lệch
 // gia tri render. Rỗng/trang (nullable DB) hợp lệ; co gia
-// tri thì strict nhu GroupTag/SendFrom.
+// tri thì strict như GroupTag/SendFrom.
 const optIdentityStr = (v: unknown, maxLength: number): boolean =>
   v === undefined ||
   v === null ||
@@ -148,17 +148,17 @@ const reqDisplayStr = (
   !DANGEROUS_DISPLAY_CHARS.test(v) &&
   !hasLoneSurrogate(v) &&
   // dot-2703: định danh strict chứa khoảng trang bất kỳ vi
-  // tri ("000 000", " ZKNotice01 ") la ma gia — đường gửi da
+  // tri ("000 000", " ZKNotice01 ") là ma gia — đường gửi da
   // chan trang trong ma nhận/msgid (dot-2596), client center
   // con nhận. Tên hiển thị (không strict) giữ khoảng trang.
   (!strictIdentity || !/\s/.test(v)) &&
   // dot-2729: định danh strict gia mạo/hong fail-closed;
   // tên hiển thị (không strict) fullwidth/FFFD giữ nguyên.
   (!strictIdentity || !hasBadIdentityChars(v)) &&
-  // Định danh/tên chi gom ký tự ẩn (ZWSP...) la gia — phải
+  // Định danh/tên chi gom ký tự ẩn (ZWSP...) là gia — phải
   // con phần hiển thị that sau khi go ký tự ẩn. Ma định danh
-  // (GroupTag/SendFrom) chứa bất kỳ ký tự ẩn nào cung la gia
-  // mạo ("000\u200b000" trong nhu ma that).
+  // (GroupTag/SendFrom) chứa bất kỳ ký tự ẩn nào cung là gia
+  // mạo ("000\u200b000" trong như ma that).
   (strictIdentity
     ? v.replace(INVISIBLE_ONLY_CHARS, '') === v
     : v.replace(INVISIBLE_ONLY_CHARS, '').trim().length > 0);
@@ -169,7 +169,7 @@ const reqDisplayStr = (
 const isNoticeDateTime = (v: unknown): boolean => {
   if (typeof v !== 'string') return false;
   // dot-2716: bo trim lang dong bo reqDateTime server —
-  // CreateTime bao quanh khoảng trang la lệch spec.
+  // CreateTime bao quanh khoảng trang là lệch spec.
   const m =
     /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(\.\d{1,7})?(Z|[+-](\d{2}):?(\d{2}))?$/.exec(
       v,
@@ -195,9 +195,9 @@ const isNoticeDateTime = (v: unknown): boolean => {
  * dot-2798 (review144): text lỗi BFF render o NoticeCenter —
  * trước đây component render nguyên van err.trim() không
  * trần/bidi/điều khiển (đường realtime da sanitize dot-2681).
- * Go ký tự ẩn/gia mạo nhu DANGEROUS/INVISIBLE o trên, cắt
+ * Go ký tự ẩn/gia mạo như DANGEROUS/INVISIBLE o trên, cắt
  * 500 ký tự không chẻ đôi cap surrogate, con lai trang/sai
- * kiểu thì thông bao chung — không echo payload la.
+ * kiểu thì thông bao chung — không echo payload lạ.
  */
 export function noticeCenterErrorText(json: unknown): string {
   const fallback = 'Không tải được thông báo hệ thống';
@@ -227,9 +227,9 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
   if (obj.ok !== true || !Array.isArray(obj.groups) || !Array.isArray(obj.inbox)) return null;
   // dot-2821: echo user/orgId di cung cap — co một thiếu một,
   // sai kiểu, chứa trang/ký tự ẩn/gia mạo/':' (thanh phần khoa
-  // hub orgId:usercode) la payload lệch spec fail-closed.
+  // hub orgId:usercode) là payload lệch spec fail-closed.
   // Thiếu ca cap (payload cu) van hợp lệ o tang validator;
-  // component xu ly thiếu echo nhu lệch danh tính.
+  // component xu ly thiếu echo như lệch danh tính.
   const hasUserEcho = obj.user !== undefined;
   const hasOrgEcho = obj.orgId !== undefined;
   if (hasUserEcho !== hasOrgEcho) return null;
@@ -319,10 +319,10 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
     }
   }
   // dot-2798: BFF lọc hộp tin theo nhóm hiệu lực (dot-2791/
-  // 2798) nên inbox thuoc tag ngoài groups la payload lệch
-  // spec (tin nhóm da xóa mem lot qua), trung tag nhóm la
+  // 2798) nên inbox thuoc tag ngoài groups là payload lệch
+  // spec (tin nhóm da xóa mem lot qua), trung tag nhóm là
   // du liệu hong AddNoticeGroup chan o gốc — fail-closed
-  // phía client nhu projection phong thu dot-2582.
+  // phía client như projection phong thu dot-2582.
   const groupTags = new Set<string>();
   for (const g of obj.groups as Array<Record<string, unknown>>) {
     const tag = g.GroupTag as string;

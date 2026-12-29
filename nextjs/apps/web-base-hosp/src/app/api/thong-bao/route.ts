@@ -77,19 +77,19 @@ export async function GET(req: NextRequest) {
   if (mustChange) return mustChange;
   const operator = resolution.operator;
   try {
-    // dot-2810: cung pham vi topOrganizeId nhu negotiate/send
+    // dot-2810: cung pham vi topOrganizeId như negotiate/send
     // (trước đây GET uu tiên organizeId hiện tại nên nhóm/hộp
     // tin một co so, khoa hub/đích gửi co so khác khi top khác
     // organize — 2 phiên không chung scope). Thiếu top thì
-    // sessionOrganizeId fallback organize nhu cu.
+    // sessionOrganizeId fallback organize như cu.
     const rawOrganizeId = sessionOrganizeId(operator);
     if (!rawOrganizeId) return applySessionCookie(req, resolution, noStore(organizeIdMissingResponse()));
-    // dot-2804 (review145): org đường doc cung canonical nhu
+    // dot-2804 (review145): org đường doc cung canonical như
     // negotiate/send (dot-2761) — trước đây GET giữ nguyên van
     // nên org NFD lệch OrganizeId NFC của dong nhóm (502 ca
     // trang) va org chứa ":"/ký tự hỏng van gọi upstream với
     // danh tính không khớp khoa hub orgId:usercode. Fail-
-    // closed 403 INVALID_ORGANIZE nhu POST, không fallback
+    // closed 403 INVALID_ORGANIZE như POST, không fallback
     // co so khác.
     const organizeId = canonicalNoticeHubKeyPart(rawOrganizeId);
     if (!organizeId) {
@@ -108,9 +108,9 @@ export async function GET(req: NextRequest) {
     }
     // dot-2791: hộp tin lọc dung người nhận session (SQL
     // NoticeQuery không lọc Recipient) — thiếu/ma hong thì
-    // 403 fail-closed nhu negotiate POST, không tra hộp tin
+    // 403 fail-closed như negotiate POST, không tra hộp tin
     // của người khác hay rỗng gia.
-    // dot-2810: chi userCode la khoa hub/ma người nhận (xem GET).
+    // dot-2810: chi userCode là khoa hub/ma người nhận (xem GET).
   const rawUser = operator.userCode?.trim() || '';
     if (!rawUser) {
       return applySessionCookie(
@@ -165,7 +165,7 @@ export async function GET(req: NextRequest) {
     return applySessionCookie(req, resolution, noStoreJson({
       ok: true,
       // dot-2821: echo danh tính phiên da doc (canonical) de
-      // client đối chiếu tài khoản đang hiển thị nhu menu
+      // client đối chiếu tài khoản đang hiển thị như menu
       // dot-2803 — đổi tài khoản o tab khác thì hộp tin phiên
       // mới không hiện dưới header tài khoản cu.
       user,
@@ -219,7 +219,7 @@ export async function POST(req: NextRequest) {
   // text/plain cross-site không preflight chi con middleware
   // CSRF chan, body khai user/orgid bi bo qua lang, body lon
   // không trần). Dong bo đường gửi dot-2686; identity chi tu
-  // session nên field nào trong body cung la lệch spec.
+  // session nên field nào trong body cung là lệch spec.
   const contentType = (req.headers.get('content-type') ?? '')
     .split(';', 1)[0]
     .trim()
@@ -271,7 +271,7 @@ export async function POST(req: NextRequest) {
   }
   const rawOrganizeId = sessionOrganizeId(operator);
   if (!rawOrganizeId) return applySessionCookie(req, resolution, noStore(organizeIdMissingResponse()));
-  // dot-2761: identity session la thanh phần khoa hub
+  // dot-2761: identity session là thanh phần khoa hub
   // orgId:usercode — chuẩn hoa NFC + fail-closed 403 khi
   // chứa ":"/ký tự hỏng ngay tại BFF (trước đây tra ok:true
   // nguyên van, client mới tu chối sau khi da gọi upstream;
@@ -292,7 +292,7 @@ export async function POST(req: NextRequest) {
       ),
     );
   }
-  // dot-2810: chi userCode la khoa hub/ma người nhận (xem GET).
+  // dot-2810: chi userCode là khoa hub/ma người nhận (xem GET).
   const rawUser = operator.userCode?.trim() || '';
   if (!rawUser) {
     return applySessionCookie(
@@ -389,7 +389,7 @@ export async function POST(req: NextRequest) {
       signal: AbortSignal.timeout(10000),
       // dot-2810: không theo redirect — query negotiate mang
       // identity session (user/orgid/appid), redirect sang
-      // đích khác vua lộ identity vua cap token hub la cho
+      // đích khác vua lộ identity vua cap token hub là cho
       // đường chính thức. Hub that tra thang 200.
       redirect: 'error',
     });
