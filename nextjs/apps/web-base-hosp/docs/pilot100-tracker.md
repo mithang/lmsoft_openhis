@@ -180,7 +180,9 @@ PASS, vòng FAIL đã sửa mã nhưng chưa retest live vẫn ghi FAIL.
   Kỳ vọng nói thẳng: vòng 84/95 hết NRE; vòng 91 còn 4 lưới
   `Combination_*` 502 do bảng/view vendor vắng; vòng 100 còn BFF
   `/api/noi-tru/benh-nhan` 502 vì Sett.API đang tắt theo lệnh một
-  portal. Vòng 26/32 cùng lớp 40004 cũng chưa retest live.
+  portal. Vòng 26/32 (sửa tiếp ở dot-3074) và 37/38 (sửa ở
+  dot-3075, lưới BHYT vendor vắng hết 502 đỏ) cũng đã merge vào
+  V2.2 và chưa retest live, vẫn FAIL.
 - Ma trận review-100 giữ nguyên: 460/461 mục, vòng 174, chỉ
   X-34 PARTIAL; pilot không tự promote mục nào. Kiểm kê tại base:
   69 trang, 41 tuyến BFF, 271 action (170 đọc + 101 ghi, 53
@@ -218,19 +220,19 @@ PASS, vòng FAIL đã sửa mã nhưng chưa retest live vẫn ghi FAIL.
 | 23 | `/du-lieu-co-ban/chung-hau-dong-y` | 2 trang d/m | PASS | `SysTCMSyndrome_GetGridJson` 200 |
 | 24 | `/du-lieu-co-ban/don-thuoc-dien-tu` | 2 trang d/m | PASS | `SysMedicineElectronicPrescription_GetGridJson` 200 |
 | 25 | `/du-lieu-co-ban/phuong-thuc-nhap-xuat` | 2 trang d/m | PASS | `SysMedicineStorageIOMode_GetGridJson` 200 |
-| 26 | `/to-chuc/vai-tro` | 4/5 | FAIL | `Role_DeleteForm` ZZFAKE → 502 “Không tìm thấy vai trò cần xóa” (chặn đúng, đếm dòng không đổi; cùng lớp lỗi nghiệp vụ 40004 đã sửa ở dot-3069, chưa retest live) |
+| 26 | `/to-chuc/vai-tro` | 4/5 | FAIL | `Role_DeleteForm` ZZFAKE → 502 “Không tìm thấy vai trò cần xóa” (chặn đúng, đếm dòng không đổi; cùng lớp lỗi nghiệp vụ 40004 đã sửa ở dot-3069, tiếp tục sửa ở dot-3074 trả 404 không tìm thấy vai trò, đã merge V2.2; CHỜ RETEST live) |
 | 27 | `/to-chuc/phan-quyen` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 28 | `/to-chuc/nhan-vien` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 29 | `/to-chuc/nhan-vien` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 30 | `/to-chuc/nhan-vien` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 31 | `/to-chuc/nhan-vien` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
-| 32 | `/to-chuc/nguoi-dung` | 3/5 | FAIL | `User_DisabledAccount`/`User_EnabledAccount` ZZFAKE → 502 “Không tìm thấy tài khoản.” (chặn đúng; cùng lớp 40004 đã sửa ở dot-3069, chưa retest live) |
+| 32 | `/to-chuc/nguoi-dung` | 3/5 | FAIL | `User_DisabledAccount`/`User_EnabledAccount` ZZFAKE → 502 “Không tìm thấy tài khoản.” (chặn đúng; cùng lớp 40004 đã sửa ở dot-3069, tiếp tục sửa ở dot-3074 trả 404 không tìm thấy tài khoản, đã merge V2.2; CHỜ RETEST live) |
 | 33 | `/to-chuc/nguoi-dung` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 34 | `/to-chuc/nguoi-dung` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 35 | `/to-chuc/nguoi-dung` | 5/5 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 36 | `/du-lieu-co-ban/cach-dung-thuoc` | 7/7 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
-| 37 | `/du-lieu-co-ban/chan-doan` | 6/7 | FAIL | `Combination_GetMldzxxList` → 502 bảng vendor `xt_mldz` vắng ở DB demo; trang vẫn đạt |
-| 38 | `/du-lieu-co-ban/chung-hau-dong-y` | 4/7 | FAIL | 3 lưới BHYT `Combination_GetYbclxxList`/`GetYbxmxxList`/`GetYpypxxList` → 502 bảng/view vendor vắng; lưới hệ thống đạt |
+| 37 | `/du-lieu-co-ban/chan-doan` | 6/7 | FAIL | `Combination_GetMldzxxList` → 502 bảng vendor `xt_mldz` vắng ở DB demo; trang vẫn đạt; đã sửa ở dot-3075 (HOSP.API nhận diện bảng vendor vắng, BFF trả lưới rỗng kèm ghi chú tiếng Việt có dấu, không bịa DDL/seed vendor), đã merge V2.2; CHỜ RETEST live |
+| 38 | `/du-lieu-co-ban/chung-hau-dong-y` | 4/7 | FAIL | 3 lưới BHYT `Combination_GetYbclxxList`/`GetYbxmxxList`/`GetYpypxxList` → 502 bảng/view vendor vắng; lưới hệ thống đạt; đã sửa ở dot-3075 (lưới BHYT rỗng kèm ghi chú, lỗi DB khác giữ 502), đã merge V2.2; CHỜ RETEST live |
 | 39 | `/du-lieu-co-ban/cua-so-phat-thuoc` | 7/7 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 40 | `/du-lieu-co-ban/dan-toc` | 7/7 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 41 | `/du-lieu-co-ban/dang-bao-che` | 7/7 | PASS | đạt sau sửa D1 dot-3052 (`MedicineSupplier_GetFormJson` khóa không phải số: 502 → 400 fail-closed), retest live run2 |
@@ -293,6 +295,71 @@ PASS, vòng FAIL đã sửa mã nhưng chưa retest live vẫn ghi FAIL.
 | 98 | hồi quy 7 trang: `/thanh-toan/quan-he-phan-loai-phi`, `/thanh-toan/quan-he-uy-quyen-thuoc`, `/thanh-toan/tan-suat-y-lenh`, … | 35/35 | PASS | live PASS lượt này (thay trạng thái retest targeted dot-3054 trước đó) |
 | 99 | hồi quy 7 trang: `/to-chuc/du-an`, `/to-chuc/khoa-phong`, `/to-chuc/menu`, … | 35/35 | PASS | trang desktop+mobile 200, tràn ngang 0, console 0, CJK 0; đọc/ghi âm tính ZZFAKE đúng kỳ vọng |
 | 100 | hồi quy 6 trang: `/to-chuc/phan-quyen`, `/to-chuc/to-hop`, `/to-chuc/ung-dung`, … | 66/69 | FAIL | `User_DisabledAccount`/`User_EnabledAccount` → 502 lớp 40004 (đã sửa dot-3069) + BFF `/api/noi-tru/benh-nhan` 502 vì Sett.API tắt theo lệnh một portal (giới hạn còn lại); CHỜ RETEST live |
+
+### Chi tiết vòng 51–75 (dot-3082, áp lại khung dot-3081 theo live thật)
+
+Khung dot-3081 lập lúc chưa có kết quả live nên ghi cả 25 vòng
+chưa chạy live; khi merge vào V2.2 `d740adf00` sổ chính đã có live thật
+nên khung đó lỗi thời và bị abort. Mục này giữ nguyên phần chi tiết
+từng vòng của khung (đọc/ghi âm tính/BFF) nhưng chép kết luận và
+checks thật từ `verify-pilot-live-51-75/results.json`
+(`status=DONE`, BUILD_ID `j9MzHe9lfcJAkhlvSAz1i`,
+`login_attempts=1`, Locked=0 trước/sau, đếm dòng 11 bảng không đổi
+`counts_unchanged=true`, interlock chặn 0 POST giao diện, negotiate
+0): **24 PASS / 1 FAIL (vòng 61)**, toàn sổ **90 PASS + 1 PASS\* +
+9 FAIL + 0 vòng chưa chạy = 100**, vẫn **chưa đạt 100/100** pilot
+live. Số vòng và kết luận trong bảng chi tiết in đậm để không đếm
+trùng với bảng sổ chính 100 vòng ở trên.
+
+Tổng **149/150 checks thật trên khung 150 = 50 trang + 61 đọc + 32 ghi âm tính + 7 BFF**
+(2 trang desktop/mobile mỗi vòng + action đọc + probe ghi âm tính
+ZZFAKE + BFF nếu có); check duy nhất không đạt là BFF vòng 61.
+Lệch mẫu số ở retest sau này phải giải thích thay đổi driver, không
+tự sửa mẫu số cho khớp.
+
+| Vòng | Route | Đọc | Ghi âm tính | BFF | Checks thật | Rủi ro/ghi chú | Kết luận live |
+|---:|---|---:|---:|---|---:|---|---|
+| **51** | `/du-lieu-co-ban/nha-cung-cap-thuoc` | 2 | 1 | `/api/drug-usage` | 6/6 | — | **PASS** |
+| **52** | `/du-lieu-co-ban/nha-cung-cap-thuoc/ZZFAKE-PILOT3057-KHONG-TON-TAI` | 2 | 1 | `/api/hosp/suppliers` | 6/6 | — | **PASS** |
+| **53** | `/du-lieu-co-ban/phan-loai-thuoc` | 2 | 1 | — | 5/5 | retest action riêng đã live PASS ở lượt 76–100; vòng 53 live PASS ở lượt này | **PASS** |
+| **54** | `/du-lieu-co-ban/phuong-thuc-nhap-xuat` | 3 | 0 | — | 5/5 | 2 action vendor-risk đã đạt live | **PASS** |
+| **55** | `/du-lieu-co-ban/quoc-tich` | 3 | 0 | — | 5/5 | — | **PASS** |
+| **56** | `/du-lieu-co-ban/thuoc` | 3 | 0 | — | 5/5 | 1 action vendor-risk đã đạt live | **PASS** |
+| **57** | `/du-lieu-co-ban/vat-tu` | 0 | 3 | — | 5/5 | — | **PASS** |
+| **58** | `/du-lieu-co-ban/dan-toc` | 2 | 1 | — | 5/5 | — | **PASS** |
+| **59** | `/du-lieu-co-ban/quoc-tich` | 2 | 1 | — | 5/5 | — | **PASS** |
+| **60** | `/du-lieu-co-ban/chung-hau-dong-y` | 2 | 1 | — | 5/5 | — | **PASS** |
+| **61** | `/phuc-hoi/doi-chieu-hang-muc` | 3 | 2 | `/api/noi-tru/benh-nhan` | 7/8 | BFF `/api/noi-tru/benh-nhan` 502 Sett.API tắt theo lệnh một portal (giới hạn còn lại); CHỜ RETEST khi Sett.API chạy lại | **FAIL** |
+| **62** | `/phuc-hoi/phan-loai-phi` | 4 | 1 | `/api/print/bhyt-xml-mau` | 8/8 | 3 action Gzyb vendor-risk đã đạt live | **PASS** |
+| **63** | `/san-pham/loai-san-pham` | 3 | 2 | `/api/print/bieu-mau` | 8/8 | — | **PASS** |
+| **64** | `/san-pham/phuong-thuc-nhap-xuat` | 2 | 2 | `/api/tu-dien` | 7/7 | — | **PASS** |
+| **65** | `/thanh-toan/co-so-bao-hiem-y-te` | 2 | 2 | `/api/visit-num` | 7/7 | — | **PASS** |
+| **66** | `/thanh-toan/danh-muc-phan-loai-phi` | 2 | 2 | — | 6/6 | — | **PASS** |
+| **67** | `/thanh-toan/du-lieu-bao-hiem-y-te` | 4 | 0 | — | 6/6 | — | **PASS** |
+| **68** | `/thanh-toan/giuong-benh` | 2 | 2 | — | 6/6 | — | **PASS** |
+| **69** | `/thanh-toan/hang-muc-phi` | 3 | 1 | — | 6/6 | 3 action vendor-risk đã đạt live | **PASS** |
+| **70** | `/thanh-toan/khu-phong` | 3 | 1 | — | 6/6 | 1 action vendor-risk đã đạt live | **PASS** |
+| **71** | `/thanh-toan/phan-loai-bao-hiem-nong-nghiep` | 3 | 1 | — | 6/6 | — | **PASS** |
+| **72** | `/thanh-toan/phan-loai-phi` | 3 | 1 | — | 6/6 | — | **PASS** |
+| **73** | `/thanh-toan/phan-loai-phi-benh-an` | 0 | 4 | — | 6/6 | — | **PASS** |
+| **74** | `/thanh-toan/phong-benh` | 3 | 1 | — | 6/6 | — | **PASS** |
+| **75** | `/thanh-toan/quan-he-phan-loai-phi` | 3 | 1 | — | 6/6 | — | **PASS** |
+
+Điều kiện đổi kết luận các vòng FAIL còn lại (26, 32, 37, 38, 61,
+84, 91, 95, 100) — chỉ đổi khi có retest live thật đúng kịch bản
+vòng đó, chép nguyên kết luận từ `results.json` của lượt retest
+(`status=DONE`, `build_id`, `login_attempts=1`, Locked=0 trước/sau,
+đếm dòng không đổi, số POST giao diện bị interlock chặn và
+negotiate ghi rõ; ảnh desktop+mobile). Vòng 26/32 đã sửa ở
+dot-3074, vòng 37/38 đã sửa ở dot-3075, vòng 84/91/95/100 đã sửa ở
+dot-3069 — cả ba đều đã merge vào V2.2 nhưng **sửa mã chưa retest vẫn FAIL**.
+Vòng 61/100 còn phụ thuộc Sett.API đang tắt theo lệnh một portal;
+502 vendor/Sett vẫn FAIL kèm nhãn nguyên nhân, không hạ chuẩn,
+PASS\* chỉ khi residual được parent chấp nhận và ghi rõ như vòng 11.
+Mỗi lượt retest cập nhật đồng bộ dòng vòng, tổng đếm toàn sổ (tổng
+bốn nhóm luôn bằng 100) và test khóa `dot3071`/`dot3082` trong cùng
+commit — test đỏ là tín hiệu bắt buộc rà lại số đếm, không sửa test
+cho xanh hình thức.
 
 ## 7. Sổ lỗi và sổ ZZFAKE
 
