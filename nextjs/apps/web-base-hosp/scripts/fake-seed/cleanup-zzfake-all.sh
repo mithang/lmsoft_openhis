@@ -60,6 +60,26 @@
 # @DryRun OUTPUT va OUTPUT ... INTO; DECLARE @DryRun phai
 # dung mot lan. Can perl cho buoc chuan hoa; thieu perl la
 # TU CHOI, khong quet thieu roi cho qua.
+# dot-3138: bit khe EXEC cung dong, dau cham phay trong
+# chuoi va lenh quan tri/rowset ngoai. (1) Truoc day quet
+# EXEC cua verify xet tung dong va loai dong chua
+# sp_executesql, nen "EXEC sp_executesql N'SELECT 1'; EXEC
+# xp_cmdshell ..." cung dong lot qua, ke ca EXEC thu hai
+# trong payload va EXECUTE(@sql). Nay ba so dem tren ban
+# chuan hoa phai bang nhau: token EXEC/EXECUTE, token
+# sp_executesql va dang hop le EXEC [sys.|dbo.]
+# sp_executesql N'SELECT (verify) hay EXEC sp_executesql
+# (cleanup, payload co the la @sql); chen chuoi/dinh danh
+# gia mao khong can bang duoc vi moi dang gia deu tang ca
+# ba so dem, EXEC that xau chi tang so dem thu nhat.
+# (2) Dau cham phay trong chuoi/dinh danh duoc chuan hoa
+# thanh khoang trang (chi trong ban quet, tep goc khong
+# doi) nen khong con cat dut cac quet [^;]*: SELECT ';'
+# INTO, SET @x = ';', @DryRun = 0 va DECLARE @x = ';',
+# @DryRun bit = 0 deu bi tu choi. (3) Verify va cleanup
+# cam SHUTDOWN/KILL/CHECKPOINT/OPENROWSET/OPENQUERY/
+# OPENDATASOURCE (khong ghi nhung pha hoai/doc ngoai DB)
+# va USE chi duoc toi NewtouchHIS_Base.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -134,6 +154,14 @@ count_fixed() {
 # va "..." nen dau comment trong chuoi/dinh danh khong an
 # ma that phia sau, va tu khoa trong chuoi van bi quet nhu
 # truoc. Khong phai trinh phan tich T-SQL day du.
+# Dem so khop cua mot bieu thuc grep -E khong phan biet hoa
+# thuong trong chuoi da noi dong (dot-3138).
+count_matches() {
+  local n
+  n="$(printf '%s' "$1" | grep -oiE "$2" | wc -l || true)"
+  echo "${n//[[:space:]]/}"
+}
+
 declare -A NORMALIZED_CODE=()
 load_normalized_code() {
   # Mot lan goi perl duy nhat chuan hoa ca 19 tep cleanup
@@ -185,7 +213,12 @@ for my $file (@ARGV) {
       $i++;
       while ($i < $len) {
         my $c = substr($src, $i, 1);
-        $out .= $c;
+        # dot-3138: ';' trong chuoi/dinh danh khong phai
+        # ranh gioi lenh; thay bang khoang trang trong ban
+        # quet de khong cat dut cac quet [^;]* (SELECT ';'
+        # INTO, SET @x = ';', @DryRun = 0). Tep goc va
+        # payload thuc thi khong bi doi.
+        $out .= $c eq ';' ? ' ' : $c;
         $i++;
         if ($c eq $close) {
           if ($i < $len && substr($src, $i, 1) eq $close) {
@@ -286,11 +319,27 @@ preflight_inventory() {
     fi
     n1="$(printf '%s' "$code" | grep -oiE '\bDECLARE\b[^;]*@DryRun\b' | wc -l || true)"
     [ "${n1//[[:space:]]/}" = "1" ] || fail_preflight "$f co ${n1//[[:space:]]/} khai bao DECLARE @DryRun sau chuan hoa dot-3133, can dung 1"
+    # dot-3138: ky luat EXEC cho cleanup nhu verify (payload
+    # sp_executesql co the la @sql hoac N'...'): ba so dem
+    # token EXEC/EXECUTE, token sp_executesql va dang hop le
+    # phai bang nhau, nen EXEC xp_cmdshell/thu tuc la,
+    # EXECUTE(@sql) va EXEC thu hai trong payload deu bi tu
+    # choi truoc moi lenh goi DB.
+    local n_exec n_sp n_legit n_admin n_use n_use_ok
+    n_exec="$(count_matches "$code" '\bEXEC(UTE)?\b')"
+    n_sp="$(count_matches "$code" 'sp_executesql')"
+    n_legit="$(count_matches "$code" "\bEXEC(UTE)?[[:space:]]+(\[?(sys|dbo)\]?[[:space:]]*\.[[:space:]]*)?\[?sp_executesql\]?\b")"
+    { [ "$n_exec" = "$n_sp" ] && [ "$n_exec" = "$n_legit" ]; } || fail_preflight "$f chua EXEC khong phai sp_executesql (dot-3138: EXEC=$n_exec sp_executesql=$n_sp hop le=$n_legit)"
+    n_admin="$(count_matches "$code" '\b(SHUTDOWN|KILL|CHECKPOINT|OPENROWSET|OPENQUERY|OPENDATASOURCE)\b')"
+    [ "$n_admin" = "0" ] || fail_preflight "$f chua lenh quan tri/rowset ngoai (dot-3138), cleanup khong duoc dung"
+    n_use="$(count_matches "$code" '\bUSE\b')"
+    n_use_ok="$(count_matches "$code" '\bUSE[[:space:]]+\[?NewtouchHIS_Base\]?\b')"
+    [ "$n_use" = "$n_use_ok" ] || fail_preflight "$f chua USE toi DB khac NewtouchHIS_Base (dot-3138)"
   done
 }
 
 preflight_verify_readonly() {
-  local f code joined bad
+  local f code joined
   for f in "${VERIFIES[@]}"; do
     # dot-3133: chuan hoa comment (dong + khoi long nhau,
     # giu chuoi) roi noi dong truoc khi quet, nen SELECT
@@ -304,7 +353,10 @@ preflight_verify_readonly() {
     # dot-3125: moi quet duoi day KHONG phan biet hoa thuong
     # (T-SQL cung vay): delete/DeLeTe/exec chu thuong khong
     # con lot qua nhu truoc dot-3125.
-    if printf '%s' "$joined" | grep -Eqi '\bFETCH\b[^;]*\bINTO\b|\bOUTPUT\b[^;]*\bINTO\b|\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|MERGE|GRANT|REVOKE|BACKUP|RESTORE|DBCC)\b|\bSELECT\b[^;]*\bINTO\b'; then
+    if printf '%s' "$joined" | grep -Eqi '\bFETCH\b[^;]*\bINTO\b|\bOUTPUT\b[^;]*\bINTO\b|\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|MERGE|GRANT|REVOKE|BACKUP|RESTORE|DBCC|SHUTDOWN|KILL|CHECKPOINT|OPENROWSET|OPENQUERY|OPENDATASOURCE)\b|\bSELECT\b[^;]*\bINTO\b'; then
+    if printf '%s' "$joined" | grep -Eqi '\b(SHUTDOWN|KILL|CHECKPOINT|OPENROWSET|OPENQUERY|OPENDATASOURCE)\b'; then
+      fail_preflight "$f chua lenh quan tri/rowset ngoai (dot-3138), verify phai chi doc"
+    fi
     if printf '%s' "$joined" | grep -Eqi '\bFETCH\b[^;]*\bINTO\b'; then
       fail_preflight "$f chua FETCH INTO, verify phai chi doc (dot-3133)"
     fi
@@ -319,16 +371,19 @@ preflight_verify_readonly() {
     fi
     fail_preflight "$f chua lenh ghi/DDL, verify phai chi doc"
     fi
-    # Moi EXEC phai la sp_executesql va payload mo dau SELECT.
-    bad="$(printf '%s\n' "$code" | grep -Ei '\bEXEC(UTE)?\b' | grep -vi 'sp_executesql' || true)"
-    [ -z "$bad" ] || fail_preflight "$f chua EXEC khong phai sp_executesql"
-    # Payload co the nam o dong ke tiep: dem tren ban da noi
-    # dong, moi sp_executesql phai di kem N'SELECT ngay sau,
-    # khong phan biet hoa thuong o ca ten thu tuc lan payload.
-    local n_exec n_sel
-    n_exec="$(printf '%s' "$joined" | grep -oi 'sp_executesql' | wc -l || true)"
-    n_sel="$(printf '%s' "$joined" | grep -oiE "sp_executesql[[:space:]]+N'SELECT" | wc -l || true)"
-    [ "${n_exec//[[:space:]]/}" = "${n_sel//[[:space:]]/}" ] || fail_preflight "$f chua sp_executesql khong mang SELECT"
+    # dot-3138: moi EXEC phai la sp_executesql mang SELECT,
+    # xet bang ba so dem tren ban da noi dong thay vi loai
+    # dong chua sp_executesql nhu truoc dot-3138 (EXEC xau
+    # cung dong, EXEC thu hai trong payload, EXECUTE(@sql)
+    # va sp_executesql tran khong EXEC deu lam lech so dem).
+    local n_exec n_sp n_legit n_use n_use_ok
+    n_exec="$(count_matches "$joined" '\bEXEC(UTE)?\b')"
+    n_sp="$(count_matches "$joined" 'sp_executesql')"
+    n_legit="$(count_matches "$joined" "\bEXEC(UTE)?[[:space:]]+(\[?(sys|dbo)\]?[[:space:]]*\.[[:space:]]*)?\[?sp_executesql\]?[[:space:]]+N'SELECT")"
+    { [ "$n_exec" = "$n_sp" ] && [ "$n_exec" = "$n_legit" ]; } || fail_preflight "$f chua EXEC khong phai sp_executesql mang SELECT (dot-3138: EXEC=$n_exec sp_executesql=$n_sp hop le=$n_legit)"
+    n_use="$(count_matches "$joined" '\bUSE\b')"
+    n_use_ok="$(count_matches "$joined" '\bUSE[[:space:]]+\[?NewtouchHIS_Base\]?\b')"
+    [ "$n_use" = "$n_use_ok" ] || fail_preflight "$f chua USE toi DB khac NewtouchHIS_Base (dot-3138)"
   done
 }
 
@@ -352,6 +407,7 @@ case "$mode" in
     echo "PREFLIGHT OK (dot-3116): du 9 cleanup + 10 verify, moi cleanup dung mot co kho @DryRun = 1, verify chi doc."
     echo "PREFLIGHT dot-3125: kiem ke du 7 seed, khong file SQL la ngoai so 26 tep, khong SET @DryRun, quet verify khong phan biet hoa thuong."
     echo "PREFLIGHT dot-3133: chuan hoa comment/noi dong; cam SELECT INTO, FETCH INTO, OUTPUT INTO da dong; cam SET/SELECT @DryRun compound/comment, FETCH INTO @DryRun, @DryRun OUTPUT."
+    echo "PREFLIGHT dot-3138: ky luat EXEC ba so dem (khong EXEC cung dong/payload/EXECUTE(@sql) lot qua), dau cham phay trong chuoi khong cat quet, cam SHUTDOWN/KILL/CHECKPOINT/OPENROWSET/OPENQUERY/OPENDATASOURCE, USE chi toi NewtouchHIS_Base."
     echo "Thu tu cleanup khi parent chay --execute:"
     i=1
     for f in "${CLEANUPS[@]}"; do echo "  $i. $f"; i=$((i + 1)); done
