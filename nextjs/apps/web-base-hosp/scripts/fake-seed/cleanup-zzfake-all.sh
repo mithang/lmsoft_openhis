@@ -101,6 +101,33 @@
 # va goi y khoa UPDLOCK/XLOCK/TABLOCKX/HOLDLOCK (khong ghi
 # dong nhung doi quyen/trigger, treo, doi cau hinh hay giu
 # khoa ghi); cleanup cam them WAITFOR/RECONFIGURE.
+# dot-3158: bit khe cong @DryRun, chi thi sqlcmd va pham vi
+# DB, da chung minh tren ban sao tam o co so caed3b9df (moi
+# pha hoai duoi day deu qua preflight cu). (1) Cong kho:
+# truoc day chi kiem DECLARE @DryRun = 1 va cam gan lai, nen
+# doi IF @DryRun = 1 thanh = 0, bo RETURN, chen lenh ghi
+# truoc/trong cong, GOTO nhay qua cong hay them lenh ghi sau
+# GO cuoi deu bien chay truc tiep thanh ghi that (RETURN chi
+# thoat batch dau, sqlcmd van chay batch sau GO). Nay dung
+# mot IF @DryRun = 1 BEGIN ... RETURN; END, vung truoc
+# RETURN (truoc cong + trong cong) khong lenh ghi/EXEC/
+# dieu khien IF/WHILE/GOTO/BEGIN/RETURN, cam GOTO.
+# (2) Chi thi sqlcmd (rs2-sql.sh la sqlcmd): dong bat dau
+# bang ':' (:!! chay shell, :r chen tep, :connect doi
+# server), bien script $(...) ke ca trong comment, va GO
+# co so dem (GO 2 lap batch) hay GO giua tep deu bi tu choi
+# o cleanup/verify; GO chi duoc la dong cuoi khong so dem.
+# (3) Verify cam NEXT VALUE FOR (tang sequence la ghi),
+# BEGIN/COMMIT/ROLLBACK/SAVE TRANSACTION, CURSOR/
+# SCROLL_LOCKS, goi y khoa SERIALIZABLE/REPEATABLEREAD/
+# TABLOCK, REVERT va moi SET ngoai NOCOUNT/@bien (SET
+# NOEXEC lam verify/cleanup thanh cong gia ma khong chay);
+# cleanup cam SET NOEXEC/PARSEONLY/FMTONLY/ROWCOUNT/
+# IDENTITY_INSERT/CONTEXT_INFO/TRANSACTION ISOLATION.
+# (4) Pham vi DB: ten bon phan (linked server) va dang
+# DB..bang bi cam; ten ba phan chi duoc bat dau
+# NewtouchHIS_Base/NewtouchHIS_Sett. (5) Tep trong so
+# khong duoc la lien ket (symlink) tro ra ngoai so.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -184,6 +211,17 @@ count_matches() {
 }
 
 declare -A NORMALIZED_CODE=()
+declare -A PREFLIGHT_FLAGS=()
+# dot-3158: co hinh thuc do perl tinh tren ban chuan hoa
+# (cong @DryRun, chi thi sqlcmd, GO, pham vi DB, SET nguy
+# hiem, lenh verify khong chi doc). Bash chi doc co, khong
+# spawn grep rieng cho tung dang.
+has_flag() {
+  case ",${PREFLIGHT_FLAGS[$1]:-}," in
+    *",$2,"*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
 load_normalized_code() {
   # Mot lan goi perl duy nhat chuan hoa ca 26 tep SQL trong
   # so (9 cleanup + 10 verify + 7 seed, seed chi kiem ma
@@ -191,10 +229,12 @@ load_normalized_code() {
   # khien nay bi thay bang khoang trang trong ban chuan hoa
   # nen khong the gia mao ranh gioi ban ghi.
   command -v perl >/dev/null 2>&1 || fail_preflight "thieu perl cho chuan hoa preflight dot-3133"
-  local record name
+  local record name rest
   while IFS= read -r -d $'\x1e' record; do
     name="${record%%$'\x1f'*}"
-    NORMALIZED_CODE["$name"]="${record#*$'\x1f'}"
+    rest="${record#*$'\x1f'}"
+    NORMALIZED_CODE["$name"]="${rest%$'\x1f'*}"
+    PREFLIGHT_FLAGS["$name"]="${rest##*$'\x1f'}"
   done < <(perl - "$@" <<'PERL'
 use strict;
 use warnings;
@@ -265,9 +305,80 @@ for my $file (@ARGV) {
     $i++;
   }
   $out =~ tr/\x1e\x1f/  /;
+  # dot-3158: co hinh thuc tren ban chuan hoa. Chuoi ky tu
+  # van duoc quet nhu cac quet truoc (hinh thuc, khong phai
+  # phan tich T-SQL day du); tep trong so khong chua cac
+  # dang bi cam ke ca trong chuoi.
+  my @flags;
+  my $joined = $out;
+  $joined =~ tr/\n/ /;
+  my @lines = grep { /\S/ } split(/\n/, $out);
+  my @go_at = grep { $lines[$_] =~ /^\s*GO\b/i } 0 .. $#lines;
+  if (@go_at > 1
+      || (@go_at && ($go_at[0] != $#lines
+                     || $lines[$go_at[0]] !~ /^\s*GO\s*;?\s*$/i))) {
+    push @flags, 'go_bad';
+  }
+  push @flags, 'sqlcmd_directive' if $out =~ /^[ \t]*:/m;
+  push @flags, 'sqlcmd_var' if index($joined, '$(') >= 0;
+  push @flags, 'goto' if $joined =~ /\bGOTO\b/i;
+  push @flags, 'set_danger'
+    if $joined =~ /\bSET\s+(?:NOEXEC|PARSEONLY|FMTONLY|ROWCOUNT|IDENTITY_INSERT|CONTEXT_INFO)\b/i
+    || $joined =~ /\bSET\s+TRANSACTION\s+ISOLATION\b/i;
+  push @flags, 'verify_set_bad'
+    if $joined =~ /\bSET\s+(?!@|NOCOUNT\b)[A-Za-z_]/i;
+  push @flags, 'verify_extra'
+    if $joined =~ /\bNEXT\s+VALUE\s+FOR\b/i
+    || $joined =~ /\b(?:BEGIN|COMMIT|ROLLBACK|SAVE)\s+(?:TRAN|TRANSACTION)\b/i
+    || $joined =~ /\b(?:CURSOR|SCROLL_LOCKS|REVERT)\b/i
+    || $joined =~ /\b(?:SERIALIZABLE|REPEATABLEREAD|TABLOCK)\b/i;
+  my $ident = qr/\[?[A-Za-z_][A-Za-z0-9_]*\]?/;
+  push @flags, 'four_part'
+    if $joined =~ /\b$ident\s*\.\s*$ident\s*\.\s*$ident\s*\.\s*$ident\b/;
+  push @flags, 'dotdot_name'
+    if $joined =~ /\b$ident\s*\.\.\s*$ident\b/;
+  while ($joined =~ /\b($ident)\s*\.\s*$ident\s*\.\s*$ident\b/g) {
+    my $db = $1;
+    $db =~ s/^\[//;
+    $db =~ s/\]$//;
+    if ($db !~ /\ANewtouchHIS_(?:Base|Sett)\z/i) {
+      push @flags, 'three_part_bad';
+      last;
+    }
+  }
+  # Cong kho cleanup: dung mot IF @DryRun, dung dang
+  # IF @DryRun = 1 BEGIN ... RETURN; END, vung truoc
+  # RETURN khong lenh ghi/EXEC va khong dieu khien re
+  # nhanh (IF/WHILE/GOTO/BEGIN/RETURN truoc cong).
+  pos($joined) = 0;
+  my @if_dry = $joined =~ /\bIF\s*\(?\s*\@DryRun\b/gi;
+  push @flags, 'guard_if_count' if @if_dry != 1;
+  pos($joined) = 0;
+  if ($joined =~ /\bIF\s+\@DryRun\s*=\s*1\s+BEGIN\b(.*?)\bRETURN\s*;\s*END\b/is) {
+    my $interior = $1;
+    my $prefix = substr($joined, 0, $-[0]);
+    my $write = qr/\b(?:INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|MERGE|GRANT(?!\.sql\b)|REVOKE|DENY|BACKUP|RESTORE|DBCC|EXEC|EXECUTE|SHUTDOWN|KILL|CHECKPOINT|OPENROWSET|OPENQUERY|OPENDATASOURCE|WAITFOR|RECONFIGURE|RAISERROR|SETUSER)\b|\bSELECT\b[^;]*\bINTO\b|\bFETCH\b[^;]*\bINTO\b|\bOUTPUT\b[^;]*\bINTO\b|\bNEXT\s+VALUE\s+FOR\b/i;
+    push @flags, 'guard_prefix_write' if $prefix =~ $write;
+    push @flags, 'guard_interior_write' if $interior =~ $write;
+    push @flags, 'guard_prefix_control'
+      if $prefix =~ /\b(?:WHILE|GOTO|BEGIN|RETURN)\b/i;
+    # IF truoc cong chi duoc la IF <dieu kien> SELECT ...;
+    # (ghi chu KEEP cua ho 137). IF khong BEGIN dieu khien
+    # dung lenh ke tiep, nen "IF 1 = 0" ngay truoc cong se
+    # nuot ca cong kho va lenh ghi phia sau chay that.
+    while ($prefix =~ /\bIF\b/gi) {
+      my $rest = substr($prefix, pos($prefix));
+      if ($rest !~ /\A[^;]*\bSELECT\b[^;]*;/is) {
+        push @flags, 'guard_prefix_control';
+        last;
+      }
+    }
+  } else {
+    push @flags, 'guard_shape';
+  }
   my $base = $file;
   $base =~ s{.*/}{};
-  print $base . "\x1f" . $out . "\x1e";
+  print $base . "\x1f" . $out . "\x1f" . join(',', @flags) . "\x1e";
 }
 PERL
   )
@@ -278,7 +389,12 @@ preflight_inventory() {
   local f n1 n0 path rel base lower known code
   for f in "${CLEANUPS[@]}" "${VERIFIES[@]}" "${SEEDS[@]}"; do
     [ -f "$SCRIPT_DIR/$f" ] || fail_preflight "thieu file $f"
+    # dot-3158: tep trong so khong duoc la lien ket tro ra
+    # ngoai so (noi dung thuc thi nam ngoai kiem ke, doi
+    # dich lien ket sau preflight la doi ma khong qua ra).
+    [ ! -L "$SCRIPT_DIR/$f" ] || fail_preflight "$f la lien ket (symlink) ngoai so dot-3158, tu choi"
   done
+  [ ! -L "$SCRIPT_DIR/cleanup-zzfake-all.sh" ] || fail_preflight "cleanup-zzfake-all.sh la lien ket (symlink) ngoai so dot-3158, tu choi"
   # dot-3125 kiem ke fake-seed la: tep SQL nao trong thu muc
   # nay khong nam trong so 26 tep da biet deu bi tu choi.
   # Ho ZZFAKE moi phai vao so (cleanup + verify + all-zero +
@@ -384,6 +500,26 @@ preflight_inventory() {
     n_use="$(count_matches "$code" '\bUSE\b')"
     n_use_ok="$(count_matches "$code" '\bUSE[[:space:]]+\[?NewtouchHIS_Base\]?\b')"
     [ "$n_use" = "$n_use_ok" ] || fail_preflight "$f chua USE toi DB khac NewtouchHIS_Base (dot-3138)"
+    # dot-3158: cong kho, chi thi sqlcmd, GO, pham vi DB.
+    has_flag "$f" guard_if_count && fail_preflight "$f khong dung mot IF @DryRun (dot-3158 cong kho), tu choi"
+    has_flag "$f" guard_shape && fail_preflight "$f thieu cong kho IF @DryRun = 1 BEGIN ... RETURN; END (dot-3158), tu choi"
+    has_flag "$f" guard_prefix_write && fail_preflight "$f chua lenh ghi/EXEC truoc cong @DryRun (dot-3158), chay kho van ghi that"
+    has_flag "$f" guard_interior_write && fail_preflight "$f chua lenh ghi/EXEC trong cong @DryRun truoc RETURN (dot-3158), chay kho van ghi that"
+    has_flag "$f" guard_prefix_control && fail_preflight "$f chua dieu khien IF/WHILE/GOTO/BEGIN/RETURN truoc cong @DryRun (dot-3158), tu choi"
+    has_flag "$f" goto && fail_preflight "$f chua GOTO nhay qua cong @DryRun (dot-3158), tu choi"
+    has_flag "$f" sqlcmd_directive && fail_preflight "$f chua chi thi sqlcmd dau dong ':' (:!!/:r/:connect) dot-3158, tu choi"
+    has_flag "$f" go_bad && fail_preflight "$f chua GO khong phai dong cuoi khong so dem (dot-3158), batch sau GO chay ca khi chay kho"
+    has_flag "$f" set_danger && fail_preflight "$f chua SET nguy hiem NOEXEC/PARSEONLY/FMTONLY/ROWCOUNT/IDENTITY_INSERT/CONTEXT_INFO/TRANSACTION ISOLATION (dot-3158), tu choi"
+    has_flag "$f" four_part && fail_preflight "$f chua ten bon phan linked server ngoai pham vi DB (dot-3158), tu choi"
+    has_flag "$f" dotdot_name && fail_preflight "$f chua ten dang DB..bang ngoai pham vi DB (dot-3158), tu choi"
+    has_flag "$f" three_part_bad && fail_preflight "$f chua ten ba phan ngoai NewtouchHIS_Base/NewtouchHIS_Sett (dot-3158), tu choi"
+    # Bien script sqlcmd $(...) bi thay ca trong comment
+    # nen quet tep goc, khong chi ban chuan hoa.
+    local raw
+    raw="$(<"$SCRIPT_DIR/$f")"
+    case "$raw" in
+      *'$('*) fail_preflight "$f chua bien script sqlcmd \$(...) dot-3158, tu choi" ;;
+    esac
   done
 }
 
@@ -442,6 +578,23 @@ preflight_verify_readonly() {
     n_use="$(count_matches "$joined" '\bUSE\b')"
     n_use_ok="$(count_matches "$joined" '\bUSE[[:space:]]+\[?NewtouchHIS_Base\]?\b')"
     [ "$n_use" = "$n_use_ok" ] || fail_preflight "$f chua USE toi DB khac NewtouchHIS_Base (dot-3138)"
+    # dot-3158: chi thi sqlcmd, GO, pham vi DB va lenh
+    # khong chi doc con lai (sequence, giao dich, con tro,
+    # goi y khoa, SET ngoai NOCOUNT/@bien nhu SET NOEXEC
+    # lam verify thanh cong gia ma khong chay).
+    has_flag "$f" goto && fail_preflight "$f chua GOTO (dot-3158), verify phai chi doc"
+    has_flag "$f" sqlcmd_directive && fail_preflight "$f chua chi thi sqlcmd dau dong ':' (:!!/:r/:connect) dot-3158, verify phai chi doc"
+    has_flag "$f" go_bad && fail_preflight "$f chua GO khong phai dong cuoi khong so dem (dot-3158), verify phai chi doc"
+    has_flag "$f" verify_extra && fail_preflight "$f chua NEXT VALUE FOR/giao dich/CURSOR/goi y khoa SERIALIZABLE-REPEATABLEREAD-TABLOCK/REVERT (dot-3158), verify phai chi doc"
+    has_flag "$f" verify_set_bad && fail_preflight "$f chua SET ngoai NOCOUNT/@bien (dot-3158, gom SET NOEXEC), verify phai chi doc"
+    has_flag "$f" four_part && fail_preflight "$f chua ten bon phan linked server ngoai pham vi DB (dot-3158), verify phai chi doc"
+    has_flag "$f" dotdot_name && fail_preflight "$f chua ten dang DB..bang ngoai pham vi DB (dot-3158), verify phai chi doc"
+    has_flag "$f" three_part_bad && fail_preflight "$f chua ten ba phan ngoai NewtouchHIS_Base/NewtouchHIS_Sett (dot-3158), verify phai chi doc"
+    local raw
+    raw="$(<"$SCRIPT_DIR/$f")"
+    case "$raw" in
+      *'$('*) fail_preflight "$f chua bien script sqlcmd \$(...) dot-3158, verify phai chi doc" ;;
+    esac
   done
 }
 
@@ -467,6 +620,7 @@ case "$mode" in
     echo "PREFLIGHT dot-3133: chuan hoa comment/noi dong; cam SELECT INTO, FETCH INTO, OUTPUT INTO da dong; cam SET/SELECT @DryRun compound/comment, FETCH INTO @DryRun, @DryRun OUTPUT."
     echo "PREFLIGHT dot-3138: ky luat EXEC ba so dem (khong EXEC cung dong/payload/EXECUTE(@sql) lot qua), dau cham phay trong chuoi khong cat quet, cam SHUTDOWN/KILL/CHECKPOINT/OPENROWSET/OPENQUERY/OPENDATASOURCE, USE chi toi NewtouchHIS_Base."
     echo "PREFLIGHT dot-3152: cam gan compound @DryRun (+= -= *= /= %= &= |= ^=), ca 26 tep SQL khong byte NUL/BOM (UTF-16 khong lot quet), kiem ke de quy tep .sql an/thu muc con/duoi kep, verify cam DENY/DISABLE-ENABLE TRIGGER/WAITFOR/RECONFIGURE/RAISERROR/SETUSER/goi y khoa ghi."
+    echo "PREFLIGHT dot-3158: dung mot cong kho IF @DryRun = 1 BEGIN ... RETURN; END, vung truoc RETURN khong ghi/EXEC/dieu khien, cam GOTO, chi thi sqlcmd ':' va bien \$(...), GO chi dong cuoi khong so dem, verify cam NEXT VALUE FOR/giao dich/CURSOR/goi y khoa SERIALIZABLE-REPEATABLEREAD-TABLOCK/SET ngoai NOCOUNT, cleanup cam SET NOEXEC, ten ba phan chi NewtouchHIS_Base/NewtouchHIS_Sett, khong ten bon phan/DB..bang, tep trong so khong lien ket."
     echo "Thu tu cleanup khi parent chay --execute:"
     i=1
     for f in "${CLEANUPS[@]}"; do echo "  $i. $f"; i=$((i + 1)); done

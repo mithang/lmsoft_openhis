@@ -130,7 +130,15 @@ const copySeedDir = (dir: string) => {
 
 const append = (dir: string, file: string, text: string) => {
   const p = join(dir, file);
-  writeFileSync(p, `${readFileSync(p, 'utf8')}\n${text}\n`);
+  // dot-3158: GO chi duoc la dong cuoi, nen chen truoc GO
+  // cuoi thay vi sau GO (batch sau GO chay ca khi chay kho).
+  const body = readFileSync(p, 'utf8');
+  writeFileSync(
+    p,
+    /\nGO\n?$/.test(body)
+      ? body.replace(/\nGO\n?$/, `\n${text}\nGO\n`)
+      : `${body}\n${text}\n`,
+  );
 };
 
 describe('dot3125 preflight ZZFAKE không phân biệt hoa thường', () => {
@@ -179,8 +187,10 @@ describe('dot3125 preflight ZZFAKE không phân biệt hoa thường', () => {
     // Cổng điều phối quét không phân biệt hoa thường, từ
     // chối gán lại cờ và kiểm kê tệp lạ; vẫn không gọi seed.
     expect(wrapper).toContain("grep -Eqi '\\b(INSERT|UPDATE|DELETE|");
-    expect(wrapper).toContain("grep -Ei '\\bEXEC(UTE)?\\b'");
-    expect(wrapper).toContain("grep -oi 'sp_executesql'");
+    // dot-3138 thay quet EXEC tung dong bang ba so dem
+    // count_matches; needle cap nhat theo hinh thuc moi.
+    expect(wrapper).toContain("count_matches \"$code\" '\\bEXEC(UTE)?\\b'");
+    expect(wrapper).toContain("count_matches \"$code\" 'sp_executesql'");
     expect(wrapper).toContain('SET|SELECT)[[:space:]]+@DryRun');
     expect(wrapper).toContain('file fake-seed la ngoai so dot-3125');
     expect(wrapper).not.toContain('seed-zzfake139.sql"');
