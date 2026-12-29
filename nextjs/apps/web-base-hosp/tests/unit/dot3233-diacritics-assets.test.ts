@@ -294,7 +294,7 @@ describe('dot3233 diacritics lớp mới nhom/nen/loi/ky', () => {
     // nen là nên, chỉ màu nền là nền.
     expect(commentCorpus).toContain('màu nền nguyên van');
     expect(commentCorpus).not.toContain('màu nên');
-    expect(commentCorpus).toContain('nên route tu đặt');
+    expect(commentCorpus).toContain('nên route tự đặt');
     // nhom là nhóm kể cả hoa, loi là lỗi.
     expect(commentCorpus).toContain('Nhóm thu phi lon');
     expect(commentCorpus).toContain('nhóm/hộp');

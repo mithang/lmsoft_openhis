@@ -176,7 +176,7 @@ export function UsersClient() {
   const [pageSize, setPageSize] = useState<number>(5);
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
 
-  // dot-1941: load không seq - đổi trang/tu khoa/khoa nhanh, phần
+  // dot-1941: load không seq - đổi trang/từ khoa/khoa nhanh, phần
   // hoi cham của yêu cầu cu ghi de kết qua mới (mẫu seqRef cac
   // component tìm kiểm khác). Chi yeu cầu mới nhất được ghi state.
   const seqRef = useRef(0);

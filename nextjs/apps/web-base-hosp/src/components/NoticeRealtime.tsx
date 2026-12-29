@@ -108,12 +108,12 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
     let negotiateTimer: ReturnType<typeof setTimeout> | null = null;
     try {
       // dot-2686: negotiate treo -> abort sau trần, catch dưới
-      // coi như lỗi mang (status null) va hẹn nối lại backoff.
+      // coi như lỗi mang (status null) và hẹn nối lại backoff.
       const abort = new AbortController();
       abortRef.current = abort;
       negotiateTimer = setTimeout(() => abort.abort(), NOTICE_NEGOTIATE_TIMEOUT_MS);
       // dot-2816: negotiate chi nhận JSON {} (BFF fail-closed
-      // simple-request/body khai identity), identity tu session.
+      // simple-request/body khai identity), identity từ session.
       const r = await fetch('/api/thong-bao', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -270,7 +270,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
             // là terminal, không tự nối lại đè quyết định hub.
             // dot-2681: terminal phải set status error + lỗi
             // chung nếu hub không kèm error — trước đây status
-            // giữ "connected" gia va không có nút nối lại.
+            // giữ "connected" gia và không có nút nối lại.
             // allowReconnect=true thì disconnected ngay, onclose
             // hẹn nối lại theo backoff.
             if (!close.allowReconnect) {
@@ -351,8 +351,8 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
   }, [expectedUserCode]);
 
   // dot-2821: bfcache khôi phuc trang sau khi đổi tài khoản —
-  // xóa tin realtime phiên cu, dong socket cu (connect tu dong)
-  // va negotiate lai theo phiên hiện tại như menu dot-2809.
+  // xóa tin realtime phiên cu, dong socket cu (connect tự dong)
+  // và negotiate lai theo phiên hiện tại như menu dot-2809.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;

@@ -48,7 +48,7 @@ export function isRetryableNoticeStatus(status: number | null): boolean {
   // dot-2582: trước đây mọi status tru 401/403 đều retry — 400/
   // 404/405/429 (terminal, thu lai không đổi kết qua) cung hammer
   // negotiate tới 12 lần, trai spec o trên. Chi lỗi upstream/
-  // mang (500/502/503/504/không có status) mới tu nối lại.
+  // mang (500/502/503/504/không có status) mới tự nối lại.
   return status === null || status === 500 || status === 502 || status === 503 || status === 504;
 }
 
@@ -118,7 +118,7 @@ export function parseNoticeJsonText(text: unknown, maxLength: number): unknown {
 /**
  * dot-2816: text lỗi gửi thông bao — trước đây NoticeSendForm
  * render detail/error nguyên van không trần/bidi/điều khiển
- * (đường realtime dot-2681 va center dot-2798 da sanitize,
+ * (đường realtime dot-2681 và center dot-2798 da sanitize,
  * form gửi con sót). Sanitize + cắt 500 như lỗi hub; sai
  * kiểu/trang thì thông bao chung theo HTTP status, không echo
  * payload lạ.
@@ -138,7 +138,7 @@ export function noticeSendErrorText(json: unknown, status: number): string {
 
 /**
  * dot-2821 (review148 X-16/A081/A114/A115): đối chiếu danh tính
- * echo tu BFF (GET user, negotiate user, ack sender) với tài
+ * echo từ BFF (GET user, negotiate user, ack sender) với tài
  * khoản trang đang hiển thị (server render) như menu dot-2803.
  * Đổi tài khoản o tab khác thì phiên cookie da là người mới:
  * hộp tin/socket/ack của người mới không được hiện dưới header
@@ -207,7 +207,7 @@ export function noticeSendAckSender(json: unknown): string | null {
  * ':'/ký tự ẩn/segment rỗng/trên 500, message chi ký tự ẩn/
  * deceptive/điều khiển đều POST chac chan 400 rồi bao lỗi
  * chung o banner thay lỗi inline canh o + focus (GOV.UK/NHS
- * dot-2623), va probe invalid không invalid-that o client.
+ * dot-2623), và probe invalid không invalid-that o client.
  * Nay chan trước POST (0 POST), lỗi dung o, không echo gia
  * tri người dung nhập. Trần dong bo notice-send: 500 segment
  * tho, mã 128, message 8000 (sau trim như BFF).

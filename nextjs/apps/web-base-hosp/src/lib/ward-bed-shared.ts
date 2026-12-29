@@ -186,7 +186,7 @@ export function countPatientsByArea(
 
 /** dot-1934: bảng quan hệ khu-theo-khoa map relations nguyên van
  * nên dong trung/đệm trắng thanh dong trung gia, mã trang hiện o
- * trong (?? chi bắt null) va đếm dòng gồm ca dong gia. Trim mã
+ * trong (?? chi bắt null) và đếm dòng gồm ca dong gia. Trim mã
  * khoa/khu + tên hai đầu, bo dong thiếu mã khoa hoặc mã khu
  * (quan hệ cần ca hai đầu, như dropdown/widget bo mã trang),
  * dedupe theo cap mã da trim giữ dong đầu, tên trang -> null de

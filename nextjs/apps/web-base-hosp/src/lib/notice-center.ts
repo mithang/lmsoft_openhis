@@ -7,7 +7,7 @@
  * dot-2473 (review59 A081): chốt response BFF /api/thong-bao phía
  * client fail-closed. Spec route: {ok:true, groups:NoticeGroup[],
  * inbox:NoticeItem[], groupCount, inboxCount, groupAppIds} với
- * count = do dài mang (summarizeNotice) va field hiển thị là
+ * count = do dài mang (summarizeNotice) và field hiển thị là
  * string|null (schema dot-2221: GroupTag/GroupName bắt buộc không
  * trang o ca hai mang). Trước đây NoticeCenter cast trần: groups/
  * inbox không phải mang vo render, count lệch hiện so gia o dong
@@ -65,7 +65,7 @@ export function noticeSenderDisplay(row: {
 // dot-2686: field hiển thị phía client phải đối chiếu spec
 // BFF (schema dot-2221/2514 o lib/notice) — trước đây chi
 // kiểm kiểu/không trang nên CreateTime rác, text chứa bidi/
-// điều khiển gia mạo, định danh chi ký tự ẩn va chuỗi dài
+// điều khiển gia mạo, định danh chi ký tự ẩn và chuỗi dài
 // không trần (500 dong x MB render) đều qua. Trần rộng rãi:
 // mã/ung dung 256, tên/tieu de 2000, mô tả/nội dung 20000.
 const NOTICE_CENTER_MAX_ID_LENGTH = 256;

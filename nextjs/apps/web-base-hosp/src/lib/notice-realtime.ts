@@ -240,7 +240,7 @@ export function noticeReconnectDelayMs(
  * (HOSP.API Program.cs không cấu hình riêng) gửi ping
  * keep-alive mỗi 15s; qua 45s (3 ping) không khung nào thì
  * socket coi như chet nua — component dong de nối lại thay
- * vi bao "connected" gia tới khi TCP tu dong. Timestamp hong
+ * vi bao "connected" gia tới khi TCP tự dong. Timestamp hong
  * thì stale (dong/nối lại), dong ho lui không dong oan.
  */
 export const NOTICE_REALTIME_STALE_MS = 45000;
@@ -329,9 +329,9 @@ export interface NoticeRealtimeMessage {
  * dot-2791 (X-16): chi "sendToUser" là đường có auth — server
  * NoticeController.SendNoticeToUser ([DefaultAuthorize], token
  * dịch vu) gửi Clients.Client(connectionId). Cac target con
- * lai (showMessage tu GET getmsg không auth; addNewMessage-
+ * lai (showMessage từ GET getmsg không auth; addNewMessage-
  * ToPage/addContosoChatMessageToPage/broadcastMessage/
- * addChatMessage tu hub method SendToAll/SendToOtherUsers/...
+ * addChatMessage từ hub method SendToAll/SendToOtherUsers/...
  * mà bất kỳ client nào nối hub không auth cung gọi được) là
  * broadcast gia mạo được: UI danh dấu "chưa xác thực nguon",
  * không trinh bay như thông bao hệ thống da xác thực. Dong
@@ -346,7 +346,7 @@ export function isVerifiedNoticeTarget(target: string): boolean {
  * broadcast không auth — GET getmsg tra 410 (dot-2833), mỗi
  * method hub client-goi-duoc luôn HubException, hub bắt
  * ticket rang identity (X-16 promote r151). Target duy nhất
- * con hợp lệ là "sendToUser" tu SendNoticeToUser có auth.
+ * con hợp lệ là "sendToUser" từ SendNoticeToUser có auth.
  * Client chi render tin qua ham nay: showMessage/add* con
  * sót (hub cu/khác host/gia mạo) bi bo hẳn thay vi hiện kèm
  * nhận "chưa xác thực" như trước dot-2833. Parser
@@ -447,12 +447,12 @@ export function hasInvisibleNoticeChars(text: string): boolean {
  * dot-2826 (review149 X-16): bản sanitize cho TEXT HIỂN THI —
  * như stripInvisibleNoticeChars nhưng giữ ZWJ U+200D/ZWNJ
  * U+200C, thanh phần text that (emoji ghep, script) mà đường
- * gửi (dot-2681/2703) va field tùy chọn hộp tin da chap nhận.
+ * gửi (dot-2681/2703) và field tùy chọn hộp tin da chap nhận.
  * Trước đây tin realtime/lỗi hub bi go hai ký tự nay nên nối
  * dung hiển thị lệch ack nguyên van. Định danh/token van dung
  * stripInvisibleNoticeChars/hasInvisibleNoticeChars strict;
  * variation selector van bi go o đường nhận như dot-2681.
- * Caller phải tu chan text chi gom ZWJ/ZWNJ (stripInvisible
+ * Caller phải tự chan text chi gom ZWJ/ZWNJ (stripInvisible
  * con lai trang) de không thanh dong trong gia.
  */
 export function stripNoticeDisplayChars(text: string): string {
@@ -468,7 +468,7 @@ export function stripNoticeDisplayChars(text: string): string {
 
 // dot-2729 (review133, respawn kế hoạch dot-2725): định danh
 // notice chứa ký tự giả mạo/hong dong bo tap isBadKeyText
-// (alias-guard dot-2706/2713, không import de notice lib tu
+// (alias-guard dot-2706/2713, không import de notice lib tự
 // chứa như trần 500 dot-2611): fullwidth FF01-FF65/FFE0-FFEF
 // (kể cả phẩy fullwidth FF0C không bi split csv), U+FFFD,
 // noncharacter FDD0-FDEF/FFFE/FFFF/cuối mặt phang, phẩy
@@ -488,17 +488,17 @@ export function hasBadNoticeIdentityChars(text: string): boolean {
 
 /**
  * dot-2761 (review138): thanh phần khoa hub orgId:usercode
- * lấy tu SESSION phía BFF (negotiate /api/thong-bao + org
+ * lấy từ SESSION phía BFF (negotiate /api/thong-bao + org
  * đường gửi /api/hosp/notice). dot-2755 da chuẩn hoa NFC +
- * chan ":" o segment người nhận va identity phía client,
+ * chan ":" o segment người nhận và identity phía client,
  * nhưng identity session con nguyên van: org NFD đường gửi
  * FindUser khoa "orgNFD:recipientNFC" không khớp phiên nối
  * NFC (phantom ack SUCCESS), org/user chứa ":" trung khoa
  * cap danh tính khác (a:b/c == a/b:c), negotiate van tra
- * ok:true rồi client mới tu chối. Nay BFF dung chung một
+ * ok:true rồi client mới từ chối. Nay BFF dung chung một
  * canonical: NFC, fail-closed (null) khi rỗng/vượt trần
  * 256 như validator client/chứa trang/ký tự ẩn/gia mạo/":".
- * Caller tu trim gia tri session trước (sessionOrganizeId/
+ * Caller tự trim gia tri session trước (sessionOrganizeId/
  * userCode) — ham không trim lang de dong bo
  * parseNoticeNegotiateState. Không fallback sang danh tính/
  * cơ so khác o caller: đổi pham vi am tham nguy hiem hon
@@ -519,7 +519,7 @@ export function canonicalNoticeHubKeyPart(value: unknown): string | null {
 
 // dot-2737 (review134): định danh ENDPOINT hub. Hub that duy
 // nhất là MapHub<NoticeHub>("/signalr") (HOSP.API Program.cs)
-// va BFF chi cap hubUrl = {HOSP_API_URL}/signalr (prefix path
+// và BFF chi cap hubUrl = {HOSP_API_URL}/signalr (prefix path
 // của HOSP_API_URL nếu có). Trước đây validator chi kiểm
 // http(s)/credential/query/fragment/fullwidth nên path khác
 // (/admin, /signalr/, /SignalR, //signalr, /%73ignalr,
@@ -728,7 +728,7 @@ export function parseNegotiateResponse(raw: unknown): { connectionToken: string 
 // availableTransports (trần 16) nên 64K là du; trước đây BFF
 // upstream.json() doc/parse không trần rồi parseNegotiate-
 // Response mới kiểm token — hub hong/doc tra JSON không lộ
-// tốn RAM BFF trước khi bi tu chối. JSON hong cung fail-closed
+// tốn RAM BFF trước khi bi từ chối. JSON hong cung fail-closed
 // cung một lỗi generic, không echo body upstream.
 export const MAX_NEGOTIATE_RESPONSE_LENGTH = 65_536;
 
@@ -748,7 +748,7 @@ export function parseNegotiateResponseText(text: string): { connectionToken: str
 /**
  * dot-2816 (review147 X-16): rate-limit BFF theo danh tính
  * session org:user cho negotiate (mint connectionToken
- * upstream) va gửi thông bao (token dịch vu, tới 500 người
+ * upstream) và gửi thông bao (token dịch vu, tới 500 người
  * nhận/lần). Trước đây ca hai không trần theo thời gian: phiên
  * da đăng nhập hammer negotiate/spam sendToUser không gioi hạn
  * (hub không auth, không có lop chan nào phía backend). Trần
@@ -837,7 +837,7 @@ export interface NoticeNegotiateState {
  * dot-2833: định dạng ticket v1.<expSec>.<nonce22>.<sig43>
  * base64url — client chi chốt định dạng (verify chữ ký o
  * backend NoticeHub), ticket hong là BFF lệch spec thì
- * fail-closed thay vi nối hub se bi tu chối/connected gia.
+ * fail-closed thay vi nối hub se bi từ chối/connected gia.
  */
 const NOTICE_HUB_TICKET_RE = /^v1\.(\d{10})\.([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/;
 
@@ -851,7 +851,7 @@ export function isValidNoticeHubTicketFormat(value: unknown): value is string {
  * 30s, cung trần verify phía hub). Ticket hết hạn (response
  * cu bi cap lai) hay exp xa tương lai (BFF lệch spec cap
  * ticket song dài, pha TTL) đều fail-closed ngay tại
- * validator thay vi nối hub bi tu chối rồi hẹn nối lại 12 lần
+ * validator thay vi nối hub bi từ chối rồi hẹn nối lại 12 lần
  * cung lỗi deterministic. Mỗi connect/reconnect negotiate
  * lai nên ticket chính thức luôn tươi trong cửa sổ nay.
  */
@@ -908,9 +908,9 @@ export function parseNoticeNegotiateState(
     // dot-2681: token/identity chứa trang ben trong/ký tự ẩn
     // tao khoa hub orgid|user không khớp đích FindUser mà UI
     // bao connected gia. dot-2703: không trim lang bất kỳ
-    // field nào (kể hubUrl — URL parser tu go tab/newline
+    // field nào (kể hubUrl — URL parser tự go tab/newline
     // trong chuỗi, che giau dia chi hub that); BFF cap gia
-    // tri nguyên van tu session/config nên bao quanh khoảng
+    // tri nguyên van từ session/config nên bao quanh khoảng
     // trang là lệch spec.
     if (
       /\s/.test(value) ||
@@ -952,7 +952,7 @@ export function parseNoticeNegotiateState(
   // có mặt mà sai định dạng/kiểu là lệch spec -> null state.
   // dot-2838: thêm cửa sổ tuổi exp (hết hạn/xa tương lai
   // cung null state fail-closed, không nối hub chac chan bi
-  // tu chối rồi retry deterministic).
+  // từ chối rồi retry deterministic).
   const hubTicket = obj.hubTicket;
   if (hubTicket !== undefined && hubTicket !== null && !isNoticeHubTicketFresh(hubTicket, nowMs)) {
     return null;
@@ -970,7 +970,7 @@ export function buildHubWebSocketUrl(
   // identity trắng tạo khóa hub không khớp đích gửi.
   // dot-2703: fail-closed như parseNoticeNegotiateState —
   // trước đây ham nay trim lang token/identity, xóa fragment
-  // lang, giữ query lạ/credential san trong hubUrl va không
+  // lang, giữ query lạ/credential san trong hubUrl và không
   // trần/whitespace/ký tự ẩn, nên đường gọi thang (không qua
   // validator) van tao WS lệch spec/connected gia. Trần dong
   // bo parseNoticeNegotiateState: token 4096, identity 256.

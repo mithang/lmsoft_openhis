@@ -86,7 +86,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
   const sp = await searchParams;
   // dot-2510: q lặp là mang -> (sp.q).trim crash 500 trước đây;
-  // q không phải chuỗi don thì bo lọc (không doan phần tu nào),
+  // q không phải chuỗi don thì bo lọc (không doan phần tử nào),
   // page mang/rác intParamOf da về fallback.
   const q = (typeof sp.q === 'string' ? sp.q : '').trim();
   const page = Math.max(1, intParamOf(typeof sp.page === 'string' ? sp.page : undefined, 1) || 1);
@@ -112,7 +112,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     : null;
   const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
   // dot-2510: page vượt tổng trang trước đây slice rỗng + hiện
-  // "Trang 999/1" va emptyTitle gia du du liệu that có; kep về
+  // "Trang 999/1" và emptyTitle gia du du liệu that có; kep về
   // trang cuối that (link trước/sau + nhãn trang theo effectivePage).
   const effectivePage = Math.min(page, totalPages);
   const pageRows = filtered
