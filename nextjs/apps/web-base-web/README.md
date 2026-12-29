@@ -7,11 +7,11 @@ AppId BFF: `BASE.BASE` (verify trong `Newtouch.HIS.Base.Web/appsettings.json`).
 Port staging Next.js: **3538** (không dùng 5238).
 
 > **Trạng thái hiện tại:** xem `docs/review100-matrix.md` — ma trận 131 mục,
-> PASS 109 / PARTIAL 2 / MISSING 1 / BLOCKED 19 sau vòng 1 dot-3343..3348 đã
-> merge (PASS-code, chưa live-check vòng review100); delta vòng 2 ghi dự kiến
-> có điều kiện trong cùng tài liệu, chưa tự cộng. Giao diện dùng palette ocean
-> xanh biển + trắng (dot-3344), tiếng Việt có dấu và CJK 0 được khóa bằng guard
-> dot-3345/dot-3354. Các mục phạm vi/chặn bên dưới là ghi chép đợt 2 lịch sử,
+> PASS 111 / PARTIAL 0 / MISSING 1 / BLOCKED 19 sau vòng 2 đã merge và
+> ma trận dot-3356 (PASS-code, chưa live-check vòng review100); delta vòng 3
+> ghi dự kiến có điều kiện trong cùng tài liệu, chưa tự cộng. Giao diện dùng
+> palette ocean xanh biển + trắng (dot-3344), tiếng Việt có dấu và CJK 0
+> được khóa bằng guard dot-3345/dot-3354. Các mục phạm vi/chặn bên dưới là ghi chép đợt 2 lịch sử,
 > số BLOCKED-JWT/BLOCKED-NO-API trong đó đã lỗi thời, không dùng làm trạng thái.
 
 ## Phạm vi làm được thật

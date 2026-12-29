@@ -1,5 +1,6 @@
 import { Shell } from '@/components/Shell';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
+import { TopOrgsClient } from '@/components/TopOrgsClient';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
