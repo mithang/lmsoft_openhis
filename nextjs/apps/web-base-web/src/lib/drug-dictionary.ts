@@ -93,21 +93,57 @@ export function extractCatalogRows(body: unknown): CatalogRow[] | null {
     arr.every((r) => !!r && typeof r === 'object' && !Array.isArray(r))
       ? (arr as CatalogRow[])
       : null;
-  if (Array.isArray(data)) return validRows(data);
+  // dot-3372: metadata đếm/trang đi kèm trước đây bị bỏ qua hoặc chỉ
+  // kiểm integer thường — total 1e21, count lệch số dòng, page 0/lẻ,
+  // total != records vẫn qua thành danh sách "đủ" giả. Spec các BFF
+  // nuôi CatalogClient: catalogOk {data:[], total=data.length},
+  // drug-usage {data:{rows,total,page,records=total}}, BFF base
+  // count=rows.length. Metadata có mặt mà lệch -> null; [] thật,
+  // total/records 0 thật và metadata vắng mặt (shape cũ) giữ.
+  const isCount = (v: unknown): v is number =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+  const bodyCount = (body as { count?: unknown }).count;
+  if (Array.isArray(data)) {
+    const rows = validRows(data);
+    if (!rows) return null;
+    const bodyTotal = (body as { total?: unknown }).total;
+    if (bodyTotal !== undefined && (!isCount(bodyTotal) || bodyTotal !== rows.length)) {
+      return null;
+    }
+    if (bodyCount !== undefined && (!isCount(bodyCount) || bodyCount !== rows.length)) {
+      return null;
+    }
+    return rows;
+  }
   if (data !== null && typeof data === 'object' && !Array.isArray(data)) {
-    const paged = data as { rows?: unknown; total?: unknown; records?: unknown };
+    const paged = data as {
+      rows?: unknown;
+      total?: unknown;
+      records?: unknown;
+      page?: unknown;
+    };
     if (!Array.isArray(paged.rows)) return null;
     const rows = validRows(paged.rows);
     if (!rows) return null;
     for (const total of [paged.total, paged.records]) {
       if (total === undefined) continue;
-      if (
-        typeof total !== 'number' ||
-        !Number.isInteger(total) ||
-        total < rows.length
-      ) {
-        return null;
-      }
+      if (!isCount(total) || total < rows.length) return null;
+    }
+    if (
+      paged.total !== undefined &&
+      paged.records !== undefined &&
+      paged.total !== paged.records
+    ) {
+      return null;
+    }
+    if (
+      paged.page !== undefined &&
+      !(typeof paged.page === 'number' && Number.isSafeInteger(paged.page) && paged.page >= 1)
+    ) {
+      return null;
+    }
+    if (bodyCount !== undefined && (!isCount(bodyCount) || bodyCount !== rows.length)) {
+      return null;
     }
     return rows;
   }

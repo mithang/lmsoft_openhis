@@ -67,6 +67,34 @@ export function parseApplicationOptions(data: unknown, count: unknown): AppOptio
       ? data.rows
       : null;
   if (!rows || !countMatches(count, rows.length)) return null;
+  // dot-3372: wrapper paged {rows,total,page,records} của BFF
+  // (BasePagedSchema) trước đây bị bỏ qua metadata — total/records
+  // hỏng, records < rows.length, total 0 cạnh dòng thật, page 0/lẻ
+  // vẫn qua thành danh sách ứng dụng đủ giả. Metadata có mặt phải
+  // đúng invariant paged; [] thật + total/records 0 + metadata
+  // vắng mặt (shape cũ) giữ nguyên.
+  if (isPlainRecord(data)) {
+    const isPageCount = (v: unknown): v is number =>
+      typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+    const { total, page, records } = data;
+    if (total !== undefined && !isPageCount(total)) return null;
+    if (records !== undefined && (!isPageCount(records) || records < rows.length)) {
+      return null;
+    }
+    if (
+      page !== undefined &&
+      !(typeof page === 'number' && Number.isSafeInteger(page) && page >= 1)
+    ) {
+      return null;
+    }
+    if (
+      total !== undefined &&
+      records !== undefined &&
+      (records === 0) !== (total === 0)
+    ) {
+      return null;
+    }
+  }
   const seen = new Set<string>();
   const out: AppOption[] = [];
   for (const r of rows) {
@@ -96,7 +124,14 @@ export function parseAuthOrgNodes(data: unknown, count: unknown): AuthOrgNode[] 
     // checkstate backend là int Count(...): chỉ số nguyên >= 0 mới
     // hợp lệ; chuỗi/bool/lẻ/âm là lệch spec, không đoán đã ủy quyền.
     const checkstate = r.checkstate;
+    // dot-3372: spec Node Organize_GetAuthOrganizeList là
+    // parentId=null + showcheck=true (xem đầu file) — hai field này
+    // trước đây bị bỏ qua nên node cây con/showcheck=false/hỏng vẫn
+    // hiện thành cơ sở ủy quyền phẳng chọn được. Có mặt mà lệch
+    // spec -> null; vắng mặt (shape cũ) và checkstate 0 thật giữ.
     if (
+      (r.parentId !== undefined && r.parentId !== null) ||
+      (r.showcheck !== undefined && r.showcheck !== true) ||
       !id ||
       name === undefined ||
       code === undefined ||

@@ -84,13 +84,26 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
  * (schema cho phép) — không bịa giá trị.
  */
 export function normalizeOperator(raw: unknown): OperatorModel | null {
-  if (!raw || typeof raw !== 'object') return null;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const o = raw as Record<string, unknown>;
-  const asStr = (v: unknown): string | null => (typeof v === 'string' ? v : null);
-  const asStrArr = (v: unknown): string[] | null =>
-    Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : null;
-  const asBool = (v: unknown): boolean | undefined =>
-    typeof v === 'boolean' ? v : undefined;
+  // dot-3372: field có mặt mà sai kiểu trước đây bị nuốt thành
+  // null/undefined hoặc lọc phần tử (roleIdList trộn số -> danh
+  // sách vai trò thiếu lặng, cờ quyền chuỗi -> undefined) rồi phiên
+  // vẫn được nhận với danh tính/quyền không đúng payload Redis.
+  // Nay sai kiểu ở bất kỳ field đã map -> null (từ chối phiên, lỗi
+  // rõ ở route adopt); null/thiếu thật, [] thật và false thật giữ.
+  const INVALID = Symbol('invalid-operator-field');
+  type Invalid = typeof INVALID;
+  const asStr = (v: unknown): string | null | Invalid =>
+    v === null || v === undefined ? null : typeof v === 'string' ? v : INVALID;
+  const asStrArr = (v: unknown): string[] | null | Invalid =>
+    v === null || v === undefined
+      ? null
+      : Array.isArray(v) && v.every((x) => typeof x === 'string')
+        ? [...v]
+        : INVALID;
+  const asBool = (v: unknown): boolean | undefined | Invalid =>
+    v === null || v === undefined ? undefined : typeof v === 'boolean' ? v : INVALID;
   const candidate = {
     userId: asStr(o['UserId']),
     staffId: asStr(o['StaffId']),
@@ -114,6 +127,7 @@ export function normalizeOperator(raw: unknown): OperatorModel | null {
     access_token: asStr(o['access_token']),
     needChooseOrgFlag: asBool(o['NeedChooseOrgFlag']),
   };
+  if (Object.values(candidate).some((v) => v === INVALID)) return null;
   const parsed = OperatorModelSchema.safeParse(candidate);
   return parsed.success ? parsed.data : null;
 }
