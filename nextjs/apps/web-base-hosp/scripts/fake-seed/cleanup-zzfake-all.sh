@@ -33,6 +33,19 @@
 # kiem chung CA 9 file tam da lat co TRUOC lenh goi DB dau
 # tien; khong con nhanh chay cleanup khong lat co. Preflight
 # loi la TU CHOI exit 2 voi 0 lenh goi DB.
+# dot-3125: dong ba khe ho hinh thuc con lai. (1) Quet verify
+# chi doc KHONG phan biet hoa thuong: T-SQL khong phan biet
+# hoa thuong nen "delete ..." hay "exec sp_executesql
+# N'delete ...'" chu thuong truoc day lot qua grep hoa.
+# (2) Tu choi moi lenh gan lai @DryRun (SET @DryRun ... ke
+# ca chu thuong/khong cach, va SELECT @DryRun = ...) trong
+# cleanup: DECLARE = 1 dung mot dong chua du, SET = 0 sau do
+# bien chay truc tiep thanh ghi that, SET = 1 vo hieu hoa
+# --execute thanh thanh cong gia. (3) Kiem ke fake-seed la:
+# moi tep *.sql (ke ca duoi .SQL hoa) trong thu muc nay phai
+# nam trong so da biet 9 cleanup + 10 verify + 7 seed; tep
+# SQL la (ho ZZFAKE moi chua vao so, chua co cleanup/verify/
+# all-zero) la TU CHOI o ca ba che do, ke ca chay kho.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -69,6 +82,18 @@ VERIFIES=(
 )
 # dot-3104: ca 9 cleanup deu co @DryRun noi bo mac dinh 1.
 DRYRUN_SCRIPTS=" cleanup-zzfake-must-change.sql cleanup-demo-zzfake3036.sql cleanup-zzfake169-consult.sql cleanup-zzfake149-isroot-grant.sql cleanup-zzfake146-menu.sql cleanup-zzfake142-root.sql cleanup-zzfake137-top.sql cleanup-zzfake153.sql cleanup-zzfake139.sql "
+# dot-3125: so seed da biet (wrapper khong bao gio goi seed,
+# nhung kiem ke de ho ZZFAKE moi khong lot ngoai so). Cung
+# 9 cleanup + 10 verify o tren la toan bo 26 tep SQL hop le.
+SEEDS=(
+  seed-demo-zzfake3036.sql
+  seed-zzfake139.sql
+  seed-zzfake142-root.sql
+  seed-zzfake146-menu.sql
+  seed-zzfake149-isroot-grant.sql
+  seed-zzfake153.sql
+  seed-zzfake169-consult.sql
+)
 
 fail_preflight() {
   echo "TU CHOI (preflight dot-3116): $1; 0 lenh goi DB." >&2
@@ -83,9 +108,29 @@ count_fixed() {
 }
 
 preflight_inventory() {
-  local f n1 n0
-  for f in "${CLEANUPS[@]}" "${VERIFIES[@]}"; do
+  local f n1 n0 path base lower known code
+  for f in "${CLEANUPS[@]}" "${VERIFIES[@]}" "${SEEDS[@]}"; do
     [ -f "$SCRIPT_DIR/$f" ] || fail_preflight "thieu file $f"
+  done
+  # dot-3125 kiem ke fake-seed la: tep SQL nao trong thu muc
+  # nay khong nam trong so 26 tep da biet deu bi tu choi.
+  # Ho ZZFAKE moi phai vao so (cleanup + verify + all-zero +
+  # tai lieu) truoc khi bat ky che do nao duoc chay; khong
+  # de seed la tao dong gia ma cleanup khong don, all-zero
+  # khong dem. Duoi tep xet khong phan biet hoa thuong.
+  known=" ${CLEANUPS[*]} ${VERIFIES[*]} ${SEEDS[*]} "
+  for path in "$SCRIPT_DIR"/*; do
+    [ -f "$path" ] || continue
+    base="${path##*/}"
+    lower="${base,,}"
+    case "$lower" in
+      *.sql)
+        case "$known" in
+          *" $base "*) ;;
+          *) fail_preflight "file fake-seed la ngoai so dot-3125: $base" ;;
+        esac
+        ;;
+    esac
   done
   for f in "${CLEANUPS[@]}"; do
     # Moi cleanup phai nam trong danh sach lat co; ngoai danh
@@ -102,6 +147,14 @@ preflight_inventory() {
     # khai bao, khong lat nham dong chu thich hay chuoi.
     n1="$(count_fixed "$SCRIPT_DIR/$f" '@DryRun bit = 1')"
     [ "$n1" = "1" ] || fail_preflight "$f co $n1 cum '@DryRun bit = 1', can dung 1"
+    # dot-3125: cam gan lai @DryRun sau khai bao, moi dang
+    # hoa/thuong va khoang cach (SET @DryRun = 0, set
+    # @dryrun=0, SELECT @DryRun = 1). Chi xet dong code,
+    # bo dong chu thich SQL nguyen dong.
+    code="$(grep -vE '^[[:space:]]*--' "$SCRIPT_DIR/$f" || true)"
+    if printf '%s' "$code" | tr '\n' ' ' | grep -Eqi '\b(SET|SELECT)[[:space:]]+@DryRun[[:space:]]*='; then
+      fail_preflight "$f chua lenh gan lai @DryRun (SET/SELECT @DryRun =), dot-3125 tu choi"
+    fi
   done
 }
 
@@ -110,20 +163,24 @@ preflight_verify_readonly() {
   for f in "${VERIFIES[@]}"; do
     # Bo dong chu thich SQL: chi xet dong code that.
     code="$(grep -vE '^[[:space:]]*--' "$SCRIPT_DIR/$f" || true)"
-    if printf '%s\n' "$code" | grep -Eq '\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|MERGE|GRANT|REVOKE|BACKUP|RESTORE|DBCC)\b'; then
+    # dot-3125: moi quet duoi day KHONG phan biet hoa thuong
+    # (T-SQL cung vay): delete/DeLeTe/exec chu thuong khong
+    # con lot qua nhu truoc dot-3125.
+    if printf '%s\n' "$code" | grep -Eqi '\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|MERGE|GRANT|REVOKE|BACKUP|RESTORE|DBCC)\b'; then
       fail_preflight "$f chua lenh ghi/DDL, verify phai chi doc"
     fi
     if printf '%s\n' "$code" | grep -Eqi '\bSELECT\b[^;]*\bINTO\b'; then
       fail_preflight "$f chua SELECT INTO tao bang, verify phai chi doc"
     fi
     # Moi EXEC phai la sp_executesql va payload mo dau SELECT.
-    bad="$(printf '%s\n' "$code" | grep -E '\bEXEC(UTE)?\b' | grep -v 'sp_executesql' || true)"
+    bad="$(printf '%s\n' "$code" | grep -Ei '\bEXEC(UTE)?\b' | grep -vi 'sp_executesql' || true)"
     [ -z "$bad" ] || fail_preflight "$f chua EXEC khong phai sp_executesql"
     # Payload co the nam o dong ke tiep: dem tren ban da noi
-    # dong, moi sp_executesql phai di kem N'SELECT ngay sau.
+    # dong, moi sp_executesql phai di kem N'SELECT ngay sau,
+    # khong phan biet hoa thuong o ca ten thu tuc lan payload.
     local n_exec n_sel
-    n_exec="$(printf '%s' "$code" | grep -o 'sp_executesql' | wc -l || true)"
-    n_sel="$(printf '%s' "$code" | tr '\n' ' ' | grep -oE "sp_executesql[[:space:]]+N'SELECT" | wc -l || true)"
+    n_exec="$(printf '%s' "$code" | grep -oi 'sp_executesql' | wc -l || true)"
+    n_sel="$(printf '%s' "$code" | tr '\n' ' ' | grep -oiE "sp_executesql[[:space:]]+N'SELECT" | wc -l || true)"
     [ "${n_exec//[[:space:]]/}" = "${n_sel//[[:space:]]/}" ] || fail_preflight "$f chua sp_executesql khong mang SELECT"
   done
 }
@@ -146,6 +203,7 @@ case "$mode" in
     preflight_verify_readonly
     echo "DRY-RUN (mac dinh): chi in ke hoach, 0 ghi DB, khong goi rs2-sql.sh"
     echo "PREFLIGHT OK (dot-3116): du 9 cleanup + 10 verify, moi cleanup dung mot co kho @DryRun = 1, verify chi doc."
+    echo "PREFLIGHT dot-3125: kiem ke du 7 seed, khong file SQL la ngoai so 26 tep, khong SET @DryRun, quet verify khong phan biet hoa thuong."
     echo "Thu tu cleanup khi parent chay --execute:"
     i=1
     for f in "${CLEANUPS[@]}"; do echo "  $i. $f"; i=$((i + 1)); done
