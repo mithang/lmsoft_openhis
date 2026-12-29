@@ -266,6 +266,9 @@ export function UsersClient() {
   }, [deptReloadNonce]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  // dot-3363: KPI thẻ chỉ suy từ dữ liệu thật đã tải (tổng từ BFF,
+  // số dòng trang hiện tại, số tài khoản đã khóa trên trang này).
+  const lockedOnPage = (rows ?? []).filter((r) => r.locked === true).length;
 
   const deptLabel = useMemo(() => {
     if (!dept) return '';
@@ -275,9 +278,9 @@ export function UsersClient() {
 
   if (loadError) {
     return (
-      <div data-testid="nguoi-dung-error">
+      <div data-testid="nguoi-dung-error" className="min-w-0 max-w-full">
         <ErrorState title="Không tải được danh sách người dùng" description={loadError} onRetry={() => void load()} />
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-3 text-sm text-[var(--his-ocean-text-muted)]">
           Nguồn: danh sách người dùng từ hệ thống gốc.
         </p>
       </div>
@@ -285,33 +288,35 @@ export function UsersClient() {
   }
   if (rows === null) {
     return (
-      <div data-testid="nguoi-dung-loading">
+      <div data-testid="nguoi-dung-loading" className="min-w-0 max-w-full rounded-2xl border border-[var(--his-ocean-border)] bg-white p-5 shadow-[var(--his-shadow-sm)]">
         <LoadingState label="Đang tải danh sách người dùng…" />
       </div>
     );
   }
 
   return (
-    <div>
+    <div className="min-w-0 max-w-full space-y-4">
+      {/* dot-3363 slice 2/6 vòng 4: thanh công cụ/KPI/bảng premium
+          ocean, đích chạm >=44px, focus ring; logic giữ nguyên. */}
       <form
-        className="mb-4 flex flex-wrap items-end gap-2"
+        className="flex flex-wrap items-end gap-3 rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 shadow-[var(--his-shadow-sm)]"
         onSubmit={(e) => {
           e.preventDefault();
           setAppliedKeyword(keyword);
           setPage(1);
         }}
       >
-        <label className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
+        <label className="flex min-w-0 flex-1 basis-56 flex-col gap-1.5 text-sm font-semibold text-[var(--his-ocean-deep)]">
           Tìm kiếm theo tên nhân viên / mã tài khoản
           <input
             data-testid="nguoi-dung-search"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Nhập tên nhân viên hoặc tài khoản"
-            className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+            className="min-h-[44px] w-full min-w-0 rounded-xl border border-[var(--his-border-strong)] bg-white px-3 text-base text-[var(--his-ocean-text)] shadow-[var(--his-shadow-sm)] outline-none transition placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.45)]"
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+        <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-[var(--his-ocean-deep)]">
           Khoa
           <select
             data-testid="nguoi-dung-dept"
@@ -320,7 +325,7 @@ export function UsersClient() {
               setDept(e.target.value);
               setPage(1);
             }}
-            className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+            className="min-h-[44px] w-full min-w-0 rounded-xl border border-[var(--his-border-strong)] bg-white px-3 text-base text-[var(--his-ocean-text)] shadow-[var(--his-shadow-sm)] outline-none transition focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.45)]"
           >
             <option value="">Tất cả khoa</option>
             {deptOptions.map((d) => (
@@ -337,7 +342,7 @@ export function UsersClient() {
               type="button"
               data-testid="nguoi-dung-dept-retry"
               onClick={() => { setDeptOptionsError(false); setDeptReloadNonce((n) => n + 1); }}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-red-300 px-3 text-sm font-medium text-red-800 hover:bg-red-50"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-red-300 bg-white px-4 text-sm font-semibold text-red-800 shadow-[var(--his-shadow-sm)] transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)] focus-visible:ring-offset-2"
             >
               Thử lại khoa
             </button>
@@ -346,7 +351,7 @@ export function UsersClient() {
         <button
           type="submit"
           data-testid="nguoi-dung-search-btn"
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-teal-700 px-4 text-sm font-medium text-white hover:bg-teal-800"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-[image:var(--his-gradient-primary)] px-5 text-sm font-semibold text-white shadow-[var(--his-shadow-md)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)] focus-visible:ring-offset-2"
         >
           Tìm kiếm
         </button>
@@ -357,11 +362,11 @@ export function UsersClient() {
             setOrder(order === 'asc' ? 'desc' : 'asc');
             setPage(1);
           }}
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)] focus-visible:ring-offset-2"
         >
           Tài khoản: {order === 'asc' ? 'A → Z' : 'Z → A'}
         </button>
-        <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+        <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-[var(--his-ocean-deep)]">
           Số dòng / trang
           <select
             data-testid="nguoi-dung-pagesize"
@@ -370,7 +375,7 @@ export function UsersClient() {
               setPageSize(Number(e.target.value));
               setPage(1);
             }}
-            className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+            className="min-h-[44px] w-full min-w-0 rounded-xl border border-[var(--his-border-strong)] bg-white px-3 text-base text-[var(--his-ocean-text)] shadow-[var(--his-shadow-sm)] outline-none transition focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.45)]"
           >
             {PAGE_SIZES.map((n) => (
               <option key={n} value={n}>
@@ -381,13 +386,31 @@ export function UsersClient() {
         </label>
       </form>
 
-      <p className="mb-2 text-sm text-slate-600" data-testid="nguoi-dung-count">
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Tổng quan người dùng">
+        <li className="rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 shadow-[var(--his-shadow-sm)]">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Tổng người dùng</p>
+          <p className="mt-1 text-3xl font-extrabold tracking-tight text-[var(--his-ocean-deep)]">{total}</p>
+          <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">Theo điều kiện lọc hiện tại</p>
+        </li>
+        <li className="rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 shadow-[var(--his-shadow-sm)]">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Đang hiển thị</p>
+          <p className="mt-1 text-3xl font-extrabold tracking-tight text-[var(--his-ocean-deep)]">{rows.length}</p>
+          <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">Trang {page} / {totalPages}</p>
+        </li>
+        <li className="rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 shadow-[var(--his-shadow-sm)]">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Đã khóa trên trang này</p>
+          <p className="mt-1 text-3xl font-extrabold tracking-tight text-[var(--his-ocean-deep)]">{lockedOnPage}</p>
+          <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">Chỉ tính các dòng đang hiển thị</p>
+        </li>
+      </ul>
+
+      <p className="rounded-xl border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-4 py-3 text-sm font-medium text-[var(--his-ocean-deep)]" data-testid="nguoi-dung-count">
         Tổng số: {rows.length} / {total} người dùng
         {appliedKeyword.trim() ? ` — khớp từ khóa “${appliedKeyword.trim()}”` : ''}
         {deptLabel ? ` — khoa ${deptLabel}` : ''}
       </p>
 
-      <div data-testid="nguoi-dung-table">
+      <div data-testid="nguoi-dung-table" className="his-crud-table min-w-0 max-w-full overflow-x-auto rounded-2xl">
         <AppTable
           caption="Danh sách người dùng"
           columns={[
@@ -398,7 +421,7 @@ export function UsersClient() {
                 <Link prefetch={false}
                   href={`/quan-tri/nguoi-dung/${encodeURIComponent((r.account ?? '').trim())}`}
                   data-testid={`nguoi-dung-row-${(r.account ?? '').trim()}`}
-                  className="font-mono text-[13px] font-medium text-teal-800 underline hover:text-teal-900"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center break-all rounded-md px-1 font-mono text-[13px] font-semibold text-[var(--his-ocean-primary)] underline decoration-[var(--his-ocean-accent-soft)] underline-offset-4 transition hover:text-[var(--his-ocean-deep)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)] focus-visible:ring-offset-2"
                 >
                   {text(r.account)}
                 </Link>
@@ -423,7 +446,13 @@ export function UsersClient() {
               key: 'status',
               header: 'Trạng thái',
               render: (r: UserRow) => (
-                <span>
+                <span
+                  className={`inline-flex min-h-[28px] items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                    r.locked === true
+                      ? 'border-red-200 bg-red-50 text-red-800'
+                      : 'border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] text-[var(--his-ocean-header)]'
+                  }`}
+                >
                   {lockText(r.locked)}
                   {ztText(r.zt)}
                 </span>
@@ -435,7 +464,7 @@ export function UsersClient() {
               render: (r: UserRow) => (
                 <Link prefetch={false}
                   href={`/quan-tri/nguoi-dung/${encodeURIComponent((r.account ?? '').trim())}`}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)] focus-visible:ring-offset-2"
                 >
                   Xem chi tiết
                 </Link>
@@ -453,14 +482,14 @@ export function UsersClient() {
         />
       </div>
 
-      <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600" data-testid="nguoi-dung-pagination">
+      <p className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--his-ocean-border)] bg-white px-4 py-3 text-sm font-medium text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)]" data-testid="nguoi-dung-pagination">
         Trang {page} / {totalPages} — tổng {total} người dùng.
         <button
           type="button"
           data-testid="nguoi-dung-prev"
           disabled={page <= 1}
           onClick={() => setPage(page - 1)}
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-40"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
         >
           Trang trước
         </button>
@@ -469,13 +498,13 @@ export function UsersClient() {
           data-testid="nguoi-dung-next"
           disabled={page >= totalPages}
           onClick={() => setPage(page + 1)}
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-40"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
         >
           Trang sau
         </button>
       </p>
 
-      <p className="mt-4 text-sm text-slate-600">
+      <p className="text-sm text-[var(--his-ocean-text-muted)]">
         Nguồn: danh sách người dùng từ hệ thống gốc. Tổ chức hiển thị mã rút gọn khi tên tổ chức trống trong dữ liệu gốc.
       </p>
     </div>
