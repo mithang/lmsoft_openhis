@@ -41,7 +41,7 @@ const NOTICE_CENTER_MAX_ROWS = 500;
 // dot-2816, hop tin được mien tru nen r.json() parse không
 // tran. Spec toi da hop le: 500 nhom x (256+2000+20000+2000+
 // 256) + 500 tin x (256+2000+2000+20000+2000+256+35) ~= 25,5M
-// ky tu field, escape JSON (dau nhay/gach cheo/tab/xuong
+// ky tu field, escape JSON (dau nhay/gach cheo/tab/xuống
 // dong) toi da gap doi phan field + khoa/groupAppIds — 64Mi
 // ky tu du cho moi payload dung spec, van chan parse vo han.
 export const NOTICE_CENTER_RESPONSE_MAX_LENGTH = 67_108_864;
@@ -72,7 +72,7 @@ const NOTICE_CENTER_MAX_ID_LENGTH = 256;
 const NOTICE_CENTER_MAX_NAME_LENGTH = 2000;
 const NOTICE_CENTER_MAX_CONTENT_LENGTH = 20000;
 // Dieu khien C0/C1 + bidi/format gia mao + tag-char; noi dung
-// dai được giu tab/xuong dong. ZWJ/ZWNJ/variation selector
+// dai được giu tab/xuống dong. ZWJ/ZWNJ/variation selector
 // trong text that (emoji) không bi chan o đây.
 const DANGEROUS_DISPLAY_CHARS =
   // eslint-disable-next-line no-control-regex
@@ -321,7 +321,7 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
   // dot-2798: BFF loc hop tin theo nhom hieu luc (dot-2791/
   // 2798) nen inbox thuoc tag ngoai groups la payload lệch
   // spec (tin nhom da xoa mem lot qua), trung tag nhom la
-  // du lieu hong AddNoticeGroup chan o goc — fail-closed
+  // du liệu hong AddNoticeGroup chan o goc — fail-closed
   // phía client nhu projection phong thu dot-2582.
   const groupTags = new Set<string>();
   for (const g of obj.groups as Array<Record<string, unknown>>) {

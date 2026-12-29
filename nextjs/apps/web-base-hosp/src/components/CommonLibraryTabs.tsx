@@ -183,7 +183,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     idField: 'ypId',
     // dot-2581 review94 A370: cot gridList3 goc (cot-only dung
     // chung tab yp, lib/common-library-grid-columns) + form cu
-    // an cot; audit/px cuoi fields nhu goc.
+    // an cot; audit/px cuối fields nhu goc.
     fields: [
       ...commonLibraryMedicineGridColumns,
       { name: 'ypmc', label: 'Tên vật tư', required: true, hideInTable: true, placeholder: '' },

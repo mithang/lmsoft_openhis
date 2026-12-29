@@ -90,7 +90,7 @@ export function noticeSendSuccessText(recipientCount: number): string {
  * recipientCount/loi generic) — trước đây r.json() parse không
  * tran roi validator moi kiem field. Hop tin NoticeCenter
  * không ap tran nay: 500 dong x noi dung 20000 ky tu la hop le
- * theo spec BFF, tran nho se cat oan du lieu that.
+ * theo spec BFF, tran nho se cat oan du liệu that.
  * Timeout fetch center/send dong bo negotiate dot-2686 (15s):
  * trước đây BFF/upstream treo giu loading/busy vo han, không
  * co nut thu lai (nut chi hien o trang thai loi).
@@ -141,7 +141,7 @@ export function noticeSendErrorText(json: unknown, status: number): string {
  * echo tu BFF (GET user, negotiate user, ack sender) voi tai
  * khoan trang dang hien thi (server render) nhu menu dot-2803.
  * Doi tai khoan o tab khác thi phien cookie da la người moi:
- * hop tin/socket/ack cua người moi không được hien duoi header
+ * hop tin/socket/ack cua người moi không được hien dưới header
  * người cu. Expected rong (trang render không co userCode) thi
  * không kiem được — BFF se 403 NO_USER trước khi echo; actual
  * thieu/sai kieu khi expected co gia tri la lệch fail-closed.

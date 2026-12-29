@@ -21,7 +21,7 @@ export const dynamic = 'force-dynamic';
 
 interface PageProps {
   // dot-2510 (review71 A080): query lap (?q=a&q=b) runtime la
-  // string[] du type khai string — khai dung de guard ben duoi.
+  // string[] du type khai string — khai dung de guard ben dưới.
   searchParams: Promise<{ q?: string | string[]; page?: string | string[] }>;
 }
 
@@ -112,8 +112,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     : null;
   const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
   // dot-2510: page vuot tổng trang trước đây slice rong + hien
-  // "Trang 999/1" va emptyTitle gia du du lieu that co; kep ve
-  // trang cuoi that (link trước/sau + nhan trang theo effectivePage).
+  // "Trang 999/1" va emptyTitle gia du du liệu that co; kep ve
+  // trang cuối that (link trước/sau + nhan trang theo effectivePage).
   const effectivePage = Math.min(page, totalPages);
   const pageRows = filtered
     ? filtered.slice((effectivePage - 1) * rowsPerPage, effectivePage * rowsPerPage)

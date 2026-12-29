@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 /**
- * /du-lieu-co-ban/vat-tu — Danh mục vật tư (dot-81 #81).
+ * /du-liệu-co-ban/vat-tu — Danh mục vật tư (dot-81 #81).
  * Bảng vật tư qua BFF /api/danh-muc/vat-tu ← WebAPI.Manage 8016 `GetMaterialItemPage`
  * (app-token PDS → API.Manage), phân trang server-side. Chỉ đọc.
  * Demo total 0 (sfdlCode='18', không có vật tư) — endpoint chạy đúng nên trang hiện

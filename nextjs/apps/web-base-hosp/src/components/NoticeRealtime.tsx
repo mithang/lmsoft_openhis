@@ -72,7 +72,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
   // 2 WebSocket song song -> tin trùng + ping leak). Mỗi lần
   // connect tăng gen; handler của gen cũ bị bỏ, socket cũ đóng.
   const connectGenRef = useRef(0);
-  // dot-2681: mốc khung cuoi (watchdog half-open) + bo dem
+  // dot-2681: mốc khung cuối (watchdog half-open) + bo dem
   // rate-cap khung xuyen chunk, reset moi lan connect.
   const lastFrameRef = useRef(0);
   const frameRateRef = useRef<NoticeFrameRateState | null>(null);
@@ -107,7 +107,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
     setStatus('connecting');
     let negotiateTimer: ReturnType<typeof setTimeout> | null = null;
     try {
-      // dot-2686: negotiate treo -> abort sau tran, catch duoi
+      // dot-2686: negotiate treo -> abort sau tran, catch dưới
       // coi nhu loi mang (status null) va hen noi lai backoff.
       const abort = new AbortController();
       abortRef.current = abort;
@@ -165,7 +165,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
       }
       // dot-2821: negotiate cap danh tinh phien cookie hien
       // tai; lệch tai khoan dang hien thi (doi o tab khác) thi
-      // không mo socket nhan tin người moi duoi header cu —
+      // không mo socket nhan tin người moi dưới header cu —
       // reload de server render lai dung tai khoan.
       if (noticeIdentityMismatch(expectedUserCode, negotiate.user)) {
         terminalRef.current = true;

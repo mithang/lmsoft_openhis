@@ -4,7 +4,7 @@ import { isConsistentPagedCounts } from './pagination';
 /**
  * dot-2414 (review16, P0): cây quyền vai trò — logic thuần cho trang
  * vai-tro (form wizard 2 bước như Views/Role/Form.cshtml gốc) và
- * phan-quyen (cây RoleAuthorize_GetPermissionTree).
+ * phan-quyền (cây RoleAuthorize_GetPermissionTree).
  *
  * Contract gốc: GetPermissionTree trả Node phẳng của menu zt=1 thuộc
  * tổ chức session {id=SysModule.Id, text=Name, value=Code,
@@ -271,7 +271,7 @@ export interface RoleRow {
  * gốc total = tổng số TRANG, records = tổng bản ghi (Lib
  * Pagination.cs) — dot-2472: trước đây lấy total làm tổng vai
  * trò nên 8 vai trò hiện "Tổng 1" và cảnh báo cắt danh sách
- * 500 ở phan-quyen không bao giờ bật. Nay total trả về =
+ * 500 ở phan-quyền không bao giờ bật. Nay total trả về =
  * records, totalPages = total gốc; records/total/page lệch
  * spec (thiếu/sai kiểu/records < rows.length/records=0 khác
  * total=0) hoặc trùng Id (PK Sys_Role) -> ném thay fallback

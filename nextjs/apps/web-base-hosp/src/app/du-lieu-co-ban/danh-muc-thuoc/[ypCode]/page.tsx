@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 /**
- * /du-lieu-co-ban/danh-muc-thuoc/[ypCode] — Chi tiết thuốc (dot-81 #81).
+ * /du-liệu-co-ban/danh-muc-thuoc/[ypCode] — Chi tiết thuốc (dot-81 #81).
  * Thông tin 1 thuốc tra theo mã (ypCode) qua BFF /api/danh-muc/thuoc/[ypCode] ←
  * WebAPI.Manage 8016 `GetMedicinePage` (queryParams.ypdm). Chỉ đọc. Tên thuốc /
  * nhà sản xuất hiển thị đúng dữ liệu gốc (chưa dịch); dạng bào chế chỉ có mã jx.

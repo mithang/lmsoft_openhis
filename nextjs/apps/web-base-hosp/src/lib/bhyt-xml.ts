@@ -137,7 +137,7 @@ export const ZZFAKE_SAMPLE_BHYT_INPUT: BhytXmlInput = {
 
 function escXml(value: string): string {
   // dot-2785: loai ky tu dieu khien không hop le trong XML 1.0
-  // (giu tab/xuong dong/CR), tranh file giam dinh hong cau truc.
+  // (giu tab/xuống dong/CR), tranh file giam dinh hong cau truc.
   return value
     // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
@@ -233,7 +233,7 @@ function validateBhytXmlInput(input: BhytXmlInput): void {
   }
   if (!e.maBenh.trim()) throw new Error('Thiếu MA_BENH_CHINH (mã bệnh chính)');
   // dot-2785 (review142): ma bat buoc XML1 + quan he thoi gian
-  // nghiep vu — trước đây thieu ma/ngay sinh sau ngay vao/dieu tri
+  // nghiệp vu — trước đây thieu ma/ngay sinh sau ngay vao/dieu tri
   // ngoai han the/NGAY_KQ trước NGAY_YL/dien bien ngoai dot dieu
   // tri/ho so 0 dong chi phi van xuat được XML giam dinh sai.
   if (!e.maDoiTuongKcb.trim()) throw new Error('Thiếu MA_DOITUONG_KCB');
@@ -272,7 +272,7 @@ export function buildBhytGiamDinhXml(input: BhytXmlInput): BhytXmlOutput {
   validateBhytXmlInput(input);
   // dot-2785: cert fake can DU dau ZZFAKE o moi dinh danh khoa
   // (co so, ma người bệnh, the BHYT, MA_LK) — trước đây chi can
-  // 1 trong MA_LK/ma BN la qua du co so/the la du lieu that.
+  // 1 trong MA_LK/ma BN la qua du co so/the la du liệu that.
   const fakeMarked = [
     input.facilityCode,
     input.patient.code,

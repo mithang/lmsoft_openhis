@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 /**
- * /du-lieu-co-ban/chan-doan — Danh mục chẩn đoán (dot-119 #131, research-15).
+ * /du-liệu-co-ban/chan-doan — Danh mục chẩn đoán (dot-119 #131, research-15).
  * Trước đây stub BLOCKED-NO-API (SysDiagnosis Base HOSP 5233); nay bảng chỉ-đọc
  * qua BFF /api/danh-muc/chan-doan ← WebAPI.Manage 8016
  * POST api/lis/HisDiagnoseQuery (app-token His.NextJS → API.Manage),

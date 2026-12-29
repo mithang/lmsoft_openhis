@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 /**
- * /du-lieu-co-ban/danh-muc-thu-phi — Danh mục hạng mục thu phí (dot-81 #81).
+ * /du-liệu-co-ban/danh-muc-thu-phi — Danh mục hạng mục thu phí (dot-81 #81).
  * Bảng hạng mục qua BFF /api/danh-muc/thu-phi ← WebAPI.Manage 8016 `GetChargeItemPage`
  * (app-token PDS → API.Manage): tìm theo tên/mã, lọc theo nhóm thu phí (57 nhóm),
  * phân trang server-side, bấm 1 dòng → trang chi tiết. Chỉ đọc; không nút

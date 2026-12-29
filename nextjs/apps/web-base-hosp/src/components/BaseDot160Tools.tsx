@@ -95,7 +95,7 @@ export function ChargeItemYbblForm() {
   const [loaded, setLoaded] = useState(false);
   // dot-1962: ma/ten da tai (applied) tach khoi draft xmbm/xmmc;
   // trước đây tai A roi sua o ma thanh B, Luu ghi entityList cua
-  // A duoi xmbm B. Luu dung applied cua lan tai gan nhat.
+  // A dưới xmbm B. Luu dung applied cua lan tai gan nhat.
   const [loadedCode, setLoadedCode] = useState('');
   const [loadedName, setLoadedName] = useState('');
   const [busy, setBusy] = useState(false);

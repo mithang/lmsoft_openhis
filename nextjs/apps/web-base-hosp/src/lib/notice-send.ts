@@ -118,7 +118,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   // dot-2686: lone surrogate trong message (JSON "\ud800")
   // la ky tu hong — .NET/JSON upstream co the thay U+FFFD,
   // ack so nguyên van lệch va phía nhan render hong. Ma nhan/
-  // msgid da chan qua hasInvisibleNoticeChars o trên/duoi.
+  // msgid da chan qua hasInvisibleNoticeChars o trên/dưới.
   if (hasLoneSurrogate(message)) {
     return { ok: false, error: 'Nội dung thông báo chứa ký tự không hợp lệ' };
   }

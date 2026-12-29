@@ -202,8 +202,8 @@ export const ZZFAKE_SAMPLE_PRINT_DATA: PrintFormData = {
 };
 
 function esc(value: string | undefined): string {
-  // dot-2785: o trong/trang hien "—" nhu thieu du lieu, loai ky
-  // tu dieu khien (tru tab/xuong dong) khoi ban in.
+  // dot-2785: o trong/trang hien "—" nhu thieu du liệu, loai ky
+  // tu dieu khien (tru tab/xuống dong) khoi ban in.
   const clean = (value ?? '').replace(
     // eslint-disable-next-line no-control-regex
     /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,
@@ -356,7 +356,7 @@ export function renderPrintFormHtml(
     throw new Error('Thiếu người in');
   }
   const printedAt = formatPrintTime(data.printedAt);
-  // dot-2785 (decisions muc 7): du lieu mang dau ZZFAKE luon co
+  // dot-2785 (decisions muc 7): du liệu mang dau ZZFAKE luon co
   // banner du co fake bi tat (không trinh bay fake nhu that);
   // fake:true ma không dau ZZFAKE o co so/ma người bệnh thi chan
   // (mau gia phai danh dau ZZFAKE, production nhap that).
