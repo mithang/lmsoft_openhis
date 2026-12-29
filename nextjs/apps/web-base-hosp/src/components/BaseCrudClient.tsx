@@ -1504,23 +1504,28 @@ export function crudCountLabel(state: {
 // dot-2896 (review159 X-21): vùng bấm dùng chung 40/36px -> 44px
 // (tiêu chí dự án GOV.UK/WCAG 2.5.5, tiền lệ dot-2883 Consult);
 // input/nút/nhãn checkbox/option lookup hưởng cùng hằng số.
-// dot-3292: phân cấp nút primary (gradient teal) / thêm mới
-// (emerald) / secondary (trắng, viền) / danger (đỏ); input
-// rounded-xl + focus ring 4px mờ, chữ 16px trên mobile tránh
-// trình duyệt tự phóng to khi chạm ô nhập. Vùng bấm >=44px giữ nguyên.
+// dot-3292: phân cấp nút primary / thêm mới / secondary (trắng,
+// viền) / danger (đỏ); input rounded-xl + focus ring 4px mờ, chữ
+// 16px trên mobile tránh trình duyệt tự phóng to khi chạm ô nhập.
+// Vùng bấm >=44px giữ nguyên.
 // dot-3328 (PREMIUM form): ô nhập cao 48px, đệm rộng, bóng trong nhẹ,
-// viền hover teal, focus ring 4px rõ; nhãn semibold đậm hơn nền thẻ
-// trường (bh-field) để quét mắt nhanh dưới hero. Props/validate giữ nguyên.
+// focus ring 4px rõ; nhãn semibold đậm hơn nền thẻ trường
+// (bh-field) để quét mắt nhanh dưới hero. Props/validate giữ nguyên.
+// dot-3338 (OCEAN bảng/form): palette xanh biển điềm đạm — header
+// #073B5C->#0A4D73 chữ trắng, zebra trắng/#F4F9FC, hover #E8F3F9,
+// nút chính đặc #0A5C8C (hover #084A73), focus ring xanh biển;
+// xanh lá chỉ còn ở badge trạng thái đang dùng. Bỏ gradient rực
+// và màu chủ đạo cũ; giữ nguyên chức năng/API/input 48px.
 const inputCls =
-  'min-h-[48px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base font-normal text-slate-900 shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)] caret-teal-700 outline-none transition placeholder:font-normal placeholder:text-slate-400 hover:border-teal-400 focus-visible:border-teal-600 focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-teal-600/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 sm:text-sm';
+  'min-h-[48px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base font-normal text-slate-900 shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)] caret-[#0A5C8C] outline-none transition placeholder:font-normal placeholder:text-slate-400 hover:border-[#5B93B5] focus-visible:border-[#0A5C8C] focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-[#0A5C8C]/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 sm:text-sm';
 const labelCls =
   'text-[13px] font-semibold leading-snug tracking-[0.01em] text-slate-800';
 const btnCls =
-  'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-teal-600 to-teal-700 px-6 py-2.5 text-sm font-semibold tracking-[0.01em] text-white shadow-lg shadow-teal-700/25 transition hover:from-teal-700 hover:to-teal-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-600/30 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-50 disabled:shadow-none';
+  'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#0A5C8C] px-6 py-2.5 text-sm font-semibold tracking-[0.01em] text-white shadow-[0_10px_24px_-12px_rgba(7,59,92,0.55)] transition hover:bg-[#084A73] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0A5C8C]/30 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-50 disabled:shadow-none';
 const btnAddCls =
-  'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-emerald-600 to-teal-700 px-6 py-2.5 text-sm font-semibold tracking-[0.01em] text-white shadow-lg shadow-emerald-700/25 transition hover:from-emerald-700 hover:to-teal-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-600/30 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-50 disabled:shadow-none';
+  'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#0A5C8C] px-6 py-2.5 text-sm font-semibold tracking-[0.01em] text-white shadow-[0_10px_24px_-12px_rgba(7,59,92,0.55)] transition hover:bg-[#084A73] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0A5C8C]/30 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-50 disabled:shadow-none';
 const btnGhostCls =
-  'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white/90 px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-teal-500 hover:bg-teal-50 hover:text-teal-900 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-600/25 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-50 disabled:shadow-none';
+  'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white/90 px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-[#0A5C8C] hover:bg-[#F4F9FC] hover:text-[#073B5C] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0A5C8C]/25 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-50 disabled:shadow-none';
 const btnDangerCls =
   'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-1.5 text-sm font-medium text-red-700 shadow-sm transition hover:border-red-600 hover:bg-red-600 hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-600/25 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-50 disabled:shadow-none';
 // dot-3292 (premium redesign slice D): style tự chứa, scope duy nhất
@@ -1530,78 +1535,79 @@ const btnDangerCls =
 // rõ; bảng cuộn trong container (max-height + overflow auto) nên
 // mobile không tràn trang.
 // dot-3325 (PREMIUM bảng dưới hero, senior tự approve): header cũ
-// gradient teal rất nhạt (#f0fdfa) trông thường dưới hero đậm, cột
+// gradient rất nhạt trông thường dưới hero đậm, cột
 // số căn trái, empty/loading một dòng chữ trần. Nghiên cứu lưới
 // quản trị HIS/EMR hiện đại (Epic/Oracle Health admin console,
 // NHS/GOV.UK tương phản AA + vùng bấm >=44px): header gradient
-// navy->teal đậm dính + chữ trắng đậm giãn chữ, khung thẻ bo góc
+// xanh biển đậm dính + chữ trắng đậm giãn chữ, khung thẻ bo góc
 // lớn viền tint + bóng lớp, zebra/hover/focus-within/đã chọn rõ
 // để dò mắt, số liệu căn phải tabular-nums, badge trạng thái
-// gradient + chấm có vòng, empty/loading có biểu tượng + khung
+// điềm đạm + chấm có vòng, empty/loading có biểu tượng + khung
 // xương giữ ngữ cảnh lưới, mobile cuộn ngang mượt trong khung
 // (momentum + thanh cuộn mảnh + bóng gợi ý mép) không vỡ trang.
 // Chỉ trình bày: giữ nguyên props/config, handler, API, dữ liệu,
 // chữ trạng thái/empty/loading, id/testid/aria của dot-3292.
 const premiumCrudCss = `
-.bh-crud3292{--bh-teal:#0f766e;--bh-ink:#0f172a}
+.bh-crud3292{--bh-ocean:#0A5C8C;--bh-ink:#0f172a}
 .bh-crud3292 .bh-toolbar{background:linear-gradient(180deg,#fff,#f8fafc);border:1px solid #e2e8f0;border-radius:1rem;padding:1rem;box-shadow:0 1px 2px rgb(15 23 42/.04),0 10px 28px -14px rgb(15 23 42/.18)}
-.bh-crud3292 .bh-table-wrap{max-height:min(72vh,760px);overscroll-behavior:contain;scrollbar-gutter:stable;border:1px solid #c9e2db;border-radius:1.25rem;background:linear-gradient(180deg,#fff,#fbfefd);box-shadow:inset 0 1px 0 #fff,0 1px 2px rgb(15 23 42/.05),0 18px 38px -22px rgb(8 47 73/.35);-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#99c9bd #eef6f3}
+.bh-crud3292 .bh-table-wrap{max-height:min(72vh,760px);overscroll-behavior:contain;scrollbar-gutter:stable;border:1px solid #C9DEEB;border-radius:1.25rem;background:linear-gradient(180deg,#fff,#F4F9FC);box-shadow:inset 0 1px 0 #fff,0 1px 2px rgb(15 23 42/.05),0 18px 38px -22px rgb(8 47 73/.35);-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#8FB8D1 #EAF2F8}
 .bh-crud3292 .bh-table-wrap::-webkit-scrollbar{width:10px;height:10px}
-.bh-crud3292 .bh-table-wrap::-webkit-scrollbar-track{background:#eef6f3;border-radius:999px}
-.bh-crud3292 .bh-table-wrap::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#5fb3a1,#0f766e);border:2px solid #eef6f3;border-radius:999px}
-.bh-crud3292 .bh-table-wrap:focus-visible{outline:3px solid rgb(13 148 136/.45);outline-offset:2px}
+.bh-crud3292 .bh-table-wrap::-webkit-scrollbar-track{background:#EAF2F8;border-radius:999px}
+.bh-crud3292 .bh-table-wrap::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#5B93B5,#0A5C8C);border:2px solid #EAF2F8;border-radius:999px}
+.bh-crud3292 .bh-table-wrap:focus-visible{outline:3px solid rgb(10 92 140/.45);outline-offset:2px}
 .bh-crud3292 .bh-table{border-collapse:separate;border-spacing:0}
-.bh-crud3292 .bh-table thead th{position:sticky;top:0;z-index:3;padding:.9rem 1rem;background:linear-gradient(180deg,#123a52,#0d5c55);color:#fff;font-size:.75rem;font-weight:800;letter-spacing:.055em;text-transform:uppercase;white-space:nowrap;border-bottom:2px solid #14b8a6;box-shadow:0 10px 18px -12px rgb(8 47 73/.65)}
+.bh-crud3292 .bh-table thead th{position:sticky;top:0;z-index:3;padding:.9rem 1rem;background:linear-gradient(180deg,#073B5C,#0A4D73);color:#fff;font-size:.75rem;font-weight:800;letter-spacing:.055em;text-transform:uppercase;white-space:nowrap;border-bottom:2px solid #0A5C8C;box-shadow:0 10px 18px -12px rgb(8 47 73/.65)}
 .bh-crud3292 .bh-table thead th:first-child{border-top-left-radius:1.2rem}
 .bh-crud3292 .bh-table thead th:last-child{border-top-right-radius:1.2rem}
-.bh-crud3292 .bh-table thead th input[type="checkbox"]{accent-color:#5eead4}
-.bh-crud3292 .bh-table tbody td{padding:.8rem 1rem;border-bottom:1px solid #e3eeea;font-variant-numeric:tabular-nums}
+.bh-crud3292 .bh-table thead th input[type="checkbox"]{accent-color:#BFE0F2}
+.bh-crud3292 .bh-table tbody td{padding:.8rem 1rem;border-bottom:1px solid #DFEAF1;font-variant-numeric:tabular-nums}
 .bh-crud3292 .bh-table tbody tr{transition:background-color .15s ease,box-shadow .15s ease}
-.bh-crud3292 .bh-table tbody tr:nth-child(even){background:#f2f8f7}
-.bh-crud3292 .bh-table tbody tr:hover{background:#e2f2ec;box-shadow:inset 3px 0 0 #14b8a6}
-.bh-crud3292 .bh-table tbody tr:focus-within{background:#d3ede3;box-shadow:inset 3px 0 0 var(--bh-teal)}
-.bh-crud3292 .bh-table tbody tr:has(>td input[type="checkbox"]:checked){background:#c9ead9;box-shadow:inset 3px 0 0 var(--bh-teal)}
+.bh-crud3292 .bh-table tbody tr:nth-child(odd){background:#fff}
+.bh-crud3292 .bh-table tbody tr:nth-child(even){background:#F4F9FC}
+.bh-crud3292 .bh-table tbody tr:hover{background:#E8F3F9;box-shadow:inset 3px 0 0 #0A5C8C}
+.bh-crud3292 .bh-table tbody tr:focus-within{background:#DDECF5;box-shadow:inset 3px 0 0 var(--bh-ocean)}
+.bh-crud3292 .bh-table tbody tr:has(>td input[type="checkbox"]:checked){background:#CFE6F2;box-shadow:inset 3px 0 0 var(--bh-ocean)}
 .bh-crud3292 .bh-table .bh-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bh-crud3292 .bh-badge{display:inline-flex;align-items:center;gap:.45rem;min-height:30px;padding:.2rem .7rem;border-radius:999px;border:1px solid;font-size:.8125rem;font-weight:700;line-height:1.25;white-space:nowrap;box-shadow:inset 0 1px 0 rgb(255 255 255/.7),0 1px 2px rgb(15 23 42/.06)}
-.bh-crud3292 .bh-badge::before{content:"";width:.5rem;height:.5rem;flex:none;border-radius:999px;background:currentColor;box-shadow:0 0 0 3px rgb(15 118 110/.14)}
-.bh-crud3292 .bh-badge-on{background:linear-gradient(180deg,#ecfdf5,#d1fae5);border-color:#6ee7b7;color:#065f46}
-.bh-crud3292 .bh-badge-off{background:linear-gradient(180deg,#fff7ed,#ffedd5);border-color:#fdba74;color:#9a3412}
-.bh-crud3292 .bh-table td.bh-table-state{padding:2.75rem 1.25rem;background:linear-gradient(180deg,#f7fbfa,#eef6f3);text-align:center}
+.bh-crud3292 .bh-badge::before{content:"";width:.5rem;height:.5rem;flex:none;border-radius:999px;background:currentColor;box-shadow:0 0 0 3px rgb(15 23 42/.12)}
+.bh-crud3292 .bh-badge-on{background:#EAF6EE;border-color:#A9D6B5;color:#166534}
+.bh-crud3292 .bh-badge-off{background:#FBF3E4;border-color:#E3CDA3;color:#9A3412}
+.bh-crud3292 .bh-table td.bh-table-state{padding:2.75rem 1.25rem;background:linear-gradient(180deg,#fff,#F4F9FC);text-align:center}
 .bh-crud3292 .bh-table-state-box{display:flex;flex-direction:column;align-items:center;gap:.65rem;max-width:34rem;margin:0 auto;color:#475569;font-size:.875rem;line-height:1.6}
-.bh-crud3292 .bh-state-icon{display:flex;align-items:center;justify-content:center;width:3rem;height:3rem;border-radius:999px;background:linear-gradient(180deg,#fff,#ccfbf1);border:1px solid #99f6e4;color:#0f766e;box-shadow:0 8px 18px -10px rgb(15 118 110/.55)}
-.bh-crud3292 .bh-state-spinner{width:1.35rem;height:1.35rem;border-radius:999px;border:3px solid #99f6e4;border-top-color:#0f766e;animation:bh-state-spin .8s linear infinite}
+.bh-crud3292 .bh-state-icon{display:flex;align-items:center;justify-content:center;width:3rem;height:3rem;border-radius:999px;background:linear-gradient(180deg,#fff,#E8F3F9);border:1px solid #B9D6E6;color:#0A5C8C;box-shadow:0 8px 18px -10px rgb(7 59 92/.45)}
+.bh-crud3292 .bh-state-spinner{width:1.35rem;height:1.35rem;border-radius:999px;border:3px solid #B9D6E6;border-top-color:#0A5C8C;animation:bh-state-spin .8s linear infinite}
 @keyframes bh-state-spin{to{transform:rotate(360deg)}}
 .bh-crud3292 .bh-state-skeleton{display:flex;flex-direction:column;gap:.45rem;width:min(26rem,100%)}
-.bh-crud3292 .bh-state-skeleton span{display:block;height:.7rem;border-radius:999px;background:linear-gradient(90deg,#dbe9e5,#f2f8f7,#dbe9e5);background-size:200% 100%;animation:bh-state-shimmer 1.4s ease-in-out infinite}
+.bh-crud3292 .bh-state-skeleton span{display:block;height:.7rem;border-radius:999px;background:linear-gradient(90deg,#DCE9F2,#F4F9FC,#DCE9F2);background-size:200% 100%;animation:bh-state-shimmer 1.4s ease-in-out infinite}
 .bh-crud3292 .bh-state-skeleton span:nth-child(2){width:82%;align-self:center}
 .bh-crud3292 .bh-state-skeleton span:nth-child(3){width:64%;align-self:center}
 @keyframes bh-state-shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
 .bh-crud3292 .bh-panel{position:relative;overflow:hidden}
-.bh-crud3292 .bh-panel::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,#0f766e,#10b981,#14b8a6)}
+.bh-crud3292 .bh-panel::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,#073B5C,#0A5C8C)}
 .bh-crud3292 .bh-panel-title{display:flex;align-items:center;gap:.55rem}
-.bh-crud3292 .bh-panel-title::before{content:"";width:.3rem;height:1.15rem;flex:none;border-radius:999px;background:linear-gradient(180deg,#14b8a6,#0f766e)}
+.bh-crud3292 .bh-panel-title::before{content:"";width:.3rem;height:1.15rem;flex:none;border-radius:999px;background:linear-gradient(180deg,#0A5C8C,#073B5C)}
 .bh-crud3292 .bh-pagination{background:linear-gradient(180deg,#fff,#f8fafc);border:1px solid #e2e8f0;border-radius:1rem;padding:.5rem .75rem;box-shadow:0 1px 2px rgb(15 23 42/.04)}
-.bh-crud3292 .bh-count-pill{display:inline-flex;align-items:center;min-height:44px;padding:.25rem .8rem;border-radius:999px;background:#f0fdfa;border:1px solid #99f6e4;color:#115e59;font-weight:600}
+.bh-crud3292 .bh-count-pill{display:inline-flex;align-items:center;min-height:44px;padding:.25rem .8rem;border-radius:999px;background:#F4F9FC;border:1px solid #B9D6E6;color:#073B5C;font-weight:600}
 .bh-crud3292 input[aria-invalid="true"],.bh-crud3292 select[aria-invalid="true"],.bh-crud3292 textarea[aria-invalid="true"]{border-color:#dc2626!important;box-shadow:0 0 0 4px rgb(220 38 38/.16)}
 .bh-crud3292 .bh-field-error::before{content:"!";display:inline-flex;align-items:center;justify-content:center;width:1.1rem;height:1.1rem;flex:none;border-radius:999px;background:#dc2626;color:#fff;font-size:.75rem;font-weight:800}
 .bh-crud3292 button:disabled,.bh-crud3292 input:disabled,.bh-crud3292 select:disabled,.bh-crud3292 textarea:disabled{cursor:not-allowed}
 /* dot-3328 PREMIUM form: thẻ trường nhóm nhãn+ô nhập, focus-within
-   nổi viền teal, lỗi validate nổi thẻ đỏ; hàng nút cuối biểu mẫu
+   nổi viền xanh biển, lỗi validate nổi thẻ đỏ; hàng nút cuối biểu mẫu
    dính đáy panel, mobile 1 cột nút chạm >=48px toàn chiều ngang. */
 .bh-crud3292 .bh-field{background:linear-gradient(180deg,#fff,#f8fafc);border:1px solid #e2e8f0;border-radius:1rem;padding:.8rem .9rem;box-shadow:0 1px 2px rgb(15 23 42/.04);transition:border-color .15s ease,box-shadow .15s ease,background .15s ease}
 .bh-crud3292 .bh-field:hover{border-color:#cbd5e1}
-.bh-crud3292 .bh-field:focus-within{border-color:#14b8a6;background:#fff;box-shadow:0 0 0 4px rgb(20 184 166/.15),0 10px 24px -16px rgb(15 118 110/.45)}
+.bh-crud3292 .bh-field:focus-within{border-color:#0A5C8C;background:#fff;box-shadow:0 0 0 4px rgb(10 92 140/.16),0 10px 24px -16px rgb(7 59 92/.35)}
 .bh-crud3292 .bh-field:has([aria-invalid="true"]){border-color:#fca5a5;background:linear-gradient(180deg,#fff,#fef2f2);box-shadow:0 0 0 4px rgb(220 38 38/.10)}
 .bh-crud3292 .bh-field-error{border-left:4px solid #dc2626!important;font-weight:600;box-shadow:0 6px 16px -10px rgb(185 28 28/.5)}
 .bh-crud3292 .bh-toolbar .bh-field{flex:1 1 12rem}
 .bh-crud3292 .bh-toolbar button{min-height:48px}
 .bh-crud3292 .bh-form-actions{position:sticky;bottom:0;z-index:3;background:linear-gradient(180deg,rgb(255 255 255/.88),#fff);backdrop-filter:blur(6px)}
 .bh-crud3292 .bh-form-actions button{min-height:48px}
-.bh-crud3292 .bh-field select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230f766e' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .9rem center;padding-right:2.6rem}
+.bh-crud3292 .bh-field select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230A5C8C' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .9rem center;padding-right:2.6rem}
 .bh-crud3292 .bh-field textarea{min-height:6rem;resize:vertical;line-height:1.55}
 .bh-crud3292 .bh-field>input[type="checkbox"]{align-self:flex-start}
-.bh-crud3292 .bh-check-card:has(input:checked){border-color:#5eead4;background:#f0fdfa;box-shadow:inset 3px 0 0 var(--bh-teal)}
-.bh-crud3292 .bh-check-card:focus-within{border-color:#14b8a6;box-shadow:0 0 0 4px rgb(20 184 166/.15)}
+.bh-crud3292 .bh-check-card:has(input:checked){border-color:#8FB8D1;background:#F4F9FC;box-shadow:inset 3px 0 0 var(--bh-ocean)}
+.bh-crud3292 .bh-check-card:focus-within{border-color:#0A5C8C;box-shadow:0 0 0 4px rgb(10 92 140/.16)}
 @media (max-width:640px){.bh-crud3292 .bh-field{padding:.75rem}.bh-crud3292 .bh-toolbar .bh-field{flex-basis:100%}.bh-crud3292 .bh-toolbar button{flex:1 1 100%}.bh-crud3292 .bh-form-actions{flex-direction:column-reverse}.bh-crud3292 .bh-form-actions button{width:100%}}
 @media (prefers-reduced-motion:reduce){.bh-crud3292 .bh-field{transition:none}}
 @media (forced-colors:active){.bh-crud3292 .bh-field,.bh-crud3292 .bh-check-card{border:1px solid CanvasText}.bh-crud3292 .bh-field:focus-within{outline:2px solid Highlight}}
@@ -2905,7 +2911,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         </p>
       ) : null}
       {notice ? (
-        <p role="status" className="mt-3 rounded-xl border border-teal-200 border-l-4 border-l-teal-600 bg-teal-50 px-4 py-3 text-sm font-medium leading-relaxed text-teal-900 shadow-sm">
+        <p role="status" className="mt-3 rounded-xl border border-[#B9D6E6] border-l-4 border-l-[#0A5C8C] bg-[#F4F9FC] px-4 py-3 text-sm font-medium leading-relaxed text-[#073B5C] shadow-sm">
           {notice}
         </p>
       ) : null}
@@ -3024,7 +3030,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 <th scope="col" className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide">
                   <input
                     type="checkbox"
-                    className="h-11 w-11 shrink-0 cursor-pointer accent-teal-700 p-2.5"
+                    className="h-11 w-11 shrink-0 cursor-pointer accent-[#0A5C8C] p-2.5"
                     aria-label="Chọn tất cả bản ghi trên trang"
                     checked={allPageSelected}
                     disabled={pageIds.length === 0}
@@ -3050,7 +3056,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     <td className="whitespace-nowrap px-4 py-3 align-top">
                       <input
                         type="checkbox"
-                        className="h-11 w-11 shrink-0 cursor-pointer accent-teal-700 p-2.5"
+                        className="h-11 w-11 shrink-0 cursor-pointer accent-[#0A5C8C] p-2.5"
                         aria-label={`Chọn bản ghi ${identityText(row[idField])}`}
                         checked={selectedIds.includes(identityText(row[idField]))}
                         disabled={selectedIdList([identityText(row[idField])]).length !== 1}
@@ -3254,10 +3260,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             {empDepts.map((d) => {
               const code = fmt(d.yfbmCode ?? '');
               return (
-                <label key={code} className="bh-check-card flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 text-sm font-medium text-slate-700 transition hover:border-teal-300 hover:bg-teal-50/70">
+                <label key={code} className="bh-check-card flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 text-sm font-medium text-slate-700 transition hover:border-[#8FB8D1] hover:bg-[#EFF6FA]">
                   <input
                     type="checkbox"
-                    className="h-11 w-11 shrink-0 cursor-pointer accent-teal-700 p-2.5"
+                    className="h-11 w-11 shrink-0 cursor-pointer accent-[#0A5C8C] p-2.5"
                     checked={empSelected.includes(code)}
                     disabled={empLoading}
                     onChange={(e) => setEmpSelected(e.target.checked ? [...empSelected, code] : empSelected.filter((c) => c !== code))}
@@ -3466,10 +3472,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             return (
               <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {visible.map((o) => (
-                  <label key={o.id} className="bh-check-card flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 text-sm font-medium text-slate-700 transition hover:border-teal-300 hover:bg-teal-50/70">
+                  <label key={o.id} className="bh-check-card flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 text-sm font-medium text-slate-700 transition hover:border-[#8FB8D1] hover:bg-[#EFF6FA]">
                     <input
                       type="checkbox"
-                      className="h-11 w-11 shrink-0 cursor-pointer accent-teal-700 p-2.5"
+                      className="h-11 w-11 shrink-0 cursor-pointer accent-[#0A5C8C] p-2.5"
                       checked={dosageSelected.includes(o.value)}
                       disabled={dosageLoading}
                       onChange={(e) =>
@@ -3543,10 +3549,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             return (
               <fieldset key={g.id || g.text} className="mt-3">
                 <legend className="text-sm font-semibold text-slate-800">
-                  <label className="bh-check-card flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 font-medium transition hover:border-teal-300 hover:bg-teal-50/70">
+                  <label className="bh-check-card flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 font-medium transition hover:border-[#8FB8D1] hover:bg-[#EFF6FA]">
                     <input
                       type="checkbox"
-                      className="h-11 w-11 shrink-0 cursor-pointer accent-teal-700 p-2.5"
+                      className="h-11 w-11 shrink-0 cursor-pointer accent-[#0A5C8C] p-2.5"
                       aria-label={`Chọn tất cả quyền nhóm ${g.text}`}
                       checked={g.leaves.length > 0 && pickedCount === g.leaves.length}
                       ref={(el) => {
@@ -3570,10 +3576,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 ) : (
                   <div className="mt-1 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     {leaves.map((l) => (
-                      <label key={l.id} className="bh-check-card flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 text-sm font-medium text-slate-700 transition hover:border-teal-300 hover:bg-teal-50/70">
+                      <label key={l.id} className="bh-check-card flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 text-sm font-medium text-slate-700 transition hover:border-[#8FB8D1] hover:bg-[#EFF6FA]">
                         <input
                           type="checkbox"
-                          className="h-11 w-11 shrink-0 cursor-pointer accent-teal-700 p-2.5"
+                          className="h-11 w-11 shrink-0 cursor-pointer accent-[#0A5C8C] p-2.5"
                           checked={authSelected.includes(l.id)}
                           disabled={authLoading}
                           onChange={(e) =>
@@ -3674,7 +3680,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 ) : f.name === 'zt' || f.type === 'checkbox' ? (
                   <input type="checkbox" disabled={formMode === 'details'} id={`${datalistIdPrefix}-field-${f.name}`} aria-invalid={fieldError?.name === f.name ? true : undefined} aria-describedby={fieldError?.name === f.name ? `${datalistIdPrefix}-field-${f.name}-error` : undefined}
                     checked={(form[f.name] ?? f.defaultValue ?? (f.name === 'zt' ? '1' : '0')) === '1' || form[f.name] === 'true'}
-                    onChange={(e) => { clearFieldError(f.name); setForm({ ...form, [f.name]: e.target.checked ? '1' : '0' }); }} className="h-11 w-11 shrink-0 cursor-pointer accent-teal-700 p-2.5" />
+                    onChange={(e) => { clearFieldError(f.name); setForm({ ...form, [f.name]: e.target.checked ? '1' : '0' }); }} className="h-11 w-11 shrink-0 cursor-pointer accent-[#0A5C8C] p-2.5" />
                 ) : f.type === 'select' ? (
                   <select
                     disabled={formMode === 'details'}
@@ -3807,7 +3813,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                               role="option"
                               aria-selected={(lookupHighlight[f.name] ?? -1) === i}
                               data-testid={`lookup-option-${f.name}-${o.code}`}
-                              className={`flex min-h-[44px] cursor-pointer items-center px-3.5 py-2 text-sm text-slate-800 transition ${(lookupHighlight[f.name] ?? -1) === i ? 'bg-teal-100/70 font-medium text-teal-900' : 'hover:bg-slate-50'}`}
+                              className={`flex min-h-[44px] cursor-pointer items-center px-3.5 py-2 text-sm text-slate-800 transition ${(lookupHighlight[f.name] ?? -1) === i ? 'bg-[#E8F3F9] font-medium text-[#073B5C]' : 'hover:bg-slate-50'}`}
                               onMouseDown={(e) => {
                                 e.preventDefault();
                                 selectLookupPair(f, o);
@@ -3860,7 +3866,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           ) : null}
           {config.staffDutyList && formMode !== 'details' ? (
             <fieldset className="mt-5 rounded-2xl border border-slate-200 bg-gradient-to-b from-white to-slate-50/70 p-4 shadow-sm sm:p-5">
-              <legend className="rounded-full border border-teal-100 bg-teal-50 px-3 py-1 text-sm font-bold text-teal-900">Vị trí liên quan</legend>
+              <legend className="rounded-full border border-[#C9DEEB] bg-[#F4F9FC] px-3 py-1 text-sm font-bold text-[#073B5C]">Vị trí liên quan</legend>
               <p className="mt-1 text-sm text-slate-600" data-testid="base-crud-duty-count">
                 {pagedCountStateLabel({
                   loading: !dutyLoaded && !dutyError,
@@ -3881,10 +3887,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               ) : (
                 <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   {dutyOptions.map((d) => (
-                    <label key={d.id} className="bh-check-card flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 text-sm font-medium text-slate-700 transition hover:border-teal-300 hover:bg-teal-50/70">
+                    <label key={d.id} className="bh-check-card flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 text-sm font-medium text-slate-700 transition hover:border-[#8FB8D1] hover:bg-[#EFF6FA]">
                       <input
                         type="checkbox"
-                        className="h-11 w-11 shrink-0 cursor-pointer accent-teal-700 p-2.5"
+                        className="h-11 w-11 shrink-0 cursor-pointer accent-[#0A5C8C] p-2.5"
                         checked={dutySelected.includes(d.id)}
                         onChange={(e) =>
                           setDutySelected(
