@@ -289,7 +289,7 @@ describe('dot3179 diacritics lớp mới dinh/loc/tinh/chuoi/mat/bat/luc/cat/dic
     expect(commentCorpus).toContain('Vắng mặt');
     expect(commentCorpus).toContain('biến mất');
     expect(commentCorpus).toContain('bắt buộc');
-    expect(commentCorpus).toContain('bất ky');
+    expect(commentCorpus).toContain('bất kỳ');
     expect(commentCorpus).toContain('bật detailsReadonly');
     expect(commentCorpus).toContain('hiệu lực');
     expect(commentCorpus).not.toContain('hiệu lúc');

@@ -21,7 +21,7 @@ export interface CatalogColumn {
 }
 
 export function cellText(value: unknown, format: CatalogColumn['format'], key?: string): string {
-  // dot-1941: chuỗi trắng đệm ('   ') trước đây không phải '' nen
+  // dot-1941: chuỗi trắng đệm ('   ') trước đây không phải '' nên
   // hiện o trong thay vi —; tên đệm trắng hiện nguyên van. Trim
   // hiển thi/tìm kiểm, du liệu gốc/payload không doi.
   if (value === null || value === undefined || (typeof value === 'string' && value.trim() === '')) return '—';

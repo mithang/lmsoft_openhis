@@ -300,8 +300,8 @@ describe('dot3199 diacritics lớp mới dau/le/nhap/cong/hoac/vuot/xac/mau/lap/
     expect(commentCorpus).toContain('cổng Base');
     expect(commentCorpus).not.toContain('thanh cổng');
     expect(commentCorpus).toContain('mẫu seqRef');
-    expect(commentCorpus).toContain('màu nen');
-    expect(commentCorpus).not.toContain('mẫu nen');
+    expect(commentCorpus).toContain('màu nền');
+    expect(commentCorpus).not.toContain('mẫu nền');
     expect(commentCorpus).toContain('vong lặp');
     expect(commentCorpus).toContain('doc lập');
     expect(commentCorpus).toContain('lắp where');

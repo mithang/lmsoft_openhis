@@ -155,7 +155,7 @@ export interface BedCell {
 }
 
 /** Đếm BN (giường đang có BN) theo khu — join theo tên khu `bqmc` (BN không có `bqCode`).
- * dot-1932: widget khu map areas nguyên van nen khu trung/đệm trắng
+ * dot-1932: widget khu map areas nguyên van nên khu trung/đệm trắng
  * thanh widget trung đếm lại cung so BN, khu ma trang thanh widget
  * gia không chọn được o dropdown (dot-1924 da bo khỏi dropdown).
  * Dedupe theo bqCode da trim giữ khu đầu (nhu dropdown +
@@ -185,7 +185,7 @@ export function countPatientsByArea(
 }
 
 /** dot-1934: bảng quan hệ khu-theo-khoa map relations nguyên van
- * nen dong trung/đệm trắng thanh dong trung gia, ma trang hiện o
+ * nên dong trung/đệm trắng thanh dong trung gia, ma trang hiện o
  * trong (?? chi bắt null) va đếm dòng gồm ca dong gia. Trim ma
  * khoa/khu + tên hai đầu, bo dong thiếu ma khoa hoặc ma khu
  * (quan hệ cần ca hai đầu, nhu dropdown/widget bo ma trang),

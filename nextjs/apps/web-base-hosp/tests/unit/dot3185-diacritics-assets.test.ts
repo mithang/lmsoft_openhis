@@ -304,7 +304,7 @@ describe('dot3185 diacritics lớp mới ten/nut/xoa/kiem/vao/ket/loai/deu/goi/c
     expect(commentCorpus).toContain('xóa mem');
     expect(commentCorpus).toContain('Sửa/Xóa/uy');
     expect(commentCorpus).toContain('không vào entity');
-    expect(commentCorpus).toContain('loại ky tu');
+    expect(commentCorpus).toContain('loại ký tự');
     expect(commentCorpus).toContain('Thong ke loại');
     expect(commentCorpus).toContain('đều qua');
     expect(commentCorpus).toContain('gọi upstream');
@@ -318,7 +318,7 @@ describe('dot3185 diacritics lớp mới ten/nut/xoa/kiem/vao/ket/loai/deu/goi/c
     expect(commentCorpus).toContain('tách khỏi draft');
     expect(commentCorpus).toContain('dấu tách that');
     expect(commentCorpus).toContain('so sanh với');
-    expect(commentCorpus).toContain('trung với nhom');
+    expect(commentCorpus).toContain('trung với nhóm');
     // Route/identifier không bị thêm dấu.
     expect(corpus).toContain('/to-chuc/nut-chuc-nang');
     expect(corpus).toContain('/tu-dien/loai-tu-dien');

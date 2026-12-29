@@ -20,7 +20,7 @@ import {
  * cung gia tri secret (parent đặt env 2 phía khi deploy;
  * chua đặt thi staged legacy + identity fail-closed o hub).
  * Ticket lộ cho chính browser cua người dung, TTL 120s, chi
- * dung được cho dung identity da ky — replay trong TTL chi
+ * dung được cho dung identity da ký — replay trong TTL chi
  * noi lai dung phiên cua chính ho (trần connection/user o
  * hub). Server-only: không import tu client component.
  */
@@ -63,7 +63,7 @@ function signTicket(
 /**
  * Mint ticket; null khi chua cấu hình secret hop lệ (caller
  * quyết staged hay fail-closed production) hoặc identity hong
- * (không ky danh tính không canonical: org/user qua
+ * (không ký danh tính không canonical: org/user qua
  * canonicalNoticeHubKeyPart, appId cung chuẩn khoa hub).
  */
 export function mintNoticeHubTicket(
@@ -86,7 +86,7 @@ export function mintNoticeHubTicket(
 /**
  * Verify ticket (hop dong cho backend/test 2 phiên): định
  * dang, hạn (không qua TTL + lệch dong ho 30s o exp tương
- * lai xa), chu ky timing-safe dung identity. Moi sai lệch
+ * lai xa), chữ ký timing-safe dung identity. Moi sai lệch
  * fail-closed false, không fallback identity khác.
  */
 export function verifyNoticeHubTicket(
@@ -95,8 +95,8 @@ export function verifyNoticeHubTicket(
   nowMs: number = Date.now(),
 ): boolean {
   // dot-2890: verify chap nhan secret hiện tai + PREVIOUS hop lệ
-  // trong cua so rotation (mint van chi ky hiện tai); PREVIOUS
-  // hong la loi cấu hình fail-closed.
+  // trong cua so rotation (mint van chi ký hiện tai); PREVIOUS
+  // hong la lỗi cấu hình fail-closed.
   const secrets = identityVerificationSecrets();
   if (!secrets || !Number.isFinite(nowMs)) return false;
   if (!isValidNoticeHubTicketFormat(ticket)) return false;

@@ -182,7 +182,7 @@ export const COMBINATION_TABS: CombinationTab[] = [
       { name: 'gg', label: 'Quy cách' },
       // dot-2585 review96 A368: pzwh+sccj co trong
       // SysChargeItemEntity, vi tri colModel projectIndex gốc
-      // (sau gg, trước zfxz; jxmc VO không co nen không thêm).
+      // (sau gg, trước zfxz; jxmc VO không co nên không thêm).
       { name: 'pzwh', label: 'Số đăng ký' },
       { name: 'sccj', label: 'Nhà sản xuất' },
       { name: 'zfxz', label: 'Tính chất tự trả' },
