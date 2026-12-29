@@ -277,7 +277,7 @@ export function AdminResetPasswordClient() {
           ) : null}
         </label>
 
-        <p className="text-sm text-slate-600" data-testid="admin-reset-count" aria-live="polite">
+        <p className="his-table-count text-sm text-slate-600" data-testid="admin-reset-count" aria-live="polite">
           {listError
             ? 'Không tải được dữ liệu — chưa xác định tổng số người dùng.'
             : records === null

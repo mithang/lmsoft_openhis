@@ -12,6 +12,7 @@ import {
   type RoleRow,
 } from '@/lib/role-permission';
 import { PermissionTree } from '../vai-tro/PermissionTree';
+import { ToChucState } from '../ToChucPremium';
 import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2753 X-36
 
 /**
@@ -294,7 +295,7 @@ export function PermissionTreeClient() {
           setRoleError(false);
           setTreeSaveError(false);
         }}
-        className="mt-1 min-h-[44px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
+        className="mt-1 min-h-[44px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm rounded-xl bg-slate-50/70 shadow-inner focus:border-teal-700 focus:bg-white focus:ring-2 focus:ring-teal-600/40 text-slate-900"
       >
         <option value="">==Vui lòng chọn==</option>
         {roles.map((role) => (
@@ -324,7 +325,7 @@ export function PermissionTreeClient() {
           đầu) — lỗi tải suy từ total null chưa từng tải được để
           lỗi lưu không lật nhãn, rỗng thật Tổng 0; amber cắt
           trang trên giữ nguyên. Không aria-live. */}
-      <p className="mt-3 text-sm text-slate-600" data-testid="permission-roles-count">
+      <p className="his-table-count mt-3 text-sm text-slate-600" data-testid="permission-roles-count">
         {pagedCountStateLabel({
           loading: loadingRoles,
           error: !loadingRoles && rolesTotal === null ? 'Không tải được danh sách vai trò' : '',
@@ -337,12 +338,12 @@ export function PermissionTreeClient() {
       </p>
 
       {error ? (
-        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 rounded-2xl border-l-4 border-l-red-600 bg-gradient-to-b from-red-50 to-white shadow-sm text-sm text-red-800">
           {error}
         </div>
       ) : null}
       {notice ? (
-        <div role="status" className="mt-3 rounded-md border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900">
+        <div role="status" className="mt-3 rounded-md border border-teal-200 bg-teal-50 p-3 rounded-2xl border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white shadow-sm text-sm text-teal-900">
           {notice}
         </div>
       ) : null}
@@ -352,7 +353,7 @@ export function PermissionTreeClient() {
           rỗng giả), loading/lỗi chưa xác định, rỗng thật Tổng 0
           cạnh câu rỗng nguyên văn trong PermissionTree, legend
           "Đã chọn" giữ nguyên. */}
-      <p className="mt-4 text-sm text-slate-600" data-testid="permission-tree-count">
+      <p className="his-table-count mt-4 text-sm text-slate-600" data-testid="permission-tree-count">
         {!roleId
           ? 'Chưa chọn vai trò — chưa xác định tổng số quyền'
           : pagedCountStateLabel({
@@ -379,7 +380,7 @@ export function PermissionTreeClient() {
           </p>
         ) : null}
         {loadingRoles ? (
-          <p role="status" className="text-sm text-slate-600">Đang tải danh sách vai trò…</p>
+          <ToChucState kind="loading" role="status">Đang tải danh sách vai trò…</ToChucState>
         ) : !roleId ? (
           // dot-2660 X-36: prompt chọn chỉ khi thật có vai trò để
           // chọn; chưa tải được/rỗng thật ghi đúng trạng thái.
@@ -391,9 +392,9 @@ export function PermissionTreeClient() {
                 : 'Vui lòng chọn một bản ghi'}
           </p>
         ) : loadState.status === 'loading' ? (
-          <p role="status" className="text-sm text-slate-600">Đang tải cây quyền…</p>
+          <ToChucState kind="loading" role="status">Đang tải cây quyền…</ToChucState>
         ) : loadState.status === 'error' ? (
-          <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+          <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 rounded-2xl border-l-4 border-l-red-600 bg-gradient-to-b from-red-50 to-white shadow-sm text-sm text-red-800">
             <p>{loadState.message}</p>
             <button
               type="button"
@@ -404,7 +405,7 @@ export function PermissionTreeClient() {
                 setTreeSaveError(false);
                 setReloadTick((t) => t + 1);
               }}
-              className="mt-2 inline-flex min-h-[44px] items-center rounded-md border border-red-300 px-4 py-2 font-medium hover:bg-red-100"
+              className="mt-2 inline-flex min-h-[44px] items-center rounded-md border border-red-300 px-4 py-2 font-medium hover:bg-red-100 rounded-xl bg-white shadow-sm focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
             >
               Tải lại cây quyền
             </button>
@@ -431,7 +432,7 @@ export function PermissionTreeClient() {
         onClick={() => void submit()}
         disabled={saving || loadingRoles}
         aria-describedby={treeSaveError ? 'permission-tree-save-error' : undefined}
-        className="mt-4 inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
+        className="mt-4 inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 rounded-xl bg-gradient-to-br from-teal-700 to-teal-900 font-semibold shadow-md ring-1 ring-teal-950/20 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-60"
       >
         {saving ? 'Đang lưu…' : 'Lưu phân quyền'}
       </button>

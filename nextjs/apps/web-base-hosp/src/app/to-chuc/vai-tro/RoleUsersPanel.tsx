@@ -212,9 +212,9 @@ export function RoleUsersPanel({
       aria-busy={saving || state.kind === 'loading'}
       aria-label="Gán người dùng cho vai trò"
       aria-describedby={blockedError ? 'role-users-blocked-error' : undefined}
-      className="mt-4 rounded-md border border-slate-200 p-4"
+      className="mt-4 rounded-md border border-slate-200 p-4 his-form-card rounded-2xl bg-gradient-to-b from-white to-slate-50 shadow-md ring-1 ring-slate-200/60"
     >
-      <h2 className="text-base font-semibold text-slate-900">
+      <h2 className="text-base font-semibold text-slate-900 text-lg font-extrabold tracking-tight">
         Người dùng vai trò: {roleName}
       </h2>
       <p className="mt-1 text-sm text-slate-600">
@@ -228,7 +228,7 @@ export function RoleUsersPanel({
           (không rỗng giả), loading/lỗi chưa xác định, rỗng thật
           Tổng 0 cạnh câu rỗng nguyên văn, "Đang gán N/M" giữ
           nguyên. Không aria-live (status/alert đã announce). */}
-      <p className="mt-3 text-sm text-slate-600" data-testid="role-users-count">
+      <p className="his-table-count mt-3 text-sm text-slate-600" data-testid="role-users-count">
         {blockReason
           ? 'Chưa xác định tổng số người dùng trong cây chọn'
           : pagedCountStateLabel({
@@ -243,17 +243,17 @@ export function RoleUsersPanel({
       </p>
 
       {blockReason ? (
-        <p className="mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p className="mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 rounded-2xl border-l-4 border-l-amber-500 shadow-sm text-sm text-amber-900">
           {blockReason}
         </p>
       ) : null}
 
       {!blockReason && state.kind === 'loading' ? (
-        <p role="status" className="mt-3 text-sm text-slate-600">Đang tải cây người dùng…</p>
+        <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white p-4 text-sm font-medium text-teal-950 shadow-sm">Đang tải cây người dùng…</p>
       ) : null}
 
       {!blockReason && state.kind === 'error' ? (
-        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 rounded-2xl border-l-4 border-l-red-600 bg-gradient-to-b from-red-50 to-white shadow-sm">
           <p className="text-sm text-red-700">Không tải được cây người dùng: {state.message}</p>
           <button
             type="button"
@@ -264,7 +264,7 @@ export function RoleUsersPanel({
               pendingFocusRef.current = { id: 'role-users-reload-btn', fallbackId: 'role-users-open-selector-btn', panelId: 'role-users-panel' };
               void load();
             }}
-            className="mt-2 inline-flex min-h-[44px] items-center rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800 disabled:opacity-60"
+            className="mt-2 inline-flex min-h-[44px] items-center rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800 rounded-xl bg-gradient-to-br from-red-700 to-red-900 font-semibold shadow-md hover:shadow-lg focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 disabled:opacity-60"
           >
             Tải lại
           </button>
@@ -334,7 +334,7 @@ export function RoleUsersPanel({
             setBlockedError(false);
             setDialogOpen(true);
           }}
-          className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:bg-slate-400"
+          className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 rounded-xl bg-gradient-to-br from-teal-700 to-teal-900 font-semibold shadow-md ring-1 ring-teal-950/20 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:bg-slate-400"
         >
           Chọn người dùng
         </button>
@@ -342,7 +342,7 @@ export function RoleUsersPanel({
           type="button"
           disabled={saving}
           onClick={onClose}
-          className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-60"
+          className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-xl bg-white shadow-sm hover:border-teal-600 hover:text-teal-900 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-60"
         >
           Hủy
         </button>

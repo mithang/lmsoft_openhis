@@ -10,7 +10,7 @@ import {
   isConsistentPagedCounts,
   pagedCountStateLabel,
 } from '@/lib/pagination'; // dot-2648/2687 X-36
-import { ToChucStats } from './ToChucPremium';
+import { ToChucBadge, ToChucState, ToChucStats } from './ToChucPremium';
 
 /**
  * dot-2409 (verify389 review13): nối UI thật cho 2 action tổ chức
@@ -359,10 +359,10 @@ export function OrganizeLookup() {
           <ToChucStats
             testId="organize-stats"
             stats={[
-              { label: 'Bản ghi cơ sở', value: String(grid.records), hint: 'Theo điều kiện tra cứu hiện tại', tone: 'teal' },
-              { label: 'Đang hiển thị', value: String(grid.rows.length), hint: `Trang ${page} / ${Math.max(1, grid.total)} của lưới`, tone: 'navy' },
-              { label: 'Cơ sở trên cây', value: String(flatTree.length), hint: 'Cơ sở còn hiệu lực trong cây chọn', tone: 'cyan' },
-              { label: 'Hiệu lực ở trang này', value: String(grid.rows.filter((r) => r.active).length), hint: 'Chỉ tính các dòng đang hiển thị', tone: 'amber' },
+              { label: 'Bản ghi cơ sở', value: String(grid.records), hint: 'Theo điều kiện tra cứu hiện tại', tone: 'teal', icon: 'to-chuc' },
+              { label: 'Đang hiển thị', value: String(grid.rows.length), hint: `Trang ${page} / ${Math.max(1, grid.total)} của lưới`, tone: 'navy', icon: 'menu' },
+              { label: 'Cơ sở trên cây', value: String(flatTree.length), hint: 'Cơ sở còn hiệu lực trong cây chọn', tone: 'cyan', icon: 'khoa-phong' },
+              { label: 'Hiệu lực ở trang này', value: String(grid.rows.filter((r) => r.active).length), hint: 'Chỉ tính các dòng đang hiển thị', tone: 'amber', icon: 'phan-quyen' },
             ]}
           />
         </div>
@@ -373,7 +373,7 @@ export function OrganizeLookup() {
       <form
         role="search"
         aria-label="Tìm kiếm cơ sở"
-        className="mt-4 flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4"
+        className="mt-4 flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 border-t-4 border-t-teal-700 bg-gradient-to-b from-white to-slate-50 shadow-md"
         onSubmit={(e) => {
           e.preventDefault();
           search();
@@ -410,7 +410,7 @@ export function OrganizeLookup() {
       </form>
 
       {gridError ? (
-        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 rounded-2xl border-l-4 border-l-red-600 bg-gradient-to-b from-red-50 to-white shadow-sm text-sm text-red-800">
           {gridError}
         </div>
       ) : null}
@@ -431,9 +431,9 @@ export function OrganizeLookup() {
             {(grid?.rows ?? []).map((r) => (
               <tr key={r.id} className="border-b border-slate-100 text-slate-800">
                 <td className="px-2 py-2">{r.name}</td>
-                <td className="px-2 py-2 text-center">{r.code}</td>
+                <td className="px-2 py-2 text-center"><span className="his-code-chip">{r.code}</span></td>
                 <td className="px-2 py-2">{r.shortName}</td>
-                <td className="px-2 py-2 text-center">{r.categoryCode}</td>
+                <td className="px-2 py-2 text-center"><span className="his-code-chip">{r.categoryCode}</span></td>
                 <td className="px-2 py-2">{r.telePhone}</td>
                 <td className="px-2 py-2">{r.weChat}</td>
                 <td className="px-2 py-2">{r.fax}</td>
@@ -441,7 +441,7 @@ export function OrganizeLookup() {
                 <td className="px-2 py-2">{r.address}</td>
                 <td className="px-2 py-2">{r.description}</td>
                 <td className="px-2 py-2">{r.px}</td>
-                <td className="px-2 py-2 text-center"><span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${r.active ? 'bg-teal-50 text-teal-800 ring-teal-200' : 'bg-slate-100 text-slate-700 ring-slate-200'}`}><span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${r.active ? 'bg-teal-600' : 'bg-slate-400'}`} />{r.active ? 'Hiệu lực' : 'Không hiệu lực'}</span></td>
+                <td className="px-2 py-2 text-center"><ToChucBadge tone={r.active ? 'success' : 'neutral'}>{r.active ? 'Hiệu lực' : 'Không hiệu lực'}</ToChucBadge></td>
                 <td className="px-2 py-2">{auditDateDisplay(r.createTime)}</td>
                 <td className="px-2 py-2">{auditDateDisplay(r.lastModifyTime)}</td>
               </tr>
@@ -476,7 +476,7 @@ export function OrganizeLookup() {
             focusReturnRef.current = { id: 'org-grid-prev', fallbackId: 'org-grid-next' };
             setPage((p) => Math.max(1, p - 1));
           }}
-          className="min-h-[44px] rounded-md border border-slate-300 px-3 py-1 disabled:opacity-50"
+          className="min-h-[44px] rounded-md border border-slate-300 px-3 py-1 disabled:opacity-50 rounded-xl bg-white font-medium shadow-sm hover:border-teal-600 hover:text-teal-900 focus-visible:ring-2 focus-visible:ring-teal-600"
         >
           Trang trước
         </button>
@@ -489,7 +489,7 @@ export function OrganizeLookup() {
             focusReturnRef.current = { id: 'org-grid-next', fallbackId: 'org-grid-prev' };
             setPage((p) => p + 1);
           }}
-          className="min-h-[44px] rounded-md border border-slate-300 px-3 py-1 disabled:opacity-50"
+          className="min-h-[44px] rounded-md border border-slate-300 px-3 py-1 disabled:opacity-50 rounded-xl bg-white font-medium shadow-sm hover:border-teal-600 hover:text-teal-900 focus-visible:ring-2 focus-visible:ring-teal-600"
         >
           Trang sau
         </button>
@@ -498,7 +498,7 @@ export function OrganizeLookup() {
       {/* dot-2705 (X-21): mục cây là landmark gắn tiêu đề; announcer
           thường trực báo cơ sở đã chọn/rỗng thật (hộp hiện hữu bên
           dưới không còn là live region mount-cùng-nội-dung). */}
-      <section aria-labelledby="org-tree-heading" className="mt-6 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+      <section aria-labelledby="org-tree-heading" className="mt-6 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 border-t-4 border-t-teal-700 bg-gradient-to-b from-white to-slate-50 shadow-md sm:p-5">
       <h3 id="org-tree-heading" className="text-lg font-extrabold tracking-tight text-slate-900">Cây chọn cơ sở</h3>
       <p className="sr-only" role="status">
         {selected
@@ -511,7 +511,7 @@ export function OrganizeLookup() {
         Toàn bộ cơ sở còn hiệu lực theo tổ chức cấp cao nhất, đúng nguồn thả xuống gốc.
       </p>
       {treeError ? (
-        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 rounded-2xl border-l-4 border-l-red-600 bg-gradient-to-b from-red-50 to-white shadow-sm text-sm text-red-800">
           {treeError}
         </div>
       ) : null}
@@ -549,9 +549,9 @@ export function OrganizeLookup() {
         ))}
       </select>
       {treeLoading ? (
-        <p role="status" className="mt-2 text-sm text-slate-600">Đang tải cây cơ sở…</p>
+        <div className="mt-3"><ToChucState kind="loading" role="status">Đang tải cây cơ sở…</ToChucState></div>
       ) : tree.length === 0 && !treeError ? (
-        <p className="mt-2 text-sm text-slate-600">Không có cơ sở nào còn hiệu lực.</p>
+        <div className="mt-3"><ToChucState kind="empty">Không có cơ sở nào còn hiệu lực.</ToChucState></div>
       ) : null}
       {selected ? (
         <p id="org-selected-status" className="mt-3 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-950 shadow-sm">
@@ -560,11 +560,12 @@ export function OrganizeLookup() {
         </p>
       ) : null}
       {flatTree.length > 0 ? (
-        <ul id="org-tree-list" className="mt-3 rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-800 shadow-sm" aria-label="Cây cơ sở">
+        <ul id="org-tree-list" className="mt-3 rounded-2xl border border-slate-200 bg-gradient-to-b from-white to-slate-50 p-3 text-sm text-slate-800 shadow-md ring-1 ring-slate-200/60" aria-label="Cây cơ sở">
           {flatTree.map(({ node, depth }) => (
-            <li key={node.id} style={{ paddingLeft: `${depth * 20}px` }} className="rounded-md px-2 py-1.5 hover:bg-teal-50">
+            <li key={node.id} style={{ paddingLeft: `${depth * 20 + 8}px` }} className={`flex min-h-[44px] flex-wrap items-center gap-2 rounded-xl border-l-2 px-2 py-1.5 hover:bg-teal-50 ${depth === 0 ? 'border-l-teal-600 bg-teal-50/70 font-semibold text-teal-950' : 'border-l-slate-200'}`}>
               <span className="sr-only">Cấp {depth + 1}: </span>
-              {node.text || node.id}
+              <span aria-hidden="true" className="inline-flex shrink-0 items-center rounded-full bg-teal-700 px-2 py-0.5 text-[11px] font-bold text-white shadow-sm">Cấp {depth + 1}</span>
+              <span className="min-w-0 break-words">{node.text || node.id}</span>
             </li>
           ))}
         </ul>

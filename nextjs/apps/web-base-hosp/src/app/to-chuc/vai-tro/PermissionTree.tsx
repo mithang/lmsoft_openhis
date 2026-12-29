@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useId, useMemo, useState, type KeyboardEvent } from 'react';
+import { ToChucState } from '../ToChucPremium';
 import {
   flattenPermissionTree,
   togglePermission,
@@ -226,16 +227,16 @@ export function PermissionTree({
 
   if (nodes.length === 0) {
     return (
-      <p className="text-sm text-slate-600">
+      <ToChucState kind="empty">
         Tổ chức hiện tại chưa có menu hiệu lực nào để gán quyền.
-      </p>
+      </ToChucState>
     );
   }
 
   return (
     <div>
-      <p className="mb-2 text-sm text-slate-600">
-        <span aria-live="polite">
+      <p className="mb-3 rounded-2xl border border-teal-200 border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white px-4 py-3 text-sm leading-relaxed text-slate-700 shadow-sm">
+        <span aria-live="polite" className="his-table-count mr-2 font-bold text-teal-900">
           Đã chọn {checked.length}/{nodes.length} quyền.
         </span>{' '}
         {readOnly
@@ -245,7 +246,7 @@ export function PermissionTree({
         phải/trái để mở/thu nhánh hoặc về menu cha, Home/End tới dòng
         đầu/cuối.
       </p>
-      <div tabIndex={0} role="region" aria-label="Cây quyền chức năng (cuộn dọc)" onKeyDown={onTreeKeyDown} className="max-h-[480px] overflow-y-auto rounded-md border border-slate-200 p-2">
+      <div tabIndex={0} role="region" aria-label="Cây quyền chức năng (cuộn dọc)" onKeyDown={onTreeKeyDown} className="max-h-[480px] overflow-y-auto rounded-md border border-slate-200 p-2 rounded-2xl bg-gradient-to-b from-white to-slate-50 shadow-inner">
         {visible.map((node, index) => {
           const isChecked = checkedSet.has(node.id);
           const isPartial = partial.has(node.id);
@@ -255,7 +256,7 @@ export function PermissionTree({
               key={node.id}
               data-permission-row={index}
               id={rowId(flatIndex.get(node.id) ?? 0)}
-              className="flex min-h-[44px] items-center gap-1 rounded px-1 py-1 text-sm text-slate-800 hover:bg-slate-100"
+              className={`flex min-h-[44px] items-center gap-1 rounded-xl border-l-2 px-1 py-1 text-sm text-slate-800 hover:bg-teal-50 focus-within:bg-teal-50 ${isChecked ? 'border-l-teal-600 bg-teal-50/80 font-medium' : isPartial ? 'border-l-amber-500 bg-amber-50/60' : 'border-l-transparent'} ${node.depth === 0 ? 'font-semibold text-slate-900' : ''}`}
               style={{ paddingLeft: `${node.depth * 24 + 4}px` }}
             >
               {node.hasChildren ? (
@@ -275,7 +276,7 @@ export function PermissionTree({
                       return next;
                     })
                   }
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded text-slate-500 hover:bg-slate-200"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-slate-600 shadow-sm ring-1 ring-slate-200 hover:bg-teal-50 hover:text-teal-900 focus-visible:ring-2 focus-visible:ring-teal-600"
                 >
                   <span aria-hidden="true">{isCollapsed ? '▸' : '▾'}</span>
                 </button>
@@ -298,8 +299,9 @@ export function PermissionTree({
                 />
                 <span className="min-w-0 break-words">
                   <span className="sr-only">Cấp {node.depth + 1}: </span>
+                  <span aria-hidden="true" className="mr-2 inline-flex shrink-0 items-center rounded-full bg-teal-700 px-2 py-0.5 align-middle text-[11px] font-bold text-white shadow-sm">Cấp {node.depth + 1}</span>
                   {node.text}
-                  {node.value ? <span className="text-slate-500"> ({node.value})</span> : null}
+                  {node.value ? <span className="his-code-chip ml-1 align-middle text-slate-600">({node.value})</span> : null}
                 </span>
               </label>
             </div>

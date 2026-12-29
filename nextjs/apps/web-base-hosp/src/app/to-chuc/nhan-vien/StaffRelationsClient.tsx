@@ -203,14 +203,14 @@ function RelationSection({
       aria-describedby={
         blockedError ? `staff-relation-${kind}-save-error` : undefined
       }
-      className="mt-4 rounded-md border border-slate-200 p-4"
+      className="mt-4 rounded-md border border-slate-200 p-4 his-form-card rounded-2xl bg-gradient-to-b from-white to-slate-50 shadow-md ring-1 ring-slate-200/60"
     >
-      <h3 id={headingId} className="text-base font-semibold text-slate-900">
+      <h3 id={headingId} className="text-base font-semibold text-slate-900 text-lg font-extrabold tracking-tight">
         {spec.title}
       </h3>
       <p className="mt-1 text-sm text-slate-600">{RELATION_HINTS[kind]}</p>
       {kind === 'consult' && !staff.departmentCode ? (
-        <p className="mt-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p className="mt-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 rounded-2xl border-l-4 border-l-amber-500 shadow-sm text-sm text-amber-900">
           Nhân viên chưa có mã khoa trong hồ sơ — danh sách phòng khám theo khoa có
           thể rỗng như hệ thống gốc. Gán khoa cho nhân viên ở mục quản trị phía trên
           rồi chọn lại.
@@ -234,11 +234,11 @@ function RelationSection({
       </p>
 
       {state.kind === 'loading' ? (
-        <p role="status" className="mt-3 text-sm text-slate-600">Đang tải {spec.title.toLowerCase()}…</p>
+        <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white p-4 text-sm font-medium text-teal-950 shadow-sm">Đang tải {spec.title.toLowerCase()}…</p>
       ) : null}
 
       {state.kind === 'error' ? (
-        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 rounded-2xl border-l-4 border-l-red-600 bg-gradient-to-b from-red-50 to-white shadow-sm">
           <p className="text-sm text-red-700">
             Không tải được {spec.title.toLowerCase()}: {state.message}
           </p>
@@ -269,7 +269,7 @@ function RelationSection({
             <legend className="text-sm font-medium text-slate-700">
               {spec.title} <span aria-live="polite">({selected.length}/{state.options.length} đã chọn)</span>
             </legend>
-            <div tabIndex={0} role="region" aria-label={`${spec.title} (cuộn dọc)`} className="mt-2 max-h-96 overflow-y-auto rounded-md border border-slate-200 p-3">
+            <div tabIndex={0} role="region" aria-label={`${spec.title} (cuộn dọc)`} className="mt-2 max-h-96 overflow-y-auto rounded-md border border-slate-200 p-3 rounded-2xl bg-gradient-to-b from-white to-slate-50 shadow-inner shadow-sm">
               <ul className="space-y-2">
                 {state.options.map((o) => (
                   <li key={o.code}>
@@ -391,9 +391,9 @@ export function StaffRelationsClient() {
   return (
     <section
       aria-labelledby="staff-relations-heading"
-      className="mt-6 rounded-md border border-slate-200 bg-white p-4"
+      className="mt-6 rounded-md border border-slate-200 bg-white p-4 his-form-card rounded-2xl bg-gradient-to-b from-white to-slate-50 shadow-md ring-1 ring-slate-200/60"
     >
-      <h2 id="staff-relations-heading" className="text-lg font-semibold text-slate-900">
+      <h2 id="staff-relations-heading" className="text-lg font-semibold text-slate-900 text-xl font-extrabold tracking-tight">
         Vị trí / Khu bệnh / Phòng khám của nhân viên
       </h2>
       <p className="mt-1 text-sm text-slate-600">
@@ -498,7 +498,7 @@ export function StaffRelationsClient() {
           </select>
         </div>
         {listLoading && !listError ? (
-          <span role="status" className="text-sm text-slate-600">Đang tải danh sách nhân viên…</span>
+          <span role="status" className="his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white p-4 text-sm font-medium text-teal-950 shadow-sm">Đang tải danh sách nhân viên…</span>
         ) : null}
       </div>
 
@@ -506,7 +506,7 @@ export function StaffRelationsClient() {
           cơ sở + nhân viên (records là tổng thật, option chỉ
           trang đầu) — loading/lỗi thắng total cũ, rỗng thật
           Tổng 0; amber cắt trang + lỗi cơ sở dưới đây giữ nguyên. */}
-      <p className="mt-3 text-sm text-slate-600" data-testid="staff-relations-org-count">
+      <p className="his-table-count mt-3 text-sm text-slate-600" data-testid="staff-relations-org-count">
         {pagedCountStateLabel({
           loading: orgList === null,
           error: orgError,
@@ -517,7 +517,7 @@ export function StaffRelationsClient() {
           showPage: false,
         })}
       </p>
-      <p className="mt-1 text-sm text-slate-600" data-testid="staff-relations-count">
+      <p className="his-table-count mt-1 text-sm text-slate-600" data-testid="staff-relations-count">
         {pagedCountStateLabel({
           loading: listLoading,
           error: listError,
@@ -544,7 +544,7 @@ export function StaffRelationsClient() {
       ) : null}
 
       {listError ? (
-        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 rounded-2xl border-l-4 border-l-red-600 bg-gradient-to-b from-red-50 to-white shadow-sm">
           <p className="text-sm text-red-700">
             Không tải được danh sách nhân viên: {listError}
           </p>

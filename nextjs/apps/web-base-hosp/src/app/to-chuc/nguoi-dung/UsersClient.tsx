@@ -323,17 +323,17 @@ export function UsersClient() {
         <ToChucStats
           testId="nguoi-dung-stats"
           stats={[
-            { label: 'Tổng người dùng', value: String(total), hint: 'Theo bộ lọc hiện tại của tổ chức', tone: 'teal' },
-            { label: 'Đang hiển thị', value: String(rows.length), hint: `Trang ${page} / ${totalPages} của danh sách`, tone: 'navy' },
-            { label: 'Khoa trong bộ lọc', value: String(deptOptions.length), hint: 'Khoa có người dùng đã tải trong phạm vi lọc', tone: 'cyan' },
-            { label: 'Tài khoản khóa ở trang này', value: String(rows.filter((r) => r.locked === true).length), hint: 'Chỉ tính các dòng đang hiển thị', tone: 'amber' },
+            { label: 'Tổng người dùng', value: String(total), hint: 'Theo bộ lọc hiện tại của tổ chức', tone: 'teal', icon: 'nguoi-dung' },
+            { label: 'Đang hiển thị', value: String(rows.length), hint: `Trang ${page} / ${totalPages} của danh sách`, tone: 'navy', icon: 'menu' },
+            { label: 'Khoa trong bộ lọc', value: String(deptOptions.length), hint: 'Khoa có người dùng đã tải trong phạm vi lọc', tone: 'cyan', icon: 'khoa-phong' },
+            { label: 'Tài khoản khóa ở trang này', value: String(rows.filter((r) => r.locked === true).length), hint: 'Chỉ tính các dòng đang hiển thị', tone: 'amber', icon: 'phan-quyen' },
           ]}
         />
       ) : null}
       <form
         role="search"
         aria-label="Tìm người dùng"
-        className="mb-4 flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+        className="mb-4 flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm border-t-4 border-t-teal-700 bg-gradient-to-b from-white to-teal-50/50 shadow-md ring-1 ring-slate-200/60"
         onSubmit={(e) => {
           e.preventDefault();
           // dot-2712: Enter từ ô tìm trả focus về ô tìm, bấm nút
@@ -372,7 +372,7 @@ export function UsersClient() {
               setDept(e.target.value);
               setPage(1);
             }}
-            className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+            className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600 rounded-xl shadow-sm"
           >
             <option value="">Tất cả khoa</option>
             {deptOptions.map((d) => (
@@ -422,7 +422,7 @@ export function UsersClient() {
             setOrder(order === 'asc' ? 'desc' : 'asc');
             setPage(1);
           }}
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-xl bg-white shadow-sm hover:border-teal-600 hover:text-teal-900 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
         >
           Tài khoản: {order === 'asc' ? 'A → Z' : 'Z → A'}
         </button>
@@ -438,7 +438,7 @@ export function UsersClient() {
               setPageSize(Number(e.target.value));
               setPage(1);
             }}
-            className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+            className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600 rounded-xl shadow-sm"
           >
             {PAGE_SIZES.map((n) => (
               <option key={n} value={n}>
@@ -449,7 +449,7 @@ export function UsersClient() {
         </label>
       </form>
 
-      <p className="mb-2 text-sm text-slate-600" data-testid="nguoi-dung-count">{countLabel}</p>
+      <p className="his-table-count mb-3 text-sm text-slate-600" data-testid="nguoi-dung-count">{countLabel}</p>
 
       {loadError ? (
         <div data-testid="nguoi-dung-error">
@@ -470,7 +470,7 @@ export function UsersClient() {
       <div
         id="nguoi-dung-grid-panel"
         data-testid="nguoi-dung-table"
-        className="overflow-x-auto"
+        className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-md ring-1 ring-slate-200/70"
         tabIndex={0}
         role="region"
         aria-label="Bảng Danh sách người dùng (cuộn ngang)"
@@ -485,7 +485,7 @@ export function UsersClient() {
                 <Link prefetch={false}
                   href={`/to-chuc/nguoi-dung/${encodeURIComponent(r.account ?? '')}`}
                   data-testid={`nguoi-dung-row-${r.account ?? ''}`}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center font-mono text-[13px] font-medium text-teal-800 underline hover:text-teal-900"
+                  className="his-code-chip inline-flex min-h-[44px] min-w-[44px] items-center justify-center font-mono text-[13px] font-semibold text-teal-900 underline decoration-teal-300 underline-offset-4 shadow-sm hover:border-teal-400 hover:bg-teal-50 focus-visible:ring-2 focus-visible:ring-teal-600"
                 >
                   {text(r.account)}
                 </Link>
@@ -507,7 +507,7 @@ export function UsersClient() {
                 r.organizeName?.trim() ? (
                   r.organizeName.trim()
                 ) : (
-                  <span title={r.organizeId ?? ''} className="font-mono text-[13px]">
+                  <span title={r.organizeId ?? ''} className="his-code-chip font-mono text-[13px]">
                     {shortOrgId(r.organizeId)}
                   </span>
                 ),
@@ -538,7 +538,7 @@ export function UsersClient() {
                 <Link prefetch={false}
                   href={`/to-chuc/nguoi-dung/${encodeURIComponent(r.account ?? '')}`}
                   aria-label={`Xem chi tiết người dùng ${r.account ?? ''}`}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-xl bg-white shadow-sm hover:border-teal-600 hover:text-teal-900 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
                 >
                   Xem chi tiết
                 </Link>
@@ -556,7 +556,7 @@ export function UsersClient() {
         />
       </div>
 
-      <nav aria-label="Phân trang danh sách người dùng" className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600" data-testid="nguoi-dung-pagination">
+      <nav aria-label="Phân trang danh sách người dùng" className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-gradient-to-b from-white to-slate-50 p-3 text-sm font-medium text-slate-700 shadow-sm" data-testid="nguoi-dung-pagination">
         <span>Trang {page} / {totalPages} — tổng {total} người dùng.</span>
         <button
           type="button"
@@ -568,7 +568,7 @@ export function UsersClient() {
             focusReturnRef.current = { id: 'nguoi-dung-prev', fallbackId: 'nguoi-dung-next' };
             setPage(page - 1);
           }}
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-40"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-xl bg-white shadow-sm hover:border-teal-600 hover:text-teal-900 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-40"
         >
           Trang trước
         </button>
@@ -582,7 +582,7 @@ export function UsersClient() {
             focusReturnRef.current = { id: 'nguoi-dung-next', fallbackId: 'nguoi-dung-prev' };
             setPage(page + 1);
           }}
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-40"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-xl bg-white shadow-sm hover:border-teal-600 hover:text-teal-900 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-40"
         >
           Trang sau
         </button>

@@ -230,9 +230,9 @@ export function DeptWardClient() {
   return (
     <section
       aria-labelledby="dept-ward-heading"
-      className="mt-6 rounded-md border border-slate-200 bg-white p-4"
+      className="mt-6 rounded-md border border-slate-200 bg-white p-4 his-form-card rounded-2xl bg-gradient-to-b from-white to-slate-50 shadow-md ring-1 ring-slate-200/60"
     >
-      <h2 id="dept-ward-heading" className="text-lg font-semibold text-slate-900">
+      <h2 id="dept-ward-heading" className="text-lg font-semibold text-slate-900 text-xl font-extrabold tracking-tight">
         Thông tin khu bệnh
       </h2>
       <p className="mt-1 text-sm text-slate-600">
@@ -279,7 +279,7 @@ export function DeptWardClient() {
           </span>
         ) : null}
         {depts === null && !deptError ? (
-          <span role="status" className="text-sm text-slate-600">Đang tải danh sách khoa…</span>
+          <span role="status" className="his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white p-4 text-sm font-medium text-teal-950 shadow-sm">Đang tải danh sách khoa…</span>
         ) : null}
         {depts !== null && depts.length === 0 ? (
           <span data-testid="dept-ward-no-dept" className="text-sm text-slate-600">
@@ -292,7 +292,7 @@ export function DeptWardClient() {
           khoa — loading/lỗi chưa xác định (thắng total cũ), rỗng
           thật Tổng 0 cạnh câu rỗng nguyên văn. Không aria-live
           (status/alert đã announce). */}
-      <p className="mt-3 text-sm text-slate-600" data-testid="dept-ward-dept-count">
+      <p className="his-table-count mt-3 text-sm text-slate-600" data-testid="dept-ward-dept-count">
         {pagedCountStateLabel({
           loading: depts === null && !deptError,
           error: deptError,
@@ -309,7 +309,7 @@ export function DeptWardClient() {
       </p>
 
       {deptError ? (
-        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 rounded-2xl border-l-4 border-l-red-600 bg-gradient-to-b from-red-50 to-white shadow-sm">
           <p className="text-sm text-red-700">
             Không tải được danh sách khoa: {deptError}
           </p>
@@ -327,7 +327,7 @@ export function DeptWardClient() {
           bệnh — idle chưa chọn khoa ghi rõ chưa xác định (không
           rỗng giả), loading/lỗi chưa xác định, rỗng thật Tổng 0
           cạnh câu rỗng nguyên văn, legend "đã chọn" giữ nguyên. */}
-      <p className="mt-4 text-sm text-slate-600" data-testid="dept-ward-count">
+      <p className="his-table-count mt-4 text-sm text-slate-600" data-testid="dept-ward-count">
         {ward.kind === 'idle'
           ? 'Chưa chọn khoa — chưa xác định tổng số khu bệnh'
           : pagedCountStateLabel({
@@ -354,7 +354,7 @@ export function DeptWardClient() {
       ) : null}
 
       {ward.kind === 'error' ? (
-        <div role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-3">
+        <div role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 rounded-2xl border-l-4 border-l-red-600 bg-gradient-to-b from-red-50 to-white shadow-sm">
           <p className="text-sm text-red-700">
             Không tải được khu bệnh của khoa: {ward.message}
           </p>
@@ -385,7 +385,7 @@ export function DeptWardClient() {
             <legend className="text-sm font-medium text-slate-700">
               Khu bệnh liên kết <span aria-live="polite">({selected.length}/{ward.options.length} đã chọn)</span>
             </legend>
-            <div tabIndex={0} role="region" aria-label="Danh sách khu bệnh liên kết (cuộn dọc)" className="mt-2 max-h-96 overflow-y-auto rounded-md border border-slate-200 p-3">
+            <div tabIndex={0} role="region" aria-label="Danh sách khu bệnh liên kết (cuộn dọc)" className="mt-2 max-h-96 overflow-y-auto rounded-md border border-slate-200 p-3 rounded-2xl bg-gradient-to-b from-white to-slate-50 shadow-inner shadow-sm">
               <ul className="space-y-2">
                 {ward.options.map((o) => (
                   <li key={o.code}>

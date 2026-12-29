@@ -395,7 +395,7 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
   return (
     <div
       ref={backdropRef}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       onMouseDown={(e) => {
         // dot-2930: chỉ chuột trái trên nền mới đóng — chuột
         // phải/giữa mở menu ngữ cảnh không mất lựa chọn đã tích.
@@ -408,7 +408,7 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
-        className="his-dialog flex max-h-[92dvh] w-full max-w-[650px] flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl [&_input[type=checkbox]]:h-11 [&_input[type=checkbox]]:w-11 [&_input[type=checkbox]]:shrink-0 [&_input[type=checkbox]]:cursor-pointer [&_input[type=checkbox]]:p-2.5"
+        className="his-dialog flex max-h-[92dvh] w-full max-w-[650px] flex-col rounded-t-3xl border-t-4 border-t-teal-700 bg-white shadow-2xl ring-1 ring-slate-900/10 sm:rounded-3xl [&_input[type=checkbox]]:h-11 [&_input[type=checkbox]]:w-11 [&_input[type=checkbox]]:shrink-0 [&_input[type=checkbox]]:cursor-pointer [&_input[type=checkbox]]:p-2.5"
       >
         <div className="his-dialog-head flex items-start justify-between gap-3">
           <div>
@@ -456,9 +456,9 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
               {error}
             </div>
           ) : loading ? (
-            <p role="status" className="text-sm text-slate-600">Đang tải cây người dùng…</p>
+            <p role="status" className="his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white p-4 text-sm font-medium text-teal-950 shadow-sm">Đang tải cây người dùng…</p>
           ) : flat.length === 0 ? (
-            <p className="text-sm text-slate-600">
+            <p className="his-state his-state-empty rounded-2xl border border-l-4 border-l-teal-600 bg-gradient-to-b from-slate-50 to-white p-4 text-sm font-medium text-slate-700 shadow-sm">
               {keyword.trim()
                 ? 'Không có người dùng nào khớp từ khóa.'
                 : 'Không có người dùng nào trong cây chọn với tùy chọn hiện tại.'}
@@ -471,7 +471,7 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
                   <li
                     key={key}
                     style={{ paddingLeft: `${depth * 20}px` }}
-                    className="flex min-h-[44px] items-center gap-2 py-0.5"
+                    className={`flex min-h-[44px] items-center gap-2 rounded-xl border-l-2 py-0.5 pr-2 hover:bg-teal-50 focus-within:bg-teal-50 ${checked.has(key) ? 'border-l-teal-600 bg-teal-50/80' : 'border-l-transparent'} ${depth === 0 ? 'font-semibold text-slate-900' : ''}`}
                   >
                     {node.showcheck ? (
                       <label className="flex min-h-[44px] items-center gap-2">
@@ -484,16 +484,17 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
                           aria-describedby={confirmError && checked.has(key) ? confirmErrorId : undefined}
                           className="h-6 w-6 shrink-0"
                         />
-                        <span>
+                        <span className="min-w-0 break-words">
                           <span className="sr-only">Cấp {depth + 1}: </span>
+                          <span aria-hidden="true" className="mr-2 inline-flex shrink-0 items-center rounded-full bg-teal-700 px-2 py-0.5 align-middle text-[11px] font-bold text-white shadow-sm">Cấp {depth + 1}</span>
                           {node.text || node.id}
                           {node.code ? (
-                            <span className="text-slate-500"> ({node.code})</span>
+                            <span className="his-code-chip ml-1 align-middle text-slate-600">({node.code})</span>
                           ) : null}
                         </span>
                       </label>
                     ) : (
-                      <span className="font-medium"><span className="sr-only">Cấp {depth + 1}: </span>{node.text || node.id}</span>
+                      <span className="min-w-0 break-words font-semibold text-slate-900"><span className="sr-only">Cấp {depth + 1}: </span><span aria-hidden="true" className="mr-2 inline-flex shrink-0 items-center rounded-full bg-[#123a52] px-2 py-0.5 align-middle text-[11px] font-bold text-white shadow-sm">Cấp {depth + 1}</span>{node.text || node.id}</span>
                     )}
                   </li>
                 );

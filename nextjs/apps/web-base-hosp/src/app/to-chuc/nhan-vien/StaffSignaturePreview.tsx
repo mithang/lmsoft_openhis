@@ -281,7 +281,7 @@ export function StaffSignaturePreview({
           Chưa có bản ghi nhân viên nên chưa có ảnh chữ ký điện tử.
         </span>
       ) : state.kind === 'loading' ? (
-        <span role="status" className="text-sm text-slate-600">Đang tải ảnh chữ ký…</span>
+        <span role="status" className="his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white p-4 text-sm font-medium text-teal-950 shadow-sm">Đang tải ảnh chữ ký…</span>
       ) : state.kind === 'error' ? (
         <>
           <span aria-live="polite" className="text-sm text-red-700">
@@ -423,7 +423,7 @@ export function StaffSignaturePreview({
               <p
                 data-testid="staff-picture-upload-need-staff"
                 aria-live="polite"
-                className="w-full rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+                className="w-full rounded-md border border-amber-300 bg-amber-50 px-3 py-2 rounded-2xl border-l-4 border-l-amber-500 shadow-sm text-sm text-amber-900"
               >
                 Ảnh hợp lệ và đang xem trước tại chỗ, nhưng chưa lưu được:
                 hãy lưu bản ghi nhân viên trước rồi chọn lại ảnh để lưu chữ

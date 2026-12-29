@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 /**
- * dot-3303 (PREMIUM Tổ chức, senior tự approve): banner đầu trang +
+ * dot-3303 + dot-3312 đợt 4 (PREMIUM Tổ chức, senior tự approve): banner đầu trang +
  * thẻ chỉ số cho nhóm màn Tổ chức, theo mẫu admin console HIS/EMR
  * hiện đại (Epic/Oracle Health: hero gradient navy→teal, thẻ kính,
  * thẻ KPI có vạch màu) + NHS/GOV.UK (chữ rõ, tương phản AA, đích
@@ -70,7 +70,7 @@ export function ToChucHero({
   return (
     <header
       data-testid="to-chuc-hero"
-      className="his-hero relative mb-6 overflow-hidden shadow-lg ring-1 ring-teal-950/20 [&_h1]:text-[clamp(1.55rem,4.5vw,2.2rem)] [&_h1]:font-extrabold [&_h1]:leading-tight [&_h1]:tracking-tight [&_h1]:text-white"
+      className="his-hero relative mb-6 overflow-hidden rounded-3xl shadow-xl ring-1 ring-teal-950/25 [&_h1]:text-[clamp(1.55rem,4.5vw,2.2rem)] [&_h1]:font-extrabold [&_h1]:leading-tight [&_h1]:tracking-tight [&_h1]:text-white"
     >
       {/* Lớp trang trí: quầng sáng, vòng tròn và lưới chấm kính —
           thuần thị giác, ẩn khỏi trình đọc màn hình. */}
@@ -81,11 +81,21 @@ export function ToChucHero({
         <div className="absolute -right-2 top-1/2 h-28 w-28 -translate-y-1/2 rounded-full border border-white/10" />
         <div className="absolute inset-y-0 right-0 w-1/2 bg-[radial-gradient(rgba(255,255,255,0.16)_1px,transparent_1.5px)] [background-size:18px_18px] [mask-image:linear-gradient(to_left,black,transparent)]" />
         <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-amber-400 via-teal-300 to-cyan-300" />
+        {/* dot-3312: vệt sáng chéo + lưới ô mờ + vạch nhấn trái —
+            lớp sâu thị giác, không che chữ (pointer-events-none). */}
+        <div className="absolute inset-0 bg-[linear-gradient(115deg,transparent_55%,rgba(255,255,255,0.10)_72%,transparent_88%)]" />
+        <div className="absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b from-amber-300 via-teal-300 to-cyan-400" />
+        <div className="absolute -left-16 -top-20 h-44 w-44 rounded-full border border-white/10" />
+        <div className="absolute bottom-4 right-6 hidden gap-1.5 sm:flex">
+          <span className="h-1.5 w-8 rounded-full bg-white/25" />
+          <span className="h-1.5 w-5 rounded-full bg-amber-300/70" />
+          <span className="h-1.5 w-3 rounded-full bg-teal-300/70" />
+        </div>
       </div>
       <div className="relative flex flex-wrap items-start gap-4 sm:gap-5">
         <span
           aria-hidden="true"
-          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/10 shadow-inner ring-1 ring-white/30 backdrop-blur-sm sm:h-16 sm:w-16"
+          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-white/25 to-white/5 shadow-lg ring-1 ring-white/40 backdrop-blur-md sm:h-16 sm:w-16"
         >
           <svg
             viewBox="0 0 24 24"
@@ -143,6 +153,8 @@ export interface ToChucStat {
   value: string;
   hint: string;
   tone: 'teal' | 'navy' | 'amber' | 'cyan';
+  /** dot-3312: biểu tượng màn hình cho thẻ chỉ số (trang trí). */
+  icon?: ToChucIcon;
 }
 
 const STAT_TONES: Record<ToChucStat['tone'], string> = {
@@ -172,13 +184,25 @@ export function ToChucStats({
       {stats.map((stat) => (
         <li
           key={stat.label}
-          className="his-kpi relative overflow-hidden pl-5"
+          className="his-kpi group relative overflow-hidden bg-gradient-to-b from-white to-teal-50/60 pl-5 shadow-md ring-1 ring-slate-200/70 transition hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transform-none"
         >
           <span
             aria-hidden="true"
             className={`absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b ${STAT_TONES[stat.tone]}`}
           />
-          <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+          {stat.icon ? (
+            <span
+              aria-hidden="true"
+              className={`absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br ${STAT_TONES[stat.tone]} text-white shadow-sm`}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+                {ICON_PATHS[stat.icon].map((d) => (
+                  <path key={d} d={d} />
+                ))}
+              </svg>
+            </span>
+          ) : null}
+          <p className="pr-10 text-xs font-bold uppercase tracking-wide text-slate-500">
             {stat.label}
           </p>
           <p className="mt-1 text-[clamp(1.4rem,3vw,1.9rem)] font-extrabold leading-none tracking-tight text-slate-900 tabular-nums">
@@ -188,5 +212,69 @@ export function ToChucStats({
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * dot-3312 đợt 4: badge trạng thái/hiệu lực dùng chung (chấm + chữ,
+ * không dựa màu đơn thuần, tương phản AA trên nền tint) và khung
+ * trạng thái rỗng/lỗi/đang tải có biểu tượng. Chỉ trình bày: chữ
+ * do nơi gọi truyền nguyên văn từ dữ liệu thật, không bịa trạng thái.
+ */
+export function ToChucBadge({
+  tone,
+  children,
+}: {
+  tone: 'success' | 'warning' | 'danger' | 'info' | 'neutral';
+  children: ReactNode;
+}) {
+  return (
+    <span
+      className={`his-badge his-badge-${tone} inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1`}
+    >
+      <span aria-hidden="true" className="his-badge-dot" />
+      <span className="min-w-0 overflow-hidden text-ellipsis">{children}</span>
+    </span>
+  );
+}
+
+const STATE_ICONS: Record<'empty' | 'error' | 'loading', string[]> = {
+  empty: ['M21 8 12 3 3 8v8l9 5 9-5z', 'M3 8l9 5 9-5', 'M12 13v8'],
+  error: ['M12 9v4', 'M12 17h.01', 'M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z'],
+  loading: ['M21 12a9 9 0 1 1-2.6-6.4', 'M21 3v6h-6'],
+};
+
+export function ToChucState({
+  kind,
+  role,
+  children,
+}: {
+  kind: 'empty' | 'error' | 'loading';
+  role?: 'status' | 'alert';
+  children: ReactNode;
+}) {
+  const tone =
+    kind === 'error'
+      ? 'border-red-200 bg-gradient-to-b from-red-50 to-white text-red-900 [&_svg]:text-red-700'
+      : kind === 'loading'
+        ? 'border-teal-200 bg-gradient-to-b from-teal-50 to-white text-teal-950 [&_svg]:text-teal-700'
+        : 'border-slate-200 bg-gradient-to-b from-slate-50 to-white text-slate-700 [&_svg]:text-slate-500';
+  return (
+    <p
+      role={role}
+      className={`his-state flex items-start gap-3 rounded-2xl border border-l-4 p-4 text-sm font-medium leading-relaxed shadow-sm ${kind === 'error' ? 'border-l-red-600' : 'border-l-teal-600'} ${tone}`}
+    >
+      <span
+        aria-hidden="true"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm ring-1 ring-slate-200"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+          {STATE_ICONS[kind].map((d) => (
+            <path key={d} d={d} />
+          ))}
+        </svg>
+      </span>
+      <span className="min-w-0 pt-2">{children}</span>
+    </p>
   );
 }
