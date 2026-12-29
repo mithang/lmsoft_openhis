@@ -15,7 +15,7 @@
  * có banner, không dùng cho hồ sơ thật.
  *
  * dot-2785 (review142): banner ZZFAKE không tat được bang co
- * fake, cam ket bat buộc dai dien + y kien, dong cham soc bat
+ * fake, cam ket bắt buộc dai dien + y kiến, dong cham soc bắt
  * buộc ngay gio, o trong "—", loai ky tu điều khiển.
  *
  * Residual: nối dữ liệu hồ sơ/chi phí thật từ API EMR/CIS/Sett,
@@ -296,8 +296,8 @@ function bodySections(id: PrintFormId, d: PrintFormData): string {
       throw new Error('Thiếu nội dung phẫu thuật/thủ thuật cam kết');
     }
     // dot-2785: giay cam ket phap ly phải co người dai dien va y
-    // kien dong y/không dong y ro rang; cau ket luan theo dung y
-    // kien, không in "cam ket nhu trên" khi da tu choi/chua co y kien.
+    // kiến dong y/không dong y ro rang; cau ket luan theo dung y
+    // kiến, không in "cam ket nhu trên" khi da tu choi/chua co y kiến.
     if (!c.representative?.trim()) {
       throw new Error('Thiếu người bệnh/đại diện cam kết');
     }

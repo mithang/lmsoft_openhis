@@ -86,7 +86,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
   const sp = await searchParams;
   // dot-2510: q lap la mang -> (sp.q).trim crash 500 trước đây;
-  // q không phải chuoi don thi bo loc (không doan phan tu nao),
+  // q không phải chuỗi don thi bo lọc (không doan phan tu nao),
   // page mang/rac intParamOf da ve fallback.
   const q = (typeof sp.q === 'string' ? sp.q : '').trim();
   const page = Math.max(1, intParamOf(typeof sp.page === 'string' ? sp.page : undefined, 1) || 1);
@@ -215,7 +215,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
       {/* dot-2458 (review54 A077 Default): Menu nhanh 5 the goc
           Default.cshtml (nhan + mau nen nguyên van) trước đây thiếu
-          han o trang chu Next. Dich goc la trang ghi no/hoan phi
+          han o trang chu Next. Đích goc la trang ghi no/hoan phi
           (OutpatientAccounting/OutpatientRefund/BookkeepInHos/
           InpatientRefund) chua co trang tương ung trong cong Base
           HOSP Next — hiện the + ghi ro chua mo, KHÔNG link/nut gia. */}

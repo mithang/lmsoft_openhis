@@ -71,7 +71,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
 
   // dot-2821: bfcache khoi phuc trang sau khi doi tai khoản —
   // xoa ban nhap/ket qua cua phiên cu, không gui nham noi dung
-  // người trước soan dưới danh tinh phiên moi.
+  // người trước soan dưới danh tính phiên moi.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
@@ -153,7 +153,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
       const recipientCount = r.ok ? parseNoticeSendAck(json) : null;
       const successText = r.ok ? noticeSendSuccessText(json) : null;
       // dot-2821: ack echo sender lệch tai khoản dang hiển thi
-      // (doi tai khoản o tab khác luc dang gui) — không bao
+      // (doi tai khoản o tab khác lúc dang gui) — không bao
       // thanh cong gan cho tai khoản cu; tin co the da đẩy nen
       // noi trung thực + reload de render dung tai khoản.
       if (
@@ -172,7 +172,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
       } else if (r.ok && json?.ok === true) {
         setResult({ ok: false, text: 'Phản hồi xác nhận gửi thông báo không hợp lệ, vui lòng kiểm tra lại trước khi gửi lại.' });
       } else {
-        // dot-2816: sanitize + cat tran text loi nhu đường
+        // dot-2816: sanitize + cắt tran text loi nhu đường
         // realtime/center, không render nguyên van detail/error.
         setResult({ ok: false, text: noticeSendErrorText(json, r.status) });
       }

@@ -21,7 +21,7 @@ export interface CatalogColumn {
 }
 
 export function cellText(value: unknown, format: CatalogColumn['format'], key?: string): string {
-  // dot-1941: chuoi trang dem ('   ') trước đây không phải '' nen
+  // dot-1941: chuỗi trang dem ('   ') trước đây không phải '' nen
   // hiện o trong thay vi —; ten dem trang hiện nguyên van. Trim
   // hiển thi/tim kiem, du liệu goc/payload không doi.
   if (value === null || value === undefined || (typeof value === 'string' && value.trim() === '')) return '—';
@@ -37,7 +37,7 @@ export function cellText(value: unknown, format: CatalogColumn['format'], key?: 
   if (typeof value === 'number' && !Number.isFinite(value)) return '—';
   if (format === 'count') {
     if (typeof value === 'object') return `${Object.keys(value as Record<string, unknown>).length} mục`;
-    return String(value).trim(); // dot-1950: count chuoi dem (verify dot-1941 residual)
+    return String(value).trim(); // dot-1950: count chuỗi dem (verify dot-1941 residual)
   }
   if (format === 'keys') {
     if (typeof value === 'object') {
@@ -50,7 +50,7 @@ export function cellText(value: unknown, format: CatalogColumn['format'], key?: 
         ? `${joined.slice(0, 150)}… (tổng ${keys.length} mục)`
         : joined;
     }
-    return String(value).trim(); // dot-1950: keys chuoi dem
+    return String(value).trim(); // dot-1950: keys chuỗi dem
   }
   return formatCellValue(value, key).trim();
 }

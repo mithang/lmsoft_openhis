@@ -274,7 +274,7 @@ describe('dot3171 diacritics lớp mới phai/duong/khoan/thuong/khien/khoang/th
     expect(commentCorpus).not.toContain('chính thực');
     expect(commentCorpus).toContain('dao chiều text');
     expect(commentCorpus).toContain('doi chiếu');
-    expect(commentCorpus).toContain('bat buộc');
+    expect(commentCorpus).toContain('bắt buộc');
     expect(commentCorpus).toContain('buộc se 502');
     expect(commentCorpus).toContain('wizard 2 bước');
     // Mẫu từng dạng có dấu từ lượt sửa dot-3171.
@@ -282,7 +282,7 @@ describe('dot3171 diacritics lớp mới phai/duong/khoan/thuong/khien/khoang/th
     expect(commentCorpus).toContain('hoa/thường');
     expect(commentCorpus).toContain('điều khiển');
     expect(commentCorpus).toContain('khoảng trắng');
-    expect(commentCorpus).toContain('Hiệu luc');
+    expect(commentCorpus).toContain('Hiệu lực');
     expect(commentCorpus).toContain('cau hình');
     // Ghép gạch nối tiếng Việt sửa thật, không nấp sau slug.
     expect(commentCorpus).toContain('không-phải-password');

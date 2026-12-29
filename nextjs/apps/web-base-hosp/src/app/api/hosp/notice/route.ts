@@ -137,7 +137,7 @@ export async function POST(req: NextRequest) {
     // dot-2761: org session la nua khoa hub orgId:usercode
     // cua FindUser — chuẩn hoa NFC khop phiên noi dot-2755
     // (org NFD tung la phantom ack SUCCESS), fail-closed
-    // 403 khi chua ":"/ky tu hong (trung khoa cap danh tinh
+    // 403 khi chua ":"/ky tu hong (trung khoa cap danh tính
     // khác/gui nham co so), không fallback co so khác.
     const orgId = canonicalNoticeHubKeyPart(rawOrgId);
     if (!orgId) {
@@ -154,9 +154,9 @@ export async function POST(req: NextRequest) {
         ),
       );
     }
-    // dot-2816: người gui phải co danh tinh userCode chuẩn
+    // dot-2816: người gui phải co danh tính userCode chuẩn
     // nhu đường doc/negotiate (dot-2810) — trước đây thiếu/
-    // hong userCode van gui bang token dich vu, không truy vet
+    // hong userCode van gui bang token dịch vu, không truy vet
     // được người gui va không rate-limit theo người gui được.
     // Không fallback userId (hai field khác nhau).
     const rawSender = operator.userCode?.trim() || '';

@@ -8,7 +8,7 @@
  * client fail-closed. Spec route: {ok:true, groups:NoticeGroup[],
  * inbox:NoticeItem[], groupCount, inboxCount, groupAppIds} voi
  * count = do dai mang (summarizeNotice) va field hiển thi la
- * string|null (schema dot-2221: GroupTag/GroupName bat buộc không
+ * string|null (schema dot-2221: GroupTag/GroupName bắt buộc không
  * trang o ca hai mang). Trước đây NoticeCenter cast tran: groups/
  * inbox không phải mang vo render, count lệch hiện so gia o dong
  * nguon, field object/so qua cellText thanh text gia. Nay lệch
@@ -25,7 +25,7 @@ export interface NoticeCenterState {
   // (BFF route thong-bao) — UI công bố rõ, không cắt lặng.
   inboxCount: number;
   inboxTruncated: boolean;
-  // dot-2821: echo danh tinh phiên BFF da doc (user/orgId
+  // dot-2821: echo danh tính phiên BFF da doc (user/orgId
   // canonical) de component doi chiếu tai khoản dang hiển thi.
   user?: string;
   orgId?: string;
@@ -39,10 +39,10 @@ const NOTICE_CENTER_MAX_ROWS = 500;
 // dot-2826 (review149 A081): tran body response hop tin phía
 // client trước JSON.parse — negotiate/send da co tran nho
 // dot-2816, hop tin được mien tru nen r.json() parse không
-// tran. Spec toi da hop le: 500 nhom x (256+2000+20000+2000+
+// tran. Spec tối da hop le: 500 nhom x (256+2000+20000+2000+
 // 256) + 500 tin x (256+2000+2000+20000+2000+256+35) ~= 25,5M
 // ky tu field, escape JSON (dau nhay/gach cheo/tab/xuống
-// dong) toi da gap doi phan field + khoa/groupAppIds — 64Mi
+// dong) tối da gap doi phan field + khoa/groupAppIds — 64Mi
 // ky tu du cho moi payload dung spec, van chan parse vo han.
 export const NOTICE_CENTER_RESPONSE_MAX_LENGTH = 67_108_864;
 
@@ -65,7 +65,7 @@ export function noticeSenderDisplay(row: {
 // dot-2686: field hiển thi phía client phải doi chiếu spec
 // BFF (schema dot-2221/2514 o lib/notice) — trước đây chi
 // kiem kiểu/không trang nen CreateTime rac, text chua bidi/
-// điều khiển gia mao, dinh danh chi ky tu an va chuoi dai
+// điều khiển gia mao, định danh chi ky tu an va chuỗi dai
 // không tran (500 dong x MB render) deu qua. Tran rong rai:
 // ma/ung dung 256, ten/tieu de 2000, mo ta/noi dung 20000.
 const NOTICE_CENTER_MAX_ID_LENGTH = 256;
@@ -83,7 +83,7 @@ const INVISIBLE_ONLY_CHARS =
 // dot-2729: ban sao tap gia mao/hong hasBadNoticeIdentityChars
 // o notice-realtime (không import de giu client center doc lap
 // nhu INVISIBLE_ONLY_CHARS): fullwidth/FFFD/noncharacter/phay
-// + '&nbsp;' nguyên van trong dinh danh strict la ma gia.
+// + '&nbsp;' nguyên van trong định danh strict la ma gia.
 const BAD_IDENTITY_CHARS =
   /[,\uff01-\uff65\uffe0-\uffef\ufffd\ufdd0-\ufdef\ufffe\uffff\u{1fffe}\u{1ffff}\u{2fffe}\u{2ffff}\u{3fffe}\u{3ffff}\u{4fffe}\u{4ffff}\u{5fffe}\u{5ffff}\u{6fffe}\u{6ffff}\u{7fffe}\u{7ffff}\u{8fffe}\u{8ffff}\u{9fffe}\u{9ffff}\u{afffe}\u{affff}\u{bfffe}\u{bffff}\u{cfffe}\u{cffff}\u{dfffe}\u{dffff}\u{efffe}\u{effff}\u{ffffe}\u{fffff}\u{10fffe}\u{10ffff}]/u;
 const hasBadIdentityChars = (v: string): boolean =>
@@ -91,7 +91,7 @@ const hasBadIdentityChars = (v: string): boolean =>
 
 // dot-2703: lone surrogate la ky tu hong (server reqStr chan
 // qua hasInvisibleNoticeChars dot-2686, client con sot) —
-// render thay the, dinh danh hong trong nhu ma that.
+// render thay the, định danh hong trong nhu ma that.
 const hasLoneSurrogate = (v: string): boolean => {
   for (let i = 0; i < v.length; i += 1) {
     const code = v.charCodeAt(i);
@@ -121,7 +121,7 @@ const optDisplayStr = (v: unknown, maxLength: number): boolean =>
     (/^[ \t\r\n]*$/.test(v) ||
       v.replace(INVISIBLE_ONLY_CHARS, '').trim().length > 0));
 
-// dot-2703: AppId la dinh danh tuy chọn — trước đây di đường
+// dot-2703: AppId la định danh tuy chọn — trước đây di đường
 // optDisplayStr nen "MR QC"/"MR\u200bQC"/" MRQC" qua, trong
 // khi summarizeNotice BFF trim+dedupe nen groupAppIds lệch
 // gia tri render. Rong/trang (nullable DB) hop le; co gia
@@ -147,17 +147,17 @@ const reqDisplayStr = (
   v.length <= maxLength &&
   !DANGEROUS_DISPLAY_CHARS.test(v) &&
   !hasLoneSurrogate(v) &&
-  // dot-2703: dinh danh strict chua khoảng trang bat ky vi
+  // dot-2703: định danh strict chua khoảng trang bất ky vi
   // tri ("000 000", " ZKNotice01 ") la ma gia — đường gui da
   // chan trang trong ma nhan/msgid (dot-2596), client center
   // con nhan. Ten hiển thi (không strict) giu khoảng trang.
   (!strictIdentity || !/\s/.test(v)) &&
-  // dot-2729: dinh danh strict gia mao/hong fail-closed;
+  // dot-2729: định danh strict gia mao/hong fail-closed;
   // ten hiển thi (không strict) fullwidth/FFFD giu nguyên.
   (!strictIdentity || !hasBadIdentityChars(v)) &&
-  // Dinh danh/ten chi gom ky tu an (ZWSP...) la gia — phải
-  // con phan hiển thi that sau khi go ky tu an. Ma dinh danh
-  // (GroupTag/SendFrom) chua bat ky ky tu an nao cung la gia
+  // Định danh/ten chi gom ky tu an (ZWSP...) la gia — phải
+  // con phan hiển thi that sau khi go ky tu an. Ma định danh
+  // (GroupTag/SendFrom) chua bất ky ky tu an nao cung la gia
   // mao ("000\u200b000" trong nhu ma that).
   (strictIdentity
     ? v.replace(INVISIBLE_ONLY_CHARS, '') === v
@@ -165,7 +165,7 @@ const reqDisplayStr = (
 
 // dot-2686: CreateTime client doi chiếu reqDateTime server
 // (dot-2514): format DateTime JSON, ngay-gio ton tai that,
-// offset mui gio hop le (toi da +-14:00).
+// offset mui gio hop le (tối da +-14:00).
 const isNoticeDateTime = (v: unknown): boolean => {
   if (typeof v !== 'string') return false;
   // dot-2716: bo trim lang dong bo reqDateTime server —
@@ -195,7 +195,7 @@ const isNoticeDateTime = (v: unknown): boolean => {
  * dot-2798 (review144): text loi BFF render o NoticeCenter —
  * trước đây component render nguyên van err.trim() không
  * tran/bidi/điều khiển (đường realtime da sanitize dot-2681).
- * Go ky tu an/gia mao nhu DANGEROUS/INVISIBLE o trên, cat
+ * Go ky tu an/gia mao nhu DANGEROUS/INVISIBLE o trên, cắt
  * 500 ky tu không che doi cap surrogate, con lai trang/sai
  * kiểu thi thong bao chung — không echo payload la.
  */
@@ -229,7 +229,7 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
   // sai kiểu, chua trang/ky tu an/gia mao/':' (thanh phan khoa
   // hub orgId:usercode) la payload lệch spec fail-closed.
   // Thiếu ca cap (payload cu) van hop le o tang validator;
-  // component xu ly thiếu echo nhu lệch danh tinh.
+  // component xu ly thiếu echo nhu lệch danh tính.
   const hasUserEcho = obj.user !== undefined;
   const hasOrgEcho = obj.orgId !== undefined;
   if (hasUserEcho !== hasOrgEcho) return null;
@@ -262,8 +262,8 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
   ) {
     return null;
   }
-  // dot-2703: co truncated co mat thi phải boolean (route
-  // luôn cap boolean); "yes"/1/null tung qua khi không cat.
+  // dot-2703: co truncated co mặt thi phải boolean (route
+  // luôn cap boolean); "yes"/1/null tung qua khi không cắt.
   if (
     obj.inboxTruncated !== undefined &&
     typeof obj.inboxTruncated !== 'boolean'
@@ -299,7 +299,7 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
   for (const n of obj.inbox) {
     if (!n || typeof n !== 'object' || Array.isArray(n)) return null;
     const row = n as Record<string, unknown>;
-    // dot-2514: GroupTag/SendFrom/CreateTime bat buộc o BFF
+    // dot-2514: GroupTag/SendFrom/CreateTime bắt buộc o BFF
     // (reqStr dot-2221) — thiếu/trang tung qua thanh dong hop
     // tin không người gui/thoi gian gia.
     if (
@@ -318,7 +318,7 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
       return null;
     }
   }
-  // dot-2798: BFF loc hop tin theo nhom hiệu luc (dot-2791/
+  // dot-2798: BFF lọc hop tin theo nhom hiệu lực (dot-2791/
   // 2798) nen inbox thuoc tag ngoai groups la payload lệch
   // spec (tin nhom da xoa mem lot qua), trung tag nhom la
   // du liệu hong AddNoticeGroup chan o goc — fail-closed
