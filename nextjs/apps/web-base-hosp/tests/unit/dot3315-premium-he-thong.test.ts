@@ -99,7 +99,7 @@ describe('dot-3315 chỉ số thật báo cáo và tư vấn', () => {
   const consult = read('src/app/he-thong/tu-van/ConsultClient.tsx');
 
   it('báo cáo: chỉ số tính từ cây đang hiển thị, tải/lỗi hiện dấu gạch', () => {
-    expect(report).toContain('aria-label="Chỉ số cây báo cáo đang hiển thị"');
+    expect(report).toContain('ariaLabel="Chỉ số cây báo cáo đang hiển thị"'); // dot-3321: PremiumKpiStrip render aria-label
     expect(report).toContain("rows.filter((row) => row.kind === 'main').length");
     expect(report).toContain("rows.filter((row) => row.kind === 'detail').length");
     expect(report).toContain('rows.filter((row) => row.stopped).length');
@@ -117,7 +117,7 @@ describe('dot-3315 chỉ số thật báo cáo và tư vấn', () => {
   });
 
   it('tư vấn: chỉ số khoa/phòng/chuyên gia thật từ trạng thái hiện tại', () => {
-    expect(consult).toContain('aria-label="Chỉ số hội chẩn và tư vấn đang hiển thị"');
+    expect(consult).toContain('ariaLabel="Chỉ số hội chẩn và tư vấn đang hiển thị"'); // dot-3321
     expect(consult).toContain("!deptLoading && !deptError && depts !== null ? depts.length : '—'");
     expect(consult).toContain('value: picked.length');
     expect(consult).toContain("selectedDept ? selectedDept.name || selectedDept.code : 'Chưa chọn'");

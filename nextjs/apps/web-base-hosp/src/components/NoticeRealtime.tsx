@@ -2,6 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  PremiumKpiStrip,
+  PremiumStateIcon,
+} from '@/components/premium-he-thong';
+import {
   buildHubWebSocketUrl,
   isNoticeRealtimeStale,
   noticeFrameRateDecision,
@@ -395,7 +399,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
             : 'Chưa kết nối được kênh thông báo thời gian thực.';
 
   return (
-    <section className="his-surface mt-8" aria-label="Thông báo thời gian thực">
+    <section className="his-surface mt-8 border-t-4 border-t-teal-600" aria-label="Thông báo thời gian thực">
       <div className="flex flex-wrap items-center gap-2">
         <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-800 ring-1 ring-teal-100">
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9" /><path d="M10 20a2.2 2.2 0 0 0 4 0" /></svg>
@@ -410,6 +414,31 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
       >
         {statusText}
       </p>
+      {/* dot-3321 premium đợt 5: chỉ số thật của phiên trang này. */}
+      <PremiumKpiStrip
+        ariaLabel="Chỉ số thông báo thời gian thực trong phiên"
+        items={[
+          {
+            label: 'Đã nhận trong phiên',
+            value: rows.length,
+            note: 'Thông báo đẩy hiện ngay, không lưu lịch sử',
+            icon: 'bell',
+          },
+          {
+            label: 'Trạng thái kênh',
+            value:
+              status === 'connected'
+                ? 'Đã kết nối'
+                : status === 'connecting'
+                  ? 'Đang kết nối'
+                  : status === 'disconnected'
+                    ? 'Đang nối lại'
+                    : 'Chưa kết nối',
+            note: 'Kênh đẩy của phiên đăng nhập hiện tại',
+            icon: 'refresh',
+          },
+        ]}
+      />
       {status === 'exhausted' && !error ? (
         <button
           type="button"
@@ -426,7 +455,10 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
       ) : null}
       {error ? (
         <div role="alert" className="mt-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-[15px] leading-relaxed text-red-900" data-testid="thong-bao-realtime-error">
-          <p>{error}</p>
+          <div className="flex items-start gap-3">
+            <PremiumStateIcon variant="error" />
+            <p className="min-w-0 break-words pt-2">{error}</p>
+          </div>
           <button
             type="button"
             onClick={() => {
@@ -441,8 +473,9 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
         </div>
       ) : null}
       {rows.length === 0 ? (
-        <p className="his-state his-state-empty mt-3 text-[15px] leading-relaxed text-slate-700" data-testid="thong-bao-realtime-empty">
-          Chưa nhận thông báo đẩy nào trong phiên trang này.
+        <p className="his-state his-state-empty mt-4 flex items-start gap-3 text-[15px] leading-relaxed text-slate-700" data-testid="thong-bao-realtime-empty">
+          <PremiumStateIcon variant="empty" />
+          <span className="min-w-0 pt-2">Chưa nhận thông báo đẩy nào trong phiên trang này.</span>
         </p>
       ) : (
         <ul
@@ -452,7 +485,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
           aria-label="Thông báo đẩy vừa nhận"
         >
           {rows.map((row) => (
-            <li key={row.id} className="flex min-h-[44px] min-w-0 flex-col gap-1 rounded-2xl border border-slate-200 border-l-4 border-l-teal-600 bg-white p-4 shadow-sm sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-3">
+            <li key={row.id} className="flex min-h-[44px] min-w-0 flex-col gap-1 rounded-2xl border border-teal-100 border-l-4 border-l-teal-600 bg-gradient-to-b from-white to-teal-50/50 p-4 shadow-sm transition hover:shadow-md sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-3">
               {/* dot-2596: tin dài không khoảng trắng không tràn ngang mobile. */}
               <span className="min-w-0 flex-1 break-words text-[15px] leading-relaxed text-slate-900">{row.text}</span>
               <span className="his-badge shrink-0 self-start">{row.receivedAt}</span>

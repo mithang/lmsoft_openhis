@@ -1,5 +1,10 @@
 'use client';
 
+import {
+  PremiumKpiStrip,
+  PremiumStateIcon,
+} from '@/components/premium-he-thong';
+
 import { useEffect, useRef, useState } from 'react';
 import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2735 X-36
 import {
@@ -119,7 +124,12 @@ export function ProductUnitSelectClient() {
           nhỏ nhất và đơn vị sản phẩm. Panel chỉ đọc để đối chiếu trước khi nhập;
           không ghi dữ liệu.
         </p>
-        {error ? <p role="alert" className="mt-2 text-sm text-red-700">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="his-state his-state-error mt-3 flex items-start gap-3 text-sm text-red-800">
+            <PremiumStateIcon variant="error" />
+            <span className="min-w-0 break-words pt-2">{error}</span>
+          </p>
+        ) : null}
       </div>
       <div className="flex flex-wrap gap-2">
         <button type="button" id="product-unit-load-btn" aria-controls="product-unit-results" className={btnCls} disabled={busy} onClick={load}>
@@ -164,15 +174,46 @@ export function ProductUnitSelectClient() {
               showPage: false,
             })}
       </p>
+      {/* dot-3321 premium đợt 5: chỉ số thật của panel đối chiếu;
+          chưa tải hiện dấu gạch, không bịa số. */}
+      <PremiumKpiStrip
+        ariaLabel="Chỉ số đơn vị hiệu lực đang đối chiếu"
+        items={[
+          {
+            label: 'Đơn vị hiệu lực',
+            value: rows !== null && !busy && !error ? rows.length : '—',
+            note: 'Danh sách form sản phẩm gốc sẽ điền',
+            icon: 'box',
+          },
+          {
+            label: 'Khớp từ khóa',
+            value: rows !== null && !busy && !error ? filtered.length : '—',
+            note: 'Theo ô tìm tên, mã hoặc ghi chú',
+            icon: 'search',
+          },
+          {
+            label: 'Đơn vị đang chọn',
+            value: selected ? selected.name : 'Chưa chọn',
+            note: selected
+              ? 'Giá trị điền hiện ở thẻ chi tiết bên dưới'
+              : 'Chọn một đơn vị để xem trước giá trị điền',
+            icon: 'check',
+          },
+        ]}
+      />
       {busy ? (
-        <p role="status" className="his-state text-sm text-slate-700">
-          Đang tải danh sách đơn vị hiệu lực…
+        <p role="status" className="his-state flex items-start gap-3 text-sm font-medium text-slate-700">
+          <PremiumStateIcon variant="loading" />
+          <span className="min-w-0 pt-2">Đang tải danh sách đơn vị hiệu lực…</span>
         </p>
       ) : null}
       {rows !== null && rows.length === 0 ? (
-        <p data-testid="product-unit-empty" className="his-state his-state-empty text-[15px] leading-relaxed text-slate-700">
-          Chưa có đơn vị sản phẩm nào đang hiệu lực. Khi có đơn vị được bật
-          hiệu lực ở danh mục phía trên, danh sách chọn sẽ hiện tại đây.
+        <p data-testid="product-unit-empty" className="his-state his-state-empty flex items-start gap-3 text-[15px] leading-relaxed text-slate-700">
+          <PremiumStateIcon variant="empty" />
+          <span className="min-w-0 pt-2">
+            Chưa có đơn vị sản phẩm nào đang hiệu lực. Khi có đơn vị được bật
+            hiệu lực ở danh mục phía trên, danh sách chọn sẽ hiện tại đây.
+          </span>
         </p>
       ) : null}
       <label className="block max-w-md text-sm font-semibold text-slate-700">
@@ -247,7 +288,7 @@ export function ProductUnitSelectClient() {
         <section
           id="product-unit-fill-preview"
           aria-labelledby="product-unit-fill-preview-title"
-          className="rounded-2xl border border-teal-100 bg-gradient-to-b from-teal-50/80 to-white p-4 text-sm text-slate-700 shadow-sm"
+          className="relative overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-br from-teal-50/90 via-white to-amber-50/40 p-4 text-sm text-slate-700 shadow-md shadow-teal-950/5 ring-1 ring-white sm:p-5"
         >
           <p id="product-unit-fill-preview-title" className="font-bold text-slate-900">
             Giá trị form sản phẩm gốc sẽ điền khi chọn đơn vị này:
@@ -255,7 +296,8 @@ export function ProductUnitSelectClient() {
           <ul className="mt-1 grid gap-1 sm:grid-cols-2">
             {Object.entries(productUnitFill(selected)).map(([k, v]) => (
               <li key={k} className="min-w-0 break-words rounded-xl bg-white px-3 py-2 ring-1 ring-teal-100">
-                <span className="font-mono text-xs">{k}</span> = {v}
+                <span className="his-code-chip">{k}</span>{' '}
+                <span className="font-semibold text-slate-900">= {v}</span>
               </li>
             ))}
           </ul>

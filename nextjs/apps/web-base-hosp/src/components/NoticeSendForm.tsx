@@ -1,7 +1,8 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { PremiumIcon } from '@/components/premium-he-thong';
 import { noticeSendSuccessText } from '@/lib/notice-send';
 import {
   NOTICE_CLIENT_TIMEOUT_MS,
@@ -289,6 +290,58 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
         </label>
         </div>
       </div>
+      {/* dot-3321 premium đợt 5: tóm tắt trực quan trước khi gửi,
+          đếm thật từ nội dung đang nhập (mã trùng gộp một như gợi
+          ý ô người nhận); aria-hidden vì số ký tự và gợi ý đã có
+          vùng aria-live riêng, tránh đọc trùng. */}
+      <div
+        aria-hidden="true"
+        className="mt-4 grid grid-cols-2 gap-3 rounded-2xl border border-teal-100 bg-gradient-to-br from-teal-50/80 via-white to-cyan-50/60 p-4 shadow-sm sm:grid-cols-4"
+      >
+        {[
+          {
+            label: 'Người nhận',
+            value: new Set(
+              user
+                .split(',')
+                .map((code) => code.trim())
+                .filter(Boolean),
+            ).size,
+            note: 'Mã phân biệt, tối đa 500',
+          },
+          {
+            label: 'Ký tự nội dung',
+            value: message.length,
+            note: 'Trên tối đa 8000 ký tự',
+          },
+          {
+            label: 'Ký tự còn lại',
+            value: 8000 - message.length,
+            note: 'Trước khi chạm giới hạn',
+          },
+          {
+            label: 'Cách gửi',
+            value: 'Đẩy ngay',
+            note: 'Không lưu hộp tin',
+          },
+        ].map((item) => (
+          <div key={item.label} className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal-800">
+              {item.label}
+            </p>
+            <p className="mt-1 break-words text-2xl font-extrabold leading-none tracking-tight text-slate-900 tabular-nums">
+              {item.value}
+            </p>
+            <p className="mt-1.5 text-[13px] leading-snug text-slate-600">{item.note}</p>
+          </div>
+        ))}
+        <div className="col-span-2 h-2 overflow-hidden rounded-full bg-teal-100 sm:col-span-4">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-teal-700 via-teal-500 to-amber-400 transition-all duration-300"
+            style={{ width: `${Math.min(100, (message.length / 8000) * 100)}%` }}
+          />
+        </div>
+      </div>
       <button
         id="notice-send-btn"
         type="button"
@@ -297,6 +350,9 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
         onClick={submit}
         className="his-btn-primary mt-4 inline-flex min-h-[48px] w-full touch-manipulation items-center justify-center rounded-xl bg-teal-700 px-5 py-2 text-[15px] font-semibold text-white shadow-sm hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 disabled:opacity-50 sm:w-auto"
       >
+        <span aria-hidden="true" className={busy ? 'mr-2 motion-safe:animate-spin' : 'mr-2'}>
+          <PremiumIcon name={busy ? 'refresh' : 'send'} className="h-5 w-5" />
+        </span>
         {busy ? 'Đang gửi…' : 'Gửi tin nhắn'}
       </button>
       {result ? (

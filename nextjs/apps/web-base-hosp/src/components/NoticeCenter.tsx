@@ -17,6 +17,11 @@ import {
   reloadForNoticeIdentityMismatch,
 } from '@/lib/notice-client';
 import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2730 X-36
+import {
+  PremiumKpiStrip,
+  PremiumSectionHead,
+  PremiumStateIcon,
+} from '@/components/premium-he-thong';
 
 
 
@@ -143,9 +148,47 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
         </span>
       </p>
 
+      {/* dot-3321 premium đợt 5: chỉ số thật từ hộp tin đang tải;
+          chưa tải xong hoặc lỗi hiện dấu gạch, không bịa số. */}
+      <PremiumKpiStrip
+        ariaLabel="Chỉ số thông báo đang hiển thị"
+        items={[
+          {
+            label: 'Nhóm thông báo',
+            value: !loading && !error && res ? groups.length : '—',
+            note: 'Nhóm được cấu hình cho cơ sở này',
+            icon: 'layers',
+          },
+          {
+            label: 'Thông báo trong hộp tin',
+            value: !loading && !error && res ? res.inboxCount : '—',
+            note: 'Tổng hệ thống gốc trả về cho tài khoản',
+            icon: 'inbox',
+          },
+          {
+            label: 'Dòng đang hiển thị',
+            value: !loading && !error && res ? inbox.length : '—',
+            note: res?.inboxTruncated
+              ? 'Hộp tin dài, chỉ hiện phần đầu'
+              : 'Toàn bộ dòng hộp tin trả về',
+            icon: 'list',
+          },
+          {
+            label: 'Ứng dụng của nhóm',
+            value:
+              !loading && !error && res ? (res.groupAppIds?.length ?? 0) : '—',
+            note: 'Mã ứng dụng nguyên văn hệ thống',
+            icon: 'bell',
+          },
+        ]}
+      />
+
       {loading ? (
         <div role="status" className="mt-5" data-testid="thong-bao-loading">
-          <p className="text-[15px] font-medium text-slate-700">Đang tải thông báo…</p>
+          <p className="flex items-center gap-3 text-[15px] font-semibold text-slate-700">
+            <PremiumStateIcon variant="loading" />
+            Đang tải thông báo…
+          </p>
           <div aria-hidden="true" className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {[0, 1].map((i) => (
               <span key={i} className="flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -158,8 +201,13 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
         </div>
       ) : error ? (
         <div role="alert" className="his-state his-state-error mt-5 text-[15px] leading-relaxed text-red-900" data-testid="thong-bao-error">
-          <p className="font-semibold">Không tải được thông báo</p>
-          <p className="mt-1">{error}</p>
+          <div className="flex items-start gap-3">
+            <PremiumStateIcon variant="error" />
+            <div className="min-w-0">
+              <p className="font-semibold">Không tải được thông báo</p>
+              <p className="mt-1 break-words">{error}</p>
+            </div>
+          </div>
           <button
             type="button"
             onClick={() => void load()}
@@ -170,19 +218,24 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
         </div>
       ) : (
         <>
-          <div className="mt-7 flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-extrabold tracking-tight text-slate-900">Nhóm thông báo</h2>
-            <span className="his-badge">{groups.length} nhóm</span>
+          <div className="mt-8">
+            <PremiumSectionHead
+              title="Nhóm thông báo"
+              icon="layers"
+              badge={`${groups.length} nhóm`}
+              note="Tên nhóm và mã nhóm giữ nguyên văn hệ thống gốc."
+            />
           </div>
           {groups.length === 0 ? (
-            <p className="his-state his-state-empty mt-3 text-[15px] leading-relaxed text-slate-700" data-testid="thong-bao-groups-empty">
-              Chưa có nhóm thông báo nào được cấu hình cho cơ sở này.
+            <p className="his-state his-state-empty mt-3 flex items-start gap-3 text-[15px] leading-relaxed text-slate-700" data-testid="thong-bao-groups-empty">
+              <PremiumStateIcon variant="empty" />
+              <span className="min-w-0 pt-2">Chưa có nhóm thông báo nào được cấu hình cho cơ sở này.</span>
             </p>
           ) : (
             <>
               <ul className="mt-3 grid grid-cols-1 gap-3 sm:hidden" data-testid="thong-bao-groups-cards" aria-label="Nhóm thông báo dạng thẻ">
                 {groups.map((g, i) => (
-                  <li key={`${g.GroupTag}-${i}`} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <li key={`${g.GroupTag}-${i}`} className="min-w-0 rounded-2xl border border-teal-100 border-l-4 border-l-teal-600 bg-gradient-to-b from-white to-teal-50/50 p-4 shadow-sm transition hover:shadow-md">
                     <p className="break-words text-base font-bold leading-snug text-slate-900">{cellText(g.GroupName)}</p>
                     <p className="mt-1 break-all font-mono text-[13px] text-teal-800">{cellText(g.GroupTag)}</p>
                     {cellText(g.GroupDesc) !== '—' ? (
@@ -201,22 +254,22 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
                   </li>
                 ))}
               </ul>
-              <div className="mt-3 hidden overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 sm:block" tabIndex={0} role="region" aria-label="Bảng nhóm thông báo (cuộn ngang)">
+              <div className="mt-3 hidden overflow-x-auto rounded-2xl bg-white shadow-md shadow-teal-950/5 ring-1 ring-teal-100 sm:block" tabIndex={0} role="region" aria-label="Bảng nhóm thông báo (cuộn ngang)">
                 <table className="min-w-full text-left text-sm" data-testid="thong-bao-groups">
                   <caption className="sr-only">Nhóm thông báo</caption>
-                  <thead className="bg-slate-50 text-slate-600">
+                  <thead className="bg-gradient-to-r from-teal-900 via-teal-800 to-teal-900 text-white">
                     <tr>
-                      <th scope="col" className="px-4 py-3 font-semibold">Mã nhóm</th>
-                      <th scope="col" className="px-4 py-3 font-semibold">Tên nhóm (nguyên văn hệ thống)</th>
-                      <th scope="col" className="px-4 py-3 font-semibold">Mô tả</th>
-                      <th scope="col" className="px-4 py-3 font-semibold">Tiêu đề mặc định</th>
-                      <th scope="col" className="px-4 py-3 font-semibold">Ứng dụng</th>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em]">Mã nhóm</th>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em]">Tên nhóm (nguyên văn hệ thống)</th>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em]">Mô tả</th>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em]">Tiêu đề mặc định</th>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em]">Ứng dụng</th>
                     </tr>
                   </thead>
                   <tbody>
                     {groups.map((g, i) => (
-                      <tr key={`${g.GroupTag}-${i}`} className="border-t border-slate-100">
-                        <td className="px-4 py-3 font-mono text-slate-900">{cellText(g.GroupTag)}</td>
+                      <tr key={`${g.GroupTag}-${i}`} className="border-t border-slate-100 transition odd:bg-white even:bg-teal-50/40 hover:bg-teal-50 focus-within:bg-teal-50">
+                        <td className="px-4 py-3.5"><span className="his-code-chip">{cellText(g.GroupTag)}</span></td>
                         <td className="px-4 py-3 font-medium text-slate-900">{cellText(g.GroupName)}</td>
                         <td className="px-4 py-3 text-slate-600">{cellText(g.GroupDesc)}</td>
                         <td className="px-4 py-3 text-slate-600">{cellText(g.DefaultTitle)}</td>
@@ -229,9 +282,13 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
             </>
           )}
 
-          <div className="mt-8 flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-extrabold tracking-tight text-slate-900">Hộp tin</h2>
-            <span className="his-badge">{res?.inboxCount ?? inbox.length} thông báo</span>
+          <div className="mt-9">
+            <PremiumSectionHead
+              title="Hộp tin"
+              icon="inbox"
+              badge={`${res?.inboxCount ?? inbox.length} thông báo`}
+              note="Chỉ đọc; màn này không ghi trạng thái đã đọc."
+            />
           </div>
           {res?.inboxTruncated ? (
             <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900" data-testid="thong-bao-inbox-truncated" aria-live="polite">
@@ -240,18 +297,21 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
             </p>
           ) : null}
           {inbox.length === 0 ? (
-            <p className="his-state his-state-empty mt-3 text-[15px] leading-relaxed text-slate-700" data-testid="thong-bao-inbox-empty">
+            <p className="his-state his-state-empty mt-3 flex items-start gap-3 text-[15px] leading-relaxed text-slate-700" data-testid="thong-bao-inbox-empty">
+              <PremiumStateIcon variant="empty" />
+              <span className="min-w-0 pt-2">
               Hộp tin đang trống — chưa có thông báo nào hiển thị cho tài khoản này
               {res?.groupAppIds?.length
                 ? ` (các nhóm hiện thuộc ứng dụng ${res.groupAppIds.join(', ')})`
                 : ''}
               .
+              </span>
             </p>
           ) : (
             <>
               <ul className="mt-3 grid grid-cols-1 gap-3 sm:hidden" data-testid="thong-bao-inbox-cards" aria-label="Hộp tin thông báo dạng thẻ">
                 {inbox.map((n, i) => (
-                  <li key={i} className="min-w-0 rounded-2xl border border-slate-200 border-l-4 border-l-teal-600 bg-white p-4 shadow-sm">
+                  <li key={i} className="min-w-0 rounded-2xl border border-teal-100 border-l-4 border-l-amber-400 bg-gradient-to-b from-white to-amber-50/40 p-4 shadow-sm transition hover:shadow-md">
                     <p className="break-words text-base font-bold leading-snug text-slate-900">{cellText(n.Title)}</p>
                     <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700">{cellText(n.Content)}</p>
                     <p className="mt-3 flex flex-wrap gap-1.5 text-xs">
@@ -262,21 +322,21 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
                   </li>
                 ))}
               </ul>
-              <div className="mt-3 hidden overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 sm:block" tabIndex={0} role="region" aria-label="Bảng hộp tin thông báo (cuộn ngang)">
+              <div className="mt-3 hidden overflow-x-auto rounded-2xl bg-white shadow-md shadow-teal-950/5 ring-1 ring-teal-100 sm:block" tabIndex={0} role="region" aria-label="Bảng hộp tin thông báo (cuộn ngang)">
                 <table className="min-w-full text-left text-sm" data-testid="thong-bao-inbox">
                   <caption className="sr-only">Hộp tin thông báo</caption>
-                  <thead className="bg-slate-50 text-slate-600">
+                  <thead className="bg-gradient-to-r from-teal-900 via-teal-800 to-teal-900 text-white">
                     <tr>
-                      <th scope="col" className="px-4 py-3 font-semibold">Tiêu đề</th>
-                      <th scope="col" className="px-4 py-3 font-semibold">Nội dung</th>
-                      <th scope="col" className="px-4 py-3 font-semibold">Nhóm</th>
-                      <th scope="col" className="px-4 py-3 font-semibold">Người gửi</th>
-                      <th scope="col" className="px-4 py-3 font-semibold">Thời gian</th>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em]">Tiêu đề</th>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em]">Nội dung</th>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em]">Nhóm</th>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em]">Người gửi</th>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em]">Thời gian</th>
                     </tr>
                   </thead>
                   <tbody>
                     {inbox.map((n, i) => (
-                      <tr key={i} className="border-t border-slate-100">
+                      <tr key={i} className="border-t border-slate-100 transition odd:bg-white even:bg-teal-50/40 hover:bg-teal-50 focus-within:bg-teal-50">
                         <td className="px-4 py-3 font-medium text-slate-900">{cellText(n.Title)}</td>
                         <td className="px-4 py-3 text-slate-600">{cellText(n.Content)}</td>
                         <td className="px-4 py-3 text-slate-600">{cellText(n.GroupName)}</td>

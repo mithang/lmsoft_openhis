@@ -79,17 +79,17 @@ export default async function DictionaryTypesPage() {
 
       {/* dot-3315 premium đợt 4: thẻ hướng dẫn thao tác thật của màn hình, chỉ trình bày. */}
       <section aria-label="Cách làm việc với loại từ điển" className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <article className="group min-w-0 overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-b from-white to-teal-50/70 p-4 shadow-sm transition duration-200 hover:border-teal-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5">
+        <article className="group relative min-w-0 overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-b from-white to-teal-50/70 p-4 pt-5 shadow-sm transition duration-200 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-gradient-to-r before:from-teal-700 before:via-teal-500 before:to-amber-400 hover:border-teal-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5 sm:pt-6">
           <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-600 to-teal-900 text-base font-extrabold text-white shadow-md shadow-teal-900/20 ring-1 ring-teal-200">1</p>
           <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">Xem loại và số mục con</h2>
           <p className="mt-1 text-sm leading-relaxed text-slate-600">Số mục con cho biết loại đang chứa bao nhiêu mục từ điển dùng chung.</p>
         </article>
-        <article className="group min-w-0 overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-b from-white to-teal-50/70 p-4 shadow-sm transition duration-200 hover:border-teal-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5">
+        <article className="group relative min-w-0 overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-b from-white to-teal-50/70 p-4 pt-5 shadow-sm transition duration-200 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-gradient-to-r before:from-teal-700 before:via-teal-500 before:to-amber-400 hover:border-teal-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5 sm:pt-6">
           <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-600 to-teal-900 text-base font-extrabold text-white shadow-md shadow-teal-900/20 ring-1 ring-teal-200">2</p>
           <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">Mở mục của từng loại</h2>
           <p className="mt-1 text-sm leading-relaxed text-slate-600">Xem mục con ngay tại chỗ để đối chiếu tên, mã và trạng thái.</p>
         </article>
-        <article className="group min-w-0 overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-b from-white to-teal-50/70 p-4 shadow-sm transition duration-200 hover:border-teal-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5">
+        <article className="group relative min-w-0 overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-b from-white to-teal-50/70 p-4 pt-5 shadow-sm transition duration-200 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-gradient-to-r before:from-teal-700 before:via-teal-500 before:to-amber-400 hover:border-teal-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5 sm:pt-6">
           <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-600 to-teal-900 text-base font-extrabold text-white shadow-md shadow-teal-900/20 ring-1 ring-teal-200">3</p>
           <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">Quản trị ở mục bên dưới</h2>
           <p className="mt-1 text-sm leading-relaxed text-slate-600">Thêm hoặc sửa loại ở phần quản trị, gồm cấp trên, thứ tự, ghi chú và hiệu lực.</p>

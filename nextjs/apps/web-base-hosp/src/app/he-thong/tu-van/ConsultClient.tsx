@@ -1,5 +1,7 @@
 'use client';
 
+import { PremiumKpiStrip } from '@/components/premium-he-thong';
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   consultWriteReflected,
@@ -459,20 +461,15 @@ export function ConsultClient() {
 
       {/* dot-3315 premium đợt 4: chỉ số thật từ dữ liệu đang hiển thị;
           chưa tải xong hoặc lỗi thì hiện dấu gạch, không bịa số. */}
-      <section aria-label="Chỉ số hội chẩn và tư vấn đang hiển thị" className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {[
-          { label: 'Khoa đang hiển thị', value: !deptLoading && !deptError && depts !== null ? depts.length : '—', note: 'Theo từ khóa tìm kiếm' },
-          { label: 'Khoa đang chọn', value: selectedDept ? selectedDept.name || selectedDept.code : 'Chưa chọn', note: selectedDept ? `Mã khoa ${selectedDept.code}` : 'Chọn một khoa trong danh sách' },
-          { label: 'Phòng khám của khoa', value: selectedDept && !roomLoading && !roomError && rooms !== null ? rooms.length : '—', note: selectedDept ? 'Phòng khám thuộc khoa đang chọn' : 'Chưa xác định khi chưa chọn khoa' },
-          { label: 'Chuyên gia đã chọn', value: picked.length, note: 'Lựa chọn hiện tại trong biểu mẫu chuyên gia' },
-        ].map((card) => (
-          <article key={card.label} className="his-kpi min-w-0 border-t-4 border-t-teal-600 bg-gradient-to-b from-white to-teal-50/60">
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal-800">{card.label}</p>
-            <p className="mt-1 break-words text-2xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-3xl">{card.value}</p>
-            <p className="mt-2 text-sm leading-snug text-slate-600">{card.note}</p>
-          </article>
-        ))}
-      </section>
+      <PremiumKpiStrip
+        ariaLabel="Chỉ số hội chẩn và tư vấn đang hiển thị"
+        items={[
+          { label: 'Khoa đang hiển thị', value: !deptLoading && !deptError && depts !== null ? depts.length : '—', note: 'Theo từ khóa tìm kiếm', icon: 'layers' },
+          { label: 'Khoa đang chọn', value: selectedDept ? selectedDept.name || selectedDept.code : 'Chưa chọn', note: selectedDept ? `Mã khoa ${selectedDept.code}` : 'Chọn một khoa trong danh sách', icon: 'check' },
+          { label: 'Phòng khám của khoa', value: selectedDept && !roomLoading && !roomError && rooms !== null ? rooms.length : '—', note: selectedDept ? 'Phòng khám thuộc khoa đang chọn' : 'Chưa xác định khi chưa chọn khoa', icon: 'inbox' },
+          { label: 'Chuyên gia đã chọn', value: picked.length, note: 'Lựa chọn hiện tại trong biểu mẫu chuyên gia', icon: 'users' },
+        ]}
+      />
       {notice ? (
         <p role="status" className="his-state mt-3 text-sm font-medium text-teal-900 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg></span><span className="min-w-0 break-words">{notice}</span></p>
       ) : null}
@@ -577,7 +574,7 @@ export function ConsultClient() {
           ) : depts && depts.length === 0 ? (
             <p className="his-state his-state-empty mt-3 text-sm text-slate-600 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-500 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg></span><span className="min-w-0 break-words">Không có khoa nào khớp từ khóa.</span></p>
           ) : (
-            <div className="mt-3 max-h-[32rem] overflow-auto rounded-xl border border-slate-200 shadow-sm ring-1 ring-slate-100" tabIndex={0} role="region" aria-labelledby="consult-dept-heading">
+            <div className="mt-3 max-h-[32rem] overflow-auto rounded-xl border border-slate-200 shadow-sm ring-1 ring-teal-100" tabIndex={0} role="region" aria-labelledby="consult-dept-heading">
               <table className="w-full min-w-[560px] border-collapse" aria-labelledby="consult-dept-heading">
                 <thead>
                   <tr className="border-b border-slate-200">
@@ -692,7 +689,7 @@ export function ConsultClient() {
           ) : rooms && rooms.length === 0 ? (
             <p className="his-state his-state-empty mt-3 text-sm text-slate-600 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-500 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg></span><span className="min-w-0 break-words">Khoa này chưa có phòng khám.</span></p>
           ) : (
-            <div className="mt-3 max-h-[32rem] overflow-auto rounded-xl border border-slate-200 shadow-sm ring-1 ring-slate-100" tabIndex={0} role="region" aria-labelledby="consult-room-heading">
+            <div className="mt-3 max-h-[32rem] overflow-auto rounded-xl border border-slate-200 shadow-sm ring-1 ring-teal-100" tabIndex={0} role="region" aria-labelledby="consult-room-heading">
               <table className="w-full min-w-[560px] border-collapse" aria-labelledby="consult-room-heading">
                 <thead>
                   <tr className="border-b border-slate-200">
@@ -705,7 +702,7 @@ export function ConsultClient() {
                 </thead>
                 <tbody>
                   {(rooms ?? []).map((room) => (
-                    <tr key={room.zsId} className="border-b border-slate-100">
+                    <tr key={room.zsId} className="border-b border-slate-100 transition odd:bg-white even:bg-teal-50/40 hover:bg-teal-50 focus-within:bg-teal-50">
                       <td className={tdCls}>{room.zsCode || '—'}</td>
                       <td className={tdCls}>{room.zsmc || '—'}</td>
                       <td className={tdCls}>{auditDateTimeDisplay(room.createTime)}</td>

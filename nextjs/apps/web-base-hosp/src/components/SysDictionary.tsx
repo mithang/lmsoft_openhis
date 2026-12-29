@@ -1,5 +1,11 @@
 'use client';
 
+import {
+  PremiumIcon,
+  PremiumKpiStrip,
+  PremiumStateIcon,
+} from '@/components/premium-he-thong';
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { cellText } from '@/lib/sys-dictionary';
 import {
@@ -154,12 +160,12 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
   const totalPages = res?.totalPages ?? 1;
 
   return (
-    <div className="mt-4">
+    <div className="his-surface mt-5 border-t-4 border-t-teal-600">
       {selectedType === null ? (
         <form
           role="search"
           aria-label="Tìm từ điển"
-          className="flex flex-wrap items-end gap-2"
+          className="flex flex-wrap items-end gap-3 rounded-2xl border border-teal-100 bg-gradient-to-br from-teal-50/80 via-white to-cyan-50/50 p-4 shadow-sm"
           onSubmit={(e) => {
             e.preventDefault();
             const q = keyword.trim();
@@ -176,20 +182,26 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
         >
           <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-sm text-slate-700">
             Tìm kiếm loại từ điển hoặc tên/mã mục
+            <span className="relative block">
+            <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-teal-700">
+              <PremiumIcon name="search" className="h-5 w-5" />
+            </span>
             <input
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
               data-testid="tu-dien-keyword"
-              className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+              className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white py-2 pl-10 pr-3 text-base text-slate-900 shadow-sm transition focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/30"
               placeholder="Ví dụ: XT_YP_TSSX hoặc tên mục…"
             />
+            </span>
           </label>
           <button
             type="submit"
             data-testid="tu-dien-search"
             aria-controls="tu-dien-results"
-            className="min-h-[44px] rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-gradient-to-br from-teal-700 to-teal-900 px-5 py-2 text-sm font-semibold text-white shadow-md shadow-teal-900/20 transition hover:shadow-lg motion-safe:active:translate-y-px"
           >
+            <PremiumIcon name="search" className="h-[18px] w-[18px]" />
             Tìm
           </button>
         </form>
@@ -206,12 +218,12 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
               setSelectedType(null);
               setPage(1);
             }}
-            className="min-h-[44px] rounded-md bg-white px-3 py-2 text-sm font-medium text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100"
+            className="inline-flex min-h-[48px] items-center rounded-xl bg-white px-4 py-2 text-sm font-semibold text-teal-900 shadow-sm ring-1 ring-teal-200 transition hover:bg-teal-50"
           >
             ← Danh sách loại
           </button>
-          <p className="text-sm text-slate-700">
-            Loại: <span className="font-mono font-semibold text-slate-900">{selectedType}</span>
+          <p className="inline-flex min-h-[44px] flex-wrap items-center gap-2 rounded-full bg-teal-50 px-3 py-1.5 text-sm text-teal-950 ring-1 ring-teal-200">
+            Loại: <span className="his-code-chip">{selectedType}</span>
           </p>
         </div>
       )}
@@ -241,6 +253,41 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
         })}
       </p>
 
+      {/* dot-3321 premium đợt 5: chỉ số thật toàn bộ từ điển và
+          mức đang xem; chưa tải xong hiện dấu gạch. */}
+      <PremiumKpiStrip
+        ariaLabel="Chỉ số từ điển đang hiển thị"
+        items={[
+          {
+            label: 'Loại từ điển',
+            value: res && !loading && !error ? res.typeCount : '—',
+            note: 'Toàn bộ loại trong hệ thống gốc',
+            icon: 'layers',
+          },
+          {
+            label: 'Mục từ điển',
+            value: res && !loading && !error ? res.itemCount : '—',
+            note: 'Toàn bộ mục thuộc các loại',
+            icon: 'book',
+          },
+          {
+            label: selectedType === null ? 'Loại đang khớp' : 'Mục của loại',
+            value: res && !loading && !error ? res.total : '—',
+            note:
+              selectedType === null
+                ? 'Theo từ khóa tìm hiện tại'
+                : 'Thuộc loại đang mở',
+            icon: 'list',
+          },
+          {
+            label: 'Trang đang xem',
+            value: res && !loading && !error ? `${page}/${totalPages}` : '—',
+            note: 'Phân trang danh sách bên dưới',
+            icon: 'clock',
+          },
+        ]}
+      />
+
       {/* dot-2724 X-21: board luôn mounted bọc loading/lỗi/
           bảng+nav để aria-controls không treo và có đích trả
           focus; nhãn region đổi theo mức loại/mục. */}
@@ -261,31 +308,32 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
           <TableLoadingState data-testid="tu-dien-loading" label="Đang tải từ điển…" />
         </div>
       ) : error ? (
-        <p role="alert" className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" data-testid="tu-dien-error">
-          {error}
+        <p role="alert" className="his-state his-state-error mt-4 flex items-start gap-3 text-sm text-red-800" data-testid="tu-dien-error">
+          <PremiumStateIcon variant="error" />
+          <span className="min-w-0 break-words pt-2">{error}</span>
         </p>
       ) : (
         <>
           {/* dot-2948 (review166 X-21): mức 1 liệt kê loại, mức 2 mục —
               tên vùng/caption phải đúng mức đang hiện. */}
-          <div className="mt-2 overflow-x-auto rounded-md ring-1 ring-slate-200" tabIndex={0} role="region" aria-label={selectedType === null ? 'Bảng danh sách loại từ điển (cuộn ngang)' : 'Bảng danh sách mục từ điển (cuộn ngang)'}>
+          <div className="mt-4 overflow-x-auto rounded-2xl bg-white shadow-md shadow-teal-950/5 ring-1 ring-teal-100" tabIndex={0} role="region" aria-label={selectedType === null ? 'Bảng danh sách loại từ điển (cuộn ngang)' : 'Bảng danh sách mục từ điển (cuộn ngang)'}>
             <table className="min-w-full bg-white text-left text-sm" data-testid="tu-dien-table">
               <caption className="sr-only">{selectedType === null ? 'Danh sách loại từ điển' : 'Danh sách mục từ điển'}</caption>
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50">
+                <tr className="bg-gradient-to-r from-teal-900 via-teal-800 to-teal-900 text-white">
                   {selectedType === null ? (
                     <>
-                      <th scope="col" className="whitespace-nowrap px-3 py-2 font-semibold text-slate-800">
+                      <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em]">
                         Loại (mã hệ thống)
                       </th>
-                      <th scope="col" className="whitespace-nowrap px-3 py-2 font-semibold text-slate-800">Số mục</th>
-                      <th scope="col" className="whitespace-nowrap px-3 py-2 font-semibold text-slate-800">Mục</th>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em]">Số mục</th>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em]">Mục</th>
                     </>
                   ) : (
                     <>
-                      <th scope="col" className="whitespace-nowrap px-3 py-2 font-semibold text-slate-800">Tên mục</th>
-                      <th scope="col" className="whitespace-nowrap px-3 py-2 font-semibold text-slate-800">Mã mục</th>
-                      <th scope="col" className="whitespace-nowrap px-3 py-2 font-semibold text-slate-800">
+                      <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em]">Tên mục</th>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em]">Mã mục</th>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em]">
                         Trạng thái
                       </th>
                     </>
@@ -295,12 +343,12 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
               <tbody>
                 {selectedType === null
                   ? ((res?.rows ?? []) as GroupSummary[]).map((row) => (
-                      <tr key={row.type} className="border-b border-slate-100 last:border-0">
-                        <td className="whitespace-nowrap px-3 py-2 font-mono text-slate-800"><CodeChip label={row.type} /></td>
-                        <td className="whitespace-nowrap px-3 py-2 text-slate-800">
-                          {row.itemCount}
+                      <tr key={row.type} className="border-b border-slate-100 transition last:border-0 odd:bg-white even:bg-teal-50/40 hover:bg-teal-50 focus-within:bg-teal-50">
+                        <td className="whitespace-nowrap px-4 py-3.5 font-mono text-slate-800"><CodeChip label={row.type} /></td>
+                        <td className="whitespace-nowrap px-4 py-3.5">
+                          <span className="inline-flex min-h-[32px] items-center rounded-full bg-teal-50 px-2.5 py-0.5 text-sm font-bold text-teal-900 ring-1 ring-teal-200 tabular-nums">{row.itemCount} mục</span>
                         </td>
-                        <td className="whitespace-nowrap px-3 py-2">
+                        <td className="whitespace-nowrap px-4 py-3.5">
                           <button
                             type="button"
                             data-testid={`tu-dien-open-${row.type.trim()}`}
@@ -316,20 +364,21 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
                               setSelectedType(row.type);
                               setPage(1);
                             }}
-                            className="min-h-[44px] rounded-md bg-white px-3 py-2 text-sm font-medium text-teal-800 ring-1 ring-slate-300 hover:bg-slate-100"
+                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-gradient-to-br from-teal-700 to-teal-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:shadow-md"
                           >
                             Xem mục
+                            <span aria-hidden="true">→</span>
                           </button>
                         </td>
                       </tr>
                     ))
                   : ((res?.rows ?? []) as DictItem[]).map((row, i) => (
-                      <tr key={i} className="border-b border-slate-100 last:border-0">
-                        <td className="whitespace-nowrap px-3 py-2 text-slate-800">{cellText(row.name)}</td>
-                        <td className="whitespace-nowrap px-3 py-2 font-mono text-slate-800">
+                      <tr key={i} className="border-b border-slate-100 transition last:border-0 odd:bg-white even:bg-teal-50/40 hover:bg-teal-50 focus-within:bg-teal-50">
+                        <td className="whitespace-nowrap px-4 py-3.5 text-slate-800">{cellText(row.name)}</td>
+                        <td className="whitespace-nowrap px-4 py-3.5 font-mono text-slate-800">
                           {cellText(row.code)}
                         </td>
-                        <td className="whitespace-nowrap px-3 py-2 text-slate-800"><StatusBadge label={cellText(row.zt, 'zt')} /></td>
+                        <td className="whitespace-nowrap px-4 py-3.5 text-slate-800"><StatusBadge label={cellText(row.zt, 'zt')} /></td>
                       </tr>
                     ))}
                 {(res?.rows ?? []).length === 0 ? (
@@ -345,7 +394,7 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
               </tbody>
             </table>
           </div>
-          <nav aria-label="Phân trang từ điển" className="mt-3 flex items-center gap-2">
+          <nav aria-label="Phân trang từ điển" className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-teal-100 bg-gradient-to-r from-teal-50/70 via-white to-teal-50/50 px-3 py-2.5 shadow-sm">
             <button
               type="button"
               id="tu-dien-prev"
@@ -360,7 +409,7 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
                 focusArmedRef.current = false;
                 setPage((p) => Math.max(1, p - 1));
               }}
-              className="min-h-[44px] rounded-md bg-white px-3 py-2 text-sm font-medium text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100 disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center rounded-xl bg-white px-4 py-2 text-sm font-semibold text-teal-900 shadow-sm ring-1 ring-teal-200 transition hover:bg-teal-50 disabled:opacity-50"
             >
               Trang trước
             </button>
@@ -378,7 +427,7 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
                 focusArmedRef.current = false;
                 setPage((p) => Math.min(totalPages, p + 1));
               }}
-              className="min-h-[44px] rounded-md bg-white px-3 py-2 text-sm font-medium text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100 disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center rounded-xl bg-white px-4 py-2 text-sm font-semibold text-teal-900 shadow-sm ring-1 ring-teal-200 transition hover:bg-teal-50 disabled:opacity-50"
             >
               Trang sau
             </button>

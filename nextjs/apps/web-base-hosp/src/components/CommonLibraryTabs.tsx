@@ -2,6 +2,10 @@
 
 import { useState } from 'react';
 import { BaseCrudClient, type BaseCrudConfig, type BaseField } from './BaseCrudClient';
+import {
+  PremiumIcon,
+  type PremiumIconName,
+} from '@/components/premium-he-thong';
 import { commonLibraryMedicineGridColumns } from '@/lib/common-library-grid-columns';
 
 /**
@@ -391,9 +395,53 @@ export function CommonLibraryTabs({ medicineConfig }: { medicineConfig: BaseCrud
     active === 'yp'
       ? { ...medicineConfig, searchFields: commonLibraryYpSearchFields, keywordPlaceholder: commonLibraryYpKeywordPlaceholder }
       : commonLibraryTabConfigs[active];
+  const TAB_ICONS: Record<TabKey, PremiumIconName> = {
+    yp: 'box',
+    sfdl: 'layers',
+    hc: 'box',
+    sfxm: 'list',
+    yzpc: 'clock',
+  };
   return (
     <div className="mt-4 min-w-0 max-w-full">
-      <div role="tablist" aria-label="Thư viện dùng chung" className="flex flex-wrap gap-1 border-b border-slate-200" onKeyDown={(e) => {
+      {/* dot-3321 premium đợt 5: thẻ hướng dẫn đồng bộ thư viện
+          chung đúng nghiệp vụ gốc (đồng bộ vào tổ chức phiên,
+          mục đã đồng bộ bị hệ thống gốc từ chối). */}
+      <section
+        aria-label="Cách dùng thư viện dùng chung"
+        className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3"
+      >
+        {[
+          {
+            step: '1',
+            title: 'Chọn nhóm danh mục',
+            body: 'Năm tab: thuốc, nhóm thu phí lớn, vật tư, hạng mục thu phí và tần suất y lệnh của thư viện chung.',
+          },
+          {
+            step: '2',
+            title: 'Chọn mục cần đồng bộ',
+            body: 'Đánh dấu các mục trong lưới rồi dùng nút đồng bộ để đưa về tổ chức của phiên đăng nhập.',
+          },
+          {
+            step: '3',
+            title: 'Mục đã đồng bộ',
+            body: 'Mục đã có ở tổ chức sẽ bị hệ thống gốc từ chối đồng bộ lại; kiểm tra danh mục của cơ sở trước khi chọn.',
+          },
+        ].map((card) => (
+          <article
+            key={card.step}
+            className="group relative min-w-0 overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-b from-white to-teal-50/70 p-4 shadow-sm transition duration-200 hover:border-teal-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5"
+          >
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-teal-700 via-teal-500 to-amber-400" />
+            <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-600 to-teal-900 text-base font-extrabold text-white shadow-md shadow-teal-900/20 ring-1 ring-teal-200">
+              {card.step}
+            </p>
+            <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">{card.title}</h2>
+            <p className="mt-1 text-sm leading-relaxed text-slate-600">{card.body}</p>
+          </article>
+        ))}
+      </section>
+      <div role="tablist" aria-label="Thư viện dùng chung" className="flex flex-wrap gap-2 rounded-2xl border border-teal-100 bg-gradient-to-br from-teal-50/80 via-white to-cyan-50/50 p-2 shadow-sm" onKeyDown={(e) => {
           if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
           const tabs = Array.from(
             e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
@@ -423,10 +471,11 @@ export function CommonLibraryTabs({ medicineConfig }: { medicineConfig: BaseCrud
             onClick={() => setActive(t.key)}
             className={
               active === t.key
-                ? 'min-h-[44px] rounded-t-md bg-teal-700 px-3 py-2 text-sm font-medium text-white'
-                : 'min-h-[44px] rounded-t-md border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50'
+                ? 'inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-teal-700 to-teal-900 px-3 py-2 text-sm font-semibold text-white shadow-md shadow-teal-900/20 transition sm:flex-none'
+                : 'inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-white/80 px-3 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-200 transition hover:bg-teal-50 hover:text-teal-950 sm:flex-none'
             }
           >
+            <PremiumIcon name={TAB_ICONS[t.key]} className="h-[18px] w-[18px] shrink-0" />
             {t.label}
           </button>
         ))}
