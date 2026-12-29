@@ -1,4 +1,19 @@
 /**
+ * Có ký tự điều khiển/khoảng trắng hay không — đúng tập cũ
+ * U+0000..U+0020 và U+007F (dot-3415). Kiểm tra theo mã ký tự
+ * thay cho biểu thức chính quy chứa ký tự điều khiển, vốn bị
+ * luật lint `no-control-regex` chặn khi dựng bản; ngữ nghĩa
+ * fail-closed giữ nguyên từng mã, không nới cũng không siết thêm.
+ */
+function hasControlOrSpace(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x20 || code === 0x7f) return true;
+  }
+  return false;
+}
+
+/**
  * Đích chuyển hướng sau đăng nhập/nhận phiên — chỉ path tương đối
  * cùng origin (dot-3395, vòng 9 slice 2/6, họ F1 L1).
  *
@@ -19,7 +34,7 @@
  */
 export function resolveSafeNextPath(next: string | null | undefined): string {
   if (!next) return '/';
-  if (/[\u0000-\u0020\u007f]/.test(next)) return '/';
+  if (hasControlOrSpace(next)) return '/';
   if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) {
     return '/';
   }
