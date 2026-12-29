@@ -251,7 +251,7 @@ function RelationSection({
       </p>
 
       {state.kind === 'loading' ? (
-        <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white p-4 text-sm font-medium text-teal-950 shadow-sm">Đang tải {spec.title.toLowerCase()}…</p>
+        <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-[#0A5C8C] bg-gradient-to-b from-[#F4F9FC] to-white p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải {spec.title.toLowerCase()}…</p>
       ) : null}
 
       {state.kind === 'error' ? (
@@ -331,7 +331,7 @@ function RelationSection({
           disabled={saving}
           aria-describedby={saveError ? `user-relation-${kind}-save-error` : undefined}
           onClick={() => void onSave()}
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:bg-slate-400"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#0A4D73] px-4 py-2 text-sm font-medium text-white hover:bg-[#073B5C] disabled:bg-slate-400"
         >
           {saving ? 'Đang lưu…' : `Lưu ${spec.title.toLowerCase()}`}
         </button>
@@ -464,7 +464,7 @@ export function UserRelationsClient() {
           </select>
         </div>
         {listLoading && !listError ? (
-          <span role="status" className="his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white p-4 text-sm font-medium text-teal-950 shadow-sm">Đang tải danh sách người dùng…</span>
+          <span role="status" className="his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-[#0A5C8C] bg-gradient-to-b from-[#F4F9FC] to-white p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải danh sách người dùng…</span>
         ) : null}
       </div>
 

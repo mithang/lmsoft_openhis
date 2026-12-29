@@ -16,12 +16,12 @@
 .tc5-hero {
   isolation: isolate;
   background:
-    radial-gradient(720px 340px at 92% -20%, rgb(45 212 191 / 0.35), transparent 62%),
-    radial-gradient(560px 320px at -10% 118%, rgb(245 158 11 / 0.22), transparent 60%),
-    linear-gradient(128deg, #082f3a 0%, #0b4453 42%, #0f766e 78%, #115e59 100%);
+    radial-gradient(720px 340px at 92% -20%, rgb(95 168 207 / 0.35), transparent 62%),
+    radial-gradient(560px 320px at -10% 118%, rgb(18 131 195 / 0.22), transparent 60%),
+    linear-gradient(128deg, #04263B 0%, #073B5C 42%, #0A4D73 78%, #073B5C 100%);
   box-shadow:
-    0 28px 56px -24px rgb(8 47 58 / 0.55),
-    0 6px 18px -8px rgb(8 47 58 / 0.4),
+    0 28px 56px -24px rgb(4 38 59 / 0.55),
+    0 6px 18px -8px rgb(4 38 59 / 0.4),
     inset 0 1px 0 rgb(255 255 255 / 0.18);
 }
 .tc5-hero::after {
@@ -42,8 +42,8 @@
   position: relative;
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.45),
-    inset 0 -10px 18px rgb(2 26 25 / 0.35),
-    0 16px 30px -14px rgb(2 26 25 / 0.8);
+    inset 0 -10px 18px rgb(4 38 59 / 0.35),
+    0 16px 30px -14px rgb(4 38 59 / 0.8);
 }
 .tc5-hero-icon::after {
   content: "";
@@ -54,13 +54,13 @@
   pointer-events: none;
 }
 .tc5-hero-chip {
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 8px 18px -10px rgb(2 26 25 / 0.7);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 8px 18px -10px rgb(4 38 59 / 0.7);
   backdrop-filter: blur(6px);
   transition: transform 160ms ease, background-color 160ms ease;
 }
 .tc5-hero-chip:hover {
   transform: translateY(-1px);
-  background-color: rgb(4 47 46 / 0.5);
+  background-color: rgb(4 38 59 / 0.5);
 }
 
 /* ---------- Thẻ chỉ số KPI: vạch trên gradient, số lớn ---------- */
@@ -72,7 +72,7 @@
   position: absolute;
   inset: 0 0 auto 0;
   height: 4px;
-  background: linear-gradient(90deg, #0f766e, #2dd4bf 55%, #f59e0b);
+  background: linear-gradient(90deg, #0A4D73, #5FA8CF 55%, #1283C3);
 }
 .tc5-kpi::after {
   content: "";
@@ -82,7 +82,7 @@
   width: 110px;
   height: 110px;
   border-radius: 9999px;
-  background: radial-gradient(circle, rgb(45 212 191 / 0.16), transparent 68%);
+  background: radial-gradient(circle, rgb(95 168 207 / 0.16), transparent 68%);
   pointer-events: none;
 }
 
@@ -115,7 +115,7 @@
   background: linear-gradient(145deg, #dc2626, #7f1d1d);
 }
 .tc5-state-loading .tc5-state-icon {
-  background: linear-gradient(145deg, #0d9488, #134e4a);
+  background: linear-gradient(145deg, #0A5C8C, #062F49);
 }
 .tc5-state-loading .tc5-state-icon svg {
   animation: tc5-spin 1.1s linear infinite;
@@ -134,7 +134,7 @@
 .tc5-scope dl.his-detail-card {
   position: relative;
   overflow: hidden;
-  border-color: rgb(153 246 228 / 0.65);
+  border-color: rgb(199 223 238 / 0.65);
   box-shadow: 0 22px 48px -26px rgb(10 31 51 / 0.42), 0 3px 10px rgb(10 31 51 / 0.06);
 }
 .tc5-scope section.his-form-card::before,
@@ -144,7 +144,7 @@
   position: absolute;
   inset: 0 0 auto 0;
   height: 5px;
-  background: linear-gradient(90deg, #0f766e, #14b8a6 48%, #f59e0b);
+  background: linear-gradient(90deg, #073B5C, #0A5C8C 48%, #1283C3);
   pointer-events: none;
 }
 .tc5-scope h2 {
@@ -153,10 +153,10 @@
 /* Toolbar kính: tìm kiếm/lọc + thanh công cụ CRUD dùng chung trong phạm vi. */
 .tc5-scope form[role="search"],
 .tc5-scope .bh-toolbar {
-  border: 1px solid rgb(153 246 228 / 0.8);
+  border: 1px solid rgb(199 223 238 / 0.8);
   border-radius: 20px;
   background:
-    linear-gradient(150deg, rgb(255 255 255 / 0.92), rgb(240 253 250 / 0.78)),
+    linear-gradient(150deg, rgb(255 255 255 / 0.92), rgb(244 249 252 / 0.78)),
     rgb(255 255 255 / 0.85);
   box-shadow: 0 18px 40px -24px rgb(10 31 51 / 0.45), inset 0 1px 0 #ffffff;
   backdrop-filter: blur(8px);
@@ -169,24 +169,24 @@
 .tc5-scope input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
 .tc5-scope select,
 .tc5-scope textarea {
-  background-image: linear-gradient(180deg, #ffffff, #f7fcfb);
-  border-color: #b7d8d2;
+  background-image: linear-gradient(180deg, #ffffff, #F4F9FC);
+  border-color: #9CC6DE;
 }
 .tc5-scope input:not([type="checkbox"]):not([type="radio"]):focus,
 .tc5-scope select:focus,
 .tc5-scope textarea:focus {
-  border-color: #0f766e;
-  box-shadow: 0 0 0 4px rgb(20 184 166 / 0.22);
+  border-color: #0A4D73;
+  box-shadow: 0 0 0 4px rgb(18 131 195 / 0.22);
 }
 /* Form tile: fieldset + nhãn checkbox/radio thành ô chọn rõ trạng thái. */
 .tc5-scope fieldset {
-  border-color: rgb(153 246 228 / 0.75);
-  background: linear-gradient(180deg, #ffffff, #f4faf9);
+  border-color: rgb(199 223 238 / 0.75);
+  background: linear-gradient(180deg, #ffffff, #F4F9FC);
   box-shadow: inset 0 1px 0 #ffffff, 0 14px 34px -24px rgb(10 31 51 / 0.4);
 }
 .tc5-scope fieldset legend {
   border-radius: 9999px;
-  background: linear-gradient(90deg, #123a52, #0f766e);
+  background: linear-gradient(90deg, #073B5C, #0A4D73);
   color: #ffffff;
   padding: 0.3rem 0.9rem;
   box-shadow: 0 8px 18px -10px rgb(10 31 51 / 0.6);
@@ -198,81 +198,81 @@
 }
 .tc5-scope fieldset label:has(> input[type="checkbox"]:checked),
 .tc5-scope fieldset label:has(> input[type="radio"]:checked) {
-  background: linear-gradient(120deg, #ecfdf5, #f0fdfa);
-  box-shadow: inset 0 0 0 1px #5eead4, inset 4px 0 0 #0f766e;
+  background: linear-gradient(120deg, #E3F0F7, #F4F9FC);
+  box-shadow: inset 0 0 0 1px #9CC6DE, inset 4px 0 0 #0A4D73;
   font-weight: 600;
-  color: #042f2e;
+  color: #04263B;
 }
-/* Bảng: đầu dính gradient sâu + vạch hổ phách, zebra đậm, dòng chọn rõ. */
+/* Bảng: đầu dính gradient sâu + vạch xanh biển sáng, zebra đậm, dòng chọn rõ. */
 .tc5-scope .overflow-x-auto:has(> table),
 .tc5-scope .overflow-auto:has(> table),
 .tc5-scope .bh-table-wrap {
-  border-color: rgb(153 246 228 / 0.7);
+  border-color: rgb(199 223 238 / 0.7);
   border-radius: 20px;
   box-shadow: 0 22px 48px -26px rgb(10 31 51 / 0.45);
   scrollbar-width: thin;
-  scrollbar-color: #5eead4 #ecfdf5;
+  scrollbar-color: #9CC6DE #F4F9FC;
 }
 .tc5-scope thead th {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: linear-gradient(180deg, #0d2f45, #0f766e);
+  background: linear-gradient(180deg, #062F49, #0A4D73);
   color: #ffffff;
-  border-bottom: 3px solid #f59e0b;
+  border-bottom: 3px solid #1283C3;
   box-shadow: 0 8px 16px -10px rgb(10 31 51 / 0.65);
 }
 .tc5-scope tbody tr:nth-child(even) {
-  background-color: #e9f5f2;
+  background-color: #E3F0F7;
 }
 .tc5-scope tbody tr:hover,
 .tc5-scope tbody tr:focus-within {
-  background-color: #ccfbf1;
+  background-color: #E3F0F7;
 }
 .tc5-scope tbody tr:hover > td:first-child,
 .tc5-scope tbody tr:focus-within > td:first-child {
-  box-shadow: inset 4px 0 0 #0f766e;
+  box-shadow: inset 4px 0 0 #0A4D73;
 }
 .tc5-scope tbody tr:has(> td input[type="checkbox"]:checked) {
-  background-color: #fef3c7;
+  background-color: #F4F9FC;
 }
 .tc5-scope tbody tr:has(> td input[type="checkbox"]:checked) > td:first-child {
-  box-shadow: inset 4px 0 0 #f59e0b;
+  box-shadow: inset 4px 0 0 #1283C3;
 }
 .tc5-scope tbody td {
-  border-bottom: 1px solid rgb(203 225 220 / 0.65);
+  border-bottom: 1px solid rgb(199 223 238 / 0.65);
 }
 /* Cây cấp: đường dẫn cấp + dòng hover, vùng cuộn cây thành thẻ kính. */
 .tc5-scope [role="region"][aria-label*="Cây"],
 .tc5-tree {
-  border: 1px solid rgb(153 246 228 / 0.75);
+  border: 1px solid rgb(199 223 238 / 0.75);
   border-radius: 20px;
-  background: linear-gradient(180deg, #ffffff, #f4faf9);
+  background: linear-gradient(180deg, #ffffff, #F4F9FC);
   box-shadow: inset 0 1px 0 #ffffff, 0 18px 42px -26px rgb(10 31 51 / 0.45);
   scrollbar-width: thin;
-  scrollbar-color: #5eead4 #ecfdf5;
+  scrollbar-color: #9CC6DE #F4F9FC;
 }
 .tc5-tree li {
   position: relative;
 }
 .tc5-tree li > ul {
-  border-left: 2px dashed rgb(20 184 166 / 0.4);
+  border-left: 2px dashed rgb(18 131 195 / 0.4);
   margin-left: 0.65rem;
   padding-left: 0.9rem;
 }
 .tc5-scope [data-permission-row] {
-  border-bottom: 1px solid rgb(226 240 237 / 0.8);
+  border-bottom: 1px solid rgb(227 240 247 / 0.8);
   border-radius: 12px;
 }
 .tc5-scope [data-permission-row]:hover {
-  box-shadow: inset 0 0 0 1px rgb(94 234 212 / 0.65);
+  box-shadow: inset 0 0 0 1px rgb(156 198 222 / 0.65);
 }
 /* Chi tiết premium: tile từng trường, nhãn hoa nhỏ, giá trị đậm. */
 .tc5-detail .his-detail-item,
 .tc5-scope dl .his-detail-item {
-  border: 1px solid rgb(204 251 241 / 0.9);
+  border: 1px solid rgb(227 240 247 / 0.9);
   border-radius: 16px;
-  background: linear-gradient(155deg, #ffffff, #f0fdfa);
+  background: linear-gradient(155deg, #ffffff, #F4F9FC);
   box-shadow: inset 0 1px 0 #ffffff, 0 10px 24px -18px rgb(10 31 51 / 0.45);
   padding: 0.85rem 1rem;
 }
@@ -282,20 +282,20 @@
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #0f766e;
+  color: #0A4D73;
 }
 /* Hộp thoại trong phạm vi: bo lớn, bóng sâu, đầu mục gradient nhẹ. */
 .tc5-scope [role="dialog"][aria-modal="true"] {
   border-radius: 24px;
-  border-color: rgb(153 246 228 / 0.8);
-  box-shadow: 0 36px 80px -32px rgb(8 47 58 / 0.65);
+  border-color: rgb(199 223 238 / 0.8);
+  box-shadow: 0 36px 80px -32px rgb(4 38 59 / 0.65);
   overflow: hidden;
 }
 /* Phân trang dạng thẻ kính trong phạm vi. */
 .tc5-scope nav[aria-label^="Phân trang"] {
-  border: 1px solid rgb(153 246 228 / 0.75);
+  border: 1px solid rgb(199 223 238 / 0.75);
   border-radius: 18px;
-  background: linear-gradient(180deg, #ffffff, #f0fdfa);
+  background: linear-gradient(180deg, #ffffff, #F4F9FC);
   box-shadow: 0 14px 34px -24px rgb(10 31 51 / 0.45);
   padding: 0.6rem 0.8rem;
 }
@@ -341,18 +341,18 @@
   }
   table.tc5-table tbody tr {
     margin-bottom: 0.8rem;
-    border: 1px solid rgb(153 246 228 / 0.85);
-    border-left: 5px solid #0f766e;
+    border: 1px solid rgb(199 223 238 / 0.85);
+    border-left: 5px solid #0A4D73;
     border-radius: 18px;
-    background: linear-gradient(160deg, #ffffff, #f4faf9);
+    background: linear-gradient(160deg, #ffffff, #F4F9FC);
     box-shadow: 0 16px 36px -24px rgb(10 31 51 / 0.5);
     padding: 0.4rem 0.2rem;
   }
   table.tc5-table tbody tr:nth-child(even) {
-    background: linear-gradient(160deg, #f0fdfa, #e9f5f2);
+    background: linear-gradient(160deg, #F4F9FC, #E3F0F7);
   }
   table.tc5-table tbody td {
-    border-bottom: 1px dashed rgb(203 225 220 / 0.8);
+    border-bottom: 1px dashed rgb(199 223 238 / 0.8);
     overflow-wrap: anywhere;
   }
   table.tc5-table tbody td:last-child {
@@ -360,7 +360,7 @@
   }
   table.tc5-table tbody td:first-child {
     font-weight: 700;
-    color: #0b2e3d;
+    color: #062F49;
   }
   .tc5-state {
     border-radius: 16px;

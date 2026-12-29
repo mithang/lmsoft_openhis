@@ -432,11 +432,11 @@ export function ModuleButtonClient({
   };
 
   const inputClass =
-    'min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-xl bg-slate-50/70 shadow-inner focus:border-teal-700 focus:bg-white focus:ring-2 focus:ring-teal-600/40 text-slate-900';
+    'min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-xl bg-slate-50/70 shadow-inner focus:border-[#0A4D73] focus:bg-white focus:ring-2 focus:ring-[#0A5C8C]/40 text-slate-900';
   const btnClass =
     'inline-flex min-h-[44px] items-center justify-center rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-50';
   const btnGhost =
-    'inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 py-2 text-sm rounded-xl bg-white font-medium shadow-sm hover:border-teal-600 hover:text-teal-900 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 text-slate-700 disabled:opacity-50';
+    'inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 py-2 text-sm rounded-xl bg-white font-medium shadow-sm hover:border-[#0A5C8C] hover:text-[#062F49] focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2 text-slate-700 disabled:opacity-50';
 
   return (
     <div id="module-button-panel" tabIndex={-1} aria-busy={busy} className="mt-4 space-y-4">
@@ -596,7 +596,7 @@ export function ModuleButtonClient({
               showPage: false,
             })}
       </p>
-      {buttons.kind === 'loading' && <p role="status" className="his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white p-4 text-sm font-medium text-teal-950 shadow-sm">Đang tải nút chức năng…</p>}
+      {buttons.kind === 'loading' && <p role="status" className="his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-[#0A5C8C] bg-gradient-to-b from-[#F4F9FC] to-white p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải nút chức năng…</p>}
       {buttons.kind === 'error' && (
         <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 rounded-2xl border-l-4 border-l-red-600 shadow-sm text-sm text-red-800">
           {buttons.message}
@@ -606,7 +606,7 @@ export function ModuleButtonClient({
         <div className="overflow-x-auto rounded-md border border-slate-200 rounded-2xl bg-white shadow-md ring-1 ring-slate-200/70" tabIndex={0} role="region" aria-label="Bảng Nút chức năng (cuộn ngang)">
           <table className="tc5-table min-w-full text-left text-sm">
             <caption className="sr-only">Nút chức năng</caption>
-            <thead className="bg-slate-50 text-slate-700 bg-gradient-to-r from-[#123a52] to-teal-800 text-white [&_th]:py-3 [&_th]:text-xs [&_th]:font-bold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-white">
+            <thead className="bg-slate-50 text-slate-700 bg-gradient-to-r from-[#073B5C] to-[#0A5C8C] text-white [&_th]:py-3 [&_th]:text-xs [&_th]:font-bold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-white">
               <tr>
                 {['Tên', 'Kết nối', 'Mã', 'Mở cho cơ sở', 'Giới thiệu', 'Thứ tự', 'Hiệu lực', 'Người tạo', 'Thời gian tạo', 'Sửa cuối', 'Thời gian sửa cuối', 'Thao tác'].map(
                   (h) => (
@@ -619,7 +619,7 @@ export function ModuleButtonClient({
             </thead>
             <tbody>
               {buttons.rows.map((row, rowIdx) => (
-                <tr key={row.id} className="border-t border-slate-100 odd:bg-white even:bg-slate-50/70 hover:bg-teal-50 focus-within:bg-teal-50">
+                <tr key={row.id} className="border-t border-slate-100 odd:bg-white even:bg-slate-50/70 hover:bg-[#F4F9FC] focus-within:bg-[#F4F9FC]">
                   <td className="px-3 py-2">{row.name}</td>
                   <td className="px-3 py-2">{row.urlAddress}</td>
                   <td className="px-3 py-2">{row.code}</td>
@@ -667,7 +667,7 @@ export function ModuleButtonClient({
                 </tr>
               ))}
               {buttons.rows.length === 0 && (
-                <tr className="border-t border-slate-100 odd:bg-white even:bg-slate-50/70 hover:bg-teal-50 focus-within:bg-teal-50">
+                <tr className="border-t border-slate-100 odd:bg-white even:bg-slate-50/70 hover:bg-[#F4F9FC] focus-within:bg-[#F4F9FC]">
                   <td className="px-3 py-3 text-slate-500" colSpan={12}>
                     Menu này chưa có nút chức năng nào.
                   </td>
@@ -861,7 +861,7 @@ export function ModuleButtonClient({
                   showPage: false,
                 })}
           </p>
-          {orgs.kind === 'loading' && <p role="status" className="mt-2 his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white p-4 text-sm font-medium text-teal-950 shadow-sm">Đang tải danh sách cơ sở…</p>}
+          {orgs.kind === 'loading' && <p role="status" className="mt-2 his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-[#0A5C8C] bg-gradient-to-b from-[#F4F9FC] to-white p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải danh sách cơ sở…</p>}
           {orgs.kind === 'error' && (
             <p role="alert" className="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 rounded-2xl border-l-4 border-l-red-600 shadow-sm text-sm text-red-800">
               {orgs.message}{' '}

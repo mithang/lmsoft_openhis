@@ -281,7 +281,7 @@ export function StaffSignaturePreview({
           Chưa có bản ghi nhân viên nên chưa có ảnh chữ ký điện tử.
         </span>
       ) : state.kind === 'loading' ? (
-        <span role="status" className="his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white p-4 text-sm font-medium text-teal-950 shadow-sm">Đang tải ảnh chữ ký…</span>
+        <span role="status" className="his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-[#0A5C8C] bg-gradient-to-b from-[#F4F9FC] to-white p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải ảnh chữ ký…</span>
       ) : state.kind === 'error' ? (
         <>
           <span aria-live="polite" className="text-sm text-red-700">
@@ -393,7 +393,7 @@ export function StaffSignaturePreview({
               data-testid="staff-picture-upload-save"
               disabled={saving || !staffId.trim()}
               onClick={() => void onSave()}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-blue-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#0A4D73] px-3 py-1.5 text-sm font-medium text-white hover:bg-[#073B5C] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? 'Đang lưu…' : 'Lưu ảnh chữ ký'}
             </button>

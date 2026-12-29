@@ -184,7 +184,7 @@ export function OrgsClient() {
                   aria-expanded={selectedIdx === (orgs ?? []).indexOf(r)}
                   aria-controls={selectedIdx === (orgs ?? []).indexOf(r) ? 'org-detail-panel' : undefined}
                   onClick={() => setSelectedIdx((orgs ?? []).indexOf(r))}
-                  className="his-link-premium inline-flex min-h-[48px] items-center justify-center border border-teal-200 bg-teal-50 px-4 text-sm font-semibold text-teal-950 shadow-sm hover:bg-teal-100"
+                  className="his-link-premium inline-flex min-h-[48px] items-center justify-center border border-[#C7DFEE] bg-[#F4F9FC] px-4 text-sm font-semibold text-[#04263B] shadow-sm hover:bg-[#E3F0F7]"
                 >
                   Xem
                 </button>
@@ -224,7 +224,7 @@ export function OrgsClient() {
                     ?? document.getElementById('orgs-search-input'))?.focus(),
                 );
               }}
-              className="his-link-premium inline-flex min-h-[52px] min-w-[44px] touch-manipulation items-center justify-center rounded-2xl border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-800 shadow-sm hover:border-teal-600 hover:bg-teal-50"
+              className="his-link-premium inline-flex min-h-[52px] min-w-[44px] touch-manipulation items-center justify-center rounded-2xl border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-800 shadow-sm hover:border-[#0A5C8C] hover:bg-[#F4F9FC]"
             >
               Đóng chi tiết
             </button>

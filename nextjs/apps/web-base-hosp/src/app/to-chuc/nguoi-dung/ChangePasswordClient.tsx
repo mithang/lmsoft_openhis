@@ -135,7 +135,7 @@ export function ChangePasswordClient({
   }
 
   const inputCls =
-    'his-input min-h-[44px] w-full px-3 py-2 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600 disabled:opacity-60';
+    'his-input min-h-[44px] w-full px-3 py-2 text-base outline-none focus:border-[#0A4D73] focus:ring-2 focus:ring-[#0A5C8C] disabled:opacity-60';
   return (
     <section
       id="change-password-panel"
@@ -217,7 +217,7 @@ export function ChangePasswordClient({
           </p>
         ) : null}
         {notice ? (
-          <p className="text-sm text-teal-800" role="status">
+          <p className="text-sm text-[#073B5C]" role="status">
             {notice}
           </p>
         ) : null}

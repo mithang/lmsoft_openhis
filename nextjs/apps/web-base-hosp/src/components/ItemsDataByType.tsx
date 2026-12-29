@@ -289,10 +289,10 @@ export function ItemsDataByType() {
         });
 
   return (
-    <section id="items-type-panel" tabIndex={-1} aria-busy={loading} aria-labelledby="items-type-heading" className="his-surface mt-6 border-t-4 border-t-teal-600">
+    <section id="items-type-panel" tabIndex={-1} aria-busy={loading} aria-labelledby="items-type-heading" className="his-surface mt-6 border-t-4 border-t-[#0A5C8C]">
       {/* dot-3321 premium đợt 5: đầu mục + chỉ số thật của cây loại. */}
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-        <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-600 to-teal-900 text-white shadow-md shadow-teal-900/20 ring-1 ring-teal-200">
+        <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0A5C8C] to-[#062F49] text-white shadow-md shadow-[#062F49]/20 ring-1 ring-[#C7DFEE]">
           <PremiumIcon name="book" />
         </span>
         <div className="min-w-0 flex-1">
@@ -302,7 +302,7 @@ export function ItemsDataByType() {
           </p>
         </div>
         {!loading && !error ? (
-          <span className="inline-flex min-h-[36px] shrink-0 items-center rounded-full bg-teal-700 px-3 py-1 text-sm font-bold text-white shadow-sm tabular-nums">
+          <span className="inline-flex min-h-[36px] shrink-0 items-center rounded-full bg-[#0A4D73] px-3 py-1 text-sm font-bold text-white shadow-sm tabular-nums">
             {nodes.length} loại
           </span>
         ) : null}
@@ -372,7 +372,7 @@ export function ItemsDataByType() {
             onChange={(e) => setFilter(e.target.value)}
             placeholder="Tìm loại từ điển theo tên/mã"
             aria-label="Tìm loại từ điển theo tên hoặc mã"
-            className="mt-4 min-h-[48px] w-full max-w-md rounded-xl border border-slate-300 bg-white px-4 py-2 text-base text-slate-900 shadow-sm transition focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/30"
+            className="mt-4 min-h-[48px] w-full max-w-md rounded-xl border border-slate-300 bg-white px-4 py-2 text-base text-slate-900 shadow-sm transition focus:border-[#0A5C8C] focus:outline-none focus:ring-2 focus:ring-[#0A5C8C]/30"
           />
           {visible.length === 0 ? (
             <p role="status" className="his-state his-state-empty mt-3 flex items-start gap-3 text-sm text-slate-700">
@@ -422,7 +422,7 @@ export function ItemsDataByType() {
                       : Math.min(items.length - 1, Math.max(0, idx + (e.key === 'ArrowDown' ? 1 : -1)));
                 items[next]?.focus();
               }}
-              className="mt-3 max-h-80 overflow-y-auto rounded-2xl border border-teal-100 bg-gradient-to-b from-white to-teal-50/40 p-2 shadow-inner"
+              className="mt-3 max-h-80 overflow-y-auto rounded-2xl border border-[#E3F0F7] bg-gradient-to-b from-white to-[#F4F9FC]/40 p-2 shadow-inner"
             >
               {visible.map(({ node, depth }) => (
                 <button
@@ -440,8 +440,8 @@ export function ItemsDataByType() {
                   style={{ paddingLeft: `${12 + depth * 20}px` }}
                   className={`flex min-h-[48px] w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition ${
                     node.id === selectedId
-                      ? 'bg-gradient-to-r from-teal-700 to-teal-900 font-semibold text-white shadow-md shadow-teal-900/20'
-                      : 'text-slate-800 hover:bg-teal-50 hover:text-teal-950'
+                      ? 'bg-gradient-to-r from-[#0A4D73] to-[#062F49] font-semibold text-white shadow-md shadow-[#062F49]/20'
+                      : 'text-slate-800 hover:bg-[#F4F9FC] hover:text-[#04263B]'
                   }`}
                 >
                   <span
@@ -449,14 +449,14 @@ export function ItemsDataByType() {
                     className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
                       node.id === selectedId
                         ? 'bg-white/15 text-white ring-1 ring-white/30'
-                        : 'bg-teal-50 text-teal-800 ring-1 ring-teal-100'
+                        : 'bg-[#F4F9FC] text-[#073B5C] ring-1 ring-[#E3F0F7]'
                     }`}
                   >
                     <PremiumIcon name="book" className="h-4 w-4" />
                   </span>
                   <span className="min-w-0 break-words">{node.text}</span>
                   {node.code ? (
-                    <span className={node.id === selectedId ? 'text-teal-100' : 'text-slate-500'}>
+                    <span className={node.id === selectedId ? 'text-[#E3F0F7]' : 'text-slate-500'}>
                       {' '}
                       ({node.code})
                     </span>

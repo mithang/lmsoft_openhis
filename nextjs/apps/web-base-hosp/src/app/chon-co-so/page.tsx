@@ -35,9 +35,9 @@ export default async function ChooseOrgPage() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      {/* dot-3322 premium đợt 5: his-hero-premium navy-teal sâu +
+      {/* dot-3322 premium đợt 5: his-hero-premium xanh biển đậm sâu +
           hoa văn/ECG trang trí, his-panel-premium cho ghi chú.
-          dot-3302 premium mobile + dot-3308 premium: hero gradient đậm đồng bộ đăng nhập/giới thiệu (điểm sáng nhất #115e59, chữ teal-100 6,73:1 đạt AA), huy hiệu + điểm nhấn hổ phách. Chỉ trình bày. */}
+          dot-3340 ocean sweep: hero xanh biển đậm #073B5C chữ sáng đạt AA, huy hiệu + điểm nhấn xanh biển sáng. Chỉ trình bày. */}
       <header className="his-hero-premium pb-14 sm:pb-16">
         <div aria-hidden="true" className="his-hero-pattern" />
         <div aria-hidden="true" className="his-hero-shade" />
@@ -47,7 +47,7 @@ export default async function ChooseOrgPage() {
         <div aria-hidden="true" className="his-hero-rings -right-20 -top-24 h-56 w-56" />
         <div className="relative">
           <p className="his-eyebrow-pill his-chip-glass">
-            <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300" />
+            <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#9CC6DE]" />
             Tổ chức · Base HOSP
           </p>
           <h1 className="his-hero-title mt-4 text-[clamp(1.65rem,6vw,2.4rem)]">
@@ -63,7 +63,7 @@ export default async function ChooseOrgPage() {
           ghi chu chọn/chuyển cơ so nam o OrgsClient theo du liệu that. */}
       <p className="his-panel-premium mt-4 flex flex-wrap items-center gap-x-2 gap-y-2 px-4 py-2 text-sm leading-relaxed text-slate-600">
         Thêm/sửa/xóa cơ sở tại
-        <a href="/to-chuc" className="his-link-premium inline-flex min-h-[48px] min-w-[44px] touch-manipulation items-center rounded-full bg-teal-700 px-4 font-semibold text-white shadow-md shadow-teal-900/20 hover:bg-teal-800 hover:shadow-lg">
+        <a href="/to-chuc" className="his-link-premium inline-flex min-h-[48px] min-w-[44px] touch-manipulation items-center rounded-full bg-[#0A4D73] px-4 font-semibold text-white shadow-md shadow-[#062F49]/20 hover:bg-[#073B5C] hover:shadow-lg">
           Quản lý tổ chức
         </a>
       </p>

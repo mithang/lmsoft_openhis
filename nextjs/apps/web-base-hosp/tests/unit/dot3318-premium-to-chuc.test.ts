@@ -72,9 +72,9 @@ describe('dot-3318 CSS phạm vi riêng nhóm Tổ chức', () => {
     expect(css).toContain('.tc5-scope form[role="search"]');
     expect(css).toContain('backdrop-filter: blur(8px)');
     expect(css).toContain('.tc5-scope tbody tr:nth-child(even)');
-    expect(css).toContain('background-color: #e9f5f2');
+    expect(css).toContain('background-color: #E3F0F7');
     expect(css).toContain('position: sticky');
-    expect(css).toContain('border-bottom: 3px solid #f59e0b');
+    expect(css).toContain('border-bottom: 3px solid #1283C3');
     expect(css).toContain('input[type="checkbox"]:checked');
     expect(css).toContain('.tc5-scope fieldset legend');
     expect(css).toContain('.tc5-tree li > ul');
@@ -86,7 +86,7 @@ describe('dot-3318 CSS phạm vi riêng nhóm Tổ chức', () => {
   it('điện thoại: bảng tự viết thành thẻ dòng, đầu cột ẩn thị giác', () => {
     expect(css).toContain('@media (max-width: 639px)');
     expect(css).toContain('table.tc5-table tbody tr');
-    expect(css).toContain('border-left: 5px solid #0f766e');
+    expect(css).toContain('border-left: 5px solid #0A4D73');
     expect(css).toContain('clip: rect(0 0 0 0)');
     expect(tc('OrganizeLookup.tsx')).toContain('className="tc5-table ');
     expect(tc('vai-tro/RoleClient.tsx')).toContain('className="tc5-table ');

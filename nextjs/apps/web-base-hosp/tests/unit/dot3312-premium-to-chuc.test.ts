@@ -27,7 +27,7 @@ describe('dot-3312 hero + thẻ chỉ số sâu hơn', () => {
   it('hero thêm vệt sáng chéo, vạch nhấn, vòng trang trí, bo góc lớn', () => {
     expect(premium).toContain('rounded-3xl');
     expect(premium).toContain('linear-gradient(115deg');
-    expect(premium).toContain('from-amber-300 via-teal-300 to-cyan-400');
+    expect(premium).toContain('from-[#1283C3] via-[#5FA8CF] to-[#9CC6DE]');
     expect(premium).toContain('backdrop-blur-md');
     expect(premium).toContain('data-testid="to-chuc-hero"');
   });
@@ -77,14 +77,14 @@ describe('dot-3312 bảng/form/chi tiết premium', () => {
     expect(users).toContain('his-table-count');
     expect(users).toContain('his-code-chip');
     expect(staff).toContain('his-code-chip');
-    expect(tc('nut-chuc-nang/ModuleButtonClient.tsx')).toContain('from-[#123a52] to-teal-800');
-    expect(tc('nut-chuc-nang/ModuleButtonClient.tsx')).toContain('even:bg-slate-50/70 hover:bg-teal-50');
+    expect(tc('nut-chuc-nang/ModuleButtonClient.tsx')).toContain('from-[#073B5C] to-[#0A5C8C]');
+    expect(tc('nut-chuc-nang/ModuleButtonClient.tsx')).toContain('even:bg-slate-50/70 hover:bg-[#F4F9FC]');
   });
 
   it('form thẻ nền nhạt, ô nhập focus ring, nút chính gradient', () => {
     expect(role).toContain('his-form-card');
-    expect(role).toContain('focus:ring-2 focus:ring-teal-600/40');
-    expect(role).toContain('bg-gradient-to-br from-teal-700 to-teal-900');
+    expect(role).toContain('focus:ring-2 focus:ring-[#0A5C8C]/40');
+    expect(role).toContain('bg-gradient-to-br from-[#0A4D73] to-[#062F49]');
     expect(role).toContain('rounded-full font-semibold');
   });
 
@@ -101,7 +101,7 @@ describe('dot-3312 bảng/form/chi tiết premium', () => {
 describe('dot-3312 cây menu/phân quyền rõ cấp', () => {
   it('cây quyền badge cấp, dòng đã chọn/một phần phân biệt, checkbox nguyên vẹn', () => {
     expect(permTree).toContain('Cấp {node.depth + 1}');
-    expect(permTree).toContain('border-l-teal-600 bg-teal-50/80');
+    expect(permTree).toContain('border-l-[#0A5C8C] bg-[#F4F9FC]/80');
     expect(permTree).toContain('border-l-amber-500');
     expect(permTree).toContain('data-permission-check=""');
     expect(permTree).toContain('el.indeterminate = isPartial && !isChecked');

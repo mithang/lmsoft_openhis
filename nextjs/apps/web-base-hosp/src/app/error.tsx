@@ -41,13 +41,13 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
       <button
         type="button"
         onClick={reset}
-        className="his-btn-shine mt-6 inline-flex min-h-[44px] w-full touch-manipulation items-center justify-center rounded-xl bg-gradient-to-b from-teal-700 to-teal-800 px-5 py-3 text-[15px] font-semibold text-white shadow-lg shadow-teal-900/20 hover:from-teal-800 hover:to-teal-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 sm:w-auto"
+        className="his-btn-shine mt-6 inline-flex min-h-[44px] w-full touch-manipulation items-center justify-center rounded-xl bg-gradient-to-b from-[#0A4D73] to-[#073B5C] px-5 py-3 text-[15px] font-semibold text-white shadow-lg shadow-[#062F49]/20 hover:from-[#073B5C] hover:to-[#062F49] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2 sm:w-auto"
       >
         Thử lại
       </button>
       <a
         href="/"
-        className="mt-3 inline-flex min-h-[44px] w-full touch-manipulation items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-3 text-[15px] font-semibold text-slate-800 shadow-sm hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 sm:ml-3 sm:w-auto"
+        className="mt-3 inline-flex min-h-[44px] w-full touch-manipulation items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-3 text-[15px] font-semibold text-slate-800 shadow-sm hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#073B5C] sm:ml-3 sm:w-auto"
       >
         Về trang tổng quan
       </a>

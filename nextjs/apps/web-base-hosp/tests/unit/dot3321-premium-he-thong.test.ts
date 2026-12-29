@@ -37,8 +37,8 @@ describe('dot-3321 thông báo', () => {
     expect(src).toContain('value: !loading && !error && res ? res.inboxCount : \'—\'');
     expect(src).toContain('title="Nhóm thông báo"');
     expect(src).toContain('title="Hộp tin"');
-    expect(src).toContain('bg-gradient-to-r from-teal-900 via-teal-800 to-teal-900 text-white');
-    expect(src).toContain('even:bg-teal-50/40 hover:bg-teal-50');
+    expect(src).toContain('bg-gradient-to-r from-[#062F49] via-[#073B5C] to-[#062F49] text-white');
+    expect(src).toContain('even:bg-[#F4F9FC]/40 hover:bg-[#F4F9FC]');
     expect(src).toContain('<PremiumStateIcon variant="loading" />');
     expect(src).toContain('<PremiumStateIcon variant="error" />');
     expect(src).toContain('<PremiumStateIcon variant="empty" />');
@@ -83,7 +83,7 @@ describe('dot-3321 từ điển và thư viện chung', () => {
     expect(src).toContain('res.typeCount');
     expect(src).toContain('res.itemCount');
     expect(src).toContain('{row.itemCount} mục');
-    expect(src).toContain('bg-gradient-to-r from-teal-900 via-teal-800 to-teal-900 text-white');
+    expect(src).toContain('bg-gradient-to-r from-[#062F49] via-[#073B5C] to-[#062F49] text-white');
     for (const id of [
       'tu-dien-keyword',
       'tu-dien-search',
@@ -102,7 +102,7 @@ describe('dot-3321 từ điển và thư viện chung', () => {
     const src = read('src/components/ItemsDataByType.tsx');
     expect(src).toContain('ariaLabel="Chỉ số cây loại từ điển"');
     expect(src).toContain('value: !loading && !error ? nodes.length : \'—\'');
-    expect(src).toContain('bg-gradient-to-r from-teal-700 to-teal-900');
+    expect(src).toContain('bg-gradient-to-r from-[#0A4D73] to-[#062F49]');
     expect(src).toContain('id="items-type-panel"');
     expect(src).toContain('role="tree"');
     expect(src).toContain('role="treeitem"');

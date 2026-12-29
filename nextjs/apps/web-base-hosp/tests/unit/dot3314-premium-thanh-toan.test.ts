@@ -73,7 +73,7 @@ describe('dot-3314 panel client premium sâu', () => {
     expect(gzyb).toContain("c.name.includes('FLAG')");
     expect(gzyb).toContain('text-right font-semibold tabular-nums');
     expect(gzyb).toContain('animate-spin');
-    expect(gzyb).toContain('border-dashed border-indigo-200');
+    expect(gzyb).toContain('border-dashed border-[#C7DFEE]');
     expect(gzyb).toContain('role="alert"');
     for (const keep of [
       'id="gzyb-catalogue"',
@@ -90,11 +90,11 @@ describe('dot-3314 panel client premium sâu', () => {
 
   it('khu bệnh: badge mã/chức danh, dòng chọn nổi bật, pill đếm', () => {
     expect(wardHead).toContain('selectedGh === r.gh');
-    expect(wardHead).toContain('shadow-[inset_4px_0_0_#0f766e]');
+    expect(wardHead).toContain('shadow-[inset_4px_0_0_#0A4D73]');
     expect(wardHead).toContain('data-testid="ward-head-count"');
     expect(wardHead).toContain('data-testid="ward-head-filtered-count"');
     expect(wardHead).toContain('aria-pressed={selectedGh === r.gh}');
-    expect(wardHead).toContain('border-dashed border-teal-200');
+    expect(wardHead).toContain('border-dashed border-[#C7DFEE]');
   });
 
   it('BH nông nghiệp: badge ngoại/nội trú, thứ tự căn phải, dòng chọn', () => {
@@ -110,7 +110,7 @@ describe('dot-3314 panel client premium sâu', () => {
   it('ba panel giữ form premium và chạm ≥44px', () => {
     for (const src of [gzyb, wardHead, agri]) {
       expect(src).toContain('rounded-2xl border border-slate-300');
-      expect(src).toContain('focus:ring-4 focus:ring-teal-600/15');
+      expect(src).toContain('focus:ring-4 focus:ring-[#0A5C8C]/15');
       expect(src).toContain('min-h-[48px]');
       expect(src).toContain('hover:-translate-y-1');
       expect(src).toContain('tabular-nums');

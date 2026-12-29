@@ -28,12 +28,12 @@ export const dynamic = 'force-dynamic';
  * chặng liên kết thật tới màn đã có (không nút giả, không số bịa),
  * lưới một cột trên điện thoại, hai/ba cột trên máy tính, liên kết chạm
  * tối thiểu 44px. Không đụng Shell.tsx, không đổi nghiệp vụ/API/route.
- * dot-3322 (PREMIUM đợt 5): his-hero-premium navy-teal sâu +
+ * dot-3322 (PREMIUM đợt 5): his-hero-premium xanh biển đậm sâu +
  * hoa văn/ECG, thẻ chặng his-stage-card, phạm vi his-panel-premium,
  * lưu ý his-note-premium; chỉ trình bày.
  * dot-3308 (PREMIUM giới thiệu): hero gradient đậm đồng bộ đăng
- * nhập (điểm sáng nhất #115e59 — trắng 7,58:1, teal-100 6,73:1,
- * teal-50 7,27:1, đạt AA), huy hiệu + điểm nhấn hổ phách, thẻ
+ * nhập xanh biển đậm #073B5C chữ sáng đạt AA (dot-3340 ocean
+ * sweep), huy hiệu + điểm nhấn xanh biển sáng, thẻ
  * chặng nâng nhẹ khi rê chuột, liên kết dạng chip có mũi tên,
  * phạm vi quản trị dạng lưới thẻ, lưu ý dữ liệu viền hổ phách.
  * Chỉ trình bày, giữ nguyên nội dung/liên kết thật.
@@ -114,7 +114,7 @@ export default async function AboutPage() {
         <div aria-hidden="true" className="his-hero-rings -right-20 -top-24 h-56 w-56" />
         <div className="relative">
           <p className="his-eyebrow-pill his-chip-glass">
-            <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300" />
+            <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#9CC6DE]" />
             Nền tảng quản trị · Base HOSP
           </p>
         <h1 className="his-hero-title mt-4 text-[clamp(1.65rem,5vw,2.4rem)]">
@@ -143,9 +143,9 @@ export default async function AboutPage() {
           {DEMO_STAGES.map((stage) => (
             <li
               key={stage.step}
-              className="his-stage-card flex min-w-0 flex-col overflow-hidden border border-slate-200 bg-gradient-to-b from-white to-teal-50/60 p-4 ring-1 ring-slate-900/5 hover:border-teal-300 sm:p-5 before:absolute before:inset-x-0 before:top-0 before:h-1.5 before:bg-gradient-to-r before:from-teal-700 before:via-teal-500 before:to-amber-400"
+              className="his-stage-card flex min-w-0 flex-col overflow-hidden border border-slate-200 bg-gradient-to-b from-white to-[#F4F9FC]/60 p-4 ring-1 ring-slate-900/5 hover:border-[#9CC6DE] sm:p-5 before:absolute before:inset-x-0 before:top-0 before:h-1.5 before:bg-gradient-to-r before:from-[#0A4D73] before:via-[#1283C3] before:to-[#5FA8CF]"
             >
-              <p className="inline-flex w-fit items-center gap-1.5 rounded-full bg-teal-700 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-white shadow-sm">
+              <p className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[#0A4D73] px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-white shadow-sm">
                 {stage.step}
               </p>
               <h3 className="mt-1 text-base font-semibold leading-snug text-slate-900">
@@ -160,10 +160,10 @@ export default async function AboutPage() {
                     <Link
                       prefetch={false}
                       href={link.href}
-                      className="his-link-premium flex min-h-[48px] items-center justify-between gap-2 break-words bg-teal-50/80 px-3 text-sm font-semibold text-teal-950 ring-1 ring-inset ring-teal-100 hover:bg-teal-100 hover:ring-teal-300"
+                      className="his-link-premium flex min-h-[48px] items-center justify-between gap-2 break-words bg-[#F4F9FC]/80 px-3 text-sm font-semibold text-[#04263B] ring-1 ring-inset ring-[#E3F0F7] hover:bg-[#E3F0F7] hover:ring-[#9CC6DE]"
                     >
                       <span className="min-w-0">{link.label}</span>
-                      <span aria-hidden="true" className="shrink-0 text-teal-700">→</span>
+                      <span aria-hidden="true" className="shrink-0 text-[#0A4D73]">→</span>
                     </Link>
                   </li>
                 ))}
