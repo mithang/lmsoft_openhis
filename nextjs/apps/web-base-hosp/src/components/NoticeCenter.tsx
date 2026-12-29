@@ -63,10 +63,10 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
       if (seq !== seqRef.current) return;
       // dot-2473: validator fail-closed thay cast trần.
       const state = r.ok ? noticeCenterState(json) : null;
-      // dot-2821: echo danh tính lệch tai khoản dang hiển thi
-      // (doi tai khoản o tab khác/thiếu echo) — không hiện hop
+      // dot-2821: echo danh tính lệch tài khoản đang hiển thị
+      // (đổi tài khoản o tab khác/thiếu echo) — không hiện hop
       // tin phiên moi dưới header cu; reload de server render
-      // lai dung tai khoản, guard chong vong lặp trong helper.
+      // lai dung tài khoản, guard chong vong lặp trong helper.
       if (state && noticeIdentityMismatch(expectedUserCode, state.user)) {
         if (reloadForNoticeIdentityMismatch()) return;
         setError('Phiên đăng nhập đã thay đổi, vui lòng tải lại trang');
@@ -94,7 +94,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
   }, [load]);
 
   // dot-2821: bfcache khôi phuc trang (back/forward) sau khi
-  // dang xuat/dang nhập tai khoản khác — xóa hop tin phiên cu
+  // đăng xuất/đăng nhập tài khoản khác — xóa hop tin phiên cu
   // va tai lai theo phiên hiện tai nhu menu dot-2809.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
@@ -195,8 +195,8 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
           {inbox.length === 0 ? (
             <p className="mt-2 text-sm text-slate-600" data-testid="thong-bao-inbox-empty">
               {/* dot-2798: rỗng co the do pham vi người nhan/
-                  nhóm chua chung minh thanh viên (dot-2791),
-                  không chi do AppId — noi trung tính. */}
+                  nhóm chưa chung minh thanh viên (dot-2791),
+                  không chi do AppId — nói trung tính. */}
               Hộp tin đang trống — chưa có thông báo nào hiển thị cho tài khoản này
               {res?.groupAppIds?.length
                 ? ` (các nhóm hiện thuộc ứng dụng ${res.groupAppIds.join(', ')})`

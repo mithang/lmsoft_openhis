@@ -30,8 +30,8 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
   // render kịp khi double-click nên nút disabled chưa chặn được
   // POST thứ hai (thông báo đẩy trùng tới người nhận).
   const busyRef = useRef(false);
-  // dot-2821: generation hủy kết qua gửi dang bay khi bfcache
-  // khôi phuc trang (phiên co the da doi tai khoản).
+  // dot-2821: generation hủy kết qua gửi đang bay khi bfcache
+  // khôi phuc trang (phiên co the da đổi tài khoản).
   const submitGenRef = useRef(0);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   // dot-2623 (review108 X-21): nút gửi không khóa vì ô trống nữa
@@ -69,8 +69,8 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
     }
   }, [busy]);
 
-  // dot-2821: bfcache khôi phuc trang sau khi doi tai khoản —
-  // xóa ban nháp/kết qua cua phiên cu, không gửi nham noi dung
+  // dot-2821: bfcache khôi phuc trang sau khi đổi tài khoản —
+  // xóa ban nháp/kết qua của phiên cu, không gửi nham nội dung
   // người trước soan dưới danh tính phiên moi.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
@@ -123,7 +123,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
     setResult(null);
     // dot-2816: timeout nhu negotiate dot-2686 — BFF/upstream
     // treo từng giữ busy vo hạn, nút gửi khoa mai. Qua trần thi
-    // chua ro kết qua (server co the da đẩy), bao kiểm tra
+    // chưa ro kết qua (server co the da đẩy), bao kiểm tra
     // trước khi gửi lai de không trung thông bao.
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), NOTICE_CLIENT_TIMEOUT_MS);
@@ -152,10 +152,10 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
       if (gen !== submitGenRef.current) return;
       const recipientCount = r.ok ? parseNoticeSendAck(json) : null;
       const successText = r.ok ? noticeSendSuccessText(json) : null;
-      // dot-2821: ack echo sender lệch tai khoản dang hiển thi
-      // (doi tai khoản o tab khác lúc dang gửi) — không bao
-      // thanh công gán cho tai khoản cu; tin co the da đẩy nên
-      // noi trung thực + reload de render dung tai khoản.
+      // dot-2821: ack echo sender lệch tài khoản đang hiển thị
+      // (đổi tài khoản o tab khác lúc đang gửi) — không bao
+      // thanh công gán cho tài khoản cu; tin co the da đẩy nên
+      // nói trung thực + reload de render dung tài khoản.
       if (
         recipientCount !== null &&
         noticeIdentityMismatch(expectedUserCode, noticeSendAckSender(json))
@@ -212,7 +212,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
           Người nhận (mã)
           <input
             id="notice-recipients"
-            // dot-2826: khoa ban nháp khi dang gửi — sửa giữa
+            // dot-2826: khoa ban nháp khi đang gửi — sửa giữa
             // chung rồi thanh công xóa message moi soan.
             disabled={busy}
             required

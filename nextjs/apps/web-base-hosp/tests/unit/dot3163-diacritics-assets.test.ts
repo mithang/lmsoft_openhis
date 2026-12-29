@@ -261,7 +261,7 @@ describe('dot3163 diacritics lớp mới hien/phien/thieu/chuan/chon/dieu/chuyen
   it('301 lượt sửa comment còn nguyên, ngữ cảnh hien đúng nghĩa, route giữ nguyên', () => {
     const { corpus, commentCorpus } = scanSrc();
     // Ngữ cảnh mơ hồ đối chiếu tay: hiển thị, còn lại hiện.
-    expect(commentCorpus).toContain('dang hiển thi');
+    expect(commentCorpus).toContain('đang hiển thị');
     expect(commentCorpus).toContain('TEXT HIỂN THI');
     expect(commentCorpus).not.toContain('TEXT Hien');
     expect(commentCorpus).toContain('hiện tai');

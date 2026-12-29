@@ -129,8 +129,8 @@ export function MedicineSearch() {
     const current = allRowsRef.current;
     if (!current) return;
     // dot-1962: lọc client la kết qua moi nhất; hủy load server
-    // dang cho (tìm/chọn '' trước do) kéo về muon ghi de bằng lọc
-    // jx, va tat loading kẹt cua load bi hủy.
+    // đang chờ (tìm/chọn '' trước do) kéo về muon ghi de bằng lọc
+    // jx, va tat loading kẹt của load bi hủy.
     ++seqRef.current;
     loadingRef.current = false;
     setLoading(false);

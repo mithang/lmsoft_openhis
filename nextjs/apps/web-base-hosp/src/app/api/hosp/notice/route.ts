@@ -135,9 +135,9 @@ export async function POST(req: NextRequest) {
       return applySessionCookie(req, resolution, missing);
     }
     // dot-2761: org session la nua khoa hub orgId:usercode
-    // cua FindUser — chuẩn hoa NFC khớp phiên noi dot-2755
+    // của FindUser — chuẩn hoa NFC khớp phiên nối dot-2755
     // (org NFD từng la phantom ack SUCCESS), fail-closed
-    // 403 khi chua ":"/ký tự hỏng (trung khoa cap danh tính
+    // 403 khi chứa ":"/ký tự hỏng (trung khoa cap danh tính
     // khác/gửi nham co so), không fallback co so khác.
     const orgId = canonicalNoticeHubKeyPart(rawOrgId);
     if (!orgId) {
@@ -209,9 +209,9 @@ export async function POST(req: NextRequest) {
     });
     return applySessionCookie(req, resolution, noStoreJson({
       ok: true,
-      // dot-2821: echo người gửi canonical de client doi chiếu
-      // tai khoản dang hiển thi — doi tai khoản o tab khác thi
-      // ack không gán cho tai khoản cu trên trang.
+      // dot-2821: echo người gửi canonical de client đối chiếu
+      // tài khoản đang hiển thị — đổi tài khoản o tab khác thi
+      // ack không gán cho tài khoản cu trên trang.
       data: { recipientCount: parsed.recipients.length, sender },
     }));
   } catch {
