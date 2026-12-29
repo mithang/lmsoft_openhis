@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { OperatorModel } from '@his-next/shared-types';
 
 /**
@@ -18,38 +18,150 @@ import type { OperatorModel } from '@his-next/shared-types';
  *   trong vòng này (như dot-87..95).
  * - Production: phải dùng store bền (Redis) + cookie Secure + HTTPS; in-memory
  *   chỉ đủ cho app mẫu Phase 0 trên 1 instance.
+ *
+ * dot-3384 (vòng 7, theo mẫu web-base-hosp dot-2807/2813/2817): cookie
+ * phiên ký HMAC-SHA256 `id.sig` bằng BFF_SESSION_SECRET khi secret đủ
+ * mạnh (>=32 ký tự sau trim, không phải mặc định dev trong repo).
+ * - Production thiếu secret mạnh: fail-closed rõ ràng — createSession
+ *   throw lỗi cấu hình (không mint phiên trần, không in giá trị secret)
+ *   và getSession từ chối mọi cookie trình kèm (trần lẫn ký). Trước đây
+ *   env.ts sessionSecret() lặng lẽ lùi về mặc định dev ai cũng biết và
+ *   cookie trần không ký; session.ts không dùng helper đó nữa cho ký.
+ * - Đặt secret mạnh là bật signed-only bất kể NODE_ENV (staging đã đặt
+ *   secret mà chạy NODE_ENV khác production vẫn không nhận id trần —
+ *   id trần lộ từ log/cache không trình thẳng được). Cookie trần cũ
+ *   trước migration tự lành qua login/adopt SSO mint cookie ký mới.
+ * - Ngoài production và chưa có secret mạnh (dev/test/demo staged):
+ *   giữ cookie trần như cũ, không vỡ luồng; secret ngắn/mặc định dev
+ *   KHÔNG được dùng để ký (chữ ký trong cookie là oracle brute-force
+ *   offline secret yếu).
+ * - Store nội bộ giữ id trần; mọi entry public normalize giá trị trình
+ *   kèm qua resolvePresentedSessionId. Signed sai/thiếu secret verify
+ *   -> null mọi môi trường, không lùi về tin id trần trong signed.
  */
 import { SESSION_COOKIE } from './cookies';
 export { SESSION_COOKIE };
 const SESSION_TTL_MS = 30 * 60 * 1000;
 
+/** Độ dài tối thiểu của BFF_SESSION_SECRET để ký cookie (mẫu hosp). */
+export const BFF_SESSION_SECRET_MIN_LENGTH = 32;
+/** Mặc định dev trong env.ts — ai cũng biết, tuyệt đối không ký bằng nó. */
+const DEV_SESSION_SECRET = 'dev-only-change-me';
+const SESSION_COOKIE_SIG_DOMAIN = 'ohis-next-session-cookie:base-web:v1';
+const SESSION_ID_RE = /^[A-Za-z0-9._~-]{1,256}$/;
+const SESSION_UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Secret đủ mạnh để ký cookie / bật signed-only (>=32, không dev). */
+function strongSessionSecret(): string | null {
+  const secret = process.env.BFF_SESSION_SECRET?.trim() ?? '';
+  if (!secret || secret === DEV_SESSION_SECRET) return null;
+  return secret.length >= BFF_SESSION_SECRET_MIN_LENGTH ? secret : null;
+}
+
+/**
+ * Lỗi cấu hình secret ở production (null khi hợp lệ hoặc ngoài
+ * production). Thông điệp chỉ nêu tên biến + yêu cầu độ dài, không
+ * bao giờ chứa giá trị secret.
+ */
+export function productionSessionSecretError(): string | null {
+  if (process.env.NODE_ENV !== 'production') return null;
+  if (strongSessionSecret()) return null;
+  return (
+    'Thiếu cấu hình BFF_SESSION_SECRET riêng cho production ' +
+    `(tối thiểu ${BFF_SESSION_SECRET_MIN_LENGTH} ký tự, không dùng mặc định dev)`
+  );
+}
+
+function sessionCookieSignature(id: string): string | null {
+  const secret = strongSessionSecret();
+  if (!secret) return null;
+  return createHmac('sha256', secret)
+    .update(`${SESSION_COOKIE_SIG_DOMAIN}|${id.length}:${id}`)
+    .digest('base64url');
+}
+
+/** Giá trị cookie cho id trần: signed khi có secret mạnh, else trần. */
+export function sessionCookieValue(id: string): string {
+  const sig = sessionCookieSignature(id);
+  return sig ? `${id}.${sig}` : id;
+}
+
+/** Normalize giá trị cookie trình kèm -> id trần nội bộ hoặc null. */
+export function resolvePresentedSessionId(
+  presented: string | undefined | null,
+): string | null {
+  if (!presented || !SESSION_ID_RE.test(presented)) return null;
+  const dot = presented.lastIndexOf('.');
+  if (dot > 0) {
+    const id = presented.slice(0, dot);
+    const sig = presented.slice(dot + 1);
+    if (!SESSION_UUID_RE.test(id) || !sig) return null;
+    const expected = sessionCookieSignature(id);
+    if (!expected) return null;
+    const a = Buffer.from(sig);
+    const b = Buffer.from(expected);
+    return a.length === b.length && timingSafeEqual(a, b) ? id : null;
+  }
+  // Id trần: production hoặc đã đặt secret mạnh -> signed-only.
+  if (process.env.NODE_ENV === 'production' || strongSessionSecret()) {
+    return null;
+  }
+  return presented;
+}
+
+/**
+ * Resolve cho đường hủy phiên: id trần dạng UUID vẫn hủy được kể cả
+ * signed-only/production (logout cookie cũ trước migration). Biết id
+ * trần chỉ hủy được phiên chứ không giả danh được nên ngoại lệ này
+ * không mở đường tin danh tính. Signed sai vẫn null (không lùi về id
+ * trần trong signed để hủy phiên người khác bằng chữ ký giả).
+ */
+function resolveDestroyableSessionId(
+  presented: string | undefined | null,
+): string | null {
+  if (presented && SESSION_UUID_RE.test(presented)) return presented;
+  return resolvePresentedSessionId(presented);
+}
+
 interface SessionRecord { operator: OperatorModel; expiresAt: number; }
 const store = new Map<string, SessionRecord>();
 
 export function createSession(operator: OperatorModel): { id: string; expiresAt: number } {
+  // dot-3384: production thiếu secret mạnh -> throw rõ ràng thay vì
+  // mint phiên trần không ký (fail-closed, mẫu hosp dot-2817).
+  const secretError = productionSessionSecretError();
+  if (secretError) throw new Error(secretError);
   const id = randomUUID();
   const expiresAt = Date.now() + SESSION_TTL_MS;
   store.set(id, { operator, expiresAt });
   return { id, expiresAt };
 }
 
-/** Lấy session + sliding expiry. Trả null nếu không có/hết hạn. */
+/** Lấy session + sliding expiry. Trả null nếu không có/hết hạn/chữ ký sai. */
 export function getSession(id: string | undefined | null): OperatorModel | null {
-  if (!id) return null;
-  const rec = store.get(id);
+  const bareId = resolvePresentedSessionId(id);
+  if (!bareId) return null;
+  const rec = store.get(bareId);
   if (!rec) return null;
-  if (rec.expiresAt < Date.now()) { store.delete(id); return null; }
+  if (rec.expiresAt < Date.now()) { store.delete(bareId); return null; }
   rec.expiresAt = Date.now() + SESSION_TTL_MS;
   return rec.operator;
 }
 
 export function destroySession(id: string | undefined | null): void {
-  if (id) store.delete(id);
+  const bareId = resolveDestroyableSessionId(id);
+  if (bareId) store.delete(bareId);
 }
 
 export function sessionCookieHeader(id: string, expiresAt: number): string {
   const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-  return `${SESSION_COOKIE}=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${Math.floor((expiresAt - Date.now()) / 1000)}${secure}`;
+  // dot-3384: ký giá trị cookie khi có secret mạnh. Production thiếu
+  // secret mạnh không tới được đây qua createSession (đã throw); gọi
+  // trực tiếp vẫn ra cookie trần nhưng getSession ở production từ chối
+  // id trần nên vẫn fail-closed đầu-cuối.
+  const value = sessionCookieValue(id);
+  return `${SESSION_COOKIE}=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${Math.floor((expiresAt - Date.now()) / 1000)}${secure}`;
 }
 
 export function clearSessionCookieHeader(): string {
