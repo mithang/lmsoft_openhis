@@ -366,13 +366,38 @@ export type FailedCodeMessage = z.infer<typeof FailedCodeMessageSchema>;
  * `OrganizeId` chỉ kèm khi endpoint yêu cầu (dan-toc/quoc-tich/tra-tien-mat
  * probe KHÔNG gửi OrganizeId vì action không nhận request).
  */
+// dot-3385 (vòng7 slice4): khóa envelope dự trữ — client không được
+// chèn identitySig/identityNonce/Token/OrganizeId (kể cả biến thể
+// hoa-thường, .NET bind không phân biệt hoa-thường) vào Data gửi
+// upstream, tránh trùng khóa với envelope cấp ngoài hoặc bind vào
+// DTO đích có field cùng tên. KHÔNG ký identitySig cho BaseAPI:
+// backend BaseAPI/Manage không có IdentitySigVerifier (chỉ HOSP.API
+// 5333 verify HMAC v2 miền base.api) nên chữ ký ở đây không được
+// kiểm, chỉ phát tán nonce/sig qua upstream/log và nếu envelope bị
+// chuyển tiếp tới HOSP.API sẽ bị từ chối IDENTITY_SIG_INVALID;
+// việc ký thuộc đường HOSP.API (base-api.ts), không thuộc envelope này.
+const ENVELOPE_RESERVED_KEYS = new Set([
+  'identitysig', 'identitynonce', 'token', 'tokentype',
+  'organizeid', 'appid', 'timestamp',
+]);
+
+function stripEnvelopeKeys<T>(data: T): T {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return data;
+  return Object.fromEntries(
+    Object.entries(data as Record<string, unknown>).filter(
+      ([k]) => !ENVELOPE_RESERVED_KEYS.has(k.toLowerCase()),
+    ),
+  ) as T;
+}
+
 export function catalogEnvelope(organizeId?: string | null, data?: unknown) {
   const body: Record<string, unknown> = {
     AppId: BFF_APP_ID,
     Timestamp: formatDotNetTimestamp(),
   };
-  if (organizeId) body['OrganizeId'] = organizeId;
-  if (data !== undefined) body['Data'] = data;
+  const org = organizeId?.trim();
+  if (org) body['OrganizeId'] = org;
+  if (data !== undefined) body['Data'] = stripEnvelopeKeys(data);
   return body;
 }
 
