@@ -22,12 +22,47 @@ const SSO_LOGIN_URL = resolveSsoLoginUrl(process.env.NEXT_PUBLIC_SSO_URL);
  * mở portal .NET khác vẫn cần đăng nhập lại ở SSO .NET 5208,
  * nhưng ngược lại đã đăng nhập SSO rồi thì mở portal này sẽ tự vào thẳng
  * (nhận phiên SSO qua Redis — dot-95, BFF /api/auth/sso-adopt).
+ *
+ * dot-3293 (PREMIUM REDESIGN slice E, senior tự approve): thẻ đăng
+ * nhập chia hai cột theo mẫu cổng quản trị HIS/EMR cao cấp — cột
+ * thương hiệu gradient teal với dấu hiệu tin cậy đúng sự thật của hệ
+ * thống (xác thực hệ thống gốc, phiên trượt 30 phút, đăng nhập chung
+ * SSO), cột biểu mẫu với ô nhập/nút premium, nút hiện/ẩn mật khẩu
+ * thật (chỉ đổi kiểu ô nhập tại chỗ). Style tự chứa trong file này,
+ * tôn trọng prefers-reduced-motion, khổ hẹp xếp chồng không tràn
+ * ngang, vùng bấm ≥44px, tiếng Việt có dấu đầy đủ. Không đổi logic
+ * xác thực/phiên/đích chuyển trang, không dữ liệu giả.
  */
+
+const LOGIN_CSS = `
+.lg-fade-up{animation:lg-fade-up .5s ease-out both}
+@keyframes lg-fade-up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.lg-brand-grid{background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),
+linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:28px 28px}
+@media (prefers-reduced-motion:reduce){.lg-fade-up{animation:none!important}}
+`;
+
+const TRUST_CUES = [
+  {
+    title: 'Xác thực qua hệ thống gốc thật',
+    detail: 'Cùng tài khoản và cùng hệ xác thực với cổng đăng nhập chung của bệnh viện.',
+  },
+  {
+    title: 'Phiên đăng nhập trượt 30 phút',
+    detail: 'Phiên được gia hạn theo thao tác; hết phiên hệ thống tự quay về trang này.',
+  },
+  {
+    title: 'Đăng nhập chung một lần',
+    detail: 'Đã đăng nhập ở hệ thống chung rồi thì mở cổng này sẽ tự vào thẳng.',
+  },
+] as const;
+
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // dot-2617 (review106 X-21): lỗi validate gắn từng ô như
   // BaseCrudClient dot-2614 — banner + inline + focus ô sai.
@@ -83,95 +118,212 @@ export function LoginForm() {
     }
   }
 
+  const inputClass =
+    'min-h-[52px] w-full min-w-0 rounded-xl border border-slate-300 bg-white py-3 pl-11 pr-3 text-base text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-teal-700 focus:ring-4 focus:ring-teal-600/20';
+
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-8">
-      <div className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-md">
-        {/* dot-3055: biểu tượng chung Viet HIS (dot-3039, cùng
-            favicon/manifest) ở màn đầu tiên của buổi giới thiệu —
-            trước đây chỉ có chữ, không nhận diện thương hiệu.
-            alt rỗng vì tên hệ thống đã có ngay trong tiêu đề. */}
-        <div className="flex items-center gap-3">
-          <img src="/icon.svg" alt="" width={48} height={48} className="h-12 w-12 shrink-0" />
-          <h1 className="min-w-0 text-xl font-bold text-slate-900">Viet HIS — Quản trị bệnh viện (Base HOSP)</h1>
-        </div>
-        <p className="mt-1 text-sm text-slate-600">
-          Đăng nhập để vào quản trị bệnh viện — xác thực qua hệ thống gốc thật.
-          Không dùng mã xác minh: mã xác minh đang tắt ở hệ thống (xem ghi chú dưới).
-        </p>
-        <form noValidate aria-label="Đăng nhập" onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
-          {fieldError ? (
-            <FormErrorSummary
-              errors={[{ fieldId: `login-${fieldError.name}`, message: fieldError.message }]}
-            />
-          ) : error ? (
-            <AppAlert tone="danger" title="Đăng nhập thất bại">
-              {error}
-            </AppAlert>
-          ) : null}
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Tên đăng nhập
-            <input
-              id="login-username"
-              placeholder="Tài khoản đăng nhập"
-              value={username}
-              onChange={(e) => { setUsername(e.target.value); clearFieldError('username'); }}
-              required
-              aria-required="true"
-              aria-invalid={fieldError?.name === 'username' ? true : undefined}
-              aria-describedby={fieldError?.name === 'username' ? 'login-username-error' : undefined}
-              autoComplete="username"
-              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
-            />
-            {fieldError?.name === 'username' ? (
-              <span id="login-username-error" className="text-sm font-normal text-red-800">{fieldError.message}</span>
-            ) : null}
-          </label>
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Mật khẩu
-            <input
-              id="login-password"
-              placeholder="Mật khẩu đăng nhập"
-              type="password"
-              value={password}
-              onChange={(e) => { setPassword(e.target.value); clearFieldError('password'); }}
-              required
-              aria-required="true"
-              aria-invalid={fieldError?.name === 'password' ? true : undefined}
-              aria-describedby={fieldError?.name === 'password' ? 'login-password-error' : undefined}
-              autoComplete="current-password"
-              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
-            />
-            {fieldError?.name === 'password' ? (
-              <span id="login-password-error" className="text-sm font-normal text-red-800">{fieldError.message}</span>
-            ) : null}
-          </label>
-          <AppButton type="submit" loading={loading}>
-            Đăng nhập
-          </AppButton>
-        </form>
-        <p className="mt-4 text-xs text-slate-500">
-          Phiên đăng nhập có hiệu lực 30 phút (trượt theo thao tác), giống hệ thống đăng nhập chung. Hết phiên sẽ tự
-          quay về trang này. Đăng xuất ở đây chỉ hết phiên cổng này — các cổng khác giữ
-          phiên đăng nhập chung riêng của chúng cho tới khi đăng xuất ở hệ thống đăng nhập chung.
-        </p>
-        <div className="mt-6 border-t border-slate-200 pt-4">
-          <p className="text-sm text-slate-600">Hoặc đăng nhập ở cổng đăng nhập chung:</p>
-          <div className="mt-3 flex flex-col gap-2">
-            <a
-              href={SSO_LOGIN_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100"
-            >
-              Mở trang đăng nhập chung<span className="sr-only"> (mở tab mới)</span>
-            </a>
-            <p className="text-xs text-slate-500">
-              Lưu ý: đã đăng nhập ở hệ thống chung rồi thì mở cổng này sẽ tự vào thẳng.
-              Chưa đăng nhập thì dùng biểu mẫu trên — cùng tài
-              khoản, cùng hệ xác thực.
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-teal-950 via-slate-100 to-teal-50 px-4 py-8">
+      <style>{LOGIN_CSS}</style>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-teal-500/25 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-40 -right-24 h-96 w-96 rounded-full bg-cyan-400/20 blur-3xl"
+      />
+      <div className="lg-fade-up relative grid w-full min-w-0 max-w-4xl overflow-hidden rounded-3xl border border-white/60 bg-white shadow-2xl shadow-teal-950/25 lg:grid-cols-[1.05fr_1fr]">
+        {/* Cột thương hiệu: gradient + dấu hiệu tin cậy đúng sự thật hệ thống. */}
+        <section className="lg-brand-grid relative min-w-0 overflow-hidden bg-gradient-to-br from-teal-950 via-teal-900 to-teal-700 p-6 text-white sm:p-8">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-teal-300/20 blur-3xl"
+          />
+          <div className="relative">
+            {/* dot-3055: biểu tượng chung Viet HIS (dot-3039, cùng
+                favicon/manifest) ở màn đầu tiên của buổi giới thiệu —
+                trước đây chỉ có chữ, không nhận diện thương hiệu.
+                alt rỗng vì tên hệ thống đã có ngay trong tiêu đề. */}
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white shadow-lg ring-1 ring-white/50">
+                <img src="/icon.svg" alt="" width={48} height={48} className="h-12 w-12 shrink-0" />
+              </span>
+              <p className="min-w-0 text-sm font-semibold uppercase tracking-widest text-teal-200">
+                Viet HIS
+              </p>
+            </div>
+            <h1 className="mt-5 break-words text-2xl font-bold leading-snug tracking-tight sm:text-[28px]">
+              Viet HIS — Quản trị bệnh viện (Base HOSP)
+            </h1>
+            <p className="mt-3 max-w-prose text-sm leading-relaxed text-teal-50/95">
+              Đăng nhập để vào quản trị bệnh viện — xác thực qua hệ thống gốc thật.
+              Không dùng mã xác minh: mã xác minh đang tắt ở hệ thống (xem ghi chú dưới).
             </p>
+            <ul className="mt-6 hidden flex-col gap-4 lg:flex">
+              {TRUST_CUES.map((cue) => (
+                <li key={cue.title} className="flex min-w-0 items-start gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/15 ring-1 ring-inset ring-white/30"
+                  >
+                    <svg viewBox="0 0 24 24" className="h-4 w-4 text-teal-100" fill="none" aria-hidden="true">
+                      <path
+                        d="m5 12.5 4.5 4.5L19 7.5"
+                        stroke="currentColor"
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold">{cue.title}</span>
+                    <span className="mt-0.5 block text-sm leading-relaxed text-teal-50/85">
+                      {cue.detail}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
-        </div>
+        </section>
+
+        {/* Cột biểu mẫu. */}
+        <section className="min-w-0 p-6 sm:p-8">
+          <h2 className="text-xl font-bold tracking-tight text-slate-900">Đăng nhập</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Nhập tài khoản được cấp để vào cổng quản trị bệnh viện.
+          </p>
+          <form noValidate aria-label="Đăng nhập" onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
+            {fieldError ? (
+              <FormErrorSummary
+                errors={[{ fieldId: `login-${fieldError.name}`, message: fieldError.message }]}
+              />
+            ) : error ? (
+              <AppAlert tone="danger" title="Đăng nhập thất bại">
+                {error}
+              </AppAlert>
+            ) : null}
+            <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-800">
+              Tên đăng nhập
+              <span className="relative block min-w-0">
+                <svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400"
+                  fill="none"
+                >
+                  <circle cx="12" cy="8" r="4" stroke="currentColor" strokeWidth="1.8" />
+                  <path
+                    d="M4.5 20c1.4-3.4 4.2-5 7.5-5s6.1 1.6 7.5 5"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <input
+                  id="login-username"
+                  placeholder="Tài khoản đăng nhập"
+                  value={username}
+                  onChange={(e) => { setUsername(e.target.value); clearFieldError('username'); }}
+                  required
+                  aria-required="true"
+                  aria-invalid={fieldError?.name === 'username' ? true : undefined}
+                  aria-describedby={fieldError?.name === 'username' ? 'login-username-error' : undefined}
+                  autoComplete="username"
+                  className={inputClass}
+                />
+              </span>
+              {fieldError?.name === 'username' ? (
+                <span id="login-username-error" className="text-sm font-normal text-red-800">{fieldError.message}</span>
+              ) : null}
+            </label>
+            <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-800">
+              Mật khẩu
+              <span className="relative block min-w-0">
+                <svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400"
+                  fill="none"
+                >
+                  <rect x="5" y="10.5" width="14" height="9.5" rx="2" stroke="currentColor" strokeWidth="1.8" />
+                  <path
+                    d="M8 10.5V8a4 4 0 0 1 8 0v2.5"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                  />
+                  <circle cx="12" cy="15.2" r="1.4" fill="currentColor" />
+                </svg>
+                <input
+                  id="login-password"
+                  placeholder="Mật khẩu đăng nhập"
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => { setPassword(e.target.value); clearFieldError('password'); }}
+                  required
+                  aria-required="true"
+                  aria-invalid={fieldError?.name === 'password' ? true : undefined}
+                  aria-describedby={fieldError?.name === 'password' ? 'login-password-error' : undefined}
+                  autoComplete="current-password"
+                  className={`${inputClass} pr-24`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-pressed={showPassword}
+                  aria-controls="login-password"
+                  className="absolute right-1.5 top-1/2 inline-flex min-h-[44px] -translate-y-1/2 items-center justify-center rounded-lg px-3 text-sm font-medium text-teal-800 transition hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+                >
+                  {showPassword ? 'Ẩn' : 'Hiện'}
+                </button>
+              </span>
+              {fieldError?.name === 'password' ? (
+                <span id="login-password-error" className="text-sm font-normal text-red-800">{fieldError.message}</span>
+              ) : null}
+            </label>
+            <AppButton
+              type="submit"
+              loading={loading}
+              className="min-h-[52px] w-full rounded-xl bg-gradient-to-b from-teal-700 to-teal-800 text-base font-semibold shadow-md shadow-teal-900/20 transition hover:from-teal-800 hover:to-teal-900 active:translate-y-px"
+            >
+              Đăng nhập
+            </AppButton>
+          </form>
+          <p className="mt-4 text-xs leading-relaxed text-slate-500">
+            Phiên đăng nhập có hiệu lực 30 phút (trượt theo thao tác), giống hệ thống đăng nhập chung. Hết phiên sẽ tự
+            quay về trang này. Đăng xuất ở đây chỉ hết phiên cổng này — các cổng khác giữ
+            phiên đăng nhập chung riêng của chúng cho tới khi đăng xuất ở hệ thống đăng nhập chung.
+          </p>
+          <div className="mt-6 border-t border-slate-200 pt-4">
+            <p className="text-sm text-slate-600">Hoặc đăng nhập ở cổng đăng nhập chung:</p>
+            <div className="mt-3 flex flex-col gap-2">
+              <a
+                href={SSO_LOGIN_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 shadow-sm transition hover:border-teal-600 hover:bg-teal-50 hover:text-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
+              >
+                Mở trang đăng nhập chung<span className="sr-only"> (mở tab mới)</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 shrink-0" fill="none">
+                  <path
+                    d="M14 5h5v5M19 5l-7 7M9 5H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </a>
+              <p className="text-xs leading-relaxed text-slate-500">
+                Lưu ý: đã đăng nhập ở hệ thống chung rồi thì mở cổng này sẽ tự vào thẳng.
+                Chưa đăng nhập thì dùng biểu mẫu trên — cùng tài
+                khoản, cùng hệ xác thực.
+              </p>
+            </div>
+          </div>
+        </section>
       </div>
     </main>
   );
