@@ -18,6 +18,14 @@
  * liệu thật. Catalog vẫn mở mẫu ZZFAKE gắn nhãn giả (dot-2780)
  * qua notice; production nạp DDL/danh mục vendor thật thì lưới
  * thật tự có dữ liệu, nhánh này không còn kích hoạt.
+ *
+ * dot-3091 (pilot vòng 91): audit lại 7 action đọc Combination —
+ * vòng 91 FAIL đúng 4 action trên (số cũ trước retest; retest
+ * live vòng 37/38 cùng payload đã PASS rỗng + ghi chú), 3 lưới
+ * hệ thống GetYpxxList/GetClxxList/GetXmxxList chỉ đọc
+ * xt_yp/xt_ypsx/xt_sfxm nên không degrade, lỗi ở đó giữ 502.
+ * Khóa hồi quy ma trận vòng 91: tests/unit/dot3091-*.test.ts;
+ * còn chờ web-checker retest live vòng 91 sau merge/deploy.
  */
 
 export const COMBINATION_VENDOR_MISSING_SUB_CODE = 'VENDOR_TABLE_MISSING';
