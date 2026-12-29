@@ -57,14 +57,15 @@ describe('dot3034 pilot100 harness', () => {
     });
   });
 
-  it('tracker đủ 100 vòng theo sổ thật: 96 PASS + 1 PASS* + 3 FAIL + 0 CHƯA CHẠY LIVE', () => {
-    // dot-3071/dot-3082: sổ từng vòng lập từ results.json/report
-    // thật (51–75 live 24 PASS/1 FAIL); đếm chi tiết khóa ở
+  it('tracker đủ 100 vòng theo sổ thật: 97 PASS + 1 PASS* + 2 FAIL + 0 CHƯA CHẠY LIVE', () => {
+    // dot-3096: sổ từng vòng lập từ results.json/report thật
+    // (91 retest live PASS 36/36; 61/100 FAIL chờ retest sau
+    // fix dot-3090); đếm chi tiết khóa ở
     // dot3071/dot3082, ở đây giữ khóa tổng không nâng khống.
     expect(tracker.match(/^\| \d+ \|/gm)).toHaveLength(100);
-    expect(tracker.match(/\| PASS \|/g)).toHaveLength(96);
+    expect(tracker.match(/\| PASS \|/g)).toHaveLength(97);
     expect(tracker.match(/\| PASS\* \|/g)).toHaveLength(1);
-    expect(tracker.match(/\| FAIL \|/g)).toHaveLength(3);
+    expect(tracker.match(/\| FAIL \|/g)).toHaveLength(2);
     expect(tracker.match(/\| CHƯA CHẠY LIVE \|/g) ?? []).toHaveLength(0);
     for (const needle of [
       'ZZFAKE',

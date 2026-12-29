@@ -6,8 +6,9 @@ import { describe, expect, it } from 'vitest';
 // vì khung ghi CHƯA CHẠY LIVE trong khi V2.2 đã có live thật) theo
 // bằng chứng verify-pilot-live-51-75/results.json: status=DONE,
 // BUILD_ID j9MzHe9lfcJAkhlvSAz1i, 24 PASS / 1 FAIL (vòng 61),
-// 149/150 checks. Toàn sổ cuối dot-3092: 96 PASS + 1 PASS* (11) +
-// 3 FAIL (61/91/100) + 0 CHƯA CHẠY LIVE = 100, chưa đạt 100/100.
+// 149/150 checks. Toàn sổ cuối dot-3096: 97 PASS + 1 PASS* (11) +
+// 2 FAIL (61/100 chờ retest live sau fix dot-3090) + 0 CHƯA CHẠY
+// LIVE = 100, chưa đạt 100/100; vòng 91 retest live PASS 36/36.
 // Vòng 26/32 (dot-3074) và 37/38 (dot-3075) đã retest live PASS.
 const tracker = readFileSync(join(process.cwd(), 'docs', 'pilot100-tracker.md'), 'utf8');
 
@@ -57,13 +58,13 @@ for (const line of detail.split('\n')) {
 }
 
 describe('dot3082 chi tiết pilot 51–75 theo live thật, khóa số đếm', () => {
-  it('sổ chính đủ 100 vòng: 96 PASS + 1 PASS* + 3 FAIL + 0 CHƯA', () => {
+  it('sổ chính đủ 100 vòng: 97 PASS + 1 PASS* + 2 FAIL + 0 CHƯA', () => {
     expect(detailStart).toBeGreaterThan(0);
     expect(detailEnd).toBeGreaterThan(detailStart);
     expect(rows.size).toBe(100);
-    expect(byConclusion('PASS')).toHaveLength(96);
+    expect(byConclusion('PASS')).toHaveLength(97);
     expect(byConclusion('PASS*')).toEqual([11]);
-    expect(byConclusion('FAIL')).toEqual([61, 91, 100]);
+    expect(byConclusion('FAIL')).toEqual([61, 100]);
     expect(byConclusion('CHƯA CHẠY LIVE')).toEqual([]);
     expect(tracker).toContain('chưa đạt 100/100');
     expect(tracker).not.toContain('100/100 pilot live PASS');
@@ -125,7 +126,7 @@ describe('dot3082 chi tiết pilot 51–75 theo live thật, khóa số đếm',
       expect(rows.get(n)?.line).toContain('dot-3075');
       expect(rows.get(n)?.line).toContain('retest live cuối PASS');
     }
-    // nguyên tắc giữ nguyên cho 61/91/100: chưa retest vẫn FAIL
+    // nguyên tắc giữ nguyên cho 61/100: chưa retest vẫn FAIL
     expect(detail).toContain('sửa mã chưa retest vẫn FAIL');
     expect(detail).toContain('không tuyên bố');
   });
