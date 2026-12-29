@@ -78,19 +78,19 @@ export async function GET(req: NextRequest) {
   const operator = resolution.operator;
   try {
     // dot-2810: cung pham vi topOrganizeId nhu negotiate/send
-    // (trước day GET uu tien organizeId hien tai nen nhom/hop
-    // tin mot co so, khoa hub/dich gui co so khac khi top khac
+    // (trước đây GET uu tien organizeId hien tai nen nhom/hop
+    // tin mot co so, khoa hub/dich gui co so khác khi top khác
     // organize — 2 phien khong chung scope). Thieu top thi
     // sessionOrganizeId fallback organize nhu cu.
     const rawOrganizeId = sessionOrganizeId(operator);
     if (!rawOrganizeId) return applySessionCookie(req, resolution, noStore(organizeIdMissingResponse()));
     // dot-2804 (review145): org duong doc cung canonical nhu
-    // negotiate/send (dot-2761) — trước day GET giu nguyên van
-    // nen org NFD lech OrganizeId NFC cua dong nhom (502 ca
+    // negotiate/send (dot-2761) — trước đây GET giu nguyên van
+    // nen org NFD lệch OrganizeId NFC cua dong nhom (502 ca
     // trang) va org chua ":"/ky tu hong van goi upstream voi
     // danh tinh khong khop khoa hub orgId:usercode. Fail-
     // closed 403 INVALID_ORGANIZE nhu POST, khong fallback
-    // co so khac.
+    // co so khác.
     const organizeId = canonicalNoticeHubKeyPart(rawOrganizeId);
     if (!organizeId) {
       return applySessionCookie(
@@ -109,7 +109,7 @@ export async function GET(req: NextRequest) {
     // dot-2791: hop tin loc dung nguoi nhan session (SQL
     // NoticeQuery khong loc Recipient) — thieu/ma hong thi
     // 403 fail-closed nhu negotiate POST, khong tra hop tin
-    // cua nguoi khac hay rong gia.
+    // cua nguoi khác hay rong gia.
     // dot-2810: chi userCode la khoa hub/ma nguoi nhan (xem GET).
   const rawUser = operator.userCode?.trim() || '';
     if (!rawUser) {
@@ -166,7 +166,7 @@ export async function GET(req: NextRequest) {
       ok: true,
       // dot-2821: echo danh tinh phien da doc (canonical) de
       // client doi chieu tai khoan dang hien thi nhu menu
-      // dot-2803 — doi tai khoan o tab khac thi hop tin phien
+      // dot-2803 — doi tai khoan o tab khác thi hop tin phien
       // moi khong hien duoi header tai khoan cu.
       user,
       orgId: organizeId,
@@ -215,11 +215,11 @@ export async function POST(req: NextRequest) {
   if (mustChange) return mustChange;
   const operator = resolution.operator;
   // dot-2816: negotiate chi nhan application/json body {} —
-  // trước day moi content-type/body deu qua (simple-request
+  // trước đây moi content-type/body deu qua (simple-request
   // text/plain cross-site khong preflight chi con middleware
   // CSRF chan, body khai user/orgid bi bo qua lang, body lon
   // khong tran). Dong bo duong gui dot-2686; identity chi tu
-  // session nen field nao trong body cung la lech spec.
+  // session nen field nao trong body cung la lệch spec.
   const contentType = (req.headers.get('content-type') ?? '')
     .split(';', 1)[0]
     .trim()
@@ -273,10 +273,10 @@ export async function POST(req: NextRequest) {
   if (!rawOrganizeId) return applySessionCookie(req, resolution, noStore(organizeIdMissingResponse()));
   // dot-2761: identity session la thanh phan khoa hub
   // orgId:usercode — chuan hoa NFC + fail-closed 403 khi
-  // chua ":"/ky tu hong ngay tai BFF (trước day tra ok:true
+  // chua ":"/ky tu hong ngay tai BFF (trước đây tra ok:true
   // nguyên van, client moi tu choi sau khi da goi upstream;
-  // org/user NFD lech khoa phien noi/gui da chuan hoa
-  // dot-2755). Khong fallback co so/danh tinh khac.
+  // org/user NFD lệch khoa phien noi/gui da chuan hoa
+  // dot-2755). Khong fallback co so/danh tinh khác.
   const organizeId = canonicalNoticeHubKeyPart(rawOrganizeId);
   if (!organizeId) {
     return applySessionCookie(
@@ -319,7 +319,7 @@ export async function POST(req: NextRequest) {
       ),
     );
   }
-  // dot-2816: vuot tran negotiate -> 429 terminal phia client
+  // dot-2816: vuot tran negotiate -> 429 terminal phía client
   // (isRetryableNoticeStatus(429)=false, nut thu cong), khong
   // goi upstream mint token them.
   const rate = negotiateRateLimiter.check(`${organizeId}:${user}`, Date.now());
@@ -345,10 +345,10 @@ export async function POST(req: NextRequest) {
   // van nhan legacy + identity fail-closed).
   // dot-2897 (review159 X-04/X-09): mint TRƯỚC negotiate va
   // gui kem query hubticket — backend middleware verify cung
-  // ticket trước khi SignalR cap connectionToken (trước day
+  // ticket trước khi SignalR cap connectionToken (trước đây
   // negotiate unsigned, ai biet identity cung xin duoc token
   // du khong noi hub duoc). Ticket dung lai cho WebSocket:
-  // TTL 120s, negotiate tran 10s nen con >=110s tuoi khi
+  // TTL 120s, negotiate tran 10s nen con >=110s tuổi khi
   // browser noi (dot-2838 mint sau chi tiet kiem toi 10s,
   // khong dang doi lay negotiate khong xac thuc). Staged
   // thieu secret ngoai production: hubTicket null, khong gui
@@ -389,7 +389,7 @@ export async function POST(req: NextRequest) {
       signal: AbortSignal.timeout(10000),
       // dot-2810: khong theo redirect — query negotiate mang
       // identity session (user/orgid/appid), redirect sang
-      // dich khac vua lo identity vua cap token hub la cho
+      // dich khác vua lo identity vua cap token hub la cho
       // duong chinh thuc. Hub that tra thang 200.
       redirect: 'error',
     });

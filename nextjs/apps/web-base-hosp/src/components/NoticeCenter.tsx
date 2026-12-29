@@ -63,8 +63,8 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
       if (seq !== seqRef.current) return;
       // dot-2473: validator fail-closed thay cast tran.
       const state = r.ok ? noticeCenterState(json) : null;
-      // dot-2821: echo danh tinh lech tai khoan dang hien thi
-      // (doi tai khoan o tab khac/thieu echo) — khong hien hop
+      // dot-2821: echo danh tinh lệch tai khoan dang hien thi
+      // (doi tai khoan o tab khác/thieu echo) — khong hien hop
       // tin phien moi duoi header cu; reload de server render
       // lai dung tai khoan, guard chong vong lap trong helper.
       if (state && noticeIdentityMismatch(expectedUserCode, state.user)) {
@@ -94,7 +94,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
   }, [load]);
 
   // dot-2821: bfcache khoi phuc trang (back/forward) sau khi
-  // dang xuat/dang nhap tai khoan khac — xoa hop tin phien cu
+  // dang xuat/dang nhap tai khoan khác — xoa hop tin phien cu
   // va tai lai theo phien hien tai nhu menu dot-2809.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {

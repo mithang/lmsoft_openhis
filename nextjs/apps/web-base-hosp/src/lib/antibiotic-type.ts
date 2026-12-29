@@ -74,7 +74,7 @@ function parseRow(
   const rowParent = typeof row.parentId === 'string' ? row.parentId.trim() : '';
   // Repo gốc: cấp 1 parentId IS NULL, cấp 2 parentId = nhóm lớn đã chọn.
   if (level === '1' ? rowParent !== '' : rowParent !== parentId) throw new Error(INVALID);
-  // dot-2585 review96 A359/A360: qxjbmc non-empty lech nhan option
+  // dot-2585 review96 A359/A360: qxjbmc non-empty lệch nhan option
   // cua qxjb -> fail-closed (form goc luon ghi text option, API suy
   // lai tu qxjb; hien nhan sai cap quyen la defect). Rong/thieu
   // van suy nhan tu qxjb nhu cu.
@@ -86,7 +86,7 @@ function parseRow(
   // suy qxjbmc tu qxjb khi ghi), qxjbmc chi la text denormalized:
   // chap nhan nhan tương duong ngu nghia cua dung qxjb (gap dau,
   // "su dung"~"dung") va chuan hoa hien thi ve nhan canonical;
-  // nhan cua ma khac / text la van fail-closed nhu dot-2585.
+  // nhan cua ma khác / text la van fail-closed nhu dot-2585.
   const optionLabel =
     QXJB_OPTIONS.find((o) => o.value === row.qxjb)?.label ?? '';
   const rawQxjbmc = typeof row.qxjbmc === 'string' ? row.qxjbmc.trim() : '';

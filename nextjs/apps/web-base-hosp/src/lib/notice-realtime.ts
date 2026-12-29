@@ -139,7 +139,7 @@ export function sanitizeHubErrorText(text: unknown): string | null {
   if (typeof text !== 'string') return null;
   // dot-2826: giu ZWJ/ZWNJ cua text that (emoji ghep/script,
   // duong gui dot-2681/2703 da chap nhan) — go lang lam loi
-  // hien thi lech nguyên van. Chi-ZWJ/ZWNJ van khong phai text.
+  // hien thi lệch nguyên van. Chi-ZWJ/ZWNJ van khong phai text.
   const cleaned = stripNoticeDisplayChars(text).trim();
   if (!stripInvisibleNoticeChars(cleaned).trim()) return null;
   if (cleaned.length <= MAX_HUB_ERROR_LENGTH) return cleaned;
@@ -173,7 +173,7 @@ export type SignalRHandshakeDecision =
 
 export function signalRHandshakeDecision(msg: SignalRMessage): SignalRHandshakeDecision {
   // dot-2686: khung handshake SignalR Core chi co dang {} /
-  // {error} (ping {type:6} co the den trước). Trước day moi
+  // {error} (ping {type:6} co the den trước). Trước đây moi
   // khung khong type — ke ca invocation {target,arguments}
   // thieu type hay {foo:1} — deu la "ok" -> connected gia.
   const keys = Object.keys(msg);
@@ -246,7 +246,7 @@ export function noticeReconnectDelayMs(
 export const NOTICE_REALTIME_STALE_MS = 45000;
 
 // dot-2686: tran cho negotiate fetch + handshake WebSocket.
-// Trước day BFF/hub treo (socket mo nhung khong gui khung
+// Trước đây BFF/hub treo (socket mo nhung khong gui khung
 // handshake) giu status "connecting" vo han — watchdog ping
 // chi chay sau handshake. 15s = 1 chu ky ping keep-alive.
 export const NOTICE_NEGOTIATE_TIMEOUT_MS = 15000;
@@ -348,7 +348,7 @@ export function isVerifiedNoticeTarget(target: string): boolean {
  * ticket rang identity (X-16 promote r151). Target duy nhat
  * con hop le la "sendToUser" tu SendNoticeToUser co auth.
  * Client chi render tin qua ham nay: showMessage/add* con
- * sot (hub cu/khac host/gia mao) bi bo han thay vi hien kem
+ * sot (hub cu/khác host/gia mao) bi bo han thay vi hien kem
  * nhan "chua xac thuc" nhu trước dot-2833. Parser
  * toNoticeRealtimeMessage giu nguyên cho khoa lich su/chan
  * doan, duong hien thi khong dung truc tiep nua.
@@ -393,8 +393,8 @@ export const MAX_NOTICE_REALTIME_TEXT_LENGTH = 8000;
 // Export để đường gửi (notice-send/notice) dùng chung một
 // định nghĩa "ẩn": invalid phải invalid-thật sau dedupe.
 // dot-2686: lone surrogate (JSON "\ud800" khong cap) la ky
-// tu hong — phia nhan render thay the, .NET co the thay bang
-// U+FFFD lam ack lech message. Go o duong nhan, chan o duong
+// tu hong — phía nhan render thay the, .NET co the thay bang
+// U+FFFD lam ack lệch message. Go o duong nhan, chan o duong
 // gui qua hasInvisibleNoticeChars/hasLoneSurrogate.
 export function hasLoneSurrogate(text: string): boolean {
   for (let i = 0; i < text.length; i += 1) {
@@ -448,8 +448,8 @@ export function hasInvisibleNoticeChars(text: string): boolean {
  * nhu stripInvisibleNoticeChars nhung giu ZWJ U+200D/ZWNJ
  * U+200C, thanh phan text that (emoji ghep, script) ma duong
  * gui (dot-2681/2703) va field tuy chon hop tin da chap nhan.
- * Trước day tin realtime/loi hub bi go hai ky tu nay nen noi
- * dung hien thi lech ack nguyên van. Dinh danh/token van dung
+ * Trước đây tin realtime/loi hub bi go hai ky tu nay nen noi
+ * dung hien thi lệch ack nguyên van. Dinh danh/token van dung
  * stripInvisibleNoticeChars/hasInvisibleNoticeChars strict;
  * variation selector van bi go o duong nhan nhu dot-2681.
  * Caller phai tu chan text chi gom ZWJ/ZWNJ (stripInvisible
@@ -488,20 +488,20 @@ export function hasBadNoticeIdentityChars(text: string): boolean {
 
 /**
  * dot-2761 (review138): thanh phan khoa hub orgId:usercode
- * lay tu SESSION phia BFF (negotiate /api/thong-bao + org
+ * lay tu SESSION phía BFF (negotiate /api/thong-bao + org
  * duong gui /api/hosp/notice). dot-2755 da chuan hoa NFC +
- * chan ":" o segment nguoi nhan va identity phia client,
+ * chan ":" o segment nguoi nhan va identity phía client,
  * nhung identity session con nguyên van: org NFD duong gui
  * FindUser khoa "orgNFD:recipientNFC" khong khop phien noi
  * NFC (phantom ack SUCCESS), org/user chua ":" trung khoa
- * cap danh tinh khac (a:b/c == a/b:c), negotiate van tra
+ * cap danh tinh khác (a:b/c == a/b:c), negotiate van tra
  * ok:true roi client moi tu choi. Nay BFF dung chung mot
  * canonical: NFC, fail-closed (null) khi rong/vuot tran
  * 256 nhu validator client/chua trang/ky tu an/gia mao/":".
  * Caller tu trim gia tri session trước (sessionOrganizeId/
  * userCode) — ham khong trim lang de dong bo
  * parseNoticeNegotiateState. Khong fallback sang danh tinh/
- * co so khac o caller: doi pham vi am tham nguy hiem hon
+ * co so khác o caller: doi pham vi am tham nguy hiem hon
  * bao loi ro.
  */
 export function canonicalNoticeHubKeyPart(value: unknown): string | null {
@@ -520,14 +520,14 @@ export function canonicalNoticeHubKeyPart(value: unknown): string | null {
 // dot-2737 (review134): dinh danh ENDPOINT hub. Hub that duy
 // nhat la MapHub<NoticeHub>("/signalr") (HOSP.API Program.cs)
 // va BFF chi cap hubUrl = {HOSP_API_URL}/signalr (prefix path
-// cua HOSP_API_URL neu co). Trước day validator chi kiem
-// http(s)/credential/query/fragment/fullwidth nen path khac
+// cua HOSP_API_URL neu co). Trước đây validator chi kiem
+// http(s)/credential/query/fragment/fullwidth nen path khác
 // (/admin, /signalr/, /SignalR, //signalr, /%73ignalr,
 // \signalr, /foo/../signalr — URL parser rut gon/giai ma
 // lang) van qua: browser mo WebSocket kem connectionToken +
 // user/orgid/appid toi endpoint khong phai NoticeHub, ro
 // identity/token sang dich la hoac "connected" gia vao hub
-// khac. Nay path phai dung segment cuoi "/signalr" nguyên
+// khác. Nay path phai dung segment cuoi "/signalr" nguyên
 // van canonical: khong %/backslash/dot-segment/double-slash
 // trong chuoi tho (BFF khong bao gio cap dang ma hoa).
 function isCanonicalNoticeHubUrl(raw: string): boolean {
@@ -554,8 +554,8 @@ function isCanonicalNoticeHubUrl(raw: string): boolean {
 }
 
 // dot-2703 (review129): ky tu an gia mao trong text that —
-// phia nhan sanitize (stripInvisibleNoticeChars) go chung nen
-// noi dung hien thi lech ack/message da gui (ZWSP, soft
+// phía nhan sanitize (stripInvisibleNoticeChars) go chung nen
+// noi dung hien thi lệch ack/message da gui (ZWSP, soft
 // hyphen, CGJ, hangul/Khmer filler, word joiner + invisible
 // operators, deprecated format, BOM, Mongolian vowel
 // separator). ZWJ/ZWNJ/variation selector giu hop le: emoji
@@ -662,14 +662,14 @@ export function parseNegotiateResponse(raw: unknown): { connectionToken: string 
   const obj = raw as Record<string, unknown>;
   // dot-2737: BFF xin negotiateVersion=1 truc tiep toi hub
   // local, client khong ho tro dang redirect {url,
-  // accessToken} (Azure SignalR). Trước day hai field nay bi
+  // accessToken} (Azure SignalR). Trước đây hai field nay bi
   // bo qua lang: token cap cho dich redirect bi dung noi
   // thang hub local kem identity session. Version co mat ma
-  // khac 1 cung lech phien da xin — fail-closed ca hai;
+  // khác 1 cung lệch phien da xin — fail-closed ca hai;
   // version vang mat (fixture cu) giu hop le.
   // dot-2743: negotiate thanh cong khong co field error;
   // {error, connectionToken,...} la phan hoi loi kem token
-  // lech spec — trước day van noi thang hub nhu thanh cong.
+  // lệch spec — trước đây van noi thang hub nhu thanh cong.
   if (
     'url' in obj ||
     'accessToken' in obj ||
@@ -679,7 +679,7 @@ export function parseNegotiateResponse(raw: unknown): { connectionToken: string 
     throw new Error('Phản hồi negotiate SignalR không hợp lệ');
   }
   const token = obj.connectionToken;
-  // dot-2681: dong bo tran token 4096 phia client (dot-2669)
+  // dot-2681: dong bo tran token 4096 phía client (dot-2669)
   // ngay o BFF + token chua trang/ky tu an khong bao gio khop
   // phien hub; transports flood cung fail-closed.
   // dot-2703: token bao quanh khoang trang khong trim lang —
@@ -725,7 +725,7 @@ export function parseNegotiateResponse(raw: unknown): { connectionToken: string 
 
 // dot-2810 (review146): tran body negotiate trước JSON.parse.
 // Response hop le chi gom connectionToken (tran 4096) +
-// availableTransports (tran 16) nen 64K la du; trước day BFF
+// availableTransports (tran 16) nen 64K la du; trước đây BFF
 // upstream.json() doc/parse khong tran roi parseNegotiate-
 // Response moi kiem token — hub hong/doc tra JSON khong lo
 // ton RAM BFF trước khi bi tu choi. JSON hong cung fail-closed
@@ -749,15 +749,15 @@ export function parseNegotiateResponseText(text: string): { connectionToken: str
  * dot-2816 (review147 X-16): rate-limit BFF theo danh tinh
  * session org:user cho negotiate (mint connectionToken
  * upstream) va gui thong bao (token dich vu, toi 500 nguoi
- * nhan/lan). Trước day ca hai khong tran theo thoi gian: phien
+ * nhan/lan). Trước đây ca hai khong tran theo thoi gian: phien
  * da dang nhap hammer negotiate/spam sendToUser khong gioi han
- * (hub khong auth, khong co lop chan nao phia backend). Tran
+ * (hub khong auth, khong co lop chan nao phía backend). Tran
  * rong rai cho nguoi that: negotiate 60/phut (reconnect toi da
  * 12 lan backoff + nhieu tab), gui 20/phut (form nguoi dung).
  * Cua so co dinh trong process BFF; nhieu instance thi tran
  * nhan theo so instance (residual, can store chung khi scale
  * ngang). Map co tran khoa + don het han de khong phinh RAM;
- * day khoa moi thi fail-closed. Key/now hong, dong ho lui:
+ * đầy khoa moi thi fail-closed. Key/now hong, dong ho lui:
  * khong mo khoa som.
  */
 export const NOTICE_RATE_WINDOW_MS = 60_000;
@@ -765,7 +765,7 @@ export const NOTICE_NEGOTIATE_RATE_MAX = 60;
 export const NOTICE_SEND_RATE_MAX = 20;
 // dot-2821 (review148 X-16): duong doc nhom/hop tin cung co
 // tran nhu negotiate/gui — moi GET la 2 upstream MsgQueue,
-// trước day phien da dang nhap hammer doc khong tran trong
+// trước đây phien da dang nhap hammer doc khong tran trong
 // khi hai duong kia da bi chan dot-2816. 60/phut du cho tai
 // trang + thu lai thu cong + nhieu tab.
 export const NOTICE_READ_RATE_MAX = 60;
@@ -836,7 +836,7 @@ export interface NoticeNegotiateState {
 /**
  * dot-2833: dinh dang ticket v1.<expSec>.<nonce22>.<sig43>
  * base64url — client chi chot dinh dang (verify chu ky o
- * backend NoticeHub), ticket hong la BFF lech spec thi
+ * backend NoticeHub), ticket hong la BFF lệch spec thi
  * fail-closed thay vi noi hub se bi tu choi/connected gia.
  */
 const NOTICE_HUB_TICKET_RE = /^v1\.(\d{10})\.([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/;
@@ -846,14 +846,14 @@ export function isValidNoticeHubTicketFormat(value: unknown): value is string {
 }
 
 /**
- * dot-2838 (review151 X-16): cua so tuoi ticket phia client —
- * exp phai o (now, now+150s] (TTL BFF 120s + lech dong ho
- * 30s, cung tran verify phia hub). Ticket het han (response
- * cu bi cap lai) hay exp xa tương lai (BFF lech spec cap
+ * dot-2838 (review151 X-16): cua so tuổi ticket phía client —
+ * exp phai o (now, now+150s] (TTL BFF 120s + lệch dong ho
+ * 30s, cung tran verify phía hub). Ticket het han (response
+ * cu bi cap lai) hay exp xa tương lai (BFF lệch spec cap
  * ticket song dai, pha TTL) deu fail-closed ngay tai
  * validator thay vi noi hub bi tu choi roi hen noi lai 12 lan
  * cung loi deterministic. Moi connect/reconnect negotiate
- * lai nen ticket chinh thuc luon tuoi trong cua so nay.
+ * lai nen ticket chinh thuc luon tươi trong cua so nay.
  */
 export const NOTICE_HUB_TICKET_MAX_FUTURE_SEC = 150;
 
@@ -911,7 +911,7 @@ export function parseNoticeNegotiateState(
     // field nao (ke hubUrl — URL parser tu go tab/newline
     // trong chuoi, che giau dia chi hub that); BFF cap gia
     // tri nguyên van tu session/config nen bao quanh khoang
-    // trang la lech spec.
+    // trang la lệch spec.
     if (
       /\s/.test(value) ||
       hasInvisibleNoticeChars(value) ||
@@ -940,17 +940,17 @@ export function parseNoticeNegotiateState(
   // SyntaxError deterministic — fail-closed ngay tại validator.
   // dot-2703: query la cung fail-closed — BFF cap hubUrl
   // {HOSP_API_URL}/signalr khong query; query san (id/admin/
-  // access_token...) la lech spec, buildHubWebSocketUrl se
-  // giu lai keo theo WS neu khong chan o day.
+  // access_token...) la lệch spec, buildHubWebSocketUrl se
+  // giu lai keo theo WS neu khong chan o đây.
   // dot-2737: + path dung segment cuoi /signalr canonical
-  // (isCanonicalNoticeHubUrl) — endpoint khac khong phai
+  // (isCanonicalNoticeHubUrl) — endpoint khác khong phai
   // NoticeHub ma van nhan token + identity session.
   if (!isCanonicalNoticeHubUrl(values.hubUrl)) {
     return null;
   }
   // dot-2833: hubTicket vang/null = staged chua secret;
-  // co mat ma sai dinh dang/kieu la lech spec -> null state.
-  // dot-2838: them cua so tuoi exp (het han/xa tương lai
+  // co mat ma sai dinh dang/kieu la lệch spec -> null state.
+  // dot-2838: them cua so tuổi exp (het han/xa tương lai
   // cung null state fail-closed, khong noi hub chac chan bi
   // tu choi roi retry deterministic).
   const hubTicket = obj.hubTicket;
@@ -969,10 +969,10 @@ export function buildHubWebSocketUrl(
   // dot-2514: protocol lạ từng bị ép lặng thành ws:, token/
   // identity trắng tạo khóa hub không khớp đích gửi.
   // dot-2703: fail-closed nhu parseNoticeNegotiateState —
-  // trước day ham nay trim lang token/identity, xoa fragment
+  // trước đây ham nay trim lang token/identity, xoa fragment
   // lang, giu query la/credential san trong hubUrl va khong
   // tran/whitespace/ky tu an, nen duong goi thang (khong qua
-  // validator) van tao WS lech spec/connected gia. Tran dong
+  // validator) van tao WS lệch spec/connected gia. Tran dong
   // bo parseNoticeNegotiateState: token 4096, identity 256.
   if (
     typeof hubHttpUrl !== 'string' ||
@@ -1017,7 +1017,7 @@ export function buildHubWebSocketUrl(
     return isHubKeyPart ? value.normalize('NFC') : value;
   };
   // dot-2826: identity null/sai kieu o duong goi thang tung
-  // nem TypeError thay loi generic fail-closed nhu field khac.
+  // nem TypeError thay loi generic fail-closed nhu field khác.
   if (!identity || typeof identity !== 'object') {
     throw new Error('Thiếu thông tin kết nối hub thông báo');
   }

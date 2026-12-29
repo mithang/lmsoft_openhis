@@ -431,7 +431,7 @@ export function buildChargeItemPageQuery(
 
 /** Chọn đúng 1 thuốc theo mã trong các dòng trả về (keyword khớp ypCode hoặc ypmc.Contains). */
 export function findMedicineByCode(rows: Medicine[], ypCode: string): Medicine | null {
-  // dot-1924: ma dem trang hai phia (char/URL) cung mot thuoc; khong gop hoa/thuong.
+  // dot-1924: ma dem trang hai phía (char/URL) cung mot thuoc; khong gop hoa/thuong.
   const want = ypCode.trim();
   return rows.find((r) => (r.ypCode ?? '').trim() === want && want !== '') ?? null;
 }

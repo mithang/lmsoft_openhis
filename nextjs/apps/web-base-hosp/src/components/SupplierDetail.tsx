@@ -106,7 +106,7 @@ export function SupplierDetail({ gysCode }: { gysCode: string }) {
           );
           setRow(null);
         } else {
-          // dot-1924: BFF keyword zod trim; ma dem trang hai phia cung mot NCC.
+          // dot-1924: BFF keyword zod trim; ma dem trang hai phía cung mot NCC.
           setRow(state.row);
         }
         setSearched(true);

@@ -11,13 +11,13 @@ import {
 /**
  * dot-2833 (review150 X-16/A081/A114/A115): hub ticket
  * BFF->SignalR. Hub goc khong auth: ai biet URL /signalr cung
- * tu khai user/orgid mao danh nhan thong bao nguoi khac.
+ * tu khai user/orgid mao danh nhan thong bao nguoi khác.
  * BFF (da xac thuc session) mint ticket HMAC-SHA256 ngan han
  * rang orgId+user+appId+exp+nonce bang BFF_SESSION_SECRET
  * (identitySigningSecret: chi secret tường minh >=32, khong
  * mac dinh dev), domain separation rieng. Backend NoticeHub
  * verify cung canonical khi env NOTICE_HUB_TICKET_SECRET dat
- * cung gia tri secret (parent dat env 2 phia khi deploy;
+ * cung gia tri secret (parent dat env 2 phía khi deploy;
  * chua dat thi staged legacy + identity fail-closed o hub).
  * Ticket lo cho chinh browser cua nguoi dung, TTL 120s, chi
  * dung duoc cho dung identity da ky — replay trong TTL chi
@@ -85,9 +85,9 @@ export function mintNoticeHubTicket(
 
 /**
  * Verify ticket (hop dong cho backend/test 2 phien): dinh
- * dang, han (khong qua TTL + lech dong ho 30s o exp tương
- * lai xa), chu ky timing-safe dung identity. Moi sai lech
- * fail-closed false, khong fallback identity khac.
+ * dang, han (khong qua TTL + lệch dong ho 30s o exp tương
+ * lai xa), chu ky timing-safe dung identity. Moi sai lệch
+ * fail-closed false, khong fallback identity khác.
  */
 export function verifyNoticeHubTicket(
   ticket: unknown,

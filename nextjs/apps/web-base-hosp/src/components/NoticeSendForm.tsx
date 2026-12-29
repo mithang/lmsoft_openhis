@@ -123,7 +123,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
     setResult(null);
     // dot-2816: timeout nhu negotiate dot-2686 — BFF/upstream
     // treo tung giu busy vo han, nut gui khoa mai. Qua tran thi
-    // chua ro ket qua (server co the da day), bao kiem tra
+    // chua ro ket qua (server co the da đẩy), bao kiem tra
     // trước khi gui lai de khong trung thong bao.
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), NOTICE_CLIENT_TIMEOUT_MS);
@@ -152,9 +152,9 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
       if (gen !== submitGenRef.current) return;
       const recipientCount = r.ok ? parseNoticeSendAck(json) : null;
       const successText = r.ok ? noticeSendSuccessText(json) : null;
-      // dot-2821: ack echo sender lech tai khoan dang hien thi
-      // (doi tai khoan o tab khac luc dang gui) — khong bao
-      // thanh cong gan cho tai khoan cu; tin co the da day nen
+      // dot-2821: ack echo sender lệch tai khoan dang hien thi
+      // (doi tai khoan o tab khác luc dang gui) — khong bao
+      // thanh cong gan cho tai khoan cu; tin co the da đẩy nen
       // noi trung thuc + reload de render dung tai khoan.
       if (
         recipientCount !== null &&

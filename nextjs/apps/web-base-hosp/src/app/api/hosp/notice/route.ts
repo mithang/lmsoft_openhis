@@ -138,7 +138,7 @@ export async function POST(req: NextRequest) {
     // cua FindUser — chuan hoa NFC khop phien noi dot-2755
     // (org NFD tung la phantom ack SUCCESS), fail-closed
     // 403 khi chua ":"/ky tu hong (trung khoa cap danh tinh
-    // khac/gui nham co so), khong fallback co so khac.
+    // khác/gui nham co so), khong fallback co so khác.
     const orgId = canonicalNoticeHubKeyPart(rawOrgId);
     if (!orgId) {
       return applySessionCookie(
@@ -155,10 +155,10 @@ export async function POST(req: NextRequest) {
       );
     }
     // dot-2816: nguoi gui phai co danh tinh userCode chuan
-    // nhu duong doc/negotiate (dot-2810) — trước day thieu/
+    // nhu duong doc/negotiate (dot-2810) — trước đây thieu/
     // hong userCode van gui bang token dich vu, khong truy vet
     // duoc nguoi gui va khong rate-limit theo nguoi gui duoc.
-    // Khong fallback userId (hai field khac nhau).
+    // Khong fallback userId (hai field khác nhau).
     const rawSender = operator.userCode?.trim() || '';
     if (!rawSender) {
       return applySessionCookie(
@@ -210,7 +210,7 @@ export async function POST(req: NextRequest) {
     return applySessionCookie(req, resolution, noStoreJson({
       ok: true,
       // dot-2821: echo nguoi gui canonical de client doi chieu
-      // tai khoan dang hien thi — doi tai khoan o tab khac thi
+      // tai khoan dang hien thi — doi tai khoan o tab khác thi
       // ack khong gan cho tai khoan cu trên trang.
       data: { recipientCount: parsed.recipients.length, sender },
     }));

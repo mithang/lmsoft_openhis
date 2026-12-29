@@ -35,7 +35,7 @@ export function forbiddenRedirectPath(status: number): string | null {
 
 /**
  * dot-2838 (review151 X-16): kind loi negotiate deterministic
- * phia BFF — IDENTITY_CONFIG (production thieu secret ticket,
+ * phía BFF — IDENTITY_CONFIG (production thieu secret ticket,
  * 502) thu lai khong doi ket qua nen terminal ngay + nut thu
  * cong, khong hammer negotiate 12 lan nhu loi UPSTREAM 502
  * tam thoi (van retry theo isRetryableNoticeStatus).
@@ -45,7 +45,7 @@ export function isTerminalNoticeNegotiateKind(kind: unknown): boolean {
 }
 
 export function isRetryableNoticeStatus(status: number | null): boolean {
-  // dot-2582: trước day moi status tru 401/403 deu retry — 400/
+  // dot-2582: trước đây moi status tru 401/403 deu retry — 400/
   // 404/405/429 (terminal, thu lai khong doi ket qua) cung hammer
   // negotiate toi 12 lan, trai spec o trên. Chi loi upstream/
   // mang (500/502/503/504/khong co status) moi tu noi lai.
@@ -84,15 +84,15 @@ export function noticeSendSuccessText(recipientCount: number): string {
 }
 
 /**
- * dot-2816 (review147 X-16): tran doc response BFF phia client
+ * dot-2816 (review147 X-16): tran doc response BFF phía client
  * trước JSON.parse cho negotiate/ack gui (spec nho: negotiate
  * hubUrl<=2048 + token<=4096 + identity<=256x3, ack chi
- * recipientCount/loi generic) — trước day r.json() parse khong
+ * recipientCount/loi generic) — trước đây r.json() parse khong
  * tran roi validator moi kiem field. Hop tin NoticeCenter
  * khong ap tran nay: 500 dong x noi dung 20000 ky tu la hop le
  * theo spec BFF, tran nho se cat oan du lieu that.
  * Timeout fetch center/send dong bo negotiate dot-2686 (15s):
- * trước day BFF/upstream treo giu loading/busy vo han, khong
+ * trước đây BFF/upstream treo giu loading/busy vo han, khong
  * co nut thu lai (nut chi hien o trang thai loi).
  */
 export const NOTICE_CLIENT_TIMEOUT_MS = 15_000;
@@ -116,7 +116,7 @@ export function parseNoticeJsonText(text: unknown, maxLength: number): unknown {
 }
 
 /**
- * dot-2816: text loi gui thong bao — trước day NoticeSendForm
+ * dot-2816: text loi gui thong bao — trước đây NoticeSendForm
  * render detail/error nguyên van khong tran/bidi/dieu khien
  * (duong realtime dot-2681 va center dot-2798 da sanitize,
  * form gui con sot). Sanitize + cat 500 nhu loi hub; sai
@@ -140,12 +140,12 @@ export function noticeSendErrorText(json: unknown, status: number): string {
  * dot-2821 (review148 X-16/A081/A114/A115): doi chieu danh tinh
  * echo tu BFF (GET user, negotiate user, ack sender) voi tai
  * khoan trang dang hien thi (server render) nhu menu dot-2803.
- * Doi tai khoan o tab khac thi phien cookie da la nguoi moi:
+ * Doi tai khoan o tab khác thi phien cookie da la nguoi moi:
  * hop tin/socket/ack cua nguoi moi khong duoc hien duoi header
  * nguoi cu. Expected rong (trang render khong co userCode) thi
  * khong kiem duoc — BFF se 403 NO_USER trước khi echo; actual
- * thieu/sai kieu khi expected co gia tri la lech fail-closed.
- * So sanh trim + NFC de cung mot ma khac dang chuan hoa khong
+ * thieu/sai kieu khi expected co gia tri la lệch fail-closed.
+ * So sanh trim + NFC de cung mot ma khác dang chuan hoa khong
  * bi coi la doi tai khoan.
  */
 export function noticeIdentityMismatch(expected: unknown, actual: unknown): boolean {
@@ -155,9 +155,9 @@ export function noticeIdentityMismatch(expected: unknown, actual: unknown): bool
 }
 
 /**
- * dot-2821: reload trang khi danh tinh lech de server render
+ * dot-2821: reload trang khi danh tinh lệch de server render
  * lai dung tai khoan phien hien tai, kem guard 10s chong vong
- * lap neu lech van con sau reload (luc do component hien loi
+ * lap neu lệch van con sau reload (luc do component hien loi
  * trung thuc thay vi reload mai).
  */
 export function noticeIdentityReloadAllowed(lastReloadMs: unknown, nowMs: unknown): boolean {
@@ -184,7 +184,7 @@ export function reloadForNoticeIdentityMismatch(): boolean {
 /**
  * dot-2821: sender echo trong ack gui — phai la danh tinh
  * canonical nguyên van nhu BFF cap (dot-2816/2821); thieu/sai
- * kieu/chua ':'/trang la ack lech spec, khong gan thanh cong
+ * kieu/chua ':'/trang la ack lệch spec, khong gan thanh cong
  * cho tai khoan dang hien thi.
  */
 export function noticeSendAckSender(json: unknown): string | null {
@@ -200,10 +200,10 @@ export function noticeSendAckSender(json: unknown): string | null {
 }
 
 /**
- * dot-2826 (review149 A115): validate form gui phia client
+ * dot-2826 (review149 A115): validate form gui phía client
  * guong dung spec BFF parseNoticeSendBody (lib/notice-send,
  * khong import de tranh keo zod vao bundle nhu tran 500
- * dot-2514) — trước day form chi kiem trang nen ma nhan chua
+ * dot-2514) — trước đây form chi kiem trang nen ma nhan chua
  * ':'/ky tu an/segment rong/trên 500, message chi ky tu an/
  * deceptive/dieu khien deu POST chac chan 400 roi bao loi
  * chung o banner thay loi inline canh o + focus (GOV.UK/NHS

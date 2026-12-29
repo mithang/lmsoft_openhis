@@ -164,7 +164,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
         );
       }
       // dot-2821: negotiate cap danh tinh phien cookie hien
-      // tai; lech tai khoan dang hien thi (doi o tab khac) thi
+      // tai; lệch tai khoan dang hien thi (doi o tab khác) thi
       // khong mo socket nhan tin nguoi moi duoi header cu —
       // reload de server render lai dung tai khoan.
       if (noticeIdentityMismatch(expectedUserCode, negotiate.user)) {
@@ -203,7 +203,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
       ws.onmessage = (event) => {
         if (stale()) return;
         // dot-2681: protocol JSON chi khung text; khung binary
-        // la hub lech spec — trước day bi nuot lang (co the la
+        // la hub lệch spec — trước đây bi nuot lang (co the la
         // close/error bi mat), nay terminal nhu overflow.
         if (typeof event.data !== 'string') {
           terminalRef.current = true;
@@ -269,7 +269,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
             // dot-2514: hub đóng chủ động; allowReconnect=false
             // là terminal, không tự nối lại đè quyết định hub.
             // dot-2681: terminal phai set status error + loi
-            // chung neu hub khong kem error — trước day status
+            // chung neu hub khong kem error — trước đây status
             // giu "connected" gia va khong co nut noi lai.
             // allowReconnect=true thi disconnected ngay, onclose
             // hen noi lai theo backoff.

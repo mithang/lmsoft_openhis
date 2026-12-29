@@ -41,7 +41,7 @@ function cell(v: unknown, key?: string): string {
 
 /** Nhãn ngoại/nội trú — khớp BFF `mzzybzLabel` (0 chung / 1 ngoại trú / 2 nội trú). */
 export function mzzybzLabelClient(code: string | null | undefined): string {
-  // dot-1962: ma dem trang (' 1 ') trước day rot nhan hien ma tho.
+  // dot-1962: ma dem trang (' 1 ') trước đây rot nhan hien ma tho.
   const c = (code ?? '').trim();
   if (c === '0') return 'Chung';
   if (c === '1') return 'Ngoại trú';
