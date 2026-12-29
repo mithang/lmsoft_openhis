@@ -123,6 +123,15 @@ import { LogoutButton } from './LogoutButton';
  * thu lại. Không giấu hẳn: tín hiệu cấu hình vẫn còn ở mọi màn,
  * chỉ hết chiếm chỗ. Lỗi/rỗng thật (fallback/empty) không đổi:
  * role=alert nguyên văn, rõ ràng, không ẩn/thu gọn được.
+ *
+ * dot-3336 OCEAN menu: mục đang chọn trắng sạch chữ #073B5C +
+ * vạch accent #1283C3 trên sidebar xanh biển đậm, mục thường
+ * chữ #DCEEF7/chip kính trắng, nút mở menu mobile + chip/banner
+ * cấu hình thẻ trắng chữ #073B5C/#0A4D73 (biểu tượng cảnh báo
+ * vẫn hổ phách đậm để giữ tín hiệu, không báo động giả), đang
+ * tải kính trắng trung tính, lỗi/rỗng nền hổ phách rất nhạt
+ * chữ đậm AA. Không đổi dữ liệu menu/route/permission/fetch/
+ * active/thu gọn mobile/banner chip/Chi tiết/Ẩn.
  */
 
 const MENU_PANEL_ID = 'base-hosp-menu-panel';
@@ -139,17 +148,17 @@ const MENU_SCOPED_CSS = `
 .bh-menu-scroll {
   max-height: min(68dvh, 38rem);
   scrollbar-width: thin;
-  scrollbar-color: rgba(13, 148, 136, 0.45) transparent;
+  scrollbar-color: rgba(191, 227, 245, 0.4) transparent;
   overscroll-behavior: contain;
 }
 .bh-menu-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
 .bh-menu-scroll::-webkit-scrollbar-track { background: transparent; }
 .bh-menu-scroll::-webkit-scrollbar-thumb {
-  background: rgba(13, 148, 136, 0.4);
+  background: rgba(191, 227, 245, 0.35);
   border-radius: 999px;
 }
 .bh-menu-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(15, 118, 110, 0.65);
+  background: rgba(191, 227, 245, 0.55);
 }
 @media (min-width: 1024px) {
   .bh-menu-scroll {
@@ -163,19 +172,24 @@ const MENU_SCOPED_CSS = `
 }
 .bh-menu-link:hover { transform: translateX(2px); }
 .bh-menu-link:focus-visible {
-  outline: 2px solid #0f766e;
+  outline: 2px solid #bfe3f5;
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(45, 212, 191, 0.35);
+  box-shadow: 0 0 0 4px rgba(18, 131, 195, 0.5);
 }
 .bh-menu-active {
-  background-image: linear-gradient(120deg, #115e59, #0f766e 55%, #0d9488);
-  box-shadow: 0 6px 16px -6px rgba(15, 118, 110, 0.55),
-    inset 4px 0 0 #5eead4;
+  background-color: #ffffff;
+  background-image: linear-gradient(120deg, #ffffff, #eaf4fa);
+  box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.55),
+    inset 4px 0 0 #1283c3;
 }
 .bh-menu-chevron { transition: opacity 150ms ease, transform 150ms ease; }
 .bh-menu-scroll ul ul {
   margin-left: 1.35rem;
-  border-left: 1px solid rgba(19, 78, 74, 0.12);
+  border-left: 1px solid rgba(191, 227, 245, 0.22);
+}
+.bh-menu-scroll .his-skeleton {
+  background-color: rgba(255, 255, 255, 0.12);
+  background-image: linear-gradient(90deg, rgba(255,255,255,.08) 25%, rgba(255,255,255,.18) 50%, rgba(255,255,255,.08) 75%);
 }
 @media (prefers-reduced-motion: reduce) {
   .bh-menu-link, .bh-menu-chevron { transition: none; }
@@ -296,8 +310,8 @@ function CountBadge({
         aria-hidden="true"
         className={`shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
           active
-            ? 'bg-white/20 text-white'
-            : 'bg-teal-700/10 text-teal-800'
+            ? 'bg-[#EAF4FA] text-[#0A4D73]'
+            : 'bg-white/10 text-[#DCEEF7]'
         }`}
       >
         {count}
@@ -343,16 +357,16 @@ function MenuItems({
                 aria-current={active ? 'page' : undefined}
                 className={`bh-menu-link group flex min-h-[44px] min-w-0 items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-medium ${
                   active
-                    ? 'bh-menu-active his-nav-active bg-teal-700 font-semibold text-white'
-                    : 'text-slate-700 hover:bg-teal-50 hover:text-teal-950 hover:ring-1 hover:ring-inset hover:ring-teal-700/10'
+                    ? 'bh-menu-active his-nav-active bg-white font-semibold text-[#073B5C]'
+                    : 'text-[#DCEEF7] hover:bg-white/10 hover:text-white hover:ring-1 hover:ring-inset hover:ring-white/15'
                 }`}
               >
                 <span
                   aria-hidden="true"
                   className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${
                     active
-                      ? 'bg-white/15 text-teal-50 ring-1 ring-inset ring-white/25'
-                      : 'bg-slate-100 text-slate-500 ring-1 ring-inset ring-slate-900/5 group-hover:bg-teal-100 group-hover:text-teal-800'
+                      ? 'bg-[#EAF4FA] text-[#0A4D73] ring-1 ring-inset ring-[#1283C3]/25'
+                      : 'bg-white/10 text-[#BFE3F5] ring-1 ring-inset ring-white/10 group-hover:bg-white/15 group-hover:text-white'
                   }`}
                 >
                   <MenuIcon name={menuIconName(item.href)} />
@@ -392,13 +406,13 @@ function MenuItems({
               >
                 <span
                   aria-hidden="true"
-                  className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-teal-700/10 text-teal-800 ring-1 ring-inset ring-teal-700/15 [&>svg]:h-4 [&>svg]:w-4"
+                  className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/10 text-[#BFE3F5] ring-1 ring-inset ring-white/15 [&>svg]:h-4 [&>svg]:w-4"
                 >
                   <MenuIcon
                     name={groupHref ? menuIconName(groupHref) : 'grid'}
                   />
                 </span>
-                <span className="min-w-0 flex-1 break-words text-[11px] font-bold uppercase leading-snug tracking-[0.08em] text-slate-500">
+                <span className="min-w-0 flex-1 break-words text-[11px] font-bold uppercase leading-snug tracking-[0.08em] text-[#BFE3F5]">
                   {displayMenuLabel(item.label, item.href)}
                 </span>
                 {descendantCount > 0 ? (
@@ -576,11 +590,11 @@ export function DynamicMenuNav({
         aria-controls={MENU_PANEL_ID}
         aria-label={mobileOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
         onClick={() => setMobileOpen((open) => !open)}
-        className="flex min-h-[44px] w-full min-w-0 items-center gap-2.5 rounded-xl border border-teal-900/10 bg-gradient-to-r from-teal-50 to-white px-3 py-2 text-sm font-semibold text-teal-950 shadow-sm hover:from-teal-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 lg:hidden"
+        className="flex min-h-[44px] w-full min-w-0 items-center gap-2.5 rounded-xl border border-white/20 bg-white px-3 py-2 text-sm font-semibold text-[#073B5C] shadow-sm hover:bg-[#EAF4FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#BFE3F5] lg:hidden"
       >
         <span
           aria-hidden="true"
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-teal-700 text-white shadow-sm"
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#0A4D73] text-white shadow-sm"
         >
           <svg
             aria-hidden="true"
@@ -598,7 +612,7 @@ export function DynamicMenuNav({
         {!loading && totalCount > 0 ? (
           <span
             aria-hidden="true"
-            className="ml-auto shrink-0 rounded-full bg-teal-700/10 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-teal-800"
+            className="ml-auto shrink-0 rounded-full bg-[#EAF4FA] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[#0A4D73]"
           >
             {totalCount} mục
           </span>
@@ -635,12 +649,12 @@ export function DynamicMenuNav({
                 setNoticeChipOpenPath(noticeChipOpen ? null : pathname);
                 setNoticeDetailOpen(false);
               }}
-              className="mx-1 inline-flex min-h-[44px] w-fit max-w-full items-center gap-1.5 self-start rounded-full bg-amber-400/10 px-3 py-1.5 text-xs font-medium text-amber-100 ring-1 ring-inset ring-amber-300/30 backdrop-blur hover:bg-amber-400/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300"
+              className="mx-1 inline-flex min-h-[44px] w-fit max-w-full items-center gap-1.5 self-start rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-[#073B5C] shadow-sm ring-1 ring-inset ring-white/50 hover:bg-[#EAF4FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#BFE3F5]"
             >
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
-                className="h-3.5 w-3.5 shrink-0 text-amber-200"
+                className="h-3.5 w-3.5 shrink-0 text-[#B45309]"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2"
@@ -671,12 +685,12 @@ export function DynamicMenuNav({
         <div
           id={MENU_PARTIAL_NOTICE_ID}
           data-testid="menu-partial-notice"
-          className="mx-1 rounded-2xl bg-gradient-to-br from-white/[0.09] to-amber-400/[0.08] px-2.5 text-[13px] leading-snug text-slate-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_12px_28px_-18px_rgba(0,0,0,0.8)] ring-1 ring-amber-300/25 backdrop-blur"
+          className="mx-1 rounded-2xl bg-white px-2.5 text-[13px] leading-snug text-slate-800 shadow-lg shadow-black/20 ring-1 ring-white/50"
         >
           <div className="flex flex-nowrap items-center gap-x-0.5">
             <span
               aria-hidden="true"
-              className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-amber-400/15 text-amber-200 ring-1 ring-inset ring-amber-300/30"
+              className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-amber-100 text-amber-800 ring-1 ring-inset ring-amber-200"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -699,7 +713,7 @@ export function DynamicMenuNav({
               aria-expanded={noticeDetailOpen}
               aria-controls={noticeDetailOpen ? MENU_NOTICE_DETAIL_ID : undefined}
               onClick={() => setNoticeDetailOpen((open) => !open)}
-              className="min-h-[44px] px-2 font-medium shrink-0 rounded-lg text-teal-200 underline decoration-teal-300/40 underline-offset-2 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300"
+              className="min-h-[44px] px-2 font-medium shrink-0 rounded-lg text-[#0A4D73] underline decoration-[#1283C3]/50 underline-offset-2 hover:bg-[#EAF4FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1283C3]"
             >
               Chi tiết
             </button>
@@ -707,7 +721,7 @@ export function DynamicMenuNav({
               type="button"
               aria-label="Ẩn thông báo menu chưa hiển thị trong phiên này"
               onClick={dismissNotice}
-              className="min-h-[44px] px-2 font-medium shrink-0 rounded-lg text-slate-300 underline decoration-slate-400/50 underline-offset-2 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300"
+              className="min-h-[44px] px-2 font-medium shrink-0 rounded-lg text-slate-600 underline decoration-slate-400/60 underline-offset-2 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1283C3]"
             >
               Ẩn
             </button>
@@ -729,14 +743,14 @@ export function DynamicMenuNav({
           role={loading ? 'status' : 'alert'}
           className={
             loading
-              ? 'mx-1 flex items-center gap-2 rounded-2xl bg-white/[0.07] px-3 py-2.5 text-[13px] leading-relaxed text-teal-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] ring-1 ring-teal-300/20 backdrop-blur'
-              : 'mx-1 rounded-2xl bg-gradient-to-br from-white/[0.09] to-amber-400/[0.1] px-3 py-2.5 text-[13px] leading-relaxed text-amber-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_12px_28px_-18px_rgba(0,0,0,0.8)] ring-1 ring-amber-300/30 backdrop-blur'
+              ? 'mx-1 flex items-center gap-2 rounded-2xl bg-white/10 px-3 py-2.5 text-[13px] leading-relaxed text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] ring-1 ring-white/20'
+              : 'mx-1 rounded-2xl bg-[#FFFBEB] px-3 py-2.5 text-[13px] leading-relaxed text-[#78350F] shadow-lg shadow-black/20 ring-1 ring-amber-300/60'
           }
         >
           {loading ? (
             <span
               aria-hidden="true"
-              className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-teal-300 motion-reduce:animate-none"
+              className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[#7FC4E8] motion-reduce:animate-none"
             />
           ) : null}
           <span className="min-w-0">{state.message}</span>

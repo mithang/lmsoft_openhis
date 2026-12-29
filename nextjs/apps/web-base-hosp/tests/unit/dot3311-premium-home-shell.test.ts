@@ -85,20 +85,20 @@ describe('dot-3311 Shell premium đợt 4', () => {
   it('sidebar lưới mờ, thương hiệu phát sáng, nav active sâu + giảm chuyển động', () => {
     expect(shell).toContain('bh-sidebar-mesh');
     expect(shell).toContain('bh-brand-glow');
-    expect(shell).toContain('linear-gradient(95deg, #0b5e56');
-    expect(shell).toContain('transform: translateX(3px)');
+    expect(shell).toContain('background: #ffffff;');
+    expect(shell).toContain('transform: translateX(2px)');
     expect(shell).toContain('prefers-reduced-motion: reduce');
     expect(shell).toContain('Viet HIS — Base HOSP');
     expect(shell).toContain('<DynamicMenuNav userCode={userCode} />');
   });
 
   it('header kính gradient, chip ngữ cảnh + tài khoản gradient tối, chỉ liên kết thật', () => {
-    expect(shell).toContain('bg-white/75');
+    expect(shell).toContain('bg-white/95');
     expect(shell).toContain('backdrop-blur-md');
     expect(shell).toContain('aria-label="Đường dẫn vị trí"');
     expect(shell).toContain('Base HOSP · Quản trị bệnh viện');
-    expect(shell).toContain('from-teal-800 via-teal-700 to-cyan-700');
-    expect(shell).toContain('hover:from-teal-700 hover:to-cyan-700 hover:text-white');
+    expect(shell).toContain('bg-[#073B5C]');
+    expect(shell).toContain('hover:bg-[#0A4D73] hover:text-white');
     expect(shell).toContain('href="/thong-bao"');
     expect(shell).not.toContain('type="search"');
     expect((shell.match(/min-h-\[44px\]/g) ?? []).length).toBeGreaterThanOrEqual(3);

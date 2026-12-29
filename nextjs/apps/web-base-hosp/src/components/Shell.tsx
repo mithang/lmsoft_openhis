@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { DynamicMenuNav } from './DynamicMenuNav';
 import { LogoutButton } from './LogoutButton';
 import { MobileBottomNav } from './MobileBottomNav'; // dot-3302 premium mobile
-import styles from './shell-premium.module.css'; // dot-3317 premium đợt 5 (chỉ trình bày)
 
 /**
  * Shell portal Base HOSP — pattern admin console / quản trị bệnh viện của SaaS
@@ -57,102 +56,120 @@ import styles from './shell-premium.module.css'; // dot-3317 premium đợt 5 (c
  * chủ/Thông báo ở header ẩn dưới sm vì thanh điều hướng đáy
  * điện thoại + menu ghim đã có đúng 2 đích đó (không mất điều
  * hướng, bỏ trùng lặp chật chội); từ sm hiện lại như cũ.
+ *
+ * dot-3336 OCEAN shell (senior tự approve, điềm đạm nghiêm túc
+ * kiểu console bệnh viện): sidebar xanh biển đậm #073B5C →
+ * #0A4D73, mục đang chọn trắng sạch chữ #073B5C + vạch accent
+ * #1283C3, header/breadcrumb/nền nội dung trắng trong, giảm
+ * hẳn gradient rực/aurora teal-xanh lá (bỏ import
+ * shell-premium.module.css khỏi Shell, trình bày tự chứa trong
+ * SHELL_CSS + Tailwind tại file này; thanh đáy điện thoại nhuộm
+ * ocean qua selector testid trong SHELL_CSS). Giữ nguyên
+ * breadcrumb 1 dòng mobile, banner chip, điều hướng/chức năng/
+ * landmark/aria/đích bấm. Tương phản AA: trắng trên
+ * #073B5C/#0A4D73 và #073B5C/#0A4D73 trên trắng đều đạt;
+ * #1283C3 chỉ làm accent/viền/điểm nhấn, không nền chữ nhỏ.
  */
 
 /** CSS trình bày phạm vi Shell (dot-3290) — xem ghi chú đầu file. */
 const SHELL_CSS = `
-.bh-shell aside { scrollbar-width: thin; scrollbar-color: rgba(94,234,212,.35) transparent; }
+.bh-shell aside { scrollbar-width: thin; scrollbar-color: rgba(191,227,245,.35) transparent; }
 .bh-shell aside::-webkit-scrollbar { width: 6px; }
-.bh-shell aside::-webkit-scrollbar-thumb { background: rgba(94,234,212,.35); border-radius: 999px; }
+.bh-shell aside::-webkit-scrollbar-thumb { background: rgba(191,227,245,.35); border-radius: 999px; }
 .bh-shell aside nav a {
-  position: relative; border-radius: 12px; color: #cbd5e1;
+  position: relative; border-radius: 12px; color: #dceef7;
   font-size: .9375rem; line-height: 1.45; letter-spacing: .005em;
   transition: background-color 140ms ease, color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
 }
 .bh-shell aside nav a:hover {
-  background: linear-gradient(90deg, rgba(45,212,191,.16), rgba(255,255,255,.06));
+  background: rgba(255,255,255,.09);
   color: #ffffff; transform: translateX(2px);
-  box-shadow: inset 0 0 0 1px rgba(94,234,212,.22), 0 8px 18px -10px rgba(0,0,0,.7);
+  box-shadow: inset 0 0 0 1px rgba(191,227,245,.22);
 }
 .bh-shell aside nav a:focus-visible {
-  outline: 2px solid #5eead4; outline-offset: 2px; color: #ffffff;
+  outline: 2px solid #bfe3f5; outline-offset: 2px; color: #ffffff;
 }
 .bh-shell aside nav a.his-nav-active {
-  background: linear-gradient(90deg, #0f766e 0%, #0d9488 55%, #0891b2 130%);
-  color: #ffffff; font-weight: 600;
-  box-shadow: inset 4px 0 0 #5eead4, inset 0 1px 0 rgba(255,255,255,.35), 0 12px 24px -10px rgba(13,148,136,.85);
+  background: #ffffff;
+  color: #073b5c; font-weight: 600; transform: translateX(2px);
+  box-shadow: inset 4px 0 0 #1283c3, inset 0 0 0 1px rgba(10,77,115,.14), 0 10px 22px -12px rgba(0,0,0,.55);
 }
-.bh-shell aside nav a.his-nav-active:hover { background: linear-gradient(90deg, #115e59 0%, #0f766e 55%, #0e7490 130%); color: #ffffff; }
+.bh-shell aside nav a.his-nav-active:hover { background: #eaf4fa; color: #073b5c; }
+.bh-shell aside nav a.his-nav-active:focus-visible { color: #073b5c; outline-color: #bfe3f5; }
 .bh-shell aside nav li > p {
-  display: flex; align-items: center; gap: .625rem; color: #5eead4;
+  display: flex; align-items: center; gap: .625rem; color: #bfe3f5;
   letter-spacing: .14em; font-size: .72rem; font-weight: 800;
   text-transform: uppercase; margin-top: .5rem;
 }
+.bh-shell aside nav li > p::before {
+  content: ""; width: .5rem; height: .5rem; flex: 0 0 auto; border-radius: 999px;
+  background: #1283c3;
+  box-shadow: 0 0 0 4px rgba(18,131,195,.28);
+}
 .bh-shell aside nav li > p::after {
   content: ""; flex: 1 1 auto; height: 1px; min-width: 1.5rem;
-  background: linear-gradient(90deg, rgba(94,234,212,.45), rgba(94,234,212,0));
+  background: linear-gradient(90deg, rgba(191,227,245,.4), rgba(191,227,245,0));
 }
 .bh-shell aside nav ul ul {
-  margin-left: .875rem; border-left: 1px solid rgba(148,163,184,.28);
+  margin-left: .875rem; border-left: 1px solid rgba(191,227,245,.22);
 }
 .bh-shell aside nav > button {
-  background: rgba(255,255,255,.07); color: #f0fdfa;
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.14);
+  background: #ffffff; color: #073b5c;
+  box-shadow: 0 8px 20px -12px rgba(0,0,0,.55);
   border-radius: 12px;
 }
-.bh-shell aside nav > button:hover { background: rgba(255,255,255,.13); color: #ffffff; }
+.bh-shell aside nav > button:hover { background: #eaf4fa; color: #073b5c; }
+.bh-shell aside nav > button:focus-visible { outline: 2px solid #bfe3f5; outline-offset: 2px; }
 .bh-shell .bh-userchip button { width: 100%; min-height: 44px; }
 .bh-main-wrap {
-  background:
-    radial-gradient(760px 340px at 88% -90px, rgba(20,184,166,.18), rgba(20,184,166,0) 70%),
-    radial-gradient(600px 300px at -140px 10%, rgba(8,145,178,.12), rgba(8,145,178,0) 70%),
-    radial-gradient(520px 260px at 55% 110%, rgba(99,102,241,.07), rgba(99,102,241,0) 70%),
-    linear-gradient(rgba(13,84,80,.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(13,84,80,.045) 1px, transparent 1px),
-    linear-gradient(180deg, #f8fafc 0%, #eef4f6 55%, #f1f5f9 100%);
-  background-size: auto, auto, auto, 44px 44px, 44px 44px, auto;
+  background: linear-gradient(180deg, #ffffff 0%, #f4f8fb 100%);
 }
 .bh-header-accent {
   height: 3px;
-  background: linear-gradient(90deg, #0f766e, #14b8a6 35%, #06b6d4 65%, #6366f1);
+  background: linear-gradient(90deg, #073B5C, #0A4D73 55%, #1283C3);
 }
 @media (max-width: 1023.5px) {
   .bh-shell #base-hosp-menu-panel {
     max-height: min(70dvh, 560px); overflow-y: auto; overscroll-behavior: contain;
     border-radius: 16px; padding: .625rem;
-    background: rgba(255,255,255,.04);
-    box-shadow: inset 0 0 0 1px rgba(255,255,255,.10);
+    background: rgba(255,255,255,.05);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
     padding-bottom: max(.625rem, env(safe-area-inset-bottom));
   }
 }
-.bh-shell aside nav a { box-shadow: inset 0 0 0 1px rgba(255,255,255,.045); }
-.bh-shell aside nav a.his-nav-active {
-  background: linear-gradient(95deg, #0b5e56 0%, #0d9488 52%, #0284c7 135%);
-  transform: translateX(3px);
-  box-shadow: inset 4px 0 0 #5eead4, inset 0 1px 0 rgba(255,255,255,.4), inset 0 0 0 1px rgba(94,234,212,.35), 0 14px 28px -10px rgba(13,148,136,.9);
-}
-.bh-shell aside nav li > p::before {
-  content: ""; width: .5rem; height: .5rem; flex: 0 0 auto; border-radius: 999px;
-  background: linear-gradient(135deg, #5eead4, #22d3ee);
-  box-shadow: 0 0 0 4px rgba(94,234,212,.16);
-}
 .bh-sidebar-mesh {
   background-image:
-    radial-gradient(circle at 1px 1px, rgba(153,246,228,.16) 1px, transparent 0),
-    linear-gradient(rgba(153,246,228,.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(153,246,228,.05) 1px, transparent 1px);
+    radial-gradient(circle at 1px 1px, rgba(191,227,245,.10) 1px, transparent 0),
+    linear-gradient(rgba(191,227,245,.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(191,227,245,.035) 1px, transparent 1px);
   background-size: 20px 20px, 52px 52px, 52px 52px;
   mask-image: linear-gradient(180deg, black 0%, transparent 62%);
   -webkit-mask-image: linear-gradient(180deg, black 0%, transparent 62%);
 }
-.bh-brand-glow { box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(94,234,212,.22), 0 22px 40px -22px rgba(0,0,0,.85); }
+.bh-brand-glow { box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 0 0 1px rgba(191,227,245,.20), 0 18px 36px -24px rgba(0,0,0,.8); }
 .bh-userchip button {
-  background: linear-gradient(90deg, rgba(45,212,191,.22), rgba(56,189,248,.16));
-  color: #f0fdfa; border-radius: 12px;
-  box-shadow: inset 0 0 0 1px rgba(94,234,212,.35);
+  background: rgba(255,255,255,.10);
+  color: #ffffff; border-radius: 12px;
+  box-shadow: inset 0 0 0 1px rgba(191,227,245,.30);
 }
-.bh-userchip button:hover { background: linear-gradient(90deg, rgba(45,212,191,.34), rgba(56,189,248,.24)); color: #ffffff; }
-.bh-userchip button:focus-visible { outline: 2px solid #5eead4; outline-offset: 2px; }
+.bh-userchip button:hover { background: rgba(255,255,255,.16); color: #ffffff; }
+.bh-userchip button:focus-visible { outline: 2px solid #bfe3f5; outline-offset: 2px; }
+/* dot-3336: thanh điều hướng đáy điện thoại (component riêng,
+   ngoài phạm vi slice) được nhuộm ocean từ Shell qua testid sẵn
+   có — không đổi đích/aria/chức năng của MobileBottomNav. */
+.bh-shell nav[data-testid="mobile-bottom-nav"] {
+  background: rgba(255,255,255,.97);
+  border-top: 1px solid rgba(10,77,115,.14);
+  box-shadow: 0 -8px 24px -16px rgba(7,59,92,.45);
+}
+.bh-shell nav[data-testid="mobile-bottom-nav"] a { color: #475569; }
+.bh-shell nav[data-testid="mobile-bottom-nav"] a:hover { background: #eaf4fa; color: #073b5c; }
+.bh-shell nav[data-testid="mobile-bottom-nav"] a[aria-current="page"] {
+  background: #0a4d73; color: #ffffff;
+  box-shadow: 0 8px 18px -10px rgba(7,59,92,.65);
+}
+.bh-shell nav[data-testid="mobile-bottom-nav"] a[aria-current="page"] span:last-child { background: #bfe3f5; }
+.bh-shell nav[data-testid="mobile-bottom-nav"] a:focus-visible { outline: 2px solid #1283c3; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   .bh-shell aside nav a { transition: none; }
   .bh-shell aside nav a:hover, .bh-shell aside nav a.his-nav-active { transform: none; }
@@ -167,7 +184,7 @@ function LogoMark() {
   return (
     <span
       aria-hidden="true"
-      className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] bg-gradient-to-br from-teal-300 via-teal-500 to-cyan-600 text-white shadow-xl shadow-teal-950/50 ring-1 ring-white/40 ${styles.logoMark}`}
+      className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] bg-white text-[#073B5C] shadow-lg shadow-black/25 ring-1 ring-white/60"
     >
       <svg
         viewBox="0 0 24 24"
@@ -227,7 +244,7 @@ function ChevronIcon() {
     <svg
       aria-hidden="true"
       viewBox="0 0 24 24"
-      className="h-4 w-4 shrink-0 text-slate-400"
+      className="h-4 w-4 shrink-0 text-slate-500"
       fill="none"
       stroke="currentColor"
       strokeWidth="2"
@@ -242,69 +259,69 @@ function ChevronIcon() {
 export function Shell({ userCode, children }: { userCode: string; children: ReactNode }) {
   const initials = userCode.trim().slice(0, 2).toUpperCase() || '—';
   return (
-    <div className="bh-shell flex min-h-screen flex-col bg-slate-100 text-slate-900 lg:flex-row">
+    <div className="bh-shell flex min-h-screen flex-col bg-white text-slate-900 lg:flex-row">
       <style>{SHELL_CSS}</style>
       {/* Bỏ qua điều hướng — tới thẳng nội dung chính (bàn phím / screen reader). */}
       <a
         href="#base-hosp-main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-teal-700 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-[#073B5C] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1283C3]"
       >
         Bỏ qua điều hướng — tới nội dung chính
       </a>
-      <aside aria-label="Thanh bên quản trị Base HOSP" className={`relative shrink-0 overflow-hidden bg-gradient-to-b from-teal-950 via-[#0b2e35] to-slate-900 text-slate-100 shadow-xl shadow-slate-900/20 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-80 lg:flex-col lg:overflow-y-auto ${styles.sidebar}`}>
+      <aside aria-label="Thanh bên quản trị Base HOSP" className="relative shrink-0 overflow-hidden bg-[linear-gradient(180deg,#073B5C_0%,#073B5C_58%,#0A4D73_100%)] text-white shadow-xl shadow-[#073B5C]/20 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-80 lg:flex-col lg:overflow-y-auto">
         {/* Vầng sáng trang trí khối thương hiệu (không chứa thông tin). */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-teal-400/20 blur-3xl"
+          className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-[#1283C3]/15 blur-3xl"
         />
-        <div aria-hidden="true" className="bh-sidebar-mesh pointer-events-none absolute inset-0 opacity-70" />
-        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 hidden w-px bg-gradient-to-b from-teal-300/60 via-cyan-300/25 to-transparent lg:block" />
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -left-24 h-64 w-64 rounded-full bg-indigo-500/15 blur-3xl" />
+        <div aria-hidden="true" className="bh-sidebar-mesh pointer-events-none absolute inset-0 opacity-50" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 hidden w-px bg-gradient-to-b from-[#BFE3F5]/50 via-white/20 to-transparent lg:block" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -left-24 h-64 w-64 rounded-full bg-white/5 blur-3xl" />
         <div className="relative px-4 pb-3 pt-4 sm:px-5 sm:pt-5">
-          <div className={`bh-brand-glow relative flex items-center gap-3.5 overflow-hidden rounded-2xl bg-gradient-to-br from-white/[0.13] via-white/[0.07] to-cyan-400/[0.08] p-3.5 ring-1 ring-white/10 backdrop-blur ${styles.brandCard}`}>
-            <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-300 via-teal-300 to-cyan-300" />
+          <div className="bh-brand-glow relative flex items-center gap-3.5 overflow-hidden rounded-2xl bg-white/[0.08] p-3.5 ring-1 ring-white/15">
+            <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-[#1283C3]" />
             <span className="relative shrink-0">
               <LogoMark />
-              <span aria-hidden="true" className="absolute -right-1 -top-1 h-3.5 w-3.5 rounded-full bg-emerald-300 shadow-[0_0_0_4px_rgba(110,231,183,0.25)] ring-2 ring-teal-950" />
+              <span aria-hidden="true" className="absolute -right-1 -top-1 h-3.5 w-3.5 rounded-full bg-[#7FC4E8] shadow-[0_0_0_4px_rgba(18,131,195,0.35)] ring-2 ring-[#073B5C]" />
             </span>
             <div className="min-w-0">
               <p className="truncate text-[19px] font-extrabold leading-tight tracking-tight text-white">
                 Viet HIS — Base HOSP
               </p>
-              <p className="mt-0.5 text-xs font-medium uppercase tracking-[0.14em] text-teal-300">
+              <p className="mt-0.5 text-xs font-medium uppercase tracking-[0.14em] text-[#BFE3F5]">
                 Quản trị bệnh viện
               </p>
             </div>
           </div>
-          <p className="mt-3 hidden text-[13px] leading-relaxed text-slate-300 lg:block">
+          <p className="mt-3 hidden text-[13px] leading-relaxed text-[#DCEEF7] lg:block">
             Tổ chức → Khoa / Phòng → Nhân viên → Vai trò / Quyền → Danh mục
             dùng chung
           </p>
-          <p className="mt-4 hidden items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-teal-300/90 lg:flex">
-            <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-r from-teal-300/50 to-transparent" />
+          <p className="mt-4 hidden items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#BFE3F5] lg:flex">
+            <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-r from-[#BFE3F5]/40 to-transparent" />
             Điều hướng theo quyền
-            <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-l from-teal-300/50 to-transparent" />
+            <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-l from-[#BFE3F5]/40 to-transparent" />
           </p>
         </div>
         <div className="relative pb-3 lg:pb-2">
           <DynamicMenuNav userCode={userCode} />
         </div>
         <div className="bh-userchip relative mt-auto hidden px-4 pb-5 pt-3 lg:block">
-          <div className={`relative overflow-hidden rounded-2xl bg-gradient-to-br from-white/[0.13] via-white/[0.07] to-cyan-400/[0.09] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_20px_36px_-18px_rgba(0,0,0,0.85)] ring-1 ring-teal-300/25 backdrop-blur ${styles.userCard}`}>
-            <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-cyan-300 via-teal-300 to-emerald-300" />
+          <div className="relative overflow-hidden rounded-2xl bg-white/[0.08] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_18px_36px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/15">
+            <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-[#1283C3]" />
             <div className="flex items-center gap-3">
               <span
                 aria-hidden="true"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-500 to-teal-600 text-sm font-bold text-white shadow-lg shadow-teal-950/50 ring-2 ring-teal-200/50"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-[#073B5C] shadow-lg shadow-black/25 ring-2 ring-white/50"
               >
                 {initials}
               </span>
               <div className="min-w-0">
-                <p className="flex items-center gap-1.5 text-xs text-slate-300"><span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-emerald-300 shadow-[0_0_0_3px_rgba(110,231,183,0.25)]" />Đã đăng nhập</p>
+                <p className="flex items-center gap-1.5 text-xs text-[#DCEEF7]"><span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#7FC4E8] shadow-[0_0_0_3px_rgba(18,131,195,0.35)]" />Đã đăng nhập</p>
                 <p className="truncate text-sm font-semibold text-white">
                   <strong>{userCode}</strong>
                 </p>
-                <p className="truncate text-xs text-teal-200/80">
+                <p className="truncate text-xs text-[#BFE3F5]">
                   Base HOSP · Quản trị bệnh viện
                 </p>
               </div>
@@ -315,15 +332,15 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
           </div>
         </div>
       </aside>
-      <div className={`bh-main-wrap flex min-w-0 flex-1 flex-col ${styles.mainWrap}`}>
-        <header className={`no-print sticky top-0 z-30 border-b border-teal-900/10 bg-white/75 [background-image:linear-gradient(90deg,rgba(255,255,255,0.92),rgba(240,253,250,0.82),rgba(255,255,255,0.92))] shadow-[0_14px_36px_-18px_rgba(8,60,56,0.5)] backdrop-blur-md ${styles.header}`}>
-          <div aria-hidden="true" className={`bh-header-accent ${styles.headerAccent}`} />
+      <div className="bh-main-wrap flex min-w-0 flex-1 flex-col">
+        <header className="no-print sticky top-0 z-30 border-b border-[#0A4D73]/10 bg-white/95 shadow-[0_10px_28px_-20px_rgba(7,59,92,0.45)] backdrop-blur-md">
+          <div aria-hidden="true" className="bh-header-accent" />
           <div className="mx-auto flex min-h-[60px] w-full max-w-[1440px] flex-nowrap items-center gap-x-2 px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:gap-x-3 sm:px-6 lg:px-8">
             <div className="min-w-0 flex-1">
               <nav aria-label="Đường dẫn vị trí" className="min-w-0">
                 {/* dot-3326: 1 dòng, không wrap; cấp cuối ellipsis,
                     cuộn ngang ẩn thanh cuộn là lưới an toàn. */}
-                <ol className={`flex w-fit max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto overflow-y-hidden whitespace-nowrap rounded-full bg-gradient-to-r from-white to-teal-50/90 py-1 pl-3 pr-2 text-[13px] text-slate-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_10px_24px_-16px_rgba(8,60,56,0.55)] ring-1 ring-teal-900/10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-1 sm:pl-4 ${styles.breadcrumb}`}>
+                <ol className={`flex w-fit max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto overflow-y-hidden whitespace-nowrap rounded-full bg-white py-1 pl-3 pr-2 text-[13px] text-slate-600 shadow-[0_8px_20px_-16px_rgba(7,59,92,0.5)] ring-1 ring-[#0A4D73]/15 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-1 sm:pl-4`}>
                   <li className="hidden shrink-0 font-medium sm:block">Viet HIS</li>
                   <li aria-hidden="true" className="hidden shrink-0 sm:block">
                     <ChevronIcon />
@@ -332,7 +349,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                     <Link
                       href="/"
                       prefetch={false}
-                      className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-lg px-0.5 font-semibold text-teal-800 hover:text-teal-600 hover:underline hover:underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 sm:px-1"
+                      className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-lg px-0.5 font-semibold text-[#0A4D73] hover:text-[#073B5C] hover:underline hover:underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1283C3] sm:px-1"
                     >
                       Base HOSP
                     </Link>
@@ -355,7 +372,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                 href="/"
                 prefetch={false}
                 aria-label="Trang chủ Base HOSP"
-                className="hidden min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full bg-gradient-to-b from-white to-slate-50 px-3.5 text-sm sm:inline-flex font-semibold text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_20px_-14px_rgba(15,23,42,0.6)] ring-1 ring-slate-200 transition duration-200 hover:-translate-y-0.5 hover:from-teal-700 hover:to-cyan-700 hover:text-white hover:shadow-lg hover:shadow-teal-700/30 hover:ring-teal-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+                className="hidden min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full bg-white px-3.5 text-sm sm:inline-flex font-semibold text-slate-700 shadow-[0_8px_20px_-16px_rgba(7,59,92,0.55)] ring-1 ring-slate-200 transition duration-200 hover:bg-[#0A4D73] hover:text-white hover:shadow-lg hover:shadow-[#073B5C]/25 hover:ring-[#0A4D73] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1283C3]"
               >
                 <HomeIcon />
                 <span className="hidden sm:inline">Trang chủ</span>
@@ -364,16 +381,16 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                 href="/thong-bao"
                 prefetch={false}
                 aria-label="Thông báo"
-                className="hidden min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full bg-gradient-to-b from-white to-slate-50 px-3.5 text-sm sm:inline-flex font-semibold text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_20px_-14px_rgba(15,23,42,0.6)] ring-1 ring-slate-200 transition duration-200 hover:-translate-y-0.5 hover:from-teal-700 hover:to-cyan-700 hover:text-white hover:shadow-lg hover:shadow-teal-700/30 hover:ring-teal-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+                className="hidden min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full bg-white px-3.5 text-sm sm:inline-flex font-semibold text-slate-700 shadow-[0_8px_20px_-16px_rgba(7,59,92,0.55)] ring-1 ring-slate-200 transition duration-200 hover:bg-[#0A4D73] hover:text-white hover:shadow-lg hover:shadow-[#073B5C]/25 hover:ring-[#0A4D73] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1283C3]"
               >
                 <BellIcon />
                 <span className="hidden sm:inline">Thông báo</span>
               </Link>
-              <span className={`hidden items-center gap-2 rounded-full bg-white/80 px-3 py-2 text-xs font-bold uppercase tracking-[0.08em] text-teal-900 shadow-sm ring-1 ring-teal-900/10 xl:inline-flex ${styles.contextChip}`}>
-                <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-teal-600 shadow-[0_0_0_3px_rgba(13,148,136,0.2)]" />
+              <span className="hidden items-center gap-2 rounded-full bg-white px-3 py-2 text-xs font-bold uppercase tracking-[0.08em] text-[#073B5C] shadow-sm ring-1 ring-[#0A4D73]/15 xl:inline-flex">
+                <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#1283C3] shadow-[0_0_0_3px_rgba(18,131,195,0.22)]" />
                 Base HOSP · Quản trị bệnh viện
               </span>
-              <span className={`hidden items-center gap-2 rounded-full bg-gradient-to-r from-teal-800 via-teal-700 to-cyan-700 py-1 pl-1 pr-3.5 shadow-lg shadow-teal-800/25 ring-1 ring-teal-600/50 md:inline-flex ${styles.accountChip}`}>
+              <span className="hidden items-center gap-2 rounded-full bg-[#073B5C] py-1 pl-1 pr-3.5 shadow-lg shadow-[#073B5C]/25 ring-1 ring-[#0A4D73]/60 md:inline-flex">
                 <span
                   aria-hidden="true"
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/20 text-xs font-bold text-white ring-1 ring-inset ring-white/40"
