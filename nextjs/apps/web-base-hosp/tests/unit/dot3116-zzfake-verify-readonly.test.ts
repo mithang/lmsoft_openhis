@@ -168,8 +168,10 @@ describe('dot3116 rà soát ZZFAKE chỉ đọc và preflight cleanup', () => {
       expect(r.out).toContain('0 ghi DB');
     }
     // Cổng điều phối không bao giờ gọi seed, preflight đứng
-    // trước mọi lệnh gọi DB trong cả ba chế độ.
-    expect(wrapper).not.toContain('seed-');
+    // trước mọi lệnh gọi DB trong cả ba chế độ. dot-3125:
+    // wrapper được nêu tên seed trong sổ kiểm kê fake-seed
+    // lạ, nhưng không lệnh gọi DB nào trỏ tới seed.
+    expect(wrapper).not.toMatch(/"\$RS2_SQL"[^\n]*seed-/);
     const firstCall = wrapper.indexOf('"$RS2_SQL" -d');
     for (const fn of [
       'preflight_inventory',

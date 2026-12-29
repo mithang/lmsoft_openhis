@@ -170,7 +170,9 @@ describe('dot3110 verify ZZFAKE chỉ đọc và cleanup chạy khô mặc đị
       expect(code, script).not.toMatch(/DELETE FROM \S*Sys_Log\b/);
     }
     // Cổng điều phối không bao giờ gọi seed ở mọi chế độ.
-    expect(wrapper).not.toContain('seed-');
+    // dot-3125: wrapper được nêu tên seed trong sổ kiểm kê
+    // fake-seed lạ, nhưng không lệnh gọi DB nào trỏ tới seed.
+    expect(wrapper).not.toMatch(/"\$RS2_SQL"[^\n]*seed-/);
   });
 
   it('cổng mặc định chạy khô kể cả khi cờ xác nhận bật mà thiếu --execute', () => {
