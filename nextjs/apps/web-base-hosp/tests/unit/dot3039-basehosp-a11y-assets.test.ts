@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest';
  * Quy trình 6 bước: Planning (rà defect: thiếu favicon/icon/manifest,
  * metadata thiếu applicationName/openGraph vi_VN/themeColor) -> Review
  * (senior tự approve: biểu tượng SVG chung Viet HIS — dấu thập y tế,
- * không bịa logo/tên bệnh viện; màu chủ đạo #0f766e trùng viền focus
- * hiện có, trắng trên nền này tương phản 5,47:1) -> Development
+ * không bịa logo/tên bệnh viện; màu chủ đạo ocean #073b5c (dot-3342,
+ * khớp theme/manifest), trắng trên nền này tương phản 11,74:1) -> Development
  * (public/icon.svg + public/manifest.webmanifest + metadata/viewport
  * trong layout.tsx) -> Testing (FAIL-on-base, targeted vitest +
  * eslint) -> Review (đối chiếu nhất quán màu/tên/ngôn ngữ 3 nơi) ->
@@ -43,7 +43,7 @@ describe('dot-3039 metadata layout', () => {
     expect(layout).toContain("themeColor: '#073b5c'"); // dot-3335 ocean
     expect(layout).not.toMatch(/maximumScale\s*:/);
     expect(layout).not.toMatch(/userScalable\s*:/);
-    expect(layout).toContain('<html lang="vi">');
+    expect(layout).toContain('<html lang="vi"'); // dot-3327 thêm className biến font
     expect(layout).toContain('robots: { index: false, follow: false }');
   });
 });
@@ -57,8 +57,8 @@ describe('dot-3039 manifest.webmanifest', () => {
     expect(manifest.description).toContain('quản trị bệnh viện');
     expect(manifest.lang).toBe('vi-VN');
     expect(manifest.dir).toBe('ltr');
-    expect(manifest.theme_color).toBe('#0f766e');
-    expect(manifest.background_color).toBe('#f8fafc');
+    expect(manifest.theme_color).toBe('#073B5C'); // dot-3342 ocean
+    expect(manifest.background_color).toBe('#F4F9FC'); // dot-3342 ocean
     expect(manifest.start_url).toBe('/');
     expect(manifest.scope).toBe('/');
     expect(manifest.display).toBe('standalone');
@@ -90,7 +90,9 @@ describe('dot-3039 icon.svg chung Viet HIS', () => {
 
   it('tự chứa: không tham chiếu ngoài, không script, màu chủ đạo khớp', () => {
     expect(svg).toContain('viewBox="0 0 512 512"');
-    expect(svg).toContain('#0f766e');
+    expect(svg).toContain('fill="#073b5c"'); // dot-3342 ocean
+    expect(svg).not.toContain('#0f766e');
+    expect(svg).toContain('trên nền xanh biển đậm');
     expect(svg).not.toMatch(/<script|href=|url\(|@import/);
     // Biểu tượng chung: không ghi tên bệnh viện cụ thể nào.
     expect(svg).not.toMatch(/Bệnh viện [A-ZÀ-Ỹ]/);

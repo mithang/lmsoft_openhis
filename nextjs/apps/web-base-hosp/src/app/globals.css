@@ -393,7 +393,7 @@ html {
      #f4f9fc, viền #d7e6ef, chữ #102a3c, chữ phụ #476274. Bỏ teal/
      emerald/xanh lá + hổ phách làm màu chủ đạo; xanh lá/vàng/đỏ chỉ
      còn ở token trạng thái success/warning/danger (dot-3327).
-     Tên token --his-teal-*/--his-navy-* giữ làm alias trỏ về ocean
+     Tên token --his-teal-* / --his-navy-* giữ làm alias trỏ về ocean
      để component/slice khác chưa đổi tên không vỡ; slice mới dùng
      token --his-ocean-* dưới đây. */
   --his-ocean-deep: #073b5c;
