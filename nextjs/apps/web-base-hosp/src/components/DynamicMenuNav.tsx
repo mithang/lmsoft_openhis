@@ -100,6 +100,17 @@ import { LogoutButton } from './LogoutButton';
  * desktop cuộn trong sidebar giữ nút đăng xuất của Shell luôn
  * thấy), nhãn min-w-0/break-words không tràn, target >=44px,
  * tôn trọng prefers-reduced-motion.
+ *
+ * dot-3326 premium banner: hộp vàng đặc (amber-50 + viền trái
+ * dày) hiện mọi màn kể cả lúc đang tải khiến giao diện rẻ và
+ * đẩy nội dung. Nay tách đúng mức: đang tải là trạng thái
+ * trung tính teal/trắng (không vàng, không báo động giả);
+ * vàng chỉ còn khi thật sự cần — lỗi/rỗng (alert nguyên văn,
+ * không ẩn được) và thiếu cấu hình một phần (tóm tắt 1 hàng
+ * gọn, chip biểu tượng cảnh báo nhỏ trên nền kính tối của
+ * sidebar ngả vàng rất nhạt, Chi tiết/Ẩn trong phiên như cũ).
+ * Banner nằm trong luồng tài liệu, thu gọn chiều cao, không fixed nên
+ * không che nội dung; không giấu lỗi thật.
  */
 
 const MENU_PANEL_ID = 'base-hosp-menu-panel';
@@ -581,8 +592,28 @@ export function DynamicMenuNav({
         </svg>
       </button>
       {partialNotice && !noticeDismissed ? (
-        <div className="mx-1 rounded-xl border border-amber-300 border-l-4 bg-amber-50/80 px-3 text-sm text-amber-900 shadow-sm">
-          <div className="flex flex-wrap items-center gap-x-1">
+        <div
+          data-testid="menu-partial-notice"
+          className="mx-1 rounded-2xl bg-gradient-to-br from-white/[0.09] to-amber-400/[0.08] px-2.5 text-[13px] leading-snug text-slate-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_12px_28px_-18px_rgba(0,0,0,0.8)] ring-1 ring-amber-300/25 backdrop-blur"
+        >
+          <div className="flex flex-nowrap items-center gap-x-0.5">
+            <span
+              aria-hidden="true"
+              className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-amber-400/15 text-amber-200 ring-1 ring-inset ring-amber-300/30"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className="h-4 w-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M12 4 2.8 20h18.4L12 4Z" />
+                <path d="M12 10v4.5M12 17.4h.01" />
+              </svg>
+            </span>
             <p role="status" className="min-w-0 flex-1 py-2">
               Có {hiddenCount} mục menu chưa hiển thị được.
             </p>
@@ -591,7 +622,7 @@ export function DynamicMenuNav({
               aria-expanded={noticeDetailOpen}
               aria-controls={noticeDetailOpen ? MENU_NOTICE_DETAIL_ID : undefined}
               onClick={() => setNoticeDetailOpen((open) => !open)}
-              className="min-h-[44px] px-2 font-medium rounded-lg underline underline-offset-2 hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
+              className="min-h-[44px] px-2 font-medium shrink-0 rounded-lg text-teal-200 underline decoration-teal-300/40 underline-offset-2 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300"
             >
               Chi tiết
             </button>
@@ -599,13 +630,13 @@ export function DynamicMenuNav({
               type="button"
               aria-label="Ẩn thông báo menu chưa hiển thị trong phiên này"
               onClick={dismissNotice}
-              className="min-h-[44px] px-2 font-medium rounded-lg underline underline-offset-2 hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
+              className="min-h-[44px] px-2 font-medium shrink-0 rounded-lg text-slate-300 underline decoration-slate-400/50 underline-offset-2 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300"
             >
               Ẩn
             </button>
           </div>
           {noticeDetailOpen ? (
-            <p id={MENU_NOTICE_DETAIL_ID} className="pb-3 leading-relaxed">
+            <p id={MENU_NOTICE_DETAIL_ID} className="pb-3 pl-9 leading-relaxed">
               {partialNotice} Chọn Ẩn chỉ ẩn thông báo trong phiên làm
               việc hiện tại; phiên mới sẽ hiện lại nếu cấu hình menu
               chưa được sửa.
@@ -615,10 +646,21 @@ export function DynamicMenuNav({
       ) : null}
       {state.message && !partialNotice ? (
         <p
+          data-testid="menu-state-notice"
           role={loading ? 'status' : 'alert'}
-          className="mx-1 rounded-xl border border-amber-300 border-l-4 bg-amber-50/80 px-3 py-2.5 text-sm leading-relaxed text-amber-900 shadow-sm"
+          className={
+            loading
+              ? 'mx-1 flex items-center gap-2 rounded-2xl bg-white/[0.07] px-3 py-2.5 text-[13px] leading-relaxed text-teal-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] ring-1 ring-teal-300/20 backdrop-blur'
+              : 'mx-1 rounded-2xl bg-gradient-to-br from-white/[0.09] to-amber-400/[0.1] px-3 py-2.5 text-[13px] leading-relaxed text-amber-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_12px_28px_-18px_rgba(0,0,0,0.8)] ring-1 ring-amber-300/30 backdrop-blur'
+          }
         >
-          {state.message}
+          {loading ? (
+            <span
+              aria-hidden="true"
+              className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-teal-300 motion-reduce:animate-none"
+            />
+          ) : null}
+          <span className="min-w-0">{state.message}</span>
         </p>
       ) : null}
       <div
