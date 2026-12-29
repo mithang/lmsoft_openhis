@@ -25,25 +25,34 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Quản lý từ điển</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Từ điển hệ thống (SysItems/SysItemsDetail) dùng chung cho toàn hệ thống — mỗi loại từ điển gồm nhiều mục
-        con (mã lỗi, nhóm lớn, quốc tịch…). Trang gốc .NET (ItemsData) có cây loại từ điển + grid chi tiết;
-        ở cổng mới, phần <strong>đọc</strong> đã có trang dữ liệu thật riêng, phần ghi ở mục quản trị bên dưới.
-      </p>
+      <header className="mb-6 overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-[image:var(--his-gradient-sidebar)] p-5 shadow-[var(--his-shadow-md)] sm:p-6">
+        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--his-ocean-accent-soft)]">Hệ thống thông tin bệnh viện — Base Web · Quản trị hệ thống</p>
+        <h1 className="mt-1 text-2xl font-bold text-white">Quản lý từ điển</h1>
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[var(--his-ocean-tint)]">
+          Từ điển hệ thống (SysItems/SysItemsDetail) dùng chung cho toàn hệ thống — mỗi loại từ điển gồm nhiều mục
+          con (mã lỗi, nhóm lớn, quốc tịch…). Trang gốc .NET (ItemsData) có cây loại từ điển và lưới chi tiết;
+          ở cổng mới, phần <strong className="text-white">đọc</strong> đã có trang dữ liệu thật riêng, phần ghi ở mục quản trị bên dưới.
+        </p>
+        <ul aria-label="Điểm chính" className="mt-4 flex flex-wrap gap-2">
+          <li className="rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-medium text-white">72 loại từ điển</li>
+          <li className="rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-medium text-white">388 mục con đang dùng</li>
+          <li className="rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-medium text-white">Dữ liệu thật, chỉ đọc ở phần xem</li>
+        </ul>
+      </header>
 
       <section
         aria-label="Từ điển dùng chung"
         data-testid="tu-dien-sys-items-link"
-        className="mt-4 rounded-md border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] p-4"
+        className="mb-6 rounded-2xl border border-[var(--his-ocean-border)] bg-white p-5 shadow-[var(--his-shadow-sm)] sm:p-6"
       >
-        <h2 className="text-base font-semibold text-slate-900">Xem từ điển dùng chung (dữ liệu thật, chỉ-đọc)</h2>
-        <p className="mt-1 text-sm text-slate-700">
+        <p className="inline-flex rounded-full bg-[var(--his-ocean-tint)] px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[var(--his-ocean-primary)]">Dữ liệu dùng chung</p>
+        <h2 className="mt-1 text-lg font-bold text-[var(--his-ocean-deep)]">Xem từ điển dùng chung (dữ liệu thật, chỉ-đọc)</h2>
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
           Danh sách 72 loại từ điển / 388 mục con (đang dùng) từ {SYS_ITEMS_SOURCE} — tìm kiếm theo loại, đếm số mục và liệt kê các mục trong từng loại.
         </p>
         <Link prefetch={false}
           href={SYS_ITEMS_HREF}
-          className="mt-3 inline-flex min-h-[44px] items-center rounded-md bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[image:var(--his-gradient-primary-hover)]"
+          className="mt-4 inline-flex min-h-[44px] items-center rounded-xl bg-[image:var(--his-gradient-primary)] px-5 py-2 text-sm font-semibold text-white shadow-[var(--his-shadow-sm)] hover:bg-[image:var(--his-gradient-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2"
         >
           Mở từ điển dùng chung
         </Link>
