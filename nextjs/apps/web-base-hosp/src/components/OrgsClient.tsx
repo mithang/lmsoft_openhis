@@ -73,7 +73,7 @@ export function OrgsClient() {
       <form
         role="search"
         aria-label="Tìm kiếm cơ sở y tế"
-        className="his-surface mb-4 flex flex-wrap items-end gap-3"
+        className="his-panel-premium mb-4 flex flex-wrap items-end gap-3 p-4 sm:p-5"
         onSubmit={(e) => e.preventDefault()}
       >
         <label className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
@@ -86,7 +86,7 @@ export function OrgsClient() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Ví dụ: Newtouch"
-            className="min-h-[48px] rounded-xl border border-slate-300 px-3 text-base shadow-sm outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+            className="his-input-premium px-4 text-base outline-none"
           />
         </label>
       </form>
@@ -108,7 +108,7 @@ export function OrgsClient() {
           trang — upstream tra thêm cơ so/có mã thì câu cu nói sai.
           Chuyển cơ so (Home/SwithOrg) van BLOCKED-NO-API o mọi
           trường hợp: không nút chọn gia như UserOrgChoose gốc. */}
-      <p className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900" data-testid="orgs-switch-note">
+      <p className="his-note-premium mb-4 px-4 py-3 text-sm leading-relaxed" data-testid="orgs-switch-note">
         {orgs.length === 0
           ? 'Lưu ý: hệ thống gốc chưa trả cơ sở y tế nào nên chưa chọn/chuyển cơ sở được tại đây — việc chuyển cơ sở vẫn thực hiện ở bản gốc.'
           : orgs.some((o) => !o.organizeId)
@@ -130,7 +130,7 @@ export function OrgsClient() {
           {filtered.map((r, i) => {
             const idx = (orgs ?? []).indexOf(r);
             return (
-              <li key={`${r.organizeId || r.name || 'org'}-${i}`} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <li key={`${r.organizeId || r.name || 'org'}-${i}`} className="his-org-card min-w-0 p-4">
                 <p className="break-words text-base font-bold leading-snug text-slate-900">{r.name || '(chưa đặt tên)'}</p>
                 <p className="mt-1 break-all font-mono text-[13px] text-slate-600">
                   {r.organizeId || '— (upstream không trả mã)'}
@@ -142,7 +142,7 @@ export function OrgsClient() {
                   aria-expanded={selectedIdx === idx}
                   aria-controls={selectedIdx === idx ? 'org-detail-panel' : undefined}
                   onClick={() => setSelectedIdx(idx)}
-                  className="mt-3 inline-flex min-h-[48px] w-full touch-manipulation items-center justify-center rounded-xl bg-teal-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+                  className="his-btn-premium his-btn-shine mt-3 inline-flex w-full touch-manipulation items-center justify-center px-4 text-sm"
                 >
                   Xem chi tiết
                 </button>
@@ -157,7 +157,7 @@ export function OrgsClient() {
             : 'Không tìm thấy cơ sở nào — thử từ khóa khác hoặc xóa bộ lọc tìm kiếm.'}
         </p>
       )}
-      <div id="orgs-grid-panel" data-testid="orgs-table" className="hidden overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 sm:block" tabIndex={0} role="region" aria-label="Bảng Danh sách cơ sở y tế (cuộn ngang)">
+      <div id="orgs-grid-panel" data-testid="orgs-table" className="his-panel-premium hidden overflow-x-auto sm:block" tabIndex={0} role="region" aria-label="Bảng Danh sách cơ sở y tế (cuộn ngang)">
         <AppTable
           caption="Danh sách cơ sở y tế"
           columns={[
@@ -184,7 +184,7 @@ export function OrgsClient() {
                   aria-expanded={selectedIdx === (orgs ?? []).indexOf(r)}
                   aria-controls={selectedIdx === (orgs ?? []).indexOf(r) ? 'org-detail-panel' : undefined}
                   onClick={() => setSelectedIdx((orgs ?? []).indexOf(r))}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+                  className="his-link-premium inline-flex min-h-[48px] items-center justify-center border border-teal-200 bg-teal-50 px-4 text-sm font-semibold text-teal-950 shadow-sm hover:bg-teal-100"
                 >
                   Xem
                 </button>
@@ -206,7 +206,7 @@ export function OrgsClient() {
         <section
           id="org-detail-panel"
           aria-labelledby="org-detail-heading"
-          className="his-surface mt-6"
+          className="his-panel-premium mt-6 p-4 sm:p-6"
           data-testid="org-detail"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
@@ -224,7 +224,7 @@ export function OrgsClient() {
                     ?? document.getElementById('orgs-search-input'))?.focus(),
                 );
               }}
-              className="inline-flex min-h-[48px] min-w-[44px] touch-manipulation items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 shadow-sm hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+              className="his-link-premium inline-flex min-h-[52px] min-w-[44px] touch-manipulation items-center justify-center rounded-2xl border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-800 shadow-sm hover:border-teal-600 hover:bg-teal-50"
             >
               Đóng chi tiết
             </button>

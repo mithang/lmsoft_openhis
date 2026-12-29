@@ -814,7 +814,7 @@ main .overflow-auto:has(> table) {
    handler; tiếng Việt có dấu giữ nguyên. Guard phía trên vẫn thắng:
    sàn 44px, :focus-visible outline 2px #0f766e, overflow-x clip,
    reduced-motion, forced-colors, print (form/dialog ẩn khi in).
-   Utility his-form-*/his-dialog-*/his-detail-* bọc :where() để
+   Utility his-form-* / his-dialog-* / his-detail-* bọc :where() để
    specificity = 0, utility Tailwind tại chỗ vẫn thắng khi chủ đích. */
 :where(.his-form-card) {
   border: 1px solid var(--his-border);
@@ -1308,7 +1308,7 @@ main nav[aria-label^='Phân trang'] [aria-current='page'] {
 /* dot-3316 KHẨN sửa lỗi cú pháp có sẵn ở base d68696948 (tổng
    thiếu 2 dấu đóng: khối khung bảng dòng ~798 ở trên và khối
    @media print này thiếu dấu đóng @media) làm build FAIL
-   "Unclosed block"; các quy tắc his-detail-*/form phía dưới
+   "Unclosed block"; các quy tắc his-detail-* / form phía dưới
    thuộc dot-3301 ở cấp gốc, không thuộc print, nên đóng đúng
    tại đây để giữ nguyên ngữ nghĩa print. */
 :where(.his-detail-item dd) {
@@ -1643,5 +1643,392 @@ main button.bg-teal-700:active:not(:disabled) {
     box-shadow: none !important;
     background: #ffffff !important;
     color: #000000 !important;
+  }
+}
+
+/* dot-3322 (PREMIUM đợt 5 — đăng nhập + màn phụ + design system,
+   senior tự approve; mẫu: cổng quản trị HIS/EMR cao cấp Epic/Oracle
+   Health — cột thương hiệu navy-teal sâu, thẻ kính, nhịp ECG/hoa văn
+   thập tự y tế tinh tế + NHS/GOV.UK tương phản AA, vùng bấm ≥44px).
+   CHỈ thêm token/class his-* MỚI ở cuối file, không sửa class cũ nên
+   khu vực khác không hồi quy; slice khác dùng dần được. Chống
+   trắng-trên-trắng theo cấu tạo: mọi nền hero/thương hiệu đều là
+   gradient TỐI cố định (điểm sáng nhất #115e59 — chữ trắng 7,58:1,
+   teal-50 7,27:1, teal-100 6,73:1, đạt AA), lớp hoa văn/shade chỉ
+   cộng alpha ≤.16 hoặc làm tối thêm, chữ hero luôn trắng/teal-50/100
+   khai báo ngay trong class. Tôn trọng reduced-motion/forced-colors/
+   print (in: hero trắng chữ đen, ẩn hoa văn/ECG/kính). */
+:root {
+  --his-hero-deep: #031f2e;
+  --his-hero-mid: #042f2e;
+  --his-hero-teal: #0b3b4a;
+  --his-hero-bright: #115e59;
+  --his-gradient-hero: linear-gradient(135deg, #031f2e 0%, #042f2e 38%, #0b3b4a 68%, #115e59 100%);
+  --his-gradient-brand: linear-gradient(160deg, #031f2e 0%, #042f2e 42%, #0b3b4a 74%, #115e59 100%);
+  --his-gradient-btn: linear-gradient(180deg, #0f766e, #115e59 55%, #134e4a);
+  --his-gradient-btn-hover: linear-gradient(180deg, #115e59, #134e4a 60%, #042f2e);
+  --his-glass-bg: linear-gradient(150deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.07));
+  --his-glass-border: rgb(255 255 255 / 0.28);
+  --his-shadow-xl: 0 32px 80px -24px rgb(4 47 46 / 0.45), 0 12px 28px -12px rgb(10 31 51 / 0.28);
+  --his-shadow-hero: 0 24px 56px -20px rgb(3 31 46 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.14);
+  --his-focus-ring-strong: 0 0 0 2px #ffffff, 0 0 0 5px rgb(15 118 110 / 0.55);
+  --his-radius-xl: 20px;
+  --his-radius-2xl: 28px;
+}
+
+/* Hero premium dùng chung màn phụ: nền tối cố định + viền sáng mảnh
+   + bóng sâu; chữ kế thừa trắng, tiêu đề/phụ đề có class riêng. */
+.his-hero-premium {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--his-radius-xl);
+  padding: 1.5rem;
+  padding-bottom: 3.5rem;
+  color: #ffffff;
+  background:
+    radial-gradient(640px 320px at 92% -18%, rgb(252 211 77 / 0.16), transparent 62%),
+    radial-gradient(560px 340px at -10% 118%, rgb(45 212 191 / 0.18), transparent 60%),
+    var(--his-gradient-hero);
+  box-shadow: var(--his-shadow-hero);
+  outline: 1px solid rgb(3 31 46 / 0.35);
+}
+@media (min-width: 640px) {
+  .his-hero-premium { padding: 2rem; padding-bottom: 4rem; }
+}
+.his-hero-title {
+  color: #ffffff;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  text-shadow: 0 1px 2px rgb(3 31 46 / 0.45);
+  overflow-wrap: anywhere;
+}
+.his-hero-lede {
+  color: #f0fdfa;
+  line-height: 1.65;
+  overflow-wrap: break-word;
+}
+/* Hoa văn thập tự y tế + lưới điểm, alpha thấp, mờ dần về phía chữ;
+   thuần trang trí (aria-hidden ở markup), không chứa thông tin. */
+.his-hero-pattern {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, rgb(255 255 255 / 0.13) 1px, transparent 1.6px),
+    linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+  background-size: 22px 22px, 44px 44px, 44px 44px;
+  background-position: right top, right top, right top;
+  -webkit-mask-image: linear-gradient(100deg, transparent 30%, rgb(0 0 0 / 0.85) 78%);
+  mask-image: linear-gradient(100deg, transparent 30%, rgb(0 0 0 / 0.85) 78%);
+}
+/* Nhịp ECG trang trí đáy hero/cột thương hiệu. */
+.his-hero-ecg {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
+  color: rgb(94 234 212 / 0.5);
+  filter: drop-shadow(0 0 6px rgb(45 212 191 / 0.45));
+}
+.his-hero-ecg svg { display: block; width: 100%; height: 44px; }
+
+/* Đăng nhập: nền trang lớp sâu + thẻ hai cột nổi kính. */
+.his-login-shell {
+  background:
+    radial-gradient(900px 520px at 8% -10%, rgb(13 148 136 / 0.28), transparent 60%),
+    radial-gradient(820px 520px at 104% 112%, rgb(8 145 178 / 0.22), transparent 58%),
+    radial-gradient(560px 360px at 88% 6%, rgb(245 158 11 / 0.12), transparent 60%),
+    linear-gradient(140deg, #ccfbf1 0%, #e2e8f0 46%, #ecfeff 100%);
+}
+.his-login-card {
+  border-radius: var(--his-radius-2xl);
+  border: 1px solid rgb(255 255 255 / 0.75);
+  background: rgb(255 255 255 / 0.96);
+  box-shadow: var(--his-shadow-xl);
+  outline: 1px solid rgb(4 47 46 / 0.1);
+  backdrop-filter: blur(14px);
+}
+.his-brand-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #ffffff;
+  background:
+    radial-gradient(560px 320px at 96% -12%, rgb(252 211 77 / 0.18), transparent 62%),
+    radial-gradient(520px 360px at -14% 112%, rgb(45 212 191 / 0.2), transparent 60%),
+    var(--his-gradient-brand);
+}
+.his-logo-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 18px;
+  background: linear-gradient(160deg, #ffffff, #f0fdfa);
+  box-shadow: 0 16px 32px -12px rgb(3 31 46 / 0.65), inset 0 0 0 1px rgb(255 255 255 / 0.6);
+}
+.his-trust-card {
+  border-radius: var(--his-radius-xl);
+  background: var(--his-glass-bg);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 16px 34px -18px rgb(3 31 46 / 0.7);
+  outline: 1px solid var(--his-glass-border);
+  backdrop-filter: blur(10px);
+  transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+.his-trust-card:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(150deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.09));
+}
+.his-form-panel {
+  position: relative;
+  background:
+    radial-gradient(480px 260px at 110% -10%, rgb(204 251 241 / 0.7), transparent 62%),
+    linear-gradient(180deg, #ffffff, #f0fdfa 130%);
+}
+.his-input-premium {
+  min-height: 56px;
+  border-radius: 16px;
+  border: 1.5px solid #cbd5e1;
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
+  box-shadow: inset 0 1px 2px rgb(10 31 51 / 0.06), 0 1px 2px rgb(10 31 51 / 0.05);
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+.his-input-premium:hover { border-color: #94a3b8; }
+.his-input-premium:focus {
+  border-color: var(--his-teal-700);
+  background: #ffffff;
+  box-shadow: var(--his-focus-ring-strong);
+  outline: none;
+}
+.his-input-premium[aria-invalid='true'] {
+  border-color: #b91c1c;
+  background: #fef2f2;
+}
+.his-input-premium[aria-invalid='true']:focus {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 5px rgb(185 28 28 / 0.45);
+}
+.his-btn-premium {
+  min-height: 56px;
+  border-radius: 16px;
+  background: var(--his-gradient-btn);
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  box-shadow: 0 18px 36px -14px rgb(19 78 74 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.28);
+  transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+.his-btn-premium:hover {
+  background: var(--his-gradient-btn-hover);
+  box-shadow: 0 22px 42px -14px rgb(19 78 74 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.28);
+  transform: translateY(-1px);
+}
+.his-btn-premium:active { transform: translateY(1px); }
+.his-btn-premium:focus-visible {
+  outline: none;
+  box-shadow: var(--his-focus-ring-strong), 0 18px 36px -14px rgb(19 78 74 / 0.65);
+}
+.his-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+}
+.his-divider::before,
+.his-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #99f6e4, transparent);
+}
+.his-sso-card {
+  border-radius: var(--his-radius-xl);
+  border: 1px solid #ccfbf1;
+  background: linear-gradient(160deg, #f0fdfa, #ffffff 70%);
+  box-shadow: 0 14px 30px -20px rgb(19 78 74 / 0.45);
+  padding: 1rem;
+}
+.his-link-premium {
+  border-radius: 14px;
+  transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+.his-link-premium:hover { transform: translateY(-1px); }
+.his-link-premium:focus-visible {
+  outline: none;
+  box-shadow: var(--his-focus-ring-strong);
+}
+
+/* Màn phụ: thẻ/panel/note/chặng premium dùng chung. */
+.his-panel-premium {
+  border-radius: var(--his-radius-xl);
+  border: 1px solid var(--his-border);
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
+  box-shadow: 0 20px 44px -26px rgb(10 31 51 / 0.4), 0 2px 8px rgb(10 31 51 / 0.06);
+}
+.his-note-premium {
+  border-radius: var(--his-radius-xl);
+  border: 1px solid #fde68a;
+  border-left: 5px solid #f59e0b;
+  background: linear-gradient(120deg, #fffbeb, #ffffff 72%);
+  box-shadow: 0 14px 30px -22px rgb(146 64 14 / 0.5);
+  color: #78350f;
+}
+.his-stage-card {
+  position: relative;
+  border-radius: var(--his-radius-xl);
+  box-shadow: 0 20px 44px -26px rgb(10 31 51 / 0.42), 0 2px 8px rgb(10 31 51 / 0.06);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+.his-stage-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 28px 54px -26px rgb(10 31 51 / 0.48), 0 4px 12px rgb(10 31 51 / 0.08);
+}
+.his-org-card {
+  border-radius: var(--his-radius-xl);
+  border: 1px solid var(--his-border);
+  background: linear-gradient(160deg, #ffffff, #f0fdfa 130%);
+  box-shadow: 0 18px 40px -26px rgb(10 31 51 / 0.42);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+.his-org-card:hover {
+  transform: translateY(-2px);
+  border-color: #5eead4;
+  box-shadow: 0 24px 48px -26px rgb(10 31 51 / 0.48);
+}
+
+/* Đổi mật khẩu: nâng thẻ biểu mẫu sẵn có qua wrapper trang, không
+   sửa ChangePasswordClient (dùng chung khu tổ chức) — chỉ trình bày,
+   giữ nguyên id/aria/luồng. */
+.his-auth-page #change-password-panel {
+  border-radius: var(--his-radius-xl);
+  border: 1px solid var(--his-border);
+  background:
+    radial-gradient(420px 220px at 112% -12%, rgb(204 251 241 / 0.8), transparent 62%),
+    linear-gradient(180deg, #ffffff, #f8fafc);
+  box-shadow: 0 24px 52px -26px rgb(10 31 51 / 0.45), 0 2px 8px rgb(10 31 51 / 0.06);
+  padding: 1.5rem;
+}
+.his-auth-page #change-password-panel input {
+  min-height: 52px;
+  border-radius: 14px;
+  border: 1.5px solid #cbd5e1;
+  box-shadow: inset 0 1px 2px rgb(10 31 51 / 0.06);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.his-auth-page #change-password-panel input:focus {
+  border-color: var(--his-teal-700);
+  box-shadow: var(--his-focus-ring-strong);
+  outline: none;
+}
+.his-auth-page #change-password-submit-btn {
+  min-height: 52px;
+  border-radius: 14px;
+  background: var(--his-gradient-btn);
+  color: #ffffff;
+  font-weight: 700;
+  padding-inline: 1.75rem;
+  box-shadow: 0 16px 32px -14px rgb(19 78 74 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.28);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+.his-auth-page #change-password-submit-btn:hover:not(:disabled) {
+  background: var(--his-gradient-btn-hover);
+  transform: translateY(-1px);
+}
+.his-auth-page #change-password-submit-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--his-focus-ring-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .his-trust-card,
+  .his-btn-premium,
+  .his-link-premium,
+  .his-stage-card,
+  .his-org-card,
+  .his-auth-page #change-password-submit-btn {
+    transition: none !important;
+  }
+  .his-trust-card:hover,
+  .his-btn-premium:hover,
+  .his-btn-premium:active,
+  .his-link-premium:hover,
+  .his-stage-card:hover,
+  .his-org-card:hover,
+  .his-auth-page #change-password-submit-btn:hover:not(:disabled) {
+    transform: none;
+  }
+}
+@media (forced-colors: active) {
+  .his-hero-pattern,
+  .his-hero-ecg {
+    display: none;
+  }
+  .his-hero-premium,
+  .his-brand-panel,
+  .his-trust-card,
+  .his-login-card,
+  .his-sso-card,
+  .his-panel-premium,
+  .his-note-premium,
+  .his-org-card,
+  .his-auth-page #change-password-panel {
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  .his-hero-title,
+  .his-hero-lede {
+    color: CanvasText;
+    text-shadow: none;
+  }
+  .his-btn-premium,
+  .his-auth-page #change-password-submit-btn {
+    background: ButtonFace;
+    color: ButtonText;
+    box-shadow: none;
+  }
+  .his-input-premium:focus,
+  .his-btn-premium:focus-visible,
+  .his-link-premium:focus-visible,
+  .his-auth-page #change-password-panel input:focus,
+  .his-auth-page #change-password-submit-btn:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+}
+@media print {
+  .his-hero-pattern,
+  .his-hero-ecg {
+    display: none !important;
+  }
+  .his-hero-premium,
+  .his-brand-panel,
+  .his-login-shell,
+  .his-login-card,
+  .his-form-panel,
+  .his-sso-card,
+  .his-panel-premium,
+  .his-note-premium,
+  .his-stage-card,
+  .his-org-card,
+  .his-trust-card,
+  .his-auth-page #change-password-panel {
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    outline: none !important;
+    backdrop-filter: none !important;
+  }
+  .his-hero-title,
+  .his-hero-lede {
+    color: #000000 !important;
+    text-shadow: none !important;
   }
 }

@@ -28,6 +28,9 @@ export const dynamic = 'force-dynamic';
  * chặng liên kết thật tới màn đã có (không nút giả, không số bịa),
  * lưới một cột trên điện thoại, hai/ba cột trên máy tính, liên kết chạm
  * tối thiểu 44px. Không đụng Shell.tsx, không đổi nghiệp vụ/API/route.
+ * dot-3322 (PREMIUM đợt 5): his-hero-premium navy-teal sâu +
+ * hoa văn/ECG, thẻ chặng his-stage-card, phạm vi his-panel-premium,
+ * lưu ý his-note-premium; chỉ trình bày.
  * dot-3308 (PREMIUM giới thiệu): hero gradient đậm đồng bộ đăng
  * nhập (điểm sáng nhất #115e59 — trắng 7,58:1, teal-100 6,73:1,
  * teal-50 7,27:1, đạt AA), huy hiệu + điểm nhấn hổ phách, thẻ
@@ -102,18 +105,22 @@ export default async function AboutPage() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <header className="his-hero relative mb-6 overflow-hidden bg-[linear-gradient(135deg,#042f2e,#134e4a_55%,#115e59)] shadow-[0_20px_48px_-20px_rgba(4,47,46,0.55)] ring-1 ring-teal-950/20">
+      <header className="his-hero-premium mb-6 pb-14 sm:pb-16">
+        <div aria-hidden="true" className="his-hero-pattern" />
         <div aria-hidden="true" className="his-hero-shade" />
+        <div aria-hidden="true" className="his-hero-ecg">
+          <svg viewBox="0 0 600 44" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M0 26h90l14-14 18 24 14-10h84l14-18 20 28 14-10h92l14-14 18 24 14-10h194" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /></svg>
+        </div>
         <div aria-hidden="true" className="his-hero-rings -right-20 -top-24 h-56 w-56" />
         <div className="relative">
-          <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-teal-100 ring-1 ring-inset ring-white/25">
+          <p className="his-eyebrow-pill his-chip-glass">
             <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300" />
             Nền tảng quản trị · Base HOSP
           </p>
-        <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-white drop-shadow-sm sm:text-3xl">
+        <h1 className="his-hero-title mt-4 text-[clamp(1.65rem,5vw,2.4rem)]">
           Giới thiệu nền tảng — Base HOSP
         </h1>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-teal-50 sm:text-[15px]">
+        <p className="his-hero-lede mt-2 max-w-3xl text-sm sm:text-base">
           Cổng quản trị bệnh viện — nơi quản trị dữ liệu nền tảng dùng chung
           cho toàn hệ OpenHIS: tổ chức, con người, quyền truy cập và danh mục
           dùng chung. Luồng trình diễn đi đúng thứ tự quản trị thật, từ trang
@@ -123,7 +130,7 @@ export default async function AboutPage() {
         </div>
       </header>
 
-      <section aria-label="Luồng trình diễn sáu chặng" className="his-surface">
+      <section aria-label="Luồng trình diễn sáu chặng" className="his-panel-premium p-4 sm:p-6">
         <h2 className="text-lg font-bold tracking-tight text-slate-900">
           Luồng trình diễn sáu chặng
         </h2>
@@ -136,7 +143,7 @@ export default async function AboutPage() {
           {DEMO_STAGES.map((stage) => (
             <li
               key={stage.step}
-              className="his-premium-card flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-b from-white to-teal-50/50 p-4 shadow-sm ring-1 ring-slate-900/5 transition duration-200 hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-5 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-gradient-to-r before:from-teal-700 before:via-teal-500 before:to-amber-400"
+              className="his-stage-card flex min-w-0 flex-col overflow-hidden border border-slate-200 bg-gradient-to-b from-white to-teal-50/60 p-4 ring-1 ring-slate-900/5 hover:border-teal-300 sm:p-5 before:absolute before:inset-x-0 before:top-0 before:h-1.5 before:bg-gradient-to-r before:from-teal-700 before:via-teal-500 before:to-amber-400"
             >
               <p className="inline-flex w-fit items-center gap-1.5 rounded-full bg-teal-700 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-white shadow-sm">
                 {stage.step}
@@ -153,7 +160,7 @@ export default async function AboutPage() {
                     <Link
                       prefetch={false}
                       href={link.href}
-                      className="flex min-h-[44px] items-center justify-between gap-2 break-words rounded-lg bg-teal-50/80 px-3 text-sm font-semibold text-teal-900 ring-1 ring-inset ring-teal-100 transition hover:bg-teal-100 hover:ring-teal-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+                      className="his-link-premium flex min-h-[48px] items-center justify-between gap-2 break-words bg-teal-50/80 px-3 text-sm font-semibold text-teal-950 ring-1 ring-inset ring-teal-100 hover:bg-teal-100 hover:ring-teal-300"
                     >
                       <span className="min-w-0">{link.label}</span>
                       <span aria-hidden="true" className="shrink-0 text-teal-700">→</span>
@@ -166,7 +173,7 @@ export default async function AboutPage() {
         </ol>
       </section>
 
-      <section aria-label="Phạm vi quản trị" className="his-surface mt-6">
+      <section aria-label="Phạm vi quản trị" className="his-panel-premium mt-6 p-4 sm:p-6">
         <h2 className="text-lg font-bold tracking-tight text-slate-900">Phạm vi quản trị</h2>
         <ul className="mt-3 grid grid-cols-1 gap-3 text-sm leading-relaxed text-slate-700 sm:grid-cols-2 [&_li]:min-w-0 [&_li]:break-words [&_li]:rounded-2xl [&_li]:border [&_li]:border-slate-200 [&_li]:bg-gradient-to-b [&_li]:from-white [&_li]:to-slate-50 [&_li]:p-4 [&_li]:shadow-sm">
           <li>Tổ chức: cơ sở y tế, khoa/phòng, nhân viên, chức vụ, vai trò và phân quyền, người dùng, menu chức năng.</li>
@@ -176,7 +183,7 @@ export default async function AboutPage() {
         </ul>
       </section>
 
-      <section aria-label="Lưu ý về dữ liệu" className="his-surface his-premium-card mt-6 border-l-4 border-l-amber-400 bg-amber-50/50">
+      <section aria-label="Lưu ý về dữ liệu" className="his-note-premium mt-6 p-4 sm:p-6">
         <h2 className="text-lg font-bold tracking-tight text-slate-900">Lưu ý về dữ liệu</h2>
         <p className="mt-2 text-sm leading-relaxed text-slate-700">
           Trang này là trang tĩnh, không hiển thị số liệu quản trị. Các danh sách quản trị đã nối thật
