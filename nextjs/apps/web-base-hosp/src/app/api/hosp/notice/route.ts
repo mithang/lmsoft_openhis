@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
   }
   // dot-2681: trần body trước khi doc/parse (content-length
   // vượt trần -> 413 không doc; con lai parseNoticeSendJsonText
-  // chan theo do dài text + JSON hong -> 400 như cu).
+  // chặn theo do dài text + JSON hỏng -> 400 như cu).
   const contentLength = Number(req.headers.get('content-length'));
   if (Number.isFinite(contentLength) && contentLength > NOTICE_SEND_MAX_BODY_LENGTH) {
     return applySessionCookie(req, resolution, noStoreJson(
@@ -156,7 +156,7 @@ export async function POST(req: NextRequest) {
     }
     // dot-2816: người gửi phải có danh tính userCode chuẩn
     // như đường doc/negotiate (dot-2810) — trước đây thiếu/
-    // hong userCode van gửi bằng token dịch vu, không truy vet
+    // hỏng userCode van gửi bằng token dịch vu, không truy vet
     // được người gửi và không rate-limit theo người gửi được.
     // Không fallback userId (hai field khác nhau).
     const rawSender = operator.userCode?.trim() || '';

@@ -283,7 +283,7 @@ describe('dot3137 diacritics lớp mới day/lech/phia/khac/tuoi', () => {
     expect(read('src/app/api/thong-bao/route.ts')).toContain('110s tuổi khi');
     // day: đầy/đẩy khác đây.
     expect(read('src/components/BaseCrudClient.tsx')).toContain('khi trang đầy');
-    expect(read('src/components/NoticeSendForm.tsx')).toContain('da đẩy');
+    expect(read('src/components/NoticeSendForm.tsx')).toContain('đã đẩy');
     expect(read('src/lib/notice.ts')).toContain('thông bao đẩy');
     // Identifier/key Intl không bị sửa thành văn xuôi.
     const { corpus } = scanSrc();

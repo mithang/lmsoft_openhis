@@ -11,7 +11,7 @@ export interface Org {
 }
 
 // dot-1962: tên/mã đệm-trắng truthy hiện o trong, key/testid/
-// selected lệch mã da trim; chuẩn hoa trim ngay khi normalize.
+// selected lệch mã đã trim; chuẩn hoa trim ngay khi normalize.
 // dot-2067: alias đầu rác (mảng/object/bool/số) hoặc chỉ-khoảng-trắng
 // từng chặn alias thật phía sau qua `??` — lấy chuỗi không trống đầu
 // tiên; mã 'Infinity'/'NaN' dạng chữ coi như thiếu (mẫu dot-2064),
@@ -54,7 +54,7 @@ export function filterOrgs(orgs: Org[], keyword: string): Org[] {
  * dot-2473 (review59 A083) siet fail-closed: spec BFF mỗi dong
  * dung {organizeId:string,name:string} ('' khi upstream
  * null/thiếu, giữ dong '(chưa đặt tên)'); SysOrgIndexVo gốc
- * {string? OrganizeId, string? Name} da qua SysOrgSchema +
+ * {string? OrganizeId, string? Name} đã qua SysOrgSchema +
  * normalizeOrg o BFF. Trước đây dong rác bi lọc lang và field
  * rác (null/object/so) bi coerce thanh '' -> cơ so gia "(chưa
  * đặt tên)" / mất dong that mà UI bao tổng so như that. Nay

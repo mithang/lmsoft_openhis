@@ -75,7 +75,7 @@ export function supplierPageState(
  */
 export function SupplierSearch() {
   const [keyword, setKeyword] = useState('');
-  // dot-1962: từ khoa da ap dung (nút Tìm) tách khỏi draft;
+  // dot-1962: từ khoa đã ap dung (nút Tìm) tách khỏi draft;
   // chuyển trang dung applied, sửa o nhập chưa tìm không đổi lọc.
   const [appliedKeyword, setAppliedKeyword] = useState('');
   const [rows, setRows] = useState<SupplierRow[] | null>(null);

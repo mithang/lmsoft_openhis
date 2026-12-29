@@ -24,7 +24,7 @@ function Field({ label, value }: { label: string; value: string }) {
 
 function text(v: unknown): string {
   // dot-1962: gia tri đệm/trắng đệm hiện nguyên van/o trong
-  // (UsersClient da trim zt dot-1941, trang chi tiết con sót).
+  // (UsersClient đã trim zt dot-1941, trang chi tiết con sót).
   // dot-2049: object/bool/số không hữu hạn không hiện thô
   // ('[object Object]'/'true'/'Infinity'); chuỗi đệm trim như cũ.
   if (typeof v === 'string') return v.trim() === '' ? '—' : v.trim();

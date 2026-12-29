@@ -98,7 +98,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const sp = await searchParams;
   // dot-2510: q lặp là mang -> (sp.q).trim crash 500 trước đây;
   // q không phải chuỗi don thì bo lọc (không doan phần tử nào),
-  // page mang/rác intParamOf da về fallback.
+  // page mang/rác intParamOf đã về fallback.
   const q = (typeof sp.q === 'string' ? sp.q : '').trim();
   const page = Math.max(1, intParamOf(typeof sp.page === 'string' ? sp.page : undefined, 1) || 1);
   const rowsPerPage = 10;
@@ -314,7 +314,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
       {/* dot-2920 (review163 slice1 X-21): 25 link inline cao ~20px
           r162 (17 nhóm + 7 inline + phân trang) -> min-h-[44px]
-          flex/inline-flex items-center, giữ href/nhãn/gach chan;
+          flex/inline-flex items-center, giữ href/nhãn/gach chân;
           khoa tests/unit/dot2920-...-home-44px.test.ts. */}
       <section aria-label="Luồng quản trị" className="his-surface mt-8 rounded-[16px] border-slate-200/80 bg-white p-5 shadow-[0_20px_48px_-28px_rgba(15,23,42,0.5)] ring-1 ring-slate-900/5 sm:p-6">
         <h2 className="flex items-center gap-3 text-lg font-bold tracking-tight text-slate-900"><span aria-hidden="true" className="h-8 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-teal-500 to-emerald-700" />Luồng quản trị bệnh viện</h2>

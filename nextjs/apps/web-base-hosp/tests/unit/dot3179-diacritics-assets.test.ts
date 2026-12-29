@@ -296,7 +296,7 @@ describe('dot3179 diacritics lớp mới dinh/loc/tinh/chuoi/mat/bat/luc/cat/dic
     expect(commentCorpus).toContain('lực + tag');
     expect(commentCorpus).toContain('dịch vu');
     expect(commentCorpus).toContain('Đích gốc');
-    expect(commentCorpus).toContain('tối da');
+    expect(commentCorpus).toContain('tối đa');
     expect(commentCorpus).toContain('tới 500');
     expect(commentCorpus).toContain('điều kiện');
     expect(commentCorpus).toContain('y kiến');

@@ -107,7 +107,7 @@ export async function GET(req: NextRequest) {
       );
     }
     // dot-2791: hộp tin lọc dung người nhận session (SQL
-    // NoticeQuery không lọc Recipient) — thiếu/mã hong thì
+    // NoticeQuery không lọc Recipient) — thiếu/mã hỏng thì
     // 403 fail-closed như negotiate POST, không tra hộp tin
     // của người khác hay rỗng gia.
     // dot-2810: chi userCode là khoa hub/mã người nhận (xem GET).
@@ -159,12 +159,12 @@ export async function GET(req: NextRequest) {
       getNoticeGroups(organizeId),
       getNoticeInbox(organizeId, user),
     ]);
-    // dot-2791: an tin của nhóm da xóa mem (SQL không lọc b.zt).
+    // dot-2791: an tin của nhóm đã xóa mem (SQL không lọc b.zt).
     const inbox = filterNoticeInboxToActiveGroups(rawInbox, groups);
     const summary = summarizeNotice(groups, inbox);
     return applySessionCookie(req, resolution, noStoreJson({
       ok: true,
-      // dot-2821: echo danh tính phiên da doc (canonical) để
+      // dot-2821: echo danh tính phiên đã doc (canonical) để
       // client đối chiếu tài khoản đang hiển thị như menu
       // dot-2803 — đổi tài khoản o tab khác thì hộp tin phiên
       // mới không hiện dưới header tài khoản cu.
@@ -217,7 +217,7 @@ export async function POST(req: NextRequest) {
   // dot-2816: negotiate chi nhận application/json body {} —
   // trước đây mọi content-type/body đều qua (simple-request
   // text/plain cross-site không preflight chi con middleware
-  // CSRF chan, body khai user/orgid bi bo qua lang, body lon
+  // CSRF chặn, body khai user/orgid bi bo qua lang, body lon
   // không trần). Dong bo đường gửi dot-2686; identity chi từ
   // session nên field nào trong body cung là lệch spec.
   const contentType = (req.headers.get('content-type') ?? '')
@@ -274,8 +274,8 @@ export async function POST(req: NextRequest) {
   // dot-2761: identity session là thanh phần khoa hub
   // orgId:usercode — chuẩn hoa NFC + fail-closed 403 khi
   // chứa ":"/ký tự hỏng ngay tại BFF (trước đây tra ok:true
-  // nguyên van, client mới từ chối sau khi da gọi upstream;
-  // org/user NFD lệch khoa phiên nối/gửi da chuẩn hoa
+  // nguyên van, client mới từ chối sau khi đã gọi upstream;
+  // org/user NFD lệch khoa phiên nối/gửi đã chuẩn hoa
   // dot-2755). Không fallback cơ so/danh tính khác.
   const organizeId = canonicalNoticeHubKeyPart(rawOrganizeId);
   if (!organizeId) {
@@ -336,7 +336,7 @@ export async function POST(req: NextRequest) {
     return applySessionCookie(req, resolution, res);
   }
   const appId = 'newtouch.base.web';
-  // dot-2833 (review150 X-16): hub ticket rang identity
+  // dot-2833 (review150 X-16): hub ticket ràng identity
   // session (lib/notice-hub-ticket). Production thiếu secret
   // hợp lệ thì 502 IDENTITY_CONFIG trước upstream — không cap
   // đường nối hub không xác thực o production (dong bo
@@ -395,7 +395,7 @@ export async function POST(req: NextRequest) {
     });
     if (!upstream.ok) throw new Error(`Hub SignalR trả HTTP ${upstream.status}`);
     // dot-2810: trần body trước parse (content-length + do
-    // dài text that, chunked không content-length van chan o
+    // dài text that, chunked không content-length van chặn o
     // parseNegotiateResponseText).
     const contentLength = Number(upstream.headers.get('content-length'));
     if (Number.isFinite(contentLength) && contentLength > MAX_NEGOTIATE_RESPONSE_LENGTH) {

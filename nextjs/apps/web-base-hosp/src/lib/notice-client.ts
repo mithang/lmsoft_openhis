@@ -38,7 +38,7 @@ export function forbiddenRedirectPath(status: number): string | null {
  * phía BFF — IDENTITY_CONFIG (production thiếu secret ticket,
  * 502) thu lai không đổi kết qua nên terminal ngay + nút thu
  * công, không hammer negotiate 12 lần như lỗi UPSTREAM 502
- * tam thời (van retry theo isRetryableNoticeStatus).
+ * tạm thời (van retry theo isRetryableNoticeStatus).
  */
 export function isTerminalNoticeNegotiateKind(kind: unknown): boolean {
   return kind === 'IDENTITY_CONFIG';
@@ -118,7 +118,7 @@ export function parseNoticeJsonText(text: unknown, maxLength: number): unknown {
 /**
  * dot-2816: text lỗi gửi thông bao — trước đây NoticeSendForm
  * render detail/error nguyên van không trần/bidi/điều khiển
- * (đường realtime dot-2681 và center dot-2798 da sanitize,
+ * (đường realtime dot-2681 và center dot-2798 đã sanitize,
  * form gửi con sót). Sanitize + cắt 500 như lỗi hub; sai
  * kiểu/trang thì thông bao chung theo HTTP status, không echo
  * payload lạ.
@@ -140,7 +140,7 @@ export function noticeSendErrorText(json: unknown, status: number): string {
  * dot-2821 (review148 X-16/A081/A114/A115): đối chiếu danh tính
  * echo từ BFF (GET user, negotiate user, ack sender) với tài
  * khoản trang đang hiển thị (server render) như menu dot-2803.
- * Đổi tài khoản o tab khác thì phiên cookie da là người mới:
+ * Đổi tài khoản o tab khác thì phiên cookie đã là người mới:
  * hộp tin/socket/ack của người mới không được hiện dưới header
  * người cu. Expected rỗng (trang render không có userCode) thì
  * không kiểm được — BFF se 403 NO_USER trước khi echo; actual
@@ -205,10 +205,10 @@ export function noticeSendAckSender(json: unknown): string | null {
  * không import để tranh kéo zod vào bundle như trần 500
  * dot-2514) — trước đây form chi kiểm trang nên mã nhận chứa
  * ':'/ký tự ẩn/segment rỗng/trên 500, message chi ký tự ẩn/
- * deceptive/điều khiển đều POST chac chan 400 rồi bao lỗi
+ * deceptive/điều khiển đều POST chac chắn 400 rồi bao lỗi
  * chung o banner thay lỗi inline cạnh o + focus (GOV.UK/NHS
  * dot-2623), và probe invalid không invalid-that o client.
- * Nay chan trước POST (0 POST), lỗi dung o, không echo gia
+ * Nay chặn trước POST (0 POST), lỗi dung o, không echo gia
  * tri người dung nhập. Trần dong bo notice-send: 500 segment
  * tho, mã 128, message 8000 (sau trim như BFF).
  */

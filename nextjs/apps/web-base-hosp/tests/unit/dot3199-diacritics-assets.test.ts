@@ -312,13 +312,13 @@ describe('dot3199 diacritics lớp mới dau/le/nhap/cong/hoac/vuot/xac/mau/lap/
     expect(commentCorpus).toContain('hoặc nhãn trang');
     expect(commentCorpus).toContain('vượt trần');
     expect(commentCorpus).toContain('xác thực');
-    expect(commentCorpus).toContain('mui giờ');
+    expect(commentCorpus).toContain('múi giờ');
     expect(commentCorpus).toContain('ngay-giờ');
     expect(commentCorpus).toContain('phẩy fullwidth');
     expect(commentCorpus).toContain('chưa đặt');
     expect(commentCorpus).toContain('nếu lệch');
     expect(commentCorpus).toContain('quan hệ');
-    expect(commentCorpus).toContain('hệ thống da xác thực');
+    expect(commentCorpus).toContain('hệ thống đã xác thực');
     expect(commentCorpus).toContain('không lộ GUID');
     expect(commentCorpus).toContain('Chốt response');
     expect(commentCorpus).toContain('chốt endpoint');

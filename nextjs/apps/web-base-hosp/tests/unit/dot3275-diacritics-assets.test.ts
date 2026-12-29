@@ -289,7 +289,7 @@ describe('dot3275 diacritics lớp mới de/ben/canh/den', () => {
     expect(commentCorpus).toContain('lưu ghi đè B');
     expect(commentCorpus).toContain('không ghi đè du liệu cu');
     expect(commentCorpus).toContain('ghi đè authGroups');
-    expect(commentCorpus).toContain('tên/tieu đề 2000');
+    expect(commentCorpus).toContain('tên/tiêu đề 2000'); // dot-3284: tieu -> tiêu
     // 'ghi để' hợp lệ ở ngữ cảnh khác (payload ghi để khóa).
     expect(commentCorpus).toContain('payload ghi để khóa');
     expect(commentCorpus).not.toContain('tieu để');
@@ -300,7 +300,7 @@ describe('dot3275 diacritics lớp mới de/ben/canh/den', () => {
     expect(commentCorpus).toContain('banner lẫn cạnh o');
     expect(commentCorpus).toContain('lỗi inline cạnh o');
     expect(commentCorpus).toContain('cho đến nút Tìm/Enter');
-    expect(commentCorpus).toContain('đích đến da trim');
+    expect(commentCorpus).toContain('đích đến đã trim');
     expect(commentCorpus).toContain('có the đến trước');
     expect(commentCorpus).not.toContain('banner lẫn cảnh');
     expect(commentCorpus).not.toContain('đèn nút');

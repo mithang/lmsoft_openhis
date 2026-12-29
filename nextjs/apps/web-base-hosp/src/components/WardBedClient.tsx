@@ -196,7 +196,7 @@ export function WardBedClient() {
   }, []);
 
   const areaCounts = useMemo(() => countPatientsByArea(patients, areas), [patients, areas]);
-  // dot-1934: bảng quan hệ theo dong da trim/dedupe/bo mã trang.
+  // dot-1934: bảng quan hệ theo dong đã trim/dedupe/bo mã trang.
   const relationRows = useMemo(() => dedupeWardDeptRelations(relations), [relations]);
   // dot-2933: khu đã chọn có thể biến mất sau Thử lại hoặc
   // BaseAPI lỗi (areas=[]) — scope lưới/tiêu đề/select phải
@@ -218,7 +218,7 @@ export function WardBedClient() {
     [patients, areas, effectiveSelectedArea],
   );
   const selectedPatient = useMemo(
-    // dot-1962: zyh BN đệm trắng khớp selectedZyh da trim từ o giuong.
+    // dot-1962: zyh BN đệm trắng khớp selectedZyh đã trim từ o giuong.
     () => patients.find((p) => (p.zyh ?? '').trim() === (selectedZyh ?? '').trim() && (selectedZyh ?? '').trim() !== '') ?? null,
     [patients, selectedZyh],
   );

@@ -322,7 +322,7 @@ describe('dot3205 diacritics lớp mới rieng/luu/luoi/choi/sot/het/bam/thong/r
     expect(commentCorpus).not.toContain('tồn RAM');
     expect(commentCorpus).not.toContain('tốn tai');
     expect(commentCorpus).toContain('thông bao đẩy');
-    expect(commentCorpus).toContain('hệ thống da xác thực');
+    expect(commentCorpus).toContain('hệ thống đã xác thực');
     expect(commentCorpus).toContain('toàn viện');
     expect(commentCorpus).toContain('Toàn bo');
     // Mẫu từng dạng có dấu từ lượt sửa dot-3205.
@@ -337,7 +337,7 @@ describe('dot3205 diacritics lớp mới rieng/luu/luoi/choi/sot/het/bam/thong/r
     expect(commentCorpus).toContain('xóa hết uy quyền');
     expect(commentCorpus).toContain('hết hạn');
     expect(commentCorpus).toContain('bấm Tìm');
-    expect(commentCorpus).toContain('da bấm');
+    expect(commentCorpus).toContain('đã bấm');
     expect(commentCorpus).toContain('từng qua');
     expect(commentCorpus).toContain('từng phần');
     expect(commentCorpus).toContain('sum từng loại');
@@ -358,7 +358,7 @@ describe('dot3205 diacritics lớp mới rieng/luu/luoi/choi/sot/het/bam/thong/r
     expect(commentCorpus).toContain('cần DU dấu');
     expect(commentCorpus).toContain('cần ca hai');
     expect(commentCorpus).toContain('thời gian');
-    expect(commentCorpus).toContain('tam thời');
+    expect(commentCorpus).toContain('tạm thời');
     expect(commentCorpus).toContain('tùy chọn');
     expect(commentCorpus).toContain('gia mạo');
     expect(commentCorpus).toContain('mạo danh');
