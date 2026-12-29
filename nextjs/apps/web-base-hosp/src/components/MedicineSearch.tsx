@@ -26,7 +26,7 @@ export interface MedicineRow {
 }
 
 function cell(v: unknown, key?: string): string {
-  // dot-1962: gia tri dem/trang dem hien nguyen van/o trong.
+  // dot-1962: gia tri dem/trang dem hien nguyên van/o trong.
   const s = (formatViDecimalCell(v, key) ?? formatCellValue(v, key)).trim();
   return s || '—';
 }
@@ -129,7 +129,7 @@ export function MedicineSearch() {
     const current = allRowsRef.current;
     if (!current) return;
     // dot-1962: loc client la ket qua moi nhat; huy load server
-    // dang cho (tim/chon '' truoc do) keo ve muon ghi de bang loc
+    // dang cho (tim/chon '' trước do) keo ve muon ghi de bang loc
     // jx, va tat loading ket cua load bi huy.
     ++seqRef.current;
     loadingRef.current = false;

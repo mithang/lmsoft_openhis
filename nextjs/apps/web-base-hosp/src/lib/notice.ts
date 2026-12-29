@@ -27,7 +27,7 @@ import {
 
 // dot-2716 (review131, respawn ke hoach dot-2711): schema
 // server dong bo strict voi client notice-center dot-2703.
-// Truoc day optStr ep so huu han thanh chuoi gia (AppId:123
+// Trước day optStr ep so huu han thanh chuoi gia (AppId:123
 // -> '123', Title:0 -> '0') trai spec string? nullable, va
 // chuoi tuy chon chua bidi/dieu khien/chi-ky-tu-an/lone-
 // surrogate/dai khong tran qua BFF roi client tu choi ca
@@ -51,7 +51,7 @@ const INVISIBLE_ONLY_CHARS =
   // eslint-disable-next-line no-misleading-character-class -- co y kiem combining/format an
   /[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff9-\ufffb\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu;
 const isAsciiBlank = (v: string): boolean => /^[ \t\r\n]*$/.test(v);
-// Dinh danh strict nguyen van: khong khoang trang bat ky vi
+// Dinh danh strict nguyên van: khong khoang trang bat ky vi
 // tri, khong ky tu an/bidi/dieu khien/lone-surrogate
 // (hasInvisibleNoticeChars dot-2686), tran 256.
 // dot-2729: + tap gia mao/hong isBadKeyText (fullwidth/FFFD/
@@ -122,7 +122,7 @@ const optIdentityStr = z
 // nen dinh danh chua khoang trang (" ZKNotice01 ",
 // "000 000") qua BFF — client center dot-2703 chan strict
 // GroupTag/SendFrom nen ca NoticeCenter loi vi 1 dong le ra
-// BFF 502 tuong minh, con Id/OrganizeId/Recipient/zt trang
+// BFF 502 tường minh, con Id/OrganizeId/Recipient/zt trang
 // khong ai chan. Nay reqIdentityStr strict nhu client
 // (tran 256), reqDisplayStr tran 2000 cho GroupName (ten
 // hien thi giu khoang trang trong, dot-2686 van chan ky tu
@@ -134,9 +134,9 @@ const reqIdentityStr = z
 // csv (fixture dot-2582 '000001,000002') nen phay ASCII la
 // dau tach that, khong chan nhu ma don; tung segment phai
 // strict (segment rong/fullwidth/hong/'&nbsp;' fail-closed),
-// tong van tran 256 nhu reqIdentityStr truoc day.
+// tổng van tran 256 nhu reqIdentityStr trước day.
 // dot-2791: entity ghi Recipient danh sach ma, dai hon 1000
-// moi tach nhieu lan gui — tran tong 256 cu lam dong that
+// moi tach nhieu lan gui — tran tổng 256 cu lam dong that
 // nhieu nguoi nhan 502 ca hop tin. Tran 4096 van chan flood.
 const NOTICE_MAX_RECIPIENT_LENGTH = 4096;
 const reqRecipientStr = z.string().refine(
@@ -154,7 +154,7 @@ const reqDisplayStr = (maxLength: number) =>
         v.trim().length > 0 &&
         v.length <= maxLength &&
         // dot-2826: dong bo optDisplayStr/client center —
-        // truoc day hasInvisibleNoticeChars chan ca ZWJ/ZWNJ/
+        // trước day hasInvisibleNoticeChars chan ca ZWJ/ZWNJ/
         // variation selector/soft-hyphen trong text that nen
         // 1 GroupName emoji ghep/script lam 502 ca hop tin,
         // trong khi Title/Content tuy chon va duong gui
@@ -201,10 +201,10 @@ const reqDateTime = z.string().refine((v) => {
 // dot-2075: zt/yjbz vô hướng giữ nguyên (chuỗi/số hữu hạn/bool .NET
 // thật — fixture yjbz bool, zt '1'/1/bool), nhưng Infinity/NaN từng
 // hiện thô và object/mảng ném vỡ cả danh sách; sai kiểu thành null.
-// dot-2716: zt chuoi phai identity-strict — truoc day chuoi
+// dot-2716: zt chuoi phai identity-strict — trước day chuoi
 // bat ky (trang/ky tu an/khong tran) thanh trang thai gia
 // trong dong server; lech -> null, so huu han/bool giu
-// nguyen theo fixture .NET dot-2075.
+// nguyên theo fixture .NET dot-2075.
 const looseStr = z
   .unknown()
   .optional()
@@ -221,8 +221,8 @@ const looseStr = z
 
 // dot-2787 (review142, X-22/X-23): mien enum BaseEnum goc —
 // GroupYwlxEnum 0/1/2, MsgNoticeRangeEnum 0/1/2/10/20/21/30/31,
-// NoticeStuEnum 0/1/2/9. reqInt truoc day nhan 999/-5 thanh
-// nhom/hop tin binh thuong gia (nhu zt='2' truoc dot-2777).
+// NoticeStuEnum 0/1/2/9. reqInt trước day nhan 999/-5 thanh
+// nhom/hop tin binh thuong gia (nhu zt='2' trước dot-2777).
 const reqEnumInt = (values: readonly number[]) =>
   reqInt.refine((v) => values.includes(v), 'giá trị enum ngoài miền gốc');
 // dot-2787 (X-23 audit): MsgNoticeGroupVO/MsgNoticeQueue-
@@ -257,7 +257,7 @@ const optAuditTime = z
   .transform((): undefined => undefined);
 // dot-2791 (X-22/X-23): field VO/SQL select nhung khong hien
 // thi (DefaultContent template {0}, ContentData/OpenPathPara
-// chua tham so benh an zyh=..., ExecCron) truoc day strip lang
+// chua tham so benh an zyh=..., ExecCron) trước day strip lang
 // khong kiem: object/so/chuoi khong tran/ky tu an deu qua BFF.
 // Vang/null hop le (SQL/VO nullable), co mat thi dung spec
 // optDisplay/optIdentity roi cat bo nhu audit dot-2787 —
@@ -401,8 +401,8 @@ export type NoticeItem = z.infer<typeof NoticeItemSchema>;
 /**
  * dot-2458 (review54 Home A081): chuan hoa nguoi nhan thong bao day
  * theo NoticeModel goc — backend NoticeController.SendNoticeToUser
- * tach req.user bang Split(',') roi FindUser(orgid, u) khop nguyen
- * van tung segment, khong tim thay ai van tra SUCCESS. Truoc day
+ * tach req.user bang Split(',') roi FindUser(orgid, u) khop nguyên
+ * van tung segment, khong tim thay ai van tra SUCCESS. Trước day
  * BFF chi trim ca chuoi: " , ,", "000000,,0376" (segment rong) va
  * "000000, 0376" (segment dinh khoang trang) deu qua, backend gui
  * cho 0 nguoi ma UI bao "da gui" gia. Nay: phai la chuoi, moi
@@ -412,7 +412,7 @@ export type NoticeItem = z.infer<typeof NoticeItemSchema>;
 export function parseNoticeRecipients(user: unknown): string | null {
   if (typeof user !== 'string') return null;
   // dot-2755: dong bo parseNoticeSendBody — chuan hoa NFC
-  // segment truoc validate/dedupe (khoa hub ordinal).
+  // segment trước validate/dedupe (khoa hub ordinal).
   const parts = user.split(',').map((part) => part.trim().normalize('NFC'));
   // dot-2596 (review99 A115): đồng bộ parseNoticeSendBody —
   // segment chứa khoảng trắng/điều khiển bên trong không bao
@@ -433,7 +433,7 @@ export function parseNoticeRecipients(user: unknown): string | null {
         // tu an khong dedupe thanh ma that duoc.
         hasInvisibleNoticeChars(part) ||
         // dot-2729: segment fullwidth/FFFD/noncharacter/
-        // '&nbsp;' cung khong khop FindUser nguyen van.
+        // '&nbsp;' cung khong khop FindUser nguyên van.
         hasBadNoticeIdentityChars(part) ||
         // dot-2755: ":" phan cach khoa hub orgId:usercode
         // (dot-2743/notice-send) — segment chua ":" trung
@@ -510,7 +510,7 @@ export const NOTICE_INBOX_DISPLAY_LIMIT = 500;
  * cu tra ca nhom da xoa mem hien nhu dang cau hinh. Nay
  * getNoticeGroups xin zt='1' o nguon; normalize phong thu
  * lop hai: bo zt='0' neu vendor cu khong loc, zt ngoai
- * '0'/'1' la du lieu hong -> throw tuong minh (BFF 502).
+ * '0'/'1' la du lieu hong -> throw tường minh (BFF 502).
  * Toan bo nhom da xoa -> [] trung thuc nhu duong 40004.
  */
 export function normalizeNoticeGroups(
@@ -524,7 +524,7 @@ export function normalizeNoticeGroups(
   for (const r of list) requireNoticeGroupIdentity(r, 'nhóm thông báo');
   // dot-2791: vendor where OrganizeId+zt nhung BFF khong kiem
   // dong tra ve — nhom co so khac (vendor cu/loi) hien nhu
-  // cau hinh cua co so session. Lech co so -> 502 tuong minh,
+  // cau hinh cua co so session. Lech co so -> 502 tường minh,
   // khong loc lang (loc lang che loi scope upstream). Trung
   // khoa chinh Id cung la du lieu hong (PK Msg_NoticeGroup).
   const seenIds = new Set<string>();
@@ -581,12 +581,12 @@ export function normalizeNoticeItems(
   // dot-2791 (A081/A114, least-privilege decisions-vn-group34):
   // SQL NoticeQuery khong loc Recipient/NoticeStu — chi loc
   // org/AppId/cua so ngay. Mo cua so ngay (getNoticeInbox)
-  // ma tra nguyen danh sach thi moi user doc thong bao cua
+  // ma tra nguyên danh sach thi moi user doc thong bao cua
   // nguoi khac (Content mau MRQC chua thong tin benh an) +
   // tin chua gui. Loc o BFF: chi NoticeStu da gui/da doc
   // (1/2), RecipientType user (2 = nhom nguoi dung, session
   // khong co ma nhom de chung minh thanh vien -> an, residual
-  // ghi report), va dung ma nguoi nhan segment csv nguyen van
+  // ghi report), va dung ma nguoi nhan segment csv nguyên van
   // NFC hoac NoticeRange toan vien (1).
   // Pham vi khoa/khu/nhom (10/20/21/30/31) khong suy doan
   // thanh vien tu session -> chi qua khi dung ma nguoi nhan.
@@ -635,7 +635,7 @@ export function normalizeNoticeItems(
  * trong hop tin du nhom khong con hieu luc/AddNotice tu choi.
  * Doi chieu GroupTag voi nhom zt='1' da loc o BFF; nhom khong
  * con hieu luc thi tin an (khong phai loi upstream -> khong
- * 502 ca trang). Route ap dung truoc summarize/projection.
+ * 502 ca trang). Route ap dung trước summarize/projection.
  * dot-2798: doi chieu NoticeGroupId khi co (tag tai dung).
  */
 export function filterNoticeInboxToActiveGroups(
@@ -677,9 +677,9 @@ export function summarizeNotice(
 ): NoticeSummary {
   const appIds: string[] = [];
   for (const g of groups) {
-    // dot-2716: chi AppId strict nguyen van, dedupe exact —
-    // truoc day trim+dedupe lang gop ' MRQC'/'MRQC' trong khi
-    // dong groups render AppId nguyen van.
+    // dot-2716: chi AppId strict nguyên van, dedupe exact —
+    // trước day trim+dedupe lang gop ' MRQC'/'MRQC' trong khi
+    // dong groups render AppId nguyên van.
     const app = g.AppId;
     if (app && isStrictIdentity(app) && !appIds.includes(app)) {
       appIds.push(app);
@@ -692,13 +692,13 @@ export function summarizeNotice(
 /**
  * dot-2582 (review95 A081): projection display-only cho browser.
  * Schema van validate day du field [Required] o server, nhung
- * response BFF truoc day tra nguyen dong: OrganizeId/Id/zt/
+ * response BFF trước day tra nguyên dong: OrganizeId/Id/zt/
  * GroupYwlx/NoticeRange (nhom) va Recipient/RecipientName/
  * NoticeStu/AppId/AppName/NoticeId (hop tin) deu ra client du
  * UI chi hien GroupTag/GroupName/GroupDesc/DefaultTitle/AppId
  * va Title/Content/GroupName/SendFrom(Name)/CreateTime. Nay chi
- * field hien thi moi qua bien BFF; summarizeNotice van tinh tren
- * dong day du o server truoc khi project.
+ * field hien thi moi qua bien BFF; summarizeNotice van tinh trên
+ * dong day du o server trước khi project.
  */
 export interface NoticeGroupForClient {
   GroupTag: string;

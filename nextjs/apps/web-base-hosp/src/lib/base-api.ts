@@ -693,16 +693,16 @@ const nonBlankStr = z
   .refine((v) => v.trim().length > 0, 'chuỗi không được để trống');
 
 // dot-2510 (review71 A079 Home/GetVisitNum): fetchVisitNum goi
-// callBase kind 'any' nen truoc day schema z.unknown tran —
+// callBase kind 'any' nen trước day schema z.unknown tran —
 // VisitNumBO lech spec chi bi normalizeVisitNum chan o lop sau,
 // base-api khong typed nhu cac action row/paged/rows. Spec goc:
 // VisitNumBO {List<OutpatientVisitNumVO> OutpatientList,
 // List<InpatientVisitNumVO> InpatientList}, VO chi int? num, SQL
 // f_split dung 12 thang isnull(num,0) (count >= 0), BO null duy
-// nhat la nhanh root (parseBaseEnvelope tra null truoc schema).
+// nhat la nhanh root (parseBaseEnvelope tra null trước schema).
 // Producer Newtonsoft chi serialize mot casing: ca Pascal+camel
 // cung co (ke ca item {num,Num}) la payload hong, khong chon lang
-// mot ben che ben kia. List ngan hon 12 giu nguyen de normalize
+// mot ben che ben kia. List ngan hon 12 giu nguyên de normalize
 // dem 0 nhu Default.cshtml; field la passthrough convention.
 const visitNumItemSchema = z
   .object({
@@ -754,7 +754,7 @@ export const VisitNumBoSchema = z
 // day (Home_GetVisitNum khong nam base-actions allowlist, route
 // rieng /api/visit-num, nen khong vao BASE_TYPED_ROW_SCHEMAS khoa
 // 52 action row dot-2373). callBase chon schema nay thay
-// z.unknown; action 'any' chua dang ky giu nguyen hanh vi cu.
+// z.unknown; action 'any' chua dang ky giu nguyên hanh vi cu.
 const BASE_TYPED_ANY_SCHEMAS: Record<
   string,
   z.ZodType<unknown, z.ZodTypeDef, unknown>

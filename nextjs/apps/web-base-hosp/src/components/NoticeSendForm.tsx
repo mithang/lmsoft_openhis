@@ -71,7 +71,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
 
   // dot-2821: bfcache khoi phuc trang sau khi doi tai khoan —
   // xoa ban nhap/ket qua cua phien cu, khong gui nham noi dung
-  // nguoi truoc soan duoi danh tinh phien moi.
+  // nguoi trước soan duoi danh tinh phien moi.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
@@ -103,7 +103,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
 
   async function submit() {
     if (busyRef.current) return;
-    // dot-2826: validate guong spec BFF truoc POST — ma/message
+    // dot-2826: validate guong spec BFF trước POST — ma/message
     // chac chan 400 thi loi inline dung o + focus, 0 POST.
     const invalid = noticeSendFieldError(user, message);
     if (invalid) {
@@ -124,7 +124,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
     // dot-2816: timeout nhu negotiate dot-2686 — BFF/upstream
     // treo tung giu busy vo han, nut gui khoa mai. Qua tran thi
     // chua ro ket qua (server co the da day), bao kiem tra
-    // truoc khi gui lai de khong trung thong bao.
+    // trước khi gui lai de khong trung thong bao.
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), NOTICE_CLIENT_TIMEOUT_MS);
     try {
@@ -173,7 +173,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
         setResult({ ok: false, text: 'Phản hồi xác nhận gửi thông báo không hợp lệ, vui lòng kiểm tra lại trước khi gửi lại.' });
       } else {
         // dot-2816: sanitize + cat tran text loi nhu duong
-        // realtime/center, khong render nguyen van detail/error.
+        // realtime/center, khong render nguyên van detail/error.
         setResult({ ok: false, text: noticeSendErrorText(json, r.status) });
       }
     } catch (e) {

@@ -72,7 +72,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
   // 2 WebSocket song song -> tin trùng + ping leak). Mỗi lần
   // connect tăng gen; handler của gen cũ bị bỏ, socket cũ đóng.
   const connectGenRef = useRef(0);
-  // dot-2681: moc khung cuoi (watchdog half-open) + bo dem
+  // dot-2681: mốc khung cuoi (watchdog half-open) + bo dem
   // rate-cap khung xuyen chunk, reset moi lan connect.
   const lastFrameRef = useRef(0);
   const frameRateRef = useRef<NoticeFrameRateState | null>(null);
@@ -133,7 +133,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
         window.location.assign(forbidden);
         return;
       }
-      // dot-2816: tran body truoc JSON.parse (spec negotiate nho).
+      // dot-2816: tran body trước JSON.parse (spec negotiate nho).
       const json: unknown = parseNoticeJsonText(
         await r.text().catch(() => ''),
         NOTICE_NEGOTIATE_RESPONSE_MAX_LENGTH,
@@ -151,7 +151,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
         throw Object.assign(
           new Error(
             // dot-2681: text loi BFF cung sanitize + cat tran
-            // nhu loi hub, khong render nguyen van khong tran.
+            // nhu loi hub, khong render nguyên van khong tran.
             sanitizeHubErrorText(record?.error) ??
               'Không kết nối được kênh thông báo thời gian thực',
           ),
@@ -203,7 +203,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
       ws.onmessage = (event) => {
         if (stale()) return;
         // dot-2681: protocol JSON chi khung text; khung binary
-        // la hub lech spec — truoc day bi nuot lang (co the la
+        // la hub lech spec — trước day bi nuot lang (co the la
         // close/error bi mat), nay terminal nhu overflow.
         if (typeof event.data !== 'string') {
           terminalRef.current = true;
@@ -269,7 +269,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
             // dot-2514: hub đóng chủ động; allowReconnect=false
             // là terminal, không tự nối lại đè quyết định hub.
             // dot-2681: terminal phai set status error + loi
-            // chung neu hub khong kem error — truoc day status
+            // chung neu hub khong kem error — trước day status
             // giu "connected" gia va khong co nut noi lai.
             // allowReconnect=true thi disconnected ngay, onclose
             // hen noi lai theo backoff.

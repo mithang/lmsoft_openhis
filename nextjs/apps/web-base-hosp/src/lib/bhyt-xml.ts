@@ -233,8 +233,8 @@ function validateBhytXmlInput(input: BhytXmlInput): void {
   }
   if (!e.maBenh.trim()) throw new Error('Thiếu MA_BENH_CHINH (mã bệnh chính)');
   // dot-2785 (review142): ma bat buoc XML1 + quan he thoi gian
-  // nghiep vu — truoc day thieu ma/ngay sinh sau ngay vao/dieu tri
-  // ngoai han the/NGAY_KQ truoc NGAY_YL/dien bien ngoai dot dieu
+  // nghiep vu — trước day thieu ma/ngay sinh sau ngay vao/dieu tri
+  // ngoai han the/NGAY_KQ trước NGAY_YL/dien bien ngoai dot dieu
   // tri/ho so 0 dong chi phi van xuat duoc XML giam dinh sai.
   if (!e.maDoiTuongKcb.trim()) throw new Error('Thiếu MA_DOITUONG_KCB');
   if (!e.maLoaiKcb.trim()) throw new Error('Thiếu MA_LOAI_KCB');
@@ -271,7 +271,7 @@ function validateBhytXmlInput(input: BhytXmlInput): void {
 export function buildBhytGiamDinhXml(input: BhytXmlInput): BhytXmlOutput {
   validateBhytXmlInput(input);
   // dot-2785: cert fake can DU dau ZZFAKE o moi dinh danh khoa
-  // (co so, ma nguoi benh, the BHYT, MA_LK) — truoc day chi can
+  // (co so, ma nguoi benh, the BHYT, MA_LK) — trước day chi can
   // 1 trong MA_LK/ma BN la qua du co so/the la du lieu that.
   const fakeMarked = [
     input.facilityCode,

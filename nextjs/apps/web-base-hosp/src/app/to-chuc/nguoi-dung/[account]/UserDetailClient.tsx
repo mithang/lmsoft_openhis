@@ -23,7 +23,7 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 function text(v: unknown): string {
-  // dot-1962: gia tri dem/trang dem hien nguyen van/o trong
+  // dot-1962: gia tri dem/trang dem hien nguyên van/o trong
   // (UsersClient da trim zt dot-1941, trang chi tiet con sot).
   // dot-2049: object/bool/số không hữu hạn không hiện thô
   // ('[object Object]'/'true'/'Infinity'); chuỗi đệm trim như cũ.

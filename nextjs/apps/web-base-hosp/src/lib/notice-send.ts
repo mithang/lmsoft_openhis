@@ -53,7 +53,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   if (typeof record.user !== 'string' || typeof record.message !== 'string') {
     return { ok: false, error: 'Thiếu người nhận hoặc nội dung thông báo' };
   }
-  // dot-2755: segment chuan hoa NFC truoc validate/dedupe —
+  // dot-2755: segment chuan hoa NFC trước validate/dedupe —
   // ma dang phan ra NFD nhin nhu ma NFC nhung FindUser khoa
   // ordinal orgId:usercode khong khop (phantom ack SUCCESS),
   // va gui ca hai dang cung mot ma tung dem 2 nguoi nhan.
@@ -78,7 +78,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
         // eslint-disable-next-line no-control-regex
         /[\s\u0000-\u001f\u007f]/.test(s) ||
         // dot-2681: ma chua ky tu an ("000000\u200b") khong
-        // dedupe thanh ma that duoc — FindUser khop nguyen van
+        // dedupe thanh ma that duoc — FindUser khop nguyên van
         // nen khong trung ai ma ack SUCCESS + dem phantom
         // (invalid phai invalid-that sau dedupe, bai hoc r96).
         hasInvisibleNoticeChars(s) ||
@@ -117,8 +117,8 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   }
   // dot-2686: lone surrogate trong message (JSON "\ud800")
   // la ky tu hong — .NET/JSON upstream co the thay U+FFFD,
-  // ack so nguyen van lech va phia nhan render hong. Ma nhan/
-  // msgid da chan qua hasInvisibleNoticeChars o tren/duoi.
+  // ack so nguyên van lech va phia nhan render hong. Ma nhan/
+  // msgid da chan qua hasInvisibleNoticeChars o trên/duoi.
   if (hasLoneSurrogate(message)) {
     return { ok: false, error: 'Nội dung thông báo chứa ký tự không hợp lệ' };
   }
@@ -126,7 +126,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   // (ZWSP/soft-hyphen/hangul filler/word joiner/BOM...) tung
   // qua vi chi chan message-chi-an + bidi/dieu khien; phia
   // nhan sanitize go chung nen noi dung hien thi lech ack
-  // nguyen van, va probe "invalid" sanitize thanh hop le
+  // nguyên van, va probe "invalid" sanitize thanh hop le
   // (bai hoc r96/r119/r122: invalid phai invalid-that sau
   // dedupe/sanitize). ZWJ/ZWNJ/variation selector trong
   // emoji/script that van hop le (dot-2681).
@@ -163,7 +163,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
       /[\s\u0000-\u001f\u007f]/.test(msgid) ||
       hasInvisibleNoticeChars(msgid) ||
       // dot-2729: msgid phay/fullwidth/'&nbsp;' la ma khong
-      // tra cuu noi, dong bo segment nguoi nhan o tren.
+      // tra cuu noi, dong bo segment nguoi nhan o trên.
       hasBadNoticeIdentityChars(msgid)
     ) {
       return { ok: false, error: 'Mã thông báo không hợp lệ' };
@@ -176,11 +176,11 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
 }
 
 /**
- * dot-2681: tran body BFF truoc JSON.parse. Body hop le toi da
+ * dot-2681: tran body BFF trước JSON.parse. Body hop le toi da
  * ~500 ma x 128 + message 8000 + msgid (ke ca escape unicode)
- * nen 256K ky tu la du; truoc day req.json() parse body khong
+ * nen 256K ky tu la du; trước day req.json() parse body khong
  * tran roi validator moi chan theo field. Route con kiem
- * content-length truoc khi doc; chunked khong content-length
+ * content-length trước khi doc; chunked khong content-length
  * thi tran nay van chan parse/validator (residual: da doc vao
  * RAM, can gioi han o tang proxy neu phoi public).
  */

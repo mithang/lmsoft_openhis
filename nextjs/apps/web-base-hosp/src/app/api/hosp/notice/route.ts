@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
       415,
     ));
   }
-  // dot-2681: tran body truoc khi doc/parse (content-length
+  // dot-2681: tran body trước khi doc/parse (content-length
   // vuot tran -> 413 khong doc; con lai parseNoticeSendJsonText
   // chan theo do dai text + JSON hong -> 400 nhu cu).
   const contentLength = Number(req.headers.get('content-length'));
@@ -155,7 +155,7 @@ export async function POST(req: NextRequest) {
       );
     }
     // dot-2816: nguoi gui phai co danh tinh userCode chuan
-    // nhu duong doc/negotiate (dot-2810) — truoc day thieu/
+    // nhu duong doc/negotiate (dot-2810) — trước day thieu/
     // hong userCode van gui bang token dich vu, khong truy vet
     // duoc nguoi gui va khong rate-limit theo nguoi gui duoc.
     // Khong fallback userId (hai field khac nhau).
@@ -211,7 +211,7 @@ export async function POST(req: NextRequest) {
       ok: true,
       // dot-2821: echo nguoi gui canonical de client doi chieu
       // tai khoan dang hien thi — doi tai khoan o tab khac thi
-      // ack khong gan cho tai khoan cu tren trang.
+      // ack khong gan cho tai khoan cu trên trang.
       data: { recipientCount: parsed.recipients.length, sender },
     }));
   } catch {

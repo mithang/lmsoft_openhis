@@ -104,7 +104,7 @@ export function OrgsClient() {
       ) : (
         <>
       {/* dot-2458 (review54 A083): ghi chu theo du lieu that thay
-          cau ghi cung "1 co so/khong ma" cua probe dot-124 tren
+          cau ghi cung "1 co so/khong ma" cua probe dot-124 trên
           trang — upstream tra them co so/co ma thi cau cu noi sai.
           Chuyen co so (Home/SwithOrg) van BLOCKED-NO-API o moi
           truong hop: khong nut chon gia nhu UserOrgChoose goc. */}

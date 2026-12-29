@@ -14,7 +14,7 @@ import {
  * tu khai user/orgid mao danh nhan thong bao nguoi khac.
  * BFF (da xac thuc session) mint ticket HMAC-SHA256 ngan han
  * rang orgId+user+appId+exp+nonce bang BFF_SESSION_SECRET
- * (identitySigningSecret: chi secret tuong minh >=32, khong
+ * (identitySigningSecret: chi secret tường minh >=32, khong
  * mac dinh dev), domain separation rieng. Backend NoticeHub
  * verify cung canonical khi env NOTICE_HUB_TICKET_SECRET dat
  * cung gia tri secret (parent dat env 2 phia khi deploy;
@@ -85,7 +85,7 @@ export function mintNoticeHubTicket(
 
 /**
  * Verify ticket (hop dong cho backend/test 2 phien): dinh
- * dang, han (khong qua TTL + lech dong ho 30s o exp tuong
+ * dang, han (khong qua TTL + lech dong ho 30s o exp tương
  * lai xa), chu ky timing-safe dung identity. Moi sai lech
  * fail-closed false, khong fallback identity khac.
  */

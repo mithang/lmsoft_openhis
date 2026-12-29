@@ -55,9 +55,9 @@ export function filterOrgs(orgs: Org[], keyword: string): Org[] {
  * dung {organizeId:string,name:string} ('' khi upstream
  * null/thieu, giu dong '(chua dat ten)'); SysOrgIndexVo goc
  * {string? OrganizeId, string? Name} da qua SysOrgSchema +
- * normalizeOrg o BFF. Truoc day dong rac bi loc lang va field
+ * normalizeOrg o BFF. Trước day dong rac bi loc lang va field
  * rac (null/object/so) bi coerce thanh '' -> co so gia "(chua
- * dat ten)" / mat dong that ma UI bao tong so nhu that. Nay
+ * dat ten)" / mat dong that ma UI bao tổng so nhu that. Nay
  * bat ky dong/field lech spec -> null de hien loi; mang rong
  * that giu [].
  */

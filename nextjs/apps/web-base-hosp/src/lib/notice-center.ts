@@ -9,11 +9,11 @@
  * inbox:NoticeItem[], groupCount, inboxCount, groupAppIds} voi
  * count = do dai mang (summarizeNotice) va field hien thi la
  * string|null (schema dot-2221: GroupTag/GroupName bat buoc khong
- * trang o ca hai mang). Truoc day NoticeCenter cast tran: groups/
+ * trang o ca hai mang). Trước day NoticeCenter cast tran: groups/
  * inbox khong phai mang vo render, count lech hien so gia o dong
  * nguon, field object/so qua cellText thanh text gia. Nay lech
  * spec -> null de hien loi + Thu lai; rong that [] (40004 o BFF)
- * giu nguyen.
+ * giu nguyên.
  */
 export interface NoticeCenterState {
   groups: Array<{ GroupTag: string; GroupName: string; GroupDesc?: string | null; DefaultTitle?: string | null; AppId?: string | null }>;
@@ -37,7 +37,7 @@ export interface NoticeCenterState {
 const NOTICE_CENTER_MAX_ROWS = 500;
 
 // dot-2826 (review149 A081): tran body response hop tin phia
-// client truoc JSON.parse — negotiate/send da co tran nho
+// client trước JSON.parse — negotiate/send da co tran nho
 // dot-2816, hop tin duoc mien tru nen r.json() parse khong
 // tran. Spec toi da hop le: 500 nhom x (256+2000+20000+2000+
 // 256) + 500 tin x (256+2000+2000+20000+2000+256+35) ~= 25,5M
@@ -51,7 +51,7 @@ export const NOTICE_CENTER_RESPONSE_MAX_LENGTH = 67_108_864;
  * optDisplayStr cho qua) tung che ma nguoi gui vi component
  * dung ?? (chi null/undefined moi fallback) — cot Nguoi gui
  * thanh gach ngang du SendFrom co ma that. Co ten that thi
- * giu nguyen van.
+ * giu nguyên van.
  */
 export function noticeSenderDisplay(row: {
   SendFrom: string;
@@ -63,7 +63,7 @@ export function noticeSenderDisplay(row: {
 }
 
 // dot-2686: field hien thi phia client phai doi chieu spec
-// BFF (schema dot-2221/2514 o lib/notice) — truoc day chi
+// BFF (schema dot-2221/2514 o lib/notice) — trước day chi
 // kiem kieu/khong trang nen CreateTime rac, text chua bidi/
 // dieu khien gia mao, dinh danh chi ky tu an va chuoi dai
 // khong tran (500 dong x MB render) deu qua. Tran rong rai:
@@ -83,7 +83,7 @@ const INVISIBLE_ONLY_CHARS =
 // dot-2729: ban sao tap gia mao/hong hasBadNoticeIdentityChars
 // o notice-realtime (khong import de giu client center doc lap
 // nhu INVISIBLE_ONLY_CHARS): fullwidth/FFFD/noncharacter/phay
-// + '&nbsp;' nguyen van trong dinh danh strict la ma gia.
+// + '&nbsp;' nguyên van trong dinh danh strict la ma gia.
 const BAD_IDENTITY_CHARS =
   /[,\uff01-\uff65\uffe0-\uffef\ufffd\ufdd0-\ufdef\ufffe\uffff\u{1fffe}\u{1ffff}\u{2fffe}\u{2ffff}\u{3fffe}\u{3ffff}\u{4fffe}\u{4ffff}\u{5fffe}\u{5ffff}\u{6fffe}\u{6ffff}\u{7fffe}\u{7ffff}\u{8fffe}\u{8ffff}\u{9fffe}\u{9ffff}\u{afffe}\u{affff}\u{bfffe}\u{bffff}\u{cfffe}\u{cffff}\u{dfffe}\u{dffff}\u{efffe}\u{effff}\u{ffffe}\u{fffff}\u{10fffe}\u{10ffff}]/u;
 const hasBadIdentityChars = (v: string): boolean =>
@@ -121,7 +121,7 @@ const optDisplayStr = (v: unknown, maxLength: number): boolean =>
     (/^[ \t\r\n]*$/.test(v) ||
       v.replace(INVISIBLE_ONLY_CHARS, '').trim().length > 0));
 
-// dot-2703: AppId la dinh danh tuy chon — truoc day di duong
+// dot-2703: AppId la dinh danh tuy chon — trước day di duong
 // optDisplayStr nen "MR QC"/"MR\u200bQC"/" MRQC" qua, trong
 // khi summarizeNotice BFF trim+dedupe nen groupAppIds lech
 // gia tri render. Rong/trang (nullable DB) hop le; co gia
@@ -153,7 +153,7 @@ const reqDisplayStr = (
   // con nhan. Ten hien thi (khong strict) giu khoang trang.
   (!strictIdentity || !/\s/.test(v)) &&
   // dot-2729: dinh danh strict gia mao/hong fail-closed;
-  // ten hien thi (khong strict) fullwidth/FFFD giu nguyen.
+  // ten hien thi (khong strict) fullwidth/FFFD giu nguyên.
   (!strictIdentity || !hasBadIdentityChars(v)) &&
   // Dinh danh/ten chi gom ky tu an (ZWSP...) la gia — phai
   // con phan hien thi that sau khi go ky tu an. Ma dinh danh
@@ -193,9 +193,9 @@ const isNoticeDateTime = (v: unknown): boolean => {
 
 /**
  * dot-2798 (review144): text loi BFF render o NoticeCenter —
- * truoc day component render nguyen van err.trim() khong
+ * trước day component render nguyên van err.trim() khong
  * tran/bidi/dieu khien (duong realtime da sanitize dot-2681).
- * Go ky tu an/gia mao nhu DANGEROUS/INVISIBLE o tren, cat
+ * Go ky tu an/gia mao nhu DANGEROUS/INVISIBLE o trên, cat
  * 500 ky tu khong che doi cap surrogate, con lai trang/sai
  * kieu thi thong bao chung — khong echo payload la.
  */
@@ -251,9 +251,9 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
   // đúng true, ngược lại cờ true là lệch spec. Payload cũ
   // count == số dòng, không cờ, vẫn hợp lệ.
   const inboxCount = obj.inboxCount;
-  // dot-2703: tran tren int32 (dong bo reqInt server) — truoc
-  // day so nguyen khong lo + co truncated van qua, UI hien
-  // tong hop tin gia. Hop tin that khong the vuot int32 dong.
+  // dot-2703: tran trên int32 (dong bo reqInt server) — trước
+  // day so nguyên khong lo + co truncated van qua, UI hien
+  // tổng hop tin gia. Hop tin that khong the vuot int32 dong.
   if (
     typeof inboxCount !== 'number' ||
     !Number.isInteger(inboxCount) ||
@@ -335,7 +335,7 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
   // dot-2514: groupAppIds phai dung summarizeNotice o BFF —
   // lech tung hien ung dung gia o text hop tin rong.
   // dot-2716: bo trim lang dong bo summarizeNotice strict
-  // nguyen van (AppId da qua optIdentityStr o tren: strict
+  // nguyên van (AppId da qua optIdentityStr o trên: strict
   // hoac trang ASCII/rong; trang khong vao groupAppIds).
   const expectedAppIds: string[] = [];
   for (const g of obj.groups as Array<Record<string, unknown>>) {
@@ -351,7 +351,7 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
     return null;
   }
   // dot-2582: project display-only o client (phong thu sau BFF
-  // dot-2582 da project o server) — truoc day cast nguyen dong
+  // dot-2582 da project o server) — trước day cast nguyên dong
   // nen field thua (Recipient/ContentData/audit...) vao state
   // du UI khong hien. Chi field hien thi moi giu lai.
   const str = (v: unknown): string | null | undefined =>

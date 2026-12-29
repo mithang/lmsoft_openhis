@@ -46,8 +46,8 @@ mới cho bốn residual:
   nhân viên thật.
 - Bản chốt final6 `a6b777cf2` cập nhật khóa đếm trong
   `docs/test-deploy-matrix.md` thành 837 tệp test đơn vị và
-  5440 khai báo test tại cơ sở này. Slice dot-3123 không sửa ma
-  trận đếm để tránh xung đột với các slice song song; parent cập
+  5440 khai báo test tại cơ sở này. Slice dot-3123 không sửa
+  ma trận đếm để tránh xung đột với các slice song song; parent cập
   nhật khóa đếm ở bản chốt cuối sau khi hợp nhất.
 
 Vì không có bằng chứng trực tiếp mới nào trong delta trên,
