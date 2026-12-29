@@ -10,10 +10,20 @@ import { LoginForm } from '@/components/LoginForm';
  * chiều cao tối thiểu của LoginForm và nhuộm thẻ/bóng ocean).
  * Logic đăng nhập, khóa gửi lặp và liên kết đăng nhập chung giữ
  * nguyên trong LoginForm — trang này chỉ bọc trình bày.
+ * dot-3374 (slice 6/6 vòng 5, trợ năng): liên kết bỏ qua tới biểu
+ * mẫu (trang không có Shell nên chưa có), đích nhận focus bằng
+ * tabIndex -1, danh sách điểm chính có nhãn cho trình đọc màn
+ * hình; tiêu đề biểu mẫu vẫn là h1 duy nhất trong LoginForm.
  */
 export default function LoginPage() {
   return (
     <div className="his-login-shell min-h-screen bg-[#F4F9FC]">
+      <a
+        href="#bieu-mau-dang-nhap"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:inline-flex focus:min-h-[44px] focus:items-center focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#073B5C] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus:ring-offset-2"
+      >
+        Bỏ qua phần giới thiệu — tới biểu mẫu đăng nhập
+      </a>
       <header className="bg-gradient-to-br from-[#073B5C] to-[#0A4D73] px-4 pb-16 pt-10 sm:px-6">
         <div className="mx-auto w-full max-w-3xl">
           <div className="flex items-center gap-3">
@@ -32,14 +42,14 @@ export default function LoginPage() {
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#EAF4FA]">
             Danh mục, tổ chức, ứng dụng và cấu hình nền dùng chung cho toàn viện — chính xác, kiểm soát được và tra cứu nhanh theo mã.
           </p>
-          <ul className="mt-4 flex flex-wrap gap-2 text-xs font-semibold text-[#073B5C]">
+          <ul aria-label="Điểm chính" className="mt-4 flex flex-wrap gap-2 text-xs font-semibold text-[#073B5C]">
             <li className="rounded-full bg-white px-3 py-1.5">Dữ liệu nền dùng chung</li>
             <li className="rounded-full bg-white px-3 py-1.5">Phân quyền theo cơ sở</li>
             <li className="rounded-full bg-white px-3 py-1.5">Trạng thái hiệu lực rõ ràng</li>
           </ul>
         </div>
       </header>
-      <div className="his-login-panel mx-auto -mt-10 w-full max-w-3xl px-4 pb-10 sm:px-6">
+      <div id="bieu-mau-dang-nhap" tabIndex={-1} className="his-login-panel mx-auto -mt-10 w-full max-w-3xl scroll-mt-6 px-4 pb-10 outline-none sm:px-6">
         <Suspense fallback={<LoadingState label="Đang tải trang đăng nhập…" />}>
           <LoginForm />
         </Suspense>

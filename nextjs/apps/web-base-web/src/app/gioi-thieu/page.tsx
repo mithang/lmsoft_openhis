@@ -9,6 +9,9 @@ export const dynamic = 'force-dynamic';
  * Bootstrap, mã nguồn mở, Apache License 2.0) — không có dữ liệu máy chủ.
  * dot-3367: hero + thẻ ocean premium nhẹ, nội dung giữ nguyên từ bản gốc
  * (chỉ chuẩn hoá "SQLServer" thành "SQL Server"), không đổi logic/API.
+ * dot-3374 (trợ năng): thẻ dùng aria-labelledby trỏ tới tiêu đề
+ * thật thay aria-label trùng nội dung h2 (tránh landmark region lặp
+ * nhãn cho trình đọc màn hình); không có phần tử tương tác riêng.
  */
 const CARDS: { title: string; body: string }[] = [
   {
@@ -47,13 +50,13 @@ export default async function AboutPage() {
       </header>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        {CARDS.map((card) => (
+        {CARDS.map((card, index) => (
           <section
             key={card.title}
-            aria-label={card.title}
+            aria-labelledby={`gioi-thieu-the-${index}`}
             className="rounded-2xl border border-[var(--his-ocean-border)] bg-white p-5 shadow-[var(--his-shadow-sm)]"
           >
-            <h2 className="text-base font-bold text-[var(--his-ocean-deep)]">{card.title}</h2>
+            <h2 id={`gioi-thieu-the-${index}`} className="text-base font-bold text-[var(--his-ocean-deep)]">{card.title}</h2>
             <p className="mt-2 text-sm leading-relaxed text-[var(--his-ocean-text)]">{card.body}</p>
           </section>
         ))}
