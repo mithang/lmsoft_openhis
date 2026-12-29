@@ -2,15 +2,14 @@
 # cleanup-zzfake-all.sh — dieu phoi cleanup toan bo ZZFAKE
 # web-base-hosp (dot-3098). MAC DINH CHAY KHO: khong doi so
 # hoac --dry-run chi in ke hoach theo thu tu, KHONG goi
-# rs2-sql.sh, KHONG ghi DB. Ly do: cleanup ho cu
-# (139/142/146/149/153/169/must-change) khong co co @DryRun
-# noi bo, nen wrapper la cong chay kho mac dinh cho toan bo;
-# hai script co @DryRun noi bo (3036, 137-top) cung khong bi
-# goi o che do kho.
+# rs2-sql.sh, KHONG ghi DB. Tu dot-3104 MOI cleanup trong danh
+# sach deu co @DryRun = 1 noi bo (ke ca khi chay truc tiep tung
+# file); wrapper la lop cong thu hai va khong goi script nao o
+# che do kho.
 #   --verify   chi chay verify CHI DOC tung ho + all-zero.
 #   --execute  chay cleanup that theo thu tu roi verify;
 #              bat buoc ZZFAKE_CLEANUP_EXECUTE=1 tuong minh,
-#              thieu la tu choi (exit 2). Hai script @DryRun
+#              thieu la tu choi (exit 2). Moi cleanup @DryRun
 #              duoc sao sang file tam va doi dung mot dong
 #              "@DryRun bit = 1" thanh 0; ban goc khong bi sua.
 # Chi parent chay --execute sau demo, truoc go-live, khi da
@@ -50,8 +49,8 @@ VERIFIES=(
   verify-zzfake139.sql
   verify-zzfake-all-zero.sql
 )
-# Script co @DryRun noi bo mac dinh 1.
-DRYRUN_SCRIPTS=" cleanup-demo-zzfake3036.sql cleanup-zzfake137-top.sql "
+# dot-3104: ca 9 cleanup deu co @DryRun noi bo mac dinh 1.
+DRYRUN_SCRIPTS=" cleanup-zzfake-must-change.sql cleanup-demo-zzfake3036.sql cleanup-zzfake169-consult.sql cleanup-zzfake149-isroot-grant.sql cleanup-zzfake146-menu.sql cleanup-zzfake142-root.sql cleanup-zzfake137-top.sql cleanup-zzfake153.sql cleanup-zzfake139.sql "
 
 mode="${1:---dry-run}"
 case "$mode" in
@@ -62,6 +61,7 @@ case "$mode" in
     for f in "${CLEANUPS[@]}"; do echo "  $i. $f"; i=$((i + 1)); done
     echo "Sau cleanup chay verify chi doc:"
     for f in "${VERIFIES[@]}"; do echo "  - $f"; done
+    echo "Moi cleanup mac dinh @DryRun = 1 noi bo (dot-3104), chay truc tiep cung 0 ghi DB."
     echo "Chi go-live khi verify-zzfake-all-zero.sql bao total = 0 (tru Sys_Log)."
     ;;
   --verify)

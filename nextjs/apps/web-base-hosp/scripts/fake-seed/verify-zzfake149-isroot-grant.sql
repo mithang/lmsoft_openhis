@@ -80,4 +80,15 @@ SELECT 'ZZFAKE149 counts' AS flow,
         WHERE b.Code = 'test2' AND b.zt = '1') AS test2_org_authorize,
        (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_Log
         WHERE Account = @account) AS fake_audit_log_rows_kept;
+
+-- dot-3104: tong ho ZZFAKE149 sau cleanup phai ve 0 (tru Sys_Log;
+-- tai khoan ZZFAKE_ROOT thuoc ho 142, khong tinh o day).
+SELECT 'ZZFAKE149 left after cleanup' AS note,
+       (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_Role
+        WHERE Id = @roleId)
+       + (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_RoleAuthorize
+          WHERE RoleId = @roleId)
+       + (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_UserRole
+          WHERE RoleId = @roleId)
+       AS zzfake149_left_must_be_0;
 GO

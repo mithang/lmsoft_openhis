@@ -15,6 +15,17 @@
 -- mẫu ZZFAKE% + số dòng đã xóa qua tham số, không ghép chuỗi.
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
+-- dot-3104: MAC DINH CHAY KHO noi bo. @DryRun = 1 chi in ke
+-- hoach va RETURN truoc moi lenh ghi (0 ghi DB), ke ca khi chay
+-- truc tiep file nay khong qua cleanup-zzfake-all.sh. Chi parent
+-- doi @DryRun = 0 tuong minh (hoac wrapper --execute sao file tam
+-- va doi dung dong nay) sau demo + sao luu DB moi chay that.
+DECLARE @DryRun bit = 1; -- 1 = chay kho mac dinh; 0 = chay that
+IF @DryRun = 1
+BEGIN
+    SELECT 'DRY-RUN dot-3104: cleanup-zzfake-must-change.sql chi in ke hoach, 0 ghi DB; doi @DryRun = 0 moi chay that' AS dry_run_plan;
+    RETURN;
+END
 
 USE NewtouchHIS_Base;
 

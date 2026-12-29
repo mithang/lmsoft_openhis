@@ -15,6 +15,17 @@
 -- (zzfake169_rows = 0, expert KS01 fake = 0).
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
+-- dot-3104: MAC DINH CHAY KHO noi bo. @DryRun = 1 chi in ke
+-- hoach va RETURN truoc moi lenh ghi (0 ghi DB), ke ca khi chay
+-- truc tiep file nay khong qua cleanup-zzfake-all.sh. Chi parent
+-- doi @DryRun = 0 tuong minh (hoac wrapper --execute sao file tam
+-- va doi dung dong nay) sau demo + sao luu DB moi chay that.
+DECLARE @DryRun bit = 1; -- 1 = chay kho mac dinh; 0 = chay that
+IF @DryRun = 1
+BEGIN
+    SELECT 'DRY-RUN dot-3104: cleanup-zzfake169-consult.sql chi in ke hoach, 0 ghi DB; doi @DryRun = 0 moi chay that' AS dry_run_plan;
+    RETURN;
+END
 DECLARE @mark varchar(20) = 'ZZFAKE169';
 DECLARE @staffA varchar(50) = '16900000-0000-4000-8000-000000000001';
 DECLARE @staffB varchar(50) = '16900000-0000-4000-8000-000000000002';

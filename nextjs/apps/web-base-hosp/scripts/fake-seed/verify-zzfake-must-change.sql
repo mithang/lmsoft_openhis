@@ -42,3 +42,17 @@ BEGIN
         N'@pattern nvarchar(20)',
         @pattern = 'ZZFAKE%';
 END
+
+-- dot-3104: tong co must-change tren tai khoan ZZFAKE sau cleanup
+-- phai ve 0; cot vang thi 0 (dynamic, tranh Msg207 nhu tren).
+IF COL_LENGTH('dbo.Sys_UserLogOn', 'MustChangePassword') IS NULL
+    SELECT 0 AS zzfake_must_change_left_must_be_0;
+ELSE
+    EXEC sp_executesql
+        N'SELECT COUNT(*) AS zzfake_must_change_left_must_be_0
+          FROM dbo.Sys_User u
+          JOIN dbo.Sys_UserLogOn logon ON logon.UserId = u.Id
+          WHERE u.Account LIKE @pattern
+            AND logon.MustChangePassword = 1;',
+        N'@pattern nvarchar(20)',
+        @pattern = 'ZZFAKE%';

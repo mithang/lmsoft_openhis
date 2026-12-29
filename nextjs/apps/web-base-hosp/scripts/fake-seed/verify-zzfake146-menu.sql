@@ -98,4 +98,18 @@ SELECT 'ZZFAKE146 counts' AS flow,
            AS b_has_a_leaf_must_be_0,
        (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_Log
         WHERE Account IN (@acctA, @acctB)) AS fake_audit_log_rows_kept;
+
+-- dot-3104: tong ho ZZFAKE146 sau cleanup phai ve 0 (tru Sys_Log).
+SELECT 'ZZFAKE146 left after cleanup' AS note,
+       (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_User
+        WHERE Account IN (@acctA, @acctB))
+       + (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_Staff
+          WHERE gh IN (@acctA, @acctB))
+       + (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_Role
+          WHERE Id IN (@roleA, @roleB))
+       + (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_RoleAuthorize
+          WHERE RoleId IN (@roleA, @roleB))
+       + (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_UserRole
+          WHERE RoleId IN (@roleA, @roleB))
+       AS zzfake146_left_must_be_0;
 GO
