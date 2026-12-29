@@ -22,8 +22,8 @@ export interface CatalogColumn {
 
 export function cellText(value: unknown, format: CatalogColumn['format'], key?: string): string {
   // dot-1941: chuỗi trang dem ('   ') trước đây không phải '' nen
-  // hiện o trong thay vi —; ten dem trang hiện nguyên van. Trim
-  // hiển thi/tim kiem, du liệu goc/payload không doi.
+  // hiện o trong thay vi —; tên dem trang hiện nguyên van. Trim
+  // hiển thi/tim kiểm, du liệu goc/payload không doi.
   if (value === null || value === undefined || (typeof value === 'string' && value.trim() === '')) return '—';
   // dot-2544: khóa số base-hosp format vi-VN chính xác trước nhánh
   // bool (bool tại khóa số -> '—', không Có/Không giả).
@@ -283,7 +283,7 @@ export function CatalogClient({
           ]}
           rows={pageRows}
           getRowKey={(row, i) => {
-            const k = rowKeyFields.map((f) => identityText(row[f])).join('|'); // dot-2062: rac -> '' roi fallback String(i)
+            const k = rowKeyFields.map((f) => identityText(row[f])).join('|'); // dot-2062: rác -> '' roi fallback String(i)
             // Hậu tố :i để key luôn duy nhất — dữ liệu thật có dòng trùng key
             // (dot-113: dạng bào chế mã 34 xuất hiện 2 lần với cùng nội dung).
             const base = k.replace(/\|+$/, '') || String(i);

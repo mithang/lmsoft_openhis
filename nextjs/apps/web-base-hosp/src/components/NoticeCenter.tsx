@@ -38,12 +38,12 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
     setLoading(true);
     setError(null);
     // dot-2816: timeout nhu negotiate dot-2686 — BFF/upstream
-    // treo tung giu loading vo han, không co nut thu lai.
+    // treo tung giu loading vo han, không co nút thu lai.
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), NOTICE_CLIENT_TIMEOUT_MS);
     try {
       const r = await fetch('/api/thong-bao', { signal: abort.signal });
-      // dot-2826: seq kiem trước forbidden — load cu tra 403
+      // dot-2826: seq kiểm trước forbidden — load cu tra 403
       // sau khi load moi (bfcache/thu lai) da bắt dau tung
       // redirect /forbidden de phiên moi hop le.
       if (seq !== seqRef.current) return;
@@ -94,7 +94,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
   }, [load]);
 
   // dot-2821: bfcache khoi phuc trang (back/forward) sau khi
-  // dang xuat/dang nhap tai khoản khác — xoa hop tin phiên cu
+  // dang xuat/dang nhap tai khoản khác — xóa hop tin phiên cu
   // va tai lai theo phiên hiện tai nhu menu dot-2809.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {

@@ -61,7 +61,7 @@ export function materialPageState(
  */
 export function MaterialSearch() {
   const [keyword, setKeyword] = useState('');
-  // dot-1962: tu khoa da ap dung (nut Tim) tach khoi draft;
+  // dot-1962: tu khoa da ap dung (nút Tim) tách khoi draft;
   // chuyển trang dung applied, sua o nhap chua tim không doi lọc.
   const [appliedKeyword, setAppliedKeyword] = useState('');
   const [rows, setRows] = useState<ChargeItemRow[] | null>(null);

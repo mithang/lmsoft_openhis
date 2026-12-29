@@ -67,7 +67,7 @@ import { commonLibraryMedicineGridColumns } from '@/lib/common-library-grid-colu
  * chữ theo lưới gốc gridList1/3/4 (py hidden) + form sfdl
  * SysCommonChargeCategoryForm py Ma dau chu; kem sweep toan
  * web-base-hosp nhan py/staffPY Ma-van -> Ma dau chu (goc
- * HOSP.Web Views không co Ma-van, py luoi/form deu Ma dau chu).
+ * HOSP.Web Views không co Ma-van, py luoi/form đều Ma dau chu).
  * dot-1893: tab yp thêm 2 ô keyword phụ gốc txt_keyword_yp2
  * placeholder Quy cách -> postData ypgg + txt_keyword_yp3
  * placeholder Tên nhà sản xuất -> ycmc (gridList1 + reload,
@@ -132,8 +132,8 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     submitAction: 'ChargeCategory_SubmitForm',
     idField: 'dlId',
     // dot-2536 review79: form dung SysCommonChargeCategoryForm goc
-    // (Ten/Ma/py/dllb/ParentId/fjCode/3 bao cao/mzzybz/px/sn/zt),
-    // cot dung gridList2 (mzzybz trước dllb, px sau audit) bang
+    // (Tên/Ma/py/dllb/ParentId/fjCode/3 bao cao/mzzybz/px/sn/zt),
+    // cột dung gridList2 (mzzybz trước dllb, px sau audit) bang
     // mzzybz/px cot-only + form-only; validator/required giu nguyên.
     fields: [
       { name: 'dlmc', label: 'Tên', required: true, placeholder: 'Vui lòng nhập tên' },
@@ -181,9 +181,9 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     submitAction: 'SysMedicine_SubmitForm',
     medicineAntibiotic: true, // dot-1759 tab khang sinh SysCommonStuffAdd goc
     idField: 'ypId',
-    // dot-2581 review94 A370: cot gridList3 goc (cot-only dung
+    // dot-2581 review94 A370: cột gridList3 goc (cot-only dung
     // chung tab yp, lib/common-library-grid-columns) + form cu
-    // an cot; audit/px cuối fields nhu goc.
+    // an cột; audit/px cuối fields nhu goc.
     fields: [
       ...commonLibraryMedicineGridColumns,
       { name: 'ypmc', label: 'Tên vật tư', required: true, hideInTable: true, placeholder: '' },
@@ -266,11 +266,11 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     submitAction: 'SysChargeItem_SubmitForm',
     searchFields: [{ name: 'sfdl', label: 'Nhóm thu phí lớn', type: 'select', optionsAction: 'ChargeCategory_GetTreeSelectJson', options: [{ value: '', label: '==Vui lòng chọn==' }] }],
     idField: 'sfxmId',
-    // dot-2536 review79: form dung ChargeItemForm goc (Ten/Ma/py/
+    // dot-2536 review79: form dung ChargeItemForm goc (Tên/Ma/py/
     // ssdj/zfxz/zfbl/jjcl/dj/dw/dwjls/sfdlCode/badlCode/zxks/pzwh/
     // gg/sccj/ybbz/gjybdm/ybdm-Ma BHYT tỉnh/mzzybz/cxjje-Gia tran
     // BHYT/gjybmc/co x3/sqlx/wjdm/duration/px/zt/bz; nbdlCode an
-    // display:none goc không render), cot dung gridList4 (gg/ybdm-
+    // display:none goc không render), cột dung gridList4 (gg/ybdm-
     // Ma BHYT/gjybdm/gjybmc/sccj trước zfxz/dj/sfdlmc/cxjje-So tien
     // vuot gia tran/zt/audit/px) bang cot-only + form-only cho
     // gg/ybdm/gjybdm/gjybmc/sccj/cxjje/px; validator giu nguyên.
@@ -343,7 +343,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     idField: 'yzpcId',
     // dot-2536 review79: form dung SysMedicalOrderFrequencyForm goc
     // (yzpcmc-Ten/yzpcmcsm/yzpcCode/zxcs/zxzq/zxzqdw/zbz/zxsj/zt),
-    // cot dung gridList5 (yzpcCode/yzpcmc-Ten tan suat/...) bang
+    // cột dung gridList5 (yzpcCode/yzpcmc-Ten tan suat/...) bang
     // yzpcCode/yzpcmc cot-only + form-only; validator giu nguyên.
     fields: [
       { name: 'yzpcCode', label: 'Mã', hideInForm: true },

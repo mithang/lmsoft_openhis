@@ -36,7 +36,7 @@ export function forbiddenRedirectPath(status: number): string | null {
 /**
  * dot-2838 (review151 X-16): kind loi negotiate deterministic
  * phía BFF — IDENTITY_CONFIG (production thiếu secret ticket,
- * 502) thu lai không doi ket qua nen terminal ngay + nut thu
+ * 502) thu lai không doi kết qua nen terminal ngay + nút thu
  * cong, không hammer negotiate 12 lan nhu loi UPSTREAM 502
  * tam thoi (van retry theo isRetryableNoticeStatus).
  */
@@ -45,8 +45,8 @@ export function isTerminalNoticeNegotiateKind(kind: unknown): boolean {
 }
 
 export function isRetryableNoticeStatus(status: number | null): boolean {
-  // dot-2582: trước đây moi status tru 401/403 deu retry — 400/
-  // 404/405/429 (terminal, thu lai không doi ket qua) cung hammer
+  // dot-2582: trước đây moi status tru 401/403 đều retry — 400/
+  // 404/405/429 (terminal, thu lai không doi kết qua) cung hammer
   // negotiate tới 12 lan, trai spec o trên. Chi loi upstream/
   // mang (500/502/503/504/không co status) moi tu noi lai.
   return status === null || status === 500 || status === 502 || status === 503 || status === 504;
@@ -88,12 +88,12 @@ export function noticeSendSuccessText(recipientCount: number): string {
  * trước JSON.parse cho negotiate/ack gui (spec nho: negotiate
  * hubUrl<=2048 + token<=4096 + identity<=256x3, ack chi
  * recipientCount/loi generic) — trước đây r.json() parse không
- * tran roi validator moi kiem field. Hop tin NoticeCenter
+ * tran roi validator moi kiểm field. Hop tin NoticeCenter
  * không ap tran nay: 500 dong x noi dung 20000 ky tu la hop le
  * theo spec BFF, tran nho se cắt oan du liệu that.
  * Timeout fetch center/send dong bo negotiate dot-2686 (15s):
  * trước đây BFF/upstream treo giu loading/busy vo han, không
- * co nut thu lai (nut chi hiện o trang thai loi).
+ * co nút thu lai (nút chi hiện o trang thai loi).
  */
 export const NOTICE_CLIENT_TIMEOUT_MS = 15_000;
 export const NOTICE_NEGOTIATE_RESPONSE_MAX_LENGTH = 16_384;
@@ -138,12 +138,12 @@ export function noticeSendErrorText(json: unknown, status: number): string {
 
 /**
  * dot-2821 (review148 X-16/A081/A114/A115): doi chiếu danh tính
- * echo tu BFF (GET user, negotiate user, ack sender) voi tai
+ * echo tu BFF (GET user, negotiate user, ack sender) với tai
  * khoản trang dang hiển thi (server render) nhu menu dot-2803.
  * Doi tai khoản o tab khác thi phiên cookie da la người moi:
  * hop tin/socket/ack cua người moi không được hiện dưới header
  * người cu. Expected rong (trang render không co userCode) thi
- * không kiem được — BFF se 403 NO_USER trước khi echo; actual
+ * không kiểm được — BFF se 403 NO_USER trước khi echo; actual
  * thiếu/sai kiểu khi expected co gia tri la lệch fail-closed.
  * So sanh trim + NFC de cung mot ma khác dang chuẩn hoa không
  * bi coi la doi tai khoản.
@@ -202,10 +202,10 @@ export function noticeSendAckSender(json: unknown): string | null {
 /**
  * dot-2826 (review149 A115): validate form gui phía client
  * guong dung spec BFF parseNoticeSendBody (lib/notice-send,
- * không import de tranh keo zod vao bundle nhu tran 500
- * dot-2514) — trước đây form chi kiem trang nen ma nhan chua
+ * không import de tranh keo zod vào bundle nhu tran 500
+ * dot-2514) — trước đây form chi kiểm trang nen ma nhan chua
  * ':'/ky tu an/segment rong/trên 500, message chi ky tu an/
- * deceptive/điều khiển deu POST chac chan 400 roi bao loi
+ * deceptive/điều khiển đều POST chac chan 400 roi bao loi
  * chung o banner thay loi inline canh o + focus (GOV.UK/NHS
  * dot-2623), va probe invalid không invalid-that o client.
  * Nay chan trước POST (0 POST), loi dung o, không echo gia

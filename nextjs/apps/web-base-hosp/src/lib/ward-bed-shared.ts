@@ -187,9 +187,9 @@ export function countPatientsByArea(
 /** dot-1934: bang quan he khu-theo-khoa map relations nguyên van
  * nen dong trung/dem trang thanh dong trung gia, ma trang hiện o
  * trong (?? chi bắt null) va dem dong gom ca dong gia. Trim ma
- * khoa/khu + ten hai dau, bo dong thiếu ma khoa hoac ma khu
+ * khoa/khu + tên hai dau, bo dong thiếu ma khoa hoac ma khu
  * (quan he can ca hai dau, nhu dropdown/widget bo ma trang),
- * dedupe theo cap ma da trim giu dong dau, ten trang -> null de
+ * dedupe theo cap ma da trim giu dong dau, tên trang -> null de
  * hiện —, không gop hoa/thường ma khoa/khu. */
 export function dedupeWardDeptRelations(relations: WardDeptRelation[]): WardDeptRelation[] {
   const seen = new Set<string>();
@@ -238,7 +238,7 @@ export function bedCellsForArea(
     .filter((p) => (p.cw ?? '').trim() !== '' && (p.zyh ?? '').trim() !== '')
     .map((p) => ({
       // dot-1962: zyh/xm/bqmc dem-trang: key/selectedZyh lệch
-      // ma BN da trim, ten trang dem hiện o trong thay vi —.
+      // ma BN da trim, tên trang dem hiện o trong thay vi —.
       zyh: (p.zyh ?? '').trim(),
       cw: (p.cw ?? '').trim(),
       xm: p.xm?.trim() ? p.xm.trim() : null,

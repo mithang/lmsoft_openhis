@@ -136,7 +136,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   // dot-2599 (review100 A115): ký tự điều khiển trong message
   // (NUL, 0x1e khung SignalR, BEL...) trước đây đẩy nguyên qua
   // hub tới browser người nhận; chỉ tab/xuống dòng là nội dung
-  // thông báo hợp lệ. dot-2681 them C1 + bidi/format gia mao
+  // thông báo hợp lệ. dot-2681 thêm C1 + bidi/format gia mao
   // (U+202E dao chiều text, tag-char giau noi dung).
   if (
     // eslint-disable-next-line no-control-regex
@@ -157,7 +157,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
     msgid = record.msgid.trim();
     // dot-2596: msgid là mã định danh, khoảng trắng/điều khiển
     // bên trong là lệch spec như segment người nhận ở trên.
-    // dot-2681: them ky tu an nhu ma người nhan.
+    // dot-2681: thêm ky tu an nhu ma người nhan.
     if (
       // eslint-disable-next-line no-control-regex
       /[\s\u0000-\u001f\u007f]/.test(msgid) ||
@@ -179,9 +179,9 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
  * dot-2681: tran body BFF trước JSON.parse. Body hop le tối da
  * ~500 ma x 128 + message 8000 + msgid (ke ca escape unicode)
  * nen 256K ky tu la du; trước đây req.json() parse body không
- * tran roi validator moi chan theo field. Route con kiem
+ * tran roi validator moi chan theo field. Route con kiểm
  * content-length trước khi doc; chunked không content-length
- * thi tran nay van chan parse/validator (residual: da doc vao
+ * thi tran nay van chan parse/validator (residual: da doc vào
  * RAM, can gioi han o tang proxy neu phoi public).
  */
 export const NOTICE_SEND_MAX_BODY_LENGTH = 262_144;
@@ -223,9 +223,9 @@ export function assertNoticeSendAck(ack: unknown, message: string): void {
  * dot-2473 (review59 A081): text thanh cong theo ack BFF
  * {ok:true,data:{recipientCount}} (dot-2459, sau dedupe) thay
  * input tho cua form. Backend SendNoticeToUser tra SUCCESS ke
- * ca khi ma không ton tai/không co phiên ket noi (FindUser
+ * ca khi ma không ton tai/không co phiên kết noi (FindUser
  * không khop thi bo qua) nen text không khang định người nhan
- * da nhan được — chi noi da gui tới N ma, phiên dang ket noi
+ * da nhan được — chi noi da gui tới N ma, phiên dang kết noi
  * moi nhan. Ack lệch spec -> null de form bao that bai, không
  * thanh cong gia.
  */

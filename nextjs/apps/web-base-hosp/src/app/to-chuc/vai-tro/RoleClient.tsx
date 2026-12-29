@@ -136,7 +136,7 @@ export function RoleClient() {
   const [deletingId, setDeletingId] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState('');
   const [assignRole, setAssignRole] = useState<RoleRow | null>(null);
-  // dot-2852 (review153 A436): chi tiet chi-doc wizard 2 bước dung
+  // dot-2852 (review153 A436): chi tiết chi-doc wizard 2 bước dung
   // Views/Role/Details.cshtml (bước 2 cay quyền disabled).
   const [details, setDetails] = useState<RoleDetailsState | null>(null);
   const detailsSeq = useRef(0);
@@ -886,7 +886,7 @@ export function RoleClient() {
             })}
           </p>
           {/* dot-2856 (review154 A436): bước 2 cay quyền nap doc lap
-              voi GetFormJson — form loi/dang tai không chan xem cay
+              với GetFormJson — form loi/dang tai không chan xem cay
               nhu wizard goc chuyển bước không cho formSerialize. */}
           {details.step === 2 ? (
             <div className="mt-4">
@@ -947,9 +947,9 @@ export function RoleClient() {
             </div>
           ) : null}
           <div className="mt-4 flex flex-wrap gap-2">
-            {/* dot-2856 (A436): ca hai nut luôn hiện nhu #btn_last/
+            {/* dot-2856 (A436): ca hai nút luôn hiện nhu #btn_last/
                 #btn_next goc, disabled dung dau/cuối wizard; focus
-                chuyển nut ke khi nut vua bam thanh disabled. */}
+                chuyển nút ke khi nút vua bam thanh disabled. */}
             <button type="button" id="role-details-prev-btn" disabled={details.step === 1} onClick={() => { setDetails({ ...details, step: 1 }); requestAnimationFrame(() => document.getElementById('role-details-next-btn')?.focus()); }} className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-60">
               Bước trước
             </button>

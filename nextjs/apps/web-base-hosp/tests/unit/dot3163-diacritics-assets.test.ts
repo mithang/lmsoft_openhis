@@ -265,7 +265,7 @@ describe('dot3163 diacritics lớp mới hien/phien/thieu/chuan/chon/dieu/chuyen
     expect(commentCorpus).toContain('TEXT HIỂN THI');
     expect(commentCorpus).not.toContain('TEXT Hien');
     expect(commentCorpus).toContain('hiện tai');
-    expect(commentCorpus).toContain('Hiện ten/ma');
+    expect(commentCorpus).toContain('Hiện tên/ma');
     expect(commentCorpus).not.toContain('hiển tai');
     // Mẫu từng dạng có dấu từ lượt sửa dot-3163.
     expect(commentCorpus).toContain('phiên cookie');

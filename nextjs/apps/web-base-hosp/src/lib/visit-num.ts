@@ -124,10 +124,10 @@ export function isVisitNumEmpty(data: VisitNumData): boolean {
  * dot-2510 (review71 A077): validator runtime cho du liệu chart —
  * VisitNumChart trước đây tin VisitNumData typed tran, nen months
  * thiếu/trung thang, tổng lệch sum thang, so am/le hoac
- * hasData=false (root pad 0) ma co so deu ve đường/bang gia.
+ * hasData=false (root pad 0) ma co so đều ve đường/bang gia.
  * Bất biến tu normalizeVisitNum: dung 12 thang 1..12 theo thu tu,
- * count nguyên không am, tổng = sum tung loai, hasData=false thi
- * moi so deu 0. Lệch -> null de chart hiện alert loi that.
+ * count nguyên không am, tổng = sum tung loại, hasData=false thi
+ * moi so đều 0. Lệch -> null de chart hiện alert loi that.
  */
 export function validateVisitNumData(raw: unknown): VisitNumData | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
