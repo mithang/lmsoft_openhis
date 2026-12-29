@@ -55,6 +55,39 @@ export function cellText(value: unknown, format: CatalogColumn['format'], key?: 
   return formatCellValue(value, key).trim();
 }
 
+
+// dot-3292 (premium redesign slice D): style tự chứa, scope duy nhất
+// .bh-catalog3292 — không sửa globals/Shell/AppTable dùng chung,
+// không đổi API/logic. Bảng cuộn trong container (overflow auto +
+// max-height, min-width) nên mobile không tràn trang; header sticky
+// + gradient nhẹ, zebra + hover, badge trạng thái Có/Không.
+const premiumCatalogCss = `
+.bh-catalog3292 .bh-toolbar{background:linear-gradient(180deg,#fff,#f8fafc);border:1px solid #e2e8f0;border-radius:1rem;padding:1rem;box-shadow:0 1px 2px rgb(15 23 42/.04),0 10px 28px -14px rgb(15 23 42/.18)}
+.bh-catalog3292 .bh-table-wrap{max-height:min(72vh,760px);overscroll-behavior:contain;scrollbar-gutter:stable}
+.bh-catalog3292 .bh-table-wrap:focus-visible{outline:3px solid rgb(13 148 136/.45);outline-offset:2px}
+.bh-catalog3292 .bh-table-wrap:not(:has(table)){padding:1.5rem}
+.bh-catalog3292 .bh-table-wrap>div{overflow:visible;border:0;border-radius:0}
+.bh-catalog3292 table{min-width:560px;border-collapse:separate;border-spacing:0}
+.bh-catalog3292 thead th{position:sticky;top:0;z-index:2;background:linear-gradient(180deg,#f0fdfa,#e2f2ee);color:#134e4a;font-size:.75rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:.8rem 1rem;box-shadow:inset 0 -1px 0 #99d5c9,0 4px 10px -6px rgb(15 23 42/.25)}
+.bh-catalog3292 tbody td{padding:.75rem 1rem;line-height:1.55;vertical-align:top}
+.bh-catalog3292 tbody tr{transition:background-color .15s ease}
+.bh-catalog3292 tbody tr:nth-child(even){background:#f8fafc}
+.bh-catalog3292 tbody tr:hover{background:#f0fdfa}
+.bh-catalog3292 .bh-badge{display:inline-flex;align-items:center;gap:.4rem;min-height:28px;padding:.15rem .65rem;border-radius:999px;border:1px solid;font-size:.8125rem;font-weight:600;line-height:1.25;white-space:nowrap}
+.bh-catalog3292 .bh-badge::before{content:"";width:.5rem;height:.5rem;flex:none;border-radius:999px;background:currentColor}
+.bh-catalog3292 .bh-badge-on{background:#ecfdf5;border-color:#a7f3d0;color:#047857}
+.bh-catalog3292 .bh-badge-off{background:#fff7ed;border-color:#fed7aa;color:#c2410c}
+.bh-catalog3292 .bh-pagination{background:linear-gradient(180deg,#fff,#f8fafc);border:1px solid #e2e8f0;border-radius:1rem;padding:.5rem .75rem;box-shadow:0 1px 2px rgb(15 23 42/.04)}
+.bh-catalog3292 .bh-count-pill{display:inline-flex;align-items:center;min-height:44px;padding:.25rem .8rem;border-radius:999px;background:#f0fdfa;border:1px solid #99f6e4;color:#115e59;font-weight:600}
+.bh-catalog3292 button:disabled{cursor:not-allowed}
+@media (max-width:640px){.bh-catalog3292 .bh-toolbar{padding:.75rem}.bh-catalog3292 .bh-table-wrap{max-height:65vh}}
+@media (prefers-reduced-motion:reduce){.bh-catalog3292 tbody tr{transition:none}}
+`;
+const catalogBadgeOnCls = 'bh-badge bh-badge-on';
+const catalogBadgeOffCls = 'bh-badge bh-badge-off';
+const catalogPageBtnCls =
+  'inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 shadow-sm transition hover:border-teal-400 hover:bg-teal-50 hover:text-teal-900 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-600/25 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-40 disabled:shadow-none';
+
 /**
  * Bảng danh mục dùng chung chỉ-đọc (dot-55 #60): tải qua BFF
  * GET /api/danh-muc/<slug> → {ok:true, data:[...]} hoặc {ok:false, error}.
@@ -190,16 +223,17 @@ export function CatalogClient({
         });
 
   return (
-    <div>
+    <div className="bh-catalog3292 min-w-0 max-w-full">
+      <style>{premiumCatalogCss}</style>
       {/* dot-2712 (X-21): search landmark + submit native (Enter
           không còn no-op trong div trần), ô tìm controls lưới. */}
       <form
         role="search"
         aria-label={`Tìm kiếm ${caption}`}
-        className="mb-4 flex flex-wrap items-end gap-2"
+        className="bh-toolbar mb-4 flex flex-wrap items-end gap-3"
         onSubmit={(e) => e.preventDefault()}
       >
-        <label className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
+        <label className="flex min-w-0 grow flex-col gap-1.5 text-sm font-semibold text-slate-800">
           {searchPlaceholder}
           <input
             type="search"
@@ -211,20 +245,20 @@ export function CatalogClient({
               setPage(1);
             }}
             placeholder={searchPlaceholder}
-            className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+            className="min-h-[44px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3.5 text-base text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-teal-600 focus:ring-4 focus:ring-teal-600/20"
           />
         </label>
       </form>
 
-      <p className="mb-2 text-sm text-slate-600" data-testid={`${testId}-count`}>{countLabel}</p>
+      <p className="bh-count-pill mb-3 text-sm" data-testid={`${testId}-count`}>{countLabel}</p>
 
       {loadError ? (
-        <div data-testid={`${testId}-error`}>
+        <div data-testid={`${testId}-error`} className="rounded-2xl border border-red-100 bg-red-50/60 p-4 shadow-sm">
           <ErrorState title="Không tải được danh sách" description={loadError} />
-          <p className="mt-2 text-sm text-slate-600">Nguồn: {source}</p>
+          <p className="mt-3 border-l-2 border-teal-200 pl-2 text-xs text-slate-500">Nguồn: {source}</p>
         </div>
       ) : rows === null ? (
-        <div data-testid={`${testId}-loading`}>
+        <div data-testid={`${testId}-loading`} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <LoadingState label="Đang tải danh sách…" />
         </div>
       ) : (
@@ -236,7 +270,7 @@ export function CatalogClient({
       <div
         id={`${testId}-grid-panel`}
         data-testid={`${testId}-table`}
-        className="overflow-x-auto"
+        className="bh-table-wrap max-w-full overflow-auto rounded-2xl border border-slate-200 bg-white shadow-[0_10px_32px_-16px_rgba(15,23,42,0.22)]"
         tabIndex={0}
         role="region"
         aria-label={`Bảng ${caption} (cuộn ngang)`}
@@ -247,12 +281,23 @@ export function CatalogClient({
             ...columns.map((c) => ({
               key: c.key,
               header: c.header,
-              render: (r: Row) =>
-                c.mono ? (
-                  <span className="break-all font-mono text-[13px]">{cellText(r[c.field ?? c.key], c.format, c.field ?? c.key)}</span>
+              render: (r: Row) => {
+                // dot-3292: chỉ trình bày — giá trị cellText giữ
+                // nguyên, trạng thái Có/Không/Đang dùng/Ngừng
+                // dùng bọc badge, còn lại hiển thị như cũ.
+                const text = cellText(r[c.field ?? c.key], c.format, c.field ?? c.key);
+                if (text === 'Có' || text === 'Đang dùng (1)' || text === 'Đang dùng') {
+                  return <span className={catalogBadgeOnCls}>{text}</span>;
+                }
+                if (text === 'Không' || text === 'Ngừng dùng (0)' || text === 'Ngừng dùng') {
+                  return <span className={catalogBadgeOffCls}>{text}</span>;
+                }
+                return c.mono ? (
+                  <span className="break-all font-mono text-[13px] font-medium text-slate-700">{text}</span>
                 ) : (
-                  cellText(r[c.field ?? c.key], c.format, c.field ?? c.key)
-                ),
+                  text
+                );
+              },
             })),
             ...(onSelectRow
               ? [
@@ -270,8 +315,10 @@ export function CatalogClient({
                           setSelectedRow(r);
                           onSelectRow(r);
                         }}
-                        className={`inline-flex min-h-[44px] items-center justify-center rounded-md border px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 ${
-                          selectedRow === r ? 'border-teal-600 bg-teal-50' : 'border-slate-300'
+                        className={`inline-flex min-h-[44px] items-center justify-center rounded-xl border px-4 text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-600/25 focus-visible:ring-offset-2 active:translate-y-px ${
+                          selectedRow === r
+                            ? 'border-teal-700 bg-gradient-to-b from-teal-600 to-teal-700 text-white shadow-teal-700/20'
+                            : 'border-slate-300 bg-white text-slate-800 hover:border-teal-400 hover:bg-teal-50 hover:text-teal-900'
                         }`}
                       >
                         {selectLabel}
@@ -299,8 +346,8 @@ export function CatalogClient({
       </div>
 
       {totalPages > 1 ? (
-        <nav aria-label={`Phân trang ${caption}`} className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600" data-testid={`${testId}-pagination`}>
-          <span>Trang {safePage} / {totalPages} — {filtered.length} dòng.</span>
+        <nav aria-label={`Phân trang ${caption}`} className="bh-pagination mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-600" data-testid={`${testId}-pagination`}>
+          <span className="bh-count-pill">Trang {safePage} / {totalPages} — {filtered.length} dòng.</span>
           <button
             type="button"
             id={`${testId}-prev`}
@@ -311,7 +358,7 @@ export function CatalogClient({
               focusReturnRef.current = { id: `${testId}-prev`, fallbackId: `${testId}-next` };
               setPage(safePage - 1);
             }}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-40"
+            className={catalogPageBtnCls}
           >
             Trang trước
           </button>
@@ -325,14 +372,14 @@ export function CatalogClient({
               focusReturnRef.current = { id: `${testId}-next`, fallbackId: `${testId}-prev` };
               setPage(safePage + 1);
             }}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-40"
+            className={catalogPageBtnCls}
           >
             Trang sau
           </button>
         </nav>
       ) : null}
 
-      <p className="mt-4 text-sm text-slate-600">Nguồn: {source}</p>
+      <p className="mt-3 border-l-2 border-teal-200 pl-2 text-xs text-slate-500">Nguồn: {source}</p>
         </>
       )}
     </div>
