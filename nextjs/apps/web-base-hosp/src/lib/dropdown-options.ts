@@ -5,7 +5,7 @@
  * khi đích den da trim (buildChargeItemPageQuery trim category,
  * /api/nguoi-dung departmentCode zod trim + filterByDepartmentCode
  * trim want, patientsInArea trim bqCode) nen cac option do cung một
- * đích. Dedupe theo value da trim, giu nhan + thu tu option đầu
+ * đích. Dedupe theo value da trim, giữ nhan + thu tu option đầu
  * tiên, value la ma da trim, ma trang/vắng loại, không gộp
  * hoa/thường (quyết định riêng).
  */
@@ -31,7 +31,7 @@ export function dedupeDropdownOptions(
           : '';
     if (!value || seen.has(value)) continue;
     seen.add(value);
-    // dot-1941: nhan tên dem trang giu nguyên van; trim nhan hiển thi.
+    // dot-1941: nhan tên dem trang giữ nguyên van; trim nhan hiển thi.
     // dot-2059: nhãn không phải chuỗi/số hữu hạn lùi value, không crash .trim.
     const label =
       typeof o.label === 'string'

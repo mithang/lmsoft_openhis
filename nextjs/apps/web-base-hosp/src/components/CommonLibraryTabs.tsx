@@ -134,7 +134,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     // dot-2536 review79: form dung SysCommonChargeCategoryForm goc
     // (Tên/Ma/py/dllb/ParentId/fjCode/3 bao cao/mzzybz/px/sn/zt),
     // cột dung gridList2 (mzzybz trước dllb, px sau audit) bằng
-    // mzzybz/px cot-only + form-only; validator/required giu nguyên.
+    // mzzybz/px cot-only + form-only; validator/required giữ nguyên.
     fields: [
       { name: 'dlmc', label: 'Tên', required: true, placeholder: 'Vui lòng nhập tên' },
       { name: 'dlCode', label: 'Mã', required: true, placeholder: 'Vui lòng nhập mã' },
@@ -273,7 +273,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     // display:none goc không render), cột dung gridList4 (gg/ybdm-
     // Ma BHYT/gjybdm/gjybmc/sccj trước zfxz/dj/sfdlmc/cxjje-So tiền
     // vượt gia tran/zt/audit/px) bằng cot-only + form-only cho
-    // gg/ybdm/gjybdm/gjybmc/sccj/cxjje/px; validator giu nguyên.
+    // gg/ybdm/gjybdm/gjybmc/sccj/cxjje/px; validator giữ nguyên.
     fields: [
       { name: 'sfxmmc', label: 'Tên', required: true, placeholder: '' },
       { name: 'gg', label: 'Quy cách', hideInForm: true },
@@ -344,7 +344,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     // dot-2536 review79: form dung SysMedicalOrderFrequencyForm goc
     // (yzpcmc-Ten/yzpcmcsm/yzpcCode/zxcs/zxzq/zxzqdw/zbz/zxsj/zt),
     // cột dung gridList5 (yzpcCode/yzpcmc-Ten tan suat/...) bằng
-    // yzpcCode/yzpcmc cot-only + form-only; validator giu nguyên.
+    // yzpcCode/yzpcmc cot-only + form-only; validator giữ nguyên.
     fields: [
       { name: 'yzpcCode', label: 'Mã', hideInForm: true },
       { name: 'yzpcmc', label: 'Tên', required: true, hideInTable: true, placeholder: '' },

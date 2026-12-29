@@ -271,15 +271,15 @@ describe('dot3157 diacritics lớp mới lieu/quyen/duoi/nhieu/cuoi/giua/tiep/bi
     expect(commentCorpus).toContain('nhiều chunk');
     expect(commentCorpus).toContain('trang cuối that');
     expect(commentCorpus).toContain('lọc giữa chung');
-    expect(commentCorpus).toContain('lưu tiếp se gui');
+    expect(commentCorpus).toContain('lưu tiếp se gửi');
     expect(commentCorpus).toContain('ai biết identity');
     expect(commentCorpus).toContain('tu xuống dong');
     expect(commentCorpus).toContain('nghiệp vu');
-    expect(commentCorpus).toContain('mo khoa sớm');
+    expect(commentCorpus).toContain('mở khoa sớm');
     expect(commentCorpus).toContain('camel tốt de che loi');
     expect(commentCorpus).toContain('(ma tuần tu)');
     expect(commentCorpus).toContain('trường hop');
-    expect(commentCorpus).toContain('ghi trường rong');
+    expect(commentCorpus).toContain('ghi trường rỗng');
     // Slug/route identifier không bị thêm dấu.
     expect(corpus).toContain('/du-lieu-co-ban/thuoc');
     expect(corpus).not.toContain('/dữ-liệu');

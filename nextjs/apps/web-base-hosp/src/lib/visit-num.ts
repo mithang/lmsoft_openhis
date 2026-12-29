@@ -45,7 +45,7 @@ export interface VisitNumData {
 // list thiếu/null/chuỗi -> dem 0, >12 cắt lang (tổng doughnut goc
 // cộng ca list), item so tran/chuỗi num/lẻ/am/bool -> so gia trên
 // bieu do. Nay lệch spec throw tường minh (route 502 / trang alert
-// loi that); giu dung hanh vi goc: BO null -> hasData false dem 0,
+// loi that); giữ dung hanh vi goc: BO null -> hasData false dem 0,
 // list ngan hon 12 dem 0 (Default.cshtml while length<12), num
 // null (int?) -> 0. Alias camel chi dung khi Pascal vắng mặt hẳn —
 // Pascal co mặt ma hong không lui camel tốt de che loi upstream.
@@ -112,9 +112,9 @@ export function normalizeVisitNum(raw: unknown): VisitNumData {
 
 /**
  * dot-2473 (review59 A077): doughnut goc Default.cshtml tổng
- * ngoài+noi = 0 thi thay bằng trang thai rong "Chua co so liệu
+ * ngoài+noi = 0 thi thay bằng trang thai rỗng "Chua co so liệu
  * luot kham de ve bieu do." thay vi bieu do trang. BO null (root,
- * hasData=false) da co alert riêng, không phải rong nay.
+ * hasData=false) da co alert riêng, không phải rỗng nay.
  */
 export function isVisitNumEmpty(data: VisitNumData): boolean {
   return data.hasData && data.outpatientTotal + data.inpatientTotal === 0;
@@ -166,8 +166,8 @@ export async function fetchVisitNum(operator: OperatorModel): Promise<VisitNumDa
   const organizeId = resolveVisitNumOrganizeId(operator);
   if (!organizeId) throw new Error('Phiên đăng nhập thiếu thông tin cơ sở');
   // dot-2510 (review71 A079): nhanh root/admin/org o backend quyết
-  // định boi userCode trong envelope; identity rong/trang lot
-  // UserCode(r)='' rồi rơi nhanh org thường — thông ke theo org
+  // định boi userCode trong envelope; identity rỗng/trang lot
+  // UserCode(r)='' rồi rơi nhanh org thường — thống kê theo org
   // không danh tính (goc opr null -> loi phiên). Chan trước
   // upstream; trim nhu backend UserCode(r).Trim().
   const identity = identityFromOperator(operator);

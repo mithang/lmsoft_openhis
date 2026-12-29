@@ -30,7 +30,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
   // render kịp khi double-click nên nút disabled chưa chặn được
   // POST thứ hai (thông báo đẩy trùng tới người nhận).
   const busyRef = useRef(false);
-  // dot-2821: generation hủy kết qua gui dang bay khi bfcache
+  // dot-2821: generation hủy kết qua gửi dang bay khi bfcache
   // khôi phuc trang (phiên co the da doi tai khoản).
   const submitGenRef = useRef(0);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
@@ -70,7 +70,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
   }, [busy]);
 
   // dot-2821: bfcache khôi phuc trang sau khi doi tai khoản —
-  // xóa ban nháp/kết qua cua phiên cu, không gui nham noi dung
+  // xóa ban nháp/kết qua cua phiên cu, không gửi nham noi dung
   // người trước soan dưới danh tính phiên moi.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
@@ -122,9 +122,9 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
     setBusy(true);
     setResult(null);
     // dot-2816: timeout nhu negotiate dot-2686 — BFF/upstream
-    // treo từng giu busy vo hạn, nút gui khoa mai. Qua tran thi
+    // treo từng giữ busy vo hạn, nút gửi khoa mai. Qua tran thi
     // chua ro kết qua (server co the da đẩy), bao kiểm tra
-    // trước khi gui lai de không trung thông bao.
+    // trước khi gửi lai de không trung thông bao.
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), NOTICE_CLIENT_TIMEOUT_MS);
     try {
@@ -153,7 +153,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
       const recipientCount = r.ok ? parseNoticeSendAck(json) : null;
       const successText = r.ok ? noticeSendSuccessText(json) : null;
       // dot-2821: ack echo sender lệch tai khoản dang hiển thi
-      // (doi tai khoản o tab khác lúc dang gui) — không bao
+      // (doi tai khoản o tab khác lúc dang gửi) — không bao
       // thanh công gán cho tai khoản cu; tin co the da đẩy nen
       // noi trung thực + reload de render dung tai khoản.
       if (
@@ -212,7 +212,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
           Người nhận (mã)
           <input
             id="notice-recipients"
-            // dot-2826: khoa ban nháp khi dang gui — sửa giữa
+            // dot-2826: khoa ban nháp khi dang gửi — sửa giữa
             // chung rồi thanh công xóa message moi soan.
             disabled={busy}
             required

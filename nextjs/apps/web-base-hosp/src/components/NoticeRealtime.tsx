@@ -77,7 +77,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
   const lastFrameRef = useRef(0);
   const frameRateRef = useRef<NoticeFrameRateState | null>(null);
   // dot-2686: hủy negotiate fetch dang bay + timer handshake
-  // khi connect chong/dispose — BFF/hub treo không giu
+  // khi connect chong/dispose — BFF/hub treo không giữ
   // "connecting" vo hạn (watchdog ping chi chay sau handshake).
   const abortRef = useRef<AbortController | null>(null);
   const handshakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -165,7 +165,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
       }
       // dot-2821: negotiate cap danh tính phiên cookie hiện
       // tai; lệch tai khoản dang hiển thi (doi o tab khác) thi
-      // không mo socket nhan tin người moi dưới header cu —
+      // không mở socket nhan tin người moi dưới header cu —
       // reload de server render lai dung tai khoản.
       if (noticeIdentityMismatch(expectedUserCode, negotiate.user)) {
         terminalRef.current = true;
@@ -185,7 +185,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
         }),
       );
       wsRef.current = ws;
-      // dot-2686: socket mo nhưng hub không gui khung
+      // dot-2686: socket mở nhưng hub không gửi khung
       // handshake -> dong sau tran de onclose hẹn noi lai,
       // không treo "connecting" (ping/watchdog chua chay).
       handshakeTimerRef.current = setTimeout(() => {
@@ -270,7 +270,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
             // là terminal, không tự nối lại đè quyết định hub.
             // dot-2681: terminal phải set status error + loi
             // chung nếu hub không kèm error — trước đây status
-            // giu "connected" gia va không co nút noi lai.
+            // giữ "connected" gia va không co nút noi lai.
             // allowReconnect=true thi disconnected ngay, onclose
             // hẹn noi lai theo backoff.
             if (!close.allowReconnect) {

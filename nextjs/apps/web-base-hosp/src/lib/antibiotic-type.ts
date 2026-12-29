@@ -76,12 +76,12 @@ function parseRow(
   if (level === '1' ? rowParent !== '' : rowParent !== parentId) throw new Error(INVALID);
   // dot-2585 review96 A359/A360: qxjbmc non-empty lệch nhan option
   // cua qxjb -> fail-closed (form goc luôn ghi text option, API suy
-  // lai tu qxjb; hiện nhan sai cap quyền la defect). Rong/thiếu
+  // lai tu qxjb; hiện nhan sai cap quyền la defect). Rỗng/thiếu
   // van suy nhan tu qxjb nhu cu.
   // dot-2900 review160 X-36: du liệu that cu (xt_kssType demo, ca 3
   // dong cap 1 zt='1' parentId IS NULL) ghi qxjbmc legacy không dấu
   // "Thuoc su dung khong han che" trong khi nhan option hiện tai co
-  // dấu + "dung" — so khop tuyet doi dot-2585 nem loi ca lưới r159
+  // dấu + "dung" — so khớp tuyet doi dot-2585 nem loi ca lưới r159
   // du BFF 200. qxjb la enum goc co tham quyền (select 0/1/2, API
   // suy qxjbmc tu qxjb khi ghi), qxjbmc chi la text denormalized:
   // chap nhan nhan tương đương ngu nghia cua dung qxjb (gap dấu,

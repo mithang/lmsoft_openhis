@@ -38,7 +38,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
     setLoading(true);
     setError(null);
     // dot-2816: timeout nhu negotiate dot-2686 — BFF/upstream
-    // treo từng giu loading vo hạn, không co nút thu lai.
+    // treo từng giữ loading vo hạn, không co nút thu lai.
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), NOTICE_CLIENT_TIMEOUT_MS);
     try {
@@ -54,7 +54,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
         return;
       }
       // dot-2826: tran body trước JSON.parse nhu negotiate/
-      // send dot-2816 (tran rong cho spec hop tin tối da o
+      // send dot-2816 (tran rỗng cho spec hop tin tối da o
       // notice-center), không parse JSON không tran.
       const json: unknown = parseNoticeJsonText(
         await r.text().catch(() => ''),
@@ -194,7 +194,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
           ) : null}
           {inbox.length === 0 ? (
             <p className="mt-2 text-sm text-slate-600" data-testid="thong-bao-inbox-empty">
-              {/* dot-2798: rong co the do pham vi người nhan/
+              {/* dot-2798: rỗng co the do pham vi người nhan/
                   nhom chua chung minh thanh viên (dot-2791),
                   không chi do AppId — noi trung tính. */}
               Hộp tin đang trống — chưa có thông báo nào hiển thị cho tài khoản này
