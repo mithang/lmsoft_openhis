@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { requireOperator } from '@/lib/require-operator';
+import { ToChucHero } from '../../ToChucPremium';
 import { Shell } from '@/components/Shell';
 import { UserDetailClient } from './UserDetailClient';
 
@@ -22,14 +23,18 @@ export default async function UserDetailPage({ params }: { params: Promise<{ acc
   const decoded = decodeURIComponent(account);
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">
-        Người dùng: <span className="font-mono text-[22px]">{decoded}</span>
-      </h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Hồ sơ người dùng — dữ liệu thật từ hệ thống gốc.
-      </p>
+      {/* dot-3303 premium: banner hero Tổ chức (chỉ trình bày). */}
+      <ToChucHero
+        icon="nguoi-dung"
+        description="Hồ sơ người dùng — dữ liệu thật từ hệ thống gốc, hiển thị chỉ đọc tại trang này."
+        chips={['Hồ sơ chỉ đọc', 'Dữ liệu thật từ hệ thống gốc']}
+      >
+        <h1 className="text-2xl font-bold text-slate-900">
+          Người dùng: <span className="font-mono text-[0.82em]">{decoded}</span>
+        </h1>
+      </ToChucHero>
       <p
-        className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+        className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 shadow-sm"
         data-testid="readonly-note"
       >
         Tạo/sửa người dùng và khóa/mở khóa tài khoản ở trang danh sách người dùng.

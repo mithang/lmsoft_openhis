@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { requireOperator } from '@/lib/require-operator';
+import { ToChucHero } from '../ToChucPremium';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { Shell } from '@/components/Shell';
 import { UsersClient } from './UsersClient';
@@ -38,12 +39,16 @@ export default async function UsersPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       {/* dot-2922 (review163 X-21): scoped 44px cho control do component dùng chung render trên route này (BaseCrud/export/ErrorState) — không sửa shared/globals/Shell; hộp checkbox 44px, glyph giữ 24px qua padding, label min-h 44px. */}
       <div className="[&_button]:min-h-[44px] [&_input]:min-h-[44px] [&_select]:min-h-[44px] [&_textarea]:min-h-[44px] [&_label]:min-h-[44px] [&_input[type=checkbox]]:h-11 [&_input[type=checkbox]]:w-11 [&_input[type=checkbox]]:shrink-0 [&_input[type=checkbox]]:cursor-pointer [&_input[type=checkbox]]:p-2.5 [&_input[type=radio]]:h-11 [&_input[type=radio]]:w-11 [&_input[type=radio]]:p-2.5">
-      <h1 className="text-2xl font-bold text-slate-900">Người dùng hệ thống</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Danh sách người dùng của tổ chức hiện tại — dữ liệu thật từ hệ thống gốc. Bấm mã tài khoản hoặc “Xem chi tiết” để mở hồ sơ người dùng.
-      </p>
+      {/* dot-3303 premium: banner hero Tổ chức (chỉ trình bày). */}
+      <ToChucHero
+        icon="nguoi-dung"
+        description="Danh sách người dùng của tổ chức hiện tại — dữ liệu thật từ hệ thống gốc. Bấm mã tài khoản hoặc “Xem chi tiết” để mở hồ sơ người dùng."
+        chips={['Theo tổ chức hiện tại', 'Dữ liệu thật từ hệ thống gốc', 'Hồ sơ người dùng']}
+      >
+        <h1 className="text-2xl font-bold text-slate-900">Người dùng hệ thống</h1>
+      </ToChucHero>
       <p
-        className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+        className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 shadow-sm"
         data-testid="readonly-note"
       >
         Tạo/sửa người dùng và khóa/mở khóa tài khoản ở mục quản trị bên dưới.

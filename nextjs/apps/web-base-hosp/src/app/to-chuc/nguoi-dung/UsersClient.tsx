@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import { clampedPagedPage, pagedCountStateLabel } from '@/lib/pagination'; // dot-2709 X-36
+import { ToChucStats } from '../ToChucPremium';
 
 /**
  * Dòng user thật qua BFF GET /api/nguoi-dung (BaseAPI POST api/sysuser/GetSysUserPage,
@@ -316,10 +317,23 @@ export function UsersClient() {
 
   return (
     <div>
+      {/* dot-3303 premium: thẻ chỉ số từ số thật đã tải (đang tải/lỗi
+          không hiện thẻ); nhãn đếm aria-live cũ giữ nguyên bên dưới. */}
+      {rows !== null && !loadError ? (
+        <ToChucStats
+          testId="nguoi-dung-stats"
+          stats={[
+            { label: 'Tổng người dùng', value: String(total), hint: 'Theo bộ lọc hiện tại của tổ chức', tone: 'teal' },
+            { label: 'Đang hiển thị', value: String(rows.length), hint: `Trang ${page} / ${totalPages} của danh sách`, tone: 'navy' },
+            { label: 'Khoa trong bộ lọc', value: String(deptOptions.length), hint: 'Khoa có người dùng đã tải trong phạm vi lọc', tone: 'cyan' },
+            { label: 'Tài khoản khóa ở trang này', value: String(rows.filter((r) => r.locked === true).length), hint: 'Chỉ tính các dòng đang hiển thị', tone: 'amber' },
+          ]}
+        />
+      ) : null}
       <form
         role="search"
         aria-label="Tìm người dùng"
-        className="mb-4 flex flex-wrap items-end gap-2"
+        className="mb-4 flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
         onSubmit={(e) => {
           e.preventDefault();
           // dot-2712: Enter từ ô tìm trả focus về ô tìm, bấm nút
@@ -343,7 +357,7 @@ export function UsersClient() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Nhập tên nhân viên hoặc tài khoản"
-            className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+            className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 text-base shadow-sm outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
           />
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
@@ -394,7 +408,7 @@ export function UsersClient() {
           id="nguoi-dung-search-button"
           aria-controls="nguoi-dung-grid-panel"
           data-testid="nguoi-dung-search-btn"
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-teal-700 px-4 text-sm font-medium text-white hover:bg-teal-800"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-gradient-to-br from-teal-700 to-teal-900 px-5 text-sm font-semibold text-white shadow-sm hover:from-teal-800 hover:to-teal-950"
         >
           Tìm kiếm
         </button>
@@ -502,7 +516,16 @@ export function UsersClient() {
               key: 'status',
               header: 'Trạng thái',
               render: (r: UserRow) => (
-                <span>
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${
+                    r.locked === true
+                      ? 'bg-red-50 text-red-800 ring-red-200'
+                      : r.locked === false
+                        ? 'bg-teal-50 text-teal-800 ring-teal-200'
+                        : 'bg-slate-100 text-slate-700 ring-slate-200'
+                  }`}
+                >
+                  <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${r.locked === true ? 'bg-red-600' : r.locked === false ? 'bg-teal-600' : 'bg-slate-400'}`} />
                   {lockText(r.locked)}
                   {r.zt?.trim() ? ` (${r.zt.trim() === '1' ? 'Đang dùng' : r.zt.trim() === '0' ? 'Ngừng dùng' : `Trạng thái ${r.zt.trim()}`})` : ''}
                 </span>

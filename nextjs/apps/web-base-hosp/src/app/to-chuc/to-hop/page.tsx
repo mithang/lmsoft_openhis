@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { requireOperator } from '@/lib/require-operator';
+import { ToChucHero } from '../ToChucPremium';
 import { CombinationClient } from './CombinationClient';
 
 // dot-2603 (review102 X-21): title riêng từng trang (WCAG 2.4.2),
@@ -22,7 +23,14 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Tổ hợp (mẫu gộp)</h1>
+      {/* dot-3303 premium: banner hero Tổ chức (chỉ trình bày). */}
+      <ToChucHero
+        icon="to-hop"
+        description="Đối chiếu danh mục thuốc, vật tư và hạng mục với mã bảo hiểm y tế theo các tab tra cứu của hệ thống gốc."
+        chips={['Đối chiếu bảo hiểm y tế', 'Thuốc · vật tư · hạng mục', 'Dữ liệu thật từ hệ thống gốc']}
+      >
+        <h1 className="text-2xl font-bold text-slate-900">Tổ hợp (mẫu gộp)</h1>
+      </ToChucHero>
       <CombinationClient />
     </Shell>
   );
