@@ -30,7 +30,7 @@ export function ybbzLabelClient(code: unknown): string {
 
 function field(label: string, value: unknown, testId?: string, key?: string) {
   return (
-    <div className="min-w-0">
+    <div className="his-detail-item min-w-0">
       <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</dt>
       <dd className="mt-1 break-words text-sm text-slate-900" data-testid={testId}>
         {cell(value, key)}
@@ -99,10 +99,10 @@ export function medicineDetailRow(
 
 function section(title: string, note: string | null, children: React.ReactNode) {
   return (
-    <section aria-label={title} className="rounded-lg border border-slate-200 bg-white p-4">
-      <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
-      {note && <p className="mt-1 text-sm text-slate-600">{note}</p>}
-      <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{children}</dl>
+    <section aria-label={title} className="his-detail-card">
+      <h2 className="his-detail-title">{title}</h2>
+      {note && <p className="his-detail-note">{note}</p>}
+      <dl className="his-detail-grid">{children}</dl>
     </section>
   );
 }
@@ -175,7 +175,7 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
           : '';
   return (
     <div
-      className="space-y-4"
+      className="space-y-5"
       data-testid="medicine-detail-board"
       role="region"
       aria-label="Chi tiết thuốc"
@@ -199,7 +199,7 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
       )}
       {!loading && !error && row && (
         <>
-          <h2 className="text-lg font-semibold text-slate-900" data-testid="medicine-detail-name">
+          <h2 className="his-detail-title" data-testid="medicine-detail-name">
             {cell(row.ypmc)}
           </h2>
           {section(
@@ -250,7 +250,7 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
           )}
           <section
             aria-label="Thao tác chưa mở"
-            className="rounded-lg border border-amber-200 bg-amber-50 p-4"
+            className="his-detail-card his-detail-card-warning"
           >
             <h2 className="text-sm font-semibold text-amber-900">Chưa mở (ghi — chờ quyết)</h2>
             <p className="mt-1 text-sm text-amber-800">
@@ -260,7 +260,7 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
         </>
       )}
       <p>
-        <Link prefetch={false} href="/du-lieu-co-ban/danh-muc-thuoc" className="inline-flex min-h-[44px] items-center text-sm font-medium text-teal-700 hover:underline">
+        <Link prefetch={false} href="/du-lieu-co-ban/danh-muc-thuoc" className="his-back-link">
           ← Quay lại danh sách thuốc
         </Link>
       </p>

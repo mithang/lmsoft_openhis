@@ -408,12 +408,12 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
-        className="flex max-h-[92dvh] w-full max-w-[650px] flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl [&_input[type=checkbox]]:h-11 [&_input[type=checkbox]]:w-11 [&_input[type=checkbox]]:shrink-0 [&_input[type=checkbox]]:cursor-pointer [&_input[type=checkbox]]:p-2.5"
+        className="his-dialog flex max-h-[92dvh] w-full max-w-[650px] flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl [&_input[type=checkbox]]:h-11 [&_input[type=checkbox]]:w-11 [&_input[type=checkbox]]:shrink-0 [&_input[type=checkbox]]:cursor-pointer [&_input[type=checkbox]]:p-2.5"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
+        <div className="his-dialog-head flex items-start justify-between gap-3">
           <div>
-            <h2 id={titleId} className="text-base font-semibold text-slate-900">{title}</h2>
-            <p id={descriptionId} className="mt-0.5 text-sm text-slate-600">
+            <h2 id={titleId} className="his-dialog-title">{title}</h2>
+            <p id={descriptionId} className="his-form-section-note mt-0.5">
               Cơ sở → khoa → người dùng.
               {single ? ' Chỉ chọn một người dùng.' : ' Tích người dùng cần chọn.'}
               {' Dùng phím mũi tên lên/xuống, Home/End để di chuyển giữa người dùng.'}
@@ -426,13 +426,13 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
             }}
             aria-disabled={confirming || undefined}
             aria-label="Đóng hộp chọn người dùng"
-            className={`min-h-[44px] min-w-[44px] rounded-md border border-slate-300 px-2 text-sm font-medium text-slate-800 ${confirming ? 'opacity-50' : ''}`}
+            className={`his-btn-secondary min-h-[44px] min-w-[44px] px-2 ${confirming ? 'opacity-50' : ''}`}
           >
             ✕
           </button>
         </div>
-        <div className="border-b border-slate-100 px-5 py-3">
-          <label className="block text-sm font-medium text-slate-800" htmlFor={searchId}>
+        <div className="his-dialog-body border-b border-slate-100">
+          <label className="his-label block" htmlFor={searchId}>
             Tìm theo họ tên hoặc mã nhân viên
           </label>
           <input
@@ -444,15 +444,15 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Nhập họ tên hoặc mã nhân viên…"
-            className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
+            className="his-input mt-1 min-h-[44px] w-full px-3 py-2 text-sm"
           />
           <p id={searchStatusId} role="status" className="sr-only">
             {searchStatus}
           </p>
         </div>
-        <div id={treeRegionId} tabIndex={0} role="region" aria-label="Cây cơ sở khoa người dùng (cuộn dọc)" className="min-h-[240px] flex-1 overflow-y-auto px-5 py-3" onKeyDown={onTreeKeyDown}>
+        <div id={treeRegionId} tabIndex={0} role="region" aria-label="Cây cơ sở khoa người dùng (cuộn dọc)" className="his-dialog-body min-h-[240px] flex-1 overflow-y-auto" onKeyDown={onTreeKeyDown}>
           {error ? (
-            <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+            <div role="alert" className="his-field-error rounded-xl border border-red-200 p-3 text-sm">
               {error}
             </div>
           ) : loading ? (
@@ -501,13 +501,13 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
             </ul>
           )}
         </div>
-        <div className="border-t border-slate-200 px-5 py-3">
+        <div className="his-dialog-foot">
           {confirmError || externalError ? (
             <p
               ref={errorRef}
               tabIndex={-1}
               id={confirmError || externalError ? confirmErrorId : undefined}
-              className="mb-2 text-sm text-red-700"
+              className="his-field-error mb-2"
               role="alert"
             >
               {confirmError || externalError}
@@ -531,7 +531,7 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
                   if (!confirming) onClose();
                 }}
                 aria-disabled={confirming || undefined}
-                className={`min-h-[44px] rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 ${confirming ? 'opacity-50' : ''}`}
+                className={`his-btn-secondary min-h-[44px] px-5 ${confirming ? 'opacity-50' : ''}`}
               >
                 Hủy
               </button>
@@ -540,7 +540,7 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
                 onClick={confirm}
                 aria-disabled={confirming || loading || Boolean(error) || undefined}
                 aria-describedby={externalError ? confirmErrorId : undefined}
-                className={`min-h-[44px] rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white ${confirming || loading || error ? 'opacity-50' : 'hover:bg-teal-800'}`}
+                className={`his-btn-primary min-h-[44px] px-5 ${confirming || loading || error ? 'opacity-50' : ''}`}
               >
                 {confirming ? 'Đang lưu…' : 'Xác nhận'}
               </button>

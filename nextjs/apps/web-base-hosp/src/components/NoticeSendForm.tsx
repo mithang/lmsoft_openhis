@@ -200,15 +200,15 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
       tabIndex={-1}
       aria-busy={busy}
       aria-label="Gửi thông báo"
-      className="mt-6 rounded-md border border-slate-200 bg-white p-4"
+      className="his-form-card mt-6"
     >
-      <h2 className="text-lg font-semibold text-slate-900">Gửi thông báo</h2>
-      <p className="mt-1 text-sm text-slate-600">
+      <h2 className="his-form-section-title">Gửi thông báo</h2>
+      <p className="his-form-section-note">
         Gửi thật qua API gốc (mã truy cập dịch vụ).
         Thông báo đẩy tới phiên đang kết nối của người nhận, không lưu hộp tin.
       </p>
-      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <label htmlFor="notice-recipients" className="text-sm text-slate-700">
+      <div className="his-form-grid mt-4">
+        <label htmlFor="notice-recipients" className="his-field">
           Người nhận (mã)
           <input
             id="notice-recipients"
@@ -225,19 +225,19 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
             }}
             placeholder="Mã người dùng nhận"
             aria-describedby={`notice-recipients-hint${fieldError?.id === 'notice-recipients' ? ' notice-recipients-error' : ''}`}
-            className="mt-1 min-h-[44px] w-full rounded border border-slate-300 px-2 py-1.5"
+            className="his-input mt-1"
           />
           {/* dot-2596: hint ghi rõ dedupe (disclosure r96) + input 44px touch target. */}
-          <span id="notice-recipients-hint" className="mt-1 block text-xs text-slate-500">
+          <span id="notice-recipients-hint" className="his-hint">
             Nhiều mã phân tách bằng dấu phẩy, tối đa 500 mã; mã trùng được gộp thành một.
           </span>
           {fieldError?.id === 'notice-recipients' ? (
-            <span id="notice-recipients-error" className="mt-1 block text-sm text-red-700">
+            <span id="notice-recipients-error" className="his-field-error">
               {fieldError.message}
             </span>
           ) : null}
         </label>
-        <label htmlFor="notice-message" className="text-sm text-slate-700">
+        <label htmlFor="notice-message" className="his-field">
           Nội dung thông báo
           <textarea
             id="notice-message"
@@ -254,13 +254,13 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
             }}
             placeholder="Nội dung thông báo"
             aria-describedby={`notice-message-count${fieldError?.id === 'notice-message' ? ' notice-message-error' : ''}`}
-            className="mt-1 min-h-[44px] w-full rounded border border-slate-300 px-2 py-1.5"
+            className="his-input mt-1"
           />
-          <span id="notice-message-count" aria-live="polite" className="mt-1 block text-xs text-slate-500">
+          <span id="notice-message-count" aria-live="polite" className="his-hint">
             {message.length}/8000 ký tự
           </span>
           {fieldError?.id === 'notice-message' ? (
-            <span id="notice-message-error" className="mt-1 block text-sm text-red-700">
+            <span id="notice-message-error" className="his-field-error">
               {fieldError.message}
             </span>
           ) : null}
@@ -272,7 +272,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
         aria-controls="notice-send-panel"
         disabled={busy}
         onClick={submit}
-        className="mt-3 min-h-[44px] rounded bg-teal-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+        className="his-btn-primary mt-4 min-h-[44px] px-5 disabled:opacity-50"
       >
         {busy ? 'Đang gửi…' : 'Gửi tin nhắn'}
       </button>
@@ -280,7 +280,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
         <p
           role={result.ok ? 'status' : 'alert'}
           aria-live="polite"
-          className={`mt-3 rounded-md border px-3 py-2 text-sm ${result.ok ? 'border-teal-300 bg-teal-50 text-teal-900' : 'border-red-300 bg-red-50 text-red-900'}`}
+          className={`mt-4 rounded-xl border px-4 py-3 text-sm font-medium shadow-sm ${result.ok ? 'border-teal-300 bg-teal-50 text-teal-900' : 'border-red-300 bg-red-50 text-red-900'}`}
         >
           {result.text}
         </p>

@@ -15,7 +15,7 @@ function cell(v: unknown): string {
 
 function field(label: string, value: unknown, testId?: string) {
   return (
-    <div className="min-w-0">
+    <div className="his-detail-item min-w-0">
       <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</dt>
       <dd className="mt-1 break-words text-sm text-slate-900" data-testid={testId}>
         {cell(value)}
@@ -132,7 +132,7 @@ export function SupplierDetail({ gysCode }: { gysCode: string }) {
           : '';
   return (
     <div
-      className="space-y-4"
+      className="space-y-5"
       data-testid="supplier-detail-board"
       role="region"
       aria-label="Chi tiết nhà cung cấp"
@@ -160,16 +160,16 @@ export function SupplierDetail({ gysCode }: { gysCode: string }) {
         <>
           <section
             aria-label="Thông tin nhà cung cấp"
-            className="rounded-lg border border-slate-200 bg-white p-4"
+            className="his-detail-card"
           >
-            <h2 className="text-lg font-semibold text-slate-900" data-testid="supplier-detail-name">
+            <h2 className="his-detail-title" data-testid="supplier-detail-name">
               {cell(row.gysmc)}
             </h2>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="his-detail-note">
               Nguồn: API gốc 5333 POST api/MedicineSupplier/Query — tra theo mã nhà cung cấp.
               Tên hiển thị đúng dữ liệu gốc (chưa dịch).
             </p>
-            <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <dl className="his-detail-grid">
               {field('Tên nhà cung cấp', row.gysmc, 'supplier-detail-gysmc')}
               {field('Mã nhà cung cấp', row.gysCode, 'supplier-detail-gyscode')}
               {field('Mã đầu chữ', row.py, 'supplier-detail-py')}
@@ -180,10 +180,10 @@ export function SupplierDetail({ gysCode }: { gysCode: string }) {
 
           <section
             aria-label="Thuốc do nhà cung cấp này cung cấp"
-            className="rounded-lg border border-slate-200 bg-white p-4"
+            className="his-detail-card"
           >
-            <h2 className="text-lg font-semibold text-slate-900">Thuốc do nhà cung cấp này cung cấp</h2>
-            <p className="mt-2 text-sm text-slate-600" data-testid="supplier-detail-no-drugs">
+            <h2 className="his-detail-title">Thuốc do nhà cung cấp này cung cấp</h2>
+            <p className="his-detail-note mt-2" data-testid="supplier-detail-no-drugs">
               Chưa có dữ liệu thuốc theo nhà cung cấp — API gốc không có điểm cuối trả danh sách thuốc của một
               nhà cung cấp (MedicineSupplier/Query chỉ trả tên, mã, mã vần của NCC). Không suy ra từ bảng thuốc
               khi không có khóa nối NCC–thuốc.
@@ -192,7 +192,7 @@ export function SupplierDetail({ gysCode }: { gysCode: string }) {
 
           <section
             aria-label="Thao tác chưa mở"
-            className="rounded-lg border border-amber-200 bg-amber-50 p-4"
+            className="his-detail-card his-detail-card-warning"
           >
             <h2 className="text-sm font-semibold text-amber-900">Chưa mở (ghi — chờ quyết)</h2>
             <p className="mt-1 text-sm text-amber-800">
@@ -202,7 +202,7 @@ export function SupplierDetail({ gysCode }: { gysCode: string }) {
         </>
       )}
       <p>
-        <Link prefetch={false} href="/du-lieu-co-ban/nha-cung-cap-thuoc" className="inline-flex min-h-[44px] items-center text-sm font-medium text-teal-700 hover:underline">
+        <Link prefetch={false} href="/du-lieu-co-ban/nha-cung-cap-thuoc" className="his-back-link">
           ← Quay lại danh sách nhà cung cấp
         </Link>
       </p>
