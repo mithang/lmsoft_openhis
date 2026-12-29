@@ -131,7 +131,15 @@ const copySeedDir = (dir: string) => {
 
 const append = (dir: string, file: string, text: string) => {
   const p = join(dir, file);
-  writeFileSync(p, `${readFileSync(p, 'utf8')}\n${text}\n`);
+  // dot-3158: GO chi duoc la dong cuoi, nen chen truoc GO
+  // cuoi thay vi sau GO (batch sau GO chay ca khi chay kho).
+  const body = readFileSync(p, 'utf8');
+  writeFileSync(
+    p,
+    /\nGO\n?$/.test(body)
+      ? body.replace(/\nGO\n?$/, `\n${text}\nGO\n`)
+      : `${body}\n${text}\n`,
+  );
 };
 
 describe('dot3133 preflight ZZFAKE đa dòng, compound, comment, FETCH INTO, OUTPUT', () => {
@@ -151,7 +159,7 @@ describe('dot3133 preflight ZZFAKE đa dòng, compound, comment, FETCH INTO, OUT
       'không chạy cleanup hay verify trên cơ sở dữ liệu thật',
       'không seed mới',
       '`SELECT INTO` đa dòng lọt qua preflight verify (đã đóng)',
-      '`SET @DryRun` compound và comment chen (đã đóng)',
+      '`SET @DryRun` compound và comment chèn (đã đóng)',
       '`FETCH INTO` gán lại cờ và trong verify (đã đóng)',
       '`OUTPUT` gán lại cờ và `OUTPUT INTO` (đã đóng)',
       'Chuẩn hóa giữ chuỗi, không ẩn mã thật',

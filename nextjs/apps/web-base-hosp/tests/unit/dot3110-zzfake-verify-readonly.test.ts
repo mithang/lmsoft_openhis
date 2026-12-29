@@ -189,7 +189,9 @@ describe('dot3110 verify ZZFAKE chỉ đọc và cleanup chạy khô mặc đị
       expect(r.out).toContain('@DryRun = 1');
       expect(r.out).toContain('verify-zzfake-all-zero.sql');
     }
-  });
+    // dot-3158: bon lan chay kho qua preflight day du,
+    // can han gio nhu cac khoa sau duoi tai song song.
+  }, 120000);
 
   it('từ chối chạy thật thiếu cờ, thừa đối số hoặc đối số lạ, trước mọi lệnh gọi DB', () => {
     for (const [args, env] of [

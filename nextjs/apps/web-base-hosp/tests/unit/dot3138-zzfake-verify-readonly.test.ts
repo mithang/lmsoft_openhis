@@ -131,7 +131,15 @@ const copySeedDir = (dir: string) => {
 
 const append = (dir: string, file: string, text: string) => {
   const p = join(dir, file);
-  writeFileSync(p, `${readFileSync(p, 'utf8')}\n${text}\n`);
+  // dot-3158: GO chi duoc la dong cuoi, nen chen truoc GO
+  // cuoi thay vi sau GO (batch sau GO chay ca khi chay kho).
+  const body = readFileSync(p, 'utf8');
+  writeFileSync(
+    p,
+    /\nGO\n?$/.test(body)
+      ? body.replace(/\nGO\n?$/, `\n${text}\nGO\n`)
+      : `${body}\n${text}\n`,
+  );
 };
 
 describe('dot3138 preflight ZZFAKE EXEC cùng dòng, dấu chấm phẩy trong chuỗi, lệnh quản trị', () => {
