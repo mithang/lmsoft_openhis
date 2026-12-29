@@ -66,7 +66,16 @@ chứng final11 đạt phiên rảnh mười hai phút, bản rà lại bốn re
 là dot-3159 và rà soát ZZFAKE chỉ đọc kèm cổng preflight là
 dot-3158; mười sáu tuyến, sáu chặng, lời thoại và ZZFAKE từng chặng
 không đổi, chi tiết đối chiếu nằm ở tài liệu rà soát dot-3161 cùng
-họ kịch bản.
+họ kịch bản. Cập nhật rà soát dot-3169 trên cơ sở V2.2 `e39095e47`:
+bản này vẫn là bản đọc chính thức tối 30/12/2026, chốt sát giờ đi
+kèm nay là tài liệu GO/NO-GO dot-3166 với bộ ảnh dự phòng đã kiểm
+kê lại 32/32, bằng chứng trọn vòng gần nhất vẫn là final11 đạt
+phiên rảnh mười hai phút còn final12 bị máy ảo khởi động lại cắt
+giữa chừng ở 21/32 ảnh nên không đạt toàn bộ, bản rà lại bốn
+residual là dot-3165 và rà soát ZZFAKE chỉ đọc kèm cổng preflight
+vẫn là dot-3158; mười sáu tuyến, sáu chặng, lời thoại và ZZFAKE
+từng chặng không đổi, chi tiết đối chiếu nằm ở tài liệu rà soát
+dot-3169 cùng họ kịch bản.
 
 Trạng thái trung thực phải nói đúng, không nâng khống: bảng rà
 soát đạt 461/461 mục; sổ pilot đạt 99 vòng PASS, 1 vòng PASS* còn
