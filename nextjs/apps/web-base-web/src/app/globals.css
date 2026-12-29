@@ -1072,9 +1072,11 @@ main :where(p, div)[role='status'] {
    danh mục điện thoại xoay khi mở, thanh trên cùng viền nhấn hai
    lớp, tiêu đề mục trang chủ có vạch nhấn đứng, thẻ chỉ số nổi
    rõ hơn khi di chuột, hero đăng nhập có dải sóng đáy, thẻ biểu
-   mẫu đăng nhập bóng sâu ocean. Chỉ selector .his-brand/
-   .his-nav-*/.his-topbar/.his-bottom-nav/.his-home-*/.his-kpi-card/
-   .his-menu-group/.his-login-* — không đụng bảng/biểu mẫu CRUD.
+   mẫu đăng nhập bóng sâu ocean. Chỉ các selector họ his-brand,
+   his-nav, his-topbar, his-bottom-nav, his-home, his-kpi-card,
+   his-menu-group và his-login — không đụng bảng/biểu mẫu CRUD.
+   (Không viết tắt selector bằng dấu sao kèm gạch chéo trong chú
+   thích CSS: cặp ký tự đó đóng chú thích sớm, làm hỏng bản dựng.)
    Palette giữ nguyên xanh biển + trắng sạch nghiêm túc; #1283C3
    và #7FC3E6 chỉ làm vạch trang trí, chữ nhỏ luôn dùng màu đạt
    AA (#073B5C/#0A4D73/#0A5C8C/#476274 trên trắng, #EAF4FA/#9CCFE8
