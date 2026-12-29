@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { OceanConfirmDialog } from '@/components/OceanConfirmDialog';
 import { errorText } from '@/lib/identity-text';
 import {
   buildUpdateAuthPayload,
@@ -70,6 +71,17 @@ export function AppOrgAuthClient() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // dot-3359: xác nhận bằng hộp thoại ocean thay window.confirm;
+  // đổi ứng dụng khi đang có thay đổi chưa lưu cũng phải xác nhận
+  // (trước đây mất lựa chọn đã tích lặng lẽ), lỗi "chưa chọn cơ
+  // sở" gắn vào nhóm danh sách + focus ô tích đầu tiên.
+  const [confirmAction, setConfirmAction] = useState<
+    'all' | 'cancel-all' | { switchApp: string } | null
+  >(null);
+  const [groupError, setGroupError] = useState<string | null>(null);
+  const appSelectId = useId();
+  const searchId = useId();
+  const groupErrorId = useId();
   const seq = useRef(0);
 
   const loadOrgs = useCallback(async (id: string) => {
@@ -142,14 +154,27 @@ export function AppOrgAuthClient() {
     }
   }
 
+  function switchApp(id: string) {
+    setAppId(id);
+    setNotice(null);
+    setGroupError(null);
+    void loadOrgs(id);
+  }
+
   function save() {
     const payload = buildUpdateAuthPayload(appId, [...checked]);
     if (!payload) {
-      setError(
+      setGroupError(
         'Chưa chọn cơ sở nào. Hệ thống gốc không lưu danh sách rỗng — muốn thu hết quyền, dùng nút “Hủy tất cả”.',
       );
+      requestAnimationFrame(() => {
+        document
+          .querySelector<HTMLElement>('[data-testid^="app-org-auth-check-"]')
+          ?.focus();
+      });
       return;
     }
+    setGroupError(null);
     void runWrite('Application_UpdateAuthOrganizeList', { ...payload });
   }
 
@@ -172,16 +197,21 @@ export function AppOrgAuthClient() {
   return (
     <section aria-label="Ủy quyền cơ sở cho ứng dụng" data-testid="app-org-auth">
       <div className="flex flex-wrap items-end gap-2">
-        <label className="flex min-w-64 grow flex-col gap-1 text-sm font-medium text-slate-800">
+        <label htmlFor={appSelectId} className="flex min-w-64 grow flex-col gap-1 text-sm font-medium text-slate-800">
           Ứng dụng
           <select
+            id={appSelectId}
             data-testid="app-org-auth-app"
             value={appId}
             disabled={busy}
             onChange={(e) => {
-              setAppId(e.target.value);
-              setNotice(null);
-              void loadOrgs(e.target.value);
+              // dot-3359: đang sửa dở mà đổi ứng dụng thì xác nhận
+              // bỏ thay đổi trước, không mất lựa chọn lặng lẽ.
+              if (dirty && e.target.value !== appId) {
+                setConfirmAction({ switchApp: e.target.value });
+                return;
+              }
+              switchApp(e.target.value);
             }}
             className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
           >
@@ -193,9 +223,11 @@ export function AppOrgAuthClient() {
             ))}
           </select>
         </label>
-        <label className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
+        <label htmlFor={searchId} className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
           Tìm cơ sở (tên / mã)
           <input
+            id={searchId}
+            type="search"
             data-testid="app-org-auth-search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -226,14 +258,34 @@ export function AppOrgAuthClient() {
         <>
           <p className="mt-3 text-sm text-slate-600" data-testid="app-org-auth-count">
             Đã ủy quyền {checked.size} / {orgs.length} cơ sở
-            {dirty ? ' — có thay đổi chưa lưu' : ''}
+            {dirty ? (
+              <span role="status" className="font-medium text-amber-800">
+                {' '}
+                — có thay đổi chưa lưu
+              </span>
+            ) : null}
           </p>
+          {groupError ? (
+            <p
+              id={groupErrorId}
+              role="alert"
+              data-testid="app-org-auth-group-error"
+              className="mt-2 text-sm font-medium text-red-700"
+            >
+              {groupError}
+            </p>
+          ) : null}
           {orgs.length === 0 ? (
             <p className="mt-2 text-sm text-slate-600">
               Chưa có cơ sở nào đang hoạt động để ủy quyền.
             </p>
           ) : (
-            <ul className="mt-2 max-h-96 divide-y divide-slate-100 overflow-y-auto rounded-md border border-slate-200">
+            <ul
+              role="group"
+              aria-label="Danh sách cơ sở ủy quyền"
+              aria-describedby={groupError ? groupErrorId : undefined}
+              className="mt-2 max-h-96 divide-y divide-slate-100 overflow-y-auto rounded-md border border-slate-200"
+            >
               {filtered.map((org) => (
                 <li key={org.id}>
                   <label className="flex min-h-[44px] cursor-pointer items-center gap-3 px-3 py-2 text-sm text-slate-900 hover:bg-slate-50">
@@ -243,6 +295,7 @@ export function AppOrgAuthClient() {
                       checked={checked.has(org.id)}
                       disabled={busy}
                       onChange={(e) => {
+                        setGroupError(null);
                         setChecked((prev) => {
                           const next = new Set(prev);
                           if (e.target.checked) next.add(org.id);
@@ -282,11 +335,7 @@ export function AppOrgAuthClient() {
               type="button"
               data-testid="app-org-auth-all"
               disabled={busy}
-              onClick={() => {
-                if (window.confirm('Ủy quyền cho tất cả cơ sở?')) {
-                  void runWrite('Application_AuthAllOrganize', { keyValue: appId });
-                }
-              }}
+              onClick={() => setConfirmAction('all')}
               className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Ủy quyền tất cả
@@ -295,11 +344,7 @@ export function AppOrgAuthClient() {
               type="button"
               data-testid="app-org-auth-cancel-all"
               disabled={busy}
-              onClick={() => {
-                if (window.confirm('Hủy tất cả ủy quyền cơ sở của ứng dụng này?')) {
-                  void runWrite('Application_AuthCancelAllOrganize', { keyValue: appId });
-                }
-              }}
+              onClick={() => setConfirmAction('cancel-all')}
               className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Hủy tất cả
@@ -311,6 +356,45 @@ export function AppOrgAuthClient() {
           </p>
         </>
       ) : null}
+      <OceanConfirmDialog
+        request={
+          confirmAction === 'all'
+            ? {
+                title: 'Ủy quyền tất cả cơ sở',
+                message: 'Ủy quyền cho tất cả cơ sở? Ứng dụng sẽ truy cập được mọi cơ sở đang hoạt động.',
+                confirmLabel: 'Ủy quyền tất cả',
+              }
+            : confirmAction === 'cancel-all'
+              ? {
+                  title: 'Hủy tất cả ủy quyền',
+                  message:
+                    'Hủy tất cả ủy quyền cơ sở của ứng dụng này? Ứng dụng sẽ không còn truy cập được cơ sở nào.',
+                  confirmLabel: 'Hủy tất cả',
+                  danger: true,
+                }
+              : confirmAction
+                ? {
+                    title: 'Bỏ thay đổi chưa lưu?',
+                    message:
+                      'Danh sách cơ sở đang có thay đổi chưa lưu. Đổi ứng dụng sẽ hủy bỏ các thay đổi này.',
+                    confirmLabel: 'Đổi ứng dụng',
+                    danger: true,
+                  }
+                : null
+        }
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={() => {
+          const action = confirmAction;
+          setConfirmAction(null);
+          if (action === 'all') {
+            void runWrite('Application_AuthAllOrganize', { keyValue: appId });
+          } else if (action === 'cancel-all') {
+            void runWrite('Application_AuthCancelAllOrganize', { keyValue: appId });
+          } else if (action) {
+            switchApp(action.switchApp);
+          }
+        }}
+      />
     </section>
   );
 }

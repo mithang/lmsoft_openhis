@@ -83,7 +83,9 @@ describe('dot-3351 BaseCrudClient wiring', () => {
 
   it('dirty: chỉ báo chưa lưu + xác nhận hủy, chú thích bắt buộc tiếng Việt có dấu', () => {
     expect(src).toContain('Có thay đổi chưa lưu');
-    expect(src).toContain("window.confirm('Biểu mẫu có thay đổi chưa lưu. Hủy bỏ các thay đổi này?')");
+    // dot-3359: xác nhận hủy form bẩn chuyển sang hộp thoại ocean.
+    expect(src).toContain('setConfirmDiscardForm(true)');
+    expect(src).toContain('<OceanConfirmDialog');
     expect(src).toContain('là bắt buộc.');
   });
 

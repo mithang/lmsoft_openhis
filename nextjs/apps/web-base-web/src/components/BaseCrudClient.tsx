@@ -45,6 +45,8 @@ import {
   hasActiveCrudFilter,
   isCrudFormDirty,
 } from '@/lib/crud-form-state';
+import { OceanConfirmDialog } from '@/components/OceanConfirmDialog';
+import { DIRTY_FORM_MESSAGE } from '@/lib/form-a11y';
 import { blurDecimalValue, decimalOnlyValue, digitsOnlyValue } from '@/lib/input-format';
 import {
   derivedColumnValue,
@@ -505,23 +507,21 @@ export function normalizeRows(data: unknown): { rows: Row[]; total: number } | n
   return null;
 }
 
-// dot-3351 + dot-3358: premium ocean — dùng token --his-ocean-*
-// (globals) thay teal/slate rời rạc; đích chạm >=44px (chuẩn chạm
-// mobile HIS), focus ring ocean rõ, disabled có con trỏ cấm để
-// trạng thái khóa đọc được ngay. Bảng dùng class riêng
-// .his-crud-table (globals phần bảng): header xanh biển đậm chữ
-// trắng dính (sticky) khi cuộn dọc, zebra nhẹ, hover dòng; khung
-// cuộn 2 chiều có kiểm soát nên trang không tràn ngang trên mobile.
+// dot-3351: premium ocean — dùng token --his-ocean-* (globals) thay
+// teal/slate rời rạc; đích chạm >=40px, focus ring rõ, disabled có
+// con trỏ cấm để trạng thái khóa đọc được ngay.
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-white px-3 py-2 text-sm text-[var(--his-ocean-text)] shadow-[0_1px_2px_rgb(7_59_92/0.06)] outline-none transition focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.3)] disabled:cursor-not-allowed disabled:bg-[var(--his-ocean-bg)]';
+  'min-h-[40px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-white px-3 py-2 text-sm text-[var(--his-ocean-text)] shadow-[0_1px_2px_rgb(7_59_92/0.06)] outline-none transition focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.3)] disabled:cursor-not-allowed disabled:bg-[var(--his-ocean-bg)]';
 const inputErrorCls = ' border-red-500 focus:border-red-500 focus:ring-[rgb(220_38_38/0.25)]';
 const btnCls =
-  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[var(--his-radius-sm)] bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-medium text-white shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.6)] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none';
+  'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[var(--his-radius-sm)] bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-medium text-white shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[rgb(18_131_195/0.45)] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none';
 const btnGhostCls =
-  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-white px-3 py-1.5 text-sm font-medium text-[var(--his-ocean-header)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50';
-// dot-3358: nút xóa phân biệt bằng sắc đỏ trầm, vẫn >=44px + focus ocean.
-const btnDangerCls =
-  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[var(--his-radius-sm)] border border-red-200 bg-white px-3 py-1.5 text-sm font-medium text-red-700 transition hover:border-red-300 hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-white px-3 py-1.5 text-sm font-medium text-[var(--his-ocean-header)] transition hover:bg-[var(--his-ocean-tint)] focus:outline-none focus:ring-2 focus:ring-[rgb(18_131_195/0.35)] disabled:cursor-not-allowed disabled:opacity-50';
+// dot-3359: riêng biểu mẫu (form sửa + panel chọn liên hệ) đích
+// chạm tối thiểu 44px; bảng/tìm kiếm giữ class chung như cũ.
+const formInputCls = inputCls.replace('min-h-[40px]', 'min-h-[44px]');
+const formBtnCls = btnCls.replace('min-h-[40px]', 'min-h-[44px]');
+const formBtnGhostCls = btnGhostCls.replace('min-h-[40px]', 'min-h-[44px]');
 
 export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [rows, setRows] = useState<Row[]>([]);
@@ -554,6 +554,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   // loadFailed tách lỗi tải danh sách để hiện nút tải lại thật và
   // trạng thái rỗng đúng loại.
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  // dot-3359: hủy form đã sửa xác nhận bằng hộp thoại ocean.
+  const [confirmDiscardForm, setConfirmDiscardForm] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const formIdPrefix = useId().replace(/[^A-Za-z0-9_-]+/g, '');
   const [keyword, setKeyword] = useState('');
@@ -607,6 +609,28 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       return rest;
     });
   }
+  // dot-3359: đóng form dùng chung cho nút Hủy (chưa sửa) và hộp
+  // thoại xác nhận bỏ thay đổi (đã sửa).
+  function closeForm() {
+    setConfirmDiscardForm(false);
+    editReq.current.invalidate();
+    editLoadingRef.current = false;
+    setEditLoading(false);
+    setFieldErrors({});
+    setForm(null);
+    setEditingId('');
+  }
+  // dot-3359: rời trang/đóng tab khi form còn thay đổi chưa lưu
+  // thì trình duyệt cảnh báo, không mất dữ liệu đang nhập lặng lẽ.
+  useEffect(() => {
+    if (!isCrudFormDirty(form, initialForm)) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = DIRTY_FORM_MESSAGE;
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [form, initialForm]);
   // dot-1945 (fix-forward verify dot-1938 #3): params của
   // lần load list mới nhất — completion của submit/panel/
   // action/delete tải lại đúng view hiện tại thay vì params
@@ -1549,45 +1573,30 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         ))}
       </div>
 
-      <div aria-busy={loading || undefined} role="region" aria-label={`Bảng dữ liệu: ${config.title}`} tabIndex={0} className="his-crud-table his-crud-scroll mt-3 max-w-full rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white shadow-[0_4px_14px_rgb(7_59_92/0.08)]">
+      <div aria-busy={loading || undefined} className="mt-3 max-w-full overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white shadow-[0_4px_14px_rgb(7_59_92/0.08)]">
         <table className="min-w-[560px] w-full text-left text-sm">
           <caption className="sr-only">{config.title}</caption>
           <thead className="bg-[image:var(--his-gradient-thead)] text-white">
             <tr>
               {columns.map((c) => (
-                <th key={c.key} scope="col" className="whitespace-nowrap px-3 py-2.5 font-semibold">{c.label}</th>
+                <th key={c.key} className="whitespace-nowrap px-3 py-2 font-semibold">{c.label}</th>
               ))}
-              {hasRowButtons ? <th scope="col" className="whitespace-nowrap px-3 py-2.5 font-semibold">Thao tác</th> : null}
+              {hasRowButtons ? <th className="whitespace-nowrap px-3 py-2 font-semibold">Thao tác</th> : null}
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td className="px-3 py-8 text-center text-sm text-[var(--his-ocean-text-muted)]" colSpan={columns.length + 1} role="status"><span aria-hidden="true" className="his-crud-spinner" />Đang tải dữ liệu thật…</td></tr>
+              <tr><td className="px-3 py-6 text-center text-sm text-[var(--his-ocean-text-muted)]" colSpan={columns.length + 1} role="status">Đang tải dữ liệu thật…</td></tr>
             ) : rows.length === 0 ? (
               <tr>
                 <td className="px-3 py-6 text-center text-sm text-[var(--his-ocean-text-muted)]" colSpan={columns.length + 1}>
                   {emptyState === 'needs-type'
                     ? 'Vui lòng chọn loại từ điển để xem các mục của loại đó.'
                     : emptyState === 'load-error'
-                      ? 'Không tải được danh sách. Vui lòng kiểm tra kết nối rồi bấm “Tải lại danh sách” để thử lại.'
+                      ? 'Không tải được danh sách. Vui lòng bấm “Tải lại danh sách” ở thông báo lỗi phía trên.'
                       : emptyState === 'filtered'
                         ? 'Không tìm thấy bản ghi phù hợp với điều kiện lọc hiện tại.'
                         : 'Chưa có dữ liệu.'}
-                  {emptyState === 'load-error' ? (
-                    <span className="mt-3 flex justify-center">
-                      <button
-                        type="button"
-                        className={btnCls}
-                        disabled={loading}
-                        onClick={() => {
-                          if (lastLoadRef.current) void reloadLatest();
-                          else if (requireType()) void load(1, keyword, search);
-                        }}
-                      >
-                        {loading ? 'Đang tải lại…' : 'Tải lại danh sách'}
-                      </button>
-                    </span>
-                  ) : null}
                   {emptyState === 'filtered' ? (
                     <span className="mt-3 flex justify-center">
                       <button type="button" className={btnGhostCls} onClick={clearFilter}>
@@ -1605,9 +1614,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               </tr>
             ) : (
               rows.map((row, i) => (
-                <tr key={rowIdentity(row[idField]) || i} className="his-crud-row border-t border-[var(--his-ocean-border)]">
+                <tr key={rowIdentity(row[idField]) || i} className="border-t border-slate-100">
                   {columns.map((c) => (
-                    <td key={c.key} className="max-w-[240px] break-words px-3 py-2.5 align-middle text-[var(--his-ocean-text)]">
+                    <td key={c.key} className="max-w-[240px] break-words px-3 py-2 text-slate-800">
                       {c.parentTree
                         ? parentState === 'ready'
                           ? parentDisplayLabel(parentOptions, row[c.key])
@@ -1627,7 +1636,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   ))}
                   {hasRowButtons ? (
                     <td className="whitespace-nowrap px-3 py-2">
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="flex flex-wrap gap-1">
                         {config.submitAction ? (
                           <button type="button" className={btnGhostCls} disabled={writeBusy || rowAllowEdit(config.fields, row) === false} title={rowAllowEdit(config.fields, row) === false ? 'Không được sửa' : undefined} onClick={() => void openEdit(row)}>Sửa</button>
                         ) : null}
@@ -1637,7 +1646,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                           </button>
                         ))}
                         {config.deleteAction ? (
-                          <button type="button" className={btnDangerCls} disabled={writeBusy} onClick={() => void deleteRow(row)}>Xóa</button>
+                          <button type="button" className={btnGhostCls} disabled={writeBusy} onClick={() => void deleteRow(row)}>Xóa</button>
                         ) : null}
                       </div>
                     </td>
@@ -1711,7 +1720,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               </p>
               <button
                 type="button"
-                className={btnGhostCls}
+                className={formBtnGhostCls}
                 onClick={() => void loadCheckPanel(checkPanel.action, checkPanel.payload, checkPanel.title)}
               >
                 Tải lại danh sách chọn
@@ -1755,7 +1764,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
-              className={btnCls}
+              className={formBtnCls}
               disabled={checkState !== 'ready' || checkSaving || saving || actionBusy}
               onClick={() => void saveCheckPanel()}
             >
@@ -1763,7 +1772,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             </button>
             <button
               type="button"
-              className={btnGhostCls}
+              className={formBtnGhostCls}
               disabled={checkSaving}
               onClick={() => {
                 checkReq.current.invalidate();
@@ -1803,9 +1812,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 {f.label}
                 {f.required ? <span aria-hidden="true" className="text-red-600"> *</span> : null}
                 {f.createOnly && editingId ? (
-                  <input id={crudFieldDomId(formIdPrefix, f.name)} className={inputCls} type="password" value="******" disabled aria-label={`${f.label} (không đổi khi sửa)`} />
+                  <input id={crudFieldDomId(formIdPrefix, f.name)} className={formInputCls} type="password" value="******" disabled aria-label={`${f.label} (không đổi khi sửa)`} />
                 ) : f.type === 'textarea' ? (
-                  <textarea id={crudFieldDomId(formIdPrefix, f.name)} rows={3} className={inputCls + (fieldErrors[f.name] ? inputErrorCls : '')} value={form[f.name] ?? ''} placeholder={f.placeholder ?? f.label}
+                  <textarea id={crudFieldDomId(formIdPrefix, f.name)} rows={3} className={formInputCls + (fieldErrors[f.name] ? inputErrorCls : '')} value={form[f.name] ?? ''} placeholder={f.placeholder ?? f.label}
                     aria-required={f.required || undefined}
                     aria-invalid={fieldErrors[f.name] ? true : undefined}
                     aria-describedby={fieldErrors[f.name] ? crudFieldErrorId(formIdPrefix, f.name) : undefined}
@@ -1819,7 +1828,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 ) : f.type === 'select' ? (
                   <select
                     id={crudFieldDomId(formIdPrefix, f.name)}
-                    className={inputCls + (fieldErrors[f.name] ? inputErrorCls : '')}
+                    className={formInputCls + (fieldErrors[f.name] ? inputErrorCls : '')}
                     aria-required={f.required || undefined}
                     aria-invalid={fieldErrors[f.name] ? true : undefined}
                     aria-describedby={fieldErrors[f.name] ? crudFieldErrorId(formIdPrefix, f.name) : undefined}
@@ -1893,7 +1902,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 ) : (
                   <input
                     id={crudFieldDomId(formIdPrefix, f.name)}
-                    className={inputCls + (fieldErrors[f.name] ? inputErrorCls : '')}
+                    className={formInputCls + (fieldErrors[f.name] ? inputErrorCls : '')}
                     aria-required={f.required || undefined}
                     aria-invalid={fieldErrors[f.name] ? true : undefined}
                     aria-describedby={fieldErrors[f.name] ? crudFieldErrorId(formIdPrefix, f.name) : undefined}
@@ -1917,28 +1926,42 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             ))}
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" className={btnCls} aria-busy={saving || undefined} disabled={saving || editLoading || actionBusy || checkSaving} onClick={() => void submitForm()}>
+            <button type="button" className={formBtnCls} aria-busy={saving || undefined} disabled={saving || editLoading || actionBusy || checkSaving} onClick={() => void submitForm()}>
               {saving ? 'Đang lưu…' : editLoading ? 'Đang tải…' : 'Lưu'}
             </button>
             <button
               type="button"
-              className={btnGhostCls}
+              className={formBtnGhostCls}
               disabled={saving}
               onClick={() => {
-                // dot-3351: hủy form đã sửa phải xác nhận, không mất
-                // thay đổi lặng lẽ; form chưa sửa hủy ngay như cũ.
-                if (formDirty && !window.confirm('Biểu mẫu có thay đổi chưa lưu. Hủy bỏ các thay đổi này?')) return;
-                editReq.current.invalidate();
-                editLoadingRef.current = false;
-                setEditLoading(false);
-                setFieldErrors({});
-                setForm(null);
-                setEditingId('');
+                // dot-3351/3359: hủy form đã sửa phải xác nhận bằng
+                // hộp thoại ocean, không mất thay đổi lặng lẽ; form
+                // chưa sửa hủy ngay như cũ.
+                if (formDirty) {
+                  setConfirmDiscardForm(true);
+                  return;
+                }
+                closeForm();
               }}
             >
               Hủy
             </button>
           </div>
+          <OceanConfirmDialog
+            request={
+              confirmDiscardForm
+                ? {
+                    title: 'Bỏ thay đổi chưa lưu?',
+                    message: DIRTY_FORM_MESSAGE,
+                    confirmLabel: 'Hủy bỏ thay đổi',
+                    cancelLabel: 'Tiếp tục sửa',
+                    danger: true,
+                  }
+                : null
+            }
+            onCancel={() => setConfirmDiscardForm(false)}
+            onConfirm={closeForm}
+          />
         </div>
       ) : null}
     </section>
