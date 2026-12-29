@@ -43,15 +43,16 @@ function errText(e: unknown): string {
   return e instanceof Error && e.message ? e.message : 'Không gọi được API gốc';
 }
 
+// dot-3306 premium: the/bang/form/trang thai dong bo his-hero/his-surface/his-state (chi trinh bay).
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900';
+  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/30';
 const btnCls =
-  'inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center rounded-md bg-teal-700 bg-gradient-to-br from-teal-700 to-teal-900 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-teal-900/20 transition hover:shadow-lg disabled:opacity-50 disabled:shadow-none';
 const btnGhostCls =
-  'inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-900 disabled:opacity-50';
 const btnDangerCls =
-  'inline-flex min-h-[44px] items-center rounded-md border border-red-300 px-3 py-1.5 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50';
-const labelCls = 'block text-sm font-medium text-slate-700';
+  'inline-flex min-h-[44px] items-center rounded-md border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-700 shadow-sm transition hover:border-red-400 hover:bg-red-50 disabled:opacity-50';
+const labelCls = 'block text-sm font-semibold text-slate-800';
 
 export function ReportClient() {
   const [keyword, setKeyword] = useState('');
@@ -323,7 +324,7 @@ export function ReportClient() {
       <form
         role="search"
         aria-label="Tìm báo cáo"
-        className="flex flex-wrap items-end gap-3"
+        className="his-surface flex flex-wrap items-end gap-3 border-t-4 border-t-teal-600"
         onSubmit={(e) => {
           e.preventDefault();
           searchFocusRef.current = { id: 'report-search-btn', fallbackId: 'report-tree-panel' };
@@ -372,17 +373,17 @@ export function ReportClient() {
       </form>
 
       {notice ? (
-        <p role="status" className="rounded-md bg-teal-50 px-3 py-2 text-sm text-teal-800">
+        <p role="status" className="his-state text-sm font-medium text-teal-900">
           {notice}
         </p>
       ) : null}
       {actionError ? (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="his-state his-state-error text-sm font-medium text-red-800">
           {actionError}
         </p>
       ) : null}
       {loadError ? (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="his-state his-state-error text-sm font-medium text-red-800">
           {loadError}
         </p>
       ) : null}
@@ -406,7 +407,7 @@ export function ReportClient() {
           định tổng (thắng rows cũ khi tải lại lọc mới), rỗng
           thật Tổng 0 cạnh câu rỗng nguyên văn. Không aria-live:
           loading role=status + lỗi role=alert đã announce. */}
-      <p className="mb-2 text-sm text-slate-600" data-testid="report-count">
+      <p className="mb-3 inline-flex min-h-[44px] items-center rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-900 ring-1 ring-teal-200" data-testid="report-count">
         {pagedCountStateLabel({
           loading,
           error: loadError,
@@ -429,26 +430,26 @@ export function ReportClient() {
         aria-busy={loading}
       >
       {loading ? (
-        <p role="status" className="text-sm text-slate-600">Đang tải cây báo cáo…</p>
+        <p role="status" className="his-state his-state-empty text-sm text-slate-600">Đang tải cây báo cáo…</p>
       ) : rows !== null && rows.length === 0 ? (
-        <p className="text-sm text-slate-600">Không có báo cáo nào khớp điều kiện lọc.</p>
+        <p className="his-state his-state-empty text-sm text-slate-600">Không có báo cáo nào khớp điều kiện lọc.</p>
       ) : rows !== null ? (
-        <ul className="divide-y divide-slate-200 rounded-md border border-slate-200 bg-white">
+        <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           {rows.map((row, rowIdx) => (
             <li
               key={row.id}
-              className="flex flex-wrap items-center gap-2 px-3 py-2"
+              className="flex flex-wrap items-center gap-2 px-3 py-2 transition hover:bg-teal-50/70"
               style={{ paddingLeft: `${12 + row.depth * 24}px` }}
             >
               <span
                 className={
                   row.kind === 'detail'
-                    ? 'min-w-0 flex-1 text-sm text-slate-900'
-                    : 'min-w-0 flex-1 text-sm font-medium text-slate-900'
+                    ? 'min-w-0 flex-1 text-sm text-slate-700'
+                    : 'min-w-0 flex-1 text-sm font-bold text-slate-900'
                 }
               >
                 <span className="sr-only">Cấp {row.depth + 1}: </span>
-                {row.stopped ? <span className="mr-1 text-red-600">[Dừng]</span> : null}
+                {row.stopped ? <span className="mr-2 inline-flex items-center rounded-full bg-red-50 px-2 py-0.5 text-xs font-bold text-red-700 ring-1 ring-red-200">[Dừng]</span> : null}
                 {row.reportName || row.reportCode || row.id}
               </span>
               {row.kind === 'root' ? (
@@ -563,8 +564,9 @@ export function ReportClient() {
       </div>
 
       {panel.kind !== 'none' ? (
-        <section id="report-panel" aria-labelledby="report-panel-heading" className="rounded-md border border-slate-200 bg-white p-4">
-          <h2 id="report-panel-heading" className="text-base font-semibold text-slate-900">
+        <section id="report-panel" aria-labelledby="report-panel-heading" className="his-surface border-t-4 border-t-teal-600">
+          <h2 id="report-panel-heading" className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-slate-900">
+            <span aria-hidden="true" className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-teal-500 to-teal-800" />
             {panel.kind === 'main'
               ? 'Thêm báo cáo mới'
               : panel.kind === 'detail-add'
@@ -572,17 +574,17 @@ export function ReportClient() {
                 : 'Sửa báo cáo'}
           </h2>
           {panelError ? (
-            <p role="alert" className="mt-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+            <p role="alert" className="his-state his-state-error mt-3 text-sm font-medium text-red-800">
               {panelError}
             </p>
           ) : panelHospitalsEmpty ? (
-            <p className="mt-2 text-sm text-slate-600">
+            <p className="his-state his-state-empty mt-3 text-sm text-slate-600">
               Chưa có tổ chức nào để gán báo cáo.
             </p>
           ) : !panelReady ? (
-            <p role="status" className="mt-2 text-sm text-slate-600">Đang nạp thông tin biểu mẫu…</p>
+            <p role="status" className="his-state his-state-empty mt-3 text-sm text-slate-600">Đang nạp thông tin biểu mẫu…</p>
           ) : (
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div className="mt-4 grid gap-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 shadow-sm sm:grid-cols-2 sm:p-5">
               <div>
                 <label className={labelCls} htmlFor="report-hospital">
                   * Tổ chức

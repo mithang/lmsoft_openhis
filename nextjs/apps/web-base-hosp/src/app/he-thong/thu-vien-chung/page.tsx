@@ -31,8 +31,33 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Thư viện dùng chung</h1>
-      <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+      {/* dot-3306 premium he thong/tu dien: hero dong bo trang chu/thong bao
+          (gradient teal, eyebrow, chip tai khoan + pham vi), chi trinh bay. */}
+      <header className="his-hero relative overflow-hidden">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-teal-300/20 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 right-40 h-40 w-40 rounded-full bg-cyan-200/10 blur-3xl" />
+        <div className="relative">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-200">
+            Hệ thống · Base HOSP
+          </p>
+          <h1 className="mt-1 text-[clamp(1.5rem,6vw,2rem)] font-extrabold leading-tight tracking-tight">
+            Thư viện dùng chung
+          </h1>
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-teal-50 sm:text-[15px]">
+            Năm tab danh mục dùng chung: thuốc, nhóm thu phí lớn, vật tư, hạng mục thu phí và tần suất y lệnh. Đọc thư viện chung rồi đồng bộ mục đã chọn vào cơ sở hiện tại, đúng trang gốc.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <p className="inline-flex min-h-[44px] max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-full bg-white/10 px-3 py-1.5 text-sm text-teal-50 ring-1 ring-white/25">
+              Tài khoản hiện tại:{' '}
+              <strong className="break-all text-white">{operator.userCode ?? operator.userName ?? ''}</strong>
+            </p>
+            <p className="inline-flex min-h-[44px] items-center rounded-full bg-teal-300/15 px-3 py-1.5 text-sm font-medium text-teal-50 ring-1 ring-teal-200/30">
+              Đồng bộ vào cơ sở hiện tại
+            </p>
+          </div>
+        </div>
+      </header>
+      <p className="mt-4 rounded-2xl border border-amber-200 border-l-4 border-l-amber-500 bg-gradient-to-br from-amber-50 to-white px-4 py-3 text-sm leading-relaxed text-amber-900 shadow-sm">
         Năm tab dưới đây đọc thư viện chung và đồng bộ mục đã chọn vào cơ sở hiện tại, đúng trang gốc.
         Thêm mới/Sửa tại đây ghi thẳng vào thư viện chung dùng cho mọi cơ sở — cân nhắc trước khi lưu;
         quản trị danh mục riêng của cơ sở hiện tại dùng các trang danh mục tương ứng.
