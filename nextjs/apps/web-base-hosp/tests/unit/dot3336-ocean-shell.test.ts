@@ -110,7 +110,11 @@ describe('dot-3336 ocean menu: mục chọn + banner chip + mobile', () => {
     expect(navCode).toContain(
       'rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-[#073B5C]',
     );
-    expect(navCode).toContain('rounded-2xl bg-white px-2.5');
+    // dot-3378: banner cấu hình nền vàng nhạt chữ đậm hex tường
+    // minh (thẻ trắng + text-slate-800 bị aside ghi đè chữ sáng,
+    // tương phản ~1,12:1) — khóa AA ở dot3378-banner-contrast.
+    expect(navCode).toContain('rounded-2xl bg-[#FFFBEB] px-2.5');
+    expect(navCode).toContain('text-[#78350F]');
     expect(nav).toContain('Chi tiết');
     expect(nav).toContain('Ẩn');
     expect(nav).toContain('mục menu chưa hiển thị');

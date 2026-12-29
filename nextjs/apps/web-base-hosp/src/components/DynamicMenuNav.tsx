@@ -132,6 +132,19 @@ import { LogoutButton } from './LogoutButton';
  * tải kính trắng trung tính, lỗi/rỗng nền hổ phách rất nhạt
  * chữ đậm AA. Không đổi dữ liệu menu/route/permission/fetch/
  * active/thu gọn mobile/banner chip/Chi tiết/Ẩn.
+ *
+ * dot-3378 banner tương phản (web-checker vòng 6): banner cấu
+ * hình một phần từng là thẻ trắng chữ text-slate-800, nút Ẩn
+ * text-slate-600 — nhưng globals.css có `aside .text-slate-800`
+ * / `aside .text-slate-600` nhuộm chữ sáng của sidebar
+ * (#EAF4FA / #C2DCEC) và selector đó thắng utility, nên chữ
+ * banner trên nền trắng chỉ còn ~1,12:1 / ~1,42:1 (dưới AA).
+ * Nay banner dùng hex tường minh không bị ghi đè: nền vàng
+ * nhạt #FFFBEB + chữ hổ phách đậm #78350F (~8,75:1), nút Ẩn
+ * #92400E (~6,84:1), Chi tiết #0A4D73 (~8,72:1) — đều đạt
+ * WCAG AA cho chữ thường, giữ tín hiệu cảnh báo trang nghiêm.
+ * Không đổi nội dung tiếng Việt có dấu, chip, Chi tiết/Ẩn,
+ * sessionStorage hay nhánh alert lỗi/rỗng.
  */
 
 const MENU_PANEL_ID = 'base-hosp-menu-panel';
@@ -685,7 +698,7 @@ export function DynamicMenuNav({
         <div
           id={MENU_PARTIAL_NOTICE_ID}
           data-testid="menu-partial-notice"
-          className="mx-1 rounded-2xl bg-white px-2.5 text-[13px] leading-snug text-slate-800 shadow-lg shadow-black/20 ring-1 ring-white/50"
+          className="mx-1 rounded-2xl bg-[#FFFBEB] px-2.5 text-[13px] font-medium leading-snug text-[#78350F] shadow-lg shadow-black/20 ring-1 ring-amber-300/70"
         >
           <div className="flex flex-nowrap items-center gap-x-0.5">
             <span
@@ -721,7 +734,7 @@ export function DynamicMenuNav({
               type="button"
               aria-label="Ẩn thông báo menu chưa hiển thị trong phiên này"
               onClick={dismissNotice}
-              className="min-h-[44px] px-2 font-medium shrink-0 rounded-lg text-slate-600 underline decoration-slate-400/60 underline-offset-2 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1283C3]"
+              className="min-h-[44px] px-2 font-medium shrink-0 rounded-lg text-[#92400E] underline decoration-[#B45309]/60 underline-offset-2 hover:bg-[#FEF3C7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1283C3]"
             >
               Ẩn
             </button>
