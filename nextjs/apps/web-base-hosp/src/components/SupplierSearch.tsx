@@ -5,6 +5,13 @@ import Link from 'next/link';
 import { AppButton } from '@his-next/ui-web';
 import { identityText } from '@/lib/identity-text';
 import { clampedPagedPage, pagedCountStateLabel } from '@/lib/pagination'; // dot-2654/2694 X-36
+import {
+  CodeChip,
+  PaginationSummary,
+  StatusBadge,
+  TableEmptyState,
+  TableLoadingState,
+} from './PremiumDataTable'; // dot-3300 premium bảng/list
 
 /** 1 nhà cung cấp thuốc — đúng 4 field HOSP.API `MedicineSupplier/Query` trả. */
 export interface SupplierRow {
@@ -262,7 +269,7 @@ export function SupplierSearch() {
       >
         {/* dot-2694 X-36: nhãn đếm aria-live bền vững 3 trạng thái
             (loading/lỗi/rỗng-thật), không unmount theo section rows>0. */}
-        <p className="mb-2 text-sm text-slate-600" data-testid="supplier-search-count" aria-live="polite">
+        <p className="his-table-count mb-3" data-testid="supplier-search-count" aria-live="polite">
           {pagedCountStateLabel({
             loading: loading || !searched,
             error: error ?? '',
@@ -272,19 +279,22 @@ export function SupplierSearch() {
             totalPages: searched && !error ? totalPages : null,
           })}
         </p>
-        {loading && <p role="status" data-testid="supplier-search-loading">Đang tải dữ liệu…</p>}
+        {loading && (
+          <TableLoadingState data-testid="supplier-search-loading" label="Đang tải dữ liệu…" />
+        )}
         {!loading && error && (
           <p data-testid="supplier-search-error" role="alert" className="text-sm text-red-700">
             {error}
           </p>
         )}
         {!loading && !error && searched && (!rows || rows.length === 0) && (
-          <p data-testid="supplier-search-empty">
-            Không tìm thấy nhà cung cấp nào với từ khóa đã nhập.
-          </p>
+          <TableEmptyState
+            data-testid="supplier-search-empty"
+            title="Không tìm thấy nhà cung cấp nào với từ khóa đã nhập."
+          />
         )}
         {!loading && !error && rows && rows.length > 0 && (
-          <section aria-label="Danh sách nhà cung cấp" className="rounded-lg border border-slate-200 bg-white">
+          <section aria-label="Danh sách nhà cung cấp" className="his-table-card rounded-2xl border border-slate-200 bg-white">
             <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng kết quả tra cứu nhà cung cấp (cuộn ngang)">
               <table className="w-full min-w-[560px] text-left text-sm">
                 <caption className="sr-only">Kết quả tra cứu nhà cung cấp</caption>
@@ -307,9 +317,9 @@ export function SupplierSearch() {
                       data-testid="supplier-search-row"
                     >
                       <td className="break-words px-4 py-3 font-medium text-slate-900">{cell(row.gysmc)}</td>
-                      <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.gysCode)}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-slate-700"><CodeChip label={cell(row.gysCode)} /></td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.py)}</td>
-                      <td className="whitespace-nowrap px-4 py-3 text-slate-700">Đang hoạt động</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-slate-700"><StatusBadge label="Đang hoạt động" /></td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         <Link prefetch={false}
                           href={`/du-lieu-co-ban/nha-cung-cap-thuoc/${encodeURIComponent(identityText(row.gysCode))}`}
@@ -330,6 +340,7 @@ export function SupplierSearch() {
                 <AppButton type="button" id="supplier-search-prev" disabled={loading || page <= 1} aria-controls="supplier-search-results" onClick={() => gotoPage(page - 1)}>
                   Trang trước
                 </AppButton>
+                <PaginationSummary page={page} totalPages={totalPages} />
                 <AppButton
                   type="button"
                   id="supplier-search-next"
@@ -344,7 +355,7 @@ export function SupplierSearch() {
           </section>
         )}
         {!loading && !error && !searched && (
-          <p role="status" className="text-sm text-slate-600">Đang tải danh sách nhà cung cấp…</p>
+          <TableLoadingState data-testid="supplier-search-initial-loading" label="Đang tải danh sách nhà cung cấp…" />
         )}
       </div>
 

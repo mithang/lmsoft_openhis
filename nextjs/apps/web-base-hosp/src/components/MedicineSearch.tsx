@@ -8,6 +8,12 @@ import { AppButton } from '@his-next/ui-web';
 import { filterMedicines, jxCounts, type JxCount } from '@/lib/medicine-jx-filter';
 import { identityText } from '@/lib/identity-text';
 import { clampedPagedPage, pagedCountStateLabel } from '@/lib/pagination'; // dot-2654/2694 X-36
+import {
+  CodeChip,
+  PaginationSummary,
+  TableEmptyState,
+  TableLoadingState,
+} from './PremiumDataTable'; // dot-3300 premium bảng/list
 
 /** 1 thuốc — đúng field WebAPI.Manage `GetMedicinePage` trả (SysMedicineVVO). */
 export interface MedicineRow {
@@ -407,7 +413,7 @@ export function MedicineSearch() {
         {/* dot-2694 X-36: nhãn đếm aria-live bền vững 3 trạng thái
             (loading/lỗi/rỗng-thật), không unmount theo section rows>0;
             tiền tố mã dạng bào chế giữ nguyên. */}
-        <p className="mb-2 text-sm text-slate-600" data-testid="medicine-search-count" aria-live="polite">
+        <p className="his-table-count mb-3" data-testid="medicine-search-count" aria-live="polite">
           {selectedJx !== '' ? `Mã dạng bào chế ${selectedJx}: ` : ''}
           {pagedCountStateLabel({
             loading: loading || !searched,
@@ -418,21 +424,26 @@ export function MedicineSearch() {
             totalPages: searched && !error ? totalPages : null,
           })}
         </p>
-        {loading && <p role="status" data-testid="medicine-search-loading">Đang tải dữ liệu…</p>}
+        {loading && (
+          <TableLoadingState data-testid="medicine-search-loading" label="Đang tải dữ liệu…" />
+        )}
         {!loading && error && (
           <p data-testid="medicine-search-error" role="alert" className="text-sm text-red-700">
             {error}
           </p>
         )}
         {!loading && !error && searched && (!rows || rows.length === 0) && (
-          <p data-testid="medicine-search-empty">
-            {selectedJx !== ''
-              ? `Không có thuốc nào mang mã dạng bào chế ${selectedJx}${searchedKeyword ? ` với từ khóa “${searchedKeyword}”` : ''}.`
-              : 'Không tìm thấy thuốc nào với từ khóa đã nhập.'}
-          </p>
+          <TableEmptyState
+            data-testid="medicine-search-empty"
+            title={
+              selectedJx !== ''
+                ? `Không có thuốc nào mang mã dạng bào chế ${selectedJx}${searchedKeyword ? ` với từ khóa “${searchedKeyword}”` : ''}.`
+                : 'Không tìm thấy thuốc nào với từ khóa đã nhập.'
+            }
+          />
         )}
         {!loading && !error && rows && rows.length > 0 && (
-          <section aria-label="Danh sách thuốc" className="rounded-lg border border-slate-200 bg-white">
+          <section aria-label="Danh sách thuốc" className="his-table-card rounded-2xl border border-slate-200 bg-white">
             <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng kết quả tra cứu thuốc (cuộn ngang)">
               <table className="w-full min-w-[900px] text-left text-sm">
                 <caption className="sr-only">Kết quả tra cứu thuốc</caption>
@@ -458,13 +469,13 @@ export function MedicineSearch() {
                       className="border-b border-slate-100 last:border-0"
                       data-testid="medicine-search-row"
                     >
-                      <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.ypCode)}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-slate-700"><CodeChip label={cell(row.ypCode)} /></td>
                       <td className="break-words px-4 py-3 font-medium text-slate-900">{cell(row.ypmc)}</td>
                       <td className="break-words px-4 py-3 text-slate-700">{cell(row.ypgg)}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{dose(row)}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.zxdw)}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.lsj, 'lsj')}</td>
-                      <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.jx)}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-slate-700"><CodeChip label={cell(row.jx)} /></td>
                       <td className="break-words px-4 py-3 text-slate-700">{cell(row.ycmc)}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         <Link prefetch={false}
@@ -486,6 +497,7 @@ export function MedicineSearch() {
                 <AppButton type="button" id="medicine-search-prev" disabled={loading || page <= 1} aria-controls="medicine-search-results" onClick={() => gotoPage(page - 1)}>
                   Trang trước
                 </AppButton>
+                <PaginationSummary page={page} totalPages={totalPages} />
                 <AppButton
                   type="button"
                   id="medicine-search-next"
@@ -500,7 +512,7 @@ export function MedicineSearch() {
           </section>
         )}
         {!loading && !error && !searched && (
-          <p role="status" className="text-sm text-slate-600">Đang tải danh sách thuốc…</p>
+          <TableLoadingState data-testid="medicine-search-initial-loading" label="Đang tải danh sách thuốc…" />
         )}
       </div>
 

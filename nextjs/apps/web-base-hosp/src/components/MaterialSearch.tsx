@@ -7,6 +7,13 @@ import { mzzybzLabelClient } from './ChargeItemSearch';
 import { formatCellValue } from '@his-next/i18n';
 import { formatViDecimalCell } from '@/lib/culture'; // dot-2544
 import { clampedPagedPage, pagedCountStateLabel } from '@/lib/pagination'; // dot-2654/2694 X-36
+import {
+  CodeChip,
+  PaginationSummary,
+  StatusBadge,
+  TableEmptyState,
+  TableLoadingState,
+} from './PremiumDataTable'; // dot-3300 premium bảng/list
 
 function cell(v: unknown, key?: string): string {
   return formatViDecimalCell(v, key) ?? formatCellValue(v, key);
@@ -247,7 +254,7 @@ export function MaterialSearch() {
       >
         {/* dot-2694 X-36: nhãn đếm aria-live bền vững 3 trạng thái
             (loading/lỗi/rỗng-thật), không unmount theo section rows>0. */}
-        <p className="mb-2 text-sm text-slate-600" data-testid="material-search-count" aria-live="polite">
+        <p className="his-table-count mb-3" data-testid="material-search-count" aria-live="polite">
           {pagedCountStateLabel({
             loading: loading || !searched,
             error: error ?? '',
@@ -257,20 +264,22 @@ export function MaterialSearch() {
             totalPages: searched && !error ? totalPages : null,
           })}
         </p>
-        {loading && <p role="status" data-testid="material-search-loading">Đang tải dữ liệu…</p>}
+        {loading && (
+          <TableLoadingState data-testid="material-search-loading" label="Đang tải dữ liệu…" />
+        )}
         {!loading && error && (
           <p data-testid="material-search-error" role="alert" className="text-sm text-red-700">
             {error}
           </p>
         )}
         {!loading && !error && searched && (!rows || rows.length === 0) && (
-          <p data-testid="material-search-empty">
-            Không tìm thấy vật tư nào khớp điều kiện lọc hiện tại. Thử xóa từ khóa
-            hoặc đổi điều kiện lọc rồi tìm lại.
-          </p>
+          <TableEmptyState
+            data-testid="material-search-empty"
+            title="Không tìm thấy vật tư nào khớp điều kiện lọc hiện tại. Thử xóa từ khóa hoặc đổi điều kiện lọc rồi tìm lại."
+          />
         )}
         {!loading && !error && rows && rows.length > 0 && (
-          <section aria-label="Danh sách vật tư" className="rounded-lg border border-slate-200 bg-white">
+          <section aria-label="Danh sách vật tư" className="his-table-card rounded-2xl border border-slate-200 bg-white">
             <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng kết quả tra cứu vật tư (cuộn ngang)">
               <table className="w-full min-w-[900px] text-left text-sm">
                 <caption className="sr-only">Kết quả tra cứu vật tư</caption>
@@ -292,7 +301,7 @@ export function MaterialSearch() {
                       className="border-b border-slate-100 last:border-0"
                       data-testid="material-search-row"
                     >
-                      <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.sfxmCode)}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-slate-700"><CodeChip label={cell(row.sfxmCode)} /></td>
                       <td className="break-words px-4 py-3 font-medium text-slate-900">{cell(row.sfxmmc)}</td>
                       <td className="break-words px-4 py-3 text-slate-700">
                         {cell(row.sfdlCode)}
@@ -304,7 +313,7 @@ export function MaterialSearch() {
                         Tính chất tự trả {cell(row.zfxz)} · Tỷ lệ tự trả {cell(row.zfbl, 'zfbl')}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">
-                        {mzzybzLabelClient(row.mzzybz)}
+                        <StatusBadge label={mzzybzLabelClient(row.mzzybz)} />
                       </td>
                     </tr>
                   ))}
@@ -316,6 +325,7 @@ export function MaterialSearch() {
                 <AppButton type="button" id="material-search-prev" disabled={loading || page <= 1} aria-controls="material-search-results" onClick={() => gotoPage(page - 1)}>
                   Trang trước
                 </AppButton>
+                <PaginationSummary page={page} totalPages={totalPages} />
                 <AppButton
                   type="button"
                   id="material-search-next"
@@ -330,7 +340,7 @@ export function MaterialSearch() {
           </section>
         )}
         {!loading && !error && !searched && (
-          <p role="status" className="text-sm text-slate-600">Đang tải danh sách vật tư…</p>
+          <TableLoadingState data-testid="material-search-initial-loading" label="Đang tải danh sách vật tư…" />
         )}
       </div>
 
