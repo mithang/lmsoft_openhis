@@ -77,9 +77,11 @@ export function normalizeVisitNum(raw: unknown): VisitNumData {
  * phải top org — nhánh admin backend tự dùng TopOrganizeId cấu hình.
  * Session chỉ có topOrganizeId thì dùng nó; thiếu cả hai mới rơi về org
  * demo như baseContextFromSession (dot-147) để envelope không trống.
+ * dot-3353: trắng coi như thiếu + trim ('' không nullish từng che
+ * topOrganizeId thật và gửi OrganizeId trắng lên Home_GetVisitNum).
  */
 export function resolveVisitNumOrganizeId(operator: OperatorModel): string {
-  return operator.organizeId ?? operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
+  return operator.organizeId?.trim() || operator.topOrganizeId?.trim() || DEMO_ORGANIZE_ID;
 }
 
 export async function fetchVisitNum(operator: OperatorModel): Promise<VisitNumData> {

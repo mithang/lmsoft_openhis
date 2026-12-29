@@ -202,7 +202,9 @@ export function buildSysUserPageBody(
  * Session login chỉ lưu topOrganizeId; dot-55 đã verify topOrganizeId của
  * user demo = org demo 6d5752a7-234a-403e-aa1c-df8b45d3469f. */
 export function resolveUserOrganizeId(operator: OperatorModel): string {
-  return operator.topOrganizeId ?? operator.organizeId ?? '';
+  // dot-3353: trắng coi như thiếu + trim — topOrganizeId ''/' ' từng
+  // che organizeId thật và gửi OrganizeId trắng lên GetSysUserPage.
+  return operator.topOrganizeId?.trim() || operator.organizeId?.trim() || '';
 }
 
 /**

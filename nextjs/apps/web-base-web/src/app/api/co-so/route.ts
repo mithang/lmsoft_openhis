@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { catalogError, catalogOk, catalogUnauthorized, getCatalogOperator } from '@/lib/catalog';
-import { DEMO_ORGANIZE_ID, getOrgList } from '@/lib/manage-api';
+import { getOrgList, resolveManageOrganizeId } from '@/lib/manage-api';
 import { normalizeOrg } from '@/lib/orgs';
 
 /**
@@ -16,7 +16,10 @@ export async function GET(req: NextRequest) {
   const operator = getCatalogOperator(req);
   if (!operator) return catalogUnauthorized();
   try {
-    const organizeId = operator.topOrganizeId?.trim() ? operator.topOrganizeId : DEMO_ORGANIZE_ID;
+    // dot-3353: dùng chung resolveManageOrganizeId như mọi route
+    // Manage (dot-3348) — trước đây trim-check nhưng gửi nguyên văn
+    // topOrganizeId có khoảng trắng bao lên SysOrg/GetOrgList.
+    const organizeId = resolveManageOrganizeId(operator);
     const rows = await getOrgList(organizeId);
     return catalogOk(rows.map(normalizeOrg), 'SysOrg/GetOrgList');
   } catch (e) {

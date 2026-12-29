@@ -14,8 +14,11 @@ import { buildCodeNameMap, type CodeNameMap } from './code-lookups';
  * thô như trước, không vỡ trang vì lookup phụ.
  */
 
-function sessionOrganizeId(operator: OperatorModel): string {
-  return operator.topOrganizeId ?? operator.organizeId ?? DEMO_ORGANIZE_ID;
+// dot-3353: trắng coi như thiếu + trim — '' từng che organizeId thật
+// và gửi OrganizeId trắng lên lookup (map rỗng lặng, giữ mã thô giả
+// như không có tên). Export để test khóa trực tiếp.
+export function sessionOrganizeId(operator: OperatorModel): string {
+  return operator.topOrganizeId?.trim() || operator.organizeId?.trim() || DEMO_ORGANIZE_ID;
 }
 
 /** Sys_Items Code→Name: node {id=Id, text=Name, value=Code}. */
