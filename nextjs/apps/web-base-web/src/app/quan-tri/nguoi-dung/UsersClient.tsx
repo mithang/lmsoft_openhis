@@ -300,12 +300,20 @@ export function UsersClient() {
           ocean, đích chạm >=44px, focus ring; logic giữ nguyên. */}
       <form
         className="flex flex-wrap items-end gap-3 rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 shadow-[var(--his-shadow-sm)]"
+        aria-label="Bộ lọc danh sách người dùng"
         onSubmit={(e) => {
           e.preventDefault();
           setAppliedKeyword(keyword);
           setPage(1);
         }}
       >
+        <div className="w-full min-w-0">
+          <h2 className="flex items-center gap-2.5 text-base font-bold tracking-tight text-[var(--his-ocean-deep)]">
+            <span aria-hidden="true" className="h-5 w-1 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />
+            Bộ lọc danh sách
+          </h2>
+          <p className="mt-1 text-sm leading-6 text-[var(--his-ocean-text-muted)]">Nhập từ khóa hoặc chọn khoa rồi bấm Tìm kiếm; đổi sắp xếp và số dòng áp dụng ngay cho trang hiện tại.</p>
+        </div>
         <label className="flex min-w-0 flex-1 basis-56 flex-col gap-1.5 text-sm font-semibold text-[var(--his-ocean-deep)]">
           Tìm kiếm theo tên nhân viên / mã tài khoản
           <input
@@ -387,17 +395,20 @@ export function UsersClient() {
       </form>
 
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Tổng quan người dùng">
-        <li className="rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 shadow-[var(--his-shadow-sm)]">
+        <li className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Tổng người dùng</p>
           <p className="mt-1 text-3xl font-extrabold tracking-tight text-[var(--his-ocean-deep)]">{total}</p>
           <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">Theo điều kiện lọc hiện tại</p>
         </li>
-        <li className="rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 shadow-[var(--his-shadow-sm)]">
+        <li className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Đang hiển thị</p>
           <p className="mt-1 text-3xl font-extrabold tracking-tight text-[var(--his-ocean-deep)]">{rows.length}</p>
           <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">Trang {page} / {totalPages}</p>
         </li>
-        <li className="rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 shadow-[var(--his-shadow-sm)]">
+        <li className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Đã khóa trên trang này</p>
           <p className="mt-1 text-3xl font-extrabold tracking-tight text-[var(--his-ocean-deep)]">{lockedOnPage}</p>
           <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">Chỉ tính các dòng đang hiển thị</p>
@@ -427,7 +438,19 @@ export function UsersClient() {
                 </Link>
               ),
             },
-            { key: 'name', header: 'Tên nhân viên', render: (r: UserRow) => text(r.name) },
+            {
+              key: 'name',
+              header: 'Tên nhân viên',
+              // dot-3370: vòng tròn chữ cái đầu suy từ tên thật, chỉ trình bày.
+              render: (r: UserRow) => (
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--his-ocean-tint-strong)] text-sm font-extrabold text-[var(--his-ocean-deep)]">
+                    {(r.name ?? '').trim().charAt(0).toUpperCase() || '?'}
+                  </span>
+                  <span className="min-w-0 font-semibold text-[var(--his-ocean-deep)]">{text(r.name)}</span>
+                </span>
+              ),
+            },
             {
               key: 'dept',
               header: 'Khoa',
