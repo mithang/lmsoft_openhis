@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import {
   isKnownItemsType,
@@ -38,6 +38,13 @@ import { identityText, isNonFiniteText } from '@/lib/identity-text';
 
 export { identityText };
 import { createLatestRequest } from '@/lib/latest-request';
+import {
+  crudEmptyState,
+  crudFieldDomId,
+  crudFieldErrorId,
+  hasActiveCrudFilter,
+  isCrudFormDirty,
+} from '@/lib/crud-form-state';
 import { blurDecimalValue, decimalOnlyValue, digitsOnlyValue } from '@/lib/input-format';
 import {
   derivedColumnValue,
@@ -498,12 +505,16 @@ export function normalizeRows(data: unknown): { rows: Row[]; total: number } | n
   return null;
 }
 
+// dot-3351: premium ocean — dùng token --his-ocean-* (globals) thay
+// teal/slate rời rạc; đích chạm >=40px, focus ring rõ, disabled có
+// con trỏ cấm để trạng thái khóa đọc được ngay.
 const inputCls =
-  'min-h-[40px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900';
+  'min-h-[40px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-white px-3 py-2 text-sm text-[var(--his-ocean-text)] shadow-[0_1px_2px_rgb(7_59_92/0.06)] outline-none transition focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.3)] disabled:cursor-not-allowed disabled:bg-[var(--his-ocean-bg)]';
+const inputErrorCls = ' border-red-500 focus:border-red-500 focus:ring-[rgb(220_38_38/0.25)]';
 const btnCls =
-  'inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
+  'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[var(--his-radius-sm)] bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-medium text-white shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[rgb(18_131_195/0.45)] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none';
 const btnGhostCls =
-  'inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50';
+  'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-white px-3 py-1.5 text-sm font-medium text-[var(--his-ocean-header)] transition hover:bg-[var(--his-ocean-tint)] focus:outline-none focus:ring-2 focus:ring-[rgb(18_131_195/0.35)] disabled:cursor-not-allowed disabled:opacity-50';
 
 export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [rows, setRows] = useState<Row[]>([]);
@@ -531,6 +542,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [checkSaving, setCheckSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  // dot-3351: lỗi validation gắn theo trường (aria-invalid +
+  // aria-describedby + focus trường lỗi) thay vì chỉ banner chung;
+  // loadFailed tách lỗi tải danh sách để hiện nút tải lại thật và
+  // trạng thái rỗng đúng loại.
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [loadFailed, setLoadFailed] = useState(false);
+  const formIdPrefix = useId().replace(/[^A-Za-z0-9_-]+/g, '');
   const [keyword, setKeyword] = useState('');
   const [search, setSearch] = useState<Record<string, string>>(() => searchDefaults(config.searchFields));
   const [form, setForm] = useState<Record<string, string> | null>(null);
@@ -561,6 +579,27 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   // xóa xong form cũ còn Lưu ghi lại bản ghi đã xóa). Mọi
   // đường ghi + mở form đều chờ ghi đang chạy xong.
   const writeBusy = saving || actionBusy || checkSaving;
+  // dot-3351: báo lỗi validation tại đúng trường + đưa focus về
+  // trường đó (banner chung vẫn giữ cho người dùng đọc tổng thể).
+  function failField(fieldName: string, message: string) {
+    setFieldErrors({ [fieldName]: message });
+    setError(message);
+    if (typeof document !== 'undefined') {
+      requestAnimationFrame(() => {
+        document.getElementById(crudFieldDomId(formIdPrefix, fieldName))?.focus();
+      });
+    }
+  }
+  // dot-3351: sửa một trường thì xóa lỗi của chính trường đó ngay.
+  function updateForm(next: Record<string, string>, fieldName: string) {
+    setForm(next);
+    setFieldErrors((prev) => {
+      if (!prev[fieldName]) return prev;
+      const rest = { ...prev };
+      delete rest[fieldName];
+      return rest;
+    });
+  }
   // dot-1945 (fix-forward verify dot-1938 #3): params của
   // lần load list mới nhất — completion của submit/panel/
   // action/delete tải lại đúng view hiện tại thay vì params
@@ -583,6 +622,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       lastLoadRef.current = { p, kw, s };
       setLoading(true);
       setError('');
+      setLoadFailed(false);
       try {
         const params: Record<string, string> = { ...(config.fixedParams ?? {}) };
         if (!config.hideKeyword && kw.trim()) params.keyword = kw.trim();
@@ -600,6 +640,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       } catch (e) {
         if (!loadReq.current.isLatest(token)) return;
         setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
+        setLoadFailed(true);
         setRows([]);
         setTotal(0);
       } finally {
@@ -725,6 +766,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     setCheckPanel(null);
     setForm(null);
     setEditingId('');
+    setFieldErrors({});
     setError('');
     setNotice('');
     // Gốc: bấm node cây xóa keyword rồi tìm lại theo loại đó.
@@ -781,6 +823,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     setEditingId('');
     setForm(init);
     setInitialForm(init);
+    setFieldErrors({});
     setNotice('');
     setError('');
   }
@@ -805,6 +848,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     setForm(null);
     setInitialForm({});
     setEditingId(id);
+    setFieldErrors({});
     setNotice('');
     setError('');
     let src: Row = row;
@@ -854,6 +898,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     if (actionBusyRef.current || checkSavingRef.current) return;
     setNotice('');
     setError('');
+    setFieldErrors({});
     // dot-1745: field positiveInteger (zycls/mzcls/bzs SysMedicine)
     // kiểm regex /^[1-9]\d*$/ trước mọi validate khác như
     // submitForm gốc kiểm trước formValid; sai thì xóa giá trị ô
@@ -864,7 +909,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       if (f.createOnly && editingId) continue;
       if (!isPositiveInteger((form[f.name] ?? '').trim())) {
         setForm({ ...form, [f.name]: '' });
-        setError(f.positiveInteger);
+        failField(f.name, f.positiveInteger);
         return;
       }
     }
@@ -875,11 +920,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     if (config.itemsTypeFilter) {
       const itemId = (form.ItemId ?? '').trim();
       if (!itemId) {
-        setError('Vui lòng chọn loại từ điển');
+        failField('ItemId', 'Vui lòng chọn loại từ điển');
         return;
       }
       if (!isKnownItemsType(treeOptions, itemId) && itemId !== (initialForm.ItemId ?? '').trim()) {
-        setError('Vui lòng chọn loại từ điển trong danh sách');
+        failField('ItemId', 'Vui lòng chọn loại từ điển trong danh sách');
         return;
       }
     }
@@ -892,22 +937,22 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       const v = (form[f.name] ?? '').trim();
       const initial = (initialForm[f.name] ?? '').trim();
       if (f.required && !v) {
-        setError(`Vui lòng chọn ${f.label}`);
+        failField(f.name, `Vui lòng chọn ${f.label}`);
         return;
       }
       if (v && editingId && v === editingId) {
-        setError(`${f.label} không thể chọn chính bản ghi hoặc cấp dưới làm cấp cha`);
+        failField(f.name, `${f.label} không thể chọn chính bản ghi hoặc cấp dưới làm cấp cha`);
         return;
       }
       if (v && v !== initial && !isKnownParent(parentOptions, v)) {
-        setError(`Vui lòng chọn ${f.label} trong danh sách`);
+        failField(f.name, `Vui lòng chọn ${f.label} trong danh sách`);
         return;
       }
       if (
         v && v !== initial && editingId && isKnownParent(parentOptions, v) &&
         !excludeSelfAndDescendants(parentOptions, editingId).some((o) => o.value === v)
       ) {
-        setError(`${f.label} không thể chọn chính bản ghi hoặc cấp dưới làm cấp cha`);
+        failField(f.name, `${f.label} không thể chọn chính bản ghi hoặc cấp dưới làm cấp cha`);
         return;
       }
     }
@@ -916,7 +961,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     // cho qua để không khóa bản ghi cũ (mirror dot-1485).
     for (const f of codeFields) {
       if (isUnknownChangedCode(codeOptions[f.name] ?? [], initialForm[f.name], form[f.name])) {
-        setError(`Vui lòng chọn ${f.label} trong danh sách`);
+        failField(f.name, `Vui lòng chọn ${f.label} trong danh sách`);
         return;
       }
     }
@@ -938,11 +983,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       if (f.required && v.trim() === '') {
         // dot-1525: field select/selector (jx/dlCode/…) báo "chọn" như
         // gốc required; mã cũ ngoài danh sách vẫn có giá trị nên qua.
-        setError(f.type === 'select' ? `Vui lòng chọn ${f.label}` : `Vui lòng nhập ${f.label}`);
+        failField(f.name, f.type === 'select' ? `Vui lòng chọn ${f.label}` : `Vui lòng nhập ${f.label}`);
         return;
       }
       if (f.type === 'number' && v !== '' && (!Number.isFinite(Number(v)) || (!f.allowNegative && Number(v) < 0))) {
-        setError(f.allowNegative ? `Trường ${f.label} phải là số` : `Trường ${f.label} phải là số không âm`);
+        failField(f.name, f.allowNegative ? `Trường ${f.label} phải là số` : `Trường ${f.label} phải là số không âm`);
         return;
       }
       // dot-1886: field step '1' là số nguyên theo entity gốc
@@ -953,7 +998,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       // bind int? gốc. Chặn thập phân tại client, rỗng giữ nguyên
       // (xóa tùy chọn dot-1644), positiveInteger đã chặt hơn.
       if (f.type === 'number' && v !== '' && f.step === '1' && !Number.isInteger(Number(v))) {
-        setError(`Trường ${f.label} phải là số nguyên`);
+        failField(f.name, `Trường ${f.label} phải là số nguyên`);
         return;
       }
       // dot-1896: cùng nhóm int? gốc (px mọi danh mục gồm
@@ -967,7 +1012,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       // entity gốc là decimal (SysMedicineEntity) + regex gốc
       // chỉ đòi nguyên dương, không có trần Int32.
       if (f.type === 'number' && v !== '' && f.step === '1' && !f.positiveInteger && Number(v) > 2147483647) {
-        setError(`Trường ${f.label} vượt giới hạn số nguyên (tối đa 2147483647)`);
+        failField(f.name, `Trường ${f.label} vượt giới hạn số nguyên (tối đa 2147483647)`);
         return;
       }
       // dot-1906: 15 field number còn lại là decimal/decimal?
@@ -986,7 +1031,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       // 7.922816251426434e+28 > decimal.MaxValue thật);
       // rỗng giữ nguyên đường xóa tùy chọn dot-1644.
       if (f.type === 'number' && v !== '' && (f.step !== '1' || f.positiveInteger) && Math.abs(Number(v)) >= DECIMAL_MAX_NUMBER) {
-        setError(`Trường ${f.label} vượt giới hạn số thập phân (tối đa 79228162514264337593543950335)`);
+        failField(f.name, `Trường ${f.label} vượt giới hạn số thập phân (tối đa 79228162514264337593543950335)`);
         return;
       }
       // dot-1914: cùng 15 field decimal gốc còn mất chính xác
@@ -1001,13 +1046,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       // lib/decimal-precision); 1.5000/1e3/-2300/giá trị cũ
       // nạp sửa qua nguyên, rỗng giữ xóa tùy chọn dot-1644.
       if (f.type === 'number' && v !== '' && (f.step !== '1' || f.positiveInteger) && isDecimalPrecisionLost(v)) {
-        setError(`Trường ${f.label} có quá nhiều chữ số thập phân, hệ thống không giữ đúng giá trị đã nhập`);
+        failField(f.name, `Trường ${f.label} có quá nhiều chữ số thập phân, hệ thống không giữ đúng giá trị đã nhập`);
         return;
       }
       // dot-455: email rỗng vẫn được (gốc không bắt buộc); email cũ chưa
       // sửa giữ nguyên payload như trước, chỉ chặn giá trị mới sai định dạng.
       if (f.type === 'email' && v !== '' && v !== (initialForm[f.name] ?? '').trim() && !EMAIL_RE.test(v)) {
-        setError(`Trường ${f.label} chưa đúng định dạng email`);
+        failField(f.name, `Trường ${f.label} chưa đúng định dạng email`);
         return;
       }
       if (v !== '') {
@@ -1300,6 +1345,25 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const hasRowButtons = Boolean(config.submitAction || config.deleteAction || config.rowActions?.length);
   // dot-1485: lựa chọn cấp cha khi sửa loại chính mình + cấp dưới.
   const parentSelectOptions = excludeSelfAndDescendants(parentOptions, editingId);
+  // dot-3351: trạng thái lọc/rỗng/dirty suy từ dữ liệu thật hiện tại.
+  const hasFilter = hasActiveCrudFilter(keyword, search, searchDefaults(config.searchFields), ['itemId']);
+  const emptyState = crudEmptyState({
+    needsType: Boolean(config.itemsTypeFilter && !selectedTypeId),
+    loadFailed,
+    hasFilter,
+  });
+  const formDirty = isCrudFormDirty(form, initialForm);
+  // dot-3351: xóa điều kiện lọc thật (giữ loại từ điển đang chọn),
+  // tải lại trang 1 với mặc định của config.
+  function clearFilter() {
+    if (!requireType()) return;
+    const defaults = searchDefaults(config.searchFields);
+    const nextSearch = config.itemsTypeFilter ? { ...defaults, itemId: selectedTypeId } : defaults;
+    setKeyword('');
+    setSearch(nextSearch);
+    setPage(1);
+    void load(1, '', nextSearch);
+  }
 
   return (
     <section aria-label={config.title} className="mt-4 min-w-0 max-w-full">
@@ -1311,12 +1375,25 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         </p>
       ) : null}
       {error ? (
-        <p role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-          {error}
-        </p>
+        <div role="alert" className="mt-3 flex flex-wrap items-center gap-2 rounded-[var(--his-radius-md)] border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          <span className="min-w-0 flex-1 basis-64">{error}</span>
+          {loadFailed ? (
+            <button
+              type="button"
+              className={btnGhostCls}
+              disabled={loading}
+              onClick={() => {
+                if (lastLoadRef.current) void reloadLatest();
+                else if (requireType()) void load(1, keyword, search);
+              }}
+            >
+              {loading ? 'Đang tải lại…' : 'Tải lại danh sách'}
+            </button>
+          ) : null}
+        </div>
       ) : null}
       {notice ? (
-        <p role="status" className="mt-3 rounded-md border border-teal-200 bg-teal-50 px-3 py-2 text-sm text-teal-900">
+        <p role="status" className="mt-3 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm text-[var(--his-ocean-header)]">
           {notice}
         </p>
       ) : null}
@@ -1438,14 +1515,21 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         <button
           type="button"
           className={btnCls}
+          disabled={loading}
+          aria-busy={loading || undefined}
           onClick={() => {
             if (!requireType()) return;
             setPage(1);
             void load(1, keyword, search);
           }}
         >
-          Tìm kiếm
+          {loading ? 'Đang tìm…' : 'Tìm kiếm'}
         </button>
+        {hasFilter ? (
+          <button type="button" className={btnGhostCls} disabled={loading} onClick={clearFilter}>
+            Xóa điều kiện lọc
+          </button>
+        ) : null}
         {config.submitAction ? (
           <button type="button" className={btnGhostCls} disabled={writeBusy} onClick={openAdd}>
             Thêm mới
@@ -1458,10 +1542,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         ))}
       </div>
 
-      <div className="mt-3 max-w-full overflow-x-auto rounded-md border border-slate-200">
+      <div aria-busy={loading || undefined} className="mt-3 max-w-full overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white shadow-[0_4px_14px_rgb(7_59_92/0.08)]">
         <table className="min-w-[560px] w-full text-left text-sm">
           <caption className="sr-only">{config.title}</caption>
-          <thead className="bg-slate-50 text-slate-700">
+          <thead className="bg-[image:var(--his-gradient-thead)] text-white">
             <tr>
               {columns.map((c) => (
                 <th key={c.key} className="whitespace-nowrap px-3 py-2 font-semibold">{c.label}</th>
@@ -1471,9 +1555,32 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           </thead>
           <tbody>
             {loading ? (
-              <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + 1}>Đang tải dữ liệu thật…</td></tr>
+              <tr><td className="px-3 py-6 text-center text-sm text-[var(--his-ocean-text-muted)]" colSpan={columns.length + 1} role="status">Đang tải dữ liệu thật…</td></tr>
             ) : rows.length === 0 ? (
-              <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + 1}>{config.itemsTypeFilter && !selectedTypeId ? 'Vui lòng chọn loại từ điển để xem các mục của loại đó.' : 'Chưa có dữ liệu.'}</td></tr>
+              <tr>
+                <td className="px-3 py-6 text-center text-sm text-[var(--his-ocean-text-muted)]" colSpan={columns.length + 1}>
+                  {emptyState === 'needs-type'
+                    ? 'Vui lòng chọn loại từ điển để xem các mục của loại đó.'
+                    : emptyState === 'load-error'
+                      ? 'Không tải được danh sách. Vui lòng bấm “Tải lại danh sách” ở thông báo lỗi phía trên.'
+                      : emptyState === 'filtered'
+                        ? 'Không tìm thấy bản ghi phù hợp với điều kiện lọc hiện tại.'
+                        : 'Chưa có dữ liệu.'}
+                  {emptyState === 'filtered' ? (
+                    <span className="mt-3 flex justify-center">
+                      <button type="button" className={btnGhostCls} onClick={clearFilter}>
+                        Xóa điều kiện lọc
+                      </button>
+                    </span>
+                  ) : emptyState === 'empty' && config.submitAction ? (
+                    <span className="mt-3 flex justify-center">
+                      <button type="button" className={btnCls} disabled={writeBusy} onClick={openAdd}>
+                        Thêm mới
+                      </button>
+                    </span>
+                  ) : null}
+                </td>
+              </tr>
             ) : (
               rows.map((row, i) => (
                 <tr key={rowIdentity(row[idField]) || i} className="border-t border-slate-100">
@@ -1654,30 +1761,49 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       ) : null}
 
       {form && config.submitAction ? (
-        <div className="mt-4 rounded-md border border-slate-200 p-4">
-          <h3 className="text-base font-semibold text-slate-900">
-            {editingId ? 'Sửa bản ghi' : 'Thêm mới'}
-          </h3>
+        <div className="mt-4 rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] bg-white p-4 shadow-[0_14px_34px_rgb(7_59_92/0.12)]">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h3 className="text-base font-semibold text-[var(--his-ocean-deep)]">
+              {editingId ? 'Sửa bản ghi' : 'Thêm mới'}
+            </h3>
+            {formDirty ? (
+              <span role="status" className="rounded-full bg-[var(--his-ocean-tint)] px-2 py-0.5 text-xs font-medium text-[var(--his-ocean-header)]">
+                Có thay đổi chưa lưu
+              </span>
+            ) : null}
+          </div>
+          <p className="mt-1 text-xs text-[var(--his-ocean-text-muted)]">
+            Trường có dấu <span aria-hidden="true" className="font-semibold text-red-600">*</span> là bắt buộc.
+          </p>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {formFields(config.fields).filter((f) => isFieldVisible(f, form)).map((f) => (
-              <label key={f.name} className="min-w-0 text-sm text-slate-700">
+              <label key={f.name} htmlFor={crudFieldDomId(formIdPrefix, f.name)} className="min-w-0 text-sm font-medium text-[var(--his-ocean-text)]">
                 {f.label}
-                {f.required ? ' *' : ''}
+                {f.required ? <span aria-hidden="true" className="text-red-600"> *</span> : null}
                 {f.createOnly && editingId ? (
-                  <input className={inputCls} type="password" value="******" disabled aria-label={`${f.label} (không đổi khi sửa)`} />
+                  <input id={crudFieldDomId(formIdPrefix, f.name)} className={inputCls} type="password" value="******" disabled aria-label={`${f.label} (không đổi khi sửa)`} />
                 ) : f.type === 'textarea' ? (
-                  <textarea rows={3} className={inputCls} value={form[f.name] ?? ''} placeholder={f.placeholder ?? f.label}
-                    onChange={(e) => setForm(applyConditionalClear(config.fields, applyAutoInitials(config.fields, form, f.name, e.target.value)))} />
+                  <textarea id={crudFieldDomId(formIdPrefix, f.name)} rows={3} className={inputCls + (fieldErrors[f.name] ? inputErrorCls : '')} value={form[f.name] ?? ''} placeholder={f.placeholder ?? f.label}
+                    aria-required={f.required || undefined}
+                    aria-invalid={fieldErrors[f.name] ? true : undefined}
+                    aria-describedby={fieldErrors[f.name] ? crudFieldErrorId(formIdPrefix, f.name) : undefined}
+                    onChange={(e) => updateForm(applyConditionalClear(config.fields, applyAutoInitials(config.fields, form, f.name, e.target.value)), f.name)} />
                 ) : f.name === 'zt' || f.type === 'checkbox' ? (
-                  <input type="checkbox" checked={(form[f.name] ?? f.defaultValue ?? (f.name === 'zt' ? '1' : '0')) === '1' || form[f.name] === 'true'}
-                    onChange={(e) => setForm(applyConditionalClear(config.fields, { ...form, [f.name]: e.target.checked ? '1' : '0' }))} className="h-5 w-5" />
+                  <input id={crudFieldDomId(formIdPrefix, f.name)} type="checkbox" checked={(form[f.name] ?? f.defaultValue ?? (f.name === 'zt' ? '1' : '0')) === '1' || form[f.name] === 'true'}
+                    aria-required={f.required || undefined}
+                    aria-invalid={fieldErrors[f.name] ? true : undefined}
+                    aria-describedby={fieldErrors[f.name] ? crudFieldErrorId(formIdPrefix, f.name) : undefined}
+                    onChange={(e) => updateForm(applyConditionalClear(config.fields, { ...form, [f.name]: e.target.checked ? '1' : '0' }), f.name)} className="mt-1 block h-5 w-5 accent-[var(--his-ocean-primary)]" />
                 ) : f.type === 'select' ? (
                   <select
-                    className={inputCls}
+                    id={crudFieldDomId(formIdPrefix, f.name)}
+                    className={inputCls + (fieldErrors[f.name] ? inputErrorCls : '')}
                     aria-required={f.required || undefined}
+                    aria-invalid={fieldErrors[f.name] ? true : undefined}
+                    aria-describedby={fieldErrors[f.name] ? crudFieldErrorId(formIdPrefix, f.name) : undefined}
                     value={form[f.name] ?? (f.name === 'zt' ? '1' : '')}
                     disabled={(Boolean(f.parentTree) && parentState !== 'ready') || (Boolean(f.codeSelector) && codeStates[f.name] !== 'ready')}
-                    onChange={(e) => setForm(applyConditionalClear(config.fields, applyAutoInitials(config.fields, form, f.name, e.target.value)))}
+                    onChange={(e) => updateForm(applyConditionalClear(config.fields, applyAutoInitials(config.fields, form, f.name, e.target.value)), f.name)}
                   >
                     {(f.parentTree
                       ? [
@@ -1744,23 +1870,32 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   </select>
                 ) : (
                   <input
-                    className={inputCls}
+                    id={crudFieldDomId(formIdPrefix, f.name)}
+                    className={inputCls + (fieldErrors[f.name] ? inputErrorCls : '')}
+                    aria-required={f.required || undefined}
+                    aria-invalid={fieldErrors[f.name] ? true : undefined}
+                    aria-describedby={fieldErrors[f.name] ? crudFieldErrorId(formIdPrefix, f.name) : undefined}
                     type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : f.type === 'password' ? 'password' : f.type === 'email' ? 'email' : 'text'}
                     autoComplete={f.type === 'password' ? 'new-password' : f.type === 'email' ? 'email' : undefined}
                     min={f.type === 'number' ? (f.positiveInteger ? 1 : f.allowNegative ? -DECIMAL_MAX_NUMBER : 0) : undefined}
                     max={f.type === 'number' ? (f.step === '1' && !f.positiveInteger ? 2147483647 : DECIMAL_MAX_NUMBER) : undefined}
                     step={f.type === 'number' ? (f.step ?? 'any') : undefined}
                     value={form[f.name] ?? ''}
-                    onChange={(e) => setForm(applyConditionalClear(config.fields, applyAutoInitials(config.fields, form, f.name, f.digitsOnly ? digitsOnlyValue(e.target.value) : f.decimalOnly ? decimalOnlyValue(e.target.value) : e.target.value)))}
+                    onChange={(e) => updateForm(applyConditionalClear(config.fields, applyAutoInitials(config.fields, form, f.name, f.digitsOnly ? digitsOnlyValue(e.target.value) : f.decimalOnly ? decimalOnlyValue(e.target.value) : e.target.value)), f.name)}
                     onBlur={f.blurDecimals !== undefined ? () => setForm({ ...form, [f.name]: blurDecimalValue(form[f.name] ?? '', f.blurDecimals as number) }) : undefined}
                     placeholder={f.placeholder ?? f.label}
                   />
                 )}
+                {fieldErrors[f.name] ? (
+                  <span id={crudFieldErrorId(formIdPrefix, f.name)} className="mt-1 block text-xs font-medium text-red-700">
+                    {fieldErrors[f.name]}
+                  </span>
+                ) : null}
               </label>
             ))}
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" className={btnCls} disabled={saving || editLoading || actionBusy || checkSaving} onClick={() => void submitForm()}>
+            <button type="button" className={btnCls} aria-busy={saving || undefined} disabled={saving || editLoading || actionBusy || checkSaving} onClick={() => void submitForm()}>
               {saving ? 'Đang lưu…' : editLoading ? 'Đang tải…' : 'Lưu'}
             </button>
             <button
@@ -1768,9 +1903,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               className={btnGhostCls}
               disabled={saving}
               onClick={() => {
+                // dot-3351: hủy form đã sửa phải xác nhận, không mất
+                // thay đổi lặng lẽ; form chưa sửa hủy ngay như cũ.
+                if (formDirty && !window.confirm('Biểu mẫu có thay đổi chưa lưu. Hủy bỏ các thay đổi này?')) return;
                 editReq.current.invalidate();
                 editLoadingRef.current = false;
                 setEditLoading(false);
+                setFieldErrors({});
                 setForm(null);
                 setEditingId('');
               }}
