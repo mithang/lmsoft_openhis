@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { DynamicMenuNav } from './DynamicMenuNav';
 import { LogoutButton } from './LogoutButton';
+import { MobileBottomNav } from './MobileBottomNav'; // dot-3302 premium mobile
 
 /**
  * Shell portal Base HOSP — pattern admin console / quản trị bệnh viện của SaaS
@@ -310,10 +311,13 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
             </div>
           </div>
         </header>
-        <main id="base-hosp-main-content" tabIndex={-1} aria-label="Nội dung chính Base HOSP" className="mx-auto w-full max-w-[1440px] min-w-0 flex-1 px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 lg:px-8">
+        <main id="base-hosp-main-content" tabIndex={-1} aria-label="Nội dung chính Base HOSP" className="mx-auto w-full max-w-[1440px] min-w-0 flex-1 px-4 py-6 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 lg:px-8">
           {children}
         </main>
       </div>
+      {/* dot-3302: thanh điều hướng đáy điện thoại (lg:hidden trong
+          component); đệm đáy main ở trên chừa chỗ không che nội dung. */}
+      <MobileBottomNav />
     </div>
   );
 }

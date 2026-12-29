@@ -200,10 +200,10 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
       tabIndex={-1}
       aria-busy={busy}
       aria-label="Gửi thông báo"
-      className="mt-6 rounded-md border border-slate-200 bg-white p-4"
+      className="his-surface mt-8"
     >
-      <h2 className="text-lg font-semibold text-slate-900">Gửi thông báo</h2>
-      <p className="mt-1 text-sm text-slate-600">
+      <h2 className="text-xl font-extrabold tracking-tight text-slate-900">Gửi thông báo</h2>
+      <p className="mt-2 text-[15px] leading-relaxed text-slate-700">
         Gửi thật qua API gốc (mã truy cập dịch vụ).
         Thông báo đẩy tới phiên đang kết nối của người nhận, không lưu hộp tin.
       </p>
@@ -225,7 +225,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
             }}
             placeholder="Mã người dùng nhận"
             aria-describedby={`notice-recipients-hint${fieldError?.id === 'notice-recipients' ? ' notice-recipients-error' : ''}`}
-            className="mt-1 min-h-[44px] w-full rounded border border-slate-300 px-2 py-1.5"
+            className="mt-1.5 min-h-[48px] w-full rounded-xl border border-slate-300 px-3 py-2 text-base shadow-sm focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-600"
           />
           {/* dot-2596: hint ghi rõ dedupe (disclosure r96) + input 44px touch target. */}
           <span id="notice-recipients-hint" className="mt-1 block text-xs text-slate-500">
@@ -254,7 +254,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
             }}
             placeholder="Nội dung thông báo"
             aria-describedby={`notice-message-count${fieldError?.id === 'notice-message' ? ' notice-message-error' : ''}`}
-            className="mt-1 min-h-[44px] w-full rounded border border-slate-300 px-2 py-1.5"
+            className="mt-1.5 min-h-[48px] w-full rounded-xl border border-slate-300 px-3 py-2 text-base shadow-sm focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-600"
           />
           <span id="notice-message-count" aria-live="polite" className="mt-1 block text-xs text-slate-500">
             {message.length}/8000 ký tự
@@ -272,7 +272,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
         aria-controls="notice-send-panel"
         disabled={busy}
         onClick={submit}
-        className="mt-3 min-h-[44px] rounded bg-teal-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+        className="mt-4 inline-flex min-h-[48px] w-full touch-manipulation items-center justify-center rounded-xl bg-teal-700 px-5 py-2 text-[15px] font-semibold text-white shadow-sm hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 disabled:opacity-50 sm:w-auto"
       >
         {busy ? 'Đang gửi…' : 'Gửi tin nhắn'}
       </button>

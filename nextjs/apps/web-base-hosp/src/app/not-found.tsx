@@ -12,21 +12,21 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center px-4 py-8 text-center">
-      <div className="his-surface w-full max-w-xl">
-      <p className="text-sm font-semibold tracking-wide text-teal-700">404</p>
-      <h1 className="mt-1 text-2xl font-bold text-slate-900">Không tìm thấy trang</h1>
-      <p className="mt-2 text-sm text-slate-600">
+    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col items-center justify-center px-4 py-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] text-center">
+      <div className="his-surface w-full max-w-xl overflow-hidden !p-0 text-left sm:text-center"><div className="bg-gradient-to-br from-teal-900 via-teal-800 to-teal-700 px-5 py-6 text-white sm:px-8"><p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-200">Base HOSP · Quản trị bệnh viện</p>
+      <p className="mt-2 text-5xl font-extrabold tracking-tight">404</p></div><div className="px-5 py-6 sm:px-8">
+      <h1 className="text-[clamp(1.375rem,6vw,1.75rem)] font-extrabold leading-tight tracking-tight text-slate-900">Không tìm thấy trang</h1>
+      <p className="mt-3 text-[15px] leading-relaxed text-slate-700">
         Trang bạn yêu cầu không có trong cổng Base HOSP, hoặc địa chỉ đã thay đổi. Kiểm tra lại địa chỉ đã nhập,
         hoặc quay về trang tổng quan rồi mở chức năng từ menu.
       </p>
       <a
         href="/"
-        className="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-lg bg-teal-700 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
+        className="mt-6 inline-flex min-h-[44px] w-full touch-manipulation items-center justify-center rounded-xl bg-teal-700 px-5 py-3 text-[15px] font-semibold text-white shadow-sm hover:bg-teal-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 sm:w-auto"
       >
         Về trang tổng quan
       </a>
-      </div>
+      </div></div>
     </main>
   );
 }

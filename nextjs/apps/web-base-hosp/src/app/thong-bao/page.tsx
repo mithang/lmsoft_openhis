@@ -25,11 +25,28 @@ export default async function NoticePage() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Thông báo hệ thống</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Nhóm thông báo và hộp tin nội bộ của hệ thống, chỉ đọc. Tài khoản hiện tại:{' '}
-        <strong>{operator.userCode ?? operator.userName ?? ''}</strong>.
-      </p>
+      {/* dot-3302 premium mobile: banner đầu trang như hero trang chủ/
+          giới thiệu (gradient teal, eyebrow, chip tài khoản), chữ lớn
+          dần theo khổ màn hình, không tràn ngang điện thoại. */}
+      <header className="his-hero relative overflow-hidden">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-teal-300/20 blur-3xl" />
+        <div className="relative">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-200">
+            Phối hợp nội bộ · Base HOSP
+          </p>
+          <h1 className="mt-1 text-[clamp(1.5rem,6vw,2rem)] font-extrabold leading-tight tracking-tight">
+            Thông báo hệ thống
+          </h1>
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-teal-50 sm:text-[15px]">
+            Nhóm thông báo và hộp tin nội bộ của hệ thống, chỉ đọc. Thông báo
+            đẩy mới hiện ngay ở mục thời gian thực bên dưới.
+          </p>
+          <p className="mt-3 inline-flex min-h-[44px] max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-full bg-white/10 px-3 py-1.5 text-sm text-teal-50 ring-1 ring-white/25">
+            Tài khoản hiện tại:{' '}
+            <strong className="break-all text-white">{operator.userCode ?? operator.userName ?? ''}</strong>
+          </p>
+        </div>
+      </header>
       {/* dot-2821: expectedUserCode để 3 component đối chiếu
           echo danh tính BFF với tài khoản đang hiển thị. */}
       <NoticeCenter expectedUserCode={operator.userCode ?? ''} />
