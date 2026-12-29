@@ -14,13 +14,67 @@ import { intParamOf } from './int-param';
 
 export const DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
 
+/**
+ * dot-3353: OrganizeId envelope /api/base = topOrganizeId, rồi
+ * organizeId, thiếu/trắng cả hai mới dùng tổ chức demo đã probe
+ * (hành vi fallback cũ). Trước đây `topOrganizeId ?? organizeId ??
+ * DEMO` để lọt ''/' ' (không nullish) che organizeId thật và gửi
+ * OrganizeId trắng lên HOSP.API cho mọi action ma trận dot-3343 ->
+ * rỗng/lỗi giả; giá trị có khoảng trắng bao cũng gửi nguyên văn.
+ * Nay trim 2 phía, trắng coi như thiếu (cùng họ dot-3348 catalog/
+ * Manage, sót ở BFF chính này).
+ */
+export function resolveBaseOrganizeId(operator: {
+  topOrganizeId?: string | null;
+  organizeId?: string | null;
+}): string {
+  return operator.topOrganizeId?.trim() || operator.organizeId?.trim() || DEMO_ORGANIZE_ID;
+}
+
 export function baseContextFromSession(req: NextRequest): BaseCallContext | null {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
   if (!operator) return null;
   return {
     identity: identityFromOperator(operator),
-    organizeId: operator.topOrganizeId ?? operator.organizeId ?? DEMO_ORGANIZE_ID,
+    organizeId: resolveBaseOrganizeId(operator),
   };
+}
+
+/**
+ * dot-3353: page/rows có mặt mà hỏng -> lỗi 400 tường minh, không
+ * nuốt thành mặc định. dot-2097 chỉ chặn chuỗi không phải nguyên
+ * thập phân thuần/trần int32 rồi lùi page 1/rows 20, và số POST
+ * 1.5/-1/1e20/bool/mảng đi thẳng xuống bind Pagination int? gốc
+ * (tràn/mặc định mờ) — client tưởng đang ở trang mình xin, dữ
+ * liệu lại là trang khác (cùng họ fail-closed dot-3348 drug-usage,
+ * dot-2088 chan-doan/thuoc). Vắng mặt giữ nguyên (backend Page()
+ * mặc định page 1/rows 15, trần rows 500 do backend clamp như
+ * gốc); chuỗi nguyên hợp lệ ép số như cũ. `pagination` lồng
+ * {page,rows} backend cũng đọc (BaseController.Page) nên kiểm
+ * cùng luật; pagination không phải đối tượng -> 400 thay vì bind
+ * lỗi mờ phía vendor. Trả thông điệp lỗi hoặc null khi hợp lệ;
+ * payload được chuẩn hóa tại chỗ.
+ */
+export function validateBasePagination(payload: Record<string, unknown>): string | null {
+  const check = (box: Record<string, unknown>): boolean => {
+    for (const k of ['page', 'rows']) {
+      if (!(k in box)) continue;
+      const v = box[k];
+      const n = typeof v === 'string' ? intParamOf(v, NaN) : typeof v === 'number' ? v : NaN;
+      if (!Number.isSafeInteger(n) || n < 1 || n > 2147483647) return false;
+      box[k] = n;
+    }
+    return true;
+  };
+  if (!check(payload)) return 'Tham số truy vấn không hợp lệ';
+  if ('pagination' in payload) {
+    const pagination = payload['pagination'];
+    if (!pagination || typeof pagination !== 'object' || Array.isArray(pagination)) {
+      return 'Tham số truy vấn không hợp lệ';
+    }
+    if (!check(pagination as Record<string, unknown>)) return 'Tham số truy vấn không hợp lệ';
+  }
+  return null;
 }
 
 export function baseResultCount(data: unknown): number {
@@ -54,16 +108,12 @@ async function dispatch(
   }
   try {
     const payload = sanitizeBasePayload(rawInput);
-    // page/rows từ query là chuỗi — ép số cho backend Pagination.
-    // dot-2097: Number() trần nhận page=0x10->16/1e2->100/1.5->1 và
-    // chuỗi nguyên khổng lồ thành 1e20 xuống bind Pagination int?
-    // gốc tràn mờ; chỉ nguyên thập phân thuần trong trần int32 mới
-    // qua (intParamOf dot-2086), còn lại về mặc định cũ page 1/rows 20.
-    for (const k of ['page', 'rows']) {
-      if (typeof payload[k] === 'string') {
-        const n = intParamOf(payload[k], NaN);
-        payload[k] = n > 0 && n <= 2147483647 ? n : k === 'page' ? 1 : 20;
-      }
+    // dot-3353: page/rows/pagination hỏng -> 400, không gọi upstream
+    // (validateBasePagination ở trên; sanitize đã bỏ null nên khóa có
+    // mặt là giá trị thật client gửi).
+    const paginationError = validateBasePagination(payload);
+    if (paginationError) {
+      return NextResponse.json({ ok: false, error: paginationError }, { status: 400 });
     }
     // Base Web là bản Areas: chẩn đoán/chứng hậu/mục từ điển là danh mục
     // dùng chung OrganizeId="*" (backend BaseController.Catalog/Sys2) —
