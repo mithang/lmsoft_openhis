@@ -4,7 +4,7 @@ import { formatNumber, friendlyErrorMessage } from '@his-next/i18n';
 import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getRegAppList, getSysUserPage } from '@/lib/baseapi';
 import { requireOperator } from '@/lib/require-operator';
 import { Shell } from '@/components/Shell';
-import { VisitNumChart } from '@/components/VisitNumChart';
+import { VisitNumChart, describeOperationalError } from '@/components/VisitNumChart';
 import { fetchVisitNum } from '@/lib/visit-num';
 import { intParamOf } from '@/lib/int-param';
 
@@ -113,11 +113,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const pageRows = filtered ? filtered.slice((page - 1) * rowsPerPage, page * rowsPerPage) : [];
 
   const gated: { name: string; endpoint: string; status: string; detail: string; unlock: string }[] = [
-    { name: 'Tổ chức', endpoint: 'Hệ thống gốc', status: orgRes.status, detail: orgRes.status === 'rejected' ? friendlyErrorMessage(orgRes.reason, 'Không rõ lỗi') : `${orgRes.value.length} tổ chức`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
-    { name: 'Khoa / Phòng', endpoint: 'Hệ thống gốc', status: deptRes.status, detail: deptRes.status === 'rejected' ? friendlyErrorMessage(deptRes.reason, 'Không rõ lỗi') : `${deptRes.value.length} khoa`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
-    { name: 'Người dùng', endpoint: 'Hệ thống gốc', status: userRes.status, detail: userRes.status === 'rejected' ? friendlyErrorMessage(userRes.reason, 'Không rõ lỗi') : `${userRes.value.total} người dùng`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
-    { name: 'Menu theo vai trò', endpoint: 'Hệ thống gốc', status: menuRes.status, detail: menuRes.status === 'rejected' ? friendlyErrorMessage(menuRes.reason, 'Không rõ lỗi') : `${menuRes.value.length} mục menu`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
-    { name: 'Ứng dụng đã đăng ký', endpoint: 'Hệ thống gốc', status: appsRes.status, detail: appsRes.status === 'rejected' ? friendlyErrorMessage(appsRes.reason, 'Không rõ lỗi') : `${appsRes.value.length} ứng dụng`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
+    { name: 'Tổ chức', endpoint: 'Hệ thống gốc', status: orgRes.status, detail: orgRes.status === 'rejected' ? describeOperationalError(friendlyErrorMessage(orgRes.reason, '')) : `${orgRes.value.length} tổ chức`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
+    { name: 'Khoa / Phòng', endpoint: 'Hệ thống gốc', status: deptRes.status, detail: deptRes.status === 'rejected' ? describeOperationalError(friendlyErrorMessage(deptRes.reason, '')) : `${deptRes.value.length} khoa`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
+    { name: 'Người dùng', endpoint: 'Hệ thống gốc', status: userRes.status, detail: userRes.status === 'rejected' ? describeOperationalError(friendlyErrorMessage(userRes.reason, '')) : `${userRes.value.total} người dùng`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
+    { name: 'Menu theo vai trò', endpoint: 'Hệ thống gốc', status: menuRes.status, detail: menuRes.status === 'rejected' ? describeOperationalError(friendlyErrorMessage(menuRes.reason, '')) : `${menuRes.value.length} mục menu`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
+    { name: 'Ứng dụng đã đăng ký', endpoint: 'Hệ thống gốc', status: appsRes.status, detail: appsRes.status === 'rejected' ? describeOperationalError(friendlyErrorMessage(appsRes.reason, '')) : `${appsRes.value.length} ứng dụng`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
   ];
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
   // dot-3357: thẻ chỉ số trang chủ lấy thẳng từ dữ liệu thật ở trên;
@@ -152,13 +152,15 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               <Link
                 prefetch={false}
                 href={k.href}
-                className="his-kpi-card block min-h-[44px] rounded-xl bg-white p-4 shadow-sm"
+                aria-label={k.connected ? `${k.label}: ${k.value}. ${k.note}` : `${k.label}: chưa kết nối được dữ liệu thật, số liệu chưa tải được và không phải bằng 0. ${k.note}`}
+                className="his-kpi-card block min-h-[44px] min-w-0 break-words rounded-xl bg-white p-4 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2"
               >
                 <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#476274]">
                   <span aria-hidden="true" className={k.connected ? 'his-status-dot' : 'his-status-dot his-status-dot--warn'} />
                   {k.label}
                 </span>
-                <span className="mt-1 block text-2xl font-extrabold tabular-nums text-[#073B5C]">{k.value}</span>
+                <span className="mt-1 block break-words text-2xl font-extrabold tabular-nums text-[#073B5C]">{k.value}</span>
+                {k.connected ? null : <span className="sr-only">Số liệu chưa tải được, không phải bằng 0.</span>}
                 <span className="mt-1 block text-xs font-medium text-[#0A5C8C]">{k.note} ›</span>
               </Link>
             </li>
@@ -167,11 +169,20 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </header>
 
       {blockedCount > 0 ? (
-      <div data-testid="jwt-blocked-banner">
-        <AppAlert tone="danger" title={`Chưa kết nối được dữ liệu có phân quyền — ${blockedCount}/5 nguồn dữ liệu chưa kết nối được`}>
-          <p>
+      <div data-testid="jwt-blocked-banner" className="min-w-0 max-w-full">
+        <AppAlert tone="danger" title={`Chưa tải được dữ liệu thật — ${blockedCount}/5 nguồn dữ liệu chưa kết nối được`}>
+          <p className="min-w-0 break-words leading-relaxed">
             Các danh sách tổ chức, khoa, người dùng, menu theo vai trò và ứng dụng đã đăng ký đều cần mã truy cập dịch vụ.
-            Trang chủ đã kết nối bằng mã truy cập dịch vụ; lỗi còn lại là lỗi kết nối thật tới hệ thống gốc — xem chi tiết từng nguồn bên dưới.
+            Nguồn nào lỗi thì thẻ chỉ số ghi rõ “Chưa kết nối” thay vì hiện số 0 giả; nguyên nhân vận hành của từng nguồn
+            (kể cả lỗi xác thực danh tính phía máy chủ) được ghi ở mục trạng thái kết nối bên dưới.
+          </p>
+          <p className="mt-3 flex flex-wrap gap-2">
+            <Link prefetch={false} href="/" className="inline-flex min-h-[44px] items-center rounded-lg bg-[#0A5C8C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0A4D73] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2">
+              Thử tải lại trang chủ
+            </Link>
+            <Link prefetch={false} href="/#trang-thai-ket-noi" className="inline-flex min-h-[44px] items-center rounded-lg border border-[#A9C6D8] bg-white px-4 py-2 text-sm font-semibold text-[#0A5C8C] hover:bg-[#F4F9FC] hover:text-[#073B5C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2">
+              Xem chi tiết từng nguồn
+            </Link>
           </p>
         </AppAlert>
       </div>
@@ -205,12 +216,12 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </div>
       </section>
 
-      <section aria-label="Trạng thái kết nối" className="his-home-section mt-6 rounded-2xl border border-[#D7E6EF] bg-white p-5 shadow-sm" data-testid="connection-status">
+      <section id="trang-thai-ket-noi" aria-label="Trạng thái kết nối" className="his-home-section mt-6 min-w-0 max-w-full scroll-mt-24 rounded-2xl border border-[#D7E6EF] bg-white p-5 shadow-sm" data-testid="connection-status">
         <h2 className="text-lg font-bold text-[#073B5C]">Trạng thái kết nối (kiểm tra trực tiếp)</h2>
         <p className="mt-1 text-sm leading-relaxed text-[#476274]">
           {blockedCount === 0
             ? 'Tất cả 5 nguồn dữ liệu đã kết nối được.'
-            : `${blockedCount}/5 nguồn dữ liệu chưa kết nối được — xem lỗi chi tiết từng nguồn bên dưới.`}
+            : `${blockedCount}/5 nguồn dữ liệu chưa kết nối được — xem nguyên nhân vận hành của từng nguồn bên dưới, rồi thử tải lại trang chủ. Số liệu chưa tải được không được hiển thị thành 0.`}
         </p>
         <div className="mt-3">
           <AppTable
@@ -237,12 +248,40 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <p className="mt-1 text-sm leading-relaxed text-[#476274]">
           Dữ liệu thật từ hệ thống gốc. Đây là dữ liệu tham chiếu chứng minh
           Kết nối tới hệ thống gốc còn hoạt động — <strong>không phải</strong> số liệu quản trị của Base Web.
-          {formulations ? ` Có ${formatNumber(formulations.length)} dạng bào chế liên hệ cách dùng.` : ' Dạng bào chế chưa tải được.'}
+          {formulations ? ` Có ${formatNumber(formulations.length)} dạng bào chế liên hệ cách dùng.` : ''}
         </p>
+        {formulations ? null : (
+          <div className="mt-3 min-w-0 max-w-full" data-testid="formulations-error">
+            <AppAlert tone="warning" title="Chưa tải được dạng bào chế liên hệ cách dùng">
+              <p className="min-w-0 break-words leading-relaxed">
+                {describeOperationalError(formRes.status === 'rejected' ? friendlyErrorMessage(formRes.reason, '') : '')}
+              </p>
+              <p className="mt-3 flex flex-wrap gap-2">
+                <Link prefetch={false} href="/" className="inline-flex min-h-[44px] items-center rounded-lg bg-[#0A5C8C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0A4D73] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2">
+                  Thử tải lại trang chủ
+                </Link>
+                <Link prefetch={false} href="/du-lieu-co-ban/dang-bao-che" className="inline-flex min-h-[44px] items-center rounded-lg border border-[#A9C6D8] bg-white px-4 py-2 text-sm font-semibold text-[#0A5C8C] hover:bg-[#F4F9FC] hover:text-[#073B5C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2">
+                  Mở danh mục dạng bào chế
+                </Link>
+              </p>
+            </AppAlert>
+          </div>
+        )}
         {drugs === null ? (
-          <div className="mt-3">
+          <div className="mt-3 min-w-0 max-w-full" data-testid="drug-usage-error">
             <AppAlert tone="danger" title="Chưa tải được cách dùng thuốc">
-              {drugRes.status === 'rejected' ? friendlyErrorMessage(drugRes.reason, 'Không rõ lỗi') : 'Không rõ lỗi'}
+              <p className="min-w-0 break-words leading-relaxed">
+                {describeOperationalError(drugRes.status === 'rejected' ? friendlyErrorMessage(drugRes.reason, '') : '')}
+                {' '}Trang không hiển thị danh sách rỗng hay tổng số 0 thay cho dữ liệu thật.
+              </p>
+              <p className="mt-3 flex flex-wrap gap-2">
+                <Link prefetch={false} href={q ? `/?q=${encodeURIComponent(q)}` : '/'} className="inline-flex min-h-[44px] items-center rounded-lg bg-[#0A5C8C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0A4D73] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2">
+                  Thử tải lại trang chủ
+                </Link>
+                <Link prefetch={false} href="/du-lieu-co-ban/cach-dung-thuoc" className="inline-flex min-h-[44px] items-center rounded-lg border border-[#A9C6D8] bg-white px-4 py-2 text-sm font-semibold text-[#0A5C8C] hover:bg-[#F4F9FC] hover:text-[#073B5C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2">
+                  Mở danh mục cách dùng thuốc
+                </Link>
+              </p>
             </AppAlert>
           </div>
         ) : (
