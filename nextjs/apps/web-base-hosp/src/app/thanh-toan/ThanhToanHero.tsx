@@ -20,6 +20,18 @@
  * trị căn phải tabular như sổ tài chính + pill đếm chỉ số thật),
  * lớp chéo/sọc/vòng đồng tâm, biểu tượng hiện cả mobile, quy trình
  * thẻ kính có nhãn Bước + mũi tên nối — chỉ trình bày.
+ * dot-3330 (FIX PREMIUM KPI hero giường bệnh, web-checker FAIL 3 ô
+ * trắng trống): nguyên nhân là lớp dùng chung `.his-kpi` trong
+ * globals.css đặt `bg-white`, còn thẻ KPI ở đây từng dùng gradient
+ * kính trắng mờ phủ lên nền trắng đó thành ô trắng đục, chữ trắng
+ * thành trắng-trên-trắng. Sửa tại đúng component hero này (nằm
+ * ngoài WardBedClient): thẻ KPI dùng
+ * gradient đậm ĐỤC theo accent + nền khóa bg-slate-950 bên dưới,
+ * số/nhãn chữ trắng tường minh, badge số thứ tự gradient sáng chữ
+ * đậm, pill đếm nền trắng chữ slate-950 — mọi cặp màu đạt AA
+ * >= 4.5 (điểm sáng nhất của gradient vẫn >= 8.4 so với trắng).
+ * Chỉ trình bày: giữ nguyên dữ liệu highlights từng trang truyền
+ * vào, không đổi API/chức năng/lưới/biểu mẫu bên dưới.
  */
 
 export type ThanhToanAccent =
@@ -32,7 +44,7 @@ export type ThanhToanAccent =
 
 const ACCENTS: Record<
   ThanhToanAccent,
-  { hero: string; glow: string; eyebrow: string; bar: string; step: string }
+  { hero: string; glow: string; eyebrow: string; bar: string; step: string; kpi: string }
 > = {
   teal: {
     hero: 'from-[#03201f] via-teal-900 to-[#0b5563] shadow-teal-950/40 ring-teal-950/40',
@@ -40,6 +52,7 @@ const ACCENTS: Record<
     eyebrow: 'text-teal-200',
     bar: 'from-teal-300 via-cyan-300 to-emerald-300',
     step: 'from-teal-300 to-cyan-400 text-teal-950',
+    kpi: 'from-[#042f2e] via-teal-900 to-[#0b5563]',
   },
   cyan: {
     hero: 'from-[#082f49] via-sky-900 to-cyan-800 shadow-sky-950/40 ring-sky-950/40',
@@ -47,6 +60,7 @@ const ACCENTS: Record<
     eyebrow: 'text-sky-200',
     bar: 'from-sky-300 via-cyan-300 to-teal-300',
     step: 'from-sky-300 to-cyan-400 text-sky-950',
+    kpi: 'from-[#082f49] via-sky-900 to-cyan-900',
   },
   indigo: {
     hero: 'from-[#1e1b4b] via-indigo-900 to-violet-800 shadow-indigo-950/40 ring-indigo-950/40',
@@ -54,6 +68,7 @@ const ACCENTS: Record<
     eyebrow: 'text-indigo-200',
     bar: 'from-indigo-300 via-violet-300 to-cyan-300',
     step: 'from-indigo-300 to-violet-400 text-indigo-950',
+    kpi: 'from-[#1e1b4b] via-indigo-900 to-violet-900',
   },
   violet: {
     hero: 'from-[#2e1065] via-purple-900 to-fuchsia-800 shadow-purple-950/40 ring-purple-950/40',
@@ -61,6 +76,7 @@ const ACCENTS: Record<
     eyebrow: 'text-purple-200',
     bar: 'from-violet-300 via-fuchsia-300 to-indigo-300',
     step: 'from-violet-300 to-fuchsia-400 text-violet-950',
+    kpi: 'from-[#2e1065] via-purple-900 to-fuchsia-900',
   },
   emerald: {
     hero: 'from-[#022c22] via-emerald-900 to-teal-800 shadow-emerald-950/40 ring-emerald-950/40',
@@ -68,6 +84,7 @@ const ACCENTS: Record<
     eyebrow: 'text-emerald-200',
     bar: 'from-emerald-300 via-teal-300 to-cyan-300',
     step: 'from-emerald-300 to-teal-400 text-emerald-950',
+    kpi: 'from-[#022c22] via-emerald-900 to-teal-900',
   },
   amber: {
     hero: 'from-[#451a03] via-amber-900 to-orange-800 shadow-amber-950/40 ring-amber-950/40',
@@ -75,6 +92,7 @@ const ACCENTS: Record<
     eyebrow: 'text-amber-200',
     bar: 'from-amber-300 via-orange-300 to-rose-300',
     step: 'from-amber-300 to-orange-400 text-amber-950',
+    kpi: 'from-[#451a03] via-amber-900 to-orange-900',
   },
 };
 
@@ -241,11 +259,11 @@ export function ThanhToanHero({
         </div>
         <div className="min-w-0 rounded-[22px] bg-black/25 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_24px_50px_-24px_rgba(0,0,0,0.7)] ring-1 ring-inset ring-white/20 backdrop-blur-md sm:p-4">
           <p className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
-            <span className="inline-flex items-center gap-2 text-[12px] font-extrabold uppercase tracking-[0.16em] text-white/85">
+            <span className="inline-flex items-center gap-2 text-[12px] font-extrabold uppercase tracking-[0.16em] text-white">
               <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 text-emerald-300" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18" /><path d="M7 15v3M12 10v8M17 6v12" /></svg>
               Chỉ số cấu hình
             </span>
-            <span className="inline-flex min-h-[28px] items-center rounded-full bg-white/15 px-2.5 py-0.5 text-[12px] font-bold text-white ring-1 ring-inset ring-white/30 tabular-nums">
+            <span className="inline-flex min-h-[28px] items-center rounded-full bg-white px-2.5 py-0.5 text-[12px] font-extrabold text-slate-950 shadow-md shadow-black/30 ring-1 ring-inset ring-white tabular-nums">
               {highlights.length} chỉ số
             </span>
           </p>
@@ -256,7 +274,8 @@ export function ThanhToanHero({
           {highlights.map((h, hi) => (
             <li
               key={h.label}
-              className="his-kpi group relative min-w-0 overflow-hidden rounded-2xl border-0 bg-gradient-to-br from-white/[0.18] to-white/[0.06] p-4 pt-5 text-right text-white shadow-lg shadow-black/20 ring-1 ring-inset ring-white/25 backdrop-blur transition duration-300 hover:-translate-y-0.5 hover:bg-white/15"
+              data-testid="thanh-toan-kpi"
+              className={`his-kpi group relative min-w-0 overflow-hidden rounded-2xl border-0 bg-slate-950 bg-gradient-to-br p-4 pt-5 text-right text-white shadow-xl shadow-black/40 ring-1 ring-inset ring-white/30 transition duration-300 hover:-translate-y-0.5 ${a.kpi}`}
             >
               <span
                 aria-hidden="true"
@@ -268,14 +287,14 @@ export function ThanhToanHero({
               />
               <span
                 aria-hidden="true"
-                className="absolute left-3 top-3 inline-flex h-6 min-w-[30px] items-center justify-center rounded-full bg-white/15 px-1.5 text-[11px] font-extrabold tracking-wider text-white/90 ring-1 ring-inset ring-white/30 tabular-nums"
+                className={`absolute left-3 top-3 inline-flex h-6 min-w-[30px] items-center justify-center rounded-full bg-gradient-to-br px-1.5 text-[11px] font-extrabold tracking-wider shadow-md shadow-black/40 ring-1 ring-inset ring-white/50 tabular-nums ${a.step}`}
               >
                 {String(hi + 1).padStart(2, '0')}
               </span>
-              <p className="relative break-words pl-10 text-right text-[22px] font-extrabold leading-snug tracking-tight tabular-nums">
+              <p className="relative break-words pl-10 text-right text-[22px] font-extrabold leading-snug tracking-tight text-white tabular-nums [text-shadow:0_1px_10px_rgba(0,0,0,0.45)]">
                 {h.value}
               </p>
-              <p className="relative mt-1.5 border-t border-white/15 pt-1.5 text-right text-[13px] leading-snug text-white/85">
+              <p className="relative mt-1.5 border-t border-white/25 pt-1.5 text-right text-[13px] font-medium leading-snug text-white">
                 {h.label}
               </p>
             </li>
