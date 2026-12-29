@@ -29,7 +29,7 @@ const inputCls =
   'min-h-[48px] w-full min-w-0 rounded-2xl border border-slate-300 bg-white/95 px-3.5 shadow-[inset_0_1px_2px_rgba(15,23,42,0.06)] py-2.5 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 hover:border-teal-400 focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-600/15 aria-[invalid=true]:border-red-500 aria-[invalid=true]:ring-red-500/15';
 const btnCls =
   'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-gradient-to-r from-teal-800 to-cyan-700 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-teal-900/25 transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:translate-y-0 disabled:opacity-50 disabled:shadow-none';
-const thCls = 'bg-gradient-to-r from-teal-900 to-cyan-800 px-3 py-3 text-left text-[13px] font-bold uppercase tracking-wide text-white first:rounded-tl-2xl last:rounded-tr-2xl';
+const thCls = 'sticky top-0 z-10 bg-gradient-to-r from-teal-950 via-teal-900 to-cyan-800 px-3 py-3.5 text-left text-[13px] font-bold uppercase tracking-wider text-white shadow-[inset_0_-2px_0_rgba(94,234,212,0.55)] first:rounded-tl-2xl last:rounded-tr-2xl sm:first:rounded-tl-[20px] sm:last:rounded-tr-[20px]';
 const tdCls = 'px-3 py-2.5 align-top text-slate-800';
 
 export function WardHeadSelectClient() {
@@ -100,9 +100,11 @@ export function WardHeadSelectClient() {
   }
 
   return (
-    <section aria-labelledby="ward-head-select-heading" className="his-surface relative mt-6 space-y-4 overflow-hidden rounded-3xl border-teal-100 bg-gradient-to-br from-white via-white to-teal-50/70 p-5 shadow-[0_20px_45px_-24px_rgba(4,47,46,0.45)] sm:p-6">
+    <section aria-labelledby="ward-head-select-heading" className="his-surface relative mt-6 space-y-4 overflow-hidden rounded-3xl border-teal-100 sm:rounded-[28px] bg-gradient-to-br from-white via-white to-teal-50/70 p-5 shadow-[0_28px_60px_-28px_rgba(4,47,46,0.55)] ring-1 ring-teal-900/5 sm:p-6">
+      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-teal-800 via-cyan-600 to-indigo-500" />
+      <span aria-hidden="true" className="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full border-[16px] border-teal-100/60" />
       <div>
-        <h2 id="ward-head-select-heading" className="flex items-center gap-3 text-lg font-extrabold tracking-tight text-slate-900"><span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-800 to-cyan-700 text-white shadow-lg shadow-teal-900/25 ring-1 ring-white/40"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg></span>
+        <h2 id="ward-head-select-heading" className="flex items-center gap-3 text-lg font-extrabold tracking-tight text-slate-900"><span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[18px] bg-gradient-to-br from-teal-800 to-cyan-700 text-white shadow-lg shadow-teal-900/25 ring-1 ring-white/40"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg></span>
           Nhân viên phụ trách khu bệnh
         </h2>
         <p className="text-sm text-slate-600">
@@ -111,27 +113,29 @@ export function WardHeadSelectClient() {
           năng. Panel chỉ đọc để đối chiếu mã trước khi nhập vào form khu bệnh;
           không tự ghi dữ liệu.
         </p>
-        {error ? <p role="alert" className="mt-3 flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"><svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0 text-red-700" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /><path d="M12 9v4M12 17h.01" /></svg><span>{error}</span></p> : null}
+        {error ? <p role="alert" className="mt-3 flex items-start gap-2 rounded-2xl border border-red-200 border-l-4 border-l-red-500 bg-gradient-to-r from-red-50 to-white px-4 py-3 text-sm font-medium text-red-800 shadow-[0_14px_30px_-18px_rgba(185,28,28,0.55)]"><svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0 text-red-700" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /><path d="M12 9v4M12 17h.01" /></svg><span>{error}</span></p> : null}
       </div>
       {/* dot-3305: thẻ KPI từ dữ liệu thật đã tải (tổng nhân viên,
           đang hiển thị sau lọc, vai đang tra cứu, đã chọn hay chưa);
           chưa tải thì hiện dấu gạch, không bịa số. */}
-      <ul data-testid="ward-head-kpi" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Chỉ số nhân viên phụ trách khu bệnh">
+      <ul data-testid="ward-head-kpi" className="grid gap-3 min-[480px]:grid-cols-2 xl:grid-cols-4" aria-label="Chỉ số nhân viên phụ trách khu bệnh">
         {[
           { value: rows === null ? '—' : String(rows.length), label: 'Nhân viên hiệu lực đã tải', card: 'from-teal-800 via-teal-700 to-cyan-700 shadow-teal-900/40' },
           { value: rows === null ? '—' : String(filtered.length), label: 'Đang hiển thị sau khi lọc từ khóa', card: 'from-cyan-800 via-sky-700 to-blue-700 shadow-sky-900/40' },
           { value: role?.label ?? '—', label: 'Vai phụ trách đang tra cứu', card: 'from-indigo-800 via-indigo-700 to-violet-700 shadow-indigo-900/40' },
           { value: selected ? selected.Name : 'Chưa chọn', label: 'Nhân viên đang chọn để đối chiếu mã', card: 'from-emerald-800 via-teal-700 to-cyan-700 shadow-emerald-900/40' },
-        ].map((k) => (
-          <li key={k.label} className={`his-kpi relative min-w-0 overflow-hidden rounded-2xl border-0 bg-gradient-to-br p-4 pt-5 text-white shadow-[0_18px_36px_-16px] ring-1 ring-white/20 transition duration-300 hover:-translate-y-1 ${k.card}`}>
+        ].map((k, ki) => (
+          <li key={k.label} className={`his-kpi group relative min-w-0 overflow-hidden rounded-[20px] border-0 bg-gradient-to-br p-4 pt-6 text-right text-white shadow-[0_20px_40px_-16px] ring-1 ring-white/25 transition duration-300 hover:-translate-y-1 ${k.card}`}>
             <span aria-hidden="true" className="pointer-events-none absolute -bottom-9 -right-9 h-24 w-24 rounded-full border-[12px] border-white/10" />
-            <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-white/10" />
-            <p className="relative break-words text-xl font-extrabold leading-snug tracking-tight tabular-nums">{k.value}</p>
-            <p className="relative mt-1 text-[13px] leading-snug text-white/90">{k.label}</p>
+            <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-white/15" />
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-white/70 via-white/25 to-transparent" />
+            <span aria-hidden="true" className="absolute left-3 top-3 inline-flex h-6 min-w-[30px] items-center justify-center rounded-full bg-white/15 px-1.5 text-[11px] font-extrabold tracking-wider text-white/90 ring-1 ring-inset ring-white/30 tabular-nums">{String(ki + 1).padStart(2, '0')}</span>
+            <p className="relative break-words pl-10 text-right text-[22px] font-extrabold leading-snug tracking-tight tabular-nums">{k.value}</p>
+            <p className="relative mt-1.5 border-t border-white/20 pt-1.5 text-right text-[13px] leading-snug text-white/90">{k.label}</p>
           </li>
         ))}
       </ul>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-3 rounded-[22px] border border-teal-100 bg-white/70 p-4 shadow-[inset_0_1px_0_#fff,0_18px_38px_-26px_rgba(4,47,46,0.5)] backdrop-blur">
         <label className="text-sm font-semibold text-slate-800">
           Vai phụ trách
           <select
@@ -184,7 +188,7 @@ export function WardHeadSelectClient() {
           nhân viên phụ trách khu bệnh hiệu lực" (rỗng thật Tổng 0). Không aria-live: loading
           role=status + lỗi role=alert + nhãn khớp hiện hữu đã
           announce, tránh đọc trùng. */}
-      <p data-testid="ward-head-count" className="inline-flex max-w-full flex-wrap items-center rounded-full bg-teal-50 px-3.5 py-1.5 text-sm font-semibold text-teal-900 ring-1 ring-inset ring-teal-200 tabular-nums">
+      <p data-testid="ward-head-count" className="inline-flex min-h-[44px] max-w-full flex-wrap items-center gap-2 rounded-full bg-gradient-to-r from-teal-800 to-cyan-700 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-teal-900/25 ring-1 ring-inset ring-white/30 tabular-nums">
         {rows === null && !busy && !error
           ? 'Chưa tải danh sách — chưa xác định tổng số nhân viên phụ trách khu bệnh hiệu lực'
           : rows !== null && loadedXz !== null && xz !== loadedXz && !busy && !error
@@ -207,14 +211,14 @@ export function WardHeadSelectClient() {
               })}
       </p>
       {busy ? (
-        <p role="status" className="inline-flex items-center gap-2 rounded-full bg-teal-50 px-3.5 py-1.5 text-sm font-medium text-teal-900 ring-1 ring-inset ring-teal-200"><svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 shrink-0 animate-spin text-teal-700" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.56" /></svg>Đang tải danh sách nhân viên phụ trách khu bệnh…</p>
+        <p role="status" className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-gradient-to-r from-teal-50 to-cyan-50 px-4 py-2 text-sm font-semibold text-teal-900 shadow-sm ring-1 ring-inset ring-teal-200"><svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 shrink-0 animate-spin text-teal-700" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.56" /></svg>Đang tải danh sách nhân viên phụ trách khu bệnh…</p>
       ) : null}
       {rows !== null && loadedXz !== null && rows.length === 0 ? (
-        <div className="rounded-3xl border-2 border-dashed border-teal-200 bg-teal-50/50 px-4 py-8 text-center"><p className="text-sm font-medium text-slate-700"><svg aria-hidden="true" viewBox="0 0 24 24" className="mx-auto mb-2 h-8 w-8 text-slate-400" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8v13H3V8" /><path d="M1 3h22v5H1zM10 12h4" /></svg>Cơ sở hiện tại chưa có nhân viên vai {wardHeadRole(loadedXz).label} đang hiệu lực.</p></div>
+        <div className="rounded-[24px] border-2 border-dashed border-teal-200 bg-gradient-to-br from-teal-50/80 via-white to-cyan-50/60 px-4 py-10 text-center shadow-inner"><p className="text-sm font-medium text-slate-700"><svg aria-hidden="true" viewBox="0 0 24 24" className="mx-auto mb-3 h-12 w-12 rounded-full bg-white p-3 text-slate-500 shadow-md ring-1 ring-slate-200" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8v13H3V8" /><path d="M1 3h22v5H1zM10 12h4" /></svg>Cơ sở hiện tại chưa có nhân viên vai {wardHeadRole(loadedXz).label} đang hiệu lực.</p></div>
       ) : null}
       {rows !== null && loadedXz !== null && rows.length > 0 ? (
         <>
-          <p data-testid="ward-head-filtered-count" className="inline-flex max-w-full flex-wrap items-center rounded-full bg-cyan-50 px-3.5 py-1.5 text-sm font-semibold text-cyan-900 ring-1 ring-inset ring-cyan-200 tabular-nums" aria-live="polite">
+          <p data-testid="ward-head-filtered-count" className="inline-flex min-h-[44px] max-w-full flex-wrap items-center gap-2 rounded-full bg-gradient-to-r from-cyan-50 to-teal-50 px-4 py-2 text-sm font-bold text-cyan-900 shadow-sm ring-1 ring-inset ring-cyan-200 tabular-nums" aria-live="polite">
             {filtered.length} nhân viên vai {wardHeadRole(loadedXz).label} khớp
             {filtered.length > RENDER_CAP
               ? `, chỉ hiện ${RENDER_CAP} dòng đầu — hãy thu hẹp từ khóa`
@@ -222,10 +226,10 @@ export function WardHeadSelectClient() {
             . Chọn một dòng để xem mã sẽ điền.
           </p>
           {filtered.length === 0 ? (
-            <div className="rounded-3xl border-2 border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center"><p className="text-sm font-medium text-slate-700"><svg aria-hidden="true" viewBox="0 0 24 24" className="mx-auto mb-2 h-8 w-8 text-slate-400" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8v13H3V8" /><path d="M1 3h22v5H1zM10 12h4" /></svg>Không có nhân viên nào khớp từ khóa.</p></div>
+            <div className="rounded-[24px] border-2 border-dashed border-slate-200 bg-gradient-to-br from-slate-50 via-white to-teal-50/50 px-4 py-10 text-center shadow-inner"><p className="text-sm font-medium text-slate-700"><svg aria-hidden="true" viewBox="0 0 24 24" className="mx-auto mb-3 h-12 w-12 rounded-full bg-white p-3 text-slate-500 shadow-md ring-1 ring-slate-200" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8v13H3V8" /><path d="M1 3h22v5H1zM10 12h4" /></svg>Không có nhân viên nào khớp từ khóa.</p></div>
           ) : null}
-          <div className="overflow-x-auto rounded-2xl border border-teal-100 shadow-sm" tabIndex={0} role="region" aria-label="Bảng Nhân viên phụ trách khu bệnh (cuộn ngang)">
-            <table className="min-w-full text-sm">
+          <div className="max-h-[72vh] overflow-auto rounded-[20px] border border-teal-200/80 shadow-[0_22px_48px_-28px_rgba(4,47,46,0.55)] ring-1 ring-teal-900/5" tabIndex={0} role="region" aria-label="Bảng Nhân viên phụ trách khu bệnh (cuộn ngang)">
+            <table className="min-w-[640px] w-full text-sm">
               <caption className="sr-only">Nhân viên phụ trách khu bệnh</caption>
               <thead>
                 <tr>
@@ -237,14 +241,14 @@ export function WardHeadSelectClient() {
               </thead>
               <tbody>
                 {filtered.slice(0, RENDER_CAP).map((r) => (
-                  <tr key={r.gh} className={`border-t border-slate-100 transition hover:bg-cyan-50 ${selectedGh === r.gh ? 'bg-teal-50 shadow-[inset_4px_0_0_#0f766e]' : 'odd:bg-white even:bg-teal-50/50'}`}>
+                  <tr key={r.gh} className={`border-t border-slate-100 transition hover:bg-cyan-50 hover:shadow-[inset_4px_0_0_#0891b2] ${selectedGh === r.gh ? 'bg-teal-50 shadow-[inset_4px_0_0_#0f766e]' : 'odd:bg-white even:bg-teal-50/50'}`}>
                     <td className={`${tdCls} font-semibold text-slate-900`}>{r.Name}</td>
                     <td className={tdCls}><span className="inline-flex min-w-[44px] items-center justify-center rounded-full bg-teal-50 px-2.5 py-0.5 font-mono text-[13px] font-bold text-teal-900 ring-1 ring-inset ring-teal-200">{r.gh}</span></td>
                     <td className={tdCls}>{r.zc ? <span className="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-[13px] font-semibold text-indigo-900 ring-1 ring-inset ring-indigo-200">{r.zc}</span> : r.zc}</td>
                     <td className={tdCls}>
                       <button
                         type="button"
-                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-teal-50 px-3 py-1.5 font-semibold text-teal-800 ring-1 ring-inset ring-teal-200 transition hover:bg-teal-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+                        className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 font-bold ring-1 ring-inset transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${selectedGh === r.gh ? 'bg-gradient-to-r from-teal-800 to-cyan-700 text-white shadow-lg shadow-teal-900/25 ring-white/30' : 'bg-teal-50 text-teal-800 ring-teal-200 hover:bg-teal-100'}`}
                         aria-label={`Chọn nhân viên ${r.Name} (${r.gh})`}
                         // dot-2658 (X-21): dòng đang chọn là toggle
                         // pressed + controls tới preview giá trị điền.
@@ -252,6 +256,9 @@ export function WardHeadSelectClient() {
                         aria-controls={selectedGh === r.gh ? 'ward-head-fill-preview' : undefined}
                         onClick={() => setSelectedGh(r.gh)}
                       >
+                        {selectedGh === r.gh ? (
+                          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                        ) : null}
                         Chọn
                       </button>
                     </td>
@@ -273,14 +280,14 @@ export function WardHeadSelectClient() {
         <section
           id="ward-head-fill-preview"
           aria-labelledby="ward-head-fill-preview-title"
-          className="rounded-3xl border border-teal-200 bg-gradient-to-br from-teal-50 via-white to-cyan-50 p-5 text-sm text-slate-700 shadow-[0_18px_40px_-20px_rgba(4,47,46,0.5)]"
+          className="relative overflow-hidden rounded-[24px] border border-teal-200 bg-gradient-to-br from-teal-50 via-white to-cyan-50 p-5 text-sm text-slate-700 shadow-[0_22px_48px_-24px_rgba(4,47,46,0.55)]"
         >
           <p id="ward-head-fill-preview-title" className="font-medium text-slate-900">
             Giá trị form khu bệnh gốc sẽ điền khi chọn {selected.Name}:
           </p>
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {Object.entries(wardHeadFill(selected, loadedXz)).map(([k, v]) => (
-              <li key={k} className="min-w-0 break-words rounded-2xl bg-white/80 px-3.5 py-2.5 ring-1 ring-inset ring-teal-100"><span className="font-mono text-xs font-bold text-teal-800">{k}</span> = <span className="font-semibold text-slate-900">{v}</span></li>
+              <li key={k} className="flex min-w-0 items-center justify-between gap-3 break-words rounded-2xl bg-white/85 px-3.5 py-2.5 shadow-sm ring-1 ring-inset ring-teal-100"><span className="font-mono text-xs font-bold text-teal-800">{k}</span><span className="text-right font-bold text-slate-900 tabular-nums">{v}</span></li>
             ))}
           </ul>
         </section>

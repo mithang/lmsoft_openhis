@@ -15,6 +15,11 @@
  * KPI kính có vòng trang trí + số tabular, dải quy trình đánh số
  * (flow) mô tả đúng thao tác thật của từng màn — chỉ trình bày.
  * API/route/quyền/form-binding của lưới và biểu mẫu bên dưới.
+ * dot-3320 (PREMIUM đợt 5): bố cục tài chính hai cột trên màn rộng
+ * (trái: tiêu đề/phạm vi, phải: panel kính chỉ số cấu hình với giá
+ * trị căn phải tabular như sổ tài chính + pill đếm chỉ số thật),
+ * lớp chéo/sọc/vòng đồng tâm, biểu tượng hiện cả mobile, quy trình
+ * thẻ kính có nhãn Bước + mũi tên nối — chỉ trình bày.
  */
 
 export type ThanhToanAccent =
@@ -102,8 +107,9 @@ export function ThanhToanHero({
   return (
     <header
       data-testid="thanh-toan-hero"
-      className={`his-hero relative mb-6 overflow-hidden rounded-[24px] bg-gradient-to-br p-5 shadow-[0_32px_70px_-24px] ring-1 sm:p-7 ${a.hero}`}
+      className={`his-hero relative mb-6 overflow-hidden rounded-[24px] bg-gradient-to-br p-5 shadow-[0_36px_80px_-24px] ring-1 sm:rounded-[28px] sm:p-7 ${a.hero}`}
       data-premium="dot3314"
+      data-premium-wave="dot3320"
     >
       <div
         aria-hidden="true"
@@ -155,15 +161,39 @@ export function ThanhToanHero({
         aria-hidden="true"
         className={`absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r ${a.bar}`}
       />
+      {/* dot-3320: sọc chéo mảnh + vòng đồng tâm + vệt dọc trái +
+          mép kính đáy — thuần trang trí, aria-hidden. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-[0.07]"
+        style={{
+          backgroundImage:
+            'repeating-linear-gradient(115deg, rgba(255,255,255,0.7) 0 1px, transparent 1px 18px)',
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-24 top-16 h-64 w-64 rounded-full border border-white/15 shadow-[0_0_0_28px_rgba(255,255,255,0.04),0_0_0_64px_rgba(255,255,255,0.03)]"
+      />
+      <span
+        aria-hidden="true"
+        className={`absolute inset-y-0 left-0 w-1 bg-gradient-to-b ${a.bar} opacity-80`}
+      />
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-6 bottom-0 h-px bg-gradient-to-r from-transparent via-white/50 to-transparent"
+      />
       <div className="relative">
-        <div className="flex min-w-0 items-start gap-4">
+        <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(340px,0.7fr)] xl:items-start">
+        <div className="min-w-0">
+        <div className="flex min-w-0 items-start gap-3.5 sm:gap-4">
           <span
             aria-hidden="true"
-            className="hidden h-16 w-16 shrink-0 items-center justify-center rounded-[20px] bg-gradient-to-br from-white/25 to-white/5 text-white shadow-xl shadow-black/30 ring-1 ring-inset ring-white/50 backdrop-blur sm:flex"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-white/30 via-white/15 to-white/5 text-white shadow-xl shadow-black/30 ring-1 ring-inset ring-white/50 backdrop-blur sm:h-16 sm:w-16 sm:rounded-[20px]"
           >
             <svg
               viewBox="0 0 24 24"
-              className="h-8 w-8 drop-shadow"
+              className="h-6 w-6 drop-shadow sm:h-8 sm:w-8"
               fill="none"
               stroke="currentColor"
               strokeWidth="2"
@@ -185,7 +215,7 @@ export function ThanhToanHero({
               </span>
               {group} · Thanh toán · Base HOSP
             </p>
-            <h1 className="mt-1 break-words text-[clamp(1.5rem,6vw,2.125rem)] font-extrabold leading-tight tracking-tight text-white">
+            <h1 className="mt-2 break-words text-[clamp(1.5rem,6vw,2.125rem)] font-extrabold leading-[1.08] tracking-tight text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.35)]">
               {title}
             </h1>
             <p className="mt-2 max-w-3xl text-sm leading-relaxed text-white/85 sm:text-[15px]">
@@ -194,11 +224,11 @@ export function ThanhToanHero({
           </div>
         </div>
 
-        <ul className="mt-5 flex flex-wrap gap-2" aria-label="Phạm vi màn hình">
+        <ul className="mt-5 flex flex-wrap gap-2" aria-label="Phạm vi màn hình" data-testid="thanh-toan-chips">
           {chips.map((chip) => (
             <li
               key={chip}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[13px] font-medium text-white ring-1 ring-inset ring-white/25 backdrop-blur"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1.5 text-[13px] font-semibold text-white shadow-lg shadow-black/15 ring-1 ring-inset ring-white/30 backdrop-blur transition duration-300 hover:bg-white/20"
             >
               <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 text-emerald-300" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M20 6 9 17l-5-5" />
@@ -208,14 +238,25 @@ export function ThanhToanHero({
           ))}
         </ul>
 
+        </div>
+        <div className="min-w-0 rounded-[22px] bg-black/25 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_24px_50px_-24px_rgba(0,0,0,0.7)] ring-1 ring-inset ring-white/20 backdrop-blur-md sm:p-4">
+          <p className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
+            <span className="inline-flex items-center gap-2 text-[12px] font-extrabold uppercase tracking-[0.16em] text-white/85">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 text-emerald-300" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18" /><path d="M7 15v3M12 10v8M17 6v12" /></svg>
+              Chỉ số cấu hình
+            </span>
+            <span className="inline-flex min-h-[28px] items-center rounded-full bg-white/15 px-2.5 py-0.5 text-[12px] font-bold text-white ring-1 ring-inset ring-white/30 tabular-nums">
+              {highlights.length} chỉ số
+            </span>
+          </p>
         <ul
-          className="mt-4 grid gap-3 sm:grid-cols-3"
+          className="grid gap-3 sm:grid-cols-3 xl:grid-cols-1"
           aria-label="Thông tin cấu hình màn hình"
         >
-          {highlights.map((h) => (
+          {highlights.map((h, hi) => (
             <li
               key={h.label}
-              className="his-kpi group relative min-w-0 overflow-hidden rounded-2xl border-0 bg-gradient-to-br from-white/[0.16] to-white/[0.06] p-4 pt-5 text-white shadow-lg shadow-black/20 ring-1 ring-inset ring-white/25 backdrop-blur transition duration-300 hover:-translate-y-0.5 hover:bg-white/15"
+              className="his-kpi group relative min-w-0 overflow-hidden rounded-2xl border-0 bg-gradient-to-br from-white/[0.18] to-white/[0.06] p-4 pt-5 text-right text-white shadow-lg shadow-black/20 ring-1 ring-inset ring-white/25 backdrop-blur transition duration-300 hover:-translate-y-0.5 hover:bg-white/15"
             >
               <span
                 aria-hidden="true"
@@ -225,38 +266,65 @@ export function ThanhToanHero({
                 aria-hidden="true"
                 className="pointer-events-none absolute -bottom-8 -right-8 h-20 w-20 rounded-full border-[10px] border-white/10 transition duration-300 group-hover:scale-110"
               />
-              <p className="relative break-words text-[22px] font-extrabold leading-snug tracking-tight tabular-nums">
+              <span
+                aria-hidden="true"
+                className="absolute left-3 top-3 inline-flex h-6 min-w-[30px] items-center justify-center rounded-full bg-white/15 px-1.5 text-[11px] font-extrabold tracking-wider text-white/90 ring-1 ring-inset ring-white/30 tabular-nums"
+              >
+                {String(hi + 1).padStart(2, '0')}
+              </span>
+              <p className="relative break-words pl-10 text-right text-[22px] font-extrabold leading-snug tracking-tight tabular-nums">
                 {h.value}
               </p>
-              <p className="relative mt-1 text-[13px] leading-snug text-white/85">
+              <p className="relative mt-1.5 border-t border-white/15 pt-1.5 text-right text-[13px] leading-snug text-white/85">
                 {h.label}
               </p>
             </li>
           ))}
         </ul>
+        </div>
+        </div>
 
         {flow && flow.length > 0 ? (
           <ol
             data-testid="thanh-toan-flow"
             aria-label="Quy trình thao tác trên màn hình"
-            className="mt-4 grid gap-2 rounded-2xl bg-black/20 p-3 ring-1 ring-inset ring-white/15 backdrop-blur sm:grid-cols-2 sm:p-4 xl:grid-cols-4"
+            className="relative mt-5 grid gap-2.5 rounded-[22px] bg-black/25 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] ring-1 ring-inset ring-white/20 backdrop-blur-md sm:grid-cols-2 sm:p-4 xl:grid-cols-4"
           >
             {flow.map((step, i) => (
-              <li key={step} className="relative flex min-w-0 items-start gap-2.5">
+              <li key={step} className="relative flex min-w-0 items-start gap-3 rounded-2xl bg-white/[0.08] p-3 ring-1 ring-inset ring-white/15 transition duration-300 hover:bg-white/[0.14]">
                 <span
                   aria-hidden="true"
                   className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-sm font-extrabold shadow-lg shadow-black/30 ring-2 ring-white/40 ${a.step}`}
                 >
                   {i + 1}
                 </span>
-                <span className="min-w-0 pt-1 text-[13px] font-medium leading-snug text-white/90">
-                  {step}
+                <span className="min-w-0">
+                  <span className="block text-[10px] font-extrabold uppercase tracking-[0.18em] text-white/60 tabular-nums">
+                    Bước {i + 1}
+                  </span>
+                  <span className="mt-0.5 block text-[13px] font-semibold leading-snug text-white/95">
+                    {step}
+                  </span>
                 </span>
                 {i < flow.length - 1 ? (
-                  <span
-                    aria-hidden="true"
-                    className="absolute left-4 top-9 hidden h-[calc(100%-2rem)] w-px bg-gradient-to-b from-white/40 to-transparent xl:hidden"
-                  />
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-7 top-12 h-[calc(100%-2.5rem)] w-px bg-gradient-to-b from-white/40 to-transparent sm:hidden"
+                    />
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      className="absolute -right-[17px] top-1/2 z-10 hidden h-5 w-5 -translate-y-1/2 text-white/70 xl:block"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="m9 6 6 6-6 6" />
+                    </svg>
+                  </>
                 ) : null}
               </li>
             ))}

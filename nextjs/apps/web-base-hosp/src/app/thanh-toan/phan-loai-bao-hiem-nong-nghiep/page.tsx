@@ -3,6 +3,7 @@ import { Shell } from '@/components/Shell';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 import { ThanhToanHero } from '../ThanhToanHero';
+import { ThanhToanFinanceScope } from '../ThanhToanFinanceScope';
 import { AgriSelectClient } from './AgriSelectClient';
 
 // dot-2603 (review102 X-21): title riêng từng trang (WCAG 2.4.2),
@@ -42,8 +43,10 @@ export default async function Page() {
         ]}
         flow={["Tìm phân loại theo tên, mã hoặc mã đầu chữ", "Tra cứu phân loại đang hiệu lực", "Kiểm tra cờ ngoại trú / nội trú", "Đối chiếu mã trước khi nhập hạng mục phí"]}
       />
+      <ThanhToanFinanceScope>
       <BaseCrudClient config={{ title: "Phân loại BH nông nghiệp", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Phân loại phí bảo hiểm nông nghiệp: danh mục phân loại phí BH nông thôn. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'SysAgriInsuranceChargeCategory_GetGridJson', idField: 'dlId', fields: [{ name: 'dlmc', label: 'Tên', required: true, placeholder: 'Vui lòng nhập tên' }, { name: 'dlCode', label: 'Mã', required: true, placeholder: 'Vui lòng nhập mã' }, { name: 'py', label: 'Mã đầu chữ', required: true, placeholder: '' }, { name: 'mzzybz', label: 'Cờ ngoại trú/nội trú', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Chung' }, { value: '1', label: 'Ngoại trú' }, { value: '2', label: 'Nội trú' }] }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', placeholder: '' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysAgriInsuranceChargeCategory_GetFormJson', submitAction: 'SysAgriInsuranceChargeCategory_SubmitForm' }} />
       <AgriSelectClient />
+      </ThanhToanFinanceScope>
     </Shell>
   );
 }
