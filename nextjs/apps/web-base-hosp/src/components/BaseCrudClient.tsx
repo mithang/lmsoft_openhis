@@ -1504,12 +1504,56 @@ export function crudCountLabel(state: {
 // dot-2896 (review159 X-21): vùng bấm dùng chung 40/36px -> 44px
 // (tiêu chí dự án GOV.UK/WCAG 2.5.5, tiền lệ dot-2883 Consult);
 // input/nút/nhãn checkbox/option lookup hưởng cùng hằng số.
+// dot-3292: phân cấp nút primary (gradient teal) / thêm mới
+// (emerald) / secondary (trắng, viền) / danger (đỏ); input
+// rounded-xl + focus ring 4px mờ, chữ 16px trên mobile tránh
+// trình duyệt tự phóng to khi chạm ô nhập. Vùng bấm >=44px giữ nguyên.
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus-visible:border-teal-700 focus-visible:ring-2 focus-visible:ring-teal-600';
+  'min-h-[44px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-base text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus-visible:border-teal-600 focus-visible:ring-4 focus-visible:ring-teal-600/20 disabled:bg-slate-50 disabled:text-slate-500 sm:text-sm';
 const btnCls =
-  'inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-teal-600 to-teal-700 px-5 py-2 text-sm font-semibold text-white shadow-md shadow-teal-700/20 transition hover:from-teal-700 hover:to-teal-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-600/30 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-50 disabled:shadow-none';
+const btnAddCls =
+  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-emerald-600 to-teal-700 px-5 py-2 text-sm font-semibold text-white shadow-md shadow-emerald-700/20 transition hover:from-emerald-700 hover:to-teal-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-600/30 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-50 disabled:shadow-none';
 const btnGhostCls =
-  'inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 shadow-sm transition hover:border-teal-400 hover:bg-teal-50 hover:text-teal-900 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-600/25 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-50 disabled:shadow-none';
+const btnDangerCls =
+  'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-1.5 text-sm font-medium text-red-700 shadow-sm transition hover:border-red-600 hover:bg-red-600 hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-600/25 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-50 disabled:shadow-none';
+// dot-3292 (premium redesign slice D): style tự chứa, scope duy nhất
+// .bh-crud3292 — không sửa globals/Shell, không đổi API/logic/POST.
+// Toolbar card, header bảng sticky + gradient nhẹ, zebra + hover,
+// badge trạng thái, pagination bar, form panel, focus ring,
+// validation [aria-invalid] rõ; bảng cuộn trong container
+// (max-height + overflow auto) nên mobile không tràn trang.
+const premiumCrudCss = `
+.bh-crud3292{--bh-teal:#0f766e;--bh-ink:#0f172a}
+.bh-crud3292 .bh-toolbar{background:linear-gradient(180deg,#fff,#f8fafc);border:1px solid #e2e8f0;border-radius:1rem;padding:1rem;box-shadow:0 1px 2px rgb(15 23 42/.04),0 10px 28px -14px rgb(15 23 42/.18)}
+.bh-crud3292 .bh-table-wrap{max-height:min(72vh,760px);overscroll-behavior:contain;scrollbar-gutter:stable}
+.bh-crud3292 .bh-table-wrap:focus-visible{outline:3px solid rgb(13 148 136/.45);outline-offset:2px}
+.bh-crud3292 .bh-table{border-collapse:separate;border-spacing:0}
+.bh-crud3292 .bh-table thead th{position:sticky;top:0;z-index:2;background:linear-gradient(180deg,#f0fdfa,#e2f2ee);color:#134e4a;box-shadow:inset 0 -1px 0 #99d5c9,0 4px 10px -6px rgb(15 23 42/.25)}
+.bh-crud3292 .bh-table tbody tr{transition:background-color .15s ease}
+.bh-crud3292 .bh-table tbody tr:nth-child(even){background:#f8fafc}
+.bh-crud3292 .bh-table tbody tr:hover{background:#f0fdfa}
+.bh-crud3292 .bh-table tbody tr:has(>td input[type="checkbox"]:checked){background:#e0f2f1;box-shadow:inset 3px 0 0 var(--bh-teal)}
+.bh-crud3292 .bh-badge{display:inline-flex;align-items:center;gap:.4rem;min-height:28px;padding:.15rem .65rem;border-radius:999px;border:1px solid;font-size:.8125rem;font-weight:600;line-height:1.25;white-space:nowrap}
+.bh-crud3292 .bh-badge::before{content:"";width:.5rem;height:.5rem;flex:none;border-radius:999px;background:currentColor}
+.bh-crud3292 .bh-badge-on{background:#ecfdf5;border-color:#a7f3d0;color:#047857}
+.bh-crud3292 .bh-badge-off{background:#fff7ed;border-color:#fed7aa;color:#c2410c}
+.bh-crud3292 .bh-panel{position:relative;overflow:hidden}
+.bh-crud3292 .bh-panel::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,#0f766e,#10b981,#14b8a6)}
+.bh-crud3292 .bh-panel-title{display:flex;align-items:center;gap:.55rem}
+.bh-crud3292 .bh-panel-title::before{content:"";width:.3rem;height:1.15rem;flex:none;border-radius:999px;background:linear-gradient(180deg,#14b8a6,#0f766e)}
+.bh-crud3292 .bh-pagination{background:linear-gradient(180deg,#fff,#f8fafc);border:1px solid #e2e8f0;border-radius:1rem;padding:.5rem .75rem;box-shadow:0 1px 2px rgb(15 23 42/.04)}
+.bh-crud3292 .bh-count-pill{display:inline-flex;align-items:center;min-height:44px;padding:.25rem .8rem;border-radius:999px;background:#f0fdfa;border:1px solid #99f6e4;color:#115e59;font-weight:600}
+.bh-crud3292 input[aria-invalid="true"],.bh-crud3292 select[aria-invalid="true"],.bh-crud3292 textarea[aria-invalid="true"]{border-color:#dc2626!important;box-shadow:0 0 0 4px rgb(220 38 38/.16)}
+.bh-crud3292 .bh-field-error::before{content:"!";display:inline-flex;align-items:center;justify-content:center;width:1.1rem;height:1.1rem;flex:none;border-radius:999px;background:#dc2626;color:#fff;font-size:.75rem;font-weight:800}
+.bh-crud3292 button:disabled,.bh-crud3292 input:disabled,.bh-crud3292 select:disabled,.bh-crud3292 textarea:disabled{cursor:not-allowed}
+@media (max-width:640px){.bh-crud3292 .bh-toolbar{padding:.75rem}.bh-crud3292 .bh-table-wrap{max-height:65vh}}
+@media (prefers-reduced-motion:reduce){.bh-crud3292 .bh-table tbody tr{transition:none}}
+`;
+const badgeOnCls = 'bh-badge bh-badge-on';
+const badgeOffCls = 'bh-badge bh-badge-off';
+
 
 /** dot-1480: marker thư viện chung gửi kèm preload/submit (BFF strip
  * marker, chỉ cấp orgScope="*" cho action form/submit allowlist). */
@@ -2787,21 +2831,22 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const allPageSelected = pageIds.length > 0 && pageIds.every((id) => selectedIds.includes(id));
 
   return (
-    <section aria-label={config.title} className="mt-4 min-w-0 max-w-full">
-      <h2 className="text-lg font-semibold text-slate-900">{config.title}</h2>
-      <p className="mt-1 text-sm text-slate-600">{config.description}</p>
+    <section aria-label={config.title} className="bh-crud3292 mt-4 min-w-0 max-w-full rounded-3xl border border-slate-200/80 bg-gradient-to-b from-white to-slate-50/70 p-3 shadow-[0_16px_44px_-20px_rgba(15,23,42,0.25)] sm:p-6">
+      <style>{premiumCrudCss}</style>
+      <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{config.title}</h2>
+      <p className="mt-1 max-w-3xl text-sm leading-relaxed text-slate-600">{config.description}</p>
       {config.note ? (
-        <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p className="mt-3 rounded-xl border border-amber-200 border-l-4 border-l-amber-500 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 shadow-sm">
           {config.note}
         </p>
       ) : null}
       {error ? (
-        <p role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="mt-3 rounded-xl border border-red-200 border-l-4 border-l-red-500 bg-red-50 px-4 py-3 text-sm font-medium leading-relaxed text-red-800 shadow-sm">
           {error}
         </p>
       ) : null}
       {notice ? (
-        <p role="status" className="mt-3 rounded-md border border-teal-200 bg-teal-50 px-3 py-2 text-sm text-teal-900">
+        <p role="status" className="mt-3 rounded-xl border border-teal-200 border-l-4 border-l-teal-600 bg-teal-50 px-4 py-3 text-sm font-medium leading-relaxed text-teal-900 shadow-sm">
           {notice}
         </p>
       ) : null}
@@ -2830,9 +2875,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           .join(' ')}
       </p>
 
-      <div className="mt-3 flex flex-wrap items-end gap-2">
+      <div className="bh-toolbar mt-4 flex flex-wrap items-end gap-3">
         {!config.hideKeyword ? (
-          <label className="min-w-0 flex-1 basis-48 text-sm text-slate-700">
+          <label className="flex min-w-0 flex-1 basis-48 flex-col gap-1.5 text-sm font-medium text-slate-700">
             Từ khóa
             <input
               className={inputCls}
@@ -2844,7 +2889,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           </label>
         ) : null}
         {(config.searchFields ?? []).map((f) => (
-          <label key={f.name} className="min-w-0 flex-1 basis-40 text-sm text-slate-700">
+          <label key={f.name} className="flex min-w-0 flex-1 basis-40 flex-col gap-1.5 text-sm font-medium text-slate-700">
             {f.label}
             {f.type === 'select' ? (
               <select
@@ -2896,7 +2941,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           <button
             type="button"
             id={`${datalistIdPrefix}-add-btn`}
-            className={btnGhostCls}
+            className={btnAddCls}
             aria-expanded={form !== null && !editingId}
             aria-controls={form !== null && !editingId ? `${datalistIdPrefix}-form-panel` : undefined}
             onClick={openAdd}
@@ -2911,16 +2956,16 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         ))}
       </div>
 
-      <div id={`${datalistIdPrefix}-grid-panel`} className="mt-3 max-w-full overflow-x-auto rounded-md border border-slate-200" tabIndex={0} role="region" aria-label={`Bảng ${config.title} (cuộn ngang)`}>
-        <table className="min-w-[560px] w-full text-left text-sm">
+      <div id={`${datalistIdPrefix}-grid-panel`} className="bh-table-wrap mt-4 max-w-full overflow-auto rounded-2xl border border-slate-200 bg-white shadow-[0_10px_32px_-16px_rgba(15,23,42,0.22)]" tabIndex={0} role="region" aria-label={`Bảng ${config.title} (cuộn ngang)`}>
+        <table className="bh-table min-w-[560px] w-full text-left text-sm">
           <caption className="sr-only">{config.title}</caption>
-          <thead className="bg-slate-50 text-slate-700">
+          <thead>
             <tr>
               {hasMultiSelect ? (
-                <th scope="col" className="whitespace-nowrap px-3 py-2 font-semibold">
+                <th scope="col" className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide">
                   <input
                     type="checkbox"
-                    className="h-11 w-11 shrink-0 p-2.5"
+                    className="h-11 w-11 shrink-0 cursor-pointer accent-teal-700 p-2.5"
                     aria-label="Chọn tất cả bản ghi trên trang"
                     checked={allPageSelected}
                     disabled={pageIds.length === 0}
@@ -2929,24 +2974,24 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 </th>
               ) : null}
               {columns.map((c) => (
-                <th scope="col" key={c.key} className="whitespace-nowrap px-3 py-2 font-semibold">{c.label}</th>
+                <th scope="col" key={c.key} className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide">{c.label}</th>
               ))}
-              {hasRowButtons ? <th scope="col" className="whitespace-nowrap px-3 py-2 font-semibold">Thao tác</th> : null}
+              {hasRowButtons ? <th scope="col" className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide">Thao tác</th> : null}
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + (hasMultiSelect ? 1 : 0) + (hasRowButtons ? 1 : 0)}><span role="status">Đang tải dữ liệu thật…</span></td></tr>
+              <tr><td className="px-4 py-10 text-center text-sm text-slate-500" colSpan={columns.length + (hasMultiSelect ? 1 : 0) + (hasRowButtons ? 1 : 0)}><span role="status">Đang tải dữ liệu thật…</span></td></tr>
             ) : rows.length === 0 ? (
-              <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + (hasMultiSelect ? 1 : 0) + (hasRowButtons ? 1 : 0)}>{error ? 'Không tải được dữ liệu — chưa xác định được danh mục có rỗng hay không.' : total !== null && total > 0 ? 'Trang này không còn dữ liệu — danh mục vẫn còn bản ghi ở trang trước.' : 'Chưa có dữ liệu.'}</td></tr>
+              <tr><td className="px-4 py-10 text-center text-sm text-slate-500" colSpan={columns.length + (hasMultiSelect ? 1 : 0) + (hasRowButtons ? 1 : 0)}>{error ? 'Không tải được dữ liệu — chưa xác định được danh mục có rỗng hay không.' : total !== null && total > 0 ? 'Trang này không còn dữ liệu — danh mục vẫn còn bản ghi ở trang trước.' : 'Chưa có dữ liệu.'}</td></tr>
             ) : (
               rows.map((row, i) => (
-                <tr key={`${identityText(row[idField]) || 'row'}-${i}`} className="border-t border-slate-100">
+                <tr key={`${identityText(row[idField]) || 'row'}-${i}`} className="border-t border-slate-100 align-top">
                   {hasMultiSelect ? (
-                    <td className="whitespace-nowrap px-3 py-2">
+                    <td className="whitespace-nowrap px-4 py-3 align-top">
                       <input
                         type="checkbox"
-                        className="h-11 w-11 shrink-0 p-2.5"
+                        className="h-11 w-11 shrink-0 cursor-pointer accent-teal-700 p-2.5"
                         aria-label={`Chọn bản ghi ${identityText(row[idField])}`}
                         checked={selectedIds.includes(identityText(row[idField]))}
                         disabled={selectedIdList([identityText(row[idField])]).length !== 1}
@@ -2962,13 +3007,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     </td>
                   ) : null}
                   {columns.map((c) => (
-                    <td key={c.key} className="max-w-[240px] break-words px-3 py-2 text-slate-800">
+                    <td key={c.key} className="max-w-[240px] break-words px-4 py-3 align-top leading-relaxed text-slate-800">
                       {auditCellDisplay(c.key, row[c.key]) ??
                         (c.key === 'zt'
                         ? identityText(row[c.key]) === '1' // dot-2053: zt mảng ['1'] không thành Đang dùng
-                          ? 'Đang dùng (1)'
+                          ? <span className={badgeOnCls}>Đang dùng (1)</span>
                           : identityText(row[c.key]) === '0'
-                            ? 'Ngừng dùng (0)'
+                            ? <span className={badgeOffCls}>Ngừng dùng (0)</span>
                             : formatCellValue(row[c.key], c.key)
                         : (knownSelectCellLabel(c.key, row[c.key], c.options) ??
                           knownFlagCellLabel(c.key, row[c.key], row) ??
@@ -2987,8 +3032,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     </td>
                   ))}
                   {hasRowButtons ? (
-                    <td className="whitespace-nowrap px-3 py-2">
-                      <div className="flex flex-wrap gap-1">
+                    <td className="whitespace-nowrap px-4 py-3 align-top">
+                      <div className="flex flex-wrap gap-1.5">
                         {config.detailsReadonly ? (
                           <button
                             type="button"
@@ -3055,7 +3100,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                           </button>
                         ))}
                         {config.deleteAction ? (
-                          <button type="button" className={btnGhostCls} aria-label={`Xóa bản ghi ${identityText(row[idField]) || config.title}`} onClick={() => void deleteRow(row)}>Xóa</button>
+                          <button type="button" className={btnDangerCls} aria-label={`Xóa bản ghi ${identityText(row[idField]) || config.title}`} onClick={() => void deleteRow(row)}>Xóa</button>
                         ) : null}
                       </div>
                     </td>
@@ -3068,7 +3113,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       </div>
       {/* dot-2043: cột suy cắt 8 cột đầu không còn im lặng (mẫu dot-2042). */}
       {!config.fields.length && inferredKeys.length > columns.length ? (
-        <p className="mt-1 text-xs text-slate-500" aria-live="polite">
+        <p className="mt-2 text-xs italic text-slate-500" aria-live="polite">
           Hiển thị {columns.length} cột đầu trên tổng {inferredKeys.length} cột dữ liệu gốc.
         </p>
       ) : null}
@@ -3076,11 +3121,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       {/* dot-2948 (review166 X-21): trang có 2 BaseCrudClient (chẩn đoán
           + phẫu thuật) trùng tên nav/nút phân trang — gắn config.title
           như tiền lệ dot2652, nhãn hiển thị giữ đầu tên nút. */}
-      <nav aria-label={`Phân trang danh sách ${config.title}`} className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+      <nav aria-label={`Phân trang danh sách ${config.title}`} className="bh-pagination mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-600">
         {/* dot-2895 (review159 X-36): testid riêng cho nhãn Tổng
             chính — trang nhiều lưới scope theo section
             aria-label=config.title, không lấy nhầm nhãn lưới khác. */}
-        <span aria-live="polite" data-testid="base-crud-count">
+        <span aria-live="polite" data-testid="base-crud-count" className="bh-count-pill">
           {pagedCountLabel(total, 'bản ghi', page, total === null ? null : totalPages)}
         </span>
         <button
@@ -3126,8 +3171,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       </nav>
 
       {empRow && config.pharmacyEmpowerment ? (
-        <section id={`${datalistIdPrefix}-emp-panel`} aria-labelledby={`${datalistIdPrefix}-emp-panel-title`} className="mt-4 rounded-md border border-slate-200 p-4">
-          <h3 id={`${datalistIdPrefix}-emp-panel-title`} className="text-base font-semibold text-slate-900">
+        <section id={`${datalistIdPrefix}-emp-panel`} aria-labelledby={`${datalistIdPrefix}-emp-panel-title`} className="bh-panel mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_14px_36px_-18px_rgba(15,23,42,0.28)] sm:p-5">
+          <h3 id={`${datalistIdPrefix}-emp-panel-title`} className="bh-panel-title text-lg font-bold tracking-tight text-slate-900">
             Ủy quyền khoa dược — {fmt(empRow.ypCode ?? '')} {fmt(empRow.ypmc ?? '')}
           </h3>
           <p className="mt-1 text-sm text-slate-600">
@@ -3146,14 +3191,14 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               showPage: false,
             })}
           </p>
-          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {empDepts.map((d) => {
               const code = fmt(d.yfbmCode ?? '');
               return (
-                <label key={code} className="flex min-h-[44px] items-center gap-2 text-sm text-slate-700">
+                <label key={code} className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 text-sm text-slate-700 transition hover:border-teal-300 hover:bg-teal-50/70">
                   <input
                     type="checkbox"
-                    className="h-11 w-11 shrink-0 p-2.5"
+                    className="h-11 w-11 shrink-0 cursor-pointer accent-teal-700 p-2.5"
                     checked={empSelected.includes(code)}
                     disabled={empLoading}
                     onChange={(e) => setEmpSelected(e.target.checked ? [...empSelected, code] : empSelected.filter((c) => c !== code))}
@@ -3167,7 +3212,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           <p className="mt-2 text-sm text-slate-600" aria-live="polite">
             Đã chọn {empSelected.length} khoa dược.
           </p>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
             <button type="button" className={btnCls} disabled={empLoading} onClick={() => void saveEmpowerment()}>
               Lưu ủy quyền
             </button>
@@ -3184,15 +3229,15 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       ) : null}
 
       {qxRow && config.medicineAuthorityAssignment ? (
-        <section id={`${datalistIdPrefix}-qx-panel`} aria-labelledby={`${datalistIdPrefix}-qx-panel-title`} className="mt-4 rounded-md border border-slate-200 p-4">
-          <h3 id={`${datalistIdPrefix}-qx-panel-title`} className="text-base font-semibold text-slate-900">
+        <section id={`${datalistIdPrefix}-qx-panel`} aria-labelledby={`${datalistIdPrefix}-qx-panel-title`} className="bh-panel mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_14px_36px_-18px_rgba(15,23,42,0.28)] sm:p-5">
+          <h3 id={`${datalistIdPrefix}-qx-panel-title`} className="bh-panel-title text-lg font-bold tracking-tight text-slate-900">
             Quyền đã gán — {fmt(qxRow.Name ?? '')} ({fmt(qxRow.gh ?? '')})
           </h3>
           <p className="mt-1 text-sm text-slate-600">
             Lưới quyền ủy quyền thuốc hiện tại của nhân viên, chỉ đọc như lưới phía phải trang gốc. Muốn thay đổi, bấm Gán quyền.
           </p>
-          <div className="mt-3 flex flex-wrap items-end gap-2">
-            <label className="min-w-0 flex-1 basis-48 text-sm text-slate-700">
+          <div className="bh-toolbar mt-4 flex flex-wrap items-end gap-3">
+            <label className="flex min-w-0 flex-1 basis-48 flex-col gap-1.5 text-sm font-medium text-slate-700">
               Mã quyền / Tên quyền
               <input
                 className={inputCls}
@@ -3231,26 +3276,26 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             </button>
           </div>
           {qxError ? (
-            <p role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+            <p role="alert" className="mt-3 rounded-xl border border-red-200 border-l-4 border-l-red-500 bg-red-50 px-4 py-3 text-sm font-medium leading-relaxed text-red-800 shadow-sm">
               {qxError}
             </p>
           ) : null}
-          <div id={`${datalistIdPrefix}-qx-grid-panel`} className="mt-3 max-w-full overflow-x-auto rounded-md border border-slate-200" tabIndex={0} role="region" aria-label="Bảng quyền ủy quyền thuốc đã gán (cuộn ngang)">
-            <table className="min-w-[480px] w-full text-left text-sm">
+          <div id={`${datalistIdPrefix}-qx-grid-panel`} className="bh-table-wrap mt-4 max-w-full overflow-auto rounded-2xl border border-slate-200 bg-white shadow-[0_10px_32px_-16px_rgba(15,23,42,0.22)]" tabIndex={0} role="region" aria-label="Bảng quyền ủy quyền thuốc đã gán (cuộn ngang)">
+            <table className="bh-table min-w-[480px] w-full text-left text-sm">
               <caption className="sr-only">Quyền ủy quyền thuốc đã gán</caption>
-              <thead className="bg-slate-50 text-slate-700">
+              <thead>
                 <tr>
-                  <th scope="col" className="whitespace-nowrap px-3 py-2 font-semibold">Họ tên</th>
-                  <th scope="col" className="whitespace-nowrap px-3 py-2 font-semibold">Mã quyền</th>
-                  <th scope="col" className="whitespace-nowrap px-3 py-2 font-semibold">Quyền</th>
+                  <th scope="col" className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide">Họ tên</th>
+                  <th scope="col" className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide">Mã quyền</th>
+                  <th scope="col" className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide">Quyền</th>
                 </tr>
               </thead>
               <tbody>
                 {qxLoading ? (
-                  <tr><td className="px-3 py-3 text-slate-600" colSpan={3}><span role="status">Đang tải quyền đã gán…</span></td></tr>
+                  <tr><td className="px-4 py-10 text-center text-sm text-slate-500" colSpan={3}><span role="status">Đang tải quyền đã gán…</span></td></tr>
                 ) : qxRows.length === 0 ? (
                   <tr>
-                    <td className="px-3 py-3 text-slate-600" colSpan={3}>
+                    <td className="px-4 py-10 text-center text-sm text-slate-500" colSpan={3}>
                       {qxError
                         ? 'Chưa tải được quyền đã gán.'
                         : qxSearch
@@ -3260,17 +3305,17 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   </tr>
                 ) : (
                   qxRows.map((r, i) => (
-                    <tr key={`${r.qxCode}-${r.qxmc}-${i}`} className="border-t border-slate-100">
-                      <td className="max-w-[240px] break-words px-3 py-2 text-slate-800">{r.name || '—'}</td>
-                      <td className="max-w-[240px] break-words px-3 py-2 text-slate-800">{r.qxCode || '—'}</td>
-                      <td className="max-w-[240px] break-words px-3 py-2 text-slate-800">{r.qxmc || '—'}</td>
+                    <tr key={`${r.qxCode}-${r.qxmc}-${i}`} className="border-t border-slate-100 align-top">
+                      <td className="max-w-[240px] break-words px-4 py-3 align-top leading-relaxed text-slate-800">{r.name || '—'}</td>
+                      <td className="max-w-[240px] break-words px-4 py-3 align-top leading-relaxed text-slate-800">{r.qxCode || '—'}</td>
+                      <td className="max-w-[240px] break-words px-4 py-3 align-top leading-relaxed text-slate-800">{r.qxmc || '—'}</td>
                     </tr>
                   ))
                 )}
               </tbody>
             </table>
           </div>
-          <nav aria-label="Phân trang quyền ủy quyền thuốc" className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+          <nav aria-label="Phân trang quyền ủy quyền thuốc" className="bh-pagination mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-600">
             <span aria-live="polite">
               {qxLoading
                 ? 'Đang tải quyền đã gán…'
@@ -3321,8 +3366,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       ) : null}
 
       {dosageRow && config.medicineDosageTree ? (
-        <section id={`${datalistIdPrefix}-dosage-panel`} aria-labelledby={`${datalistIdPrefix}-dosage-panel-title`} className="mt-4 rounded-md border border-slate-200 p-4">
-          <h3 id={`${datalistIdPrefix}-dosage-panel-title`} className="text-base font-semibold text-slate-900">
+        <section id={`${datalistIdPrefix}-dosage-panel`} aria-labelledby={`${datalistIdPrefix}-dosage-panel-title`} className="bh-panel mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_14px_36px_-18px_rgba(15,23,42,0.28)] sm:p-5">
+          <h3 id={`${datalistIdPrefix}-dosage-panel-title`} className="bh-panel-title text-lg font-bold tracking-tight text-slate-900">
             Cách dùng liên quan — {fmt(dosageRow.jxmc ?? '')} ({fmt(dosageRow.jxCode ?? '')})
           </h3>
           <p className="mt-1 text-sm text-slate-600">
@@ -3339,7 +3384,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               showPage: false,
             })}
           </p>
-          <label className="mt-3 block min-w-0 text-sm text-slate-700">
+          <label className="mt-3 flex min-w-0 flex-col gap-1.5 text-sm font-medium text-slate-700">
             Cách dùng
             <input
               className={inputCls}
@@ -3360,12 +3405,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               return <p role="status" className="mt-2 text-sm text-slate-600">Không có cách dùng khớp từ khóa lọc.</p>;
             }
             return (
-              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {visible.map((o) => (
-                  <label key={o.id} className="flex min-h-[44px] items-center gap-2 text-sm text-slate-700">
+                  <label key={o.id} className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 text-sm text-slate-700 transition hover:border-teal-300 hover:bg-teal-50/70">
                     <input
                       type="checkbox"
-                      className="h-11 w-11 shrink-0 p-2.5"
+                      className="h-11 w-11 shrink-0 cursor-pointer accent-teal-700 p-2.5"
                       checked={dosageSelected.includes(o.value)}
                       disabled={dosageLoading}
                       onChange={(e) =>
@@ -3385,7 +3430,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           <p className="mt-2 text-sm text-slate-600" aria-live="polite">
             Đã chọn {dosageSelected.length} cách dùng.
           </p>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
             <button type="button" className={btnCls} disabled={dosageLoading || !dosageLoaded} onClick={() => void saveDosageTree()}>
               Lưu cách dùng liên quan
             </button>
@@ -3402,8 +3447,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       ) : null}
 
       {authRow && config.medicineAuthorityAssignment ? (
-        <section id={`${datalistIdPrefix}-auth-panel`} aria-labelledby={`${datalistIdPrefix}-auth-panel-title`} className="mt-4 rounded-md border border-slate-200 p-4">
-          <h3 id={`${datalistIdPrefix}-auth-panel-title`} className="text-base font-semibold text-slate-900">
+        <section id={`${datalistIdPrefix}-auth-panel`} aria-labelledby={`${datalistIdPrefix}-auth-panel-title`} className="bh-panel mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_14px_36px_-18px_rgba(15,23,42,0.28)] sm:p-5">
+          <h3 id={`${datalistIdPrefix}-auth-panel-title`} className="bh-panel-title text-lg font-bold tracking-tight text-slate-900">
             Gán quyền — {fmt(authRow.Name ?? '')} ({fmt(authRow.gh ?? '')})
           </h3>
           <p className="mt-1 text-sm text-slate-600">
@@ -3420,7 +3465,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               showPage: false,
             })}
           </p>
-          <label className="mt-3 block min-w-0 text-sm text-slate-700">
+          <label className="mt-3 flex min-w-0 flex-col gap-1.5 text-sm font-medium text-slate-700">
             Tên quyền
             <input
               className={inputCls}
@@ -3438,11 +3483,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             const pickedCount = g.leaves.filter((l) => authSelected.includes(l.id)).length;
             return (
               <fieldset key={g.id || g.text} className="mt-3">
-                <legend className="text-sm font-medium text-slate-800">
-                  <label className="flex min-h-[44px] items-center gap-2">
+                <legend className="text-sm font-semibold text-slate-800">
+                  <label className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 transition hover:border-teal-300 hover:bg-teal-50/70">
                     <input
                       type="checkbox"
-                      className="h-11 w-11 shrink-0 p-2.5"
+                      className="h-11 w-11 shrink-0 cursor-pointer accent-teal-700 p-2.5"
                       aria-label={`Chọn tất cả quyền nhóm ${g.text}`}
                       checked={g.leaves.length > 0 && pickedCount === g.leaves.length}
                       ref={(el) => {
@@ -3464,12 +3509,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 {leaves.length === 0 ? (
                   <p className="mt-1 text-sm text-slate-600">Chưa có quyền hiệu lực trong nhóm này.</p>
                 ) : (
-                  <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <div className="mt-1 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     {leaves.map((l) => (
-                      <label key={l.id} className="flex min-h-[44px] items-center gap-2 text-sm text-slate-700">
+                      <label key={l.id} className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 text-sm text-slate-700 transition hover:border-teal-300 hover:bg-teal-50/70">
                         <input
                           type="checkbox"
-                          className="h-11 w-11 shrink-0 p-2.5"
+                          className="h-11 w-11 shrink-0 cursor-pointer accent-teal-700 p-2.5"
                           checked={authSelected.includes(l.id)}
                           disabled={authLoading}
                           onChange={(e) =>
@@ -3504,7 +3549,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           <p className="mt-2 text-sm text-slate-600" aria-live="polite">
             Đã chọn {authSelected.length} quyền.
           </p>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
             <button type="button" className={btnCls} disabled={authLoading || !authLoaded} onClick={() => void saveAuthorityAssignment()}>
               Lưu gán quyền
             </button>
@@ -3521,8 +3566,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       ) : null}
 
       {form && config.submitAction ? (
-        <section id={`${datalistIdPrefix}-form-panel`} aria-labelledby={`${datalistIdPrefix}-form-panel-title`} className="mt-4 rounded-md border border-slate-200 p-4">
-          <h3 id={`${datalistIdPrefix}-form-panel-title`} className="text-base font-semibold text-slate-900">
+        <section id={`${datalistIdPrefix}-form-panel`} aria-labelledby={`${datalistIdPrefix}-form-panel-title`} className="bh-panel mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_14px_36px_-18px_rgba(15,23,42,0.28)] sm:p-5">
+          <h3 id={`${datalistIdPrefix}-form-panel-title`} className="bh-panel-title text-lg font-bold tracking-tight text-slate-900">
             {formMode === 'details' ? `Chi tiết bản ghi ${editingId}` : editingId ? `Sửa bản ghi ${editingId}` : 'Thêm mới'}
           </h3>
           {formMode === 'details' ? (
@@ -3530,7 +3575,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               Chế độ chỉ-đọc — bấm “Sửa” để mở biểu mẫu sửa riêng của bản ghi này.
             </p>
           ) : null}
-          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
             {(formMode === 'details'
               ? detailsFieldsOf(config.fields, config.detailsFields, config.detailsExtraFields)
               : formFields(config.fields))
@@ -3543,7 +3588,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               // gốc; showWhen chi ap dung Form thêm/sửa.
               .filter((f) => formMode === 'details' || fieldVisibleInForm(f, form))
               .map((f) => (
-              <label key={f.name} className="min-w-0 text-sm text-slate-700">
+              <label key={f.name} className="flex min-w-0 flex-col gap-1.5 text-sm font-medium text-slate-700">
                 {formMode === 'details'
                   ? (config.detailsLabels?.[f.name] ?? f.label)
                   : f.label}
@@ -3570,7 +3615,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 ) : f.name === 'zt' || f.type === 'checkbox' ? (
                   <input type="checkbox" disabled={formMode === 'details'} id={`${datalistIdPrefix}-field-${f.name}`} aria-invalid={fieldError?.name === f.name ? true : undefined} aria-describedby={fieldError?.name === f.name ? `${datalistIdPrefix}-field-${f.name}-error` : undefined}
                     checked={(form[f.name] ?? f.defaultValue ?? (f.name === 'zt' ? '1' : '0')) === '1' || form[f.name] === 'true'}
-                    onChange={(e) => { clearFieldError(f.name); setForm({ ...form, [f.name]: e.target.checked ? '1' : '0' }); }} className="h-11 w-11 shrink-0 p-2.5" />
+                    onChange={(e) => { clearFieldError(f.name); setForm({ ...form, [f.name]: e.target.checked ? '1' : '0' }); }} className="h-11 w-11 shrink-0 cursor-pointer accent-teal-700 p-2.5" />
                 ) : f.type === 'select' ? (
                   <select
                     disabled={formMode === 'details'}
@@ -3694,7 +3739,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                           id={`${datalistIdPrefix}-${f.name}-listbox`}
                           role="listbox"
                           aria-label={`Gợi ý ${f.label}`}
-                          className="mt-1 max-h-56 overflow-y-auto rounded-md border border-slate-300 bg-white shadow-sm"
+                          className="mt-1.5 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl ring-1 ring-slate-900/5"
                         >
                           {(lookupPairs[f.name] ?? []).map((o, i) => (
                             <li
@@ -3703,7 +3748,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                               role="option"
                               aria-selected={(lookupHighlight[f.name] ?? -1) === i}
                               data-testid={`lookup-option-${f.name}-${o.code}`}
-                              className={`flex min-h-[44px] cursor-pointer items-center px-3 py-2 text-sm text-slate-800 ${(lookupHighlight[f.name] ?? -1) === i ? 'bg-teal-50' : 'hover:bg-slate-50'}`}
+                              className={`flex min-h-[44px] cursor-pointer items-center px-3.5 py-2 text-sm text-slate-800 transition ${(lookupHighlight[f.name] ?? -1) === i ? 'bg-teal-100/70 font-medium text-teal-900' : 'hover:bg-slate-50'}`}
                               onMouseDown={(e) => {
                                 e.preventDefault();
                                 selectLookupPair(f, o);
@@ -3738,7 +3783,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 {fieldError?.name === f.name ? (
                   <span
                     id={`${datalistIdPrefix}-field-${f.name}-error`}
-                    className="mt-1 block text-sm font-normal text-red-800"
+                    className="bh-field-error mt-1.5 flex items-center gap-2 rounded-lg border border-red-100 bg-red-50 px-2.5 py-1.5 text-sm font-medium text-red-800"
                   >
                     {fieldError.message}
                   </span>
@@ -3755,8 +3800,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             />
           ) : null}
           {config.staffDutyList && formMode !== 'details' ? (
-            <fieldset className="mt-4">
-              <legend className="text-sm font-medium text-slate-700">Vị trí liên quan</legend>
+            <fieldset className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/50 p-4">
+              <legend className="px-1 text-sm font-semibold text-slate-800">Vị trí liên quan</legend>
               <p className="mt-1 text-sm text-slate-600" data-testid="base-crud-duty-count">
                 {pagedCountStateLabel({
                   loading: !dutyLoaded && !dutyError,
@@ -3775,12 +3820,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               ) : dutyOptions.length === 0 ? (
                 <p className="mt-1 text-sm text-slate-600">Chưa có vị trí hiệu lực.</p>
               ) : (
-                <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   {dutyOptions.map((d) => (
-                    <label key={d.id} className="flex min-h-[44px] items-center gap-2 text-sm text-slate-700">
+                    <label key={d.id} className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 text-sm text-slate-700 transition hover:border-teal-300 hover:bg-teal-50/70">
                       <input
                         type="checkbox"
-                        className="h-11 w-11 shrink-0 p-2.5"
+                        className="h-11 w-11 shrink-0 cursor-pointer accent-teal-700 p-2.5"
                         checked={dutySelected.includes(d.id)}
                         onChange={(e) =>
                           setDutySelected(
@@ -3797,7 +3842,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               )}
             </fieldset>
           ) : null}
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
             {formMode === 'details' ? (
               <button
                 type="button"
