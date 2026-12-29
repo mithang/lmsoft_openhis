@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { errorText } from '@/lib/identity-text';
+import { resolveSafeNextPath } from '@/lib/safe-next';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppAlert } from '@his-next/ui-web';
 import { AppButton } from '@his-next/ui-web';
@@ -52,7 +53,11 @@ export function LoginForm() {
         setError(errorText(json.error, 'Đăng nhập thất bại'));
         return;
       }
-      router.push(searchParams.get('next') ?? '/');
+      // dot-3395 (khôi phục dot-3405 sau khi merge vòng 9 làm mất):
+      // đích next qua luật chung lib/safe-next — chỉ đường nội bộ,
+      // chặn //host-lạ, scheme tuyệt đối và backslash; đẩy thẳng
+      // query vào router.push là open-redirect sau đăng nhập.
+      router.push(resolveSafeNextPath(searchParams.get('next')));
       router.refresh();
     } catch {
       setError('Không kết nối được máy chủ, vui lòng thử lại');
