@@ -283,7 +283,7 @@ export function CatalogClient({
           ]}
           rows={pageRows}
           getRowKey={(row, i) => {
-            const k = rowKeyFields.map((f) => identityText(row[f])).join('|'); // dot-2062: rác -> '' roi fallback String(i)
+            const k = rowKeyFields.map((f) => identityText(row[f])).join('|'); // dot-2062: rác -> '' rồi fallback String(i)
             // Hậu tố :i để key luôn duy nhất — dữ liệu thật có dòng trùng key
             // (dot-113: dạng bào chế mã 34 xuất hiện 2 lần với cùng nội dung).
             const base = k.replace(/\|+$/, '') || String(i);

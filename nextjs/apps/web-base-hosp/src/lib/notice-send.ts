@@ -56,7 +56,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   // dot-2755: segment chuẩn hoa NFC trước validate/dedupe —
   // ma dang phân ra NFD nhin nhu ma NFC nhưng FindUser khoa
   // ordinal orgId:usercode không khop (phantom ack SUCCESS),
-  // va gui ca hai dang cung một ma tung dem 2 người nhan.
+  // va gui ca hai dang cung một ma từng dem 2 người nhan.
   // Dong bo chuẩn hoa user/orgId đường noi (notice-realtime).
   const segments = record.user.split(',').map((s) => s.trim().normalize('NFC'));
   // dot-2599 (review100 A115): trần segment THÔ trước dedupe —
@@ -88,7 +88,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
         hasBadNoticeIdentityChars(s) ||
         // dot-2755: ":" la dấu phân cach khoa hub
         // orgId:usercode (dot-2743 chan o đường noi, đường
-        // gui con sot): segment "b:c" khoa "org:b:c" trung
+        // gui con sót): segment "b:c" khoa "org:b:c" trung
         // phiên cap danh tính khác (org "org:b", user "c")
         // — gui nham nguoi/co so hoặc phantom dem recipient.
         s.includes(':'),
@@ -108,7 +108,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
     return { ok: false, error: 'Thiếu người nhận hoặc nội dung thông báo' };
   }
   // dot-2681: message chi gom ky tu an (ZWSP/ZWJ/hangul
-  // filler...) qua trim roi đẩy qua hub, phía nhan sanitize
+  // filler...) qua trim rồi đẩy qua hub, phía nhan sanitize
   // thanh rong ma ack van bao da gui — invalid phải
   // invalid-that. ZWJ/ZWNJ trong text that (emoji/script)
   // van hop lệ vi con phần hiển thi.
@@ -122,8 +122,8 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   if (hasLoneSurrogate(message)) {
     return { ok: false, error: 'Nội dung thông báo chứa ký tự không hợp lệ' };
   }
-  // dot-2703 (review129): ky tu an gia mao TRONG text that
-  // (ZWSP/soft-hyphen/hangul filler/word joiner/BOM...) tung
+  // dot-2703 (review129): ky tu an gia mạo TRONG text that
+  // (ZWSP/soft-hyphen/hangul filler/word joiner/BOM...) từng
   // qua vi chi chan message-chi-an + bidi/điều khiển; phía
   // nhan sanitize go chung nen noi dung hiển thi lệch ack
   // nguyên van, va probe "invalid" sanitize thanh hop lệ
@@ -136,7 +136,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   // dot-2599 (review100 A115): ký tự điều khiển trong message
   // (NUL, 0x1e khung SignalR, BEL...) trước đây đẩy nguyên qua
   // hub tới browser người nhận; chỉ tab/xuống dòng là nội dung
-  // thông báo hợp lệ. dot-2681 thêm C1 + bidi/format gia mao
+  // thông báo hợp lệ. dot-2681 thêm C1 + bidi/format gia mạo
   // (U+202E dao chiều text, tag-char giau noi dung).
   if (
     // eslint-disable-next-line no-control-regex
@@ -179,10 +179,10 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
  * dot-2681: tran body BFF trước JSON.parse. Body hop lệ tối da
  * ~500 ma x 128 + message 8000 + msgid (ke ca escape unicode)
  * nen 256K ky tu la du; trước đây req.json() parse body không
- * tran roi validator moi chan theo field. Route con kiểm
+ * tran rồi validator moi chan theo field. Route con kiểm
  * content-length trước khi doc; chunked không content-length
  * thi tran nay van chan parse/validator (residual: da doc vào
- * RAM, can gioi hạn o tang proxy nếu phoi public).
+ * RAM, cần gioi hạn o tang proxy nếu phoi public).
  */
 export const NOTICE_SEND_MAX_BODY_LENGTH = 262_144;
 
@@ -223,8 +223,8 @@ export function assertNoticeSendAck(ack: unknown, message: string): void {
  * dot-2473 (review59 A081): text thanh công theo ack BFF
  * {ok:true,data:{recipientCount}} (dot-2459, sau dedupe) thay
  * input tho cua form. Backend SendNoticeToUser tra SUCCESS ke
- * ca khi ma không ton tai/không co phiên kết noi (FindUser
- * không khop thi bo qua) nen text không khang định người nhan
+ * ca khi ma không tồn tai/không co phiên kết noi (FindUser
+ * không khop thi bo qua) nen text không kháng định người nhan
  * da nhan được — chi noi da gui tới N ma, phiên dang kết noi
  * moi nhan. Ack lệch spec -> null de form bao that bai, không
  * thanh công gia.

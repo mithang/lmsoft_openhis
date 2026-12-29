@@ -188,7 +188,7 @@ export function countPatientsByArea(
  * nen dong trung/dem trang thanh dong trung gia, ma trang hiện o
  * trong (?? chi bắt null) va dem dong gom ca dong gia. Trim ma
  * khoa/khu + tên hai đầu, bo dong thiếu ma khoa hoặc ma khu
- * (quan hệ can ca hai đầu, nhu dropdown/widget bo ma trang),
+ * (quan hệ cần ca hai đầu, nhu dropdown/widget bo ma trang),
  * dedupe theo cap ma da trim giu dong đầu, tên trang -> null de
  * hiện —, không gộp hoa/thường ma khoa/khu. */
 export function dedupeWardDeptRelations(relations: WardDeptRelation[]): WardDeptRelation[] {

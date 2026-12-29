@@ -318,7 +318,7 @@ describe('dot3199 diacritics lớp mới dau/le/nhap/cong/hoac/vuot/xac/mau/lap/
     expect(commentCorpus).toContain('chua đặt');
     expect(commentCorpus).toContain('nếu lệch');
     expect(commentCorpus).toContain('quan hệ');
-    expect(commentCorpus).toContain('hệ thong da xác thực');
+    expect(commentCorpus).toContain('hệ thống da xác thực');
     expect(commentCorpus).toContain('không lộ GUID');
     expect(commentCorpus).toContain('Chốt response');
     expect(commentCorpus).toContain('chốt endpoint');

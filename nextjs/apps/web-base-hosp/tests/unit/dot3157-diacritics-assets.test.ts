@@ -271,7 +271,7 @@ describe('dot3157 diacritics lớp mới lieu/quyen/duoi/nhieu/cuoi/giua/tiep/bi
     expect(commentCorpus).toContain('nhiều chunk');
     expect(commentCorpus).toContain('trang cuối that');
     expect(commentCorpus).toContain('lọc giữa chung');
-    expect(commentCorpus).toContain('luu tiếp se gui');
+    expect(commentCorpus).toContain('lưu tiếp se gui');
     expect(commentCorpus).toContain('ai biết identity');
     expect(commentCorpus).toContain('tu xuống dong');
     expect(commentCorpus).toContain('nghiệp vu');

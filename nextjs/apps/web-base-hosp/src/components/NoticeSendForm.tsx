@@ -30,7 +30,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
   // render kịp khi double-click nên nút disabled chưa chặn được
   // POST thứ hai (thông báo đẩy trùng tới người nhận).
   const busyRef = useRef(false);
-  // dot-2821: generation huy kết qua gui dang bay khi bfcache
+  // dot-2821: generation hủy kết qua gui dang bay khi bfcache
   // khôi phuc trang (phiên co the da doi tai khoản).
   const submitGenRef = useRef(0);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
@@ -122,9 +122,9 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
     setBusy(true);
     setResult(null);
     // dot-2816: timeout nhu negotiate dot-2686 — BFF/upstream
-    // treo tung giu busy vo hạn, nút gui khoa mai. Qua tran thi
+    // treo từng giu busy vo hạn, nút gui khoa mai. Qua tran thi
     // chua ro kết qua (server co the da đẩy), bao kiểm tra
-    // trước khi gui lai de không trung thong bao.
+    // trước khi gui lai de không trung thông bao.
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), NOTICE_CLIENT_TIMEOUT_MS);
     try {
@@ -154,7 +154,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
       const successText = r.ok ? noticeSendSuccessText(json) : null;
       // dot-2821: ack echo sender lệch tai khoản dang hiển thi
       // (doi tai khoản o tab khác lúc dang gui) — không bao
-      // thanh công gan cho tai khoản cu; tin co the da đẩy nen
+      // thanh công gán cho tai khoản cu; tin co the da đẩy nen
       // noi trung thực + reload de render dung tai khoản.
       if (
         recipientCount !== null &&
@@ -213,7 +213,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
           <input
             id="notice-recipients"
             // dot-2826: khoa ban nháp khi dang gui — sửa giữa
-            // chung roi thanh công xóa message moi soan.
+            // chung rồi thanh công xóa message moi soan.
             disabled={busy}
             required
             aria-required="true"

@@ -76,7 +76,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
   // rate-cap khung xuyên chunk, reset moi lan connect.
   const lastFrameRef = useRef(0);
   const frameRateRef = useRef<NoticeFrameRateState | null>(null);
-  // dot-2686: huy negotiate fetch dang bay + timer handshake
+  // dot-2686: hủy negotiate fetch dang bay + timer handshake
   // khi connect chong/dispose — BFF/hub treo không giu
   // "connecting" vo hạn (watchdog ping chi chay sau handshake).
   const abortRef = useRef<AbortController | null>(null);
@@ -108,7 +108,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
     let negotiateTimer: ReturnType<typeof setTimeout> | null = null;
     try {
       // dot-2686: negotiate treo -> abort sau tran, catch dưới
-      // coi nhu loi mang (status null) va hen noi lai backoff.
+      // coi nhu loi mang (status null) va hẹn noi lai backoff.
       const abort = new AbortController();
       abortRef.current = abort;
       negotiateTimer = setTimeout(() => abort.abort(), NOTICE_NEGOTIATE_TIMEOUT_MS);
@@ -158,7 +158,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
           {
             status: r.status,
             // dot-2838: IDENTITY_CONFIG deterministic ->
-            // terminal ngay, không hen noi lai 12 lan.
+            // terminal ngay, không hẹn noi lai 12 lan.
             terminal: isTerminalNoticeNegotiateKind(record?.kind),
           },
         );
@@ -186,7 +186,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
       );
       wsRef.current = ws;
       // dot-2686: socket mo nhưng hub không gui khung
-      // handshake -> dong sau tran de onclose hen noi lai,
+      // handshake -> dong sau tran de onclose hẹn noi lai,
       // không treo "connecting" (ping/watchdog chua chay).
       handshakeTimerRef.current = setTimeout(() => {
         if (stale() || wsRef.current !== ws) return;
@@ -255,7 +255,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
               if (stale() || wsRef.current !== ws) return;
               // dot-2681: watchdog half-open — qua 45s không
               // khung nào (ping keep-alive server 15s) thi dong
-              // de onclose hen noi lai, không bao connected gia.
+              // de onclose hẹn noi lai, không bao connected gia.
               if (isNoticeRealtimeStale(lastFrameRef.current, Date.now())) {
                 ws.close();
                 return;
@@ -272,7 +272,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
             // chung nếu hub không kèm error — trước đây status
             // giu "connected" gia va không co nút noi lai.
             // allowReconnect=true thi disconnected ngay, onclose
-            // hen noi lai theo backoff.
+            // hẹn noi lai theo backoff.
             if (!close.allowReconnect) {
               terminalRef.current = true;
               setError(
