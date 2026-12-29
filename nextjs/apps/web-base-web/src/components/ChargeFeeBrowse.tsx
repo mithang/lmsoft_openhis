@@ -116,7 +116,7 @@ export function ChargeFeeBrowse() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: 04, Phi xet nghiem…"
-            className="min-h-[44px] w-full rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+            className="min-h-[44px] w-full rounded-md border border-slate-300 px-3 text-base outline-none focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)]"
           />
         </label>
         <div>
