@@ -15,6 +15,12 @@
 # Chi parent chay --execute sau demo, truoc go-live, khi da
 # sao luu DB demo va tat co moi truong demo. Slice dot-3098
 # khong chay --verify/--execute (khong ghi DB).
+# dot-3110: chi nhan 0 hoac 1 doi so. Thua doi so (vi du
+# "--execute extra" hay "--dry-run --execute") bi TU CHOI
+# exit 2 truoc moi lenh goi DB, ke ca khi da co co xac nhan:
+# doi so mo ho khong bao gio duoc hieu thanh chay that. Co
+# ZZFAKE_CLEANUP_EXECUTE=1 mot minh (khong --execute) van la
+# chay kho mac dinh.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -52,6 +58,10 @@ VERIFIES=(
 # dot-3104: ca 9 cleanup deu co @DryRun noi bo mac dinh 1.
 DRYRUN_SCRIPTS=" cleanup-zzfake-must-change.sql cleanup-demo-zzfake3036.sql cleanup-zzfake169-consult.sql cleanup-zzfake149-isroot-grant.sql cleanup-zzfake146-menu.sql cleanup-zzfake142-root.sql cleanup-zzfake137-top.sql cleanup-zzfake153.sql cleanup-zzfake139.sql "
 
+if [ "$#" -gt 1 ]; then
+  echo "TU CHOI: chi nhan 0 hoac 1 doi so [--dry-run|--verify|--execute]; thua doi so khong chay gi ca." >&2
+  exit 2
+fi
 mode="${1:---dry-run}"
 case "$mode" in
   --dry-run)
