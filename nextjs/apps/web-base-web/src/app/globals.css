@@ -1187,3 +1187,124 @@ main :where(p, div)[role='status'] {
     box-shadow: none;
   }
 }
+
+/* dot-3410 slice 2/6 vòng 11 web-base-web PREMIUM OCEAN lớp cuối
+   (senior tự approve): nghiên cứu nhanh app HIS/EMR tương tự —
+   MEDITECH Expanse và Oracle Health dùng khung điều hướng cố định,
+   lưới dữ liệu dày, một màu nhấn duy nhất, trạng thái màu tiết
+   kiệm; Bahmni/OpenMRS giữ điều hướng chính luôn hiện trong khung
+   neo và nhãn chữ rõ thay vì chỉ biểu tượng. Áp vào portal quản
+   trị nền tảng này: giữ nguyên palette xanh biển #073B5C/#0A4D73/
+   #0A5C8C/#1283C3 trên trắng sạch nghiêm túc, không teal, không
+   cầu vồng; bổ sung phần còn thiếu sau dot-3344..3396 là liên kết
+   nhận diện được không chỉ bằng màu, số liệu bảng thẳng cột, neo
+   trang không bị thanh trên cùng che, vòng tiêu điểm sáng đạt
+   chuẩn trên nền xanh biển đậm, tắt chuyển động nút/ô nhập theo
+   reduced-motion, và màu hệ thống khi forced-colors/in ấn.
+   Tương phản đo lại vòng này: trắng trên #073B5C 11,74:1, trên
+   #0A4D73 9,04:1, trên #0A5C8C 7,19:1; #476274 trên trắng
+   6,43:1 và trên #EDF5FA 5,83:1; #9CCFE8 trên #0A4D73 5,38:1
+   (thành phần giao diện cần tối thiểu 3:1); #1283C3 chỉ vạch
+   trang trí/viền, không làm chữ nhỏ vì trắng trên accent chỉ
+   4,15:1. Chỉ globals.css, không sửa component/logic/API. */
+:root {
+  color-scheme: light;
+  --his-link: var(--his-ocean-primary);
+  --his-link-hover: var(--his-ocean-deep);
+  --his-focus-on-dark: #9ccfe8;
+}
+
+/* Neo trong trang (mục lục, nhảy tới khối) không bị thanh trên
+   cùng cố định che mất tiêu đề đích. */
+html {
+  scroll-padding-top: 5rem;
+}
+
+/* Liên kết nội dung: xanh biển chính kèm gạch chân để nhận diện
+   không chỉ bằng màu (WCAG 1.4.1), đậm dần khi di chuột; loại trừ
+   liên kết dạng nút có nền và nút his-btn. Bọc :where để utility
+   tại chỗ của component vẫn thắng khi chủ đích khác. */
+:where(main a:not([class*='bg-']):not(.his-btn):not(.his-btn-primary)) {
+  color: var(--his-link);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+:where(main a:not([class*='bg-']):not(.his-btn):not(.his-btn-primary):hover) {
+  color: var(--his-link-hover);
+  text-decoration-thickness: 2px;
+}
+
+/* Số liệu/mã trong bảng và thẻ chỉ số thẳng cột kiểu lưới quản trị
+   HIS để quét so sánh nhanh; tiêu đề cân dòng, đoạn văn tránh
+   dòng mồ côi một chữ trên điện thoại. */
+:where(main table, .his-kpi-card) {
+  font-variant-numeric: tabular-nums;
+}
+:where(main h1, main h2, main h3) {
+  text-wrap: balance;
+}
+:where(main p, main li) {
+  text-wrap: pretty;
+}
+
+/* Mã kỹ thuật dài (mã ứng dụng, mã tổ chức) xuống dòng trong khung
+   thay vì tràn ngang; nền tint nhẹ tách khỏi văn bản thường. */
+:where(main code, main kbd) {
+  background-color: var(--his-ocean-tint);
+  border-radius: 4px;
+  padding: 0.05rem 0.3rem;
+  overflow-wrap: anywhere;
+}
+
+/* Ảnh nội dung không vượt khung chứa trên điện thoại. */
+:where(main img) {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Mục mở/đóng cho biết bấm được bằng con trỏ tay. */
+:where(main summary, aside summary) {
+  cursor: pointer;
+}
+
+/* Vòng tiêu điểm trong thanh bên: đổi viền chính sang xanh sáng
+   #9CCFE8 đạt 5,38:1 trên đầu gradient #0A4D73, thay xanh biển
+   chính #0A5C8C chỉ khoảng 1,7:1 trên nền đậm của chính nó. */
+aside :focus-visible {
+  outline-color: var(--his-focus-on-dark);
+}
+
+/* Reduced-motion: tắt nốt chuyển động của nút/ô nhập/thẻ his-*
+   còn sót sau các vòng trước, giữ nguyên trạng thái hiển thị. */
+@media (prefers-reduced-motion: reduce) {
+  :where(.his-btn, .his-btn-primary, .his-input, .his-card, .his-surface) {
+    transition: none;
+  }
+}
+
+/* Forced-colors: viền thẻ/nút/ô nhập và liên kết trả màu hệ thống
+   để vẫn phân biệt được khi gradient/bóng bị hệ thống loại bỏ. */
+@media (forced-colors: active) {
+  :where(.his-btn, .his-btn-primary, .his-input, .his-card, .his-surface, .his-badge, .his-table-wrap, .his-alert) {
+    border-color: CanvasText;
+  }
+  :where(main a:not([class*='bg-'])) {
+    color: LinkText;
+  }
+  aside :focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+/* In ấn: liên kết/mã trả chữ đen trên giấy trắng, bỏ nền tint. */
+@media print {
+  :where(main a:not([class*='bg-'])) {
+    color: #000;
+    text-decoration: none;
+  }
+  :where(main code, main kbd) {
+    background: none;
+    padding: 0;
+  }
+}
