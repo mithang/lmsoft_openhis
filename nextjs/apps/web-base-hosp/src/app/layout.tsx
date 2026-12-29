@@ -75,10 +75,14 @@ export const metadata: Metadata = {
 // (maximumScale/userScalable) để người dùng phóng to được (WCAG 1.4.4).
 // dot-3039: themeColor #0f766e trùng viền focus toàn portal và
 // theme_color trong manifest (trắng trên nền này tương phản 5,47:1).
+// dot-3151: colorScheme sáng tường minh — giao diện chỉ có nền sáng
+// (slate-50, background_color #f8fafc của manifest) nên thanh cuộn và
+// điều khiển mặc định của trình duyệt không tự chuyển tối lệch nền.
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   themeColor: '#0f766e',
+  colorScheme: 'light',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

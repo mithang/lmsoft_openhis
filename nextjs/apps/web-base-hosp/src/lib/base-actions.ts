@@ -96,7 +96,7 @@ export const BASE_READ_ACTIONS: Record<string, BaseResultKind> = {
   'Registor_GetRegistorList': 'paged',
   'Registor_GetRegistorForm': 'row',
   'ReportManagement_GetReportMXTree': 'any',
-  // dot-2401: GetReportMXData tra VO don FirstOrDefault (khong phai
+  // dot-2401: GetReportMXData tra VO don FirstOrDefault (không phai
   // list) nen 'any' nhu GetReportMXTree; parser report.ts fail-closed.
   'ReportManagement_GetReportMXData': 'any',
   'ReportManagement_GetReportTree': 'any',

@@ -55,7 +55,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   }
   // dot-2755: segment chuan hoa NFC trước validate/dedupe —
   // ma dang phan ra NFD nhin nhu ma NFC nhưng FindUser khoa
-  // ordinal orgId:usercode khong khop (phantom ack SUCCESS),
+  // ordinal orgId:usercode không khop (phantom ack SUCCESS),
   // va gui ca hai dang cung mot ma tung dem 2 người nhan.
   // Dong bo chuan hoa user/orgId duong noi (notice-realtime).
   const segments = record.user.split(',').map((s) => s.trim().normalize('NFC'));
@@ -77,13 +77,13 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
         s === '' ||
         // eslint-disable-next-line no-control-regex
         /[\s\u0000-\u001f\u007f]/.test(s) ||
-        // dot-2681: ma chua ky tu an ("000000\u200b") khong
+        // dot-2681: ma chua ky tu an ("000000\u200b") không
         // dedupe thanh ma that được — FindUser khop nguyên van
-        // nen khong trung ai ma ack SUCCESS + dem phantom
+        // nen không trung ai ma ack SUCCESS + dem phantom
         // (invalid phai invalid-that sau dedupe, bai hoc r96).
         hasInvisibleNoticeChars(s) ||
         // dot-2729: segment fullwidth (ke ca phay fullwidth
-        // khong bi split)/FFFD/noncharacter/'&nbsp;' khong
+        // không bi split)/FFFD/noncharacter/'&nbsp;' không
         // khop FindUser ma ack SUCCESS dem phantom.
         hasBadNoticeIdentityChars(s) ||
         // dot-2755: ":" la dau phan cach khoa hub
@@ -162,7 +162,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
       // eslint-disable-next-line no-control-regex
       /[\s\u0000-\u001f\u007f]/.test(msgid) ||
       hasInvisibleNoticeChars(msgid) ||
-      // dot-2729: msgid phay/fullwidth/'&nbsp;' la ma khong
+      // dot-2729: msgid phay/fullwidth/'&nbsp;' la ma không
       // tra cuu noi, dong bo segment người nhan o trên.
       hasBadNoticeIdentityChars(msgid)
     ) {
@@ -178,9 +178,9 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
 /**
  * dot-2681: tran body BFF trước JSON.parse. Body hop le toi da
  * ~500 ma x 128 + message 8000 + msgid (ke ca escape unicode)
- * nen 256K ky tu la du; trước đây req.json() parse body khong
+ * nen 256K ky tu la du; trước đây req.json() parse body không
  * tran roi validator moi chan theo field. Route con kiem
- * content-length trước khi doc; chunked khong content-length
+ * content-length trước khi doc; chunked không content-length
  * thi tran nay van chan parse/validator (residual: da doc vao
  * RAM, can gioi han o tang proxy neu phoi public).
  */
@@ -223,10 +223,10 @@ export function assertNoticeSendAck(ack: unknown, message: string): void {
  * dot-2473 (review59 A081): text thanh cong theo ack BFF
  * {ok:true,data:{recipientCount}} (dot-2459, sau dedupe) thay
  * input tho cua form. Backend SendNoticeToUser tra SUCCESS ke
- * ca khi ma khong ton tai/khong co phien ket noi (FindUser
- * khong khop thi bo qua) nen text khong khang dinh người nhan
+ * ca khi ma không ton tai/không co phien ket noi (FindUser
+ * không khop thi bo qua) nen text không khang dinh người nhan
  * da nhan được — chi noi da gui toi N ma, phien dang ket noi
- * moi nhan. Ack lệch spec -> null de form bao that bai, khong
+ * moi nhan. Ack lệch spec -> null de form bao that bai, không
  * thanh cong gia.
  */
 export function noticeSendSuccessText(json: unknown): string | null {

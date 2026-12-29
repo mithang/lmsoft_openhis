@@ -21,9 +21,9 @@ export interface CatalogColumn {
 }
 
 export function cellText(value: unknown, format: CatalogColumn['format'], key?: string): string {
-  // dot-1941: chuoi trang dem ('   ') trước đây khong phai '' nen
+  // dot-1941: chuoi trang dem ('   ') trước đây không phai '' nen
   // hien o trong thay vi —; ten dem trang hien nguyên van. Trim
-  // hien thi/tim kiem, du lieu goc/payload khong doi.
+  // hien thi/tim kiem, du lieu goc/payload không doi.
   if (value === null || value === undefined || (typeof value === 'string' && value.trim() === '')) return '—';
   // dot-2544: khóa số base-hosp format vi-VN chính xác trước nhánh
   // bool (bool tại khóa số -> '—', không Có/Không giả).

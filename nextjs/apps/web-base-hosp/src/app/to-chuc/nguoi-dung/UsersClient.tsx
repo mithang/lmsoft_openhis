@@ -77,7 +77,7 @@ export function usersPageState(
 }
 
 function text(v: unknown): string {
-  // dot-1941: ten/ma dem trang hien nguyên van, trang dem khong
+  // dot-1941: ten/ma dem trang hien nguyên van, trang dem không
   // thanh —; trim hien thi.
   // dot-2049: object/bool/số không hữu hạn không hiện thô
   // ('[object Object]'/'true'/'Infinity'); chuỗi đệm trim như cũ.
@@ -176,7 +176,7 @@ export function UsersClient() {
   const [pageSize, setPageSize] = useState<number>(5);
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
 
-  // dot-1941: load khong seq - doi trang/tu khoa/khoa nhanh, phan
+  // dot-1941: load không seq - doi trang/tu khoa/khoa nhanh, phan
   // hoi cham cua yeu cau cu ghi de ket qua moi (mau seqRef cac
   // component tim kiem khác). Chi yeu cau moi nhat được ghi state.
   const seqRef = useRef(0);

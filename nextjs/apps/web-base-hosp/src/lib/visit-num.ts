@@ -38,7 +38,7 @@ export interface VisitNumData {
 // VisitNumBO {List<OutpatientVisitNumVO> OutpatientList,
 // List<InpatientVisitNumVO> InpatientList}, VO chi co int? num;
 // CommonDmnService.GetVisitNum SQL f_split dung 12 thang nam hien
-// tai, isnull(num1,0) (count >= 0), FindList().ToList() khong null;
+// tai, isnull(num1,0) (count >= 0), FindList().ToList() không null;
 // BO null duy nhat la nhanh root o HomeController/Home_GetVisitNum.
 // Trước đây normalize nuot moi lệch spec thanh so 0 gia: raw mang ->
 // hasData true 12 thang 0, raw chuoi/so -> hasData false gia root,
@@ -48,7 +48,7 @@ export interface VisitNumData {
 // loi that); giu dung hanh vi goc: BO null -> hasData false dem 0,
 // list ngan hon 12 dem 0 (Default.cshtml while length<12), num
 // null (int?) -> 0. Alias camel chi dung khi Pascal vang mat han —
-// Pascal co mat ma hong khong lui camel tot de che loi upstream.
+// Pascal co mat ma hong không lui camel tot de che loi upstream.
 function numOf(v: unknown, label: string): number {
   if (v === null) return 0;
   if (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 2147483647) return v;
@@ -114,7 +114,7 @@ export function normalizeVisitNum(raw: unknown): VisitNumData {
  * dot-2473 (review59 A077): doughnut goc Default.cshtml tổng
  * ngoai+noi = 0 thi thay bang trang thai rong "Chua co so lieu
  * luot kham de ve bieu do." thay vi bieu do trang. BO null (root,
- * hasData=false) da co alert rieng, khong phai rong nay.
+ * hasData=false) da co alert rieng, không phai rong nay.
  */
 export function isVisitNumEmpty(data: VisitNumData): boolean {
   return data.hasData && data.outpatientTotal + data.inpatientTotal === 0;
@@ -126,7 +126,7 @@ export function isVisitNumEmpty(data: VisitNumData): boolean {
  * thieu/trung thang, tổng lệch sum thang, so am/le hoac
  * hasData=false (root pad 0) ma co so deu ve duong/bang gia.
  * Bat bien tu normalizeVisitNum: dung 12 thang 1..12 theo thu tu,
- * count nguyên khong am, tổng = sum tung loai, hasData=false thi
+ * count nguyên không am, tổng = sum tung loai, hasData=false thi
  * moi so deu 0. Lệch -> null de chart hien alert loi that.
  */
 export function validateVisitNumData(raw: unknown): VisitNumData | null {
@@ -168,7 +168,7 @@ export async function fetchVisitNum(operator: OperatorModel): Promise<VisitNumDa
   // dot-2510 (review71 A079): nhanh root/admin/org o backend quyet
   // dinh boi userCode trong envelope; identity rong/trang lot
   // UserCode(r)='' roi roi nhanh org thuong — thong ke theo org
-  // khong danh tinh (goc opr null -> loi phien). Chan trước
+  // không danh tinh (goc opr null -> loi phien). Chan trước
   // upstream; trim nhu backend UserCode(r).Trim().
   const identity = identityFromOperator(operator);
   if (!identity.userCode.trim()) {

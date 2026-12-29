@@ -16,7 +16,7 @@ import { mustChangeForbidden } from '@/lib/must-change-password';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 
-// dot-2816: ack/loi gui khong cache (dong bo thong-bao
+// dot-2816: ack/loi gui không cache (dong bo thong-bao
 // dot-2810); applySessionCookie chi ep no-store khi gan cookie.
 function noStoreJson(body: unknown, status = 200): NextResponse {
   return NextResponse.json(body, {
@@ -90,7 +90,7 @@ export async function POST(req: NextRequest) {
   const operator = resolution.operator;
   // dot-2686: chi nhan application/json (form luon gui) —
   // body JSON kem content-type text/plain la simple request
-  // cross-site khong preflight, khong phai duong chinh thuc.
+  // cross-site không preflight, không phai duong chinh thuc.
   const contentType = (req.headers.get('content-type') ?? '')
     .split(';', 1)[0]
     .trim()
@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
     ));
   }
   // dot-2681: tran body trước khi doc/parse (content-length
-  // vuot tran -> 413 khong doc; con lai parseNoticeSendJsonText
+  // vuot tran -> 413 không doc; con lai parseNoticeSendJsonText
   // chan theo do dai text + JSON hong -> 400 nhu cu).
   const contentLength = Number(req.headers.get('content-length'));
   if (Number.isFinite(contentLength) && contentLength > NOTICE_SEND_MAX_BODY_LENGTH) {
@@ -138,7 +138,7 @@ export async function POST(req: NextRequest) {
     // cua FindUser — chuan hoa NFC khop phien noi dot-2755
     // (org NFD tung la phantom ack SUCCESS), fail-closed
     // 403 khi chua ":"/ky tu hong (trung khoa cap danh tinh
-    // khác/gui nham co so), khong fallback co so khác.
+    // khác/gui nham co so), không fallback co so khác.
     const orgId = canonicalNoticeHubKeyPart(rawOrgId);
     if (!orgId) {
       return applySessionCookie(
@@ -156,9 +156,9 @@ export async function POST(req: NextRequest) {
     }
     // dot-2816: người gui phai co danh tinh userCode chuan
     // nhu duong doc/negotiate (dot-2810) — trước đây thieu/
-    // hong userCode van gui bang token dich vu, khong truy vet
-    // được người gui va khong rate-limit theo người gui được.
-    // Khong fallback userId (hai field khác nhau).
+    // hong userCode van gui bang token dich vu, không truy vet
+    // được người gui va không rate-limit theo người gui được.
+    // Không fallback userId (hai field khác nhau).
     const rawSender = operator.userCode?.trim() || '';
     if (!rawSender) {
       return applySessionCookie(
@@ -211,7 +211,7 @@ export async function POST(req: NextRequest) {
       ok: true,
       // dot-2821: echo người gui canonical de client doi chieu
       // tai khoan dang hien thi — doi tai khoan o tab khác thi
-      // ack khong gan cho tai khoan cu trên trang.
+      // ack không gan cho tai khoan cu trên trang.
       data: { recipientCount: parsed.recipients.length, sender },
     }));
   } catch {

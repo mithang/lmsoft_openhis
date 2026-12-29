@@ -38,7 +38,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
     setLoading(true);
     setError(null);
     // dot-2816: timeout nhu negotiate dot-2686 — BFF/upstream
-    // treo tung giu loading vo han, khong co nut thu lai.
+    // treo tung giu loading vo han, không co nut thu lai.
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), NOTICE_CLIENT_TIMEOUT_MS);
     try {
@@ -55,7 +55,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
       }
       // dot-2826: tran body trước JSON.parse nhu negotiate/
       // send dot-2816 (tran rong cho spec hop tin toi da o
-      // notice-center), khong parse JSON khong tran.
+      // notice-center), không parse JSON không tran.
       const json: unknown = parseNoticeJsonText(
         await r.text().catch(() => ''),
         NOTICE_CENTER_RESPONSE_MAX_LENGTH,
@@ -64,7 +64,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
       // dot-2473: validator fail-closed thay cast tran.
       const state = r.ok ? noticeCenterState(json) : null;
       // dot-2821: echo danh tinh lệch tai khoan dang hien thi
-      // (doi tai khoan o tab khác/thieu echo) — khong hien hop
+      // (doi tai khoan o tab khác/thieu echo) — không hien hop
       // tin phien moi duoi header cu; reload de server render
       // lai dung tai khoan, guard chong vong lap trong helper.
       if (state && noticeIdentityMismatch(expectedUserCode, state.user)) {
@@ -73,7 +73,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
         setRes(null);
       } else if (!state) {
         // dot-2798: sanitize + cat tran text loi BFF nhu
-        // duong realtime, khong render nguyên van.
+        // duong realtime, không render nguyên van.
         setError(noticeCenterErrorText(json));
         setRes(null);
       } else {
@@ -196,7 +196,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
             <p className="mt-2 text-sm text-slate-600" data-testid="thong-bao-inbox-empty">
               {/* dot-2798: rong co the do pham vi người nhan/
                   nhom chua chung minh thanh viên (dot-2791),
-                  khong chi do AppId — noi trung tinh. */}
+                  không chi do AppId — noi trung tinh. */}
               Hộp tin đang trống — chưa có thông báo nào hiển thị cho tài khoản này
               {res?.groupAppIds?.length
                 ? ` (các nhóm hiện thuộc ứng dụng ${res.groupAppIds.join(', ')})`

@@ -886,8 +886,8 @@ export function RoleClient() {
             })}
           </p>
           {/* dot-2856 (review154 A436): buoc 2 cay quyen nap doc lap
-              voi GetFormJson — form loi/dang tai khong chan xem cay
-              nhu wizard goc chuyen buoc khong cho formSerialize. */}
+              voi GetFormJson — form loi/dang tai không chan xem cay
+              nhu wizard goc chuyen buoc không cho formSerialize. */}
           {details.step === 2 ? (
             <div className="mt-4">
               {details.tree.status === 'loading' ? (

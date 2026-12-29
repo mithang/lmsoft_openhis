@@ -77,7 +77,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
   const lastFrameRef = useRef(0);
   const frameRateRef = useRef<NoticeFrameRateState | null>(null);
   // dot-2686: huy negotiate fetch dang bay + timer handshake
-  // khi connect chong/dispose — BFF/hub treo khong giu
+  // khi connect chong/dispose — BFF/hub treo không giu
   // "connecting" vo han (watchdog ping chi chay sau handshake).
   const abortRef = useRef<AbortController | null>(null);
   const handshakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -151,21 +151,21 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
         throw Object.assign(
           new Error(
             // dot-2681: text loi BFF cung sanitize + cat tran
-            // nhu loi hub, khong render nguyên van khong tran.
+            // nhu loi hub, không render nguyên van không tran.
             sanitizeHubErrorText(record?.error) ??
               'Không kết nối được kênh thông báo thời gian thực',
           ),
           {
             status: r.status,
             // dot-2838: IDENTITY_CONFIG deterministic ->
-            // terminal ngay, khong hen noi lai 12 lan.
+            // terminal ngay, không hen noi lai 12 lan.
             terminal: isTerminalNoticeNegotiateKind(record?.kind),
           },
         );
       }
       // dot-2821: negotiate cap danh tinh phien cookie hien
       // tai; lệch tai khoan dang hien thi (doi o tab khác) thi
-      // khong mo socket nhan tin người moi duoi header cu —
+      // không mo socket nhan tin người moi duoi header cu —
       // reload de server render lai dung tai khoan.
       if (noticeIdentityMismatch(expectedUserCode, negotiate.user)) {
         terminalRef.current = true;
@@ -185,9 +185,9 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
         }),
       );
       wsRef.current = ws;
-      // dot-2686: socket mo nhưng hub khong gui khung
+      // dot-2686: socket mo nhưng hub không gui khung
       // handshake -> dong sau tran de onclose hen noi lai,
-      // khong treo "connecting" (ping/watchdog chua chay).
+      // không treo "connecting" (ping/watchdog chua chay).
       handshakeTimerRef.current = setTimeout(() => {
         if (stale() || wsRef.current !== ws) return;
         ws.close();
@@ -253,9 +253,9 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
             setStatus('connected');
             pingRef.current = setInterval(() => {
               if (stale() || wsRef.current !== ws) return;
-              // dot-2681: watchdog half-open — qua 45s khong
+              // dot-2681: watchdog half-open — qua 45s không
               // khung nao (ping keep-alive server 15s) thi dong
-              // de onclose hen noi lai, khong bao connected gia.
+              // de onclose hen noi lai, không bao connected gia.
               if (isNoticeRealtimeStale(lastFrameRef.current, Date.now())) {
                 ws.close();
                 return;
@@ -269,8 +269,8 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
             // dot-2514: hub đóng chủ động; allowReconnect=false
             // là terminal, không tự nối lại đè quyết định hub.
             // dot-2681: terminal phai set status error + loi
-            // chung neu hub khong kem error — trước đây status
-            // giu "connected" gia va khong co nut noi lai.
+            // chung neu hub không kem error — trước đây status
+            // giu "connected" gia va không co nut noi lai.
             // allowReconnect=true thi disconnected ngay, onclose
             // hen noi lai theo backoff.
             if (!close.allowReconnect) {
@@ -325,7 +325,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
       if (negotiateTimer) clearTimeout(negotiateTimer);
       if (stale()) return;
       setStatus('error');
-      // dot-2686: abort do timeout negotiate khong hien text
+      // dot-2686: abort do timeout negotiate không hien text
       // AbortError tieng Anh cua trinh duyet.
       setError(
         e instanceof Error && e.name !== 'AbortError'

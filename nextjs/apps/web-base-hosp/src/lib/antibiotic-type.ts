@@ -79,7 +79,7 @@ function parseRow(
   // lai tu qxjb; hien nhan sai cap quyen la defect). Rong/thieu
   // van suy nhan tu qxjb nhu cu.
   // dot-2900 review160 X-36: du lieu that cu (xt_kssType demo, ca 3
-  // dong cap 1 zt='1' parentId IS NULL) ghi qxjbmc legacy khong dau
+  // dong cap 1 zt='1' parentId IS NULL) ghi qxjbmc legacy không dau
   // "Thuoc su dung khong han che" trong khi nhan option hien tai co
   // dau + "dung" — so khop tuyet doi dot-2585 nem loi ca luoi r159
   // du BFF 200. qxjb la enum goc co tham quyen (select 0/1/2, API

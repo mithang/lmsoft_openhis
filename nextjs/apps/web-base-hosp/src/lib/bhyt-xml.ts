@@ -136,7 +136,7 @@ export const ZZFAKE_SAMPLE_BHYT_INPUT: BhytXmlInput = {
 };
 
 function escXml(value: string): string {
-  // dot-2785: loai ky tu dieu khien khong hop le trong XML 1.0
+  // dot-2785: loai ky tu dieu khien không hop le trong XML 1.0
   // (giu tab/xuong dong/CR), tranh file giam dinh hong cau truc.
   return value
     // eslint-disable-next-line no-control-regex
