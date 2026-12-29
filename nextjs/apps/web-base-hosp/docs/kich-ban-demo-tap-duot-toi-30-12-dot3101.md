@@ -8,7 +8,13 @@ nguyên mười sáu tuyến thật, mười sáu slug ảnh dự phòng, thứ 
 trình diễn và quy ước ZZFAKE; cập nhật sổ pilot mới nhất, bổ sung
 bảng điều phối từng phút từ phút không tới phút mười, lời thoại
 đọc nguyên văn từng chặng, dòng ZZFAKE phải nói rõ ở từng chặng
-và phần hỏi đáp residual trung thực.
+và phần hỏi đáp residual trung thực. Cập nhật rà soát dot-3113 trên
+cơ sở V2.2 `d5aba8605`: bản này vẫn là bản đọc chính thức tối
+30/12/2026, chốt sát giờ đi kèm là tài liệu GO/NO-GO dot-3112 với
+bộ ảnh dự phòng đã kiểm kê 32/32, và câu trả lời bảo mật ở phần hỏi
+đáp đã bổ sung residual hub thông báo chưa có xác thực ở phía máy
+chủ theo dot-3111; chi tiết đối chiếu nằm ở tài liệu rà soát
+dot-3113 cùng họ kịch bản.
 
 Trạng thái trung thực phải nói đúng, không nâng khống: bảng rà
 soát đạt 461/461 mục; sổ pilot đạt 99 vòng PASS, 1 vòng PASS* còn
@@ -352,7 +358,11 @@ phải GO vận hành thật tại bệnh viện.
   và chức năng theo đúng vai trò được cấp, tài khoản thiếu quyền
   chỉ thấy phần được cấp và ghi ngoài quyền bị chặn phía máy chủ;
   minh họa trực tiếp ở chặng hai, phần kiểm thử quyền dùng tài
-  khoản ZZFAKE đang khóa.
+  khoản ZZFAKE đang khóa. Nói thẳng thêm residual còn lại: hub
+  thông báo ở phía máy chủ chưa có xác thực, ai biết địa chỉ hub
+  cũng tự khai người dùng và tổ chức được khi nối thẳng, nên phần
+  này phải đóng ở phía máy chủ trước khi vận hành thật và tối nay
+  không hứa tin đẩy tức thì.
 - **“Sao trang chủ báo ba mục menu chưa hiển thị được?”** — Ba mục
   đã được cấp quyền nhưng chưa hiển thị được vì thiếu nhóm cha
   hoặc chưa có trang tương ứng; hệ thống nói rõ thay vì giấu, các
