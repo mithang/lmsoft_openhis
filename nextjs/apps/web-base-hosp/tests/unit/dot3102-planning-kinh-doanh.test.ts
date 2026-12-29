@@ -141,7 +141,7 @@ describe('dot3102 kế hoạch kinh doanh cổng quản trị bệnh viện', ()
     }
   });
 
-  it('lộ trình mười sáu giai đoạn có điều kiện thoát, không hứa ngày', () => {
+  it('lộ trình mười bảy giai đoạn có điều kiện thoát, không hứa ngày', () => {
     // dot-3127 thêm giai đoạn 4 thương mại hóa nên số điều kiện thoát 4 → 5;
     // dot-3136 thêm giai đoạn 5 chuẩn hóa, chứng nhận, tăng trưởng nên 5 → 6;
     // dot-3142 thêm giai đoạn 6 vận hành trưởng thành, bền vững dài hạn nên 6 → 7;
@@ -153,7 +153,8 @@ describe('dot3102 kế hoạch kinh doanh cổng quản trị bệnh viện', ()
     // dot-3198 thêm giai đoạn 12 chất lượng lâm sàng, an toàn người bệnh, kiểm định chất lượng nên 12 → 13;
     // dot-3204 thêm giai đoạn 13 đào tạo, nghiên cứu khoa học, chỉ đạo chuyên môn kỹ thuật nên 13 → 14;
     // dot-3211 thêm giai đoạn 14 tài chính bệnh viện, chuỗi doanh thu, giám định bảo hiểm y tế nên 14 → 15;
-    // dot-3219 thêm giai đoạn 15 quản trị tổ chức, nhân lực y tế, quan hệ lao động nên 15 → 16.
+    // dot-3219 thêm giai đoạn 15 quản trị tổ chức, nhân lực y tế, quan hệ lao động nên 15 → 16;
+    // dot-3237 thêm giai đoạn 16 y tế số, an toàn thông tin, bảo vệ dữ liệu nên 16 → 17.
     for (const needle of [
       'Giai đoạn 0 — Từ trình diễn đến sẵn sàng thí điểm',
       'Giai đoạn 1 — Thí điểm một cơ sở và vận hành thật đầu tiên',
@@ -171,13 +172,14 @@ describe('dot3102 kế hoạch kinh doanh cổng quản trị bệnh viện', ()
       'Giai đoạn 13 — Đào tạo, nghiên cứu khoa học, chỉ đạo chuyên môn kỹ thuật và phát triển năng lực chuyên môn',
       'Giai đoạn 14 — Tài chính bệnh viện, chuỗi doanh thu, giám định bảo hiểm y tế và bền vững tài chính',
       'Giai đoạn 15 — Quản trị tổ chức, nhân lực y tế, quan hệ lao động và văn hóa bệnh viện',
+      'Giai đoạn 16 — Y tế số, an toàn thông tin, bảo vệ dữ liệu và quản trị công nghệ bệnh viện',
       'không phải cam kết ngày tháng',
       'Điều kiện thoát giai đoạn',
       'biên bản UAT đạt, dữ liệu giả ZZFAKE bằng 0',
     ]) {
       expect(norm(doc), needle).toContain(needle);
     }
-    expect(norm(doc).match(/Điều kiện thoát giai đoạn/g)).toHaveLength(16);
+    expect(norm(doc).match(/Điều kiện thoát giai đoạn/g)).toHaveLength(17);
   });
 
   it('tiêu chí hoàn thành đo được đủ hàng nghiệm thu', () => {

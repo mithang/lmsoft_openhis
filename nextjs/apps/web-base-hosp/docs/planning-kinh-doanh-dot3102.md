@@ -26,8 +26,9 @@
 | Đồng bộ dot-3204 | Nền `V2.2` tại `12b78d09e`, nhánh `dot-3204-business-planning`: đồng bộ lại số pilot 99+1+0 với residual dot-3201 (chưa residual nào đóng), chốt GO có điều kiện và NO-GO năm tuyên bố dot-3202 và rà soát ZZFAKE dot-3200 (chín dạng phá hoại hình thức đã bịt, tồn đọng synonym và nội dung `RS2_SQL` còn chặn chạy thật, chưa phải lần dọn thật), chi tiết lộ trình kinh doanh giai đoạn tiếp theo là giai đoạn 13 đào tạo, nghiên cứu khoa học, chỉ đạo chuyên môn kỹ thuật và phát triển năng lực chuyên môn ở mục 5, gắn gói P0/P1/P2 với quản trị giấy phép hành nghề và cập nhật kiến thức y khoa liên tục, đào tạo trong cơ sở và đánh giá năng lực, chỉ đạo chuyên môn kỹ thuật và chuyển giao kỹ thuật, nghiên cứu khoa học, hội đồng đạo đức và thử nghiệm lâm sàng, thư viện y học và quản trị tri thức lâm sàng, công bố khoa học, sở hữu trí tuệ và đo lường năng lực; chỉ tài liệu và khóa kiểm thử dot3204 (`tests/unit/dot3204-business-planning-phase13.test.ts`) của cổng đầu tiên `web-base-hosp`, không sửa mã sản phẩm, không chuyển cổng khi người dùng chưa đồng ý |
 | Đồng bộ dot-3211 | Nền `V2.2` tại `3a0bfb8f5`, nhánh `dot-3211-business-planning`: đồng bộ lại số pilot 99+1+0 với residual dot-3207 (chưa residual nào đóng), chốt GO có điều kiện và NO-GO năm tuyên bố dot-3208 và rà soát ZZFAKE dot-3200 (chín dạng phá hoại hình thức đã bịt, tồn đọng synonym và nội dung `RS2_SQL` còn chặn chạy thật, chưa phải lần dọn thật), chi tiết lộ trình kinh doanh giai đoạn tiếp theo là giai đoạn 14 tài chính bệnh viện, chuỗi doanh thu, giám định bảo hiểm y tế và bền vững tài chính ở mục 5, gắn gói P0/P1/P2 với quản trị giá dịch vụ và tự chủ tài chính, chuỗi doanh thu viện phí và công nợ người bệnh, giám định bảo hiểm y tế và xử lý xuất toán, mua sắm đấu thầu thuốc, vật tư, thiết bị và thanh toán nhà cung cấp, kế toán, hóa đơn điện tử, thuế, tài sản và kiểm toán nội bộ, phân tích chi phí theo ca bệnh và công khai tài chính; chỉ tài liệu và khóa kiểm thử dot3211 (`tests/unit/dot3211-business-planning-phase14.test.ts`) của cổng đầu tiên `web-base-hosp`, không sửa mã sản phẩm, không chuyển cổng khi người dùng chưa đồng ý |
 | Đồng bộ dot-3219 | Nền `V2.2` tại `54ca40746`, nhánh `dot-3219-business-planning`: đồng bộ lại số pilot 99+1+0 với residual dot-3214 (chưa residual nào đóng), chốt GO có điều kiện và NO-GO năm tuyên bố dot-3216 và rà soát ZZFAKE dot-3200 (chín dạng phá hoại hình thức đã bịt, tồn đọng synonym và nội dung `RS2_SQL` còn chặn chạy thật, chưa phải lần dọn thật), chi tiết lộ trình kinh doanh giai đoạn tiếp theo là giai đoạn 15 quản trị tổ chức, nhân lực y tế, quan hệ lao động và văn hóa bệnh viện ở mục 5, gắn gói P0/P1/P2 với cơ cấu tổ chức, định biên và vị trí việc làm, tuyển dụng, bổ nhiệm, luân chuyển và quy hoạch cán bộ, phân công chuyên môn, lịch trực, chấm công và nghỉ phép, tiền lương, phụ cấp đặc thù, thu nhập tăng thêm và bảo hiểm xã hội, đánh giá, thi đua khen thưởng, kỷ luật và đạo đức nghề nghiệp, văn hóa tổ chức, an toàn lao động, quan hệ lao động và bàn giao khi nghỉ việc, nghỉ hưu; chỉ tài liệu và khóa kiểm thử dot3219 (`tests/unit/dot3219-business-planning-phase15.test.ts`) của cổng đầu tiên `web-base-hosp`, không sửa mã sản phẩm, không chuyển cổng khi người dùng chưa đồng ý |
+| Đồng bộ dot-3237 | Nền `V2.2` tại `4b37c4faf`, nhánh `dot-3237-business-planning`: đồng bộ lại số pilot 99+1+0 với residual dot-3222 (chưa residual nào đóng), chốt GO có điều kiện và NO-GO năm tuyên bố dot-3223 và rà soát ZZFAKE dot-3225 (chín dạng phá hoại hình thức nữa đã bịt, tồn đọng synonym, view, hàm ngoài sổ và nội dung `RS2_SQL` còn chặn chạy thật, chưa phải lần dọn thật), chi tiết lộ trình kinh doanh giai đoạn tiếp theo là giai đoạn 16 y tế số, an toàn thông tin, bảo vệ dữ liệu và quản trị công nghệ bệnh viện ở mục 5, gắn gói P0/P1/P2 với chiến lược y tế số, kiến trúc hệ thống và quản trị thay đổi công nghệ, an toàn thông tin, danh tính, truy cập và đặc quyền, bảo vệ dữ liệu cá nhân, dữ liệu sức khỏe và quyền của người bệnh, nhân viên, sao lưu, phục hồi, liên tục vận hành công nghệ và ứng phó sự cố, tích hợp, liên thông, quản trị giao diện lập trình ứng dụng và nhà cung cấp công nghệ, đo lường, kiểm toán công nghệ và văn hóa an toàn thông tin; chỉ tài liệu và khóa kiểm thử dot3237 (`tests/unit/dot3237-business-planning-phase16.test.ts`) của cổng đầu tiên `web-base-hosp`, không sửa mã sản phẩm, không chuyển cổng khi người dùng chưa đồng ý |
 | Ngày lập | 29/12/2026 |
-| Tài liệu nền trong kho mã | `docs/ux-redesign-senior-approve.md`, `docs/decisions-vn-group34.md`, `docs/demo-gonogo-final-dot3099.md`, `docs/demo-ready-2026-12-30.md`, `docs/pilot100-tracker.md`, `docs/demo-gonogo-dot3106.md`, `docs/pilot-residual-production-dot3111.md`, `docs/pilot-residual-production-dot3117.md`, `docs/demo-gonogo-screenshots-dot3118.md`, `docs/pilot-residual-production-dot3123.md`, `docs/demo-gonogo-screenshots-dot3124.md`, `docs/zzfake-verify-readonly-dot3125.md`, `docs/pilot-residual-production-dot3130.md`, `docs/demo-gonogo-screenshots-dot3131.md`, `docs/zzfake-verify-readonly-dot3133.md`, `docs/zzfake-verify-readonly-dot3138.md`, `docs/pilot-residual-production-dot3139.md`, `docs/demo-gonogo-screenshots-dot3140.md`, `docs/pilot-residual-production-dot3145.md`, `docs/demo-gonogo-screenshots-dot3146.md`, `docs/zzfake-verify-readonly-dot3152.md`, `docs/pilot-residual-production-dot3153.md`, `docs/demo-gonogo-screenshots-dot3154.md`, `docs/zzfake-verify-readonly-dot3158.md`, `docs/pilot-residual-production-dot3165.md`, `docs/demo-gonogo-screenshots-dot3166.md`, `docs/pilot-residual-production-dot3173.md`, `docs/demo-gonogo-screenshots-dot3174.md`, `docs/zzfake-verify-readonly-dot3176.md`, `docs/zzfake-verify-readonly-dot3180.md`, `docs/pilot-residual-production-dot3181.md`, `docs/demo-gonogo-screenshots-dot3182.md`, `docs/zzfake-verify-readonly-dot3193.md`, `docs/pilot-residual-production-dot3194.md`, `docs/demo-gonogo-screenshots-dot3195.md`, `docs/zzfake-verify-readonly-dot3200.md`, `docs/pilot-residual-production-dot3201.md`, `docs/demo-gonogo-screenshots-dot3202.md`, `docs/pilot-residual-production-dot3207.md`, `docs/demo-gonogo-screenshots-dot3208.md`, `docs/pilot-residual-production-dot3214.md`, `docs/demo-gonogo-screenshots-dot3216.md` |
+| Tài liệu nền trong kho mã | `docs/ux-redesign-senior-approve.md`, `docs/decisions-vn-group34.md`, `docs/demo-gonogo-final-dot3099.md`, `docs/demo-ready-2026-12-30.md`, `docs/pilot100-tracker.md`, `docs/demo-gonogo-dot3106.md`, `docs/pilot-residual-production-dot3111.md`, `docs/pilot-residual-production-dot3117.md`, `docs/demo-gonogo-screenshots-dot3118.md`, `docs/pilot-residual-production-dot3123.md`, `docs/demo-gonogo-screenshots-dot3124.md`, `docs/zzfake-verify-readonly-dot3125.md`, `docs/pilot-residual-production-dot3130.md`, `docs/demo-gonogo-screenshots-dot3131.md`, `docs/zzfake-verify-readonly-dot3133.md`, `docs/zzfake-verify-readonly-dot3138.md`, `docs/pilot-residual-production-dot3139.md`, `docs/demo-gonogo-screenshots-dot3140.md`, `docs/pilot-residual-production-dot3145.md`, `docs/demo-gonogo-screenshots-dot3146.md`, `docs/zzfake-verify-readonly-dot3152.md`, `docs/pilot-residual-production-dot3153.md`, `docs/demo-gonogo-screenshots-dot3154.md`, `docs/zzfake-verify-readonly-dot3158.md`, `docs/pilot-residual-production-dot3165.md`, `docs/demo-gonogo-screenshots-dot3166.md`, `docs/pilot-residual-production-dot3173.md`, `docs/demo-gonogo-screenshots-dot3174.md`, `docs/zzfake-verify-readonly-dot3176.md`, `docs/zzfake-verify-readonly-dot3180.md`, `docs/pilot-residual-production-dot3181.md`, `docs/demo-gonogo-screenshots-dot3182.md`, `docs/zzfake-verify-readonly-dot3193.md`, `docs/pilot-residual-production-dot3194.md`, `docs/demo-gonogo-screenshots-dot3195.md`, `docs/zzfake-verify-readonly-dot3200.md`, `docs/pilot-residual-production-dot3201.md`, `docs/demo-gonogo-screenshots-dot3202.md`, `docs/pilot-residual-production-dot3207.md`, `docs/demo-gonogo-screenshots-dot3208.md`, `docs/pilot-residual-production-dot3214.md`, `docs/demo-gonogo-screenshots-dot3216.md`, `docs/pilot-residual-production-dot3222.md`, `docs/demo-gonogo-screenshots-dot3223.md`, `docs/zzfake-verify-readonly-dot3225.md` |
 | Ngôn ngữ | Tiếng Việt có dấu đầy đủ |
 | Giới hạn trung thực | Không bịa số liệu thị trường: tài liệu này không nêu thị phần, doanh thu, số bệnh viện khách hàng hay giá bán của bất kỳ hãng nào, vì không có nguồn kiểm chứng được trong kho mã. Mọi nhận định về hãng tương tự chỉ ở mức mẫu tính năng công khai đã ghi trong `docs/ux-redesign-senior-approve.md` mục 3 |
 
@@ -293,6 +294,36 @@ diện, tài liệu hay quy chế nhân sự của hãng nào, không nêu thị
 số khách hàng của hãng nào và không hứa đủ định biên, giảm biến động nhân lực
 hay tăng năng suất lao động khi cổng quản trị hiện tại chưa nghiệm thu các
 phần đó trên dữ liệu thật của cơ sở.
+
+
+Đồng bộ dot-3237 đối chiếu mẫu công khai đã ghi ở mục 2.1 ở mức định tính
+cho y tế số, an toàn thông tin và bảo vệ dữ liệu giai đoạn 16: VNPT HIS công
+bố quản lý tổng thể bệnh viện cho nhiều mô hình cơ sở, trong đó phân quyền
+theo khoa, phòng và nhân viên là dữ liệu nền của mọi phân hệ; Viettel HIS
+công bố quản lý khoa, phòng, dược, vật tư, tài chính và viện phí cho nhiều
+quy mô bệnh viện, trong đó danh mục nhân viên và vai trò là điểm kiểm soát
+truy cập chung; FPT eHospital công bố bệnh án điện tử, chữ ký số và báo cáo
+cho nhà quản lý, gắn trách nhiệm ký hồ sơ tới từng người hành nghề; Epic
+công bố không gian làm việc theo vai trò, danh sách công việc cá nhân và
+cảnh báo có màu kèm chữ quanh hồ sơ bệnh án điện tử; Oracle Health công bố
+dữ liệu hợp nhất nhiều môi trường chăm sóc cho phân tích vận hành, trong đó
+nhật ký truy cập và kiểm toán là điều kiện để hợp nhất dữ liệu mà không mất
+truy vết. Ở phía pháp lý Việt Nam, Luật An toàn thông tin mạng
+86/2015/QH13 và quy định xác định cấp độ an toàn thông tin còn hiệu lực quy
+định bảo vệ hệ thống thông tin theo cấp độ, Luật An ninh mạng 24/2018/QH14
+quy định bảo vệ an ninh mạng và ứng phó sự cố, Luật Bảo vệ dữ liệu cá nhân
+91/2025/QH15 và Nghị định 356/2025/NĐ-CP quy định xử lý dữ liệu cá nhân,
+Luật Giao dịch điện tử 20/2023/QH15 quy định giá trị pháp lý của thông điệp
+dữ liệu và chữ ký điện tử, Luật Khám bệnh, chữa bệnh 15/2023/QH15 quy định
+hồ sơ bệnh án và trách nhiệm của người hành nghề. Bài học cho giai đoạn 16
+là bán năng lực công nghệ đáng tin khép kín từ kiến trúc, danh tính, truy
+cập, bảo vệ dữ liệu, sao lưu, phục hồi, tích hợp đến kiểm toán và ứng phó
+sự cố dựa trên hồ sơ vận hành công nghệ thật đã nghiệm thu — không bán một
+sơ đồ kiến trúc đẹp đứng một mình, không sao chép giao diện, tài liệu hay
+quy trình an toàn thông tin của hãng nào, không nêu thị phần, giá hay số
+khách hàng của hãng nào và không hứa không bị tấn công, không rò rỉ dữ liệu
+hay đạt cấp độ an toàn thông tin khi cổng quản trị hiện tại chưa nghiệm thu
+các phần đó trên dữ liệu thật của cơ sở.
 
 ### 2.2. Hệ thống quốc tế và mã nguồn mở
 
@@ -1759,6 +1790,114 @@ không khai residual chưa đóng thành tính năng đã có.
   kiện này thì giai đoạn 15 chưa thoát, dù pilot trình diễn ghi 99+1+0 và ma
   trận rà soát ghi 461/461 mục.
 
+### Giai đoạn 16 — Y tế số, an toàn thông tin, bảo vệ dữ liệu và quản trị công nghệ bệnh viện
+
+Giai đoạn 16 không thêm nhóm tính năng mới ngoài P0, P1 và P2; giai đoạn 16
+là lớp quản trị công nghệ và niềm tin số bao quanh toàn bộ hành trình đã
+dựng ở các giai đoạn trước, để sản phẩm không chỉ đúng nghiệp vụ, điều hành
+được, chứng minh được chất lượng, phát triển được năng lực, bền vững tài
+chính và đúng người, đúng vị trí mà còn giúp ban giám đốc, bộ phận công nghệ
+thông tin và hội đồng quản lý chứng minh được hệ thống đáng tin bằng bằng
+chứng: kiến trúc và danh mục ứng dụng có chủ sở hữu, thay đổi công nghệ có
+phê duyệt và quay lui, danh tính, truy cập và đặc quyền đúng vai trò, dữ
+liệu cá nhân và dữ liệu sức khỏe chỉ xử lý đúng mục đích và đúng quyền, sao
+lưu phục hồi được và sự cố an toàn thông tin ứng phó có hồ sơ, tích hợp và
+nhà cung cấp công nghệ bị ràng buộc bằng thỏa thuận và khóa truy cập thu
+hồi được, đo lường và kiểm toán công nghệ công bố kèm giới hạn diễn giải.
+Thứ tự sáu bước dưới đây là thứ tự phụ thuộc hồ sơ công nghệ: chưa có kiến
+trúc và danh mục ứng dụng thì chưa phân loại được hệ thống theo cấp độ an
+toàn thông tin, chưa quản trị danh tính và đặc quyền thì chưa bảo vệ được dữ
+liệu theo vai trò, chưa bảo vệ dữ liệu và sao lưu, phục hồi thì chưa tích
+hợp an toàn với đối tác, chưa đo lường và kiểm toán thì chưa chứng minh được
+niềm tin số. Đây là lộ trình phụ thuộc, không phải cam kết ngày tháng; không
+hứa ngày đạt cấp độ an toàn thông tin, ngày không còn sự cố, ngày không rò
+rỉ dữ liệu hay ngày tích hợp toàn bộ đối tác nào khi chưa có cơ sở vận hành
+thật nghiệm thu, và không dùng giai đoạn 16 để hứa kèm tính năng P1 hoặc P2
+trong phạm vi hợp đồng P0, hay dùng sơ đồ kiến trúc đẹp để che tồn đọng
+nghiệm thu của các giai đoạn trước.
+
+**Đồng bộ pilot cho giai đoạn 16:** sổ pilot hiện hành vẫn là 99+1+0 = 100
+(99 vòng PASS sạch, 1 vòng PASS* là vòng 11 vì bảng nhà cung cấp gốc
+`xt_mldz` vắng, 0 vòng FAIL, 0 vòng chưa chạy trực tiếp) theo
+`docs/pilot100-tracker.md`, residual `docs/pilot-residual-production-dot3222.md`,
+chốt `docs/demo-gonogo-screenshots-dot3223.md` và rà soát ZZFAKE
+`docs/zzfake-verify-readonly-dot3225.md`. Residual dot-3222 kết luận chưa
+residual nào đóng và không có bằng chứng trực tiếp mới nào trong các bản hợp
+nhất tới nền `4b37c4faf` đóng thêm residual; kết luận hiện hành vẫn là GO có
+điều kiện để trình diễn trực tiếp sáu chặng theo dot-3223, đồng thời NO-GO
+năm tuyên bố: pilot đạt tuyệt đối, dùng thật ngay, trình diễn màn phụ thuộc
+dịch vụ thanh toán hoặc danh mục nhà cung cấp như dữ liệu thật, hứa thông báo
+đẩy thời gian thực đã chứng minh trực tiếp, và tuyên bố bản của cơ sở
+`54ca40746` đã được kiểm tra trực tiếp trọn vòng hay bộ ảnh final20 là ảnh
+của chính cơ sở `54ca40746`. Số pilot 99+1+0 là bằng chứng trình diễn của
+cổng quản trị, không phải cổng vào giai đoạn 16, không thay biên bản UAT giai
+đoạn 1, không thay nghiệm thu P1 giai đoạn 2 hay P2 giai đoạn 3, không thay
+điều kiện thoát giai đoạn 4, giai đoạn 5, giai đoạn 6, giai đoạn 7, giai đoạn
+8, giai đoạn 9, giai đoạn 10, giai đoạn 11, giai đoạn 12, giai đoạn 13, giai
+đoạn 14 hay giai đoạn 15, không chứng minh dữ liệu nội trú thật khi dịch vụ
+thanh toán còn tắt theo lệnh tập trung một cổng, không chứng minh thông báo
+thời gian thực đã đạt trực tiếp trên bản hiện hành và không chứng minh kiến
+trúc, danh tính, đặc quyền, bảo vệ dữ liệu, sao lưu, phục hồi hay ứng phó sự
+cố an toàn thông tin đã vận hành. Bốn residual dot-3222 phải nói thẳng trong
+mọi hồ sơ công nghệ giai đoạn 16: vòng 11 còn PASS* vì thiếu định nghĩa dữ
+liệu nhà cung cấp gốc, đường nội trú còn degrade có kiểm soát, thông báo
+thời gian thực chưa chứng minh trực tiếp và hub còn thiếu xác thực phía
+backend, tên tổ chức mẫu còn ký tự Trung Quốc chờ tên bệnh viện thật. Rà soát
+ZZFAKE dot-3225 đã bịt chín dạng phá hoại hình thức nữa nhưng tồn đọng
+synonym, view, hàm ngoài sổ và nội dung `RS2_SQL` còn ngoài mô hình hình
+thức, chưa phải lần dọn thật và chưa chứng minh số dòng ZZFAKE bằng 0 trên
+cơ sở dữ liệu vận hành. Chưa đóng residual nào bằng bằng chứng trực tiếp thì
+không mở khóa tuyên bố tương ứng trong hồ sơ kiến trúc và thay đổi công
+nghệ, hồ sơ danh tính, truy cập và đặc quyền, hồ sơ bảo vệ dữ liệu cá nhân
+và dữ liệu sức khỏe, hồ sơ sao lưu, phục hồi và ứng phó sự cố, hồ sơ tích
+hợp, giao diện lập trình ứng dụng và nhà cung cấp công nghệ hay hồ sơ đo
+lường, kiểm toán công nghệ ở bất kỳ bước giai đoạn 16 nào, dù pilot trình
+diễn ghi 99+1+0 và ma trận rà soát ghi 461/461 mục.
+
+**Cổng vào giai đoạn 16 (điều kiện bắt đầu, thiếu một mục là chưa mở y tế
+số, an toàn thông tin và bảo vệ dữ liệu):** ít nhất một cơ sở vận hành thật
+đã thoát giai đoạn 15 hoặc ghi rõ mục chưa đạt kèm lý do được hai bên ký; bốn
+residual dot-3222 và năm tuyên bố NO-GO dot-3223 được ghi nguyên văn vào hồ sơ
+công nghệ; bảng phạm vi P0, P1, P2 kèm trạng thái bằng chứng còn hiệu lực cho
+từng hệ thống, từng nhóm dữ liệu và từng nhà cung cấp công nghệ; chiến lược
+y tế số, kiến trúc hệ thống, quy chế quản trị thay đổi, quy chế an toàn thông
+tin, danh tính, truy cập và đặc quyền, quy chế bảo vệ dữ liệu cá nhân và dữ
+liệu sức khỏe, quy chế sao lưu, phục hồi và ứng phó sự cố, quy chế tích hợp
+và nhà cung cấp công nghệ, quy chế đo lường và kiểm toán công nghệ cùng điều
+kiện dừng đã ký. Nếu khách hàng là cơ sở công lập, hồ sơ giai đoạn 16 phải
+trung thực theo Luật Đấu thầu 22/2023/QH15: không khai cấp độ an toàn thông
+tin, không rò rỉ dữ liệu, phục hồi sau sự cố hay tích hợp đối tác chưa nghiệm
+thu như đã vận hành, không khai số pilot 99+1+0 thành năng lực an toàn thông
+tin, không khai residual chưa đóng thành tính năng đã có.
+
+| Bước giai đoạn 16 | Gói tính năng và mẫu hệ thống tương tự | Tiêu chí hoàn thành đo được (DOD) | Rủi ro pháp lý Việt Nam và biện pháp | Đầu vào bệnh viện phải cấp và điều kiện dừng |
+| --- | --- | --- | --- | --- |
+| 16.1 Chiến lược y tế số, kiến trúc hệ thống, danh mục ứng dụng và quản trị thay đổi công nghệ | P0-10 cài đặt, sao lưu, tài liệu vận hành và P0-8 phân quyền, nhật ký làm lõi danh mục ứng dụng, P1-6 đa cơ sở cho kiến trúc dùng chung và cấu hình riêng từng cơ sở, P1-5 báo cáo quản trị cho danh mục hệ thống và thay đổi; mẫu VNPT HIS quản lý tổng thể cho nhiều mô hình cơ sở, Viettel HIS quản lý khoa, phòng, dược, vật tư, tài chính cho nhiều quy mô bệnh viện, FPT eHospital bệnh án điện tử và báo cáo cho nhà quản lý, Epic không gian làm việc theo vai trò | Mỗi ứng dụng, hệ thống trong danh mục có chủ sở hữu nghiệp vụ, chủ sở hữu kỹ thuật, nhóm dữ liệu xử lý, cấp độ an toàn thông tin dự kiến và trạng thái vòng đời truy vết được, thay đổi kiến trúc, phiên bản, cấu hình trọng yếu có phê duyệt, kế hoạch quay lui và hiệu lực theo thời gian, không sửa ngược nhật ký vận hành đã phát sinh; hệ thống ngoài danh mục, hệ thống hết vòng đời được báo cáo kèm kỳ đo và kế hoạch xử lý chứ không tự gia hạn lặng lẽ; số dòng ZZFAKE trong dữ liệu danh mục ứng dụng bằng 0 | Luật An toàn thông tin mạng 86/2015/QH13 và quy định xác định cấp độ an toàn thông tin còn hiệu lực: hệ thống phải được phân loại và bảo vệ theo cấp độ, không tự tuyên bố cấp độ khi chưa có hồ sơ và phê duyệt theo quy định; Luật Khám bệnh, chữa bệnh 15/2023/QH15 về hồ sơ bệnh án và trách nhiệm người hành nghề: thay đổi công nghệ không được làm mất truy vết hồ sơ đã ký; Luật Đấu thầu 22/2023/QH15: không khai kiến trúc hay cấp độ an toàn thông tin chưa nghiệm thu thành năng lực đã chứng minh | Bệnh viện cấp chiến lược y tế số, sơ đồ kiến trúc hiện trạng, danh mục ứng dụng, quy chế quản trị thay đổi và đầu mối công nghệ thông tin; dừng tuyên bố quản trị kiến trúc qua hệ thống khi ứng dụng xử lý dữ liệu sức khỏe không có trong danh mục, thay đổi trọng yếu không có phê duyệt và quay lui, cấp độ an toàn thông tin tự khai không hồ sơ, hoặc dữ liệu danh mục ứng dụng còn dòng ZZFAKE |
+| 16.2 An toàn thông tin, danh tính, truy cập, đặc quyền và nhật ký kiểm toán | P0-8 phân quyền theo vai trò, nhật ký kiểm toán làm lõi danh tính và đặc quyền, P0-2 dữ liệu nhân viên làm nguồn danh tính, P1-8 thông báo thời gian thực cho cảnh báo truy cập bất thường chỉ khi đã chứng minh trực tiếp; mẫu Epic không gian làm việc theo vai trò và danh sách công việc cá nhân, VNPT HIS quản lý khoa, phòng, nhân viên, Viettel HIS danh mục nhân viên và vai trò cho nhiều quy mô, FPT eHospital chữ ký số gắn trách nhiệm tới người hành nghề | Mỗi tài khoản truy vết được tới một người thật, một vai trò và một phạm vi dữ liệu còn hiệu lực, tài khoản dùng chung, tài khoản đặc quyền không có chủ sở hữu bị chặn hoặc thu hồi theo kỳ rà soát, người rời cơ sở, chuyển vị trí bị thu hồi hoặc điều chỉnh quyền đúng thời điểm hiệu lực; hành động ngoài quyền trong bộ ca thử bị chặn và ghi nhật ký đủ người, thời gian, đối tượng, nhật ký kiểm toán không sửa, không xóa lặng lẽ và tra cứu được khi điều tra sự cố; số dòng ZZFAKE trong dữ liệu danh tính và phân quyền bằng 0 | Luật An toàn thông tin mạng 86/2015/QH13, Luật An ninh mạng 24/2018/QH14 và quy định bảo vệ hệ thống thông tin theo cấp độ còn hiệu lực: kiểm soát truy cập, nhật ký và ứng phó sự cố đúng cấp độ đã phê duyệt; Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP: truy cập dữ liệu cá nhân chỉ đúng mục đích, đúng vai trò và có truy vết; Luật Giao dịch điện tử 20/2023/QH15: chữ ký điện tử và thông điệp dữ liệu phải kiểm tra được tính toàn vẹn và người ký | Bệnh viện cấp quy chế an toàn thông tin, ma trận vai trò và quyền, danh sách tài khoản đặc quyền và đầu mối an toàn thông tin; dừng tuyên bố an toàn thông tin qua hệ thống khi tài khoản dùng chung vẫn truy cập dữ liệu sức khỏe, người đã rời cơ sở còn quyền, nhật ký kiểm toán sửa hoặc xóa được lặng lẽ, hoặc dữ liệu phân quyền còn dòng ZZFAKE |
+| 16.3 Bảo vệ dữ liệu cá nhân, dữ liệu sức khỏe, đồng ý và quyền của người bệnh, nhân viên | P0-8 phân quyền, nhật ký cho từng lần truy xuất dữ liệu sức khỏe, P0-9 tài liệu và đào tạo cho quy chế bảo vệ dữ liệu, P2-5 quản trị dữ liệu thứ cấp cho chia sẻ và nghiên cứu sau khi giai đoạn 9 thoát thật; mẫu Oracle Health dữ liệu hợp nhất nhiều môi trường chăm sóc cho phân tích có truy vết, Epic hồ sơ bệnh án điện tử theo vai trò, FPT eHospital bệnh án điện tử và chữ ký số, VNPT HIS quản lý tổng thể bệnh viện | Mỗi nhóm dữ liệu cá nhân, dữ liệu sức khỏe có mục đích xử lý, căn cứ xử lý, thời hạn lưu trữ, vai trò được truy cập và biện pháp bảo vệ truy vết được, yêu cầu của chủ thể dữ liệu về truy cập, chỉnh sửa, hạn chế xử lý, rút đồng ý khi thuộc trường hợp áp dụng có trạng thái và hạn trả lời; chia sẻ dữ liệu ra ngoài cơ sở có thỏa thuận, phạm vi tối thiểu và nhật ký cấp, thu hồi, dữ liệu dùng cho báo cáo, nghiên cứu được ẩn danh hoặc gộp nhóm khi nhóm quá nhỏ lộ danh tính; số dòng ZZFAKE trong dữ liệu bảo vệ dữ liệu cá nhân bằng 0 | Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP: xử lý dữ liệu cá nhân đúng mục đích, đúng căn cứ, bảo đảm quyền của chủ thể dữ liệu và đánh giá tác động khi thuộc trường hợp quy định; Luật Khám bệnh, chữa bệnh 15/2023/QH15 về hồ sơ bệnh án, bảo mật thông tin người bệnh và trách nhiệm người hành nghề; Luật An toàn thông tin mạng 86/2015/QH13: biện pháp kỹ thuật và quản lý tương xứng cấp độ hệ thống | Bệnh viện cấp quy chế bảo vệ dữ liệu cá nhân, danh mục nhóm dữ liệu và mục đích xử lý, mẫu đồng ý và đầu mối bảo vệ dữ liệu; dừng tuyên bố bảo vệ dữ liệu qua hệ thống khi dữ liệu sức khỏe chia sẻ ngoài cơ sở không thỏa thuận và không nhật ký, yêu cầu của chủ thể dữ liệu không có trạng thái xử lý, báo cáo nhóm nhỏ lộ danh tính vẫn công bố, hoặc dữ liệu bảo vệ dữ liệu còn dòng ZZFAKE |
+| 16.4 Sao lưu, phục hồi, liên tục vận hành công nghệ và ứng phó sự cố an toàn thông tin | P0-7 sao lưu, phục hồi và P0-10 tài liệu vận hành làm lõi liên tục vận hành, P1-5 báo cáo quản trị cho sự cố và thời gian phục hồi, P1-8 thông báo thời gian thực cho cảnh báo sự cố chỉ khi đã chứng minh trực tiếp; mẫu VNPT HIS quản lý tổng thể cho nhiều mô hình cơ sở, Viettel HIS quản lý cho nhiều quy mô bệnh viện, Epic danh sách công việc cá nhân cho việc cần xử lý khi sự cố, Oracle Health dữ liệu hợp nhất cho đối chiếu sau phục hồi | Mỗi hệ thống trọng yếu có lịch sao lưu, bản sao tách khỏi hệ thống chính, diễn tập phục hồi vào môi trường riêng đăng nhập và mở được hồ sơ mẫu, thời gian phục hồi và dữ liệu mất tối đa đo được so với cam kết đã thỏa thuận, chưa diễn tập thì ghi chưa đo; sự cố an toàn thông tin, gián đoạn vận hành có phân loại mức độ, người chỉ huy ứng phó, nhật ký quyết định, thông báo theo quy định còn hiệu lực và bài học sau sự cố, sự cố chưa rõ nguyên nhân không ghi đã khắc phục; số dòng ZZFAKE trong dữ liệu sao lưu và sự cố bằng 0 | Luật An toàn thông tin mạng 86/2015/QH13 và Luật An ninh mạng 24/2018/QH14 về bảo vệ hệ thống, ứng phó và thông báo sự cố theo quy định còn hiệu lực; Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP về xử lý vi phạm dữ liệu cá nhân và thông báo khi thuộc trường hợp quy định; Luật Khám bệnh, chữa bệnh 15/2023/QH15: gián đoạn công nghệ không được làm mất hồ sơ bệnh án và trách nhiệm chăm sóc người bệnh | Bệnh viện cấp quy chế sao lưu, phục hồi, kế hoạch liên tục vận hành, quy trình ứng phó sự cố và đầu mối chỉ huy sự cố; dừng tuyên bố liên tục vận hành qua hệ thống khi bản sao lưu chưa từng diễn tập phục hồi, sự cố rò rỉ dữ liệu chưa rõ phạm vi vẫn ghi đã xử lý xong, hồ sơ đã ký không truy xuất được sau phục hồi, hoặc dữ liệu sự cố còn dòng ZZFAKE |
+| 16.5 Tích hợp, liên thông, quản trị giao diện lập trình ứng dụng và nhà cung cấp công nghệ | P1-7 giao diện lập trình ứng dụng mở và khóa truy cập đối tác sau khi giai đoạn 2 thoát thật, P0-8 phân quyền, nhật ký cho từng khóa và từng bản ghi liên thông, P2-2 liên thông chuẩn quốc tế sau khi giai đoạn 8 thoát thật; mẫu Oracle Health dữ liệu hợp nhất nhiều môi trường chăm sóc, Epic hồ sơ bệnh án điện tử theo vai trò, VNPT HIS quản lý tổng thể bệnh viện, FPT eHospital bệnh án điện tử và chữ ký số | Mỗi tích hợp, đối tác có thỏa thuận xử lý dữ liệu, phạm vi dữ liệu tối thiểu, khóa truy cập có chủ sở hữu, thời hạn và diễn tập thu hồi, lỗi liên thông tra cứu được tới từng bản ghi và gửi lại không tạo trùng, khóa sai, khóa hết hạn bị chặn và ghi nhật ký; nhà cung cấp công nghệ truy cập dữ liệu thật chỉ trong phạm vi, thời gian và mục đích đã phê duyệt, hết hợp đồng hoặc hết mục đích thì thu hồi khóa, tài khoản và bàn giao dữ liệu, tài liệu vận hành; số dòng ZZFAKE trong môi trường thử tích hợp ngoài dữ liệu giả đánh dấu bằng 0 trên dữ liệu vận hành | Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP về chia sẻ, chuyển dữ liệu cá nhân và trách nhiệm của bên xử lý dữ liệu, hồ sơ chuyển dữ liệu ra nước ngoài khi thuộc trường hợp quy định; Luật An toàn thông tin mạng 86/2015/QH13 và Luật An ninh mạng 24/2018/QH14 về bảo vệ hệ thống kết nối; Luật Đấu thầu 22/2023/QH15: không khai tích hợp đối tác chưa nghiệm thu thành năng lực đã chứng minh | Bệnh viện cấp danh mục tích hợp, thỏa thuận xử lý dữ liệu với đối tác, quy chế cấp và thu hồi khóa, đầu mối quản trị nhà cung cấp công nghệ; dừng tuyên bố tích hợp qua hệ thống khi đối tác chưa có thỏa thuận vẫn nhận dữ liệu sức khỏe thật, khóa truy cập không thu hồi được, lỗi liên thông không tra cứu được tới bản ghi, hoặc dữ liệu tích hợp còn dòng ZZFAKE |
+| 16.6 Đo lường, kiểm toán công nghệ, cải tiến và văn hóa an toàn thông tin | P2-4 phân tích dữ liệu nâng cao cho chỉ số công nghệ sau khi giai đoạn 3 thoát thật, P1-5 báo cáo quản trị cho sự cố, truy cập và phục hồi, P0-9 đào tạo và bài kiểm tra sau đào tạo cho nhận thức an toàn thông tin theo vai trò; mẫu Oracle Health dữ liệu hợp nhất cho phân tích vận hành, Epic cảnh báo có màu kèm chữ và danh sách công việc cá nhân, VNPT HIS báo cáo thống kê theo mô hình cơ sở, FPT eHospital báo cáo cho nhà quản lý | Mỗi chỉ số an toàn thông tin, sự cố, phục hồi, truy cập bất thường công bố kèm định nghĩa, kỳ đo, mẫu số và giới hạn diễn giải, chưa đo được hiệu quả đào tạo, văn hóa an toàn thông tin hay giảm sự cố thì ghi chưa đo, không suy từ một kỳ không sự cố; kiểm toán công nghệ, rà soát quyền, kiểm tra lỗ hổng theo phạm vi đã phê duyệt có kiến nghị, chủ sở hữu và hạn khắc phục, kiến nghị quá hạn vẫn ghi quá hạn chứ không ghi đã đóng; số dòng ZZFAKE trong dữ liệu đo lường và kiểm toán công nghệ bằng 0 | Luật An toàn thông tin mạng 86/2015/QH13, Luật An ninh mạng 24/2018/QH14 và quy định kiểm tra, đánh giá an toàn thông tin còn hiệu lực: kiểm toán và kiểm tra đúng thẩm quyền, phạm vi và bảo mật kết quả; Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP: chỉ số và báo cáo không lộ dữ liệu cá nhân ngoài mục đích; Luật Đấu thầu 22/2023/QH15: không khai văn hóa an toàn thông tin, giảm sự cố hay cấp độ an toàn thông tin chưa đo thành năng lực đã chứng minh trong hồ sơ chào hàng | Bệnh viện cấp bộ chỉ số công nghệ, kế hoạch kiểm toán và rà soát quyền, chương trình đào tạo an toàn thông tin và đầu mối kiểm toán nội bộ; dừng mở rộng quản trị công nghệ khi chỉ số không rõ định nghĩa và mẫu số, kiến nghị kiểm toán quá hạn vẫn ghi đã đóng, đào tạo chưa kiểm tra vẫn ghi đã nâng cao nhận thức, hoặc tranh chấp trách nhiệm sự cố chưa xử lý vẫn tuyên bố hệ thống an toàn tuyệt đối |
+
+- Giai đoạn 16 không tạo quyền tuyên bố mới: sơ đồ kiến trúc không thành cam
+  kết đạt cấp độ an toàn thông tin, phân quyền theo vai trò không thành cam
+  kết không rò rỉ dữ liệu, quy chế bảo vệ dữ liệu không thành chứng nhận tuân
+  thủ, bản sao lưu tồn tại không thành cam kết phục hồi được, khóa giao diện
+  lập trình ứng dụng cấp cho đối tác không thành cam kết tích hợp an toàn,
+  một kỳ không sự cố không thành cam kết văn hóa an toàn thông tin.
+- Điều kiện thoát giai đoạn: chiến lược y tế số, kiến trúc hệ thống, danh mục
+  ứng dụng và quản trị thay đổi công nghệ, an toàn thông tin, danh tính, truy
+  cập, đặc quyền và nhật ký kiểm toán, bảo vệ dữ liệu cá nhân, dữ liệu sức
+  khỏe, đồng ý và quyền của người bệnh, nhân viên, sao lưu, phục hồi, liên
+  tục vận hành công nghệ và ứng phó sự cố an toàn thông tin, tích hợp, liên
+  thông, quản trị giao diện lập trình ứng dụng và nhà cung cấp công nghệ, đo
+  lường, kiểm toán công nghệ, cải tiến và văn hóa an toàn thông tin đều đã
+  dùng thật tại ít nhất một cơ sở vận hành thật hoặc ghi rõ mục chưa đạt kèm
+  lý do được hai bên ký; residual dot-3222 liên quan tới tuyên bố công nghệ
+  đã đóng bằng bằng chứng trực tiếp hoặc tuyên bố tương ứng vẫn bị khóa theo
+  NO-GO dot-3223. Thiếu một điều kiện này thì giai đoạn 16 chưa thoát, dù
+  pilot trình diễn ghi 99+1+0 và ma trận rà soát ghi 461/461 mục.
+
 ## 6. Tiêu chí hoàn thành đo được (DOD)
 
 Các ngưỡng dưới đây là mục tiêu nội bộ để nghiệm thu, không phải số liệu thị
@@ -1857,6 +1996,11 @@ ghi đạt.
 | Lịch trực, lương và bảo hiểm xã hội giai đoạn 15 | Đối chiếu ca trực với giấy phép hành nghề và phạm vi chuyên môn còn hiệu lực, chấm công, làm thêm giờ, nghỉ phép với lịch trực và bảng lương, đăng ký, đóng bảo hiểm xã hội với danh sách thuộc diện tham gia và tiền lương làm căn cứ đóng | Người hết hiệu lực giấy phép bị chặn xếp ca độc lập; bảng lương khớp chấm công từng kỳ, khoản lệch có biên bản; chậm đóng bảo hiểm xã hội ghi chưa đóng đủ; số dòng ZZFAKE trong dữ liệu lịch trực, lương và bảo hiểm xã hội bằng 0 |
 | Đánh giá, văn hóa và bàn giao giai đoạn 15 | Đối chiếu tiêu chí đánh giá với vị trí việc làm và sản phẩm công việc, thành tích khen thưởng với số liệu nguồn, trình tự kỷ luật với biên bản và quyết định, chỉ số biến động, tai nạn lao động với định nghĩa và mẫu số, bàn giao và thu hồi quyền của người rời cơ sở | Xếp loại không tiêu chí thì chưa công bố; kỷ luật sai trình tự thì chưa ghi đã xử lý; chỉ số chưa đo ghi chưa đo; người đã rời cơ sở còn quyền truy cập thì chưa mở rộng quản trị nhân lực; số dòng ZZFAKE trong dữ liệu đánh giá, văn hóa và an toàn lao động bằng 0 |
 | Cổng ra giai đoạn 15 | Đối chiếu cơ cấu tổ chức và vị trí việc làm, tuyển dụng, bổ nhiệm và hồ sơ nhân sự, phân công, lịch trực và chấm công, tiền lương, phụ cấp và bảo hiểm xã hội, đánh giá, thi đua khen thưởng và kỷ luật, văn hóa, an toàn lao động, quan hệ lao động và bàn giao khi rời cơ sở và residual dot-3214 liên quan | Đủ điều kiện thoát giai đoạn 15 ở mục 5; pilot 99+1+0 và ma trận 461/461 mục không thay được điều kiện nào |
+| Cổng vào giai đoạn 16 | Kiểm tra điều kiện thoát giai đoạn 15, bốn residual dot-3222 và năm tuyên bố NO-GO dot-3223 trong hồ sơ công nghệ, bảng phạm vi P0, P1, P2 từng hệ thống, nhóm dữ liệu và nhà cung cấp công nghệ, quy chế kiến trúc, thay đổi, an toàn thông tin, danh tính, bảo vệ dữ liệu, sao lưu, phục hồi, ứng phó sự cố, tích hợp và kiểm toán công nghệ | Đủ 100% mục cổng vào có văn bản hoặc bằng chứng; thiếu một mục thì chưa mở y tế số, an toàn thông tin và bảo vệ dữ liệu |
+| Kiến trúc và danh tính giai đoạn 16 | Đối chiếu danh mục ứng dụng với chủ sở hữu, nhóm dữ liệu, cấp độ an toàn thông tin dự kiến, phê duyệt và quay lui của thay đổi trọng yếu, tài khoản, vai trò, đặc quyền với người thật và nhật ký hành động ngoài quyền | Ứng dụng xử lý dữ liệu sức khỏe ngoài danh mục thì chưa tuyên bố quản trị kiến trúc; tài khoản dùng chung và người rời cơ sở còn quyền bị chặn hoặc thu hồi; nhật ký kiểm toán không sửa, không xóa lặng lẽ; số dòng ZZFAKE trong dữ liệu danh mục, danh tính và phân quyền bằng 0 |
+| Bảo vệ dữ liệu và phục hồi giai đoạn 16 | Đối chiếu mục đích, căn cứ, thời hạn lưu trữ từng nhóm dữ liệu, trạng thái yêu cầu của chủ thể dữ liệu, thỏa thuận và nhật ký chia sẻ dữ liệu, diễn tập phục hồi, thời gian phục hồi, dữ liệu mất tối đa và hồ sơ sự cố an toàn thông tin | Chia sẻ dữ liệu sức khỏe không thỏa thuận và không nhật ký thì chưa tuyên bố bảo vệ dữ liệu; chưa diễn tập phục hồi thì ghi chưa đo; sự cố chưa rõ nguyên nhân không ghi đã khắc phục; số dòng ZZFAKE trong dữ liệu bảo vệ dữ liệu, sao lưu và sự cố bằng 0 |
+| Tích hợp và kiểm toán công nghệ giai đoạn 16 | Đối chiếu thỏa thuận xử lý dữ liệu đối tác, khóa truy cập, diễn tập thu hồi khóa, lỗi liên thông tới từng bản ghi, định nghĩa và mẫu số chỉ số công nghệ, kiến nghị kiểm toán và hạn khắc phục | Đối tác chưa thỏa thuận thì chưa nhận dữ liệu sức khỏe thật; khóa sai, khóa hết hạn bị chặn và ghi nhật ký; chỉ số chưa đo ghi chưa đo; kiến nghị quá hạn ghi quá hạn; số dòng ZZFAKE trong dữ liệu tích hợp, đo lường và kiểm toán công nghệ bằng 0 |
+| Cổng ra giai đoạn 16 | Đối chiếu chiến lược y tế số, kiến trúc và quản trị thay đổi, an toàn thông tin, danh tính và đặc quyền, bảo vệ dữ liệu cá nhân và dữ liệu sức khỏe, sao lưu, phục hồi và ứng phó sự cố, tích hợp và nhà cung cấp công nghệ, đo lường, kiểm toán công nghệ và văn hóa an toàn thông tin và residual dot-3222 liên quan | Đủ điều kiện thoát giai đoạn 16 ở mục 5; pilot 99+1+0 và ma trận 461/461 mục không thay được điều kiện nào |
 
 ## 7. Rủi ro pháp lý tại Việt Nam
 
@@ -1941,6 +2085,13 @@ soát văn bản còn hiệu lực khi ký hợp đồng thật.
 | Tiền lương, phụ cấp đặc thù và bảo hiểm xã hội | Bộ luật Lao động 45/2019/QH14 về tiền lương; Luật Viên chức 58/2010/QH12 được sửa đổi, bổ sung bởi Luật 52/2019/QH14; quy định phụ cấp đặc thù ngành y tế còn hiệu lực; Luật Bảo hiểm xã hội 41/2024/QH15 có hiệu lực từ ngày 01/7/2025 | Chi lương, phụ cấp sai đối tượng, thu nhập tăng thêm vượt quy chế chi tiêu nội bộ, trốn đóng, chậm đóng bảo hiểm xã hội bị ghi thành đã đóng đủ | Bảng lương truy vết hệ số, chấm công, quyết định và nguồn chi, đối chiếu đóng bảo hiểm xã hội với cơ quan bảo hiểm xã hội thuộc bước 15.4 |
 | Đánh giá, thi đua khen thưởng và kỷ luật | Nghị định 90/2020/NĐ-CP về đánh giá, xếp loại chất lượng cán bộ, công chức, viên chức; quy định xử lý kỷ luật viên chức, người lao động còn hiệu lực; Luật Khám bệnh, chữa bệnh 15/2023/QH15 về đạo đức nghề nghiệp | Xếp loại không tiêu chí, khen thưởng không thành tích đối chiếu, kỷ luật sai trình tự, thẩm quyền, kết quả đánh giá, kỷ luật công khai ngoài phạm vi làm tổn hại cá nhân | Tiêu chí gắn vị trí việc làm, thành tích đối chiếu số liệu nguồn, kỷ luật đúng trình tự và quyền giải trình thuộc bước 15.5 |
 | An toàn lao động, công đoàn và bàn giao khi rời cơ sở | Luật An toàn, vệ sinh lao động 84/2015/QH13; Bộ luật Lao động 45/2019/QH14 về đối thoại, thương lượng tập thể, tranh chấp lao động, chấm dứt hợp đồng; Luật Công đoàn 50/2024/QH15; Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15; Luật Đấu thầu 22/2023/QH15 | Tai nạn lao động, bệnh nghề nghiệp không huấn luyện, khám sức khỏe, bảo hộ, cản trở công đoàn hợp pháp, người rời cơ sở còn quyền truy cập hồ sơ người bệnh, khai văn hóa an toàn chưa đo thành năng lực đã chứng minh | Huấn luyện, khám sức khỏe, bảo hộ truy vết từng người, tranh chấp có trạng thái xử lý, bàn giao và thu hồi quyền đúng thời điểm hiệu lực thuộc bước 15.6 |
+
+| Kiến trúc, cấp độ an toàn thông tin và thay đổi công nghệ | Luật An toàn thông tin mạng 86/2015/QH13 và quy định xác định cấp độ an toàn thông tin còn hiệu lực; Luật Khám bệnh, chữa bệnh 15/2023/QH15 về hồ sơ bệnh án; Luật Đấu thầu 22/2023/QH15 | Hệ thống xử lý dữ liệu sức khỏe ngoài danh mục, tự khai cấp độ an toàn thông tin không hồ sơ, thay đổi trọng yếu không phê duyệt và quay lui làm mất truy vết hồ sơ đã ký | Danh mục ứng dụng có chủ sở hữu, phân loại cấp độ có hồ sơ, thay đổi có phê duyệt, quay lui và hiệu lực theo thời gian thuộc bước 16.1 |
+| Danh tính, truy cập, đặc quyền và nhật ký kiểm toán | Luật An toàn thông tin mạng 86/2015/QH13; Luật An ninh mạng 24/2018/QH14; Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP; Luật Giao dịch điện tử 20/2023/QH15 | Tài khoản dùng chung, đặc quyền không chủ sở hữu, người rời cơ sở còn quyền, nhật ký kiểm toán sửa hoặc xóa lặng lẽ, chữ ký điện tử không kiểm tra được người ký và tính toàn vẹn | Tài khoản truy vết một người thật, rà soát quyền theo kỳ, chặn và ghi nhật ký hành động ngoài quyền thuộc bước 16.2 |
+| Bảo vệ dữ liệu cá nhân và dữ liệu sức khỏe | Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP; Luật Khám bệnh, chữa bệnh 15/2023/QH15 về hồ sơ bệnh án và bảo mật thông tin người bệnh; Luật An toàn thông tin mạng 86/2015/QH13 | Xử lý dữ liệu ngoài mục đích và căn cứ, chia sẻ dữ liệu sức khỏe không thỏa thuận, yêu cầu của chủ thể dữ liệu không xử lý, báo cáo nhóm nhỏ lộ danh tính | Mục đích, căn cứ, thời hạn lưu trữ từng nhóm dữ liệu, quyền của chủ thể dữ liệu có trạng thái và hạn trả lời thuộc bước 16.3 |
+| Sao lưu, phục hồi và ứng phó sự cố an toàn thông tin | Luật An toàn thông tin mạng 86/2015/QH13; Luật An ninh mạng 24/2018/QH14; Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP; Luật Khám bệnh, chữa bệnh 15/2023/QH15 | Bản sao lưu chưa diễn tập phục hồi, sự cố rò rỉ dữ liệu thông báo chậm hoặc ghi đã khắc phục khi chưa rõ nguyên nhân, gián đoạn làm mất hồ sơ bệnh án đã ký | Diễn tập phục hồi đo thời gian và dữ liệu mất tối đa, sự cố có chỉ huy ứng phó, nhật ký quyết định và bài học sau sự cố thuộc bước 16.4 |
+| Tích hợp, giao diện lập trình ứng dụng và nhà cung cấp công nghệ | Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP về chia sẻ, chuyển dữ liệu cá nhân; Luật An toàn thông tin mạng 86/2015/QH13; Luật An ninh mạng 24/2018/QH14; Luật Đấu thầu 22/2023/QH15 | Đối tác chưa thỏa thuận vẫn nhận dữ liệu sức khỏe thật, khóa truy cập không thu hồi được, nhà cung cấp giữ dữ liệu sau khi hết mục đích, khai tích hợp chưa nghiệm thu thành năng lực đã chứng minh | Thỏa thuận xử lý dữ liệu, khóa có chủ sở hữu và diễn tập thu hồi, lỗi liên thông tra cứu tới từng bản ghi thuộc bước 16.5 |
+| Đo lường, kiểm toán công nghệ và văn hóa an toàn thông tin | Luật An toàn thông tin mạng 86/2015/QH13; Luật An ninh mạng 24/2018/QH14; Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP; Luật Đấu thầu 22/2023/QH15 | Chỉ số không rõ định nghĩa và mẫu số, kiến nghị kiểm toán quá hạn ghi đã đóng, một kỳ không sự cố bị khai thành văn hóa an toàn thông tin và cấp độ an toàn thông tin đã chứng minh | Chỉ số kèm định nghĩa, kỳ đo, mẫu số và giới hạn diễn giải, kiến nghị kiểm toán có chủ sở hữu và hạn khắc phục thuộc bước 16.6 |
 
 ## 8. Mô hình kinh doanh gợi ý và điều kiện tiên quyết
 
@@ -2075,6 +2226,20 @@ mô thị trường và không dự báo doanh thu.
     lực, tăng năng suất lao động hay đạt văn hóa an toàn khi chưa đo trên vận
     hành thật, và không khai sơ đồ tổ chức hay xếp loại nhân viên chưa đối
     chiếu thành năng lực đã chứng minh.
+
+18. **Y tế số, an toàn thông tin và bảo vệ dữ liệu giai đoạn 16:** sau quản
+    trị tổ chức và nhân lực y tế, doanh thu bền vững đến từ chiến lược y tế
+    số, kiến trúc hệ thống, danh mục ứng dụng và quản trị thay đổi công nghệ,
+    an toàn thông tin, danh tính, truy cập, đặc quyền và nhật ký kiểm toán,
+    bảo vệ dữ liệu cá nhân, dữ liệu sức khỏe, đồng ý và quyền của người bệnh,
+    nhân viên, sao lưu, phục hồi, liên tục vận hành công nghệ và ứng phó sự
+    cố an toàn thông tin, tích hợp, liên thông, quản trị giao diện lập trình
+    ứng dụng và nhà cung cấp công nghệ, đo lường, kiểm toán công nghệ, cải
+    tiến và văn hóa an toàn thông tin ở các bước 16.1 đến 16.6; không bán
+    công nghệ bằng cách hứa đạt cấp độ an toàn thông tin, không bị tấn công,
+    không rò rỉ dữ liệu hay tích hợp toàn bộ đối tác khi chưa đo trên vận
+    hành thật, và không khai sơ đồ kiến trúc hay quy chế an toàn thông tin
+    chưa đối chiếu thành năng lực đã chứng minh.
 
 ## 9. Phê duyệt của senior và việc tiếp theo
 
@@ -2270,6 +2435,21 @@ làm cơ sở xếp ưu tiên kinh doanh cho cổng quản trị bệnh viện:
   giảm biến động nhân lực, ngày tăng năng suất lao động hay ngày đạt văn hóa
   an toàn nào và không mở khóa tuyên bố nào khi residual tương ứng chưa đóng,
   không chuyển cổng khi người dùng chưa đồng ý.
+- Phê duyệt đồng bộ dot-3237: số pilot vẫn là 99+1+0 với vòng 11
+  PASS* còn tồn đọng bảng `xt_mldz`, đường nội trú còn degrade, thông báo
+  thời gian thực chưa chứng minh trực tiếp và hub còn thiếu xác thực, tên tổ
+  chức mẫu còn ký tự Trung Quốc theo residual dot-3222 (chưa residual nào
+  đóng); kết luận hiện hành là GO có điều kiện để trình diễn trực tiếp sáu
+  chặng đồng thời NO-GO năm tuyên bố theo dot-3223, rà soát ZZFAKE dot-3225
+  đã bịt chín dạng phá hoại hình thức nữa nhưng tồn đọng synonym, view, hàm
+  ngoài sổ và nội dung `RS2_SQL` còn chặn chạy thật, chưa phải lần dọn thật;
+  chi tiết sáu bước giai đoạn 16 (16.1 đến 16.6) cùng cổng vào và cổng ra ở
+  mục 5 là lớp y tế số, an toàn thông tin, bảo vệ dữ liệu và quản trị công
+  nghệ bệnh viện bao quanh P0, P1, P2 so với mẫu VNPT HIS, Viettel HIS, FPT
+  eHospital, Epic và Oracle Health, không phải cam kết ngày đạt cấp độ an
+  toàn thông tin, ngày không còn sự cố, ngày không rò rỉ dữ liệu hay ngày
+  tích hợp toàn bộ đối tác nào và không mở khóa tuyên bố nào khi residual
+  tương ứng chưa đóng, không chuyển cổng khi người dùng chưa đồng ý.
 - Phê duyệt tiêu chí đo được ở mục 6 làm mẫu nghiệm thu; ngưỡng nào chưa đo
   trên dữ liệu thật thì ghi chưa đo.
 - Phê duyệt danh mục rủi ro pháp lý ở mục 7 và yêu cầu rà soát lại văn bản
