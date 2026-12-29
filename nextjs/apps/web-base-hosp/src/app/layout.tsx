@@ -9,7 +9,7 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'Base HOSP — Quản trị bệnh viện | Viet HIS',
   description:
-    'Cổng Base HOSP cổng mới: quản trị bệnh viện — tổ chức, khoa/phòng, nhân viên, vai trò/quyền, danh mục dùng chung. Dữ liệu thật qua máy chủ — hệ thống gốc.',
+    'Cổng Base HOSP: quản trị bệnh viện — tổ chức, khoa/phòng, nhân viên, vai trò/quyền, danh mục dùng chung. Dữ liệu thật qua máy chủ — hệ thống gốc.',
   applicationName: 'Viet HIS — Base HOSP',
   manifest: '/manifest.webmanifest',
   icons: {
@@ -24,7 +24,13 @@ export const metadata: Metadata = {
       },
     ],
     shortcut: [{ url: '/icon.svg', type: 'image/svg+xml' }],
-    apple: [{ url: '/icon.svg', type: 'image/svg+xml' }],
+    // dot-3115: iOS không nhận apple-touch-icon dạng SVG nên
+    // khai PNG 180x180 nền đầy (public/apple-touch-icon.png,
+    // cùng hình học icon.svg); manifest bổ sung PNG 192/512 +
+    // maskable 512 cho cài đặt PWA/OG không nhận SVG.
+    apple: [
+      { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+    ],
   },
   openGraph: {
     title: 'Base HOSP — Quản trị bệnh viện | Viet HIS',
@@ -34,7 +40,12 @@ export const metadata: Metadata = {
     locale: 'vi_VN',
     type: 'website',
     images: [
-      { url: '/icon.svg', alt: 'Biểu tượng Viet HIS — Base HOSP' },
+      {
+        url: '/icon-512.png',
+        width: 512,
+        height: 512,
+        alt: 'Biểu tượng Viet HIS — Base HOSP',
+      },
     ],
   },
   robots: { index: false, follow: false },

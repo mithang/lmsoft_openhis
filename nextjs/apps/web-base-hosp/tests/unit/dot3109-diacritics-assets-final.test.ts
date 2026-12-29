@@ -95,9 +95,15 @@ describe('dot3109 diacritics/assets cuối web-base-hosp', () => {
     expect(bare).toEqual([]);
   });
 
-  it('public đủ đúng 3 asset, manifest có dấu và icon trỏ file thật', () => {
+  it('public đủ đúng 7 asset, manifest có dấu và icon trỏ file thật', () => {
+    // dot-3115: thêm PNG 192/512/maskable/apple-touch cho
+    // iOS/PWA/OG không nhận SVG; khóa dot3115 kiểm PNG/middleware.
     expect(readdirSync(join(appRoot, 'public')).sort()).toEqual([
+      'apple-touch-icon.png',
       'favicon.ico',
+      'icon-192.png',
+      'icon-512.png',
+      'icon-maskable-512.png',
       'icon.svg',
       'manifest.webmanifest',
     ]);
@@ -120,7 +126,15 @@ describe('dot3109 diacritics/assets cuối web-base-hosp', () => {
       purpose: string;
     }>;
     expect(icons).toEqual([
-      { purpose: 'any maskable', sizes: 'any', src: '/icon.svg', type: 'image/svg+xml' },
+      { purpose: 'any', sizes: 'any', src: '/icon.svg', type: 'image/svg+xml' },
+      { purpose: 'any', sizes: '192x192', src: '/icon-192.png', type: 'image/png' },
+      { purpose: 'any', sizes: '512x512', src: '/icon-512.png', type: 'image/png' },
+      {
+        purpose: 'maskable',
+        sizes: '512x512',
+        src: '/icon-maskable-512.png',
+        type: 'image/png',
+      },
     ]);
     for (const icon of icons) {
       expect(existsSync(join(appRoot, 'public', icon.src)), icon.src).toBe(true);
