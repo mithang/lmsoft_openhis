@@ -364,8 +364,9 @@ body textarea:focus {
   justify-content: center;
   gap: var(--his-space-2);
   min-height: 44px;
+  min-width: 44px;
   padding: var(--his-space-2) var(--his-space-4);
-  border: 1px solid var(--his-border-strong);
+  border: 1px solid var(--his-control-border);
   border-radius: var(--his-radius-md);
   background: var(--his-surface);
   color: var(--his-ocean-deep);
@@ -401,7 +402,7 @@ body textarea:focus {
   max-width: 100%;
   min-height: 44px;
   padding: var(--his-space-2) var(--his-space-3);
-  border: 1px solid var(--his-border-strong);
+  border: 1px solid var(--his-control-border);
   border-radius: var(--his-radius-md);
   background: var(--his-surface);
   color: var(--his-text);
@@ -412,6 +413,14 @@ body textarea:focus {
 :where(.his-input:focus) {
   border-color: var(--his-ocean-primary);
   box-shadow: var(--his-focus-ring);
+}
+:where(.his-input:focus-visible, .his-btn:focus-visible, .his-btn-primary:focus-visible) {
+  outline: 2px solid var(--his-ocean-primary);
+  outline-offset: 2px;
+}
+:where(.his-input)::placeholder {
+  color: var(--his-ocean-text-muted);
+  opacity: 1;
 }
 :where(.his-badge) {
   display: inline-flex;
@@ -567,6 +576,13 @@ body textarea:focus {
   }
 }
 
+/* dot-3380 slice 5/6 vòng 6: token viền điều khiển cho bảng/biểu
+   mẫu — #5f8dab đạt 3,57:1 trên trắng (AA thành phần giao diện),
+   thay viền tint chỉ 1,28:1 khi nhận diện ô nhập/nút phụ. */
+:root {
+  --his-control-border: #5f8dab;
+}
+
 /* dot-3358 slice 4/6 vòng 3: bảng/CRUD dùng chung premium ocean.
    Class riêng .his-crud-* (không sửa shell/home/login): header xanh
    biển đậm chữ trắng dính khi cuộn, zebra nhẹ, hover dòng, khung
@@ -607,6 +623,22 @@ body textarea:focus {
   background-color: var(--his-ocean-tint);
 }
 .his-crud-table :where(button, a):focus-visible {
+  outline: 2px solid var(--his-ocean-primary);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgb(18 131 195 / 0.22);
+}
+/* dot-3380: placeholder trong vùng CRUD/biểu mẫu dùng chung đạt AA
+   (#476274 trên trắng 6,43:1) thay xám mặc định của trình duyệt;
+   ô tích/radio nhận vòng focus ocean đặc như nút và ô nhập. */
+.his-crud :where(input, textarea)::placeholder {
+  color: var(--his-ocean-text-muted);
+  opacity: 1;
+}
+.his-crud :where(input[type='checkbox'], input[type='radio']):focus-visible {
+  outline: 2px solid var(--his-ocean-primary);
+  outline-offset: 2px;
+}
+.his-crud :where(summary):focus-visible {
   outline: 2px solid var(--his-ocean-primary);
   outline-offset: 1px;
 }

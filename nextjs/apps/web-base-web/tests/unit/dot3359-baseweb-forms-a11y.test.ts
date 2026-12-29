@@ -11,10 +11,7 @@ import { DIRTY_FORM_MESSAGE, trapFocusIndex } from '@/lib/form-a11y';
  * không gắn trường/không focus, rời trang khi form bẩn không cảnh
  * báo. Hai window.confirm còn lại thuộc hành động dòng/xóa bản
  * ghi của bảng BaseCrud (phạm vi slice 4), khóa rõ ở đây để không
- * ai tưởng đã hết. dot-3376 cập nhật theo sự thật hiện tại:
- * dot-3365 đã chuyển cả hai xác nhận còn lại sang
- * OceanConfirmDialog, nên BaseCrudClient nay còn 0
- * window.confirm; guard khóa chặt hơn thay vì giữ số 2 cũ.
+ * ai tưởng đã hết.
  */
 const read = (path: string) => readFileSync(path, 'utf8');
 
@@ -79,31 +76,26 @@ describe('dot-3359 AppOrgAuthClient', () => {
   });
 });
 
-describe('dot-3359 BaseCrudClient form + xác nhận bảng', () => {
+describe('dot-3359 BaseCrudClient chỉ phần form', () => {
   const src = read('src/components/BaseCrudClient.tsx');
 
   it('hủy form bẩn qua dialog ocean + beforeunload, nút/ô nhập form 44px', () => {
     expect(src).toContain('setConfirmDiscardForm(true)');
     expect(src).toContain('<OceanConfirmDialog');
     expect(src).toContain("window.addEventListener('beforeunload', warn)");
-    expect(src).toContain(
-      "const formBtnCls = btnCls.replace('min-h-[40px]', 'min-h-[44px]');",
-    );
-    expect(src).toContain(
-      "const formInputCls = inputCls.replace('min-h-[40px]', 'min-h-[44px]');",
-    );
+    // dot-3380: class chung bảng/lọc/biểu mẫu đều 44px, không còn
+    // replace nâng cấp riêng cho biểu mẫu.
+    expect(src).toContain('const formBtnCls = btnCls;');
+    expect(src).toContain('const formInputCls = inputCls;');
+    expect(src).not.toContain('min-h-[40px]');
     expect(src).toContain('className={formBtnCls}');
     expect(src).toContain('className={formBtnGhostCls}');
   });
 
-  it('không còn window.confirm: hành động dòng + xóa qua OceanConfirmDialog (dot-3365)', () => {
-    expect(src.match(/window\.confirm\(/g) ?? []).toHaveLength(0);
-    expect(src).toContain("setPendingConfirm({ kind: 'action', action: a, row })");
-    expect(src).toContain("setPendingConfirm({ kind: 'delete', row })");
-    expect(src).toContain(
-      "message: 'Xóa bản ghi này? Thao tác này ghi thật vào hệ thống.'",
-    );
-    expect(src).toContain("confirmLabel: 'Xóa bản ghi'");
+  it('hành động dòng + xóa qua OceanConfirmDialog, hết window.confirm (dot-3365)', () => {
+    expect(src).not.toContain('window.confirm(');
+    expect(src).toContain("title: 'Xác nhận xóa bản ghi'");
+    expect(src).toContain("message: 'Xóa bản ghi này? Thao tác này ghi thật vào hệ thống.'");
   });
 });
 

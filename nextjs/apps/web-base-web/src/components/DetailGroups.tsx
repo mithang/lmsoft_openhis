@@ -34,14 +34,14 @@ export function DetailGroups({ groups }: { groups: DetailGroup[] }) {
         <section
           key={g.title}
           aria-label={g.title}
-          className="rounded-md border border-slate-200 bg-white p-4"
+          className="rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] bg-white p-4 shadow-[0_4px_14px_rgb(7_59_92/0.08)]"
         >
-          <h2 className="text-lg font-semibold text-slate-900">{g.title}</h2>
+          <h2 className="text-lg font-semibold text-[var(--his-ocean-deep)]">{g.title}</h2>
           <dl className="mt-3 grid gap-2 md:grid-cols-2">
             {g.rows.map((r) => (
-              <div key={r.label} className="flex flex-col gap-0.5 border-b border-slate-100 pb-2">
-                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{r.label}</dt>
-                <dd className="break-words text-sm text-slate-800">{r.value}</dd>
+              <div key={r.label} className="flex min-w-0 flex-col gap-0.5 border-b border-[var(--his-ocean-border)] pb-2">
+                <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--his-ocean-text-muted)]">{r.label}</dt>
+                <dd className="break-words text-sm text-[var(--his-ocean-text)]">{r.value}</dd>
               </div>
             ))}
           </dl>

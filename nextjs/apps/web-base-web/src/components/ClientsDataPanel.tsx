@@ -170,7 +170,7 @@ export function ClientsDataPanel() {
     <section
       aria-label="Dữ liệu khởi tạo phía máy khách"
       data-testid="clients-data-panel"
-      className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
+      className="his-crud mt-4 overflow-hidden rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] bg-white shadow-[0_4px_14px_rgb(7_59_92/0.08)]"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 bg-[#073B5C] px-4 py-3 text-white">
         <div>
@@ -183,7 +183,7 @@ export function ClientsDataPanel() {
           type="button"
           onClick={() => void load()}
           disabled={loading}
-          className="min-h-[44px] rounded-md bg-white px-4 py-2 text-sm font-medium text-[#073B5C] hover:bg-slate-100 disabled:opacity-60"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] bg-white px-4 py-2 text-sm font-semibold text-[var(--his-ocean-deep)] transition hover:bg-[var(--his-ocean-tint)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading ? 'Đang tải…' : 'Tải lại'}
         </button>
@@ -195,7 +195,7 @@ export function ClientsDataPanel() {
             {error}
           </p>
         ) : null}
-        {loading && !data ? <p className="text-sm text-slate-600">Đang tải dữ liệu khởi tạo…</p> : null}
+        {loading && !data ? <p className="text-sm text-[var(--his-ocean-text-muted)]">Đang tải dữ liệu khởi tạo…</p> : null}
 
         {data ? (
           <>
@@ -205,7 +205,7 @@ export function ClientsDataPanel() {
                 ['Mục từ điển', entryTotal],
                 ['Cơ sở cấp cao nhất', data.topOrganize.length],
               ].map(([label, value]) => (
-                <div key={label} className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+                <div key={label} className="rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-3 py-2">
                   <dt className="text-xs font-medium uppercase tracking-wide text-[#0A4D73]">{label}</dt>
                   <dd className="mt-1 text-xl font-bold text-[#073B5C]">{value}</dd>
                 </div>
@@ -214,25 +214,31 @@ export function ClientsDataPanel() {
 
             <h3 className="mt-5 text-sm font-semibold text-[#073B5C]">Cơ sở cấp cao nhất</h3>
             {data.topOrganize.length === 0 ? (
-              <p className="mt-1 text-sm text-slate-600">Chưa có cơ sở cấp cao nhất nào.</p>
+              <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">Chưa có cơ sở cấp cao nhất nào.</p>
             ) : (
-              <div className="mt-2 overflow-x-auto">
-                <table className="min-w-full text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-slate-200 text-[#0A4D73]">
-                      <th className="px-2 py-2 font-semibold">Tên cơ sở</th>
-                      <th className="px-2 py-2 font-semibold">Mã cơ sở</th>
-                      <th className="px-2 py-2 font-semibold">Tên ngắn</th>
-                      <th className="px-2 py-2 font-semibold">Trạng thái</th>
+              <div
+                className="his-crud-table his-crud-scroll mt-2 overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white"
+                role="region"
+                aria-label="Bảng cơ sở cấp cao nhất"
+                tabIndex={0}
+              >
+                <table className="min-w-[560px] w-full text-left text-sm">
+                  <caption className="sr-only">Cơ sở cấp cao nhất</caption>
+                  <thead className="bg-[image:var(--his-gradient-thead)] text-white">
+                    <tr>
+                      <th scope="col" className="whitespace-nowrap px-3 py-3 font-semibold">Tên cơ sở</th>
+                      <th scope="col" className="whitespace-nowrap px-3 py-3 font-semibold">Mã cơ sở</th>
+                      <th scope="col" className="whitespace-nowrap px-3 py-3 font-semibold">Tên ngắn</th>
+                      <th scope="col" className="whitespace-nowrap px-3 py-3 font-semibold">Trạng thái</th>
                     </tr>
                   </thead>
                   <tbody>
                     {data.topOrganize.map((org) => (
-                      <tr key={org.Id} className="border-b border-slate-100">
-                        <td className="px-2 py-2 text-slate-900">{org.Name?.trim() || 'Chưa có tên'}</td>
-                        <td className="px-2 py-2 text-slate-700">{org.Code?.trim() || '—'}</td>
-                        <td className="px-2 py-2 text-slate-700">{org.ShortName?.trim() || '—'}</td>
-                        <td className="px-2 py-2 text-slate-700">{statusLabel(org.zt)}</td>
+                      <tr key={org.Id} className="border-t border-[var(--his-ocean-border)]">
+                        <td className="px-3 py-2.5 text-[var(--his-ocean-text)]">{org.Name?.trim() || 'Chưa có tên'}</td>
+                        <td className="px-3 py-2.5 text-[var(--his-ocean-text)]">{org.Code?.trim() || '—'}</td>
+                        <td className="px-3 py-2.5 text-[var(--his-ocean-text)]">{org.ShortName?.trim() || '—'}</td>
+                        <td className="px-3 py-2.5 text-[var(--his-ocean-text)]">{statusLabel(org.zt)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -242,39 +248,39 @@ export function ClientsDataPanel() {
 
             <div className="mt-5 flex flex-wrap items-end justify-between gap-3">
               <h3 className="text-sm font-semibold text-[#073B5C]">Từ điển dùng chung</h3>
-              <label className="text-sm text-slate-700">
+              <label className="min-w-0 flex-1 text-sm text-[var(--his-ocean-text)] sm:max-w-sm">
                 <span className="mb-1 block font-medium">Tìm loại hoặc mục từ điển</span>
                 <input
                   type="search"
                   value={keyword}
                   onChange={(e) => setKeyword(e.target.value)}
                   placeholder="Nhập mã hoặc tên cần tìm"
-                  className="min-h-[44px] w-full min-w-[240px] rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0A4D73] focus:ring-2 focus:ring-[#0A4D73]/30"
+                  className="min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-base text-[var(--his-ocean-text)] outline-none transition placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.35)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] sm:text-sm"
                 />
               </label>
             </div>
             {dictionaryTypes.length === 0 ? (
-              <p className="mt-2 text-sm text-slate-600">
+              <p className="mt-2 text-sm text-[var(--his-ocean-text-muted)]">
                 {keyword.trim()
                   ? 'Không tìm thấy loại hoặc mục từ điển phù hợp.'
                   : 'Chưa có loại từ điển nào.'}
               </p>
             ) : (
-              <ul className="mt-2 divide-y divide-slate-100">
+              <ul className="mt-2 divide-y divide-[var(--his-ocean-border)]">
                 {dictionaryTypes.map(({ typeCode, entries }) => (
                   <li key={typeCode}>
                     <details className="py-2">
-                      <summary className="min-h-[44px] cursor-pointer py-2 text-sm text-slate-900">
+                      <summary className="flex min-h-[44px] cursor-pointer items-center rounded-[var(--his-radius-sm)] px-2 py-2 text-sm text-[var(--his-ocean-text)] transition hover:bg-[var(--his-ocean-tint)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]">
                         <span className="font-semibold text-[#073B5C]">{typeCode}</span>{' '}
-                        <span className="text-slate-600">({entries.length} mục)</span>
+                        <span className="text-[var(--his-ocean-text-muted)]">({entries.length} mục)</span>
                       </summary>
                       {entries.length === 0 ? (
-                        <p className="pb-2 pl-4 text-sm text-slate-600">Loại này chưa có mục nào.</p>
+                        <p className="pb-2 pl-4 text-sm text-[var(--his-ocean-text-muted)]">Loại này chưa có mục nào.</p>
                       ) : (
                         <ul className="pb-2 pl-4 text-sm">
                           {entries.map(([code, name]) => (
-                            <li key={code} className="py-1 text-slate-700">
-                              <span className="font-medium text-slate-900">{code}</span>
+                            <li key={code} className="py-1 text-[var(--his-ocean-text)]">
+                              <span className="font-medium text-[var(--his-ocean-deep)]">{code}</span>
                               {' — '}
                               {name?.trim() || 'Chưa có tên'}
                             </li>

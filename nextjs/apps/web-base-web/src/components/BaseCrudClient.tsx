@@ -507,21 +507,31 @@ export function normalizeRows(data: unknown): { rows: Row[]; total: number } | n
   return null;
 }
 
-// dot-3351: premium ocean — dùng token --his-ocean-* (globals) thay
-// teal/slate rời rạc; đích chạm >=40px, focus ring rõ, disabled có
-// con trỏ cấm để trạng thái khóa đọc được ngay.
+// dot-3380 (slice 5/6 vòng 6, senior tự duyệt): bảng/CRUD/biểu mẫu
+// dùng chung premium ocean + trắng. Mọi đích chạm (ô lọc, nút thanh
+// công cụ, nút trong dòng, phân trang, biểu mẫu) tối thiểu 44x44px —
+// trước đây phần bảng/lọc chỉ 40px. Viền ô nhập/nút phụ dùng token
+// --his-control-border #5f8dab (3,57:1 trên trắng, đạt AA cho thành
+// phần giao diện; viền tint #d7e6ef chỉ 1,28:1). Focus bàn phím:
+// outline đặc xanh biển chính 2px lệch 1px kèm ring tint, nhìn rõ
+// trên trắng lẫn nền zebra. Chữ ô nhập 16px ở mobile (không bị
+// trình duyệt phóng to khi chạm), 14px từ sm để bảng quản trị gọn.
+// Nút Xóa dùng danger riêng (chữ/viền đỏ #b91c1c 6,47:1 trên trắng)
+// thay nút phụ ocean như nút Sửa, tránh bấm nhầm hành động phá hủy.
 const inputCls =
-  'min-h-[40px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-white px-3 py-2 text-sm text-[var(--his-ocean-text)] shadow-[0_1px_2px_rgb(7_59_92/0.06)] outline-none transition focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.3)] disabled:cursor-not-allowed disabled:bg-[var(--his-ocean-bg)]';
-const inputErrorCls = ' border-red-500 focus:border-red-500 focus:ring-[rgb(220_38_38/0.25)]';
+  'min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-base text-[var(--his-ocean-text)] shadow-[0_1px_2px_rgb(7_59_92/0.06)] outline-none transition placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.35)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-[rgb(18_131_195/0.55)] disabled:cursor-not-allowed disabled:bg-[var(--his-ocean-bg)] sm:text-sm';
+const inputErrorCls =
+  ' border-red-700 focus:border-red-700 focus:ring-[rgb(185_28_28/0.3)] focus-visible:outline-red-700';
 const btnCls =
-  'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[var(--his-radius-sm)] bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-medium text-white shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[rgb(18_131_195/0.45)] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none';
+  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[var(--his-radius-sm)] bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-semibold text-white shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[rgb(18_131_195/0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-[rgb(18_131_195/0.55)] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none';
 const btnGhostCls =
-  'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-white px-3 py-1.5 text-sm font-medium text-[var(--his-ocean-header)] transition hover:bg-[var(--his-ocean-tint)] focus:outline-none focus:ring-2 focus:ring-[rgb(18_131_195/0.35)] disabled:cursor-not-allowed disabled:opacity-50';
-// dot-3359: riêng biểu mẫu (form sửa + panel chọn liên hệ) đích
-// chạm tối thiểu 44px; bảng/tìm kiếm giữ class chung như cũ.
-const formInputCls = inputCls.replace('min-h-[40px]', 'min-h-[44px]');
-const formBtnCls = btnCls.replace('min-h-[40px]', 'min-h-[44px]');
-const formBtnGhostCls = btnGhostCls.replace('min-h-[40px]', 'min-h-[44px]');
+  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-sm font-medium text-[var(--his-ocean-header)] transition hover:border-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] focus:outline-none focus:ring-2 focus:ring-[rgb(18_131_195/0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-[rgb(18_131_195/0.55)] disabled:cursor-not-allowed disabled:opacity-50';
+const btnDangerCls =
+  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[var(--his-radius-sm)] border border-red-700 bg-white px-3 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-[rgb(185_28_28/0.3)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:cursor-not-allowed disabled:opacity-50';
+// Biểu mẫu dùng cùng class 44px với bảng/lọc (dot-3380 gộp một chuẩn).
+const formInputCls = inputCls;
+const formBtnCls = btnCls;
+const formBtnGhostCls = btnGhostCls;
 
 export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [rows, setRows] = useState<Row[]>([]);
@@ -1419,9 +1429,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }
 
   return (
-    <section aria-label={config.title} className="mt-4 min-w-0 max-w-full">
-      <h2 className="text-lg font-semibold text-slate-900">{config.title}</h2>
-      <p className="mt-1 text-sm text-slate-600">{config.description}</p>
+    <section aria-label={config.title} className="his-crud mt-4 min-w-0 max-w-full">
+      <h2 className="text-lg font-semibold text-[var(--his-ocean-deep)]">{config.title}</h2>
+      <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">{config.description}</p>
       {config.note ? (
         <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
           {config.note}
@@ -1453,7 +1463,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
       {config.itemsTypeFilter ? (
         <div className="mt-3 flex flex-wrap items-end gap-2">
-          <label className="min-w-0 flex-1 basis-64 text-sm text-slate-700">
+          <label className="min-w-0 flex-1 basis-64 text-sm font-medium text-[var(--his-ocean-text)]">
             Loại từ điển
             <select
               className={inputCls}
@@ -1516,7 +1526,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
       <div className="mt-3 flex flex-wrap items-end gap-2">
         {!config.hideKeyword ? (
-          <label className="min-w-0 flex-1 basis-48 text-sm text-slate-700">
+          <label className="min-w-0 flex-1 basis-48 text-sm font-medium text-[var(--his-ocean-text)]">
             Từ khóa
             <input
               className={inputCls}
@@ -1528,7 +1538,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           </label>
         ) : null}
         {(config.searchFields ?? []).map((f) => (
-          <label key={f.name} className="min-w-0 flex-1 basis-40 text-sm text-slate-700">
+          <label key={f.name} className="min-w-0 flex-1 basis-40 text-sm font-medium text-[var(--his-ocean-text)]">
             {f.label}
             {f.type === 'select' || f.codeSelector ? (
               <select
@@ -1595,31 +1605,45 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         ))}
       </div>
 
-      <div aria-busy={loading || undefined} className="mt-3 max-w-full overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white shadow-[0_4px_14px_rgb(7_59_92/0.08)]">
+      <div aria-busy={loading || undefined} role="region" aria-label={`Bảng dữ liệu: ${config.title}`} tabIndex={0} className="his-crud-table his-crud-scroll mt-3 max-w-full overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white shadow-[0_4px_14px_rgb(7_59_92/0.08)]">
         <table className="min-w-[560px] w-full text-left text-sm">
           <caption className="sr-only">{config.title}</caption>
           <thead className="bg-[image:var(--his-gradient-thead)] text-white">
             <tr>
               {columns.map((c) => (
-                <th key={c.key} className="whitespace-nowrap px-3 py-2 font-semibold">{c.label}</th>
+                <th key={c.key} scope="col" className="whitespace-nowrap px-3 py-3 text-left font-semibold">{c.label}</th>
               ))}
-              {hasRowButtons ? <th className="whitespace-nowrap px-3 py-2 font-semibold">Thao tác</th> : null}
+              {hasRowButtons ? <th scope="col" className="whitespace-nowrap px-3 py-3 text-left font-semibold">Thao tác</th> : null}
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td className="px-3 py-6 text-center text-sm text-[var(--his-ocean-text-muted)]" colSpan={columns.length + 1} role="status">Đang tải dữ liệu thật…</td></tr>
+              <tr><td className="px-3 py-6 text-center text-sm text-[var(--his-ocean-text-muted)]" colSpan={columns.length + 1} role="status"><span className="his-crud-spinner" aria-hidden="true" />Đang tải dữ liệu thật…</td></tr>
             ) : rows.length === 0 ? (
               <tr>
                 <td className="px-3 py-6 text-center text-sm text-[var(--his-ocean-text-muted)]" colSpan={columns.length + 1}>
                   {emptyState === 'needs-type'
                     ? 'Vui lòng chọn loại từ điển để xem các mục của loại đó.'
                     : emptyState === 'load-error'
-                      ? 'Không tải được danh sách. Vui lòng bấm “Tải lại danh sách” ở thông báo lỗi phía trên.'
+                      ? 'Không tải được danh sách. Vui lòng kiểm tra kết nối rồi bấm “Tải lại danh sách”.'
                       : emptyState === 'filtered'
                         ? 'Không tìm thấy bản ghi phù hợp với điều kiện lọc hiện tại.'
                         : 'Chưa có dữ liệu.'}
-                  {emptyState === 'filtered' ? (
+                  {emptyState === 'load-error' ? (
+                    <span className="mt-3 flex justify-center">
+                      <button
+                        type="button"
+                        className={btnGhostCls}
+                        disabled={loading}
+                        onClick={() => {
+                          if (lastLoadRef.current) void reloadLatest();
+                          else if (requireType()) void load(1, keyword, search);
+                        }}
+                      >
+                        Tải lại danh sách
+                      </button>
+                    </span>
+                  ) : emptyState === 'filtered' ? (
                     <span className="mt-3 flex justify-center">
                       <button type="button" className={btnGhostCls} onClick={clearFilter}>
                         Xóa điều kiện lọc
@@ -1636,9 +1660,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               </tr>
             ) : (
               rows.map((row, i) => (
-                <tr key={rowIdentity(row[idField]) || i} className="border-t border-slate-100">
+                <tr key={rowIdentity(row[idField]) || i} className="border-t border-[var(--his-ocean-border)]">
                   {columns.map((c) => (
-                    <td key={c.key} className="max-w-[240px] break-words px-3 py-2 text-slate-800">
+                    <td key={c.key} className="max-w-[240px] break-words px-3 py-2.5 align-middle text-[var(--his-ocean-text)]">
                       {c.parentTree
                         ? parentState === 'ready'
                           ? parentDisplayLabel(parentOptions, row[c.key])
@@ -1657,8 +1681,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     </td>
                   ))}
                   {hasRowButtons ? (
-                    <td className="whitespace-nowrap px-3 py-2">
-                      <div className="flex flex-wrap gap-1">
+                    <td className="whitespace-nowrap px-3 py-2.5 align-middle">
+                      <div className="flex flex-wrap gap-2">
                         {config.submitAction ? (
                           <button type="button" className={btnGhostCls} disabled={writeBusy || rowAllowEdit(config.fields, row) === false} title={rowAllowEdit(config.fields, row) === false ? 'Không được sửa' : undefined} onClick={() => void openEdit(row)}>Sửa</button>
                         ) : null}
@@ -1668,7 +1692,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                           </button>
                         ))}
                         {config.deleteAction ? (
-                          <button type="button" className={btnGhostCls} disabled={writeBusy} onClick={() => void deleteRow(row)}>Xóa</button>
+                          <button type="button" className={btnDangerCls} disabled={writeBusy} onClick={() => void deleteRow(row)}>Xóa</button>
                         ) : null}
                       </div>
                     </td>
@@ -1681,12 +1705,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       </div>
       {/* dot-2043: cột suy cắt 8 cột đầu không còn im lặng (mẫu dot-2042). */}
       {!config.fields.length && inferredKeys.length > columns.length ? (
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-[var(--his-ocean-text-muted)]">
           Hiển thị {columns.length} cột đầu trên tổng {inferredKeys.length} cột dữ liệu gốc.
         </p>
       ) : null}
 
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-[var(--his-ocean-text-muted)]">
         <span>
           Tổng {total} bản ghi — trang {page}/{totalPages}
         </span>
@@ -1718,20 +1742,20 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
       {checkPanel && checkPanel.action.checkSelector ? (
         <div
-          className="mt-4 rounded-md border border-slate-200 p-4"
+          className="mt-4 rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] bg-white p-4 shadow-[0_4px_14px_rgb(7_59_92/0.08)]"
           role="region"
           aria-label={`${checkPanel.action.label}${checkPanel.title ? ` — ${checkPanel.title}` : ''}`}
         >
-          <h3 className="text-base font-semibold text-slate-900">
+          <h3 className="text-base font-semibold text-[var(--his-ocean-deep)]">
             {checkPanel.action.label}
             {checkPanel.title ? ` — ${checkPanel.title}` : ''}
           </h3>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">
             Chọn {checkPanel.action.checkSelector.label.toLowerCase()} đang dùng cho bản ghi này.
             Lưu sẽ ghi đúng các mục đã chọn như hệ thống gốc; bỏ chọn hết là bỏ hết liên hệ.
           </p>
           {checkState === 'loading' ? (
-            <p className="mt-3 text-sm text-slate-600" role="status">
+            <p className="mt-3 text-sm text-[var(--his-ocean-text-muted)]" role="status">
               Đang tải danh sách {checkPanel.action.checkSelector.label.toLowerCase()}…
             </p>
           ) : checkState === 'error' ? (
@@ -1749,23 +1773,23 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               </button>
             </div>
           ) : checkPanel.options.length === 0 ? (
-            <p className="mt-3 text-sm text-slate-600">
+            <p className="mt-3 text-sm text-[var(--his-ocean-text-muted)]">
               Chưa có {checkPanel.action.checkSelector.label.toLowerCase()} nào đang dùng trong danh mục.
             </p>
           ) : (
             <>
-              <p className="mt-3 text-sm text-slate-600" role="status">
+              <p className="mt-3 text-sm text-[var(--his-ocean-text-muted)]" role="status">
                 Đã chọn {checkPanel.selected.length}/{checkPanel.options.length} mục.
               </p>
               <div className="mt-2 grid max-h-72 grid-cols-1 gap-1 overflow-y-auto sm:grid-cols-2">
                 {checkPanel.options.map((o) => (
                   <label
                     key={o.value}
-                    className="flex min-h-[44px] min-w-0 items-center gap-2 rounded-md px-2 py-1 text-sm text-slate-800 hover:bg-slate-50"
+                    className="flex min-h-[44px] min-w-0 cursor-pointer items-center gap-2 rounded-[var(--his-radius-sm)] px-2 py-1 text-sm text-[var(--his-ocean-text)] transition hover:bg-[var(--his-ocean-tint)] focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[var(--his-ocean-primary)] has-[:checked]:bg-[var(--his-ocean-tint)] has-[:disabled]:cursor-not-allowed"
                   >
                     <input
                       type="checkbox"
-                      className="h-5 w-5 shrink-0"
+                      className="h-5 w-5 shrink-0 accent-[var(--his-ocean-primary)]"
                       checked={checkPanel.selected.includes(o.value)}
                       disabled={checkSaving}
                       onChange={(e) =>
@@ -1808,7 +1832,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       ) : null}
 
       {editLoading ? (
-        <p role="status" className="mt-4 rounded-md border border-slate-200 p-4 text-sm text-slate-600">
+        <p role="status" className="mt-4 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white p-4 text-sm text-[var(--his-ocean-text-muted)]">
           Đang tải bản ghi để sửa…
         </p>
       ) : null}
@@ -1842,11 +1866,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     aria-describedby={fieldErrors[f.name] ? crudFieldErrorId(formIdPrefix, f.name) : undefined}
                     onChange={(e) => updateForm(applyConditionalClear(config.fields, applyAutoInitials(config.fields, form, f.name, e.target.value)), f.name)} />
                 ) : f.name === 'zt' || f.type === 'checkbox' ? (
+                  <span className="mt-1 flex min-h-[44px] min-w-[44px] cursor-pointer items-center rounded-[var(--his-radius-sm)] px-2 transition hover:bg-[var(--his-ocean-tint)] focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[var(--his-ocean-primary)]">
                   <input id={crudFieldDomId(formIdPrefix, f.name)} type="checkbox" checked={(form[f.name] ?? f.defaultValue ?? (f.name === 'zt' ? '1' : '0')) === '1' || form[f.name] === 'true'}
                     aria-required={f.required || undefined}
                     aria-invalid={fieldErrors[f.name] ? true : undefined}
                     aria-describedby={fieldErrors[f.name] ? crudFieldErrorId(formIdPrefix, f.name) : undefined}
-                    onChange={(e) => updateForm(applyConditionalClear(config.fields, { ...form, [f.name]: e.target.checked ? '1' : '0' }), f.name)} className="mt-1 block h-5 w-5 accent-[var(--his-ocean-primary)]" />
+                    onChange={(e) => updateForm(applyConditionalClear(config.fields, { ...form, [f.name]: e.target.checked ? '1' : '0' }), f.name)} className="block h-5 w-5 accent-[var(--his-ocean-primary)]" />
+                  </span>
                 ) : f.type === 'select' ? (
                   <select
                     id={crudFieldDomId(formIdPrefix, f.name)}

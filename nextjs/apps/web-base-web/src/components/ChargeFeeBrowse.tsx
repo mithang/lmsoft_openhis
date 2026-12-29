@@ -99,24 +99,24 @@ export function ChargeFeeBrowse() {
   );
 
   return (
-    <div className="mt-4" data-testid="charge-fee-browse">
-      <h2 className="text-lg font-semibold text-slate-900">Nhóm thu phí (57 nhóm)</h2>
+    <div className="his-crud mt-4" data-testid="charge-fee-browse">
+      <h2 className="text-lg font-semibold text-[var(--his-ocean-deep)]">Nhóm thu phí (57 nhóm)</h2>
       <form
         onSubmit={(e) => {
           e.preventDefault();
           void fetchCategories(keyword);
         }}
-        className="mt-2 flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"
+        className="mt-2 flex flex-col gap-4 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white p-4 shadow-[0_4px_14px_rgb(7_59_92/0.08)]"
         role="search"
       >
-        <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+        <label className="flex flex-col gap-1 text-sm font-medium text-[var(--his-ocean-text)]">
           Tìm theo tên / mã nhóm
           <input
             type="text"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: 04, Phi xet nghiem…"
-            className="min-h-[44px] w-full rounded-md border border-slate-300 px-3 text-base outline-none focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)]"
+            className="min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none transition placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.35)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]"
           />
         </label>
         <div>
@@ -137,11 +137,12 @@ export function ChargeFeeBrowse() {
           />
         ) : (
           <>
-            <p className="mb-2 text-sm text-slate-600" data-testid="charge-category-count">
+            <p className="mb-2 text-sm text-[var(--his-ocean-text-muted)]" data-testid="charge-category-count">
               {(categories?.length ?? 0) === 0
                 ? 'Không tìm thấy nhóm thu phí nào với điều kiện trên.'
                 : `Tìm thấy ${categories?.length} nhóm thu phí thật.`}
             </p>
+            <div className="his-crud-table max-w-full">
             <AppTable
               caption="Danh sách nhóm thu phí"
               columns={[
@@ -180,12 +181,13 @@ export function ChargeFeeBrowse() {
               emptyTitle="Không tìm thấy nhóm thu phí nào"
               emptyDescription="Thử tìm bằng từ khóa khác. Tổ chức mẫu có 57 nhóm thu phí."
             />
+            </div>
             {totalCatPages > 1 ? (
               <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="charge-category-pagination">
                 <AppButton variant="secondary" disabled={catPage <= 1} onClick={() => setCatPage(catPage - 1)}>
                   Trang trước
                 </AppButton>
-                <span className="text-sm text-slate-700">
+                <span className="text-sm text-[var(--his-ocean-text-muted)]">
                   Trang {catPage} / {totalCatPages}
                 </span>
                 <AppButton
@@ -203,10 +205,10 @@ export function ChargeFeeBrowse() {
 
       {selected ? (
         <section aria-label="Hạng mục thu phí của nhóm đã chọn" className="mt-6" data-testid="charge-items">
-          <h2 className="text-lg font-semibold text-slate-900">
+          <h2 className="text-lg font-semibold text-[var(--his-ocean-deep)]">
             Hạng mục thu phí — nhóm {selected.dlCode} ({selected.dlmc})
           </h2>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">
             Hạng mục thật từ hệ thống gốc (phân trang phía máy chủ — tổng 23949 hạng mục toàn
             hệ thống). Bấm “Xem” ở 1 dòng để mở trang chi tiết hạng mục.
           </p>
@@ -239,7 +241,7 @@ export function ChargeFeeBrowse() {
           />
         </section>
       ) : (
-        <p className="mt-6 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
+        <p className="mt-6 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm text-[var(--his-ocean-header)]">
           Chọn “Xem hạng mục” ở 1 nhóm để xem các hạng mục thu phí thuộc nhóm đó.
         </p>
       )}
