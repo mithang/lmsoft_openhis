@@ -6,7 +6,16 @@ import { usePathname } from 'next/navigation';
 import { LogoutButton } from './LogoutButton';
 
 // dot-3349: link "Về trang chủ SSO" = Login/ReturnSSOHome gốc (thẻ <a>
-// thường, không next/link để prefetch không GET hủy phiên cổng này).
+// thường, không next/link để prefetch không GET hủy phiên cổng này);
+// từ dot-3352 link này nằm trong LogoutButton, Shell chỉ đặt nút đó
+// ở chân thanh bên (máy tính) và thanh trên cùng (điện thoại).
+// dot-3357 (slice 3/6 vòng 3): premium ocean xanh biển + trắng nghiêm
+// túc theo docs/ux-redesign-senior-approve.md mục 6.1 — thanh bên
+// #073B5C→#0A4D73, mục đang chọn #0A5C8C chữ trắng (7,19:1), nhấn
+// #1283C3 chỉ làm vạch trang trí, nền nội dung trắng/#F4F9FC, thanh
+// trên cùng trắng có breadcrumb gọn, điện thoại có thanh điều hướng
+// nhanh cố định dưới cùng + đệm nội dung (globals .his-main) để
+// không che nội dung; bỏ hẳn lớp màu cũ trong Shell.
 
 /**
  * Shell portal Base Web — pattern admin console / quản trị hệ thống của SaaS
@@ -86,77 +95,174 @@ const NAV: { group: string; items: { href: string; label: string; note?: string 
   },
 ];
 
+/** Điều hướng nhanh cố định dưới cùng trên điện thoại (dot-3357). */
+const BOTTOM_NAV: { href: string; label: string }[] = [
+  { href: '/', label: 'Trang chủ' },
+  { href: '/tu-dien', label: 'Từ điển' },
+  { href: '/co-so', label: 'Cơ sở' },
+  { href: '/du-lieu-co-ban/chan-doan', label: 'Chẩn đoán' },
+  { href: '/quan-tri/nguoi-dung', label: 'Người dùng' },
+];
+
 export function Shell({ userCode, children }: { userCode: string; children: ReactNode }) {
   const pathname = usePathname();
-  return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 lg:flex-row">
-    {/* Bỏ qua điều hướng — tới thẳng nội dung chính (bàn phím / screen reader). */}
-    <a
-      href="#base-web-main-content"
-      className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-teal-700 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
-    >
-      Bỏ qua điều hướng — tới nội dung chính
-    </a>
-      <aside className="border-b border-slate-200 bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:border-b-0 lg:border-r">
-        <div className="px-4 py-4">
-          <p className="text-lg font-bold text-teal-800">Viet HIS — Base Web</p>
-          <p className="text-xs text-slate-500">Quản trị dữ liệu cơ sở</p>
+  // Breadcrumb gọn: khớp đúng route trước, không có thì khớp tiền tố dài
+  // nhất (trang chi tiết theo mã nằm dưới mục danh mục của nó).
+  const flat = NAV.flatMap((g) => g.items.map((item) => ({ group: g.group, ...item })));
+  const current =
+    flat.find((i) => i.href === pathname) ??
+    flat
+      .filter((i) => i.href !== '/' && pathname.startsWith(`${i.href}/`))
+      .sort((a, b) => b.href.length - a.href.length)[0];
+  const isHome = pathname === '/';
+
+  const renderNav = () => (
+    <>
+      {NAV.map((g) => (
+        <div key={g.group}>
+          <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-[#9CCFE8]">{g.group}</p>
+          <div className="flex flex-col gap-1">
+            {g.items.map((item) => {
+              const active = current?.href === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  prefetch={false}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex min-h-[44px] items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                    active
+                      ? 'bg-[#0A5C8C] font-semibold text-white shadow-[inset_4px_0_0_#1283C3]'
+                      : 'text-[#EAF4FA] hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
         </div>
-        <nav aria-label="Điều hướng chính Base Web" className="flex flex-col gap-3 px-2 pb-2">
-          {NAV.map((g) => (
-            <div key={g.group}>
-              <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{g.group}</p>
-              <div className="flex flex-col gap-1">
-                {g.items.map((item) => {
-                  const active = pathname === item.href;
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      prefetch={false}
-                      aria-current={active ? 'page' : undefined}
-                      className={`min-h-[44px] rounded-md px-3 py-2 text-sm font-medium ${active ? 'bg-teal-700 text-white' : 'text-slate-800 hover:bg-slate-100'}`}
-                    >
-                      {item.label}
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
+      ))}
+    </>
+  );
+
+  return (
+    <div className="his-shell flex min-h-screen flex-col lg:flex-row">
+      {/* Bỏ qua điều hướng — tới thẳng nội dung chính (bàn phím / screen reader). */}
+      <a
+        href="#base-web-main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[#073B5C] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+      >
+        Bỏ qua điều hướng — tới nội dung chính
+      </a>
+      <aside className="his-sidebar shrink-0 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:flex-col lg:overflow-y-auto">
+        <div className="flex items-center gap-3 px-4 py-4">
+          <span
+            aria-hidden="true"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-base font-extrabold tracking-tight text-[#073B5C]"
+          >
+            VH
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-lg font-bold leading-tight text-white">Viet HIS — Base Web</span>
+            <span className="block text-xs text-[#C2DCEC]">Quản trị dữ liệu cơ sở</span>
+          </span>
+        </div>
+        {/* Điện thoại: menu đầy đủ thu trong mục mở/đóng để nội dung
+            không bị đẩy xuống sau 34 mục; lối tắt thường dùng ở
+            thanh điều hướng nhanh dưới cùng. */}
+        <details className="px-2 pb-3 lg:hidden">
+          <summary className="flex min-h-[44px] cursor-pointer items-center rounded-lg bg-white/10 px-3 py-2 text-sm font-semibold text-white">
+            Danh mục điều hướng
+          </summary>
+          <nav aria-label="Điều hướng chính Base Web" className="mt-2 flex flex-col gap-3">
+            {renderNav()}
+          </nav>
+        </details>
+        <nav aria-label="Điều hướng chính Base Web" className="hidden flex-col gap-3 px-2 pb-2 lg:flex">
+          {renderNav()}
         </nav>
         <div className="mt-auto hidden px-4 py-4 lg:block">
-          <p className="text-sm text-slate-600">
-            Đã đăng nhập: <strong>{userCode}</strong>
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <a
-              href="/api/auth/return-sso-home"
-              className="inline-flex min-h-[44px] items-center rounded-md border border-teal-700 px-3 py-2 text-sm font-medium text-teal-800 hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
-            >
-              Về trang chủ SSO
-            </a>
-            <LogoutButton />
+          <div className="rounded-xl bg-white/10 p-3">
+            <p className="text-sm text-[#C2DCEC]">
+              Đã đăng nhập: <strong className="text-white">{userCode}</strong>
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <LogoutButton />
+            </div>
           </div>
         </div>
       </aside>
-      <main id="base-web-main-content" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
-        <div className="mb-4 flex items-center justify-between gap-3 lg:hidden">
-          <p className="text-sm text-slate-600">
-            Đã đăng nhập: <strong>{userCode}</strong>
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <a
-              href="/api/auth/return-sso-home"
-              className="inline-flex min-h-[44px] items-center rounded-md border border-teal-700 px-3 py-2 text-sm font-medium text-teal-800 hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
-            >
-              Về trang chủ SSO
-            </a>
-            <LogoutButton />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="his-topbar sticky top-0 z-30 flex min-h-[56px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 sm:px-6 lg:px-8">
+          <nav aria-label="Đường dẫn phân cấp" className="min-w-0 text-sm">
+            <ol className="flex min-w-0 items-center gap-1.5">
+              <li className="shrink-0">
+                {isHome ? (
+                  <span aria-current="page" className="font-semibold text-[#073B5C]">
+                    Trang chủ
+                  </span>
+                ) : (
+                  <Link prefetch={false} href="/" className="font-medium text-[#0A5C8C] hover:text-[#073B5C] hover:underline">
+                    Trang chủ
+                  </Link>
+                )}
+              </li>
+              {!isHome && current ? (
+                <>
+                  <li aria-hidden="true" className="shrink-0 text-[#476274]">
+                    ›
+                  </li>
+                  <li className="hidden shrink-0 text-[#476274] sm:block">{current.group}</li>
+                  <li aria-hidden="true" className="hidden shrink-0 text-[#476274] sm:block">
+                    ›
+                  </li>
+                  <li aria-current="page" className="min-w-0 truncate font-semibold text-[#073B5C]">
+                    {current.label}
+                  </li>
+                </>
+              ) : null}
+            </ol>
+          </nav>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="hidden text-sm text-[#476274] md:block">
+              Đã đăng nhập: <strong className="text-[#102A3C]">{userCode}</strong>
+            </p>
+            <div className="flex flex-wrap gap-2 lg:hidden">
+              <LogoutButton />
+            </div>
           </div>
-        </div>
-        {children}
-      </main>
+        </header>
+        <main id="base-web-main-content" tabIndex={-1} className="his-main mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          {children}
+        </main>
+      </div>
+      {/* Điều hướng nhanh điện thoại: cố định dưới cùng, nội dung có
+          đệm dưới tương ứng (.his-main trong globals.css) + vùng an
+          toàn thiết bị nên không che nút/nội dung cuối trang. */}
+      <nav aria-label="Điều hướng nhanh" className="his-bottom-nav lg:hidden">
+        <ul className="grid grid-cols-5">
+          {BOTTOM_NAV.map((item) => {
+            const active = item.href === '/' ? isHome : pathname === item.href || pathname.startsWith(`${item.href}/`);
+            return (
+              <li key={item.href}>
+                <Link
+                  prefetch={false}
+                  href={item.href}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 border-t-2 px-1 py-1.5 text-center text-xs leading-tight ${
+                    active
+                      ? 'border-[#1283C3] bg-[#F4F9FC] font-bold text-[#073B5C]'
+                      : 'border-transparent font-medium text-[#476274]'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
     </div>
   );
 }

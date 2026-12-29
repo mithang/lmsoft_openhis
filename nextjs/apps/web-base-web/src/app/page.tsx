@@ -32,7 +32,10 @@ interface PageProps {
 const MENU_GROUPS: { name: string; items: { href: string; label: string }[] }[] = [
   {
     name: 'Quản trị hệ thống',
-    items: [{ href: '/tu-dien', label: 'Quản lý từ điển' }],
+    items: [
+      { href: '/tu-dien', label: 'Quản lý từ điển' },
+      { href: '/quan-tri/nguoi-dung', label: 'Quản trị người dùng' },
+    ],
   },
   {
     name: 'Tổ chức',
@@ -55,6 +58,28 @@ const MENU_GROUPS: { name: string; items: { href: string; label: string }[] }[] 
       { href: '/du-lieu-co-ban/dan-toc', label: 'Dân tộc hệ thống' },
       { href: '/du-lieu-co-ban/phuong-thuc-nhap-xuat', label: 'Phương thức nhập/xuất thuốc' },
       { href: '/du-lieu-co-ban/chung-hau-dong-y', label: 'Chứng hậu Đông y' },
+      { href: '/du-lieu-co-ban/khoa', label: 'Khoa' },
+      { href: '/du-lieu-co-ban/tinh-chat-benh-nhan', label: 'Tính chất bệnh nhân' },
+      { href: '/du-lieu-co-ban/chuc-vu', label: 'Chức vụ' },
+      { href: '/du-lieu-co-ban/khu-benh', label: 'Khu bệnh' },
+      { href: '/du-lieu-co-ban/nhom-thu-phi', label: 'Nhóm thu phí' },
+      { href: '/du-lieu-co-ban/phuong-thuc-tra-tien-mat', label: 'Phương thức trả tiền mặt' },
+      { href: '/du-lieu-co-ban/sys-items', label: 'Từ điển dùng chung' },
+      { href: '/du-lieu-co-ban/ma-loi', label: 'Đối chiếu mã lỗi' },
+      { href: '/danh-muc-thuoc', label: 'Danh mục thuốc' },
+      { href: '/danh-muc-thu-phi', label: 'Danh mục thu phí' },
+    ],
+  },
+  {
+    name: 'Chức năng bổ sung',
+    items: [
+      { href: '/ung-dung', label: 'Ứng dụng hệ thống' },
+      { href: '/ung-dung/co-so', label: 'Cơ sở của ứng dụng' },
+      { href: '/cau-hinh-toan-cuc', label: 'Cấu hình toàn cục' },
+      { href: '/phuc-hoi/phan-loai-phi', label: 'Phân loại phí phục hồi' },
+      { href: '/phuc-hoi/khoan-thu', label: 'Khoản thu phục hồi' },
+      { href: '/du-lieu-co-ban/dang-bao-che/lien-he-cach-dung', label: 'Liên hệ dạng bào chế – cách dùng' },
+      { href: '/gioi-thieu', label: 'Giới thiệu nền tảng' },
     ],
   },
 ];
@@ -95,17 +120,40 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     { name: 'Ứng dụng đã đăng ký', endpoint: 'Hệ thống gốc', status: appsRes.status, detail: appsRes.status === 'rejected' ? friendlyErrorMessage(appsRes.reason, 'Không rõ lỗi') : `${appsRes.value.length} ứng dụng`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
   ];
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
+  // dot-3357: thẻ chỉ số trang chủ lấy thẳng từ dữ liệu thật ở trên;
+  // nguồn lỗi hiện "Chưa kết nối", không hiện số 0 giả.
+  const kpis: { label: string; value: string; href: string }[] = [
+    { label: 'Tổ chức / cơ sở', value: orgRes.status === 'fulfilled' ? formatNumber(orgRes.value.length) : 'Chưa kết nối', href: '/co-so' },
+    { label: 'Khoa / phòng', value: deptRes.status === 'fulfilled' ? formatNumber(deptRes.value.length) : 'Chưa kết nối', href: '/du-lieu-co-ban/khoa' },
+    { label: 'Người dùng', value: userRes.status === 'fulfilled' ? formatNumber(userRes.value.total) : 'Chưa kết nối', href: '/quan-tri/nguoi-dung' },
+    { label: 'Ứng dụng đã đăng ký', value: appsRes.status === 'fulfilled' ? formatNumber(appsRes.value.length) : 'Chưa kết nối', href: '/ung-dung' },
+  ];
 
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <header className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-900">Trang chủ — Quản trị dữ liệu cơ sở</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Xin chào <strong>{operator.userName ?? operator.userCode ?? ''}</strong>
+      <header className="mb-6 overflow-hidden rounded-2xl bg-gradient-to-br from-[#073B5C] to-[#0A4D73] p-5 shadow-md sm:p-6">
+        <p className="text-xs font-semibold uppercase tracking-wide text-[#9CCFE8]">Viet HIS — Base Web</p>
+        <h1 className="mt-1 text-2xl font-bold text-white">Trang chủ — Quản trị dữ liệu cơ sở</h1>
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#EAF4FA]">
+          Xin chào <strong className="text-white">{operator.userName ?? operator.userCode ?? ''}</strong>
           {operator.userCode ? ` (${operator.userCode})` : ''} — cổng quản trị dữ liệu cơ sở.
-          Menu bên trái gồm 3 nhóm chức năng, chưa lọc theo vai trò.
+          Danh mục điều hướng gồm các nhóm quản trị hệ thống, tổ chức, dữ liệu cơ bản và chức năng bổ sung, chưa lọc theo vai trò.
           Menu theo vai trò lấy từ hệ thống gốc.
         </p>
+        <ul aria-label="Chỉ số dữ liệu nền" className="mt-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
+          {kpis.map((k) => (
+            <li key={k.label}>
+              <Link
+                prefetch={false}
+                href={k.href}
+                className="block min-h-[44px] rounded-xl bg-white p-4 shadow-sm transition-shadow hover:shadow-md"
+              >
+                <span className="block text-xs font-semibold uppercase tracking-wide text-[#476274]">{k.label}</span>
+                <span className="mt-1 block text-2xl font-extrabold tabular-nums text-[#073B5C]">{k.value}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </header>
 
       {blockedCount > 0 ? (
@@ -119,24 +167,24 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </div>
       ) : null}
 
-      <section aria-label="Biểu đồ số lượng người khám" className="mt-6">
-        <h2 className="text-lg font-semibold text-slate-900">Số lượng người khám (ngoại trú / nội trú, 12 tháng)</h2>
+      <section aria-label="Biểu đồ số lượng người khám" className="mt-6 rounded-2xl border border-[#D7E6EF] bg-white p-5 shadow-sm">
+        <h2 className="text-lg font-bold text-[#073B5C]">Số lượng người khám (ngoại trú / nội trú, 12 tháng)</h2>
         <VisitNumChart
           data={visitRes.status === 'fulfilled' ? visitRes.value : null}
           error={visitRes.status === 'rejected' ? friendlyErrorMessage(visitRes.reason, 'Không rõ lỗi') : undefined}
         />
       </section>
 
-      <section aria-label="Nhóm danh mục quản trị" className="mt-6">
-        <h2 className="text-lg font-semibold text-slate-900">Nhóm danh mục quản trị</h2>
-        <div className="mt-3 grid gap-4 md:grid-cols-3">
+      <section aria-label="Nhóm danh mục quản trị" className="mt-6 rounded-2xl border border-[#D7E6EF] bg-white p-5 shadow-sm">
+        <h2 className="text-lg font-bold text-[#073B5C]">Nhóm danh mục quản trị</h2>
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
           {MENU_GROUPS.map((g) => (
-            <div key={g.name} className="rounded-md border border-slate-200 bg-white p-4">
-              <h3 className="text-sm font-semibold text-slate-900">{g.name}</h3>
-              <ul className="mt-2 flex flex-col gap-1">
+            <div key={g.name} className="rounded-xl border border-[#D7E6EF] bg-[#F4F9FC] p-4">
+              <h3 className="text-sm font-bold uppercase tracking-wide text-[#0A4D73]">{g.name}</h3>
+              <ul className="mt-2 grid gap-1 sm:grid-cols-2">
                 {g.items.map((it) => (
                   <li key={it.href}>
-                    <Link prefetch={false} href={it.href} className="text-sm text-teal-800 underline hover:text-teal-900">
+                    <Link prefetch={false} href={it.href} className="flex min-h-[44px] items-center rounded-lg px-2 py-1.5 text-sm font-medium text-[#0A5C8C] hover:bg-white hover:text-[#073B5C] hover:underline">
                       {it.label}
                     </Link>
                   </li>
@@ -145,18 +193,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             </div>
           ))}
         </div>
-        <p className="mt-3 text-sm text-slate-600">
-          Chức năng bổ sung gồm 5 mục: <Link prefetch={false} href="/ung-dung" className="text-teal-800 underline">Ứng dụng hệ thống</Link>,{' '}
-          <Link prefetch={false} href="/cau-hinh-toan-cuc" className="text-teal-800 underline">Cấu hình toàn cục</Link>,{' '}
-          <Link prefetch={false} href="/phuc-hoi/phan-loai-phi" className="text-teal-800 underline">Phân loại phí phục hồi</Link>,{' '}
-          <Link prefetch={false} href="/phuc-hoi/khoan-thu" className="text-teal-800 underline">Khoản thu phục hồi</Link> và{' '}
-          <Link prefetch={false} href="/gioi-thieu" className="text-teal-800 underline">Giới thiệu nền tảng</Link>.
-        </p>
       </section>
 
-      <section aria-label="Trạng thái kết nối" className="mt-6" data-testid="connection-status">
-        <h2 className="text-lg font-semibold text-slate-900">Trạng thái kết nối (kiểm tra trực tiếp)</h2>
-        <p className="mt-1 text-sm text-slate-600">
+      <section aria-label="Trạng thái kết nối" className="mt-6 rounded-2xl border border-[#D7E6EF] bg-white p-5 shadow-sm" data-testid="connection-status">
+        <h2 className="text-lg font-bold text-[#073B5C]">Trạng thái kết nối (kiểm tra trực tiếp)</h2>
+        <p className="mt-1 text-sm leading-relaxed text-[#476274]">
           {blockedCount === 0
             ? 'Tất cả 5 nguồn dữ liệu đã kết nối được.'
             : `${blockedCount}/5 nguồn dữ liệu chưa kết nối được — xem lỗi chi tiết từng nguồn bên dưới.`}
@@ -181,9 +222,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </div>
       </section>
 
-      <section aria-label="Dữ liệu tham chiếu thật" className="mt-6">
-        <h2 className="text-lg font-semibold text-slate-900">Dữ liệu tham chiếu thật — cách dùng thuốc</h2>
-        <p className="mt-1 text-sm text-slate-600">
+      <section aria-label="Dữ liệu tham chiếu thật" className="mt-6 rounded-2xl border border-[#D7E6EF] bg-white p-5 shadow-sm">
+        <h2 className="text-lg font-bold text-[#073B5C]">Dữ liệu tham chiếu thật — cách dùng thuốc</h2>
+        <p className="mt-1 text-sm leading-relaxed text-[#476274]">
           Dữ liệu thật từ hệ thống gốc. Đây là dữ liệu tham chiếu chứng minh
           Kết nối tới hệ thống gốc còn hoạt động — <strong>không phải</strong> số liệu quản trị của Base Web.
           {formulations ? ` Có ${formatNumber(formulations.length)} dạng bào chế liên hệ cách dùng.` : ' Dạng bào chế chưa tải được.'}
@@ -205,9 +246,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 name="q"
                 defaultValue={q}
                 placeholder="Tìm theo tên / mã / mã vần…"
-                className="min-h-[44px] flex-1 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+                className="min-h-[44px] flex-1 rounded-lg border border-[#A9C6D8] bg-white px-3 text-base text-[#102A3C] outline-none focus:border-[#0A5C8C] focus:ring-2 focus:ring-[#1283C3]/40"
               />
-              <button type="submit" className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">
+              <button type="submit" className="inline-flex min-h-[44px] items-center rounded-lg bg-[#0A5C8C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0A4D73]">
                 Tìm kiếm
               </button>
             </form>
@@ -223,12 +264,12 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 emptyTitle={q ? 'Không tìm thấy cách dùng thuốc nào' : 'Chưa có cách dùng thuốc'}
               />
             </div>
-            <p className="mt-2 text-sm text-slate-600">
+            <p className="mt-2 text-sm text-[#476274]">
               Trang {formatNumber(page)}/{formatNumber(totalPages)} — tổng {formatNumber(filtered?.length ?? 0)} mục.
               {page > 1 ? (
                 <>
                   {' '}
-                  <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page - 1}`} className="text-teal-800 underline">
+                  <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page - 1}`} className="font-medium text-[#0A5C8C] underline hover:text-[#073B5C]">
                     Trang trước
                   </Link>
                 </>
@@ -236,7 +277,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               {page < totalPages ? (
                 <>
                   {' '}
-                  <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page + 1}`} className="text-teal-800 underline">
+                  <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page + 1}`} className="font-medium text-[#0A5C8C] underline hover:text-[#073B5C]">
                     Trang sau
                   </Link>
                 </>

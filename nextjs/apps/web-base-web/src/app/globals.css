@@ -527,4 +527,93 @@ body textarea:focus {
   main .bg-white.rounded-2xl {
     box-shadow: none;
   }
+  /* dot-3357: thanh trên cùng/điều hướng nhanh không in, đệm dưới 0. */
+  .his-topbar,
+  .his-bottom-nav {
+    display: none !important;
+  }
+  .his-main {
+    padding-bottom: 0;
+  }
+  .his-login-shell {
+    background: #fff;
+  }
+}
+
+/* dot-3357 (slice 3/6 vòng 3, phần shell/trang chủ/đăng nhập):
+   premium ocean xanh biển + trắng nghiêm túc cho Shell, trang chủ
+   và đăng nhập theo docs/ux-redesign-senior-approve.md mục 6.1.
+   Token giữ nguyên dot-3344 (#073B5C/#0A4D73/#0A5C8C/#1283C3,
+   nền trắng/#F4F9FC); khối này chỉ thêm lớp bố cục his-shell/
+   his-sidebar/his-topbar/his-main/his-bottom-nav/his-login-*.
+   Tương phản AA: trắng/#073B5C 11,74:1, trắng/#0A4D73 9,04:1,
+   trắng/#0A5C8C 7,19:1, #EAF4FA/#073B5C 10,52:1, #C2DCEC/#073B5C
+   8,24:1, #9CCFE8/#073B5C 6,99:1, #073B5C/trắng 11,74:1,
+   #0A5C8C/trắng 7,19:1, #476274/trắng 6,43:1; #1283C3 chỉ làm
+   vạch nhấn trang trí, không đặt chữ thường lên trên. */
+.his-shell {
+  background-color: var(--his-ocean-bg);
+  color: var(--his-ocean-text);
+}
+.his-sidebar {
+  background: var(--his-gradient-sidebar);
+  color: #ffffff;
+  box-shadow: var(--his-shadow-md);
+}
+.his-sidebar summary {
+  list-style: none;
+}
+.his-sidebar summary::-webkit-details-marker {
+  display: none;
+}
+/* Thanh trên cùng trắng mờ cố định, breadcrumb gọn trong Shell. */
+.his-topbar {
+  background-color: rgb(255 255 255 / 0.94);
+  border-bottom: 1px solid var(--his-ocean-border);
+  backdrop-filter: blur(8px);
+}
+/* Điện thoại: đệm dưới nội dung cao hơn thanh điều hướng nhanh
+   (56px + vùng an toàn) để thanh cố định không che nội dung/nút
+   cuối trang; máy tính bỏ đệm này. */
+.his-main {
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 1024px) {
+  .his-main {
+    padding-bottom: 2rem;
+  }
+}
+.his-bottom-nav {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 40;
+  background-color: #ffffff;
+  border-top: 1px solid var(--his-ocean-border);
+  box-shadow: 0 -4px 14px rgb(7 59 92 / 0.1);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+/* Đăng nhập: LoginForm tự căn giữa toàn màn hình; trong khung
+   thương hiệu ocean thì thu lại thành thẻ trắng nổi trên nền
+   #F4F9FC, viền/bóng theo token, tiêu đề xanh biển đậm. */
+.his-login-shell main {
+  min-height: auto;
+  padding: 0;
+  background-image: none;
+}
+.his-login-shell main > div {
+  border-color: var(--his-ocean-border);
+  border-radius: var(--his-radius-lg);
+  box-shadow: var(--his-shadow-lg);
+}
+.his-login-shell main h1 {
+  color: var(--his-ocean-deep);
+}
+/* Forced-colors: thanh điều hướng nhanh trả màu hệ thống. */
+@media (forced-colors: active) {
+  .his-sidebar,
+  .his-bottom-nav {
+    background: ButtonFace;
+    color: ButtonText;
+  }
 }
