@@ -74,12 +74,20 @@ const alertCls =
 const noticeCls =
   'mt-3 flex items-start gap-2.5 rounded-2xl border border-teal-200 border-l-4 border-l-teal-600 bg-teal-50 px-4 py-3 text-sm leading-relaxed text-teal-950 shadow-sm';
 const countPillWrapCls =
-  'border-b border-teal-100 bg-gradient-to-r from-teal-50/80 via-white to-cyan-50/80 px-3 py-2.5';
+  'border-b border-teal-100 bg-gradient-to-r from-teal-50/90 via-white/85 to-cyan-50/90 px-4 py-3 backdrop-blur';
 const countPillCls =
-  'inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full bg-teal-800 px-3.5 py-1.5 text-sm font-semibold text-teal-50 shadow-sm ring-1 ring-teal-900/30';
+  'inline-flex max-w-full flex-wrap items-center gap-2 rounded-full bg-gradient-to-r from-teal-800 to-cyan-800 px-4 py-2 text-sm font-bold text-teal-50 shadow-[0_14px_28px_-16px_rgba(8,51,58,0.85)] ring-1 ring-teal-900/30 before:h-2 before:w-2 before:shrink-0 before:rounded-full before:bg-emerald-300 before:shadow-[0_0_0_4px_rgba(110,231,183,0.3)] before:content-[""]';
 
 function StateIcon({ tone = 'amber' }: { tone?: 'amber' | 'teal' }) {
   return (
+    <span
+      aria-hidden="true"
+      className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white shadow-[0_12px_24px_-12px_rgba(8,51,58,0.7)] ring-1 ${
+        tone === 'teal'
+          ? 'bg-gradient-to-br from-teal-500 to-cyan-700 ring-teal-800/30'
+          : 'bg-gradient-to-br from-amber-400 to-amber-600 ring-amber-700/30'
+      }`}
+    >
     <svg
       aria-hidden="true"
       focusable="false"
@@ -89,19 +97,20 @@ function StateIcon({ tone = 'amber' }: { tone?: 'amber' | 'teal' }) {
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={`mt-0.5 h-5 w-5 shrink-0 ${tone === 'teal' ? 'text-teal-700' : 'text-amber-600'}`}
+      className="h-5 w-5"
     >
       <path d="M12 3.5 2.8 20h18.4L12 3.5Z" />
       <path d="M12 10v4.5" />
       <path d="M12 17.4h.01" />
     </svg>
+    </span>
   );
 }
 
 function LevelBadge({ level }: { level: string }) {
   return (
     <span
-      className={`inline-flex max-w-full items-center break-words rounded-full px-2.5 py-1 text-xs font-semibold leading-snug ring-1 ring-inset ${
+      className={`inline-flex max-w-full items-center gap-1.5 break-words rounded-full px-3 py-1.5 text-xs font-bold leading-snug shadow-sm ring-1 ring-inset before:h-1.5 before:w-1.5 before:shrink-0 before:rounded-full before:bg-current before:opacity-70 before:content-[""] ${
         level === '1'
           ? 'bg-teal-50 text-teal-900 ring-teal-200'
           : 'bg-cyan-50 text-cyan-900 ring-cyan-200'
@@ -505,7 +514,7 @@ export function AntibioticTypeClient() {
                   key={row.Id}
                   onClick={() => onSelect(row)}
                   onDoubleClick={() => void openEdit(row)}
-                  className={`cursor-pointer border-b border-slate-100 transition-colors odd:bg-white even:bg-teal-50/60 hover:bg-cyan-50/90 ${
+                  className={`cursor-pointer border-b border-slate-100 transition-colors odd:bg-white even:bg-teal-50/60 hover:bg-cyan-50/90 hover:shadow-[inset_4px_0_0_#0d9488] ${
                     selected?.Id === row.Id
                       ? 'bg-teal-100/70 shadow-[inset_4px_0_0_#0f766e]'
                       : ''
@@ -736,7 +745,7 @@ export function AntibioticTypeClient() {
             tabIndex={-1}
             aria-label="Nhóm lớn loại kháng sinh cấp 1"
             aria-describedby={selectionError?.panel === '1' ? 'antibiotic-selection-error-1' : undefined}
-            className="min-w-0 overflow-hidden rounded-[20px] border border-teal-100 bg-white shadow-[0_20px_44px_-32px_rgba(8,51,58,0.6)] ring-1 ring-slate-900/5"
+            className="min-w-0 overflow-hidden rounded-[20px] border border-teal-100 bg-white bg-gradient-to-b from-white to-teal-50/40 shadow-[0_24px_52px_-34px_rgba(8,51,58,0.6)] shadow-[0_20px_44px_-32px_rgba(8,51,58,0.6)] ring-1 ring-slate-900/5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-teal-100 bg-gradient-to-r from-teal-50/90 via-white to-cyan-50/90 px-4 py-3">
               <h2 className="flex flex-wrap items-center gap-2 text-base font-extrabold tracking-tight text-slate-900">Nhóm lớn (cấp 1)</h2>
@@ -821,7 +830,7 @@ export function AntibioticTypeClient() {
             tabIndex={-1}
             aria-label="Phân loại chi tiết kháng sinh cấp 2"
             aria-describedby={selectionError?.panel === '2' ? 'antibiotic-selection-error-2' : undefined}
-            className="min-w-0 overflow-hidden rounded-[20px] border border-teal-100 bg-white shadow-[0_20px_44px_-32px_rgba(8,51,58,0.6)] ring-1 ring-slate-900/5"
+            className="min-w-0 overflow-hidden rounded-[20px] border border-teal-100 bg-white bg-gradient-to-b from-white to-teal-50/40 shadow-[0_24px_52px_-34px_rgba(8,51,58,0.6)] shadow-[0_20px_44px_-32px_rgba(8,51,58,0.6)] ring-1 ring-slate-900/5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-teal-100 bg-gradient-to-r from-teal-50/90 via-white to-cyan-50/90 px-4 py-3">
               <h2 className="flex flex-wrap items-center gap-2 text-base font-extrabold tracking-tight text-slate-900">
