@@ -105,8 +105,8 @@ export function OrgsClient() {
         <>
       {/* dot-2458 (review54 A083): ghi chu theo du liệu that thay
           câu ghi cung "1 co so/khong ma" của probe dot-124 trên
-          trang — upstream tra thêm co so/co ma thì câu cu nói sai.
-          Chuyển co so (Home/SwithOrg) van BLOCKED-NO-API o mọi
+          trang — upstream tra thêm cơ so/có mã thì câu cu nói sai.
+          Chuyển cơ so (Home/SwithOrg) van BLOCKED-NO-API o mọi
           trường hợp: không nút chọn gia như UserOrgChoose gốc. */}
       <p className="mb-2 text-sm text-slate-600" data-testid="orgs-switch-note">
         {orgs.length === 0

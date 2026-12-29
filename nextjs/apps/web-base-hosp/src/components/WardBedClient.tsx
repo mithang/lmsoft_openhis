@@ -196,7 +196,7 @@ export function WardBedClient() {
   }, []);
 
   const areaCounts = useMemo(() => countPatientsByArea(patients, areas), [patients, areas]);
-  // dot-1934: bảng quan hệ theo dong da trim/dedupe/bo ma trang.
+  // dot-1934: bảng quan hệ theo dong da trim/dedupe/bo mã trang.
   const relationRows = useMemo(() => dedupeWardDeptRelations(relations), [relations]);
   // dot-2933: khu đã chọn có thể biến mất sau Thử lại hoặc
   // BaseAPI lỗi (areas=[]) — scope lưới/tiêu đề/select phải

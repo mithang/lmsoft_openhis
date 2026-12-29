@@ -203,7 +203,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
       ws.onmessage = (event) => {
         if (stale()) return;
         // dot-2681: protocol JSON chi khung text; khung binary
-        // là hub lệch spec — trước đây bi nuot lang (co the là
+        // là hub lệch spec — trước đây bi nuot lang (có the là
         // close/error bi mất), nay terminal như overflow.
         if (typeof event.data !== 'string') {
           terminalRef.current = true;
@@ -270,7 +270,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
             // là terminal, không tự nối lại đè quyết định hub.
             // dot-2681: terminal phải set status error + lỗi
             // chung nếu hub không kèm error — trước đây status
-            // giữ "connected" gia va không co nút nối lại.
+            // giữ "connected" gia va không có nút nối lại.
             // allowReconnect=true thì disconnected ngay, onclose
             // hẹn nối lại theo backoff.
             if (!close.allowReconnect) {

@@ -38,7 +38,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
     setLoading(true);
     setError(null);
     // dot-2816: timeout như negotiate dot-2686 — BFF/upstream
-    // treo từng giữ loading vo hạn, không co nút thu lai.
+    // treo từng giữ loading vo hạn, không có nút thu lai.
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), NOTICE_CLIENT_TIMEOUT_MS);
     try {
@@ -194,7 +194,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
           ) : null}
           {inbox.length === 0 ? (
             <p className="mt-2 text-sm text-slate-600" data-testid="thong-bao-inbox-empty">
-              {/* dot-2798: rỗng co the do pham vi người nhận/
+              {/* dot-2798: rỗng có the do pham vi người nhận/
                   nhóm chưa chung minh thanh viên (dot-2791),
                   không chi do AppId — nói trung tính. */}
               Hộp tin đang trống — chưa có thông báo nào hiển thị cho tài khoản này

@@ -12,7 +12,7 @@
  * BaseController.Sys2.cs Consult_CreateExpertConsult chỉ chặn
  * expert rỗng (PList bỏ phần tử rỗng) và từng gh không thấy
  * nhân viên zt=1 thuộc Org(r) — ksCode vắng/rỗng/khoa không tồn
- * tại không kiểm, entity ksCode=null/rỗng/khoa ma vẫn Insert
+ * tại không kiểm, entity ksCode=null/rỗng/khoa mà vẫn Insert
  * xt_zs mồ côi không hiện ở lưới khoa nào; gh trùng lặng lẽ
  * continue theo zsCode, gh lạ ở giữa danh sách throw sau khi đã
  * Insert các gh trước (ghi dở, client chỉ thấy lỗi). Consult_

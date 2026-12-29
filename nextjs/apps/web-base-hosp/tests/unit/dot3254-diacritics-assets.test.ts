@@ -293,9 +293,9 @@ describe('dot3254 diacritics lớp mới la/nhu/ban/lan', () => {
   it('295 lượt sửa comment còn nguyên, ngữ cảnh đồng âm đúng nghĩa', () => {
     const { commentCorpus } = scanSrc();
     // la là là/lạ/lá.
-    expect(commentCorpus).toContain('van là ma lạ');
+    expect(commentCorpus).toContain('van là mã lạ');
     expect(commentCorpus).toContain('gia tri lạ');
-    expect(commentCorpus).toContain('ma lạ/rỗng');
+    expect(commentCorpus).toContain('mã lạ/rỗng');
     expect(commentCorpus).toContain('payload lạ');
     expect(commentCorpus).toContain('query lạ');
     expect(commentCorpus).toContain('làm lá rơi khỏi nhóm');

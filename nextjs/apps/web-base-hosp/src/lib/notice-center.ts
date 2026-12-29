@@ -37,7 +37,7 @@ export interface NoticeCenterState {
 const NOTICE_CENTER_MAX_ROWS = 500;
 
 // dot-2826 (review149 A081): trần body response hộp tin phía
-// client trước JSON.parse — negotiate/send da co trần nho
+// client trước JSON.parse — negotiate/send da có trần nho
 // dot-2816, hộp tin được mien tru nên r.json() parse không
 // trần. Spec tối da hợp lệ: 500 nhóm x (256+2000+20000+2000+
 // 256) + 500 tin x (256+2000+2000+20000+2000+256+35) ~= 25,5M
@@ -48,9 +48,9 @@ export const NOTICE_CENTER_RESPONSE_MAX_LENGTH = 67_108_864;
 
 /**
  * dot-2826: tên người gửi trang ASCII/rỗng/null (DB nullable,
- * optDisplayStr cho qua) từng che ma người gửi vi component
+ * optDisplayStr cho qua) từng che mã người gửi vi component
  * dung ?? (chi null/undefined mới fallback) — cột Người gửi
- * thanh gach ngang du SendFrom co ma that. Co tên that thì
+ * thanh gach ngang du SendFrom có mã that. Có tên that thì
  * giữ nguyên van.
  */
 export function noticeSenderDisplay(row: {
@@ -67,7 +67,7 @@ export function noticeSenderDisplay(row: {
 // kiểm kiểu/không trang nên CreateTime rác, text chứa bidi/
 // điều khiển gia mạo, định danh chi ký tự ẩn va chuỗi dài
 // không trần (500 dong x MB render) đều qua. Trần rộng rãi:
-// ma/ung dung 256, tên/tieu de 2000, mô tả/nội dung 20000.
+// mã/ung dung 256, tên/tieu de 2000, mô tả/nội dung 20000.
 const NOTICE_CENTER_MAX_ID_LENGTH = 256;
 const NOTICE_CENTER_MAX_NAME_LENGTH = 2000;
 const NOTICE_CENTER_MAX_CONTENT_LENGTH = 20000;
@@ -78,12 +78,12 @@ const DANGEROUS_DISPLAY_CHARS =
   // eslint-disable-next-line no-control-regex
   /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{e0000}-\u{e007f}]/u;
 const INVISIBLE_ONLY_CHARS =
-  // eslint-disable-next-line no-misleading-character-class -- co y kiểm combining/format an
+  // eslint-disable-next-line no-misleading-character-class -- cố y kiểm combining/format an
   /[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff9-\ufffb\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu;
 // dot-2729: bản sao tap gia mạo/hong hasBadNoticeIdentityChars
 // o notice-realtime (không import de giữ client center doc lập
 // như INVISIBLE_ONLY_CHARS): fullwidth/FFFD/noncharacter/phẩy
-// + '&nbsp;' nguyên van trong định danh strict là ma gia.
+// + '&nbsp;' nguyên van trong định danh strict là mã gia.
 const BAD_IDENTITY_CHARS =
   /[,\uff01-\uff65\uffe0-\uffef\ufffd\ufdd0-\ufdef\ufffe\uffff\u{1fffe}\u{1ffff}\u{2fffe}\u{2ffff}\u{3fffe}\u{3ffff}\u{4fffe}\u{4ffff}\u{5fffe}\u{5ffff}\u{6fffe}\u{6ffff}\u{7fffe}\u{7ffff}\u{8fffe}\u{8ffff}\u{9fffe}\u{9ffff}\u{afffe}\u{affff}\u{bfffe}\u{bffff}\u{cfffe}\u{cffff}\u{dfffe}\u{dffff}\u{efffe}\u{effff}\u{ffffe}\u{fffff}\u{10fffe}\u{10ffff}]/u;
 const hasBadIdentityChars = (v: string): boolean =>
@@ -91,7 +91,7 @@ const hasBadIdentityChars = (v: string): boolean =>
 
 // dot-2703: lone surrogate là ký tự hỏng (server reqStr chan
 // qua hasInvisibleNoticeChars dot-2686, client con sót) —
-// render thay the, định danh hong trong như ma that.
+// render thay the, định danh hong trong như mã that.
 const hasLoneSurrogate = (v: string): boolean => {
   for (let i = 0; i < v.length; i += 1) {
     const code = v.charCodeAt(i);
@@ -124,7 +124,7 @@ const optDisplayStr = (v: unknown, maxLength: number): boolean =>
 // dot-2703: AppId là định danh tùy chọn — trước đây di đường
 // optDisplayStr nên "MR QC"/"MR\u200bQC"/" MRQC" qua, trong
 // khi summarizeNotice BFF trim+dedupe nên groupAppIds lệch
-// gia tri render. Rỗng/trang (nullable DB) hợp lệ; co gia
+// gia tri render. Rỗng/trang (nullable DB) hợp lệ; có gia
 // tri thì strict như GroupTag/SendFrom.
 const optIdentityStr = (v: unknown, maxLength: number): boolean =>
   v === undefined ||
@@ -148,17 +148,17 @@ const reqDisplayStr = (
   !DANGEROUS_DISPLAY_CHARS.test(v) &&
   !hasLoneSurrogate(v) &&
   // dot-2703: định danh strict chứa khoảng trang bất kỳ vi
-  // tri ("000 000", " ZKNotice01 ") là ma gia — đường gửi da
-  // chan trang trong ma nhận/msgid (dot-2596), client center
+  // tri ("000 000", " ZKNotice01 ") là mã gia — đường gửi da
+  // chan trang trong mã nhận/msgid (dot-2596), client center
   // con nhận. Tên hiển thị (không strict) giữ khoảng trang.
   (!strictIdentity || !/\s/.test(v)) &&
   // dot-2729: định danh strict gia mạo/hong fail-closed;
   // tên hiển thị (không strict) fullwidth/FFFD giữ nguyên.
   (!strictIdentity || !hasBadIdentityChars(v)) &&
   // Định danh/tên chi gom ký tự ẩn (ZWSP...) là gia — phải
-  // con phần hiển thị that sau khi go ký tự ẩn. Ma định danh
+  // con phần hiển thị that sau khi go ký tự ẩn. Mã định danh
   // (GroupTag/SendFrom) chứa bất kỳ ký tự ẩn nào cung là gia
-  // mạo ("000\u200b000" trong như ma that).
+  // mạo ("000\u200b000" trong như mã that).
   (strictIdentity
     ? v.replace(INVISIBLE_ONLY_CHARS, '') === v
     : v.replace(INVISIBLE_ONLY_CHARS, '').trim().length > 0);
@@ -206,7 +206,7 @@ export function noticeCenterErrorText(json: unknown): string {
   if (typeof err !== 'string') return fallback;
   const cleaned = err
     .replace(
-      // eslint-disable-next-line no-misleading-character-class -- co y go combining/format an
+      // eslint-disable-next-line no-misleading-character-class -- cố y go combining/format an
       /[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff9-\ufffb\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu,
       '',
     )
@@ -225,7 +225,7 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
   if (!json || typeof json !== 'object' || Array.isArray(json)) return null;
   const obj = json as Record<string, unknown>;
   if (obj.ok !== true || !Array.isArray(obj.groups) || !Array.isArray(obj.inbox)) return null;
-  // dot-2821: echo user/orgId di cung cap — co một thiếu một,
+  // dot-2821: echo user/orgId di cung cap — có một thiếu một,
   // sai kiểu, chứa trang/ký tự ẩn/gia mạo/':' (thanh phần khoa
   // hub orgId:usercode) là payload lệch spec fail-closed.
   // Thiếu ca cap (payload cu) van hợp lệ o tang validator;
@@ -252,7 +252,7 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
   // count == số dòng, không cờ, vẫn hợp lệ.
   const inboxCount = obj.inboxCount;
   // dot-2703: trần trên int32 (dong bo reqInt server) — trước
-  // đây so nguyên không lộ + co truncated van qua, UI hiện
+  // đây so nguyên không lộ + cờ truncated van qua, UI hiện
   // tổng hợp tin gia. Hộp tin that không the vượt int32 dong.
   if (
     typeof inboxCount !== 'number' ||
@@ -262,7 +262,7 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
   ) {
     return null;
   }
-  // dot-2703: co truncated co mặt thì phải boolean (route
+  // dot-2703: cờ truncated có mặt thì phải boolean (route
   // luôn cap boolean); "yes"/1/null từng qua khi không cắt.
   if (
     obj.inboxTruncated !== undefined &&

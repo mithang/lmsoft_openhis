@@ -14,7 +14,7 @@
  * in, người in (truy vết dữ liệu sức khỏe nhạy cảm). Mẫu ZZFAKE
  * có banner, không dùng cho hồ sơ thật.
  *
- * dot-2785 (review142): banner ZZFAKE không tat được bằng co
+ * dot-2785 (review142): banner ZZFAKE không tat được bằng cờ
  * fake, cam kết bắt buộc đại dien + y kiến, dong cham soc bắt
  * buộc ngay giờ, o trong "—", loại ký tự điều khiển.
  *
@@ -295,7 +295,7 @@ function bodySections(id: PrintFormId, d: PrintFormData): string {
     if (!c.procedure?.trim()) {
       throw new Error('Thiếu nội dung phẫu thuật/thủ thuật cam kết');
     }
-    // dot-2785: giay cam kết phap ly phải co người đại dien va y
+    // dot-2785: giay cam kết phap ly phải có người đại dien va y
     // kiến dong y/không dong y ro rang; câu kết luan theo dung y
     // kiến, không in "cam kết như trên" khi da tu chối/chưa có y kiến.
     if (!c.representative?.trim()) {
@@ -356,9 +356,9 @@ export function renderPrintFormHtml(
     throw new Error('Thiếu người in');
   }
   const printedAt = formatPrintTime(data.printedAt);
-  // dot-2785 (decisions muc 7): du liệu mang dấu ZZFAKE luôn co
-  // banner du co fake bi tat (không trinh bay fake như that);
-  // fake:true ma không dấu ZZFAKE o co so/ma người bệnh thì chan
+  // dot-2785 (decisions muc 7): du liệu mang dấu ZZFAKE luôn có
+  // banner du cờ fake bi tat (không trinh bay fake như that);
+  // fake:true mà không dấu ZZFAKE o cơ so/mã người bệnh thì chan
   // (mẫu gia phải danh dấu ZZFAKE, production nhập that).
   const fakeMarked = /ZZFAKE/i.test(
     `${data.facility.name} ${data.facility.code ?? ''} ${data.patient.code}`,
