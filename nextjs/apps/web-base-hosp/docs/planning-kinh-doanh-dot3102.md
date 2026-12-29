@@ -15,8 +15,9 @@
 | Đồng bộ dot-3114 | Nền `V2.2` tại `d5aba8605`, nhánh `dot-3114-business-planning-phase2`: đồng bộ lại số pilot 99+1+0, residual dot-3111 và chi tiết lộ trình kinh doanh giai đoạn 2 (nhóm P1) ở mục 5; chỉ tài liệu và khóa kiểm thử dot3114 của cổng đầu tiên `web-base-hosp`, không sửa mã sản phẩm, không chuyển cổng khi người dùng chưa đồng ý |
 | Đồng bộ dot-3120 | Nền `V2.2` tại `a6b777cf2`, nhánh `dot-3120-business-planning`: đồng bộ lại số pilot 99+1+0 với residual dot-3117 và chốt GO có điều kiện dot-3118, chi tiết lộ trình kinh doanh giai đoạn tiếp theo là giai đoạn 3 (nhóm P2) ở mục 5; chỉ tài liệu và khóa kiểm thử dot3120 của cổng đầu tiên `web-base-hosp`, không sửa mã sản phẩm, không chuyển cổng khi người dùng chưa đồng ý |
 | Đồng bộ dot-3127 | Nền `V2.2` tại `30791e4e1`, nhánh `dot-3127-business-planning`: đồng bộ lại số pilot 99+1+0 với residual dot-3123, chốt GO có điều kiện và NO-GO bốn tuyên bố dot-3124, preflight ZZFAKE dot-3125; chi tiết lộ trình kinh doanh giai đoạn tiếp theo là giai đoạn 4 thương mại hóa và vận hành bền vững ở mục 5, gắn gói P0/P1/P2 với hồ sơ chào hàng, triển khai chuẩn, hỗ trợ và điều kiện chấm dứt bàn giao; chỉ tài liệu và khóa kiểm thử dot3127 của cổng đầu tiên `web-base-hosp`, không sửa mã sản phẩm, không chuyển cổng khi người dùng chưa đồng ý |
+| Đồng bộ dot-3136 | Nền `V2.2` tại `257b68b74`, nhánh `dot-3136-business-planning`: đồng bộ lại số pilot 99+1+0 với residual dot-3130 (chưa residual nào đóng), chốt GO có điều kiện dot-3131 và rà soát ZZFAKE chỉ đọc dot-3133, chi tiết lộ trình kinh doanh giai đoạn tiếp theo là giai đoạn 5 chuẩn hóa sản phẩm, chứng nhận và tăng trưởng sau cơ sở đầu tiên ở mục 5, gắn gói P0/P1/P2 với quản trị phiên bản, đánh giá an toàn thông tin, đối tác tích hợp, đào tạo chuyển giao, đo lường giữ chân và nhân bản chuỗi cơ sở; chỉ tài liệu và khóa kiểm thử dot3136 của cổng đầu tiên `web-base-hosp`, không sửa mã sản phẩm, không chuyển cổng khi người dùng chưa đồng ý |
 | Ngày lập | 29/12/2026 |
-| Tài liệu nền trong kho mã | `docs/ux-redesign-senior-approve.md`, `docs/decisions-vn-group34.md`, `docs/demo-gonogo-final-dot3099.md`, `docs/demo-ready-2026-12-30.md`, `docs/pilot100-tracker.md`, `docs/demo-gonogo-dot3106.md`, `docs/pilot-residual-production-dot3111.md`, `docs/pilot-residual-production-dot3117.md`, `docs/demo-gonogo-screenshots-dot3118.md`, `docs/pilot-residual-production-dot3123.md`, `docs/demo-gonogo-screenshots-dot3124.md`, `docs/zzfake-verify-readonly-dot3125.md` |
+| Tài liệu nền trong kho mã | `docs/ux-redesign-senior-approve.md`, `docs/decisions-vn-group34.md`, `docs/demo-gonogo-final-dot3099.md`, `docs/demo-ready-2026-12-30.md`, `docs/pilot100-tracker.md`, `docs/demo-gonogo-dot3106.md`, `docs/pilot-residual-production-dot3111.md`, `docs/pilot-residual-production-dot3117.md`, `docs/demo-gonogo-screenshots-dot3118.md`, `docs/pilot-residual-production-dot3123.md`, `docs/demo-gonogo-screenshots-dot3124.md`, `docs/zzfake-verify-readonly-dot3125.md`, `docs/pilot-residual-production-dot3130.md`, `docs/demo-gonogo-screenshots-dot3131.md`, `docs/zzfake-verify-readonly-dot3133.md` |
 | Ngôn ngữ | Tiếng Việt có dấu đầy đủ |
 | Giới hạn trung thực | Không bịa số liệu thị trường: tài liệu này không nêu thị phần, doanh thu, số bệnh viện khách hàng hay giá bán của bất kỳ hãng nào, vì không có nguồn kiểm chứng được trong kho mã. Mọi nhận định về hãng tương tự chỉ ở mức mẫu tính năng công khai đã ghi trong `docs/ux-redesign-senior-approve.md` mục 3 |
 
@@ -31,7 +32,7 @@ Kế hoạch này tuân thủ quy trình bắt buộc cho mọi nhiệm vụ:
    pháp lý ở mục 7, rồi tự phê duyệt ở mục 9.
 3. **Development (phát triển):** vòng dot-3102 chỉ soạn tài liệu kế hoạch và
    khóa kiểm thử cấu trúc; vòng dot-3108 chỉ đồng bộ số pilot 99+1+0, chi
-   tiết hóa giai đoạn 1 và khóa kiểm thử của nó; vòng dot-3114 chỉ đồng bộ lại số pilot 99+1+0 với residual dot-3111, chi tiết hóa giai đoạn 2 và khóa kiểm thử của nó; vòng dot-3120 chỉ đồng bộ lại số pilot 99+1+0 với residual dot-3117 và chốt GO có điều kiện dot-3118, chi tiết hóa giai đoạn 3 và khóa kiểm thử của nó; vòng dot-3127 chỉ đồng bộ lại số pilot 99+1+0 với residual dot-3123, chốt GO có điều kiện dot-3124 và preflight ZZFAKE dot-3125, chi tiết hóa giai đoạn 4 thương mại hóa và khóa kiểm thử của nó; cả năm không sửa mã sản
+   tiết hóa giai đoạn 1 và khóa kiểm thử của nó; vòng dot-3114 chỉ đồng bộ lại số pilot 99+1+0 với residual dot-3111, chi tiết hóa giai đoạn 2 và khóa kiểm thử của nó; vòng dot-3120 chỉ đồng bộ lại số pilot 99+1+0 với residual dot-3117 và chốt GO có điều kiện dot-3118, chi tiết hóa giai đoạn 3 và khóa kiểm thử của nó; vòng dot-3127 chỉ đồng bộ lại số pilot 99+1+0 với residual dot-3123, chốt GO có điều kiện dot-3124 và preflight ZZFAKE dot-3125, chi tiết hóa giai đoạn 4 thương mại hóa và khóa kiểm thử của nó; vòng dot-3136 chỉ đồng bộ lại số pilot 99+1+0 với residual dot-3130, chốt GO có điều kiện dot-3131 và rà soát ZZFAKE chỉ đọc dot-3133, chi tiết hóa giai đoạn 5 và khóa kiểm thử của nó; cả sáu không sửa mã sản
    phẩm, không thêm nút giả, không hứa tính năng chưa có.
 4. **Testing (kiểm thử):** kiểm thử đơn vị
    `tests/unit/dot3102-planning-kinh-doanh.test.ts` khóa
@@ -39,7 +40,7 @@ Kế hoạch này tuân thủ quy trình bắt buộc cho mọi nhiệm vụ:
    tiếng Việt có dấu và điều cấm bịa số liệu thị trường; khóa
    `tests/unit/dot3108-business-planning-phase.test.ts` khóa riêng số pilot
    99+1+0 đối chiếu sổ pilot, đủ tính năng P0 trong giai đoạn 1, tiêu chí đo
-   được và rủi ro pháp lý Việt Nam của từng bước giai đoạn 1; khóa `tests/unit/dot3114-business-planning-phase2.test.ts` khóa riêng số pilot 99+1+0 đối chiếu sổ pilot và residual dot-3111, đủ tính năng P1-1 đến P1-8 trong giai đoạn 2, ánh xạ hệ thống tương tự VNPT HIS, Viettel HIS và FPT eHospital, tiêu chí đo được, rủi ro pháp lý Việt Nam và cổng vào/ra của từng bước giai đoạn 2; khóa `tests/unit/dot3120-business-planning-phase3.test.ts` khóa riêng số pilot 99+1+0 đối chiếu sổ pilot, residual dot-3117 và chốt GO có điều kiện dot-3118, đủ tính năng P2-1 đến P2-5 trong giai đoạn 3, ánh xạ hệ thống tương tự VNPT HIS, Viettel HIS, FPT eHospital và Epic, tiêu chí đo được, rủi ro pháp lý Việt Nam và cổng vào/ra của từng bước giai đoạn 3; khóa `tests/unit/dot3127-business-planning-phase4.test.ts` khóa riêng số pilot 99+1+0 đối chiếu sổ pilot, residual dot-3123, chốt GO có điều kiện dot-3124 và preflight ZZFAKE dot-3125, đủ sáu bước 4.1 đến 4.6 của giai đoạn 4 gắn với toàn bộ P0-1 đến P0-10, P1-1 đến P1-8 và P2-1 đến P2-5, ánh xạ hệ thống tương tự VNPT HIS, Viettel HIS, FPT eHospital và Epic, tiêu chí đo được, rủi ro pháp lý Việt Nam và cổng vào/ra của từng bước giai đoạn 4.
+   được và rủi ro pháp lý Việt Nam của từng bước giai đoạn 1; khóa `tests/unit/dot3114-business-planning-phase2.test.ts` khóa riêng số pilot 99+1+0 đối chiếu sổ pilot và residual dot-3111, đủ tính năng P1-1 đến P1-8 trong giai đoạn 2, ánh xạ hệ thống tương tự VNPT HIS, Viettel HIS và FPT eHospital, tiêu chí đo được, rủi ro pháp lý Việt Nam và cổng vào/ra của từng bước giai đoạn 2; khóa `tests/unit/dot3120-business-planning-phase3.test.ts` khóa riêng số pilot 99+1+0 đối chiếu sổ pilot, residual dot-3117 và chốt GO có điều kiện dot-3118, đủ tính năng P2-1 đến P2-5 trong giai đoạn 3, ánh xạ hệ thống tương tự VNPT HIS, Viettel HIS, FPT eHospital và Epic, tiêu chí đo được, rủi ro pháp lý Việt Nam và cổng vào/ra của từng bước giai đoạn 3; khóa `tests/unit/dot3127-business-planning-phase4.test.ts` khóa riêng số pilot 99+1+0 đối chiếu sổ pilot, residual dot-3123, chốt GO có điều kiện dot-3124 và preflight ZZFAKE dot-3125, đủ sáu bước 4.1 đến 4.6 của giai đoạn 4 gắn với toàn bộ P0-1 đến P0-10, P1-1 đến P1-8 và P2-1 đến P2-5, ánh xạ hệ thống tương tự VNPT HIS, Viettel HIS, FPT eHospital và Epic, tiêu chí đo được, rủi ro pháp lý Việt Nam và cổng vào/ra của từng bước giai đoạn 4; khóa `tests/unit/dot3136-business-planning-phase5.test.ts` khóa riêng số pilot 99+1+0 đối chiếu sổ pilot, residual dot-3130, chốt GO có điều kiện dot-3131 và rà soát ZZFAKE chỉ đọc dot-3133, đủ sáu bước 5.1 đến 5.6 của giai đoạn 5 gắn với toàn bộ P0-1 đến P0-10, P1-1 đến P1-8 và P2-1 đến P2-5, ánh xạ hệ thống tương tự VNPT HIS, Viettel HIS, FPT eHospital và Epic, tiêu chí đo được, rủi ro pháp lý Việt Nam và cổng vào/ra của từng bước giai đoạn 5.
 5. **Review (rà soát lại):** đối chiếu lại từng khẳng định với tài liệu nền;
    khẳng định nào chưa có bằng chứng trực tiếp thì ghi rõ là kế hoạch hoặc
    tồn đọng, không ghi là đã đạt.
@@ -468,6 +469,84 @@ hành thật, không khai residual chưa đóng thành tính năng đã có.
   Thiếu một điều kiện này thì giai đoạn 4 chưa thoát, dù pilot trình diễn
   ghi 99+1+0 và ma trận rà soát ghi 461/461 mục.
 
+### Giai đoạn 5 — Chuẩn hóa sản phẩm, chứng nhận và tăng trưởng sau cơ sở đầu tiên
+
+Giai đoạn 5 không thêm nhóm tính năng mới ngoài P0, P1 và P2; giai đoạn 5
+là lớp chuẩn hóa để sản phẩm đã thương mại hóa ở giai đoạn 4 giữ được chất
+lượng khi số cơ sở tăng lên: quản trị lộ trình và phiên bản, đánh giá an
+toàn thông tin và kiểm định độc lập, hệ sinh thái đối tác tích hợp được cấp
+phép, đào tạo và chuyển giao có hệ thống, đo lường vận hành và giữ chân
+khách hàng, nhân bản chuỗi cơ sở bằng cấu hình chuẩn. Thứ tự sáu bước dưới
+đây là thứ tự phụ thuộc tăng trưởng: chưa quản trị được phiên bản thì chưa
+đánh giá an toàn trên bản ổn định, chưa rõ đối tác tích hợp thì chưa hứa
+luồng liên thông, chưa đo được vận hành thật thì chưa nhân bản chuỗi cơ sở.
+Đây là lộ trình phụ thuộc, không phải cam kết ngày tháng; không hứa ngày đạt
+chứng nhận, ngày ký đối tác hay ngày mở chuỗi cơ sở khi chưa có cơ sở vận
+hành thật nghiệm thu, và không dùng giai đoạn 5 để hứa kèm tính năng P2
+trong phạm vi hợp đồng P0 hoặc P1.
+
+**Đồng bộ pilot cho giai đoạn 5:** sổ pilot hiện hành vẫn là 99+1+0 = 100
+(99 vòng PASS sạch, 1 vòng PASS* là vòng 11 vì bảng nhà cung cấp gốc
+`xt_mldz` vắng, 0 vòng FAIL, 0 vòng chưa chạy trực tiếp) theo
+`docs/pilot100-tracker.md`, residual `docs/pilot-residual-production-dot3130.md`,
+chốt `docs/demo-gonogo-screenshots-dot3131.md` và rà soát ZZFAKE chỉ đọc
+`docs/zzfake-verify-readonly-dot3133.md`. Residual dot-3130 kết luận chưa
+residual nào đóng tại nền `257b68b74`; kết luận hiện hành vẫn là GO có điều
+kiện để trình diễn trực tiếp sáu chặng theo dot-3131, đồng thời NO-GO bốn
+tuyên bố: pilot đạt tuyệt đối, dùng thật ngay, trình diễn màn phụ thuộc dịch
+vụ thanh toán hoặc danh mục nhà cung cấp như dữ liệu thật, và hứa thông báo
+đẩy thời gian thực đã chứng minh trực tiếp. Số pilot 99+1+0 là bằng chứng
+trình diễn của cổng quản trị, không phải cổng vào giai đoạn 5, không thay
+biên bản UAT giai đoạn 1, không thay nghiệm thu P1 giai đoạn 2 hay P2 giai
+đoạn 3, không thay điều kiện thoát giai đoạn 4, không chứng minh dữ liệu nội
+trú thật khi dịch vụ thanh toán còn tắt theo lệnh tập trung một cổng, và
+không chứng minh thông báo thời gian thực đã đạt trực tiếp trên bản hiện
+hành. Bốn residual dot-3130 phải nói thẳng trong mọi hồ sơ tăng trưởng giai
+đoạn 5: vòng 11 còn PASS* vì thiếu định nghĩa dữ liệu nhà cung cấp gốc,
+đường nội trú còn degrade có kiểm soát, thông báo thời gian thực chưa chứng
+minh trực tiếp và hub còn thiếu xác thực phía backend, tên tổ chức mẫu còn
+ký tự Trung Quốc chờ tên bệnh viện thật. Rà soát ZZFAKE dot-3133 chỉ là lớp
+an toàn chỉ đọc cho bước dọn dữ liệu mẫu trước vận hành thật, chưa phải lần
+dọn thật và chưa chứng minh số dòng ZZFAKE bằng 0 trên cơ sở dữ liệu vận
+hành. Chưa đóng residual nào bằng bằng chứng trực tiếp thì không mở khóa
+tuyên bố tương ứng trong lộ trình phiên bản, hồ sơ chứng nhận, thỏa thuận
+đối tác hay kế hoạch nhân bản ở bất kỳ bước giai đoạn 5 nào.
+
+**Cổng vào giai đoạn 5 (điều kiện bắt đầu, thiếu một mục là chưa tăng trưởng
+sau cơ sở đầu tiên):** ít nhất một cơ sở vận hành thật đã thoát giai đoạn 4
+hoặc ghi rõ mục chưa đạt kèm lý do được hai bên ký; sổ phiên bản và chính
+sách hỗ trợ phiên bản đã công bố cho khách hàng; bốn residual dot-3130 và
+bốn tuyên bố NO-GO dot-3131 được ghi nguyên văn vào hồ sơ tăng trưởng; kế
+hoạch đánh giá an toàn thông tin theo cấp độ và kiểm định độc lập có đơn vị
+thực hiện và phạm vi rõ ràng; danh sách đối tác tích hợp dự kiến kèm giấy
+phép và thỏa thuận dữ liệu mẫu; chỉ số đo vận hành và hài lòng đã thống nhất
+cách đo với cơ sở đầu tiên. Nếu khách hàng là cơ sở công lập, hồ sơ giai
+đoạn 5 phải trung thực theo Luật Đấu thầu 22/2023/QH15: không khai chứng
+nhận chưa đạt như đã đạt, không khai số pilot 99+1+0 thành nghiệm thu vận
+hành thật, không khai residual chưa đóng thành tính năng đã có.
+
+| Bước giai đoạn 5 | Gói tính năng và mẫu hệ thống tương tự | Tiêu chí hoàn thành đo được (DOD) | Rủi ro pháp lý Việt Nam và biện pháp | Đầu vào bệnh viện phải cấp và điều kiện dừng |
+| --- | --- | --- | --- | --- |
+| 5.1 Quản trị lộ trình sản phẩm và phiên bản | Toàn bộ P0-1 đến P0-10, P1-1 đến P1-8, P2-1 đến P2-5 ở mức lộ trình và chính sách hỗ trợ phiên bản; mẫu Epic không gian làm việc theo vai trò và danh sách công việc cá nhân cho hội đồng sản phẩm, VNPT HIS thống nhất tính năng và quy trình nghiệp vụ trước khi triển khai | Mỗi phiên bản có ghi chú thay đổi tiếng Việt có dấu, danh sách tính năng theo mã P0, P1, P2, hướng dẫn nâng cấp và quay lui đã diễn tập; 100% yêu cầu thay đổi từ khách hàng được ghi nhận, phân loại và trả lời trạng thái; không phiên bản nào bỏ hỗ trợ khi khách hàng chưa được thông báo theo chính sách đã ký; tính năng thử nghiệm ghi rõ là thử nghiệm, không ghi là đã vận hành | Luật Đấu thầu 22/2023/QH15 khi khách hàng là cơ sở công lập: lộ trình hứa tính năng chưa nghiệm thu như đã có là hồ sơ kỹ thuật không trung thực; bản quyền mã nguồn và thư viện chưa rõ quyền phân phối thì không đưa thành phần đó vào phiên bản bán; Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP: dữ liệu phản hồi sản phẩm không chứa dữ liệu sức khỏe người bệnh | Bệnh viện cấp đầu mối nghiệp vụ tham gia hội đồng sản phẩm và lịch nâng cấp chấp nhận được; dừng phát hành phiên bản khi chưa diễn tập quay lui, còn lỗi mức chặn, hoặc ghi chú thay đổi che residual chưa đóng |
+| 5.2 Đánh giá an toàn thông tin, cấp độ và kiểm định độc lập | P0-7, P0-8 làm lõi, P1-7 và P1-8 chỉ đánh giá khi đã chứng minh trực tiếp; mẫu Viettel HIS quản lý chặt dữ liệu người bệnh và bảo hiểm y tế, FPT eHospital chữ ký số và bệnh án điện tử cho nhà quản lý | Hồ sơ cấp độ an toàn thông tin được lập theo phạm vi hệ thống thật và đánh giá bởi đơn vị đủ điều kiện, kết quả và khuyến nghị lưu vào hồ sơ vận hành; kiểm thử xâm nhập trên môi trường không chứa dữ liệu người bệnh thật, lỗi mức cao có biên bản khắc phục và kiểm tra lại; diễn tập ứng phó sự cố và phục hồi thực hiện định kỳ theo lịch đã ký; chưa đạt đánh giá thì không tuyên bố đã đạt cấp độ hay chứng nhận | Luật An toàn thông tin mạng 86/2015/QH13 và Luật An ninh mạng 24/2018/QH14 cùng Nghị định 53/2022/NĐ-CP: hệ thống chứa dữ liệu sức khỏe nhạy cảm phải xác định cấp độ và biện pháp tương ứng, tối thiểu cấp độ 3 theo quyết định đã ghi trong kho mã; Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP: kiểm thử bảo mật không dùng dữ liệu người bệnh thật khi chưa có thỏa thuận xử lý dữ liệu; Thông tư 33/2025/TT-BYT: biện pháp an toàn không xóa hoặc mất hồ sơ trước hạn lưu trữ | Bệnh viện cấp phạm vi hệ thống, đầu mối an toàn thông tin và lịch đánh giá; dừng tuyên bố cấp độ hoặc chứng nhận khi chưa có kết quả đánh giá chính thức, dừng kiểm thử xâm nhập khi chưa có văn bản cho phép và phạm vi ký trước |
+| 5.3 Hệ sinh thái đối tác tích hợp được cấp phép | P0-4, P0-5, P0-6 cho bảo hiểm y tế, chữ ký số và hóa đơn điện tử, P1-3, P1-7 cho cận lâm sàng và giao diện lập trình ứng dụng mở, P2-3 cho liên thông khi có cơ chế chính thức; mẫu VNPT HIS kết nối xét nghiệm và chẩn đoán hình ảnh, FPT eHospital bảo hiểm xã hội và bảo hiểm y tế cho nhà quản lý | Mỗi đối tác có thỏa thuận tích hợp, giấy phép hoặc điều kiện pháp lý tương ứng, tài liệu giao diện, khóa truy cập theo đối tác và nhật ký gọi; bộ ca thử tích hợp chạy trên môi trường thử của đối tác trước khi nối vận hành thật; lỗi tích hợp tra cứu được tới từng bản ghi và gửi lại không tạo trùng; thu hồi khóa đối tác kiểm chứng được trong bộ ca thử | Luật Giao dịch điện tử 20/2023/QH15 Điều 22 và Điều 23: chỉ tích hợp nhà cung cấp dịch vụ chữ ký số được cấp phép thuộc P0-5; Luật Bảo hiểm y tế sửa đổi 51/2024/QH15, Nghị định 188/2025/NĐ-CP và Quyết định 130/QĐ-BYT: xuất XML và ký số tổ chức sai quy định dẫn tới xuất toán; hóa đơn điện tử chỉ qua nhà cung cấp được cấp phép thuộc P0-6 theo quy định thuế hiện hành; Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP: mỗi đối tác có thỏa thuận xử lý dữ liệu, quyền tối thiểu và mục đích rõ ràng | Bệnh viện cấp danh sách đối tác hiện hữu, chứng thư số của tổ chức và đầu mối kỹ thuật từng đối tác; dừng nối vận hành thật khi đối tác chưa rõ giấy phép, chưa có thỏa thuận dữ liệu, hoặc bộ ca thử tích hợp còn lỗi mức chặn |
+| 5.4 Trung tâm đào tạo, chuyển giao và hỗ trợ theo vùng | P0-9, P0-10 làm lõi, toàn bộ P1 và P2 khi mở từng tính năng; mẫu FPT eHospital triển khai nhiều giai đoạn từ cơ bản đến nâng cao, Bahmni và OpenMRS thành phần dùng chung thống nhất giảm chi phí đào tạo lại | Chương trình đào tạo theo vai trò có giáo trình, môi trường thực hành dữ liệu giả đánh dấu ZZFAKE và bài kiểm tra thực hành; giảng viên nội bộ của bệnh viện được chuyển giao và tự đào tạo được nhân viên mới trong buổi đánh giá; yêu cầu hỗ trợ theo vùng được ghi nhận 100% với mức ưu tiên và thời gian phản hồi đối chiếu cam kết mức dịch vụ đã ký; tài liệu đào tạo cập nhật theo phiên bản đang vận hành, không dạy trên giao diện đã cũ | Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP: môi trường đào tạo chỉ dùng dữ liệu giả đánh dấu ZZFAKE hoặc dữ liệu ẩn danh, không sao chép hồ sơ người bệnh thật để dạy; Luật Khám bệnh, chữa bệnh 15/2023/QH15 Điều 10 và Điều 69 cùng Thông tư 32/2023/TT-BYT: đào tạo biểu mẫu và hồ sơ phải đúng mẫu quy định; số dòng ZZFAKE bằng 0 trên cơ sở dữ liệu vận hành theo rà soát chỉ đọc dot-3133 trước vận hành thật | Bệnh viện cử giảng viên nội bộ, nhân sự đào tạo theo vai trò và ca trực, xác nhận lịch chuyển giao; dừng cấp quyền ghi cho vai trò trọng yếu chưa đạt bài kiểm tra thực hành, dừng đào tạo trên dữ liệu người bệnh thật chưa ẩn danh |
+| 5.5 Đo lường vận hành, hài lòng và giữ chân khách hàng | P0-7, P0-9 và P1-5 cho báo cáo quản trị, P2-4 chỉ khi dữ liệu vận hành thật đủ dài và đủ sạch; mẫu VNPT HIS báo cáo thống kê, FPT eHospital quản lý cho nhà quản lý, Epic bảng tóm tắt đối tượng cho lãnh đạo | Chỉ số vận hành đo được theo kỳ đã ký gồm thời gian chờ, thời gian xử lý, sự cố mức chặn, yêu cầu hỗ trợ và kết quả cam kết mức dịch vụ; khảo sát hài lòng có mẫu, cách đo và tỷ lệ phản hồi ghi rõ, kết quả xấu có kế hoạch cải tiến và người phụ trách; báo cáo đo lường đối chiếu được với báo cáo nguồn kỳ mẫu; tài liệu này không nêu tỷ lệ giữ chân, doanh thu hay số khách hàng vì chưa có cơ sở kiểm chứng trong kho mã | Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP: đo lường và khảo sát không thu dữ liệu sức khỏe không cần thiết, báo cáo lãnh đạo tổng hợp không lộ hồ sơ từng người bệnh ngoài quyền; Luật Bảo hiểm y tế sửa đổi 51/2024/QH15 và Nghị định 188/2025/NĐ-CP: chỉ số xuất toán và thanh toán phải truy vết được tới hồ sơ nguồn, không báo cáo số đẹp không đối chiếu được | Bệnh viện xác nhận bộ chỉ số, kỳ báo cáo và người nhận báo cáo lãnh đạo; dừng công bố chỉ số khi số liệu chưa đối chiếu nguồn, còn dòng ZZFAKE trong dữ liệu đo, hoặc khảo sát thu dữ liệu sức khỏe không cần thiết |
+| 5.6 Nhân bản chuỗi cơ sở và quản trị danh mục sản phẩm | P1-6, P1-7 cho đa cơ sở và giao diện lập trình ứng dụng mở, P2-1 đến P2-5 chỉ mở khi từng tính năng có căn cứ pháp lý và nghiệm thu tại cơ sở vận hành thật; mẫu VNPT HIS nhiều mô hình cơ sở, Viettel HIS phù hợp nhiều quy mô bệnh viện, FPT eHospital tùy biến quy trình theo từng bệnh viện | Cơ sở mới trong chuỗi dùng gói cài đặt và cấu hình chuẩn, khác biệt quy trình ghi thành cấu hình, không sửa mã riêng cho từng khách hàng; phân tách dữ liệu và quyền giữa các cơ sở đạt 100% ca thử, báo cáo hợp nhất đối chiếu khớp báo cáo từng cơ sở; danh mục sản phẩm ghi rõ tính năng gồm trong từng gói P0, P1, P2 và trạng thái bằng chứng; chấm dứt từng cơ sở có biên bản bàn giao dữ liệu và truy xuất hồ sơ đã ký sau bàn giao | Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP: nhân bản chuỗi cơ sở phải phân tách dữ liệu từng cơ sở, thỏa thuận xử lý dữ liệu từng pháp nhân và quyền truy cập theo cơ sở; Luật Khám bệnh, chữa bệnh 15/2023/QH15 Điều 10 và Điều 69 cùng Thông tư 13/2025/TT-BYT và Thông tư 33/2025/TT-BYT: hồ sơ bệnh án điện tử từng cơ sở phải đúng biểu mẫu, ký xác nhận và lưu trữ đúng hạn cả sau chấm dứt; Luật Đấu thầu 22/2023/QH15 khi cơ sở mới là cơ sở công lập: không khai tính năng chưa nghiệm thu tại cơ sở trước như đã vận hành | Chuỗi cơ sở cấp mô hình tổ chức từng cơ sở, quy trình riêng từng cơ sở và điều kiện chấm dứt mong muốn; dừng nhân bản khi còn rò dữ liệu giữa các cơ sở, cơ sở trước còn sự cố mức chặn chưa xử lý, hoặc bàn giao dữ liệu khi chấm dứt chưa kiểm thử được |
+
+- Giai đoạn 5 không tạo quyền tuyên bố mới: chứng nhận chỉ tuyên bố khi đã
+  có kết quả đánh giá chính thức, đối tác chỉ tuyên bố khi đã ký thỏa thuận
+  và qua bộ ca thử tích hợp, chuỗi cơ sở chỉ tuyên bố khi từng cơ sở đã
+  nghiệm thu giai đoạn tương ứng.
+- Điều kiện thoát giai đoạn: lộ trình và chính sách hỗ trợ phiên bản, hồ sơ
+  đánh giá an toàn thông tin, thỏa thuận đối tác tích hợp, chương trình đào
+  tạo chuyển giao, báo cáo đo lường vận hành và gói nhân bản chuỗi cơ sở đều
+  đã dùng thật tại ít nhất một cơ sở vận hành thật hoặc ghi rõ mục chưa đạt
+  kèm lý do được hai bên ký; residual dot-3130 liên quan tới tuyên bố tăng
+  trưởng đã đóng bằng bằng chứng trực tiếp hoặc tuyên bố tương ứng vẫn bị
+  khóa theo NO-GO dot-3131. Thiếu một điều kiện này thì giai đoạn 5 chưa
+  thoát, dù pilot trình diễn ghi 99+1+0 và ma trận rà soát ghi 461/461 mục.
+
 ## 6. Tiêu chí hoàn thành đo được (DOD)
 
 Các ngưỡng dưới đây là mục tiêu nội bộ để nghiệm thu, không phải số liệu thị
@@ -511,6 +590,12 @@ ghi đạt.
 | Mở rộng và chấm dứt bàn giao giai đoạn 4 | Kiểm tra nghiệm thu cơ sở trước, báo cáo vận hành tháng, thỏa thuận đối tác, thu hồi khóa giao diện lập trình ứng dụng và biên bản bàn giao dữ liệu mẫu | Cơ sở tiếp theo chỉ mở khi cơ sở trước không còn sự cố mức chặn chưa xử lý; bệnh viện truy xuất được hồ sơ đã ký sau bàn giao; không khóa nhà cung cấp bằng định dạng dữ liệu riêng không xuất được |
 | Cổng ra giai đoạn 4 | Đối chiếu hồ sơ chào hàng, ba gói P0, P1, P2, triển khai chuẩn, báo cáo cam kết mức dịch vụ, đào tạo liên tục, biên bản chấm dứt bàn giao mẫu và residual dot-3123 liên quan | Đủ điều kiện thoát giai đoạn 4 ở mục 5; pilot 99+1+0 và ma trận 461/461 mục không thay được điều kiện nào |
 
+| Cổng vào giai đoạn 5 | Kiểm tra điều kiện thoát giai đoạn 4, sổ phiên bản và chính sách hỗ trợ phiên bản, bốn residual dot-3130 và bốn tuyên bố NO-GO dot-3131 trong hồ sơ tăng trưởng, kế hoạch đánh giá an toàn thông tin, danh sách đối tác tích hợp và bộ chỉ số đo vận hành | Đủ 100% mục cổng vào có văn bản hoặc bằng chứng; thiếu một mục thì chưa tăng trưởng sau cơ sở đầu tiên |
+| Phiên bản và chứng nhận giai đoạn 5 | Đối chiếu ghi chú thay đổi, hướng dẫn nâng cấp và quay lui đã diễn tập, hồ sơ cấp độ an toàn thông tin và kết quả kiểm định độc lập | 0 tính năng thử nghiệm bị ghi là đã vận hành; chưa đạt đánh giá chính thức thì không tuyên bố đã đạt cấp độ hay chứng nhận; lỗi mức cao có biên bản khắc phục và kiểm tra lại |
+| Đối tác và đào tạo giai đoạn 5 | Kiểm tra thỏa thuận tích hợp, giấy phép đối tác, bộ ca thử tích hợp, thu hồi khóa đối tác, giáo trình đào tạo và bài kiểm tra thực hành theo vai trò | Lỗi tích hợp tra cứu được tới từng bản ghi và gửi lại không tạo trùng; môi trường đào tạo chỉ dùng dữ liệu giả đánh dấu ZZFAKE hoặc dữ liệu ẩn danh; vai trò trọng yếu chưa đạt bài kiểm tra thực hành thì chưa được cấp quyền ghi |
+| Đo lường và nhân bản chuỗi giai đoạn 5 | Đối chiếu báo cáo chỉ số vận hành với báo cáo nguồn kỳ mẫu, khảo sát hài lòng, phân tách dữ liệu giữa các cơ sở và báo cáo hợp nhất | Số liệu khớp nguồn và truy vết được; số dòng ZZFAKE trong dữ liệu đo bằng 0; phân tách dữ liệu đạt 100% ca thử; cơ sở mới không sửa mã riêng cho từng khách hàng |
+| Cổng ra giai đoạn 5 | Đối chiếu lộ trình phiên bản, hồ sơ đánh giá an toàn thông tin, thỏa thuận đối tác, đào tạo chuyển giao, báo cáo đo lường, gói nhân bản chuỗi cơ sở và residual dot-3130 liên quan | Đủ điều kiện thoát giai đoạn 5 ở mục 5; pilot 99+1+0 và ma trận 461/461 mục không thay được điều kiện nào |
+
 ## 7. Rủi ro pháp lý tại Việt Nam
 
 Căn cứ dưới đây lấy từ `docs/decisions-vn-group34.md` đã nghiên cứu và tự
@@ -532,7 +617,12 @@ toán theo nhóm chẩn đoán và phân tích chi phí theo ca bệnh) và bư�
 phí, 4.3 triển khai chuẩn theo khảo sát, thử nghiệm và đánh giá, 4.4 hỗ trợ,
 cam kết mức dịch vụ và cập nhật pháp lý, danh mục, 4.5 quản trị thay đổi và
 đào tạo liên tục, 4.6 mở rộng có kiểm soát, đối tác và chấm dứt bàn giao);
-bảng dưới đây là
+và bước giai đoạn
+5 tương ứng (5.1 quản trị lộ trình sản phẩm và phiên bản, 5.2 đánh giá an
+toàn thông tin, cấp độ và kiểm định độc lập, 5.3 hệ sinh thái đối tác tích
+hợp được cấp phép, 5.4 trung tâm đào tạo, chuyển giao và hỗ trợ theo vùng,
+5.5 đo lường vận hành, hài lòng và giữ chân khách hàng, 5.6 nhân bản chuỗi
+cơ sở và quản trị danh mục sản phẩm); bảng dưới đây là
 danh mục căn cứ đầy đủ để đối chiếu, không phải tư vấn pháp lý thay cho rà
 soát văn bản còn hiệu lực khi ký hợp đồng thật.
 
@@ -577,6 +667,12 @@ mô thị trường và không dự báo doanh thu.
    liệu này không nêu giá bán cụ thể vì chưa có cơ sở chi phí kiểm chứng
    trong kho mã.
 
+7. **Chuẩn hóa và tăng trưởng giai đoạn 5:** sau cơ sở đầu tiên, doanh thu
+   bền vững đến từ hỗ trợ phiên bản, đào tạo chuyển giao, đối tác tích hợp
+   và nhân bản chuỗi cơ sở bằng cấu hình chuẩn ở các bước 5.1 đến 5.6;
+   không tăng trưởng bằng cách hứa chứng nhận chưa đạt, đối tác chưa ký hay
+   tính năng P2 chưa nghiệm thu.
+
 ## 9. Phê duyệt của senior và việc tiếp theo
 
 Tôi, với vai trò senior rà soát kế hoạch, **tự phê duyệt** bản kế hoạch này
@@ -618,6 +714,18 @@ làm cơ sở xếp ưu tiên kinh doanh cho cổng quản trị bệnh viện:
   khai VNPT HIS, Viettel HIS, FPT eHospital và Epic, không phải cam kết ngày
   ký hợp đồng hay ngày vận hành thật và không mở khóa tuyên bố nào khi
   residual tương ứng chưa đóng.
+- Phê duyệt đồng bộ dot-3136: số pilot vẫn là 99+1+0 với vòng 11
+  PASS* còn tồn đọng bảng `xt_mldz`, đường nội trú còn degrade, thông báo
+  thời gian thực chưa chứng minh trực tiếp và hub còn thiếu xác thực, tên tổ
+  chức mẫu còn ký tự Trung Quốc theo residual dot-3130 (chưa residual nào
+  đóng); kết luận hiện hành là GO có điều kiện để trình diễn trực tiếp sáu
+  chặng đồng thời NO-GO bốn tuyên bố theo dot-3131, rà soát ZZFAKE dot-3133
+  chỉ đọc chưa phải lần dọn thật; chi tiết sáu bước giai đoạn 5 (5.1 đến
+  5.6) cùng cổng vào và cổng ra ở mục 5 là lớp chuẩn hóa sản phẩm, chứng
+  nhận và tăng trưởng sau cơ sở đầu tiên bao quanh P0, P1, P2 so với mẫu
+  VNPT HIS, Viettel HIS, FPT eHospital và Epic, không phải cam kết ngày đạt
+  chứng nhận, ngày ký đối tác hay ngày mở chuỗi cơ sở và không mở khóa
+  tuyên bố nào khi residual tương ứng chưa đóng.
 - Phê duyệt tiêu chí đo được ở mục 6 làm mẫu nghiệm thu; ngưỡng nào chưa đo
   trên dữ liệu thật thì ghi chưa đo.
 - Phê duyệt danh mục rủi ro pháp lý ở mục 7 và yêu cầu rà soát lại văn bản
