@@ -89,7 +89,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
         // dot-2755: ":" la dau phan cach khoa hub
         // orgId:usercode (dot-2743 chan o đường noi, đường
         // gui con sot): segment "b:c" khoa "org:b:c" trung
-        // phiên cap danh tinh khác (org "org:b", user "c")
+        // phiên cap danh tính khác (org "org:b", user "c")
         // — gui nham nguoi/co so hoac phantom dem recipient.
         s.includes(':'),
     )
@@ -176,7 +176,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
 }
 
 /**
- * dot-2681: tran body BFF trước JSON.parse. Body hop le toi da
+ * dot-2681: tran body BFF trước JSON.parse. Body hop le tối da
  * ~500 ma x 128 + message 8000 + msgid (ke ca escape unicode)
  * nen 256K ky tu la du; trước đây req.json() parse body không
  * tran roi validator moi chan theo field. Route con kiem
@@ -224,8 +224,8 @@ export function assertNoticeSendAck(ack: unknown, message: string): void {
  * {ok:true,data:{recipientCount}} (dot-2459, sau dedupe) thay
  * input tho cua form. Backend SendNoticeToUser tra SUCCESS ke
  * ca khi ma không ton tai/không co phiên ket noi (FindUser
- * không khop thi bo qua) nen text không khang dinh người nhan
- * da nhan được — chi noi da gui toi N ma, phiên dang ket noi
+ * không khop thi bo qua) nen text không khang định người nhan
+ * da nhan được — chi noi da gui tới N ma, phiên dang ket noi
  * moi nhan. Ack lệch spec -> null de form bao that bai, không
  * thanh cong gia.
  */

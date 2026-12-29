@@ -268,7 +268,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     idField: 'sfxmId',
     // dot-2536 review79: form dung ChargeItemForm goc (Ten/Ma/py/
     // ssdj/zfxz/zfbl/jjcl/dj/dw/dwjls/sfdlCode/badlCode/zxks/pzwh/
-    // gg/sccj/ybbz/gjybdm/ybdm-Ma BHYT tinh/mzzybz/cxjje-Gia tran
+    // gg/sccj/ybbz/gjybdm/ybdm-Ma BHYT tỉnh/mzzybz/cxjje-Gia tran
     // BHYT/gjybmc/co x3/sqlx/wjdm/duration/px/zt/bz; nbdlCode an
     // display:none goc không render), cot dung gridList4 (gg/ybdm-
     // Ma BHYT/gjybdm/gjybmc/sccj trước zfxz/dj/sfdlmc/cxjje-So tien

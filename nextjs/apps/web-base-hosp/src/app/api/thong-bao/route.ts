@@ -79,7 +79,7 @@ export async function GET(req: NextRequest) {
   try {
     // dot-2810: cung pham vi topOrganizeId nhu negotiate/send
     // (trước đây GET uu tien organizeId hiện tai nen nhom/hop
-    // tin mot co so, khoa hub/dich gui co so khác khi top khác
+    // tin mot co so, khoa hub/đích gui co so khác khi top khác
     // organize — 2 phiên không chung scope). Thiếu top thi
     // sessionOrganizeId fallback organize nhu cu.
     const rawOrganizeId = sessionOrganizeId(operator);
@@ -88,7 +88,7 @@ export async function GET(req: NextRequest) {
     // negotiate/send (dot-2761) — trước đây GET giu nguyên van
     // nen org NFD lệch OrganizeId NFC cua dong nhom (502 ca
     // trang) va org chua ":"/ky tu hong van goi upstream voi
-    // danh tinh không khop khoa hub orgId:usercode. Fail-
+    // danh tính không khop khoa hub orgId:usercode. Fail-
     // closed 403 INVALID_ORGANIZE nhu POST, không fallback
     // co so khác.
     const organizeId = canonicalNoticeHubKeyPart(rawOrganizeId);
@@ -106,8 +106,8 @@ export async function GET(req: NextRequest) {
         ),
       );
     }
-    // dot-2791: hop tin loc dung người nhan session (SQL
-    // NoticeQuery không loc Recipient) — thiếu/ma hong thi
+    // dot-2791: hop tin lọc dung người nhan session (SQL
+    // NoticeQuery không lọc Recipient) — thiếu/ma hong thi
     // 403 fail-closed nhu negotiate POST, không tra hop tin
     // cua người khác hay rong gia.
     // dot-2810: chi userCode la khoa hub/ma người nhan (xem GET).
@@ -159,18 +159,18 @@ export async function GET(req: NextRequest) {
       getNoticeGroups(organizeId),
       getNoticeInbox(organizeId, user),
     ]);
-    // dot-2791: an tin cua nhom da xoa mem (SQL không loc b.zt).
+    // dot-2791: an tin cua nhom da xoa mem (SQL không lọc b.zt).
     const inbox = filterNoticeInboxToActiveGroups(rawInbox, groups);
     const summary = summarizeNotice(groups, inbox);
     return applySessionCookie(req, resolution, noStoreJson({
       ok: true,
-      // dot-2821: echo danh tinh phiên da doc (canonical) de
+      // dot-2821: echo danh tính phiên da doc (canonical) de
       // client doi chiếu tai khoản dang hiển thi nhu menu
       // dot-2803 — doi tai khoản o tab khác thi hop tin phiên
       // moi không hiện dưới header tai khoản cu.
       user,
       orgId: organizeId,
-      // dot-2582: chi field hiển thi qua bien BFF (projection
+      // dot-2582: chi field hiển thi qua biên BFF (projection
       // display-only o lib/notice), không tra nguyên dong
       // upstream chua identity/audit/noi bo.
       groups: projectNoticeGroupsForClient(groups),
@@ -276,7 +276,7 @@ export async function POST(req: NextRequest) {
   // chua ":"/ky tu hong ngay tai BFF (trước đây tra ok:true
   // nguyên van, client moi tu choi sau khi da goi upstream;
   // org/user NFD lệch khoa phiên noi/gui da chuẩn hoa
-  // dot-2755). Không fallback co so/danh tinh khác.
+  // dot-2755). Không fallback co so/danh tính khác.
   const organizeId = canonicalNoticeHubKeyPart(rawOrganizeId);
   if (!organizeId) {
     return applySessionCookie(
@@ -349,7 +349,7 @@ export async function POST(req: NextRequest) {
   // negotiate unsigned, ai biết identity cung xin được token
   // du không noi hub được). Ticket dung lai cho WebSocket:
   // TTL 120s, negotiate tran 10s nen con >=110s tuổi khi
-  // browser noi (dot-2838 mint sau chi tiet kiem toi 10s,
+  // browser noi (dot-2838 mint sau chi tiet kiem tới 10s,
   // không dang doi lay negotiate không xac thực). Staged
   // thiếu secret ngoai production: hubTicket null, không gui
   // param, backend chua dat secret van nhan legacy.
@@ -389,7 +389,7 @@ export async function POST(req: NextRequest) {
       signal: AbortSignal.timeout(10000),
       // dot-2810: không theo redirect — query negotiate mang
       // identity session (user/orgid/appid), redirect sang
-      // dich khác vua lo identity vua cap token hub la cho
+      // đích khác vua lo identity vua cap token hub la cho
       // đường chính thức. Hub that tra thang 200.
       redirect: 'error',
     });

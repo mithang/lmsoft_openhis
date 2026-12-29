@@ -44,7 +44,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
     try {
       const r = await fetch('/api/thong-bao', { signal: abort.signal });
       // dot-2826: seq kiem trước forbidden — load cu tra 403
-      // sau khi load moi (bfcache/thu lai) da bat dau tung
+      // sau khi load moi (bfcache/thu lai) da bắt dau tung
       // redirect /forbidden de phiên moi hop le.
       if (seq !== seqRef.current) return;
       // dot-2474 (A067): 403 NO_ORGANIZE terminal -> /forbidden.
@@ -54,7 +54,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
         return;
       }
       // dot-2826: tran body trước JSON.parse nhu negotiate/
-      // send dot-2816 (tran rong cho spec hop tin toi da o
+      // send dot-2816 (tran rong cho spec hop tin tối da o
       // notice-center), không parse JSON không tran.
       const json: unknown = parseNoticeJsonText(
         await r.text().catch(() => ''),
@@ -63,7 +63,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
       if (seq !== seqRef.current) return;
       // dot-2473: validator fail-closed thay cast tran.
       const state = r.ok ? noticeCenterState(json) : null;
-      // dot-2821: echo danh tinh lệch tai khoản dang hiển thi
+      // dot-2821: echo danh tính lệch tai khoản dang hiển thi
       // (doi tai khoản o tab khác/thiếu echo) — không hiện hop
       // tin phiên moi dưới header cu; reload de server render
       // lai dung tai khoản, guard chong vong lap trong helper.
@@ -72,7 +72,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
         setError('Phiên đăng nhập đã thay đổi, vui lòng tải lại trang');
         setRes(null);
       } else if (!state) {
-        // dot-2798: sanitize + cat tran text loi BFF nhu
+        // dot-2798: sanitize + cắt tran text loi BFF nhu
         // đường realtime, không render nguyên van.
         setError(noticeCenterErrorText(json));
         setRes(null);
@@ -196,7 +196,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
             <p className="mt-2 text-sm text-slate-600" data-testid="thong-bao-inbox-empty">
               {/* dot-2798: rong co the do pham vi người nhan/
                   nhom chua chung minh thanh viên (dot-2791),
-                  không chi do AppId — noi trung tinh. */}
+                  không chi do AppId — noi trung tính. */}
               Hộp tin đang trống — chưa có thông báo nào hiển thị cho tài khoản này
               {res?.groupAppIds?.length
                 ? ` (các nhóm hiện thuộc ứng dụng ${res.groupAppIds.join(', ')})`

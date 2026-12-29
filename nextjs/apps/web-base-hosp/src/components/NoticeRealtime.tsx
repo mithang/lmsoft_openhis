@@ -150,7 +150,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
             : undefined;
         throw Object.assign(
           new Error(
-            // dot-2681: text loi BFF cung sanitize + cat tran
+            // dot-2681: text loi BFF cung sanitize + cắt tran
             // nhu loi hub, không render nguyên van không tran.
             sanitizeHubErrorText(record?.error) ??
               'Không kết nối được kênh thông báo thời gian thực',
@@ -163,7 +163,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
           },
         );
       }
-      // dot-2821: negotiate cap danh tinh phiên cookie hiện
+      // dot-2821: negotiate cap danh tính phiên cookie hiện
       // tai; lệch tai khoản dang hiển thi (doi o tab khác) thi
       // không mo socket nhan tin người moi dưới header cu —
       // reload de server render lai dung tai khoản.
@@ -204,7 +204,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
         if (stale()) return;
         // dot-2681: protocol JSON chi khung text; khung binary
         // la hub lệch spec — trước đây bi nuot lang (co the la
-        // close/error bi mat), nay terminal nhu overflow.
+        // close/error bi mất), nay terminal nhu overflow.
         if (typeof event.data !== 'string') {
           terminalRef.current = true;
           setError('Kênh thông báo thời gian thực trả dữ liệu không hợp lệ.');

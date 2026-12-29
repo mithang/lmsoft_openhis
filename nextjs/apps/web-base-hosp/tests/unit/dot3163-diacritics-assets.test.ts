@@ -272,12 +272,12 @@ describe('dot3163 diacritics lớp mới hien/phien/thieu/chuan/chon/dieu/chuyen
     expect(commentCorpus).toContain('Thiếu top');
     expect(commentCorpus).toContain('chuẩn hoa');
     expect(commentCorpus).toContain('tuy chọn');
-    expect(commentCorpus).toContain('điều kien');
+    expect(commentCorpus).toContain('điều kiện');
     expect(commentCorpus).toContain('Chuyển co so');
     expect(commentCorpus).toContain('luôn hiện');
     expect(commentCorpus).toContain('sai kiểu');
     expect(commentCorpus).toContain('xuyên chunk');
-    expect(commentCorpus).toContain('quyết dinh');
+    expect(commentCorpus).toContain('quyết định');
     // Ghép gạch chéo tiếng Việt sửa thật, không nấp sau slug.
     expect(commentCorpus).toContain('thiếu/ma hong');
     expect(commentCorpus).toContain('hiện/an sai');

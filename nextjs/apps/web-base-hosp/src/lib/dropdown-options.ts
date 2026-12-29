@@ -2,12 +2,12 @@
  * dot-1924: dedupe dropdown ma dem trang ngoai BaseCrudClient.
  * Ma char dem/trung dong thanh option trung + React key trung, ma
  * trang thanh option value trang trung placeholder/"Tat ca", trong
- * khi dich den da trim (buildChargeItemPageQuery trim category,
+ * khi đích den da trim (buildChargeItemPageQuery trim category,
  * /api/nguoi-dung departmentCode zod trim + filterByDepartmentCode
  * trim want, patientsInArea trim bqCode) nen cac option do cung mot
- * dich. Dedupe theo value da trim, giu nhan + thu tu option dau
+ * đích. Dedupe theo value da trim, giu nhan + thu tu option dau
  * tien, value la ma da trim, ma trang/vang loai, không gop
- * hoa/thường (quyết dinh rieng).
+ * hoa/thường (quyết định rieng).
  */
 export interface DropdownOption {
   value: unknown;

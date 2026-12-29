@@ -47,7 +47,7 @@ export function isTerminalNoticeNegotiateKind(kind: unknown): boolean {
 export function isRetryableNoticeStatus(status: number | null): boolean {
   // dot-2582: trước đây moi status tru 401/403 deu retry — 400/
   // 404/405/429 (terminal, thu lai không doi ket qua) cung hammer
-  // negotiate toi 12 lan, trai spec o trên. Chi loi upstream/
+  // negotiate tới 12 lan, trai spec o trên. Chi loi upstream/
   // mang (500/502/503/504/không co status) moi tu noi lai.
   return status === null || status === 500 || status === 502 || status === 503 || status === 504;
 }
@@ -90,7 +90,7 @@ export function noticeSendSuccessText(recipientCount: number): string {
  * recipientCount/loi generic) — trước đây r.json() parse không
  * tran roi validator moi kiem field. Hop tin NoticeCenter
  * không ap tran nay: 500 dong x noi dung 20000 ky tu la hop le
- * theo spec BFF, tran nho se cat oan du liệu that.
+ * theo spec BFF, tran nho se cắt oan du liệu that.
  * Timeout fetch center/send dong bo negotiate dot-2686 (15s):
  * trước đây BFF/upstream treo giu loading/busy vo han, không
  * co nut thu lai (nut chi hiện o trang thai loi).
@@ -119,7 +119,7 @@ export function parseNoticeJsonText(text: unknown, maxLength: number): unknown {
  * dot-2816: text loi gui thong bao — trước đây NoticeSendForm
  * render detail/error nguyên van không tran/bidi/điều khiển
  * (đường realtime dot-2681 va center dot-2798 da sanitize,
- * form gui con sot). Sanitize + cat 500 nhu loi hub; sai
+ * form gui con sot). Sanitize + cắt 500 nhu loi hub; sai
  * kiểu/trang thi thong bao chung theo HTTP status, không echo
  * payload la.
  */
@@ -137,7 +137,7 @@ export function noticeSendErrorText(json: unknown, status: number): string {
 }
 
 /**
- * dot-2821 (review148 X-16/A081/A114/A115): doi chiếu danh tinh
+ * dot-2821 (review148 X-16/A081/A114/A115): doi chiếu danh tính
  * echo tu BFF (GET user, negotiate user, ack sender) voi tai
  * khoản trang dang hiển thi (server render) nhu menu dot-2803.
  * Doi tai khoản o tab khác thi phiên cookie da la người moi:
@@ -155,9 +155,9 @@ export function noticeIdentityMismatch(expected: unknown, actual: unknown): bool
 }
 
 /**
- * dot-2821: reload trang khi danh tinh lệch de server render
+ * dot-2821: reload trang khi danh tính lệch de server render
  * lai dung tai khoản phiên hiện tai, kem guard 10s chong vong
- * lap neu lệch van con sau reload (luc do component hiện loi
+ * lap neu lệch van con sau reload (lúc do component hiện loi
  * trung thực thay vi reload mai).
  */
 export function noticeIdentityReloadAllowed(lastReloadMs: unknown, nowMs: unknown): boolean {
@@ -182,7 +182,7 @@ export function reloadForNoticeIdentityMismatch(): boolean {
 }
 
 /**
- * dot-2821: sender echo trong ack gui — phải la danh tinh
+ * dot-2821: sender echo trong ack gui — phải la danh tính
  * canonical nguyên van nhu BFF cap (dot-2816/2821); thiếu/sai
  * kiểu/chua ':'/trang la ack lệch spec, không gan thanh cong
  * cho tai khoản dang hiển thi.
