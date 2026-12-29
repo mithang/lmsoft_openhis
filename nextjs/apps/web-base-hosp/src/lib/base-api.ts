@@ -692,7 +692,7 @@ const nonBlankStr = z
   .string()
   .refine((v) => v.trim().length > 0, 'chuỗi không được để trống');
 
-// dot-2510 (review71 A079 Home/GetVisitNum): fetchVisitNum goi
+// dot-2510 (review71 A079 Home/GetVisitNum): fetchVisitNum gọi
 // callBase kind 'any' nen trước đây schema z.unknown tran —
 // VisitNumBO lệch spec chi bi normalizeVisitNum chan o lop sau,
 // base-api không typed nhu cac action row/paged/rows. Spec goc:
@@ -752,7 +752,7 @@ export const VisitNumBoSchema = z
 
 // dot-2510: action kind 'any' da doi chiếu spec dang ky typed tai
 // đây (Home_GetVisitNum không nam base-actions allowlist, route
-// rieng /api/visit-num, nen không vao BASE_TYPED_ROW_SCHEMAS khoa
+// rieng /api/visit-num, nen không vào BASE_TYPED_ROW_SCHEMAS khoa
 // 52 action row dot-2373). callBase chọn schema nay thay
 // z.unknown; action 'any' chua dang ky giu nguyên hanh vi cu.
 const BASE_TYPED_ANY_SCHEMAS: Record<

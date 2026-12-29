@@ -79,7 +79,7 @@ export function staffPageState(
 }
 
 function text(v: unknown): string {
-  // dot-1941: ten/ma dem trang hiện nguyên van, trang dem không
+  // dot-1941: tên/ma dem trang hiện nguyên van, trang dem không
   // thanh —; trim hiển thi.
   // dot-2049: object/bool/số không hữu hạn không hiện thô
   // ('[object Object]'/'true'/'Infinity'); chuỗi đệm trim như cũ.
@@ -99,7 +99,7 @@ export function StaffClient() {
   const [appliedKeyword, setAppliedKeyword] = useState('');
 
   // dot-1941: load không seq - doi tu khoa nhanh, phan hoi cham
-  // cua yeu cau cu ghi de ket qua moi (mau seqRef noi khác).
+  // cua yeu cau cu ghi de kết qua moi (mau seqRef noi khác).
   const seqRef = useRef(0);
   const load = useCallback(async () => {
     const seq = ++seqRef.current;

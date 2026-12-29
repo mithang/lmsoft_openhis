@@ -50,7 +50,7 @@ export function itemsTypeNodesFromData(data: unknown): ItemsTypeNode[] {
       id,
       text,
       // dot-1962: code/parentId dem trang: parentId ' p1 ' không
-      // khop id 'p1' lam nut con thanh goc, code dem hiện tho.
+      // khop id 'p1' lam nút con thanh goc, code dem hiện tho.
       code: identityText(row.value),
       parentId: identityText(row.parentId),
     });
