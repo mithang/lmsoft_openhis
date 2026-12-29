@@ -21,7 +21,7 @@ export interface CatalogColumn {
 }
 
 export function cellText(value: unknown, format: CatalogColumn['format'], key?: string): string {
-  // dot-1941: chuoi trang dem ('   ') trước đây không phai '' nen
+  // dot-1941: chuoi trang dem ('   ') trước đây không phải '' nen
   // hiện o trong thay vi —; ten dem trang hiện nguyên van. Trim
   // hiển thi/tim kiem, du liệu goc/payload không doi.
   if (value === null || value === undefined || (typeof value === 'string' && value.trim() === '')) return '—';

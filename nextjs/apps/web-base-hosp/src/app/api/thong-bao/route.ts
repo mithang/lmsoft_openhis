@@ -84,7 +84,7 @@ export async function GET(req: NextRequest) {
     // sessionOrganizeId fallback organize nhu cu.
     const rawOrganizeId = sessionOrganizeId(operator);
     if (!rawOrganizeId) return applySessionCookie(req, resolution, noStore(organizeIdMissingResponse()));
-    // dot-2804 (review145): org duong doc cung canonical nhu
+    // dot-2804 (review145): org đường doc cung canonical nhu
     // negotiate/send (dot-2761) — trước đây GET giu nguyên van
     // nen org NFD lệch OrganizeId NFC cua dong nhom (502 ca
     // trang) va org chua ":"/ky tu hong van goi upstream voi
@@ -165,9 +165,9 @@ export async function GET(req: NextRequest) {
     return applySessionCookie(req, resolution, noStoreJson({
       ok: true,
       // dot-2821: echo danh tinh phiên da doc (canonical) de
-      // client doi chieu tai khoan dang hiển thi nhu menu
-      // dot-2803 — doi tai khoan o tab khác thi hop tin phiên
-      // moi không hiện dưới header tai khoan cu.
+      // client doi chiếu tai khoản dang hiển thi nhu menu
+      // dot-2803 — doi tai khoản o tab khác thi hop tin phiên
+      // moi không hiện dưới header tai khoản cu.
       user,
       orgId: organizeId,
       // dot-2582: chi field hiển thi qua bien BFF (projection
@@ -218,7 +218,7 @@ export async function POST(req: NextRequest) {
   // trước đây moi content-type/body deu qua (simple-request
   // text/plain cross-site không preflight chi con middleware
   // CSRF chan, body khai user/orgid bi bo qua lang, body lon
-  // không tran). Dong bo duong gui dot-2686; identity chi tu
+  // không tran). Dong bo đường gui dot-2686; identity chi tu
   // session nen field nao trong body cung la lệch spec.
   const contentType = (req.headers.get('content-type') ?? '')
     .split(';', 1)[0]
@@ -339,7 +339,7 @@ export async function POST(req: NextRequest) {
   // dot-2833 (review150 X-16): hub ticket rang identity
   // session (lib/notice-hub-ticket). Production thiếu secret
   // hop le thi 502 IDENTITY_CONFIG trước upstream — không cap
-  // duong noi hub không xac thuc o production (dong bo
+  // đường noi hub không xac thực o production (dong bo
   // dot-2813). Ngoai production thiếu secret thi hubTicket
   // null staged (backend chua dat NOTICE_HUB_TICKET_SECRET
   // van nhan legacy + identity fail-closed).
@@ -350,7 +350,7 @@ export async function POST(req: NextRequest) {
   // du không noi hub được). Ticket dung lai cho WebSocket:
   // TTL 120s, negotiate tran 10s nen con >=110s tuổi khi
   // browser noi (dot-2838 mint sau chi tiet kiem toi 10s,
-  // không dang doi lay negotiate không xac thuc). Staged
+  // không dang doi lay negotiate không xac thực). Staged
   // thiếu secret ngoai production: hubTicket null, không gui
   // param, backend chua dat secret van nhan legacy.
   const identityConfigResponse = () =>
@@ -390,7 +390,7 @@ export async function POST(req: NextRequest) {
       // dot-2810: không theo redirect — query negotiate mang
       // identity session (user/orgid/appid), redirect sang
       // dich khác vua lo identity vua cap token hub la cho
-      // duong chinh thuc. Hub that tra thang 200.
+      // đường chính thức. Hub that tra thang 200.
       redirect: 'error',
     });
     if (!upstream.ok) throw new Error(`Hub SignalR trả HTTP ${upstream.status}`);

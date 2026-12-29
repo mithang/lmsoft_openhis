@@ -164,9 +164,9 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
         );
       }
       // dot-2821: negotiate cap danh tinh phiên cookie hiện
-      // tai; lệch tai khoan dang hiển thi (doi o tab khác) thi
+      // tai; lệch tai khoản dang hiển thi (doi o tab khác) thi
       // không mo socket nhan tin người moi dưới header cu —
-      // reload de server render lai dung tai khoan.
+      // reload de server render lai dung tai khoản.
       if (noticeIdentityMismatch(expectedUserCode, negotiate.user)) {
         terminalRef.current = true;
         if (reloadForNoticeIdentityMismatch()) return;
@@ -268,7 +268,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
           if (close) {
             // dot-2514: hub đóng chủ động; allowReconnect=false
             // là terminal, không tự nối lại đè quyết định hub.
-            // dot-2681: terminal phai set status error + loi
+            // dot-2681: terminal phải set status error + loi
             // chung neu hub không kem error — trước đây status
             // giu "connected" gia va không co nut noi lai.
             // allowReconnect=true thi disconnected ngay, onclose
@@ -350,7 +350,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
     }
   }, [expectedUserCode]);
 
-  // dot-2821: bfcache khoi phuc trang sau khi doi tai khoan —
+  // dot-2821: bfcache khoi phuc trang sau khi doi tai khoản —
   // xoa tin realtime phiên cu, dong socket cu (connect tu dong)
   // va negotiate lai theo phiên hiện tai nhu menu dot-2809.
   useEffect(() => {

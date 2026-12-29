@@ -15,8 +15,8 @@
  * có banner, không dùng cho hồ sơ thật.
  *
  * dot-2785 (review142): banner ZZFAKE không tat được bang co
- * fake, cam ket bat buoc dai dien + y kien, dong cham soc bat
- * buoc ngay gio, o trong "—", loai ky tu điều khien.
+ * fake, cam ket bat buộc dai dien + y kien, dong cham soc bat
+ * buộc ngay gio, o trong "—", loai ky tu điều khiển.
  *
  * Residual: nối dữ liệu hồ sơ/chi phí thật từ API EMR/CIS/Sett,
  * render PDF phía server + ký số tổ chức thật. X-15 promote cần
@@ -203,7 +203,7 @@ export const ZZFAKE_SAMPLE_PRINT_DATA: PrintFormData = {
 
 function esc(value: string | undefined): string {
   // dot-2785: o trong/trang hiện "—" nhu thiếu du liệu, loai ky
-  // tu điều khien (tru tab/xuống dong) khoi ban in.
+  // tu điều khiển (tru tab/xuống dong) khoi ban in.
   const clean = (value ?? '').replace(
     // eslint-disable-next-line no-control-regex
     /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,
@@ -295,7 +295,7 @@ function bodySections(id: PrintFormId, d: PrintFormData): string {
     if (!c.procedure?.trim()) {
       throw new Error('Thiếu nội dung phẫu thuật/thủ thuật cam kết');
     }
-    // dot-2785: giay cam ket phap ly phai co người dai dien va y
+    // dot-2785: giay cam ket phap ly phải co người dai dien va y
     // kien dong y/không dong y ro rang; cau ket luan theo dung y
     // kien, không in "cam ket nhu trên" khi da tu choi/chua co y kien.
     if (!c.representative?.trim()) {
@@ -359,7 +359,7 @@ export function renderPrintFormHtml(
   // dot-2785 (decisions muc 7): du liệu mang dau ZZFAKE luôn co
   // banner du co fake bi tat (không trinh bay fake nhu that);
   // fake:true ma không dau ZZFAKE o co so/ma người bệnh thi chan
-  // (mau gia phai danh dau ZZFAKE, production nhap that).
+  // (mau gia phải danh dau ZZFAKE, production nhap that).
   const fakeMarked = /ZZFAKE/i.test(
     `${data.facility.name} ${data.facility.code ?? ''} ${data.patient.code}`,
   );

@@ -117,8 +117,8 @@ export function parseNoticeJsonText(text: unknown, maxLength: number): unknown {
 
 /**
  * dot-2816: text loi gui thong bao — trước đây NoticeSendForm
- * render detail/error nguyên van không tran/bidi/điều khien
- * (duong realtime dot-2681 va center dot-2798 da sanitize,
+ * render detail/error nguyên van không tran/bidi/điều khiển
+ * (đường realtime dot-2681 va center dot-2798 da sanitize,
  * form gui con sot). Sanitize + cat 500 nhu loi hub; sai
  * kiểu/trang thi thong bao chung theo HTTP status, không echo
  * payload la.
@@ -137,16 +137,16 @@ export function noticeSendErrorText(json: unknown, status: number): string {
 }
 
 /**
- * dot-2821 (review148 X-16/A081/A114/A115): doi chieu danh tinh
+ * dot-2821 (review148 X-16/A081/A114/A115): doi chiếu danh tinh
  * echo tu BFF (GET user, negotiate user, ack sender) voi tai
- * khoan trang dang hiển thi (server render) nhu menu dot-2803.
- * Doi tai khoan o tab khác thi phiên cookie da la người moi:
+ * khoản trang dang hiển thi (server render) nhu menu dot-2803.
+ * Doi tai khoản o tab khác thi phiên cookie da la người moi:
  * hop tin/socket/ack cua người moi không được hiện dưới header
  * người cu. Expected rong (trang render không co userCode) thi
  * không kiem được — BFF se 403 NO_USER trước khi echo; actual
  * thiếu/sai kiểu khi expected co gia tri la lệch fail-closed.
  * So sanh trim + NFC de cung mot ma khác dang chuẩn hoa không
- * bi coi la doi tai khoan.
+ * bi coi la doi tai khoản.
  */
 export function noticeIdentityMismatch(expected: unknown, actual: unknown): boolean {
   if (typeof expected !== 'string' || !expected.trim()) return false;
@@ -156,9 +156,9 @@ export function noticeIdentityMismatch(expected: unknown, actual: unknown): bool
 
 /**
  * dot-2821: reload trang khi danh tinh lệch de server render
- * lai dung tai khoan phiên hiện tai, kem guard 10s chong vong
+ * lai dung tai khoản phiên hiện tai, kem guard 10s chong vong
  * lap neu lệch van con sau reload (luc do component hiện loi
- * trung thuc thay vi reload mai).
+ * trung thực thay vi reload mai).
  */
 export function noticeIdentityReloadAllowed(lastReloadMs: unknown, nowMs: unknown): boolean {
   if (typeof nowMs !== 'number' || !Number.isFinite(nowMs)) return false;
@@ -182,10 +182,10 @@ export function reloadForNoticeIdentityMismatch(): boolean {
 }
 
 /**
- * dot-2821: sender echo trong ack gui — phai la danh tinh
+ * dot-2821: sender echo trong ack gui — phải la danh tinh
  * canonical nguyên van nhu BFF cap (dot-2816/2821); thiếu/sai
  * kiểu/chua ':'/trang la ack lệch spec, không gan thanh cong
- * cho tai khoan dang hiển thi.
+ * cho tai khoản dang hiển thi.
  */
 export function noticeSendAckSender(json: unknown): string | null {
   if (!json || typeof json !== 'object' || Array.isArray(json)) return null;
@@ -205,7 +205,7 @@ export function noticeSendAckSender(json: unknown): string | null {
  * không import de tranh keo zod vao bundle nhu tran 500
  * dot-2514) — trước đây form chi kiem trang nen ma nhan chua
  * ':'/ky tu an/segment rong/trên 500, message chi ky tu an/
- * deceptive/điều khien deu POST chac chan 400 roi bao loi
+ * deceptive/điều khiển deu POST chac chan 400 roi bao loi
  * chung o banner thay loi inline canh o + focus (GOV.UK/NHS
  * dot-2623), va probe invalid không invalid-that o client.
  * Nay chan trước POST (0 POST), loi dung o, không echo gia

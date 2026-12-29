@@ -86,7 +86,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
   const sp = await searchParams;
   // dot-2510: q lap la mang -> (sp.q).trim crash 500 trước đây;
-  // q không phai chuoi don thi bo loc (không doan phan tu nao),
+  // q không phải chuoi don thi bo loc (không doan phan tu nao),
   // page mang/rac intParamOf da ve fallback.
   const q = (typeof sp.q === 'string' ? sp.q : '').trim();
   const page = Math.max(1, intParamOf(typeof sp.page === 'string' ? sp.page : undefined, 1) || 1);

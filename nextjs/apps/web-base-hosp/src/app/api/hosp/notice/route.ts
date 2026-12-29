@@ -90,7 +90,7 @@ export async function POST(req: NextRequest) {
   const operator = resolution.operator;
   // dot-2686: chi nhan application/json (form luôn gui) —
   // body JSON kem content-type text/plain la simple request
-  // cross-site không preflight, không phai duong chinh thuc.
+  // cross-site không preflight, không phải đường chính thức.
   const contentType = (req.headers.get('content-type') ?? '')
     .split(';', 1)[0]
     .trim()
@@ -154,8 +154,8 @@ export async function POST(req: NextRequest) {
         ),
       );
     }
-    // dot-2816: người gui phai co danh tinh userCode chuẩn
-    // nhu duong doc/negotiate (dot-2810) — trước đây thiếu/
+    // dot-2816: người gui phải co danh tinh userCode chuẩn
+    // nhu đường doc/negotiate (dot-2810) — trước đây thiếu/
     // hong userCode van gui bang token dich vu, không truy vet
     // được người gui va không rate-limit theo người gui được.
     // Không fallback userId (hai field khác nhau).
@@ -209,9 +209,9 @@ export async function POST(req: NextRequest) {
     });
     return applySessionCookie(req, resolution, noStoreJson({
       ok: true,
-      // dot-2821: echo người gui canonical de client doi chieu
-      // tai khoan dang hiển thi — doi tai khoan o tab khác thi
-      // ack không gan cho tai khoan cu trên trang.
+      // dot-2821: echo người gui canonical de client doi chiếu
+      // tai khoản dang hiển thi — doi tai khoản o tab khác thi
+      // ack không gan cho tai khoản cu trên trang.
       data: { recipientCount: parsed.recipients.length, sender },
     }));
   } catch {

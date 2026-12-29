@@ -136,8 +136,8 @@ export function RoleClient() {
   const [deletingId, setDeletingId] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState('');
   const [assignRole, setAssignRole] = useState<RoleRow | null>(null);
-  // dot-2852 (review153 A436): chi tiet chi-doc wizard 2 buoc dung
-  // Views/Role/Details.cshtml (buoc 2 cay quyền disabled).
+  // dot-2852 (review153 A436): chi tiet chi-doc wizard 2 bước dung
+  // Views/Role/Details.cshtml (bước 2 cay quyền disabled).
   const [details, setDetails] = useState<RoleDetailsState | null>(null);
   const detailsSeq = useRef(0);
   const loadSeq = useRef(0);
@@ -885,9 +885,9 @@ export function RoleClient() {
               showPage: false,
             })}
           </p>
-          {/* dot-2856 (review154 A436): buoc 2 cay quyền nap doc lap
+          {/* dot-2856 (review154 A436): bước 2 cay quyền nap doc lap
               voi GetFormJson — form loi/dang tai không chan xem cay
-              nhu wizard goc chuyển buoc không cho formSerialize. */}
+              nhu wizard goc chuyển bước không cho formSerialize. */}
           {details.step === 2 ? (
             <div className="mt-4">
               {details.tree.status === 'loading' ? (
