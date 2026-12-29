@@ -382,3 +382,57 @@ Quy tắc chung cho mọi họ, áp dụng từng vòng kiểm tra:
   tại `docs/round10-workflow.md`. Slice dot-3404 chỉ chạm tài liệu,
   không sửa chức năng, không tự hợp nhất, không tự đẩy mã, không
   xóa Web MVC và không đụng cây HO71.
+
+## Vòng 11: tiêu chí nâng PASS live theo L1 và L2, chưa nâng mục nào (dot-3413)
+
+- Vòng 11 là review round tiếp theo tiến tới 100 vòng review thật,
+  mở từ nền V2.2 `2f127f4a2` sau các hợp nhất vòng 10. Vòng 11
+  đang chạy nên chưa tính là vòng đã đạt; báo cáo tách bạch số
+  mục của ma trận, số vòng đã đạt trên mục tiêu 100 vòng và kết
+  quả từng đợt kiểm tra trực tiếp.
+- Ma trận không đổi ở tầng mã nguồn: mẫu số hiệu lực **112**,
+  **PASS-code 112/112** giữ nguyên, PARTIAL 0 ở tầng mã nguồn;
+  lịch sử 131 mục giữ nguyên PASS 112, PARTIAL 0, MISSING 1,
+  BLOCKED 18. Tại thời điểm ghi mục này chưa có bằng chứng
+  web-checker vòng 11, nên **không tự nâng mục nào** và PASS live
+  hiện tại vẫn **0/112**; cổng xóa Web MVC vẫn đóng.
+- Đợt L1 vòng 11 kiểm 10 mục LC-001 đến LC-010, tập trung đóng
+  LC-010 (mục 13 `ClientsData/GetClientsDataJson`: dữ liệu từ
+  điển khách thật hiển thị đúng ở `/tu-dien`, bộ phân tích chặn
+  dữ liệu sai định dạng, danh mục rỗng không lỗi, ảnh máy tính và
+  điện thoại sau đăng nhập) và chứng minh phiên trượt qua mốc 30
+  phút khi có hoạt động, không đăng xuất sớm, còn để yên quá 30
+  phút thì hết hạn thật và không hồi sinh. Chín mục còn lại phải
+  đạt trong cùng lượt vòng 11 để chắc chắn không hồi quy, gồm
+  đăng nhập đúng một lần với giá trị băm đã kiểm tra, không lộ
+  khóa phiên và số lần ghi bằng 0 ngoài hàng giả đánh dấu rõ.
+  Chỉ chứng minh được LC-010 hoặc chỉ chứng minh được phiên
+  trượt thì chưa nâng mục nào của L1.
+- Đợt L2 vòng 11 chỉ chạy khi L1 đạt trọn, kiểm 16 mục LC-024
+  đến LC-039 của họ F3 cơ sở và ứng dụng theo tiêu chí riêng
+  từng mục trong `docs/livecheck112-plan.md`: trang cơ sở, chi
+  tiết cơ sở, trang ứng dụng và trang ủy quyền mở đúng trên máy
+  tính và điện thoại, lưới và biểu mẫu khớp dữ liệu thật, trạng
+  thái tích chọn ủy quyền khớp dữ liệu thật, mọi thao tác ghi
+  chỉ trên hàng giả đánh dấu rõ với số bản ghi và trạng thái ủy
+  quyền trước và sau rồi khôi phục nguyên trạng và dọn sạch hàng
+  giả, thăm dò biểu mẫu không hợp lệ trước khi lưu cho 0 lần
+  ghi, phiên không hết hạn sớm trong suốt đợt.
+- Chỉ nâng từng mục lên PASS live khi bằng chứng trực tiếp vòng
+  11 của chính mục đó đủ theo tiêu chí L1 hoặc L2 ở trên, kèm
+  thời gian, route, mã HTTP và `sub_code` khi có, ảnh máy tính
+  và điện thoại sau đăng nhập, số lần ghi, và parent kiểm chứng
+  xong; không nâng hàng loạt theo họ và không nâng theo kết quả
+  vòng trước, kiểm thử targeted hay bản dựng xanh. Mục còn lỗi
+  hoặc thiếu bằng chứng giữ nguyên chưa live, sửa xong kiểm lại
+  toàn bộ họ chứa lỗi mới được nâng lại. Nếu cả L1 và L2 đều đạt
+  trọn và parent kiểm chứng xong, PASS live tối đa sau vòng 11
+  là 26/112; đó là trần theo phạm vi hai đợt, không phải kết quả
+  hiện tại.
+- Quy trình vòng 11 đủ sáu bước Planning → Review → Development
+  → Testing → Review → Publishing, phân công các slice rời rạc
+  cộng một web-checker kiểm L1 rồi L2, tiêu chí hoàn thành đo
+  được và tiêu chí kẹt quá 30 phút ghi tại
+  `docs/round11-workflow.md`. Slice dot-3413 chỉ chạm tài liệu,
+  không sửa chức năng, không tự hợp nhất, không tự đẩy mã, không
+  xóa Web MVC và không đụng cây HO71.
