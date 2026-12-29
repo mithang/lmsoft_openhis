@@ -177,7 +177,7 @@ export function UsersClient() {
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
 
   // dot-1941: load không seq - doi trang/tu khoa/khoa nhanh, phần
-  // hoi cham cua yeu cầu cu ghi de kết qua moi (mau seqRef cac
+  // hoi cham cua yeu cầu cu ghi de kết qua moi (mẫu seqRef cac
   // component tìm kiểm khác). Chi yeu cầu moi nhất được ghi state.
   const seqRef = useRef(0);
   // dot-2712 (X-21): mỗi lần tìm/lọc/sắp xếp/đổi trang load() đều

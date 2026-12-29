@@ -37,7 +37,7 @@ export function forbiddenRedirectPath(status: number): string | null {
  * dot-2838 (review151 X-16): kind loi negotiate deterministic
  * phía BFF — IDENTITY_CONFIG (production thiếu secret ticket,
  * 502) thu lai không doi kết qua nen terminal ngay + nút thu
- * cong, không hammer negotiate 12 lan nhu loi UPSTREAM 502
+ * công, không hammer negotiate 12 lan nhu loi UPSTREAM 502
  * tam thoi (van retry theo isRetryableNoticeStatus).
  */
 export function isTerminalNoticeNegotiateKind(kind: unknown): boolean {
@@ -89,7 +89,7 @@ export function noticeSendSuccessText(recipientCount: number): string {
  * hubUrl<=2048 + token<=4096 + identity<=256x3, ack chi
  * recipientCount/loi generic) — trước đây r.json() parse không
  * tran roi validator moi kiểm field. Hop tin NoticeCenter
- * không ap tran nay: 500 dong x noi dung 20000 ky tu la hop le
+ * không ap tran nay: 500 dong x noi dung 20000 ky tu la hop lệ
  * theo spec BFF, tran nho se cắt oan du liệu that.
  * Timeout fetch center/send dong bo negotiate dot-2686 (15s):
  * trước đây BFF/upstream treo giu loading/busy vo hạn, không
@@ -157,7 +157,7 @@ export function noticeIdentityMismatch(expected: unknown, actual: unknown): bool
 /**
  * dot-2821: reload trang khi danh tính lệch de server render
  * lai dung tai khoản phiên hiện tai, kèm guard 10s chong vong
- * lap neu lệch van con sau reload (lúc do component hiện loi
+ * lặp nếu lệch van con sau reload (lúc do component hiện loi
  * trung thực thay vi reload mai).
  */
 export function noticeIdentityReloadAllowed(lastReloadMs: unknown, nowMs: unknown): boolean {
@@ -184,7 +184,7 @@ export function reloadForNoticeIdentityMismatch(): boolean {
 /**
  * dot-2821: sender echo trong ack gui — phải la danh tính
  * canonical nguyên van nhu BFF cap (dot-2816/2821); thiếu/sai
- * kiểu/chua ':'/trang la ack lệch spec, không gan thanh cong
+ * kiểu/chua ':'/trang la ack lệch spec, không gan thanh công
  * cho tai khoản dang hiển thi.
  */
 export function noticeSendAckSender(json: unknown): string | null {
@@ -209,7 +209,7 @@ export function noticeSendAckSender(json: unknown): string | null {
  * chung o banner thay loi inline canh o + focus (GOV.UK/NHS
  * dot-2623), va probe invalid không invalid-that o client.
  * Nay chan trước POST (0 POST), loi dung o, không echo gia
- * tri người dung nhap. Tran dong bo notice-send: 500 segment
+ * tri người dung nhập. Tran dong bo notice-send: 500 segment
  * tho, ma 128, message 8000 (sau trim nhu BFF).
  */
 export interface NoticeSendFieldError {

@@ -12,14 +12,14 @@ import {
  * dot-2833 (review150 X-16/A081/A114/A115): hub ticket
  * BFF->SignalR. Hub goc không auth: ai biết URL /signalr cung
  * tu khai user/orgid mao danh nhan thong bao người khác.
- * BFF (da xac thực session) mint ticket HMAC-SHA256 ngan hạn
+ * BFF (da xác thực session) mint ticket HMAC-SHA256 ngan hạn
  * rang orgId+user+appId+exp+nonce bằng BFF_SESSION_SECRET
  * (identitySigningSecret: chi secret tường minh >=32, không
  * mặc định dev), domain separation rieng. Backend NoticeHub
- * verify cung canonical khi env NOTICE_HUB_TICKET_SECRET dat
- * cung gia tri secret (parent dat env 2 phía khi deploy;
- * chua dat thi staged legacy + identity fail-closed o hub).
- * Ticket lo cho chính browser cua người dung, TTL 120s, chi
+ * verify cung canonical khi env NOTICE_HUB_TICKET_SECRET đặt
+ * cung gia tri secret (parent đặt env 2 phía khi deploy;
+ * chua đặt thi staged legacy + identity fail-closed o hub).
+ * Ticket lộ cho chính browser cua người dung, TTL 120s, chi
  * dung được cho dung identity da ky — replay trong TTL chi
  * noi lai dung phiên cua chính ho (tran connection/user o
  * hub). Server-only: không import tu client component.
@@ -61,8 +61,8 @@ function signTicket(
 }
 
 /**
- * Mint ticket; null khi chua cấu hình secret hop le (caller
- * quyết staged hay fail-closed production) hoac identity hong
+ * Mint ticket; null khi chua cấu hình secret hop lệ (caller
+ * quyết staged hay fail-closed production) hoặc identity hong
  * (không ky danh tính không canonical: org/user qua
  * canonicalNoticeHubKeyPart, appId cung chuẩn khoa hub).
  */
@@ -94,7 +94,7 @@ export function verifyNoticeHubTicket(
   identity: NoticeHubTicketIdentity,
   nowMs: number = Date.now(),
 ): boolean {
-  // dot-2890: verify chap nhan secret hiện tai + PREVIOUS hop le
+  // dot-2890: verify chap nhan secret hiện tai + PREVIOUS hop lệ
   // trong cua so rotation (mint van chi ky hiện tai); PREVIOUS
   // hong la loi cấu hình fail-closed.
   const secrets = identityVerificationSecrets();

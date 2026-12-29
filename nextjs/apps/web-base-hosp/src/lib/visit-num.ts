@@ -33,8 +33,8 @@ export interface VisitNumData {
   hasData: boolean;
 }
 
-// dot-2458 (review54 Home A079, mau typed fail-closed dot-2194/2221):
-// spec .NET chung minh payload lệch dang bất kha thi hop le —
+// dot-2458 (review54 Home A079, mẫu typed fail-closed dot-2194/2221):
+// spec .NET chung minh payload lệch dang bất kha thi hop lệ —
 // VisitNumBO {List<OutpatientVisitNumVO> OutpatientList,
 // List<InpatientVisitNumVO> InpatientList}, VO chi co int? num;
 // CommonDmnService.GetVisitNum SQL f_split dung 12 thang nam hiện
@@ -43,7 +43,7 @@ export interface VisitNumData {
 // Trước đây normalize nuot moi lệch spec thanh so 0 gia: raw mang ->
 // hasData true 12 thang 0, raw chuỗi/so -> hasData false gia root,
 // list thiếu/null/chuỗi -> dem 0, >12 cắt lang (tổng doughnut goc
-// cong ca list), item so tran/chuỗi num/le/am/bool -> so gia trên
+// cộng ca list), item so tran/chuỗi num/lẻ/am/bool -> so gia trên
 // bieu do. Nay lệch spec throw tường minh (route 502 / trang alert
 // loi that); giu dung hanh vi goc: BO null -> hasData false dem 0,
 // list ngan hon 12 dem 0 (Default.cshtml while length<12), num
@@ -123,7 +123,7 @@ export function isVisitNumEmpty(data: VisitNumData): boolean {
 /**
  * dot-2510 (review71 A077): validator runtime cho du liệu chart —
  * VisitNumChart trước đây tin VisitNumData typed tran, nen months
- * thiếu/trung thang, tổng lệch sum thang, so am/le hoac
+ * thiếu/trung thang, tổng lệch sum thang, so am/lẻ hoặc
  * hasData=false (root pad 0) ma co so đều vẽ đường/bảng gia.
  * Bất biến tu normalizeVisitNum: dung 12 thang 1..12 theo thu tu,
  * count nguyên không am, tổng = sum tung loại, hasData=false thi

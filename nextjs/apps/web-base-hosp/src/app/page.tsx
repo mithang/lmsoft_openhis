@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 interface PageProps {
-  // dot-2510 (review71 A080): query lap (?q=a&q=b) runtime la
+  // dot-2510 (review71 A080): query lặp (?q=a&q=b) runtime la
   // string[] du type khai string — khai dung de guard ben dưới.
   searchParams: Promise<{ q?: string | string[]; page?: string | string[] }>;
 }
@@ -85,7 +85,7 @@ const MENU_GROUPS: { name: string; items: { href: string; label: string }[] }[] 
 export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
   const sp = await searchParams;
-  // dot-2510: q lap la mang -> (sp.q).trim crash 500 trước đây;
+  // dot-2510: q lặp la mang -> (sp.q).trim crash 500 trước đây;
   // q không phải chuỗi don thi bo lọc (không doan phần tu nào),
   // page mang/rác intParamOf da về fallback.
   const q = (typeof sp.q === 'string' ? sp.q : '').trim();
@@ -111,7 +111,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       : drugs
     : null;
   const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
-  // dot-2510: page vuot tổng trang trước đây slice rong + hiện
+  // dot-2510: page vượt tổng trang trước đây slice rong + hiện
   // "Trang 999/1" va emptyTitle gia du du liệu that co; kep về
   // trang cuối that (link trước/sau + nhan trang theo effectivePage).
   const effectivePage = Math.min(page, totalPages);
@@ -214,10 +214,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       {/* dot-2458 (review54 A077 Default): Menu nhanh 5 the goc
-          Default.cshtml (nhan + mau nen nguyên van) trước đây thiếu
+          Default.cshtml (nhan + màu nen nguyên van) trước đây thiếu
           hẳn o trang chu Next. Đích goc la trang ghi no/hoan phi
           (OutpatientAccounting/OutpatientRefund/BookkeepInHos/
-          InpatientRefund) chua co trang tương ung trong cong Base
+          InpatientRefund) chua co trang tương ung trong cổng Base
           HOSP Next — hiện the + ghi ro chua mo, KHÔNG link/nút gia. */}
       <section aria-label="Menu nhanh" className="his-surface mt-6" data-testid="home-quick-menu">
         <h2 className="text-lg font-bold tracking-tight text-slate-900">Menu nhanh</h2>

@@ -269,7 +269,7 @@ describe('dot3171 diacritics lớp mới phai/duong/khoan/thuong/khien/khoang/th
     expect(commentCorpus).toContain('không phải đường chính thức');
     expect(commentCorpus).toContain('tương đương ngu nghia');
     expect(commentCorpus).not.toContain('tương đường');
-    expect(commentCorpus).toContain('xac thực');
+    expect(commentCorpus).toContain('xác thực');
     expect(commentCorpus).toContain('trung thực');
     expect(commentCorpus).not.toContain('chính thực');
     expect(commentCorpus).toContain('dao chiều text');

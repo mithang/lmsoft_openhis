@@ -28,7 +28,7 @@ import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 // dot-2810 (review146): hop tin (noi dung co the chua thong
 // tin bệnh an) + connectionToken negotiate không được cache —
 // applySessionCookie chi ep no-store khi gan cookie adopt/
-// refresh (throttle co the bo qua), nen route tu dat trên moi
+// refresh (throttle co the bo qua), nen route tu đặt trên moi
 // response cua minh ke ca loi.
 function noStoreJson(body: unknown, status = 200): NextResponse {
   return NextResponse.json(body, {
@@ -78,7 +78,7 @@ export async function GET(req: NextRequest) {
   const operator = resolution.operator;
   try {
     // dot-2810: cung pham vi topOrganizeId nhu negotiate/send
-    // (trước đây GET uu tien organizeId hiện tai nen nhom/hop
+    // (trước đây GET uu tiên organizeId hiện tai nen nhom/hop
     // tin một co so, khoa hub/đích gui co so khác khi top khác
     // organize — 2 phiên không chung scope). Thiếu top thi
     // sessionOrganizeId fallback organize nhu cu.
@@ -137,7 +137,7 @@ export async function GET(req: NextRequest) {
         ),
       );
     }
-    // dot-2821: vuot tran doc -> 429 + Retry-After, không gọi
+    // dot-2821: vượt tran doc -> 429 + Retry-After, không gọi
     // upstream MsgQueue (2 call/hit) thêm.
     const rate = readRateLimiter.check(`${organizeId}:${user}`, Date.now());
     if (!rate.allowed) {
@@ -319,8 +319,8 @@ export async function POST(req: NextRequest) {
       ),
     );
   }
-  // dot-2816: vuot tran negotiate -> 429 terminal phía client
-  // (isRetryableNoticeStatus(429)=false, nút thu cong), không
+  // dot-2816: vượt tran negotiate -> 429 terminal phía client
+  // (isRetryableNoticeStatus(429)=false, nút thu công), không
   // gọi upstream mint token thêm.
   const rate = negotiateRateLimiter.check(`${organizeId}:${user}`, Date.now());
   if (!rate.allowed) {
@@ -338,10 +338,10 @@ export async function POST(req: NextRequest) {
   const appId = 'newtouch.base.web';
   // dot-2833 (review150 X-16): hub ticket rang identity
   // session (lib/notice-hub-ticket). Production thiếu secret
-  // hop le thi 502 IDENTITY_CONFIG trước upstream — không cap
-  // đường noi hub không xac thực o production (dong bo
+  // hop lệ thi 502 IDENTITY_CONFIG trước upstream — không cap
+  // đường noi hub không xác thực o production (dong bo
   // dot-2813). Ngoài production thiếu secret thi hubTicket
-  // null staged (backend chua dat NOTICE_HUB_TICKET_SECRET
+  // null staged (backend chua đặt NOTICE_HUB_TICKET_SECRET
   // van nhan legacy + identity fail-closed).
   // dot-2897 (review159 X-04/X-09): mint TRƯỚC negotiate va
   // gui kèm query hubticket — backend middleware verify cung
@@ -350,9 +350,9 @@ export async function POST(req: NextRequest) {
   // du không noi hub được). Ticket dung lai cho WebSocket:
   // TTL 120s, negotiate tran 10s nen con >=110s tuổi khi
   // browser noi (dot-2838 mint sau chi tiết kiệm tới 10s,
-  // không dang doi lay negotiate không xac thực). Staged
+  // không dang doi lay negotiate không xác thực). Staged
   // thiếu secret ngoài production: hubTicket null, không gui
-  // param, backend chua dat secret van nhan legacy.
+  // param, backend chua đặt secret van nhan legacy.
   const identityConfigResponse = () =>
     applySessionCookie(
       req,
@@ -389,7 +389,7 @@ export async function POST(req: NextRequest) {
       signal: AbortSignal.timeout(10000),
       // dot-2810: không theo redirect — query negotiate mang
       // identity session (user/orgid/appid), redirect sang
-      // đích khác vua lo identity vua cap token hub la cho
+      // đích khác vua lộ identity vua cap token hub la cho
       // đường chính thức. Hub that tra thang 200.
       redirect: 'error',
     });

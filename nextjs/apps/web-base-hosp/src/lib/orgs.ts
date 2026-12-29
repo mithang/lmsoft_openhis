@@ -49,15 +49,15 @@ export function filterOrgs(orgs: Org[], keyword: string): Org[] {
 }
 
 /**
- * dot-2132 (partial-fix86): chot danh sach co so phía client — BFF
+ * dot-2132 (partial-fix86): chốt danh sach co so phía client — BFF
  * GET /api/co-so tra catalogOk {ok:true,data:normalizeOrg[]}.
  * dot-2473 (review59 A083) siet fail-closed: spec BFF moi dong
  * dung {organizeId:string,name:string} ('' khi upstream
- * null/thiếu, giu dong '(chua dat tên)'); SysOrgIndexVo goc
+ * null/thiếu, giu dong '(chua đặt tên)'); SysOrgIndexVo goc
  * {string? OrganizeId, string? Name} da qua SysOrgSchema +
  * normalizeOrg o BFF. Trước đây dong rác bi lọc lang va field
  * rác (null/object/so) bi coerce thanh '' -> co so gia "(chua
- * dat tên)" / mất dong that ma UI bao tổng so nhu that. Nay
+ * đặt tên)" / mất dong that ma UI bao tổng so nhu that. Nay
  * bất ky dong/field lệch spec -> null de hiện loi; mang rong
  * that giu [].
  */

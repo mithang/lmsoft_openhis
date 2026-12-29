@@ -70,7 +70,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
   }, [busy]);
 
   // dot-2821: bfcache khôi phuc trang sau khi doi tai khoản —
-  // xóa ban nhap/kết qua cua phiên cu, không gui nham noi dung
+  // xóa ban nháp/kết qua cua phiên cu, không gui nham noi dung
   // người trước soan dưới danh tính phiên moi.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
@@ -154,7 +154,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
       const successText = r.ok ? noticeSendSuccessText(json) : null;
       // dot-2821: ack echo sender lệch tai khoản dang hiển thi
       // (doi tai khoản o tab khác lúc dang gui) — không bao
-      // thanh cong gan cho tai khoản cu; tin co the da đẩy nen
+      // thanh công gan cho tai khoản cu; tin co the da đẩy nen
       // noi trung thực + reload de render dung tai khoản.
       if (
         recipientCount !== null &&
@@ -212,8 +212,8 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
           Người nhận (mã)
           <input
             id="notice-recipients"
-            // dot-2826: khoa ban nhap khi dang gui — sửa giữa
-            // chung roi thanh cong xóa message moi soan.
+            // dot-2826: khoa ban nháp khi dang gui — sửa giữa
+            // chung roi thanh công xóa message moi soan.
             disabled={busy}
             required
             aria-required="true"

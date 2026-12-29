@@ -99,7 +99,7 @@ export function StaffClient() {
   const [appliedKeyword, setAppliedKeyword] = useState('');
 
   // dot-1941: load không seq - doi tu khoa nhanh, phản hoi cham
-  // cua yeu cầu cu ghi de kết qua moi (mau seqRef noi khác).
+  // cua yeu cầu cu ghi de kết qua moi (mẫu seqRef noi khác).
   const seqRef = useRef(0);
   const load = useCallback(async () => {
     const seq = ++seqRef.current;

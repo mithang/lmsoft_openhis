@@ -16,7 +16,7 @@
  *
  * dot-2785 (review142): banner ZZFAKE không tat được bằng co
  * fake, cam kết bắt buộc đại dien + y kiến, dong cham soc bắt
- * buộc ngay gio, o trong "—", loại ky tu điều khiển.
+ * buộc ngay giờ, o trong "—", loại ky tu điều khiển.
  *
  * Residual: nối dữ liệu hồ sơ/chi phí thật từ API EMR/CIS/Sett,
  * render PDF phía server + ký số tổ chức thật. X-15 promote cần
@@ -278,7 +278,7 @@ function bodySections(id: PrintFormId, d: PrintFormData): string {
     if (!obs.length) {
       throw new Error('Thiếu dòng theo dõi/chăm sóc cho phiếu chăm sóc');
     }
-    // dot-2785: dong theo doi thiếu ngay gio không truy vet được.
+    // dot-2785: dong theo doi thiếu ngay giờ không truy vet được.
     if (obs.some((o) => !o.at?.trim())) {
       throw new Error('Dòng theo dõi/chăm sóc thiếu ngày giờ');
     }
@@ -356,10 +356,10 @@ export function renderPrintFormHtml(
     throw new Error('Thiếu người in');
   }
   const printedAt = formatPrintTime(data.printedAt);
-  // dot-2785 (decisions muc 7): du liệu mang dau ZZFAKE luôn co
+  // dot-2785 (decisions muc 7): du liệu mang dấu ZZFAKE luôn co
   // banner du co fake bi tat (không trinh bay fake nhu that);
-  // fake:true ma không dau ZZFAKE o co so/ma người bệnh thi chan
-  // (mau gia phải danh dau ZZFAKE, production nhap that).
+  // fake:true ma không dấu ZZFAKE o co so/ma người bệnh thi chan
+  // (mẫu gia phải danh dấu ZZFAKE, production nhập that).
   const fakeMarked = /ZZFAKE/i.test(
     `${data.facility.name} ${data.facility.code ?? ''} ${data.patient.code}`,
   );
