@@ -37,7 +37,7 @@ const SSO_LOGIN_URL = resolveSsoLoginUrl(process.env.NEXT_PUBLIC_SSO_URL);
 const LOGIN_CSS = `
 .lg-fade-up{animation:lg-fade-up .5s ease-out both}
 @keyframes lg-fade-up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.lg-brand-grid{background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),
+.lg-brand-grid{background-color:#042f2e;background-image:linear-gradient(135deg,#042f2e,#134e4a 55%,#0f766e),linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),
 linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:28px 28px}
 @media (prefers-reduced-motion:reduce){.lg-fade-up{animation:none!important}}
 `;
