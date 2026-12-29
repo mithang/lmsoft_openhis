@@ -7,6 +7,7 @@ import { Shell } from '@/components/Shell';
 import { VisitNumChart, describeOperationalError } from '@/components/VisitNumChart';
 import { fetchVisitNum } from '@/lib/visit-num';
 import { intParamOf } from '@/lib/int-param';
+import { displayUserName } from '@/lib/display-name';
 
 // dot-3396 (slice 3/6 vòng 9): nâng tiếp trang chủ premium ocean —
 // dải truy cập nhanh tới bốn danh mục dùng nhiều nhất ngay trong
@@ -141,7 +142,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <h1 className="mt-1 break-words text-2xl font-bold leading-tight text-white sm:text-3xl">Trang chủ — Quản trị dữ liệu cơ sở</h1>
         <span aria-hidden="true" className="mt-3 block h-1 w-16 rounded-full bg-[#7FC3E6]" />
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#EAF4FA]">
-          Xin chào <strong className="text-white">{operator.userName ?? operator.userCode ?? ''}</strong>
+          {/* dot-3402: tên vai trò/quản trị không dấu từ DB hiện có dấu ở hero; tên thật giữ nguyên, không sửa DB. */}
+          Xin chào <strong className="text-white">{displayUserName(operator.userName) || operator.userCode || ''}</strong>
           {operator.userCode ? ` (${operator.userCode})` : ''} — cổng quản trị dữ liệu cơ sở.
           Danh mục điều hướng gồm các nhóm quản trị hệ thống, tổ chức, dữ liệu cơ bản và chức năng bổ sung, chưa lọc theo vai trò.
           Menu theo vai trò lấy từ hệ thống gốc.
