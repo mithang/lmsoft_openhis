@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PremiumIcon } from '@/components/premium-he-thong';
 import { noticeSendSuccessText } from '@/lib/notice-send';
 import {
