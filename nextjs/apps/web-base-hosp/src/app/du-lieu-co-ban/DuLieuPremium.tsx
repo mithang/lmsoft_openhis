@@ -20,6 +20,14 @@ import type { ReactNode } from 'react';
  *   focus ring, nút bo góc, dialog bo góc lớn đổ bóng sâu, cảnh
  *   báo/trạng thái bo góc, pill đếm đậm. Chỉ selector hậu duệ trong
  *   thẻ mục này — không chạm globals.css/Shell/component dùng chung.
+ * dot-3319 (PREMIUM đợt 5): hero thêm vạch sáng đầu + ô icon kính
+ * lớn cạnh tiêu đề, thẻ KPI đánh số mờ/icon gradient/đổ bóng khi
+ * rê; thẻ mục vạch gradient + icon lớn vòng nhẫn; scoped sâu hơn:
+ * nhãn toolbar chữ hoa, ô nhập cao kính, header bảng dính bóng
+ * trong, hàng hover vạch trái, cột đầu đậm, chip mã/badge phân
+ * loại đổ bóng chấm màu, chi tiết his-detail-* thành thẻ lưới,
+ * trạng thái trống/lỗi/đang tải khung gradient + icon lớn, phân
+ * trang pill, mobile toolbar xếp dọc nút đủ rộng.
  * Chỉ trình bày: không đổi nghiệp vụ, API, route, quyền,
  * form-binding hay config của BaseCrudClient/CatalogClient; giữ
  * nguyên h1, mô tả, id/testid/aria và liên kết cũ. Chữ trắng/teal-50
@@ -185,7 +193,11 @@ export function DuLieuHero({
   children?: ReactNode;
 }) {
   return (
-    <header className="his-hero relative mb-6 overflow-hidden rounded-[24px] bg-gradient-to-br from-[#03201f] via-teal-900 to-[#0b5563] p-6 shadow-[0_28px_60px_-24px_rgba(4,47,46,0.65)] ring-1 ring-teal-950/40 sm:p-8">
+    <header className="his-hero relative mb-6 overflow-hidden rounded-[24px] bg-gradient-to-br from-[#03201f] via-teal-900 to-[#0b5563] p-6 shadow-[0_28px_60px_-24px_rgba(4,47,46,0.65)] ring-1 ring-teal-950/40 sm:p-9 sm:shadow-[0_36px_80px_-28px_rgba(4,47,46,0.75)]">
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-emerald-300 via-teal-300 to-cyan-400"
+      />
       {/* Họa tiết chấm + quầng sáng trang trí như hero trang chủ,
           không tương tác, không che nội dung. */}
       <div
@@ -247,9 +259,17 @@ export function DuLieuHero({
             className="h-2 w-2 shrink-0 rounded-full bg-emerald-300 shadow-[0_0_0_4px_rgba(110,231,183,0.25)]"
           />
         </p>
-        <h1 className="mt-5 max-w-3xl text-[30px] font-extrabold leading-[1.12] tracking-tight text-white sm:text-[38px]">
-          {title}
-        </h1>
+        <div className="flex min-w-0 items-start gap-4">
+          <span
+            aria-hidden="true"
+            className="mt-5 hidden h-14 w-14 shrink-0 items-center justify-center rounded-[18px] bg-gradient-to-br from-emerald-300/35 via-white/15 to-cyan-400/25 text-emerald-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_18px_36px_-18px_rgba(0,0,0,0.8)] ring-1 ring-inset ring-white/30 backdrop-blur-md sm:flex"
+          >
+            <DuLieuIcon name={icon} className="h-7 w-7" />
+          </span>
+          <h1 className="mt-5 max-w-3xl text-[30px] font-extrabold leading-[1.12] tracking-tight text-white sm:text-[38px]">
+            {title}
+          </h1>
+        </div>
         {children ? (
           <div className="mt-3 max-w-3xl text-sm leading-relaxed text-teal-50 sm:text-[15px]">
             {children}
@@ -262,7 +282,7 @@ export function DuLieuHero({
           {highlights.map((item, index) => (
             <div
               key={item.label}
-              className="relative flex min-w-0 flex-col overflow-hidden rounded-2xl bg-white/10 px-4 py-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_16px_32px_-20px_rgba(0,0,0,0.7)] ring-1 ring-inset ring-white/20 backdrop-blur-md transition duration-200 motion-safe:hover:-translate-y-0.5"
+              className="group relative flex min-h-[118px] min-w-0 flex-col overflow-hidden rounded-[20px] bg-gradient-to-b from-white/[0.16] to-white/[0.07] px-4 py-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_20px_40px_-22px_rgba(0,0,0,0.8)] ring-1 ring-inset ring-white/25 backdrop-blur-md transition duration-200 motion-safe:hover:-translate-y-0.5 sm:motion-safe:hover:-translate-y-1 motion-safe:hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_28px_48px_-24px_rgba(0,0,0,0.85)]"
             >
               <span
                 aria-hidden="true"
@@ -270,7 +290,13 @@ export function DuLieuHero({
               />
               <span
                 aria-hidden="true"
-                className="order-0 mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-white/25 to-white/5 text-emerald-100 ring-1 ring-inset ring-white/25"
+                className="pointer-events-none absolute -right-1 top-1 select-none text-[44px] font-extrabold leading-none tracking-tighter text-white/[0.13]"
+              >
+                {String(index + 1).padStart(2, '0')}
+              </span>
+              <span
+                aria-hidden="true"
+                className="order-0 mb-2.5 flex h-10 w-10 items-center justify-center rounded-[14px] bg-gradient-to-br from-emerald-300/45 via-teal-300/25 to-cyan-400/30 text-emerald-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] ring-1 ring-inset ring-white/30"
               >
                 <svg
                   focusable="false"
@@ -288,7 +314,7 @@ export function DuLieuHero({
               <dt className="order-2 mt-1 block break-words text-xs font-medium leading-snug text-teal-50">
                 {item.label}
               </dt>
-              <dd className="order-1 break-words text-base font-extrabold leading-snug tracking-tight text-white sm:text-lg">
+              <dd className="order-1 break-words text-lg font-extrabold leading-snug tracking-tight text-white sm:text-xl">
                 {item.value}
               </dd>
             </div>
@@ -324,6 +350,44 @@ const SECTION_BODY_CLS = [
   "[&_[role='alert']]:rounded-2xl [&_[role='alert']]:shadow-sm",
   '[&_.bh-count-pill]:bg-teal-800 [&_.bh-count-pill]:font-bold [&_.bh-count-pill]:text-teal-50 [&_.bh-count-pill]:shadow-sm [&_.bh-count-pill]:ring-1 [&_.bh-count-pill]:ring-teal-900/30',
   '[&_.bh-panel]:rounded-[20px] [&_.bh-panel]:shadow-[0_20px_44px_-30px_rgba(8,51,58,0.6)] [&_.bh-panel]:ring-1 [&_.bh-panel]:ring-teal-900/5',
+  // dot-3319 đợt 5 — toolbar: nhãn chữ hoa, ô nhập kính cao, nút chính gradient.
+  '[&_.bh-toolbar_label]:text-[11px] [&_.bh-toolbar_label]:font-bold [&_.bh-toolbar_label]:uppercase [&_.bh-toolbar_label]:tracking-[0.12em] [&_.bh-toolbar_label]:text-teal-900',
+  '[&_.bh-toolbar_input]:min-h-[46px] [&_.bh-toolbar_input]:bg-white/95 [&_.bh-toolbar_input]:px-4 [&_.bh-toolbar_select]:min-h-[46px] [&_.bh-toolbar_select]:bg-white/95',
+  '[&_.bh-toolbar_button]:min-h-[46px] [&_.bh-toolbar_button]:px-5 [&_.bh-toolbar_button]:font-bold',
+  // Bảng: header cao chữ hoa, cột đầu đậm, hover vạch trái, caption, link pill.
+  '[&_thead_th]:px-4 [&_thead_th]:py-3.5 [&_thead_th]:text-[11px] [&_thead_th]:font-extrabold [&_thead_th]:uppercase [&_thead_th]:tracking-[0.1em]',
+  '[&_tbody_td]:px-4 [&_tbody_td]:py-3 [&_tbody_td:first-child]:font-semibold [&_tbody_td:first-child]:text-slate-900',
+  '[&_tbody_tr:hover]:shadow-[inset_4px_0_0_#0d9488] [&_tbody_tr]:border-b [&_tbody_tr]:border-teal-900/5',
+  '[&_caption]:px-4 [&_caption]:py-3 [&_caption]:text-left [&_caption]:text-sm [&_caption]:font-bold [&_caption]:text-teal-950',
+  '[&_tbody_a]:inline-flex [&_tbody_a]:min-h-[36px] [&_tbody_a]:items-center [&_tbody_a]:rounded-full [&_tbody_a]:bg-teal-50 [&_tbody_a]:px-3 [&_tbody_a]:font-semibold [&_tbody_a]:text-teal-900 [&_tbody_a]:ring-1 [&_tbody_a]:ring-inset [&_tbody_a]:ring-teal-200 [&_tbody_a:hover]:bg-teal-100',
+  '[&_a:focus-visible]:outline-none [&_a:focus-visible]:ring-2 [&_a:focus-visible]:ring-teal-600 [&_a:focus-visible]:ring-offset-1',
+  // Badge phân loại + chip mã: đổ bóng, chấm màu, mono đậm.
+  '[&_.his-badge]:shadow-sm [&_.his-badge]:ring-1 [&_.his-badge]:ring-inset [&_.his-badge]:ring-slate-900/10 [&_.his-badge]:font-bold',
+  '[&_.his-code-chip]:bg-gradient-to-b [&_.his-code-chip]:from-teal-50 [&_.his-code-chip]:to-cyan-50 [&_.his-code-chip]:font-bold [&_.his-code-chip]:text-teal-950 [&_.his-code-chip]:shadow-sm [&_.his-code-chip]:ring-1 [&_.his-code-chip]:ring-inset [&_.his-code-chip]:ring-teal-200',
+  // Chi tiết premium: thẻ lưới, nhãn chữ hoa, giá trị đậm, ghi chú vạch trái.
+  '[&_.his-detail-card]:rounded-[20px] [&_.his-detail-card]:border [&_.his-detail-card]:border-teal-100 [&_.his-detail-card]:bg-gradient-to-b [&_.his-detail-card]:from-white [&_.his-detail-card]:to-teal-50/50 [&_.his-detail-card]:p-5 [&_.his-detail-card]:shadow-[0_20px_44px_-30px_rgba(8,51,58,0.6)]',
+  '[&_.his-detail-title]:text-base [&_.his-detail-title]:font-extrabold [&_.his-detail-title]:tracking-tight [&_.his-detail-title]:text-teal-950',
+  '[&_.his-detail-grid]:gap-3 [&_.his-detail-item]:rounded-2xl [&_.his-detail-item]:bg-white/90 [&_.his-detail-item]:px-4 [&_.his-detail-item]:py-3 [&_.his-detail-item]:shadow-sm [&_.his-detail-item]:ring-1 [&_.his-detail-item]:ring-inset [&_.his-detail-item]:ring-teal-100',
+  '[&_.his-detail-note]:rounded-r-2xl [&_.his-detail-note]:border-l-4 [&_.his-detail-note]:border-l-teal-500 [&_.his-detail-note]:bg-teal-50/80 [&_.his-detail-note]:px-4 [&_.his-detail-note]:py-3',
+  '[&_.his-back-link]:inline-flex [&_.his-back-link]:min-h-[44px] [&_.his-back-link]:items-center [&_.his-back-link]:rounded-full [&_.his-back-link]:bg-white [&_.his-back-link]:px-4 [&_.his-back-link]:font-semibold [&_.his-back-link]:shadow-sm [&_.his-back-link]:ring-1 [&_.his-back-link]:ring-teal-200',
+  // Trạng thái trống/lỗi/đang tải: khung gradient, icon/art lớn có bóng.
+  '[&_.his-state]:rounded-[24px] [&_.his-state]:border [&_.his-state]:border-teal-100 [&_.his-state]:bg-gradient-to-b [&_.his-state]:from-teal-50/80 [&_.his-state]:via-white [&_.his-state]:to-cyan-50/70 [&_.his-state]:shadow-[0_24px_48px_-34px_rgba(8,51,58,0.65)]',
+  '[&_.his-state-empty]:border-2 [&_.his-state-empty]:border-dashed [&_.his-state-empty]:border-teal-200',
+  '[&_.his-state-error]:border-red-200 [&_.his-state-error]:from-red-50/90 [&_.his-state-error]:to-white',
+  '[&_.ds-empty-art]:drop-shadow-[0_18px_24px_rgba(13,84,94,0.25)] [&_.his-state-icon]:shadow-[0_14px_28px_-14px_rgba(13,84,94,0.7)]',
+  '[&_.his-skeleton]:rounded-xl [&_.his-skeleton]:shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]',
+  "[&_[role='status']]:font-medium",
+  // Phân trang pill + pill đếm gradient có bóng.
+  '[&_.bh-pagination_button]:min-h-[44px] [&_.bh-pagination_button]:rounded-full [&_.bh-pagination_button]:bg-white [&_.bh-pagination_button]:px-4 [&_.bh-pagination_button]:font-semibold [&_.bh-pagination_button]:ring-1 [&_.bh-pagination_button]:ring-teal-200 [&_.bh-pagination_button:hover]:bg-teal-50',
+  '[&_.his-pagination-summary]:rounded-full [&_.his-pagination-summary]:bg-teal-50 [&_.his-pagination-summary]:px-3 [&_.his-pagination-summary]:py-1.5 [&_.his-pagination-summary]:font-semibold [&_.his-pagination-summary]:text-teal-950 [&_.his-pagination-summary]:ring-1 [&_.his-pagination-summary]:ring-inset [&_.his-pagination-summary]:ring-teal-100',
+  '[&_.bh-count-pill]:bg-gradient-to-r [&_.bh-count-pill]:from-teal-800 [&_.bh-count-pill]:to-cyan-800 [&_.bh-count-pill]:px-4 [&_.bh-count-pill]:py-2 [&_.bh-count-pill]:shadow-[0_14px_28px_-16px_rgba(8,51,58,0.8)]',
+  // Form sâu: nhãn, checkbox, disabled, dialog đầu gradient qua bóng/viền.
+  '[&_label]:font-semibold [&_input[type=checkbox]]:accent-teal-700 [&_button:disabled]:opacity-50 [&_input:disabled]:bg-slate-100',
+  "[&_[role='dialog']]:border [&_[role='dialog']]:border-teal-100 [&_[role='dialog']]:ring-1 [&_[role='dialog']]:ring-teal-900/10",
+  // Mobile: toolbar xếp dọc đủ rộng, bảng cuộn trong khung, dialog sát mép.
+  '[&_.bh-toolbar]:max-sm:flex-col [&_.bh-toolbar]:max-sm:items-stretch [&_.bh-toolbar>*]:max-sm:w-full [&_.bh-toolbar_button]:max-sm:w-full',
+  '[&_.bh-table-wrap]:max-w-full [&_.bh-table-wrap]:overflow-x-auto [&_.bh-count-pill]:max-w-full',
+  "[&_[role='dialog']]:max-sm:m-2 [&_[role='dialog']]:max-sm:max-w-[calc(100vw-1rem)]",
 ].join(' ');
 
 export function DuLieuSection({
@@ -342,14 +406,18 @@ export function DuLieuSection({
   return (
     <section
       aria-label={title ?? eyebrow}
-      className="his-surface mt-6 min-w-0 rounded-[20px] border-slate-200/80 bg-gradient-to-b from-white to-slate-50/70 p-4 shadow-[0_20px_48px_-28px_rgba(15,23,42,0.5)] ring-1 ring-slate-900/5 sm:p-6"
+      className="his-surface mt-6 min-w-0 rounded-[20px] border-slate-200/80 bg-gradient-to-b from-white to-slate-50/70 p-4 shadow-[0_20px_48px_-28px_rgba(15,23,42,0.5)] relative overflow-hidden ring-1 ring-slate-900/5 sm:p-7 sm:shadow-[0_28px_64px_-32px_rgba(8,51,58,0.55)]"
     >
-      <div className="mb-4 flex min-w-0 items-start gap-3.5">
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-teal-600 via-emerald-400 to-cyan-500"
+      />
+      <div className="mb-5 flex min-w-0 items-start gap-4 border-b border-teal-100/80 pb-5">
         <span
           aria-hidden="true"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-600 to-cyan-700 text-white shadow-[0_12px_24px_-12px_rgba(13,84,94,0.8)] ring-1 ring-teal-900/20"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[18px] bg-gradient-to-br from-teal-600 to-cyan-700 text-white shadow-[0_16px_32px_-14px_rgba(13,84,94,0.85)] ring-4 ring-teal-50"
         >
-          <DuLieuIcon name={icon} className="h-[22px] w-[22px]" />
+          <DuLieuIcon name={icon} className="h-6 w-6" />
         </span>
         <div className="min-w-0">
           <p className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-teal-700 ring-1 ring-inset ring-teal-100">
@@ -360,7 +428,7 @@ export function DuLieuSection({
             {eyebrow}
           </p>
           {title ? (
-            <h2 className="mt-1.5 break-words text-lg font-bold tracking-tight text-slate-900">
+            <h2 className="mt-2 break-words text-xl font-extrabold tracking-tight text-slate-900">
               {title}
             </h2>
           ) : null}

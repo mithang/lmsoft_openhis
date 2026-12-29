@@ -46,16 +46,16 @@ const inputCls =
 const btnCls =
   'inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl bg-gradient-to-b from-teal-700 to-teal-800 px-4 py-1.5 text-sm font-semibold text-white shadow-[0_12px_24px_-14px_rgba(13,84,94,0.9)] ring-1 ring-teal-900/30 transition hover:from-teal-800 hover:to-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-1 disabled:opacity-50';
 const thCls =
-  'whitespace-nowrap bg-gradient-to-b from-[#0e5561] to-[#08333a] px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-teal-50 first:rounded-tl-2xl last:rounded-tr-2xl';
-const tdCls = 'px-3 py-2.5 align-top leading-relaxed text-slate-800';
+  'whitespace-nowrap bg-gradient-to-b from-[#0e5561] to-[#08333a] px-4 py-3.5 shadow-[inset_0_-2px_0_rgba(94,234,212,0.45)] text-left text-xs font-bold uppercase tracking-wide text-teal-50 first:rounded-tl-2xl last:rounded-tr-2xl';
+const tdCls = 'px-4 py-3 align-top leading-relaxed text-slate-800 first:font-semibold first:text-slate-900';
 const countPillCls =
-  'inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full bg-teal-800 px-3.5 py-1.5 text-sm font-semibold text-teal-50 shadow-sm ring-1 ring-teal-900/30';
+  'inline-flex max-w-full flex-wrap items-center gap-2 rounded-full bg-gradient-to-r from-teal-800 to-cyan-800 px-4 py-2 text-sm font-bold text-teal-50 shadow-[0_14px_28px_-16px_rgba(8,51,58,0.85)] ring-1 ring-teal-900/30 before:h-2 before:w-2 before:shrink-0 before:rounded-full before:bg-emerald-300 before:shadow-[0_0_0_4px_rgba(110,231,183,0.3)] before:content-[""]';
 const panelCls =
-  'min-w-0 space-y-3 rounded-[20px] border border-teal-100/80 bg-gradient-to-b from-white to-teal-50/40 p-4 shadow-[0_18px_40px_-30px_rgba(8,51,58,0.55)] ring-1 ring-slate-900/5 sm:p-5';
+  'relative min-w-0 space-y-4 overflow-hidden rounded-[24px] border border-teal-100/80 bg-gradient-to-b from-white via-white to-teal-50/50 p-4 shadow-[0_24px_52px_-32px_rgba(8,51,58,0.6)] ring-1 ring-slate-900/5 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-gradient-to-r before:from-teal-600 before:via-emerald-400 before:to-cyan-500 before:content-[""] sm:p-6';
 const toolbarCls =
-  'flex flex-wrap items-end gap-2.5 rounded-2xl border border-teal-100 bg-gradient-to-r from-teal-50/90 via-white/80 to-cyan-50/90 p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur';
+  'flex flex-wrap items-end gap-3 rounded-[20px] border border-teal-100 bg-gradient-to-r from-teal-50/90 via-white/85 to-cyan-50/90 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_16px_36px_-26px_rgba(13,84,94,0.6)] backdrop-blur max-sm:flex-col max-sm:items-stretch [&>*]:max-sm:w-full [&_button]:max-sm:w-full';
 const tableWrapCls =
-  'max-w-full overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-[0_18px_40px_-30px_rgba(8,51,58,0.55)] ring-1 ring-teal-900/10';
+  'max-w-full overflow-x-auto rounded-[20px] border border-slate-200 bg-white shadow-[0_24px_52px_-34px_rgba(8,51,58,0.65)] ring-1 ring-teal-900/10';
 const chooseBtnCls =
   'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-3.5 text-sm font-semibold text-teal-800 underline decoration-teal-300 underline-offset-4 ring-1 ring-teal-200 transition hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600';
 
@@ -71,7 +71,7 @@ function ValueBadge({ value, tone = 'teal' }: { value: string; tone?: 'teal' | '
         : 'bg-teal-50 text-teal-900 ring-teal-200';
   return (
     <span
-      className={`inline-flex max-w-full items-center break-words rounded-full px-2.5 py-1 text-xs font-semibold leading-snug ring-1 ring-inset ${toneCls}`}
+      className={`inline-flex max-w-full items-center gap-1.5 break-words rounded-full px-3 py-1.5 text-xs font-bold leading-snug shadow-sm ring-1 ring-inset before:h-1.5 before:w-1.5 before:shrink-0 before:rounded-full before:bg-current before:opacity-70 before:content-[""] ${toneCls}`}
     >
       {value}
     </span>
@@ -80,6 +80,10 @@ function ValueBadge({ value, tone = 'teal' }: { value: string; tone?: 'teal' | '
 
 function NoteIcon() {
   return (
+    <span
+      aria-hidden="true"
+      className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-amber-600 text-white shadow-[0_12px_24px_-12px_rgba(146,64,14,0.8)] ring-1 ring-amber-700/30"
+    >
     <svg
       aria-hidden="true"
       focusable="false"
@@ -89,12 +93,13 @@ function NoteIcon() {
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="mt-0.5 h-5 w-5 shrink-0"
+      className="h-5 w-5"
     >
       <path d="M12 3.5 2.8 20h18.4L12 3.5Z" />
       <path d="M12 10v4.5" />
       <path d="M12 17.4h.01" />
     </svg>
+    </span>
   );
 }
 
