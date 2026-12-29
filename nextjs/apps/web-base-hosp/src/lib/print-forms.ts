@@ -202,8 +202,8 @@ export const ZZFAKE_SAMPLE_PRINT_DATA: PrintFormData = {
 };
 
 function esc(value: string | undefined): string {
-  // dot-2785: o trong/trang hiện "—" nhu thiếu du liệu, loại ký
-  // tự điều khiển (tru tab/xuống dong) khỏi ban in.
+  // dot-2785: o trong/trang hiện "—" như thiếu du liệu, loại ký
+  // tự điều khiển (tru tab/xuống dong) khỏi bản in.
   const clean = (value ?? '').replace(
     // eslint-disable-next-line no-control-regex
     /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,
@@ -297,7 +297,7 @@ function bodySections(id: PrintFormId, d: PrintFormData): string {
     }
     // dot-2785: giay cam kết phap ly phải co người đại dien va y
     // kiến dong y/không dong y ro rang; câu kết luan theo dung y
-    // kiến, không in "cam kết nhu trên" khi da tu chối/chưa có y kiến.
+    // kiến, không in "cam kết như trên" khi da tu chối/chưa có y kiến.
     if (!c.representative?.trim()) {
       throw new Error('Thiếu người bệnh/đại diện cam kết');
     }
@@ -357,7 +357,7 @@ export function renderPrintFormHtml(
   }
   const printedAt = formatPrintTime(data.printedAt);
   // dot-2785 (decisions muc 7): du liệu mang dấu ZZFAKE luôn co
-  // banner du co fake bi tat (không trinh bay fake nhu that);
+  // banner du co fake bi tat (không trinh bay fake như that);
   // fake:true ma không dấu ZZFAKE o co so/ma người bệnh thì chan
   // (mẫu gia phải danh dấu ZZFAKE, production nhập that).
   const fakeMarked = /ZZFAKE/i.test(

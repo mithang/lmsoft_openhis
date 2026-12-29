@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 interface PageProps {
-  // dot-2510 (review71 A080): query lặp (?q=a&q=b) runtime la
+  // dot-2510 (review71 A080): query lặp (?q=a&q=b) runtime là
   // string[] du type khai string — khai dung de guard ben dưới.
   searchParams: Promise<{ q?: string | string[]; page?: string | string[] }>;
 }
@@ -85,7 +85,7 @@ const MENU_GROUPS: { name: string; items: { href: string; label: string }[] }[] 
 export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
   const sp = await searchParams;
-  // dot-2510: q lặp la mang -> (sp.q).trim crash 500 trước đây;
+  // dot-2510: q lặp là mang -> (sp.q).trim crash 500 trước đây;
   // q không phải chuỗi don thì bo lọc (không doan phần tu nào),
   // page mang/rác intParamOf da về fallback.
   const q = (typeof sp.q === 'string' ? sp.q : '').trim();
@@ -215,7 +215,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
       {/* dot-2458 (review54 A077 Default): Menu nhanh 5 the gốc
           Default.cshtml (nhận + màu nền nguyên van) trước đây thiếu
-          hẳn o trang chu Next. Đích gốc la trang ghi no/hoan phi
+          hẳn o trang chu Next. Đích gốc là trang ghi no/hoan phi
           (OutpatientAccounting/OutpatientRefund/BookkeepInHos/
           InpatientRefund) chưa có trang tương ung trong cổng Base
           HOSP Next — hiện the + ghi ro chưa mở, KHÔNG link/nút gia. */}

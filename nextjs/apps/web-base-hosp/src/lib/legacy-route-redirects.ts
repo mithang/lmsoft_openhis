@@ -101,9 +101,9 @@ export const LEGACY_ROUTE_REDIRECTS: readonly LegacyRouteRedirect[] = [
   { legacy: '/Home/About', destination: '/gioi-thieu', matrixId: 'A076' },
   { legacy: '/Home/Default', destination: '/', matrixId: 'A077' },
   { legacy: '/Home/Index', destination: '/', matrixId: 'A080' },
-  // dot-2845 review152 (A081): Home/Notice la action Home cuối
+  // dot-2845 review152 (A081): Home/Notice là action Home cuối
   // cung chưa có mapping — deep-link/bookmark/menu Sys_Module
-  // /Home/Notice rồi 404 du /thong-bao da la trang tương đương
+  // /Home/Notice rồi 404 du /thong-bao da là trang tương đương
   // (checklist docs/notice-actions-matrix.md, ung viên promote
   // A081/A114/A115 sau X-16 r151; parent live-check + promote).
   { legacy: '/Home/Notice', destination: '/thong-bao', matrixId: 'A081' },
@@ -121,7 +121,7 @@ export const LEGACY_ROUTE_REDIRECTS: readonly LegacyRouteRedirect[] = [
   // dot-2851 review153 (A407): Organize/Details view that ca hai
   // variant (Views + Areas/Sys), Next /to-chuc da co Chi tiết
   // chi-doc 17 field dot-2848 — deep-link/menu cu trước đây 404,
-  // dung mẫu A081 dot-2845. Query keyValue bo nhu mọi legacy.
+  // dung mẫu A081 dot-2845. Query keyValue bo như mọi legacy.
   { legacy: '/Organize/Details', destination: '/to-chuc', matrixId: 'A407' },
   { legacy: '/Organize/Form', destination: '/to-chuc', matrixId: 'A406' },
   { legacy: '/Organize/Index', destination: '/to-chuc', matrixId: 'A405' },

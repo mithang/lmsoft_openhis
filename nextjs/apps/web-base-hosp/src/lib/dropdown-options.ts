@@ -6,7 +6,7 @@
  * /api/nguoi-dung departmentCode zod trim + filterByDepartmentCode
  * trim want, patientsInArea trim bqCode) nên cac option do cung một
  * đích. Dedupe theo value da trim, giữ nhãn + thu tu option đầu
- * tiên, value la ma da trim, ma trang/vắng loại, không gộp
+ * tiên, value là ma da trim, ma trang/vắng loại, không gộp
  * hoa/thường (quyết định riêng).
  */
 export interface DropdownOption {

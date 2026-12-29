@@ -129,8 +129,8 @@ export function ChargeItemSearch() {
   const [keyword, setKeyword] = useState('');
   const [category, setCategory] = useState('');
   // dot-1962: lọc da ap dung tách khỏi draft (chuyển trang
-  // không kéo tu khoa/nhóm chưa bấm Tìm). Select nhóm chi la
-  // draft nhu form gốc bấm Tìm mới lọc.
+  // không kéo tu khoa/nhóm chưa bấm Tìm). Select nhóm chi là
+  // draft như form gốc bấm Tìm mới lọc.
   const [appliedKeyword, setAppliedKeyword] = useState('');
   const [appliedCategory, setAppliedCategory] = useState('');
   const [categories, setCategories] = useState<ChargeCategoryRow[]>([]);

@@ -70,7 +70,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
   }, [busy]);
 
   // dot-2821: bfcache khôi phuc trang sau khi đổi tài khoản —
-  // xóa ban nháp/kết qua của phiên cu, không gửi nham nội dung
+  // xóa bản nháp/kết qua của phiên cu, không gửi nham nội dung
   // người trước soan dưới danh tính phiên mới.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
@@ -121,7 +121,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
     busyRef.current = true;
     setBusy(true);
     setResult(null);
-    // dot-2816: timeout nhu negotiate dot-2686 — BFF/upstream
+    // dot-2816: timeout như negotiate dot-2686 — BFF/upstream
     // treo từng giữ busy vo hạn, nút gửi khoa mai. Qua trần thì
     // chưa ro kết qua (server co the da đẩy), bao kiểm tra
     // trước khi gửi lai de không trung thông bao.
@@ -172,7 +172,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
       } else if (r.ok && json?.ok === true) {
         setResult({ ok: false, text: 'Phản hồi xác nhận gửi thông báo không hợp lệ, vui lòng kiểm tra lại trước khi gửi lại.' });
       } else {
-        // dot-2816: sanitize + cắt trần text lỗi nhu đường
+        // dot-2816: sanitize + cắt trần text lỗi như đường
         // realtime/center, không render nguyên van detail/error.
         setResult({ ok: false, text: noticeSendErrorText(json, r.status) });
       }
@@ -212,7 +212,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
           Người nhận (mã)
           <input
             id="notice-recipients"
-            // dot-2826: khoa ban nháp khi đang gửi — sửa giữa
+            // dot-2826: khoa bản nháp khi đang gửi — sửa giữa
             // chung rồi thanh công xóa message mới soan.
             disabled={busy}
             required

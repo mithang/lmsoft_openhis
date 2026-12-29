@@ -37,7 +37,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
     const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
-    // dot-2816: timeout nhu negotiate dot-2686 — BFF/upstream
+    // dot-2816: timeout như negotiate dot-2686 — BFF/upstream
     // treo từng giữ loading vo hạn, không co nút thu lai.
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), NOTICE_CLIENT_TIMEOUT_MS);
@@ -53,7 +53,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
         window.location.assign(forbidden);
         return;
       }
-      // dot-2826: trần body trước JSON.parse nhu negotiate/
+      // dot-2826: trần body trước JSON.parse như negotiate/
       // send dot-2816 (trần rỗng cho spec hộp tin tối da o
       // notice-center), không parse JSON không trần.
       const json: unknown = parseNoticeJsonText(
@@ -72,7 +72,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
         setError('Phiên đăng nhập đã thay đổi, vui lòng tải lại trang');
         setRes(null);
       } else if (!state) {
-        // dot-2798: sanitize + cắt trần text lỗi BFF nhu
+        // dot-2798: sanitize + cắt trần text lỗi BFF như
         // đường realtime, không render nguyên van.
         setError(noticeCenterErrorText(json));
         setRes(null);
@@ -95,7 +95,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
 
   // dot-2821: bfcache khôi phuc trang (back/forward) sau khi
   // đăng xuất/đăng nhập tài khoản khác — xóa hộp tin phiên cu
-  // va tải lai theo phiên hiện tại nhu menu dot-2809.
+  // va tải lai theo phiên hiện tại như menu dot-2809.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;

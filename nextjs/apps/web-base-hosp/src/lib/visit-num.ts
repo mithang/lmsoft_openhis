@@ -39,7 +39,7 @@ export interface VisitNumData {
 // List<InpatientVisitNumVO> InpatientList}, VO chi co int? num;
 // CommonDmnService.GetVisitNum SQL f_split dung 12 thang nam hiện
 // tại, isnull(num1,0) (count >= 0), FindList().ToList() không null;
-// BO null duy nhất la nhanh root o HomeController/Home_GetVisitNum.
+// BO null duy nhất là nhanh root o HomeController/Home_GetVisitNum.
 // Trước đây normalize nuot mọi lệch spec thanh so 0 gia: raw mang ->
 // hasData true 12 thang 0, raw chuỗi/so -> hasData false gia root,
 // list thiếu/null/chuỗi -> đếm 0, >12 cắt lang (tổng doughnut gốc
@@ -57,7 +57,7 @@ function numOf(v: unknown, label: string): number {
 
 function listOf(raw: Record<string, unknown>, pascal: string, camel: string): number[] {
   // dot-2510 (review71 A079): producer Newtonsoft chi serialize một
-  // casing cho mỗi property; ca Pascal+camel cung co la payload
+  // casing cho mỗi property; ca Pascal+camel cung co là payload
   // hong — trước đây Pascal thang lang, camel lệch bi che. Dong
   // bo VisitNumBoSchema o base-api (lop typed trước normalize).
   if (pascal in raw && camel in raw) {
@@ -169,7 +169,7 @@ export async function fetchVisitNum(operator: OperatorModel): Promise<VisitNumDa
   // định boi userCode trong envelope; identity rỗng/trang lot
   // UserCode(r)='' rồi rơi nhanh org thường — thống kê theo org
   // không danh tính (gốc opr null -> lỗi phiên). Chan trước
-  // upstream; trim nhu backend UserCode(r).Trim().
+  // upstream; trim như backend UserCode(r).Trim().
   const identity = identityFromOperator(operator);
   if (!identity.userCode.trim()) {
     throw new Error('Phiên đăng nhập thiếu mã người dùng');

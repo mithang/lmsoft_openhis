@@ -272,7 +272,7 @@ export function buildBhytGiamDinhXml(input: BhytXmlInput): BhytXmlOutput {
   validateBhytXmlInput(input);
   // dot-2785: cert fake cần DU dấu ZZFAKE o mỗi định danh khoa
   // (co so, ma người bệnh, the BHYT, MA_LK) — trước đây chi cần
-  // 1 trong MA_LK/ma BN la qua du co so/the la du liệu that.
+  // 1 trong MA_LK/ma BN là qua du co so/the là du liệu that.
   const fakeMarked = [
     input.facilityCode,
     input.patient.code,

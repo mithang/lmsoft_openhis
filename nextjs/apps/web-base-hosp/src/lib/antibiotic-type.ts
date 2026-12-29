@@ -76,17 +76,17 @@ function parseRow(
   if (level === '1' ? rowParent !== '' : rowParent !== parentId) throw new Error(INVALID);
   // dot-2585 review96 A359/A360: qxjbmc non-empty lệch nhãn option
   // của qxjb -> fail-closed (form gốc luôn ghi text option, API suy
-  // lai tu qxjb; hiện nhãn sai cap quyền la defect). Rỗng/thiếu
-  // van suy nhãn tu qxjb nhu cu.
+  // lai tu qxjb; hiện nhãn sai cap quyền là defect). Rỗng/thiếu
+  // van suy nhãn tu qxjb như cu.
   // dot-2900 review160 X-36: du liệu that cu (xt_kssType demo, ca 3
   // dong cap 1 zt='1' parentId IS NULL) ghi qxjbmc legacy không dấu
   // "Thuoc su dung khong han che" trong khi nhãn option hiện tại co
   // dấu + "dung" — so khớp tuyệt đối dot-2585 nem lỗi ca lưới r159
-  // du BFF 200. qxjb la enum gốc co tham quyền (select 0/1/2, API
-  // suy qxjbmc tu qxjb khi ghi), qxjbmc chi la text denormalized:
+  // du BFF 200. qxjb là enum gốc co tham quyền (select 0/1/2, API
+  // suy qxjbmc tu qxjb khi ghi), qxjbmc chi là text denormalized:
   // chap nhận nhãn tương đương ngu nghia của dung qxjb (gap dấu,
   // "su dung"~"dung") va chuẩn hoa hiển thị về nhãn canonical;
-  // nhận của ma khác / text la van fail-closed nhu dot-2585.
+  // nhận của ma khác / text lạ van fail-closed như dot-2585.
   const optionLabel =
     QXJB_OPTIONS.find((o) => o.value === row.qxjb)?.label ?? '';
   const rawQxjbmc = typeof row.qxjbmc === 'string' ? row.qxjbmc.trim() : '';

@@ -57,7 +57,7 @@ export function filterOrgs(orgs: Org[], keyword: string): Org[] {
  * {string? OrganizeId, string? Name} da qua SysOrgSchema +
  * normalizeOrg o BFF. Trước đây dong rác bi lọc lang va field
  * rác (null/object/so) bi coerce thanh '' -> co so gia "(chưa
- * đặt tên)" / mất dong that ma UI bao tổng so nhu that. Nay
+ * đặt tên)" / mất dong that ma UI bao tổng so như that. Nay
  * bất kỳ dong/field lệch spec -> null de hiện lỗi; mang rỗng
  * that giữ [].
  */
