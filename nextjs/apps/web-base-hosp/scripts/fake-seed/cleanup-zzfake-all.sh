@@ -277,6 +277,48 @@
 # noi dung RS2_SQL va PATH chua cong cu gia van ngoai mo
 # hinh hinh thuc, parent ra diff + doi chieu ma bam + PATH
 # sach truoc --execute.
+# dot-3244: bit khe con lai da chung minh tren ban sao tam
+# o co so 9b8077b78 (moi pha hoai duoi day deu qua
+# preflight dot-3232 voi trang thai 0, verify gia lap goi
+# du 10 lenh). (1) TOP bieu thuc/OFFSET/FETCH: TOP (1 - 1),
+# TOP (@z), OFFSET 1 ROWS an dong tong hop va FETCH NEXT
+# (2 - 2) boc phan dem ma dot-3232 chi cam TOP 0/FETCH
+# NEXT 0 tran; nay cam moi TOP dang cu phap that (TOP
+# theo sau la ngoac/so/bien), OFFSET va FETCH NEXT/FIRST
+# o cleanup/verify (tep trong so khong dung; chuoi
+# 'ZZFAKE137/TOP ZERO' va @topCode khong phai TOP cu phap).
+# (2) Ham hang so: IIF/CHOOSE/NULLIF/FLOOR/DATEDIFF/YEAR
+# va ISNULL(NULL, 0)/COALESCE(NULL, 0) dung gia tri khong
+# gia/dieu kien sai ma dot-3232 chi cam ham chuoi/so hoc
+# tren hang so; nay cam ho ham do (tep trong so khong
+# dung) va ISNULL/COALESCE doi so dau hang so, giu
+# ISNULL/COALESCE tren cot/bien va GETDATE() server_time.
+# (3) Bitwise: COUNT(*) & 0, (1 ^ 1) = 1, ~0 = 0 triet
+# tieu/loc dem; nay cam & | ^ ~ o cleanup/verify (tep
+# trong so khong dung ke ca trong chuoi). (4) Subquery
+# hang so: NOT EXISTS (SELECT 1), IN (SELECT N'...'),
+# (SELECT 0) loc/dung so dem khong gia; nay cam subquery
+# chon hang so khong FROM, giu EXISTS (SELECT 1 FROM ...)
+# va (SELECT COUNT...) hop le. (5) Triet tieu COUNT:
+# COUNT(*) - COUNT(*), COUNT(*) * 0 va subquery COUNT tru
+# nhau lam tong ve khong gia; nay cam tru/nhan/chia/chia
+# du quanh COUNT va @bien tru chinh no, giu cong don
+# (SELECT COUNT...) va @vendor + @c. (6) COLLATE:
+# Account COLLATE ..._CS_AS LIKE 'zzfake%' doi quy tac
+# hoa thuong lam dem ve khong gia; nay cam COLLATE.
+# (7) SET ANSI_DEFAULTS/DATEFORMAT (kem DATEFIRST/
+# LANGUAGE) o cleanup doi ngu nghia so sanh/phan tich
+# ngay; verify da cam moi SET ngoai NOCOUNT/@bien tu
+# dot-3158. (8) Khoa cau truc alias must_be_0: doi ten,
+# thieu, trung hay them alias must_be_0 la trong verify
+# deu qua preflight cu; nay moi verify khoa dung da tap
+# alias trong so (must-change 2, 142 co 2, 146 co 3, con
+# lai 1) va tong token must_be_0. Con lai ghi thang:
+# synonym/view/ham ngoai so, so dem viet cung SELECT 0
+# tran khong alias trong so, dieu kien qua OBJECT_ID/
+# COL_LENGTH gia mao, noi dung RS2_SQL va PATH chua cong
+# cu gia van ngoai mo hinh hinh thuc, parent ra diff +
+# doi chieu ma bam + PATH sach truoc --execute.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -521,6 +563,42 @@ for my $file (@ARGV) {
   push @flags, 'top_zero'
     if $joined =~ /\bTOP\s*\(?\s*0\s*\)?\b/i
     || $joined =~ /\bFETCH\s+NEXT\s+0\b/i;
+  # dot-3244: TOP bieu thuc/OFFSET/FETCH bieu thuc boc/an
+  # phan dem (TOP (1 - 1), TOP (@z), OFFSET 1 ROWS,
+  # FETCH NEXT (2 - 2)); chuoi 'ZZFAKE137/TOP ZERO' va
+  # @topCode khong phai TOP cu phap nen khong chan oan.
+  push @flags, 'top_offset_expr'
+    if $joined =~ /\bTOP\s*(?:\(|\d|\@)/i
+    || $joined =~ /\bOFFSET\b/i
+    || $joined =~ /\bFETCH\s+(?:NEXT|FIRST)\b/i;
+  # dot-3244: ham hang so dung gia tri/dieu kien gia
+  # (IIF/CHOOSE/NULLIF/FLOOR/DATEDIFF/YEAR, ISNULL(NULL, 0));
+  # ISNULL/COALESCE tren cot/bien va GETDATE() giu nguyen.
+  push @flags, 'const_function'
+    if $joined =~ /\b(?:IIF|CHOOSE|NULLIF|FLOOR|CEILING|ROUND|POWER|SQRT|ISNUMERIC|DATEDIFF|DATEPART|YEAR|MONTH|DAY)\s*\(/i
+    || $joined =~ /\b(?:ISNULL|COALESCE)\s*\(\s*(?:NULL\b|[-+]?(?:\d+(?:\.\d+)?|\.\d+)|N?')/i;
+  # dot-3244: bitwise triet tieu/loc dem (COUNT(*) & 0,
+  # (1 ^ 1) = 1, ~0 = 0); tep trong so khong dung & | ^ ~
+  # ke ca trong chuoi (dau ~ chi o comment da bi bo).
+  push @flags, 'bitwise_op' if $joined =~ /[&|^~]/;
+  # dot-3244: subquery hang so khong FROM loc/dung so dem
+  # khong gia (NOT EXISTS (SELECT 1), IN (SELECT N'...'),
+  # (SELECT 0)); EXISTS (SELECT 1 FROM ...) giu nguyen.
+  push @flags, 'const_subquery'
+    if $joined =~ /\(\s*SELECT\s+(?:[-+]?(?:\d+(?:\.\d+)?|\.\d+)|NULL|N?'(?:[^']|'')*')\s*(?:AS\s+\[?\w+\]?\s*)?\)/i;
+  # dot-3244: triet tieu COUNT (COUNT(*) - COUNT(*),
+  # COUNT(*) * 0, subquery COUNT tru nhau, @bien tru
+  # chinh no); cong don (SELECT COUNT...) giu nguyen.
+  push @flags, 'count_cancel'
+    if $joined =~ /\bCOUNT\s*\([^)]*\)\s*[-*\/%]/i
+    || $joined =~ /[-*\/%]\s*\(?\s*SELECT\s+COUNT\b/i
+    || $joined =~ /\)\s*-\s*\(\s*SELECT\s+COUNT\b/i
+    || $joined =~ /(\@\w+)\s*-\s*\1\b/
+    || $joined =~ /\b0\s*\*\s*[\@\(]/
+    || $joined =~ /\)\s*\*\s*0\b/;
+  # dot-3244: COLLATE doi quy tac hoa thuong/dau lam dem
+  # ve khong gia (COLLATE ..._CS_AS LIKE 'zzfake%').
+  push @flags, 'collate_bad' if $joined =~ /\bCOLLATE\b/i;
   # dot-3225: noi bien dung SQL dong o cleanup (chi kiem o
   # cleanup; cong so @vendor + @c trong verify hop le),
   # dieu kien hang so sai lam so dem ve khong gia, va giao dich
@@ -638,7 +716,7 @@ for my $file (@ARGV) {
   push @flags, 'return_bad' if $joined =~ /\bRETURN\b/i;
   push @flags, 'goto' if $joined =~ /\bGOTO\b/i;
   push @flags, 'set_danger'
-    if $joined =~ /\bSET\s+(?:NOEXEC|PARSEONLY|FMTONLY|ROWCOUNT|IDENTITY_INSERT|CONTEXT_INFO|SHOWPLAN_ALL|SHOWPLAN_TEXT|SHOWPLAN_XML|LOCK_TIMEOUT|DEADLOCK_PRIORITY|QUERY_GOVERNOR_COST_LIMIT|IMPLICIT_TRANSACTIONS|ANSI_NULLS|QUOTED_IDENTIFIER|CONCAT_NULL_YIELDS_NULL|ARITHABORT|NUMERIC_ROUNDABORT|ANSI_WARNINGS|ANSI_PADDING|CURSOR_CLOSE_ON_COMMIT)\b/i
+    if $joined =~ /\bSET\s+(?:NOEXEC|PARSEONLY|FMTONLY|ROWCOUNT|IDENTITY_INSERT|CONTEXT_INFO|SHOWPLAN_ALL|SHOWPLAN_TEXT|SHOWPLAN_XML|LOCK_TIMEOUT|DEADLOCK_PRIORITY|QUERY_GOVERNOR_COST_LIMIT|IMPLICIT_TRANSACTIONS|ANSI_NULLS|QUOTED_IDENTIFIER|CONCAT_NULL_YIELDS_NULL|ARITHABORT|NUMERIC_ROUNDABORT|ANSI_WARNINGS|ANSI_PADDING|CURSOR_CLOSE_ON_COMMIT|ANSI_DEFAULTS|DATEFORMAT|DATEFIRST|LANGUAGE)\b/i
     || $joined =~ /\bSET\s+TRANSACTION\s+ISOLATION\b/i
     || $joined =~ /\bSET\s+XACT_ABORT\s+OFF\b/i;
   push @flags, 'verify_set_bad'
@@ -869,7 +947,7 @@ preflight_inventory() {
     has_flag "$f" goto && fail_preflight "$f chua GOTO nhay qua cong @DryRun (dot-3158), tu choi"
     has_flag "$f" sqlcmd_directive && fail_preflight "$f chua chi thi sqlcmd dau dong ':' (:!!/:r/:connect) dot-3158, tu choi"
     has_flag "$f" go_bad && fail_preflight "$f chua GO khong phai dong cuoi khong so dem (dot-3158), batch sau GO chay ca khi chay kho"
-    has_flag "$f" set_danger && fail_preflight "$f chua SET nguy hiem NOEXEC/PARSEONLY/FMTONLY/ROWCOUNT/IDENTITY_INSERT/CONTEXT_INFO/SHOWPLAN_ALL/SHOWPLAN_TEXT/SHOWPLAN_XML/LOCK_TIMEOUT/DEADLOCK_PRIORITY/QUERY_GOVERNOR_COST_LIMIT/IMPLICIT_TRANSACTIONS/ANSI_NULLS/QUOTED_IDENTIFIER/TRANSACTION ISOLATION (dot-3158, dot-3180 gom SHOWPLAN, dot-3200 gom LOCK_TIMEOUT, dot-3225 gom IMPLICIT_TRANSACTIONS/ANSI_NULLS, dot-3232 gom XACT_ABORT OFF), tu choi"
+    has_flag "$f" set_danger && fail_preflight "$f chua SET nguy hiem NOEXEC/PARSEONLY/FMTONLY/ROWCOUNT/IDENTITY_INSERT/CONTEXT_INFO/SHOWPLAN_ALL/SHOWPLAN_TEXT/SHOWPLAN_XML/LOCK_TIMEOUT/DEADLOCK_PRIORITY/QUERY_GOVERNOR_COST_LIMIT/IMPLICIT_TRANSACTIONS/ANSI_NULLS/QUOTED_IDENTIFIER/TRANSACTION ISOLATION (dot-3158, dot-3180 gom SHOWPLAN, dot-3200 gom LOCK_TIMEOUT, dot-3225 gom IMPLICIT_TRANSACTIONS/ANSI_NULLS, dot-3232 gom XACT_ABORT OFF, dot-3244 gom ANSI_DEFAULTS/DATEFORMAT), tu choi"
     has_flag "$f" guard_else && fail_preflight "$f chua ELSE/IF/BEGIN/WHILE trong cong @DryRun hoac ELSE gan sau END cua cong (dot-3180), chay kho van ghi that"
     has_flag "$f" four_part && fail_preflight "$f chua ten bon phan linked server ngoai pham vi DB (dot-3158), tu choi"
     has_flag "$f" dotdot_name && fail_preflight "$f chua ten dang DB..bang ngoai pham vi DB (dot-3158), tu choi"
@@ -890,6 +968,12 @@ preflight_inventory() {
     has_flag "$f" dynamic_build && fail_preflight "$f chua SQL dong dung bang noi chuoi/REPLACE()/FORMATMESSAGE()/STUFF() (dot-3193), tu choi"
     has_flag "$f" dynamic_decode && fail_preflight "$f chua SQL dong giai ma bang CAST()/CONVERT()/REVERSE()/SUBSTRING()/FORMAT()/hex 0x (dot-3200) DECOMPRESS()/OPENJSON (dot-3225) JSON_VALUE/XML .value()/STRING_SPLIT/TRIM/UPPER (dot-3232), tu choi"
     has_flag "$f" top_zero && fail_preflight "$f chua TOP 0/FETCH NEXT 0 boc phan dem (dot-3232), tu choi"
+    has_flag "$f" top_offset_expr && fail_preflight "$f chua TOP bieu thuc/OFFSET/FETCH NEXT bieu thuc boc/an phan dem (dot-3244), tu choi"
+    has_flag "$f" const_function && fail_preflight "$f chua ham hang so IIF/CHOOSE/NULLIF/FLOOR/DATEDIFF/ISNULL-COALESCE hang so (dot-3244), tu choi"
+    has_flag "$f" bitwise_op && fail_preflight "$f chua toan tu bitwise triet tieu dem (dot-3244), tu choi"
+    has_flag "$f" const_subquery && fail_preflight "$f chua subquery hang so (SELECT 0)/EXISTS (SELECT 1)/IN (SELECT hang so) (dot-3244), tu choi"
+    has_flag "$f" count_cancel && fail_preflight "$f chua triet tieu COUNT COUNT - COUNT/COUNT * 0/subquery COUNT tru nhau (dot-3244), tu choi"
+    has_flag "$f" collate_bad && fail_preflight "$f chua COLLATE doi quy tac so sanh chuoi (dot-3244), tu choi"
     has_flag "$f" control_loop_try && fail_preflight "$f chua TRY/CATCH nuot loi hoac WHILE/BREAK/CONTINUE/THROW (dot-3200), tu choi"
     has_flag "$f" dynamic_var_concat && fail_preflight "$f chua SQL dong noi bien @a + @b/@s += @b (dot-3225) (@a) + (@b)/END + (dot-3232), tu choi"
     has_flag "$f" const_compare && fail_preflight "$f chua dieu kien hang so 1 = 0 (dot-3225) (1) = (0)/NOT/LIKE/IN/BETWEEN/NULL/LEN hang so (dot-3232), tu choi"
@@ -978,8 +1062,43 @@ preflight_verify_readonly() {
     has_flag "$f" dynamic_build && fail_preflight "$f chua SQL dong dung bang noi chuoi/REPLACE()/FORMATMESSAGE()/STUFF() (dot-3193), verify phai chi doc"
     has_flag "$f" dynamic_decode && fail_preflight "$f chua SQL dong giai ma bang CAST()/CONVERT()/REVERSE()/SUBSTRING()/FORMAT()/hex 0x (dot-3200) DECOMPRESS()/OPENJSON (dot-3225) JSON_VALUE/XML .value()/STRING_SPLIT/TRIM/UPPER (dot-3232), verify phai chi doc"
     has_flag "$f" top_zero && fail_preflight "$f chua TOP 0/FETCH NEXT 0 boc phan dem (dot-3232), verify phai chi doc"
+    has_flag "$f" top_offset_expr && fail_preflight "$f chua TOP bieu thuc/OFFSET/FETCH NEXT bieu thuc boc/an phan dem (dot-3244), verify phai chi doc"
+    has_flag "$f" const_function && fail_preflight "$f chua ham hang so IIF/CHOOSE/NULLIF/FLOOR/DATEDIFF/ISNULL-COALESCE hang so (dot-3244), verify phai chi doc"
+    has_flag "$f" bitwise_op && fail_preflight "$f chua toan tu bitwise triet tieu dem (dot-3244), verify phai chi doc"
+    has_flag "$f" const_subquery && fail_preflight "$f chua subquery hang so (SELECT 0)/EXISTS (SELECT 1)/IN (SELECT hang so) (dot-3244), verify phai chi doc"
+    has_flag "$f" count_cancel && fail_preflight "$f chua triet tieu COUNT COUNT - COUNT/COUNT * 0/subquery COUNT tru nhau (dot-3244), verify phai chi doc"
+    has_flag "$f" collate_bad && fail_preflight "$f chua COLLATE doi quy tac so sanh chuoi (dot-3244), verify phai chi doc"
     has_flag "$f" control_loop_try && fail_preflight "$f chua TRY/CATCH nuot loi hoac WHILE/BREAK/CONTINUE/THROW boc phan dem (dot-3200), verify phai chi doc"
     has_flag "$f" const_compare && fail_preflight "$f chua dieu kien hang so 1 = 0 boc/loc phan dem (dot-3225) (1) = (0)/NOT/LIKE/IN/BETWEEN/NULL/LEN hang so (dot-3232), verify phai chi doc"
+    # dot-3244: khoa cau truc alias must_be_0 tung verify:
+    # doi ten/thieu/trung/them alias la deu bi tu choi.
+    # Dem tren ban chuan hoa (comment da bo, chuoi payload
+    # sp_executesql van dem: must-change co 1 alias trong
+    # chuoi dong + 1 o nhanh ELSE). 142 co them
+    # seed_roles_must_be_0, 146 co them a/b_has_leaf.
+    local expected_aliases="" total_expected=0 alias_spec alias_name alias_count actual_count total_actual
+    case "$f" in
+      verify-zzfake-must-change.sql) expected_aliases="zzfake_must_change_left_must_be_0:2" ;;
+      verify-demo-zzfake3036.sql) expected_aliases="zzfake3036_left_must_be_0:1" ;;
+      verify-zzfake169-consult.sql) expected_aliases="zzfake169_left_must_be_0:1" ;;
+      verify-zzfake149-isroot-grant.sql) expected_aliases="zzfake149_left_must_be_0:1" ;;
+      verify-zzfake146-menu.sql) expected_aliases="a_has_b_leaf_must_be_0:1 b_has_a_leaf_must_be_0:1 zzfake146_left_must_be_0:1" ;;
+      verify-zzfake142-root.sql) expected_aliases="seed_roles_must_be_0:1 zzfake142_left_must_be_0:1" ;;
+      verify-zzfake137-top.sql) expected_aliases="zzfake137_top_left_must_be_0:1" ;;
+      verify-zzfake153.sql) expected_aliases="zzfake153_left_must_be_0:1" ;;
+      verify-zzfake139.sql) expected_aliases="zzfake139_left_must_be_0:1" ;;
+      verify-zzfake-all-zero.sql) expected_aliases="total_zzfake_left_must_be_0:1" ;;
+      *) fail_preflight "$f khong co khoa alias must_be_0 dot-3244, tu choi" ;;
+    esac
+    for alias_spec in $expected_aliases; do
+      alias_name="${alias_spec%:*}"
+      alias_count="${alias_spec##*:}"
+      total_expected=$((total_expected + alias_count))
+      actual_count="$(count_matches "$joined" "\\b${alias_name}\\b")"
+      [ "$actual_count" = "$alias_count" ] || fail_preflight "$f alias $alias_name xuat hien $actual_count lan, khoa cau truc must_be_0 dot-3244 can dung $alias_count (doi ten/thieu/trung alias), tu choi"
+    done
+    total_actual="$(count_matches "$joined" '\b[A-Za-z0-9_]*must_be_0\b')"
+    [ "$total_actual" = "$total_expected" ] || fail_preflight "$f co $total_actual token must_be_0, khoa cau truc dot-3244 can dung $total_expected (alias la/trung), tu choi"
     : # has_flag cuoi vong lap tra 1 khi sach, khong de set -e thoat
   done
 }
@@ -1033,6 +1152,7 @@ case "$mode" in
     echo "PREFLIGHT dot-3193: cam ELSE ngoai CASE truoc cong @DryRun, RETURN thoat som trong verify va sau cong cleanup (tru mau COL_LENGTH no-op), dong sqlcmd EXIT/QUIT/RESET tren tep goc, SQL dong dung bang noi chuoi/REPLACE()/FORMATMESSAGE()/STUFF()/STRING_AGG()/TRANSLATE(), byte VT, RS2_SQL ten tran qua PATH/symlink thu muc cha/hardlink."
     echo "PREFLIGHT dot-3200: cam TRY/CATCH nuot loi va WHILE/BREAK/CONTINUE/THROW boc phan dem o cleanup/verify, SQL dong giai ma CAST()/CONVERT()/TRY_CONVERT()/REVERSE()/SUBSTRING()/FORMAT()/LEFT()/RIGHT()/hex 0x, moi byte C0 ngoai tab/LF/CR va DEL, symlink bat ky ten nao/FIFO/socket/device/thu muc ten .sql trong fake-seed, cleanup cam SET LOCK_TIMEOUT/DEADLOCK_PRIORITY/QUERY_GOVERNOR_COST_LIMIT."
     echo "PREFLIGHT dot-3232: cleanup/verify cam dieu kien hang so dang ngoac/thap phan/dau am/so hoc/NOT/LIKE/IN/BETWEEN/NULL/ham hang so va TOP 0/FETCH NEXT 0, giai ma JSON_VALUE/XML .value()/STRING_SPLIT/QUOTENAME/PARSENAME/TRIM/UPPER; cleanup cam noi (@a) + (@b)/END +, giao dich BEGIN DISTRIBUTED va COMMIT trong chuoi khong can bang, SET XACT_ABORT OFF."
+    echo "PREFLIGHT dot-3244: cleanup/verify cam TOP bieu thuc/OFFSET/FETCH NEXT bieu thuc, ham hang so IIF/CHOOSE/NULLIF/FLOOR/DATEDIFF/ISNULL-COALESCE hang so, toan tu bitwise, subquery hang so (SELECT 0)/EXISTS (SELECT 1), triet tieu COUNT, COLLATE; cleanup cam SET ANSI_DEFAULTS/DATEFORMAT/DATEFIRST/LANGUAGE; khoa cau truc alias must_be_0 tung verify (doi ten/thieu/trung/them alias la bi tu choi)."
     echo "PREFLIGHT dot-3225: cleanup cam SQL dong noi bien @a + @b/@s += @b, SET IMPLICIT_TRANSACTIONS/ANSI_NULLS/QUOTED_IDENTIFIER va ho doi ngu nghia, giao dich lech BEGIN TRAN/COMMIT/ROLLBACK; cleanup/verify cam dieu kien hang so 1 = 0 va giai ma DECOMPRESS/COMPRESS/DECRYPTBYPASSPHRASE/OPENJSON/OPENXML; RS2_SQL phai la tep thuong (khong FIFO/socket/device)."
     echo "Thu tu cleanup khi parent chay --execute:"
     i=1
