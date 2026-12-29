@@ -34,17 +34,17 @@ export interface VisitNumData {
 }
 
 // dot-2458 (review54 Home A079, mau typed fail-closed dot-2194/2221):
-// spec .NET chung minh payload lech dang bat kha thi hop le —
+// spec .NET chung minh payload lệch dang bat kha thi hop le —
 // VisitNumBO {List<OutpatientVisitNumVO> OutpatientList,
 // List<InpatientVisitNumVO> InpatientList}, VO chi co int? num;
 // CommonDmnService.GetVisitNum SQL f_split dung 12 thang nam hien
 // tai, isnull(num1,0) (count >= 0), FindList().ToList() khong null;
 // BO null duy nhat la nhanh root o HomeController/Home_GetVisitNum.
-// Trước day normalize nuot moi lech spec thanh so 0 gia: raw mang ->
+// Trước đây normalize nuot moi lệch spec thanh so 0 gia: raw mang ->
 // hasData true 12 thang 0, raw chuoi/so -> hasData false gia root,
 // list thieu/null/chuoi -> dem 0, >12 cat lang (tổng doughnut goc
 // cong ca list), item so tran/chuoi num/le/am/bool -> so gia trên
-// bieu do. Nay lech spec throw tường minh (route 502 / trang alert
+// bieu do. Nay lệch spec throw tường minh (route 502 / trang alert
 // loi that); giu dung hanh vi goc: BO null -> hasData false dem 0,
 // list ngan hon 12 dem 0 (Default.cshtml while length<12), num
 // null (int?) -> 0. Alias camel chi dung khi Pascal vang mat han —
@@ -58,7 +58,7 @@ function numOf(v: unknown, label: string): number {
 function listOf(raw: Record<string, unknown>, pascal: string, camel: string): number[] {
   // dot-2510 (review71 A079): producer Newtonsoft chi serialize mot
   // casing cho moi property; ca Pascal+camel cung co la payload
-  // hong — trước day Pascal thang lang, camel lech bi che. Dong
+  // hong — trước đây Pascal thang lang, camel lệch bi che. Dong
   // bo VisitNumBoSchema o base-api (lop typed trước normalize).
   if (pascal in raw && camel in raw) {
     throw new Error(`Dữ liệu số lượng người khám không hợp lệ: ${pascal} có cả hai khóa Pascal/camel`);
@@ -122,12 +122,12 @@ export function isVisitNumEmpty(data: VisitNumData): boolean {
 
 /**
  * dot-2510 (review71 A077): validator runtime cho du lieu chart —
- * VisitNumChart trước day tin VisitNumData typed tran, nen months
- * thieu/trung thang, tổng lech sum thang, so am/le hoac
+ * VisitNumChart trước đây tin VisitNumData typed tran, nen months
+ * thieu/trung thang, tổng lệch sum thang, so am/le hoac
  * hasData=false (root pad 0) ma co so deu ve duong/bang gia.
  * Bat bien tu normalizeVisitNum: dung 12 thang 1..12 theo thu tu,
  * count nguyên khong am, tổng = sum tung loai, hasData=false thi
- * moi so deu 0. Lech -> null de chart hien alert loi that.
+ * moi so deu 0. Lệch -> null de chart hien alert loi that.
  */
 export function validateVisitNumData(raw: unknown): VisitNumData | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;

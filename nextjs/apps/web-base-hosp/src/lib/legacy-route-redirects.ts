@@ -120,7 +120,7 @@ export const LEGACY_ROUTE_REDIRECTS: readonly LegacyRouteRedirect[] = [
   { legacy: '/ModuleButton/Index', destination: '/to-chuc/nut-chuc-nang', matrixId: 'A402' },
   // dot-2851 review153 (A407): Organize/Details view that ca hai
   // variant (Views + Areas/Sys), Next /to-chuc da co Chi tiet
-  // chi-doc 17 field dot-2848 — deep-link/menu cu trước day 404,
+  // chi-doc 17 field dot-2848 — deep-link/menu cu trước đây 404,
   // dung mau A081 dot-2845. Query keyValue bo nhu moi legacy.
   { legacy: '/Organize/Details', destination: '/to-chuc', matrixId: 'A407' },
   { legacy: '/Organize/Form', destination: '/to-chuc', matrixId: 'A406' },

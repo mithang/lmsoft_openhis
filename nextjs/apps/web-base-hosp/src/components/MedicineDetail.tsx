@@ -17,8 +17,8 @@ function cell(v: unknown, key?: string): string {
  * SysMedicineAdd.cshtml:176-180 (1 Có / 0 Không); giá trị khác/rỗng
  * giữ fallback formatCellValue (mã gốc/—), không bịa nhãn. */
 export function ybbzLabelClient(code: unknown): string {
-  // dot-1962: co dem trang (' 1 ') trước day rot nhan hien ma tho.
-  // dot-2062: mang [1]/['0']/bool/object/Infinity trước day thanh
+  // dot-1962: co dem trang (' 1 ') trước đây rot nhan hien ma tho.
+  // dot-2062: mang [1]/['0']/bool/object/Infinity trước đây thanh
   // nhan Co/Khong gia hoac 'true'/'[object Object]'/'Infinity';
   // identityText chi nhan chuoi/so huu han, rac -> '' -> '—'.
   const c = identityText(code);

@@ -62,8 +62,8 @@ cũng không đổi trong delta:
   nạp tên tổ chức thật.
 - Bản chốt final7 `30791e4e1` cập nhật khóa đếm trong
   `docs/test-deploy-matrix.md` thành 843 tệp test đơn vị và
-  5485 khai báo test tại cơ sở này. Slice dot-3130 không sửa ma
-  trận đếm để tránh xung đột với các slice song song; parent cập
+  5485 khai báo test tại cơ sở này. Slice dot-3130 không sửa ma trận
+  đếm để tránh xung đột với các slice song song; parent cập
   nhật khóa đếm ở bản chốt cuối sau khi hợp nhất.
 
 Vì không có bằng chứng trực tiếp mới nào trong delta trên,

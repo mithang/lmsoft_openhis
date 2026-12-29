@@ -89,7 +89,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
         // dot-2755: ":" la dau phan cach khoa hub
         // orgId:usercode (dot-2743 chan o duong noi, duong
         // gui con sot): segment "b:c" khoa "org:b:c" trung
-        // phien cap danh tinh khac (org "org:b", user "c")
+        // phien cap danh tinh khác (org "org:b", user "c")
         // — gui nham nguoi/co so hoac phantom dem recipient.
         s.includes(':'),
     )
@@ -108,7 +108,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
     return { ok: false, error: 'Thiếu người nhận hoặc nội dung thông báo' };
   }
   // dot-2681: message chi gom ky tu an (ZWSP/ZWJ/hangul
-  // filler...) qua trim roi day qua hub, phia nhan sanitize
+  // filler...) qua trim roi đẩy qua hub, phía nhan sanitize
   // thanh rong ma ack van bao da gui — invalid phai
   // invalid-that. ZWJ/ZWNJ trong text that (emoji/script)
   // van hop le vi con phan hien thi.
@@ -117,15 +117,15 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   }
   // dot-2686: lone surrogate trong message (JSON "\ud800")
   // la ky tu hong — .NET/JSON upstream co the thay U+FFFD,
-  // ack so nguyên van lech va phia nhan render hong. Ma nhan/
+  // ack so nguyên van lệch va phía nhan render hong. Ma nhan/
   // msgid da chan qua hasInvisibleNoticeChars o trên/duoi.
   if (hasLoneSurrogate(message)) {
     return { ok: false, error: 'Nội dung thông báo chứa ký tự không hợp lệ' };
   }
   // dot-2703 (review129): ky tu an gia mao TRONG text that
   // (ZWSP/soft-hyphen/hangul filler/word joiner/BOM...) tung
-  // qua vi chi chan message-chi-an + bidi/dieu khien; phia
-  // nhan sanitize go chung nen noi dung hien thi lech ack
+  // qua vi chi chan message-chi-an + bidi/dieu khien; phía
+  // nhan sanitize go chung nen noi dung hien thi lệch ack
   // nguyên van, va probe "invalid" sanitize thanh hop le
   // (bai hoc r96/r119/r122: invalid phai invalid-that sau
   // dedupe/sanitize). ZWJ/ZWNJ/variation selector trong
@@ -178,7 +178,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
 /**
  * dot-2681: tran body BFF trước JSON.parse. Body hop le toi da
  * ~500 ma x 128 + message 8000 + msgid (ke ca escape unicode)
- * nen 256K ky tu la du; trước day req.json() parse body khong
+ * nen 256K ky tu la du; trước đây req.json() parse body khong
  * tran roi validator moi chan theo field. Route con kiem
  * content-length trước khi doc; chunked khong content-length
  * thi tran nay van chan parse/validator (residual: da doc vao
@@ -226,7 +226,7 @@ export function assertNoticeSendAck(ack: unknown, message: string): void {
  * ca khi ma khong ton tai/khong co phien ket noi (FindUser
  * khong khop thi bo qua) nen text khong khang dinh nguoi nhan
  * da nhan duoc — chi noi da gui toi N ma, phien dang ket noi
- * moi nhan. Ack lech spec -> null de form bao that bai, khong
+ * moi nhan. Ack lệch spec -> null de form bao that bai, khong
  * thanh cong gia.
  */
 export function noticeSendSuccessText(json: unknown): string | null {

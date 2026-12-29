@@ -10,8 +10,8 @@ import { isVisitNumEmpty, validateVisitNumData, type VisitNumData } from '@/lib/
  * (root) -> ghi rõ không thống kê, bảng đệm 0 như gốc.
  */
 export function VisitNumChart({ data: rawData, error }: { data: VisitNumData | null; error?: string }) {
-  // dot-2510 (review71 A077): khong tin typed tran — du lieu lech
-  // bat bien (thieu/trung thang, tổng lech sum, am/le) hien alert
+  // dot-2510 (review71 A077): khong tin typed tran — du lieu lệch
+  // bat bien (thieu/trung thang, tổng lệch sum, am/le) hien alert
   // loi that thay vi ve duong/bang so gia.
   const data = validateVisitNumData(rawData);
   if (!data) {

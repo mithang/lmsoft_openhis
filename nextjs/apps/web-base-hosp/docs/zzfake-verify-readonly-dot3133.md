@@ -8,7 +8,7 @@ nguyên, không đụng). Slice này bịt các khe hở hình thức
 còn lại của cổng điều phối `cleanup-zzfake-all.sh` sau
 dot-3095, dot-3098, dot-3104, dot-3110, dot-3116 và
 dot-3125: `SELECT INTO` đa dòng, `SET @DryRun` compound
-và comment chen, `FETCH INTO`, `OUTPUT`. Slice **không
+và comment chèn, `FETCH INTO`, `OUTPUT`. Slice **không
 đăng nhập, không dựng bản, không chạy cleanup hay verify
 trên cơ sở dữ liệu thật, không seed mới, không ghi cơ sở
 dữ liệu**; kiểm chứng `--execute` và `--verify` trong
@@ -61,14 +61,14 @@ truy vết).
    chối, không quét thiếu rồi cho qua.
 4. **Testing (kiểm thử):** khóa test phá hoại bản sao
    trong thư mục tạm (`SELECT INTO` đa dòng và comment
-   chen, `FETCH INTO` và `OUTPUT INTO` trong verify,
+   chèn, `FETCH INTO` và `OUTPUT INTO` trong verify,
    `SET` và `SELECT @DryRun` compound kể cả biểu thức
    chứa dấu phẩy, comment khối, comment dòng, comment
-   lồng nhau chen quanh `SET`, `@DryRun` và dấu bằng,
+   lồng nhau chèn quanh `SET`, `@DryRun` và dấu bằng,
    `FETCH INTO @DryRun` kể cả danh sách compound, tham
    số `@DryRun OUTPUT`, `OUTPUT INTO` trong cleanup,
    khai báo `@DryRun` lần thứ hai dạng compound và
-   comment chen, dấu comment trong chuỗi ẩn mã thật) và
+   comment chèn, dấu comment trong chuỗi ẩn mã thật) và
    khẳng định mọi trường hợp đều bị từ chối ở preflight
    với không lệnh gọi nào tới chương trình giả lập; đồng
    thời khẳng định bản sao nguyên vẹn vẫn qua preflight,
@@ -91,18 +91,18 @@ truy vết).
   đóng):** trước dot-3133, quét `SELECT ... INTO` xét
   từng dòng, nên `SELECT 1 AS x` xuống dòng rồi
   `INTO dbo...` qua preflight và tạo bảng thật ở chế độ
-  `--verify` vốn được tin là chỉ đọc; comment chen giữa
+  `--verify` vốn được tin là chỉ đọc; comment chèn giữa
   hai dòng cũng vậy. Nay mã verify được chuẩn hóa comment
   và nối dòng trước khi quét, nên `SELECT INTO` ở mọi
-  dạng xuống dòng, comment chen và hoa thường đều bị từ
+  dạng xuống dòng, comment chèn và hoa thường đều bị từ
   chối.
-- **`SET @DryRun` compound và comment chen (đã đóng):**
+- **`SET @DryRun` compound và comment chèn (đã đóng):**
   trước dot-3133, quét gán lại cờ chỉ bắt
   `SET @DryRun =` và `SELECT @DryRun =` trực tiếp. Dạng
   compound `SET @x = 1, @DryRun = 0;` và
   `SELECT @x = 1, @DryRun = 0;` lọt qua, kể cả khi biểu
   thức trước dấu phẩy chứa dấu phẩy của hàm; dạng comment
-  chen `SET /*c*/ @DryRun = 0;`, comment dòng giữa `SET`
+  chèn `SET /*c*/ @DryRun = 0;`, comment dòng giữa `SET`
   và `@DryRun`, comment trước dấu bằng và comment lồng
   nhau cũng lọt qua. Nay quét trên bản đã chuẩn hóa và
   cấm cả dạng trực tiếp lẫn dạng compound sau dấu phẩy
@@ -118,13 +118,13 @@ truy vết).
   cũng không bị quét. Nay cleanup cấm mọi
   `FETCH ... INTO ... @DryRun`, verify cấm mọi
   `FETCH ... INTO` ở mọi dạng xuống dòng và comment
-  chen. Verify hợp lệ hiện tại không dùng con trỏ, nên
+  chèn. Verify hợp lệ hiện tại không dùng con trỏ, nên
   cấm hẳn dạng này trong verify là hướng an toàn.
 - **`OUTPUT` gán lại cờ và `OUTPUT INTO` (đã đóng):**
   trước dot-3133, tham số ra
   `EXEC sys.sp_executesql N'SELECT @x = 0', N'@x bit OUTPUT', @x = @DryRun OUTPUT;`
   gán lại cờ chạy khô mà preflight không thấy, kể cả
-  comment chen và xuống dòng trước `OUTPUT`; mệnh đề
+  comment chèn và xuống dòng trước `OUTPUT`; mệnh đề
   `OUTPUT ... INTO` đa dòng trong verify và cleanup
   cũng không bị quét riêng. Nay cleanup cấm tham số
   `@DryRun OUTPUT` và mọi `OUTPUT ... INTO`, verify cấm
@@ -132,7 +132,7 @@ truy vết).
   verify, dạng `N'@c int OUTPUT', @c = @c OUTPUT;`
   không có `INTO`, vẫn qua preflight như cũ.
 - **Khai báo `@DryRun` lần thứ hai dạng compound và
-  comment chen (đã đóng kèm):** trước dot-3133, đếm khai
+  comment chèn (đã đóng kèm):** trước dot-3133, đếm khai
   báo chỉ xét chuỗi cố định `DECLARE @DryRun bit = 1;`,
   nên thêm `DECLARE /*c*/ @DryRun bit = 0;` hay
   `DECLARE @x int, @DryRun bit = 0;` ở đợt lệnh sau vẫn
@@ -220,7 +220,7 @@ chứng ghi lại thì coi như chưa đạt.
       dot-3133: đủ chín cleanup, mười verify, bảy seed,
       không tệp SQL lạ ngoài sổ hai mươi sáu tệp, không
       lệnh gán lại `@DryRun` ở mọi dạng trực tiếp,
-      compound, comment chen, `FETCH INTO` và tham số
+      compound, comment chèn, `FETCH INTO` và tham số
       `OUTPUT`, verify chỉ đọc gồm không `SELECT INTO`,
       `FETCH INTO`, `OUTPUT INTO` đa dòng, và máy chạy có
       `perl`. Preflight lỗi thì dừng, sửa mã và rà soát

@@ -85,7 +85,7 @@ const MENU_GROUPS: { name: string; items: { href: string; label: string }[] }[] 
 export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
   const sp = await searchParams;
-  // dot-2510: q lap la mang -> (sp.q).trim crash 500 trước day;
+  // dot-2510: q lap la mang -> (sp.q).trim crash 500 trước đây;
   // q khong phai chuoi don thi bo loc (khong doan phan tu nao),
   // page mang/rac intParamOf da ve fallback.
   const q = (typeof sp.q === 'string' ? sp.q : '').trim();
@@ -111,7 +111,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       : drugs
     : null;
   const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
-  // dot-2510: page vuot tổng trang trước day slice rong + hien
+  // dot-2510: page vuot tổng trang trước đây slice rong + hien
   // "Trang 999/1" va emptyTitle gia du du lieu that co; kep ve
   // trang cuoi that (link trước/sau + nhan trang theo effectivePage).
   const effectivePage = Math.min(page, totalPages);
@@ -214,7 +214,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       {/* dot-2458 (review54 A077 Default): Menu nhanh 5 the goc
-          Default.cshtml (nhan + mau nen nguyên van) trước day thieu
+          Default.cshtml (nhan + mau nen nguyên van) trước đây thieu
           han o trang chu Next. Dich goc la trang ghi no/hoan phi
           (OutpatientAccounting/OutpatientRefund/BookkeepInHos/
           InpatientRefund) chua co trang tương ung trong cong Base

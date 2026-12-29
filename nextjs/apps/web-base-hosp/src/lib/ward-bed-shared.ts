@@ -219,7 +219,7 @@ export function patientsInArea(
   areaCode: string | null,
 ): InHosPatientRow[] {
   if (areaCode === null) return patients;
-  // dot-1924: ma khu dem trang hai phia; ma trang khong phai "tat ca khu".
+  // dot-1924: ma khu dem trang hai phía; ma trang khong phai "tat ca khu".
   const want = areaCode.trim();
   if (!want) return [];
   const area = areas.find((a) => (a.bqCode ?? '').trim() === want);
@@ -237,7 +237,7 @@ export function bedCellsForArea(
   return patientsInArea(patients, areas, areaCode)
     .filter((p) => (p.cw ?? '').trim() !== '' && (p.zyh ?? '').trim() !== '')
     .map((p) => ({
-      // dot-1962: zyh/xm/bqmc dem-trang: key/selectedZyh lech
+      // dot-1962: zyh/xm/bqmc dem-trang: key/selectedZyh lệch
       // ma BN da trim, ten trang dem hien o trong thay vi —.
       zyh: (p.zyh ?? '').trim(),
       cw: (p.cw ?? '').trim(),
