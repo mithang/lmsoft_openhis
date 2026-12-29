@@ -223,19 +223,19 @@ export function ServerPagedBrowse({
     <div className="mt-4" data-testid="server-paged-browse">
       <form
         onSubmit={onSubmit}
-        className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"
+        className="flex flex-col gap-4 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white p-4 shadow-[0_4px_14px_rgb(7_59_92/0.08)]"
         role="search"
       >
         {fields.length > 0 ? (
           <div className="grid gap-4 md:grid-cols-2">
             {fields.map((f) => (
-              <label key={f.name} className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+              <label key={f.name} className="flex min-w-0 flex-col gap-1 text-sm font-medium text-[var(--his-ocean-text)]">
                 {f.label}
                 {f.options ? (
                   <select
                     value={params[f.name] ?? ''}
                     onChange={(e) => setParams({ ...params, [f.name]: e.target.value })}
-                    className="min-h-[44px] w-full rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+                    className="min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none transition focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.35)]"
                   >
                     {f.options.map((o) => (
                       <option key={o.value} value={o.value}>
@@ -249,7 +249,7 @@ export function ServerPagedBrowse({
                     value={params[f.name] ?? ''}
                     onChange={(e) => setParams({ ...params, [f.name]: e.target.value })}
                     placeholder={f.placeholder}
-                    className="min-h-[44px] w-full rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+                    className="min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] px-3 text-base text-[var(--his-ocean-text)] outline-none transition focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.35)]"
                   />
                 )}
               </label>
@@ -279,6 +279,7 @@ export function ServerPagedBrowse({
                 ? 'Không tìm thấy dòng dữ liệu nào với điều kiện trên.'
                 : `Tìm thấy ${total} dòng dữ liệu thật (đang xem trang ${page} / ${totalPages}).`}
             </p>
+            <div className="his-crud-table max-w-full">
             <AppTable
               caption={caption}
               columns={[
@@ -300,7 +301,7 @@ export function ServerPagedBrowse({
                     ) : (
                       <Link prefetch={false}
                         href={`${detailHrefPrefix}${encodeURIComponent(code)}`}
-                        className="font-medium text-teal-700 underline hover:text-teal-900"
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] px-2 font-medium text-[var(--his-ocean-primary)] underline decoration-[var(--his-ocean-accent-soft)] underline-offset-2 transition hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)]"
                       >
                         Xem
                       </Link>
@@ -313,6 +314,22 @@ export function ServerPagedBrowse({
               emptyTitle={emptyTitle}
               emptyDescription={emptyDescription}
             />
+            </div>
+            {total === 0 ? (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-white px-3 py-1.5 text-sm font-medium text-[var(--his-ocean-header)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)] focus-visible:ring-offset-1"
+                  onClick={() => {
+                    setParams(defaultParams);
+                    setPage(1);
+                    void fetchPage(defaultParams, 1);
+                  }}
+                >
+                  Xóa điều kiện tìm và tải lại
+                </button>
+              </div>
+            ) : null}
             {totalPages > 1 ? (
               <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="server-pagination">
                 <AppButton variant="secondary" disabled={page <= 1} onClick={() => gotoPage(page - 1)}>
