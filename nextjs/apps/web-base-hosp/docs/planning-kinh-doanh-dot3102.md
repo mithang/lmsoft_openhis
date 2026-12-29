@@ -20,8 +20,9 @@
 | Đồng bộ dot-3150 | Nền `V2.2` tại `d9570ea55`, nhánh `dot-3150-business-planning`: đồng bộ lại số pilot 99+1+0 với residual dot-3145 (chưa residual nào đóng), chốt GO có điều kiện và NO-GO năm tuyên bố dot-3146 và rà soát ZZFAKE chỉ đọc dot-3138, chi tiết lộ trình kinh doanh giai đoạn tiếp theo là giai đoạn 7 kế thừa, phân khúc cơ sở nhỏ và thế hệ sản phẩm tiếp theo ở mục 5, gắn gói P0/P1/P2 với gói phân khúc cơ sở khám chữa bệnh khác, di trú tương thích ngược, chuyển giao công nghệ, mở rộng vùng, quản trị rủi ro doanh nghiệp và kết thúc vòng đời có bàn giao lưu trữ; chỉ tài liệu và khóa kiểm thử dot3150 của cổng đầu tiên `web-base-hosp`, không sửa mã sản phẩm, không chuyển cổng khi người dùng chưa đồng ý |
 | Đồng bộ dot-3156 | Nền `V2.2` tại `caed3b9df`, nhánh `dot-3156-business-planning`: đồng bộ lại số pilot 99+1+0 với residual dot-3153 (chưa residual nào đóng), chốt GO có điều kiện và NO-GO năm tuyên bố dot-3154 và rà soát ZZFAKE chỉ đọc dot-3152, chi tiết lộ trình kinh doanh giai đoạn tiếp theo là giai đoạn 8 hệ sinh thái mở, liên thông chuẩn quốc tế và mở rộng danh mục sản phẩm có kiểm soát ở mục 5, gắn gói P0/P1/P2 với danh mục đa cổng sau khi người dùng đồng ý, chợ ứng dụng đối tác qua môi trường thử, liên thông HL7 FHIR và DICOM, trí tuệ nhân tạo có quản trị, bản địa hóa hợp tác quốc tế và quản trị danh mục đầu tư sản phẩm; chỉ tài liệu và khóa kiểm thử dot3156 của cổng đầu tiên `web-base-hosp`, không sửa mã sản phẩm, không chuyển cổng khi người dùng chưa đồng ý |
 | Đồng bộ dot-3170 | Nền `V2.2` tại `e39095e47`, nhánh `dot-3170-business-planning`: đồng bộ lại số pilot 99+1+0 với residual dot-3165 (chưa residual nào đóng), chốt GO có điều kiện và NO-GO năm tuyên bố dot-3166 và rà soát ZZFAKE chỉ đọc dot-3158, chi tiết lộ trình kinh doanh giai đoạn tiếp theo là giai đoạn 9 sức khỏe dân số, y tế dự phòng và chăm sóc theo giá trị gắn Sổ sức khỏe điện tử ở mục 5, gắn gói P0/P1/P2 với liên thông Sổ sức khỏe điện tử qua cơ chế chính thức, quản lý bệnh mạn tính và sàng lọc, phân tầng nguy cơ dân số, chỉ số chất lượng và kết quả điều trị, hợp đồng dựa trên kết quả và quản trị dữ liệu thứ cấp; chỉ tài liệu và khóa kiểm thử dot3170 của cổng đầu tiên `web-base-hosp`, không sửa mã sản phẩm, không chuyển cổng khi người dùng chưa đồng ý |
+| Đồng bộ dot-3178 | Nền `V2.2` tại `bef37a360`, nhánh `dot-3178-business-planning`: đồng bộ lại số pilot 99+1+0 với residual dot-3173 (chưa residual nào đóng), chốt GO có điều kiện và NO-GO năm tuyên bố dot-3174 và rà soát ZZFAKE chỉ đọc dot-3176 (khe hở còn lại chưa đóng), chi tiết lộ trình kinh doanh giai đoạn tiếp theo là giai đoạn 10 chăm sóc tại nhà, bệnh viện ảo và liên tục chăm sóc ngoài cơ sở ở mục 5, gắn gói P0/P1/P2 với kế hoạch chăm sóc sau xuất viện, theo dõi chỉ số từ xa bằng thiết bị y tế kết nối, khám chữa bệnh từ xa và hội chẩn từ xa, phục hồi chức năng và chăm sóc giảm nhẹ tại nhà, điều phối chuyển tuyến và cấp cứu, an toàn chăm sóc ngoài cơ sở; chỉ tài liệu và khóa kiểm thử dot3178 (`tests/unit/dot3178-business-planning-phase10.test.ts`) của cổng đầu tiên `web-base-hosp`, không sửa mã sản phẩm, không chuyển cổng khi người dùng chưa đồng ý |
 | Ngày lập | 29/12/2026 |
-| Tài liệu nền trong kho mã | `docs/ux-redesign-senior-approve.md`, `docs/decisions-vn-group34.md`, `docs/demo-gonogo-final-dot3099.md`, `docs/demo-ready-2026-12-30.md`, `docs/pilot100-tracker.md`, `docs/demo-gonogo-dot3106.md`, `docs/pilot-residual-production-dot3111.md`, `docs/pilot-residual-production-dot3117.md`, `docs/demo-gonogo-screenshots-dot3118.md`, `docs/pilot-residual-production-dot3123.md`, `docs/demo-gonogo-screenshots-dot3124.md`, `docs/zzfake-verify-readonly-dot3125.md`, `docs/pilot-residual-production-dot3130.md`, `docs/demo-gonogo-screenshots-dot3131.md`, `docs/zzfake-verify-readonly-dot3133.md`, `docs/zzfake-verify-readonly-dot3138.md`, `docs/pilot-residual-production-dot3139.md`, `docs/demo-gonogo-screenshots-dot3140.md`, `docs/pilot-residual-production-dot3145.md`, `docs/demo-gonogo-screenshots-dot3146.md`, `docs/zzfake-verify-readonly-dot3152.md`, `docs/pilot-residual-production-dot3153.md`, `docs/demo-gonogo-screenshots-dot3154.md`, `docs/zzfake-verify-readonly-dot3158.md`, `docs/pilot-residual-production-dot3165.md`, `docs/demo-gonogo-screenshots-dot3166.md` |
+| Tài liệu nền trong kho mã | `docs/ux-redesign-senior-approve.md`, `docs/decisions-vn-group34.md`, `docs/demo-gonogo-final-dot3099.md`, `docs/demo-ready-2026-12-30.md`, `docs/pilot100-tracker.md`, `docs/demo-gonogo-dot3106.md`, `docs/pilot-residual-production-dot3111.md`, `docs/pilot-residual-production-dot3117.md`, `docs/demo-gonogo-screenshots-dot3118.md`, `docs/pilot-residual-production-dot3123.md`, `docs/demo-gonogo-screenshots-dot3124.md`, `docs/zzfake-verify-readonly-dot3125.md`, `docs/pilot-residual-production-dot3130.md`, `docs/demo-gonogo-screenshots-dot3131.md`, `docs/zzfake-verify-readonly-dot3133.md`, `docs/zzfake-verify-readonly-dot3138.md`, `docs/pilot-residual-production-dot3139.md`, `docs/demo-gonogo-screenshots-dot3140.md`, `docs/pilot-residual-production-dot3145.md`, `docs/demo-gonogo-screenshots-dot3146.md`, `docs/zzfake-verify-readonly-dot3152.md`, `docs/pilot-residual-production-dot3153.md`, `docs/demo-gonogo-screenshots-dot3154.md`, `docs/zzfake-verify-readonly-dot3158.md`, `docs/pilot-residual-production-dot3165.md`, `docs/demo-gonogo-screenshots-dot3166.md`, `docs/pilot-residual-production-dot3173.md`, `docs/demo-gonogo-screenshots-dot3174.md`, `docs/zzfake-verify-readonly-dot3176.md` |
 | Ngôn ngữ | Tiếng Việt có dấu đầy đủ |
 | Giới hạn trung thực | Không bịa số liệu thị trường: tài liệu này không nêu thị phần, doanh thu, số bệnh viện khách hàng hay giá bán của bất kỳ hãng nào, vì không có nguồn kiểm chứng được trong kho mã. Mọi nhận định về hãng tương tự chỉ ở mức mẫu tính năng công khai đã ghi trong `docs/ux-redesign-senior-approve.md` mục 3 |
 
@@ -147,6 +148,27 @@ sao chép giao diện hay tài liệu của hãng nào, không nêu thị phần
 khách hàng của hãng nào và không hứa quản lý bệnh mạn tính, phân tầng nguy
 cơ hay thanh toán theo giá trị khi cổng quản trị hiện tại chưa nghiệm thu các
 phần đó.
+
+Đồng bộ dot-3178 kiểm tra lại nguồn công khai ngày 29/12/2026 ở mức định tính
+cho chăm sóc ngoài cơ sở giai đoạn 10: Luật Khám bệnh, chữa bệnh 15/2023/QH15
+Điều 53 quy định khám bệnh, chữa bệnh từ xa, Nghị định 96/2023/NĐ-CP Điều 87
+quy định điều kiện tổ chức khám bệnh, chữa bệnh từ xa và Thông tư
+30/2023/TT-BYT quy định danh mục bệnh, bệnh lý được khám bệnh, chữa bệnh từ
+xa, nên phạm vi từ xa bị giới hạn bởi danh mục và điều kiện cơ sở, không phải
+mọi lượt khám đều chuyển lên trực tuyến được; Nghị định 98/2021/NĐ-CP về quản
+lý thiết bị y tế, được sửa đổi bởi Nghị định 07/2023/NĐ-CP, phân loại thiết
+bị y tế theo mức độ rủi ro và quản lý lưu hành, nên thiết bị đo tại nhà và
+phần mềm kèm theo phải rõ phân loại, số lưu hành và mục đích sử dụng trước
+khi nối vào hồ sơ. Ở mẫu hệ thống tương tự, VNPT HIS công bố ứng dụng người
+bệnh đặt lịch, nhắc lịch và thông báo kết quả, Viettel HIS công bố lịch hẹn
+khám và hàng đợi, FPT eHospital công bố đăng ký khám qua ứng dụng và trợ lý
+ảo, Epic và Oracle Health công bố kênh người bệnh, danh sách công việc theo
+vai trò và dữ liệu hợp nhất nhiều môi trường chăm sóc. Bài học cho giai đoạn
+10 là bán năng lực liên tục chăm sóc ngoài cơ sở trên nền kế hoạch chăm sóc
+đã ký, thiết bị đạt chuẩn lưu hành và đường leo thang cấp cứu rõ ràng, không
+sao chép giao diện hay tài liệu của hãng nào, không nêu thị phần, giá hay số
+khách hàng của hãng nào và không hứa bệnh viện ảo, theo dõi từ xa hay chăm
+sóc tại nhà khi cổng quản trị hiện tại chưa nghiệm thu các phần đó.
 
 ### 2.2. Hệ thống quốc tế và mã nguồn mở
 
@@ -983,6 +1005,109 @@ khai số pilot 99+1+0 thành kết quả sức khỏe dân số, không khai re
   NO-GO dot-3166. Thiếu một điều kiện này thì giai đoạn 9 chưa thoát, dù
   pilot trình diễn ghi 99+1+0 và ma trận rà soát ghi 461/461 mục.
 
+### Giai đoạn 10 — Chăm sóc tại nhà, bệnh viện ảo và liên tục chăm sóc ngoài cơ sở
+
+Giai đoạn 10 không thêm nhóm tính năng mới ngoài P0, P1 và P2; giai đoạn 10
+là lớp liên tục chăm sóc sau sức khỏe dân số ở giai đoạn 9, để sản phẩm không
+chỉ quản trị được quần thể trong cơ sở mà còn giữ được một đợt chăm sóc trọn
+vẹn khi người bệnh rời cơ sở: kế hoạch chăm sóc sau xuất viện có chủ sở hữu,
+theo dõi chỉ số tại nhà bằng thiết bị y tế kết nối đạt chuẩn lưu hành, khám
+chữa bệnh từ xa và hội chẩn từ xa trong danh mục được phép, phục hồi chức
+năng và chăm sóc giảm nhẹ tại nhà, điều phối chuyển tuyến và cấp cứu khi tình
+trạng xấu đi, và quản trị an toàn cho mọi chăm sóc diễn ra ngoài tường cơ sở.
+Thứ tự sáu bước dưới đây là thứ tự phụ thuộc liên tục chăm sóc: chưa có kế
+hoạch chăm sóc sau xuất viện và người chịu trách nhiệm thì chưa đưa người
+bệnh về nhà theo dõi, chưa rõ thiết bị, ngưỡng cảnh báo và đường leo thang
+thì chưa theo dõi từ xa, chưa thuộc danh mục bệnh được khám chữa bệnh từ xa
+và chưa đủ điều kiện cơ sở thì chưa mở bệnh viện ảo, chưa có đội tại nhà và
+quy chế an toàn thì chưa mở phục hồi chức năng, chăm sóc giảm nhẹ tại nhà.
+Đây là lộ trình phụ thuộc, không phải cam kết ngày tháng; không hứa ngày mở
+bệnh viện ảo, ngày nối thiết bị đo tại nhà, ngày chăm sóc tại nhà hay ngày
+thanh toán bảo hiểm y tế cho chăm sóc ngoài cơ sở khi chưa có cơ sở vận hành
+thật nghiệm thu, và không dùng giai đoạn 10 để hứa kèm tính năng P1 hoặc P2
+trong phạm vi hợp đồng P0, hay dùng chăm sóc tại nhà để lách điều kiện nghiệm
+thu của các giai đoạn trước.
+
+**Đồng bộ pilot cho giai đoạn 10:** sổ pilot hiện hành vẫn là 99+1+0 = 100
+(99 vòng PASS sạch, 1 vòng PASS* là vòng 11 vì bảng nhà cung cấp gốc
+`xt_mldz` vắng, 0 vòng FAIL, 0 vòng chưa chạy trực tiếp) theo
+`docs/pilot100-tracker.md`, residual `docs/pilot-residual-production-dot3173.md`,
+chốt `docs/demo-gonogo-screenshots-dot3174.md` và rà soát ZZFAKE chỉ đọc
+`docs/zzfake-verify-readonly-dot3176.md`. Residual dot-3173 kết luận chưa
+residual nào đóng và không có bằng chứng trực tiếp mới nào trong các bản hợp
+nhất tới nền `bef37a360` đóng thêm residual; kết luận hiện hành vẫn là GO có
+điều kiện để trình diễn trực tiếp sáu chặng theo dot-3174, đồng thời NO-GO
+năm tuyên bố: pilot đạt tuyệt đối, dùng thật ngay, trình diễn màn phụ thuộc
+dịch vụ thanh toán hoặc danh mục nhà cung cấp như dữ liệu thật, hứa thông báo
+đẩy thời gian thực đã chứng minh trực tiếp, và tuyên bố final12 đạt toàn bộ
+hay bản của cơ sở `e39095e47` đã được kiểm tra trực tiếp trọn vòng. Số pilot
+99+1+0 là bằng chứng trình diễn của cổng quản trị, không phải cổng vào giai
+đoạn 10, không thay biên bản UAT giai đoạn 1, không thay nghiệm thu P1 giai
+đoạn 2 hay P2 giai đoạn 3, không thay điều kiện thoát giai đoạn 4, giai đoạn
+5, giai đoạn 6, giai đoạn 7, giai đoạn 8 hay giai đoạn 9, không chứng minh dữ
+liệu nội trú thật khi dịch vụ thanh toán còn tắt theo lệnh tập trung một
+cổng, không chứng minh thông báo thời gian thực đã đạt trực tiếp trên bản
+hiện hành và không chứng minh chăm sóc tại nhà, bệnh viện ảo, theo dõi chỉ số
+từ xa hay điều phối cấp cứu đã vận hành. Bốn residual dot-3173 phải nói thẳng
+trong mọi hồ sơ chăm sóc ngoài cơ sở giai đoạn 10: vòng 11 còn PASS* vì thiếu
+định nghĩa dữ liệu nhà cung cấp gốc, đường nội trú còn degrade có kiểm soát,
+thông báo thời gian thực chưa chứng minh trực tiếp và hub còn thiếu xác thực
+phía backend, tên tổ chức mẫu còn ký tự Trung Quốc chờ tên bệnh viện thật.
+Rà soát ZZFAKE dot-3176 chỉ là lớp an toàn chỉ đọc cho bước dọn dữ liệu mẫu
+trước vận hành thật, còn khe hở hình thức chưa đóng, chưa phải lần dọn thật
+và chưa chứng minh số dòng ZZFAKE bằng 0 trên cơ sở dữ liệu vận hành. Chưa
+đóng residual nào bằng bằng chứng trực tiếp thì không mở khóa tuyên bố tương
+ứng trong hồ sơ kế hoạch chăm sóc sau xuất viện, hồ sơ theo dõi từ xa, hồ sơ
+bệnh viện ảo, hồ sơ phục hồi chức năng và chăm sóc giảm nhẹ tại nhà, hồ sơ
+điều phối chuyển tuyến và cấp cứu hay hồ sơ an toàn chăm sóc ngoài cơ sở ở
+bất kỳ bước giai đoạn 10 nào, dù pilot trình diễn ghi 99+1+0 và ma trận rà
+soát ghi 461/461 mục.
+
+**Cổng vào giai đoạn 10 (điều kiện bắt đầu, thiếu một mục là chưa mở chăm sóc
+tại nhà và bệnh viện ảo):** ít nhất một cơ sở vận hành thật đã thoát giai đoạn
+9 hoặc ghi rõ mục chưa đạt kèm lý do được hai bên ký; bốn residual dot-3173 và
+năm tuyên bố NO-GO dot-3174 được ghi nguyên văn vào hồ sơ chăm sóc ngoài cơ
+sở; bảng phạm vi P0, P1, P2 kèm trạng thái bằng chứng còn hiệu lực cho từng
+đợt chăm sóc tại nhà, từng loại thiết bị kết nối và từng bệnh thuộc danh mục
+khám chữa bệnh từ xa; quy chế kế hoạch chăm sóc sau xuất viện, quy chế theo
+dõi từ xa và ngưỡng cảnh báo, điều kiện tổ chức khám chữa bệnh từ xa, quy chế
+phục hồi chức năng và chăm sóc giảm nhẹ tại nhà, quy trình điều phối chuyển
+tuyến và cấp cứu, quy chế an toàn chăm sóc ngoài cơ sở có chủ sở hữu chuyên
+môn và điều kiện dừng đã ký. Nếu khách hàng là cơ sở công lập, hồ sơ giai
+đoạn 10 phải trung thực theo Luật Đấu thầu 22/2023/QH15: không khai chăm sóc
+tại nhà, bệnh viện ảo, theo dõi từ xa hay điều phối cấp cứu chưa nghiệm thu
+như đã vận hành, không khai số pilot 99+1+0 thành kết quả liên tục chăm sóc,
+không khai residual chưa đóng thành tính năng đã có.
+
+| Bước giai đoạn 10 | Gói tính năng và mẫu hệ thống tương tự | Tiêu chí hoàn thành đo được (DOD) | Rủi ro pháp lý Việt Nam và biện pháp | Đầu vào bệnh viện phải cấp và điều kiện dừng |
+| --- | --- | --- | --- | --- |
+| 10.1 Kế hoạch chăm sóc sau xuất viện và liên tục chăm sóc có chủ sở hữu | P1-1 đăng ký, hàng đợi và nhắc hẹn, P1-2 kênh người bệnh, P2-3 liên thông hồ sơ sức khỏe điện tử làm lõi liên tục, P0-5 ký số và P0-8 phân quyền, nhật ký cho từng kế hoạch chăm sóc; mẫu VNPT HIS ứng dụng người bệnh đặt lịch, nhắc lịch và thông báo kết quả, Viettel HIS lịch hẹn khám và hàng đợi, FPT eHospital đăng ký khám qua ứng dụng, Epic danh sách công việc theo vai trò cho việc cần xử lý sau xuất viện | Mỗi đợt chăm sóc sau xuất viện có kế hoạch ghi rõ chẩn đoán, thuốc, lịch tái khám, dấu hiệu cảnh báo, người chịu trách nhiệm và kênh liên lạc, được bác sĩ ký và người bệnh hoặc người chăm sóc xác nhận đã hiểu; việc cần xử lý sau xuất viện truy vết được tới hồ sơ nguồn, quá hạn chưa xử lý phải leo thang cho người phụ trách thay vì treo không chủ; thuốc dùng tại nhà đối chiếu khớp đơn đã ký, thay đổi thuốc tại nhà chỉ ghi khi có chỉ định của người hành nghề; số dòng ZZFAKE trong danh sách đợt chăm sóc bằng 0 và tỷ lệ tái khám đúng hẹn, mất theo dõi đo theo kỳ trên dữ liệu thật, chưa đo được thì ghi chưa đo | Luật Khám bệnh, chữa bệnh 15/2023/QH15: kế hoạch chăm sóc sau xuất viện thuộc trách nhiệm chuyên môn của cơ sở và người hành nghề, hướng dẫn tại nhà không thay chỉ định điều trị và dấu hiệu cảnh báo phải có đường quay lại cơ sở; Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP: chia sẻ kế hoạch chăm sóc cho người chăm sóc phải đúng mục đích, có căn cứ đồng ý hoặc căn cứ pháp lý khác và ghi nhật ký; Thông tư 13/2025/TT-BYT: kế hoạch chăm sóc ghi vào hồ sơ bệnh án điện tử phải ký xác nhận và truy xuất được theo hạn lưu trữ | Bệnh viện cấp mẫu kế hoạch chăm sóc, danh mục dấu hiệu cảnh báo theo chuyên khoa, đội chịu trách nhiệm sau xuất viện và kênh liên lạc được phép; dừng đưa người bệnh vào chăm sóc tại nhà khi chưa có người chịu trách nhiệm, kế hoạch chưa được bác sĩ ký, người bệnh chưa hiểu dấu hiệu cảnh báo, hoặc danh sách đợt chăm sóc còn dòng ZZFAKE |
+| 10.2 Theo dõi chỉ số từ xa bằng thiết bị y tế kết nối đạt chuẩn lưu hành | P1-3 tích hợp cận lâm sàng, P2-2 cảnh báo hỗ trợ quyết định và P2-4 phân tích dữ liệu nâng cao làm lõi theo dõi, P1-7 giao diện lập trình ứng dụng mở cho thiết bị, P0-7 sao lưu, giám sát và P0-8 phân quyền, nhật ký cho từng luồng số đo; mẫu Epic và Oracle Health dữ liệu hợp nhất nhiều môi trường chăm sóc, FPT eHospital cổng dữ liệu mở và hỗ trợ quyết định lâm sàng, Viettel HIS lộ trình trí tuệ nhân tạo và dữ liệu lớn, VNPT HIS chia sẻ dữ liệu giữa các bệnh viện trong cùng hệ thống | Chỉ nối thiết bị đo tại nhà đã rõ phân loại rủi ro, số lưu hành và mục đích sử dụng, thử trên dữ liệu giả đánh dấu ZZFAKE hoặc dữ liệu ẩn danh trước khi chạm số đo thật; mỗi số đo truy vết được tới người bệnh, thiết bị, thời điểm đo và người đã xem, số đo lỗi, trùng hoặc ngoài ngưỡng sinh lý bị đánh dấu chứ không tự ghi thành kết quả lâm sàng; ngưỡng cảnh báo do hội đồng chuyên môn phê duyệt theo từng bệnh, cảnh báo vượt ngưỡng có người trực nhận và ghi nhận xử lý, cảnh báo sai và cảnh báo bỏ sót đo trên dữ liệu thật, chưa đo được thì ghi chưa đo; mất kết nối thiết bị phải hiển thị trạng thái mất dữ liệu, không nội suy thành chỉ số bình thường và số dòng ZZFAKE trong dữ liệu số đo bằng 0 | Nghị định 98/2021/NĐ-CP về quản lý thiết bị y tế, được sửa đổi bởi Nghị định 07/2023/NĐ-CP: thiết bị đo tại nhà và phần mềm kèm theo phải đúng phân loại mức độ rủi ro, công bố tiêu chuẩn áp dụng hoặc đăng ký lưu hành theo loại thiết bị, dùng đúng mục đích sử dụng đã lưu hành; Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP: số đo sức khỏe tại nhà là dữ liệu cá nhân nhạy cảm, thu thập tối thiểu cần thiết, đúng mục đích và kiểm soát truy cập; Luật Khám bệnh, chữa bệnh 15/2023/QH15: số đo từ xa không thay thăm khám trực tiếp khi dấu hiệu cảnh báo xuất hiện và không tự điều chỉnh thuốc khi chưa có chỉ định của bác sĩ | Bệnh viện cấp danh mục thiết bị được phép nối kèm hồ sơ lưu hành, ngưỡng cảnh báo từng bệnh, đội trực nhận cảnh báo và quy trình xử lý mất kết nối; dừng theo dõi từ xa khi thiết bị chưa rõ lưu hành, ngưỡng cảnh báo chưa phê duyệt, cảnh báo vượt ngưỡng không có người trực nhận, hoặc số đo mất kết nối bị hiển thị như chỉ số bình thường |
+| 10.3 Khám chữa bệnh từ xa và hội chẩn từ xa trong danh mục được phép | P2-1 khám từ xa làm lõi bệnh viện ảo, P1-1 đăng ký, hàng đợi và nhắc hẹn, P1-3 tích hợp cận lâm sàng cho hội chẩn, P0-5 ký số cho kết luận và đơn thuốc điện tử, P0-8 phân quyền, nhật ký cho từng lượt khám từ xa; mẫu FPT eHospital đăng ký khám qua ứng dụng và trợ lý ảo, Viettel HIS lịch hẹn khám, VNPT HIS ứng dụng người bệnh đặt lịch và thông báo kết quả, Epic giao diện chuẩn FHIR theo phê duyệt của từng cơ sở | Chỉ mở lượt khám chữa bệnh từ xa cho bệnh thuộc danh mục được phép và cơ sở đáp ứng điều kiện tổ chức, định danh người bệnh và người hành nghề được xác thực trước lượt khám; kết luận, chỉ định và đơn thuốc điện tử của lượt khám từ xa ký số, ghi vào hồ sơ bệnh án điện tử và truy xuất được như lượt khám trực tiếp; lượt khám từ xa phát hiện dấu hiệu cần thăm khám trực tiếp phải chuyển khám trực tiếp hoặc cấp cứu, không cố giữ trên trực tuyến; thuốc kiểm soát đặc biệt không kê qua khám từ xa khi quy định còn hiệu lực yêu cầu thăm khám trực tiếp; chất lượng kết nối, tỷ lệ lượt khám phải chuyển trực tiếp và sự cố kỹ thuật đo theo kỳ trên dữ liệu thật, chưa đo được thì ghi chưa đo | Luật Khám bệnh, chữa bệnh 15/2023/QH15 Điều 53 về khám bệnh, chữa bệnh từ xa, Nghị định 96/2023/NĐ-CP Điều 87 về điều kiện tổ chức khám bệnh, chữa bệnh từ xa và Thông tư 30/2023/TT-BYT về danh mục bệnh, bệnh lý được khám bệnh, chữa bệnh từ xa: chỉ khám từ xa trong danh mục, đúng phạm vi chuyên môn và điều kiện cơ sở, rà soát văn bản còn hiệu lực khi triển khai; Luật Dược và quy định kê đơn còn hiệu lực: đơn thuốc điện tử, thuốc kiểm soát đặc biệt tuân thủ điều kiện kê đơn tại thời điểm khám; Luật Bảo hiểm y tế sửa đổi 51/2024/QH15 và Nghị định 188/2025/NĐ-CP: thanh toán bảo hiểm y tế cho lượt khám từ xa chỉ khi cơ chế thanh toán còn hiệu lực cho phép, không tự khai lượt khám từ xa thành lượt khám được quỹ chi trả | Bệnh viện cấp giấy phép và phạm vi chuyên môn của cơ sở tổ chức khám từ xa, danh mục bệnh mở khám từ xa, đội người hành nghề và quy trình chuyển khám trực tiếp; dừng mở bệnh viện ảo khi bệnh ngoài danh mục được phép, cơ sở chưa đủ điều kiện tổ chức, định danh chưa xác thực, hoặc lượt khám có dấu hiệu cấp cứu vẫn giữ trên trực tuyến |
+| 10.4 Phục hồi chức năng, chăm sóc giảm nhẹ và chăm sóc cuối đời tại nhà | P1-2 kênh người bệnh, P2-1 khám từ xa và P1-6 báo cáo, bảng điều hành làm lõi chương trình tại nhà, P0-10 đào tạo và nghiệm thu với nhân viên thật cho từng chương trình; mẫu Epic danh sách công việc theo vai trò, Oracle Health dữ liệu hợp nhất nhiều môi trường chăm sóc, FPT eHospital đăng ký khám qua ứng dụng và hàng đợi thông minh, VNPT HIS ứng dụng người bệnh nhắc lịch và thông báo kết quả | Mỗi chương trình phục hồi chức năng, chăm sóc giảm nhẹ hay chăm sóc cuối đời tại nhà có mục tiêu chăm sóc được người bệnh và gia đình thống nhất, lịch thăm tại nhà, người chịu trách nhiệm từng buổi và tiêu chí dừng hoặc chuyển cơ sở; buổi thăm tại nhà ghi nhận được nội dung đã làm, tình trạng người bệnh và việc cần xử lý tiếp, truy vết tới kế hoạch chăm sóc ở bước 10.1; đau và triệu chứng khó chịu được đánh giá bằng thang đo đã phê duyệt, vượt ngưỡng phải có đường liên lạc và xử lý, không để người bệnh chịu đựng không chủ; nguyện vọng chăm sóc cuối đời ghi rõ người quyết định thay thế khi người bệnh không còn khả năng quyết định và được rà soát lại khi tình trạng thay đổi; số dòng ZZFAKE trong danh sách chương trình tại nhà bằng 0 | Luật Khám bệnh, chữa bệnh 15/2023/QH15: phục hồi chức năng, chăm sóc giảm nhẹ tại nhà phải đúng phạm vi chuyên môn của cơ sở và người hành nghề, tôn trọng quyền của người bệnh và người đại diện hợp pháp; quy định về thuốc giảm đau, thuốc kiểm soát đặc biệt còn hiệu lực tại thời điểm triển khai: cấp phát, sử dụng tại nhà phải đúng chỉ định, sổ theo dõi và điều kiện bảo quản; Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP: thông tin chăm sóc cuối đời và nguyện vọng của người bệnh là dữ liệu nhạy cảm, chỉ chia sẻ cho người được người bệnh hoặc người đại diện cho phép | Bệnh viện cấp danh mục chương trình tại nhà, đội thăm tại nhà, thang đo triệu chứng, quy trình xử lý đau vượt ngưỡng và mẫu ghi nguyện vọng chăm sóc; dừng mở chương trình tại nhà khi chưa có đội chịu trách nhiệm, mục tiêu chăm sóc chưa thống nhất với gia đình, thuốc kiểm soát đặc biệt tại nhà chưa rõ điều kiện bảo quản, hoặc nguyện vọng của người bệnh chưa được ghi nhận |
+| 10.5 Điều phối chuyển tuyến, cấp cứu và vận chuyển liên tục hồ sơ | P1-1 đăng ký, hàng đợi, P1-3 tích hợp cận lâm sàng và P2-3 liên thông hồ sơ sức khỏe điện tử làm lõi điều phối, P0-5 ký số cho phiếu chuyển cơ sở, P0-8 phân quyền, nhật ký cho từng lần chuyển; mẫu VNPT HIS chia sẻ bệnh án điện tử theo chuẩn HL7, FPT eHospital trao đổi thông tin y tế, Viettel HIS hồ sơ bệnh án điện tử, Epic giao diện chuẩn FHIR theo phê duyệt của từng cơ sở | Mỗi lần chuyển tuyến hoặc cấp cứu có phiếu chuyển cơ sở ký số kèm tóm tắt hồ sơ, lý do chuyển, tình trạng khi chuyển và cơ sở tiếp nhận đã xác nhận, đối chiếu được với hồ sơ nguồn; thời điểm phát hiện dấu hiệu cảnh báo, quyết định chuyển, xe vận chuyển đến và bàn giao tại cơ sở tiếp nhận đều ghi nhật ký, chậm trễ tra cứu được tới từng khâu; hồ sơ chuyển đi không tạo trùng khi gửi lại, cơ sở tiếp nhận truy xuất được hồ sơ đã ký và phản hồi kết quả tiếp nhận; diễn tập chuyển cấp cứu từ nhà người bệnh đạt quy trình đã ký trước khi vận hành thật và số dòng ZZFAKE trong danh sách chuyển tuyến bằng 0 | Luật Khám bệnh, chữa bệnh 15/2023/QH15 và Thông tư 13/2025/TT-BYT: phiếu chuyển cơ sở, tóm tắt hồ sơ bệnh án điện tử phải đúng biểu mẫu, ký xác nhận và không làm sai lệch hồ sơ gốc; quy định cấp cứu và vận chuyển người bệnh còn hiệu lực tại thời điểm triển khai: điều phối cấp cứu đúng phạm vi, phương tiện và nhân sự theo quy định; Luật Bảo hiểm y tế sửa đổi 51/2024/QH15: chuyển tuyến đúng tuyến, đúng thủ tục để quyền lợi bảo hiểm y tế của người bệnh không bị mất vì lỗi điều phối của hệ thống | Bệnh viện và cơ sở tiếp nhận cấp quy trình chuyển tuyến, đầu mối xác nhận tiếp nhận, phương tiện vận chuyển và quy trình diễn tập cấp cứu; dừng điều phối chuyển tuyến qua hệ thống khi cơ sở tiếp nhận chưa xác nhận, phiếu chuyển chưa ký số, tóm tắt hồ sơ lệch nguồn, hoặc diễn tập cấp cứu chưa đạt quy trình đã ký |
+| 10.6 An toàn chăm sóc ngoài cơ sở, sự cố và kiểm toán chất lượng tại nhà | Toàn bộ P0 là lõi không cắt bỏ, P1-6 báo cáo, bảng điều hành, P2-2 cảnh báo hỗ trợ quyết định và P2-4 phân tích dữ liệu nâng cao làm lõi giám sát an toàn, P0-7 sao lưu, giám sát và P0-8 phân quyền, nhật ký cho từng sự cố; mẫu Epic phân tích dữ liệu quanh hồ sơ bệnh án điện tử, Oracle Health dữ liệu hợp nhất nhiều môi trường chăm sóc, FPT eHospital báo cáo cho nhà quản lý, VNPT HIS báo cáo thống kê theo mô hình cơ sở | Mọi sự cố chăm sóc ngoài cơ sở như cảnh báo bỏ sót, thiết bị mất kết nối kéo dài, buổi thăm tại nhà bị lỡ, chuyển cấp cứu chậm đều ghi nhận, phân loại mức độ và có người chịu trách nhiệm xử lý, khắc phục; chỉ số an toàn và chất lượng tại nhà có định nghĩa tử số, mẫu số, kỳ đo và nguồn dữ liệu như bước 9.4, chưa đủ dữ liệu thật thì ghi chưa đo, không nội suy thành đạt; kiểm toán định kỳ đối chiếu nhật ký cảnh báo, buổi thăm và chuyển tuyến với hồ sơ nguồn, phát hiện chọn lọc người bệnh nhẹ để đẹp chỉ số phải bị xử lý; quyền truy cập dữ liệu tại nhà của nhân viên và người chăm sóc rà soát theo kỳ, thu hồi ngay khi hết vai trò và số dòng ZZFAKE trong dữ liệu kiểm toán bằng 0 | Luật Khám bệnh, chữa bệnh 15/2023/QH15: sự cố y khoa và an toàn người bệnh ngoài cơ sở vẫn thuộc trách nhiệm quản lý chất lượng của cơ sở tổ chức chăm sóc, không đẩy trách nhiệm cho người bệnh hay gia đình vì chăm sóc diễn ra tại nhà; Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP: truy cập dữ liệu chăm sóc tại nhà phải đúng vai trò, ghi nhật ký và thu hồi khi hết mục đích; Luật Đấu thầu 22/2023/QH15: không khai chỉ số an toàn, chất lượng tại nhà chưa đo thành năng lực đã chứng minh trong hồ sơ chào hàng | Bệnh viện cấp quy chế báo cáo sự cố ngoài cơ sở, bộ chỉ số an toàn tại nhà, lịch kiểm toán và đầu mối quản lý chất lượng; dừng mở rộng chăm sóc ngoài cơ sở khi sự cố mức chặn chưa xử lý, chỉ số an toàn chưa đo bị ghi là đạt, kiểm toán phát hiện chọn lọc người bệnh, hoặc quyền truy cập dữ liệu tại nhà chưa thu hồi của người đã hết vai trò |
+
+- Giai đoạn 10 không tạo quyền tuyên bố mới: kế hoạch chăm sóc sau xuất viện
+  không thành cam kết người bệnh không tái nhập viện, theo dõi chỉ số từ xa
+  không thành giám sát cấp cứu hai mươi bốn giờ khi chưa có đội trực nhận
+  cảnh báo, khám chữa bệnh từ xa không thành khám mọi bệnh trên trực tuyến
+  ngoài danh mục được phép, chăm sóc giảm nhẹ tại nhà không thành thay thế
+  điều trị tại cơ sở khi tình trạng vượt khả năng tại nhà, điều phối chuyển
+  tuyến không thành cam kết thời gian cấp cứu khi chưa đo trên vận hành thật,
+  kiểm toán chất lượng tại nhà không thành chứng nhận chất lượng.
+- Điều kiện thoát giai đoạn: kế hoạch chăm sóc sau xuất viện có chủ sở hữu,
+  theo dõi chỉ số từ xa bằng thiết bị y tế kết nối đạt chuẩn lưu hành, khám
+  chữa bệnh từ xa và hội chẩn từ xa trong danh mục được phép, phục hồi chức
+  năng, chăm sóc giảm nhẹ và chăm sóc cuối đời tại nhà, điều phối chuyển
+  tuyến, cấp cứu và vận chuyển liên tục hồ sơ, an toàn chăm sóc ngoài cơ sở
+  và kiểm toán chất lượng tại nhà đều đã dùng thật tại ít nhất một cơ sở vận
+  hành thật hoặc ghi rõ mục chưa đạt kèm lý do được hai bên ký; residual
+  dot-3173 liên quan tới tuyên bố chăm sóc ngoài cơ sở đã đóng bằng bằng
+  chứng trực tiếp hoặc tuyên bố tương ứng vẫn bị khóa theo NO-GO dot-3174.
+  Thiếu một điều kiện này thì giai đoạn 10 chưa thoát, dù pilot trình diễn
+  ghi 99+1+0 và ma trận rà soát ghi 461/461 mục.
+
 ## 6. Tiêu chí hoàn thành đo được (DOD)
 
 Các ngưỡng dưới đây là mục tiêu nội bộ để nghiệm thu, không phải số liệu thị
@@ -1051,6 +1176,11 @@ ghi đạt.
 | Phân tầng và chỉ số giai đoạn 9 | Kiểm tra phê duyệt chuyên môn tiêu chí phân tầng, sai lệch theo nhóm trên dữ liệu thật, định nghĩa tử số, mẫu số, kỳ đo của chỉ số chất lượng, kết quả, trải nghiệm và đối chiếu báo cáo nguồn kỳ mẫu | Chưa đo được sai lệch hay chỉ số thì ghi chưa đo; số dòng ZZFAKE trong dữ liệu huấn luyện, dữ liệu đo bằng 0; điểm nguy cơ chưa được bác sĩ xác nhận không ghi là chẩn đoán; nhóm báo cáo quá nhỏ lộ danh tính phải gộp hoặc ẩn |
 | Hợp đồng kết quả và dữ liệu thứ cấp giai đoạn 9 | Đối chiếu cơ chế thanh toán chính thức, đường cơ sở, điều chỉnh rủi ro, thỏa thuận chia sẻ dữ liệu thứ cấp, phê duyệt đạo đức nghiên cứu, phân loại dữ liệu và nhật ký cấp, thu hồi dữ liệu | Chưa có cơ chế thanh toán cho phép thì chưa ký hợp đồng dựa trên kết quả; không hứa tiết kiệm hay mức thanh toán khi chưa đo; dữ liệu thứ cấp hết hạn phải thu hồi hoặc hủy theo thỏa thuận; số dòng ZZFAKE trong dữ liệu chia sẻ, dữ liệu nghiên cứu bằng 0 |
 | Cổng ra giai đoạn 9 | Đối chiếu liên thông Sổ sức khỏe điện tử, quản lý bệnh mạn tính và dự phòng, phân tầng nguy cơ, chỉ số chất lượng và kết quả, hợp đồng dựa trên kết quả, quản trị dữ liệu thứ cấp và residual dot-3165 liên quan | Đủ điều kiện thoát giai đoạn 9 ở mục 5; pilot 99+1+0 và ma trận 461/461 mục không thay được điều kiện nào |
+| Cổng vào giai đoạn 10 | Kiểm tra điều kiện thoát giai đoạn 9, bốn residual dot-3173 và năm tuyên bố NO-GO dot-3174 trong hồ sơ chăm sóc ngoài cơ sở, bảng phạm vi P0, P1, P2 từng đợt chăm sóc tại nhà, thiết bị kết nối và bệnh khám từ xa, quy chế kế hoạch chăm sóc sau xuất viện, theo dõi từ xa, khám chữa bệnh từ xa, phục hồi chức năng và chăm sóc giảm nhẹ tại nhà, điều phối chuyển tuyến và an toàn ngoài cơ sở | Đủ 100% mục cổng vào có văn bản hoặc bằng chứng; thiếu một mục thì chưa mở chăm sóc tại nhà và bệnh viện ảo |
+| Kế hoạch chăm sóc và theo dõi từ xa giai đoạn 10 | Đối chiếu kế hoạch chăm sóc sau xuất viện đã ký, việc cần xử lý quá hạn và leo thang, hồ sơ lưu hành thiết bị đo tại nhà, ngưỡng cảnh báo đã phê duyệt, nhật ký cảnh báo và xử lý, trạng thái mất kết nối | Kế hoạch chưa được bác sĩ ký thì chưa đưa người bệnh vào chăm sóc tại nhà; thiết bị chưa rõ lưu hành thì chưa nối số đo thật; mất kết nối hiển thị mất dữ liệu, không nội suy thành bình thường; số dòng ZZFAKE trong danh sách đợt chăm sóc và dữ liệu số đo bằng 0 |
+| Bệnh viện ảo và chăm sóc tại nhà giai đoạn 10 | Đối chiếu danh mục bệnh được khám chữa bệnh từ xa, điều kiện cơ sở tổ chức, xác thực định danh, kết luận và đơn thuốc điện tử đã ký, lượt khám chuyển trực tiếp, mục tiêu chăm sóc và buổi thăm tại nhà | Bệnh ngoài danh mục được phép thì chưa mở lượt khám từ xa; thuốc kiểm soát đặc biệt tuân thủ điều kiện kê đơn còn hiệu lực; buổi thăm tại nhà truy vết được tới kế hoạch chăm sóc; số dòng ZZFAKE trong danh sách chương trình tại nhà bằng 0 |
+| Chuyển tuyến, cấp cứu và an toàn giai đoạn 10 | Đối chiếu phiếu chuyển cơ sở đã ký, xác nhận của cơ sở tiếp nhận, nhật ký thời điểm cảnh báo, quyết định chuyển, vận chuyển và bàn giao, diễn tập cấp cứu, sự cố ngoài cơ sở và kiểm toán chất lượng tại nhà | Cơ sở tiếp nhận chưa xác nhận thì chưa điều phối chuyển qua hệ thống; chưa đo được chỉ số an toàn tại nhà thì ghi chưa đo; sự cố mức chặn chưa xử lý thì chưa mở rộng chăm sóc ngoài cơ sở; số dòng ZZFAKE trong danh sách chuyển tuyến và dữ liệu kiểm toán bằng 0 |
+| Cổng ra giai đoạn 10 | Đối chiếu kế hoạch chăm sóc sau xuất viện, theo dõi chỉ số từ xa, khám chữa bệnh từ xa và hội chẩn từ xa, phục hồi chức năng và chăm sóc giảm nhẹ tại nhà, điều phối chuyển tuyến và cấp cứu, an toàn chăm sóc ngoài cơ sở và residual dot-3173 liên quan | Đủ điều kiện thoát giai đoạn 10 ở mục 5; pilot 99+1+0 và ma trận 461/461 mục không thay được điều kiện nào |
 
 ## 7. Rủi ro pháp lý tại Việt Nam
 
@@ -1106,6 +1236,9 @@ soát văn bản còn hiệu lực khi ký hợp đồng thật.
 | Phân loại và quản trị dữ liệu dân số | Luật Dữ liệu 60/2024/QH15, Nghị định 165/2025/NĐ-CP và Quyết định 20/2025/QĐ-TTg về danh mục dữ liệu quan trọng, dữ liệu cốt lõi | Dữ liệu sức khỏe quy mô lớn bị xử lý, chia sẻ hoặc chuyển xuyên biên giới mà chưa phân loại, chưa đánh giá tác động, lộ dữ liệu nhạy cảm của quần thể | Phân loại dữ liệu cốt lõi, dữ liệu quan trọng và dữ liệu khác theo danh mục, ngưỡng còn hiệu lực, quản trị dữ liệu thứ cấp và nghiên cứu thuộc bước 9.6 |
 | Y tế dự phòng, sàng lọc và tiêm chủng | Luật Phòng, chống bệnh truyền nhiễm 03/2007/QH12, Nghị định 104/2016/NĐ-CP về tiêm chủng và Luật Khám bệnh, chữa bệnh 15/2023/QH15 về khám sức khỏe, phạm vi chuyên môn | Sàng lọc, tiêm chủng sai đối tượng hoặc sai lịch, kết quả bất thường không được chuyển khám, nhắc hẹn làm phiền hoặc lộ tình trạng sức khỏe | Chương trình dự phòng có chủ sở hữu chuyên môn, tiêu chí quần thể, đường chuyển khám và đồng ý nhắc hẹn thuộc bước 9.2 |
 | Nghiên cứu và dữ liệu thứ cấp | Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15, Nghị định 356/2025/NĐ-CP, Luật Dữ liệu 60/2024/QH15 và quy định đạo đức nghiên cứu y sinh còn hiệu lực tại thời điểm triển khai | Dùng dữ liệu người bệnh cho nghiên cứu ngoài mục đích, tái định danh dữ liệu ẩn danh, kết quả nghiên cứu ghi ngược vào hồ sơ khi chưa được bác sĩ xác nhận | Thỏa thuận chia sẻ ghi rõ mục đích, thời hạn, ẩn danh, cấm tái định danh, phê duyệt đạo đức và thu hồi dữ liệu thuộc bước 9.6 |
+| Khám chữa bệnh từ xa và bệnh viện ảo | Luật Khám bệnh, chữa bệnh 15/2023/QH15 Điều 53, Nghị định 96/2023/NĐ-CP Điều 87 và Thông tư 30/2023/TT-BYT về danh mục bệnh, bệnh lý được khám bệnh, chữa bệnh từ xa | Khám từ xa ngoài danh mục được phép, cơ sở chưa đủ điều kiện tổ chức, kê thuốc kiểm soát đặc biệt qua trực tuyến trái điều kiện kê đơn, khai lượt khám từ xa được bảo hiểm y tế chi trả khi cơ chế thanh toán chưa cho phép | Chỉ khám từ xa trong danh mục và đúng phạm vi chuyên môn, xác thực định danh, ký số kết luận và đơn thuốc điện tử, chuyển khám trực tiếp khi có dấu hiệu cảnh báo thuộc bước 10.3, rà soát văn bản còn hiệu lực khi ký hợp đồng |
+| Thiết bị y tế kết nối và phần mềm theo dõi tại nhà | Nghị định 98/2021/NĐ-CP về quản lý thiết bị y tế, được sửa đổi bởi Nghị định 07/2023/NĐ-CP, về phân loại mức độ rủi ro, công bố tiêu chuẩn áp dụng và đăng ký lưu hành | Nối thiết bị đo tại nhà chưa rõ phân loại, số lưu hành vào hồ sơ, dùng thiết bị ngoài mục đích sử dụng đã lưu hành, số đo lỗi bị ghi thành kết quả lâm sàng | Chỉ nối thiết bị đã rõ phân loại, lưu hành và mục đích sử dụng, đánh dấu số đo lỗi, trùng và mất kết nối, ngưỡng cảnh báo được hội đồng chuyên môn phê duyệt thuộc bước 10.2 |
+| Chăm sóc tại nhà, chuyển tuyến và cấp cứu ngoài cơ sở | Luật Khám bệnh, chữa bệnh 15/2023/QH15 về phạm vi chuyên môn, quyền của người bệnh, quản lý chất lượng và Thông tư 13/2025/TT-BYT về hồ sơ bệnh án điện tử, phiếu chuyển cơ sở | Chăm sóc tại nhà vượt phạm vi chuyên môn, thuốc kiểm soát đặc biệt tại nhà sai điều kiện bảo quản, chuyển tuyến chậm hoặc mất quyền lợi bảo hiểm y tế vì lỗi điều phối, đẩy trách nhiệm sự cố cho gia đình | Kế hoạch chăm sóc có chủ sở hữu, phiếu chuyển cơ sở ký số và cơ sở tiếp nhận xác nhận, sự cố ngoài cơ sở thuộc quản lý chất lượng của cơ sở tổ chức chăm sóc thuộc các bước 10.1, 10.4, 10.5 và 10.6 |
 
 ## 8. Mô hình kinh doanh gợi ý và điều kiện tiên quyết
 
@@ -1174,6 +1307,16 @@ mô thị trường và không dự báo doanh thu.
     VNeID chưa nghiệm thu, hứa tiết kiệm hay mức thanh toán chưa đo, dùng
     điểm nguy cơ thay chẩn đoán, hay bán dữ liệu người bệnh cho nghiên cứu,
     đối tác ngoài mục đích đã thỏa thuận.
+
+12. **Chăm sóc tại nhà và bệnh viện ảo giai đoạn 10:** sau sức khỏe dân số,
+    doanh thu bền vững đến từ chương trình chăm sóc sau xuất viện, theo dõi
+    chỉ số từ xa bằng thiết bị đạt chuẩn lưu hành, khám chữa bệnh từ xa trong
+    danh mục được phép, phục hồi chức năng và chăm sóc giảm nhẹ tại nhà, điều
+    phối chuyển tuyến và kiểm toán an toàn ngoài cơ sở ở các bước 10.1 đến
+    10.6; không bán chăm sóc ngoài cơ sở bằng cách hứa giám sát cấp cứu khi
+    chưa có đội trực nhận cảnh báo, khám mọi bệnh trên trực tuyến ngoài danh
+    mục, nối thiết bị chưa rõ lưu hành, hay khai thanh toán bảo hiểm y tế cho
+    chăm sóc tại nhà khi cơ chế thanh toán chưa cho phép.
 
 ## 9. Phê duyệt của senior và việc tiếp theo
 
@@ -1279,6 +1422,20 @@ làm cơ sở xếp ưu tiên kinh doanh cho cổng quản trị bệnh viện:
   bệnh mạn tính, ngày phân tầng nguy cơ hay ngày thanh toán theo giá trị và
   không mở khóa tuyên bố nào khi residual tương ứng chưa đóng, không chuyển
   cổng khi người dùng chưa đồng ý.
+- Phê duyệt đồng bộ dot-3178: số pilot vẫn là 99+1+0 với vòng 11
+  PASS* còn tồn đọng bảng `xt_mldz`, đường nội trú còn degrade, thông báo
+  thời gian thực chưa chứng minh trực tiếp và hub còn thiếu xác thực, tên tổ
+  chức mẫu còn ký tự Trung Quốc theo residual dot-3173 (chưa residual nào
+  đóng); kết luận hiện hành là GO có điều kiện để trình diễn trực tiếp sáu
+  chặng đồng thời NO-GO năm tuyên bố theo dot-3174, rà soát ZZFAKE dot-3176
+  chỉ đọc còn khe hở chưa đóng chưa phải lần dọn thật; chi tiết sáu bước giai
+  đoạn 10 (10.1 đến 10.6) cùng cổng vào và cổng ra ở mục 5 là lớp chăm sóc
+  tại nhà, bệnh viện ảo và liên tục chăm sóc ngoài cơ sở bao quanh P0, P1,
+  P2 so với mẫu VNPT HIS, Viettel HIS, FPT eHospital, Epic và Oracle Health,
+  không phải cam kết ngày mở bệnh viện ảo, ngày nối thiết bị đo tại nhà,
+  ngày chăm sóc tại nhà hay ngày thanh toán bảo hiểm y tế cho chăm sóc ngoài
+  cơ sở và không mở khóa tuyên bố nào khi residual tương ứng chưa đóng,
+  không chuyển cổng khi người dùng chưa đồng ý.
 - Phê duyệt tiêu chí đo được ở mục 6 làm mẫu nghiệm thu; ngưỡng nào chưa đo
   trên dữ liệu thật thì ghi chưa đo.
 - Phê duyệt danh mục rủi ro pháp lý ở mục 7 và yêu cầu rà soát lại văn bản
