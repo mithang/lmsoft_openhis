@@ -57,8 +57,8 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
   }, [dutyCode]);
 
   return (
-    <section aria-label="Bác sĩ ngoại trú theo chức vụ" className="mt-6" data-testid="duty-doctors">
-      <h2 className="text-lg font-semibold text-slate-900">
+    <section aria-label="Bác sĩ ngoại trú theo chức vụ" className="mt-6 min-w-0 rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 shadow-sm sm:p-5" data-testid="duty-doctors">
+      <h2 className="break-words text-lg font-bold text-[var(--his-ocean-deep)]">
         Bác sĩ ngoại trú — chức vụ “{dutyName}” ({dutyCode})
       </h2>
       {loadError ? (
@@ -71,16 +71,16 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
         </div>
       ) : rows.length === 0 ? (
         <div data-testid="duty-doctors-empty">
-          <p className="mt-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+          <p className="mt-3 rounded-xl border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-4 py-3 text-sm leading-relaxed text-[var(--his-ocean-text)]">
             Chưa có bác sĩ ngoại trú nào cho chức vụ này — hệ thống gốc hiện trả rỗng (lỗi của nhà cung cấp gốc:
             không truyền mã chức vụ khi truy vấn). Không phải do chưa chọn chức vụ.
           </p>
-          <p className="mt-2 text-sm text-slate-600">
+          <p className="mt-2 text-sm text-[var(--his-ocean-text-muted)]">
             Nguồn: bác sĩ theo chức vụ từ hệ thống gốc.
           </p>
         </div>
       ) : (
-        <div className="mt-2" data-testid="duty-doctors-table">
+        <div className="his-crud-table mt-3 min-w-0 max-w-full" data-testid="duty-doctors-table">
           <AppTable
             caption="Danh sách bác sĩ ngoại trú theo chức vụ"
             columns={[
@@ -93,7 +93,7 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
             getRowKey={(r, i) => `${identityText(r.staffGh)}-${identityText(r.dutyCode)}-${i}`}
             emptyTitle="Chưa có bác sĩ ngoại trú nào"
           />
-          <p className="mt-2 text-sm text-slate-600" data-testid="duty-doctors-count">
+          <p className="mt-3 inline-flex min-h-[44px] items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 text-sm font-medium text-[var(--his-ocean-deep)]" data-testid="duty-doctors-count">
             Tổng số: {rows.length} bác sĩ.
           </p>
         </div>

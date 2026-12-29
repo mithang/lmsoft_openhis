@@ -1,9 +1,9 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Shell } from '@/components/Shell';
 import { DetailGroups, fmtDetail } from '@/components/DetailGroups';
 import { getMedicineByCode, resolveManageOrganizeId } from '@/lib/manage-api';
 import { requireOperator } from '@/lib/require-operator';
+import { PremiumCatalogCard, PremiumCatalogHero } from '../../du-lieu-co-ban/PremiumCatalogHero';
 import { flagLabel, jzlxLabel, zfxzLabel } from '@/lib/code-labels';
 import { lookupLabel } from '@/lib/code-lookups';
 import {
@@ -45,16 +45,20 @@ export default async function MedicineDetailPage({ params }: { params: Promise<{
   const jl = [fmtDetail(row.jl), fmtDetail(row.jldw)].filter((p) => p !== '—').join(' ') || '—';
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <Link prefetch={false} href="/danh-muc-thuoc" className="text-sm font-medium text-[var(--his-ocean-primary)] underline hover:text-[var(--his-ocean-deep)]">
-        ← Về danh mục thuốc
-      </Link>
-      <h1 className="mt-2 text-2xl font-bold text-slate-900" data-testid="medicine-detail-title">
-        {fmtDetail(row.ypmc)} ({fmtDetail(row.ypCode)})
-      </h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Chi tiết thuốc thật từ hệ thống gốc (cổng 8016) — phần ghi ở trang danh sách.
-      </p>
-      <DetailGroups
+      <PremiumCatalogHero
+        eyebrow="Viet HIS — Danh mục thuốc"
+        title={
+          <>
+            {fmtDetail(row.ypmc)} ({fmtDetail(row.ypCode)})
+          </>
+        }
+        titleTestId="medicine-detail-title"
+        intro="Chi tiết thuốc thật từ hệ thống gốc (cổng 8016) — phần ghi ở trang danh sách."
+        backHref="/danh-muc-thuoc"
+        backLabel="Về danh mục thuốc"
+      />
+      <PremiumCatalogCard label="Chi tiết thuốc">
+        <DetailGroups
         groups={[
           {
             title: 'Nhận dạng',
@@ -103,7 +107,8 @@ export default async function MedicineDetailPage({ params }: { params: Promise<{
             ],
           },
         ]}
-      />
+        />
+      </PremiumCatalogCard>
     </Shell>
   );
 }

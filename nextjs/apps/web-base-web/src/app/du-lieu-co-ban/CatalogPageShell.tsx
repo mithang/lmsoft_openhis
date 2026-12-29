@@ -1,7 +1,12 @@
 import type { ReactNode } from 'react';
 import { Shell } from '@/components/Shell';
+import { PremiumCatalogCard, PremiumCatalogHero } from './PremiumCatalogHero';
 
-/** Khung trang danh mục chỉ-đọc dot-55: tiêu đề + giới thiệu + ghi chú chỉ-đọc chung. */
+/**
+ * Khung trang danh mục chỉ-đọc dot-55; dot-3368 premium ocean:
+ * hero xanh biển + thẻ trắng bọc nội dung, ghi chú chỉ-đọc giữ nguyên
+ * chữ và data-testid. Không đổi logic/API.
+ */
 export function CatalogPageShell({
   userCode,
   title,
@@ -15,12 +20,14 @@ export function CatalogPageShell({
 }) {
   return (
     <Shell userCode={userCode}>
-      <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
-      <p className="mt-1 text-sm text-slate-600">{intro}</p>
-      <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="readonly-note">
-        Phần ghi ở mục quản trị bên dưới.
-      </p>
-      <div className="mt-4">{children}</div>
+      <PremiumCatalogHero
+        eyebrow="Viet HIS — Dữ liệu cơ bản"
+        title={title}
+        intro={intro}
+        note="Phần ghi ở mục quản trị bên dưới."
+        noteTestId="readonly-note"
+      />
+      <PremiumCatalogCard label={title}>{children}</PremiumCatalogCard>
     </Shell>
   );
 }

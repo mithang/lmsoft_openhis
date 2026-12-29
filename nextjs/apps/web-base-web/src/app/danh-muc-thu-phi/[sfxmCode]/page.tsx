@@ -1,9 +1,9 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Shell } from '@/components/Shell';
 import { DetailGroups, fmtDetail } from '@/components/DetailGroups';
 import { getChargeItemByCode, resolveManageOrganizeId } from '@/lib/manage-api';
 import { requireOperator } from '@/lib/require-operator';
+import { PremiumCatalogCard, PremiumCatalogHero } from '../../du-lieu-co-ban/PremiumCatalogHero';
 import { flagLabel, zfxzLabel } from '@/lib/code-labels';
 import { lookupLabel } from '@/lib/code-lookups';
 import {
@@ -62,16 +62,20 @@ export default async function ChargeItemDetailPage({
 
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <Link prefetch={false} href="/danh-muc-thu-phi" className="text-sm font-medium text-[var(--his-ocean-primary)] underline hover:text-[var(--his-ocean-deep)]">
-        ← Về danh mục thu phí
-      </Link>
-      <h1 className="mt-2 text-2xl font-bold text-slate-900" data-testid="charge-item-detail-title">
-        {fmtDetail(row.sfxmmc)} ({fmtDetail(row.sfxmCode)})
-      </h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Chi tiết hạng mục thu phí thật từ hệ thống gốc (cổng 8016) — phần ghi ở trang danh sách.
-      </p>
-      <DetailGroups
+      <PremiumCatalogHero
+        eyebrow="Viet HIS — Danh mục thu phí"
+        title={
+          <>
+            {fmtDetail(row.sfxmmc)} ({fmtDetail(row.sfxmCode)})
+          </>
+        }
+        titleTestId="charge-item-detail-title"
+        intro="Chi tiết hạng mục thu phí thật từ hệ thống gốc (cổng 8016) — phần ghi ở trang danh sách."
+        backHref="/danh-muc-thu-phi"
+        backLabel="Về danh mục thu phí"
+      />
+      <PremiumCatalogCard label="Chi tiết hạng mục thu phí">
+        <DetailGroups
         groups={[
           {
             title: 'Nhận dạng',
@@ -114,7 +118,8 @@ export default async function ChargeItemDetailPage({
             ],
           },
         ]}
-      />
+        />
+      </PremiumCatalogCard>
     </Shell>
   );
 }

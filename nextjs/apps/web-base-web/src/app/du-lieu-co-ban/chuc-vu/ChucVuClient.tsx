@@ -31,7 +31,7 @@ export function ChucVuClient() {
       {selected ? (
         <DutyDoctors dutyCode={identityText(selected.dutyCode)} dutyName={identityText(selected.dutyName)} />
       ) : (
-        <p className="mt-6 text-sm text-slate-600" data-testid="duty-doctors-hint">
+        <p className="mt-6 rounded-xl border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-4 py-3 text-sm leading-relaxed text-[var(--his-ocean-text-muted)]" data-testid="duty-doctors-hint">
           Bấm “Xem bác sĩ” ở một chức vụ để xem bác sĩ ngoại trú theo chức vụ đó.
         </p>
       )}
