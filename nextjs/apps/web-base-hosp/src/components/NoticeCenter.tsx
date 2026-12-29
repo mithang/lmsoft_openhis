@@ -44,7 +44,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
     try {
       const r = await fetch('/api/thong-bao', { signal: abort.signal });
       // dot-2826: seq kiểm trước forbidden — load cu tra 403
-      // sau khi load mới (bfcache/thu lai) da bắt đầu từng
+      // sau khi load mới (bfcache/thu lai) đã bắt đầu từng
       // redirect /forbidden để phiên mới hợp lệ.
       if (seq !== seqRef.current) return;
       // dot-2474 (A067): 403 NO_ORGANIZE terminal -> /forbidden.
@@ -54,7 +54,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
         return;
       }
       // dot-2826: trần body trước JSON.parse như negotiate/
-      // send dot-2816 (trần rỗng cho spec hộp tin tối da o
+      // send dot-2816 (trần rỗng cho spec hộp tin tối đa o
       // notice-center), không parse JSON không trần.
       const json: unknown = parseNoticeJsonText(
         await r.text().catch(() => ''),

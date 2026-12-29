@@ -48,7 +48,7 @@ export interface VisitNumData {
 // lỗi that); giữ dung hanh vi gốc: BO null -> hasData false đếm 0,
 // list ngan hon 12 đếm 0 (Default.cshtml while length<12), num
 // null (int?) -> 0. Alias camel chi dung khi Pascal vắng mặt hẳn —
-// Pascal có mặt mà hong không lui camel tốt để che lỗi upstream.
+// Pascal có mặt mà hỏng không lui camel tốt để che lỗi upstream.
 function numOf(v: unknown, label: string): number {
   if (v === null) return 0;
   if (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 2147483647) return v;
@@ -58,7 +58,7 @@ function numOf(v: unknown, label: string): number {
 function listOf(raw: Record<string, unknown>, pascal: string, camel: string): number[] {
   // dot-2510 (review71 A079): producer Newtonsoft chi serialize một
   // casing cho mỗi property; ca Pascal+camel cung có là payload
-  // hong — trước đây Pascal thang lang, camel lệch bi che. Dong
+  // hỏng — trước đây Pascal thang lang, camel lệch bi che. Dong
   // bo VisitNumBoSchema o base-api (lop typed trước normalize).
   if (pascal in raw && camel in raw) {
     throw new Error(`Dữ liệu số lượng người khám không hợp lệ: ${pascal} có cả hai khóa Pascal/camel`);
@@ -114,7 +114,7 @@ export function normalizeVisitNum(raw: unknown): VisitNumData {
  * dot-2473 (review59 A077): doughnut gốc Default.cshtml tổng
  * ngoài+nối = 0 thì thay bằng trang thai rỗng "Chua co so liệu
  * luot kham de ve bieu do." thay vi bieu do trang. BO null (root,
- * hasData=false) da có alert riêng, không phải rỗng nay.
+ * hasData=false) đã có alert riêng, không phải rỗng nay.
  */
 export function isVisitNumEmpty(data: VisitNumData): boolean {
   return data.hasData && data.outpatientTotal + data.inpatientTotal === 0;
@@ -168,7 +168,7 @@ export async function fetchVisitNum(operator: OperatorModel): Promise<VisitNumDa
   // dot-2510 (review71 A079): nhanh root/admin/org o backend quyết
   // định boi userCode trong envelope; identity rỗng/trang lot
   // UserCode(r)='' rồi rơi nhanh org thường — thống kê theo org
-  // không danh tính (gốc opr null -> lỗi phiên). Chan trước
+  // không danh tính (gốc opr null -> lỗi phiên). Chặn trước
   // upstream; trim như backend UserCode(r).Trim().
   const identity = identityFromOperator(operator);
   if (!identity.userCode.trim()) {

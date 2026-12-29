@@ -296,8 +296,8 @@ function bodySections(id: PrintFormId, d: PrintFormData): string {
       throw new Error('Thiếu nội dung phẫu thuật/thủ thuật cam kết');
     }
     // dot-2785: giay cam kết phap ly phải có người đại dien và y
-    // kiến dong y/không dong y ro rang; câu kết luan theo dung y
-    // kiến, không in "cam kết như trên" khi da từ chối/chưa có y kiến.
+    // kiến dong y/không dong y ro ràng; câu kết luan theo dung y
+    // kiến, không in "cam kết như trên" khi đã từ chối/chưa có y kiến.
     if (!c.representative?.trim()) {
       throw new Error('Thiếu người bệnh/đại diện cam kết');
     }
@@ -358,7 +358,7 @@ export function renderPrintFormHtml(
   const printedAt = formatPrintTime(data.printedAt);
   // dot-2785 (decisions muc 7): du liệu mang dấu ZZFAKE luôn có
   // banner du cờ fake bi tat (không trinh bay fake như that);
-  // fake:true mà không dấu ZZFAKE o cơ so/mã người bệnh thì chan
+  // fake:true mà không dấu ZZFAKE o cơ so/mã người bệnh thì chặn
   // (mẫu gia phải danh dấu ZZFAKE, production nhập that).
   const fakeMarked = /ZZFAKE/i.test(
     `${data.facility.name} ${data.facility.code ?? ''} ${data.patient.code}`,

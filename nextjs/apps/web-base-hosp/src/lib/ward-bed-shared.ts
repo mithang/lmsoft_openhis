@@ -157,9 +157,9 @@ export interface BedCell {
 /** Đếm BN (giường đang có BN) theo khu — join theo tên khu `bqmc` (BN không có `bqCode`).
  * dot-1932: widget khu map areas nguyên van nên khu trung/đệm trắng
  * thanh widget trung đếm lại cung so BN, khu mã trang thanh widget
- * gia không chọn được o dropdown (dot-1924 da bo khỏi dropdown).
- * Dedupe theo bqCode da trim giữ khu đầu (như dropdown +
- * patientsInArea find đầu), bo mã trang, bqCode tra về da trim,
+ * gia không chọn được o dropdown (dot-1924 đã bo khỏi dropdown).
+ * Dedupe theo bqCode đã trim giữ khu đầu (như dropdown +
+ * patientsInArea find đầu), bo mã trang, bqCode tra về đã trim,
  * không gộp hoa/thường. */
 export function countPatientsByArea(
   patients: InHosPatientRow[],
@@ -189,7 +189,7 @@ export function countPatientsByArea(
  * trong (?? chi bắt null) và đếm dòng gồm ca dong gia. Trim mã
  * khoa/khu + tên hai đầu, bo dong thiếu mã khoa hoặc mã khu
  * (quan hệ cần ca hai đầu, như dropdown/widget bo mã trang),
- * dedupe theo cap mã da trim giữ dong đầu, tên trang -> null để
+ * dedupe theo cap mã đã trim giữ dong đầu, tên trang -> null để
  * hiện —, không gộp hoa/thường mã khoa/khu. */
 export function dedupeWardDeptRelations(relations: WardDeptRelation[]): WardDeptRelation[] {
   const seen = new Set<string>();
@@ -238,7 +238,7 @@ export function bedCellsForArea(
     .filter((p) => (p.cw ?? '').trim() !== '' && (p.zyh ?? '').trim() !== '')
     .map((p) => ({
       // dot-1962: zyh/xm/bqmc đệm-trắng: key/selectedZyh lệch
-      // mã BN da trim, tên trắng đệm hiện o trong thay vi —.
+      // mã BN đã trim, tên trắng đệm hiện o trong thay vi —.
       zyh: (p.zyh ?? '').trim(),
       cw: (p.cw ?? '').trim(),
       xm: p.xm?.trim() ? p.xm.trim() : null,

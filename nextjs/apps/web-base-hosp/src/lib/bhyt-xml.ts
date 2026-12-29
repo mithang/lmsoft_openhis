@@ -137,7 +137,7 @@ export const ZZFAKE_SAMPLE_BHYT_INPUT: BhytXmlInput = {
 
 function escXml(value: string): string {
   // dot-2785: loại ký tự điều khiển không hợp lệ trong XML 1.0
-  // (giữ tab/xuống dong/CR), tranh file giam định hong cấu truc.
+  // (giữ tab/xuống dong/CR), tranh file giam định hỏng cấu truc.
   return value
     // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')

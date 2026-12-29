@@ -128,7 +128,7 @@ export function chargeCategoriesOf(json: unknown): ChargeCategoryRow[] | null {
 export function ChargeItemSearch() {
   const [keyword, setKeyword] = useState('');
   const [category, setCategory] = useState('');
-  // dot-1962: lọc da ap dung tách khỏi draft (chuyển trang
+  // dot-1962: lọc đã ap dung tách khỏi draft (chuyển trang
   // không kéo từ khoa/nhóm chưa bấm Tìm). Select nhóm chi là
   // draft như form gốc bấm Tìm mới lọc.
   const [appliedKeyword, setAppliedKeyword] = useState('');

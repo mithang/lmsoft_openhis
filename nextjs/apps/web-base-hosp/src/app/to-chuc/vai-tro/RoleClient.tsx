@@ -886,7 +886,7 @@ export function RoleClient() {
             })}
           </p>
           {/* dot-2856 (review154 A436): bước 2 cây quyền nạp doc lập
-              với GetFormJson — form lỗi/đang tải không chan xem cây
+              với GetFormJson — form lỗi/đang tải không chặn xem cây
               như wizard gốc chuyển bước không cho formSerialize. */}
           {details.step === 2 ? (
             <div className="mt-4">

@@ -694,14 +694,14 @@ const nonBlankStr = z
 
 // dot-2510 (review71 A079 Home/GetVisitNum): fetchVisitNum gọi
 // callBase kind 'any' nên trước đây schema z.unknown trần —
-// VisitNumBO lệch spec chi bi normalizeVisitNum chan o lop sau,
-// base-api không typed như cac action row/paged/rows. Spec gốc:
+// VisitNumBO lệch spec chi bi normalizeVisitNum chặn o lop sau,
+// base-api không typed như các action row/paged/rows. Spec gốc:
 // VisitNumBO {List<OutpatientVisitNumVO> OutpatientList,
 // List<InpatientVisitNumVO> InpatientList}, VO chi int? num, SQL
 // f_split dung 12 thang isnull(num,0) (count >= 0), BO null duy
 // nhất là nhanh root (parseBaseEnvelope tra null trước schema).
 // Producer Newtonsoft chi serialize một casing: ca Pascal+camel
-// cung có (kể cả item {num,Num}) là payload hong, không chọn lang
+// cung có (kể cả item {num,Num}) là payload hỏng, không chọn lang
 // một bên che bên kia. List ngan hon 12 giữ nguyên để normalize
 // đếm 0 như Default.cshtml; field lạ passthrough convention.
 const visitNumItemSchema = z
@@ -750,7 +750,7 @@ export const VisitNumBoSchema = z
     }
   });
 
-// dot-2510: action kind 'any' da đối chiếu spec đăng ký typed tại
+// dot-2510: action kind 'any' đã đối chiếu spec đăng ký typed tại
 // đây (Home_GetVisitNum không nam base-actions allowlist, route
 // riêng /api/visit-num, nên không vào BASE_TYPED_ROW_SCHEMAS khoa
 // 52 action row dot-2373). callBase chọn schema nay thay
