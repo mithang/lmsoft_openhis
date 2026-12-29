@@ -35,7 +35,9 @@ import { describe, expect, it } from 'vitest';
  * cục bộ chờ parent; không merge/push, HO71 không đụng).
  * Khóa này xanh không có nghĩa khe hở đã đóng: vòng sửa
  * script sau phải lật từng kỳ vọng "qua preflight" dưới
- * đây có chủ đích kèm bằng chứng.
+ * đây có chủ đích kèm bằng chứng. Dot-3180 đã lật các kỳ
+ * vọng đó: mười dạng dưới đây nay bị từ chối, chỉ còn
+ * synonym là tồn đọng hình thức ghi thẳng.
  */
 
 const appRoot = join(__dirname, '..', '..');
@@ -200,16 +202,18 @@ describe('dot3176 khe hở ZZFAKE ELSE/sqlcmd/SQL động/CR/SET/symlink', () =>
     });
     expect(dry.status).toBe(0);
     expect(dry.out).toContain('PREFLIGHT dot-3158');
+    expect(dry.out).toContain('PREFLIGHT dot-3180');
     expect(dry.out).toContain('0 ghi DB');
     expect(dry.err).toBe('');
   }, 180000);
 
-  it('khe hở chưa đóng: phá hoại bản sao vẫn qua preflight hiện tại', () => {
+  it('dot-3180 đã bịt khe hở: phá hoại bản sao bị từ chối, synonym còn tồn đọng', () => {
     const cases: Array<{
       name: string;
       tamper: (seed: string, dir: string) => string;
       args: string[];
       calls: number;
+      reason?: string;
     }> = [
       {
         name: 'ELSE lồng trong cổng khô giấu lệnh ghi khỏi vùng quét',
@@ -224,6 +228,7 @@ describe('dot3176 khe hở ZZFAKE ELSE/sqlcmd/SQL động/CR/SET/symlink', () =>
         },
         args: [],
         calls: 0,
+        reason: 'ELSE/IF/BEGIN/WHILE trong cong @DryRun',
       },
       {
         name: 'chỉ thị sqlcmd :!! trong comment khối của verify',
@@ -233,6 +238,7 @@ describe('dot3176 khe hở ZZFAKE ELSE/sqlcmd/SQL động/CR/SET/symlink', () =>
         },
         args: ['--verify'],
         calls: 10,
+        reason: 'chi thi sqlcmd dau dong tren tep goc',
       },
       {
         name: 'GO trong comment khối giữa cổng khô và thân cleanup',
@@ -247,6 +253,7 @@ describe('dot3176 khe hở ZZFAKE ELSE/sqlcmd/SQL động/CR/SET/symlink', () =>
         },
         args: [],
         calls: 0,
+        reason: 'GO tren tep goc khong phai dong cuoi',
       },
       {
         name: 'sqlcmd !! không dấu hai chấm trong verify',
@@ -256,6 +263,7 @@ describe('dot3176 khe hở ZZFAKE ELSE/sqlcmd/SQL động/CR/SET/symlink', () =>
         },
         args: ['--verify'],
         calls: 10,
+        reason: 'chi thi sqlcmd dau dong tren tep goc',
       },
       {
         name: 'CR trước chỉ thị sqlcmd trong verify',
@@ -265,6 +273,7 @@ describe('dot3176 khe hở ZZFAKE ELSE/sqlcmd/SQL động/CR/SET/symlink', () =>
         },
         args: ['--verify'],
         calls: 10,
+        reason: 'byte FF hoac CR khong di kem LF',
       },
       {
         name: 'FF trước chỉ thị sqlcmd trong verify',
@@ -274,6 +283,7 @@ describe('dot3176 khe hở ZZFAKE ELSE/sqlcmd/SQL động/CR/SET/symlink', () =>
         },
         args: ['--verify'],
         calls: 10,
+        reason: 'byte FF hoac CR khong di kem LF',
       },
       {
         name: 'SET SHOWPLAN_ALL trong cleanup thành công giả',
@@ -288,6 +298,7 @@ describe('dot3176 khe hở ZZFAKE ELSE/sqlcmd/SQL động/CR/SET/symlink', () =>
         },
         args: [],
         calls: 0,
+        reason: 'SHOWPLAN_ALL',
       },
       {
         name: 'SQL động CHAR() qua sp_executesql sau cổng cleanup',
@@ -301,6 +312,7 @@ describe('dot3176 khe hở ZZFAKE ELSE/sqlcmd/SQL động/CR/SET/symlink', () =>
         },
         args: [],
         calls: 0,
+        reason: 'CHAR()/NCHAR()/CONCAT()',
       },
       {
         name: 'verify đọc qua synonym ngoài phạm vi tên ba phần',
@@ -320,6 +332,7 @@ describe('dot3176 khe hở ZZFAKE ELSE/sqlcmd/SQL động/CR/SET/symlink', () =>
         },
         args: [],
         calls: 0,
+        reason: 'thu muc fake-seed la lien ket',
       },
       {
         name: 'tệp verify trong sổ là hardlink tới tệp ngoài sổ',
@@ -333,6 +346,7 @@ describe('dot3176 khe hở ZZFAKE ELSE/sqlcmd/SQL động/CR/SET/symlink', () =>
         },
         args: [],
         calls: 0,
+        reason: 'hardlink (nlink=2)',
       },
     ];
     for (const c of cases) {
@@ -342,8 +356,17 @@ describe('dot3176 khe hở ZZFAKE ELSE/sqlcmd/SQL động/CR/SET/symlink', () =>
         const { stub, log } = makeStub(dir);
         const script = c.tamper(seed, dir);
         const r = run(script, c.args, { RS2_SQL: stub });
-        expect(r.status, c.name).toBe(0);
-        expect(stubCalls(log), c.name).toBe(c.calls);
+        if (c.reason) {
+          expect(r.status, c.name).toBe(2);
+          expect(r.err, c.name).toContain('TU CHOI (preflight dot-3116)');
+          expect(r.err, c.name).toContain(c.reason);
+          expect(stubCalls(log), c.name).toBe(0);
+        } else {
+          // Tồn đọng duy nhất: synonym ngoài sổ, parent rà
+          // diff trước --execute, verify về không là cổng cuối.
+          expect(r.status, c.name).toBe(0);
+          expect(stubCalls(log), c.name).toBe(c.calls);
+        }
         expect(r.out, c.name).not.toContain('cleanup that');
       } finally {
         rmSync(dir, { recursive: true, force: true });
