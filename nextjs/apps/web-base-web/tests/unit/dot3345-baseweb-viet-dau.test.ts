@@ -103,6 +103,8 @@ const EXAMPLE_PLACEHOLDERS = [
   'Ví dụ: Aspirin, 00001904-1…',
   'Ví dụ: Newtouch',
   'Ví dụ: cổng mới',
+  // dot-3354: placeholder tìm cơ sở của dot-3347, có dấu đầy đủ.
+  'Ví dụ: bệnh viện',
 ];
 
 const appRoot = join(__dirname, '..', '..');

@@ -6,6 +6,14 @@ Portal Next.js cho website .NET `Newtouch.HIS.Base.Web` (port .NET **5238 — đ
 AppId BFF: `BASE.BASE` (verify trong `Newtouch.HIS.Base.Web/appsettings.json`).
 Port staging Next.js: **3538** (không dùng 5238).
 
+> **Trạng thái hiện tại:** xem `docs/review100-matrix.md` — ma trận 131 mục,
+> PASS 109 / PARTIAL 2 / MISSING 1 / BLOCKED 19 sau vòng 1 dot-3343..3348 đã
+> merge (PASS-code, chưa live-check vòng review100); delta vòng 2 ghi dự kiến
+> có điều kiện trong cùng tài liệu, chưa tự cộng. Giao diện dùng palette ocean
+> xanh biển + trắng (dot-3344), tiếng Việt có dấu và CJK 0 được khóa bằng guard
+> dot-3345/dot-3354. Các mục phạm vi/chặn bên dưới là ghi chép đợt 2 lịch sử,
+> số BLOCKED-JWT/BLOCKED-NO-API trong đó đã lỗi thời, không dùng làm trạng thái.
+
 ## Phạm vi làm được thật
 
 - **Login qua BFF** (`POST /api/auth/login` → BaseAPI `CheckPwd`, AllowAnonymous,
@@ -41,7 +49,9 @@ Port staging Next.js: **3538** (không dùng 5238).
 
 Plan ghi Base HOSP + Base Web “chung 72 controllers / 184 views” — đếm thật:
 **Base Web: 21 file controller (20 concrete + ControllerBase), 51 view `.cshtml`,
-131 action routable** (80 khai báo + 51 kế thừa Index/Form/Details).
+131 action routable** (82 tường minh gồm 6 override Index/Form + 4 kế thừa
+LoginBaseController + 45 kế thừa Index/Form/Details còn lại; cách đếm cũ
+80 + 51 cho cùng tổng 131 nhưng khác thành phần, ma trận dot-3343 là chuẩn).
 Menu tĩnh đo thật: **3 nhóm** (không phải 6 như ghi nhớ cũ) — Quản trị hệ thống,
 Tổ chức, Dữ liệu cơ bản. Base HOSP là project riêng (52 controller / 131 view),
 không thuộc phạm vi này.
@@ -51,7 +61,7 @@ không thuộc phạm vi này.
 ```bash
 cp apps/web-base-web/.env.local.example apps/web-base-web/.env.local  # sửa BFF_SESSION_SECRET
 pnpm --filter @his-next/web-base-web dev     # 127.0.0.1:3538
-pnpm --filter @his-next/web-base-web test    # vitest
+pnpm --filter @his-next/web-base-web test    # vitest (163 file unit tại dot-3354, xem ma trận)
 pnpm --filter @his-next/web-base-web test:e2e  # cần BASEWEB_E2E_PASSWORD (đọc từ README vận hành .NET lúc chạy, KHÔNG ghi vào file)
 ```
 
