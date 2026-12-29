@@ -14,6 +14,10 @@ import { LoginForm } from '@/components/LoginForm';
  * mẫu (trang không có Shell nên chưa có), đích nhận focus bằng
  * tabIndex -1, danh sách điểm chính có nhãn cho trình đọc màn
  * hình; tiêu đề biểu mẫu vẫn là h1 duy nhất trong LoginForm.
+ * dot-3379 (slice 4/6 vòng 6): khôi phục .his-login-* trong
+ * globals.css bị mất khi merge, hero có lớp sóng xanh biển trang
+ * trí (.his-login-hero), chấm trạng thái ở điểm chính và dòng lưu ý
+ * dưới thẻ biểu mẫu; không đụng biểu mẫu/logic đăng nhập.
  */
 export default function LoginPage() {
   return (
@@ -24,7 +28,7 @@ export default function LoginPage() {
       >
         Bỏ qua phần giới thiệu — tới biểu mẫu đăng nhập
       </a>
-      <header className="bg-gradient-to-br from-[#073B5C] to-[#0A4D73] px-4 pb-16 pt-10 sm:px-6">
+      <header className="his-login-hero bg-gradient-to-br from-[#073B5C] to-[#0A4D73] px-4 pb-16 pt-10 sm:px-6">
         <div className="mx-auto w-full max-w-3xl">
           <div className="flex items-center gap-3">
             <span
@@ -43,9 +47,9 @@ export default function LoginPage() {
             Danh mục, tổ chức, ứng dụng và cấu hình nền dùng chung cho toàn viện — chính xác, kiểm soát được và tra cứu nhanh theo mã.
           </p>
           <ul aria-label="Điểm chính" className="mt-4 flex flex-wrap gap-2 text-xs font-semibold text-[#073B5C]">
-            <li className="rounded-full bg-white px-3 py-1.5">Dữ liệu nền dùng chung</li>
-            <li className="rounded-full bg-white px-3 py-1.5">Phân quyền theo cơ sở</li>
-            <li className="rounded-full bg-white px-3 py-1.5">Trạng thái hiệu lực rõ ràng</li>
+            <li className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5"><span aria-hidden="true" className="his-status-dot" />Dữ liệu nền dùng chung</li>
+            <li className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5"><span aria-hidden="true" className="his-status-dot" />Phân quyền theo cơ sở</li>
+            <li className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5"><span aria-hidden="true" className="his-status-dot" />Trạng thái hiệu lực rõ ràng</li>
           </ul>
         </div>
       </header>
@@ -53,6 +57,10 @@ export default function LoginPage() {
         <Suspense fallback={<LoadingState label="Đang tải trang đăng nhập…" />}>
           <LoginForm />
         </Suspense>
+        <p className="mx-auto mt-4 max-w-md text-center text-xs leading-relaxed text-[#476274]">
+          Chỉ tài khoản được cấp quyền mới vào được cổng quản trị dữ liệu cơ sở.
+          Nếu chưa có tài khoản, liên hệ bộ phận quản trị hệ thống của đơn vị.
+        </p>
       </div>
     </div>
   );
