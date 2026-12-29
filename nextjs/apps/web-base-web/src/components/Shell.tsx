@@ -5,6 +5,12 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LogoutButton } from './LogoutButton';
 
+// dot-3396 (slice 3/6 vòng 9): nâng tiếp premium ocean nhìn thấy
+// được — nhãn nhóm có huy hiệu số mục thật, mục điều hướng có chấm
+// trạng thái + dấu ›, thanh điều hướng nhanh điện thoại có biểu
+// tượng nét SVG kèm chữ (không dùng màu đơn độc), thẻ phiên có
+// vòng chữ cái đầu của mã người dùng, thanh trên cùng có thẻ người
+// dùng dạng viên thuốc; không đổi menu/route/logic phiên.
 // dot-3390 (slice 3/6 vòng 8): premium ocean — thanh bên tự mang
 // gradient #073B5C→#0A4D73 chữ trắng (không phụ thuộc globals.css của
 // slice khác), mọi liên kết điều hướng/breadcrumb/thanh dưới có vòng
@@ -106,13 +112,18 @@ const NAV: { group: string; items: { href: string; label: string; note?: string 
   },
 ];
 
-/** Điều hướng nhanh cố định dưới cùng trên điện thoại (dot-3357). */
-const BOTTOM_NAV: { href: string; label: string }[] = [
-  { href: '/', label: 'Trang chủ' },
-  { href: '/tu-dien', label: 'Từ điển' },
-  { href: '/co-so', label: 'Cơ sở' },
-  { href: '/du-lieu-co-ban/chan-doan', label: 'Chẩn đoán' },
-  { href: '/quan-tri/nguoi-dung', label: 'Người dùng' },
+/**
+ * Điều hướng nhanh cố định dưới cùng trên điện thoại (dot-3357).
+ * dot-3396: thêm biểu tượng nét SVG trang trí (aria-hidden, chữ vẫn
+ * là nhãn chính) theo mẫu thanh điều hướng dưới của ứng dụng
+ * HIS/EMR trên điện thoại — quét nhanh bằng hình, vẫn đọc được chữ.
+ */
+const BOTTOM_NAV: { href: string; label: string; paths: string[] }[] = [
+  { href: '/', label: 'Trang chủ', paths: ['M3 10.5 12 3l9 7.5', 'M5.5 9v11h13V9', 'M9.5 20v-5.5h5V20'] },
+  { href: '/tu-dien', label: 'Từ điển', paths: ['M5 3.5h13.5v17H5z', 'M9 3.5v17', 'M12.5 8h3.5M12.5 12h3.5'] },
+  { href: '/co-so', label: 'Cơ sở', paths: ['M6 20.5v-16h12v16', 'M3.5 20.5h17', 'M10 8.5h4M10 12.5h4M10 16.5h4'] },
+  { href: '/du-lieu-co-ban/chan-doan', label: 'Chẩn đoán', paths: ['M3 12h4l2.5-7 4 14 2.5-7H21'] },
+  { href: '/quan-tri/nguoi-dung', label: 'Người dùng', paths: ['M12 4a3.8 3.8 0 1 1 0 7.6A3.8 3.8 0 0 1 12 4', 'M4.5 20.5c.8-3.8 3.8-5.7 7.5-5.7s6.7 1.9 7.5 5.7'] },
 ];
 
 export function Shell({ userCode, children }: { userCode: string; children: ReactNode }) {
@@ -131,7 +142,12 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
     <>
       {NAV.map((g) => (
         <div key={g.group}>
-          <p className="his-nav-group px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-[#9CCFE8]">{g.group}</p>
+          <p className="his-nav-group px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-[#9CCFE8]">
+            <span className="min-w-0 break-words">{g.group}</span>
+            <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-bold normal-case tracking-normal text-[#EAF4FA]">
+              {g.items.length} mục
+            </span>
+          </p>
           <div className="flex flex-col gap-1">
             {g.items.map((item) => {
               const active = current?.href === item.href;
@@ -141,13 +157,20 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                   href={item.href}
                   prefetch={false}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex min-h-[44px] min-w-0 items-center break-words rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#073B5C] ${
+                  className={`flex min-h-[44px] min-w-0 items-center gap-2.5 break-words rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#073B5C] ${
                     active
                       ? 'bg-[#0A5C8C] font-semibold text-white shadow-[inset_4px_0_0_#1283C3]'
                       : 'text-[#EAF4FA] hover:bg-white/10 hover:text-white'
                   }`}
                 >
-                  {item.label}
+                  <span
+                    aria-hidden="true"
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${active ? 'bg-white' : 'bg-[#7FC3E6]'}`}
+                  />
+                  <span className="min-w-0 flex-1 break-words">{item.label}</span>
+                  <span aria-hidden="true" className={`shrink-0 text-base leading-none ${active ? 'text-white' : 'text-[#9CCFE8]'}`}>
+                    ›
+                  </span>
                 </Link>
               );
             })}
@@ -167,24 +190,33 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
         Bỏ qua điều hướng — tới nội dung chính
       </a>
       <aside className="his-sidebar max-w-full shrink-0 bg-gradient-to-b from-[#073B5C] to-[#0A4D73] text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:flex-col lg:overflow-y-auto">
-        <div className="flex items-center gap-3 border-b border-white/10 px-4 py-4">
+        <div className="his-brand relative flex items-center gap-3 border-b border-white/10 px-4 py-4">
           <span
             aria-hidden="true"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-base font-extrabold tracking-tight text-[#073B5C]"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-base font-extrabold tracking-tight text-[#073B5C] shadow-md ring-2 ring-white/30"
           >
             VH
           </span>
-          <span className="min-w-0">
+          <span className="min-w-0 flex-1">
             <span className="block truncate text-lg font-bold leading-tight text-white">Viet HIS — Base Web</span>
-            <span className="block text-xs text-[#C2DCEC]">Quản trị dữ liệu cơ sở</span>
+            <span className="mt-0.5 block text-xs text-[#C2DCEC]">Quản trị dữ liệu cơ sở</span>
+          </span>
+          <span className="hidden shrink-0 rounded-full border border-white/25 bg-white/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-[#EAF4FA] sm:block">
+            Cổng quản trị
           </span>
         </div>
         {/* Điện thoại: menu đầy đủ thu trong mục mở/đóng để nội dung
             không bị đẩy xuống sau 34 mục; lối tắt thường dùng ở
             thanh điều hướng nhanh dưới cùng. */}
-        <details className="px-2 pb-3 lg:hidden">
-          <summary className="flex min-h-[44px] cursor-pointer items-center rounded-lg bg-white/10 px-3 py-2 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#073B5C]">
-            Danh mục điều hướng
+        <details className="his-nav-details px-2 pb-3 lg:hidden">
+          <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-lg bg-white/10 px-3 py-2 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#073B5C]">
+            <span className="min-w-0 break-words">Danh mục điều hướng</span>
+            <span className="flex shrink-0 items-center gap-2">
+              <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-bold text-[#EAF4FA]">{flat.length} mục</span>
+              <span aria-hidden="true" className="his-nav-chevron text-base leading-none text-[#9CCFE8]">
+                ▾
+              </span>
+            </span>
           </summary>
           <nav aria-label="Điều hướng chính Base Web" className="mt-2 flex flex-col gap-3">
             {renderNav()}
@@ -199,8 +231,16 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
               <span aria-hidden="true" className="his-status-dot" />
               Phiên đăng nhập đang hoạt động
             </p>
-            <p className="mt-1.5 break-all text-sm text-[#C2DCEC]">
-              Đã đăng nhập: <strong className="text-white">{userCode}</strong>
+            <p className="mt-2 flex items-center gap-2.5 text-sm text-[#C2DCEC]">
+              <span
+                aria-hidden="true"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-xs font-extrabold uppercase text-[#073B5C]"
+              >
+                {(userCode.trim().slice(0, 2) || 'VH').toUpperCase()}
+              </span>
+              <span className="min-w-0 break-all">
+                Đã đăng nhập: <strong className="text-white">{userCode}</strong>
+              </span>
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               <LogoutButton />
@@ -244,8 +284,16 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
               <span aria-hidden="true" className="his-status-dot" />
               Quản trị dữ liệu cơ sở toàn viện
             </p>
-            <p className="hidden text-sm text-[#476274] md:block">
-              Đã đăng nhập: <strong className="text-[#102A3C]">{userCode}</strong>
+            <p className="hidden items-center gap-2 rounded-full border border-[#D7E6EF] bg-white px-3 py-1.5 text-sm text-[#476274] shadow-sm md:flex">
+              <span
+                aria-hidden="true"
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0A5C8C] text-[10px] font-extrabold uppercase text-white"
+              >
+                {(userCode.trim().slice(0, 2) || 'VH').toUpperCase()}
+              </span>
+              <span className="min-w-0 break-all">
+                Đã đăng nhập: <strong className="text-[#102A3C]">{userCode}</strong>
+              </span>
             </p>
             <div className="flex flex-wrap gap-2 lg:hidden">
               <LogoutButton />
@@ -269,13 +317,23 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                   prefetch={false}
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-0.5 break-words border-t-2 px-1 py-1.5 text-center text-xs leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1283C3] ${
+                  className={`flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-0.5 break-words border-t-2 px-1 py-1.5 text-center text-[11px] leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1283C3] ${
                     active
                       ? 'border-[#1283C3] bg-[#F4F9FC] font-bold text-[#073B5C]'
                       : 'border-transparent font-medium text-[#476274]'
                   }`}
                 >
-                  {item.label}
+                  <span
+                    aria-hidden="true"
+                    className={`flex items-center justify-center rounded-full px-3 py-0.5 ${active ? 'bg-[#DCEEF7] text-[#073B5C]' : 'text-[#476274]'}`}
+                  >
+                    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      {item.paths.map((d) => (
+                        <path key={d} d={d} />
+                      ))}
+                    </svg>
+                  </span>
+                  <span className="min-w-0 break-words">{item.label}</span>
                 </Link>
               </li>
             );
