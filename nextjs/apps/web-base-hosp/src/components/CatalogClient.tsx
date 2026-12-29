@@ -21,9 +21,9 @@ export interface CatalogColumn {
 }
 
 export function cellText(value: unknown, format: CatalogColumn['format'], key?: string): string {
-  // dot-1941: chuỗi trang dem ('   ') trước đây không phải '' nen
-  // hiện o trong thay vi —; tên dem trang hiện nguyên van. Trim
-  // hiển thi/tìm kiểm, du liệu goc/payload không doi.
+  // dot-1941: chuỗi trắng đệm ('   ') trước đây không phải '' nen
+  // hiện o trong thay vi —; tên đệm trắng hiện nguyên van. Trim
+  // hiển thi/tìm kiểm, du liệu gốc/payload không doi.
   if (value === null || value === undefined || (typeof value === 'string' && value.trim() === '')) return '—';
   // dot-2544: khóa số base-hosp format vi-VN chính xác trước nhánh
   // bool (bool tại khóa số -> '—', không Có/Không giả).
@@ -37,7 +37,7 @@ export function cellText(value: unknown, format: CatalogColumn['format'], key?: 
   if (typeof value === 'number' && !Number.isFinite(value)) return '—';
   if (format === 'count') {
     if (typeof value === 'object') return `${Object.keys(value as Record<string, unknown>).length} mục`;
-    return String(value).trim(); // dot-1950: count chuỗi dem (verify dot-1941 residual)
+    return String(value).trim(); // dot-1950: count chuỗi đệm (verify dot-1941 residual)
   }
   if (format === 'keys') {
     if (typeof value === 'object') {
@@ -50,7 +50,7 @@ export function cellText(value: unknown, format: CatalogColumn['format'], key?: 
         ? `${joined.slice(0, 150)}… (tổng ${keys.length} mục)`
         : joined;
     }
-    return String(value).trim(); // dot-1950: keys chuỗi dem
+    return String(value).trim(); // dot-1950: keys chuỗi đệm
   }
   return formatCellValue(value, key).trim();
 }

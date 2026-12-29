@@ -310,7 +310,7 @@ describe('dot3199 diacritics lớp mới dau/le/nhap/cong/hoac/vuot/xac/mau/lap/
     expect(commentCorpus).toContain('So tiền');
     // Mẫu từng dạng có dấu từ lượt sửa dot-3199.
     expect(commentCorpus).toContain('hoặc nhan trang');
-    expect(commentCorpus).toContain('vượt tran');
+    expect(commentCorpus).toContain('vượt trần');
     expect(commentCorpus).toContain('xác thực');
     expect(commentCorpus).toContain('mui giờ');
     expect(commentCorpus).toContain('ngay-giờ');

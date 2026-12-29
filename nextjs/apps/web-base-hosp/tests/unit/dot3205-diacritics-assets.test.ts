@@ -330,7 +330,7 @@ describe('dot3205 diacritics lớp mới rieng/luu/luoi/choi/sot/het/bam/thong/r
     expect(commentCorpus).toContain('quyết định riêng');
     expect(commentCorpus).toContain('không nút Lưu');
     expect(commentCorpus).toContain('lưu tiếp se gửi');
-    expect(commentCorpus).toContain('lưới phải goc');
+    expect(commentCorpus).toContain('lưới phải gốc');
     expect(commentCorpus).toContain('lưới chính');
     expect(commentCorpus).toContain('tu chối');
     expect(commentCorpus).toContain('con sót');

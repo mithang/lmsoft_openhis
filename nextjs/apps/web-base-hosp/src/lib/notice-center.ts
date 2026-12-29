@@ -9,7 +9,7 @@
  * inbox:NoticeItem[], groupCount, inboxCount, groupAppIds} với
  * count = do dài mang (summarizeNotice) va field hiển thi la
  * string|null (schema dot-2221: GroupTag/GroupName bắt buộc không
- * trang o ca hai mang). Trước đây NoticeCenter cast tran: groups/
+ * trang o ca hai mang). Trước đây NoticeCenter cast trần: groups/
  * inbox không phải mang vo render, count lệch hiện so gia o dong
  * nguon, field object/so qua cellText thanh text gia. Nay lệch
  * spec -> null de hiện loi + Thu lai; rỗng that [] (40004 o BFF)
@@ -36,10 +36,10 @@ export interface NoticeCenterState {
 // server vào bundle client, như trần 500 ở notice-client).
 const NOTICE_CENTER_MAX_ROWS = 500;
 
-// dot-2826 (review149 A081): tran body response hop tin phía
-// client trước JSON.parse — negotiate/send da co tran nho
+// dot-2826 (review149 A081): trần body response hop tin phía
+// client trước JSON.parse — negotiate/send da co trần nho
 // dot-2816, hop tin được mien tru nen r.json() parse không
-// tran. Spec tối da hop lệ: 500 nhom x (256+2000+20000+2000+
+// trần. Spec tối da hop lệ: 500 nhom x (256+2000+20000+2000+
 // 256) + 500 tin x (256+2000+2000+20000+2000+256+35) ~= 25,5M
 // ky tu field, escape JSON (dấu nhay/gach cheo/tab/xuống
 // dong) tối da gap doi phần field + khoa/groupAppIds — 64Mi
@@ -66,7 +66,7 @@ export function noticeSenderDisplay(row: {
 // BFF (schema dot-2221/2514 o lib/notice) — trước đây chi
 // kiểm kiểu/không trang nen CreateTime rác, text chua bidi/
 // điều khiển gia mạo, định danh chi ky tu an va chuỗi dài
-// không tran (500 dong x MB render) đều qua. Tran rộng rãi:
+// không trần (500 dong x MB render) đều qua. Trần rộng rãi:
 // ma/ung dung 256, tên/tieu de 2000, mô tả/noi dung 20000.
 const NOTICE_CENTER_MAX_ID_LENGTH = 256;
 const NOTICE_CENTER_MAX_NAME_LENGTH = 2000;
@@ -194,7 +194,7 @@ const isNoticeDateTime = (v: unknown): boolean => {
 /**
  * dot-2798 (review144): text loi BFF render o NoticeCenter —
  * trước đây component render nguyên van err.trim() không
- * tran/bidi/điều khiển (đường realtime da sanitize dot-2681).
+ * trần/bidi/điều khiển (đường realtime da sanitize dot-2681).
  * Go ky tu an/gia mạo nhu DANGEROUS/INVISIBLE o trên, cắt
  * 500 ky tu không che doi cap surrogate, con lai trang/sai
  * kiểu thi thông bao chung — không echo payload la.
@@ -251,7 +251,7 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
   // đúng true, ngược lại cờ true là lệch spec. Payload cũ
   // count == số dòng, không cờ, vẫn hợp lệ.
   const inboxCount = obj.inboxCount;
-  // dot-2703: tran trên int32 (dong bo reqInt server) — trước
+  // dot-2703: trần trên int32 (dong bo reqInt server) — trước
   // đây so nguyên không lộ + co truncated van qua, UI hiện
   // tổng hop tin gia. Hop tin that không the vượt int32 dong.
   if (
@@ -321,7 +321,7 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
   // dot-2798: BFF lọc hop tin theo nhom hiệu lực (dot-2791/
   // 2798) nen inbox thuoc tag ngoài groups la payload lệch
   // spec (tin nhom da xóa mem lot qua), trung tag nhom la
-  // du liệu hong AddNoticeGroup chan o goc — fail-closed
+  // du liệu hong AddNoticeGroup chan o gốc — fail-closed
   // phía client nhu projection phong thu dot-2582.
   const groupTags = new Set<string>();
   for (const g of obj.groups as Array<Record<string, unknown>>) {

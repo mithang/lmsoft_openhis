@@ -56,7 +56,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   // dot-2755: segment chuẩn hoa NFC trước validate/dedupe —
   // ma dang phân ra NFD nhin nhu ma NFC nhưng FindUser khoa
   // ordinal orgId:usercode không khớp (phantom ack SUCCESS),
-  // va gửi ca hai dang cung một ma từng dem 2 người nhan.
+  // va gửi ca hai dang cung một ma từng đếm 2 người nhan.
   // Dong bo chuẩn hoa user/orgId đường noi (notice-realtime).
   const segments = record.user.split(',').map((s) => s.trim().normalize('NFC'));
   // dot-2599 (review100 A115): trần segment THÔ trước dedupe —
@@ -79,18 +79,18 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
         /[\s\u0000-\u001f\u007f]/.test(s) ||
         // dot-2681: ma chua ky tu an ("000000\u200b") không
         // dedupe thanh ma that được — FindUser khớp nguyên van
-        // nen không trung ai ma ack SUCCESS + dem phantom
+        // nen không trung ai ma ack SUCCESS + đếm phantom
         // (invalid phải invalid-that sau dedupe, bai hoc r96).
         hasInvisibleNoticeChars(s) ||
         // dot-2729: segment fullwidth (kể cả phẩy fullwidth
         // không bi split)/FFFD/noncharacter/'&nbsp;' không
-        // khớp FindUser ma ack SUCCESS dem phantom.
+        // khớp FindUser ma ack SUCCESS đếm phantom.
         hasBadNoticeIdentityChars(s) ||
         // dot-2755: ":" la dấu phân cach khoa hub
         // orgId:usercode (dot-2743 chan o đường noi, đường
         // gửi con sót): segment "b:c" khoa "org:b:c" trung
         // phiên cap danh tính khác (org "org:b", user "c")
-        // — gửi nham nguoi/co so hoặc phantom dem recipient.
+        // — gửi nham nguoi/co so hoặc phantom đếm recipient.
         s.includes(':'),
     )
   ) {
@@ -176,12 +176,12 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
 }
 
 /**
- * dot-2681: tran body BFF trước JSON.parse. Body hop lệ tối da
+ * dot-2681: trần body BFF trước JSON.parse. Body hop lệ tối da
  * ~500 ma x 128 + message 8000 + msgid (kể cả escape unicode)
  * nen 256K ky tu la du; trước đây req.json() parse body không
- * tran rồi validator moi chan theo field. Route con kiểm
+ * trần rồi validator moi chan theo field. Route con kiểm
  * content-length trước khi doc; chunked không content-length
- * thi tran nay van chan parse/validator (residual: da doc vào
+ * thi trần nay van chan parse/validator (residual: da doc vào
  * RAM, cần gioi hạn o tang proxy nếu phoi public).
  */
 export const NOTICE_SEND_MAX_BODY_LENGTH = 262_144;

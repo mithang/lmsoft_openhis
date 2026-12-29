@@ -122,7 +122,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
     setBusy(true);
     setResult(null);
     // dot-2816: timeout nhu negotiate dot-2686 — BFF/upstream
-    // treo từng giữ busy vo hạn, nút gửi khoa mai. Qua tran thi
+    // treo từng giữ busy vo hạn, nút gửi khoa mai. Qua trần thi
     // chua ro kết qua (server co the da đẩy), bao kiểm tra
     // trước khi gửi lai de không trung thông bao.
     const abort = new AbortController();
@@ -172,7 +172,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
       } else if (r.ok && json?.ok === true) {
         setResult({ ok: false, text: 'Phản hồi xác nhận gửi thông báo không hợp lệ, vui lòng kiểm tra lại trước khi gửi lại.' });
       } else {
-        // dot-2816: sanitize + cắt tran text loi nhu đường
+        // dot-2816: sanitize + cắt trần text loi nhu đường
         // realtime/center, không render nguyên van detail/error.
         setResult({ ok: false, text: noticeSendErrorText(json, r.status) });
       }

@@ -53,15 +53,15 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
         window.location.assign(forbidden);
         return;
       }
-      // dot-2826: tran body trước JSON.parse nhu negotiate/
-      // send dot-2816 (tran rỗng cho spec hop tin tối da o
-      // notice-center), không parse JSON không tran.
+      // dot-2826: trần body trước JSON.parse nhu negotiate/
+      // send dot-2816 (trần rỗng cho spec hop tin tối da o
+      // notice-center), không parse JSON không trần.
       const json: unknown = parseNoticeJsonText(
         await r.text().catch(() => ''),
         NOTICE_CENTER_RESPONSE_MAX_LENGTH,
       );
       if (seq !== seqRef.current) return;
-      // dot-2473: validator fail-closed thay cast tran.
+      // dot-2473: validator fail-closed thay cast trần.
       const state = r.ok ? noticeCenterState(json) : null;
       // dot-2821: echo danh tính lệch tai khoản dang hiển thi
       // (doi tai khoản o tab khác/thiếu echo) — không hiện hop
@@ -72,7 +72,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
         setError('Phiên đăng nhập đã thay đổi, vui lòng tải lại trang');
         setRes(null);
       } else if (!state) {
-        // dot-2798: sanitize + cắt tran text loi BFF nhu
+        // dot-2798: sanitize + cắt trần text loi BFF nhu
         // đường realtime, không render nguyên van.
         setError(noticeCenterErrorText(json));
         setRes(null);

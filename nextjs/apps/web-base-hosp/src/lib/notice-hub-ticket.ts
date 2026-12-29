@@ -10,7 +10,7 @@ import {
 
 /**
  * dot-2833 (review150 X-16/A081/A114/A115): hub ticket
- * BFF->SignalR. Hub goc không auth: ai biết URL /signalr cung
+ * BFF->SignalR. Hub gốc không auth: ai biết URL /signalr cung
  * tu khai user/orgid mạo danh nhan thông bao người khác.
  * BFF (da xác thực session) mint ticket HMAC-SHA256 ngan hạn
  * rang orgId+user+appId+exp+nonce bằng BFF_SESSION_SECRET
@@ -21,7 +21,7 @@ import {
  * chua đặt thi staged legacy + identity fail-closed o hub).
  * Ticket lộ cho chính browser cua người dung, TTL 120s, chi
  * dung được cho dung identity da ky — replay trong TTL chi
- * noi lai dung phiên cua chính ho (tran connection/user o
+ * noi lai dung phiên cua chính ho (trần connection/user o
  * hub). Server-only: không import tu client component.
  */
 export const NOTICE_HUB_TICKET_TTL_MS = 120_000;

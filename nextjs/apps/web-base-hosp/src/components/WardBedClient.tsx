@@ -218,7 +218,7 @@ export function WardBedClient() {
     [patients, areas, effectiveSelectedArea],
   );
   const selectedPatient = useMemo(
-    // dot-1962: zyh BN dem trang khớp selectedZyh da trim tu o giuong.
+    // dot-1962: zyh BN đệm trắng khớp selectedZyh da trim tu o giuong.
     () => patients.find((p) => (p.zyh ?? '').trim() === (selectedZyh ?? '').trim() && (selectedZyh ?? '').trim() !== '') ?? null,
     [patients, selectedZyh],
   );

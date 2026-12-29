@@ -693,9 +693,9 @@ const nonBlankStr = z
   .refine((v) => v.trim().length > 0, 'chuỗi không được để trống');
 
 // dot-2510 (review71 A079 Home/GetVisitNum): fetchVisitNum gọi
-// callBase kind 'any' nen trước đây schema z.unknown tran —
+// callBase kind 'any' nen trước đây schema z.unknown trần —
 // VisitNumBO lệch spec chi bi normalizeVisitNum chan o lop sau,
-// base-api không typed nhu cac action row/paged/rows. Spec goc:
+// base-api không typed nhu cac action row/paged/rows. Spec gốc:
 // VisitNumBO {List<OutpatientVisitNumVO> OutpatientList,
 // List<InpatientVisitNumVO> InpatientList}, VO chi int? num, SQL
 // f_split dung 12 thang isnull(num,0) (count >= 0), BO null duy
@@ -703,7 +703,7 @@ const nonBlankStr = z
 // Producer Newtonsoft chi serialize một casing: ca Pascal+camel
 // cung co (kể cả item {num,Num}) la payload hong, không chọn lang
 // một ben che ben kia. List ngan hon 12 giữ nguyên de normalize
-// dem 0 nhu Default.cshtml; field la passthrough convention.
+// đếm 0 nhu Default.cshtml; field la passthrough convention.
 const visitNumItemSchema = z
   .object({
     num: z

@@ -137,7 +137,7 @@ export async function GET(req: NextRequest) {
         ),
       );
     }
-    // dot-2821: vượt tran doc -> 429 + Retry-After, không gọi
+    // dot-2821: vượt trần doc -> 429 + Retry-After, không gọi
     // upstream MsgQueue (2 call/hit) thêm.
     const rate = readRateLimiter.check(`${organizeId}:${user}`, Date.now());
     if (!rate.allowed) {
@@ -218,7 +218,7 @@ export async function POST(req: NextRequest) {
   // trước đây moi content-type/body đều qua (simple-request
   // text/plain cross-site không preflight chi con middleware
   // CSRF chan, body khai user/orgid bi bo qua lang, body lon
-  // không tran). Dong bo đường gửi dot-2686; identity chi tu
+  // không trần). Dong bo đường gửi dot-2686; identity chi tu
   // session nen field nào trong body cung la lệch spec.
   const contentType = (req.headers.get('content-type') ?? '')
     .split(';', 1)[0]
@@ -319,7 +319,7 @@ export async function POST(req: NextRequest) {
       ),
     );
   }
-  // dot-2816: vượt tran negotiate -> 429 terminal phía client
+  // dot-2816: vượt trần negotiate -> 429 terminal phía client
   // (isRetryableNoticeStatus(429)=false, nút thu công), không
   // gọi upstream mint token thêm.
   const rate = negotiateRateLimiter.check(`${organizeId}:${user}`, Date.now());
@@ -348,7 +348,7 @@ export async function POST(req: NextRequest) {
   // ticket trước khi SignalR cap connectionToken (trước đây
   // negotiate unsigned, ai biết identity cung xin được token
   // du không noi hub được). Ticket dung lai cho WebSocket:
-  // TTL 120s, negotiate tran 10s nen con >=110s tuổi khi
+  // TTL 120s, negotiate trần 10s nen con >=110s tuổi khi
   // browser noi (dot-2838 mint sau chi tiết kiệm tới 10s,
   // không dang doi lấy negotiate không xác thực). Staged
   // thiếu secret ngoài production: hubTicket null, không gửi
@@ -394,7 +394,7 @@ export async function POST(req: NextRequest) {
       redirect: 'error',
     });
     if (!upstream.ok) throw new Error(`Hub SignalR trả HTTP ${upstream.status}`);
-    // dot-2810: tran body trước parse (content-length + do
+    // dot-2810: trần body trước parse (content-length + do
     // dài text that, chunked không content-length van chan o
     // parseNegotiateResponseText).
     const contentLength = Number(upstream.headers.get('content-length'));

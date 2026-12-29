@@ -72,7 +72,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
   // 2 WebSocket song song -> tin trùng + ping leak). Mỗi lần
   // connect tăng gen; handler của gen cũ bị bỏ, socket cũ đóng.
   const connectGenRef = useRef(0);
-  // dot-2681: mốc khung cuối (watchdog half-open) + bo dem
+  // dot-2681: mốc khung cuối (watchdog half-open) + bộ đếm
   // rate-cap khung xuyên chunk, reset moi lan connect.
   const lastFrameRef = useRef(0);
   const frameRateRef = useRef<NoticeFrameRateState | null>(null);
@@ -107,7 +107,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
     setStatus('connecting');
     let negotiateTimer: ReturnType<typeof setTimeout> | null = null;
     try {
-      // dot-2686: negotiate treo -> abort sau tran, catch dưới
+      // dot-2686: negotiate treo -> abort sau trần, catch dưới
       // coi nhu loi mang (status null) va hẹn noi lai backoff.
       const abort = new AbortController();
       abortRef.current = abort;
@@ -133,7 +133,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
         window.location.assign(forbidden);
         return;
       }
-      // dot-2816: tran body trước JSON.parse (spec negotiate nho).
+      // dot-2816: trần body trước JSON.parse (spec negotiate nho).
       const json: unknown = parseNoticeJsonText(
         await r.text().catch(() => ''),
         NOTICE_NEGOTIATE_RESPONSE_MAX_LENGTH,
@@ -150,8 +150,8 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
             : undefined;
         throw Object.assign(
           new Error(
-            // dot-2681: text loi BFF cung sanitize + cắt tran
-            // nhu loi hub, không render nguyên van không tran.
+            // dot-2681: text loi BFF cung sanitize + cắt trần
+            // nhu loi hub, không render nguyên van không trần.
             sanitizeHubErrorText(record?.error) ??
               'Không kết nối được kênh thông báo thời gian thực',
           ),
@@ -186,7 +186,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
       );
       wsRef.current = ws;
       // dot-2686: socket mở nhưng hub không gửi khung
-      // handshake -> dong sau tran de onclose hẹn noi lai,
+      // handshake -> dong sau trần de onclose hẹn noi lai,
       // không treo "connecting" (ping/watchdog chua chay).
       handshakeTimerRef.current = setTimeout(() => {
         if (stale() || wsRef.current !== ws) return;

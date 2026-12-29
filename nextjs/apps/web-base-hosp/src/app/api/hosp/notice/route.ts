@@ -101,8 +101,8 @@ export async function POST(req: NextRequest) {
       415,
     ));
   }
-  // dot-2681: tran body trước khi doc/parse (content-length
-  // vượt tran -> 413 không doc; con lai parseNoticeSendJsonText
+  // dot-2681: trần body trước khi doc/parse (content-length
+  // vượt trần -> 413 không doc; con lai parseNoticeSendJsonText
   // chan theo do dài text + JSON hong -> 400 nhu cu).
   const contentLength = Number(req.headers.get('content-length'));
   if (Number.isFinite(contentLength) && contentLength > NOTICE_SEND_MAX_BODY_LENGTH) {

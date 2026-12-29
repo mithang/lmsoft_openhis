@@ -10,7 +10,7 @@ import { isVisitNumEmpty, validateVisitNumData, type VisitNumData } from '@/lib/
  * (root) -> ghi rõ không thống kê, bảng đệm 0 như gốc.
  */
 export function VisitNumChart({ data: rawData, error }: { data: VisitNumData | null; error?: string }) {
-  // dot-2510 (review71 A077): không tin typed tran — du liệu lệch
+  // dot-2510 (review71 A077): không tin typed trần — du liệu lệch
   // bất biến (thiếu/trung thang, tổng lệch sum, am/lẻ) hiện alert
   // loi that thay vi vẽ đường/bảng so gia.
   const data = validateVisitNumData(rawData);
@@ -44,8 +44,8 @@ export function VisitNumChart({ data: rawData, error }: { data: VisitNumData | n
           như bản gốc, không phải số liệu thật của cơ sở.
         </AppAlert>
       ) : null}
-      {/* dot-2473: nhan panel goc Default.cshtml "Thong ke loại
-          kham" + trang thai rỗng doughnut tổng 0 (câu goc). */}
+      {/* dot-2473: nhan panel gốc Default.cshtml "Thong ke loại
+          kham" + trang thai rỗng doughnut tổng 0 (câu gốc). */}
       <h3 className="mt-3 text-base font-semibold text-slate-900">Thống kê loại khám</h3>
       {isVisitNumEmpty(data) ? (
         <p className="mt-2 text-sm text-slate-600" data-testid="visit-num-empty">

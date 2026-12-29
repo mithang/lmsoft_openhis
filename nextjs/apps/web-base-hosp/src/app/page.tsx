@@ -213,9 +213,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </p>
       </section>
 
-      {/* dot-2458 (review54 A077 Default): Menu nhanh 5 the goc
+      {/* dot-2458 (review54 A077 Default): Menu nhanh 5 the gốc
           Default.cshtml (nhan + màu nen nguyên van) trước đây thiếu
-          hẳn o trang chu Next. Đích goc la trang ghi no/hoan phi
+          hẳn o trang chu Next. Đích gốc la trang ghi no/hoan phi
           (OutpatientAccounting/OutpatientRefund/BookkeepInHos/
           InpatientRefund) chua co trang tương ung trong cổng Base
           HOSP Next — hiện the + ghi ro chua mở, KHÔNG link/nút gia. */}
