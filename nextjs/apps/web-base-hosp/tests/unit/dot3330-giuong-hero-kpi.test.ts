@@ -9,8 +9,9 @@ import { describe, expect, it } from 'vitest';
  * ThanhToanHero (ngoài WardBedClient): lớp dùng chung `.his-kpi`
  * trong globals.css đặt bg-white, gradient kính trắng mờ cũ phủ
  * lên nền trắng thành ô trắng đục. Sửa: gradient đậm đục theo
- * accent + nền khóa bg-slate-950, số/nhãn trắng tường minh, badge
- * số thứ tự gradient sáng chữ đậm, pill đếm trắng chữ slate-950.
+ * accent + nền khóa xanh biển đậm, số/nhãn trắng tường minh, badge
+ * số thứ tự nền trắng chữ xanh biển đậm, pill đếm trắng chữ
+ * xanh biển đậm (dot-3339 OCEAN: mọi accent về #073B5C/#0A4D73).
  * Chỉ trình bày: giữ nguyên highlights/dữ liệu/API/chức năng.
  */
 const appRoot = join(__dirname, '..', '..');
@@ -42,19 +43,19 @@ describe('dot-3330 KPI hero giường bệnh hết trắng-trên-trắng', () =>
     expect(hero).not.toContain('hover:bg-white/15');
   });
 
-  it('thẻ KPI gradient đậm đục theo accent + nền khóa slate-950', () => {
+  it('thẻ KPI gradient xanh biển đậm đục + nền khóa #073B5C (dot-3339 ocean)', () => {
     expect(hero).toContain('data-testid="thanh-toan-kpi"');
     expect(hero).toContain(
-      'bg-slate-950 bg-gradient-to-br p-4 pt-5 text-right text-white',
+      'bg-[#073B5C] bg-gradient-to-br p-4 pt-5 text-right text-white',
     );
     expect(hero).toContain('${a.kpi}');
     for (const kpi of [
-      "kpi: 'from-[#042f2e] via-teal-900 to-[#0b5563]'",
-      "kpi: 'from-[#082f49] via-sky-900 to-cyan-900'",
-      "kpi: 'from-[#1e1b4b] via-indigo-900 to-violet-900'",
-      "kpi: 'from-[#2e1065] via-purple-900 to-fuchsia-900'",
-      "kpi: 'from-[#022c22] via-emerald-900 to-teal-900'",
-      "kpi: 'from-[#451a03] via-amber-900 to-orange-900'",
+      "kpi: 'from-[#073B5C] via-[#0A4D73] to-[#0B5A85]'",
+      "kpi: 'from-[#062F4A] via-[#073B5C] to-[#0A4D73]'",
+      "kpi: 'from-[#052A42] via-[#073B5C] to-[#0B567E]'",
+      "kpi: 'from-[#073B5C] via-[#08466B] to-[#0A4D73]'",
+      "kpi: 'from-[#06405F] via-[#0A4D73] to-[#0B5A85]'",
+      "kpi: 'from-[#052A42] via-[#073B5C] to-[#0A4D73]'",
     ]) {
       expect(hero).toContain(kpi);
     }
@@ -69,41 +70,31 @@ describe('dot-3330 KPI hero giường bệnh hết trắng-trên-trắng', () =>
     expect(hero).toContain(
       'border-t border-white/25 pt-1.5 text-right text-[13px] font-medium leading-snug text-white',
     );
-    // Badge số thứ tự: gradient sáng (a.step) đi cùng chữ đậm *-950.
+    // Badge số thứ tự: nền trắng (a.step) đi cùng chữ #073B5C.
     expect(hero).toContain('rounded-full bg-gradient-to-br px-1.5');
     expect(hero).toContain('${a.step}');
     expect(hero).toContain("String(hi + 1).padStart(2, '0')");
-    // Pill đếm chỉ số: nền trắng đục, chữ slate-950.
+    // Pill đếm chỉ số: nền trắng đục, chữ xanh biển đậm #073B5C.
     expect(hero).toContain(
-      'rounded-full bg-white px-2.5 py-0.5 text-[12px] font-extrabold text-slate-950',
+      'rounded-full bg-white px-2.5 py-0.5 text-[12px] font-extrabold text-[#073B5C]',
     );
     expect(hero).toContain('{highlights.length} chỉ số');
   });
 
   it('mọi cặp màu KPI đạt AA >= 4.5 (điểm sáng nhất của gradient)', () => {
-    // Chữ trắng trên điểm sáng nhất (to-*) của từng gradient KPI.
+    // Chữ trắng trên điểm sáng nhất (to-*) của từng gradient KPI ocean.
     for (const lightest of [
-      '0b5563', // teal
-      '164e63', // cyan-900
-      '4c1d95', // violet-900
-      '701a75', // fuchsia-900
-      '134e4a', // teal-900 (emerald)
-      '7c2d12', // orange-900 (amber)
-      '020617', // slate-950 nền khóa
+      '0B5A85', // điểm sáng nhất KPI ocean
+      '0A4D73',
+      '0B567E',
+      '08466B',
+      '073B5C', // nền khóa KPI
     ]) {
       expect(contrast('ffffff', lightest), lightest).toBeGreaterThanOrEqual(4.5);
     }
-    // Chữ đậm *-950 trên điểm tối nhất của badge gradient sáng.
-    for (const [fg, bg] of [
-      ['042f2e', '22d3ee'],
-      ['082f49', '22d3ee'],
-      ['1e1b4b', 'a78bfa'],
-      ['2e1065', 'e879f9'],
-      ['022c22', '2dd4bf'],
-      ['451a03', 'fb923c'],
-      ['020617', 'ffffff'], // pill đếm
-    ]) {
-      expect(contrast(fg, bg), `${fg}/${bg}`).toBeGreaterThanOrEqual(4.5);
+    // Chữ xanh biển đậm #073B5C trên pill/badge nền trắng/trắng xanh nhạt.
+    for (const bg of ['ffffff', 'EAF4FA', 'DCEFF7']) {
+      expect(contrast('073B5C', bg), bg).toBeGreaterThanOrEqual(4.5);
     }
   });
 
