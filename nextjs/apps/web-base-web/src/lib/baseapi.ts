@@ -356,8 +356,32 @@ export function baseApi(): ApiClient {
   return _client;
 }
 
-function envelope<T>(data: T) {
-  return { AppId: baseApiAppId(), Timestamp: formatDotNetTimestamp(), Data: data };
+// dot-3385 (vòng7 slice4): bỏ khóa envelope dự trữ khỏi Data
+// (identitySig/identityNonce/Token/OrganizeId + AppId/Timestamp/
+// TokenType, mọi biến thể hoa-thường — .NET bind không phân biệt
+// hoa-thường) để client không chèn trùng khóa envelope/DTO đích
+// vào payload BaseAPI. KHÔNG ký identitySig cho BaseAPI: backend
+// BaseAPI/Manage không có IdentitySigVerifier (chỉ HOSP.API 5333
+// verify HMAC v2) nên chữ ký không được kiểm, chỉ phát tán
+// nonce/sig qua upstream/log và có thể bị HOSP.API từ chối
+// IDENTITY_SIG_INVALID nếu envelope bị chuyển tiếp; ký thuộc
+// đường HOSP.API (base-api.ts), không thuộc envelope này.
+const ENVELOPE_RESERVED_KEYS = new Set([
+  'identitysig', 'identitynonce', 'token', 'tokentype',
+  'organizeid', 'appid', 'timestamp',
+]);
+
+function stripEnvelopeKeys<T>(data: T): T {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return data;
+  return Object.fromEntries(
+    Object.entries(data as Record<string, unknown>).filter(
+      ([k]) => !ENVELOPE_RESERVED_KEYS.has(k.toLowerCase()),
+    ),
+  ) as T;
+}
+
+export function envelope<T>(data: T) {
+  return { AppId: baseApiAppId(), Timestamp: formatDotNetTimestamp(), Data: stripEnvelopeKeys(data) };
 }
 
 /** CheckPwd — AllowAnonymous. Password MD5 ở server (mật khẩu gốc không log/không lưu). */
@@ -409,16 +433,23 @@ export interface SvcOperatorContext {
 }
 
 function svcOrganizeId(operator?: SvcOperatorContext | null): string {
-  return operator?.topOrganizeId || operator?.organizeId || SVC_DEMO_ORGANIZE_ID;
+  // dot-3385: trim + trắng coi như thiếu (parity resolveOrganizeId/
+  // resolveManageOrganizeId/resolveUserOrganizeId) — trước đây
+  // topOrganizeId ' ' truthy nên OrganizeId trắng gửi upstream.
+  return (
+    operator?.topOrganizeId?.trim() ||
+    operator?.organizeId?.trim() ||
+    SVC_DEMO_ORGANIZE_ID
+  );
 }
 
 /** Envelope BaseAPI khi gọi bằng JWT dịch vụ: AppId caller His.NextJS + OrganizeId của phiên. */
-function svcEnvelope<T>(data: T, operator?: SvcOperatorContext | null) {
+export function svcEnvelope<T>(data: T, operator?: SvcOperatorContext | null) {
   return {
     AppId: 'His.NextJS',
     OrganizeId: svcOrganizeId(operator),
     Timestamp: formatDotNetTimestamp(),
-    Data: data,
+    Data: stripEnvelopeKeys(data),
   };
 }
 

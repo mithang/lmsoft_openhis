@@ -181,18 +181,29 @@ export function buildSysUserPageBody(
   organizeId: string,
   opts: SysUserPageOptions,
 ): Record<string, unknown> {
+  // dot-3385 (vòng7 slice4): body dựng từ field đặt tên tường minh,
+  // không spread opts — khóa lạ client chèn (identitySig/
+  // identityNonce/Token/OrganizeId mọi biến thể hoa-thường, kể cả
+  // trong queryParams mà service dùng làm org dự phòng
+  // `Data.queryParams.orgId`) không lọt upstream. order/keyword
+  // chuẩn hóa runtime: order chỉ 'asc'|'desc' (trước đây passthrough
+  // nguyên giá trị cast từ JSON client), keyword chỉ chuỗi thật.
+  // KHÔNG ký identitySig: BaseAPI không có IdentitySigVerifier
+  // (chỉ HOSP.API 5333 verify) — ký ở đây không được kiểm, chỉ
+  // phát tán nonce/sig, nguy cơ IDENTITY_SIG_INVALID nếu chuyển
+  // tiếp tới HOSP.API; ký thuộc base-api.ts.
   const queryParams: Record<string, unknown> = {};
-  if (opts.keyword) queryParams['keyword'] = opts.keyword;
+  if (typeof opts.keyword === 'string' && opts.keyword) queryParams['keyword'] = opts.keyword;
   const { offset, limit } = pageParamsOf(opts);
   return {
     AppId: BFF_APP_ID,
-    OrganizeId: organizeId,
+    OrganizeId: organizeId.trim(),
     Timestamp: formatDotNetTimestamp(),
     Data: {
       offset,
       limit,
       sort: resolveVendorSort(opts.sort),
-      order: opts.order ?? 'asc',
+      order: opts.order === 'desc' ? 'desc' : 'asc',
       queryParams,
     },
   };

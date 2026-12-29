@@ -99,9 +99,37 @@ export function formatManageTimestamp(d = new Date()): string {
   return `${parts.year.padStart(4, '0')}-${parts.month}-${parts.day} ${hour}:${parts.minute}:${parts.second}`;
 }
 
+// dot-3385 (vòng7 slice4): bỏ khóa envelope dự trữ khỏi Data
+// (identitySig/identityNonce/Token/OrganizeId + AppId/Timestamp/
+// TokenType, mọi biến thể hoa-thường — .NET bind không phân biệt
+// hoa-thường) để client không chèn trùng khóa envelope/DTO đích.
+// KHÔNG ký identitySig cho WebAPI.Manage: backend Manage không có
+// IdentitySigVerifier (chỉ HOSP.API 5333 verify) nên chữ ký không
+// được kiểm, chỉ phát tán nonce/sig và có thể bị HOSP.API từ chối
+// IDENTITY_SIG_INVALID nếu envelope bị chuyển tiếp; ký thuộc
+// đường HOSP.API (base-api.ts).
+const ENVELOPE_RESERVED_KEYS = new Set([
+  'identitysig', 'identitynonce', 'token', 'tokentype',
+  'organizeid', 'appid', 'timestamp',
+]);
+
+function stripEnvelopeKeys<T>(data: T): T {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return data;
+  return Object.fromEntries(
+    Object.entries(data as Record<string, unknown>).filter(
+      ([k]) => !ENVELOPE_RESERVED_KEYS.has(k.toLowerCase()),
+    ),
+  ) as T;
+}
+
 /** Envelope `RequestBus<T>` gửi WebAPI.Manage. */
 export function manageEnvelope<T>(data: T, organizeId: string) {
-  return { AppId: MANAGE_APP_ID, OrganizeId: organizeId, Timestamp: formatManageTimestamp(), Data: data };
+  return {
+    AppId: MANAGE_APP_ID,
+    OrganizeId: organizeId.trim(),
+    Timestamp: formatManageTimestamp(),
+    Data: stripEnvelopeKeys(data),
+  };
 }
 
 // dot-2075: schema transform có input unknown (nullableStr/Num) —
