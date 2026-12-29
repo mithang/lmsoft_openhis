@@ -28,7 +28,9 @@ export async function fetchItemsTypeNameMap(operator: OperatorModel): Promise<Co
       'ItemsType_GetTreeJson',
       {},
       { identity: identityFromOperator(operator), organizeId: sessionOrganizeId(operator) },
-      'any',
+      // dot-3366: đúng kind 'rows' của allowlist (trước gọi 'any'
+      // passthrough, dòng rác lọt vào map lặng lẽ).
+      'rows',
     );
     return buildCodeNameMap(data, ['value', 'Code', 'code'], ['text', 'Name', 'name']);
   } catch {
@@ -97,14 +99,15 @@ export async function fetchMedicineClassificationNameMap(
   }
 }
 
-/** Cách dùng yfCode→yfmc (xt_ypyf qua GetUsageFloat, allowlist 'any'). */
+/** Cách dùng yfCode→yfmc (xt_ypyf qua GetUsageFloat, allowlist 'rows'). */
 export async function fetchMedicineUsageNameMap(operator: OperatorModel): Promise<CodeNameMap> {
   try {
     const data = await callBase(
       'SysMedicine_GetUsageFloat',
       {},
       { identity: identityFromOperator(operator), organizeId: sessionOrganizeId(operator) },
-      'any',
+      // dot-3366: đúng kind 'rows' của allowlist như trên.
+      'rows',
     );
     return buildCodeNameMap(data, ['yfCode'], ['yfmc']);
   } catch {

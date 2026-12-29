@@ -850,6 +850,152 @@ export const BaseAckSchema = z
   .transform((result) => ({ result }));
 export type BaseAck = z.infer<typeof BaseAckSchema>;
 
+// dot-3366 (vòng 4 slice 5/6): 7 action kind 'any' còn lại trong
+// allowlist BFF trước đây qua z.unknown() passthrough — payload
+// lệch spec lọt tới caller rồi bị lọc/nén thành rỗng giả (vd
+// SysChargeItem_GetYbbxblData caller lọc dòng không phải object
+// thành [] + thông báo "dữ liệu rỗng thật", Staff_OutpatientExport
+// chỉ kiểm contentBase64 truthy). Đối chiếu spec trực tiếp
+// HOSP.API BaseController, KHÔNG đổi allowlist/kind:
+// - SysMedicine_GetFloatingYPXXJson/GetYbName/
+//   GetFloatingYPXNHXXJson (Pharmacy.cs) + SysChargeItem_
+//   GetYbbxblData (Settlement.cs): IList<VO> -> BaseRowsSchema
+//   như kind 'rows' ([] thật giữ, non-array/dòng rác fail).
+// - SysMedicine_GetItemDetailsByCode: {result} với result là
+//   string|null thật (GetTradePricePlus FirstOrDefault<string>,
+//   không thấy mã -> null, '' giữ); thiếu/sai kiểu fail.
+// - Staff_OutpatientExport (UserStaff.cs): {fileName, contentType,
+//   contentBase64} đều chuỗi không trắng, contentBase64 là base64
+//   chuẩn Convert.ToBase64String (không rỗng) — fileName/contentType
+//   sai kiểu không còn lọt thành tên/MIME giả ở caller.
+// - ClientsData_GetClientsDataJson: {dataItems, topOrganize} đúng
+//   chiếu tối thiểu backend (mirror parser caller ClientsDataPanel
+//   dot-3355, nay chặn ngay tại BFF): khóa lạ/trường nhạy cảm lọt
+//   thêm, mã trống/khóa nguy hiểm, tên mục sai kiểu, cơ sở thiếu/
+//   trùng Id hoặc thừa trường đều fail; {} và [] rỗng thật giữ.
+// - Home_GetVisitNum (caller trực tiếp visit-num.ts, không qua
+//   allowlist BFF): VisitNumBO {OutpatientList, InpatientList}
+//   (Pascal hoặc camel) mỗi mục {num: int >= 0 | null}; data null
+//   là thật (root không thống kê) nên nullable riêng action này.
+// Action 'any' ngoài bảng -> z.never() fail-closed như 'row'
+// dot-2382: thêm action 'any' phải khai schema typed theo spec.
+export const ItemDetailsByCodeSchema = z
+  .object({ result: nullableStr })
+  .passthrough();
+
+const base64FileContent = z
+  .string()
+  .refine(
+    (v) =>
+      v.length > 0 &&
+      /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(v),
+    'nội dung tập tin không hợp lệ',
+  );
+
+export const StaffExportSchema = z
+  .object({
+    fileName: nonBlankStr,
+    contentType: nonBlankStr,
+    contentBase64: base64FileContent,
+  })
+  .passthrough();
+
+const CLIENTS_UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function isPlainRecordValue(v: unknown): v is Record<string, unknown> {
+  return !!v && typeof v === 'object' && !Array.isArray(v);
+}
+
+function isClientsDataValue(data: unknown): boolean {
+  if (!isPlainRecordValue(data)) return false;
+  const keys = Object.keys(data);
+  if (keys.length !== 2 || !('dataItems' in data) || !('topOrganize' in data)) return false;
+  if (!isPlainRecordValue(data.dataItems) || !Array.isArray(data.topOrganize)) return false;
+  for (const [typeCode, entries] of Object.entries(data.dataItems)) {
+    if (!typeCode.trim() || CLIENTS_UNSAFE_KEYS.has(typeCode) || !isPlainRecordValue(entries)) {
+      return false;
+    }
+    for (const [entryCode, entryName] of Object.entries(entries)) {
+      if (!entryCode.trim() || CLIENTS_UNSAFE_KEYS.has(entryCode)) return false;
+      if (entryName !== null && typeof entryName !== 'string') return false;
+    }
+  }
+  const seenOrgIds = new Set<string>();
+  for (const org of data.topOrganize) {
+    if (!isPlainRecordValue(org)) return false;
+    if (Object.keys(org).sort().join(',') !== 'Code,Id,Name,ShortName,zt') return false;
+    if (typeof org.Id !== 'string' || !org.Id.trim() || seenOrgIds.has(org.Id)) return false;
+    for (const field of ['Code', 'Name', 'ShortName', 'zt'] as const) {
+      if (org[field] !== null && typeof org[field] !== 'string') return false;
+    }
+    seenOrgIds.add(org.Id);
+  }
+  return true;
+}
+
+export const ClientsDataSchema = z.custom<Record<string, unknown>>(isClientsDataValue, {
+  message: 'dữ liệu khởi tạo không hợp lệ',
+});
+
+const visitNumList = z.array(
+  z
+    .object({
+      num: z
+        .number()
+        .refine((v) => Number.isSafeInteger(v) && v >= 0, 'số lượng khám không hợp lệ')
+        .nullable(),
+    })
+    .passthrough(),
+);
+
+export const VisitNumSchema = z.union([
+  z.object({ OutpatientList: visitNumList, InpatientList: visitNumList }).passthrough(),
+  z.object({ outpatientList: visitNumList, inpatientList: visitNumList }).passthrough(),
+]);
+
+const TYPED_ANY_SCHEMAS: Record<string, z.ZodType<unknown, z.ZodTypeDef, unknown>> = {
+  ClientsData_GetClientsDataJson: ClientsDataSchema,
+  SysMedicine_GetFloatingYPXXJson: BaseRowsSchema,
+  SysMedicine_GetYbName: BaseRowsSchema,
+  SysMedicine_GetFloatingYPXNHXXJson: BaseRowsSchema,
+  SysMedicine_GetItemDetailsByCode: ItemDetailsByCodeSchema,
+  SysChargeItem_GetYbbxblData: BaseRowsSchema,
+  Staff_OutpatientExport: StaffExportSchema,
+  Home_GetVisitNum: VisitNumSchema.nullable(),
+};
+
+/** Danh sách action 'any' đã typed (7 allowlist BFF + Home_GetVisitNum trực tiếp). */
+export const BASE_TYPED_ANY_ACTIONS: readonly string[] = Object.freeze(
+  Object.keys(TYPED_ANY_SCHEMAS),
+);
+
+/** Schema kind 'any' theo action: ngoài bảng fail-closed, không passthrough. */
+export function baseAnySchemaForAction(
+  action: string,
+): z.ZodType<unknown, z.ZodTypeDef, unknown> {
+  return Object.hasOwn(TYPED_ANY_SCHEMAS, action) ? TYPED_ANY_SCHEMAS[action] : z.never();
+}
+
+/**
+ * dot-3366: data null/thiếu trong envelope thành công trước đây
+ * trả null cho mọi kind — 'paged'/'rows'/'any' thành {ok:true,
+ * data:null, count:0} rỗng giả ở BFF. Spec backend: Paged()/
+ * EmptyPaged() luôn object, IList/List luôn mảng ([] thật),
+ * 7 action 'any' allowlist luôn mảng/object; null thật chỉ có ở
+ * 'row' (không thấy bản ghi), 'ack' (baseAckError chặn riêng) và
+ * Home_GetVisitNum (root không thống kê). Ngoài các ca đó null
+ * là lệch spec -> lỗi tường minh tiếng Việt, không fake-empty.
+ */
+export function assertBaseResultData(
+  action: string,
+  kind: 'paged' | 'rows' | 'row' | 'ack' | 'any',
+  data: unknown,
+): void {
+  if (data !== null) return;
+  if (kind === 'row' || kind === 'ack' || action === 'Home_GetVisitNum') return;
+  throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
+}
+
 const GetTokenDataSchema = z.object({ token: z.string().min(1) }).passthrough();
 
 export class BaseApiError extends Error {
@@ -1108,7 +1254,7 @@ export async function callBase(
           ? baseRowSchemaForAction(action)
           : kind === 'ack'
             ? BaseAckSchema
-            : z.unknown();
+            : baseAnySchemaForAction(action);
   const token = await getBaseToken();
   const run = async (t: string): Promise<unknown> => {
     const data = await postBase(
@@ -1116,6 +1262,9 @@ export async function callBase(
       buildBaseEnvelope(payload, t, ctx.identity, ctx.organizeId),
       schema,
     );
+    // dot-3366: null lệch spec ở paged/rows/any -> BAD_SCHEMA,
+    // không trả rỗng giả (row/ack/Home_GetVisitNum giữ null thật).
+    assertBaseResultData(action, kind, data);
     if (kind === 'ack') {
       const ackErr = baseAckError(action, data);
       if (ackErr) throw new BaseApiError(ackErr, 'ACK_NOT_CONFIRMED', 'ACK_NOT_CONFIRMED');
