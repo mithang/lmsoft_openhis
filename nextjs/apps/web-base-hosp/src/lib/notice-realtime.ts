@@ -76,7 +76,7 @@ export function parseSignalRFrames(chunk: string): {
   messages: SignalRMessage[];
   rest: string;
   overflow: boolean;
-  // dot-2681: so khung da quet (ca hong/rỗng) de component đếm
+  // dot-2681: so khung da quet (ca hong/rỗng) để component đếm
   // rate-cap xuyên chunk, không chi trần từng chunk.
   examined: number;
 } {
@@ -173,7 +173,7 @@ export type SignalRHandshakeDecision =
 
 export function signalRHandshakeDecision(msg: SignalRMessage): SignalRHandshakeDecision {
   // dot-2686: khung handshake SignalR Core chi có dạng {} /
-  // {error} (ping {type:6} có the den trước). Trước đây mọi
+  // {error} (ping {type:6} có the đến trước). Trước đây mọi
   // khung không type — kể cả invocation {target,arguments}
   // thiếu type hay {foo:1} — đều là "ok" -> connected gia.
   const keys = Object.keys(msg);
@@ -212,7 +212,7 @@ export function noticeReconnectDecision(attempts: number): NoticeReconnectDecisi
  * trần 30s + equal jitter (nua dưới cố định, nua trên ngau
  * nhien) theo pattern SignalR Core client; attempt sai kiểu
  * về bac trần, random sai kiểu kep về [0,1] — không bao giờ
- * retry tuc thì. randomValue tiêm được de test xác định.
+ * retry tuc thì. randomValue tiêm được để test xác định.
  */
 export const NOTICE_RECONNECT_BASE_MS = 2000;
 export const NOTICE_RECONNECT_MAX_MS = 30000;
@@ -239,7 +239,7 @@ export function noticeReconnectDelayMs(
  * dot-2681: giam sat half-open. Hub AddSignalR() mặc định
  * (HOSP.API Program.cs không cấu hình riêng) gửi ping
  * keep-alive mỗi 15s; qua 45s (3 ping) không khung nào thì
- * socket coi như chet nua — component dong de nối lại thay
+ * socket coi như chet nua — component dong để nối lại thay
  * vi bao "connected" gia tới khi TCP tự dong. Timestamp hong
  * thì stale (dong/nối lại), dong ho lui không dong oan.
  */
@@ -453,7 +453,7 @@ export function hasInvisibleNoticeChars(text: string): boolean {
  * stripInvisibleNoticeChars/hasInvisibleNoticeChars strict;
  * variation selector van bi go o đường nhận như dot-2681.
  * Caller phải tự chan text chi gom ZWJ/ZWNJ (stripInvisible
- * con lai trang) de không thanh dong trong gia.
+ * con lai trang) để không thanh dong trong gia.
  */
 export function stripNoticeDisplayChars(text: string): string {
   return stripLoneSurrogates(text)
@@ -468,7 +468,7 @@ export function stripNoticeDisplayChars(text: string): string {
 
 // dot-2729 (review133, respawn kế hoạch dot-2725): định danh
 // notice chứa ký tự giả mạo/hong dong bo tap isBadKeyText
-// (alias-guard dot-2706/2713, không import de notice lib tự
+// (alias-guard dot-2706/2713, không import để notice lib tự
 // chứa như trần 500 dot-2611): fullwidth FF01-FF65/FFE0-FFEF
 // (kể cả phẩy fullwidth FF0C không bi split csv), U+FFFD,
 // noncharacter FDD0-FDEF/FFFE/FFFF/cuối mặt phang, phẩy
@@ -499,7 +499,7 @@ export function hasBadNoticeIdentityChars(text: string): boolean {
  * canonical: NFC, fail-closed (null) khi rỗng/vượt trần
  * 256 như validator client/chứa trang/ký tự ẩn/gia mạo/":".
  * Caller tự trim gia tri session trước (sessionOrganizeId/
- * userCode) — ham không trim lang de dong bo
+ * userCode) — ham không trim lang để dong bo
  * parseNoticeNegotiateState. Không fallback sang danh tính/
  * cơ so khác o caller: đổi pham vi am tham nguy hiem hon
  * bao lỗi ro.
@@ -756,7 +756,7 @@ export function parseNegotiateResponseText(text: string): { connectionToken: str
  * 12 lần backoff + nhiều tab), gửi 20/phut (form người dung).
  * Cửa sổ cố định trong process BFF; nhiều instance thì trần
  * nhận theo so instance (residual, cần store chung khi scale
- * ngang). Map có trần khoa + don hết hạn de không phinh RAM;
+ * ngang). Map có trần khoa + don hết hạn để không phinh RAM;
  * đầy khoa mới thì fail-closed. Key/now hong, dong ho lui:
  * không mở khoa sớm.
  */
@@ -905,7 +905,7 @@ export function parseNoticeNegotiateState(
     const value = obj[field];
     if (typeof value !== 'string' || !value) return null;
     if (value.length > maxLengths[field]) return null;
-    // dot-2681: token/identity chứa trang ben trong/ký tự ẩn
+    // dot-2681: token/identity chứa trang bên trong/ký tự ẩn
     // tao khoa hub orgid|user không khớp đích FindUser mà UI
     // bao connected gia. dot-2703: không trim lang bất kỳ
     // field nào (kể hubUrl — URL parser tự go tab/newline

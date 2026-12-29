@@ -48,7 +48,7 @@ export interface VisitNumData {
 // lỗi that); giữ dung hanh vi gốc: BO null -> hasData false đếm 0,
 // list ngan hon 12 đếm 0 (Default.cshtml while length<12), num
 // null (int?) -> 0. Alias camel chi dung khi Pascal vắng mặt hẳn —
-// Pascal có mặt mà hong không lui camel tốt de che lỗi upstream.
+// Pascal có mặt mà hong không lui camel tốt để che lỗi upstream.
 function numOf(v: unknown, label: string): number {
   if (v === null) return 0;
   if (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 2147483647) return v;
@@ -127,7 +127,7 @@ export function isVisitNumEmpty(data: VisitNumData): boolean {
  * hasData=false (root pad 0) mà có so đều vẽ đường/bảng gia.
  * Bất biến từ normalizeVisitNum: dung 12 thang 1..12 theo thu tự,
  * count nguyên không am, tổng = sum từng loại, hasData=false thì
- * mỗi so đều 0. Lệch -> null de chart hiện alert lỗi that.
+ * mỗi so đều 0. Lệch -> null để chart hiện alert lỗi that.
  */
 export function validateVisitNumData(raw: unknown): VisitNumData | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;

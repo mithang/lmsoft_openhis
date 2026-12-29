@@ -209,7 +209,7 @@ export async function POST(req: NextRequest) {
     });
     return applySessionCookie(req, resolution, noStoreJson({
       ok: true,
-      // dot-2821: echo người gửi canonical de client đối chiếu
+      // dot-2821: echo người gửi canonical để client đối chiếu
       // tài khoản đang hiển thị — đổi tài khoản o tab khác thì
       // ack không gán cho tài khoản cu trên trang.
       data: { recipientCount: parsed.recipients.length, sender },

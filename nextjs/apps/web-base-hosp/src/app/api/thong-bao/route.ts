@@ -164,7 +164,7 @@ export async function GET(req: NextRequest) {
     const summary = summarizeNotice(groups, inbox);
     return applySessionCookie(req, resolution, noStoreJson({
       ok: true,
-      // dot-2821: echo danh tính phiên da doc (canonical) de
+      // dot-2821: echo danh tính phiên da doc (canonical) để
       // client đối chiếu tài khoản đang hiển thị như menu
       // dot-2803 — đổi tài khoản o tab khác thì hộp tin phiên
       // mới không hiện dưới header tài khoản cu.

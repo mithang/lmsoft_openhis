@@ -124,7 +124,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
     // dot-2816: timeout như negotiate dot-2686 — BFF/upstream
     // treo từng giữ busy vo hạn, nút gửi khoa mai. Qua trần thì
     // chưa ro kết qua (server có the da đẩy), bao kiểm tra
-    // trước khi gửi lai de không trung thông bao.
+    // trước khi gửi lai để không trung thông bao.
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), NOTICE_CLIENT_TIMEOUT_MS);
     try {
@@ -155,7 +155,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
       // dot-2821: ack echo sender lệch tài khoản đang hiển thị
       // (đổi tài khoản o tab khác lúc đang gửi) — không bao
       // thanh công gán cho tài khoản cu; tin có the da đẩy nên
-      // nói trung thực + reload de render dung tài khoản.
+      // nói trung thực + reload để render dung tài khoản.
       if (
         recipientCount !== null &&
         noticeIdentityMismatch(expectedUserCode, noticeSendAckSender(json))

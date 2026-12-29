@@ -267,7 +267,7 @@ describe('dot3157 diacritics lớp mới lieu/quyen/duoi/nhieu/cuoi/giua/tiep/bi
     // Mẫu từng dạng có dấu từ lượt sửa dot-3157.
     expect(commentCorpus).toContain('du liệu that');
     expect(commentCorpus).toContain('uy quyền');
-    expect(commentCorpus).toContain('ben dưới');
+    expect(commentCorpus).toContain('bên dưới');
     expect(commentCorpus).toContain('nhiều chunk');
     expect(commentCorpus).toContain('trang cuối that');
     expect(commentCorpus).toContain('lọc giữa chung');
@@ -276,7 +276,7 @@ describe('dot3157 diacritics lớp mới lieu/quyen/duoi/nhieu/cuoi/giua/tiep/bi
     expect(commentCorpus).toContain('tự xuống dong');
     expect(commentCorpus).toContain('nghiệp vu');
     expect(commentCorpus).toContain('mở khoa sớm');
-    expect(commentCorpus).toContain('camel tốt de che lỗi');
+    expect(commentCorpus).toContain('camel tốt để che lỗi');
     expect(commentCorpus).toContain('(mã tuần tự)');
     expect(commentCorpus).toContain('trường hợp');
     expect(commentCorpus).toContain('ghi trường rỗng');

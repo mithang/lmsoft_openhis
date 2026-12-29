@@ -1,6 +1,6 @@
 /**
  * Chốt response BFF thông bao phía client — tách file thuan
- * (không import ApiClient/env server như lib/notice.ts) de
+ * (không import ApiClient/env server như lib/notice.ts) để
  * NoticeCenter client dung được.
  */
 /**
@@ -12,7 +12,7 @@
  * trang o ca hai mang). Trước đây NoticeCenter cast trần: groups/
  * inbox không phải mang vo render, count lệch hiện so gia o dong
  * nguon, field object/so qua cellText thanh text gia. Nay lệch
- * spec -> null de hiện lỗi + Thu lai; rỗng that [] (40004 o BFF)
+ * spec -> null để hiện lỗi + Thu lai; rỗng that [] (40004 o BFF)
  * giữ nguyên.
  */
 export interface NoticeCenterState {
@@ -26,7 +26,7 @@ export interface NoticeCenterState {
   inboxCount: number;
   inboxTruncated: boolean;
   // dot-2821: echo danh tính phiên BFF da doc (user/orgId
-  // canonical) de component đối chiếu tài khoản đang hiển thị.
+  // canonical) để component đối chiếu tài khoản đang hiển thị.
   user?: string;
   orgId?: string;
 }
@@ -67,7 +67,7 @@ export function noticeSenderDisplay(row: {
 // kiểm kiểu/không trang nên CreateTime rác, text chứa bidi/
 // điều khiển gia mạo, định danh chi ký tự ẩn và chuỗi dài
 // không trần (500 dong x MB render) đều qua. Trần rộng rãi:
-// mã/ung dung 256, tên/tieu de 2000, mô tả/nội dung 20000.
+// mã/ung dung 256, tên/tieu đề 2000, mô tả/nội dung 20000.
 const NOTICE_CENTER_MAX_ID_LENGTH = 256;
 const NOTICE_CENTER_MAX_NAME_LENGTH = 2000;
 const NOTICE_CENTER_MAX_CONTENT_LENGTH = 20000;
@@ -81,7 +81,7 @@ const INVISIBLE_ONLY_CHARS =
   // eslint-disable-next-line no-misleading-character-class -- cố y kiểm combining/format an
   /[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff9-\ufffb\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu;
 // dot-2729: bản sao tap gia mạo/hong hasBadNoticeIdentityChars
-// o notice-realtime (không import de giữ client center doc lập
+// o notice-realtime (không import để giữ client center doc lập
 // như INVISIBLE_ONLY_CHARS): fullwidth/FFFD/noncharacter/phẩy
 // + '&nbsp;' nguyên van trong định danh strict là mã gia.
 const BAD_IDENTITY_CHARS =

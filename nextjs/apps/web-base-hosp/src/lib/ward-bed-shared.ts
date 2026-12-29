@@ -189,7 +189,7 @@ export function countPatientsByArea(
  * trong (?? chi bắt null) và đếm dòng gồm ca dong gia. Trim mã
  * khoa/khu + tên hai đầu, bo dong thiếu mã khoa hoặc mã khu
  * (quan hệ cần ca hai đầu, như dropdown/widget bo mã trang),
- * dedupe theo cap mã da trim giữ dong đầu, tên trang -> null de
+ * dedupe theo cap mã da trim giữ dong đầu, tên trang -> null để
  * hiện —, không gộp hoa/thường mã khoa/khu. */
 export function dedupeWardDeptRelations(relations: WardDeptRelation[]): WardDeptRelation[] {
   const seen = new Set<string>();

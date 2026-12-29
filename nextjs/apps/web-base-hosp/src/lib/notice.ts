@@ -32,7 +32,7 @@ import {
 // chuỗi tùy chọn chứa bidi/điều khiển/chi-ky-tu-an/lone-
 // surrogate/dài không trần qua BFF rồi client từ chối ca
 // payload. Nay tách optDisplayStr/optIdentityStr: chi chuỗi
-// that trong trần (mã 256, tên/tieu de 2000, mô tả/nội dung
+// that trong trần (mã 256, tên/tieu đề 2000, mô tả/nội dung
 // 20000 — dong bo NOTICE_CENTER_MAX_* phía client), trang
 // ASCII/rỗng/null hợp lệ, lệch spec -> null như sai kiểu
 // khác (dot-2075); so/bool/object -> null.
@@ -40,7 +40,7 @@ const NOTICE_MAX_ID_LENGTH = 256;
 const NOTICE_MAX_NAME_LENGTH = 2000;
 const NOTICE_MAX_CONTENT_LENGTH = 20000;
 // Dong bo DANGEROUS_DISPLAY_CHARS/INVISIBLE_ONLY_CHARS o
-// notice-center (không import de giữ hai phía doc lập như
+// notice-center (không import để giữ hai phía doc lập như
 // trần 500 dong dot-2611): điều khiển C0/C1 + bidi/format
 // gia mạo + tag-char; text dài giữ tab/xuống dong, ZWJ/ZWNJ/
 // variation selector trong text that (emoji) không bi chan.
@@ -286,7 +286,7 @@ const optStrippedEnum = (values: readonly number[]) =>
     .optional()
     .transform((): undefined => undefined);
 // dot-2798 (review144): NoticeGroupId giữ lai o dong server
-// (không project ra client) de lọc nhóm hiệu lực theo Id —
+// (không project ra client) để lọc nhóm hiệu lực theo Id —
 // SQL join b.Id=a.NoticeGroupId. Có mặt rác van fail-closed
 // như bản stripped dot-2791; vắng/null/trang ASCII
 // là legacy không có Id, lọc fallback GroupTag.
@@ -358,7 +358,7 @@ export const NoticeItemSchema = z
     // GroupYwlx/NoticeRange/QueueExecType/ExecCron/
     // RecipientType — kiểm spec fail-closed; chi
     // NoticeRange/RecipientType/NoticeGroupId (dot-2798) o
-    // lai dong server de lọc pham vi/nhóm, con lai cắt.
+    // lai dong server để lọc pham vi/nhóm, con lai cắt.
     // Vắng mặt hợp lệ (fixture/vendor cu không select).
     GroupDesc: optStrippedDisplay(NOTICE_MAX_CONTENT_LENGTH),
     ContentData: optStrippedDisplay(NOTICE_MAX_CONTENT_LENGTH),
@@ -407,7 +407,7 @@ export type NoticeItem = z.infer<typeof NoticeItemSchema>;
  * "000000, 0376" (segment dính khoảng trang) đều qua, backend gửi
  * cho 0 người mà UI bao "da gửi" gia. Nay: phải là chuỗi, mỗi
  * segment trim xong không rỗng, bo trung giữ thu tự, nối lại bằng
- * dấu phẩy; sai -> null de route tra 400, không gọi upstream.
+ * dấu phẩy; sai -> null để route tra 400, không gọi upstream.
  */
 export function parseNoticeRecipients(user: unknown): string | null {
   if (typeof user !== 'string') return null;
@@ -585,7 +585,7 @@ export function normalizeNoticeItems(
   // người khác (Content mẫu MRQC chứa thông tin bệnh an) +
   // tin chưa gửi. Lọc o BFF: chi NoticeStu da gửi/da doc
   // (1/2), RecipientType user (2 = nhóm người dung, session
-  // không có mã nhóm de chung minh thanh viên -> an, residual
+  // không có mã nhóm để chung minh thanh viên -> an, residual
   // ghi report), và dung mã người nhận segment csv nguyên van
   // NFC hoặc NoticeRange toàn viện (1).
   // Pham vi khoa/khu/nhóm (10/20/21/30/31) không suy doan
@@ -768,7 +768,7 @@ async function postMsgQueue<T>(
 
 /**
  * Nhóm thông báo thật đang hiệu lực; vendor trả 40004 khi 0 nhóm
- * → danh sách rỗng trung thực. dot-2777: Data={zt:'1'} de
+ * → danh sách rỗng trung thực. dot-2777: Data={zt:'1'} để
  * AssembledWhereEqual vendor lọc nhóm da xóa mem ngay o nguon
  * (MsgNoticeGroupBasicVO.zt), không chi lọc phong thu o BFF.
  */

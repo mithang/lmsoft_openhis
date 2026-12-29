@@ -2,7 +2,7 @@
  * dot-1924: dedupe dropdown mã đệm trắng ngoài BaseCrudClient.
  * Mã char đệm/trung dong thanh option trung + React key trung, mã
  * trang thanh option value trang trung placeholder/"Tat ca", trong
- * khi đích den da trim (buildChargeItemPageQuery trim category,
+ * khi đích đến da trim (buildChargeItemPageQuery trim category,
  * /api/nguoi-dung departmentCode zod trim + filterByDepartmentCode
  * trim want, patientsInArea trim bqCode) nên cac option do cung một
  * đích. Dedupe theo value da trim, giữ nhãn + thu tự option đầu

@@ -227,7 +227,7 @@ export async function getInHosPatients(organizeId: string): Promise<InHosPatient
   // rỗng trung thực found:false). SUCCESS + data null/thiếu/[]/
   // không-mang là payload lệch spec — trước đây `env.data ?? []`
   // nuot thanh rỗng gia 200 found:false, che lỗi upstream. Nem
-  // SettApiError ERROR (không phải 40004) de route tra 502.
+  // SettApiError ERROR (không phải 40004) để route tra 502.
   if (!Array.isArray(env.data) || env.data.length === 0) {
     throw new SettApiError(
       SettApiCode.ERROR,

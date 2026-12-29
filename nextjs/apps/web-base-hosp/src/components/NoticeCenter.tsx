@@ -45,7 +45,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
       const r = await fetch('/api/thong-bao', { signal: abort.signal });
       // dot-2826: seq kiểm trước forbidden — load cu tra 403
       // sau khi load mới (bfcache/thu lai) da bắt đầu từng
-      // redirect /forbidden de phiên mới hợp lệ.
+      // redirect /forbidden để phiên mới hợp lệ.
       if (seq !== seqRef.current) return;
       // dot-2474 (A067): 403 NO_ORGANIZE terminal -> /forbidden.
       const forbidden = forbiddenRedirectPath(r.status);
@@ -65,7 +65,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
       const state = r.ok ? noticeCenterState(json) : null;
       // dot-2821: echo danh tính lệch tài khoản đang hiển thị
       // (đổi tài khoản o tab khác/thiếu echo) — không hiện hộp
-      // tin phiên mới dưới header cu; reload de server render
+      // tin phiên mới dưới header cu; reload để server render
       // lai dung tài khoản, guard chong vong lặp trong helper.
       if (state && noticeIdentityMismatch(expectedUserCode, state.user)) {
         if (reloadForNoticeIdentityMismatch()) return;
