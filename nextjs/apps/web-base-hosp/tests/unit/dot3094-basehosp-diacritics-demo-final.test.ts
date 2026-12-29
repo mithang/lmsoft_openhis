@@ -111,8 +111,12 @@ function clean(s: string): string {
 }
 
 function violationsIn(text: string): string[] {
-  // "trơn tru" là cụm đúng không dấu ở "tru".
-  const t = text.replace(/trơn tru/gi, 'trơn');
+  // "trơn tru" là cụm đúng không dấu ở "tru"; "ma trận" là cụm
+  // đúng không dấu ở "ma" (dot-3109: docs demo go/no-go mới
+  // dùng "ma trận 461/461 mục" bị bắt nhầm vì "ma" nằm trong
+  // bộ cấm cho "mã"). Chỉ bỏ khi "trận" có dấu đúng, nên dạng
+  // trần "ma tran" vẫn bị bắt.
+  const t = text.replace(/trơn tru/gi, 'trơn').replace(/\bma trận\b/gi, 'trận');
   const words = clean(t).match(/[\p{L}]+/gu) ?? [];
   const out: string[] = [];
   for (const w of words) {
@@ -264,6 +268,11 @@ describe('dot3094 audit cuối dấu/CJK bề mặt demo web-base-hosp', () => {
       ),
     ).toEqual([]);
     expect(violationsIn('trình diễn trơn tru, nhà tang lễ')).toEqual([]);
+    // dot-3109: "ma trận" đúng chính tả không bị bắt nhầm,
+    // nhưng "ma tran" trần và "ma nhan vien" vẫn bị bắt.
+    expect(violationsIn('Ma trận rà soát 461/461 mục')).toEqual([]);
+    expect(violationsIn('ma tran ra soat')).toContain('ma');
+    expect(violationsIn('nhập ma nhan vien')).toContain('ma');
   });
 
   it('quét đủ phạm vi: trên 180 tệp src, 14000 chuỗi, 6 docs demo/kịch bản', () => {

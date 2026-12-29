@@ -13,7 +13,16 @@ export const metadata: Metadata = {
   applicationName: 'Viet HIS — Base HOSP',
   manifest: '/manifest.webmanifest',
   icons: {
-    icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],
+    icon: [
+      { url: '/icon.svg', type: 'image/svg+xml' },
+      // dot-3109: khai tường minh favicon.ico (16/32/48/64) cho
+      // trình duyệt cũ không nhận icon SVG; file thật ở public/.
+      {
+        url: '/favicon.ico',
+        sizes: '16x16 32x32 48x48 64x64',
+        type: 'image/x-icon',
+      },
+    ],
     shortcut: [{ url: '/icon.svg', type: 'image/svg+xml' }],
     apple: [{ url: '/icon.svg', type: 'image/svg+xml' }],
   },

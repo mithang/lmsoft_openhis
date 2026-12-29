@@ -221,7 +221,16 @@ for (const p of PHRASES) {
 }
 
 function violationsIn(text: string): string[] {
-  const words = clean(text).match(/[\p{L}]+/gu) ?? [];
+  // dot-3109: cụm đúng bị bắt nhầm xuyên ranh giới từ —
+  // "tuân thủ quy trình" khớp cụm "thủ quỹ" (thủ của "tuân
+  // thủ" + quy của "quy trình" đúng không dấu), "vệ tinh"
+  // chứa "tinh" đúng không dấu (bộ cấm cho "tính"). Chỉ bỏ
+  // khi phần có dấu viết đúng, nên "thu quy"/"ve tinh" trần
+  // vẫn bị bắt.
+  const normalized = text
+    .replace(/tuân thủ quy/gi, 'tuân thủ')
+    .replace(/vệ tinh/gi, 'vệ');
+  const words = clean(normalized).match(/[\p{L}]+/gu) ?? [];
   const stripped = words.map((w) => stripDiacritics(w).toLowerCase());
   const out: string[] = [];
   words.forEach((w, i) => {
@@ -362,6 +371,12 @@ describe('dot3059 quét cuối tiếng Việt có dấu (src + docs + public)', 
     expect(violationsIn('Thông báo mới, bệnh nhân đã được khám')).toEqual([]);
     expect(violationsIn('Thuốc Đông y, thanh công cụ, dữ liệu trong')).toEqual([]);
     expect(violationsIn('Trang sau · Menu nhanh · Khoa cha · Doanh nghiệp')).toEqual([]);
+    // dot-3109: cụm đúng không bị bắt nhầm, dạng trần vẫn bị bắt.
+    expect(
+      violationsIn('Tuân thủ quy trình, hệ thống vệ tinh, thủ quỹ'),
+    ).toEqual([]);
+    expect(violationsIn('tuan thu quy trinh')).toContain('thủ quỹ');
+    expect(violationsIn('he thong ve tinh')).toContain('tinh');
   });
 
   it('quét đủ phạm vi: trên 300 file src và trên 10000 chuỗi/dòng', () => {
