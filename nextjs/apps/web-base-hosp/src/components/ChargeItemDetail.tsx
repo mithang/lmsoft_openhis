@@ -8,7 +8,7 @@ import { formatCellValue } from '@his-next/i18n';
 import { formatViDecimalCell } from '@/lib/culture'; // dot-2544
 
 function cell(v: unknown, key?: string): string {
-  // dot-1962: gia tri dem/trang dem hien nguyen van/o trong.
+  // dot-1962: gia tri dem/trang dem hien nguyên van/o trong.
   const s = (formatViDecimalCell(v, key) ?? formatCellValue(v, key)).trim();
   return s || '—';
 }

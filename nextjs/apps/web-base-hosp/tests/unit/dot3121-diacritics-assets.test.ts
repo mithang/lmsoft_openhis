@@ -132,6 +132,9 @@ function stripValid(text: string): string {
     .replace(/co theo/gi, 'theo')
     .replace(/vệ tinh/gi, 'vệ')
     .replace(/huy hiệu/gi, 'hiệu')
+    // dot-3134: "thói quen" là cụm đúng chính tả (quen không
+    // dấu), khác "quên"; docs dot-3125 dùng cụm này.
+    .replace(/thói quen/gi, 'thói')
     .replace(/\blen dòng/gi, 'dòng');
 }
 
@@ -308,7 +311,7 @@ describe('dot3121 diacritics docs + lớp âm tiết mới src', () => {
       violationsIn(
         'Tiếng Việt, lưỡi, ngực, ngón tay, mạch máu, bệnh nhân được khám, ' +
           'chèn giữa, khoa mã mồ côi, so sánh với doc kia, absolute cap, ' +
-          'network hop, Viet HIS, co giãn, vệ tinh, huy hiệu, ma trận, ' +
+          'network hop, Viet HIS, co giãn, vệ tinh, huy hiệu, ma trận, thói quen, ' +
           'giai đoạn, tìm "Hong hoa" và "Quan ly nen tang"',
         BARE_ALL,
         VALID_DOCS,

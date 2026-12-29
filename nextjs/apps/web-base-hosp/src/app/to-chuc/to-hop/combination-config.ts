@@ -132,7 +132,7 @@ export const COMBINATION_TABS: CombinationTab[] = [
       { name: 'ypgg', label: 'Quy cách' },
       { name: 'ypzsm', label: 'Số đăng ký' },
       // dot-2585 review96 A368: jxmc co trong SysMedicineVO, vi tri
-      // colModel materialIndex goc (sau ypzsm, truoc ycmc).
+      // colModel materialIndex goc (sau ypzsm, trước ycmc).
       { name: 'jxmc', label: 'Dạng bào chế' },
       { name: 'ycmc', label: 'Nhà sản xuất' },
       { name: 'zfxz', label: 'Tính chất tự trả' },
@@ -182,7 +182,7 @@ export const COMBINATION_TABS: CombinationTab[] = [
       { name: 'gg', label: 'Quy cách' },
       // dot-2585 review96 A368: pzwh+sccj co trong
       // SysChargeItemEntity, vi tri colModel projectIndex goc
-      // (sau gg, truoc zfxz; jxmc VO khong co nen khong them).
+      // (sau gg, trước zfxz; jxmc VO khong co nen khong them).
       { name: 'pzwh', label: 'Số đăng ký' },
       { name: 'sccj', label: 'Nhà sản xuất' },
       { name: 'zfxz', label: 'Tính chất tự trả' },

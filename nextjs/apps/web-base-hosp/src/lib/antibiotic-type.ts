@@ -84,7 +84,7 @@ function parseRow(
   // dau + "dung" — so khop tuyet doi dot-2585 nem loi ca luoi r159
   // du BFF 200. qxjb la enum goc co tham quyen (select 0/1/2, API
   // suy qxjbmc tu qxjb khi ghi), qxjbmc chi la text denormalized:
-  // chap nhan nhan tuong duong ngu nghia cua dung qxjb (gap dau,
+  // chap nhan nhan tương duong ngu nghia cua dung qxjb (gap dau,
   // "su dung"~"dung") va chuan hoa hien thi ve nhan canonical;
   // nhan cua ma khac / text la van fail-closed nhu dot-2585.
   const optionLabel =

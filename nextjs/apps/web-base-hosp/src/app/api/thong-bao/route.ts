@@ -28,7 +28,7 @@ import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 // dot-2810 (review146): hop tin (noi dung co the chua thong
 // tin benh an) + connectionToken negotiate khong duoc cache —
 // applySessionCookie chi ep no-store khi gan cookie adopt/
-// refresh (throttle co the bo qua), nen route tu dat tren moi
+// refresh (throttle co the bo qua), nen route tu dat trên moi
 // response cua minh ke ca loi.
 function noStoreJson(body: unknown, status = 200): NextResponse {
   return NextResponse.json(body, {
@@ -78,14 +78,14 @@ export async function GET(req: NextRequest) {
   const operator = resolution.operator;
   try {
     // dot-2810: cung pham vi topOrganizeId nhu negotiate/send
-    // (truoc day GET uu tien organizeId hien tai nen nhom/hop
+    // (trước day GET uu tien organizeId hien tai nen nhom/hop
     // tin mot co so, khoa hub/dich gui co so khac khi top khac
     // organize — 2 phien khong chung scope). Thieu top thi
     // sessionOrganizeId fallback organize nhu cu.
     const rawOrganizeId = sessionOrganizeId(operator);
     if (!rawOrganizeId) return applySessionCookie(req, resolution, noStore(organizeIdMissingResponse()));
     // dot-2804 (review145): org duong doc cung canonical nhu
-    // negotiate/send (dot-2761) — truoc day GET giu nguyen van
+    // negotiate/send (dot-2761) — trước day GET giu nguyên van
     // nen org NFD lech OrganizeId NFC cua dong nhom (502 ca
     // trang) va org chua ":"/ky tu hong van goi upstream voi
     // danh tinh khong khop khoa hub orgId:usercode. Fail-
@@ -171,7 +171,7 @@ export async function GET(req: NextRequest) {
       user,
       orgId: organizeId,
       // dot-2582: chi field hien thi qua bien BFF (projection
-      // display-only o lib/notice), khong tra nguyen dong
+      // display-only o lib/notice), khong tra nguyên dong
       // upstream chua identity/audit/noi bo.
       groups: projectNoticeGroupsForClient(groups),
       // dot-2611: cắt hiển thị 500 dòng đầu + công bố truncated
@@ -215,7 +215,7 @@ export async function POST(req: NextRequest) {
   if (mustChange) return mustChange;
   const operator = resolution.operator;
   // dot-2816: negotiate chi nhan application/json body {} —
-  // truoc day moi content-type/body deu qua (simple-request
+  // trước day moi content-type/body deu qua (simple-request
   // text/plain cross-site khong preflight chi con middleware
   // CSRF chan, body khai user/orgid bi bo qua lang, body lon
   // khong tran). Dong bo duong gui dot-2686; identity chi tu
@@ -273,8 +273,8 @@ export async function POST(req: NextRequest) {
   if (!rawOrganizeId) return applySessionCookie(req, resolution, noStore(organizeIdMissingResponse()));
   // dot-2761: identity session la thanh phan khoa hub
   // orgId:usercode — chuan hoa NFC + fail-closed 403 khi
-  // chua ":"/ky tu hong ngay tai BFF (truoc day tra ok:true
-  // nguyen van, client moi tu choi sau khi da goi upstream;
+  // chua ":"/ky tu hong ngay tai BFF (trước day tra ok:true
+  // nguyên van, client moi tu choi sau khi da goi upstream;
   // org/user NFD lech khoa phien noi/gui da chuan hoa
   // dot-2755). Khong fallback co so/danh tinh khac.
   const organizeId = canonicalNoticeHubKeyPart(rawOrganizeId);
@@ -338,14 +338,14 @@ export async function POST(req: NextRequest) {
   const appId = 'newtouch.base.web';
   // dot-2833 (review150 X-16): hub ticket rang identity
   // session (lib/notice-hub-ticket). Production thieu secret
-  // hop le thi 502 IDENTITY_CONFIG truoc upstream — khong cap
+  // hop le thi 502 IDENTITY_CONFIG trước upstream — khong cap
   // duong noi hub khong xac thuc o production (dong bo
   // dot-2813). Ngoai production thieu secret thi hubTicket
   // null staged (backend chua dat NOTICE_HUB_TICKET_SECRET
   // van nhan legacy + identity fail-closed).
-  // dot-2897 (review159 X-04/X-09): mint TRUOC negotiate va
+  // dot-2897 (review159 X-04/X-09): mint TRƯỚC negotiate va
   // gui kem query hubticket — backend middleware verify cung
-  // ticket truoc khi SignalR cap connectionToken (truoc day
+  // ticket trước khi SignalR cap connectionToken (trước day
   // negotiate unsigned, ai biet identity cung xin duoc token
   // du khong noi hub duoc). Ticket dung lai cho WebSocket:
   // TTL 120s, negotiate tran 10s nen con >=110s tuoi khi
@@ -394,7 +394,7 @@ export async function POST(req: NextRequest) {
       redirect: 'error',
     });
     if (!upstream.ok) throw new Error(`Hub SignalR trả HTTP ${upstream.status}`);
-    // dot-2810: tran body truoc parse (content-length + do
+    // dot-2810: tran body trước parse (content-length + do
     // dai text that, chunked khong content-length van chan o
     // parseNegotiateResponseText).
     const contentLength = Number(upstream.headers.get('content-length'));

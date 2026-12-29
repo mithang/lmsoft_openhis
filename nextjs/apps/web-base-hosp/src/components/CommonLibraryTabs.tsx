@@ -133,8 +133,8 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     idField: 'dlId',
     // dot-2536 review79: form dung SysCommonChargeCategoryForm goc
     // (Ten/Ma/py/dllb/ParentId/fjCode/3 bao cao/mzzybz/px/sn/zt),
-    // cot dung gridList2 (mzzybz truoc dllb, px sau audit) bang
-    // mzzybz/px cot-only + form-only; validator/required giu nguyen.
+    // cot dung gridList2 (mzzybz trước dllb, px sau audit) bang
+    // mzzybz/px cot-only + form-only; validator/required giu nguyên.
     fields: [
       { name: 'dlmc', label: 'Tên', required: true, placeholder: 'Vui lòng nhập tên' },
       { name: 'dlCode', label: 'Mã', required: true, placeholder: 'Vui lòng nhập mã' },
@@ -271,9 +271,9 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     // gg/sccj/ybbz/gjybdm/ybdm-Ma BHYT tinh/mzzybz/cxjje-Gia tran
     // BHYT/gjybmc/co x3/sqlx/wjdm/duration/px/zt/bz; nbdlCode an
     // display:none goc khong render), cot dung gridList4 (gg/ybdm-
-    // Ma BHYT/gjybdm/gjybmc/sccj truoc zfxz/dj/sfdlmc/cxjje-So tien
+    // Ma BHYT/gjybdm/gjybmc/sccj trước zfxz/dj/sfdlmc/cxjje-So tien
     // vuot gia tran/zt/audit/px) bang cot-only + form-only cho
-    // gg/ybdm/gjybdm/gjybmc/sccj/cxjje/px; validator giu nguyen.
+    // gg/ybdm/gjybdm/gjybmc/sccj/cxjje/px; validator giu nguyên.
     fields: [
       { name: 'sfxmmc', label: 'Tên', required: true, placeholder: '' },
       { name: 'gg', label: 'Quy cách', hideInForm: true },
@@ -344,7 +344,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     // dot-2536 review79: form dung SysMedicalOrderFrequencyForm goc
     // (yzpcmc-Ten/yzpcmcsm/yzpcCode/zxcs/zxzq/zxzqdw/zbz/zxsj/zt),
     // cot dung gridList5 (yzpcCode/yzpcmc-Ten tan suat/...) bang
-    // yzpcCode/yzpcmc cot-only + form-only; validator giu nguyen.
+    // yzpcCode/yzpcmc cot-only + form-only; validator giu nguyên.
     fields: [
       { name: 'yzpcCode', label: 'Mã', hideInForm: true },
       { name: 'yzpcmc', label: 'Tên', required: true, hideInTable: true, placeholder: '' },

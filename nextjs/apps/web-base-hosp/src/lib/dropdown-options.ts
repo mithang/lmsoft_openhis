@@ -31,7 +31,7 @@ export function dedupeDropdownOptions(
           : '';
     if (!value || seen.has(value)) continue;
     seen.add(value);
-    // dot-1941: nhan ten dem trang giu nguyen van; trim nhan hien thi.
+    // dot-1941: nhan ten dem trang giu nguyên van; trim nhan hien thi.
     // dot-2059: nhãn không phải chuỗi/số hữu hạn lùi value, không crash .trim.
     const label =
       typeof o.label === 'string'

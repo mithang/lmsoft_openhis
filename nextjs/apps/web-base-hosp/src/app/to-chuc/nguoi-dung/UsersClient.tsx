@@ -77,7 +77,7 @@ export function usersPageState(
 }
 
 function text(v: unknown): string {
-  // dot-1941: ten/ma dem trang hien nguyen van, trang dem khong
+  // dot-1941: ten/ma dem trang hien nguyên van, trang dem khong
   // thanh —; trim hien thi.
   // dot-2049: object/bool/số không hữu hạn không hiện thô
   // ('[object Object]'/'true'/'Infinity'); chuỗi đệm trim như cũ.

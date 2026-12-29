@@ -85,7 +85,7 @@ const MENU_GROUPS: { name: string; items: { href: string; label: string }[] }[] 
 export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
   const sp = await searchParams;
-  // dot-2510: q lap la mang -> (sp.q).trim crash 500 truoc day;
+  // dot-2510: q lap la mang -> (sp.q).trim crash 500 trước day;
   // q khong phai chuoi don thi bo loc (khong doan phan tu nao),
   // page mang/rac intParamOf da ve fallback.
   const q = (typeof sp.q === 'string' ? sp.q : '').trim();
@@ -111,9 +111,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       : drugs
     : null;
   const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
-  // dot-2510: page vuot tong trang truoc day slice rong + hien
+  // dot-2510: page vuot tổng trang trước day slice rong + hien
   // "Trang 999/1" va emptyTitle gia du du lieu that co; kep ve
-  // trang cuoi that (link truoc/sau + nhan trang theo effectivePage).
+  // trang cuoi that (link trước/sau + nhan trang theo effectivePage).
   const effectivePage = Math.min(page, totalPages);
   const pageRows = filtered
     ? filtered.slice((effectivePage - 1) * rowsPerPage, effectivePage * rowsPerPage)
@@ -214,10 +214,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       {/* dot-2458 (review54 A077 Default): Menu nhanh 5 the goc
-          Default.cshtml (nhan + mau nen nguyen van) truoc day thieu
+          Default.cshtml (nhan + mau nen nguyên van) trước day thieu
           han o trang chu Next. Dich goc la trang ghi no/hoan phi
           (OutpatientAccounting/OutpatientRefund/BookkeepInHos/
-          InpatientRefund) chua co trang tuong ung trong cong Base
+          InpatientRefund) chua co trang tương ung trong cong Base
           HOSP Next — hien the + ghi ro chua mo, KHONG link/nut gia. */}
       <section aria-label="Menu nhanh" className="his-surface mt-6" data-testid="home-quick-menu">
         <h2 className="text-lg font-bold tracking-tight text-slate-900">Menu nhanh</h2>

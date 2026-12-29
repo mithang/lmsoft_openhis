@@ -297,7 +297,7 @@ function bodySections(id: PrintFormId, d: PrintFormData): string {
     }
     // dot-2785: giay cam ket phap ly phai co nguoi dai dien va y
     // kien dong y/khong dong y ro rang; cau ket luan theo dung y
-    // kien, khong in "cam ket nhu tren" khi da tu choi/chua co y kien.
+    // kien, khong in "cam ket nhu trên" khi da tu choi/chua co y kien.
     if (!c.representative?.trim()) {
       throw new Error('Thiếu người bệnh/đại diện cam kết');
     }

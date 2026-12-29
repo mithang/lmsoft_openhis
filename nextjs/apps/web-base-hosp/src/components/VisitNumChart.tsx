@@ -11,7 +11,7 @@ import { isVisitNumEmpty, validateVisitNumData, type VisitNumData } from '@/lib/
  */
 export function VisitNumChart({ data: rawData, error }: { data: VisitNumData | null; error?: string }) {
   // dot-2510 (review71 A077): khong tin typed tran — du lieu lech
-  // bat bien (thieu/trung thang, tong lech sum, am/le) hien alert
+  // bat bien (thieu/trung thang, tổng lech sum, am/le) hien alert
   // loi that thay vi ve duong/bang so gia.
   const data = validateVisitNumData(rawData);
   if (!data) {
@@ -45,7 +45,7 @@ export function VisitNumChart({ data: rawData, error }: { data: VisitNumData | n
         </AppAlert>
       ) : null}
       {/* dot-2473: nhan panel goc Default.cshtml "Thong ke loai
-          kham" + trang thai rong doughnut tong 0 (cau goc). */}
+          kham" + trang thai rong doughnut tổng 0 (cau goc). */}
       <h3 className="mt-3 text-base font-semibold text-slate-900">Thống kê loại khám</h3>
       {isVisitNumEmpty(data) ? (
         <p className="mt-2 text-sm text-slate-600" data-testid="visit-num-empty">

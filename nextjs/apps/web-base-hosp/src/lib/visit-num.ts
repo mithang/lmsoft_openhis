@@ -40,11 +40,11 @@ export interface VisitNumData {
 // CommonDmnService.GetVisitNum SQL f_split dung 12 thang nam hien
 // tai, isnull(num1,0) (count >= 0), FindList().ToList() khong null;
 // BO null duy nhat la nhanh root o HomeController/Home_GetVisitNum.
-// Truoc day normalize nuot moi lech spec thanh so 0 gia: raw mang ->
+// Trước day normalize nuot moi lech spec thanh so 0 gia: raw mang ->
 // hasData true 12 thang 0, raw chuoi/so -> hasData false gia root,
-// list thieu/null/chuoi -> dem 0, >12 cat lang (tong doughnut goc
-// cong ca list), item so tran/chuoi num/le/am/bool -> so gia tren
-// bieu do. Nay lech spec throw tuong minh (route 502 / trang alert
+// list thieu/null/chuoi -> dem 0, >12 cat lang (tổng doughnut goc
+// cong ca list), item so tran/chuoi num/le/am/bool -> so gia trên
+// bieu do. Nay lech spec throw tường minh (route 502 / trang alert
 // loi that); giu dung hanh vi goc: BO null -> hasData false dem 0,
 // list ngan hon 12 dem 0 (Default.cshtml while length<12), num
 // null (int?) -> 0. Alias camel chi dung khi Pascal vang mat han —
@@ -58,8 +58,8 @@ function numOf(v: unknown, label: string): number {
 function listOf(raw: Record<string, unknown>, pascal: string, camel: string): number[] {
   // dot-2510 (review71 A079): producer Newtonsoft chi serialize mot
   // casing cho moi property; ca Pascal+camel cung co la payload
-  // hong — truoc day Pascal thang lang, camel lech bi che. Dong
-  // bo VisitNumBoSchema o base-api (lop typed truoc normalize).
+  // hong — trước day Pascal thang lang, camel lech bi che. Dong
+  // bo VisitNumBoSchema o base-api (lop typed trước normalize).
   if (pascal in raw && camel in raw) {
     throw new Error(`Dữ liệu số lượng người khám không hợp lệ: ${pascal} có cả hai khóa Pascal/camel`);
   }
@@ -111,7 +111,7 @@ export function normalizeVisitNum(raw: unknown): VisitNumData {
 }
 
 /**
- * dot-2473 (review59 A077): doughnut goc Default.cshtml tong
+ * dot-2473 (review59 A077): doughnut goc Default.cshtml tổng
  * ngoai+noi = 0 thi thay bang trang thai rong "Chua co so lieu
  * luot kham de ve bieu do." thay vi bieu do trang. BO null (root,
  * hasData=false) da co alert rieng, khong phai rong nay.
@@ -122,11 +122,11 @@ export function isVisitNumEmpty(data: VisitNumData): boolean {
 
 /**
  * dot-2510 (review71 A077): validator runtime cho du lieu chart —
- * VisitNumChart truoc day tin VisitNumData typed tran, nen months
- * thieu/trung thang, tong lech sum thang, so am/le hoac
+ * VisitNumChart trước day tin VisitNumData typed tran, nen months
+ * thieu/trung thang, tổng lech sum thang, so am/le hoac
  * hasData=false (root pad 0) ma co so deu ve duong/bang gia.
  * Bat bien tu normalizeVisitNum: dung 12 thang 1..12 theo thu tu,
- * count nguyen khong am, tong = sum tung loai, hasData=false thi
+ * count nguyên khong am, tổng = sum tung loai, hasData=false thi
  * moi so deu 0. Lech -> null de chart hien alert loi that.
  */
 export function validateVisitNumData(raw: unknown): VisitNumData | null {
@@ -168,7 +168,7 @@ export async function fetchVisitNum(operator: OperatorModel): Promise<VisitNumDa
   // dot-2510 (review71 A079): nhanh root/admin/org o backend quyet
   // dinh boi userCode trong envelope; identity rong/trang lot
   // UserCode(r)='' roi roi nhanh org thuong — thong ke theo org
-  // khong danh tinh (goc opr null -> loi phien). Chan truoc
+  // khong danh tinh (goc opr null -> loi phien). Chan trước
   // upstream; trim nhu backend UserCode(r).Trim().
   const identity = identityFromOperator(operator);
   if (!identity.userCode.trim()) {

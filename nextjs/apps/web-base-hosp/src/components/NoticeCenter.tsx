@@ -43,7 +43,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
     const timer = setTimeout(() => abort.abort(), NOTICE_CLIENT_TIMEOUT_MS);
     try {
       const r = await fetch('/api/thong-bao', { signal: abort.signal });
-      // dot-2826: seq kiem truoc forbidden — load cu tra 403
+      // dot-2826: seq kiem trước forbidden — load cu tra 403
       // sau khi load moi (bfcache/thu lai) da bat dau tung
       // redirect /forbidden de phien moi hop le.
       if (seq !== seqRef.current) return;
@@ -53,7 +53,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
         window.location.assign(forbidden);
         return;
       }
-      // dot-2826: tran body truoc JSON.parse nhu negotiate/
+      // dot-2826: tran body trước JSON.parse nhu negotiate/
       // send dot-2816 (tran rong cho spec hop tin toi da o
       // notice-center), khong parse JSON khong tran.
       const json: unknown = parseNoticeJsonText(
@@ -73,7 +73,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
         setRes(null);
       } else if (!state) {
         // dot-2798: sanitize + cat tran text loi BFF nhu
-        // duong realtime, khong render nguyen van.
+        // duong realtime, khong render nguyên van.
         setError(noticeCenterErrorText(json));
         setRes(null);
       } else {
