@@ -129,7 +129,7 @@ export function ChargeItemSearch() {
   const [keyword, setKeyword] = useState('');
   const [category, setCategory] = useState('');
   // dot-1962: loc da ap dung tach khoi draft (chuyen trang
-  // khong keo tu khoa/nhom chua bam Tim). Select nhom chi la
+  // không keo tu khoa/nhom chua bam Tim). Select nhom chi la
   // draft nhu form goc bam Tim moi loc.
   const [appliedKeyword, setAppliedKeyword] = useState('');
   const [appliedCategory, setAppliedCategory] = useState('');

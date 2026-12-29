@@ -67,7 +67,7 @@ import { commonLibraryMedicineGridColumns } from '@/lib/common-library-grid-colu
  * chữ theo lưới gốc gridList1/3/4 (py hidden) + form sfdl
  * SysCommonChargeCategoryForm py Ma dau chu; kem sweep toan
  * web-base-hosp nhan py/staffPY Ma-van -> Ma dau chu (goc
- * HOSP.Web Views khong co Ma-van, py luoi/form deu Ma dau chu).
+ * HOSP.Web Views không co Ma-van, py luoi/form deu Ma dau chu).
  * dot-1893: tab yp thêm 2 ô keyword phụ gốc txt_keyword_yp2
  * placeholder Quy cách -> postData ypgg + txt_keyword_yp3
  * placeholder Tên nhà sản xuất -> ycmc (gridList1 + reload,
@@ -270,7 +270,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     // ssdj/zfxz/zfbl/jjcl/dj/dw/dwjls/sfdlCode/badlCode/zxks/pzwh/
     // gg/sccj/ybbz/gjybdm/ybdm-Ma BHYT tinh/mzzybz/cxjje-Gia tran
     // BHYT/gjybmc/co x3/sqlx/wjdm/duration/px/zt/bz; nbdlCode an
-    // display:none goc khong render), cot dung gridList4 (gg/ybdm-
+    // display:none goc không render), cot dung gridList4 (gg/ybdm-
     // Ma BHYT/gjybdm/gjybmc/sccj trước zfxz/dj/sfdlmc/cxjje-So tien
     // vuot gia tran/zt/audit/px) bang cot-only + form-only cho
     // gg/ybdm/gjybdm/gjybmc/sccj/cxjje/px; validator giu nguyên.

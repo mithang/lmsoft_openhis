@@ -70,7 +70,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
   }, [busy]);
 
   // dot-2821: bfcache khoi phuc trang sau khi doi tai khoan —
-  // xoa ban nhap/ket qua cua phien cu, khong gui nham noi dung
+  // xoa ban nhap/ket qua cua phien cu, không gui nham noi dung
   // người trước soan duoi danh tinh phien moi.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
@@ -124,7 +124,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
     // dot-2816: timeout nhu negotiate dot-2686 — BFF/upstream
     // treo tung giu busy vo han, nut gui khoa mai. Qua tran thi
     // chua ro ket qua (server co the da đẩy), bao kiem tra
-    // trước khi gui lai de khong trung thong bao.
+    // trước khi gui lai de không trung thong bao.
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), NOTICE_CLIENT_TIMEOUT_MS);
     try {
@@ -153,7 +153,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
       const recipientCount = r.ok ? parseNoticeSendAck(json) : null;
       const successText = r.ok ? noticeSendSuccessText(json) : null;
       // dot-2821: ack echo sender lệch tai khoan dang hien thi
-      // (doi tai khoan o tab khác luc dang gui) — khong bao
+      // (doi tai khoan o tab khác luc dang gui) — không bao
       // thanh cong gan cho tai khoan cu; tin co the da đẩy nen
       // noi trung thuc + reload de render dung tai khoan.
       if (
@@ -173,7 +173,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
         setResult({ ok: false, text: 'Phản hồi xác nhận gửi thông báo không hợp lệ, vui lòng kiểm tra lại trước khi gửi lại.' });
       } else {
         // dot-2816: sanitize + cat tran text loi nhu duong
-        // realtime/center, khong render nguyên van detail/error.
+        // realtime/center, không render nguyên van detail/error.
         setResult({ ok: false, text: noticeSendErrorText(json, r.status) });
       }
     } catch (e) {

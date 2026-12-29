@@ -157,10 +157,10 @@ export interface BedCell {
 /** Đếm BN (giường đang có BN) theo khu — join theo tên khu `bqmc` (BN không có `bqCode`).
  * dot-1932: widget khu map areas nguyên van nen khu trung/dem trang
  * thanh widget trung dem lai cung so BN, khu ma trang thanh widget
- * gia khong chon được o dropdown (dot-1924 da bo khoi dropdown).
+ * gia không chon được o dropdown (dot-1924 da bo khoi dropdown).
  * Dedupe theo bqCode da trim giu khu dau (nhu dropdown +
  * patientsInArea find dau), bo ma trang, bqCode tra ve da trim,
- * khong gop hoa/thuong. */
+ * không gop hoa/thuong. */
 export function countPatientsByArea(
   patients: InHosPatientRow[],
   areas: PatiArea[],
@@ -190,7 +190,7 @@ export function countPatientsByArea(
  * khoa/khu + ten hai dau, bo dong thieu ma khoa hoac ma khu
  * (quan he can ca hai dau, nhu dropdown/widget bo ma trang),
  * dedupe theo cap ma da trim giu dong dau, ten trang -> null de
- * hien —, khong gop hoa/thuong ma khoa/khu. */
+ * hien —, không gop hoa/thuong ma khoa/khu. */
 export function dedupeWardDeptRelations(relations: WardDeptRelation[]): WardDeptRelation[] {
   const seen = new Set<string>();
   const out: WardDeptRelation[] = [];
@@ -219,7 +219,7 @@ export function patientsInArea(
   areaCode: string | null,
 ): InHosPatientRow[] {
   if (areaCode === null) return patients;
-  // dot-1924: ma khu dem trang hai phía; ma trang khong phai "tat ca khu".
+  // dot-1924: ma khu dem trang hai phía; ma trang không phai "tat ca khu".
   const want = areaCode.trim();
   if (!want) return [];
   const area = areas.find((a) => (a.bqCode ?? '').trim() === want);
