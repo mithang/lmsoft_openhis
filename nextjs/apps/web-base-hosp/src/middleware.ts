@@ -333,6 +333,12 @@ export function middleware(req: NextRequest) {
     // thể slash đi slash handler như exempt khác.
     canonicalPath === '/favicon.ico' ||
     canonicalPath === '/icon.svg' ||
+    // dot-3115: PNG icon (iOS/PWA/OG không nhận SVG) cũng exempt
+    // exact-match như 3 asset dot-3050, không mở prefix.
+    canonicalPath === '/icon-192.png' ||
+    canonicalPath === '/icon-512.png' ||
+    canonicalPath === '/icon-maskable-512.png' ||
+    canonicalPath === '/apple-touch-icon.png' ||
     canonicalPath === '/manifest.webmanifest';
   if (isExemptPath) {
     if (slashTarget) {

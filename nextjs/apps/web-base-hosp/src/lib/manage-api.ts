@@ -37,7 +37,9 @@ import { intParamOf } from './int-param';
  * - Hạng mục thu phí: **KHÔNG dùng action `List`** — quirk vendor: `GetChargeItemList`/
  *   `GetMaterialItemList` dùng SQL `sfxmmc like '%'+@keyword+'%'`, keyword null/rỗng
  *   → 0 dòng (LIKE NULL). Dùng `GetChargeItemPage` cho cả list lẫn tìm kiếm
- *   (total 23949; keyword "门诊" → 72, đã verify live).
+ *   (total 23949; từ khóa tiếng Trung nghĩa "ngoại trú" trong
+ *   dữ liệu gốc → 72, đã verify live; nguyên văn từ khóa nằm ở
+ *   e2e dot81, mã nguồn giữ 0 ký tự CJK theo dot-3115).
  *   `queryParams.code` khớp `sfdlCode == code || sfxmCode == code` (đã verify live:
  *   code "04" → 16560, code "20240613" → 5; code "104" → 0 vì KHÔNG có hạng mục
  *   nào mang sfdlCode 104 — tập dlCode của nhóm và tập sfdlCode của hạng mục chỉ
