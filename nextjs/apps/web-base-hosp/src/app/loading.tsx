@@ -16,7 +16,7 @@
  * không nút bấm, không đổi nghiệp vụ/đường dẫn/quyền.
  *
  * dot-3293 (PREMIUM REDESIGN slice E, senior tự approve): thanh bên
- * thương hiệu gradient teal đậm như hero/sidebar thật, thanh tiến
+ * thương hiệu gradient xanh biển đậm như hero/sidebar thật, thanh tiến
  * trình không xác định ở đầu nội dung, skeleton shimmer tự chứa
  * (thẻ KPI có vòng biểu tượng + dòng bảng có ô), nhãn trạng thái rõ
  * tiếng Việt có dấu. Style tự chứa trong file này, tôn trọng
@@ -30,9 +30,9 @@ const LOADING_CSS = `
 background:linear-gradient(90deg,transparent,rgba(255,255,255,.8),transparent);
 animation:ld-shimmer 1.5s ease-in-out infinite}
 @keyframes ld-shimmer{100%{transform:translateX(100%)}}
-.ld-bar{position:relative;overflow:hidden;background:#ccfbf1}
+.ld-bar{position:relative;overflow:hidden;background:#E3F0F7}
 .ld-bar::after{content:"";position:absolute;top:0;bottom:0;width:40%;border-radius:9999px;
-background:linear-gradient(90deg,#0f766e,#14b8a6);animation:ld-bar 1.3s ease-in-out infinite}
+background:linear-gradient(90deg,#0A4D73,#1283C3);animation:ld-bar 1.3s ease-in-out infinite}
 @keyframes ld-bar{0%{left:-40%}100%{left:100%}}
 .ld-pulse-dot{animation:ld-pulse 1.4s ease-in-out infinite}
 @keyframes ld-pulse{0%,100%{opacity:1}50%{opacity:.35}}
@@ -56,7 +56,7 @@ export default function Loading() {
       <style>{LOADING_CSS}</style>
       <div
         aria-hidden="true"
-        className="relative overflow-hidden border-b border-teal-900/20 bg-gradient-to-br from-teal-950 via-teal-900 to-teal-800 px-4 py-4 text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r"
+        className="relative overflow-hidden border-b border-[#062F49]/20 bg-gradient-to-br from-[#04263B] via-[#062F49] to-[#073B5C] px-4 py-4 text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r"
       >
         <div aria-hidden="true" className="his-hero-shade" />
         <div aria-hidden="true" className="his-hero-rings -right-20 -top-20 h-52 w-52" />
@@ -67,7 +67,7 @@ export default function Loading() {
           </span>
           <div className="min-w-0">
             <p className="truncate text-lg font-bold tracking-tight">Viet HIS — Base HOSP</p>
-            <p className="text-xs text-teal-100/90">Quản trị bệnh viện</p>
+            <p className="text-xs text-[#E3F0F7]/90">Quản trị bệnh viện</p>
           </div>
         </div>
         <div className="relative mt-6 hidden flex-col gap-2 lg:flex">
@@ -77,8 +77,8 @@ export default function Loading() {
           <span className="his-skeleton ld-shimmer h-11 w-4/5 rounded-xl bg-white/10" />
           <span className="his-skeleton ld-shimmer h-11 w-11/12 rounded-xl bg-white/10" />
         </div>
-        <p className="relative mt-6 hidden items-center gap-2 text-xs text-teal-100/80 lg:mt-auto lg:flex">
-          <span className="ld-pulse-dot h-2 w-2 shrink-0 rounded-full bg-teal-300" />
+        <p className="relative mt-6 hidden items-center gap-2 text-xs text-[#E3F0F7]/80 lg:mt-auto lg:flex">
+          <span className="ld-pulse-dot h-2 w-2 shrink-0 rounded-full bg-[#9CC6DE]" />
           Đang kết nối máy chủ bệnh viện…
         </p>
       </div>
@@ -109,7 +109,7 @@ export default function Loading() {
           aria-hidden="true"
           className="his-skeleton-card mt-4 flex w-full min-w-0 flex-col gap-2 p-4"
         >
-          <span className="his-skeleton ld-shimmer h-10 w-full rounded-lg bg-teal-100/70" />
+          <span className="his-skeleton ld-shimmer h-10 w-full rounded-lg bg-[#E3F0F7]/70" />
           {['w-full', 'w-11/12', 'w-full', 'w-4/5'].map((w, i) => (
             <span key={i} className={`flex min-w-0 items-center gap-3 ${w}`}>
               <span className="his-skeleton ld-shimmer h-9 w-9 shrink-0 rounded-full" />

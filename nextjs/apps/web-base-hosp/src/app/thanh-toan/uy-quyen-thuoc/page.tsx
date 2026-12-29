@@ -26,7 +26,7 @@ export default async function Page() {
       <ThanhToanHero
         title="Ủy quyền thuốc"
         group="Ủy quyền và y lệnh"
-        accent="violet"
+        accent="cyan"
         iconPaths={["m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"]}
         description="Danh mục ủy quyền dùng thuốc theo thuộc tính, phân loại và khoa — căn cứ kiểm soát ai được kê, duyệt các thuốc cần quản lý đặc biệt trong bệnh viện."
         chips={["Theo thuộc tính và phân loại", "Theo khoa", "Dữ liệu thật qua API gốc"]}

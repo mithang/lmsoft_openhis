@@ -50,7 +50,7 @@ export default async function Page() {
         <p>Hạn chế thuốc theo khoa dược: khoa dược chỉ nhập kho/phát thuốc thuộc nhóm thu phí lớn được mở.</p>
       </DuLieuHero>
       <p className="mb-2 text-sm text-slate-600">
-        <Link href="/du-lieu-co-ban/khoa-duoc" className="inline-flex min-h-[44px] min-w-[44px] items-center text-blue-700 underline rounded-full bg-white px-4 font-semibold shadow-sm ring-1 ring-teal-200 transition hover:bg-teal-50">
+        <Link href="/du-lieu-co-ban/khoa-duoc" className="inline-flex min-h-[44px] min-w-[44px] items-center text-[#0A4D73] underline rounded-full bg-white px-4 font-semibold shadow-sm ring-1 ring-[#C7DFEE] transition hover:bg-[#F4F9FC]">
           ← Khoa dược
         </Link>
       </p>

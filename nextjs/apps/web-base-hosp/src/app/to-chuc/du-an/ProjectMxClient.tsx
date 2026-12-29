@@ -55,9 +55,9 @@ function errText(e: unknown): string {
 }
 
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm rounded-xl bg-slate-50/70 shadow-inner focus:border-teal-700 focus:bg-white focus:ring-2 focus:ring-teal-600/40 text-slate-900';
+  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm rounded-xl bg-slate-50/70 shadow-inner focus:border-[#0A4D73] focus:bg-white focus:ring-2 focus:ring-[#0A5C8C]/40 text-slate-900';
 const btnCls =
-  'inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center rounded-md bg-[#0A4D73] px-3 py-1.5 text-sm font-medium text-white hover:bg-[#073B5C] disabled:opacity-50';
 const btnGhostCls =
   'inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50';
 
@@ -324,7 +324,7 @@ export function ProjectMxClient() {
           </button>
         </div>
       ) : !catalog ? (
-        <p role="status" className="mt-4 his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white p-4 text-sm font-medium text-teal-950 shadow-sm">Đang tải danh sách dự án…</p>
+        <p role="status" className="mt-4 his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-[#0A5C8C] bg-gradient-to-b from-[#F4F9FC] to-white p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải danh sách dự án…</p>
       ) : catalog.projects.length === 0 ? (
         <p className="mt-4 text-sm text-slate-600">
           Chưa có dự án/gói mẫu nào. Thêm dự án ở bảng phía trên trước.
@@ -374,7 +374,7 @@ export function ProjectMxClient() {
             </label>
           </div>
 
-          {message ? <p role="status" className="mt-3 text-sm text-teal-800">{message}</p> : null}
+          {message ? <p role="status" className="mt-3 text-sm text-[#073B5C]">{message}</p> : null}
           {error ? (
             <div className="mt-3">
               <p role="alert" className="text-sm text-red-700">{error}</p>
@@ -395,7 +395,7 @@ export function ProjectMxClient() {
               ) : null}
             </div>
           ) : null}
-          {loading ? <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white p-4 text-sm font-medium text-teal-950 shadow-sm">Đang tải chi tiết gói…</p> : null}
+          {loading ? <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-[#0A5C8C] bg-gradient-to-b from-[#F4F9FC] to-white p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải chi tiết gói…</p> : null}
           {/* dot-2698 (review128 X-21): announcer thường trực báo
               chi tiết gói đã nạp bên dưới, focus giữ tại select
               (APG/GOV.UK status); không kèm số đếm để lưu xong
@@ -435,7 +435,7 @@ export function ProjectMxClient() {
                   <table className="tc5-table w-full text-left text-sm">
                     <caption className="sr-only">Chi tiết đang hiệu lực</caption>
                     <thead>
-                      <tr className="border-b border-slate-200 text-slate-600 bg-gradient-to-r from-[#123a52] to-teal-800 text-white [&_th]:px-3 [&_th]:py-3 [&_th]:text-xs [&_th]:font-bold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-white">
+                      <tr className="border-b border-slate-200 text-slate-600 bg-gradient-to-r from-[#073B5C] to-[#0A5C8C] text-white [&_th]:px-3 [&_th]:py-3 [&_th]:text-xs [&_th]:font-bold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-white">
                         <th scope="col" className="py-2 pr-3 font-medium">Mã hạng mục/thuốc (xmdm)</th>
                         <th scope="col" className="py-2 pr-3 font-medium">Người tạo</th>
                         <th scope="col" className="py-2 pr-3 font-medium">Thời gian tạo</th>

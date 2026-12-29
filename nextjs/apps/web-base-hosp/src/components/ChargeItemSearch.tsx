@@ -452,7 +452,7 @@ export function ChargeItemSearch() {
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         <Link prefetch={false}
                           href={`/du-lieu-co-ban/danh-muc-thu-phi/${encodeURIComponent(identityText(row.sfxmCode))}`}
-                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-end font-medium text-teal-700 hover:underline"
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-end font-medium text-[#0A4D73] hover:underline"
                           data-testid="charge-item-search-detail-link"
                           aria-label={`Xem chi tiết hạng mục ${identityText(row.sfxmCode)}`}
                         >

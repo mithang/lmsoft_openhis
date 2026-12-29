@@ -22,7 +22,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
           margin: 0,
           fontFamily: 'system-ui, sans-serif',
           color: '#0f172a',
-          background: 'linear-gradient(135deg, #ccfbf1, #f1f5f9 55%, #ecfeff)',
+          background: 'linear-gradient(135deg, #E3F0F7, #f1f5f9 55%, #F4F9FC)',
         }}
       >
         <main
@@ -89,8 +89,8 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
               padding: '10px 22px',
               border: 0,
               borderRadius: 12,
-              background: 'linear-gradient(180deg, #0f766e, #115e59)',
-              boxShadow: '0 12px 24px -12px rgba(4,47,46,0.55)',
+              background: 'linear-gradient(180deg, #0A4D73, #073B5C)',
+              boxShadow: '0 12px 24px -12px rgba(4,38,59,0.55)',
               color: '#fff',
               fontSize: 14,
               fontWeight: 500,

@@ -64,12 +64,12 @@ export function VisitNumChart({ data: rawData, error }: { data: VisitNumData | n
           aria-label={`Biểu đồ đường số lượng người khám 12 tháng: ngoại trú tổng ${data.outpatientTotal}, nội trú tổng ${data.inpatientTotal}`}
         >
           <line x1={PAD} y1={H - PAD} x2={W - PAD} y2={H - PAD} stroke="#cbd5e1" />
-          <polyline points={line('outpatient')} fill="none" stroke="#0f766e" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-          <polyline points={line('inpatient')} fill="none" stroke="#d97706" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+          <polyline points={line('outpatient')} fill="none" stroke="#0A4D73" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+          <polyline points={line('inpatient')} fill="none" stroke="#1283C3" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
           {data.months.map((m, i) => (
             <g key={m.month}>
-              <circle cx={x(i)} cy={y(m.outpatient)} r="3" fill="#0f766e" />
-              <circle cx={x(i)} cy={y(m.inpatient)} r="3" fill="#d97706" />
+              <circle cx={x(i)} cy={y(m.outpatient)} r="3" fill="#0A4D73" />
+              <circle cx={x(i)} cy={y(m.inpatient)} r="3" fill="#1283C3" />
               <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="#475569">
                 {m.month} Tháng
               </text>
@@ -79,11 +79,11 @@ export function VisitNumChart({ data: rawData, error }: { data: VisitNumData | n
       </div>
       <p className="mt-1 flex flex-wrap gap-4 text-sm text-slate-600">
         <span>
-          <span aria-hidden="true" className="mr-1 inline-block h-2 w-4 rounded bg-teal-700" />
+          <span aria-hidden="true" className="mr-1 inline-block h-2 w-4 rounded bg-[#0A4D73]" />
           Ngoại trú
         </span>
         <span>
-          <span aria-hidden="true" className="mr-1 inline-block h-2 w-4 rounded bg-amber-600" />
+          <span aria-hidden="true" className="mr-1 inline-block h-2 w-4 rounded bg-[#0A5C8C]" />
           Nội trú
         </span>
       </p>

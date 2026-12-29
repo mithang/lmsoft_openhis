@@ -45,9 +45,9 @@ import {
 type Row = Record<string, unknown>;
 
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm rounded-xl bg-slate-50/70 shadow-inner focus:border-teal-700 focus:bg-white focus:ring-2 focus:ring-teal-600/40 text-slate-900';
+  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm rounded-xl bg-slate-50/70 shadow-inner focus:border-[#0A4D73] focus:bg-white focus:ring-2 focus:ring-[#0A5C8C]/40 text-slate-900';
 const btnCls =
-  'inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 rounded-xl bg-gradient-to-br from-teal-700 to-teal-900 font-semibold shadow-md ring-1 ring-teal-950/20 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center rounded-md bg-[#0A4D73] px-4 py-2 text-sm font-medium text-white hover:bg-[#073B5C] rounded-xl bg-gradient-to-br from-[#0A4D73] to-[#062F49] font-semibold shadow-md ring-1 ring-[#04263B]/20 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2 disabled:opacity-50';
 const btnGhostCls =
   'inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50';
 
@@ -114,7 +114,7 @@ function Grid({
     <div id={gridId} className="overflow-x-auto rounded-md border border-slate-200 rounded-2xl bg-white shadow-md ring-1 ring-slate-200/70" tabIndex={0} role="region" aria-label={`Bảng ${caption} (cuộn ngang)`}>
       <table className="tc5-table min-w-full text-left text-sm">
         <caption className="sr-only">{caption}</caption>
-        <thead className="bg-slate-50 text-slate-600 bg-gradient-to-r from-[#123a52] to-teal-800 text-white [&_th]:py-3 [&_th]:text-xs [&_th]:font-bold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-white">
+        <thead className="bg-slate-50 text-slate-600 bg-gradient-to-r from-[#073B5C] to-[#0A5C8C] text-white [&_th]:py-3 [&_th]:text-xs [&_th]:font-bold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-white">
           <tr>
             {columns.map((c) => (
               <th key={c.name} scope="col" className="whitespace-nowrap px-3 py-2 font-medium">
@@ -143,9 +143,9 @@ function Grid({
               }
               className={
                 selectedIndex === i
-                  ? 'border-t border-slate-100 bg-teal-50'
+                  ? 'border-t border-slate-100 bg-[#F4F9FC]'
                   : onRowClick
-                    ? 'cursor-pointer border-t border-slate-100 hover:bg-teal-50'
+                    ? 'cursor-pointer border-t border-slate-100 hover:bg-[#F4F9FC]'
                     : 'border-t border-slate-100'
               }
             >
@@ -167,7 +167,7 @@ function Grid({
                         aria-pressed={selectedIndex === i}
                         aria-controls={controlsId}
                         aria-label={`Chọn dòng ${cellText} để tra cứu BHYT tương ứng`}
-                        className="inline-flex min-h-[44px] min-w-[44px] items-center font-medium text-teal-800 underline"
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center font-medium text-[#073B5C] underline"
                       >
                         {cellText}
                       </button>
@@ -248,7 +248,7 @@ function CatalogFakeFallback({ type, keyword }: { type: string; keyword: string 
                     aria-pressed={selected?.code === row.code}
                     aria-controls="combination-catalog-fake-detail"
                     aria-label={`Chọn dòng mẫu ${row.name} để xem đối chiếu`}
-                    className="inline-flex min-h-[44px] min-w-[44px] items-center font-medium text-teal-800 underline"
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center font-medium text-[#073B5C] underline"
                     onClick={() => setSelected(row)}
                   >
                     {row.name}
@@ -498,7 +498,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
                 <input
                   type="radio"
                   aria-controls={`combination-system-grid-${tab.id}`}
-                  className="h-11 w-11 shrink-0 p-2.5 accent-teal-700"
+                  className="h-11 w-11 shrink-0 p-2.5 accent-[#0A4D73]"
                   name={`combination-type-${tab.id}`}
                   value={o.value}
                   checked={type === o.value}

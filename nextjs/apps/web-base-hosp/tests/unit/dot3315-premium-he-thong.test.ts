@@ -78,7 +78,7 @@ describe('dot-3315 thẻ hướng dẫn thao tác', () => {
     const src = read('src/app/thong-bao/page.tsx');
     expect(src).toContain('aria-label="Cách đọc thông báo trên màn này"');
     expect(src).toContain('Hộp tin trống nghĩa là gì');
-    expect(src).toContain('from-teal-600 to-teal-900');
+    expect(src).toContain('from-[#0A5C8C] to-[#062F49]');
     expect(src).toContain('<NoticeCenter expectedUserCode={operator.userCode ?? \'\'} />');
     expect(src).toContain('<NoticeSendForm expectedUserCode={operator.userCode ?? \'\'} />');
   });
@@ -127,8 +127,8 @@ describe('dot-3315 chỉ số thật báo cáo và tư vấn', () => {
   });
 
   it('tư vấn: thẻ chuyên gia nổi rõ khi đã tích, ô tích giữ nguyên hợp đồng', () => {
-    expect(consult).toContain('has-[:checked]:border-teal-500');
-    expect(consult).toContain('has-[:checked]:bg-teal-50');
+    expect(consult).toContain('has-[:checked]:border-[#1283C3]');
+    expect(consult).toContain('has-[:checked]:bg-[#F4F9FC]');
     expect(consult).toContain('data-testid={`consult-expert-check-${expert.gh}`}');
     expect(consult).toContain('checked={picked.includes(expert.gh)}');
     expect(consult).toContain("room.zt === '1' ? 'Hiệu lực' : 'Không hiệu lực'");
@@ -149,12 +149,12 @@ describe('dot-3315 biểu mẫu gửi thông báo thẻ kính theo mục', () =>
   const notice = read('src/components/NoticeSendForm.tsx');
 
   it('đầu thẻ kính + chip phạm vi thật, hai mục đánh số rõ ràng', () => {
-    expect(notice).toContain('from-teal-50 via-white to-cyan-50/70');
+    expect(notice).toContain('from-[#F4F9FC] via-white to-[#F4F9FC]/70');
     expect(notice).toContain('aria-label="Phạm vi gửi thông báo"');
     for (const chip of ['Đẩy theo thời gian thực', 'Không lưu hộp tin', 'Tối đa 500 mã người nhận']) {
       expect(notice).toContain(chip);
     }
-    expect(notice.match(/focus-within:border-teal-300/g)).toHaveLength(2);
+    expect(notice.match(/focus-within:border-\[#9CC6DE\]/g)).toHaveLength(2);
   });
 
   it('logic/handler/id/aria/chữ hiển thị nguyên vẹn sau sửa xung đột', () => {
@@ -174,7 +174,7 @@ describe('dot-3315 biểu mẫu gửi thông báo thẻ kính theo mục', () =>
 
   it('kết quả gửi có biểu tượng theo trạng thái, vai trò thông báo giữ nguyên', () => {
     expect(notice).toContain("role={result.ok ? 'status' : 'alert'}");
-    expect(notice).toContain("{result.ok ? 'bg-teal-700' : 'bg-red-700'}");
+    expect(notice).toContain("{result.ok ? 'bg-[#0A4D73]' : 'bg-red-700'}");
     expect(notice).toContain('{result.text}');
   });
 });

@@ -96,7 +96,7 @@ export function MobileBottomNav() {
     <nav
       aria-label="Điều hướng nhanh trên điện thoại"
       data-testid="mobile-bottom-nav"
-      className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-teal-900/10 bg-white/90 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_28px_-12px_rgba(10,31,51,0.35)] backdrop-blur-md lg:hidden print:hidden"
+      className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-[#062F49]/10 bg-white/90 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_28px_-12px_rgba(10,31,51,0.35)] backdrop-blur-md lg:hidden print:hidden"
     >
       <ul className="mx-auto grid w-full max-w-xl grid-cols-4 px-2 py-1.5">
         {MOBILE_BOTTOM_NAV_ITEMS.map((item) => {
@@ -107,17 +107,17 @@ export function MobileBottomNav() {
                 href={item.href}
                 prefetch={false}
                 aria-current={active ? 'page' : undefined}
-                className={`flex min-h-[56px] min-w-[44px] touch-manipulation flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1.5 text-[11px] leading-tight transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 ${
+                className={`flex min-h-[56px] min-w-[44px] touch-manipulation flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1.5 text-[11px] leading-tight transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#073B5C] ${
                   active
-                    ? 'bg-gradient-to-br from-teal-700 to-teal-800 font-bold text-white shadow-md shadow-teal-900/25'
-                    : 'font-medium text-slate-600 hover:bg-teal-50 hover:text-teal-900 active:bg-teal-100'
+                    ? 'bg-gradient-to-br from-[#0A4D73] to-[#073B5C] font-bold text-white shadow-md shadow-[#062F49]/25'
+                    : 'font-medium text-slate-600 hover:bg-[#F4F9FC] hover:text-[#062F49] active:bg-[#E3F0F7]'
                 }`}
               >
                 <NavIcon icon={item.icon} />
                 <span className="max-w-full truncate">{item.label}</span>
                 <span
                   aria-hidden="true"
-                  className={`h-1 w-6 rounded-full ${active ? 'bg-teal-200' : 'bg-transparent'}`}
+                  className={`h-1 w-6 rounded-full ${active ? 'bg-[#C7DFEE]' : 'bg-transparent'}`}
                 />
               </Link>
             </li>

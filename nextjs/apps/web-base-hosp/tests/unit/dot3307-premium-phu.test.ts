@@ -92,10 +92,10 @@ describe('dot-3307 panel đối chiếu đơn vị sản phẩm', () => {
   it('thẻ premium, bảng zebra/hover, dòng đang chọn + badge hiệu lực', () => {
     expect(client).toContain('rounded-3xl border border-slate-200/80');
     expect(client).toContain('Đối chiếu trước khi nhập · Chỉ đọc');
-    expect(client).toContain('odd:bg-white even:bg-slate-50/60 hover:bg-teal-50/70');
+    expect(client).toContain('odd:bg-white even:bg-slate-50/60 hover:bg-[#F4F9FC]/70');
     expect(client).toContain("data-selected={r.Id === selectedId ? 'true' : undefined}");
     expect(client).toContain('Đang chọn');
-    expect(client).toContain('focus:ring-teal-600/30');
+    expect(client).toContain('focus:ring-[#0A5C8C]/30');
   });
 
   it('trạng thái rỗng/đang tải dùng his-state, hợp đồng cũ giữ nguyên', () => {

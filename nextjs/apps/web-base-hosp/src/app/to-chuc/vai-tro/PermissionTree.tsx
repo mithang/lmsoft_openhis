@@ -235,8 +235,8 @@ export function PermissionTree({
 
   return (
     <div>
-      <p className="mb-3 rounded-2xl border border-teal-200 border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white px-4 py-3 text-sm leading-relaxed text-slate-700 shadow-sm">
-        <span aria-live="polite" className="his-table-count mr-2 font-bold text-teal-900">
+      <p className="mb-3 rounded-2xl border border-[#C7DFEE] border-l-4 border-l-[#0A5C8C] bg-gradient-to-b from-[#F4F9FC] to-white px-4 py-3 text-sm leading-relaxed text-slate-700 shadow-sm">
+        <span aria-live="polite" className="his-table-count mr-2 font-bold text-[#062F49]">
           Đã chọn {checked.length}/{nodes.length} quyền.
         </span>{' '}
         {readOnly
@@ -256,7 +256,7 @@ export function PermissionTree({
               key={node.id}
               data-permission-row={index}
               id={rowId(flatIndex.get(node.id) ?? 0)}
-              className={`flex min-h-[44px] items-center gap-1 rounded-xl border-l-2 px-1 py-1 text-sm text-slate-800 hover:bg-teal-50 focus-within:bg-teal-50 ${isChecked ? 'border-l-teal-600 bg-teal-50/80 font-medium' : isPartial ? 'border-l-amber-500 bg-amber-50/60' : 'border-l-transparent'} ${node.depth === 0 ? 'font-semibold text-slate-900' : ''}`}
+              className={`flex min-h-[44px] items-center gap-1 rounded-xl border-l-2 px-1 py-1 text-sm text-slate-800 hover:bg-[#F4F9FC] focus-within:bg-[#F4F9FC] ${isChecked ? 'border-l-[#0A5C8C] bg-[#F4F9FC]/80 font-medium' : isPartial ? 'border-l-amber-500 bg-amber-50/60' : 'border-l-transparent'} ${node.depth === 0 ? 'font-semibold text-slate-900' : ''}`}
               style={{ paddingLeft: `${node.depth * 24 + 4}px` }}
             >
               {node.hasChildren ? (
@@ -276,7 +276,7 @@ export function PermissionTree({
                       return next;
                     })
                   }
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-slate-600 shadow-sm ring-1 ring-slate-200 hover:bg-teal-50 hover:text-teal-900 focus-visible:ring-2 focus-visible:ring-teal-600"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-slate-600 shadow-sm ring-1 ring-slate-200 hover:bg-[#F4F9FC] hover:text-[#062F49] focus-visible:ring-2 focus-visible:ring-[#0A5C8C]"
                 >
                   <span aria-hidden="true">{isCollapsed ? '▸' : '▾'}</span>
                 </button>
@@ -299,7 +299,7 @@ export function PermissionTree({
                 />
                 <span className="min-w-0 break-words">
                   <span className="sr-only">Cấp {node.depth + 1}: </span>
-                  <span aria-hidden="true" className="mr-2 inline-flex shrink-0 items-center rounded-full bg-teal-700 px-2 py-0.5 align-middle text-[11px] font-bold text-white shadow-sm">Cấp {node.depth + 1}</span>
+                  <span aria-hidden="true" className="mr-2 inline-flex shrink-0 items-center rounded-full bg-[#0A4D73] px-2 py-0.5 align-middle text-[11px] font-bold text-white shadow-sm">Cấp {node.depth + 1}</span>
                   {node.text}
                   {node.value ? <span className="his-code-chip ml-1 align-middle text-slate-600">({node.value})</span> : null}
                 </span>

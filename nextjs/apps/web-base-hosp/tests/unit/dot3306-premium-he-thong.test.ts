@@ -52,7 +52,7 @@ describe('dot-3306 premium hero Hệ thống + Từ điển', () => {
 
   it('báo cáo: thẻ in ấn biểu mẫu premium, liên kết giữ nguyên', () => {
     const src = readApp('src/app/he-thong/bao-cao/page.tsx');
-    expect(src).toContain('rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-teal-200 hover:shadow-md');
+    expect(src).toContain('rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-[#C7DFEE] hover:shadow-md');
     expect(src).toContain('href={`/api/print/bieu-mau?form=${form.id}`}');
     expect(src).toContain('href="/api/print/bhyt-xml-mau"');
     expect(src).toContain('Mở bản in mẫu');
@@ -64,33 +64,33 @@ describe('dot-3306 premium ConsultClient', () => {
   const src = readApp('src/app/he-thong/tu-van/ConsultClient.tsx');
 
   it('thẻ mục his-surface vạch teal, tiêu đề có vạch nhấn', () => {
-    expect(src.match(/his-surface border-t-4 border-t-teal-600/g)).toHaveLength(2);
-    expect(src.match(/his-surface mt-4 border-t-4 border-t-teal-600/g)).toHaveLength(2);
+    expect(src.match(/his-surface border-t-4 border-t-\[#0A5C8C\]/g)).toHaveLength(2);
+    expect(src.match(/his-surface mt-4 border-t-4 border-t-\[#0A5C8C\]/g)).toHaveLength(2);
     expect(src).not.toContain('rounded-md border border-slate-200 bg-white p-4');
   });
 
   it('trạng thái his-state, đếm dạng pill, bảng khung bo góc', () => {
-    expect(src).toContain('his-state mt-3 text-sm font-medium text-teal-900');
+    expect(src).toContain('his-state mt-3 text-sm font-medium text-[#062F49]');
     expect(src.match(/his-state his-state-error mt-3/g)).toHaveLength(5);
     expect(src.match(/his-state his-state-empty mt-3/g)).toHaveLength(8);
     for (const id of ['consult-dept-count', 'consult-room-count', 'consult-expert-count']) {
-      expect(src).toContain(`rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-900 ring-1 ring-teal-200" data-testid="${id}"`);
+      expect(src).toContain(`rounded-full bg-[#F4F9FC] px-3 py-1 text-sm font-medium text-[#062F49] ring-1 ring-[#C7DFEE]" data-testid="${id}"`);
     }
     expect(src.match(/overflow-auto rounded-xl border border-slate-200 shadow-sm/g)).toHaveLength(2);
   });
 
   it('badge hiệu lực + thẻ chọn chuyên gia, chữ giữ nguyên', () => {
     expect(src).toContain("room.zt === '1' ? 'Hiệu lực' : 'Không hiệu lực'");
-    expect(src).toContain('rounded-full bg-teal-50 px-2.5 py-1 text-xs font-bold text-teal-800');
-    expect(src).toContain('hover:border-teal-300 hover:bg-teal-50');
+    expect(src).toContain('rounded-full bg-[#F4F9FC] px-2.5 py-1 text-xs font-bold text-[#073B5C]');
+    expect(src).toContain('hover:border-[#9CC6DE] hover:bg-[#F4F9FC]');
     expect(src).toContain('Đang tải danh sách khoa…');
     expect(src).toContain('Khoa này chưa có phòng khám.');
   });
 
   it('nút chính/ghost giữ tiền tố class đã khóa + premium phía sau', () => {
-    expect(src).toContain("'inline-flex min-h-[44px] items-center rounded-md bg-teal-700");
+    expect(src).toContain("'inline-flex min-h-[44px] items-center rounded-md bg-[#0A4D73]");
     expect(src).toContain("'inline-flex min-h-[44px] items-center rounded-md border");
-    expect(src).toContain('bg-gradient-to-br from-teal-700 to-teal-900');
+    expect(src).toContain('bg-gradient-to-br from-[#0A4D73] to-[#062F49]');
   });
 });
 
@@ -98,14 +98,14 @@ describe('dot-3306 premium ReportClient', () => {
   const src = readApp('src/app/he-thong/bao-cao/ReportClient.tsx');
 
   it('form lọc + panel thẻ his-surface, cây báo cáo thẻ bo góc', () => {
-    expect(src).toContain('his-surface flex flex-wrap items-end gap-3 border-t-4 border-t-teal-600');
-    expect(src).toContain('his-surface border-t-4 border-t-teal-600');
+    expect(src).toContain('his-surface flex flex-wrap items-end gap-3 border-t-4 border-t-[#0A5C8C]');
+    expect(src).toContain('his-surface border-t-4 border-t-[#0A5C8C]');
     expect(src).toContain('divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm');
     expect(src).not.toContain('rounded-md border border-slate-200 bg-white p-4');
   });
 
   it('trạng thái his-state, đếm pill, badge [Dừng] nguyên văn', () => {
-    expect(src).toContain('his-state text-sm font-medium text-teal-900');
+    expect(src).toContain('his-state text-sm font-medium text-[#062F49]');
     expect(src.match(/his-state his-state-error/g)).toHaveLength(3);
     expect(src.match(/his-state his-state-empty/g)).toHaveLength(4);
     expect(src).toContain('data-testid="report-count"');
@@ -115,8 +115,8 @@ describe('dot-3306 premium ReportClient', () => {
   });
 
   it('nút giữ tiền tố class + gradient premium', () => {
-    expect(src).toContain("'inline-flex min-h-[44px] items-center rounded-md bg-teal-700");
-    expect(src).toContain('bg-gradient-to-br from-teal-700 to-teal-900');
+    expect(src).toContain("'inline-flex min-h-[44px] items-center rounded-md bg-[#0A4D73]");
+    expect(src).toContain('bg-gradient-to-br from-[#0A4D73] to-[#062F49]');
     expect(src).toContain('hover:border-red-400 hover:bg-red-50');
   });
 });

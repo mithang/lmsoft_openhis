@@ -279,7 +279,7 @@ export function DeptWardClient() {
           </span>
         ) : null}
         {depts === null && !deptError ? (
-          <span role="status" className="his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white p-4 text-sm font-medium text-teal-950 shadow-sm">Đang tải danh sách khoa…</span>
+          <span role="status" className="his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-[#0A5C8C] bg-gradient-to-b from-[#F4F9FC] to-white p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải danh sách khoa…</span>
         ) : null}
         {depts !== null && depts.length === 0 ? (
           <span data-testid="dept-ward-no-dept" className="text-sm text-slate-600">
@@ -418,7 +418,7 @@ export function DeptWardClient() {
           disabled={saving || depts === null}
           aria-describedby={saveError ? 'dept-ward-save-error' : undefined}
           onClick={() => void onSave()}
-          className="inline-flex min-h-[44px] items-center rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:bg-slate-400"
+          className="inline-flex min-h-[44px] items-center rounded-md bg-[#0A4D73] px-4 py-2 text-sm font-medium text-white hover:bg-[#073B5C] disabled:bg-slate-400"
         >
           {saving ? 'Đang lưu…' : 'Lưu liên kết khu bệnh'}
         </button>

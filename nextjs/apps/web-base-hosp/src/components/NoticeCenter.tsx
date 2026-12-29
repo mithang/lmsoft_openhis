@@ -140,8 +140,8 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
   // hình chỉ đọc một bản theo khổ màn hình. Không đổi API/nghiệp vụ.
   return (
     <div className="mt-5">
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-teal-100 bg-teal-50/70 px-4 py-3 text-sm leading-relaxed text-teal-950 shadow-sm">
-        <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-teal-600" />
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-[#E3F0F7] bg-[#F4F9FC]/70 px-4 py-3 text-sm leading-relaxed text-[#04263B] shadow-sm">
+        <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#0A5C8C]" />
         <span>
           Nguồn: thông báo từ hệ thống gốc · chỉ đọc
           <span data-testid="thong-bao-count" aria-live="polite" className="font-semibold">{countLabel}</span>
@@ -235,9 +235,9 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
             <>
               <ul className="mt-3 grid grid-cols-1 gap-3 sm:hidden" data-testid="thong-bao-groups-cards" aria-label="Nhóm thông báo dạng thẻ">
                 {groups.map((g, i) => (
-                  <li key={`${g.GroupTag}-${i}`} className="min-w-0 rounded-2xl border border-teal-100 border-l-4 border-l-teal-600 bg-gradient-to-b from-white to-teal-50/50 p-4 shadow-sm transition hover:shadow-md">
+                  <li key={`${g.GroupTag}-${i}`} className="min-w-0 rounded-2xl border border-[#E3F0F7] border-l-4 border-l-[#0A5C8C] bg-gradient-to-b from-white to-[#F4F9FC]/50 p-4 shadow-sm transition hover:shadow-md">
                     <p className="break-words text-base font-bold leading-snug text-slate-900">{cellText(g.GroupName)}</p>
-                    <p className="mt-1 break-all font-mono text-[13px] text-teal-800">{cellText(g.GroupTag)}</p>
+                    <p className="mt-1 break-all font-mono text-[13px] text-[#073B5C]">{cellText(g.GroupTag)}</p>
                     {cellText(g.GroupDesc) !== '—' ? (
                       <p className="mt-2 break-words text-sm leading-relaxed text-slate-600">{cellText(g.GroupDesc)}</p>
                     ) : null}
@@ -254,10 +254,10 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
                   </li>
                 ))}
               </ul>
-              <div className="mt-3 hidden overflow-x-auto rounded-2xl bg-white shadow-md shadow-teal-950/5 ring-1 ring-teal-100 sm:block" tabIndex={0} role="region" aria-label="Bảng nhóm thông báo (cuộn ngang)">
+              <div className="mt-3 hidden overflow-x-auto rounded-2xl bg-white shadow-md shadow-[#04263B]/5 ring-1 ring-[#E3F0F7] sm:block" tabIndex={0} role="region" aria-label="Bảng nhóm thông báo (cuộn ngang)">
                 <table className="min-w-full text-left text-sm" data-testid="thong-bao-groups">
                   <caption className="sr-only">Nhóm thông báo</caption>
-                  <thead className="bg-gradient-to-r from-teal-900 via-teal-800 to-teal-900 text-white">
+                  <thead className="bg-gradient-to-r from-[#062F49] via-[#073B5C] to-[#062F49] text-white">
                     <tr>
                       <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em]">Mã nhóm</th>
                       <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em]">Tên nhóm (nguyên văn hệ thống)</th>
@@ -268,7 +268,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
                   </thead>
                   <tbody>
                     {groups.map((g, i) => (
-                      <tr key={`${g.GroupTag}-${i}`} className="border-t border-slate-100 transition odd:bg-white even:bg-teal-50/40 hover:bg-teal-50 focus-within:bg-teal-50">
+                      <tr key={`${g.GroupTag}-${i}`} className="border-t border-slate-100 transition odd:bg-white even:bg-[#F4F9FC]/40 hover:bg-[#F4F9FC] focus-within:bg-[#F4F9FC]">
                         <td className="px-4 py-3.5"><span className="his-code-chip">{cellText(g.GroupTag)}</span></td>
                         <td className="px-4 py-3 font-medium text-slate-900">{cellText(g.GroupName)}</td>
                         <td className="px-4 py-3 text-slate-600">{cellText(g.GroupDesc)}</td>
@@ -291,7 +291,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
             />
           </div>
           {res?.inboxTruncated ? (
-            <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900" data-testid="thong-bao-inbox-truncated" aria-live="polite">
+            <p className="mt-3 rounded-xl border border-[#C7DFEE] bg-[#F4F9FC] px-4 py-3 text-sm leading-relaxed text-[#062F49]" data-testid="thong-bao-inbox-truncated" aria-live="polite">
               Hộp tin có {res.inboxCount} thông báo, chỉ hiển thị {inbox.length} dòng đầu theo
               thứ tự hệ thống trả về.
             </p>
@@ -311,7 +311,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
             <>
               <ul className="mt-3 grid grid-cols-1 gap-3 sm:hidden" data-testid="thong-bao-inbox-cards" aria-label="Hộp tin thông báo dạng thẻ">
                 {inbox.map((n, i) => (
-                  <li key={i} className="min-w-0 rounded-2xl border border-teal-100 border-l-4 border-l-amber-400 bg-gradient-to-b from-white to-amber-50/40 p-4 shadow-sm transition hover:shadow-md">
+                  <li key={i} className="min-w-0 rounded-2xl border border-[#E3F0F7] border-l-4 border-l-[#5FA8CF] bg-gradient-to-b from-white to-[#F4F9FC]/40 p-4 shadow-sm transition hover:shadow-md">
                     <p className="break-words text-base font-bold leading-snug text-slate-900">{cellText(n.Title)}</p>
                     <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700">{cellText(n.Content)}</p>
                     <p className="mt-3 flex flex-wrap gap-1.5 text-xs">
@@ -322,10 +322,10 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
                   </li>
                 ))}
               </ul>
-              <div className="mt-3 hidden overflow-x-auto rounded-2xl bg-white shadow-md shadow-teal-950/5 ring-1 ring-teal-100 sm:block" tabIndex={0} role="region" aria-label="Bảng hộp tin thông báo (cuộn ngang)">
+              <div className="mt-3 hidden overflow-x-auto rounded-2xl bg-white shadow-md shadow-[#04263B]/5 ring-1 ring-[#E3F0F7] sm:block" tabIndex={0} role="region" aria-label="Bảng hộp tin thông báo (cuộn ngang)">
                 <table className="min-w-full text-left text-sm" data-testid="thong-bao-inbox">
                   <caption className="sr-only">Hộp tin thông báo</caption>
-                  <thead className="bg-gradient-to-r from-teal-900 via-teal-800 to-teal-900 text-white">
+                  <thead className="bg-gradient-to-r from-[#062F49] via-[#073B5C] to-[#062F49] text-white">
                     <tr>
                       <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em]">Tiêu đề</th>
                       <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em]">Nội dung</th>
@@ -336,7 +336,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
                   </thead>
                   <tbody>
                     {inbox.map((n, i) => (
-                      <tr key={i} className="border-t border-slate-100 transition odd:bg-white even:bg-teal-50/40 hover:bg-teal-50 focus-within:bg-teal-50">
+                      <tr key={i} className="border-t border-slate-100 transition odd:bg-white even:bg-[#F4F9FC]/40 hover:bg-[#F4F9FC] focus-within:bg-[#F4F9FC]">
                         <td className="px-4 py-3 font-medium text-slate-900">{cellText(n.Title)}</td>
                         <td className="px-4 py-3 text-slate-600">{cellText(n.Content)}</td>
                         <td className="px-4 py-3 text-slate-600">{cellText(n.GroupName)}</td>

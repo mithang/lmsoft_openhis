@@ -15,7 +15,7 @@ interface DetailResponse {
 
 function Field({ label, value }: { label: string; value: string }) {
   return (
-    <div className="his-detail-item flex min-w-0 flex-col gap-1 rounded-2xl border border-slate-200 bg-gradient-to-b from-white to-teal-50/50 p-3.5 shadow-sm ring-1 ring-slate-200/50">
+    <div className="his-detail-item flex min-w-0 flex-col gap-1 rounded-2xl border border-slate-200 bg-gradient-to-b from-white to-[#F4F9FC]/50 p-3.5 shadow-sm ring-1 ring-slate-200/50">
       <dt className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">{label}</dt>
       <dd className="min-w-0 break-all text-sm font-semibold leading-relaxed text-slate-900">{value}</dd>
     </div>
@@ -117,7 +117,7 @@ export function UserDetailClient({ account }: { account: string }) {
       <div data-testid="nguoi-dung-detail-error">
         <ErrorState title="Không tải được hồ sơ người dùng" description={loadError} />
         <p className="mt-4">
-          <Link prefetch={false} href="/to-chuc/nguoi-dung" className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-xl bg-white shadow-sm hover:border-teal-600 hover:text-teal-900 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2">
+          <Link prefetch={false} href="/to-chuc/nguoi-dung" className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-xl bg-white shadow-sm hover:border-[#0A5C8C] hover:text-[#062F49] focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2">
             ← Quay lại danh sách người dùng
           </Link>
         </p>
@@ -170,9 +170,9 @@ export function UserDetailClient({ account }: { account: string }) {
           ) : (
             <ul className="flex flex-wrap gap-2">
               {roles.map((r) => (
-                <li key={r.id} className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-teal-200 bg-gradient-to-br from-teal-50 to-cyan-50 px-3.5 py-1 font-semibold text-teal-900 shadow-sm ring-1 ring-teal-100"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-teal-600" />
+                <li key={r.id} className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[#C7DFEE] bg-gradient-to-br from-[#F4F9FC] to-[#E3F0F7] px-3.5 py-1 font-semibold text-[#062F49] shadow-sm ring-1 ring-[#E3F0F7]"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#0A5C8C]" />
                   {r.name}
-                  {r.code ? <span className="ml-1 font-normal text-teal-700">({r.code})</span> : null}
+                  {r.code ? <span className="ml-1 font-normal text-[#0A4D73]">({r.code})</span> : null}
                 </li>
               ))}
             </ul>
@@ -195,7 +195,7 @@ export function UserDetailClient({ account }: { account: string }) {
       <p className="mt-4">
         <Link prefetch={false}
           href="/to-chuc/nguoi-dung"
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-xl bg-white shadow-sm hover:border-teal-600 hover:text-teal-900 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-xl bg-white shadow-sm hover:border-[#0A5C8C] hover:text-[#062F49] focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2"
         >
           ← Quay lại danh sách người dùng
         </Link>

@@ -61,7 +61,7 @@ describe('dot-3293 loading thương hiệu premium', () => {
   it('gradient thương hiệu + thanh tiến trình + skeleton, không nút/liên kết', () => {
     expect(loading).toContain('Đang tải trang…');
     expect(loading).toContain('Viet HIS — Base HOSP');
-    expect(loading).toContain('bg-gradient-to-br from-teal-950');
+    expect(loading).toContain('bg-gradient-to-br from-[#04263B]');
     expect(loading).toContain('ld-bar');
     expect(loading).toContain('ld-shimmer');
     expect(loading).toContain('prefers-reduced-motion:reduce');
