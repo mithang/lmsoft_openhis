@@ -37,6 +37,32 @@ export default async function UserDetailPage({ params }: { params: Promise<{ acc
         >
           Tạo/sửa người dùng và khóa/mở khóa tài khoản ở trang danh sách người dùng.
         </p>
+
+        {/* dot-3370 slice 2/6 vòng 5 (senior tự approve, mẫu HIS/EMR quản trị: hero → thẻ hướng dẫn → mục đánh số tra cứu/quản trị): chỉ trình bày, không đổi logic/API/route/testid. */}
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Hướng dẫn sử dụng trang">
+          <li className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Hồ sơ ở mục 01</p>
+            <p className="mt-1.5 text-sm leading-6 text-[var(--his-ocean-text)]">Tài khoản, khoa, tổ chức và trạng thái khóa lấy trực tiếp từ dữ liệu gốc.</p>
+          </li>
+          <li className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Vai trò chỉ đọc</p>
+            <p className="mt-1.5 text-sm leading-6 text-[var(--his-ocean-text)]">Vai trò đang giữ được tra thật; gán hoặc bỏ vai trò không thực hiện tại trang này.</p>
+          </li>
+          <li className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Phiên đăng nhập</p>
+            <p className="mt-1.5 text-sm leading-6 text-[var(--his-ocean-text)]">Hệ thống gốc chưa trả thông tin phiên đang mở nên mục này ghi rõ chưa có dữ liệu.</p>
+          </li>
+        </ul>
+        <div className="flex min-w-0 items-start gap-3">
+          <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[image:var(--his-gradient-primary)] text-sm font-extrabold text-white shadow-[var(--his-shadow-sm)]">01</span>
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold tracking-tight text-[var(--his-ocean-deep)]">Hồ sơ và quyền của người dùng</h2>
+            <p className="mt-0.5 text-sm leading-6 text-[var(--his-ocean-text-muted)]">Thông tin định danh, vai trò đang giữ và tình trạng phiên đăng nhập.</p>
+          </div>
+        </div>
         <div className="min-w-0 max-w-full">
           <UserDetailClient account={decoded} />
         </div>

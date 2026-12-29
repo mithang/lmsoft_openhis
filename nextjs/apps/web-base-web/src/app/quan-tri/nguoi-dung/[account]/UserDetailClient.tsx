@@ -136,7 +136,28 @@ export function UserDetailClient({ account }: { account: string }) {
 
   return (
     <div data-testid="nguoi-dung-detail" className="min-w-0 max-w-full space-y-6">
-      {/* dot-3363 slice 2/6 vòng 4: hồ sơ premium ocean, chỉ trình bày. */}
+      {/* dot-3363 slice 2/6 vòng 4: hồ sơ premium ocean, chỉ trình bày.
+          dot-3370 vòng 5: thẻ định danh trên đầu hồ sơ (chữ cái đầu,
+          trạng thái khóa, khoa/tổ chức từ dòng thật), chỉ trình bày. */}
+      <section aria-label="Định danh người dùng" className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-5 pt-6 shadow-[var(--his-shadow-sm)]">
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+        <div className="flex min-w-0 flex-wrap items-center gap-4">
+          <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[image:var(--his-gradient-primary)] text-2xl font-extrabold text-white shadow-[var(--his-shadow-md)]">
+            {(row.name ?? '').trim().charAt(0).toUpperCase() || '?'}
+          </span>
+          <div className="min-w-0 flex-1 basis-56">
+            <p className="break-words text-xl font-extrabold tracking-tight text-[var(--his-ocean-deep)]">{text(row.name)}</p>
+            <p className="mt-0.5 break-all font-mono text-sm font-semibold text-[var(--his-ocean-primary)]">{text(row.account)}</p>
+            <p className="mt-1 text-sm leading-6 text-[var(--his-ocean-text-muted)]">
+              {(row.departmentName ?? '').trim() || 'Chưa rõ khoa'}
+              {row.organizeName?.trim() ? ` · ${row.organizeName.trim()}` : ''}
+            </p>
+          </div>
+          <span className={`inline-flex min-h-[32px] shrink-0 items-center rounded-full border px-3 py-1 text-sm font-bold ${row.locked === true ? 'border-red-200 bg-red-50 text-red-800' : 'border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] text-[var(--his-ocean-header)]'}`}>
+            {lockText(row.locked)}{ztText(row.zt)}
+          </span>
+        </div>
+      </section>
       <dl className="rounded-2xl border border-[var(--his-ocean-border)] bg-white px-5 py-2 shadow-[var(--his-shadow-sm)]">
         <Field label="Tài khoản" value={text(row.account)} />
         <Field label="Tên nhân viên" value={text(row.name)} />
@@ -160,6 +181,11 @@ export function UserDetailClient({ account }: { account: string }) {
         <h2 id="roles-heading" className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-[var(--his-ocean-deep)]">
           <span aria-hidden="true" className="h-5 w-1 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />
           Vai trò đang giữ
+          {roles !== null && !rolesError ? (
+            <span className="inline-flex min-h-[28px] items-center rounded-full bg-[var(--his-ocean-tint-strong)] px-2.5 py-0.5 text-xs font-bold text-[var(--his-ocean-deep)]">
+              {roles.length} vai trò
+            </span>
+          ) : null}
         </h2>
         <div className="mt-3 rounded-2xl border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-4 text-sm leading-6 text-[var(--his-ocean-text)] shadow-[var(--his-shadow-sm)]" data-testid="nguoi-dung-roles">
           {rolesError ? (

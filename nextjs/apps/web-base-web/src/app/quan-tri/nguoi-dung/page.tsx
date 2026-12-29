@@ -44,11 +44,53 @@ export default async function UsersPage() {
         <p className="his-alert">
           Cây chọn người dùng theo tổ chức/khoa chưa có dữ liệu — chờ xác minh.
         </p>
+
+        {/* dot-3370 slice 2/6 vòng 5 (senior tự approve, mẫu HIS/EMR quản trị: hero → thẻ hướng dẫn → mục đánh số tra cứu/quản trị): chỉ trình bày, không đổi logic/API/route/testid. */}
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Hướng dẫn sử dụng trang">
+          <li className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Tra cứu ở mục 01</p>
+            <p className="mt-1.5 text-sm leading-6 text-[var(--his-ocean-text)]">Tìm theo tên, tài khoản và khoa; bấm mã tài khoản để mở hồ sơ chi tiết.</p>
+          </li>
+          <li className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Trạng thái khóa</p>
+            <p className="mt-1.5 text-sm leading-6 text-[var(--his-ocean-text)]">Thẻ tổng quan chỉ tính tài khoản đã khóa trên trang đang hiển thị, không suy diễn toàn hệ thống.</p>
+          </li>
+          <li className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Quản trị ở mục 02</p>
+            <p className="mt-1.5 text-sm leading-6 text-[var(--his-ocean-text)]">Tạo, sửa, khóa và mở khóa tài khoản thực hiện ở mục quản trị bên dưới.</p>
+          </li>
+        </ul>
+        <div className="flex min-w-0 items-start gap-3">
+          <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[image:var(--his-gradient-primary)] text-sm font-extrabold text-white shadow-[var(--his-shadow-sm)]">01</span>
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold tracking-tight text-[var(--his-ocean-deep)]">Danh sách người dùng</h2>
+            <p className="mt-0.5 text-sm leading-6 text-[var(--his-ocean-text-muted)]">Dữ liệu thật của tổ chức hiện tại, lọc và phân trang theo điều kiện đang chọn.</p>
+          </div>
+        </div>
         <div className="min-w-0 max-w-full">
           <UsersClient />
         </div>
+        <div className="flex min-w-0 items-start gap-3">
+          <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[image:var(--his-gradient-primary)] text-sm font-extrabold text-white shadow-[var(--his-shadow-sm)]">02</span>
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold tracking-tight text-[var(--his-ocean-deep)]">Quản trị tài khoản</h2>
+            <p className="mt-0.5 text-sm leading-6 text-[var(--his-ocean-text-muted)]">Tạo, sửa, khóa và mở khóa người dùng qua API gốc; mật khẩu ban đầu chỉ nhập khi tạo mới.</p>
+          </div>
+        </div>
+      <div className="min-w-0 max-w-full rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 shadow-[var(--his-shadow-sm)] sm:p-5">
       <BaseCrudClient config={{ title: "Quản trị người dùng", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'User_GetGridJson', idField: 'Id', keywordPlaceholder: 'Họ tên/Tài khoản/Mã nhân viên/Điện thoại', fields: [{ name: 'Account', label: 'Tài khoản' , required: true, placeholder: 'Vui lòng nhập tài khoản'}, { name: 'gh', label: 'Mã nhân viên', hideInForm: true }, { name: 'Name', label: 'Tên nhân viên', hideInForm: true }, { name: 'OrganizeName', label: 'Tên cơ sở', hideInForm: true }, { name: 'DepartmentName', label: 'Khoa', hideInForm: true }, { name: 'Locked', label: 'Khóa tài khoản', hideInForm: true, valueLabels: { 'true': 'Đã khóa', 'false': 'Chưa khóa' } }, { name: 'Description', label: 'Ghi chú nhân viên', hideInForm: true }, { name: 'UserPassword', label: 'Mật khẩu ban đầu', type: 'password', required: true, createOnly: true, submitAs: 'logOnEntity.UserPassword', placeholder: 'Vui lòng nhập mật khẩu' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'User_GetFormJson', submitAction: 'User_SubmitForm', note: "Đặt lại mật khẩu người khác không mở qua API dịch vụ vì không kiểm được quyền quản trị viên của người gọi; gán vai trò có trong danh sách cho phép của máy chủ. Phần này mở tạo/sửa + khóa/mở khóa; mật khẩu ban đầu chỉ nhập khi tạo mới như biểu mẫu gốc, sửa không đổi mật khẩu.", rowActions: [{ label: 'Khóa tài khoản', action: 'User_DisabledAccount', params: { keyValue: 'Id' }, confirm: 'Khóa tài khoản này?' }, { label: 'Mở khóa', action: 'User_EnabledAccount', params: { keyValue: 'Id' } }] }} />
+      </div>
+      <section aria-labelledby="staff-export-heading" className="min-w-0 max-w-full rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 shadow-[var(--his-shadow-sm)] sm:p-5">
+        <h2 id="staff-export-heading" className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-[var(--his-ocean-deep)]">
+          <span aria-hidden="true" className="h-5 w-1 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />
+          Xuất danh sách nhân viên
+        </h2>
+        <p className="mb-4 mt-1 text-sm leading-6 text-[var(--his-ocean-text-muted)]">Xuất dữ liệu nhân viên theo đúng biểu mẫu của hệ thống gốc.</p>
         <StaffExportForm />
+      </section>
       </div>
     </Shell>
   );

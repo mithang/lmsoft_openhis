@@ -32,10 +32,45 @@ export default async function Page() {
           </ul>
         </div>
         </section>
-        <div className="min-w-0 max-w-full">
+
+        {/* dot-3370 slice 2/6 vòng 5 (senior tự approve, mẫu HIS/EMR quản trị: hero → thẻ hướng dẫn → mục đánh số tra cứu/quản trị): chỉ trình bày, không đổi logic/API/route/testid. */}
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Hướng dẫn sử dụng trang">
+          <li className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Bước 1 · Chọn ứng dụng</p>
+            <p className="mt-1.5 text-sm leading-6 text-[var(--his-ocean-text)]">Chọn ứng dụng cần ủy quyền trong mục 01 trước khi tích cơ sở.</p>
+          </li>
+          <li className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Bước 2 · Tích cơ sở</p>
+            <p className="mt-1.5 text-sm leading-6 text-[var(--his-ocean-text)]">Mỗi cơ sở được tích là một cơ sở được phép dùng ứng dụng đã chọn.</p>
+          </li>
+          <li className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Cấp hoặc thu toàn bộ</p>
+            <p className="mt-1.5 text-sm leading-6 text-[var(--his-ocean-text)]">Cấp, thu quyền mọi cơ sở dùng nút thao tác trên từng dòng ở mục 02.</p>
+          </li>
+        </ul>
+        <div className="flex min-w-0 items-start gap-3">
+          <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[image:var(--his-gradient-primary)] text-sm font-extrabold text-white shadow-[var(--his-shadow-sm)]">01</span>
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold tracking-tight text-[var(--his-ocean-deep)]">Ủy quyền cơ sở theo ứng dụng</h2>
+            <p className="mt-0.5 text-sm leading-6 text-[var(--his-ocean-text-muted)]">Chọn ứng dụng rồi tích từng cơ sở được phép dùng, đúng thao tác của hệ thống gốc.</p>
+          </div>
+        </div>
+        <div className="min-w-0 max-w-full rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 shadow-[var(--his-shadow-sm)] sm:p-5">
           <AppOrgAuthClient />
         </div>
+        <div className="flex min-w-0 items-start gap-3">
+          <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[image:var(--his-gradient-primary)] text-sm font-extrabold text-white shadow-[var(--his-shadow-sm)]">02</span>
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold tracking-tight text-[var(--his-ocean-deep)]">Quản trị ứng dụng và quyền cơ sở</h2>
+            <p className="mt-0.5 text-sm leading-6 text-[var(--his-ocean-text-muted)]">Đọc và ghi thật qua API gốc, gồm cấp và thu quyền cơ sở cho ứng dụng.</p>
+          </div>
+        </div>
+      <div className="min-w-0 max-w-full rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 shadow-[var(--his-shadow-sm)] sm:p-5">
       <BaseCrudClient config={{ title: "Cơ sở của ứng dụng", description: "Cơ sở của ứng dụng: dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc, gồm cấp/thu quyền cơ sở cho ứng dụng.", listAction: 'Application_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên ứng dụng' , required: true}, { name: 'Host', label: 'Địa chỉ máy chủ' , required: true}, { name: 'zt', label: 'Trạng thái' }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'Application_GetFormJson', submitAction: 'Application_SubmitForm', rowActions: [{ label: 'Cấp quyền mọi cơ sở', action: 'Application_AuthAllOrganize', params: { keyValue: 'Id' } }, { label: 'Thu quyền mọi cơ sở', action: 'Application_AuthCancelAllOrganize', params: { keyValue: 'Id' } }] }} />
+      </div>
       </div>
     </Shell>
   );

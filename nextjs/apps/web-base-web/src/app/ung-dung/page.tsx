@@ -40,6 +40,32 @@ export default async function Page() {
           </ul>
         </div>
         </section>
+
+        {/* dot-3370 slice 2/6 vòng 5 (senior tự approve, mẫu HIS/EMR quản trị: hero → thẻ hướng dẫn → mục đánh số tra cứu/quản trị): chỉ trình bày, không đổi logic/API/route/testid. */}
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Hướng dẫn sử dụng trang">
+          <li className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Phạm vi</p>
+            <p className="mt-1.5 text-sm leading-6 text-[var(--his-ocean-text)]">Chỉ ứng dụng đang hoạt động; tên miền và máy chủ giữ nguyên văn dữ liệu gốc.</p>
+          </li>
+          <li className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Tra cứu trước</p>
+            <p className="mt-1.5 text-sm leading-6 text-[var(--his-ocean-text)]">Mục 01 liệt kê ứng dụng đã đăng ký để kiểm tra mã, tên và loại cấp quyền.</p>
+          </li>
+          <li className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Quản trị ở mục 02</p>
+            <p className="mt-1.5 text-sm leading-6 text-[var(--his-ocean-text)]">Thêm, sửa, xóa và cấp hoặc thu quyền mọi cơ sở thực hiện ở mục quản trị bên dưới.</p>
+          </li>
+        </ul>
+        <div className="flex min-w-0 items-start gap-3">
+          <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[image:var(--his-gradient-primary)] text-sm font-extrabold text-white shadow-[var(--his-shadow-sm)]">01</span>
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold tracking-tight text-[var(--his-ocean-deep)]">Tra cứu ứng dụng đã đăng ký</h2>
+            <p className="mt-0.5 text-sm leading-6 text-[var(--his-ocean-text-muted)]">Danh sách chỉ đọc từ hệ thống gốc; không thay đổi dữ liệu tại mục này.</p>
+          </div>
+        </div>
         <p className="his-alert">
           Lưu ý: cổng SSO (quan-tri/ung-dung) đã có trang quản trị tương đương; trang này chỉ tra cứu tại
           Base Web. Thêm/sửa/xóa ứng dụng ở mục quản trị bên dưới. Tên miền/máy chủ nguyên văn từ API, rỗng hiện —.
@@ -47,7 +73,16 @@ export default async function Page() {
         <div className="min-w-0 max-w-full">
           <SystemAppsClient />
         </div>
+        <div className="flex min-w-0 items-start gap-3">
+          <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[image:var(--his-gradient-primary)] text-sm font-extrabold text-white shadow-[var(--his-shadow-sm)]">02</span>
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold tracking-tight text-[var(--his-ocean-deep)]">Quản trị ứng dụng</h2>
+            <p className="mt-0.5 text-sm leading-6 text-[var(--his-ocean-text-muted)]">Đọc và ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc.</p>
+          </div>
+        </div>
+      <div className="min-w-0 max-w-full rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 shadow-[var(--his-shadow-sm)] sm:p-5">
       <BaseCrudClient config={{ title: "Quản trị ứng dụng hệ thống", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'Application_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên ứng dụng' , required: true}, { name: 'Host', label: 'Địa chỉ máy chủ' , required: true}, { name: 'zt', label: 'Trạng thái' }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'Application_GetFormJson', submitAction: 'Application_SubmitForm', rowActions: [{ label: 'Cấp quyền mọi cơ sở', action: 'Application_AuthAllOrganize', params: { keyValue: 'Id' } }, { label: 'Thu quyền mọi cơ sở', action: 'Application_AuthCancelAllOrganize', params: { keyValue: 'Id' } }] }} />
+      </div>
       </div>
     </Shell>
   );
