@@ -154,10 +154,10 @@ export async function POST(req: NextRequest) {
         ),
       );
     }
-    // dot-2816: nguoi gui phai co danh tinh userCode chuan
+    // dot-2816: người gui phai co danh tinh userCode chuan
     // nhu duong doc/negotiate (dot-2810) — trước đây thieu/
     // hong userCode van gui bang token dich vu, khong truy vet
-    // duoc nguoi gui va khong rate-limit theo nguoi gui duoc.
+    // được người gui va khong rate-limit theo người gui được.
     // Khong fallback userId (hai field khác nhau).
     const rawSender = operator.userCode?.trim() || '';
     if (!rawSender) {
@@ -209,7 +209,7 @@ export async function POST(req: NextRequest) {
     });
     return applySessionCookie(req, resolution, noStoreJson({
       ok: true,
-      // dot-2821: echo nguoi gui canonical de client doi chieu
+      // dot-2821: echo người gui canonical de client doi chieu
       // tai khoan dang hien thi — doi tai khoan o tab khác thi
       // ack khong gan cho tai khoan cu trên trang.
       data: { recipientCount: parsed.recipients.length, sender },

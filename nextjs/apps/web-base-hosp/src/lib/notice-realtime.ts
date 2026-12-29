@@ -212,7 +212,7 @@ export function noticeReconnectDecision(attempts: number): NoticeReconnectDecisi
  * tran 30s + equal jitter (nua duoi co dinh, nua trên ngau
  * nhien) theo pattern SignalR Core client; attempt sai kieu
  * ve bac tran, random sai kieu kep ve [0,1] — khong bao gio
- * retry tuc thi. randomValue tiêm duoc de test xac dinh.
+ * retry tuc thi. randomValue tiêm được de test xac dinh.
  */
 export const NOTICE_RECONNECT_BASE_MS = 2000;
 export const NOTICE_RECONNECT_MAX_MS = 30000;
@@ -246,7 +246,7 @@ export function noticeReconnectDelayMs(
 export const NOTICE_REALTIME_STALE_MS = 45000;
 
 // dot-2686: tran cho negotiate fetch + handshake WebSocket.
-// Trước đây BFF/hub treo (socket mo nhung khong gui khung
+// Trước đây BFF/hub treo (socket mo nhưng khong gui khung
 // handshake) giu status "connecting" vo han — watchdog ping
 // chi chay sau handshake. 15s = 1 chu ky ping keep-alive.
 export const NOTICE_NEGOTIATE_TIMEOUT_MS = 15000;
@@ -261,7 +261,7 @@ export function isNoticeRealtimeStale(lastFrameAtMs: number, nowMs: number): boo
 /**
  * dot-2681: rate-cap khung xuyen chunk. Tran 256 khung/chunk
  * (dot-2611/2669) khong chan flood nhieu chunk nho lien tuc
- * (hub khong auth broadcast duoc) bat browser parse/setState
+ * (hub khong auth broadcast được) bat browser parse/setState
  * khong tran theo thoi gian. 1024 khung/10s la du cho burst
  * thong bao that + ping 15s; vuot -> component dong terminal
  * nhu overflow. Count sai kieu/am kep ve 0, khong am bo dem.
@@ -332,8 +332,8 @@ export interface NoticeRealtimeMessage {
  * lai (showMessage tu GET getmsg khong auth; addNewMessage-
  * ToPage/addContosoChatMessageToPage/broadcastMessage/
  * addChatMessage tu hub method SendToAll/SendToOtherUsers/...
- * ma bat ky client nao noi hub khong auth cung goi duoc) la
- * broadcast gia mao duoc: UI danh dau "chua xac thuc nguon",
+ * ma bat ky client nao noi hub khong auth cung goi được) la
+ * broadcast gia mao được: UI danh dau "chua xac thuc nguon",
  * khong trinh bay nhu thong bao he thong da xac thuc. Dong
  * hoan toan can backend auth hub (residual X-16, ngoai Next).
  */
@@ -445,7 +445,7 @@ export function hasInvisibleNoticeChars(text: string): boolean {
 
 /**
  * dot-2826 (review149 X-16): ban sanitize cho TEXT HIEN THI —
- * nhu stripInvisibleNoticeChars nhung giu ZWJ U+200D/ZWNJ
+ * nhu stripInvisibleNoticeChars nhưng giu ZWJ U+200D/ZWNJ
  * U+200C, thanh phan text that (emoji ghep, script) ma duong
  * gui (dot-2681/2703) va field tuy chon hop tin da chap nhan.
  * Trước đây tin realtime/loi hub bi go hai ky tu nay nen noi
@@ -473,7 +473,7 @@ export function stripNoticeDisplayChars(text: string): string {
 // (ke ca phay fullwidth FF0C khong bi split csv), U+FFFD,
 // noncharacter FDD0-FDEF/FFFE/FFFF/cuoi mat phang, phay
 // trong ma don, placeholder '&nbsp;' nguyên van. Ma nhu vay
-// nhin nhu that nhung FindUser/SQL CI khop nguyên van khong
+// nhin nhu that nhưng FindUser/SQL CI khop nguyên van khong
 // trung dich nao: ack SUCCESS dem phantom, khoa hub
 // orgid|user khong khop ma UI bao connected gia (invalid
 // phai invalid-that sau dedupe). Chi ap dinh danh/token/
@@ -490,8 +490,8 @@ export function hasBadNoticeIdentityChars(text: string): boolean {
  * dot-2761 (review138): thanh phan khoa hub orgId:usercode
  * lay tu SESSION phía BFF (negotiate /api/thong-bao + org
  * duong gui /api/hosp/notice). dot-2755 da chuan hoa NFC +
- * chan ":" o segment nguoi nhan va identity phía client,
- * nhung identity session con nguyên van: org NFD duong gui
+ * chan ":" o segment người nhan va identity phía client,
+ * nhưng identity session con nguyên van: org NFD duong gui
  * FindUser khoa "orgNFD:recipientNFC" khong khop phien noi
  * NFC (phantom ack SUCCESS), org/user chua ":" trung khoa
  * cap danh tinh khác (a:b/c == a/b:c), negotiate van tra
@@ -684,7 +684,7 @@ export function parseNegotiateResponse(raw: unknown): { connectionToken: string 
   // phien hub; transports flood cung fail-closed.
   // dot-2703: token bao quanh khoang trang khong trim lang —
   // hub cap token nguyên van, ban da trim khong khop phien
-  // negotiate ma UI van bao connected gia khi WS mo duoc.
+  // negotiate ma UI van bao connected gia khi WS mo được.
   if (
     typeof token !== 'string' ||
     !token ||
@@ -748,12 +748,12 @@ export function parseNegotiateResponseText(text: string): { connectionToken: str
 /**
  * dot-2816 (review147 X-16): rate-limit BFF theo danh tinh
  * session org:user cho negotiate (mint connectionToken
- * upstream) va gui thong bao (token dich vu, toi 500 nguoi
+ * upstream) va gui thong bao (token dich vu, toi 500 người
  * nhan/lan). Trước đây ca hai khong tran theo thoi gian: phien
  * da dang nhap hammer negotiate/spam sendToUser khong gioi han
  * (hub khong auth, khong co lop chan nao phía backend). Tran
- * rong rai cho nguoi that: negotiate 60/phut (reconnect toi da
- * 12 lan backoff + nhieu tab), gui 20/phut (form nguoi dung).
+ * rong rai cho người that: negotiate 60/phut (reconnect toi da
+ * 12 lan backoff + nhieu tab), gui 20/phut (form người dung).
  * Cua so co dinh trong process BFF; nhieu instance thi tran
  * nhan theo so instance (residual, can store chung khi scale
  * ngang). Map co tran khoa + don het han de khong phinh RAM;
@@ -930,8 +930,8 @@ export function parseNoticeNegotiateState(
     }
     // dot-2755: chuan hoa NFC rieng user/orgId (thanh phan
     // khoa hub ordinal orgId:usercode) — identity dang phan
-    // ra NFD nhin nhu ma NFC nhung khong khop FindUser cua
-    // nguoi gui go NFC, UI bao connected gia. token/appId/
+    // ra NFD nhin nhu ma NFC nhưng khong khop FindUser cua
+    // người gui go NFC, UI bao connected gia. token/appId/
     // hubUrl ngoai khoa hub giu nguyên van.
     values[field] =
       field === 'user' || field === 'orgId' ? value.normalize('NFC') : value;

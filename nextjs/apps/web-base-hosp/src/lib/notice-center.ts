@@ -1,7 +1,7 @@
 /**
  * Chot response BFF thong bao phía client — tach file thuan
  * (khong import ApiClient/env server nhu lib/notice.ts) de
- * NoticeCenter client dung duoc.
+ * NoticeCenter client dung được.
  */
 /**
  * dot-2473 (review59 A081): chot response BFF /api/thong-bao phía
@@ -38,7 +38,7 @@ const NOTICE_CENTER_MAX_ROWS = 500;
 
 // dot-2826 (review149 A081): tran body response hop tin phía
 // client trước JSON.parse — negotiate/send da co tran nho
-// dot-2816, hop tin duoc mien tru nen r.json() parse khong
+// dot-2816, hop tin được mien tru nen r.json() parse khong
 // tran. Spec toi da hop le: 500 nhom x (256+2000+20000+2000+
 // 256) + 500 tin x (256+2000+2000+20000+2000+256+35) ~= 25,5M
 // ky tu field, escape JSON (dau nhay/gach cheo/tab/xuong
@@ -47,9 +47,9 @@ const NOTICE_CENTER_MAX_ROWS = 500;
 export const NOTICE_CENTER_RESPONSE_MAX_LENGTH = 67_108_864;
 
 /**
- * dot-2826: ten nguoi gui trang ASCII/rong/null (DB nullable,
- * optDisplayStr cho qua) tung che ma nguoi gui vi component
- * dung ?? (chi null/undefined moi fallback) — cot Nguoi gui
+ * dot-2826: ten người gui trang ASCII/rong/null (DB nullable,
+ * optDisplayStr cho qua) tung che ma người gui vi component
+ * dung ?? (chi null/undefined moi fallback) — cot Người gui
  * thanh gach ngang du SendFrom co ma that. Co ten that thi
  * giu nguyên van.
  */
@@ -72,7 +72,7 @@ const NOTICE_CENTER_MAX_ID_LENGTH = 256;
 const NOTICE_CENTER_MAX_NAME_LENGTH = 2000;
 const NOTICE_CENTER_MAX_CONTENT_LENGTH = 20000;
 // Dieu khien C0/C1 + bidi/format gia mao + tag-char; noi dung
-// dai duoc giu tab/xuong dong. ZWJ/ZWNJ/variation selector
+// dai được giu tab/xuong dong. ZWJ/ZWNJ/variation selector
 // trong text that (emoji) khong bi chan o đây.
 const DANGEROUS_DISPLAY_CHARS =
   // eslint-disable-next-line no-control-regex
@@ -301,7 +301,7 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
     const row = n as Record<string, unknown>;
     // dot-2514: GroupTag/SendFrom/CreateTime bat buoc o BFF
     // (reqStr dot-2221) — thieu/trang tung qua thanh dong hop
-    // tin khong nguoi gui/thoi gian gia.
+    // tin khong người gui/thoi gian gia.
     if (
       !reqDisplayStr(row.GroupTag, NOTICE_CENTER_MAX_ID_LENGTH, true) ||
       !reqDisplayStr(row.GroupName, NOTICE_CENTER_MAX_NAME_LENGTH) ||

@@ -140,10 +140,10 @@ export function noticeSendErrorText(json: unknown, status: number): string {
  * dot-2821 (review148 X-16/A081/A114/A115): doi chieu danh tinh
  * echo tu BFF (GET user, negotiate user, ack sender) voi tai
  * khoan trang dang hien thi (server render) nhu menu dot-2803.
- * Doi tai khoan o tab khác thi phien cookie da la nguoi moi:
- * hop tin/socket/ack cua nguoi moi khong duoc hien duoi header
- * nguoi cu. Expected rong (trang render khong co userCode) thi
- * khong kiem duoc — BFF se 403 NO_USER trước khi echo; actual
+ * Doi tai khoan o tab khác thi phien cookie da la người moi:
+ * hop tin/socket/ack cua người moi khong được hien duoi header
+ * người cu. Expected rong (trang render khong co userCode) thi
+ * khong kiem được — BFF se 403 NO_USER trước khi echo; actual
  * thieu/sai kieu khi expected co gia tri la lệch fail-closed.
  * So sanh trim + NFC de cung mot ma khác dang chuan hoa khong
  * bi coi la doi tai khoan.
@@ -209,7 +209,7 @@ export function noticeSendAckSender(json: unknown): string | null {
  * chung o banner thay loi inline canh o + focus (GOV.UK/NHS
  * dot-2623), va probe invalid khong invalid-that o client.
  * Nay chan trước POST (0 POST), loi dung o, khong echo gia
- * tri nguoi dung nhap. Tran dong bo notice-send: 500 segment
+ * tri người dung nhap. Tran dong bo notice-send: 500 segment
  * tho, ma 128, message 8000 (sau trim nhu BFF).
  */
 export interface NoticeSendFieldError {

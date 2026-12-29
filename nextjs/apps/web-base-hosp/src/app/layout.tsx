@@ -48,6 +48,26 @@ export const metadata: Metadata = {
       },
     ],
   },
+  // dot-3143: iOS cài từ màn hình chính dùng tên ngắn trùng
+  // short_name của manifest; thẻ chia sẻ dùng cùng biểu tượng
+  // 512 và chữ có dấu như openGraph, không khai tên miền.
+  appleWebApp: {
+    capable: true,
+    title: 'Base HOSP',
+    statusBarStyle: 'default',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'Base HOSP — Quản trị bệnh viện | Viet HIS',
+    description:
+      'Cổng Base HOSP: quản trị bệnh viện — tổ chức, khoa/phòng, nhân viên, vai trò/quyền, danh mục dùng chung.',
+    images: [
+      {
+        url: '/icon-512.png',
+        alt: 'Biểu tượng Viet HIS — Base HOSP',
+      },
+    ],
+  },
   robots: { index: false, follow: false },
 };
 

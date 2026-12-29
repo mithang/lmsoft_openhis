@@ -178,7 +178,7 @@ export function UsersClient() {
 
   // dot-1941: load khong seq - doi trang/tu khoa/khoa nhanh, phan
   // hoi cham cua yeu cau cu ghi de ket qua moi (mau seqRef cac
-  // component tim kiem khác). Chi yeu cau moi nhat duoc ghi state.
+  // component tim kiem khác). Chi yeu cau moi nhat được ghi state.
   const seqRef = useRef(0);
   // dot-2712 (X-21): mỗi lần tìm/lọc/sắp xếp/đổi trang load() đều
   // setRows(null) tháo toàn bộ form+lưới nên focus rơi BODY —

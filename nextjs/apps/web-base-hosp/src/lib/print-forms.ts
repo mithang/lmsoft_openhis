@@ -14,7 +14,7 @@
  * in, người in (truy vết dữ liệu sức khỏe nhạy cảm). Mẫu ZZFAKE
  * có banner, không dùng cho hồ sơ thật.
  *
- * dot-2785 (review142): banner ZZFAKE khong tat duoc bang co
+ * dot-2785 (review142): banner ZZFAKE khong tat được bang co
  * fake, cam ket bat buoc dai dien + y kien, dong cham soc bat
  * buoc ngay gio, o trong "—", loai ky tu dieu khien.
  *
@@ -278,7 +278,7 @@ function bodySections(id: PrintFormId, d: PrintFormData): string {
     if (!obs.length) {
       throw new Error('Thiếu dòng theo dõi/chăm sóc cho phiếu chăm sóc');
     }
-    // dot-2785: dong theo doi thieu ngay gio khong truy vet duoc.
+    // dot-2785: dong theo doi thieu ngay gio khong truy vet được.
     if (obs.some((o) => !o.at?.trim())) {
       throw new Error('Dòng theo dõi/chăm sóc thiếu ngày giờ');
     }
@@ -295,7 +295,7 @@ function bodySections(id: PrintFormId, d: PrintFormData): string {
     if (!c.procedure?.trim()) {
       throw new Error('Thiếu nội dung phẫu thuật/thủ thuật cam kết');
     }
-    // dot-2785: giay cam ket phap ly phai co nguoi dai dien va y
+    // dot-2785: giay cam ket phap ly phai co người dai dien va y
     // kien dong y/khong dong y ro rang; cau ket luan theo dung y
     // kien, khong in "cam ket nhu trên" khi da tu choi/chua co y kien.
     if (!c.representative?.trim()) {
@@ -358,7 +358,7 @@ export function renderPrintFormHtml(
   const printedAt = formatPrintTime(data.printedAt);
   // dot-2785 (decisions muc 7): du lieu mang dau ZZFAKE luon co
   // banner du co fake bi tat (khong trinh bay fake nhu that);
-  // fake:true ma khong dau ZZFAKE o co so/ma nguoi benh thi chan
+  // fake:true ma khong dau ZZFAKE o co so/ma người bệnh thi chan
   // (mau gia phai danh dau ZZFAKE, production nhap that).
   const fakeMarked = /ZZFAKE/i.test(
     `${data.facility.name} ${data.facility.code ?? ''} ${data.patient.code}`,

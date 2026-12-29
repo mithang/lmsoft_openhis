@@ -33,6 +33,7 @@
             "type": "image/png"
         }
     ],
+    "id": "/",
     "lang": "vi-VN",
     "name": "Base HOSP — Quản trị bệnh viện | Viet HIS",
     "scope": "/",

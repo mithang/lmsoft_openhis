@@ -194,8 +194,8 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
           ) : null}
           {inbox.length === 0 ? (
             <p className="mt-2 text-sm text-slate-600" data-testid="thong-bao-inbox-empty">
-              {/* dot-2798: rong co the do pham vi nguoi nhan/
-                  nhom chua chung minh thanh vien (dot-2791),
+              {/* dot-2798: rong co the do pham vi người nhan/
+                  nhom chua chung minh thanh viên (dot-2791),
                   khong chi do AppId — noi trung tinh. */}
               Hộp tin đang trống — chưa có thông báo nào hiển thị cho tài khoản này
               {res?.groupAppIds?.length
