@@ -39,18 +39,73 @@ function errText(e: unknown): string {
   return e instanceof Error && e.message ? e.message : 'Không gọi được API gốc';
 }
 
+// dot-3313 premium đợt 4 (chỉ trình bày): ô nhập/nút/bảng/pill đếm/
+// badge phân loại-đơn vị-dạng bào chế; id/testid/aria/chữ giữ nguyên.
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900';
+  'min-h-[44px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-500 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/40';
 const btnCls =
-  'inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
-const thCls = 'px-2 py-1.5 text-left font-medium text-slate-600';
-const tdCls = 'px-2 py-1.5 align-top text-slate-800';
+  'inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl bg-gradient-to-b from-teal-700 to-teal-800 px-4 py-1.5 text-sm font-semibold text-white shadow-[0_12px_24px_-14px_rgba(13,84,94,0.9)] ring-1 ring-teal-900/30 transition hover:from-teal-800 hover:to-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-1 disabled:opacity-50';
+const thCls =
+  'whitespace-nowrap bg-gradient-to-b from-[#0e5561] to-[#08333a] px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-teal-50 first:rounded-tl-2xl last:rounded-tr-2xl';
+const tdCls = 'px-3 py-2.5 align-top leading-relaxed text-slate-800';
+const countPillCls =
+  'inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full bg-teal-800 px-3.5 py-1.5 text-sm font-semibold text-teal-50 shadow-sm ring-1 ring-teal-900/30';
+const panelCls =
+  'min-w-0 space-y-3 rounded-[20px] border border-teal-100/80 bg-gradient-to-b from-white to-teal-50/40 p-4 shadow-[0_18px_40px_-30px_rgba(8,51,58,0.55)] ring-1 ring-slate-900/5 sm:p-5';
+const toolbarCls =
+  'flex flex-wrap items-end gap-2.5 rounded-2xl border border-teal-100 bg-gradient-to-r from-teal-50/90 via-white/80 to-cyan-50/90 p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur';
+const tableWrapCls =
+  'max-w-full overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-[0_18px_40px_-30px_rgba(8,51,58,0.55)] ring-1 ring-teal-900/10';
+const chooseBtnCls =
+  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-3.5 text-sm font-semibold text-teal-800 underline decoration-teal-300 underline-offset-4 ring-1 ring-teal-200 transition hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600';
+
+/** Badge trình bày cho giá trị phân loại/đơn vị/dạng bào chế thật;
+ *  rỗng thì không hiện badge trống. */
+function ValueBadge({ value, tone = 'teal' }: { value: string; tone?: 'teal' | 'cyan' | 'amber' }) {
+  if (!value) return null;
+  const toneCls =
+    tone === 'cyan'
+      ? 'bg-cyan-50 text-cyan-900 ring-cyan-200'
+      : tone === 'amber'
+        ? 'bg-amber-50 text-amber-900 ring-amber-200'
+        : 'bg-teal-50 text-teal-900 ring-teal-200';
+  return (
+    <span
+      className={`inline-flex max-w-full items-center break-words rounded-full px-2.5 py-1 text-xs font-semibold leading-snug ring-1 ring-inset ${toneCls}`}
+    >
+      {value}
+    </span>
+  );
+}
+
+function NoteIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="mt-0.5 h-5 w-5 shrink-0"
+    >
+      <path d="M12 3.5 2.8 20h18.4L12 3.5Z" />
+      <path d="M12 10v4.5" />
+      <path d="M12 17.4h.01" />
+    </svg>
+  );
+}
 
 function NullNote() {
   return (
-    <p className="text-sm text-amber-700">
-      Hệ thống gốc không trả danh sách (bảng danh mục BHYT có thể chưa được nạp
-      cho cơ sở này) — đây không phải kết quả rỗng đã xác nhận.
+    <p className="flex items-start gap-2.5 rounded-2xl border border-amber-200 border-l-4 border-l-amber-500 bg-amber-50/90 px-4 py-3 text-sm leading-relaxed text-amber-900 shadow-sm">
+      <NoteIcon />
+      <span className="min-w-0">
+        Hệ thống gốc không trả danh sách (bảng danh mục BHYT có thể chưa được nạp
+        cho cơ sở này) — đây không phải kết quả rỗng đã xác nhận.
+      </span>
     </p>
   );
 }
@@ -60,8 +115,9 @@ function NullNote() {
 function EmptyNote({ warning }: { warning: string | null }) {
   if (!warning) return null;
   return (
-    <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-      {warning}
+    <p className="flex items-start gap-2.5 rounded-2xl border border-amber-200 border-l-4 border-l-amber-500 bg-amber-50/90 px-4 py-3 text-sm leading-relaxed text-amber-900 shadow-sm">
+      <NoteIcon />
+      <span className="min-w-0">{warning}</span>
     </p>
   );
 }
@@ -70,14 +126,14 @@ function EmptyNote({ warning }: { warning: string | null }) {
 // id riêng từng panel để nút Chọn aria-controls tới đúng panel.
 function FillPreview({ fill, id }: { fill: Record<string, string>; id: string }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="rounded-md bg-slate-50 p-3 text-sm text-slate-700">
-      <p id={`${id}-title`} className="font-medium text-slate-900">
+    <section id={id} aria-labelledby={`${id}-title`} className="rounded-2xl border border-teal-100 bg-gradient-to-b from-teal-50/80 to-white p-4 text-sm text-slate-700 shadow-sm ring-1 ring-slate-900/5">
+      <p id={`${id}-title`} className="font-bold tracking-tight text-slate-900">
         Giá trị form gốc sẽ điền khi chọn dòng này:
       </p>
       <ul className="mt-1 grid gap-1 sm:grid-cols-2">
         {Object.entries(fill).map(([k, v]) => (
-          <li key={k}>
-            <span className="font-mono text-xs">{k}</span> = {v || '(rỗng)'}
+          <li key={k} className="min-w-0 break-words rounded-xl bg-white/80 px-3 py-2 ring-1 ring-teal-100/80">
+            <span className="font-mono text-xs font-semibold text-teal-900">{k}</span> = {v || '(rỗng)'}
           </li>
         ))}
       </ul>
@@ -216,9 +272,9 @@ export function MedicineBhytClient() {
   }, [coefficient, preview]);
 
   return (
-    <section aria-labelledby="medicine-bhyt-heading" className="mt-6 space-y-6 rounded-lg border border-slate-200 bg-white p-4">
+    <section aria-labelledby="medicine-bhyt-heading" className="mt-6 min-w-0 space-y-5 rounded-[20px] border border-teal-100/80 bg-gradient-to-b from-white to-slate-50/60 p-4 shadow-[0_20px_44px_-32px_rgba(8,51,58,0.6)] ring-1 ring-slate-900/5 sm:p-5">
       <div>
-        <h2 id="medicine-bhyt-heading" className="text-base font-semibold text-slate-900">
+        <h2 id="medicine-bhyt-heading" className="text-lg font-extrabold tracking-tight text-slate-900">
           Tra cứu danh mục BHYT
         </h2>
         <p className="text-sm text-slate-600">
@@ -227,12 +283,17 @@ export function MedicineBhytClient() {
           dòng để xem giá trị sẽ điền; panel chỉ đọc, không ghi dữ liệu và không
           đồng bộ BHYT bên ngoài.
         </p>
-        {error ? <p role="alert" className="mt-2 text-sm text-red-700">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="mt-3 flex items-start gap-2.5 rounded-2xl border border-red-200 border-l-4 border-l-red-500 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-900 shadow-sm">
+            <NoteIcon />
+            <span className="min-w-0">{error}</span>
+          </p>
+        ) : null}
       </div>
 
-      <div id="medicine-bhyt-yb-panel" tabIndex={-1} role="region" aria-labelledby="medicine-bhyt-yb-title" aria-busy={busy === 'yb'} className="space-y-2">
-        <h3 id="medicine-bhyt-yb-title" className="text-sm font-semibold text-slate-900">Thuốc BHYT</h3>
-        <div className="flex flex-wrap gap-2">
+      <div id="medicine-bhyt-yb-panel" tabIndex={-1} role="region" aria-labelledby="medicine-bhyt-yb-title" aria-busy={busy === 'yb'} className={panelCls}>
+        <h3 id="medicine-bhyt-yb-title" className="flex flex-wrap items-center gap-2 text-base font-extrabold tracking-tight text-slate-900">Thuốc BHYT</h3>
+        <div className={toolbarCls}>
           <input
             className={`${inputCls} max-w-md flex-1`}
             value={ybKeyword}
@@ -267,7 +328,7 @@ export function MedicineBhytClient() {
             thay vì mất nhãn, rỗng thật Tổng 0 cạnh EmptyNote;
             trần 200 + cắt hiển thị giữ nguyên. */}
         <p
-          className="text-sm text-slate-600"
+          className={countPillCls}
           data-testid="medicine-bhyt-yb-count"
           aria-live="polite"
         >
@@ -286,11 +347,11 @@ export function MedicineBhytClient() {
             : ''}
         </p>
         {yb && yb.rows.length > 0 ? (
-          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Thuốc BHYT (cuộn ngang)">
+          <div className={tableWrapCls} tabIndex={0} role="region" aria-label="Bảng Thuốc BHYT (cuộn ngang)">
             <table className="w-full min-w-[720px] text-sm">
               <caption className="sr-only">Thuốc BHYT</caption>
               <thead>
-                <tr className="border-b border-slate-200">
+                <tr>
                   <th scope="col" className={thCls}>Tên</th>
                   <th scope="col" className={thCls}>Mã BHYT</th>
                   <th scope="col" className={thCls}>Quy cách</th>
@@ -307,20 +368,20 @@ export function MedicineBhytClient() {
               </thead>
               <tbody>
                 {yb.rows.slice(0, RENDER_CAP).map((r, i) => (
-                  <tr key={`${r.ybdm}-${r.gjybdm}-${i}`} className="border-b border-slate-100">
+                  <tr key={`${r.ybdm}-${r.gjybdm}-${i}`} className={`border-b border-slate-100 transition-colors odd:bg-white even:bg-teal-50/60 hover:bg-cyan-50/90 ${ybSelected === r ? 'bg-teal-100/70 shadow-[inset_4px_0_0_#0f766e]' : ''}`}>
                     <td className={tdCls}>{r.ypmc}</td>
                     <td className={tdCls}>{r.ybdm}</td>
                     <td className={tdCls}>{r.gg}</td>
                     <td className={tdCls}>{r.ycmc}</td>
                     <td className={tdCls}>{r.pzwh}</td>
-                    <td className={tdCls}>{r.ypxz}</td>
+                    <td className={tdCls}><ValueBadge value={r.ypxz} tone="amber" /></td>
                     <td className={tdCls}>{r.ybdj ?? ''}</td>
                     <td className={tdCls}>{r.gjybdm}</td>
-                    <td className={tdCls}>{r.jxmc}</td>
+                    <td className={tdCls}><ValueBadge value={r.jxmc} /></td>
                     <td className={tdCls}>
                       <button
                         type="button"
-                        className="text-teal-700 underline"
+                        className={chooseBtnCls}
                         aria-label={`Chọn thuốc BHYT ${r.ypmc} (${r.ybdm})`}
                         aria-pressed={ybSelected === r}
                         aria-controls={ybSelected === r ? 'medicine-bhyt-yb-fill-preview' : undefined}
@@ -344,11 +405,11 @@ export function MedicineBhytClient() {
         {ybSelected ? <FillPreview id="medicine-bhyt-yb-fill-preview" fill={ybMedicineFill(ybSelected)} /> : null}
       </div>
 
-      <div id="medicine-bhyt-xnh-panel" tabIndex={-1} role="region" aria-labelledby="medicine-bhyt-xnh-title" aria-busy={busy === 'xnh'} className="space-y-2">
-        <h3 id="medicine-bhyt-xnh-title" className="text-sm font-semibold text-slate-900">
+      <div id="medicine-bhyt-xnh-panel" tabIndex={-1} role="region" aria-labelledby="medicine-bhyt-xnh-title" aria-busy={busy === 'xnh'} className={panelCls}>
+        <h3 id="medicine-bhyt-xnh-title" className="flex flex-wrap items-center gap-2 text-base font-extrabold tracking-tight text-slate-900">
           Thuốc BHYT nông thôn mới
         </h3>
-        <div className="flex flex-wrap gap-2">
+        <div className={toolbarCls}>
           <div className="max-w-md flex-1">
             <input
               id="medicine-bhyt-xnh-keyword"
@@ -366,7 +427,7 @@ export function MedicineBhytClient() {
               aria-describedby={fieldError?.id === 'medicine-bhyt-xnh-keyword' ? 'medicine-bhyt-xnh-keyword-error' : undefined}
             />
             {fieldError?.id === 'medicine-bhyt-xnh-keyword' ? (
-              <span id="medicine-bhyt-xnh-keyword-error" className="mt-1 block text-sm text-red-800">{fieldError.message}</span>
+              <span id="medicine-bhyt-xnh-keyword-error" className="mt-1.5 block rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-900">{fieldError.message}</span>
             ) : null}
           </div>
           <button
@@ -401,7 +462,7 @@ export function MedicineBhytClient() {
         {/* dot-2870 (review155 X-36): nhãn đếm bền vững như panel
             thuốc BHYT; cắt hiển thị RENDER_CAP giữ nguyên. */}
         <p
-          className="text-sm text-slate-600"
+          className={countPillCls}
           data-testid="medicine-bhyt-xnh-count"
           aria-live="polite"
         >
@@ -419,11 +480,11 @@ export function MedicineBhytClient() {
             : ''}
         </p>
         {xnh && xnh.rows.length > 0 ? (
-          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Thuốc BHYT nông thôn mới (cuộn ngang)">
+          <div className={tableWrapCls} tabIndex={0} role="region" aria-label="Bảng Thuốc BHYT nông thôn mới (cuộn ngang)">
             <table className="w-full min-w-[560px] text-sm">
               <caption className="sr-only">Thuốc BHYT nông thôn mới</caption>
               <thead>
-                <tr className="border-b border-slate-200">
+                <tr>
                   <th scope="col" className={thCls}>Tên</th>
                   <th scope="col" className={thCls}>Mã BHYT nông thôn mới</th>
                   <th scope="col" className={thCls}>Dạng bào chế</th>
@@ -435,15 +496,15 @@ export function MedicineBhytClient() {
               </thead>
               <tbody>
                 {xnh.rows.slice(0, RENDER_CAP).map((r, i) => (
-                  <tr key={`${r.code}-${i}`} className="border-b border-slate-100">
+                  <tr key={`${r.code}-${i}`} className={`border-b border-slate-100 transition-colors odd:bg-white even:bg-teal-50/60 hover:bg-cyan-50/90 ${xnhSelected === r ? 'bg-teal-100/70 shadow-[inset_4px_0_0_#0f766e]' : ''}`}>
                     <td className={tdCls}>{r.name}</td>
                     <td className={tdCls}>{r.code}</td>
-                    <td className={tdCls}>{r.dosageForm}</td>
-                    <td className={tdCls}>{r.isBase}</td>
+                    <td className={tdCls}><ValueBadge value={r.dosageForm} /></td>
+                    <td className={tdCls}><ValueBadge value={r.isBase} tone="cyan" /></td>
                     <td className={tdCls}>
                       <button
                         type="button"
-                        className="text-teal-700 underline"
+                        className={chooseBtnCls}
                         aria-label={`Chọn thuốc ${r.name} (${r.code})`}
                         aria-pressed={xnhSelected === r}
                         aria-controls={xnhSelected === r ? 'medicine-bhyt-xnh-fill-preview' : undefined}
@@ -468,11 +529,11 @@ export function MedicineBhytClient() {
         ) : null}
       </div>
 
-      <div id="medicine-bhyt-name-panel" tabIndex={-1} role="region" aria-labelledby="medicine-bhyt-name-title" aria-busy={busy === 'name'} className="space-y-2">
-        <h3 id="medicine-bhyt-name-title" className="text-sm font-semibold text-slate-900">
+      <div id="medicine-bhyt-name-panel" tabIndex={-1} role="region" aria-labelledby="medicine-bhyt-name-title" aria-busy={busy === 'name'} className={panelCls}>
+        <h3 id="medicine-bhyt-name-title" className="flex flex-wrap items-center gap-2 text-base font-extrabold tracking-tight text-slate-900">
           Tên hạng mục BHYT (cho hạng mục phí)
         </h3>
-        <div className="flex flex-wrap gap-2">
+        <div className={toolbarCls}>
           <input
             className={`${inputCls} max-w-md flex-1`}
             value={nameKeyword}
@@ -519,7 +580,7 @@ export function MedicineBhytClient() {
         {/* dot-2870 (review155 X-36): nhãn đếm bền vững như panel
             thuốc BHYT; trần 50 giữ nguyên. */}
         <p
-          className="text-sm text-slate-600"
+          className={countPillCls}
           data-testid="medicine-bhyt-name-count"
           aria-live="polite"
         >
@@ -535,11 +596,11 @@ export function MedicineBhytClient() {
           (hệ thống gốc trả tối đa 50 dòng đầu)
         </p>
         {names && names.rows.length > 0 ? (
-          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Tên hạng mục BHYT (cho hạng mục phí) (cuộn ngang)">
+          <div className={tableWrapCls} tabIndex={0} role="region" aria-label="Bảng Tên hạng mục BHYT (cho hạng mục phí) (cuộn ngang)">
             <table className="w-full min-w-[720px] text-sm">
               <caption className="sr-only">Tên hạng mục BHYT (cho hạng mục phí)</caption>
               <thead>
-                <tr className="border-b border-slate-200">
+                <tr>
                   <th scope="col" className={thCls}>Loại</th>
                   <th scope="col" className={thCls}>Tên hạng mục quốc gia</th>
                   <th scope="col" className={thCls}>Mã BHYT quốc gia</th>
@@ -556,12 +617,12 @@ export function MedicineBhytClient() {
               </thead>
               <tbody>
                 {names.rows.slice(0, RENDER_CAP).map((r) => (
-                  <tr key={r.id} className="border-b border-slate-100">
-                    <td className={tdCls}>{r.lx}</td>
+                  <tr key={r.id} className={`border-b border-slate-100 transition-colors odd:bg-white even:bg-teal-50/60 hover:bg-cyan-50/90 ${nameSelected === r ? 'bg-teal-100/70 shadow-[inset_4px_0_0_#0f766e]' : ''}`}>
+                    <td className={tdCls}><ValueBadge value={r.lx} tone="cyan" /></td>
                     <td className={tdCls}>{r.xmmc}</td>
                     <td className={tdCls}>{r.gjybdm}</td>
                     <td className={tdCls}>{r.gg}</td>
-                    <td className={tdCls}>{r.dw}</td>
+                    <td className={tdCls}><ValueBadge value={r.dw} /></td>
                     <td className={tdCls}>{r.ybxj ?? ''}</td>
                     <td className={tdCls}>{r.pzwh}</td>
                     <td className={tdCls}>{r.sccj}</td>
@@ -569,7 +630,7 @@ export function MedicineBhytClient() {
                     <td className={tdCls}>
                       <button
                         type="button"
-                        className="text-teal-700 underline"
+                        className={chooseBtnCls}
                         aria-label={`Chọn hạng mục ${r.xmmc} (${r.gjybdm})`}
                         aria-pressed={nameSelected === r}
                         aria-controls={nameSelected === r ? 'medicine-bhyt-name-fill-preview' : undefined}
@@ -592,8 +653,8 @@ export function MedicineBhytClient() {
         {nameSelected ? <FillPreview id="medicine-bhyt-name-fill-preview" fill={ybNameFill(nameSelected)} /> : null}
       </div>
 
-      <div id="medicine-bhyt-coef-panel" tabIndex={-1} role="region" aria-labelledby="medicine-bhyt-coef-title" aria-busy={busy === 'coef'} className="space-y-2">
-        <h3 id="medicine-bhyt-coef-title" className="text-sm font-semibold text-slate-900">
+      <div id="medicine-bhyt-coef-panel" tabIndex={-1} role="region" aria-labelledby="medicine-bhyt-coef-title" aria-busy={busy === 'coef'} className={panelCls}>
+        <h3 id="medicine-bhyt-coef-title" className="flex flex-wrap items-center gap-2 text-base font-extrabold tracking-tight text-slate-900">
           Hệ số giá bán lẻ (TradePricePlus)
         </h3>
         <p className="text-sm text-slate-600">
@@ -601,7 +662,7 @@ export function MedicineBhytClient() {
           giá bán buôn × hệ số. Form gốc đã bỏ tự động sửa giá bán lẻ nên panel
           không tự sửa giá bán lẻ của form thuốc.
         </p>
-        <div className="flex flex-wrap items-end gap-2">
+        <div className={toolbarCls}>
           <button
             type="button"
             id="medicine-bhyt-coef-search-btn"
@@ -628,12 +689,13 @@ export function MedicineBhytClient() {
           </label>
         </div>
         {coefficient === null ? (
-          <p className="text-sm text-amber-700">
-            Chưa cấu hình hệ số TradePricePlus trong từ điển hệ thống.
+          <p className="flex items-start gap-2.5 rounded-2xl border border-amber-200 border-l-4 border-l-amber-500 bg-amber-50/90 px-4 py-3 text-sm leading-relaxed text-amber-900 shadow-sm">
+            <NoteIcon />
+            <span className="min-w-0">Chưa cấu hình hệ số TradePricePlus trong từ điển hệ thống.</span>
           </p>
         ) : null}
         {coefficient != null ? (
-          <p className="text-sm text-slate-700">
+          <p className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full bg-teal-800 px-3.5 py-1.5 text-sm font-semibold text-teal-50 shadow-sm ring-1 ring-teal-900/30">
             Hệ số hiện tại: {formatViDecimalDisplay(coefficient)}
             {preview !== null
               ? ` — giá bán lẻ xem trước: ${formatViDecimalDisplay(preview)}`

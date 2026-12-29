@@ -26,6 +26,7 @@ export default async function Page() {
           thẻ tóm tắt trình bày (không bịa số) theo mẫu trang chủ. */}
       <DuLieuHero
         badge="Dữ liệu cơ bản · Dược"
+        icon="vat-tu"
         title="Đơn vị thuốc"
         highlights={[
           { label: 'Phạm vi', value: 'Đơn vị tính của thuốc' },
@@ -35,7 +36,7 @@ export default async function Page() {
       >
         <p>Danh mục đơn vị tính của thuốc — dữ liệu thật qua hệ thống gốc, đọc/ghi đúng thao tác gốc.</p>
       </DuLieuHero>
-      <DuLieuSection eyebrow="Quản trị danh mục">
+      <DuLieuSection icon="vat-tu" eyebrow="Quản trị danh mục">
       <BaseCrudClient config={{ title: "Đơn vị thuốc", keywordPlaceholder: 'Tên/Mã', description: "Đơn vị thuốc: danh mục đơn vị tính của thuốc. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'SysMedicineUnit_GetGridJson', idField: 'ypdwId', fields: [{ name: 'ypdwmc', label: 'Tên', required: true, placeholder: 'Vui lòng nhập tên' }, { name: 'ypdwCode', label: 'Mã', required: true, placeholder: 'Vui lòng nhập mã' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', placeholder: '' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysMedicineUnit_GetFormJson', submitAction: 'SysMedicineUnit_SubmitForm' }} />
       </DuLieuSection>
     </Shell>

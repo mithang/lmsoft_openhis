@@ -60,10 +60,57 @@ interface FormState {
   loadError: string;
 }
 
+// dot-3313 premium đợt 4 (chỉ trình bày): nút/bảng/badge cấp phân
+// loại-cấp quyền/pill đếm/form/dialog/empty-error; id/testid/aria/
+// chữ/nghiệp vụ giữ nguyên.
 const btn =
-  'inline-flex min-h-[44px] items-center rounded-md px-4 py-2 text-sm font-medium disabled:opacity-60';
-const btnPrimary = `${btn} bg-teal-700 text-white hover:bg-teal-800`;
-const btnGhost = `${btn} border border-slate-300 text-slate-800 hover:bg-slate-100`;
+  'inline-flex min-h-[44px] items-center justify-center rounded-xl px-4 py-2 text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-1 disabled:opacity-60';
+const btnPrimary = `${btn} bg-gradient-to-b from-teal-700 to-teal-800 text-white ring-1 ring-teal-900/30 hover:from-teal-800 hover:to-teal-900`;
+const btnGhost = `${btn} border border-slate-300 bg-white text-slate-800 hover:border-teal-300 hover:bg-teal-50`;
+const inputCls =
+  'mt-1.5 min-h-[44px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm transition focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/40';
+const alertCls =
+  'mt-3 flex items-start gap-2.5 rounded-2xl border border-red-200 border-l-4 border-l-red-500 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-900 shadow-sm';
+const noticeCls =
+  'mt-3 flex items-start gap-2.5 rounded-2xl border border-teal-200 border-l-4 border-l-teal-600 bg-teal-50 px-4 py-3 text-sm leading-relaxed text-teal-950 shadow-sm';
+const countPillWrapCls =
+  'border-b border-teal-100 bg-gradient-to-r from-teal-50/80 via-white to-cyan-50/80 px-3 py-2.5';
+const countPillCls =
+  'inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full bg-teal-800 px-3.5 py-1.5 text-sm font-semibold text-teal-50 shadow-sm ring-1 ring-teal-900/30';
+
+function StateIcon({ tone = 'amber' }: { tone?: 'amber' | 'teal' }) {
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`mt-0.5 h-5 w-5 shrink-0 ${tone === 'teal' ? 'text-teal-700' : 'text-amber-600'}`}
+    >
+      <path d="M12 3.5 2.8 20h18.4L12 3.5Z" />
+      <path d="M12 10v4.5" />
+      <path d="M12 17.4h.01" />
+    </svg>
+  );
+}
+
+function LevelBadge({ level }: { level: string }) {
+  return (
+    <span
+      className={`inline-flex max-w-full items-center break-words rounded-full px-2.5 py-1 text-xs font-semibold leading-snug ring-1 ring-inset ${
+        level === '1'
+          ? 'bg-teal-50 text-teal-900 ring-teal-200'
+          : 'bg-cyan-50 text-cyan-900 ring-cyan-200'
+      }`}
+    >
+      {level === '1' ? 'Phân loại cấp 1' : 'Phân loại cấp 2'}
+    </span>
+  );
+}
 
 export function AntibioticTypeClient() {
   // dot-2657 X-36: null = chưa xác định (đầu/đang tải/lỗi), khác
@@ -414,33 +461,42 @@ export function AntibioticTypeClient() {
     controlsId?: string,
   ) {
     return (
-      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`Bảng ${caption} (cuộn ngang)`}>
+      <div className="max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label={`Bảng ${caption} (cuộn ngang)`}>
         <table className="w-full min-w-[320px] text-left text-sm">
           <caption className="sr-only">{caption}</caption>
           <thead>
-            <tr className="border-b border-slate-200 text-slate-600">
-              <th scope="col" className="px-3 py-2 font-medium">Tên phân loại</th>
-              <th scope="col" className="px-3 py-2 font-medium">Cấp phân loại</th>
-              <th scope="col" className="px-3 py-2 font-medium">Cấp quyền</th>
+            <tr>
+              <th scope="col" className="whitespace-nowrap bg-gradient-to-b from-[#0e5561] to-[#08333a] px-3.5 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-teal-50">Tên phân loại</th>
+              <th scope="col" className="whitespace-nowrap bg-gradient-to-b from-[#0e5561] to-[#08333a] px-3.5 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-teal-50">Cấp phân loại</th>
+              <th scope="col" className="whitespace-nowrap bg-gradient-to-b from-[#0e5561] to-[#08333a] px-3.5 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-teal-50">Cấp quyền</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={3} className="px-3 py-4 text-slate-600">
-                  <span role="status">Đang tải…</span>
+                <td colSpan={3} className="px-4 py-8 text-center text-slate-600">
+                  <span role="status" className="inline-flex flex-wrap items-center justify-center gap-2.5 rounded-2xl bg-teal-50 px-4 py-3 font-medium text-teal-950 ring-1 ring-teal-100">
+                    <StateIcon tone="teal" />
+                    Đang tải…
+                  </span>
                 </td>
               </tr>
             ) : rows === null ? (
               <tr>
-                <td colSpan={3} className="px-3 py-4 text-slate-600">
-                  Chưa xác định được danh sách có rỗng hay không.
+                <td colSpan={3} className="px-4 py-8 text-center text-slate-600">
+                  <span className="inline-flex flex-wrap items-center justify-center gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 font-medium text-amber-900">
+                    <StateIcon />
+                    Chưa xác định được danh sách có rỗng hay không.
+                  </span>
                 </td>
               </tr>
             ) : rows.length === 0 ? (
               <tr>
-                <td colSpan={3} className="px-3 py-4 text-slate-600">
-                  {emptyText}
+                <td colSpan={3} className="px-4 py-8 text-center text-slate-600">
+                  <span className="inline-flex flex-wrap items-center justify-center gap-2.5 rounded-2xl bg-slate-50 px-4 py-3 font-medium text-slate-700 ring-1 ring-slate-200">
+                    <StateIcon tone="teal" />
+                    {emptyText}
+                  </span>
                 </td>
               </tr>
             ) : (
@@ -449,11 +505,13 @@ export function AntibioticTypeClient() {
                   key={row.Id}
                   onClick={() => onSelect(row)}
                   onDoubleClick={() => void openEdit(row)}
-                  className={`cursor-pointer border-b border-slate-100 hover:bg-slate-50 ${
-                    selected?.Id === row.Id ? 'bg-teal-50' : ''
+                  className={`cursor-pointer border-b border-slate-100 transition-colors odd:bg-white even:bg-teal-50/60 hover:bg-cyan-50/90 ${
+                    selected?.Id === row.Id
+                      ? 'bg-teal-100/70 shadow-[inset_4px_0_0_#0f766e]'
+                      : ''
                   }`}
                 >
-                  <td className="px-3 py-2 text-slate-900">
+                  <td className="px-3.5 py-2 align-top">
                     <button
                       type="button"
                       aria-pressed={selected?.Id === row.Id}
@@ -462,15 +520,21 @@ export function AntibioticTypeClient() {
                         e.stopPropagation();
                         onSelect(row);
                       }}
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center text-left font-medium text-teal-800 underline"
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center break-words rounded-lg px-1 text-left font-semibold text-teal-800 underline decoration-teal-300 underline-offset-4 transition hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
                     >
                       {row.typeName}
                     </button>
                   </td>
-                  <td className="px-3 py-2 text-slate-700">
-                    {row.typelevel === '1' ? 'Phân loại cấp 1' : 'Phân loại cấp 2'}
+                  <td className="px-3.5 py-3 align-top">
+                    <LevelBadge level={row.typelevel} />
                   </td>
-                  <td className="px-3 py-2 text-slate-700">{row.qxjbmc}</td>
+                  <td className="px-3.5 py-3 align-top">
+                    {row.qxjbmc ? (
+                      <span className="inline-flex max-w-full items-center break-words rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold leading-snug text-amber-900 ring-1 ring-inset ring-amber-200">
+                        {row.qxjbmc}
+                      </span>
+                    ) : null}
+                  </td>
                 </tr>
               ))
             )}
@@ -486,9 +550,10 @@ export function AntibioticTypeClient() {
       <p
         id={`antibiotic-selection-error-${panel}`}
         role="alert"
-        className="border-b border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+        className="flex items-start gap-2.5 border-b border-red-200 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-900"
       >
-        {selectionError.message}
+        <StateIcon />
+        <span className="min-w-0">{selectionError.message}</span>
       </p>
     );
   }
@@ -500,13 +565,15 @@ export function AntibioticTypeClient() {
         qua API gốc — đọc/ghi đúng thao tác gốc.
       </p>
       {error ? (
-        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-          {error}
+        <div role="alert" className={alertCls}>
+          <StateIcon />
+          <span className="min-w-0">{error}</span>
         </div>
       ) : null}
       {notice ? (
-        <div role="status" className="mt-3 rounded-md border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900">
-          {notice}
+        <div role="status" className={noticeCls}>
+          <StateIcon tone="teal" />
+          <span className="min-w-0">{notice}</span>
         </div>
       ) : null}
 
@@ -532,23 +599,24 @@ export function AntibioticTypeClient() {
           id="antibiotic-form-panel"
           aria-busy={saving}
           aria-labelledby="antibiotic-form-heading"
-          className="mt-4 rounded-md border border-slate-200 p-4"
+          className="mt-4 min-w-0 rounded-[20px] border border-teal-100 bg-gradient-to-b from-white to-teal-50/40 p-4 shadow-[0_20px_44px_-32px_rgba(8,51,58,0.6)] ring-1 ring-slate-900/5 sm:p-6"
         >
           <h2
             id="antibiotic-form-heading"
             tabIndex={-1}
-            className="text-lg font-semibold text-slate-900"
+            className="text-xl font-extrabold tracking-tight text-slate-900"
           >
             Nhập phân loại kháng sinh
           </h2>
           {form.loading ? (
-            <p role="status" className="mt-4 text-sm text-slate-600">Đang tải loại kháng sinh…</p>
+            <p role="status" className="mt-4 inline-flex flex-wrap items-center gap-2.5 rounded-2xl bg-teal-50 px-4 py-3 text-sm font-medium text-teal-950 ring-1 ring-teal-100"><StateIcon tone="teal" />Đang tải loại kháng sinh…</p>
           ) : form.loadError ? (
-            <div role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-              {form.loadError}
+            <div role="alert" className={alertCls}>
+              <StateIcon />
+              <span className="min-w-0">{form.loadError}</span>
             </div>
           ) : (
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="mt-4 grid min-w-0 gap-4 rounded-2xl border border-teal-100 bg-white/80 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur sm:grid-cols-2 sm:p-5">
               <p className="text-sm text-slate-800">
                 Cấp phân loại:{' '}
                 <span className="font-medium">
@@ -574,13 +642,13 @@ export function AntibioticTypeClient() {
                     setForm({ ...form, typeName: e.target.value });
                     if (formError) setFormError('');
                   }}
-                  className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                  className={inputCls}
                 />
                 {formError ? (
                   <span
                     id="antibiotic-type-name-error"
                     role="alert"
-                    className="mt-1 block text-sm font-normal text-red-800"
+                    className="mt-1.5 block rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-900"
                   >
                     {formError}
                   </span>
@@ -591,7 +659,7 @@ export function AntibioticTypeClient() {
                 <select
                   value={form.qxjb}
                   onChange={(e) => setForm({ ...form, qxjb: e.target.value })}
-                  className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                  className={inputCls}
                 >
                   {QXJB_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>
@@ -602,7 +670,7 @@ export function AntibioticTypeClient() {
               </label>
             </div>
           )}
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-wrap gap-2.5 border-t border-teal-100 pt-4">
             <button
               type="button"
               id="antibiotic-form-save-btn"
@@ -630,12 +698,15 @@ export function AntibioticTypeClient() {
           tabIndex={-1}
           aria-label="Xóa phân loại kháng sinh"
           aria-describedby="antibiotic-delete-warning"
-          className="mt-4 rounded-md border border-red-200 bg-red-50 p-4"
+          className="mt-4 min-w-0 rounded-[20px] border border-red-200 border-l-4 border-l-red-500 bg-gradient-to-b from-red-50 to-white p-4 shadow-[0_24px_52px_-34px_rgba(127,29,29,0.65)] ring-1 ring-red-900/5 sm:p-6"
         >
-          <p id="antibiotic-delete-warning" className="text-sm text-red-900">
-            Sau khi xóa, thuốc kháng sinh đã đặt phân loại này cần đặt lại.
-            <br />
-            Có chắc muốn xóa phân loại kháng sinh “{confirmDelete.typeName}” không?
+          <p id="antibiotic-delete-warning" className="flex items-start gap-2.5 text-sm leading-relaxed text-red-900">
+            <StateIcon />
+            <span className="min-w-0">
+              Sau khi xóa, thuốc kháng sinh đã đặt phân loại này cần đặt lại.
+              <br />
+              Có chắc muốn xóa phân loại kháng sinh “{confirmDelete.typeName}” không?
+            </span>
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
@@ -644,7 +715,7 @@ export function AntibioticTypeClient() {
               aria-controls="antibiotic-panel"
               disabled={!!deletingId}
               onClick={() => void deleteRow(confirmDelete)}
-              className={`${btn} bg-red-700 text-white hover:bg-red-800`}
+              className={`${btn} bg-gradient-to-b from-red-700 to-red-800 text-white ring-1 ring-red-900/30 hover:from-red-800 hover:to-red-900`}
             >
               {deletingId ? 'Đang xóa…' : 'Xóa'}
             </button>
@@ -665,10 +736,10 @@ export function AntibioticTypeClient() {
             tabIndex={-1}
             aria-label="Nhóm lớn loại kháng sinh cấp 1"
             aria-describedby={selectionError?.panel === '1' ? 'antibiotic-selection-error-1' : undefined}
-            className="rounded-md border border-slate-200"
+            className="min-w-0 overflow-hidden rounded-[20px] border border-teal-100 bg-white shadow-[0_20px_44px_-32px_rgba(8,51,58,0.6)] ring-1 ring-slate-900/5"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
-              <h2 className="text-sm font-semibold text-slate-900">Nhóm lớn (cấp 1)</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-teal-100 bg-gradient-to-r from-teal-50/90 via-white to-cyan-50/90 px-4 py-3">
+              <h2 className="flex flex-wrap items-center gap-2 text-base font-extrabold tracking-tight text-slate-900">Nhóm lớn (cấp 1)</h2>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -720,7 +791,8 @@ export function AntibioticTypeClient() {
                 không đối chiếu được scope 3) — null/đang tải/lỗi
                 chưa xác định, rỗng thật Tổng 0. Không aria-live:
                 banner lỗi role=alert + announcer chọn nhóm đã có. */}
-            <p data-testid="antibiotic-group-count" className="border-b border-slate-200 px-3 py-2 text-sm text-slate-600">
+            <p data-testid="antibiotic-group-count" className={countPillWrapCls}>
+              <span className={countPillCls}>
               {pagedCountStateLabel({
                 loading: loadingGroups,
                 error: groups === null && !loadingGroups ? error || 'Lỗi tải dữ liệu' : '',
@@ -730,6 +802,7 @@ export function AntibioticTypeClient() {
                 totalPages: null,
                 showPage: false,
               })}
+              </span>
             </p>
             {renderSelectionError('1')}
             {renderTable(
@@ -748,10 +821,10 @@ export function AntibioticTypeClient() {
             tabIndex={-1}
             aria-label="Phân loại chi tiết kháng sinh cấp 2"
             aria-describedby={selectionError?.panel === '2' ? 'antibiotic-selection-error-2' : undefined}
-            className="rounded-md border border-slate-200"
+            className="min-w-0 overflow-hidden rounded-[20px] border border-teal-100 bg-white shadow-[0_20px_44px_-32px_rgba(8,51,58,0.6)] ring-1 ring-slate-900/5"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
-              <h2 className="text-sm font-semibold text-slate-900">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-teal-100 bg-gradient-to-r from-teal-50/90 via-white to-cyan-50/90 px-4 py-3">
+              <h2 className="flex flex-wrap items-center gap-2 text-base font-extrabold tracking-tight text-slate-900">
                 Phân loại chi tiết kháng sinh
                 {selectedGroup ? (
                   <span className="font-normal text-slate-600"> — {selectedGroup.typeName}</span>
@@ -811,7 +884,8 @@ export function AntibioticTypeClient() {
                 dot-2906 review161: nhãn tự chứa tên nhóm đã chọn
                 (mẫu ward-bed-area-count dot-2904) để đọc testid
                 phân biệt scope nhóm, không phụ thuộc heading. */}
-            <p data-testid="antibiotic-detail-count" className="border-b border-slate-200 px-3 py-2 text-sm text-slate-600">
+            <p data-testid="antibiotic-detail-count" className={countPillWrapCls}>
+              <span className={countPillCls}>
               {selectedGroup
                 ? `${pagedCountStateLabel({
                     loading: loadingDetails,
@@ -823,6 +897,7 @@ export function AntibioticTypeClient() {
                     showPage: false,
                   })} — ${selectedGroup.typeName}`
                 : 'Chưa chọn nhóm lớn — chưa xác định tổng số phân loại cấp 2'}
+              </span>
             </p>
             {renderSelectionError('2')}
             {renderTable(

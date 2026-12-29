@@ -39,6 +39,7 @@ export default async function Page() {
           thẻ tóm tắt trình bày (không bịa số) theo mẫu trang chủ. */}
       <DuLieuHero
         badge="Dữ liệu cơ bản · Dược"
+        icon="thuoc"
         title="Cách dùng thuốc"
         highlights={[
           { label: 'Phạm vi', value: 'Cách dùng khi kê đơn' },
@@ -55,7 +56,7 @@ export default async function Page() {
       <DuLieuAmberNote testId="readonly-note">
         Phần ghi ở mục quản trị bên dưới.
       </DuLieuAmberNote>
-      <DuLieuSection eyebrow="Tra cứu" title="Tra cứu cách dùng thuốc" description="Tìm theo tên, mã hoặc mã đầu chữ trong phần tra cứu chỉ đọc.">
+      <DuLieuSection icon="thuoc" eyebrow="Tra cứu" title="Tra cứu cách dùng thuốc" description="Tìm theo tên, mã hoặc mã đầu chữ trong phần tra cứu chỉ đọc.">
         <CatalogClient
           slug="cach-dung-thuoc"
           testId="cach-dung-thuoc"
@@ -74,7 +75,7 @@ export default async function Page() {
           fetchUrl={`/api/drug-usage?page=1&rows=${DRUG_USAGE_BFF_ROWS}`}
         />
       </DuLieuSection>
-      <DuLieuSection eyebrow="Quản trị danh mục">
+      <DuLieuSection icon="thuoc" eyebrow="Quản trị danh mục">
       <BaseCrudClient config={{ title: "Quản trị cách dùng thuốc", keywordPlaceholder: 'Mã/Tên', description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysMedicineUsage_GetGridJson', idField: 'yfId', fields: [{ name: 'yfCode', label: 'Mã cách dùng', required: true, placeholder: '' }, { name: 'yfmc', label: 'Tên cách dùng', required: true, placeholder: '' }, { name: 'py', label: 'Mã đầu chữ', required: true, placeholder: '' }, { name: 'yplx', label: 'Loại thuốc', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Thuốc Tây' }, { value: '2', label: 'Thuốc Đông y' }] }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysMedicineUsage_GetFormJson', submitAction: 'SysMedicineUsage_SubmitForm' }} />
       </DuLieuSection>
     </Shell>

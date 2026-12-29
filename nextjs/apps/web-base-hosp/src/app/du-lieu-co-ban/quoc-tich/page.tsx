@@ -27,6 +27,7 @@ export default async function Page() {
           thẻ tóm tắt trình bày (không bịa số) theo mẫu trang chủ. */}
       <DuLieuHero
         badge="Dữ liệu cơ bản · Hành chính"
+        icon="quoc-te"
         title="Quốc tịch"
         highlights={[
           { label: 'Phạm vi', value: 'Quốc tịch của bệnh nhân' },
@@ -40,7 +41,7 @@ export default async function Page() {
         Tên quốc tịch mẫu còn tiếng Trung ở vài dòng — hiển thị thô, không tự dịch.
         </p>
       </DuLieuHero>
-      <DuLieuSection eyebrow="Tra cứu" title="Tra cứu quốc tịch" description="Tìm theo tên, mã hoặc mã đầu chữ trong phần tra cứu chỉ đọc.">
+      <DuLieuSection icon="quoc-te" eyebrow="Tra cứu" title="Tra cứu quốc tịch" description="Tìm theo tên, mã hoặc mã đầu chữ trong phần tra cứu chỉ đọc.">
         <CatalogClient
           slug="quoc-tich"
           testId="quoc-tich"
@@ -56,7 +57,7 @@ export default async function Page() {
           source="Dữ liệu thật từ hệ thống gốc."
         />
       </DuLieuSection>
-      <DuLieuSection eyebrow="Quản trị danh mục">
+      <DuLieuSection icon="quoc-te" eyebrow="Quản trị danh mục">
       <BaseCrudClient config={{ title: "Quản trị quốc tịch", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysNationality_GetGridJson', idField: 'gjId', fields: [{ name: 'gjCode', label: 'Mã quốc tịch', required: true, placeholder: 'Vui lòng nhập mã' }, { name: 'gjmc', label: 'Tên quốc tịch', required: true, placeholder: 'Vui lòng nhập tên' }, { name: 'py', label: 'Mã đầu chữ', required: true, placeholder: '' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', hideInTable: true, placeholder: '' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }, { name: 'px', label: 'Thứ tự', hideInForm: true }], formAction: 'SysNationality_GetFormJson', submitAction: 'SysNationality_SubmitForm' }} />
       </DuLieuSection>
     </Shell>

@@ -28,6 +28,7 @@ export default async function Page() {
           thẻ tóm tắt trình bày (không bịa số) theo mẫu trang chủ. */}
       <DuLieuHero
         badge="Dữ liệu cơ bản · Dược"
+        icon="vat-tu"
         title="Phương thức nhập/xuất thuốc"
         highlights={[
           { label: 'Phạm vi', value: 'Nhập/xuất kho dược' },
@@ -37,7 +38,7 @@ export default async function Page() {
       >
         <p>Danh mục phương thức nhập/xuất kho dược — dữ liệu thật qua hệ thống gốc, đọc/ghi đúng thao tác gốc.</p>
       </DuLieuHero>
-      <DuLieuSection eyebrow="Quản trị danh mục">
+      <DuLieuSection icon="vat-tu" eyebrow="Quản trị danh mục">
       <BaseCrudClient config={{ title: "Phương thức nhập/xuất thuốc", keywordPlaceholder: 'Tên/Mã', description: "Phương thức nhập/xuất thuốc: danh mục phương thức nhập/xuất kho dược. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'SysMedicineStorageIOMode_GetGridJson', idField: 'crkfsId', fields: [{ name: 'crkfsmc', label: 'Tên', required: true, placeholder: 'Vui lòng nhập tên' }, { name: 'crkfsCode', label: 'Mã', required: true, placeholder: 'Vui lòng nhập mã' }, { name: 'crkbz', label: 'Cờ xuất/nhập kho', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Nhập kho' }, { value: '1', label: 'Xuất kho' }] }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', placeholder: '' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysMedicineStorageIOMode_GetFormJson', submitAction: 'SysMedicineStorageIOMode_SubmitForm', deleteAction: 'SysMedicineStorageIOMode_DeleteForm' }} />
       </DuLieuSection>
     </Shell>

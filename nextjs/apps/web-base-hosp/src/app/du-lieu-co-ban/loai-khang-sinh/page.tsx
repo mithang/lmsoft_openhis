@@ -28,6 +28,7 @@ export default async function Page() {
           thẻ tóm tắt trình bày (không bịa số) theo mẫu trang chủ. */}
       <DuLieuHero
         badge="Dữ liệu cơ bản · Dược"
+        icon="khang-sinh"
         title="Tra cứu loại kháng sinh"
         highlights={[
           { label: 'Phạm vi', value: 'Nhóm lớn · Phân loại chi tiết' },
@@ -37,7 +38,7 @@ export default async function Page() {
       >
         <p>Phân loại kháng sinh hai cấp: nhóm lớn cấp một và phân loại chi tiết cấp hai theo nhóm đã chọn — dữ liệu thật qua hệ thống gốc.</p>
       </DuLieuHero>
-      <DuLieuSection eyebrow="Phân loại hai cấp" title="Nhóm lớn và phân loại chi tiết" description="Chọn nhóm lớn để xem và quản trị phân loại chi tiết tương ứng.">
+      <DuLieuSection icon="khang-sinh" eyebrow="Phân loại hai cấp" title="Nhóm lớn và phân loại chi tiết" description="Chọn nhóm lớn để xem và quản trị phân loại chi tiết tương ứng.">
         <AntibioticTypeClient />
       </DuLieuSection>
     </Shell>

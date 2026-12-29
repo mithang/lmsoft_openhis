@@ -42,6 +42,7 @@ export default async function Page() {
           thẻ tóm tắt trình bày (không bịa số) theo mẫu trang chủ. */}
       <DuLieuHero
         badge="Dữ liệu cơ bản · Dược"
+        icon="khoa-duoc"
         title="Khoa dược"
         highlights={[
           { label: 'Phạm vi', value: 'Khoa dược' },
@@ -56,7 +57,7 @@ export default async function Page() {
           </Link>
         </p>
       </DuLieuHero>
-      <DuLieuSection eyebrow="Quản trị danh mục">
+      <DuLieuSection icon="khoa-duoc" eyebrow="Quản trị danh mục">
       <BaseCrudClient config={{ title: "Khoa dược", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Dược: danh mục khoa dược + thuốc được mở cho khoa. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'PharmacyDepartment_GetGridJson', idField: 'yfbmId', fields: [{ name: 'yfbmmc', label: 'Tên', required: true, placeholder: 'Vui lòng nhập tên' }, { name: 'yfbmCode', label: 'Mã', required: true, placeholder: 'Vui lòng nhập mã' }, { name: 'py', label: 'Mã đầu chữ', hideInForm: true }, { name: 'ksCode', label: 'Mã khoa', hideInForm: true }, { name: 'ksCode', label: 'Mã khoa tương ứng', required: true, hideInTable: true, placeholder: 'Vui lòng nhập mã khoa' }, { name: 'ynwbz', label: 'Cờ trong/ngoài viện', type: 'checkbox', defaultValue: '1', hideInTable: true }, { name: 'yjbmjb', label: 'Cấp khoa dược', type: 'select', required: true, hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Khoa dược cấp 1' }, { value: '2', label: 'Khoa dược cấp 2' }] }, { name: 'fybz', label: 'Cờ phát thuốc', type: 'checkbox', defaultValue: '1', hideInTable: true }, { name: 'mzzybz', label: 'Cờ ngoại trú/nội trú', type: 'select', required: true, hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Không phát thuốc' }, { value: '1', label: 'Thuốc ngoại trú' }, { value: '2', label: 'Thuốc nội trú' }, { value: '3', label: 'Dùng chung ngoại trú/nội trú' }] }, { name: 'py', label: 'Mã đầu chữ', required: true, hideInTable: true, placeholder: '' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', hideInTable: true, placeholder: '' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }, { name: 'px', label: 'Thứ tự', hideInForm: true }], formAction: 'PharmacyDepartment_GetFormJson', submitAction: 'PharmacyDepartment_SubmitForm' }} />
       </DuLieuSection>
     </Shell>
