@@ -301,17 +301,17 @@ describe('dot3115 assets PNG cho iOS/PWA/OG', () => {
     const png = decodePng(join(appRoot, rel));
     expect(png.width).toBe(size);
     expect(png.height).toBe(size);
-    // Tâm thập trắng, điểm nền xanh ngọc #0f766e.
+    // Tâm thập trắng, điểm nền xanh biển đậm #073b5c (dot-3342).
     expect(png.pixel(size >> 1, size >> 1)).toEqual([255, 255, 255, 255]);
     const bg = png.pixel(size >> 3, size >> 1);
     expect(bg[3]).toBe(255);
-    expect(Math.abs(bg[0] - 0x0f)).toBeLessThanOrEqual(2);
-    expect(Math.abs(bg[1] - 0x76)).toBeLessThanOrEqual(2);
-    expect(Math.abs(bg[2] - 0x6e)).toBeLessThanOrEqual(2);
-    // Góc: bo góc trong suốt, nền đầy (maskable/apple) xanh ngọc.
+    expect(Math.abs(bg[0] - 0x07)).toBeLessThanOrEqual(2);
+    expect(Math.abs(bg[1] - 0x3b)).toBeLessThanOrEqual(2);
+    expect(Math.abs(bg[2] - 0x5c)).toBeLessThanOrEqual(2);
+    // Góc: bo góc trong suốt, nền đầy (maskable/apple) xanh biển đậm.
     const corner = png.pixel(0, 0);
     if (rounded) expect(corner[3]).toBe(0);
-    else expect(corner).toEqual([0x0f, 0x76, 0x6e, 255]);
+    else expect(corner).toEqual([0x07, 0x3b, 0x5c, 255]);
   });
 
   it('manifest/layout khai PNG, description không trùng chữ, có dấu', () => {
