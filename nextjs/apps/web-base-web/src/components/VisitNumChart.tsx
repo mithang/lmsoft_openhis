@@ -51,10 +51,10 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
               : describeOperationalError(error)}
           </p>
           <p className="mt-3 flex flex-wrap gap-2">
-            <Link prefetch={false} href="/" className="inline-flex min-h-[44px] items-center rounded-lg bg-[#0A5C8C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0A4D73] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2">
+            <Link prefetch={false} href="/" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] bg-[image:var(--his-gradient-primary)] shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] px-4 py-2 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2">
               Thử tải lại trang chủ
             </Link>
-            <Link prefetch={false} href="/#trang-thai-ket-noi" className="inline-flex min-h-[44px] items-center rounded-lg border border-[#A9C6D8] bg-white px-4 py-2 text-sm font-semibold text-[#0A5C8C] hover:bg-[#F4F9FC] hover:text-[#073B5C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2">
+            <Link prefetch={false} href="/#trang-thai-ket-noi" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-bg)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2">
               Xem trạng thái kết nối
             </Link>
           </p>
@@ -72,11 +72,11 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
     data.months.map((m, i) => `${x(i)},${y(m[key])}`).join(' ');
   return (
     <div className="mt-3 min-w-0 max-w-full" data-testid="visit-num-chart">
-      <p className="mt-2 break-words text-sm leading-relaxed text-[#476274]">
+      <p className="mt-2 break-words text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
         Tổng 12 tháng năm hiện tại: ngoại trú <strong>{formatNumber(data.outpatientTotal)} người</strong>, nội trú{' '}
         <strong>{formatNumber(data.inpatientTotal)} người</strong> (phạm vi theo tài khoản đăng nhập).
       </p>
-      <div className="mt-2 max-w-full overflow-x-auto rounded-xl border border-[#D7E6EF] bg-[#F4F9FC] p-2">
+      <div role="region" aria-label="Biểu đồ số lượng người khám 12 tháng" tabIndex={0} className="mt-2 max-w-full overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-2 shadow-[0_4px_14px_rgb(7_59_92/0.08)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="h-auto min-w-[560px] max-w-full w-full"
@@ -97,17 +97,17 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
           ))}
         </svg>
       </div>
-      <p className="mt-1 flex flex-wrap gap-4 text-sm text-[#476274]">
+      <p className="mt-1 flex flex-wrap gap-4 text-sm text-[var(--his-ocean-text-muted)]">
         <span>
-          <span aria-hidden="true" className="mr-1 inline-block h-2 w-4 rounded bg-[#0A5C8C]" />
+          <span aria-hidden="true" className="mr-1 inline-block h-2 w-4 rounded bg-[var(--his-ocean-primary)]" />
           Ngoại trú
         </span>
         <span>
-          <span aria-hidden="true" className="mr-1 inline-block h-2 w-4 rounded bg-[#1283C3]" />
+          <span aria-hidden="true" className="mr-1 inline-block h-2 w-4 rounded bg-[var(--his-ocean-accent)]" />
           Nội trú
         </span>
       </p>
-      <div className="mt-3 max-w-full overflow-x-auto">
+      <div role="region" aria-label="Bảng số lượng người khám theo tháng" tabIndex={0} className="his-crud-table his-crud-scroll mt-3 max-w-full overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white shadow-[0_4px_14px_rgb(7_59_92/0.08)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
         <AppTable
           caption="Số lượng người khám theo tháng (ngoại trú / nội trú)"
           columns={[

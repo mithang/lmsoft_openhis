@@ -49,24 +49,25 @@ async function bffPost(action: string, payload: Record<string, unknown>): Promis
   return json.data;
 }
 
+// dot-3412: premium ocean/trắng (bảng gradient đầu, thẻ trạng thái, focus-visible, đích chạm ≥44px) theo mẫu HIS/EMR, senior tự approve; không đổi logic/API/form-binding.
 // dot-3359: đích chạm form tối thiểu 44px + vòng focus rõ.
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)]';
+  'min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-base text-[var(--his-ocean-text)] shadow-[0_1px_2px_rgb(7_59_92/0.06)] outline-none transition placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.35)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:bg-[var(--his-ocean-bg)] sm:text-sm';
 const btnCls =
-  'inline-flex min-h-[44px] items-center justify-center rounded-md bg-[var(--his-ocean-primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--his-ocean-header)] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-semibold text-white shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[rgb(18_131_195/0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none';
 const btnGhostCls =
-  'inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-medium text-[var(--his-ocean-header)] transition hover:border-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] focus:outline-none focus:ring-2 focus:ring-[rgb(18_131_195/0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:opacity-50';
 
 function Status({ error, notice }: { error: string; notice: string }) {
   return (
     <>
       {error ? (
-        <p role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="mt-3 rounded-[var(--his-radius-md)] border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800 shadow-[0_4px_14px_rgb(7_59_92/0.08)]">
           {error}
         </p>
       ) : null}
       {notice ? (
-        <p role="status" className="mt-3 rounded-md border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm text-[var(--his-ocean-deep)]">
+        <p role="status" aria-live="polite" className="mt-3 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-4 py-3 text-sm font-medium text-[var(--his-ocean-header)]">
           {notice}
         </p>
       ) : null}
@@ -230,14 +231,14 @@ export function ChargeItemYbblForm() {
   }
 
   return (
-    <section aria-label="Tỉ lệ BHYT hạng mục phí" className="mt-6 rounded-md border border-slate-200 bg-white p-4">
-      <h2 className="text-lg font-semibold text-slate-900">Tỉ lệ BHYT theo tính chất</h2>
-      <p className="mt-1 text-sm text-slate-600">
+    <section aria-label="Tỉ lệ BHYT hạng mục phí" className="mt-6 rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] bg-white p-4 shadow-[0_4px_14px_rgb(7_59_92/0.08)] sm:p-5">
+      <h2 className="text-lg font-semibold text-[var(--his-ocean-deep)]">Tỉ lệ BHYT theo tính chất</h2>
+      <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">
         Nhập mã hạng mục phí để tải tỉ lệ thật qua API gốc, sửa
         tỷ lệ tự trả / hạn mức / tỷ lệ vượt hạn (0–100) rồi lưu bằng API gốc.
       </p>
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <label htmlFor={xmbmId} className="text-sm text-slate-700">
+        <label htmlFor={xmbmId} className="text-sm text-[var(--his-ocean-text)]">
           Mã hạng mục <span aria-hidden="true" className="text-red-600">*</span>
           <input
             id={xmbmId}
@@ -259,7 +260,7 @@ export function ChargeItemYbblForm() {
             </span>
           ) : null}
         </label>
-        <label htmlFor={xmmcId} className="text-sm text-slate-700">
+        <label htmlFor={xmmcId} className="text-sm text-[var(--his-ocean-text)]">
           Tên hạng mục
           <input id={xmmcId} className={inputCls} value={xmmc} disabled={busy} onChange={(e) => setXmmc(e.target.value)} placeholder="Tên hạng mục phí" />
         </label>
@@ -278,32 +279,33 @@ export function ChargeItemYbblForm() {
         </div>
       </div>
       {loaded && loadedCode !== xmbm.trim() ? (
-        <p role="alert" className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p role="alert" className="mt-3 rounded-[var(--his-radius-md)] border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
           Mã hạng mục đã đổi so với dữ liệu tỉ lệ đang hiển thị (mã {loadedCode}). Vui lòng tải lại tỉ lệ cho mã mới trước khi lưu.
         </p>
       ) : null}
       <Status error={error} notice={notice} />
       {rows.length ? (
-        <div className="mt-3 overflow-x-auto">
-          <table className="min-w-full text-sm" aria-label="Tỉ lệ BHYT theo tính chất">
-            <thead>
-              <tr className="border-b border-slate-200 text-left text-slate-600">
-                <th className="px-2 py-2">Tên tính chất</th>
+        <div role="region" aria-label="Bảng tỉ lệ BHYT theo tính chất" tabIndex={0} className="his-crud-table his-crud-scroll mt-3 max-w-full overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white shadow-[0_4px_14px_rgb(7_59_92/0.08)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
+          <table className="min-w-[640px] w-full text-left text-sm" aria-label="Tỉ lệ BHYT theo tính chất">
+            <caption className="sr-only">Tỉ lệ BHYT theo tính chất</caption>
+            <thead className="bg-[image:var(--his-gradient-thead)] text-white">
+              <tr>
+                <th scope="col" className="whitespace-nowrap px-3 py-3 font-semibold">Tên tính chất</th>
                 {YBBL_FIELDS.map((f) => (
-                  <th key={f.name} className="px-2 py-2">{f.label}</th>
+                  <th key={f.name} scope="col" className="whitespace-nowrap px-3 py-3 font-semibold">{f.label}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {rows.map((r, i) => (
-                <tr key={identityText(r.xzId) || i} className="border-b border-slate-100">
+                <tr key={identityText(r.xzId) || i} className="border-t border-[var(--his-ocean-border)] transition hover:bg-[var(--his-ocean-bg)]">
                   {/* dot-2054: tên/mã object/bool/Infinity -> '—'. */}
-                  <td className="px-2 py-2">{identityText(r.xzmc) || identityText(r.xzId) || '—'}</td>
+                  <td className="px-3 py-2.5 align-middle font-medium text-[var(--his-ocean-text)]">{identityText(r.xzmc) || identityText(r.xzId) || '—'}</td>
                   {YBBL_FIELDS.map((f) => (
-                    <td key={f.name} className="px-2 py-2">
+                    <td key={f.name} className="px-3 py-2.5 align-middle">
                       <input
                         id={`ybbl-${i}-${f.name}`}
-                        className="min-h-[44px] w-28 rounded border border-slate-300 px-2 py-1 outline-none focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)]"
+                        className="min-h-[44px] min-w-[44px] w-28 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-base text-[var(--his-ocean-text)] outline-none transition focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.35)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:bg-[var(--his-ocean-bg)] sm:text-sm"
                         type="number"
                         min={0}
                         max={100}
@@ -336,6 +338,10 @@ export function ChargeItemYbblForm() {
             </tbody>
           </table>
         </div>
+      ) : loaded ? (
+        <p role="status" className="mt-3 rounded-[var(--his-radius-md)] border border-dashed border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-4 py-6 text-center text-sm font-medium text-[var(--his-ocean-deep)]">
+          Hạng mục này chưa có dòng tỉ lệ BHYT nào từ hệ thống gốc.
+        </p>
       ) : null}
     </section>
   );
@@ -408,16 +414,16 @@ export function StaffExportForm() {
   }
 
   return (
-    <section aria-label="Xuất Excel nhân viên" className="mt-6 rounded-md border border-slate-200 bg-white p-4">
-      <h2 className="text-lg font-semibold text-slate-900">Xuất Excel nhân viên</h2>
-      <p className="mt-1 text-sm text-slate-600">
+    <section aria-label="Xuất Excel nhân viên" className="mt-6 rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] bg-white p-4 shadow-[0_4px_14px_rgb(7_59_92/0.08)] sm:p-5">
+      <h2 className="text-lg font-semibold text-[var(--his-ocean-deep)]">Xuất Excel nhân viên</h2>
+      <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">
         Chọn cột xuất như bản gốc rồi xuất tệp Excel thật qua API gốc.
       </p>
       <fieldset
         className="mt-3"
         aria-describedby={colsError ? colsErrorId : undefined}
       >
-        <legend className="text-sm font-medium text-slate-700">
+        <legend className="text-sm font-medium text-[var(--his-ocean-text)]">
           Cột xuất <span aria-hidden="true" className="text-red-600">*</span>
         </legend>
         <div className="flex flex-wrap gap-1">
@@ -425,12 +431,12 @@ export function StaffExportForm() {
             <label
               key={c.Name}
               htmlFor={`staff-export-col-${c.Name}`}
-              className="flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md px-2 text-sm text-slate-700 hover:bg-slate-50"
+              className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-2 rounded-[var(--his-radius-sm)] border border-transparent px-3 py-2 text-sm text-[var(--his-ocean-text)] transition hover:border-[var(--his-ocean-border)] hover:bg-[var(--his-ocean-tint)] focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[var(--his-ocean-primary)] has-[:checked]:border-[var(--his-ocean-border)] has-[:checked]:bg-[var(--his-ocean-tint)] has-[:disabled]:cursor-not-allowed"
             >
               <input
                 id={`staff-export-col-${c.Name}`}
                 type="checkbox"
-                className="h-5 w-5 shrink-0"
+                className="h-5 w-5 shrink-0 accent-[var(--his-ocean-primary)]"
                 disabled={busy}
                 checked={chosen.includes(c.Name)}
                 aria-invalid={colsError ? true : undefined}
@@ -451,12 +457,12 @@ export function StaffExportForm() {
         ) : null}
       </fieldset>
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <label htmlFor={keywordId} className="text-sm text-slate-700">
+        <label htmlFor={keywordId} className="text-sm text-[var(--his-ocean-text)]">
           Từ khóa
           <input id={keywordId} type="search" className={inputCls} value={keyword} disabled={busy} onChange={(e) => setKeyword(e.target.value)} placeholder="Lọc theo mã / tên" />
         </label>
-        <label className="flex min-h-[44px] items-center gap-2 self-end text-sm text-slate-700">
-          <input type="checkbox" className="h-5 w-5 shrink-0" disabled={busy} checked={isContainFilter} onChange={(e) => setIsContainFilter(e.target.checked)} />
+        <label className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-2 self-end rounded-[var(--his-radius-sm)] px-2 py-2 text-sm text-[var(--his-ocean-text)] transition hover:bg-[var(--his-ocean-tint)] focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[var(--his-ocean-primary)] has-[:checked]:bg-[var(--his-ocean-tint)]">
+          <input type="checkbox" className="h-5 w-5 shrink-0 accent-[var(--his-ocean-primary)]" disabled={busy} checked={isContainFilter} onChange={(e) => setIsContainFilter(e.target.checked)} />
           Ghi từ khóa lọc vào tệp
         </label>
         <div className="flex items-end">

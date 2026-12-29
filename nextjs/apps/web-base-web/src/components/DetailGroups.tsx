@@ -28,6 +28,15 @@ export function fmtDetail(v: unknown, key?: string): string {
 }
 
 export function DetailGroups({ groups }: { groups: DetailGroup[] }) {
+  // dot-3412: trạng thái rỗng ocean có hướng dẫn thay khoảng trắng lặng
+  // (mẫu HIS/EMR), senior tự approve; chỉ trình bày, không đổi dữ liệu.
+  if (groups.length === 0) {
+    return (
+      <p role="status" data-testid="detail-groups-empty" className="mt-4 rounded-[var(--his-radius-md)] border border-dashed border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-4 py-6 text-center text-sm font-medium text-[var(--his-ocean-deep)]">
+        Chưa có thông tin chi tiết để hiển thị.
+      </p>
+    );
+  }
   return (
     <div className="mt-4 flex flex-col gap-6" data-testid="detail-groups">
       {groups.map((g) => (
@@ -39,9 +48,9 @@ export function DetailGroups({ groups }: { groups: DetailGroup[] }) {
           <h2 className="text-lg font-semibold text-[var(--his-ocean-deep)]">{g.title}</h2>
           <dl className="mt-3 grid gap-2 md:grid-cols-2">
             {g.rows.map((r) => (
-              <div key={r.label} className="flex min-w-0 flex-col gap-0.5 border-b border-[var(--his-ocean-border)] pb-2">
+              <div key={r.label} className="flex min-w-0 flex-col gap-0.5 rounded-[var(--his-radius-sm)] border-b border-[var(--his-ocean-border)] px-2 pb-2 pt-1 transition hover:bg-[var(--his-ocean-bg)]">
                 <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--his-ocean-text-muted)]">{r.label}</dt>
-                <dd className="break-words text-sm text-[var(--his-ocean-text)]">{r.value}</dd>
+                <dd className="break-words text-sm font-medium text-[var(--his-ocean-text)]">{r.value}</dd>
               </div>
             ))}
           </dl>
