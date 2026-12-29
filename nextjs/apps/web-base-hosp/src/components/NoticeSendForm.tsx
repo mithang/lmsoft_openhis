@@ -31,7 +31,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
   // POST thứ hai (thông báo đẩy trùng tới người nhận).
   const busyRef = useRef(false);
   // dot-2821: generation huy ket qua gui dang bay khi bfcache
-  // khoi phuc trang (phiên co the da doi tai khoan).
+  // khoi phuc trang (phiên co the da doi tai khoản).
   const submitGenRef = useRef(0);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   // dot-2623 (review108 X-21): nút gửi không khóa vì ô trống nữa
@@ -69,7 +69,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
     }
   }, [busy]);
 
-  // dot-2821: bfcache khoi phuc trang sau khi doi tai khoan —
+  // dot-2821: bfcache khoi phuc trang sau khi doi tai khoản —
   // xoa ban nhap/ket qua cua phiên cu, không gui nham noi dung
   // người trước soan dưới danh tinh phiên moi.
   useEffect(() => {
@@ -152,10 +152,10 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
       if (gen !== submitGenRef.current) return;
       const recipientCount = r.ok ? parseNoticeSendAck(json) : null;
       const successText = r.ok ? noticeSendSuccessText(json) : null;
-      // dot-2821: ack echo sender lệch tai khoan dang hiển thi
-      // (doi tai khoan o tab khác luc dang gui) — không bao
-      // thanh cong gan cho tai khoan cu; tin co the da đẩy nen
-      // noi trung thuc + reload de render dung tai khoan.
+      // dot-2821: ack echo sender lệch tai khoản dang hiển thi
+      // (doi tai khoản o tab khác luc dang gui) — không bao
+      // thanh cong gan cho tai khoản cu; tin co the da đẩy nen
+      // noi trung thực + reload de render dung tai khoản.
       if (
         recipientCount !== null &&
         noticeIdentityMismatch(expectedUserCode, noticeSendAckSender(json))
@@ -172,7 +172,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
       } else if (r.ok && json?.ok === true) {
         setResult({ ok: false, text: 'Phản hồi xác nhận gửi thông báo không hợp lệ, vui lòng kiểm tra lại trước khi gửi lại.' });
       } else {
-        // dot-2816: sanitize + cat tran text loi nhu duong
+        // dot-2816: sanitize + cat tran text loi nhu đường
         // realtime/center, không render nguyên van detail/error.
         setResult({ ok: false, text: noticeSendErrorText(json, r.status) });
       }

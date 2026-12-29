@@ -281,7 +281,7 @@ describe('dot3163 diacritics lớp mới hien/phien/thieu/chuan/chon/dieu/chuyen
     // Ghép gạch chéo tiếng Việt sửa thật, không nấp sau slug.
     expect(commentCorpus).toContain('thiếu/ma hong');
     expect(commentCorpus).toContain('hiện/an sai');
-    expect(commentCorpus).toContain('bidi/điều khien');
+    expect(commentCorpus).toContain('bidi/điều khiển');
     expect(commentCorpus).toContain('chọn/chuyển co so');
     // Route/identifier không bị thêm dấu.
     expect(corpus).toContain('/chon-co-so');

@@ -160,7 +160,7 @@ export interface BedCell {
  * gia không chọn được o dropdown (dot-1924 da bo khoi dropdown).
  * Dedupe theo bqCode da trim giu khu dau (nhu dropdown +
  * patientsInArea find dau), bo ma trang, bqCode tra ve da trim,
- * không gop hoa/thuong. */
+ * không gop hoa/thường. */
 export function countPatientsByArea(
   patients: InHosPatientRow[],
   areas: PatiArea[],
@@ -190,7 +190,7 @@ export function countPatientsByArea(
  * khoa/khu + ten hai dau, bo dong thiếu ma khoa hoac ma khu
  * (quan he can ca hai dau, nhu dropdown/widget bo ma trang),
  * dedupe theo cap ma da trim giu dong dau, ten trang -> null de
- * hiện —, không gop hoa/thuong ma khoa/khu. */
+ * hiện —, không gop hoa/thường ma khoa/khu. */
 export function dedupeWardDeptRelations(relations: WardDeptRelation[]): WardDeptRelation[] {
   const seen = new Set<string>();
   const out: WardDeptRelation[] = [];
@@ -219,7 +219,7 @@ export function patientsInArea(
   areaCode: string | null,
 ): InHosPatientRow[] {
   if (areaCode === null) return patients;
-  // dot-1924: ma khu dem trang hai phía; ma trang không phai "tat ca khu".
+  // dot-1924: ma khu dem trang hai phía; ma trang không phải "tat ca khu".
   const want = areaCode.trim();
   if (!want) return [];
   const area = areas.find((a) => (a.bqCode ?? '').trim() === want);

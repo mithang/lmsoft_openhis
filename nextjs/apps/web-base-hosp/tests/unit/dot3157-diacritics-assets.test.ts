@@ -260,7 +260,7 @@ describe('dot3157 diacritics lớp mới lieu/quyen/duoi/nhieu/cuoi/giua/tiep/bi
     const { corpus, commentCorpus } = scanSrc();
     const read = (rel: string) => readFileSync(join(appRoot, rel), 'utf8');
     // Ngữ cảnh đặc biệt đối chiếu tay: liều/biệt, không phải liệu/biết.
-    expect(read('src/components/BaseCrudClient.tsx')).toContain('khoang liều/tan suat');
+    expect(read('src/components/BaseCrudClient.tsx')).toContain('khoảng liều/tan suat');
     expect(read('src/components/BaseCrudClient.tsx')).toContain('dac biệt/Nhom');
     expect(commentCorpus).not.toContain('khoang liệu');
     expect(commentCorpus).not.toContain('dac biết');

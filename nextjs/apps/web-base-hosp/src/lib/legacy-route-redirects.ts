@@ -103,7 +103,7 @@ export const LEGACY_ROUTE_REDIRECTS: readonly LegacyRouteRedirect[] = [
   { legacy: '/Home/Index', destination: '/', matrixId: 'A080' },
   // dot-2845 review152 (A081): Home/Notice la action Home cuối
   // cung chua co mapping — deep-link/bookmark/menu Sys_Module
-  // /Home/Notice roi 404 du /thong-bao da la trang tương duong
+  // /Home/Notice roi 404 du /thong-bao da la trang tương đương
   // (checklist docs/notice-actions-matrix.md, ung viên promote
   // A081/A114/A115 sau X-16 r151; parent live-check + promote).
   { legacy: '/Home/Notice', destination: '/thong-bao', matrixId: 'A081' },

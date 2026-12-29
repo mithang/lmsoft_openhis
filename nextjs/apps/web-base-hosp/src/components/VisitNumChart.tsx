@@ -12,7 +12,7 @@ import { isVisitNumEmpty, validateVisitNumData, type VisitNumData } from '@/lib/
 export function VisitNumChart({ data: rawData, error }: { data: VisitNumData | null; error?: string }) {
   // dot-2510 (review71 A077): không tin typed tran — du liệu lệch
   // bat bien (thiếu/trung thang, tổng lệch sum, am/le) hiện alert
-  // loi that thay vi ve duong/bang so gia.
+  // loi that thay vi ve đường/bang so gia.
   const data = validateVisitNumData(rawData);
   if (!data) {
     return (

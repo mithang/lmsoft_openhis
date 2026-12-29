@@ -63,17 +63,17 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
       if (seq !== seqRef.current) return;
       // dot-2473: validator fail-closed thay cast tran.
       const state = r.ok ? noticeCenterState(json) : null;
-      // dot-2821: echo danh tinh lệch tai khoan dang hiển thi
-      // (doi tai khoan o tab khác/thiếu echo) — không hiện hop
+      // dot-2821: echo danh tinh lệch tai khoản dang hiển thi
+      // (doi tai khoản o tab khác/thiếu echo) — không hiện hop
       // tin phiên moi dưới header cu; reload de server render
-      // lai dung tai khoan, guard chong vong lap trong helper.
+      // lai dung tai khoản, guard chong vong lap trong helper.
       if (state && noticeIdentityMismatch(expectedUserCode, state.user)) {
         if (reloadForNoticeIdentityMismatch()) return;
         setError('Phiên đăng nhập đã thay đổi, vui lòng tải lại trang');
         setRes(null);
       } else if (!state) {
         // dot-2798: sanitize + cat tran text loi BFF nhu
-        // duong realtime, không render nguyên van.
+        // đường realtime, không render nguyên van.
         setError(noticeCenterErrorText(json));
         setRes(null);
       } else {
@@ -94,7 +94,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
   }, [load]);
 
   // dot-2821: bfcache khoi phuc trang (back/forward) sau khi
-  // dang xuat/dang nhap tai khoan khác — xoa hop tin phiên cu
+  // dang xuat/dang nhap tai khoản khác — xoa hop tin phiên cu
   // va tai lai theo phiên hiện tai nhu menu dot-2809.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {

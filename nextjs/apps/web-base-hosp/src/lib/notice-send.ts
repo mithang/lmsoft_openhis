@@ -57,7 +57,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   // ma dang phan ra NFD nhin nhu ma NFC nhưng FindUser khoa
   // ordinal orgId:usercode không khop (phantom ack SUCCESS),
   // va gui ca hai dang cung mot ma tung dem 2 người nhan.
-  // Dong bo chuẩn hoa user/orgId duong noi (notice-realtime).
+  // Dong bo chuẩn hoa user/orgId đường noi (notice-realtime).
   const segments = record.user.split(',').map((s) => s.trim().normalize('NFC'));
   // dot-2599 (review100 A115): trần segment THÔ trước dedupe —
   // trước đây 501+ segment trùng vẫn qua (dedupe còn 1 mã) nên
@@ -80,14 +80,14 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
         // dot-2681: ma chua ky tu an ("000000\u200b") không
         // dedupe thanh ma that được — FindUser khop nguyên van
         // nen không trung ai ma ack SUCCESS + dem phantom
-        // (invalid phai invalid-that sau dedupe, bai hoc r96).
+        // (invalid phải invalid-that sau dedupe, bai hoc r96).
         hasInvisibleNoticeChars(s) ||
         // dot-2729: segment fullwidth (ke ca phay fullwidth
         // không bi split)/FFFD/noncharacter/'&nbsp;' không
         // khop FindUser ma ack SUCCESS dem phantom.
         hasBadNoticeIdentityChars(s) ||
         // dot-2755: ":" la dau phan cach khoa hub
-        // orgId:usercode (dot-2743 chan o duong noi, duong
+        // orgId:usercode (dot-2743 chan o đường noi, đường
         // gui con sot): segment "b:c" khoa "org:b:c" trung
         // phiên cap danh tinh khác (org "org:b", user "c")
         // — gui nham nguoi/co so hoac phantom dem recipient.
@@ -109,7 +109,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   }
   // dot-2681: message chi gom ky tu an (ZWSP/ZWJ/hangul
   // filler...) qua trim roi đẩy qua hub, phía nhan sanitize
-  // thanh rong ma ack van bao da gui — invalid phai
+  // thanh rong ma ack van bao da gui — invalid phải
   // invalid-that. ZWJ/ZWNJ trong text that (emoji/script)
   // van hop le vi con phan hiển thi.
   if (!stripInvisibleNoticeChars(message).trim()) {
@@ -124,10 +124,10 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   }
   // dot-2703 (review129): ky tu an gia mao TRONG text that
   // (ZWSP/soft-hyphen/hangul filler/word joiner/BOM...) tung
-  // qua vi chi chan message-chi-an + bidi/điều khien; phía
+  // qua vi chi chan message-chi-an + bidi/điều khiển; phía
   // nhan sanitize go chung nen noi dung hiển thi lệch ack
   // nguyên van, va probe "invalid" sanitize thanh hop le
-  // (bai hoc r96/r119/r122: invalid phai invalid-that sau
+  // (bai hoc r96/r119/r122: invalid phải invalid-that sau
   // dedupe/sanitize). ZWJ/ZWNJ/variation selector trong
   // emoji/script that van hop le (dot-2681).
   if (hasDeceptiveInvisibleNoticeChars(message)) {
@@ -137,7 +137,7 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   // (NUL, 0x1e khung SignalR, BEL...) trước đây đẩy nguyên qua
   // hub tới browser người nhận; chỉ tab/xuống dòng là nội dung
   // thông báo hợp lệ. dot-2681 them C1 + bidi/format gia mao
-  // (U+202E dao chieu text, tag-char giau noi dung).
+  // (U+202E dao chiều text, tag-char giau noi dung).
   if (
     // eslint-disable-next-line no-control-regex
     /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{e0000}-\u{e007f}]/u.test(

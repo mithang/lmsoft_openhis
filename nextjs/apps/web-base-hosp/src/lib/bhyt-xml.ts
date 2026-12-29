@@ -7,7 +7,7 @@
  * Gói GIAMDINHHS 1 hồ sơ: XML1 tổng hợp, XML2 thuốc, XML3
  * DVKT/VTYT, XML4 cận lâm sàng + XML5 diễn biến lâm sàng (bước
  * 2, chỉ phát khi có dữ liệu, MA_LK khóa xuyên bảng,
- * MA_BENH_CHINH/MA_BENH_KT đúng QĐ 130). Validate chặt định
+ * MA_BENH_CHÍNH/MA_BENH_KT đúng QĐ 130). Validate chặt định
  * dạng ngày/giới tính/giá trị thẻ/vào-ra/tiền trước khi xuất.
  * Dữ liệu ZZFAKE, CHƯA ký số thật: CHUKYDONVI mang dấu
  * ZZFAKE-CHUA-KY-SO-THAT, cert fake không gắn dữ liệu không có
@@ -136,7 +136,7 @@ export const ZZFAKE_SAMPLE_BHYT_INPUT: BhytXmlInput = {
 };
 
 function escXml(value: string): string {
-  // dot-2785: loai ky tu điều khien không hop le trong XML 1.0
+  // dot-2785: loai ky tu điều khiển không hop le trong XML 1.0
   // (giu tab/xuống dong/CR), tranh file giam dinh hong cau truc.
   return value
     // eslint-disable-next-line no-control-regex
@@ -232,7 +232,7 @@ function validateBhytXmlInput(input: BhytXmlInput): void {
     throw new Error('NGAY_RA không hợp lệ hoặc trước NGAY_VAO');
   }
   if (!e.maBenh.trim()) throw new Error('Thiếu MA_BENH_CHINH (mã bệnh chính)');
-  // dot-2785 (review142): ma bat buoc XML1 + quan he thoi gian
+  // dot-2785 (review142): ma bat buộc XML1 + quan he thoi gian
   // nghiệp vu — trước đây thiếu ma/ngay sinh sau ngay vao/điều tri
   // ngoai han the/NGAY_KQ trước NGAY_YL/dien bien ngoai dot điều
   // tri/ho so 0 dong chi phi van xuat được XML giam dinh sai.
