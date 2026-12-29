@@ -1,14 +1,25 @@
 # Registry chữ ký danh tính `identitySig` — web-base-web
 
 - **Lập:** 2026-12-30, vòng 7 slice 5/6 dot-3386, từ V2.2 `9dc0a53f7`.
-- **Trạng thái: ĐANG LÀM, CHƯA LIVE.** Slice này chỉ ghi tài liệu và
-  khóa tài liệu bằng kiểm thử; các slice ký của vòng 7 chạy song song
-  chưa merge vào nền của slice này, nên tài liệu này **không** khẳng
-  định mã nguồn hiện tại đã ký và **không** nâng bất kỳ mục nào lên
-  PASS live. Chỉ khi các slice ký đã merge, đã triển khai và có bằng
-  chứng kiểm tra trực tiếp (probe âm bị từ chối, luồng thật qua,
-  desktop + mobile, phiên không hết hạn sớm) mới được ghi PASS live
-  vào `docs/review100-matrix.md`.
+- **Cập nhật:** 2026-12-30, vòng 9 slice 1/6 dot-3394, từ V2.2
+  `849ed8402`.
+- **Trạng thái: ĐÃ KÝ Ở MÃ NGUỒN, SẴN SÀNG LIVE, CHƯA LIVE.**
+  Các slice ký vòng 7 đã merge vào V2.2: ký envelope và
+  `GetToken` (dot-3382, `src/lib/identity-sig.ts`), cắt chữ ký
+  giả của trình duyệt (dot-3383), secret phiên và rotation
+  (dot-3384), khóa envelope ngoài HOSP.API (dot-3385) và tài
+  liệu này (dot-3386). Dot-3394 khóa thêm bằng kiểm thử mô
+  phỏng verifier backend: envelope ký đúng qua, probe âm
+  (không ký, chữ ký giả, chữ ký của action khác, sửa payload,
+  phát lại nonce, `GetToken` không ký) bị từ chối
+  `IDENTITY_SIG_INVALID`, và tập đường gọi HOSP.API trong `src`
+  chỉ còn `src/lib/base-api.ts` (caller mới ngoài registry làm
+  kiểm thử đỏ). Đây là sẵn sàng ở mức mã nguồn, **không** phải
+  PASS live và không nâng bất kỳ mục nào lên PASS live: chỉ khi
+  đã triển khai, đặt biến môi trường hai phía và có bằng chứng
+  kiểm tra trực tiếp đợt L1 (probe âm trên máy chủ thật bị từ
+  chối, luồng thật qua, desktop + mobile, phiên không hết hạn
+  sớm) mới được ghi PASS live vào `docs/review100-matrix.md`.
 - **Phạm vi:** mọi đường gọi từ BFF web-base-web tới HOSP.API
   (cổng 5333, biến `HOSP_API_URL`). Đường tới BaseAPI, WebAPI.Manage
   và AuthCenter nằm ngoài phạm vi ký này, lý do ghi ở mục residual.
@@ -49,14 +60,17 @@
   `bffSig` của `GetToken` (hằng số trong `IdentitySigVerifier`).
   Tên domain còn mang tên cổng đầu tiên áp dụng; đó là chuỗi hợp
   đồng, không phải khẳng định danh tính của cổng gọi.
-- Vì vậy slice ký của web-base-web hoặc ký đúng hai domain trên,
-  hoặc phải sửa `IdentitySigVerifier` phía máy chủ chấp nhận domain
-  riêng của web-base-web **trước** khi bật biến môi trường kiểm
-  chứng. Ký một domain mà máy chủ không biết rồi bật kiểm chứng sẽ
-  làm mọi yêu cầu nhận `IDENTITY_SIG_INVALID`. Tài liệu này không
-  tự chọn thay slice ký; khi các slice vòng 7 merge, cập nhật mục
-  này theo domain thật trong mã nguồn đã merge và khóa bằng kiểm
-  thử quét máy, không để tài liệu và mã nguồn lệch nhau.
+- **Đã chốt (dot-3394):** slice ký của web-base-web ký đúng hai
+  domain chung trên (`IDENTITY_SIG_DOMAIN` và
+  `GET_TOKEN_SIG_DOMAIN` trong `src/lib/identity-sig.ts`),
+  không sửa `IdentitySigVerifier` và không tạo domain riêng.
+  Kiểm thử dot-3394 đọc hằng số domain trong mã nguồn BFF,
+  trong `IdentitySigVerifier.cs` phía máy chủ và trong tài liệu
+  này, ba nơi lệch nhau là kiểm thử đỏ. Ký một domain mà máy
+  chủ không biết rồi bật kiểm chứng sẽ làm mọi yêu cầu nhận
+  `IDENTITY_SIG_INVALID`, nên đổi domain trong tương lai phải
+  sửa verifier chấp nhận domain mới **trước** khi bật biến môi trường kiểm
+  chứng phía máy chủ.
 - Nonce được phía máy chủ tiêu thụ một lần trong cửa sổ ±5 phút
   (kho Redis khi đã cấu hình, khóa băm của nonce, không giữ nonce
   thô); phát lại cùng envelope sang instance khác cũng bị chặn khi
@@ -176,13 +190,15 @@ song song vẫn là residual vận hành riêng.
   thuộc cấu hình xác thực đúng lúc cần nó nhất, mà không bảo vệ dữ
   liệu nào.
 
-## Điều kiện đóng vòng 7 và bằng chứng live còn thiếu
+## Điều kiện đóng vòng 7, sẵn sàng live và bằng chứng live còn thiếu
 
 Vòng 7 chỉ đóng khi đủ, và tài liệu này không thay thế bằng chứng:
 
-1. Các slice ký vòng 7 đã merge, domain trong mã nguồn khớp mục
-   domain ở trên, kiểm thử khóa tập đường gọi đã đăng ký (thêm
-   caller mới ngoài registry là kiểm thử đỏ).
+1. ~~Các slice ký vòng 7 đã merge, domain trong mã nguồn khớp
+   mục domain ở trên, kiểm thử khóa tập đường gọi đã đăng ký~~
+   — **đã đạt ở mức mã nguồn** (dot-3382 đến dot-3386 merge vào
+   V2.2, dot-3394 khóa domain ba nơi và tập đường gọi). Còn lại
+   là bằng chứng live ở các mục dưới, chưa đạt.
 2. Triển khai staging với biến môi trường theo mục trên (chỉ xác
    nhận tên biến có mặt, không in giá trị), rà caller chưa ký của
    `BaseController` trước khi bật kiểm chứng phía máy chủ.

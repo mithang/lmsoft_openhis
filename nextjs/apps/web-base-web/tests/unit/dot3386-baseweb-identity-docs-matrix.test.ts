@@ -21,12 +21,13 @@ const matrix = readFileSync(join(root, 'docs/review100-matrix.md'), 'utf8');
  * review thật trước khi xóa Web MVC.
  */
 describe('dot-3386 tài liệu identitySig và ma trận web-base-web', () => {
-  it('registry tồn tại và ghi trạng thái đang làm, chưa live', () => {
+  it('registry tồn tại và ghi trạng thái đã ký ở mã nguồn, sẵn sàng live, chưa live', () => {
     expect(existsSync(registryPath)).toBe(true);
-    expect(registry).toContain('ĐANG LÀM, CHƯA LIVE');
+    expect(registry).toContain('ĐÃ KÝ Ở MÃ NGUỒN, SẴN SÀNG LIVE, CHƯA LIVE');
+    expect(registry).toContain('dot-3394');
     expect(registry).toContain('dot-3386');
     expect(registry).toContain('9dc0a53f7');
-    expect(registry).toContain('không** nâng bất kỳ mục nào lên');
+    expect(registry).toContain('không nâng bất kỳ mục nào lên');
     expect(matrix).toContain('## Vòng 7 `identitySig`: đang làm, chưa live (dot-3386)');
     expect(matrix).toContain('không tự nâng PASS live');
   });
