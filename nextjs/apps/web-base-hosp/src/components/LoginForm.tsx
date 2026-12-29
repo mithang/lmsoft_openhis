@@ -25,6 +25,18 @@ const SSO_LOGIN_URL = resolveSsoLoginUrl(process.env.NEXT_PUBLIC_SSO_URL);
  *
  * dot-3293 (PREMIUM REDESIGN slice E, senior tự approve): thẻ đăng
  * nhập chia hai cột theo mẫu cổng quản trị HIS/EMR cao cấp — cột
+ * dot-3308 (PREMIUM đăng nhập, senior tự approve): sửa gốc rễ hero
+ * khó đọc — background-size 28px trước đây áp cho CẢ lớp gradient
+ * (gradient bị lát ô 28px, chữ nằm trên ô sáng/tối xen kẽ) và điểm
+ * sáng nhất #0f766e cho chữ teal-200 chỉ 4,34:1, chi tiết
+ * teal-50/85 chỉ 4,28:1 (dưới AA 4,5:1). Nay gradient phủ 100%
+ * (chỉ lưới trang trí 28px), điểm sáng nhất hạ #115e59: chữ trắng
+ * 7,58:1, teal-100 6,73:1, teal-50 7,27:1, chi tiết trên thẻ kính
+ * trắng/10 là 4,98:1 — mọi chữ hero đạt AA ngay tại điểm sáng
+ * nhất. Thêm huy hiệu thương hiệu, vạch nhấn hổ phách, thẻ tính
+ * năng kính (điện thoại: chip gọn hiện đủ 3 ý, máy tính: thẻ đầy
+ * đủ chi tiết), biểu mẫu kính mờ đổ bóng sâu, placeholder/note
+ * đậm hơn đạt AA. Không đổi logic xác thực/phiên/đích chuyển.
  * thương hiệu gradient teal với dấu hiệu tin cậy đúng sự thật của hệ
  * thống (xác thực hệ thống gốc, phiên trượt 30 phút, đăng nhập chung
  * SSO), cột biểu mẫu với ô nhập/nút premium, nút hiện/ẩn mật khẩu
@@ -37,8 +49,8 @@ const SSO_LOGIN_URL = resolveSsoLoginUrl(process.env.NEXT_PUBLIC_SSO_URL);
 const LOGIN_CSS = `
 .lg-fade-up{animation:lg-fade-up .5s ease-out both}
 @keyframes lg-fade-up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.lg-brand-grid{background-color:#042f2e;background-image:linear-gradient(135deg,#042f2e,#134e4a 55%,#0f766e),linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),
-linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:28px 28px}
+.lg-brand-grid{background-color:#042f2e;background-image:linear-gradient(135deg,#042f2e,#134e4a 55%,#115e59),linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),
+linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:100% 100%,28px 28px,28px 28px;background-repeat:no-repeat,repeat,repeat}
 @media (prefers-reduced-motion:reduce){.lg-fade-up{animation:none!important}}
 `;
 
@@ -119,10 +131,10 @@ export function LoginForm() {
   }
 
   const inputClass =
-    'min-h-[52px] w-full min-w-0 rounded-xl border border-slate-300 bg-white py-3 pl-11 pr-3 text-base text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-teal-700 focus:ring-4 focus:ring-teal-600/20';
+    'min-h-[52px] w-full min-w-0 rounded-xl border border-slate-300 bg-white/90 py-3 pl-11 pr-3 text-base text-slate-900 shadow-sm outline-none transition placeholder:text-slate-500 hover:border-slate-400 focus:border-teal-700 focus:ring-4 focus:ring-teal-600/20';
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-teal-950 via-slate-100 to-teal-50 px-4 py-8">
+    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-gradient-to-br from-teal-100 via-slate-100 to-cyan-50 px-4 py-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
       <style>{LOGIN_CSS}</style>
       <div
         aria-hidden="true"
@@ -132,12 +144,12 @@ export function LoginForm() {
         aria-hidden="true"
         className="pointer-events-none absolute -bottom-40 -right-24 h-96 w-96 rounded-full bg-cyan-400/20 blur-3xl"
       />
-      <div className="lg-fade-up relative grid w-full min-w-0 max-w-4xl overflow-hidden rounded-3xl border border-white/60 bg-white shadow-2xl shadow-teal-950/25 lg:grid-cols-[1.05fr_1fr]">
+      <div className="lg-fade-up relative grid w-full min-w-0 max-w-4xl overflow-hidden rounded-[28px] border border-white/70 bg-white/95 shadow-[0_32px_80px_-24px_rgba(4,47,46,0.45)] ring-1 ring-teal-950/10 backdrop-blur-xl lg:grid-cols-[1.05fr_1fr]">
         {/* Cột thương hiệu: gradient + dấu hiệu tin cậy đúng sự thật hệ thống. */}
-        <section className="lg-brand-grid relative min-w-0 overflow-hidden bg-gradient-to-br from-teal-950 via-teal-900 to-teal-700 p-6 text-white sm:p-8">
+        <section className="lg-brand-grid relative min-w-0 overflow-hidden bg-gradient-to-br from-teal-950 via-teal-900 to-teal-700 p-6 text-white sm:p-10">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-teal-300/20 blur-3xl"
+            className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-teal-300/10 blur-3xl"
           />
           <div className="relative">
             {/* dot-3055: biểu tượng chung Viet HIS (dot-3039, cùng
@@ -148,23 +160,27 @@ export function LoginForm() {
               <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white shadow-lg ring-1 ring-white/50">
                 <img src="/icon.svg" alt="" width={48} height={48} className="h-12 w-12 shrink-0" />
               </span>
-              <p className="min-w-0 text-sm font-semibold uppercase tracking-widest text-teal-200">
-                Viet HIS
-              </p>
+              <span className="min-w-0">
+                <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm font-semibold uppercase tracking-widest text-teal-100 ring-1 ring-inset ring-white/25">
+                  <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300" />
+                  Viet HIS
+                </span>
+                <span className="mt-2 block text-sm text-teal-50">Cổng quản trị bệnh viện</span>
+              </span>
             </div>
-            <h1 className="mt-5 break-words text-2xl font-bold leading-snug tracking-tight sm:text-[28px]">
+            <h1 className="mt-5 break-words text-2xl font-extrabold leading-snug tracking-tight text-white drop-shadow-sm sm:text-[32px]">
               Viet HIS — Quản trị bệnh viện (Base HOSP)
             </h1>
-            <p className="mt-3 max-w-prose text-sm leading-relaxed text-teal-50/95">
+            <p className="mt-3 max-w-prose text-[15px] leading-relaxed text-teal-50">
               Đăng nhập để vào quản trị bệnh viện — xác thực qua hệ thống gốc thật.
               Không dùng mã xác minh: mã xác minh đang tắt ở hệ thống (xem ghi chú dưới).
             </p>
-            <ul className="mt-6 hidden flex-col gap-4 lg:flex">
+            <ul className="mt-6 flex flex-wrap gap-2 lg:flex-col lg:gap-3">
               {TRUST_CUES.map((cue) => (
-                <li key={cue.title} className="flex min-w-0 items-start gap-3">
+                <li key={cue.title} className="flex min-w-0 items-start gap-2.5 rounded-full bg-white/10 px-3 py-2 ring-1 ring-inset ring-white/25 backdrop-blur-sm lg:rounded-2xl lg:p-4">
                   <span
                     aria-hidden="true"
-                    className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/15 ring-1 ring-inset ring-white/30"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/15 ring-1 ring-inset ring-white/30 lg:mt-0.5 lg:h-7 lg:w-7"
                   >
                     <svg viewBox="0 0 24 24" className="h-4 w-4 text-teal-100" fill="none" aria-hidden="true">
                       <path
@@ -177,8 +193,8 @@ export function LoginForm() {
                     </svg>
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-sm font-semibold">{cue.title}</span>
-                    <span className="mt-0.5 block text-sm leading-relaxed text-teal-50/85">
+                    <span className="block text-[13px] font-semibold leading-snug text-white lg:text-sm">{cue.title}</span>
+                    <span className="mt-0.5 hidden text-sm leading-relaxed text-teal-50/90 lg:block">
                       {cue.detail}
                     </span>
                   </span>
@@ -189,9 +205,9 @@ export function LoginForm() {
         </section>
 
         {/* Cột biểu mẫu. */}
-        <section className="min-w-0 p-6 sm:p-8">
-          <h2 className="text-xl font-bold tracking-tight text-slate-900">Đăng nhập</h2>
-          <p className="mt-1 text-sm text-slate-600">
+        <section className="min-w-0 bg-gradient-to-b from-white to-teal-50/70 p-6 sm:p-10">
+          <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">Đăng nhập</h2>
+          <p className="mt-1.5 text-[15px] leading-relaxed text-slate-600">
             Nhập tài khoản được cấp để vào cổng quản trị bệnh viện.
           </p>
           <form noValidate aria-label="Đăng nhập" onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
@@ -286,12 +302,12 @@ export function LoginForm() {
             <AppButton
               type="submit"
               loading={loading}
-              className="min-h-[52px] w-full rounded-xl bg-gradient-to-b from-teal-700 to-teal-800 text-base font-semibold shadow-md shadow-teal-900/20 transition hover:from-teal-800 hover:to-teal-900 active:translate-y-px"
+              className="min-h-[52px] w-full rounded-xl bg-gradient-to-b from-teal-700 to-teal-800 text-base font-semibold shadow-lg shadow-teal-900/25 transition hover:from-teal-800 hover:to-teal-900 hover:shadow-xl hover:shadow-teal-900/30 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-600/40 active:translate-y-px"
             >
               Đăng nhập
             </AppButton>
           </form>
-          <p className="mt-4 text-xs leading-relaxed text-slate-500">
+          <p className="mt-4 text-[13px] leading-relaxed text-slate-600">
             Phiên đăng nhập có hiệu lực 30 phút (trượt theo thao tác), giống hệ thống đăng nhập chung. Hết phiên sẽ tự
             quay về trang này. Đăng xuất ở đây chỉ hết phiên cổng này — các cổng khác giữ
             phiên đăng nhập chung riêng của chúng cho tới khi đăng xuất ở hệ thống đăng nhập chung.
@@ -303,7 +319,7 @@ export function LoginForm() {
                 href={SSO_LOGIN_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 shadow-sm transition hover:border-teal-600 hover:bg-teal-50 hover:text-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 shadow-sm transition hover:-translate-y-px hover:border-teal-600 hover:bg-teal-50 hover:shadow-md hover:text-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
               >
                 Mở trang đăng nhập chung<span className="sr-only"> (mở tab mới)</span>
                 <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 shrink-0" fill="none">
@@ -316,7 +332,7 @@ export function LoginForm() {
                   />
                 </svg>
               </a>
-              <p className="text-xs leading-relaxed text-slate-500">
+              <p className="text-[13px] leading-relaxed text-slate-600">
                 Lưu ý: đã đăng nhập ở hệ thống chung rồi thì mở cổng này sẽ tự vào thẳng.
                 Chưa đăng nhập thì dùng biểu mẫu trên — cùng tài
                 khoản, cùng hệ xác thực.

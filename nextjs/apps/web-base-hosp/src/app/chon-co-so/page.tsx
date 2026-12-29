@@ -35,14 +35,15 @@ export default async function ChooseOrgPage() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      {/* dot-3302 premium mobile: banner đồng bộ trang thông báo/giới thiệu. */}
-      <header className="his-hero relative overflow-hidden">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-teal-300/20 blur-3xl" />
+      {/* dot-3302 premium mobile + dot-3308 premium: hero gradient đậm đồng bộ đăng nhập/giới thiệu (điểm sáng nhất #115e59, chữ teal-100 6,73:1 đạt AA), huy hiệu + điểm nhấn hổ phách. Chỉ trình bày. */}
+      <header className="his-hero relative overflow-hidden bg-[linear-gradient(135deg,#042f2e,#134e4a_55%,#115e59)] shadow-[0_20px_48px_-20px_rgba(4,47,46,0.55)] ring-1 ring-teal-950/20">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-teal-300/10 blur-3xl" />
         <div className="relative">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-200">
+          <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-teal-100 ring-1 ring-inset ring-white/25">
+            <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300" />
             Tổ chức · Base HOSP
           </p>
-          <h1 className="mt-1 text-[clamp(1.5rem,6vw,2rem)] font-extrabold leading-tight tracking-tight">
+          <h1 className="mt-3 text-[clamp(1.5rem,6vw,2rem)] font-extrabold leading-tight tracking-tight text-white drop-shadow-sm">
             Chọn cơ sở y tế
           </h1>
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-teal-50 sm:text-[15px]">
@@ -52,9 +53,9 @@ export default async function ChooseOrgPage() {
       </header>
       {/* dot-2458: bo câu ghi cung so cơ so/mã của probe dot-124;
           ghi chu chọn/chuyển cơ so nam o OrgsClient theo du liệu that. */}
-      <p className="mt-3 flex flex-wrap items-center gap-x-2 text-sm leading-relaxed text-slate-600">
+      <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-2 rounded-2xl border border-slate-200 bg-white/90 px-4 py-2 text-sm leading-relaxed text-slate-600 shadow-sm">
         Thêm/sửa/xóa cơ sở tại
-        <a href="/to-chuc" className="inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center rounded-full bg-white px-3 font-semibold text-teal-800 shadow-sm ring-1 ring-teal-200 hover:bg-teal-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800">
+        <a href="/to-chuc" className="inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center rounded-full bg-white px-3 font-semibold text-teal-800 shadow-sm ring-1 ring-teal-200 transition hover:-translate-y-px hover:bg-teal-50 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800">
           Quản lý tổ chức
         </a>
       </p>

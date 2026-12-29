@@ -34,20 +34,23 @@ export default async function MustChangePasswordPage() {
   const mustChangePassword = operatorMustChangePassword(operator);
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-4 py-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
-      {/* dot-3302 premium mobile: banner + thẻ biểu mẫu, chữ rõ trên điện thoại;
-          phiên hạn chế vẫn không có Shell/bottom nav. */}
-      <header className="his-hero relative overflow-hidden">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-14 -top-16 h-40 w-40 rounded-full bg-teal-300/20 blur-3xl" />
+      {/* dot-3302 premium mobile + dot-3308 premium: hero gradient đậm đồng bộ
+          đăng nhập (điểm sáng nhất #115e59, teal-100 6,73:1 đạt AA), huy hiệu
+          + điểm nhấn hổ phách; phiên hạn chế vẫn không có Shell/bottom nav,
+          không đổi luồng đổi mật khẩu/đăng xuất. */}
+      <header className="his-hero relative overflow-hidden bg-[linear-gradient(135deg,#042f2e,#134e4a_55%,#115e59)] shadow-[0_20px_48px_-20px_rgba(4,47,46,0.55)] ring-1 ring-teal-950/20">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-14 -top-16 h-40 w-40 rounded-full bg-teal-300/10 blur-3xl" />
         <div className="relative">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-200">
+          <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-teal-100 ring-1 ring-inset ring-white/25">
+            <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300" />
             Bảo mật tài khoản · Base HOSP
           </p>
-          <h1 className="mt-1 text-[clamp(1.5rem,6vw,2rem)] font-extrabold leading-tight tracking-tight">
+          <h1 className="mt-3 text-[clamp(1.5rem,6vw,2rem)] font-extrabold leading-tight tracking-tight text-white drop-shadow-sm">
             Đổi mật khẩu
           </h1>
         </div>
       </header>
-      <p className="mt-4 text-[15px] leading-relaxed text-slate-700">
+      <p className="mt-4 rounded-2xl border border-teal-100 bg-teal-50/70 px-4 py-3 text-[15px] leading-relaxed text-slate-700 shadow-sm">
         {mustChangePassword
           ? 'Tài khoản đang dùng mật khẩu tạm do quản trị đặt lại. Đổi mật khẩu cá nhân để tiếp tục sử dụng hệ thống.'
           : 'Đổi mật khẩu của tài khoản đang đăng nhập.'}
@@ -60,7 +63,7 @@ export default async function MustChangePasswordPage() {
         {!mustChangePassword ? (
           <a
             href="/"
-            className="inline-flex min-h-[48px] min-w-[44px] flex-1 touch-manipulation items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 sm:flex-none"
+            className="inline-flex min-h-[48px] min-w-[44px] flex-1 touch-manipulation items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:-translate-y-px hover:bg-slate-50 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 sm:flex-none"
           >
             Về trang chủ
           </a>
