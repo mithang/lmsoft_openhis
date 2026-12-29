@@ -61,29 +61,34 @@ export function cellText(value: unknown, format: CatalogColumn['format'], key?: 
 // không đổi API/logic. Bảng cuộn trong container (overflow auto +
 // max-height, min-width) nên mobile không tràn trang; header sticky
 // + gradient đậm chữ trắng như BaseCrudClient (dot-3332: gradient
-// nhạt #f0fdfa cũ đè cả rule đậm .tc5-scope vì <style> inline đứng
+// nhạt cũ đè cả rule đậm .tc5-scope vì <style> inline đứng
 // sau stylesheet, làm header Khoa/Phòng nhạt hơn bảng quản trị),
 // zebra + hover, badge trạng thái Có/Không.
+// dot-3338 (OCEAN bảng/form): header #073B5C->#0A4D73 chữ trắng,
+// zebra trắng/#F4F9FC, hover #E8F3F9, nút chính/đang chọn đặc
+// #0A5C8C, focus ring xanh biển, badge điềm đạm (xanh lá chỉ
+// trạng thái Có/Đang dùng); ô tìm cao 48px. API/logic giữ nguyên.
 const premiumCatalogCss = `
 .bh-catalog3292 .bh-toolbar{background:linear-gradient(180deg,#fff,#f8fafc);border:1px solid #e2e8f0;border-radius:1rem;padding:1rem;box-shadow:0 1px 2px rgb(15 23 42/.04),0 10px 28px -14px rgb(15 23 42/.18)}
 .bh-catalog3292 .bh-table-wrap{max-height:min(72vh,760px);overscroll-behavior:contain;scrollbar-gutter:stable}
-.bh-catalog3292 .bh-table-wrap:focus-visible{outline:3px solid rgb(13 148 136/.45);outline-offset:2px}
+.bh-catalog3292 .bh-table-wrap:focus-visible{outline:3px solid rgb(10 92 140/.45);outline-offset:2px}
 .bh-catalog3292 .bh-table-wrap:not(:has(table)){padding:1.5rem}
 .bh-catalog3292 .bh-table-wrap>div{overflow:visible;border:0;border-radius:0}
 .bh-catalog3292 table{min-width:560px;border-collapse:separate;border-spacing:0}
-.bh-catalog3292 thead th{position:sticky;top:0;z-index:2;background:linear-gradient(180deg,#123a52,#0d5c55);color:#fff;font-size:.75rem;font-weight:800;letter-spacing:.055em;text-transform:uppercase;white-space:nowrap;padding:.9rem 1rem;border-bottom:2px solid #14b8a6;box-shadow:0 10px 18px -12px rgb(8 47 73/.65)}
+.bh-catalog3292 thead th{position:sticky;top:0;z-index:2;background:linear-gradient(180deg,#073B5C,#0A4D73);color:#fff;font-size:.75rem;font-weight:800;letter-spacing:.055em;text-transform:uppercase;white-space:nowrap;padding:.9rem 1rem;border-bottom:2px solid #0A5C8C;box-shadow:0 10px 18px -12px rgb(8 47 73/.65)}
 .bh-catalog3292 thead th:first-child{border-top-left-radius:1rem}
 .bh-catalog3292 thead th:last-child{border-top-right-radius:1rem}
 .bh-catalog3292 tbody td{padding:.75rem 1rem;line-height:1.55;vertical-align:top}
 .bh-catalog3292 tbody tr{transition:background-color .15s ease}
-.bh-catalog3292 tbody tr:nth-child(even){background:#f8fafc}
-.bh-catalog3292 tbody tr:hover{background:#f0fdfa}
+.bh-catalog3292 tbody tr:nth-child(odd){background:#fff}
+.bh-catalog3292 tbody tr:nth-child(even){background:#F4F9FC}
+.bh-catalog3292 tbody tr:hover{background:#E8F3F9;box-shadow:inset 3px 0 0 #0A5C8C}
 .bh-catalog3292 .bh-badge{display:inline-flex;align-items:center;gap:.4rem;min-height:28px;padding:.15rem .65rem;border-radius:999px;border:1px solid;font-size:.8125rem;font-weight:600;line-height:1.25;white-space:nowrap}
 .bh-catalog3292 .bh-badge::before{content:"";width:.5rem;height:.5rem;flex:none;border-radius:999px;background:currentColor}
-.bh-catalog3292 .bh-badge-on{background:#ecfdf5;border-color:#a7f3d0;color:#047857}
-.bh-catalog3292 .bh-badge-off{background:#fff7ed;border-color:#fed7aa;color:#c2410c}
+.bh-catalog3292 .bh-badge-on{background:#EAF6EE;border-color:#A9D6B5;color:#166534}
+.bh-catalog3292 .bh-badge-off{background:#FBF3E4;border-color:#E3CDA3;color:#9A3412}
 .bh-catalog3292 .bh-pagination{background:linear-gradient(180deg,#fff,#f8fafc);border:1px solid #e2e8f0;border-radius:1rem;padding:.5rem .75rem;box-shadow:0 1px 2px rgb(15 23 42/.04)}
-.bh-catalog3292 .bh-count-pill{display:inline-flex;align-items:center;min-height:44px;padding:.25rem .8rem;border-radius:999px;background:#f0fdfa;border:1px solid #99f6e4;color:#115e59;font-weight:600}
+.bh-catalog3292 .bh-count-pill{display:inline-flex;align-items:center;min-height:44px;padding:.25rem .8rem;border-radius:999px;background:#F4F9FC;border:1px solid #B9D6E6;color:#073B5C;font-weight:600}
 .bh-catalog3292 button:disabled{cursor:not-allowed}
 @media (max-width:640px){.bh-catalog3292 .bh-toolbar{padding:.75rem}.bh-catalog3292 .bh-table-wrap{max-height:65vh}}
 @media (prefers-reduced-motion:reduce){.bh-catalog3292 tbody tr{transition:none}}
@@ -93,7 +98,7 @@ const premiumCatalogCss = `
 const catalogBadgeOnCls = 'bh-badge bh-badge-on';
 const catalogBadgeOffCls = 'bh-badge bh-badge-off';
 const catalogPageBtnCls =
-  'inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 shadow-sm transition hover:border-teal-400 hover:bg-teal-50 hover:text-teal-900 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-600/25 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-40 disabled:shadow-none';
+  'inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 shadow-sm transition hover:border-[#0A5C8C] hover:bg-[#F4F9FC] hover:text-[#073B5C] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0A5C8C]/25 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-40 disabled:shadow-none';
 
 /**
  * Bảng danh mục dùng chung chỉ-đọc (dot-55 #60): tải qua BFF
@@ -252,7 +257,7 @@ export function CatalogClient({
               setPage(1);
             }}
             placeholder={searchPlaceholder}
-            className="min-h-[44px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3.5 text-base text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-teal-600 focus:ring-4 focus:ring-teal-600/20"
+            className="min-h-[48px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base text-slate-900 shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)] caret-[#0A5C8C] outline-none transition placeholder:text-slate-400 hover:border-[#5B93B5] focus:border-[#0A5C8C] focus:ring-4 focus:ring-[#0A5C8C]/20"
           />
         </label>
       </form>
@@ -262,7 +267,7 @@ export function CatalogClient({
       {loadError ? (
         <div data-testid={`${testId}-error`} className="rounded-2xl border border-red-100 bg-red-50/60 p-4 shadow-sm">
           <ErrorState title="Không tải được danh sách" description={loadError} />
-          <p className="mt-3 border-l-2 border-teal-200 pl-2 text-xs text-slate-500">Nguồn: {source}</p>
+          <p className="mt-3 border-l-2 border-[#B9D6E6] pl-2 text-xs text-slate-500">Nguồn: {source}</p>
         </div>
       ) : rows === null ? (
         <div data-testid={`${testId}-loading`} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -322,10 +327,10 @@ export function CatalogClient({
                           setSelectedRow(r);
                           onSelectRow(r);
                         }}
-                        className={`inline-flex min-h-[44px] items-center justify-center rounded-xl border px-4 text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-600/25 focus-visible:ring-offset-2 active:translate-y-px ${
+                        className={`inline-flex min-h-[44px] items-center justify-center rounded-xl border px-4 text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0A5C8C]/25 focus-visible:ring-offset-2 active:translate-y-px ${
                           selectedRow === r
-                            ? 'border-teal-700 bg-gradient-to-b from-teal-600 to-teal-700 text-white shadow-teal-700/20'
-                            : 'border-slate-300 bg-white text-slate-800 hover:border-teal-400 hover:bg-teal-50 hover:text-teal-900'
+                            ? 'border-[#0A5C8C] bg-[#0A5C8C] text-white shadow-[0_10px_24px_-12px_rgba(7,59,92,0.55)] hover:bg-[#084A73]'
+                            : 'border-slate-300 bg-white text-slate-800 hover:border-[#0A5C8C] hover:bg-[#F4F9FC] hover:text-[#073B5C]'
                         }`}
                       >
                         {selectLabel}
@@ -386,7 +391,7 @@ export function CatalogClient({
         </nav>
       ) : null}
 
-      <p className="mt-3 border-l-2 border-teal-200 pl-2 text-xs text-slate-500">Nguồn: {source}</p>
+      <p className="mt-3 border-l-2 border-[#B9D6E6] pl-2 text-xs text-slate-500">Nguồn: {source}</p>
         </>
       )}
     </div>
