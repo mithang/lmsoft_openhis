@@ -44,6 +44,8 @@ export default async function Page() {
       >
         <h1 className="text-2xl font-bold text-slate-900">Ứng dụng hệ thống</h1>
       </ToChucHero>
+      {/* dot-3318 premium đợt 5: phạm vi trình bày riêng nhóm Tổ chức. */}
+      <div className="tc5-scope">
       <p className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 shadow-sm">
         Lưu ý: cổng đăng nhập chung đã có mục Quản trị ứng dụng tương đương; trang này chỉ tra cứu tại
         Base HOSP. Thêm/sửa/xóa ứng dụng ở mục quản trị bên dưới. Tên miền/máy chủ nguyên văn từ API, rỗng hiện —.
@@ -57,6 +59,7 @@ export default async function Page() {
           confirm gốc nằm trong khối này, không còn rowAction CRUD. */}
       <ApplicationOrganizeAuth />
       <BaseCrudClient config={{ title: "Quản trị ứng dụng hệ thống", hideKeyword: true, description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'Application_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên', required: true, placeholder: '' }, { name: 'Host', label: 'Url', required: true, hideInTable: true, placeholder: '' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'Application_GetFormJson', submitAction: 'Application_SubmitForm' }} />
+    </div>
     </Shell>
   );
 }

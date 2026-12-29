@@ -31,7 +31,10 @@ export default async function Page() {
       >
         <h1 className="text-2xl font-bold text-slate-900">Phân quyền vai trò</h1>
       </ToChucHero>
+      {/* dot-3318 premium đợt 5: phạm vi trình bày riêng nhóm Tổ chức. */}
+      <div className="tc5-scope">
       <PermissionTreeClient />
+    </div>
     </Shell>
   );
 }

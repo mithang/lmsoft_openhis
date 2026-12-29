@@ -81,6 +81,8 @@ export default async function Page({
       >
         <h1 className="text-2xl font-bold text-slate-900">Nút chức năng</h1>
       </ToChucHero>
+      {/* dot-3318 premium đợt 5: phạm vi trình bày riêng nhóm Tổ chức. */}
+      <div className="tc5-scope">
       <ModuleButtonClient
         isRoot={isRoot}
         canAuthOrgs={isRoot || isFakeRoot}
@@ -89,6 +91,7 @@ export default async function Page({
         initialModuleId={initialModuleId}
         authorityUnknown={authorityUnknown}
       />
+    </div>
     </Shell>
   );
 }

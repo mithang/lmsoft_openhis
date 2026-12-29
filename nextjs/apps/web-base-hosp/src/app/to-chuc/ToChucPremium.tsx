@@ -1,7 +1,16 @@
 import type { ReactNode } from 'react';
+// dot-3318 premium đợt 5: CSS phạm vi riêng nhóm Tổ chức (.tc5-*),
+// không sửa globals.css, không rò sang nhóm màn khác.
+import './to-chuc-premium.css';
 
 /**
- * dot-3303 + dot-3312 đợt 4 (PREMIUM Tổ chức, senior tự approve): banner đầu trang +
+ * dot-3303 + dot-3312 đợt 4 + dot-3318 đợt 5 (PREMIUM Tổ chức, senior tự approve):
+ * đợt 5 đào sâu thị giác bằng CSS phạm vi riêng to-chuc-premium.css
+ * (hero nhiều lớp/vệt sáng, KPI vạch gradient, badge chấm nhịp,
+ * trạng thái biểu tượng gradient + quay khi tải, toolbar kính,
+ * bảng zebra đậm/đầu dính, form tile, cây đường dẫn cấp, chi tiết
+ * tile, điện thoại thẻ dòng) — chỉ trình bày như các đợt trước.
+ * Banner đầu trang +
  * thẻ chỉ số cho nhóm màn Tổ chức, theo mẫu admin console HIS/EMR
  * hiện đại (Epic/Oracle Health: hero gradient navy→teal, thẻ kính,
  * thẻ KPI có vạch màu) + NHS/GOV.UK (chữ rõ, tương phản AA, đích
@@ -70,7 +79,7 @@ export function ToChucHero({
   return (
     <header
       data-testid="to-chuc-hero"
-      className="his-hero relative mb-6 overflow-hidden rounded-3xl shadow-xl ring-1 ring-teal-950/25 [&_h1]:text-[clamp(1.55rem,4.5vw,2.2rem)] [&_h1]:font-extrabold [&_h1]:leading-tight [&_h1]:tracking-tight [&_h1]:text-white"
+      className="his-hero tc5-hero relative mb-6 overflow-hidden rounded-3xl shadow-xl ring-1 ring-teal-950/25 [&_h1]:text-[clamp(1.55rem,4.5vw,2.2rem)] [&_h1]:font-extrabold [&_h1]:leading-tight [&_h1]:tracking-tight [&_h1]:text-white"
     >
       {/* Lớp trang trí: quầng sáng, vòng tròn và lưới chấm kính —
           thuần thị giác, ẩn khỏi trình đọc màn hình. */}
@@ -95,7 +104,7 @@ export function ToChucHero({
       <div className="relative flex flex-wrap items-start gap-4 sm:gap-5">
         <span
           aria-hidden="true"
-          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-white/25 to-white/5 shadow-lg ring-1 ring-white/40 backdrop-blur-md sm:h-16 sm:w-16"
+          className="tc5-hero-icon flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-white/25 to-white/5 shadow-lg ring-1 ring-white/40 backdrop-blur-md sm:h-16 sm:w-16"
         >
           <svg
             viewBox="0 0 24 24"
@@ -124,7 +133,7 @@ export function ToChucHero({
             {chips.map((chip) => (
               <li
                 key={chip}
-                className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-teal-950/30 px-3 py-1 text-xs font-semibold text-teal-50 ring-1 ring-white/20"
+                className="tc5-hero-chip inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-teal-950/30 px-3 py-1 text-xs font-semibold text-teal-50 ring-1 ring-white/20"
               >
                 <svg
                   aria-hidden="true"
@@ -184,7 +193,7 @@ export function ToChucStats({
       {stats.map((stat) => (
         <li
           key={stat.label}
-          className="his-kpi group relative overflow-hidden bg-gradient-to-b from-white to-teal-50/60 pl-5 shadow-md ring-1 ring-slate-200/70 transition hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transform-none"
+          className="his-kpi tc5-kpi group relative overflow-hidden bg-gradient-to-b from-white to-teal-50/60 pl-5 shadow-md ring-1 ring-slate-200/70 transition hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transform-none"
         >
           <span
             aria-hidden="true"
@@ -230,7 +239,7 @@ export function ToChucBadge({
 }) {
   return (
     <span
-      className={`his-badge his-badge-${tone} inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1`}
+      className={`his-badge tc5-badge his-badge-${tone} inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1`}
     >
       <span aria-hidden="true" className="his-badge-dot" />
       <span className="min-w-0 overflow-hidden text-ellipsis">{children}</span>
@@ -262,11 +271,11 @@ export function ToChucState({
   return (
     <p
       role={role}
-      className={`his-state flex items-start gap-3 rounded-2xl border border-l-4 p-4 text-sm font-medium leading-relaxed shadow-sm ${kind === 'error' ? 'border-l-red-600' : 'border-l-teal-600'} ${tone}`}
+      className={`his-state tc5-state tc5-state-${kind} flex items-start gap-3 rounded-2xl border border-l-4 p-4 text-sm font-medium leading-relaxed shadow-sm ${kind === 'error' ? 'border-l-red-600' : 'border-l-teal-600'} ${tone}`}
     >
       <span
         aria-hidden="true"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm ring-1 ring-slate-200"
+        className="tc5-state-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-white/40"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
           {STATE_ICONS[kind].map((d) => (

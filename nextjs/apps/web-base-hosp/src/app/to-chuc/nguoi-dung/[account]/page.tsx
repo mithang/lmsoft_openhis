@@ -33,6 +33,8 @@ export default async function UserDetailPage({ params }: { params: Promise<{ acc
           Người dùng: <span className="font-mono text-[0.82em]">{decoded}</span>
         </h1>
       </ToChucHero>
+      {/* dot-3318 premium đợt 5: phạm vi trình bày riêng nhóm Tổ chức. */}
+      <div className="tc5-scope">
       <p
         className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 shadow-sm"
         data-testid="readonly-note"
@@ -42,6 +44,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ acc
       <div className="mt-4">
         <UserDetailClient account={decoded} />
       </div>
+    </div>
     </Shell>
   );
 }

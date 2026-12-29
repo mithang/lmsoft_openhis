@@ -464,7 +464,7 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
                 : 'Không có người dùng nào trong cây chọn với tùy chọn hiện tại.'}
             </p>
           ) : (
-            <ul className="text-sm text-slate-800" aria-label="Cây cơ sở khoa người dùng">
+            <ul className="tc5-tree text-sm text-slate-800" aria-label="Cây cơ sở khoa người dùng">
               {flat.map(({ node, depth }) => {
                 const key = selectorNodeKey(node);
                 return (
