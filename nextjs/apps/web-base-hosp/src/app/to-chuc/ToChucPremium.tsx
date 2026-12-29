@@ -12,7 +12,7 @@ import './to-chuc-premium.css';
  * tile, điện thoại thẻ dòng) — chỉ trình bày như các đợt trước.
  * Banner đầu trang +
  * thẻ chỉ số cho nhóm màn Tổ chức, theo mẫu admin console HIS/EMR
- * hiện đại (Epic/Oracle Health: hero gradient navy→teal, thẻ kính,
+ * hiện đại (Epic/Oracle Health: hero gradient navy→xanh biển, thẻ kính,
  * thẻ KPI có vạch màu) + NHS/GOV.UK (chữ rõ, tương phản AA, đích
  * chạm ≥44px). Chỉ trình bày: không đổi nghiệp vụ/API/route/quyền/
  * form-binding; số trên thẻ KPI do nơi gọi truyền từ dữ liệu thật
@@ -79,26 +79,26 @@ export function ToChucHero({
   return (
     <header
       data-testid="to-chuc-hero"
-      className="his-hero tc5-hero relative mb-6 overflow-hidden rounded-3xl shadow-xl ring-1 ring-teal-950/25 [&_h1]:text-[clamp(1.55rem,4.5vw,2.2rem)] [&_h1]:font-extrabold [&_h1]:leading-tight [&_h1]:tracking-tight [&_h1]:text-white"
+      className="his-hero tc5-hero relative mb-6 overflow-hidden rounded-3xl shadow-xl ring-1 ring-[#04263B]/25 [&_h1]:text-[clamp(1.55rem,4.5vw,2.2rem)] [&_h1]:font-extrabold [&_h1]:leading-tight [&_h1]:tracking-tight [&_h1]:text-white"
     >
       {/* Lớp trang trí: quầng sáng, vòng tròn và lưới chấm kính —
           thuần thị giác, ẩn khỏi trình đọc màn hình. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        <div className="absolute -right-20 -top-24 h-64 w-64 rounded-full bg-teal-300/25 blur-3xl" />
-        <div className="absolute -bottom-28 left-1/3 h-56 w-56 rounded-full bg-cyan-400/20 blur-3xl" />
+        <div className="absolute -right-20 -top-24 h-64 w-64 rounded-full bg-[#9CC6DE]/25 blur-3xl" />
+        <div className="absolute -bottom-28 left-1/3 h-56 w-56 rounded-full bg-[#5FA8CF]/20 blur-3xl" />
         <div className="absolute -right-10 top-1/2 h-44 w-44 -translate-y-1/2 rounded-full border border-white/15" />
         <div className="absolute -right-2 top-1/2 h-28 w-28 -translate-y-1/2 rounded-full border border-white/10" />
         <div className="absolute inset-y-0 right-0 w-1/2 bg-[radial-gradient(rgba(255,255,255,0.16)_1px,transparent_1.5px)] [background-size:18px_18px] [mask-image:linear-gradient(to_left,black,transparent)]" />
-        <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-amber-400 via-teal-300 to-cyan-300" />
+        <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-[#1283C3] via-[#5FA8CF] to-[#9CC6DE]" />
         {/* dot-3312: vệt sáng chéo + lưới ô mờ + vạch nhấn trái —
             lớp sâu thị giác, không che chữ (pointer-events-none). */}
         <div className="absolute inset-0 bg-[linear-gradient(115deg,transparent_55%,rgba(255,255,255,0.10)_72%,transparent_88%)]" />
-        <div className="absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b from-amber-300 via-teal-300 to-cyan-400" />
+        <div className="absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b from-[#9CC6DE] via-[#5FA8CF] to-[#1283C3]" />
         <div className="absolute -left-16 -top-20 h-44 w-44 rounded-full border border-white/10" />
         <div className="absolute bottom-4 right-6 hidden gap-1.5 sm:flex">
           <span className="h-1.5 w-8 rounded-full bg-white/25" />
-          <span className="h-1.5 w-5 rounded-full bg-amber-300/70" />
-          <span className="h-1.5 w-3 rounded-full bg-teal-300/70" />
+          <span className="h-1.5 w-5 rounded-full bg-[#9CC6DE]/70" />
+          <span className="h-1.5 w-3 rounded-full bg-[#9CC6DE]/70" />
         </div>
       </div>
       <div className="relative flex flex-wrap items-start gap-4 sm:gap-5">
@@ -113,7 +113,7 @@ export function ToChucHero({
             strokeWidth="1.8"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="h-8 w-8 text-teal-50"
+            className="h-8 w-8 text-[#F4F9FC]"
           >
             {ICON_PATHS[icon].map((d) => (
               <path key={d} d={d} />
@@ -121,19 +121,19 @@ export function ToChucHero({
           </svg>
         </span>
         <div className="min-w-0 flex-1 basis-64">
-          <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-teal-100 ring-1 ring-white/25">
-            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-300" />
+          <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[#E3F0F7] ring-1 ring-white/25">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#9CC6DE]" />
             {eyebrow}
           </p>
           <div className="mt-2.5">{children}</div>
-          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-teal-50 sm:text-[15px]">
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#F4F9FC] sm:text-[15px]">
             {description}
           </p>
           <ul className="mt-3.5 flex flex-wrap gap-2" aria-label="Phạm vi màn hình">
             {chips.map((chip) => (
               <li
                 key={chip}
-                className="tc5-hero-chip inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-teal-950/30 px-3 py-1 text-xs font-semibold text-teal-50 ring-1 ring-white/20"
+                className="tc5-hero-chip inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-[#04263B]/30 px-3 py-1 text-xs font-semibold text-[#F4F9FC] ring-1 ring-white/20"
               >
                 <svg
                   aria-hidden="true"
@@ -143,7 +143,7 @@ export function ToChucHero({
                   strokeWidth="2.4"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="h-3.5 w-3.5 text-teal-300"
+                  className="h-3.5 w-3.5 text-[#9CC6DE]"
                 >
                   <path d="M20 6 9 17l-5-5" />
                 </svg>
@@ -161,16 +161,16 @@ export interface ToChucStat {
   label: string;
   value: string;
   hint: string;
-  tone: 'teal' | 'navy' | 'amber' | 'cyan';
+  tone: 'ocean' | 'navy' | 'slate' | 'accent';
   /** dot-3312: biểu tượng màn hình cho thẻ chỉ số (trang trí). */
   icon?: ToChucIcon;
 }
 
 const STAT_TONES: Record<ToChucStat['tone'], string> = {
-  teal: 'from-teal-600 to-teal-400',
-  navy: 'from-[#123a52] to-teal-700',
-  amber: 'from-amber-500 to-amber-300',
-  cyan: 'from-cyan-600 to-teal-400',
+  ocean: 'from-[#0A4D73] to-[#0A5C8C]',
+  navy: 'from-[#04263B] to-[#073B5C]',
+  slate: 'from-slate-700 to-slate-600',
+  accent: 'from-[#0A5C8C] to-[#1283C3]',
 };
 
 /**
@@ -193,7 +193,7 @@ export function ToChucStats({
       {stats.map((stat) => (
         <li
           key={stat.label}
-          className="his-kpi tc5-kpi group relative overflow-hidden bg-gradient-to-b from-white to-teal-50/60 pl-5 shadow-md ring-1 ring-slate-200/70 transition hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transform-none"
+          className="his-kpi tc5-kpi group relative overflow-hidden bg-gradient-to-b from-white to-[#F4F9FC]/60 pl-5 shadow-md ring-1 ring-slate-200/70 transition hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transform-none"
         >
           <span
             aria-hidden="true"
@@ -266,12 +266,12 @@ export function ToChucState({
     kind === 'error'
       ? 'border-red-200 bg-gradient-to-b from-red-50 to-white text-red-900 [&_svg]:text-red-700'
       : kind === 'loading'
-        ? 'border-teal-200 bg-gradient-to-b from-teal-50 to-white text-teal-950 [&_svg]:text-teal-700'
+        ? 'border-[#C7DFEE] bg-gradient-to-b from-[#F4F9FC] to-white text-[#04263B] [&_svg]:text-[#0A4D73]'
         : 'border-slate-200 bg-gradient-to-b from-slate-50 to-white text-slate-700 [&_svg]:text-slate-500';
   return (
     <p
       role={role}
-      className={`his-state tc5-state tc5-state-${kind} flex items-start gap-3 rounded-2xl border border-l-4 p-4 text-sm font-medium leading-relaxed shadow-sm ${kind === 'error' ? 'border-l-red-600' : 'border-l-teal-600'} ${tone}`}
+      className={`his-state tc5-state tc5-state-${kind} flex items-start gap-3 rounded-2xl border border-l-4 p-4 text-sm font-medium leading-relaxed shadow-sm ${kind === 'error' ? 'border-l-red-600' : 'border-l-[#0A5C8C]'} ${tone}`}
     >
       <span
         aria-hidden="true"

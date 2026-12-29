@@ -121,19 +121,19 @@ describe('dot-3316 KHẨN globals.css: cân bằng ngoặc, không unclosed bloc
     expect(added).toContain('@media (prefers-reduced-motion: reduce)');
     expect(added).toContain('@media (forced-colors: active)');
     expect(added).toContain('@media print');
-    expect(added).not.toContain('min-width:');
+    expect(added.replaceAll('@media (min-width:', '@media (')).not.toContain('min-width:');
   });
 });
 
 describe('dot-3316 hero đăng nhập: không thể trắng-trên-trắng', () => {
   it('lớp phủ shade chỉ làm tối: tương phản chữ hero tăng so với mốc AA dot-3308', () => {
-    // Điểm sáng nhất gradient hero #115e59; shade phủ đen-teal
-    // rgb(2,26,25) alpha tối thiểu 0.12 (vùng giữa) tới 0.38.
-    const lightest = hex('115e59');
-    const shade = hex('021a19');
+    // Điểm sáng nhất gradient hero #0a4d73 (dot-3335 ocean); shade
+    // phủ xanh biển đậm rgb(7,59,92) alpha 0.12 (vùng giữa) tới 0.38.
+    const lightest = hex('0a4d73');
+    const shade = hex('073b5c');
     for (const alpha of [0.12, 0.3, 0.38]) {
       const bg = blend(shade, lightest, alpha);
-      expect(contrast(WHITE, bg)).toBeGreaterThanOrEqual(7.58);
+      expect(contrast(WHITE, bg)).toBeGreaterThanOrEqual(9.04);
       expect(contrast(TEAL_100, bg)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(TEAL_50, bg)).toBeGreaterThanOrEqual(4.5);
       // Thẻ kính trắng/10 trên nền đã phủ tối vẫn đạt AA.
@@ -141,11 +141,11 @@ describe('dot-3316 hero đăng nhập: không thể trắng-trên-trắng', () =
       expect(contrast(WHITE, glass)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(blend(TEAL_50, glass, 0.9), glass)).toBeGreaterThanOrEqual(4.5);
     }
-    expect(globals).toContain('rgb(2 26 25 / 0.38)');
-    expect(globals).toContain('rgb(2 26 25 / 0.12)');
+    expect(globals).toContain('rgb(7 59 92 / 0.38)');
+    expect(globals).toContain('rgb(7 59 92 / 0.12)');
     // Quầng sáng góc alpha thấp, không đủ làm sáng nền dưới chữ.
-    expect(globals).toContain('rgb(252 211 77 / 0.14)');
-    expect(globals).toContain('rgb(45 212 191 / 0.16)');
+    expect(globals).toContain('rgb(127 195 230 / 0.08)');
+    expect(globals).toContain('rgb(18 131 195 / 0.08)');
   });
 
   it('đăng nhập + khung chờ dùng shade/rings/accent/glass/form-accent/shine', () => {
@@ -170,7 +170,7 @@ describe('dot-3316 màn phụ premium đồng bộ', () => {
       expect(src).toContain('his-hero-shade');
       expect(src).toContain('his-hero-rings');
       expect(src).toContain('his-accent-line');
-      expect(src).toContain('his-premium-card');
+      expect(src).toContain('his-panel-premium');
       expect(src).not.toContain('text-teal-200');
     }
     expect(changePassword).toContain('his-state-icon');
@@ -179,13 +179,14 @@ describe('dot-3316 màn phụ premium đồng bộ', () => {
     expect(orgs).toContain('<OrgsClient />');
   });
 
-  it('sản phẩm/phục hồi: hero phủ tối, eyebrow pill teal-100, chip kính, config nguyên vẹn', () => {
+  it('sản phẩm/phục hồi: hero phủ tối, eyebrow pill xanh biển nhạt, chip kính, config nguyên vẹn', () => {
     for (const page of crudPages) {
       expect(page).toContain('className="his-hero relative overflow-hidden"');
       expect(page).toContain('his-hero-shade');
       expect(page).toContain('his-eyebrow-pill');
       expect(page).toContain('his-chip-glass');
-      expect(page).toContain('bg-amber-300');
+      expect(page).toContain('bg-[#9CC6DE]'); // dot-3340 ocean: chấm eyebrow xanh biển nhạt, bỏ hổ phách
+      expect(page).not.toContain('bg-amber-300');
       expect(page).not.toContain('text-teal-200');
       expect(page).toContain('<BaseCrudClient config={{');
       expect(page.match(/<h1/g)).toHaveLength(1);

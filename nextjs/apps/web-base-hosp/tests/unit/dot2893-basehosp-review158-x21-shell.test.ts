@@ -54,7 +54,7 @@ describe('dot-2893 X-21 Shell landmark phân biệt nav', () => {
       'focus-visible:outline',
       'focus-visible:outline-2',
       'focus-visible:outline-offset-2',
-      'focus-visible:outline-teal-800',
+      'focus-visible:outline-[#1283C3]',
     ]) {
       expect(shell, `skip-link thiếu ${cls}`).toContain(cls);
     }

@@ -37,8 +37,8 @@ export default async function MustChangePasswordPage() {
       {/* dot-3322 premium đợt 5: his-hero-premium + hoa văn/ECG,
           thẻ đổi mật khẩu nâng qua .his-auth-page trong globals.
           dot-3302 premium mobile + dot-3308 premium: hero gradient đậm đồng bộ
-          đăng nhập (điểm sáng nhất #115e59, teal-100 6,73:1 đạt AA), huy hiệu
-          + điểm nhấn hổ phách; phiên hạn chế vẫn không có Shell/bottom nav,
+          đăng nhập xanh biển đậm #073B5C chữ sáng đạt AA (dot-3340
+          ocean sweep), huy hiệu + điểm nhấn xanh biển sáng; phiên hạn chế vẫn không có Shell/bottom nav,
           không đổi luồng đổi mật khẩu/đăng xuất. */}
       <header className="his-hero-premium pb-14 sm:pb-16">
         <div aria-hidden="true" className="his-hero-pattern" />
@@ -49,7 +49,7 @@ export default async function MustChangePasswordPage() {
         <div aria-hidden="true" className="his-hero-rings -right-16 -top-20 h-48 w-48" />
         <div className="relative">
           <p className="his-eyebrow-pill his-chip-glass">
-            <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300" />
+            <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#9CC6DE]" />
             Bảo mật tài khoản · Base HOSP
           </p>
           <div className="mt-4 flex min-w-0 items-center gap-3">
@@ -79,7 +79,7 @@ export default async function MustChangePasswordPage() {
         {!mustChangePassword ? (
           <a
             href="/"
-            className="his-link-premium inline-flex min-h-[52px] min-w-[44px] flex-1 touch-manipulation items-center justify-center rounded-2xl border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-800 shadow-sm hover:border-teal-600 hover:bg-teal-50 hover:shadow-md sm:flex-none"
+            className="his-link-premium inline-flex min-h-[52px] min-w-[44px] flex-1 touch-manipulation items-center justify-center rounded-2xl border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-800 shadow-sm hover:border-[#0A5C8C] hover:bg-[#F4F9FC] hover:shadow-md sm:flex-none"
           >
             Về trang chủ
           </a>

@@ -20,6 +20,25 @@
  * trị căn phải tabular như sổ tài chính + pill đếm chỉ số thật),
  * lớp chéo/sọc/vòng đồng tâm, biểu tượng hiện cả mobile, quy trình
  * thẻ kính có nhãn Bước + mũi tên nối — chỉ trình bày.
+ * dot-3330 (FIX PREMIUM KPI hero giường bệnh, web-checker FAIL 3 ô
+ * trắng trống): nguyên nhân là lớp dùng chung `.his-kpi` trong
+ * globals.css đặt `bg-white`, còn thẻ KPI ở đây từng dùng gradient
+ * kính trắng mờ phủ lên nền trắng đó thành ô trắng đục, chữ trắng
+ * thành trắng-trên-trắng. Sửa tại đúng component hero này (nằm
+ * ngoài WardBedClient): thẻ KPI dùng
+ * gradient đậm ĐỤC theo accent + nền khóa bg-slate-950 bên dưới,
+ * số/nhãn chữ trắng tường minh, badge số thứ tự gradient sáng chữ
+ * đậm, pill đếm nền trắng chữ slate-950 — mọi cặp màu đạt AA
+ * >= 4.5 (điểm sáng nhất của gradient vẫn >= 8.4 so với trắng).
+ * Chỉ trình bày: giữ nguyên dữ liệu highlights từng trang truyền
+ * vào, không đổi API/chức năng/lưới/biểu mẫu bên dưới.
+ * dot-3339 (OCEAN hero/KPI): bỏ accent cầu vồng/teal/emerald —
+ * mọi accent cũ (giữ nguyên tên khóa để không đổi trang gọi) đều
+ * ánh xạ về các sắc xanh biển đậm #073B5C/#0A4D73/trắng sạch,
+ * điềm đạm nghiêm túc. Số KPI chữ trắng trên nền xanh biển đậm
+ * đục (điểm sáng nhất #0B5A85 vẫn đạt AA so với trắng), pill/
+ * chip/badge nền trắng chữ xanh biển đậm #073B5C — không còn
+ * trắng-trên-trắng. Chỉ trình bày, giữ dữ liệu/chức năng.
  */
 
 export type ThanhToanAccent =
@@ -32,49 +51,57 @@ export type ThanhToanAccent =
 
 const ACCENTS: Record<
   ThanhToanAccent,
-  { hero: string; glow: string; eyebrow: string; bar: string; step: string }
+  { hero: string; glow: string; eyebrow: string; bar: string; step: string; kpi: string }
 > = {
+  // dot-3339: tên accent giữ nguyên (trang gọi không đổi) nhưng
+  // mọi sắc đều là xanh biển đậm/trắng sạch, không cầu vồng.
   teal: {
-    hero: 'from-[#03201f] via-teal-900 to-[#0b5563] shadow-teal-950/40 ring-teal-950/40',
-    glow: 'bg-teal-300/25',
-    eyebrow: 'text-teal-200',
-    bar: 'from-teal-300 via-cyan-300 to-emerald-300',
-    step: 'from-teal-300 to-cyan-400 text-teal-950',
+    hero: 'from-[#052A42] via-[#073B5C] to-[#0A4D73] shadow-[#052A42]/40 ring-[#052A42]/40',
+    glow: 'bg-[#9CCBE4]/20',
+    eyebrow: 'text-[#073B5C]',
+    bar: 'from-[#9CCBE4] via-white to-[#5FA8CC]',
+    step: 'from-white to-[#EAF4FA] text-[#073B5C]',
+    kpi: 'from-[#073B5C] via-[#0A4D73] to-[#0B5A85]',
   },
   cyan: {
-    hero: 'from-[#082f49] via-sky-900 to-cyan-800 shadow-sky-950/40 ring-sky-950/40',
-    glow: 'bg-sky-300/25',
-    eyebrow: 'text-sky-200',
-    bar: 'from-sky-300 via-cyan-300 to-teal-300',
-    step: 'from-sky-300 to-cyan-400 text-sky-950',
+    hero: 'from-[#062F4A] via-[#073B5C] to-[#0B5A85] shadow-[#052A42]/40 ring-[#052A42]/40',
+    glow: 'bg-[#BFE0F0]/20',
+    eyebrow: 'text-[#073B5C]',
+    bar: 'from-white via-[#BFE0F0] to-[#5FA8CC]',
+    step: 'from-white to-[#DCEFF7] text-[#073B5C]',
+    kpi: 'from-[#062F4A] via-[#073B5C] to-[#0A4D73]',
   },
   indigo: {
-    hero: 'from-[#1e1b4b] via-indigo-900 to-violet-800 shadow-indigo-950/40 ring-indigo-950/40',
-    glow: 'bg-indigo-300/25',
-    eyebrow: 'text-indigo-200',
-    bar: 'from-indigo-300 via-violet-300 to-cyan-300',
-    step: 'from-indigo-300 to-violet-400 text-indigo-950',
+    hero: 'from-[#052A42] via-[#073B5C] to-[#0A4D73] shadow-[#052A42]/40 ring-[#052A42]/40',
+    glow: 'bg-[#9CCBE4]/20',
+    eyebrow: 'text-[#073B5C]',
+    bar: 'from-[#5FA8CC] via-[#BFE0F0] to-white',
+    step: 'from-white to-[#EAF4FA] text-[#073B5C]',
+    kpi: 'from-[#052A42] via-[#073B5C] to-[#0B567E]',
   },
   violet: {
-    hero: 'from-[#2e1065] via-purple-900 to-fuchsia-800 shadow-purple-950/40 ring-purple-950/40',
-    glow: 'bg-fuchsia-300/25',
-    eyebrow: 'text-purple-200',
-    bar: 'from-violet-300 via-fuchsia-300 to-indigo-300',
-    step: 'from-violet-300 to-fuchsia-400 text-violet-950',
+    hero: 'from-[#073B5C] via-[#08466B] to-[#0A4D73] shadow-[#052A42]/40 ring-[#052A42]/40',
+    glow: 'bg-[#BFE0F0]/20',
+    eyebrow: 'text-[#073B5C]',
+    bar: 'from-[#BFE0F0] via-white to-[#9CCBE4]',
+    step: 'from-white to-[#DCEFF7] text-[#073B5C]',
+    kpi: 'from-[#073B5C] via-[#08466B] to-[#0A4D73]',
   },
   emerald: {
-    hero: 'from-[#022c22] via-emerald-900 to-teal-800 shadow-emerald-950/40 ring-emerald-950/40',
-    glow: 'bg-emerald-300/25',
-    eyebrow: 'text-emerald-200',
-    bar: 'from-emerald-300 via-teal-300 to-cyan-300',
-    step: 'from-emerald-300 to-teal-400 text-emerald-950',
+    hero: 'from-[#062F4A] via-[#0A4D73] to-[#0B5A85] shadow-[#052A42]/40 ring-[#052A42]/40',
+    glow: 'bg-[#9CCBE4]/20',
+    eyebrow: 'text-[#073B5C]',
+    bar: 'from-white via-[#9CCBE4] to-[#5FA8CC]',
+    step: 'from-white to-[#EAF4FA] text-[#073B5C]',
+    kpi: 'from-[#06405F] via-[#0A4D73] to-[#0B5A85]',
   },
   amber: {
-    hero: 'from-[#451a03] via-amber-900 to-orange-800 shadow-amber-950/40 ring-amber-950/40',
-    glow: 'bg-amber-300/25',
-    eyebrow: 'text-amber-200',
-    bar: 'from-amber-300 via-orange-300 to-rose-300',
-    step: 'from-amber-300 to-orange-400 text-amber-950',
+    hero: 'from-[#052A42] via-[#073B5C] to-[#08466B] shadow-[#052A42]/40 ring-[#052A42]/40',
+    glow: 'bg-[#BFE0F0]/20',
+    eyebrow: 'text-[#073B5C]',
+    bar: 'from-[#9CCBE4] via-[#DCEFF7] to-white',
+    step: 'from-white to-[#DCEFF7] text-[#073B5C]',
+    kpi: 'from-[#052A42] via-[#073B5C] to-[#0A4D73]',
   },
 };
 
@@ -207,18 +234,18 @@ export function ThanhToanHero({
           </span>
           <div className="min-w-0">
             <p
-              className={`inline-flex max-w-full flex-wrap items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] ring-1 ring-inset ring-white/25 backdrop-blur ${a.eyebrow}`}
+              className={`inline-flex max-w-full flex-wrap items-center gap-2 rounded-full bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] shadow-md shadow-black/20 ring-1 ring-inset ring-white ${a.eyebrow}`}
             >
               <span aria-hidden="true" className="relative flex h-2 w-2 shrink-0">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-70" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-300" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#0A4D73] opacity-50" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#0A4D73]" />
               </span>
               {group} · Thanh toán · Base HOSP
             </p>
             <h1 className="mt-2 break-words text-[clamp(1.5rem,6vw,2.125rem)] font-extrabold leading-[1.08] tracking-tight text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.35)]">
               {title}
             </h1>
-            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-white/85 sm:text-[15px]">
+            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#EAF4FA] sm:text-[15px]">
               {description}
             </p>
           </div>
@@ -228,9 +255,9 @@ export function ThanhToanHero({
           {chips.map((chip) => (
             <li
               key={chip}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1.5 text-[13px] font-semibold text-white shadow-lg shadow-black/15 ring-1 ring-inset ring-white/30 backdrop-blur transition duration-300 hover:bg-white/20"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[13px] font-semibold text-[#073B5C] shadow-lg shadow-black/15 ring-1 ring-inset ring-white transition duration-300 hover:bg-[#EAF4FA]"
             >
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 text-emerald-300" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 text-[#0A4D73]" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M20 6 9 17l-5-5" />
               </svg>
               {chip}
@@ -239,13 +266,13 @@ export function ThanhToanHero({
         </ul>
 
         </div>
-        <div className="min-w-0 rounded-[22px] bg-black/25 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_24px_50px_-24px_rgba(0,0,0,0.7)] ring-1 ring-inset ring-white/20 backdrop-blur-md sm:p-4">
+        <div className="min-w-0 rounded-[22px] bg-[#052A42]/60 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_24px_50px_-24px_rgba(0,0,0,0.7)] ring-1 ring-inset ring-white/20 backdrop-blur-md sm:p-4">
           <p className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
-            <span className="inline-flex items-center gap-2 text-[12px] font-extrabold uppercase tracking-[0.16em] text-white/85">
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 text-emerald-300" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18" /><path d="M7 15v3M12 10v8M17 6v12" /></svg>
+            <span className="inline-flex items-center gap-2 text-[12px] font-extrabold uppercase tracking-[0.16em] text-white">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 text-[#BFE0F0]" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18" /><path d="M7 15v3M12 10v8M17 6v12" /></svg>
               Chỉ số cấu hình
             </span>
-            <span className="inline-flex min-h-[28px] items-center rounded-full bg-white/15 px-2.5 py-0.5 text-[12px] font-bold text-white ring-1 ring-inset ring-white/30 tabular-nums">
+            <span className="inline-flex min-h-[28px] items-center rounded-full bg-white px-2.5 py-0.5 text-[12px] font-extrabold text-[#073B5C] shadow-md shadow-black/30 ring-1 ring-inset ring-white tabular-nums">
               {highlights.length} chỉ số
             </span>
           </p>
@@ -256,7 +283,8 @@ export function ThanhToanHero({
           {highlights.map((h, hi) => (
             <li
               key={h.label}
-              className="his-kpi group relative min-w-0 overflow-hidden rounded-2xl border-0 bg-gradient-to-br from-white/[0.18] to-white/[0.06] p-4 pt-5 text-right text-white shadow-lg shadow-black/20 ring-1 ring-inset ring-white/25 backdrop-blur transition duration-300 hover:-translate-y-0.5 hover:bg-white/15"
+              data-testid="thanh-toan-kpi"
+              className={`his-kpi group relative min-w-0 overflow-hidden rounded-2xl border-0 bg-[#073B5C] bg-gradient-to-br p-4 pt-5 text-right text-white shadow-xl shadow-black/40 ring-1 ring-inset ring-white/30 transition duration-300 hover:-translate-y-0.5 ${a.kpi}`}
             >
               <span
                 aria-hidden="true"
@@ -268,14 +296,14 @@ export function ThanhToanHero({
               />
               <span
                 aria-hidden="true"
-                className="absolute left-3 top-3 inline-flex h-6 min-w-[30px] items-center justify-center rounded-full bg-white/15 px-1.5 text-[11px] font-extrabold tracking-wider text-white/90 ring-1 ring-inset ring-white/30 tabular-nums"
+                className={`absolute left-3 top-3 inline-flex h-6 min-w-[30px] items-center justify-center rounded-full bg-gradient-to-br px-1.5 text-[11px] font-extrabold tracking-wider shadow-md shadow-black/40 ring-1 ring-inset ring-white/50 tabular-nums ${a.step}`}
               >
                 {String(hi + 1).padStart(2, '0')}
               </span>
-              <p className="relative break-words pl-10 text-right text-[22px] font-extrabold leading-snug tracking-tight tabular-nums">
+              <p className="relative break-words pl-10 text-right text-[22px] font-extrabold leading-snug tracking-tight text-white tabular-nums [text-shadow:0_1px_10px_rgba(0,0,0,0.45)]">
                 {h.value}
               </p>
-              <p className="relative mt-1.5 border-t border-white/15 pt-1.5 text-right text-[13px] leading-snug text-white/85">
+              <p className="relative mt-1.5 border-t border-white/25 pt-1.5 text-right text-[13px] font-medium leading-snug text-white">
                 {h.label}
               </p>
             </li>
@@ -288,7 +316,7 @@ export function ThanhToanHero({
           <ol
             data-testid="thanh-toan-flow"
             aria-label="Quy trình thao tác trên màn hình"
-            className="relative mt-5 grid gap-2.5 rounded-[22px] bg-black/25 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] ring-1 ring-inset ring-white/20 backdrop-blur-md sm:grid-cols-2 sm:p-4 xl:grid-cols-4"
+            className="relative mt-5 grid gap-2.5 rounded-[22px] bg-[#052A42]/60 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] ring-1 ring-inset ring-white/20 backdrop-blur-md sm:grid-cols-2 sm:p-4 xl:grid-cols-4"
           >
             {flow.map((step, i) => (
               <li key={step} className="relative flex min-w-0 items-start gap-3 rounded-2xl bg-white/[0.08] p-3 ring-1 ring-inset ring-white/15 transition duration-300 hover:bg-white/[0.14]">
@@ -299,10 +327,10 @@ export function ThanhToanHero({
                   {i + 1}
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-[10px] font-extrabold uppercase tracking-[0.18em] text-white/60 tabular-nums">
+                  <span className="block text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#BFE0F0] tabular-nums">
                     Bước {i + 1}
                   </span>
-                  <span className="mt-0.5 block text-[13px] font-semibold leading-snug text-white/95">
+                  <span className="mt-0.5 block text-[13px] font-semibold leading-snug text-white">
                     {step}
                   </span>
                 </span>

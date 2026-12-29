@@ -61,7 +61,7 @@ describe('dot-3293 loading thương hiệu premium', () => {
   it('gradient thương hiệu + thanh tiến trình + skeleton, không nút/liên kết', () => {
     expect(loading).toContain('Đang tải trang…');
     expect(loading).toContain('Viet HIS — Base HOSP');
-    expect(loading).toContain('bg-gradient-to-br from-teal-950');
+    expect(loading).toContain('bg-gradient-to-br from-[#04263B]');
     expect(loading).toContain('ld-bar');
     expect(loading).toContain('ld-shimmer');
     expect(loading).toContain('prefers-reduced-motion:reduce');
@@ -75,8 +75,8 @@ describe('dot-3293 loading thương hiệu premium', () => {
 
 describe('dot-3293 LoginForm premium, logic xác thực nguyên vẹn', () => {
   it('thẻ chia cột gradient + dấu hiệu tin cậy thật + tiếng Việt có dấu', () => {
-    expect(login).toContain('lg:grid-cols-[1.05fr_1fr]');
-    expect(login).toContain('bg-gradient-to-br from-teal-950 via-teal-900 to-teal-700');
+    expect(login).toContain('lg:grid-cols-[1.08fr_1fr]');
+    expect(login).toContain('linear-gradient(160deg,#052e47,#073b5c 42%,#0a4d73 74%,#0a5c8c)'); // dot-3341 ocean
     expect(login).toContain('Xác thực qua hệ thống gốc thật');
     expect(login).toContain('Phiên đăng nhập trượt 30 phút');
     expect(login).toContain('Đăng nhập chung một lần');

@@ -42,7 +42,7 @@ describe('dot-3303 hero Tổ chức dùng chung', () => {
     expect(premium).toContain('Quản trị tổ chức · Base HOSP');
     expect(premium).toContain('aria-label="Phạm vi màn hình"');
     expect(premium).toContain('blur-3xl');
-    expect(premium).toContain('from-amber-400 via-teal-300 to-cyan-300');
+    expect(premium).toContain('from-[#1283C3] via-[#5FA8CF] to-[#9CC6DE]');
     expect(premium).toContain('<svg');
     expect(premium).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
   });
@@ -117,7 +117,7 @@ describe('dot-3303 thẻ chỉ số từ dữ liệu thật', () => {
 describe('dot-3303 bảng/biểu mẫu/trạng thái rỗng premium', () => {
   it('tra cứu cơ sở: thẻ mục, đầu bảng gradient, badge hiệu lực, rỗng dạng thẻ', () => {
     expect(organize).toContain('his-surface mt-8');
-    expect(organize).toContain('from-[#123a52] to-teal-800');
+    expect(organize).toContain('from-[#073B5C] to-[#0A5C8C]');
     expect(organize).toContain('his-state his-state-empty');
     expect(organize).toContain('Không có cơ sở nào khớp điều kiện tra cứu');
     expect(organize).toContain('id="org-grid-panel"');
@@ -127,10 +127,10 @@ describe('dot-3303 bảng/biểu mẫu/trạng thái rỗng premium', () => {
   it('toolbar tìm kiếm dạng thẻ, nút chính gradient, badge khóa tài khoản', () => {
     for (const src of [users, staff]) {
       expect(src).toContain('rounded-2xl border border-slate-200 bg-white p-4 shadow-sm');
-      expect(src).toContain('from-teal-700 to-teal-900');
+      expect(src).toContain('from-[#0A4D73] to-[#062F49]');
       expect(src).toContain('rounded-xl');
     }
     expect(users).toContain('bg-red-50 text-red-800 ring-red-200');
-    expect(users).toContain('bg-teal-50 text-teal-800 ring-teal-200');
+    expect(users).toContain('bg-[#F4F9FC] text-[#073B5C] ring-[#C7DFEE]');
   });
 });

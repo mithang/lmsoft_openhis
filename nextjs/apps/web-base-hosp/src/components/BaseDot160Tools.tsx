@@ -59,11 +59,11 @@ async function bffPost(action: string, payload: Record<string, unknown>): Promis
 // (tiêu chí dự án GOV.UK/WCAG 2.5.5, tiền lệ dot-2883 Consult);
 // input/nút/nhãn checkbox/option lookup hưởng cùng hằng số.
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus-visible:border-teal-700 focus-visible:ring-2 focus-visible:ring-teal-600';
+  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus-visible:border-[#0A4D73] focus-visible:ring-2 focus-visible:ring-[#0A5C8C]';
 const btnCls =
-  'inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center rounded-md bg-[#0A4D73] px-4 py-2 text-sm font-medium text-white hover:bg-[#073B5C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2 disabled:opacity-50';
 const btnGhostCls =
-  'inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2 disabled:opacity-50';
 
 function Status({ error, notice }: { error: string; notice: string }) {
   return (
@@ -74,7 +74,7 @@ function Status({ error, notice }: { error: string; notice: string }) {
         </p>
       ) : null}
       {notice ? (
-        <p role="status" className="mt-3 rounded-md border border-teal-200 bg-teal-50 px-3 py-2 text-sm text-teal-900">
+        <p role="status" className="mt-3 rounded-md border border-[#C7DFEE] bg-[#F4F9FC] px-3 py-2 text-sm text-[#062F49]">
           {notice}
         </p>
       ) : null}

@@ -167,8 +167,8 @@ describe('dot-3305 panel client: KPI dữ liệu thật + bảng/form premium', 
   it('bảng/form/nút premium: đầu bảng gradient, zebra, focus ring, chạm ≥44px', () => {
     for (const src of [gzyb, wardHead, agri]) {
       expect(src).toContain('rounded-3xl');
-      expect(src).toContain('focus:ring-4 focus:ring-teal-600/15');
-      expect(src).toContain('bg-gradient-to-r from-teal-800 to-cyan-700');
+      expect(src).toContain('focus:ring-4 focus:ring-[#0A5C8C]/15');
+      expect(src).toContain('bg-gradient-to-r from-[#073B5C] to-[#0A4D73]');
       expect(src).toContain('min-h-[48px]');
       expect(src).toContain('hover:-translate-y-1');
       expect(src).toContain('even:bg-');

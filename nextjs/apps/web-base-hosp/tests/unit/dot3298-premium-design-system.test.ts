@@ -25,7 +25,7 @@ function contrast(a: string, b: string): number {
 describe('dot-3298 premium design-system', () => {
   it('giữ nguyên guard cũ trước lớp premium (44px/focus/clip/motion/forced/print)', () => {
     expect(before).toContain('min-height: 44px');
-    expect(before).toContain('outline: 2px solid #0f766e');
+    expect(before).toContain('outline: 2px solid #0a5c8c'); // dot-3335 ocean
     expect(before).toContain('overflow-x: clip');
     expect(before).toContain('@media (prefers-reduced-motion: reduce)');
     expect(before).toContain('@media (forced-colors: active)');
@@ -37,7 +37,7 @@ describe('dot-3298 premium design-system', () => {
 
   it('có đủ token teal/navy/accent/surface/border/gradient/shadow/radius/spacing/focus/scrollbar', () => {
     for (const token of [
-      '--his-teal-700: #0f766e',
+      '--his-teal-700: #0a5c8c',
       '--his-navy-900:',
       '--his-accent:',
       '--his-surface:',
@@ -53,7 +53,7 @@ describe('dot-3298 premium design-system', () => {
       '--his-radius-md: 12px',
       '--his-radius-lg: 16px',
       '--his-space-4:',
-      '--his-focus: #0f766e',
+      '--his-focus: #0a5c8c',
       '--his-focus-ring:',
       '--his-scrollbar-thumb:',
       '--his-scrollbar-track:',
@@ -78,7 +78,7 @@ describe('dot-3298 premium design-system', () => {
     expect(premium).toContain('aside a.his-nav-active');
     // Focus sidebar vẫn outline guard + vòng sáng phụ trên navy.
     expect(premium).toContain('aside[aria-label] :focus-visible');
-    expect(premium).toMatch(/aside\[aria-label\] :focus-visible \{\s*outline: 2px solid #0f766e/);
+    expect(premium).toMatch(/aside\[aria-label\] :focus-visible \{\s*outline: 2px solid #0a5c8c/);
   });
 
   it('thẻ radius 16 + shadow, thead navy/teal sticky chữ trắng, nút chính gradient, ô nhập radius 12 + focus ring', () => {
@@ -121,7 +121,7 @@ describe('dot-3298 premium design-system', () => {
     expect(premium).toContain('@media (max-width: 639px)');
     expect(premium).toMatch(/@media \(max-width: 639px\) \{[\s\S]*?\.his-toolbar \{\s*flex-direction: column/);
     expect(premium).not.toMatch(/(^|[^-])width:\s*(100vw|[5-9]\d\dpx|\d{4,}px)/m);
-    expect(premium).not.toContain('min-width:');
+    expect(premium.replaceAll('@media (min-width:', '@media (')).not.toContain('min-width:'); // media query hợp lệ, cấm thuộc tính gây tràn
     expect(premium).toContain('max-width: 100%');
   });
 
@@ -137,19 +137,20 @@ describe('dot-3298 premium design-system', () => {
   });
 
   it('tương phản AA ≥4.5 cho chữ trên sidebar/thead/nút/badge/alert (tính từ hex)', () => {
-    // Sidebar: điểm sáng nhất của gradient là #0f3d4a (trường hợp xấu nhất).
-    expect(contrast('#e8f2f5', '#0f3d4a')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#a9c6d4', '#0f3d4a')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#7fd1c0', '#0f3d4a')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#5eead4', '#0f3d4a')).toBeGreaterThanOrEqual(4.5);
-    // Thead/nút chính: trắng trên đầu teal sáng nhất của gradient.
-    expect(contrast('#ffffff', '#0f766e')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#ffffff', '#123a52')).toBeGreaterThanOrEqual(4.5);
+    // Sidebar (dot-3335 ocean): điểm sáng nhất gradient là #0a4d73.
+    expect(contrast('#eaf4fa', '#0a4d73')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#c2dcec', '#0a4d73')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#9ccfe8', '#0a4d73')).toBeGreaterThanOrEqual(4.5);
+    // Thead/nút chính: trắng trên xanh biển sáng nhất của gradient.
+    expect(contrast('#ffffff', '#0a5c8c')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#ffffff', '#0a4d73')).toBeGreaterThanOrEqual(4.5);
     // Badge/alert.
-    expect(contrast('#115e59', '#ccfbf1')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#134e4a', '#f0fdfa')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#0a4d73', '#dceef7')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#073b5c', '#f4f9fc')).toBeGreaterThanOrEqual(4.5);
     // Token trong file khớp hex đã tính.
-    expect(premium).toContain('--his-sidebar-text: #e8f2f5');
-    expect(premium).toContain('#0f3d4a 100%');
+    expect(premium).toContain('--his-sidebar-text: #eaf4fa');
+    expect(premium).toContain(
+      '--his-gradient-sidebar: linear-gradient(180deg, #073b5c, #0a4d73)',
+    );
   });
 });

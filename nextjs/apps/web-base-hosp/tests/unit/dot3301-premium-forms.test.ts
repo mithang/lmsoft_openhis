@@ -36,7 +36,7 @@ describe('dot-3301 premium form/dialog/detail — lớp CSS', () => {
   it('nằm sau lớp premium dot-3298, guard cũ còn nguyên', () => {
     expect(css.indexOf(marker)).toBeGreaterThan(css.indexOf('dot-3298 (PREMIUM design-system'));
     expect(css).toContain('min-height: 44px');
-    expect(css).toContain('outline: 2px solid #0f766e');
+    expect(css).toContain('outline: 2px solid #0a5c8c');
     expect(css).toContain('overflow-x: clip');
     expect(layer).toContain('@media (forced-colors: active)');
     expect(layer).toContain('@media print');
@@ -91,9 +91,9 @@ describe('dot-3301 premium form/dialog/detail — lớp CSS', () => {
     expect(layer).toMatch(/:where\(\.his-back-link\) \{[\s\S]*?min-height: 44px/);
   });
 
-  it('selector toàn portal hẹp: focus ring teal/đỏ, fieldset thẻ, dialog blur, lỗi *-error', () => {
+  it('selector toàn portal hẹp: focus ring xanh biển/đỏ, fieldset thẻ, dialog blur, lỗi *-error', () => {
     expect(layer).toContain("main input[aria-invalid='true']:focus");
-    expect(layer).toContain('box-shadow: 0 0 0 4px rgb(15 118 110 / 0.18)');
+    expect(layer).toContain('box-shadow: 0 0 0 4px rgb(10 92 140 / 0.18)');
     expect(layer).toContain('box-shadow: 0 0 0 4px rgb(185 28 28 / 0.16)');
     expect(layer).toContain('main fieldset {');
     expect(layer).toContain('main legend {');
@@ -110,8 +110,8 @@ describe('dot-3301 premium form/dialog/detail — lớp CSS', () => {
     expect(contrast('#991b1b', '#fef2f2')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('#ffffff', '#b91c1c')).toBeGreaterThanOrEqual(4.5);
     // --his-text-muted trên nền tile --his-surface-tint.
-    expect(contrast('#47606d', '#eef7f6')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#0d2f45', '#ffffff')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#476274', '#edf5fa')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#073b5c', '#ffffff')).toBeGreaterThanOrEqual(4.5);
   });
 });
 

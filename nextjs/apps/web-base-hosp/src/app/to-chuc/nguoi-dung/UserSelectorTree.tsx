@@ -402,7 +402,7 @@ export function UserSelectorTree() {
           aria-haspopup="dialog"
           aria-expanded={dialogOpen}
           onClick={() => setDialogOpen(true)}
-          className="min-h-[44px] rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 rounded-xl bg-gradient-to-br from-teal-700 to-teal-900 font-semibold shadow-md ring-1 ring-teal-950/20 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
+          className="min-h-[44px] rounded-md bg-[#0A4D73] px-4 py-2 text-sm font-medium text-white hover:bg-[#073B5C] rounded-xl bg-gradient-to-br from-[#0A4D73] to-[#062F49] font-semibold shadow-md ring-1 ring-[#04263B]/20 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2"
         >
           Mở hộp chọn người dùng
         </button>
@@ -436,7 +436,7 @@ export function UserSelectorTree() {
         </div>
       ) : null}
       {loading ? (
-        <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white p-4 text-sm font-medium text-teal-950 shadow-sm">Đang tải cây người dùng…</p>
+        <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-[#0A5C8C] bg-gradient-to-b from-[#F4F9FC] to-white p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải cây người dùng…</p>
       ) : flat.length === 0 && !error ? (
         <p className="mt-3 text-sm text-slate-600">
           Không có người dùng nào trong cây chọn với tùy chọn hiện tại.
@@ -467,20 +467,20 @@ export function UserSelectorTree() {
                     />
                     <span className="min-w-0 break-words">
                       <span className="sr-only">Cấp {depth + 1}: </span>
-                      <span aria-hidden="true" className="mr-2 inline-flex shrink-0 items-center rounded-full bg-teal-700 px-2 py-0.5 align-middle text-[11px] font-bold text-white shadow-sm">Cấp {depth + 1}</span>
+                      <span aria-hidden="true" className="mr-2 inline-flex shrink-0 items-center rounded-full bg-[#0A4D73] px-2 py-0.5 align-middle text-[11px] font-bold text-white shadow-sm">Cấp {depth + 1}</span>
                       {node.text || node.id}
                       {node.code ? <span className="his-code-chip ml-1 align-middle text-slate-600">({node.code})</span> : null}
                     </span>
                   </label>
                 ) : (
-                  <span className="min-w-0 break-words font-semibold text-slate-900"><span className="sr-only">Cấp {depth + 1}: </span><span aria-hidden="true" className="mr-2 inline-flex shrink-0 items-center rounded-full bg-[#123a52] px-2 py-0.5 align-middle text-[11px] font-bold text-white shadow-sm">Cấp {depth + 1}</span>{node.text || node.id}</span>
+                  <span className="min-w-0 break-words font-semibold text-slate-900"><span className="sr-only">Cấp {depth + 1}: </span><span aria-hidden="true" className="mr-2 inline-flex shrink-0 items-center rounded-full bg-[#073B5C] px-2 py-0.5 align-middle text-[11px] font-bold text-white shadow-sm">Cấp {depth + 1}</span>{node.text || node.id}</span>
                 )}
               </li>
             );
           })}
         </ul>
       )}
-      <div className="mt-4 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 rounded-2xl border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white shadow-sm">
+      <div className="mt-4 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 rounded-2xl border-l-4 border-l-[#0A5C8C] bg-gradient-to-b from-[#F4F9FC] to-white shadow-sm">
         <p className="font-medium" aria-live="polite">
           {/* dot-2673 (review124 X-36): đếm chọn 3 trạng thái —
               tải lại không hiện số/danh sách cũ, lỗi tải không
@@ -507,7 +507,7 @@ export function UserSelectorTree() {
           </p>
         ) : null}
         {confirmNotice ? (
-          <p className="mt-2 text-sm text-teal-800" role="status">
+          <p className="mt-2 text-sm text-[#073B5C]" role="status">
             {confirmNotice}
           </p>
         ) : null}
@@ -537,7 +537,7 @@ export function UserSelectorTree() {
               );
             }}
             disabled={loading || Boolean(error)}
-            className="min-h-[44px] rounded-md bg-teal-700 px-3 py-1 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50"
+            className="min-h-[44px] rounded-md bg-[#0A4D73] px-3 py-1 text-sm font-medium text-white hover:bg-[#073B5C] disabled:opacity-50"
           >
             Xác nhận lựa chọn
           </button>

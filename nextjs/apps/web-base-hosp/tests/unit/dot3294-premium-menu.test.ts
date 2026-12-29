@@ -27,10 +27,10 @@ const nav = readFileSync(
 describe('dot-3294 premium menu: trình bày mới, logic cũ nguyên', () => {
   it('tiêu đề nhóm có chip biểu tượng + đường dẫn cấp con', () => {
     expect(nav).toContain('firstDescendantHref(item)');
-    expect(nav).toContain('bg-teal-700/10 text-teal-800');
+    expect(nav).toContain('bg-white/10 text-[#BFE3F5]');
     expect(nav).toContain('tracking-[0.08em]');
     expect(nav).toContain('.bh-menu-scroll ul ul');
-    expect(nav).toContain('border-left: 1px solid rgba(19, 78, 74, 0.12)');
+    expect(nav).toContain('border-left: 1px solid rgba(191, 227, 245, 0.22)');
   });
 
   it('mỗi mục có chip biểu tượng suy từ href, không thêm dữ liệu', () => {
@@ -38,14 +38,14 @@ describe('dot-3294 premium menu: trình bày mới, logic cũ nguyên', () => {
     expect(nav).toContain('<MenuIcon name={menuIconName(item.href)} />');
     expect(nav).toContain("href.startsWith('/du-lieu-co-ban')");
     expect(nav).toContain("href.startsWith('/thanh-toan')");
-    expect(nav).toContain('group-hover:bg-teal-100');
+    expect(nav).toContain('group-hover:bg-white/15');
   });
 
   it('active/hover/focus rõ: gradient, bóng, vòng focus, chevron', () => {
-    expect(nav).toContain('bh-menu-active his-nav-active bg-teal-700');
-    expect(nav).toContain('linear-gradient(120deg, #115e59');
+    expect(nav).toContain('bh-menu-active his-nav-active bg-white');
+    expect(nav).toContain('linear-gradient(120deg, #ffffff, #eaf4fa)');
     expect(nav).toContain('.bh-menu-link:focus-visible');
-    expect(nav).toContain('hover:bg-teal-50 hover:text-teal-950');
+    expect(nav).toContain('hover:bg-white/10 hover:text-white');
     expect(nav).toContain('bh-menu-chevron');
     expect(nav).toContain('prefers-reduced-motion: reduce');
   });

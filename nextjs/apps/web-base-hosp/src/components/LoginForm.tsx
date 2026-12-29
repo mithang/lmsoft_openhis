@@ -25,6 +25,9 @@ const SSO_LOGIN_URL = resolveSsoLoginUrl(process.env.NEXT_PUBLIC_SSO_URL);
  *
  * dot-3293 (PREMIUM REDESIGN slice E, senior tự approve): thẻ đăng
  * nhập chia hai cột theo mẫu cổng quản trị HIS/EMR cao cấp — cột
+ * dot-3341 (OCEAN tích hợp): cột thương hiệu xanh biển đậm
+ * #052e47→#073b5c→#0a4d73→#0a5c8c, chữ trắng/sky-50 đạt AA tại
+ * điểm sáng nhất #0a5c8c; bỏ teal/cyan/hổ phách chủ đạo.
  * dot-3322 (PREMIUM đợt 5): cột thương hiệu navy-teal sâu
  * (his-brand-panel, điểm sáng nhất #115e59) + hoa văn lưới/điểm
  * his-hero-pattern + nhịp ECG trang trí aria-hidden + thẻ tin cậy
@@ -61,7 +64,7 @@ const SSO_LOGIN_URL = resolveSsoLoginUrl(process.env.NEXT_PUBLIC_SSO_URL);
 const LOGIN_CSS = `
 .lg-fade-up{animation:lg-fade-up .5s ease-out both}
 @keyframes lg-fade-up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.lg-brand-grid{background-color:#031f2e;background-image:linear-gradient(160deg,#031f2e,#042f2e 42%,#0b3b4a 74%,#115e59),linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),
+.lg-brand-grid{background-color:#052e47;background-image:linear-gradient(160deg,#052e47,#073b5c 42%,#0a4d73 74%,#0a5c8c),linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),
 linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:100% 100%,28px 28px,28px 28px;background-repeat:no-repeat,repeat,repeat}
 @media (prefers-reduced-motion:reduce){.lg-fade-up{animation:none!important}}
 `;
@@ -150,11 +153,11 @@ export function LoginForm() {
       <style>{LOGIN_CSS}</style>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-teal-500/25 blur-3xl"
+        className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-sky-500/20 blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-40 -right-24 h-96 w-96 rounded-full bg-cyan-400/20 blur-3xl"
+        className="pointer-events-none absolute -bottom-40 -right-24 h-96 w-96 rounded-full bg-sky-300/20 blur-3xl"
       />
       <div className="his-login-card lg-fade-up relative grid w-full min-w-0 max-w-5xl overflow-hidden lg:grid-cols-[1.08fr_1fr]">
         {/* Cột thương hiệu: gradient + dấu hiệu tin cậy đúng sự thật hệ thống. */}
@@ -179,10 +182,10 @@ export function LoginForm() {
               </span>
               <span className="min-w-0">
                 <span className="his-eyebrow-pill his-chip-glass">
-                  <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300" />
+                  <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-sky-300" />
                   Viet HIS
                 </span>
-                <span className="mt-2 block text-sm text-teal-50">Cổng quản trị bệnh viện</span>
+                <span className="mt-2 block text-sm text-sky-50">Cổng quản trị bệnh viện</span>
               </span>
             </div>
             <h1 className="his-hero-title mt-6 break-words text-[28px] sm:text-4xl">
@@ -200,7 +203,7 @@ export function LoginForm() {
                     aria-hidden="true"
                     className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/15 ring-1 ring-inset ring-white/30 lg:mt-0.5 lg:h-7 lg:w-7"
                   >
-                    <svg viewBox="0 0 24 24" className="h-4 w-4 text-teal-100" fill="none" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" className="h-4 w-4 text-sky-100" fill="none" aria-hidden="true">
                       <path
                         d="m5 12.5 4.5 4.5L19 7.5"
                         stroke="currentColor"
@@ -212,7 +215,7 @@ export function LoginForm() {
                   </span>
                   <span className="min-w-0">
                     <span className="block text-[13px] font-semibold leading-snug text-white lg:text-sm">{cue.title}</span>
-                    <span className="mt-0.5 hidden text-sm leading-relaxed text-teal-50/90 lg:block">
+                    <span className="mt-0.5 hidden text-sm leading-relaxed text-sky-50/90 lg:block">
                       {cue.detail}
                     </span>
                   </span>
@@ -224,7 +227,7 @@ export function LoginForm() {
 
         {/* Cột biểu mẫu. */}
         <section className="his-form-panel his-form-accent min-w-0 p-6 sm:p-10">
-          <p aria-hidden="true" className="text-[11px] font-bold uppercase tracking-[0.22em] text-teal-800">Cổng quản trị · Base HOSP</p>
+          <p aria-hidden="true" className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#0a4d73]">Cổng quản trị · Base HOSP</p>
           <h2 className="mt-2 text-[28px] font-extrabold tracking-tight text-slate-900">Đăng nhập</h2>
           <p className="mt-1.5 text-[15px] leading-relaxed text-slate-600">
             Nhập tài khoản được cấp để vào cổng quản trị bệnh viện.
@@ -309,7 +312,7 @@ export function LoginForm() {
                   onClick={() => setShowPassword((v) => !v)}
                   aria-pressed={showPassword}
                   aria-controls="login-password"
-                  className="his-link-premium absolute right-1.5 top-1/2 inline-flex min-h-[44px] -translate-y-1/2 items-center justify-center bg-teal-50/80 px-3 text-sm font-semibold text-teal-900 ring-1 ring-inset ring-teal-100 hover:bg-teal-100"
+                  className="his-link-premium absolute right-1.5 top-1/2 inline-flex min-h-[44px] -translate-y-1/2 items-center justify-center bg-[#f4f9fc]/90 px-3 text-sm font-semibold text-[#073b5c] ring-1 ring-inset ring-[#dceef7] hover:bg-[#dceef7]"
                 >
                   {showPassword ? 'Ẩn' : 'Hiện'}
                 </button>
@@ -339,7 +342,7 @@ export function LoginForm() {
                 href={SSO_LOGIN_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="his-link-premium inline-flex min-h-[52px] items-center justify-center gap-2 border border-teal-200 bg-white px-4 py-2 text-sm font-semibold text-teal-950 shadow-sm hover:border-teal-600 hover:bg-teal-50 hover:shadow-md"
+                className="his-link-premium inline-flex min-h-[52px] items-center justify-center gap-2 border border-[#b9d6e8] bg-white px-4 py-2 text-sm font-semibold text-[#073b5c] shadow-sm hover:border-[#1283c3] hover:bg-[#f4f9fc] hover:shadow-md"
               >
                 Mở trang đăng nhập chung<span className="sr-only"> (mở tab mới)</span>
                 <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 shrink-0" fill="none">

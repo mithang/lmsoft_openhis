@@ -80,11 +80,11 @@ function errText(e: unknown): string {
 
 // dot-3306 premium: the/bang/form/trang thai dong bo his-hero/his-surface/his-state (chi trinh bay).
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:shadow-md';
+  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-[#0A5C8C] focus:outline-none focus:ring-2 focus:ring-[#0A5C8C]/30 focus:shadow-md';
 const btnCls =
-  'inline-flex min-h-[44px] items-center rounded-md bg-teal-700 bg-gradient-to-br from-teal-700 to-teal-900 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-teal-900/20 transition hover:shadow-lg disabled:opacity-50 disabled:shadow-none';
+  'inline-flex min-h-[44px] items-center rounded-md bg-[#0A4D73] bg-gradient-to-br from-[#0A4D73] to-[#062F49] px-4 py-2 text-sm font-semibold text-white shadow-md shadow-[#062F49]/20 transition hover:shadow-lg disabled:opacity-50 disabled:shadow-none';
 const btnGhostCls =
-  'inline-flex min-h-[44px] items-center rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-900 disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm transition hover:border-[#9CC6DE] hover:bg-[#F4F9FC] hover:text-[#062F49] disabled:opacity-50';
 const thCls = 'px-3 py-3 text-left text-xs font-bold uppercase tracking-wide';
 const tdCls = 'break-words px-3 py-3 text-sm leading-relaxed text-slate-900';
 
@@ -471,7 +471,7 @@ export function ConsultClient() {
         ]}
       />
       {notice ? (
-        <p role="status" className="his-state mt-3 text-sm font-medium text-teal-900 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg></span><span className="min-w-0 break-words">{notice}</span></p>
+        <p role="status" className="his-state mt-3 text-sm font-medium text-[#062F49] flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0A4D73] text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg></span><span className="min-w-0 break-words">{notice}</span></p>
       ) : null}
       {saveError ? (
         <p role="alert" className="his-state his-state-error mt-3 text-sm font-medium text-red-800 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-700 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /></svg></span><span className="min-w-0 break-words">{saveError}</span></p>
@@ -490,15 +490,15 @@ export function ConsultClient() {
       </p>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <section aria-labelledby="consult-dept-heading" className="his-surface border-t-4 border-t-teal-600">
+        <section aria-labelledby="consult-dept-heading" className="his-surface border-t-4 border-t-[#0A5C8C]">
           <h2 id="consult-dept-heading" className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-slate-900">
-            <span aria-hidden="true" className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-teal-500 to-teal-800" />
+            <span aria-hidden="true" className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-[#1283C3] to-[#073B5C]" />
             Khoa
           </h2>
           <form
             role="search"
             aria-label="Tìm khoa tư vấn"
-            className="mt-4 flex flex-wrap gap-2 rounded-2xl border border-teal-100 bg-gradient-to-b from-teal-50/70 to-white p-3 shadow-sm ring-1 ring-teal-50"
+            className="mt-4 flex flex-wrap gap-2 rounded-2xl border border-[#E3F0F7] bg-gradient-to-b from-[#F4F9FC]/70 to-white p-3 shadow-sm ring-1 ring-[#F4F9FC]"
             onSubmit={(e) => {
               e.preventDefault();
               deptFocusRef.current = { id: 'consult-dept-search-btn', fallbackId: 'consult-dept-panel' };
@@ -530,7 +530,7 @@ export function ConsultClient() {
               loading/lỗi chưa xác định tổng (thắng depts cũ khi
               tìm lại), rỗng thật Tổng 0 cạnh câu rỗng nguyên
               văn. Không aria-live (status/alert đã announce). */}
-          <p className="mt-3 inline-flex min-h-[44px] items-center rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-900 ring-1 ring-teal-200" data-testid="consult-dept-count">
+          <p className="mt-3 inline-flex min-h-[44px] items-center rounded-full bg-[#F4F9FC] px-3 py-1 text-sm font-medium text-[#062F49] ring-1 ring-[#C7DFEE]" data-testid="consult-dept-count">
             {pagedCountStateLabel({
               loading: deptLoading,
               error: deptError,
@@ -552,7 +552,7 @@ export function ConsultClient() {
             aria-busy={deptLoading}
           >
           {deptLoading ? (
-            <p role="status" className="his-state his-state-empty mt-3 text-sm text-slate-600 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm motion-safe:animate-spin"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-6.2-8.6" /></svg></span><span className="min-w-0 break-words">Đang tải danh sách khoa…</span></p>
+            <p role="status" className="his-state his-state-empty mt-3 text-sm text-slate-600 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0A4D73] text-white shadow-sm motion-safe:animate-spin"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-6.2-8.6" /></svg></span><span className="min-w-0 break-words">Đang tải danh sách khoa…</span></p>
           ) : deptError ? (
             <div role="alert" className="his-state his-state-error mt-3">
               <p className="flex items-start gap-3 text-sm font-medium text-red-800"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-700 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /></svg></span><span className="min-w-0 break-words">{deptError}</span></p>
@@ -574,7 +574,7 @@ export function ConsultClient() {
           ) : depts && depts.length === 0 ? (
             <p className="his-state his-state-empty mt-3 text-sm text-slate-600 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-500 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg></span><span className="min-w-0 break-words">Không có khoa nào khớp từ khóa.</span></p>
           ) : (
-            <div className="mt-3 max-h-[32rem] overflow-auto rounded-xl border border-slate-200 shadow-sm ring-1 ring-teal-100" tabIndex={0} role="region" aria-labelledby="consult-dept-heading">
+            <div className="mt-3 max-h-[32rem] overflow-auto rounded-xl border border-slate-200 shadow-sm ring-1 ring-[#E3F0F7]" tabIndex={0} role="region" aria-labelledby="consult-dept-heading">
               <table className="w-full min-w-[560px] border-collapse" aria-labelledby="consult-dept-heading">
                 <thead>
                   <tr className="border-b border-slate-200">
@@ -587,13 +587,13 @@ export function ConsultClient() {
                   {(depts ?? []).map((dept) => (
                     <tr
                       key={dept.code}
-                      className={`border-b border-slate-100 ${selectedDept?.code === dept.code ? 'bg-gradient-to-r from-teal-50 to-white shadow-[inset_4px_0_0_#0f766e]' : ''}`}
+                      className={`border-b border-slate-100 ${selectedDept?.code === dept.code ? 'bg-gradient-to-r from-[#F4F9FC] to-white shadow-[inset_4px_0_0_#0A4D73]' : ''}`}
                     >
                       <td className={tdCls}>
                         <button
                           type="button"
                           data-testid={`consult-dept-select-${dept.code}`}
-                          className="inline-flex min-h-[44px] min-w-[44px] items-center rounded-full bg-teal-50 px-3 font-bold text-teal-800 ring-1 ring-teal-200 transition hover:bg-teal-100 hover:ring-teal-300 disabled:opacity-50"
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center rounded-full bg-[#F4F9FC] px-3 font-bold text-[#073B5C] ring-1 ring-[#C7DFEE] transition hover:bg-[#E3F0F7] hover:ring-[#9CC6DE] disabled:opacity-50"
                           disabled={saving}
                           onClick={() => selectDept(dept)}
                           aria-label={`Chọn khoa ${dept.name || dept.code} (${dept.code})`}
@@ -643,15 +643,15 @@ export function ConsultClient() {
           </div>
         </section>
 
-        <section id="consult-room-panel" tabIndex={-1} aria-busy={roomLoading} aria-labelledby="consult-room-heading" className="his-surface border-t-4 border-t-teal-600">
+        <section id="consult-room-panel" tabIndex={-1} aria-busy={roomLoading} aria-labelledby="consult-room-heading" className="his-surface border-t-4 border-t-[#0A5C8C]">
           <h2 id="consult-room-heading" className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-slate-900">
-            <span aria-hidden="true" className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-teal-500 to-teal-800" />
+            <span aria-hidden="true" className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-[#1283C3] to-[#073B5C]" />
             Phòng khám{selectedDept ? ` — ${selectedDept.name || selectedDept.code}` : ''}
           </h2>
           {/* dot-2741 (X-36): nhãn đếm bền vững — chưa chọn khoa
               ghi rõ chưa xác định (không rỗng giả), loading/lỗi
               thắng rooms của khoa trước, rỗng thật Tổng 0. */}
-          <p className="mt-3 inline-flex min-h-[44px] items-center rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-900 ring-1 ring-teal-200" data-testid="consult-room-count">
+          <p className="mt-3 inline-flex min-h-[44px] items-center rounded-full bg-[#F4F9FC] px-3 py-1 text-sm font-medium text-[#062F49] ring-1 ring-[#C7DFEE]" data-testid="consult-room-count">
             {!selectedDept
               ? 'Chưa chọn khoa — chưa xác định tổng số phòng khám'
               : pagedCountStateLabel({
@@ -667,7 +667,7 @@ export function ConsultClient() {
           {!selectedDept ? (
             <p className="his-state his-state-empty mt-3 text-sm text-slate-600 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-500 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg></span><span className="min-w-0 break-words">Chọn một khoa để xem phòng khám của khoa.</span></p>
           ) : roomLoading ? (
-            <p role="status" className="his-state his-state-empty mt-3 text-sm text-slate-600 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm motion-safe:animate-spin"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-6.2-8.6" /></svg></span><span className="min-w-0 break-words">Đang tải phòng khám…</span></p>
+            <p role="status" className="his-state his-state-empty mt-3 text-sm text-slate-600 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0A4D73] text-white shadow-sm motion-safe:animate-spin"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-6.2-8.6" /></svg></span><span className="min-w-0 break-words">Đang tải phòng khám…</span></p>
           ) : roomError ? (
             <div role="alert" className="his-state his-state-error mt-3">
               <p className="flex items-start gap-3 text-sm font-medium text-red-800"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-700 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /></svg></span><span className="min-w-0 break-words">{roomError}</span></p>
@@ -689,7 +689,7 @@ export function ConsultClient() {
           ) : rooms && rooms.length === 0 ? (
             <p className="his-state his-state-empty mt-3 text-sm text-slate-600 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-500 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg></span><span className="min-w-0 break-words">Khoa này chưa có phòng khám.</span></p>
           ) : (
-            <div className="mt-3 max-h-[32rem] overflow-auto rounded-xl border border-slate-200 shadow-sm ring-1 ring-teal-100" tabIndex={0} role="region" aria-labelledby="consult-room-heading">
+            <div className="mt-3 max-h-[32rem] overflow-auto rounded-xl border border-slate-200 shadow-sm ring-1 ring-[#E3F0F7]" tabIndex={0} role="region" aria-labelledby="consult-room-heading">
               <table className="w-full min-w-[560px] border-collapse" aria-labelledby="consult-room-heading">
                 <thead>
                   <tr className="border-b border-slate-200">
@@ -702,12 +702,12 @@ export function ConsultClient() {
                 </thead>
                 <tbody>
                   {(rooms ?? []).map((room) => (
-                    <tr key={room.zsId} className="border-b border-slate-100 transition odd:bg-white even:bg-teal-50/40 hover:bg-teal-50 focus-within:bg-teal-50">
+                    <tr key={room.zsId} className="border-b border-slate-100 transition odd:bg-white even:bg-[#F4F9FC]/40 hover:bg-[#F4F9FC] focus-within:bg-[#F4F9FC]">
                       <td className={tdCls}>{room.zsCode || '—'}</td>
                       <td className={tdCls}>{room.zsmc || '—'}</td>
                       <td className={tdCls}>{auditDateTimeDisplay(room.createTime)}</td>
                       <td className={tdCls}>{auditCodeDisplay(room.creatorCode)}</td>
-                      <td className={tdCls}><span className={room.zt === '1' ? 'inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-1 text-xs font-bold text-teal-800 ring-1 ring-teal-200' : 'inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600 ring-1 ring-slate-200'}><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />{room.zt === '1' ? 'Hiệu lực' : 'Không hiệu lực'}</span></td>
+                      <td className={tdCls}><span className={room.zt === '1' ? 'inline-flex items-center gap-1.5 rounded-full bg-[#F4F9FC] px-2.5 py-1 text-xs font-bold text-[#073B5C] ring-1 ring-[#C7DFEE]' : 'inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600 ring-1 ring-slate-200'}><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />{room.zt === '1' ? 'Hiệu lực' : 'Không hiệu lực'}</span></td>
                     </tr>
                   ))}
                 </tbody>
@@ -718,16 +718,16 @@ export function ConsultClient() {
       </div>
 
       {panel.kind === 'expert' ? (
-        <section id="consult-expert-panel" tabIndex={-1} aria-busy={expertLoading} aria-labelledby="consult-expert-heading" className="his-surface mt-4 border-t-4 border-t-teal-600">
+        <section id="consult-expert-panel" tabIndex={-1} aria-busy={expertLoading} aria-labelledby="consult-expert-heading" className="his-surface mt-4 border-t-4 border-t-[#0A5C8C]">
           <h2 id="consult-expert-heading" className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-slate-900">
-            <span aria-hidden="true" className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-teal-500 to-teal-800" />
+            <span aria-hidden="true" className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-[#1283C3] to-[#073B5C]" />
             Tạo phòng khám chuyên gia — {panel.dept.name || panel.dept.code}
           </h2>
           {/* dot-2741 (X-36): nhãn đếm bền vững chuyên gia —
               experts null chưa lỗi là đang tải, lỗi chưa xác
               định, rỗng thật Tổng 0 cạnh câu rỗng nguyên văn;
               "Đã chọn N" giữ trong branch danh sách. */}
-          <p className="mt-3 inline-flex min-h-[44px] items-center rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-900 ring-1 ring-teal-200" data-testid="consult-expert-count">
+          <p className="mt-3 inline-flex min-h-[44px] items-center rounded-full bg-[#F4F9FC] px-3 py-1 text-sm font-medium text-[#062F49] ring-1 ring-[#C7DFEE]" data-testid="consult-expert-count">
             {pagedCountStateLabel({
               loading: experts === null && !expertError,
               error: expertError,
@@ -757,7 +757,7 @@ export function ConsultClient() {
               </button>
             </div>
           ) : experts === null ? (
-            <p role="status" className="his-state his-state-empty mt-3 text-sm text-slate-600 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm motion-safe:animate-spin"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-6.2-8.6" /></svg></span><span className="min-w-0 break-words">Đang tải danh sách chuyên gia…</span></p>
+            <p role="status" className="his-state his-state-empty mt-3 text-sm text-slate-600 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0A4D73] text-white shadow-sm motion-safe:animate-spin"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-6.2-8.6" /></svg></span><span className="min-w-0 break-words">Đang tải danh sách chuyên gia…</span></p>
           ) : experts.length === 0 ? (
             <p className="his-state his-state-empty mt-3 text-sm text-slate-600 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-500 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg></span><span className="min-w-0 break-words">Khoa này chưa có bác sĩ chuyên gia (chức vụ bác sĩ chính/phó) để tạo phòng khám chuyên gia.</span></p>
           ) : (
@@ -767,14 +767,14 @@ export function ConsultClient() {
               </legend>
               {/* dot-2661 (X-21): đếm đã chọn nhìn thấy + live —
                   lý do nút tạo khóa khi chưa chọn phải thấy được. */}
-              <p aria-live="polite" className="mt-2 inline-flex min-h-[44px] items-center rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-900 ring-1 ring-teal-200">
+              <p aria-live="polite" className="mt-2 inline-flex min-h-[44px] items-center rounded-full bg-[#F4F9FC] px-3 py-1 text-sm font-medium text-[#062F49] ring-1 ring-[#C7DFEE]">
                 Đã chọn {picked.length} chuyên gia.
               </p>
-              <div tabIndex={0} role="region" aria-label="Danh sách chuyên gia (cuộn dọc)" className="mt-2 max-h-96 overflow-y-auto rounded-2xl border border-teal-100 bg-gradient-to-b from-teal-50/70 to-white p-3 shadow-sm ring-1 ring-teal-50">
+              <div tabIndex={0} role="region" aria-label="Danh sách chuyên gia (cuộn dọc)" className="mt-2 max-h-96 overflow-y-auto rounded-2xl border border-[#E3F0F7] bg-gradient-to-b from-[#F4F9FC]/70 to-white p-3 shadow-sm ring-1 ring-[#F4F9FC]">
                 <ul className="space-y-2">
                   {experts.map((expert) => (
                     <li key={expert.gh}>
-                      <label className="flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1 text-sm text-slate-900 shadow-sm transition hover:border-teal-300 hover:bg-teal-50 focus-within:ring-2 focus-within:ring-teal-600 has-[:checked]:border-teal-500 has-[:checked]:bg-teal-50 has-[:checked]:shadow-md has-[:checked]:ring-1 has-[:checked]:ring-teal-300">
+                      <label className="flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1 text-sm text-slate-900 shadow-sm transition hover:border-[#9CC6DE] hover:bg-[#F4F9FC] focus-within:ring-2 focus-within:ring-[#0A5C8C] has-[:checked]:border-[#1283C3] has-[:checked]:bg-[#F4F9FC] has-[:checked]:shadow-md has-[:checked]:ring-1 has-[:checked]:ring-[#9CC6DE]">
                         <input
                           type="checkbox"
                           ref={(el) => {
@@ -789,7 +789,7 @@ export function ConsultClient() {
                           data-testid={`consult-expert-check-${expert.gh}`}
                           aria-invalid={expertPickError ? true : undefined}
                           aria-describedby={expertPickError ? 'consult-expert-pick-error' : undefined}
-                          className="h-11 w-11 shrink-0 p-2.5 accent-teal-700"
+                          className="h-11 w-11 shrink-0 p-2.5 accent-[#0A4D73]"
                           disabled={saving}
                           checked={picked.includes(expert.gh)}
                           onChange={(e) => {
@@ -836,9 +836,9 @@ export function ConsultClient() {
       ) : null}
 
       {panel.kind === 'normal' ? (
-        <section id="consult-normal-panel" tabIndex={-1} aria-busy={initLoading} aria-labelledby="consult-normal-heading" className="his-surface mt-4 border-t-4 border-t-teal-600">
+        <section id="consult-normal-panel" tabIndex={-1} aria-busy={initLoading} aria-labelledby="consult-normal-heading" className="his-surface mt-4 border-t-4 border-t-[#0A5C8C]">
           <h2 id="consult-normal-heading" className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-slate-900">
-            <span aria-hidden="true" className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-teal-500 to-teal-800" />
+            <span aria-hidden="true" className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-[#1283C3] to-[#073B5C]" />
             Tạo phòng khám thường — {panel.dept.name || panel.dept.code}
           </h2>
           {initError ? (
@@ -860,12 +860,12 @@ export function ConsultClient() {
               </button>
             </div>
           ) : initInfo === null ? (
-            <p role="status" className="his-state his-state-empty mt-3 text-sm text-slate-600 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm motion-safe:animate-spin"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-6.2-8.6" /></svg></span><span className="min-w-0 break-words">Đang tải thông tin khoa…</span></p>
+            <p role="status" className="his-state his-state-empty mt-3 text-sm text-slate-600 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0A4D73] text-white shadow-sm motion-safe:animate-spin"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-6.2-8.6" /></svg></span><span className="min-w-0 break-words">Đang tải thông tin khoa…</span></p>
           ) : (
             <form
               noValidate
               aria-label="Tạo phòng khám thường"
-              className="mt-4 grid max-w-xl gap-4 rounded-2xl border border-teal-100 bg-gradient-to-b from-teal-50/70 to-white p-4 shadow-sm ring-1 ring-teal-50 sm:p-5"
+              className="mt-4 grid max-w-xl gap-4 rounded-2xl border border-[#E3F0F7] bg-gradient-to-b from-[#F4F9FC]/70 to-white p-4 shadow-sm ring-1 ring-[#F4F9FC] sm:p-5"
               onSubmit={(e) => {
                 e.preventDefault();
                 void submitNormal();

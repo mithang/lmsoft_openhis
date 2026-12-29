@@ -18,7 +18,7 @@ const page = readFileSync(join(root, 'src/app/page.tsx'), 'utf8');
 describe('dot-3297 premium hero', () => {
   it('hero gradient sâu + họa tiết chấm + quầng sáng, giữ his-hero', () => {
     expect(page).toContain('his-hero relative');
-    expect(page).toContain('from-[#03201f] via-teal-900 to-[#0b5563]');
+    expect(page).toContain('from-[#073B5C] via-[#0A4D73] to-[#073B5C]'); // dot-3337 ocean
     expect(page).toContain('radial-gradient(circle at 1px 1px');
     expect(page).toContain('blur-3xl');
     expect(page).toContain('overflow-hidden rounded-[24px]');
@@ -49,7 +49,7 @@ describe('dot-3297 premium KPI + menu nhanh', () => {
     expect(page).toContain('Chưa kết nối được');
   });
 
-  it('menu nhanh giữ 5 mục gốc + màu gốc, thẻ gradient bo 16px, không liên kết giả', () => {
+  it('menu nhanh giữ 5 mục gốc, thẻ trắng xanh biển bo 16px, không liên kết giả', () => {
     expect(page).toContain('data-testid="home-quick-menu"');
     for (const label of [
       'Ghi nợ ngoại trú',
@@ -60,10 +60,13 @@ describe('dot-3297 premium KPI + menu nhanh', () => {
     ]) {
       expect(page).toContain(label);
     }
+    // dot-3337 ocean: bỏ 5 màu cầu vồng, thẻ trắng viền xanh biển,
+    // icon xanh biển đậm đặc.
     for (const color of ['#fc8675', '#6bafbd', '#f3ce85', '#949fb1', '#65cea7']) {
-      expect(page).toContain(color);
+      expect(page).not.toContain(color);
     }
-    expect(page).toContain('linear-gradient(140deg, ${tile.color} 0%, ${tile.shade} 115%)');
+    expect(page).toContain('border-[#D7E8F2] bg-white');
+    expect(page).toContain('bg-[#073B5C] text-white');
     expect(page).toContain('Chưa mở trong cổng này');
   });
 });
@@ -73,7 +76,7 @@ describe('dot-3297 premium panel/mô-đun + khóa cũ', () => {
     // 5 panel his-surface premium (menu nhanh, biểu đồ, luồng, trạng thái, tham chiếu)
     expect(page.match(/his-surface mt-8 rounded-\[16px\]/g)).toHaveLength(5);
     expect(page).toContain('shadow-[0_20px_48px_-28px_rgba(15,23,42,0.5)]');
-    expect(page).toContain('hover:border-teal-200');
+    expect(page).toContain('hover:border-[#9CC8E2]');
     expect(page).toContain('{g.items.length} chức năng');
     expect(page).toContain('MENU_GROUPS.map');
   });

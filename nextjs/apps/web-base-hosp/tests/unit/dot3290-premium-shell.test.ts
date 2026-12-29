@@ -20,8 +20,8 @@ const shell = readFileSync(
 
 describe('dot-3290 Shell premium: sidebar + thương hiệu', () => {
   it('sidebar gradient tối, logo mark SVG currentColor, không emoji', () => {
-    expect(shell).toContain('from-teal-950');
-    expect(shell).toContain('to-slate-900');
+    expect(shell).toContain('#073B5C');
+    expect(shell).toContain('#0A4D73');
     expect(shell).toContain('Viet HIS — Base HOSP');
     expect(shell).toContain('Quản trị bệnh viện');
     expect(shell).toContain('stroke="currentColor"');
@@ -32,7 +32,7 @@ describe('dot-3290 Shell premium: sidebar + thương hiệu', () => {
     expect(shell).toContain('Điều hướng theo quyền');
     expect(shell).toContain('.bh-shell aside nav li > p');
     expect(shell).toContain('.bh-shell aside nav a.his-nav-active');
-    expect(shell).toContain('inset 4px 0 0 #5eead4');
+    expect(shell).toContain('inset 4px 0 0 #1283c3');
     expect(shell).toContain('.bh-shell aside nav a:hover');
     expect(shell).toContain('border-radius: 12px');
     // CSS nav phạm vi aside để không nhuộm breadcrumb header.
@@ -51,7 +51,7 @@ describe('dot-3290 Shell premium: header + mobile', () => {
   it('header sticky kính mờ, breadcrumb cấp portal có dấu', () => {
     expect(shell).toContain('sticky top-0 z-30');
     expect(shell).toContain('backdrop-blur-md');
-    expect(shell).toContain('bg-white/75');
+    expect(shell).toContain('bg-white/95');
     expect(shell).toContain('aria-label="Đường dẫn vị trí"');
     expect(shell).toContain('Trang chủ');
     expect(shell).toContain('Thông báo');

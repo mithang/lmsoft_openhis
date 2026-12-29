@@ -503,7 +503,7 @@ export function ApplicationOrganizeAuth() {
         aria-controls={orgPanelReady ? 'auth-org-list' : undefined}
         onChange={(e) => { setAppId(e.target.value); setNotice(''); setAppError(false); setOrgError(false); setOrgBlockedError(false); }}
         disabled={loadingApps || saving}
-        className="mt-1 min-h-[44px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm rounded-xl bg-slate-50/70 shadow-inner focus:border-teal-700 focus:bg-white focus:ring-2 focus:ring-teal-600/40 text-slate-900"
+        className="mt-1 min-h-[44px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm rounded-xl bg-slate-50/70 shadow-inner focus:border-[#0A4D73] focus:bg-white focus:ring-2 focus:ring-[#0A5C8C]/40 text-slate-900"
       >
         <option value="">==Vui lòng chọn==</option>
         {apps.map((a) => (
@@ -548,7 +548,7 @@ export function ApplicationOrganizeAuth() {
         </div>
       ) : null}
       {notice ? (
-        <div role="status" className="mt-3 rounded-md border border-teal-200 bg-teal-50 p-3 rounded-2xl border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white shadow-sm text-sm text-teal-900">
+        <div role="status" className="mt-3 rounded-md border border-[#C7DFEE] bg-[#F4F9FC] p-3 rounded-2xl border-l-4 border-l-[#0A5C8C] bg-gradient-to-b from-[#F4F9FC] to-white shadow-sm text-sm text-[#062F49]">
           {notice}
         </div>
       ) : null}
@@ -583,7 +583,7 @@ export function ApplicationOrganizeAuth() {
           </p>
         ) : null}
       {loadingApps ? (
-        <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white p-4 text-sm font-medium text-teal-950 shadow-sm">Đang tải danh sách ứng dụng…</p>
+        <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-[#0A5C8C] bg-gradient-to-b from-[#F4F9FC] to-white p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải danh sách ứng dụng…</p>
       ) : !appId ? (
         // dot-2660 X-36: prompt chọn chỉ khi thật có ứng dụng để
         // chọn; chưa tải được/rỗng thật ghi đúng trạng thái.
@@ -595,7 +595,7 @@ export function ApplicationOrganizeAuth() {
               : 'Vui lòng chọn một bản ghi'}
         </p>
       ) : loadingOrgs ? (
-        <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-teal-600 bg-gradient-to-b from-teal-50 to-white p-4 text-sm font-medium text-teal-950 shadow-sm">Đang tải danh sách cơ sở…</p>
+        <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-[#0A5C8C] bg-gradient-to-b from-[#F4F9FC] to-white p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải danh sách cơ sở…</p>
       ) : orgs.length === 0 ? (
         // dot-2660 X-36: rỗng chỉ khẳng định khi đã tải thành
         // công cho ứng dụng đang chọn; lỗi tải orgs=[] không
@@ -651,7 +651,7 @@ export function ApplicationOrganizeAuth() {
           onClick={() => void submit()}
           disabled={saving || loadingApps}
           aria-describedby={orgBlockedError ? 'auth-org-blocked-error' : undefined}
-          className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 rounded-xl bg-gradient-to-br from-teal-700 to-teal-900 font-semibold shadow-md ring-1 ring-teal-950/20 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-60"
+          className="inline-flex min-h-[44px] items-center rounded-md bg-[#0A4D73] px-4 py-2 text-sm font-medium text-white hover:bg-[#073B5C] rounded-xl bg-gradient-to-br from-[#0A4D73] to-[#062F49] font-semibold shadow-md ring-1 ring-[#04263B]/20 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2 disabled:opacity-60"
         >
           {saving ? 'Đang lưu…' : 'Lưu ủy quyền cơ sở'}
         </button>
@@ -662,7 +662,7 @@ export function ApplicationOrganizeAuth() {
           onClick={() => void authAll(true)}
           disabled={saving || loadingApps}
           aria-describedby={orgBlockedError ? 'auth-org-blocked-error' : undefined}
-          className="inline-flex min-h-[44px] items-center rounded-md border border-teal-700 px-4 py-2 text-sm font-medium text-teal-800 hover:bg-teal-50 disabled:opacity-60"
+          className="inline-flex min-h-[44px] items-center rounded-md border border-[#0A4D73] px-4 py-2 text-sm font-medium text-[#073B5C] hover:bg-[#F4F9FC] disabled:opacity-60"
         >
           Ủy quyền tất cả
         </button>

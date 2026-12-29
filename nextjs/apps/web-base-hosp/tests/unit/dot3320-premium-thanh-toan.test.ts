@@ -85,9 +85,9 @@ describe('dot-3320 hero tài chính hai cột + quy trình thẻ kính', () => {
 describe('dot-3320 CSS module phạm vi thanh toán', () => {
   it('bảng tài chính, ô số căn phải, pill đếm, panel kính', () => {
     expect(css).toContain('.scope :global(.bh-crud3292)');
-    expect(css).toContain('linear-gradient(90deg, #042f2e, #0f766e 42%, #0369a1 78%, #3730a3)');
+    expect(css).toContain('linear-gradient(90deg, #04263B, #0A4D73 42%, #0A5C8C 78%, #073B5C)');
     expect(css).toContain('position: sticky');
-    expect(css).toContain('box-shadow: inset 4px 0 0 #0d9488');
+    expect(css).toContain('box-shadow: inset 4px 0 0 #0A5C8C');
     expect(css).toContain('.scope :global(input[type="number"])');
     expect(css).toContain('text-align: right');
     expect(css).toContain('font-variant-numeric: tabular-nums');
@@ -129,7 +129,7 @@ describe('dot-3320 panel client premium sâu', () => {
       expect(src).toContain('rounded-[22px] border');
       // Khóa đợt trước giữ nguyên.
       expect(src).toContain('rounded-2xl border border-slate-300');
-      expect(src).toContain('focus:ring-4 focus:ring-teal-600/15');
+      expect(src).toContain('focus:ring-4 focus:ring-[#0A5C8C]/15');
       expect(src).toContain('min-h-[48px]');
       expect(src).toContain('hover:-translate-y-1');
       expect(src).toContain('tabular-nums');
@@ -158,7 +158,7 @@ describe('dot-3320 panel client premium sâu', () => {
   it('khu bệnh: nút chọn gradient + dấu tích khi đang chọn', () => {
     expect(wardHead).toContain('selectedGh === r.gh');
     expect(wardHead).toContain('aria-pressed={selectedGh === r.gh}');
-    expect(wardHead).toContain('bg-gradient-to-r from-teal-800 to-cyan-700 text-white shadow-lg');
+    expect(wardHead).toContain('bg-gradient-to-r from-[#073B5C] to-[#0A4D73] text-white shadow-lg');
     expect(wardHead).toContain('data-testid="ward-head-count"');
     expect(wardHead).toContain('data-testid="ward-head-filtered-count"');
     expect(wardHead).toContain('justify-between gap-3');

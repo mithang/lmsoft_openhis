@@ -24,14 +24,14 @@ import {
 const browserFetch: ProductUnitFetch = (input, init) => fetch(input, init);
 const RENDER_CAP = 100;
 // dot-3307 premium phụ: chỉ nâng trình bày panel đối chiếu (thẻ
-// bo góc lớn, bóng mềm, focus ring teal, bảng zebra/hover, dòng
+// bo góc lớn, bóng mềm, focus ring xanh biển, bảng zebra/hover, dòng
 // đang chọn tô sáng, trạng thái rỗng his-state) — id/testid/aria,
 // logic tải/lọc/chọn và nội dung giữ nguyên.
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-600/30';
+  'min-h-[44px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-[#0A5C8C] focus:ring-2 focus:ring-[#0A5C8C]/30';
 const btnCls =
-  'inline-flex min-h-[44px] items-center rounded-xl bg-gradient-to-b from-teal-700 to-teal-800 px-4 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:from-teal-800 hover:to-teal-900 disabled:opacity-50';
-const thCls = 'px-3 py-2.5 text-left text-[13px] font-bold uppercase tracking-wide text-teal-900';
+  'inline-flex min-h-[44px] items-center rounded-xl bg-gradient-to-b from-[#0A4D73] to-[#073B5C] px-4 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:from-[#073B5C] hover:to-[#062F49] disabled:opacity-50';
+const thCls = 'px-3 py-2.5 text-left text-[13px] font-bold uppercase tracking-wide text-[#062F49]';
 const tdCls = 'px-3 py-2.5 align-top text-slate-800';
 
 export function ProductUnitSelectClient() {
@@ -111,9 +111,9 @@ export function ProductUnitSelectClient() {
   }
 
   return (
-    <section aria-labelledby="product-unit-select-heading" className="his-premium-card mt-6 space-y-4 overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-b from-white to-slate-50/70 p-4 shadow-[0_16px_44px_-20px_rgba(15,23,42,0.25)] sm:p-6 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-gradient-to-r before:from-teal-700 before:via-teal-500 before:to-amber-400">
+    <section aria-labelledby="product-unit-select-heading" className="his-premium-card mt-6 space-y-4 overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-b from-white to-slate-50/70 p-4 shadow-[0_16px_44px_-20px_rgba(15,23,42,0.25)] sm:p-6 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-gradient-to-r before:from-[#0A4D73] before:via-[#1283C3] before:to-[#5FA8CF]">
       <div>
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-700">
+        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#0A4D73]">
           Đối chiếu trước khi nhập · Chỉ đọc
         </p>
         <h2 id="product-unit-select-heading" className="mt-1 text-xl font-extrabold tracking-tight text-slate-900">
@@ -161,7 +161,7 @@ export function ProductUnitSelectClient() {
           đơn vị sản phẩm hiệu lực" (rỗng thật Tổng 0). Không aria-live: loading
           role=status + lỗi role=alert + nhãn khớp hiện hữu đã
           announce, tránh đọc trùng. */}
-      <p data-testid="product-unit-count" className="inline-flex max-w-full flex-wrap items-center rounded-full bg-teal-50 px-3 py-1.5 text-sm font-medium text-teal-900 ring-1 ring-teal-100">
+      <p data-testid="product-unit-count" className="inline-flex max-w-full flex-wrap items-center rounded-full bg-[#F4F9FC] px-3 py-1.5 text-sm font-medium text-[#062F49] ring-1 ring-[#E3F0F7]">
         {rows === null && !busy && !error
           ? 'Chưa tải danh sách — chưa xác định tổng số đơn vị sản phẩm hiệu lực'
           : pagedCountStateLabel({
@@ -248,7 +248,7 @@ export function ProductUnitSelectClient() {
           <div className="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" tabIndex={0} role="region" aria-label="Bảng Đơn vị hiệu lực cho chọn sản phẩm (cuộn ngang)">
             <table className="min-w-full text-sm">
               <caption className="sr-only">Đơn vị hiệu lực cho chọn sản phẩm</caption>
-              <thead className="bg-gradient-to-r from-teal-50 via-white to-teal-50/60">
+              <thead className="bg-gradient-to-r from-[#F4F9FC] via-white to-[#F4F9FC]/60">
                 <tr>
                   <th scope="col" className={thCls}>Tên đơn vị</th>
                   <th scope="col" className={thCls}>Mã đơn vị</th>
@@ -260,8 +260,8 @@ export function ProductUnitSelectClient() {
                   <tr
                     key={r.Id}
                     data-selected={r.Id === selectedId ? 'true' : undefined}
-                    className={`border-t border-slate-100 odd:bg-white even:bg-slate-50/60 hover:bg-teal-50/70 ${
-                      r.Id === selectedId ? 'bg-teal-50 font-medium shadow-[inset_4px_0_0_#0f766e]' : ''
+                    className={`border-t border-slate-100 odd:bg-white even:bg-slate-50/60 hover:bg-[#F4F9FC]/70 ${
+                      r.Id === selectedId ? 'bg-[#F4F9FC] font-medium shadow-[inset_4px_0_0_#0A4D73]' : ''
                     }`}
                   >
                     <td className={tdCls}>
@@ -288,14 +288,14 @@ export function ProductUnitSelectClient() {
         <section
           id="product-unit-fill-preview"
           aria-labelledby="product-unit-fill-preview-title"
-          className="relative overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-br from-teal-50/90 via-white to-amber-50/40 p-4 text-sm text-slate-700 shadow-md shadow-teal-950/5 ring-1 ring-white sm:p-5"
+          className="relative overflow-hidden rounded-2xl border border-[#E3F0F7] bg-gradient-to-br from-[#F4F9FC]/90 via-white to-[#F4F9FC]/40 p-4 text-sm text-slate-700 shadow-md shadow-[#04263B]/5 ring-1 ring-white sm:p-5"
         >
           <p id="product-unit-fill-preview-title" className="font-bold text-slate-900">
             Giá trị form sản phẩm gốc sẽ điền khi chọn đơn vị này:
           </p>
           <ul className="mt-1 grid gap-1 sm:grid-cols-2">
             {Object.entries(productUnitFill(selected)).map(([k, v]) => (
-              <li key={k} className="min-w-0 break-words rounded-xl bg-white px-3 py-2 ring-1 ring-teal-100">
+              <li key={k} className="min-w-0 break-words rounded-xl bg-white px-3 py-2 ring-1 ring-[#E3F0F7]">
                 <span className="his-code-chip">{k}</span>{' '}
                 <span className="font-semibold text-slate-900">= {v}</span>
               </li>

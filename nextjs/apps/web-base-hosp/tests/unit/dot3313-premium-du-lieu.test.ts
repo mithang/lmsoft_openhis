@@ -83,15 +83,15 @@ describe('dot-3313 khung premium sâu dữ liệu cơ bản', () => {
     }
     expect(premium).toContain('export function DuLieuIcon');
     expect(premium).toContain('aria-hidden="true"');
-    expect(premium).toContain('text-teal-100/[0.13]');
+    expect(premium).toContain('text-[#E3F0F7]/[0.13]');
     expect(premium).toContain('HIGHLIGHT_ICONS');
     expect(premium).toContain(
-      'bg-gradient-to-r from-emerald-300 via-teal-300 to-cyan-400',
+      'bg-gradient-to-r from-[#1283C3] via-[#5FA8CF] to-[#9CC6DE]',
     );
     expect(premium).toContain('motion-safe:hover:-translate-y-0.5');
     // Giữ nguyên khung dot-3309 đã khóa test.
     expect(premium).toContain(
-      'his-hero relative mb-6 overflow-hidden rounded-[24px] bg-gradient-to-br from-[#03201f] via-teal-900 to-[#0b5563]',
+      'his-hero relative mb-6 overflow-hidden rounded-[24px] bg-gradient-to-br from-[#04263B] via-[#062F49] to-[#0A4D73]',
     );
     expect(premium).toContain(
       '<dl className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">',
@@ -99,39 +99,39 @@ describe('dot-3313 khung premium sâu dữ liệu cơ bản', () => {
   });
 
   it('thẻ mục: pill eyebrow + chip icon + toolbar kính/bảng đậm/zebra/form/dialog/pill scoped', () => {
-    expect(premium).toContain('rounded-full bg-teal-50 px-2.5 py-1');
-    expect(premium).toContain('from-teal-600 to-cyan-700');
+    expect(premium).toContain('rounded-full bg-[#F4F9FC] px-2.5 py-1');
+    expect(premium).toContain('from-[#0A5C8C] to-[#0A4D73]');
     // Toolbar lọc/tìm kiếm panel kính.
     expect(premium).toContain('[&_.bh-toolbar]:backdrop-blur');
-    expect(premium).toContain('[&_.bh-toolbar]:from-teal-50/90');
+    expect(premium).toContain('[&_.bh-toolbar]:from-[#F4F9FC]/90');
     // Bảng header đậm chữ trắng bo góc + zebra/hover.
-    expect(premium).toContain('[&_thead_th]:from-[#0e5561]');
-    expect(premium).toContain('[&_thead_th]:to-[#08333a]');
-    expect(premium).toContain('[&_thead_th]:text-teal-50');
+    expect(premium).toContain('[&_thead_th]:from-[#073B5C]');
+    expect(premium).toContain('[&_thead_th]:to-[#062F49]');
+    expect(premium).toContain('[&_thead_th]:text-[#F4F9FC]');
     expect(premium).toContain('[&_thead_th:first-child]:rounded-tl-2xl');
     expect(premium).toContain(
-      '[&_tbody_tr:nth-child(even)]:bg-teal-50/60',
+      '[&_tbody_tr:nth-child(even)]:bg-[#F4F9FC]/60',
     );
-    expect(premium).toContain('[&_tbody_tr:hover]:bg-cyan-50/90');
+    expect(premium).toContain('[&_tbody_tr:hover]:bg-[#F4F9FC]/90');
     // Form focus ring, dialog, alert, pill đếm.
-    expect(premium).toContain('[&_input:focus-visible]:ring-teal-600');
+    expect(premium).toContain('[&_input:focus-visible]:ring-[#0A5C8C]');
     expect(premium).toContain("[&_[role='dialog']]:rounded-[24px]");
     expect(premium).toContain("[&_[role='alert']]:rounded-2xl");
-    expect(premium).toContain('[&_.bh-count-pill]:bg-teal-800');
+    expect(premium).toContain('[&_.bh-count-pill]:bg-[#073B5C]');
     // Không tràn ngang mobile, không chữ Hán trong khung mới.
     expect(premium).not.toMatch(/(^|[^-])width:\s*(100vw|[5-9]\d\dpx|\d{4,}px)/m);
     expect(premium).not.toMatch(/[\u4e00-\u9fff]/);
   });
 
   it('tương phản AA ≥4.5: header bảng đậm, pill đếm, badge, eyebrow', () => {
-    expect(contrast('#f0fdfa', '#08333a')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#f0fdfa', '#0e5561')).toBeGreaterThanOrEqual(4.5);
-    // teal-50 trên teal-800 (pill đếm), teal-900 trên teal-50 (badge).
-    expect(contrast('#f0fdfa', '#115e59')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#134e4a', '#f0fdfa')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#F4F9FC', '#062F49')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#F4F9FC', '#073B5C')).toBeGreaterThanOrEqual(4.5);
+    // xanh biển 50 trên 800 (pill đếm), 900 trên 50 (badge) — dot-3340 ocean.
+    expect(contrast('#F4F9FC', '#115e59')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#134e4a', '#F4F9FC')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('#164e63', '#ecfeff')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('#78350f', '#fffbeb')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#0f766e', '#f0fdfa')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#0A4D73', '#F4F9FC')).toBeGreaterThanOrEqual(4.5);
   });
 });
 
@@ -170,7 +170,7 @@ describe('dot-3313 áp dụng đủ 18 màn + chi tiết + trang con', () => {
     expect(open).toContain('title="Danh sách khoa dược mở"');
     expect(open).toContain('href="/du-lieu-co-ban/khoa-duoc"');
     expect(open).toContain(
-      'inline-flex min-h-[44px] min-w-[44px] items-center text-blue-700 underline',
+      'inline-flex min-h-[44px] min-w-[44px] items-center text-[#0A4D73] underline',
     );
     expect(open).toContain('← Khoa dược');
     expect(open).toContain("listAction: 'PharmacyDepartment_GetOpenMedicineGridJson'");
@@ -188,20 +188,20 @@ describe('dot-3313 client BHYT thuốc premium, giữ id/testid/aria', () => {
     expect(bhyt).toContain('const panelCls =');
     expect(bhyt).toContain('const toolbarCls =');
     expect(bhyt).toContain('backdrop-blur');
-    expect(bhyt).toContain('from-[#0e5561] to-[#08333a]');
-    expect(bhyt).toContain('even:bg-teal-50/60');
-    expect(bhyt).toContain('hover:bg-cyan-50/90');
+    expect(bhyt).toContain('from-[#073B5C] to-[#062F49]');
+    expect(bhyt).toContain('even:bg-[#F4F9FC]/60');
+    expect(bhyt).toContain('hover:bg-[#F4F9FC]/90');
     expect(bhyt).toContain('function ValueBadge');
     expect(bhyt).toContain('<ValueBadge value={r.jxmc} />');
     expect(bhyt).toContain('<ValueBadge value={r.dosageForm} />');
     expect(bhyt).toContain('<ValueBadge value={r.dw} />');
-    expect(bhyt).toContain('<ValueBadge value={r.lx} tone="cyan" />');
+    expect(bhyt).toContain('<ValueBadge value={r.lx} tone="accent" />');
     expect(bhyt).toContain('const countPillCls =');
     expect(bhyt).toContain('function NoteIcon');
     expect(bhyt).toContain('border-l-4 border-l-amber-500');
     expect(bhyt).toContain('border-l-4 border-l-red-500');
     expect(bhyt).not.toContain('rounded-md border border-slate-200 bg-white p-4');
-    expect(bhyt).not.toContain('className="text-teal-700 underline"');
+    expect(bhyt).not.toContain('className="text-[#0A4D73] underline"');
   });
 
   it('giữ nguyên id/testid/aria/chữ nghiệp vụ BHYT', () => {
@@ -229,11 +229,11 @@ describe('dot-3313 client loại kháng sinh premium, giữ id/testid/aria', () 
   it('master-detail thẻ/bảng đậm zebra/badge cấp-cấp quyền/pill đếm/form/dialog/empty-error icon', () => {
     expect(antibiotic).toContain('function LevelBadge');
     expect(antibiotic).toContain('<LevelBadge level={row.typelevel} />');
-    expect(antibiotic).toContain('from-[#0e5561] to-[#08333a]');
-    expect(antibiotic).toContain('even:bg-teal-50/60');
+    expect(antibiotic).toContain('from-[#073B5C] to-[#062F49]');
+    expect(antibiotic).toContain('even:bg-[#F4F9FC]/60');
     expect(antibiotic).toContain('const countPillCls =');
     expect(antibiotic).toContain('function StateIcon');
-    expect(antibiotic).toContain('rounded-[20px] border border-teal-100 bg-white');
+    expect(antibiotic).toContain('rounded-[20px] border border-[#E3F0F7] bg-white');
     expect(antibiotic).toContain('border-l-4 border-l-red-500');
     expect(antibiotic).toContain('backdrop-blur');
     expect(antibiotic).not.toContain('className="rounded-md border border-slate-200"');

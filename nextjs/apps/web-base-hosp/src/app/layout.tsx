@@ -1,6 +1,33 @@
 import type { Metadata, Viewport } from 'next';
+import { Be_Vietnam_Pro } from 'next/font/google';
 import type { ReactNode } from 'react';
 import './globals.css';
+
+// dot-3327 (PREMIUM typography/token, senior tự approve): Be Vietnam
+// Pro THẬT cho toàn portal — trước đây token design-tokens chỉ khai
+// tên 'Be Vietnam Pro' trong font stack mà không nơi nào nạp font,
+// nên máy không cài sẵn font này sẽ rơi về Segoe UI/Roboto và dấu
+// tiếng Việt hiển thị lệch nhịp. next/font/google tải + tự host
+// file font lúc BUILD (kèm subset vietnamese cho đủ dấu), runtime
+// không gọi mạng ra Google; display swap + fallback hệ thống giữ
+// chữ đọc được ngay cả khi font chưa kịp áp. Chỉ nạp 5 độ đậm dùng
+// thật trong portal (400 thân bài, 500/600 nhãn-nút, 700/800 tiêu
+// đề/KPI) để nhẹ payload; biến --font-be-vietnam-pro nối vào token
+// --his-font-sans ở globals.css.
+const beVietnamPro = Be_Vietnam_Pro({
+  subsets: ['vietnamese', 'latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  display: 'swap',
+  variable: '--font-be-vietnam-pro',
+  fallback: [
+    'system-ui',
+    '-apple-system',
+    'Segoe UI',
+    'Roboto',
+    'Noto Sans',
+    'sans-serif',
+  ],
+});
 
 // dot-3039 (a11y/assets): biểu tượng + manifest chung Viet HIS
 // (public/icon.svg, public/manifest.webmanifest) — không bịa logo
@@ -73,21 +100,22 @@ export const metadata: Metadata = {
 
 // dot-2542 (X-21): viewport tường minh cho mobile; không khóa zoom
 // (maximumScale/userScalable) để người dùng phóng to được (WCAG 1.4.4).
-// dot-3039: themeColor #0f766e trùng viền focus toàn portal và
-// theme_color trong manifest (trắng trên nền này tương phản 5,47:1).
+// dot-3335 (OCEAN): themeColor #073b5c là xanh biển đậm của
+// sidebar/hero/header (trắng trên nền này tương phản 11,74:1);
+// manifest/icon thuộc slice assets riêng, parent đồng bộ khi merge.
 // dot-3151: colorScheme sáng tường minh — giao diện chỉ có nền sáng
-// (slate-50, background_color #f8fafc của manifest) nên thanh cuộn và
+// (#f4f9fc theo palette ocean) nên thanh cuộn và
 // điều khiển mặc định của trình duyệt không tự chuyển tối lệch nền.
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#0f766e',
+  themeColor: '#073b5c',
   colorScheme: 'light',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="vi">
+    <html lang="vi" className={beVietnamPro.variable}>
       <body>{children}</body>
     </html>
   );

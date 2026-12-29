@@ -39,9 +39,9 @@ export default async function Page({ params }: { params: Promise<{ ypCode: strin
           Thông tin thuốc theo mã {decodeURIComponent(ypCode)}. Dữ liệu thật từ hệ thống gốc
           qua máy chủ, chỉ đọc.
         </p>
-        <p className="mt-4 inline-flex max-w-full flex-wrap items-center gap-2 rounded-full bg-white/10 py-1.5 pl-3.5 pr-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-teal-50 ring-1 ring-inset ring-white/25 backdrop-blur">
+        <p className="mt-4 inline-flex max-w-full flex-wrap items-center gap-2 rounded-full bg-white/10 py-1.5 pl-3.5 pr-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#F4F9FC] ring-1 ring-inset ring-white/25 backdrop-blur">
           Mã thuốc
-          <code className="break-all rounded-full bg-white px-3 py-1 font-mono text-sm font-bold normal-case tracking-normal text-teal-950 shadow-sm">
+          <code className="break-all rounded-full bg-white px-3 py-1 font-mono text-sm font-bold normal-case tracking-normal text-[#04263B] shadow-sm">
             {decodeURIComponent(ypCode)}
           </code>
         </p>

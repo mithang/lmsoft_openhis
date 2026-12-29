@@ -71,9 +71,9 @@ export function GridLoadingState({ label = 'Đang tải dữ liệu…' }: { lab
       <div className="flex min-w-0 items-center gap-3">
         <span
           aria-hidden="true"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-50 ring-1 ring-inset ring-teal-100"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F4F9FC] ring-1 ring-inset ring-[#E3F0F7]"
         >
-          <svg viewBox="0 0 24 24" className="ds-spin h-5 w-5 text-teal-700" fill="none" aria-hidden="true">
+          <svg viewBox="0 0 24 24" className="ds-spin h-5 w-5 text-[#0A4D73]" fill="none" aria-hidden="true">
             <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.2" strokeWidth="3" />
             <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
           </svg>
@@ -86,7 +86,7 @@ export function GridLoadingState({ label = 'Đang tải dữ liệu…' }: { lab
         </div>
       </div>
       <div aria-hidden="true" className="mt-4 flex w-full min-w-0 flex-col gap-2">
-        <span className="his-skeleton ds-shimmer h-10 w-full rounded-lg bg-teal-100/70" />
+        <span className="his-skeleton ds-shimmer h-10 w-full rounded-lg bg-[#E3F0F7]/70" />
         {rows.map((w, i) => (
           <span key={i} className={`flex min-w-0 items-center gap-3 ${w}`}>
             <span className="his-skeleton ds-shimmer h-9 w-9 shrink-0 rounded-full" />
@@ -179,22 +179,22 @@ function EmptyIllustration() {
     >
       <defs>
         <linearGradient id="ds-empty-folder" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#ccfbf1" />
-          <stop offset="100%" stopColor="#99f6e4" />
+          <stop offset="0%" stopColor="#E3F0F7" />
+          <stop offset="100%" stopColor="#C7DFEE" />
         </linearGradient>
         <linearGradient id="ds-empty-badge" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#0f766e" />
-          <stop offset="100%" stopColor="#115e59" />
+          <stop offset="0%" stopColor="#0A4D73" />
+          <stop offset="100%" stopColor="#073B5C" />
         </linearGradient>
       </defs>
-      <ellipse cx="80" cy="106" rx="46" ry="7" fill="#0f766e" opacity="0.12" />
-      <circle cx="30" cy="26" r="4" fill="#5eead4" opacity="0.7" />
-      <circle cx="132" cy="20" r="3" fill="#5eead4" opacity="0.6" />
-      <circle cx="140" cy="52" r="5" fill="#ccfbf1" />
+      <ellipse cx="80" cy="106" rx="46" ry="7" fill="#0A4D73" opacity="0.12" />
+      <circle cx="30" cy="26" r="4" fill="#9CC6DE" opacity="0.7" />
+      <circle cx="132" cy="20" r="3" fill="#9CC6DE" opacity="0.6" />
+      <circle cx="140" cy="52" r="5" fill="#E3F0F7" />
       <path
         d="M28 42a8 8 0 0 1 8-8h26l10 12h52a8 8 0 0 1 8 8v40a8 8 0 0 1-8 8H36a8 8 0 0 1-8-8V42Z"
         fill="url(#ds-empty-folder)"
-        stroke="#0f766e"
+        stroke="#0A4D73"
         strokeOpacity="0.35"
         strokeWidth="2"
       />
@@ -203,8 +203,8 @@ function EmptyIllustration() {
         fill="#ffffff"
         opacity="0.65"
       />
-      <rect x="52" y="70" width="40" height="6" rx="3" fill="#99f6e4" />
-      <rect x="52" y="82" width="28" height="6" rx="3" fill="#ccfbf1" />
+      <rect x="52" y="70" width="40" height="6" rx="3" fill="#C7DFEE" />
+      <rect x="52" y="82" width="28" height="6" rx="3" fill="#E3F0F7" />
       <circle cx="112" cy="82" r="17" fill="url(#ds-empty-badge)" />
       <path d="M112 73v18M103 82h18" stroke="#ffffff" strokeWidth="5" strokeLinecap="round" />
     </svg>
