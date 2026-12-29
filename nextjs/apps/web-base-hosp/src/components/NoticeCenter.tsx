@@ -44,8 +44,8 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
     try {
       const r = await fetch('/api/thong-bao', { signal: abort.signal });
       // dot-2826: seq kiểm trước forbidden — load cu tra 403
-      // sau khi load moi (bfcache/thu lai) da bắt dau tung
-      // redirect /forbidden de phiên moi hop le.
+      // sau khi load moi (bfcache/thu lai) da bắt đầu tung
+      // redirect /forbidden de phiên moi hop lệ.
       if (seq !== seqRef.current) return;
       // dot-2474 (A067): 403 NO_ORGANIZE terminal -> /forbidden.
       const forbidden = forbiddenRedirectPath(r.status);
@@ -66,7 +66,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
       // dot-2821: echo danh tính lệch tai khoản dang hiển thi
       // (doi tai khoản o tab khác/thiếu echo) — không hiện hop
       // tin phiên moi dưới header cu; reload de server render
-      // lai dung tai khoản, guard chong vong lap trong helper.
+      // lai dung tai khoản, guard chong vong lặp trong helper.
       if (state && noticeIdentityMismatch(expectedUserCode, state.user)) {
         if (reloadForNoticeIdentityMismatch()) return;
         setError('Phiên đăng nhập đã thay đổi, vui lòng tải lại trang');
@@ -94,7 +94,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
   }, [load]);
 
   // dot-2821: bfcache khôi phuc trang (back/forward) sau khi
-  // dang xuat/dang nhap tai khoản khác — xóa hop tin phiên cu
+  // dang xuat/dang nhập tai khoản khác — xóa hop tin phiên cu
   // va tai lai theo phiên hiện tai nhu menu dot-2809.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {

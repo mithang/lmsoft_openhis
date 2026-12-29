@@ -11,7 +11,7 @@ import { isVisitNumEmpty, validateVisitNumData, type VisitNumData } from '@/lib/
  */
 export function VisitNumChart({ data: rawData, error }: { data: VisitNumData | null; error?: string }) {
   // dot-2510 (review71 A077): không tin typed tran — du liệu lệch
-  // bất biến (thiếu/trung thang, tổng lệch sum, am/le) hiện alert
+  // bất biến (thiếu/trung thang, tổng lệch sum, am/lẻ) hiện alert
   // loi that thay vi vẽ đường/bảng so gia.
   const data = validateVisitNumData(rawData);
   if (!data) {

@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
     ));
   }
   // dot-2681: tran body trước khi doc/parse (content-length
-  // vuot tran -> 413 không doc; con lai parseNoticeSendJsonText
+  // vượt tran -> 413 không doc; con lai parseNoticeSendJsonText
   // chan theo do dài text + JSON hong -> 400 nhu cu).
   const contentLength = Number(req.headers.get('content-length'));
   if (Number.isFinite(contentLength) && contentLength > NOTICE_SEND_MAX_BODY_LENGTH) {

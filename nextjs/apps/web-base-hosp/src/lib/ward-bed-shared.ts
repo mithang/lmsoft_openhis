@@ -158,8 +158,8 @@ export interface BedCell {
  * dot-1932: widget khu map areas nguyên van nen khu trung/dem trang
  * thanh widget trung dem lai cung so BN, khu ma trang thanh widget
  * gia không chọn được o dropdown (dot-1924 da bo khỏi dropdown).
- * Dedupe theo bqCode da trim giu khu dau (nhu dropdown +
- * patientsInArea find dau), bo ma trang, bqCode tra về da trim,
+ * Dedupe theo bqCode da trim giu khu đầu (nhu dropdown +
+ * patientsInArea find đầu), bo ma trang, bqCode tra về da trim,
  * không gộp hoa/thường. */
 export function countPatientsByArea(
   patients: InHosPatientRow[],
@@ -184,12 +184,12 @@ export function countPatientsByArea(
   return out;
 }
 
-/** dot-1934: bảng quan he khu-theo-khoa map relations nguyên van
+/** dot-1934: bảng quan hệ khu-theo-khoa map relations nguyên van
  * nen dong trung/dem trang thanh dong trung gia, ma trang hiện o
  * trong (?? chi bắt null) va dem dong gom ca dong gia. Trim ma
- * khoa/khu + tên hai dau, bo dong thiếu ma khoa hoac ma khu
- * (quan he can ca hai dau, nhu dropdown/widget bo ma trang),
- * dedupe theo cap ma da trim giu dong dau, tên trang -> null de
+ * khoa/khu + tên hai đầu, bo dong thiếu ma khoa hoặc ma khu
+ * (quan hệ can ca hai đầu, nhu dropdown/widget bo ma trang),
+ * dedupe theo cap ma da trim giu dong đầu, tên trang -> null de
  * hiện —, không gộp hoa/thường ma khoa/khu. */
 export function dedupeWardDeptRelations(relations: WardDeptRelation[]): WardDeptRelation[] {
   const seen = new Set<string>();

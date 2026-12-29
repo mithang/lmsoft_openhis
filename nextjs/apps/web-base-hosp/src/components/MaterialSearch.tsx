@@ -62,7 +62,7 @@ export function materialPageState(
 export function MaterialSearch() {
   const [keyword, setKeyword] = useState('');
   // dot-1962: tu khoa da ap dung (nút Tìm) tách khỏi draft;
-  // chuyển trang dung applied, sửa o nhap chua tìm không doi lọc.
+  // chuyển trang dung applied, sửa o nhập chua tìm không doi lọc.
   const [appliedKeyword, setAppliedKeyword] = useState('');
   const [rows, setRows] = useState<ChargeItemRow[] | null>(null);
   const [total, setTotal] = useState(0);

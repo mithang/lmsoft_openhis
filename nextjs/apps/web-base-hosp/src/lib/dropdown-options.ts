@@ -5,8 +5,8 @@
  * khi đích den da trim (buildChargeItemPageQuery trim category,
  * /api/nguoi-dung departmentCode zod trim + filterByDepartmentCode
  * trim want, patientsInArea trim bqCode) nen cac option do cung một
- * đích. Dedupe theo value da trim, giu nhan + thu tu option dau
- * tien, value la ma da trim, ma trang/vắng loại, không gộp
+ * đích. Dedupe theo value da trim, giu nhan + thu tu option đầu
+ * tiên, value la ma da trim, ma trang/vắng loại, không gộp
  * hoa/thường (quyết định rieng).
  */
 export interface DropdownOption {

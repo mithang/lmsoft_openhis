@@ -316,7 +316,7 @@ describe('dot3185 diacritics lớp mới ten/nut/xoa/kiem/vao/ket/loai/deu/goi/c
     expect(commentCorpus).toContain('thêm option');
     expect(commentCorpus).toContain('Chi tiết');
     expect(commentCorpus).toContain('tách khỏi draft');
-    expect(commentCorpus).toContain('dau tách that');
+    expect(commentCorpus).toContain('dấu tách that');
     expect(commentCorpus).toContain('so sanh với');
     expect(commentCorpus).toContain('trung với nhom');
     // Route/identifier không bị thêm dấu.

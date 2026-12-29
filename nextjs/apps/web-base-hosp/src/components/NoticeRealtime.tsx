@@ -269,7 +269,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
             // dot-2514: hub đóng chủ động; allowReconnect=false
             // là terminal, không tự nối lại đè quyết định hub.
             // dot-2681: terminal phải set status error + loi
-            // chung neu hub không kèm error — trước đây status
+            // chung nếu hub không kèm error — trước đây status
             // giu "connected" gia va không co nút noi lai.
             // allowReconnect=true thi disconnected ngay, onclose
             // hen noi lai theo backoff.
