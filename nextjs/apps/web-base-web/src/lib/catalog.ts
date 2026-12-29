@@ -376,9 +376,15 @@ export function catalogEnvelope(organizeId?: string | null, data?: unknown) {
   return body;
 }
 
-/** OrganizeId gửi upstream = org của user trong session (topOrganizeId). */
+/**
+ * OrganizeId gửi upstream = org của user trong session (topOrganizeId).
+ * dot-3348 (parity B): organizeId trắng ''/' ' không được che
+ * topOrganizeId thật ('' không nullish nên `??` cũ trả '' ->
+ * fetchCatalog ném NO_ORGANIZE giả / gửi org đệm khoảng trắng lên
+ * vendor). Trim 2 phía, trắng coi như thiếu.
+ */
 export function resolveOrganizeId(operator: OperatorModel): string {
-  return operator.organizeId ?? operator.topOrganizeId ?? '';
+  return operator.organizeId?.trim() || operator.topOrganizeId?.trim() || '';
 }
 
 type OrgRow = Record<string, unknown>;

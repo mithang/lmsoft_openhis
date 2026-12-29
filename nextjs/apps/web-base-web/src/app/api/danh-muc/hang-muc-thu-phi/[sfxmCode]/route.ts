@@ -1,7 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { DEMO_ORGANIZE_ID, getChargeItemByCode } from '@/lib/manage-api';
+import { getChargeItemByCode, resolveManageOrganizeId } from '@/lib/manage-api';
 
 /**
  * GET /api/danh-muc/hang-muc-thu-phi/[sfxmCode] — Chi tiết 1 hạng mục thu phí
@@ -16,12 +16,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ sfxm
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const { sfxmCode } = await params;
-  const code = decodeURIComponent(sfxmCode);
+  // dot-3348: params Next đã giải mã 1 lần; decodeURIComponent lần 2
+  // làm hỏng mã chứa '%' (URIError -> 500) và biến '%20' thành khoảng trắng.
+  const code = sfxmCode.trim();
   if (!code) {
     return NextResponse.json({ ok: false, error: 'Thiếu mã hạng mục' }, { status: 400 });
   }
   try {
-    const row = await getChargeItemByCode(code, operator.topOrganizeId ?? DEMO_ORGANIZE_ID);
+    const row = await getChargeItemByCode(code, resolveManageOrganizeId(operator));
     if (!row) {
       return NextResponse.json(
         { ok: false, error: `Không tìm thấy hạng mục thu phí có mã ${code}` },

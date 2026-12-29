@@ -23,7 +23,7 @@ import {
 export async function GET(req: NextRequest) {
   const operator = getCatalogOperator(req);
   if (!operator) return catalogUnauthorized();
-  const dutyCode = req.nextUrl.searchParams.get('dutyCode') ?? undefined;
+  const dutyCode = req.nextUrl.searchParams.get('dutyCode')?.trim() || undefined;
   try {
     const rows = await fetchCatalog(
       operator,

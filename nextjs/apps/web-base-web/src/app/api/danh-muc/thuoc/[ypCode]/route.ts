@@ -1,7 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { DEMO_ORGANIZE_ID, getMedicineByCode } from '@/lib/manage-api';
+import { getMedicineByCode, resolveManageOrganizeId } from '@/lib/manage-api';
 
 /**
  * GET /api/danh-muc/thuoc/[ypCode] — Chi tiết 1 thuốc (dot-62 #81).
@@ -15,12 +15,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ ypCo
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const { ypCode } = await params;
-  const code = decodeURIComponent(ypCode);
+  // dot-3348: params Next đã giải mã 1 lần; decodeURIComponent lần 2
+  // làm hỏng mã chứa '%' (URIError -> 500) và biến '%20' thành khoảng trắng.
+  const code = ypCode.trim();
   if (!code) {
     return NextResponse.json({ ok: false, error: 'Thiếu mã thuốc' }, { status: 400 });
   }
   try {
-    const row = await getMedicineByCode(code, operator.topOrganizeId ?? DEMO_ORGANIZE_ID);
+    const row = await getMedicineByCode(code, resolveManageOrganizeId(operator));
     if (!row) {
       return NextResponse.json(
         { ok: false, error: `Không tìm thấy thuốc có mã ${code}` },

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Shell } from '@/components/Shell';
 import { DetailGroups, fmtDetail } from '@/components/DetailGroups';
-import { DEMO_ORGANIZE_ID, getChargeItemByCode } from '@/lib/manage-api';
+import { getChargeItemByCode, resolveManageOrganizeId } from '@/lib/manage-api';
 import { requireOperator } from '@/lib/require-operator';
 import { flagLabel, zfxzLabel } from '@/lib/code-labels';
 import { lookupLabel } from '@/lib/code-lookups';
@@ -38,8 +38,10 @@ export default async function ChargeItemDetailPage({
 }) {
   const operator = await requireOperator();
   const { sfxmCode } = await params;
-  const code = decodeURIComponent(sfxmCode);
-  const row = await getChargeItemByCode(code, operator.topOrganizeId ?? DEMO_ORGANIZE_ID);
+  // dot-3348: params Next đã giải mã 1 lần, không decode lần 2 (mã chứa '%' -> URIError 500).
+  const code = sfxmCode.trim();
+  if (!code) notFound();
+  const row = await getChargeItemByCode(code, resolveManageOrganizeId(operator));
   if (!row) notFound();
   // dot-1433: zxks là Code khoa (form gốc bindSelect Department/
   // GetTreeSelectJson theo org của hạng mục) — tra tên khoa fail-soft,

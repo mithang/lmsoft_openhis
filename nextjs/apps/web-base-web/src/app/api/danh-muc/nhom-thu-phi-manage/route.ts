@@ -2,7 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { DEMO_ORGANIZE_ID, getChargeCategory } from '@/lib/manage-api';
+import { getChargeCategory, resolveManageOrganizeId } from '@/lib/manage-api';
 
 /**
  * GET /api/danh-muc/nhom-thu-phi-manage?keyword — 57 nhóm thu phí thật
@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
   try {
     const rows = await getChargeCategory(
       parsed.data.keyword ?? '',
-      operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
+      resolveManageOrganizeId(operator),
     );
     return NextResponse.json({ ok: true, data: rows, count: rows.length });
   } catch (e) {
