@@ -20,17 +20,17 @@ export function DrugFormulationTabs({
 }) {
   const [tab, setTab] = useState<'bang' | 'lien-he'>(defaultTab);
   const btn =
-    'inline-flex min-h-[44px] items-center justify-center rounded-md border px-3 text-sm font-medium';
+    'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)]';
   return (
     <div>
-      <div role="tablist" aria-label="Dạng bào chế" className="flex flex-wrap gap-2">
+      <div role="tablist" aria-label="Dạng bào chế" className="flex flex-wrap gap-2 rounded-xl border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-2">
         <button
           type="button"
           role="tab"
           aria-selected={tab === 'bang'}
           data-testid="tab-bang"
           onClick={() => setTab('bang')}
-          className={`${btn} ${tab === 'bang' ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-300 text-slate-800 hover:bg-slate-100'}`}
+          className={`${btn} ${tab === 'bang' ? 'border-[#0A4D73] bg-[image:var(--his-gradient-primary)] text-white shadow-sm' : 'border-[var(--his-ocean-border)] bg-white text-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)]'}`}
         >
           Bảng dạng bào chế
         </button>
@@ -40,7 +40,7 @@ export function DrugFormulationTabs({
           aria-selected={tab === 'lien-he'}
           data-testid="tab-lien-he"
           onClick={() => setTab('lien-he')}
-          className={`${btn} ${tab === 'lien-he' ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-300 text-slate-800 hover:bg-slate-100'}`}
+          className={`${btn} ${tab === 'lien-he' ? 'border-[#0A4D73] bg-[image:var(--his-gradient-primary)] text-white shadow-sm' : 'border-[var(--his-ocean-border)] bg-white text-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)]'}`}
         >
           Liên hệ cách dùng
         </button>

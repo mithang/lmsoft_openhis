@@ -1,6 +1,7 @@
 import { Shell } from '@/components/Shell';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
+import { PremiumCatalogHero } from '../PremiumCatalogHero';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +15,7 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Đơn vị thuốc</h1>
+      <PremiumCatalogHero eyebrow="Viet HIS — Dữ liệu cơ bản" title="Đơn vị thuốc" />
       <BaseCrudClient config={{ title: "Đơn vị thuốc", description: "Đơn vị tính của thuốc: viên, gói, lọ… Mã + tên + thứ tự. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'SysMedicineUnit_GetGridJson', idField: 'ypdwId', fields: [{ name: 'ypdwCode', label: 'Mã đơn vị' , required: true, placeholder: 'Vui lòng nhập mã'}, { name: 'ypdwmc', label: 'Tên đơn vị' , required: true, placeholder: 'Vui lòng nhập tên'}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysMedicineUnit_GetFormJson', submitAction: 'SysMedicineUnit_SubmitForm' }} />
     </Shell>
   );

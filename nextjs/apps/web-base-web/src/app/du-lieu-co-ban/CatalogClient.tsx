@@ -118,9 +118,9 @@ export function CatalogClient({
 
   if (loadError) {
     return (
-      <div data-testid={`${testId}-error`}>
+      <div data-testid={`${testId}-error`} className="min-w-0">
         <ErrorState title="Không tải được danh sách" description={loadError} />
-        <p className="mt-2 text-sm text-slate-600">Nguồn: {source}</p>
+        <p className="mt-2 text-sm text-[var(--his-ocean-text-muted)]">Nguồn: {source}</p>
       </div>
     );
   }
@@ -133,9 +133,9 @@ export function CatalogClient({
   }
 
   return (
-    <div>
-      <div className="mb-4 flex flex-wrap items-end gap-2">
-        <label className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
+    <div className="min-w-0 max-w-full">
+      <div className="mb-4 flex flex-wrap items-end gap-2 rounded-xl border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-3 sm:p-4">
+        <label className="flex min-w-0 grow flex-col gap-1 text-sm font-semibold text-[var(--his-ocean-deep)]">
           {searchPlaceholder}
           <input
             data-testid={`${testId}-search`}
@@ -145,17 +145,17 @@ export function CatalogClient({
               setPage(1);
             }}
             placeholder={searchPlaceholder}
-            className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+            className="min-h-[44px] w-full min-w-0 rounded-lg border border-[#A9C6D8] bg-white px-3 text-base text-[#102A3C] outline-none transition-shadow placeholder:text-[#476274] focus:border-[#0A5C8C] focus:ring-2 focus:ring-[#1283C3]/40"
           />
         </label>
       </div>
 
-      <p className="mb-2 text-sm text-slate-600" data-testid={`${testId}-count`}>
+      <p className="mb-3 inline-flex min-h-[44px] items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 text-sm font-medium text-[var(--his-ocean-deep)]" data-testid={`${testId}-count`}>
         Tổng số: {filtered.length} / {rows.length} dòng
         {query.trim() ? ` — khớp từ khóa “${query.trim()}”` : ''}
       </p>
 
-      <div data-testid={`${testId}-table`}>
+      <div data-testid={`${testId}-table`} className="his-crud-table min-w-0 max-w-full">
         <AppTable
           caption={caption}
           columns={[
@@ -179,7 +179,7 @@ export function CatalogClient({
                         type="button"
                         data-testid={`${testId}-select-${identityText(r[searchKeys[0] ?? ''])}`}
                         onClick={() => onSelectRow(r)}
-                        className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--his-ocean-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-primary)] transition-colors hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)]"
                       >
                         {selectLabel}
                       </button>
@@ -206,14 +206,14 @@ export function CatalogClient({
       </div>
 
       {totalPages > 1 ? (
-        <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600" data-testid={`${testId}-pagination`}>
+        <p className="mt-3 flex flex-wrap items-center gap-2 text-sm font-medium text-[var(--his-ocean-text-muted)]" data-testid={`${testId}-pagination`}>
           Trang {safePage} / {totalPages} — {filtered.length} dòng.
           <button
             type="button"
             data-testid={`${testId}-prev`}
             disabled={safePage <= 1}
             onClick={() => setPage(safePage - 1)}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-40"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--his-ocean-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-primary)] transition-colors hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)] disabled:cursor-not-allowed disabled:opacity-40"
           >
             Trang trước
           </button>
@@ -222,14 +222,14 @@ export function CatalogClient({
             data-testid={`${testId}-next`}
             disabled={safePage >= totalPages}
             onClick={() => setPage(safePage + 1)}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-40"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--his-ocean-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-primary)] transition-colors hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)] disabled:cursor-not-allowed disabled:opacity-40"
           >
             Trang sau
           </button>
         </p>
       ) : null}
 
-      <p className="mt-4 text-sm text-slate-600">Nguồn: {source}</p>
+      <p className="mt-4 border-t border-[var(--his-ocean-border)] pt-3 text-sm text-[var(--his-ocean-text-muted)]">Nguồn: {source}</p>
     </div>
   );
 }

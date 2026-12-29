@@ -2,6 +2,7 @@ import { Shell } from '@/components/Shell';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { DiagnoseLookup } from '@/components/DiagnoseLookup';
 import { requireOperator } from '@/lib/require-operator';
+import { PremiumCatalogCard, PremiumCatalogHero } from '../PremiumCatalogHero';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,19 +27,20 @@ export default async function ChanDoanPage() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Danh mục chẩn đoán hệ thống</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Tra cứu mã chẩn đoán theo mã hoặc tên — dữ liệu thật từ hệ thống gốc, chỉ đọc, 15
-        dòng/trang. Tên chẩn đoán tiếng Trung giữ nguyên văn như dữ liệu gốc.
-      </p>
-      <p className="mt-1 text-sm text-slate-600">
-        Lưu ý: cột mã ICD-10 của API (ZDDM_ICD10) bằng đúng mã gốc ZDDM ở toàn bộ danh mục, không phải bảng map
-        sang ICD-10 quốc tế; danh mục có lẫn mã hội chứng Đông y (ZY/ZZ), hiện đúng mã gốc. Thêm/sửa chẩn đoán
-        ở mục quản trị bên dưới.
-      </p>
-      <div className="mt-4">
+      <PremiumCatalogHero
+        eyebrow="Viet HIS — Dữ liệu cơ bản"
+        title="Danh mục chẩn đoán hệ thống"
+        intro={
+          <>
+            Tra cứu mã chẩn đoán theo mã hoặc tên — dữ liệu thật từ hệ thống gốc, chỉ đọc, 15
+            dòng/trang. Tên chẩn đoán tiếng Trung giữ nguyên văn như dữ liệu gốc.
+          </>
+        }
+        note="Lưu ý: cột mã ICD-10 của API (ZDDM_ICD10) bằng đúng mã gốc ZDDM ở toàn bộ danh mục, không phải bảng map sang ICD-10 quốc tế; danh mục có lẫn mã hội chứng Đông y (ZY/ZZ), hiện đúng mã gốc. Thêm/sửa chẩn đoán ở mục quản trị bên dưới."
+      />
+      <PremiumCatalogCard label="Tra cứu chẩn đoán">
         <DiagnoseLookup />
-      </div>
+      </PremiumCatalogCard>
       <BaseCrudClient config={{ title: "Quản trị chẩn đoán", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysDiagnosis_GetGridJson', idField: 'zdId', keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', fields: [{ name: 'zdCode', label: 'Mã chẩn đoán' , required: true, placeholder: 'Vui lòng nhập mã'}, { name: 'zdmc', label: 'Tên chẩn đoán' , required: true, placeholder: 'Vui lòng nhập tên'}, { name: 'zdlx', label: 'Loại chẩn đoán', type: 'select', codeSelector: { action: 'ItemsData_GetSelectJson', params: { code: 'DiagnosisType' }, valueFields: ['id'], labelFields: ['text'] } }, { name: 'icd10', label: 'ICD-10' }, { name: 'icd10fjm', label: 'ICD-10 mã bổ sung' }, { name: 'zdmc_yb', label: 'Chẩn đoán bản BHYT' }, { name: 'zdCode_yb', label: 'Mã bản BHYT' }, { name: 'py', label: 'Mã vần' , required: true, autoFrom: 'zdmc' }, { name: 'wb', label: 'Mã ngũ bút' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'mxb', label: 'Bệnh mạn tính', type: 'checkbox', defaultValue: '1', hideInTable: true }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysDiagnosis_GetFormJson', submitAction: 'SysDiagnosis_SubmitForm' }} />
     </Shell>
   );

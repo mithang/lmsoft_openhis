@@ -1,6 +1,7 @@
 import { Shell } from '@/components/Shell';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
+import { PremiumCatalogHero } from '../PremiumCatalogHero';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +15,7 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Vị trí hệ thống</h1>
+      <PremiumCatalogHero eyebrow="Viet HIS — Dữ liệu cơ bản" title="Vị trí hệ thống" />
       <BaseCrudClient config={{ title: "Vị trí hệ thống", description: "Vị trí chức danh hệ thống: mã + tên + mô tả + thứ tự. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'Duty_GetGridJson', idField: 'Id', fields: [{ name: 'Code', label: 'Mã vị trí' , required: true, placeholder: 'Vui lòng nhập mã'}, { name: 'Name', label: 'Tên vị trí' , required: true, placeholder: 'Vui lòng nhập tên'}, { name: 'Description', label: 'Mô tả' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'Duty_GetFormJson', submitAction: 'Duty_SubmitForm' }} />
     </Shell>
   );

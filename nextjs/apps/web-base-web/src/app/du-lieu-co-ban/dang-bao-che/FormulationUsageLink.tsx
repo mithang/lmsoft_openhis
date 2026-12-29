@@ -127,16 +127,16 @@ export function FormulationUsageLink() {
 
   return (
     <div>
-      <p className="text-sm text-slate-600">
+      <p className="text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
         Chọn một dạng bào chế để xem các cách dùng liên hệ của nó. Liên hệ cách dùng mới ghi ở mục quản trị dạng bào chế bên dưới.
       </p>
-      <label className="mt-3 flex max-w-sm flex-col gap-1 text-sm font-medium text-slate-800">
+      <label className="mt-3 flex max-w-sm flex-col gap-1 text-sm font-semibold text-[var(--his-ocean-deep)]">
         Dạng bào chế
         <select
           data-testid="lien-he-jxcode"
           value={jxCode}
           onChange={(e) => setJxCode(e.target.value)}
-          className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+          className="min-h-[44px] w-full min-w-0 rounded-lg border border-[#A9C6D8] bg-white px-3 text-base text-[#102A3C] outline-none transition-shadow placeholder:text-[#476274] focus:border-[#0A5C8C] focus:ring-2 focus:ring-[#1283C3]/40"
         >
           {jxOptions.map((o) => (
             <option key={o.code} value={o.code}>
@@ -145,23 +145,23 @@ export function FormulationUsageLink() {
           ))}
         </select>
       </label>
-      <p className="mt-3 text-sm text-slate-600" data-testid="lien-he-count">
+      <p className="mt-3 inline-flex min-h-[44px] items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 text-sm font-medium text-[var(--his-ocean-deep)]" data-testid="lien-he-count">
         Dạng bào chế {selectedLabel} liên hệ {linkedLabels.length} cách dùng.
       </p>
       {linkedLabels.length > 0 ? (
         <ul className="mt-2 flex flex-wrap gap-2" data-testid="lien-he-codes">
           {linkedLabels.map((label) => (
-            <li key={label} className="rounded-md border border-slate-300 bg-slate-50 px-2 py-1 text-[13px]">
+            <li key={label} className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--his-ocean-border)] bg-white px-3 py-1 text-[13px] font-medium text-[var(--his-ocean-deep)] shadow-sm">
               {label}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mt-2 text-sm text-slate-600" data-testid="lien-he-codes-empty">
+        <p className="mt-2 text-sm text-[var(--his-ocean-text-muted)]" data-testid="lien-he-codes-empty">
           Dạng bào chế này chưa liên hệ cách dùng nào.
         </p>
       )}
-      <p className="mt-4 text-sm text-slate-600">
+      <p className="mt-4 border-t border-[var(--his-ocean-border)] pt-3 text-sm text-[var(--his-ocean-text-muted)]">
         Nguồn: dạng bào chế từ hệ thống gốc
         /api/drug-formulations.
       </p>
