@@ -328,6 +328,48 @@ dialog::backdrop {
   }
 }
 
+/* dot-3302 (PREMIUM mobile/responsive + thông báo + trang phụ, senior
+   tự approve): lớp chồng cuối file, chỉ trình bày. Điện thoại: chữ
+   không tự phóng khi xoay màn hình, tiêu đề chính trong main có nhịp
+   chữ chặt/dễ đọc, đoạn văn không tràn từ dài, đích chạm liên kết
+   dạng nút (rounded + nền/viền) tối thiểu 44px. Mọi guard phía trên
+   (sàn 44px, focus-visible, overflow-x clip, reduced-motion,
+   forced-colors, print) giữ nguyên. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+@media (max-width: 639px) {
+  main h1 {
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+  main h2 {
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  main p,
+  main li,
+  main dd {
+    overflow-wrap: break-word;
+  }
+  /* Liên kết-nút trong nội dung (không phải liên kết chữ inline trong
+     đoạn văn/bảng): sàn chạm 44px cả hai chiều trên điện thoại. */
+  main a[class*='rounded'][class*='bg-'],
+  main a[class*='rounded'][class*='ring-'],
+  main a[class*='rounded'][class*='border'] {
+    min-height: 44px;
+    min-width: 44px;
+    touch-action: manipulation;
+  }
+}
+@media print {
+  nav[data-testid='mobile-bottom-nav'] {
+    display: none !important;
+  }
+}
+
 /* dot-3298 (PREMIUM design-system, senior tự approve): lớp chồng cuối file,
    chỉ trình bày — không đổi nghiệp vụ/API/route/DOM. Chuẩn tham chiếu:
    admin console HIS/EMR hiện đại (sidebar navy đậm, thẻ bo góc + bóng mềm,

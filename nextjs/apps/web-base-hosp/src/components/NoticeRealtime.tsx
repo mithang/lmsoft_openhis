@@ -395,10 +395,15 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
             : 'Chưa kết nối được kênh thông báo thời gian thực.';
 
   return (
-    <section className="mt-6" aria-label="Thông báo thời gian thực">
-      <h2 className="text-lg font-semibold text-slate-900">Thông báo thời gian thực</h2>
+    <section className="his-surface mt-8" aria-label="Thông báo thời gian thực">
+      <div className="flex flex-wrap items-center gap-2">
+        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-800 ring-1 ring-teal-100">
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9" /><path d="M10 20a2.2 2.2 0 0 0 4 0" /></svg>
+        </span>
+        <h2 className="text-xl font-extrabold tracking-tight text-slate-900">Thông báo thời gian thực</h2>
+      </div>
       <p
-        className="mt-1 text-sm text-slate-600"
+        className="mt-2 text-[15px] leading-relaxed text-slate-700"
         data-testid="thong-bao-realtime-status"
         role="status"
         aria-live="polite"
@@ -414,13 +419,13 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
             setError(null);
             void connect();
           }}
-          className="mt-2 min-h-[44px] rounded-md bg-white px-3 py-2 text-sm font-medium text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50"
+          className="mt-3 inline-flex min-h-[48px] min-w-[44px] touch-manipulation items-center justify-center rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-800 shadow-sm ring-1 ring-slate-300 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
         >
           Kết nối lại
         </button>
       ) : null}
       {error ? (
-        <div role="alert" className="mt-2 rounded-md bg-red-50 p-3 text-sm text-red-800" data-testid="thong-bao-realtime-error">
+        <div role="alert" className="mt-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-[15px] leading-relaxed text-red-900" data-testid="thong-bao-realtime-error">
           <p>{error}</p>
           <button
             type="button"
@@ -429,28 +434,28 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
               terminalRef.current = false;
               void connect();
             }}
-            className="mt-2 min-h-[44px] rounded-md bg-white px-3 py-2 font-medium text-red-800 ring-1 ring-red-300 hover:bg-red-100"
+            className="mt-3 inline-flex min-h-[48px] min-w-[44px] touch-manipulation items-center justify-center rounded-xl bg-white px-4 py-2 font-semibold text-red-800 shadow-sm ring-1 ring-red-300 hover:bg-red-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
           >
             Kết nối lại
           </button>
         </div>
       ) : null}
       {rows.length === 0 ? (
-        <p className="mt-2 text-sm text-slate-600" data-testid="thong-bao-realtime-empty">
+        <p className="his-state his-state-empty mt-3 text-[15px] leading-relaxed text-slate-700" data-testid="thong-bao-realtime-empty">
           Chưa nhận thông báo đẩy nào trong phiên trang này.
         </p>
       ) : (
         <ul
-          className="mt-2 divide-y divide-slate-100 rounded-md ring-1 ring-slate-200"
+          className="mt-3 grid grid-cols-1 gap-3"
           data-testid="thong-bao-realtime-list"
           aria-live="polite"
           aria-label="Thông báo đẩy vừa nhận"
         >
           {rows.map((row) => (
-            <li key={row.id} className="flex flex-wrap items-baseline gap-x-3 px-3 py-2 text-sm">
+            <li key={row.id} className="flex min-h-[44px] min-w-0 flex-col gap-1 rounded-2xl border border-slate-200 border-l-4 border-l-teal-600 bg-white p-4 shadow-sm sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-3">
               {/* dot-2596: tin dài không khoảng trắng không tràn ngang mobile. */}
-              <span className="min-w-0 break-words text-slate-900">{row.text}</span>
-              <span className="shrink-0 text-xs text-slate-500">{row.receivedAt}</span>
+              <span className="min-w-0 flex-1 break-words text-[15px] leading-relaxed text-slate-900">{row.text}</span>
+              <span className="his-badge shrink-0 self-start">{row.receivedAt}</span>
             </li>
           ))}
         </ul>
