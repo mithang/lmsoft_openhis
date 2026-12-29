@@ -1,7 +1,7 @@
 # Ma trận review100 — web-base-web (Base Web) vs Web MVC gốc
 
 - **Lập:** 2026-12-30, slice 1/6 dot-3343, từ V2.2 `2a59fdec6`.
-- **Cập nhật:** vòng 7 slice 5/6 dot-3386, từ V2.2 `9dc0a53f7`: ghi `identitySig` là mục **đang làm, chưa live** (registry `docs/identity-sig-registry.md` + kế hoạch kiểm tra trực tiếp 112 mục theo họ trang ở cuối ma trận); không mục nào đổi trạng thái, không tự nâng PASS live khi chưa có bằng chứng trực tiếp, mẫu số hiệu lực vẫn **112** và **PASS-code 112/112**. Trước đó: vòng 6 slice 6/6 dot-3381, từ V2.2 `e7c15756a`: ghi quyết định tự quyết mẫu số hiệu lực **112** (loại 18 BLOCKED chết/hard-ban + 1 MISSING `Login/GetUALoginAddres` theo quyết định fail-closed không lộ token dot-3352), còn **PASS-code 112/112** trên mẫu số hiệu lực; lịch sử denominator 131 giữ nguyên bên dưới. Trước đó: vòng 5 slice 1/6 dot-3369, từ V2.2 `93acf56af` (đã gồm vòng 1 dot-3343..3348, vòng 2 dot-3349..3354, vòng 3 dot-3355..3361 và vòng 4 dot-3362..3368 đã merge, riêng dot-3364 không có commit riêng — xem delta thật vòng 4): ghi delta thật vòng 4 vào bảng trạng thái; mọi PASS vẫn là PASS-code, chưa live-check vòng review100. Chưa xóa Web MVC ở slice này: chỉ xóa sau khi live-check vòng review100 đạt và parent verify.
+- **Cập nhật:** vòng 9 slice 6/6 dot-3399, từ V2.2 `849ed8402`: vòng 9 là review round tiếp theo tiến tới 100 vòng review thật, ma trận vẫn **PASS-code 112/112** trên mẫu số hiệu lực 112, đợt kiểm tra trực tiếp L1 đang chạy trong vòng này và chưa mục nào được tự nâng PASS live (PASS live **0/112**) khi chưa có bằng chứng trực tiếp và parent kiểm chứng; chi tiết ở mục vòng 9 cuối ma trận và `docs/round9-workflow.md`. Trước đó: vòng 7 slice 5/6 dot-3386, từ V2.2 `9dc0a53f7`: ghi `identitySig` là mục **đang làm, chưa live** (registry `docs/identity-sig-registry.md` + kế hoạch kiểm tra trực tiếp 112 mục theo họ trang ở cuối ma trận); không mục nào đổi trạng thái, không tự nâng PASS live khi chưa có bằng chứng trực tiếp, mẫu số hiệu lực vẫn **112** và **PASS-code 112/112**. Trước đó: vòng 6 slice 6/6 dot-3381, từ V2.2 `e7c15756a`: ghi quyết định tự quyết mẫu số hiệu lực **112** (loại 18 BLOCKED chết/hard-ban + 1 MISSING `Login/GetUALoginAddres` theo quyết định fail-closed không lộ token dot-3352), còn **PASS-code 112/112** trên mẫu số hiệu lực; lịch sử denominator 131 giữ nguyên bên dưới. Trước đó: vòng 5 slice 1/6 dot-3369, từ V2.2 `93acf56af` (đã gồm vòng 1 dot-3343..3348, vòng 2 dot-3349..3354, vòng 3 dot-3355..3361 và vòng 4 dot-3362..3368 đã merge, riêng dot-3364 không có commit riêng — xem delta thật vòng 4): ghi delta thật vòng 4 vào bảng trạng thái; mọi PASS vẫn là PASS-code, chưa live-check vòng review100. Chưa xóa Web MVC ở slice này: chỉ xóa sau khi live-check vòng review100 đạt và parent verify.
 - **Nguồn gốc:** `Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Controllers` (20 controller concrete + `ControllerBase` trừu tượng hoá Details) + base dùng chung `NewtouchHIS.Framework.Web` (`BaseController`/`OrgControllerBase`/`LoginBaseController` trong `Newtouch.HIS.SSO`).
 - **Đối chiếu Next:** `nextjs/apps/web-base-web/src/app` (route), BFF `src/app/api/base` + allowlist `src/lib/base-actions.ts` (HOSP.API `BaseController`, contract `<Controller>_<Action>`), caller UI trong `src`.
 - **Tài liệu cũ:** `ROUTE-INVENTORY.md` (2026-12-11) giữ làm lịch sử; trạng thái SHELL/BLOCKED-NO-API trong đó đã lỗi thời sau dot-147 (BFF /api/base) và các vòng sau — ma trận này thay thế về trạng thái.
@@ -311,3 +311,40 @@ Quy tắc chung cho mọi họ, áp dụng từng vòng kiểm tra:
   để lại API và cổng Next.js; thiếu vòng hoặc thiếu bằng chứng
   thì ghi rõ số vòng đã đạt và phần còn thiếu, không tuyên bố
   hoàn thành.
+
+## Vòng 9: review round tiếp theo, đợt L1 đang chạy (dot-3399)
+
+- Vòng 9 là review round tiếp theo tiến tới 100 vòng review thật,
+  mở sau khi vòng 8 (dot-3388 đến dot-3393) đã hợp nhất vào V2.2
+  `849ed8402`. Vòng 9 đang chạy nên chưa tính là vòng đã đạt;
+  báo cáo tách bạch số mục của ma trận, số vòng đã đạt trên mục
+  tiêu 100 vòng và kết quả từng đợt kiểm tra trực tiếp.
+- Ma trận không đổi ở vòng 9 slice 6/6: mẫu số hiệu lực **112**,
+  **PASS-code 112/112**, PARTIAL 0; lịch sử 131 mục giữ nguyên
+  PASS 112, PARTIAL 0, MISSING 1, BLOCKED 18. Slice dot-3399 chỉ
+  ghi tài liệu, kiểm thử khóa tài liệu và dọn cây làm việc đã hợp
+  nhất, sạch, không đổi trạng thái mục nào.
+- Đợt kiểm tra trực tiếp L1 (đăng nhập, phiên, trang chủ và từ
+  điển khách, 10 mục: 1, 2, 4, 5, 7, 8, 9, 10, 11, 13 theo họ đầu
+  tiên ở kế hoạch trên và `docs/livecheck112-plan.md`) đang chạy
+  trong vòng này. L1 đang chạy chưa phải bằng chứng đã đạt: chưa
+  mục nào được tự nâng PASS live, PASS live vẫn **0/112**, và
+  cổng xóa Web MVC vẫn đóng. Chỉ khi bằng chứng trực tiếp từng
+  mục đủ theo tiêu chí của kế hoạch kiểm tra trực tiếp và parent
+  kiểm chứng xong mới ghi PASS live cho mục đó; phát hiện defect
+  thì mục đó quay về PARTIAL hoặc MISSING trên mẫu số hiệu lực,
+  sửa xong kiểm lại mới nâng.
+- Quy trình vòng 9 đủ sáu bước Planning → Review → Development →
+  Testing → Review → Publishing, phân công sáu slice rời rạc cộng
+  một web-checker chạy đợt L1, ghi tại `docs/round9-workflow.md`.
+  Tiêu chí kẹt giữ nguyên: vòng kiểm tra mười lăm phút chỉ kiểm
+  tra và kích hoạt lại việc đã dừng; controller hoặc worker không
+  hoạt động quá 30 phút thì coi là kẹt dù trạng thái vẫn ghi đang
+  chạy, phải báo ngay, đóng lại và thay bằng agent mới nhận đúng
+  phạm vi còn dở, không để yên chờ và không mở trùng.
+- Dọn cây làm việc ở slice này: trước khi dọn 39 cây, sau khi dọn
+  28 cây, đã gỡ 11 cây đã hợp nhất và sạch (sáu cây vòng 8 kèm xóa
+  an toàn sáu nhánh và năm cây tách rời, chỉ gỡ liên kết tượng
+  trưng `node_modules` trước khi gỡ cây, không gỡ ép); giữ mọi cây
+  bẩn, chưa hợp nhất, đang chạy và cây HO71. Chi tiết danh sách đã
+  gỡ và lý do giữ từng nhóm tại `docs/round9-workflow.md`.
