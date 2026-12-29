@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
+import { DuLieuAmberNote, DuLieuHero, DuLieuSection } from '../DuLieuPremium';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { CatalogClient } from '@/components/CatalogClient';
 import { requireOperator } from '@/lib/require-operator';
@@ -34,16 +35,27 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Cách dùng thuốc</h1>
-      <p className="mt-1 text-sm text-slate-600">
+      {/* dot-3309 premium dữ liệu cơ bản: hero gradient + badge nhóm +
+          thẻ tóm tắt trình bày (không bịa số) theo mẫu trang chủ. */}
+      <DuLieuHero
+        badge="Dữ liệu cơ bản · Dược"
+        title="Cách dùng thuốc"
+        highlights={[
+          { label: 'Phạm vi', value: 'Cách dùng khi kê đơn' },
+          { label: 'Nguồn dữ liệu', value: 'Dữ liệu thật từ hệ thống gốc' },
+          { label: 'Thao tác', value: 'Tra cứu · Quản trị' },
+        ]}
+      >
+        <p>
         Danh sách 43 cách dùng thuốc (uống, tiêm, bôi…) — dùng khi kê đơn và ghi y lệnh. Dữ liệu thật từ hệ thống gốc. Đây là dữ liệu tham chiếu, không phải danh mục đầy đủ của{' '}
         API gốc. Loại thuốc: “1” = thuốc tây, “2” = thuốc đông y.
         Tên cách dùng mẫu còn tiếng Trung ở vài dòng — hiển thị thô, không tự dịch.
-      </p>
-      <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="readonly-note">
+        </p>
+      </DuLieuHero>
+      <DuLieuAmberNote testId="readonly-note">
         Phần ghi ở mục quản trị bên dưới.
-      </p>
-      <div className="mt-4">
+      </DuLieuAmberNote>
+      <DuLieuSection eyebrow="Tra cứu" title="Tra cứu cách dùng thuốc" description="Tìm theo tên, mã hoặc mã đầu chữ trong phần tra cứu chỉ đọc.">
         <CatalogClient
           slug="cach-dung-thuoc"
           testId="cach-dung-thuoc"
@@ -61,8 +73,10 @@ export default async function Page() {
           source="Nguồn dữ liệu: cách dùng thuốc từ hệ thống gốc (máy chủ phân trang sẵn, trang lấy hết 43 dòng rồi tìm kiếm/phân trang phía trình duyệt)."
           fetchUrl={`/api/drug-usage?page=1&rows=${DRUG_USAGE_BFF_ROWS}`}
         />
-      </div>
+      </DuLieuSection>
+      <DuLieuSection eyebrow="Quản trị danh mục">
       <BaseCrudClient config={{ title: "Quản trị cách dùng thuốc", keywordPlaceholder: 'Mã/Tên', description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysMedicineUsage_GetGridJson', idField: 'yfId', fields: [{ name: 'yfCode', label: 'Mã cách dùng', required: true, placeholder: '' }, { name: 'yfmc', label: 'Tên cách dùng', required: true, placeholder: '' }, { name: 'py', label: 'Mã đầu chữ', required: true, placeholder: '' }, { name: 'yplx', label: 'Loại thuốc', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Thuốc Tây' }, { value: '2', label: 'Thuốc Đông y' }] }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysMedicineUsage_GetFormJson', submitAction: 'SysMedicineUsage_SubmitForm' }} />
+      </DuLieuSection>
     </Shell>
   );
 }

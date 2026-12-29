@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
+import { DuLieuHero, DuLieuSection } from '../DuLieuPremium';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { CatalogClient } from '@/components/CatalogClient';
 import { requireOperator } from '@/lib/require-operator';
@@ -22,13 +23,24 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Dân tộc</h1>
-      <p className="mt-1 text-sm text-slate-600">
+      {/* dot-3309 premium dữ liệu cơ bản: hero gradient + badge nhóm +
+          thẻ tóm tắt trình bày (không bịa số) theo mẫu trang chủ. */}
+      <DuLieuHero
+        badge="Dữ liệu cơ bản · Hành chính"
+        title="Dân tộc"
+        highlights={[
+          { label: 'Phạm vi', value: 'Dân tộc của bệnh nhân' },
+          { label: 'Nguồn dữ liệu', value: 'Dữ liệu thật từ hệ thống gốc' },
+          { label: 'Thao tác', value: 'Tra cứu · Quản trị' },
+        ]}
+      >
+        <p>
         Danh sách 71 dân tộc trong hệ thống — dùng khi khai báo dân tộc của bệnh nhân. Dữ liệu thật qua
         hệ thống gốc. 
         Tên dân tộc mẫu còn tiếng Trung ở vài dòng — hiển thị thô, không tự dịch.
-      </p>
-      <div className="mt-4">
+        </p>
+      </DuLieuHero>
+      <DuLieuSection eyebrow="Tra cứu" title="Tra cứu dân tộc" description="Tìm theo tên, mã hoặc mã đầu chữ trong phần tra cứu chỉ đọc.">
         <CatalogClient
           slug="dan-toc"
           testId="dan-toc"
@@ -43,8 +55,10 @@ export default async function Page() {
           rowKeyFields={['mzCode']}
           source="Dữ liệu thật từ hệ thống gốc."
         />
-      </div>
+      </DuLieuSection>
+      <DuLieuSection eyebrow="Quản trị danh mục">
       <BaseCrudClient config={{ title: "Quản trị dân tộc", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysNation_GetGridJson', idField: 'mzId', fields: [{ name: 'mzCode', label: 'Mã dân tộc', required: true, placeholder: 'Vui lòng nhập mã' }, { name: 'mzmc', label: 'Tên dân tộc', required: true, placeholder: 'Vui lòng nhập tên' }, { name: 'py', label: 'Mã đầu chữ', required: true, placeholder: '' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', hideInTable: true, placeholder: '' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }, { name: 'px', label: 'Thứ tự', hideInForm: true }], formAction: 'SysNation_GetFormJson', submitAction: 'SysNation_SubmitForm' }} />
+      </DuLieuSection>
     </Shell>
   );
 }

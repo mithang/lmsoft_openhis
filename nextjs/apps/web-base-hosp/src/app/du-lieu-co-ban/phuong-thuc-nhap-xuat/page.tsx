@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
+import { DuLieuHero, DuLieuSection } from '../DuLieuPremium';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -23,8 +24,22 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Phương thức nhập/xuất thuốc</h1>
+      {/* dot-3309 premium dữ liệu cơ bản: hero gradient + badge nhóm +
+          thẻ tóm tắt trình bày (không bịa số) theo mẫu trang chủ. */}
+      <DuLieuHero
+        badge="Dữ liệu cơ bản · Dược"
+        title="Phương thức nhập/xuất thuốc"
+        highlights={[
+          { label: 'Phạm vi', value: 'Nhập/xuất kho dược' },
+          { label: 'Nguồn dữ liệu', value: 'Dữ liệu thật từ hệ thống gốc' },
+          { label: 'Thao tác', value: 'Quản trị danh mục' },
+        ]}
+      >
+        <p>Danh mục phương thức nhập/xuất kho dược — dữ liệu thật qua hệ thống gốc, đọc/ghi đúng thao tác gốc.</p>
+      </DuLieuHero>
+      <DuLieuSection eyebrow="Quản trị danh mục">
       <BaseCrudClient config={{ title: "Phương thức nhập/xuất thuốc", keywordPlaceholder: 'Tên/Mã', description: "Phương thức nhập/xuất thuốc: danh mục phương thức nhập/xuất kho dược. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'SysMedicineStorageIOMode_GetGridJson', idField: 'crkfsId', fields: [{ name: 'crkfsmc', label: 'Tên', required: true, placeholder: 'Vui lòng nhập tên' }, { name: 'crkfsCode', label: 'Mã', required: true, placeholder: 'Vui lòng nhập mã' }, { name: 'crkbz', label: 'Cờ xuất/nhập kho', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Nhập kho' }, { value: '1', label: 'Xuất kho' }] }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', placeholder: '' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysMedicineStorageIOMode_GetFormJson', submitAction: 'SysMedicineStorageIOMode_SubmitForm', deleteAction: 'SysMedicineStorageIOMode_DeleteForm' }} />
+      </DuLieuSection>
     </Shell>
   );
 }

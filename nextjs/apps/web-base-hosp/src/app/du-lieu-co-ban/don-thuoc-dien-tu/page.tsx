@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
+import { DuLieuHero, DuLieuSection } from '../DuLieuPremium';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -24,8 +25,22 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Quản lý thuốc đơn điện tử</h1>
+      {/* dot-3309 premium dữ liệu cơ bản: hero gradient + badge nhóm +
+          thẻ tóm tắt trình bày (không bịa số) theo mẫu trang chủ. */}
+      <DuLieuHero
+        badge="Dữ liệu cơ bản · Dược"
+        title="Quản lý thuốc đơn điện tử"
+        highlights={[
+          { label: 'Phạm vi', value: 'Thuốc đơn điện tử quốc gia' },
+          { label: 'Nguồn dữ liệu', value: 'Dữ liệu thật từ hệ thống gốc' },
+          { label: 'Thao tác', value: 'Chỉ đọc' },
+        ]}
+      >
+        <p>Danh mục thuốc đơn điện tử quốc gia — tra cứu theo tên thuốc, mã bảo hiểm y tế quốc gia, loại thuốc và cờ hiệu lực. Dữ liệu thật qua hệ thống gốc, chỉ đọc đúng thao tác gốc.</p>
+      </DuLieuHero>
+      <DuLieuSection eyebrow="Tra cứu danh mục">
       <BaseCrudClient config={{ title: "Quản lý thuốc đơn điện tử", description: "Danh mục thuốc đơn điện tử quốc gia: tra cứu theo tên thuốc, mã BHYT quốc gia, loại thuốc và cờ hiệu lực. Dữ liệu thật qua API gốc — chỉ đọc đúng thao tác gốc.", listAction: 'SysMedicineElectronicPrescription_GetGridJson', idField: 'medListCodg', fields: [{ name: 'medListCodg', label: 'Mã danh mục y tế' }, { name: 'natDrugNo', label: 'Số hiệu thuốc quốc gia' }, { name: 'genname', label: 'Tên chung' }, { name: 'prodname', label: 'Tên thương mại' }, { name: 'regName', label: 'Tên đăng ký', hideInForm: true }, { name: 'listType', label: 'Loại danh mục', hideInForm: true }, { name: 'listTypeName', label: 'Tên loại danh mục', hideInForm: true }, { name: 'specName', label: 'Tên quy cách', hideInForm: true }, { name: 'prdrName', label: 'Nhà sản xuất', hideInForm: true }, { name: 'aprvno', label: 'Số đăng ký', hideInForm: true }, { name: 'dosformName', label: 'Tên dạng bào chế', hideInForm: true }, { name: 'minPacunt', label: 'Đơn vị đóng gói nhỏ nhất', hideInForm: true }, { name: 'minPacCnt', label: 'Số lượng đóng gói nhỏ nhất', hideInForm: true }, { name: 'minPrepunt', label: 'Đơn vị bào chế nhỏ nhất', hideInForm: true }, { name: 'poolareaNo', label: 'Mã vùng quỹ chung', hideInForm: true }, { name: 'poolareaName', label: 'Tên vùng quỹ chung', hideInForm: true }, { name: 'dualchnlFlag', label: 'Cờ hai kênh', hideInForm: true }, { name: 'begntime', label: 'Thời gian bắt đầu', hideInForm: true }, { name: 'endtime', label: 'Thời gian kết thúc', hideInForm: true }], note: "Gốc chỉ đọc — không có thêm/sửa/xóa để mở. Nút Đồng bộ gốc gọi agent YiBao cục bộ (127.0.0.1:33333) chưa tích hợp vào portal — đồng bộ danh mục quốc gia thực hiện ngoài portal theo quy trình BHYT; tra cứu theo tên thuốc, mã BHYT quốc gia, loại thuốc và cờ hiệu lực dùng dữ liệu hiện có trong hệ thống.", hideKeyword: true, searchFields: [{ name: 'genname', label: 'Tên thuốc', placeholder: '' }, { name: 'medListCodg', label: 'Mã BHYT quốc gia', placeholder: '' }, { name: 'listType', label: 'Loại thuốc', type: 'select', options: [{ value: '', label: 'Tất cả' }, { value: '101', label: 'Thuốc Tây y và thuốc thành phẩm Đông y' }, { value: '102', label: 'Thuốc thang Đông y' }] }, { name: 'zt', label: 'Cờ hiệu lực', type: 'select', options: [{ value: '', label: 'Tất cả' }, { value: '0', label: 'Vô hiệu' }, { value: '1', label: 'Hiệu lực' }] }] }} />
+      </DuLieuSection>
     </Shell>
   );
 }

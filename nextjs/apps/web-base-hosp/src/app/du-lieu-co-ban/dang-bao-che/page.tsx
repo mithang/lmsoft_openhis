@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
+import { DuLieuAmberNote, DuLieuHero, DuLieuSection } from '../DuLieuPremium';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { CatalogClient } from '@/components/CatalogClient';
 import { requireOperator } from '@/lib/require-operator';
@@ -38,17 +39,28 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Dạng bào chế thuốc</h1>
-      <p className="mt-1 text-sm text-slate-600">
+      {/* dot-3309 premium dữ liệu cơ bản: hero gradient + badge nhóm +
+          thẻ tóm tắt trình bày (không bịa số) theo mẫu trang chủ. */}
+      <DuLieuHero
+        badge="Dữ liệu cơ bản · Dược"
+        title="Dạng bào chế thuốc"
+        highlights={[
+          { label: 'Phạm vi', value: 'Dạng bào chế và cách dùng' },
+          { label: 'Nguồn dữ liệu', value: 'Dữ liệu thật từ hệ thống gốc' },
+          { label: 'Thao tác', value: 'Tra cứu · Quản trị' },
+        ]}
+      >
+        <p>
         Danh sách 36 dạng bào chế ↔ cách dùng — dùng khi nhập danh mục thuốc và đối chiếu dạng bào chế.
         Dữ liệu thật từ hệ thống gốc. Đây là dữ liệu tham chiếu, không phải
         danh mục đầy đủ của API gốc. Lưu ý: hệ thống chỉ trả mã dạng bào chế, mã cách dùng liên hệ và trạng thái — không có tên dạng bào chế; Mã 34 xuất hiện 2
         lần với cùng nội dung trong dữ liệu gốc — hiển thị đúng như dữ liệu trả về.
-      </p>
-      <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="readonly-note">
+        </p>
+      </DuLieuHero>
+      <DuLieuAmberNote testId="readonly-note">
         Phần ghi ở mục quản trị bên dưới.
-      </p>
-      <div className="mt-4">
+      </DuLieuAmberNote>
+      <DuLieuSection eyebrow="Tra cứu" title="Tra cứu dạng bào chế" description="Tìm theo mã dạng bào chế hoặc mã cách dùng liên hệ trong phần tra cứu chỉ đọc.">
         <CatalogClient
           slug="dang-bao-che"
           testId="dang-bao-che"
@@ -64,8 +76,10 @@ export default async function Page() {
           source="Dữ liệu thật từ hệ thống gốc."
           fetchUrl="/api/drug-formulations"
         />
-      </div>
+      </DuLieuSection>
+      <DuLieuSection eyebrow="Quản trị danh mục">
       <BaseCrudClient config={{ title: "Quản trị dạng bào chế", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysMedicineFormulation_GetGridJson', idField: 'jxId', fields: [{ name: 'jxmc', label: 'Tên', required: true, placeholder: 'Vui lòng nhập tên' }, { name: 'jxCode', label: 'Mã', required: true, placeholder: 'Vui lòng nhập mã' }, { name: 'py', label: 'Mã đầu chữ', required: true, placeholder: '' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', placeholder: '', hideInTable: true }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }, { name: 'px', label: 'Thứ tự', hideInForm: true }], formAction: 'SysMedicineFormulation_GetFormJson', submitAction: 'SysMedicineFormulation_SubmitForm', medicineDosageTree: true, note: 'Bấm Cách dùng liên quan trên dòng dạng bào chế để xem/tích cây cách dùng đang liên hệ như biểu mẫu gốc; lưu thay toàn bộ tập cách dùng đã chọn.' }} />
+      </DuLieuSection>
     </Shell>
   );
 }
