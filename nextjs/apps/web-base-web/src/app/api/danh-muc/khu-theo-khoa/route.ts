@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
       WardDeptRelationSchema,
     );
     return catalogOk(rows, 'GetsysWardDeptRelation', {
-      note: 'Nhà cung cấp chỉ nhận tổ chức, không hỗ trợ lọc theo khoa.',
+      note: 'Hệ thống gốc chỉ nhận mã tổ chức, không hỗ trợ lọc theo khoa.',
     });
   } catch (e) {
     return catalogError(e, 'danh sách quan hệ khoa – khu bệnh');
