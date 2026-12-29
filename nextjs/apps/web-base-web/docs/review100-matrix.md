@@ -1,6 +1,7 @@
 # Ma trận review100 — web-base-web (Base Web) vs Web MVC gốc
 
 - **Lập:** 2026-12-30, slice 1/6 dot-3343, từ V2.2 `2a59fdec6`.
+- **Cập nhật:** vòng 2 slice 6/6 dot-3354, từ V2.2 `49f00e99f` (đã gồm vòng 1 dot-3343..3348 đã merge): ghi delta thật của dot-3347 và delta dự kiến vòng 2 ở mục riêng, chưa tự cộng mục chưa merge/chưa live-check.
 - **Nguồn gốc:** `Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Controllers` (20 controller concrete + `ControllerBase` trừu tượng hoá Details) + base dùng chung `NewtouchHIS.Framework.Web` (`BaseController`/`OrgControllerBase`/`LoginBaseController` trong `Newtouch.HIS.SSO`).
 - **Đối chiếu Next:** `nextjs/apps/web-base-web/src/app` (route), BFF `src/app/api/base` + allowlist `src/lib/base-actions.ts` (HOSP.API `BaseController`, contract `<Controller>_<Action>`), caller UI trong `src`.
 - **Tài liệu cũ:** `ROUTE-INVENTORY.md` (2026-12-11) giữ làm lịch sử; trạng thái SHELL/BLOCKED-NO-API trong đó đã lỗi thời sau dot-147 (BFF /api/base) và các vòng sau — ma trận này thay thế về trạng thái.
@@ -20,15 +21,17 @@ Kiểm chứng phụ: 21 file controller (20 concrete + ControllerBase), 51 file
 
 **Denominator hiệu lực đề xuất (chưa ký):** 131 − 18 BLOCKED chết/hard-ban (16 Details không view + GetAuthCode captcha tắt + GetNewFieldUniqueValue cấm gọi) = **113**. Theo tiền lệ web-base-hosp (user ký bỏ 56 route chết + 21 blocked ngày 2026-12-25), việc loại 18 mục này khỏi mẫu số cần user ký; slice này không tự loại. `ClientsData/GetClientsDataJson` giữ trong mẫu số hiệu lực vì có thể mở bằng endpoint API mới.
 
-## Trạng thái khởi đầu (bằng chứng code, chưa live-check vòng review100)
+## Trạng thái hiện tại sau vòng 1 đã merge (bằng chứng code, chưa live-check vòng review100)
+
+Khởi đầu dot-3343: PASS 106 / PARTIAL 5 / MISSING 1 / BLOCKED 19. Delta thật đã merge: dot-3347 nối cây chọn từng cơ sở cho ứng dụng, đóng 3 PARTIAL (`Organize/GetAuthOrganizeList`, `Application/Organizes`, `Application/UpdateAuthOrganizeList`) thành PASS-code; dot-3348 sửa parity danh mục thuốc/thu phí ngoài denominator nên không đổi số mục. PASS ở đây vẫn là PASS-code, chưa phải PASS live-check.
 
 | Trạng thái | Số | Nghĩa ở vòng khởi đầu này |
 |---|---:|---|
-| PASS | 106 | Route/BFF tồn tại + caller UI thật + action trong allowlist/backend tương ứng, không dấu hiệu chặn trong code. Đây là PASS-code khởi đầu; vòng review100 phải live-check (đăng nhập, dữ liệu thật, ghi đảo ngược, desktop+mobile, session) mới giữ PASS. |
-| PARTIAL | 5 | Có một phần (route/allowlist) nhưng thiếu caller UI hoặc lệch hành vi gốc, ghi rõ từng mục. |
+| PASS | 109 | Route/BFF tồn tại + caller UI thật + action trong allowlist/backend tương ứng, không dấu hiệu chặn trong code. Đây là PASS-code khởi đầu; vòng review100 phải live-check (đăng nhập, dữ liệu thật, ghi đảo ngược, desktop+mobile, session) mới giữ PASS. |
+| PARTIAL | 2 | Có một phần (route/allowlist) nhưng thiếu caller UI hoặc lệch hành vi gốc, ghi rõ từng mục. |
 | MISSING | 1 | Chưa có route/UI tương đương. |
 | BLOCKED | 19 | Chết ở gốc, hard-ban, hoặc không có API (ghi rõ loại). |
-| **Tổng** | **131** | PASS 106 + PARTIAL 5 + MISSING 1 + BLOCKED 19 = 131. Trên mẫu số hiệu lực đề xuất 113: PASS 106/113. |
+| **Tổng** | **131** | PASS 109 + PARTIAL 2 + MISSING 1 + BLOCKED 19 = 131. Trên mẫu số hiệu lực đề xuất 113: PASS 109/113. |
 
 ## Ma trận từng mục (131)
 
@@ -68,15 +71,15 @@ Kiểm chứng phụ: 21 file controller (20 concrete + ControllerBase), 51 file
 | 32 | `Organize/GetGridJson` | `/co-so` | PARTIAL | Allowlist BFF có nhưng caller UI = 0; UI dùng `Organize_GetTreeGridJson` (biến thể HOSP) |
 | 33 | `Organize/GetFormJson` | `/co-so` + BFF `POST/GET /api/base` (`Organize_GetFormJson`) | PASS | Allowlist `src/lib/base-actions.ts` + caller UI thật |
 | 34 | `Organize/SubmitForm` | `/co-so` + BFF `POST/GET /api/base` (`Organize_SubmitForm`) | PASS | Allowlist `src/lib/base-actions.ts` + caller UI thật |
-| 35 | `Organize/GetAuthOrganizeList` | `/co-so` | PARTIAL | Allowlist BFF có nhưng caller UI = 0; cây checkbox cơ sở theo ứng dụng chưa nối |
+| 35 | `Organize/GetAuthOrganizeList` | `/ung-dung/co-so` + BFF `POST/GET /api/base` (`Organize_GetAuthOrganizeList`) | PASS | dot-3347: caller UI thật `AppOrgAuthClient`, parser fail-closed; chưa live-check vòng review100 |
 | 36 | `Application/Index` | `/ung-dung` | PASS | Kế thừa BaseController; trang danh sách BaseCrudClient |
 | 37 | `Application/Form` | `/ung-dung` (biểu mẫu thêm/sửa) | PASS | Kế thừa BaseController; modal form BaseCrudClient |
 | 38 | `Application/Details` | — | BLOCKED | Chết ở gốc: kế thừa ControllerBase.Details nhưng không có view Details.cshtml |
 | 39 | `Application/GetGridJson` | `/ung-dung` + BFF `POST/GET /api/base` (`Application_GetGridJson`) | PASS | Allowlist `src/lib/base-actions.ts` + caller UI thật |
 | 40 | `Application/GetFormJson` | `/ung-dung` + BFF `POST/GET /api/base` (`Application_GetFormJson`) | PASS | Allowlist `src/lib/base-actions.ts` + caller UI thật |
 | 41 | `Application/SubmitForm` | `/ung-dung` + BFF `POST/GET /api/base` (`Application_SubmitForm`) | PASS | Allowlist `src/lib/base-actions.ts` + caller UI thật |
-| 42 | `Application/Organizes` | `/ung-dung` | PARTIAL | `/ung-dung/co-so` có nhưng là CRUD ứng dụng + cấp/thu mọi cơ sở, chưa phải cây chọn cơ sở gốc |
-| 43 | `Application/UpdateAuthOrganizeList` | `/ung-dung` | PARTIAL | Allowlist BFF có nhưng caller UI = 0; chỉ có AuthAll/AuthCancel |
+| 42 | `Application/Organizes` | `/ung-dung/co-so` | PASS | dot-3347: chọn ứng dụng + tích từng cơ sở ủy quyền như gốc, kèm cấp/thu tất cả; chưa live-check vòng review100 |
+| 43 | `Application/UpdateAuthOrganizeList` | `/ung-dung/co-so` + BFF `POST/GET /api/base` (`Application_UpdateAuthOrganizeList`) | PASS | dot-3347: caller UI thật, danh sách rỗng bị chặn và hướng sang hủy tất cả như gốc; chưa live-check vòng review100 |
 | 44 | `Application/AuthAllOrganize` | `/ung-dung` + BFF `POST/GET /api/base` (`Application_AuthAllOrganize`) | PASS | Allowlist `src/lib/base-actions.ts` + caller UI thật |
 | 45 | `Application/AuthCancelAllOrganize` | `/ung-dung` + BFF `POST/GET /api/base` (`Application_AuthCancelAllOrganize`) | PASS | Allowlist `src/lib/base-actions.ts` + caller UI thật |
 | 46 | `SysMedicineUnit/Index` | `/du-lieu-co-ban/don-vi-thuoc` | PASS | Kế thừa BaseController; trang danh sách BaseCrudClient |
@@ -166,10 +169,30 @@ Kiểm chứng phụ: 21 file controller (20 concrete + ControllerBase), 51 file
 | 130 | `RehabChargeItem/GetFormJson` | `/phuc-hoi/khoan-thu` + BFF `POST/GET /api/base` (`RehabChargeItem_GetFormJson`) | PASS | Allowlist `src/lib/base-actions.ts` + caller UI thật |
 | 131 | `RehabChargeItem/DeleteForm` | `/phuc-hoi/khoan-thu` + BFF `POST/GET /api/base` (`RehabChargeItem_DeleteForm`) | PASS | Allowlist `src/lib/base-actions.ts` + caller UI thật |
 
-## Việc còn lại theo trạng thái (đầu vào cho slice 2–6)
+## Việc còn lại theo trạng thái (đầu vào cho các slice tiếp theo)
 
-- **PARTIAL (5):** `Login/ReturnSSOHome` (nút về SSO sau đăng nhập), `Application/Organizes` + `Application/UpdateAuthOrganizeList` + `Organize/GetAuthOrganizeList` (cây checkbox chọn cơ sở cho ứng dụng — ba mục cùng một luồng, nối một lần đóng cả ba), `Organize/GetGridJson` (caller UI hoặc xác nhận biến thể cây thay thế rồi ghi quyết định).
+- **PARTIAL (2):** `Login/ReturnSSOHome` (nút về SSO sau đăng nhập), `Organize/GetGridJson` (caller UI hoặc xác nhận biến thể cây thay thế rồi ghi quyết định).
 - **MISSING (1):** `Login/GetUALoginAddres` — đánh giá nhu cầu chiều ra (SSO tile 5208 đang đảm nhiệm chiều vào) trước khi làm.
 - **BLOCKED (19):** 16 Details chết ở gốc + 2 hard-ban chờ user ký loại khỏi mẫu số hiệu lực; `ClientsData/GetClientsDataJson` chờ quyết định thêm endpoint API hay bỏ (caller UI hiện = 0, dữ liệu đã có qua sys-items/co-so/menu).
 - **Ngoài denominator (không đếm, review riêng):** route Next từ HOSP/BaseAPI không thuộc Base Web gốc — `/du-lieu-co-ban/khoa`, `khu-benh`, `nhom-thu-phi`, `chuc-vu` (trùng Duty), `ma-loi`, `phuong-thuc-tra-tien-mat`, `tinh-chat-benh-nhan` (ItemsData theo loại), `/danh-muc-thuoc`, `/danh-muc-thu-phi`, `/quan-tri/nguoi-dung`. Xoá Web MVC Base Web chỉ gate trên 131 mục trên, nhưng các route phụ này vẫn phải live-check trước demo.
 - **Lưu ý comment lỗi thời trong code:** nhiều trang còn comment BLOCKED-NO-API/stub từ trước dot-147 (vd `src/app/tu-dien/page.tsx`, `src/app/co-so/page.tsx`, `src/lib/blocked.ts` mục master-data) trong khi CRUD thật đã nối — slice sau nên sửa comment để không đọc nhầm trạng thái.
+
+## Delta dự kiến vòng 2 (chưa tính vào trạng thái trên)
+
+Tại base `49f00e99f`, các slice vòng 2 chạy song song chưa merge nên slice docs/guard này không tự cộng PASS cho việc chưa nhìn thấy code đã merge và chưa live-check. Delta chỉ được ghi vào bảng trạng thái khi parent đã merge slice tương ứng và kiểm chứng lại; mỗi dòng dưới đây là dự kiến có điều kiện, không phải kết quả:
+
+| Nếu slice vòng 2 đóng được | Delta dự kiến | Trạng thái sau delta đó (nếu các mục khác giữ nguyên) |
+|---|---|---|
+| `Login/ReturnSSOHome` | PARTIAL −1, PASS +1 | PASS 110 / PARTIAL 1 / MISSING 1 / BLOCKED 19 |
+| `Organize/GetGridJson` (caller UI thật, hoặc quyết định biến thể cây được ghi và duyệt) | PARTIAL −1, PASS +1 | PASS 110 / PARTIAL 1 / MISSING 1 / BLOCKED 19 |
+| `Login/GetUALoginAddres` | MISSING −1, PASS +1 | PASS 110 / PARTIAL 2 / MISSING 0 / BLOCKED 19 |
+| `ClientsData/GetClientsDataJson` (endpoint API thật + caller UI thật) | BLOCKED −1, PASS +1 | PASS 110 / PARTIAL 2 / MISSING 1 / BLOCKED 18 |
+| Cả 4 mục trên | PASS +4 | PASS 113 / PARTIAL 0 / MISSING 0 / BLOCKED 18, tức 113/113 trên mẫu số hiệu lực đề xuất 113 (vẫn cần user ký loại 18 mục chết/hard-ban) |
+
+Việc ngoài denominator (parity danh mục, nâng cấp giao diện ocean xanh biển + trắng, tiếng Việt có dấu) không làm tăng PASS của ma trận 131 mục; chúng được khóa bằng guard riêng, không cộng dồn vào delta.
+
+## Số liệu kiểm thử và triển khai (ảnh chụp dot-3354)
+
+- Kiểm thử đơn vị: 163 file `tests/unit/*.test.ts` tại dot-3354 (162 file ở base `49f00e99f` + 1 file guard dot-3354); slice khác thêm file kiểm thử thì số này tăng, guard chỉ khóa mức tối thiểu để không đỏ oan khi merge song song. Kiểm thử đầu-cuối: 4 file `tests/e2e/*.spec.ts` + 3 file `*.setup.ts`.
+- Triển khai: cổng Next.js của web-base-web là 3538 (khớp `dev`/`start` trong `package.json` và bảng cổng 11 ứng dụng ở `nextjs/deploy/README.md`); cổng .NET gốc 5238 đang shed. Đổi cổng phải sửa cả ba nơi cùng lúc, guard dot-3354 kiểm tra chéo.
+- Guard liên quan: dot-3343 khóa ma trận, dot-3344 khóa token ocean, dot-3345 khóa tiếng Việt có dấu/CJK trong mã nguồn, dot-3354 khóa delta + tài liệu có dấu/CJK + token ocean + số liệu kiểm thử/triển khai.
