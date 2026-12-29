@@ -219,7 +219,8 @@ describe('dot3375 components: ocean thay teal, dấu/CJK guard', () => {
         'focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)]',
       ],
       'src/components/ChargeFeeBrowse.tsx': [
-        'focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)]',
+        // dot-3380: ring tint + outline đặc ocean khi focus bàn phím.
+        'focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.35)] focus-visible:outline-2',
         // Placeholder ví dụ tên dữ liệu thật giữ nguyên (dot-3345).
         'placeholder="Ví dụ: 04, Phi xet nghiem…"',
         "placeholder: 'Ví dụ: 20240613, So kham ngoai tru…'",

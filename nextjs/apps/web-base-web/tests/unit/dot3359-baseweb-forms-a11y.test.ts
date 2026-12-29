@@ -83,22 +83,19 @@ describe('dot-3359 BaseCrudClient chỉ phần form', () => {
     expect(src).toContain('setConfirmDiscardForm(true)');
     expect(src).toContain('<OceanConfirmDialog');
     expect(src).toContain("window.addEventListener('beforeunload', warn)");
-    expect(src).toContain(
-      "const formBtnCls = btnCls.replace('min-h-[40px]', 'min-h-[44px]');",
-    );
-    expect(src).toContain(
-      "const formInputCls = inputCls.replace('min-h-[40px]', 'min-h-[44px]');",
-    );
+    // dot-3380: class chung bảng/lọc/biểu mẫu đều 44px, không còn
+    // replace nâng cấp riêng cho biểu mẫu.
+    expect(src).toContain('const formBtnCls = btnCls;');
+    expect(src).toContain('const formInputCls = inputCls;');
+    expect(src).not.toContain('min-h-[40px]');
     expect(src).toContain('className={formBtnCls}');
     expect(src).toContain('className={formBtnGhostCls}');
   });
 
-  it('còn đúng 2 window.confirm thuộc bảng (hành động dòng + xóa) — phạm vi slice 4', () => {
-    expect(src.match(/window\.confirm\(/g)).toHaveLength(2);
-    expect(src).toContain('if (a.confirm && !window.confirm(a.confirm)) return;');
-    expect(src).toContain(
-      "window.confirm('Xóa bản ghi này? Thao tác này ghi thật vào hệ thống.')",
-    );
+  it('hành động dòng + xóa qua OceanConfirmDialog, hết window.confirm (dot-3365)', () => {
+    expect(src).not.toContain('window.confirm(');
+    expect(src).toContain("title: 'Xác nhận xóa bản ghi'");
+    expect(src).toContain("message: 'Xóa bản ghi này? Thao tác này ghi thật vào hệ thống.'");
   });
 });
 
