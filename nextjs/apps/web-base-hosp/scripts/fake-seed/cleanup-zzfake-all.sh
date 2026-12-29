@@ -319,6 +319,51 @@
 # COL_LENGTH gia mao, noi dung RS2_SQL va PATH chua cong
 # cu gia van ngoai mo hinh hinh thuc, parent ra diff +
 # doi chieu ma bam + PATH sach truoc --execute.
+# dot-3251: bit khe con lai da chung minh tren ban sao tam
+# o co so 7f3379bbf (47 dang pha hoai duoi day deu qua
+# preflight dot-3244 voi trang thai 0, verify gia lap goi
+# du 10 lenh). (1) Dinh dang tap dong: TABLESAMPLE (0
+# PERCENT), FOR SYSTEM_TIME, PIVOT, FOR JSON/XML, EXCEPT/
+# INTERSECT, UNION khong ALL, GROUP BY/HAVING, DISTINCT,
+# CROSS/OUTER APPLY va OPTION hint boc/an/trung lap phan
+# dem; tep trong so chi UNION ALL, khong cac dang nay.
+# (2) Goi y bang doc ban/skipping: WITH (READPAST) va ho
+# READUNCOMMITTED/NOWAIT/FORCESEEK; WITH (NOLOCK) hop le
+# cua ho 139/153 giu nguyen. (3) So sanh cot/bien voi
+# chinh no (Account <> Account, CASE WHEN Account =
+# Account THEN 0) loc/dung so dem khong gia; gan
+# SET @vendor = @vendor + @c hop le giu nguyen. (4) Gia
+# tri hang so dung san: CASE THEN 0/NULL, SUM(0), MIN/
+# MAX/AVG, ROW_NUMBER/OVER, VALUES (0)/('0'), SELECT 0/
+# '0' tran khong FROM; SUM(CASE THEN 1 ELSE 0), VALUES
+# ten bang ho 139 va SELECT 1 FROM EXISTS giu nguyen.
+# (5) Nguon rong: bang bien DECLARE @t TABLE, bang tam
+# #temp, FROM/JOIN @t dem ve khong gia. (6) Gan compound
+# va triet tieu con lai: @t -= @t, @t * 0, -COUNT(*),
+# 0 / COUNT(*) (dot-3244 chi cam COUNT - COUNT/COUNT * 0
+# va @bien tru chinh no dang tru tran). (7) Ham moi
+# truong/thoi gian/toan hoc: DATEADD, SQUARE(0), @@SPID,
+# IS_SRVROLEMEMBER, TRY_CAST hang so; GETDATE(),
+# OBJECT_ID/COL_LENGTH va TRY_CAST tren cot giu nguyen,
+# cleanup chi @@ROWCOUNT. (8) CONTAINS/FREETEXT/MATCH va
+# SEND/RECEIVE broker ngoai so. (9) Danh sach trang SET:
+# chi SET NOCOUNT ON, SET XACT_ABORT ON, SET @bien va
+# UPDATE SET cot; SET NOCOUNT OFF/TEXTSIZE/STATISTICS
+# XML o cleanup/verify deu bi tu choi. (10) Cleanup cam
+# lenh quan tri/DDL ngoai so DBCC/BACKUP/RESTORE/INSERT/
+# CREATE/TRUNCATE/MERGE/GRANT/REVOKE/DENY/DISABLE-ENABLE
+# TRIGGER/SELECT INTO/CURSOR/FETCH ABSOLUTE va ALTER/
+# DROP ngoai ALTER TABLE ... DROP COLUMN, DROP TABLE/
+# COLUMN hop le cua ho 139/153. (11) Ca 26 tep trong so
+# phai la UTF-8 hop le (byte hong/overlong trong comment
+# hay seed truoc day qua preflight vi chi cam NUL/BOM).
+# Con lai ghi thang: synonym/view/ham ngoai so, so dem
+# viet cung co FROM (SELECT 0 AS x FROM bang), doi ma/
+# mau ZZFAKE/bang/cot tai cho, OBJECT_ID/COL_LENGTH gia
+# mao, NOLOCK hop le ho 139/153, noi dung RS2_SQL va
+# PATH chua cong cu gia van ngoai mo hinh hinh thuc,
+# parent ra diff + doi chieu ma bam + PATH sach truoc
+# --execute.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -429,6 +474,7 @@ load_normalized_code() {
   done < <(perl - "$@" <<'PERL'
 use strict;
 use warnings;
+use Encode qw(decode FB_CROAK);
 for my $file (@ARGV) {
   open(my $fh, '<', $file) or die "open $file: $!";
   local $/;
@@ -443,6 +489,13 @@ for my $file (@ARGV) {
     if index($src, "\0") >= 0;
   die "tep $file chua BOM (ma hoa la, dot-3152)"
     if $src =~ /\A(?:\xEF\xBB\xBF|\xFF\xFE|\xFE\xFF)/;
+  # dot-3251: ca 26 tep phai la UTF-8 hop le; byte hong/
+  # overlong/surrogate trong comment hay seed truoc day
+  # qua preflight vi dot-3152 chi cam NUL/BOM.
+  my $utf8_bad = 0;
+  my $utf8_copy = $src;
+  eval { decode('UTF-8', $utf8_copy, FB_CROAK); 1 }
+    or $utf8_bad = 1;
   my $out = '';
   my $i = 0;
   my $len = length($src);
@@ -599,6 +652,131 @@ for my $file (@ARGV) {
   # dot-3244: COLLATE doi quy tac hoa thuong/dau lam dem
   # ve khong gia (COLLATE ..._CS_AS LIKE 'zzfake%').
   push @flags, 'collate_bad' if $joined =~ /\bCOLLATE\b/i;
+  # dot-3251: dinh dang tap dong boc/an/trung lap phan dem
+  # (TABLESAMPLE 0, SYSTEM_TIME, PIVOT, FOR JSON, EXCEPT,
+  # UNION khong ALL, GROUP BY/HAVING, DISTINCT, APPLY,
+  # OPTION); tep trong so chi UNION ALL.
+  push @flags, 'rowset_shape'
+    if $joined =~ /\bTABLESAMPLE\b/i
+    || $joined =~ /\bFOR\s+SYSTEM_TIME\b/i
+    || $joined =~ /\b(?:PIVOT|UNPIVOT)\b/i
+    || $joined =~ /\bFOR\s+(?:XML|JSON)\b/i
+    || $joined =~ /\b(?:EXCEPT|INTERSECT)\b/i
+    || $joined =~ /\bUNION\s+(?!ALL\b)/i
+    || $joined =~ /\bGROUP\s+BY\b/i
+    || $joined =~ /\bHAVING\b/i
+    || $joined =~ /\bDISTINCT\b/i
+    || $joined =~ /\b(?:ROLLUP|CUBE)\b/i
+    || $joined =~ /\b(?:CROSS|OUTER)\s+APPLY\b/i
+    || $joined =~ /\bOPTION\s*\(/i;
+  # dot-3251: goi y bang doc ban/bo qua dong (READPAST,
+  # NOWAIT, READUNCOMMITTED, FORCESEEK, WITH (INDEX...));
+  # WITH (NOLOCK) hop le cua ho 139/153 giu nguyen.
+  push @flags, 'table_hint_bad'
+    if $joined =~ /\bWITH\s*\(\s*(?!NOLOCK\s*\))/i
+    || $joined =~ /\b(?:READUNCOMMITTED|READPAST|NOWAIT|ROWLOCK|PAGLOCK|FORCESEEK|FORCESCAN|READCOMMITTED)\b/i
+    || $joined =~ /\b(?:LOOP|HASH|MERGE|REMOTE)\s+JOIN\b/i;
+  # dot-3251: so sanh cot/bien voi chinh no loc/dung so
+  # dem khong gia (Account <> Account, CASE WHEN Account
+  # = Account THEN 0); gan SET/SELECT @bien = @bien + ...
+  # hop le (cong don @vendor) va object_id = OBJECT_ID(...)
+  # khong chan oan.
+  my $self = $joined;
+  $self =~ s/[\[\]"]//g;
+  $self =~ s/\s*\.\s*/./g;
+  my $self_bad = 0;
+  while ($self =~ /(?<![\w.@])((?:@\w+|[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?))\s*(=|<>|!=|<=|>=|<|>)\s*\1(?![\w.])(?!\s*\()/gi) {
+    my ($lhs, $op) = ($1, $2);
+    my $before = substr($self, 0, $-[0]);
+    next if $lhs =~ /\A@/ && $op eq '='
+      && $before =~ /(?:\bSET|\bSELECT|,)\s*\z/i;
+    $self_bad = 1;
+    last;
+  }
+  if (!$self_bad) {
+    while ($self =~ /(?<![\w.@])((?:@\w+|[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?))\s+IS\s+(?:NOT\s+)?DISTINCT\s+FROM\s+\1(?![\w.])(?!\s*\()/gi) {
+      $self_bad = 1;
+      last;
+    }
+  }
+  push @flags, 'self_compare' if $self_bad;
+  # dot-3251: gia tri hang so dung san (CASE THEN 0 ELSE
+  # COUNT/@bien, SUM(0), MIN/MAX/AVG, ROW_NUMBER/OVER,
+  # VALUES so, SELECT 0/'0' tran khong FROM); SUM(CASE
+  # THEN 1 ELSE 0), CASE THEN 0 ELSE 1 column_exists va
+  # SELECT 0 AS zzfake_must_change_left_must_be_0 khi cot
+  # vang cua ho must-change, VALUES ten bang va SELECT 1
+  # FROM giu nguyen.
+  my $const_joined = $joined;
+  if ($file =~ /verify-zzfake-must-change\.sql\z/) {
+    $const_joined =~ s/\bSELECT\s+0\s+AS\s+zzfake_must_change_left_must_be_0\s*;//i;
+  }
+  push @flags, 'const_value_shape'
+    if $joined =~ /\bTHEN\s+(?:0|NULL)\s+ELSE\s+\(?\s*(?:SELECT\s+)?(?:COUNT|SUM)\b/i
+    || $joined =~ /\bTHEN\s+(?:0|NULL)\s+ELSE\s+@\w+/i
+    || $joined =~ /\bSUM\s*\(\s*[-+]?\d/i
+    || $joined =~ /\b(?:MIN|MAX|AVG|STDEV|STDEVP|VAR|VARP|COUNT_BIG|APPROX_COUNT_DISTINCT|CHECKSUM_AGG|GROUPING|GROUPING_ID)\s*\(/i
+    || $joined =~ /\b(?:ROW_NUMBER|RANK|DENSE_RANK|NTILE|LAG|LEAD|FIRST_VALUE|LAST_VALUE|PERCENT_RANK|CUME_DIST|PERCENTILE_CONT|PERCENTILE_DISC)\s*\(/i
+    || $joined =~ /\bOVER\s*\(/i
+    || $joined =~ /\bVALUES\s*\(\s*\(?\s*(?:[-+]?\d|N?'[-+]?\d)/i
+    || $const_joined =~ /\bSELECT\s+(?:[-+]?(?:\d+(?:\.\d+)?)|NULL|N?'[-+]?\d+(?:\.\d+)?')\s*(?:AS\s+\[?\w+\]?\s*)?(?:;|\)|,)/i;
+  # dot-3251: nguon rong dem ve khong gia (bang bien,
+  # bang tam, FROM/JOIN @bien).
+  push @flags, 'empty_source'
+    if $joined =~ /\bDECLARE\s+@\w+\s+TABLE\b/i
+    || $joined =~ /#[A-Za-z_]/
+    || $joined =~ /\b(?:FROM|JOIN)\s+@\w+/i;
+  # dot-3251: gan compound va triet tieu con lai (@t -=
+  # @t, @t * 0, -COUNT(*), 0 / COUNT(*), @t % @t).
+  push @flags, 'compound_cancel'
+    if $joined =~ /@\w+\s*(?:\+=|-=|\*=|\/=|%=|&=|\|=|\^=)/
+    || $joined =~ /@\w+\s*\*\s*0\b/
+    || $joined =~ /(?<![\w)])-\s*COUNT\s*\(/i
+    || $joined =~ /\b0\s*\/\s*\(?\s*(?:SELECT\s+)?COUNT\b/i
+    || $joined =~ /\b0\s*\/\s*@\w+/
+    || $joined =~ /(@\w+)\s*%\s*\1\b/;
+  # dot-3251: ham moi truong/thoi gian/toan hoc dung dieu
+  # kien/gia tri gia (DATEADD, SQUARE(0), IS_SRVROLEMEMBER,
+  # TRY_CAST hang so); GETDATE/OBJECT_ID/COL_LENGTH va
+  # TRY_CAST tren cot giu nguyen.
+  push @flags, 'env_function'
+    if $joined =~ /\b(?:DATEADD|DATEFROMPARTS|DATETIMEFROMPARTS|DATETIME2FROMPARTS|SMALLDATETIMEFROMPARTS|TIMEFROMPARTS|EOMONTH|DATE_BUCKET|DATETRUNC|SYSDATETIME|SYSDATETIMEOFFSET|SYSUTCDATETIME|GETUTCDATE|CURRENT_TIMESTAMP|CURRENT_DATE|CURRENT_TIME)\b/i
+    || $joined =~ /\b(?:SQUARE|EXP|LOG|LOG10|SIN|COS|TAN|COT|ASIN|ACOS|ATAN|ATN2|DEGREES|RADIANS|PI|RAND|NEWID|NEWSEQUENTIALID|CRYPT_GEN_RANDOM|HASHBYTES|CHECKSUM|BINARY_CHECKSUM|SOUNDEX|DIFFERENCE|SPACE|REPLICATE|STRING_ESCAPE|ISJSON|JSON_PATH_EXISTS|PARSE|TRY_PARSE)\s*\(/i
+    || $joined =~ /\bTRY_CAST\s*\(\s*(?:[-+]?\d|NULL\b|N?')/i
+    || $joined =~ /\b(?:DB_ID|SCHEMA_ID|TYPE_ID|OBJECT_NAME|COL_NAME|DB_NAME|SCHEMA_NAME|USER_NAME|SUSER_NAME|SUSER_SNAME|SUSER_ID|ORIGINAL_LOGIN|IS_MEMBER|IS_ROLEMEMBER|IS_SRVROLEMEMBER|HAS_PERMS_BY_NAME|SESSION_CONTEXT|CONTEXT_INFO|APPLOCK_MODE|APPLOCK_TEST|DATABASEPROPERTYEX|SERVERPROPERTY|CONNECTIONPROPERTY|SESSIONPROPERTY|INDEXPROPERTY|COLUMNPROPERTY|OBJECTPROPERTY|TYPEPROPERTY|FILE_ID|FILE_NAME|FILEGROUP_ID|FILEGROUP_NAME)\s*\(/i
+    || $joined =~ /\b(?:SESSION_USER|SYSTEM_USER|CURRENT_USER)\b/i;
+  # dot-3251: vi tu ngoai so va broker (CONTAINS/FREETEXT/
+  # MATCH, SEND/RECEIVE) khong phai chi doc/don dep.
+  push @flags, 'external_broker'
+    if $joined =~ /\b(?:CONTAINS|FREETEXT|CONTAINSTABLE|FREETEXTTABLE|MATCH)\s*\(/i
+    || $joined =~ /\b(?:SEND|RECEIVE)\b/i
+    || $joined =~ /\b(?:BEGIN|END|GET|MOVE)\s+CONVERSATION\b/i;
+  # dot-3251: danh sach trang SET (chi NOCOUNT ON,
+  # XACT_ABORT ON, @bien, UPDATE SET cot); SET NOCOUNT
+  # OFF/TEXTSIZE/STATISTICS XML deu bi tu choi.
+  push @flags, 'set_whitelist_bad'
+    if $joined =~ /\bSET\s+(?!NOCOUNT\s+ON\b|XACT_ABORT\s+ON\b|@\w+\s*(?:=|\+=|-=|\*=|\/=|%=|&=|\|=|\^=)|[A-Za-z_]\w*(?:\s*\.\s*[A-Za-z_]\w*)?\s*=)/i;
+  push @flags, 'atat_any' if $joined =~ /@@\w+/;
+  push @flags, 'atat_bad' if $joined =~ /@@(?!ROWCOUNT\b)\w+/i;
+  push @flags, 'utf8_bad' if $utf8_bad;
+  # dot-3251: lenh quan tri/DDL cleanup ngoai so; ALTER
+  # TABLE ... DROP COLUMN va DROP TABLE/COLUMN hop le cua
+  # ho 139/153, ten tep -grant.sql va grants_left khong
+  # phai lenh GRANT.
+  my $alter = $joined;
+  $alter =~ s/\bALTER\s+TABLE\s+(?:\[?\w+\]?\s*\.\s*){0,2}\[?\w+\]?\s+DROP\s+COLUMN\b//gi;
+  my $drop = $joined;
+  $drop =~ s/\bDROP\s+(?:TABLE|COLUMN)\b//gi;
+  push @flags, 'cleanup_admin_ddl'
+    if $joined =~ /\b(?:DBCC|BACKUP|RESTORE|TRUNCATE|MERGE|CREATE|INSERT|RAISERROR)\b/i
+    || $joined =~ /(?<![-\w])GRANT\b(?!\.sql\b)/i
+    || $joined =~ /\b(?:REVOKE|DENY)\b/i
+    || $joined =~ /\b(?:DISABLE|ENABLE)\s+TRIGGER\b/i
+    || $joined =~ /\bSELECT\b[^;]*\bINTO\b/i
+    || $joined =~ /\bCURSOR\b/i
+    || $joined =~ /\bFETCH\s+(?:ABSOLUTE|RELATIVE|PRIOR|LAST)\b/i
+    || $alter =~ /\bALTER\b/i
+    || $drop =~ /\bDROP\b/i;
   # dot-3225: noi bien dung SQL dong o cleanup (chi kiem o
   # cleanup; cong so @vendor + @c trong verify hop le),
   # dieu kien hang so sai lam so dem ve khong gia, va giao dich
@@ -866,6 +1044,11 @@ preflight_inventory() {
     fi
   done < <(find "$SCRIPT_DIR" -mindepth 1 \( -type f -o -type l -o -type d -o -type p -o -type s -o -type b -o -type c \) -print0)
   load_normalized_code "${CLEANUPS[@]/#/$SCRIPT_DIR/}" "${VERIFIES[@]/#/$SCRIPT_DIR/}" "${SEEDS[@]/#/$SCRIPT_DIR/}"
+  # dot-3251: seed trong so 26 tep cung phai la UTF-8 hop
+  # le du wrapper khong bao gio goi seed.
+  for f in "${SEEDS[@]}"; do
+    has_flag "$f" utf8_bad && fail_preflight "$f khong phai UTF-8 hop le dot-3251 (seed trong so 26 tep), tu choi"
+  done
   for f in "${CLEANUPS[@]}"; do
     # Moi cleanup phai nam trong danh sach lat co; ngoai danh
     # sach thi khong bao gio chay thang khong lat co.
@@ -978,6 +1161,18 @@ preflight_inventory() {
     has_flag "$f" dynamic_var_concat && fail_preflight "$f chua SQL dong noi bien @a + @b/@s += @b (dot-3225) (@a) + (@b)/END + (dot-3232), tu choi"
     has_flag "$f" const_compare && fail_preflight "$f chua dieu kien hang so 1 = 0 (dot-3225) (1) = (0)/NOT/LIKE/IN/BETWEEN/NULL/LEN hang so (dot-3232), tu choi"
     has_flag "$f" tran_unbalanced && fail_preflight "$f chua giao dich lech BEGIN TRAN/COMMIT hoac ROLLBACK/SAVE TRAN (dot-3225) BEGIN DISTRIBUTED/COMMIT trong chuoi (dot-3232), tu choi"
+    has_flag "$f" rowset_shape && fail_preflight "$f chua TABLESAMPLE/FOR SYSTEM_TIME/PIVOT/FOR XML-JSON/EXCEPT/UNION khong ALL/GROUP BY/HAVING/DISTINCT/APPLY/OPTION boc/an phan dem (dot-3251), tu choi"
+    has_flag "$f" table_hint_bad && fail_preflight "$f chua goi y bang READPAST/NOWAIT/READUNCOMMITTED/FORCESEEK/WITH khong phai NOLOCK (dot-3251), tu choi"
+    has_flag "$f" self_compare && fail_preflight "$f chua so sanh cot/bien voi chinh no Account <> Account (dot-3251), tu choi"
+    has_flag "$f" const_value_shape && fail_preflight "$f chua CASE THEN 0/SUM(0)/MIN-MAX-AVG/ROW_NUMBER/VALUES so/SELECT 0 tran dung so dem gia (dot-3251), tu choi"
+    has_flag "$f" empty_source && fail_preflight "$f chua bang bien/bang tam rong DECLARE @t TABLE/#temp/FROM @t (dot-3251), tu choi"
+    has_flag "$f" compound_cancel && fail_preflight "$f chua gan compound @t -= @t/@t * 0/-COUNT/0/COUNT triet tieu dem (dot-3251), tu choi"
+    has_flag "$f" env_function && fail_preflight "$f chua ham moi truong/thoi gian/toan hoc DATEADD/SQUARE/IS_SRVROLEMEMBER/TRY_CAST hang so (dot-3251), tu choi"
+    has_flag "$f" external_broker && fail_preflight "$f chua CONTAINS/FREETEXT/MATCH/SEND-RECEIVE broker ngoai so (dot-3251), tu choi"
+    has_flag "$f" set_whitelist_bad && fail_preflight "$f chua SET ngoai danh sach NOCOUNT ON/XACT_ABORT ON/@bien/cot UPDATE (dot-3251, gom SET NOCOUNT OFF/TEXTSIZE/STATISTICS), tu choi"
+    has_flag "$f" utf8_bad && fail_preflight "$f khong phai UTF-8 hop le dot-3251 (byte UTF-8 hong/overlong), tu choi"
+    has_flag "$f" atat_bad && fail_preflight "$f chua bien @@ ngoai @@ROWCOUNT (dot-3251), tu choi"
+    has_flag "$f" cleanup_admin_ddl && fail_preflight "$f chua lenh quan tri/DDL cleanup DBCC/BACKUP/INSERT/CREATE/TRUNCATE/MERGE/GRANT/DISABLE TRIGGER/ALTER-DROP ngoai so/CURSOR (dot-3251), tu choi"
     : # has_flag cuoi vong lap tra 1 khi sach, khong de set -e thoat
   done
 }
@@ -1099,6 +1294,17 @@ preflight_verify_readonly() {
     done
     total_actual="$(count_matches "$joined" '\b[A-Za-z0-9_]*must_be_0\b')"
     [ "$total_actual" = "$total_expected" ] || fail_preflight "$f co $total_actual token must_be_0, khoa cau truc dot-3244 can dung $total_expected (alias la/trung), tu choi"
+    has_flag "$f" rowset_shape && fail_preflight "$f chua TABLESAMPLE/FOR SYSTEM_TIME/PIVOT/FOR XML-JSON/EXCEPT/UNION khong ALL/GROUP BY/HAVING/DISTINCT/APPLY/OPTION boc/an phan dem (dot-3251), verify phai chi doc"
+    has_flag "$f" table_hint_bad && fail_preflight "$f chua goi y bang READPAST/NOWAIT/READUNCOMMITTED/FORCESEEK/WITH khong phai NOLOCK (dot-3251), verify phai chi doc"
+    has_flag "$f" self_compare && fail_preflight "$f chua so sanh cot/bien voi chinh no Account <> Account (dot-3251), verify phai chi doc"
+    has_flag "$f" const_value_shape && fail_preflight "$f chua CASE THEN 0/SUM(0)/MIN-MAX-AVG/ROW_NUMBER/VALUES so/SELECT 0 tran dung so dem gia (dot-3251), verify phai chi doc"
+    has_flag "$f" empty_source && fail_preflight "$f chua bang bien/bang tam rong DECLARE @t TABLE/#temp/FROM @t (dot-3251), verify phai chi doc"
+    has_flag "$f" compound_cancel && fail_preflight "$f chua gan compound @t -= @t/@t * 0/-COUNT/0/COUNT triet tieu dem (dot-3251), verify phai chi doc"
+    has_flag "$f" env_function && fail_preflight "$f chua ham moi truong/thoi gian/toan hoc DATEADD/SQUARE/IS_SRVROLEMEMBER/TRY_CAST hang so (dot-3251), verify phai chi doc"
+    has_flag "$f" external_broker && fail_preflight "$f chua CONTAINS/FREETEXT/MATCH/SEND-RECEIVE broker ngoai so (dot-3251), verify phai chi doc"
+    has_flag "$f" set_whitelist_bad && fail_preflight "$f chua SET ngoai danh sach NOCOUNT ON/XACT_ABORT ON/@bien/cot UPDATE (dot-3251, gom SET NOCOUNT OFF/TEXTSIZE/STATISTICS), verify phai chi doc"
+    has_flag "$f" utf8_bad && fail_preflight "$f khong phai UTF-8 hop le dot-3251 (byte UTF-8 hong/overlong), verify phai chi doc"
+    has_flag "$f" atat_any && fail_preflight "$f chua bien @@ (dot-3251), verify phai chi doc"
     : # has_flag cuoi vong lap tra 1 khi sach, khong de set -e thoat
   done
 }
@@ -1153,6 +1359,7 @@ case "$mode" in
     echo "PREFLIGHT dot-3200: cam TRY/CATCH nuot loi va WHILE/BREAK/CONTINUE/THROW boc phan dem o cleanup/verify, SQL dong giai ma CAST()/CONVERT()/TRY_CONVERT()/REVERSE()/SUBSTRING()/FORMAT()/LEFT()/RIGHT()/hex 0x, moi byte C0 ngoai tab/LF/CR va DEL, symlink bat ky ten nao/FIFO/socket/device/thu muc ten .sql trong fake-seed, cleanup cam SET LOCK_TIMEOUT/DEADLOCK_PRIORITY/QUERY_GOVERNOR_COST_LIMIT."
     echo "PREFLIGHT dot-3232: cleanup/verify cam dieu kien hang so dang ngoac/thap phan/dau am/so hoc/NOT/LIKE/IN/BETWEEN/NULL/ham hang so va TOP 0/FETCH NEXT 0, giai ma JSON_VALUE/XML .value()/STRING_SPLIT/QUOTENAME/PARSENAME/TRIM/UPPER; cleanup cam noi (@a) + (@b)/END +, giao dich BEGIN DISTRIBUTED va COMMIT trong chuoi khong can bang, SET XACT_ABORT OFF."
     echo "PREFLIGHT dot-3244: cleanup/verify cam TOP bieu thuc/OFFSET/FETCH NEXT bieu thuc, ham hang so IIF/CHOOSE/NULLIF/FLOOR/DATEDIFF/ISNULL-COALESCE hang so, toan tu bitwise, subquery hang so (SELECT 0)/EXISTS (SELECT 1), triet tieu COUNT, COLLATE; cleanup cam SET ANSI_DEFAULTS/DATEFORMAT/DATEFIRST/LANGUAGE; khoa cau truc alias must_be_0 tung verify (doi ten/thieu/trung/them alias la bi tu choi)."
+    echo "PREFLIGHT dot-3251: cleanup/verify cam TABLESAMPLE/FOR SYSTEM_TIME/PIVOT/FOR XML-JSON/EXCEPT/UNION khong ALL/GROUP BY/HAVING/DISTINCT/APPLY/OPTION, goi y bang READPAST/NOWAIT/WITH khong phai NOLOCK, so sanh cot/bien voi chinh no, CASE THEN 0/SUM(0)/ROW_NUMBER/VALUES so/SELECT 0 tran, bang bien/bang tam rong, gan compound @t -= @t/@t * 0/-COUNT/0/COUNT, ham DATEADD/SQUARE/IS_SRVROLEMEMBER/TRY_CAST hang so/@@, CONTAINS/SEND broker, SET ngoai danh sach trang (gom NOCOUNT OFF/TEXTSIZE/STATISTICS), UTF-8 hong ca seed; cleanup cam DBCC/BACKUP/INSERT/CREATE/TRUNCATE/MERGE/GRANT/DISABLE TRIGGER/ALTER-DROP ngoai so/CURSOR."
     echo "PREFLIGHT dot-3225: cleanup cam SQL dong noi bien @a + @b/@s += @b, SET IMPLICIT_TRANSACTIONS/ANSI_NULLS/QUOTED_IDENTIFIER va ho doi ngu nghia, giao dich lech BEGIN TRAN/COMMIT/ROLLBACK; cleanup/verify cam dieu kien hang so 1 = 0 va giai ma DECOMPRESS/COMPRESS/DECRYPTBYPASSPHRASE/OPENJSON/OPENXML; RS2_SQL phai la tep thuong (khong FIFO/socket/device)."
     echo "Thu tu cleanup khi parent chay --execute:"
     i=1
