@@ -1,0 +1,101 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * dot-3379 (slice 4/6 vòng 6 web-base-web): premium ocean xanh biển
+ * + trắng nghiêm túc cho Shell/trang chủ/đăng nhập. Khóa phần bị
+ * mất khi merge dot-3357 với dot-3358 (khối .his-shell/.his-sidebar/
+ * .his-topbar/.his-main/.his-bottom-nav/.his-login-* trong
+ * globals.css) và mốc giao diện mới vòng 6: sóng hero, thẻ chỉ số
+ * có vạch nhấn + ghi chú lối vào, chấm trạng thái kèm chữ, vạch
+ * phân nhóm điều hướng, nhãn trạng thái thanh trên cùng. Không đổi
+ * nghiệp vụ/API/route; không đụng favicon/manifest, bảng CRUD,
+ * biểu mẫu (LoginForm giữ nguyên, chỉ bọc trình bày).
+ */
+const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
+const shell = read('src/components/Shell.tsx');
+const home = read('src/app/page.tsx');
+const login = read('src/app/login/page.tsx');
+const css = read('src/app/globals.css');
+const scope = `${shell}\n${home}\n${login}`;
+
+describe('dot-3379 premium ocean Shell/trang chủ/đăng nhập vòng 6', () => {
+  it('khôi phục khối bố cục Shell bị mất khi merge: thanh bên/topbar/bottom-nav/main', () => {
+    expect(css).toMatch(/\.his-shell \{[^}]*background-color: var\(--his-ocean-bg\)/);
+    expect(css).toMatch(/\.his-sidebar \{[^}]*var\(--his-gradient-sidebar\)/);
+    expect(css).toMatch(/\.his-topbar \{[^}]*background-color: rgb\(255 255 255 \/ 0\.94\)/);
+    expect(css).toMatch(/\.his-bottom-nav \{[^}]*position: fixed/);
+    expect(css).toMatch(/\.his-bottom-nav \{[^}]*padding-bottom: env\(safe-area-inset-bottom\)/);
+    expect(css).toMatch(/\.his-main \{[^}]*padding-bottom: calc\(6rem \+ env\(safe-area-inset-bottom\)\)/);
+    expect(css).toMatch(/@media \(min-width: 1024px\) \{\s*\.his-main \{\s*padding-bottom: 2rem/);
+    expect(css.slice(css.lastIndexOf('@media print'))).toContain('.his-bottom-nav');
+    expect(css.slice(css.lastIndexOf('@media print'))).toContain('.his-topbar');
+  });
+
+  it('khôi phục khung đăng nhập .his-login-* và giữ nguyên biểu mẫu thật', () => {
+    expect(css).toMatch(/\.his-login-shell main \{[^}]*min-height: auto/);
+    expect(css).toMatch(/\.his-login-shell main > div \{[^}]*box-shadow: var\(--his-shadow-lg\)/);
+    expect(css).toMatch(/\.his-login-shell main h1 \{[^}]*color: var\(--his-ocean-deep\)/);
+    expect(login).toContain('<LoginForm />');
+    expect(login).toContain('his-login-hero');
+    expect(login).toContain('Chỉ tài khoản được cấp quyền mới vào được cổng quản trị dữ liệu cơ sở.');
+  });
+
+  it('token ocean + trắng giữ nguyên, không màu cũ/cầu vồng trong phạm vi', () => {
+    for (const hex of ['#073B5C', '#0A4D73', '#0A5C8C', '#1283C3', '#F4F9FC']) {
+      expect(scope, hex).toContain(hex);
+    }
+    expect(css).toContain('--his-ocean-deep: #073b5c');
+    expect(css).toContain('--his-ocean-accent: #1283c3');
+    expect(scope).not.toMatch(/teal|emerald|cyan|rainbow|violet|fuchsia|amber|rose-/i);
+    // #1283C3 chỉ vạch nhấn trang trí, không làm nền đặt chữ thường.
+    expect(scope).not.toContain('bg-[#1283C3]');
+  });
+
+  it('Shell: vạch phân nhóm, thẻ phiên + nhãn trạng thái kèm chữ', () => {
+    expect(shell).toContain('his-nav-group');
+    expect(css).toMatch(/\.his-nav-group::after \{[^}]*border-top: 1px solid rgb\(156 207 232/);
+    expect(shell).toContain('Phiên đăng nhập đang hoạt động');
+    expect(shell).toContain('Quản trị dữ liệu cơ sở toàn viện');
+    expect(shell.match(/<LogoutButton \/>/g)).toHaveLength(2);
+    expect(shell).toContain('aria-label="Đường dẫn phân cấp"');
+    expect(shell).toContain('aria-label="Điều hướng nhanh"');
+  });
+
+  it('trang chủ: hero sóng ocean, trạng thái kết nối thật, thẻ chỉ số có lối vào', () => {
+    expect(home).toContain('his-home-hero');
+    expect(css).toMatch(/\.his-home-hero,\s*\.his-login-hero \{[^}]*radial-gradient/);
+    expect(home).toContain('Trạng thái kết nối: tất cả 5 nguồn dữ liệu đang kết nối');
+    expect(home).toContain('nguồn dữ liệu chưa kết nối — xem chi tiết bên dưới');
+    expect(home).toContain('his-kpi-card');
+    expect(css).toMatch(/\.his-kpi-card \{[^}]*border-top: 3px solid var\(--his-ocean-accent\)/);
+    for (const note of ['Mở danh sách cơ sở', 'Mở danh mục khoa', 'Mở quản trị người dùng', 'Mở ứng dụng hệ thống']) {
+      expect(home).toContain(note);
+    }
+    // Lỗi nguồn vẫn hiện "Chưa kết nối", không hiện số 0 giả.
+    expect(home).toContain('Chưa kết nối');
+    expect(home.match(/his-home-section/g)).toHaveLength(4);
+    expect(css).toMatch(/\.his-home-section \{[^}]*border-left: 4px solid var\(--his-ocean-primary\)/);
+  });
+
+  it('chấm trạng thái luôn kèm chữ; reduced-motion + forced-colors có mặt', () => {
+    expect(css).toMatch(/\.his-status-dot \{[^}]*border-radius: var\(--his-radius-pill\)/);
+    expect(css).toContain('.his-status-dot--warn');
+    expect(scope.match(/his-status-dot/g)?.length).toBeGreaterThanOrEqual(6);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^}]*\.his-kpi-card/);
+    expect(css.slice(css.lastIndexOf('@media (forced-colors: active)'))).toContain('.his-sidebar');
+  });
+
+  it('tiếng Việt có dấu ở mốc giao diện mới', () => {
+    for (const text of [
+      'Phiên đăng nhập đang hoạt động',
+      'Trang chủ — Quản trị dữ liệu cơ sở',
+      'Chỉ số dữ liệu nền',
+      'Danh mục điều hướng',
+      'Bỏ qua phần giới thiệu — tới biểu mẫu đăng nhập',
+    ]) {
+      expect(scope).toContain(text);
+    }
+  });
+});

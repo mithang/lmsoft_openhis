@@ -9,6 +9,12 @@ import { LogoutButton } from './LogoutButton';
 // thường, không next/link để prefetch không GET hủy phiên cổng này);
 // từ dot-3352 link này nằm trong LogoutButton, Shell chỉ đặt nút đó
 // ở chân thanh bên (máy tính) và thanh trên cùng (điện thoại).
+// dot-3379 (slice 4/6 vòng 6): nâng tiếp Shell/trang chủ/đăng nhập —
+// khôi phục khối .his-shell/.his-sidebar/.his-topbar/.his-bottom-nav/
+// .his-login-* trong globals.css bị mất khi merge dot-3357 với
+// dot-3358 (thanh bên mất nền xanh biển, chữ trắng trên nền trắng),
+// thêm vạch phân nhóm, thẻ phiên có chấm trạng thái, nhãn trạng thái
+// ở thanh trên cùng; không đổi menu/route/nghiệp vụ.
 // dot-3357 (slice 3/6 vòng 3): premium ocean xanh biển + trắng nghiêm
 // túc theo docs/ux-redesign-senior-approve.md mục 6.1 — thanh bên
 // #073B5C→#0A4D73, mục đang chọn #0A5C8C chữ trắng (7,19:1), nhấn
@@ -120,7 +126,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
     <>
       {NAV.map((g) => (
         <div key={g.group}>
-          <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-[#9CCFE8]">{g.group}</p>
+          <p className="his-nav-group px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-[#9CCFE8]">{g.group}</p>
           <div className="flex flex-col gap-1">
             {g.items.map((item) => {
               const active = current?.href === item.href;
@@ -156,7 +162,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
         Bỏ qua điều hướng — tới nội dung chính
       </a>
       <aside className="his-sidebar shrink-0 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:flex-col lg:overflow-y-auto">
-        <div className="flex items-center gap-3 px-4 py-4">
+        <div className="flex items-center gap-3 border-b border-white/10 px-4 py-4">
           <span
             aria-hidden="true"
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-base font-extrabold tracking-tight text-[#073B5C]"
@@ -183,8 +189,12 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
           {renderNav()}
         </nav>
         <div className="mt-auto hidden px-4 py-4 lg:block">
-          <div className="rounded-xl bg-white/10 p-3">
-            <p className="text-sm text-[#C2DCEC]">
+          <div className="rounded-xl border border-white/10 bg-white/10 p-3">
+            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#9CCFE8]">
+              <span aria-hidden="true" className="his-status-dot" />
+              Phiên đăng nhập đang hoạt động
+            </p>
+            <p className="mt-1.5 text-sm text-[#C2DCEC]">
               Đã đăng nhập: <strong className="text-white">{userCode}</strong>
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -225,6 +235,10 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
             </ol>
           </nav>
           <div className="flex flex-wrap items-center gap-2">
+            <p className="hidden items-center gap-2 rounded-full border border-[#D7E6EF] bg-[#F4F9FC] px-3 py-1 text-xs font-semibold text-[#0A4D73] xl:flex">
+              <span aria-hidden="true" className="his-status-dot" />
+              Quản trị dữ liệu cơ sở toàn viện
+            </p>
             <p className="hidden text-sm text-[#476274] md:block">
               Đã đăng nhập: <strong className="text-[#102A3C]">{userCode}</strong>
             </p>

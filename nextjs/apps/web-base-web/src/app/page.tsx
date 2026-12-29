@@ -122,16 +122,16 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
   // dot-3357: thẻ chỉ số trang chủ lấy thẳng từ dữ liệu thật ở trên;
   // nguồn lỗi hiện "Chưa kết nối", không hiện số 0 giả.
-  const kpis: { label: string; value: string; href: string }[] = [
-    { label: 'Tổ chức / cơ sở', value: orgRes.status === 'fulfilled' ? formatNumber(orgRes.value.length) : 'Chưa kết nối', href: '/co-so' },
-    { label: 'Khoa / phòng', value: deptRes.status === 'fulfilled' ? formatNumber(deptRes.value.length) : 'Chưa kết nối', href: '/du-lieu-co-ban/khoa' },
-    { label: 'Người dùng', value: userRes.status === 'fulfilled' ? formatNumber(userRes.value.total) : 'Chưa kết nối', href: '/quan-tri/nguoi-dung' },
-    { label: 'Ứng dụng đã đăng ký', value: appsRes.status === 'fulfilled' ? formatNumber(appsRes.value.length) : 'Chưa kết nối', href: '/ung-dung' },
+  const kpis: { label: string; value: string; href: string; note: string; connected: boolean }[] = [
+    { label: 'Tổ chức / cơ sở', value: orgRes.status === 'fulfilled' ? formatNumber(orgRes.value.length) : 'Chưa kết nối', href: '/co-so', note: 'Mở danh sách cơ sở', connected: orgRes.status === 'fulfilled' },
+    { label: 'Khoa / phòng', value: deptRes.status === 'fulfilled' ? formatNumber(deptRes.value.length) : 'Chưa kết nối', href: '/du-lieu-co-ban/khoa', note: 'Mở danh mục khoa', connected: deptRes.status === 'fulfilled' },
+    { label: 'Người dùng', value: userRes.status === 'fulfilled' ? formatNumber(userRes.value.total) : 'Chưa kết nối', href: '/quan-tri/nguoi-dung', note: 'Mở quản trị người dùng', connected: userRes.status === 'fulfilled' },
+    { label: 'Ứng dụng đã đăng ký', value: appsRes.status === 'fulfilled' ? formatNumber(appsRes.value.length) : 'Chưa kết nối', href: '/ung-dung', note: 'Mở ứng dụng hệ thống', connected: appsRes.status === 'fulfilled' },
   ];
 
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <header className="mb-6 overflow-hidden rounded-2xl bg-gradient-to-br from-[#073B5C] to-[#0A4D73] p-5 shadow-md sm:p-6">
+      <header className="his-home-hero mb-6 overflow-hidden rounded-2xl bg-gradient-to-br from-[#073B5C] to-[#0A4D73] p-5 shadow-md sm:p-6">
         <p className="text-xs font-semibold uppercase tracking-wide text-[#9CCFE8]">Viet HIS — Base Web</p>
         <h1 className="mt-1 text-2xl font-bold text-white">Trang chủ — Quản trị dữ liệu cơ sở</h1>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#EAF4FA]">
@@ -140,16 +140,26 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           Danh mục điều hướng gồm các nhóm quản trị hệ thống, tổ chức, dữ liệu cơ bản và chức năng bổ sung, chưa lọc theo vai trò.
           Menu theo vai trò lấy từ hệ thống gốc.
         </p>
+        <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-[#EAF4FA]">
+          <span aria-hidden="true" className={blockedCount === 0 ? 'his-status-dot' : 'his-status-dot his-status-dot--warn'} />
+          {blockedCount === 0
+            ? 'Trạng thái kết nối: tất cả 5 nguồn dữ liệu đang kết nối'
+            : `Trạng thái kết nối: ${blockedCount}/5 nguồn dữ liệu chưa kết nối — xem chi tiết bên dưới`}
+        </p>
         <ul aria-label="Chỉ số dữ liệu nền" className="mt-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
           {kpis.map((k) => (
             <li key={k.label}>
               <Link
                 prefetch={false}
                 href={k.href}
-                className="block min-h-[44px] rounded-xl bg-white p-4 shadow-sm transition-shadow hover:shadow-md"
+                className="his-kpi-card block min-h-[44px] rounded-xl bg-white p-4 shadow-sm"
               >
-                <span className="block text-xs font-semibold uppercase tracking-wide text-[#476274]">{k.label}</span>
+                <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#476274]">
+                  <span aria-hidden="true" className={k.connected ? 'his-status-dot' : 'his-status-dot his-status-dot--warn'} />
+                  {k.label}
+                </span>
                 <span className="mt-1 block text-2xl font-extrabold tabular-nums text-[#073B5C]">{k.value}</span>
+                <span className="mt-1 block text-xs font-medium text-[#0A5C8C]">{k.note} ›</span>
               </Link>
             </li>
           ))}
@@ -167,7 +177,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </div>
       ) : null}
 
-      <section aria-label="Biểu đồ số lượng người khám" className="mt-6 rounded-2xl border border-[#D7E6EF] bg-white p-5 shadow-sm">
+      <section aria-label="Biểu đồ số lượng người khám" className="his-home-section mt-6 rounded-2xl border border-[#D7E6EF] bg-white p-5 shadow-sm">
         <h2 className="text-lg font-bold text-[#073B5C]">Số lượng người khám (ngoại trú / nội trú, 12 tháng)</h2>
         <VisitNumChart
           data={visitRes.status === 'fulfilled' ? visitRes.value : null}
@@ -175,11 +185,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         />
       </section>
 
-      <section aria-label="Nhóm danh mục quản trị" className="mt-6 rounded-2xl border border-[#D7E6EF] bg-white p-5 shadow-sm">
+      <section aria-label="Nhóm danh mục quản trị" className="his-home-section mt-6 rounded-2xl border border-[#D7E6EF] bg-white p-5 shadow-sm">
         <h2 className="text-lg font-bold text-[#073B5C]">Nhóm danh mục quản trị</h2>
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           {MENU_GROUPS.map((g) => (
-            <div key={g.name} className="rounded-xl border border-[#D7E6EF] bg-[#F4F9FC] p-4">
+            <div key={g.name} className="his-menu-group rounded-xl border border-[#D7E6EF] bg-[#F4F9FC] p-4">
               <h3 className="text-sm font-bold uppercase tracking-wide text-[#0A4D73]">{g.name}</h3>
               <ul className="mt-2 grid gap-1 sm:grid-cols-2">
                 {g.items.map((it) => (
@@ -195,7 +205,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </div>
       </section>
 
-      <section aria-label="Trạng thái kết nối" className="mt-6 rounded-2xl border border-[#D7E6EF] bg-white p-5 shadow-sm" data-testid="connection-status">
+      <section aria-label="Trạng thái kết nối" className="his-home-section mt-6 rounded-2xl border border-[#D7E6EF] bg-white p-5 shadow-sm" data-testid="connection-status">
         <h2 className="text-lg font-bold text-[#073B5C]">Trạng thái kết nối (kiểm tra trực tiếp)</h2>
         <p className="mt-1 text-sm leading-relaxed text-[#476274]">
           {blockedCount === 0
@@ -222,7 +232,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </div>
       </section>
 
-      <section aria-label="Dữ liệu tham chiếu thật" className="mt-6 rounded-2xl border border-[#D7E6EF] bg-white p-5 shadow-sm">
+      <section aria-label="Dữ liệu tham chiếu thật" className="his-home-section mt-6 rounded-2xl border border-[#D7E6EF] bg-white p-5 shadow-sm">
         <h2 className="text-lg font-bold text-[#073B5C]">Dữ liệu tham chiếu thật — cách dùng thuốc</h2>
         <p className="mt-1 text-sm leading-relaxed text-[#476274]">
           Dữ liệu thật từ hệ thống gốc. Đây là dữ liệu tham chiếu chứng minh
