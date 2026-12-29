@@ -1,0 +1,333 @@
+# Checklist GO/NO-GO và kiểm kê ảnh dự phòng demo tối 30/12/2026 — web-base-hosp (dot-3118)
+
+Tài liệu này là bản chốt lại trên cơ sở V2.2 `d5aba8605` cho buổi
+giới thiệu tối 2026-12-30 của portal đầu tiên `web-base-hosp`,
+cập nhật `docs/demo-gonogo-screenshots-dot3112.md` (cơ sở cũ
+`4f1ae90da`) bằng kiểm kê lại thật bộ ảnh dự phòng 32/32 trên đĩa
+ngày 2026-12-29. Kịch bản sáu chặng theo
+`docs/kich-ban-demo-tap-duot-toi-30-12-dot3101.md`, sổ pilot theo
+`docs/pilot100-tracker.md`, sổ dữ liệu mẫu ZZFAKE theo
+`docs/demo-gonogo-zzfake-dot3095.md`, residual pilot theo
+`docs/pilot-residual-production-dot3111.md`. Slice dot-3118 chỉ
+thêm tài liệu này và khóa test của nó: không dựng bản mới, không
+đăng nhập, không gửi dữ liệu ghi, không sửa nghiệp vụ, không
+chuyển sang portal khác, bảy API portal khác và Sett.API giữ tắt.
+
+## Kết luận: GO có điều kiện, kèm giới hạn nói thẳng
+
+**GO trình diễn trực tiếp sáu chặng** chỉ khi mọi điều kiện bắt
+buộc sát giờ demo ở dưới đều đạt bằng bằng chứng trực tiếp trên cơ
+sở hiện hành. Đây là GO cho buổi giới thiệu portal đầu tiên, không
+phải GO vận hành thật tại bệnh viện.
+
+Đồng thời là **NO-GO cho các tuyên bố sau**, bất kể buổi demo chạy
+tốt đến đâu:
+
+- NO-GO tuyên bố pilot đạt tuyệt đối: sổ còn một vòng PASS* ở
+  vòng 11, không nói tròn thành đạt hết.
+- NO-GO tuyên bố dùng thật ngay: chưa có dữ liệu bệnh viện thật,
+  chưa đào tạo và nghiệm thu với nhân viên thật, dữ liệu mẫu
+  ZZFAKE chưa dọn về không trước go-live.
+- NO-GO trình diễn màn phụ thuộc Sett.API hoặc danh mục nhà cung
+  cấp như dữ liệu thật: hai tồn đọng này ghi rõ ở mục residual,
+  ngoài sáu chặng.
+- NO-GO hứa thông báo đẩy thời gian thực đã chứng minh live trên
+  bản demo hiện hành: chặng thông báo chỉ đọc danh sách, không
+  gửi thật.
+
+Nếu một điều kiện bắt buộc không đạt, quyết định hạ xuống **GO chỉ
+bằng bộ ảnh dự phòng 32/32** (nói rõ là ảnh chụp trước, đúng slug,
+đúng thứ tự sáu chặng) khi bộ ảnh mở được ngoại tuyến; thiếu cả
+đường trực tiếp lẫn bộ ảnh thì **NO-GO hoãn buổi giới thiệu**.
+Không che lỗi bằng dữ liệu mẫu, không đăng nhập thử lại nhiều
+lần, không chạy cleanup hay seed sát giờ demo, không bật thêm dịch
+vụ ngoài phạm vi chỉ để làm đẹp con số khi chưa kiểm tra lại trực
+tiếp.
+
+## Trạng thái thật tại cơ sở d5aba8605
+
+- **Ma trận rà soát: 461/461 mục** (461 PASS, 0 PARTIAL, 77 mục
+  SIGNED-OFF đã được người dùng ký bỏ). 461/461 là số mục, không
+  phải số vòng; vòng rà soát cuối trước khi xóa Web MVC là vòng
+  174. Hai con số này phải nói tách bạch, không gộp làm một.
+- **Pilot demo một trăm vòng: 99+1+0 = 100**, tức 99 vòng PASS
+  sạch, 1 vòng PASS* ở vòng 11 còn tồn đọng bảng nhà cung cấp
+  `xt_mldz` vắng trong cơ sở dữ liệu trình diễn, và 0 vòng FAIL.
+  PASS* không phải PASS sạch và không được nâng khống; chưa đạt
+  100/100 sạch.
+- **Chưa có bằng chứng trực tiếp trên chính cơ sở `d5aba8605`:**
+  lượt web-check final4 bị chặn cổng bộ nhớ (RAM available đỉnh
+  613 MB, trung vị 180 MB, dưới cổng 1400 MB), dừng đúng luật với
+  0 lần đăng nhập và 0 dữ liệu ghi; bản dựng đang có vẫn là
+  BUILD_ID `VAXGZmkMb_aQBUBOjlYV2` chụp tại cơ sở `b91e525f7`.
+  Tài liệu này không tự đánh dấu điều kiện nào đã đạt.
+- **Khác biệt mã nguồn từ `b91e525f7` đến `d5aba8605` nói thẳng:**
+  khác với cơ sở dot-3112, lần này mã nguồn `src` không còn
+  nguyên vẹn tuyệt đối: đúng một tệp đổi là
+  `src/app/layout.tsx`, chỉ khai thêm favicon.ico tường minh
+  (16/32/48/64) trong metadata biểu tượng cho trình duyệt cũ,
+  không đổi bố cục, nội dung hay luồng màn hình. Vì vậy bộ ảnh
+  final3 vẫn đại diện đúng mười sáu màn, nhưng không được nói là
+  ảnh của bản hiện hành và không thay cho kiểm tra trực tiếp sát
+  giờ trên bản sẽ trình diễn; biểu tượng thẻ trình duyệt là thứ
+  duy nhất ảnh cũ không phản ánh.
+- **Bộ nhớ và đĩa lúc kiểm kê dot-3118 (2026-12-29):** RAM
+  available đo được 907 MB, dưới cổng dựng lại 1400 MB, nên slice
+  này không dựng bản mới và không đăng nhập; việc tạo worktree
+  đầy đủ cũng chạm giới hạn quota đĩa của workspace dù đĩa còn
+  trống, phải dùng sparse-checkout chỉ thư mục portal. Đây là
+  bằng chứng thật rằng dự phòng reboot/RAM thấp và kiểm tra đĩa
+  sát giờ là mục chặn, không phải thủ tục hình thức.
+
+Câu nói trung thực khi được hỏi về pilot, đọc đúng nguyên văn ý:
+“Portal đầu tiên đã qua một trăm vòng pilot demo trực tiếp: chín
+mươi chín vòng PASS sạch, một vòng PASS* còn tồn đọng bảng nhà
+cung cấp, không còn vòng FAIL trong sổ. Chúng tôi chưa tuyên bố
+đạt tuyệt đối; vòng PASS* chỉ đóng khi có dữ liệu nhà cung cấp
+thật và kiểm tra lại trực tiếp đạt toàn bộ.”
+
+## Quy trình sáu bước và phê duyệt của senior
+
+1. **Planning (lập kế hoạch):** đối chiếu cơ sở `d5aba8605` với sổ
+   pilot 99+1+0, checklist dot-3112, kịch bản dot-3101, sổ ZZFAKE
+   dot-3095, residual dot-3111 và bộ ảnh trên đĩa; không đoán
+   trạng thái từ số vòng.
+2. **Review (rà soát, senior tự phê duyệt):** senior phê duyệt GO
+   có điều kiện cho sáu chặng, NO-GO cho bốn tuyên bố ở trên, sáu
+   residual phải nói thẳng kèm câu mẫu, và đường lui bằng bộ ảnh
+   32/32 đã kiểm kê lại; bác phương án giấu tên tổ chức mẫu, hứa
+   thời gian thực chưa chứng minh live, trình bày dữ liệu mẫu là
+   dữ liệu thật, nói bộ ảnh là ảnh của bản hiện hành, hoặc bật
+   Sett.API sát giờ mà chưa kiểm tra lại trực tiếp.
+3. **Development (phát triển):** chỉ thêm checklist này và khóa
+   test `tests/unit/dot3118-demo-gonogo-screenshots.test.ts`;
+   không chạm sổ pilot, kịch bản, mã nghiệp vụ hay portal khác.
+4. **Testing (kiểm thử):** kiểm kê ảnh bằng đọc tiêu đề PNG, kích
+   thước, dung lượng và băm SHA-256 từng tệp, không đăng nhập,
+   không gửi dữ liệu ghi; khóa test targeted kiểm tra số đếm
+   461/461 mục và 99+1+0, đủ mười sáu slug hai kích thước, đủ
+   điều kiện bắt buộc sát giờ, đủ sáu residual kèm câu mẫu, đủ
+   phương án dự phòng khi máy ảo khởi động lại hoặc bộ nhớ thấp,
+   tài liệu tham chiếu tồn tại thật, không khẳng định sai, không
+   ký tự Trung Quốc trong tài liệu, tiếng Việt có dấu.
+5. **Review (rà soát lại):** đối chiếu từng residual với bằng
+   chứng trực tiếp gần nhất; mục nào chưa có bằng chứng mới thì
+   ghi chưa chứng minh, không suy ra đạt từ bản dựng hay test
+   targeted.
+6. **Publishing (phát hành):** commit cục bộ trên nhánh
+   `dot-3118-demo-gonogo`, chờ parent kiểm tra, hợp nhất và đẩy;
+   slice không tự hợp nhất, không tự đẩy, không chuyển sang
+   portal tiếp theo khi người dùng chưa đồng ý.
+
+## Kiểm kê bộ ảnh dự phòng 32/32 hiện có
+
+Bộ ảnh hiện có nằm ngoài kho mã, tại
+`~/workspace/goals/openhis-next-js-portals-and-expo-mobile-app/hidden_files/verify-demo-final3-shots/demo16/`,
+chụp trong lượt web-check final3 tại cơ sở `b91e525f7`, BUILD_ID
+`VAXGZmkMb_aQBUBOjlYV2`, sau một lần đăng nhập thật; lượt đó ghi
+nhận mười sáu màn nhân hai kích thước đạt 32/32, không màn trắng,
+không bị đá về đăng nhập, không tràn ngang. Slice này kiểm kê lại
+trên đĩa ngày 2026-12-29: đủ **32/32 tệp**, mười sáu slug, mỗi
+slug một bản máy tính 1440×900 và một bản điện thoại 390×844,
+tổng dung lượng 4049307 byte, từng dung lượng và băm khớp nguyên
+bảng dot-3112, không tệp nào mất, hỏng hay bị tráo. Cột băm là
+mười hai ký tự đầu của SHA-256 từng tệp để đối chiếu bản sao
+ngoại tuyến. Ảnh không đưa vào kho mã; parent giữ bộ ảnh và sao
+lưu ngoại tuyến trước giờ demo theo mục chặn ở dưới.
+
+| Slug | Tuyến | Máy tính 1440×900 (byte, băm) | Điện thoại 390×844 (byte, băm) |
+|---|---|---:|---:|
+| `01-dang-nhap` | `/login` | 93033, `f9dbe1ef5843` | 69544, `d6131008f94b` |
+| `02-tong-quan` | `/` | 254074, `3967d5051b04` | 114243, `9b1c208d367a` |
+| `03-gioi-thieu` | `/gioi-thieu` | 249873, `71ce99556804` | 118521, `ab3ca0966b88` |
+| `04-to-chuc` | `/to-chuc` | 143714, `dbba90cd494c` | 68614, `6722e6546b81` |
+| `05-khoa-phong` | `/to-chuc/khoa-phong` | 208658, `8b82416e10dd` | 70020, `21340180e28d` |
+| `06-nhan-vien` | `/to-chuc/nhan-vien` | 208438, `a2f6c5e5112d` | 81112, `e92d6867fb05` |
+| `07-nguoi-dung` | `/to-chuc/nguoi-dung` | 228463, `20e8a1d2e17a` | 75852, `bfd4f8b2101f` |
+| `08-vai-tro` | `/to-chuc/vai-tro` | 140945, `478359470d18` | 55214, `23405d4fd1a0` |
+| `09-phan-quyen` | `/to-chuc/phan-quyen` | 95981, `2da9b7d1021e` | 56560, `ba8106c7050d` |
+| `10-menu` | `/to-chuc/menu` | 138702, `1ef162ea1555` | 57419, `de0ec72e902e` |
+| `11-thuoc` | `/du-lieu-co-ban/thuoc` | 198586, `a4a9830638ca` | 73807, `e28bf8bccf24` |
+| `12-chan-doan` | `/du-lieu-co-ban/chan-doan` | 175521, `17954650c49f` | 81868, `de3fd23ccae9` |
+| `13-hang-muc-phi` | `/thanh-toan/hang-muc-phi` | 151925, `187c385ed2d7` | 70249, `f055c343f829` |
+| `14-giuong-benh` | `/thanh-toan/giuong-benh` | 227825, `64ce1df9c6f5` | 81793, `f0a579722079` |
+| `15-thong-bao` | `/thong-bao` | 189505, `b62c64bb1b4e` | 65760, `f7ac5b841aad` |
+| `16-hoi-chan` | `/he-thong/tu-van` | 144801, `7ec961b29e3f` | 58687, `3564bc46c56b` |
+
+Giới hạn của bộ ảnh phải nói thẳng: đây là ảnh chụp trước tại cơ
+sở `b91e525f7`, không phải ảnh của chính cơ sở `d5aba8605`; thay
+đổi duy nhất từ đó là khai favicon trong metadata nên mười sáu
+màn vẫn đại diện đúng, nhưng khi trình chiếu bằng ảnh phải nói rõ
+là ảnh chụp trước, không giả vờ hệ thống đang chạy trực tiếp. Nếu
+sát giờ demo có cửa sổ bộ nhớ đạt cổng và người kiểm tra web chụp
+lại bộ mới trên bản hiện hành thì thay toàn bộ bộ ảnh và kiểm kê
+lại băm; không trộn ảnh cũ và ảnh mới trong cùng một buổi.
+
+## Điều kiện bắt buộc sát giờ demo (mục chặn)
+
+Mỗi mục chỉ đánh dấu xong khi có bằng chứng thật sát giờ của
+parent hoặc người kiểm tra web trên cơ sở hiện hành. Thiếu một
+mục chặn là không GO trực tiếp.
+
+- [ ] **Cổng lõi còn sống:** cơ sở dữ liệu 1433, bộ nhớ đệm 6379,
+  máy chủ tệp tĩnh 41142, API nền 7001, đăng nhập tập trung 5208,
+  hai dịch vụ lõi 8015 và 8016, API của Base HOSP 5333 và portal
+  Next.js 3533 tại `http://127.0.0.1:3533` (đúng địa chỉ số vì
+  cookie gắn theo máy chủ). Bảy API portal khác 5320, 5331, 5332,
+  5334, 5335, 5336, 5337 và Sett.API 7002 giữ tắt để dành bộ nhớ
+  cho đúng portal đầu tiên.
+- [ ] **Cổng bộ nhớ khi dựng lại (rebuild gate RAM):** bản đang
+  chạy là bản đã kiểm chứng trực tiếp trên cơ sở hiện hành; nếu
+  phải dựng lại thì bộ nhớ khả dụng tối thiểu 1400 MB với heap
+  1536, một bản dựng tại một thời điểm, không hạ cổng, không ép
+  dựng dưới cổng, không tạo bộ nhớ ảo khi chưa có quyết định của
+  người dùng. Đĩa và quota workspace còn đủ cho buổi demo, cho
+  bản dựng và cho bộ ảnh dự phòng; kiểm tra bằng ghi thử thật,
+  không chỉ nhìn dung lượng trống, vì quota đã chạm lúc tạo
+  worktree đầy đủ ngày 2026-12-29.
+- [ ] **Ba mươi sáu họ chức năng đạt trực tiếp:** người kiểm tra
+  web mở đủ 36 họ chức năng ở cả máy tính 1440×900 và điện thoại
+  390×844 trên bản đang chạy: không màn trắng, không tràn ngang,
+  không lỗi chặn thao tác, không bị đá về đăng nhập, tài nguyên
+  và biểu tượng tải đủ. Sáu chặng demo nằm trong lượt kiểm này và
+  phải mở trọn vẹn theo đúng thứ tự kịch bản.
+- [ ] **Phiên rảnh (idle) đạt:** sau đăng nhập, để phiên rảnh ít
+  nhất mười hai phút không bị đá về đăng nhập, rồi thao tác tiếp
+  được ngay; phiên trượt ba mươi phút nên trong mười phút kịch
+  bản phải thao tác liên tục, không để màn hình đứng quá lâu giữa
+  các chặng.
+- [ ] **Đăng nhập an toàn đúng một lần:** đăng nhập đúng một lần
+  sát giờ demo bằng tài khoản trình diễn qua
+  `http://127.0.0.1:5208`, vào được trang chủ, tài khoản chưa bị
+  khóa. Sai một lần là dừng và điều tra, tuyệt đối không thử lại
+  liên tục, không tự cập nhật cơ sở dữ liệu để mở khóa; khóa tài
+  khoản là NO-GO trực tiếp và chuyển sang bộ ảnh dự phòng.
+- [ ] **Bộ ảnh dự phòng 32/32 mở được ngoại tuyến:** sao lưu bộ
+  ảnh đã kiểm kê ở trên ra ít nhất hai nơi độc lập với máy ảo
+  (máy trình chiếu và một bản rời), mở thử ngoại tuyến đủ mười
+  sáu slug hai kích thước trước giờ demo, đối chiếu dung lượng
+  hoặc băm khi nghi ngờ bản sao hỏng; ảnh bị đá về trang đăng
+  nhập đội lốt màn chức năng tính là chưa đạt. Bộ ảnh là đường
+  lui bắt buộc kể cả khi đường trực tiếp đang tốt.
+- [ ] **Dữ liệu mẫu khớp sổ:** kiểm tra chỉ đọc ZZFAKE theo
+  dot-3095 đã chạy và khớp sổ sáu chặng; người giới thiệu thuộc
+  câu nói rõ dữ liệu mẫu từng chặng. Không seed thêm, không
+  cleanup sát giờ demo.
+- [ ] **Sáu residual đã đọc lại:** người giới thiệu thuộc câu mẫu
+  nói thẳng của từng residual ở mục dưới; không mở màn ngoài sáu
+  chặng, đặc biệt màn phụ thuộc Sett.API, màn tổ hợp và màn bảng
+  nhà cung cấp giả.
+- [ ] **Tập dượt trọn mười phút ít nhất một lần,** gồm đường lui
+  khi một màn lỗi: tải lại đúng một lần, vẫn lỗi thì nói rõ lỗi,
+  chuyển ảnh dự phòng đúng slug và đi tiếp.
+
+## Sáu residual phải nói thẳng khi giới thiệu
+
+### Residual 1 — Tên tổ chức mẫu còn ký tự Trung Quốc và banner ba mục menu
+
+Chuỗi giao diện của portal đã sạch ký tự Trung Quốc, nhưng tên tổ
+chức trong dữ liệu mẫu còn ký tự Trung Quốc trên màn tổ chức, và
+trang chủ còn banner ba mục menu chưa hiển thị được vì thiếu nhóm
+cha hoặc trang tương ứng. Đây là dữ liệu mẫu của môi trường trình
+diễn chờ tên bệnh viện thật, không phải tên bệnh viện thật và
+không bịa tên thay thế; không bấm ẩn để che banner. Câu mẫu:
+“Tên tổ chức trên màn là dữ liệu mẫu của môi trường trình diễn;
+tên và thông tin thật của bệnh viện nhập khi triển khai, và ba
+mục menu chưa hiển thị được sẽ khớp lại khi nạp cấu trúc thật.”
+Không tuyên bố toàn bộ chữ hiển thị đã hết ký tự Trung Quốc cho
+tới khi dòng dữ liệu này được thay bằng dữ liệu thật. Residual
+này không chặn GO sáu chặng nếu nói thẳng; nó chặn tuyên bố hiển
+thị đã sạch tuyệt đối và chặn go-live với dữ liệu mẫu.
+
+### Residual 2 — DDL và danh mục nhà cung cấp chưa có thật (vendor DDL)
+
+Một số bảng và danh mục của nhà cung cấp vắng trong cơ sở dữ liệu
+trình diễn, gồm bảng `xt_mldz` của vòng pilot PASS* vòng 11; lưới
+liên quan trả rỗng có kiểm soát kèm ghi chú tiếng Việt, và rỗng
+có kiểm soát không phải dữ liệu bảo hiểm y tế thật. Schema các
+bảng giả họ ZZFAKE là suy từ thực thể và dịch vụ gốc, không phải
+DDL thật của nhà cung cấp. Câu mẫu: “Phần danh mục nhà cung cấp
+đang chờ DDL và dữ liệu thật; màn hình nói rõ khi chưa có dữ liệu
+thay vì bịa số.” Khi DDL và danh mục thật về phải cleanup họ giả
+liên quan rồi kiểm tra trực tiếp lại; lệch schema thì mở lại mục
+tương ứng. Không mở màn tổ hợp hay màn bảng nhà cung cấp trong
+buổi demo, không hứa đã nối dữ liệu nhà cung cấp thật. Residual
+này chặn tuyên bố danh mục đã có dữ liệu thật và chặn go-live
+phần liên quan, không chặn GO sáu chặng.
+
+### Residual 3 — Sett.API và bảy API portal khác đang tắt theo lệnh một portal
+
+Sett.API cổng 7002 và bảy API portal khác 5320, 5331, 5332, 5334,
+5335, 5336, 5337 đang tắt theo lệnh tập trung một portal để dành
+bộ nhớ cho portal đầu tiên, nên các màn phụ thuộc Sett.API, như
+đối chiếu nội trú, không trình diễn trực tiếp trong buổi này; màn
+nội trú trong portal chỉ suy giảm có kiểm soát, không phải dữ
+liệu nội trú thật. Số pilot 99+1+0 không đổi sự thật cấu hình đó
+và không được dùng để hứa đã nối Sett thật. Câu mẫu nếu người xem
+hỏi về nội trú: “Phân hệ nội trú và thu phí thuộc portal nghiệp
+vụ tiếp theo trong lộ trình từng portal một; tối nay chỉ giới
+thiệu portal quản trị nền đầu tiên, và dịch vụ thu phí đang tắt
+theo lệnh tập trung một portal.” Không bật Sett.API sát giờ chỉ
+để làm đẹp buổi demo: muốn trình diễn phần đó phải bật dịch vụ
+theo quyết định của parent, kiểm tra lại trực tiếp đúng kịch bản,
+đếm dòng không đổi, rồi mới cập nhật tuyên bố. Residual này chặn
+trình diễn nội trú phụ thuộc Sett, không chặn GO sáu chặng.
+
+### Residual 4 — Thông báo thời gian thực chưa chứng minh live
+
+Trang thông báo render đạt và danh sách thông báo đọc được, nhưng
+đường đẩy thời gian thực chưa chứng minh live trên bản demo hiện
+hành trong lượt kiểm cuối, vì kiểm tra không ghi không gửi thông
+báo thật. Bằng chứng cũ không thay cho chứng minh trên bản hiện
+hành. Câu mẫu: “Tối nay tôi trình diễn đọc thông báo và hội chẩn;
+không gửi thông báo thật tới người dùng thật trong buổi giới
+thiệu.” Chặng thông báo chỉ đọc danh sách và trạng thái, không
+gửi thông báo thật, không hứa tin đẩy tức thì. Muốn tuyên bố
+thời gian thực đạt thì parent hoặc người kiểm tra web phải chứng
+minh trực tiếp riêng trước giờ demo trên bản hiện hành; chưa có
+chứng minh đó thì bỏ tuyên bố, không vì thế mà hoãn toàn buổi
+nếu các mục chặn còn lại đạt.
+
+### Residual 5 — ZZFAKE là dữ liệu mẫu có đánh dấu, chưa phải dữ liệu thật
+
+Toàn bộ dòng ZZFAKE là dữ liệu giả có đánh dấu rõ, nhập để trình
+diễn và kiểm tra; dữ liệu thật chỉ nhập khi lên production. Trước
+go-live phải dọn sạch ZZFAKE đếm về không, trừ nhật ký kiểm toán,
+và kiểm tra lại trực tiếp sau cleanup. Câu mẫu: “Dữ liệu trên màn
+là dữ liệu mẫu có đánh dấu ZZFAKE để giới thiệu luồng; triển khai
+thật sẽ nạp dữ liệu của bệnh viện và dọn sạch dữ liệu mẫu trước
+khi vận hành.” Không trình bày dòng ZZFAKE là bệnh nhân, nhân
+viên hay bảng giá thật; không cleanup sát giờ demo vì cleanup đổi
+trạng thái đã kiểm chứng. Residual này chặn go-live và chặn
+tuyên bố dữ liệu thật, không chặn demo nếu nói rõ là dữ liệu mẫu.
+
+### Residual 6 — Pilot còn PASS* vòng 11 và chưa nghiệm thu với nhân viên thật
+
+Sổ pilot 99+1+0 chưa phải 100/100 sạch, và portal chưa qua đào
+tạo, nghiệm thu với nhân viên thật tại bệnh viện. Câu mẫu: “Đây
+là portal đầu tiên để xem và đánh giá; dùng thật cần dữ liệu bệnh
+viện thật, đào tạo và nghiệm thu với nhân viên thật, và vòng
+PASS* chỉ đóng khi dữ liệu nhà cung cấp thật về rồi kiểm tra lại
+trực tiếp đạt.” Residual này chặn tuyên bố sẵn sàng vận hành và
+chặn chuyển sang portal tiếp theo khi người dùng chưa đồng ý,
+không chặn buổi giới thiệu sáu chặng.
+
+## Phương án dự phòng khi máy ảo khởi động lại hoặc bộ nhớ thấp
+
+| Tình huống | Quyết định | Đường lui trung thực |
+|---|---|---|
+| Máy ảo khởi động lại (VM reboot) trước giờ demo | Chờ khôi phục xong rồi kiểm tra lại toàn bộ mục chặn, không suy ra đạt từ trạng thái trước reboot | Kiểm tra cổng lõi 1433, 6379, 41142, 7001, 5208, 8015, 8016, 5333, 3533; đăng nhập đúng một lần; kiểm lại 36 họ, phiên rảnh và sáu chặng. Chưa khôi phục đủ trước giờ demo thì GO chỉ bằng bộ ảnh dự phòng 32/32, thiếu cả ảnh thì NO-GO hoãn |
+| Máy ảo khởi động lại giữa buổi demo | Dừng trình diễn trực tiếp ngay, nói rõ sự cố | Chuyển bộ ảnh dự phòng đúng slug đang nói dở và đi tiếp; không đăng nhập lại vội, không hứa khôi phục trong vài phút khi chưa có bằng chứng |
+| Bộ nhớ khả dụng dưới cổng dựng lại 1400 MB | NO-GO dựng lại; không hạ cổng, không ép dựng, không tạo bộ nhớ ảo | Nếu bản đã kiểm chứng còn chạy và đạt đủ mục chặn thì trình diễn trên bản đó; nếu bản hiện tại chưa kiểm chứng thì GO chỉ bằng bộ ảnh dự phòng 32/32 hoặc NO-GO hoãn. Lượt final4 đã dừng đúng luật này với đỉnh 613 MB; lúc kiểm kê dot-3118 RAM available 907 MB cũng dưới cổng |
+| Bộ nhớ thấp làm portal chậm hoặc lỗi lặp lại sau một lần tải lại | NO-GO trực tiếp cho phần bị ảnh hưởng | Nói rõ lỗi tại màn đó, mở ảnh dự phòng đúng slug; lỗi lan nhiều chặng thì chuyển toàn bộ sang bộ ảnh. Chỉ parent quyết định tắt dịch vụ ngoài phạm vi theo đúng tiến trình đã xác minh, không tắt bừa cổng lõi |
+| Đĩa đầy, quota workspace chạm giới hạn hoặc bộ ảnh dự phòng không mở được | NO-GO trình diễn chay không đường lui | Khôi phục bộ ảnh từ bản sao ngoại tuyến và đối chiếu băm trong bảng kiểm kê; parent dọn worktree đã hợp nhất theo quy trình an toàn để lấy lại quota trước giờ demo, không xóa bừa. Không còn bản sao đạt thì bổ sung bằng một lần đăng nhập của người kiểm tra web trước giờ demo khi còn đủ bộ nhớ và đĩa, không đủ thì hoãn |
+| Đăng nhập sai một lần hoặc tài khoản trình diễn bị khóa | NO-GO trực tiếp, dừng ngay, không thử lại | Chuyển bộ ảnh dự phòng 32/32, nói rõ sự cố đăng nhập; điều tra và mở khóa theo quy trình của parent sau buổi, không tự cập nhật cơ sở dữ liệu để mở khóa |
+| Phiên hết hạn giữa buổi | Không đăng nhập lại vội | Kết bằng ảnh `02-tong-quan`, nói rõ phiên đã hết hạn, hẹn trình diễn trực tiếp lại sau khi điều tra |
+| Người xem yêu cầu mở nội trú, tổ hợp bảo hiểm y tế hoặc gửi thông báo thật | NO-GO cho yêu cầu đó, buổi demo vẫn tiếp tục trong sáu chặng | Trả lời theo residual Sett.API, nhà cung cấp và thời gian thực ở trên; ghi nhận câu hỏi theo lộ trình, không hứa tính năng chưa chứng minh |
+
+Quyết định GO cuối cùng thuộc parent sau khi đối chiếu bằng chứng
+trực tiếp sát giờ của người kiểm tra web trên cơ sở hiện hành.
+Không tuyên bố sẵn sàng dựa trên ma trận 461/461 mục, số pilot
+99+1+0, bộ ảnh 32/32, bản dựng thành công hay test targeted đơn
+thuần; và không chuyển sang portal tiếp theo cho tới khi người
+dùng đồng ý.
