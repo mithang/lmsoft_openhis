@@ -20,11 +20,11 @@ const CARDS: { title: string; body: string }[] = [
   },
   {
     title: 'Khung phát triển mã nguồn mở',
-    body: 'Newtouch là khung phát triển mã nguồn mở, giúp giảm phần lớn công việc lặp lại trong dự án và giải quyết phần lớn công việc lặp lại trong dự án, giúp lập trình viên tránh phải tăng ca!',
+    body: 'Newtouch là khung phát triển mã nguồn mở, giúp giảm phần lớn công việc lặp lại trong dự án, giúp lập trình viên tránh phải tăng ca!',
   },
   {
     title: 'Giấy phép Apache License 2.0',
-    body: 'Sử dụng giấy phép Apache License 2.0, áp dụng các khung phổ biến, dễ tiếp cận, đơn giản dễ học, chi phí học tập thấp. Có thể hoàn toàn thực hiện phát triển lần hai, cơ bản đáp ứng phần lớn nhu cầu dự án.',
+    body: 'Sử dụng giấy phép Apache License 2.0, áp dụng các khung phổ biến, dễ tiếp cận, đơn giản dễ học, chi phí học tập thấp. Có thể phát triển tiếp hoàn toàn, cơ bản đáp ứng phần lớn nhu cầu dự án.',
   },
   {
     title: 'Cơ sở dữ liệu và kiến trúc',

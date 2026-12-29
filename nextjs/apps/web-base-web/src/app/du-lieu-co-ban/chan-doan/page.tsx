@@ -36,7 +36,7 @@ export default async function ChanDoanPage() {
             dòng/trang. Tên chẩn đoán tiếng Trung giữ nguyên văn như dữ liệu gốc.
           </>
         }
-        note="Lưu ý: cột mã ICD-10 của API (ZDDM_ICD10) bằng đúng mã gốc ZDDM ở toàn bộ danh mục, không phải bảng map sang ICD-10 quốc tế; danh mục có lẫn mã hội chứng Đông y (ZY/ZZ), hiện đúng mã gốc. Thêm/sửa chẩn đoán ở mục quản trị bên dưới."
+        note="Lưu ý: cột mã ICD-10 của API (ZDDM_ICD10) bằng đúng mã gốc ZDDM ở toàn bộ danh mục, không phải bảng đối chiếu sang ICD-10 quốc tế; danh mục có lẫn mã hội chứng Đông y (ZY/ZZ), hiện đúng mã gốc. Thêm/sửa chẩn đoán ở mục quản trị bên dưới."
       />
       <PremiumCatalogCard label="Tra cứu chẩn đoán">
         <DiagnoseLookup />
