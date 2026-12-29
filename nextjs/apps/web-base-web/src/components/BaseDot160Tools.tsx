@@ -1,7 +1,8 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { DIRTY_FORM_MESSAGE } from '@/lib/form-a11y';
 import { isDecimalText } from '@/lib/decimal-precision';
 import { identityText } from '@/lib/identity-text';
 
@@ -48,11 +49,13 @@ async function bffPost(action: string, payload: Record<string, unknown>): Promis
   return json.data;
 }
 
-const inputCls = 'min-h-[40px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900';
+// dot-3359: đích chạm form tối thiểu 44px + vòng focus rõ.
+const inputCls =
+  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600';
 const btnCls =
-  'inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center justify-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-600 disabled:cursor-not-allowed disabled:opacity-50';
 const btnGhostCls =
-  'inline-flex min-h-[40px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-teal-600 disabled:cursor-not-allowed disabled:opacity-50';
 
 function Status({ error, notice }: { error: string; notice: string }) {
   return (
@@ -91,10 +94,39 @@ export function ChargeItemYbblForm() {
   const busyRef = useRef(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  // dot-3359: lỗi validation gắn đúng trường (aria-invalid +
+  // aria-describedby + focus trường lỗi đầu tiên) thay vì chỉ
+  // banner chung; snapshot lúc tải để báo thay đổi chưa lưu.
+  const [fieldError, setFieldError] = useState<{ key: string; message: string } | null>(null);
+  const [loadedSnapshot, setLoadedSnapshot] = useState('');
+  const xmbmId = useId();
+  const xmmcId = useId();
+  const dirty = loaded && loadedSnapshot !== JSON.stringify(rows);
+
+  function failField(key: string, message: string, focusId: string) {
+    setFieldError({ key, message });
+    setError(message);
+    requestAnimationFrame(() => document.getElementById(focusId)?.focus());
+  }
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = DIRTY_FORM_MESSAGE;
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
 
   async function load() {
     if (busyRef.current) return;
     const code = xmbm.trim();
+    if (!code) {
+      failField('xmbm', 'Vui lòng nhập Mã hạng mục phí trước khi tải tỉ lệ.', xmbmId);
+      return;
+    }
+    setFieldError(null);
     busyRef.current = true;
     setBusy(true);
     setError('');
@@ -108,6 +140,7 @@ export function ChargeItemYbblForm() {
           )
         : [];
       setRows(list);
+      setLoadedSnapshot(JSON.stringify(list));
       setLoadedCode(code);
       setLoaded(true);
       if (!list.length) setNotice('Hạng mục này chưa có dòng tỉ lệ BHYT theo tính chất (dữ liệu rỗng thật).');
@@ -125,19 +158,23 @@ export function ChargeItemYbblForm() {
   async function save() {
     if (busyRef.current) return;
     if (loaded && loadedCode !== xmbm.trim()) {
-      setError('Mã hạng mục đã đổi so với dữ liệu tỉ lệ đang hiển thị. Vui lòng tải lại tỉ lệ cho mã mới trước khi lưu.');
+      failField(
+        'xmbm',
+        'Mã hạng mục đã đổi so với dữ liệu tỉ lệ đang hiển thị. Vui lòng tải lại tỉ lệ cho mã mới trước khi lưu.',
+        xmbmId,
+      );
       return;
     }
     if (!xmbm.trim()) {
-      setError('Vui lòng nhập Mã hạng mục phí trước khi lưu.');
+      failField('xmbm', 'Vui lòng nhập Mã hạng mục phí trước khi lưu.', xmbmId);
       return;
     }
-    for (const r of rows) {
+    for (const [i, r] of rows.entries()) {
       for (const f of YBBL_FIELDS) {
         // dot-2054: tỉ lệ mảng ['5']/bool/object không qua
         // String(...) thành số rồi gửi nguyên mảng trong entityList.
         if (identityText(r[f.name]) === '') {
-          setError(`${f.label} không được để trống.`);
+          failField(`${i}-${f.name}`, `${f.label} không được để trống.`, `ybbl-${i}-${f.name}`);
           return;
         }
         // dot-1966: Number() ép cả '0x10'/'0b101' (dòng nạp lạ,
@@ -145,12 +182,20 @@ export function ChargeItemYbblForm() {
         // cho backend decimal; chỉ nhận text thập phân thật,
         // chữ số giữ nguyên trong payload chuỗi.
         if (!isDecimalText(identityText(r[f.name]))) {
-          setError(`${f.label} phải là số từ 0 đến 100 (đúng kiểm tra biểu mẫu gốc).`);
+          failField(
+            `${i}-${f.name}`,
+            `${f.label} phải là số từ 0 đến 100 (đúng kiểm tra biểu mẫu gốc).`,
+            `ybbl-${i}-${f.name}`,
+          );
           return;
         }
         const v = Number(identityText(r[f.name]));
         if (!Number.isFinite(v) || v < 0 || v > 100) {
-          setError(`${f.label} phải là số từ 0 đến 100 (đúng kiểm tra biểu mẫu gốc).`);
+          failField(
+            `${i}-${f.name}`,
+            `${f.label} phải là số từ 0 đến 100 (đúng kiểm tra biểu mẫu gốc).`,
+            `ybbl-${i}-${f.name}`,
+          );
           return;
         }
       }
@@ -173,6 +218,8 @@ export function ChargeItemYbblForm() {
           return out;
         }),
       });
+      setLoadedSnapshot(JSON.stringify(rows));
+      setFieldError(null);
       setNotice('Đã lưu tỉ lệ BHYT.');
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Lưu tỉ lệ BHYT thất bại'));
@@ -190,21 +237,44 @@ export function ChargeItemYbblForm() {
         tỷ lệ tự trả / hạn mức / tỷ lệ vượt hạn (0–100) rồi lưu bằng API gốc.
       </p>
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <label className="text-sm text-slate-700">
-          Mã hạng mục
-          <input className={inputCls} value={xmbm} disabled={busy} onChange={(e) => setXmbm(e.target.value)} placeholder="Mã hạng mục phí" />
+        <label htmlFor={xmbmId} className="text-sm text-slate-700">
+          Mã hạng mục <span aria-hidden="true" className="text-red-600">*</span>
+          <input
+            id={xmbmId}
+            className={inputCls}
+            value={xmbm}
+            disabled={busy}
+            aria-required="true"
+            aria-invalid={fieldError?.key === 'xmbm' ? true : undefined}
+            aria-describedby={fieldError?.key === 'xmbm' ? 'ybbl-error-xmbm' : undefined}
+            onChange={(e) => {
+              setXmbm(e.target.value);
+              if (fieldError?.key === 'xmbm') setFieldError(null);
+            }}
+            placeholder="Mã hạng mục phí"
+          />
+          {fieldError?.key === 'xmbm' ? (
+            <span id="ybbl-error-xmbm" className="mt-1 block text-xs font-medium text-red-700">
+              {fieldError.message}
+            </span>
+          ) : null}
         </label>
-        <label className="text-sm text-slate-700">
+        <label htmlFor={xmmcId} className="text-sm text-slate-700">
           Tên hạng mục
-          <input className={inputCls} value={xmmc} disabled={busy} onChange={(e) => setXmmc(e.target.value)} placeholder="Tên hạng mục phí" />
+          <input id={xmmcId} className={inputCls} value={xmmc} disabled={busy} onChange={(e) => setXmmc(e.target.value)} placeholder="Tên hạng mục phí" />
         </label>
         <div className="flex items-end gap-2">
-          <button type="button" className={btnGhostCls} disabled={busy || !xmbm.trim()} onClick={() => void load()}>
+          <button type="button" className={btnGhostCls} disabled={busy} onClick={() => void load()}>
             Tải tỉ lệ
           </button>
           <button type="button" className={btnCls} disabled={busy || !loaded || !rows.length || loadedCode !== xmbm.trim()} onClick={() => void save()}>
             Lưu tỉ lệ BHYT
           </button>
+          {dirty ? (
+            <span role="status" className="self-center text-sm font-medium text-amber-800">
+              Có thay đổi chưa lưu
+            </span>
+          ) : null}
         </div>
       </div>
       {loaded && loadedCode !== xmbm.trim() ? (
@@ -232,19 +302,33 @@ export function ChargeItemYbblForm() {
                   {YBBL_FIELDS.map((f) => (
                     <td key={f.name} className="px-2 py-2">
                       <input
-                        className="w-28 rounded border border-slate-300 px-2 py-1"
+                        id={`ybbl-${i}-${f.name}`}
+                        className="min-h-[44px] w-28 rounded border border-slate-300 px-2 py-1 outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
                         type="number"
                         min={0}
                         max={100}
                         step="any"
                         inputMode="decimal"
                         aria-label={`${f.label} — ${identityText(r.xzmc) || identityText(r.xzId) || '—'}`}
+                        aria-invalid={fieldError?.key === `${i}-${f.name}` ? true : undefined}
+                        aria-describedby={
+                          fieldError?.key === `${i}-${f.name}` ? `ybbl-error-${i}-${f.name}` : undefined
+                        }
                         value={identityText(r[f.name])}
                         disabled={busy}
-                        onChange={(e) =>
-                          setRows(rows.map((row, j) => (j === i ? { ...row, [f.name]: e.target.value } : row)))
-                        }
+                        onChange={(e) => {
+                          if (fieldError?.key === `${i}-${f.name}`) setFieldError(null);
+                          setRows(rows.map((row, j) => (j === i ? { ...row, [f.name]: e.target.value } : row)));
+                        }}
                       />
+                      {fieldError?.key === `${i}-${f.name}` ? (
+                        <span
+                          id={`ybbl-error-${i}-${f.name}`}
+                          className="mt-1 block max-w-40 text-xs font-medium text-red-700"
+                        >
+                          {fieldError.message}
+                        </span>
+                      ) : null}
                     </td>
                   ))}
                 </tr>
@@ -278,14 +362,23 @@ export function StaffExportForm() {
   const busyRef = useRef(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  // dot-3359: lỗi chưa chọn cột gắn vào nhóm cột + focus ô đầu tiên.
+  const [colsError, setColsError] = useState<string | null>(null);
+  const keywordId = useId();
+  const colsErrorId = useId();
 
   async function exportExcel() {
     if (busyRef.current) return;
     const cols = STAFF_EXPORT_COLS.filter((c) => chosen.includes(c.Name));
     if (!cols.length) {
-      setError('Vui lòng chọn cột xuất.');
+      setColsError('Vui lòng chọn ít nhất một cột xuất.');
+      setError('Vui lòng chọn ít nhất một cột xuất.');
+      requestAnimationFrame(() =>
+        document.getElementById(`staff-export-col-${STAFF_EXPORT_COLS[0].Name}`)?.focus(),
+      );
       return;
     }
+    setColsError(null);
     busyRef.current = true;
     setBusy(true);
     setError('');
@@ -320,32 +413,54 @@ export function StaffExportForm() {
       <p className="mt-1 text-sm text-slate-600">
         Chọn cột xuất như bản gốc rồi xuất tệp Excel thật qua API gốc.
       </p>
-      <div className="mt-3 flex flex-wrap gap-3">
-        {STAFF_EXPORT_COLS.map((c) => (
-          <label key={c.Name} className="flex items-center gap-1.5 text-sm text-slate-700">
-            <input
-              type="checkbox"
-              disabled={busy}
-              checked={chosen.includes(c.Name)}
-              onChange={(e) =>
-                setChosen(e.target.checked ? [...chosen, c.Name] : chosen.filter((n) => n !== c.Name))
-              }
-            />
-            {c.Heading}
-          </label>
-        ))}
-      </div>
+      <fieldset
+        className="mt-3"
+        aria-describedby={colsError ? colsErrorId : undefined}
+      >
+        <legend className="text-sm font-medium text-slate-700">
+          Cột xuất <span aria-hidden="true" className="text-red-600">*</span>
+        </legend>
+        <div className="flex flex-wrap gap-1">
+          {STAFF_EXPORT_COLS.map((c) => (
+            <label
+              key={c.Name}
+              htmlFor={`staff-export-col-${c.Name}`}
+              className="flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md px-2 text-sm text-slate-700 hover:bg-slate-50"
+            >
+              <input
+                id={`staff-export-col-${c.Name}`}
+                type="checkbox"
+                className="h-5 w-5 shrink-0"
+                disabled={busy}
+                checked={chosen.includes(c.Name)}
+                aria-invalid={colsError ? true : undefined}
+                aria-describedby={colsError ? colsErrorId : undefined}
+                onChange={(e) => {
+                  setColsError(null);
+                  setChosen(e.target.checked ? [...chosen, c.Name] : chosen.filter((n) => n !== c.Name));
+                }}
+              />
+              {c.Heading}
+            </label>
+          ))}
+        </div>
+        {colsError ? (
+          <p id={colsErrorId} role="alert" className="mt-1 text-xs font-medium text-red-700">
+            {colsError}
+          </p>
+        ) : null}
+      </fieldset>
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <label className="text-sm text-slate-700">
+        <label htmlFor={keywordId} className="text-sm text-slate-700">
           Từ khóa
-          <input className={inputCls} value={keyword} disabled={busy} onChange={(e) => setKeyword(e.target.value)} placeholder="Lọc theo mã / tên" />
+          <input id={keywordId} type="search" className={inputCls} value={keyword} disabled={busy} onChange={(e) => setKeyword(e.target.value)} placeholder="Lọc theo mã / tên" />
         </label>
-        <label className="flex items-end gap-2 pb-2 text-sm text-slate-700">
-          <input type="checkbox" disabled={busy} checked={isContainFilter} onChange={(e) => setIsContainFilter(e.target.checked)} />
+        <label className="flex min-h-[44px] items-center gap-2 self-end text-sm text-slate-700">
+          <input type="checkbox" className="h-5 w-5 shrink-0" disabled={busy} checked={isContainFilter} onChange={(e) => setIsContainFilter(e.target.checked)} />
           Ghi từ khóa lọc vào tệp
         </label>
         <div className="flex items-end">
-          <button type="button" className={btnCls} disabled={busy || !chosen.length} onClick={() => void exportExcel()}>
+          <button type="button" className={btnCls} disabled={busy} onClick={() => void exportExcel()}>
             {busy ? 'Đang xuất…' : 'Xuất Excel'}
           </button>
         </div>

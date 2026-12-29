@@ -45,6 +45,8 @@ import {
   hasActiveCrudFilter,
   isCrudFormDirty,
 } from '@/lib/crud-form-state';
+import { OceanConfirmDialog } from '@/components/OceanConfirmDialog';
+import { DIRTY_FORM_MESSAGE } from '@/lib/form-a11y';
 import { blurDecimalValue, decimalOnlyValue, digitsOnlyValue } from '@/lib/input-format';
 import {
   derivedColumnValue,
@@ -515,6 +517,11 @@ const btnCls =
   'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[var(--his-radius-sm)] bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-medium text-white shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[rgb(18_131_195/0.45)] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none';
 const btnGhostCls =
   'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-white px-3 py-1.5 text-sm font-medium text-[var(--his-ocean-header)] transition hover:bg-[var(--his-ocean-tint)] focus:outline-none focus:ring-2 focus:ring-[rgb(18_131_195/0.35)] disabled:cursor-not-allowed disabled:opacity-50';
+// dot-3359: riêng biểu mẫu (form sửa + panel chọn liên hệ) đích
+// chạm tối thiểu 44px; bảng/tìm kiếm giữ class chung như cũ.
+const formInputCls = inputCls.replace('min-h-[40px]', 'min-h-[44px]');
+const formBtnCls = btnCls.replace('min-h-[40px]', 'min-h-[44px]');
+const formBtnGhostCls = btnGhostCls.replace('min-h-[40px]', 'min-h-[44px]');
 
 export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [rows, setRows] = useState<Row[]>([]);
@@ -547,6 +554,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   // loadFailed tách lỗi tải danh sách để hiện nút tải lại thật và
   // trạng thái rỗng đúng loại.
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  // dot-3359: hủy form đã sửa xác nhận bằng hộp thoại ocean.
+  const [confirmDiscardForm, setConfirmDiscardForm] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const formIdPrefix = useId().replace(/[^A-Za-z0-9_-]+/g, '');
   const [keyword, setKeyword] = useState('');
@@ -600,6 +609,28 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       return rest;
     });
   }
+  // dot-3359: đóng form dùng chung cho nút Hủy (chưa sửa) và hộp
+  // thoại xác nhận bỏ thay đổi (đã sửa).
+  function closeForm() {
+    setConfirmDiscardForm(false);
+    editReq.current.invalidate();
+    editLoadingRef.current = false;
+    setEditLoading(false);
+    setFieldErrors({});
+    setForm(null);
+    setEditingId('');
+  }
+  // dot-3359: rời trang/đóng tab khi form còn thay đổi chưa lưu
+  // thì trình duyệt cảnh báo, không mất dữ liệu đang nhập lặng lẽ.
+  useEffect(() => {
+    if (!isCrudFormDirty(form, initialForm)) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = DIRTY_FORM_MESSAGE;
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [form, initialForm]);
   // dot-1945 (fix-forward verify dot-1938 #3): params của
   // lần load list mới nhất — completion của submit/panel/
   // action/delete tải lại đúng view hiện tại thay vì params
@@ -1689,7 +1720,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               </p>
               <button
                 type="button"
-                className={btnGhostCls}
+                className={formBtnGhostCls}
                 onClick={() => void loadCheckPanel(checkPanel.action, checkPanel.payload, checkPanel.title)}
               >
                 Tải lại danh sách chọn
@@ -1733,7 +1764,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
-              className={btnCls}
+              className={formBtnCls}
               disabled={checkState !== 'ready' || checkSaving || saving || actionBusy}
               onClick={() => void saveCheckPanel()}
             >
@@ -1741,7 +1772,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             </button>
             <button
               type="button"
-              className={btnGhostCls}
+              className={formBtnGhostCls}
               disabled={checkSaving}
               onClick={() => {
                 checkReq.current.invalidate();
@@ -1781,9 +1812,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 {f.label}
                 {f.required ? <span aria-hidden="true" className="text-red-600"> *</span> : null}
                 {f.createOnly && editingId ? (
-                  <input id={crudFieldDomId(formIdPrefix, f.name)} className={inputCls} type="password" value="******" disabled aria-label={`${f.label} (không đổi khi sửa)`} />
+                  <input id={crudFieldDomId(formIdPrefix, f.name)} className={formInputCls} type="password" value="******" disabled aria-label={`${f.label} (không đổi khi sửa)`} />
                 ) : f.type === 'textarea' ? (
-                  <textarea id={crudFieldDomId(formIdPrefix, f.name)} rows={3} className={inputCls + (fieldErrors[f.name] ? inputErrorCls : '')} value={form[f.name] ?? ''} placeholder={f.placeholder ?? f.label}
+                  <textarea id={crudFieldDomId(formIdPrefix, f.name)} rows={3} className={formInputCls + (fieldErrors[f.name] ? inputErrorCls : '')} value={form[f.name] ?? ''} placeholder={f.placeholder ?? f.label}
                     aria-required={f.required || undefined}
                     aria-invalid={fieldErrors[f.name] ? true : undefined}
                     aria-describedby={fieldErrors[f.name] ? crudFieldErrorId(formIdPrefix, f.name) : undefined}
@@ -1797,7 +1828,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 ) : f.type === 'select' ? (
                   <select
                     id={crudFieldDomId(formIdPrefix, f.name)}
-                    className={inputCls + (fieldErrors[f.name] ? inputErrorCls : '')}
+                    className={formInputCls + (fieldErrors[f.name] ? inputErrorCls : '')}
                     aria-required={f.required || undefined}
                     aria-invalid={fieldErrors[f.name] ? true : undefined}
                     aria-describedby={fieldErrors[f.name] ? crudFieldErrorId(formIdPrefix, f.name) : undefined}
@@ -1871,7 +1902,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 ) : (
                   <input
                     id={crudFieldDomId(formIdPrefix, f.name)}
-                    className={inputCls + (fieldErrors[f.name] ? inputErrorCls : '')}
+                    className={formInputCls + (fieldErrors[f.name] ? inputErrorCls : '')}
                     aria-required={f.required || undefined}
                     aria-invalid={fieldErrors[f.name] ? true : undefined}
                     aria-describedby={fieldErrors[f.name] ? crudFieldErrorId(formIdPrefix, f.name) : undefined}
@@ -1895,28 +1926,42 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             ))}
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" className={btnCls} aria-busy={saving || undefined} disabled={saving || editLoading || actionBusy || checkSaving} onClick={() => void submitForm()}>
+            <button type="button" className={formBtnCls} aria-busy={saving || undefined} disabled={saving || editLoading || actionBusy || checkSaving} onClick={() => void submitForm()}>
               {saving ? 'Đang lưu…' : editLoading ? 'Đang tải…' : 'Lưu'}
             </button>
             <button
               type="button"
-              className={btnGhostCls}
+              className={formBtnGhostCls}
               disabled={saving}
               onClick={() => {
-                // dot-3351: hủy form đã sửa phải xác nhận, không mất
-                // thay đổi lặng lẽ; form chưa sửa hủy ngay như cũ.
-                if (formDirty && !window.confirm('Biểu mẫu có thay đổi chưa lưu. Hủy bỏ các thay đổi này?')) return;
-                editReq.current.invalidate();
-                editLoadingRef.current = false;
-                setEditLoading(false);
-                setFieldErrors({});
-                setForm(null);
-                setEditingId('');
+                // dot-3351/3359: hủy form đã sửa phải xác nhận bằng
+                // hộp thoại ocean, không mất thay đổi lặng lẽ; form
+                // chưa sửa hủy ngay như cũ.
+                if (formDirty) {
+                  setConfirmDiscardForm(true);
+                  return;
+                }
+                closeForm();
               }}
             >
               Hủy
             </button>
           </div>
+          <OceanConfirmDialog
+            request={
+              confirmDiscardForm
+                ? {
+                    title: 'Bỏ thay đổi chưa lưu?',
+                    message: DIRTY_FORM_MESSAGE,
+                    confirmLabel: 'Hủy bỏ thay đổi',
+                    cancelLabel: 'Tiếp tục sửa',
+                    danger: true,
+                  }
+                : null
+            }
+            onCancel={() => setConfirmDiscardForm(false)}
+            onConfirm={closeForm}
+          />
         </div>
       ) : null}
     </section>

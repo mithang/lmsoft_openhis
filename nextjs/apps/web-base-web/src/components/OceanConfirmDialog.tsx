@@ -1,0 +1,125 @@
+'use client';
+
+import { useEffect, useId, useRef } from 'react';
+import { trapFocusIndex } from '@/lib/form-a11y';
+
+/**
+ * dot-3359 (slice 5/6 web-base-web vòng 3): hộp thoại xác nhận dùng
+ * chung thay window.confirm trong phạm vi form — giao diện ocean
+ * (token --his-ocean-*), tiếng Việt có dấu, role="alertdialog" +
+ * aria-modal + aria-labelledby/describedby cho trình đọc màn hình,
+ * nút cao tối thiểu 44px, Esc/bấm nền = hủy, Tab giữ trong hộp
+ * thoại, mở thì focus nút Hủy (lựa chọn an toàn, tránh Enter lỡ
+ * tay xác nhận thao tác phá hủy), đóng thì trả focus về nút đã mở.
+ */
+
+export interface OceanConfirmRequest {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  cancelLabel?: string;
+  /** Thao tác phá hủy (hủy quyền/xóa thay đổi): nút xác nhận đỏ. */
+  danger?: boolean;
+}
+
+export function OceanConfirmDialog({
+  request,
+  onConfirm,
+  onCancel,
+}: {
+  request: OceanConfirmRequest | null;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const titleId = useId();
+  const messageId = useId();
+  const cancelRef = useRef<HTMLButtonElement | null>(null);
+  const confirmRef = useRef<HTMLButtonElement | null>(null);
+  const openerRef = useRef<Element | null>(null);
+
+  useEffect(() => {
+    if (!request) return;
+    openerRef.current = document.activeElement;
+    cancelRef.current?.focus();
+    return () => {
+      const opener = openerRef.current;
+      if (opener instanceof HTMLElement && document.contains(opener)) {
+        opener.focus();
+      }
+      openerRef.current = null;
+    };
+  }, [request]);
+
+  if (!request) return null;
+
+  function onKeyDown(e: React.KeyboardEvent) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      onCancel();
+      return;
+    }
+    if (e.key !== 'Tab') return;
+    const buttons = [cancelRef.current, confirmRef.current].filter(
+      (b): b is HTMLButtonElement => b !== null,
+    );
+    const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const next = trapFocusIndex(current, buttons.length, e.shiftKey);
+    if (next >= 0) {
+      e.preventDefault();
+      buttons[next]?.focus();
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(7_59_92/0.45)] p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
+      onKeyDown={onKeyDown}
+    >
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={messageId}
+        data-testid="ocean-confirm-dialog"
+        className="w-full max-w-md rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] bg-white p-5 shadow-[0_18px_44px_rgb(7_59_92/0.28)]"
+      >
+        <h2
+          id={titleId}
+          className="text-base font-semibold text-[var(--his-ocean-deep)]"
+        >
+          {request.title}
+        </h2>
+        <p id={messageId} className="mt-2 text-sm text-[var(--his-ocean-text)]">
+          {request.message}
+        </p>
+        <div className="mt-4 flex flex-wrap justify-end gap-2">
+          <button
+            type="button"
+            ref={cancelRef}
+            data-testid="ocean-confirm-cancel"
+            onClick={onCancel}
+            className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-white px-4 py-2 text-sm font-medium text-[var(--his-ocean-header)] transition hover:bg-[var(--his-ocean-tint)] focus:outline-none focus:ring-2 focus:ring-[rgb(18_131_195/0.45)]"
+          >
+            {request.cancelLabel ?? 'Hủy bỏ'}
+          </button>
+          <button
+            type="button"
+            ref={confirmRef}
+            data-testid="ocean-confirm-ok"
+            onClick={onConfirm}
+            className={
+              request.danger
+                ? 'inline-flex min-h-[44px] items-center justify-center rounded-[var(--his-radius-sm)] bg-red-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-[rgb(220_38_38/0.4)]'
+                : 'inline-flex min-h-[44px] items-center justify-center rounded-[var(--his-radius-sm)] bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-medium text-white transition hover:bg-[image:var(--his-gradient-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[rgb(18_131_195/0.45)]'
+            }
+          >
+            {request.confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
