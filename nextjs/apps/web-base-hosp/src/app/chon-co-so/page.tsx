@@ -39,7 +39,7 @@ export default async function ChooseOrgPage() {
       <p className="mt-1 text-sm text-slate-600">
         Danh sách cơ sở y tế trong hệ thống — dữ liệu thật từ hệ thống gốc, chỉ đọc.
       </p>
-      {/* dot-2458: bo cau ghi cung so co so/ma cua probe dot-124;
+      {/* dot-2458: bo câu ghi cung so co so/ma cua probe dot-124;
           ghi chu chọn/chuyển co so nam o OrgsClient theo du liệu that. */}
       <p className="mt-1 text-sm text-slate-600">
         Thêm/sửa/xóa cơ sở tại{' '}

@@ -12,8 +12,8 @@ import {
  * dot-2833 (review150 X-16/A081/A114/A115): hub ticket
  * BFF->SignalR. Hub goc không auth: ai biết URL /signalr cung
  * tu khai user/orgid mao danh nhan thong bao người khác.
- * BFF (da xac thực session) mint ticket HMAC-SHA256 ngan han
- * rang orgId+user+appId+exp+nonce bang BFF_SESSION_SECRET
+ * BFF (da xac thực session) mint ticket HMAC-SHA256 ngan hạn
+ * rang orgId+user+appId+exp+nonce bằng BFF_SESSION_SECRET
  * (identitySigningSecret: chi secret tường minh >=32, không
  * mặc định dev), domain separation rieng. Backend NoticeHub
  * verify cung canonical khi env NOTICE_HUB_TICKET_SECRET dat
@@ -61,7 +61,7 @@ function signTicket(
 }
 
 /**
- * Mint ticket; null khi chua cau hình secret hop le (caller
+ * Mint ticket; null khi chua cấu hình secret hop le (caller
  * quyết staged hay fail-closed production) hoac identity hong
  * (không ky danh tính không canonical: org/user qua
  * canonicalNoticeHubKeyPart, appId cung chuẩn khoa hub).
@@ -85,7 +85,7 @@ export function mintNoticeHubTicket(
 
 /**
  * Verify ticket (hop dong cho backend/test 2 phiên): định
- * dang, han (không qua TTL + lệch dong ho 30s o exp tương
+ * dang, hạn (không qua TTL + lệch dong ho 30s o exp tương
  * lai xa), chu ky timing-safe dung identity. Moi sai lệch
  * fail-closed false, không fallback identity khác.
  */
@@ -96,7 +96,7 @@ export function verifyNoticeHubTicket(
 ): boolean {
   // dot-2890: verify chap nhan secret hiện tai + PREVIOUS hop le
   // trong cua so rotation (mint van chi ky hiện tai); PREVIOUS
-  // hong la loi cau hình fail-closed.
+  // hong la loi cấu hình fail-closed.
   const secrets = identityVerificationSecrets();
   if (!secrets || !Number.isFinite(nowMs)) return false;
   if (!isValidNoticeHubTicketFormat(ticket)) return false;

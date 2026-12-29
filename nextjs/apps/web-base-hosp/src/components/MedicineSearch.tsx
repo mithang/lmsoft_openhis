@@ -128,8 +128,8 @@ export function MedicineSearch() {
   const applyClientFilter = useCallback((jx: string, kw: string, p: number) => {
     const current = allRowsRef.current;
     if (!current) return;
-    // dot-1962: lọc client la kết qua moi nhat; huy load server
-    // dang cho (tim/chọn '' trước do) keo ve muon ghi de bang lọc
+    // dot-1962: lọc client la kết qua moi nhất; huy load server
+    // dang cho (tìm/chọn '' trước do) keo về muon ghi de bằng lọc
     // jx, va tat loading kẹt cua load bi huy.
     ++seqRef.current;
     loadingRef.current = false;

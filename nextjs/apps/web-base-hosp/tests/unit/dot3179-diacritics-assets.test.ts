@@ -286,7 +286,7 @@ describe('dot3179 diacritics lớp mới dinh/loc/tinh/chuoi/mat/bat/luc/cat/dic
     expect(commentCorpus).toContain('option tĩnh');
     expect(commentCorpus).toContain('Ma BHYT tỉnh');
     expect(commentCorpus).toContain('mật khau');
-    expect(commentCorpus).toContain('Vang mặt');
+    expect(commentCorpus).toContain('Vắng mặt');
     expect(commentCorpus).toContain('biến mất');
     expect(commentCorpus).toContain('bắt buộc');
     expect(commentCorpus).toContain('bất ky');

@@ -137,7 +137,7 @@ export const ZZFAKE_SAMPLE_BHYT_INPUT: BhytXmlInput = {
 
 function escXml(value: string): string {
   // dot-2785: loại ky tu điều khiển không hop le trong XML 1.0
-  // (giu tab/xuống dong/CR), tranh file giam định hong cau truc.
+  // (giu tab/xuống dong/CR), tranh file giam định hong cấu truc.
   return value
     // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
@@ -234,7 +234,7 @@ function validateBhytXmlInput(input: BhytXmlInput): void {
   if (!e.maBenh.trim()) throw new Error('Thiếu MA_BENH_CHINH (mã bệnh chính)');
   // dot-2785 (review142): ma bắt buộc XML1 + quan he thoi gian
   // nghiệp vu — trước đây thiếu ma/ngay sinh sau ngay vào/điều tri
-  // ngoai han the/NGAY_KQ trước NGAY_YL/dien biến ngoai dot điều
+  // ngoài hạn the/NGAY_KQ trước NGAY_YL/dien biến ngoài dot điều
   // tri/ho so 0 dong chi phi van xuat được XML giam định sai.
   if (!e.maDoiTuongKcb.trim()) throw new Error('Thiếu MA_DOITUONG_KCB');
   if (!e.maLoaiKcb.trim()) throw new Error('Thiếu MA_LOAI_KCB');

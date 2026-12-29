@@ -885,7 +885,7 @@ export function RoleClient() {
               showPage: false,
             })}
           </p>
-          {/* dot-2856 (review154 A436): bước 2 cay quyền nap doc lap
+          {/* dot-2856 (review154 A436): bước 2 cay quyền nạp doc lap
               với GetFormJson — form loi/dang tai không chan xem cay
               nhu wizard goc chuyển bước không cho formSerialize. */}
           {details.step === 2 ? (

@@ -12,7 +12,7 @@ import { isVisitNumEmpty, validateVisitNumData, type VisitNumData } from '@/lib/
 export function VisitNumChart({ data: rawData, error }: { data: VisitNumData | null; error?: string }) {
   // dot-2510 (review71 A077): không tin typed tran — du liệu lệch
   // bất biến (thiếu/trung thang, tổng lệch sum, am/le) hiện alert
-  // loi that thay vi ve đường/bang so gia.
+  // loi that thay vi vẽ đường/bảng so gia.
   const data = validateVisitNumData(rawData);
   if (!data) {
     return (
@@ -45,7 +45,7 @@ export function VisitNumChart({ data: rawData, error }: { data: VisitNumData | n
         </AppAlert>
       ) : null}
       {/* dot-2473: nhan panel goc Default.cshtml "Thong ke loại
-          kham" + trang thai rong doughnut tổng 0 (cau goc). */}
+          kham" + trang thai rong doughnut tổng 0 (câu goc). */}
       <h3 className="mt-3 text-base font-semibold text-slate-900">Thống kê loại khám</h3>
       {isVisitNumEmpty(data) ? (
         <p className="mt-2 text-sm text-slate-600" data-testid="visit-num-empty">

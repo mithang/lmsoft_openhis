@@ -18,7 +18,7 @@
  * rỗng = Sys_Role không tên, sửa explicit rỗng xóa Name cũ, zt lạ
  * thành "0" lặng lẽ (GetRoleList lọc zt='1' nên vai trò biến mất
  * khỏi cây gán người dùng), px lệch dạng lọt tới Ent. UI Next
- * (vai-tro/phan-quyền, buildRoleSubmitPayload dot-2414) luôn gửi đủ
+ * (vai-tro/phân-quyền, buildRoleSubmitPayload dot-2414) luôn gửi đủ
  * nhưng BFF phải ép phía server (tiền lệ dot-2427..2438):
  * permissionIds bắt buộc có mặt tường minh — csv hoặc mảng chuỗi,
  * rỗng = xóa quyền chủ đích như UI, trim/bỏ rỗng/dedupe giữ thứ tự

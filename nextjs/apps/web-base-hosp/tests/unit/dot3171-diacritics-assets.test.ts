@@ -283,7 +283,7 @@ describe('dot3171 diacritics lớp mới phai/duong/khoan/thuong/khien/khoang/th
     expect(commentCorpus).toContain('điều khiển');
     expect(commentCorpus).toContain('khoảng trắng');
     expect(commentCorpus).toContain('Hiệu lực');
-    expect(commentCorpus).toContain('cau hình');
+    expect(commentCorpus).toContain('cấu hình');
     // Ghép gạch nối tiếng Việt sửa thật, không nấp sau slug.
     expect(commentCorpus).toContain('không-phải-password');
     // Route/identifier không bị thêm dấu.

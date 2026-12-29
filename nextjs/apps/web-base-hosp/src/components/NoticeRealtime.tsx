@@ -78,7 +78,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
   const frameRateRef = useRef<NoticeFrameRateState | null>(null);
   // dot-2686: huy negotiate fetch dang bay + timer handshake
   // khi connect chong/dispose — BFF/hub treo không giu
-  // "connecting" vo han (watchdog ping chi chay sau handshake).
+  // "connecting" vo hạn (watchdog ping chi chay sau handshake).
   const abortRef = useRef<AbortController | null>(null);
   const handshakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -269,7 +269,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
             // dot-2514: hub đóng chủ động; allowReconnect=false
             // là terminal, không tự nối lại đè quyết định hub.
             // dot-2681: terminal phải set status error + loi
-            // chung neu hub không kem error — trước đây status
+            // chung neu hub không kèm error — trước đây status
             // giu "connected" gia va không co nút noi lai.
             // allowReconnect=true thi disconnected ngay, onclose
             // hen noi lai theo backoff.
@@ -350,7 +350,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
     }
   }, [expectedUserCode]);
 
-  // dot-2821: bfcache khoi phuc trang sau khi doi tai khoản —
+  // dot-2821: bfcache khôi phuc trang sau khi doi tai khoản —
   // xóa tin realtime phiên cu, dong socket cu (connect tu dong)
   // va negotiate lai theo phiên hiện tai nhu menu dot-2809.
   useEffect(() => {

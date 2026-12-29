@@ -85,7 +85,7 @@ function parseRow(
   // du BFF 200. qxjb la enum goc co tham quyền (select 0/1/2, API
   // suy qxjbmc tu qxjb khi ghi), qxjbmc chi la text denormalized:
   // chap nhan nhan tương đương ngu nghia cua dung qxjb (gap dau,
-  // "su dung"~"dung") va chuẩn hoa hiển thi ve nhan canonical;
+  // "su dung"~"dung") va chuẩn hoa hiển thi về nhan canonical;
   // nhan cua ma khác / text la van fail-closed nhu dot-2585.
   const optionLabel =
     QXJB_OPTIONS.find((o) => o.value === row.qxjb)?.label ?? '';

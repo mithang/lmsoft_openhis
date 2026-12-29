@@ -65,7 +65,7 @@ import { commonLibraryMedicineGridColumns } from '@/lib/common-library-grid-colu
  * Tab sfdl/yzpc gốc không select zt (gridList2 zt='' cứng,
  * gridList5 chỉ keyword/orgId) nên không thêm. Nhãn py Mã đầu
  * chữ theo lưới gốc gridList1/3/4 (py hidden) + form sfdl
- * SysCommonChargeCategoryForm py Ma dau chu; kem sweep toan
+ * SysCommonChargeCategoryForm py Ma dau chu; kèm sweep toan
  * web-base-hosp nhan py/staffPY Ma-van -> Ma dau chu (goc
  * HOSP.Web Views không co Ma-van, py luoi/form đều Ma dau chu).
  * dot-1893: tab yp thêm 2 ô keyword phụ gốc txt_keyword_yp2
@@ -133,7 +133,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     idField: 'dlId',
     // dot-2536 review79: form dung SysCommonChargeCategoryForm goc
     // (Tên/Ma/py/dllb/ParentId/fjCode/3 bao cao/mzzybz/px/sn/zt),
-    // cột dung gridList2 (mzzybz trước dllb, px sau audit) bang
+    // cột dung gridList2 (mzzybz trước dllb, px sau audit) bằng
     // mzzybz/px cot-only + form-only; validator/required giu nguyên.
     fields: [
       { name: 'dlmc', label: 'Tên', required: true, placeholder: 'Vui lòng nhập tên' },
@@ -272,7 +272,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     // BHYT/gjybmc/co x3/sqlx/wjdm/duration/px/zt/bz; nbdlCode an
     // display:none goc không render), cột dung gridList4 (gg/ybdm-
     // Ma BHYT/gjybdm/gjybmc/sccj trước zfxz/dj/sfdlmc/cxjje-So tien
-    // vuot gia tran/zt/audit/px) bang cot-only + form-only cho
+    // vuot gia tran/zt/audit/px) bằng cot-only + form-only cho
     // gg/ybdm/gjybdm/gjybmc/sccj/cxjje/px; validator giu nguyên.
     fields: [
       { name: 'sfxmmc', label: 'Tên', required: true, placeholder: '' },
@@ -343,7 +343,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     idField: 'yzpcId',
     // dot-2536 review79: form dung SysMedicalOrderFrequencyForm goc
     // (yzpcmc-Ten/yzpcmcsm/yzpcCode/zxcs/zxzq/zxzqdw/zbz/zxsj/zt),
-    // cột dung gridList5 (yzpcCode/yzpcmc-Ten tan suat/...) bang
+    // cột dung gridList5 (yzpcCode/yzpcmc-Ten tan suat/...) bằng
     // yzpcCode/yzpcmc cot-only + form-only; validator giu nguyên.
     fields: [
       { name: 'yzpcCode', label: 'Mã', hideInForm: true },

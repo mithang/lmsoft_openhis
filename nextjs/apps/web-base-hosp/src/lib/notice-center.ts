@@ -7,7 +7,7 @@
  * dot-2473 (review59 A081): chot response BFF /api/thong-bao phía
  * client fail-closed. Spec route: {ok:true, groups:NoticeGroup[],
  * inbox:NoticeItem[], groupCount, inboxCount, groupAppIds} với
- * count = do dai mang (summarizeNotice) va field hiển thi la
+ * count = do dài mang (summarizeNotice) va field hiển thi la
  * string|null (schema dot-2221: GroupTag/GroupName bắt buộc không
  * trang o ca hai mang). Trước đây NoticeCenter cast tran: groups/
  * inbox không phải mang vo render, count lệch hiện so gia o dong
@@ -42,8 +42,8 @@ const NOTICE_CENTER_MAX_ROWS = 500;
 // tran. Spec tối da hop le: 500 nhom x (256+2000+20000+2000+
 // 256) + 500 tin x (256+2000+2000+20000+2000+256+35) ~= 25,5M
 // ky tu field, escape JSON (dau nhay/gach cheo/tab/xuống
-// dong) tối da gap doi phan field + khoa/groupAppIds — 64Mi
-// ky tu du cho moi payload dung spec, van chan parse vo han.
+// dong) tối da gap doi phần field + khoa/groupAppIds — 64Mi
+// ky tu du cho moi payload dung spec, van chan parse vo hạn.
 export const NOTICE_CENTER_RESPONSE_MAX_LENGTH = 67_108_864;
 
 /**
@@ -65,14 +65,14 @@ export function noticeSenderDisplay(row: {
 // dot-2686: field hiển thi phía client phải doi chiếu spec
 // BFF (schema dot-2221/2514 o lib/notice) — trước đây chi
 // kiểm kiểu/không trang nen CreateTime rác, text chua bidi/
-// điều khiển gia mao, định danh chi ky tu an va chuỗi dai
+// điều khiển gia mao, định danh chi ky tu an va chuỗi dài
 // không tran (500 dong x MB render) đều qua. Tran rong rai:
 // ma/ung dung 256, tên/tieu de 2000, mo ta/noi dung 20000.
 const NOTICE_CENTER_MAX_ID_LENGTH = 256;
 const NOTICE_CENTER_MAX_NAME_LENGTH = 2000;
 const NOTICE_CENTER_MAX_CONTENT_LENGTH = 20000;
 // Điều khiển C0/C1 + bidi/format gia mao + tag-char; noi dung
-// dai được giu tab/xuống dong. ZWJ/ZWNJ/variation selector
+// dài được giu tab/xuống dong. ZWJ/ZWNJ/variation selector
 // trong text that (emoji) không bi chan o đây.
 const DANGEROUS_DISPLAY_CHARS =
   // eslint-disable-next-line no-control-regex
@@ -115,7 +115,7 @@ const optDisplayStr = (v: unknown, maxLength: number): boolean =>
     !hasLoneSurrogate(v) &&
     // dot-2703: field tuy chọn chi gom ky tu an (ZWSP/hangul
     // filler/BOM...) tung qua thanh dong trong gia; trang
-    // that/rong (DB nullable) van hop le, text that kem ZWJ
+    // that/rong (DB nullable) van hop le, text that kèm ZWJ
     // emoji van hop le. Trang hop le chi whitespace ASCII —
     // trim()/\s cua JS nuot ca BOM U+FEFF.
     (/^[ \t\r\n]*$/.test(v) ||
@@ -156,7 +156,7 @@ const reqDisplayStr = (
   // tên hiển thi (không strict) fullwidth/FFFD giu nguyên.
   (!strictIdentity || !hasBadIdentityChars(v)) &&
   // Định danh/tên chi gom ky tu an (ZWSP...) la gia — phải
-  // con phan hiển thi that sau khi go ky tu an. Ma định danh
+  // con phần hiển thi that sau khi go ky tu an. Ma định danh
   // (GroupTag/SendFrom) chua bất ky ky tu an nào cung la gia
   // mao ("000\u200b000" trong nhu ma that).
   (strictIdentity
@@ -225,8 +225,8 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
   if (!json || typeof json !== 'object' || Array.isArray(json)) return null;
   const obj = json as Record<string, unknown>;
   if (obj.ok !== true || !Array.isArray(obj.groups) || !Array.isArray(obj.inbox)) return null;
-  // dot-2821: echo user/orgId di cung cap — co mot thiếu mot,
-  // sai kiểu, chua trang/ky tu an/gia mao/':' (thanh phan khoa
+  // dot-2821: echo user/orgId di cung cap — co một thiếu một,
+  // sai kiểu, chua trang/ky tu an/gia mao/':' (thanh phần khoa
   // hub orgId:usercode) la payload lệch spec fail-closed.
   // Thiếu ca cap (payload cu) van hop le o tang validator;
   // component xu ly thiếu echo nhu lệch danh tính.
@@ -319,7 +319,7 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
     }
   }
   // dot-2798: BFF lọc hop tin theo nhom hiệu lực (dot-2791/
-  // 2798) nen inbox thuoc tag ngoai groups la payload lệch
+  // 2798) nen inbox thuoc tag ngoài groups la payload lệch
   // spec (tin nhom da xóa mem lot qua), trung tag nhom la
   // du liệu hong AddNoticeGroup chan o goc — fail-closed
   // phía client nhu projection phong thu dot-2582.

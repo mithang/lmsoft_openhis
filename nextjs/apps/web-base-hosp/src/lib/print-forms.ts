@@ -14,8 +14,8 @@
  * in, người in (truy vết dữ liệu sức khỏe nhạy cảm). Mẫu ZZFAKE
  * có banner, không dùng cho hồ sơ thật.
  *
- * dot-2785 (review142): banner ZZFAKE không tat được bang co
- * fake, cam kết bắt buộc dai dien + y kiến, dong cham soc bắt
+ * dot-2785 (review142): banner ZZFAKE không tat được bằng co
+ * fake, cam kết bắt buộc đại dien + y kiến, dong cham soc bắt
  * buộc ngay gio, o trong "—", loại ky tu điều khiển.
  *
  * Residual: nối dữ liệu hồ sơ/chi phí thật từ API EMR/CIS/Sett,
@@ -203,7 +203,7 @@ export const ZZFAKE_SAMPLE_PRINT_DATA: PrintFormData = {
 
 function esc(value: string | undefined): string {
   // dot-2785: o trong/trang hiện "—" nhu thiếu du liệu, loại ky
-  // tu điều khiển (tru tab/xuống dong) khoi ban in.
+  // tu điều khiển (tru tab/xuống dong) khỏi ban in.
   const clean = (value ?? '').replace(
     // eslint-disable-next-line no-control-regex
     /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,
@@ -295,8 +295,8 @@ function bodySections(id: PrintFormId, d: PrintFormData): string {
     if (!c.procedure?.trim()) {
       throw new Error('Thiếu nội dung phẫu thuật/thủ thuật cam kết');
     }
-    // dot-2785: giay cam kết phap ly phải co người dai dien va y
-    // kiến dong y/không dong y ro rang; cau kết luan theo dung y
+    // dot-2785: giay cam kết phap ly phải co người đại dien va y
+    // kiến dong y/không dong y ro rang; câu kết luan theo dung y
     // kiến, không in "cam kết nhu trên" khi da tu choi/chua co y kiến.
     if (!c.representative?.trim()) {
       throw new Error('Thiếu người bệnh/đại diện cam kết');

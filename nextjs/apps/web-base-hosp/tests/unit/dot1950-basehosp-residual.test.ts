@@ -60,7 +60,7 @@ describe('dot-1950 race BaseCrudClient seq toan cuc', () => {
     expect(src).toContain('const formReqRef = useRef(0);');
     expect(src).toContain('const req = ++formReqRef.current;');
     expect(src).toContain('if (formReqRef.current !== req) return;');
-    expect(src).toContain('++formReqRef.current; // dot-1950: huy preload Sua dang cho');
+    expect(src).toContain('++formReqRef.current; // dot-1950: huy preload Sửa dang cho');
     expect(src).toContain('const empReqRef = useRef(0);');
     expect(src).toContain('const req = ++empReqRef.current;');
     expect(src).toContain('if (empReqRef.current !== req) return;');

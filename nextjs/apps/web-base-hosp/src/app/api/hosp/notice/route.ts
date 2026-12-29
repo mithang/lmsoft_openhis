@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
   if (mustChange) return mustChange;
   const operator = resolution.operator;
   // dot-2686: chi nhan application/json (form luôn gui) —
-  // body JSON kem content-type text/plain la simple request
+  // body JSON kèm content-type text/plain la simple request
   // cross-site không preflight, không phải đường chính thức.
   const contentType = (req.headers.get('content-type') ?? '')
     .split(';', 1)[0]
@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
   }
   // dot-2681: tran body trước khi doc/parse (content-length
   // vuot tran -> 413 không doc; con lai parseNoticeSendJsonText
-  // chan theo do dai text + JSON hong -> 400 nhu cu).
+  // chan theo do dài text + JSON hong -> 400 nhu cu).
   const contentLength = Number(req.headers.get('content-length'));
   if (Number.isFinite(contentLength) && contentLength > NOTICE_SEND_MAX_BODY_LENGTH) {
     return applySessionCookie(req, resolution, noStoreJson(
@@ -156,7 +156,7 @@ export async function POST(req: NextRequest) {
     }
     // dot-2816: người gui phải co danh tính userCode chuẩn
     // nhu đường doc/negotiate (dot-2810) — trước đây thiếu/
-    // hong userCode van gui bang token dịch vu, không truy vet
+    // hong userCode van gui bằng token dịch vu, không truy vet
     // được người gui va không rate-limit theo người gui được.
     // Không fallback userId (hai field khác nhau).
     const rawSender = operator.userCode?.trim() || '';
