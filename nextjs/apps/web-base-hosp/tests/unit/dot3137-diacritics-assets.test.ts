@@ -278,8 +278,8 @@ describe('dot3137 diacritics lớp mới day/lech/phia/khac/tuoi', () => {
     const read = (rel: string) => readFileSync(join(appRoot, rel), 'utf8');
     // tuoi: tuổi ticket (age) khác tươi (fresh, isNoticeHubTicketFresh).
     const realtime = read('src/lib/notice-realtime.ts');
-    expect(realtime).toContain('cua so tuổi ticket phía client');
-    expect(realtime).toContain('luôn tươi trong cua so nay');
+    expect(realtime).toContain('cửa sổ tuổi ticket phía client');
+    expect(realtime).toContain('luôn tươi trong cửa sổ nay');
     expect(read('src/app/api/thong-bao/route.ts')).toContain('110s tuổi khi');
     // day: đầy/đẩy khác đây.
     expect(read('src/components/BaseCrudClient.tsx')).toContain('khi trang đầy');

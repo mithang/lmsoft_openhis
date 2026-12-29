@@ -25,11 +25,11 @@ import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 import { mustChangeForbidden } from '@/lib/must-change-password';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 
-// dot-2810 (review146): hop tin (noi dung co the chua thông
+// dot-2810 (review146): hop tin (nội dung co the chưa thông
 // tin bệnh an) + connectionToken negotiate không được cache —
 // applySessionCookie chi ep no-store khi gán cookie adopt/
 // refresh (throttle co the bo qua), nên route tu đặt trên moi
-// response cua minh kể cả lỗi.
+// response của minh kể cả lỗi.
 function noStoreJson(body: unknown, status = 200): NextResponse {
   return NextResponse.json(body, {
     status,
@@ -86,8 +86,8 @@ export async function GET(req: NextRequest) {
     if (!rawOrganizeId) return applySessionCookie(req, resolution, noStore(organizeIdMissingResponse()));
     // dot-2804 (review145): org đường doc cung canonical nhu
     // negotiate/send (dot-2761) — trước đây GET giữ nguyên van
-    // nên org NFD lệch OrganizeId NFC cua dong nhóm (502 ca
-    // trang) va org chua ":"/ký tự hỏng van gọi upstream với
+    // nên org NFD lệch OrganizeId NFC của dong nhóm (502 ca
+    // trang) va org chứa ":"/ký tự hỏng van gọi upstream với
     // danh tính không khớp khoa hub orgId:usercode. Fail-
     // closed 403 INVALID_ORGANIZE nhu POST, không fallback
     // co so khác.
@@ -109,7 +109,7 @@ export async function GET(req: NextRequest) {
     // dot-2791: hop tin lọc dung người nhan session (SQL
     // NoticeQuery không lọc Recipient) — thiếu/ma hong thi
     // 403 fail-closed nhu negotiate POST, không tra hop tin
-    // cua người khác hay rỗng gia.
+    // của người khác hay rỗng gia.
     // dot-2810: chi userCode la khoa hub/ma người nhan (xem GET).
   const rawUser = operator.userCode?.trim() || '';
     if (!rawUser) {
@@ -159,20 +159,20 @@ export async function GET(req: NextRequest) {
       getNoticeGroups(organizeId),
       getNoticeInbox(organizeId, user),
     ]);
-    // dot-2791: an tin cua nhóm da xóa mem (SQL không lọc b.zt).
+    // dot-2791: an tin của nhóm da xóa mem (SQL không lọc b.zt).
     const inbox = filterNoticeInboxToActiveGroups(rawInbox, groups);
     const summary = summarizeNotice(groups, inbox);
     return applySessionCookie(req, resolution, noStoreJson({
       ok: true,
       // dot-2821: echo danh tính phiên da doc (canonical) de
-      // client doi chiếu tai khoản dang hiển thi nhu menu
-      // dot-2803 — doi tai khoản o tab khác thi hop tin phiên
-      // moi không hiện dưới header tai khoản cu.
+      // client đối chiếu tài khoản đang hiển thị nhu menu
+      // dot-2803 — đổi tài khoản o tab khác thi hop tin phiên
+      // moi không hiện dưới header tài khoản cu.
       user,
       orgId: organizeId,
-      // dot-2582: chi field hiển thi qua biên BFF (projection
+      // dot-2582: chi field hiển thị qua biên BFF (projection
       // display-only o lib/notice), không tra nguyên dong
-      // upstream chua identity/audit/noi bo.
+      // upstream chứa identity/audit/nội bộ.
       groups: projectNoticeGroupsForClient(groups),
       // dot-2611: cắt hiển thị 500 dòng đầu + công bố truncated
       // (inboxCount vẫn là tổng thật) thay vì trả/render không trần.
@@ -273,9 +273,9 @@ export async function POST(req: NextRequest) {
   if (!rawOrganizeId) return applySessionCookie(req, resolution, noStore(organizeIdMissingResponse()));
   // dot-2761: identity session la thanh phần khoa hub
   // orgId:usercode — chuẩn hoa NFC + fail-closed 403 khi
-  // chua ":"/ký tự hỏng ngay tai BFF (trước đây tra ok:true
+  // chứa ":"/ký tự hỏng ngay tai BFF (trước đây tra ok:true
   // nguyên van, client moi tu chối sau khi da gọi upstream;
-  // org/user NFD lệch khoa phiên noi/gửi da chuẩn hoa
+  // org/user NFD lệch khoa phiên nối/gửi da chuẩn hoa
   // dot-2755). Không fallback co so/danh tính khác.
   const organizeId = canonicalNoticeHubKeyPart(rawOrganizeId);
   if (!organizeId) {
@@ -339,20 +339,20 @@ export async function POST(req: NextRequest) {
   // dot-2833 (review150 X-16): hub ticket rang identity
   // session (lib/notice-hub-ticket). Production thiếu secret
   // hop lệ thi 502 IDENTITY_CONFIG trước upstream — không cap
-  // đường noi hub không xác thực o production (dong bo
+  // đường nối hub không xác thực o production (dong bo
   // dot-2813). Ngoài production thiếu secret thi hubTicket
-  // null staged (backend chua đặt NOTICE_HUB_TICKET_SECRET
+  // null staged (backend chưa đặt NOTICE_HUB_TICKET_SECRET
   // van nhan legacy + identity fail-closed).
   // dot-2897 (review159 X-04/X-09): mint TRƯỚC negotiate va
   // gửi kèm query hubticket — backend middleware verify cung
   // ticket trước khi SignalR cap connectionToken (trước đây
   // negotiate unsigned, ai biết identity cung xin được token
-  // du không noi hub được). Ticket dung lai cho WebSocket:
+  // du không nối hub được). Ticket dung lai cho WebSocket:
   // TTL 120s, negotiate trần 10s nên con >=110s tuổi khi
-  // browser noi (dot-2838 mint sau chi tiết kiệm tới 10s,
-  // không dang doi lấy negotiate không xác thực). Staged
+  // browser nối (dot-2838 mint sau chi tiết kiệm tới 10s,
+  // không đáng đổi lấy negotiate không xác thực). Staged
   // thiếu secret ngoài production: hubTicket null, không gửi
-  // param, backend chua đặt secret van nhan legacy.
+  // param, backend chưa đặt secret van nhan legacy.
   const identityConfigResponse = () =>
     applySessionCookie(
       req,

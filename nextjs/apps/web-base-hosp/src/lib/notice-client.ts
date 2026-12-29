@@ -36,7 +36,7 @@ export function forbiddenRedirectPath(status: number): string | null {
 /**
  * dot-2838 (review151 X-16): kind lỗi negotiate deterministic
  * phía BFF — IDENTITY_CONFIG (production thiếu secret ticket,
- * 502) thu lai không doi kết qua nên terminal ngay + nút thu
+ * 502) thu lai không đổi kết qua nên terminal ngay + nút thu
  * công, không hammer negotiate 12 lan nhu lỗi UPSTREAM 502
  * tam thời (van retry theo isRetryableNoticeStatus).
  */
@@ -46,9 +46,9 @@ export function isTerminalNoticeNegotiateKind(kind: unknown): boolean {
 
 export function isRetryableNoticeStatus(status: number | null): boolean {
   // dot-2582: trước đây moi status tru 401/403 đều retry — 400/
-  // 404/405/429 (terminal, thu lai không doi kết qua) cung hammer
+  // 404/405/429 (terminal, thu lai không đổi kết qua) cung hammer
   // negotiate tới 12 lan, trai spec o trên. Chi lỗi upstream/
-  // mang (500/502/503/504/không co status) moi tu noi lai.
+  // mang (500/502/503/504/không co status) moi tu nối lại.
   return status === null || status === 500 || status === 502 || status === 503 || status === 504;
 }
 
@@ -89,7 +89,7 @@ export function noticeSendSuccessText(recipientCount: number): string {
  * hubUrl<=2048 + token<=4096 + identity<=256x3, ack chi
  * recipientCount/lỗi generic) — trước đây r.json() parse không
  * trần rồi validator moi kiểm field. Hop tin NoticeCenter
- * không ap trần nay: 500 dong x noi dung 20000 ký tự la hop lệ
+ * không ap trần nay: 500 dong x nội dung 20000 ký tự la hop lệ
  * theo spec BFF, trần nho se cắt oan du liệu that.
  * Timeout fetch center/send dong bo negotiate dot-2686 (15s):
  * trước đây BFF/upstream treo giữ loading/busy vo hạn, không
@@ -137,16 +137,16 @@ export function noticeSendErrorText(json: unknown, status: number): string {
 }
 
 /**
- * dot-2821 (review148 X-16/A081/A114/A115): doi chiếu danh tính
+ * dot-2821 (review148 X-16/A081/A114/A115): đối chiếu danh tính
  * echo tu BFF (GET user, negotiate user, ack sender) với tai
- * khoản trang dang hiển thi (server render) nhu menu dot-2803.
- * Doi tai khoản o tab khác thi phiên cookie da la người moi:
- * hop tin/socket/ack cua người moi không được hiện dưới header
+ * khoản trang đang hiển thị (server render) nhu menu dot-2803.
+ * Đổi tài khoản o tab khác thi phiên cookie da la người moi:
+ * hop tin/socket/ack của người moi không được hiện dưới header
  * người cu. Expected rỗng (trang render không co userCode) thi
  * không kiểm được — BFF se 403 NO_USER trước khi echo; actual
  * thiếu/sai kiểu khi expected co gia tri la lệch fail-closed.
- * So sanh trim + NFC de cung một ma khác dang chuẩn hoa không
- * bi coi la doi tai khoản.
+ * So sanh trim + NFC de cung một ma khác dạng chuẩn hoa không
+ * bi coi la đổi tài khoản.
  */
 export function noticeIdentityMismatch(expected: unknown, actual: unknown): boolean {
   if (typeof expected !== 'string' || !expected.trim()) return false;
@@ -156,7 +156,7 @@ export function noticeIdentityMismatch(expected: unknown, actual: unknown): bool
 
 /**
  * dot-2821: reload trang khi danh tính lệch de server render
- * lai dung tai khoản phiên hiện tai, kèm guard 10s chong vong
+ * lai dung tài khoản phiên hiện tai, kèm guard 10s chong vong
  * lặp nếu lệch van con sau reload (lúc do component hiện lỗi
  * trung thực thay vi reload mai).
  */
@@ -184,8 +184,8 @@ export function reloadForNoticeIdentityMismatch(): boolean {
 /**
  * dot-2821: sender echo trong ack gửi — phải la danh tính
  * canonical nguyên van nhu BFF cap (dot-2816/2821); thiếu/sai
- * kiểu/chua ':'/trang la ack lệch spec, không gán thanh công
- * cho tai khoản dang hiển thi.
+ * kiểu/chứa ':'/trang la ack lệch spec, không gán thanh công
+ * cho tài khoản đang hiển thị.
  */
 export function noticeSendAckSender(json: unknown): string | null {
   if (!json || typeof json !== 'object' || Array.isArray(json)) return null;
@@ -203,7 +203,7 @@ export function noticeSendAckSender(json: unknown): string | null {
  * dot-2826 (review149 A115): validate form gửi phía client
  * guong dung spec BFF parseNoticeSendBody (lib/notice-send,
  * không import de tranh kéo zod vào bundle nhu trần 500
- * dot-2514) — trước đây form chi kiểm trang nên ma nhan chua
+ * dot-2514) — trước đây form chi kiểm trang nên ma nhan chứa
  * ':'/ký tự ẩn/segment rỗng/trên 500, message chi ký tự ẩn/
  * deceptive/điều khiển đều POST chac chan 400 rồi bao lỗi
  * chung o banner thay lỗi inline canh o + focus (GOV.UK/NHS

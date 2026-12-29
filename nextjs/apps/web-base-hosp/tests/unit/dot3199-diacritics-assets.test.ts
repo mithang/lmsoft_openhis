@@ -315,7 +315,7 @@ describe('dot3199 diacritics lớp mới dau/le/nhap/cong/hoac/vuot/xac/mau/lap/
     expect(commentCorpus).toContain('mui giờ');
     expect(commentCorpus).toContain('ngay-giờ');
     expect(commentCorpus).toContain('phẩy fullwidth');
-    expect(commentCorpus).toContain('chua đặt');
+    expect(commentCorpus).toContain('chưa đặt');
     expect(commentCorpus).toContain('nếu lệch');
     expect(commentCorpus).toContain('quan hệ');
     expect(commentCorpus).toContain('hệ thống da xác thực');

@@ -354,7 +354,7 @@ describe('dot3205 diacritics lớp mới rieng/luu/luoi/choi/sot/het/bam/thong/r
     expect(commentCorpus).toContain('kéo tin');
     expect(commentCorpus).toContain('hủy preload');
     expect(commentCorpus).toContain('Dong/Hủy');
-    expect(commentCorpus).toContain('hẹn noi lai');
+    expect(commentCorpus).toContain('hẹn nối lại');
     expect(commentCorpus).toContain('cần DU dấu');
     expect(commentCorpus).toContain('cần ca hai');
     expect(commentCorpus).toContain('thời gian');

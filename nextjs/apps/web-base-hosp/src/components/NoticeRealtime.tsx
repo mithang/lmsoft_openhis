@@ -76,7 +76,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
   // rate-cap khung xuyên chunk, reset moi lan connect.
   const lastFrameRef = useRef(0);
   const frameRateRef = useRef<NoticeFrameRateState | null>(null);
-  // dot-2686: hủy negotiate fetch dang bay + timer handshake
+  // dot-2686: hủy negotiate fetch đang bay + timer handshake
   // khi connect chong/dispose — BFF/hub treo không giữ
   // "connecting" vo hạn (watchdog ping chi chay sau handshake).
   const abortRef = useRef<AbortController | null>(null);
@@ -108,7 +108,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
     let negotiateTimer: ReturnType<typeof setTimeout> | null = null;
     try {
       // dot-2686: negotiate treo -> abort sau trần, catch dưới
-      // coi nhu lỗi mang (status null) va hẹn noi lai backoff.
+      // coi nhu lỗi mang (status null) va hẹn nối lại backoff.
       const abort = new AbortController();
       abortRef.current = abort;
       negotiateTimer = setTimeout(() => abort.abort(), NOTICE_NEGOTIATE_TIMEOUT_MS);
@@ -158,15 +158,15 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
           {
             status: r.status,
             // dot-2838: IDENTITY_CONFIG deterministic ->
-            // terminal ngay, không hẹn noi lai 12 lan.
+            // terminal ngay, không hẹn nối lại 12 lan.
             terminal: isTerminalNoticeNegotiateKind(record?.kind),
           },
         );
       }
       // dot-2821: negotiate cap danh tính phiên cookie hiện
-      // tai; lệch tai khoản dang hiển thi (doi o tab khác) thi
+      // tai; lệch tài khoản đang hiển thị (đổi o tab khác) thi
       // không mở socket nhan tin người moi dưới header cu —
-      // reload de server render lai dung tai khoản.
+      // reload de server render lai dung tài khoản.
       if (noticeIdentityMismatch(expectedUserCode, negotiate.user)) {
         terminalRef.current = true;
         if (reloadForNoticeIdentityMismatch()) return;
@@ -186,8 +186,8 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
       );
       wsRef.current = ws;
       // dot-2686: socket mở nhưng hub không gửi khung
-      // handshake -> dong sau trần de onclose hẹn noi lai,
-      // không treo "connecting" (ping/watchdog chua chay).
+      // handshake -> dong sau trần de onclose hẹn nối lại,
+      // không treo "connecting" (ping/watchdog chưa chay).
       handshakeTimerRef.current = setTimeout(() => {
         if (stale() || wsRef.current !== ws) return;
         ws.close();
@@ -255,7 +255,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
               if (stale() || wsRef.current !== ws) return;
               // dot-2681: watchdog half-open — qua 45s không
               // khung nào (ping keep-alive server 15s) thi dong
-              // de onclose hẹn noi lai, không bao connected gia.
+              // de onclose hẹn nối lại, không bao connected gia.
               if (isNoticeRealtimeStale(lastFrameRef.current, Date.now())) {
                 ws.close();
                 return;
@@ -270,9 +270,9 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
             // là terminal, không tự nối lại đè quyết định hub.
             // dot-2681: terminal phải set status error + lỗi
             // chung nếu hub không kèm error — trước đây status
-            // giữ "connected" gia va không co nút noi lai.
+            // giữ "connected" gia va không co nút nối lại.
             // allowReconnect=true thi disconnected ngay, onclose
-            // hẹn noi lai theo backoff.
+            // hẹn nối lại theo backoff.
             if (!close.allowReconnect) {
               terminalRef.current = true;
               setError(
@@ -326,7 +326,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
       if (stale()) return;
       setStatus('error');
       // dot-2686: abort do timeout negotiate không hiện text
-      // AbortError tieng Anh cua trinh duyet.
+      // AbortError tieng Anh của trinh duyet.
       setError(
         e instanceof Error && e.name !== 'AbortError'
           ? e.message
@@ -350,7 +350,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
     }
   }, [expectedUserCode]);
 
-  // dot-2821: bfcache khôi phuc trang sau khi doi tai khoản —
+  // dot-2821: bfcache khôi phuc trang sau khi đổi tài khoản —
   // xóa tin realtime phiên cu, dong socket cu (connect tu dong)
   // va negotiate lai theo phiên hiện tai nhu menu dot-2809.
   useEffect(() => {

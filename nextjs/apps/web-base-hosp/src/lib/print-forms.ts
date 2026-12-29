@@ -278,7 +278,7 @@ function bodySections(id: PrintFormId, d: PrintFormData): string {
     if (!obs.length) {
       throw new Error('Thiếu dòng theo dõi/chăm sóc cho phiếu chăm sóc');
     }
-    // dot-2785: dong theo doi thiếu ngay giờ không truy vet được.
+    // dot-2785: dong theo dõi thiếu ngay giờ không truy vet được.
     if (obs.some((o) => !o.at?.trim())) {
       throw new Error('Dòng theo dõi/chăm sóc thiếu ngày giờ');
     }
@@ -297,7 +297,7 @@ function bodySections(id: PrintFormId, d: PrintFormData): string {
     }
     // dot-2785: giay cam kết phap ly phải co người đại dien va y
     // kiến dong y/không dong y ro rang; câu kết luan theo dung y
-    // kiến, không in "cam kết nhu trên" khi da tu chối/chua co y kiến.
+    // kiến, không in "cam kết nhu trên" khi da tu chối/chưa có y kiến.
     if (!c.representative?.trim()) {
       throw new Error('Thiếu người bệnh/đại diện cam kết');
     }

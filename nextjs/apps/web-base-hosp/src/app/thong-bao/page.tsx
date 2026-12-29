@@ -30,8 +30,8 @@ export default async function NoticePage() {
         Nhóm thông báo và hộp tin nội bộ của hệ thống, chỉ đọc. Tài khoản hiện tại:{' '}
         <strong>{operator.userCode ?? operator.userName ?? ''}</strong>.
       </p>
-      {/* dot-2821: expectedUserCode de 3 component doi chiếu
-          echo danh tính BFF với tai khoản dang hiển thi. */}
+      {/* dot-2821: expectedUserCode de 3 component đối chiếu
+          echo danh tính BFF với tài khoản đang hiển thị. */}
       <NoticeCenter expectedUserCode={operator.userCode ?? ''} />
       <NoticeRealtime expectedUserCode={operator.userCode ?? ''} />
       <NoticeSendForm expectedUserCode={operator.userCode ?? ''} />

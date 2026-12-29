@@ -217,8 +217,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           Default.cshtml (nhan + màu nền nguyên van) trước đây thiếu
           hẳn o trang chu Next. Đích gốc la trang ghi no/hoan phi
           (OutpatientAccounting/OutpatientRefund/BookkeepInHos/
-          InpatientRefund) chua co trang tương ung trong cổng Base
-          HOSP Next — hiện the + ghi ro chua mở, KHÔNG link/nút gia. */}
+          InpatientRefund) chưa có trang tương ung trong cổng Base
+          HOSP Next — hiện the + ghi ro chưa mở, KHÔNG link/nút gia. */}
       <section aria-label="Menu nhanh" className="his-surface mt-6" data-testid="home-quick-menu">
         <h2 className="text-lg font-bold tracking-tight text-slate-900">Menu nhanh</h2>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">

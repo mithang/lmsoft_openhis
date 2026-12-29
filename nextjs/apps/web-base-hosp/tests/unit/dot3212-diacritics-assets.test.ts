@@ -289,10 +289,10 @@ describe('dot3212 diacritics lớp mới gui/giu/rong/khop/ke/mo', () => {
     expect(commentCorpus).not.toContain('thông kê');
     expect(commentCorpus).not.toContain('kể hoạch');
     expect(commentCorpus).not.toContain('kế cả');
-    expect(commentCorpus).toContain('mô tả/noi dung');
+    expect(commentCorpus).toContain('mô tả/nội dung');
     expect(commentCorpus).toContain('mơ hồ');
     expect(commentCorpus).toContain('socket mở');
-    expect(commentCorpus).toContain('Mở cua so ngay');
+    expect(commentCorpus).toContain('Mở cửa sổ ngay');
     expect(commentCorpus).not.toContain('mở tả');
     expect(commentCorpus).not.toContain('mô hồ');
     // Mẫu từng dạng có dấu từ lượt sửa dot-3212.

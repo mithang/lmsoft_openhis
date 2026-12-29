@@ -34,7 +34,7 @@ export interface VisitNumData {
 }
 
 // dot-2458 (review54 Home A079, mẫu typed fail-closed dot-2194/2221):
-// spec .NET chung minh payload lệch dang bất kha thi hop lệ —
+// spec .NET chung minh payload lệch dạng bất kha thi hop lệ —
 // VisitNumBO {List<OutpatientVisitNumVO> OutpatientList,
 // List<InpatientVisitNumVO> InpatientList}, VO chi co int? num;
 // CommonDmnService.GetVisitNum SQL f_split dung 12 thang nam hiện
@@ -112,7 +112,7 @@ export function normalizeVisitNum(raw: unknown): VisitNumData {
 
 /**
  * dot-2473 (review59 A077): doughnut gốc Default.cshtml tổng
- * ngoài+noi = 0 thi thay bằng trang thai rỗng "Chua co so liệu
+ * ngoài+nối = 0 thi thay bằng trang thai rỗng "Chua co so liệu
  * luot kham de ve bieu do." thay vi bieu do trang. BO null (root,
  * hasData=false) da co alert riêng, không phải rỗng nay.
  */

@@ -290,10 +290,10 @@ describe('dot3185 diacritics lớp mới ten/nut/xoa/kiem/vao/ket/loai/deu/goi/c
     expect(commentCorpus).toContain('chi tiết kiệm');
     expect(commentCorpus).not.toContain('chi tiết kiểm');
     expect(commentCorpus).toContain('không kẹt loading');
-    expect(commentCorpus).toContain('loading kẹt cua');
+    expect(commentCorpus).toContain('loading kẹt của');
     expect(commentCorpus).not.toContain('kết loading');
     expect(commentCorpus).toContain('kết qua');
-    expect(commentCorpus).toContain('kết noi');
+    expect(commentCorpus).toContain('kết nối');
     expect(commentCorpus).toContain('cam kết bắt buộc');
     expect(commentCorpus).toContain('câu kết luan');
     expect(commentCorpus).toContain('bao kiểm tra');

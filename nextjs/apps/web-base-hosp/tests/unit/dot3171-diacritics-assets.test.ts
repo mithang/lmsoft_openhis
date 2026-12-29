@@ -273,12 +273,12 @@ describe('dot3171 diacritics lớp mới phai/duong/khoan/thuong/khien/khoang/th
     expect(commentCorpus).toContain('trung thực');
     expect(commentCorpus).not.toContain('chính thực');
     expect(commentCorpus).toContain('dao chiều text');
-    expect(commentCorpus).toContain('doi chiếu');
+    expect(commentCorpus).toContain('đối chiếu');
     expect(commentCorpus).toContain('bắt buộc');
     expect(commentCorpus).toContain('buộc se 502');
     expect(commentCorpus).toContain('wizard 2 bước');
     // Mẫu từng dạng có dấu từ lượt sửa dot-3171.
-    expect(commentCorpus).toContain('tai khoản dang');
+    expect(commentCorpus).toContain('tài khoản đang');
     expect(commentCorpus).toContain('hoa/thường');
     expect(commentCorpus).toContain('điều khiển');
     expect(commentCorpus).toContain('khoảng trắng');
