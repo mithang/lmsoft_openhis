@@ -850,3 +850,218 @@ body textarea:focus {
     box-shadow: none;
   }
 }
+
+/* dot-3391 slice 4/6 vòng 8 web-base-web PREMIUM OCEAN bảng/form
+   (senior tự approve): bổ sung lớp bảng/biểu mẫu dùng chung còn
+   thiếu sau dot-3344/3358/3380 — bảng thường ngoài .his-crud-table
+   chưa có zebra/hover/focus-within, ô nhập legacy ngoài CRUD còn
+   viền xám nhạt dưới chuẩn nhận diện, nút gửi biểu mẫu chưa đồng
+   nhất ocean, trạng thái rỗng trong bảng và cảnh báo role alert /
+   status chưa có nhấn thị giác. Token giữ nguyên palette xanh biển
+   + trắng sạch nghiêm túc kiểu HIS/EMR: đầu bảng #0A4D73 về
+   #073B5C chữ trắng, hover dòng xanh nhạt #E3F0F8, dòng đang chứa
+   tiêu điểm bàn phím #DCEEF7, viền ô nhập #5F8DAB đạt 3,57:1 trên
+   trắng, focus #0A5C8C, nút chính gradient #0A5C8C về #0A4D73 chữ
+   trắng 7,19:1. Mọi selector đều hẹp trong main hoặc .his-coso-page,
+   loại trừ aria-invalid và viền đỏ/hổ phách để trạng thái lỗi giữ
+   nguyên màu cảnh báo, không sửa component/logic/API. */
+:root {
+  --his-table-header-bg: var(--his-gradient-thead);
+  --his-table-row-zebra: var(--his-ocean-bg);
+  --his-table-row-hover: #e3f0f8;
+  --his-table-row-focus: var(--his-ocean-tint-strong);
+  --his-input-border: var(--his-control-border);
+  --his-input-border-focus: var(--his-ocean-primary);
+  --his-btn-primary-bg: var(--his-gradient-primary);
+  --his-btn-primary-bg-hover: var(--his-gradient-primary-hover);
+  --his-empty-bg: linear-gradient(180deg, #ffffff, var(--his-ocean-tint));
+}
+
+/* Bảng: đầu bảng xanh biển chữ trắng theo token, chữ đầu cột hơi
+   giãn để quét nhanh kiểu lưới quản trị HIS; loại trừ thead cảnh
+   báo hổ phách chủ đích như lớp dot-3344. */
+main thead:not(.bg-amber-100) th {
+  background: var(--his-table-header-bg);
+  color: #ffffff;
+  letter-spacing: 0.01em;
+}
+/* Zebra + hover xanh nhạt cho mọi bảng trong main, kể cả bảng
+   thường không dùng .his-crud-table. Bọc :where để utility nền
+   tại chỗ trên dòng vẫn thắng khi chủ đích khác. */
+:where(main tbody tr:nth-child(even)) {
+  background-color: var(--his-table-row-zebra);
+}
+:where(main tbody tr:hover) {
+  background-color: var(--his-table-row-hover);
+}
+/* Dòng chứa nút/ liên kết đang nhận tiêu điểm bàn phím nổi rõ hơn
+   hover để không mất dấu vị trí khi tab qua thao tác từng dòng;
+   tô lên ô vì nền dòng bị zebra/hover che, utility nền ô vẫn thắng. */
+:where(main tbody tr:focus-within) td {
+  background-color: var(--his-table-row-focus);
+}
+:where(main table) {
+  border-color: var(--his-ocean-border);
+}
+
+/* Biểu mẫu: ô nhập có viền sẵn nhận viền điều khiển ocean đạt
+   chuẩn nhận diện, trừ ô lỗi đỏ/hổ phách và viền trắng trên nền
+   đậm. Focus đổi viền sang xanh biển chính; ô aria-invalid giữ
+   viền/ring đỏ của component, không bị lớp này nhuộm lại. */
+main
+  :where(
+    input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='range']):not([type='color']):not([type='file']),
+    select,
+    textarea
+  )[class*='border']:not([class*='border-red']):not([class*='border-amber']):not([class*='border-white']) {
+  border-color: var(--his-input-border);
+}
+main
+  :where(
+    input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='range']):not([type='color']):not([type='file']),
+    select,
+    textarea
+  ):not([aria-invalid='true']):focus {
+  border-color: var(--his-input-border-focus);
+}
+/* Placeholder toàn portal chữ phụ ocean đạt AA trên trắng, con trỏ
+   nhập liệu và vùng chọn chữ cùng tông xanh biển. */
+main :where(input, textarea)::placeholder {
+  color: var(--his-ocean-text-muted);
+  opacity: 1;
+}
+main :where(input, textarea) {
+  caret-color: var(--his-ocean-primary);
+}
+::selection {
+  background-color: var(--his-ocean-tint-strong);
+  color: var(--his-ocean-deep);
+}
+/* Ô tích/radio/thanh trượt nhận màu nhấn ocean kể cả nơi component
+   chưa gắn accent riêng; trạng thái tắt dùng xanh nhạt. */
+main :where(input[type='checkbox'], input[type='radio'], input[type='range']) {
+  accent-color: var(--his-ocean-primary);
+}
+main :where(input[type='checkbox'], input[type='radio'], input[type='range']):disabled {
+  accent-color: var(--his-border-strong);
+}
+/* Ô bị tắt vẫn đọc được chữ trên nền xanh rất nhạt, con trỏ cấm;
+   utility disabled tại chỗ vẫn thắng nhờ specificity cao hơn. */
+:where(main input:disabled, main select:disabled, main textarea:disabled) {
+  background-color: var(--his-ocean-bg);
+  color: var(--his-ocean-text-muted);
+  cursor: not-allowed;
+}
+
+/* Nút chính: nút gửi biểu mẫu trong main là hành động chính nên
+   đồng nhất gradient xanh biển chữ trắng, hover đậm dần; loại trừ
+   nút đỏ nguy hiểm để hành động phá hủy không bị nhuộm ocean. */
+main :where(button, input)[type='submit']:not([class*='bg-red']):not([class*='border-red']):not([class*='text-red']) {
+  background: var(--his-btn-primary-bg);
+  border-color: transparent;
+  color: #ffffff;
+}
+main :where(button, input)[type='submit']:not([class*='bg-red']):not([class*='border-red']):not([class*='text-red']):hover:not(:disabled) {
+  background: var(--his-btn-primary-bg-hover);
+}
+main :where(button, input)[type='submit']:disabled {
+  cursor: not-allowed;
+}
+
+/* Trạng thái rỗng/đang tải: ô gộp cột duy nhất trong bảng (nơi
+   component hiện Chưa có dữ liệu / Không tải được danh sách /
+   Đang tải dữ liệu thật) thành vùng rỗng thoáng, nền tint nhẹ,
+   chữ phụ căn giữa sẵn có, nút thử lại/thêm mới vẫn bấm được. */
+main td[colspan] {
+  background: var(--his-empty-bg);
+  padding-top: 2.25rem;
+  padding-bottom: 2.25rem;
+  color: var(--his-ocean-text-muted);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+/* Cảnh báo lỗi và thông báo trạng thái: vạch nhấn trái theo màu
+   chữ hiện tại (đỏ lỗi, hổ phách cảnh báo, xanh biển thông tin)
+   nên không cần đổi màu nền/chữ của component; chữ dài như mã lỗi
+   xuống dòng trong khung, không tràn ngang trên điện thoại. */
+main [role='alert'],
+main :where(p, div)[role='status'] {
+  border-left: 4px solid currentColor;
+  padding-left: 0.75rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+/* Trang cơ sở premium: mỗi khối CRUD thành thẻ trắng viền/bóng
+   ocean, tiêu đề và mô tả nằm trong thẻ thay vì trôi trên nền
+   trang; bảng bên trong bỏ bóng trùng vì thẻ ngoài đã có bóng.
+   Chỉ áp trong .his-coso-page của ba trang co-so, giữ nguyên dữ
+   liệu thật, logic, route và component dùng chung. */
+.his-coso-page .his-crud {
+  border: 1px solid var(--his-ocean-border);
+  border-radius: var(--his-radius-lg);
+  background: var(--his-surface);
+  box-shadow: var(--his-shadow-sm);
+  padding: var(--his-space-4);
+}
+.his-coso-page .his-crud-table {
+  box-shadow: none;
+}
+@media (min-width: 640px) {
+  .his-coso-page .his-crud {
+    padding: var(--his-space-5);
+  }
+}
+/* Khối hướng dẫn khi chưa tải được danh sách cơ sở: bỏ dấu tam
+   giác mặc định vì đã có huy hiệu i, trạng thái mở nhuộm nền tint
+   cho tiêu đề để thấy rõ đang mở. */
+.his-coso-guidance summary {
+  list-style: none;
+}
+.his-coso-guidance summary::-webkit-details-marker {
+  display: none;
+}
+.his-coso-guidance[open] summary {
+  background-color: var(--his-ocean-tint);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+/* Chuyển động dòng bảng tắt theo reduced-motion; forced-colors trả
+   màu hệ thống cho đầu bảng, dòng hover/focus và nút chính; in ấn
+   trả nền trắng, đầu bảng chữ đen, thẻ cơ sở bỏ viền/bóng/đệm. */
+@media (prefers-reduced-motion: reduce) {
+  :where(main tbody tr) {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  main thead:not(.bg-amber-100) th,
+  main :where(button, input)[type='submit'] {
+    background: ButtonFace;
+    color: ButtonText;
+  }
+  :where(main tbody tr:hover),
+  :where(main tbody tr:focus-within) td,
+  main td[colspan] {
+    background: Canvas;
+    color: CanvasText;
+  }
+}
+@media print {
+  main thead:not(.bg-amber-100) th {
+    background: none;
+    color: #000;
+  }
+  :where(main tbody tr:nth-child(even)),
+  :where(main tbody tr:hover),
+  :where(main tbody tr:focus-within) td,
+  main td[colspan] {
+    background: none;
+  }
+  .his-coso-page .his-crud {
+    border: none;
+    box-shadow: none;
+    padding: 0;
+  }
+}
