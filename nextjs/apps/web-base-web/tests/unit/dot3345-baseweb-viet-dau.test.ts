@@ -56,49 +56,14 @@ const ALLOWLIST: Array<{ file: string; token: string; reason: string }> = [
     token: 'so',
     reason: '"đổi so với" — so sánh viết không dấu là đúng chính tả',
   },
-  {
-    file: 'src/components/ChargeFeeBrowse.tsx',
-    token: 'phi',
-    reason: 'ví dụ từ khóa "Phi xet nghiem" là tên nhóm dữ liệu thật (dlmc), không sửa dữ liệu',
-  },
-  {
-    file: 'src/components/ChargeFeeBrowse.tsx',
-    token: 'xet',
-    reason: 'ví dụ từ khóa "Phi xet nghiem" là tên nhóm dữ liệu thật (dlmc), không sửa dữ liệu',
-  },
-  {
-    file: 'src/components/ChargeFeeBrowse.tsx',
-    token: 'nghiem',
-    reason: 'ví dụ từ khóa "Phi xet nghiem" là tên nhóm dữ liệu thật (dlmc), không sửa dữ liệu',
-  },
-  {
-    file: 'src/components/ChargeFeeBrowse.tsx',
-    token: 'so',
-    reason: 'ví dụ từ khóa "So kham ngoai tru" là tên hạng mục thật (sfxmmc), không sửa dữ liệu',
-  },
-  {
-    file: 'src/components/ChargeFeeBrowse.tsx',
-    token: 'kham',
-    reason: 'ví dụ từ khóa "So kham ngoai tru" là tên hạng mục thật (sfxmmc), không sửa dữ liệu',
-  },
-  {
-    file: 'src/components/ChargeFeeBrowse.tsx',
-    token: 'ngoai',
-    reason: 'ví dụ từ khóa "So kham ngoai tru" là tên hạng mục thật (sfxmmc), không sửa dữ liệu',
-  },
-  {
-    file: 'src/components/ChargeFeeBrowse.tsx',
-    token: 'tru',
-    reason: 'ví dụ từ khóa "So kham ngoai tru" là tên hạng mục thật (sfxmmc), không sửa dữ liệu',
-  },
 ];
 
 // Placeholder ví dụ đã audit: khóa danh sách để ví dụ không
 // dấu mới không lọt vào mà không qua review.
 const EXAMPLE_PLACEHOLDERS = [
   'Ví dụ: 01 — để trống = tất cả',
-  'Ví dụ: 04, Phi xet nghiem…',
-  'Ví dụ: 20240613, So kham ngoai tru…',
+  'Ví dụ: 04, Phí xét nghiệm…',
+  'Ví dụ: 20240613, Sổ khám ngoại trú…',
   'Ví dụ: A00, hoặc tên chẩn đoán',
   'Ví dụ: Aspirin, 00001904-1…',
   'Ví dụ: Newtouch',
