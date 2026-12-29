@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { intParamOf } from '@/lib/int-param';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { DEMO_ORGANIZE_ID, getMedicinePage } from '@/lib/manage-api';
+import { getMedicinePage, resolveManageOrganizeId } from '@/lib/manage-api';
 
 /**
  * GET /api/danh-muc/thuoc?keyword&code&offset&limit — Danh mục thuốc, phân trang
@@ -45,7 +45,7 @@ export async function GET(req: NextRequest) {
         offset: parsed.data.offset ?? 0,
         limit: parsed.data.limit ?? 15,
       },
-      operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
+      resolveManageOrganizeId(operator),
     );
     return NextResponse.json({
       ok: true,

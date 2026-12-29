@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Shell } from '@/components/Shell';
 import { DetailGroups, fmtDetail } from '@/components/DetailGroups';
-import { DEMO_ORGANIZE_ID, getMedicineByCode } from '@/lib/manage-api';
+import { getMedicineByCode, resolveManageOrganizeId } from '@/lib/manage-api';
 import { requireOperator } from '@/lib/require-operator';
 import { flagLabel, jzlxLabel, zfxzLabel } from '@/lib/code-labels';
 import { lookupLabel } from '@/lib/code-lookups';
@@ -24,8 +24,10 @@ export const dynamic = 'force-dynamic';
 export default async function MedicineDetailPage({ params }: { params: Promise<{ ypCode: string }> }) {
   const operator = await requireOperator();
   const { ypCode } = await params;
-  const code = decodeURIComponent(ypCode);
-  const row = await getMedicineByCode(code, operator.topOrganizeId ?? DEMO_ORGANIZE_ID);
+  // dot-3348: params Next đã giải mã 1 lần, không decode lần 2 (mã chứa '%' -> URIError 500).
+  const code = ypCode.trim();
+  if (!code) notFound();
+  const row = await getMedicineByCode(code, resolveManageOrganizeId(operator));
   if (!row) notFound();
 
   // dot-1506: jx/dlCode/yfCode/ypflCode là mã của selector gốc

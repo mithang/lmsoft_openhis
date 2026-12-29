@@ -4,10 +4,10 @@ import { z } from 'zod';
 import { intParamOf } from '@/lib/int-param';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import {
-  DEMO_ORGANIZE_ID,
   filterDiagnoseByKeyword,
   getCachedHisDiagnose,
   paginateDiagnose,
+  resolveManageOrganizeId,
 } from '@/lib/manage-api';
 
 /**
@@ -42,7 +42,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
   }
   try {
-    const organizeId = operator.topOrganizeId?.trim() ? operator.topOrganizeId : DEMO_ORGANIZE_ID;
+    const organizeId = resolveManageOrganizeId(operator);
     const rows = await getCachedHisDiagnose(organizeId);
     const filtered = filterDiagnoseByKeyword(rows, parsed.data.keyword ?? '');
     const page = paginateDiagnose(filtered, parsed.data.page, parsed.data.pageSize);

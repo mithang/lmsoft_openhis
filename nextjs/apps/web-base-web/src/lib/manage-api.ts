@@ -34,6 +34,18 @@ export const MANAGE_TOKEN_TARGET = 'API.Manage';
 /** Tổ chức demo — giá trị mặc định đã probe (dùng khi session thiếu TopOrganizeId). */
 export const DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
 
+/**
+ * dot-3348 (parity B): OrganizeId gửi WebAPI.Manage = topOrganizeId của
+ * session; thiếu/trắng mới dùng tổ chức demo đã probe (hành vi cũ).
+ * Trước đây `topOrganizeId ?? DEMO` để lọt ''/' ' (không nullish) gửi
+ * OrganizeId trắng lên vendor -> rỗng/lỗi giả, trong khi chan-doan đã
+ * trim-check. Nay mọi route danh mục/thuốc/thu phí dùng chung helper này.
+ */
+export function resolveManageOrganizeId(operator: { topOrganizeId?: string | null }): string {
+  const org = operator.topOrganizeId?.trim();
+  return org ? org : DEMO_ORGANIZE_ID;
+}
+
 const AppTokenSchema = z.object({ Token: z.string().min(1) }).passthrough();
 
 let _authClient: ApiClient | null = null;
@@ -316,6 +328,18 @@ export async function getMedicinePage(q: MedicinePageQuery, organizeId: string):
   );
 }
 
+/**
+ * dot-3348 (parity B): chỉ lấy dòng khớp ĐÚNG mã thuốc. Trước đây
+ * `find(...) ?? rows[0]` trả dòng đầu tiên khi không khớp mã -> trang
+ * chi tiết hiện sai thuốc thay vì 404 (đường hạng mục thu phí đã đúng
+ * `?? null`). So khớp sau trim 2 phía (mã DB có thể đệm khoảng trắng).
+ */
+export function pickMedicineByCode(rows: Medicine[], ypCode: string): Medicine | null {
+  const want = ypCode.trim();
+  if (!want) return null;
+  return rows.find((r) => r.ypCode?.trim() === want) ?? null;
+}
+
 /** Chi tiết 1 thuốc: `GetMedicineList` với `ypdm=ypCode` (probe ep2b → đúng 1 dòng). */
 export async function getMedicineByCode(ypCode: string, organizeId: string): Promise<Medicine | null> {
   const rows = await callManage(
@@ -324,7 +348,7 @@ export async function getMedicineByCode(ypCode: string, organizeId: string): Pro
     typedRows(MedicineSchema),
     organizeId,
   );
-  return rows.find((r) => r.ypCode === ypCode) ?? rows[0] ?? null;
+  return pickMedicineByCode(rows, ypCode);
 }
 
 /** 57 nhóm thu phí (probe ep1). `keyword` khớp `dlCode ==` hoặc `dlmc Contains`. */
@@ -356,13 +380,20 @@ export async function getChargeItemPage(q: ChargeItemPageQuery, organizeId: stri
   );
 }
 
+/** dot-3348: khớp đúng mã hạng mục sau trim 2 phía, không khớp -> null (404 thật). */
+export function pickChargeItemByCode(rows: ChargeItem[], sfxmCode: string): ChargeItem | null {
+  const want = sfxmCode.trim();
+  if (!want) return null;
+  return rows.find((r) => r.sfxmCode?.trim() === want) ?? null;
+}
+
 /**
  * Chi tiết 1 hạng mục: `GetChargeItemPage` với `code=sfxmCode`
  * (probe ep5b chứng minh `code` khớp `sfxmCode`), lấy dòng khớp đúng mã.
  */
 export async function getChargeItemByCode(sfxmCode: string, organizeId: string): Promise<ChargeItem | null> {
   const page = await getChargeItemPage({ code: sfxmCode, offset: 0, limit: 5 }, organizeId);
-  return page.rows.find((r) => r.sfxmCode === sfxmCode) ?? null;
+  return pickChargeItemByCode(page.rows, sfxmCode);
 }
 
 // ---------------------------------------------------------------------------
