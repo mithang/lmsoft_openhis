@@ -1,0 +1,273 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * dot-3119 rà soát tập dượt demo tối 30/12/2026 web-base-hosp trên
+ * cơ sở V2.2 a6b777cf2, sau dot-3114 tới dot-3118.
+ * Quy trình 6 bước: Planning (đối chiếu họ kịch bản kich-ban-demo*
+ * với chốt GO/NO-GO dot-3118, bản chốt bốn residual dot-3117, rà
+ * soát ZZFAKE dot-3116, biểu tượng dot-3115) → Review (senior tự
+ * phê duyệt giữ nguyên mười sáu tuyến, sáu chặng, lời thoại và quy
+ * ước ZZFAKE; cập nhật đầu bản dot-3101 từ con trỏ chốt cũ
+ * dot-3112/dot-3111 thành chốt mới dot-3118/dot-3117/dot-3116;
+ * bác đọc số pilot cũ 96+1+3 của dot-3093 và bác mở thêm màn
+ * ngoài kịch bản mười phút) → Development (tài liệu rà soát
+ * dot-3119, đoạn cập nhật trong bản dot-3101, khóa này) → Testing
+ * (targeted vitest dot3119 + khóa kịch bản liên quan; không build
+ * Next, không login, không POST) → Review (từng tuyến khớp trang
+ * thật src/app, tiêu đề trang và nhãn điều hướng thật trong
+ * dynamic-menu, lời thoại từng chặng trích riêng quét thiếu dấu,
+ * ZZFAKE từng chặng khớp sổ, residual khớp dot-3117) → Publishing
+ * (commit cục bộ chờ parent; không merge/push, không sửa code sản
+ * phẩm, không qua portal khác, HO71 không đụng, 7 API giữ tắt).
+ */
+
+const appRoot = join(__dirname, '..', '..');
+const read = (rel: string) => readFileSync(join(appRoot, rel), 'utf8');
+const verifyDoc = read('docs/kich-ban-demo-ra-soat-dot3119.md');
+const scriptDoc = read('docs/kich-ban-demo-tap-duot-toi-30-12-dot3101.md');
+const oldScriptDoc = read('docs/kich-ban-demo-toi-30-12-dot3093.md');
+const longScriptDoc = read('docs/kich-ban-demo-gioi-thieu-san-pham.md');
+const gonogoDoc = read('docs/demo-gonogo-screenshots-dot3118.md');
+const residualDoc = read('docs/pilot-residual-production-dot3117.md');
+const zzfakeDoc = read('docs/zzfake-verify-readonly-dot3116.md');
+const dynamicMenu = read('src/lib/dynamic-menu.ts');
+const layout = read('src/app/layout.tsx');
+const middleware = read('src/middleware.ts');
+const manifest = read('public/manifest.webmanifest');
+const norm = (text: string) => text.replace(/\s+/g, ' ');
+
+// route -> [tiêu đề trang thật, nhãn điều hướng thật | null, slug, chặng]
+const EXPECTED: Record<string, [string, string | null, string, string]> = {
+  '/login': ['Đăng nhập', null, '01-dang-nhap', 'Chặng 1'],
+  '/': ['Trang tổng quan', 'Trang chủ', '02-tong-quan', 'Chặng 1 và Chặng 6'],
+  '/gioi-thieu': ['Giới thiệu nền tảng', 'Giới thiệu nền tảng', '03-gioi-thieu', 'Chặng 1'],
+  '/to-chuc': ['Quản lý tổ chức', 'Quản lý tổ chức', '04-to-chuc', 'Chặng 2'],
+  '/to-chuc/khoa-phong': ['Khoa / Phòng', 'Khoa / Phòng', '05-khoa-phong', 'Chặng 2'],
+  '/to-chuc/nhan-vien': ['Nhân viên', 'Nhân viên', '06-nhan-vien', 'Chặng 2'],
+  '/to-chuc/nguoi-dung': ['Người dùng hệ thống', 'Người dùng hệ thống', '07-nguoi-dung', 'Chặng 2'],
+  '/to-chuc/vai-tro': ['Vai trò', 'Vai trò', '08-vai-tro', 'Chặng 2'],
+  '/to-chuc/phan-quyen': ['Phân quyền vai trò', 'Phân quyền vai trò', '09-phan-quyen', 'Chặng 2'],
+  '/to-chuc/menu': ['Menu chức năng', 'Menu chức năng', '10-menu', 'Chặng 2'],
+  '/du-lieu-co-ban/thuoc': ['Thuốc (danh mục)', 'Thuốc (danh mục)', '11-thuoc', 'Chặng 3'],
+  '/du-lieu-co-ban/chan-doan': ['Danh mục chẩn đoán', 'Danh mục chẩn đoán', '12-chan-doan', 'Chặng 3'],
+  '/thanh-toan/hang-muc-phi': ['Hạng mục phí', 'Hạng mục phí', '13-hang-muc-phi', 'Chặng 4'],
+  '/thanh-toan/giuong-benh': ['Giường bệnh', 'Giường bệnh', '14-giuong-benh', 'Chặng 4'],
+  '/thong-bao': ['Thông báo hệ thống', 'Thông báo hệ thống', '15-thong-bao', 'Chặng 5'],
+  '/he-thong/tu-van': ['Hội chẩn / Tư vấn', 'Hội chẩn / Tư vấn', '16-hoi-chan', 'Chặng 5'],
+};
+
+function pageFile(route: string): string {
+  return route === '/'
+    ? join(appRoot, 'src/app/page.tsx')
+    : join(appRoot, 'src/app', route.slice(1), 'page.tsx');
+}
+
+function stageParts(): string[] {
+  return scriptDoc
+    .split(/### Chặng \d/)
+    .slice(1)
+    .map((part) => part.split('\n## ')[0]);
+}
+
+describe('dot-3119 mười sáu tuyến thật, nhãn điều hướng và slug từng chặng', () => {
+  it('trang thật tồn tại, tiêu đề và nhãn khớp tài liệu rà soát', () => {
+    const routes = Object.keys(EXPECTED);
+    expect(routes).toHaveLength(16);
+    let labelled = 0;
+    for (const route of routes) {
+      const [title, label, slug, stage] = EXPECTED[route];
+      const file = pageFile(route);
+      expect(existsSync(file), route).toBe(true);
+      const page = readFileSync(file, 'utf8');
+      expect(page, route).toContain(`title: '${title} | Base HOSP'`);
+      expect(page, route).toContain('export default');
+      expect(verifyDoc, route).toContain(
+        `| \`${route}\` | ${title} | ${label ?? 'Không có nhãn menu'} | ${stage} | \`${slug}\` |`,
+      );
+      expect(scriptDoc, route).toContain(`\`${route}\``);
+      expect(scriptDoc, slug).toContain(`\`${slug}\``);
+      expect(gonogoDoc, slug).toContain(`\`${slug}\``);
+      if (label === null) {
+        expect(route).toBe('/login');
+        expect(dynamicMenu).not.toContain(`'/login':`);
+      } else {
+        labelled += 1;
+        expect(dynamicMenu, route).toContain(`'${route}': '${label}'`);
+        expect(dynamicMenu, route).toContain(`'${route}',`);
+      }
+    }
+    expect(labelled).toBe(15);
+    const scriptRoutes = new Set(
+      [...scriptDoc.matchAll(/`(\/[^`]*)`/g)].map((m) => m[1]),
+    );
+    expect([...scriptRoutes].sort()).toEqual([...routes].sort());
+  });
+
+  it('bản đọc chính thức trỏ chốt mới dot-3118/3117/3116, không đọc số cũ', () => {
+    const flat = norm(verifyDoc);
+    const scriptFlat = norm(scriptDoc);
+    expect(verifyDoc).toContain('a6b777cf2');
+    expect(flat).toContain('bản đọc chính thức');
+    expect(flat).toContain('kich-ban-demo-tap-duot-toi-30-12-dot3101.md');
+    expect(flat).toContain('demo-gonogo-screenshots-dot3118.md');
+    expect(flat).toContain('pilot-residual-production-dot3117.md');
+    expect(flat).toContain('zzfake-verify-readonly-dot3116.md');
+    expect(flat).toContain('32/32');
+    expect(flat).toContain('1440×900');
+    expect(flat).toContain('390×844');
+    expect(flat).toContain('http://127.0.0.1:3533');
+    expect(flat).toContain('sai một lần là dừng');
+    expect(flat).toContain('GO có điều kiện');
+    // Đầu bản dot-3101 đã cập nhật con trỏ chốt mới ở dot-3119.
+    expect(scriptFlat).toContain('Cập nhật rà soát dot-3119');
+    expect(scriptFlat).toContain('GO/NO-GO dot-3118');
+    expect(scriptFlat).toContain('bốn residual là dot-3117');
+    expect(scriptFlat).toContain('cổng preflight là dot-3116');
+    // Số cũ của dot-3093 phải được gọi tên là đã cũ, không đọc lại.
+    expect(norm(oldScriptDoc)).toContain('96 vòng PASS');
+    expect(flat).toContain('96 vòng PASS');
+    expect(flat).toContain('Không đọc số cũ của dot-3093');
+    // Bản dài hai mươi mốt tuyến không phải kịch bản mười phút.
+    const longRoutes = new Set(
+      [...longScriptDoc.matchAll(/`(\/[^`]*)`/g)].map((m) => m[1]),
+    );
+    expect(longRoutes.size).toBe(21);
+    for (const route of longRoutes) {
+      expect(existsSync(pageFile(route)), route).toBe(true);
+    }
+    expect(flat).toContain('hai mươi mốt tuyến');
+    expect(flat).toContain('không phải kịch bản mười phút tối 30/12');
+    // Thay đổi mã nguồn từ cơ sở dot-3113 chỉ là biểu tượng dot-3115.
+    expect(layout).toContain("url: '/apple-touch-icon.png'");
+    expect(layout).toContain("url: '/icon-512.png'");
+    expect(middleware).toContain("canonicalPath === '/apple-touch-icon.png'");
+    expect(manifest).toContain('"/icon-512.png"');
+    expect(flat).toContain('biểu tượng PNG cho iOS, PWA và ảnh chia sẻ');
+    expect(flat).toContain('chưa có bằng chứng trực tiếp trên chính cơ sở `a6b777cf2`');
+  });
+});
+
+const BARE = new Set(
+  (
+    'khong duoc thong benh thuoc vien phong tien luong muc loai nhom ' +
+    'phi ten ma so co don cap tru the ho ky han cong dong tu den va la ' +
+    'cac mot nhung neu de ve len xuong vao kham hong nhan nguoi thai ' +
+    'hoat tiet dia loi canh ket hien buoc xac bai khoan khau xuat tro ' +
+    'quyen hinh lieu tat gioi tich vuc lich phien truong thieu hoan ' +
+    'doi quen khoi phieu tuyen cuu huyet nhip trieu luan huong thiet ' +
+    'phai chac tiep tuc chep xep loc cuoi nhieu sach kiem nhat xoa ' +
+    'luu huy chon nhap long'
+  ).split(' '),
+);
+const CJK = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
+const DIACRITIC = /[àáảãạăắằẳẵặâấầẩẫậđèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵ]/i;
+
+function bareViolations(text: string): string[] {
+  const prose = text.replace(/`[^`]*`/g, ' ').replace(/https?:\/\/\S+/g, ' ');
+  const words = prose.match(/[\p{L}]+/gu) ?? [];
+  const out: string[] = [];
+  for (const w of words) {
+    if (/^[A-Za-z]+$/.test(w) && BARE.has(w.toLowerCase())) {
+      out.push(w.toLowerCase());
+    }
+  }
+  return [...new Set(out)];
+}
+
+describe('dot-3119 lời thoại có dấu, ZZFAKE từng chặng và residual', () => {
+  it('scanner tự chứng minh, lời thoại trích riêng từng chặng có dấu', () => {
+    expect(bareViolations('Benh vien khong co du lieu')).toEqual(
+      expect.arrayContaining(['benh', 'vien', 'khong', 'co']),
+    );
+    expect(bareViolations('Bệnh viện không có dữ liệu giả')).toEqual([]);
+    const parts = stageParts();
+    expect(parts).toHaveLength(6);
+    parts.forEach((part, i) => {
+      const stage = `chặng ${i + 1}`;
+      expect(part, stage).toContain('**Lời thoại:**');
+      expect(part, stage).toContain('**ZZFAKE chặng này:**');
+      expect(part, stage).toContain('**Đường lui khi lỗi:**');
+      const quote = part.match(/\*\*Lời thoại:\*\* “([^”]+)”/);
+      expect(quote, stage).not.toBeNull();
+      const thoại = quote![1];
+      expect(thoại, stage).toMatch(DIACRITIC);
+      expect(bareViolations(thoại), stage).toEqual([]);
+      expect(thoại, stage).not.toMatch(CJK);
+    });
+    for (const doc of [verifyDoc, scriptDoc]) {
+      expect(doc).not.toMatch(CJK);
+      expect(bareViolations(doc)).toEqual([]);
+    }
+  });
+
+  it('ZZFAKE ghi rõ từng chặng, khớp sổ và cổng preflight dot-3116', () => {
+    const flat = norm(verifyDoc);
+    [
+      'chặng một không có dòng ZZFAKE',
+      'ZZFAKE137',
+      'ZZFAKE_TOP',
+      'ZZFAKE169A/B',
+      'ZZFAKE_ROOT',
+      'ZZFAKE_MENU_A/B',
+      'ZZFAKE3036_DEMO',
+      'màn menu không có dòng ZZFAKE',
+      'chặng ba không có dòng ZZFAKE ở thuốc và chẩn đoán',
+      'chặng bốn không có dòng ZZFAKE ở hạng mục phí và giường bệnh',
+      'thông báo không có dòng ZZFAKE',
+      'ZZFAKE139',
+      'chặng sáu không có dòng ZZFAKE mới',
+      'dữ liệu mẫu giả có đánh dấu',
+      'dữ liệu thật của bệnh viện chỉ nhập khi triển khai thật',
+      'dọn sạch đếm về không trước go-live',
+      'chạy khô mặc định',
+      'không chạy thật sát giờ giới thiệu',
+      'sổ chín họ',
+      'trước lệnh gọi cơ sở dữ liệu đầu tiên',
+    ].forEach((needle) => expect(flat, needle).toContain(needle));
+    expect(flat).not.toContain('ZZFAKE là dữ liệu thật');
+    expect(norm(zzfakeDoc)).toContain('chín họ');
+    expect(norm(zzfakeDoc)).toContain('preflight');
+    // Mỗi chặng trong bản đọc chính thức tự nói ZZFAKE của chặng đó.
+    const parts = stageParts().map(norm);
+    expect(parts[0]).toContain('ZZFAKE chưa xuất hiện ở chặng này');
+    expect(parts[1]).toContain('ZZFAKE137');
+    expect(parts[1]).toContain('màn menu không có dòng ZZFAKE');
+    expect(parts[2]).toContain('không có dòng ZZFAKE');
+    expect(parts[3]).toContain('không có dòng ZZFAKE');
+    expect(parts[4]).toContain('ZZFAKE169A/B');
+    expect(parts[4]).toContain('ZZFAKE139');
+    expect(parts[5]).toContain('không có dòng ZZFAKE mới');
+  });
+
+  it('số 461/461 mục, pilot 99+1+0 và residual khớp dot-3117/dot-3118', () => {
+    for (const doc of [verifyDoc, scriptDoc, gonogoDoc, residualDoc]) {
+      expect(norm(doc)).toContain('461/461 mục');
+      expect(norm(doc)).toContain('99+1+0');
+    }
+    const flat = norm(verifyDoc);
+    [
+      '99 vòng PASS',
+      '1 vòng PASS* ở vòng 11',
+      '0 vòng FAIL',
+      'chưa đạt 100/100 sạch',
+      'sáu ký tự Trung Quốc',
+      'Banner ba mục menu chưa hiển thị được',
+      'không bấm ẩn để che',
+      'thời gian thực chưa chứng minh lại',
+      'Hub thông báo ở phía máy chủ chưa có xác thực',
+      'xt_mldz',
+      'đồng bộ bảo hiểm y tế ra ngoài đang chặn có chủ đích',
+      'chưa nghiệm thu với nhân viên bệnh viện thật',
+      'không tuyên bố dùng thật ngay',
+    ].forEach((needle) => expect(flat, needle).toContain(needle));
+    expect(flat).not.toContain('đã đạt 100/100');
+    // Residual hub vẫn nằm trong bản đọc chính thức, khớp dot-3117.
+    expect(norm(scriptDoc)).toContain(
+      'hub thông báo ở phía máy chủ chưa có xác thực',
+    );
+    expect(norm(residualDoc)).toContain('hub gốc chưa có xác thực');
+    expect(norm(residualDoc)).toContain('bốn residual');
+  });
+});
