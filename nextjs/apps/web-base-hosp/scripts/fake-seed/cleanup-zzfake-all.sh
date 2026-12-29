@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# cleanup-zzfake-all.sh — dieu phoi cleanup toan bo ZZFAKE
+# web-base-hosp (dot-3098). MAC DINH CHAY KHO: khong doi so
+# hoac --dry-run chi in ke hoach theo thu tu, KHONG goi
+# rs2-sql.sh, KHONG ghi DB. Ly do: cleanup ho cu
+# (139/142/146/149/153/169/must-change) khong co co @DryRun
+# noi bo, nen wrapper la cong chay kho mac dinh cho toan bo;
+# hai script co @DryRun noi bo (3036, 137-top) cung khong bi
+# goi o che do kho.
+#   --verify   chi chay verify CHI DOC tung ho + all-zero.
+#   --execute  chay cleanup that theo thu tu roi verify;
+#              bat buoc ZZFAKE_CLEANUP_EXECUTE=1 tuong minh,
+#              thieu la tu choi (exit 2). Hai script @DryRun
+#              duoc sao sang file tam va doi dung mot dong
+#              "@DryRun bit = 1" thanh 0; ban goc khong bi sua.
+# Chi parent chay --execute sau demo, truoc go-live, khi da
+# sao luu DB demo va tat co moi truong demo. Slice dot-3098
+# khong chay --verify/--execute (khong ghi DB).
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+RS2_SQL="${RS2_SQL:-$HOME/workspace/rs2-sql.sh}"
+DB="NewtouchHIS_Base"
+
+# Thu tu an toan theo phu thuoc: co must-change -> vai tro
+# demo -> chuyen gia hoi chan -> cap quyen 149 -> menu 146 ->
+# tai khoan root 142 (gom khoa/phong ma ZZFAKE) -> to chuc
+# 137/TOP (sau khi user/staff/dept tham chieu da don) ->
+# 153 truoc 139 (153 sua mien gia tri dong 139).
+CLEANUPS=(
+  cleanup-zzfake-must-change.sql
+  cleanup-demo-zzfake3036.sql
+  cleanup-zzfake169-consult.sql
+  cleanup-zzfake149-isroot-grant.sql
+  cleanup-zzfake146-menu.sql
+  cleanup-zzfake142-root.sql
+  cleanup-zzfake137-top.sql
+  cleanup-zzfake153.sql
+  cleanup-zzfake139.sql
+)
+VERIFIES=(
+  verify-zzfake-must-change.sql
+  verify-demo-zzfake3036.sql
+  verify-zzfake169-consult.sql
+  verify-zzfake149-isroot-grant.sql
+  verify-zzfake146-menu.sql
+  verify-zzfake142-root.sql
+  verify-zzfake137-top.sql
+  verify-zzfake153.sql
+  verify-zzfake139.sql
+  verify-zzfake-all-zero.sql
+)
+# Script co @DryRun noi bo mac dinh 1.
+DRYRUN_SCRIPTS=" cleanup-demo-zzfake3036.sql cleanup-zzfake137-top.sql "
+
+mode="${1:---dry-run}"
+case "$mode" in
+  --dry-run)
+    echo "DRY-RUN (mac dinh): chi in ke hoach, 0 ghi DB, khong goi rs2-sql.sh"
+    echo "Thu tu cleanup khi parent chay --execute:"
+    i=1
+    for f in "${CLEANUPS[@]}"; do echo "  $i. $f"; i=$((i + 1)); done
+    echo "Sau cleanup chay verify chi doc:"
+    for f in "${VERIFIES[@]}"; do echo "  - $f"; done
+    echo "Chi go-live khi verify-zzfake-all-zero.sql bao total = 0 (tru Sys_Log)."
+    ;;
+  --verify)
+    for f in "${VERIFIES[@]}"; do
+      echo "== verify (chi doc): $f"
+      "$RS2_SQL" -d "$DB" -i "$SCRIPT_DIR/$f"
+    done
+    ;;
+  --execute)
+    if [ "${ZZFAKE_CLEANUP_EXECUTE:-}" != "1" ]; then
+      echo "TU CHOI: --execute can ZZFAKE_CLEANUP_EXECUTE=1 tuong minh (parent, sau sao luu DB demo)." >&2
+      exit 2
+    fi
+    tmp_files=()
+    cleanup_tmp() { rm -f "${tmp_files[@]}"; }
+    trap cleanup_tmp EXIT
+    for f in "${CLEANUPS[@]}"; do
+      echo "== cleanup that: $f"
+      if [[ "$DRYRUN_SCRIPTS" == *" $f "* ]]; then
+        tmp="$(mktemp)"
+        tmp_files+=("$tmp")
+        sed 's/@DryRun bit = 1/@DryRun bit = 0/' "$SCRIPT_DIR/$f" > "$tmp"
+        grep -q '@DryRun bit = 0' "$tmp"
+        "$RS2_SQL" -d "$DB" -i "$tmp"
+      else
+        "$RS2_SQL" -d "$DB" -i "$SCRIPT_DIR/$f"
+      fi
+    done
+    for f in "${VERIFIES[@]}"; do
+      echo "== verify sau cleanup (chi doc): $f"
+      "$RS2_SQL" -d "$DB" -i "$SCRIPT_DIR/$f"
+    done
+    ;;
+  *)
+    echo "Cach dung: $0 [--dry-run|--verify|--execute]" >&2
+    exit 2
+    ;;
+esac
