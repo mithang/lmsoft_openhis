@@ -35,9 +35,12 @@ export function FormulationUsageLink() {
   const [rows, setRows] = useState<CatalogRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [jxCode, setJxCode] = useState('');
+  // dot-3397: thử tải lại tại chỗ khi lỗi.
+  const [reloadSeq, setReloadSeq] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
+    setLoadError(null);
     fetch('/api/drug-formulations', { credentials: 'same-origin' })
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
@@ -67,7 +70,7 @@ export function FormulationUsageLink() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadSeq]);
 
   const selectedRow = useMemo(() => {
     if (!rows || !jxCode) return null;
@@ -110,7 +113,7 @@ export function FormulationUsageLink() {
   if (loadError) {
     return (
       <div data-testid="lien-he-error">
-        <ErrorState title="Không tải được liên hệ dạng bào chế – cách dùng" description={loadError} />
+        <ErrorState title="Không tải được liên hệ dạng bào chế – cách dùng" description={loadError} onRetry={() => setReloadSeq((n) => n + 1)} />
       </div>
     );
   }
@@ -122,7 +125,11 @@ export function FormulationUsageLink() {
     );
   }
   if (rows.length === 0) {
-    return <p data-testid="lien-he-empty">Chưa có dữ liệu liên hệ dạng bào chế – cách dùng.</p>;
+    return (
+      <p data-testid="lien-he-empty" role="status" className="rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-3 text-sm font-medium text-[var(--his-ocean-deep)]">
+        Chưa có dữ liệu liên hệ dạng bào chế – cách dùng.
+      </p>
+    );
   }
 
   return (
@@ -130,13 +137,13 @@ export function FormulationUsageLink() {
       <p className="text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
         Chọn một dạng bào chế để xem các cách dùng liên hệ của nó. Liên hệ cách dùng mới ghi ở mục quản trị dạng bào chế bên dưới.
       </p>
-      <label className="mt-3 flex max-w-sm flex-col gap-1 text-sm font-semibold text-[var(--his-ocean-deep)]">
+      <label className="mt-3 flex w-full min-w-0 max-w-sm flex-col gap-1 text-sm font-semibold text-[var(--his-ocean-deep)]">
         Dạng bào chế
         <select
           data-testid="lien-he-jxcode"
           value={jxCode}
           onChange={(e) => setJxCode(e.target.value)}
-          className="min-h-[44px] w-full min-w-0 rounded-lg border border-[#A9C6D8] bg-white px-3 text-base text-[#102A3C] outline-none transition-shadow placeholder:text-[#476274] focus:border-[#0A5C8C] focus:ring-2 focus:ring-[#1283C3]/40"
+          className="min-h-[44px] w-full min-w-0 rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none transition-shadow placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.4)]"
         >
           {jxOptions.map((o) => (
             <option key={o.code} value={o.code}>
@@ -145,7 +152,7 @@ export function FormulationUsageLink() {
           ))}
         </select>
       </label>
-      <p className="mt-3 inline-flex min-h-[44px] items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 text-sm font-medium text-[var(--his-ocean-deep)]" data-testid="lien-he-count">
+      <p role="status" aria-live="polite" className="mt-3 inline-flex min-h-[44px] max-w-full flex-wrap items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 text-sm font-medium text-[var(--his-ocean-deep)]" data-testid="lien-he-count">
         Dạng bào chế {selectedLabel} liên hệ {linkedLabels.length} cách dùng.
       </p>
       {linkedLabels.length > 0 ? (

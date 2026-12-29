@@ -263,7 +263,7 @@ export function ServerPagedBrowse({
         </div>
       </form>
 
-      <div className="mt-4" data-testid="server-paged-result">
+      <div className="mt-4 min-w-0" data-testid="server-paged-result" aria-busy={loading || undefined}>
         {loading ? (
           <LoadingState label="Đang tải dữ liệu thật từ API gốc…" />
         ) : error ? (
@@ -274,7 +274,7 @@ export function ServerPagedBrowse({
           />
         ) : (
           <>
-            <p className="mb-2 text-sm text-[var(--his-ocean-text-muted)]" data-testid="server-paged-count">
+            <p role="status" aria-live="polite" className="mb-2 text-sm font-medium text-[var(--his-ocean-text-muted)]" data-testid="server-paged-count">
               {total === 0
                 ? 'Không tìm thấy dòng dữ liệu nào với điều kiện trên.'
                 : `Tìm thấy ${total} dòng dữ liệu thật (đang xem trang ${page} / ${totalPages}).`}
@@ -300,6 +300,7 @@ export function ServerPagedBrowse({
                       '—'
                     ) : (
                       <Link prefetch={false}
+                        aria-label={`Xem chi tiết ${code}`}
                         href={`${detailHrefPrefix}${encodeURIComponent(code)}`}
                         className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] px-2 font-medium text-[var(--his-ocean-primary)] underline decoration-[var(--his-ocean-accent-soft)] underline-offset-2 transition hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)]"
                       >
@@ -331,7 +332,7 @@ export function ServerPagedBrowse({
               </div>
             ) : null}
             {totalPages > 1 ? (
-              <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="server-pagination">
+              <nav aria-label="Phân trang danh mục" className="mt-3 flex flex-wrap items-center gap-2" data-testid="server-pagination">
                 <AppButton variant="secondary" disabled={page <= 1} onClick={() => gotoPage(page - 1)}>
                   Trang trước
                 </AppButton>
@@ -341,7 +342,7 @@ export function ServerPagedBrowse({
                 <AppButton variant="secondary" disabled={page >= totalPages} onClick={() => gotoPage(page + 1)}>
                   Trang sau
                 </AppButton>
-              </div>
+              </nav>
             ) : null}
           </>
         )}

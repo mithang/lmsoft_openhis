@@ -17,10 +17,13 @@ export function SystemAppsClient() {
   const [apps, setApps] = useState<RegApp[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  // dot-3397: thử tải lại tại chỗ khi lỗi.
+  const [reloadSeq, setReloadSeq] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
+    setError(null);
     void (async () => {
       try {
         const res = await fetch('/api/applications');
@@ -41,41 +44,50 @@ export function SystemAppsClient() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [reloadSeq]);
 
   const filtered = useMemo(() => filterRegApps(apps ?? [], query), [apps, query]);
   const selected = selectedId ? (apps ?? []).find((a) => a.appId === selectedId) ?? null : null;
 
   if (error) {
     return (
-      <p data-testid="apps-error" role="alert" className="text-sm text-red-700">
-        {error}
-      </p>
+      <div data-testid="apps-error" role="alert" className="rounded-[var(--his-radius-md)] border border-red-200 bg-red-50 px-3 py-3 text-sm text-red-800">
+        <p>{error}</p>
+        <button type="button" data-testid="apps-retry" onClick={() => setReloadSeq((n) => n + 1)} className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-red-700 bg-white px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(185_28_28/0.4)]">
+          Thử tải lại
+        </button>
+      </div>
     );
   }
-  if (!apps) return <p data-testid="apps-loading">Đang tải dữ liệu…</p>;
+  if (!apps)
+    return (
+      <p data-testid="apps-loading" role="status" aria-live="polite" className="text-sm font-medium text-[var(--his-ocean-text-muted)]">
+        <span aria-hidden="true" className="his-crud-spinner" />
+        Đang tải dữ liệu…
+      </p>
+    );
 
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-end gap-2">
-        <label className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
+        <label className="flex w-full min-w-0 grow flex-col gap-1 text-sm font-semibold text-[var(--his-ocean-deep)] sm:w-auto">
           Tìm kiếm ứng dụng (tên / mã ứng dụng / tên miền)
           <input
             data-testid="apps-search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Ví dụ: cổng mới"
-            className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)]"
+            className="min-h-[44px] w-full min-w-0 rounded-md border border-[var(--his-control-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.4)]"
           />
         </label>
       </div>
 
-      <p className="mb-2 text-sm text-slate-600" data-testid="apps-count">
+      <p role="status" aria-live="polite" className="mb-2 text-sm font-medium text-[var(--his-ocean-text-muted)]" data-testid="apps-count">
         Tổng số: {filtered.length} / {apps.length} ứng dụng
         {query.trim() ? ` — khớp từ khóa “${query.trim()}”` : ''}
       </p>
 
-      <div data-testid="apps-table" className="overflow-x-auto">
+      <div data-testid="apps-table" className="his-crud-table his-crud-scroll max-w-full overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white">
         <AppTable
           caption="Danh sách ứng dụng hệ thống đã đăng ký"
           columns={[
@@ -96,7 +108,7 @@ export function SystemAppsClient() {
                   type="button"
                   data-testid={`app-detail-btn-${r.appId}`}
                   onClick={() => setSelectedId(r.appId)}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-header)] transition hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)]"
                 >
                   Xem
                 </button>
@@ -113,45 +125,45 @@ export function SystemAppsClient() {
       {selected ? (
         <section
           aria-label="Chi tiết ứng dụng"
-          className="mt-6 rounded-md border border-slate-200 bg-slate-50 p-4"
+          className="mt-6 min-w-0 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-4 shadow-[0_4px_14px_rgb(7_59_92/0.08)]"
           data-testid="app-detail"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <h2 className="text-lg font-semibold text-slate-900">{selected.appName || '(chưa đặt tên)'}</h2>
+            <h2 className="min-w-0 break-words text-lg font-semibold text-[var(--his-ocean-deep)]">{selected.appName || '(chưa đặt tên)'}</h2>
             <button
               type="button"
               onClick={() => setSelectedId(null)}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-md border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-header)] transition hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)]"
             >
               Đóng chi tiết
             </button>
           </div>
           <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
             <div>
-              <dt className="font-medium text-slate-600">Mã ứng dụng</dt>
-              <dd className="break-all font-mono text-[13px] text-slate-900">{selected.appId}</dd>
+              <dt className="font-semibold text-[var(--his-ocean-text-muted)]">Mã ứng dụng</dt>
+              <dd className="break-all font-mono text-[13px] text-[var(--his-ocean-text)]">{selected.appId}</dd>
             </div>
             <div>
-              <dt className="font-medium text-slate-600">Tên ứng dụng</dt>
-              <dd className="text-slate-900">{selected.appName || '(chưa đặt tên)'}</dd>
+              <dt className="font-semibold text-[var(--his-ocean-text-muted)]">Tên ứng dụng</dt>
+              <dd className="min-w-0 break-words text-[var(--his-ocean-text)]">{selected.appName || '(chưa đặt tên)'}</dd>
             </div>
             <div>
-              <dt className="font-medium text-slate-600">Loại cấp quyền</dt>
-              <dd className="text-slate-900">
+              <dt className="font-semibold text-[var(--his-ocean-text-muted)]">Loại cấp quyền</dt>
+              <dd className="min-w-0 break-words text-[var(--his-ocean-text)]">
                 {authTypeLabel(selected.authType)}
               </dd>
             </div>
             <div>
-              <dt className="font-medium text-slate-600">Trạng thái</dt>
-              <dd className="text-slate-900">Đang hoạt động (chỉ liệt kê ứng dụng đang hoạt động)</dd>
+              <dt className="font-semibold text-[var(--his-ocean-text-muted)]">Trạng thái</dt>
+              <dd className="min-w-0 break-words text-[var(--his-ocean-text)]">Đang hoạt động (chỉ liệt kê ứng dụng đang hoạt động)</dd>
             </div>
             <div>
-              <dt className="font-medium text-slate-600">Tên miền</dt>
-              <dd className="break-all text-slate-900">{selected.domain || '—'}</dd>
+              <dt className="font-semibold text-[var(--his-ocean-text-muted)]">Tên miền</dt>
+              <dd className="break-all text-[var(--his-ocean-text)]">{selected.domain || '—'}</dd>
             </div>
             <div>
-              <dt className="font-medium text-slate-600">Địa chỉ máy chủ</dt>
-              <dd className="break-all text-slate-900">{selected.host || '—'}</dd>
+              <dt className="font-semibold text-[var(--his-ocean-text-muted)]">Địa chỉ máy chủ</dt>
+              <dd className="break-all text-[var(--his-ocean-text)]">{selected.host || '—'}</dd>
             </div>
           </dl>
         </section>
