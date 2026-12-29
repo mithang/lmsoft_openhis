@@ -48,7 +48,7 @@ export interface VisitNumData {
 // loi that); giu dung hanh vi goc: BO null -> hasData false dem 0,
 // list ngan hon 12 dem 0 (Default.cshtml while length<12), num
 // null (int?) -> 0. Alias camel chi dung khi Pascal vang mat han —
-// Pascal co mat ma hong không lui camel tot de che loi upstream.
+// Pascal co mat ma hong không lui camel tốt de che loi upstream.
 function numOf(v: unknown, label: string): number {
   if (v === null) return 0;
   if (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 2147483647) return v;
@@ -112,7 +112,7 @@ export function normalizeVisitNum(raw: unknown): VisitNumData {
 
 /**
  * dot-2473 (review59 A077): doughnut goc Default.cshtml tổng
- * ngoai+noi = 0 thi thay bang trang thai rong "Chua co so lieu
+ * ngoai+noi = 0 thi thay bang trang thai rong "Chua co so liệu
  * luot kham de ve bieu do." thay vi bieu do trang. BO null (root,
  * hasData=false) da co alert rieng, không phai rong nay.
  */
@@ -121,7 +121,7 @@ export function isVisitNumEmpty(data: VisitNumData): boolean {
 }
 
 /**
- * dot-2510 (review71 A077): validator runtime cho du lieu chart —
+ * dot-2510 (review71 A077): validator runtime cho du liệu chart —
  * VisitNumChart trước đây tin VisitNumData typed tran, nen months
  * thieu/trung thang, tổng lệch sum thang, so am/le hoac
  * hasData=false (root pad 0) ma co so deu ve duong/bang gia.

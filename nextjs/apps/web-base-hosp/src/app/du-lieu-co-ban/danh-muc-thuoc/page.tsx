@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 /**
- * /du-lieu-co-ban/danh-muc-thuoc — Danh mục thuốc (dot-81 #81).
+ * /du-liệu-co-ban/danh-muc-thuoc — Danh mục thuốc (dot-81 #81).
  * Bảng thuốc qua BFF /api/danh-muc/thuoc ← WebAPI.Manage 8016 `GetMedicinePage`
  * (app-token PDS → API.Manage): tìm theo tên/mã, phân trang server-side, bấm 1
  * dòng → trang chi tiết. Chỉ đọc; không nút thêm/sửa/xóa thuốc (ghi, chờ quyết #1).

@@ -115,7 +115,7 @@ export function stripAccessTokenFromTarget(target: string): string {
 
 /**
  * Đích redirect sau adopt/login — CHỈ path tương đối cùng origin.
- * `/`, `/to-chuc`, `/du-lieu-co-ban/danh-muc-thuoc?x=1` được; URL tuyệt
+ * `/`, `/to-chuc`, `/du-liệu-co-ban/danh-muc-thuoc?x=1` được; URL tuyệt
  * đối, `//evil`, backslash, khoảng trắng/control (kể cả `/\t/evil`,
  * CRLF chèn header Location), dot-segment/encoded tạo `//` sau chuẩn
  * hoá (`/..//evil`, `/%2f%2fevil`, dot-2684), đích endpoint auth

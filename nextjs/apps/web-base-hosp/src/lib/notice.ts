@@ -42,7 +42,7 @@ const NOTICE_MAX_CONTENT_LENGTH = 20000;
 // Dong bo DANGEROUS_DISPLAY_CHARS/INVISIBLE_ONLY_CHARS o
 // notice-center (không import de giu hai phía doc lap nhu
 // tran 500 dong dot-2611): dieu khien C0/C1 + bidi/format
-// gia mao + tag-char; text dai giu tab/xuong dong, ZWJ/ZWNJ/
+// gia mao + tag-char; text dai giu tab/xuống dong, ZWJ/ZWNJ/
 // variation selector trong text that (emoji) không bi chan.
 const DANGEROUS_DISPLAY_CHARS =
   // eslint-disable-next-line no-control-regex
@@ -136,8 +136,8 @@ const reqIdentityStr = z
 // strict (segment rong/fullwidth/hong/'&nbsp;' fail-closed),
 // tổng van tran 256 nhu reqIdentityStr trước đây.
 // dot-2791: entity ghi Recipient danh sach ma, dai hon 1000
-// moi tach nhieu lan gui — tran tổng 256 cu lam dong that
-// nhieu người nhan 502 ca hop tin. Tran 4096 van chan flood.
+// moi tach nhiều lan gui — tran tổng 256 cu lam dong that
+// nhiều người nhan 502 ca hop tin. Tran 4096 van chan flood.
 const NOTICE_MAX_RECIPIENT_LENGTH = 4096;
 const reqRecipientStr = z.string().refine(
   (v) =>
@@ -346,7 +346,7 @@ export const NoticeItemSchema = z
     // usergroup (2) thi Recipient rong — bat strict không
     // rong lam 1 dong nhom người dung that 502 ca hop tin
     // du normalize se an dong do. Rong/null chuan hoa ''
-    // roi superRefine duoi đây chi cho qua khi type=2;
+    // roi superRefine dưới đây chi cho qua khi type=2;
     // type user/vang mat ma rong van fail-closed.
     Recipient: z
       .union([reqRecipientStr, z.null(), z.literal('')])
@@ -385,8 +385,8 @@ export const NoticeItemSchema = z
   // audit CreatorCode...) không được ra khoi BFF.
   .strip()
   // dot-2798: Recipient rong chi hop le o dong nhom người
-  // dung (RecipientType=2, entity ghi truong rong); dong
-  // user/vang type ma rong la du lieu hong fail-closed.
+  // dung (RecipientType=2, entity ghi trường rong); dong
+  // user/vang type ma rong la du liệu hong fail-closed.
   .superRefine((row, ctx) => {
     if (row.Recipient === '' && row.RecipientType !== 2) {
       ctx.addIssue({
@@ -510,7 +510,7 @@ export const NOTICE_INBOX_DISPLAY_LIMIT = 500;
  * cu tra ca nhom da xoa mem hien nhu dang cau hinh. Nay
  * getNoticeGroups xin zt='1' o nguon; normalize phong thu
  * lop hai: bo zt='0' neu vendor cu không loc, zt ngoai
- * '0'/'1' la du lieu hong -> throw tường minh (BFF 502).
+ * '0'/'1' la du liệu hong -> throw tường minh (BFF 502).
  * Toan bo nhom da xoa -> [] trung thuc nhu duong 40004.
  */
 export function normalizeNoticeGroups(
@@ -526,7 +526,7 @@ export function normalizeNoticeGroups(
   // dong tra ve — nhom co so khác (vendor cu/loi) hien nhu
   // cau hinh cua co so session. Lệch co so -> 502 tường minh,
   // không loc lang (loc lang che loi scope upstream). Trung
-  // khoa chinh Id cung la du lieu hong (PK Msg_NoticeGroup).
+  // khoa chinh Id cung la du liệu hong (PK Msg_NoticeGroup).
   const seenIds = new Set<string>();
   for (const r of list) {
     if (organizeId !== undefined && r.OrganizeId !== organizeId) {
@@ -543,8 +543,8 @@ export function normalizeNoticeGroups(
     }
   }
   // dot-2798: AddNoticeGroup chan trung GroupTag zt='1'
-  // cung co so — trung tag hieu luc la du lieu hong, loc
-  // hop tin/client theo tag se mo ho giua hai nhom. Tag
+  // cung co so — trung tag hieu luc la du liệu hong, loc
+  // hop tin/client theo tag se mo ho giữa hai nhom. Tag
   // trung voi nhom da xoa mem (zt='0') la tai dung hop le.
   const seenActiveTags = new Set<string>();
   for (const r of list) {
@@ -568,7 +568,7 @@ export function normalizeNoticeItems(
   // select a.zt — vang/null zt la dong song hop le; vendor cu/
   // loi tra zt da xoa mem ('0'/0/false) tung hien nhu tin song
   // (nhom zt='0' da loc dot-2777, dong hop tin con sot). An
-  // dong da xoa, zt ngoai mien 0/1 la du lieu hong throw nhu
+  // dong da xoa, zt ngoai mien 0/1 la du liệu hong throw nhu
   // nhom, không hien gia. Ap dung ca duong không scope.
   const active = list.filter((r) => {
     if (r.zt === undefined || r.zt === null || r.zt === '1' || r.zt === 1 || r.zt === true) {
@@ -608,9 +608,9 @@ export function normalizeNoticeItems(
         r.Recipient.split(',').some((part) => part.normalize('NFC') === user)),
   );
   // dot-2804: dedupe dong trung Id/NoticeId khi co dinh danh
-  // strict — AddNotice tach nhieu ban copy cung NoticeId khi
+  // strict — AddNotice tach nhiều ban copy cung NoticeId khi
   // Recipient dai (entity ghi "duy nhat trong lan nay, de gui
-  // nhieu lan"), join/upstream trung dong cung vay: hien/dem
+  // nhiều lan"), join/upstream trung dong cung vay: hien/dem
   // trung inboxCount la gia. Vang/trang Id (SQL hien không
   // select Id/NoticeId) không dedupe theo noi dung — hai tin
   // giong nhau that van la hai tin.

@@ -71,7 +71,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
 
   // dot-2821: bfcache khoi phuc trang sau khi doi tai khoan —
   // xoa ban nhap/ket qua cua phien cu, không gui nham noi dung
-  // người trước soan duoi danh tinh phien moi.
+  // người trước soan dưới danh tinh phien moi.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
@@ -212,7 +212,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
           Người nhận (mã)
           <input
             id="notice-recipients"
-            // dot-2826: khoa ban nhap khi dang gui — sua giua
+            // dot-2826: khoa ban nhap khi dang gui — sua giữa
             // chung roi thanh cong xoa message moi soan.
             disabled={busy}
             required

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 /**
- * /du-lieu-co-ban/danh-muc-thu-phi/[sfxmCode] — Chi tiết hạng mục thu phí (dot-81 #81).
+ * /du-liệu-co-ban/danh-muc-thu-phi/[sfxmCode] — Chi tiết hạng mục thu phí (dot-81 #81).
  * Thông tin 1 hạng mục tra theo mã (sfxmCode) qua BFF /api/danh-muc/thu-phi/[sfxmCode] ←
  * WebAPI.Manage 8016 `GetChargeItemPage` (queryParams.keyword = mã). Chỉ đọc. Tên hạng mục
  * hiển thị đúng dữ liệu gốc (chưa dịch).

@@ -10,7 +10,7 @@ import {
 
 /**
  * dot-2833 (review150 X-16/A081/A114/A115): hub ticket
- * BFF->SignalR. Hub goc không auth: ai biet URL /signalr cung
+ * BFF->SignalR. Hub goc không auth: ai biết URL /signalr cung
  * tu khai user/orgid mao danh nhan thong bao người khác.
  * BFF (da xac thuc session) mint ticket HMAC-SHA256 ngan han
  * rang orgId+user+appId+exp+nonce bang BFF_SESSION_SECRET

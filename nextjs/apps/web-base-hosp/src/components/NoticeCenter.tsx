@@ -65,7 +65,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
       const state = r.ok ? noticeCenterState(json) : null;
       // dot-2821: echo danh tinh lệch tai khoan dang hien thi
       // (doi tai khoan o tab khác/thieu echo) — không hien hop
-      // tin phien moi duoi header cu; reload de server render
+      // tin phien moi dưới header cu; reload de server render
       // lai dung tai khoan, guard chong vong lap trong helper.
       if (state && noticeIdentityMismatch(expectedUserCode, state.user)) {
         if (reloadForNoticeIdentityMismatch()) return;

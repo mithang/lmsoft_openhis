@@ -167,7 +167,7 @@ export async function GET(req: NextRequest) {
       // dot-2821: echo danh tinh phien da doc (canonical) de
       // client doi chieu tai khoan dang hien thi nhu menu
       // dot-2803 — doi tai khoan o tab khác thi hop tin phien
-      // moi không hien duoi header tai khoan cu.
+      // moi không hien dưới header tai khoan cu.
       user,
       orgId: organizeId,
       // dot-2582: chi field hien thi qua bien BFF (projection
@@ -346,7 +346,7 @@ export async function POST(req: NextRequest) {
   // dot-2897 (review159 X-04/X-09): mint TRƯỚC negotiate va
   // gui kem query hubticket — backend middleware verify cung
   // ticket trước khi SignalR cap connectionToken (trước đây
-  // negotiate unsigned, ai biet identity cung xin được token
+  // negotiate unsigned, ai biết identity cung xin được token
   // du không noi hub được). Ticket dung lai cho WebSocket:
   // TTL 120s, negotiate tran 10s nen con >=110s tuổi khi
   // browser noi (dot-2838 mint sau chi tiet kiem toi 10s,

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 /**
- * /du-lieu-co-ban/nha-cung-cap-thuoc/[gysCode] — Chi tiết nhà cung cấp thuốc (dot-77 #70).
+ * /du-liệu-co-ban/nha-cung-cap-thuoc/[gysCode] — Chi tiết nhà cung cấp thuốc (dot-77 #70).
  * Thông tin 1 NCC tra theo mã (gysCode) qua BFF /api/hosp/suppliers ← HOSP.API 5333
  * `MedicineSupplier/Query`. Chỉ đọc. Không có endpoint trả thuốc theo NCC nên trang chỉ hiện
  * thông tin NCC + ghi rõ "chưa có dữ liệu thuốc theo NCC".
