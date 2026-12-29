@@ -30,12 +30,12 @@ describe('dot3071 sổ pilot100 đếm thật từng vòng', () => {
     );
   });
 
-  it('tổng thật: 90 PASS + 1 PASS* + 9 FAIL + 0 CHƯA CHẠY LIVE', () => {
-    expect(byConclusion('PASS')).toHaveLength(90);
+  it('tổng thật: 92 PASS + 1 PASS* + 7 FAIL + 0 CHƯA CHẠY LIVE', () => {
+    expect(byConclusion('PASS')).toHaveLength(92);
     expect(byConclusion('PASS*')).toEqual([11]);
-    expect(byConclusion('FAIL')).toEqual([26, 32, 37, 38, 61, 84, 91, 95, 100]);
+    expect(byConclusion('FAIL')).toEqual([26, 32, 37, 38, 61, 91, 100]);
 expect(byConclusion('CHƯA CHẠY LIVE')).toEqual([]);
-    expect(tracker).toContain('90/100 vòng live PASS');
+    expect(tracker).toContain('92/100 vòng live PASS');
     expect(tracker).toContain('chưa đạt 100/100');
     expect(tracker).not.toContain('100/100 pilot live PASS');
   });
@@ -57,18 +57,21 @@ expect(byConclusion('CHƯA CHẠY LIVE')).toEqual([]);
     expect(rows.get(61)?.conclusion).toBe('FAIL');
     expect(rows.get(61)?.line).toContain('Sett.API tắt');
     expect(tracker).toContain('149/150 checks');
-    // 76–100: 21 PASS / 4 FAIL, 449/460 checks
-    expect(byConclusion('PASS').filter((n) => n >= 76)).toHaveLength(21);
+    // 76–100: lượt đầu 21/4 (449/460), retest dot-3070 đóng 84/95 → 23/2
+    expect(byConclusion('PASS').filter((n) => n >= 76)).toHaveLength(23);
     expect(tracker).toContain('449/460 checks');
   });
 
-  it('vòng 84/91/95/100 FAIL chờ retest live sau sửa dot-3069', () => {
-    for (const n of [84, 91, 95, 100]) {
+  it('vòng 84/95 PASS retest dot-3070; 91/100 FAIL residual; 26/32/37/38 chờ retest', () => {
+    for (const n of [84, 95]) {
+      expect(rows.get(n)?.conclusion).toBe('PASS');
+      expect(rows.get(n)?.line).toContain('dot-3070');
+    }
+    for (const n of [26, 32, 37, 38]) {
       expect(rows.get(n)?.conclusion).toBe('FAIL');
       expect(rows.get(n)?.line).toContain('CHỜ RETEST live');
-      expect(rows.get(n)?.line).toContain('dot-3069');
     }
-    expect(tracker).toContain('Vòng 84, 91, 95, 100: FAIL, CHỜ RETEST live');
+    expect(tracker).toContain('Audit dot-3084 vòng chờ retest');
     // giới hạn còn lại nói thẳng, không hứa PASS sau retest
     expect(rows.get(91)?.line).toContain('vendor vắng');
     expect(rows.get(100)?.line).toContain('Sett.API tắt');
