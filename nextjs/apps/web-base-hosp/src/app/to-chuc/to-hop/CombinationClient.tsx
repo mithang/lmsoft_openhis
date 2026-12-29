@@ -112,7 +112,7 @@ function Grid({
     );
   return (
     <div id={gridId} className="overflow-x-auto rounded-md border border-slate-200 rounded-2xl bg-white shadow-md ring-1 ring-slate-200/70" tabIndex={0} role="region" aria-label={`Bảng ${caption} (cuộn ngang)`}>
-      <table className="min-w-full text-left text-sm">
+      <table className="tc5-table min-w-full text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-slate-50 text-slate-600 bg-gradient-to-r from-[#123a52] to-teal-800 text-white [&_th]:py-3 [&_th]:text-xs [&_th]:font-bold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-white">
           <tr>
@@ -230,7 +230,7 @@ function CatalogFakeFallback({ type, keyword }: { type: string; keyword: string 
         production; không dùng mẫu này để đối mã hay quyết toán. {COMBINATION_YIBAO_RESIDUAL}
       </p>
       <div className="overflow-x-auto rounded-md border border-amber-200 bg-white" tabIndex={0} role="region" aria-label="Bảng catalog mẫu ZZFAKE (cuộn ngang)">
-        <table className="min-w-full text-left text-sm">
+        <table className="tc5-table min-w-full text-left text-sm">
           <caption className="sr-only">Catalog mẫu ZZFAKE đối chiếu danh mục</caption>
           <thead className="bg-amber-100 text-amber-950">
             <tr>

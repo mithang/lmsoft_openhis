@@ -442,7 +442,7 @@ export function UserSelectorTree() {
           Không có người dùng nào trong cây chọn với tùy chọn hiện tại.
         </p>
       ) : (
-        <ul className="mt-3 text-sm text-slate-800" aria-label="Cây cơ sở khoa người dùng" onKeyDown={onTreeKeyDown}>
+        <ul className="tc5-tree mt-3 text-sm text-slate-800" aria-label="Cây cơ sở khoa người dùng" onKeyDown={onTreeKeyDown}>
           {flat.map(({ node, depth }) => {
             const key = selectorNodeKey(node);
             return (

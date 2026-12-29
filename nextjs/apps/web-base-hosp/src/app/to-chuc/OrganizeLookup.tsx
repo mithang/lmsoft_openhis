@@ -416,7 +416,7 @@ export function OrganizeLookup() {
       ) : null}
 
       <div id="org-grid-panel" className="mt-3 overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm" tabIndex={0} role="region" aria-label="Bảng Tra cứu cơ sở (cuộn ngang)">
-        <table className="min-w-full border-collapse text-sm">
+        <table className="tc5-table min-w-full border-collapse text-sm">
           <caption className="sr-only">Tra cứu cơ sở</caption>
           <thead>
             <tr className="bg-gradient-to-r from-[#123a52] to-teal-800 text-left text-white">
@@ -560,7 +560,7 @@ export function OrganizeLookup() {
         </p>
       ) : null}
       {flatTree.length > 0 ? (
-        <ul id="org-tree-list" className="mt-3 rounded-2xl border border-slate-200 bg-gradient-to-b from-white to-slate-50 p-3 text-sm text-slate-800 shadow-md ring-1 ring-slate-200/60" aria-label="Cây cơ sở">
+        <ul id="org-tree-list" className="tc5-tree mt-3 rounded-2xl border border-slate-200 bg-gradient-to-b from-white to-slate-50 p-3 text-sm text-slate-800 shadow-md ring-1 ring-slate-200/60" aria-label="Cây cơ sở">
           {flatTree.map(({ node, depth }) => (
             <li key={node.id} style={{ paddingLeft: `${depth * 20 + 8}px` }} className={`flex min-h-[44px] flex-wrap items-center gap-2 rounded-xl border-l-2 px-2 py-1.5 hover:bg-teal-50 ${depth === 0 ? 'border-l-teal-600 bg-teal-50/70 font-semibold text-teal-950' : 'border-l-slate-200'}`}>
               <span className="sr-only">Cấp {depth + 1}: </span>

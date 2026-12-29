@@ -299,7 +299,7 @@ export function ProjectMxClient() {
   }, [data, keyword]);
 
   return (
-    <section id="project-mx-section" tabIndex={-1} aria-labelledby="project-mx-heading" className="mt-8 rounded-lg border border-slate-200 bg-white p-4">
+    <section id="project-mx-section" tabIndex={-1} aria-labelledby="project-mx-heading" className="his-form-card mt-8 rounded-3xl border border-slate-200 bg-gradient-to-b from-white to-slate-50 p-4 shadow-md ring-1 ring-slate-200/60 sm:p-5">
       <h2 id="project-mx-heading" className="text-lg font-semibold text-slate-900 text-xl font-extrabold tracking-tight">Chi tiết gói mẫu (Mx)</h2>
       <p className="mt-1 text-sm text-slate-600">
         Chọn dự án để xem các hạng mục phí/thuốc đã gộp trong gói, thêm ứng viên chưa nằm trong
@@ -432,7 +432,7 @@ export function ProjectMxClient() {
                 <p className="mt-1 text-sm text-slate-600">Gói chưa có chi tiết nào.</p>
               ) : (
                 <div className="mt-2 overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Chi tiết đang hiệu lực (cuộn ngang)">
-                  <table className="w-full text-left text-sm">
+                  <table className="tc5-table w-full text-left text-sm">
                     <caption className="sr-only">Chi tiết đang hiệu lực</caption>
                     <thead>
                       <tr className="border-b border-slate-200 text-slate-600 bg-gradient-to-r from-[#123a52] to-teal-800 text-white [&_th]:px-3 [&_th]:py-3 [&_th]:text-xs [&_th]:font-bold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-white">

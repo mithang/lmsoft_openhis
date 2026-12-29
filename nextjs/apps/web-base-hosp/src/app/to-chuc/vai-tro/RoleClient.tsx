@@ -1015,7 +1015,7 @@ export function RoleClient() {
             <p className="mt-4 text-sm text-slate-600">{error ? 'Không tải được danh sách vai trò — chưa xác định được danh sách có rỗng hay không.' : 'Chưa có vai trò nào.'}</p>
           ) : (
             <div className="mt-4 overflow-x-auto rounded-md border border-slate-200 rounded-2xl bg-white shadow-md ring-1 ring-slate-200/70" tabIndex={0} role="region" aria-label="Bảng Danh sách vai trò (cuộn ngang)">
-              <table className="min-w-full text-left text-sm">
+              <table className="tc5-table min-w-full text-left text-sm">
                 <caption className="sr-only">Danh sách vai trò</caption>
                 <thead className="bg-slate-50 text-slate-700 bg-gradient-to-r from-[#123a52] to-teal-800 text-white [&_th]:py-3 [&_th]:text-xs [&_th]:font-bold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-white">
                   <tr>

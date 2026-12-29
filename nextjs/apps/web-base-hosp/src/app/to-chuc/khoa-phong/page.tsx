@@ -33,6 +33,8 @@ export default async function Page() {
       >
         <h1 className="text-2xl font-bold text-slate-900">Khoa / Phòng</h1>
       </ToChucHero>
+      {/* dot-3318 premium đợt 5: phạm vi trình bày riêng nhóm Tổ chức. */}
+      <div className="tc5-scope">
       <div className="mt-4">
         <CatalogClient
           slug="khoa"
@@ -55,6 +57,7 @@ export default async function Page() {
       {/* dot-2392 A058/A060/A062: modal WardInfo gốc (btn_wards) — chọn khoa,
           checkbox khu bệnh đang liên kết, lưu UpdateDeptWard qua form. */}
       <DeptWardClient />
+    </div>
     </Shell>
   );
 }

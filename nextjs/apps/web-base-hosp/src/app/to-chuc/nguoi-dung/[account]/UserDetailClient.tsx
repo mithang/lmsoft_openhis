@@ -134,7 +134,7 @@ export function UserDetailClient({ account }: { account: string }) {
 
   return (
     <div data-testid="nguoi-dung-detail">
-      <dl className="his-detail-card grid gap-3 rounded-3xl border border-slate-200 bg-gradient-to-b from-white to-slate-50 p-4 shadow-md ring-1 ring-slate-200/60 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">
+      <dl className="his-detail-card tc5-detail grid gap-3 rounded-3xl border border-slate-200 bg-gradient-to-b from-white to-slate-50 p-4 shadow-md ring-1 ring-slate-200/60 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">
         <Field label="Tài khoản" value={text(row.account)} />
         <Field label="Tên nhân viên" value={text(row.name)} />
         <Field label="Mã nhân viên" value={text(row.gh)} />
@@ -156,7 +156,7 @@ export function UserDetailClient({ account }: { account: string }) {
         />
       </dl>
 
-      <section className="his-detail-card mt-6 rounded-3xl border border-slate-200 bg-gradient-to-b from-white to-slate-50 p-4 shadow-md ring-1 ring-slate-200/60 sm:p-5" aria-labelledby="roles-heading">
+      <section className="his-detail-card tc5-detail mt-6 rounded-3xl border border-slate-200 bg-gradient-to-b from-white to-slate-50 p-4 shadow-md ring-1 ring-slate-200/60 sm:p-5" aria-labelledby="roles-heading">
         <h2 id="roles-heading" className="text-lg font-semibold text-slate-900 text-xl font-extrabold tracking-tight">
           Vai trò đang giữ
         </h2>
@@ -180,7 +180,7 @@ export function UserDetailClient({ account }: { account: string }) {
         </div>
       </section>
 
-      <section className="his-detail-card mt-6 rounded-3xl border border-slate-200 bg-gradient-to-b from-white to-slate-50 p-4 shadow-md ring-1 ring-slate-200/60 sm:p-5" aria-labelledby="sessions-heading">
+      <section className="his-detail-card tc5-detail mt-6 rounded-3xl border border-slate-200 bg-gradient-to-b from-white to-slate-50 p-4 shadow-md ring-1 ring-slate-200/60 sm:p-5" aria-labelledby="sessions-heading">
         <h2 id="sessions-heading" className="text-lg font-semibold text-slate-900 text-xl font-extrabold tracking-tight">
           Phiên đang mở
         </h2>

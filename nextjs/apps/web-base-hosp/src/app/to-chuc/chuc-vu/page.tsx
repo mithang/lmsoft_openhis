@@ -32,10 +32,13 @@ export default async function Page() {
       >
         <h1 className="text-2xl font-bold text-slate-900">Chức vụ</h1>
       </ToChucHero>
+      {/* dot-3318 premium đợt 5: phạm vi trình bày riêng nhóm Tổ chức. */}
+      <div className="tc5-scope">
       <div className="mt-4">
         <ChucVuClient />
       </div>
       <BaseCrudClient config={{ title: "Quản trị chức vụ", keywordPlaceholder: 'Tên/Mã', description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'Duty_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên', required: true, placeholder: 'Vui lòng nhập tên' }, { name: 'Code', label: 'Mã', required: true, placeholder: 'Vui lòng nhập mã' }, { name: 'Description', label: 'Mô tả', placeholder: '' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', placeholder: '' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'Duty_GetFormJson', submitAction: 'Duty_SubmitForm' }} />
+    </div>
     </Shell>
   );
 }

@@ -604,7 +604,7 @@ export function ModuleButtonClient({
       )}
       {buttons.kind === 'loaded' && (
         <div className="overflow-x-auto rounded-md border border-slate-200 rounded-2xl bg-white shadow-md ring-1 ring-slate-200/70" tabIndex={0} role="region" aria-label="Bảng Nút chức năng (cuộn ngang)">
-          <table className="min-w-full text-left text-sm">
+          <table className="tc5-table min-w-full text-left text-sm">
             <caption className="sr-only">Nút chức năng</caption>
             <thead className="bg-slate-50 text-slate-700 bg-gradient-to-r from-[#123a52] to-teal-800 text-white [&_th]:py-3 [&_th]:text-xs [&_th]:font-bold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-white">
               <tr>
