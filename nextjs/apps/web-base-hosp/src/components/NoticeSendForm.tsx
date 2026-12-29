@@ -202,12 +202,31 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
       aria-label="Gửi thông báo"
       className="his-form-card his-surface mt-8"
     >
-      <h2 className="his-form-section-title text-xl font-extrabold tracking-tight text-slate-900">Gửi thông báo</h2>
-      <p className="his-form-section-note mt-2 text-[15px] leading-relaxed text-slate-700">
-        Gửi thật qua API gốc (mã truy cập dịch vụ).
-        Thông báo đẩy tới phiên đang kết nối của người nhận, không lưu hộp tin.
-      </p>
+      {/* dot-3315 premium đợt 4: đầu thẻ kính + chip phạm vi thật;
+          logic, handler và mọi id/aria giữ nguyên. */}
+      <div className="rounded-2xl border border-teal-100 bg-gradient-to-br from-teal-50 via-white to-cyan-50/70 p-4 shadow-sm ring-1 ring-teal-50 sm:p-5">
+        <div className="flex min-w-0 items-start gap-3">
+          <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-600 to-teal-900 text-white shadow-md shadow-teal-900/20 ring-1 ring-teal-200"><svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></svg></span>
+          <div className="min-w-0">
+            <h2 className="his-form-section-title text-xl font-extrabold tracking-tight text-slate-900">Gửi thông báo</h2>
+            <p className="his-form-section-note mt-2 text-[15px] leading-relaxed text-slate-700">
+              Gửi thật qua API gốc (mã truy cập dịch vụ).
+              Thông báo đẩy tới phiên đang kết nối của người nhận, không lưu hộp tin.
+            </p>
+          </div>
+        </div>
+        <ul aria-label="Phạm vi gửi thông báo" className="mt-4 flex flex-wrap gap-2">
+          {['Đẩy theo thời gian thực', 'Không lưu hộp tin', 'Tối đa 500 mã người nhận'].map((chip) => (
+            <li key={chip} className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white/80 px-3 py-1.5 text-sm font-semibold text-teal-900 shadow-sm ring-1 ring-teal-200">
+              <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-teal-600" />
+              {chip}
+            </li>
+          ))}
+        </ul>
+      </div>
       <div className="his-form-grid mt-4">
+        <div className="min-w-0 rounded-2xl border border-slate-200 bg-gradient-to-b from-white to-slate-50/80 p-4 shadow-sm transition focus-within:border-teal-300 focus-within:shadow-md focus-within:ring-1 focus-within:ring-teal-200 sm:p-5">
+          <p aria-hidden="true" className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-teal-800"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-teal-600 to-teal-900 text-xs font-extrabold text-white shadow-sm">1</span>Người nhận</p>
         <label htmlFor="notice-recipients" className="his-field">
           Người nhận (mã)
           <input
@@ -237,6 +256,9 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
             </span>
           ) : null}
         </label>
+        </div>
+        <div className="min-w-0 rounded-2xl border border-slate-200 bg-gradient-to-b from-white to-slate-50/80 p-4 shadow-sm transition focus-within:border-teal-300 focus-within:shadow-md focus-within:ring-1 focus-within:ring-teal-200 sm:p-5">
+          <p aria-hidden="true" className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-teal-800"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-teal-600 to-teal-900 text-xs font-extrabold text-white shadow-sm">2</span>Nội dung</p>
         <label htmlFor="notice-message" className="his-field">
           Nội dung thông báo
           <textarea
@@ -265,6 +287,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
             </span>
           ) : null}
         </label>
+        </div>
       </div>
       <button
         id="notice-send-btn"
@@ -280,9 +303,12 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
         <p
           role={result.ok ? 'status' : 'alert'}
           aria-live="polite"
-          className={`mt-4 rounded-xl border px-4 py-3 text-sm font-medium shadow-sm ${result.ok ? 'border-teal-300 bg-teal-50 text-teal-900' : 'border-red-300 bg-red-50 text-red-900'}`}
+          className={`mt-4 flex items-start gap-3 rounded-xl border px-4 py-3 text-sm font-medium leading-relaxed shadow-sm ${result.ok ? 'border-teal-300 bg-teal-50 text-teal-900' : 'border-red-300 bg-red-50 text-red-900'}`}
         >
-          {result.text}
+          <span aria-hidden="true" className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white shadow-sm ${result.ok ? 'bg-teal-700' : 'bg-red-700'}`}>
+            {result.ok ? (<svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>) : (<svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /></svg>)}
+          </span>
+          <span className="min-w-0 break-words">{result.text}</span>
         </p>
       ) : null}
     </section>

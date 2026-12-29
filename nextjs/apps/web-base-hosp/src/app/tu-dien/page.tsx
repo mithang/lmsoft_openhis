@@ -37,7 +37,9 @@ export default async function DictionaryPage({
       <header className="his-hero relative overflow-hidden">
         <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-teal-300/20 blur-3xl" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 right-40 h-40 w-40 rounded-full bg-cyan-200/10 blur-3xl" />
-        <div className="relative">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 bg-[radial-gradient(circle_at_top_right,rgba(153,246,228,0.22),transparent_62%)] sm:block" />
+        <div className="relative grid gap-5 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-end">
+          <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-200">
             Từ điển · Base HOSP
           </p>
@@ -56,8 +58,38 @@ export default async function DictionaryPage({
               Tra cứu theo loại · Xem mục con
             </p>
           </div>
+          </div>
+          {/* dot-3315 premium đợt 4: thẻ kính tóm tắt phạm vi thật của màn hình trong hero. */}
+          <aside aria-label="Tóm tắt phạm vi màn hình" className="min-w-0 rounded-2xl bg-white/10 p-4 shadow-lg shadow-teal-950/20 ring-1 ring-white/25 backdrop-blur-sm">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-200">Phạm vi màn hình</p>
+            <ul className="mt-3 space-y-3">
+              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-teal-300 ring-4 ring-teal-300/20" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-teal-200">Cách tra cứu</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-white">Theo loại từ điển</span></span></li>
+              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-teal-300 ring-4 ring-teal-300/20" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-teal-200">Mã loại</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-white">Nguyên văn hệ thống</span></span></li>
+              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-teal-300 ring-4 ring-teal-300/20" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-teal-200">Mục con</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-white">Tên, mã và trạng thái</span></span></li>
+            </ul>
+          </aside>
         </div>
       </header>
+
+      {/* dot-3315 premium đợt 4: thẻ hướng dẫn thao tác thật của màn hình, chỉ trình bày. */}
+      <section aria-label="Cách tra cứu từ điển dùng chung" className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <article className="group min-w-0 overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-b from-white to-teal-50/70 p-4 shadow-sm transition duration-200 hover:border-teal-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5">
+          <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-600 to-teal-900 text-base font-extrabold text-white shadow-md shadow-teal-900/20 ring-1 ring-teal-200">1</p>
+          <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">Chọn loại từ điển</h2>
+          <p className="mt-1 text-sm leading-relaxed text-slate-600">Mã loại là mã hệ thống hiển thị nguyên văn, ví dụ XT_YP_TSSX, không tự dịch.</p>
+        </article>
+        <article className="group min-w-0 overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-b from-white to-teal-50/70 p-4 shadow-sm transition duration-200 hover:border-teal-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5">
+          <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-600 to-teal-900 text-base font-extrabold text-white shadow-md shadow-teal-900/20 ring-1 ring-teal-200">2</p>
+          <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">Xem các mục con</h2>
+          <p className="mt-1 text-sm leading-relaxed text-slate-600">Mỗi mục gồm tên, mã và trạng thái để đối chiếu khi dùng trong biểu mẫu nghiệp vụ.</p>
+        </article>
+        <article className="group min-w-0 overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-b from-white to-teal-50/70 p-4 shadow-sm transition duration-200 hover:border-teal-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5">
+          <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-600 to-teal-900 text-base font-extrabold text-white shadow-md shadow-teal-900/20 ring-1 ring-teal-200">3</p>
+          <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">Loại trống hoặc loại thử nghiệm</h2>
+          <p className="mt-1 text-sm leading-relaxed text-slate-600">Loại có không mục hoặc loại thử nghiệm của hệ thống gốc vẫn hiện đúng dữ liệu, không lọc bỏ.</p>
+        </article>
+      </section>
+
       <SysDictionary initialType={type ?? null} />
       <ItemsDataByType />
     </Shell>

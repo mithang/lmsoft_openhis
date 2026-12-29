@@ -38,7 +38,9 @@ export default async function Page() {
       <header className="his-hero relative overflow-hidden">
         <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-teal-300/20 blur-3xl" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 right-40 h-40 w-40 rounded-full bg-cyan-200/10 blur-3xl" />
-        <div className="relative">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 bg-[radial-gradient(circle_at_top_right,rgba(153,246,228,0.22),transparent_62%)] sm:block" />
+        <div className="relative grid gap-5 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-end">
+          <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-200">
             Hệ thống · Base HOSP
           </p>
@@ -57,8 +59,38 @@ export default async function Page() {
               Khóa truy cập không hiển thị tại cổng mới
             </p>
           </div>
+          </div>
+          {/* dot-3315 premium đợt 4: thẻ kính tóm tắt phạm vi thật của màn hình trong hero. */}
+          <aside aria-label="Tóm tắt phạm vi màn hình" className="min-w-0 rounded-2xl bg-white/10 p-4 shadow-lg shadow-teal-950/20 ring-1 ring-white/25 backdrop-blur-sm">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-200">Phạm vi màn hình</p>
+            <ul className="mt-3 space-y-3">
+              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-teal-300 ring-4 ring-teal-300/20" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-teal-200">Cấp quyền</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-white">Ba mức đăng ký</span></span></li>
+              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-teal-300 ring-4 ring-teal-300/20" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-teal-200">Thời hạn ủy quyền</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-white">Bốn mức thời hạn</span></span></li>
+              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-teal-300 ring-4 ring-teal-300/20" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-teal-200">Khóa truy cập</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-white">Không hiển thị tại cổng mới</span></span></li>
+            </ul>
+          </aside>
         </div>
       </header>
+
+      {/* dot-3315 premium đợt 4: thẻ hướng dẫn thao tác thật của màn hình, chỉ trình bày. */}
+      <section aria-label="Cách làm việc với đăng ký truy cập" className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <article className="group min-w-0 overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-b from-white to-teal-50/70 p-4 shadow-sm transition duration-200 hover:border-teal-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5">
+          <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-600 to-teal-900 text-base font-extrabold text-white shadow-md shadow-teal-900/20 ring-1 ring-teal-200">1</p>
+          <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">Xác định đúng ứng dụng</h2>
+          <p className="mt-1 text-sm leading-relaxed text-slate-600">Tên đăng ký và mã phải khớp ứng dụng được cấp quyền truy cập hệ thống.</p>
+        </article>
+        <article className="group min-w-0 overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-b from-white to-teal-50/70 p-4 shadow-sm transition duration-200 hover:border-teal-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5">
+          <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-600 to-teal-900 text-base font-extrabold text-white shadow-md shadow-teal-900/20 ring-1 ring-teal-200">2</p>
+          <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">Chọn cấp quyền và thời hạn</h2>
+          <p className="mt-1 text-sm leading-relaxed text-slate-600">Cấp quyền đi cùng thời hạn ủy quyền; chọn mức vừa đủ cho nhu cầu kết nối.</p>
+        </article>
+        <article className="group min-w-0 overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-b from-white to-teal-50/70 p-4 shadow-sm transition duration-200 hover:border-teal-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5">
+          <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-600 to-teal-900 text-base font-extrabold text-white shadow-md shadow-teal-900/20 ring-1 ring-teal-200">3</p>
+          <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">Không lộ khóa truy cập</h2>
+          <p className="mt-1 text-sm leading-relaxed text-slate-600">Máy chủ không hiển thị hay sinh khóa giả tại cổng mới vì đây là thông tin nhạy cảm.</p>
+        </article>
+      </section>
+
       <BaseCrudClient config={{ title: "Đăng ký truy cập", keywordPlaceholder: 'Tên/Mã', description: "Đăng ký truy cập: đăng ký ứng dụng truy cập + khóa truy cập. Khóa truy cập là thông tin nhạy cảm — máy chủ không hiển thị hay sinh khóa giả. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'Registor_GetRegistorList', idField: 'Id', fields: [{ name: 'RegName', label: 'Tên', hideInForm: true }, { name: 'RegCode', label: 'Mã', hideInForm: true }, { name: 'AuthorizedLev', label: 'Cấp quyền', hideInForm: true, options: [{ value: '0', label: 'Đăng nhập mô phỏng' }, { value: '1', label: 'Đăng nhập ủy quyền' }, { value: '2', label: 'Đăng nhập bằng khẩu lệnh' }] }, { name: 'AuthorizedPeriod', label: 'Thời hạn ủy quyền', hideInForm: true, options: [{ value: '0', label: 'Hiệu lực vĩnh viễn' }, { value: '1', label: '1 tháng' }, { value: '2', label: 'Nửa năm' }, { value: '3', label: '1 năm' }] }, { name: 'Memo', label: 'Ghi chú', hideInForm: true }, { name: 'zt', label: 'Hiệu lực', hideInForm: true }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }, { name: 'px', label: 'Thứ tự', hideInForm: true }, { name: 'RegName', label: 'Tên đăng ký', required: true, hideInTable: true, placeholder: 'Vui lòng nhập tên' }, { name: 'RegCode', label: 'Mã', required: true, hideInTable: true, placeholder: 'Vui lòng nhập mã' }, { name: 'AuthorizedLev', label: 'Cấp quyền', type: 'select', required: true, hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Đăng nhập mô phỏng' }, { value: '1', label: 'Truy cập bằng salt' }, { value: '2', label: 'Truy cập bằng token' }] }, { name: 'AuthorizedPeriod', label: 'Thời hạn ủy quyền', type: 'select', required: true, hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Dài hạn' }, { value: '1', label: 'Tháng' }, { value: '2', label: 'Nửa năm' }, { value: '3', label: 'Năm' }] }, { name: 'py', label: 'Mã đầu chữ', required: true, hideInTable: true, placeholder: '' }, { name: 'Memo', label: 'Ghi chú', hideInTable: true, placeholder: '' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', hideInTable: true, placeholder: '' }, { name: 'zt', label: 'Hiệu lực', hideInTable: true }], formAction: 'Registor_GetRegistorForm', submitAction: 'Registor_SubmitForm', note: "(lộ khóa truy cập API) không mở ở cổng mới — giữ chặn vì lý do an toàn." }} />
     </Shell>
   );
