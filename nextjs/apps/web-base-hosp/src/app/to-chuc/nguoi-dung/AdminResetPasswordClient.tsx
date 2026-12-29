@@ -188,9 +188,9 @@ export function AdminResetPasswordClient() {
   }
 
   const inputCls =
-    'mt-1 block min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100';
+    'his-input mt-1 block min-h-[44px] w-full min-w-0 max-w-full px-3 py-2 text-sm disabled:bg-slate-100';
   const btnCls =
-    'inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-50';
+    'his-btn-secondary min-h-[44px] px-4 disabled:opacity-50';
 
   return (
     <section
@@ -198,24 +198,24 @@ export function AdminResetPasswordClient() {
       tabIndex={-1}
       aria-busy={busy}
       aria-labelledby="admin-reset-password-heading"
-      className="mt-6 max-w-xl rounded-md border border-slate-200 bg-white p-4"
+      className="his-form-card mt-6 max-w-xl"
     >
       <p role="status" aria-live="polite" className="sr-only">
         {announcer}
       </p>
-      <h2 id="admin-reset-password-heading" className="text-lg font-semibold text-slate-900">
+      <h2 id="admin-reset-password-heading" className="his-form-section-title">
         Đặt lại mật khẩu người dùng (quản trị viên)
       </h2>
-      <p className="mt-1 text-sm text-slate-600">
+      <p className="his-form-section-note">
         Chỉ quản trị viên mới đặt lại được (máy chủ kiểm tra và ghi nhật ký). Mật khẩu
         tạm sinh ngẫu nhiên, chỉ hiển thị tại đây để bàn giao — không lưu lại. Hệ
         thống sẽ buộc đổi mật khẩu ở lần đăng nhập kế (phiên hạn chế chỉ đổi mật
         khẩu/đăng xuất) khi máy chủ đã bật cơ chế ép đổi.
       </p>
 
-      <div className="mt-4 grid gap-3">
+      <div className="mt-4 grid gap-4">
         <div className="flex flex-wrap items-end gap-2">
-          <label className="min-w-0 flex-1 basis-48 text-sm font-medium text-slate-700">
+          <label className="his-field min-w-0 flex-1 basis-48">
             Tìm tài khoản đích
             <input
               id="admin-reset-keyword"
@@ -233,7 +233,7 @@ export function AdminResetPasswordClient() {
           </button>
         </div>
 
-        <label className="text-sm font-medium text-slate-700">
+        <label className="his-field">
           Tài khoản đích *
           <select
             id="admin-reset-target"
@@ -271,7 +271,7 @@ export function AdminResetPasswordClient() {
             ))}
           </select>
           {fieldError?.name === 'target' ? (
-            <span id="admin-reset-target-error" className="mt-1 block text-sm text-red-800">
+            <span id="admin-reset-target-error" className="his-field-error">
               {fieldError.message}
             </span>
           ) : null}
@@ -296,7 +296,7 @@ export function AdminResetPasswordClient() {
         ) : null}
 
         <div className="flex flex-wrap items-end gap-2">
-          <label className="min-w-0 flex-1 basis-48 text-sm font-medium text-slate-700">
+          <label className="his-field min-w-0 flex-1 basis-48">
             Mật khẩu tạm *
             <input
               id="admin-reset-temp-password"
@@ -312,7 +312,7 @@ export function AdminResetPasswordClient() {
               className={inputCls}
             />
             {fieldError?.name === 'tempPassword' ? (
-              <span id="admin-reset-temp-password-error" className="mt-1 block text-sm text-red-800">
+              <span id="admin-reset-temp-password-error" className="his-field-error">
                 {fieldError.message}
               </span>
             ) : null}
@@ -394,7 +394,7 @@ export function AdminResetPasswordClient() {
             aria-controls="admin-reset-panel"
             disabled={busy}
             onClick={() => void submit()}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50"
+            className="his-btn-primary min-h-[44px] px-5 disabled:opacity-50"
           >
             {busy ? 'Đang đặt lại…' : 'Đặt lại mật khẩu'}
           </button>

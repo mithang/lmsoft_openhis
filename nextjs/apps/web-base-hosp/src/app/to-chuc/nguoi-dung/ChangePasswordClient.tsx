@@ -135,16 +135,16 @@ export function ChangePasswordClient({
   }
 
   const inputCls =
-    'min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600 disabled:opacity-60';
+    'his-input min-h-[44px] w-full px-3 py-2 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600 disabled:opacity-60';
   return (
     <section
       id="change-password-panel"
       tabIndex={-1}
       aria-busy={busy}
-      className="mt-6 max-w-xl rounded-md border border-slate-200 bg-white p-4"
+      className="his-form-card mt-6 max-w-xl"
       aria-label="Đổi mật khẩu cá nhân"
     >
-      <h2 className="text-lg font-semibold text-slate-900">Đổi mật khẩu cá nhân</h2>
+      <h2 className="his-form-section-title">Đổi mật khẩu cá nhân</h2>
       {mustChangePassword ? (
         <p
           className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
@@ -154,14 +154,14 @@ export function ChangePasswordClient({
           trị đặt lại, các chức năng khác bị khóa tới khi đổi xong.
         </p>
       ) : null}
-      <p className="mt-1 text-sm text-slate-600">
+      <p className="his-form-section-note">
         Đúng biểu mẫu gốc: chỉ nhập mật khẩu mới và xác nhận — hệ thống gốc không hỏi mật khẩu cũ.
         Mật khẩu mới 6-16 ký tự, phải bao gồm chữ cái và số. Chỉ đổi được mật khẩu của tài khoản
         đang đăng nhập.
       </p>
-      <div className="mt-4 grid gap-3">
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium text-slate-700">Tài khoản</span>
+      <div className="mt-4 grid gap-4">
+        <label className="his-field">
+          <span className="his-label">Tài khoản</span>
           <input
             className={`${inputCls} bg-slate-50`}
             type="text"
@@ -170,8 +170,8 @@ export function ChangePasswordClient({
             aria-readonly="true"
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium text-slate-700">Mật khẩu mới *</span>
+        <label className="his-field">
+          <span className="his-label">Mật khẩu mới *</span>
           <input
             id="change-password-newpwd"
             className={inputCls}
@@ -186,11 +186,11 @@ export function ChangePasswordClient({
             onChange={(e) => { setNewpwd(e.target.value); clearFieldError('newpwd'); }}
           />
           {fieldError?.name === 'newpwd' ? (
-            <span id="change-password-newpwd-error" className="text-sm text-red-800">{fieldError.message}</span>
+            <span id="change-password-newpwd-error" className="his-field-error">{fieldError.message}</span>
           ) : null}
         </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium text-slate-700">Xác nhận mật khẩu mới *</span>
+        <label className="his-field">
+          <span className="his-label">Xác nhận mật khẩu mới *</span>
           <input
             id="change-password-renewpwd"
             className={inputCls}
@@ -208,7 +208,7 @@ export function ChangePasswordClient({
             }}
           />
           {fieldError?.name === 'renewpwd' ? (
-            <span id="change-password-renewpwd-error" className="text-sm text-red-800">{fieldError.message}</span>
+            <span id="change-password-renewpwd-error" className="his-field-error">{fieldError.message}</span>
           ) : null}
         </label>
         {error ? (
@@ -226,7 +226,7 @@ export function ChangePasswordClient({
             id="change-password-submit-btn"
             type="button"
             aria-controls="change-password-panel"
-            className="min-h-[44px] rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
+            className="his-btn-primary min-h-[44px] px-5 disabled:opacity-60"
             disabled={busy}
             onClick={() => void submit()}
           >
