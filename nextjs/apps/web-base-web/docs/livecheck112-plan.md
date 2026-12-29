@@ -12,9 +12,16 @@
   `Login/GetUALoginAddres` fail-closed không lộ khóa phiên) không nằm
   trong kế hoạch này và không được kiểm tra lại để hồi sinh.
 - **Trạng thái hiện tại trung thực:** PASS-code **112/112**, PARTIAL
-  **0**, PASS trực tiếp (live) **0/112**, chưa live **112/112**. Slice
-  này chỉ lập kế hoạch, không chạy live-check, không nâng mục nào lên
-  PASS live và không mở cổng xóa Web MVC.
+  **0**, PASS trực tiếp (live) **0/112**, chưa live **112/112**.
+- **Cập nhật vòng 12 (dot-3420, từ nền `26670d244`):** trạng thái
+  thật vòng 11 là bản dựng bị chặn ở bước kiểm tra mã (lint) và
+  **0 lần đăng nhập**, nên đợt L1 (10 mục LC-001 đến LC-010) và đợt
+  L2 (16 mục LC-024 đến LC-039 họ F3) vòng 11 đều chưa chạy, trần
+  PASS live **26/112** (10 + 16) của vòng 11 chưa đạt và PASS live
+  vẫn **0/112**. Kế hoạch vòng 12 ở cuối tài liệu này chạy lại L1
+  kèm chứng minh phiên trượt quá 30 phút, L1 đạt trọn mới chạy L2
+  họ F3; không nâng PASS khi chưa có bằng chứng trực tiếp vòng 12
+  và parent kiểm chứng, không mở cổng xóa Web MVC.
 
 ## Phân loại theo họ chức năng và thứ tự kiểm tra
 
@@ -223,3 +230,59 @@ Cột trạng thái ghi trạng thái tại dot-3389. Cột đợt là thứ t�
   chứng, và cổng xóa Web MVC chỉ mở sau L8, đủ 100 vòng review thật
   và parent verify.
 
+
+## Cập nhật vòng 12: trạng thái thật vòng 11 và kế hoạch chạy lại L1, L2 (dot-3420)
+
+Trạng thái thật vòng 11, ghi nguyên không suy diễn thành đạt:
+
+| Chỉ số | Giá trị |
+| --- | --- |
+| Bản dựng vòng 11 | Bị chặn ở bước kiểm tra mã (lint), không có bản dựng xanh để kiểm tra trực tiếp |
+| Đăng nhập vòng 11 | **0 lần đăng nhập** |
+| Đợt L1 vòng 11 (10 mục LC-001 đến LC-010) | Chưa chạy vì chưa đăng nhập được |
+| Đợt L2 vòng 11 (16 mục LC-024 đến LC-039, họ F3) | Chưa chạy vì L1 chưa đạt |
+| Trần PASS live vòng 11 | **26/112** (10 mục L1 + 16 mục L2), chưa đạt |
+| PASS live hiện tại | **0/112**, chưa live **112/112** |
+| PASS-code trên mẫu số hiệu lực 112 | **112/112**, PARTIAL 0 ở tầng mã nguồn |
+| Lịch sử 131 mục | PASS 112, PARTIAL 0, MISSING 1, BLOCKED 18 |
+| Cổng xóa Web MVC | Vẫn đóng |
+
+Kế hoạch vòng 12:
+
+1. **Điều kiện mở đợt:** bản dựng phải qua bước kiểm tra mã
+   (lint) và qua cổng bộ nhớ đã chốt (heap1536, bộ nhớ khả dụng
+   tối thiểu 1400MB, một bản dựng tại một thời điểm); chưa qua
+   thì ghi rõ bị chặn và không lấy ảnh hay bằng chứng cũ thay
+   thế. Dịch vụ nền thật phải kiểm chứng trực tiếp trước khi
+   đăng nhập, SSO qua `http://127.0.0.1:5208`.
+2. **Đợt L1 vòng 12:** kiểm đủ 10 mục LC-001 đến LC-010 trong
+   cùng một lượt đăng nhập duy nhất, đăng nhập đúng một lần với
+   giá trị băm đã kiểm tra, sai một lần là dừng và điều tra.
+   Trọng tâm gồm LC-010 (dữ liệu từ điển khách thật ở `/tu-dien`,
+   bộ phân tích chặn dữ liệu sai định dạng, danh mục rỗng không
+   lỗi) và chứng minh phiên trượt quá 30 phút: có hoạt động
+   trước mốc 30 phút thì qua mốc vẫn dùng được, không đăng xuất
+   sớm, ghi rõ mốc đăng nhập, mốc hoạt động và mốc kiểm tra sau
+   30 phút; để yên quá 30 phút thì hết hạn thật và không hồi
+   sinh. Chín mục còn lại phải đạt trong cùng lượt, không lộ
+   khóa phiên, số lần ghi bằng 0 ngoài hàng giả đánh dấu rõ,
+   ảnh máy tính và điện thoại sau đăng nhập.
+3. **Đợt L2 vòng 12:** chỉ chạy khi L1 đạt trọn 10/10. Kiểm đủ
+   16 mục LC-024 đến LC-039 họ F3 cơ sở và ứng dụng theo tiêu
+   chí riêng từng mục trong bảng 112 mục ở trên: trang cơ sở,
+   chi tiết cơ sở, trang ứng dụng và trang ủy quyền trên máy
+   tính và điện thoại, lưới và biểu mẫu khớp dữ liệu thật,
+   trạng thái tích chọn ủy quyền khớp dữ liệu thật, thao tác
+   ghi chỉ trên hàng giả đánh dấu rõ với số bản ghi và trạng
+   thái ủy quyền trước và sau rồi khôi phục nguyên trạng và dọn
+   sạch hàng giả, thăm dò biểu mẫu không hợp lệ trước khi lưu
+   cho 0 lần ghi, phiên không hết hạn sớm trong suốt đợt.
+4. **Nâng PASS:** không nâng PASS khi chưa có bằng chứng trực
+   tiếp vòng 12. Chỉ nâng từng mục khi bằng chứng vòng 12 của
+   chính mục đó đủ năm điều kiện ở mục tiêu chí nâng trạng thái
+   và parent kiểm chứng xong; không nâng hàng loạt theo họ,
+   không nâng theo kết quả vòng trước, kiểm thử targeted hay
+   bản dựng xanh. Nếu cả L1 và L2 vòng 12 đều đạt trọn và parent
+   kiểm chứng xong, PASS live tối đa sau vòng 12 là **26/112**
+   (10 + 16), còn lại 86 mục chưa live; hiện tại PASS live vẫn
+   **0/112** và cổng xóa Web MVC vẫn đóng.
