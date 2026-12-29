@@ -80,4 +80,18 @@ FROM (VALUES ('xt_accessregistor'),('xt_sffl'),('sys_kmglzb'),('sys_kmglmx'),
 LEFT JOIN NewtouchHIS_Base.sys.tables t ON t.name = v.name;
 SELECT 'Dzcf_CFYP_output(Sett)' AS tbl, COUNT(*) AS rows_total
 FROM NewtouchHIS_Sett.dbo.Dzcf_CFYP_output;
+
+-- dot-3104: tong dau ZZFAKE139 sau cleanup phai ve 0 (tru Sys_Log):
+-- extended property Base+Sett, dong du an ZZFAKE139C, Dzcf fake.
+-- Bang vendor con lai khong dau/khong dong fake thi khong tinh.
+SELECT 'ZZFAKE139 left after cleanup' AS note,
+       (SELECT COUNT(*) FROM NewtouchHIS_Base.sys.extended_properties
+        WHERE name = @mark)
+       + (SELECT COUNT(*) FROM NewtouchHIS_Sett.sys.extended_properties
+          WHERE name = @mark)
+       + (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.sys_kmglzb
+          WHERE kmdm LIKE 'ZZFAKE139%')
+       + (SELECT COUNT(*) FROM NewtouchHIS_Sett.dbo.Dzcf_CFYP_output
+          WHERE medListCodg LIKE 'ZZFAKE139%')
+       AS zzfake139_left_must_be_0;
 GO

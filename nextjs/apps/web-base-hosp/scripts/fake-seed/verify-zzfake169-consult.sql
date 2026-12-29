@@ -66,4 +66,13 @@ FROM dbo.Sys_Staff;
 SELECT 'Sys_StaffDuty' AS tbl, COUNT(*) AS rows_total,
        SUM(CASE WHEN CreatorCode = @mark THEN 1 ELSE 0 END) AS zzfake169_rows
 FROM dbo.Sys_StaffDuty;
+
+-- dot-3104: tong ho ZZFAKE169 sau cleanup phai ve 0 (tru Sys_Log).
+SELECT 'ZZFAKE169 left after cleanup' AS note,
+       (SELECT COUNT(*) FROM dbo.Sys_Staff WHERE CreatorCode = @mark)
+       + (SELECT COUNT(*) FROM dbo.Sys_StaffDuty WHERE CreatorCode = @mark)
+       + (SELECT COUNT(*) FROM dbo.xt_zs
+          WHERE ys IN ('ZZFAKE169A', 'ZZFAKE169B')
+            AND zsCode IN ('ZZFAKE169AZJZS', 'ZZFAKE169BZJZS'))
+       AS zzfake169_left_must_be_0;
 GO

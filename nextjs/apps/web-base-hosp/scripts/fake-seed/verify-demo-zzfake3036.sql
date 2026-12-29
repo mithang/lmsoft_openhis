@@ -103,4 +103,13 @@ SELECT 'GO-LIVE ZERO CHECK (tru Sys_Log)' AS note,
         WHERE Code LIKE 'ZZFAKE%') AS role_zz,
        (SELECT COUNT(*) FROM dbo.xt_zs
         WHERE zsCode LIKE 'ZZFAKE%' OR ys LIKE 'ZZFAKE%') AS consult_room_zz;
+
+-- dot-3104: tong ho ZZFAKE3036 sau cleanup phai ve 0 (tru Sys_Log).
+SELECT 'ZZFAKE3036 left after cleanup' AS note,
+       (SELECT COUNT(*) FROM dbo.Sys_Role WHERE Code = @roleCode)
+       + (SELECT COUNT(*) FROM dbo.Sys_RoleAuthorize ra
+          JOIN dbo.Sys_Role r ON r.Id = ra.RoleId WHERE r.Code = @roleCode)
+       + (SELECT COUNT(*) FROM dbo.Sys_UserRole ur
+          JOIN dbo.Sys_Role r ON r.Id = ur.RoleId WHERE r.Code = @roleCode)
+       AS zzfake3036_left_must_be_0;
 GO

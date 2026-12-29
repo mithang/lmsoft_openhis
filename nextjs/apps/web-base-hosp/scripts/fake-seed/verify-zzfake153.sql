@@ -64,4 +64,16 @@ SELECT 'Dzcf_CFYP_output(Sett)' AS tbl, COUNT(*) AS rows_total,
        SUM(CASE WHEN medListCodg LIKE 'ZZFAKE%' THEN 1 ELSE 0 END) AS zzfake_rows,
        SUM(CASE WHEN medListCodg = 'ZZFAKE153' THEN 1 ELSE 0 END) AS zzfake153_rows
 FROM NewtouchHIS_Sett.dbo.Dzcf_CFYP_output;
+
+-- dot-3104: tong ho ZZFAKE153 sau cleanup phai ve 0 (tru Sys_Log).
+SELECT 'ZZFAKE153 left after cleanup' AS note,
+       (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.xt_accessregistor
+        WHERE RegCode = 'ZZFAKE153')
+       + (SELECT COUNT(*) FROM NewtouchHIS_Sett.dbo.Dzcf_CFYP_output
+          WHERE medListCodg = 'ZZFAKE153')
+       + (SELECT COUNT(*) FROM NewtouchHIS_Base.sys.extended_properties
+          WHERE name = 'ZZFAKE153')
+       + (SELECT COUNT(*) FROM NewtouchHIS_Sett.sys.extended_properties
+          WHERE name = 'ZZFAKE153')
+       AS zzfake153_left_must_be_0;
 GO

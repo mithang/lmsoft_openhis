@@ -84,4 +84,28 @@ SELECT 'ZZFAKE142 grid+login dept' AS flow,
           ON dept.Code = staff.DepartmentCode
          AND dept.OrganizeId = staff.OrganizeId
         WHERE staff.Id = @staffId) AS department_name;
+
+-- dot-3104: tong ho ZZFAKE142 sau cleanup phai ve 0 (tru Sys_Log;
+-- Sys_OrganizeAuthorize CreatorCode ZZFAKE_ROOT tinh vao tong nay
+-- de parent xu ly tay theo snapshot, khong xoa mu).
+SELECT 'ZZFAKE142 left after cleanup' AS note,
+       (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_User
+        WHERE Id = @userId OR Account = @account)
+       + (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_Staff
+          WHERE Id = @staffId OR gh = @account)
+       + (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_UserLogOn
+          WHERE Id = @logOnId OR UserId = @userId)
+       + (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_UserStaff
+          WHERE Id = @userStaffId OR UserId = @userId)
+       + (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_UserRole
+          WHERE UserId = @userId)
+       + (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_Department
+          WHERE Id = @deptId)
+       + (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_Duty
+          WHERE Id = @dutyId)
+       + (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_StaffDuty
+          WHERE Id = @staffDutyId)
+       + (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_OrganizeAuthorize
+          WHERE CreatorCode = @account)
+       AS zzfake142_left_must_be_0;
 GO

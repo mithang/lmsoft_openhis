@@ -13,6 +13,17 @@
 -- trước go-live production (decisions-vn-group34.md mục 7).
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
+-- dot-3104: MAC DINH CHAY KHO noi bo. @DryRun = 1 chi in ke
+-- hoach va RETURN truoc moi lenh ghi (0 ghi DB), ke ca khi chay
+-- truc tiep file nay khong qua cleanup-zzfake-all.sh. Chi parent
+-- doi @DryRun = 0 tuong minh (hoac wrapper --execute sao file tam
+-- va doi dung dong nay) sau demo + sao luu DB moi chay that.
+DECLARE @DryRun bit = 1; -- 1 = chay kho mac dinh; 0 = chay that
+IF @DryRun = 1
+BEGIN
+    SELECT 'DRY-RUN dot-3104: cleanup-zzfake139.sql chi in ke hoach, 0 ghi DB; doi @DryRun = 0 moi chay that' AS dry_run_plan;
+    RETURN;
+END
 DECLARE @org varchar(50) = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
 DECLARE @mark varchar(20) = 'ZZFAKE139';
 
