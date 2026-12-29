@@ -254,7 +254,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
             pingRef.current = setInterval(() => {
               if (stale() || wsRef.current !== ws) return;
               // dot-2681: watchdog half-open — qua 45s không
-              // khung nao (ping keep-alive server 15s) thi dong
+              // khung nào (ping keep-alive server 15s) thi dong
               // de onclose hen noi lai, không bao connected gia.
               if (isNoticeRealtimeStale(lastFrameRef.current, Date.now())) {
                 ws.close();
@@ -270,7 +270,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
             // là terminal, không tự nối lại đè quyết định hub.
             // dot-2681: terminal phải set status error + loi
             // chung neu hub không kem error — trước đây status
-            // giu "connected" gia va không co nut noi lai.
+            // giu "connected" gia va không co nút noi lai.
             // allowReconnect=true thi disconnected ngay, onclose
             // hen noi lai theo backoff.
             if (!close.allowReconnect) {
@@ -351,7 +351,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
   }, [expectedUserCode]);
 
   // dot-2821: bfcache khoi phuc trang sau khi doi tai khoản —
-  // xoa tin realtime phiên cu, dong socket cu (connect tu dong)
+  // xóa tin realtime phiên cu, dong socket cu (connect tu dong)
   // va negotiate lai theo phiên hiện tai nhu menu dot-2809.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {

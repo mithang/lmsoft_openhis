@@ -255,7 +255,7 @@ describe('dot3151 diacritics lớp mới khong', () => {
     expect(read('src/app/api/hosp/notice/route.ts')).toContain(
       'Không fallback userId',
     );
-    expect(read('src/app/page.tsx')).toContain('KHÔNG link/nut gia');
+    expect(read('src/app/page.tsx')).toContain('KHÔNG link/nút gia');
     // Ví dụ dữ liệu gốc không bị sửa giả thành văn xuôi.
     expect(read('src/components/OrgsClient.tsx')).toContain('"1 co so/khong ma"');
     expect(read('src/lib/antibiotic-type.ts')).toContain(

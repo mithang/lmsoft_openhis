@@ -87,7 +87,7 @@ export async function GET(req: NextRequest) {
     // dot-2804 (review145): org đường doc cung canonical nhu
     // negotiate/send (dot-2761) — trước đây GET giu nguyên van
     // nen org NFD lệch OrganizeId NFC cua dong nhom (502 ca
-    // trang) va org chua ":"/ky tu hong van goi upstream voi
+    // trang) va org chua ":"/ky tu hong van gọi upstream với
     // danh tính không khop khoa hub orgId:usercode. Fail-
     // closed 403 INVALID_ORGANIZE nhu POST, không fallback
     // co so khác.
@@ -137,8 +137,8 @@ export async function GET(req: NextRequest) {
         ),
       );
     }
-    // dot-2821: vuot tran doc -> 429 + Retry-After, không goi
-    // upstream MsgQueue (2 call/hit) them.
+    // dot-2821: vuot tran doc -> 429 + Retry-After, không gọi
+    // upstream MsgQueue (2 call/hit) thêm.
     const rate = readRateLimiter.check(`${organizeId}:${user}`, Date.now());
     if (!rate.allowed) {
       const limited = noStoreJson(
@@ -159,7 +159,7 @@ export async function GET(req: NextRequest) {
       getNoticeGroups(organizeId),
       getNoticeInbox(organizeId, user),
     ]);
-    // dot-2791: an tin cua nhom da xoa mem (SQL không lọc b.zt).
+    // dot-2791: an tin cua nhom da xóa mem (SQL không lọc b.zt).
     const inbox = filterNoticeInboxToActiveGroups(rawInbox, groups);
     const summary = summarizeNotice(groups, inbox);
     return applySessionCookie(req, resolution, noStoreJson({
@@ -215,11 +215,11 @@ export async function POST(req: NextRequest) {
   if (mustChange) return mustChange;
   const operator = resolution.operator;
   // dot-2816: negotiate chi nhan application/json body {} —
-  // trước đây moi content-type/body deu qua (simple-request
+  // trước đây moi content-type/body đều qua (simple-request
   // text/plain cross-site không preflight chi con middleware
   // CSRF chan, body khai user/orgid bi bo qua lang, body lon
   // không tran). Dong bo đường gui dot-2686; identity chi tu
-  // session nen field nao trong body cung la lệch spec.
+  // session nen field nào trong body cung la lệch spec.
   const contentType = (req.headers.get('content-type') ?? '')
     .split(';', 1)[0]
     .trim()
@@ -274,7 +274,7 @@ export async function POST(req: NextRequest) {
   // dot-2761: identity session la thanh phan khoa hub
   // orgId:usercode — chuẩn hoa NFC + fail-closed 403 khi
   // chua ":"/ky tu hong ngay tai BFF (trước đây tra ok:true
-  // nguyên van, client moi tu choi sau khi da goi upstream;
+  // nguyên van, client moi tu choi sau khi da gọi upstream;
   // org/user NFD lệch khoa phiên noi/gui da chuẩn hoa
   // dot-2755). Không fallback co so/danh tính khác.
   const organizeId = canonicalNoticeHubKeyPart(rawOrganizeId);
@@ -320,8 +320,8 @@ export async function POST(req: NextRequest) {
     );
   }
   // dot-2816: vuot tran negotiate -> 429 terminal phía client
-  // (isRetryableNoticeStatus(429)=false, nut thu cong), không
-  // goi upstream mint token them.
+  // (isRetryableNoticeStatus(429)=false, nút thu cong), không
+  // gọi upstream mint token thêm.
   const rate = negotiateRateLimiter.check(`${organizeId}:${user}`, Date.now());
   if (!rate.allowed) {
     const res = noStoreJson(
@@ -349,7 +349,7 @@ export async function POST(req: NextRequest) {
   // negotiate unsigned, ai biết identity cung xin được token
   // du không noi hub được). Ticket dung lai cho WebSocket:
   // TTL 120s, negotiate tran 10s nen con >=110s tuổi khi
-  // browser noi (dot-2838 mint sau chi tiet kiem tới 10s,
+  // browser noi (dot-2838 mint sau chi tiết kiệm tới 10s,
   // không dang doi lay negotiate không xac thực). Staged
   // thiếu secret ngoai production: hubTicket null, không gui
   // param, backend chua dat secret van nhan legacy.

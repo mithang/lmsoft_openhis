@@ -77,7 +77,7 @@ export function usersPageState(
 }
 
 function text(v: unknown): string {
-  // dot-1941: ten/ma dem trang hiện nguyên van, trang dem không
+  // dot-1941: tên/ma dem trang hiện nguyên van, trang dem không
   // thanh —; trim hiển thi.
   // dot-2049: object/bool/số không hữu hạn không hiện thô
   // ('[object Object]'/'true'/'Infinity'); chuỗi đệm trim như cũ.
@@ -177,8 +177,8 @@ export function UsersClient() {
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
 
   // dot-1941: load không seq - doi trang/tu khoa/khoa nhanh, phan
-  // hoi cham cua yeu cau cu ghi de ket qua moi (mau seqRef cac
-  // component tim kiem khác). Chi yeu cau moi nhat được ghi state.
+  // hoi cham cua yeu cau cu ghi de kết qua moi (mau seqRef cac
+  // component tim kiểm khác). Chi yeu cau moi nhat được ghi state.
   const seqRef = useRef(0);
   // dot-2712 (X-21): mỗi lần tìm/lọc/sắp xếp/đổi trang load() đều
   // setRows(null) tháo toàn bộ form+lưới nên focus rơi BODY —

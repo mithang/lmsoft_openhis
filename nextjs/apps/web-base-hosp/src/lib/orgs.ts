@@ -10,7 +10,7 @@ export interface Org {
   name: string;
 }
 
-// dot-1962: ten/ma dem-trang truthy hiện o trong, key/testid/
+// dot-1962: tên/ma dem-trang truthy hiện o trong, key/testid/
 // selected lệch ma da trim; chuẩn hoa trim ngay khi normalize.
 // dot-2067: alias đầu rác (mảng/object/bool/số) hoặc chỉ-khoảng-trắng
 // từng chặn alias thật phía sau qua `??` — lấy chuỗi không trống đầu
@@ -53,11 +53,11 @@ export function filterOrgs(orgs: Org[], keyword: string): Org[] {
  * GET /api/co-so tra catalogOk {ok:true,data:normalizeOrg[]}.
  * dot-2473 (review59 A083) siet fail-closed: spec BFF moi dong
  * dung {organizeId:string,name:string} ('' khi upstream
- * null/thiếu, giu dong '(chua dat ten)'); SysOrgIndexVo goc
+ * null/thiếu, giu dong '(chua dat tên)'); SysOrgIndexVo goc
  * {string? OrganizeId, string? Name} da qua SysOrgSchema +
- * normalizeOrg o BFF. Trước đây dong rac bi lọc lang va field
- * rac (null/object/so) bi coerce thanh '' -> co so gia "(chua
- * dat ten)" / mất dong that ma UI bao tổng so nhu that. Nay
+ * normalizeOrg o BFF. Trước đây dong rác bi lọc lang va field
+ * rác (null/object/so) bi coerce thanh '' -> co so gia "(chua
+ * dat tên)" / mất dong that ma UI bao tổng so nhu that. Nay
  * bất ky dong/field lệch spec -> null de hiện loi; mang rong
  * that giu [].
  */

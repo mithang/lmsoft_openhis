@@ -20,7 +20,7 @@ export function ybbzLabelClient(code: unknown): string {
   // dot-1962: co dem trang (' 1 ') trước đây rot nhan hiện ma tho.
   // dot-2062: mang [1]/['0']/bool/object/Infinity trước đây thanh
   // nhan Co/Không gia hoac 'true'/'[object Object]'/'Infinity';
-  // identityText chi nhan chuỗi/so huu han, rac -> '' -> '—'.
+  // identityText chi nhan chuỗi/so huu han, rác -> '' -> '—'.
   const c = identityText(code);
   if (isNonFiniteText(c)) return '—';
   if (c === '1') return 'Có';

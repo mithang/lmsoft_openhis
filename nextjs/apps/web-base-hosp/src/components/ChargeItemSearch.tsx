@@ -128,7 +128,7 @@ export function chargeCategoriesOf(json: unknown): ChargeCategoryRow[] | null {
 export function ChargeItemSearch() {
   const [keyword, setKeyword] = useState('');
   const [category, setCategory] = useState('');
-  // dot-1962: lọc da ap dung tach khoi draft (chuyển trang
+  // dot-1962: lọc da ap dung tách khoi draft (chuyển trang
   // không keo tu khoa/nhom chua bam Tim). Select nhom chi la
   // draft nhu form goc bam Tim moi lọc.
   const [appliedKeyword, setAppliedKeyword] = useState('');
