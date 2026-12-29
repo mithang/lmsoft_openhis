@@ -1,7 +1,12 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { SSO_COOKIE, SESSION_COOKIE } from '@/lib/cookies';
-import { createSession, getSession, sessionCookieHeader } from '@/lib/session';
+import {
+  createSession,
+  getSession,
+  refreshSessionCookieHeader,
+  sessionCookieHeader,
+} from '@/lib/session';
 import { adoptTargetFromRequest, validateSsoToken } from '@/lib/sso-adopt';
 
 /**
@@ -33,7 +38,12 @@ export async function GET(req: NextRequest) {
   const loginLocation = `/login?next=${encodeURIComponent(target)}`;
 
   if (getSession(req.cookies.get(SESSION_COOKIE)?.value)) {
-    return redirectTo(target);
+    // dot-3395: đã có phiên vẫn đồng bộ cookie trượt khi tới hạn
+    // throttle — không mint phiên mới, không đổi đích.
+    const refresh = refreshSessionCookieHeader(
+      req.cookies.get(SESSION_COOKIE)?.value,
+    );
+    return redirectTo(target, refresh ?? undefined);
   }
   const ssoToken = req.cookies.get(SSO_COOKIE)?.value;
   if (!ssoToken) return redirectTo(loginLocation);
