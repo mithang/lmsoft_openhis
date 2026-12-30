@@ -233,7 +233,7 @@ export function AgriSelectClient() {
                   </tr>
                 ) : null}
                 {filtered.slice(0, RENDER_CAP).map((r) => (
-                  <tr key={r.dlCode} className={`border-t border-slate-100 transition hover:bg-slate-50 hover:${selectedCode === r.dlCode ? 'bg-slate-50 ' : 'odd:bg-white even:bg-slate-50/50'}`}>
+                  <tr key={r.dlCode} className={`border-t border-slate-100 transition hover:bg-slate-50 ${selectedCode === r.dlCode ? 'bg-slate-100' : 'odd:bg-white even:bg-slate-50/50'}`}>
                     <td className={tdCls}><span className="inline-flex min-w-[44px] items-center justify-center rounded bg-slate-50 px-2.5 py-0.5 font-mono text-[13px] font-bold text-[#003087] ring-1 ring-inset ring-slate-200">{r.dlCode}</span></td>
                     <td className={`${tdCls} font-semibold text-slate-900`}>{r.dlmc}</td>
                     <td className={`${tdCls} font-mono text-[13px]`}>{r.py}</td>

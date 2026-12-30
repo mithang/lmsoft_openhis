@@ -400,7 +400,7 @@ export function GzybCatalogueClient() {
                 </thead>
                 <tbody>
                   {rows.map((r, i) => (
-                    <tr key={i} className="odd:bg-white even:bg-slate-50/50 transition hover:bg-slate-50 hover:">
+                    <tr key={i} className="odd:bg-white even:bg-slate-50/50 transition hover:bg-slate-50">
                       {columns.map((c) => (
                         <td key={c.name} className={`border-b border-slate-100 px-3 py-2.5 text-slate-800 ${/(_CNT|_PRC|_AMT|_QTY|_PRICE|_AMOUNT|_FEE|_RATE|_MONEY|_JE|_DJ|_BL)$/.test(c.name) || c.name === 'VER' ? 'text-right font-semibold tabular-nums' : ''}`}>
                           {c.name.includes('FLAG') && cellText(r[c.name]) !== '—' ? (

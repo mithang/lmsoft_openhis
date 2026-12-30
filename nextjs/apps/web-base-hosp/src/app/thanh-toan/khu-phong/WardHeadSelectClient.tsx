@@ -233,7 +233,7 @@ export function WardHeadSelectClient() {
               </thead>
               <tbody>
                 {filtered.slice(0, RENDER_CAP).map((r) => (
-                  <tr key={r.gh} className={`border-t border-slate-100 transition hover:bg-slate-50 hover:${selectedGh === r.gh ? 'bg-slate-50 ' : 'odd:bg-white even:bg-slate-50/50'}`}>
+                  <tr key={r.gh} className={`border-t border-slate-100 transition hover:bg-slate-50 ${selectedGh === r.gh ? 'bg-slate-100' : 'odd:bg-white even:bg-slate-50/50'}`}>
                     <td className={`${tdCls} font-semibold text-slate-900`}>{r.Name}</td>
                     <td className={tdCls}><span className="inline-flex min-w-[44px] items-center justify-center rounded bg-slate-50 px-2.5 py-0.5 font-mono text-[13px] font-bold text-[#003087] ring-1 ring-inset ring-slate-200">{r.gh}</span></td>
                     <td className={tdCls}>{r.zc ? <span className="inline-flex items-center rounded bg-slate-50 px-2.5 py-0.5 text-[13px] font-semibold text-[#003087] ring-1 ring-inset ring-slate-200">{r.zc}</span> : r.zc}</td>
