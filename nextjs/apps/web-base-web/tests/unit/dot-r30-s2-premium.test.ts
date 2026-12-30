@@ -23,14 +23,18 @@ const contrast = (fg: string, bg: string) => {
   return (a + 0.05) / (b + 0.05);
 };
 
-describe('vòng 30 S2 danh sách người dùng premium ocean', () => {
-  it('đầu bộ lọc có dòng phân loại, huy hiệu phạm vi, vạch gradient token', () => {
+describe('vòng 30 S2 danh sách người dùng mẫu 3 (cập nhật vòng 38 S4)', () => {
+  it('đầu bộ lọc trắng phẳng, dòng phân loại xanh, phạm vi chữ, không gradient', () => {
     expect((src.match(/Quản trị · Người dùng/g) ?? []).length).toBeGreaterThanOrEqual(2);
     expect(src).toContain('Dữ liệu thật · Chỉ đọc');
-    expect(
-      (src.match(/absolute inset-x-0 top-0 h-1 bg-\[image:var\(--his-gradient-primary\)\]/g) ?? [])
-        .length,
-    ).toBeGreaterThanOrEqual(4);
+    expect(src).not.toContain('gradient');
+    expect(src).not.toContain('var(--his-ocean-');
+    expect(src).not.toContain('#073B5C');
+    expect(src).not.toContain('#0A4D73');
+    expect(src).toContain(
+      'flex flex-wrap items-end gap-3 rounded-[2px] border border-[#D0D7DE] bg-white p-4 shadow-none',
+    );
+    expect(src).toContain('text-sm font-bold uppercase tracking-[0.18em] text-[#003087]');
     expect(src).not.toContain('#1283C3');
     expect(src).not.toContain('#F4F9FC');
   });
@@ -41,19 +45,19 @@ describe('vòng 30 S2 danh sách người dùng premium ocean', () => {
     expect(src).toContain("{lockedOnPage.toLocaleString('vi-VN')}");
     expect(src).toContain('Theo điều kiện lọc hiện tại');
     expect(src).toContain('Chỉ tính các dòng đang hiển thị');
-    expect(src).toContain('bg-[var(--his-ocean-bg)]');
+    expect(src).toContain('min-h-[44px] rounded-[2px] border border-[#D0D7DE] bg-white p-4 shadow-none');
     expect(src).toContain('aria-label="Tổng quan người dùng"');
   });
 
-  it('cột khoa/tổ chức/trạng thái thành chip 44px, chữ trạng thái giữ nguyên', () => {
-    expect(src).toContain('flex h-11 w-11 shrink-0 items-center justify-center rounded-full');
+  it('cột khoa/tổ chức/trạng thái thành nhãn trắng 44px, chữ trạng thái giữ nguyên', () => {
+    expect(src).toContain('flex h-11 w-11 shrink-0 items-center justify-center rounded-[2px] border border-[#D0D7DE] bg-[#F0F4F5]');
     expect(src).toContain(
-      'inline-flex min-h-[44px] items-center rounded-md border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-2.5 py-1 font-mono',
+      'inline-flex min-h-[44px] items-center rounded-md border border-[#D0D7DE] bg-white px-2.5 py-1 font-mono',
     );
     expect(src).toContain(
-      'inline-flex min-h-[44px] max-w-full items-center rounded-full border border-[var(--his-ocean-border)] bg-white px-3.5 py-1.5',
+      'inline-flex min-h-[44px] max-w-full items-center rounded-[2px] border border-[#D0D7DE] bg-white px-3.5 py-1.5',
     );
-    expect(src).toContain("{r.locked === true ? 'bg-red-700' : 'bg-[image:var(--his-gradient-primary)]'}");
+    expect(src).toContain("${r.locked === true ? 'bg-[#B91C1C]' : 'bg-[#003087]'}");
     expect(src).toContain("{lockText(r.locked)}");
     expect(src).toContain('Nguồn: danh sách người dùng từ hệ thống gốc.');
   });
@@ -89,22 +93,20 @@ describe('vòng 30 S2 không đổi nghiệp vụ, đích chạm và tương ph�
     expect(src).not.toMatch(/\b(teal|emerald|amber|indigo|violet|purple|fuchsia|slate)-[0-9]/);
   });
 
-  it('huy hiệu, chip, thẻ tối thiểu 44px, không còn 32px/36px', () => {
+  it('nhãn, thẻ tối thiểu 44px, không còn 32px/36px', () => {
     expect((src.match(/min-h-\[44px\]/g) ?? []).length).toBeGreaterThanOrEqual(15);
     expect(src).not.toMatch(/min-h-\[(2[0-9]|3[0-9]|4[0-3])px\]/);
     expect(src).not.toContain('h-9 w-9');
-    expect(src).toContain('focus-visible:outline-[var(--his-ocean-primary)]');
+    expect(src).toContain('focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]');
   });
 
-  it('cặp chữ/nền ocean dùng trong danh sách đạt AA ≥ 4.5:1', () => {
-    // deep/header/primary/chữ phụ trên trắng, nền trang và tint; đỏ khóa trên đỏ nhạt.
-    expect(contrast('073B5C', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('073B5C', 'F4F9FC')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('0A4D73', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('0A4D73', 'EDF5FA')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('0A5C8C', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('102A3C', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('476274', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+  it('cặp chữ/nền mẫu 3 dùng trong danh sách đạt AA ≥ 4.5:1', () => {
+    expect(contrast('003087', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('003087', 'F0F4F5')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('FFFFFF', '003087')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('1F2A33', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('5A6B76', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('B91C1C', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('991B1B', 'FEF2F2')).toBeGreaterThanOrEqual(4.5);
   });
 });

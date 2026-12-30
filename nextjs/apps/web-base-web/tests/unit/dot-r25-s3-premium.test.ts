@@ -28,15 +28,18 @@ const contrast = (fg: string, bg: string) => {
   return (a + 0.05) / (b + 0.05);
 };
 
-describe('vòng 25 S3 thẻ bác sĩ theo chức vụ premium ocean', () => {
-  it('thẻ trắng vạch gradient, eyebrow + tiêu đề phân cấp + huy hiệu phạm vi', () => {
+describe('vòng 25 S3 thẻ bác sĩ theo chức vụ mẫu 3 (cập nhật vòng 38 S4)', () => {
+  it('thẻ trắng phẳng full màn hình, eyebrow xanh + tiêu đề + phạm vi chữ', () => {
+    expect(src).not.toContain('gradient');
+    expect(src).not.toContain('var(--his-ocean-');
     expect(src).toContain(
-      'absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]',
+      'mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d0d7de] bg-white p-4 text-[#1f2a33] shadow-none',
     );
+    expect(src).toContain('text-xs font-bold uppercase tracking-[0.14em] text-[#003087]');
     expect(src).toContain('aria-labelledby="duty-doctors-heading"');
     expect(src).toContain('Dữ liệu cơ bản · Nhân sự');
     expect(src).toContain(
-      'text-xl font-extrabold tracking-tight text-[var(--his-ocean-deep)]',
+      'mt-1 break-words rounded-sm text-xl font-bold text-[#1f2a33]',
     );
     expect(src).toContain('Chỉ đọc · Theo chức vụ');
     expect(src).toContain(
@@ -50,28 +53,31 @@ describe('vòng 25 S3 thẻ bác sĩ theo chức vụ premium ocean', () => {
     expect(src).toContain('tabIndex={-1}');
   });
 
-  it('trạng thái rỗng viền đứt căn giữa, dòng nguồn thành chip điểm nhấn', () => {
+  it('trạng thái rỗng trắng viền xám căn giữa, dòng nguồn chữ phụ phẳng', () => {
     expect(src).toContain('data-testid="duty-doctors-empty"');
     expect(src).toContain(
-      'border border-dashed border-[var(--his-ocean-border)]',
+      'mt-4 flex min-h-[44px] w-full max-w-none items-center justify-center rounded-sm border border-[#d0d7de] bg-white px-4 py-6 text-center',
     );
+    expect(src).not.toContain('border-dashed');
     expect(src).toContain(
       'Chưa có bác sĩ ngoại trú nào cho chức vụ này',
     );
     expect(src).toContain(
-      '<span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />',
+      'className="mt-3 flex min-h-[44px] items-center text-sm font-medium text-[#425466]"',
     );
     expect(src).toContain('Nguồn: bác sĩ theo chức vụ từ hệ thống gốc.');
   });
 
-  it('bảng trong panel xanh rất nhạt, số đếm huy hiệu vạch trái số vi-VN', () => {
+  it('bảng trong khung trắng đầu bảng xám nhạt, số đếm phẳng số vi-VN', () => {
     expect(src).toContain(
-      'rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-2 sm:p-3',
+      'mt-4 w-full min-w-0 max-w-none overflow-x-auto rounded-sm border border-[#d0d7de] bg-white p-2 shadow-none sm:p-3',
     );
+    expect(src).toContain('[&_thead_th]:!bg-[#f0f4f5]');
+    expect(src).toContain('[&_thead_th]:![background-image:none]');
     expect(src).toContain('data-testid="duty-doctors-count"');
     expect(src).toContain('role="status" aria-live="polite"');
     expect(src).toContain(
-      'border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)]',
+      'mt-3 flex min-h-[44px] items-center text-sm font-semibold tabular-nums text-[#1f2a33]',
     );
     expect(src).toContain(
       "Tổng số: {rows.length.toLocaleString('vi-VN')} bác sĩ.",
@@ -81,7 +87,7 @@ describe('vòng 25 S3 thẻ bác sĩ theo chức vụ premium ocean', () => {
 });
 
 describe('vòng 25 S3 không đổi nghiệp vụ, đích chạm và tương phản AA', () => {
-  it('giữ nguyên API đọc, testid, không POST mới, không màu ngoài ocean', () => {
+  it('giữ nguyên API đọc, testid, không POST mới, không màu ngoài mẫu 3', () => {
     expect(src).toContain(
       'fetch(`/api/danh-muc/bac-si-theo-chuc-vu?dutyCode=${encodeURIComponent(dutyCode)}`',
     );
@@ -101,22 +107,19 @@ describe('vòng 25 S3 không đổi nghiệp vụ, đích chạm và tương ph�
     expect(src).not.toContain('#F4F9FC');
   });
 
-  it('huy hiệu, chip và số đếm tối thiểu 44px, vòng tiêu điểm ocean rõ', () => {
+  it('phạm vi, trạng thái và số đếm tối thiểu 44px, vòng tiêu điểm mẫu 3 rõ', () => {
     expect((src.match(/min-h-\[44px\]/g) ?? []).length).toBeGreaterThanOrEqual(4);
     expect(src).toContain(
-      'focus-visible:outline-[var(--his-ocean-primary)]',
+      'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]',
     );
   });
 
-  it('cặp chữ/nền ocean dùng trong thẻ đạt AA ≥ 4.5:1', () => {
-    // deep trên trắng/tint/nền trang, header trên tint/trắng,
-    // chữ phụ trên trắng, trắng trên primary.
-    expect(contrast('073B5C', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('073B5C', 'EDF5FA')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('073B5C', 'F4F9FC')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('0A4D73', 'EDF5FA')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('0A4D73', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('476274', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('FFFFFF', '0A5C8C')).toBeGreaterThanOrEqual(4.5);
+  it('cặp chữ/nền mẫu 3 dùng trong thẻ đạt AA ≥ 4.5:1', () => {
+    expect(contrast('003087', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('003087', 'F0F4F5')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('1F2A33', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('1F2A33', 'F0F4F5')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('425466', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('FFFFFF', '003087')).toBeGreaterThanOrEqual(4.5);
   });
 });

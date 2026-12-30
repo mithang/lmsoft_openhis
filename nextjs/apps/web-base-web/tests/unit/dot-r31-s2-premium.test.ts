@@ -23,23 +23,26 @@ const contrast = (fg: string, bg: string) => {
   return (a + 0.05) / (b + 0.05);
 };
 
-describe('vòng 31 S2 đầu trang quản lý từ điển premium ocean', () => {
-  it('hero có vạch gradient đáy, eyebrow text-sm và tiêu đề phân cấp', () => {
-    expect(src).toContain('relative mb-6 overflow-hidden rounded-2xl');
+describe('vòng 31 S2 đầu trang quản lý từ điển mẫu 3 (cập nhật vòng 38 S4)', () => {
+  it('đầu trang trắng vạch trên #003087 full màn hình, eyebrow text-sm, tiêu đề tối', () => {
+    expect(src).toContain(
+      'mb-6 w-full max-w-none rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white px-5 py-6 shadow-none',
+    );
+    expect(src).not.toContain('gradient');
+    expect(src).not.toContain('var(--his-ocean-');
+    expect(src).not.toContain('#073B5C');
+    expect(src).not.toContain('#0A4D73');
     expect(src).not.toContain('rounded-full border border-white/15');
     expect(src).not.toContain('text-xs');
-    expect(src).toContain(
-      'aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1 bg-[image:var(--his-gradient-primary)]"',
-    );
-    expect(src).toContain('text-sm font-bold uppercase tracking-[0.14em] text-[var(--his-sidebar-group)]');
+    expect(src).toContain('text-sm font-bold uppercase tracking-[0.14em] text-[#003087]');
     expect(src).toContain('Hệ thống thông tin bệnh viện — Base Web · Quản trị hệ thống');
     expect(src).toContain(
-      '<h1 className="mt-2 break-words text-2xl font-extrabold tracking-tight text-white sm:text-3xl">Quản lý từ điển</h1>',
+      '<h1 className="mt-2 break-words text-2xl font-bold text-[#1F2A33] sm:text-3xl">Quản lý từ điển</h1>',
     );
     expect(src).not.toContain('#1283C3');
   });
 
-  it('ba chip điểm chính 44px kèm điểm nhấn, giữ nguyên chữ và nhãn', () => {
+  it('ba mục điểm chính trắng 44px kèm chấm xanh, giữ nguyên chữ và nhãn', () => {
     expect(src).toContain('aria-label="Điểm chính"');
     for (const chip of [
       'Loại từ điển dùng chung toàn hệ thống',
@@ -49,19 +52,22 @@ describe('vòng 31 S2 đầu trang quản lý từ điển premium ocean', () =>
       expect(src).toContain(chip);
     }
     expect(
-      (src.match(/inline-flex min-h-\[44px\] items-center gap-2 rounded-full border border-white\/25 bg-white\/10 px-3\.5 py-1\.5/g) ?? [])
+      (src.match(/inline-flex min-h-\[44px\] items-center gap-2 rounded-sm border border-\[#D0D7DE\] bg-white px-3\.5 py-1\.5 text-sm font-semibold text-\[#1F2A33\]/g) ?? [])
         .length,
     ).toBe(3);
   });
 
-  it('thẻ xem từ điển dùng chung có vạch gradient đỉnh và huy hiệu phạm vi 44px', () => {
+  it('thẻ xem từ điển dùng chung trắng vạch trên #003087 phẳng và nhãn phạm vi 44px', () => {
     expect(src).toContain(
-      'aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]"',
+      'aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[#003087]"',
+    );
+    expect(src).toContain(
+      'relative mb-6 w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] bg-white p-5 pt-6 shadow-none',
     );
     expect(src).toContain('Dữ liệu dùng chung');
     expect(src).toContain('Dữ liệu thật · Chỉ đọc');
     expect(
-      (src.match(/inline-flex min-h-\[44px\] items-center gap-2 rounded-full border border-\[var\(--his-ocean-border\)\] bg-\[var\(--his-ocean-tint\)\] px-3\.5 py-1\.5/g) ?? [])
+      (src.match(/inline-flex min-h-\[44px\] items-center gap-2 rounded-sm border border-\[#D0D7DE\] bg-white px-3\.5 py-1\.5 text-sm font-bold uppercase tracking-\[0\.14em\] text-\[#003087\]/g) ?? [])
         .length,
     ).toBe(2);
     expect(src).toContain('Xem từ điển dùng chung (dữ liệu thật, chỉ-đọc)');
@@ -89,19 +95,16 @@ describe('vòng 31 S2 không đổi nghiệp vụ, đích chạm và tương ph�
     expect(src).not.toMatch(/\b(teal|emerald|amber|indigo|violet|purple|fuchsia|slate)-[0-9]/);
   });
 
-  it('chip, huy hiệu, liên kết tối thiểu 44px, không còn 32px', () => {
+  it('mục điểm chính, nhãn phạm vi, liên kết tối thiểu 44px, không còn 32px', () => {
     expect((src.match(/min-h-\[44px\]/g) ?? []).length).toBeGreaterThanOrEqual(6);
     expect(src).not.toMatch(/min-h-\[(2[0-9]|3[0-9]|4[0-3])px\]/);
-    expect(src).toContain('focus-visible:ring-[var(--his-ocean-accent)]');
+    expect(src).toContain('focus-visible:ring-2 focus-visible:ring-[#003087]');
   });
 
-  it('cặp chữ/nền ocean dùng ở đầu trang đạt AA ≥ 4.5:1', () => {
-    // Eyebrow/chữ phụ trên xanh biển sâu, tiêu đề trắng, huy hiệu trên tint, chữ phụ trên trắng.
-    expect(contrast('9CCFE8', '073B5C')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('EAF4FA', '073B5C')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('FFFFFF', '073B5C')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('0A4D73', 'EDF5FA')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('073B5C', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('476274', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+  it('cặp chữ/nền mẫu 3 dùng ở đầu trang đạt AA ≥ 4.5:1', () => {
+    expect(contrast('003087', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('FFFFFF', '003087')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('1F2A33', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('42525E', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
   });
 });

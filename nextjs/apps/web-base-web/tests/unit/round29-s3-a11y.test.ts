@@ -144,9 +144,10 @@ describe('vòng 29 S3: lỗi validate một chỗ, gợi ý và nhãn gắn đú
     expect(client.match(/aria-required="true"/g)).toHaveLength(2);
   });
 
-  it('đích chạm ≥44px và viền tiêu điểm ocean giữ nguyên, không Shell', () => {
+  it('đích chạm ≥44px và viền tiêu điểm mẫu 3 giữ nguyên, không Shell', () => {
     expect(client).toContain('min-h-[48px]');
-    expect(client).toContain('focus:ring-[#0A5C8C]');
+    expect(client).toContain('focus:border-[#003087] focus:ring-2 focus:ring-[#003087]');
+    expect(client).not.toContain('#0A5C8C');
     expect(client).not.toContain("from '@/components/Shell'");
   });
 });

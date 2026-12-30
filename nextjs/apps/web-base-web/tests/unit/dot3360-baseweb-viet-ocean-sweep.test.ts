@@ -109,6 +109,9 @@ function stripComments(raw: string): string {
 
 function clean(s: string): string {
   return s
+    // Mã màu hex là identifier trình bày, không phải chữ hiển thị:
+    // #d0d7de từng bị chẻ thành âm tiết trần "de" (vòng 38 S4).
+    .replace(/#[0-9a-fA-F]{3,8}/g, ' ')
     .replace(/`[^`]*`/g, ' ')
     .replace(/https?:\/\/\S+/g, ' ')
     .replace(/<[^>]*>/g, ' ')
@@ -194,7 +197,7 @@ function scan(): Scan {
   return cached;
 }
 
-describe('dot3360 quét trang con web-base-web: dấu/CJK/ocean', () => {
+describe('dot3360 quét trang con web-base-web: dấu/CJK/mẫu 3 (cập nhật vòng 38 S4)', () => {
   it('scanner bắt mẫu sai, không bắt slug/testid/giá/Chung/amber', () => {
     expect(violationsIn('Thong bao khong duoc de trong')).toContain('khong');
     expect(violationsIn('Danh muc thuoc')).toContain('thuoc');
@@ -210,6 +213,8 @@ describe('dot3360 quét trang con web-base-web: dấu/CJK/ocean', () => {
       'text-cyan-600',
     ]);
     expect(colorViolationsIn('style={{ color: "#0d9488" }}')).toEqual(['#0d9488']);
+    // Hex mẫu 3 trong class không phải chữ thiếu dấu.
+    expect(violationsIn('border-[#d0d7de] bg-white text-[#1f2a33]')).toEqual([]);
     expect(
       colorViolationsIn(
         'border-amber-200 bg-amber-50 text-amber-900 text-slate-900 ' +
@@ -243,13 +248,16 @@ describe('dot3360 quét trang con web-base-web: dấu/CJK/ocean', () => {
     );
   }, 60000);
 
-  it('3 trang con premium ocean, không teal/amber sót (neo hồi quy)', () => {
+  it('3 trang con mẫu 3 trắng/#003087, không teal/amber/gradient sót (neo hồi quy)', () => {
     const read = (rel: string) => readFileSync(join(appRoot, rel), 'utf8');
-    // Hai trang chi tiết danh mục dùng hero/card premium dùng
-    // chung; khóa cả component để ocean không chỉ nằm ở tên gọi.
+    // Hai trang chi tiết danh mục dùng hero/card dùng chung; khóa
+    // cả component để mẫu 3 không chỉ nằm ở tên gọi.
     const hero = read('src/app/du-lieu-co-ban/PremiumCatalogHero.tsx');
-    expect(hero).toContain('from-[#073B5C] to-[#0A4D73]');
-    expect(hero).toContain('border-[var(--his-ocean-border)]');
+    expect(hero).toContain('border-t-4 border-t-[#003087] bg-white');
+    expect(hero).toContain('border border-[#D0D7DE]');
+    expect(hero).not.toContain('gradient');
+    expect(hero).not.toContain('#073B5C');
+    expect(hero).not.toContain('#0A4D73');
     expect(hero).not.toContain('teal');
     for (const rel of [
       'src/app/danh-muc-thu-phi/[sfxmCode]/page.tsx',
@@ -262,10 +270,10 @@ describe('dot3360 quét trang con web-base-web: dấu/CJK/ocean', () => {
       expect(t).not.toContain('amber');
     }
     const tuDien = read('src/app/tu-dien/page.tsx');
-    expect(tuDien).toContain('border-[var(--his-ocean-border)]');
-    expect(tuDien).toContain('bg-[var(--his-ocean-tint)]');
-    expect(tuDien).toContain('bg-[image:var(--his-gradient-primary)]');
-    expect(tuDien).toContain('hover:bg-[image:var(--his-gradient-primary-hover)]');
+    expect(tuDien).toContain('border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white');
+    expect(tuDien).toContain('bg-[#003087]');
+    expect(tuDien).not.toContain('gradient');
+    expect(tuDien).not.toContain('var(--his-ocean-');
     expect(tuDien).not.toContain('teal');
   });
 });

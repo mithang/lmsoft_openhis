@@ -126,9 +126,9 @@ describe('dot-3422 tràn ngang, vùng an toàn và tiêu điểm', () => {
     expect(layer).toContain('outline: var(--his-shell-focus-width) solid var(--his-focus-on-dark)');
     expect(layer).toContain('outline: var(--his-shell-focus-width) solid var(--his-ocean-primary)');
     expect(layer).toContain('outline-offset: -3px');
-    expect(contrast('#9ccfe8', '#073b5c')).toBeGreaterThanOrEqual(3);
-    expect(contrast('#9ccfe8', '#0a4d73')).toBeGreaterThanOrEqual(3);
-    expect(contrast('#0a5c8c', '#ffffff')).toBeGreaterThanOrEqual(3);
+    expect(contrast('#ffffff', '#003087')).toBeGreaterThanOrEqual(3);
+    expect(contrast('#ffdd00', '#003087')).toBeGreaterThanOrEqual(3);
+    expect(contrast('#003087', '#ffffff')).toBeGreaterThanOrEqual(3);
   });
 
   it('giảm chuyển động, tương phản cưỡng bức và in ấn bao phủ', () => {
@@ -142,18 +142,13 @@ describe('dot-3422 tràn ngang, vùng an toàn và tiêu điểm', () => {
 describe('dot-3422 tương phản AA và cú pháp CSS', () => {
   it('chữ khung đạt AA trên nền dùng thật', () => {
     const pairs: Array<[string, string]> = [
-      ['#ffffff', '#073b5c'],
-      ['#ffffff', '#0a4d73'],
-      ['#ffffff', '#0a5c8c'],
-      ['#eaf4fa', '#073b5c'],
-      ['#c2dcec', '#0a4d73'],
-      ['#9ccfe8', '#073b5c'],
-      ['#073b5c', '#ffffff'],
-      ['#073b5c', '#f4f9fc'],
-      ['#0a5c8c', '#ffffff'],
-      ['#0a5c8c', '#edf5fa'],
-      ['#476274', '#ffffff'],
-      ['#476274', '#f4f9fc'],
+      ['#ffffff', '#003087'],
+      ['#003087', '#ffffff'],
+      ['#003087', '#f0f4f5'],
+      ['#212b32', '#ffffff'],
+      ['#212b32', '#f0f4f5'],
+      ['#4c6272', '#ffffff'],
+      ['#4c6272', '#f0f4f5'],
     ];
     for (const [fg, bg] of pairs) {
       expect(contrast(fg, bg), `${fg} trên ${bg}`).toBeGreaterThanOrEqual(4.5);
@@ -173,12 +168,15 @@ describe('dot-3422 tương phản AA và cú pháp CSS', () => {
 
   it('lớp CSS từ dot-3422 tới mẫu 3 không ký tự lạ, chỉ màu đã duyệt', () => {
     expect(layer).not.toMatch(/[぀-ヿ㐀-鿿豈-﫿�]/);
-    // Màu lớp cũ còn trong globals (báo defect) + mẫu 3/trắng/xám.
+    // Mẫu 3/trắng/xám + trạng thái đỏ; không còn hex ocean cũ.
     const allowed = new Set([
-      '#073b5c', '#0a4d73', '#0a5c8c', '#1283c3',
-      '#ffffff', '#f4f9fc', '#fff', '#000', '#003087', '#212b32',
-      '#4c6272', '#b91c1c', '#d8dde0', '#f0f4f5', '#fef2f2', '#ffdd00',
+      '#ffffff', '#fff', '#000', '#000000', '#003087', '#212b32',
+      '#4c6272', '#768692', '#b91c1c', '#d8dde0', '#e8edee',
+      '#f0f4f5', '#fef2f2', '#ffdd00',
     ]);
+    for (const oldOcean of ['#073b5c', '#0a4d73', '#0a5c8c', '#1283c3']) {
+      expect(layer.toLowerCase(), oldOcean).not.toContain(oldOcean);
+    }
     const found = new Set(layer.toLowerCase().match(/#[0-9a-f]{3,8}\b/g) ?? []);
     for (const hex of found) expect(allowed, `màu ngoài palette: ${hex}`).toContain(hex);
   });

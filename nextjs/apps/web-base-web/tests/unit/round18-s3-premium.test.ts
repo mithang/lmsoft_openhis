@@ -49,7 +49,7 @@ const contrast = (fg: string, bg: string) => {
   return (a + 0.05) / (b + 0.05);
 };
 
-describe('vòng 18 S3 palette ocean nghiêm túc, bỏ trang trí sặc', () => {
+describe('vòng 18 S3 palette mẫu 3 nghiêm túc, bỏ trang trí sặc (cập nhật vòng 38 S4)', () => {
   it('toàn phạm vi dữ liệu/quản trị: 0 teal/amber/cầu vồng, 0 ring trong suốt, text-xs chỉ nhãn phụ', () => {
     expect(scope).not.toMatch(/\b(teal|cyan|emerald|amber|indigo|violet|purple|fuchsia)-[0-9]/);
     expect(scope).not.toContain('rgb(18_131_195/');
@@ -62,24 +62,26 @@ describe('vòng 18 S3 palette ocean nghiêm túc, bỏ trang trí sặc', () => 
     expect(scope).not.toContain('bg-white/10"\n      />');
   });
 
-  it('palette đúng 5 mã và tương phản AA: trắng trên deep/header/primary, accent ≥3:1 trên trắng', () => {
-    for (const hex of ['#073B5C', '#0A4D73', '#1283C3', '#F4F9FC']) {
+  it('palette mẫu 3 một xanh #003087/trắng/xám và tương phản AA, không hex ocean cũ', () => {
+    for (const hex of ['#003087', '#F0F4F5', '#D0D7DE']) {
       expect(scope.toUpperCase()).toContain(hex);
     }
-    expect(contrast('FFFFFF', '073B5C')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('FFFFFF', '0A4D73')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('FFFFFF', '0A5C8C')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('1283C3', 'FFFFFF')).toBeGreaterThanOrEqual(3);
-    expect(contrast('073B5C', 'F4F9FC')).toBeGreaterThanOrEqual(4.5);
+    for (const oldOcean of ['#073B5C', '#0A4D73', '#0A5C8C', '#1283C3', '#F4F9FC']) {
+      expect(scope.toUpperCase(), oldOcean).not.toContain(oldOcean);
+    }
+    expect(scope).toContain('bg-white');
+    expect(scope).not.toContain('gradient');
+    expect(contrast('FFFFFF', '003087')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('003087', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('003087', 'F0F4F5')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('768692', 'FFFFFF')).toBeGreaterThanOrEqual(3);
   });
 
-  it('hero/card dùng chung: vạch accent, bóng token ocean, thẻ trắng viền trên accent', () => {
-    expect(hero).toContain('bg-gradient-to-br from-[#073B5C] to-[#0A4D73]');
-    expect(hero).toContain('absolute inset-x-0 bottom-0 h-1 bg-[#1283C3]');
-    expect(hero).toContain('shadow-[var(--his-shadow-md)]');
-    expect(hero).toContain('bg-white p-4 shadow-sm sm:p-5 border-t-4 border-t-[#1283C3]');
-    expect(hero).not.toContain('shadow-md sm:p-6');
-    expect(strip).toContain('bg-[var(--his-ocean-tint)] p-4 shadow-[var(--his-shadow-sm)] sm:p-5 border-l-4 border-l-[#1283C3]');
+  it('đầu trang/thẻ dùng chung: trắng vạch trên #003087, không bóng/gradient', () => {
+    expect(hero).toContain('rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-4 shadow-none');
+    expect(hero).toContain('mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:p-5');
+    expect(hero).not.toContain('gradient');
+    expect(strip).toContain('rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white p-4 shadow-none sm:p-5');
     expect(strip).toContain('Cách dùng nhanh');
   });
 });
@@ -95,29 +97,29 @@ describe('vòng 18 S3 hierarchy/KPI/bảng/form states', () => {
     expect(catalog).toContain('data-testid={`${testId}-count`}');
     expect(catalog).toContain('tabular-nums');
     expect(catalog).toContain(
-      'overflow-x-auto rounded-2xl border border-[var(--his-ocean-border)] bg-white shadow-[var(--his-shadow-sm)]',
+      'w-full min-w-0 max-w-none overflow-x-auto rounded-sm border border-[#D0D7DE] bg-white shadow-none',
     );
   });
 
-  it('quản trị người dùng: ring đặc accent, KPI text-sm, disabled rõ, bảng đóng khung', () => {
-    expect(users).toContain('focus:ring-[var(--his-ocean-accent)]');
-    expect(users).toContain('focus-visible:ring-[var(--his-ocean-accent)]');
+  it('quản trị người dùng: ring đặc #003087, chỉ số text-sm, aria-disabled rõ, bảng đóng khung', () => {
+    expect(users).toContain('focus:ring-2 focus:ring-[#003087]');
+    expect(users).toContain('focus-visible:ring-2 focus-visible:ring-[#003087]');
     expect(users).toContain('text-sm font-bold uppercase tracking-[0.14em]');
-    expect(users).toContain('disabled:bg-[var(--his-ocean-bg)]');
+    expect(users).toContain('aria-disabled:bg-[#F0F4F5]');
     expect(users).not.toContain('disabled:opacity-40');
     expect(users).toContain('data-testid="nguoi-dung-count"');
     expect(users).toContain('Tổng người dùng');
     expect(users).toContain('Đã khóa trên trang này');
   });
 
-  it('trang quản trị/từ điển: ghi chú thông tin ocean #F4F9FC, chip/eyebrow text-sm, tiếng Việt có dấu', () => {
+  it('trang quản trị/từ điển: ghi chú trắng vạch trái #003087, nhãn/eyebrow text-sm, tiếng Việt có dấu', () => {
     for (const src of [usersPage, detailPage]) {
-      expect(src).toContain('border-l-[#1283C3] bg-[#F4F9FC]');
+      expect(src).toContain('border-l-4 border-l-[#003087] bg-white');
       expect(src).toContain('data-testid="readonly-note"');
       expect(src).toContain('Quản trị nền tảng · Người dùng');
     }
     expect(tuDien).toContain('Quản lý từ điển');
-    expect(tuDien).toContain('text-base leading-relaxed text-[var(--his-ocean-tint)]');
+    expect(tuDien).toContain('text-base leading-relaxed text-[#42525E]');
     expect(tuDien).toContain('Mở từ điển dùng chung');
   });
 });

@@ -27,11 +27,13 @@ const detail = readFileSync(
 );
 
 describe('dot-3370 thẻ hướng dẫn + mục đánh số 4 trang quan-tri/ung-dung', () => {
-  it('mọi trang: thẻ hướng dẫn ocean, mục 01, không teal', () => {
+  it('mọi trang: thẻ hướng dẫn trắng mẫu 3, mục 01, không teal/gradient', () => {
     for (const [name, src] of Object.entries(pages)) {
       expect(src, name).toContain('aria-label="Hướng dẫn sử dụng trang"');
       expect(src, name).toContain('grid grid-cols-1 gap-3 sm:grid-cols-3');
-      expect(src, name).toContain('bg-[image:var(--his-gradient-primary)]');
+      expect(src, name).not.toContain('gradient');
+      expect(src, name).not.toContain('var(--his-ocean-');
+      expect(src, name).toContain('border border-[#D0D7DE] bg-white');
       expect(src, name).toContain('>01</span>');
       expect(src, name).not.toContain('teal-');
     }
@@ -40,12 +42,9 @@ describe('dot-3370 thẻ hướng dẫn + mục đánh số 4 trang quan-tri/ung
   it('trang có phần quản trị: mục 02 + thẻ trắng bọc BaseCrudClient', () => {
     for (const name of ['ung-dung', 'ung-dung/co-so', 'quan-tri/nguoi-dung']) {
       expect(pages[name], name).toContain('>02</span>');
-      // Vòng 36 S1: các trang này CHƯA mẫu 3 (còn hero gradient/rounded-2xl — defect ghi báo cáo);
-      // khóa cấu trúc thẻ trắng hiện tại, không khóa gradient thêm.
       expect(pages[name], name).toContain(
-        'rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4',
+        'border border-[#D0D7DE] bg-white p-4 shadow-none sm:p-5',
       );
-      expect(pages[name], name).toContain('shadow-[var(--his-shadow-sm)] sm:p-5');
     }
     expect(pages['ung-dung']).toContain('Tra cứu ứng dụng đã đăng ký');
     expect(pages['ung-dung']).toContain('Quản trị ứng dụng');
@@ -76,7 +75,7 @@ describe('dot-3370 thẻ hướng dẫn + mục đánh số 4 trang quan-tri/ung
   });
 });
 
-describe('dot-3370 UsersClient premium vòng 5', () => {
+describe('dot-3370 UsersClient mẫu 3 (cập nhật vòng 38 S4)', () => {
   it('tiêu đề bộ lọc + aria-label form, testid/logic giữ nguyên', () => {
     expect(users).toContain('aria-label="Bộ lọc danh sách người dùng"');
     expect(users).toContain('Bộ lọc danh sách');
@@ -85,9 +84,10 @@ describe('dot-3370 UsersClient premium vòng 5', () => {
     expect(users).not.toContain('teal-');
   });
 
-  it('3 thẻ KPI có thanh nhấn ocean, số vẫn suy từ dữ liệu thật', () => {
-    const bars = users.match(/absolute inset-x-0 top-0 h-1/g) ?? [];
-    expect(bars).toHaveLength(4); // vòng 30 S2: + vạch thẻ đang tải
+  it('3 thẻ chỉ số trắng viền xám, số vẫn suy từ dữ liệu thật', () => {
+    expect(users).not.toContain('gradient');
+    const cards = users.match(/min-h-\[44px\] rounded-\[2px\] border border-\[#D0D7DE\] bg-white p-4 shadow-none/g) ?? [];
+    expect(cards).toHaveLength(3);
     expect(users).toContain(
       'const lockedOnPage = (rows ?? []).filter((r) => r.locked === true).length;',
     );
@@ -98,7 +98,7 @@ describe('dot-3370 UsersClient premium vòng 5', () => {
     expect(users).toContain(
       "(r.name ?? '').trim().charAt(0).toUpperCase() || '?'",
     );
-    expect(users).toContain('rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint-strong)]'); // vòng 30 S2: avatar 44px viền ocean
+    expect(users).toContain('flex h-11 w-11 shrink-0 items-center justify-center rounded-[2px] border border-[#D0D7DE] bg-[#F0F4F5]');
     expect(users).toContain('Tên nhân viên');
   });
 });

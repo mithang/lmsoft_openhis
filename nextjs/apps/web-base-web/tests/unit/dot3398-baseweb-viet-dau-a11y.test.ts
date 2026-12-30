@@ -287,7 +287,7 @@ describe('dot3398 tiếng Việt có dấu + CJK toàn src+docs web-base-web', (
   });
 });
 
-describe('dot3398 trợ năng: đích chạm ≥44px, focus ocean, nhãn aria (trừ Shell)', () => {
+describe('dot3398 trợ năng: đích chạm ≥44px, focus mẫu 3, nhãn aria (trừ Shell)', () => {
   const tags = interactiveTags();
 
   it('quét đủ thẻ tương tác và mọi đích chạm ≥44px (checkbox theo nhãn bọc)', () => {
@@ -296,12 +296,14 @@ describe('dot3398 trợ năng: đích chạm ≥44px, focus ocean, nhãn aria (t
     expect(bad.map((t) => `${t.file}:${t.line} <${t.tag}> ${t.cls.slice(0, 80)}`)).toEqual([]);
   });
 
-  it('mọi nút/liên kết/trường (trừ checkbox) có focus tường minh; vòng toàn cục ocean còn nguyên', () => {
+  it('mọi nút/liên kết/trường (trừ checkbox) có focus tường minh; vòng toàn cục mẫu 3 còn nguyên', () => {
     const bad = tags.filter((t) => !isCheckbox(t) && !/focus/.test(t.cls));
     expect(bad.map((t) => `${t.file}:${t.line} <${t.tag}>`)).toEqual([]);
     const css = readFileSync(join(appRoot, 'src/app/globals.css'), 'utf8');
     expect(css).toMatch(/:focus-visible\s*\{\s*outline:\s*2px solid var\(--his-focus\)/);
-    expect(css).toContain('--his-focus: #0a5c8c');
+    expect(css).toContain('--his-mau3-blue: #003087;');
+    expect(css).toContain('--his-focus: #003087;');
+    expect(css.toLowerCase()).not.toContain('#0a5c8c');
   });
 
   it('mọi trường biểu mẫu có nhãn: aria-label/labelledby, htmlFor khớp id, hoặc nằm trong <label>', () => {

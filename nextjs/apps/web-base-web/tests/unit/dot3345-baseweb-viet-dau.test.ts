@@ -76,7 +76,7 @@ const appRoot = join(__dirname, '..', '..');
 
 function clean(s: string): string {
   return s
-    .replace(/#[0-9a-fA-F]{3,8}\b/g, ' ') // mã màu hex mẫu 3, không phải âm tiết
+    .replace(/#[0-9a-fA-F]{3,8}/g, ' ') // mã màu hex mẫu 3, kể cả trước dấu gạch dưới
     .replace(/`[^`]*`/g, ' ')
     .replace(/https?:\/\/\S+/g, ' ')
     .replace(/<[^>]*>/g, ' ')
@@ -201,6 +201,9 @@ describe('dot3345 audit tiếng Việt có dấu web-base-web (src UI/thông bá
       ),
     ).toEqual([]);
     expect(violationsIn('Thông báo mới, bệnh nhân đã được khám')).toEqual([]);
+    expect(
+      violationsIn('[border-color:#003087_#d0d7de_#d0d7de]'),
+    ).toEqual([]);
   });
 
   it('quét đủ phạm vi: trên 120 file src và trên 4500 chuỗi', () => {

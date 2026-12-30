@@ -27,14 +27,17 @@ const loginForm = read('src/components/LoginForm.tsx');
 const all = [home, loginPage, loginForm];
 
 describe('vòng 36 S4 mẫu 3 — trang chủ + đăng nhập web-base-web', () => {
-  it('tắt gradient/bóng ocean cũ bằng style nội tuyến tại chỗ', () => {
+  it('đầu trang mẫu 3 phẳng, không còn class/style tắt gradient ocean cũ', () => {
+    expect(home).not.toContain('his-home-hero');
+    expect(home).not.toContain('backgroundImage');
     expect(home).toContain(
-      "<header style={{ backgroundImage: 'none', boxShadow: 'none' }} className=\"his-home-hero",
+      '<header className="mb-6 w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-4 shadow-none sm:p-6">',
     );
-    expect(home).toContain("borderTop: '1px solid #D0D7DE'");
-    expect(home.match(/borderLeft: '1px solid #D0D7DE'/g)).toHaveLength(4);
+    expect(home.match(/border-l-4 border-l-\[#003087\]/g)).toHaveLength(4);
+    expect(loginPage).not.toContain('his-login-hero');
+    expect(loginPage).not.toContain('backgroundImage');
     expect(loginPage).toContain(
-      "<header style={{ backgroundImage: 'none', boxShadow: 'none' }} className=\"his-login-hero w-full bg-[#003087]",
+      '<header className="w-full max-w-none bg-[#003087] px-4 py-3 shadow-none sm:px-6 lg:px-8">',
     );
     expect(loginForm).toContain(
       "style={{ backgroundImage: 'none', boxShadow: 'none', borderRadius: '2px' }}",
@@ -54,7 +57,8 @@ describe('vòng 36 S4 mẫu 3 — trang chủ + đăng nhập web-base-web', () 
         expect(allowed.has(hex.toUpperCase()), hex).toBe(true);
       }
     }
-    expect(home).toContain('his-kpi-card block h-full');
+    expect(home).not.toContain('his-kpi-card');
+    expect(home).toContain('block h-full min-h-[44px] min-w-0 break-words rounded-sm border border-[#D0D7DE] border-t-2 border-t-[#003087]');
     expect(home).toContain('bg-white p-4 shadow-none');
     expect(home).not.toMatch(/rounded-(2xl|xl)/);
   });

@@ -26,10 +26,17 @@ const appOrgAuth = read('src/components/AppOrgAuthClient.tsx');
 const globals = read('src/app/globals.css');
 const f3 = [systemApps, appOrgAuth];
 
-function token(name: string): string {
-  const m = globals.match(new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`));
+function token(name: string, seen = new Set<string>()): string {
+  if (seen.has(name)) throw new Error(`token vòng lặp ${name}`);
+  seen.add(name);
+  const matches = [
+    ...globals.matchAll(
+      new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6}|var\\((--[\\w-]+)\\))`, 'g'),
+    ),
+  ];
+  const m = matches.at(-1);
   if (!m) throw new Error(`thiếu token ${name}`);
-  return m[1];
+  return m[2] ? token(m[2], seen) : m[1].toLowerCase();
 }
 
 function luminance(hex: string): number {
@@ -43,8 +50,10 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-describe('dot-3403 F3 — tương phản ocean', () => {
-  it('chữ chính/mờ/nút chính đạt AA ≥4,5:1 trên trắng và nền ocean nhạt', () => {
+describe('dot-3403 F3 — tương phản mẫu 3', () => {
+  it('chữ chính/mờ/nút chính đạt AA ≥4,5:1 trên trắng và nền xám nhạt', () => {
+    expect(token('--his-ocean-primary')).toBe('#003087');
+    expect(token('--his-ocean-bg')).toBe('#f0f4f5');
     expect(contrast(token('--his-ocean-text'), '#ffffff')).toBeGreaterThanOrEqual(4.5);
     expect(contrast(token('--his-ocean-text-muted'), '#ffffff')).toBeGreaterThanOrEqual(4.5);
     expect(contrast(token('--his-ocean-text-muted'), token('--his-ocean-bg'))).toBeGreaterThanOrEqual(4.5);

@@ -100,10 +100,10 @@ describe('vòng 23 S3: lỗi khoa gắn đúng trường và nhãn chứa chữ 
       '`Trang sau, tới trang ${page + 1} — danh sách người dùng`', // vòng 33 S2
     );
   });
-  it('nút/liên kết người dùng có viền focus-visible ocean, không chỉ vòng accent', () => {
+  it('nút/liên kết người dùng có viền focus-visible mẫu 3 #003087, không chỉ vòng', () => {
     expect(users).not.toContain('focus-visible:outline-none');
     expect(users).toContain(
-      'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]',
+      'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]',
     );
   });
 });
@@ -148,29 +148,30 @@ describe('vòng 23 S3: panel bác sĩ theo chức vụ nhận tiêu điểm khi 
     expect(duty).toContain('tabIndex={-1}');
     expect(duty).not.toMatch(/tabIndex=\{[1-9]/);
     expect(duty).toContain(
-      'focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]',
+      'focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]',
     );
   });
 });
 
-describe('vòng 23 S3: đích chạm 44px và tương phản AA ocean', () => {
+describe('vòng 23 S3 (cập nhật vòng 38): đích chạm 44px và tương phản AA mẫu 3', () => {
   it('mọi file sửa giữ đích chạm tối thiểu 44px cho điều khiển', () => {
     for (const src of [catalog, users]) {
       expect(src).toContain('min-h-[44px] min-w-[44px]');
     }
     expect(duty).toContain('min-h-[44px]');
   });
-  it('chữ ocean/đỏ trạng thái đạt AA 4.5:1, viền tiêu điểm đạt 3:1', () => {
-    // Token --his-ocean-* trong globals.css (chỉ đọc để đối chiếu).
-    expect(contrast('#476274', '#f4f9fc')).toBeGreaterThanOrEqual(4.5); // muted/bg
-    expect(contrast('#476274', '#ffffff')).toBeGreaterThanOrEqual(4.5); // muted/trắng
-    expect(contrast('#0a5c8c', '#ffffff')).toBeGreaterThanOrEqual(4.5); // primary/trắng
-    expect(contrast('#ffffff', '#0a5c8c')).toBeGreaterThanOrEqual(4.5); // trắng/primary
-    expect(contrast('#073b5c', '#edf5fa')).toBeGreaterThanOrEqual(4.5); // deep/tint
+  it('chữ mẫu 3/đỏ trạng thái đạt AA 4.5:1, viền tiêu điểm đạt 3:1', () => {
+    // Token mẫu 3 trong globals.css: một xanh #003087, chữ phụ
+    // #4c6272, nền #f0f4f5 (vòng 38 S4 bỏ bảng màu ocean cũ).
+    expect(contrast('#4c6272', '#f0f4f5')).toBeGreaterThanOrEqual(4.5); // muted/bg
+    expect(contrast('#4c6272', '#ffffff')).toBeGreaterThanOrEqual(4.5); // muted/trắng
+    expect(contrast('#003087', '#ffffff')).toBeGreaterThanOrEqual(4.5); // xanh/trắng
+    expect(contrast('#ffffff', '#003087')).toBeGreaterThanOrEqual(4.5); // trắng/xanh
+    expect(contrast('#003087', '#f0f4f5')).toBeGreaterThanOrEqual(4.5); // xanh/nền xám
     expect(contrast('#b91c1c', '#ffffff')).toBeGreaterThanOrEqual(4.5); // red-700/trắng
     expect(contrast('#991b1b', '#fef2f2')).toBeGreaterThanOrEqual(4.5); // red-800/red-50
-    expect(contrast('#0a5c8c', '#ffffff')).toBeGreaterThanOrEqual(3); // viền focus
-    expect(contrast('#0a5c8c', '#f4f9fc')).toBeGreaterThanOrEqual(3);
+    expect(contrast('#003087', '#ffffff')).toBeGreaterThanOrEqual(3); // viền focus
+    expect(contrast('#003087', '#f0f4f5')).toBeGreaterThanOrEqual(3);
   });
   it('không file nào dùng tabIndex dương', () => {
     for (const src of all) expect(src).not.toMatch(/tabIndex=\{[1-9]/);

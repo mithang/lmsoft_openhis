@@ -107,17 +107,21 @@ describe('vòng 36 S3 — CSS mẫu 3', () => {
     ]) {
       expect(block.toLowerCase()).not.toContain(oldBlue);
     }
-    // Mọi bí danh ocean/teal/navy cùng trỏ về một xanh duy nhất.
+    // Token chuẩn mẫu 3 khai một lần ở đầu tệp; bí danh ocean còn lại
+    // chỉ trỏ về token đó, không tự mang hex ocean cũ. Bí danh
+    // teal/navy đã bị xóa hẳn.
+    expect(noComments).toContain('--his-mau3-blue: #003087;');
     for (const alias of [
-      '--his-ocean-deep: #003087;',
-      '--his-ocean-header: #003087;',
-      '--his-ocean-primary: #003087;',
-      '--his-ocean-accent: #003087;',
-      '--his-teal-700: #003087;',
-      '--his-navy-900: #003087;',
-      '--his-info: #003087;',
-      '--his-focus: #003087;',
+      '--his-ocean-deep: var(--his-mau3-blue);',
+      '--his-ocean-header: var(--his-mau3-blue);',
+      '--his-ocean-primary: var(--his-mau3-blue);',
+      '--his-ocean-accent: var(--his-mau3-blue);',
     ]) {
+      expect(noComments).toContain(alias);
+    }
+    expect(noComments).not.toContain('--his-teal-');
+    expect(noComments).not.toContain('--his-navy-');
+    for (const alias of ['--his-info: #003087;', '--his-focus: #003087;']) {
       expect(block).toContain(alias);
     }
   });

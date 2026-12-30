@@ -23,64 +23,66 @@ const contrast = (fg: string, bg: string) => {
   return (a + 0.05) / (b + 0.05);
 };
 
-describe('vòng 34 S2 giới thiệu nền tảng premium ocean', () => {
-  it('eyebrow thành huy hiệu phạm vi 44px nền xanh biển đậm kèm điểm nhấn', () => {
+describe('vòng 34 S2 giới thiệu nền tảng mẫu 3 (cập nhật vòng 38 S4)', () => {
+  it('eyebrow nhãn trắng 44px chữ xanh #003087 kèm chấm xanh', () => {
     expect(about).toContain(
-      'mb-3 inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-full border border-white/25 bg-[#073B5C]/60 px-3.5 py-1.5 text-sm font-semibold uppercase tracking-wide text-[var(--his-ocean-accent-soft)]',
+      'mb-3 inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3.5 py-1.5 text-sm font-semibold uppercase tracking-wide text-[#003087]',
     );
-    expect(about).toContain('h-1.5 w-1.5 shrink-0 rounded-full bg-[#7FC3E6]');
+    expect(about).toContain('h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]');
+    expect(about).not.toContain('gradient');
+    expect(about).not.toContain('var(--his-ocean-');
+    expect(about).not.toContain('#073B5C');
+    expect(about).not.toContain('#0A4D73');
     expect(about).not.toContain('text-xs');
     expect(about).not.toMatch(/min-h-\[(2[0-9]|3[0-9]|4[0-3])px\]/);
   });
 
-  it('hero có huy chương nền tảng trang trí ẩn màn hình hẹp và vạch gradient đáy', () => {
+  it('đầu trang trắng vạch trên #003087, ô biểu tượng trắng ẩn màn hình hẹp', () => {
     expect(about).toContain(
-      'hidden h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-white/10 text-[#DCEEF7] shadow-sm md:flex',
+      'hidden h-16 w-16 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white text-[#003087] shadow-none md:flex',
     );
     expect(about).toContain(
-      'pointer-events-none absolute inset-x-0 bottom-0 h-1.5 bg-gradient-to-r from-[#073B5C] via-[#0A5C8C] to-[#1283C3]',
+      'mb-6 w-full max-w-none rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-5 shadow-none sm:p-8',
     );
-    // Chuỗi khóa cũ vòng 13/dot-3367 giữ nguyên.
-    expect(about).toContain('bg-[image:var(--his-gradient-sidebar)]');
-    expect(about).toContain('shadow-[var(--his-shadow-md)]');
+    expect(about).toContain('mt-3 block h-1 w-16 bg-[#003087]');
     expect(about).toContain(
-      '<h1 className="mt-1 text-2xl font-bold text-white">Giới thiệu nền tảng Newtouch</h1>',
+      '<h1 className="mt-1 break-words text-2xl font-bold text-[#1F2A33] sm:text-3xl">Giới thiệu nền tảng Newtouch</h1>',
     );
     expect(about).toContain('aria-label="Điểm chính"');
   });
 
-  it('ba chip điểm chính tối thiểu 44px chữ text-sm, chấm trạng thái giữ nguyên', () => {
+  it('ba mục điểm chính trắng tối thiểu 44px chữ text-sm, chấm xanh giữ nguyên', () => {
     expect(
       about.match(
-        /inline-flex min-h-\[44px\] items-center gap-2 rounded-full border border-white\/30 bg-white\/10 px-4 py-2 text-sm font-semibold text-white/g,
+        /inline-flex min-h-\[44px\] items-center gap-2 rounded-sm border border-\[#D0D7DE\] bg-white px-4 py-2 text-sm font-semibold text-\[#1F2A33\]/g,
       ),
     ).toHaveLength(3);
-    expect(about.match(/his-status-dot/g)).toHaveLength(3);
+    expect(about.match(/h-1\.5 w-1\.5 shrink-0 rounded-full bg-\[#003087\]/g)).toHaveLength(4);
     expect(about).toContain('Mã nguồn mở');
     expect(about).toContain('Giấy phép Apache License 2.0');
     expect(about).toContain('Nhiều loại cơ sở dữ liệu');
   });
 
-  it('thẻ nội dung: số thứ tự huy chương 44px, tiêu đề/nội dung phân cấp lớn hơn', () => {
+  it('thẻ nội dung trắng: ô số thứ tự 44px nền #003087, tiêu đề/nội dung phân cấp', () => {
     expect(about).toContain(
-      'flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#0A4D73] to-[#073B5C] text-sm font-extrabold tabular-nums tracking-widest text-white shadow-sm',
+      'flex h-11 w-11 items-center justify-center rounded-sm bg-[#003087] text-sm font-extrabold tabular-nums tracking-widest text-white shadow-none',
     );
     expect(about).toContain("String(index + 1).padStart(2, '0')");
-    expect(about).toContain('border-t-4 border-t-[var(--his-ocean-accent)]');
-    expect(about).toContain('motion-safe:hover:-translate-y-0.5');
-    expect(about).toContain('mt-4 text-lg font-bold leading-snug text-[var(--his-ocean-deep)]');
-    expect(about).toContain('mt-2 text-[15px] leading-7 text-[var(--his-ocean-text)]');
+    expect(about).toContain('rounded-sm border border-[#D0D7DE] border-t-2 border-t-[#003087] bg-white p-6 shadow-none');
+    expect(about).not.toContain('motion-safe:hover:-translate-y-0.5');
+    expect(about).toContain('mt-4 text-lg font-bold leading-snug text-[#1F2A33]');
+    expect(about).toContain('mt-2 text-[15px] leading-7 text-[#42525E]');
     // Nhãn truy cập thẻ giữ nguyên (dot-3374).
     expect(about).toContain('aria-labelledby={`gioi-thieu-the-${index}`}');
     expect(about).toContain('<h2 id={`gioi-thieu-the-${index}`}');
   });
 
-  it('ghi chú cuối trang có biểu tượng trong ô 44px, vạch trái và nền tint giữ nguyên', () => {
+  it('ghi chú cuối trang trắng có biểu tượng trong ô 44px, vạch trái #003087', () => {
     expect(about).toContain(
-      'mt-5 flex items-start gap-4 rounded-2xl border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)] p-5 text-[15px] leading-7 text-[var(--his-ocean-text)] sm:p-6',
+      'mt-5 flex w-full max-w-none items-start gap-4 rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white p-5 text-[15px] leading-7 text-[#42525E] shadow-none sm:p-6',
     );
     expect(about).toContain(
-      'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#0A4D73] shadow-sm ring-1 ring-[var(--his-ocean-border)]',
+      'flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white text-[#003087] shadow-none',
     );
   });
 });
@@ -101,19 +103,10 @@ describe('vòng 34 S2 không đổi nghiệp vụ và tương phản AA', () => 
     expect(about).not.toMatch(/^(<{7}|={7}|>{7})/m);
   });
 
-  it('cặp chữ/nền ocean đạt AA ≥ 4.5:1', () => {
-    // Eyebrow #7FC3E6 trên huy hiệu xanh biển đậm 60% phủ đầu sáng
-    // gradient #0A4D73 (màu trộn #084265); chữ trắng chip trên trắng
-    // 10% phủ #0A4D73 (màu trộn #225F81); giới thiệu #EDF5FA trên
-    // gradient; số thứ tự trắng trên huy chương #0A4D73→#073B5C;
-    // tiêu đề/nội dung thẻ trên trắng; ghi chú trên nền tint.
-    expect(contrast('7FC3E6', '084265')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('FFFFFF', '225F81')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('EDF5FA', '0A4D73')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('FFFFFF', '0A4D73')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('FFFFFF', '073B5C')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('073B5C', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('102A3C', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('102A3C', 'EDF5FA')).toBeGreaterThanOrEqual(4.5);
+  it('cặp chữ/nền mẫu 3 đạt AA ≥ 4.5:1', () => {
+    expect(contrast('003087', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('FFFFFF', '003087')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('1F2A33', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('42525E', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
   });
 });

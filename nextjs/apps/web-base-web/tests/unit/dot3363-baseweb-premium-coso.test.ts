@@ -29,17 +29,20 @@ const detail = readFileSync(
   'utf8',
 );
 
-describe('dot-3363 hero premium ocean 7 trang co-so/ung-dung/quan-tri', () => {
-  it('mọi trang: hero gradient xanh biển đậm, tiêu đề trắng, thẻ phạm vi có dấu', () => {
+describe('dot-3363 đầu trang mẫu 3 7 trang co-so/ung-dung/quan-tri (cập nhật vòng 38 S4)', () => {
+  it('mọi trang: đầu trắng full màn hình một xanh #003087, tiêu đề tối/xanh, phạm vi có dấu', () => {
     for (const [name, src] of Object.entries(pages)) {
-      expect(src, name).toContain('bg-[image:var(--his-gradient-sidebar)]');
-      expect(src, name).toContain('text-2xl font-extrabold tracking-tight text-white sm:text-3xl');
-      expect(src, name).toContain('text-[var(--his-sidebar-text)]');
+      expect(src, name).not.toContain('gradient');
+      expect(src, name).not.toContain('var(--his-ocean-');
+      expect(src, name).not.toContain('#073B5C');
+      expect(src, name).not.toContain('#0A4D73');
+      expect(src, name).toContain('bg-white');
+      expect(src, name).toContain('text-[#003087]');
       expect(src, name).toContain('aria-label="Phạm vi trang"');
       expect(src, name).toContain('Dữ liệu thật');
-      // Mobile: bọc co trong khung, hero cắt trang trí, tiêu đề xuống dòng.
-      expect(src, name).toContain('className="min-w-0 max-w-full space-y-5"');
-      expect(src, name).toContain('relative overflow-hidden rounded-2xl');
+      // Mobile/full màn hình: bọc w-full max-w-none, tiêu đề xuống dòng.
+      expect(src, name).toContain('w-full');
+      expect(src, name).toContain('max-w-none');
       expect(src, name).not.toContain('teal-');
       expect(src, name).not.toContain('text-2xl font-bold text-slate-900');
     }
@@ -78,20 +81,22 @@ describe('dot-3363 hero premium ocean 7 trang co-so/ung-dung/quan-tri', () => {
   });
 });
 
-describe('dot-3363 UsersClient premium ocean', () => {
-  it('thanh công cụ thẻ trắng, ô nhập/nút >=44px, focus ring ocean, không teal', () => {
+describe('dot-3363 UsersClient mẫu 3', () => {
+  it('thanh công cụ thẻ trắng, ô nhập/nút >=44px, focus ring #003087, không teal/gradient', () => {
     expect(users).not.toContain('teal-');
     expect(users).not.toContain('min-h-[40px]');
-    expect(users).toContain('rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4');
-    expect(users).toContain('bg-[image:var(--his-gradient-primary)]');
-    expect(users).toContain('hover:bg-[image:var(--his-gradient-primary-hover)]');
-    expect(users).toContain('focus-visible:ring-[var(--his-ocean-accent)]');
-    expect(users).toContain('focus:border-[var(--his-ocean-primary)]');
+    expect(users).toContain('flex flex-wrap items-end gap-3 rounded-[2px] border border-[#D0D7DE] bg-white p-4 shadow-none');
+    expect(users).toContain('bg-[#003087]');
+    expect(users).toContain('hover:bg-[#00215C]');
+    expect(users).not.toContain('gradient');
+    expect(users).not.toContain('var(--his-ocean-');
+    expect(users).toContain('focus-visible:ring-2 focus-visible:ring-[#003087]');
+    expect(users).toContain('focus:border-[#003087]');
     // Link tài khoản trong bảng cũng đạt đích chạm 44px.
     expect(users).toContain(
       'inline-flex min-h-[44px] min-w-[44px] items-center break-all rounded-md px-1 font-mono',
     );
-    expect(users).toContain('text-[var(--his-ocean-primary)]');
+    expect(users).toContain('text-[#003087]');
   });
 
   it('KPI suy từ dữ liệu thật đã tải, nhãn tiếng Việt có dấu, không số bịa', () => {
@@ -106,12 +111,12 @@ describe('dot-3363 UsersClient premium ocean', () => {
     expect(users).toContain('grid grid-cols-1 gap-3 sm:grid-cols-3');
   });
 
-  it('bảng cuộn trong khung, huy hiệu trạng thái, phân trang thẻ, testid giữ nguyên', () => {
+  it('bảng cuộn trong khung, nhãn trạng thái trắng/đỏ chữ, phân trang thẻ, testid giữ nguyên', () => {
     expect(users).toContain(
-      'data-testid="nguoi-dung-table" className="his-crud-table min-w-0 max-w-full overflow-x-auto rounded-2xl"',
+      'data-testid="nguoi-dung-table" className="his-crud-table min-w-0 max-w-full overflow-x-auto rounded-[2px]"',
     );
-    expect(users).toContain('border-red-200 bg-red-50 text-red-800');
-    expect(users).toContain('bg-[var(--his-ocean-tint)] text-[var(--his-ocean-header)]');
+    expect(users).toContain("${r.locked === true ? 'bg-[#B91C1C]' : 'bg-[#003087]'}");
+    expect(users).toContain('border border-[#D0D7DE] bg-white px-3.5 py-1.5');
     for (const id of [
       'nguoi-dung-search',
       'nguoi-dung-dept',
@@ -131,15 +136,16 @@ describe('dot-3363 UsersClient premium ocean', () => {
   });
 });
 
-describe('dot-3363 UserDetailClient premium ocean', () => {
-  it('hồ sơ thẻ trắng viền ocean, mục vai trò/phiên thẻ nền nhạt, không teal', () => {
+describe('dot-3363 UserDetailClient mẫu 3', () => {
+  it('hồ sơ thẻ trắng viền xám, mục vai trò/phiên thẻ trắng, không teal/gradient', () => {
     expect(detail).not.toContain('teal-');
     expect(detail).toContain(
-      '<dl aria-label="Thông tin hồ sơ người dùng" className="grid grid-cols-1 gap-3 rounded-2xl border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-4 shadow-[var(--his-shadow-sm)] sm:grid-cols-2 sm:p-5">',
+      '<dl aria-label="Thông tin hồ sơ người dùng" className="grid grid-cols-1 gap-3 rounded-[2px] border border-[#D0D7DE] bg-white p-4 shadow-none sm:grid-cols-2 sm:p-5">',
     );
-    expect(detail).toContain('text-[var(--his-ocean-header)]');
+    expect(detail).toContain('text-[#003087]');
     expect(detail).toContain('[overflow-wrap:anywhere]');
-    expect(detail).toContain('bg-[image:var(--his-gradient-primary)]');
+    expect(detail).not.toContain('gradient');
+    expect(detail).not.toContain('var(--his-ocean-');
     expect(detail).toContain('data-testid="nguoi-dung-roles"');
     expect(detail).toContain('data-testid="nguoi-dung-sessions"');
     expect(detail).toContain('Vai trò đang giữ');
@@ -151,7 +157,7 @@ describe('dot-3363 UserDetailClient premium ocean', () => {
     expect(backLinks).toHaveLength(2);
     expect(detail).not.toContain('text-teal-800 underline');
     expect(detail).toContain('min-h-[44px] min-w-[44px]');
-    expect(detail).toContain('focus-visible:ring-[var(--his-ocean-accent)]');
+    expect(detail).toContain('focus-visible:ring-2 focus-visible:ring-[#003087]');
     // Đường dữ liệu giữ nguyên.
     expect(detail).toContain('fetch(`/api/nguoi-dung/${encodeURIComponent(account)}`');
     expect(detail).toContain('action=Role_GetRoleList');
