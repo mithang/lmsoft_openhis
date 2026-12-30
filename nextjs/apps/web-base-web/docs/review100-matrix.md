@@ -1210,3 +1210,84 @@ liệu nào của web-base-web.
 Quy trình vòng 23 slice S6 đủ sáu bước Planning → Review →
 Development → Testing → Review → Publishing, ghi tại
 `docs/round23-s6-workflow.md`.
+
+## Vòng 24: PASS live giữ nguyên 88/112, sáu slice vòng 23 đã hợp nhất, kiểm tra trực tiếp lại các nhóm nêu tên và đợt L7 (slice S6)
+
+Vòng 24 mở từ `fe5f4c6db` trên `V2.2`, branch
+`dot-r24-baseweb-s6-docs`, worktree riêng. Slice S6 chỉ cập nhật
+tài liệu và guard kiểm thử tài liệu: không sửa mã nguồn sản phẩm,
+không sửa `Shell.tsx`, không sửa `globals.css`, không sửa
+middleware, không sửa backend, không đăng nhập, không tự nâng
+PASS, không tự hợp nhất, không tự đẩy mã, không xóa Web MVC và
+không đụng cây HO71.
+
+Trạng thái thật đầu vòng 24, tách bạch các tầng số liệu và ghi
+đúng trạng thái được giao, không tự nâng mục nào. Nền
+`fe5f4c6db` đã gồm đủ sáu slice vòng 23 đã hợp nhất: S1 sửa lưới
+chứng hậu Đông y theo tổ chức phiên, S2 premium ocean, S3 tiếp
+cận (a11y), S4 guard kiểu chặt (typed), S5 dấu tiếng Việt và S6
+tài liệu; đó là bằng chứng tầng mã, không tự nâng PASS live:
+
+| Chỉ số | Giá trị |
+| --- | --- |
+| Mẫu số hiệu lực | **112** mục |
+| PASS-code | **112/112**, không mục nào đổi trạng thái ở tầng mã nguồn |
+| PASS live | **88/112**, giữ nguyên như đầu vòng 23; slice này không tự nâng thêm mục nào |
+| LC-090 đến LC-094 | Họ chứng hậu Đông y (`SysTCMSyndrome`) đã sửa ở vòng 23 S1, **kiểm tra trực tiếp lại trong vòng 24** |
+| LC-067, LC-075, LC-077, LC-080 và LC-082 | Nhóm phân trang phía trình duyệt (clientPaging), **kiểm tra trực tiếp trong vòng 24** |
+| LC-070, LC-071 và LC-072 | Lưới chẩn đoán (`SysDiagnosis`), **kiểm tra trực tiếp trong vòng 24** |
+| LC-100 đến LC-112 | Đợt L7 họ phục hồi chức năng, **kiểm tra trực tiếp trong vòng 24** |
+| Danh mục kiểm thử đơn vị | Số thật **277 file** tại nền `fe5f4c6db`, guard vòng 24 khóa mức tối thiểu 278 file |
+| Cổng xóa Web MVC | Vẫn đóng |
+
+Kế hoạch vòng 24 gồm bốn nhóm nêu tên ở bảng trên: kiểm tra trực
+tiếp lại năm mục LC-090 đến LC-094 sau sửa vòng 23; kiểm tra
+trực tiếp năm mục phân trang phía trình duyệt LC-067, LC-075,
+LC-077, LC-080 và LC-082; kiểm tra trực tiếp ba mục lưới chẩn
+đoán LC-070, LC-071 và LC-072; và kiểm tra trực tiếp đợt L7 đủ
+mười ba mục LC-100 đến LC-112.
+
+Trần PASS live và các mục PARTIAL còn lại phải ghi trung thực,
+không suy tổng: bốn nhóm kế hoạch nêu tên tổng cộng hai mươi sáu
+lượt mục, trong khi PASS live hiện tại 88/112 chỉ còn hai mươi
+bốn chỗ chưa đạt trên mẫu số 112, nên không thể cộng máy móc.
+Trần tuyệt đối không vượt **112/112**; trần theo phạm vi vòng 24
+chỉ xác định được sau khi parent đối chiếu từng mục nêu tên với
+sổ PASS live hiện tại để biết mục nào đã được tính, mục nào còn
+PARTIAL và mục nào chưa kiểm tra trực tiếp. Slice tài liệu này
+không tự suy tổng số mục PARTIAL hay tổng số mục chưa kiểm tra
+trực tiếp, và không trình bày con số trần tự suy. Nếu đạt hết
+các mục thật sự chưa PASS trong kế hoạch và parent kiểm chứng
+xong, PASS live tăng đúng bằng số mục đạt thật chưa được tính
+trước đó, tối đa chạm 112/112; các mục PARTIAL còn lại ngoài
+phạm vi vòng 24, cùng mọi mục trong kế hoạch không đạt kiểm tra
+trực tiếp, giữ nguyên PARTIAL hoặc chưa kiểm tra trực tiếp kèm
+khuyết điểm nêu tên, không nâng theo kết quả các mục khác.
+
+Chỉ ghi PASS live chính thức từng mục sau khi web-checker giao
+bằng chứng của chính mục đó và parent kiểm chứng xong. Điều kiện
+chạy giữ nguyên giao thức đã chốt: chỉ dựng và chạy khi qua cổng
+bộ nhớ (heap1536, bộ nhớ khả dụng tối thiểu 1400MB, một bản dựng
+tại một thời điểm), đăng nhập tối đa một lần với giá trị băm đã
+kiểm tra, thăm dò không hợp lệ trước khi lưu cho 0 lần ghi (bỏ
+tích hộp kiểm trạng thái đang tích sẵn trước khi bấm lưu), ghi
+duy nhất trên hàng giả đánh dấu rõ rồi khôi phục và dọn sạch, mã
+thăm dò phải thật sự không tồn tại và không đệm khoảng trắng vào
+mã thật. Bằng chứng từng mục gồm thời gian, route, mã HTTP, ảnh
+máy tính và điện thoại sau đăng nhập, số lần ghi, giao diện xanh
+nước biển và trắng, tiếng Việt đủ dấu và phiên không hết hạn
+sớm. Chưa qua cổng thì ghi rõ bị chặn bộ nhớ và hoãn đợt, không
+lấy ảnh hay bằng chứng cũ thay thế. Cổng xóa Web MVC vẫn đóng;
+chỉ xét xóa sau khi đủ 112 mục PASS live, đủ 100 vòng review
+thật và parent kiểm chứng xong.
+
+Bối cảnh portal đầu tiên web-base-hosp tại thời điểm mở vòng 24:
+ma trận **461/461 mục**, pilot demo **99 PASS + 1 PASS\* + 0
+FAIL**, demo tối 30/12 đã PASS sát giờ, nhưng giao diện xanh nước
+biển (ocean) vẫn chờ user duyệt nên chưa coi là nghiệm thu xong.
+Kết quả của portal đó không đổi PASS live 88/112 hay bất kỳ số
+liệu nào của web-base-web.
+
+Quy trình vòng 24 slice S6 đủ sáu bước Planning → Review →
+Development → Testing → Review → Publishing, ghi tại
+`docs/round24-s6-workflow.md`.
