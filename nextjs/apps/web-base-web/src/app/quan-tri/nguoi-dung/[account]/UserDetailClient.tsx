@@ -120,7 +120,7 @@ export function UserDetailClient({ account }: { account: string }) {
         <ErrorState title="Không tải được hồ sơ người dùng" description={loadError} />
         <p className="mt-4">
           <Link prefetch={false} href="/quan-tri/nguoi-dung" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2">
-            ← Quay lại danh sách người dùng
+            <span aria-hidden="true">← </span>Quay lại danh sách người dùng
           </Link>
         </p>
       </div>
@@ -146,7 +146,7 @@ export function UserDetailClient({ account }: { account: string }) {
             {(row.name ?? '').trim().charAt(0).toUpperCase() || '?'}
           </span>
           <div className="min-w-0 flex-1 basis-56">
-            <p className="break-words text-xl font-extrabold tracking-tight text-[var(--his-ocean-deep)]">{text(row.name)}</p>
+            <h2 className="break-words text-xl font-extrabold tracking-tight text-[var(--his-ocean-deep)]">{text(row.name)}</h2>
             <p className="mt-0.5 break-all font-mono text-sm font-semibold text-[var(--his-ocean-primary)]">{text(row.account)}</p>
             <p className="mt-1 text-sm leading-6 text-[var(--his-ocean-text-muted)]">
               {(row.departmentName ?? '').trim() || 'Chưa rõ khoa'}
@@ -189,11 +189,11 @@ export function UserDetailClient({ account }: { account: string }) {
         </h2>
         <div className="mt-3 rounded-2xl border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-4 text-sm leading-6 text-[var(--his-ocean-text)] shadow-[var(--his-shadow-sm)]" data-testid="nguoi-dung-roles">
           {rolesError ? (
-            <span>Chưa tải được vai trò: {rolesError}</span>
+            <span role="alert">Chưa tải được vai trò: {rolesError}</span>
           ) : roles === null ? (
-            <span>Đang tải vai trò…</span>
+            <span role="status">Đang tải vai trò…</span>
           ) : roles.length === 0 ? (
-            <span>Người dùng này chưa được gán vai trò nào trong tổ chức hiện tại.</span>
+            <span role="status">Người dùng này chưa được gán vai trò nào trong tổ chức hiện tại.</span>
           ) : (
             <ul className="flex flex-wrap gap-2">
               {roles.map((r) => (
@@ -225,7 +225,7 @@ export function UserDetailClient({ account }: { account: string }) {
           href="/quan-tri/nguoi-dung"
           className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2"
         >
-          ← Quay lại danh sách người dùng
+          <span aria-hidden="true">← </span>Quay lại danh sách người dùng
         </Link>
       </p>
     </div>

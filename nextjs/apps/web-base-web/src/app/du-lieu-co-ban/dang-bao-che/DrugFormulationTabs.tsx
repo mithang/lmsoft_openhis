@@ -65,7 +65,7 @@ export function DrugFormulationTabs({
     'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)]';
   return (
     <div>
-      <div role="tablist" aria-label="Dạng bào chế" className="flex flex-wrap gap-2 rounded-2xl border border-[var(--his-ocean-border)] bg-[#F4F9FC] p-2 shadow-[var(--his-shadow-sm)]">
+      <div role="tablist" aria-label="Dạng bào chế" aria-orientation="horizontal" className="flex flex-wrap gap-2 rounded-2xl border border-[var(--his-ocean-border)] bg-[#F4F9FC] p-2 shadow-[var(--his-shadow-sm)]">
         {TABS.map((t, index) => (
           <button
             key={t.key}

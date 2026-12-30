@@ -85,7 +85,7 @@ describe('dot-3363 UsersClient premium ocean', () => {
     expect(users).toContain('rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4');
     expect(users).toContain('bg-[image:var(--his-gradient-primary)]');
     expect(users).toContain('hover:bg-[image:var(--his-gradient-primary-hover)]');
-    expect(users).toContain('focus-visible:ring-[rgb(18_131_195/0.55)]');
+    expect(users).toContain('focus-visible:ring-[var(--his-ocean-accent)]');
     expect(users).toContain('focus:border-[var(--his-ocean-primary)]');
     // Link tài khoản trong bảng cũng đạt đích chạm 44px.
     expect(users).toContain(
@@ -151,7 +151,7 @@ describe('dot-3363 UserDetailClient premium ocean', () => {
     expect(backLinks).toHaveLength(2);
     expect(detail).not.toContain('text-teal-800 underline');
     expect(detail).toContain('min-h-[44px] min-w-[44px]');
-    expect(detail).toContain('focus-visible:ring-[rgb(18_131_195/0.55)]');
+    expect(detail).toContain('focus-visible:ring-[var(--his-ocean-accent)]');
     // Đường dữ liệu giữ nguyên.
     expect(detail).toContain('fetch(`/api/nguoi-dung/${encodeURIComponent(account)}`');
     expect(detail).toContain('action=Role_GetRoleList');
