@@ -593,20 +593,20 @@ export function UsersClient() {
         <button
           type="button"
           data-testid="nguoi-dung-prev"
-          aria-label={`Trang trước, tới trang ${Math.max(1, page - 1)} — danh sách người dùng`}
-          disabled={page <= 1}
-          onClick={() => { pendingFocusRef.current = 'count'; setPage(page - 1); }}
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:border-[var(--his-ocean-border)] disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)] disabled:shadow-none"
+          aria-label={page <= 1 ? 'Trang trước — đã ở trang đầu tiên, không có trang trước — danh sách người dùng' : `Trang trước, tới trang ${page - 1} — danh sách người dùng`}
+          aria-disabled={page <= 1}
+          onClick={() => { if (page <= 1) return; pendingFocusRef.current = 'count'; setPage(page - 1); }}
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:border-[var(--his-ocean-border)] aria-disabled:bg-[var(--his-ocean-bg)] aria-disabled:text-[var(--his-ocean-text-muted)] aria-disabled:shadow-none"
         >
           Trang trước
         </button>
         <button
           type="button"
           data-testid="nguoi-dung-next"
-          aria-label={`Trang sau, tới trang ${Math.min(totalPages, page + 1)} — danh sách người dùng`}
-          disabled={page >= totalPages}
-          onClick={() => { pendingFocusRef.current = 'count'; setPage(page + 1); }}
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:border-[var(--his-ocean-border)] disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)] disabled:shadow-none"
+          aria-label={page >= totalPages ? 'Trang sau — đã ở trang cuối cùng, không có trang sau — danh sách người dùng' : `Trang sau, tới trang ${page + 1} — danh sách người dùng`}
+          aria-disabled={page >= totalPages}
+          onClick={() => { if (page >= totalPages) return; pendingFocusRef.current = 'count'; setPage(page + 1); }}
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:border-[var(--his-ocean-border)] aria-disabled:bg-[var(--his-ocean-bg)] aria-disabled:text-[var(--his-ocean-text-muted)] aria-disabled:shadow-none"
         >
           Trang sau
         </button>

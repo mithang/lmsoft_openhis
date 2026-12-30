@@ -38,9 +38,17 @@ export function browsePageLabel(
   direction: 'prev' | 'next',
   targetPage: number,
   context: string,
+  boundary?: 'first' | 'last',
 ): string {
-  const target = Number.isFinite(targetPage) ? Math.max(1, Math.trunc(targetPage)) : 1;
   const ctx = context.trim() || 'danh mục';
+  // Vòng 33 S2: nút biên nay aria-disabled (vẫn nhận tiêu điểm)
+  // nên nhãn phải nói rõ đã ở đầu/cuối thay vì nêu trang đích
+  // không tồn tại ("tới trang 1" khi đang ở trang 1).
+  if (boundary === 'first')
+    return `Trang trước — đã ở trang đầu tiên, không có trang trước — ${ctx}`;
+  if (boundary === 'last')
+    return `Trang sau — đã ở trang cuối cùng, không có trang sau — ${ctx}`;
+  const target = Number.isFinite(targetPage) ? Math.max(1, Math.trunc(targetPage)) : 1;
   return `${direction === 'prev' ? 'Trang trước' : 'Trang sau'}, tới trang ${target.toLocaleString('vi-VN')} — ${ctx}`;
 }
 
@@ -256,6 +264,9 @@ export function ServerPagedBrowse({
   }
 
   function gotoPage(next: number) {
+    // Vòng 33 S2: nút biên aria-disabled vẫn bấm được — guard
+    // chặn chuyển ngoài biên, tiêu điểm ở lại nút.
+    if (next < 1 || next > totalPages) return;
     pendingResultFocusRef.current = true;
     setPage(next);
     void fetchPage(params, next);
@@ -391,13 +402,13 @@ export function ServerPagedBrowse({
             ) : null}
             {totalPages > 1 ? (
               <nav aria-label={`Phân trang ${caption}`} className="mt-3 flex flex-wrap items-center gap-2" data-testid="server-pagination">
-                <AppButton variant="secondary" disabled={page <= 1} aria-label={browsePageLabel('prev', page - 1, caption)} onClick={() => gotoPage(page - 1)}>
+                <AppButton variant="secondary" aria-disabled={page <= 1} className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50" aria-label={browsePageLabel('prev', page - 1, caption, page <= 1 ? 'first' : undefined)} onClick={() => gotoPage(page - 1)}>
                   Trang trước
                 </AppButton>
                 <span role="status" aria-live="polite" aria-current="page" className="inline-flex min-h-[44px] items-center rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-semibold tabular-nums text-[var(--his-ocean-header)]">
                   Trang {page.toLocaleString('vi-VN')} / {totalPages.toLocaleString('vi-VN')} — tổng {total.toLocaleString('vi-VN')} dòng
                 </span>
-                <AppButton variant="secondary" disabled={page >= totalPages} aria-label={browsePageLabel('next', page + 1, caption)} onClick={() => gotoPage(page + 1)}>
+                <AppButton variant="secondary" aria-disabled={page >= totalPages} className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50" aria-label={browsePageLabel('next', page + 1, caption, page >= totalPages ? 'last' : undefined)} onClick={() => gotoPage(page + 1)}>
                   Trang sau
                 </AppButton>
               </nav>

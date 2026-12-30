@@ -125,6 +125,9 @@ export function CatalogClient({
   // mất tiêu điểm — chuyển về dòng trạng thái trang (aria-current);
   // trang giữa nút còn dùng được nên giữ nguyên tiêu điểm tại nút.
   function gotoPage(next: number) {
+    // Vòng 33 S2: nút biên aria-disabled vẫn bấm được — guard
+    // chặn chuyển ngoài biên, tiêu điểm ở lại nút.
+    if (next < 1 || next > totalPages) return;
     setPage(next);
     if (next <= 1 || next >= totalPages) pageStatusRef.current?.focus();
   }
@@ -279,20 +282,20 @@ export function CatalogClient({
           <button
             type="button"
             data-testid={`${testId}-prev`}
-            aria-label={`Trang trước, tới trang ${Math.max(1, safePage - 1)} — ${caption}`}
-            disabled={safePage <= 1}
+            aria-label={safePage <= 1 ? `Trang trước — đã ở trang đầu tiên, không có trang trước — ${caption}` : `Trang trước, tới trang ${safePage - 1} — ${caption}`}
+            aria-disabled={safePage <= 1}
             onClick={() => gotoPage(safePage - 1)}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-primary)] transition-colors hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] disabled:cursor-not-allowed disabled:border-[var(--his-ocean-border)] disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)]"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-primary)] transition-colors hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] aria-disabled:cursor-not-allowed aria-disabled:border-[var(--his-ocean-border)] aria-disabled:bg-[var(--his-ocean-bg)] aria-disabled:text-[var(--his-ocean-text-muted)]"
           >
             Trang trước
           </button>
           <button
             type="button"
             data-testid={`${testId}-next`}
-            aria-label={`Trang sau, tới trang ${Math.min(totalPages, safePage + 1)} — ${caption}`}
-            disabled={safePage >= totalPages}
+            aria-label={safePage >= totalPages ? `Trang sau — đã ở trang cuối cùng, không có trang sau — ${caption}` : `Trang sau, tới trang ${safePage + 1} — ${caption}`}
+            aria-disabled={safePage >= totalPages}
             onClick={() => gotoPage(safePage + 1)}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-primary)] transition-colors hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] disabled:cursor-not-allowed disabled:border-[var(--his-ocean-border)] disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)]"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-primary)] transition-colors hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] aria-disabled:cursor-not-allowed aria-disabled:border-[var(--his-ocean-border)] aria-disabled:bg-[var(--his-ocean-bg)] aria-disabled:text-[var(--his-ocean-text-muted)]"
           >
             Trang sau
           </button>

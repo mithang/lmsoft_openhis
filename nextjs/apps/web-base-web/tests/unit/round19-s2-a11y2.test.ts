@@ -92,11 +92,11 @@ describe('vòng 19 S2: nút/liên kết theo dòng có ngữ cảnh riêng', () 
 describe('vòng 19 S2: phân trang và tổng số được đọc rõ', () => {
   it('danh mục/người dùng/trang chủ có aria-current và đích trang đích', () => {
     for (const s of [catalog, users, home]) expect(s).toContain('aria-current="page"');
-    expect(catalog).toContain('aria-label={`Trang trước, tới trang ${Math.max(1, safePage - 1)}`}');
-    expect(catalog).toContain('aria-label={`Trang sau, tới trang ${Math.min(totalPages, safePage + 1)}`}');
+    expect(catalog).toContain('`Trang trước, tới trang ${safePage - 1} — ${caption}`'); // vòng 33 S2
+    expect(catalog).toContain('`Trang sau, tới trang ${safePage + 1} — ${caption}`'); // vòng 33 S2
     expect(users).toContain('<nav aria-label="Phân trang danh sách người dùng"');
-    expect(users).toContain('aria-label={`Trang trước, tới trang ${Math.max(1, page - 1)}`}');
-    expect(users).toContain('aria-label={`Trang sau, tới trang ${Math.min(totalPages, page + 1)}`}');
+    expect(users).toContain('`Trang trước, tới trang ${page - 1} — danh sách người dùng`'); // vòng 33 S2
+    expect(users).toContain('`Trang sau, tới trang ${page + 1} — danh sách người dùng`'); // vòng 33 S2
     expect(home).toContain('của danh sách cách dùng thuốc');
   });
   it('tổng số người dùng qua vùng trạng thái lịch sự', () => {
