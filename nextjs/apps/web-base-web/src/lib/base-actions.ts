@@ -134,7 +134,10 @@ export const BASE_WRITE_ACTIONS: Record<string, BaseResultKind> = {
   'SysMedicineClassification_SubmitForm': 'ack',
   'SysMedicineFormulation_SubmitForm': 'ack',
   'SysMedicineFormulation_SubmitUsage': 'ack',
-  'SysMedicineStorageIOMode_DeleteForm': 'ack',
+  // Vòng 17 S3 (residual vòng 15 S4): KHÔNG khai SysMedicineStorageIOMode_DeleteForm —
+  // controller gốc không có xóa, ma trận LC-085..089 không có mục xóa;
+  // để trong allowlist thì gọi thẳng BFF vẫn xóa cứng được phương thức
+  // đang được phiếu kho tham chiếu. Ngừng dùng thì tắt Trạng thái.
   'SysMedicineStorageIOMode_SubmitForm': 'ack',
   'SysMedicineUnit_SubmitForm': 'ack',
   'SysMedicineUsage_DeleteForm': 'ack',
