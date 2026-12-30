@@ -48,7 +48,7 @@ const CM = [
 const CM_FIELD =
   "{ name: 'CollectionMethod', label: 'Phương thức tính phí', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Số lần dịch vụ' }, { value: '2', label: 'Thời lượng' }] }";
 const FJ_FIELD =
-  "{ name: 'fjCode', label: 'Phân loại sở thuộc', type: 'select', required: true, hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1001', label: 'Phí thuốc' }, { value: '1002', label: 'Phí khám' }, { value: '1003', label: 'Phí xét nghiệm' }, { value: '1004', label: 'Phí điều trị' }, { value: '1005', label: 'Phí giường bệnh' }, { value: '1006', label: 'Phí vật tư' }, { value: '1007', label: 'Phí gây mê' }] }";
+  "{ name: 'fjCode', label: 'Nhóm phân loại phí', type: 'select', required: true, hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1001', label: 'Phí thuốc' }, { value: '1002', label: 'Phí khám' }, { value: '1003', label: 'Phí xét nghiệm' }, { value: '1004', label: 'Phí điều trị' }, { value: '1005', label: 'Phí giường bệnh' }, { value: '1006', label: 'Phí vật tư' }, { value: '1007', label: 'Phí gây mê' }] }";
 const JJ_FIELD =
   "{ name: 'jjcl', label: 'Chiến lược tính giá', type: 'select', required: true, defaultValue: '2', hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Theo thời lượng' }, { value: '2', label: 'Theo số lượng' }, { value: '3', label: 'Theo diện tích' }] }";
 const JZ_FIELD =
@@ -72,6 +72,9 @@ describe('dot-1601 enum fields thieu CollectionMethod/fjCode/jjcl/jzlx/jybz Base
     expect(hospWeb('Views/CommonLibrary/SysCommonChargeCategoryForm.cshtml')).toContain(
       'DropDownList("fjCode"',
     );
+    // Nhãn gốc trong snapshot giữ nguyên; Next hiển thị nhãn sửa
+    // "Nhóm phân loại phí" (slice S3) — lệch có chủ đích, xem
+    // tests/unit/label-s3-nhom-phan-loai-phi.test.ts.
     expect(hospWeb('Views/ChargeCategory/Index.cshtml')).toContain(
       "{ label: 'Phân loại sở thuộc', name: 'fjmc'",
     );
@@ -118,7 +121,7 @@ describe('dot-1601 enum fields thieu CollectionMethod/fjCode/jjcl/jzlx/jybz Base
     const phanLoai = page('thanh-toan/phan-loai-phi');
     expect(phanLoai).toContain(FJ_FIELD);
     expect(phanLoai).toContain(
-      "{ name: 'fjmc', label: 'Phân loại sở thuộc', hideInForm: true }",
+      "{ name: 'fjmc', label: 'Nhóm phân loại phí', hideInForm: true }",
     );
     for (const rel of [
       'du-lieu-co-ban/danh-muc-thu-phi',
@@ -141,7 +144,7 @@ describe('dot-1601 enum fields thieu CollectionMethod/fjCode/jjcl/jzlx/jybz Base
     expect(tabs).toContain(JZ_FIELD);
     expect(tabs).toContain(JY_FIELD);
     expect(tabs).toContain(
-      "{ name: 'fjmc', label: 'Phân loại sở thuộc', hideInForm: true }",
+      "{ name: 'fjmc', label: 'Nhóm phân loại phí', hideInForm: true }",
     );
   });
 

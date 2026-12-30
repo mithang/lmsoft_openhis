@@ -77,7 +77,7 @@ describe('dot-2536 CommonLibrary form UI sfdl/sfxm/yzpc khop goc', () => {
     expect(pairs(formFields(cfg.fields))).toEqual([
       ['dlmc', 'Tên'], ['dlCode', 'Mã'], ['py', 'Mã đầu chữ'],
       ['dllb', 'Loại nhóm lớn'], ['ParentId', 'Nhóm lớn cấp trên'],
-      ['fjCode', 'Phân loại sở thuộc'],
+      ['fjCode', 'Nhóm phân loại phí'],
       ['mzprintreportcode', 'Nhóm lớn báo cáo ngoại trú'],
       ['mzprintbillcode', 'Nhóm lớn quyết toán ngoại trú'],
       ['reportdlcode', 'Nhóm lớn báo cáo chung'],
@@ -87,7 +87,7 @@ describe('dot-2536 CommonLibrary form UI sfdl/sfxm/yzpc khop goc', () => {
     expect(pairs(tableFields(cfg.fields))).toEqual([
       ['dlmc', 'Tên'], ['dlCode', 'Mã'],
       ['mzzybz', 'Cờ ngoại trú/nội trú'], ['dllb', 'Loại nhóm lớn'],
-      ['fjmc', 'Phân loại sở thuộc'], ['sn', 'Thuế suất'],
+      ['fjmc', 'Nhóm phân loại phí'], ['sn', 'Thuế suất'],
       ['zt', 'Hiệu lực'], ['CreatorCode', 'Người tạo'],
       ['CreateTime', 'Thời gian tạo'], ['LastModifierCode', 'Sửa cuối'],
       ['LastModifyTime', 'Thời gian sửa cuối'], ['px', 'Thứ tự'],

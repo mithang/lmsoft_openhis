@@ -92,6 +92,8 @@ describe('dot2573 X-02 họ Charge views fields', () => {
       'Mã đầu chữ',
       'Loại nhóm lớn',
       'Nhóm lớn cấp trên',
+      // Nhãn Form gốc trong snapshot; Next hiển thị nhãn sửa
+      // "Nhóm phân loại phí" (slice S3, lệch có chủ đích).
       'Phân loại sở thuộc',
       'Nhóm lớn báo cáo ngoại trú',
       'Nhóm lớn quyết toán ngoại trú',
@@ -128,7 +130,11 @@ describe('dot2573 X-02 họ Charge views fields', () => {
     expect(p).toContain("placeholder: 'Giữ tối đa 4 chữ số thập phân'");
     expect(p).toContain("keywordPlaceholder: 'Tên'");
     for (const col of gridCols(index).filter((c) => c !== 'Khóa chính')) {
-      expect(p, col).toContain(`label: '${col}'`);
+      // Slice S3: cột fjmc gốc "Phân loại sở thuộc" hiển thị
+      // "Nhóm phân loại phí" ở Next (lệch nhãn có chủ đích).
+      const nextCol =
+        col === 'Phân loại sở thuộc' ? 'Nhóm phân loại phí' : col;
+      expect(p, col).toContain(`label: '${nextCol}'`);
     }
   });
 

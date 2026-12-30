@@ -762,7 +762,7 @@ export function validateChargeCategorySubmit(
     },
     {
       name: 'fjCode',
-      label: 'Phân loại sở thuộc',
+      label: 'Nhóm phân loại phí',
       kind: { enum: ['1001', '1002', '1003', '1004', '1005', '1006', '1007'] },
       required: true,
     },
