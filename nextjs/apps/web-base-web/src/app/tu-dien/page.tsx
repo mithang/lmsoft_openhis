@@ -3,6 +3,7 @@ import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { ClientsDataPanel } from '@/components/ClientsDataPanel';
 import { Shell } from '@/components/Shell';
 import { requireOperator } from '@/lib/require-operator';
+import { PremiumGuideStrip } from '../danh-muc-thuoc/PremiumGuideStrip';
 import {
   SYS_ITEMS_HREF,
   SYS_ITEMS_SOURCE,
@@ -63,6 +64,14 @@ export default async function Page() {
           Mở từ điển dùng chung
         </Link>
       </section>
+      <PremiumGuideStrip
+        steps={[
+          'Xem từ điển dùng chung ở mục dữ liệu thật phía trên.',
+          'Tra dữ liệu khởi tạo phía máy khách, tìm không cần gõ dấu.',
+          'Quản trị mục từ điển ở bảng phía dưới, chọn đúng loại trước khi sửa.',
+        ]}
+        emptyHint="Nếu danh sách trống, hãy xóa từ khóa tìm kiếm. Nếu hiện lỗi tải dữ liệu, bấm Tải lại trong khung dữ liệu khởi tạo hoặc Thử lại trong khung lỗi trước khi thêm mục mới."
+      />
       <ClientsDataPanel />
       <BaseCrudClient config={{ title: "Quản trị mục từ điển", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsData_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên mục' , required: true, placeholder: 'Vui lòng nhập tên'}, { name: 'Code', label: 'Mã mục' , required: true, placeholder: 'Vui lòng nhập mã'}, { name: 'AllowEdit', label: 'Cho phép sửa', hideInForm: true, valueLabels: { 'true': 'Được sửa', 'false': 'Không được sửa', '': 'Không được sửa' } }, { name: 'ItemId', label: 'Loại từ điển', type: 'select', required: true }, { name: 'Description', label: 'Mô tả', type: 'textarea', placeholder: 'Vui lòng nhập mô tả' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', placeholder: 'Vui lòng nhập thứ tự' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'ItemsData_GetFormJson', submitAction: 'ItemsData_SubmitForm', itemsTypeFilter: true, note: "Chọn loại từ điển ở cây phía trên để xem/thêm/sửa các mục của loại đó như trang gốc; thêm mới lấy loại đang chọn, đổi loại ngay trong biểu mẫu nếu cần." }} />
     </Shell>

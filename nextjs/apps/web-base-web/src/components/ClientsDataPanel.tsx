@@ -91,6 +91,21 @@ export function parseClientsData(data: unknown, count: unknown): ClientsData | n
   return { dataItems, topOrganize };
 }
 
+/**
+ * Khóa tìm kiếm không dấu (vòng 13 S5, LC-010): người dùng gõ
+ * "benh vien" vẫn khớp "Bệnh viện" và ngược lại; chữ hiển thị
+ * giữ nguyên dấu đầy đủ, chỉ khóa so khớp mới bỏ dấu. đ/Đ không
+ * tách được bằng NFD nên đổi tay sang d.
+ */
+export function clientsSearchKey(v: string): string {
+  return v
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase();
+}
+
 function statusLabel(zt: string | null): string {
   if (zt === '1') return 'Hiệu lực';
   if (zt === '0') return 'Vô hiệu';
@@ -140,22 +155,23 @@ export function ClientsDataPanel() {
 
   const dictionaryTypes = useMemo(() => {
     if (!data) return [];
-    const q = keyword.trim().toLowerCase();
+    const q = clientsSearchKey(keyword.trim());
     return Object.entries(data.dataItems)
       .map(([typeCode, entries]) => ({
         typeCode,
-        entries: Object.entries(entries).sort(([a], [b]) => a.localeCompare(b)),
+        entries: Object.entries(entries).sort(([a], [b]) => a.localeCompare(b, 'vi')),
       }))
       .filter(
         ({ typeCode, entries }) =>
           !q ||
-          typeCode.toLowerCase().includes(q) ||
+          clientsSearchKey(typeCode).includes(q) ||
           entries.some(
             ([code, name]) =>
-              code.toLowerCase().includes(q) || (name ?? '').toLowerCase().includes(q),
+              clientsSearchKey(code).includes(q) ||
+              clientsSearchKey(name ?? '').includes(q),
           ),
       )
-      .sort((a, b) => a.typeCode.localeCompare(b.typeCode));
+      .sort((a, b) => a.typeCode.localeCompare(b.typeCode, 'vi'));
   }, [data, keyword]);
 
   const entryTotal = useMemo(
@@ -254,11 +270,30 @@ export function ClientsDataPanel() {
                   type="search"
                   value={keyword}
                   onChange={(e) => setKeyword(e.target.value)}
-                  placeholder="Nhập mã hoặc tên cần tìm"
+                  placeholder="Nhập mã hoặc tên cần tìm, không cần gõ dấu"
+                  aria-describedby="clients-data-search-hint"
                   className="min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-base text-[var(--his-ocean-text)] outline-none transition placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] sm:text-sm"
                 />
+                <span id="clients-data-search-hint" className="mt-1 block text-xs text-[var(--his-ocean-text-muted)]">
+                  Tìm theo mã hoặc tên, gõ không dấu vẫn khớp tên có dấu.
+                </span>
               </label>
+              {keyword.trim() ? (
+                <button
+                  type="button"
+                  data-testid="clients-data-clear-search"
+                  onClick={() => setKeyword('')}
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--his-ocean-deep)] transition hover:border-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]"
+                >
+                  Xóa từ khóa
+                </button>
+              ) : null}
             </div>
+            <p role="status" aria-live="polite" className="mt-2 text-sm font-medium text-[var(--his-ocean-header)]">
+              {keyword.trim()
+                ? `Tìm thấy ${dictionaryTypes.length} loại từ điển khớp từ khóa “${keyword.trim()}”.`
+                : `Đang hiển thị ${dictionaryTypes.length} loại từ điển.`}
+            </p>
             {dictionaryTypes.length === 0 ? (
               <p role="status" className="mt-2 rounded-[var(--his-radius-md)] border border-dashed border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-4 py-6 text-center text-sm font-medium text-[var(--his-ocean-deep)]">
                 {keyword.trim()
@@ -272,17 +307,16 @@ export function ClientsDataPanel() {
                     <details className="py-2">
                       <summary className="flex min-h-[44px] cursor-pointer items-center rounded-[var(--his-radius-sm)] px-2 py-2 text-sm text-[var(--his-ocean-text)] transition hover:bg-[var(--his-ocean-tint)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]">
                         <span className="font-semibold text-[var(--his-ocean-deep)]">{typeCode}</span>{' '}
-                        <span className="text-[var(--his-ocean-text-muted)]">({entries.length} mục)</span>
+                        <span className="ml-2 inline-flex min-h-[24px] items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-2.5 py-0.5 text-xs font-semibold text-[var(--his-ocean-header)]">{entries.length} mục</span>
                       </summary>
                       {entries.length === 0 ? (
                         <p role="status" className="mx-2 mb-2 rounded-[var(--his-radius-sm)] bg-[var(--his-ocean-bg)] px-3 py-2 text-sm text-[var(--his-ocean-text-muted)]">Loại này chưa có mục nào.</p>
                       ) : (
-                        <ul className="pb-2 pl-4 text-sm">
+                        <ul className="grid grid-cols-1 gap-2 pb-3 pl-2 pr-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
                           {entries.map(([code, name]) => (
-                            <li key={code} className="py-1 text-[var(--his-ocean-text)]">
-                              <span className="font-medium text-[var(--his-ocean-deep)]">{code}</span>
-                              {' — '}
-                              {name?.trim() || 'Chưa có tên'}
+                            <li key={code} className="flex min-w-0 items-center gap-2 rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-3 py-2 text-[var(--his-ocean-text)]">
+                              <span className="shrink-0 rounded-full bg-[image:var(--his-gradient-primary)] px-2 py-0.5 font-mono text-xs font-bold text-white">{code}</span>
+                              <span className="min-w-0 [overflow-wrap:anywhere]">{name?.trim() || 'Chưa có tên'}</span>
                             </li>
                           ))}
                         </ul>
