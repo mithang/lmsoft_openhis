@@ -144,6 +144,22 @@ function resolveDestroyableSessionId(
 interface SessionRecord { operator: OperatorModel; expiresAt: number; cookieIssuedAt: number; }
 const store = new Map<string, SessionRecord>();
 
+/**
+ * Vòng 19 S5: sao chép operator khi mint và khi trả ra (nông +
+ * sao mảng) — trước đây store giữ và trả cùng một tham chiếu nên
+ * caller sửa `isAdministrator`/`roleCodeList` trên object đã
+ * nhận là sửa luôn danh tính của phiên trong store. Trường lồng
+ * sâu (passthrough) vẫn dùng chung, đủ cho các trường danh tính/
+ * quyền dạng vô hướng và mảng mã của OperatorModel.
+ */
+function copyOperator(operator: OperatorModel): OperatorModel {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(operator)) {
+    out[k] = Array.isArray(v) ? [...v] : v;
+  }
+  return out as OperatorModel;
+}
+
 export function createSession(operator: OperatorModel): { id: string; expiresAt: number } {
   // dot-3384: production thiếu secret mạnh -> throw rõ ràng thay vì
   // mint phiên trần không ký (fail-closed, mẫu hosp dot-2817).
@@ -152,7 +168,7 @@ export function createSession(operator: OperatorModel): { id: string; expiresAt:
   const id = randomUUID();
   const now = Date.now();
   const expiresAt = now + SESSION_TTL_MS;
-  store.set(id, { operator, expiresAt, cookieIssuedAt: now });
+  store.set(id, { operator: copyOperator(operator), expiresAt, cookieIssuedAt: now });
   return { id, expiresAt };
 }
 
@@ -164,7 +180,7 @@ export function getSession(id: string | undefined | null): OperatorModel | null 
   if (!rec) return null;
   if (rec.expiresAt < Date.now()) { store.delete(bareId); return null; }
   rec.expiresAt = Date.now() + SESSION_TTL_MS;
-  return rec.operator;
+  return copyOperator(rec.operator);
 }
 
 export function destroySession(id: string | undefined | null): void {
