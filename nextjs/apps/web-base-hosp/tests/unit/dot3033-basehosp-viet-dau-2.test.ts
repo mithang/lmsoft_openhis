@@ -54,6 +54,45 @@ const PHRASES = [
   'thanh toan', 'hoa don', 'bien lai', 'chung tu', 'luu tru',
 ];
 
+// Cập nhật mẫu 3 (S3, nền ddef155e1): các hit đỏ mới đều là
+// dương tính giả đã kiểm chứng từng ngữ cảnh, không phải defect
+// hiển thị trong src — (1) cụm tiếng Việt đúng mà một âm tiết
+// vốn không dấu (dở dang/dinh dưỡng/tai biến/tai nạn/thiên tai/
+// chỉ huy/huy hiệu/tim thai/ép tim/vệ tinh trong docs mới; mục
+// allowlist "huy hiệu" cũ theo file được thay bằng miễn trừ đúng
+// cụm); (2) icon id 'thuoc' (DuLieuIconName) ở các trang dữ liệu
+// cơ bản; (3) khóa tra cứu đã bỏ dấu của MENU_GROUP_LABEL_OVERRIDES
+// trong DynamicMenuNav, giá trị hiển thị có dấu đầy đủ; (4) chip
+// "Theo khoa" đúng chính tả không dấu. Scanner vẫn bắt dạng thiếu
+// dấu trần (khóa ở test tự kiểm bên dưới).
+
+// Cụm đúng chính tả: âm tiết bị STRONG bắt (dang/dinh/tai/huy/
+// tim/tinh) vốn không mang dấu trong các cụm này, âm tiết còn
+// lại có dấu (trừ tim thai: cả hai vốn không dấu). Chỉ gỡ đúng
+// cụm, không gỡ âm tiết trần.
+const CORRECT_COMPOUNDS = [
+  'dở dang',
+  'dinh dưỡng',
+  'tai biến',
+  'tai nạn',
+  'thiên tai',
+  'chỉ huy',
+  'huy hiệu',
+  'tim thai',
+  'ép tim',
+  'vệ tinh',
+];
+
+// Chuỗi identifier khớp nguyên văn: khóa tra cứu đã bỏ dấu/thường
+// hóa trong DynamicMenuNav.tsx (MENU_GROUP_LABEL_OVERRIDES), không
+// hiển thị; nhãn hiển thị tương ứng có dấu đầy đủ. Chỉ bỏ qua khi
+// toàn bộ chuỗi khớp đúng, chuỗi chứa các từ này vẫn bị bắt.
+const EXACT_IDENTIFIER_STRINGS = new Set([
+  'co so du lieu',
+  'cong cu bao hiem y te',
+  'bao cao quan ly',
+]);
+
 const ALLOWLIST: Array<{ file: string; token: string; reason: string }> = [
   {
     file: 'src/app/to-chuc/to-hop/combination-config.ts',
@@ -80,10 +119,37 @@ const ALLOWLIST: Array<{ file: string; token: string; reason: string }> = [
     token: 'len',
     reason: 'tên thuộc tính JS length viết tắt "len dòng", không phải tiếng Việt thiếu dấu',
   },
+  // Mẫu 3: icon id 'thuoc' (DuLieuIconName trong DuLieuPremium),
+  // identifier chọn biểu tượng, không phải nhãn hiển thị.
   {
-    file: 'docs/ux-redesign-senior-approve.md',
-    token: 'huy',
-    reason: '"huy hiệu" là tiếng Việt đúng không dấu',
+    file: 'src/app/du-lieu-co-ban/DuLieuPremium.tsx',
+    token: 'thuoc',
+    reason: "khai báo DuLieuIconName 'thuoc', identifier không đổi",
+  },
+  {
+    file: 'src/app/du-lieu-co-ban/cach-dung-thuoc/page.tsx',
+    token: 'thuoc',
+    reason: 'icon="thuoc" identifier, nhãn hiển thị có dấu',
+  },
+  {
+    file: 'src/app/du-lieu-co-ban/dang-bao-che/page.tsx',
+    token: 'thuoc',
+    reason: 'icon="thuoc" identifier, nhãn hiển thị có dấu',
+  },
+  {
+    file: 'src/app/du-lieu-co-ban/danh-muc-thuoc/page.tsx',
+    token: 'thuoc',
+    reason: 'icon="thuoc" identifier, nhãn hiển thị có dấu',
+  },
+  {
+    file: 'src/app/du-lieu-co-ban/danh-muc-thuoc/[ypCode]/page.tsx',
+    token: 'thuoc',
+    reason: 'icon="thuoc" identifier, nhãn hiển thị có dấu',
+  },
+  {
+    file: 'src/app/du-lieu-co-ban/thuoc/page.tsx',
+    token: 'thuoc',
+    reason: 'icon="thuoc" identifier, nhãn hiển thị có dấu',
   },
 ];
 
@@ -96,6 +162,9 @@ const ASCII_SENTENCE_ALLOW = new Set([
   'Khu theo khoa',
   'Menu cha',
   'Menu nhanh',
+  // Mẫu 3: chip "Theo khoa" (uy-quyen-thuoc) đúng chính tả, cả
+  // hai âm tiết vốn không dấu.
+  'Theo khoa',
   'Trang khung',
   'Trang sau',
   'ZZFAKE mg/dL',
@@ -126,8 +195,49 @@ function clean(s: string): string {
     .replace(/\$\{[^}]*\}/g, ' ');
 }
 
+function stripCorrectCompounds(text: string): string {
+  let out = text;
+  for (const compound of CORRECT_COMPOUNDS) {
+    const re = new RegExp(
+      `(?<![\\p{L}])${compound.split(' ').join('\\s+')}(?![\\p{L}])`,
+      'giu',
+    );
+    out = out.replace(re, ' ');
+  }
+  return out;
+}
+
+// Docs markdown ngắt dòng giữa cụm đúng (vd dòng kết thúc "bộ dở",
+// dòng sau bắt đầu "dang 19/32"; hoặc kết thúc "dinh"/"tai", dòng
+// sau "dưỡng..."/"biến..."): gỡ nửa cụm ở biên dòng khi dòng kề
+// khớp nửa còn lại, để quét theo dòng không báo dương tính giả.
+function stripWrappedCompound(
+  line: string,
+  prevLine: string,
+  nextLine: string,
+): string {
+  let out = line;
+  for (const compound of CORRECT_COMPOUNDS) {
+    const [first, second] = compound.split(' ');
+    const startsWithSecond = new RegExp(`^\\s*${second}(?![\\p{L}])`, 'iu');
+    const endsWithFirst = new RegExp(`(?<![\\p{L}])${first}\\s*$`, 'iu');
+    const prevEndsWithFirst = new RegExp(`(?<![\\p{L}])${first}\\s*$`, 'iu');
+    const nextStartsWithSecond = new RegExp(
+      `^\\s*${second}(?![\\p{L}])`,
+      'iu',
+    );
+    if (startsWithSecond.test(out) && prevEndsWithFirst.test(prevLine)) {
+      out = out.replace(startsWithSecond, ' ');
+    }
+    if (endsWithFirst.test(out) && nextStartsWithSecond.test(nextLine)) {
+      out = out.replace(endsWithFirst, ' ');
+    }
+  }
+  return out;
+}
+
 function violationsIn(text: string): string[] {
-  const c = ` ${clean(text)
+  const c = ` ${clean(stripCorrectCompounds(text))
     .replace(/[^\p{ASCII}]/gu, 'x')
     .replace(/[^a-zA-Z ]/g, ' ')
     .toLowerCase()
@@ -179,6 +289,9 @@ function scan(): { hits: Hit[]; asciiSentences: Hit[]; english: Hit[] } {
       .replace(/^(\s*)\/\/.*$/gm, '$1');
     const check = (s: string, index: number) => {
       const line = code.slice(0, index).split('\n').length;
+      // Khóa tra cứu bỏ dấu khớp nguyên văn: không phải văn bản
+      // hiển thị, bỏ qua cả quét dấu lẫn câu ASCII.
+      if (EXACT_IDENTIFIER_STRINGS.has(s.trim())) return;
       const tokens = violationsIn(s);
       if (tokens.length > 0) {
         hits.push({ file: rel, line, tokens, text: s.slice(0, 120) });
@@ -219,24 +332,25 @@ function scan(): { hits: Hit[]; asciiSentences: Hit[]; english: Hit[] } {
   for (const p of mdFiles) {
     const rel = relative(appRoot, p);
     let inFence = false;
-    readFileSync(p, 'utf8')
-      .split('\n')
-      .forEach((line, i) => {
-        if (line.trim().startsWith('```')) {
-          inFence = !inFence;
-          return;
-        }
-        if (inFence) return;
-        const tokens = violationsIn(line);
-        if (tokens.length > 0) {
-          hits.push({
-            file: rel,
-            line: i + 1,
-            tokens,
-            text: line.trim().slice(0, 120),
-          });
-        }
-      });
+    const lines = readFileSync(p, 'utf8').split('\n');
+    lines.forEach((line, i) => {
+      if (line.trim().startsWith('```')) {
+        inFence = !inFence;
+        return;
+      }
+      if (inFence) return;
+      const tokens = violationsIn(
+        stripWrappedCompound(line, lines[i - 1] ?? '', lines[i + 1] ?? ''),
+      );
+      if (tokens.length > 0) {
+        hits.push({
+          file: rel,
+          line: i + 1,
+          tokens,
+          text: line.trim().slice(0, 120),
+        });
+      }
+    });
   }
   cached = { hits, asciiSentences, english };
   return cached;
@@ -248,6 +362,24 @@ describe('dot3033 tiếng Việt có dấu đầy đủ vòng 2 (src + docs)', (
     expect(violationsIn('san pham nay chua duoc kiem tra')).toContain('san pham');
     expect(violationsIn('Vui lòng đăng nhập lại, sản phẩm đã được kiểm tra')).toEqual([]);
     expect(violationsIn('Trang sau · Menu nhanh · Khoa cha')).toEqual([]);
+    // Mẫu 3: cụm đúng chính tả qua được, dạng thiếu dấu trần vẫn bị
+    // bắt (miễn trừ chỉ đúng cụm, không nới âm tiết).
+    expect(
+      violationsIn(
+        'Bộ dở dang, dinh dưỡng, tai biến, tai nạn, thiên tai, ' +
+          'chỉ huy, huy hiệu, tim thai, ép tim, vệ tinh',
+      ),
+    ).toEqual([]);
+    expect(
+      violationsIn('dang nhap, quy dinh, tai lieu, huy bo, tim kiem, tinh trang'),
+    ).toEqual(
+      expect.arrayContaining(['dang', 'dinh', 'tai', 'huy', 'tim', 'tinh']),
+    );
+    // Khóa tra cứu bỏ dấu chỉ được bỏ qua khi khớp nguyên văn ở
+    // scan(); bản thân scanner vẫn bắt các từ đó.
+    expect(violationsIn('co so du lieu')).toContain('du lieu');
+    expect(EXACT_IDENTIFIER_STRINGS.has('co so du lieu')).toBe(true);
+    expect(EXACT_IDENTIFIER_STRINGS.has('Cơ sở dữ liệu')).toBe(false);
   });
 
   it('0 chuỗi tiếng Việt không dấu ngoài allowlist identifier/dữ liệu', () => {
