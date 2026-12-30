@@ -22,7 +22,7 @@ export const dynamic = 'force-dynamic';
 
 interface PageProps {
   // dot-2510 (review71 A080): query lặp (?q=a&q=b) runtime là
-  // string[] du type khai string — khai dung để guard bên dưới.
+  // string[] dù kiểu khai là string — khai đúng để guard bên dưới.
   searchParams: Promise<{ q?: string | string[]; page?: string | string[] }>;
 }
 
@@ -121,9 +121,9 @@ function PremiumIcon({ paths, className }: { paths: string[]; className: string 
 export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
   const sp = await searchParams;
-  // dot-2510: q lặp là mang -> (sp.q).trim crash 500 trước đây;
-  // q không phải chuỗi don thì bo lọc (không doan phần tử nào),
-  // page mang/rác intParamOf đã về fallback.
+  // dot-2510: q lặp là mảng -> (sp.q).trim crash 500 trước đây;
+  // q không phải chuỗi đơn thì bỏ lọc (không đoán phần tử nào),
+  // page mảng/rác intParamOf đã về fallback.
   const q = (typeof sp.q === 'string' ? sp.q : '').trim();
   const page = Math.max(1, intParamOf(typeof sp.page === 'string' ? sp.page : undefined, 1) || 1);
   const rowsPerPage = 10;
@@ -209,7 +209,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 <span aria-hidden="true" className="flex h-6 w-6 items-center justify-center bg-[#003087] text-xs font-bold text-white">{i + 1}</span>
                 {step}
               </span>
-              {i < 4 ? <span aria-hidden="true" className="hidden text-[#8A9BA5] sm:block">→</span> : null}
+              {i < 4 ? <span aria-hidden="true" className="hidden text-[#5A6B76] sm:block">→</span> : null}
             </li>
           ))}
         </ol>
@@ -296,7 +296,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             </li>
           ))}
         </ul>
-        <p className="mt-3 border border-[#C7DFEE] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-sm leading-relaxed text-slate-800" data-testid="home-zzfake-note">
+        <p className="mt-3 border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-sm leading-relaxed text-slate-800" data-testid="home-zzfake-note">
           Lưu ý dữ liệu trình diễn: số lượng ở các thẻ trên lấy trực tiếp từ môi trường trình diễn
           và có thể gồm các dòng dữ liệu giả mang dấu <strong>ZZFAKE</strong> dùng để kiểm thử và
           trình diễn — không phải số liệu thật của bệnh viện. Dữ liệu thật chỉ nhập khi triển khai
@@ -452,7 +452,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 name="q"
                 defaultValue={q}
                 placeholder="Tìm theo tên / mã / mã vần…"
-                className="min-h-[44px] h-11 w-full min-w-0 rounded-sm border border-[#8A9BA5] bg-white py-2 pl-11 pr-4 text-base outline-none transition focus:border-[#003087] focus:ring-2 focus:ring-[#005EB8]/40"
+                className="min-h-[44px] h-11 w-full min-w-0 rounded-sm border border-[#5A6B76] bg-white py-2 pl-11 pr-4 text-base outline-none transition focus:border-[#003087] focus:ring-2 focus:ring-[#005EB8]"
               />
               </span>
               <button type="submit" className="inline-flex min-h-[44px] h-11 items-center rounded-sm bg-[#003087] px-6 py-2 text-sm font-bold text-white transition hover:bg-[#00215C] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EB8] focus-visible:ring-offset-2">

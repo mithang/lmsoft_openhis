@@ -34,7 +34,7 @@ export default function Forbidden() {
       </a>
       <a
         href="/login"
-        className="mt-3 inline-flex min-h-[44px] w-full touch-manipulation items-center justify-center rounded border border-[#003087] bg-white px-4 py-3 text-[15px] font-semibold text-[#003087] hover:bg-[#F0F4F5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] sm:ml-3 sm:w-auto"
+        className="mt-3 inline-flex sm:mt-6 min-h-[44px] w-full touch-manipulation items-center justify-center rounded border border-[#003087] bg-white px-4 py-3 text-[15px] font-semibold text-[#003087] hover:bg-[#F0F4F5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] sm:ml-3 sm:w-auto"
       >
         Đăng nhập tài khoản khác
       </a>

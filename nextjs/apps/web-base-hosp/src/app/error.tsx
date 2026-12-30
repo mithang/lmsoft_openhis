@@ -31,11 +31,11 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
         Đã xảy ra lỗi
       </h1>
       <p className="mt-3 text-[15px] leading-relaxed text-slate-700">
-        Xin lỗi, hệ thống xử lý ngoại lệ khi tải trang trong cổng Base HOSP. Dữ liệu đã lưu trước đó không bị
+        Xin lỗi, hệ thống đã gặp lỗi khi tải trang trong cổng Base HOSP. Dữ liệu đã lưu trước đó không bị
         ảnh hưởng. Vui lòng thử lại; nếu lỗi lặp lại, báo bộ phận kỹ thuật kèm mã lỗi bên dưới để đối chiếu nhật
         ký hệ thống.
       </p>
-      {error?.digest ? <p className="mt-2 text-xs text-slate-500">Mã lỗi: {error.digest}</p> : null}
+      {error?.digest ? <p className="mt-2 break-all text-xs text-slate-600">Mã lỗi: {error.digest}</p> : null}
       <button
         type="button"
         onClick={reset}
@@ -45,7 +45,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
       </button>
       <a
         href="/"
-        className="mt-3 inline-flex min-h-[44px] w-full touch-manipulation items-center justify-center rounded border border-[#003087] bg-white px-4 py-3 text-[15px] font-semibold text-[#003087] hover:bg-[#F0F4F5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] sm:ml-3 sm:w-auto"
+        className="mt-3 inline-flex sm:mt-6 min-h-[44px] w-full touch-manipulation items-center justify-center rounded border border-[#003087] bg-white px-4 py-3 text-[15px] font-semibold text-[#003087] hover:bg-[#F0F4F5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] sm:ml-3 sm:w-auto"
       >
         Về trang tổng quan
       </a>

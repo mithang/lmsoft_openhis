@@ -37,9 +37,9 @@ export default async function MustChangePasswordPage() {
       {/* Mẫu 3: trắng nghiêm túc, xanh biển đậm một màu, trải hết
           chiều ngang; phiên hạn chế vẫn không có Shell/bottom nav,
           không đổi luồng đổi mật khẩu/đăng xuất. */}
-      <header className="w-full border border-[#D7E6F0] border-t-4 border-t-[#003087] bg-white px-4 py-5 text-slate-900 shadow-sm sm:px-6">
+      <header className="w-full border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white px-4 py-5 text-[#1F2A33] sm:px-6">
         <div className="w-full">
-          <p className="inline-flex min-h-[32px] items-center gap-2 border border-[#C7DFEE] bg-[#F4F9FC] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#003087]">
+          <p className="inline-flex min-h-[32px] max-w-full flex-wrap items-center gap-2 border border-[#D0D7DE] bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-[0.08em] sm:tracking-[0.18em] text-[#003087]">
             <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />
             Bảo mật tài khoản · Base HOSP
           </p>
@@ -56,7 +56,7 @@ export default async function MustChangePasswordPage() {
           </div>
         </div>
       </header>
-      <p className="w-full border border-[#D7E6F0] bg-white shadow-sm mt-4 px-4 py-3 text-[15px] leading-relaxed text-slate-700">
+      <p className="w-full border border-[#D0D7DE] bg-white mt-4 px-4 py-3 text-[15px] leading-relaxed text-[#42525E]">
         {mustChangePassword
           ? 'Tài khoản đang dùng mật khẩu tạm do quản trị đặt lại. Đổi mật khẩu cá nhân để tiếp tục sử dụng hệ thống.'
           : 'Đổi mật khẩu của tài khoản đang đăng nhập.'}
@@ -69,7 +69,7 @@ export default async function MustChangePasswordPage() {
         {!mustChangePassword ? (
           <a
             href="/"
-            className="inline-flex min-h-[52px] min-w-[44px] flex-1 touch-manipulation items-center justify-center rounded-lg border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-800 shadow-sm hover:border-[#003087] hover:bg-[#F4F9FC] hover:shadow-md sm:flex-none"
+            className="inline-flex min-h-[52px] min-w-[44px] flex-1 touch-manipulation items-center justify-center rounded-sm border border-[#D0D7DE] bg-white px-5 py-2 text-sm font-semibold text-[#1F2A33] hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] sm:flex-none"
           >
             Về trang chủ
           </a>

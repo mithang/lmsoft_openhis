@@ -42,7 +42,7 @@ export default function Loading() {
       role="status"
       aria-live="polite"
       aria-busy="true"
-      className="flex min-h-screen w-full min-w-0 flex-col bg-[#F0F4F5] text-[#212B32]"
+      className="flex min-h-dvh w-full min-w-0 flex-col bg-[#F0F4F5] text-[#212B32]"
     >
       <style>{LOADING_CSS}</style>
       {/* Thanh trên xanh đậm phẳng như Shell mẫu 3. */}
@@ -71,7 +71,7 @@ export default function Loading() {
       <main className="w-full min-w-0 flex-1 px-4 py-4 sm:px-6 sm:py-6">
         <div aria-hidden="true" className="ld-bar h-1.5 w-full" />
         <p className="mt-4 text-xl font-bold tracking-tight text-[#212B32]">Đang tải trang…</p>
-        <p className="mt-1 max-w-prose text-sm leading-relaxed text-[#4C6272]">
+        <p className="mt-1 text-sm leading-relaxed text-[#4C6272]">
           Hệ thống đang lấy dữ liệu thật từ máy chủ. Vui lòng chờ trong giây lát, không cần bấm
           tải lại trang.
         </p>
