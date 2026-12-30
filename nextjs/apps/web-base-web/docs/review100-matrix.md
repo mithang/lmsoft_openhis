@@ -1961,3 +1961,82 @@ thật.
 Quy trình vòng 35 slice S6b đủ sáu bước Planning → Review →
 Development → Testing → Review → Publishing, ghi tại
 `docs/round35-mau3.md`.
+
+## Vòng 36: mẫu 3 đã chốt, review 36/100, ma trận 112/112 mục PASS live, cổng xóa Web MVC chưa mở (slice S6)
+
+Vòng 36 mở từ `979184064` trên `V2.2`, branch
+`dot-r36-baseweb-s6-docs`, worktree riêng
+`~/workspace/wt-r36-s6`. Slice S6 chỉ cập nhật tài liệu và guard
+kiểm thử tài liệu: không sửa mã nguồn sản phẩm, không đăng nhập,
+không tự nâng PASS, không tự hợp nhất, không tự đẩy mã, không xóa
+Web MVC và không đụng cây HO71. Chi tiết ghi tại
+`docs/round36-s6-workflow.md`.
+
+Mẫu 3 đã chốt là hướng giao diện bắt buộc, nghiên cứu tham chiếu
+NHS/TrakCare: thanh trên màu xanh biển đậm `#003087`, menu ngang,
+không sidebar, tổng thể trắng trong và nghiêm túc, nội dung full
+màn hình không gom giữa, cấm gradient và cấm thẻ nhiều màu. Vòng
+35 đã áp mẫu 3 và đã hợp nhất vào nền vòng 36; slice tài liệu này
+không tự tuyên bố kết quả giao diện vòng 36 chưa kiểm.
+
+Tách bạch số mục với số vòng: **112/112 mục** là số mục của ma
+trận trên mẫu số hiệu lực 112 mục, còn **36/100** là số vòng
+review thật hướng tới 100 vòng. Hai số đo hai thứ khác nhau,
+không thay thế nhau và không đọc lẫn nhau.
+
+Trạng thái thật đầu vòng 36. Slice tài liệu này không tự nâng mục
+nào và không tự suy bằng chứng kiểm tra trực tiếp vòng 36; parent
+kiểm chứng bằng chứng của từng mục trước khi chốt chính thức:
+
+| Chỉ số | Giá trị |
+| --- | --- |
+| Mẫu số hiệu lực | **112** mục |
+| PASS-code | **112/112** |
+| PASS live | **112/112** theo trạng thái đã ghi ở vòng 34, giữ nguyên qua vòng 35 |
+| Vòng review | **36/100** — vòng 36 là vòng review tiếp theo sau vòng 35, hướng tới 100 vòng review thật, không đếm hình thức |
+| Giao diện | Mẫu 3 đã chốt: thanh trên xanh biển đậm `#003087`, menu ngang, không sidebar, trắng trong và nghiêm túc, nội dung full màn hình không gom giữa, cấm gradient, cấm thẻ nhiều màu, tham chiếu NHS/TrakCare |
+| LC-019 | Đã đóng ở tầng live từ vòng 28; residual giữ nguyên gồm hai lần sửa đồng thời chéo nhau chưa có giao dịch khóa, Organize mới chặn tự-cha ở controller và các cây ngoài ba cây được giao chưa áp guard |
+| Cột `Name` | Kiểu `varchar` theo bảng mã GBK làm mất dấu tiếng Việt khi lưu tên; migration `nvarchar` cho môi trường production chờ quyết định migration production, không tự làm |
+| Danh mục kiểm thử đơn vị | Số thật **348 file** tại nền `979184064`, guard vòng 36 khóa mức tối thiểu 349 file |
+| Cổng xóa Web MVC | **Chưa mở** |
+
+### Sổ vòng review hướng cổng xóa Web MVC (cập nhật vòng 36)
+
+- Sổ vòng review ghi các vòng đã chạy tới vòng 35 và vòng 36 là
+  vòng review tiếp theo, tức vòng review **36/100**, hướng tới
+  mục tiêu **100 vòng** review thật. Mỗi vòng chỉ tính khi là
+  lượt kiểm tra thật trên toàn bộ web, controller, action, job
+  và lịch chạy đối chiếu Web MVC gốc, khuyết điểm phát hiện phải
+  sửa và kiểm lại; không đếm hình thức và không cộng dồn số
+  slice thành số vòng. Số vòng review thật hiện **chưa đủ 100
+  vòng**.
+- Ma trận giữ nguyên **112/112 mục** PASS live trên mẫu số hiệu
+  lực 112 mục; số mục này tách bạch với số vòng 36/100.
+- Cổng xóa Web MVC chưa mở dù ma trận ghi 112/112 mục, vì hai
+  điều kiện còn lại chưa đủ: số vòng review thật chưa đủ **100
+  vòng** (mới tới vòng 36, tức 36/100) và parent chưa kiểm chứng
+  xong để phê duyệt xóa. Không slice nào tự xóa Web MVC; chỉ xét
+  xóa khi đủ 100 vòng review thật, parent kiểm chứng xong và phê
+  duyệt rõ ràng. Sau khi xóa, nguồn .NET của cổng này chỉ giữ
+  API.
+- Residual còn lại giữ nguyên ghi nhận: cột `Name` kiểu `varchar`
+  theo bảng mã GBK mất dấu tiếng Việt chờ quyết định migration
+  `nvarchar` cho môi trường production, không tự làm migration;
+  residual phụ LC-019 như bảng trên; 18 mục BLOCKED và 1 mục
+  MISSING `Login/GetUALoginAddres` vẫn ngoài mẫu số hiệu lực;
+  kiểm chứng trực tiếp vòng 36 chưa chạy trong slice tài liệu
+  này. Không dùng số 112/112 để che residual và không bịa kết
+  quả chưa kiểm.
+
+Điều kiện chạy kiểm tra trực tiếp các vòng sau giữ nguyên giao
+thức đã chốt: chỉ dựng và chạy khi qua cổng bộ nhớ (heap1536, bộ
+nhớ khả dụng tối thiểu 1400MB, một bản dựng tại một thời điểm),
+đăng nhập tối đa một lần với giá trị băm đã kiểm tra, thăm dò
+không hợp lệ trước khi lưu cho 0 lần ghi (bỏ tích hộp kiểm trạng
+thái đang tích sẵn trước khi bấm lưu), ghi duy nhất trên hàng giả
+đánh dấu rõ rồi khôi phục và dọn sạch, mã thăm dò phải thật sự
+không tồn tại và không đệm khoảng trắng vào mã thật.
+
+Quy trình vòng 36 slice S6 đủ sáu bước Planning → Review →
+Development → Testing → Review → Publishing, ghi tại
+`docs/round36-s6-workflow.md`.
