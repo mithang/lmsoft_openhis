@@ -37,21 +37,20 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       {/* dot-3363 slice 2/6 vòng 4: hero premium ocean (#073B5C/#0A5C8C + trắng sạch, token vòng 3), chỉ trình bày — không đổi logic/API/route. */}
+      {/* Vòng 32 slice S2: đầu trang nhóm tổ chức và ứng dụng premium ocean riêng — bỏ vòng tròn trang trí, vạch gradient đáy hero, eyebrow và chip phạm vi 44px chữ lớn hơn, chỉ trình bày. */}
       {/* dot-3391 slice 4/6 vòng 8: thẻ CRUD premium ocean qua .his-coso-page trong globals.css, chỉ trình bày — giữ nguyên dữ liệu thật, logic, route. */}
       <div className="his-coso-page min-w-0 max-w-full">
       <div className="min-w-0 max-w-full space-y-5">
         {/* dot-3374 trợ năng: hero aria-labelledby tới h1; placeholder tiếng Việt có dấu cho trường còn thiếu, nhãn thật do BaseCrudClient gắn htmlFor. */}
         <section aria-labelledby="co-so-tieu-de" className="relative overflow-hidden rounded-2xl bg-[image:var(--his-gradient-sidebar)] px-5 py-6 text-white shadow-[var(--his-shadow-md)] sm:px-7 sm:py-7">
-        <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full border border-white/15" />
-        <span aria-hidden="true" className="pointer-events-none absolute -bottom-24 right-24 h-48 w-48 rounded-full border border-white/10" />
         <div className="relative min-w-0">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--his-sidebar-group)]">Quản trị nền tảng · Cơ sở</p>
+          <p className="text-sm font-bold uppercase tracking-[0.14em] text-[var(--his-sidebar-group)]">Quản trị nền tảng · Cơ sở</p>
           <h1 id="co-so-tieu-de" className="mt-2 break-words text-2xl font-extrabold tracking-tight text-white sm:text-3xl">Quản lý cơ sở</h1>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--his-sidebar-text)]">Tổ chức / cơ sở khám chữa bệnh trong hệ thống — dữ liệu thật từ hệ thống gốc.</p>
           <ul className="mt-4 flex flex-wrap gap-2" aria-label="Phạm vi trang">
-            <li className="inline-flex min-h-[28px] items-center rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-semibold text-white">Dữ liệu thật từ hệ thống gốc</li>
-            <li className="inline-flex min-h-[28px] items-center rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-semibold text-white">Cơ sở cấp cao nhất: chỉ đọc</li>
-            <li className="inline-flex min-h-[28px] items-center rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-semibold text-white">Cơ sở cấp dưới: thêm, sửa, xóa ở cây quản trị</li>
+            <li className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-sm font-semibold text-white"><span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)] ring-2 ring-white/40" />Dữ liệu thật từ hệ thống gốc</li>
+            <li className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-sm font-semibold text-white"><span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)] ring-2 ring-white/40" />Cơ sở cấp cao nhất: chỉ đọc</li>
+            <li className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-sm font-semibold text-white"><span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)] ring-2 ring-white/40" />Cơ sở cấp dưới: thêm, sửa, xóa ở cây quản trị</li>
           </ul>
           {/* Vòng 19 S3b: điều hướng nhanh tới hai trang cơ sở liên
               quan ngay trong hero (route có sẵn), vùng bấm 44px. */}
@@ -66,15 +65,17 @@ export default async function Page() {
             </Link>
           </nav>
         </div>
+        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1 bg-[image:var(--his-gradient-primary)]" />
         </section>
         {/* dot-3387 slice 6/6 vòng 7: hướng dẫn vận hành khi dữ liệu cơ sở thật chưa tải được (kể cả IDENTITY_SIG_INVALID từ máy chủ). Bảng CRUD phía dưới tự hiện cảnh báo role="alert" + nút tải lại; khối này giải thích nguyên nhân và lối đi tiếp, không hiện số 0/danh sách rỗng giả, không đổi logic gọi API/route. */}
-        <details className="his-coso-guidance group min-w-0 max-w-full rounded-2xl border border-[var(--his-ocean-border)] bg-white shadow-[var(--his-shadow-sm)]" data-testid="co-so-load-guidance">
+        <details className="his-coso-guidance group relative min-w-0 max-w-full overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white shadow-[var(--his-shadow-sm)]" data-testid="co-so-load-guidance">
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
           <summary className="flex min-h-[44px] cursor-pointer flex-wrap items-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold text-[var(--his-ocean-deep)] hover:bg-[var(--his-ocean-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] focus-visible:ring-inset">
-            <span aria-hidden="true" className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--his-ocean-primary)] text-xs font-extrabold text-white">i</span>
+            <span aria-hidden="true" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[image:var(--his-gradient-primary)] text-base font-extrabold text-white shadow-[var(--his-shadow-sm)]">i</span>
             <span className="min-w-0 flex-1 break-words">Nếu danh sách cơ sở chưa tải được thì làm gì?</span>
             {/* Vòng 19 S3b: chỉ báo mở/đóng bằng chữ + mũi tên xoay,
                 không dựa vào dấu mặc định của trình duyệt. */}
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--his-ocean-tint)] px-2.5 py-1 text-xs font-bold text-[var(--his-ocean-primary)]">
+            <span className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3.5 py-1.5 text-sm font-bold text-[var(--his-ocean-header)]">
               <span className="group-open:hidden">Mở hướng dẫn</span>
               <span className="hidden group-open:inline">Đóng hướng dẫn</span>
               <span aria-hidden="true" className="leading-none transition-transform group-open:rotate-180">▾</span>
