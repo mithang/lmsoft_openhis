@@ -58,9 +58,13 @@ describe('vòng 25 S4b: nút không tự gỡ tiêu điểm khi vô hiệu', () 
 
   it('Tải tỉ lệ / Xuất Excel: aria-disabled theo busy, handler chặn khi busy', () => {
     expect(buttonTags[0]).toContain('aria-disabled={busy}');
-    expect(src).toContain('onClick={() => { if (busy) return; void load(); }}');
+    // Vòng 31 S3: nút gửi của biểu mẫu thật, guard busy chuyển
+    // vào onSubmit tương đương (Enter trong ô cũng qua guard).
+    expect(buttonTags[0]).toContain('type="submit"');
+    expect(src).toContain('onSubmit={(e) => { e.preventDefault(); if (!busy) void load(); }}');
     expect(buttonTags[4]).toContain('aria-disabled={busy}');
-    expect(src).toContain('onClick={() => { if (busy) return; void exportExcel(); }}');
+    expect(buttonTags[4]).toContain('type="submit"');
+    expect(src).toContain('onSubmit={(e) => { e.preventDefault(); if (!busy) void exportExcel(); }}');
   });
 
   it('Lưu tỉ lệ BHYT: một hằng điều kiện dùng cho cả aria-disabled lẫn guard', () => {
@@ -70,7 +74,13 @@ describe('vòng 25 S4b: nút không tự gỡ tiêu điểm khi vô hiệu', () 
       'const saveUnavailable = busy || !loaded || !rows.length || loadedCode !== xmbm.trim();',
     );
     expect(buttonTags[1]).toContain('aria-disabled={saveUnavailable}');
-    expect(src).toContain('onClick={() => { if (saveUnavailable) return; void save(); }}');
+    // Vòng 31 S3: Lưu là nút gửi gắn biểu mẫu sửa tỉ lệ, guard
+    // saveUnavailable chuyển vào onSubmit tương đương.
+    expect(buttonTags[1]).toContain('type="submit"');
+    expect(buttonTags[1]).toContain('form={ybblEditFormId}');
+    expect(src).toContain(
+      'onSubmit={(e) => { e.preventDefault(); if (!saveUnavailable) void save(); }}',
+    );
   });
 
   it('Chọn/Bỏ chọn tất cả: hằng điều kiện chung, bấm đạt trạng thái vẫn giữ tiêu điểm', () => {

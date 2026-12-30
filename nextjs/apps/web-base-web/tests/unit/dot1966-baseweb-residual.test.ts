@@ -166,7 +166,11 @@ describe('dot-1966 fix-forward needle dot1533 + trim/busy/decimal residual', () 
     const tools = read('src/components/BaseDot160Tools.tsx');
     expect(tools).toContain('if (!isDecimalText(identityText(r[f.name]))) {'); // dot-2054
     expect(tools).toContain('entityList: rows.map((r) => {');
-    expect(tools.split('disabled={busy}').length - 1).toBeGreaterThanOrEqual(6);
+    // Vòng 31 S3: ô nhập/ô tích không còn disabled gốc khi busy
+    // (readOnly/aria-disabled + guard giữ tiêu điểm khi Enter
+    // kích hoạt thao tác), khóa tương đương không nới điều kiện.
+    expect(tools).not.toContain(' disabled={busy}');
+    expect(tools.split('readOnly={busy}').length - 1).toBe(4);
     expect(tools).toContain("identityText(r.xzmc) || identityText(r.xzId) || '—'"); // dot-2054
   });
 

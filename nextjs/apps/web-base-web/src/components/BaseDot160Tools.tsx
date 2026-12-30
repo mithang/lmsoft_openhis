@@ -51,6 +51,13 @@ async function bffPost(action: string, payload: Record<string, unknown>): Promis
 
 // dot-3412: premium ocean/trắng (bảng gradient đầu, thẻ trạng thái, focus-visible, đích chạm ≥44px) theo mẫu HIS/EMR, senior tự approve; không đổi logic/API/form-binding.
 // dot-3359: đích chạm form tối thiểu 44px + vòng focus rõ.
+// Vòng 31 S3: biểu mẫu thật — Enter ở ô mã/tên là Tải tỉ lệ,
+// Enter ở ô tỉ lệ là Lưu (nút Lưu gắn biểu mẫu sửa bằng thuộc
+// tính form, Enter không tải lại làm mất sửa đổi chưa lưu),
+// Enter ở ô từ khóa là Xuất Excel; ô chữ/số/tìm kiếm readOnly
+// khi busy và ô tích aria-disabled + guard thay disabled gốc
+// để tiêu điểm không rơi về body khi Enter kích hoạt thao tác
+// từ chính ô đang giữ tiêu điểm; aria-busy báo trạng thái bận.
 // Vòng 25 S4b: nút không dùng disabled gốc — nút đang giữ tiêu
 // điểm mà tự vô hiệu (đạt trạng thái chọn tất cả/bỏ chọn, hoặc
 // busy khi tải/lưu/xuất) làm tiêu điểm rơi về body. Thay bằng
@@ -58,7 +65,7 @@ async function bffPost(action: string, payload: Record<string, unknown>): Promis
 // ở lại nút, trình đọc màn hình vẫn nghe trạng thái không dùng
 // được; không đổi API/nghiệp vụ/nhãn.
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-base text-[var(--his-ocean-text)] shadow-[0_1px_2px_rgb(7_59_92/0.06)] outline-none transition placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:bg-[var(--his-ocean-bg)] sm:text-sm';
+  'min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-base text-[var(--his-ocean-text)] shadow-[0_1px_2px_rgb(7_59_92/0.06)] outline-none transition placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] read-only:cursor-not-allowed read-only:bg-[var(--his-ocean-bg)] sm:text-sm';
 const btnCls =
   'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-semibold text-white shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:shadow-none';
 const btnGhostCls =
@@ -108,6 +115,7 @@ export function ChargeItemYbblForm() {
   const [loadedSnapshot, setLoadedSnapshot] = useState('');
   const xmbmId = useId();
   const xmmcId = useId();
+  const ybblEditFormId = useId();
   const dirty = loaded && loadedSnapshot !== JSON.stringify(rows);
   // Vòng 25 S4b: điều kiện không lưu được dùng chung cho
   // aria-disabled và guard bấm, đúng điều kiện disabled cũ.
@@ -258,14 +266,14 @@ export function ChargeItemYbblForm() {
         Nhập mã hạng mục phí để tải tỉ lệ thật qua API gốc, sửa
         tỷ lệ tự trả / hạn mức / tỷ lệ vượt hạn (0–100) rồi lưu bằng API gốc.
       </p>
-      <div className="mt-4 grid grid-cols-1 gap-3 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-3 sm:grid-cols-3 sm:p-4">
+      <form aria-busy={busy || undefined} onSubmit={(e) => { e.preventDefault(); if (!busy) void load(); }} className="mt-4 grid grid-cols-1 gap-3 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-3 sm:grid-cols-3 sm:p-4">
         <label htmlFor={xmbmId} className="text-sm font-semibold text-[var(--his-ocean-deep)]">
           Mã hạng mục <span aria-hidden="true" className="text-red-600">*</span>
           <input
             id={xmbmId}
             className={inputCls}
             value={xmbm}
-            disabled={busy}
+            readOnly={busy}
             aria-required="true"
             aria-invalid={fieldError?.key === 'xmbm' ? true : undefined}
             aria-describedby={fieldError?.key === 'xmbm' ? 'ybbl-error-xmbm' : undefined}
@@ -283,13 +291,13 @@ export function ChargeItemYbblForm() {
         </label>
         <label htmlFor={xmmcId} className="text-sm font-semibold text-[var(--his-ocean-deep)]">
           Tên hạng mục
-          <input id={xmmcId} className={inputCls} value={xmmc} disabled={busy} onChange={(e) => setXmmc(e.target.value)} placeholder="Tên hạng mục phí" />
+          <input id={xmmcId} className={inputCls} value={xmmc} readOnly={busy} onChange={(e) => setXmmc(e.target.value)} placeholder="Tên hạng mục phí" />
         </label>
         <div className="flex items-end gap-2">
-          <button type="button" className={btnGhostCls} aria-disabled={busy} onClick={() => { if (busy) return; void load(); }}>
+          <button type="submit" className={btnGhostCls} aria-disabled={busy} aria-busy={busy || undefined}>
             Tải tỉ lệ
           </button>
-          <button type="button" className={btnCls} aria-disabled={saveUnavailable} onClick={() => { if (saveUnavailable) return; void save(); }}>
+          <button type="submit" form={ybblEditFormId} className={btnCls} aria-disabled={saveUnavailable} aria-busy={busy || undefined}>
             Lưu tỉ lệ BHYT
           </button>
           {dirty ? (
@@ -298,7 +306,7 @@ export function ChargeItemYbblForm() {
             </span>
           ) : null}
         </div>
-      </div>
+      </form>
       {loaded && loadedCode === xmbm.trim() ? (
         <p role="status" className="mt-3 inline-flex min-h-[44px] max-w-full flex-wrap items-center gap-x-2 rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-1 text-sm font-medium text-[var(--his-ocean-deep)]">
           <span className="font-bold">Đã tải mã {loadedCode}</span>
@@ -313,6 +321,7 @@ export function ChargeItemYbblForm() {
       ) : null}
       <Status error={error} notice={notice} />
       {rows.length ? (
+        <form id={ybblEditFormId} aria-busy={busy || undefined} onSubmit={(e) => { e.preventDefault(); if (!saveUnavailable) void save(); }}>
         <div role="region" aria-label="Bảng tỉ lệ BHYT theo tính chất" tabIndex={0} className="his-crud-table his-crud-scroll mt-3 max-w-full overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white shadow-[0_4px_14px_rgb(7_59_92/0.08)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
           <table className="min-w-[640px] w-full text-left text-sm" aria-label="Tỉ lệ BHYT theo tính chất">
             <caption className="sr-only">Tỉ lệ BHYT theo tính chất</caption>
@@ -333,7 +342,7 @@ export function ChargeItemYbblForm() {
                     <td key={f.name} className="px-3 py-2.5 align-middle">
                       <input
                         id={`ybbl-${i}-${f.name}`}
-                        className="min-h-[44px] min-w-[44px] w-28 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-right text-base tabular-nums text-[var(--his-ocean-text)] outline-none transition focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:bg-[var(--his-ocean-bg)] sm:text-sm"
+                        className="min-h-[44px] min-w-[44px] w-28 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-right text-base tabular-nums text-[var(--his-ocean-text)] outline-none transition focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] read-only:cursor-not-allowed read-only:bg-[var(--his-ocean-bg)] sm:text-sm"
                         type="number"
                         min={0}
                         max={100}
@@ -345,7 +354,7 @@ export function ChargeItemYbblForm() {
                           fieldError?.key === `${i}-${f.name}` ? `ybbl-error-${i}-${f.name}` : undefined
                         }
                         value={identityText(r[f.name])}
-                        disabled={busy}
+                        readOnly={busy}
                         onChange={(e) => {
                           if (fieldError?.key === `${i}-${f.name}`) setFieldError(null);
                           setRows(rows.map((row, j) => (j === i ? { ...row, [f.name]: e.target.value } : row)));
@@ -366,6 +375,7 @@ export function ChargeItemYbblForm() {
             </tbody>
           </table>
         </div>
+        </form>
       ) : loaded ? (
         <p role="status" className="mt-3 rounded-[var(--his-radius-md)] border border-dashed border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-4 py-6 text-center text-sm font-medium text-[var(--his-ocean-deep)]">
           Hạng mục này chưa có dòng tỉ lệ BHYT nào từ hệ thống gốc.
@@ -461,6 +471,7 @@ export function StaffExportForm() {
       <p className="mt-1.5 max-w-3xl text-sm leading-6 text-[var(--his-ocean-text-muted)]">
         Chọn cột xuất như bản gốc rồi xuất tệp Excel thật qua API gốc.
       </p>
+      <form aria-busy={busy || undefined} onSubmit={(e) => { e.preventDefault(); if (!busy) void exportExcel(); }}>
       <fieldset
         className="mt-3"
         aria-describedby={colsError ? colsErrorId : undefined}
@@ -501,12 +512,13 @@ export function StaffExportForm() {
               <input
                 id={`staff-export-col-${c.Name}`}
                 type="checkbox"
-                className="h-5 w-5 shrink-0 accent-[var(--his-ocean-primary)]"
-                disabled={busy}
+                className="h-5 w-5 shrink-0 accent-[var(--his-ocean-primary)] aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                aria-disabled={busy}
                 checked={chosen.includes(c.Name)}
                 aria-invalid={colsError ? true : undefined}
                 aria-describedby={colsError ? colsErrorId : undefined}
                 onChange={(e) => {
+                  if (busy) return;
                   setColsError(null);
                   setChosen(e.target.checked ? [...chosen, c.Name] : chosen.filter((n) => n !== c.Name));
                 }}
@@ -524,18 +536,22 @@ export function StaffExportForm() {
       <div className="mt-4 grid grid-cols-1 gap-3 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-3 sm:grid-cols-3 sm:p-4">
         <label htmlFor={keywordId} className="text-sm font-semibold text-[var(--his-ocean-deep)]">
           Từ khóa
-          <input id={keywordId} type="search" className={inputCls} value={keyword} disabled={busy} onChange={(e) => setKeyword(e.target.value)} placeholder="Lọc theo mã / tên" />
+          <input id={keywordId} type="search" className={inputCls} value={keyword} readOnly={busy} onChange={(e) => setKeyword(e.target.value)} placeholder="Lọc theo mã / tên" />
         </label>
         <label className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-2 self-end rounded-[var(--his-radius-sm)] border border-transparent px-2 py-2 text-sm font-medium text-[var(--his-ocean-text)] transition hover:border-[var(--his-ocean-border)] hover:bg-white focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--his-ocean-primary)] has-[:checked]:border-[var(--his-ocean-border)] has-[:checked]:bg-white has-[:checked]:font-semibold has-[:checked]:text-[var(--his-ocean-deep)]">
-          <input type="checkbox" className="h-5 w-5 shrink-0 accent-[var(--his-ocean-primary)]" disabled={busy} checked={isContainFilter} onChange={(e) => setIsContainFilter(e.target.checked)} />
+          <input type="checkbox" className="h-5 w-5 shrink-0 accent-[var(--his-ocean-primary)] aria-disabled:cursor-not-allowed aria-disabled:opacity-50" aria-disabled={busy} checked={isContainFilter} onChange={(e) => {
+            if (busy) return;
+            setIsContainFilter(e.target.checked);
+          }} />
           Ghi từ khóa lọc vào tệp
         </label>
         <div className="flex items-end">
-          <button type="button" className={btnCls} aria-disabled={busy} onClick={() => { if (busy) return; void exportExcel(); }}>
+          <button type="submit" className={btnCls} aria-disabled={busy} aria-busy={busy || undefined}>
             {busy ? 'Đang xuất…' : 'Xuất Excel'}
           </button>
         </div>
       </div>
+      </form>
       <Status error={error} notice={notice} />
     </section>
   );
