@@ -33,6 +33,7 @@ import { applyAutoInitials } from '@/lib/py-initials';
 import { applyConditionalClear, isFieldVisible } from '@/lib/conditional-field';
 import { optionalNumberClearValue } from '@/lib/optional-number-clear';
 import { isPositiveInteger } from '@/lib/positive-integer';
+import { byteLimitError } from '@/lib/utf8-byte-length';
 import { isDecimalPrecisionLost } from '@/lib/decimal-precision';
 import { editInitialValue } from '@/lib/edit-initial-value';
 import { identityText, isNonFiniteText } from '@/lib/identity-text';
@@ -163,6 +164,13 @@ export interface BaseField {
    * btn_edit gốc TCM/Organize/ItemsData. Xem
    * lib/derived-column. */
   derived?: DerivedColumnSpec;
+  /** Vòng 21 S2 (LC-055): trần byte UTF-8 của cột varchar gốc
+   * (yfmc SysMedicineUsage varchar(50)) — vượt thì chặn trước
+   * POST với lỗi field rõ giới hạn byte, thay vì để DB cắt cụt
+   * rồi báo sai "Không kết nối được cơ sở dữ liệu". Chỉ khai ở
+   * field đã biết chắc độ dài cột; BFF chốt lại cùng giới hạn
+   * cho caller gọi thẳng. Xem lib/utf8-byte-length. */
+  maxBytes?: number;
 }
 
 /** dot-1343: field hiện cột bảng (loại form-only/createOnly/password, giữ cột-only). */
@@ -1059,6 +1067,18 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         // gốc required; mã cũ ngoài danh sách vẫn có giá trị nên qua.
         failField(f.name, f.type === 'select' ? `Vui lòng chọn ${f.label}` : `Vui lòng nhập ${f.label}`);
         return;
+      }
+      // Vòng 21 S2 (LC-055): field khai maxBytes (yfmc varchar(50))
+      // vượt trần byte UTF-8 thì lỗi ngay tại ô, không POST —
+      // trước đây tên có dấu 47 ký tự (>50 byte) ghi xuống DB bị
+      // cắt cụt và báo sai "Không kết nối được cơ sở dữ liệu".
+      // v đã trim như giá trị thật gửi đi nên số byte khớp payload.
+      if (f.maxBytes !== undefined && v !== '') {
+        const byteError = byteLimitError(f.label, v, f.maxBytes);
+        if (byteError) {
+          failField(f.name, byteError);
+          return;
+        }
       }
       if (f.type === 'number' && v !== '' && (!Number.isFinite(Number(v)) || (!f.allowNegative && Number(v) < 0))) {
         failField(f.name, f.allowNegative ? `Trường ${f.label} phải là số` : `Trường ${f.label} phải là số không âm`);

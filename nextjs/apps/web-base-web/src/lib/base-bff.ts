@@ -4,6 +4,7 @@ import { BASE_READ_ACTIONS, BASE_WRITE_ACTIONS, sanitizeBasePayload } from './ba
 import { callBase, identityFromOperator, type BaseCallContext } from './base-api';
 import { getSession, SESSION_COOKIE, withSessionRefresh } from './session';
 import { intParamOf } from './int-param';
+import { byteLimitError } from './utf8-byte-length';
 
 /**
  * Khung BFF Base dot-147: GET /api/base?action=<đọc>&... , POST /api/base
@@ -170,6 +171,38 @@ export function validateAuthCancelAllPayload(
   return null;
 }
 
+/**
+ * Vòng 21 S2 (LC-055): chặn tên cách dùng thuốc vượt cột
+ * `xt_ypyf.yfmc` varchar(50) ngay tại BFF, trước khi gọi upstream
+ * ghi. Trước đây tên 47 ký tự có dấu (>50 byte) lọt xuống backend,
+ * lỗi cắt cụt bị DbErrorSanitizer báo sai thành "Không kết nối
+ * được cơ sở dữ liệu" (live vòng 20). Backend Ent<T> chỉ đọc
+ * `entity` và overlay không phân biệt hoa-thường, khóa trùng khác
+ * hoa-thường ghi đè lẫn nhau, nên kiểm mọi khóa yfmc (mọi
+ * hoa-thường) trong entity: bất kỳ giá trị chuỗi nào vượt 50 byte
+ * UTF-8 đều chặn 400 với thông báo rõ giới hạn (lib
+ * utf8-byte-length, dùng chung với form UI). Entity thiếu/không
+ * phải đối tượng hoặc yfmc không phải chuỗi giữ nguyên đường cũ
+ * (backend tự báo lỗi dữ liệu trống/binding như trước); giá trị
+ * trong giới hạn không bị sửa, nghiệp vụ không đổi.
+ */
+export const DRUG_USAGE_NAME_MAX_BYTES = 50;
+
+export function validateDrugUsageNameByteLimit(
+  payload: Record<string, unknown>,
+): string | null {
+  const entity = payload['entity'];
+  if (!entity || typeof entity !== 'object' || Array.isArray(entity)) {
+    return null;
+  }
+  for (const [k, v] of Object.entries(entity as Record<string, unknown>)) {
+    if (k.toLowerCase() !== 'yfmc' || typeof v !== 'string') continue;
+    const error = byteLimitError('Tên cách dùng', v, DRUG_USAGE_NAME_MAX_BYTES);
+    if (error) return error;
+  }
+  return null;
+}
+
 export function baseResultCount(data: unknown): number {
   if (Array.isArray(data)) return data.length;
   if (data && typeof data === 'object') {
@@ -252,6 +285,20 @@ async function dispatch(
         return withSessionRefresh(
           req,
           NextResponse.json({ ok: false, error: authCancelError }, { status: 400 }),
+        );
+      }
+    }
+    // Vòng 21 S2 (LC-055): tên cách dùng vượt yfmc varchar(50)
+    // byte -> 400 rõ giới hạn, không gọi upstream ghi (trước đây
+    // lỗi cắt cụt ở DB bị báo sai "Không kết nối được cơ sở dữ
+    // liệu"). Chỉ đúng action ghi cách dùng thuốc; form UI chặn
+    // sớm cùng thông báo, BFF là chốt cho caller gọi thẳng.
+    if (action === 'SysMedicineUsage_SubmitForm') {
+      const nameByteError = validateDrugUsageNameByteLimit(payload);
+      if (nameByteError) {
+        return withSessionRefresh(
+          req,
+          NextResponse.json({ ok: false, error: nameByteError }, { status: 400 }),
         );
       }
     }
