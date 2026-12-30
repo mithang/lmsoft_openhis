@@ -233,7 +233,7 @@ export function ClientsDataPanel() {
               <p role="status" className="mt-2 rounded-[var(--his-radius-md)] border border-dashed border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-4 py-6 text-center text-sm font-medium text-[var(--his-ocean-deep)]">Chưa có cơ sở cấp cao nhất nào.</p>
             ) : (
               <div
-                className="his-crud-table his-crud-scroll mt-2 overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white"
+                className="his-crud-table his-crud-scroll mt-2 overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]"
                 role="region"
                 aria-label="Bảng cơ sở cấp cao nhất"
                 tabIndex={0}

@@ -97,7 +97,7 @@ export function OrgsClient() {
         {query.trim() ? ` — khớp từ khóa “${query.trim()}”` : ''}
       </p>
 
-      <div data-testid="orgs-table" tabIndex={0} aria-label="Danh sách cơ sở y tế, cuộn ngang để xem thêm cột" className="his-crud-table his-crud-scroll max-w-full overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white">
+      <div data-testid="orgs-table" tabIndex={0} role="region" aria-label="Danh sách cơ sở y tế, cuộn ngang để xem thêm cột" className="his-crud-table his-crud-scroll max-w-full overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
         <AppTable
           caption="Danh sách cơ sở y tế"
           columns={[

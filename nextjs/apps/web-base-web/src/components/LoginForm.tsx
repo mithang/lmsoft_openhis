@@ -31,6 +31,11 @@ export function LoginForm() {
   // Vòng 13 slice 2: hiện/ẩn mật khẩu tại chỗ (chuẩn đăng nhập quản trị),
   // chỉ đổi kiểu ô nhập, không gửi thêm yêu cầu nào.
   const [showPassword, setShowPassword] = useState(false);
+  // Vòng 18 S2 (a11y): chỉ đánh dấu aria-invalid đúng trường trống
+  // và đưa focus bàn phím về trường đó, thay vì báo lỗi cả hai trường.
+  const [invalidField, setInvalidField] = useState<'username' | 'password' | null>(null);
+  const usernameRef = useRef<HTMLInputElement | null>(null);
+  const passwordRef = useRef<HTMLInputElement | null>(null);
   // dot-1945: khóa submit đồng bộ — nút disabled khi loading
   // không chặn Enter trong ô nhập, double-submit sai mật
   // khẩu bị đếm hai lần vào khóa tài khoản phía hệ thống gốc.
@@ -39,8 +44,9 @@ export function LoginForm() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     // dot-321: trống chặn tiếng Việt trong trang, không gửi đăng nhập.
-    if (!username.trim()) { setError('Vui lòng nhập tên đăng nhập'); return; }
-    if (!password) { setError('Vui lòng nhập mật khẩu'); return; }
+    if (!username.trim()) { setInvalidField('username'); setError('Vui lòng nhập tên đăng nhập'); usernameRef.current?.focus(); return; }
+    if (!password) { setInvalidField('password'); setError('Vui lòng nhập mật khẩu'); passwordRef.current?.focus(); return; }
+    setInvalidField(null);
     if (submittingRef.current) return;
     submittingRef.current = true;
     setError(null);
@@ -80,7 +86,7 @@ export function LoginForm() {
           Đăng nhập để vào quản trị dữ liệu cơ sở — xác thực qua hệ thống gốc thật.
           Không dùng mã xác minh: mã xác minh đang tắt ở hệ thống (xem ghi chú dưới).
         </p>
-        <form noValidate onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
+        <form noValidate aria-label="Đăng nhập quản trị dữ liệu cơ sở" aria-busy={loading || undefined} onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
           {error ? (
             <div id="loi-dang-nhap">
               <AppAlert tone="danger" title="Đăng nhập thất bại">
@@ -93,12 +99,14 @@ export function LoginForm() {
               Tên đăng nhập
             </label>
             <input
+              ref={usernameRef}
               id="ten-dang-nhap"
               name="username"
-              aria-invalid={error ? true : undefined}
+              aria-required="true"
+              aria-invalid={invalidField === 'username' ? true : undefined}
               aria-describedby={error ? 'goi-y-ten-dang-nhap loi-dang-nhap' : 'goi-y-ten-dang-nhap'}
               value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              onChange={(e) => { setUsername(e.target.value); if (invalidField === 'username') setInvalidField(null); }}
               required
               autoComplete="username"
               autoCapitalize="none"
@@ -117,13 +125,15 @@ export function LoginForm() {
             </label>
             <span className="relative block">
             <input
+              ref={passwordRef}
               id="mat-khau"
               name="password"
-              aria-invalid={error ? true : undefined}
+              aria-required="true"
+              aria-invalid={invalidField === 'password' ? true : undefined}
               aria-describedby={error ? 'goi-y-mat-khau loi-dang-nhap' : 'goi-y-mat-khau'}
               type={showPassword ? 'text' : 'password'}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => { setPassword(e.target.value); if (invalidField === 'password') setInvalidField(null); }}
               required
               autoComplete="current-password"
               placeholder="Nhập mật khẩu"
@@ -134,7 +144,7 @@ export function LoginForm() {
               aria-pressed={showPassword}
               aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
               onClick={() => setShowPassword((v) => !v)}
-              className="absolute right-1 top-[calc(50%-22px)] inline-flex min-h-[44px] items-center rounded-md px-2.5 text-sm font-semibold text-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]"
+              className="absolute right-1 top-[calc(50%-22px)] inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2.5 text-sm font-semibold text-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]"
             >
               {showPassword ? 'Ẩn' : 'Hiện'}
             </button>

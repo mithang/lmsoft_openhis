@@ -1502,6 +1502,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           <label className="min-w-0 flex-1 basis-64 text-sm font-medium text-[var(--his-ocean-text)]">
             Loại từ điển
             <select
+              aria-label="Loại từ điển"
               className={inputCls}
               value={selectedTypeId}
               disabled={treeState !== 'ready' || treeOptions.length === 0}
@@ -1567,6 +1568,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             <input
               type="search"
               name="keyword"
+              aria-label="Từ khóa tìm kiếm"
               autoComplete="off"
               enterKeyHint="search"
               className={inputCls}
@@ -1582,6 +1584,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             {f.label}
             {f.type === 'select' || f.codeSelector ? (
               <select
+                aria-label={f.label}
                 className={inputCls}
                 value={search[f.name] ?? f.defaultValue ?? ''}
                 onChange={(e) => {
@@ -1606,6 +1609,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               </select>
             ) : (
               <input
+                aria-label={f.label}
                 name={f.name}
                 autoComplete="off"
                 enterKeyHint="search"
@@ -1653,7 +1657,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         <span aria-hidden="true">↔</span>
         Bảng có thể vuốt ngang trên điện thoại để xem thêm cột.
       </p>
-      <div aria-busy={loading || undefined} role="region" aria-label={`Bảng dữ liệu: ${config.title}`} tabIndex={0} className="his-crud-table his-crud-scroll mt-3 max-w-full overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white shadow-[0_4px_14px_rgb(7_59_92/0.08)]">
+      <div aria-busy={loading || undefined} role="region" aria-label={`Bảng dữ liệu: ${config.title}`} tabIndex={0} className="his-crud-table his-crud-scroll mt-3 max-w-full overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white shadow-[0_4px_14px_rgb(7_59_92/0.08)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
         <table className="min-w-[560px] w-full text-left text-sm">
           <caption className="sr-only">{config.title}</caption>
           <thead className="bg-[image:var(--his-gradient-thead)] text-white">
@@ -1759,7 +1763,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       ) : null}
 
       <nav aria-label="Phân trang danh sách" className="mt-3 flex flex-wrap items-center gap-2 text-sm text-[var(--his-ocean-text-muted)]">
-        <span role="status" aria-live="polite" className="inline-flex min-h-[44px] items-center rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 font-medium text-[var(--his-ocean-header)]">
+        <span role="status" aria-live="polite" aria-current="page" className="inline-flex min-h-[44px] items-center rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 font-medium text-[var(--his-ocean-header)]">
           Tổng {total.toLocaleString('vi-VN')} bản ghi — trang {page.toLocaleString('vi-VN')}/{totalPages.toLocaleString('vi-VN')}
         </span>
         <button

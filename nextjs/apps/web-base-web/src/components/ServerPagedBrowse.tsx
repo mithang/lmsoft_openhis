@@ -289,7 +289,7 @@ export function ServerPagedBrowse({
               <span aria-hidden="true">↔</span>
               Bảng có thể vuốt ngang trên điện thoại để xem thêm cột.
             </p>
-            <div className="his-crud-table max-w-full">
+            <div role="region" aria-label={`Bảng dữ liệu: ${caption}, cuộn ngang để xem thêm cột`} tabIndex={0} className="his-crud-table his-crud-scroll max-w-full overflow-x-auto focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
             <AppTable
               caption={caption}
               columns={[
@@ -310,7 +310,7 @@ export function ServerPagedBrowse({
                       '—'
                     ) : (
                       <Link prefetch={false}
-                        aria-label={`Xem chi tiết ${code}`}
+                        aria-label={`Xem chi tiết ${caption} ${code}`}
                         href={`${detailHrefPrefix}${encodeURIComponent(code)}`}
                         className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] px-2 font-medium text-[var(--his-ocean-primary)] underline decoration-[var(--his-ocean-accent-soft)] underline-offset-2 transition hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)]"
                       >
@@ -346,7 +346,7 @@ export function ServerPagedBrowse({
                 <AppButton variant="secondary" disabled={page <= 1} onClick={() => gotoPage(page - 1)}>
                   Trang trước
                 </AppButton>
-                <span role="status" aria-live="polite" className="inline-flex min-h-[44px] items-center rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 font-medium text-[var(--his-ocean-header)]">
+                <span role="status" aria-live="polite" aria-current="page" className="inline-flex min-h-[44px] items-center rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 font-medium text-[var(--his-ocean-header)]">
                   Trang {page.toLocaleString('vi-VN')} / {totalPages.toLocaleString('vi-VN')} — tổng {total.toLocaleString('vi-VN')} dòng
                 </span>
                 <AppButton variant="secondary" disabled={page >= totalPages} onClick={() => gotoPage(page + 1)}>

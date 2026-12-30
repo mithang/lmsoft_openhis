@@ -48,11 +48,11 @@ export function DetailGroups({ groups }: { groups: DetailGroup[] }) {
       {groups.map((g, gi) => (
         <section
           key={`${g.title}-${gi}`}
-          aria-label={g.title}
+          aria-labelledby={`detail-group-title-${gi}`}
           className="min-w-0 rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] bg-white p-4 shadow-[0_4px_14px_rgb(7_59_92/0.08)]"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-l-4 border-[var(--his-ocean-border)] border-l-[var(--his-ocean-primary)] pb-3 pl-3">
-            <h2 className="min-w-0 break-words text-lg font-semibold text-[var(--his-ocean-deep)] [overflow-wrap:anywhere]">{g.title}</h2>
+            <h2 id={`detail-group-title-${gi}`} className="min-w-0 break-words text-lg font-semibold text-[var(--his-ocean-deep)] [overflow-wrap:anywhere]">{g.title}</h2>
             <span className="inline-flex min-h-[44px] shrink-0 items-center rounded-full bg-[var(--his-ocean-tint)] px-3 py-1 text-xs font-semibold text-[var(--his-ocean-header)]">
               {g.rows.length.toLocaleString('vi-VN')} mục thông tin
             </span>
