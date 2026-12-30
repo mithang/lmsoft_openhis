@@ -425,7 +425,7 @@ export function UserRelationsClient() {
         <button
           type="button"
           onClick={() => void loadUsers(keyword)}
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-slate-700 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#003087] px-3 py-2 text-sm font-medium text-white hover:bg-[#00215C]"
         >
           Tìm kiếm
         </button>

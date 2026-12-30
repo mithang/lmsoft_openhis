@@ -165,7 +165,7 @@ export function ToChucStats({
       {stats.map((stat) => (
         <li
           key={stat.label}
-          className="his-kpi tc5-kpi group relative overflow-hidden/60 pl-5 shadow-sm ring-1 ring-slate-200/70 transition hover:-translate-y-0.5 hover:shadow-sm motion-reduce:transform-none"
+          className="his-kpi tc5-kpi group relative overflow-hidden pl-5 shadow-sm ring-1 ring-slate-200/70 transition hover:-translate-y-0.5 hover:shadow-sm motion-reduce:transform-none"
         >
           <span
             aria-hidden="true"
@@ -211,10 +211,10 @@ export function ToChucBadge({
 }) {
   return (
     <span
-      className={`his-badge tc5-badge his-badge-${tone} inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold ring-1`}
+      className={`his-badge tc5-badge his-badge-${tone} inline-flex max-w-full items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold ring-1`}
     >
       <span aria-hidden="true" className="his-badge-dot" />
-      <span className="min-w-0 overflow-hidden text-ellipsis">{children}</span>
+      <span className="min-w-0 break-words">{children}</span>
     </span>
   );
 }

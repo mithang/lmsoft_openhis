@@ -30,7 +30,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ acc
         chips={['Hồ sơ chỉ đọc', 'Dữ liệu thật từ hệ thống gốc']}
       >
         <h1 className="text-2xl font-bold text-slate-900">
-          Người dùng: <span className="font-mono text-[0.82em]">{decoded}</span>
+          Người dùng: <span className="break-all font-mono text-[0.82em]">{decoded}</span>
         </h1>
       </ToChucHero>
       {/* Mẫu 3 S3: phạm vi full màn hình riêng nhóm Tổ chức. */}
