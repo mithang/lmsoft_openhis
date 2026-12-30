@@ -510,7 +510,7 @@ export function GzybCatalogueClient() {
         ) : null}
       </section>
 
-      <p className="flex items-start gap-3 rounded-lg border border-amber-200 border-l-4 border-l-amber-600 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900"><span>
+      <p className="flex items-start gap-3 rounded-lg border border-slate-200 border-l-4 border-l-[#003087] bg-white px-4 py-3 text-sm leading-relaxed text-[#212b32]"><span>
         Chưa mở ở cổng mới: tải danh mục BHYT/ICD10 và tải đối chiếu mã (cần dịch vụ BHYT cục bộ
         trên máy trạm; lưu đối chiếu mã là ghi đối chiếu BHYT, giữ chặn chờ quyết định riêng).
         Trang này chỉ đọc danh mục và số phiên bản thật trong hệ thống.</span>

@@ -335,18 +335,18 @@ export function WardBedClient() {
         <div
           data-testid="ward-bed-sett-notice"
           role="note"
-          className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-4"
+          className="mt-4 rounded-md border border-slate-200 border-l-4 border-l-[#003087] bg-white p-4"
         >
-          <p className="text-sm font-semibold text-amber-900">
+          <p className="text-sm font-semibold text-[#212b32]">
             Chưa xác định bệnh nhân nội trú — Sett.API đang không khả dụng
           </p>
-          <p className="mt-1 text-sm text-amber-800">{settNotice}</p>
+          <p className="mt-1 text-sm text-[#212b32]">{settNotice}</p>
           <button
             type="button"
             id="ward-bed-sett-retry-btn"
             aria-controls="ward-bed-panel"
             onClick={() => retry('ward-bed-sett-retry-btn')}
-            className="mt-3 inline-flex min-h-[44px] items-center rounded-md bg-amber-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-800"
+            className="mt-3 inline-flex min-h-[44px] items-center rounded-md bg-[#003087] px-3 py-1.5 text-sm font-medium text-white hover:bg-[#00215C]"
           >
             Thử lại
           </button>
@@ -691,9 +691,9 @@ export function WardBedClient() {
       )}
 
       {/* Panel chặn ghi */}
-      <div data-testid="blocked-write-panel" className="mt-8 rounded-md border border-amber-200 bg-amber-50 p-4">
-        <h3 className="text-sm font-semibold text-amber-900">Chuyển / đặt / khóa giường — chưa mở</h3>
-        <p className="mt-1 text-sm text-amber-800">
+      <div data-testid="blocked-write-panel" className="mt-8 rounded-md border border-slate-200 border-l-4 border-l-[#003087] bg-white p-4">
+        <h3 className="text-sm font-semibold text-[#212b32]">Chuyển / đặt / khóa giường — chưa mở</h3>
+        <p className="mt-1 text-sm text-[#212b32]">
           Chuyển giường, đặt giường và khóa / bảo trì giường là thao tác <strong>ghi</strong> — cần quyết mở khóa
           ghi riêng và điểm cuối ghi API gốc hệ thống gốc. Trang này vòng 1 chỉ
           đọc, không có nút thực hiện các thao tác trên.
