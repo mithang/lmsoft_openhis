@@ -1485,3 +1485,45 @@ tài liệu này không tự nâng PASS.
   file** `tests/unit/*.test.ts`, guard vòng 32 khóa mức tối
   thiểu 325 file. Số kiểm thử tăng không tự nâng PASS live cho
   bất kỳ mục nào.
+
+## Cập nhật vòng 33: PASS-code 112/112, PASS live 112/112, cổng xóa Web MVC chưa mở
+
+- Nền vòng 33 là `da3790666` trên `V2.2`, branch
+  `dot-r33-baseweb-s6-docs`, slice S6 chỉ cập nhật tài liệu cùng
+  guard kiểm thử tài liệu và dọn worktree đã hợp nhất, sạch.
+  Bảng 112 mục và tiêu chí riêng từng mục giữ nguyên.
+- Trạng thái thật đầu vòng 33, ghi đúng trạng thái được giao:
+  PASS-code **112/112**, PASS live **112/112**. Slice tài liệu
+  này không tự nâng mục nào và không tự suy bằng chứng kiểm tra
+  trực tiếp, parent kiểm chứng bằng chứng của từng mục trước
+  khi chốt chính thức.
+- Residual LC-019: đã đóng ở tầng live từ vòng 28; residual phụ
+  giữ nguyên gồm hai lần sửa đồng thời chéo nhau chưa có giao
+  dịch khóa, Organize mới chặn tự-cha ở controller và các cây
+  ngoài ba cây được giao chưa áp guard.
+- Residual cột `Name`: cột `Name` kiểu `varchar` theo bảng mã
+  GBK làm mất dấu tiếng Việt khi lưu tên;
+  migration `nvarchar` cho môi trường production chờ quyết
+  định migration production, không tự làm.
+- Sổ vòng review hướng cổng xóa Web MVC: các vòng đã chạy tới
+  vòng 32, vòng 33 là vòng review tiếp theo hướng tới mục tiêu
+  100 vòng review thật, mỗi vòng là lượt kiểm tra thật và không
+  đếm hình thức; số vòng review thật chưa đủ 100 vòng.
+- Cổng xóa Web MVC **chưa mở** dù PASS-code và PASS live đều ghi
+  112/112, vì số vòng review thật chưa đủ **100 vòng** và parent
+  chưa kiểm chứng xong để phê duyệt xóa. Không slice nào tự xóa
+  Web MVC; chỉ xét xóa khi đủ 100 vòng review thật, parent kiểm
+  chứng xong và phê duyệt rõ ràng.
+- Điều kiện chạy kiểm tra trực tiếp giữ nguyên giao thức đã
+  chốt: chỉ dựng và chạy khi qua cổng bộ nhớ (heap1536, bộ nhớ
+  khả dụng tối thiểu 1400MB, một bản dựng tại một thời điểm),
+  đăng nhập tối đa một lần với giá trị băm đã kiểm tra, thăm dò
+  không hợp lệ trước khi lưu cho 0 lần ghi (bỏ tích hộp kiểm
+  trạng thái đang tích sẵn trước khi bấm lưu), ghi duy nhất trên
+  hàng giả đánh dấu rõ rồi khôi phục và dọn sạch, mã thăm dò
+  phải thật sự không tồn tại và không đệm khoảng trắng vào mã
+  thật.
+- Danh mục kiểm thử: số file thật tại nền `da3790666` là **330
+  file** `tests/unit/*.test.ts`, guard vòng 33 khóa mức tối
+  thiểu 331 file. Số kiểm thử tăng không tự nâng PASS live cho
+  bất kỳ mục nào.
