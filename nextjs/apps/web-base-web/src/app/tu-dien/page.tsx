@@ -32,35 +32,34 @@ export const dynamic = 'force-dynamic';
  * đoạn mô tả số lượng; bổ sung placeholder tiếng Việt có dấu cho
  * trường Mô tả/Thứ tự còn thiếu (nhãn trường do BaseCrudClient gắn
  * htmlFor, không thay nhãn bằng placeholder).
- * Vòng 31 S2: premium ocean đầu trang (vạch
- * gradient, chip/huy hiệu 44px, huy hiệu phạm vi) — chỉ trình
- * bày, xem docs/round31-s2-premium.md.
+ * Vòng 37 S5 mẫu 3: đầu trang/mục trắng phẳng full màn hình, viền
+ * xám, một xanh #003087 duy nhất, chip/huy hiệu 44px — chỉ trình
+ * bày, logic/dữ liệu giữ nguyên.
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <header className="relative mb-6 overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-[image:var(--his-gradient-sidebar)] px-5 py-6 shadow-[var(--his-shadow-md)] sm:px-7 sm:py-7">
-        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1 bg-[image:var(--his-gradient-primary)]" />
-        <div className="relative min-w-0">
-          <p className="text-sm font-bold uppercase tracking-[0.14em] text-[var(--his-sidebar-group)]">Hệ thống thông tin bệnh viện — Base Web · Quản trị hệ thống</p>
-          <h1 className="mt-2 break-words text-2xl font-extrabold tracking-tight text-white sm:text-3xl">Quản lý từ điển</h1>
-          <p className="mt-2 max-w-3xl text-base leading-relaxed text-[var(--his-ocean-tint)]">
+      <header className="mb-6 w-full max-w-none rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white px-5 py-6 shadow-none sm:px-7 sm:py-7">
+        <div className="min-w-0">
+          <p className="text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">Hệ thống thông tin bệnh viện — Base Web · Quản trị hệ thống</p>
+          <h1 className="mt-2 break-words text-2xl font-bold text-[#1F2A33] sm:text-3xl">Quản lý từ điển</h1>
+          <p className="mt-2 w-full max-w-none text-base leading-relaxed text-[#42525E]">
             Từ điển hệ thống (SysItems/SysItemsDetail) dùng chung cho toàn hệ thống — mỗi loại từ điển gồm nhiều mục
             con (mã lỗi, nhóm lớn, quốc tịch…). Trang gốc .NET (ItemsData) có cây loại từ điển và lưới chi tiết;
-            ở cổng mới, phần <strong className="text-white">đọc</strong> đã có trang dữ liệu thật riêng, phần ghi ở mục quản trị bên dưới.
+            ở cổng mới, phần <strong className="text-[#1F2A33]">đọc</strong> đã có trang dữ liệu thật riêng, phần ghi ở mục quản trị bên dưới.
           </p>
           <ul aria-label="Điểm chính" className="mt-4 flex flex-wrap gap-2">
-            <li className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-sm font-semibold text-white">
-              <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />
+            <li className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#1F2A33]">
+              <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#003087]" />
               Loại từ điển dùng chung toàn hệ thống
             </li>
-            <li className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-sm font-semibold text-white">
-              <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />
+            <li className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#1F2A33]">
+              <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#003087]" />
               Mục con theo từng loại, đếm trực tiếp từ dữ liệu thật
             </li>
-            <li className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-sm font-semibold text-white">
-              <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />
+            <li className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#1F2A33]">
+              <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#003087]" />
               Dữ liệu thật, chỉ đọc ở phần xem
             </li>
           </ul>
@@ -70,27 +69,27 @@ export default async function Page() {
       <section
         aria-labelledby="tu-dien-dung-chung-tieu-de"
         data-testid="tu-dien-sys-items-link"
-        className="relative mb-6 overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-5 pt-6 shadow-[var(--his-shadow-sm)] sm:p-6 sm:pt-7"
+        className="relative mb-6 w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] bg-white p-5 pt-6 shadow-none sm:p-6 sm:pt-7"
       >
-        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[#003087]" />
         <div className="flex flex-wrap items-center gap-2">
-          <p className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3.5 py-1.5 text-sm font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">
-            <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />
+          <p className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3.5 py-1.5 text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">
+            <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#003087]" />
             Dữ liệu dùng chung
           </p>
-          <p className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3.5 py-1.5 text-sm font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">
-            <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />
+          <p className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3.5 py-1.5 text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">
+            <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#003087]" />
             Dữ liệu thật · Chỉ đọc
           </p>
         </div>
-        <h2 id="tu-dien-dung-chung-tieu-de" className="mt-3 break-words text-lg font-bold tracking-tight text-[var(--his-ocean-deep)]">Xem từ điển dùng chung (dữ liệu thật, chỉ-đọc)</h2>
-        <p id="tu-dien-dung-chung-mo-ta" className="mt-2 max-w-3xl text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
+        <h2 id="tu-dien-dung-chung-tieu-de" className="mt-3 break-words text-lg font-bold text-[#1F2A33]">Xem từ điển dùng chung (dữ liệu thật, chỉ-đọc)</h2>
+        <p id="tu-dien-dung-chung-mo-ta" className="mt-2 w-full max-w-none text-sm leading-relaxed text-[#42525E]">
           Danh sách các loại từ điển và mục con đang dùng từ {SYS_ITEMS_SOURCE} — tìm kiếm theo loại, đếm số mục trực tiếp từ dữ liệu thật và liệt kê các mục trong từng loại.
         </p>
         <Link prefetch={false}
           href={SYS_ITEMS_HREF}
           aria-describedby="tu-dien-dung-chung-mo-ta"
-          className="mt-4 inline-flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-xl bg-[image:var(--his-gradient-primary)] px-5 py-2.5 text-sm font-semibold text-white shadow-[var(--his-shadow-sm)] hover:bg-[image:var(--his-gradient-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2"
+          className="mt-4 inline-flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-sm bg-[#003087] px-5 py-2.5 text-sm font-semibold text-white shadow-none hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
         >
           Mở từ điển dùng chung
           <span aria-hidden="true">→</span>

@@ -11,8 +11,9 @@ import { validatePersonalPassword } from '@/lib/personal-password';
  * không hỏi mật khẩu cũ. Gửi BFF /api/doi-mat-khau (server ép
  * khớp/độ phức tạp, tài khoản từ session); form không khai tài
  * khoản khác, không log mật khẩu, thành công thì xóa cả hai ô.
- * Senior tự approve UI: thẻ trắng ocean đồng bộ đăng nhập, banner
- * hổ phách khi phiên hạn chế, ô nhập/nút tối thiểu 44px, lỗi
+ * Vòng 37 S5 mẫu 3: thẻ trắng phẳng viền xám, vạch đỉnh một xanh
+ * #003087 duy nhất, banner trắng viền trái xanh khi phiên hạn chế,
+ * ô nhập/nút tối thiểu 44px, lỗi
  * validate gắn đúng ô + đưa focus về ô sai (mẫu hosp dot-2617).
  * Vòng 29 S3 a11y: thẻ form thật (Enter gửi ở mọi ô), nút gửi
  * aria-disabled + guard busyRef và ô mật khẩu readOnly khi đang
@@ -127,31 +128,30 @@ export function ChangePasswordClient({
   }
 
   const inputCls =
-    'his-input min-h-[48px] w-full px-3 py-2.5 text-base outline-none focus:border-[#0A4D73] focus:ring-2 focus:ring-[#0A5C8C] disabled:opacity-60';
-  const labelCls =
-    'text-sm font-semibold text-[var(--his-ocean-text)]';
+    'his-input min-h-[48px] w-full rounded-sm border border-[#768692] bg-white px-3 py-2.5 text-base text-[#1F2A33] outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087] disabled:opacity-60';
+  const labelCls = 'text-sm font-semibold text-[#1F2A33]';
   return (
     <section
       id="change-password-panel"
       tabIndex={-1}
       aria-busy={busy || undefined}
-      className="relative mt-4 overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-5 shadow-lg sm:p-6"
+      className="relative mt-4 w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] bg-white p-5 shadow-none sm:p-6"
       aria-label="Đổi mật khẩu cá nhân"
     >
-      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-[#073B5C] via-[#0A5C8C] to-[#1283C3]" />
-      <h2 className="text-base font-bold text-[var(--his-ocean-deep)]">
+      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[#003087]" />
+      <h2 className="text-base font-bold text-[#1F2A33]">
         Đổi mật khẩu cá nhân
       </h2>
       {mustChangePassword ? (
         <p
-          className="mt-3 rounded-2xl border border-amber-200 border-l-4 border-l-amber-500 bg-gradient-to-b from-amber-50 to-white px-3 py-2.5 text-sm font-medium text-amber-900 shadow-sm"
+          className="mt-3 rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-2.5 text-sm font-medium text-[#1F2A33] shadow-none"
           role="alert"
         >
           Hệ thống buộc đổi mật khẩu: tài khoản đang dùng mật khẩu tạm do quản
           trị đặt lại, các chức năng khác bị khóa tới khi đổi xong.
         </p>
       ) : null}
-      <p id="change-password-hint" className="mt-2 text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
+      <p id="change-password-hint" className="mt-2 w-full max-w-none text-sm leading-relaxed text-[#42525E]">
         Đúng biểu mẫu gốc: chỉ nhập mật khẩu mới và xác nhận — hệ thống gốc không hỏi mật khẩu cũ.
         Mật khẩu mới 6-16 ký tự, phải bao gồm chữ cái và số. Chỉ đổi được mật khẩu của tài khoản
         đang đăng nhập.
@@ -169,7 +169,7 @@ export function ChangePasswordClient({
             id="change-password-account"
             name="username"
             autoComplete="username"
-            className={`${inputCls} bg-[var(--his-ocean-bg)]`}
+            className={`${inputCls} bg-[#F0F4F5]`}
             type="text"
             value={account}
             readOnly
@@ -217,12 +217,12 @@ export function ChangePasswordClient({
           ) : null}
         </div>
         {error ? (
-          <p ref={errorRef} tabIndex={-1} className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]" role="alert">
+          <p ref={errorRef} tabIndex={-1} className="rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#B91C1C] bg-white px-3 py-2 text-sm font-medium text-[#B91C1C] shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="alert">
             {error}
           </p>
         ) : null}
         {notice ? (
-          <p ref={noticeRef} tabIndex={-1} className="rounded-xl border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-3 py-2 text-sm font-medium text-[#073B5C] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]" role="status">
+          <p ref={noticeRef} tabIndex={-1} className="rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#1F2A33] shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
             {notice}
           </p>
         ) : null}
@@ -233,7 +233,7 @@ export function ChangePasswordClient({
             aria-controls="change-password-panel"
             aria-disabled={busy}
             aria-busy={busy || undefined}
-            className="his-btn-primary min-h-[48px] w-full px-5 text-base focus:outline-none focus:ring-2 focus:ring-[#0A5C8C] aria-disabled:cursor-not-allowed aria-disabled:opacity-60 sm:w-auto"
+            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-sm bg-[#003087] px-5 py-2 text-base font-semibold text-white shadow-none hover:underline focus:outline-none focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 sm:w-auto"
           >
             {busy ? 'Đang đổi…' : 'Xác nhận đổi mật khẩu'}
           </button>
