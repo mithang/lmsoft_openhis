@@ -54,10 +54,10 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
               : describeOperationalError(error)}
           </p>
           <p className="mt-3 flex flex-wrap gap-2">
-            <Link prefetch={false} href="/" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] bg-[image:var(--his-gradient-primary)] shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] px-4 py-2 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2">
+            <Link prefetch={false} href="/" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[2px] bg-[#003087] shadow-none transition hover:bg-[#00215C] px-4 py-2 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
               Thử tải lại trang chủ
             </Link>
-            <Link prefetch={false} href="/#trang-thai-ket-noi" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-bg)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2">
+            <Link prefetch={false} href="/#trang-thai-ket-noi" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[2px] border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#003087] hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
               Xem trạng thái kết nối
             </Link>
           </p>
@@ -73,46 +73,45 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
   const y = (v: number) => H - PAD - (v / max) * (H - PAD * 2);
   const line = (key: 'outpatient' | 'inpatient') =>
     data.months.map((m, i) => `${x(i)},${y(m[key])}`).join(' ');
-  // Vòng 28 S3 premium ocean (senior tự duyệt,
+  // Vòng 35 S2 mẫu 3: trắng/xám + một xanh #003087 (nội trú xám nét
+  // đứt), bỏ vạch gradient trên thẻ tổng. Vòng 28 S3 (senior tự duyệt,
   // docs/round28-s3-premium.md): dòng phân loại + huy hiệu phạm vi,
-  // tổng ngoại trú/nội trú thành thẻ số liệu trắng vạch gradient
+  // tổng ngoại trú/nội trú thành thẻ số liệu trắng viền xám
   // (số thật đã tải, định dạng vi-VN đều cột), khung biểu đồ/bảng
   // viền trên xanh nhấn, chú giải thành chip ≥44px ghi rõ kiểu nét
   // bằng chữ. Không đổi dữ liệu, nhãn truy cập hay data-testid.
   return (
     <div className="mt-3 min-w-0 max-w-full" data-testid="visit-num-chart">
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-        <p className="border-l-4 border-l-[var(--his-ocean-accent)] pl-3 text-xs font-bold uppercase tracking-[0.08em] text-[var(--his-ocean-primary)]">
+        <p className="border-l-4 border-l-[#003087] pl-3 text-xs font-bold uppercase tracking-[0.08em] text-[#003087]">
           Thống kê · 12 tháng
         </p>
-        <span className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-1 text-xs font-bold text-[var(--his-ocean-header)]">
-          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />
+        <span className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3 py-1 text-xs font-bold text-[#003087]">
+          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#003087]" />
           Theo tài khoản đăng nhập
         </span>
       </div>
       <dl className="mt-3 grid gap-3 sm:grid-cols-2">
-        <div className="relative min-h-[44px] min-w-0 overflow-hidden rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-white p-4 pt-5 shadow-[0_4px_14px_rgb(7_59_92/0.08)]">
-          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
-          <dt className="flex min-w-0 items-center gap-2 break-words text-xs font-bold uppercase tracking-[0.08em] text-[var(--his-ocean-text-muted)]">
-            <span aria-hidden="true" className="h-1.5 w-6 shrink-0 rounded-full bg-[var(--his-ocean-primary)]" />
+        <div className="min-h-[44px] min-w-0 rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white p-4 shadow-none">
+          <dt className="flex min-w-0 items-center gap-2 break-words text-xs font-bold uppercase tracking-[0.08em] text-[#5A6B76]">
+            <span aria-hidden="true" className="h-1.5 w-6 shrink-0 bg-[#003087]" />
             Tổng ngoại trú — nét liền
           </dt>
-          <dd className="mt-1 break-words text-2xl font-extrabold tabular-nums text-[var(--his-ocean-deep)]">
-            {formatNumber(data.outpatientTotal)} <span className="text-sm font-bold text-[var(--his-ocean-text-muted)]">người</span>
+          <dd className="mt-1 break-words text-2xl font-extrabold tabular-nums text-[#003087]">
+            {formatNumber(data.outpatientTotal)} <span className="text-sm font-bold text-[#5A6B76]">người</span>
           </dd>
         </div>
-        <div className="relative min-h-[44px] min-w-0 overflow-hidden rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-accent)] bg-white p-4 pt-5 shadow-[0_4px_14px_rgb(7_59_92/0.08)]">
-          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
-          <dt className="flex min-w-0 items-center gap-2 break-words text-xs font-bold uppercase tracking-[0.08em] text-[var(--his-ocean-text-muted)]">
-            <span aria-hidden="true" className="h-0 w-6 shrink-0 border-t-[3px] border-dashed border-[var(--his-ocean-accent)]" />
+        <div className="min-h-[44px] min-w-0 rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#768692] bg-white p-4 shadow-none">
+          <dt className="flex min-w-0 items-center gap-2 break-words text-xs font-bold uppercase tracking-[0.08em] text-[#5A6B76]">
+            <span aria-hidden="true" className="h-0 w-6 shrink-0 border-t-[3px] border-dashed border-[#768692]" />
             Tổng nội trú — nét đứt
           </dt>
-          <dd className="mt-1 break-words text-2xl font-extrabold tabular-nums text-[var(--his-ocean-deep)]">
-            {formatNumber(data.inpatientTotal)} <span className="text-sm font-bold text-[var(--his-ocean-text-muted)]">người</span>
+          <dd className="mt-1 break-words text-2xl font-extrabold tabular-nums text-[#003087]">
+            {formatNumber(data.inpatientTotal)} <span className="text-sm font-bold text-[#5A6B76]">người</span>
           </dd>
         </div>
       </dl>
-      <div role="region" aria-label="Biểu đồ số lượng người khám 12 tháng" tabIndex={0} className="mt-3 max-w-full overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-2 border-t-4 border-t-[var(--his-ocean-accent)] shadow-[0_4px_14px_rgb(7_59_92/0.08)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
+      <div role="region" aria-label="Biểu đồ số lượng người khám 12 tháng" tabIndex={0} className="mt-3 max-w-full overflow-x-auto rounded-[2px] border border-[#D0D7DE] bg-white p-2 border-t-4 border-t-[#003087] shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="h-auto min-w-[560px] max-w-full w-full"
@@ -121,38 +120,38 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
         >
           {[0, 0.25, 0.5, 0.75, 1].map((f) => (
             <g key={f} aria-hidden="true">
-              <line x1={PAD} y1={y(max * f)} x2={W - 28} y2={y(max * f)} stroke="#D7E6EF" strokeWidth="1" />
-              <text x={PAD - 6} y={y(max * f) + 4} textAnchor="end" fontSize="11" fill="#476274">
+              <line x1={PAD} y1={y(max * f)} x2={W - 28} y2={y(max * f)} stroke="#D0D7DE" strokeWidth="1" />
+              <text x={PAD - 6} y={y(max * f) + 4} textAnchor="end" fontSize="11" fill="#5A6B76">
                 {formatNumber(Math.round(max * f))}
               </text>
             </g>
           ))}
-          <line x1={PAD} y1={H - PAD} x2={W - 28} y2={H - PAD} stroke="#5F8DAB" />
-          <polyline points={line('outpatient')} fill="none" stroke="#0A5C8C" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-          <polyline points={line('inpatient')} fill="none" stroke="#1283C3" strokeWidth="2.5" strokeDasharray="6 3" strokeLinecap="round" strokeLinejoin="round" />
+          <line x1={PAD} y1={H - PAD} x2={W - 28} y2={H - PAD} stroke="#768692" />
+          <polyline points={line('outpatient')} fill="none" stroke="#003087" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          <polyline points={line('inpatient')} fill="none" stroke="#768692" strokeWidth="2.5" strokeDasharray="6 3" strokeLinecap="round" strokeLinejoin="round" />
           {data.months.map((m, i) => (
             <g key={m.month}>
               <title>{`Tháng ${m.month}: ngoại trú ${formatNumber(m.outpatient)} người, nội trú ${formatNumber(m.inpatient)} người`}</title>
-              <circle cx={x(i)} cy={y(m.outpatient)} r="3.5" fill="#0A5C8C" stroke="#FFFFFF" strokeWidth="1.5" />
-              <circle cx={x(i)} cy={y(m.inpatient)} r="3.5" fill="#1283C3" stroke="#FFFFFF" strokeWidth="1.5" />
-              <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="#476274">
+              <circle cx={x(i)} cy={y(m.outpatient)} r="3.5" fill="#003087" stroke="#FFFFFF" strokeWidth="1.5" />
+              <circle cx={x(i)} cy={y(m.inpatient)} r="3.5" fill="#768692" stroke="#FFFFFF" strokeWidth="1.5" />
+              <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="#5A6B76">
                 Tháng {m.month}
               </text>
             </g>
           ))}
         </svg>
       </div>
-      <p className="mt-2 flex flex-wrap gap-2 text-sm font-semibold text-[var(--his-ocean-header)]">
-        <span className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--his-ocean-border)] bg-white px-3 py-1">
-          <span aria-hidden="true" className="h-1.5 w-6 shrink-0 rounded-full bg-[var(--his-ocean-primary)]" />
+      <p className="mt-2 flex flex-wrap gap-2 text-sm font-semibold text-[#003087]">
+        <span className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3 py-1">
+          <span aria-hidden="true" className="h-1.5 w-6 shrink-0 bg-[#003087]" />
           Ngoại trú — nét liền
         </span>
-        <span className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--his-ocean-border)] bg-white px-3 py-1">
-          <span aria-hidden="true" className="h-0 w-6 shrink-0 border-t-[3px] border-dashed border-[var(--his-ocean-accent)]" />
+        <span className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3 py-1">
+          <span aria-hidden="true" className="h-0 w-6 shrink-0 border-t-[3px] border-dashed border-[#768692]" />
           Nội trú — nét đứt
         </span>
       </p>
-      <div role="region" aria-label="Bảng số lượng người khám theo tháng" tabIndex={0} className="his-crud-table his-crud-scroll mt-3 max-w-full overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white border-t-4 border-t-[var(--his-ocean-accent)] shadow-[0_4px_14px_rgb(7_59_92/0.08)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
+      <div role="region" aria-label="Bảng số lượng người khám theo tháng" tabIndex={0} className="his-crud-table his-crud-scroll mt-3 max-w-full overflow-x-auto rounded-[2px] border border-[#D0D7DE] bg-white border-t-4 border-t-[#003087] shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
         <AppTable
           caption="Số lượng người khám theo tháng (ngoại trú / nội trú)"
           columns={[
