@@ -88,8 +88,10 @@ export function LoginForm() {
               </AppAlert>
             </div>
           ) : null}
-          <label className="flex flex-col gap-1.5 text-sm font-semibold text-[var(--his-ocean-text)]">
-            Tên đăng nhập
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="ten-dang-nhap" className="text-sm font-semibold text-[var(--his-ocean-text)]">
+              Tên đăng nhập
+            </label>
             <input
               id="ten-dang-nhap"
               name="username"
@@ -105,9 +107,14 @@ export function LoginForm() {
               placeholder="Nhập tên đăng nhập"
               className="min-h-[48px] min-w-0 rounded-lg border border-[var(--his-control-border)] bg-[var(--his-ocean-bg)] px-3.5 text-base text-[var(--his-ocean-text)] outline-none placeholder:text-[var(--his-ocean-text-muted)] focus:bg-white focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]"
             />
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold text-[var(--his-ocean-text)]">
-            Mật khẩu
+            <p id="goi-y-ten-dang-nhap" className="text-xs leading-relaxed text-[var(--his-ocean-text-muted)]">
+              Dùng tài khoản được cấp quyền quản trị dữ liệu cơ sở.
+            </p>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="mat-khau" className="text-sm font-semibold text-[var(--his-ocean-text)]">
+              Mật khẩu
+            </label>
             <span className="relative block">
             <input
               id="mat-khau"
@@ -132,7 +139,10 @@ export function LoginForm() {
               {showPassword ? 'Ẩn' : 'Hiện'}
             </button>
             </span>
-          </label>
+            <p id="goi-y-mat-khau" className="text-xs leading-relaxed text-[var(--his-ocean-text-muted)]">
+              Bấm “Hiện” để kiểm tra lại mật khẩu trước khi đăng nhập.
+            </p>
+          </div>
           <AppButton type="submit" loading={loading}>
             Đăng nhập
           </AppButton>

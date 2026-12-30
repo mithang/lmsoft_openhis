@@ -267,6 +267,9 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                 Đã đăng nhập: <strong className="text-white">{userCode}</strong>
               </span>
             </p>
+            <p className="mt-2 text-xs leading-relaxed text-[#C2DCEC]">
+              Kiểm tra mã, tên và trạng thái hiệu lực trước khi lưu thay đổi.
+            </p>
             <div className="mt-2 flex flex-wrap gap-2">
               <LogoutButton />
             </div>
@@ -349,6 +352,12 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
             <p className="min-w-0 break-words lg:ml-auto">
               Dữ liệu hiển thị lấy từ hệ thống gốc — kiểm tra mã và tên trước khi lưu thay đổi.
             </p>
+            <a
+              href="#base-web-main-content"
+              className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2 font-semibold text-[#0A5C8C] underline decoration-[#1283C3] decoration-2 underline-offset-4 hover:text-[#073B5C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2"
+            >
+              Về đầu nội dung
+            </a>
           </div>
         </footer>
       </div>
