@@ -4,7 +4,9 @@
  * A451 Details kế thừa thuộc 56 route chết r45, không đụng):
  * Index gốc tree-grid GetTreeGridJson {keyword "Tên phân loại/
  * Mã phân loại", organizeId select tổ chức}, cột Mã phân loại/
- * Tên phân loại/Thứ tự/Hiệu lực/Sửa người dùng/Thời gian tạo,
+ * Tên phân loại/Thứ tự/Hiệu lực/Người tạo/Thời gian tạo
+ * (nhãn gốc CreatorCode 'Sửa người dùng' sai nghĩa, label-s1 sửa
+ * thành 'Người tạo' đồng bộ toàn portal, không đổi field),
  * nút Tạo phân loại mới/Sửa phân loại; Form gốc sửa nạp
  * GetFormJson?keyValue, select Phân loại cấp trên
  * GetTreeSelectJson?treeidFieldName=Id theo tổ chức (mặc định

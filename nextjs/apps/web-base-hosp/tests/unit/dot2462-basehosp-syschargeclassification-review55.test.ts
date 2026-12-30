@@ -8,11 +8,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * A450 Form, Views/SysChargeClassification gốc): Form Tổ chức*
  * (OrganizeId select cây tổ chức), Mã phân loại* (flCode), Tên
  * phân loại* (flmc), Phân loại cấp trên (ParentId select
- * GetTreeSelectJson treeidFieldName=Id theo tổ chức), Pinyin
- * (py), Thứ tự (px text), Trạng thái zt checkbox Hiệu lực mặc
+ * GetTreeSelectJson treeidFieldName=Id theo tổ chức), Mã đầu chữ
+ * (py, nhãn gốc Pinyin), Thứ tự (px text), Trạng thái zt checkbox Hiệu lực mặc
  * định tích; Index tree-grid tìm Tên phân loại/Mã phân loại,
  * Tạo phân loại mới/Sửa phân loại (không Xóa), cột Mã phân
- * loại/Tên phân loại/Thứ tự/Hiệu lực/Sửa người dùng/Thời gian
+ * loại/Tên phân loại/Thứ tự/Hiệu lực/Người tạo/Thời gian
  * tạo. Controller gốc ép zt "true"->"1" còn lại "0", chặn
  * OrganizeId rỗng/có cơ sở cấp dưới, không kiểm required mã/tên.
  * HOSP.API SysChargeClassification_SubmitForm
@@ -33,8 +33,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * GetList bỏ qua keyword như gốc) còn record lỏng dù form
  * 'row' đã typed dot-2368; select cấp trên GetTreeSelectJson
  * trả Node(flId/flmc hoặc flCode/flmc theo treeidFieldName,
- * zt="1") cũng record lỏng. Nhãn Next py 'Mã đầu chữ' + zt
- * 'Trạng thái' lệch Form/Index gốc (Pinyin/Hiệu lực).
+ * zt="1") cũng record lỏng. Nhãn Next (label-s1) py 'Mã đầu
+ * chữ' + CreatorCode 'Người tạo' đồng bộ toàn portal, lệch
+ * nhãn gốc Pinyin/'Sửa người dùng' sai nghĩa; field giữ nguyên.
  * xt_sffl vắng trong demo DB (vendor DDL) nên live vẫn lỗi
  * envelope — A449/A450 giữ PARTIAL, không nâng PASS.
  * callBase mock: không upstream/DB/login thật.
@@ -259,12 +260,15 @@ describe('dot-2462 SysChargeClassification typed grid/select', () => {
     }
   });
 
-  it('nhãn trang gốc: Pinyin + Hiệu lực, thứ tự cột Index gốc', () => {
+  it('nhãn trang: Mã đầu chữ + Hiệu lực + Người tạo, thứ tự cột Index gốc', () => {
     const page = readFileSync(
       join(process.cwd(), 'src/app/thanh-toan/danh-muc-phan-loai-phi/page.tsx'),
       'utf8',
     );
-    expect(page).toContain("{ name: 'py', label: 'Pinyin', placeholder: '', hideInTable: true }"); // dot-2580 py chỉ-form
+    expect(page).toContain("{ name: 'py', label: 'Mã đầu chữ', placeholder: '', hideInTable: true }"); // dot-2580 py chỉ-form, label-s1 đổi nhãn Pinyin
+    expect(page).toContain("{ name: 'CreatorCode', label: 'Người tạo', hideInForm: true }");
+    expect(page).not.toContain('Sửa người dùng');
+    expect(page).not.toContain("label: 'Pinyin'");
     expect(page).toContain("{ name: 'zt', label: 'Hiệu lực' }");
     const order = ['flCode', 'flmc', 'ParentId', 'py', 'px', 'zt', 'CreatorCode', 'CreateTime'];
     const idx = order.map((n) => page.indexOf(`name: '${n}'`));
