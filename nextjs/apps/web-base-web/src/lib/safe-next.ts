@@ -2,14 +2,33 @@
  * Có ký tự điều khiển/khoảng trắng hay không — tập cũ
  * U+0000..U+0020 và U+007F (dot-3415), vòng 18 S5 siết thêm
  * dải điều khiển C1 U+0080..U+009F (kể cả NEL U+0085) vốn lọt
- * qua tập cũ. Kiểm tra theo mã ký tự thay cho biểu thức chính
- * quy chứa ký tự điều khiển, vốn bị luật lint `no-control-regex`
- * chặn khi dựng bản; ngữ nghĩa fail-closed, không nới lỏng.
+ * qua tập cũ. Vòng 24 S5 siết thêm khoảng trắng Unicode
+ * (NBSP U+00A0, U+1680, U+2000..U+200A, tách dòng/đoạn
+ * U+2028/U+2029, U+202F, U+205F, U+3000, BOM U+FEFF) — đích
+ * nội bộ hợp lệ không chứa các ký tự này dạng thô (query thật
+ * đi dạng mã hóa phần trăm), nên gặp là đích bẩn. Kiểm tra
+ * theo mã ký tự thay cho biểu thức chính quy chứa ký tự điều
+ * khiển, vốn bị luật lint `no-control-regex` chặn khi dựng
+ * bản; ngữ nghĩa fail-closed, không nới lỏng.
  */
 function hasControlOrSpace(value: string): boolean {
   for (let i = 0; i < value.length; i += 1) {
     const code = value.charCodeAt(i);
-    if (code <= 0x20 || (code >= 0x7f && code <= 0x9f)) return true;
+    if (
+      code <= 0x20 ||
+      (code >= 0x7f && code <= 0x9f) ||
+      code === 0x00a0 ||
+      code === 0x1680 ||
+      (code >= 0x2000 && code <= 0x200a) ||
+      code === 0x2028 ||
+      code === 0x2029 ||
+      code === 0x202f ||
+      code === 0x205f ||
+      code === 0x3000 ||
+      code === 0xfeff
+    ) {
+      return true;
+    }
   }
   return false;
 }
@@ -111,6 +130,8 @@ function normalizedDecodedPathname(next: string): string | null {
  * - Vòng 19 S5: đoạn chấm/login/api kèm tham số `;` (path param,
  *   kể cả `%3b`) cũng về `/` — proxy có thể bỏ `;...` khi chuẩn
  *   hóa; dấu `;` ở đoạn hợp lệ khác vẫn giữ nguyên.
+ * - Vòng 24 S5: khoảng trắng Unicode (NBSP, U+2000..U+200A,
+ *   U+2028/U+2029, U+3000, BOM) thô lẫn dạng mã hóa cũng về `/`.
  */
 export function resolveSafeNextPath(next: string | null | undefined): string {
   if (!next) return '/';
