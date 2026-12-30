@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <!-- Kiểm thử offline vòng 20 S2: không kết nối cơ sở dữ liệu thật,
+         chỉ kiểm tra chuỗi tiếng Việt và kiểu tham số ở tầng mã. -->
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="SqlSugarCore" Version="5.1.4.222" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Newtouch.HIS.Base.Infrastructure\Newtouch.HIS.Base.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

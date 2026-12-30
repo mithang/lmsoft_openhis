@@ -174,6 +174,24 @@ namespace Newtouch.HIS.Repository
             // No-op: SqlSugar has no change tracking to detach from.
         }
 
+        /// <summary>
+        /// Vòng 20 S2: ghi lại cột tên/mô tả tiếng Việt bằng tham số
+        /// NVarChar tường minh ngay sau Insert/Update, vì cấu hình chung
+        /// DisableNvarchar = true hạ tham số string xuống VarChar và làm
+        /// mất dấu tiếng Việt ngoài GBK khi máy chủ chuyển mã. Chỉ dùng
+        /// cho cột hiển thị có dấu (Name/Description của từ điển); xem
+        /// UnicodeColumnRewrite để biết giới hạn khi cột vật lý là
+        /// varchar. Không bọc transaction quanh SubmitForm gốc để không
+        /// đổi hành vi log/kiểm tra trùng hiện hành: ghi lại thất bại sẽ
+        /// ném lỗi cho caller thay vì im lặng giữ tên đã mất dấu.
+        /// </summary>
+        protected int RewriteUnicodeColumns(
+            string table, string id, params (string Column, string Value)[] columns)
+        {
+            var (sql, pars) = UnicodeColumnRewrite.BuildUpdate(table, id, columns);
+            return Db.Ado.ExecuteCommand(sql, pars);
+        }
+
         public static List<SugarParameter> ToSugarParams(SqlParameter[] pars)
         {
             var list = new List<SugarParameter>();
