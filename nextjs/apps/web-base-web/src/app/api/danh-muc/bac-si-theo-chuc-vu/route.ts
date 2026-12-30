@@ -32,9 +32,12 @@ export async function GET(req: NextRequest) {
   // dot-r17-s2: giới hạn độ dài mã chức vụ fail-closed như BFF chẩn đoán
   // (vòng 15) — mã khổng lồ không được phản hồi nguyên văn trong JSON.
   if (dutyCode && dutyCode.length > 200) {
-    // Vòng 34 S1: 400 inline sau guard qua withSessionRefresh
-    // (no-store + cookie trượt) như nhánh builder.
-    return withSessionRefresh(req, NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
+    // Vòng 34 S5: 400 validation sau guard no-store + cookie trượt
+    // như nhánh catalog builder (vòng 33 S4).
+    return withSessionRefresh(
+      req,
+      NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400, headers: { 'Cache-Control': 'no-store' } }),
+    );
   }
   try {
     const rows = await fetchCatalog(

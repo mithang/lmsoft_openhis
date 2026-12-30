@@ -12,11 +12,16 @@ import { mustChangeForbidden } from '@/lib/must-change-password';
  * Chỉ đọc, yêu cầu đã login.
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ sfxmCode: string }> }) {
+  // Vòng 34 S5 (residual vòng 33 S4): 401 guard no-store tường
+  // minh; nhánh sau guard bọc withSessionRefresh (no-store +
+  // cookie trượt) kèm header tường minh để phiên chết giữa
+  // lúc chờ upstream cũng không để response dữ liệu vào cache.
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
   if (!operator) {
-    // Vòng 34 S1: 401 guard không qua withSessionRefresh nên
-    // no-store tường minh như response auth khác.
-    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json(
+      { ok: false, error: 'Phiên đăng nhập không hợp lệ' },
+      { status: 401, headers: { 'Cache-Control': 'no-store' } },
+    );
   }
   const mustChange = mustChangeForbidden(req, operator);
   if (mustChange) return mustChange;
@@ -25,7 +30,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ sfxm
   // làm hỏng mã chứa '%' (URIError -> 500) và biến '%20' thành khoảng trắng.
   const code = sfxmCode.trim();
   if (!code) {
-    return withSessionRefresh(req, NextResponse.json({ ok: false, error: 'Thiếu mã hạng mục' }, { status: 400 }));
+    return withSessionRefresh(
+      req,
+      NextResponse.json({ ok: false, error: 'Thiếu mã hạng mục' }, { status: 400, headers: { 'Cache-Control': 'no-store' } }),
+    );
   }
   try {
     const row = await getChargeItemByCode(code, resolveManageOrganizeId(operator));
@@ -34,17 +42,20 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ sfxm
         req,
         NextResponse.json(
           { ok: false, error: `Không tìm thấy hạng mục thu phí có mã ${code}` },
-          { status: 404 },
+          { status: 404, headers: { 'Cache-Control': 'no-store' } },
         ),
       );
     }
-    return withSessionRefresh(req, NextResponse.json({ ok: true, data: row }));
+    return withSessionRefresh(
+      req,
+      NextResponse.json({ ok: true, data: row }, { headers: { 'Cache-Control': 'no-store' } }),
+    );
   } catch (e) {
     return withSessionRefresh(
       req,
       NextResponse.json(
         { ok: false, error: friendlyErrorMessage(e, 'Không tải được chi tiết hạng mục') },
-        { status: 502 },
+        { status: 502, headers: { 'Cache-Control': 'no-store' } },
       ),
     );
   }

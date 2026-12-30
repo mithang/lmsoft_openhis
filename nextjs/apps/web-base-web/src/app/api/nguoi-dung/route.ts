@@ -48,13 +48,13 @@ export async function GET(req: NextRequest) {
   if (mustChange) return mustChange;
   const parsed = QuerySchema.safeParse(Object.fromEntries(req.nextUrl.searchParams.entries()));
   if (!parsed.success) {
-    // Vòng 34 S1: 400 inline sau guard qua withSessionRefresh
-    // (no-store + cookie trượt) như builder usersOk/usersError.
+    // Vòng 34 S5: 400 validation sau guard no-store + cookie trượt
+    // như builder users (vòng 33 S4).
     return withSessionRefresh(
       req,
       NextResponse.json(
         { ok: false, error: 'Tham số truy vấn không hợp lệ', kind: 'VALIDATION' },
-        { status: 400 },
+        { status: 400, headers: { 'Cache-Control': 'no-store' } },
       ),
     );
   }
