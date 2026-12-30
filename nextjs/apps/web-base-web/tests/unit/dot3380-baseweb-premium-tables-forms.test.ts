@@ -113,10 +113,20 @@ describe('dot-3380 bảng/biểu mẫu dùng chung còn lại', () => {
 });
 
 describe('dot-3380 globals phần bảng/form', () => {
-  it('token viền điều khiển + his-btn/his-input 44px focus đặc placeholder AA', () => {
-    expect(css).toContain('--his-control-border: #5f8dab;');
+  it('token viền điều khiển mẫu 3 ở :root hợp nhất + his-btn/his-input 44px focus đặc placeholder AA', () => {
+    // Vòng 41 S2: vòng 40 S3b hợp nhất :root, viền điều khiển nay
+    // trỏ về xám mẫu 3 #768692 (3,75:1 trên trắng), không còn giá
+    // trị ocean #5f8dab tự mang màu riêng.
+    expect(css).toContain('--his-mau3-control-border: #768692;');
+    expect(css).toContain('--his-control-border: var(--his-mau3-control-border);');
+    expect(css).not.toContain('--his-control-border: #5f8dab;');
+    expect(css).toContain('--his-ocean-primary: var(--his-mau3-blue);');
     expect(css).toContain('border: 1px solid var(--his-control-border);');
+    // Đích chạm his-btn và his-input cùng tối thiểu 44px chiều cao.
+    expect(css.match(/min-height: 44px;/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(css).toContain('min-width: 44px;');
     expect(css).toContain(':where(.his-input:focus-visible, .his-btn:focus-visible, .his-btn-primary:focus-visible)');
+    expect(css).toContain('outline: 2px solid var(--his-ocean-primary);');
     expect(css).toContain('.his-crud :where(input, textarea)::placeholder');
     expect(css).toContain("input[type='checkbox']");
     expect(css).toContain('.his-crud :where(summary):focus-visible');

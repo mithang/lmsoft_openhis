@@ -137,7 +137,14 @@ describe('vòng 17 S4 — hộp thoại xác nhận dùng chung', () => {
 describe('vòng 17 S4 — bảng và biểu mẫu dùng chung trên điện thoại', () => {
   it('thanh hành động biểu mẫu tránh thanh điều hướng nhanh dưới 1024px', () => {
     expect(crud).toContain('his-form-actions sticky bottom-0');
-    expect(layer).toContain('--his-bottom-nav-height: 56px');
+    // Vòng 41 S2: vòng 40 S3b hợp nhất :root nên định nghĩa token
+    // chiều cao thanh điều hướng ở đầu tệp, lớp vòng 17 chỉ còn
+    // nơi dùng token trong phép tính tránh thanh điều hướng.
+    expect(css).toContain('--his-bottom-nav-height: 56px;');
+    expect(css).toContain('--his-shell-bottom-target: 56px;');
+    expect(css.indexOf('--his-bottom-nav-height: 56px;')).toBeLessThan(
+      css.indexOf('Vòng 17 slice S4'),
+    );
     expect(layer).toContain(
       'bottom: calc(var(--his-bottom-nav-height) + env(safe-area-inset-bottom))',
     );

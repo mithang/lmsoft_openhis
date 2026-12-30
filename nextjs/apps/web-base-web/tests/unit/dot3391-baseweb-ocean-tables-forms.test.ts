@@ -20,22 +20,43 @@ const css = read('src/app/globals.css');
 // vòng 35–37 phía sau có selector legacy slate/teal riêng, không
 // thuộc guard này (vòng 38 S4).
 const block = css.slice(css.indexOf('dot-3391'), css.indexOf('dot-3396'));
+// Vòng 41 S2: vòng 40 S3b hợp nhất mọi khối :root về khối duy nhất
+// đầu tệp, nên định nghĩa token đọc ở :root hợp nhất, khối dot-3391
+// chỉ còn selector dùng token. Đầu bảng hiệu lực cuối là lớp mẫu 3
+// cuối tệp (xám nhạt chữ tối), không còn xanh biển chữ trắng của
+// lớp ocean lịch sử; nút chính/tiêu điểm vẫn xanh #003087 chữ trắng.
+const rootStart = css.indexOf(':root {');
+const root = css.slice(rootStart, css.indexOf('\n}\n', rootStart));
+const finalTable = css.slice(css.indexOf('Bảng: nền trắng, đầu bảng xám nhạt'));
 const coSo = read('src/app/co-so/page.tsx');
 const coSoChiTiet = read('src/app/co-so/chi-tiet/page.tsx');
 const coSoUngDung = read('src/app/co-so/ung-dung/page.tsx');
 const coSoPages = [coSo, coSoChiTiet, coSoUngDung];
 
-describe('dot-3391 token ocean bảng', () => {
-  it('token đầu bảng/hover/focus/zebra và đầu bảng xanh biển chữ trắng', () => {
-    expect(block).toContain('--his-table-header-bg: var(--his-gradient-thead);');
-    expect(block).toContain('--his-table-row-hover: #e3f0f8;');
-    expect(block).toContain('--his-table-row-focus: var(--his-ocean-tint-strong);');
+describe('dot-3391 token bảng mẫu 3', () => {
+  it('token đầu bảng/hover/focus/zebra ở :root hợp nhất, đầu bảng xám mẫu 3 chữ tối', () => {
+    expect(root).toContain('--his-mau3-header-grey: #e8edee;');
+    expect(root).toContain('--his-mau3-bg: #f0f4f5;');
+    expect(root).toContain('--his-mau3-surface: #ffffff;');
+    expect(root).toContain('--his-table-header-bg: var(--his-mau3-header-grey);');
+    expect(root).toContain('--his-table-row-hover: var(--his-mau3-bg);');
+    expect(root).toContain('--his-table-row-focus: var(--his-mau3-header-grey);');
+    expect(root).toContain('--his-table-row-zebra: var(--his-mau3-surface);');
     expect(block).toContain('main thead:not(.bg-amber-100) th');
     expect(block).toContain('background: var(--his-table-header-bg);');
-    expect(block).toContain('color: #ffffff;');
+    // Lớp mẫu 3 cuối tệp đứng sau khối lịch sử nên quyết định màu
+    // hiệu lực: nền xám nhạt, chữ tối đạt tương phản, không trắng
+    // trên xám nhạt.
+    expect(css.indexOf('Bảng: nền trắng, đầu bảng xám nhạt')).toBeGreaterThan(
+      css.indexOf('dot-3391'),
+    );
+    expect(finalTable).toContain('main thead:not(.bg-amber-100) th,');
+    expect(finalTable).toContain('.his-crud-table thead th {');
+    expect(finalTable).toContain('background-color: #e8edee;');
+    expect(finalTable).toContain('color: #212b32;');
   });
 
-  it('hàng zebra, hover xanh nhạt, dòng chứa tiêu điểm bàn phím nổi rõ', () => {
+  it('hàng zebra, hover xám nhạt, dòng chứa tiêu điểm bàn phím nổi rõ', () => {
     expect(block).toContain(':where(main tbody tr:nth-child(even))');
     expect(block).toContain('background-color: var(--his-table-row-zebra);');
     expect(block).toContain(':where(main tbody tr:hover)');
@@ -46,9 +67,12 @@ describe('dot-3391 token ocean bảng', () => {
 });
 
 describe('dot-3391 form và nút chính ocean', () => {
-  it('ô nhập viền điều khiển ocean, focus xanh biển chính, trừ ô lỗi', () => {
-    expect(block).toContain('--his-input-border: var(--his-control-border);');
-    expect(block).toContain('--his-input-border-focus: var(--his-ocean-primary);');
+  it('ô nhập viền điều khiển mẫu 3, focus xanh biển chính, trừ ô lỗi', () => {
+    expect(root).toContain('--his-mau3-control-border: #768692;');
+    expect(root).toContain('--his-mau3-blue: #003087;');
+    expect(root).toContain('--his-control-border: var(--his-mau3-control-border);');
+    expect(root).toContain('--his-input-border: var(--his-mau3-control-border);');
+    expect(root).toContain('--his-input-border-focus: var(--his-mau3-blue);');
     expect(block).toContain("[class*='border']:not([class*='border-red'])");
     expect(block).toContain(":not([class*='border-amber']):not([class*='border-white'])");
     expect(block).toContain('border-color: var(--his-input-border);');
@@ -65,13 +89,21 @@ describe('dot-3391 form và nút chính ocean', () => {
     expect(block).toContain('cursor: not-allowed;');
   });
 
-  it('nút gửi biểu mẫu là nút chính ocean, nút đỏ nguy hiểm bị loại trừ', () => {
-    expect(block).toContain('--his-btn-primary-bg: var(--his-gradient-primary);');
+  it('nút gửi biểu mẫu là nút chính xanh biển chữ trắng, nút đỏ nguy hiểm bị loại trừ', () => {
+    expect(root).toContain('--his-mau3-blue: #003087;');
+    expect(root).toContain('--his-btn-primary-bg: var(--his-mau3-blue);');
+    expect(root).toContain('--his-btn-primary-bg-hover: var(--his-mau3-blue);');
     expect(block).toContain(
       "main :where(button, input)[type='submit']:not([class*='bg-red']):not([class*='border-red']):not([class*='text-red'])",
     );
     expect(block).toContain('background: var(--his-btn-primary-bg);');
     expect(block).toContain('background: var(--his-btn-primary-bg-hover);');
+    const submitRule = block.slice(
+      block.indexOf("main :where(button, input)[type='submit']:not"),
+      block.indexOf("main :where(button, input)[type='submit']:disabled"),
+    );
+    expect(submitRule).toContain('background: var(--his-btn-primary-bg);');
+    expect(submitRule).toContain('color: #ffffff;');
   });
 });
 
