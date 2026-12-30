@@ -684,9 +684,7 @@ body textarea:focus {
   color: var(--his-ocean-text);
 }
 .his-sidebar {
-  background:
-    radial-gradient(120% 42% at 0% 0%, rgb(18 131 195 / 0.28), transparent 60%),
-    var(--his-gradient-sidebar);
+  background: var(--his-gradient-sidebar);
   color: #ffffff;
   box-shadow: var(--his-shadow-md);
 }
@@ -759,14 +757,11 @@ body textarea:focus {
   box-shadow: 0 -4px 14px rgb(7 59 92 / 0.1);
   padding-bottom: env(safe-area-inset-bottom);
 }
-/* Hero trang chủ + đăng nhập: lớp sóng xanh biển trang trí ở góc,
-   vẫn nghiêm túc kiểu HIS/EMR, không che chữ (gradient trong suốt). */
+/* Hero trang chủ + đăng nhập: nền xanh biển đậm phẳng một màu
+   mẫu 3, nghiêm túc kiểu HIS/EMR, chữ trắng trên nền đạt AA. */
 .his-home-hero,
 .his-login-hero {
-  background-image:
-    radial-gradient(90% 160% at 100% 0%, rgb(18 131 195 / 0.38), transparent 55%),
-    radial-gradient(70% 140% at 0% 110%, rgb(127 195 230 / 0.22), transparent 55%),
-    linear-gradient(135deg, #003087, #003087);
+  background-color: #003087;
   box-shadow: var(--his-shadow-md);
 }
 /* Thẻ chỉ số trang chủ: vạch nhấn xanh biển trên đỉnh, nhấc nhẹ khi
@@ -852,7 +847,7 @@ body textarea:focus {
   --his-input-border-focus: var(--his-ocean-primary);
   --his-btn-primary-bg: var(--his-gradient-primary);
   --his-btn-primary-bg-hover: var(--his-gradient-primary-hover);
-  --his-empty-bg: linear-gradient(180deg, #ffffff, var(--his-ocean-tint));
+  --his-empty-bg: #ffffff;
 }
 
 /* Bảng: đầu bảng xanh biển chữ trắng theo token, chữ đầu cột hơi
@@ -1064,7 +1059,7 @@ main :where(p, div)[role='status'] {
   inset-inline: 0;
   bottom: -1px;
   height: 3px;
-  background: linear-gradient(90deg, #003087, #7fc3e6 55%, transparent);
+  background: #003087;
 }
 .his-nav-chevron {
   display: inline-block;
@@ -1093,7 +1088,7 @@ main :where(p, div)[role='status'] {
   width: 0.5rem;
   height: 1.375rem;
   border-radius: var(--his-radius-pill);
-  background: linear-gradient(180deg, #003087, #003087);
+  background: #003087;
 }
 .his-kpi-card {
   box-shadow: 0 8px 20px rgb(7 59 92 / 0.14);
@@ -1111,7 +1106,7 @@ main :where(p, div)[role='status'] {
   inset-inline: 0;
   bottom: 0;
   height: 6px;
-  background: linear-gradient(90deg, transparent, #7fc3e6 30%, #003087 55%, transparent);
+  background: #003087;
 }
 .his-login-shell .his-login-card {
   border-color: var(--his-ocean-border);
@@ -1328,11 +1323,11 @@ body,
   min-width: 0;
 }
 
-/* Thanh trên cùng chuyển sắc trắng về xanh rất nhạt, vẫn đọc rõ
-   chữ xanh biển đậm; thương hiệu thanh bên có phản hồi khi di
+/* Thanh trên cùng nền trắng phẳng (lớp mẫu 3 cuối tệp đổi sang
+   xanh biển đậm); thương hiệu thanh bên có phản hồi khi di
    chuột mà không đổi kích thước. */
 .his-topbar {
-  background-image: linear-gradient(180deg, #ffffff, #f0f4f5);
+  background-color: #ffffff;
 }
 .his-brand a {
   overflow-wrap: anywhere;
@@ -1430,7 +1425,7 @@ body,
 /* Vòng 13, slice S1 web-base-web khung giao diện xanh biển
    (senior tự phê duyệt, quy trình sáu bước ở
    docs/round13-s1-workflow.md): thanh trạng thái cuối trang của
-   khung quản trị — nền trắng chuyển xanh rất nhạt, vạch nhấn
+   khung quản trị — nền trắng phẳng, vạch nhấn
    xanh biển trên đỉnh, chữ phụ đạt AA trên nền sáng, tên cổng và
    mục đang xem xanh biển đậm. Bảng màu giữ nguyên xanh biển và
    trắng sạch nghiêm túc kiểu hệ thống thông tin bệnh viện; màu
@@ -1440,7 +1435,7 @@ body,
 .his-footer {
   position: relative;
   border-top: 1px solid var(--his-ocean-border);
-  background-image: linear-gradient(180deg, #ffffff, #f0f4f5);
+  background-color: #ffffff;
   box-shadow: 0 -6px 18px rgb(7 59 92 / 0.06);
   overflow-wrap: anywhere;
 }
@@ -1450,7 +1445,7 @@ body,
   inset-inline: 0;
   top: -1px;
   height: 3px;
-  background: linear-gradient(90deg, #003087, transparent 65%);
+  background: #003087;
 }
 /* Điện thoại: đệm dưới tránh thanh điều hướng nhanh cố định nay
    chuyển từ nội dung chính sang thanh trạng thái cuối trang, vì
@@ -1523,19 +1518,17 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Trang hệ thống (lỗi, không tìm thấy): nền xanh rất nhạt có lớp
-   sóng trang trí góc trên, thẻ trắng căn giữa, vạch nhấn xanh biển
-   trên đỉnh thẻ. Điện thoại thẻ co trong khung, hành động xếp dọc
-   hết bề ngang nên không tràn ngang ở 390px. */
+/* Trang hệ thống (lỗi, không tìm thấy): nền xám nhạt phẳng mẫu 3,
+   thẻ trắng căn giữa, vạch nhấn xanh biển đậm phẳng trên đỉnh thẻ.
+   Điện thoại thẻ co trong khung, hành động xếp dọc hết bề ngang
+   nên không tràn ngang ở 390px. */
 .his-system-page {
   display: flex;
   min-height: 100svh;
   align-items: center;
   justify-content: center;
   padding: 1.5rem 1rem;
-  background:
-    radial-gradient(90% 55% at 100% 0%, rgb(18 131 195 / 0.16), transparent 60%),
-    linear-gradient(180deg, var(--his-ocean-deep) 0, var(--his-ocean-header) 11rem, var(--his-ocean-bg) 11rem);
+  background: var(--his-mau3-bg);
 }
 .his-system-card {
   position: relative;
@@ -1556,7 +1549,7 @@ body {
   inset-inline: 0;
   top: 0;
   height: 6px;
-  background: linear-gradient(90deg, var(--his-ocean-deep), var(--his-ocean-primary) 55%, var(--his-ocean-accent));
+  background: #003087;
 }
 .his-system-brand {
   display: flex;
@@ -1572,7 +1565,7 @@ body {
   align-items: center;
   justify-content: center;
   border-radius: 0.75rem;
-  background: linear-gradient(135deg, var(--his-ocean-deep), var(--his-ocean-header));
+  background: #003087;
   color: #ffffff;
   font-weight: 800;
   letter-spacing: -0.02em;
