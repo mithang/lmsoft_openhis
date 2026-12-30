@@ -25,7 +25,7 @@
   2. Liên kết Trang chủ trong đường dẫn phân cấp chưa có chiều
      cao tối thiểu 44px, vùng bấm nhỏ trên điện thoại.
   3. Thương hiệu ở đầu thanh bên chưa bấm được về trang chủ, khác
-     thói quen khung quản trị.
+     mẫu khung quản trị thường gặp.
   4. `viewport` chưa khai `viewportFit: 'cover'` nên các đệm vùng
      an toàn `env(safe-area-inset-*)` ở thanh điều hướng dưới
      không có tác dụng thật trên thiết bị có tai thỏ.
@@ -36,7 +36,8 @@
 - Tiêu chí hoàn thành đo được: mọi vùng bấm của khung cao tối
   thiểu 44px (điều hướng nhanh 56px), vòng tiêu điểm rõ trên nền
   sáng và nền xanh biển đậm, tương phản chữ đạt AA, không tràn
-  ngang ở bề rộng 390px theo cấu trúc co giãn và lớp bảo vệ tràn,
+  ngang ở bề rộng 390px theo cấu trúc linh hoạt theo bề rộng và
+  lớp bảo vệ tràn,
   tiếng Việt hiển thị đủ dấu, kiểm tra targeted xanh, CSS ngoặc
   cân bằng, chú thích đóng đúng, dấu xung đột bằng 0.
 
