@@ -3,6 +3,7 @@ import {
   catalogError,
   catalogOk,
   catalogUnauthorized,
+  CashPayRowsSchema,
   CashPaySchema,
   fetchCatalog,
   getCatalogOperator,
@@ -17,6 +18,9 @@ export async function GET(req: NextRequest) {
       operator,
       { path: 'api/system/GetSysForCashPayList', name: 'GetSysForCashPayList', withOrganizeId: false },
       CashPaySchema,
+      // Vòng 26 S5b: chốt trùng xjzffsbh + mảng thưa ở tầng
+      // mảng; lệch spec -> BAD_SCHEMA -> catalogError 502.
+      CashPayRowsSchema,
     );
     return catalogOk(rows, 'GetSysForCashPayList');
   } catch (e) {
