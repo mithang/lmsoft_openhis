@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server';
-import { AuthAppRowSchema } from '@/lib/baseapi';
+import { AuthAppRowSchema, BaseApiRegAppRowsSchema } from '@/lib/baseapi';
 import { catalogError, catalogOk, catalogUnauthorized, fetchCatalog, getCatalogOperator } from '@/lib/catalog';
 import { normalizeRegApp } from '@/lib/reg-apps';
 import { mustChangeForbidden } from '@/lib/must-change-password';
@@ -23,10 +23,15 @@ export async function GET(req: NextRequest) {
     // object-rỗng passthrough — dòng {}/thiếu danh tính fail
     // 502 tường minh thay vì ứng dụng rỗng giả; []/domain-host
     // trắng thật giữ nguyên qua normalizeRegApp.
+    // Vòng 34 S4: nối BaseApiRegAppRowsSchema chốt tầng mảng —
+    // trùng authId (khóa chính Sys_Auth_App)/appId/mảng thưa
+    // fail-closed 502 tiếng Việt có dấu thay vì tổng ứng dụng
+    // giả 200 (đồng bộ đường svc + client regAppRowsState).
     const rows = await fetchCatalog(
       operator,
       { path: 'api/system/GetRegAppList', name: 'GetRegAppList', withOrganizeId: true },
       AuthAppRowSchema,
+      BaseApiRegAppRowsSchema,
     );
     return catalogOk(rows.map(normalizeRegApp), 'GetRegAppList');
   } catch (e) {

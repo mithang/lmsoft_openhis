@@ -197,14 +197,41 @@ export const AuthAppRowSchema = z
 // appId là khóa chọn chi tiết ứng dụng, trùng appId (kể cả khác
 // khoảng trắng bao) từng qua đường svc thành tổng ứng dụng giả rồi
 // mới bị client chặn thành lỗi khó hiểu nguồn.
+// Vòng 34 S4: họ catalog qua fetchCatalog còn lỏng duy nhất là
+// ứng dụng hệ thống (residual vòng 32/33 S4) — route
+// GET /api/applications chỉ truyền AuthAppRowSchema nên trùng
+// authId (khóa chính Sys_Auth_App [SugarColumn(IsPrimaryKey =
+// true)])/appId (tra cứu GetFirstOrDefault theo AppId ở
+// GetAppInfo/GetAppFriend) qua thành tổng ứng dụng giả 200 rồi
+// mới bị client regAppRowsState chặn. Nay route nối chính
+// schema mảng này qua fetchCatalog, đồng bộ đường svc; so trùng
+// bỏ khoảng trắng bao + không phân biệt hoa/thường theo so sánh
+// SQL Server (tiền lệ khóa chuỗi catalog vòng 28/29 S4), mảng
+// thưa có lỗ chốt tường minh như các họ catalog vòng 26–32.
+// Lệch spec ném BAD_SCHEMA -> route catalogError 502 tiếng Việt
+// có dấu; [] rỗng thật, authType 0/null/biên int32, domain/host
+// trắng thật và passthrough field lạ giữ nguyên.
 export const BaseApiRegAppRowsSchema = z
-  .array(AuthAppRowSchema)
+  .unknown()
+  .superRefine((value, ctx) => {
+    if (!Array.isArray(value)) return;
+    for (let i = 0; i < value.length; i += 1) {
+      if (!(i in value)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'máy chủ trả danh sách ứng dụng không hợp lệ',
+        });
+        return;
+      }
+    }
+  })
+  .pipe(z.array(AuthAppRowSchema))
   .transform((rows, ctx) => {
     const seenAuthIds = new Set<string>();
     const seenAppIds = new Set<string>();
     for (const row of rows) {
-      const authId = row.authId.trim();
-      const appId = row.appId.trim();
+      const authId = row.authId.trim().toLowerCase();
+      const appId = row.appId.trim().toLowerCase();
       if (seenAuthIds.has(authId) || seenAppIds.has(appId)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
