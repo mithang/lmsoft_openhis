@@ -84,6 +84,18 @@ const cache = new Map<string, CachedToken>();
 /** dot-185: gộp các lần xin token song song cùng user thành 1 request AuthCenter. */
 const inflight = new Map<string, Promise<string>>();
 
+/**
+ * Vòng 24 S5: dọn mục đệm đã hết hạn mỗi lần truy cập — trước
+ * đây JWT hết hạn nằm lại trong Map vô hạn (giữ bí mật quá hạn
+ * trong bộ nhớ và Map chỉ tăng theo số danh tính/cơ sở từng xin).
+ */
+function pruneExpiredTokens(map: Map<string, CachedToken>): void {
+  const now = Date.now();
+  for (const [k, v] of map) {
+    if (v.expiresAtMs <= now) map.delete(k);
+  }
+}
+
 /** JWT theo user thật; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s). */
 export async function getUserToken(operator: OperatorModel): Promise<string> {
   // Vòng 20 S5: danh tính xin token là userCode đã trim — thiếu/
@@ -99,7 +111,11 @@ export async function getUserToken(operator: OperatorModel): Promise<string> {
   const organizeId =
     operator.topOrganizeId?.trim() || operator.organizeId?.trim() || '';
   const userName = operator.userName?.trim() || account;
-  const key = JSON.stringify([account, userId, organizeId]);
+  // Vòng 24 S5: khóa đệm gồm cả userName hiệu lực — thân
+  // GetUserToken ràng UserName nên hai phiên cùng mã/cơ sở khác
+  // tên hiển thị không được dùng chung JWT mint cho tên đầu tiên.
+  const key = JSON.stringify([account, userId, organizeId, userName]);
+  pruneExpiredTokens(cache);
   const cached = cache.get(key);
   if (cached && cached.expiresAtMs - Date.now() > 60_000) return cached.token;
   const pending = inflight.get(key);
@@ -162,6 +178,7 @@ export async function getServiceToken(organizeId?: string | null): Promise<strin
   const org = organizeId?.trim() || '';
   const account = process.env.SVC_NEXTJS_ACCOUNT?.trim() || '';
   const key = JSON.stringify([account, account ? org : '']);
+  pruneExpiredTokens(serviceCache);
   const cached = serviceCache.get(key);
   if (cached && cached.expiresAtMs - Date.now() > 60_000) {
     return cached.token;

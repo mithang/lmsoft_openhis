@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ApiClient } from '@his-next/api-client';
 import { authCenterUrl, manageApiUrl } from './env';
 import { decodeJwtExp } from './user-token';
+import { stripEnvelopeKeys } from './envelope-strip';
 
 /**
  * Client BFF gọi WebAPI.Manage 8016 — dot-62 #81: danh mục thuốc / thu phí thật
@@ -46,7 +47,15 @@ export function resolveManageOrganizeId(operator: { topOrganizeId?: string | nul
   return org ? org : DEMO_ORGANIZE_ID;
 }
 
-const AppTokenSchema = z.object({ Token: z.string().min(1) }).passthrough();
+// Vòng 24 S5: đồng bộ TokenSchema user-token vòng 20 — app-token
+// là JWT ASCII không khoảng trắng; chuỗi trắng/chứa khoảng trắng
+// là lệch đặc tả, từ chối tại schema thay vì đệm rồi gắn vào
+// Authorization (trước đây chỉ min(1) nên token trắng vẫn qua).
+const AppTokenSchema = z
+  .object({
+    Token: z.string().regex(/^[!-~]+$/, 'mã truy cập không hợp lệ'),
+  })
+  .passthrough();
 
 let _authClient: ApiClient | null = null;
 function authClient(): ApiClient {
@@ -65,18 +74,34 @@ interface CachedAppToken {
   expiresAtMs: number;
 }
 let cachedAppToken: CachedAppToken | null = null;
+/** Vòng 24 S5: gộp xin app-token song song thành 1 request AuthCenter như user-token. */
+let inflightAppToken: Promise<string> | null = null;
 
 /** App-token target API.Manage; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s). */
 export async function getAppToken(): Promise<string> {
+  // Vòng 24 S5: mục đệm đã hết hạn thì bỏ hẳn, không giữ token
+  // quá hạn trong bộ nhớ chờ lần xin cùng khóa tiếp theo.
+  if (cachedAppToken && cachedAppToken.expiresAtMs <= Date.now()) {
+    cachedAppToken = null;
+  }
   if (cachedAppToken && cachedAppToken.expiresAtMs - Date.now() > 60_000) return cachedAppToken.token;
-  const res = await authClient().post(
-    '/api/Auth/GetAppToken',
-    { AppId: MANAGE_APP_ID, Data: MANAGE_TOKEN_TARGET },
-    AppTokenSchema,
-  );
-  const exp = decodeJwtExp(res.Token);
-  cachedAppToken = { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
-  return res.Token;
+  if (inflightAppToken) return inflightAppToken;
+  const promise = (async (): Promise<string> => {
+    const res = await authClient().post(
+      '/api/Auth/GetAppToken',
+      { AppId: MANAGE_APP_ID, Data: MANAGE_TOKEN_TARGET },
+      AppTokenSchema,
+    );
+    const exp = decodeJwtExp(res.Token);
+    cachedAppToken = { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
+    return res.Token;
+  })();
+  inflightAppToken = promise;
+  try {
+    return await promise;
+  } finally {
+    if (inflightAppToken === promise) inflightAppToken = null;
+  }
 }
 
 /** Timestamp envelope vendor: "yyyy-MM-dd HH:mm:ss" (đúng format probe đã gọi thành công). */
@@ -107,20 +132,8 @@ export function formatManageTimestamp(d = new Date()): string {
 // IdentitySigVerifier (chỉ HOSP.API 5333 verify) nên chữ ký không
 // được kiểm, chỉ phát tán nonce/sig và có thể bị HOSP.API từ chối
 // IDENTITY_SIG_INVALID nếu envelope bị chuyển tiếp; ký thuộc
-// đường HOSP.API (base-api.ts).
-const ENVELOPE_RESERVED_KEYS = new Set([
-  'identitysig', 'identitynonce', 'token', 'tokentype',
-  'organizeid', 'appid', 'timestamp',
-]);
-
-function stripEnvelopeKeys<T>(data: T): T {
-  if (!data || typeof data !== 'object' || Array.isArray(data)) return data;
-  return Object.fromEntries(
-    Object.entries(data as Record<string, unknown>).filter(
-      ([k]) => !ENVELOPE_RESERVED_KEYS.has(k.toLowerCase()),
-    ),
-  ) as T;
-}
+// đường HOSP.API (base-api.ts). Vòng 24 S5: helper dùng chung
+// lib/envelope-strip cắt mọi cấp lồng/mảng + __proto__.
 
 /** Envelope `RequestBus<T>` gửi WebAPI.Manage. */
 export function manageEnvelope<T>(data: T, organizeId: string) {

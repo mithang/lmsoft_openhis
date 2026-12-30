@@ -7,6 +7,7 @@ import type { OperatorModel } from '@his-next/shared-types';
 import { baseApi, baseApiTypedRows } from './baseapi';
 import { getSession, SESSION_COOKIE } from './session';
 import { BFF_APP_ID, getUserToken } from './user-token';
+import { stripEnvelopeKeys } from './envelope-strip';
 
 /**
  * Danh mục dùng chung chỉ-đọc — dot-55 (#60, Base Web).
@@ -458,19 +459,8 @@ export type FailedCodeMessage = z.infer<typeof FailedCodeMessageSchema>;
 // kiểm, chỉ phát tán nonce/sig qua upstream/log và nếu envelope bị
 // chuyển tiếp tới HOSP.API sẽ bị từ chối IDENTITY_SIG_INVALID;
 // việc ký thuộc đường HOSP.API (base-api.ts), không thuộc envelope này.
-const ENVELOPE_RESERVED_KEYS = new Set([
-  'identitysig', 'identitynonce', 'token', 'tokentype',
-  'organizeid', 'appid', 'timestamp',
-]);
-
-function stripEnvelopeKeys<T>(data: T): T {
-  if (!data || typeof data !== 'object' || Array.isArray(data)) return data;
-  return Object.fromEntries(
-    Object.entries(data as Record<string, unknown>).filter(
-      ([k]) => !ENVELOPE_RESERVED_KEYS.has(k.toLowerCase()),
-    ),
-  ) as T;
-}
+// Vòng 24 S5: helper dùng chung lib/envelope-strip cắt mọi cấp
+// lồng/mảng + __proto__ (trước chỉ cấp ngoài, khóa lồng lọt).
 
 export function catalogEnvelope(organizeId?: string | null, data?: unknown) {
   const body: Record<string, unknown> = {
