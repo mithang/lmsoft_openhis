@@ -456,7 +456,7 @@ const SPECS: Record<string, ActionSpec> = {
       ['dlCode', 'fk', 'Mã'],
       ['py', 'fk', 'Mã đầu chữ'],
       ['dllb', 'code', 'Loại nhóm lớn'],
-      ['fjCode', 'code', 'Phân loại sở thuộc'],
+      ['fjCode', 'code', 'Nhóm phân loại phí'],
       ['mzzybz', 'code', 'Cờ ngoại trú/nội trú'],
       ['sn', 'decimal', 'Thuế suất'],
       ['mzprintreportcode', 'fk', 'Nhóm lớn báo cáo ngoại trú'],

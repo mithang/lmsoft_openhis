@@ -260,10 +260,10 @@ describe('dot-2818 X-22/X-23 mẫu số + dict-code còn sót', () => {
     const base = { dlmc: 'Nhóm Mẫu', dlCode: 'DL01', py: 'NM', dllb: '1', mzzybz: '0' };
     expect(
       validateChargeCategorySubmit({ entity: { ...base, fjCode: 'DC 01' } }),
-    ).toBe('Vui lòng nhập Phân loại sở thuộc');
+    ).toBe('Vui lòng nhập Nhóm phân loại phí');
     expect(
       validateChargeCategorySubmit({ entity: { ...base, fjCode: '9999' } }),
-    ).toBe('Vui lòng nhập Phân loại sở thuộc');
+    ).toBe('Vui lòng nhập Nhóm phân loại phí');
     expect(
       validateChargeCategorySubmit({ entity: { ...base, fjCode: '1001' } }),
     ).toBeNull();

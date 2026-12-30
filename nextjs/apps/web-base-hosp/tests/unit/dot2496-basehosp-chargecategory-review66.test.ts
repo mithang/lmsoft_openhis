@@ -15,7 +15,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * "Vui lòng chọn một bản ghi"). Form gốc Tổ chức* + Tên* + Mã* +
  * Mã đầu chữ* + Loại nhóm lớn* (dllb 1/2/3) + Nhóm lớn cấp trên
  * (ParentId select GetTreeSelectJson?treeidFieldName=dlId) +
- * Phân loại sở thuộc (fjCode required 1001-1007) + 3 select báo
+ * Nhóm phân loại phí (fjCode required 1001-1007) + 3 select báo
  * cáo/quyết toán (GetTreeSelectJson mặc định Code) + Cờ ngoại
  * trú/nội trú* 0/1/2 + Thứ tự + Thuế suất (tối đa 4 thập phân,
  * rỗng -> 0) + Trạng thái zt checkbox Hiệu lực; sửa nạp
