@@ -78,15 +78,11 @@ const countPillWrapCls =
 const countPillCls =
   'inline-flex max-w-full flex-wrap items-center gap-2 rounded-full px-4 py-2 text-sm font-bold text-[#F4F9FC] shadow-[0_14px_28px_-16px_rgba(0,33,92,0.85)] ring-1 ring-[#00215C]/30 before:h-2 before:w-2 before:shrink-0 before:rounded-full before:bg-[#9CC6DE] before:shadow-[0_0_0_4px_rgba(156,198,222,0.3)] before:content-[""] bg-[#003087]';
 
-function StateIcon({ tone = 'amber' }: { tone?: 'amber' | 'ocean' }) {
+function StateIcon() {
   return (
     <span
       aria-hidden="true"
-      className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white shadow-[0_12px_24px_-12px_rgba(0,33,92,0.7)] ring-1 ${
-        tone === 'ocean'
-          ? 'bg-[#003087] ring-[#003087]/30'
-          : 'bg-amber-700 ring-amber-700/30'
-      }`}
+      className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white shadow-[0_12px_24px_-12px_rgba(0,33,92,0.7)] ring-1 bg-[#003087] ring-[#003087]/30"
     >
     <svg
       aria-hidden="true"
@@ -485,7 +481,7 @@ export function AntibioticTypeClient() {
               <tr>
                 <td colSpan={3} className="px-4 py-8 text-center text-slate-600">
                   <span role="status" className="inline-flex flex-wrap items-center justify-center gap-2.5 rounded-2xl bg-[#F4F9FC] px-4 py-3 font-medium text-[#00215C] ring-1 ring-[#E3F0F7]">
-                    <StateIcon tone="ocean" />
+                    <StateIcon />
                     Đang tải…
                   </span>
                 </td>
@@ -493,7 +489,7 @@ export function AntibioticTypeClient() {
             ) : rows === null ? (
               <tr>
                 <td colSpan={3} className="px-4 py-8 text-center text-slate-600">
-                  <span className="inline-flex flex-wrap items-center justify-center gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 font-medium text-amber-900">
+                  <span className="inline-flex flex-wrap items-center justify-center gap-2.5 rounded-2xl border border-gray-300 border-l-4 border-l-[#003087] bg-white px-4 py-3 font-medium text-[#212b32]">
                     <StateIcon />
                     Chưa xác định được danh sách có rỗng hay không.
                   </span>
@@ -503,7 +499,7 @@ export function AntibioticTypeClient() {
               <tr>
                 <td colSpan={3} className="px-4 py-8 text-center text-slate-600">
                   <span className="inline-flex flex-wrap items-center justify-center gap-2.5 rounded-2xl bg-slate-50 px-4 py-3 font-medium text-slate-700 ring-1 ring-slate-200">
-                    <StateIcon tone="ocean" />
+                    <StateIcon />
                     {emptyText}
                   </span>
                 </td>
@@ -581,7 +577,7 @@ export function AntibioticTypeClient() {
       ) : null}
       {notice ? (
         <div role="status" className={noticeCls}>
-          <StateIcon tone="ocean" />
+          <StateIcon />
           <span className="min-w-0">{notice}</span>
         </div>
       ) : null}
@@ -618,7 +614,7 @@ export function AntibioticTypeClient() {
             Nhập phân loại kháng sinh
           </h2>
           {form.loading ? (
-            <p role="status" className="mt-4 inline-flex flex-wrap items-center gap-2.5 rounded-2xl bg-[#F4F9FC] px-4 py-3 text-sm font-medium text-[#00215C] ring-1 ring-[#E3F0F7]"><StateIcon tone="ocean" />Đang tải loại kháng sinh…</p>
+            <p role="status" className="mt-4 inline-flex flex-wrap items-center gap-2.5 rounded-2xl bg-[#F4F9FC] px-4 py-3 text-sm font-medium text-[#00215C] ring-1 ring-[#E3F0F7]"><StateIcon />Đang tải loại kháng sinh…</p>
           ) : form.loadError ? (
             <div role="alert" className={alertCls}>
               <StateIcon />

@@ -247,10 +247,10 @@ const SECTION_BODY_CLS = [
   '[&_table]:w-full [&_.bh-table-wrap]:w-full [&_.bh-toolbar]:w-full',
   '[&>section]:mt-0',
   // Toolbar lọc/tìm kiếm: panel kính phẳng một màu.
-  '[&_.bh-toolbar]:rounded-2xl [&_.bh-toolbar]:border [&_.bh-toolbar]:border-[#E3F0F7] [&_.bh-toolbar]:bg-white [&_.bh-toolbar]:p-3.5 [&_.bh-toolbar]:shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_14px_30px_-22px_rgba(0,48,135,0.55)] [&_.bh-toolbar]:p-4',
+  '[&_.bh-toolbar]:rounded-2xl [&_.bh-toolbar]:border [&_.bh-toolbar]:border-[#E3F0F7] [&_.bh-toolbar]:bg-white [&_.bh-toolbar]:shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_14px_30px_-22px_rgba(0,48,135,0.55)] [&_.bh-toolbar]:p-4',
   // Khung bảng + header đậm + zebra/hover.
   '[&_.bh-table-wrap]:rounded-2xl [&_.bh-table-wrap]:shadow-[0_18px_40px_-28px_rgba(0,33,92,0.55)] [&_.bh-table-wrap]:ring-1 [&_.bh-table-wrap]:ring-[#00215C]/10',
-  '[&_thead_th]:bg-[#003087] [&_thead_th]:text-[#F4F9FC] [&_thead_th]:shadow-[inset_0_-1px_0_rgba(199,223,238,0.35)] bg-[#003087]',
+  '[&_thead_th]:bg-[#003087] [&_thead_th]:text-[#F4F9FC] [&_thead_th]:shadow-[inset_0_-1px_0_rgba(199,223,238,0.35)]',
   '[&_thead_th:first-child]:rounded-tl-2xl [&_thead_th:last-child]:rounded-tr-2xl',
   '[&_tbody_tr]:transition-colors [&_tbody_tr:nth-child(even)]:bg-[#F4F9FC]/60 [&_tbody_tr:hover]:bg-[#F4F9FC]/90',
   // Form/dialog/nút: bo góc, đổ bóng nhẹ, focus ring rõ (AA).
@@ -275,15 +275,15 @@ const SECTION_BODY_CLS = [
   '[&_a:focus-visible]:outline-none [&_a:focus-visible]:ring-2 [&_a:focus-visible]:ring-[#003087] [&_a:focus-visible]:ring-offset-1',
   // Badge phân loại + chip mã: đổ bóng, chấm màu, mono đậm.
   '[&_.his-badge]:shadow-sm [&_.his-badge]:ring-1 [&_.his-badge]:ring-inset [&_.his-badge]:ring-slate-900/10 [&_.his-badge]:font-bold',
-  '[&_.his-code-chip]:bg-white [&_.his-code-chip]:font-bold [&_.his-code-chip]:text-[#00215C] [&_.his-code-chip]:shadow-sm [&_.his-code-chip]:ring-1 [&_.his-code-chip]:ring-inset [&_.his-code-chip]:ring-[#C7DFEE] bg-white',
+  '[&_.his-code-chip]:bg-white [&_.his-code-chip]:font-bold [&_.his-code-chip]:text-[#00215C] [&_.his-code-chip]:shadow-sm [&_.his-code-chip]:ring-1 [&_.his-code-chip]:ring-inset [&_.his-code-chip]:ring-[#C7DFEE]',
   // Chi tiết premium: thẻ lưới, nhãn chữ hoa, giá trị đậm, ghi chú vạch trái.
-  '[&_.his-detail-card]:rounded-[20px] [&_.his-detail-card]:border [&_.his-detail-card]:border-[#E3F0F7] [&_.his-detail-card]:bg-white [&_.his-detail-card]:p-5 [&_.his-detail-card]:shadow-[0_20px_44px_-30px_rgba(0,33,92,0.6)] bg-white',
+  '[&_.his-detail-card]:rounded-[20px] [&_.his-detail-card]:border [&_.his-detail-card]:border-[#E3F0F7] [&_.his-detail-card]:bg-white [&_.his-detail-card]:p-5 [&_.his-detail-card]:shadow-[0_20px_44px_-30px_rgba(0,33,92,0.6)]',
   '[&_.his-detail-title]:text-base [&_.his-detail-title]:font-extrabold [&_.his-detail-title]:tracking-tight [&_.his-detail-title]:text-[#00215C]',
   '[&_.his-detail-grid]:gap-3 [&_.his-detail-item]:rounded-2xl [&_.his-detail-item]:bg-white/90 [&_.his-detail-item]:px-4 [&_.his-detail-item]:py-3 [&_.his-detail-item]:shadow-sm [&_.his-detail-item]:ring-1 [&_.his-detail-item]:ring-inset [&_.his-detail-item]:ring-[#E3F0F7]',
   '[&_.his-detail-note]:rounded-r-2xl [&_.his-detail-note]:border-l-4 [&_.his-detail-note]:border-l-[#003087] [&_.his-detail-note]:bg-[#F4F9FC]/80 [&_.his-detail-note]:px-4 [&_.his-detail-note]:py-3',
   '[&_.his-back-link]:inline-flex [&_.his-back-link]:min-h-[44px] [&_.his-back-link]:items-center [&_.his-back-link]:rounded-full [&_.his-back-link]:bg-white [&_.his-back-link]:px-4 [&_.his-back-link]:font-semibold [&_.his-back-link]:shadow-sm [&_.his-back-link]:ring-1 [&_.his-back-link]:ring-[#C7DFEE]',
   // Trạng thái trống/lỗi/đang tải: khung phẳng một màu, icon/art lớn có bóng.
-  '[&_.his-state]:rounded-[24px] [&_.his-state]:border [&_.his-state]:border-[#E3F0F7] [&_.his-state]:bg-white [&_.his-state]:shadow-[0_24px_48px_-34px_rgba(0,33,92,0.65)] bg-white',
+  '[&_.his-state]:rounded-[24px] [&_.his-state]:border [&_.his-state]:border-[#E3F0F7] [&_.his-state]:bg-white [&_.his-state]:shadow-[0_24px_48px_-34px_rgba(0,33,92,0.65)]',
   '[&_.his-state-empty]:border-2 [&_.his-state-empty]:border-dashed [&_.his-state-empty]:border-[#C7DFEE]',
   '[&_.his-state-error]:border-red-200 [&_.his-state-error]:from-red-50/90 [&_.his-state-error]:to-white',
   '[&_.ds-empty-art]:drop-shadow-[0_18px_24px_rgba(0,48,135,0.25)] [&_.his-state-icon]:shadow-[0_14px_28px_-14px_rgba(0,48,135,0.7)]',
@@ -292,7 +292,7 @@ const SECTION_BODY_CLS = [
   // Phân trang pill + pill đếm phẳng một màu có bóng.
   '[&_.bh-pagination_button]:min-h-[44px] [&_.bh-pagination_button]:rounded-full [&_.bh-pagination_button]:bg-white [&_.bh-pagination_button]:px-4 [&_.bh-pagination_button]:font-semibold [&_.bh-pagination_button]:ring-1 [&_.bh-pagination_button]:ring-[#C7DFEE] [&_.bh-pagination_button:hover]:bg-[#F4F9FC]',
   '[&_.his-pagination-summary]:rounded-full [&_.his-pagination-summary]:bg-[#F4F9FC] [&_.his-pagination-summary]:px-3 [&_.his-pagination-summary]:py-1.5 [&_.his-pagination-summary]:font-semibold [&_.his-pagination-summary]:text-[#00215C] [&_.his-pagination-summary]:ring-1 [&_.his-pagination-summary]:ring-inset [&_.his-pagination-summary]:ring-[#E3F0F7]',
-  '[&_.bh-count-pill]:bg-[#003087] [&_.bh-count-pill]:px-4 [&_.bh-count-pill]:py-2 [&_.bh-count-pill]:shadow-[0_14px_28px_-16px_rgba(0,33,92,0.8)] bg-[#003087]',
+  '[&_.bh-count-pill]:bg-[#003087] [&_.bh-count-pill]:px-4 [&_.bh-count-pill]:py-2 [&_.bh-count-pill]:shadow-[0_14px_28px_-16px_rgba(0,33,92,0.8)]',
   // Form sâu: nhãn, checkbox, disabled, dialog đầu phẳng một màu qua bóng/viền.
   '[&_label]:font-semibold [&_input[type=checkbox]]:accent-[#003087] [&_button:disabled]:opacity-50 [&_input:disabled]:bg-slate-100',
   "[&_[role='dialog']]:border [&_[role='dialog']]:border-[#E3F0F7] [&_[role='dialog']]:ring-1 [&_[role='dialog']]:ring-[#00215C]/10",
@@ -367,12 +367,12 @@ export function DuLieuAmberNote({
 }) {
   return (
     <p
-      className="mt-4 flex w-full items-start gap-3 rounded-lg border border-amber-200 border-l-4 border-l-amber-500 bg-amber-50 px-4 py-3.5 text-sm leading-relaxed text-amber-900"
+      className="mt-4 flex w-full items-start gap-3 rounded-lg border border-gray-300 border-l-4 border-l-[#003087] bg-white px-4 py-3.5 text-sm leading-relaxed text-[#212b32]"
       data-testid={testId}
     >
       <span
         aria-hidden="true"
-        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white shadow-sm ring-1 ring-amber-700/30 bg-amber-700"
+        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white shadow-sm ring-1 ring-[#003087]/30 bg-[#003087]"
       >
         <svg
           focusable="false"

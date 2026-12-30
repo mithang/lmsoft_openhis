@@ -52,7 +52,7 @@ export default async function Page() {
       >
         <p>Danh mục khoa dược và thuốc được mở cho khoa — dữ liệu thật qua hệ thống gốc, đọc/ghi đúng thao tác gốc.</p>
         <p className="mt-4">
-          <Link href="/du-lieu-co-ban/khoa-duoc/danh-sach-mo" className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-white px-5 py-2 text-sm font-bold text-[#00215C] shadow-lg shadow-[#00215C]/30 transition hover:-translate-y-0.5 hover:bg-[#F4F9FC] focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-[#003087]">
+          <Link href="/du-lieu-co-ban/khoa-duoc/danh-sach-mo" className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#003087] px-5 py-2 text-sm font-bold text-white transition hover:bg-[#00215C] focus:outline-none focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 focus:ring-offset-white">
             Danh sách khoa dược mở →
           </Link>
         </p>
