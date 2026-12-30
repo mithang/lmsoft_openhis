@@ -3,7 +3,9 @@ import type { ReactNode } from 'react';
 import './globals.css';
 
 // dot-3377 (vòng 6 web-base-web, slice 2/6): biểu tượng + manifest
-// ocean xanh biển #073B5C + trắng theo quy ước file của Next.js
+// theo quy ước file của Next.js; vòng 37 S6 đồng bộ màu thương
+// hiệu mẫu 3 xanh biển đậm #003087 + trắng (tệp biểu tượng/
+// manifest nằm ngoài phạm vi slice này)
 // (src/app/icon.svg, src/app/favicon.ico, src/app/apple-icon.png,
 // src/app/manifest.ts) — Next tự chèn thẻ icon/manifest nên không
 // khai icons/manifest tại đây để tránh trùng thẻ. Không bịa logo
@@ -88,15 +90,16 @@ export const metadata: Metadata = {
 // toàn env(safe-area-inset-*) của thanh điều hướng nhanh dưới
 // cùng và nội dung chính có tác dụng thật trên thiết bị có tai
 // thỏ; thiếu khai này trình duyệt trả vùng an toàn bằng 0.
-// themeColor #073B5C là xanh biển đậm ocean của biểu tượng/manifest
-// (trắng trên nền này tương phản 11,74:1). colorScheme sáng tường
+// themeColor #003087 là xanh biển đậm mẫu 3 đồng bộ thanh trên
+// của Shell và token --his-mau3-blue trong globals.css (trắng
+// trên nền này tương phản 11,85:1). colorScheme sáng tường
 // minh — giao diện chỉ có nền sáng nên thanh cuộn và điều khiển mặc
 // định của trình duyệt không tự chuyển tối lệch nền.
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#073B5C',
+  themeColor: '#003087',
   colorScheme: 'light',
   // Vòng 13, slice S1: bàn phím ảo trên điện thoại thu hẹp khung
   // nhìn thay vì phủ lên nội dung, nên thanh điều hướng nhanh cố
@@ -106,7 +109,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   // Vòng 36 S2 (mẫu 3): thân trang trắng phẳng trải hết chiều
-  // ngang, không ảnh nền gradient của lớp ocean cũ trong
+  // ngang, không ảnh nền chuyển màu của lớp cũ trong
   // globals.css lộ ra ở vùng cuộn thừa/trang ngoài Shell, không
   // giới hạn chiều rộng gom nội dung vào giữa. Thanh trên xanh
   // biển đậm, menu ngang và nội dung full màn hình nằm ở Shell.
