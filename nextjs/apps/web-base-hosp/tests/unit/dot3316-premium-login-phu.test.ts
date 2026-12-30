@@ -215,10 +215,16 @@ describe('dot-3316 màn phụ premium đồng bộ', () => {
     }
     expect(errorPage).toContain('onClick={reset}');
     expect(forbidden).toContain('href="/login"');
-    // Eyebrow trên điểm sáng nhất từng gradient vẫn ≥4,5:1.
+    // Mẫu 3: eyebrow/số lỗi trên thẻ trắng đạt AA; lỗi giữ đỏ,
+    // 403/404 xanh biển đậm, không còn hổ phách/teal.
     expect(contrast(hex('fee2e2'), hex('b91c1c'))).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(TEAL_100, hex('0f766e'))).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(hex('fffbeb'), hex('b45309'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(hex('4c6272'), hex('ffffff'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(hex('003087'), hex('ffffff'))).toBeGreaterThanOrEqual(4.5);
+    for (const src of [errorPage, notFound, forbidden]) {
+      expect(src.toLowerCase()).not.toMatch(
+        /amber-\d|#(?:fffbeb|b45309|92400e|78350f)\b/,
+      );
+    }
   });
 
   it('global-error tự chứa style nội tuyến, thẻ gradient đỏ chữ trắng AA', () => {

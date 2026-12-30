@@ -43,9 +43,9 @@ describe('dot-3337 OCEAN login+home', () => {
     expect(loginLoading).not.toContain('linear-gradient');
   });
 
-  it('không còn teal/emerald/cyan/indigo/violet/fuchsia/orange trong phạm vi', () => {
+  it('không còn teal/emerald/amber/green/cyan/indigo/violet/fuchsia/orange trong phạm vi', () => {
     expect(all).not.toMatch(
-      /(teal|emerald|cyan|indigo|violet|fuchsia|purple|orange)-/,
+      /(teal|emerald|amber|green|cyan|indigo|violet|fuchsia|purple|orange)-\d/,
     );
     for (const hex of ['#fc8675', '#6bafbd', '#f3ce85', '#949fb1', '#65cea7']) {
       expect(home).not.toContain(hex);

@@ -93,7 +93,12 @@ describe('dot-2623 X-21 form riêng tiếp: lỗi từng ô + focus, không khó
   it('DeptWardClient: chưa tải khu bệnh vẫn fail-closed + thông báo có role', () => {
     expect(deptWard).toContain('if (ward.kind !== \'loaded\' || !canSave)');
     expect(deptWard).toContain('role="alert" className="text-red-700"');
-    expect(deptWard).toContain('role="status" className="text-green-700"');
+    // Mẫu 3: thông báo thành công chữ xanh biển đậm/slate trên
+    // trắng, không còn xanh lá; lỗi vẫn đỏ (ngoại lệ ngữ nghĩa).
+    expect(deptWard).toMatch(
+      /role="status" className="text-(?:\[#003087\]|slate-\d+)"/,
+    );
+    expect(deptWard).not.toMatch(/\b(?:bg|text|border|ring)-(?:green|emerald|amber)-\d/);
   });
 
   it('ma trận a11y ghi dot-2623 + residual còn lại', () => {

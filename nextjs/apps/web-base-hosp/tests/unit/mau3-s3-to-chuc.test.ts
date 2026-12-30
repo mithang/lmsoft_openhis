@@ -63,6 +63,13 @@ describe('mẫu 3 S3 tổ chức: trắng nghiêm túc, một màu xanh biển �
     expect(css).toContain('color: #334155;');
     expect(scopeText).not.toContain('[&_th]:text-white');
     expect(scopeText).not.toContain('bg-amber-100 text-amber-950');
+    // Đợt 2 mẫu 3: tổ chức hết amber/emerald/green hiển thị.
+    expect(scopeText).not.toMatch(
+      /\b(?:bg|text|border|ring)-(?:amber|emerald|green)-\d/,
+    );
+    expect(scopeText.toLowerCase()).not.toMatch(
+      /#(?:fffbeb|fef3c7|fde68a|92400e|78350f|f59e0b|b45309|ecfdf5|a7f3d0|065f46|047857|059669)\b/,
+    );
   });
 });
 

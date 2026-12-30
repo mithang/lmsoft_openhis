@@ -84,15 +84,27 @@ describe('dot-3336 ocean menu: mục chọn + banner chip + mobile', () => {
     expect(navCode).toContain('border border-[#d8dde0] bg-white px-3 py-2');
     expect(nav).toContain('data-testid="menu-partial-chip"');
     expect(nav).toContain('data-testid="menu-partial-notice"');
-    expect(navCode).toContain('border border-amber-300 bg-[#FFFBEB]');
-    expect(navCode).toContain('text-[#78350F]');
+    // Mẫu 3: banner menu một phần trắng vạch trái #003087,
+    // tách đúng khối — không còn nền vàng/hổ phách.
+    const bannerStart = navCode.indexOf('data-testid="menu-partial-notice"');
+    const bannerEnd = navCode.indexOf('{state.message && !partialNotice ? (', bannerStart);
+    expect(bannerStart).toBeGreaterThan(-1);
+    expect(bannerEnd).toBeGreaterThan(bannerStart);
+    const banner = navCode.slice(bannerStart, bannerEnd);
+    expect(banner).toContain(
+      'border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white',
+    );
+    expect(banner).not.toContain('bg-[#FFFBEB]');
+    expect(banner).not.toMatch(/amber|#78350F|#92400E|#FEF3C7|#B45309/);
     expect(nav).toContain('Chi tiết');
     expect(nav).toContain('Ẩn');
     expect(nav).toContain('mục menu chưa hiển thị');
-    // Đang tải trung tính, lỗi/rỗng hổ phách rất nhạt chữ đậm.
+    // Đang tải trung tính; alert lỗi thật giữ vàng có chủ đích
+    // (ngoại lệ duy nhất, chỉ trong khối state.message).
     expect(navCode).toContain('border border-[#d8dde0] bg-[#f0f4f5]');
-    expect(navCode).toContain('bg-[#FFFBEB]');
-    expect(navCode).toContain('text-[#78350F]');
+    const alert = navCode.slice(bannerEnd, bannerEnd + 1200);
+    expect(alert).toContain('border border-amber-300 bg-[#FFFBEB]');
+    expect(alert).toContain('text-[#78350F]');
     expect(nav).toContain("role={loading ? 'status' : 'alert'}");
   });
 
@@ -116,6 +128,11 @@ describe('dot-3336 ocean menu: mục chọn + banner chip + mobile', () => {
 
 describe('dot-3336 ocean: hết teal/xanh lá, tương phản AA', () => {
   it('code thật (ngoài comment) không còn teal/emerald/cyan/indigo', () => {
+    // Shell cấm cả amber/green; nav chỉ alert lỗi thật được giữ
+    // amber (khóa riêng ở trên) nên không cấm amber toàn file.
+    expect(shellCode).not.toMatch(
+      /\b(?:teal|emerald|cyan|indigo|green|amber)-[0-9]/,
+    );
     for (const code of [shellCode, navCode]) {
       expect(code).not.toMatch(
         /\b(?:teal|emerald|cyan|indigo|green)-[0-9]/,

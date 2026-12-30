@@ -19,7 +19,7 @@ import { pagedCountStateLabel } from '@/lib/pagination';
  * dòng đếm bền vững nào: thành công phải tự đếm option/checkbox
  * (legend "Đã chọn N/M quyền" chỉ trong branch cây có dữ liệu,
  * "Đang gán N/M người dùng" chỉ trong branch loaded có dữ liệu,
- * amber cắt trang vai trò/ứng dụng chỉ nói khi bị cắt), rỗng
+ * dòng cắt trang vai trò/ứng dụng chỉ nói khi bị cắt), rỗng
  * thật không "Tổng 0", cây quyền idle chưa chọn vai trò / cơ sở
  * idle chưa chọn ứng dụng / panel người dùng blocked vai trò hệ
  * thống im lặng về tổng. Danh sách vai trò/ứng dụng có total
@@ -40,7 +40,7 @@ import { pagedCountStateLabel } from '@/lib/pagination';
  * chưa xác định…", lỗi -> "Không tải được dữ liệu — chưa xác
  * định…" (thắng total cũ), thành công "Tổng N …" (rỗng thật
  * Tổng 0 cạnh câu rỗng nguyên văn; master vai trò/ứng dụng dùng
- * total là tổng thật, amber cắt trang giữ nguyên), idle chưa
+ * total là tổng thật, dòng cắt trang giữ nguyên), idle chưa
  * chọn vai trò/ứng dụng và blocked vai trò hệ thống ghi rõ chưa
  * xác định, không rỗng giả. Dòng đếm không aria-live: loading
  * role=status + lỗi role=alert + announcer hiện hữu đã announce,
@@ -183,7 +183,7 @@ describe('dot-2753 review137 X-36 nhãn đếm panel phân quyền 3 trạng th�
     });
   }
 
-  it('idle/blocked ghi rõ chưa xác định, legend đã chọn/đang gán + amber nguyên văn', () => {
+  it('idle/blocked ghi rõ chưa xác định, legend đã chọn/đang gán + dòng cắt trang nguyên văn', () => {
     const perm = read(PERM);
     expect(perm).toContain(
       'Chưa chọn vai trò — chưa xác định tổng số quyền',

@@ -122,11 +122,10 @@ describe('dot-3313 khung premium sâu dữ liệu cơ bản', () => {
   it('tương phản AA ≥4.5: header bảng đậm, pill đếm, badge, eyebrow', () => {
     expect(contrast('#F4F9FC', '#00215C')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('#F4F9FC', '#003087')).toBeGreaterThanOrEqual(4.5);
-    // xanh biển 50 trên 800 (pill đếm), 900 trên 50 (badge) — dot-3340 ocean.
-    expect(contrast('#F4F9FC', '#115e59')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#134e4a', '#F4F9FC')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#164e63', '#ecfeff')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#78350f', '#fffbeb')).toBeGreaterThanOrEqual(4.5);
+    // Mẫu 3: pill/badge/ghi chú trắng-xanh biển đậm, chữ slate.
+    expect(contrast('#ffffff', '#003087')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#003087', '#ffffff')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#0f172a', '#ffffff')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('#003087', '#F4F9FC')).toBeGreaterThanOrEqual(4.5);
   });
 });
@@ -194,7 +193,10 @@ describe('dot-3313 client BHYT thuốc premium, giữ id/testid/aria', () => {
     expect(bhyt).toContain('<ValueBadge value={r.lx} tone="accent" />');
     expect(bhyt).toContain('const countPillCls =');
     expect(bhyt).toContain('function NoteIcon');
-    expect(bhyt).toContain('border-l-4 border-l-amber-500');
+    // Mẫu 3: ghi chú thường trắng vạch trái #003087, không
+    // amber; ghi chú lỗi giữ vạch đỏ (ngoại lệ ngữ nghĩa).
+    expect(bhyt).toContain('border-l-4 border-l-[#003087]');
+    expect(bhyt).not.toMatch(/\b(?:bg|text|border|ring)-amber-\d/);
     expect(bhyt).toContain('border-l-4 border-l-red-500');
     expect(bhyt).not.toContain('rounded-md border border-slate-200 bg-white p-4');
     expect(bhyt).not.toContain('className="text-[#003087] underline"');

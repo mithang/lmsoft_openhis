@@ -8,7 +8,8 @@ import { describe, expect, it } from 'vitest';
  * phí, danh mục dùng chung…) trước đây chỉ h1 + mô tả xám; nay hero
  * gradient his-hero + badge nhóm + thẻ tóm tắt trình bày không bịa
  * số, tra cứu/quản trị bọc thẻ his-surface bo góc đổ bóng, cảnh báo
- * thẻ amber, tiếng Việt có dấu, theo mẫu trang chủ đã merge. Chỉ
+ * thẻ trắng vạch xanh biển (mẫu 3, identifier DuLieuAmberNote
+ * giữ nguyên), tiếng Việt có dấu, theo mẫu trang chủ đã merge. Chỉ
  * trình bày: không đổi nghiệp vụ/API/route/quyền/form-binding hay
  * config BaseCrudClient/CatalogClient (dòng config nguyên văn).
  */
@@ -72,24 +73,29 @@ describe('dot-3309 khung premium dữ liệu cơ bản', () => {
     );
   });
 
-  it('thẻ tóm tắt trắng dl/dt/dd, thẻ mục full ngang, cảnh báo hổ phách', () => {
+  it('thẻ tóm tắt trắng dl/dt/dd, thẻ mục full ngang, cảnh báo trắng vạch xanh', () => {
     expect(premium).toContain('<dl className="mt-4 grid w-full grid-cols-1 gap-3 border-t border-[#D7E6EF] pt-4 sm:grid-cols-3">');
     expect(premium).not.toContain('backdrop-blur');
     expect(premium).toContain(
       'his-surface relative mt-4 w-full overflow-hidden rounded-lg border border-[#D7E6EF] bg-white p-4 shadow-none sm:p-6',
     );
     expect(premium).toContain('absolute inset-x-0 top-0 h-1 bg-[#003087]');
-    expect(premium).toContain(
-      'rounded-lg border border-amber-200 border-l-4 border-l-amber-500 bg-amber-50',
-    );
-    expect(premium).toContain('text-amber-900');
+    // Mẫu 3: ghi chú cảnh báo trắng + vạch trái #003087, tách
+    // đúng khối DuLieuAmberNote, không còn class amber hiển thị.
+    const noteStart = premium.indexOf('export function DuLieuAmberNote');
+    expect(noteStart).toBeGreaterThan(-1);
+    const note = premium.slice(noteStart);
+    expect(note).toContain('bg-white');
+    expect(note).toContain('border-l-4 border-l-[#003087]');
+    expect(note).not.toMatch(/\b(?:bg|text|border|ring)-amber-\d/);
+    expect(premium).not.toMatch(/\b(?:bg|text|border|ring)-amber-\d/);
     expect(premium).not.toMatch(/[\u4e00-\u9fff]/);
   });
 
-  it('tương phản AA ≥4.5 cho chữ hero/amber/eyebrow (tính từ hex)', () => {
+  it('tương phản AA ≥4.5 cho chữ hero/ghi chú/eyebrow (tính từ hex)', () => {
     expect(contrast('#ffffff', '#003087')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('#F4F9FC', '#003087')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#78350f', '#fffbeb')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#0f172a', '#ffffff')).toBeGreaterThanOrEqual(4.5); // ghi chú trắng chữ slate-900
     expect(contrast('#003087', '#ffffff')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('#0f172a', '#ffffff')).toBeGreaterThanOrEqual(4.5);
   });
@@ -148,7 +154,7 @@ describe('dot-3309 áp dụng đủ 18 màn dữ liệu cơ bản', () => {
     expect(pages['don-thuoc-dien-tu']).toContain('eyebrow="Tra cứu danh mục"');
   });
 
-  it('cảnh báo thẻ amber giữ nguyên văn + testid cũ', () => {
+  it('cảnh báo thẻ trắng vạch xanh giữ nguyên văn + testid cũ', () => {
     for (const name of ['cach-dung-thuoc', 'dang-bao-che']) {
       expect(pages[name], name).toContain('<DuLieuAmberNote testId="readonly-note">');
       expect(pages[name], name).toContain('Phần ghi ở mục quản trị bên dưới.');
