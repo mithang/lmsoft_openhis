@@ -88,7 +88,17 @@ export function PremiumKpiStrip({
   return (
     <section
       aria-label={ariaLabel}
-      className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4"
+      className={`mt-4 grid grid-cols-2 gap-3 ${
+        // dot-3405 mẫu 3 full màn hình: số cột xl theo số mục thật,
+        // 2-3 mục không để trống nửa/ba phần tư hàng (NoticeRealtime 2 mục).
+        items.length <= 1
+          ? 'xl:grid-cols-1'
+          : items.length === 2
+            ? 'xl:grid-cols-2'
+            : items.length === 3
+              ? 'xl:grid-cols-3'
+              : 'xl:grid-cols-4'
+      }`}
     >
       {items.map((item, index) => (
         <article
@@ -104,7 +114,7 @@ export function PremiumKpiStrip({
             className="absolute inset-x-0 top-0 h-1 bg-[#003087]"
           />
           <div className="relative flex min-w-0 items-start justify-between gap-2">
-            <p className="min-w-0 text-[11px] font-bold uppercase tracking-[0.14em] text-[#003087]">
+            <p className="min-w-0 break-words text-[11px] font-bold uppercase tracking-[0.14em] text-[#003087]">
               {item.label}
             </p>
             <span

@@ -471,8 +471,8 @@ export function CommonLibraryTabs({ medicineConfig }: { medicineConfig: BaseCrud
             onClick={() => setActive(t.key)}
             className={
               active === t.key
-                ? 'inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-md bg-[#003087] hover:bg-[#00215C] px-3 py-2 text-sm font-semibold text-white shadow-sm transition sm:flex-none'
-                : 'inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-md bg-white/80 px-3 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-200 transition hover:bg-[#F4F9FC] hover:text-[#00215C] sm:flex-none'
+                ? 'inline-flex min-h-[48px] flex-1 basis-[calc(50%_-_0.25rem)] items-center justify-center gap-2 rounded-md bg-[#003087] hover:bg-[#00215C] px-3 py-2 text-sm font-semibold text-white shadow-sm transition sm:flex-none sm:basis-auto'
+                : 'inline-flex min-h-[48px] flex-1 basis-[calc(50%_-_0.25rem)] items-center justify-center gap-2 rounded-md bg-white/80 px-3 py-2 text-sm font-medium text-slate-700 ring-1 ring-[#C7DFEE] transition hover:bg-[#F4F9FC] hover:text-[#00215C] sm:flex-none sm:basis-auto'
             }
           >
             <PremiumIcon name={TAB_ICONS[t.key]} className="h-[18px] w-[18px] shrink-0" />

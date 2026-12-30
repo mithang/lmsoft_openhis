@@ -80,12 +80,13 @@ function errText(e: unknown): string {
 
 // Mẫu 3: thẻ/bảng/biểu mẫu/trạng thái trắng, xanh biển đậm một màu, trải hết ngang (chỉ trình bày).
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-[#003087] focus:outline-none focus:ring-2 focus:ring-[#003087]/30 focus:shadow-md';
+  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 shadow-sm transition focus:border-[#003087] focus:outline-none focus:ring-2 focus:ring-[#003087]/30 focus:shadow-md';
 const btnCls =
   'inline-flex min-h-[44px] items-center rounded-md bg-[#003087] hover:bg-[#00215C] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:shadow-lg disabled:opacity-50 disabled:shadow-none';
 const btnGhostCls =
   'inline-flex min-h-[44px] items-center rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm transition hover:border-[#9CC6DE] hover:bg-[#F4F9FC] hover:text-[#00215C] disabled:opacity-50';
-const thCls = 'px-3 py-3 text-left text-xs font-bold uppercase tracking-wide';
+const thCls =
+  'bg-[#003087] px-3 py-3.5 text-left text-[11px] font-bold uppercase tracking-[0.12em] text-white first:rounded-tl-md last:rounded-tr-md';
 const tdCls = 'break-words px-3 py-3 text-sm leading-relaxed text-slate-900';
 
 export function ConsultClient() {
@@ -510,7 +511,7 @@ export function ConsultClient() {
             </label>
             <input
               id="consult-keyword"
-              className={inputCls}
+              className={`${inputCls} flex-1`}
               placeholder="Tên khoa/Mã khoa"
               disabled={saving}
               value={keyword}
@@ -802,8 +803,8 @@ export function ConsultClient() {
                             );
                           }}
                         />
-                        <span>
-                          {expert.name} <span className="text-slate-500">({expert.gh})</span>
+                        <span className="min-w-0 break-words">
+                          {expert.name} <span className="text-slate-600">({expert.gh})</span>
                         </span>
                       </label>
                     </li>
