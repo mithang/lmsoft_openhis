@@ -69,6 +69,29 @@ const ALLOWLIST: Array<{ file: string; token: string; reason: string }> = [
     token: 'thuoc',
     reason: "id tab CombinationTabId 'thuoc' là identifier, nhãn hiện là 'Đối mã thuốc'",
   },
+  // Mẫu 3 S5 (nền ddef155e1): 'thuoc' là giá trị icon identifier
+  // DuLieuIconName (prop icon="thuoc"), không phải chữ hiển thị;
+  // nhãn hiện cạnh đó đều có dấu ("Cách dùng thuốc" ...).
+  ...[
+    'src/app/du-lieu-co-ban/DuLieuPremium.tsx',
+    'src/app/du-lieu-co-ban/cach-dung-thuoc/page.tsx',
+    'src/app/du-lieu-co-ban/dang-bao-che/page.tsx',
+    'src/app/du-lieu-co-ban/danh-muc-thuoc/[ypCode]/page.tsx',
+    'src/app/du-lieu-co-ban/danh-muc-thuoc/page.tsx',
+    'src/app/du-lieu-co-ban/thuoc/page.tsx',
+  ].map((file) => ({
+    file,
+    token: 'thuoc',
+    reason: "icon identifier DuLieuIconName 'thuoc', không phải chữ hiển thị",
+  })),
+  // Mẫu 3 S5: khóa tra cứu MENU_GROUP_LABEL_OVERRIDES đã bỏ dấu/
+  // thường hóa để khớp nhãn gốc Sys_Module; giá trị hiển thị có
+  // dấu ('Cơ sở dữ liệu', 'Công cụ bảo hiểm y tế').
+  ...['co', 'so', 'lieu', 'cong'].map((token) => ({
+    file: 'src/components/DynamicMenuNav.tsx',
+    token,
+    reason: 'khóa tra cứu bỏ dấu của MENU_GROUP_LABEL_OVERRIDES, giá trị hiện có dấu',
+  })),
 ];
 
 // Placeholder ví dụ đã audit: khóa danh sách để ví dụ không
@@ -89,6 +112,9 @@ const appRoot = join(__dirname, '..', '..');
 
 function clean(s: string): string {
   return s
+    // Mã màu hex (#9CC6DE, #F4F9FC...) không phải chữ: bỏ trước
+    // khi tách âm tiết, tránh đọc đuôi hex "DE" thành từ "de".
+    .replace(/#[0-9A-Fa-f]{3,8}\b/g, ' ')
     .replace(/`[^`]*`/g, ' ')
     .replace(/https?:\/\/\S+/g, ' ')
     .replace(/<[^>]*>/g, ' ')
@@ -200,6 +226,9 @@ describe('dot3073 audit tiếng Việt có dấu (src UI/thông báo)', () => {
       ),
     ).toEqual([]);
     expect(violationsIn('Thông báo mới, bệnh nhân đã được khám')).toEqual([]);
+    // Mã màu hex không bị đọc thành âm tiết, từ "de" thật vẫn bị bắt.
+    expect(violationsIn('bg-[#9CC6DE] text-[#003087] ring-[#F4F9FC]')).toEqual([]);
+    expect(violationsIn('de xuat khong dau')).toContain('de');
   });
 
   it('quét đủ phạm vi: trên 300 file src và trên 10000 chuỗi', () => {

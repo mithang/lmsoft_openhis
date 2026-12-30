@@ -89,8 +89,13 @@ function reqWithSession(
 describe('dot516 quét tĩnh mọi BFF route', () => {
   const routes = listRoutes(apiRoot);
 
-  it('đúng 39 route (38 trên base + legacy-redirect dot-2555), miễn trừ đúng login/logout/sso-adopt/health/legacy-redirect/client-ip', () => {
-    expect(routes).toHaveLength(39);
+  it('đúng 41 route (39 + 2 route in dot-2769/dot-2775), miễn trừ đúng login/logout/sso-adopt/health/legacy-redirect/client-ip', () => {
+    // Mẫu 3 S5 (nền ddef155e1): 39 -> 41 do print/bieu-mau
+    // (dot-2769) + print/bhyt-xml-mau (dot-2775), cả hai đều
+    // getOrAdoptSession + 401 như route thường (khóa tĩnh dưới).
+    expect(routes).toHaveLength(41);
+    expect(routes).toContain('print/bieu-mau/route.ts');
+    expect(routes).toContain('print/bhyt-xml-mau/route.ts');
     for (const exempt of EXEMPT) expect(routes).toContain(exempt);
     // dot-1998 prune có chủ đích, không được hồi sinh route 503 chết.
     for (const pruned of ['clients-data/route.ts', 'hosp/organize/route.ts', 'hosp/staff/route.ts']) {
@@ -185,20 +190,27 @@ describe('dot516 middleware lớp 1', () => {
     }
   });
 
-  it('/api/health exempt exact-match (dot-1271): qua không session, prefix vẫn 401', () => {
+  it('/api/health exempt canonical exact-match (dot-1271 + dot-2997): slash-cuối qua, prefix vẫn 401', () => {
     const ok = middleware(new NextRequest('http://127.0.0.1:3533/api/health'));
     expect(ok.status).toBe(200);
     expect(ok.headers.get('x-middleware-rewrite')).toBeNull();
-    // Exact-match duy nhất — biến thể prefix/suffix không được exempt.
-    for (const path of ['/api/health/', '/api/health/extra', '/api/healthx']) {
+    // dot-2997 chủ đích: phân loại theo canonical nên biến thể
+    // slash-cuối /api/health/ giữ bề mặt exempt của dạng không
+    // slash (rewrite nội bộ canonical), không 401 oan.
+    const slash = middleware(new NextRequest('http://127.0.0.1:3533/api/health/'));
+    expect(slash.status).toBe(200);
+    expect(slash.headers.get('x-middleware-rewrite')).toContain('/api/health');
+    // Ngoài slash-cuối, biến thể prefix/suffix không được exempt.
+    for (const path of ['/api/health/extra', '/api/healthx']) {
       const res = middleware(new NextRequest(`http://127.0.0.1:3533${path}`));
       expect(res.status, path).toBe(401);
     }
     const mw = readFileSync(resolve(__dirname, '../../src/middleware.ts'), 'utf8');
-    expect(mw).toContain("pathname === '/api/health'");
+    expect(mw).toContain("canonicalPath === '/api/health'");
     expect(mw).not.toContain("pathname.startsWith('/api/health')");
+    expect(mw).not.toContain("canonicalPath.startsWith('/api/health')");
     // Các exempt cũ giữ nguyên, không nới guard khác nhân tiện health.
-    expect(mw).toContain("pathname === '/login'");
+    expect(mw).toContain("canonicalPath === '/login'");
     expect(mw).toContain("pathname.startsWith('/api/auth/')");
   });
 
