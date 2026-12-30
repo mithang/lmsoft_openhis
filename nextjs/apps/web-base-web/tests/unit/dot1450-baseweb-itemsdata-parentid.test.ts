@@ -57,11 +57,12 @@ describe('dot-1450 BaseWeb ItemsData không còn ParentId nhập tay', () => {
         .find((l) => l.includes("listAction: 'ItemsData_GetGridJson'"));
       expect(line, rel).toBeTruthy();
       const names = [...line!.matchAll(/\{ name: '(\w+)'/g)].map((m) => m[1]);
-      // dot-1995: + AllowEdit dot-1815 + audit Creator/LastModifier dot-1581/1669.
+      // dot-1995: audit Creator/LastModifier dot-1581/1669.
+      // Vòng 20 S1: bỏ AllowEdit dot-1815 (semantics HOSP, không
+      // thuộc Base Web gốc) — xem docs/round20-s1-dict-edit.md.
       expect(names, rel).toEqual([
         'Name',
         'Code',
-        'AllowEdit',
         'ItemId',
         'Description',
         'px',

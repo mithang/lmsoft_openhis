@@ -35,6 +35,16 @@ const readRepo = (p: string) => readFileSync(join(repo, p), 'utf8');
  * buộc; union base-actions.ts parent resolve, không sửa file đó.
  * Không mở flCode/badlCode/nbdlCode/isKss/kssId, pin
  * formFields(config.fields) giữ 8.
+ *
+ * VÒNG 20 S1 ĐẢO QUYẾT ĐỊNH NÀY: grid/controller trích ở trên là
+ * bản HOSP theo tổ chức; Base Web gốc (ItemsData/Index.cshtml +
+ * ItemsDataController.SubmitForm ép OrganizeId='*') không có cột
+ * hay chặn AllowEdit — mục dùng chung là đối tượng quản trị của
+ * portal này và sửa được. BFF ép orgScope='*' nên API không set
+ * AllowEdit, cột dot-1815 hiện "Không được sửa" mọi dòng và nút
+ * Sửa bị khóa vĩnh viễn (LC-016 PARTIAL). Đã bỏ field khỏi 4
+ * trang; test dưới khóa trạng thái mới, provenance HOSP giữ để
+ * đối chiếu. Chi tiết: docs/round20-s1-dict-edit.md.
  */
 const PAGES = [
   'src/app/tu-dien/page.tsx',
@@ -45,7 +55,7 @@ const PAGES = [
 const EXACT =
   "{ name: 'AllowEdit', label: 'Cho phép sửa', hideInForm: true, valueLabels: { 'true': 'Được sửa', 'false': 'Không được sửa', '': 'Không được sửa' } }";
 
-describe('dot-1815 AllowEdit ItemsData cột Cho phép sửa theo grid gốc', () => {
+describe('dot-1815 AllowEdit ItemsData — vòng 20 S1 bỏ cột HOSP khỏi Base Web', () => {
   it('provenance: formatter AllowEdit Index gốc + API/VO set bool OrganizeId != *', () => {
     const grid = readRepo(
       'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/ItemsData/Index.cshtml',
@@ -64,17 +74,16 @@ describe('dot-1815 AllowEdit ItemsData cột Cho phép sửa theo grid gốc', (
     expect(vo).toContain('public bool AllowEdit { get; set; }');
   });
 
-  it('FE: đúng 4 trang ItemsData có AllowEdit exact sau Code trước ItemId, listAction giữ nguyên', () => {
+  it('FE vòng 20 S1: 4 trang ItemsData không còn AllowEdit, Code trước ItemId, listAction giữ nguyên', () => {
     for (const page of PAGES) {
       const src = read(page);
       expect(src, page).toContain("listAction: 'ItemsData_GetGridJson'");
-      expect(src.split(EXACT).length - 1, page).toBe(1);
+      expect(src, page).not.toContain(EXACT);
+      expect(src, page).not.toContain("name: 'AllowEdit'");
       const codeAt = src.indexOf("{ name: 'Code', label: 'Mã mục'");
-      const allowAt = src.indexOf(EXACT);
       const itemAt = src.indexOf("{ name: 'ItemId'");
       expect(codeAt, page).toBeGreaterThanOrEqual(0);
-      expect(allowAt, page).toBeGreaterThan(codeAt);
-      expect(itemAt, page).toBeGreaterThan(allowAt);
+      expect(itemAt, page).toBeGreaterThan(codeAt);
     }
   });
 
