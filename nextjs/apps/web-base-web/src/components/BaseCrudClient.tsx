@@ -28,6 +28,7 @@ import {
   type CodeSelectorSpec,
 } from '@/lib/code-selector';
 import { isOptionalTextCleared } from '@/lib/optional-text-clear';
+import { pageClientRows } from '@/lib/client-paging';
 import { applyAutoInitials } from '@/lib/py-initials';
 import { applyConditionalClear, isFieldVisible } from '@/lib/conditional-field';
 import { optionalNumberClearValue } from '@/lib/optional-number-clear';
@@ -339,6 +340,12 @@ export interface BaseCrudConfig {
    * (không mặc định "Tất cả"), list lọc itemId=<Id loại>, form ItemId là
    * select từ cây, thêm mới lấy loại đang chọn. Xem lib/items-type-tree. */
   itemsTypeFilter?: boolean;
+  /** Vòng 16 S3 (D8): action lưới trả toàn bộ danh sách, bỏ qua
+   * page/rows (ItemsData_GetGridJson/ItemsType_GetTreeGridJson) —
+   * cắt lát 20 dòng/trang phía trình duyệt, tổng là số dòng thật.
+   * Chỉ bật cho lưới đã chứng minh trả toàn bộ; lưới phân trang
+   * phía máy chủ giữ nguyên (không khai cờ). Xem lib/client-paging. */
+  clientPaging?: boolean;
 }
 
 type Row = Record<string, unknown>;
@@ -697,8 +704,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         // dot-2173: payload lệch spec BFF/.NET là lỗi tường minh,
         // không lọc dòng/fallback tổng thành rỗng/thiếu/tổng giả.
         if (!norm) throw new Error('Dữ liệu danh mục trả về không đúng định dạng');
-        setRows(norm.rows);
-        setTotal(norm.total);
+        // Vòng 16 S3 (D8): lưới clientPaging nhận toàn bộ danh sách
+        // nên cắt đúng lát trang đang xem; tổng giữ số dòng thật.
+        const view = config.clientPaging
+          ? pageClientRows(norm.rows, p, pageSize)
+          : norm;
+        setRows(view.rows);
+        setTotal(view.total);
       } catch (e) {
         if (!loadReq.current.isLatest(token)) return;
         setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
@@ -1897,12 +1909,21 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     aria-describedby={fieldErrors[f.name] ? crudFieldErrorId(formIdPrefix, f.name) : undefined}
                     onChange={(e) => updateForm(applyConditionalClear(config.fields, applyAutoInitials(config.fields, form, f.name, e.target.value)), f.name)} />
                 ) : f.name === 'zt' || f.type === 'checkbox' ? (
-                  <span className="mt-1 flex min-h-[44px] min-w-[44px] cursor-pointer items-center rounded-[var(--his-radius-sm)] px-2 transition hover:bg-[var(--his-ocean-tint)] focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[var(--his-ocean-primary)]">
+                  <span className="mt-1 flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-2 rounded-[var(--his-radius-sm)] px-2 transition hover:bg-[var(--his-ocean-tint)] focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[var(--his-ocean-primary)]">
                   <input id={crudFieldDomId(formIdPrefix, f.name)} type="checkbox" checked={(form[f.name] ?? f.defaultValue ?? (f.name === 'zt' ? '1' : '0')) === '1' || form[f.name] === 'true'}
                     aria-required={f.required || undefined}
                     aria-invalid={fieldErrors[f.name] ? true : undefined}
                     aria-describedby={fieldErrors[f.name] ? crudFieldErrorId(formIdPrefix, f.name) : undefined}
                     onChange={(e) => updateForm(applyConditionalClear(config.fields, { ...form, [f.name]: e.target.checked ? '1' : '0' }), f.name)} className="block h-5 w-5 accent-[var(--his-ocean-primary)]" />
+                  {/* Vòng 16 S3 (D7): hộp kiểm trạng thái kèm chữ trạng
+                      thái hiện tại, không chỉ dấu tích cạnh nhãn. */}
+                  {f.name === 'zt' ? (
+                    <span className="text-sm font-medium text-[var(--his-ocean-text)]">
+                      {(form[f.name] ?? f.defaultValue ?? '1') === '1' || form[f.name] === 'true'
+                        ? 'Đang dùng'
+                        : 'Ngừng dùng'}
+                    </span>
+                  ) : null}
                   </span>
                 ) : f.type === 'select' ? (
                   <select

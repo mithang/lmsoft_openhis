@@ -39,8 +39,10 @@ namespace Newtouch.HIS.Repository
             }
             if (!string.IsNullOrEmpty(keyword))
             {
-                expression = expression.And(t => t.Name.Contains(keyword));
-                expression = expression.Or(t => t.Code.Contains(keyword));
+                // Vòng 16 S3 (live L3 LC-014): nhóm (tên HOẶC mã) trong
+                // một And — ghép And(tên).Or(mã) thành (loại VÀ tên)
+                // HOẶC mã nên tìm theo mã lọt mục của loại khác.
+                expression = expression.And(t => t.Name.Contains(keyword) || t.Code.Contains(keyword));
             }
             expression = expression.And(t => t.OrganizeId == "*");
             return this.IQueryable(expression).OrderBy(t => t.px).ToList();
