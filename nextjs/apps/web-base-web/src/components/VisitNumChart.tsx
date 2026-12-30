@@ -121,7 +121,7 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
           {[0, 0.25, 0.5, 0.75, 1].map((f) => (
             <g key={f} aria-hidden="true">
               <line x1={PAD} y1={y(max * f)} x2={W - 28} y2={y(max * f)} stroke="#D0D7DE" strokeWidth="1" />
-              <text x={PAD - 6} y={y(max * f) + 4} textAnchor="end" fontSize="11" fill="#5A6B76">
+              <text x={PAD - 6} y={y(max * f) + 4} textAnchor="end" fontSize="12" fill="#5A6B76">
                 {formatNumber(Math.round(max * f))}
               </text>
             </g>
@@ -134,7 +134,7 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
               <title>{`Tháng ${m.month}: ngoại trú ${formatNumber(m.outpatient)} người, nội trú ${formatNumber(m.inpatient)} người`}</title>
               <circle cx={x(i)} cy={y(m.outpatient)} r="3.5" fill="#003087" stroke="#FFFFFF" strokeWidth="1.5" />
               <circle cx={x(i)} cy={y(m.inpatient)} r="3.5" fill="#768692" stroke="#FFFFFF" strokeWidth="1.5" />
-              <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="#5A6B76">
+              <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="12" fill="#5A6B76">
                 Tháng {m.month}
               </text>
             </g>

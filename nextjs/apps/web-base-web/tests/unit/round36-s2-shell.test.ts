@@ -57,7 +57,7 @@ describe('vòng 36 S2 — khung Shell/Layout mẫu 3', () => {
   });
 
   it('bấm ra ngoài thanh menu hoặc nhấn Escape thì đóng menu, có gỡ lắng nghe', () => {
-    expect(shell).toContain("event.key === 'Escape'");
+    expect(shell).toContain("event.key !== 'Escape'");
     expect(shell).toContain('!menubarRef.current.contains(event.target as Node)');
     expect(shell).toContain("document.addEventListener('keydown', onKeyDown)");
     expect(shell).toContain(

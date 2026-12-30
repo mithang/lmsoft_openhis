@@ -140,7 +140,7 @@ export function UserDetailClient({ account }: { account: string }) {
 
   if (loadError) {
     return (
-      <div ref={errorRef} tabIndex={-1} aria-label="Lỗi tải hồ sơ người dùng" data-testid="nguoi-dung-detail-error" className="w-full min-w-0 max-w-none rounded-[2px] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+      <div ref={errorRef} tabIndex={-1} role="group" aria-label="Lỗi tải hồ sơ người dùng" data-testid="nguoi-dung-detail-error" className="w-full min-w-0 max-w-none rounded-[2px] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
         <ErrorState title="Không tải được hồ sơ người dùng" description={loadError} onRetry={() => { retryFocusRef.current = true; setReloadSeq((n) => n + 1); }} />
         <p className="mt-4">
           <Link prefetch={false} href="/quan-tri/nguoi-dung" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[2px] border border-[#768692] bg-white px-4 text-sm font-semibold text-[#1F2A33] shadow-none transition hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">

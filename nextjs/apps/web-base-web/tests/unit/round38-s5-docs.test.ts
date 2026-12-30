@@ -124,7 +124,7 @@ describe('vòng 38 slice S5 guard tài liệu review', () => {
   });
 
   it('tài liệu vòng 38 không có ký tự CJK và ghi đủ sáu bước', () => {
-    expect(doc).not.toMatch(/[㐀-鿿]/);
+    expect(doc).not.toMatch(/[\u3400-\u9fff]/);
     expect(doc).toContain('## 1. Planning (kế hoạch)');
     expect(doc).toContain('## 2. Review (rà soát kế hoạch)');
     expect(doc).toContain('## 3. Development (thực hiện)');

@@ -128,7 +128,7 @@ export function ChangePasswordClient({
   }
 
   const inputCls =
-    'his-input min-h-[48px] w-full rounded-sm border border-[#768692] bg-white px-3 py-2.5 text-base text-[#1F2A33] outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087] disabled:opacity-60';
+    'his-input min-h-[48px] w-full rounded-sm border border-[#768692] bg-white px-3 py-2.5 text-base text-[#1F2A33] outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087] disabled:opacity-70';
   const labelCls = 'text-sm font-semibold text-[#1F2A33]';
   return (
     <section
@@ -233,7 +233,7 @@ export function ChangePasswordClient({
             aria-controls="change-password-panel"
             aria-disabled={busy}
             aria-busy={busy || undefined}
-            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-sm bg-[#003087] px-5 py-2 text-base font-semibold text-white shadow-none hover:underline focus:outline-none focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 sm:w-auto"
+            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-sm bg-[#003087] px-5 py-2 text-base font-semibold text-white shadow-none hover:underline focus:outline-none focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-70 sm:w-auto"
           >
             {busy ? 'Đang đổi…' : 'Xác nhận đổi mật khẩu'}
           </button>

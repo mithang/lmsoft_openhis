@@ -307,7 +307,7 @@ export function ChargeFeeBrowse() {
             </div>
             {totalCatPages > 1 ? (
               <nav aria-label="Phân trang nhóm thu phí" className="mt-3 flex flex-wrap items-center gap-2" data-testid="charge-category-pagination">
-                <AppButton variant="secondary" aria-disabled={catPage <= 1} className={`${mau3SecondaryBtnCls} aria-disabled:cursor-not-allowed aria-disabled:opacity-50`} aria-label={browsePageLabel('prev', catPage - 1, 'nhóm thu phí', catPage <= 1 ? 'first' : undefined)} onClick={() => gotoCatPage(catPage - 1)}>
+                <AppButton variant="secondary" aria-disabled={catPage <= 1} className={`${mau3SecondaryBtnCls} aria-disabled:cursor-not-allowed aria-disabled:opacity-70`} aria-label={browsePageLabel('prev', catPage - 1, 'nhóm thu phí', catPage <= 1 ? 'first' : undefined)} onClick={() => gotoCatPage(catPage - 1)}>
                   Trang trước
                 </AppButton>
                 <span ref={pageStatusRef} tabIndex={-1} role="status" aria-live="polite" aria-current="page" className="inline-flex min-h-[44px] items-center px-1 py-2 text-sm font-semibold tabular-nums text-[#1f2a33] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
@@ -316,7 +316,7 @@ export function ChargeFeeBrowse() {
                 <AppButton
                   variant="secondary"
                   aria-disabled={catPage >= totalCatPages}
-                  className={`${mau3SecondaryBtnCls} aria-disabled:cursor-not-allowed aria-disabled:opacity-50`}
+                  className={`${mau3SecondaryBtnCls} aria-disabled:cursor-not-allowed aria-disabled:opacity-70`}
                   aria-label={browsePageLabel('next', catPage + 1, 'nhóm thu phí', catPage >= totalCatPages ? 'last' : undefined)}
                   onClick={() => gotoCatPage(catPage + 1)}
                 >

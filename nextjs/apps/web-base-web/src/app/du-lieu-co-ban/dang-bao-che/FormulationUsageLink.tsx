@@ -193,7 +193,7 @@ export function FormulationUsageLink() {
 
   if (loadError) {
     return (
-      <div ref={errorRef} tabIndex={-1} aria-label="Lỗi tải liên hệ dạng bào chế – cách dùng" className="w-full max-w-none rounded-sm bg-white shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" data-testid="lien-he-error">
+      <div ref={errorRef} tabIndex={-1} role="group" aria-label="Lỗi tải liên hệ dạng bào chế – cách dùng" className="w-full max-w-none rounded-sm bg-white shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" data-testid="lien-he-error">
         <ErrorState title="Không tải được liên hệ dạng bào chế – cách dùng" description={loadError} onRetry={() => setReloadSeq((n) => n + 1)} />
       </div>
     );

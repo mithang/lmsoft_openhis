@@ -197,7 +197,7 @@ export function LoginForm() {
               Bấm “Hiện” để kiểm tra lại mật khẩu trước khi đăng nhập.
             </p>
           </div>
-          <AppButton type="submit" aria-disabled={loading} aria-busy={loading || undefined} className="min-h-[48px] min-w-[44px] rounded-sm bg-[#003087] text-white hover:bg-[#00215C] aria-disabled:cursor-not-allowed aria-disabled:opacity-50">
+          <AppButton type="submit" aria-disabled={loading} aria-busy={loading || undefined} className="min-h-[48px] min-w-[44px] rounded-sm bg-[#003087] text-white hover:bg-[#00215C] aria-disabled:cursor-not-allowed aria-disabled:opacity-70">
             {loading ? 'Đang đăng nhập…' : 'Đăng nhập'}
           </AppButton>
         </form>
@@ -220,6 +220,7 @@ export function LoginForm() {
               className="inline-flex min-h-[48px] min-w-0 items-center justify-center gap-1.5 break-words rounded-sm border border-[#003087] bg-white px-4 py-2 text-center text-sm font-semibold text-[#003087] hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087]"
             >
               <span className="min-w-0 break-words">Mở trang đăng nhập chung</span>
+              <span className="sr-only"> (mở trong thẻ mới)</span>
               <span aria-hidden="true" className="shrink-0 leading-none">↗</span>
             </a>
             <p className="text-sm leading-relaxed text-[#5A6B76]">

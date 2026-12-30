@@ -259,7 +259,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                   type="button"
                   variant="secondary"
                   aria-disabled={page <= 1}
-                  className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                  className="aria-disabled:cursor-not-allowed aria-disabled:opacity-70"
                   aria-label={browsePageLabel('prev', page - 1, 'danh mục chẩn đoán', page <= 1 ? 'first' : undefined)}
                   onClick={() => { if (page <= 1) return; pendingResultFocusRef.current = true; setPage(page - 1); }}
                   data-testid="chan-doan-prev"
@@ -273,7 +273,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                   type="button"
                   variant="secondary"
                   aria-disabled={page >= totalPages}
-                  className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                  className="aria-disabled:cursor-not-allowed aria-disabled:opacity-70"
                   aria-label={browsePageLabel('next', page + 1, 'danh mục chẩn đoán', page >= totalPages ? 'last' : undefined)}
                   onClick={() => { if (page >= totalPages) return; pendingResultFocusRef.current = true; setPage(page + 1); }}
                   data-testid="chan-doan-next"
