@@ -323,9 +323,77 @@ export const ChargeItemSchema = z
   .passthrough();
 export type ChargeItem = z.infer<typeof ChargeItemSchema>;
 
-/** Trang phân trang `OLPagination<T>`: `{rows, total}` (limit != 0 bắt buộc). */
-export const MedicinePageSchema = z.object({ rows: typedRows(MedicineSchema), total: z.number().int().nonnegative() }).passthrough();
+/**
+ * Trang phân trang thuốc `PageResponseRow<List<SysMedicineVVO>>`:
+ * `{rows, total}` (limit != 0 bắt buộc).
+ *
+ * Vòng 22 S5 — typed guard fail-closed cho họ thuốc đọc, spec gốc:
+ * - PageResponse.total là `int` .NET (PageResponse.cs) nên total phải
+ *   là số nguyên int32 không âm; total 1e21/2^31 từng qua thành tổng
+ *   giả trên giao diện.
+ * - SysMedicineService.GetMedicinePage (cs:48-69) gọi
+ *   GetPageList(offset, limit) → ToPageListAsync(PageIndexOffset,
+ *   limit, totalNumber) (BaseDmnService.cs:208-212): total là tổng số
+ *   dòng khớp điều kiện, rows là đúng 1 trang cắt từ tổng đó, nên
+ *   total < rows.length là lệch hợp đồng, không phải dữ liệu thật.
+ * Trước đây 2 dạng lệch trên vẫn qua schema thành trang/tổng giả 200.
+ * Nay fail-closed: ApiClient ném BAD_SCHEMA → route thuốc hiện lỗi
+ * 502 tiếng Việt rõ ràng. [] + total 0 thật và field lạ passthrough
+ * giữ nguyên; field từng dòng giữ nguyên guard fail-soft dot-2075/
+ * 2076 (không đổi ở vòng này).
+ */
+export const MedicinePageSchema = z
+  .object({
+    rows: typedRows(MedicineSchema),
+    total: z.number().int().nonnegative().max(2147483647),
+  })
+  .passthrough()
+  .superRefine((page, ctx) => {
+    if (page.total < page.rows.length) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['total'],
+        message: 'Tổng số dòng thuốc nhỏ hơn số dòng của trang',
+      });
+    }
+  });
 export type MedicinePage = z.infer<typeof MedicinePageSchema>;
+
+/**
+ * Vòng 22 S5: schema trang thuốc theo đúng offset/limit đã gửi.
+ * PageIndexOffset (BaseDmnService.cs:367-374): offset > 0 và limit > 0
+ * → trang = floor(offset / limit) + 1, còn lại trang 1; SqlSugar
+ * ToPageListAsync(trang, limit, total) cắt rows tại
+ * [(trang - 1) * limit, +limit) nên số dòng trang bị xác định duy
+ * nhất bởi (offset, limit, total): trang giữa đủ limit dòng, trang
+ * cuối đủ phần còn lại, vượt cuối [] với total > 0 là thật. Lệch
+ * (rỗng giả khi total > 0 ở trang đầu, thiếu/thừa dòng, rows dài hơn
+ * limit) → BAD_SCHEMA thay vì hiện danh sách thuốc thiếu lặng.
+ * offset/limit hỏng (âm/lẻ/NaN/Infinity, limit 0) chặn ngay tại đây
+ * thay vì gửi lên vendor thành trang 1 giả.
+ */
+export function medicinePageSchemaFor(offset: number, limit: number) {
+  if (
+    !Number.isSafeInteger(offset) ||
+    offset < 0 ||
+    !Number.isSafeInteger(limit) ||
+    limit < 1
+  ) {
+    throw new RangeError('Tham số phân trang thuốc không hợp lệ');
+  }
+  const pageIndex = offset > 0 ? Math.floor(offset / limit) + 1 : 1;
+  const start = (pageIndex - 1) * limit;
+  return MedicinePageSchema.superRefine((page, ctx) => {
+    const expected = page.total <= start ? 0 : Math.min(limit, page.total - start);
+    if (page.rows.length !== expected) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['rows'],
+        message: 'Số dòng trang thuốc không khớp tổng số dòng',
+      });
+    }
+  });
+}
 export const ChargeItemPageSchema = z
   .object({ rows: typedRows(ChargeItemSchema), total: z.number().int().nonnegative() })
   .passthrough();
@@ -348,10 +416,14 @@ export interface MedicinePageQuery {
 export async function getMedicinePage(q: MedicinePageQuery, organizeId: string): Promise<MedicinePage> {
   const queryParams: Record<string, string> = { keyword: q.keyword ?? '' };
   if (q.code) queryParams.code = q.code;
+  const offset = q.offset ?? 0;
+  const limit = q.limit ?? 15;
   return callManage(
     '/api/BaseData/GetMedicinePage',
-    { offset: q.offset ?? 0, limit: q.limit ?? 15, queryParams },
-    MedicinePageSchema,
+    { offset, limit, queryParams },
+    // Vòng 22 S5: kiểm rows khớp duy nhất (offset, limit, total)
+    // theo PageIndexOffset/ToPageListAsync, không chỉ shape trang.
+    medicinePageSchemaFor(offset, limit),
     organizeId,
   );
 }
