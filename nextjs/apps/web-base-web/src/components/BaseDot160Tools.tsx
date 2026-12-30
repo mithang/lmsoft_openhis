@@ -62,12 +62,12 @@ function Status({ error, notice }: { error: string; notice: string }) {
   return (
     <>
       {error ? (
-        <p role="alert" className="mt-3 rounded-[var(--his-radius-md)] border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800 shadow-[0_4px_14px_rgb(7_59_92/0.08)]">
+        <p role="alert" className="mt-3 rounded-[var(--his-radius-md)] border border-red-200 border-l-4 border-l-red-700 bg-red-50 px-4 py-3 text-sm font-medium leading-6 text-red-800 shadow-[0_4px_14px_rgb(7_59_92/0.08)]">
           {error}
         </p>
       ) : null}
       {notice ? (
-        <p role="status" aria-live="polite" className="mt-3 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-4 py-3 text-sm font-medium text-[var(--his-ocean-header)]">
+        <p role="status" aria-live="polite" className="mt-3 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)] px-4 py-3 text-sm font-medium leading-6 text-[var(--his-ocean-header)]">
           {notice}
         </p>
       ) : null}
@@ -231,14 +231,26 @@ export function ChargeItemYbblForm() {
   }
 
   return (
-    <section aria-label="Tỉ lệ BHYT hạng mục phí" className="mt-6 rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] bg-white p-4 shadow-[0_4px_14px_rgb(7_59_92/0.08)] sm:p-5">
-      <h2 className="text-lg font-semibold text-[var(--his-ocean-deep)]">Tỉ lệ BHYT theo tính chất</h2>
-      <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">
+    <section aria-label="Tỉ lệ BHYT hạng mục phí" className="relative mt-6 min-w-0 overflow-hidden rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[0_4px_14px_rgb(7_59_92/0.08)] sm:p-5 sm:pt-6">
+      {/* Vòng 23 S2 premium ocean (senior tự duyệt, docs/round23-s2-premium.md):
+          thẻ trắng vạch gradient, phân cấp tiêu đề, huy hiệu phạm vi/trạng thái
+          bằng chữ; chỉ trình bày, không đổi API/nghiệp vụ/data-testid. */}
+      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Danh mục thu phí</p>
+          <h2 className="mt-1 break-words text-xl font-extrabold tracking-tight text-[var(--his-ocean-deep)]">Tỉ lệ BHYT theo tính chất</h2>
+        </div>
+        <span className="inline-flex min-h-[32px] shrink-0 items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-1 text-xs font-bold text-[var(--his-ocean-header)]">
+          BHYT · Theo tính chất
+        </span>
+      </div>
+      <p className="mt-1.5 max-w-3xl text-sm leading-6 text-[var(--his-ocean-text-muted)]">
         Nhập mã hạng mục phí để tải tỉ lệ thật qua API gốc, sửa
         tỷ lệ tự trả / hạn mức / tỷ lệ vượt hạn (0–100) rồi lưu bằng API gốc.
       </p>
-      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <label htmlFor={xmbmId} className="text-sm text-[var(--his-ocean-text)]">
+      <div className="mt-4 grid grid-cols-1 gap-3 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-3 sm:grid-cols-3 sm:p-4">
+        <label htmlFor={xmbmId} className="text-sm font-semibold text-[var(--his-ocean-deep)]">
           Mã hạng mục <span aria-hidden="true" className="text-red-600">*</span>
           <input
             id={xmbmId}
@@ -260,7 +272,7 @@ export function ChargeItemYbblForm() {
             </span>
           ) : null}
         </label>
-        <label htmlFor={xmmcId} className="text-sm text-[var(--his-ocean-text)]">
+        <label htmlFor={xmmcId} className="text-sm font-semibold text-[var(--his-ocean-deep)]">
           Tên hạng mục
           <input id={xmmcId} className={inputCls} value={xmmc} disabled={busy} onChange={(e) => setXmmc(e.target.value)} placeholder="Tên hạng mục phí" />
         </label>
@@ -272,12 +284,19 @@ export function ChargeItemYbblForm() {
             Lưu tỉ lệ BHYT
           </button>
           {dirty ? (
-            <span role="status" className="self-center text-sm font-medium text-[var(--his-ocean-header)]">
+            <span role="status" className="inline-flex min-h-[44px] items-center self-center rounded-full border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-white px-3 py-1 text-sm font-semibold text-[var(--his-ocean-header)]">
               Có thay đổi chưa lưu
             </span>
           ) : null}
         </div>
       </div>
+      {loaded && loadedCode === xmbm.trim() ? (
+        <p role="status" className="mt-3 inline-flex min-h-[44px] max-w-full flex-wrap items-center gap-x-2 rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-1 text-sm font-medium text-[var(--his-ocean-deep)]">
+          <span className="font-bold">Đã tải mã {loadedCode}</span>
+          <span aria-hidden="true" className="text-[var(--his-ocean-primary)]">·</span>
+          <span className="tabular-nums">{rows.length.toLocaleString('vi-VN')} dòng tỉ lệ</span>
+        </p>
+      ) : null}
       {loaded && loadedCode !== xmbm.trim() ? (
         <p role="alert" className="mt-3 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)] px-4 py-3 text-sm font-medium text-[var(--his-ocean-deep)]">
           Mã hạng mục đã đổi so với dữ liệu tỉ lệ đang hiển thị (mã {loadedCode}). Vui lòng tải lại tỉ lệ cho mã mới trước khi lưu.
@@ -300,12 +319,12 @@ export function ChargeItemYbblForm() {
               {rows.map((r, i) => (
                 <tr key={identityText(r.xzId) || i} className="border-t border-[var(--his-ocean-border)] transition hover:bg-[var(--his-ocean-bg)]">
                   {/* dot-2054: tên/mã object/bool/Infinity -> '—'. */}
-                  <td className="px-3 py-2.5 align-middle font-medium text-[var(--his-ocean-text)]">{identityText(r.xzmc) || identityText(r.xzId) || '—'}</td>
+                  <td className="px-3 py-2.5 align-middle font-semibold text-[var(--his-ocean-deep)]">{identityText(r.xzmc) || identityText(r.xzId) || '—'}</td>
                   {YBBL_FIELDS.map((f) => (
                     <td key={f.name} className="px-3 py-2.5 align-middle">
                       <input
                         id={`ybbl-${i}-${f.name}`}
-                        className="min-h-[44px] min-w-[44px] w-28 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-base text-[var(--his-ocean-text)] outline-none transition focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:bg-[var(--his-ocean-bg)] sm:text-sm"
+                        className="min-h-[44px] min-w-[44px] w-28 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-right text-base tabular-nums text-[var(--his-ocean-text)] outline-none transition focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:bg-[var(--his-ocean-bg)] sm:text-sm"
                         type="number"
                         min={0}
                         max={100}
@@ -414,20 +433,29 @@ export function StaffExportForm() {
   }
 
   return (
-    <section aria-label="Xuất Excel nhân viên" className="mt-6 rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] bg-white p-4 shadow-[0_4px_14px_rgb(7_59_92/0.08)] sm:p-5">
-      <h2 className="text-lg font-semibold text-[var(--his-ocean-deep)]">Xuất Excel nhân viên</h2>
-      <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">
+    <section aria-label="Xuất Excel nhân viên" className="relative mt-6 min-w-0 overflow-hidden rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[0_4px_14px_rgb(7_59_92/0.08)] sm:p-5 sm:pt-6">
+      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Quản trị người dùng</p>
+          <h2 className="mt-1 break-words text-xl font-extrabold tracking-tight text-[var(--his-ocean-deep)]">Xuất Excel nhân viên</h2>
+        </div>
+        <span className="inline-flex min-h-[32px] shrink-0 items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-1 text-xs font-bold text-[var(--his-ocean-header)]">
+          Excel · Dữ liệu nhân viên
+        </span>
+      </div>
+      <p className="mt-1.5 max-w-3xl text-sm leading-6 text-[var(--his-ocean-text-muted)]">
         Chọn cột xuất như bản gốc rồi xuất tệp Excel thật qua API gốc.
       </p>
       <fieldset
         className="mt-3"
         aria-describedby={colsError ? colsErrorId : undefined}
       >
-        <legend className="text-sm font-medium text-[var(--his-ocean-text)]">
+        <legend className="text-sm font-semibold text-[var(--his-ocean-deep)]">
           Cột xuất <span aria-hidden="true" className="text-red-600">*</span>
         </legend>
         <div className="mb-1 flex flex-wrap items-center gap-2">
-          <p role="status" aria-live="polite" className="text-sm font-medium text-[var(--his-ocean-header)]">
+          <p role="status" aria-live="polite" className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)] px-3 py-1 text-sm font-semibold tabular-nums text-[var(--his-ocean-deep)]">
             Đã chọn {chosen.length} / {STAFF_EXPORT_COLS.length} cột xuất.
           </p>
           <button
@@ -454,7 +482,7 @@ export function StaffExportForm() {
             <label
               key={c.Name}
               htmlFor={`staff-export-col-${c.Name}`}
-              className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-2 rounded-[var(--his-radius-sm)] border border-transparent px-3 py-2 text-sm text-[var(--his-ocean-text)] transition hover:border-[var(--his-ocean-border)] hover:bg-[var(--his-ocean-tint)] focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[var(--his-ocean-primary)] has-[:checked]:border-[var(--his-ocean-border)] has-[:checked]:bg-[var(--his-ocean-tint)] has-[:disabled]:cursor-not-allowed"
+              className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-2 rounded-full border border-[var(--his-ocean-border)] bg-white px-3 py-2 text-sm font-medium text-[var(--his-ocean-text)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-bg)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--his-ocean-primary)] has-[:checked]:border-[var(--his-ocean-primary)] has-[:checked]:bg-[var(--his-ocean-tint)] has-[:checked]:font-semibold has-[:checked]:text-[var(--his-ocean-deep)] has-[:disabled]:cursor-not-allowed"
             >
               <input
                 id={`staff-export-col-${c.Name}`}
@@ -479,12 +507,12 @@ export function StaffExportForm() {
           </p>
         ) : null}
       </fieldset>
-      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <label htmlFor={keywordId} className="text-sm text-[var(--his-ocean-text)]">
+      <div className="mt-4 grid grid-cols-1 gap-3 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-3 sm:grid-cols-3 sm:p-4">
+        <label htmlFor={keywordId} className="text-sm font-semibold text-[var(--his-ocean-deep)]">
           Từ khóa
           <input id={keywordId} type="search" className={inputCls} value={keyword} disabled={busy} onChange={(e) => setKeyword(e.target.value)} placeholder="Lọc theo mã / tên" />
         </label>
-        <label className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-2 self-end rounded-[var(--his-radius-sm)] px-2 py-2 text-sm text-[var(--his-ocean-text)] transition hover:bg-[var(--his-ocean-tint)] focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[var(--his-ocean-primary)] has-[:checked]:bg-[var(--his-ocean-tint)]">
+        <label className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-2 self-end rounded-[var(--his-radius-sm)] border border-transparent px-2 py-2 text-sm font-medium text-[var(--his-ocean-text)] transition hover:border-[var(--his-ocean-border)] hover:bg-white focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--his-ocean-primary)] has-[:checked]:border-[var(--his-ocean-border)] has-[:checked]:bg-white has-[:checked]:font-semibold has-[:checked]:text-[var(--his-ocean-deep)]">
           <input type="checkbox" className="h-5 w-5 shrink-0 accent-[var(--his-ocean-primary)]" disabled={busy} checked={isContainFilter} onChange={(e) => setIsContainFilter(e.target.checked)} />
           Ghi từ khóa lọc vào tệp
         </label>
