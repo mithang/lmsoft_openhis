@@ -2895,7 +2895,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{config.title}</h2>
       <p className="mt-1 max-w-3xl text-sm leading-relaxed text-slate-600">{config.description}</p>
       {config.note ? (
-        <p className="mt-3 border border-amber-300 border-l-4 border-l-amber-600 bg-amber-50 px-4 py-3 text-[15px] leading-relaxed text-amber-900">
+        <p className="mt-3 border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-[15px] leading-relaxed text-[#212b32]">
           {config.note}
         </p>
       ) : null}
@@ -3873,7 +3873,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 })}
               </p>
               {dutyError ? (
-                <p className="mt-1 text-sm text-amber-800">{dutyError}</p>
+                <p className="mt-1 text-sm text-red-800">{dutyError}</p>
               ) : !dutyLoaded ? (
                 <p role="status" className="mt-1 text-sm text-slate-600">Đang tải danh sách vị trí…</p>
               ) : dutyOptions.length === 0 ? (

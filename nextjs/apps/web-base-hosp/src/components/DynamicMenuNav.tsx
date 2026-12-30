@@ -128,7 +128,7 @@ import { LogoutButton } from './LogoutButton';
  * vạch accent #003087 trên sidebar xanh biển đậm, mục thường
  * chữ #DCEEF7/chip kính trắng, nút mở menu mobile + chip/banner
  * cấu hình thẻ trắng chữ #003087/#003087 (biểu tượng cảnh báo
- * vẫn hổ phách đậm để giữ tín hiệu, không báo động giả), đang
+ * xanh đậm #003087 theo mẫu 3, không báo động giả), đang
  * tải kính trắng trung tính, lỗi/rỗng nền hổ phách rất nhạt
  * chữ đậm AA. Không đổi dữ liệu menu/route/permission/fetch/
  * active/thu gọn mobile/banner chip/Chi tiết/Ẩn.
@@ -598,7 +598,7 @@ export function DynamicMenuNav({
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
-                className="h-3.5 w-3.5 shrink-0 text-[#B45309]"
+                className="h-3.5 w-3.5 shrink-0 text-[#003087]"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2"

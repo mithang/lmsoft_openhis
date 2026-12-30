@@ -25,8 +25,8 @@ import { GridEmptyState, GridLoadingState } from './DataStates';
  * MẪU 3 S1 (user chọn, senior tự duyệt — docs/mau3-s1.md): badge
  * trạng thái/chip mã/chỉ báo phân trang bỏ nền màu sặc sỡ, về
  * trắng + viền xám #D8DDE0 + chữ đen (chấm xanh đậm duy nhất
- * #003087, cảnh báo/nguy hiểm giữ chữ hổ phách/đỏ đậm vì là tín
- * hiệu an toàn) qua lớp mẫu 3 cuối globals.css; nguyên văn chữ,
+ * #003087, cảnh báo xanh đậm/trắng, nguy hiểm giữ chữ đỏ đậm vì
+ * là tín hiệu an toàn) qua lớp mẫu 3 cuối globals.css; nguyên văn chữ,
  * testid, aria giữ nguyên, bảng trải hết chiều ngang.
  */
 

@@ -396,7 +396,7 @@ export function MedicineSearch() {
         </AppButton>
       </form>
       {jxError && (
-        <p data-testid="medicine-search-jx-error" role="alert" className="text-sm text-amber-700">
+        <p data-testid="medicine-search-jx-error" role="alert" className="text-sm text-red-800">
           Không tải được danh sách mã dạng bào chế nên bộ lọc tạm tắt — bảng thuốc bên dưới vẫn dùng
           được như thường.
         </p>
