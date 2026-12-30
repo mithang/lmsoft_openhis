@@ -81,6 +81,10 @@ export function LoginForm() {
       {/* dot-3396 (khôi phục dot-3416 sau merge làm mất): thẻ biểu mẫu ocean, vạch nhấn đỉnh thẻ, ô nhập nền xanh rất nhạt. */}
       <div className="his-login-card relative w-full min-w-0 max-w-md overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-6 shadow-lg sm:p-8">
         <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-[#073B5C] via-[#0A5C8C] to-[#1283C3]" />
+        <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-3 py-1 text-xs font-bold uppercase tracking-wide text-[var(--his-ocean-primary)]">
+          <span aria-hidden="true" className="his-status-dot" />
+          Cổng quản trị nội bộ
+        </p>
         <h1 className="break-words text-xl font-bold leading-snug text-[var(--his-ocean-deep)] sm:text-2xl">Viet HIS — Quản trị dữ liệu cơ sở (Base Web)</h1>
         <p className="mt-2 text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
           Đăng nhập để vào quản trị dữ liệu cơ sở — xác thực qua hệ thống gốc thật.
@@ -98,6 +102,10 @@ export function LoginForm() {
             <label htmlFor="ten-dang-nhap" className="text-sm font-semibold text-[var(--his-ocean-text)]">
               Tên đăng nhập
             </label>
+            <span className="relative block">
+            <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--his-ocean-primary)]">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="3.8" /><path d="M4.5 20.5c.8-3.8 3.8-5.7 7.5-5.7s6.7 1.9 7.5 5.7" /></svg>
+            </span>
             <input
               ref={usernameRef}
               id="ten-dang-nhap"
@@ -113,8 +121,9 @@ export function LoginForm() {
               autoCorrect="off"
               spellCheck={false}
               placeholder="Nhập tên đăng nhập"
-              className="min-h-[48px] min-w-0 rounded-lg border border-[var(--his-control-border)] bg-[var(--his-ocean-bg)] px-3.5 text-base text-[var(--his-ocean-text)] outline-none placeholder:text-[var(--his-ocean-text-muted)] focus:bg-white focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]"
+              className="min-h-[48px] w-full min-w-0 rounded-lg border border-[var(--his-control-border)] bg-[var(--his-ocean-bg)] py-2 pl-11 pr-3.5 text-base text-[var(--his-ocean-text)] outline-none placeholder:text-[var(--his-ocean-text-muted)] focus:bg-white focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]"
             />
+            </span>
             <p id="goi-y-ten-dang-nhap" className="text-xs leading-relaxed text-[var(--his-ocean-text-muted)]">
               Dùng tài khoản được cấp quyền quản trị dữ liệu cơ sở.
             </p>
@@ -124,6 +133,9 @@ export function LoginForm() {
               Mật khẩu
             </label>
             <span className="relative block">
+            <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--his-ocean-primary)]">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" /><circle cx="12" cy="15.2" r="1.1" fill="currentColor" stroke="none" /></svg>
+            </span>
             <input
               ref={passwordRef}
               id="mat-khau"
@@ -137,7 +149,7 @@ export function LoginForm() {
               required
               autoComplete="current-password"
               placeholder="Nhập mật khẩu"
-              className="min-h-[48px] w-full min-w-0 rounded-lg border border-[var(--his-control-border)] bg-[var(--his-ocean-bg)] px-3.5 pr-20 text-base text-[var(--his-ocean-text)] outline-none placeholder:text-[var(--his-ocean-text-muted)] focus:bg-white focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]"
+              className="min-h-[48px] w-full min-w-0 rounded-lg border border-[var(--his-control-border)] bg-[var(--his-ocean-bg)] py-2 pl-11 pr-20 text-base text-[var(--his-ocean-text)] outline-none placeholder:text-[var(--his-ocean-text-muted)] focus:bg-white focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]"
             />
             <button
               type="button"
