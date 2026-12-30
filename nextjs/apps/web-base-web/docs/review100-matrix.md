@@ -1826,3 +1826,63 @@ không tồn tại và không đệm khoảng trắng vào mã thật.
 Quy trình vòng 33 slice S6 đủ sáu bước Planning → Review →
 Development → Testing → Review → Publishing, ghi tại
 `docs/round33-s6-workflow.md`.
+
+## Vòng 34: PASS-code 112/112, PASS live 112/112, cổng xóa Web MVC chưa mở (slice S6b)
+
+Vòng 34 mở từ `efeccfbee` trên `V2.2`, branch
+`dot-r34-baseweb-s6b-docs`, worktree riêng mới `wt-r34-s6b`.
+Slice S6 gốc bị chặn thực thi tại worktree `wt-r34-s6` được giữ
+nguyên, không đụng vào. Slice S6b chỉ cập nhật tài liệu và guard
+kiểm thử tài liệu, cùng dọn sáu worktree vòng 33 đã hợp nhất và
+sạch: không sửa mã nguồn sản phẩm, không đăng nhập, không tự
+nâng PASS, không tự hợp nhất, không tự đẩy mã, không xóa Web
+MVC và không đụng cây HO71, các cây bẩn, cây bị chặn, ba cây
+residual 1968, 1970 và 1973, cùng các cây `wt-r14-*`.
+
+Trạng thái thật đầu vòng 34, ghi đúng trạng thái được giao và
+tách bạch các tầng số liệu. Slice tài liệu này không tự nâng mục
+nào và không tự suy bằng chứng kiểm tra trực tiếp; parent kiểm
+chứng bằng chứng của từng mục trước khi chốt chính thức:
+
+| Chỉ số | Giá trị |
+| --- | --- |
+| Mẫu số hiệu lực | **112** mục |
+| PASS-code | **112/112** |
+| PASS live | **112/112** đầu vòng 34 theo trạng thái được giao |
+| LC-019 | Đã đóng ở tầng live từ vòng 28; residual giữ nguyên gồm hai lần sửa đồng thời chéo nhau chưa có giao dịch khóa, Organize mới chặn tự-cha ở controller và các cây ngoài ba cây được giao chưa áp guard |
+| Cột `Name` | Kiểu `varchar` theo bảng mã GBK làm mất dấu tiếng Việt khi lưu tên; chuyển sang migration `nvarchar` cho môi trường production chờ quyết định migration production, không tự làm |
+| Danh mục kiểm thử đơn vị | Số thật **336 file** tại nền `efeccfbee`, guard vòng 34 khóa mức tối thiểu 337 file |
+| Cổng xóa Web MVC | **Chưa mở** |
+
+### Sổ vòng review hướng cổng xóa Web MVC
+
+- Sổ vòng review ghi các vòng đã chạy tới vòng 33 và vòng 34 là
+  vòng review tiếp theo hướng tới mục tiêu **100 vòng** review
+  thật. Mỗi vòng chỉ tính khi là lượt kiểm tra thật trên toàn bộ
+  web, controller, action, job và lịch chạy đối chiếu Web MVC
+  gốc, khuyết điểm phát hiện phải sửa và kiểm lại; không đếm
+  hình thức và không cộng dồn số slice thành số vòng. Số vòng
+  review thật hiện **chưa đủ 100 vòng**.
+- Cổng xóa Web MVC chưa mở dù PASS-code và PASS live đều ghi
+  112/112, vì hai điều kiện còn lại chưa đủ: số vòng review thật
+  chưa đủ **100 vòng** và parent chưa kiểm chứng xong để phê
+  duyệt xóa. Không slice nào tự xóa Web MVC; chỉ xét xóa khi đủ
+  100 vòng review thật, parent kiểm chứng xong và phê duyệt rõ
+  ràng. Sau khi xóa, nguồn .NET của cổng này chỉ giữ API.
+- Residual cột `Name` giữ nguyên ghi nhận: cột `Name` kiểu
+  `varchar` theo bảng mã GBK mất dấu tiếng Việt chờ quyết định
+  migration `nvarchar` cho môi trường production, không tự làm
+  migration và không dùng số 112/112 để che residual này.
+
+Điều kiện chạy kiểm tra trực tiếp các vòng sau giữ nguyên giao
+thức đã chốt: chỉ dựng và chạy khi qua cổng bộ nhớ (heap1536, bộ
+nhớ khả dụng tối thiểu 1400MB, một bản dựng tại một thời điểm),
+đăng nhập tối đa một lần với giá trị băm đã kiểm tra, thăm dò
+không hợp lệ trước khi lưu cho 0 lần ghi (bỏ tích hộp kiểm trạng
+thái đang tích sẵn trước khi bấm lưu), ghi duy nhất trên hàng giả
+đánh dấu rõ rồi khôi phục và dọn sạch, mã thăm dò phải thật sự
+không tồn tại và không đệm khoảng trắng vào mã thật.
+
+Quy trình vòng 34 slice S6b đủ sáu bước Planning → Review →
+Development → Testing → Review → Publishing, ghi tại
+`docs/round34-s6b-workflow.md`.
