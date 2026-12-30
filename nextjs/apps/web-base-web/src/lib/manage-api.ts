@@ -407,10 +407,96 @@ export function medicinePageSchemaFor(offset: number, limit: number) {
     }
   });
 }
+/**
+ * Vòng 39 S4 — typed guard fail-closed cho họ hạng mục thu phí đọc
+ * (GetChargeItemPage), họ trang Manage còn lỏng duy nhất sau vòng
+ * 22 S5 (thuốc đã chốt, hạng mục chưa): schema cũ chỉ kiểm total
+ * nguyên không âm nên total vượt int32, total < rows.length, mảng
+ * thưa có lỗ, rows rỗng giả khi total > 0 ở trang đầu, thiếu/thừa
+ * dòng so với cửa sổ offset/limit đều qua thành trang/tổng giả 200
+ * ở GET /api/danh-muc/hang-muc-thu-phi và chi tiết [sfxmCode]
+ * (getChargeItemByCode limit 5). Spec gốc đối chiếu trực tiếp:
+ * - PageResponse.total là `int` .NET (PageResponse.cs), rows là
+ *   List<SysChargeItemVO> (BaseDataController.cs GetChargeItemPage,
+ *   limit == 0 → FAIL).
+ * - ChargeItemService.GetChargeItemPage gọi GetJoinPageList(offset,
+ *   limit, ...) → BaseDmnService ToPageListAsync(PageIndexOffset(
+ *   offset, limit), limit, totalNumber) trả {rows = trang đã cắt,
+ *   total = totalNumber} trên cùng truy vấn join, nên số dòng trang
+ *   bị xác định duy nhất bởi (offset, limit, total) như họ thuốc.
+ * Không chốt trùng sfxmId/sfxmCode: truy vấn LEFT JOIN
+ * SysCategoryTypes/SysItemsDetail có thể nhân dòng hạng mục hợp lệ,
+ * trùng ở tầng này không chứng minh lệch spec. Field từng dòng giữ
+ * nguyên guard fail-soft dot-2075/2076 (null/thiếu/0 giữ nguyên).
+ * Lệch spec → ApiClient ném BAD_SCHEMA → route hiện lỗi 502 tiếng
+ * Việt có dấu; [] + total 0 thật, trang vượt cuối [] + total > 0
+ * và field lạ passthrough giữ nguyên.
+ */
+export const ChargeItemRowsSchema = z
+  .unknown()
+  .superRefine((value, ctx) => {
+    if (!Array.isArray(value)) return;
+    for (let i = 0; i < value.length; i += 1) {
+      if (!(i in value)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'máy chủ trả danh sách hạng mục thu phí không hợp lệ',
+        });
+        return;
+      }
+    }
+  })
+  .pipe(z.array(ChargeItemSchema));
+
 export const ChargeItemPageSchema = z
-  .object({ rows: typedRows(ChargeItemSchema), total: z.number().int().nonnegative() })
-  .passthrough();
+  .object({
+    rows: ChargeItemRowsSchema,
+    total: z.number().int().nonnegative().max(2147483647),
+  })
+  .passthrough()
+  .superRefine((page, ctx) => {
+    if (page.total < page.rows.length) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['total'],
+        message: 'Tổng số dòng hạng mục thu phí nhỏ hơn số dòng của trang',
+      });
+    }
+  });
 export type ChargeItemPage = z.infer<typeof ChargeItemPageSchema>;
+
+/**
+ * Vòng 39 S4: schema trang hạng mục thu phí theo đúng offset/limit
+ * đã gửi (mẫu medicinePageSchemaFor vòng 22 S5). PageIndexOffset:
+ * offset > 0 và limit > 0 → trang = floor(offset / limit) + 1, còn
+ * lại trang 1; ToPageListAsync cắt rows tại [(trang - 1) * limit,
+ * +limit) nên trang giữa đủ limit dòng, trang cuối đủ phần còn
+ * lại, vượt cuối [] với total > 0 là thật. offset/limit hỏng
+ * (âm/lẻ/NaN/Infinity, limit 0) chặn ngay tại đây thay vì gửi lên
+ * vendor thành trang 1 giả.
+ */
+export function chargeItemPageSchemaFor(offset: number, limit: number) {
+  if (
+    !Number.isSafeInteger(offset) ||
+    offset < 0 ||
+    !Number.isSafeInteger(limit) ||
+    limit < 1
+  ) {
+    throw new RangeError('Tham số phân trang hạng mục thu phí không hợp lệ');
+  }
+  const pageIndex = offset > 0 ? Math.floor(offset / limit) + 1 : 1;
+  const start = (pageIndex - 1) * limit;
+  return ChargeItemPageSchema.superRefine((page, ctx) => {
+    const expected = page.total <= start ? 0 : Math.min(limit, page.total - start);
+    if (page.rows.length !== expected) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['rows'],
+        message: 'Số dòng trang hạng mục thu phí không khớp tổng số dòng',
+      });
+    }
+  });
+}
 
 // ---------------------------------------------------------------------------
 // Hàm đọc — mỗi hàm = 1 endpoint probe PASS. Param mặc định lấy từ probe.
@@ -485,10 +571,14 @@ export interface ChargeItemPageQuery {
 export async function getChargeItemPage(q: ChargeItemPageQuery, organizeId: string): Promise<ChargeItemPage> {
   const queryParams: Record<string, string> = { keyword: q.keyword ?? '' };
   if (q.code) queryParams.code = q.code;
+  const offset = q.offset ?? 0;
+  const limit = q.limit ?? 15;
   return callManage(
     '/api/BaseData/GetChargeItemPage',
-    { offset: q.offset ?? 0, limit: q.limit ?? 15, queryParams },
-    ChargeItemPageSchema,
+    { offset, limit, queryParams },
+    // Vòng 39 S4: kiểm rows khớp duy nhất (offset, limit, total)
+    // theo PageIndexOffset/ToPageListAsync, không chỉ shape trang.
+    chargeItemPageSchemaFor(offset, limit),
     organizeId,
   );
 }
