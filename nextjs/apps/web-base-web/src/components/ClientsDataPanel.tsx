@@ -199,6 +199,8 @@ export function ClientsDataPanel() {
           type="button"
           onClick={() => void load()}
           disabled={loading}
+          aria-busy={loading || undefined}
+          aria-label="Tải lại dữ liệu khởi tạo phía máy khách"
           className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] bg-white px-4 py-2 text-sm font-semibold text-[var(--his-ocean-deep)] transition hover:bg-[var(--his-ocean-tint)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading ? 'Đang tải…' : 'Tải lại'}

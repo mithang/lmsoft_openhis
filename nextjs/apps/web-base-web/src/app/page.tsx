@@ -351,6 +351,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               <input
                 id="q"
                 name="q"
+                type="search"
+                autoComplete="off"
+                enterKeyHint="search"
                 defaultValue={q}
                 placeholder="Tìm theo tên / mã / mã vần…"
                 className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-[#A9C6D8] bg-white px-3 text-base text-[#102A3C] outline-none placeholder:text-[#476274] focus:border-[#0A5C8C] focus:ring-2 focus:ring-[#1283C3] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0A5C8C]"
@@ -381,7 +384,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               {page > 1 ? (
                 <>
                   {' '}
-                  <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page - 1}`} className="inline-flex min-h-[44px] items-center rounded px-2 font-medium text-[#0A5C8C] underline hover:text-[#073B5C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3]">
+                  <Link prefetch={false} aria-label={`Trang trước, tới trang ${page - 1} của danh sách cách dùng thuốc`} href={`/?q=${encodeURIComponent(q)}&page=${page - 1}`} className="inline-flex min-h-[44px] items-center rounded px-2 font-medium text-[#0A5C8C] underline hover:text-[#073B5C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3]">
                     Trang trước
                   </Link>
                 </>
@@ -389,7 +392,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               {page < totalPages ? (
                 <>
                   {' '}
-                  <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page + 1}`} className="inline-flex min-h-[44px] items-center rounded px-2 font-medium text-[#0A5C8C] underline hover:text-[#073B5C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3]">
+                  <Link prefetch={false} aria-label={`Trang sau, tới trang ${page + 1} của danh sách cách dùng thuốc`} href={`/?q=${encodeURIComponent(q)}&page=${page + 1}`} className="inline-flex min-h-[44px] items-center rounded px-2 font-medium text-[#0A5C8C] underline hover:text-[#073B5C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3]">
                     Trang sau
                   </Link>
                 </>

@@ -196,7 +196,7 @@ export function CatalogClient({
         </ul>
       </div>
 
-      <div data-testid={`${testId}-table`} className="min-w-0 max-w-full overflow-x-auto rounded-2xl border border-[var(--his-ocean-border)] bg-white shadow-[var(--his-shadow-sm)]">
+      <div data-testid={`${testId}-table`} role="region" aria-label={`Bảng dữ liệu: ${caption}, cuộn ngang để xem thêm cột`} tabIndex={0} className="min-w-0 max-w-full overflow-x-auto rounded-2xl border border-[var(--his-ocean-border)] bg-white shadow-[var(--his-shadow-sm)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
         <div className="his-crud-table min-w-0 max-w-full">
         <AppTable
           caption={caption}
@@ -215,11 +215,12 @@ export function CatalogClient({
               ? [
                   {
                     key: '__select',
-                    header: '',
+                    header: 'Thao tác',
                     render: (r: Row) => (
                       <button
                         type="button"
                         data-testid={`${testId}-select-${identityText(r[searchKeys[0] ?? ''])}`}
+                        aria-label={`${selectLabel} ${caption} ${identityText(r[searchKeys[0] ?? ''])}`}
                         onClick={() => onSelectRow(r)}
                         className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-primary)] transition-colors hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)]"
                       >
@@ -250,10 +251,11 @@ export function CatalogClient({
 
       {totalPages > 1 ? (
         <nav aria-label="Phân trang danh mục" className="mt-3 flex flex-wrap items-center gap-2 text-sm font-medium text-[var(--his-ocean-text-muted)]" data-testid={`${testId}-pagination`}>
-          Trang {safePage} / {totalPages} — {filtered.length} dòng.
+          <span aria-current="page">Trang {safePage} / {totalPages} — {filtered.length} dòng.</span>
           <button
             type="button"
             data-testid={`${testId}-prev`}
+            aria-label={`Trang trước, tới trang ${Math.max(1, safePage - 1)}`}
             disabled={safePage <= 1}
             onClick={() => setPage(safePage - 1)}
             className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-primary)] transition-colors hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] disabled:cursor-not-allowed disabled:border-[var(--his-ocean-border)] disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)]"
@@ -263,6 +265,7 @@ export function CatalogClient({
           <button
             type="button"
             data-testid={`${testId}-next`}
+            aria-label={`Trang sau, tới trang ${Math.min(totalPages, safePage + 1)}`}
             disabled={safePage >= totalPages}
             onClick={() => setPage(safePage + 1)}
             className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-primary)] transition-colors hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] disabled:cursor-not-allowed disabled:border-[var(--his-ocean-border)] disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)]"
