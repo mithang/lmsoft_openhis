@@ -184,7 +184,7 @@ export function UserDetailClient({ account }: { account: string }) {
         <h2 id="sessions-heading" className="text-lg font-semibold text-slate-900 text-xl font-extrabold tracking-tight">
           Phiên đang mở
         </h2>
-        <p className="mt-3 rounded-lg border border-amber-200 border-l-4 border-l-amber-500 px-4 py-3 text-sm font-medium text-amber-950 shadow-sm" data-testid="nguoi-dung-sessions">
+        <p className="mt-3 rounded-lg border border-slate-200 border-l-4 border-l-[#003087] bg-white px-4 py-3 text-sm font-medium text-slate-900 shadow-sm" data-testid="nguoi-dung-sessions">
           Không có điểm cuối nào trả thông tin phiên đăng nhập.
         </p>
       </section>

@@ -451,7 +451,7 @@ export function ModuleButtonClient({
             : ' Tài khoản hiện tại chỉ xem, tạo/sửa/xóa/ủy quyền dành cho quản trị gốc như trang gốc.')}
       </p>
       {isFakeRoot && (
-        <p role="status" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 rounded-lg border-l-4 border-l-amber-500 shadow-sm text-sm text-amber-900">
+        <p role="status" className="rounded-md border border-slate-200 bg-white px-3 py-2 rounded-lg border-l-4 border-l-[#003087] shadow-sm text-sm text-slate-900">
           Tài khoản demo ZZFAKE (IsRoot giả, chỉ demo): chỉ ủy quyền cơ sở
           và sửa biểu mẫu nút test2, không tạo/xóa nút hay sửa nút khác.
           Production thật phải
@@ -555,7 +555,7 @@ export function ModuleButtonClient({
       )}
       <div aria-live="polite">
         {message && (
-          <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+          <p role="status" className="rounded-md border border-slate-200 border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm text-slate-900">
             {message}
           </p>
         )}

@@ -40,7 +40,7 @@ export default async function Page() {
       >
         <h1 className="text-2xl font-bold text-slate-900">Nhân viên</h1>
       </ToChucHero>
-      <p className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 shadow-sm">
+      <p className="mb-4 rounded-lg border border-slate-200 border-l-4 border-l-[#003087] bg-white px-4 py-3 text-sm leading-relaxed text-slate-900 shadow-sm">
         Lưu ý: nguồn là danh sách bác sĩ/nhân viên LIS theo chức vụ (HisDoctor) — mỗi dòng một chức
         vụ, cùng một người có thể xuất hiện nhiều dòng. Đây không phải hồ sơ nhân viên SysStaff đầy
         đủ ở mục quản trị bên dưới (xuất Excel/tải ảnh lên không mở). Tên và chức vụ hiển thị nguyên văn như hệ thống gốc.

@@ -849,7 +849,7 @@ export function RoleClient() {
             </button>
           </div>
           {form.step === 2 && form.tree.status !== 'loaded' ? (
-            <p className="mt-2 text-sm text-amber-800">
+            <p className="mt-2 border-l-4 border-l-[#003087] bg-white pl-3 text-sm font-medium text-slate-900">
               Chưa lưu được cho tới khi cây quyền tải thành công, để không xóa quyền hiện tại của
               vai trò.
             </p>

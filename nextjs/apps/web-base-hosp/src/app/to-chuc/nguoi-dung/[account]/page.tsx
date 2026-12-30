@@ -36,7 +36,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ acc
       {/* Mẫu 3 S3: phạm vi full màn hình riêng nhóm Tổ chức. */}
       <div className="tc5-scope w-full max-w-none">
       <p
-        className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 shadow-sm"
+        className="mb-4 rounded-lg border border-slate-200 border-l-4 border-l-[#003087] bg-white px-4 py-3 text-sm leading-relaxed text-slate-900 shadow-sm"
         data-testid="readonly-note"
       >
         Tạo/sửa người dùng và khóa/mở khóa tài khoản ở trang danh sách người dùng.

@@ -381,7 +381,7 @@ export function StaffSignaturePreview({
                   'Ảnh đã chọn không hiển thị được (dữ liệu ảnh hỏng), vui lòng chọn lại',
                 );
               }}
-              className="h-10 w-auto max-w-full rounded border border-amber-300 bg-white object-contain"
+              className="h-10 w-auto max-w-full rounded border border-slate-300 bg-white object-contain"
             />
             <span className="text-sm text-slate-700">
               {selected.name} ({formatStaffPictureSize(selected.size)})
@@ -423,7 +423,7 @@ export function StaffSignaturePreview({
               <p
                 data-testid="staff-picture-upload-need-staff"
                 aria-live="polite"
-                className="w-full rounded-md border border-amber-300 bg-amber-50 px-3 py-2 rounded-lg border-l-4 border-l-amber-500 shadow-sm text-sm text-amber-900"
+                className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 rounded-lg border-l-4 border-l-[#003087] shadow-sm text-sm text-slate-900"
               >
                 Ảnh hợp lệ và đang xem trước tại chỗ, nhưng chưa lưu được:
                 hãy lưu bản ghi nhân viên trước rồi chọn lại ảnh để lưu chữ
@@ -436,7 +436,7 @@ export function StaffSignaturePreview({
           <p
             data-testid="staff-picture-upload-saved"
             aria-live="polite"
-            className="mt-2 rounded-md border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-900"
+            className="mt-2 rounded-md border border-slate-200 border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm text-slate-900"
           >
             Đã lưu ảnh chữ ký lên máy chủ.
           </p>
