@@ -55,9 +55,10 @@ describe('dot-1417 nhãn mã BaseWeb (chỉ giá trị có bằng chứng gốc)
     );
     const cash = read('src/app/du-lieu-co-ban/phuong-thuc-tra-tien-mat/page.tsx');
     expect(cash).toContain("header: 'Tính chất tài khoản (mã)'");
-    // dot-1995: valueLabels duy nhất là AllowEdit dot-1815; zhxz giữ mã, không nhãn đoán.
-    expect(cash.match(/valueLabels/g)).toHaveLength(1);
-    expect(cash).toContain("{ name: 'AllowEdit', label: 'Cho phép sửa', hideInForm: true, valueLabels:");
+    // Vòng 20 S1: AllowEdit dot-1815 đã bỏ (không thuộc Base Web
+    // gốc) nên trang này không còn valueLabels; zhxz giữ mã.
+    expect(cash).not.toContain('valueLabels');
+    expect(cash).not.toContain("name: 'AllowEdit'");
     expect(cash).not.toContain("name: 'zhxz', label: 'Tính chất tài khoản', valueLabels");
     const sysItems = read('src/app/du-lieu-co-ban/sys-items/page.tsx');
     // dot-1433: type tra tên loại thật (typeLabel), không hardcode valueLabels

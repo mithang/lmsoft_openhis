@@ -96,8 +96,9 @@ describe('dot-1433 BaseWeb lookup type/zxks, zhxz giữ mã', () => {
     expect(charge).not.toContain('Khoa thực hiện mặc định (mã)');
     const cash = read('src/app/du-lieu-co-ban/phuong-thuc-tra-tien-mat/page.tsx');
     expect(cash).toContain("{ key: 'zhxz', header: 'Tính chất tài khoản (mã)', mono: true }");
-    // dot-1995: valueLabels duy nhất là AllowEdit dot-1815; zhxz giữ mã.
-    expect(cash.match(/valueLabels/g)).toHaveLength(1);
-    expect(cash).toContain("{ name: 'AllowEdit', label: 'Cho phép sửa', hideInForm: true, valueLabels:");
+    // Vòng 20 S1: AllowEdit dot-1815 đã bỏ (không thuộc Base Web
+    // gốc) nên trang này không còn valueLabels; zhxz giữ mã.
+    expect(cash).not.toContain('valueLabels');
+    expect(cash).not.toContain("name: 'AllowEdit'");
   });
 });

@@ -21,6 +21,12 @@ export const dynamic = 'force-dynamic';
  * Không form giả, không nút ghi giả, không mock/hardcode dữ liệu; số đếm
  * hiển thị lấy từ dữ liệu thật lúc chạy, không in cứng số thăm dò cũ
  * (defect D4 cùng checklist).
+ * Vòng 20 S1 (LC-016/LC-023): không khai cột AllowEdit cho
+ * ItemsData — Base Web gốc (ItemsData/Index) không có cột/chặn
+ * AllowEdit, mục dùng chung OrganizeId='*' sửa được qua
+ * SubmitForm; cột AllowEdit là của bản HOSP theo tổ chức, áp vào
+ * đây làm nút Sửa bị khóa vĩnh viễn. Xem
+ * docs/round20-s1-dict-edit.md.
  * dot-3374 (trợ năng): mục xem từ điển dùng aria-labelledby trỏ tới
  * h2, liên kết (đã min-h 44px + vòng focus) có aria-describedby tới
  * đoạn mô tả số lượng; bổ sung placeholder tiếng Việt có dấu cho
@@ -73,7 +79,7 @@ export default async function Page() {
         emptyHint="Nếu danh sách trống, hãy xóa từ khóa tìm kiếm. Nếu hiện lỗi tải dữ liệu, bấm Tải lại trong khung dữ liệu khởi tạo hoặc Thử lại trong khung lỗi trước khi thêm mục mới."
       />
       <ClientsDataPanel />
-      <BaseCrudClient config={{ title: "Quản trị mục từ điển", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsData_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên mục' , required: true, placeholder: 'Vui lòng nhập tên'}, { name: 'Code', label: 'Mã mục' , required: true, placeholder: 'Vui lòng nhập mã'}, { name: 'AllowEdit', label: 'Cho phép sửa', hideInForm: true, valueLabels: { 'true': 'Được sửa', 'false': 'Không được sửa', '': 'Không được sửa' } }, { name: 'ItemId', label: 'Loại từ điển', type: 'select', required: true }, { name: 'Description', label: 'Mô tả', type: 'textarea', placeholder: 'Vui lòng nhập mô tả' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', placeholder: 'Vui lòng nhập thứ tự' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'ItemsData_GetFormJson', submitAction: 'ItemsData_SubmitForm', itemsTypeFilter: true, clientPaging: true, keywordPlaceholder: 'Tên/Mã', note: "Chọn loại từ điển ở cây phía trên để xem/thêm/sửa các mục của loại đó như trang gốc; thêm mới lấy loại đang chọn, đổi loại ngay trong biểu mẫu nếu cần." }} />
+      <BaseCrudClient config={{ title: "Quản trị mục từ điển", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsData_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên mục' , required: true, placeholder: 'Vui lòng nhập tên'}, { name: 'Code', label: 'Mã mục' , required: true, placeholder: 'Vui lòng nhập mã'}, { name: 'ItemId', label: 'Loại từ điển', type: 'select', required: true }, { name: 'Description', label: 'Mô tả', type: 'textarea', placeholder: 'Vui lòng nhập mô tả' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', placeholder: 'Vui lòng nhập thứ tự' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'ItemsData_GetFormJson', submitAction: 'ItemsData_SubmitForm', itemsTypeFilter: true, clientPaging: true, keywordPlaceholder: 'Tên/Mã', note: "Chọn loại từ điển ở cây phía trên để xem/thêm/sửa các mục của loại đó như trang gốc; thêm mới lấy loại đang chọn, đổi loại ngay trong biểu mẫu nếu cần." }} />
     </Shell>
   );
 }
