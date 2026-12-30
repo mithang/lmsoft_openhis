@@ -107,6 +107,80 @@ export function checkDestructiveGet(headers: Headers): CsrfVerdict {
   return { ok: true };
 }
 
+/**
+ * Vòng 39 S3: GET/HEAD nhận phiên SSO (/api/auth/sso-adopt) là
+ * route đọc phá trạng thái thứ hai của cổng — mint phiên BFF từ
+ * cookie SSO và hủy phiên BFF cũ khi danh tính SSO khác người
+ * (vòng 31 S5) — nhưng vòng 30 S1 chỉ gắn cổng cho
+ * return-sso-home. Trang same-site cổng khác chèn <img> tới adopt
+ * (cookie Lax vẫn đi kèm subresource same-site) là âm thầm đổi
+ * danh tính phiên nạn nhân sang danh tính SSO (login CSRF), và
+ * <img> tới đường trang khi chưa có cookie BFF cũng bị middleware
+ * rewrite sang adopt, nhận Set-Cookie phiên trên response
+ * subresource. Hợp đồng:
+ * - Adopt chỉ chạy cho điều hướng thật: Sec-Fetch-Dest có mặt
+ *   phải là document/iframe (iframe giữ vì cổng có thể nhúng
+ *   trong vỏ SSO; img/script/fetch/style... chặn), Sec-Fetch-Mode
+ *   có mặt phải là navigate. isAdoptNavigation là phần dùng chung
+ *   cho nhánh rewrite trang -> adopt trong middleware (điều
+ *   hướng cross-site tới trang vẫn nhận phiên như thiết kế SSO,
+ *   chỉ subresource mới rơi về /login).
+ * - Gọi thẳng adopt (checkSsoAdoptGet) chặt hơn: Sec-Fetch-Site
+ *   có mặt chỉ same-origin/same-site/none qua (same-site là cổng
+ *   SSO/portal khác cổng cùng host điều hướng tới; cross-site và
+ *   giá trị lạ chặn). Thiếu Sec-Fetch-Site (browser cũ) mà có
+ *   Origin/Referer: chỉ xét hostname đích (khác cổng cùng host là
+ *   SSO hợp lệ, host lạ/hỏng/scheme lạ chặn). Thiếu mọi header:
+ *   điều hướng trực tiếp/non-browser, cho qua — residual browser
+ *   cũ suppress Referer như return-sso-home vòng 30.
+ */
+export function isAdoptNavigation(headers: Headers): boolean {
+  const dest = headers.get('sec-fetch-dest');
+  if (dest !== null && !['document', 'iframe'].includes(dest.trim().toLowerCase())) {
+    return false;
+  }
+  const mode = headers.get('sec-fetch-mode');
+  if (mode !== null && mode.trim().toLowerCase() !== 'navigate') return false;
+  return true;
+}
+
+/** Hostname của host đích (bỏ cổng; IPv6 giữ ngoặc) hoặc null. */
+function targetHostname(headers: Headers): string | null {
+  const host = targetHost(headers);
+  if (!host) return null;
+  if (host.startsWith('[')) {
+    const close = host.indexOf(']');
+    return close > 0 ? host.slice(0, close + 1) : null;
+  }
+  return host.split(':')[0] || null;
+}
+
+export function checkSsoAdoptGet(headers: Headers): CsrfVerdict {
+  if (!isAdoptNavigation(headers)) return FORBIDDEN('sec-fetch-dest');
+  const secFetchSite = headers.get('sec-fetch-site')?.trim().toLowerCase();
+  if (secFetchSite) {
+    return ['same-origin', 'same-site', 'none'].includes(secFetchSite)
+      ? { ok: true }
+      : FORBIDDEN('sec-fetch-site');
+  }
+  const candidate = headers.get('origin') ?? headers.get('referer');
+  if (candidate === null) return { ok: true };
+  const hostname = targetHostname(headers);
+  if (!hostname) return FORBIDDEN('missing-host');
+  let url: URL;
+  try {
+    url = new URL(candidate.trim());
+  } catch {
+    return FORBIDDEN('invalid-origin');
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    return FORBIDDEN('invalid-origin');
+  }
+  return url.hostname.toLowerCase() === hostname
+    ? { ok: true }
+    : FORBIDDEN('origin-mismatch');
+}
+
 export function checkSameOrigin(headers: Headers): CsrfVerdict {
   const secFetchSite = headers.get('sec-fetch-site')?.trim().toLowerCase();
   if (secFetchSite && secFetchSite !== 'same-origin' && secFetchSite !== 'none') {
