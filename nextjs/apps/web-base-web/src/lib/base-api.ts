@@ -479,9 +479,10 @@ export const BASE_TREE_SELECT_ACTIONS: readonly string[] = Object.freeze([
 
 /**
  * Schema kind 'rows' theo action: danh sách ủy quyền, cây chọn
- * Node() (vòng 41 S5) và selector cách dùng thuốc (vòng 40 S2,
- * schema khai sau SysMedicineUsage form ở dưới) typed, còn lại
- * dùng chung.
+ * Node() (vòng 41 S5), selector cách dùng thuốc (vòng 40 S2) và
+ * selector đơn vị/phân loại/dạng bào chế thuốc GetListSelectJson
+ * (vòng 42 S3, schema khai sau form tương ứng ở dưới) typed,
+ * còn lại dùng chung.
  */
 export function baseRowsSchemaForAction(
   action: string,
@@ -491,6 +492,15 @@ export function baseRowsSchemaForAction(
   if (BASE_TREE_SELECT_ACTIONS.includes(action)) return TreeSelectNodesSchema;
   if (action === 'SysMedicine_GetUsageFloat') {
     return SysMedicineUsageFloatRowsSchema;
+  }
+  if (action === 'SysMedicineUnit_GetListSelectJson') {
+    return SysMedicineUnitSelectRowsSchema;
+  }
+  if (action === 'SysMedicineClassification_GetListSelectJson') {
+    return SysMedicineClassificationSelectRowsSchema;
+  }
+  if (action === 'SysMedicineFormulation_GetListSelectJson') {
+    return SysMedicineFormulationSelectRowsSchema;
   }
   return BaseRowsSchema;
 }
@@ -698,6 +708,117 @@ export const SysMedicineStorageIOModeFormSchema = intPkDictSchema(
   'crkfsCode',
   'crkfsmc',
   ['crkbz'],
+);
+
+// Vòng 42 S3: họ selector GetListSelectJson của đơn vị thuốc
+// (SysMedicineUnit), phân loại thuốc (SysMedicineClassification)
+// và dạng bào chế (SysMedicineFormulation) còn qua BaseRowsSchema
+// record lỏng — chỉ kiểm dòng là đối tượng nên dòng {}/sai kiểu/
+// thiếu trường, khóa chính 0/âm/chuỗi, zt '0'/null (dòng vô hiệu
+// lọt vào selector) hay trùng mã chọn vẫn qua BFF, phía giao diện
+// lọc lặng thành danh sách chọn thiếu/rỗng giả hoặc chọn nhầm mã
+// trùng. Họ này chưa làm ở vòng 38-41 (vòng 39: trang hạng mục
+// thu phí GetChargeItemPage; vòng 40: cách dùng thuốc DrugUsage;
+// vòng 41: nút cây Node()). Spec gốc đối chiếu trực tiếp
+// HOSP.API BaseController.Catalog: ba action đều trả
+// IList<entity> từ repo GetValidList(keyword) — select * với
+// lọc zt = '1' (xt_ypdw/xt_ypfl/xt_ypjx) — nên mọi dòng phải
+// zt '1' đúng lọc gốc (khoảng trắng bao do cột char đệm vẫn
+// giữ như selector cách dùng thuốc vòng 40). Entity: khóa chính
+// int identity (dương), mã/tên và trường phụ string (py; phân
+// loại thêm bz; đơn vị không py), CreatorCode/LastModifierCode
+// string, CreateTime DateTime non-nullable chuỗi không trắng,
+// LastModifyTime DateTime?, px int?; Newtonsoft không bỏ null
+// nên mọi trường luôn có mặt (cùng spec form 'row' dot-2376,
+// siết thêm khóa chính dương + zt '1' cho dòng selector). Repo
+// ghi chặn trùng mã nên trùng mã không trắng (so bỏ khoảng
+// trắng bao + không phân biệt hoa-thường theo SQL Server) và
+// trùng khóa chính/mảng thưa có lỗ là lệch spec -> fail để BFF
+// hiện lỗi 502 tiếng Việt có dấu thay selector giả. Không chốt
+// trùng tên: tên trùng khác mã vẫn chọn đúng bằng mã, khóa
+// cứng có thể chặn dữ liệu cũ hợp lệ ở tầng chọn. [] thật,
+// px 0/null, mã/tên/trường chuỗi null/trắng thật và trường lạ
+// passthrough giữ nguyên. Action rows khác giữ schema dùng
+// chung như cũ.
+function medicineSelectRowsSchema(
+  pk: string,
+  code: string,
+  name: string,
+  extra: string[],
+  label: string,
+) {
+  const shape: Record<string, z.ZodTypeAny> = {
+    [pk]: entityInt.positive(),
+    [code]: nullableStr,
+    [name]: nullableStr,
+    ...auditShape,
+    zt: z
+      .string()
+      .refine((v) => v.trim() === '1', `Trạng thái ${label} không hợp lệ`),
+  };
+  for (const field of extra) shape[field] = nullableStr;
+  const rowSchema = z.object(shape).passthrough();
+  return z
+    .unknown()
+    .superRefine((value, ctx) => {
+      if (!Array.isArray(value)) return;
+      for (let i = 0; i < value.length; i += 1) {
+        if (!(i in value)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `máy chủ trả danh sách ${label} không hợp lệ`,
+          });
+          return;
+        }
+      }
+    })
+    .pipe(z.array(rowSchema))
+    .transform((rows, ctx) => {
+      const seenIds = new Set<number>();
+      const seenCodes = new Set<string>();
+      for (const row of rows) {
+        const id = row[pk] as number;
+        const rawCode = row[code];
+        const normalizedCode =
+          typeof rawCode === 'string' ? rawCode.trim().toLowerCase() : '';
+        if (
+          seenIds.has(id) ||
+          (normalizedCode !== '' && seenCodes.has(normalizedCode))
+        ) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `máy chủ trả danh sách ${label} không hợp lệ`,
+          });
+          return z.NEVER;
+        }
+        seenIds.add(id);
+        if (normalizedCode !== '') seenCodes.add(normalizedCode);
+      }
+      return rows;
+    });
+}
+
+export const SysMedicineUnitSelectRowsSchema = medicineSelectRowsSchema(
+  'ypdwId',
+  'ypdwCode',
+  'ypdwmc',
+  [],
+  'đơn vị thuốc',
+);
+export const SysMedicineClassificationSelectRowsSchema =
+  medicineSelectRowsSchema(
+    'ypflId',
+    'ypflCode',
+    'ypflmc',
+    ['py', 'bz'],
+    'phân loại thuốc',
+  );
+export const SysMedicineFormulationSelectRowsSchema = medicineSelectRowsSchema(
+  'jxId',
+  'jxCode',
+  'jxmc',
+  ['py'],
+  'dạng bào chế',
 );
 
 // dot-2377 (partial-fix329, verify369/370): nhóm đồng nhất tiếp
