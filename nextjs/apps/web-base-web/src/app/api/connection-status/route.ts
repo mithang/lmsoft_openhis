@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
     { id: 'orgs', name: 'Tổ chức', endpoint: 'Dữ liệu thật qua API' , unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.' },
     { id: 'departments', name: 'Khoa / Phòng', endpoint: 'Dữ liệu thật qua API' , unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.' },
     { id: 'users', name: 'Người dùng', endpoint: 'Dữ liệu thật qua API' , unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.' },
-    { id: 'menu', name: 'Menu theo vai trò', endpoint: 'Dữ liệu thật qua API' , unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực. Lưu ý: menu hiển thị của Base Web là menu cố định (không lọc theo vai trò) nên kể cả khi mở khóa, thanh bên vẫn giữ 3 nhóm cố định như hệ thống gốc.' },
+    { id: 'menu', name: 'Danh mục theo vai trò', endpoint: 'Dữ liệu thật qua API' , unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực. Lưu ý: danh mục hiển thị của Base Web là danh mục cố định (không lọc theo vai trò) nên kể cả khi mở khóa, thanh bên vẫn giữ 3 nhóm cố định như hệ thống gốc.' },
     { id: 'reg-apps', name: 'Ứng dụng đã đăng ký', endpoint: 'Dữ liệu thật qua API' , unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.' },
   ];
   const results = defs.map((d, i) => {

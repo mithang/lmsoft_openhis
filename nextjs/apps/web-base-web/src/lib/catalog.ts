@@ -127,7 +127,7 @@ const optNum = z
 // giữ nguyên, zt='0' hợp lệ vì service không lọc zt.
 const departReqStr = z
   .string()
-  .refine((v) => v.trim().length > 0, 'field khoa bắt buộc không được trắng');
+  .refine((v) => v.trim().length > 0, 'Trường khoa bắt buộc không được để trắng');
 const departReqInt = z.number().int().min(-2147483648).max(2147483647);
 const departStrictNullableStr = z.string().nullable().optional();
 const departNullableInt = departReqInt.nullable().optional();
