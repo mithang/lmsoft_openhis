@@ -246,14 +246,14 @@ describe('dot517 khóa tĩnh mọi BFF route web-base-web', () => {
 /* ---------- Allowlist exact-match /api/base ---------- */
 
 describe('dot517 allowlist /api/base exact-match', () => {
-  it('79 action đọc / 47 action ghi, không giao nhau, kind hợp lệ, không action cấm', () => {
+  it('79 action đọc / 46 action ghi (vòng 17 S3 gỡ DeleteForm nhập/xuất ngoài gốc), không giao nhau, kind hợp lệ, không action cấm', () => {
     const read = Object.keys(BASE_READ_ACTIONS);
     const write = Object.keys(BASE_WRITE_ACTIONS);
     expect(read).toHaveLength(79);
     // dot-2025: action đọc thứ 78, có caller UI thật (dot2025-user-roles khóa riêng).
     // dot-3355: action đọc thứ 79 ClientsData_GetClientsDataJson, caller ClientsDataPanel (dot3355 khóa riêng).
     expect(BASE_READ_ACTIONS['Role_GetRoleList']).toBe('rows');
-    expect(write).toHaveLength(47);
+    expect(write).toHaveLength(46);
     expect(read.filter((k) => write.includes(k))).toEqual([]);
     for (const kind of [...Object.values(BASE_READ_ACTIONS), ...Object.values(BASE_WRITE_ACTIONS)]) {
       expect(['paged', 'rows', 'row', 'ack', 'any']).toContain(kind);

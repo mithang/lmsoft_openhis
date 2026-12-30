@@ -58,10 +58,11 @@ describe('dot-1710 keyword placeholder đúng Index gốc (audit còn lại)', (
   });
 
   it('trang gốc Tên/Mã + Application không ô keyword: giữ mặc định, không khai thừa', () => {
+    // Vòng 16 S3 (tu-dien) và vòng 17 S3 (cau-hinh-toan-cuc) đã
+    // khai keywordPlaceholder 'Tên/Mã' tường minh đúng Index gốc
+    // nên hai trang đó rời danh sách giữ mặc định này.
     for (const p of [
-      'src/app/cau-hinh-toan-cuc/page.tsx',
       'src/app/du-lieu-co-ban/khoa/page.tsx',
-      'src/app/tu-dien/page.tsx',
       'src/app/ung-dung/page.tsx',
     ]) {
       expect(read(p)).not.toContain('keywordPlaceholder:');

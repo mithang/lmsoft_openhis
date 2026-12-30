@@ -18,6 +18,10 @@ export const dynamic = 'force-dynamic';
  * nút xóa trước đây gọi action DeleteForm do lớp bọc API tự thêm,
  * xóa cứng phương thức đang được phiếu kho tham chiếu mà gốc không
  * cho phép. Muốn ngừng dùng một phương thức thì tắt Trạng thái.
+ * Vòng 17 S3: gỡ luôn SysMedicineStorageIOMode_DeleteForm khỏi
+ * allowlist BFF (gọi thẳng vẫn xóa cứng được), bật clientPaging vì
+ * GetGridJson/GetList trả toàn bộ danh sách bỏ qua page/rows, và
+ * placeholder tìm kiếm "Tên/Mã" đúng Index gốc (repo lọc tên/mã).
  */
 export default async function Page() {
   const operator = await requireOperator();
@@ -38,7 +42,7 @@ export default async function Page() {
           ]}
           emptyHint="Nếu bảng trống, hãy xóa từ khóa tìm kiếm. Nếu hiện lỗi tải dữ liệu, bấm Thử lại trong khung lỗi trước khi thêm phương thức mới."
         />
-        <BaseCrudClient config={{ title: "Phương thức nhập/xuất thuốc", description: "Phương thức nhập/xuất kho thuốc: mã + tên + cờ nhập/xuất. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'SysMedicineStorageIOMode_GetGridJson', idField: 'crkfsId', fields: [{ name: 'crkfsCode', label: 'Mã phương thức' , required: true, placeholder: 'Vui lòng nhập mã'}, { name: 'crkfsmc', label: 'Tên phương thức' , required: true, placeholder: 'Vui lòng nhập tên'}, { name: 'crkbz', label: 'Cờ xuất/nhập kho', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Nhập kho' }, { value: '1', label: 'Xuất kho' }], valueLabels: { '0': 'Nhập kho', '1': 'Xuất kho', '': 'Xuất kho' } }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysMedicineStorageIOMode_GetFormJson', submitAction: 'SysMedicineStorageIOMode_SubmitForm', note: "Không xóa cứng phương thức nhập/xuất như hệ thống gốc — ngừng dùng thì tắt Trạng thái." }} />
+        <BaseCrudClient config={{ title: "Phương thức nhập/xuất thuốc", description: "Phương thức nhập/xuất kho thuốc: mã + tên + cờ nhập/xuất. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'SysMedicineStorageIOMode_GetGridJson', idField: 'crkfsId', clientPaging: true, keywordPlaceholder: 'Tên/Mã', fields: [{ name: 'crkfsCode', label: 'Mã phương thức' , required: true, placeholder: 'Vui lòng nhập mã'}, { name: 'crkfsmc', label: 'Tên phương thức' , required: true, placeholder: 'Vui lòng nhập tên'}, { name: 'crkbz', label: 'Cờ xuất/nhập kho', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Nhập kho' }, { value: '1', label: 'Xuất kho' }], valueLabels: { '0': 'Nhập kho', '1': 'Xuất kho', '': 'Xuất kho' } }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysMedicineStorageIOMode_GetFormJson', submitAction: 'SysMedicineStorageIOMode_SubmitForm', note: "Không xóa cứng phương thức nhập/xuất như hệ thống gốc — ngừng dùng thì tắt Trạng thái." }} />
       </PremiumCatalogCard>
     </Shell>
   );

@@ -22,9 +22,9 @@ import { BaseAckSchema, baseAckError, parseBaseEnvelope } from '@/lib/base-api';
  * baseAckError chặn không xác nhận; lỗi nghiệp vụ 40004 giữ sub_msg.
  */
 describe('dot-2374 web-base-web BaseAckSchema fail-closed theo spec Ok({message})', () => {
-  it('46 action ack của allowlist ghi (khóa số lượng có ý thức)', () => {
+  it('45 action ack của allowlist ghi (vòng 17 S3 gỡ DeleteForm nhập/xuất ngoài gốc) (khóa số lượng có ý thức)', () => {
     const ack = Object.entries(BASE_WRITE_ACTIONS).filter(([, kind]) => kind === 'ack');
-    expect(ack).toHaveLength(46);
+    expect(ack).toHaveLength(45);
   });
 
   it('ack đúng spec giữ nguyên, kể cả message rỗng và extra id', () => {

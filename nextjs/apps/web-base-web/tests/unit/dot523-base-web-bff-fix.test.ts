@@ -64,7 +64,7 @@ describe('dot523 CARRY1 allowlist prototype bypass', () => {
     expect(mockCallBase).not.toHaveBeenCalled();
   });
 
-  it('action hợp lệ vẫn qua, kind đúng; nội dung allowlist không đổi 79/47', async () => {
+  it('action hợp lệ vẫn qua, kind đúng; nội dung allowlist 79/46 (vòng 17 S3 gỡ DeleteForm nhập/xuất ngoài gốc)', async () => {
     const res = await baseBffGet(authedGet('SysNation_GetGridJson'));
     expect(res.status).toBe(200);
     expect(mockCallBase).toHaveBeenCalledWith(
@@ -79,7 +79,7 @@ describe('dot523 CARRY1 allowlist prototype bypass', () => {
     // ClientsData_GetClientsDataJson (caller ClientsDataPanel). Ghi vẫn 47.
     expect(BASE_READ_ACTIONS['Role_GetRoleList']).toBe('rows');
     expect(Object.keys(BASE_READ_ACTIONS)).toHaveLength(79);
-    expect(Object.keys(BASE_WRITE_ACTIONS)).toHaveLength(47);
+    expect(Object.keys(BASE_WRITE_ACTIONS)).toHaveLength(46);
   });
 });
 
