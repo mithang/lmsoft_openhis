@@ -25,9 +25,22 @@ describe('dot-2075 base-web loose/nullable guard', () => {
     });
     expect(DepartSchema.safeParse({ ...departGood, id: 12 }).success).toBe(false);
     expect(DepartSchema.safeParse({ ...departGood, zt: true }).success).toBe(false);
-    expect(PatientNatureSchema.parse({ brxz: '0', brxzlb: '1', pzbz: '0', mzzybz: '0', zt: '1' })).toMatchObject({
+    // vòng 25 S5: PatientNatureSchema siết field-level theo spec
+    // entity (brxzbh int32, zt "1" do service lọc) — dòng đúng
+    // spec giữ nguyên, dòng thiếu field fail-closed.
+    const natureGood = {
+      brxzbh: 360, organizeId: 'org-a', brxz: '0', brxzmc: 'Tu chi tra',
+      py: 'ZF', brxzlb: '1', ybjylx: null, ybtsdy: null, jyfyfw: null,
+      pzbz: '0', mzzybz: '0', bzs: null, sqjmbz: null, zhxz: null,
+      zt: '1', syybbf: null, brxxpz: null, fpdymb: null, fpdyghmb: null,
+      creatorCode: 'kradmin', createTime: '2020-10-23T16:40:32.44',
+      lastModifyTime: null, lastModifierCode: null, px: null, bz: null,
+      parentId: null, insutype: null,
+    };
+    expect(PatientNatureSchema.parse(natureGood)).toMatchObject({
       brxz: '0', brxzlb: '1', pzbz: '0', mzzybz: '0', zt: '1',
     });
+    expect(PatientNatureSchema.safeParse({ brxz: '0', zt: '1' }).success).toBe(false);
     expect(SysUserRowSchema.parse({ gh: 7, name: 'BS A', zt: false, locked: false })).toMatchObject({
       gh: '7', name: 'BS A', zt: false, locked: false,
     });

@@ -16,8 +16,9 @@ import { stripEnvelopeKeys } from './envelope-strip';
  * BaseAPI 7001 bằng token user thật 000000, 2026-12-12). Đa số schema lỏng
  * (field optional + `.passthrough()`); riêng DepartSchema (dot-2315),
  * NationSchema/NationalitySchema (vòng 21 S5), PatiAreaSchema/
- * WardDeptRelationSchema (vòng 23 S4) và MajorClassSchema
- * (vòng 24 S4) đã siết field-level strict
+ * WardDeptRelationSchema (vòng 23 S4), MajorClassSchema
+ * (vòng 24 S4) và PatientNatureSchema (vòng 25 S5) đã siết
+ * field-level strict
  * theo spec .NET (xem khối đối chiếu trước từng schema), vẫn
  * `.passthrough()` field lạ vendor thêm.
  *
@@ -225,36 +226,61 @@ export const NationalitySchema = z
   .passthrough();
 export type Nationality = z.infer<typeof NationalitySchema>;
 
+/* ---- Kiểu strict field-level cho tính chất bệnh nhân (vòng 25 S5) ---- */
+// Vòng 25 S5: họ payload tiếp theo chưa chặt là tính chất bệnh
+// nhân. Đối chiếu spec .NET trực tiếp: OrgServiceController
+// GetsysPatientNatureList chặn OrganizeId trắng (FAIL), còn lại
+// SUCCESS vô điều kiện List<SysPatientNatureEntity>;
+// SysPatBasicInfoAppDmnService.GetBRXZListAsync lọc zt == "1" &&
+// OrganizeId == orgId nên zt khác "1" (kể cả null/'0'/số/bool;
+// SQL Server bỏ qua khoảng trắng cuối khi so sánh nên '1 ' vẫn
+// là thật) và organizeId null/trắng là lệch hợp đồng đã chứng
+// minh. Entity: brxzbh int32, bzs/px/ParentId int32 nullable,
+// CreateTime DateTime, LastModifyTime DateTime?, còn lại string;
+// Newtonsoft serialize mọi property kể cả null nên thiếu field
+// là lệch hợp đồng. Nullability cột chuỗi chưa chứng minh nên
+// giữ null thật, chỉ chặn thiếu field/sai kiểu (tiền lệ vòng
+// 21/23/24); mã danh tính brxz/insutype chữ Infinity/NaN chặn
+// như vòng 19/21/23/24, tên Infinity giữ nguyên văn. Trước sửa
+// optStr/optNum/looseStr/looseCode biến dòng {}/thiếu danh
+// tính/sai kiểu thành null lặng rồi qua thành tính chất giả
+// 200, bzs/parentId số bị ép thành chuỗi. Nay lệch spec ném
+// BAD_SCHEMA -> route catalogError 502 tiếng Việt có dấu; []
+// rỗng thật và passthrough field lạ giữ nguyên.
+const catalogOrgStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'Mã cơ sở không được để trắng');
+const catalogZt1Str = z
+  .string()
+  .refine((v) => /^1 *$/.test(v), 'Trạng thái không đúng dữ liệu hiệu lực');
+
 /** Tính chất bệnh nhân — GetsysPatientNatureList, 3 dòng. */
 export const PatientNatureSchema = z
   .object({
-    brxzbh: optNum,
-    organizeId: optStr,
-    brxz: looseCode,
-    brxzmc: optStr,
-    py: optStr,
-    brxzlb: looseCode,
-    ybjylx: optStr,
-    ybtsdy: optStr,
-    jyfyfw: optStr,
-    pzbz: looseCode,
-    mzzybz: looseCode,
-    bzs: optStr,
-    sqjmbz: optStr,
-    zhxz: optStr,
-    zt: looseStr,
-    syybbf: optStr,
-    brxxpz: optStr,
-    fpdymb: optStr,
-    fpdyghmb: optStr,
-    creatorCode: optStr,
-    createTime: optStr,
-    lastModifyTime: optStr,
-    lastModifierCode: optStr,
-    px: looseCode,
-    bz: optStr,
-    parentId: optStr,
-    insutype: optStr,
+    brxzbh: refInt32,
+    organizeId: catalogOrgStr,
+    brxz: refCodeStr,
+    brxzmc: refNullableStr,
+    py: refNullableStr,
+    brxzlb: refNullableStr,
+    ybjylx: refNullableStr,
+    ybtsdy: refNullableStr,
+    jyfyfw: refNullableStr,
+    pzbz: refNullableStr,
+    mzzybz: refNullableStr,
+    bzs: refInt32.nullable(),
+    sqjmbz: refNullableStr,
+    zhxz: refNullableStr,
+    zt: catalogZt1Str,
+    syybbf: refNullableStr,
+    brxxpz: refNullableStr,
+    fpdymb: refNullableStr,
+    fpdyghmb: refNullableStr,
+    px: refInt32.nullable(),
+    bz: refNullableStr,
+    parentId: refInt32.nullable(),
+    insutype: refCodeStr,
+    ...refAuditShape,
   })
   .passthrough();
 export type PatientNature = z.infer<typeof PatientNatureSchema>;
@@ -314,13 +340,6 @@ export type DutyStaff = z.infer<typeof DutyStaffSchema>;
 // sai kiểu thành null lặng rồi qua thành khu bệnh/quan hệ giả 200.
 // Nay lệch spec ném BAD_SCHEMA -> route catalogError 502 tiếng
 // Việt có dấu; [] rỗng thật và passthrough field lạ giữ nguyên.
-const catalogOrgStr = z
-  .string()
-  .refine((v) => v.trim().length > 0, 'Mã cơ sở không được để trắng');
-const catalogZt1Str = z
-  .string()
-  .refine((v) => /^1 *$/.test(v), 'Trạng thái không đúng dữ liệu hiệu lực');
-
 /** Khu bệnh — GetsysPatiAreaList, 3 dòng. */
 export const PatiAreaSchema = z
   .object({
