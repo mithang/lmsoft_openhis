@@ -201,9 +201,23 @@ function sanitizeRecord(
   input: Record<string, unknown>,
   inEntity = false,
   topLevel = true,
+  allowTopAppId = false,
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(input)) {
+    // Vòng 14 S1 (LC-030/036): ngoại lệ duy nhất — appid cấp cao
+    // nhất của Organize_GetAuthOrganizeList là tham số nghiệp vụ
+    // gốc (Organize/GetAuthOrganizeList?appid=<Id ứng dụng>), không
+    // phải identity envelope. Trước đây bị cắt tại đây nên backend
+    // rơi nhánh chỉ cơ sở cấp cao nhất, checkstate luôn 0 dù đã lưu
+    // ủy quyền. Chỉ giữ scalar; appid lồng sâu (đệ quy không truyền
+    // cờ này) và mọi action khác vẫn cắt như cũ (mẫu web-base-hosp
+    // dot-2398).
+    if (allowTopAppId && topLevel && k.toLowerCase() === 'appid') {
+      if (typeof v === 'string' && v.length <= 200_000) out[k] = v;
+      else if (typeof v === 'number' || typeof v === 'boolean') out[k] = v;
+      continue;
+    }
     if (BASE_FORBIDDEN_FIELDS.has(k.toLowerCase())) continue;
     // dot-523 (CARRY dot-517 #3): bỏ `__proto__` mọi cấp — gán out['__proto__']
     // sẽ đổi prototype của object kết quả thay vì tạo khóa thường.
@@ -261,7 +275,14 @@ function sanitizeRecord(
   return out;
 }
 
-/** Lọc payload client: bỏ trường cấm (kể cả trong entity), ngày rỗng, giới hạn kích thước. */
-export function sanitizeBasePayload(input: Record<string, unknown>): Record<string, unknown> {
-  return sanitizeRecord(input);
+/** Lọc payload client: bỏ trường cấm (kể cả trong entity), ngày rỗng, giới hạn kích thước.
+ * Vòng 14 S1: chỉ Organize_GetAuthOrganizeList được giữ appid/appId
+ * cấp cao nhất (tham số nghiệp vụ gốc chọn ứng dụng để tính
+ * checkstate theo khóa Sys_Application.Id); thiếu action hoặc action
+ * khác thì appid vẫn bị cắt như identity envelope. */
+export function sanitizeBasePayload(
+  input: Record<string, unknown>,
+  action?: string,
+): Record<string, unknown> {
+  return sanitizeRecord(input, false, true, action === 'Organize_GetAuthOrganizeList');
 }

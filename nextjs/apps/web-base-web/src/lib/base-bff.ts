@@ -182,7 +182,9 @@ async function dispatch(
     // dot-3383: strip lớp hai sau sanitize, trước validator/
     // upstream — identitySig/identityNonce client không tới
     // callBase dù sanitize có hồi quy (mẫu hosp dot-2807).
-    const payload = stripClientIdentitySignature(sanitizeBasePayload(rawInput));
+    // Vòng 14 S1: truyền action để sanitize chỉ giữ appid nghiệp vụ
+    // cho Organize_GetAuthOrganizeList (LC-030/036), còn lại cắt hết.
+    const payload = stripClientIdentitySignature(sanitizeBasePayload(rawInput, action));
     // dot-3353: page/rows/pagination hỏng -> 400, không gọi upstream
     // (validateBasePagination ở trên; sanitize đã bỏ null nên khóa có
     // mặt là giá trị thật client gửi).
