@@ -5,6 +5,7 @@ import {
   catalogUnauthorized,
   fetchCatalog,
   getCatalogOperator,
+  StaffDutyRowsSchema,
   StaffDutySchema,
 } from '@/lib/catalog';
 
@@ -17,6 +18,8 @@ export async function GET(req: NextRequest) {
       operator,
       { path: 'api/organize/GetsysStaffDutyList', name: 'GetsysStaffDutyList', withOrganizeId: true },
       StaffDutySchema,
+      // Vòng 27 S4: chốt tầng mảng trùng danh tính/mảng thưa.
+      StaffDutyRowsSchema,
     );
     return catalogOk(rows, 'GetsysStaffDutyList');
   } catch (e) {

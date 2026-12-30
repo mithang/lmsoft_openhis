@@ -97,15 +97,17 @@ describe('dot-2120/2239/2245 web-base-web typed rows: manage + catalog BaseAPI f
       expect(rows.safeParse(null).success).toBe(false);
       expect(rows.parse([])).toEqual([]);
       // dot-2315/vòng 21 S5/vòng 23 S4/vòng 24 S4/vòng 25 S5/
-      // vòng 26 S5b: Depart/Nation/Nationality/PatiArea/
-      // WardDeptRelation/MajorClass/PatientNature/CashPay đã
-      // siết field-level — dòng {} lệch spec entity fail-closed;
-      // schema catalog còn lại giữ [{}].
+      // vòng 26 S5b/vòng 27 S4: Depart/Nation/Nationality/
+      // PatiArea/WardDeptRelation/MajorClass/PatientNature/
+      // CashPay/StaffDuty/DutyStaff đã siết field-level — dòng
+      // {} lệch spec entity fail-closed; schema catalog còn
+      // lại giữ [{}].
       if (
         schema === DepartSchema || schema === NationSchema ||
         schema === NationalitySchema || schema === PatiAreaSchema ||
         schema === WardDeptRelationSchema || schema === MajorClassSchema ||
-        schema === PatientNatureSchema || schema === CashPaySchema
+        schema === PatientNatureSchema || schema === CashPaySchema ||
+        schema === StaffDutySchema || schema === DutyStaffSchema
       ) {
         expect(rows.safeParse([{}]).success).toBe(false);
       } else {
