@@ -30,13 +30,13 @@ export default async function UserDetailPage({ params }: { params: Promise<{ acc
         chips={['Hồ sơ chỉ đọc', 'Dữ liệu thật từ hệ thống gốc']}
       >
         <h1 className="text-2xl font-bold text-slate-900">
-          Người dùng: <span className="font-mono text-[0.82em]">{decoded}</span>
+          Người dùng: <span className="break-all font-mono text-[0.82em]">{decoded}</span>
         </h1>
       </ToChucHero>
       {/* Mẫu 3 S3: phạm vi full màn hình riêng nhóm Tổ chức. */}
       <div className="tc5-scope w-full max-w-none">
       <p
-        className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 shadow-sm"
+        className="mb-4 rounded-lg border border-slate-200 border-l-4 border-l-[#003087] bg-white px-4 py-3 text-sm leading-relaxed text-slate-900 shadow-sm"
         data-testid="readonly-note"
       >
         Tạo/sửa người dùng và khóa/mở khóa tài khoản ở trang danh sách người dùng.

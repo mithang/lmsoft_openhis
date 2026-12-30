@@ -286,6 +286,9 @@
   }
   table.tc5-table tbody td {
     border-bottom: 1px solid #f1f5f9;
+    /* Ô mã/tên có whitespace-nowrap (to-hop, nut-chuc-nang) phải
+       xuống dòng ở khổ thẻ điện thoại, không tràn ngang trang. */
+    white-space: normal;
     overflow-wrap: anywhere;
   }
   table.tc5-table tbody td:last-child {

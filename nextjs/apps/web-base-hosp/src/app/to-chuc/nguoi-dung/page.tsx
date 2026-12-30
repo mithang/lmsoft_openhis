@@ -48,7 +48,7 @@ export default async function UsersPage() {
         <h1 className="text-2xl font-bold text-slate-900">Người dùng hệ thống</h1>
       </ToChucHero>
       <p
-        className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 shadow-sm"
+        className="mb-4 rounded-lg border border-slate-200 border-l-4 border-l-[#003087] bg-white px-4 py-3 text-sm leading-relaxed text-slate-900 shadow-sm"
         data-testid="readonly-note"
       >
         Tạo/sửa người dùng và khóa/mở khóa tài khoản ở mục quản trị bên dưới.

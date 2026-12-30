@@ -210,7 +210,7 @@ function RelationSection({
       </h3>
       <p className="mt-1 text-sm text-slate-600">{RELATION_HINTS[kind]}</p>
       {kind === 'consult' && !staff.departmentCode ? (
-        <p className="mt-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 rounded-lg border-l-4 border-l-amber-500 shadow-sm text-sm text-amber-900">
+        <p className="mt-2 rounded-md border border-slate-200 bg-white px-3 py-2 rounded-lg border-l-4 border-l-[#003087] shadow-sm text-sm text-slate-900">
           Nhân viên chưa có mã khoa trong hồ sơ — danh sách phòng khám theo khoa có
           thể rỗng như hệ thống gốc. Gán khoa cho nhân viên ở mục quản trị phía trên
           rồi chọn lại.
@@ -307,7 +307,7 @@ function RelationSection({
         >
           {saving ? 'Đang lưu…' : `Lưu ${spec.title.toLowerCase()}`}
         </button>
-        <span aria-live="polite" className="text-sm text-green-700">
+        <span aria-live="polite" className="text-sm text-[#003087] font-medium">
           {message}
         </span>
         {saveError ? (
@@ -459,7 +459,7 @@ export function StaffRelationsClient() {
         <button
           type="button"
           onClick={() => void loadStaff(keyword, organizeId)}
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-slate-700 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#003087] px-3 py-2 text-sm font-medium text-white hover:bg-[#00215C]"
         >
           Tìm kiếm
         </button>
@@ -505,7 +505,7 @@ export function StaffRelationsClient() {
       {/* dot-2747 (review136 X-36): nhãn đếm bền vững danh sách
           cơ sở + nhân viên (records là tổng thật, option chỉ
           trang đầu) — loading/lỗi thắng total cũ, rỗng thật
-          Tổng 0; amber cắt trang + lỗi cơ sở dưới đây giữ nguyên. */}
+          Tổng 0; ghi chú cắt trang + lỗi cơ sở dưới đây giữ nguyên. */}
       <p className="his-table-count mt-3 text-sm text-slate-600" data-testid="staff-relations-org-count">
         {pagedCountStateLabel({
           loading: orgList === null,
@@ -530,14 +530,14 @@ export function StaffRelationsClient() {
       </p>
 
       {!listLoading && staffList !== null && records !== null && records > staffList.length ? (
-        <p className="mt-2 text-sm text-amber-800" aria-live="polite">
+        <p className="mt-2 border-l-4 border-l-[#003087] bg-white pl-3 text-sm font-medium text-slate-900" aria-live="polite">
           Danh sách hiện {staffList.length}/{records} nhân viên — dùng ô tìm kiếm để
           thu hẹp.
         </p>
       ) : null}
 
       {orgError ? (
-        <p className="mt-2 text-sm text-amber-800">
+        <p className="mt-2 border-l-4 border-l-[#003087] bg-white pl-3 text-sm font-medium text-slate-900">
           Không tải được danh sách cơ sở ({orgError}) — danh sách nhân viên
           đang theo cơ sở của phiên đăng nhập.
         </p>

@@ -285,7 +285,7 @@ export function AdminResetPasswordClient() {
               : `Tổng ${records} người dùng theo phạm vi cơ sở của phiên: cơ sở cấp cao nhất gồm mọi tài khoản, không gồm tài khoản admin, kể cả tài khoản chưa gắn nhân viên; cơ sở con chỉ gồm người dùng đã gắn nhân viên thuộc cơ sở đó.`}
         </p>
         {options !== null && records !== null && records > options.length ? (
-          <p className="text-sm text-amber-800">
+          <p className="border-l-4 border-l-[#003087] bg-white pl-3 text-sm font-medium text-slate-900">
             Danh sách hiện {options.length}/{records} người dùng — dùng ô tìm kiếm để thu hẹp.
           </p>
         ) : null}

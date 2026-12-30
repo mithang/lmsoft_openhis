@@ -46,7 +46,7 @@ export default async function Page() {
       </ToChucHero>
       {/* Mẫu 3 S3: phạm vi full màn hình riêng nhóm Tổ chức. */}
       <div className="tc5-scope w-full max-w-none">
-      <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 shadow-sm">
+      <p className="mb-4 rounded-lg border border-slate-200 border-l-4 border-l-[#003087] bg-white px-4 py-3 text-sm leading-relaxed text-slate-900 shadow-sm">
         Lưu ý: cổng đăng nhập chung đã có mục Quản trị ứng dụng tương đương; trang này chỉ tra cứu tại
         Base HOSP. Thêm/sửa/xóa ứng dụng ở mục quản trị bên dưới. Tên miền/máy chủ nguyên văn từ API, rỗng hiện —.
       </p>

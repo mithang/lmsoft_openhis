@@ -225,7 +225,7 @@ function RelationSection({
       </h3>
       <p className="mt-1 text-sm text-slate-600">{RELATION_HINTS[kind]}</p>
       {kind === 'role' && !user.organizeId ? (
-        <p className="mt-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 rounded-lg border-l-4 border-l-amber-500 shadow-sm text-sm text-amber-900">
+        <p className="mt-2 rounded-md border border-slate-200 bg-white px-3 py-2 rounded-lg border-l-4 border-l-[#003087] shadow-sm text-sm text-slate-900">
           Vui lòng gán nhân viên cho người dùng trước — người dùng này chưa có cơ
           sở/nhân viên liên kết nên chưa mở được vai trò như hệ thống gốc.
         </p>
@@ -335,7 +335,7 @@ function RelationSection({
         >
           {saving ? 'Đang lưu…' : `Lưu ${spec.title.toLowerCase()}`}
         </button>
-        <span aria-live="polite" className="text-sm text-green-700">
+        <span aria-live="polite" className="text-sm text-[#003087] font-medium">
           {message}
         </span>
         {saveError ? (
@@ -425,7 +425,7 @@ export function UserRelationsClient() {
         <button
           type="button"
           onClick={() => void loadUsers(keyword)}
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-slate-700 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#003087] px-3 py-2 text-sm font-medium text-white hover:bg-[#00215C]"
         >
           Tìm kiếm
         </button>
@@ -471,7 +471,7 @@ export function UserRelationsClient() {
       {/* dot-2747 (review136 X-36): nhãn đếm bền vững danh sách
           người dùng theo records (tổng thật, option chỉ trang
           đầu) — lọc mới loading/lỗi thắng total cũ, rỗng thật
-          Tổng 0; amber cắt trang dưới đây giữ nguyên. */}
+          Tổng 0; ghi chú cắt trang dưới đây giữ nguyên. */}
       <p className="his-table-count mt-3 text-sm text-slate-600" data-testid="user-relations-count">
         {pagedCountStateLabel({
           loading: listLoading,
@@ -485,7 +485,7 @@ export function UserRelationsClient() {
       </p>
 
       {!listLoading && userList !== null && records !== null && records > userList.length ? (
-        <p className="mt-2 text-sm text-amber-800" aria-live="polite">
+        <p className="mt-2 border-l-4 border-l-[#003087] bg-white pl-3 text-sm font-medium text-slate-900" aria-live="polite">
           Danh sách hiện {userList.length}/{records} người dùng — dùng ô tìm kiếm để
           thu hẹp.
         </p>

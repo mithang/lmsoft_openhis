@@ -319,7 +319,7 @@ export function PermissionTreeClient() {
             {/* dot-2753 (review137 X-36): nhãn đếm bền vững danh sách
                 vai trò theo rolesTotal (tổng thật, option chỉ trang
                 đầu) — lỗi tải suy từ total null chưa từng tải được để
-                lỗi lưu không lật nhãn, rỗng thật Tổng 0; amber cắt
+                lỗi lưu không lật nhãn, rỗng thật Tổng 0; ghi chú cắt
                 trang dưới giữ nguyên. Không aria-live. */}
             <p className="his-table-count pq-count-pill" data-testid="permission-roles-count">
               {pagedCountStateLabel({

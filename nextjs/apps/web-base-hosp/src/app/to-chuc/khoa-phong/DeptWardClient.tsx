@@ -423,7 +423,7 @@ export function DeptWardClient() {
           {saving ? 'Đang lưu…' : 'Lưu liên kết khu bệnh'}
         </button>
         <span className="text-sm">
-          {message ? <span role="status" className="text-green-700">{message}</span> : null}
+          {message ? <span role="status" className="text-[#003087] font-medium">{message}</span> : null}
           {saveError ? (
             <span id="dept-ward-save-error" role="alert" className="text-red-700">
               {saveError}

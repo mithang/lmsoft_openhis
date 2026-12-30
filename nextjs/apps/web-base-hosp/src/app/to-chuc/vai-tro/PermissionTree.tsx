@@ -256,7 +256,7 @@ export function PermissionTree({
               key={node.id}
               data-permission-row={index}
               id={rowId(flatIndex.get(node.id) ?? 0)}
-              className={`flex min-h-[44px] items-center gap-1 rounded-md border-l-2 px-1 py-1 text-sm text-slate-800 hover:bg-white focus-within:bg-white ${isChecked ? 'border-l-[#003087] bg-white/80 font-medium' : isPartial ? 'border-l-amber-500 bg-amber-50/60' : 'border-l-transparent'} ${node.depth === 0 ? 'font-semibold text-slate-900' : ''}`}
+              className={`flex min-h-[44px] items-center gap-1 rounded-md border-l-2 px-1 py-1 text-sm text-slate-800 hover:bg-white focus-within:bg-white ${isChecked ? 'border-l-[#003087] bg-white/80 font-medium' : isPartial ? 'border-l-[#003087]/50 bg-[#F4F9FC]' : 'border-l-transparent'} ${node.depth === 0 ? 'font-semibold text-slate-900' : ''}`}
               style={{ paddingLeft: `${node.depth * 24 + 4}px` }}
             >
               {node.hasChildren ? (

@@ -219,17 +219,17 @@ function CatalogFakeFallback({ type, keyword }: { type: string; keyword: string 
   return (
     <section
       aria-labelledby="combination-catalog-fake-heading"
-      className="space-y-3 rounded-md border border-amber-300 bg-amber-50 p-3"
+      className="space-y-3 rounded-md border border-slate-200 border-l-4 border-l-[#003087] bg-white p-3"
     >
-      <h3 id="combination-catalog-fake-heading" className="text-base font-semibold text-amber-950">
+      <h3 id="combination-catalog-fake-heading" className="text-base font-semibold text-slate-900">
         Catalog mẫu Dữ liệu giả ZZFAKE — không phải danh mục BHYT thật
       </h3>
-      <p role="note" className="text-sm text-amber-950">
+      <p role="note" className="text-sm text-slate-900">
         Lưới đối chiếu thật không tải được (vendor/API chưa sẵn sàng) nên hiện mẫu giả
         ZZFAKE để kiểm chứng flow so sánh. Chờ vendor DDL/danh mục BHYT thật cho
         production; không dùng mẫu này để đối mã hay quyết toán. {COMBINATION_YIBAO_RESIDUAL}
       </p>
-      <div className="overflow-x-auto rounded-md border border-amber-200 bg-white" tabIndex={0} role="region" aria-label="Bảng catalog mẫu ZZFAKE (cuộn ngang)">
+      <div className="overflow-x-auto rounded-md border border-slate-200 bg-white" tabIndex={0} role="region" aria-label="Bảng catalog mẫu ZZFAKE (cuộn ngang)">
         <table className="tc5-table w-full text-left text-sm">
           <caption className="sr-only">Catalog mẫu ZZFAKE đối chiếu danh mục</caption>
           <thead className="bg-slate-100 text-slate-700">
@@ -241,7 +241,7 @@ function CatalogFakeFallback({ type, keyword }: { type: string; keyword: string 
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.code} className={selected?.code === row.code ? 'border-t border-amber-100 bg-amber-50' : 'border-t border-amber-100'}>
+              <tr key={row.code} className={selected?.code === row.code ? 'border-t border-slate-100 bg-[#F4F9FC]' : 'border-t border-slate-100'}>
                 <td className="whitespace-nowrap px-3 py-2">
                   <button
                     type="button"
@@ -273,7 +273,7 @@ function CatalogFakeFallback({ type, keyword }: { type: string; keyword: string 
           </tbody>
         </table>
       </div>
-      <div id="combination-catalog-fake-detail" aria-live="polite" className="space-y-2 text-sm text-amber-950">
+      <div id="combination-catalog-fake-detail" aria-live="polite" className="space-y-2 text-sm text-slate-900">
         {selected ? (
           <p>
             Đang so sánh mẫu: {selected.name} ({selected.code}) ↔ mã BHYT mẫu{' '}
@@ -593,7 +593,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
         {/* dot-3075: bảng vendor vắng -> rỗng + ghi chú thân thiện
             thay 502 đỏ; catalog vẫn mở mẫu ZZFAKE gắn nhãn giả. */}
         {sysNotice && !sysLoading && !sysError && (
-          <p role="note" className="rounded-md bg-amber-50 px-3 py-2 rounded-lg border border-amber-200 border-l-4 border-l-amber-500 shadow-sm text-sm text-amber-900">
+          <p role="note" className="rounded-md bg-white px-3 py-2 rounded-lg border border-slate-200 border-l-4 border-l-[#003087] shadow-sm text-sm text-slate-900">
             {sysNotice}
           </p>
         )}
@@ -737,7 +737,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
             caption={tab.ybTitle ?? tab.systemTitle}
           />
           {ybNotice && !ybLoading && !ybError && (
-            <p role="note" className="rounded-md bg-amber-50 px-3 py-2 rounded-lg border border-amber-200 border-l-4 border-l-amber-500 shadow-sm text-sm text-amber-900">
+            <p role="note" className="rounded-md bg-white px-3 py-2 rounded-lg border border-slate-200 border-l-4 border-l-[#003087] shadow-sm text-sm text-slate-900">
               {ybNotice}
             </p>
           )}

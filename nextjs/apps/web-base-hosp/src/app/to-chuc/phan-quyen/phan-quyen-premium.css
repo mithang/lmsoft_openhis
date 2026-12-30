@@ -216,13 +216,13 @@
 .pq-warn {
   margin-top: 0.75rem;
   border-radius: 0.5rem;
-  border: 1px solid #fde68a;
-  border-left: 4px solid #f59e0b;
-  background: #fffbeb;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #003087;
+  background: #ffffff;
   padding: 0.75rem 1rem;
   font-size: 0.875rem;
   line-height: 1.55;
-  color: #92400e;
+  color: #212b32;
 }
 
 /* ---------- Banner lỗi / thành công ---------- */
@@ -243,10 +243,10 @@
 }
 
 .pq-banner-ok {
-  border: 1px solid #a7f3d0;
-  border-left: 5px solid #059669;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #003087;
   background: #ffffff;
-  color: #065f46;
+  color: #212b32;
   font-weight: 600;
 }
 
@@ -297,9 +297,9 @@
 }
 
 .pq-swatch-partial {
-  background: #b45309;
-  color: #ffffff;
-  box-shadow: 0 2px 6px -2px rgb(180 83 9 / 0.7);
+  background: #ffffff;
+  border: 2px solid #003087;
+  color: #003087;
 }
 
 .pq-swatch-off {
@@ -332,8 +332,8 @@
 }
 
 .pq-tree [data-permission-row]:has(> label > [data-permission-check]:indeterminate) {
-  background-color: #fef3c7;
-  box-shadow: inset 4px 0 0 #f59e0b;
+  background-color: #f4f9fc;
+  box-shadow: inset 4px 0 0 rgb(0 48 135 / 0.45);
 }
 
 .pq-tree-region:focus-visible {
@@ -431,15 +431,15 @@
 }
 
 .pq-dirty-yes {
-  background: #fef3c7;
-  color: #92400e;
-  border: 1px solid #fcd34d;
+  background: #003087;
+  color: #ffffff;
+  border: 1px solid #003087;
 }
 
 .pq-dirty-no {
-  background: #ecfdf5;
-  color: #065f46;
-  border: 1px solid #a7f3d0;
+  background: #f4f9fc;
+  color: #003087;
+  border: 1px solid #003087;
 }
 
 .pq-btn-cancel {
@@ -511,9 +511,12 @@
 
 .pq-save-hint {
   flex-basis: 100%;
+  border-left: 4px solid #003087;
+  background: #ffffff;
+  padding-left: 0.75rem;
   font-size: 0.875rem;
   font-weight: 600;
-  color: #92400e;
+  color: #212b32;
 }
 
 /* ---------- Điện thoại ---------- */

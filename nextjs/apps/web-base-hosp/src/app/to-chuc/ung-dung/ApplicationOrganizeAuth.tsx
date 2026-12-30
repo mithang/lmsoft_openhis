@@ -521,7 +521,7 @@ export function ApplicationOrganizeAuth() {
         </p>
       ) : null}
       {appsTotal !== null && appsTotal > apps.length ? (
-        <p className="mt-2 text-sm text-amber-800" aria-live="polite">
+        <p className="mt-2 border-l-4 border-l-[#003087] bg-white pl-3 text-sm font-medium text-slate-900" aria-live="polite">
           Danh sách ứng dụng đang hiện {apps.length}/{appsTotal} mục đầu; ứng dụng ngoài danh sách
           này chưa chọn được tại đây.
         </p>
@@ -530,7 +530,7 @@ export function ApplicationOrganizeAuth() {
           ứng dụng theo appsTotal (tổng thật, option chỉ trang
           đầu) — lỗi tải suy từ total null chưa từng tải được để
           lỗi lưu không lật nhãn, tải lại loading thắng total cũ,
-          rỗng thật Tổng 0; amber cắt trang trên giữ nguyên. */}
+          rỗng thật Tổng 0; ghi chú cắt trang trên giữ nguyên. */}
       <p className="his-table-count mt-3 text-sm text-slate-600" data-testid="auth-apps-count">
         {pagedCountStateLabel({
           loading: loadingApps,
