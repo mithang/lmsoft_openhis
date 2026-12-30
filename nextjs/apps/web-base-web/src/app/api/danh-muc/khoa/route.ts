@@ -3,6 +3,7 @@ import {
   catalogError,
   catalogOk,
   catalogUnauthorized,
+  DepartRowsSchema,
   DepartSchema,
   fetchCatalog,
   filterByOrg,
@@ -27,6 +28,8 @@ export async function GET(req: NextRequest) {
       operator,
       { path: 'api/organize/GetsysDepartList', name: 'GetsysDepartList', withOrganizeId: true },
       DepartSchema,
+      // Vòng 29 S4: chốt tầng mảng trùng id (PK)/mảng thưa.
+      DepartRowsSchema,
     );
     const filtered = filterByOrg(rows, resolveOrganizeId(operator));
     return catalogOk(filtered, 'GetsysDepartList', { orgFiltered: true });

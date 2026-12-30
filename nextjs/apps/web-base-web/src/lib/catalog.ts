@@ -22,7 +22,10 @@ import { stripEnvelopeKeys } from './envelope-strip';
  * DutyStaffSchema (vòng 27 S4) và SysItemSchema/
  * FailedCodeMessageSchema (vòng 28 S5, hai họ lỏng cuối)
  * theo spec .NET (xem khối đối chiếu trước từng schema), vẫn
- * `.passthrough()` field lạ vendor thêm.
+ * `.passthrough()` field lạ vendor thêm. Tầng mảng (trùng danh
+ * tính/mảng thưa) đã chốt cho CashPay (vòng 26), StaffDuty/
+ * DutyStaff (vòng 27), SysItem/FailedCodeMessage (vòng 28) và
+ * Depart (vòng 29 S4, trùng id PK).
  *
  * Envelope gửi BaseAPI (khác `baseapi.ts`: endpoint danh mục yêu cầu
  * `OrganizeId` ở TOP-LEVEL, và probe đã verify với `AppId: "His.NextJS"`):
@@ -329,6 +332,25 @@ function catalogRowsSchema<T>(
       }),
     );
 }
+
+// Vòng 29 S4: họ khoa còn lỏng ở tầng mảng — route khoa chỉ
+// truyền DepartSchema (z.array trần) nên trùng id qua thành
+// tổng khoa giả, mảng thưa bị bỏ lặng thành thiếu dòng. Spec
+// .NET: OrgServiceController.GetsysDepartList SUCCESS vô điều
+// kiện List<SysDepartmentEntity>, service FindAllWithAttr toàn
+// bộ bảng Sys_Department; entity Id
+// [SugarColumn(IsPrimaryKey = true)] nên trùng id là payload
+// lệch spec. So trùng không phân biệt hoa/thường + bỏ khoảng
+// trắng cuối theo so sánh SQL Server (tiền lệ mã lỗi vòng 28).
+// Trùng code khác id/cơ sở không chặn: Code không chứng minh
+// duy nhất và service trả khoa mọi org. Lệch spec ném
+// BAD_SCHEMA -> route catalogError 502 tiếng Việt có dấu; []
+// rỗng thật giữ nguyên.
+export const DepartRowsSchema = catalogRowsSchema(
+  DepartSchema,
+  (row) => row.id.replace(/ +$/, '').toLowerCase(),
+  'máy chủ trả danh sách khoa không hợp lệ',
+);
 
 // Danh tính dòng quan hệ nhân viên–chức vụ là cặp (staffId,
 // dutyCode) — UI rowKeyFields ['dutyCode','staffId']; cùng
