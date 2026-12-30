@@ -6,7 +6,8 @@ import { CatalogPageShell } from '../CatalogPageShell';
 export const dynamic = 'force-dynamic';
 
 /**
- * Dân tộc (SysNation) — 71 dòng thật qua BaseAPI POST api/system/GetsysNationList.
+ * Dân tộc (SysNation) — dữ liệu thật qua BaseAPI POST api/system/GetsysNationList.
+ * Không ghi số dòng cứng trên giao diện: số thật đổi theo dữ liệu, live L5 đối chiếu tổng thật.
  * Cột thật: mzCode / mzmc / py. Viết lại từ trang shell BLOCKED-NO-API (dot-55 #60).
  */
 export default async function Page() {
@@ -17,8 +18,8 @@ export default async function Page() {
       title="Dân tộc"
       intro={
         <>
-          Danh sách 71 dân tộc trong hệ thống — dùng khi khai báo dân tộc của bệnh nhân. Dữ liệu thật qua
-          hệ thống gốc.
+          Danh sách dân tộc trong hệ thống — dùng khi khai báo dân tộc của bệnh nhân. Dữ liệu thật qua
+          hệ thống gốc, tổng số dòng hiển thị theo dữ liệu tải về.
         </>
       }
     >

@@ -22,7 +22,9 @@ import {
 // thanh phan trang gia (mau sett dot-1683/cis dot-1756) — chi nguyen thap
 // phan thuan qua intParamOf, dang hong -> NaN -> 400 nhu gia tri am/0 cu.
 const QuerySchema = z.object({
-  keyword: z.string().optional(),
+  // dot-r15-s3: giới hạn độ dài từ khóa fail-closed (400) — từ khóa
+  // khổng lồ không được đưa vào lọc toàn danh mục ở BFF.
+  keyword: z.string().max(200).optional(),
   page: z.union([z.string(), z.number()]).transform((v) => (typeof v === 'number' ? v : intParamOf(v, NaN))).pipe(z.number().int().min(1)).default(1),
   pageSize: z.union([z.string(), z.number()]).transform((v) => (typeof v === 'number' ? v : intParamOf(v, NaN))).pipe(z.number().int().min(1).max(100)).default(15),
 });

@@ -16,7 +16,8 @@ export const dynamic = 'force-dynamic';
  * trình duyệt chỉ nhận 15 dòng/trang.
  *
  * GIỚI HẠN TRUNG THỰC:
- * - Chỉ đọc — thêm/sửa/xóa chẩn đoán chờ quyết ghi #1, không nút giả.
+ * - Phần tra cứu phía trên chỉ đọc; thêm/sửa thật ở mục Quản trị chẩn đoán
+ *   bên dưới qua SysDiagnosis_GetGridJson/GetFormJson/SubmitForm gốc.
  * - Tên chẩn đoán tiếng Trung giữ nguyên văn như dữ liệu gốc, không tự dịch.
  * - Cột ZDDM_ICD10 của API bằng đúng ZDDM ở cả 37781 dòng — không phải bảng
  *   map sang mã ICD-10 quốc tế.
@@ -32,8 +33,8 @@ export default async function ChanDoanPage() {
         title="Danh mục chẩn đoán hệ thống"
         intro={
           <>
-            Tra cứu mã chẩn đoán theo mã hoặc tên — dữ liệu thật từ hệ thống gốc, chỉ đọc, 15
-            dòng/trang. Tên chẩn đoán tiếng Trung giữ nguyên văn như dữ liệu gốc.
+            Tra cứu mã chẩn đoán theo mã hoặc tên ở phần chỉ đọc phía trên — dữ liệu thật từ hệ
+            thống gốc, 15 dòng/trang. Tên chẩn đoán tiếng Trung giữ nguyên văn như dữ liệu gốc.
           </>
         }
         note="Lưu ý: cột mã ICD-10 của API (ZDDM_ICD10) bằng đúng mã gốc ZDDM ở toàn bộ danh mục, không phải bảng đối chiếu sang ICD-10 quốc tế; danh mục có lẫn mã hội chứng Đông y (ZY/ZZ), hiện đúng mã gốc. Thêm/sửa chẩn đoán ở mục quản trị bên dưới."

@@ -6,7 +6,8 @@ import { CatalogPageShell } from '../CatalogPageShell';
 export const dynamic = 'force-dynamic';
 
 /**
- * Quốc tịch (SysNationality) — 262 dòng thật qua BaseAPI POST api/system/GetsysNationalityList.
+ * Quốc tịch (SysNationality) — dữ liệu thật qua BaseAPI POST api/system/GetsysNationalityList.
+ * Không ghi số dòng cứng trên giao diện: số thật đổi theo dữ liệu, live L5 đối chiếu tổng thật.
  * Cột thật: gjCode / gjmc / py. Viết lại từ trang shell BLOCKED-NO-API (dot-55 #60).
  */
 export default async function Page() {
@@ -17,8 +18,8 @@ export default async function Page() {
       title="Quốc tịch"
       intro={
         <>
-          Danh sách 262 quốc tịch trong hệ thống — dùng khi khai báo quốc tịch của bệnh nhân. Dữ liệu thật
-          qua hệ thống gốc.
+          Danh sách quốc tịch trong hệ thống — dùng khi khai báo quốc tịch của bệnh nhân. Dữ liệu thật
+          qua hệ thống gốc, tổng số dòng hiển thị theo dữ liệu tải về.
         </>
       }
     >
