@@ -48,6 +48,10 @@ async function globalSetup(config: FullConfig) {
   if (!password) throw new Error('Thiếu env DOT62_E2E_PASSWORD — không login E2E dot-62');
   const ctx = await request.newContext({ baseURL });
   const res = await ctx.post('/api/auth/login', {
+    // Vòng 29 S5: middleware kiểm Origin cho request ghi /api/*
+    // (chống CSRF same-site) — client không phải browser khai
+    // Origin cùng cổng như browser thật.
+    headers: { Origin: new URL(baseURL).origin },
     data: { username: '000000', password },
   });
   const json = (await res.json()) as { ok?: boolean; user?: { userCode?: string } };

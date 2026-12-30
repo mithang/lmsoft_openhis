@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
+import { checkSameOrigin, isMutatingMethod } from '@/lib/csrf';
 
 /**
  * Route protection (lớp 1 — nhanh): mọi route trừ /login, /api/auth/*,
@@ -44,6 +45,25 @@ import { SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
  */
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  // Vòng 29 S5 (mẫu web-base-hosp X-10 dot-2538): request ghi
+  // /api/* phải cùng nguồn — kiểm TRƯỚC mọi exempt để đăng
+  // nhập/đăng xuất cũng không bị CSRF same-site (cookie Lax vẫn
+  // đi kèm POST cổng khác cùng host/subdomain). GET/HEAD giữ
+  // nguyên guard phiên cũ; response chặn không echo header
+  // client khai, kèm no-store như response auth.
+  if (pathname.startsWith('/api/') && isMutatingMethod(req.method)) {
+    const verdict = checkSameOrigin(req.headers);
+    if (!verdict.ok) {
+      return NextResponse.json(
+        {
+          ok: false,
+          kind: 'CSRF_ORIGIN_FORBIDDEN',
+          error: 'Yêu cầu bị chặn vì nguồn gửi không cùng cổng. Tải lại trang và thử lại.',
+        },
+        { status: 403, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
+  }
   if (
     pathname === '/login' ||
     pathname === '/api/health' ||
