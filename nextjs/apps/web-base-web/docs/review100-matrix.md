@@ -228,6 +228,7 @@ Tổng sau delta thật vòng 4: PASS-code 112 / PARTIAL 0 / MISSING 1 / BLOCKED
 ## Số liệu kiểm thử và triển khai (ảnh chụp dot-3369)
 
 - Kiểm thử đơn vị: 181 file `tests/unit/*.test.ts` tại dot-3369 (180 file tại V2.2 `93acf56af` sau vòng 4 đã merge + 1 file guard mới của dot-3369; ảnh chụp trước đó là 175 file tại dot-3362 và 168 file tại dot-3356); slice khác thêm file kiểm thử thì số này tăng, guard chỉ khóa mức tối thiểu để không đỏ oan khi merge song song. Kiểm thử đầu-cuối: 4 file `tests/e2e/*.spec.ts` + 3 file `*.setup.ts`.
+- Cập nhật danh mục kiểm thử vòng 19: ảnh chụp 181 file ở trên là số lịch sử tại dot-3369, đã cũ. Mốc khóa tối thiểu hiện hành là **245 file** `tests/unit/*.test.ts` (nền 244 file cộng 1 file kiểm thử phiên của slice S5 vòng 18, khóa tại `tests/unit/round18-s5-session-tests.test.ts`); số file thật đếm tại nền vòng 19 `9d8bb916c` là **249 file**, kiểm thử đầu-cuối vẫn 4 file `tests/e2e/*.spec.ts` cộng 3 file `*.setup.ts`. Chi tiết tại mục vòng 19 ở cuối tài liệu này.
 - Triển khai: cổng Next.js của web-base-web là 3538 (khớp `dev`/`start` trong `package.json` và bảng cổng 11 ứng dụng ở `nextjs/deploy/README.md`); cổng .NET gốc 5238 đang shed. Đổi cổng phải sửa cả ba nơi cùng lúc, guard dot-3354 kiểm tra chéo.
 - Guard liên quan: dot-3343 khóa ma trận, dot-3344 khóa token ocean, dot-3345 khóa tiếng Việt có dấu/CJK trong mã nguồn, dot-3354 khóa tài liệu có dấu/CJK + token ocean + số liệu kiểm thử/triển khai; dot-3356 cập nhật hai guard ma trận/tài liệu theo delta thật vòng 2 (111/0/1/19); dot-3362 thêm guard khóa delta thật vòng 3 (112/0/1/18, mục 13 PASS, mục 6 vẫn MISSING, mẫu số hiệu lực đề xuất 113 chưa ký); dot-3369 thêm guard khóa delta thật vòng 4 (giữ nguyên 112/0/1/18, dot-3364 không có commit riêng, mọi PASS vẫn là PASS-code chưa live-check).
 
@@ -905,3 +906,65 @@ kiểm chứng xong.
 Quy trình vòng 18 slice S6 đủ sáu bước Planning → Review →
 Development → Testing → Review → Publishing, ghi tại
 `docs/round18-s6-workflow.md`.
+
+## Vòng 19: cập nhật danh mục kiểm thử 181 → 245, PASS live giữ nguyên 26/112 (slice S6)
+
+Vòng 19 mở từ `9d8bb916c` trên `V2.2` sau khi sáu slice vòng 18
+đã hợp nhất, branch `dot-r19-baseweb-s6-docs`, worktree riêng.
+Slice S6 chỉ cập nhật tài liệu: không sửa mã nguồn, không sửa
+kiểm thử, không sửa dữ liệu, không đăng nhập, không tự nâng
+PASS, không tự hợp nhất, không tự đẩy mã, không xóa Web MVC và
+không đụng cây HO71.
+
+Cập nhật danh mục kiểm thử (counts/inventory) là việc chính của
+slice này. Ảnh chụp 181 file tại dot-3369 trong mục số liệu
+kiểm thử ở trên là số lịch sử đúng tại thời điểm đó nhưng đã
+cũ so với cây mã hiện tại, nên vòng 19 ghi rõ mốc mới thay vì
+sửa lại lịch sử: mốc khóa tối thiểu hiện hành là **245 file**
+`tests/unit/*.test.ts`, gồm nền 244 file cộng 1 file kiểm thử
+phiên của slice S5 vòng 18 và được khóa mức tối thiểu tại
+`tests/unit/round18-s5-session-tests.test.ts` để slice song
+song thêm file không đỏ oan khi parent hợp nhất. Số file thật
+đếm trực tiếp tại nền vòng 19 `9d8bb916c` là **249 file** kiểm
+thử đơn vị, vì các slice vòng 18 còn lại cũng đã thêm file
+kiểm thử sau mốc 245; kiểm thử đầu-cuối giữ nguyên 4 file
+`tests/e2e/*.spec.ts` cộng 3 file `*.setup.ts`. Khi số file
+thật tăng tiếp, tài liệu ghi số thật của nền mới và giữ mốc
+khóa tối thiểu 245 cho tới khi guard được nâng có chủ đích.
+
+Trạng thái thật tại điểm mở vòng 19, tách bạch các tầng số
+liệu và không tự nâng mục nào:
+
+| Chỉ số | Giá trị |
+| --- | --- |
+| Mẫu số hiệu lực | **112** mục |
+| PASS-code | **112/112**, không mục nào đổi trạng thái ở tầng mã nguồn |
+| Đợt L1 (10 mục LC-001 đến LC-010, họ F1) | Đạt trọn **10/10** ở vòng 13 |
+| Đợt L2 (16 mục LC-024 đến LC-039, họ F3) | Đạt trọn **16/16** ở vòng 16; residual ủy quyền đã đóng |
+| PASS live | **26/112** (10 mục L1 + 16 mục L2/F3); slice này không tự nâng thêm mục nào |
+| PARTIAL tầng kiểm tra trực tiếp | **0/112** |
+| Chưa kiểm tra trực tiếp | **86/112** (đợt L3 đến L7 chưa có bằng chứng trực tiếp mới ghi trong tài liệu tới nền `9d8bb916c`) |
+| Đợt L3 (13 mục LC-011 đến LC-023, họ F2) | Vẫn chưa chạy trong bằng chứng đã ghi: bị chặn bộ nhớ ở vòng 17 và chưa có kết quả trực tiếp nào của vòng 18 được ghi vào tài liệu, nên 13 mục giữ nguyên chưa kiểm tra trực tiếp |
+| Danh mục kiểm thử đơn vị | Mốc khóa tối thiểu **245 file**, số thật **249 file** tại nền `9d8bb916c` |
+| Cổng xóa Web MVC | Vẫn đóng |
+
+Kiểm tra cộng số: 26 mục PASS live + 0 mục PARTIAL + 86 mục
+chưa kiểm tra trực tiếp = 112 mục của mẫu số hiệu lực. Kế
+hoạch kiểm tra trực tiếp vòng 19 giữ nguyên đợt L3 họ F2 đủ
+13 mục LC-011 đến LC-023 theo `docs/livecheck112-plan.md` và
+`docs/round14-l3-f2-checklist.md`, chỉ dựng và chạy khi qua
+cổng bộ nhớ đã chốt (heap1536, bộ nhớ khả dụng tối thiểu
+1400MB, một bản dựng tại một thời điểm) và không tranh tài
+nguyên với buổi demo web-base-hosp tối 30/12. Trần PASS live
+sau đợt L3 vẫn là **39/112** nếu đợt L3 đạt trọn 13/13
+(26 + 13 = 39), còn lại 73 mục của các đợt L4 đến L7 chưa
+kiểm tra trực tiếp (39 + 73 = 112); đây là trần theo phạm vi,
+không phải kết quả hiện tại. Chỉ ghi PASS live chính thức
+từng mục sau khi web-checker giao bằng chứng của chính mục đó
+và parent kiểm chứng xong. Cổng xóa Web MVC vẫn đóng; chỉ xét
+xóa sau khi đủ 112 mục PASS live, đủ 100 vòng review thật và
+parent kiểm chứng xong.
+
+Quy trình vòng 19 slice S6 đủ sáu bước Planning → Review →
+Development → Testing → Review → Publishing, ghi tại
+`docs/round19-s6-workflow.md`.
