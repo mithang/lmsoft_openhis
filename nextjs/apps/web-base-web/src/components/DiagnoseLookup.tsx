@@ -106,7 +106,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: A00, hoặc tên chẩn đoán"
-            className="min-h-[44px] min-w-0 flex-1 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-4 py-3 text-base text-[var(--his-ocean-text)] shadow-[0_1px_2px_rgb(7_59_92/0.06)] outline-none transition placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.35)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] sm:text-lg"
+            className="min-h-[44px] min-w-0 flex-1 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-4 py-3 text-base text-[var(--his-ocean-text)] shadow-[0_1px_2px_rgb(7_59_92/0.06)] outline-none transition placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] sm:text-lg"
           />
           <AppButton type="submit" data-testid="chan-doan-search-button">
             Tìm kiếm
@@ -134,7 +134,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
             <div data-testid="chan-doan-error" role="alert" className="rounded-[var(--his-radius-md)] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 shadow-[0_4px_14px_rgb(7_59_92/0.08)]">
               <p className="font-semibold">Chưa tải được danh mục chẩn đoán</p>
               <p className="mt-1">{error}</p>
-              <button type="button" data-testid="chan-doan-retry" onClick={() => void load(appliedQ, page)} className="mt-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--his-ocean-header)] transition hover:border-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] focus:outline-none focus:ring-2 focus:ring-[rgb(18_131_195/0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
+              <button type="button" data-testid="chan-doan-retry" onClick={() => void load(appliedQ, page)} className="mt-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--his-ocean-header)] transition hover:border-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
                 Thử tải lại
               </button>
             </div>

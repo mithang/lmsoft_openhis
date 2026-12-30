@@ -207,12 +207,9 @@ describe('dot3375 components: ocean thay teal, dấu/CJK guard', () => {
   it('7 file đã sửa dùng token ocean đúng chỗ teal/hex cũ', () => {
     const anchors: Record<string, string[]> = {
       'src/components/BaseDot160Tools.tsx': [
-        // dot-3417: dot-3412 premium ocean — ring rgb nhấn + outline đặc,
-        // nút chính gradient, nút phụ viền điều khiển trên trắng.
-        'focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.35)] focus-visible:outline-2',
+        'focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)]',
         'bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-semibold text-white',
-        'hover:bg-[image:var(--his-gradient-primary-hover)]',
-        'border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-medium text-[var(--his-ocean-header)]',
+        'border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)] px-4 py-3 text-sm font-medium text-[var(--his-ocean-deep)]',
       ],
       'src/components/AppOrgAuthClient.tsx': [
         // dot-3409: premium ocean khôi phục dot-3407 — thông báo
@@ -226,24 +223,23 @@ describe('dot3375 components: ocean thay teal, dấu/CJK guard', () => {
       ],
       'src/components/ChargeFeeBrowse.tsx': [
         // dot-3380: ring tint + outline đặc ocean khi focus bàn phím.
-        'focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.35)] focus-visible:outline-2',
+        'focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2',
         // dot-3409: placeholder ví dụ đã có dấu đầy đủ (dot-3398).
         'placeholder="Ví dụ: 04, Phí xét nghiệm…"',
         "placeholder: 'Ví dụ: 20240613, Sổ khám ngoại trú…'",
       ],
-      // dot-3409: vòng focus premium ocean dùng rgb nhấn trong suốt.
+      // dot-3418 vòng 12: ring đặc accent thay rgb trong suốt mờ (1,7:1).
       'src/components/OrgsClient.tsx': [
-        'focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.4)]',
+        'focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2',
       ],
       'src/components/SystemAppsClient.tsx': [
-        'focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.4)]',
+        'focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2',
       ],
       'src/components/VisitNumChart.tsx': [
         // dot-3409: hai series xanh biển đậm/nhạt, chú giải khớp màu
         // đường — vẫn 0 teal/hex teal, không đổi nghiệp vụ biểu đồ.
         'stroke="#0A5C8C"',
         'stroke="#1283C3"',
-        // dot-3417: chú giải nay dùng token, khớp màu hai đường.
         'rounded bg-[var(--his-ocean-primary)]',
         'rounded bg-[var(--his-ocean-accent)]',
       ],

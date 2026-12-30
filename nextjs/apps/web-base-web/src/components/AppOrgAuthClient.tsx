@@ -191,7 +191,7 @@ export function AppOrgAuthClient() {
             setError(null);
             setAppsReloadSeq((n) => n + 1);
           }}
-          className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-red-700 bg-white px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(185_28_28/0.4)]"
+          className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-red-700 bg-white px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700"
         >
           Thử tải lại
         </button>
@@ -232,7 +232,7 @@ export function AppOrgAuthClient() {
               }
               switchApp(e.target.value);
             }}
-            className="min-h-[44px] w-full min-w-0 rounded-md border border-[var(--his-control-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.4)]"
+            className="min-h-[44px] w-full min-w-0 rounded-md border border-[var(--his-control-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]"
           >
             {apps.map((a) => (
               <option key={a.id} value={a.id}>
@@ -251,7 +251,7 @@ export function AppOrgAuthClient() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Ví dụ: bệnh viện"
-            className="min-h-[44px] w-full min-w-0 rounded-md border border-[var(--his-control-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.4)]"
+            className="min-h-[44px] w-full min-w-0 rounded-md border border-[var(--his-control-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]"
           />
         </label>
       </div>
@@ -279,7 +279,7 @@ export function AppOrgAuthClient() {
           <p role="status" aria-live="polite" className="mt-3 text-sm font-medium text-[var(--his-ocean-text-muted)]" data-testid="app-org-auth-count">
             Đã ủy quyền {checked.size} / {orgs.length} cơ sở
             {dirty ? (
-              <span role="status" className="font-medium text-amber-800">
+              <span role="status" className="font-medium text-[var(--his-ocean-header)]">
                 {' '}
                 — có thay đổi chưa lưu
               </span>
@@ -308,7 +308,7 @@ export function AppOrgAuthClient() {
             >
               {filtered.map((org) => (
                 <li key={org.id}>
-                  <label className="flex min-h-[44px] cursor-pointer items-center gap-3 px-3 py-2 text-sm text-[var(--his-ocean-text)] transition-colors hover:bg-[var(--his-ocean-tint)] has-[:focus-visible]:bg-[var(--his-ocean-tint-strong)]">
+                  <label className="flex min-h-[44px] cursor-pointer items-center gap-3 px-3 py-2 text-sm text-[var(--his-ocean-text)] transition-colors hover:bg-[var(--his-ocean-tint)] focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[var(--his-ocean-primary)] has-[:focus-visible]:bg-[var(--his-ocean-tint-strong)]">
                     <input
                       type="checkbox"
                       data-testid={`app-org-auth-check-${org.id}`}
@@ -347,7 +347,7 @@ export function AppOrgAuthClient() {
               data-testid="app-org-auth-save"
               disabled={busy || !dirty}
               onClick={save}
-              className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-md bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-semibold text-white shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)] disabled:cursor-not-allowed disabled:bg-none disabled:bg-[var(--his-ocean-tint-strong)] disabled:text-[var(--his-ocean-text-muted)] disabled:shadow-none sm:flex-none"
+              className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-md bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-semibold text-white shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] disabled:cursor-not-allowed disabled:bg-none disabled:bg-[var(--his-ocean-tint-strong)] disabled:text-[var(--his-ocean-text-muted)] disabled:shadow-none sm:flex-none"
             >
               Lưu ủy quyền
             </button>
@@ -356,7 +356,7 @@ export function AppOrgAuthClient() {
               data-testid="app-org-auth-all"
               disabled={busy}
               onClick={() => setConfirmAction('all')}
-              className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-md border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--his-ocean-header)] transition hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)] disabled:cursor-not-allowed disabled:border-[var(--his-ocean-border)] disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)] sm:flex-none"
+              className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-md border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--his-ocean-header)] transition hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] disabled:cursor-not-allowed disabled:border-[var(--his-ocean-border)] disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)] sm:flex-none"
             >
               Ủy quyền tất cả
             </button>
@@ -365,7 +365,7 @@ export function AppOrgAuthClient() {
               data-testid="app-org-auth-cancel-all"
               disabled={busy}
               onClick={() => setConfirmAction('cancel-all')}
-              className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-md border border-red-700 bg-white px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(185_28_28/0.4)] disabled:cursor-not-allowed disabled:border-red-200 disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)] sm:flex-none"
+              className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-md border border-red-700 bg-white px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 disabled:cursor-not-allowed disabled:border-red-200 disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)] sm:flex-none"
             >
               Hủy tất cả
             </button>

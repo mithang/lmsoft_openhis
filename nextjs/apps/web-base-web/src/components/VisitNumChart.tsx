@@ -83,7 +83,7 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
           role="img"
           aria-label={`Biểu đồ đường số lượng người khám 12 tháng: ngoại trú tổng ${data.outpatientTotal}, nội trú tổng ${data.inpatientTotal}`}
         >
-          <line x1={PAD} y1={H - PAD} x2={W - PAD} y2={H - PAD} stroke="#A9C6D8" />
+          <line x1={PAD} y1={H - PAD} x2={W - PAD} y2={H - PAD} stroke="#5F8DAB" />
           <polyline points={line('outpatient')} fill="none" stroke="#0A5C8C" strokeWidth="2.5" />
           <polyline points={line('inpatient')} fill="none" stroke="#1283C3" strokeWidth="2.5" strokeDasharray="6 3" />
           {data.months.map((m, i) => (

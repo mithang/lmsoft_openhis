@@ -18,7 +18,7 @@ describe('dot-3358 BaseCrudClient premium ocean', () => {
     expect(crud).not.toContain('min-h-[40px]');
     expect(crud).toContain("'min-h-[44px] w-full");
     expect(crud).toContain('min-h-[44px] min-w-[44px]');
-    expect(crud).toContain('focus-visible:ring-[rgb(18_131_195/0.55)]');
+    expect(crud).toContain('focus-visible:ring-[var(--his-ocean-accent)]');
     expect(crud).toContain('const btnDangerCls =');
     expect(crud).toContain('className={btnDangerCls}');
   });
@@ -52,7 +52,7 @@ describe('dot-3358 ServerPagedBrowse premium ocean', () => {
     expect(browse).not.toContain('teal-');
     expect(browse).toContain('min-h-[44px] min-w-[44px] items-center justify-center');
     expect(browse).toContain('text-[var(--his-ocean-primary)]');
-    expect(browse).toContain('focus-visible:ring-[rgb(18_131_195/0.55)]');
+    expect(browse).toContain('focus-visible:ring-[var(--his-ocean-accent)]');
   });
 
   it('bảng bọc class dùng chung; rỗng có nút xóa điều kiện + tải lại', () => {
