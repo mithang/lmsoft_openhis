@@ -215,7 +215,10 @@ describe('dot-1613 BaseWeb Rehab CollectionMethod + px', () => {
     const khoan = read('src/app/phuc-hoi/khoan-thu/page.tsx');
     const phanLoai = read('src/app/phuc-hoi/phan-loai-phi/page.tsx');
     expect(khoan).toContain(
-      "{ name: 'CollectionMethod', label: 'Phương thức tính phí', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Số lần dịch vụ' }, { value: '2', label: 'Thời lượng' }], valueLabels: { '1': 'Số lần dịch vụ', '2': 'Thời lượng', '0': 'Thời lượng' } }",
+      // Vòng 17 S5: thêm lựa chọn 0 "Thời lượng (mặc định cũ)" để
+      // biểu mẫu sửa bản ghi cũ CollectionMethod=0 hiện đúng giá trị
+      // thật thay vì placeholder (xem docs/round17-s5-workflow.md).
+      "{ name: 'CollectionMethod', label: 'Phương thức tính phí', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Số lần dịch vụ' }, { value: '2', label: 'Thời lượng' }, { value: '0', label: 'Thời lượng (mặc định cũ)' }], valueLabels: { '1': 'Số lần dịch vụ', '2': 'Thời lượng', '0': 'Thời lượng' } }",
     );
     expect(khoan).toContain("{ name: 'px', label: 'Thứ tự', type: 'number', step: '1' }");
     expect(phanLoai).toContain("{ name: 'px', label: 'Thứ tự', type: 'number', step: '1' }");
