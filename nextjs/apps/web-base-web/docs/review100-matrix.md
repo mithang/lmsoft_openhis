@@ -1078,3 +1078,58 @@ review thật và parent kiểm chứng xong.
 Quy trình vòng 21 slice S6 đủ sáu bước Planning → Review →
 Development → Testing → Review → Publishing, ghi tại
 `docs/round21-s6-workflow.md`.
+
+## Vòng 22: PASS live 75/112, các mục nêu tên chờ live hoặc đang sửa, đợt L6 sắp chạy (slice S6b)
+
+Vòng 22 mở từ `e56d9c9e7` trên `V2.2` sau khi các slice vòng 21
+đã hợp nhất, branch `dot-r22-baseweb-s6b-docs`, worktree riêng.
+Slice S6b thay slice S6 bị chặn ở cây `wt-r22-s6-docs` và không
+đụng cây đó; slice này chỉ cập nhật tài liệu và guard kiểm thử
+tài liệu: không sửa mã nguồn sản phẩm, không sửa `Shell.tsx`,
+không sửa `globals.css`, không sửa middleware, không sửa
+backend, không đăng nhập, không tự nâng PASS, không tự hợp
+nhất, không tự đẩy mã, không xóa Web MVC và không đụng cây
+HO71.
+
+Trạng thái thật đầu vòng 22, tách bạch các tầng số liệu và ghi
+đúng trạng thái được giao, không tự nâng mục nào:
+
+| Chỉ số | Giá trị |
+| --- | --- |
+| Mẫu số hiệu lực | **112** mục |
+| PASS-code | **112/112**, không mục nào đổi trạng thái ở tầng mã nguồn |
+| PASS live | **75/112**; slice này không tự nâng thêm mục nào |
+| LC-040 và LC-042 | PARTIAL hoặc còn khuyết điểm, **chờ kiểm tra trực tiếp** (live-check) |
+| LC-055 | Kiểm chứng dữ liệu đầu vào (validation) **chờ kiểm tra trực tiếp** |
+| LC-067, LC-075, LC-077, LC-080 và LC-082 | Nhóm phân trang phía trình duyệt (clientPaging), **đang sửa trong vòng 22** |
+| LC-070, LC-071 và LC-072 | Nhóm phạm vi tổ chức (orgScope), **đang sửa trong vòng 22** |
+| Đợt L6 | **Sắp chạy** |
+| Danh mục kiểm thử đơn vị | Số thật **265 file** tại nền `e56d9c9e7`, guard vòng 22 khóa mức tối thiểu 266 file |
+| Cổng xóa Web MVC | Vẫn đóng |
+
+Không tự suy tổng số mục PARTIAL hay tổng số mục chưa kiểm tra
+trực tiếp trong vòng 22: danh sách mục nêu tên ở bảng trên là
+danh sách rút gọn được giao, cộng với các đợt L6 và L7 sẽ vượt
+mẫu số 112, nên tài liệu chỉ ghi đúng trạng thái được giao theo
+từng mục nêu tên, không cộng dồn thành tổng và không tự nâng
+PASS. Chỉ ghi PASS live chính thức từng mục sau khi web-checker
+giao bằng chứng của chính mục đó và parent kiểm chứng xong.
+Cổng xóa Web MVC vẫn đóng; chỉ xét xóa sau khi đủ 112 mục PASS
+live, đủ 100 vòng review thật và parent kiểm chứng xong.
+
+Bối cảnh portal đầu tiên web-base-hosp tại thời điểm mở vòng
+22: ma trận **461/461 mục**, pilot demo **99 PASS + 1 PASS\* +
+0 FAIL**, demo đã PASS, nhưng giao diện xanh nước biển (ocean)
+vẫn chờ user duyệt nên chưa coi là nghiệm thu xong. Kết quả của
+portal đó không đổi PASS live 75/112 hay bất kỳ số liệu nào của
+web-base-web.
+
+Hạn chế dữ liệu đã biết: cột `Name` kiểu `varchar` theo bảng mã
+GBK làm mất dấu tiếng Việt khi lưu tên. Việc chuyển cột sang
+`nvarchar` là migration chờ quyết định ở môi trường production;
+vòng này chỉ ghi nhận hạn chế, không tự thực hiện migration và
+không ghi thành đã xử lý.
+
+Quy trình vòng 22 slice S6b đủ sáu bước Planning → Review →
+Development → Testing → Review → Publishing, ghi tại
+`docs/round22-s6b-workflow.md`.
