@@ -326,8 +326,14 @@ describe('vòng 28 S2 — session route + dispatch /api/base', () => {
     expect(ok.status).toBe(200);
     // Chỉ đúng {newpwd} lên upstream, tài khoản từ session.
     expect(mockCallBase.mock.calls[0][1]).toEqual({ newpwd: 'abc123' });
-    const id = cookie.split('=')[1];
-    expect(operatorMustChangePassword(getSession(id))).toBe(false);
+    // Vòng 32 S5: đổi mật khẩu xong xoay id phiên — id cũ chết,
+    // cờ xóa trên id mới trong Set-Cookie.
+    const oldId = cookie.split('=')[1];
+    const newId = (ok.headers.get('set-cookie') ?? '').split(';')[0].split('=')[1];
+    expect(newId).toBeTruthy();
+    expect(newId).not.toBe(oldId);
+    expect(getSession(oldId)).toBeNull();
+    expect(operatorMustChangePassword(getSession(newId))).toBe(false);
   });
 });
 
@@ -358,7 +364,12 @@ describe('vòng 28 S2 — POST /api/doi-mat-khau', () => {
     expect(json.mustChangePassword).toBe(false);
     expect(mockCallBase.mock.calls[0][0]).toBe('User_SubmitPersonalPassword');
     expect(mockCallBase.mock.calls[0][1]).toEqual({ newpwd: 'abc123' });
-    expect(operatorMustChangePassword(getSession(cookie.split('=')[1]))).toBe(false);
+    // Vòng 32 S5: xoay id phiên sau đổi mật khẩu (xem trên).
+    const oldId = cookie.split('=')[1];
+    const newId = (ok.headers.get('set-cookie') ?? '').split(';')[0].split('=')[1];
+    expect(newId).not.toBe(oldId);
+    expect(getSession(oldId)).toBeNull();
+    expect(operatorMustChangePassword(getSession(newId))).toBe(false);
   });
 });
 

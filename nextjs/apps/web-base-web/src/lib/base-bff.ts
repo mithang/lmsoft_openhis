@@ -6,11 +6,18 @@ import { invalidateMustChangePasswordCache } from './baseapi';
 import {
   MUST_CHANGE_PASSWORD_ERROR,
   MUST_CHANGE_PASSWORD_KIND,
+  PASSWORD_CHANGED_RELOGIN_ERROR,
   clearMustChangeSession,
   operatorMustChangePassword,
 } from './must-change-password';
 import { validatePersonalPasswordValue } from './personal-password';
-import { getSession, SESSION_COOKIE, withSessionRefresh } from './session';
+import {
+  clearSessionCookieHeader,
+  getSession,
+  SESSION_COOKIE,
+  sessionCookieHeader,
+  withSessionRefresh,
+} from './session';
 import { intParamOf } from './int-param';
 import { byteLimitError } from './utf8-byte-length';
 
@@ -304,7 +311,12 @@ async function dispatch(
 ): Promise<NextResponse> {
   const ctx = baseContextFromSession(req);
   if (!ctx) {
-    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+    // Vòng 32 S5: 401 guard không qua withSessionRefresh nên
+    // no-store tường minh như response auth khác.
+    return NextResponse.json(
+      { ok: false, error: 'Phiên đăng nhập không hợp lệ' },
+      { status: 401, headers: { 'Cache-Control': 'no-store' } },
+    );
   }
   // Vòng 28 S2 (MustChangePassword, mẫu hosp dot-2865): phiên hạn
   // chế — tài khoản đang dùng mật khẩu tạm quản trị đặt lại (cờ DB
@@ -472,9 +484,42 @@ async function dispatch(
     // Vòng 28 S2: tự đổi mật khẩu qua /api/base thành công đã xóa
     // cờ DB — xóa cờ session BFF + operator SSO Redis + cache
     // enrich để phiên hết hạn chế ngay, không chờ đăng nhập lại.
-    if (action === 'User_SubmitPersonalPassword' && operator) {
-      await clearMustChangeSession(req, operator);
-      invalidateMustChangePasswordCache(operator);
+    // Vòng 32 S5: cùng lúc xoay id phiên như /api/doi-mat-khau —
+    // đường dispatch không được là cửa sau giữ id cũ sống; response
+    // phát cookie id mới + no-store tường minh, không qua
+    // withSessionRefresh theo cookie cũ đã chết. Xoay không được
+    // (phiên chết lúc chờ upstream) thì 401 fail-closed + xóa
+    // cookie, mật khẩu đã đổi thật nên bắt đăng nhập lại.
+    if (action === 'User_SubmitPersonalPassword') {
+      const rotated = operator
+        ? await clearMustChangeSession(req, operator)
+        : null;
+      if (operator) invalidateMustChangePasswordCache(operator);
+      if (!rotated) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: PASSWORD_CHANGED_RELOGIN_ERROR,
+            mustChangePassword: false,
+          },
+          {
+            status: 401,
+            headers: {
+              'Cache-Control': 'no-store',
+              'Set-Cookie': clearSessionCookieHeader(),
+            },
+          },
+        );
+      }
+      return NextResponse.json(
+        { ok: true, data, count: baseResultCount(data) },
+        {
+          headers: {
+            'Cache-Control': 'no-store',
+            'Set-Cookie': sessionCookieHeader(rotated.id, rotated.expiresAt),
+          },
+        },
+      );
     }
     return withSessionRefresh(
       req,
@@ -501,7 +546,10 @@ export async function baseBffPost(req: NextRequest): Promise<NextResponse> {
   // dot-523 (CARRY dot-517 #5): guard session trước khi parse body — unauth
   // trả 401 ngay, không chạm req.json() (không lộ 400/403, không parse thừa).
   if (!baseContextFromSession(req)) {
-    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+    return NextResponse.json(
+      { ok: false, error: 'Phiên đăng nhập không hợp lệ' },
+      { status: 401, headers: { 'Cache-Control': 'no-store' } },
+    );
   }
   let body: unknown;
   try {
