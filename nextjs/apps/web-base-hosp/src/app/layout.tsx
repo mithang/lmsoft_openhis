@@ -103,13 +103,16 @@ export const metadata: Metadata = {
 // dot-3335 (OCEAN): themeColor #073b5c là xanh biển đậm của
 // sidebar/hero/header (trắng trên nền này tương phản 11,74:1);
 // manifest/icon thuộc slice assets riêng, parent đồng bộ khi merge.
+// MẪU 3 S1: themeColor #003087 là xanh đậm duy nhất của thanh trên;
+// nền trang xám nhạt #f0f4f5, nội dung full màn hình (Shell đệm
+// 16/24px, không max-width gom giữa).
 // dot-3151: colorScheme sáng tường minh — giao diện chỉ có nền sáng
-// (#f4f9fc theo palette ocean) nên thanh cuộn và
+// nên thanh cuộn và
 // điều khiển mặc định của trình duyệt không tự chuyển tối lệch nền.
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#073b5c',
+  themeColor: '#003087',
   colorScheme: 'light',
 };
 

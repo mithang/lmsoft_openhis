@@ -1760,6 +1760,25 @@ main button.bg-teal-700:active:not(:disabled) {
 .his-hero-ecg svg { display: block; width: 100%; height: 44px; }
 
 /* Đăng nhập: nền trang lớp sâu + thẻ hai cột nổi kính. */
+/* Chip/kính trên hero đậm: trong suốt, chữ kế thừa nền (trắng trên
+   xanh đậm, đen trên trắng) — không nền trắng nuốt chữ sáng. */
+.his-eyebrow-pill,
+.his-chip-glass,
+.his-glass-card {
+  background: transparent;
+  background-image: none;
+  border: 1px solid #d8dde0;
+  border-radius: 4px;
+  box-shadow: none;
+  backdrop-filter: none;
+  color: inherit;
+}
+.his-glass-card:hover {
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
+  transform: none;
+}
 .his-login-shell {
   background:
     radial-gradient(900px 520px at 8% -10%, rgb(10 92 140 / 0.14), transparent 60%),
@@ -2325,4 +2344,350 @@ body
   ),
 body select:not(.sr-only):not(.his-input-premium):not(.pq-select) {
   min-height: 48px;
+}
+
+/* =====================================================================
+   MẪU 3 S1 (user chọn 30/12/2026, senior tự duyệt — docs/mau3-s1.md):
+   thanh trên xanh biển đậm phẳng, menu ngang, không sidebar, trắng
+   chủ đạo, MỘT xanh đậm duy nhất #003087 (thanh trên/nút chính/link/
+   menu đang chọn — chuẩn NHS trong nghiên cứu 5 mẫu: nền xám nhạt
+   #F0F4F5, chữ #212B32, viền #D8DDE0), cấm gradient/thẻ nhiều màu/
+   chip sặc sỡ/nền xanh tràn lan. Lớp này đặt cuối file, ghi đè token
+   và selector dùng chung của các đợt premium/ocean trước; trang con
+   còn class Tailwind gradient/màu riêng thuộc slice khác. Nội dung
+   FULL màn hình: main trải hết chiều ngang (Shell đệm 16/24px),
+   bảng width 100%. Chỉ trình bày, không đổi nghiệp vụ/DOM/aria.
+   ===================================================================== */
+:root {
+  --his-ocean-deep: #003087;
+  --his-ocean-header: #003087;
+  --his-ocean-primary: #003087;
+  --his-ocean-accent: #003087;
+  --his-ocean-accent-soft: #4c6272;
+  --his-ocean-bg: #f0f4f5;
+  --his-ocean-tint: #f0f4f5;
+  --his-ocean-tint-strong: #d8dde0;
+  --his-ocean-border: #d8dde0;
+  --his-ocean-text: #212b32;
+  --his-ocean-text-muted: #4c6272;
+  --his-teal-50: #f0f4f5;
+  --his-teal-100: #d8dde0;
+  --his-teal-600: #003087;
+  --his-teal-700: #003087;
+  --his-teal-800: #003087;
+  --his-teal-900: #003087;
+  --his-navy-700: #003087;
+  --his-navy-800: #003087;
+  --his-navy-900: #003087;
+  --his-accent: #003087;
+  --his-accent-strong: #003087;
+  --his-surface: #ffffff;
+  --his-surface-muted: #f0f4f5;
+  --his-surface-tint: #f0f4f5;
+  --his-border: #d8dde0;
+  --his-border-strong: #768692;
+  --his-text: #212b32;
+  --his-text-muted: #4c6272;
+  --his-sidebar-text: #212b32;
+  --his-sidebar-muted: #4c6272;
+  --his-sidebar-group: #4c6272;
+  --his-gradient-primary: #003087;
+  --his-gradient-primary-hover: #00215c;
+  --his-gradient-sidebar: #ffffff;
+  --his-gradient-thead: #edf2f3;
+  --his-gradient-page: #f0f4f5;
+  --his-gradient-hero: #003087;
+  --his-gradient-brand: #003087;
+  --his-gradient-btn: #003087;
+  --his-gradient-btn-hover: #00215c;
+  --his-glass-bg: #ffffff;
+  --his-shadow-sm: none;
+  --his-shadow-md: none;
+  --his-shadow-lg: none;
+  --his-radius-sm: 4px;
+  --his-radius-md: 4px;
+  --his-radius-lg: 4px;
+  --his-focus: #003087;
+  --his-focus-ring: 0 0 0 3px #ffdd00;
+  --his-scrollbar-thumb: #768692;
+  --his-scrollbar-thumb-hover: #003087;
+}
+body {
+  background: #f0f4f5;
+  background-image: none;
+  color: #212b32;
+}
+main {
+  background: #f0f4f5;
+  background-image: none;
+  width: 100%;
+  max-width: none;
+}
+main table {
+  width: 100%;
+}
+/* Đầu bảng mẫu 3: xám rất nhạt, chữ đen, gạch dưới xanh đậm. */
+thead:not(.bg-amber-100) th,
+main thead th[class] {
+  background: #edf2f3;
+  background-image: none;
+  color: #212b32;
+  border-bottom: 2px solid #003087;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.9375rem;
+  box-shadow: none;
+}
+thead:not(.bg-amber-100) th :where(a, button):not([class*='bg-']) {
+  color: #212b32;
+}
+main tbody tr:nth-child(even) {
+  background-color: #f8fafa;
+}
+main tbody tr:hover,
+main tbody tr:focus-within {
+  background-color: #f0f4f5;
+  box-shadow: inset 3px 0 0 #003087;
+}
+main tbody tr:has(> td input[type='checkbox']:checked) {
+  background-color: #e8f1f8;
+  box-shadow: inset 3px 0 0 #003087;
+}
+main tbody td {
+  border-bottom: 1px solid #d8dde0;
+}
+/* Nút chính phẳng một xanh; nút phụ trắng viền xanh chữ xanh. */
+button.bg-teal-600,
+button.bg-teal-700,
+main button.bg-teal-600,
+main button.bg-teal-700,
+main a.bg-teal-600,
+main a.bg-teal-700,
+:where(.his-btn-primary),
+.his-btn-premium {
+  background: #003087;
+  background-image: none;
+  color: #ffffff;
+  border-radius: 4px;
+  box-shadow: none;
+}
+button.bg-teal-600:hover,
+button.bg-teal-700:hover,
+:where(.his-btn-primary:hover),
+.his-btn-premium:hover {
+  background: #00215c;
+  background-image: none;
+  box-shadow: none;
+}
+:where(.his-btn) {
+  background: #ffffff;
+  border: 1px solid #003087;
+  border-radius: 4px;
+  color: #003087;
+  box-shadow: none;
+}
+:where(.his-btn:hover) {
+  background: #f0f4f5;
+  border-color: #003087;
+  box-shadow: none;
+}
+main a:not([class*='bg-']) {
+  color: #003087;
+}
+/* Thẻ/khung dùng chung: trắng, viền xám, góc vuông, không bóng. */
+.his-surface,
+.his-kpi,
+.his-state,
+.his-card,
+.his-toolbar,
+.his-table-wrap,
+main .overflow-x-auto:has(> table),
+main .overflow-auto:has(> table),
+main section.his-table-card,
+main .bg-white.rounded-2xl,
+main .bg-white.rounded-xl,
+main .bg-white.rounded-lg {
+  background: #ffffff;
+  background-image: none;
+  border: 1px solid #d8dde0;
+  border-radius: 4px;
+  box-shadow: none;
+}
+.his-kpi:hover {
+  box-shadow: none;
+}
+.his-kpi-value {
+  color: #003087;
+}
+main form[role='search'],
+main nav[aria-label^='Phân trang']:not(.bh-pagination) {
+  background: #ffffff;
+  background-image: none;
+  border: 1px solid #d8dde0;
+  border-top: 1px solid #d8dde0;
+  border-radius: 4px;
+  box-shadow: none;
+}
+main nav[aria-label^='Phân trang'] :where(button, a) {
+  border-radius: 4px;
+}
+main nav[aria-label^='Phân trang'] [aria-current='page'] {
+  background: #003087;
+  background-image: none;
+  color: #ffffff;
+}
+.his-pagination-summary {
+  background: #ffffff;
+  border: 1px solid #d8dde0;
+  border-radius: 4px;
+  color: #212b32;
+}
+.his-table-count,
+main [data-testid='tu-dien-total'] {
+  background: #ffffff;
+  border: 1px solid #d8dde0;
+  border-radius: 4px;
+  color: #212b32;
+}
+/* Badge/chip trung tính: trắng, viền xám, chữ đen; cảnh báo và
+   nguy hiểm giữ chữ đậm màu tín hiệu an toàn, không nền sặc sỡ. */
+:where(.his-badge),
+.his-badge-success,
+.his-badge-warning,
+.his-badge-danger,
+.his-badge-info,
+.his-badge-neutral {
+  background: #ffffff;
+  border: 1px solid #d8dde0;
+  border-radius: 4px;
+  color: #212b32;
+  box-shadow: none;
+}
+.his-badge-warning {
+  color: #92400e;
+}
+.his-badge-danger {
+  color: #991b1b;
+}
+.his-badge-dot {
+  background: #003087;
+}
+.his-badge-warning .his-badge-dot {
+  background: #92400e;
+}
+.his-badge-danger .his-badge-dot {
+  background: #991b1b;
+}
+.his-badge-neutral .his-badge-dot {
+  background: #768692;
+}
+.his-code-chip {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  color: #212b32;
+  font-weight: 600;
+}
+:where(.his-alert) {
+  background: #ffffff;
+  border: 1px solid #d8dde0;
+  border-left: 4px solid #003087;
+  border-radius: 4px;
+  color: #212b32;
+}
+:where(.his-form-card),
+:where(.his-form-section) {
+  background: #ffffff;
+  background-image: none;
+  border: 1px solid #d8dde0;
+  border-radius: 4px;
+  box-shadow: none;
+}
+:where(.his-input) {
+  border: 1px solid #768692;
+  border-radius: 4px;
+  color: #212b32;
+}
+:where(.his-input:focus) {
+  border-color: #212b32;
+  box-shadow: inset 0 0 0 1px #212b32, 0 0 0 3px #ffdd00;
+}
+/* Hero/đăng nhập dùng chung: phẳng xanh đậm hoặc trắng, bỏ kính mờ,
+   vòng trang trí và vệt sáng (slice trang đăng nhập tinh chỉnh sau). */
+.his-hero-premium,
+.his-brand-panel {
+  background: #003087;
+  background-image: none;
+}
+.his-hero-shade,
+.his-hero-rings,
+.his-hero-pattern,
+.his-btn-shine::after {
+  background: none;
+  background-image: none;
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+.his-accent-line,
+.his-form-accent::before {
+  background: #003087;
+  background-image: none;
+}
+.his-premium-card,
+.his-sso-card,
+.his-panel-premium,
+.his-stage-card,
+.his-org-card,
+.his-trust-card,
+.his-login-card,
+.his-form-panel,
+.his-skeleton-card {
+  background: #ffffff;
+  background-image: none;
+  border: 1px solid #d8dde0;
+  border-radius: 4px;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.his-premium-card:hover,
+.his-stage-card:hover,
+.his-org-card:hover,
+.his-trust-card:hover {
+  box-shadow: none;
+}
+.his-login-shell {
+  background: #f0f4f5;
+  background-image: none;
+}
+.his-logo-tile {
+  background: #ffffff;
+  background-image: none;
+  border-radius: 4px;
+  box-shadow: none;
+}
+.his-state-icon {
+  background: #f0f4f5;
+  background-image: none;
+  border: 1px solid #d8dde0;
+  color: #003087;
+  box-shadow: none;
+}
+.his-note-premium {
+  background: #ffffff;
+  background-image: none;
+  border: 1px solid #d8dde0;
+  border-left: 4px solid #003087;
+  border-radius: 4px;
+  box-shadow: none;
+}
+.his-skeleton {
+  background-color: #d8dde0;
+  background-image: none;
+}
+@media print {
+  body,
+  main {
+    background: #ffffff !important;
+  }
 }
