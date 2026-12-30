@@ -100,12 +100,22 @@ export interface ServerPagedBrowseProps {
 // chính bằng lớp không phân tầng; khi globals chuyển mẫu 3 thì
 // bỏ ! vẫn giữ nguyên hiển thị. Chỉ trình bày — không đổi
 // CRUD/phân trang/tìm kiếm/API/data-testid.
+// Vòng 36 S5 mẫu 3 (rà lại bảng/form): globals.css còn nhuộm
+// thanh cuộn + vòng xoay tải bằng màu ocean và phát sáng bóng
+// quanh nút/liên kết khi focus trong bảng — hằng dưới đây ép
+// thanh cuộn xám, vòng xoay xanh đậm duy nhất trên viền xám,
+// ô dữ liệu chữ #1f2a33 căn giữa dọc (AppTable dùng chung còn
+// chữ slate) và tắt bóng focus; biểu mẫu tìm 3 cột ở màn rất
+// rộng, nút AppButton bo góc nhỏ khớp lưới CRUD, nút phân trang
+// biên dùng chữ phụ trên nền xám nhạt thay mờ opacity. Chỉ
+// trình bày — không
+// đổi logic dữ liệu/ghi/API/aria/data-testid/đích chạm 44px.
 const mau3TableCls =
-  'his-crud-table his-crud-scroll w-full max-w-full overflow-x-auto border border-[#d0d7de] bg-white shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] [&_table]:w-full [&_table]:!bg-white [&_thead_th]:!bg-[#f0f4f5] [&_thead_th]:![background-image:none] [&_thead_th]:!text-[#1f2a33] [&_thead_th]:font-bold [&_thead_th]:!border-b [&_thead_th]:!border-[#d0d7de] [&_thead_th]:![box-shadow:inset_0_-1px_0_#d0d7de] [&_tbody_tr]:!bg-white [&_tbody_tr:hover]:!bg-[#f0f4f5] [&_tbody_tr:focus-within_td]:!bg-[#f0f4f5] [&_tbody_td]:!border-b [&_tbody_td]:!border-[#e5e9ec] [&>div]:!rounded-none [&>div]:!border-0';
+  'his-crud-table his-crud-scroll w-full max-w-full overflow-x-auto border border-[#d0d7de] bg-white shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] [&_table]:w-full [&_table]:!bg-white [&_thead_th]:!bg-[#f0f4f5] [&_thead_th]:![background-image:none] [&_thead_th]:!text-[#1f2a33] [&_thead_th]:font-bold [&_thead_th]:!border-b [&_thead_th]:!border-[#d0d7de] [&_thead_th]:![box-shadow:inset_0_-1px_0_#d0d7de] [&_tbody_tr]:!bg-white [&_tbody_tr:hover]:!bg-[#f0f4f5] [&_tbody_tr:focus-within_td]:!bg-[#f0f4f5] [&_tbody_td]:!border-b [&_tbody_td]:!border-[#e5e9ec] [&>div]:!rounded-none [&>div]:!border-0 ![scrollbar-color:#768692_#f0f4f5] [&_.his-crud-spinner]:![border-color:#003087_#d0d7de_#d0d7de] [&_tbody_td]:!text-[#1f2a33] [&_tbody_td]:align-middle [&_button:focus-visible]:!shadow-none [&_a:focus-visible]:!shadow-none';
 const mau3PrimaryBtnCls =
-  '!bg-[#003087] ![background-image:none] !text-white hover:!bg-[#00215c] hover:![background-image:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
+  '!bg-[#003087] ![background-image:none] !text-white hover:!bg-[#00215c] hover:![background-image:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] !rounded-sm shadow-none';
 const mau3SecondaryBtnCls =
-  '!bg-white ![background-image:none] !text-[#003087] !border !border-[#768692] hover:!bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
+  '!bg-white ![background-image:none] !text-[#003087] !border !border-[#768692] hover:!bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] !rounded-sm shadow-none';
 
 type Row = Record<string, unknown>;
 
@@ -293,7 +303,7 @@ export function ServerPagedBrowse({
     <div className="his-crud mt-4 w-full max-w-none bg-white text-[#1f2a33]" data-testid="server-paged-browse">
       <form
         onSubmit={onSubmit}
-        className="flex w-full flex-col gap-4 rounded-none border border-[#d0d7de] bg-white p-4 shadow-none"
+        className="flex w-full flex-col gap-3 rounded-none border border-[#d0d7de] bg-white p-4 shadow-none"
         role="search"
         aria-label={`Điều kiện tìm kiếm: ${caption}`}
       >
@@ -301,7 +311,7 @@ export function ServerPagedBrowse({
           Tra cứu chỉ đọc: nhập điều kiện rồi bấm nút tìm kiếm, kết quả phân trang phía máy chủ.
         </p>
         {fields.length > 0 ? (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {fields.map((f) => (
               <label key={f.name} className="flex min-w-0 flex-col gap-1 text-sm font-medium text-[#1f2a33]">
                 {f.label}
@@ -310,7 +320,7 @@ export function ServerPagedBrowse({
                     name={f.name}
                     value={params[f.name] ?? ''}
                     onChange={(e) => setParams({ ...params, [f.name]: e.target.value })}
-                    className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 text-base text-[#1f2a33] outline-none transition focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] placeholder:text-[#425466]"
+                    className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 text-base text-[#1f2a33] outline-none transition focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] placeholder:text-[#425466] shadow-none sm:text-sm"
                   >
                     {f.options.map((o) => (
                       <option key={o.value} value={o.value}>
@@ -327,7 +337,7 @@ export function ServerPagedBrowse({
                     value={params[f.name] ?? ''}
                     onChange={(e) => setParams({ ...params, [f.name]: e.target.value })}
                     placeholder={f.placeholder}
-                    className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 text-base text-[#1f2a33] outline-none transition focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] placeholder:text-[#425466]"
+                    className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 text-base text-[#1f2a33] outline-none transition focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] placeholder:text-[#425466] shadow-none sm:text-sm"
                   />
                 )}
               </label>
@@ -385,7 +395,7 @@ export function ServerPagedBrowse({
                       <Link prefetch={false}
                         aria-label={`Xem chi tiết ${caption} ${code}`}
                         href={`${detailHrefPrefix}${encodeURIComponent(code)}`}
-                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#003087] shadow-none transition hover:border-[#003087] hover:bg-[#f0f4f5] hover:text-[#1f2a33] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087]"
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-3 py-2 text-sm font-medium text-[#003087] shadow-none transition hover:border-[#003087] hover:bg-[#f0f4f5] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087]"
                       >
                         Xem
                       </Link>
@@ -418,13 +428,13 @@ export function ServerPagedBrowse({
             ) : null}
             {totalPages > 1 ? (
               <nav aria-label={`Phân trang ${caption}`} className="mt-3 flex flex-wrap items-center gap-2" data-testid="server-pagination">
-                <AppButton variant="secondary" aria-disabled={page <= 1} className={`${mau3SecondaryBtnCls} aria-disabled:cursor-not-allowed aria-disabled:opacity-50`} aria-label={browsePageLabel('prev', page - 1, caption, page <= 1 ? 'first' : undefined)} onClick={() => gotoPage(page - 1)}>
+                <AppButton variant="secondary" aria-disabled={page <= 1} className={`${mau3SecondaryBtnCls} aria-disabled:cursor-not-allowed aria-disabled:!border-[#d0d7de] aria-disabled:!bg-[#f0f4f5] aria-disabled:!text-[#425466] aria-disabled:hover:!bg-[#f0f4f5]`} aria-label={browsePageLabel('prev', page - 1, caption, page <= 1 ? 'first' : undefined)} onClick={() => gotoPage(page - 1)}>
                   Trang trước
                 </AppButton>
                 <span role="status" aria-live="polite" aria-current="page" className="inline-flex min-h-[44px] items-center px-1 py-2 text-sm font-semibold tabular-nums text-[#1f2a33]">
                   Trang {page.toLocaleString('vi-VN')} / {totalPages.toLocaleString('vi-VN')} — tổng {total.toLocaleString('vi-VN')} dòng
                 </span>
-                <AppButton variant="secondary" aria-disabled={page >= totalPages} className={`${mau3SecondaryBtnCls} aria-disabled:cursor-not-allowed aria-disabled:opacity-50`} aria-label={browsePageLabel('next', page + 1, caption, page >= totalPages ? 'last' : undefined)} onClick={() => gotoPage(page + 1)}>
+                <AppButton variant="secondary" aria-disabled={page >= totalPages} className={`${mau3SecondaryBtnCls} aria-disabled:cursor-not-allowed aria-disabled:!border-[#d0d7de] aria-disabled:!bg-[#f0f4f5] aria-disabled:!text-[#425466] aria-disabled:hover:!bg-[#f0f4f5]`} aria-label={browsePageLabel('next', page + 1, caption, page >= totalPages ? 'last' : undefined)} onClick={() => gotoPage(page + 1)}>
                   Trang sau
                 </AppButton>
               </nav>

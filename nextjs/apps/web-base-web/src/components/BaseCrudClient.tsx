@@ -595,8 +595,20 @@ export function normalizeRows(data: unknown): { rows: Row[]; total: number } | n
 // chính bằng lớp không phân tầng; khi globals chuyển mẫu 3 thì
 // bỏ ! vẫn giữ nguyên hiển thị. Chỉ trình bày — không đổi
 // CRUD/phân trang/tìm kiếm/API/data-testid.
+// Vòng 36 S5 mẫu 3 (rà lại bảng/form): globals.css còn nhuộm
+// thanh cuộn + vòng xoay tải bằng màu ocean và phát sáng bóng
+// quanh nút/liên kết khi focus trong bảng — hằng dưới đây ép
+// thanh cuộn xám, vòng xoay xanh đậm duy nhất trên viền xám,
+// ô dữ liệu chữ #1f2a33 căn giữa dọc (AppTable dùng chung còn
+// chữ slate) và tắt bóng focus; mật độ dòng py-2 khớp AppTable,
+// biểu mẫu 3 cột ở màn rộng (ô văn bản dài trải hết hàng) thay
+// 2 cột để trường ngắn không kéo dài hết nửa màn hình, thanh
+// lưu dính nền trắng đặc không mờ/blur, panel chọn liên hệ nền
+// trắng để mục đã tích (nền xám nhạt + chữ đậm) nhìn thấy được
+// thay nền xám trùng màu hover/checked. Chỉ trình bày — không
+// đổi logic dữ liệu/ghi/API/aria/data-testid/đích chạm 44px.
 const mau3TableCls =
-  'his-crud-table his-crud-scroll w-full max-w-full overflow-x-auto border border-[#d0d7de] bg-white shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] [&_table]:w-full [&_table]:!bg-white [&_thead_th]:!bg-[#f0f4f5] [&_thead_th]:![background-image:none] [&_thead_th]:!text-[#1f2a33] [&_thead_th]:font-bold [&_thead_th]:!border-b [&_thead_th]:!border-[#d0d7de] [&_thead_th]:![box-shadow:inset_0_-1px_0_#d0d7de] [&_tbody_tr]:!bg-white [&_tbody_tr:hover]:!bg-[#f0f4f5] [&_tbody_tr:focus-within_td]:!bg-[#f0f4f5] [&_tbody_td]:!border-b [&_tbody_td]:!border-[#e5e9ec] [&>div]:!rounded-none [&>div]:!border-0';
+  'his-crud-table his-crud-scroll w-full max-w-full overflow-x-auto border border-[#d0d7de] bg-white shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] [&_table]:w-full [&_table]:!bg-white [&_thead_th]:!bg-[#f0f4f5] [&_thead_th]:![background-image:none] [&_thead_th]:!text-[#1f2a33] [&_thead_th]:font-bold [&_thead_th]:!border-b [&_thead_th]:!border-[#d0d7de] [&_thead_th]:![box-shadow:inset_0_-1px_0_#d0d7de] [&_tbody_tr]:!bg-white [&_tbody_tr:hover]:!bg-[#f0f4f5] [&_tbody_tr:focus-within_td]:!bg-[#f0f4f5] [&_tbody_td]:!border-b [&_tbody_td]:!border-[#e5e9ec] [&>div]:!rounded-none [&>div]:!border-0 ![scrollbar-color:#768692_#f0f4f5] [&_.his-crud-spinner]:![border-color:#003087_#d0d7de_#d0d7de] [&_tbody_td]:!text-[#1f2a33] [&_tbody_td]:align-middle [&_button:focus-visible]:!shadow-none [&_a:focus-visible]:!shadow-none';
 const inputCls =
   'min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 py-2 text-base text-[#1f2a33] shadow-none outline-none transition placeholder:text-[#425466] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#425466] sm:text-sm';
 const inputErrorCls =
@@ -1933,7 +1945,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               rows.map((row, i) => (
                 <tr key={rowIdentity(row[idField]) || i} className="border-t border-[#e5e9ec] bg-white hover:bg-[#f0f4f5]">
                   {columns.map((c) => (
-                    <td key={c.key} className="max-w-[240px] break-words px-3 py-2.5 align-middle text-[#1f2a33] [overflow-wrap:anywhere]">
+                    <td key={c.key} className="max-w-[240px] break-words px-3 py-2 align-middle text-[#1f2a33] [overflow-wrap:anywhere]">
                       {c.parentTree
                         ? parentState === 'ready'
                           ? parentDisplayLabel(parentOptions, row[c.key])
@@ -1952,7 +1964,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     </td>
                   ))}
                   {hasRowButtons ? (
-                    <td className="whitespace-nowrap px-3 py-2.5 align-middle">
+                    <td className="whitespace-nowrap px-3 py-2 align-middle">
                       <div className="flex flex-wrap gap-2">
                         {config.submitAction ? (
                           <button type="button" className={btnGhostCls} aria-disabled={writeBusy || rowAllowEdit(config.fields, row) === false} title={rowAllowEdit(config.fields, row) === false ? 'Không được sửa' : undefined} aria-label={crudRowActionLabel('Sửa', config.title, row, columns.map((c) => c.key), idField) + (rowAllowEdit(config.fields, row) === false ? ' (không được sửa)' : '')} onClick={() => void openEdit(row)}>Sửa</button>
@@ -2061,11 +2073,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               <p className="mt-3 text-sm text-[#425466]" role="status">
                 Đã chọn {checkPanel.selected.length.toLocaleString('vi-VN')}/{checkPanel.options.length.toLocaleString('vi-VN')} mục.
               </p>
-              <div role="region" aria-label={`Danh sách chọn ${checkPanel.action.checkSelector.label.toLowerCase()}, cuộn để xem thêm mục`} tabIndex={0} className="mt-2 grid max-h-72 grid-cols-1 gap-1 overflow-y-auto rounded-none border border-[#d0d7de] bg-[#f0f4f5] p-1 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] sm:grid-cols-2">
+              <div role="region" aria-label={`Danh sách chọn ${checkPanel.action.checkSelector.label.toLowerCase()}, cuộn để xem thêm mục`} tabIndex={0} className="mt-2 grid max-h-72 grid-cols-1 gap-1 overflow-y-auto rounded-none border border-[#d0d7de] bg-white p-1 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] sm:grid-cols-2 lg:grid-cols-3">
                 {checkPanel.options.map((o) => (
                   <label
                     key={o.value}
-                    className={`flex min-h-[44px] min-w-0 ${checkSaving ? 'cursor-not-allowed' : 'cursor-pointer'} items-center gap-2 rounded-sm px-2 py-1 text-sm text-[#1f2a33] transition hover:bg-[#f0f4f5] focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[#003087] has-[:checked]:bg-[#f0f4f5]`}
+                    className={`flex min-h-[44px] min-w-0 ${checkSaving ? 'cursor-not-allowed' : 'cursor-pointer'} items-center gap-2 rounded-sm px-2 py-1 text-sm text-[#1f2a33] transition hover:bg-[#f0f4f5] focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[#003087] has-[:checked]:bg-[#f0f4f5] has-[:checked]:font-semibold`}
                   >
                     <input
                       type="checkbox"
@@ -2149,9 +2161,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           <p className="mt-1 text-xs text-[#425466]">
             Trường có dấu <span aria-hidden="true" className="font-semibold text-red-600">*</span> là bắt buộc.
           </p>
-          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {formFields(config.fields).filter((f) => isFieldVisible(f, form)).map((f) => (
-              <label key={f.name} htmlFor={crudFieldDomId(formIdPrefix, f.name)} className="min-w-0 text-sm font-medium text-[#1f2a33]">
+              <label key={f.name} htmlFor={crudFieldDomId(formIdPrefix, f.name)} className={`min-w-0 text-sm font-medium text-[#1f2a33]${f.type === 'textarea' ? ' sm:col-span-2 lg:col-span-3' : ''}`}>
                 {f.label}
                 {f.required ? <span aria-hidden="true" className="text-red-600"> *</span> : null}
                 {f.createOnly && editingId ? (
@@ -2285,7 +2297,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               </label>
             ))}
           </div>
-          <div className="his-form-actions sticky bottom-0 -mx-4 -mb-4 mt-4 flex flex-wrap gap-2 border-t border-[#d0d7de] bg-white/95 px-4 py-3 backdrop-blur">
+          <div className="his-form-actions sticky bottom-0 -mx-4 -mb-4 mt-4 flex flex-wrap gap-2 border-t border-[#d0d7de] bg-white px-4 py-3 shadow-none">
             <button type="button" className={formBtnCls} aria-label={`Lưu ${config.title}`} aria-busy={saving || undefined} aria-disabled={saving || editLoading || actionBusy || checkSaving} onClick={() => void submitForm()}>
               {saving ? 'Đang lưu…' : editLoading ? 'Đang tải…' : 'Lưu'}
             </button>
