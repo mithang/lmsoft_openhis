@@ -12,6 +12,8 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
  * nav liên hệ khi đang ở trang), đủ ngữ nghĩa tab trợ năng
  * (id/aria-controls/tabpanel/aria-labelledby) và phím
  * ArrowLeft/ArrowRight/Home/End theo mẫu tab chuẩn.
+ * Vòng 24 S3: điều hướng đổi defaultTab khi tiêu điểm đang trong
+ * panel sắp ẩn thì trả tiêu điểm về tab đích, không rơi về body.
  */
 const TABS = [
   { key: 'bang', label: 'Bảng dạng bào chế', testId: 'tab-bang' },
@@ -31,12 +33,21 @@ export function DrugFormulationTabs({
 }) {
   const [tab, setTab] = useState<TabKey>(defaultTab);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const panelRefs = useRef<Record<TabKey, HTMLDivElement | null>>({ bang: null, 'lien-he': null });
 
   // Điều hướng tới ?tab=lien-he-cach-dung (hoặc ngược lại) khi trang
   // đã mounted phải chuyển tab; chỉ chạy khi defaultTab thật sự đổi,
   // không ghi đè lựa chọn tay của người dùng khi prop giữ nguyên.
   useEffect(() => {
     setTab(defaultTab);
+    // Vòng 24 S3: panel sắp ẩn (display:none) mà đang chứa tiêu
+    // điểm thì trình duyệt thả tiêu điểm về body; chuyển trước về
+    // tab đích. Tiêu điểm ngoài panel (kể cả tải đầu) không bị cướp.
+    const active = document.activeElement;
+    const hiddenPanel = panelRefs.current[defaultTab === 'bang' ? 'lien-he' : 'bang'];
+    if (active instanceof HTMLElement && hiddenPanel?.contains(active)) {
+      tabRefs.current[TABS.findIndex((t) => t.key === defaultTab)]?.focus();
+    }
   }, [defaultTab]);
 
   const selectTab = (index: number, focus: boolean) => {
@@ -88,6 +99,9 @@ export function DrugFormulationTabs({
         ))}
       </div>
       <div
+        ref={(el) => {
+          panelRefs.current.bang = el;
+        }}
         role="tabpanel"
         id="panel-dang-bao-che-bang"
         aria-labelledby="tab-dang-bao-che-bang"
@@ -96,6 +110,9 @@ export function DrugFormulationTabs({
         {table}
       </div>
       <div
+        ref={(el) => {
+          panelRefs.current['lien-he'] = el;
+        }}
         role="tabpanel"
         id="panel-dang-bao-che-lien-he"
         aria-labelledby="tab-dang-bao-che-lien-he"

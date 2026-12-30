@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { splitLinkedUsageCodes, type CatalogRow } from '@/lib/drug-dictionary';
 import { identityText } from '@/lib/identity-text';
@@ -15,13 +15,6 @@ import { identityText } from '@/lib/identity-text';
  * allowlist) nên select/chip hiện tên thay mã thô; lookup lỗi/mã ngoài
  * danh sách zt='1' giữ nguyên mã (fail-soft). Ghi liên hệ ở mục quản
  * trị dạng bào chế bên dưới (panel checkbox GetDosageTree như gốc).
- * Vòng 24 S2 (senior tự duyệt, docs/round24-s2-premium.md): premium
- * ocean họ liên hệ dạng bào chế – cách dùng — thẻ trắng vạch
- * gradient, eyebrow + tiêu đề phân cấp + huy hiệu phạm vi, panel
- * chọn dạng bào chế xanh rất nhạt kèm huy hiệu tổng số thật, số đếm
- * liên hệ huy hiệu vạch trái, chip cách dùng điểm nhấn xanh biển,
- * trạng thái rỗng viền đứt. Chỉ trình bày, không đổi logic/API/
- * route/data-testid.
  */
 /**
  * dot-2102: jxCode là MÃ chuỗi (SysMedicineFormulationEntity.jxCode
@@ -110,9 +103,17 @@ export function FormulationUsageLink() {
   const [jxCode, setJxCode] = useState('');
   // dot-3397: thử tải lại tại chỗ khi lỗi.
   const [reloadSeq, setReloadSeq] = useState(0);
+  // Vòng 24 S3: nút Thử lại tự gỡ khỏi DOM khi tải lại nên tiêu
+  // điểm rơi về body; ghi ý định chờ để trả tiêu điểm khi có kết
+  // quả (ô chọn/dòng rỗng/vùng lỗi). Tải đầu không đặt ý định.
+  const retryFocusRef = useRef(false);
+  const selectRef = useRef<HTMLSelectElement | null>(null);
+  const errorRef = useRef<HTMLDivElement | null>(null);
+  const emptyRef = useRef<HTMLParagraphElement | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    if (reloadSeq > 0) retryFocusRef.current = true;
     setLoadError(null);
     fetch('/api/drug-formulations', { credentials: 'same-origin' })
       .then(async (r) => {
@@ -144,6 +145,19 @@ export function FormulationUsageLink() {
       cancelled = true;
     };
   }, [reloadSeq]);
+
+  // Vòng 24 S3: áp ý định tiêu điểm chờ sau thử lại — lỗi lại về
+  // vùng lỗi, có ô chọn về ô chọn, rỗng về dòng trạng thái.
+  useEffect(() => {
+    if (!retryFocusRef.current) return;
+    if (loadError) {
+      retryFocusRef.current = false;
+      errorRef.current?.focus();
+    } else if (rows !== null) {
+      retryFocusRef.current = false;
+      (selectRef.current ?? emptyRef.current)?.focus();
+    }
+  }, [rows, loadError]);
 
   // Nhãn từng cách dùng liên hệ ("Tên (mã)") gộp mọi dòng trùng mã
   // (vòng 17 S1); BFF cũ/lỗi lookup thiếu yfLabels hoặc nhãn rỗng
@@ -179,7 +193,7 @@ export function FormulationUsageLink() {
 
   if (loadError) {
     return (
-      <div data-testid="lien-he-error">
+      <div ref={errorRef} tabIndex={-1} aria-label="Lỗi tải liên hệ dạng bào chế – cách dùng" className="rounded-[var(--his-radius-md)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]" data-testid="lien-he-error">
         <ErrorState title="Không tải được liên hệ dạng bào chế – cách dùng" description={loadError} onRetry={() => setReloadSeq((n) => n + 1)} />
       </div>
     );
@@ -193,7 +207,7 @@ export function FormulationUsageLink() {
   }
   if (rows.length === 0) {
     return (
-      <p data-testid="lien-he-empty" role="status" className="flex min-h-[44px] items-center justify-center rounded-[var(--his-radius-md)] border border-dashed border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-4 py-6 text-center text-sm font-medium text-[var(--his-ocean-deep)]">
+      <p data-testid="lien-he-empty" role="status" ref={emptyRef} tabIndex={-1} className="rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-3 text-sm font-medium text-[var(--his-ocean-deep)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
         Chưa có dữ liệu liên hệ dạng bào chế – cách dùng.
       </p>
     );
@@ -203,67 +217,49 @@ export function FormulationUsageLink() {
     // Vòng 15 S2: có dòng trả về nhưng không mã dạng bào chế hợp lệ
     // nào — trạng thái rỗng trung thực, không ô chọn trống/đếm sai.
     return (
-      <p data-testid="lien-he-empty" role="status" className="flex min-h-[44px] items-center justify-center rounded-[var(--his-radius-md)] border border-dashed border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-4 py-6 text-center text-sm font-medium text-[var(--his-ocean-deep)]">
+      <p data-testid="lien-he-empty" role="status" ref={emptyRef} tabIndex={-1} className="rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-3 text-sm font-medium text-[var(--his-ocean-deep)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
         Chưa có dữ liệu liên hệ dạng bào chế – cách dùng.
       </p>
     );
   }
 
   return (
-    <section
-      aria-labelledby="lien-he-heading"
-      className="relative min-w-0 overflow-hidden rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] bg-white p-4 shadow-[0_4px_14px_rgb(7_59_92/0.08)] sm:p-5"
-    >
-      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Dữ liệu cơ bản · Dược</p>
-          <h2 id="lien-he-heading" className="mt-1 break-words text-xl font-extrabold tracking-tight text-[var(--his-ocean-deep)]">
-            Liên hệ dạng bào chế – cách dùng
-          </h2>
-        </div>
-        <span className="inline-flex min-h-[44px] shrink-0 items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-1 text-xs font-bold text-[var(--his-ocean-header)]">
-          Chỉ đọc · Theo dạng bào chế
-        </span>
-      </div>
-      <p className="mt-2 text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
+    <div>
+      <p className="text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
         Chọn một dạng bào chế để xem các cách dùng liên hệ của nó. Liên hệ cách dùng mới ghi ở mục quản trị dạng bào chế bên dưới.
       </p>
-      <div className="mt-4 flex flex-wrap items-end gap-3 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-3 sm:p-4">
-        <label className="flex w-full min-w-0 max-w-sm flex-col gap-1 text-sm font-semibold text-[var(--his-ocean-deep)]">
-          Dạng bào chế
-          <select
-            data-testid="lien-he-jxcode"
-            value={jxCode}
-            onChange={(e) => setJxCode(e.target.value)}
-            className="min-h-[44px] w-full min-w-0 rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none transition-shadow placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]"
-          >
-            {jxOptions.map((o) => (
-              <option key={o.code} value={o.code}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <span className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--his-ocean-border)] bg-white px-3 py-1 text-sm font-semibold tabular-nums text-[var(--his-ocean-header)]">
-          Tổng số {jxOptions.length.toLocaleString('vi-VN')} dạng bào chế
-        </span>
-      </div>
-      <p role="status" aria-live="polite" className="mt-4 inline-flex min-h-[44px] max-w-full flex-wrap items-center gap-x-2 rounded-full border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)] px-3 py-1 text-sm font-semibold tabular-nums text-[var(--his-ocean-deep)]" data-testid="lien-he-count">
+      <label htmlFor="lien-he-jxcode" className="mt-3 flex w-full min-w-0 max-w-sm flex-col gap-1 text-sm font-semibold text-[var(--his-ocean-deep)]">
+        Dạng bào chế
+        <select
+          ref={selectRef}
+          id="lien-he-jxcode"
+          aria-describedby="lien-he-count"
+          data-testid="lien-he-jxcode"
+          value={jxCode}
+          onChange={(e) => setJxCode(e.target.value)}
+          className="min-h-[44px] w-full min-w-0 rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none transition-shadow placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]"
+        >
+          {jxOptions.map((o) => (
+            <option key={o.code} value={o.code}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p id="lien-he-count" role="status" aria-live="polite" className="mt-3 inline-flex min-h-[44px] max-w-full flex-wrap items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 text-sm font-medium text-[var(--his-ocean-deep)]" data-testid="lien-he-count">
         Dạng bào chế {selectedLabel} liên hệ {linkedLabels.length} cách dùng.
-        {statusNote ? <span className="font-medium text-[var(--his-ocean-header)]">({statusNote})</span> : null}
+        {statusNote ? ` (${statusNote})` : ''}
       </p>
       {linkedLabels.length > 0 ? (
-        <ul className="mt-3 flex flex-wrap gap-2" data-testid="lien-he-codes" aria-label={`Danh sách cách dùng liên hệ với dạng bào chế ${selectedLabel}`}>
+        <ul className="mt-2 flex flex-wrap gap-2" data-testid="lien-he-codes" aria-label={`Danh sách cách dùng liên hệ với dạng bào chế ${selectedLabel}`}>
           {linkedLabels.map((label) => (
-            <li key={label} className="inline-flex min-h-[44px] min-w-0 items-center gap-2 rounded-full border border-[var(--his-ocean-border)] bg-white px-3 py-1 text-sm font-medium text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)]">
-              <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />
-              <span className="min-w-0 break-words">{label}</span>
+            <li key={label} className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--his-ocean-border)] bg-white px-3 py-1 text-sm font-medium text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)]">
+              {label}
             </li>
           ))}
         </ul>
       ) : (
-        <p role="status" className="mt-3 flex min-h-[44px] items-center justify-center rounded-[var(--his-radius-md)] border border-dashed border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-4 py-6 text-center text-sm font-medium text-[var(--his-ocean-deep)]" data-testid="lien-he-codes-empty">
+        <p className="mt-2 text-sm text-[var(--his-ocean-text-muted)]" data-testid="lien-he-codes-empty">
           Dạng bào chế này chưa liên hệ cách dùng nào.
         </p>
       )}
@@ -271,6 +267,6 @@ export function FormulationUsageLink() {
         Nguồn: dạng bào chế từ hệ thống gốc
         /api/drug-formulations.
       </p>
-    </section>
+    </div>
   );
 }

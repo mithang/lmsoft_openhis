@@ -2,7 +2,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { errorText } from '@/lib/identity-text';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { lockText, ztText, type UserRow } from '../UsersClient';
@@ -44,6 +44,14 @@ export function UserDetailClient({ account }: { account: string }) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [roles, setRoles] = useState<HeldRole[] | null>(null);
   const [rolesError, setRolesError] = useState<string | null>(null);
+  // Vòng 24 S3: thử lại tại chỗ khi lỗi tải hồ sơ (cùng endpoint
+  // đọc); nút Thử lại tự gỡ khi tải lại nên ghi ý định tiêu điểm
+  // chờ — thành công về thẻ định danh, lỗi lại về vùng lỗi, tải
+  // đầu không cướp tiêu điểm.
+  const [reloadSeq, setReloadSeq] = useState(0);
+  const retryFocusRef = useRef(false);
+  const identityRef = useRef<HTMLElement | null>(null);
+  const errorRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -79,7 +87,19 @@ export function UserDetailClient({ account }: { account: string }) {
     return () => {
       cancelled = true;
     };
-  }, [account]);
+  }, [account, reloadSeq]);
+
+  // Vòng 24 S3: áp ý định tiêu điểm chờ sau thử lại hồ sơ.
+  useEffect(() => {
+    if (!retryFocusRef.current) return;
+    if (loadError) {
+      retryFocusRef.current = false;
+      errorRef.current?.focus();
+    } else if (row !== null) {
+      retryFocusRef.current = false;
+      identityRef.current?.focus();
+    }
+  }, [row, loadError]);
 
   // dot-2025: vai trò đang giữ đọc thật (RoleController.GetRoleList gốc,
   // checkstate>0) qua BFF /api/base — chỉ đọc, không gán/bỏ tại đây.
@@ -116,10 +136,10 @@ export function UserDetailClient({ account }: { account: string }) {
 
   if (loadError) {
     return (
-      <div data-testid="nguoi-dung-detail-error" className="min-w-0 max-w-full">
-        <ErrorState title="Không tải được hồ sơ người dùng" description={loadError} />
+      <div ref={errorRef} tabIndex={-1} aria-label="Lỗi tải hồ sơ người dùng" data-testid="nguoi-dung-detail-error" className="min-w-0 max-w-full rounded-2xl focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
+        <ErrorState title="Không tải được hồ sơ người dùng" description={loadError} onRetry={() => { retryFocusRef.current = true; setReloadSeq((n) => n + 1); }} />
         <p className="mt-4">
-          <Link prefetch={false} href="/quan-tri/nguoi-dung" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2">
+          <Link prefetch={false} href="/quan-tri/nguoi-dung" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2">
             <span aria-hidden="true">← </span>Quay lại danh sách người dùng
           </Link>
         </p>
@@ -139,7 +159,7 @@ export function UserDetailClient({ account }: { account: string }) {
       {/* dot-3363 slice 2/6 vòng 4: hồ sơ premium ocean, chỉ trình bày.
           dot-3370 vòng 5: thẻ định danh trên đầu hồ sơ (chữ cái đầu,
           trạng thái khóa, khoa/tổ chức từ dòng thật), chỉ trình bày. */}
-      <section aria-label="Định danh người dùng" className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-5 pt-6 shadow-[var(--his-shadow-sm)]">
+      <section ref={identityRef} tabIndex={-1} aria-label="Định danh người dùng" className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-5 pt-6 shadow-[var(--his-shadow-sm)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
         <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[#1283C3]" />
         <div className="flex min-w-0 flex-wrap items-center gap-4">
           <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[image:var(--his-gradient-primary)] text-2xl font-extrabold text-white shadow-[var(--his-shadow-md)]">
@@ -223,7 +243,7 @@ export function UserDetailClient({ account }: { account: string }) {
       <p>
         <Link prefetch={false}
           href="/quan-tri/nguoi-dung"
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2"
         >
           <span aria-hidden="true">← </span>Quay lại danh sách người dùng
         </Link>
