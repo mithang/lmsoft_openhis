@@ -3,6 +3,7 @@ import {
   catalogError,
   catalogOk,
   catalogUnauthorized,
+  DutyStaffRowsSchema,
   DutyStaffSchema,
   fetchCatalog,
   getCatalogOperator,
@@ -34,6 +35,8 @@ export async function GET(req: NextRequest) {
       operator,
       { path: 'api/organize/GetStaffByDutyCode', name: 'GetStaffByDutyCode', withOrganizeId: true },
       DutyStaffSchema,
+      // Vòng 27 S4: chốt tầng mảng trùng DISTINCT/mảng thưa.
+      DutyStaffRowsSchema,
     );
     return catalogOk(rows, 'GetStaffByDutyCode', {
       dutyCode: dutyCode ?? null,

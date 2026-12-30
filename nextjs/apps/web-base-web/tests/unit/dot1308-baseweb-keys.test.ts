@@ -54,10 +54,12 @@ describe('dot-1308 bác sĩ theo chức vụ: dutyCode thay dutyName/staffId', (
       ks: 'KS01',
       ksmc: 'Khoa mẫu',
       kspy: 'KM',
-      dutyCode: 'gatjys',
+      // Vòng 27 S4: SQL gốc không select DutyCode nên dutyCode
+      // luôn null — fixture cũ 'gatjys' lệch spec, nay fail-closed.
+      dutyCode: null,
     };
     const parsed = DutyStaffSchema.parse(row);
-    expect(parsed.dutyCode).toBe('gatjys');
+    expect(parsed.dutyCode).toBeNull();
     expect(parsed.staffGh).toBe('BS001');
     expect(parsed).not.toHaveProperty('dutyName');
     expect(parsed).not.toHaveProperty('staffId');

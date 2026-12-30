@@ -17,8 +17,9 @@ import { stripEnvelopeKeys } from './envelope-strip';
  * (field optional + `.passthrough()`); riêng DepartSchema (dot-2315),
  * NationSchema/NationalitySchema (vòng 21 S5), PatiAreaSchema/
  * WardDeptRelationSchema (vòng 23 S4), MajorClassSchema
- * (vòng 24 S4), PatientNatureSchema (vòng 25 S5) và
- * CashPaySchema (vòng 26 S5b) đã siết field-level strict
+ * (vòng 24 S4), PatientNatureSchema (vòng 25 S5),
+ * CashPaySchema (vòng 26 S5b) và StaffDutySchema/
+ * DutyStaffSchema (vòng 27 S4) đã siết field-level strict
  * theo spec .NET (xem khối đối chiếu trước từng schema), vẫn
  * `.passthrough()` field lạ vendor thêm.
  *
@@ -285,18 +286,42 @@ export const PatientNatureSchema = z
   .passthrough();
 export type PatientNature = z.infer<typeof PatientNatureSchema>;
 
+/* ---- Kiểu strict field-level cho họ chức vụ (vòng 27 S4) ---- */
+// Vòng 27 S4: họ payload tiếp theo chưa chặt là chức vụ +
+// bác sĩ theo chức vụ. Đối chiếu spec .NET trực tiếp:
+// OrgServiceController GetsysStaffDutyList chặn OrganizeId
+// trắng (FAIL), còn lại SUCCESS vô điều kiện
+// List<SysStaffDutyComplexVEntity>; SysUserStaffDutyDmnService
+// .GetStaffDutyListByOrganizeId lọc zt == "1" && OrganizeId ==
+// orgId nên zt khác "1" (kể cả null/'0'/số/bool; SQL Server
+// bỏ qua khoảng trắng cuối khi so sánh nên '1 ' vẫn là thật)
+// và organizeId null/trắng là lệch hợp đồng đã chứng minh.
+// Entity (view V_C_Sys_StaffDuty) mọi field string — họ này
+// không có field int32, số ở field chuỗi là sai kiểu.
+// GetStaffByDutyCode SUCCESS List<SysDutyStaffVO>; SQL service
+// SELECT DISTINCT StaffName/StaffPY/StaffGh/ks/kspy/ksmc —
+// DutyCode của VO không được select nên luôn null (tiền lệ
+// WardDeptRelation kspy/bqpy vòng 23). Nullability cột chuỗi
+// chưa chứng minh nên giữ null thật, chỉ chặn thiếu field/sai
+// kiểu (tiền lệ vòng 21/23/24/25/26); mã danh tính
+// staffId/staffGh/dutyCode/ks chữ Infinity/NaN chặn như vòng
+// trước, tên Infinity giữ nguyên văn. Trước sửa optStr/
+// looseStr biến dòng {}/thiếu danh tính/sai kiểu thành null
+// lặng rồi qua thành chức vụ/bác sĩ giả 200. Nay lệch spec ném
+// BAD_SCHEMA -> route catalogError 502 tiếng Việt có dấu; []
+// rỗng thật và passthrough field lạ giữ nguyên.
 /** Chức vụ / nhân viên theo chức vụ — GetsysStaffDutyList, 10 dòng. */
 export const StaffDutySchema = z
   .object({
-    staffId: optStr,
-    staffName: optStr,
-    staffPY: optStr,
-    staffGh: optStr,
-    organizeId: optStr,
-    dutyCode: optStr,
-    dutyName: optStr,
-    zt: looseStr,
-    kflb: optStr,
+    staffId: refCodeStr,
+    staffName: refNullableStr,
+    staffPY: refNullableStr,
+    staffGh: refCodeStr,
+    organizeId: catalogOrgStr,
+    dutyCode: refCodeStr,
+    dutyName: refNullableStr,
+    zt: catalogZt1Str,
+    kflb: refNullableStr,
   })
   .passthrough();
 export type StaffDuty = z.infer<typeof StaffDutySchema>;
@@ -308,16 +333,79 @@ export type StaffDuty = z.infer<typeof StaffDutySchema>;
  */
 export const DutyStaffSchema = z
   .object({
-    staffName: optStr,
-    staffPY: optStr,
-    staffGh: optStr,
-    ks: optStr,
-    ksmc: optStr,
-    kspy: optStr,
-    dutyCode: optStr,
+    staffName: refNullableStr,
+    staffPY: refNullableStr,
+    staffGh: refCodeStr,
+    ks: refCodeStr,
+    ksmc: refNullableStr,
+    kspy: refNullableStr,
+    dutyCode: z.null(),
   })
   .passthrough();
 export type DutyStaff = z.infer<typeof DutyStaffSchema>;
+
+// Vòng 27 S4: chốt tầng mảng dùng chung cho họ chức vụ — mảng
+// thưa có lỗ từng bị bỏ lặng thành danh sách thiếu/rỗng giả
+// (mẫu CashPayRowsSchema vòng 26), trùng danh tính từng qua
+// thành tổng giả. identityOf trả null thì dòng không đủ danh
+// tính để xét trùng (null thật giữ nguyên, không bịa khóa).
+function catalogRowsSchema<T>(
+  rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  identityOf: (row: T) => string | null,
+  message: string,
+) {
+  return z
+    .unknown()
+    .superRefine((value, ctx) => {
+      if (!Array.isArray(value)) return;
+      for (let i = 0; i < value.length; i += 1) {
+        if (!(i in value)) {
+          ctx.addIssue({ code: z.ZodIssueCode.custom, message });
+          return;
+        }
+      }
+    })
+    .pipe(
+      baseApiTypedRows(rowSchema).transform((rows, ctx) => {
+        const seen = new Set<string>();
+        for (const row of rows) {
+          const identity = identityOf(row);
+          if (identity === null) continue;
+          if (seen.has(identity)) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, message });
+            return z.NEVER;
+          }
+          seen.add(identity);
+        }
+        return rows;
+      }),
+    );
+}
+
+// Danh tính dòng quan hệ nhân viên–chức vụ là cặp (staffId,
+// dutyCode) — UI rowKeyFields ['dutyCode','staffId']; cùng
+// staffId khác dutyCode là thật (probe dot-55: 1 nhân viên 2
+// chức vụ). So trùng không phân biệt hoa/thường + bỏ khoảng
+// trắng cuối theo so sánh SQL Server.
+export const StaffDutyRowsSchema = catalogRowsSchema(
+  StaffDutySchema,
+  (row) =>
+    row.staffId === null || row.dutyCode === null
+      ? null
+      : JSON.stringify([
+          row.staffId.replace(/ +$/, '').toLowerCase(),
+          row.dutyCode.replace(/ +$/, '').toLowerCase(),
+        ]),
+  'máy chủ trả danh sách chức vụ không hợp lệ',
+);
+
+// SQL gốc SELECT DISTINCT 6 cột nên trùng nguyên bộ cột đã
+// select là payload lệch spec (dutyCode luôn null, không xét).
+export const DutyStaffRowsSchema = catalogRowsSchema(
+  DutyStaffSchema,
+  (row) => JSON.stringify([row.staffName, row.staffPY, row.staffGh, row.ks, row.ksmc, row.kspy]),
+  'máy chủ trả danh sách bác sĩ theo chức vụ không hợp lệ',
+);
 
 /* ---- Kiểu strict field-level cho khu bệnh/quan hệ khoa–khu (vòng 23 S4) ---- */
 // Vòng 23 S4: họ payload tiếp theo chưa chặt là khu bệnh + quan hệ
