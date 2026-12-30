@@ -218,7 +218,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       <div data-testid="jwt-blocked-banner" className="min-w-0 max-w-full">
         <AppAlert tone="danger" title={`Chưa tải được dữ liệu thật — ${blockedCount}/5 nguồn dữ liệu chưa kết nối được`}>
           <p className="min-w-0 break-words leading-relaxed">
-            Các danh sách tổ chức, khoa, người dùng, menu theo vai trò và ứng dụng đã đăng ký đều cần mã truy cập dịch vụ.
+            Các danh sách tổ chức, khoa, người dùng, danh mục theo vai trò và ứng dụng đã đăng ký đều cần mã truy cập dịch vụ.
             Nguồn nào lỗi thì thẻ chỉ số ghi rõ “Chưa kết nối” thay vì hiện số 0 giả; nguyên nhân vận hành của từng nguồn
             (kể cả lỗi xác thực danh tính phía máy chủ) được ghi ở mục trạng thái kết nối bên dưới.
           </p>

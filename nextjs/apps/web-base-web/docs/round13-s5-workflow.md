@@ -20,8 +20,8 @@
   dot3360/dot3367/dot3375/dot3380/dot3412/dot3418 ocean, dot1613 phục hồi,
   dot1399/dot1444 từ điển): **không có test đỏ trong phạm vi lát này** nên
   không sửa assertion nào; phần việc là nâng trải nghiệm thật còn thiếu.
-- Điểm thiếu thật tìm được: tìm kiếm LC-010 chỉ khớp đúng dấu (gõ "benh vien"
-  không khớp "Bệnh viện"), không có nút xóa từ khóa/bộ lọc, chú thích cột Tổ
+- Điểm thiếu thật tìm được: tìm kiếm LC-010 chỉ khớp đúng dấu (gõ không dấu tên
+  bệnh viện thì không khớp "Bệnh viện"), không có nút xóa từ khóa/bộ lọc, chú thích cột Tổ
   chức ở danh sách người dùng nói sai sự thật ("hiển thị mã rút gọn" trong khi
   mã hiển thị dấu gạch ngang), xuất Excel nhân viên không có chọn/bỏ chọn tất
   cả cột, trang từ điển thiếu dải hướng dẫn premium như các trang danh mục khác.

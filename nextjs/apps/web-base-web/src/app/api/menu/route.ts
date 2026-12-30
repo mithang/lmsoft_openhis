@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
       {
         ok: false,
         kind: 'UPSTREAM',
-        error: 'Không lấy được menu theo vai trò từ BaseAPI',
+        error: 'Không lấy được danh mục theo vai trò từ BaseAPI',
         detail: friendlyErrorMessage(e, 'Lỗi máy chủ'),
       },
       { status: 502 },

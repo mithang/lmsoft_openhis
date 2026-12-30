@@ -293,7 +293,7 @@ export interface SysUserPageResult {
 // upstream hỏng (total/rows lệch nhau) -> fail.
 const identityStr = z
   .string()
-  .refine((v) => v.trim().length > 0, 'field danh tính người dùng không được trắng');
+  .refine((v) => v.trim().length > 0, 'Trường danh tính người dùng không được để trắng');
 const SysUserPageRowSchema = SysUserRowSchema.extend({
   id: identityStr,
   topOrganizeId: identityStr,
