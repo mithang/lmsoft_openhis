@@ -10,7 +10,7 @@ import { ServerPagedBrowse } from './ServerPagedBrowse';
 
 /**
  * Trang thu phí (dot-62) — 2 phần, chỉ đọc:
- * (a) bảng 57 nhóm thu phí (`GetChargeCategory` — ít dòng nên phân trang client
+ * (a) bảng nhóm thu phí (`GetChargeCategory` — ít dòng nên phân trang client
  * 10 dòng/trang); bấm 1 nhóm → (b) bảng hạng mục của nhóm đó
  * (`GetChargeItemPage` với `code=sfdlCode`, phân trang server).
  * Bấm 1 hạng mục → trang chi tiết `/danh-muc-thu-phi/[sfxmCode]`.
@@ -100,7 +100,7 @@ export function ChargeFeeBrowse() {
 
   return (
     <div className="his-crud mt-4" data-testid="charge-fee-browse">
-      <h2 className="text-lg font-semibold text-[var(--his-ocean-deep)]">Nhóm thu phí (57 nhóm)</h2>
+      <h2 className="text-lg font-semibold text-[var(--his-ocean-deep)]">Nhóm thu phí</h2>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -196,7 +196,7 @@ export function ChargeFeeBrowse() {
               rows={catPageRows}
               getRowKey={(row, i) => `${fmt(row.dlCode)}-${i}`}
               emptyTitle="Không tìm thấy nhóm thu phí nào"
-              emptyDescription="Thử tìm bằng từ khóa khác. Tổ chức mẫu có 57 nhóm thu phí."
+              emptyDescription="Thử tìm bằng từ khóa khác hoặc xóa từ khóa để xem toàn bộ nhóm thu phí."
             />
             </div>
             {totalCatPages > 1 ? (
@@ -226,8 +226,8 @@ export function ChargeFeeBrowse() {
             Hạng mục thu phí — nhóm {selected.dlCode} ({selected.dlmc})
           </h2>
           <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">
-            Hạng mục thật từ hệ thống gốc (phân trang phía máy chủ — tổng 23949 hạng mục toàn
-            hệ thống). Bấm “Xem” ở 1 dòng để mở trang chi tiết hạng mục.
+            Hạng mục thật từ hệ thống gốc, phân trang phía máy chủ. Bấm “Xem” ở 1 dòng để mở
+            trang chi tiết hạng mục.
           </p>
           <ServerPagedBrowse
             key={selected.dlCode}

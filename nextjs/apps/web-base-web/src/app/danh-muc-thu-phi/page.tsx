@@ -24,10 +24,10 @@ export default async function ChargeFeeListPage() {
         title="Danh mục thu phí"
         intro={
           <>
-            Nhóm + hạng mục thu phí thật từ hệ thống gốc (cổng 8016) qua mã truy cập dịch vụ — tổ
-            chức mẫu, 57 nhóm / 23949 hạng mục (đơn giá và mã BHYT có trong dữ liệu trả về). Tên
-            hạng mục còn tiếng Trung gốc trong dữ liệu mẫu — hiển thị đúng như API trả, không tự
-            dịch.
+            Nhóm và hạng mục thu phí thật từ hệ thống gốc qua mã truy cập dịch vụ, gồm đơn giá
+            và mã BHYT trong dữ liệu trả về. Số nhóm và hạng mục hiển thị theo dữ liệu thật
+            tại thời điểm tải. Tên hạng mục còn tiếng Trung gốc trong dữ liệu mẫu — hiển thị
+            đúng như API trả, không tự dịch.
           </>
         }
         note="Phần ghi ở mục quản trị bên dưới."
