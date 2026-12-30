@@ -1026,3 +1026,55 @@ kỳ số liệu nào của web-base-web và không thay thế bằng chứng
 Quy trình vòng 20 slice S6 đủ sáu bước Planning → Review →
 Development → Testing → Review → Publishing, ghi tại
 `docs/round20-s6-workflow.md`.
+
+## Vòng 21: PASS live 56/112, tám mục PARTIAL, đợt L5 là mục tiêu (slice S6)
+
+Vòng 21 mở từ `c6294d298` trên `V2.2` sau khi các slice vòng 20
+đã hợp nhất, branch `dot-r21-baseweb-s6-docs`, worktree riêng.
+Slice S6 chỉ cập nhật tài liệu và guard kiểm thử tài liệu: không
+sửa mã nguồn sản phẩm, không sửa `Shell.tsx`, không sửa
+`globals.css`, không sửa middleware, không sửa backend, không
+đăng nhập, không tự nâng PASS, không tự hợp nhất, không tự đẩy
+mã, không xóa Web MVC và không đụng cây HO71.
+
+Trạng thái thật đầu vòng 21, tách bạch các tầng số liệu và
+không tự nâng mục nào. Đợt L4 họ F4 đã có bằng chứng trực tiếp
+đạt 19/25 mục; sáu mục còn lại của đợt L4 cùng hai mục LC-016
+và LC-023 của đợt L3 ở trạng thái PARTIAL tầng kiểm tra trực
+tiếp, chờ quyết đường kiểm trước khi xét lại, không tự nâng
+trong slice này:
+
+| Chỉ số | Giá trị |
+| --- | --- |
+| Mẫu số hiệu lực | **112** mục |
+| PASS-code | **112/112**, không mục nào đổi trạng thái ở tầng mã nguồn |
+| Đợt L1 (10 mục LC-001 đến LC-010, họ F1) | Đạt trọn **10/10** ở vòng 13 |
+| Đợt L2 (16 mục LC-024 đến LC-039, họ F3) | Đạt trọn **16/16** ở vòng 16; residual ủy quyền đã đóng |
+| Đợt L3 (13 mục LC-011 đến LC-023, họ F2) | Đạt **11/13**; LC-016 và LC-023 còn PARTIAL chờ quyết đường kiểm |
+| Đợt L4 (25 mục LC-040 đến LC-064, họ F4) | Đạt **19/25**; LC-040, LC-042, LC-050, LC-052, LC-055 và LC-058 còn PARTIAL chờ quyết đường kiểm |
+| PASS live | **56/112** (10 mục L1 + 16 mục L2/F3 + 11 mục L3/F2 + 19 mục L4/F4); slice này không tự nâng thêm mục nào |
+| PARTIAL tầng kiểm tra trực tiếp | **8/112** (LC-016, LC-023, LC-040, LC-042, LC-050, LC-052, LC-055 và LC-058) |
+| Chưa kiểm tra trực tiếp | **48/112** (đợt L5 20 mục + L6 15 mục + L7 13 mục) |
+| Đợt L5 (20 mục LC-065 đến LC-084, họ F5) | **Mục tiêu vòng 21**: chưa chạy, trần PASS live sau đợt L5 là **76/112** nếu đạt trọn 20/20 |
+| Danh mục kiểm thử đơn vị | Mốc khóa tối thiểu 245 file, số thật **259 file** tại nền `c6294d298` |
+| Cổng xóa Web MVC | Vẫn đóng |
+
+Kiểm tra cộng số: 56 mục PASS live + 8 mục PARTIAL + 48 mục
+chưa kiểm tra trực tiếp = 112 mục của mẫu số hiệu lực
+(56 + 8 + 48 = 112). Kế hoạch kiểm tra trực tiếp vòng 21 đặt
+đợt L5 họ F5 đủ 20 mục LC-065 đến LC-084 làm mục tiêu vòng 21
+theo `docs/livecheck112-plan.md`, chỉ dựng và chạy khi qua cổng
+bộ nhớ đã chốt (heap1536, bộ nhớ khả dụng tối thiểu 1400MB, một
+bản dựng tại một thời điểm). Trần PASS live sau đợt L5 là
+**76/112** nếu đợt L5 đạt trọn 20/20 (56 + 20 = 76), còn lại
+28 mục của các đợt L6 đến L7 chưa kiểm tra trực tiếp và 8 mục
+PARTIAL chờ quyết đường kiểm (76 + 8 + 28 = 112); đây là trần
+theo phạm vi, không phải kết quả hiện tại. Chỉ ghi PASS live
+chính thức từng mục sau khi web-checker giao bằng chứng của
+chính mục đó và parent kiểm chứng xong. Cổng xóa Web MVC vẫn
+đóng; chỉ xét xóa sau khi đủ 112 mục PASS live, đủ 100 vòng
+review thật và parent kiểm chứng xong.
+
+Quy trình vòng 21 slice S6 đủ sáu bước Planning → Review →
+Development → Testing → Review → Publishing, ghi tại
+`docs/round21-s6-workflow.md`.
