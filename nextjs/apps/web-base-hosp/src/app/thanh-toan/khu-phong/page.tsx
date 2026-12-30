@@ -27,7 +27,6 @@ export default async function Page() {
       <ThanhToanHero
         title="Khu / Buồng bệnh"
         group="Nội trú và giường bệnh"
-        accent="cyan"
         iconPaths={["M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16", "M2 21h20", "M12 7h.01M12 11h.01M12 15h.01M8 7h.01M8 11h.01"]}
         description="Danh mục khu bệnh cùng mã trưởng khoa, y tá trưởng và trưởng kỹ thuật viên phục hồi chức năng — khung tổ chức cho giường bệnh, phòng bệnh và phân công phụ trách."
         chips={["Khu bệnh và phụ trách", "Tra cứu nhân viên phụ trách", "Dữ liệu thật qua API gốc"]}

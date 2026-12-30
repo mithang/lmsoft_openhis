@@ -8,18 +8,10 @@
  * phạm vi, chỉ số cấu hình và quy trình truyền từ từng trang là
  * thông tin thật của cấu hình màn hình đó — không bịa số liệu
  * nghiệp vụ, không thêm nút/chức năng, không đổi API/route/quyền/
- * form-binding của lưới và biểu mẫu bên dưới. Tham số `accent` giữ
- * trong kiểu để trang gọi không đổi, nhưng mẫu 3 dùng một màu duy
- * nhất nên không còn phân biệt sắc theo màn.
+ * form-binding của lưới và biểu mẫu bên dưới. Mẫu 3 dùng một màu
+ * duy nhất nên không còn phân biệt sắc theo màn (dot-3404 bỏ hẳn
+ * tham số accent chết của mẫu cũ).
  */
-
-export type ThanhToanAccent =
-  | 'teal'
-  | 'cyan'
-  | 'indigo'
-  | 'violet'
-  | 'emerald'
-  | 'amber';
 
 export interface ThanhToanHighlight {
   value: string;
@@ -38,7 +30,6 @@ export function ThanhToanHero({
   title: string;
   group: string;
   description: string;
-  accent: ThanhToanAccent;
   iconPaths: string[];
   highlights: ThanhToanHighlight[];
   chips: string[];
@@ -102,7 +93,7 @@ export function ThanhToanHero({
           <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
             Chỉ số cấu hình
           </span>
-          <span className="text-xs font-semibold text-slate-500 tabular-nums">
+          <span className="text-xs font-semibold text-slate-600 tabular-nums">
             {highlights.length} chỉ số
           </span>
         </p>
@@ -148,7 +139,7 @@ export function ThanhToanHero({
                 {i + 1}
               </span>
               <span className="min-w-0">
-                <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 tabular-nums">
+                <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 tabular-nums">
                   Bước {i + 1}
                 </span>
                 <span className="mt-0.5 block text-[13px] font-medium leading-snug text-slate-800">

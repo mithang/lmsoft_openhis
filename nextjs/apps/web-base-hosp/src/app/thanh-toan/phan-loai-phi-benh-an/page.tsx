@@ -29,7 +29,6 @@ export default async function Page() {
       <ThanhToanHero
         title="Phân loại phí bệnh án"
         group="Danh mục thu phí"
-        accent="cyan"
         iconPaths={["M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", "M14 2v4a2 2 0 0 0 2 2h4", "M10 13h4M10 17h4"]}
         description="Danh mục phân loại phí dùng cho bệnh án, phục vụ tổng hợp chi phí điều trị theo nhóm trên hồ sơ bệnh án và báo cáo nội trú."
         chips={["Dùng cho bệnh án", "Tổng hợp chi phí", "Dữ liệu thật qua API gốc"]}

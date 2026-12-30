@@ -26,7 +26,7 @@ const RENDER_CAP = 100;
 // biển đậm, bo góc nhỏ, vòng focus rõ — giữ
 // nguyên id, handler, form-binding và dữ liệu thật bên dưới.
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 transition placeholder:text-slate-500 hover:border-slate-400 focus:border-[#003087] focus:outline-none focus:ring-2 focus:ring-[#003087]/20 aria-[invalid=true]:border-red-500 aria-[invalid=true]:ring-red-500/20';
+  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 transition placeholder:text-slate-600 hover:border-slate-400 focus:border-[#003087] focus:outline-none focus:ring-2 focus:ring-[#003087]/20 aria-[invalid=true]:border-red-500 aria-[invalid=true]:ring-red-500/20';
 const btnCls =
   'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-[#003087] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#00215C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 disabled:opacity-50';
 const thCls = 'sticky top-0 z-10 bg-[#003087] px-3 py-3 text-left text-[13px] font-bold uppercase tracking-wide text-white';
@@ -128,7 +128,7 @@ export function WardHeadSelectClient() {
         ))}
       </ul>
       <div className="flex flex-wrap gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
-        <label className="text-sm font-semibold text-slate-800">
+        <label className="w-full min-w-0 max-w-full text-sm font-semibold text-slate-800 sm:w-auto">
           Vai phụ trách
           <select
             id="ward-head-role-select"
@@ -180,7 +180,7 @@ export function WardHeadSelectClient() {
           nhân viên phụ trách khu bệnh hiệu lực" (rỗng thật Tổng 0). Không aria-live: loading
           role=status + lỗi role=alert + nhãn khớp hiện hữu đã
           announce, tránh đọc trùng. */}
-      <p data-testid="ward-head-count" className="inline-flex min-h-[44px] flex-wrap items-center gap-2 rounded-md bg-[#003087] px-4 py-2 text-sm font-bold text-white tabular-nums">
+      <p data-testid="ward-head-count" className="inline-flex min-h-[44px] max-w-full flex-wrap items-center gap-2 break-words rounded-md bg-[#003087] px-4 py-2 text-sm font-bold text-white tabular-nums">
         {rows === null && !busy && !error
           ? 'Chưa tải danh sách — chưa xác định tổng số nhân viên phụ trách khu bệnh hiệu lực'
           : rows !== null && loadedXz !== null && xz !== loadedXz && !busy && !error
@@ -210,7 +210,7 @@ export function WardHeadSelectClient() {
       ) : null}
       {rows !== null && loadedXz !== null && rows.length > 0 ? (
         <>
-          <p data-testid="ward-head-filtered-count" className="inline-flex min-h-[44px] flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-bold text-slate-800 tabular-nums" aria-live="polite">
+          <p data-testid="ward-head-filtered-count" className="inline-flex min-h-[44px] max-w-full flex-wrap items-center gap-2 break-words rounded-md border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-bold text-slate-800 tabular-nums" aria-live="polite">
             {filtered.length} nhân viên vai {wardHeadRole(loadedXz).label} khớp
             {filtered.length > RENDER_CAP
               ? `, chỉ hiện ${RENDER_CAP} dòng đầu — hãy thu hẹp từ khóa`
@@ -279,7 +279,7 @@ export function WardHeadSelectClient() {
           </p>
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {Object.entries(wardHeadFill(selected, loadedXz)).map(([k, v]) => (
-              <li key={k} className="flex min-w-0 items-center justify-between gap-3 break-words rounded-md border border-slate-200 bg-slate-50 px-3.5 py-2.5"><span className="font-mono text-xs font-bold text-[#003087]">{k}</span><span className="text-right font-bold text-slate-900 tabular-nums">{v}</span></li>
+              <li key={k} className="flex min-w-0 items-center justify-between gap-3 break-words rounded-md border border-slate-200 bg-slate-50 px-3.5 py-2.5"><span className="font-mono text-xs font-bold text-[#003087]">{k}</span><span className="min-w-0 break-words text-right font-bold text-slate-900 tabular-nums">{v}</span></li>
             ))}
           </ul>
         </section>

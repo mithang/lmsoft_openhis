@@ -31,7 +31,6 @@ export default async function Page() {
       <ThanhToanHero
         title="Tần suất y lệnh"
         group="Ủy quyền và y lệnh"
-        accent="cyan"
         iconPaths={["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z", "M12 6v6l4 2"]}
         description="Danh mục tần suất thực hiện y lệnh với số lần, chu kỳ và thời gian thực hiện — chuẩn hóa cách kê và thực hiện y lệnh thuốc, dịch vụ trong điều trị."
         chips={["Số lần và chu kỳ", "Thời gian thực hiện", "Dữ liệu thật qua API gốc"]}

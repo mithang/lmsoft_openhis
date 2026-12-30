@@ -60,7 +60,7 @@ function cellText(v: unknown): string {
 // biển đậm, bo góc nhỏ, vòng focus rõ — giữ
 // nguyên id, handler, form-binding và dữ liệu thật bên dưới.
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 transition placeholder:text-slate-500 hover:border-slate-400 focus:border-[#003087] focus:outline-none focus:ring-2 focus:ring-[#003087]/20 aria-[invalid=true]:border-red-500 aria-[invalid=true]:ring-red-500/20';
+  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 transition placeholder:text-slate-600 hover:border-slate-400 focus:border-[#003087] focus:outline-none focus:ring-2 focus:ring-[#003087]/20 aria-[invalid=true]:border-red-500 aria-[invalid=true]:ring-red-500/20';
 const btnCls =
   'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-[#003087] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#00215C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 disabled:opacity-50';
 const btnGhostCls =
@@ -294,7 +294,7 @@ export function GzybCatalogueClient() {
           ))}
         </ul>
         <div className="mt-4 grid w-full gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
-          <label className="block text-sm font-semibold text-slate-800" htmlFor="gzyb-catalogue">
+          <label className="block min-w-0 text-sm font-semibold text-slate-800" htmlFor="gzyb-catalogue">
             Danh mục:
             <select
               id="gzyb-catalogue"
@@ -320,11 +320,11 @@ export function GzybCatalogueClient() {
               </span>
             ) : null}
           </label>
-          <label className="block text-sm font-semibold text-slate-800">
+          <label className="block min-w-0 text-sm font-semibold text-slate-800">
             Số phiên bản:
             <input className={`${inputCls} text-right font-bold tabular-nums`} value={bbh} readOnly />
           </label>
-          <label className="block text-sm font-semibold text-slate-800">
+          <label className="block min-w-0 text-sm font-semibold text-slate-800">
             Thuốc/Tên hạng mục:
             <input
               aria-controls={isGzybCatalogueCode(tbname) ? 'gzyb-catalogue-panel' : undefined}
@@ -353,13 +353,13 @@ export function GzybCatalogueClient() {
         {verError ? (
           <p role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 border-l-4 border-l-red-600 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
             <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0 text-red-700" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /><path d="M12 9v4M12 17h.01" /></svg>
-            <span>Lấy số phiên bản danh mục sai: {verError}</span>
+            <span className="min-w-0 break-words">Lấy số phiên bản danh mục sai: {verError}</span>
           </p>
         ) : null}
         {error ? (
           <p role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 border-l-4 border-l-red-600 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
             <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0 text-red-700" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /><path d="M12 9v4M12 17h.01" /></svg>
-            <span>{error}</span>
+            <span className="min-w-0 break-words">{error}</span>
           </p>
         ) : null}
         {/* dot-2705 (X-21): announcer thường trực — nav đếm bên
@@ -416,7 +416,7 @@ export function GzybCatalogueClient() {
                   ))}
                   {!loading && rows.length === 0 ? (
                     <tr>
-                      <td colSpan={columns.length} className="bg-white px-4 py-10 text-center font-medium text-slate-700"><svg aria-hidden="true" viewBox="0 0 24 24" className="mb-3 inline-block h-10 w-10 text-slate-500" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8v13H3V8" /><path d="M1 3h22v5H1zM10 12h4" /></svg>
+                      <td colSpan={columns.length} className="bg-white px-4 py-10 text-center font-medium text-slate-700"><svg aria-hidden="true" viewBox="0 0 24 24" className="mb-3 inline-block h-10 w-10 text-slate-600" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8v13H3V8" /><path d="M1 3h22v5H1zM10 12h4" /></svg>
                         {error ? 'Không tải được dữ liệu danh mục — chưa xác định được danh mục có rỗng hay không.' : 'Không có dữ liệu danh mục.'}
                       </td>
                     </tr>
@@ -426,7 +426,7 @@ export function GzybCatalogueClient() {
             </div>
             <nav aria-label="Phân trang danh mục BHYT" className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
               {/* dot-2895 (review159 X-36): testid riêng nhãn Tổng. */}
-              <span aria-live="polite" data-testid="gzyb-count" className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-[#003087] px-4 py-1.5 font-bold text-white tabular-nums">
+              <span aria-live="polite" data-testid="gzyb-count" className="inline-flex min-h-[44px] min-w-0 max-w-full flex-wrap items-center gap-2 break-words rounded-md bg-[#003087] px-4 py-1.5 font-bold text-white tabular-nums">
                 {pagedCountLabel(records, 'bản ghi', page, records === null ? null : totalPages)}
               </span>
               <button
@@ -505,7 +505,7 @@ export function GzybCatalogueClient() {
         {maxLshError ? (
           <p role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 border-l-4 border-l-red-600 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
             <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0 text-red-700" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /><path d="M12 9v4M12 17h.01" /></svg>
-            <span>{maxLshError}</span>
+            <span className="min-w-0 break-words">{maxLshError}</span>
           </p>
         ) : null}
       </section>

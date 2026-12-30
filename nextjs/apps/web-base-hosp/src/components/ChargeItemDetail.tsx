@@ -16,7 +16,7 @@ function cell(v: unknown, key?: string): string {
 function field(label: string, value: unknown, testId?: string, key?: string) {
   return (
     <div className="min-w-0 border-t border-slate-200 pt-3">
-      <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</dt>
+      <dt className="text-xs font-medium uppercase tracking-wide text-slate-600">{label}</dt>
       <dd className="mt-1 break-words text-sm text-slate-900" data-testid={testId}>
         {cell(value, key)}
       </dd>
@@ -166,12 +166,12 @@ export function ChargeItemDetail({ sfxmCode }: { sfxmCode: string }) {
       </p>
       {loading && <p role="status" data-testid="charge-item-detail-loading">Đang tải dữ liệu…</p>}
       {!loading && error && (
-        <p data-testid="charge-item-detail-error" role="alert" className="text-sm text-red-700">
+        <p data-testid="charge-item-detail-error" role="alert" className="break-words text-sm text-red-700">
           {error}
         </p>
       )}
       {!loading && !error && searched && !row && (
-        <p data-testid="charge-item-detail-empty">
+        <p data-testid="charge-item-detail-empty" className="break-words">
           Không tìm thấy hạng mục thu phí nào với mã {sfxmCode}.
         </p>
       )}
@@ -181,7 +181,7 @@ export function ChargeItemDetail({ sfxmCode }: { sfxmCode: string }) {
             aria-label="Thông tin hạng mục thu phí"
             className="w-full max-w-none rounded-lg border border-slate-200 bg-white p-4 sm:p-6"
           >
-            <h2 className="text-lg font-bold text-slate-900" data-testid="charge-item-detail-name">
+            <h2 className="break-words text-lg font-bold text-slate-900" data-testid="charge-item-detail-name">
               {cell(row.sfxmmc)}
             </h2>
             <p className="mt-1 text-sm leading-relaxed text-slate-600">

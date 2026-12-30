@@ -30,7 +30,6 @@ export default async function Page() {
       <ThanhToanHero
         title="Phân loại phí (cây)"
         group="Danh mục thu phí"
-        accent="cyan"
         iconPaths={["M4 4h6v6H4z", "M14 14h6v6h-6z", "M14 4h6v6h-6z", "M7 10v7a2 2 0 0 0 2 2h5", "M17 10v4"]}
         description="Cây phân loại phí nhiều cấp kèm mã in ấn, mã báo cáo và mã bảo hiểm y tế, giúp gom nhóm hạng mục phí nhất quán cho thu ngân, báo cáo và giám định."
         chips={["Cấu trúc cây nhiều cấp", "Mã in ấn và báo cáo", "Mã BHYT"]}

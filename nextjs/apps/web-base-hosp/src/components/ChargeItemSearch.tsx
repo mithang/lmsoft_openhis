@@ -370,7 +370,7 @@ export function ChargeItemSearch() {
       </form>
 
       {categoryError && (
-        <p data-testid="charge-item-category-error" role="alert" className="text-sm text-red-700">
+        <p data-testid="charge-item-category-error" role="alert" className="break-words text-sm text-red-700">
           {categoryError}
         </p>
       )}
@@ -399,7 +399,7 @@ export function ChargeItemSearch() {
           <TableLoadingState data-testid="charge-item-search-loading" label="Đang tải dữ liệu…" />
         )}
         {!loading && error && (
-          <p data-testid="charge-item-search-error" role="alert" className="text-sm text-red-700">
+          <p data-testid="charge-item-search-error" role="alert" className="break-words text-sm text-red-700">
             {error}
           </p>
         )}
@@ -465,7 +465,7 @@ export function ChargeItemSearch() {
               </table>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 px-4 py-3">
-              <nav aria-label="Phân trang hạng mục thu phí" className="flex items-center gap-2">
+              <nav aria-label="Phân trang hạng mục thu phí" className="flex max-w-full flex-wrap items-center justify-end gap-2">
                 <AppButton type="button" id="charge-item-search-prev" disabled={loading || page <= 1} aria-controls="charge-item-search-results" onClick={() => gotoPage(page - 1)}>
                   Trang trước
                 </AppButton>
@@ -488,7 +488,7 @@ export function ChargeItemSearch() {
         )}
       </div>
 
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-slate-600">
         Nguồn: danh mục phí từ hệ thống gốc — chỉ đọc. Tên hạng mục hiển thị
         đúng dữ liệu gốc (chưa dịch). Cùng một mã hạng mục có thể lặp nhiều dòng do join nhiều loại
         thu phí. Nhóm thu phí lọc theo mã sfdlCode — một số nhóm trong danh sách 57 nhóm (vd 104)

@@ -284,7 +284,7 @@ export function WardBedClient() {
 
   return (
     <div id="ward-bed-panel" tabIndex={-1} aria-busy={loading} className="w-full max-w-none text-slate-900">
-      <p id="ward-bed-count" data-testid="ward-bed-count" aria-live="polite" className="mt-4 inline-flex min-h-[44px] items-center rounded-md bg-[#003087] px-4 py-2 text-sm font-semibold text-white">
+      <p id="ward-bed-count" data-testid="ward-bed-count" aria-live="polite" className="mt-4 inline-flex min-h-[44px] max-w-full flex-wrap items-center break-words rounded-md bg-[#003087] px-4 py-2 text-sm font-semibold text-white">
         {countLabel}
       </p>
       {loading ? (
@@ -367,7 +367,7 @@ export function WardBedClient() {
             setSelectedArea(e.target.value);
             setSelectedZyh(null);
           }}
-          className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 "
+          className="min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 sm:w-auto"
         >
           <option value={ALL_AREAS}>Tất cả các khu</option>
           {dedupeDropdownOptions(
@@ -476,7 +476,7 @@ export function WardBedClient() {
 
       {tab === 'giuong' ? (
         <div id="ward-bed-panel-giuong" role="tabpanel" aria-labelledby="ward-bed-tab-giuong" className="mt-4">
-          <h2 className="border-l-4 border-[#003087] pl-3 text-lg font-bold tracking-tight text-slate-950">Giường đang có bệnh nhân — {selectedAreaName}</h2>
+          <h2 className="break-words border-l-4 border-[#003087] pl-3 text-lg font-bold tracking-tight text-slate-950">Giường đang có bệnh nhân — {selectedAreaName}</h2>
           {/* dot-2904 (review160 X-36): nhãn đếm đúng scope khu
               đang chọn — nhãn toàn trang ward-bed-count không đổi
               khi đổi khu nên sweep không phân biệt được scope;
@@ -512,20 +512,20 @@ export function WardBedClient() {
                   // dot-2658 (X-21): controls chỉ khai khi panel tóm
                   // tắt đang hiện (IDREF luôn tồn tại, mẫu dot-2655).
                   aria-controls={selectedZyh === cell.zyh && selectedPatient ? 'ward-bed-patient-summary' : undefined}
-                  className={`min-h-[44px] w-full rounded-lg border p-4 text-left text-slate-900 transition ${
+                  className={`min-h-[44px] w-full min-w-0 rounded-lg border p-4 text-left text-slate-900 transition ${
                     selectedZyh === cell.zyh
                       ? 'border-[#003087] bg-slate-50 ring-1 ring-[#003087]'
                       : 'border-slate-200 bg-white hover:border-[#003087]'
                   }`}
                 >
-                  <span className="block text-xl font-extrabold tracking-tight text-slate-950">Giường {cell.cw}</span>
+                  <span className="block break-words text-xl font-extrabold tracking-tight text-slate-950">Giường {cell.cw}</span>
                   {/* dot-2040: tên BN truncate trong ô giường — title hiện đủ tên, không cắt im lặng. */}
                   <span className="mt-1 block truncate text-sm text-slate-700" title={displayText(cell.xm)}>{displayText(cell.xm)}</span>
                   <span data-bed-status="occupied" className="mt-2 inline-flex items-center gap-1.5 rounded bg-[#003087] px-2.5 py-1 text-xs font-bold text-white">
                     <span aria-hidden="true" className="h-2 w-2 rounded-full bg-white" />
                     Đang có BN
                   </span>
-                  <span className="mt-2 block text-xs font-medium text-slate-700">
+                  <span className="mt-2 block break-words text-xs font-medium text-slate-700">
                     Số nội trú: <span className="font-mono">{cell.zyh}</span>
                     {cell.bqmc ? ` · ${cell.bqmc}` : ''}
                   </span>
@@ -550,10 +550,10 @@ export function WardBedClient() {
               data-testid="patient-summary"
               className="mt-4 w-full max-w-none rounded-lg border border-slate-200 bg-white p-4 text-slate-900 sm:p-6"
             >
-              <h3 id="ward-bed-patient-summary-heading" className="text-base font-bold text-slate-950">
+              <h3 id="ward-bed-patient-summary-heading" className="break-words text-base font-bold text-slate-950">
                 Tóm tắt đợt nằm viện — {displayText(selectedPatient.xm)}
               </h3>
-              <dl className="mt-2 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+              <dl className="mt-2 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 [&>div]:min-w-0 [&_dd]:break-words">
                 <div>
                   <dt className="font-medium text-slate-700">Số nội trú</dt>
                   <dd className="font-mono font-bold text-slate-950">{displayText(selectedPatient.zyh)}</dd>

@@ -27,7 +27,6 @@ export default async function Page() {
       <ThanhToanHero
         title="Hạng mục phí"
         group="Danh mục thu phí"
-        accent="cyan"
         iconPaths={["M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z", "M7.5 7h.01"]}
         description="Danh mục hạng mục thu phí cùng đơn giá, đơn vị tính, tỷ lệ tự trả và mã bảo hiểm y tế — nền tảng để tính viện phí và thanh toán bảo hiểm y tế đúng quy định. Đồng bộ/tải bảo hiểm y tế ngoài giữ chặn, không mở ở cổng mới."
         chips={["Dữ liệu thật qua API gốc", "Đơn giá và tỷ lệ tự trả", "Mã BHYT quốc gia"]}
