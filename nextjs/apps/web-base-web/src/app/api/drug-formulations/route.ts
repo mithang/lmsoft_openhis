@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getDrugFormulationUsageList } from '@/lib/baseapi';
 import { fetchFormulationNameMap, fetchMedicineUsageNameMap } from '@/lib/code-lookups-server';
 import { formulationLabel, linkedUsageItems, linkedUsageLabel, searchTextOf } from '@/lib/drug-dictionary';
-import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { getSession, SESSION_COOKIE, withSessionRefresh } from '@/lib/session';
 import { mustChangeForbidden } from '@/lib/must-change-password';
 
 /**
@@ -21,7 +21,9 @@ import { mustChangeForbidden } from '@/lib/must-change-password';
 export async function GET(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
   if (!operator) {
-    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+    // Vòng 34 S1: 401 guard không qua withSessionRefresh nên
+    // no-store tường minh như response auth khác.
+    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
   }
   const mustChange = mustChangeForbidden(req, operator);
   if (mustChange) return mustChange;
@@ -44,8 +46,8 @@ export async function GET(req: NextRequest) {
         r.zt === '1' ? 'Đang dùng' : r.zt === '0' ? 'Ngừng dùng' : null,
       ]),
     }));
-    return NextResponse.json({ ok: true, data });
+    return withSessionRefresh(req, NextResponse.json({ ok: true, data }));
   } catch (e) {
-    return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi máy chủ') }, { status: 502 });
+    return withSessionRefresh(req, NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi máy chủ') }, { status: 502 }));
   }
 }
