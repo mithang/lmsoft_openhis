@@ -66,12 +66,17 @@ export function orgRowsState(data: unknown): Org[] | null {
   for (let i = 0; i < data.length; i += 1) {
     if (!(i in data)) return null;
   }
-  const rows = data
-    .filter(
-      (r): r is Record<string, unknown> =>
-        !!r && typeof r === 'object' && !Array.isArray(r),
-    )
-    .map(normalizeOrg);
+  // Vòng 19 S1: dòng không phải đối tượng từng bị lọc lặng thành
+  // danh sách thiếu/rỗng giả. BFF /api/co-so đã typed fail-closed
+  // phía máy chủ (SysOrgRowsSchema) nên dòng rác ở đây là lệch hợp
+  // đồng -> null để hiện lỗi; trường rác trong dòng đối tượng vẫn
+  // thành chuỗi trống như hợp đồng cũ, []/mã trống thật giữ nguyên.
+  if (
+    !data.every((r) => !!r && typeof r === 'object' && !Array.isArray(r))
+  ) {
+    return null;
+  }
+  const rows = (data as Record<string, unknown>[]).map(normalizeOrg);
   const seen = new Set<string>();
   for (const row of rows) {
     if (!row.organizeId) continue;

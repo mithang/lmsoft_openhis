@@ -529,8 +529,34 @@ export const SysOrgSchema = z
   .passthrough();
 export type SysOrg = z.infer<typeof SysOrgSchema>;
 
+// Vòng 19 S1: trùng OrganizeId không trống (kể cả khác khoảng
+// trắng bao) là payload lệch spec List<SysOrgIndexVo> — từng qua
+// BFF /api/co-so thành tổng cơ sở giả rồi mới bị client chặn.
+// OrganizeId null/trắng thật (dòng demo upstream, probe dot-124)
+// và [] thật giữ nguyên; dòng không phải đối tượng vẫn fail như
+// typedRows dot-2245.
+export const SysOrgRowsSchema = typedRows(SysOrgSchema).transform(
+  (rows, ctx) => {
+    const seen = new Set<string>();
+    for (const row of rows) {
+      const organizeId =
+        typeof row.OrganizeId === 'string' ? row.OrganizeId.trim() : '';
+      if (!organizeId) continue;
+      if (seen.has(organizeId)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'máy chủ trả danh sách cơ sở không hợp lệ',
+        });
+        return z.NEVER;
+      }
+      seen.add(organizeId);
+    }
+    return rows;
+  },
+);
+
 /** Danh sách cơ sở y tế từ 8016 (1 dòng probe dot-124). */
 export async function getOrgList(organizeId: string): Promise<SysOrg[]> {
-  const rows = await callManage('/api/SysOrg/GetOrgList', {}, typedRows(SysOrgSchema), organizeId);
+  const rows = await callManage('/api/SysOrg/GetOrgList', {}, SysOrgRowsSchema, organizeId);
   return rows;
 }

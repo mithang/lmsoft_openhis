@@ -366,7 +366,9 @@ export const AuthOrgNodesSchema = z
     const seen = new Set<string>();
     for (const node of nodes) {
       const id = node.id.trim();
-      if (!id || id === '*' || seen.has(id)) {
+      // Vòng 19 S1: mã cơ sở chữ Infinity/NaN cũng là lệch spec như
+      // mã trống/dấu '*', đồng bộ parseAuthOrgNodes phía giao diện.
+      if (!id || id === '*' || /^[+-]?(Infinity|NaN)$/.test(id) || seen.has(id)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: 'máy chủ trả danh sách cơ sở ủy quyền không hợp lệ',
@@ -423,6 +425,13 @@ export const SurgeryFormSchema = z
 const nonBlankStr = z
   .string()
   .refine((v) => v.trim().length > 0, 'chuỗi không được để trống');
+// Vòng 19 S1: Id biểu mẫu ứng dụng/cơ sở chữ Infinity/NaN là mã
+// danh tính lệch spec (đồng bộ pickId dot-2067), không qua thành
+// bản ghi thật; tên Infinity vẫn giữ nguyên văn qua nullableStr.
+const identityIdStr = nonBlankStr.refine(
+  (v) => !/^[+-]?(Infinity|NaN)$/.test(v.trim()),
+  'mã danh tính không hợp lệ',
+);
 
 const auditShape = {
   CreatorCode: nullableStr,
@@ -681,7 +690,7 @@ const auditShapeNoPx = {
 
 export const ApplicationFormSchema = z
   .object({
-    Id: nonBlankStr,
+    Id: identityIdStr,
     Name: nullableStr,
     Host: nullableStr,
     ...auditShapeNoPx,
@@ -739,7 +748,7 @@ export const ItemsTypeFormSchema = z
 // riêng từng nhóm.
 export const OrganizeFormSchema = z
   .object({
-    Id: nonBlankStr,
+    Id: identityIdStr,
     ParentId: nullableStr,
     TopOrganizeId: nullableStr,
     Name: nullableStr,
