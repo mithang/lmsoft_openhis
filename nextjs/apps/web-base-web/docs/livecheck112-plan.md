@@ -1620,3 +1620,57 @@ tài liệu này không tự nâng PASS.
   file** `tests/unit/*.test.ts`, guard vòng 35 khóa mức tối
   thiểu 343 file. Số kiểm thử tăng không tự nâng PASS live cho
   bất kỳ mục nào.
+
+## Cập nhật vòng 36: mẫu 3 đã chốt, review 36/100, ma trận 112/112 mục PASS live, cổng xóa Web MVC chưa mở
+
+- Nền vòng 36 là `979184064` trên `V2.2`, branch
+  `dot-r36-baseweb-s6-docs`, worktree riêng
+  `~/workspace/wt-r36-s6`, slice S6 chỉ cập nhật tài liệu cùng
+  guard kiểm thử tài liệu; không đụng cây HO71. Bảng 112 mục và
+  tiêu chí riêng từng mục giữ nguyên. Chi tiết tại
+  `docs/round36-s6-workflow.md`.
+- Mẫu 3 đã chốt là hướng giao diện bắt buộc, nghiên cứu tham
+  chiếu NHS/TrakCare: thanh trên màu xanh biển đậm `#003087`,
+  menu ngang, không sidebar, tổng thể trắng trong và nghiêm túc,
+  nội dung full màn hình không gom giữa, cấm gradient và cấm thẻ
+  nhiều màu. Slice tài liệu này không tự tuyên bố kết quả giao
+  diện vòng 36 chưa kiểm.
+- Tách bạch số mục với số vòng: **112/112 mục** PASS live là số
+  mục trên mẫu số hiệu lực 112 mục theo trạng thái đã ghi ở vòng
+  34, giữ nguyên qua vòng 35; **36/100** là số vòng review thật
+  hướng tới 100 vòng. Hai số không thay thế nhau. Slice tài liệu
+  này không tự nâng mục nào và không tự suy bằng chứng kiểm tra
+  trực tiếp vòng 36, parent kiểm chứng bằng chứng của từng mục
+  trước khi chốt chính thức.
+- Residual còn lại: cột `Name` kiểu `varchar` theo bảng mã GBK
+  làm mất dấu tiếng Việt khi lưu tên, migration `nvarchar` cho
+  môi trường production chờ quyết định migration production,
+  không tự làm; residual phụ LC-019 gồm hai lần sửa đồng thời
+  chéo nhau chưa có giao dịch khóa, Organize mới chặn tự-cha ở
+  controller và các cây ngoài ba cây được giao chưa áp guard; 18
+  mục BLOCKED và 1 mục MISSING `Login/GetUALoginAddres` vẫn
+  ngoài mẫu số hiệu lực; kiểm chứng trực tiếp vòng 36 chưa chạy
+  trong slice tài liệu này, không bịa kết quả chưa kiểm.
+- Sổ vòng review hướng cổng xóa Web MVC: các vòng đã chạy tới
+  vòng 35, vòng 36 là vòng review **36/100** tiếp theo hướng tới
+  mục tiêu 100 vòng review thật, mỗi vòng là lượt kiểm tra thật
+  và không đếm hình thức; số vòng review thật chưa đủ 100 vòng.
+- Cổng xóa Web MVC **chưa mở** dù ma trận ghi 112/112 mục PASS
+  live, vì số vòng review thật chưa đủ **100 vòng** (mới tới
+  vòng 36, tức 36/100) và parent chưa kiểm chứng xong để phê
+  duyệt xóa. Không slice nào tự xóa Web MVC; chỉ xét xóa khi đủ
+  100 vòng review thật, parent kiểm chứng xong và phê duyệt rõ
+  ràng.
+- Điều kiện chạy kiểm tra trực tiếp giữ nguyên giao thức đã
+  chốt: chỉ dựng và chạy khi qua cổng bộ nhớ (heap1536, bộ nhớ
+  khả dụng tối thiểu 1400MB, một bản dựng tại một thời điểm),
+  đăng nhập tối đa một lần với giá trị băm đã kiểm tra, thăm dò
+  không hợp lệ trước khi lưu cho 0 lần ghi (bỏ tích hộp kiểm
+  trạng thái đang tích sẵn trước khi bấm lưu), ghi duy nhất trên
+  hàng giả đánh dấu rõ rồi khôi phục và dọn sạch, mã thăm dò
+  phải thật sự không tồn tại và không đệm khoảng trắng vào mã
+  thật.
+- Danh mục kiểm thử: số file thật tại nền `979184064` là **348
+  file** `tests/unit/*.test.ts`, guard vòng 36 khóa mức tối
+  thiểu 349 file. Số kiểm thử tăng không tự nâng PASS live cho
+  bất kỳ mục nào.
