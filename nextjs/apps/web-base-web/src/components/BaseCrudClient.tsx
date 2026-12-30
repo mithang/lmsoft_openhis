@@ -366,13 +366,13 @@ export function searchDefaults(searchFields?: BaseField[]): Record<string, strin
 const EMAIL_RE = /^\w+([-+.]\w+)*@\w+([-.]\w+)*\.\w+([-.]\w+)*$/;
 
 function fmt(v: unknown): string {
-  // dot-2041: KHONG cat 80 — fmt la nen cua rowIdentity
-  // (editingId/keyValue xoa/param rowAction/key dong): cat + '…'
-  // lam id/ma >80 chac chan khong khop backend. O luoi hien thi
-  // dung formatCellValue rieng; title panel >80 hien du.
-  // dot-2054: bool/object/mang/khong huu han -> '—' nhu thieu
-  // (identityText), khong con 'Co'/JSON/'Infinity' lam id;
-  // chuoi trang cung '—', chuoi that trim dem nhu rowIdentity.
+  // dot-2041: KHÔNG cắt 80 — fmt là nền của rowIdentity
+  // (editingId/keyValue xóa/param rowAction/key dòng): cắt + '…'
+  // làm id/mã >80 chắc chắn không khớp backend. Ô lưới hiển thị
+  // dùng formatCellValue riêng; title panel >80 hiện đủ.
+  // dot-2054: bool/object/mảng/không hữu hạn -> '—' như thiếu
+  // (identityText), không còn 'Có'/JSON/'Infinity' làm id;
+  // chuỗi trắng cũng '—', chuỗi thật trim đệm như rowIdentity.
   return identityText(v) || '—';
 }
 

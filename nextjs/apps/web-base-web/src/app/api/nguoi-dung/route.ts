@@ -27,9 +27,9 @@ import {
  * chính user đó và org bị khóa theo session. Xem `isAdminOperator`
  * trong `lib/users.ts`.
  */
-// dot-2088: z.coerce.number nhan hex/exponent/rong (0x10->16, 1e2->100, ''->0)
-// thanh phan trang gia (mau sett dot-1683/cis dot-1756) — chi nguyen thap
-// phan thuan qua intParamOf, dang hong -> NaN -> 400 nhu gia tri am/0 cu.
+// dot-2088: z.coerce.number nhận hex/exponent/rỗng (0x10->16, 1e2->100, ''->0)
+// thành phân trang giả (mẫu sett dot-1683/cis dot-1756) — chỉ nguyên thập
+// phân thuần qua intParamOf, dạng hỏng -> NaN -> 400 như giá trị âm/0 cũ.
 const QuerySchema = z.object({
   keyword: z.string().trim().max(100).optional(),
   offset: z.union([z.string(), z.number()]).transform((v) => (typeof v === 'number' ? v : intParamOf(v, NaN))).pipe(z.number().int().min(0)).default(0),
