@@ -28,6 +28,24 @@ export default async function Page() {
           </ul>
         </div>
         </section>
+        {/* Vòng 13 slice S3: thẻ hướng dẫn premium ocean, mẫu hero → hướng dẫn → bảng quản trị như trang ứng dụng; chỉ trình bày, không đổi logic/API/route. */}
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Hướng dẫn sử dụng trang">
+          <li className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Phạm vi</p>
+            <p className="mt-1.5 text-sm leading-6 text-[var(--his-ocean-text)]">Ứng dụng gắn với cơ sở, dữ liệu thật qua API gốc; tên và địa chỉ máy chủ giữ nguyên văn dữ liệu gốc.</p>
+          </li>
+          <li className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Cấp quyền toàn bộ</p>
+            <p className="mt-1.5 text-sm leading-6 text-[var(--his-ocean-text)]">Nút cấp quyền mọi cơ sở cho ứng dụng truy cập mọi cơ sở đang hoạt động, hãy kiểm tra kỹ trước khi bấm.</p>
+          </li>
+          <li className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Thu quyền toàn bộ</p>
+            <p className="mt-1.5 text-sm leading-6 text-[var(--his-ocean-text)]">Nút thu quyền mọi cơ sở gỡ toàn bộ quyền của ứng dụng; muốn ủy quyền từng cơ sở, dùng trang cơ sở của ứng dụng.</p>
+          </li>
+        </ul>
       <BaseCrudClient config={{ title: "Ứng dụng của cơ sở", description: "Ứng dụng của cơ sở: dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc, gồm cấp/thu quyền cơ sở cho ứng dụng.", listAction: 'Application_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên ứng dụng' , required: true, placeholder: 'Vui lòng nhập tên ứng dụng'}, { name: 'Host', label: 'Địa chỉ máy chủ' , required: true, placeholder: 'Vui lòng nhập địa chỉ máy chủ'}, { name: 'zt', label: 'Trạng thái' }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'Application_GetFormJson', submitAction: 'Application_SubmitForm', rowActions: [{ label: 'Cấp quyền mọi cơ sở', action: 'Application_AuthAllOrganize', params: { keyValue: 'Id' } }, { label: 'Thu quyền mọi cơ sở', action: 'Application_AuthCancelAllOrganize', params: { keyValue: 'Id' } }] }} />
       </div>
       </div>
