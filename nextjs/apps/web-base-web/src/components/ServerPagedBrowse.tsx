@@ -16,6 +16,10 @@ import { AppButton, AppTable, ErrorState, LoadingState } from '@his-next/ui-web'
  * QUAN TRỌNG (RSC): mọi prop từ Server Component sang Client Component phải
  * serializable — cột khai bằng TÊN FIELD (không truyền function render).
  * Bấm 1 dòng → trang chi tiết riêng (link), không panel chi tiết inline.
+ * Vòng 21 S3 premium ocean (senior tự duyệt, mẫu tra cứu HIS/EMR):
+ * thẻ điều kiện tìm vạch gradient + gợi ý chỉ đọc, huy hiệu đếm vạch
+ * nhấn, liên kết Xem dạng nút viền ocean đủ 44px. Chỉ trình bày —
+ * không đổi API, nghiệp vụ, route hay data-testid.
  */
 
 export interface BrowseField {
@@ -223,10 +227,14 @@ export function ServerPagedBrowse({
     <div className="his-crud mt-4" data-testid="server-paged-browse">
       <form
         onSubmit={onSubmit}
-        className="flex flex-col gap-4 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white p-4 shadow-[0_4px_14px_rgb(7_59_92/0.08)]"
+        className="relative flex flex-col gap-4 overflow-hidden rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[0_4px_14px_rgb(7_59_92/0.08)]"
         role="search"
         aria-label="Điều kiện tìm kiếm danh mục"
       >
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+        <p className="text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
+          Tra cứu chỉ đọc: nhập điều kiện rồi bấm nút tìm kiếm, kết quả phân trang phía máy chủ.
+        </p>
         {fields.length > 0 ? (
           <div className="grid gap-4 md:grid-cols-2">
             {fields.map((f) => (
@@ -279,7 +287,7 @@ export function ServerPagedBrowse({
           />
         ) : (
           <>
-            <p role="status" aria-live="polite" className="mb-2 inline-flex min-h-[44px] max-w-full items-center break-words rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-medium text-[var(--his-ocean-header)] [overflow-wrap:anywhere]" data-testid="server-paged-count">
+            <p role="status" aria-live="polite" className="mb-2 inline-flex min-h-[44px] max-w-full items-center break-words rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] border-l-4 border-l-[var(--his-ocean-primary)] px-4 py-2 text-sm font-semibold tabular-nums text-[var(--his-ocean-header)] [overflow-wrap:anywhere]" data-testid="server-paged-count">
               {total === 0
                 ? 'Không tìm thấy dòng dữ liệu nào với điều kiện trên.'
                 : `Tìm thấy ${total.toLocaleString('vi-VN')} dòng dữ liệu thật (đang xem trang ${page.toLocaleString('vi-VN')} / ${totalPages.toLocaleString('vi-VN')}).`}
@@ -312,7 +320,7 @@ export function ServerPagedBrowse({
                       <Link prefetch={false}
                         aria-label={`Xem chi tiết ${caption} ${code}`}
                         href={`${detailHrefPrefix}${encodeURIComponent(code)}`}
-                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] px-2 font-medium text-[var(--his-ocean-primary)] underline decoration-[var(--his-ocean-accent-soft)] underline-offset-2 transition hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)]"
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--his-ocean-primary)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)]"
                       >
                         Xem
                       </Link>
@@ -346,7 +354,7 @@ export function ServerPagedBrowse({
                 <AppButton variant="secondary" disabled={page <= 1} onClick={() => gotoPage(page - 1)}>
                   Trang trước
                 </AppButton>
-                <span role="status" aria-live="polite" aria-current="page" className="inline-flex min-h-[44px] items-center rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 font-medium text-[var(--his-ocean-header)]">
+                <span role="status" aria-live="polite" aria-current="page" className="inline-flex min-h-[44px] items-center rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-semibold tabular-nums text-[var(--his-ocean-header)]">
                   Trang {page.toLocaleString('vi-VN')} / {totalPages.toLocaleString('vi-VN')} — tổng {total.toLocaleString('vi-VN')} dòng
                 </span>
                 <AppButton variant="secondary" disabled={page >= totalPages} onClick={() => gotoPage(page + 1)}>
