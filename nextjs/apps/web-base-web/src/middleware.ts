@@ -7,6 +7,7 @@ import {
   isAdoptNavigation,
   isMutatingMethod,
 } from '@/lib/csrf';
+import { applySecurityHeaders } from '@/lib/security-headers';
 
 /**
  * Route protection (lớp 1 — nhanh): mọi route trừ /login, /api/auth/*,
@@ -51,6 +52,14 @@ import {
  */
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  // Vòng 40 S5: mọi nhánh response (qua thẳng, rewrite /login,
+  // rewrite sso-adopt, 401, 403 CSRF) đều qua secure() để gắn
+  // header bảo mật tập trung — hợp đồng ở lib/security-headers.ts.
+  // Header trên response middleware được Next hợp nhất vào
+  // response cuối của trang/API, nên một điểm gắn này phủ cả
+  // route handler không tự khai header.
+  const secure = (res: NextResponse): NextResponse =>
+    applySecurityHeaders(res, req.headers, req.nextUrl.protocol);
   // Vòng 29 S5 (mẫu web-base-hosp X-10 dot-2538): request ghi
   // phải cùng nguồn — kiểm TRƯỚC mọi exempt để đăng nhập/đăng
   // xuất cũng không bị CSRF same-site (cookie Lax vẫn đi kèm
@@ -66,13 +75,15 @@ export function middleware(req: NextRequest) {
   // phiên return-sso-home ở dưới; response chặn không echo
   // header client khai, kèm no-store như response auth.
   const csrfForbidden = () =>
-    NextResponse.json(
-      {
-        ok: false,
-        kind: 'CSRF_ORIGIN_FORBIDDEN',
-        error: 'Yêu cầu bị chặn vì nguồn gửi không cùng cổng. Tải lại trang và thử lại.',
-      },
-      { status: 403, headers: { 'Cache-Control': 'no-store' } },
+    secure(
+      NextResponse.json(
+        {
+          ok: false,
+          kind: 'CSRF_ORIGIN_FORBIDDEN',
+          error: 'Yêu cầu bị chặn vì nguồn gửi không cùng cổng. Tải lại trang và thử lại.',
+        },
+        { status: 403, headers: { 'Cache-Control': 'no-store' } },
+      ),
     );
   if (isMutatingMethod(req.method)) {
     const verdict = checkSameOrigin(req.headers);
@@ -127,7 +138,7 @@ export function middleware(req: NextRequest) {
     pathname === '/icon-512.png' ||
     pathname === '/icon-maskable-512.png'
   ) {
-    return NextResponse.next();
+    return secure(NextResponse.next());
   }
   if (!req.cookies.get(SESSION_COOKIE)?.value) {
     if (pathname.startsWith('/api/')) {
@@ -135,9 +146,11 @@ export function middleware(req: NextRequest) {
       // withSessionRefresh nên no-store tường minh như response
       // auth/CSRF khác — cache không giữ/phát lại trạng thái
       // chưa đăng nhập sau khi đã đăng nhập/đổi tài khoản.
-      return NextResponse.json(
-        { ok: false, error: 'Phiên đăng nhập không hợp lệ' },
-        { status: 401, headers: { 'Cache-Control': 'no-store' } },
+      return secure(
+        NextResponse.json(
+          { ok: false, error: 'Phiên đăng nhập không hợp lệ' },
+          { status: 401, headers: { 'Cache-Control': 'no-store' } },
+        ),
       );
     }
     // Vòng 39 S3: rewrite sang adopt chỉ cho điều hướng thật —
@@ -154,11 +167,13 @@ export function middleware(req: NextRequest) {
       // request, route adopt đọc làm dự phòng (xem adoptTargetFromRequest).
       const requestHeaders = new Headers(req.headers);
       requestHeaders.set('x-adopt-next', pathname + req.nextUrl.search);
-      return NextResponse.rewrite(adopt, { request: { headers: requestHeaders } });
+      return secure(
+        NextResponse.rewrite(adopt, { request: { headers: requestHeaders } }),
+      );
     }
-    return NextResponse.rewrite(new URL('/login', req.url));
+    return secure(NextResponse.rewrite(new URL('/login', req.url)));
   }
-  return NextResponse.next();
+  return secure(NextResponse.next());
 }
 
 export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'] };
