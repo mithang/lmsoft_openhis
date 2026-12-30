@@ -98,15 +98,17 @@ describe('dot-2282 web-base-web fetchCatalog Data=null fail-closed (verify274)',
       .toEqual([expect.objectContaining({ mzCode: '01', mzmc: null })]);
     expect(baseApiTypedRows(NationSchema).safeParse([{ mzCode: '01', mzmc: null }]).success)
       .toBe(false);
-    // SysItem items lồng nullable (VO) + nhóm rỗng [] giữ nguyên,
-    // chỉ top-level null mới lệch spec.
+    // Vòng 28 S5: SysItem items luôn mảng ToList + nhóm rỗng []
+    // giữ nguyên; items null lệch spec fail-closed.
     expect(baseApiTypedRows(SysItemSchema).parse([
-      { type: 'OrganizeType', items: null },
+      { type: 'OrganizeType', items: [{ name: 'Benh vien', code: '1', zt: '1' }] },
       { type: 'Empty', items: [] },
     ])).toEqual([
-      expect.objectContaining({ type: 'OrganizeType', items: null }),
+      expect.objectContaining({ type: 'OrganizeType', items: [expect.objectContaining({ code: '1' })] }),
       expect.objectContaining({ type: 'Empty', items: [] }),
     ]);
+    expect(baseApiTypedRows(SysItemSchema).safeParse([{ type: 'OrganizeType', items: null }]).success)
+      .toBe(false);
     for (const schema of CATALOG_SCHEMAS) {
       expect(schema.safeParse([{}, null]).success).toBe(false);
       expect(schema.safeParse([null, {}]).success).toBe(false);

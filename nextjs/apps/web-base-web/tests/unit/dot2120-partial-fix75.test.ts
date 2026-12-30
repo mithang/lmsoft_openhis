@@ -55,22 +55,23 @@ describe('dot-2120/2239/2245 web-base-web typed rows: manage + catalog BaseAPI f
     expect(ChargeItemPageSchema.safeParse({ rows: 'x', total: 1 }).success).toBe(false);
     expect(MedicinePageSchema.parse({ rows: [], total: 0 }).rows).toEqual([]);
   });
-  it('SysItem: dong that + items nullable giu nguyen, thieu type/items rac fail-closed', () => {
+  it('SysItem: dong that giu nguyen, thieu type/items null/rac fail-closed (vong 28 S5)', () => {
     // dot-2282: top-level null lech spec (GetItemDetailsList List
-    // SUCCESS vo dieu kien) -> fail; items nullable long giu nguyen.
+    // SUCCESS vo dieu kien) -> fail. Vong 28 S5: items luon mang
+    // ToList, muc con zt='1' do service loc.
     const groups = baseApiTypedRows(SysItemSchema);
     expect(groups.safeParse(null).success).toBe(false);
     expect(groups.parse([])).toEqual([]);
     expect(groups.parse([
-      { type: 'DoctorTitle', items: [{ name: 'BS', code: '1' }] },
-      { type: 'OrganizeType', items: null },
+      { type: 'DoctorTitle', items: [{ name: 'BS', code: '1', zt: '1' }] },
+      { type: 'OrganizeType', items: [{ name: 'Benh vien', code: '1', zt: '1' }] },
       { type: 'Empty', items: [] },
     ])).toEqual([
       expect.objectContaining({
         type: 'DoctorTitle',
         items: [expect.objectContaining({ name: 'BS', code: '1' })],
       }),
-      expect.objectContaining({ type: 'OrganizeType', items: null }),
+      expect.objectContaining({ type: 'OrganizeType', items: [expect.objectContaining({ code: '1', zt: '1' })] }),
       expect.objectContaining({ type: 'Empty', items: [] }),
     ]);
     for (const junk of [{ items: [] }, null, 5, 'x', { type: 'X', items: [{ name: 'BS' }, null] }]) {
@@ -97,17 +98,16 @@ describe('dot-2120/2239/2245 web-base-web typed rows: manage + catalog BaseAPI f
       expect(rows.safeParse(null).success).toBe(false);
       expect(rows.parse([])).toEqual([]);
       // dot-2315/vòng 21 S5/vòng 23 S4/vòng 24 S4/vòng 25 S5/
-      // vòng 26 S5b/vòng 27 S4: Depart/Nation/Nationality/
-      // PatiArea/WardDeptRelation/MajorClass/PatientNature/
-      // CashPay/StaffDuty/DutyStaff đã siết field-level — dòng
-      // {} lệch spec entity fail-closed; schema catalog còn
-      // lại giữ [{}].
+      // vòng 26 S5b/vòng 27 S4/vòng 28 S5: mọi schema catalog
+      // (kể cả FailedCodeMessage cuối cùng) đã siết field-level
+      // — dòng {} lệch spec entity fail-closed.
       if (
         schema === DepartSchema || schema === NationSchema ||
         schema === NationalitySchema || schema === PatiAreaSchema ||
         schema === WardDeptRelationSchema || schema === MajorClassSchema ||
         schema === PatientNatureSchema || schema === CashPaySchema ||
-        schema === StaffDutySchema || schema === DutyStaffSchema
+        schema === StaffDutySchema || schema === DutyStaffSchema ||
+        schema === FailedCodeMessageSchema
       ) {
         expect(rows.safeParse([{}]).success).toBe(false);
       } else {

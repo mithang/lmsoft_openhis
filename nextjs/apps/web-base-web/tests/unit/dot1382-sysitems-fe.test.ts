@@ -82,16 +82,17 @@ describe('dot-1382 SysItemSchema khớp payload backend thật', () => {
     expect(row.items).toEqual(items);
   });
 
-  it('nhóm rỗng [] và Items null (VO nullable) đều parse', () => {
+  it('nhóm rỗng [] parse; Items null/thiếu fail-closed (vòng 28 S5, service luôn ToList)', () => {
     expect(SysItemSchema.parse({ type: 'XT_YP_TSSX', items: [] }).items).toEqual([]);
-    expect(SysItemSchema.parse({ type: 'XT_YP_TSSX', items: null }).items).toBeNull();
-    expect(SysItemSchema.parse({ type: 'XT_YP_TSSX' }).items).toBeUndefined();
+    expect(SysItemSchema.safeParse({ type: 'XT_YP_TSSX', items: null }).success).toBe(false);
+    expect(SysItemSchema.safeParse({ type: 'XT_YP_TSSX' }).success).toBe(false);
   });
 
   it('field null trong mục con + cột lạ vendor thêm không vỡ', () => {
     const row = SysItemSchema.parse({
       type: 'X',
-      items: [{ name: null, code: 'A', zt: null, cotLa: 1 }],
+      // Vòng 28 S5: zt mục con luôn '1' do service lọc zt=="1".
+      items: [{ name: null, code: 'A', zt: '1', cotLa: 1 }],
       cotLaDong: 'y',
     });
     expect(row.items?.[0]?.code).toBe('A');
