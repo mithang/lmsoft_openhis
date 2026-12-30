@@ -31,6 +31,34 @@ export function compareJxCode(a: string, b: string): number {
   return a.localeCompare(b, 'vi');
 }
 
+/**
+ * Vòng 15 S2 (F4, chuẩn bị live L4): mã đang chọn sau khi tải lại dữ
+ * liệu — giữ mã cũ nếu còn trong danh sách, mã cũ đã mất thì chọn mã
+ * hợp lệ đầu tiên, không mã hợp lệ nào thì rỗng để hiện trạng thái
+ * rỗng trung thực thay vì ô chọn lệch danh sách và đếm liên hệ sai.
+ */
+export function resolveSelectedJxCode(list: CatalogRow[], current: string): string {
+  const codes = list.map((r) => identityText(r['jxCode'])).filter(Boolean);
+  if (current && codes.includes(current)) return current;
+  const first = list.find((r) => identityText(r['jxCode']));
+  return first ? identityText(first['jxCode']) : '';
+}
+
+/**
+ * Vòng 15 S2 (F4): nhãn cách dùng liên hệ — nhãn thật đã cắt khoảng
+ * trắng/bỏ rỗng/khử trùng; nhãn rỗng, toàn trắng hoặc rác thì lùi về
+ * mã tách từ `yfCode` (không bịa tên, không báo 0 liên hệ khi còn mã).
+ */
+export function linkedUsageLabels(selectedRow: CatalogRow | null): string[] {
+  if (!selectedRow) return [];
+  const labels = selectedRow['yfLabels'];
+  if (Array.isArray(labels) && labels.every((l) => typeof l === 'string')) {
+    const cleaned = [...new Set((labels as string[]).map((l) => l.trim()).filter(Boolean))];
+    if (cleaned.length > 0) return cleaned;
+  }
+  return splitLinkedUsageCodes(typeof selectedRow['yfCode'] === 'string' ? selectedRow['yfCode'] : null);
+}
+
 export function FormulationUsageLink() {
   const [rows, setRows] = useState<CatalogRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -58,10 +86,10 @@ export function FormulationUsageLink() {
             (r): r is CatalogRow => !!r && typeof r === 'object' && !Array.isArray(r),
           );
           setRows(list);
-          // dot-1966: dòng đầu mã rỗng/toàn trắng không làm
-          // select lệch option; chọn mã thật đầu tiên.
-          const first = list.find((r) => identityText(r['jxCode']));
-          if (first) setJxCode(identityText(first['jxCode']));
+          // dot-1966 + vòng 15 S2: dòng đầu mã rỗng/toàn trắng không
+          // làm select lệch option; mã đang chọn đã mất sau tải lại
+          // thì chọn lại mã hợp lệ đầu tiên (hoặc rỗng nếu không có).
+          setJxCode((prev) => resolveSelectedJxCode(list, prev));
         }
       })
       .catch((e: unknown) => {
@@ -78,19 +106,10 @@ export function FormulationUsageLink() {
   }, [rows, jxCode]);
 
   // Nhãn từng cách dùng liên hệ ("Tên (mã)"); BFF cũ/lỗi lookup thiếu
-  // yfLabels thì giữ mã tách từ yfCode như trước, không bịa tên.
-  const linkedLabels = useMemo(() => {
-    if (!selectedRow) return [];
-    const labels = selectedRow['yfLabels'];
-    if (Array.isArray(labels) && labels.every((l) => typeof l === 'string')) {
-      // dot-1966: nhãn đệm/toàn trắng/trùng không thành chip
-      // trống hay trùng React key.
-      return [...new Set((labels as string[]).map((l) => l.trim()).filter(Boolean))];
-    }
-    return splitLinkedUsageCodes(typeof selectedRow['yfCode'] === 'string' ? selectedRow['yfCode'] : null);
-  }, [selectedRow]);
+  // yfLabels hoặc nhãn rỗng thì giữ mã tách từ yfCode, không bịa tên.
+  const linkedLabels = useMemo(() => linkedUsageLabels(selectedRow), [selectedRow]);
 
-  // Dạng bào chế riêng biệt, sắp theo mã số — dữ liệu thật có mã 34 trùng 2 dòng giống hệt nhau.
+  // Dạng bào chế riêng biệt, sắp theo mã số — mã trùng trong dữ liệu gốc chỉ hiện một lựa chọn.
   const jxOptions = useMemo(() => {
     if (!rows) return [];
     const seen = new Set<string>();
@@ -125,6 +144,16 @@ export function FormulationUsageLink() {
     );
   }
   if (rows.length === 0) {
+    return (
+      <p data-testid="lien-he-empty" role="status" className="rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-3 text-sm font-medium text-[var(--his-ocean-deep)]">
+        Chưa có dữ liệu liên hệ dạng bào chế – cách dùng.
+      </p>
+    );
+  }
+
+  if (jxOptions.length === 0) {
+    // Vòng 15 S2: có dòng trả về nhưng không mã dạng bào chế hợp lệ
+    // nào — trạng thái rỗng trung thực, không ô chọn trống/đếm sai.
     return (
       <p data-testid="lien-he-empty" role="status" className="rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-3 text-sm font-medium text-[var(--his-ocean-deep)]">
         Chưa có dữ liệu liên hệ dạng bào chế – cách dùng.
