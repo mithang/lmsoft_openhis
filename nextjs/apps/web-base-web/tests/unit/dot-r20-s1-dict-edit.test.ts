@@ -141,10 +141,12 @@ describe('vòng 20 S1 — frontend từ điển không còn khóa Sửa sai nghi
     ];
     expect(rowAllowEdit(tcmFields, { OrganizeId: '*' })).toBe(false);
     expect(rowAllowEdit(tcmFields, { OrganizeId: 'org-1' })).toBe(true);
-    // Hai trang giữ AllowEdit thật không bị đụng.
+    // Trang cơ sở giữ AllowEdit thật không bị đụng. Chứng hậu
+    // Đông y bỏ AllowEdit ở vòng 23 S1 (LC-090..094, cùng họ
+    // defect: gốc Base Web không có cột này).
     expect(read('src/app/co-so/page.tsx')).toContain("name: 'AllowEdit'");
-    expect(read('src/app/du-lieu-co-ban/chung-hau-dong-y/page.tsx')).toContain(
-      "name: 'AllowEdit'",
-    );
+    expect(
+      read('src/app/du-lieu-co-ban/chung-hau-dong-y/page.tsx'),
+    ).not.toContain("name: 'AllowEdit'");
   });
 });

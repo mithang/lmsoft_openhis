@@ -71,16 +71,11 @@ describe('dot-1856 AllowEdit suy TCM + chặn Sửa theo AllowEdit', () => {
     }
   });
 
-  it('FE: trang TCM có AllowEdit suy exact sau wb trước px, listAction giữ nguyên, chan-doan không có cột ẩn', () => {
+  it('FE: trang TCM không còn AllowEdit suy (vòng 23 S1 bỏ, gốc Base Web không có), listAction giữ nguyên', () => {
     const src = read(TCM_PAGE);
     expect(src).toContain("listAction: 'SysTCMSyndrome_GetGridJson'");
-    expect(src.split(EXACT).length - 1).toBe(1);
-    const wbAt = src.indexOf("{ name: 'wb'");
-    const allowAt = src.indexOf(EXACT);
-    const pxAt = src.indexOf("{ name: 'px'");
-    expect(wbAt).toBeGreaterThanOrEqual(0);
-    expect(allowAt).toBeGreaterThan(wbAt);
-    expect(pxAt).toBeGreaterThan(allowAt);
+    expect(src.split(EXACT).length - 1).toBe(0);
+    expect(src).not.toContain("name: 'AllowEdit'");
     expect(read('src/app/du-lieu-co-ban/chan-doan/page.tsx')).not.toContain(
       "name: 'AllowEdit'",
     );

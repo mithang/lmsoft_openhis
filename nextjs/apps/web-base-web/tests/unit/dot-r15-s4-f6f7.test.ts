@@ -68,11 +68,11 @@ describe('vòng 15 S4 F6 — phương thức nhập/xuất không xóa cứng ng
 });
 
 describe('vòng 15 S4 F6 — chứng hậu và cấu hình toàn cục fail-closed', () => {
-  it('chứng hậu: không nút xóa, AllowEdit rỗng là Không được sửa', () => {
+  it('chứng hậu: không nút xóa, không cột AllowEdit của bản HOSP (vòng 23 S1)', () => {
     expect(tcm).not.toContain('deleteAction');
     expect(tcm).toContain("listAction: 'SysTCMSyndrome_GetGridJson'");
     expect(tcm).toContain("submitAction: 'SysTCMSyndrome_SubmitForm'");
-    expect(tcm).toContain("valueLabels: { 'true': 'Được sửa', 'false': 'Không được sửa', '': 'Không được sửa' }");
+    expect(tcm).not.toContain("name: 'AllowEdit'");
   });
 
   it('cấu hình toàn cục: mã/tên/giá trị bắt buộc như biểu mẫu gốc, không nút xóa', () => {

@@ -237,8 +237,8 @@ describe('dot-1366 cột bổ sung hideInForm', () => {
       'danh-muc-thuoc/page.tsx:ybbz',
       'danh-muc-thuoc/page.tsx:zfxz',
       'du-lieu-co-ban/cach-dung-thuoc/page.tsx:yplx',
-      // dot-1856: AllowEdit TCM cột suy hideInForm.
-      'du-lieu-co-ban/chung-hau-dong-y/page.tsx:AllowEdit',
+      // AllowEdit TCM dot-1856 đã bỏ ở vòng 23 S1 (gốc Base Web
+      // không có cột này, chỉ bản HOSP non-Areas có).
       'du-lieu-co-ban/khoa/page.tsx:RevokeYB',
       'du-lieu-co-ban/khoa/page.tsx:UploadYB',
       // dot-1822 fix-forward verify dot-1815: sort JS code-unit
