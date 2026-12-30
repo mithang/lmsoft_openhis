@@ -53,11 +53,11 @@ export default async function Page() {
           {/* Vòng 19 S3b: điều hướng nhanh tới hai trang cơ sở liên
               quan ngay trong hero (route có sẵn), vùng bấm 44px. */}
           <nav aria-label="Trang cơ sở liên quan" className="mt-4 flex flex-wrap gap-2">
-            <Link prefetch={false} href="/co-so/chi-tiet" className="inline-flex min-h-[44px] min-w-0 items-center gap-1.5 break-words rounded-sm bg-[#003087] px-4 py-2 text-sm font-bold text-white shadow-none hover:bg-[#00215C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
+            <Link prefetch={false} href="/co-so/chi-tiet" className="inline-flex min-h-[44px] min-w-0 items-center gap-1.5 break-words rounded-sm bg-[#003087] px-4 py-2 text-sm font-bold text-white shadow-none hover:bg-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
               <span className="min-w-0 break-words">Chi tiết cơ sở</span>
               <span aria-hidden="true" className="shrink-0 leading-none">›</span>
             </Link>
-            <Link prefetch={false} href="/co-so/ung-dung" className="inline-flex min-h-[44px] min-w-0 items-center gap-1.5 break-words rounded-sm border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
+            <Link prefetch={false} href="/co-so/ung-dung" className="inline-flex min-h-[44px] min-w-0 items-center gap-1.5 break-words rounded-sm border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
               <span className="min-w-0 break-words">Ứng dụng của cơ sở</span>
               <span aria-hidden="true" className="shrink-0 leading-none">›</span>
             </Link>
@@ -66,7 +66,7 @@ export default async function Page() {
         </section>
         {/* dot-3387 slice 6/6 vòng 7: hướng dẫn vận hành khi dữ liệu cơ sở thật chưa tải được (kể cả IDENTITY_SIG_INVALID từ máy chủ). Bảng CRUD phía dưới tự hiện cảnh báo role="alert" + nút tải lại; khối này giải thích nguyên nhân và lối đi tiếp, không hiện số 0/danh sách rỗng giả, không đổi logic gọi API/route. */}
         <details className="group min-w-0 w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] bg-white shadow-none" data-testid="co-so-load-guidance">
-          <summary className="flex min-h-[44px] cursor-pointer flex-wrap items-center gap-2 rounded-sm px-5 py-3 text-sm font-bold text-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-inset">
+          <summary className="flex min-h-[44px] cursor-pointer flex-wrap items-center gap-2 rounded-sm px-5 py-3 text-sm font-bold text-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-inset">
             <span aria-hidden="true" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-[#003087] text-base font-extrabold text-white shadow-none">i</span>
             <span className="min-w-0 flex-1 break-words">Nếu danh sách cơ sở chưa tải được thì làm gì?</span>
             {/* Vòng 19 S3b: chỉ báo mở/đóng bằng chữ + mũi tên xoay,
@@ -96,10 +96,10 @@ export default async function Page() {
               ký danh tính giữa các máy chủ, gửi kèm mã lỗi và thời gian xảy ra.
             </p>
             <p className="flex flex-wrap gap-2">
-              <Link prefetch={false} href="/co-so" className="inline-flex min-h-[44px] items-center rounded-sm bg-[#003087] px-4 py-2 text-sm font-semibold text-white shadow-none hover:bg-[#00215C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
+              <Link prefetch={false} href="/co-so" className="inline-flex min-h-[44px] items-center rounded-sm bg-[#003087] px-4 py-2 text-sm font-semibold text-white shadow-none hover:bg-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
                 Thử tải lại trang cơ sở
               </Link>
-              <Link prefetch={false} href="/" className="inline-flex min-h-[44px] items-center rounded-sm border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#003087] hover:border-[#003087] hover:bg-[#F0F4F5] hover:text-[#00215C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
+              <Link prefetch={false} href="/" className="inline-flex min-h-[44px] items-center rounded-sm border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#003087] hover:border-[#003087] hover:bg-[#F0F4F5] hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
                 Về trang chủ xem trạng thái kết nối
               </Link>
             </p>

@@ -14,6 +14,8 @@ import { useEffect, useRef } from 'react';
 // dung — không đưa tiêu điểm thì tiêu điểm rơi về đầu trang và
 // người dùng bàn phím không biết trang vừa thành trang lỗi.
 // Đoạn hướng dẫn và mã lỗi gắn aria-describedby vào tiêu đề.
+// Vòng 42 S4: nút thử lại/liên kết về tổng quan thêm outline đặc
+// 2px #003087 kèm ring để tiêu điểm không biến mất ở forced-colors.
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   useEffect(() => {
@@ -52,13 +54,13 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
           <button
             type="button"
             onClick={reset}
-            className="inline-flex min-h-[48px] min-w-0 flex-1 items-center justify-center break-words rounded-sm bg-[#003087] px-5 py-2.5 text-sm font-semibold text-white shadow-none hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 sm:flex-none"
+            className="inline-flex min-h-[48px] min-w-0 flex-1 items-center justify-center break-words rounded-sm bg-[#003087] px-5 py-2.5 text-sm font-semibold text-white shadow-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 sm:flex-none"
           >
             Thử lại
           </button>
           <a
             href="/"
-            className="inline-flex min-h-[48px] min-w-0 flex-1 items-center justify-center break-words rounded-sm border border-[#768692] bg-white px-5 py-2.5 text-sm font-semibold text-[#003087] shadow-none hover:bg-[#F0F4F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 sm:flex-none"
+            className="inline-flex min-h-[48px] min-w-0 flex-1 items-center justify-center break-words rounded-sm border border-[#768692] bg-white px-5 py-2.5 text-sm font-semibold text-[#003087] shadow-none hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 sm:flex-none"
           >
             Về trang tổng quan
           </a>
