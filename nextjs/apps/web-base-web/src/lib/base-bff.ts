@@ -182,9 +182,32 @@ async function dispatch(
     // dot-3383: strip lớp hai sau sanitize, trước validator/
     // upstream — identitySig/identityNonce client không tới
     // callBase dù sanitize có hồi quy (mẫu hosp dot-2807).
-    // Vòng 14 S1: truyền action để sanitize chỉ giữ appid nghiệp vụ
-    // cho Organize_GetAuthOrganizeList (LC-030/036), còn lại cắt hết.
     const payload = stripClientIdentitySignature(sanitizeBasePayload(rawInput, action));
+    // Vòng 14 S3 (LC-036): Organize_GetAuthOrganizeList thiếu/trắng/
+    // trùng appid thì chặn 400 tường minh, không gọi upstream —
+    // backend thiếu appid rơi nhánh non-Areas trả tổ chức cấp cao
+    // nhất với checkstate 0, UI sẽ hiện "chưa ủy quyền cơ sở nào"
+    // giả rồi lưu đè ủy quyền thật. Chuẩn hóa về đúng khóa `appid`
+    // đã trim (backend đọc P(r,"appid","appId") không phân biệt
+    // hoa-thường, nhưng hai khóa cùng lúc là mơ hồ).
+    if (action === 'Organize_GetAuthOrganizeList') {
+      const appIdKeys = Object.keys(payload).filter(
+        (k) => k.toLowerCase() === 'appid',
+      );
+      const appIdValue =
+        appIdKeys.length === 1 ? payload[appIdKeys[0]] : undefined;
+      if (typeof appIdValue !== 'string' || !appIdValue.trim()) {
+        return withSessionRefresh(
+          req,
+          NextResponse.json(
+            { ok: false, error: 'Vui lòng chọn ứng dụng cần xem ủy quyền cơ sở' },
+            { status: 400 },
+          ),
+        );
+      }
+      for (const k of appIdKeys) delete payload[k];
+      payload.appid = appIdValue.trim();
+    }
     // dot-3353: page/rows/pagination hỏng -> 400, không gọi upstream
     // (validateBasePagination ở trên; sanitize đã bỏ null nên khóa có
     // mặt là giá trị thật client gửi).

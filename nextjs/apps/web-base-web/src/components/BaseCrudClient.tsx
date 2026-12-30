@@ -46,6 +46,11 @@ import {
   isCrudFormDirty,
 } from '@/lib/crud-form-state';
 import { OceanConfirmDialog } from '@/components/OceanConfirmDialog';
+import {
+  APP_ORG_AUTH_CHANGED_EVENT,
+  isAppOrgAuthAllAction,
+  type AppOrgAuthChangedDetail,
+} from '@/lib/app-org-auth';
 import { DIRTY_FORM_MESSAGE } from '@/lib/form-a11y';
 import { blurDecimalValue, decimalOnlyValue, digitsOnlyValue } from '@/lib/input-format';
 import {
@@ -1368,6 +1373,20 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       const data = await bffPost(a.action, payload);
       setNotice(ackMessage(data));
       if (row) closeEditorsFor(rowIdentity(row[idField]) || rowIdentity(row.Id) || rowIdentity(row.id), row);
+      // Vòng 14 S3 (LC-038/039): nút hàng cấp/thu quyền mọi cơ sở
+      // ghi xong phải báo cho danh sách tích ủy quyền cùng trang
+      // (/ung-dung/co-so mục 01) tải lại checkstate thật; trước đây
+      // lưới chỉ tự tải lại, ô tích phía trên giữ trạng thái cũ và
+      // lưu tiếp sẽ ghi đè kết quả vừa cấp/thu.
+      if (isAppOrgAuthAllAction(a.action) && typeof payload.keyValue === 'string') {
+        const detail: AppOrgAuthChangedDetail = {
+          action: a.action,
+          keyValue: payload.keyValue,
+        };
+        window.dispatchEvent(
+          new CustomEvent<AppOrgAuthChangedDetail>(APP_ORG_AUTH_CHANGED_EVENT, { detail }),
+        );
+      }
       await reloadLatest();
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Thao tác thất bại'));

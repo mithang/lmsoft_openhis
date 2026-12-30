@@ -163,14 +163,6 @@ const BASE_ENVELOPE_FIELDS = new Set([
  * thật (Home_GetVisitNum, Organize_*...); caller trực tiếp
  * không truyền thì ràng chuỗi rỗng. Chưa có secret mạnh thì
  * không sig lẫn nonce (staged unsigned như cũ).
- * Vòng 14 S1 (LC-030/036): appid scalar cấp cao nhất chỉ được giữ
- * khi action đúng Organize_GetAuthOrganizeList — đó là khóa ứng
- * dụng gốc để backend tính checkstate, không phải identity
- * envelope; trước đây lớp này cắt lần hai sau sanitize nên
- * backend không bao giờ nhận appid. Action khác/không action vẫn
- * cắt appid như cũ. appid nằm trong payload hiệu lực đã ký
- * (identityPayloadHash và IdentitySigVerifier phía backend đều
- * không coi appid là khóa envelope) nên chữ ký vẫn khớp hai phía.
  */
 export function buildBaseEnvelope(
   payload: Record<string, unknown>,
@@ -182,10 +174,16 @@ export function buildBaseEnvelope(
 ): Record<string, unknown> {
   const filtered: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(payload)) {
+    // Vòng 14 S3 (LC-036): lớp cắt envelope này trước đây xóa nốt
+    // `appid` mà sanitize vừa giữ cho Organize_GetAuthOrganizeList,
+    // nên backend không bao giờ nhận mã ứng dụng và checkstate
+    // luôn 0 giả. Chỉ action đó được giữ appid chuỗi (tham số
+    // nghiệp vụ gốc Areas, không phải identity); mọi action khác
+    // và biến thể hoa-thường của khóa envelope còn lại vẫn bị cắt.
     if (
       action === 'Organize_GetAuthOrganizeList' &&
       k.toLowerCase() === 'appid' &&
-      (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean')
+      typeof v === 'string'
     ) {
       filtered[k] = v;
       continue;

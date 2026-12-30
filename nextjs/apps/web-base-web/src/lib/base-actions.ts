@@ -205,17 +205,18 @@ function sanitizeRecord(
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(input)) {
-    // Vòng 14 S1 (LC-030/036): ngoại lệ duy nhất — appid cấp cao
-    // nhất của Organize_GetAuthOrganizeList là tham số nghiệp vụ
-    // gốc (Organize/GetAuthOrganizeList?appid=<Id ứng dụng>), không
-    // phải identity envelope. Trước đây bị cắt tại đây nên backend
-    // rơi nhánh chỉ cơ sở cấp cao nhất, checkstate luôn 0 dù đã lưu
-    // ủy quyền. Chỉ giữ scalar; appid lồng sâu (đệ quy không truyền
-    // cờ này) và mọi action khác vẫn cắt như cũ (mẫu web-base-hosp
-    // dot-2398).
+    // Vòng 14 S3 (LC-036): `appid` là identity envelope bị cấm toàn
+    // cục, nhưng với Organize_GetAuthOrganizeList nó là tham số
+    // nghiệp vụ gốc Areas (Organizes.cshtml {appid: keyValue} ->
+    // GetAuthOrganizeList(appid); HOSP.API P(r,"appid","appId") có
+    // appid mới đi nhánh mọi tổ chức zt='1' + checkstate theo ứng
+    // dụng, thiếu appid rơi nhánh non-Areas chỉ tổ chức cấp cao
+    // nhất + checkstate 0 giả). Chỉ giữ appid/appId chuỗi ở cấp
+    // cao nhất của đúng action này (mẫu web-base-hosp dot-2398);
+    // action khác, appid lồng entity/mảng (đệ quy không truyền cờ)
+    // và mọi trường cấm còn lại vẫn bị cắt như cũ.
     if (allowTopAppId && topLevel && k.toLowerCase() === 'appid') {
       if (typeof v === 'string' && v.length <= 200_000) out[k] = v;
-      else if (typeof v === 'number' || typeof v === 'boolean') out[k] = v;
       continue;
     }
     if (BASE_FORBIDDEN_FIELDS.has(k.toLowerCase())) continue;
@@ -276,10 +277,9 @@ function sanitizeRecord(
 }
 
 /** Lọc payload client: bỏ trường cấm (kể cả trong entity), ngày rỗng, giới hạn kích thước.
- * Vòng 14 S1: chỉ Organize_GetAuthOrganizeList được giữ appid/appId
- * cấp cao nhất (tham số nghiệp vụ gốc chọn ứng dụng để tính
- * checkstate theo khóa Sys_Application.Id); thiếu action hoặc action
- * khác thì appid vẫn bị cắt như identity envelope. */
+ * Vòng 14 S3: truyền action để mở ngoại lệ hẹp `appid` cấp cao nhất
+ * cho Organize_GetAuthOrganizeList (xem sanitizeRecord); không khai
+ * action thì hành vi cũ nguyên vẹn. */
 export function sanitizeBasePayload(
   input: Record<string, unknown>,
   action?: string,
