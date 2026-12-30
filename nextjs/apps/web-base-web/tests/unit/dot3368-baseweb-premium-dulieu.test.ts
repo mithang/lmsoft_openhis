@@ -85,7 +85,8 @@ describe('dot-3368 bảng/nút/ô nhập dữ liệu cơ bản', () => {
   it('liên hệ cách dùng + bác sĩ theo chức vụ: select/chip/bảng ocean, ≥44px', () => {
     expect(link).toContain('focus:border-[var(--his-ocean-primary)]');
     expect(link).toContain('inline-flex min-h-[44px] items-center rounded-full');
-    expect(duty).toContain('className="his-crud-table mt-3 min-w-0 max-w-full"');
+    // Vòng 25 S3: bảng bác sĩ vào panel xanh rất nhạt premium.
+    expect(duty).toContain('className="his-crud-table mt-4 min-w-0 max-w-full rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-2 sm:p-3"');
     expect(duty).toContain('text-[var(--his-ocean-deep)]');
   });
 });
