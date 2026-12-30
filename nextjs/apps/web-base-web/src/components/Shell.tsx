@@ -31,6 +31,19 @@ import { LogoutButton } from './LogoutButton';
 // rộng cố định và không vượt quá chiều ngang màn hình. Giữ nguyên
 // menu/chức năng/phiên, thanh trên xanh biển đậm phẳng, menu
 // ngang, không thanh bên, nội dung full màn hình, không gradient.
+// Vòng 40 S1 web-base-web: rà soát lại mẫu 3 trên khung vòng
+// 35/36. Defect thật đã sửa: (1) danh mục thả xuống của nhóm cuối
+// menu ngang neo mép trái mục cha, ở bề rộng máy tính vừa (khoảng
+// 1024px) khung rộng 320px vượt mép phải màn hình và bị cắt mất
+// phần chữ — nay đo thật khi mở, tràn mép phải thì lật neo sang
+// mép phải mục cha, đổi kích thước cửa sổ thì đo lại; (2) cuộn
+// hết danh mục thả xuống/menu điện thoại thì cuộn lan sang trang
+// phía sau — nay chặn cuộn lan trong chính danh mục; (3) xoay
+// máy/đổi kích thước qua ngưỡng máy tính-điện thoại khi menu đang
+// mở để lại trạng thái mở của menu đã bị ẩn, quay lại bề rộng cũ
+// menu tự bật ra che nội dung — nay đóng hết khi qua ngưỡng. Giữ
+// nguyên menu/chức năng/phiên, thanh trên xanh biển đậm phẳng,
+// menu ngang, không thanh bên, nội dung full màn hình.
 // Vòng 29 S1: lối vào tự nguyện trang đổi mật khẩu (/doi-mat-khau)
 // chỉ hiện khi Shell phục vụ phiên đã đăng nhập có danh tính và
 // không ở chính trang đổi mật khẩu; phiên hạn chế
@@ -42,6 +55,40 @@ export function shellChangePasswordLinkVisible(
   pathname: string,
 ): boolean {
   return userCode.trim() !== '' && pathname !== SHELL_CHANGE_PASSWORD_HREF;
+}
+
+// Vòng 40 S1: danh mục thả xuống menu ngang cần lật neo sang mép
+// phải mục cha khi mép phải của nó vượt quá chiều ngang cửa sổ
+// trừ đệm an toàn 16px (đệm ngang của nội dung chính).
+export function shellDropdownNeedsFlip(
+  dropdownRight: number,
+  viewportWidth: number,
+): boolean {
+  return dropdownRight > viewportWidth - 16;
+}
+
+function resetShellDropdown(details: HTMLDetailsElement) {
+  const dropdown = details.querySelector<HTMLElement>(':scope > ul');
+  if (!dropdown) return;
+  dropdown.style.left = '';
+  dropdown.style.right = '';
+}
+
+// Đo vị trí thật sau khi danh mục mở: xóa neo lật cũ trước khi đo
+// để bề rộng cửa sổ mới quyết định, lật sang mép phải mục cha khi
+// tràn mép phải, và trả về neo trái nếu lật lại tràn mép trái.
+function positionShellDropdown(details: HTMLDetailsElement) {
+  const dropdown = details.querySelector<HTMLElement>(':scope > ul');
+  if (!dropdown) return;
+  resetShellDropdown(details);
+  const rect = dropdown.getBoundingClientRect();
+  if (rect.width === 0) return;
+  if (!shellDropdownNeedsFlip(rect.right, window.innerWidth)) return;
+  dropdown.style.left = 'auto';
+  dropdown.style.right = '0';
+  if (dropdown.getBoundingClientRect().left < 16) {
+    resetShellDropdown(details);
+  }
 }
 
 function ChangePasswordLink() {
@@ -171,7 +218,10 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
   useEffect(() => {
     menubarRef.current
       ?.querySelectorAll('details[open]')
-      .forEach((d) => ((d as HTMLDetailsElement).open = false));
+      .forEach((d) => {
+        (d as HTMLDetailsElement).open = false;
+        resetShellDropdown(d as HTMLDetailsElement);
+      });
   }, [pathname]);
   // Vòng 36 S2: bấm ra ngoài thanh menu hoặc nhấn phím Escape thì
   // đóng mọi danh mục đang mở, như menu ngang của hệ thống bệnh
@@ -180,7 +230,10 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
     const closeAllMenus = () => {
       menubarRef.current
         ?.querySelectorAll('details[open]')
-        .forEach((d) => ((d as HTMLDetailsElement).open = false));
+        .forEach((d) => {
+          (d as HTMLDetailsElement).open = false;
+          resetShellDropdown(d as HTMLDetailsElement);
+        });
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
@@ -208,11 +261,27 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
         closeAllMenus();
       }
     };
+    // Vòng 40 S1: đổi kích thước cửa sổ khi danh mục đang mở thì
+    // đo lại neo để không tràn mép phải; qua ngưỡng máy tính
+    // (1024px, khớp lớp lg của menu ngang/menu điện thoại) thì
+    // đóng hết, không để trạng thái mở của menu bị ẩn bật lại che
+    // nội dung khi quay về bề rộng cũ.
+    const onResize = () => {
+      menubarRef.current
+        ?.querySelectorAll('details[open]')
+        .forEach((d) => positionShellDropdown(d as HTMLDetailsElement));
+    };
+    const desktopQuery = window.matchMedia('(min-width: 1024px)');
+    const onBreakpointChange = () => closeAllMenus();
     document.addEventListener('keydown', onKeyDown);
     document.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('resize', onResize);
+    desktopQuery.addEventListener('change', onBreakpointChange);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('resize', onResize);
+      desktopQuery.removeEventListener('change', onBreakpointChange);
     };
   }, []);
   // Breadcrumb gọn: khớp đúng route trước, không có thì khớp tiền tố dài
@@ -244,6 +313,9 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
       .forEach((d) => {
         if (d !== opened) (d as HTMLDetailsElement).open = false;
       });
+    // Vòng 40 S1: nhóm cuối menu ngang ở bề rộng máy tính vừa dễ
+    // tràn mép phải, đo và lật neo ngay khi mở.
+    positionShellDropdown(opened);
   };
 
   const renderItem = (item: { href: string; label: string }) => {
@@ -345,7 +417,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                         ▾
                       </span>
                     </summary>
-                    <ul className="absolute left-0 top-full z-40 max-h-[70vh] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto border border-[#d8dde0] bg-white py-2 shadow-lg">
+                    <ul className="absolute left-0 top-full z-40 max-h-[70vh] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain border border-[#d8dde0] bg-white py-2 shadow-lg">
                       {g.items.map((item) => (
                         <li key={item.href}>{renderItem(item)}</li>
                       ))}
@@ -368,7 +440,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
           </summary>
           <nav
             aria-label="Điều hướng chính Base Web"
-            className="max-h-[70vh] overflow-y-auto border-t border-[#d8dde0] py-2"
+            className="max-h-[70vh] overflow-y-auto overscroll-contain border-t border-[#d8dde0] py-2"
           >
             {NAV.map((g) => (
               <div key={g.group} className="py-1">
