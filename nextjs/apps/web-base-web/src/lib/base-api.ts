@@ -1226,7 +1226,12 @@ export function assertBaseResultData(
   throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
 }
 
-const GetTokenDataSchema = z.object({ token: z.string().min(1) }).passthrough();
+// Vòng 20 S5: token dịch vụ là GUID/JWT ASCII không khoảng
+// trắng — chuỗi trắng/chứa khoảng trắng là lệch đặc tả, không
+// đệm và không gắn vào envelope như token thật.
+const GetTokenDataSchema = z
+  .object({ token: z.string().regex(/^[!-~]+$/, 'mã truy cập không hợp lệ') })
+  .passthrough();
 
 export class BaseApiError extends Error {
   readonly code: number | string;
@@ -1277,7 +1282,27 @@ export function parseBaseEnvelope<T>(json: unknown, dataSchema: z.ZodType<T, z.Z
     throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
   }
   const outer = json as Record<string, unknown>;
-  const wrappedStatus = (outer['httpStatus'] ?? outer['HttpStatus']) as number | undefined;
+  // Vòng 20 S5: khóa bọc trùng khác hoa-thường hoặc httpStatus
+  // lệch kiểu (chuỗi "500", null, lẻ) là envelope mơ hồ/lệch
+  // đặc tả — trước đây httpStatus chuỗi bị bỏ qua rồi busData
+  // thành công vẫn được nhận, nuốt lỗi gateway lặng lẽ. Có mặt
+  // thì phải đúng một khóa và là số nguyên HTTP 100..599.
+  const statusKeys = ['httpStatus', 'HttpStatus'].filter((k) => k in outer);
+  const busKeys = ['busData', 'BusData'].filter((k) => k in outer);
+  if (statusKeys.length > 1 || busKeys.length > 1) {
+    throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
+  }
+  const wrappedStatus =
+    statusKeys.length === 1 ? outer[statusKeys[0]] : undefined;
+  if (
+    wrappedStatus !== undefined &&
+    (typeof wrappedStatus !== 'number' ||
+      !Number.isSafeInteger(wrappedStatus) ||
+      wrappedStatus < 100 ||
+      wrappedStatus > 599)
+  ) {
+    throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
+  }
   if (typeof wrappedStatus === 'number' && wrappedStatus >= 400) {
     // dot-2110: message trắng/object không chặn Message thật phía sau.
     const wrappedMsg = [outer['message'], outer['Message']].find(
@@ -1494,6 +1519,23 @@ export async function callBase(
   const identitySecretError = productionIdentitySecretError();
   if (identitySecretError) {
     throw new BaseApiError(identitySecretError, 'IDENTITY_CONFIG');
+  }
+  // Vòng 20 S5: guard danh tính mà cleanIdentity đã hứa — sau
+  // khi gỡ ký tự ẩn/trim và kẹp độ dài, userCode rỗng hoặc
+  // OrganizeId trắng thì chặn trước token/fetch thay vì gửi
+  // envelope danh tính trống bằng token dịch vụ (backend chỉ
+  // từ chối khi verify chữ ký bật; staged unsigned vẫn nhận).
+  const identityOk =
+    !!ctx.identity &&
+    typeof ctx.identity === 'object' &&
+    !!cleanIdentity(ctx.identity).userCode;
+  const organizeOk =
+    typeof ctx.organizeId === 'string' && !!ctx.organizeId.trim();
+  if (!identityOk || !organizeOk) {
+    throw new BaseApiError(
+      'Phiên đăng nhập thiếu danh tính hoặc thông tin cơ sở',
+      'IDENTITY_MISSING',
+    );
   }
   // dot-2084: schema chọn theo kind, T=unknown là OUTPUT, input unknown (mẫu post dot-2081) — không cast.
   const schema: z.ZodType<unknown, z.ZodTypeDef, unknown> =

@@ -24,7 +24,12 @@ import { authCenterUrl } from './env';
 export const BFF_APP_ID = 'His.NextJS';
 export const BASE_API_LICENSE = 'HIS.BaseAPI';
 
-const TokenSchema = z.object({ Token: z.string().min(1) });
+// Vòng 20 S5: token AuthCenter là JWT/GUID ASCII không khoảng
+// trắng — chuỗi trắng/chứa khoảng trắng/điều khiển là lệch đặc
+// tả, từ chối tại schema thay vì đệm rồi gắn vào Authorization.
+const TokenSchema = z.object({
+  Token: z.string().regex(/^[!-~]+$/, 'mã truy cập không hợp lệ'),
+});
 
 let _authClient: ApiClient | null = null;
 function authClient(): ApiClient {
@@ -39,7 +44,15 @@ function authClient(): ApiClient {
 export function decodeJwtExp(token: string): number | null {
   try {
     const parts = token.split('.');
-    if (parts.length !== 3 || !parts[1]) return null;
+    // Vòng 20 S5: cả ba phần phải là base64url không rỗng —
+    // Buffer base64 bỏ qua ký tự lạ nên phần rác vẫn có thể
+    // giải ra payload và đọc hạn giả.
+    if (
+      parts.length !== 3 ||
+      !parts.every((p) => /^[A-Za-z0-9_-]+$/.test(p))
+    ) {
+      return null;
+    }
     const payload: unknown = JSON.parse(
       Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'),
     );
@@ -50,7 +63,14 @@ export function decodeJwtExp(token: string): number | null {
     // caller dùng fallback 60s như cũ, không cache vô hạn.
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null;
     const exp = (payload as { exp?: unknown }).exp;
-    return typeof exp === 'number' && Number.isSafeInteger(exp) && exp > 0 ? exp : null;
+    if (typeof exp !== 'number' || !Number.isSafeInteger(exp) || exp <= 0) {
+      return null;
+    }
+    // Vòng 20 S5: JWT AuthCenter TTL 1 giờ — exp xa hơn 7 ngày
+    // trong tương lai là lệch đặc tả; trả null để caller chỉ đệm
+    // 60 giây như khi thiếu exp, không đệm gần vĩnh viễn.
+    const maxExp = Math.floor(Date.now() / 1000) + 7 * 24 * 3600;
+    return exp <= maxExp ? exp : null;
   } catch {
     return null;
   }
@@ -66,15 +86,25 @@ const inflight = new Map<string, Promise<string>>();
 
 /** JWT theo user thật; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s). */
 export async function getUserToken(operator: OperatorModel): Promise<string> {
-  const key = `${operator.userId ?? operator.userCode ?? ''}@${operator.topOrganizeId ?? ''}`;
+  // Vòng 20 S5: danh tính xin token là userCode đã trim — thiếu/
+  // trắng thì từ chối, không lấy tên hiển thị làm Account. Khóa
+  // đệm là bộ ba JSON [account, userId, cơ sở] không nhập nhằng:
+  // khóa cũ `userId ?? userCode` ghép `@` khiến userId rỗng dùng
+  // chung JWT giữa mọi người dùng cùng cơ sở và ranh giới `@`
+  // trong giá trị làm hai cặp danh tính/cơ sở trùng một khóa.
+  // Cơ sở: topOrganizeId đã trim, trắng/thiếu mới lùi organizeId.
+  const account = operator.userCode?.trim() ?? '';
+  if (!account) throw new Error('Phiên đăng nhập thiếu mã người dùng');
+  const userId = operator.userId?.trim() ?? '';
+  const organizeId =
+    operator.topOrganizeId?.trim() || operator.organizeId?.trim() || '';
+  const userName = operator.userName?.trim() || account;
+  const key = JSON.stringify([account, userId, organizeId]);
   const cached = cache.get(key);
   if (cached && cached.expiresAtMs - Date.now() > 60_000) return cached.token;
   const pending = inflight.get(key);
   if (pending) return pending;
   const promise = (async (): Promise<string> => {
-  const account = operator.userCode ?? operator.userName ?? '';
-  if (!account) throw new Error('Phiên đăng nhập thiếu mã người dùng');
-  const organizeId = operator.topOrganizeId ?? '';
   const res = await authClient().post(
     '/api/Auth/GetUserToken',
     {
@@ -84,7 +114,7 @@ export async function getUserToken(operator: OperatorModel): Promise<string> {
       Data: {
         TopOrganizeId: organizeId,
         UserCode: account,
-        UserName: operator.userName ?? account,
+        UserName: userName,
         Account: account,
         Timestamp: formatDotNetTimestamp(),
         KeyLicense: BASE_API_LICENSE,
@@ -119,18 +149,26 @@ export async function getUserToken(operator: OperatorModel): Promise<string> {
  * Token chỉ giữ trong bộ nhớ server-side, cache theo `exp`, không trả ra
  * browser, không ghi log.
  */
-let cachedServiceToken: CachedToken | null = null;
+// Vòng 20 S5: đệm theo [tài khoản dịch vụ, cơ sở] — thân
+// GetUserToken ràng OrganizeId nên một ô đệm chung từng trả JWT
+// mint cho cơ sở này khi caller xin cơ sở khác. Nhánh app-token
+// (chưa cấu hình tài khoản) không ràng cơ sở nên dùng chung một
+// khóa như cũ.
+const serviceCache = new Map<string, CachedToken>();
 /** dot-185: trang chủ gọi 5 endpoint song song — gộp xin token dịch vụ thành 1 request. */
-let serviceInflight: Promise<string> | null = null;
+const serviceInflight = new Map<string, Promise<string>>();
 
 export async function getServiceToken(organizeId?: string | null): Promise<string> {
-  if (cachedServiceToken && cachedServiceToken.expiresAtMs - Date.now() > 60_000) {
-    return cachedServiceToken.token;
-  }
-  if (serviceInflight) return serviceInflight;
-  const promise = (async (): Promise<string> => {
   const org = organizeId?.trim() || '';
-  const account = process.env.SVC_NEXTJS_ACCOUNT?.trim();
+  const account = process.env.SVC_NEXTJS_ACCOUNT?.trim() || '';
+  const key = JSON.stringify([account, account ? org : '']);
+  const cached = serviceCache.get(key);
+  if (cached && cached.expiresAtMs - Date.now() > 60_000) {
+    return cached.token;
+  }
+  const pending = serviceInflight.get(key);
+  if (pending) return pending;
+  const promise = (async (): Promise<string> => {
   const res = account
     ? await authClient().post(
         '/api/Auth/GetUserToken',
@@ -155,13 +193,13 @@ export async function getServiceToken(organizeId?: string | null): Promise<strin
         TokenSchema,
       );
   const exp = decodeJwtExp(res.Token);
-  cachedServiceToken = { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
+  serviceCache.set(key, { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 });
   return res.Token;
   })();
-  serviceInflight = promise;
+  serviceInflight.set(key, promise);
   try {
     return await promise;
   } finally {
-    if (serviceInflight === promise) serviceInflight = null;
+    if (serviceInflight.get(key) === promise) serviceInflight.delete(key);
   }
 }
