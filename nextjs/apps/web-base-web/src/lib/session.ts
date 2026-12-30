@@ -85,8 +85,8 @@ export function productionSessionSecretError(): string | null {
   if (process.env.NODE_ENV !== 'production') return null;
   if (strongSessionSecret()) return null;
   return (
-    'Thiếu cấu hình BFF_SESSION_SECRET riêng cho production ' +
-    `(tối thiểu ${BFF_SESSION_SECRET_MIN_LENGTH} ký tự, không dùng mặc định dev)`
+    'Thiếu cấu hình BFF_SESSION_SECRET riêng cho môi trường vận hành thật ' +
+    `(tối thiểu ${BFF_SESSION_SECRET_MIN_LENGTH} ký tự, không dùng giá trị mặc định phát triển)`
   );
 }
 

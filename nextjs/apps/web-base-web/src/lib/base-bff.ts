@@ -207,7 +207,7 @@ async function dispatch(
     return withSessionRefresh(
       req,
       NextResponse.json(
-        { ok: false, error: `Thao tác không nằm trong allowlist: ${action || '(thiếu action)'}` },
+        { ok: false, error: `Thao tác không nằm trong danh sách được phép: ${action || '(thiếu mã thao tác)'}` },
         { status: 403 },
       ),
     );

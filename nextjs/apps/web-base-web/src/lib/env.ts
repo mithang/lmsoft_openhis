@@ -1,7 +1,7 @@
 /** Env server-side cho BFF. Lỗi rõ ràng nếu thiếu — không default lén sang host khác. */
 export function baseApiUrl(): string {
   const v = process.env.BASE_API_URL;
-  if (!v) throw new Error('Thiếu cấu hình BASE_API_URL (vd http://127.0.0.1:7001)');
+  if (!v) throw new Error('Thiếu cấu hình BASE_API_URL (ví dụ: http://127.0.0.1:7001)');
   return v.replace(/\/+$/, '');
 }
 export function baseApiAppId(): string {
@@ -11,19 +11,19 @@ export function baseApiAppId(): string {
 }
 export function ssoUrl(): string {
   const v = process.env.SSO_URL;
-  if (!v) throw new Error('Thiếu cấu hình SSO_URL (vd http://127.0.0.1:5208)');
+  if (!v) throw new Error('Thiếu cấu hình SSO_URL (ví dụ: http://127.0.0.1:5208)');
   return v.replace(/\/+$/, '');
 }
 /** AuthCenter (8015) — cấp JWT theo user thật (GetUserToken). */
 export function authCenterUrl(): string {
   const v = process.env.AUTHCENTER_URL;
-  if (!v) throw new Error('Thiếu cấu hình AUTHCENTER_URL (vd http://127.0.0.1:8015)');
+  if (!v) throw new Error('Thiếu cấu hình AUTHCENTER_URL (ví dụ: http://127.0.0.1:8015)');
   return v.replace(/\/+$/, '');
 }
 /** WebAPI.Manage — central API (port 8016, dot-62 #81: danh mục thuốc / thu phí). */
 export function manageApiUrl(): string {
   const v = process.env.MANAGE_API_URL;
-  if (!v) throw new Error('Thiếu cấu hình MANAGE_API_URL (vd http://127.0.0.1:8016)');
+  if (!v) throw new Error('Thiếu cấu hình MANAGE_API_URL (ví dụ: http://127.0.0.1:8016)');
   return v.replace(/\/+$/, '');
 }
 const DEV_SESSION_SECRET = 'dev-only-change-me';
@@ -45,7 +45,7 @@ export function sessionSecret(): string {
   if (process.env.NODE_ENV === 'production') {
     if (!v || v === DEV_SESSION_SECRET || v.length < BFF_SESSION_SECRET_MIN_LENGTH) {
       throw new Error(
-        'Thiếu cấu hình BFF_SESSION_SECRET riêng cho production (không dùng mặc định dev)',
+        'Thiếu cấu hình BFF_SESSION_SECRET riêng cho môi trường vận hành thật (không dùng giá trị mặc định phát triển)',
       );
     }
     return v;
@@ -107,12 +107,12 @@ export function identityVerificationSecrets(): string[] | null {
 export function productionIdentitySecretError(): string | null {
   if (process.env.NODE_ENV !== 'production') return null;
   if (identityVerificationSecrets()) return null;
-  return 'Thiếu cấu hình BFF_SESSION_SECRET riêng cho production (không dùng mặc định dev)';
+  return 'Thiếu cấu hình BFF_SESSION_SECRET riêng cho môi trường vận hành thật (không dùng giá trị mặc định phát triển)';
 }
 /** Redis chứa phiên SSO .NET (cùng Redis với stack .NET: 127.0.0.1:6379). */
 export function redisUrl(): string {
   const v = process.env.REDIS_URL;
-  if (!v) throw new Error('Thiếu cấu hình REDIS_URL (vd redis://127.0.0.1:6379)');
+  if (!v) throw new Error('Thiếu cấu hình REDIS_URL (ví dụ: redis://127.0.0.1:6379)');
   return v.replace(/\/+$/, '');
 }
 /**
@@ -126,7 +126,7 @@ export function redisPassword(): string {
 /** HOSP.API (5333) — BaseController đọc/ghi danh mục Base (dot-147, mẫu web-base-hosp). */
 export function hospApiUrl(): string {
   const v = process.env.HOSP_API_URL;
-  if (!v) throw new Error('Thiếu cấu hình HOSP_API_URL (vd http://127.0.0.1:5333)');
+  if (!v) throw new Error('Thiếu cấu hình HOSP_API_URL (ví dụ: http://127.0.0.1:5333)');
   return v.replace(/\/+$/, '');
 }
 export function svcNextjsAccount(): string {
