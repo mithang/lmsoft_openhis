@@ -2,7 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getDrugFormulationUsageList } from '@/lib/baseapi';
 import { fetchFormulationNameMap, fetchMedicineUsageNameMap } from '@/lib/code-lookups-server';
-import { formulationLabel, linkedUsageItems, linkedUsageLabel } from '@/lib/drug-dictionary';
+import { formulationLabel, linkedUsageItems, linkedUsageLabel, searchTextOf } from '@/lib/drug-dictionary';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 
 /**
@@ -14,6 +14,8 @@ import { getSession, SESSION_COOKIE } from '@/lib/session';
  * SysMedicineFormulation_GetListSelectJson đã allowlist) và
  * `yfLabels` (nhãn từng mã cho chip tab liên hệ); lookup lỗi/mã
  * ngoài danh sách zt='1' giữ nguyên mã, field gốc không đổi.
+ * Vòng 17 S1 (F4): gắn thêm `searchText` không dấu để tìm kiếm
+ * phía trình duyệt khớp khi gõ không dấu ("vien nen" ra "Viên nén").
  */
 export async function GET(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
@@ -31,6 +33,13 @@ export async function GET(req: NextRequest) {
       jxLabel: formulationLabel(r.jxCode, jxNames),
       yfLabel: linkedUsageLabel(r.yfCode, yfNames),
       yfLabels: linkedUsageItems(r.yfCode, yfNames).map((i) => i.label),
+      searchText: searchTextOf([
+        formulationLabel(r.jxCode, jxNames),
+        linkedUsageLabel(r.yfCode, yfNames),
+        r.jxCode,
+        r.yfCode,
+        r.zt === '1' ? 'Đang dùng' : r.zt === '0' ? 'Ngừng dùng' : null,
+      ]),
     }));
     return NextResponse.json({ ok: true, data });
   } catch (e) {

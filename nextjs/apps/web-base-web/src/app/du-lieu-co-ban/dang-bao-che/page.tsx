@@ -51,8 +51,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
             slug="dang-bao-che"
             testId="dang-bao-che"
             caption="Danh sách dạng bào chế"
-            searchKeys={['jxCode', 'jxLabel', 'yfCode', 'yfLabel']}
-            searchPlaceholder="Tìm kiếm dạng bào chế (tên/mã dạng / cách dùng liên hệ)"
+            searchKeys={['jxCode', 'jxLabel', 'yfCode', 'yfLabel', 'searchText']}
+            searchPlaceholder="Tìm kiếm dạng bào chế (tên/mã dạng / cách dùng liên hệ, gõ không dấu vẫn khớp)"
             columns={[
               { key: 'jxLabel', header: 'Dạng bào chế' },
               { key: 'yfLabel', header: 'Cách dùng liên hệ' },

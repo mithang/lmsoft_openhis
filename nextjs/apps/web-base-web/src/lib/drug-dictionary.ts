@@ -150,5 +150,33 @@ export function extractCatalogRows(body: unknown): CatalogRow[] | null {
   return null;
 }
 
-/** Số dòng BFF /api/drug-usage trả tối đa 1 lần (43 dòng thật < 50) — để CatalogClient lấy hết rồi tìm kiếm/phân trang client-side. */
-export const DRUG_USAGE_BFF_ROWS = 50;
+/**
+ * Số dòng BFF /api/drug-usage trả tối đa 1 lần — để CatalogClient lấy
+ * hết rồi tìm kiếm/phân trang client-side. Vòng 17 S1 (F4): trần cũ
+ * 50 chỉ vừa dữ liệu mẫu 43 dòng; dữ liệu bệnh viện thật vượt 50 là
+ * danh sách bị cắt cụt lặng mà số đếm vẫn hiện như đầy đủ. Trần mới
+ * 1000 (khớp trần `rows` của BFF) rộng hơn danh mục cách dùng thực tế
+ * của bệnh viện lớn; web-checker L4 vẫn đối chiếu `total` của BFF với
+ * số dòng trang hiện để phát hiện nếu dữ liệu thật vượt trần.
+ */
+export const DRUG_USAGE_BFF_ROWS = 1000;
+
+/**
+ * Vòng 17 S1 (F4): bỏ dấu tiếng Việt cho khóa tìm kiếm — gõ "uong",
+ * "vien nen" vẫn khớp "Uống", "Viên nén" (tiền lệ clientsSearchKey
+ * vòng 13). đ/Đ không tách được bằng NFD nên đổi tay sang d/D. Chỉ
+ * khóa so khớp mới bỏ dấu, chữ hiển thị giữ nguyên dấu đầy đủ.
+ */
+export function foldSearchText(v: string): string {
+  return v
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase();
+}
+
+/** Ghép các phần (tên/mã/nhãn) thành một khóa tìm kiếm không dấu. */
+export function searchTextOf(parts: ReadonlyArray<string | null | undefined>): string {
+  return foldSearchText(parts.filter((p): p is string => !!p && p.trim() !== '').join(' '));
+}

@@ -33,8 +33,8 @@ export default async function Page() {
         slug="cach-dung-thuoc"
         testId="cach-dung-thuoc"
         caption="Danh sách cách dùng thuốc"
-        searchKeys={['yfmc', 'yfCode', 'py']}
-        searchPlaceholder="Tìm kiếm cách dùng (tên / mã / mã vần)"
+        searchKeys={['yfmc', 'yfCode', 'py', 'searchText']}
+        searchPlaceholder="Tìm kiếm cách dùng (tên / mã / mã vần, gõ không dấu vẫn khớp)"
         columns={[
           { key: 'yfCode', header: 'Mã cách dùng', mono: true },
           { key: 'yfmc', header: 'Tên cách dùng' },
