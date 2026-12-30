@@ -3,6 +3,7 @@ import {
   catalogError,
   catalogOk,
   catalogUnauthorized,
+  FailedCodeMessageRowsSchema,
   FailedCodeMessageSchema,
   fetchCatalog,
   getCatalogOperator,
@@ -24,6 +25,8 @@ export async function GET(req: NextRequest) {
       operator,
       { path: 'api/organize/GetSysFailedCodeMessageMapList', name: 'GetSysFailedCodeMessageMapList', withOrganizeId: true },
       FailedCodeMessageSchema,
+      // Vòng 28 S5: chốt tầng mảng trùng id/mảng thưa.
+      FailedCodeMessageRowsSchema,
     );
     return catalogOk(
       rows,

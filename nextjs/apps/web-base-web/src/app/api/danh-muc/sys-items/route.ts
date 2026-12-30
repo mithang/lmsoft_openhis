@@ -5,6 +5,7 @@ import {
   catalogUnauthorized,
   fetchCatalog,
   getCatalogOperator,
+  SysItemRowsSchema,
   SysItemSchema,
 } from '@/lib/catalog';
 import { enrichSysItemTypeLabels } from '@/lib/code-lookups';
@@ -30,6 +31,8 @@ export async function GET(req: NextRequest) {
       operator,
       { path: 'api/system/GetItemDetailsList', name: 'GetItemDetailsList', withOrganizeId: true },
       SysItemSchema,
+      // Vòng 28 S5: chốt tầng mảng thưa (trùng type không chặn).
+      SysItemRowsSchema,
     );
     const typeNames = await fetchItemsTypeNameMap(operator);
     return catalogOk(enrichSysItemTypeLabels(rows, typeNames), 'GetItemDetailsList');

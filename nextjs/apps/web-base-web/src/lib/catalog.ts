@@ -13,13 +13,14 @@ import { stripEnvelopeKeys } from './envelope-strip';
  * Danh mục dùng chung chỉ-đọc — dot-55 (#60, Base Web).
  *
  * Nguồn field: `/tmp/dot55-probe-results.json` (probe sống 12/13 endpoint
- * BaseAPI 7001 bằng token user thật 000000, 2026-12-12). Đa số schema lỏng
- * (field optional + `.passthrough()`); riêng DepartSchema (dot-2315),
+ * BaseAPI 7001 bằng token user thật 000000, 2026-12-12). Mọi schema
+ * catalog đã siết field-level strict: DepartSchema (dot-2315),
  * NationSchema/NationalitySchema (vòng 21 S5), PatiAreaSchema/
  * WardDeptRelationSchema (vòng 23 S4), MajorClassSchema
  * (vòng 24 S4), PatientNatureSchema (vòng 25 S5),
- * CashPaySchema (vòng 26 S5b) và StaffDutySchema/
- * DutyStaffSchema (vòng 27 S4) đã siết field-level strict
+ * CashPaySchema (vòng 26 S5b), StaffDutySchema/
+ * DutyStaffSchema (vòng 27 S4) và SysItemSchema/
+ * FailedCodeMessageSchema (vòng 28 S5, hai họ lỏng cuối)
  * theo spec .NET (xem khối đối chiếu trước từng schema), vẫn
  * `.passthrough()` field lạ vendor thêm.
  *
@@ -39,64 +40,11 @@ import { stripEnvelopeKeys } from './envelope-strip';
  * - GetMenubyId FAIL 40004 (lệch DB UnionDb vs BaseDb) → KHÔNG build route.
  */
 
-/* ---- Kiểu lỏng dùng chung: string/number/bool đều chấp nhận, null OK ---- */
-// dot-2075: zt/yjbz vô hướng giữ nguyên (chuỗi/số hữu hạn/bool .NET
-// thật — fixture yjbz bool, zt '1'/1/bool), nhưng Infinity/NaN từng
-// hiện thô và object/mảng ném vỡ cả danh sách; sai kiểu thành null.
-const looseStr = z
-  .unknown()
-  .optional()
-  .transform(
-    (v): string | number | boolean | null | undefined =>
-      v === undefined ||
-      v === null ||
-      typeof v === 'string' ||
-      typeof v === 'boolean' ||
-      (typeof v === 'number' && Number.isFinite(v))
-        ? (v as string | number | boolean | null | undefined)
-        : null,
-  );
-// dot-2075: px/code/zxks/zlks/mzzybz/iscz/pzbz/brxz/xjzffs không
-// phải cờ zt/yjbz — bool ở đây là sai kiểu, từng qua schema thành
-// thứ tự/mã giả; chỉ chuỗi|số hữu hạn giữ nguyên kiểu, còn lại null
-// (tiền lệ EMR dot-2074 px/zxks).
-const looseCode = z
-  .unknown()
-  .optional()
-  .transform((v): string | number | null | undefined =>
-    v === null || v === undefined || typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
-      ? (v as string | number | null | undefined)
-      : null,
-  );
-// dot-2075 (mẫu dot-2073/2074): chỉ chuỗi thật (nguyên văn) + số hữu
-// hạn mới thành chuỗi — bool/Infinity/NaN từng thành mã/tên giả
-// ('true'/'Infinity'), object/mảng từng ném vỡ cả danh sách vì 1 dòng.
-// Sai kiểu thành null (thiếu), null/thiếu giữ nguyên.
-const optStr = z
-  .unknown()
-  .optional()
-  .transform((v): string | null | undefined =>
-    v === null || v === undefined
-      ? v
-      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
-        ? String(v)
-        : null,
-  );
-// dot-2075: chỉ số hữu hạn thật giữ nguyên — Infinity/NaN từng lọt
-// thành giá/tỉ lệ/điểm giả (JSON hóa null lặng lẽ), chuỗi/bool/
-// object/mảng từng ném vỡ cả danh sách. Sai kiểu thành null.
-const optNum = z
-  .unknown()
-  .optional()
-  .transform((v): number | null | undefined =>
-    v === null || v === undefined
-      ? v
-      : typeof v === 'number' && Number.isFinite(v)
-        ? v
-        : null,
-  );
-// dot-2315: optBool (dot-2076, chỉ DepartSchema.yjbz dùng) đã gỡ
-// vì yjbz Boolean non-nullable nay z.boolean() strict.
+/* ---- Kiểu lỏng dùng chung (đã gỡ vòng 28 S5) ---- */
+// looseStr/looseCode/optStr/optNum (dot-2075) từng biến sai kiểu
+// thành null lặng cho các họ catalog chưa siết; vòng 28 S5 siết
+// nốt SysItem/FailedCodeMessage nên không còn caller — gỡ hẳn để
+// không họ nào trượt lại về guard lỏng.
 
 /* ---- Kiểu strict field-level cho DepartSchema (dot-2315) ---- */
 // dot-2315 (partial-fix267, verify307; đóng residual catalog
@@ -563,25 +511,81 @@ export const CashPayRowsSchema = z
     }),
   );
 
+/* ---- Kiểu strict field-level cho từ điển hệ thống + mã lỗi (vòng 28 S5) ---- */
+// Vòng 28 S5: hai họ payload còn lỏng cuối cùng là từ điển hệ
+// thống + mã lỗi. Đối chiếu spec .NET trực tiếp:
+// SystemController.GetItemDetailsList chặn OrganizeId trắng
+// (FAIL), còn lại SUCCESS vô điều kiện List<SysItemExtendVO>;
+// SysConfigDmnService.GetItemDetailsList lọc Sys_Items zt ==
+// "1", Type = Code của SysItemsEntity (Code [Required],
+// Nullable:False nên type trắng là lệch hợp đồng), Items dựng
+// bằng ToList() từ Sys_ItemsDetail lọc zt == "1" && OrganizeId
+// thuộc {"*", orgId} nên items luôn là mảng ([] khi nhóm rỗng),
+// không bao giờ null/thiếu dù VO khai List<...>?; mục con zt
+// luôn "1" (SQL Server bỏ qua khoảng trắng cuối nên '1 ' vẫn
+// thật). VO SysItemDetailVO Name/Code string? nên null thật giữ
+// nguyên, chỉ chặn thiếu field/sai kiểu. Trùng type không chặn
+// (service nhóm theo từng dòng Sys_Items, PK là Id, Code không
+// chứng minh duy nhất), trùng code mục con không chặn (mục
+// dùng chung "*" + mục riêng org có thể trùng mã).
+// OrgServiceController.GetSysFailedCodeMessageMapList chặn
+// OrganizeId trắng (FAIL), còn lại SUCCESS vô điều kiện
+// List<SysFailedCodeMessageMappEntity> (bảng trống là [] thật);
+// service FindAllWithAttr toàn bộ bảng, không lọc zt/OrganizeId
+// nên organizeId không chứng minh bằng org gọi. Entity 7 field
+// Id [Key]/OrganizeId/TopOrganizeId/code/msg string, px int?,
+// CreateTime DateTime?; Newtonsoft serialize mọi property kể cả
+// null nên thiếu field là lệch hợp đồng. Nullability cột chuỗi
+// chưa chứng minh nên giữ null thật (tiền lệ vòng
+// 21/23/24/25/26/27); mã danh tính type/code mục con và
+// id/organizeId/topOrganizeId/code chữ Infinity/NaN chặn như
+// vòng trước, tên/msg Infinity giữ nguyên văn. Trước sửa type
+// chỉ z.string() (trắng/Infinity qua), items nullable/optional,
+// mục con + mã lỗi qua optStr/optNum biến dòng {}/thiếu danh
+// tính/sai kiểu thành null lặng rồi qua thành dòng giả 200. Nay
+// lệch spec ném BAD_SCHEMA -> route catalogError 502 tiếng Việt
+// có dấu; [] rỗng thật và passthrough field lạ giữ nguyên.
+const catalogReqCodeStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'Mã danh mục không được để trắng')
+  .refine((v) => !/^[+-]?(Infinity|NaN)$/i.test(v.trim()), 'Mã danh mục không hợp lệ');
+
+/** Mục con từ điển — SysItemDetailVO {Name?, Code?, zt}. */
+export const SysItemDetailSchema = z
+  .object({
+    name: refNullableStr,
+    code: refCodeStr,
+    zt: catalogZt1Str,
+  })
+  .passthrough();
+export type SysItemDetail = z.infer<typeof SysItemDetailSchema>;
+
 /**
  * Từ điển hệ thống — GetItemDetailsList, 72 dòng nhóm theo `type`
- * (vd `OrganizeType`, `XT_YP_TSSX`). Shape thật (dot-1382, đối chiếu VO
- * SysItemExtendVO/SysItemDetailVO + service): `items` là MẢNG mục con
- * {name, code, zt} (zt luôn "1" do service lọc; nhóm rỗng → []), không
- * phải object/dictionary như comment cũ. VO khai Items nullable nên giữ
- * `.nullable()`; field mục con string? → optStr, passthrough để vendor
- * thêm cột không vỡ cả list (fetchCatalog parse z.array — 1 dòng vỡ là
- * hỏng toàn bộ danh sách).
+ * (vd `OrganizeType`, `XT_YP_TSSX`). `items` luôn là mảng mục con
+ * {name, code, zt} do service ToList() (nhóm rỗng → []).
  */
 export const SysItemSchema = z
   .object({
-    type: z.string(),
-    items: baseApiTypedRows(z.object({ name: optStr, code: optStr, zt: optStr }).passthrough())
-      .nullable()
-      .optional(),
+    type: catalogReqCodeStr,
+    // Mảng items thưa có lỗ là payload lệch spec (mẫu tầng mảng
+    // vòng 26/27); trùng code mục con không xét (xem trên).
+    items: catalogRowsSchema(
+      SysItemDetailSchema,
+      () => null,
+      'máy chủ trả danh sách mục từ điển không hợp lệ',
+    ),
   })
   .passthrough();
 export type SysItem = z.infer<typeof SysItemSchema>;
+
+// Tầng mảng SysItem chỉ chốt mảng thưa: trùng type không chặn
+// vì Code của Sys_Items không chứng minh duy nhất (PK là Id).
+export const SysItemRowsSchema = catalogRowsSchema(
+  SysItemSchema,
+  () => null,
+  'máy chủ trả danh sách từ điển hệ thống không hợp lệ',
+);
 
 /**
  * Mã lỗi — GetSysFailedCodeMessageMapList, 0 dòng (bảng đang trống).
@@ -590,16 +594,26 @@ export type SysItem = z.infer<typeof SysItemSchema>;
  */
 export const FailedCodeMessageSchema = z
   .object({
-    id: optStr,
-    organizeId: optStr,
-    topOrganizeId: optStr,
-    code: optStr,
-    msg: optStr,
-    px: optNum,
-    createTime: optStr,
+    id: refCodeStr,
+    organizeId: refCodeStr,
+    topOrganizeId: refCodeStr,
+    code: refCodeStr,
+    msg: refNullableStr,
+    px: refInt32.nullable(),
+    createTime: refNullableStr,
   })
   .passthrough();
 export type FailedCodeMessage = z.infer<typeof FailedCodeMessageSchema>;
+
+// id là khóa chính [Key] nên trùng id ở tầng mảng là payload
+// lệch spec; so trùng không phân biệt hoa/thường + bỏ khoảng
+// trắng cuối theo so sánh SQL Server, id null không xét.
+export const FailedCodeMessageRowsSchema = catalogRowsSchema(
+  FailedCodeMessageSchema,
+  (row) =>
+    row.id === null ? null : row.id.replace(/ +$/, '').toLowerCase(),
+  'máy chủ trả danh sách mã lỗi không hợp lệ',
+);
 
 /* ---- Envelope + lọc org ---- */
 
@@ -714,8 +728,9 @@ export interface CatalogCall {
  * mảng bắt buộc: null/thiếu/rác → ApiClient BAD_SCHEMA, route
  * /api/danh-muc + /api/applications trả 502 tường minh qua
  * catalogError; [] thật giữ nguyên. Không siết tầng field trong
- * vòng dot-2282 (DepartSchema siết riêng ở dot-2315; guard
- * opt/loose schema còn lại + SysItem items nullable giữ nguyên).
+ * vòng dot-2282 (DepartSchema siết riêng ở dot-2315; các họ
+ * còn lại siết field-level vòng 21–28, SysItem items luôn mảng
+ * từ vòng 28 S5).
  */
 export async function fetchCatalog<T>(
   operator: OperatorModel,

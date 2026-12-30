@@ -158,9 +158,10 @@ describe('catalog.ts — schema parse đúng sample thật từ probe dot-55', (
     });
     expect(row.type).toBe('OrganizeType');
     expect(row.items?.map((i) => i.code)).toEqual(['1', '2']);
-    // Nhóm không có mục con: service trả [] (VO Items nullable → null cũng OK).
+    // Nhóm không có mục con: service trả [] (vòng 28 S5: Items
+    // luôn ToList nên null/thiếu là lệch spec, fail-closed).
     expect(SysItemSchema.parse({ type: 'XT_YP_TSSX', items: [] }).items).toEqual([]);
-    expect(SysItemSchema.parse({ type: 'XT_YP_TSSX', items: null }).items).toBeNull();
+    expect(SysItemSchema.safeParse({ type: 'XT_YP_TSSX', items: null }).success).toBe(false);
   });
 
   it('schema lỏng: field lạ vẫn passthrough, không vỡ', () => {
