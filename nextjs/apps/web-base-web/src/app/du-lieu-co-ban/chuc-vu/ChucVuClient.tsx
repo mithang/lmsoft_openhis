@@ -5,7 +5,7 @@ import { CatalogClient, type Row } from '../CatalogClient';
 import { DutyDoctors } from './DutyDoctors';
 import { identityText } from '@/lib/identity-text';
 
-/** Chức vụ: bảng 10 chức vụ + bấm 1 chức vụ → bảng bác sĩ ngoại trú theo chức vụ đó. */
+/** Chức vụ: bảng chức vụ + bấm 1 chức vụ → bảng bác sĩ ngoại trú theo chức vụ đó. */
 export function ChucVuClient() {
   const [selected, setSelected] = useState<Row | null>(null);
   return (

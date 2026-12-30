@@ -84,6 +84,13 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
   function onSearch(e: React.FormEvent) {
     e.preventDefault();
     const q = keyword.trim();
+    // dot-r17-s2: chặn từ khóa quá 200 ký tự ngay tại trình duyệt (giới
+    // hạn BFF vòng 15) — báo rõ giới hạn thay vì lỗi 400 chung chung.
+    if (q.length > 200) {
+      setError('Từ khóa tìm kiếm tối đa 200 ký tự, vui lòng rút ngắn rồi tìm lại');
+      setResult(null);
+      return;
+    }
     // dot-r15-s3: bấm Tìm kiếm lại với đúng từ khóa và trang hiện tại
     // trước đây là no-op (state không đổi nên effect không chạy) — sau
     // lỗi tải, người dùng kẹt với thông báo lỗi dù đã bấm tìm lại.
