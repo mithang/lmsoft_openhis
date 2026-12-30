@@ -13,9 +13,10 @@ import { BFF_APP_ID, getUserToken } from './user-token';
  *
  * Nguồn field: `/tmp/dot55-probe-results.json` (probe sống 12/13 endpoint
  * BaseAPI 7001 bằng token user thật 000000, 2026-12-12). Đa số schema lỏng
- * (field optional + `.passthrough()`); riêng DepartSchema đã siết
- * field-level strict theo spec .NET + probe cột DB ở dot-2315 (xem khối
- * đối chiếu trước DepartSchema), vẫn `.passthrough()` field lạ vendor thêm.
+ * (field optional + `.passthrough()`); riêng DepartSchema (dot-2315) và
+ * NationSchema/NationalitySchema (vòng 21 S5) đã siết field-level strict
+ * theo spec .NET (xem khối đối chiếu trước từng schema), vẫn
+ * `.passthrough()` field lạ vendor thêm.
  *
  * Envelope gửi BaseAPI (khác `baseapi.ts`: endpoint danh mục yêu cầu
  * `OrganizeId` ở TOP-LEVEL, và probe đã verify với `AppId: "His.NextJS"`):
@@ -159,18 +160,51 @@ export const DepartSchema = z
   .passthrough();
 export type Depart = z.infer<typeof DepartSchema>;
 
+/* ---- Kiểu strict field-level cho dân tộc/quốc tịch (vòng 21 S5) ---- */
+// Vòng 21 S5: họ payload tiếp theo chưa chặt là dân tộc/quốc tịch.
+// Đối chiếu spec .NET trực tiếp: SystemController.cs:114-130
+// GetsysNationalityList/GetsysNationList trả SUCCESS vô điều kiện
+// List<SysNationalityVEntity/SysNationVEntity>; service chỉ select
+// mzCode/mzmc/py (SysNationDmnService.cs:16-17, V_S_xt_mz zt='1')
+// và gjId/gjCode/py/gjmc (SysNationalityDmnService.cs:16-17,
+// V_S_xt_gj zt='1') nên mzId=0, zt=null, audit mặc định
+// (createTime '0001-01-01T00:00:00', còn lại null, probe dot-55)
+// là thật — giữ nguyên, kể cả [] rỗng thật. Entity: Id int32,
+// Code/Name/py/zt string; Newtonsoft serialize mọi property kể cả
+// null nên thiếu field là lệch hợp đồng. Nullability cột chưa
+// chứng minh nên code/name/py/zt giữ null thật (tiền lệ
+// intPkDictSchema dot-2376), chỉ chặn thiếu field/sai kiểu; mã
+// danh tính chữ Infinity/NaN chặn như vòng 19 S1, tên Infinity
+// giữ nguyên văn. Trước sửa optStr/optNum/looseStr biến dòng
+// {}/thiếu danh tính/sai kiểu thành null lặng rồi qua thành dòng
+// giả 200. Nay lệch spec ném BAD_SCHEMA -> route catalogError 502
+// tiếng Việt có dấu ("Không tải được danh sách dân tộc/quốc
+// tịch" + "Dữ liệu trả về không đúng định dạng"); passthrough
+// field lạ vendor thêm.
+const refInt32 = z.number().int().min(-2147483648).max(2147483647);
+const refNullableStr = z.string().nullable();
+const refCodeStr = refNullableStr.refine(
+  (v) => v === null || !/^[+-]?(Infinity|NaN)$/i.test(v.trim()),
+  'Mã danh mục không hợp lệ',
+);
+const refAuditShape = {
+  createTime: z
+    .string()
+    .refine((v) => v.trim().length > 0, 'Thời gian tạo không được để trắng'),
+  creatorCode: refNullableStr,
+  lastModifyTime: refNullableStr,
+  lastModifierCode: refNullableStr,
+};
+
 /** Dân tộc — GetsysNationList, 71 dòng. */
 export const NationSchema = z
   .object({
-    mzId: optNum,
-    mzCode: optStr,
-    mzmc: optStr,
-    py: optStr,
-    zt: looseStr,
-    createTime: optStr,
-    creatorCode: optStr,
-    lastModifyTime: optStr,
-    lastModifierCode: optStr,
+    mzId: refInt32,
+    mzCode: refCodeStr,
+    mzmc: refNullableStr,
+    py: refNullableStr,
+    zt: refNullableStr,
+    ...refAuditShape,
   })
   .passthrough();
 export type Nation = z.infer<typeof NationSchema>;
@@ -178,15 +212,12 @@ export type Nation = z.infer<typeof NationSchema>;
 /** Quốc tịch — GetsysNationalityList, 262 dòng. */
 export const NationalitySchema = z
   .object({
-    gjId: optNum,
-    gjCode: optStr,
-    gjmc: optStr,
-    py: optStr,
-    zt: looseStr,
-    createTime: optStr,
-    creatorCode: optStr,
-    lastModifyTime: optStr,
-    lastModifierCode: optStr,
+    gjId: refInt32,
+    gjCode: refCodeStr,
+    gjmc: refNullableStr,
+    py: refNullableStr,
+    zt: refNullableStr,
+    ...refAuditShape,
   })
   .passthrough();
 export type Nationality = z.infer<typeof NationalitySchema>;
