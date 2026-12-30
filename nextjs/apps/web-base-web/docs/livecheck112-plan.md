@@ -1875,3 +1875,83 @@ này không tự nâng mục nào và không bịa kết quả chưa kiểm.
   file** `tests/unit/*.test.ts`, guard vòng 40 khóa mức tối
   thiểu 368 file. Số kiểm thử tăng không tự nâng PASS live cho
   bất kỳ mục nào.
+
+## Cập nhật vòng 41 (slice 6, branch `dot-r41-baseweb-s6-docs`, từ V2.2 `155bde540`)
+
+Vòng 41 mở từ `155bde540` trên `V2.2`, branch tài liệu
+`dot-r41-baseweb-s6-docs`, worktree riêng `../wt-r41-s6`. Slice
+6 chỉ sửa tài liệu trong `docs/**` cộng một guard kiểm thử tài
+liệu; không sửa mã nguồn sản phẩm, không sửa
+`src/app/globals.css`, không đăng nhập, không tự nâng PASS,
+không tự hợp nhất, không tự đẩy mã, không xóa Web MVC và không
+đụng cây HO71. Bảng 112 mục giữ nguyên; mục cập nhật này không
+tự nâng mục nào và không bịa kết quả chưa kiểm.
+
+- Ma trận giữ nguyên **112/112 mục** PASS live từ vòng 24 trên
+  mẫu số hiệu lực 112 mục (PASS-code **112/112**, PASS live
+  **112/112** từ vòng 24, giữ nguyên qua vòng 25 tới vòng 40);
+  số mục này tách bạch với số vòng review 41/100, hai số không
+  thay thế nhau.
+- Đỏ nền đo thật của controller tại `155bde540`: **12 tệp / 19
+  test đỏ, 2742 pass**, tổng 2761 test đã đo. Trong đó
+  11 guard CSS / 18 test đỏ sau gộp `:root` vòng 40 S3b gồm
+  `round36-s3` ×3, `round38-s6` ×1, `round39-s1` ×2,
+  `dot3391` ×3, `dot3380` ×1, `dot-r17-s4` ×1, `dot3410` ×1,
+  `dot3412` ×1, `dot3398` ×1, `dot3422` ×3 và `round39-s2` ×1
+  (`LogoutButton` `bg-red-50`); cộng `round19-s4` CJK stale ×1
+  thành đúng 19 test đỏ trên 12 tệp. Đây là số đo đầu vòng,
+  chưa có bằng chứng đã xanh trong slice 6.
+- Phân công vòng 41 không chồng chéo: S1 phụ trách
+  `round36-s3` ×3 + `dot3380` ×1 (4 test đỏ); S2 phụ trách
+  `round39-s1` ×2 + `round38-s6` ×1 (3 test đỏ); S3 phụ trách
+  `dot3391` ×3 + `dot-r17-s4` ×1 (4 test đỏ); S4 phụ trách
+  `dot3410` ×1 + `dot3412` ×1 + `dot3398` ×1 + `round19-s4`
+  CJK stale ×1 (4 test đỏ); S5 phụ trách `dot3422` ×3 +
+  `round39-s2` ×1 (4 test đỏ); S6 làm tài liệu vòng 41 và guard
+  tài liệu; web-checker chạy form probe không ghi trên web thật.
+  Cộng S1–S5 bằng đúng 19 test đỏ. Nguyên tắc sửa guard: khớp
+  cấu trúc `:root` đã gộp, giữ ý nghĩa bảo vệ, không nới lỏng để
+  lấy xanh, không giấu CJK thật.
+- Giao diện mẫu 3 đã chốt giữ nguyên làm tiêu chí: thanh trên
+  xanh biển đậm `#003087`, menu ngang, không sidebar, trắng
+  trong và nghiêm túc, nội dung full màn hình không gom giữa,
+  cấm gradient, cấm thẻ nhiều màu, tham chiếu NHS/TrakCare.
+  Kiểm chứng trực tiếp vòng 41 chưa chạy trong slice tài liệu
+  này.
+- Residual còn lại giữ nguyên: đỏ nền **12 tệp / 19 test đỏ,
+  2742 pass** chờ S1–S5 sửa và parent kiểm chứng; cột `Name`
+  kiểu `varchar` theo bảng mã GBK mất dấu tiếng Việt, migration
+  `nvarchar` cho môi trường production chờ quyết định migration
+  production, không tự làm; residual phụ LC-019 gồm hai lần sửa
+  đồng thời chéo nhau chưa có giao dịch khóa, Organize mới chặn
+  tự-cha ở controller và các cây ngoài ba cây được giao chưa áp
+  guard; 18 mục BLOCKED và 1 mục MISSING
+  `Login/GetUALoginAddres` vẫn ngoài mẫu số hiệu lực; form probe
+  của web-checker và kiểm chứng trực tiếp vòng 41 chưa chạy
+  trong slice tài liệu này, không bịa kết quả chưa kiểm.
+- Sổ vòng review hướng cổng xóa Web MVC: các vòng đã chạy tới
+  vòng 40, vòng 41 là vòng review **41/100** tiếp theo hướng tới
+  mục tiêu 100 vòng review thật, mỗi vòng là lượt kiểm tra thật
+  và không đếm hình thức; số vòng review thật chưa đủ 100 vòng.
+- Cổng xóa Web MVC **chưa mở** dù ma trận ghi 112/112 mục PASS
+  live từ vòng 24, vì số vòng review thật chưa đủ **100 vòng**
+  (mới tới vòng 41, tức 41/100) và parent chưa kiểm chứng xong
+  để phê duyệt xóa. Web MVC gốc chưa xóa, thư mục
+  `Newtouch.HIS.Base/Newtouch.HIS.Base.Web` vẫn tồn tại tại nền.
+  Không slice nào tự xóa Web MVC; chỉ xét xóa khi đủ 100 vòng
+  review thật, parent kiểm chứng xong và phê duyệt rõ ràng.
+- Điều kiện chạy kiểm tra trực tiếp giữ nguyên giao thức đã
+  chốt: chỉ dựng và chạy khi qua cổng bộ nhớ (RAM gate:
+  heap1536, bộ nhớ khả dụng tối thiểu 1400MB, một bản dựng tại
+  một thời điểm, không ép dựng dưới cổng), đăng nhập tối đa một
+  lần với giá trị băm đã kiểm tra, thăm dò không hợp lệ trước
+  khi lưu cho 0 lần ghi (bỏ tích hộp kiểm trạng thái đang tích
+  sẵn trước khi bấm lưu), ghi duy nhất trên hàng giả đánh dấu rõ
+  rồi khôi phục và dọn sạch, mã thăm dò phải thật sự không tồn
+  tại và không đệm khoảng trắng vào mã thật. Web-checker áp giao
+  thức này cho form probe vòng 41, mục tiêu 0 lần ghi, kiểm cả
+  desktop và mobile.
+- Danh mục kiểm thử: số file thật tại nền `155bde540` là **373
+  file** `tests/unit/*.test.ts`, guard vòng 41 khóa mức tối
+  thiểu 374 file. Số kiểm thử tăng không tự nâng PASS live cho
+  bất kỳ mục nào.

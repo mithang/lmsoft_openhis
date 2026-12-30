@@ -2266,3 +2266,84 @@ khoảng trắng vào mã thật.
 Quy trình vòng 40 slice 6 đủ sáu bước Planning → Review →
 Development → Testing → Review → Publishing, ghi tại
 `docs/round40-s6-workflow.md`.
+
+## Vòng 41: ma trận 112/112 mục PASS live từ vòng 24, review 41/100, đỏ nền 12 tệp / 19 test đỏ, Web MVC chưa xóa (slice 6)
+
+Vòng 41 mở từ `155bde540` trên `V2.2`, branch tài liệu
+`dot-r41-baseweb-s6-docs`, worktree riêng `../wt-r41-s6`. Slice
+6 chỉ sửa tài liệu trong `docs/**` cộng một guard kiểm thử tài
+liệu; không sửa mã nguồn sản phẩm, không sửa
+`src/app/globals.css`, không đăng nhập, không tự nâng PASS,
+không tự hợp nhất, không tự đẩy mã, không xóa Web MVC và không
+đụng cây HO71. Hai con số dưới đây đo hai thứ khác nhau và
+không thay thế nhau: **112/112 mục** là số mục của ma trận trên
+mẫu số hiệu lực 112 mục, còn **41/100** là số vòng review thật
+hướng tới 100 vòng.
+
+Trạng thái thật đầu vòng 41. Slice tài liệu này không tự nâng mục
+nào và không tự suy bằng chứng kiểm tra trực tiếp vòng 41;
+parent kiểm chứng bằng chứng của từng mục trước khi chốt chính
+thức:
+
+| Chỉ số | Giá trị |
+| --- | --- |
+| Mẫu số hiệu lực | **112** mục |
+| PASS-code | **112/112** |
+| PASS live | **112/112** từ vòng 24, giữ nguyên qua vòng 25 tới vòng 40 |
+| Vòng review | **41/100** — vòng 41 là vòng review tiếp theo sau vòng 40, hướng tới 100 vòng review thật, không đếm hình thức |
+| Đỏ nền đo thật của controller | **12 tệp / 19 test đỏ, 2742 pass** tại nền `155bde540`, tổng 2761 test đã đo |
+| Guard CSS đỏ | 11 guard CSS / 18 test đỏ sau gộp `:root` vòng 40 S3b: `round36-s3` ×3, `round38-s6` ×1, `round39-s1` ×2, `dot3391` ×3, `dot3380` ×1, `dot-r17-s4` ×1, `dot3410` ×1, `dot3412` ×1, `dot3398` ×1, `dot3422` ×3, `round39-s2` ×1 (`LogoutButton` `bg-red-50`) |
+| Guard CJK đỏ | `round19-s4` CJK stale ×1; 18 test đỏ CSS cộng 1 test đỏ CJK bằng đúng 19 test đỏ |
+| Phân công | S1: `round36-s3` ×3 + `dot3380` ×1 (4); S2: `round39-s1` ×2 + `round38-s6` ×1 (3); S3: `dot3391` ×3 + `dot-r17-s4` ×1 (4); S4: `dot3410` ×1 + `dot3412` ×1 + `dot3398` ×1 + `round19-s4` CJK stale ×1 (4); S5: `dot3422` ×3 + `round39-s2` ×1 (4); S6: tài liệu vòng 41; web-checker: form probe không ghi trên web thật |
+| Giao diện | Mẫu 3 đã chốt: thanh trên xanh biển đậm `#003087`, menu ngang, không sidebar, trắng trong và nghiêm túc, nội dung full màn hình không gom giữa, cấm gradient, cấm thẻ nhiều màu, tham chiếu NHS/TrakCare |
+| RAM gate | Chỉ dựng khi qua cổng bộ nhớ: heap1536, bộ nhớ khả dụng tối thiểu 1400MB, một bản dựng tại một thời điểm, không ép dựng dưới cổng |
+| LC-019 | Đã đóng ở tầng live từ vòng 28; residual giữ nguyên gồm hai lần sửa đồng thời chéo nhau chưa có giao dịch khóa, Organize mới chặn tự-cha ở controller và các cây ngoài ba cây được giao chưa áp guard |
+| Cột `Name` | Kiểu `varchar` theo bảng mã GBK làm mất dấu tiếng Việt khi lưu tên; migration `nvarchar` cho môi trường production chờ quyết định migration production, không tự làm |
+| Danh mục kiểm thử đơn vị | Số thật **373 file** tại nền `155bde540`, guard vòng 41 khóa mức tối thiểu 374 file |
+| Web MVC gốc | Chưa xóa, thư mục `Newtouch.HIS.Base/Newtouch.HIS.Base.Web` vẫn tồn tại tại nền |
+| Cổng xóa Web MVC | **Chưa mở** |
+
+### Sổ vòng review hướng cổng xóa Web MVC (cập nhật vòng 41)
+
+- Sổ vòng review ghi các vòng đã chạy tới vòng 40 và vòng 41 là
+  vòng review tiếp theo, tức vòng review **41/100**, hướng tới
+  mục tiêu **100 vòng** review thật. Mỗi vòng chỉ tính khi là
+  lượt kiểm tra thật trên toàn bộ web, controller, action, job
+  và lịch chạy đối chiếu Web MVC gốc, khuyết điểm phát hiện phải
+  sửa và kiểm lại; không đếm hình thức và không cộng dồn số
+  slice thành số vòng. Số vòng review thật hiện **chưa đủ 100
+  vòng**.
+- Ma trận giữ nguyên **112/112 mục** PASS live từ vòng 24 trên
+  mẫu số hiệu lực 112 mục; số mục này tách bạch với số vòng
+  41/100.
+- Cổng xóa Web MVC chưa mở dù ma trận ghi 112/112 mục, vì hai
+  điều kiện còn lại chưa đủ: số vòng review thật chưa đủ **100
+  vòng** (mới tới vòng 41, tức 41/100) và parent chưa kiểm chứng
+  xong để phê duyệt xóa. Không slice nào tự xóa Web MVC; chỉ xét
+  xóa khi đủ 100 vòng review thật, parent kiểm chứng xong và phê
+  duyệt rõ ràng. Sau khi xóa, nguồn .NET của cổng này chỉ giữ
+  API.
+- Residual còn lại giữ nguyên ghi nhận: đỏ nền **12 tệp / 19
+  test đỏ, 2742 pass** chờ S1–S5 sửa và parent kiểm chứng; cột
+  `Name` kiểu `varchar` theo bảng mã GBK mất dấu tiếng Việt chờ
+  quyết định migration `nvarchar` cho môi trường production,
+  không tự làm migration; residual phụ LC-019 như bảng trên; 18
+  mục BLOCKED và 1 mục MISSING `Login/GetUALoginAddres` vẫn
+  ngoài mẫu số hiệu lực; form probe của web-checker và kiểm
+  chứng trực tiếp vòng 41 chưa chạy trong slice tài liệu này.
+  Không dùng số 112/112 để che residual và không bịa kết quả
+  chưa kiểm.
+
+Điều kiện chạy kiểm tra trực tiếp các vòng sau giữ nguyên giao
+thức đã chốt: chỉ dựng và chạy khi qua cổng bộ nhớ (RAM gate:
+heap1536, bộ nhớ khả dụng tối thiểu 1400MB, một bản dựng tại một
+thời điểm, không ép dựng dưới cổng), đăng nhập tối đa một lần với
+giá trị băm đã kiểm tra, thăm dò không hợp lệ trước khi lưu cho
+0 lần ghi (bỏ tích hộp kiểm trạng thái đang tích sẵn trước khi
+bấm lưu), ghi duy nhất trên hàng giả đánh dấu rõ rồi khôi phục và
+dọn sạch, mã thăm dò phải thật sự không tồn tại và không đệm
+khoảng trắng vào mã thật.
+
+Quy trình vòng 41 slice 6 đủ sáu bước Planning → Review →
+Development → Testing → Review → Publishing, ghi tại
+`docs/round41-s6-workflow.md`.
