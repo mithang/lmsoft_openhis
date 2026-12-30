@@ -1,0 +1,97 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+// Vòng 13 slice 2 — trang chủ / đăng nhập / giới thiệu premium ocean
+// xanh biển + trắng, tiếng Việt có dấu. Khóa các khoảng trống thật
+// đã đóng trong vòng này, không khóa bố cục cứng nhắc.
+const root = process.cwd();
+const read = (rel: string) => readFileSync(join(root, rel), 'utf8');
+const home = read('src/app/page.tsx');
+const loginPage = read('src/app/login/page.tsx');
+const about = read('src/app/gioi-thieu/page.tsx');
+const loginForm = read('src/components/LoginForm.tsx');
+const chart = read('src/components/VisitNumChart.tsx');
+const scope = [home, loginPage, about, loginForm, chart];
+
+describe('vòng 13 slice 2 — trang chủ', () => {
+  it('tiêu đề 4 mục có vạch nhấn xanh biển, hero bóng ocean', () => {
+    expect(home.match(/border-l-4 border-l-\[#1283C3\]/g)).toHaveLength(4);
+    expect(home).toContain('shadow-[var(--his-shadow-lg)]');
+    expect(home).toContain('hover:border-[#1283C3] hover:shadow-md');
+  });
+
+  it('ô tìm kiếm vòng focus đặc, không ring trong suốt dưới ngưỡng tương phản', () => {
+    expect(home).not.toMatch(/focus:ring-\[#1283C3\]\/\d+/);
+    expect(home).toContain('focus:ring-[#1283C3]');
+    expect(home).toContain('focus-visible:outline-[#0A5C8C]');
+  });
+
+  it('đang lọc có nút xóa từ khóa, phân trang là điều hướng có nhãn tiếng Việt có dấu', () => {
+    expect(home).toContain('Xóa từ khóa');
+    expect(home).toContain('aria-label="Phân trang cách dùng thuốc"');
+    expect(home).toContain('aria-current="page"');
+  });
+});
+
+describe('vòng 13 slice 2 — đăng nhập', () => {
+  it('hiện/ẩn mật khẩu tại chỗ, nhãn tiếng Việt có dấu, đích chạm 44px', () => {
+    expect(loginForm).toContain("type={showPassword ? 'text' : 'password'}");
+    expect(loginForm).toContain("aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}");
+    expect(loginForm).toContain('aria-pressed={showPassword}');
+    expect(loginForm).toContain('type="button"');
+    expect(loginForm).toContain('min-h-[44px]');
+    // Không gửi thêm yêu cầu: chỉ một lời gọi đăng nhập duy nhất.
+    expect(loginForm.match(/fetch\('\/api\/auth\/login'/g)).toHaveLength(1);
+  });
+
+  it('ô nhập có id/name và nối lỗi bằng aria-describedby/aria-invalid', () => {
+    expect(loginForm).toContain('id="ten-dang-nhap"');
+    expect(loginForm).toContain('id="mat-khau"');
+    expect(loginForm).toContain('id="loi-dang-nhap"');
+    expect(loginForm.match(/aria-describedby=\{error \? 'loi-dang-nhap' : undefined\}/g)).toHaveLength(2);
+    expect(loginForm.match(/aria-invalid=\{error \? true : undefined\}/g)).toHaveLength(2);
+  });
+
+  it('trang đăng nhập: chip có bóng, ghi chú thành thẻ trắng viền ocean', () => {
+    expect(loginPage.match(/shadow-sm ring-1 ring-white\/40/g)).toHaveLength(3);
+    expect(loginPage).toContain('rounded-xl border border-[var(--his-ocean-border)] bg-white px-4 py-3');
+    expect(loginPage).toContain('Chỉ tài khoản được cấp quyền');
+  });
+});
+
+describe('vòng 13 slice 2 — giới thiệu', () => {
+  it('vạch nhấn hero, chấm trạng thái chip, thẻ số thứ tự + vạch đỉnh', () => {
+    expect(about).toContain('bg-[var(--his-ocean-accent-soft)]');
+    expect(about.match(/his-status-dot/g)).toHaveLength(3);
+    expect(about).not.toContain('/>>');
+    expect(about).toContain('border-t-4 border-t-[var(--his-ocean-accent)]');
+    expect(about).toContain("String(index + 1).padStart(2, '0')");
+    expect(about).toContain('border-l-4 border-l-[var(--his-ocean-primary)]');
+  });
+});
+
+describe('vòng 13 slice 2 — biểu đồ người khám', () => {
+  it('lưới ngang + nhãn trục tung định dạng số, nhãn tháng đầy đủ có dấu', () => {
+    expect(chart).toContain('[0, 0.25, 0.5, 0.75, 1].map');
+    expect(chart).toContain('formatNumber(Math.round(max * f))');
+    expect(chart).toContain('Tháng {m.month}');
+    expect(chart).not.toContain('Th{m.month}');
+  });
+
+  it('điểm dữ liệu có chú thích tiếng Việt có dấu, chú giải nét đứt khớp đường nội trú', () => {
+    expect(chart).toContain('ngoại trú ${formatNumber(m.outpatient)} người, nội trú ${formatNumber(m.inpatient)} người');
+    expect(chart).toContain('border-dashed border-white');
+    expect(chart).toContain('strokeLinejoin="round"');
+    expect(chart).toContain('ngoại trú tổng ${formatNumber(data.outpatientTotal)} người');
+  });
+});
+
+describe('vòng 13 slice 2 — chuẩn chung phạm vi', () => {
+  it('không teal/slate/amber, không dấu xung đột hợp nhất trong phạm vi', () => {
+    for (const src of scope) {
+      expect(src).not.toMatch(/\b(teal|slate|amber|emerald|cyan)-\d/);
+      expect(src).not.toMatch(/^(<{7}|={7}|>{7})/m);
+    }
+  });
+});
