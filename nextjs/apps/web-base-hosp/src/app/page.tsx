@@ -148,8 +148,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     : null;
   const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
   // dot-2510: page vượt tổng trang trước đây slice rỗng + hiện
-  // "Trang 999/1" và emptyTitle gia du du liệu that có; kep về
-  // trang cuối that (link trước/sau + nhãn trang theo effectivePage).
+  // "Trang 999/1" và emptyTitle giả dù dữ liệu thật có; kẹp về
+  // trang cuối thật (link trước/sau + nhãn trang theo effectivePage).
   const effectivePage = Math.min(page, totalPages);
   const pageRows = filtered
     ? filtered.slice((effectivePage - 1) * rowsPerPage, effectivePage * rowsPerPage)
@@ -296,7 +296,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             </li>
           ))}
         </ul>
-        <p className="mt-3 border border-amber-300 border-l-4 border-l-amber-600 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900" data-testid="home-zzfake-note">
+        <p className="mt-3 border border-[#C7DFEE] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-sm leading-relaxed text-slate-800" data-testid="home-zzfake-note">
           Lưu ý dữ liệu trình diễn: số lượng ở các thẻ trên lấy trực tiếp từ môi trường trình diễn
           và có thể gồm các dòng dữ liệu giả mang dấu <strong>ZZFAKE</strong> dùng để kiểm thử và
           trình diễn — không phải số liệu thật của bệnh viện. Dữ liệu thật chỉ nhập khi triển khai

@@ -51,8 +51,8 @@ export default async function ChooseOrgPage() {
           </p>
         </div>
       </header>
-      {/* dot-2458: bo câu ghi cung so cơ so/mã của probe dot-124;
-          ghi chu chọn/chuyển cơ so nam o OrgsClient theo du liệu that. */}
+      {/* dot-2458: bỏ câu ghi cứng số cơ sở/mã của probe dot-124;
+          ghi chú chọn/chuyển cơ sở nằm ở OrgsClient theo dữ liệu thật. */}
       <p className="w-full border border-[#D7E6F0] bg-white shadow-sm mt-4 flex flex-wrap items-center gap-x-2 gap-y-2 px-4 py-2 text-sm leading-relaxed text-slate-600">
         Thêm/sửa/xóa cơ sở tại
         <a href="/to-chuc" className="inline-flex min-h-[48px] min-w-[44px] touch-manipulation items-center rounded-full bg-[#003087] px-4 font-semibold text-white shadow-sm hover:bg-[#00215C] hover:shadow-lg">
