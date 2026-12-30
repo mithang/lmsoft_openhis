@@ -1291,3 +1291,65 @@ liệu nào của web-base-web.
 Quy trình vòng 24 slice S6 đủ sáu bước Planning → Review →
 Development → Testing → Review → Publishing, ghi tại
 `docs/round24-s6-workflow.md`.
+
+## Vòng 25: PASS-code 112/112, PASS live 112/112, residual nêu tên, cổng xóa Web MVC chưa mở (slice S6)
+
+Vòng 25 mở từ `6bd1c3c86` trên `V2.2`, branch
+`dot-r25-baseweb-s6-docs`, worktree riêng. Slice S6 chỉ cập nhật
+tài liệu và guard kiểm thử tài liệu: không sửa mã nguồn sản phẩm,
+không sửa `Shell.tsx`, không sửa `globals.css`, không sửa
+middleware, không sửa backend, không đăng nhập, không tự nâng
+PASS, không tự hợp nhất, không tự đẩy mã, không xóa Web MVC và
+không đụng cây HO71.
+
+Trạng thái thật đầu vòng 25, ghi đúng trạng thái được giao và tách
+bạch các tầng số liệu. Sổ vòng 24 chốt PASS live 108/112 với bốn
+mục PARTIAL cuối thuộc họ chứng hậu Đông y; đầu vòng 25 parent
+giao PASS live **112/112**. Slice tài liệu này không tự nâng mục
+nào và không tự suy bằng chứng kiểm tra trực tiếp; số 112/112 là
+trạng thái đầu vòng được giao để ghi lại, parent kiểm chứng bằng
+chứng của từng mục trước khi chốt chính thức:
+
+| Chỉ số | Giá trị |
+| --- | --- |
+| Mẫu số hiệu lực | **112** mục |
+| PASS-code | **112/112** |
+| PASS live | **112/112** đầu vòng 25 theo trạng thái được giao |
+| LC-019 | **PASS\***, residual thăm dò tự-cha còn nợ, không tính là PASS trọn vẹn |
+| Phân trang tầng API | Residual hợp đồng phân trang tầng API còn ghi nhận, chưa đóng |
+| Cột `Name` | Kiểu `varchar` theo bảng mã GBK làm mất dấu tiếng Việt khi lưu tên; chuyển sang `nvarchar` là migration chờ môi trường production, chưa tự làm |
+| Danh mục kiểm thử đơn vị | Số thật **283 file** tại nền `6bd1c3c86`, guard vòng 25 khóa mức tối thiểu 284 file |
+| Cổng xóa Web MVC | **Chưa mở** |
+
+Cổng xóa Web MVC chưa mở dù PASS-code và PASS live đều ghi
+112/112, vì hai điều kiện còn lại chưa đủ: số vòng review thật
+chưa đủ **100 vòng** và parent chưa kiểm chứng xong để phê duyệt
+xóa. Không slice nào tự xóa Web MVC; chỉ xét xóa khi đủ 100 vòng
+review thật, parent kiểm chứng xong và phê duyệt rõ ràng. Ba
+residual nêu tên ở bảng trên — LC-019 PASS\*, hợp đồng phân trang
+tầng API và cột `Name` kiểu `varchar` theo bảng mã GBK chờ
+migration production — giữ nguyên ghi nhận, không trình bày là đã
+đóng và không dùng số 112/112 để che các residual này.
+
+Điều kiện chạy kiểm tra trực tiếp các vòng sau giữ nguyên giao
+thức đã chốt: chỉ dựng và chạy khi qua cổng bộ nhớ (heap1536, bộ
+nhớ khả dụng tối thiểu 1400MB, một bản dựng tại một thời điểm),
+đăng nhập tối đa một lần với giá trị băm đã kiểm tra, thăm dò
+không hợp lệ trước khi lưu cho 0 lần ghi (bỏ tích hộp kiểm trạng
+thái đang tích sẵn trước khi bấm lưu), ghi duy nhất trên hàng giả
+đánh dấu rõ rồi khôi phục và dọn sạch, mã thăm dò phải thật sự
+không tồn tại và không đệm khoảng trắng vào mã thật. Bằng chứng
+từng mục gồm thời gian, route, mã HTTP, ảnh máy tính và điện
+thoại sau đăng nhập, số lần ghi, giao diện xanh nước biển và
+trắng, tiếng Việt đủ dấu và phiên không hết hạn sớm.
+
+Bối cảnh portal đầu tiên web-base-hosp tại thời điểm mở vòng 25:
+ma trận **461/461 mục**, pilot demo **99 PASS + 1 PASS\* + 0
+FAIL**, demo tối 30/12 đã PASS sát giờ, nhưng giao diện xanh nước
+biển (ocean) vẫn chờ user duyệt nên chưa coi là nghiệm thu xong.
+Kết quả của portal đó không đổi bất kỳ số liệu nào của
+web-base-web.
+
+Quy trình vòng 25 slice S6 đủ sáu bước Planning → Review →
+Development → Testing → Review → Publishing, ghi tại
+`docs/round25-s6-workflow.md`.
