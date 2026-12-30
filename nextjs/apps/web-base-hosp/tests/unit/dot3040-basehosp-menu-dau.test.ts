@@ -168,11 +168,27 @@ describe('dot-3040 menu tiếng Việt có dấu (nguồn Sys_Module.Name không
     expect(state.unmappedCount).toBe(1);
   });
 
-  it('DynamicMenuNav áp helper khi render (initialState/SSR cũng có dấu), không sửa Shell', () => {
+  it('DynamicMenuNav mẫu 3 áp helper khi render (initialState/SSR cũng có dấu), không sửa Shell', () => {
     const nav = readFileSync(
       join(appRoot, 'src', 'components', 'DynamicMenuNav.tsx'),
       'utf8',
     );
-    expect(nav).toContain('displayMenuLabel(item.label, item.href)');
+    // Mẫu 3: render không gọi thẳng displayMenuLabel nữa mà qua
+    // menuDisplayLabel ở component — helper này tra bảng chuẩn hóa
+    // 3 nhãn nhóm gốc DB thiếu dấu ngoài từ điển lib trước, còn lại
+    // vẫn ủy quyền displayMenuLabel(label, href) như dot-3040.
+    // Khóa cả chuỗi ủy quyền để không mất dấu khi đổi lớp hiển thị.
+    expect(
+      nav.match(/menuDisplayLabel\(item\.label, item\.href\)/g),
+    ).toHaveLength(2);
+    expect(nav).toContain(
+      'MENU_GROUP_LABEL_OVERRIDES[key] ?? displayMenuLabel(label, href)',
+    );
+    expect(nav).toContain("'co so du lieu': 'Cơ sở dữ liệu'");
+    expect(nav).toContain(
+      "'cong cu bao hiem y te': 'Công cụ bảo hiểm y tế'",
+    );
+    expect(nav).toContain("'bao cao quan ly': 'Báo cáo quản lý'");
+    expect(nav).not.toContain('{item.label}');
   });
 });
