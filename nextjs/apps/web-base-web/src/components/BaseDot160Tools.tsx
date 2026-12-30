@@ -426,6 +426,29 @@ export function StaffExportForm() {
         <legend className="text-sm font-medium text-[var(--his-ocean-text)]">
           Cột xuất <span aria-hidden="true" className="text-red-600">*</span>
         </legend>
+        <div className="mb-1 flex flex-wrap items-center gap-2">
+          <p role="status" aria-live="polite" className="text-sm font-medium text-[var(--his-ocean-header)]">
+            Đã chọn {chosen.length} / {STAFF_EXPORT_COLS.length} cột xuất.
+          </p>
+          <button
+            type="button"
+            data-testid="staff-export-select-all"
+            disabled={busy || chosen.length === STAFF_EXPORT_COLS.length}
+            onClick={() => { setColsError(null); setChosen(STAFF_EXPORT_COLS.map((c) => c.Name)); }}
+            className={btnGhostCls}
+          >
+            Chọn tất cả cột
+          </button>
+          <button
+            type="button"
+            data-testid="staff-export-clear-cols"
+            disabled={busy || chosen.length === 0}
+            onClick={() => setChosen([])}
+            className={btnGhostCls}
+          >
+            Bỏ chọn tất cả
+          </button>
+        </div>
         <div className="flex flex-wrap gap-1">
           {STAFF_EXPORT_COLS.map((c) => (
             <label

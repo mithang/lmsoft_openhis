@@ -374,6 +374,21 @@ export function UsersClient() {
         >
           Tài khoản: {order === 'asc' ? 'A → Z' : 'Z → A'}
         </button>
+        {appliedKeyword.trim() || dept ? (
+          <button
+            type="button"
+            data-testid="nguoi-dung-clear-filter"
+            onClick={() => {
+              setKeyword('');
+              setAppliedKeyword('');
+              setDept('');
+              setPage(1);
+            }}
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)] focus-visible:ring-offset-2"
+          >
+            Xóa bộ lọc
+          </button>
+        ) : null}
         <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-[var(--his-ocean-deep)]">
           Số dòng / trang
           <select
@@ -462,7 +477,7 @@ export function UsersClient() {
             {
               key: 'org',
               header: 'Tổ chức',
-              // dot-1410: chi ten to chuc; organizeId la GUID ky thuat, khong hien tho.
+              // dot-1410: chỉ tên tổ chức; organizeId là GUID kỹ thuật, không hiện thô.
               render: (r: UserRow) => r.organizeName?.trim() || '—',
             },
             {
@@ -528,7 +543,7 @@ export function UsersClient() {
       </p>
 
       <p className="text-sm text-[var(--his-ocean-text-muted)]">
-        Nguồn: danh sách người dùng từ hệ thống gốc. Tổ chức hiển thị mã rút gọn khi tên tổ chức trống trong dữ liệu gốc.
+        Nguồn: danh sách người dùng từ hệ thống gốc. Khi tên tổ chức trống trong dữ liệu gốc, cột Tổ chức hiển thị dấu gạch ngang, không hiện mã kỹ thuật.
       </p>
     </div>
   );
