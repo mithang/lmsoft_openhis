@@ -110,6 +110,10 @@ order by CreateTime desc";
                     entity.CreateTime = oldEntity.CreateTime;
                 }
                 if (this.Update(entity) == 0) throw new FailedException("Không tìm thấy chi tiết mục từ điển cần sửa.");
+                // Vòng 20 S2: ghi lại Name/Description bằng NVarChar tường
+                // minh (DisableNvarchar chung làm mất dấu tiếng Việt).
+                this.RewriteUnicodeColumns("Sys_ItemsDetail", entity.Id,
+                    ("Name", entity.Name), ("Description", entity.Description));
 
                 if (oldEntity != null)
                 {
@@ -132,6 +136,8 @@ order by CreateTime desc";
                 }
                 entity.Create(true);
                 this.Insert(entity);
+                this.RewriteUnicodeColumns("Sys_ItemsDetail", entity.Id,
+                    ("Name", entity.Name), ("Description", entity.Description));
             }
         }
 
