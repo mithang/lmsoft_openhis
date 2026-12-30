@@ -47,16 +47,17 @@ describe('dot-3397 tương phản mẫu 3 F3–F7 (cập nhật vòng 36 S1)', (
       expect(src).not.toContain('border-slate-300');
       expect(src).not.toContain('disabled:opacity-40');
     }
-    // CatalogClient chưa chuyển mẫu 3 (defect báo vòng 36 S1) nên
-    // còn token cũ; ba component đã chuyển dùng viền xám #768692.
-    expect(catalog).toContain('border-[var(--his-control-border)]');
+    // Vòng 37 đã chuyển CatalogClient sang mẫu 3 như ba component
+    // còn lại: viền điều khiển #768692 (vòng 38 S4 bỏ khóa defect).
+    expect(catalog).toContain('border border-[#768692] bg-white');
+    expect(catalog).not.toContain('var(--his-ocean-');
     expect(appOrgAuth).toContain('border-[#768692]');
     expect(orgs).toContain('border-[#768692]');
     expect(apps).toContain('border-[#768692]');
   });
 
   it('nút tắt vẫn đọc được bằng màu chữ phụ trên nền xám nhạt', () => {
-    expect(catalog).toContain('aria-disabled:text-[var(--his-ocean-text-muted)]');
+    expect(catalog).toContain('aria-disabled:text-[#4c6272]');
     expect(appOrgAuth).toContain('aria-disabled:text-[#4c6272]');
     expect(appOrgAuth).not.toContain('disabled:opacity-50');
   });

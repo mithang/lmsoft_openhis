@@ -83,18 +83,29 @@ function scanCss(source: string) {
   return { opens, closes, strayCloses, braceDepth, minBraceDepth, unterminated };
 }
 
-describe('dot-3410 palette ocean + trắng sạch, không teal/cầu vồng', () => {
-  it('token chính đúng bốn màu xanh biển và nền trắng/tint', () => {
+describe('dot-3410 palette mẫu 3 + trắng sạch, không teal/cầu vồng (cập nhật vòng 38 S4)', () => {
+  it('token chính mẫu 3 một xanh #003087, trắng/xám; bí danh ocean trỏ về mẫu 3', () => {
     for (const token of [
-      '--his-ocean-deep: #073b5c',
-      '--his-ocean-header: #0a4d73',
-      '--his-ocean-primary: #0a5c8c',
-      '--his-ocean-accent: #1283c3',
-      '--his-surface: #ffffff',
-      '--his-ocean-bg: #f4f9fc',
+      '--his-mau3-blue: #003087',
+      '--his-mau3-bg: #f0f4f5',
+      '--his-mau3-surface: #ffffff',
+      '--his-mau3-header-grey: #e8edee',
+      '--his-mau3-border: #d8dde0',
+      '--his-mau3-text: #212b32',
+      '--his-mau3-muted: #4c6272',
+      '--his-mau3-control-border: #768692',
+      '--his-ocean-deep: var(--his-mau3-blue)',
+      '--his-ocean-header: var(--his-mau3-blue)',
+      '--his-ocean-primary: var(--his-mau3-blue)',
+      '--his-ocean-accent: var(--his-mau3-blue)',
+      '--his-surface: var(--his-mau3-surface)',
+      '--his-ocean-bg: var(--his-mau3-bg)',
       'color-scheme: light',
     ]) {
       expect(cssLower).toContain(token);
+    }
+    for (const oldOcean of ['#073b5c', '#0a4d73', '#0a5c8c', '#1283c3', '#f4f9fc']) {
+      expect(cssLower, oldOcean).not.toContain(oldOcean);
     }
   });
 
@@ -106,14 +117,15 @@ describe('dot-3410 palette ocean + trắng sạch, không teal/cầu vồng', ()
     for (const hex of tealHexes) expect(cssLower).not.toContain(hex);
   });
 
-  it('mọi mã màu đều thuộc họ ocean/trắng/trạng thái đã duyệt', () => {
+  it('mọi mã màu đều thuộc họ mẫu 3/trắng/trạng thái đã duyệt', () => {
     const allowed = new Set([
-      '#073b5c', '#0a4d73', '#0a5c8c', '#1283c3', '#7fc3e6',
-      '#9ccfe8', '#c2dcec', '#a9c6d8', '#5f8dab', '#d7e6ef',
-      '#dceef7', '#e3f0f8', '#eaf4fa', '#edf5fa', '#f4f9fc',
-      '#ffffff', '#fff', '#000', '#102a3c', '#476274',
-      // Mẫu 3 (vòng 36 S1): một xanh #003087, mực/xám NHS, vàng focus skip-link.
-      '#003087', '#212b32', '#4c6272', '#d8dde0', '#f0f4f5', '#ffdd00',
+      // Mẫu 3: một xanh #003087, mực/xám NHS, vàng focus skip-link.
+      '#003087', '#212b32', '#4c6272', '#768692', '#d8dde0',
+      '#e8edee', '#f0f4f5', '#ffdd00',
+      '#ffffff', '#fff', '#000', '#000000',
+      // Sắc nhạt lớp CSS lịch sử phía trước, bị lớp mẫu 3 cuối tệp
+      // phủ; không còn hex ocean #073B5C/#0A4D73/#0A5C8C/#1283C3.
+      '#7fc3e6', '#9ccfe8', '#5f8dab', '#e3f0f8', '#476274',
       // Trạng thái ngữ nghĩa, luôn kèm chữ/icon, không trang trí.
       '#047857', '#ecfdf5', '#6ee7b7',
       '#92400e', '#fffbeb', '#fcd34d',
@@ -123,34 +135,24 @@ describe('dot-3410 palette ocean + trắng sạch, không teal/cầu vồng', ()
     for (const hex of found) expect(allowed, `màu ngoài palette: ${hex}`).toContain(hex);
   });
 
-  it('accent sáng #1283C3 không làm màu chữ nhỏ', () => {
-    expect(cssLower).not.toMatch(/(^|[;{]\s*)color:\s*#1283c3/);
-    expect(cssLower).not.toMatch(/(^|[;{]\s*)color:\s*var\(--his-ocean-accent\)/);
-    expect(cssLower).not.toMatch(/(^|[;{]\s*)color:\s*var\(--his-accent\)/);
+  it('viền điều khiển #768692 không làm màu chữ nhỏ', () => {
+    expect(cssLower).not.toMatch(/(^|[;{]\s*)color:\s*#768692/);
+    expect(cssLower).not.toMatch(/(^|[;{]\s*)color:\s*var\(--his-mau3-control-border\)/);
   });
 });
 
 describe('dot-3410 tương phản WCAG AA', () => {
   it('chữ thường đạt tối thiểu 4,5:1 trên mọi nền dùng thật', () => {
     const textPairs: Array<[string, string]> = [
-      ['#ffffff', '#073b5c'],
-      ['#ffffff', '#0a4d73'],
-      ['#ffffff', '#0a5c8c'],
-      ['#102a3c', '#ffffff'],
-      ['#102a3c', '#f4f9fc'],
-      ['#102a3c', '#e3f0f8'],
-      ['#476274', '#ffffff'],
-      ['#476274', '#f4f9fc'],
-      ['#476274', '#edf5fa'],
-      ['#476274', '#dceef7'],
-      ['#0a5c8c', '#ffffff'],
-      ['#0a5c8c', '#edf5fa'],
-      ['#0a4d73', '#dceef7'],
-      ['#eaf4fa', '#073b5c'],
-      ['#eaf4fa', '#0a4d73'],
-      ['#c2dcec', '#0a4d73'],
-      ['#9ccfe8', '#073b5c'],
-      ['#9ccfe8', '#0a4d73'],
+      ['#ffffff', '#003087'],
+      ['#003087', '#ffffff'],
+      ['#003087', '#f0f4f5'],
+      ['#003087', '#e8edee'],
+      ['#212b32', '#ffffff'],
+      ['#212b32', '#f0f4f5'],
+      ['#212b32', '#e8edee'],
+      ['#4c6272', '#ffffff'],
+      ['#4c6272', '#f0f4f5'],
       ['#047857', '#ecfdf5'],
       ['#92400e', '#fffbeb'],
       ['#b91c1c', '#fef2f2'],
@@ -162,12 +164,10 @@ describe('dot-3410 tương phản WCAG AA', () => {
 
   it('thành phần giao diện đạt tối thiểu 3:1', () => {
     // Viền điều khiển, vòng focus trên trắng và trên nền đậm.
-    expect(contrast('#5f8dab', '#ffffff')).toBeGreaterThanOrEqual(3);
-    expect(contrast('#0a5c8c', '#ffffff')).toBeGreaterThanOrEqual(3);
-    expect(contrast('#9ccfe8', '#0a4d73')).toBeGreaterThanOrEqual(3);
-    expect(contrast('#9ccfe8', '#073b5c')).toBeGreaterThanOrEqual(3);
-    // Accent chỉ trang trí/viền nên chỉ cần chuẩn thành phần.
-    expect(contrast('#1283c3', '#ffffff')).toBeGreaterThanOrEqual(3);
+    expect(contrast('#768692', '#ffffff')).toBeGreaterThanOrEqual(3);
+    expect(contrast('#003087', '#ffffff')).toBeGreaterThanOrEqual(3);
+    expect(contrast('#ffffff', '#003087')).toBeGreaterThanOrEqual(3);
+    expect(contrast('#ffdd00', '#003087')).toBeGreaterThanOrEqual(3);
     expect(css).toContain('--his-focus-on-dark: #9ccfe8');
     expect(css).toMatch(/aside :focus-visible \{\s*outline-color: var\(--his-focus-on-dark\)/);
   });

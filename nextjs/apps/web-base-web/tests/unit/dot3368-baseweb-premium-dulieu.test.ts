@@ -30,19 +30,21 @@ function tsxFiles(dir: string): string[] {
   });
 }
 
-describe('dot-3368 hero + thẻ premium ocean dùng chung', () => {
-  it('hero gradient xanh biển đậm, chữ trắng, eyebrow sáng, nút quay lại ≥44px có focus ring', () => {
-    expect(hero).toContain('bg-gradient-to-br from-[#073B5C] to-[#0A4D73]');
-    expect(hero).toContain('text-[#9CCFE8]');
-    expect(hero).toContain('text-white');
-    expect(hero).toContain('min-h-[44px] items-center rounded-lg border border-white/40');
-    expect(hero).toContain('focus-visible:ring-2 focus-visible:ring-white');
+describe('dot-3368 đầu trang + thẻ mẫu 3 dùng chung (cập nhật vòng 38 S4)', () => {
+  it('đầu trắng vạch trên #003087, chữ tối, eyebrow xanh, nút quay lại ≥44px focus ring', () => {
+    expect(hero).toContain('mb-6 w-full min-w-0 max-w-none rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-4 shadow-none');
+    expect(hero).not.toContain('gradient');
+    expect(hero).not.toContain('#073B5C');
+    expect(hero).not.toContain('#0A4D73');
+    expect(hero).toContain('text-xs font-bold uppercase tracking-[0.14em] text-[#003087]');
+    expect(hero).toContain('mb-4 inline-flex min-h-[44px] items-center gap-2.5 rounded-sm border border-[#768692] bg-white');
+    expect(hero).toContain('focus-visible:ring-2 focus-visible:ring-[#003087]');
     expect(hero).toContain('break-words text-2xl font-bold');
   });
 
-  it('thẻ trắng ocean min-w-0 để bảng cuộn trong khung trên mobile', () => {
+  it('thẻ trắng viền xám full màn hình để bảng cuộn trong khung trên mobile', () => {
     expect(hero).toContain(
-      'mt-6 min-w-0 max-w-full rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 shadow-sm sm:p-5',
+      'mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:p-5',
     );
   });
 
@@ -56,39 +58,37 @@ describe('dot-3368 hero + thẻ premium ocean dùng chung', () => {
 });
 
 describe('dot-3368 bảng/nút/ô nhập dữ liệu cơ bản', () => {
-  it('CatalogClient: bảng his-crud-table cuộn trong khung, tìm kiếm ≥44px focus ocean', () => {
+  it('CatalogClient: bảng his-crud-table cuộn trong khung, tìm kiếm ≥44px focus #003087', () => {
     expect(client).toContain('className="his-crud-table min-w-0 max-w-full"');
-    // dot-3417: viền/focus dùng token ocean thay hex cứng.
-    expect(client).toContain('min-h-[44px] w-full min-w-0 rounded-lg border border-[var(--his-control-border)]');
-    // Vòng 13 S4: ring đặc accent thay ring trong suốt (tương phản focus ≥3:1).
-    expect(client).toContain('focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)]');
-    expect(client).toContain('bg-[var(--his-ocean-bg)]');
+    expect(client).toContain('min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white');
+    expect(client).toContain('focus:border-[#003087] focus:ring-2 focus:ring-[#003087]');
+    expect(client).not.toContain('var(--his-ocean-');
+    expect(client).toContain('rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none');
   });
 
-  it('nút chọn/phân trang ≥44px cả hai chiều, focus-visible ring ocean, disabled rõ', () => {
+  it('nút chọn/phân trang ≥44px cả hai chiều, focus-visible ring #003087, disabled rõ', () => {
     expect(client).toContain('min-h-[44px] min-w-[44px]');
-    expect(client).toContain('focus-visible:ring-[var(--his-ocean-accent)]');
-    // dot-3417: disabled nay đổi viền/nền/chữ token thay opacity.
-    // Vòng 36 S1: CatalogClient chưa mẫu 3 (còn token ocean — defect), trạng thái khóa nay aria-disabled.
-    expect(client).toContain('aria-disabled:cursor-not-allowed aria-disabled:border-[var(--his-ocean-border)] aria-disabled:bg-[var(--his-ocean-bg)] aria-disabled:text-[var(--his-ocean-text-muted)]');
+    expect(client).toContain('focus-visible:ring-2 focus-visible:ring-[#003087]');
+    expect(client).toContain('aria-disabled:cursor-not-allowed aria-disabled:border-[#D0D7DE] aria-disabled:bg-[#F0F4F5] aria-disabled:text-[#4c6272]');
     expect(client).toContain('Trang trước');
     expect(client).toContain('Trang sau');
   });
 
-  it('tab dạng bào chế: tab đang chọn gradient ocean, ≥44px, focus ring', () => {
-    expect(tabs).toContain('bg-[image:var(--his-gradient-primary)] text-white shadow-sm');
+  it('tab dạng bào chế: tab đang chọn nền #003087 phẳng, ≥44px, focus outline', () => {
+    expect(tabs).toContain("'border-[#003087] bg-[#003087] text-white shadow-none'");
+    expect(tabs).not.toContain('gradient');
     expect(tabs).toContain('min-h-[44px] min-w-[44px]');
-    expect(tabs).toContain('focus-visible:ring-[var(--his-ocean-accent)]');
+    expect(tabs).toContain('focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]');
     expect(tabs).toContain('Bảng dạng bào chế');
     expect(tabs).toContain('Liên hệ cách dùng');
   });
 
-  it('liên hệ cách dùng + bác sĩ theo chức vụ: select/chip/bảng ocean, ≥44px', () => {
-    expect(link).toContain('focus:border-[var(--his-ocean-primary)]');
-    expect(link).toContain('inline-flex min-h-[44px] items-center rounded-full');
-    // Vòng 25 S3: bảng bác sĩ vào panel xanh rất nhạt premium.
-    expect(duty).toContain('className="his-crud-table mt-4 min-w-0 max-w-full rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-2 sm:p-3"');
-    expect(duty).toContain('text-[var(--his-ocean-deep)]');
+  it('liên hệ cách dùng + bác sĩ theo chức vụ: select/nhãn/bảng mẫu 3, ≥44px', () => {
+    expect(link).toContain('focus:border-[#003087]');
+    expect(link).toContain('inline-flex min-h-[44px] items-center rounded-sm border border-[#d0d7de] bg-white');
+    expect(duty).toContain('mt-4 w-full min-w-0 max-w-none overflow-x-auto rounded-sm border border-[#d0d7de] bg-white p-2 shadow-none sm:p-3');
+    expect(duty).toContain('[&_thead_th]:!bg-[#f0f4f5]');
+    expect(duty).toContain('text-[#003087]');
   });
 });
 

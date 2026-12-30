@@ -40,10 +40,17 @@ const read = (rel: string) => readFileSync(join(appRoot, rel), 'utf8');
 const css = read('src/app/globals.css');
 const logout = read('src/components/LogoutButton.tsx');
 
-function tokenHex(name: string): string {
-  const match = css.match(new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`));
+function tokenHex(name: string, seen = new Set<string>()): string {
+  if (seen.has(name)) throw new Error(`Token vòng lặp ${name}`);
+  seen.add(name);
+  const matches = [
+    ...css.matchAll(
+      new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6}|var\\((--[\\w-]+)\\))`, 'g'),
+    ),
+  ];
+  const match = matches.at(-1);
   if (!match) throw new Error(`Thiếu token ${name}`);
-  return match[1].toLowerCase();
+  return match[2] ? tokenHex(match[2], seen) : match[1].toLowerCase();
 }
 
 /** Tương phản WCAG 2.x giữa hai màu hex #rrggbb. */
@@ -59,29 +66,31 @@ function contrastRatio(fg: string, bg: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-describe('vòng 31 S1 — tương phản nút Đăng xuất mẫu 3 (cập nhật vòng 36 S1)', () => {
-  it('gốc lỗi còn được ghi nhận: chữ thanh bên sáng trên trắng dưới AA', () => {
-    // #eaf4fa trên #ffffff ≈ 1,1:1 — chính là chữ nhạt quan sát
-    // ở vòng 30 khi quy tắc nhuộm aside chạm nút nền trắng.
+describe('vòng 31 S1 — tương phản nút Đăng xuất mẫu 3 (cập nhật vòng 38 S4)', () => {
+  it('gốc lỗi còn được ghi nhận: chữ thanh bên trắng trên nút trắng dưới AA', () => {
+    // Token chữ thanh bên nay trỏ về bề mặt trắng mẫu 3; nếu quy tắc
+    // nhuộm aside chạm nút nền trắng thì chữ sẽ mất tương phản.
+    expect(tokenHex('--his-sidebar-text')).toBe('#ffffff');
     expect(contrastRatio(tokenHex('--his-sidebar-text'), '#ffffff')).toBeLessThan(1.5);
     expect(css).toContain('aside .text-slate-800 {');
   });
 
-  it('ngoại lệ hẹp trả chữ xanh biển đậm cho nút phiên nền trắng trong aside', () => {
+  it('ngoại lệ hẹp trả chữ #003087 cho nút phiên nền trắng trong aside', () => {
     const exception = css.match(
-      /aside \.his-session-action\.text-slate-800\s*\{\s*color:\s*var\(--his-ocean-deep\);?\s*\}/,
+      /aside \.his-session-action\.text-slate-800\s*\{\s*color:\s*#003087;?\s*\}/,
     );
     expect(exception).not.toBeNull();
-    // Đặt sau quy tắc nhuộm chung để thứ tự nguồn cũng ủng hộ,
-    // ngoài specificity cao hơn (thêm một class).
-    expect(css.indexOf('aside .his-session-action.text-slate-800')).toBeGreaterThan(
+    // Lớp mẫu 3 cuối tệp đặt sau quy tắc nhuộm chung để thứ tự nguồn
+    // cũng ủng hộ, ngoài specificity cao hơn (thêm một class).
+    expect(css.lastIndexOf('aside .his-session-action.text-slate-800')).toBeGreaterThan(
       css.indexOf('aside .text-slate-800 {'),
     );
   });
 
-  it('chữ xanh biển đậm đạt AA trên nền nút trắng và nền hover tint', () => {
+  it('chữ #003087 đạt AA trên nền nút trắng và nền hover xám nhạt', () => {
     const deep = tokenHex('--his-ocean-deep');
-    expect(deep).toBe('#073b5c');
+    expect(deep).toBe('#003087');
+    expect(tokenHex('--his-ocean-tint')).toBe('#f0f4f5');
     expect(contrastRatio(deep, '#ffffff')).toBeGreaterThanOrEqual(7);
     expect(contrastRatio(deep, tokenHex('--his-ocean-tint'))).toBeGreaterThanOrEqual(7);
   });

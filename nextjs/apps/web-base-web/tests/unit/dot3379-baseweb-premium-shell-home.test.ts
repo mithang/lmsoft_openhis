@@ -63,7 +63,9 @@ describe('dot-3379 Shell/trang chủ/đăng nhập mẫu 3 (cập nhật vòng 3
     expect(css).toMatch(/\.his-login-shell main > div \{[^}]*box-shadow: var\(--his-shadow-lg\)/);
     expect(css).toMatch(/\.his-login-shell main h1 \{[^}]*color: var\(--his-ocean-deep\)/);
     expect(login).toContain('<LoginForm />');
-    expect(login).toContain('his-login-hero');
+    // Vòng 37 S5 bỏ class his-login-hero; thanh trên #003087 phẳng.
+    expect(login).not.toContain('his-login-hero');
+    expect(login).toContain('w-full max-w-none bg-[#003087] px-4 py-3 shadow-none');
     expect(login).toContain('Chỉ tài khoản được cấp quyền mới vào được cổng quản trị dữ liệu cơ sở.');
   });
 
@@ -75,9 +77,11 @@ describe('dot-3379 Shell/trang chủ/đăng nhập mẫu 3 (cập nhật vòng 3
     expect(scope).not.toContain('bg-gradient');
     expect(shell).not.toContain('his-sidebar');
     expect(scope).not.toMatch(/teal|emerald|cyan|rainbow|violet|fuchsia|amber|rose-/i);
-    // globals.css còn lớp ocean cũ chưa chuyển mẫu 3 (báo defect
-    // vòng 36 S1): giữ khóa hiện trạng, không nới guard.
-    expect(css).toContain('--his-ocean-deep: #073b5c');
+    // Vòng 37 S6: token chuẩn mẫu 3, bí danh ocean trỏ về mẫu 3.
+    expect(css).toContain('--his-mau3-blue: #003087;');
+    expect(css).toContain('--his-ocean-deep: var(--his-mau3-blue);');
+    expect(css.toLowerCase()).not.toContain('#073b5c');
+    expect(css.toLowerCase()).not.toContain('#0a4d73');
   });
 
   it('Shell: vạch phân nhóm, thẻ phiên + nhãn trạng thái kèm chữ', () => {
@@ -90,20 +94,20 @@ describe('dot-3379 Shell/trang chủ/đăng nhập mẫu 3 (cập nhật vòng 3
     expect(shell).toContain('aria-label="Điều hướng nhanh"');
   });
 
-  it('trang chủ: hero sóng ocean, trạng thái kết nối thật, thẻ chỉ số có lối vào', () => {
-    expect(home).toContain('his-home-hero');
-    expect(css).toMatch(/\.his-home-hero,\s*\.his-login-hero \{[^}]*radial-gradient/);
+  it('trang chủ: đầu trắng vạch trên #003087, trạng thái kết nối thật, thẻ chỉ số có lối vào', () => {
+    expect(home).not.toContain('his-home-hero');
+    expect(home).toContain('mb-6 w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-4 shadow-none');
+    expect(home).not.toContain('gradient');
     expect(home).toContain('Trạng thái kết nối: tất cả 5 nguồn dữ liệu đang kết nối');
     expect(home).toContain('nguồn dữ liệu chưa kết nối — xem chi tiết bên dưới');
-    expect(home).toContain('his-kpi-card');
-    expect(css).toMatch(/\.his-kpi-card \{[^}]*border-top: 3px solid var\(--his-ocean-accent\)/);
+    expect(home).toContain('block h-full min-h-[44px] min-w-0 break-words rounded-sm border border-[#D0D7DE] border-t-2 border-t-[#003087] bg-white p-4 shadow-none');
     for (const note of ['Mở danh sách cơ sở', 'Mở danh mục khoa', 'Mở quản trị người dùng', 'Mở ứng dụng hệ thống']) {
       expect(home).toContain(note);
     }
     // Lỗi nguồn vẫn hiện "Chưa kết nối", không hiện số 0 giả.
     expect(home).toContain('Chưa kết nối');
-    expect(home.match(/his-home-section/g)).toHaveLength(4);
-    expect(css).toMatch(/\.his-home-section \{[^}]*border-left: 4px solid var\(--his-ocean-primary\)/);
+    expect(home.match(/mt-6 min-w-0 max-w-full (?:scroll-mt-24 )?rounded-sm border border-\[#D0D7DE\] bg-white p-4 shadow-none sm:p-5/g)).toHaveLength(4);
+    expect(home).toContain('border-l-4 border-l-[#003087] pl-3 text-lg font-bold');
   });
 
   it('chấm trạng thái luôn kèm chữ; reduced-motion + forced-colors có mặt', () => {

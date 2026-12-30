@@ -69,13 +69,17 @@ describe('dot-3357 Shell/trang chủ/đăng nhập mẫu 3 (cập nhật vòng 3
     expect(scope).not.toMatch(/#(073B5C|0A4D73|0A5C8C|1283C3)/i);
     expect(scope).not.toContain('bg-gradient');
     expect(shell).not.toContain('his-sidebar');
-    // globals.css còn lớp token ocean cũ chưa chuyển mẫu 3: giữ
-    // khóa hiện trạng dưới đây và báo defect, không nới guard.
-    expect(css).toContain('--his-ocean-deep: #073b5c');
-    expect(css).toContain('--his-ocean-header: #0a4d73');
-    expect(css).toContain('--his-ocean-primary: #0a5c8c');
-    expect(css).toContain('--his-ocean-accent: #1283c3');
-    expect(css).toContain('--his-ocean-bg: #f4f9fc');
+    // Vòng 37 S6 đã chuyển globals.css sang token mẫu 3; bí danh
+    // ocean chỉ trỏ về token mẫu 3 (vòng 38 S4 bỏ khóa defect cũ).
+    expect(css).toContain('--his-mau3-blue: #003087;');
+    expect(css).toContain('--his-mau3-bg: #f0f4f5;');
+    expect(css).toContain('--his-ocean-deep: var(--his-mau3-blue);');
+    expect(css).toContain('--his-ocean-header: var(--his-mau3-blue);');
+    expect(css).toContain('--his-ocean-primary: var(--his-mau3-blue);');
+    expect(css).toContain('--his-ocean-accent: var(--his-mau3-blue);');
+    expect(css).toContain('--his-ocean-bg: var(--his-mau3-bg);');
+    expect(css.toLowerCase()).not.toContain('#073b5c');
+    expect(css.toLowerCase()).not.toContain('#0a4d73');
   });
 
   it('không còn lớp màu cũ hay cầu vồng trong phạm vi', () => {

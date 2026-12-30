@@ -52,25 +52,47 @@ const contrast = (a: string, b: string): number => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-describe('dot-3344 ocean tokens web-base-web', () => {
-  it('token ocean đúng palette web-base-hosp', () => {
-    expect(token('--his-ocean-deep')).toBe('#073b5c');
-    expect(token('--his-ocean-header')).toBe('#0a4d73');
-    expect(token('--his-ocean-primary')).toBe('#0a5c8c');
-    expect(token('--his-ocean-accent')).toBe('#1283c3');
-    expect(token('--his-ocean-bg')).toBe('#f4f9fc');
-    expect(token('--his-surface')).toBe('#ffffff');
-    expect(token('--his-border')).toBe('#d7e6ef');
-    expect(token('--his-text')).toBe('#102a3c');
-    expect(token('--his-text-muted')).toBe('#476274');
-    expect(token('--his-focus')).toBe('#0a5c8c');
+// Vòng 38 S4: token chuẩn là mẫu 3; bí danh ocean/surface/text/focus
+// chỉ trỏ về token mẫu 3. resolve() đi theo var(--…) tới hex cuối để
+// tính tương phản trên giá trị thật.
+const resolve = (name: string): string => {
+  let value = token(name);
+  for (let hop = 0; hop < 5; hop += 1) {
+    const m = value.match(/^var\((--[a-z0-9-]+)\)$/);
+    if (!m) return value;
+    value = token(m[1]);
+  }
+  throw new Error(`token ${name} vòng lặp var()`);
+};
+
+describe('dot-3344 token mẫu 3 web-base-web (cập nhật vòng 38 S4)', () => {
+  it('token mẫu 3 đúng một xanh #003087, trắng/xám; bí danh ocean trỏ về mẫu 3', () => {
+    expect(token('--his-mau3-blue')).toBe('#003087');
+    expect(token('--his-mau3-bg')).toBe('#f0f4f5');
+    expect(token('--his-mau3-surface')).toBe('#ffffff');
+    expect(token('--his-mau3-header-grey')).toBe('#e8edee');
+    expect(token('--his-mau3-border')).toBe('#d8dde0');
+    expect(token('--his-mau3-text')).toBe('#212b32');
+    expect(token('--his-mau3-muted')).toBe('#4c6272');
+    expect(token('--his-mau3-control-border')).toBe('#768692');
+    expect(token('--his-ocean-deep')).toBe('var(--his-mau3-blue)');
+    expect(token('--his-ocean-header')).toBe('var(--his-mau3-blue)');
+    expect(token('--his-ocean-primary')).toBe('var(--his-mau3-blue)');
+    expect(token('--his-ocean-accent')).toBe('var(--his-mau3-blue)');
+    expect(token('--his-ocean-bg')).toBe('var(--his-mau3-bg)');
+    expect(token('--his-surface')).toBe('var(--his-mau3-surface)');
+    expect(token('--his-border')).toBe('var(--his-mau3-border)');
+    expect(token('--his-text')).toBe('var(--his-mau3-text)');
+    expect(token('--his-text-muted')).toBe('var(--his-mau3-muted)');
+    expect(token('--his-focus')).toBe('var(--his-mau3-blue)');
+    for (const oldOcean of ['#073b5c', '#0a4d73', '#0a5c8c', '#1283c3', '#f4f9fc']) {
+      expect(css.toLowerCase(), oldOcean).not.toContain(oldOcean);
+    }
   });
 
-  it('alias legacy teal/navy trỏ về ocean, không còn hex teal', () => {
-    expect(token('--his-teal-700')).toBe('#0a5c8c');
-    expect(token('--his-teal-800')).toBe('#0a4d73');
-    expect(token('--his-teal-900')).toBe('#073b5c');
-    expect(token('--his-navy-800')).toBe('#073b5c');
+  it('không còn alias legacy teal/navy hay hex teal', () => {
+    expect(css).not.toContain('--his-teal-');
+    expect(css).not.toContain('--his-navy-');
     for (const tealHex of ['#0f766e', '#115e59', '#134e4a', '#0d9488', '#14b8a6', '#f0fdfa', '#ccfbf1']) {
       expect(css.toLowerCase()).not.toContain(tealHex);
     }
@@ -78,31 +100,33 @@ describe('dot-3344 ocean tokens web-base-web', () => {
 
   it('cặp chữ/nền chính đạt WCAG AA >= 4.5:1', () => {
     const pairs: Array<[string, string]> = [
-      ['#ffffff', token('--his-ocean-deep')],
-      ['#ffffff', token('--his-ocean-header')],
-      ['#ffffff', token('--his-ocean-primary')],
-      [token('--his-text'), token('--his-ocean-bg')],
-      [token('--his-text'), '#ffffff'],
-      [token('--his-text-muted'), '#ffffff'],
-      [token('--his-text-muted'), token('--his-ocean-bg')],
-      [token('--his-ocean-primary'), '#ffffff'],
-      [token('--his-sidebar-text'), token('--his-ocean-deep')],
-      [token('--his-sidebar-muted'), token('--his-ocean-deep')],
-      [token('--his-sidebar-group'), token('--his-ocean-deep')],
-      [token('--his-sidebar-group'), token('--his-ocean-header')],
-      [token('--his-success'), token('--his-success-bg')],
-      [token('--his-warning'), token('--his-warning-bg')],
-      [token('--his-danger'), token('--his-danger-bg')],
-      [token('--his-info'), token('--his-info-bg')],
+      ['#ffffff', resolve('--his-ocean-deep')],
+      ['#ffffff', resolve('--his-ocean-header')],
+      ['#ffffff', resolve('--his-ocean-primary')],
+      [resolve('--his-text'), resolve('--his-ocean-bg')],
+      [resolve('--his-text'), '#ffffff'],
+      [resolve('--his-text-muted'), '#ffffff'],
+      [resolve('--his-text-muted'), resolve('--his-ocean-bg')],
+      [resolve('--his-ocean-primary'), '#ffffff'],
+      [resolve('--his-sidebar-text'), resolve('--his-ocean-deep')],
+      [resolve('--his-sidebar-muted'), resolve('--his-ocean-deep')],
+      [resolve('--his-sidebar-group'), resolve('--his-ocean-deep')],
+      [resolve('--his-sidebar-group'), resolve('--his-ocean-header')],
+      [resolve('--his-success'), resolve('--his-success-bg')],
+      [resolve('--his-warning'), resolve('--his-warning-bg')],
+      [resolve('--his-danger'), resolve('--his-danger-bg')],
+      [resolve('--his-info'), resolve('--his-info-bg')],
     ];
     for (const [fg, bg] of pairs) {
       expect(contrast(fg, bg), `${fg} trên ${bg}`).toBeGreaterThanOrEqual(4.5);
     }
-    // Accent sáng chỉ trang trí/chữ lớn: trắng trên accent < AA chữ thường.
-    expect(contrast('#ffffff', token('--his-ocean-accent'))).toBeLessThan(4.5);
+    // Viền điều khiển #768692 trên trắng chỉ 3,75:1 nên chỉ làm
+    // viền, không làm chữ nhỏ.
+    expect(contrast(resolve('--his-mau3-control-border'), '#ffffff')).toBeLessThan(4.5);
+    expect(contrast(resolve('--his-mau3-control-border'), '#ffffff')).toBeGreaterThanOrEqual(3);
   });
 
-  it('utility legacy teal/slate được nhuộm ocean sau @tailwind utilities', () => {
+  it('utility legacy teal/slate được nhuộm mẫu 3 sau @tailwind utilities', () => {
     const utilitiesAt = css.indexOf('@tailwind utilities');
     for (const sel of [
       '.bg-teal-700',
@@ -138,7 +162,7 @@ describe('dot-3344 ocean tokens web-base-web', () => {
     }
   });
 
-  it('focus ocean, forced-colors và in ấn nền trắng', () => {
+  it('focus mẫu 3, forced-colors và in ấn nền trắng', () => {
     expect(css).toContain('outline: 2px solid var(--his-focus)');
     expect(css).toContain('@media (forced-colors: active)');
     const printTail = mediaBlocks(css, '@media print');

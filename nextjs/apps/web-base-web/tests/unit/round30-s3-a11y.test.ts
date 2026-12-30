@@ -68,7 +68,8 @@ function contrast(fg: string, bg: string): number {
 describe('vòng 30 S3: trang lỗi giữ mốc main và đưa tiêu điểm tới tiêu đề', () => {
   it('main không còn role="alert" ghi đè mốc, có tên từ tiêu đề h1', () => {
     expect(errorPage).not.toMatch(/<main[^>]*role=/);
-    expect(errorPage).toContain('<main className="his-system-page" aria-labelledby="trang-loi-tieu-de">');
+    expect(errorPage).not.toContain('his-system-page');
+    expect(errorPage).toContain('<main className="flex min-h-svh w-full max-w-none items-center bg-white px-4 py-6 sm:px-6 lg:px-8" aria-labelledby="trang-loi-tieu-de">');
     expect(errorPage).toContain('id="trang-loi-tieu-de"');
   });
 
@@ -81,7 +82,7 @@ describe('vòng 30 S3: trang lỗi giữ mốc main và đưa tiêu điểm tớ
     expect(errorPage).toContain('tabIndex={-1}');
     // Viền tiêu điểm bàn phím vẫn nhìn thấy, theo mẫu các vòng trước.
     expect(errorPage).toContain(
-      'focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]',
+      'focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]',
     );
   });
 
@@ -105,8 +106,9 @@ describe('vòng 30 S3: trang lỗi giữ mốc main và đưa tiêu điểm tớ
 
 describe('vòng 30 S3: trang không tìm thấy có mốc main mang tên tiêu đề', () => {
   it('main aria-labelledby tới h1, hướng dẫn gắn aria-describedby', () => {
+    expect(notFound).not.toContain('his-system-page');
     expect(notFound).toContain(
-      '<main className="his-system-page" aria-labelledby="khong-tim-thay-tieu-de">',
+      '<main className="flex min-h-svh w-full max-w-none items-center bg-white px-4 py-6 sm:px-6 lg:px-8" aria-labelledby="khong-tim-thay-tieu-de">',
     );
     expect(notFound).toContain('id="khong-tim-thay-tieu-de"');
     expect(notFound).toContain('aria-describedby="khong-tim-thay-mo-ta"');
@@ -124,11 +126,16 @@ describe('vòng 30 S3: trang không tìm thấy có mốc main mang tên tiêu �
 
 describe('vòng 30 S3: tương phản AA của trang hệ thống giữ nguyên', () => {
   it('chữ phụ, nút chính đạt AA; vòng focus đạt 3:1 phi văn bản', () => {
-    expect(contrast('476274', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('FFFFFF', '0A5C8C')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('0A5C8C', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('1283C3', 'FFFFFF')).toBeGreaterThanOrEqual(3);
-    expect(errorPage).toContain('text-[#476274]');
-    expect(notFound).toContain('text-[#476274]');
+    expect(contrast('42525E', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('FFFFFF', '003087')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('003087', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('768692', 'FFFFFF')).toBeGreaterThanOrEqual(3);
+    expect(errorPage).toContain('text-[#42525E]');
+    expect(notFound).toContain('text-[#42525E]');
+    for (const src of [errorPage, notFound]) {
+      expect(src).not.toContain('gradient');
+      expect(src).not.toContain('var(--his-ocean-');
+      expect(src).not.toContain('#476274');
+    }
   });
 });

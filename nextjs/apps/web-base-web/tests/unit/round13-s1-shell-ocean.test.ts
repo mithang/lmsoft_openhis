@@ -47,10 +47,13 @@ describe('vòng 13 S1 thanh trạng thái cuối trang', () => {
     );
   });
 
-  it('lớp CSS chân trang xanh biển, đệm dưới điện thoại, in ấn và tương phản cưỡng bức', () => {
+  it('lớp CSS chân trang trắng mẫu 3, đệm dưới điện thoại, in ấn và tương phản cưỡng bức', () => {
     expect(layer).toContain('.his-footer {');
-    expect(layer).toContain('linear-gradient(180deg, #ffffff, #f4f9fc)');
-    expect(layer).toContain('background: linear-gradient(90deg, #1283c3, transparent 65%)');
+    // Lớp mẫu 3 cuối tệp phủ chân trang trắng phẳng, bỏ vạch chuyển màu.
+    expect(layer).toContain('background-color: #ffffff;');
+    expect(layer).toContain('border-top: 1px solid #d8dde0;');
+    expect(layer).not.toContain('#1283c3');
+    expect(layer).not.toContain('#f4f9fc');
     expect(layer).toContain('@media (max-width: 1023px)');
     expect(layer).toContain('padding-bottom: calc(6rem + env(safe-area-inset-bottom))');
     expect(layer).toContain('@media (max-width: 480px)');
@@ -61,12 +64,12 @@ describe('vòng 13 S1 thanh trạng thái cuối trang', () => {
     expect(layer).toContain('display: none !important');
   });
 
-  it('chữ chân trang đạt AA trên nền trắng và xanh rất nhạt', () => {
+  it('chữ chân trang đạt AA trên nền trắng và xám nhạt mẫu 3', () => {
     for (const [fg, bg] of [
-      ['#476274', '#ffffff'],
-      ['#476274', '#f4f9fc'],
-      ['#073b5c', '#ffffff'],
-      ['#073b5c', '#f4f9fc'],
+      ['#4c6272', '#ffffff'],
+      ['#4c6272', '#f0f4f5'],
+      ['#003087', '#ffffff'],
+      ['#003087', '#f0f4f5'],
     ] as Array<[string, string]>) {
       expect(contrast(fg, bg), `${fg} trên ${bg}`).toBeGreaterThanOrEqual(4.5);
     }
@@ -94,7 +97,7 @@ describe('vòng 13 S1 điều hướng điện thoại và bố cục gốc', ()
     });
     expect(viewport.interactiveWidget).toBe('resizes-content');
     expect(viewport.viewportFit).toBe('cover');
-    expect(viewport.themeColor).toBe('#073B5C');
+    expect(viewport.themeColor).toBe('#003087');
     expect(viewport.maximumScale).toBeUndefined();
     expect(viewport.userScalable).toBeUndefined();
   });
@@ -139,12 +142,16 @@ describe('vòng 13 S1 cú pháp CSS và phạm vi màu', () => {
 
   it('lớp CSS từ vòng 13 tới mẫu 3 chỉ dùng màu đã duyệt, không ký tự lạ', () => {
     expect(layer).not.toMatch(/[぀-ヿ㐀-鿿豈-﫿�]/);
-    // Gồm màu lớp cũ còn trong globals (báo defect vòng 36 S1) +
-    // bảng màu mẫu 3 #003087/trắng/xám, đỏ lỗi và vàng tiêu điểm.
+    // Bảng màu mẫu 3 #003087/trắng/xám, đỏ lỗi và vàng tiêu điểm;
+    // không còn hex ocean cũ trong đoạn CSS này.
     const allowed = new Set([
-      '#1283c3', '#ffffff', '#f4f9fc', '#000', '#003087', '#212b32',
-      '#4c6272', '#b91c1c', '#d8dde0', '#f0f4f5', '#fef2f2', '#ffdd00',
+      '#ffffff', '#000', '#000000', '#003087', '#212b32',
+      '#4c6272', '#768692', '#b91c1c', '#d8dde0', '#e8edee',
+      '#f0f4f5', '#fef2f2', '#ffdd00',
     ]);
+    for (const oldOcean of ['#073b5c', '#0a4d73', '#0a5c8c', '#1283c3']) {
+      expect(layer.toLowerCase(), oldOcean).not.toContain(oldOcean);
+    }
     const found = new Set(layer.toLowerCase().match(/#[0-9a-f]{3,8}\b/g) ?? []);
     for (const hex of found) expect(allowed, `màu ngoài bảng màu: ${hex}`).toContain(hex);
   });

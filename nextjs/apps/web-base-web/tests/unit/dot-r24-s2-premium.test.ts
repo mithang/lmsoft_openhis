@@ -30,13 +30,16 @@ const contrast = (fg: string, bg: string) => {
   return (a + 0.05) / (b + 0.05);
 };
 
-describe('vòng 24 S2 thẻ liên hệ (chưa mẫu 3 — defect vòng 36 S1)', () => {
-  it('không còn thẻ tiêu đề/gradient; component còn token ocean chưa chuyển mẫu 3', () => {
-    // Defect: FormulationUsageLink chưa áp mẫu 3 (còn token ocean,
-    // chip tròn) và thẻ tiêu đề vòng 24 S2 đã mất khi merge. Giữ
-    // khóa hiện trạng dưới đây, không khóa gradient/sidebar.
+describe('vòng 24 S2 thẻ liên hệ (cập nhật vòng 38 S4 — mẫu 3)', () => {
+  it('trắng phẳng full màn hình, một xanh #003087, không gradient/token ocean', () => {
+    // Vòng 37 đã chuyển FormulationUsageLink sang mẫu 3; vòng 38 S4
+    // bỏ guard defect cũ, khóa hiện trạng mẫu 3 thay thế.
     expect(src).not.toContain('gradient');
-    expect(src).toContain('var(--his-ocean-');
+    expect(src).not.toContain('var(--his-ocean-');
+    expect(src).not.toContain('#073B5C');
+    expect(src).not.toContain('#0A4D73');
+    expect(src).toContain('w-full max-w-none bg-white text-[#1f2a33] shadow-none');
+    expect(src).toContain('focus-visible:outline-[#003087]');
     // Câu giới thiệu nghiệp vụ cũ giữ nguyên.
     expect(src).toContain(
       'Chọn một dạng bào chế để xem các cách dùng liên hệ của nó. Liên hệ cách dùng mới ghi ở mục quản trị dạng bào chế bên dưới.',
@@ -46,17 +49,18 @@ describe('vòng 24 S2 thẻ liên hệ (chưa mẫu 3 — defect vòng 36 S1)', 
   it('ô chọn dạng bào chế 44px, nhãn gắn mô tả đếm liên hệ', () => {
     expect(src).toContain('htmlFor="lien-he-jxcode"');
     expect(src).toContain('aria-describedby="lien-he-count"');
-    expect(src).toContain('min-h-[44px] w-full min-w-0 rounded-lg border');
+    expect(src).toContain('min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white');
   });
 });
 
 describe('vòng 24 S2 huy hiệu đếm và chip cách dùng', () => {
-  it('số đếm liên hệ là huy hiệu vạch trái, giữ nguyên câu đếm và aria-live', () => {
+  it('số đếm liên hệ là dòng phẳng 44px, giữ nguyên câu đếm và aria-live', () => {
     expect(src).toContain('data-testid="lien-he-count"');
     expect(src).toContain('role="status" aria-live="polite"');
     expect(src).toContain(
-      'rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3',
+      'mt-3 flex min-h-[44px] w-full max-w-none flex-wrap items-center text-sm font-medium text-[#1f2a33]',
     );
+    expect(src).not.toContain('rounded-full');
     expect(src).toContain(
       'Dạng bào chế {selectedLabel} liên hệ {linkedLabels.length} cách dùng.',
     );
@@ -84,7 +88,7 @@ describe('vòng 24 S2 huy hiệu đếm và chip cách dùng', () => {
 });
 
 describe('vòng 24 S2 không đổi nghiệp vụ, đích chạm và tương phản AA', () => {
-  it('giữ nguyên API đọc, testid, không POST mới, không màu ngoài ocean', () => {
+  it('giữ nguyên API đọc, testid, không POST mới, không màu ngoài mẫu 3', () => {
     expect(src).toContain("fetch('/api/drug-formulations'");
     expect(src).not.toMatch(/method:\s*'(POST|PUT|PATCH|DELETE)'/);
     for (const id of [
@@ -101,21 +105,17 @@ describe('vòng 24 S2 không đổi nghiệp vụ, đích chạm và tương ph�
     expect(src).not.toMatch(/\b(teal|emerald|amber|indigo|violet|purple|fuchsia)-[0-9]/);
   });
 
-  it('ô chọn, chip và huy hiệu tối thiểu 44px, vòng tiêu điểm ocean rõ', () => {
+  it('ô chọn, chip và dòng đếm tối thiểu 44px, vòng tiêu điểm mẫu 3 rõ', () => {
     expect((src.match(/min-h-\[44px\]/g) ?? []).length).toBeGreaterThanOrEqual(3);
-    expect(src).toContain('focus-visible:outline-[var(--his-ocean-primary)]');
-    expect(src).toContain('ring-[var(--his-ocean-accent)]');
+    expect(src).toContain('focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087]');
+    expect(src).toContain('focus:border-[#003087]');
   });
 
-  it('cặp chữ/nền ocean dùng trong thẻ đạt AA ≥ 4.5:1', () => {
-    // deep trên trắng/tint, header trên tint/trắng, chữ phụ trên
-    // trắng/nền trang, trắng trên primary (điểm nhấn chip).
-    expect(contrast('073B5C', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('073B5C', 'EDF5FA')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('0A4D73', 'EDF5FA')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('0A4D73', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('476274', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('476274', 'F4F9FC')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('FFFFFF', '0A5C8C')).toBeGreaterThanOrEqual(4.5);
+  it('cặp chữ/nền mẫu 3 dùng trong thẻ đạt AA ≥ 4.5:1', () => {
+    expect(contrast('003087', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('003087', 'F0F4F5')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('1F2A33', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('425466', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('FFFFFF', '003087')).toBeGreaterThanOrEqual(4.5);
   });
 });

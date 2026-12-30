@@ -71,16 +71,16 @@ describe('dot-3390 Shell mẫu 3', () => {
 
 describe('dot-3390 trang chủ + biểu đồ mẫu 3', () => {
   it('đầu trang trắng vạch trên #003087 full màn hình, thẻ KPI trắng viền xám', () => {
-    expect(home).toContain('his-home-hero mb-6 w-full max-w-none');
-    expect(home).toContain('border-t-4 border-t-[#003087] bg-white');
-    expect(home).not.toContain('bg-gradient');
-    expect(home).toContain('his-kpi-card block h-full min-h-[44px] min-w-0 break-words rounded-sm border border-[#D0D7DE] bg-white');
+    expect(home).not.toContain('his-home-hero');
+    expect(home).toContain('mb-6 w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-4 shadow-none');
+    expect(home).not.toContain('gradient');
+    expect(home).toContain('block h-full min-h-[44px] min-w-0 break-words rounded-sm border border-[#D0D7DE] border-t-2 border-t-[#003087] bg-white p-4 shadow-none');
     expect(home).toContain('hover:border-[#003087] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2');
     expect(home).toContain('<li key={k.label} className="min-w-0">');
   });
 
   it('các mục trang chủ thẻ trắng viền xám, đệm gọn trên điện thoại, không tràn', () => {
-    expect(home.match(/his-home-section mt-6 min-w-0 max-w-full (?:scroll-mt-24 )?rounded-sm border border-\[#D0D7DE\] bg-white p-4 shadow-sm sm:p-5/g)).toHaveLength(4);
+    expect(home.match(/mt-6 min-w-0 max-w-full (?:scroll-mt-24 )?rounded-sm border border-\[#D0D7DE\] bg-white p-4 shadow-none sm:p-5/g)).toHaveLength(4);
     expect(home).not.toMatch(/className="[^"]*\bw-\[\d{3,}px\]/);
     expect(home).toContain('flex min-h-[44px] min-w-0 items-center gap-1.5 break-words rounded-sm px-2 py-1.5 text-sm font-medium text-[#003087]');
   });

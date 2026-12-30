@@ -70,8 +70,8 @@ describe('vòng 13 S3 — ánh xạ L2 họ F3 LC-024 đến LC-039 còn nguyên
   });
 });
 
-describe('vòng 13 S3 — premium ocean, tiếng Việt có dấu, trợ năng', () => {
-  it('hero mọi trang F3 gắn aria-labelledby tới tiêu đề h1', () => {
+describe('vòng 13 S3 — mẫu 3, tiếng Việt có dấu, trợ năng (cập nhật vòng 38 S4)', () => {
+  it('đầu trang trắng mẫu 3 mọi trang F3 gắn aria-labelledby tới tiêu đề h1', () => {
     const heroes: Array<[string, string]> = [
       [pages.coSo, 'co-so-tieu-de'],
       [pages.coSoChiTiet, 'co-so-chi-tiet-tieu-de'],
@@ -82,15 +82,19 @@ describe('vòng 13 S3 — premium ocean, tiếng Việt có dấu, trợ năng',
     for (const [page, id] of heroes) {
       expect(page).toContain(`aria-labelledby="${id}"`);
       expect(page).toContain(`<h1 id="${id}"`);
-      expect(page).toContain('bg-[image:var(--his-gradient-sidebar)]');
+      expect(page).toContain('border-t-4 border-t-[#003087] bg-white');
+      expect(page).not.toContain('gradient');
+      expect(page).not.toContain('var(--his-ocean-');
+      expect(page).not.toContain('#073B5C');
+      expect(page).not.toContain('#0A4D73');
     }
   });
 
-  it('thẻ hướng dẫn ocean ở trang chi tiết và ứng dụng của cơ sở', () => {
+  it('thẻ hướng dẫn trắng viền xám ở trang chi tiết và ứng dụng của cơ sở', () => {
     for (const page of [pages.coSoChiTiet, pages.coSoUngDung]) {
       expect(page).toContain('aria-label="Hướng dẫn sử dụng trang"');
-      expect(page).toContain('border-[var(--his-ocean-border)] bg-white');
-      expect(page).toContain('bg-[image:var(--his-gradient-primary)]');
+      expect(page).toContain('overflow-hidden rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none');
+      expect(page).toContain('text-sm font-bold uppercase tracking-[0.14em] text-[#003087]');
     }
     expect(pages.coSoChiTiet).toContain('Phân biệt trạng thái rỗng');
     expect(pages.coSoUngDung).toContain('Thu quyền toàn bộ');

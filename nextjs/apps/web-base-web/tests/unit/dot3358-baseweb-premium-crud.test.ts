@@ -53,7 +53,7 @@ describe('dot-3358 ServerPagedBrowse mẫu 3', () => {
   it('không còn teal; link chi tiết >=44px trắng/#003087, focus ring', () => {
     expect(browse).not.toContain('teal-');
     expect(browse).toContain('min-h-[44px] min-w-[44px] items-center justify-center');
-    expect(browse).toContain('border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#003087]');
+    expect(browse).toContain('rounded-sm border border-[#768692] bg-white px-3 py-2 text-sm font-medium text-[#003087]');
     expect(browse).toContain('focus-visible:ring-[#003087]');
     expect(browse).not.toContain('gradient');
   });
@@ -68,7 +68,7 @@ describe('dot-3358 ServerPagedBrowse mẫu 3', () => {
 });
 
 describe('dot-3358 globals phần bảng (class riêng)', () => {
-  it('sticky header xanh biển đậm chữ trắng, zebra, hover', () => {
+  it('sticky header mẫu 3, zebra, hover', () => {
     expect(css).toContain('.his-crud-table thead th {');
     expect(css).toContain('position: sticky;');
     expect(css).toContain('background: var(--his-gradient-thead);');

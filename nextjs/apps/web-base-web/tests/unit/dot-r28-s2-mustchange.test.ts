@@ -410,11 +410,14 @@ describe('vòng 28 S2 — audit phân loại route + khóa UI/guard nguồn', ()
     expect(baseBff).toContain('MUST_CHANGE_PASSWORD_KIND');
   });
 
-  it('trang đổi mật khẩu premium ocean, tiếng Việt có dấu, không Shell; guard trang + LoginForm', () => {
+  it('trang đổi mật khẩu mẫu 3 trắng/#003087, tiếng Việt có dấu, không Shell; guard trang + LoginForm', () => {
     const page = readApp('src/app/doi-mat-khau/page.tsx');
     expect(page).toContain('Đổi mật khẩu');
     expect(page).toContain('Bảo mật tài khoản');
-    expect(page).toContain('#073B5C');
+    expect(page).toContain('border-t-4 border-t-[#003087] bg-white');
+    expect(page).not.toContain('#073B5C');
+    expect(page).not.toContain('#0A4D73');
+    expect(page).not.toContain('gradient');
     expect(page).toContain('LogoutButton');
     expect(page).not.toContain("from '@/components/Shell'");
     expect(page).toContain('!mustChangePassword');

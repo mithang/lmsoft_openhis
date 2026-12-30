@@ -28,22 +28,26 @@ const contrast = (fg: string, bg: string) => {
   return (a + 0.05) / (b + 0.05);
 };
 
-describe('vòng 32 S2 đầu trang tổ chức và ứng dụng premium ocean', () => {
-  it('hero bốn trang bỏ vòng tròn trang trí, có vạch gradient đáy và eyebrow text-sm', () => {
+describe('vòng 32 S2 đầu trang tổ chức và ứng dụng mẫu 3 (cập nhật vòng 38 S4)', () => {
+  it('đầu bốn trang trắng vạch trên #003087 full màn hình, eyebrow text-sm, không gradient', () => {
     for (const src of all) {
       expect(src).not.toContain('rounded-full border border-white/15');
       expect(src).not.toContain('rounded-full border border-white/10');
+      expect(src).not.toContain('gradient');
+      expect(src).not.toContain('var(--his-ocean-');
+      expect(src).not.toContain('#073B5C');
+      expect(src).not.toContain('#0A4D73');
       expect(src).toContain(
-        'aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1 bg-[image:var(--his-gradient-primary)]"',
+        'w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white px-5 py-6 shadow-none',
       );
       expect(src).toContain(
-        'text-sm font-bold uppercase tracking-[0.14em] text-[var(--his-sidebar-group)]',
+        'text-sm font-bold uppercase tracking-[0.14em] text-[#003087]',
       );
       expect(src).not.toMatch(/min-h-\[(2[0-9]|3[0-9]|4[0-3])px\]/);
     }
   });
 
-  it('chip phạm vi 44px kèm điểm nhấn, chữ giữ nguyên theo phạm vi thật từng trang', () => {
+  it('mục phạm vi trắng 44px kèm chấm xanh, chữ giữ nguyên theo phạm vi thật từng trang', () => {
     const chips: Record<keyof typeof pages, string[]> = {
       coSo: [
         'Dữ liệu thật từ hệ thống gốc',
@@ -66,41 +70,41 @@ describe('vòng 32 S2 đầu trang tổ chức và ứng dụng premium ocean', 
       const src = pages[key as keyof typeof pages];
       for (const text of texts) expect(src).toContain(text);
       expect(
-        (src.match(/inline-flex min-h-\[44px\] items-center gap-2 rounded-full border border-white\/25 bg-white\/10 px-3\.5 py-1\.5 text-sm/g) ?? [])
+        (src.match(/inline-flex min-h-\[44px\] items-center gap-2 rounded-sm border border-\[#D0D7DE\] bg-white px-3\.5 py-1\.5 text-sm font-semibold text-\[#1F2A33\]/g) ?? [])
           .length,
       ).toBe(3);
       expect(src).toContain('aria-label="Phạm vi trang"');
     }
   });
 
-  it('thẻ hướng dẫn trắng viền ocean, nhãn text-sm màu ocean-header', () => {
+  it('thẻ hướng dẫn trắng viền xám, nhãn text-sm màu #003087', () => {
     for (const src of all) {
-      expect(src).toContain('border border-[var(--his-ocean-border)] bg-white');
+      expect(src).toContain('border border-[#D0D7DE] bg-white');
     }
     for (const src of [pages.chiTiet, pages.coSoUngDung, pages.ungDung]) {
       expect(src).toContain(
-        'text-sm font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]',
+        'text-sm font-bold uppercase tracking-[0.14em] text-[#003087]',
       );
     }
-    // /co-so dùng thẻ hướng dẫn mở/đóng riêng, huy hiệu chữ 44px.
+    // /co-so dùng thẻ hướng dẫn mở/đóng riêng, nhãn chữ 44px.
     expect(pages.coSo).toContain('data-testid="co-so-load-guidance"');
     expect(pages.coSo).toContain('Mở hướng dẫn');
   });
 
-  it('/ung-dung huy hiệu số mục 44px và thẻ CRUD có vạch gradient đỉnh', () => {
+  it('/ung-dung ô số mục 44px nền #003087 phẳng và thẻ CRUD trắng full màn hình', () => {
     expect(
-      (pages.ungDung.match(/flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-\[image:var\(--his-gradient-primary\)\] text-base/g) ?? [])
+      (pages.ungDung.match(/flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-\[#003087\] text-base font-extrabold text-white shadow-none/g) ?? [])
         .length,
     ).toBe(2);
     expect(pages.ungDung).not.toContain('h-9 w-9');
     expect(pages.ungDung).toContain(
-      'relative min-w-0 max-w-full overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-6',
+      'min-w-0 w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:p-5',
     );
   });
 });
 
 describe('vòng 32 S2 không đổi nghiệp vụ và tương phản AA', () => {
-  it('giữ nguyên action API gốc của từng trang, không màu ngoài ocean', () => {
+  it('giữ nguyên action API gốc của từng trang, không màu ngoài mẫu 3', () => {
     expect(pages.chiTiet).toContain("listAction: 'Organize_GetTreeGridJson'");
     expect(pages.chiTiet).toContain("submitAction: 'Organize_SubmitForm'");
     expect(pages.coSoUngDung).toContain("listAction: 'Application_GetGridJson'");
@@ -112,18 +116,10 @@ describe('vòng 32 S2 không đổi nghiệp vụ và tương phản AA', () => 
     }
   });
 
-  it('cặp chữ/nền ocean dùng ở đầu trang đạt AA ≥ 4.5:1', () => {
-    // Eyebrow trên cả hai đầu gradient hero, chữ phụ và tiêu đề trắng,
-    // chữ chip trắng trên nền trắng 10% phủ xanh biển (#225F81),
-    // nhãn thẻ hướng dẫn và chữ phụ trên thẻ trắng.
-    expect(contrast('9CCFE8', '073B5C')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('9CCFE8', '0A4D73')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('EAF4FA', '0A4D73')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('FFFFFF', '0A4D73')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('FFFFFF', '225F81')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('FFFFFF', '0A5C8C')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('0A4D73', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('102A3C', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('476274', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+  it('cặp chữ/nền mẫu 3 dùng ở đầu trang đạt AA ≥ 4.5:1', () => {
+    expect(contrast('003087', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('FFFFFF', '003087')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('1F2A33', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('42525E', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
   });
 });

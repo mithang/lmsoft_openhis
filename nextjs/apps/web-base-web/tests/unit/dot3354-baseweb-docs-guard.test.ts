@@ -164,19 +164,26 @@ describe('dot-3354 guard tài liệu web-base-web', () => {
     }
   });
 
-  it('token ocean xanh biển + trắng còn nguyên, không hex teal cũ', () => {
+  it('token mẫu 3 một xanh #003087 + trắng/xám, bí danh ocean trỏ về mẫu 3, không hex teal/ocean cũ', () => {
     const token = (name: string): string => {
       const m = css.match(new RegExp(`${name}:\\s*([^;]+);`));
       if (!m) throw new Error(`thiếu token ${name}`);
       return m[1].trim().toLowerCase();
     };
-    expect(token('--his-ocean-deep')).toBe('#073b5c');
-    expect(token('--his-ocean-header')).toBe('#0a4d73');
-    expect(token('--his-ocean-primary')).toBe('#0a5c8c');
-    expect(token('--his-ocean-accent')).toBe('#1283c3');
-    expect(token('--his-ocean-bg')).toBe('#f4f9fc');
-    expect(token('--his-surface')).toBe('#ffffff');
-    expect(token('--his-focus')).toBe('#0a5c8c');
+    // Vòng 38 S4: guard cũ khóa hex ocean; nay token chuẩn mẫu 3.
+    expect(token('--his-mau3-blue')).toBe('#003087');
+    expect(token('--his-mau3-bg')).toBe('#f0f4f5');
+    expect(token('--his-mau3-surface')).toBe('#ffffff');
+    expect(token('--his-ocean-deep')).toBe('var(--his-mau3-blue)');
+    expect(token('--his-ocean-header')).toBe('var(--his-mau3-blue)');
+    expect(token('--his-ocean-primary')).toBe('var(--his-mau3-blue)');
+    expect(token('--his-ocean-accent')).toBe('var(--his-mau3-blue)');
+    expect(token('--his-ocean-bg')).toBe('var(--his-mau3-bg)');
+    expect(token('--his-surface')).toBe('var(--his-mau3-surface)');
+    expect(token('--his-focus')).toBe('var(--his-mau3-blue)');
+    for (const oldOcean of ['#073b5c', '#0a4d73', '#0a5c8c', '#1283c3', '#f4f9fc']) {
+      expect(css.toLowerCase(), oldOcean).not.toContain(oldOcean);
+    }
     for (const tealHex of ['#0f766e', '#115e59', '#134e4a', '#0d9488', '#14b8a6']) {
       expect(css.toLowerCase()).not.toContain(tealHex);
     }

@@ -158,7 +158,7 @@ function scan(): Scan {
   return cached;
 }
 
-describe('dot3367 quét cau-hinh/phuc-hoi/tu-dien/gioi-thieu: dấu/CJK/ocean', () => {
+describe('dot3367 quét cau-hinh/phuc-hoi/tu-dien/gioi-thieu: dấu/CJK/mẫu 3 (cập nhật vòng 38 S4)', () => {
   it('scanner bắt mẫu sai, không bắt slug/testid/từ có dấu/ocean token', () => {
     expect(violationsIn('Thong bao khong duoc de trong')).toContain('khong');
     expect(violationsIn('Cau hinh toan cuc')).toContain('hinh');
@@ -194,7 +194,7 @@ describe('dot3367 quét cau-hinh/phuc-hoi/tu-dien/gioi-thieu: dấu/CJK/ocean', 
     expect(colors).toEqual([]);
   }, 60000);
 
-  it('cả 5 trang có hero ocean premium, h1 giữ nguyên văn', () => {
+  it('cả 5 trang đầu trắng mẫu 3 #003087 full màn hình, h1 giữ nguyên văn', () => {
     const titles: Record<string, string> = {
       'src/app/cau-hinh-toan-cuc/page.tsx': 'Cấu hình toàn cục',
       'src/app/phuc-hoi/khoan-thu/page.tsx': 'Khoản thu phục hồi',
@@ -202,12 +202,14 @@ describe('dot3367 quét cau-hinh/phuc-hoi/tu-dien/gioi-thieu: dấu/CJK/ocean', 
       'src/app/tu-dien/page.tsx': 'Quản lý từ điển',
       'src/app/gioi-thieu/page.tsx': 'Giới thiệu nền tảng Newtouch',
     };
-    // dot-3417: cau-hinh/phuc-hoi chuyển sang PremiumCatalogHero dùng
-    // chung (gradient ocean trong component), tu-dien/gioi-thieu giữ
-    // hero inline; tiêu đề h1 vẫn nguyên văn ở cả hai dạng.
+    // cau-hinh/phuc-hoi dùng PremiumCatalogHero dùng chung,
+    // tu-dien/gioi-thieu đầu trang inline; cả hai dạng nay trắng
+    // phẳng vạch trên #003087, tiêu đề h1 vẫn nguyên văn.
     const hero = read('src/app/du-lieu-co-ban/PremiumCatalogHero.tsx');
-    // Vòng 36 S1: PremiumCatalogHero CHƯA mẫu 3 (hero gradient — defect); khóa hiện trạng.
-    expect(hero).toContain('rounded-2xl border border-[#0A4D73] bg-gradient-to-br from-[#073B5C] to-[#0A4D73] via-[#0A5C8C]');
+    expect(hero).toContain('rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white');
+    expect(hero).not.toContain('gradient');
+    expect(hero).not.toContain('#073B5C');
+    expect(hero).not.toContain('#0A4D73');
     expect(hero).toContain('<h1');
     for (const rel of SCOPE) {
       const t = read(rel);
@@ -215,10 +217,11 @@ describe('dot3367 quét cau-hinh/phuc-hoi/tu-dien/gioi-thieu: dấu/CJK/ocean', 
         expect(t, rel).toContain(`title="${titles[rel]}"`);
         expect(t, rel).toContain('<PremiumCatalogCard');
       } else {
-        // tu-dien/gioi-thieu CHƯA mẫu 3 (hero gradient — defect vòng 36 S1).
-        expect(t, rel).toContain('bg-[image:var(--his-gradient-sidebar)]');
-        expect(t, rel).toContain('rounded-2xl');
-        expect(t, rel).toContain('shadow-[var(--his-shadow-md)]');
+        expect(t, rel).not.toContain('gradient');
+        expect(t, rel).not.toContain('var(--his-ocean-');
+        expect(t, rel).toContain('border-t-4 border-t-[#003087] bg-white');
+        expect(t, rel).toContain('w-full max-w-none');
+        expect(t, rel).toContain('shadow-none');
         expect(t, rel).toMatch(new RegExp(`<h1[^>]*>${titles[rel]}</h1>`));
         expect(t, rel).toContain('aria-label="Điểm chính"');
       }
@@ -253,15 +256,14 @@ describe('dot3367 quét cau-hinh/phuc-hoi/tu-dien/gioi-thieu: dấu/CJK/ocean', 
         'data-testid="tu-dien-sys-items-link"',
         'href={SYS_ITEMS_HREF}',
         '<ClientsDataPanel />',
-        'bg-[image:var(--his-gradient-primary)]',
-        'hover:bg-[image:var(--his-gradient-primary-hover)]',
-        'focus-visible:ring-[var(--his-ocean-accent)]',
+        'bg-[#003087]',
+        'focus-visible:ring-2 focus-visible:ring-[#003087]',
       ],
       'src/app/gioi-thieu/page.tsx': [
         'Quyền giải thích cuối cùng về bản quyền thuộc về «Nhóm Newtouch».',
         'giấy phép Apache License 2.0',
         'SQL Server, MySQL, Oracle, SQLite, Access',
-        'bg-[var(--his-ocean-tint)]',
+        'border-t-4 border-t-[#003087] bg-white',
       ],
     };
     for (const rel of SCOPE) {

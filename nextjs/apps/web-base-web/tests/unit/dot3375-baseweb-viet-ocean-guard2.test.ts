@@ -85,7 +85,7 @@ function stripComments(raw: string): string {
 
 function clean(s: string): string {
   return s
-    .replace(/#[0-9a-fA-F]{3,8}\b/g, ' ') // mã màu hex mẫu 3, không phải âm tiết
+    .replace(/#[0-9a-fA-F]{3,8}/g, ' ') // mã màu hex mẫu 3 (kể cả trước dấu _ trong arbitrary value), không phải âm tiết
     .replace(/`[^`]*`/g, ' ')
     .replace(/https?:\/\/\S+/g, ' ')
     .replace(/<[^>]*>/g, ' ')
@@ -168,13 +168,14 @@ function scan(): Scan {
   return cached;
 }
 
-describe('dot3375 components: ocean thay teal, dấu/CJK guard', () => {
-  it('scanner bắt mẫu sai, không bắt slug/testid/từ có dấu/ocean token', () => {
+describe('dot3375 components: mẫu 3 thay teal, dấu/CJK guard (cập nhật vòng 38 S4)', () => {
+  it('scanner bắt mẫu sai, không bắt slug/testid/từ có dấu/hex mẫu 3', () => {
     expect(violationsIn('Thong bao khong duoc de trong')).toContain('khong');
     expect(violationsIn('Phi xet nghiem')).toContain('nghiem');
     expect(violationsIn('Giá trị · Giới thiệu · Đơn giá · Ngoại trú')).toEqual([]);
     expect(violationsIn('charge-category-result')).toEqual([]);
     expect(violationsIn('SysGlobalConfig_GetGridJson')).toEqual([]);
+    expect(violationsIn('border-[#d0d7de] [border-color:#003087_#d0d7de_#d0d7de]')).toEqual([]);
     expect(colorViolationsIn('className="bg-teal-700 focus:ring-teal-600"')).toEqual([
       'bg-teal-700',
       'ring-teal-600',

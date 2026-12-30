@@ -126,8 +126,8 @@ describe('dot-3396 trang chủ mẫu 3', () => {
   });
 
   it('thẻ chỉ số trắng viền xám, nhóm danh mục có số mục thật', () => {
-    expect(home).toContain('his-kpi-card');
-    expect(home).toContain('rounded-sm border border-[#D0D7DE] bg-white');
+    expect(home).not.toContain('his-kpi-card');
+    expect(home).toContain('block h-full min-h-[44px] min-w-0 break-words rounded-sm border border-[#D0D7DE] border-t-2 border-t-[#003087] bg-white p-4 shadow-none');
     expect(home).toContain('{g.items.length} mục');
     expect(home).toContain('MENU_GROUPS.reduce((sum, g) => sum + g.items.length, 0)');
     expect(home).toContain('Chưa kết nối');
@@ -152,7 +152,8 @@ describe('dot-3396 trang chủ mẫu 3', () => {
 
 describe('dot-3396 đăng nhập mẫu 3', () => {
   it('thanh trên đăng nhập #003087 phẳng full màn hình, thẻ trắng vạch trên', () => {
-    expect(login).toContain('his-login-hero w-full bg-[#003087]');
+    expect(login).not.toContain('his-login-hero');
+    expect(login).toContain('w-full max-w-none bg-[#003087] px-4 py-3 shadow-none');
     expect(login).toContain('w-full max-w-none');
     expect(loginForm).toContain('his-login-card');
     expect(loginForm).toContain('border-t-4 border-t-[#003087] bg-white');
@@ -189,9 +190,12 @@ describe('dot-3396 globals phần Shell/trang chủ/đăng nhập', () => {
     expect(block).toContain('.his-sidebar');
     expect(mediaBlocks(block, '@media print')).toContain('.his-bottom-nav');
     expect(mediaBlocks(block, '@media print')).toContain('.his-topbar');
-    // Khối mới không nhuộm bảng/biểu mẫu CRUD.
-    expect(block).not.toContain('.his-crud');
-    expect(block).not.toContain('tbody');
+    // Khối dot-3396 gốc không nhuộm bảng/biểu mẫu CRUD; các lớp
+    // mẫu 3 vòng 35–37 phía sau có rule CRUD riêng nên chỉ xét
+    // đoạn tới khối kế tiếp (vòng 38 S4).
+    const ownBlock = block.slice(0, block.indexOf('Vòng 35 S1'));
+    expect(ownBlock).not.toContain('.his-crud');
+    expect(ownBlock).not.toContain('tbody');
   });
 
   it('không có chiều rộng cố định lớn gây tràn ngang 390px', () => {

@@ -127,7 +127,7 @@ describe('vòng 21 S3 đếm/phân trang vi-VN + khung nhóm đã chọn', () =>
   });
 
   it('liên kết Xem chi tiết là nút trắng viền xám 44px, giữ aria-label và href mã đã encode', () => {
-    expect(browse).toContain('min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#003087]');
+    expect(browse).toContain('min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-3 py-2 text-sm font-medium text-[#003087]');
     expect(browse).toContain('aria-label={`Xem chi tiết ${caption} ${code}`}');
     expect(browse).toContain('href={`${detailHrefPrefix}${encodeURIComponent(code)}`}');
     expect(contrast('003087', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);

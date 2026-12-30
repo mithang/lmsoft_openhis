@@ -45,25 +45,26 @@ function luminance(hex: string): number {
 }
 const contrastOnWhite = (hex: string) => 1.05 / (luminance(hex) + 0.05);
 
-describe('vòng 13 S4 ring focus đặc ocean, không còn ring trong suốt', () => {
+describe('vòng 13 S4 ring/outline focus đặc mẫu 3, không còn ring trong suốt (cập nhật vòng 38 S4)', () => {
   it('toàn phạm vi 0 ring trong suốt, 0 teal/amber/cầu vồng', () => {
     expect(scope).not.toContain('rgb(18_131_195/');
     expect(scope).not.toMatch(/\b(teal|emerald|amber|indigo|violet|purple|fuchsia)-[0-9]/);
   });
 
-  it('ring đặc accent #1283C3 đạt ≥3:1 trên trắng, outline chính #0A4D73 đạt AA chữ', () => {
-    expect(contrastOnWhite('1283C3')).toBeGreaterThanOrEqual(3);
-    expect(contrastOnWhite('0A4D73')).toBeGreaterThanOrEqual(4.5);
+  it('outline/ring đặc #003087 đạt AA trên trắng ở cả ba component', () => {
+    expect(contrastOnWhite('003087')).toBeGreaterThanOrEqual(4.5);
     for (const src of [client, tabs, link]) {
-      expect(src).toContain('focus-visible:outline-[var(--his-ocean-primary)]');
-      expect(src).toContain('ring-[var(--his-ocean-accent)]');
+      expect(src).toContain('focus-visible:outline-[#003087]');
+      expect(src).not.toContain('var(--his-ocean-');
+      expect(src).not.toContain('gradient');
     }
+    expect(client).toContain('focus:ring-2 focus:ring-[#003087]');
   });
 
-  it('eyebrow + hướng dẫn nhanh lên text-sm, giới thiệu hero text-base', () => {
-    expect(hero).toContain('text-sm font-semibold uppercase tracking-wide text-[#9CCFE8]');
-    expect(hero).toContain('max-w-3xl text-base leading-relaxed text-[#EAF4FA]');
-    expect(strip).toContain('text-sm font-semibold uppercase tracking-wide');
+  it('eyebrow xanh + hướng dẫn nhanh text-sm, giới thiệu đầu trang text-base', () => {
+    expect(hero).toContain('text-xs font-bold uppercase tracking-[0.14em] text-[#003087]');
+    expect(hero).toContain('mt-3 w-full text-base leading-relaxed text-[#4c6272]');
+    expect(strip).toContain('text-sm font-bold uppercase tracking-wide text-[#003087]');
     expect(strip).toContain('Cách dùng nhanh');
     expect(link).toContain('px-3 py-1 text-sm font-medium');
   });

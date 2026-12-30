@@ -21,8 +21,9 @@ describe('vòng 13 S6 — CRUD dùng chung premium xanh biển', () => {
     expect(crud).toContain('aria-label="Phân trang danh sách"');
     expect(crud).toContain("total.toLocaleString('vi-VN')");
     expect(crud).toContain('role="status" aria-live="polite"');
-    expect(crud).toContain('sticky bottom-0');
-    expect(crud).toContain('backdrop-blur');
+    expect(crud).toContain('his-form-actions sticky bottom-0 -mx-4 -mb-4 mt-4 flex flex-wrap gap-2 border-t border-[#d0d7de] bg-white px-4 py-3 shadow-none');
+    expect(crud).not.toContain('backdrop-blur');
+    expect(crud).not.toContain('gradient');
     expect(crud).toContain('type="search"');
     expect(crud).toContain('enterKeyHint="search"');
     expect(crud).toContain("'— Vui lòng chọn —'");

@@ -40,13 +40,15 @@ describe('vòng 35 S2 mẫu 3 — đăng nhập + trang chủ web-base-web', () 
         expect(allowed.has(hex.toUpperCase()), hex).toBe(true);
       }
     }
-    expect(loginPage).toContain('his-login-hero w-full bg-[#003087]');
+    expect(loginPage).not.toContain('his-login-hero');
+    expect(loginPage).toContain('w-full max-w-none bg-[#003087] px-4 py-3 shadow-none');
     expect(loginForm).toContain('border-t-4 border-t-[#003087] bg-white');
     expect(home).toContain('border-t-4 border-t-[#003087] bg-white');
   });
 
   it('nội dung full màn hình, không gom giữa bằng max-w-3xl/max-w-2xl', () => {
-    expect(home).toContain('his-home-hero mb-6 w-full max-w-none');
+    expect(home).not.toContain('his-home-hero');
+    expect(home).toContain('mb-6 w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white');
     expect(home).toContain('mt-2 w-full max-w-none text-sm leading-relaxed text-[#42525E]');
     expect(loginPage).toContain('w-full max-w-none');
     expect(loginPage).not.toMatch(/max-w-(3xl|2xl)/);
@@ -54,7 +56,8 @@ describe('vòng 35 S2 mẫu 3 — đăng nhập + trang chủ web-base-web', () 
   });
 
   it('thẻ KPI trắng viền xám, trạng thái đọc thành chữ kèm chấm một xanh/đỏ lỗi', () => {
-    expect(home).toContain('his-kpi-card block h-full min-h-[44px] min-w-0 break-words rounded-sm border border-[#D0D7DE] bg-white');
+    expect(home).not.toContain('his-kpi-card');
+    expect(home).toContain('block h-full min-h-[44px] min-w-0 break-words rounded-sm border border-[#D0D7DE] border-t-2 border-t-[#003087] bg-white p-4 shadow-none');
     expect(home).toContain("k.connected ? 'h-2 w-2 shrink-0 rounded-full bg-[#003087]' : 'h-2 w-2 shrink-0 rounded-full bg-red-700'");
     expect(home).toContain("'Đang kết nối' : 'Chưa kết nối'");
     expect(home).not.toMatch(/rounded-(2xl|xl)/);

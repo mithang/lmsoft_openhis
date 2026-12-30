@@ -16,7 +16,10 @@ import { describe, expect, it } from 'vitest';
  */
 const read = (path: string) => readFileSync(path, 'utf8');
 const css = read('src/app/globals.css');
-const block = css.slice(css.indexOf('dot-3391'));
+// Chỉ khối dot-3391 (tới khối dot-3396 kế tiếp); các lớp mẫu 3
+// vòng 35–37 phía sau có selector legacy slate/teal riêng, không
+// thuộc guard này (vòng 38 S4).
+const block = css.slice(css.indexOf('dot-3391'), css.indexOf('dot-3396'));
 const coSo = read('src/app/co-so/page.tsx');
 const coSoChiTiet = read('src/app/co-so/chi-tiet/page.tsx');
 const coSoUngDung = read('src/app/co-so/ung-dung/page.tsx');
@@ -91,12 +94,14 @@ describe('dot-3391 trạng thái rỗng/lỗi', () => {
   });
 });
 
-describe('dot-3391 /co-so premium giữ nguyên dữ liệu thật/logic', () => {
-  it('ba trang cơ sở dùng thẻ CRUD premium, không mã màu cứng trong class', () => {
+describe('dot-3391 /co-so mẫu 3 giữ nguyên dữ liệu thật/logic (cập nhật vòng 38 S4)', () => {
+  it('ba trang cơ sở đầu trắng #003087 full màn hình, thẻ CRUD trong khung', () => {
     for (const page of coSoPages) {
-      expect(page).toContain('className="his-coso-page min-w-0 max-w-full"');
-      expect(page).toContain('className="min-w-0 max-w-full space-y-5"');
-      expect(page).not.toMatch(/className="[^"]*#[0-9A-Fa-f]{6}/);
+      expect(page).toContain('className="min-w-0 w-full max-w-none space-y-5"');
+      expect(page).toContain('border-t-4 border-t-[#003087] bg-white');
+      expect(page).not.toContain('gradient');
+      expect(page).not.toContain('#073B5C');
+      expect(page).not.toContain('#0A4D73');
       expect(page).toContain('requireOperator()');
       expect(page).toContain('aria-labelledby="co-so');
     }
@@ -105,10 +110,10 @@ describe('dot-3391 /co-so premium giữ nguyên dữ liệu thật/logic', () =>
     expect(block).toContain('.his-coso-guidance summary::-webkit-details-marker');
   });
 
-  it('hướng dẫn /co-so dùng token ocean, phân biệt rỗng/lọc/lỗi có dấu', () => {
-    expect(coSo).toContain('his-coso-guidance group');
-    expect(coSo).toContain('border-[var(--his-ocean-border)]');
-    expect(coSo).toContain('bg-[image:var(--his-btn-primary-bg)]');
+  it('hướng dẫn /co-so trắng viền xám mẫu 3, phân biệt rỗng/lọc/lỗi có dấu', () => {
+    expect(coSo).toContain('group min-w-0 w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] bg-white shadow-none');
+    expect(coSo).toContain('data-testid="co-so-load-guidance"');
+    expect(coSo).toContain('bg-[#003087]');
     expect(coSo).toContain('“Chưa có dữ liệu”');
     expect(coSo).toContain('“Không tìm thấy bản ghi phù hợp”');
     expect(coSo).toContain('“Không tải được danh sách”');
@@ -139,7 +144,7 @@ describe('dot-3391 toàn vẹn CSS', () => {
     expect(css).not.toContain('>>>>>>>');
   });
 
-  it('khối mới chỉ ocean/trắng, không teal/slate làm màu chủ đạo', () => {
+  it('khối dot-3391 chỉ xanh biển/trắng, không teal/slate làm màu chủ đạo', () => {
     // dot-3417: quét rule thật, bỏ comment (comment lớp sau nhắc 'không teal').
     expect(block.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/teal|slate/);
     expect(block).toContain('xanh biển');

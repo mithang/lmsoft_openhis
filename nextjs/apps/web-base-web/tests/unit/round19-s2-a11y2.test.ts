@@ -39,22 +39,25 @@ const clients = read('src/components/ClientsDataPanel.tsx');
 const globals = read('src/app/globals.css');
 const dot3363 = read('tests/unit/dot3363-baseweb-premium-coso.test.ts');
 
-describe('vòng 19 S2: khóa ring dot-3363 khớp token ocean hiện hành', () => {
-  it('token accent đúng #1283c3 và mã người dùng/hồ sơ dùng ring token', () => {
-    expect(globals).toContain('--his-ocean-accent: #1283c3;');
-    expect(users).toContain('focus-visible:ring-[var(--his-ocean-accent)]');
-    expect(detail).toContain('focus-visible:ring-[var(--his-ocean-accent)]');
+describe('vòng 19 S2: khóa ring dot-3363 khớp mẫu 3 hiện hành', () => {
+  it('bí danh accent trỏ về #003087 và mã người dùng/hồ sơ dùng ring #003087', () => {
+    expect(globals).toContain('--his-mau3-blue: #003087;');
+    expect(globals).toContain('--his-ocean-accent: var(--his-mau3-blue);');
+    expect(globals.toLowerCase()).not.toContain('#1283c3');
+    expect(users).toContain('focus-visible:ring-2 focus-visible:ring-[#003087]');
+    expect(detail).toContain('focus-visible:ring-2 focus-visible:ring-[#003087]');
     expect(users).not.toContain('ring-[rgb(18_131_195/0.55)]');
     expect(detail).not.toContain('ring-[rgb(18_131_195/0.55)]');
   });
-  it('khóa dot-3363 không còn đòi chuỗi rgb cũ', () => {
+  it('khóa dot-3363 không còn đòi chuỗi rgb/token ocean cũ', () => {
     expect(dot3363).not.toContain('focus-visible:ring-[rgb(18_131_195/0.55)]');
-    expect((dot3363.match(/focus-visible:ring-\[var\(--his-ocean-accent\)\]/g) ?? []).length).toBe(2);
+    expect(dot3363).not.toContain('focus-visible:ring-[var(--his-ocean-accent)]');
+    expect((dot3363.match(/focus-visible:ring-2 focus-visible:ring-\[#003087\]/g) ?? []).length).toBe(2);
   });
 });
 
 describe('vòng 19 S2: bảng danh mục/người dùng cuộn ngang bằng bàn phím', () => {
-  it('vùng bảng là region có nhãn tiếng Việt, tabIndex 0, focus ocean', () => {
+  it('vùng bảng là region có nhãn tiếng Việt, tabIndex 0, focus mẫu 3', () => {
     expect(catalog).toContain(
       'role="region" aria-label={`Bảng dữ liệu: ${caption}, cuộn ngang để xem thêm cột`} tabIndex={0}',
     );
@@ -62,7 +65,8 @@ describe('vòng 19 S2: bảng danh mục/người dùng cuộn ngang bằng bàn
       'role="region" aria-label="Danh sách người dùng, cuộn ngang để xem thêm cột" tabIndex={0}',
     );
     for (const s of [catalog, users]) {
-      expect(s).toContain('focus-visible:outline-[var(--his-ocean-primary)]');
+      expect(s).toContain('focus-visible:outline-[#003087]');
+      expect(s).not.toContain('var(--his-ocean-');
     }
   });
   it('cột thao tác có tiêu đề thật, không còn header rỗng', () => {
@@ -113,9 +117,9 @@ describe('vòng 19 S2: biểu mẫu tìm kiếm và focus ô nhập người dù
       expect(s).toContain('enterKeyHint="search"');
     }
   });
-  it('ba ô lọc người dùng có outline focus-visible ocean ngoài ring', () => {
+  it('ba ô lọc người dùng có outline focus-visible #003087 ngoài ring', () => {
     const outlines =
-      users.match(/focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-\[var\(--his-ocean-primary\)\]/g) ?? [];
+      users.match(/focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-\[#003087\]/g) ?? [];
     expect(outlines.length).toBeGreaterThanOrEqual(3);
   });
 });
@@ -123,7 +127,7 @@ describe('vòng 19 S2: biểu mẫu tìm kiếm và focus ô nhập người dù
 describe('vòng 19 S2: hồ sơ, liên hệ cách dùng, tab, dữ liệu khởi tạo', () => {
   it('tên người dùng là tiêu đề h2; vai trò lỗi/tải/rỗng có role riêng', () => {
     expect(detail).toContain(
-      '<h2 className="break-words text-xl font-extrabold tracking-tight text-[var(--his-ocean-deep)]">{text(row.name)}</h2>',
+      '<h2 className="break-words text-xl font-bold tracking-tight text-[#1F2A33]">{text(row.name)}</h2>',
     );
     expect(detail).toContain('role="alert"');
     expect(detail).toContain('Chưa tải được vai trò: {rolesError}');

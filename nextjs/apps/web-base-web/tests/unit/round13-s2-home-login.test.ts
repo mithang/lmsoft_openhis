@@ -17,7 +17,8 @@ const scope = [home, loginPage, about, loginForm, chart];
 describe('vòng 13 slice 2 — trang chủ', () => {
   it('tiêu đề 4 mục có vạch nhấn #003087 mẫu 3, đầu trang trắng full màn hình', () => {
     expect(home.match(/border-l-4 border-l-\[#003087\]/g)).toHaveLength(4);
-    expect(home).toContain('his-home-hero mb-6 w-full max-w-none');
+    expect(home).not.toContain('his-home-hero');
+    expect(home).toContain('mb-6 w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white');
     expect(home).toContain('hover:border-[#003087]');
     expect(home).not.toContain('bg-gradient');
   });
@@ -57,20 +58,23 @@ describe('vòng 13 slice 2 — đăng nhập', () => {
   });
 
   it('trang đăng nhập mẫu 3: thanh trên #003087, ghi chú thẻ trắng viền xám', () => {
-    expect(loginPage).toContain('his-login-hero w-full bg-[#003087]');
+    expect(loginPage).not.toContain('his-login-hero');
+    expect(loginPage).toContain('w-full max-w-none bg-[#003087] px-4 py-3 shadow-none');
     expect(loginPage).toContain('rounded-sm border border-l-4 border-[#D0D7DE] border-l-[#003087] bg-white px-4 py-3');
     expect(loginPage).toContain('Chỉ tài khoản được cấp quyền');
   });
 });
 
 describe('vòng 13 slice 2 — giới thiệu', () => {
-  it('vạch nhấn hero, chấm trạng thái chip, thẻ số thứ tự + vạch đỉnh', () => {
-    expect(about).toContain('bg-[var(--his-ocean-accent-soft)]');
-    expect(about.match(/his-status-dot/g)).toHaveLength(3);
+  it('đầu trang trắng vạch trên #003087, chấm xanh mục điểm chính, thẻ số thứ tự', () => {
+    expect(about).toContain('border-t-4 border-t-[#003087] bg-white');
+    expect(about).not.toContain('gradient');
+    expect(about).not.toContain('var(--his-ocean-');
+    expect(about.match(/h-1\.5 w-1\.5 shrink-0 rounded-full bg-\[#003087\]/g)).toHaveLength(4);
     expect(about).not.toContain('/>>');
-    expect(about).toContain('border-t-4 border-t-[var(--his-ocean-accent)]');
+    expect(about).toContain('border-t-2 border-t-[#003087] bg-white');
     expect(about).toContain("String(index + 1).padStart(2, '0')");
-    expect(about).toContain('border-l-4 border-l-[var(--his-ocean-primary)]');
+    expect(about).toContain('border-l-4 border-l-[#003087] bg-white');
   });
 });
 

@@ -95,31 +95,32 @@ describe('vòng 24 S3: hồ sơ người dùng thử lại tại chỗ và viề
     expect(detail).toContain('tabIndex={-1}');
     expect(detail).not.toMatch(/tabIndex=\{[1-9]/);
   });
-  it('liên kết quay lại có viền focus-visible ocean ngoài ring accent', () => {
+  it('liên kết quay lại có viền focus-visible mẫu 3 #003087 ngoài ring', () => {
     expect(detail).not.toContain('focus-visible:outline-none');
     expect(detail).toContain(
-      'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]',
+      'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]',
     );
-    expect(detail).toContain('focus-visible:ring-[var(--his-ocean-accent)]');
+    expect(detail).toContain('focus-visible:ring-2 focus-visible:ring-[#003087]');
   });
 });
 
-describe('vòng 24 S3: đích chạm 44px và tương phản AA ocean', () => {
+describe('vòng 24 S3 (cập nhật vòng 38): đích chạm 44px và tương phản AA mẫu 3', () => {
   it('điều khiển giữ đích chạm tối thiểu 44px', () => {
     expect(tabs).toContain('min-h-[44px] min-w-[44px]');
     expect(link).toContain('min-h-[44px] w-full min-w-0');
     expect(detail).toContain('min-h-[44px] min-w-[44px]');
   });
-  it('chữ ocean/đỏ trạng thái đạt AA 4.5:1, viền/ring tiêu điểm đạt 3:1', () => {
-    expect(contrast('#ffffff', '#0a5c8c')).toBeGreaterThanOrEqual(4.5); // trắng/gradient tab chọn
-    expect(contrast('#ffffff', '#0a4d73')).toBeGreaterThanOrEqual(4.5); // trắng/gradient đầu kia
-    expect(contrast('#0a5c8c', '#ffffff')).toBeGreaterThanOrEqual(4.5); // tab chưa chọn/trắng
-    expect(contrast('#476274', '#ffffff')).toBeGreaterThanOrEqual(4.5); // muted/trắng
-    expect(contrast('#073b5c', '#ffffff')).toBeGreaterThanOrEqual(4.5); // deep/trắng
-    expect(contrast('#073b5c', '#edf5fa')).toBeGreaterThanOrEqual(4.5); // deep/tint dòng đếm
+  it('chữ mẫu 3/đỏ trạng thái đạt AA 4.5:1, viền/ring tiêu điểm đạt 3:1', () => {
+    // Mẫu 3 một xanh phẳng #003087, không gradient tab (vòng 38 S4).
+    expect(contrast('#ffffff', '#003087')).toBeGreaterThanOrEqual(4.5); // trắng/xanh tab chọn
+    expect(contrast('#003087', '#ffffff')).toBeGreaterThanOrEqual(4.5); // xanh/trắng
+    expect(contrast('#003087', '#f0f4f5')).toBeGreaterThanOrEqual(4.5); // xanh/nền xám
+    expect(contrast('#4c6272', '#ffffff')).toBeGreaterThanOrEqual(4.5); // muted/trắng
+    expect(contrast('#212b32', '#ffffff')).toBeGreaterThanOrEqual(4.5); // chữ/trắng
+    expect(contrast('#212b32', '#f0f4f5')).toBeGreaterThanOrEqual(4.5); // chữ/nền xám
     expect(contrast('#991b1b', '#fef2f2')).toBeGreaterThanOrEqual(4.5); // red-800/red-50 khóa
-    expect(contrast('#0a5c8c', '#ffffff')).toBeGreaterThanOrEqual(3); // viền focus
-    expect(contrast('#1283c3', '#ffffff')).toBeGreaterThanOrEqual(3); // ring accent
+    expect(contrast('#003087', '#ffffff')).toBeGreaterThanOrEqual(3); // viền focus
+    expect(contrast('#003087', '#f0f4f5')).toBeGreaterThanOrEqual(3); // ring mẫu 3
   });
   it('không file nào dùng tabIndex dương', () => {
     for (const src of all) expect(src).not.toMatch(/tabIndex=\{[1-9]/);
