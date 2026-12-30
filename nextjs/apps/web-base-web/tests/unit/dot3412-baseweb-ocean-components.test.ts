@@ -16,11 +16,14 @@ import { describe, expect, it } from 'vitest';
  * token ocean/trắng, thẻ trạng thái, vùng cuộn bảng focus được;
  * Testing — test này + targeted liên quan; Review — diff chỉ
  * components + test; Publishing — parent merge, không tự push).
- * Cập nhật vòng 41 S3: vùng lỗi đăng xuất hiện dùng
- * border-red-200 bg-red-50 + text-red-800 (#991b1b trên #fef2f2
- * = 7,60:1, đạt AA chữ thường ≥4,5:1) thay border-red-200
- * bg-white cũ; guard khóa đúng lớp hiện tại kèm tính tương phản
- * thật, không hạ ngưỡng, không sửa component/globals.css.
+ * Cập nhật vòng 41 S3b: S4 vòng 41 đã sửa nguồn LogoutButton
+ * theo mẫu 3 (hộp lỗi nền trắng, đỏ lỗi chỉ ở viền/chữ như mọi
+ * hộp lỗi khác của cổng), nên guard này khóa hộp lỗi đăng xuất
+ * border-red-200 bg-white + text-red-800 (#991b1b trên #ffffff
+ * = 8,31:1, đạt AA chữ thường ≥4,5:1) và cấm nền hồng bg-red-50
+ * quay lại lớp thật (chú thích trong nguồn vẫn được nhắc tên lớp
+ * cũ để giải thích); guard kèm tính tương phản thật, không hạ
+ * ngưỡng, không sửa component/globals.css.
  */
 const read = (path: string) => readFileSync(path, 'utf8');
 const diagnose = read('src/components/DiagnoseLookup.tsx');
@@ -47,7 +50,7 @@ function contrast(foreground: string, background: string): number {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
-describe('dot-3412 components mẫu 3 web-base-web (cập nhật vòng 41 S3)', () => {
+describe('dot-3412 components mẫu 3 web-base-web (cập nhật vòng 41 S3b)', () => {
   it('không còn slate/token ocean/gradient, một xanh #003087 trên trắng/xám', () => {
     for (const src of [diagnose, dot160, clients, logout, detail]) {
       // Chỉ cấm lớp màu slate thật, không tính chữ trong chú thích.
@@ -70,13 +73,17 @@ describe('dot-3412 components mẫu 3 web-base-web (cập nhật vòng 41 S3)', 
     expect(clients).toContain('his-crud-spinner');
     expect(clients).toContain('border-dashed');
     expect(detail).toContain('data-testid="detail-groups-empty"');
-    // Vùng lỗi đăng xuất: nền đỏ nhạt bg-red-50 (#fef2f2) chữ
-    // text-red-800 (#991b1b) = 7,60:1, đạt AA chữ thường; lớp
-    // border-red-200 bg-white cũ không còn.
-    expect(logout).toContain('border border-red-200 bg-red-50');
+    // Hộp lỗi đăng xuất mẫu 3 (S4 vòng 41): nền trắng bg-white
+    // (#ffffff), viền border-red-200, chữ text-red-800 (#991b1b
+    // trên #ffffff = 8,31:1, đạt AA chữ thường ≥4,5:1); cấm nền
+    // hồng bg-red-50 quay lại — bỏ chú thích trước khi kiểm tra
+    // vì chú thích trong nguồn nhắc tên lớp cũ để giải thích,
+    // chỉ lớp thật trong mã mới bị cấm.
+    expect(logout).toContain('border border-red-200 bg-white');
     expect(logout).toContain('text-red-800');
-    expect(logout).not.toContain('border-red-200 bg-white');
-    expect(contrast('#991b1b', '#fef2f2')).toBeGreaterThanOrEqual(4.5);
+    const logoutCode = logout.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(logoutCode).not.toContain('bg-red-50');
+    expect(contrast('#991b1b', '#ffffff')).toBeGreaterThanOrEqual(4.5);
     // Chữ nút đăng xuất #003087 trên trắng = 11,85:1.
     expect(contrast('#003087', '#ffffff')).toBeGreaterThanOrEqual(4.5);
   });
