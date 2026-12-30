@@ -26,7 +26,6 @@ export default async function Page() {
       <ThanhToanHero
         title="Quan hệ loại phí"
         group="Danh mục thu phí"
-        accent="cyan"
         iconPaths={["M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71", "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"]}
         description="Liên hệ loại phí với phân loại tương ứng, bảo đảm mỗi khoản thu được xếp đúng nhóm khi tính phí, in ấn và đối chiếu bảo hiểm y tế."
         chips={["Liên hệ loại phí và phân loại", "Đối chiếu BHYT", "Dữ liệu thật qua API gốc"]}

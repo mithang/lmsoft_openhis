@@ -26,7 +26,6 @@ export default async function Page() {
       <ThanhToanHero
         title="Danh mục phân loại phí"
         group="Danh mục thu phí"
-        accent="cyan"
         iconPaths={["m12 3 9 5-9 5-9-5 9-5Z", "m3 13 9 5 9-5", "m3 18 9 5 9-5"]}
         description="Bảng phân loại phí theo cơ sở với quan hệ cấp trên — cấp trên, giúp tổ chức danh mục phí gọn gàng và tra cứu nhanh khi lập hạng mục mới."
         chips={["Phân loại theo cơ sở", "Quan hệ cấp trên", "Thứ tự hiển thị"]}

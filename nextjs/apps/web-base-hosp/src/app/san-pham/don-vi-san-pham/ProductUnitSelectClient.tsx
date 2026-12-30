@@ -154,7 +154,7 @@ export function ProductUnitSelectClient() {
           đơn vị sản phẩm hiệu lực" (rỗng thật Tổng 0). Không aria-live: loading
           role=status + lỗi role=alert + nhãn khớp hiện hữu đã
           announce, tránh đọc trùng. */}
-      <p data-testid="product-unit-count" className="inline-flex flex-wrap items-center rounded-md bg-[#003087] px-3 py-1.5 text-sm font-semibold text-white">
+      <p data-testid="product-unit-count" className="inline-flex max-w-full flex-wrap items-center break-words rounded-md bg-[#003087] px-3 py-1.5 text-sm font-semibold text-white">
         {rows === null && !busy && !error
           ? 'Chưa tải danh sách — chưa xác định tổng số đơn vị sản phẩm hiệu lực'
           : pagedCountStateLabel({
@@ -190,7 +190,7 @@ export function ProductUnitSelectClient() {
           },
         ].map((k) => (
           <li key={k.label} className="min-w-0 rounded-lg border border-slate-200 bg-white p-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{k.label}</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">{k.label}</p>
             <p className="mt-1 break-words text-[22px] font-bold leading-snug tracking-tight text-[#003087] tabular-nums">{k.value}</p>
             <p className="mt-1.5 border-t border-slate-200 pt-1.5 text-[13px] leading-snug text-slate-600">{k.note}</p>
           </li>
