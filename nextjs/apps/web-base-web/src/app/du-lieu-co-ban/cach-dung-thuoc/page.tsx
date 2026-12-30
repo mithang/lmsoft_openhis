@@ -13,6 +13,10 @@ export const dynamic = 'force-dynamic';
  * 
  * Dữ liệu tham chiếu: danh sách này KHÔNG phải danh mục đầy đủ của SysMedicineUsage
  * (bảng gốc còn trường quản trị mà AllowAnonymous không trả).
+ * Tên cách dùng yfmc là cột varchar(50) tính theo byte: form khai
+ * maxBytes 50 (vòng 21 S2, LC-055) chặn trước khi ghi kèm thông báo
+ * rõ giới hạn, BFF chốt lại cùng luật — không còn lỗi cắt cụt bị báo
+ * sai "Không kết nối được cơ sở dữ liệu" như live vòng 20.
  * Loại thuốc: yplx "1" = thuốc tây, "2" = thuốc đông y (theo schema DrugUsage).
  * Trạng thái: zt "1" = đang dùng. Tên cách dùng demo còn tiếng Trung ở vài dòng — hiển thị thô, không tự dịch.
  */
@@ -47,7 +51,7 @@ export default async function Page() {
         source="Nguồn dữ liệu: cách dùng thuốc từ hệ thống gốc (máy chủ phân trang sẵn, trang lấy danh sách rồi tìm kiếm/phân trang phía trình duyệt)."
         fetchUrl={`/api/drug-usage?page=1&rows=${DRUG_USAGE_BFF_ROWS}`}
       />
-      <BaseCrudClient config={{ title: "Quản trị cách dùng thuốc", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysMedicineUsage_GetGridJson', idField: 'yfId', keywordPlaceholder: 'Tên/Mã', fields: [{ name: 'yfCode', label: 'Mã cách dùng', required: true }, { name: 'yfmc', label: 'Tên cách dùng', required: true }, { name: 'py', label: 'Mã vần', required: true, autoFrom: 'yfmc' }, { name: 'yplx', label: 'Loại thuốc', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Thuốc Tây' }, { value: '2', label: 'Thuốc Đông y' }], valueLabels: { '1': 'Thuốc Tây', '2': 'Thuốc Đông y' } }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysMedicineUsage_GetFormJson', submitAction: 'SysMedicineUsage_SubmitForm', deleteAction: 'SysMedicineUsage_DeleteForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị cách dùng thuốc", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysMedicineUsage_GetGridJson', idField: 'yfId', keywordPlaceholder: 'Tên/Mã', fields: [{ name: 'yfCode', label: 'Mã cách dùng', required: true }, { name: 'yfmc', label: 'Tên cách dùng', required: true, maxBytes: 50 }, { name: 'py', label: 'Mã vần', required: true, autoFrom: 'yfmc' }, { name: 'yplx', label: 'Loại thuốc', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Thuốc Tây' }, { value: '2', label: 'Thuốc Đông y' }], valueLabels: { '1': 'Thuốc Tây', '2': 'Thuốc Đông y' } }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysMedicineUsage_GetFormJson', submitAction: 'SysMedicineUsage_SubmitForm', deleteAction: 'SysMedicineUsage_DeleteForm' }} />
     </CatalogPageShell>
   );
 }
