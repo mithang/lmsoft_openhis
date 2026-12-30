@@ -72,7 +72,7 @@ export function OceanConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[rgb(7_59_92/0.45)] p-4"
+      className="his-dialog-backdrop fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[rgb(7_59_92/0.45)] p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
@@ -84,11 +84,16 @@ export function OceanConfirmDialog({
         aria-labelledby={titleId}
         aria-describedby={messageId}
         data-testid="ocean-confirm-dialog"
-        className={`my-auto max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] border-t-4 bg-white p-5 shadow-[0_18px_44px_rgb(7_59_92/0.28)] ${request.danger ? 'border-t-red-700' : 'border-t-[var(--his-ocean-primary)]'}`}
+        className={`his-dialog-card my-auto max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] border-t-4 bg-white p-5 shadow-[0_18px_44px_rgb(7_59_92/0.28)] ${request.danger ? 'border-t-red-700' : 'border-t-[var(--his-ocean-primary)]'}`}
       >
+        {/* Vòng 17 S4: huy hiệu mức độ kèm chữ, biểu tượng trang trí. */}
+        <p className={`his-dialog-badge ${request.danger ? 'his-dialog-badge--danger' : 'his-dialog-badge--info'}`}>
+          <span aria-hidden="true" className="his-dialog-badge-mark">{request.danger ? '!' : 'i'}</span>
+          {request.danger ? 'Thao tác phá hủy — cần xác nhận' : 'Cần xác nhận trước khi tiếp tục'}
+        </p>
         <h2
           id={titleId}
-          className="break-words text-base font-semibold text-[var(--his-ocean-deep)] [overflow-wrap:anywhere]"
+          className="mt-3 break-words text-base font-semibold text-[var(--his-ocean-deep)] [overflow-wrap:anywhere]"
         >
           {request.title}
         </h2>

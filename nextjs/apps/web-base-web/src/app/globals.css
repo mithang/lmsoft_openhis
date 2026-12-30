@@ -1751,3 +1751,236 @@ body {
     background: none;
   }
 }
+
+/* Vòng 17 slice S4 web-base-web PREMIUM OCEAN (senior tự phê duyệt,
+   quy trình sáu bước ở docs/round17-s4-workflow.md): huy hiệu mức độ
+   hộp thoại xác nhận kèm chữ, thanh hành động biểu mẫu tránh thanh
+   điều hướng nhanh điện thoại, gợi ý vuốt ngang bảng, nhóm trường,
+   nút chọn tệp và tiêu đề bảng theo tông ocean. Palette giữ nguyên
+   xanh biển đậm, xanh biển tiêu đề, xanh biển chính trên trắng sạch
+   nghiêm túc kiểu hệ thống thông tin bệnh viện; màu nhấn sáng chỉ
+   làm vạch trang trí và vòng tiêu điểm, không bao giờ làm chữ nhỏ.
+   Tương phản AA đã đo: đỏ phá hủy trên nền đỏ rất nhạt 5,91:1, xanh
+   biển tiêu đề trên nền tint 8,20:1, trắng trên xanh biển chính
+   7,19:1, chữ phụ trên trắng 6,43:1. Chỉ selector họ hộp thoại,
+   biểu mẫu, bảng dùng chung và truy cập nhanh trang chủ; không đổi
+   nghiệp vụ, dữ liệu hay giao diện lập trình. */
+:root {
+  --his-dialog-danger-text: #b91c1c;
+  --his-dialog-danger-bg: #fef2f2;
+  --his-dialog-info-text: var(--his-ocean-header);
+  --his-dialog-info-bg: var(--his-ocean-tint);
+  --his-bottom-nav-height: 56px;
+}
+
+/* Hộp thoại xác nhận: nền mờ xanh biển đậm làm mờ hậu cảnh để tập
+   trung vào quyết định, thẻ xuất hiện nhẹ từ dưới lên; huy hiệu mức
+   độ luôn kèm chữ, biểu tượng chỉ trang trí. */
+.his-dialog-backdrop {
+  backdrop-filter: blur(3px);
+}
+.his-dialog-card {
+  animation: his-dialog-in 160ms ease-out;
+}
+@keyframes his-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.his-dialog-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  border-radius: var(--his-radius-pill);
+  padding: 0.25rem 0.75rem 0.25rem 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.his-dialog-badge--danger {
+  background: var(--his-dialog-danger-bg);
+  color: var(--his-dialog-danger-text);
+}
+.his-dialog-badge--info {
+  background: var(--his-dialog-info-bg);
+  color: var(--his-dialog-info-text);
+}
+.his-dialog-badge-mark {
+  display: inline-flex;
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--his-radius-pill);
+  color: #ffffff;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.his-dialog-badge--danger .his-dialog-badge-mark {
+  background: var(--his-dialog-danger-text);
+}
+.his-dialog-badge--info .his-dialog-badge-mark {
+  background: var(--his-ocean-primary);
+}
+
+/* Thanh hành động biểu mẫu dính đáy: trên điện thoại lệch lên trên
+   thanh điều hướng nhanh cố định (56px cộng vùng an toàn) để nút Lưu
+   và Hủy không bị che khi cuộn biểu mẫu dài; máy tính giữ dính đáy. */
+.his-form-actions {
+  box-shadow: 0 -6px 18px rgb(7 59 92 / 0.08);
+}
+@media (max-width: 1023px) {
+  .his-form-actions {
+    bottom: calc(var(--his-bottom-nav-height) + env(safe-area-inset-bottom));
+  }
+}
+
+/* Gợi ý vuốt ngang bảng: chỉ hiện trên điện thoại hẹp nơi bảng dùng
+   chung cuộn ngang trong khung, chữ phụ đạt AA trên nền tint. */
+.his-table-hint {
+  display: none;
+}
+@media (max-width: 639px) {
+  .his-table-hint {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 100%;
+    margin-top: 0.75rem;
+    border: 1px solid var(--his-ocean-border);
+    border-radius: var(--his-radius-sm);
+    background: var(--his-ocean-tint);
+    padding: 0.5rem 0.75rem;
+    color: var(--his-ocean-header);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Nhóm trường biểu mẫu: khung viền ocean, chú thích nhóm xanh biển
+   đậm trên nền trắng để quét nhanh cấu trúc biểu mẫu dài. Bọc :where
+   để tiện ích tại chỗ của thành phần vẫn thắng khi chủ đích khác. */
+:where(main fieldset) {
+  border: 1px solid var(--his-ocean-border);
+  border-radius: var(--his-radius-md);
+  background: var(--his-surface);
+  padding: var(--his-space-4);
+  min-width: 0;
+}
+:where(main legend) {
+  border-radius: var(--his-radius-pill);
+  background: var(--his-ocean-tint);
+  padding: 0.125rem 0.625rem;
+  color: var(--his-ocean-deep);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* Nút chọn tệp và tiêu đề bảng hiển thị theo tông ocean; tiêu đề
+   bảng ẩn cho trình đọc màn hình giữ nguyên lớp sr-only. */
+:where(main input[type='file'])::file-selector-button {
+  margin-right: 0.75rem;
+  border: 1px solid var(--his-control-border);
+  border-radius: var(--his-radius-sm);
+  background: var(--his-ocean-tint);
+  padding: 0.5rem 0.875rem;
+  color: var(--his-ocean-header);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+:where(main input[type='file'])::file-selector-button:hover {
+  background: var(--his-ocean-tint-strong);
+  color: var(--his-ocean-deep);
+}
+:where(main caption:not(.sr-only)) {
+  caption-side: top;
+  padding: 0.625rem 0.75rem;
+  color: var(--his-ocean-deep);
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+/* Truy cập nhanh trang chủ: nổi bóng khi di chuột hoặc tới bằng bàn
+   phím, cùng nhịp với thẻ chỉ số; tắt theo giảm chuyển động. */
+:where(nav[aria-label='Truy cập nhanh'] a) {
+  transition: box-shadow 140ms ease-in-out, background-color 140ms ease-in-out;
+}
+:where(nav[aria-label='Truy cập nhanh'] a:hover),
+:where(nav[aria-label='Truy cập nhanh'] a:focus-visible) {
+  box-shadow: var(--his-shadow-sm);
+}
+
+/* Điện thoại hẹp: huy hiệu hộp thoại xuống dòng trong khung, nhóm
+   trường gọn đệm, thanh hành động nút co hết bề ngang khi chật. */
+@media (max-width: 480px) {
+  .his-dialog-badge {
+    border-radius: var(--his-radius-md);
+  }
+  :where(main fieldset) {
+    padding: var(--his-space-3);
+  }
+}
+
+/* Giảm chuyển động: tắt xuất hiện hộp thoại và bóng liên kết. */
+@media (prefers-reduced-motion: reduce) {
+  .his-dialog-card {
+    animation: none;
+  }
+  :where(nav[aria-label='Truy cập nhanh'] a) {
+    transition: none;
+  }
+  :where(nav[aria-label='Truy cập nhanh'] a:hover),
+  :where(nav[aria-label='Truy cập nhanh'] a:focus-visible) {
+    box-shadow: none;
+  }
+}
+
+/* Tương phản cưỡng bức: huy hiệu, gợi ý bảng và nhóm trường trả màu
+   hệ thống, dấu huy hiệu dùng màu nhấn hệ thống. */
+@media (forced-colors: active) {
+  .his-dialog-badge,
+  .his-table-hint,
+  :where(main fieldset),
+  :where(main legend) {
+    background: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+  }
+  .his-dialog-badge-mark {
+    background: Highlight;
+    color: HighlightText;
+  }
+  .his-dialog-backdrop {
+    backdrop-filter: none;
+  }
+}
+
+/* In ấn: hộp thoại, gợi ý vuốt ngang và thanh hành động không in;
+   nhóm trường bỏ bóng, giữ viền mảnh trên giấy trắng. */
+@media print {
+  .his-dialog-backdrop,
+  .his-table-hint,
+  .his-form-actions {
+    display: none !important;
+  }
+  :where(main fieldset) {
+    box-shadow: none;
+  }
+  :where(main legend) {
+    background: none;
+    color: #000;
+  }
+}

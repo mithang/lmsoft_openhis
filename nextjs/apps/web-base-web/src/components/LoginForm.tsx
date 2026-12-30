@@ -96,7 +96,7 @@ export function LoginForm() {
               id="ten-dang-nhap"
               name="username"
               aria-invalid={error ? true : undefined}
-              aria-describedby={error ? 'loi-dang-nhap' : undefined}
+              aria-describedby={error ? 'goi-y-ten-dang-nhap loi-dang-nhap' : 'goi-y-ten-dang-nhap'}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
@@ -120,7 +120,7 @@ export function LoginForm() {
               id="mat-khau"
               name="password"
               aria-invalid={error ? true : undefined}
-              aria-describedby={error ? 'loi-dang-nhap' : undefined}
+              aria-describedby={error ? 'goi-y-mat-khau loi-dang-nhap' : 'goi-y-mat-khau'}
               type={showPassword ? 'text' : 'password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
