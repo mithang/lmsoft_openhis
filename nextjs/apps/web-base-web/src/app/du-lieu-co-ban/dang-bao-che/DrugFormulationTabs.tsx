@@ -73,10 +73,10 @@ export function DrugFormulationTabs({
   };
 
   const btn =
-    'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)]';
+    'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border px-4 text-sm font-semibold shadow-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
   return (
-    <div>
-      <div role="tablist" aria-label="Dạng bào chế" aria-orientation="horizontal" className="flex flex-wrap gap-2 rounded-2xl border border-[var(--his-ocean-border)] bg-[#F4F9FC] p-2 shadow-[var(--his-shadow-sm)]">
+    <div className="w-full max-w-none bg-white text-[#1f2a33] shadow-none">
+      <div role="tablist" aria-label="Dạng bào chế" aria-orientation="horizontal" className="flex w-full max-w-none flex-wrap gap-2 border-b border-[#d0d7de] bg-white pb-2 shadow-none">
         {TABS.map((t, index) => (
           <button
             key={t.key}
@@ -92,7 +92,7 @@ export function DrugFormulationTabs({
             data-testid={t.testId}
             onClick={() => setTab(t.key)}
             onKeyDown={(event) => onKeyDown(event, index)}
-            className={`${btn} ${tab === t.key ? 'border-[#0A4D73] bg-[image:var(--his-gradient-primary)] text-white shadow-sm' : 'border-[var(--his-ocean-border)] bg-white text-[var(--his-ocean-primary)] hover:border-[#1283C3] hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)]'}`}
+            className={`${btn} ${tab === t.key ? 'border-[#003087] bg-[#003087] text-white shadow-none' : 'border-[#768692] bg-white text-[#003087] shadow-none hover:bg-[#f0f4f5]'}`}
           >
             {t.label}
           </button>
@@ -105,7 +105,7 @@ export function DrugFormulationTabs({
         role="tabpanel"
         id="panel-dang-bao-che-bang"
         aria-labelledby="tab-dang-bao-che-bang"
-        className={tab === 'bang' ? 'mt-4' : 'hidden'}
+        className={tab === 'bang' ? 'mt-4 w-full max-w-none' : 'hidden'}
       >
         {table}
       </div>
@@ -116,7 +116,7 @@ export function DrugFormulationTabs({
         role="tabpanel"
         id="panel-dang-bao-che-lien-he"
         aria-labelledby="tab-dang-bao-che-lien-he"
-        className={tab === 'lien-he' ? 'mt-4' : 'hidden'}
+        className={tab === 'lien-he' ? 'mt-4 w-full max-w-none' : 'hidden'}
       >
         {link}
       </div>

@@ -9,7 +9,7 @@ import { identityText } from '@/lib/identity-text';
 export function ChucVuClient() {
   const [selected, setSelected] = useState<Row | null>(null);
   return (
-    <div>
+    <div className="w-full max-w-none bg-white text-[#1f2a33] shadow-none">
       <CatalogClient
         slug="chuc-vu"
         testId="chuc-vu"
@@ -31,7 +31,7 @@ export function ChucVuClient() {
       {selected ? (
         <DutyDoctors dutyCode={identityText(selected.dutyCode)} dutyName={identityText(selected.dutyName)} />
       ) : (
-        <p className="mt-6 rounded-xl border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-4 py-3 text-sm leading-relaxed text-[var(--his-ocean-text-muted)]" data-testid="duty-doctors-hint">
+        <p className="mt-6 w-full max-w-none rounded-sm border border-[#d0d7de] bg-white px-4 py-3 text-sm leading-relaxed text-[#425466] shadow-none" data-testid="duty-doctors-hint">
           Bấm “Xem bác sĩ” ở một chức vụ để xem bác sĩ ngoại trú theo chức vụ đó.
         </p>
       )}

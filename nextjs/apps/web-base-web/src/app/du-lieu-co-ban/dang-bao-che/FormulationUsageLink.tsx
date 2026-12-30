@@ -193,7 +193,7 @@ export function FormulationUsageLink() {
 
   if (loadError) {
     return (
-      <div ref={errorRef} tabIndex={-1} aria-label="Lỗi tải liên hệ dạng bào chế – cách dùng" className="rounded-[var(--his-radius-md)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]" data-testid="lien-he-error">
+      <div ref={errorRef} tabIndex={-1} aria-label="Lỗi tải liên hệ dạng bào chế – cách dùng" className="w-full max-w-none rounded-sm bg-white shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" data-testid="lien-he-error">
         <ErrorState title="Không tải được liên hệ dạng bào chế – cách dùng" description={loadError} onRetry={() => setReloadSeq((n) => n + 1)} />
       </div>
     );
@@ -207,7 +207,7 @@ export function FormulationUsageLink() {
   }
   if (rows.length === 0) {
     return (
-      <p data-testid="lien-he-empty" role="status" ref={emptyRef} tabIndex={-1} className="rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-3 text-sm font-medium text-[var(--his-ocean-deep)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
+      <p data-testid="lien-he-empty" role="status" ref={emptyRef} tabIndex={-1} className="w-full max-w-none rounded-sm border border-[#d0d7de] bg-white px-3 py-3 text-sm font-medium text-[#1f2a33] shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
         Chưa có dữ liệu liên hệ dạng bào chế – cách dùng.
       </p>
     );
@@ -217,18 +217,18 @@ export function FormulationUsageLink() {
     // Vòng 15 S2: có dòng trả về nhưng không mã dạng bào chế hợp lệ
     // nào — trạng thái rỗng trung thực, không ô chọn trống/đếm sai.
     return (
-      <p data-testid="lien-he-empty" role="status" ref={emptyRef} tabIndex={-1} className="rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-3 text-sm font-medium text-[var(--his-ocean-deep)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
+      <p data-testid="lien-he-empty" role="status" ref={emptyRef} tabIndex={-1} className="w-full max-w-none rounded-sm border border-[#d0d7de] bg-white px-3 py-3 text-sm font-medium text-[#1f2a33] shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
         Chưa có dữ liệu liên hệ dạng bào chế – cách dùng.
       </p>
     );
   }
 
   return (
-    <div>
-      <p className="text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
+    <div className="w-full max-w-none bg-white text-[#1f2a33] shadow-none">
+      <p className="text-sm leading-relaxed text-[#425466]">
         Chọn một dạng bào chế để xem các cách dùng liên hệ của nó. Liên hệ cách dùng mới ghi ở mục quản trị dạng bào chế bên dưới.
       </p>
-      <label htmlFor="lien-he-jxcode" className="mt-3 flex w-full min-w-0 max-w-sm flex-col gap-1 text-sm font-semibold text-[var(--his-ocean-deep)]">
+      <label htmlFor="lien-he-jxcode" className="mt-3 flex w-full min-w-0 max-w-none flex-col gap-1 text-sm font-semibold text-[#1f2a33]">
         Dạng bào chế
         <select
           ref={selectRef}
@@ -237,7 +237,7 @@ export function FormulationUsageLink() {
           data-testid="lien-he-jxcode"
           value={jxCode}
           onChange={(e) => setJxCode(e.target.value)}
-          className="min-h-[44px] w-full min-w-0 rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none transition-shadow placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]"
+          className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 text-base text-[#1f2a33] shadow-none outline-none placeholder:text-[#425466] focus:border-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087]"
         >
           {jxOptions.map((o) => (
             <option key={o.code} value={o.code}>
@@ -246,24 +246,24 @@ export function FormulationUsageLink() {
           ))}
         </select>
       </label>
-      <p id="lien-he-count" role="status" aria-live="polite" className="mt-3 inline-flex min-h-[44px] max-w-full flex-wrap items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 text-sm font-medium text-[var(--his-ocean-deep)]" data-testid="lien-he-count">
+      <p id="lien-he-count" role="status" aria-live="polite" className="mt-3 flex min-h-[44px] w-full max-w-none flex-wrap items-center text-sm font-medium text-[#1f2a33]" data-testid="lien-he-count">
         Dạng bào chế {selectedLabel} liên hệ {linkedLabels.length} cách dùng.
         {statusNote ? ` (${statusNote})` : ''}
       </p>
       {linkedLabels.length > 0 ? (
         <ul className="mt-2 flex flex-wrap gap-2" data-testid="lien-he-codes" aria-label={`Danh sách cách dùng liên hệ với dạng bào chế ${selectedLabel}`}>
           {linkedLabels.map((label) => (
-            <li key={label} className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--his-ocean-border)] bg-white px-3 py-1 text-sm font-medium text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)]">
+            <li key={label} className="inline-flex min-h-[44px] items-center rounded-sm border border-[#d0d7de] bg-white px-3 py-1 text-sm font-medium text-[#1f2a33] shadow-none">
               {label}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mt-2 text-sm text-[var(--his-ocean-text-muted)]" data-testid="lien-he-codes-empty">
+        <p className="mt-2 text-sm text-[#425466]" data-testid="lien-he-codes-empty">
           Dạng bào chế này chưa liên hệ cách dùng nào.
         </p>
       )}
-      <p className="mt-4 border-t border-[var(--his-ocean-border)] pt-3 text-sm text-[var(--his-ocean-text-muted)]">
+      <p className="mt-4 border-t border-[#e5e9ec] pt-3 text-sm text-[#425466]">
         Nguồn: dạng bào chế từ hệ thống gốc
         /api/drug-formulations.
       </p>
