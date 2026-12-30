@@ -5,6 +5,56 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LogoutButton } from './LogoutButton';
 
+// Vòng 29 S1: lối vào tự nguyện trang đổi mật khẩu vòng 28
+// (/doi-mat-khau) từ khung Shell — đặt ở thẻ phiên (máy tính) và
+// thanh trên cùng cạnh đăng xuất (điện thoại/máy tính bảng), không
+// thêm vào menu tĩnh/bảng điều hướng nhanh để giữ nguyên đối chiếu
+// menu gốc. Chỉ hiện khi Shell đang phục vụ phiên đã đăng nhập có
+// danh tính và không ở chính trang đổi mật khẩu: phiên hạn chế
+// MustChangePassword không bao giờ thấy Shell (requireOperator
+// chuyển thẳng về /doi-mat-khau, trang đó không dùng Shell), chưa
+// đăng nhập bị chuyển về /login. Quy trình sáu bước + senior tự phê
+// duyệt ghi ở docs/round29-s1-shell-link.md.
+export const SHELL_CHANGE_PASSWORD_HREF = '/doi-mat-khau';
+
+export function shellChangePasswordLinkVisible(
+  userCode: string,
+  pathname: string,
+): boolean {
+  return userCode.trim() !== '' && pathname !== SHELL_CHANGE_PASSWORD_HREF;
+}
+
+function ChangePasswordLink({ variant }: { variant: 'sidebar' | 'topbar' }) {
+  const sidebar = variant === 'sidebar';
+  return (
+    <Link
+      prefetch={false}
+      href={SHELL_CHANGE_PASSWORD_HREF}
+      aria-label="Đổi mật khẩu của tài khoản đang đăng nhập"
+      className={
+        sidebar
+          ? 'inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-[#073B5C] shadow-sm transition-colors hover:bg-[#DCEEF7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#073B5C]'
+          : 'inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#B9D6E8] bg-white px-3 py-2 text-sm font-semibold text-[#0A5C8C] shadow-sm transition-colors hover:border-[#0A5C8C] hover:bg-[#EDF5FA] hover:text-[#073B5C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2'
+      }
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        className="h-5 w-5 shrink-0"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M12 3.5 5 6v5.2c0 4.4 2.9 7.6 7 9.3 4.1-1.7 7-4.9 7-9.3V6l-7-2.5Z" />
+        <path d="m9.2 11.8 2 2 3.6-3.8" />
+      </svg>
+      <span>Đổi mật khẩu</span>
+    </Link>
+  );
+}
+
 // Vòng 13, slice S1: thanh trạng thái cuối trang (chân trang) xanh
 // biển + trắng nghiêm túc kiểu khung quản trị HIS/EMR — tên cổng,
 // mục đang xem, nhắc kiểm tra mã/tên trước khi lưu, chấm trạng thái
@@ -155,6 +205,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
       .filter((i) => i.href !== '/' && pathname.startsWith(`${i.href}/`))
       .sort((a, b) => b.href.length - a.href.length)[0];
   const isHome = pathname === '/';
+  const showChangePassword = shellChangePasswordLinkVisible(userCode, pathname);
 
   const renderNav = () => (
     <>
@@ -279,7 +330,8 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
             <p className="mt-2 text-xs leading-relaxed text-[#C2DCEC]">
               Kiểm tra mã, tên và trạng thái hiệu lực trước khi lưu thay đổi.
             </p>
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
+              {showChangePassword ? <ChangePasswordLink variant="sidebar" /> : null}
               <LogoutButton />
             </div>
           </div>
@@ -333,6 +385,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
               </span>
             </p>
             <div className="flex flex-wrap gap-2 lg:hidden">
+              {showChangePassword ? <ChangePasswordLink variant="topbar" /> : null}
               <LogoutButton />
             </div>
           </div>
