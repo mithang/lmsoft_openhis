@@ -2,6 +2,14 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { BASE_READ_ACTIONS, BASE_WRITE_ACTIONS, sanitizeBasePayload } from './base-actions';
 import { callBase, identityFromOperator, type BaseCallContext } from './base-api';
+import { invalidateMustChangePasswordCache } from './baseapi';
+import {
+  MUST_CHANGE_PASSWORD_ERROR,
+  MUST_CHANGE_PASSWORD_KIND,
+  clearMustChangeSession,
+  operatorMustChangePassword,
+} from './must-change-password';
+import { validatePersonalPasswordValue } from './personal-password';
 import { getSession, SESSION_COOKIE, withSessionRefresh } from './session';
 import { intParamOf } from './int-param';
 import { byteLimitError } from './utf8-byte-length';
@@ -298,6 +306,30 @@ async function dispatch(
   if (!ctx) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  // Vòng 28 S2 (MustChangePassword, mẫu hosp dot-2865): phiên hạn
+  // chế — tài khoản đang dùng mật khẩu tạm quản trị đặt lại (cờ DB
+  // Sys_UserLogOn.MustChangePassword đi theo operator) chỉ được tự
+  // đổi mật khẩu cá nhân qua dispatch này (đăng xuất/session ở
+  // auth route riêng); mọi action đọc/ghi khác chặn 403 trước
+  // allowlist/validator/upstream.
+  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (
+    operatorMustChangePassword(operator) &&
+    action !== 'User_SubmitPersonalPassword'
+  ) {
+    return withSessionRefresh(
+      req,
+      NextResponse.json(
+        {
+          ok: false,
+          kind: MUST_CHANGE_PASSWORD_KIND,
+          mustChangePassword: true,
+          error: MUST_CHANGE_PASSWORD_ERROR,
+        },
+        { status: 403, headers: { 'Cache-Control': 'no-store' } },
+      ),
+    );
+  }
   // dot-523 (CARRY dot-517 #1): hasOwn — action 'constructor'/'toString'/
   // '__proto__'... không được kế thừa truthy từ Object.prototype qua cổng 403.
   const kind = Object.hasOwn(allowlist, action) ? allowlist[action] : undefined;
@@ -319,6 +351,24 @@ async function dispatch(
     // upstream — identitySig/identityNonce client không tới
     // callBase dù sanitize có hồi quy (mẫu hosp dot-2807).
     const payload = stripClientIdentitySignature(sanitizeBasePayload(rawInput, action));
+    // Vòng 28 S2 (mẫu hosp dot-2396): backend
+    // User_SubmitPersonalPassword không ép độ phức tạp — gọi thẳng
+    // /api/base bỏ qua UI cũng phải qua validate gốc (6-16,
+    // chữ+số) và chỉ gửi đúng {newpwd} đã trim, field lạ không lên
+    // upstream. Đường UI chính: /api/doi-mat-khau.
+    if (action === 'User_SubmitPersonalPassword') {
+      const invalid = validatePersonalPasswordValue(payload.newpwd);
+      if (invalid) {
+        return withSessionRefresh(
+          req,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+      payload.newpwd = (payload.newpwd as string).trim();
+      for (const k of Object.keys(payload)) {
+        if (k !== 'newpwd') delete payload[k];
+      }
+    }
     // Vòng 14 S3 (LC-036): Organize_GetAuthOrganizeList thiếu/trắng/
     // trùng appid thì chặn 400 tường minh, không gọi upstream —
     // backend thiếu appid rơi nhánh non-Areas trả tổ chức cấp cao
@@ -419,6 +469,13 @@ async function dispatch(
       payload.orgScope = '*';
     }
     const data = await callBase(action, payload, ctx, kind);
+    // Vòng 28 S2: tự đổi mật khẩu qua /api/base thành công đã xóa
+    // cờ DB — xóa cờ session BFF + operator SSO Redis + cache
+    // enrich để phiên hết hạn chế ngay, không chờ đăng nhập lại.
+    if (action === 'User_SubmitPersonalPassword' && operator) {
+      await clearMustChangeSession(req, operator);
+      invalidateMustChangePasswordCache(operator);
+    }
     return withSessionRefresh(
       req,
       NextResponse.json({ ok: true, data, count: baseResultCount(data) }),

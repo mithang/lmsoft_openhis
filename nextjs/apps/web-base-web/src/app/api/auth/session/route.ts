@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { operatorMustChangePassword } from '@/lib/must-change-password';
 import { getSession, SESSION_COOKIE, withSessionRefresh } from '@/lib/session';
 
 /**
@@ -17,7 +18,19 @@ export async function GET(req: NextRequest) {
   return withSessionRefresh(
     req,
     NextResponse.json(
-      { ok: true, user: { userCode: operator.userCode, userName: operator.userName, userId: operator.userId } },
+      {
+        ok: true,
+        // Vòng 28 S2: cờ hạn chế must-change ở cả user lẫn
+        // top-level (mẫu hosp) để client kiểm tra phiên biết
+        // phải đi trang đổi mật khẩu.
+        user: {
+          userCode: operator.userCode,
+          userName: operator.userName,
+          userId: operator.userId,
+          mustChangePassword: operatorMustChangePassword(operator),
+        },
+        mustChangePassword: operatorMustChangePassword(operator),
+      },
       { headers },
     ),
   );

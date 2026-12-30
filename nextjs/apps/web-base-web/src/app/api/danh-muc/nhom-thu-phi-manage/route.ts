@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { getChargeCategory, resolveManageOrganizeId } from '@/lib/manage-api';
+import { mustChangeForbidden } from '@/lib/must-change-password';
 
 /**
  * GET /api/danh-muc/nhom-thu-phi-manage?keyword — 57 nhóm thu phí thật
@@ -19,6 +20,8 @@ export async function GET(req: NextRequest) {
   if (!operator) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  const mustChange = mustChangeForbidden(req, operator);
+  if (mustChange) return mustChange;
   const parsed = QuerySchema.safeParse({ keyword: req.nextUrl.searchParams.get('keyword') ?? undefined });
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });

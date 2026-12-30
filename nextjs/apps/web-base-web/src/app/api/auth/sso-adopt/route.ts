@@ -1,6 +1,13 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
+import { resolveMustChangePasswordFlag } from '@/lib/baseapi';
 import { SSO_COOKIE, SESSION_COOKIE } from '@/lib/cookies';
+import {
+  MUST_CHANGE_PASSWORD_PATH,
+  operatorMustChangeFlag,
+  operatorMustChangePassword,
+  withMustChangePassword,
+} from '@/lib/must-change-password';
 import {
   createSession,
   getSession,
@@ -43,22 +50,47 @@ export async function GET(req: NextRequest) {
   const target = adoptTargetFromRequest(req);
   const loginLocation = `/login?next=${encodeURIComponent(target)}`;
 
-  if (getSession(req.cookies.get(SESSION_COOKIE)?.value)) {
+  const current = getSession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (current) {
     // dot-3395: đã có phiên vẫn đồng bộ cookie trượt khi tới hạn
     // throttle — không mint phiên mới, không đổi đích.
+    // Vòng 28 S2: phiên hạn chế must-change đi thẳng trang đổi
+    // mật khẩu thay vì đích gốc (đích cũng bị guard chặn).
     const refresh = refreshSessionCookieHeader(
       req.cookies.get(SESSION_COOKIE)?.value,
     );
-    return redirectTo(target, refresh ?? undefined);
+    return redirectTo(
+      operatorMustChangePassword(current)
+        ? MUST_CHANGE_PASSWORD_PATH
+        : target,
+      refresh ?? undefined,
+    );
   }
   const ssoToken = req.cookies.get(SSO_COOKIE)?.value;
   if (!ssoToken) return redirectTo(loginLocation);
   try {
     const operator = await validateSsoToken(ssoToken);
     if (!operator) return redirectTo(loginLocation);
-    const session = createSession(operator);
+    // Vòng 28 S2 (mẫu hosp dot-2887): cờ snapshot Redis hợp nhất
+    // với enrich authoritative DB — authoritative boolean thắng
+    // (false tường minh = đã tự đổi, không giữ hạn chế oan; true =
+    // snapshot cũ thiếu cờ vẫn bị ép), enrich undefined giữ cờ
+    // snapshot, cả hai absent -> false tường minh.
+    let authoritative: boolean | undefined;
+    try {
+      authoritative = await resolveMustChangePasswordFlag(operator);
+    } catch {
+      authoritative = undefined;
+    }
+    const resolved = withMustChangePassword(
+      operator,
+      authoritative ?? operatorMustChangeFlag(operator) ?? false,
+    );
+    const session = createSession(resolved);
     return redirectTo(
-      target,
+      operatorMustChangePassword(resolved)
+        ? MUST_CHANGE_PASSWORD_PATH
+        : target,
       sessionCookieHeader(session.id, session.expiresAt),
     );
   } catch (e) {

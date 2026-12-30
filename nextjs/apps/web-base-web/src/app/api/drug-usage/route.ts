@@ -5,6 +5,7 @@ import { getMediUsageList } from '@/lib/baseapi';
 import { foldSearchText, searchTextOf } from '@/lib/drug-dictionary';
 import { intParamOf } from '@/lib/int-param';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { mustChangeForbidden } from '@/lib/must-change-password';
 
 /**
  * GET /api/drug-usage?q=&page=&rows=&yplx= — cách dùng thuốc thật từ BaseAPI.
@@ -39,9 +40,12 @@ const QuerySchema = z.object({
 });
 
 export async function GET(req: NextRequest) {
-  if (!getSession(req.cookies.get(SESSION_COOKIE)?.value)) {
+  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (!operator) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  const mustChange = mustChangeForbidden(req, operator);
+  if (mustChange) return mustChange;
   const sp = req.nextUrl.searchParams;
   const parsed = QuerySchema.safeParse({
     q: sp.get('q') ?? undefined,

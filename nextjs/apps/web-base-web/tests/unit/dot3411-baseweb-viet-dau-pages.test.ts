@@ -160,9 +160,9 @@ const undiacritized = (s: string) =>
     .replace(/[Đđ]/g, 'D');
 
 describe('dot-3411 tiếng Việt có dấu ở page.tsx (trừ login)', () => {
-  it('quét đủ 36 trang, không gồm login', () => {
+  it('quét đủ 37 trang, không gồm login', () => {
     const files = pageFiles().map((p) => relative(scanRoot, p));
-    expect(files).toHaveLength(36);
+    expect(files).toHaveLength(37);
     expect(files).not.toContain(join('login', 'page.tsx'));
     expect(files).toContain('page.tsx');
   });

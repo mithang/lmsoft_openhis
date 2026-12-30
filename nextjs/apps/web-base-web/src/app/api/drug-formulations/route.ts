@@ -4,6 +4,7 @@ import { getDrugFormulationUsageList } from '@/lib/baseapi';
 import { fetchFormulationNameMap, fetchMedicineUsageNameMap } from '@/lib/code-lookups-server';
 import { formulationLabel, linkedUsageItems, linkedUsageLabel, searchTextOf } from '@/lib/drug-dictionary';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { mustChangeForbidden } from '@/lib/must-change-password';
 
 /**
  * GET /api/drug-formulations — dạng bào chế ↔ cách dùng, dữ liệu thật
@@ -22,6 +23,8 @@ export async function GET(req: NextRequest) {
   if (!operator) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  const mustChange = mustChangeForbidden(req, operator);
+  if (mustChange) return mustChange;
   try {
     const [all, yfNames, jxNames] = await Promise.all([
       getDrugFormulationUsageList(),

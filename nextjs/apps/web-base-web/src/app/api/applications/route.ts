@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { AuthAppRowSchema } from '@/lib/baseapi';
 import { catalogError, catalogOk, catalogUnauthorized, fetchCatalog, getCatalogOperator } from '@/lib/catalog';
 import { normalizeRegApp } from '@/lib/reg-apps';
+import { mustChangeForbidden } from '@/lib/must-change-password';
 
 /**
  * GET /api/applications — ứng dụng hệ thống đã đăng ký (dot-123 #135).
@@ -15,6 +16,8 @@ import { normalizeRegApp } from '@/lib/reg-apps';
 export async function GET(req: NextRequest) {
   const operator = getCatalogOperator(req);
   if (!operator) return catalogUnauthorized();
+  const mustChange = mustChangeForbidden(req, operator);
+  if (mustChange) return mustChange;
   try {
     // dot-2352: schema typed AuthAppVO 6/6 (baseapi.ts) thay
     // object-rỗng passthrough — dòng {}/thiếu danh tính fail

@@ -168,9 +168,9 @@ const undiacritized = (s: string) =>
     .replace(/[Đđ]/g, 'D');
 
 describe('dot-3419 tiếng Việt có dấu toàn bộ src/app (trừ globals.css, layout.tsx)', () => {
-  it('quét đủ 85 tệp, gồm login/manifest/error/not-found/icon/API, loại layout.tsx', () => {
+  it('quét đủ 88 tệp, gồm login/manifest/error/not-found/icon/API, loại layout.tsx', () => {
     const files = scanFiles().map((p) => relative(scanRoot, p));
-    expect(files).toHaveLength(85);
+    expect(files).toHaveLength(88);
     expect(files).not.toContain('layout.tsx');
     expect(files).not.toContain('globals.css');
     expect(existsSync(join(scanRoot, 'layout.tsx'))).toBe(true);

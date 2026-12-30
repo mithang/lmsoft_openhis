@@ -236,6 +236,30 @@ export function getSession(id: string | undefined | null): OperatorModel | null 
   return copyOperator(rec.operator);
 }
 
+/**
+ * Vòng 28 S2 (MustChangePassword, mẫu web-base-hosp
+ * updateSessionOperator): thay operator của phiên đang sống tại
+ * chỗ — dùng khi tự đổi mật khẩu xong để xóa cờ hạn chế khỏi chính
+ * phiên hiện hành, không mint phiên mới/không đổi cookie. Giữ
+ * nguyên mốc mint (trần tuyệt đối 12 giờ không bị gia hạn lén) và
+ * trượt idle như getSession. Id lạ/hết hạn/đã hủy -> false, không
+ * hồi sinh phiên.
+ */
+export function updateSessionOperator(
+  presentedId: string | undefined | null,
+  operator: OperatorModel,
+): boolean {
+  const bareId = resolvePresentedSessionId(presentedId);
+  if (!bareId) return false;
+  const rec = store.get(bareId);
+  if (!rec) return false;
+  const now = Date.now();
+  if (rec.expiresAt < now) { store.delete(bareId); return false; }
+  rec.operator = copyOperator(operator);
+  slideRecord(rec, now);
+  return true;
+}
+
 export function destroySession(id: string | undefined | null): void {
   const bareId = resolveDestroyableSessionId(id);
   if (bareId) store.delete(bareId);

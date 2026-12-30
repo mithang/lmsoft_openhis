@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { getChargeItemByCode, resolveManageOrganizeId } from '@/lib/manage-api';
+import { mustChangeForbidden } from '@/lib/must-change-password';
 
 /**
  * GET /api/danh-muc/hang-muc-thu-phi/[sfxmCode] — Chi tiết 1 hạng mục thu phí
@@ -15,6 +16,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ sfxm
   if (!operator) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  const mustChange = mustChangeForbidden(req, operator);
+  if (mustChange) return mustChange;
   const { sfxmCode } = await params;
   // dot-3348: params Next đã giải mã 1 lần; decodeURIComponent lần 2
   // làm hỏng mã chứa '%' (URIError -> 500) và biến '%20' thành khoảng trắng.

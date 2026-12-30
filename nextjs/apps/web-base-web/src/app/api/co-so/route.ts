@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { catalogError, catalogOk, catalogUnauthorized, getCatalogOperator } from '@/lib/catalog';
 import { getOrgList, resolveManageOrganizeId } from '@/lib/manage-api';
 import { normalizeOrg } from '@/lib/orgs';
+import { mustChangeForbidden } from '@/lib/must-change-password';
 
 /**
  * GET /api/co-so — cơ sở y tế (dot-124 #136, research-15).
@@ -15,6 +16,8 @@ import { normalizeOrg } from '@/lib/orgs';
 export async function GET(req: NextRequest) {
   const operator = getCatalogOperator(req);
   if (!operator) return catalogUnauthorized();
+  const mustChange = mustChangeForbidden(req, operator);
+  if (mustChange) return mustChange;
   try {
     // dot-3353: dùng chung resolveManageOrganizeId như mọi route
     // Manage (dot-3348) — trước đây trim-check nhưng gửi nguyên văn

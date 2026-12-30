@@ -8,6 +8,7 @@ import {
   fetchCatalog,
   getCatalogOperator,
 } from '@/lib/catalog';
+import { mustChangeForbidden } from '@/lib/must-change-password';
 
 /**
  * GET /api/danh-muc/bac-si-theo-chuc-vu?dutyCode=… — bác sĩ theo chức vụ
@@ -24,6 +25,8 @@ import {
 export async function GET(req: NextRequest) {
   const operator = getCatalogOperator(req);
   if (!operator) return catalogUnauthorized();
+  const mustChange = mustChangeForbidden(req, operator);
+  if (mustChange) return mustChange;
   const dutyCode = req.nextUrl.searchParams.get('dutyCode')?.trim() || undefined;
   // dot-r17-s2: giới hạn độ dài mã chức vụ fail-closed như BFF chẩn đoán
   // (vòng 15) — mã khổng lồ không được phản hồi nguyên văn trong JSON.

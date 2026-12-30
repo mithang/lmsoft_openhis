@@ -435,11 +435,27 @@ export function envelope<T>(data: T) {
   return { AppId: baseApiAppId(), Timestamp: formatDotNetTimestamp(), Data: stripEnvelopeKeys(data) };
 }
 
+/**
+ * Vòng 28 S2 (MustChangePassword, mẫu hosp dot-2865): CheckPwd
+ * mang thêm MustChangePassword (bool? .NET, vendor 1/0 giữ
+ * semantics như locked) — schema dùng chung chưa khai field nên mở
+ * rộng cục bộ tại cổng này, thiếu/null = không ép (backend
+ * cũ/chưa DDL), rác khác fail-closed parse.
+ */
+const CheckPwdSchema = SysUserVSchema.extend({
+  mustChangePassword: z
+    .preprocess(
+      (v) => (v === 1 ? true : v === 0 ? false : v),
+      z.boolean().nullable().optional(),
+    )
+    .transform((v) => v === true),
+});
+
 /** CheckPwd — AllowAnonymous. Password MD5 ở server (mật khẩu gốc không log/không lưu). */
 export async function checkPwd(username: string, passwordPlain: string) {
   const md5 = createHash('md5').update(passwordPlain, 'utf8').digest('hex');
   const parsed = LoginBOSchema.parse({ Username: username, Password: md5 });
-  return baseApi().post('/api/login/CheckPwd', envelope(parsed), SysUserVSchema);
+  return baseApi().post('/api/login/CheckPwd', envelope(parsed), CheckPwdSchema);
 }
 
 /** Cách dùng thuốc — AllowAnonymous. Dữ liệu tham chiếu thật (Base Web không có luồng nghiệp vụ nào dùng tới — xem ROUTE-INVENTORY.md §0). */
@@ -567,4 +583,94 @@ export async function getAppMenuList(operator: { userId?: string | null; roleIdL
     ValidLimit: true,
   });
   return baseApi().post('/api/system/GetAppMenuList', envelope({ ...req, MenuAppId: operator.menuAppId ?? baseApiAppId() }), BaseApiMenuRowsSchema);
+}
+
+/**
+ * Vòng 28 S2 (MustChangePassword, mẫu hosp dot-2887): cờ
+ * must-change authoritative từ DB qua BuildLoginStatusOpr bằng JWT
+ * dịch vụ (đường getMenuList đã dùng) — snapshot operator SSO
+ * trong Redis có thể thiếu cờ (mint trước khi backend có cột) nên
+ * nhận phiên/đăng nhập không được tin snapshot absent là không ép.
+ * Chỉ tin khi userId enrich khớp phiên; backend thiếu cờ/lệch danh
+ * tính/lỗi enrich -> undefined (caller giữ cờ snapshot/CheckPwd,
+ * không khóa đăng nhập vì hạ tầng enrich). Fetcher tiêm được để
+ * test.
+ */
+export type MustChangeFlagFetcher = (
+  operator: SvcOperatorContext,
+) => Promise<Record<string, unknown> | null>;
+
+async function fetchOperatorForMustChangeFlag(
+  operator: SvcOperatorContext,
+): Promise<Record<string, unknown> | null> {
+  const auth = await svcAuth(operator);
+  const full = await baseApi().post(
+    '/api/login/BuildLoginStatusOpr',
+    svcEnvelope(operator.userId, operator),
+    OperatorModelSchema,
+    auth,
+  );
+  return full as Record<string, unknown>;
+}
+
+export async function resolveMustChangePasswordFlagWith(
+  operator: SvcOperatorContext,
+  fetchOperator: MustChangeFlagFetcher,
+): Promise<boolean | undefined> {
+  const userId = operator.userId?.trim() ?? '';
+  if (!userId) return undefined;
+  try {
+    const full = await fetchOperator(operator);
+    if (!full) return undefined;
+    const fullUserId =
+      typeof full.userId === 'string' ? full.userId.trim() : '';
+    if (!fullUserId || fullUserId !== userId) return undefined;
+    const rawFlag = full['mustChangePassword'] ?? full['MustChangePassword'];
+    return rawFlag === true || rawFlag === 1
+      ? true
+      : rawFlag === false || rawFlag === 0
+        ? false
+        : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const MUST_CHANGE_FLAG_CACHE_MS = 60 * 1000;
+const mustChangeFlagCache = new Map<
+  string,
+  { flag: boolean; expiresAt: number }
+>();
+
+/** Bản production: cache 60 giây chỉ kết quả boolean theo userId@tổ chức. */
+export async function resolveMustChangePasswordFlag(
+  operator: SvcOperatorContext,
+): Promise<boolean | undefined> {
+  const userId = operator.userId?.trim() ?? '';
+  if (!userId) return undefined;
+  const key = `${userId}@${svcOrganizeId(operator)}`;
+  const cached = mustChangeFlagCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.flag;
+  const flag = await resolveMustChangePasswordFlagWith(
+    operator,
+    fetchOperatorForMustChangeFlag,
+  );
+  if (typeof flag === 'boolean') {
+    mustChangeFlagCache.set(key, {
+      flag,
+      expiresAt: Date.now() + MUST_CHANGE_FLAG_CACHE_MS,
+    });
+  }
+  return flag;
+}
+
+/** Tự đổi mật khẩu xong: bỏ cache true để lần enrich kế không hồi cờ. */
+export function invalidateMustChangePasswordCache(
+  operator: SvcOperatorContext,
+): void {
+  const userId = operator.userId?.trim() ?? '';
+  if (!userId) return;
+  for (const key of mustChangeFlagCache.keys()) {
+    if (key.startsWith(`${userId}@`)) mustChangeFlagCache.delete(key);
+  }
 }

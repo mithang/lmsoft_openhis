@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getMenuList } from '@/lib/baseapi';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { mustChangeForbidden } from '@/lib/must-change-password';
 
 /**
  * GET /api/menu — menu theo vai trò thật (BaseAPI POST api/system/GetMenuList).
@@ -17,6 +18,8 @@ export async function GET(req: NextRequest) {
   if (!operator) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  const mustChange = mustChangeForbidden(req, operator);
+  if (mustChange) return mustChange;
   try {
     const menu = await getMenuList(operator);
     const seen = new Set<string>();
