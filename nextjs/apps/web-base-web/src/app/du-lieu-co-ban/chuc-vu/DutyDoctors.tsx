@@ -61,7 +61,7 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
   return (
     <section aria-label="Bác sĩ ngoại trú theo chức vụ" className="mt-6 min-w-0 rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 shadow-sm sm:p-5" data-testid="duty-doctors">
       <h2 className="break-words text-lg font-bold text-[var(--his-ocean-deep)]">
-        Bác sĩ ngoại trú — chức vụ “{dutyName}” ({dutyCode})
+        Bác sĩ ngoại trú — chức vụ “{dutyName || 'chưa rõ tên chức vụ'}”{dutyCode ? ` (${dutyCode})` : ''}
       </h2>
       {loadError ? (
         <div data-testid="duty-doctors-error">
