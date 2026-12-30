@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 /**
  * Dữ liệu khởi tạo phía máy khách — dot-3355 (mục 13 ma trận
@@ -15,6 +15,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
  * HOSP.API chiếu topOrganize tối thiểu Id/Code/Name/ShortName/zt,
  * không trả điện thoại/email/địa chỉ/người phụ trách.
  * Chỉ đọc, không ghi dữ liệu.
+ * Vòng 22 S4 a11y: tải lại xong trả tiêu điểm về nút Tải lại
+ * (nút bị vô hiệu trong lúc tải nên tiêu điểm rơi về đầu
+ * trang), xóa từ khóa trả tiêu điểm về ô tìm từ điển.
  */
 
 export interface ClientsTopOrganize {
@@ -117,6 +120,15 @@ export function ClientsDataPanel() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [keyword, setKeyword] = useState('');
+  // Vòng 22 S4: giữ tiêu điểm qua tải lại/xóa từ khóa.
+  const reloadRef = useRef<HTMLButtonElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const pendingReloadFocusRef = useRef(false);
+  useEffect(() => {
+    if (loading || !pendingReloadFocusRef.current) return;
+    pendingReloadFocusRef.current = false;
+    reloadRef.current?.focus();
+  }, [loading]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -196,8 +208,9 @@ export function ClientsDataPanel() {
           </p>
         </div>
         <button
+          ref={reloadRef}
           type="button"
-          onClick={() => void load()}
+          onClick={() => { pendingReloadFocusRef.current = true; void load(); }}
           disabled={loading}
           aria-busy={loading || undefined}
           aria-label="Tải lại dữ liệu khởi tạo phía máy khách"
@@ -269,7 +282,10 @@ export function ClientsDataPanel() {
               <label className="min-w-0 flex-1 text-sm text-[var(--his-ocean-text)] sm:max-w-sm">
                 <span className="mb-1 block font-medium">Tìm loại hoặc mục từ điển</span>
                 <input
+                  ref={searchInputRef}
                   type="search"
+                  autoComplete="off"
+                  enterKeyHint="search"
                   value={keyword}
                   onChange={(e) => setKeyword(e.target.value)}
                   placeholder="Nhập mã hoặc tên cần tìm, không cần gõ dấu"
@@ -284,7 +300,13 @@ export function ClientsDataPanel() {
                 <button
                   type="button"
                   data-testid="clients-data-clear-search"
-                  onClick={() => setKeyword('')}
+                  aria-label="Xóa từ khóa tìm từ điển dùng chung"
+                  onClick={() => {
+                    setKeyword('');
+                    // Nút tự gỡ khỏi DOM sau khi xóa: trả tiêu
+                    // điểm về ô tìm thay vì rơi về đầu trang.
+                    searchInputRef.current?.focus();
+                  }}
                   className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--his-ocean-deep)] transition hover:border-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]"
                 >
                   Xóa từ khóa

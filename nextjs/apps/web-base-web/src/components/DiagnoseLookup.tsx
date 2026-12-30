@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { errorText, identityText } from '@/lib/identity-text';
 import { diagnosePageState, type DiagnosePage, type DiagnoseRow } from '@/lib/diagnose-page';
 import { AppButton, AppTable } from '@his-next/ui-web';
+import { browsePageLabel } from './ServerPagedBrowse';
 
 
 function cell(v: unknown): string {
@@ -24,6 +25,10 @@ function cell(v: unknown): string {
  * chẩn đoán/mã ICD-10 dạng chip, tên chẩn đoán đậm xanh biển sâu,
  * tổng số/phân trang định dạng vi-VN. Chỉ trình bày — không đổi
  * API, nghiệp vụ, route hay data-testid.
+ * Vòng 22 S4 a11y: phân trang nêu trang đích, xóa từ khóa trả
+ * tiêu điểm về ô tìm (nút tự gỡ khỏi DOM), tìm/chuyển trang
+ * xong tiêu điểm về dòng tổng kết quả thay vì rơi về đầu trang
+ * khi bảng bị thay bằng trạng thái tải.
  */
 export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
   const [keyword, setKeyword] = useState('');
@@ -33,6 +38,16 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const seqRef = useRef(0);
+  // Vòng 22 S4: giữ tiêu điểm qua các đường tự gỡ nút (xóa từ
+  // khóa) và thay bảng bằng trạng thái tải (tìm/chuyển trang).
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const totalRef = useRef<HTMLParagraphElement | null>(null);
+  const pendingResultFocusRef = useRef(false);
+  useEffect(() => {
+    if (loading || !pendingResultFocusRef.current) return;
+    pendingResultFocusRef.current = false;
+    totalRef.current?.focus();
+  }, [loading]);
 
   const load = useCallback(
     async (q: string, p: number) => {
@@ -94,8 +109,13 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
     if (q.length > 200) {
       setError('Từ khóa tìm kiếm tối đa 200 ký tự, vui lòng rút ngắn rồi tìm lại');
       setResult(null);
+      // Vòng 22 S4: lỗi tại ô tìm thì tiêu điểm về chính ô tìm
+      // để sửa ngay, không để người dùng tự dò lại vị trí.
+      searchInputRef.current?.focus();
+      searchInputRef.current?.select();
       return;
     }
+    pendingResultFocusRef.current = true;
     // dot-r15-s3: bấm Tìm kiếm lại với đúng từ khóa và trang hiện tại
     // trước đây là no-op (state không đổi nên effect không chạy) — sau
     // lỗi tải, người dùng kẹt với thông báo lỗi dù đã bấm tìm lại.
@@ -131,6 +151,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
               <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             </span>
             <input
+            ref={searchInputRef}
             type="search"
             autoComplete="off"
             enterKeyHint="search"
@@ -142,7 +163,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
               className="min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white py-3 pl-11 pr-4 text-base text-[var(--his-ocean-text)] shadow-[0_1px_2px_rgb(7_59_92/0.06)] outline-none transition placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] sm:text-lg"
             />
           </span>
-          <AppButton type="submit" data-testid="chan-doan-search-button">
+          <AppButton type="submit" data-testid="chan-doan-search-button" aria-label="Tìm kiếm chẩn đoán">
             Tìm kiếm
           </AppButton>
           {keyword.trim() || appliedQ ? (
@@ -150,10 +171,14 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
               type="button"
               variant="secondary"
               data-testid="chan-doan-clear-search"
+              aria-label="Xóa từ khóa tìm kiếm chẩn đoán"
               onClick={() => {
                 setKeyword('');
                 setAppliedQ('');
                 setPage(1);
+                // Nút tự gỡ khỏi DOM sau khi xóa: trả tiêu điểm
+                // về ô tìm thay vì rơi về đầu trang.
+                searchInputRef.current?.focus();
               }}
             >
               Xóa từ khóa
@@ -163,7 +188,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
       </form>
 
       <section aria-label="Kết quả tra cứu chẩn đoán">
-        <p role="status" aria-live="polite" className="inline-flex min-h-[44px] max-w-full flex-wrap items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] border-l-4 border-l-[var(--his-ocean-primary)] px-4 py-2 text-sm font-semibold tabular-nums text-[var(--his-ocean-deep)]" data-testid="chan-doan-total">
+        <p ref={totalRef} tabIndex={-1} role="status" aria-live="polite" className="inline-flex min-h-[44px] max-w-full flex-wrap items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] border-l-4 border-l-[var(--his-ocean-primary)] px-4 py-2 text-sm font-semibold tabular-nums text-[var(--his-ocean-deep)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]" data-testid="chan-doan-total">
           {loading
             ? 'Đang tải dữ liệu…'
             : result
@@ -182,7 +207,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
             <div data-testid="chan-doan-error" role="alert" className="rounded-[var(--his-radius-md)] border border-red-200 border-l-4 border-l-red-700 bg-red-50 px-4 py-3 text-sm text-red-800 shadow-[0_4px_14px_rgb(7_59_92/0.08)]">
               <p className="font-semibold">Chưa tải được danh mục chẩn đoán</p>
               <p className="mt-1">{error}</p>
-              <button type="button" data-testid="chan-doan-retry" onClick={() => void load(appliedQ, page)} className="mt-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--his-ocean-header)] transition hover:border-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
+              <button type="button" data-testid="chan-doan-retry" aria-label="Thử tải lại danh mục chẩn đoán" onClick={() => { pendingResultFocusRef.current = true; void load(appliedQ, page); }} className="mt-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--his-ocean-header)] transition hover:border-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
                 Thử tải lại
               </button>
             </div>
@@ -199,7 +224,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                 <span aria-hidden="true">↔</span>
                 Bảng có thể vuốt ngang trên điện thoại để xem thêm cột.
               </p>
-              <div role="region" aria-label="Bảng danh mục chẩn đoán" tabIndex={0} className="his-crud-table his-crud-scroll max-w-full overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white shadow-[0_4px_14px_rgb(7_59_92/0.08)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
+              <div role="region" aria-label="Bảng danh mục chẩn đoán, cuộn ngang để xem thêm cột" tabIndex={0} className="his-crud-table his-crud-scroll max-w-full overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white shadow-[0_4px_14px_rgb(7_59_92/0.08)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
                 <AppTable
                   caption="Danh mục chẩn đoán"
                   rows={result.data}
@@ -235,7 +260,8 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                   type="button"
                   variant="secondary"
                   disabled={page <= 1}
-                  onClick={() => setPage(page - 1)}
+                  aria-label={browsePageLabel('prev', page - 1, 'danh mục chẩn đoán')}
+                  onClick={() => { pendingResultFocusRef.current = true; setPage(page - 1); }}
                   data-testid="chan-doan-prev"
                 >
                   Trang trước
@@ -247,7 +273,8 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                   type="button"
                   variant="secondary"
                   disabled={page >= totalPages}
-                  onClick={() => setPage(page + 1)}
+                  aria-label={browsePageLabel('next', page + 1, 'danh mục chẩn đoán')}
+                  onClick={() => { pendingResultFocusRef.current = true; setPage(page + 1); }}
                   data-testid="chan-doan-next"
                 >
                   Trang sau
