@@ -37,58 +37,35 @@ import { BFF_APP_ID, getUserToken } from './user-token';
  * node cây. Xem `/tmp/dot56-probe-summary.md` §2.
  */
 
-// dot-2075 (mẫu dot-2073/2074): chỉ chuỗi thật (nguyên văn) + số hữu
-// hạn mới thành chuỗi — bool/Infinity/NaN từng thành mã/tên giả
-// ('true'/'Infinity'), object/mảng từng ném vỡ cả danh sách vì 1 dòng.
-// Sai kiểu thành null (thiếu), null/thiếu giữ nguyên.
-const optStr = z
-  .unknown()
-  .optional()
-  .transform((v): string | null | undefined =>
-    v === null || v === undefined
-      ? v
-      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
-        ? String(v)
-        : null,
-  );
-// dot-2076: bool .NET thật + cờ vendor 1/0 (số/chuỗi '1'/'0' — CIS
-// dot-1652 locked/yjbz 1/0 từng vỡ cả danh sách) giữ semantics;
-// 'true'/'false'/Infinity/NaN/số khác/object/mảng là rác -> null
-// (không rõ) thay vì ném vỡ danh sách hay thành cờ giả trên hiển thị
-// khóa tài khoản/khoa kỹ thuật/thuốc lẻ. null/thiếu giữ nguyên.
-const optBool = z
-  .unknown()
-  .optional()
-  .transform((v): boolean | null | undefined =>
-    v === null || v === undefined
-      ? v
-      : typeof v === 'boolean'
-        ? v
-        : v === 1 || (typeof v === 'string' && v.trim() === '1')
-          ? true
-          : v === 0 || (typeof v === 'string' && v.trim() === '0')
-            ? false
-            : null,
-  );
-// dot-2075: zt/yjbz vô hướng giữ nguyên (chuỗi/số hữu hạn/bool .NET
-// thật — fixture yjbz bool, zt '1'/1/bool), nhưng Infinity/NaN từng
-// hiện thô và object/mảng ném vỡ cả danh sách; sai kiểu thành null.
-const looseStr = z
-  .unknown()
-  .optional()
-  .transform(
-    (v): string | number | boolean | null | undefined =>
-      v === undefined ||
-      v === null ||
-      typeof v === 'string' ||
-      typeof v === 'boolean' ||
-      (typeof v === 'number' && Number.isFinite(v))
-        ? (v as string | number | boolean | null | undefined)
-        : null,
-  );
+// Vòng 33 S3: chốt field-level họ người dùng (residual vòng 32
+// S4; họ dân tộc/quốc tịch/tính chất bệnh nhân tầng mảng đã chốt
+// vòng 32). Spec .NET: SysUserController.GetPagintionUserListAsync
+// trả PageResponseRow<List<SysUserVO>>; SysUserDmnService.
+// GetPagintionUserList dựng `new SysUserVO` với Account/Id/
+// TopOrganizeId/LanguageType/Locked/zt từ a=SysUserVEntity,
+// gh/Name/DepartmentCode/OrganizeId từ c (LEFT JOIN staff),
+// DepartmentName từ d (LEFT JOIN khoa), OrganizeName gán orgName
+// (có thể null), UserPassword/UserSecretkey gán null tường minh.
+// SysUserVO: gh/Name/DepartmentCode/DepartmentName/OrganizeId/
+// OrganizeName string; SysUserVEntity: Id/TopOrganizeId/Account
+// [Required] string, LanguageType string?, Locked bool?,
+// zt [Required] string nhưng live có thể null (dot-2254) nên giữ
+// null thật. Newtonsoft serialize mọi property kể cả null nên
+// thiếu field là lệch hợp đồng. Trước sửa guard lỏng dot-2075/
+// 2076 biến sai kiểu thành null lặng (gh số thành chuỗi, locked
+// 1/'0' thành bool, zt số/bool giữ nguyên) và mọi field optional
+// nên dòng {} qua thành người dùng giả 200. Nay chuỗi nullable
+// bắt buộc có mặt, danh tính chuỗi không trắng, locked chỉ
+// bool/null thật; lệch spec ném BAD_SCHEMA -> route
+// /api/nguoi-dung(+/[account]) usersError 502 tiếng Việt có dấu.
+// Passthrough field lạ vendor thêm (vd mustChangePassword).
+const identityStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'Trường danh tính người dùng không được để trắng');
+const nullableStr = z.string().nullable();
 
 /**
- * Schema LỎNG theo đúng 14 field thật — nhưng CHỈ 12 field trả client.
+ * Schema strict theo đúng 14 field thật — nhưng CHỈ 12 field trả client.
  * `userPassword`/`userSecretkey` KHÔNG có trong schema và bị loại bỏ dứt
  * khoát ở `toPublicUser` (kể cả khi vendor một ngày nào đó trả non-null).
  * `organizeName` giữ lại (null trên demo — BFF hiển thị tên org phải tự
@@ -96,18 +73,18 @@ const looseStr = z
  */
 export const SysUserRowSchema = z
   .object({
-    gh: optStr,
-    name: optStr,
-    departmentCode: optStr,
-    departmentName: optStr,
-    organizeId: optStr,
-    organizeName: optStr,
-    id: optStr,
-    topOrganizeId: optStr,
-    account: optStr,
-    languageType: optStr,
-    locked: optBool,
-    zt: looseStr,
+    gh: nullableStr,
+    name: nullableStr,
+    departmentCode: nullableStr,
+    departmentName: nullableStr,
+    organizeId: nullableStr,
+    organizeName: nullableStr,
+    id: identityStr,
+    topOrganizeId: identityStr,
+    account: identityStr,
+    languageType: nullableStr,
+    locked: z.boolean().nullable(),
+    zt: nullableStr,
   })
   .passthrough();
 export type SysUserRow = z.infer<typeof SysUserRowSchema>;
@@ -283,22 +260,15 @@ export interface SysUserPageResult {
 // dòng); gh/Name/DepartmentCode/OrganizeId từ c và
 // DepartmentName từ d qua LEFT JOIN (cs:57) nên null hợp lệ khi
 // user chưa gắn staff/khoa, OrganizeName gán orgName có thể null
-// (cs:74-77, probe null) — các field đó giữ guard
-// optStr/looseStr/optBool dot-2075/2076 nguyên trạng. Trước đây
+// (cs:74-77, probe null) — các field đó giữ null thật, vòng 33
+// S3 siết field-level ngay trong SysUserRowSchema. Trước đây
 // rows unknown + `?? []`: dòng {}/thiếu danh tính/sai kiểu danh
 // tính thành dòng người dùng giả 200, rows null/thiếu thành rỗng
 // giả kèm total thật. Nay fail-closed: ApiClient ném BAD_SCHEMA
 // -> route /api/nguoi-dung(+/[account]) usersError 502 tường
 // minh. rows.length lệch slice theo PageIndexOffset cũng là
 // upstream hỏng (total/rows lệch nhau) -> fail.
-const identityStr = z
-  .string()
-  .refine((v) => v.trim().length > 0, 'Trường danh tính người dùng không được để trắng');
-const SysUserPageRowSchema = SysUserRowSchema.extend({
-  id: identityStr,
-  topOrganizeId: identityStr,
-  account: identityStr,
-});
+const SysUserPageRowSchema = SysUserRowSchema;
 
 export function SysUserPageDataSchema(offset: number, limit: number) {
   return z
