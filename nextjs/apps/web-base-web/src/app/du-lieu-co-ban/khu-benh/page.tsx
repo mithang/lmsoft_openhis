@@ -39,12 +39,12 @@ export default async function Page() {
         source="Dữ liệu thật từ hệ thống gốc."
       />
 
-      <h2 className="mt-8 border-t border-[var(--his-ocean-border)] pt-6 text-lg font-bold text-[var(--his-ocean-deep)]">Khu theo khoa</h2>
-      <p className="mt-1 text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
+      <h2 className="mt-8 w-full max-w-none border-t border-[#d0d7de] bg-white pt-6 text-lg font-bold text-[#1f2a33] shadow-none">Khu theo khoa</h2>
+      <p className="mt-1 w-full max-w-none text-sm leading-relaxed text-[#425466]">
         Quan hệ khoa — khu bệnh. API gốc chỉ nhận mã tổ chức nên bảng liệt kê toàn bộ quan hệ
         của tổ chức hiện tại.
       </p>
-      <div className="mt-4 min-w-0">
+      <div className="mt-4 w-full min-w-0 max-w-none bg-white shadow-none">
         <CatalogClient
           slug="khu-theo-khoa"
           testId="khu-theo-khoa"

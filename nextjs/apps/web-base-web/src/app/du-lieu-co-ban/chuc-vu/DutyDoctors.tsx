@@ -65,45 +65,42 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
     };
   }, [dutyCode, reloadSeq]);
 
-  // Vòng 25 S3 (senior tự duyệt, mẫu thẻ chi tiết HIS/EMR vòng
-  // 20–24): thẻ trắng vạch gradient xanh biển, eyebrow + tiêu đề
-  // phân cấp + huy hiệu phạm vi bằng chữ, trạng thái rỗng viền
-  // đứt, số đếm huy hiệu vạch trái. Chỉ trình bày — không đổi
-  // API, nghiệp vụ, route, data-testid hay nhãn truy cập.
+  // Vòng 37 S3 (mẫu 3): khối trắng full chiều rộng, viền xám
+  // mỏng, một màu xanh #003087, không màu chuyển/huy hiệu tròn/
+  // bóng đổ. Chỉ trình bày — không đổi API, nghiệp vụ, route,
+  // data-testid hay nhãn truy cập.
   return (
-    <section aria-labelledby="duty-doctors-heading" className="relative mt-6 min-w-0 overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)] sm:p-5 sm:pt-6" data-testid="duty-doctors">
-      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+    <section aria-labelledby="duty-doctors-heading" className="mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d0d7de] bg-white p-4 text-[#1f2a33] shadow-none sm:p-5" data-testid="duty-doctors">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Dữ liệu cơ bản · Nhân sự</p>
-          <h2 ref={headingRef} id="duty-doctors-heading" tabIndex={-1} className="mt-1 break-words rounded-lg text-xl font-extrabold tracking-tight text-[var(--his-ocean-deep)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">Dữ liệu cơ bản · Nhân sự</p>
+          <h2 ref={headingRef} id="duty-doctors-heading" tabIndex={-1} className="mt-1 break-words rounded-sm text-xl font-bold text-[#1f2a33] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
             Bác sĩ ngoại trú — chức vụ “{dutyName || 'chưa rõ tên chức vụ'}”{dutyCode ? ` (${dutyCode})` : ''}
           </h2>
-          <p className="mt-1 text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">Danh sách chỉ đọc theo chức vụ đã chọn ở bảng trên.</p>
+          <p className="mt-1 text-sm leading-relaxed text-[#425466]">Danh sách chỉ đọc theo chức vụ đã chọn ở bảng trên.</p>
         </div>
-        <span className="inline-flex min-h-[44px] shrink-0 items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-1 text-xs font-bold text-[var(--his-ocean-header)]">Chỉ đọc · Theo chức vụ</span>
+        <span className="inline-flex min-h-[44px] shrink-0 items-center text-sm font-medium text-[#425466]">Chỉ đọc · Theo chức vụ</span>
       </div>
       {loadError ? (
         <div className="mt-4" data-testid="duty-doctors-error">
           <ErrorState title="Không tải được danh sách bác sĩ" description={loadError} onRetry={() => setReloadSeq((n) => n + 1)} />
         </div>
       ) : rows === null ? (
-        <div className="mt-4 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-3 sm:p-4" data-testid="duty-doctors-loading">
+        <div className="mt-4 w-full max-w-none rounded-sm border border-[#d0d7de] bg-white p-3 shadow-none sm:p-4" data-testid="duty-doctors-loading">
           <LoadingState label="Đang tải danh sách bác sĩ…" />
         </div>
       ) : rows.length === 0 ? (
         <div data-testid="duty-doctors-empty">
-          <p role="status" className="mt-4 flex min-h-[44px] items-center justify-center rounded-xl border border-dashed border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-4 py-6 text-center text-sm font-medium leading-relaxed text-[var(--his-ocean-deep)]">
+          <p role="status" className="mt-4 flex min-h-[44px] w-full max-w-none items-center justify-center rounded-sm border border-[#d0d7de] bg-white px-4 py-6 text-center text-sm font-medium leading-relaxed text-[#1f2a33] shadow-none">
             Chưa có bác sĩ ngoại trú nào cho chức vụ này — hệ thống gốc hiện trả rỗng (lỗi của nhà cung cấp gốc:
             không truyền mã chức vụ khi truy vấn). Không phải do chưa chọn chức vụ.
           </p>
-          <p className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--his-ocean-border)] bg-white px-3 py-1 text-sm font-medium text-[var(--his-ocean-text-muted)]">
-            <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />
+          <p className="mt-3 flex min-h-[44px] items-center text-sm font-medium text-[#425466]">
             Nguồn: bác sĩ theo chức vụ từ hệ thống gốc.
           </p>
         </div>
       ) : (
-        <div className="his-crud-table mt-4 min-w-0 max-w-full rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-2 sm:p-3" data-testid="duty-doctors-table">
+        <div className="mt-4 w-full min-w-0 max-w-none overflow-x-auto rounded-sm border border-[#d0d7de] bg-white p-2 shadow-none sm:p-3 [&_table]:w-full [&_table]:!bg-white [&_thead_th]:!bg-[#f0f4f5] [&_thead_th]:![background-image:none] [&_thead_th]:!text-[#1f2a33] [&_tbody_tr]:!bg-white [&_tbody_td]:!border-b [&_tbody_td]:!border-[#e5e9ec]" data-testid="duty-doctors-table">
           <AppTable
             caption="Danh sách bác sĩ ngoại trú theo chức vụ"
             columns={[
@@ -116,7 +113,7 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
             getRowKey={(r, i) => `${identityText(r.staffGh)}-${identityText(r.dutyCode)}-${i}`}
             emptyTitle="Chưa có bác sĩ ngoại trú nào"
           />
-          <p role="status" aria-live="polite" className="mt-3 inline-flex min-h-[44px] items-center rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)] px-3 py-1 text-sm font-semibold tabular-nums text-[var(--his-ocean-deep)]" data-testid="duty-doctors-count">
+          <p role="status" aria-live="polite" className="mt-3 flex min-h-[44px] items-center text-sm font-semibold tabular-nums text-[#1f2a33]" data-testid="duty-doctors-count">
             Tổng số: {rows.length.toLocaleString('vi-VN')} bác sĩ.
           </p>
         </div>
