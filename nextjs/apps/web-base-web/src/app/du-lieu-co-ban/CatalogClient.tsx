@@ -135,24 +135,24 @@ export function CatalogClient({
 
   if (loadError) {
     return (
-      <div data-testid={`${testId}-error`} className="min-w-0">
+      <div data-testid={`${testId}-error`} className="w-full min-w-0 max-w-none">
         <ErrorState title="Không tải được danh sách" description={loadError} onRetry={() => setReloadSeq((n) => n + 1)} />
-        <p className="mt-2 text-sm text-[var(--his-ocean-text-muted)]">Nguồn: {source}</p>
+        <p className="mt-2 text-sm text-[#4c6272]">Nguồn: {source}</p>
       </div>
     );
   }
   if (rows === null) {
     return (
-      <div data-testid={`${testId}-loading`}>
+      <div data-testid={`${testId}-loading`} className="w-full min-w-0 max-w-none">
         <LoadingState label="Đang tải danh sách…" />
       </div>
     );
   }
 
   return (
-    <div className="min-w-0 max-w-full">
-      <div className="mb-4 flex flex-wrap items-end gap-2 rounded-2xl border border-[var(--his-ocean-border)] bg-[#F4F9FC] p-3 shadow-[var(--his-shadow-sm)] sm:p-4">
-        <label className="flex min-w-0 grow flex-col gap-1 text-sm font-semibold text-[var(--his-ocean-deep)]">
+    <div className="w-full min-w-0 max-w-none">
+      <div className="mb-4 flex w-full flex-wrap items-end gap-2 rounded-sm border border-[#D0D7DE] bg-white p-3 shadow-none sm:p-4">
+        <label className="flex min-w-0 grow flex-col gap-1 text-sm font-semibold text-[#212b32]">
           {searchPlaceholder}
           <input
             ref={searchInputRef}
@@ -167,7 +167,7 @@ export function CatalogClient({
               setPage(1);
             }}
             placeholder={searchPlaceholder}
-            className="min-h-[44px] w-full min-w-0 rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none transition-shadow placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]"
+            className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 text-base text-[#212b32] outline-none transition-shadow placeholder:text-[#4c6272] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087]"
           />
         </label>
         {query.trim() ? (
@@ -180,42 +180,39 @@ export function CatalogClient({
               setPage(1);
               searchInputRef.current?.focus();
             }}
-            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-header)] transition-colors hover:bg-[var(--his-ocean-tint)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)]"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-sm border border-[#768692] bg-white px-3 text-sm font-semibold text-[#003087] transition-colors hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087]"
           >
             Xóa từ khóa
           </button>
         ) : null}
       </div>
 
-      {/* Vòng 18 S3: dải KPI từ dữ liệu thật (khớp lọc / tổng / trang),
+      {/* Vòng 37 S2 mẫu 3: ba ô số liệu trắng phẳng viền xám từ dữ liệu thật (khớp lọc / tổng / trang),
           giữ nguyên data-testid + câu tổng số cho kiểm tra cũ. */}
       <div role="status" aria-live="polite" data-testid={`${testId}-count`} className="mb-3 min-w-0">
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Tổng quan danh mục">
-          <li className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
-            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[#1283C3]" />
-            <p className="text-sm font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Đang khớp</p>
-            <p className="mt-1 text-3xl font-extrabold tabular-nums tracking-tight text-[var(--his-ocean-deep)]">{filtered.length}</p>
-            <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">
+          <li className="min-w-0 rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none">
+            <p className="text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">Đang khớp</p>
+            <p className="mt-1 text-2xl font-bold tabular-nums tracking-tight text-[#003087]">{filtered.length}</p>
+            <p className="mt-1 text-sm text-[#4c6272]">
               Tổng số: {filtered.length} / {rows.length} dòng
               {query.trim() ? ` — khớp từ khóa “${query.trim()}”` : ''}
             </p>
           </li>
-          <li className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
-            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[#0A5C8C]" />
-            <p className="text-sm font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Đang hiển thị</p>
-            <p className="mt-1 text-3xl font-extrabold tabular-nums tracking-tight text-[var(--his-ocean-deep)]">{pageRows.length}</p>
-            <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">dòng trên trang hiện tại</p>
+          <li className="min-w-0 rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none">
+            <p className="text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">Đang hiển thị</p>
+            <p className="mt-1 text-2xl font-bold tabular-nums tracking-tight text-[#003087]">{pageRows.length}</p>
+            <p className="mt-1 text-sm text-[#4c6272]">dòng trên trang hiện tại</p>
           </li>
-          <li className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
-            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[#073B5C]" />
-            <p className="text-sm font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Trang</p>
-            <p className="mt-1 text-3xl font-extrabold tabular-nums tracking-tight text-[var(--his-ocean-deep)]">{safePage} / {totalPages}</p>
-            <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">theo điều kiện lọc hiện tại</p>
+          <li className="min-w-0 rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none">
+            <p className="text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">Trang</p>
+            <p className="mt-1 text-2xl font-bold tabular-nums tracking-tight text-[#003087]">{safePage} / {totalPages}</p>
+            <p className="mt-1 text-sm text-[#4c6272]">theo điều kiện lọc hiện tại</p>
           </li>
         </ul>
       </div>
 
-      <div data-testid={`${testId}-table`} role="region" aria-label={`Bảng dữ liệu: ${caption}, cuộn ngang để xem thêm cột`} tabIndex={0} className="min-w-0 max-w-full overflow-x-auto rounded-2xl border border-[var(--his-ocean-border)] bg-white shadow-[var(--his-shadow-sm)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
+      <div data-testid={`${testId}-table`} role="region" aria-label={`Bảng dữ liệu: ${caption}, cuộn ngang để xem thêm cột`} tabIndex={0} className="w-full min-w-0 max-w-none overflow-x-auto rounded-sm border border-[#D0D7DE] bg-white shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
         <div className="his-crud-table min-w-0 max-w-full">
         <AppTable
           caption={caption}
@@ -248,7 +245,7 @@ export function CatalogClient({
                         data-testid={`${testId}-select-${identityText(r[searchKeys[0] ?? ''])}`}
                         aria-label={`${selectLabel} ${caption}${identity ? ` ${identity}` : ''}`}
                         onClick={() => onSelectRow(r)}
-                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-primary)] transition-colors hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)]"
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-3 text-sm font-semibold text-[#003087] transition-colors hover:bg-[#F0F4F5] hover:text-[#212b32] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087]"
                       >
                         {selectLabel}
                       </button>
@@ -277,15 +274,15 @@ export function CatalogClient({
       </div>
 
       {totalPages > 1 ? (
-        <nav aria-label={`Phân trang ${caption}`} className="mt-3 flex flex-wrap items-center gap-2 text-sm font-medium text-[var(--his-ocean-text-muted)]" data-testid={`${testId}-pagination`}>
-          <span ref={pageStatusRef} tabIndex={-1} role="status" aria-live="polite" aria-current="page" className="inline-flex min-h-[44px] items-center rounded-lg px-1 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">Trang {safePage} / {totalPages} — {filtered.length} dòng.</span>
+        <nav aria-label={`Phân trang ${caption}`} className="mt-3 flex flex-wrap items-center gap-2 text-sm font-medium text-[#4c6272]" data-testid={`${testId}-pagination`}>
+          <span ref={pageStatusRef} tabIndex={-1} role="status" aria-live="polite" aria-current="page" className="inline-flex min-h-[44px] items-center rounded-sm px-1 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">Trang {safePage} / {totalPages} — {filtered.length} dòng.</span>
           <button
             type="button"
             data-testid={`${testId}-prev`}
             aria-label={safePage <= 1 ? `Trang trước — đã ở trang đầu tiên, không có trang trước — ${caption}` : `Trang trước, tới trang ${safePage - 1} — ${caption}`}
             aria-disabled={safePage <= 1}
             onClick={() => gotoPage(safePage - 1)}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-primary)] transition-colors hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] aria-disabled:cursor-not-allowed aria-disabled:border-[var(--his-ocean-border)] aria-disabled:bg-[var(--his-ocean-bg)] aria-disabled:text-[var(--his-ocean-text-muted)]"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-3 text-sm font-semibold text-[#003087] transition-colors hover:bg-[#F0F4F5] hover:text-[#212b32] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:border-[#D0D7DE] aria-disabled:bg-[#F0F4F5] aria-disabled:text-[#4c6272]"
           >
             Trang trước
           </button>
@@ -295,14 +292,14 @@ export function CatalogClient({
             aria-label={safePage >= totalPages ? `Trang sau — đã ở trang cuối cùng, không có trang sau — ${caption}` : `Trang sau, tới trang ${safePage + 1} — ${caption}`}
             aria-disabled={safePage >= totalPages}
             onClick={() => gotoPage(safePage + 1)}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-primary)] transition-colors hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] aria-disabled:cursor-not-allowed aria-disabled:border-[var(--his-ocean-border)] aria-disabled:bg-[var(--his-ocean-bg)] aria-disabled:text-[var(--his-ocean-text-muted)]"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-3 text-sm font-semibold text-[#003087] transition-colors hover:bg-[#F0F4F5] hover:text-[#212b32] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:border-[#D0D7DE] aria-disabled:bg-[#F0F4F5] aria-disabled:text-[#4c6272]"
           >
             Trang sau
           </button>
         </nav>
       ) : null}
 
-      <p className="mt-4 border-t border-[var(--his-ocean-border)] pt-3 text-sm text-[var(--his-ocean-text-muted)]">Nguồn: {source}</p>
+      <p className="mt-4 border-t border-[#D0D7DE] pt-3 text-sm text-[#4c6272]">Nguồn: {source}</p>
     </div>
   );
 }

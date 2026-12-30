@@ -3,9 +3,10 @@ import { Shell } from '@/components/Shell';
 import { PremiumCatalogCard, PremiumCatalogHero } from './PremiumCatalogHero';
 
 /**
- * Khung trang danh mục chỉ-đọc dot-55; dot-3368 premium ocean:
- * hero xanh biển + thẻ trắng bọc nội dung, ghi chú chỉ-đọc giữ nguyên
- * chữ và data-testid. Không đổi logic/API.
+ * Khung trang danh mục chỉ-đọc dot-55; vòng 37 S2 mẫu 3: đầu trang
+ * trắng phẳng + khung trắng viền xám mỏng bọc nội dung rộng hết màn
+ * hình, ghi chú chỉ-đọc giữ nguyên chữ và data-testid. Không đổi
+ * logic, dữ liệu hay đường dẫn.
  */
 export function CatalogPageShell({
   userCode,
