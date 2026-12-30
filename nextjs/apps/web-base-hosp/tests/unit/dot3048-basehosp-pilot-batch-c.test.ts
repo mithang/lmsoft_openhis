@@ -9,7 +9,9 @@ import { displayMenuLabel } from '@/lib/dynamic-menu';
  * khóa kịch bản giới thiệu sản phẩm tiếng Việt có dấu và ba sửa
  * chữa nhỏ phát hiện trong batch — khóa từ điển menu suy từ nhãn
  * có dấu (vòng 75), DynamicMenuNav áp displayMenuLabel khi render
- * (vòng 75), phản hồi must-change của /api/menu bọc no-store
+ * (vòng 75; mẫu 3 qua menuDisplayLabel ở component, vẫn ủy quyền
+ * displayMenuLabel và bổ sung chuẩn hóa 3 nhãn nhóm gốc DB thiếu
+ * dấu), phản hồi must-change của /api/menu bọc no-store
  * (vòng 71). Quy trình sáu bước ghi trong tài liệu kịch bản.
  */
 
@@ -72,12 +74,24 @@ describe('dot3048 pilot batch C vòng 51–75', () => {
     expect(lib).toContain('menuLabelKey(alias)');
   });
 
-  it('DynamicMenuNav áp displayMenuLabel cho cả lá và nhóm (vòng 75)', () => {
+  it('DynamicMenuNav mẫu 3 áp menuDisplayLabel cho cả lá và nhóm, vẫn ủy quyền displayMenuLabel (vòng 75)', () => {
     const nav = read('src/components/DynamicMenuNav.tsx');
     expect(nav).toContain('displayMenuLabel,');
+    // Mẫu 3: cả lá (Link) và nhóm (p) render qua menuDisplayLabel;
+    // helper tra bảng chuẩn hóa 3 nhãn nhóm gốc DB thiếu dấu ngoài
+    // từ điển lib trước, còn lại ủy quyền displayMenuLabel(label,
+    // href) như vòng 75 — khóa cả hai lớp, không render nhãn thô.
     expect(
-      nav.match(/displayMenuLabel\(item\.label, item\.href\)/g),
+      nav.match(/menuDisplayLabel\(item\.label, item\.href\)/g),
     ).toHaveLength(2);
+    expect(nav).toContain(
+      'MENU_GROUP_LABEL_OVERRIDES[key] ?? displayMenuLabel(label, href)',
+    );
+    expect(nav).toContain("'co so du lieu': 'Cơ sở dữ liệu'");
+    expect(nav).toContain(
+      "'cong cu bao hiem y te': 'Công cụ bảo hiểm y tế'",
+    );
+    expect(nav).toContain("'bao cao quan ly': 'Báo cáo quản lý'");
     expect(nav).not.toContain('{item.label}');
   });
 
