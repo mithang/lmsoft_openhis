@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { splitLinkedUsageCodes, type CatalogRow } from '@/lib/drug-dictionary';
 import { identityText } from '@/lib/identity-text';
@@ -103,9 +103,17 @@ export function FormulationUsageLink() {
   const [jxCode, setJxCode] = useState('');
   // dot-3397: thử tải lại tại chỗ khi lỗi.
   const [reloadSeq, setReloadSeq] = useState(0);
+  // Vòng 24 S3: nút Thử lại tự gỡ khỏi DOM khi tải lại nên tiêu
+  // điểm rơi về body; ghi ý định chờ để trả tiêu điểm khi có kết
+  // quả (ô chọn/dòng rỗng/vùng lỗi). Tải đầu không đặt ý định.
+  const retryFocusRef = useRef(false);
+  const selectRef = useRef<HTMLSelectElement | null>(null);
+  const errorRef = useRef<HTMLDivElement | null>(null);
+  const emptyRef = useRef<HTMLParagraphElement | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    if (reloadSeq > 0) retryFocusRef.current = true;
     setLoadError(null);
     fetch('/api/drug-formulations', { credentials: 'same-origin' })
       .then(async (r) => {
@@ -137,6 +145,19 @@ export function FormulationUsageLink() {
       cancelled = true;
     };
   }, [reloadSeq]);
+
+  // Vòng 24 S3: áp ý định tiêu điểm chờ sau thử lại — lỗi lại về
+  // vùng lỗi, có ô chọn về ô chọn, rỗng về dòng trạng thái.
+  useEffect(() => {
+    if (!retryFocusRef.current) return;
+    if (loadError) {
+      retryFocusRef.current = false;
+      errorRef.current?.focus();
+    } else if (rows !== null) {
+      retryFocusRef.current = false;
+      (selectRef.current ?? emptyRef.current)?.focus();
+    }
+  }, [rows, loadError]);
 
   // Nhãn từng cách dùng liên hệ ("Tên (mã)") gộp mọi dòng trùng mã
   // (vòng 17 S1); BFF cũ/lỗi lookup thiếu yfLabels hoặc nhãn rỗng
@@ -172,7 +193,7 @@ export function FormulationUsageLink() {
 
   if (loadError) {
     return (
-      <div data-testid="lien-he-error">
+      <div ref={errorRef} tabIndex={-1} aria-label="Lỗi tải liên hệ dạng bào chế – cách dùng" className="rounded-[var(--his-radius-md)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]" data-testid="lien-he-error">
         <ErrorState title="Không tải được liên hệ dạng bào chế – cách dùng" description={loadError} onRetry={() => setReloadSeq((n) => n + 1)} />
       </div>
     );
@@ -186,7 +207,7 @@ export function FormulationUsageLink() {
   }
   if (rows.length === 0) {
     return (
-      <p data-testid="lien-he-empty" role="status" className="rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-3 text-sm font-medium text-[var(--his-ocean-deep)]">
+      <p data-testid="lien-he-empty" role="status" ref={emptyRef} tabIndex={-1} className="rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-3 text-sm font-medium text-[var(--his-ocean-deep)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
         Chưa có dữ liệu liên hệ dạng bào chế – cách dùng.
       </p>
     );
@@ -196,7 +217,7 @@ export function FormulationUsageLink() {
     // Vòng 15 S2: có dòng trả về nhưng không mã dạng bào chế hợp lệ
     // nào — trạng thái rỗng trung thực, không ô chọn trống/đếm sai.
     return (
-      <p data-testid="lien-he-empty" role="status" className="rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-3 text-sm font-medium text-[var(--his-ocean-deep)]">
+      <p data-testid="lien-he-empty" role="status" ref={emptyRef} tabIndex={-1} className="rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-3 text-sm font-medium text-[var(--his-ocean-deep)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
         Chưa có dữ liệu liên hệ dạng bào chế – cách dùng.
       </p>
     );
@@ -207,9 +228,12 @@ export function FormulationUsageLink() {
       <p className="text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
         Chọn một dạng bào chế để xem các cách dùng liên hệ của nó. Liên hệ cách dùng mới ghi ở mục quản trị dạng bào chế bên dưới.
       </p>
-      <label className="mt-3 flex w-full min-w-0 max-w-sm flex-col gap-1 text-sm font-semibold text-[var(--his-ocean-deep)]">
+      <label htmlFor="lien-he-jxcode" className="mt-3 flex w-full min-w-0 max-w-sm flex-col gap-1 text-sm font-semibold text-[var(--his-ocean-deep)]">
         Dạng bào chế
         <select
+          ref={selectRef}
+          id="lien-he-jxcode"
+          aria-describedby="lien-he-count"
           data-testid="lien-he-jxcode"
           value={jxCode}
           onChange={(e) => setJxCode(e.target.value)}
@@ -222,7 +246,7 @@ export function FormulationUsageLink() {
           ))}
         </select>
       </label>
-      <p role="status" aria-live="polite" className="mt-3 inline-flex min-h-[44px] max-w-full flex-wrap items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 text-sm font-medium text-[var(--his-ocean-deep)]" data-testid="lien-he-count">
+      <p id="lien-he-count" role="status" aria-live="polite" className="mt-3 inline-flex min-h-[44px] max-w-full flex-wrap items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 text-sm font-medium text-[var(--his-ocean-deep)]" data-testid="lien-he-count">
         Dạng bào chế {selectedLabel} liên hệ {linkedLabels.length} cách dùng.
         {statusNote ? ` (${statusNote})` : ''}
       </p>
