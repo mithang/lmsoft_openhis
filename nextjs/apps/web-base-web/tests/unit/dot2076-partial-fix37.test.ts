@@ -12,14 +12,20 @@ import { BasePagedSchema } from '@/lib/base-api';
  */
 describe('dot-2076 base-web optBool + inline nullable guard', () => {
   it('locked/yjbz/lsbz bool/1/0 giữ, rác thành null', () => {
-    expect(SysUserRowSchema.parse({ locked: true }).locked).toBe(true);
-    expect(SysUserRowSchema.parse({ locked: false }).locked).toBe(false);
-    expect(SysUserRowSchema.parse({ locked: 1 }).locked).toBe(true);
-    expect(SysUserRowSchema.parse({ locked: '0' }).locked).toBe(false);
-    expect(SysUserRowSchema.parse({ locked: null }).locked).toBeNull();
-    expect(SysUserRowSchema.parse({}).locked).toBeUndefined();
-    for (const bad of ['true', 'false', Infinity, NaN, 2, {}, [true]]) {
-      expect(SysUserRowSchema.parse({ locked: bad }).locked).toBeNull();
+    // vòng 33 S3: locked bool? theo SysUserVEntity — chỉ bool/null
+    // thật, 1/'0' lệch spec fail-closed thay vì ép bool/null; dòng
+    // thiếu field cũng fail (Newtonsoft serialize mọi property).
+    const userGood = {
+      gh: null, name: null, departmentCode: null, departmentName: null,
+      organizeId: null, organizeName: null, id: 'U1', topOrganizeId: 'ORG1',
+      account: 'NV0001', languageType: null, locked: true, zt: '1',
+    };
+    expect(SysUserRowSchema.parse(userGood).locked).toBe(true);
+    expect(SysUserRowSchema.parse({ ...userGood, locked: false }).locked).toBe(false);
+    expect(SysUserRowSchema.parse({ ...userGood, locked: null }).locked).toBeNull();
+    expect(SysUserRowSchema.safeParse({}).success).toBe(false);
+    for (const bad of [1, 0, '1', '0', 'true', 'false', Infinity, NaN, 2, {}, [true]]) {
+      expect(SysUserRowSchema.safeParse({ ...userGood, locked: bad }).success).toBe(false);
     }
     // dot-2315: yjbz Boolean non-nullable theo entity — 1/'true'
     // lệch spec fail-closed thay vì ép bool/null.

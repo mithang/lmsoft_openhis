@@ -41,9 +41,19 @@ describe('dot-2075 base-web loose/nullable guard', () => {
       brxz: '0', brxzlb: '1', pzbz: '0', mzzybz: '0', zt: '1',
     });
     expect(PatientNatureSchema.safeParse({ brxz: '0', zt: '1' }).success).toBe(false);
-    expect(SysUserRowSchema.parse({ gh: 7, name: 'BS A', zt: false, locked: false })).toMatchObject({
-      gh: '7', name: 'BS A', zt: false, locked: false,
+    // vòng 33 S3: SysUserRowSchema siết field-level theo spec
+    // SysUserVO (gh/zt string, locked bool?) — dòng đúng spec
+    // giữ nguyên, gh số/zt bool lệch spec fail-closed.
+    const userGood = {
+      gh: '7', name: 'BS A', departmentCode: null, departmentName: null,
+      organizeId: null, organizeName: null, id: 'U1', topOrganizeId: 'ORG1',
+      account: 'BS0001', languageType: null, locked: false, zt: '1',
+    };
+    expect(SysUserRowSchema.parse(userGood)).toMatchObject({
+      gh: '7', name: 'BS A', zt: '1', locked: false,
     });
+    expect(SysUserRowSchema.safeParse({ ...userGood, gh: 7 }).success).toBe(false);
+    expect(SysUserRowSchema.safeParse({ ...userGood, zt: false }).success).toBe(false);
     expect(ChargeItemSchema.parse({ sfxmId: 0, sfxmCode: 'true', dj: 0, zfbl: 0.5 })).toMatchObject({
       sfxmId: 0, sfxmCode: 'true', dj: 0, zfbl: 0.5,
     });
@@ -63,9 +73,14 @@ describe('dot-2075 base-web loose/nullable guard', () => {
     expect(MedicineSchema.parse({ ypId: Infinity, ypCode: true, zt: false })).toMatchObject({
       ypId: null, ypCode: null, zt: null,
     });
-    expect(SysUserRowSchema.parse({ gh: true, name: -Infinity, zt: NaN })).toMatchObject({
-      gh: null, name: null, zt: null,
-    });
+    // vòng 33 S3: sai kiểu ở SysUserRowSchema fail-closed thay vì null.
+    expect(
+      SysUserRowSchema.safeParse({
+        gh: true, name: -Infinity, departmentCode: null, departmentName: null,
+        organizeId: null, organizeName: null, id: 'U1', topOrganizeId: 'ORG1',
+        account: 'BS0001', languageType: null, locked: false, zt: NaN,
+      }).success,
+    ).toBe(false);
   });
 
   it('object/mảng thành null thay vỡ danh sách; null/thiếu giữ nguyên', () => {
