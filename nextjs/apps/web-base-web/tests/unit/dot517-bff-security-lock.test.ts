@@ -323,12 +323,15 @@ describe('dot517 allowlist /api/base exact-match', () => {
     );
   });
 
-  it('orgScope danh mục dùng chung do server đặt *, client không khai đè được', async () => {
+  it('lưới chẩn đoán theo tổ chức phiên: orgScope client khai bị bỏ, BFF không ép * (vòng 22 S2)', async () => {
     const res = await baseBffGet(
       authedRequest('/api/base?action=SysDiagnosis_GetGridJson&orgScope=org-khac'),
     );
     expect(res.status).toBe(200);
-    expect(mockCallBase.mock.calls[0]?.[1]).toEqual({ orgScope: '*' });
+    expect(mockCallBase.mock.calls[0]?.[1]).toEqual({});
+    expect(mockCallBase.mock.calls[0]?.[2]).toMatchObject({
+      organizeId: 'top-org-517',
+    });
   });
 
   it('action ghi hợp lệ -> 200; identity lồng trong entity bị sanitize trước upstream', async () => {

@@ -75,8 +75,11 @@ describe('vòng 20 S1 — provenance Base Web gốc không chặn AllowEdit từ
 
   it('BFF ép orgScope=* cho ItemsData, API nhánh * không set AllowEdit', () => {
     const bff = read('src/lib/base-bff.ts');
+    // Vòng 22 S2: lưới chẩn đoán là ngoại lệ duy nhất (tổ chức
+    // phiên); ItemsData vẫn được BFF ép orgScope='*' như cũ.
+    expect(bff).toContain("action !== 'SysDiagnosis_GetGridJson'");
     expect(bff).toContain(
-      "if (/^(SysDiagnosis|SysTCMSyndrome|ItemsData)_/.test(action)) payload.orgScope = '*';",
+      '/^(SysDiagnosis|SysTCMSyndrome|ItemsData)_/.test(action)',
     );
     const api = readRepo(
       'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.API/Controllers/BaseController.Sys2.cs',
