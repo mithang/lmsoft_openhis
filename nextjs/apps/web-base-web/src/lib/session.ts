@@ -8,7 +8,8 @@ import type { OperatorModel } from '@his-next/shared-types';
  *   chỉ chứa danh tính đã verify (UserId/UserCode/TopOrganizeId), không bịa vai trò.
  *   (Session nhận từ SSO qua /api/auth/sso-adopt thì CÓ OperatorModel đầy đủ
  *   từ Redis — xem src/lib/sso-adopt.ts, dot-96 theo mẫu dot-84.)
- * - Sliding 30 phút, giống SSO .NET (OperatorProvider._LoginStatusKeepMinute=30).
+ * - Sliding 30 phút, giống SSO .NET (OperatorProvider._LoginStatusKeepMinute=30),
+ *   kẹp trần tuyệt đối 12 giờ từ lúc mint (vòng 27 S5).
  * - Cookie httpOnly `ohis_next_session_base_web`, SameSite=Lax, Path=/.
  * - Đây là session BFF-LOCAL, không phải token Redis của SSO. Nhận phiên SSO
  *   .NET qua /api/auth/sso-adopt (dot-96): đọc Redis `OHIS:<token>` theo đúng
@@ -57,6 +58,15 @@ import type { OperatorModel } from '@his-next/shared-types';
 import { SESSION_COOKIE } from './cookies';
 export { SESSION_COOKIE };
 const SESSION_TTL_MS = 30 * 60 * 1000;
+/**
+ * Vòng 27 S5: trần tuyệt đối của phiên trượt — 12 giờ từ lúc
+ * mint (mẫu web-base-hosp). Trước đây cứ hoạt động đều dưới
+ * 30 phút là phiên BFF sống vô hạn không xác thực lại, kể cả
+ * khi phiên SSO gốc đã bị đá/hết hạn từ lâu; nay trượt bị kẹp
+ * tại mốc mint + 12 giờ, qua trần phải đăng nhập/nhận phiên
+ * lại. Không đổi kiến trúc SSO, chỉ kẹp tuổi phiên BFF-local.
+ */
+export const SESSION_ABSOLUTE_CAP_MS = 12 * 60 * 60 * 1000;
 /** Throttle phát lại cookie trượt — tối đa 1 Set-Cookie/phút/phiên. */
 export const SESSION_COOKIE_REFRESH_INTERVAL_MS = 60 * 1000;
 
@@ -141,8 +151,30 @@ function resolveDestroyableSessionId(
   return resolvePresentedSessionId(presented);
 }
 
-interface SessionRecord { operator: OperatorModel; expiresAt: number; cookieIssuedAt: number; }
+interface SessionRecord { operator: OperatorModel; createdAt: number; expiresAt: number; cookieIssuedAt: number; }
 const store = new Map<string, SessionRecord>();
+
+/**
+ * Vòng 27 S5: dọn phiên đã hết hạn khỏi store mỗi lần mint —
+ * trước đây phiên hết hạn chỉ bị xóa khi đúng id đó được trình
+ * lại, nên danh tính hết hạn nằm lại bộ nhớ vô hạn và store chỉ
+ * tăng theo số lần đăng nhập/nhận phiên. Login/adopt không phải
+ * đường nóng nên quét toàn store tại đây là đủ, không cần hẹn giờ.
+ */
+function pruneExpiredSessions(now: number): void {
+  for (const [key, rec] of store) {
+    if (rec.expiresAt < now) store.delete(key);
+  }
+}
+
+/** Trượt idle 30 phút nhưng không vượt trần tuyệt đối 12 giờ. */
+function slideRecord(rec: SessionRecord, now: number): number {
+  rec.expiresAt = Math.min(
+    now + SESSION_TTL_MS,
+    rec.createdAt + SESSION_ABSOLUTE_CAP_MS,
+  );
+  return rec.expiresAt;
+}
 
 /**
  * Vòng 19 S5: sao chép operator khi mint và khi trả ra (nông +
@@ -168,10 +200,27 @@ export function createSession(operator: OperatorModel): { id: string; expiresAt:
   // mint phiên trần không ký (fail-closed, mẫu hosp dot-2817).
   const secretError = productionSessionSecretError();
   if (secretError) throw new Error(secretError);
+  // Vòng 27 S5: không mint phiên danh tính trắng tại nguồn —
+  // validateSsoToken đã chặn UserId/UserCode toàn khoảng trắng
+  // từ vòng 20 nhưng createSession/login vẫn nhận, nên phiên
+  // không danh tính vào được shell. Chỉ cần một trong hai mã
+  // thật như hợp đồng UALogin gốc; thiếu cả hai thì từ chối.
+  const hasIdentity =
+    (typeof operator?.userId === 'string' && !!operator.userId.trim()) ||
+    (typeof operator?.userCode === 'string' && !!operator.userCode.trim());
+  if (!hasIdentity) {
+    throw new Error('Phiên đăng nhập thiếu mã người dùng');
+  }
   const id = randomUUID();
   const now = Date.now();
+  pruneExpiredSessions(now);
   const expiresAt = now + SESSION_TTL_MS;
-  store.set(id, { operator: copyOperator(operator), expiresAt, cookieIssuedAt: now });
+  store.set(id, {
+    operator: copyOperator(operator),
+    createdAt: now,
+    expiresAt,
+    cookieIssuedAt: now,
+  });
   return { id, expiresAt };
 }
 
@@ -181,8 +230,9 @@ export function getSession(id: string | undefined | null): OperatorModel | null 
   if (!bareId) return null;
   const rec = store.get(bareId);
   if (!rec) return null;
-  if (rec.expiresAt < Date.now()) { store.delete(bareId); return null; }
-  rec.expiresAt = Date.now() + SESSION_TTL_MS;
+  const now = Date.now();
+  if (rec.expiresAt < now) { store.delete(bareId); return null; }
+  slideRecord(rec, now);
   return copyOperator(rec.operator);
 }
 
@@ -215,7 +265,8 @@ export function sessionCookieHeader(id: string, expiresAt: number): string {
 /**
  * dot-3395: header refresh cookie theo trượt phía server. Chỉ cấp
  * khi phiên còn sống VÀ đã qua throttle từ lần cấp cookie gần nhất;
- * đồng thời trượt expiresAt +30 phút như getSession. Id rỗng/lạ/
+ * đồng thời trượt expiresAt như getSession (30 phút, kẹp trần
+ * tuyệt đối 12 giờ). Id rỗng/lạ/
  * hết hạn/đã hủy -> null (hết hạn thì xóa record), không hồi sinh,
  * không mint phiên mới. Caller phải gắn header vào response
  * (Set-Cookie) thì trình duyệt mới gia hạn Max-Age.
@@ -229,7 +280,7 @@ export function refreshSessionCookieHeader(
   if (!rec) return null;
   const now = Date.now();
   if (rec.expiresAt < now) { store.delete(bareId); return null; }
-  rec.expiresAt = now + SESSION_TTL_MS;
+  slideRecord(rec, now);
   if (now - rec.cookieIssuedAt < SESSION_COOKIE_REFRESH_INTERVAL_MS) return null;
   rec.cookieIssuedAt = now;
   return sessionCookieHeader(bareId, rec.expiresAt);

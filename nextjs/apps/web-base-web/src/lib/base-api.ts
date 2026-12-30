@@ -1287,9 +1287,27 @@ export function parseBaseEnvelope<T>(json: unknown, dataSchema: z.ZodType<T, z.Z
   // đặc tả — trước đây httpStatus chuỗi bị bỏ qua rồi busData
   // thành công vẫn được nhận, nuốt lỗi gateway lặng lẽ. Có mặt
   // thì phải đúng một khóa và là số nguyên HTTP 100..599.
-  const statusKeys = ['httpStatus', 'HttpStatus'].filter((k) => k in outer);
-  const busKeys = ['busData', 'BusData'].filter((k) => k in outer);
-  if (statusKeys.length > 1 || busKeys.length > 1) {
+  // Vòng 27 S5: kiểm trùng theo thường hóa mọi khóa envelope,
+  // không chỉ hai cách viết đã biết — {code:10000, Code:40004},
+  // {data, Data} hay khóa bọc viết lạ (HTTPStatus=401 cạnh
+  // busData thành công) trước đây bị bỏ qua một nửa rồi nhận
+  // thành công. Khóa envelope cấp ngoài cạnh busData cũng mơ
+  // hồ (hai nguồn code/data) nên từ chối thay vì chọn một.
+  const keysNamed = (rec: Record<string, unknown>, name: string) =>
+    Object.keys(rec).filter((k) => k.toLowerCase() === name);
+  const statusKeys = keysNamed(outer, 'httpstatus');
+  const busKeys = keysNamed(outer, 'busdata');
+  if (
+    statusKeys.length > 1 ||
+    busKeys.length > 1 ||
+    (statusKeys.length === 1 &&
+      !['httpStatus', 'HttpStatus'].includes(statusKeys[0])) ||
+    (busKeys.length === 1 && !['busData', 'BusData'].includes(busKeys[0])) ||
+    (busKeys.length === 1 &&
+      ['code', 'data', 'sub_code', 'sub_msg'].some(
+        (name) => keysNamed(outer, name).length > 0,
+      ))
+  ) {
     throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
   }
   const wrappedStatus =
@@ -1321,6 +1339,17 @@ export function parseBaseEnvelope<T>(json: unknown, dataSchema: z.ZodType<T, z.Z
     throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
   }
   const env = envJson as BaseEnvelope;
+  // Vòng 27 S5: trùng khóa envelope trong busData/trực tiếp
+  // (code/Code, data/Data, msg/Msg, sub_code/sub_msg biến thể)
+  // là mơ hồ như khóa bọc trùng ở trên — từ chối trước khi đọc
+  // code/data, không để khóa viết đúng che khóa lỗi viết lạ.
+  if (
+    ['code', 'data', 'msg', 'sub_code', 'sub_msg'].some(
+      (name) => keysNamed(envJson as Record<string, unknown>, name).length > 1,
+    )
+  ) {
+    throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
+  }
   if (typeof env.code !== 'number') {
     throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
   }

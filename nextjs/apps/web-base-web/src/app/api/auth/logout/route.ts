@@ -3,7 +3,12 @@ import { clearSessionCookieHeader, destroySession, SESSION_COOKIE } from '@/lib/
 
 export async function POST(req: NextRequest) {
   destroySession(req.cookies.get(SESSION_COOKIE)?.value);
-  const res = NextResponse.json({ ok: true });
+  // Vòng 27 S5: response xóa cookie phiên kèm no-store như
+  // mọi response auth mang Set-Cookie.
+  const res = NextResponse.json(
+    { ok: true },
+    { headers: { 'Cache-Control': 'no-store' } },
+  );
   res.headers.set('Set-Cookie', clearSessionCookieHeader());
   return res;
 }
