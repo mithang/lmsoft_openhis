@@ -16,6 +16,10 @@ import {
  * (BaseAPI nhánh non-admin không sort px + AddRange trùng 2 đường quyền),
  * dedupe id first-wins lặng cả khi cùng id khác danh tính, không có cây
  * authorizeMenu, không có preload dataItems.
+ * Cập nhật mẫu 3 S6 (nền ddef155e1): mock operator bổ sung userCode —
+ * dot-2809 chặn 401 khi operator thiếu userCode (trước cả kiểm org/
+ * preload) và dot-2803 echo userCode trong payload 200; fixture cũ chỉ
+ * có userId nên 5 test route đều nhận 401, không phải defect route.
  */
 const row = (over: Record<string, unknown>) => ({
   id: 'm1',
@@ -158,13 +162,14 @@ describe('GET /api/menu (preload ClientsData)', () => {
 
   it('menu?preload=1: payload dataItems + authorizeMenu cây, org từ session', async () => {
     mocks.getOrAdoptSession.mockResolvedValue({
-      operator: { userId: 'u1', organizeId: 'org-1', topOrganizeId: 'top-1' },
+      operator: { userId: 'u1', userCode: 'u1', organizeId: 'org-1', topOrganizeId: 'top-1' },
     });
     const { GET } = await import('@/app/api/menu/route');
     const res = await GET(new NextRequest('http://127.0.0.1:3533/api/menu?preload=1'));
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.dataItems).toEqual({ OrganizeType: { '001': 'Tap doan' } });
+    expect(body.userCode).toBe('u1');
     expect(body.authorizeMenu).toHaveLength(1);
     expect(body.authorizeMenu[0].id).toBe('root');
     expect(body.authorizeMenu[0].ChildNodes.map((n: { id: string }) => n.id)).toEqual(['child']);
@@ -173,7 +178,7 @@ describe('GET /api/menu (preload ClientsData)', () => {
 
   it('menu?preload=1: root -> authorizeMenu null + từ điển chung *, đúng gốc', async () => {
     mocks.getOrAdoptSession.mockResolvedValue({
-      operator: { userId: 'root1', organizeId: 'org-1', isRoot: true },
+      operator: { userId: 'root1', userCode: 'root1', organizeId: 'org-1', isRoot: true },
     });
     const { GET } = await import('@/app/api/menu/route');
     const res = await GET(new NextRequest('http://127.0.0.1:3533/api/menu?preload=1'));
@@ -186,7 +191,7 @@ describe('GET /api/menu (preload ClientsData)', () => {
     const { GET } = await import('@/app/api/menu/route');
     mocks.getOrAdoptSession.mockResolvedValue(null);
     expect((await GET(new NextRequest('http://127.0.0.1:3533/api/menu?preload=1'))).status).toBe(401);
-    mocks.getOrAdoptSession.mockResolvedValue({ operator: { userId: 'u1' } });
+    mocks.getOrAdoptSession.mockResolvedValue({ operator: { userId: 'u1', userCode: 'u1' } });
     const res = await GET(new NextRequest('http://127.0.0.1:3533/api/menu?preload=1'));
     expect(res.status).toBe(403);
     expect((await res.json()).kind).toBe('NO_ORGANIZE');
@@ -196,7 +201,7 @@ describe('GET /api/menu (preload ClientsData)', () => {
 
   it('menu?preload=1: xung đột danh tính menu -> 502 tường minh', async () => {
     mocks.getOrAdoptSession.mockResolvedValue({
-      operator: { userId: 'u1', organizeId: 'org-1' },
+      operator: { userId: 'u1', userCode: 'u1', organizeId: 'org-1' },
     });
     mocks.getMenuList.mockResolvedValue([row({}), row({ name: 'Khac' })]);
     const { GET } = await import('@/app/api/menu/route');
@@ -207,7 +212,7 @@ describe('GET /api/menu (preload ClientsData)', () => {
 
   it('menu: data phẳng đã sort px + dedupe, kèm authorizeMenu cây + orphanCount', async () => {
     mocks.getOrAdoptSession.mockResolvedValue({
-      operator: { userId: 'u1', organizeId: 'org-1' },
+      operator: { userId: 'u1', userCode: 'u1', organizeId: 'org-1' },
     });
     const { GET } = await import('@/app/api/menu/route');
     const res = await GET(new NextRequest('http://127.0.0.1:3533/api/menu'));
