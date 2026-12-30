@@ -236,6 +236,17 @@ aside .text-slate-600 {
 aside .text-slate-800 {
   color: var(--his-sidebar-text);
 }
+/* Ngoại lệ vòng 31 S1: nút phiên nền trắng trong thanh bên (nút
+   Đăng xuất AppButton secondary bg-white + text-slate-800) không
+   được nhận chữ sáng của thanh bên — #eaf4fa trên trắng chỉ
+   khoảng 1,1:1, chữ rất nhạt (quan sát vòng 30). Trả chữ xanh
+   biển đậm #073b5c (11,74:1 trên trắng, khớp nút Đổi mật khẩu
+   kề bên); selector thêm .his-session-action nên specificity
+   cao hơn quy tắc nhuộm chung ở trên, chữ điều hướng thanh bên
+   giữ nguyên màu sáng. */
+aside .his-session-action.text-slate-800 {
+  color: var(--his-ocean-deep);
+}
 /* Kèm class hover:bg-slate-100 của Shell: `aside nav a:hover`
    (0,1,3) thua utility hover (0,2,0) ở cột class. */
 aside nav a.hover\:bg-slate-100:hover {
