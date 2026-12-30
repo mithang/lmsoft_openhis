@@ -5,7 +5,7 @@
  * (ssm) + Tên phẫu thuật bản quốc gia lâm sàng (ssmc) + Cấp
  * phẫu thuật (ssjb select 1/2/3) + Loại phẫu thuật (sslx
  * DropDownList EnumSSLX 0 Loại chẩn đoán/1 Loại điều trị/
- * 2 Loại thủ thuật/3 Phẫu thuật) + Mã Pinyin (pym); Mã/Tên
+ * 2 Loại thủ thuật/3 Phẫu thuật) + Mã đầu chữ (pym); Mã/Tên
  * phẫu thuật BHYT (ssm_yb/ssmc_yb) tùy chọn, zt checkbox
  * Hiệu lực mặc định tích, submitForm gốc chặn ssm/ssjb/sslx
  * rỗng. Form.cshtml chẩn đoán gốc bắt buộc Tên/Mã chẩn đoán
@@ -292,7 +292,7 @@ export function validateSysSurgerySubmit(
       label: 'Tên phẫu thuật bản quốc gia lâm sàng',
       key: false,
     },
-    { name: 'pym', label: 'Mã Pinyin', key: true },
+    { name: 'pym', label: 'Mã đầu chữ', key: true },
   ] as const) {
     const present = matchingKeys(entity, field.name).length > 0;
     if (!present) {
