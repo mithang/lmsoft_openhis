@@ -1435,8 +1435,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
   return (
     <section aria-label={config.title} className="his-crud mt-4 min-w-0 max-w-full">
-      <h2 className="text-lg font-semibold text-[var(--his-ocean-deep)]">{config.title}</h2>
-      <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">{config.description}</p>
+      <h2 className="break-words text-lg font-semibold text-[var(--his-ocean-deep)] [overflow-wrap:anywhere]">{config.title}</h2>
+      <p className="mt-1 break-words text-sm leading-6 text-[var(--his-ocean-text-muted)] [overflow-wrap:anywhere]">{config.description}</p>
       {config.note ? (
         <p className="mt-2 rounded-md border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-medium text-[var(--his-ocean-deep)]">
           {config.note}
@@ -1444,7 +1444,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       ) : null}
       {error ? (
         <div role="alert" className="mt-3 flex flex-wrap items-center gap-2 rounded-[var(--his-radius-md)] border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-          <span className="min-w-0 flex-1 basis-64">{error}</span>
+          <span className="min-w-0 flex-1 basis-64 break-words [overflow-wrap:anywhere]">{error}</span>
           {loadFailed ? (
             <button
               type="button"
@@ -1534,6 +1534,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           <label className="min-w-0 flex-1 basis-48 text-sm font-medium text-[var(--his-ocean-text)]">
             Từ khóa
             <input
+              type="search"
+              name="keyword"
+              autoComplete="off"
+              enterKeyHint="search"
               className={inputCls}
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
@@ -1571,6 +1575,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               </select>
             ) : (
               <input
+                name={f.name}
+                autoComplete="off"
+                enterKeyHint="search"
                 className={inputCls}
                 value={search[f.name] ?? ''}
                 onChange={(e) => setSearch({ ...search, [f.name]: e.target.value })}
@@ -1667,7 +1674,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               rows.map((row, i) => (
                 <tr key={rowIdentity(row[idField]) || i} className="border-t border-[var(--his-ocean-border)]">
                   {columns.map((c) => (
-                    <td key={c.key} className="max-w-[240px] break-words px-3 py-2.5 align-middle text-[var(--his-ocean-text)]">
+                    <td key={c.key} className="max-w-[240px] break-words px-3 py-2.5 align-middle text-[var(--his-ocean-text)] [overflow-wrap:anywhere]">
                       {c.parentTree
                         ? parentState === 'ready'
                           ? parentDisplayLabel(parentOptions, row[c.key])
@@ -1715,9 +1722,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         </p>
       ) : null}
 
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-[var(--his-ocean-text-muted)]">
-        <span>
-          Tổng {total} bản ghi — trang {page}/{totalPages}
+      <nav aria-label="Phân trang danh sách" className="mt-3 flex flex-wrap items-center gap-2 text-sm text-[var(--his-ocean-text-muted)]">
+        <span role="status" aria-live="polite" className="inline-flex min-h-[44px] items-center rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 font-medium text-[var(--his-ocean-header)]">
+          Tổng {total.toLocaleString('vi-VN')} bản ghi — trang {page.toLocaleString('vi-VN')}/{totalPages.toLocaleString('vi-VN')}
         </span>
         <button
           type="button"
@@ -1743,11 +1750,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         >
           Trang sau
         </button>
-      </div>
+      </nav>
 
       {checkPanel && checkPanel.action.checkSelector ? (
         <div
-          className="mt-4 rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] bg-white p-4 shadow-[0_4px_14px_rgb(7_59_92/0.08)]"
+          className="mt-4 rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-white p-4 shadow-[0_4px_14px_rgb(7_59_92/0.08)]"
           role="region"
           aria-label={`${checkPanel.action.label}${checkPanel.title ? ` — ${checkPanel.title}` : ''}`}
         >
@@ -1784,9 +1791,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           ) : (
             <>
               <p className="mt-3 text-sm text-[var(--his-ocean-text-muted)]" role="status">
-                Đã chọn {checkPanel.selected.length}/{checkPanel.options.length} mục.
+                Đã chọn {checkPanel.selected.length.toLocaleString('vi-VN')}/{checkPanel.options.length.toLocaleString('vi-VN')} mục.
               </p>
-              <div className="mt-2 grid max-h-72 grid-cols-1 gap-1 overflow-y-auto sm:grid-cols-2">
+              <div className="mt-2 grid max-h-72 grid-cols-1 gap-1 overflow-y-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-1 sm:grid-cols-2">
                 {checkPanel.options.map((o) => (
                   <label
                     key={o.value}
@@ -1843,7 +1850,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       ) : null}
 
       {form && config.submitAction ? (
-        <div className="mt-4 rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] bg-white p-4 shadow-[0_14px_34px_rgb(7_59_92/0.12)]">
+        <div className="mt-4 rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-white p-4 shadow-[0_14px_34px_rgb(7_59_92/0.12)]">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <h3 className="text-base font-semibold text-[var(--his-ocean-deep)]">
               {editingId ? 'Sửa bản ghi' : 'Thêm mới'}
@@ -1897,7 +1904,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                               ? 'Đang tải cây cấp cha…'
                               : f.required
                                 ? `— Chọn ${f.label} —`
-                                : '==Vui lòng chọn==',
+                                : '— Vui lòng chọn —',
                           },
                           ...parentSelectOptions.map((o) => ({ value: o.value, label: o.label })),
                           // Sửa bản ghi có cha đã rời cây (hoặc dữ liệu cũ tự
@@ -1921,7 +1928,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                               ? `Đang tải danh sách ${f.label}…`
                               : codeStates[f.name] === 'error'
                                 ? `Chưa tải được danh sách ${f.label}`
-                                : '==Vui lòng chọn==',
+                                : '— Vui lòng chọn —',
                           },
                           ...(codeOptions[f.name] ?? []).map((o) => ({ value: o.value, label: o.label })),
                           // Sửa bản ghi có mã đã rời danh sách (zt='0'/dữ
@@ -1978,7 +1985,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               </label>
             ))}
           </div>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="sticky bottom-0 -mx-4 -mb-4 mt-4 flex flex-wrap gap-2 border-t border-[var(--his-ocean-border)] bg-white/95 px-4 py-3 backdrop-blur">
             <button type="button" className={formBtnCls} aria-busy={saving || undefined} disabled={saving || editLoading || actionBusy || checkSaving} onClick={() => void submitForm()}>
               {saving ? 'Đang lưu…' : editLoading ? 'Đang tải…' : 'Lưu'}
             </button>
