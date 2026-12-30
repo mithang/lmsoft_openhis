@@ -641,6 +641,36 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const pendingConfirmRef = useRef(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const formIdPrefix = useId().replace(/[^A-Za-z0-9_-]+/g, '');
+  // Vòng 26 S4 (a11y): nút "Tải lại…" của cây loại từ điển/cây
+  // cấp cha/danh sách chọn/panel liên hệ tự gỡ khỏi DOM ngay khi
+  // bấm (khối lỗi unmount khi chuyển loading) và đóng panel liên
+  // hệ cũng gỡ nút đang giữ tiêu điểm — trước đây tiêu điểm bàn
+  // phím rơi về body. Ghi ý định chờ trước khi tải lại, tải xong
+  // trả tiêu điểm về điều khiển đích (ô chọn/trường biểu mẫu/
+  // tiêu đề panel), lỗi lại thì về chính nút tải lại vừa hiện.
+  const typeSelectRef = useRef<HTMLSelectElement | null>(null);
+  const treeRetryRef = useRef<HTMLButtonElement | null>(null);
+  const treeEmptyRef = useRef<HTMLParagraphElement | null>(null);
+  const parentRetryRef = useRef<HTMLButtonElement | null>(null);
+  const codeRetryRef = useRef<HTMLButtonElement | null>(null);
+  const checkRetryRef = useRef<HTMLButtonElement | null>(null);
+  const checkHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const checkOpenerRef = useRef<HTMLElement | null>(null);
+  const addButtonRef = useRef<HTMLButtonElement | null>(null);
+  const tableRegionRef = useRef<HTMLDivElement | null>(null);
+  const noticeRef = useRef<HTMLParagraphElement | null>(null);
+  const pendingTreeFocusRef = useRef(false);
+  const pendingParentFocusRef = useRef(false);
+  const pendingCodeFocusRef = useRef(false);
+  const pendingCheckFocusRef = useRef(false);
+  // Điểm lùi khi không có trường đích trong biểu mẫu: nút Thêm
+  // mới (bước tiếp theo để dùng danh sách vừa khôi phục), nút
+  // đang vô hiệu thì vùng bảng cuộn ngang nhận tiêu điểm được.
+  function focusAddOrTable() {
+    const add = addButtonRef.current;
+    if (add && !add.disabled) { add.focus(); return; }
+    tableRegionRef.current?.focus();
+  }
   const [keyword, setKeyword] = useState('');
   const [search, setSearch] = useState<Record<string, string>>(() => searchDefaults(config.searchFields));
   const [form, setForm] = useState<Record<string, string> | null>(null);
@@ -868,6 +898,55 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     void load(1, '', searchDefaults(config.searchFields));
     // Chỉ tải lần đầu theo listAction; tìm kiếm/phân trang gọi load trực tiếp.
   }, [config.listAction, config.itemsTypeFilter, loadTree]);
+
+  // Vòng 26 S4: áp ý định tiêu điểm chờ sau tải lại cây/danh
+  // sách chọn/panel liên hệ. Tải đầu không đặt ý định nên không
+  // cướp tiêu điểm; chỉ đường bấm nút tải lại mới trả tiêu điểm.
+  useEffect(() => {
+    if (!pendingTreeFocusRef.current) return;
+    if (treeState === 'loading' || treeState === 'idle') return;
+    pendingTreeFocusRef.current = false;
+    if (treeState === 'error') treeRetryRef.current?.focus();
+    else if (treeOptions.length > 0) typeSelectRef.current?.focus();
+    else treeEmptyRef.current?.focus();
+  }, [treeState, treeOptions.length]);
+
+  useEffect(() => {
+    if (!pendingParentFocusRef.current) return;
+    if (parentState === 'loading' || parentState === 'idle') return;
+    pendingParentFocusRef.current = false;
+    if (parentState === 'error') { parentRetryRef.current?.focus(); return; }
+    const field = config.fields.find((f) => f.parentTree);
+    const fieldEl = field && form
+      ? document.getElementById(crudFieldDomId(formIdPrefix, field.name))
+      : null;
+    if (fieldEl) fieldEl.focus();
+    else focusAddOrTable();
+    // Chỉ chạy khi parentState đổi; form/config lấy ở lần render đó.
+  }, [parentState]);
+
+  useEffect(() => {
+    if (!pendingCodeFocusRef.current) return;
+    const states = Object.values(codeStates);
+    if (states.length === 0 || states.includes('loading')) return;
+    pendingCodeFocusRef.current = false;
+    if (states.includes('error')) { codeRetryRef.current?.focus(); return; }
+    const field = config.fields.find((f) => f.codeSelector);
+    const fieldEl = field && form
+      ? document.getElementById(crudFieldDomId(formIdPrefix, field.name))
+      : null;
+    if (fieldEl) fieldEl.focus();
+    else focusAddOrTable();
+    // Chỉ chạy khi codeStates đổi; form/config lấy ở lần render đó.
+  }, [codeStates]);
+
+  useEffect(() => {
+    if (!pendingCheckFocusRef.current) return;
+    if (checkState === 'loading') return;
+    pendingCheckFocusRef.current = false;
+    if (checkState === 'error') checkRetryRef.current?.focus();
+    else checkHeadingRef.current?.focus();
+  }, [checkState, checkPanel]);
 
   function chooseType(id: string) {
     const nextSearch = { ...search, itemId: id };
@@ -1289,6 +1368,14 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   async function loadCheckPanel(a: BaseRowAction, payload: Record<string, string>, title: string) {
     const spec = a.checkSelector;
     if (!spec) return;
+    // Vòng 26 S4: mở panel lần đầu ghi nút đang giữ tiêu điểm
+    // để Hủy trả tiêu điểm về đúng nút mở; tải lại trong panel
+    // (checkPanel đã mở) không ghi đè bằng nút tải lại sắp gỡ.
+    if (!checkPanel && typeof document !== 'undefined') {
+      const active = document.activeElement;
+      checkOpenerRef.current =
+        active instanceof HTMLElement && active !== document.body ? active : null;
+    }
     const token = checkReq.current.begin();
     setCheckState('loading');
     setCheckPanel({ action: a, payload, title, options: [], selected: [] });
@@ -1332,11 +1419,21 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         [spec.name]: checkedCodesPayload(checkPanel.options, checkPanel.selected),
       });
       setNotice(ackMessage(data));
-      if (checkReq.current.isLatest(token)) setCheckPanel(null);
+      const savedLatest = checkReq.current.isLatest(token);
+      if (savedLatest) setCheckPanel(null);
       await reloadLatest();
+      // Vòng 26 S4: panel đóng + bảng tải lại gỡ nút Lưu/nút
+      // dòng cũ — về dòng thông báo thành công thay vì body.
+      if (savedLatest) {
+        checkOpenerRef.current = null;
+        (noticeRef.current ?? tableRegionRef.current)?.focus();
+      }
     } catch (e) {
       // Giữ panel + lựa chọn để thử lại, không mất tập đã chọn.
+      // Nút Lưu bị vô hiệu trong lúc lưu nên tiêu điểm đã rơi;
+      // về tiêu đề panel, lỗi vẫn báo qua vùng role="alert".
       setError(friendlyErrorMessage(e, 'Thao tác thất bại'));
+      checkHeadingRef.current?.focus();
     } finally {
       checkSavingRef.current = false;
       setCheckSaving(false);
@@ -1553,7 +1650,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         </div>
       ) : null}
       {notice ? (
-        <p role="status" className="mt-3 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm text-[var(--his-ocean-header)]">
+        <p ref={noticeRef} tabIndex={-1} role="status" className="mt-3 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm text-[var(--his-ocean-header)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
           {notice}
         </p>
       ) : null}
@@ -1563,6 +1660,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           <label className="min-w-0 flex-1 basis-64 text-sm font-medium text-[var(--his-ocean-text)]">
             Loại từ điển
             <select
+              ref={typeSelectRef}
               aria-label="Loại từ điển"
               className={inputCls}
               value={selectedTypeId}
@@ -1584,12 +1682,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               <p role="alert" className="min-w-0 flex-1 basis-64 rounded-md border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-medium text-[var(--his-ocean-deep)]">
                 Không tải được cây loại từ điển. Vui lòng thử tải lại; danh sách mục chỉ hiện sau khi chọn được loại.
               </p>
-              <button type="button" className={btnGhostCls} onClick={() => void loadTree()}>
+              <button type="button" ref={treeRetryRef} className={btnGhostCls} aria-label={`Tải lại cây loại từ điển — ${config.title}`} onClick={() => { pendingTreeFocusRef.current = true; void loadTree(); }}>
                 Tải lại cây loại từ điển
               </button>
             </>
           ) : treeState === 'ready' && treeOptions.length === 0 ? (
-            <p role="status" className="min-w-0 flex-1 basis-64 rounded-md border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-medium text-[var(--his-ocean-deep)]">
+            <p ref={treeEmptyRef} tabIndex={-1} role="status" className="min-w-0 flex-1 basis-64 rounded-md border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-medium text-[var(--his-ocean-deep)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
               Chưa có loại từ điển nào đang dùng để chọn.
             </p>
           ) : null}
@@ -1601,7 +1699,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           <p role="alert" className="min-w-0 flex-1 basis-64 rounded-md border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-medium text-[var(--his-ocean-deep)]">
             Không tải được cây cấp cha. Danh sách vẫn xem được; khi sửa, cấp cha hiện tại được giữ nguyên cho tới khi tải lại được cây.
           </p>
-          <button type="button" className={btnGhostCls} onClick={() => void loadParentTree()}>
+          <button type="button" ref={parentRetryRef} className={btnGhostCls} aria-label={`Tải lại cây cấp cha — ${config.title}`} onClick={() => { pendingParentFocusRef.current = true; void loadParentTree(); }}>
             Tải lại cây cấp cha
           </button>
         </div>
@@ -1616,7 +1714,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           <p role="alert" className="min-w-0 flex-1 basis-64 rounded-md border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-medium text-[var(--his-ocean-deep)]">
             Không tải được danh sách chọn ({codeFields.filter((f) => codeStates[f.name] === 'error').map((f) => f.label).join(', ')}). Danh sách vẫn xem được; khi sửa, giá trị hiện tại được giữ nguyên cho tới khi tải lại được danh sách.
           </p>
-          <button type="button" className={btnGhostCls} onClick={() => void loadCodeSelectors()}>
+          <button type="button" ref={codeRetryRef} className={btnGhostCls} aria-label={`Tải lại danh sách chọn ${codeFields.filter((f) => codeStates[f.name] === 'error').map((f) => f.label).join(', ')} — ${config.title}`} onClick={() => { pendingCodeFocusRef.current = true; void loadCodeSelectors(); }}>
             Tải lại danh sách chọn
           </button>
         </div>
@@ -1703,7 +1801,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           </button>
         ) : null}
         {config.submitAction ? (
-          <button type="button" className={btnGhostCls} disabled={writeBusy} aria-label={`Thêm mới ${config.title}`} onClick={openAdd}>
+          <button type="button" ref={addButtonRef} className={btnGhostCls} disabled={writeBusy} aria-label={`Thêm mới ${config.title}`} onClick={openAdd}>
             Thêm mới
           </button>
         ) : null}
@@ -1719,7 +1817,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         <span aria-hidden="true">↔</span>
         Bảng có thể vuốt ngang trên điện thoại để xem thêm cột.
       </p>
-      <div aria-busy={loading || undefined} role="region" aria-label={`Bảng dữ liệu: ${config.title}`} tabIndex={0} className="his-crud-table his-crud-scroll mt-3 max-w-full overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white shadow-[0_4px_14px_rgb(7_59_92/0.08)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
+      <div ref={tableRegionRef} aria-busy={loading || undefined} role="region" aria-label={`Bảng dữ liệu: ${config.title}`} tabIndex={0} className="his-crud-table his-crud-scroll mt-3 max-w-full overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white shadow-[0_4px_14px_rgb(7_59_92/0.08)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
         <table className="min-w-[560px] w-full text-left text-sm">
           <caption className="sr-only">{config.title}</caption>
           <thead className="bg-[image:var(--his-gradient-thead)] text-white">
@@ -1863,7 +1961,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           role="region"
           aria-label={`${checkPanel.action.label}${checkPanel.title ? ` — ${checkPanel.title}` : ''}`}
         >
-          <h3 className="text-base font-semibold text-[var(--his-ocean-deep)]">
+          <h3 ref={checkHeadingRef} tabIndex={-1} className="rounded-[var(--his-radius-sm)] text-base font-semibold text-[var(--his-ocean-deep)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
             {checkPanel.action.label}
             {checkPanel.title ? ` — ${checkPanel.title}` : ''}
           </h3>
@@ -1883,8 +1981,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               </p>
               <button
                 type="button"
+                ref={checkRetryRef}
                 className={formBtnGhostCls}
-                onClick={() => void loadCheckPanel(checkPanel.action, checkPanel.payload, checkPanel.title)}
+                aria-label={`Tải lại danh sách chọn ${checkPanel.action.checkSelector.label.toLowerCase()}${checkPanel.title ? ` — ${checkPanel.title}` : ''}`}
+                onClick={() => {
+                  pendingCheckFocusRef.current = true;
+                  void loadCheckPanel(checkPanel.action, checkPanel.payload, checkPanel.title);
+                }}
               >
                 Tải lại danh sách chọn
               </button>
@@ -1943,6 +2046,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               onClick={() => {
                 checkReq.current.invalidate();
                 setCheckPanel(null);
+                // Vòng 26 S4: nút Hủy tự gỡ cùng panel — trả
+                // tiêu điểm về nút mở panel, nút mở đã rời DOM
+                // (vd qua hộp xác nhận) thì về vùng bảng.
+                const opener = checkOpenerRef.current;
+                checkOpenerRef.current = null;
+                if (opener?.isConnected) opener.focus();
+                else tableRegionRef.current?.focus();
               }}
             >
               Hủy
