@@ -1803,3 +1803,75 @@ này không tự nâng mục nào và không bịa kết quả chưa kiểm.
   file** `tests/unit/*.test.ts`, guard vòng 39 khóa mức tối
   thiểu 362 file. Số kiểm thử tăng không tự nâng PASS live cho
   bất kỳ mục nào.
+
+## Cập nhật vòng 40 (slice 6, branch `dot-r40-baseweb-s6-docs`, từ V2.2 `17e1df18e`)
+
+Vòng 40 mở từ `17e1df18e` trên `V2.2`, branch tài liệu
+`dot-r40-baseweb-s6-docs`, worktree riêng `../wt-r40-s6`. Slice
+6 chỉ sửa tài liệu trong `docs/**` cộng một guard kiểm thử tài
+liệu; không sửa mã nguồn sản phẩm, không đăng nhập, không tự
+nâng PASS, không tự hợp nhất, không tự đẩy mã, không xóa Web MVC
+và không đụng cây HO71. Bảng 112 mục giữ nguyên; mục cập nhật
+này không tự nâng mục nào và không bịa kết quả chưa kiểm.
+
+- Ma trận giữ nguyên **112/112 mục** PASS live từ vòng 24 trên
+  mẫu số hiệu lực 112 mục (PASS-code **112/112**, PASS live
+  **112/112** từ vòng 24, giữ nguyên qua vòng 25 tới vòng 39);
+  số mục này tách bạch với số vòng review 40/100, hai số không
+  thay thế nhau.
+- Giao diện mẫu 3 đã chốt giữ nguyên làm tiêu chí: thanh trên
+  xanh biển đậm `#003087`, menu ngang, không sidebar, trắng
+  trong và nghiêm túc, nội dung full màn hình không gom giữa,
+  cấm gradient, cấm thẻ nhiều màu, tham chiếu NHS/TrakCare.
+  Kiểm chứng trực tiếp vòng 40 chưa chạy trong slice tài liệu
+  này.
+- Token xám mẫu 3 tại nền `17e1df18e` trong
+  `src/app/globals.css`: `--his-mau3-bg` `#f0f4f5`,
+  `--his-mau3-header-grey` `#e8edee`, `--his-mau3-border`
+  `#d8dde0`, `--his-mau3-control-border` `#768692`,
+  `--his-mau3-muted` `#4c6272`, `--his-mau3-text` `#212b32`,
+  bề mặt trắng `#ffffff` và một màu xanh `#003087` duy nhất làm
+  nhấn. Trắng và xám chiếm đa số diện tích, đúng tiêu chí trắng
+  trong và nghiêm túc của mẫu 3.
+- Gradient legacy đã hết hàm chuyển màu tại nền: **0 dòng**
+  `linear-gradient`/`radial-gradient` trong `globals.css`; tên
+  biến `--his-gradient` còn **19 dòng** nhưng giá trị phẳng một
+  màu mẫu 3, residual chỉ là đổi tên biến ở slice mã nguồn sau.
+- Tiếng Việt trong tài liệu: rà 117 file `docs` tại nền cho
+  thấy không cụm thiếu dấu thật và không ký tự CJK, nên vòng 40
+  không sửa dấu ở tài liệu cũ; nội dung mới đủ dấu và guard vòng
+  40 khóa lại.
+- Residual còn lại giữ nguyên: cột `Name` kiểu `varchar` theo
+  bảng mã GBK mất dấu tiếng Việt, migration `nvarchar` cho môi
+  trường production chờ quyết định migration production, không
+  tự làm; residual phụ LC-019 gồm hai lần sửa đồng thời chéo
+  nhau chưa có giao dịch khóa, Organize mới chặn tự-cha ở
+  controller và các cây ngoài ba cây được giao chưa áp guard;
+  tên biến `--his-gradient` phẳng một màu chờ đổi tên; 18 mục
+  BLOCKED và 1 mục MISSING `Login/GetUALoginAddres` vẫn ngoài
+  mẫu số hiệu lực; kiểm chứng trực tiếp vòng 40 chưa chạy trong
+  slice tài liệu này, không bịa kết quả chưa kiểm.
+- Sổ vòng review hướng cổng xóa Web MVC: các vòng đã chạy tới
+  vòng 39, vòng 40 là vòng review **40/100** tiếp theo hướng tới
+  mục tiêu 100 vòng review thật, mỗi vòng là lượt kiểm tra thật
+  và không đếm hình thức; số vòng review thật chưa đủ 100 vòng.
+- Cổng xóa Web MVC **chưa mở** dù ma trận ghi 112/112 mục PASS
+  live từ vòng 24, vì số vòng review thật chưa đủ **100 vòng**
+  (mới tới vòng 40, tức 40/100) và parent chưa kiểm chứng xong
+  để phê duyệt xóa. Web MVC gốc chưa xóa, thư mục
+  `Newtouch.HIS.Base/Newtouch.HIS.Base.Web` vẫn tồn tại tại nền.
+  Không slice nào tự xóa Web MVC; chỉ xét xóa khi đủ 100 vòng
+  review thật, parent kiểm chứng xong và phê duyệt rõ ràng.
+- Điều kiện chạy kiểm tra trực tiếp giữ nguyên giao thức đã
+  chốt: chỉ dựng và chạy khi qua cổng bộ nhớ (RAM gate:
+  heap1536, bộ nhớ khả dụng tối thiểu 1400MB, một bản dựng tại
+  một thời điểm, không ép dựng dưới cổng), đăng nhập tối đa một
+  lần với giá trị băm đã kiểm tra, thăm dò không hợp lệ trước
+  khi lưu cho 0 lần ghi (bỏ tích hộp kiểm trạng thái đang tích
+  sẵn trước khi bấm lưu), ghi duy nhất trên hàng giả đánh dấu rõ
+  rồi khôi phục và dọn sạch, mã thăm dò phải thật sự không tồn
+  tại và không đệm khoảng trắng vào mã thật.
+- Danh mục kiểm thử: số file thật tại nền `17e1df18e` là **367
+  file** `tests/unit/*.test.ts`, guard vòng 40 khóa mức tối
+  thiểu 368 file. Số kiểm thử tăng không tự nâng PASS live cho
+  bất kỳ mục nào.
