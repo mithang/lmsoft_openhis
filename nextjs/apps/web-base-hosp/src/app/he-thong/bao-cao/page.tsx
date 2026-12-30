@@ -83,7 +83,7 @@ export default async function Page() {
         {PRINT_FORM_CATALOG.map((form) => (
           <li
             key={form.id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm transition hover:border-[#C7DFEE] hover:shadow-md  sm:p-5"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E3F0F7] bg-white p-4 shadow-sm transition hover:border-[#C7DFEE] hover:shadow-md  sm:p-5"
           >
             <span className="flex min-w-0 items-start gap-3">
               <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-[#003087] text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9V2h12v7" /><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><rect x="6" y="14" width="12" height="8" /></svg></span>
@@ -93,7 +93,7 @@ export default async function Page() {
               </span>
             </span>
             <a
-              className="inline-flex min-h-[44px] items-center rounded-md bg-[#003087] hover:bg-[#00215C] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:shadow-lg"
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-md bg-[#003087] hover:bg-[#00215C] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:shadow-lg sm:w-auto"
               href={`/api/print/bieu-mau?form=${form.id}`}
               target="_blank"
               rel="noreferrer"
@@ -106,7 +106,7 @@ export default async function Page() {
             </a>
           </li>
         ))}
-        <li className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm transition hover:border-[#C7DFEE] hover:shadow-md  sm:p-5">
+        <li className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E3F0F7] bg-white p-4 shadow-sm transition hover:border-[#C7DFEE] hover:shadow-md  sm:p-5">
           <span className="flex min-w-0 items-start gap-3">
             <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-[#003087] text-white shadow-md shadow-none"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /></svg></span>
             <span className="min-w-0">
@@ -115,7 +115,7 @@ export default async function Page() {
             </span>
           </span>
           <a
-            className="inline-flex min-h-[44px] items-center rounded-md bg-[#003087] hover:bg-[#00215C] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:shadow-lg"
+            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-md bg-[#003087] hover:bg-[#00215C] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:shadow-lg sm:w-auto"
             href="/api/print/bhyt-xml-mau"
           >
             Tải XML mẫu

@@ -243,11 +243,11 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
                     ) : null}
                     <dl className="mt-3 grid grid-cols-1 gap-2 text-sm">
                       <div className="flex flex-wrap gap-x-2">
-                        <dt className="font-semibold text-slate-500">Tiêu đề mặc định:</dt>
+                        <dt className="font-semibold text-slate-600">Tiêu đề mặc định:</dt>
                         <dd className="min-w-0 break-words text-slate-800">{cellText(g.DefaultTitle)}</dd>
                       </div>
                       <div className="flex flex-wrap gap-x-2">
-                        <dt className="font-semibold text-slate-500">Ứng dụng:</dt>
+                        <dt className="font-semibold text-slate-600">Ứng dụng:</dt>
                         <dd className="min-w-0 break-words text-slate-800">{cellText(g.AppId)}</dd>
                       </div>
                     </dl>
@@ -270,10 +270,10 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
                     {groups.map((g, i) => (
                       <tr key={`${g.GroupTag}-${i}`} className="border-t border-slate-100 transition odd:bg-white even:bg-[#F4F9FC]/40 hover:bg-[#F4F9FC] focus-within:bg-[#F4F9FC]">
                         <td className="px-4 py-3.5"><span className="his-code-chip">{cellText(g.GroupTag)}</span></td>
-                        <td className="px-4 py-3 font-medium text-slate-900">{cellText(g.GroupName)}</td>
-                        <td className="px-4 py-3 text-slate-600">{cellText(g.GroupDesc)}</td>
-                        <td className="px-4 py-3 text-slate-600">{cellText(g.DefaultTitle)}</td>
-                        <td className="px-4 py-3 text-slate-600">{cellText(g.AppId)}</td>
+                        <td className="break-words px-4 py-3 font-medium text-slate-900">{cellText(g.GroupName)}</td>
+                        <td className="break-words px-4 py-3 text-slate-600">{cellText(g.GroupDesc)}</td>
+                        <td className="break-words px-4 py-3 text-slate-600">{cellText(g.DefaultTitle)}</td>
+                        <td className="break-words px-4 py-3 text-slate-600">{cellText(g.AppId)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -311,7 +311,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
             <>
               <ul className="mt-3 grid grid-cols-1 gap-3 sm:hidden" data-testid="thong-bao-inbox-cards" aria-label="Hộp tin thông báo dạng thẻ">
                 {inbox.map((n, i) => (
-                  <li key={i} className="min-w-0 rounded-lg border border-[#E3F0F7] border-l-4 border-l-[#5FA8CF] bg-white p-4 shadow-sm transition hover:shadow-md">
+                  <li key={i} className="min-w-0 rounded-lg border border-[#E3F0F7] border-l-4 border-l-[#003087] bg-white p-4 shadow-sm transition hover:shadow-md">
                     <p className="break-words text-base font-bold leading-snug text-slate-900">{cellText(n.Title)}</p>
                     <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700">{cellText(n.Content)}</p>
                     <p className="mt-3 flex flex-wrap gap-1.5 text-xs">
@@ -337,11 +337,11 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
                   <tbody>
                     {inbox.map((n, i) => (
                       <tr key={i} className="border-t border-slate-100 transition odd:bg-white even:bg-[#F4F9FC]/40 hover:bg-[#F4F9FC] focus-within:bg-[#F4F9FC]">
-                        <td className="px-4 py-3 font-medium text-slate-900">{cellText(n.Title)}</td>
-                        <td className="px-4 py-3 text-slate-600">{cellText(n.Content)}</td>
-                        <td className="px-4 py-3 text-slate-600">{cellText(n.GroupName)}</td>
-                        <td className="px-4 py-3 text-slate-600">{cellText(noticeSenderDisplay(n))}</td>
-                        <td className="px-4 py-3 text-slate-600">{cellText(n.CreateTime, 'CreateTime')}</td>
+                        <td className="break-words px-4 py-3 font-medium text-slate-900">{cellText(n.Title)}</td>
+                        <td className="break-words px-4 py-3 text-slate-600">{cellText(n.Content)}</td>
+                        <td className="break-words px-4 py-3 text-slate-600">{cellText(n.GroupName)}</td>
+                        <td className="break-words px-4 py-3 text-slate-600">{cellText(noticeSenderDisplay(n))}</td>
+                        <td className="break-words px-4 py-3 text-slate-600">{cellText(n.CreateTime, 'CreateTime')}</td>
                       </tr>
                     ))}
                   </tbody>

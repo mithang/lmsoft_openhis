@@ -401,10 +401,10 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
   return (
     <section className="his-surface mt-8 w-full border-t-4 border-t-[#003087]" aria-label="Thông báo thời gian thực">
       <div className="flex flex-wrap items-center gap-2">
-        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F4F9FC] text-[#003087] ring-1 ring-[#E3F0F7]">
+        <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#003087] text-white shadow-sm ring-1 ring-[#C7DFEE]">
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9" /><path d="M10 20a2.2 2.2 0 0 0 4 0" /></svg>
         </span>
-        <h2 className="text-xl font-extrabold tracking-tight text-slate-900">Thông báo thời gian thực</h2>
+        <h2 className="min-w-0 break-words text-xl font-extrabold tracking-tight text-slate-900">Thông báo thời gian thực</h2>
       </div>
       <p
         className="mt-2 text-[15px] leading-relaxed text-slate-700"
@@ -448,7 +448,7 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
             setError(null);
             void connect();
           }}
-          className="mt-3 inline-flex min-h-[48px] min-w-[44px] touch-manipulation items-center justify-center rounded-md bg-white px-4 py-2 text-sm font-semibold text-slate-800 shadow-sm ring-1 ring-slate-300 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+          className="mt-3 inline-flex min-h-[48px] min-w-[44px] touch-manipulation items-center justify-center rounded-md bg-white px-4 py-2 text-sm font-semibold text-[#00215C] shadow-sm ring-1 ring-[#9CC6DE] hover:bg-[#F4F9FC] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
         >
           Kết nối lại
         </button>

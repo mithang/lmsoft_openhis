@@ -5,6 +5,7 @@ import { AppTable } from '@his-next/ui-web';
 import { authTypeLabel, filterRegApps, regAppRowsState, type RegApp } from '@/lib/reg-apps';
 import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2722 X-36
 import { GridErrorState, GridLoadingState } from './DataStates'; // dot-3035
+import { PremiumKpiStrip } from '@/components/premium-he-thong';
 
 /**
  * Bảng ứng dụng hệ thống chỉ-đọc — dot-123 #135 (mẫu SSO AppsClient dot-53,
@@ -73,10 +74,10 @@ export function SystemAppsClient() {
       <form
         role="search"
         aria-label="Tìm kiếm ứng dụng hệ thống"
-        className="mb-4 flex w-full max-w-none flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+        className="flex w-full max-w-none flex-wrap items-end gap-3 rounded-lg border border-[#E3F0F7] border-t-4 border-t-[#003087] bg-white p-4 shadow-sm ring-1 ring-[#F4F9FC] sm:p-5"
         onSubmit={(e) => e.preventDefault()}
       >
-        <label className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
+        <label className="flex min-w-0 grow basis-56 flex-col gap-1.5 text-sm font-semibold text-slate-800">
           Tìm kiếm ứng dụng (tên / mã ứng dụng / tên miền)
           <input
             type="search"
@@ -86,12 +87,38 @@ export function SystemAppsClient() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Ví dụ: cổng mới"
-            className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
+            className="min-h-[48px] w-full min-w-0 rounded-md border border-slate-300 px-3 text-base text-slate-900 shadow-sm outline-none transition focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
           />
         </label>
       </form>
 
-      <p className="mb-2 text-sm text-slate-600" data-testid="apps-count">{countLabel}</p>
+      {/* dot-3405 mẫu 3: chỉ số thật từ danh sách đang tải/lọc;
+          chưa tải xong hoặc lỗi hiện dấu gạch, không bịa số. */}
+      <PremiumKpiStrip
+        ariaLabel="Chỉ số ứng dụng hệ thống đang hiển thị"
+        items={[
+          {
+            label: 'Ứng dụng đã đăng ký',
+            value: apps !== null && !error ? apps.length : '—',
+            note: 'Chỉ liệt kê ứng dụng đang hoạt động',
+            icon: 'layers',
+          },
+          {
+            label: 'Đang hiển thị',
+            value: apps !== null && !error ? filtered.length : '—',
+            note: query.trim() ? 'Theo từ khóa tìm kiếm hiện tại' : 'Toàn bộ danh sách trả về',
+            icon: 'search',
+          },
+          {
+            label: 'Chi tiết đang xem',
+            value: selected ? selected.appName || selected.appId : 'Chưa chọn',
+            note: selected ? `Mã ứng dụng ${selected.appId}` : 'Bấm Xem trên một dòng để mở chi tiết',
+            icon: 'shield',
+          },
+        ]}
+      />
+
+      <p className="mb-3 mt-4 inline-flex min-h-[44px] max-w-full flex-wrap items-center rounded-full bg-[#F4F9FC] px-3 py-1 text-sm font-medium text-[#00215C] ring-1 ring-[#C7DFEE]" data-testid="apps-count"><span className="min-w-0 break-words">{countLabel}</span></p>
 
       {error ? (
         <div data-testid="apps-error">
@@ -110,7 +137,7 @@ export function SystemAppsClient() {
         {`Tổng số: ${filtered.length} / ${apps.length} ứng dụng.`}
         {selected ? ` Đang xem chi tiết ứng dụng ${selected.appName || selected.appId}.` : ''}
       </p>
-      <div id="apps-grid-panel" data-testid="apps-table" className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Danh sách ứng dụng hệ thống đã đăng ký (cuộn ngang)">
+      <div id="apps-grid-panel" data-testid="apps-table" className="overflow-x-auto rounded-lg bg-white shadow-sm ring-1 ring-[#E3F0F7]" tabIndex={0} role="region" aria-label="Bảng Danh sách ứng dụng hệ thống đã đăng ký (cuộn ngang)">
         <AppTable
           caption="Danh sách ứng dụng hệ thống đã đăng ký"
           columns={[
@@ -118,11 +145,20 @@ export function SystemAppsClient() {
             {
               key: 'appId',
               header: 'Mã ứng dụng',
-              render: (r: RegApp) => <span className="break-all font-mono text-[13px]">{r.appId}</span>,
+              render: (r: RegApp) => <span className="break-all font-mono text-[13px] font-semibold text-[#003087]">{r.appId}</span>,
             },
             { key: 'authType', header: 'Loại', render: (r: RegApp) => authTypeLabel(r.authType) },
             { key: 'domain', header: 'Tên miền', render: (r: RegApp) => r.domain || '—' },
-            { key: 'zt', header: 'Trạng thái', render: () => 'Đang hoạt động' },
+            {
+              key: 'zt',
+              header: 'Trạng thái',
+              render: () => (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F9FC] px-2.5 py-1 text-xs font-bold text-[#003087] ring-1 ring-[#C7DFEE]">
+                  <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+                  Đang hoạt động
+                </span>
+              ),
+            },
             {
               key: 'detail',
               header: 'Chi tiết',
@@ -135,7 +171,7 @@ export function SystemAppsClient() {
                   aria-expanded={selectedId === r.appId}
                   aria-controls={selectedId === r.appId ? 'app-detail-panel' : undefined}
                   onClick={() => setSelectedId(r.appId)}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-[#9CC6DE] bg-white px-3 text-sm font-semibold text-[#00215C] shadow-sm transition hover:border-[#003087] hover:bg-[#F4F9FC] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                 >
                   Xem
                 </button>
@@ -153,11 +189,11 @@ export function SystemAppsClient() {
         <section
           id="app-detail-panel"
           aria-labelledby="app-detail-heading"
-          className="mt-6 w-full max-w-none rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
+          className="mt-6 w-full max-w-none rounded-lg border border-[#E3F0F7] border-t-4 border-t-[#003087] bg-white p-4 shadow-sm ring-1 ring-[#F4F9FC] sm:p-6"
           data-testid="app-detail"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <h2 id="app-detail-heading" className="text-lg font-semibold text-slate-900">{selected.appName || '(chưa đặt tên)'}</h2>
+            <h2 id="app-detail-heading" className="min-w-0 flex-1 break-words text-xl font-extrabold tracking-tight text-slate-900">{selected.appName || '(chưa đặt tên)'}</h2>
             <button
               type="button"
               onClick={() => {
@@ -171,42 +207,42 @@ export function SystemAppsClient() {
                     ?? document.getElementById('apps-search-input'))?.focus(),
                 );
               }}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-md border border-[#9CC6DE] bg-white px-3 text-sm font-semibold text-[#00215C] shadow-sm transition hover:border-[#003087] hover:bg-[#F4F9FC] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             >
               Đóng chi tiết
             </button>
           </div>
-          <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-            <div>
-              <dt className="font-medium text-slate-600">Mã ứng dụng</dt>
-              <dd className="break-all font-mono text-[13px] text-slate-900">{selected.appId}</dd>
+          <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+            <div className="min-w-0 rounded-lg border border-[#E3F0F7] bg-[#F4F9FC]/60 p-3.5">
+              <dt className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#003087]">Mã ứng dụng</dt>
+              <dd className="mt-1 break-all font-mono text-[13px] font-semibold text-[#003087]">{selected.appId}</dd>
             </div>
-            <div>
-              <dt className="font-medium text-slate-600">Tên ứng dụng</dt>
-              <dd className="text-slate-900">{selected.appName || '(chưa đặt tên)'}</dd>
+            <div className="min-w-0 rounded-lg border border-[#E3F0F7] bg-[#F4F9FC]/60 p-3.5">
+              <dt className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#003087]">Tên ứng dụng</dt>
+              <dd className="mt-1 break-words font-medium leading-relaxed text-slate-900">{selected.appName || '(chưa đặt tên)'}</dd>
             </div>
-            <div>
-              <dt className="font-medium text-slate-600">Loại cấp quyền</dt>
-              <dd className="text-slate-900">
+            <div className="min-w-0 rounded-lg border border-[#E3F0F7] bg-[#F4F9FC]/60 p-3.5">
+              <dt className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#003087]">Loại cấp quyền</dt>
+              <dd className="mt-1 break-words font-medium leading-relaxed text-slate-900">
                 {authTypeLabel(selected.authType)}
                 {selected.authType !== null ? ` (${selected.authType})` : ''}
               </dd>
             </div>
-            <div>
-              <dt className="font-medium text-slate-600">Trạng thái</dt>
-              <dd className="text-slate-900">Đang hoạt động (chỉ liệt kê ứng dụng đang hoạt động)</dd>
+            <div className="min-w-0 rounded-lg border border-[#E3F0F7] bg-[#F4F9FC]/60 p-3.5">
+              <dt className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#003087]">Trạng thái</dt>
+              <dd className="mt-1 break-words font-medium leading-relaxed text-slate-900">Đang hoạt động (chỉ liệt kê ứng dụng đang hoạt động)</dd>
             </div>
-            <div>
-              <dt className="font-medium text-slate-600">Tên miền</dt>
-              <dd className="break-all text-slate-900">{selected.domain || '—'}</dd>
+            <div className="min-w-0 rounded-lg border border-[#E3F0F7] bg-[#F4F9FC]/60 p-3.5">
+              <dt className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#003087]">Tên miền</dt>
+              <dd className="mt-1 break-all font-medium leading-relaxed text-slate-900">{selected.domain || '—'}</dd>
             </div>
-            <div>
-              <dt className="font-medium text-slate-600">Host</dt>
-              <dd className="break-all text-slate-900">{selected.host || '—'}</dd>
+            <div className="min-w-0 rounded-lg border border-[#E3F0F7] bg-[#F4F9FC]/60 p-3.5">
+              <dt className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#003087]">Host</dt>
+              <dd className="mt-1 break-all font-medium leading-relaxed text-slate-900">{selected.host || '—'}</dd>
             </div>
-            <div>
-              <dt className="font-medium text-slate-600">Mã ủy quyền</dt>
-              <dd className="break-all font-mono text-[13px] text-slate-900">{selected.authId || '—'}</dd>
+            <div className="min-w-0 rounded-lg border border-[#E3F0F7] bg-[#F4F9FC]/60 p-3.5">
+              <dt className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#003087]">Mã ủy quyền</dt>
+              <dd className="mt-1 break-all font-mono text-[13px] font-semibold text-[#003087]">{selected.authId || '—'}</dd>
             </div>
           </dl>
         </section>

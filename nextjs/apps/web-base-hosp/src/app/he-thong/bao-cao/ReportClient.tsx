@@ -47,7 +47,7 @@ function errText(e: unknown): string {
 
 // Mẫu 3: thẻ/bảng/biểu mẫu/trạng thái trắng, xanh biển đậm một màu, trải hết ngang (chỉ trình bày).
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-[#003087] focus:outline-none focus:ring-2 focus:ring-[#003087]/30 focus:shadow-md';
+  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 shadow-sm transition focus:border-[#003087] focus:outline-none focus:ring-2 focus:ring-[#003087]/30 focus:shadow-md';
 const btnCls =
   'inline-flex min-h-[44px] items-center rounded-md bg-[#003087] hover:bg-[#00215C] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:shadow-lg disabled:opacity-50 disabled:shadow-none motion-safe:active:translate-y-px';
 const btnGhostCls =
@@ -340,7 +340,7 @@ export function ReportClient() {
           </h2>
           <p className="mt-1 text-sm leading-relaxed text-slate-600">Lọc theo tên và loại báo cáo; thao tác thêm, sửa, xóa và bật hoặc vô hiệu nằm ngay trên từng dòng của cây.</p>
         </div>
-        <div className="min-w-[200px] flex-1">
+        <div className="min-w-0 flex-1 basis-52">
           <label className={labelCls} htmlFor="report-keyword">
             Tên báo cáo
           </label>
@@ -352,7 +352,7 @@ export function ReportClient() {
             onChange={(e) => setKeyword(e.target.value)}
           />
         </div>
-        <div>
+        <div className="w-full min-w-0 sm:w-auto">
           <label className={labelCls} htmlFor="report-type">
             Loại báo cáo
           </label>
@@ -374,7 +374,7 @@ export function ReportClient() {
           type="submit"
           id="report-search-btn"
           aria-controls="report-tree-panel"
-          className={btnCls}
+          className={`${btnCls} w-full justify-center sm:w-auto`}
           disabled={loading}
         >
           Tìm
