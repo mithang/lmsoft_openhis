@@ -85,7 +85,7 @@
 }
 .moduleLink a:focus-visible {
   border-radius: 2px;
-  box-shadow: 0 0 0 3px rgba(0, 94, 184, 0.35);
+  box-shadow: 0 0 0 3px #005eb8;
 }
 
 /* ---------- Tìm kiếm ---------- */
