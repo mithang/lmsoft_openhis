@@ -108,7 +108,7 @@ describe('vòng 18 S5 phiên trượt theo hoạt động', () => {
     expect(getSession(presented)).toBeNull();
   });
 
-  it('withSessionRefresh gắn thêm Set-Cookie không ghi đè cookie cũ, throttle giữ nguyên response', () => {
+  it('withSessionRefresh gắn thêm Set-Cookie không ghi đè cookie cũ, throttle vẫn ép no-store (vòng 30 S5)', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-30T10:00:00+07:00'));
     const { id } = createSession(operator);
@@ -124,7 +124,7 @@ describe('vòng 18 S5 phiên trượt theo hoạt động', () => {
     });
     withSessionRefresh(req, throttled);
     expect(throttled.headers.get('set-cookie')).toBeNull();
-    expect(throttled.headers.get('cache-control')).toBe('private');
+    expect(throttled.headers.get('cache-control')).toBe('no-store');
 
     vi.advanceTimersByTime(61 * 1000);
     const due = new Response('ok', {

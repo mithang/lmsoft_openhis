@@ -320,7 +320,7 @@ describe('vòng 20 S5 phiên SSO và sao chép operator', () => {
       TopOrganizeId: 'org-1',
     });
     await expect(
-      validateSsoToken('tok-r20', {
+      validateSsoToken('3f2504e0-4f89-41d3-9a0c-0305e82c3301', {
         get: vi.fn().mockResolvedValue(raw),
         expire,
       }),

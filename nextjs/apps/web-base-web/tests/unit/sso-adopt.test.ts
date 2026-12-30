@@ -32,7 +32,7 @@ function redisOperator(partial: Record<string, unknown> = {}): string {
     TopOrganizeId: '6d5752a7-234a-403e-aa1c-df8b45d3469f',
     AppId: 'BASE.BASE',
     DepartmentName: null,
-    token: 'tok-1',
+    token: '3f2504e0-4f89-41d3-9a0c-0305e82c3301',
     access_token: null,
     NeedChooseOrgFlag: false,
     ...partial,
@@ -76,7 +76,7 @@ describe('sso-adopt — validateSsoToken (fake Redis)', () => {
     expect(get).not.toHaveBeenCalled();
   });
   it('key không có -> null', async () => {
-    const op = await validateSsoToken('nope', {
+    const op = await validateSsoToken('3f2504e0-4f89-41d3-9a0c-0305e82c3301', {
       get: vi.fn().mockResolvedValue(null),
       expire: vi.fn(),
     });
@@ -84,7 +84,7 @@ describe('sso-adopt — validateSsoToken (fake Redis)', () => {
   });
   it('SIDELINED -> null (phiên bị đá)', async () => {
     const expire = vi.fn();
-    const op = await validateSsoToken('tok', {
+    const op = await validateSsoToken('3f2504e0-4f89-41d3-9a0c-0305e82c3301', {
       get: vi.fn().mockResolvedValue('SIDELINED'),
       expire,
     });
@@ -92,14 +92,14 @@ describe('sso-adopt — validateSsoToken (fake Redis)', () => {
     expect(expire).not.toHaveBeenCalled();
   });
   it('JSON hỏng -> null', async () => {
-    const op = await validateSsoToken('tok', {
+    const op = await validateSsoToken('3f2504e0-4f89-41d3-9a0c-0305e82c3301', {
       get: vi.fn().mockResolvedValue('{khong-phai-json'),
       expire: vi.fn(),
     });
     expect(op).toBeNull();
   });
   it('thiếu cả UserId + UserCode -> null (đúng GetCurrent)', async () => {
-    const op = await validateSsoToken('tok', {
+    const op = await validateSsoToken('3f2504e0-4f89-41d3-9a0c-0305e82c3301', {
       get: vi.fn().mockResolvedValue(redisOperator({ UserId: null, UserCode: null })),
       expire: vi.fn(),
     });
@@ -107,15 +107,15 @@ describe('sso-adopt — validateSsoToken (fake Redis)', () => {
   });
   it('phiên sống -> operator + refresh TTL 1800 đúng key OHIS:', async () => {
     const expire = vi.fn().mockResolvedValue(1);
-    const op = await validateSsoToken('tok-1', {
+    const op = await validateSsoToken('3f2504e0-4f89-41d3-9a0c-0305e82c3301', {
       get: vi.fn().mockResolvedValue(redisOperator()),
       expire,
     });
     expect(op?.userCode).toBe('000000');
-    expect(expire).toHaveBeenCalledWith('OHIS:tok-1', 1800);
+    expect(expire).toHaveBeenCalledWith('OHIS:3f2504e0-4f89-41d3-9a0c-0305e82c3301', 1800);
   });
   it('Redis lỗi -> null (route về form login, không crash)', async () => {
-    const op = await validateSsoToken('tok', {
+    const op = await validateSsoToken('3f2504e0-4f89-41d3-9a0c-0305e82c3301', {
       get: vi.fn().mockRejectedValue(new Error('ECONNREFUSED')),
       expire: vi.fn(),
     });

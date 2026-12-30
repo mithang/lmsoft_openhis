@@ -160,7 +160,7 @@ describe('vòng 28 S2 — normalizeOperator + xóa cờ Redis SSO', () => {
   it('clearSsoMustChangePassword CAS: chỉ ghi khi mọi khóa cờ true', async () => {
     const raw = JSON.stringify({ UserId: 'u1', MustChangePassword: true, mustchangepassword: true });
     const evalFn = vi.fn().mockResolvedValue(1);
-    const ok = await clearSsoMustChangePassword('tok', {
+    const ok = await clearSsoMustChangePassword('3f2504e0-4f89-41d3-9a0c-0305e82c3301', {
       get: vi.fn().mockResolvedValue(raw),
       eval: evalFn,
     });
@@ -171,13 +171,13 @@ describe('vòng 28 S2 — normalizeOperator + xóa cờ Redis SSO', () => {
 
     const eval2 = vi.fn();
     expect(
-      await clearSsoMustChangePassword('tok', {
+      await clearSsoMustChangePassword('3f2504e0-4f89-41d3-9a0c-0305e82c3301', {
         get: vi.fn().mockResolvedValue('SIDELINED'),
         eval: eval2,
       }),
     ).toBe(false);
     expect(
-      await clearSsoMustChangePassword('tok', {
+      await clearSsoMustChangePassword('3f2504e0-4f89-41d3-9a0c-0305e82c3301', {
         get: vi.fn().mockResolvedValue(JSON.stringify({ UserId: 'u1' })),
         eval: eval2,
       }),

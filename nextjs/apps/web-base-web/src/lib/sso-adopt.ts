@@ -43,6 +43,20 @@ import { resolveSafeNextPath } from './safe-next';
 
 /** TTL trượt của phiên SSO — OperatorProvider._LoginStatusKeepMinute = 30. */
 export const SSO_SESSION_TTL_SECONDS = 1800;
+/**
+ * Vòng 30 S5: token SSO thật luôn là GUID có gạch nối
+ * (OperatorProvider.AddCurrent: Guid.NewGuid().ToString()).
+ * Chuỗi khác dạng không được tra/gia hạn khóa Redis
+ * `OHIS:<token>` — cookie tự chế trỏ tới khóa OHIS ngoài họ
+ * phiên (cache/danh sách token) chứa JSON giống operator
+ * trước đây vẫn được nhận phiên và expire() còn gia hạn TTL
+ * của khóa đó. Sai dạng -> null như token hết hạn, không gọi
+ * Redis; GUID hoa/thường đều qua cổng dạng nhưng tra khóa
+ * vẫn nguyên văn (khóa Redis phân biệt hoa-thường nên bản
+ * viết khác tự trượt như phía .NET).
+ */
+const SSO_TOKEN_GUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Tiền tố key Redis của phiên — RedisKey.OriginKeyPrefix. */
 export const REDIS_KEY_PREFIX = 'OHIS';
 
@@ -173,7 +187,7 @@ export async function validateSsoToken(
   token: string | undefined | null,
   client?: RedisReader,
 ): Promise<OperatorModel | null> {
-  if (!token) return null;
+  if (!token || !SSO_TOKEN_GUID_RE.test(token)) return null;
   const redis = client ?? redisClient();
   let raw: string | null;
   try {
@@ -264,7 +278,10 @@ export async function clearSsoMustChangePassword(
   token: string | undefined | null,
   client?: RedisClearClient,
 ): Promise<boolean> {
-  if (!token || !token.trim()) return false;
+  // Vòng 30 S5: cùng cổng dạng GUID như validateSsoToken —
+  // đường ghi CAS này cũng không được chạm khóa OHIS ngoài họ
+  // phiên SSO dù giá trị khóa đó giống operator.
+  if (!token || !SSO_TOKEN_GUID_RE.test(token)) return false;
   let redis: RedisClearClient;
   try {
     redis = client ?? redisClient();
