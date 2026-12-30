@@ -26,7 +26,7 @@ export default async function Page() {
         <PremiumGuideStrip
           steps={[
             'Tìm cấu hình theo mã hoặc tên trước khi sửa.',
-            'Chỉ sửa giá trị khi đã rõ tham số này ảnh hưởng cổng nào.',
+            'Chỉ sửa giá trị khi đã rõ tham số này ảnh hưởng cổng nào; không đổi mã của cấu hình đang dùng vì các cổng tra tham số theo mã.',
             'Ghi rõ lý do thay đổi vào ghi chú để tra cứu về sau.',
           ]}
           emptyHint="Nếu bảng trống, hãy xóa từ khóa tìm kiếm. Nếu hiện lỗi tải dữ liệu, bấm Thử lại trong khung lỗi; tuyệt đối không lưu giá trị rỗng cho cấu hình đang dùng."
