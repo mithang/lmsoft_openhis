@@ -69,6 +69,19 @@ const SESSION_TTL_MS = 30 * 60 * 1000;
 export const SESSION_ABSOLUTE_CAP_MS = 12 * 60 * 60 * 1000;
 /** Throttle phát lại cookie trượt — tối đa 1 Set-Cookie/phút/phiên. */
 export const SESSION_COOKIE_REFRESH_INTERVAL_MS = 60 * 1000;
+/**
+ * Vòng 42 S5: trần record của store phiên in-memory. Trước đây
+ * store không trần: mint lặp lại (đăng nhập/nhận phiên SSO
+ * không trình cookie BFF) phình bộ nhớ vô hạn tới khi tiến
+ * trình chết và mọi phiên mất theo. Cổng quản trị không có
+ * 10.000 phiên đồng thời hợp lệ; chạm trần thì dọn hết hạn
+ * trước, còn đầy mới loại record mint cũ nhất — phiên bị loại
+ * đăng nhập/nhận phiên lại như hết hạn, phiên mới luôn mint
+ * được thay vì sập toàn cổng.
+ */
+export const SESSION_STORE_MAX = 10_000;
+/** Prune toàn store tối đa một lần mỗi phút (vòng 42 S5). */
+const SESSION_STORE_PRUNE_INTERVAL_MS = 60 * 1000;
 
 /** Độ dài tối thiểu của BFF_SESSION_SECRET để ký cookie (mẫu hosp). */
 export const BFF_SESSION_SECRET_MIN_LENGTH = 32;
@@ -160,10 +173,45 @@ const store = new Map<string, SessionRecord>();
  * lại, nên danh tính hết hạn nằm lại bộ nhớ vô hạn và store chỉ
  * tăng theo số lần đăng nhập/nhận phiên. Login/adopt không phải
  * đường nóng nên quét toàn store tại đây là đủ, không cần hẹn giờ.
+ *
+ * Vòng 42 S5: quét toàn store ở mọi lần mint làm chi phí mint
+ * tăng theo số phiên đang giữ (mint lặp lại là khuếch đại CPU
+ * bậc hai), nên prune có throttle một phút như mẫu ngưỡng của
+ * web-base-hosp — phiên hết hạn vẫn bị getSession từ chối ngay
+ * khi trình kèm, prune chỉ dọn bộ nhớ nên trễ tối đa một phút
+ * vô hại. Chạm trần SESSION_STORE_MAX thì prune cưỡng bức để
+ * quyết định loại bỏ dựa trên số record thật còn sống.
  */
-function pruneExpiredSessions(now: number): void {
+let lastPruneAt = 0;
+function pruneExpiredSessions(now: number, force = false): void {
+  if (
+    !force &&
+    now >= lastPruneAt &&
+    now - lastPruneAt < SESSION_STORE_PRUNE_INTERVAL_MS
+  ) {
+    return;
+  }
+  lastPruneAt = now;
   for (const [key, rec] of store) {
     if (rec.expiresAt < now) store.delete(key);
+  }
+}
+
+/**
+ * Vòng 42 S5: bảo đảm còn chỗ mint mà store không vượt trần —
+ * dọn hết hạn trước, vẫn đầy thì loại record mint cũ nhất
+ * (thứ tự chèn của Map; xoay id chèn lại ở cuối nên phiên vừa
+ * xoay không bị loại oan trước phiên mint lâu không xoay).
+ */
+function makeRoomForSession(now: number): void {
+  if (store.size < SESSION_STORE_MAX) {
+    pruneExpiredSessions(now);
+    return;
+  }
+  pruneExpiredSessions(now, true);
+  for (const key of store.keys()) {
+    if (store.size < SESSION_STORE_MAX) break;
+    store.delete(key);
   }
 }
 
@@ -217,7 +265,7 @@ export function createSession(operator: OperatorModel): { id: string; expiresAt:
   }
   const id = randomUUID();
   const now = Date.now();
-  pruneExpiredSessions(now);
+  makeRoomForSession(now);
   const expiresAt = now + SESSION_TTL_MS;
   store.set(id, {
     operator: copyOperator(operator),
