@@ -85,8 +85,8 @@ describe('dot-3390 trang chủ + biểu đồ premium ocean', () => {
     // dot-3417: khung/chú giải dùng token ocean, vùng cuộn focus được.
     expect(chart).toContain('overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-2');
     expect(chart).toContain('role="region" aria-label="Biểu đồ số lượng người khám 12 tháng" tabIndex={0}');
-    expect(chart).toContain('rounded bg-[var(--his-ocean-primary)]');
-    expect(chart).toContain('rounded bg-[var(--his-ocean-accent)]');
+    expect(chart).toContain('rounded-full bg-[var(--his-ocean-primary)]'); // vòng 28 S3: mẫu nét liền trong thẻ/chip chú giải
+    expect(chart).toContain('border-dashed border-[var(--his-ocean-accent)]'); // vòng 28 S3: mẫu nét đứt ocean trong thẻ/chip chú giải
     expect(chart).not.toContain('#d97706');
     expect(chart).not.toContain('amber-600');
   });
