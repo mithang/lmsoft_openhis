@@ -133,7 +133,7 @@ export function OrgsClient() {
               <li key={`${r.organizeId || r.name || 'org'}-${i}`} className="rounded-lg border border-slate-200 bg-white shadow-sm min-w-0 p-4">
                 <p className="break-words text-base font-bold leading-snug text-slate-900">{r.name || '(chưa đặt tên)'}</p>
                 <p className="mt-1 break-all font-mono text-[13px] text-slate-600">
-                  {r.organizeId || '— (upstream không trả mã)'}
+                  {r.organizeId || '— (hệ thống gốc không trả mã)'}
                 </p>
                 <button
                   type="button"
@@ -169,7 +169,7 @@ export function OrgsClient() {
                 r.organizeId ? (
                   <span className="break-all font-mono text-[13px]">{r.organizeId}</span>
                 ) : (
-                  '— (upstream không trả mã)'
+                  '— (hệ thống gốc không trả mã)'
                 ),
             },
             {
@@ -237,7 +237,7 @@ export function OrgsClient() {
             <div>
               <dt className="font-medium text-slate-600">Mã cơ sở</dt>
               <dd className="break-all font-mono text-[13px] text-slate-900">
-                {selected.organizeId || '— (upstream không trả mã)'}
+                {selected.organizeId || '— (hệ thống gốc không trả mã)'}
               </dd>
             </div>
           </dl>

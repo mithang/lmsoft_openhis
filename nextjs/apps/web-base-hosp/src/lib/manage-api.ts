@@ -359,7 +359,7 @@ export const PageDataSchema = <T extends z.ZodTypeAny>(rowSchema: T, page: numbe
       if (data.rows.length !== expected) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: `rows.length ${data.rows.length} lệch total ${data.total} ở trang ${page}/${pageSize}`,
+          message: `Số dòng ${data.rows.length} lệch tổng số ${data.total} ở trang ${page}/${pageSize}`,
         });
       }
     });
