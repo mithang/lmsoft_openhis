@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { errorText } from '@/lib/identity-text';
 import { AppTable } from '@his-next/ui-web';
 import { filterOrgs, orgRowsState, type Org } from '@/lib/orgs';
@@ -19,6 +19,14 @@ export function OrgsClient() {
   // dot-3397: thử tải lại tại chỗ khi lỗi.
   const [reloadSeq, setReloadSeq] = useState(0);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
+  // Vòng 20 S4 a11y: giữ tiêu điểm bàn phím khi nút đang giữ tiêu
+  // điểm bị gỡ khỏi DOM (xóa từ khóa, đóng chi tiết, thử tải lại) —
+  // không để tiêu điểm rơi về đầu trang.
+  const searchRef = useRef<HTMLInputElement>(null);
+  const detailTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const loadingRef = useRef<HTMLParagraphElement>(null);
+  const retryRef = useRef<HTMLButtonElement>(null);
+  const retryFocusRef = useRef(false);
 
   useEffect(() => {
     let alive = true;
@@ -45,6 +53,22 @@ export function OrgsClient() {
     };
   }, [reloadSeq]);
 
+  // Sau khi bấm thử tải lại: tiêu điểm đi theo trạng thái mới
+  // (đang tải → ô tìm kiếm khi xong, hoặc nút thử lại nếu lỗi nữa).
+  // Lần tải đầu không tự chiếm tiêu điểm.
+  useEffect(() => {
+    if (!retryFocusRef.current) return;
+    if (error) {
+      retryFocusRef.current = false;
+      retryRef.current?.focus();
+    } else if (orgs) {
+      retryFocusRef.current = false;
+      searchRef.current?.focus();
+    } else {
+      loadingRef.current?.focus();
+    }
+  }, [error, orgs]);
+
   const filtered = useMemo(() => filterOrgs(orgs ?? [], query), [orgs, query]);
   const selected = selectedIdx !== null ? (orgs ?? [])[selectedIdx] ?? null : null;
 
@@ -52,7 +76,7 @@ export function OrgsClient() {
     return (
       <div data-testid="orgs-error" role="alert" className="rounded-[var(--his-radius-md)] border border-red-200 bg-red-50 px-3 py-3 text-sm text-red-800">
         <p>{error}</p>
-        <button type="button" data-testid="orgs-retry" onClick={() => setReloadSeq((n) => n + 1)} className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-red-700 bg-white px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)]">
+        <button type="button" ref={retryRef} data-testid="orgs-retry" onClick={() => { retryFocusRef.current = true; setReloadSeq((n) => n + 1); }} className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-red-700 bg-white px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)]">
           Thử tải lại danh sách
         </button>
       </div>
@@ -60,7 +84,7 @@ export function OrgsClient() {
   }
   if (!orgs)
     return (
-      <p data-testid="orgs-loading" role="status" aria-live="polite" className="text-sm font-medium text-[var(--his-ocean-text-muted)]">
+      <p ref={loadingRef} tabIndex={-1} data-testid="orgs-loading" role="status" aria-live="polite" className="text-sm font-medium text-[var(--his-ocean-text-muted)] focus:outline-2 focus:outline-offset-2 focus:outline-[var(--his-ocean-primary)]">
         <span aria-hidden="true" className="his-crud-spinner" />
         Đang tải dữ liệu…
       </p>
@@ -72,7 +96,10 @@ export function OrgsClient() {
         <label className="flex min-w-0 flex-1 basis-64 flex-col gap-1 text-sm font-semibold text-[var(--his-ocean-deep)]">
           Tìm kiếm cơ sở (tên)
           <input
+            ref={searchRef}
             type="search"
+            autoComplete="off"
+            enterKeyHint="search"
             data-testid="orgs-search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -84,7 +111,8 @@ export function OrgsClient() {
           <button
             type="button"
             data-testid="orgs-clear-search"
-            onClick={() => setQuery('')}
+            aria-label="Xóa từ khóa tìm kiếm cơ sở"
+            onClick={() => { setQuery(''); searchRef.current?.focus(); }}
             className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-md border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-header)] transition hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)]"
           >
             Xóa từ khóa
@@ -112,7 +140,7 @@ export function OrgsClient() {
                   aria-label={`Xem chi tiết cơ sở ${r.name || '(chưa đặt tên)'}`}
                   aria-expanded={selected !== null && selected === r}
                   aria-controls="org-detail-panel"
-                  onClick={() => setSelectedIdx((orgs ?? []).indexOf(r))}
+                  onClick={(e) => { detailTriggerRef.current = e.currentTarget; setSelectedIdx((orgs ?? []).indexOf(r)); }}
                   className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-header)] transition hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)]"
                 >
                   Xem
@@ -142,7 +170,8 @@ export function OrgsClient() {
             <h2 id="org-detail-title" className="min-w-0 break-words text-lg font-semibold text-[var(--his-ocean-deep)]">{selected.name || '(chưa đặt tên)'}</h2>
             <button
               type="button"
-              onClick={() => setSelectedIdx(null)}
+              aria-label={`Đóng chi tiết cơ sở ${selected.name || '(chưa đặt tên)'}`}
+              onClick={() => { setSelectedIdx(null); if (detailTriggerRef.current?.isConnected) detailTriggerRef.current.focus(); else searchRef.current?.focus(); }}
               className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-md border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-header)] transition hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)]"
             >
               Đóng chi tiết
