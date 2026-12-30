@@ -10,6 +10,7 @@ import {
 } from '@/lib/must-change-password';
 import {
   createSession,
+  destroySession,
   getSession,
   refreshSessionCookieHeader,
   sessionCookieHeader,
@@ -21,12 +22,22 @@ import { adoptTargetFromRequest, validateSsoToken } from '@/lib/sso-adopt';
  * (dot-96, UALogin — portal cuối cùng, 11/11). Chỉ THÊM route này; luồng login trực tiếp
  * (/api/auth/login) và session BFF giữ nguyên.
  *
- * - Đã có session BFF → 302 về đích ngay.
- * - Không có cookie SSO → 302 về /login?next=... (đăng nhập bằng form).
+ * - Đã có session BFF và không có cookie SSO → 302 về đích ngay.
+ * - Vòng 31 S5 (residual vòng 30, mẫu web-base-hosp dot-2515 —
+ *   UALogin AddCurrent): đã có session BFF mà cookie SSO validate
+ *   ra người KHÁC (hoặc không chứng minh được cùng một người) thì
+ *   hủy phiên cũ trước khi mint phiên mới đúng người SSO — đổi
+ *   người ở SSO trên máy dùng chung không còn bị portal giữ danh
+ *   tính cũ theo trượt. Cùng một người thì giữ nguyên phiên cũ.
+ *   Cookie SSO thiếu/hết hạn/bị đá/Redis lỗi thì giữ session BFF
+ *   còn sống (đăng nhập trực tiếp không bị đá vì cookie SSO cũ).
+ * - Không có cookie SSO và không có session BFF → 302 về
+ *   /login?next=... (đăng nhập bằng form).
  * - Cookie SSO hợp lệ (Redis `OHIS:<token>` còn sống, không SIDELINED) →
  *   mint session BFF từ OperatorModel đầy đủ, Set-Cookie, 302 về đích.
- * - Token hết hạn/bị đá/Redis lỗi → 302 về /login?next=... (không 500,
- *   người dùng vẫn đăng nhập trực tiếp được).
+ * - Token hết hạn/bị đá/Redis lỗi và không có session BFF → 302 về
+ *   /login?next=... (không 500, người dùng vẫn đăng nhập trực
+ *   tiếp được).
  *
  * Location TƯƠNG ĐỐI (`/`, `/login?...`) — Next.js 15.5.4 suy host
  * `localhost` cho req.url/redirect (N-01); Location tuyệt đối sẽ đẩy
@@ -46,31 +57,63 @@ function redirectTo(location: string, setCookie?: string): NextResponse {
   return new NextResponse(null, { status: 302, headers });
 }
 
+/**
+ * Vòng 31 S5: cùng một người? Ưu tiên userId khi cả hai có (khác
+ * userId là người khác dù trùng userCode), thiếu một phía mới đối
+ * chiếu userCode. Không đủ cặp trường để chứng minh cùng người
+ * thì false — fail-closed thay phiên theo danh tính SSO đã
+ * validate, không giữ danh tính cũ chỉ vì không so được.
+ */
+function sameIdentity(
+  a: { userId?: string | null; userCode?: string | null },
+  b: { userId?: string | null; userCode?: string | null },
+): boolean {
+  const aId = a.userId?.trim() ?? '';
+  const bId = b.userId?.trim() ?? '';
+  if (aId && bId) return aId === bId;
+  const aCode = a.userCode?.trim() ?? '';
+  const bCode = b.userCode?.trim() ?? '';
+  return Boolean(aCode && bCode && aCode === bCode);
+}
+
 export async function GET(req: NextRequest) {
   const target = adoptTargetFromRequest(req);
   const loginLocation = `/login?next=${encodeURIComponent(target)}`;
 
-  const current = getSession(req.cookies.get(SESSION_COOKIE)?.value);
-  if (current) {
+  const sessionId = req.cookies.get(SESSION_COOKIE)?.value;
+  const current = getSession(sessionId);
+  // Giữ phiên BFF hiện tại (chỉ khi record còn sống tại thời điểm
+  // trả response — bị hủy song song trong lúc await validate thì
+  // về login, không 302 về đích với cookie chết).
+  const keepCurrentOrLogin = (): NextResponse => {
+    if (!current || !getSession(sessionId)) return redirectTo(loginLocation);
     // dot-3395: đã có phiên vẫn đồng bộ cookie trượt khi tới hạn
     // throttle — không mint phiên mới, không đổi đích.
     // Vòng 28 S2: phiên hạn chế must-change đi thẳng trang đổi
     // mật khẩu thay vì đích gốc (đích cũng bị guard chặn).
-    const refresh = refreshSessionCookieHeader(
-      req.cookies.get(SESSION_COOKIE)?.value,
-    );
+    const refresh = refreshSessionCookieHeader(sessionId);
     return redirectTo(
       operatorMustChangePassword(current)
         ? MUST_CHANGE_PASSWORD_PATH
         : target,
       refresh ?? undefined,
     );
-  }
-  const ssoToken = req.cookies.get(SSO_COOKIE)?.value;
-  if (!ssoToken) return redirectTo(loginLocation);
+  };
+  const rawSsoToken = req.cookies.get(SSO_COOKIE)?.value;
+  // Token toàn khoảng trắng tính như thiếu cookie SSO.
+  const ssoToken = rawSsoToken?.trim() ? rawSsoToken : undefined;
+  if (!ssoToken) return keepCurrentOrLogin();
   try {
     const operator = await validateSsoToken(ssoToken);
-    if (!operator) return redirectTo(loginLocation);
+    // SSO hết hạn/bị đá: giữ phiên BFF trực tiếp còn sống, chưa
+    // có phiên thì về form đăng nhập như cũ.
+    if (!operator) return keepCurrentOrLogin();
+    // Cùng một người: giữ nguyên phiên cũ (không mint, không đổi
+    // id). Record mất trong lúc await thì rơi xuống mint mới từ
+    // token SSO hợp lệ đã trình.
+    if (current && sameIdentity(current, operator) && getSession(sessionId)) {
+      return keepCurrentOrLogin();
+    }
     // Vòng 28 S2 (mẫu hosp dot-2887): cờ snapshot Redis hợp nhất
     // với enrich authoritative DB — authoritative boolean thắng
     // (false tường minh = đã tự đổi, không giữ hạn chế oan; true =
@@ -86,6 +129,12 @@ export async function GET(req: NextRequest) {
       operator,
       authoritative ?? operatorMustChangeFlag(operator) ?? false,
     );
+    // Vòng 31 S5: hủy phiên cũ TRƯỚC khi mint — người khác (hoặc
+    // không chứng minh được cùng người) không còn id cũ sống song
+    // song, cờ must-change của người cũ không lây sang phiên mới;
+    // mint lỗi sau đó thì catch về login chứ không giữ danh tính
+    // cũ đã biết là khác người SSO.
+    if (current) destroySession(sessionId);
     const session = createSession(resolved);
     return redirectTo(
       operatorMustChangePassword(resolved)
@@ -94,8 +143,10 @@ export async function GET(req: NextRequest) {
       sessionCookieHeader(session.id, session.expiresAt),
     );
   } catch (e) {
-    // Lỗi bất ngờ (Redis sập...) — về form login, không crash luồng.
+    // Lỗi bất ngờ (Redis sập...) — không crash luồng: phiên BFF
+    // còn sống thì giữ nguyên như nhánh SSO chết ở trên, chưa có
+    // phiên (hoặc phiên cũ đã hủy trước mint lỗi) thì về login.
     console.error('[sso-adopt] thất bại:', friendlyErrorMessage(e, 'không rõ lỗi'));
-    return redirectTo(loginLocation);
+    return keepCurrentOrLogin();
   }
 }
