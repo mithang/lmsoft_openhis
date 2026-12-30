@@ -13,8 +13,9 @@ import { BFF_APP_ID, getUserToken } from './user-token';
  *
  * Nguồn field: `/tmp/dot55-probe-results.json` (probe sống 12/13 endpoint
  * BaseAPI 7001 bằng token user thật 000000, 2026-12-12). Đa số schema lỏng
- * (field optional + `.passthrough()`); riêng DepartSchema (dot-2315) và
- * NationSchema/NationalitySchema (vòng 21 S5) đã siết field-level strict
+ * (field optional + `.passthrough()`); riêng DepartSchema (dot-2315),
+ * NationSchema/NationalitySchema (vòng 21 S5) và PatiAreaSchema/
+ * WardDeptRelationSchema (vòng 23 S4) đã siết field-level strict
  * theo spec .NET (xem khối đối chiếu trước từng schema), vẫn
  * `.passthrough()` field lạ vendor thêm.
  *
@@ -290,15 +291,43 @@ export const DutyStaffSchema = z
   .passthrough();
 export type DutyStaff = z.infer<typeof DutyStaffSchema>;
 
+/* ---- Kiểu strict field-level cho khu bệnh/quan hệ khoa–khu (vòng 23 S4) ---- */
+// Vòng 23 S4: họ payload tiếp theo chưa chặt là khu bệnh + quan hệ
+// khoa–khu. Đối chiếu spec .NET trực tiếp: OrgServiceController
+// GetsysPatiAreaList/GetsysWardDeptRelation chặn OrganizeId trắng
+// (FAIL), còn lại SUCCESS vô điều kiện List<SysWardVEntity>/
+// List<SysDepartmentWardRelationVO>. SysWardVEntity: bqId int32,
+// bqCode/bqmc/OrganizeId/py/zt string; SysWardDmnService.GetbqList
+// lọc zt == "1" && OrganizeId == orgId nên zt khác "1" (kể cả
+// null/'0'/số/bool; SQL Server bỏ qua khoảng trắng cuối khi so
+// sánh nên '1 ' vẫn là thật) và organizeId null/trắng là lệch hợp
+// đồng đã chứng minh. GetWardbyDept SQL chỉ select a.bqCode bq,
+// a.bqmc, c.Code ks, c.Name ksmc với LEFT JOIN quan hệ/khoa nên
+// ks/ksmc null là thật (khu chưa gắn khoa), còn kspy/bqpy của VO
+// không được select nên luôn null (probe dot-55). Nullability cột
+// bqCode/bqmc/py/ks/ksmc/bq chưa chứng minh nên giữ null thật, chỉ
+// chặn thiếu field/sai kiểu (tiền lệ vòng 21 S5); mã danh tính chữ
+// Infinity/NaN chặn như vòng 19/21, tên Infinity giữ nguyên văn.
+// Trước sửa optStr/optNum/looseStr biến dòng {}/thiếu danh tính/
+// sai kiểu thành null lặng rồi qua thành khu bệnh/quan hệ giả 200.
+// Nay lệch spec ném BAD_SCHEMA -> route catalogError 502 tiếng
+// Việt có dấu; [] rỗng thật và passthrough field lạ giữ nguyên.
+const wardOrgStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'Mã cơ sở của khu bệnh không được để trắng');
+const wardZtStr = z
+  .string()
+  .refine((v) => /^1 *$/.test(v), 'Trạng thái khu bệnh không đúng dữ liệu hiệu lực');
+
 /** Khu bệnh — GetsysPatiAreaList, 3 dòng. */
 export const PatiAreaSchema = z
   .object({
-    bqId: optNum,
-    bqCode: optStr,
-    bqmc: optStr,
-    organizeId: optStr,
-    py: optStr,
-    zt: looseStr,
+    bqId: refInt32,
+    bqCode: refCodeStr,
+    bqmc: refNullableStr,
+    organizeId: wardOrgStr,
+    py: refNullableStr,
+    zt: wardZtStr,
   })
   .passthrough();
 export type PatiArea = z.infer<typeof PatiAreaSchema>;
@@ -306,12 +335,12 @@ export type PatiArea = z.infer<typeof PatiAreaSchema>;
 /** Quan hệ khoa–khu — GetsysWardDeptRelation, 4 dòng. */
 export const WardDeptRelationSchema = z
   .object({
-    ks: optStr,
-    ksmc: optStr,
-    kspy: optStr,
-    bq: optStr,
-    bqmc: optStr,
-    bqpy: optStr,
+    ks: refCodeStr,
+    ksmc: refNullableStr,
+    kspy: z.null(),
+    bq: refCodeStr,
+    bqmc: refNullableStr,
+    bqpy: z.null(),
   })
   .passthrough();
 export type WardDeptRelation = z.infer<typeof WardDeptRelationSchema>;
