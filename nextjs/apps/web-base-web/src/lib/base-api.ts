@@ -174,6 +174,20 @@ export function buildBaseEnvelope(
 ): Record<string, unknown> {
   const filtered: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(payload)) {
+    // Vòng 14 S3 (LC-036): lớp cắt envelope này trước đây xóa nốt
+    // `appid` mà sanitize vừa giữ cho Organize_GetAuthOrganizeList,
+    // nên backend không bao giờ nhận mã ứng dụng và checkstate
+    // luôn 0 giả. Chỉ action đó được giữ appid chuỗi (tham số
+    // nghiệp vụ gốc Areas, không phải identity); mọi action khác
+    // và biến thể hoa-thường của khóa envelope còn lại vẫn bị cắt.
+    if (
+      action === 'Organize_GetAuthOrganizeList' &&
+      k.toLowerCase() === 'appid' &&
+      typeof v === 'string'
+    ) {
+      filtered[k] = v;
+      continue;
+    }
     if (k === '__proto__' || BASE_ENVELOPE_FIELDS.has(k.toLowerCase())) continue;
     filtered[k] = v;
   }

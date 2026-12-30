@@ -4,10 +4,12 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { OceanConfirmDialog } from '@/components/OceanConfirmDialog';
 import { errorText } from '@/lib/identity-text';
 import {
+  APP_ORG_AUTH_CHANGED_EVENT,
   buildUpdateAuthPayload,
   parseApplicationOptions,
   parseAuthOrgNodes,
   type AppOption,
+  type AppOrgAuthChangedDetail,
   type AuthOrgNode,
 } from '@/lib/app-org-auth';
 
@@ -79,6 +81,11 @@ export function AppOrgAuthClient() {
     'all' | 'cancel-all' | { switchApp: string } | null
   >(null);
   const [groupError, setGroupError] = useState<string | null>(null);
+  // Vòng 14 S3: nút hàng mục 02 vừa cấp/thu quyền mọi cơ sở cho
+  // chính ứng dụng đang mở trong lúc danh sách tích đang sửa dở —
+  // trạng thái tích hiện tại đã cũ, khóa Lưu tới khi tải lại thật
+  // thay vì ghi đè kết quả nút hàng bằng lựa chọn cũ.
+  const [staleAuth, setStaleAuth] = useState(false);
   const appSelectId = useId();
   const searchId = useId();
   const groupErrorId = useId();
@@ -86,20 +93,23 @@ export function AppOrgAuthClient() {
   // dot-3397: thử tải lại danh sách ứng dụng tại chỗ khi lỗi.
   const [appsReloadSeq, setAppsReloadSeq] = useState(0);
 
-  const loadOrgs = useCallback(async (id: string) => {
+  const loadOrgs = useCallback(async (id: string): Promise<boolean> => {
     const mySeq = ++seq.current;
     setOrgs(null);
     setError(null);
     try {
       const body = await bffGet('Organize_GetAuthOrganizeList', { appid: id });
-      if (seq.current !== mySeq) return;
+      if (seq.current !== mySeq) return false;
       const nodes = parseAuthOrgNodes(body.data, body.count);
       if (!nodes) throw new Error('Dữ liệu cơ sở ủy quyền trả về không đúng định dạng');
       setOrgs(nodes);
       setChecked(new Set(nodes.filter((n) => n.checked).map((n) => n.id)));
+      setStaleAuth(false);
+      return true;
     } catch (e) {
-      if (seq.current !== mySeq) return;
+      if (seq.current !== mySeq) return false;
       setError(e instanceof Error ? e.message : 'Không tải được danh sách cơ sở');
+      return false;
     }
   }, []);
 
@@ -141,14 +151,51 @@ export function AppOrgAuthClient() {
     return false;
   }, [orgs, checked]);
 
+  // Vòng 14 S3: nghe nút hàng mục 02 ghi cấp/thu quyền mọi cơ sở.
+  // Cùng ứng dụng đang mở và không sửa dở thì tải lại checkstate
+  // thật ngay; đang sửa dở thì đánh dấu trạng thái cũ + khóa Lưu
+  // (không tự hủy lựa chọn đang tích, cũng không cho lưu đè).
+  const appIdRef = useRef(appId);
+  appIdRef.current = appId;
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
+  const busyRef = useRef(busy);
+  busyRef.current = busy;
+  useEffect(() => {
+    function onAuthChanged(event: Event) {
+      const detail = (event as CustomEvent<AppOrgAuthChangedDetail>).detail;
+      if (!detail || detail.keyValue !== appIdRef.current || busyRef.current) return;
+      if (dirtyRef.current) {
+        setStaleAuth(true);
+        return;
+      }
+      setNotice('Ủy quyền cơ sở vừa thay đổi ở mục quản trị bên dưới, đang tải lại trạng thái mới nhất…');
+      void loadOrgs(appIdRef.current).then((ok) => {
+        if (ok) setNotice('Đã tải lại trạng thái ủy quyền cơ sở mới nhất.');
+      });
+    }
+    window.addEventListener(APP_ORG_AUTH_CHANGED_EVENT, onAuthChanged);
+    return () => window.removeEventListener(APP_ORG_AUTH_CHANGED_EVENT, onAuthChanged);
+  }, [loadOrgs]);
+
   async function runWrite(action: string, payload: Record<string, unknown>) {
     setBusy(true);
     setError(null);
     setNotice(null);
+    // Vòng 14 S3: lỗi nhóm "chưa chọn cơ sở" của lần lưu rỗng
+    // trước không được ở lại sau khi đã cấp/hủy tất cả thành công.
+    setGroupError(null);
     try {
       const message = await bffPost(action, payload);
-      setNotice(message);
-      await loadOrgs(appId);
+      // Trạng thái tích sau ghi lấy từ lần đọc lại thật
+      // (checkstate backend), không tự suy từ nút vừa bấm; đọc
+      // lại lỗi thì nói rõ chưa xác nhận được trạng thái mới.
+      const reloaded = await loadOrgs(appId);
+      setNotice(
+        reloaded
+          ? message
+          : `${message} Chưa tải lại được trạng thái ủy quyền mới nhất, vui lòng tải lại danh sách cơ sở để kiểm tra.`,
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Thao tác thất bại');
     } finally {
@@ -160,6 +207,7 @@ export function AppOrgAuthClient() {
     setAppId(id);
     setNotice(null);
     setGroupError(null);
+    setStaleAuth(false);
     void loadOrgs(id);
   }
 
@@ -169,6 +217,10 @@ export function AppOrgAuthClient() {
       setGroupError(
         'Chưa chọn cơ sở nào. Hệ thống gốc không lưu danh sách rỗng — muốn thu hết quyền, dùng nút “Hủy tất cả”.',
       );
+      // Vòng 14 S3: từ khóa tìm kiếm đang ẩn mọi ô tích thì xóa
+      // từ khóa trước, nếu không focus không tới được ô nào và
+      // người dùng chỉ thấy lỗi nhóm mà không biết chọn ở đâu.
+      if (filtered.length === 0 && query) setQuery('');
       requestAnimationFrame(() => {
         document
           .querySelector<HTMLElement>('[data-testid^="app-org-auth-check-"]')
@@ -257,9 +309,37 @@ export function AppOrgAuthClient() {
       </div>
 
       {error ? (
-        <p data-testid="app-org-auth-error" role="alert" className="mt-3 rounded-[var(--his-radius-md)] border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800">
-          {error}
-        </p>
+        <div data-testid="app-org-auth-error" role="alert" className="mt-3 rounded-[var(--his-radius-md)] border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800">
+          <p>{error}</p>
+          {!orgs && appId ? (
+            <button
+              type="button"
+              data-testid="app-org-auth-orgs-retry"
+              disabled={busy}
+              onClick={() => void loadOrgs(appId)}
+              className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-red-700 bg-white px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:border-red-200 disabled:text-[var(--his-ocean-text-muted)]"
+            >
+              Tải lại danh sách cơ sở
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {staleAuth ? (
+        <div data-testid="app-org-auth-stale" role="alert" className="mt-3 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-medium text-[var(--his-ocean-deep)]">
+          <p>
+            Ủy quyền cơ sở của ứng dụng này vừa thay đổi ở mục quản trị bên dưới. Danh sách tích
+            hiện tại đã cũ nên nút Lưu đang khóa để không ghi đè kết quả mới.
+          </p>
+          <button
+            type="button"
+            data-testid="app-org-auth-stale-reload"
+            disabled={busy}
+            onClick={() => void loadOrgs(appId)}
+            className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[var(--his-control-border)] bg-white px-3 py-2 text-sm font-semibold text-[var(--his-ocean-header)] transition hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:text-[var(--his-ocean-text-muted)]"
+          >
+            Tải lại trạng thái ủy quyền
+          </button>
+        </div>
       ) : null}
       {notice ? (
         <p data-testid="app-org-auth-notice" role="status" aria-live="polite" className="mt-3 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-medium text-[var(--his-ocean-header)]">
@@ -313,7 +393,7 @@ export function AppOrgAuthClient() {
                       type="checkbox"
                       data-testid={`app-org-auth-check-${org.id}`}
                       checked={checked.has(org.id)}
-                      disabled={busy}
+                      disabled={busy || staleAuth}
                       onChange={(e) => {
                         setGroupError(null);
                         setChecked((prev) => {
@@ -353,7 +433,7 @@ export function AppOrgAuthClient() {
             <button
               type="button"
               data-testid="app-org-auth-save"
-              disabled={busy || !dirty}
+              disabled={busy || !dirty || staleAuth}
               onClick={save}
               className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-md bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-semibold text-white shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:bg-none disabled:bg-[var(--his-ocean-tint-strong)] disabled:text-[var(--his-ocean-text-muted)] disabled:shadow-none sm:flex-none"
             >

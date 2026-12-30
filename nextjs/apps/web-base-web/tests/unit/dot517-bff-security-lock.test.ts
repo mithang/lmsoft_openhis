@@ -223,7 +223,7 @@ describe('dot517 khóa tĩnh mọi BFF route web-base-web', () => {
       dispatch.indexOf('status: 401'),
       dispatch.indexOf('allowlist[action]'),
       dispatch.indexOf('status: 403'),
-      dispatch.indexOf('sanitizeBasePayload(rawInput)'),
+      dispatch.indexOf('sanitizeBasePayload(rawInput, action)'),
       dispatch.indexOf('callBase(action'),
     ];
     expect(order.every((i) => i >= 0)).toBe(true);

@@ -265,7 +265,7 @@ describe('dot-3383 dispatch /api/base cắt trước callBase', () => {
 
   it('khóa nguồn: dispatch strip sau sanitize, trước upstream', () => {
     const bff = readFileSync(join(process.cwd(), 'src/lib/base-bff.ts'), 'utf8');
-    expect(bff).toContain('stripClientIdentitySignature(sanitizeBasePayload(rawInput))');
+    expect(bff).toContain('stripClientIdentitySignature(sanitizeBasePayload(rawInput, action))');
     const actions = readFileSync(join(process.cwd(), 'src/lib/base-actions.ts'), 'utf8');
     expect(actions).toContain("'identitysig', 'identitynonce'");
   });

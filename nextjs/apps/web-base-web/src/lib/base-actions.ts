@@ -201,9 +201,24 @@ function sanitizeRecord(
   input: Record<string, unknown>,
   inEntity = false,
   topLevel = true,
+  allowTopAppId = false,
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(input)) {
+    // Vòng 14 S3 (LC-036): `appid` là identity envelope bị cấm toàn
+    // cục, nhưng với Organize_GetAuthOrganizeList nó là tham số
+    // nghiệp vụ gốc Areas (Organizes.cshtml {appid: keyValue} ->
+    // GetAuthOrganizeList(appid); HOSP.API P(r,"appid","appId") có
+    // appid mới đi nhánh mọi tổ chức zt='1' + checkstate theo ứng
+    // dụng, thiếu appid rơi nhánh non-Areas chỉ tổ chức cấp cao
+    // nhất + checkstate 0 giả). Chỉ giữ appid/appId chuỗi ở cấp
+    // cao nhất của đúng action này (mẫu web-base-hosp dot-2398);
+    // action khác, appid lồng entity/mảng (đệ quy không truyền cờ)
+    // và mọi trường cấm còn lại vẫn bị cắt như cũ.
+    if (allowTopAppId && topLevel && k.toLowerCase() === 'appid') {
+      if (typeof v === 'string' && v.length <= 200_000) out[k] = v;
+      continue;
+    }
     if (BASE_FORBIDDEN_FIELDS.has(k.toLowerCase())) continue;
     // dot-523 (CARRY dot-517 #3): bỏ `__proto__` mọi cấp — gán out['__proto__']
     // sẽ đổi prototype của object kết quả thay vì tạo khóa thường.
@@ -261,7 +276,13 @@ function sanitizeRecord(
   return out;
 }
 
-/** Lọc payload client: bỏ trường cấm (kể cả trong entity), ngày rỗng, giới hạn kích thước. */
-export function sanitizeBasePayload(input: Record<string, unknown>): Record<string, unknown> {
-  return sanitizeRecord(input);
+/** Lọc payload client: bỏ trường cấm (kể cả trong entity), ngày rỗng, giới hạn kích thước.
+ * Vòng 14 S3: truyền action để mở ngoại lệ hẹp `appid` cấp cao nhất
+ * cho Organize_GetAuthOrganizeList (xem sanitizeRecord); không khai
+ * action thì hành vi cũ nguyên vẹn. */
+export function sanitizeBasePayload(
+  input: Record<string, unknown>,
+  action?: string,
+): Record<string, unknown> {
+  return sanitizeRecord(input, false, true, action === 'Organize_GetAuthOrganizeList');
 }

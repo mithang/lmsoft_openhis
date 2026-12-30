@@ -1,7 +1,7 @@
 # Ma trận review100 — web-base-web (Base Web) vs Web MVC gốc
 
 - **Lập:** 2026-12-30, slice 1/6 dot-3343, từ V2.2 `2a59fdec6`.
-- **Cập nhật:** vòng 12 slice 4, dot-3420, từ nền `26670d244`: ghi trạng thái thật vòng 11 là **bản dựng bị chặn ở bước kiểm tra mã (lint), 0 lần đăng nhập**, nên đợt L1 và L2 vòng 11 chưa chạy được, **PASS live vẫn 0/112** và trần PASS live **26/112** của vòng 11 chưa đạt; kế hoạch vòng 12 chạy lại L1 đủ 10 mục LC-001 đến LC-010 kèm chứng minh phiên trượt quá 30 phút, L1 đạt trọn mới chạy L2 họ F3 đủ 16 mục LC-024 đến LC-039, không nâng PASS khi chưa có bằng chứng trực tiếp vòng 12 và parent kiểm chứng; chi tiết ở mục vòng 12 cuối ma trận và `docs/round12-workflow.md`. Trước đó: vòng 10 slice 6/6 dot-3404, từ V2.2 `6596f506d`: ghi kết quả đợt kiểm tra trực tiếp L1 vòng 9 là **PASS 8/10**, **PARTIAL LC-002**, **FAIL LC-010**; chưa nâng PASS live khi chưa có bằng chứng vòng 10 (PASS live vẫn **0/112**), ma trận giữ nguyên **PASS-code 112/112** trên mẫu số hiệu lực 112; chi tiết ở mục vòng 10 cuối ma trận và `docs/round10-workflow.md`. Trước đó: vòng 9 slice 6/6 dot-3399, từ V2.2 `849ed8402`: vòng 9 là review round tiếp theo tiến tới 100 vòng review thật, ma trận vẫn **PASS-code 112/112** trên mẫu số hiệu lực 112, đợt kiểm tra trực tiếp L1 đang chạy trong vòng này và chưa mục nào được tự nâng PASS live (PASS live **0/112**) khi chưa có bằng chứng trực tiếp và parent kiểm chứng; chi tiết ở mục vòng 9 cuối ma trận và `docs/round9-workflow.md`. Trước đó: vòng 7 slice 5/6 dot-3386, từ V2.2 `9dc0a53f7`: ghi `identitySig` là mục **đang làm, chưa live** (registry `docs/identity-sig-registry.md` + kế hoạch kiểm tra trực tiếp 112 mục theo họ trang ở cuối ma trận); không mục nào đổi trạng thái, không tự nâng PASS live khi chưa có bằng chứng trực tiếp, mẫu số hiệu lực vẫn **112** và **PASS-code 112/112**. Trước đó: vòng 6 slice 6/6 dot-3381, từ V2.2 `e7c15756a`: ghi quyết định tự quyết mẫu số hiệu lực **112** (loại 18 BLOCKED chết/hard-ban + 1 MISSING `Login/GetUALoginAddres` theo quyết định fail-closed không lộ token dot-3352), còn **PASS-code 112/112** trên mẫu số hiệu lực; lịch sử denominator 131 giữ nguyên bên dưới. Trước đó: vòng 5 slice 1/6 dot-3369, từ V2.2 `93acf56af` (đã gồm vòng 1 dot-3343..3348, vòng 2 dot-3349..3354, vòng 3 dot-3355..3361 và vòng 4 dot-3362..3368 đã merge, riêng dot-3364 không có commit riêng — xem delta thật vòng 4): ghi delta thật vòng 4 vào bảng trạng thái; mọi PASS vẫn là PASS-code, chưa live-check vòng review100. Chưa xóa Web MVC ở slice này: chỉ xóa sau khi live-check vòng review100 đạt và parent verify.
+- **Cập nhật:** vòng 14 slice S6, branch `dot-r14-baseweb-s6-docs`, từ V2.2 `5eeac579f`: ghi kết quả thật vòng 13 là **PASS-code 112/112** giữ nguyên trên mẫu số hiệu lực 112, đợt L1 đạt trọn 10/10 gồm chứng minh phiên trượt (sliding) quá 30 phút, đợt L2 đạt 11/16 và 5 mục ủy quyền còn lại ở trạng thái **PARTIAL** tầng kiểm tra trực tiếp với defect trạng thái tích chọn (checkstate), `AuthCancelAll` và số đếm (counts); tổng **PASS live đề nghị 21/112** (10 + 11) mới là đề nghị chờ parent kiểm chứng, slice này không tự nâng PASS live nên PASS live chính thức vẫn **0/112** và cổng xóa Web MVC vẫn đóng. Hai defect dữ liệu riêng, chưa sửa, ghi tách khỏi ma trận 112 mục: mô tả cơ sở còn CJK = 6 và tên hàng giả ZZFAKE mất dấu do mã hóa (encoding) của cơ sở dữ liệu. Chi tiết ở mục vòng 14 cuối ma trận và `docs/round14-s6-workflow.md`. Trước đó: vòng 12 slice 4, dot-3420, từ nền `26670d244`: ghi trạng thái thật vòng 11 là **bản dựng bị chặn ở bước kiểm tra mã (lint), 0 lần đăng nhập**, nên đợt L1 và L2 vòng 11 chưa chạy được, **PASS live vẫn 0/112** và trần PASS live **26/112** của vòng 11 chưa đạt; kế hoạch vòng 12 chạy lại L1 đủ 10 mục LC-001 đến LC-010 kèm chứng minh phiên trượt quá 30 phút, L1 đạt trọn mới chạy L2 họ F3 đủ 16 mục LC-024 đến LC-039, không nâng PASS khi chưa có bằng chứng trực tiếp vòng 12 và parent kiểm chứng; chi tiết ở mục vòng 12 cuối ma trận và `docs/round12-workflow.md`. Trước đó: vòng 10 slice 6/6 dot-3404, từ V2.2 `6596f506d`: ghi kết quả đợt kiểm tra trực tiếp L1 vòng 9 là **PASS 8/10**, **PARTIAL LC-002**, **FAIL LC-010**; chưa nâng PASS live khi chưa có bằng chứng vòng 10 (PASS live vẫn **0/112**), ma trận giữ nguyên **PASS-code 112/112** trên mẫu số hiệu lực 112; chi tiết ở mục vòng 10 cuối ma trận và `docs/round10-workflow.md`. Trước đó: vòng 9 slice 6/6 dot-3399, từ V2.2 `849ed8402`: vòng 9 là review round tiếp theo tiến tới 100 vòng review thật, ma trận vẫn **PASS-code 112/112** trên mẫu số hiệu lực 112, đợt kiểm tra trực tiếp L1 đang chạy trong vòng này và chưa mục nào được tự nâng PASS live (PASS live **0/112**) khi chưa có bằng chứng trực tiếp và parent kiểm chứng; chi tiết ở mục vòng 9 cuối ma trận và `docs/round9-workflow.md`. Trước đó: vòng 7 slice 5/6 dot-3386, từ V2.2 `9dc0a53f7`: ghi `identitySig` là mục **đang làm, chưa live** (registry `docs/identity-sig-registry.md` + kế hoạch kiểm tra trực tiếp 112 mục theo họ trang ở cuối ma trận); không mục nào đổi trạng thái, không tự nâng PASS live khi chưa có bằng chứng trực tiếp, mẫu số hiệu lực vẫn **112** và **PASS-code 112/112**. Trước đó: vòng 6 slice 6/6 dot-3381, từ V2.2 `e7c15756a`: ghi quyết định tự quyết mẫu số hiệu lực **112** (loại 18 BLOCKED chết/hard-ban + 1 MISSING `Login/GetUALoginAddres` theo quyết định fail-closed không lộ token dot-3352), còn **PASS-code 112/112** trên mẫu số hiệu lực; lịch sử denominator 131 giữ nguyên bên dưới. Trước đó: vòng 5 slice 1/6 dot-3369, từ V2.2 `93acf56af` (đã gồm vòng 1 dot-3343..3348, vòng 2 dot-3349..3354, vòng 3 dot-3355..3361 và vòng 4 dot-3362..3368 đã merge, riêng dot-3364 không có commit riêng — xem delta thật vòng 4): ghi delta thật vòng 4 vào bảng trạng thái; mọi PASS vẫn là PASS-code, chưa live-check vòng review100. Chưa xóa Web MVC ở slice này: chỉ xóa sau khi live-check vòng review100 đạt và parent verify.
 - **Nguồn gốc:** `Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Controllers` (20 controller concrete + `ControllerBase` trừu tượng hoá Details) + base dùng chung `NewtouchHIS.Framework.Web` (`BaseController`/`OrgControllerBase`/`LoginBaseController` trong `Newtouch.HIS.SSO`).
 - **Đối chiếu Next:** `nextjs/apps/web-base-web/src/app` (route), BFF `src/app/api/base` + allowlist `src/lib/base-actions.ts` (HOSP.API `BaseController`, contract `<Controller>_<Action>`), caller UI trong `src`.
 - **Tài liệu cũ:** `ROUTE-INVENTORY.md` (2026-12-11) giữ làm lịch sử; trạng thái SHELL/BLOCKED-NO-API trong đó đã lỗi thời sau dot-147 (BFF /api/base) và các vòng sau — ma trận này thay thế về trạng thái.
@@ -500,3 +500,83 @@ Quy tắc chung cho mọi họ, áp dụng từng vòng kiểm tra:
   `docs/round12-workflow.md`. Slice dot-3420 chỉ chạm tài liệu,
   không sửa chức năng, không tự hợp nhất, không tự đẩy mã, không
   xóa Web MVC và không đụng cây HO71.
+
+## Vòng 14: ghi kết quả vòng 13, PASS live đề nghị 21/112 (slice S6)
+
+Vòng 14 là review round tiếp theo tiến tới 100 vòng review thật,
+mở từ V2.2 `5eeac579f` sau các hợp nhất vòng 13. Slice S6 chỉ
+ghi lại kết quả vòng 13 vào ma trận và kế hoạch kiểm tra trực
+tiếp; slice này không sửa mã, không sửa dữ liệu, không tự nâng
+PASS live, không tự hợp nhất, không tự đẩy mã, không xóa Web MVC
+và không đụng cây HO71. Báo cáo tách bạch ba tầng số liệu: số
+mục PASS-code của ma trận, số mục PASS live đề nghị chờ parent
+kiểm chứng và số vòng review đã chạy trên mục tiêu 100 vòng.
+
+Kết quả thật vòng 13:
+
+| Chỉ số | Giá trị |
+| --- | --- |
+| Mẫu số hiệu lực | **112** mục (lịch sử 131 mục giữ nguyên PASS 112, PARTIAL 0, MISSING 1, BLOCKED 18 ở tầng mã nguồn) |
+| PASS-code | **112/112**, không mục nào đổi trạng thái ở tầng mã nguồn |
+| Đợt L1 (10 mục LC-001 đến LC-010, họ F1) | Đạt trọn **10/10**, gồm chứng minh phiên trượt (sliding) quá 30 phút khi có hoạt động, không đăng xuất sớm |
+| Đợt L2 (16 mục LC-024 đến LC-039, họ F3) | Đạt **11/16**; 5 mục ủy quyền còn lại ở trạng thái PARTIAL tầng kiểm tra trực tiếp |
+| PASS live đề nghị | **21/112** (10 mục L1 + 11 mục L2), chờ parent kiểm chứng |
+| PARTIAL tầng kiểm tra trực tiếp | **5/112**, đều thuộc nhóm ủy quyền cơ sở cho ứng dụng |
+| Chưa kiểm tra trực tiếp | **86/112** (đợt L3 đến L7 chưa chạy) |
+| PASS live chính thức | Vẫn **0/112** cho tới khi parent kiểm chứng 21 mục đề nghị; slice này không tự nâng mục nào |
+| Cổng xóa Web MVC | Vẫn đóng |
+
+Kiểm tra cộng số: 21 mục đề nghị PASS live + 5 mục PARTIAL +
+86 mục chưa kiểm tra trực tiếp = 112 mục của mẫu số hiệu lực.
+Trần 26/112 của hai đợt L1 và L2 ghi ở mục vòng 11 và vòng 12
+chưa đạt trọn vì L2 mới đạt 11/16, không phải 16/16.
+
+Năm mục ủy quyền PARTIAL tầng kiểm tra trực tiếp, kèm defect đã
+ghi nhận ở vòng 13. Defect ghi ở mức nhóm vì bằng chứng vòng 13
+chưa tách riêng từng defect cho từng mục, trừ defect
+`AuthCancelAll` gắn với chính action hủy ủy quyền tất cả:
+
+| Mã | Mục ma trận | Controller/Action gốc | Defect vòng 13 |
+| --- | ---: | --- | --- |
+| LC-030 | 35 | `Organize/GetAuthOrganizeList` | Nhóm defect trạng thái tích chọn (checkstate) và số đếm (counts) |
+| LC-036 | 42 | `Application/Organizes` | Nhóm defect trạng thái tích chọn (checkstate) và số đếm (counts) |
+| LC-037 | 43 | `Application/UpdateAuthOrganizeList` | Nhóm defect trạng thái tích chọn (checkstate) và số đếm (counts) |
+| LC-038 | 44 | `Application/AuthAllOrganize` | Nhóm defect trạng thái tích chọn (checkstate) và số đếm (counts) |
+| LC-039 | 45 | `Application/AuthCancelAllOrganize` | Defect `AuthCancelAll`, kèm nhóm defect trạng thái tích chọn (checkstate) và số đếm (counts) |
+
+Năm mục trên giữ nguyên PASS-code trong bảng lịch sử 131 vì
+route, BFF và caller giao diện vẫn tồn tại; PARTIAL ở đây là
+trạng thái tầng kiểm tra trực tiếp, nghĩa là luồng thật còn
+defect nên chưa đủ điều kiện đề nghị PASS live. Việc tiếp theo
+của vòng 14 là sửa ba nhóm defect trên, kiểm lại trọn họ F3
+(16 mục LC-024 đến LC-039) thay vì chỉ kiểm năm mục đã sửa, rồi
+mới đề nghị nâng phần còn lại của L2; không nâng theo kết quả
+vòng trước hay kiểm thử targeted.
+
+### Defect dữ liệu riêng, chưa sửa (không thuộc ma trận 112 mục)
+
+Hai defect dưới đây là defect dữ liệu hiển thị, ghi thành mục
+riêng để theo dõi, không đổi trạng thái PASS-code của mục nào
+trong ma trận 112 và không tính vào số PASS live đề nghị. Slice
+S6 chỉ ghi nhận, chưa sửa, vì sửa dữ liệu nằm ngoài phạm vi tài
+liệu của slice này:
+
+1. **Mô tả cơ sở còn CJK = 6:** nội dung mô tả cơ sở hiển thị
+   còn 6 ký tự CJK chưa dịch, trái yêu cầu toàn bộ nội dung
+   tiếng Việt hiển thị phải đủ dấu và không còn chữ Hán. Đây là
+   dữ liệu trong cơ sở dữ liệu, không phải chuỗi giao diện trong
+   mã nguồn. Trạng thái: chưa sửa, chờ slice dữ liệu xử lý và
+   kiểm lại trên trang cơ sở sau đăng nhập.
+2. **Tên hàng giả ZZFAKE mất dấu do mã hóa cơ sở dữ liệu:** tên
+   của hàng giả đánh dấu rõ ZZFAKE khi ghi vào cơ sở dữ liệu bị
+   mất dấu tiếng Việt do mã hóa (encoding) phía cơ sở dữ liệu,
+   nên hiển thị không đủ dấu dù chuỗi gốc có dấu. Trạng thái:
+   chưa sửa; cần xác định đúng tầng mã hóa gây mất dấu trước khi
+   ghi lại dữ liệu giả, và vẫn phải dọn sạch hàng giả về 0 trước
+   khi đưa lên môi trường thật theo quy tắc dữ liệu giả đã chốt.
+
+Quy trình vòng 14 slice S6 đủ sáu bước Planning → Review →
+Development → Testing → Review → Publishing, phạm vi chỉ gồm
+tài liệu ma trận này, `docs/livecheck112-plan.md` và
+`docs/round14-s6-workflow.md`, kèm kiểm tra khóa số lượng
+(counts/inventory lock test) vì tài liệu đổi số liệu vòng 13.

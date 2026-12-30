@@ -23,11 +23,46 @@
  *   khi orgList rỗng (gốc cũng vậy) — bỏ chọn hết phải dùng
  *   AuthCancelAllOrganize, không lưu danh sách rỗng giả thành công.
  *
+ * Vòng 14 S3 (LC-036 đến LC-039) đối chiếu lại hợp đồng thật:
+ * Node backend là object ẩn danh {id, text, value, parentId,
+ * isexpand, complete, showcheck, checkstate, hasChildren, img,
+ * ex1, code, ex3} với checkstate kiểu int (Count), không phải
+ * chuỗi/boolean — parser dưới đây giữ đúng tên field chữ thường
+ * và chỉ nhận số nguyên >= 0. Tham số đọc là `appid` (mã ứng
+ * dụng): BFF trước đây cắt mất ở cả sanitize lẫn envelope vì
+ * `appid` nằm trong danh sách khóa identity cấm, backend rơi
+ * nhánh non-Areas và checkstate luôn 0; nay chỉ action này được
+ * giữ appid cấp cao nhất, thiếu/trắng/trùng thì BFF trả 400.
+ * AuthAllOrganize ghi dòng wildcard OrganizeId='*' nên lần đọc
+ * sau mọi cơ sở zt='1' đều checkstate=1; AuthCancelAllOrganize
+ * xóa mọi dòng của ứng dụng (dòng ApplicationId='*' toàn cục,
+ * nếu có, vẫn làm checkstate > 0 theo SQL gốc — UI hiện đúng
+ * dữ liệu đọc lại, không tự suy trạng thái).
+ *
  * Parser fail-closed như parseHeldRoles (dot-2159): data/count lệch
  * shape, dòng rác, thiếu Id, trùng Id, checkstate không phải số
  * nguyên >= 0 đều trả null để UI hiện lỗi tường minh, không hiện
  * danh sách thiếu/rỗng giả rồi lưu đè ủy quyền thật. [] thật giữ.
  */
+
+/** Sự kiện cùng trang: nút hàng ở lưới quản trị (mục 02) ghi cấp/thu
+ * quyền mọi cơ sở thành công thì phát sự kiện này để danh sách tích
+ * (mục 01) tải lại checkstate thật, không hiện trạng thái cũ. */
+export const APP_ORG_AUTH_CHANGED_EVENT = 'his:app-org-auth-changed';
+
+export interface AppOrgAuthChangedDetail {
+  action: string;
+  keyValue: string;
+}
+
+/** Hai action ghi ủy quyền mọi cơ sở dùng chung ở nút hàng và nút
+ * "Ủy quyền tất cả"/"Hủy tất cả" của danh sách tích. */
+export function isAppOrgAuthAllAction(action: string): boolean {
+  return (
+    action === 'Application_AuthAllOrganize' ||
+    action === 'Application_AuthCancelAllOrganize'
+  );
+}
 
 export interface AppOption {
   id: string;
@@ -103,7 +138,7 @@ export function parseApplicationOptions(data: unknown, count: unknown): AppOptio
     const name = nullableText(r.Name);
     const host = nullableText(r.Host);
     const zt = nullableText(r.zt);
-    if (!id || name === undefined || host === undefined || zt === undefined) return null;
+    if (!id || id === '*' || name === undefined || host === undefined || zt === undefined) return null; // vòng14 tích hợp: '*' là dấu dùng chung SSO, không phải ứng dụng chọn được
     if (seen.has(id)) return null;
     seen.add(id);
     out.push({ id, name: name ?? '(chưa đặt tên)', host, zt });
@@ -133,6 +168,7 @@ export function parseAuthOrgNodes(data: unknown, count: unknown): AuthOrgNode[] 
       (r.parentId !== undefined && r.parentId !== null) ||
       (r.showcheck !== undefined && r.showcheck !== true) ||
       !id ||
+      id === '*' ||
       name === undefined ||
       code === undefined ||
       typeof checkstate !== 'number' ||
@@ -159,12 +195,12 @@ export function buildUpdateAuthPayload(
   checkedOrgIds: readonly string[],
 ): { keyValue: string; orgList: string[] } | null {
   const keyValue = appId.trim();
-  if (!keyValue) return null;
+  if (!keyValue || keyValue === '*') return null;
   const orgList: string[] = [];
   const seen = new Set<string>();
   for (const raw of checkedOrgIds) {
     const id = typeof raw === 'string' ? raw.trim() : '';
-    if (!id || seen.has(id)) return null;
+    if (!id || id === '*' || seen.has(id)) return null;
     seen.add(id);
     orgList.push(id);
   }
