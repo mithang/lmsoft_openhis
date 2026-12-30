@@ -59,6 +59,44 @@ export function linkedUsageLabels(selectedRow: CatalogRow | null): string[] {
   return splitLinkedUsageCodes(typeof selectedRow['yfCode'] === 'string' ? selectedRow['yfCode'] : null);
 }
 
+/**
+ * Vòng 17 S1 (F4): nhãn cách dùng liên hệ của một mã dạng bào chế —
+ * hợp của MỌI dòng trùng mã trong dữ liệu gốc (bảng chính hiện đủ
+ * dòng trùng; trước đây tab này chỉ lấy dòng đầu khớp mã nên dòng
+ * trùng liên hệ khác bị thiếu trong số đếm/chip). Giữ thứ tự dòng,
+ * khử trùng; từng dòng vẫn lùi về mã khi nhãn rỗng như vòng 15.
+ */
+export function linkedUsageLabelsForCode(rows: CatalogRow[], code: string): string[] {
+  if (!code) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const r of rows) {
+    if (identityText(r['jxCode']) !== code) continue;
+    for (const label of linkedUsageLabels(r)) {
+      if (seen.has(label)) continue;
+      seen.add(label);
+      out.push(label);
+    }
+  }
+  return out;
+}
+
+/**
+ * Vòng 17 S1 (F4): ghi chú trạng thái của mã đang chọn — mọi dòng
+ * trùng mã đều zt='0' thì "đang ngừng dùng", lẫn '1'/'0' giữa các
+ * dòng trùng thì nói rõ trạng thái lẫn, còn lại rỗng (không suy
+ * trạng thái từ mã lạ/thiếu).
+ */
+export function formulationStatusNote(rows: CatalogRow[], code: string): string {
+  if (!code) return '';
+  const states = new Set(
+    rows.filter((r) => identityText(r['jxCode']) === code).map((r) => identityText(r['zt'])),
+  );
+  if (states.has('0') && states.has('1')) return 'trạng thái lẫn giữa các dòng trùng mã';
+  if (states.has('0') && states.size === 1) return 'đang ngừng dùng';
+  return '';
+}
+
 export function FormulationUsageLink() {
   const [rows, setRows] = useState<CatalogRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -100,14 +138,17 @@ export function FormulationUsageLink() {
     };
   }, [reloadSeq]);
 
-  const selectedRow = useMemo(() => {
-    if (!rows || !jxCode) return null;
-    return rows.find((r) => identityText(r['jxCode']) === jxCode) ?? null;
-  }, [rows, jxCode]);
-
-  // Nhãn từng cách dùng liên hệ ("Tên (mã)"); BFF cũ/lỗi lookup thiếu
-  // yfLabels hoặc nhãn rỗng thì giữ mã tách từ yfCode, không bịa tên.
-  const linkedLabels = useMemo(() => linkedUsageLabels(selectedRow), [selectedRow]);
+  // Nhãn từng cách dùng liên hệ ("Tên (mã)") gộp mọi dòng trùng mã
+  // (vòng 17 S1); BFF cũ/lỗi lookup thiếu yfLabels hoặc nhãn rỗng
+  // thì giữ mã tách từ yfCode, không bịa tên.
+  const linkedLabels = useMemo(
+    () => (rows ? linkedUsageLabelsForCode(rows, jxCode) : []),
+    [rows, jxCode],
+  );
+  const statusNote = useMemo(
+    () => (rows ? formulationStatusNote(rows, jxCode) : ''),
+    [rows, jxCode],
+  );
 
   // Dạng bào chế riêng biệt, sắp theo mã số — mã trùng trong dữ liệu gốc chỉ hiện một lựa chọn.
   const jxOptions = useMemo(() => {
@@ -183,6 +224,7 @@ export function FormulationUsageLink() {
       </label>
       <p role="status" aria-live="polite" className="mt-3 inline-flex min-h-[44px] max-w-full flex-wrap items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 text-sm font-medium text-[var(--his-ocean-deep)]" data-testid="lien-he-count">
         Dạng bào chế {selectedLabel} liên hệ {linkedLabels.length} cách dùng.
+        {statusNote ? ` (${statusNote})` : ''}
       </p>
       {linkedLabels.length > 0 ? (
         <ul className="mt-2 flex flex-wrap gap-2" data-testid="lien-he-codes">

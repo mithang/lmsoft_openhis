@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getMediUsageList } from '@/lib/baseapi';
+import { foldSearchText, searchTextOf } from '@/lib/drug-dictionary';
 import { intParamOf } from '@/lib/int-param';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 
@@ -14,8 +15,15 @@ import { getSession, SESSION_COOKIE } from '@/lib/session';
  * trước đây page/rows hỏng bị nuốt thành mặc định/clamp và yplx hỏng
  * thành undefined = bỏ lọc, trả toàn bộ cách dùng như thể không lọc.
  * Nay tham số có mặt mà không phải nguyên thập phân thuần trong miền
- * (page>=1, rows 1..50, yplx nguyên) -> 400; vắng mặt giữ mặc định cũ
- * (page=1, rows=10, không lọc yplx). Client thật gửi page=1&rows=50.
+ * -> 400; vắng mặt giữ mặc định cũ (page=1, rows=10, không lọc yplx).
+ *
+ * Vòng 17 S1 (F4): trần rows 50 -> 1000 để trang cách dùng lấy hết
+ * danh sách bệnh viện thật trong một lần gọi (trần 50 cắt cụt lặng
+ * khi dữ liệu vượt dữ liệu mẫu 43 dòng); yplx chỉ nhận 1 (thuốc Tây)
+ * hoặc 2 (thuốc Đông y) theo biểu mẫu gốc — ngoài miền -> 400 thay
+ * vì danh sách rỗng như không có dữ liệu; `q` so khớp không dấu và
+ * mỗi dòng gắn `searchText` không dấu cho tìm kiếm phía trình duyệt
+ * (trường cộng thêm, trường gốc không đổi).
  */
 const intQuery = (min: number, max?: number) =>
   z
@@ -26,8 +34,8 @@ const intQuery = (min: number, max?: number) =>
 const QuerySchema = z.object({
   q: z.string().optional(),
   page: intQuery(1).default(1),
-  rows: intQuery(1, 50).default(10),
-  yplx: intQuery(-2147483648, 2147483647).optional(),
+  rows: intQuery(1, 1000).default(10),
+  yplx: intQuery(1, 2).optional(),
 });
 
 export async function GET(req: NextRequest) {
@@ -44,15 +52,24 @@ export async function GET(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
   }
-  const q = (parsed.data.q ?? '').trim().toLowerCase();
+  const q = foldSearchText((parsed.data.q ?? '').trim());
   const { page, rows, yplx } = parsed.data;
   try {
     const all = await getMediUsageList(undefined, yplx);
     const filtered = q
-      ? all.filter((r) => `${r.yfmc ?? ''} ${r.yfCode ?? ''} ${r.py ?? ''}`.toLowerCase().includes(q))
+      ? all.filter((r) => searchTextOf([r.yfmc, r.yfCode, r.py]).includes(q))
       : all;
     const total = filtered.length;
-    const pageRows = filtered.slice((page - 1) * rows, page * rows);
+    const pageRows = filtered.slice((page - 1) * rows, page * rows).map((r) => ({
+      ...r,
+      searchText: searchTextOf([
+        r.yfmc,
+        r.yfCode,
+        r.py,
+        r.yplx === '1' ? 'Thuốc Tây' : r.yplx === '2' ? 'Thuốc Đông y' : null,
+        r.zt === '1' ? 'Đang dùng' : r.zt === '0' ? 'Ngừng dùng' : null,
+      ]),
+    }));
     return NextResponse.json({ ok: true, pagedByBff: true, data: { rows: pageRows, total, page, records: total } });
   } catch (e) {
     return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi máy chủ') }, { status: 502 });

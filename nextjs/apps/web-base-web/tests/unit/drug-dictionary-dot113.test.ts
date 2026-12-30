@@ -80,8 +80,8 @@ describe('extractCatalogRows — CatalogClient chấp nhận cả 2 dạng body 
     expect(extractCatalogRows('chuoi')).toBeNull();
   });
 
-  it('DRUG_USAGE_BFF_ROWS = 50 phủ hết 43 dòng thật trong 1 lần gọi', () => {
-    expect(DRUG_USAGE_BFF_ROWS).toBe(50);
+  it('DRUG_USAGE_BFF_ROWS = 1000 phủ hết danh sách thật trong 1 lần gọi (vòng 17 S1: trần 50 cắt cụt lặng khi dữ liệu vượt mẫu 43 dòng)', () => {
+    expect(DRUG_USAGE_BFF_ROWS).toBe(1000);
     expect(DRUG_USAGE_BFF_ROWS).toBeGreaterThanOrEqual(43);
   });
 });
