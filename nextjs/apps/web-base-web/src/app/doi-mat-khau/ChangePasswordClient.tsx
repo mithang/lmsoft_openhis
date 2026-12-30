@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { validatePersonalPassword } from '@/lib/personal-password';
 
 /**
@@ -14,6 +14,12 @@ import { validatePersonalPassword } from '@/lib/personal-password';
  * Senior tự approve UI: thẻ trắng ocean đồng bộ đăng nhập, banner
  * hổ phách khi phiên hạn chế, ô nhập/nút tối thiểu 44px, lỗi
  * validate gắn đúng ô + đưa focus về ô sai (mẫu hosp dot-2617).
+ * Vòng 29 S3 a11y: thẻ form thật (Enter gửi ở mọi ô), nút gửi
+ * aria-disabled + guard busyRef và ô mật khẩu readOnly khi đang
+ * gửi để tiêu điểm không rơi về đầu trang (mẫu vòng 28 S4), lỗi
+ * máy chủ/thông báo thành công nhận tiêu điểm qua vùng tabIndex
+ * -1, lỗi validate chỉ hiện ở đúng ô (không banner trùng), gợi
+ * ý quy tắc gắn aria-describedby, nhãn htmlFor tường minh.
  */
 export function ChangePasswordClient({
   account,
@@ -34,8 +40,22 @@ export function ChangePasswordClient({
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [fieldError, setFieldError] = useState<{ name: string; message: string } | null>(null);
+  // Vòng 29 S3: lỗi máy chủ/thông báo thành công nhận tiêu điểm
+  // sau khi hết bận — nút gửi/ô nhập không còn disabled gốc nên
+  // tiêu điểm không rơi về đầu trang trong lúc chờ, và kết quả
+  // hiện ra được đưa thẳng tới người dùng bàn phím.
+  const errorRef = useRef<HTMLParagraphElement | null>(null);
+  const noticeRef = useRef<HTMLParagraphElement | null>(null);
+  const pendingResultFocusRef = useRef(false);
+  useEffect(() => {
+    if (busy || !pendingResultFocusRef.current) return;
+    pendingResultFocusRef.current = false;
+    (errorRef.current ?? noticeRef.current)?.focus();
+  }, [busy, error, notice]);
+
   function failField(name: string, message: string) {
-    setError(message);
+    // Vòng 29 S3: chỉ dòng lỗi dưới ô sai, không banner trùng
+    // (banner cũ không xóa khi sửa ô, đọc trùng rồi đọc lỗi cũ).
     setFieldError({ name, message });
     requestAnimationFrame(() =>
       document.getElementById(`change-password-${name}`)?.focus(),
@@ -96,7 +116,9 @@ export function ChangePasswordClient({
         window.location.assign('/');
         return;
       }
+      pendingResultFocusRef.current = true;
     } catch (e) {
+      pendingResultFocusRef.current = true;
       setError(friendlyErrorMessage(e, 'Đổi mật khẩu thất bại'));
     } finally {
       busyRef.current = false;
@@ -112,7 +134,7 @@ export function ChangePasswordClient({
     <section
       id="change-password-panel"
       tabIndex={-1}
-      aria-busy={busy}
+      aria-busy={busy || undefined}
       className="relative mt-4 overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-5 shadow-lg sm:p-6"
       aria-label="Đổi mật khẩu cá nhân"
     >
@@ -129,24 +151,33 @@ export function ChangePasswordClient({
           trị đặt lại, các chức năng khác bị khóa tới khi đổi xong.
         </p>
       ) : null}
-      <p className="mt-2 text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
+      <p id="change-password-hint" className="mt-2 text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
         Đúng biểu mẫu gốc: chỉ nhập mật khẩu mới và xác nhận — hệ thống gốc không hỏi mật khẩu cũ.
         Mật khẩu mới 6-16 ký tự, phải bao gồm chữ cái và số. Chỉ đổi được mật khẩu của tài khoản
         đang đăng nhập.
       </p>
-      <div className="mt-4 grid gap-4">
-        <label className="flex flex-col gap-1.5">
-          <span className={labelCls}>Tài khoản</span>
+      <form
+        noValidate
+        aria-label="Biểu mẫu đổi mật khẩu cá nhân"
+        aria-busy={busy || undefined}
+        onSubmit={(e) => { e.preventDefault(); void submit(); }}
+        className="mt-4 grid gap-4"
+      >
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="change-password-account" className={labelCls}>Tài khoản</label>
           <input
+            id="change-password-account"
+            name="username"
+            autoComplete="username"
             className={`${inputCls} bg-[var(--his-ocean-bg)]`}
             type="text"
             value={account}
             readOnly
             aria-readonly="true"
           />
-        </label>
-        <label className="flex flex-col gap-1.5">
-          <span className={labelCls}>Mật khẩu mới *</span>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="change-password-newpwd" className={labelCls}>Mật khẩu mới<span aria-hidden="true"> *</span></label>
           <input
             id="change-password-newpwd"
             className={inputCls}
@@ -155,17 +186,18 @@ export function ChangePasswordClient({
             required
             aria-required="true"
             aria-invalid={fieldError?.name === 'newpwd' ? true : undefined}
-            aria-describedby={fieldError?.name === 'newpwd' ? 'change-password-newpwd-error' : undefined}
+            aria-describedby={fieldError?.name === 'newpwd' ? 'change-password-hint change-password-newpwd-error' : 'change-password-hint'}
             value={newpwd}
-            disabled={busy}
+            readOnly={busy}
+            aria-readonly={busy ? true : undefined}
             onChange={(e) => { setNewpwd(e.target.value); clearFieldError('newpwd'); }}
           />
           {fieldError?.name === 'newpwd' ? (
             <span id="change-password-newpwd-error" className="text-sm font-medium text-red-700">{fieldError.message}</span>
           ) : null}
-        </label>
-        <label className="flex flex-col gap-1.5">
-          <span className={labelCls}>Xác nhận mật khẩu mới *</span>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="change-password-renewpwd" className={labelCls}>Xác nhận mật khẩu mới<span aria-hidden="true"> *</span></label>
           <input
             id="change-password-renewpwd"
             className={inputCls}
@@ -174,41 +206,39 @@ export function ChangePasswordClient({
             required
             aria-required="true"
             aria-invalid={fieldError?.name === 'renewpwd' ? true : undefined}
-            aria-describedby={fieldError?.name === 'renewpwd' ? 'change-password-renewpwd-error' : undefined}
+            aria-describedby={fieldError?.name === 'renewpwd' ? 'change-password-hint change-password-renewpwd-error' : 'change-password-hint'}
             value={renewpwd}
-            disabled={busy}
+            readOnly={busy}
+            aria-readonly={busy ? true : undefined}
             onChange={(e) => { setRenewpwd(e.target.value); clearFieldError('renewpwd'); }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') void submit();
-            }}
           />
           {fieldError?.name === 'renewpwd' ? (
             <span id="change-password-renewpwd-error" className="text-sm font-medium text-red-700">{fieldError.message}</span>
           ) : null}
-        </label>
+        </div>
         {error ? (
-          <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800" role="alert">
+          <p ref={errorRef} tabIndex={-1} className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]" role="alert">
             {error}
           </p>
         ) : null}
         {notice ? (
-          <p className="rounded-xl border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-3 py-2 text-sm font-medium text-[#073B5C]" role="status">
+          <p ref={noticeRef} tabIndex={-1} className="rounded-xl border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-3 py-2 text-sm font-medium text-[#073B5C] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]" role="status">
             {notice}
           </p>
         ) : null}
         <div>
           <button
             id="change-password-submit-btn"
-            type="button"
+            type="submit"
             aria-controls="change-password-panel"
-            className="his-btn-primary min-h-[48px] w-full px-5 text-base focus:outline-none focus:ring-2 focus:ring-[#0A5C8C] disabled:opacity-60 sm:w-auto"
-            disabled={busy}
-            onClick={() => void submit()}
+            aria-disabled={busy}
+            aria-busy={busy || undefined}
+            className="his-btn-primary min-h-[48px] w-full px-5 text-base focus:outline-none focus:ring-2 focus:ring-[#0A5C8C] aria-disabled:cursor-not-allowed aria-disabled:opacity-60 sm:w-auto"
           >
             {busy ? 'Đang đổi…' : 'Xác nhận đổi mật khẩu'}
           </button>
         </div>
-      </div>
+      </form>
     </section>
   );
 }
