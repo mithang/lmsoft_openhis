@@ -18,7 +18,7 @@ const repos =
  * thật trong phạm vi 4 danh mục, chuẩn bị live L5:
  * - Quốc tịch/dân tộc không ghi số dòng cứng (262/71) trên giao diện.
  * - Vị trí: placeholder keyword đúng Index gốc "Tên/Mã" (repo lọc
- *   Name/Code), hero có giới thiệu như các trang premium ocean khác.
+ *   Name/Code), đầu trang có giới thiệu như các trang mẫu 3 khác.
  * - Chẩn đoán: chữ hiển thị nhất quán phần tra cứu chỉ đọc phía trên
  *   với mục quản trị ghi thật bên dưới; tìm lại cùng từ khóa vẫn tải
  *   lại; BFF chặn từ khóa quá dài fail-closed.
@@ -90,12 +90,25 @@ describe('dot-r15-s3 F5 Next: sửa defect chuẩn bị live L5', () => {
     expect(dt).toContain("listAction: 'SysNation_GetGridJson'");
   });
 
-  it('vị trí: placeholder Tên/Mã đúng gốc + giới thiệu hero premium ocean', () => {
+  it('vị trí: placeholder Tên/Mã đúng gốc + đầu trang mẫu 3 có giới thiệu', () => {
     const page = read('src/app/du-lieu-co-ban/vi-tri/page.tsx');
     expect(page).toContain("keywordPlaceholder: 'Tên/Mã'");
     expect(page).toContain('tìm theo tên hoặc mã');
     expect(page).toContain("listAction: 'Duty_GetGridJson'");
     expect(page).toContain("submitAction: 'Duty_SubmitForm'");
+    // Đầu trang dùng thành phần chung (tên export giữ nguyên), phần
+    // trình bày của nó nay là mẫu 3 vòng 37 S2, không còn ocean cũ.
+    expect(page).toContain('<PremiumCatalogHero');
+    expect(page).toContain('intro=');
+    const header = read('src/app/du-lieu-co-ban/PremiumCatalogHero.tsx');
+    expect(header).toContain('theo mẫu 3 đã chọn');
+    expect(header).toContain(
+      'w-full min-w-0 max-w-none rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white',
+    );
+    expect(header).toContain('shadow-none');
+    expect(header).not.toContain('--his-ocean');
+    expect(header).not.toMatch(/bg-gradient|linear-gradient/);
+    expect(page).not.toContain('--his-ocean');
   });
 
   it('chẩn đoán: chữ nhất quán tra cứu chỉ đọc + quản trị ghi thật', () => {
