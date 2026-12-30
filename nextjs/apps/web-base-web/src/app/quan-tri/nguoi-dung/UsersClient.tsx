@@ -303,7 +303,7 @@ export function UsersClient() {
     return (
       <div data-testid="nguoi-dung-error" className="min-w-0 max-w-full">
         <ErrorState title="Không tải được danh sách người dùng" description={loadError} onRetry={() => void load()} />
-        <p className="mt-3 text-sm text-[var(--his-ocean-text-muted)]">
+        <p className="mt-3 inline-flex min-h-[44px] max-w-full items-center rounded-full border border-[var(--his-ocean-border)] bg-white px-4 py-2 text-sm font-medium text-[var(--his-ocean-header)] shadow-[var(--his-shadow-sm)]">
           Nguồn: danh sách người dùng từ hệ thống gốc.
         </p>
       </div>
@@ -311,7 +311,9 @@ export function UsersClient() {
   }
   if (rows === null) {
     return (
-      <div data-testid="nguoi-dung-loading" className="min-w-0 max-w-full rounded-2xl border border-[var(--his-ocean-border)] bg-white p-5 shadow-[var(--his-shadow-sm)]">
+      <div data-testid="nguoi-dung-loading" className="relative min-w-0 max-w-full overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-5 pt-6 shadow-[var(--his-shadow-sm)]">
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+        <p className="mb-3 text-sm font-bold uppercase tracking-[0.18em] text-[var(--his-ocean-header)]">Quản trị · Người dùng</p>
         <LoadingState label="Đang tải danh sách người dùng…" />
       </div>
     );
@@ -322,7 +324,7 @@ export function UsersClient() {
       {/* dot-3363 slice 2/6 vòng 4: thanh công cụ/KPI/bảng premium
           ocean, đích chạm >=44px, focus ring; logic giữ nguyên. */}
       <form
-        className="flex flex-wrap items-end gap-3 rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 shadow-[var(--his-shadow-sm)] border-t-4 border-t-[#1283C3]"
+        className="flex flex-wrap items-end gap-3 rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 shadow-[var(--his-shadow-sm)] border-t-4 border-t-[var(--his-ocean-accent)]"
         aria-label="Bộ lọc danh sách người dùng"
         onSubmit={(e) => {
           e.preventDefault();
@@ -335,7 +337,14 @@ export function UsersClient() {
         }}
       >
         <div className="w-full min-w-0">
-          <h2 className="flex items-center gap-2.5 text-base font-bold tracking-tight text-[var(--his-ocean-deep)]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-bold uppercase tracking-[0.18em] text-[var(--his-ocean-header)]">Quản trị · Người dùng</p>
+            <span className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-4 py-2 text-sm font-semibold text-[var(--his-ocean-header)]">
+              <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />
+              Dữ liệu thật · Chỉ đọc
+            </span>
+          </div>
+          <h2 className="mt-2 flex items-center gap-2.5 text-base font-bold tracking-tight text-[var(--his-ocean-deep)]">
             <span aria-hidden="true" className="h-5 w-1 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />
             Bộ lọc danh sách
           </h2>
@@ -452,28 +461,28 @@ export function UsersClient() {
       </form>
 
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Tổng quan người dùng">
-        <li className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
-          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[#1283C3]" />
+        <li className="relative min-h-[44px] overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
           <p className="text-sm font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Tổng người dùng</p>
-          <p className="mt-1 text-3xl font-extrabold tabular-nums tracking-tight text-[var(--his-ocean-deep)]">{total}</p>
+          <p className="mt-1 text-3xl font-extrabold tabular-nums tracking-tight text-[var(--his-ocean-deep)]">{total.toLocaleString('vi-VN')}</p>
           <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">Theo điều kiện lọc hiện tại</p>
         </li>
-        <li className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
-          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[#1283C3]" />
+        <li className="relative min-h-[44px] overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
           <p className="text-sm font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Đang hiển thị</p>
-          <p className="mt-1 text-3xl font-extrabold tabular-nums tracking-tight text-[var(--his-ocean-deep)]">{rows.length}</p>
+          <p className="mt-1 text-3xl font-extrabold tabular-nums tracking-tight text-[var(--his-ocean-deep)]">{rows.length.toLocaleString('vi-VN')}</p>
           <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">Trang {page} / {totalPages}</p>
         </li>
-        <li className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
-          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[#1283C3]" />
+        <li className="relative min-h-[44px] overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
           <p className="text-sm font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Đã khóa trên trang này</p>
-          <p className="mt-1 text-3xl font-extrabold tabular-nums tracking-tight text-[var(--his-ocean-deep)]">{lockedOnPage}</p>
+          <p className="mt-1 text-3xl font-extrabold tabular-nums tracking-tight text-[var(--his-ocean-deep)]">{lockedOnPage.toLocaleString('vi-VN')}</p>
           <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">Chỉ tính các dòng đang hiển thị</p>
         </li>
       </ul>
 
-      <p ref={countRef} tabIndex={-1} role="status" aria-live="polite" className="rounded-xl border border-[var(--his-ocean-border)] border-l-4 border-l-[#1283C3] bg-[#F4F9FC] px-4 py-3 text-sm font-medium tabular-nums text-[var(--his-ocean-deep)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]" data-testid="nguoi-dung-count">
-        Tổng số: {rows.length} / {total} người dùng
+      <p ref={countRef} tabIndex={-1} role="status" aria-live="polite" className="rounded-xl border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-accent)] bg-[var(--his-ocean-bg)] px-4 py-3 text-sm font-medium tabular-nums text-[var(--his-ocean-deep)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]" data-testid="nguoi-dung-count">
+        Tổng số: {rows.length.toLocaleString('vi-VN')} / {total.toLocaleString('vi-VN')} người dùng
         {appliedKeyword.trim() ? ` — khớp từ khóa “${appliedKeyword.trim()}”` : ''}
         {deptLabel ? ` — khoa ${deptLabel}` : ''}
       </p>
@@ -503,7 +512,7 @@ export function UsersClient() {
               // dot-3370: vòng tròn chữ cái đầu suy từ tên thật, chỉ trình bày.
               render: (r: UserRow) => (
                 <span className="flex min-w-0 items-center gap-2.5">
-                  <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--his-ocean-tint-strong)] text-sm font-extrabold text-[var(--his-ocean-deep)]">
+                  <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint-strong)] shadow-[var(--his-shadow-sm)] text-sm font-extrabold text-[var(--his-ocean-deep)]">
                     {(r.name ?? '').trim().charAt(0).toUpperCase() || '?'}
                   </span>
                   <span className="min-w-0 font-semibold text-[var(--his-ocean-deep)]">{text(r.name)}</span>
@@ -514,27 +523,40 @@ export function UsersClient() {
               key: 'dept',
               header: 'Khoa',
               render: (r: UserRow) =>
-                (r.departmentName ?? '').trim()
-                  ? `${(r.departmentName ?? '').trim()} (${text(r.departmentCode)})`
-                  : text(r.departmentCode),
+                (r.departmentName ?? '').trim() ? (
+                  <span className="flex min-w-0 flex-wrap items-center gap-2">
+                    <span className="min-w-0 font-semibold text-[var(--his-ocean-deep)]">{(r.departmentName ?? '').trim()}</span>
+                    <span className="inline-flex min-h-[44px] items-center rounded-md border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-2.5 py-1 font-mono text-[13px] font-semibold text-[var(--his-ocean-header)]">{text(r.departmentCode)}</span>
+                  </span>
+                ) : (
+                  text(r.departmentCode)
+                ),
             },
             {
               key: 'org',
               header: 'Tổ chức',
               // dot-1410: chỉ tên tổ chức; organizeId là GUID kỹ thuật, không hiện thô.
-              render: (r: UserRow) => r.organizeName?.trim() || '—',
+              render: (r: UserRow) =>
+                r.organizeName?.trim() ? (
+                  <span className="inline-flex min-h-[44px] max-w-full items-center rounded-full border border-[var(--his-ocean-border)] bg-white px-3.5 py-1.5 font-medium text-[var(--his-ocean-header)] shadow-[var(--his-shadow-sm)]">
+                    <span className="min-w-0 break-words">{r.organizeName.trim()}</span>
+                  </span>
+                ) : (
+                  '—'
+                ),
             },
             {
               key: 'status',
               header: 'Trạng thái',
               render: (r: UserRow) => (
                 <span
-                  className={`inline-flex min-h-[32px] items-center rounded-full border px-2.5 py-0.5 text-sm font-semibold ${
+                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-semibold ${
                     r.locked === true
                       ? 'border-red-200 bg-red-50 text-red-800'
                       : 'border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] text-[var(--his-ocean-header)]'
                   }`}
                 >
+                  <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${r.locked === true ? 'bg-red-700' : 'bg-[image:var(--his-gradient-primary)]'}`} />
                   {lockText(r.locked)}
                   {ztText(r.zt)}
                 </span>
@@ -590,7 +612,7 @@ export function UsersClient() {
         </button>
       </nav>
 
-      <p className="text-sm text-[var(--his-ocean-text-muted)]">
+      <p className="inline-flex min-h-[44px] max-w-full items-center rounded-2xl border border-[var(--his-ocean-border)] bg-white px-4 py-2.5 text-sm font-medium leading-6 text-[var(--his-ocean-header)] shadow-[var(--his-shadow-sm)]">
         Nguồn: danh sách người dùng từ hệ thống gốc. Khi tên tổ chức trống trong dữ liệu gốc, cột Tổ chức hiển thị dấu gạch ngang, không hiện mã kỹ thuật.
       </p>
     </div>

@@ -38,7 +38,9 @@ describe('dot-1410 khong hien GUID/nhan tho', () => {
     const users = readApp('src/app/quan-tri/nguoi-dung/UsersClient.tsx');
     expect(users).not.toContain('shortOrgId');
     expect(users).not.toContain('title={r.organizeId');
-    expect(users).toContain("render: (r: UserRow) => r.organizeName?.trim() || '—'"); // dot-1427: '' -> '—'
+    // Vòng 30 S2: chip tổ chức premium, trống vẫn '—' (dot-1427).
+    expect(users).toContain('r.organizeName?.trim() ? (');
+    expect(users).toContain("{r.organizeName.trim()}");
     expect(users).toContain('Tài khoản: {order');
     expect(users).not.toContain('Account: {order');
     // Logic giu nguyen: sort/filter van gui Account/departmentCode

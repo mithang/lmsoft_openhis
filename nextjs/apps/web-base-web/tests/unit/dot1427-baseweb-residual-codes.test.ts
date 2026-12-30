@@ -63,8 +63,9 @@ describe('dot-1427 BaseWeb mã residual zfxz/jzlx/dllx + Users organizeName rỗ
     expect(render('   ')).toBe('—');
     expect(render(null)).toBe('—');
     expect(render('Bệnh viện A')).toBe('Bệnh viện A');
+    // Vòng 30 S2: chip tổ chức premium, trống vẫn '—'.
     expect(read('src/app/quan-tri/nguoi-dung/UsersClient.tsx')).toContain(
-      "r.organizeName?.trim() || '—'",
+      'r.organizeName?.trim() ? (',
     );
     expect(read('src/app/quan-tri/nguoi-dung/[account]/UserDetailClient.tsx')).toContain(
       "row.organizeName?.trim() || '— (dữ liệu gốc trống",

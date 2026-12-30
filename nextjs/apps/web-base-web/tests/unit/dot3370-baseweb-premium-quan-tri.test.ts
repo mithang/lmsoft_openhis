@@ -84,7 +84,7 @@ describe('dot-3370 UsersClient premium vòng 5', () => {
 
   it('3 thẻ KPI có thanh nhấn ocean, số vẫn suy từ dữ liệu thật', () => {
     const bars = users.match(/absolute inset-x-0 top-0 h-1/g) ?? [];
-    expect(bars).toHaveLength(3);
+    expect(bars).toHaveLength(4); // vòng 30 S2: + vạch thẻ đang tải
     expect(users).toContain(
       'const lockedOnPage = (rows ?? []).filter((r) => r.locked === true).length;',
     );
@@ -95,7 +95,7 @@ describe('dot-3370 UsersClient premium vòng 5', () => {
     expect(users).toContain(
       "(r.name ?? '').trim().charAt(0).toUpperCase() || '?'",
     );
-    expect(users).toContain('rounded-full bg-[var(--his-ocean-tint-strong)]');
+    expect(users).toContain('rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint-strong)]'); // vòng 30 S2: avatar 44px viền ocean
     expect(users).toContain('Tên nhân viên');
   });
 });
