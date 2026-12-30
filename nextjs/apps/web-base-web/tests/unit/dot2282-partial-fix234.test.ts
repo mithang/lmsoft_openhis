@@ -86,8 +86,18 @@ describe('dot-2282 web-base-web fetchCatalog Data=null fail-closed (verify274)',
       .toEqual([expect.objectContaining({ code: 'KS01', zt: '1' })]);
     expect(baseApiTypedRows(DepartSchema).safeParse([{ ...departGood, zt: null }]).success)
       .toBe(false);
-    expect(baseApiTypedRows(NationSchema).parse([{ mzCode: '01', mzmc: null }]))
+    // Vòng 21 S5: NationSchema siết field-level — dòng đúng spec
+    // đầy đủ field (mzId 0/zt null/audit mặc định thật) giữ nguyên,
+    // mzmc null thật vẫn qua; dòng thiếu field fail-closed.
+    const nationGood = {
+      mzId: 0, mzCode: '01', mzmc: null, py: null, zt: null,
+      createTime: '0001-01-01T00:00:00', creatorCode: null,
+      lastModifyTime: null, lastModifierCode: null,
+    };
+    expect(baseApiTypedRows(NationSchema).parse([nationGood]))
       .toEqual([expect.objectContaining({ mzCode: '01', mzmc: null })]);
+    expect(baseApiTypedRows(NationSchema).safeParse([{ mzCode: '01', mzmc: null }]).success)
+      .toBe(false);
     // SysItem items lồng nullable (VO) + nhóm rỗng [] giữ nguyên,
     // chỉ top-level null mới lệch spec.
     expect(baseApiTypedRows(SysItemSchema).parse([
