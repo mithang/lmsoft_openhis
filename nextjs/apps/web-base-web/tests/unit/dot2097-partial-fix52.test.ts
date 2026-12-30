@@ -26,7 +26,8 @@ describe('dot-2097 base-bff page/rows', () => {
   it('base-bff dùng intParamOf + trần int32, không còn Number(payload[k])', () => {
     const bff = read('src/lib/base-bff.ts');
     expect(bff).toContain("import { intParamOf } from './int-param';");
-    expect(bff).toContain('n > 0 && n <= 2147483647');
+    // dot-3417: guard hiện tại viết n < 1 || n > trần (sau Number.isSafeInteger).
+    expect(bff).toContain('!Number.isSafeInteger(n) || n < 1 || n > 2147483647');
     expect(bff).not.toContain('Number(payload[k])');
   });
 });

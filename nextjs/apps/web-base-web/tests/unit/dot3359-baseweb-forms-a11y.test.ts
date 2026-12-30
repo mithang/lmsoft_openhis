@@ -125,6 +125,6 @@ describe('dot-3359 BaseDot160Tools', () => {
     expect(src).toContain('<legend');
     expect(src).toContain('Vui lòng chọn ít nhất một cột xuất.');
     expect(src).toContain('aria-describedby={colsError ? colsErrorId : undefined}');
-    expect(src).toContain('flex min-h-[44px] cursor-pointer items-center');
+    expect(src).toContain('flex min-h-[44px] min-w-[44px] cursor-pointer items-center');
   });
 });

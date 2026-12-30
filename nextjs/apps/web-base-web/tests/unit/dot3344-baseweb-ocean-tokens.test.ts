@@ -9,6 +9,31 @@ import { describe, expect, it } from 'vitest';
  * nhuộm lại, không còn hex teal, in ấn trả nền trắng.
  */
 const css = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8');
+// dot-3417: globals.css nay có nhiều khối @media print/forced-colors
+// xếp chồng theo vòng; trích mọi khối cân bằng ngoặc thay vì slice từ
+// khối cuối (khối cuối là lớp dot-3410, không chứa rule của vòng này).
+function mediaBlocks(source: string, query: string): string {
+  const blocks: string[] = [];
+  let from = 0;
+  for (;;) {
+    const start = source.indexOf(query, from);
+    if (start < 0) break;
+    const open = source.indexOf('{', start);
+    let depth = 0;
+    let end = open;
+    for (; end < source.length; end += 1) {
+      if (source[end] === '{') depth += 1;
+      else if (source[end] === '}') {
+        depth -= 1;
+        if (depth === 0) break;
+      }
+    }
+    blocks.push(source.slice(start, end + 1));
+    from = end + 1;
+  }
+  return blocks.join('\n');
+}
+
 
 const token = (name: string): string => {
   const m = css.match(new RegExp(`${name}:\\s*([^;]+);`));
@@ -116,7 +141,7 @@ describe('dot-3344 ocean tokens web-base-web', () => {
   it('focus ocean, forced-colors và in ấn nền trắng', () => {
     expect(css).toContain('outline: 2px solid var(--his-focus)');
     expect(css).toContain('@media (forced-colors: active)');
-    const printTail = css.slice(css.lastIndexOf('@media print'));
+    const printTail = mediaBlocks(css, '@media print');
     expect(printTail).toContain('background: #fff');
     expect(printTail).toContain('thead:not(.bg-amber-100) th');
   });

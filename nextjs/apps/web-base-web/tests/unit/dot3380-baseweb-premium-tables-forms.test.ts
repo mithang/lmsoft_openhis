@@ -79,8 +79,8 @@ describe('dot-3380 bảng/biểu mẫu dùng chung còn lại', () => {
       expect(src).toContain('className="his-crud-table max-w-full"');
       expect(src).not.toContain('min-h-[40px]');
     }
-    // Placeholder giữ tên dữ liệu thật không dấu trong DB gốc.
-    expect(charge).toContain('placeholder="Ví dụ: 04, Phi xet nghiem…"');
+    // dot-3417: placeholder ví dụ nay có dấu đầy đủ (dot-3398/3409).
+    expect(charge).toContain('placeholder="Ví dụ: 04, Phí xét nghiệm…"');
   });
 
   it('ClientsDataPanel: bảng region/scope/caption, summary + ô tìm 44px focus rõ', () => {

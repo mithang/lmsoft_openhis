@@ -90,7 +90,7 @@ describe('dot-1896 px cách dùng thuốc step 1 + trần Int32 nhóm int?', () 
       "if (f.type === 'number' && v !== '' && f.step === '1' && !f.positiveInteger && Number(v) > 2147483647) {",
     );
     expect(client).toContain(
-      'setError(`Trường ${f.label} vượt giới hạn số nguyên (tối đa 2147483647)`);',
+      'failField(f.name, `Trường ${f.label} vượt giới hạn số nguyên (tối đa 2147483647)`);',
     );
     expect(client).toContain(
       // dot-1906: nhánh else là trần decimal cho 15 field còn lại.

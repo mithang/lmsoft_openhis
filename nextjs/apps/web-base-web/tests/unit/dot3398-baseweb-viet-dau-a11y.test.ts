@@ -242,7 +242,8 @@ function interactiveTags(): Tag[] {
 
 const isCheckbox = (t: Tag) => t.tag === 'input' && /type="checkbox"/.test(t.attrs);
 const has44 = (t: Tag) =>
-  /min-h-\[44px\]|min-h-11|h-11|his-btn|his-input/.test(t.cls) ||
+  // dot-3417: min-h 44px trở lên đều đạt (LoginForm dùng 48px).
+  /min-h-\[(?:4[4-9]|[5-9]\d|\d{3,})px\]|min-h-11|h-11|his-btn|his-input/.test(t.cls) ||
   // Checkbox 20px nằm trong nhãn/span bọc đích chạm ≥44px.
   (isCheckbox(t) &&
     t.before.lastIndexOf('min-h-[44px]') >
@@ -321,7 +322,8 @@ describe('dot3398 trợ năng: đích chạm ≥44px, focus ocean, nhãn aria (t
     expect(src).toContain('<label htmlFor="chan-doan-search-input"');
     expect(src).not.toContain('aria-label="Từ khóa tìm kiếm');
     expect(src).toContain('min-h-[44px] min-w-0 flex-1');
-    expect(src).toContain('focus:ring-[var(--his-ocean-accent)]');
+    // dot-3417: ring rgb nhấn + outline đặc ocean khi focus bàn phím.
+    expect(src).toContain('focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.35)] focus-visible:outline-2');
   });
 
   it('nút "Xem" lặp theo dòng có aria-label phân biệt + focus-visible ocean', () => {

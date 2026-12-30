@@ -42,7 +42,11 @@ describe('dot-2110 base-web error guard (partial-fix65)', () => {
   });
   it('fallback gốc giữ nguyên', () => {
     const read = (f: string) => readFileSync(join(process.cwd(), 'src', f), 'utf8');
-    expect(read('components/VisitNumChart.tsx')).toContain("'Không rõ lỗi'");
+    // dot-3417: dot-3387 diễn giải lỗi vận hành, không còn fallback 'Không rõ lỗi'.
+    const chart = read('components/VisitNumChart.tsx');
+    expect(chart).not.toContain("'Không rõ lỗi'");
+    expect(chart).toContain('describeOperationalError(error)');
+    expect(chart).toContain('Chưa tải được dữ liệu thật từ hệ thống gốc và máy chủ không trả chi tiết lỗi.');
     expect(read('components/BaseCrudClient.tsx')).toContain('rawMessage');
   });
 });

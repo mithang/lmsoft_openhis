@@ -28,6 +28,31 @@ const home = read('src/app/page.tsx');
 const login = read('src/app/login/page.tsx');
 const loginForm = read('src/components/LoginForm.tsx');
 const css = read('src/app/globals.css');
+// dot-3417: globals.css nay có nhiều khối @media print/forced-colors
+// xếp chồng theo vòng; trích mọi khối cân bằng ngoặc thay vì slice từ
+// khối cuối (khối cuối là lớp dot-3410, không chứa rule của vòng này).
+function mediaBlocks(source: string, query: string): string {
+  const blocks: string[] = [];
+  let from = 0;
+  for (;;) {
+    const start = source.indexOf(query, from);
+    if (start < 0) break;
+    const open = source.indexOf('{', start);
+    let depth = 0;
+    let end = open;
+    for (; end < source.length; end += 1) {
+      if (source[end] === '{') depth += 1;
+      else if (source[end] === '}') {
+        depth -= 1;
+        if (depth === 0) break;
+      }
+    }
+    blocks.push(source.slice(start, end + 1));
+    from = end + 1;
+  }
+  return blocks.join('\n');
+}
+
 
 function luminance(hex: string): number {
   const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -168,8 +193,8 @@ describe('dot-3396 globals phần Shell/trang chủ/đăng nhập', () => {
     expect(block).toContain('@media (prefers-reduced-motion: reduce)');
     expect(block).toContain('@media (forced-colors: active)');
     expect(block).toContain('.his-sidebar');
-    expect(block.slice(block.lastIndexOf('@media print'))).toContain('.his-bottom-nav');
-    expect(block.slice(block.lastIndexOf('@media print'))).toContain('.his-topbar');
+    expect(mediaBlocks(block, '@media print')).toContain('.his-bottom-nav');
+    expect(mediaBlocks(block, '@media print')).toContain('.his-topbar');
     // Khối mới không nhuộm bảng/biểu mẫu CRUD.
     expect(block).not.toContain('.his-crud');
     expect(block).not.toContain('tbody');

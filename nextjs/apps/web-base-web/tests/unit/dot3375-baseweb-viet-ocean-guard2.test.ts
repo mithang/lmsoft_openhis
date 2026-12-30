@@ -207,9 +207,12 @@ describe('dot3375 components: ocean thay teal, dấu/CJK guard', () => {
   it('7 file đã sửa dùng token ocean đúng chỗ teal/hex cũ', () => {
     const anchors: Record<string, string[]> = {
       'src/components/BaseDot160Tools.tsx': [
-        'focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)]',
-        'bg-[var(--his-ocean-primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--his-ocean-header)]',
-        'border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm text-[var(--his-ocean-deep)]',
+        // dot-3417: dot-3412 premium ocean — ring rgb nhấn + outline đặc,
+        // nút chính gradient, nút phụ viền điều khiển trên trắng.
+        'focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.35)] focus-visible:outline-2',
+        'bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-semibold text-white',
+        'hover:bg-[image:var(--his-gradient-primary-hover)]',
+        'border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-medium text-[var(--his-ocean-header)]',
       ],
       'src/components/AppOrgAuthClient.tsx': [
         // dot-3409: premium ocean khôi phục dot-3407 — thông báo
@@ -240,8 +243,9 @@ describe('dot3375 components: ocean thay teal, dấu/CJK guard', () => {
         // đường — vẫn 0 teal/hex teal, không đổi nghiệp vụ biểu đồ.
         'stroke="#0A5C8C"',
         'stroke="#1283C3"',
-        'rounded bg-[#0A5C8C]',
-        'rounded bg-[#1283C3]',
+        // dot-3417: chú giải nay dùng token, khớp màu hai đường.
+        'rounded bg-[var(--his-ocean-primary)]',
+        'rounded bg-[var(--his-ocean-accent)]',
       ],
     };
     for (const [rel, list] of Object.entries(anchors)) {

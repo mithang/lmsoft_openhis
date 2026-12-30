@@ -20,7 +20,7 @@ describe('dot-1999 gỡ clients-data 503 chết Base Web', () => {
     expect(existsSync(join(root, 'src/app/api/clients-data'))).toBe(false);
   });
 
-  it('không còn caller/chuỗi clients-data nào trong src', () => {
+  it('không còn caller route clients-data chết trong src (chỉ data-testid panel thật)', () => {
     const walk = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
         const full = join(dir, e.name);
@@ -30,7 +30,14 @@ describe('dot-1999 gỡ clients-data 503 chết Base Web', () => {
     const hits = walk(join(root, 'src'))
       .filter((f) => readFileSync(f, 'utf8').includes('clients-data'))
       .map((f) => relative(root, f).split(sep).join('/'));
-    expect(hits).toEqual([]);
+    // dot-3417: dot-3355 nối ClientsData thật qua /api/base; chuỗi
+    // clients-data duy nhất còn lại là data-testid của panel, không
+    // phải caller tới route 503 đã gỡ.
+    expect(hits).toEqual(['src/components/ClientsDataPanel.tsx']);
+    const panel = readFileSync(join(root, 'src/components/ClientsDataPanel.tsx'), 'utf8');
+    expect(panel).toContain('data-testid="clients-data-panel"');
+    expect(panel).not.toContain('/api/clients-data');
+    expect(panel).toContain('/api/base?action=ClientsData_GetClientsDataJson');
   });
 
   it('lib/blocked không còn entry clients-data', () => {

@@ -140,7 +140,8 @@ describe('dot-3391 toàn vẹn CSS', () => {
   });
 
   it('khối mới chỉ ocean/trắng, không teal/slate làm màu chủ đạo', () => {
-    expect(block).not.toMatch(/teal|slate/);
+    // dot-3417: quét rule thật, bỏ comment (comment lớp sau nhắc 'không teal').
+    expect(block.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/teal|slate/);
     expect(block).toContain('xanh biển');
     expect(block).toContain('Chưa có dữ liệu');
   });
