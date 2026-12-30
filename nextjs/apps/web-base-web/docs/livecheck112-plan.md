@@ -1010,3 +1010,65 @@ tài liệu này không tự nâng PASS.
   vẫn đóng sau vòng 22 trong mọi trường hợp; chỉ xét xóa sau
   khi đủ 112 mục PASS live, đủ 100 vòng review thật và parent
   kiểm chứng xong.
+
+## Cập nhật vòng 23: PASS live 88/112, sửa LC-090 đến LC-094, kiểm tra trực tiếp nhóm phân trang, lưới chẩn đoán và đợt L7
+
+- Nền vòng 23 là `be58277e9` trên `V2.2`, branch
+  `dot-r23-baseweb-s6-docs`, slice S6 chỉ cập nhật tài liệu và
+  guard kiểm thử tài liệu. Bảng 112 mục và tiêu chí riêng từng
+  mục giữ nguyên.
+- Trạng thái trực tiếp đầu vòng 23, ghi đúng trạng thái được
+  giao: PASS-code **112/112**, PASS live **88/112**. Slice tài
+  liệu không tự nâng PASS cho bất kỳ mục nào.
+- Kế hoạch vòng 23 gồm bốn nhóm nêu tên: sửa năm mục LC-090 đến
+  LC-094 thuộc họ chứng hậu Đông y (`SysTCMSyndrome`) rồi kiểm
+  tra trực tiếp lại; kiểm tra trực tiếp năm mục phân trang phía
+  trình duyệt (clientPaging) LC-067, LC-075, LC-077, LC-080 và
+  LC-082; kiểm tra trực tiếp ba mục lưới chẩn đoán
+  (`SysDiagnosis`) LC-070, LC-071 và LC-072; và kiểm tra trực
+  tiếp đợt L7 đủ mười ba mục LC-100 đến LC-112 thuộc họ phục hồi
+  chức năng.
+- Trần PASS live không suy tổng: bốn nhóm kế hoạch nêu tên tổng
+  cộng hai mươi sáu lượt mục, trong khi PASS live 88/112 chỉ còn
+  hai mươi bốn chỗ chưa đạt trên mẫu số 112, nên không cộng máy
+  móc thành trần theo phạm vi. Trần tuyệt đối không vượt
+  **112/112**; trần theo phạm vi chỉ xác định sau khi parent đối
+  chiếu từng mục nêu tên với sổ PASS live hiện tại. Không tự suy
+  tổng số mục PARTIAL hay tổng số mục chưa kiểm tra trực tiếp.
+  Đạt hết các mục thật sự chưa PASS trong kế hoạch thì PASS live
+  tăng đúng bằng số mục đạt thật chưa được tính trước đó sau khi
+  parent kiểm chứng; các mục PARTIAL còn lại ngoài phạm vi vòng
+  23 và mọi mục trong kế hoạch không đạt giữ nguyên PARTIAL hoặc
+  chưa kiểm tra trực tiếp kèm khuyết điểm nêu tên.
+- Các mục nêu tên chỉ xét nâng trạng thái khi có bằng chứng kiểm
+  tra trực tiếp của chính từng mục và parent kiểm chứng xong;
+  năm mục LC-090 đến LC-094 phải sửa xong rồi kiểm tra trực tiếp
+  lại, không nâng theo kết quả các mục còn lại.
+- Điều kiện chạy giữ nguyên giao thức đã chốt: chỉ dựng và chạy
+  khi qua cổng bộ nhớ (heap1536, bộ nhớ khả dụng tối thiểu
+  1400MB, một bản dựng tại một thời điểm), đăng nhập tối đa một
+  lần với giá trị băm đã kiểm tra, thăm dò không hợp lệ trước
+  khi lưu cho 0 lần ghi (bỏ tích hộp kiểm trạng thái đang tích
+  sẵn trước khi bấm lưu), ghi duy nhất trên hàng giả đánh dấu rõ
+  rồi khôi phục và dọn sạch, mã thăm dò phải thật sự không tồn
+  tại và không đệm khoảng trắng vào mã thật. Bằng chứng từng mục
+  gồm thời gian, route, mã HTTP, ảnh máy tính và điện thoại sau
+  đăng nhập, số lần ghi, giao diện xanh nước biển và trắng,
+  tiếng Việt đủ dấu và phiên không hết hạn sớm. Chưa qua cổng
+  thì ghi rõ bị chặn bộ nhớ và hoãn đợt, không lấy ảnh hay bằng
+  chứng cũ thay thế.
+- Bối cảnh portal đầu tiên web-base-hosp: ma trận **461/461
+  mục**, pilot demo **99 PASS + 1 PASS\* + 0 FAIL**, demo tối
+  30/12 đã PASS sát giờ, giao diện xanh nước biển (ocean) vẫn chờ
+  user duyệt nên chưa coi là nghiệm thu xong; kết quả đó không
+  thay thế bằng chứng kiểm tra trực tiếp của web-base-web.
+- Danh mục kiểm thử: số file thật tại nền `be58277e9` là **271
+  file** `tests/unit/*.test.ts`, guard vòng 23 khóa mức tối
+  thiểu 272 file. Guard danh mục hiện hữu không đỏ trên nền này.
+  Số kiểm thử tăng không tự nâng PASS live cho bất kỳ mục nào.
+- Chỉ đề nghị nâng từng mục khi bằng chứng của chính mục đó đủ
+  năm điều kiện ở mục tiêu chí nâng trạng thái, parent kiểm
+  chứng xong mới ghi PASS live chính thức. Cổng xóa Web MVC vẫn
+  đóng sau vòng 23 trong mọi trường hợp; chỉ xét xóa sau khi đủ
+  112 mục PASS live, đủ 100 vòng review thật và parent kiểm
+  chứng xong.
