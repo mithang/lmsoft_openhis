@@ -5,6 +5,7 @@ import {
   catalogUnauthorized,
   fetchCatalog,
   getCatalogOperator,
+  NationalityRowsSchema,
   NationalitySchema,
 } from '@/lib/catalog';
 import { mustChangeForbidden } from '@/lib/must-change-password';
@@ -20,6 +21,8 @@ export async function GET(req: NextRequest) {
       operator,
       { path: 'api/system/GetsysNationalityList', name: 'GetsysNationalityList', withOrganizeId: false },
       NationalitySchema,
+      // Vòng 32 S4: chốt tầng mảng trùng gjId (PK identity xt_gj)/thưa.
+      NationalityRowsSchema,
     );
     return catalogOk(rows, 'GetsysNationalityList');
   } catch (e) {

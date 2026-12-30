@@ -5,6 +5,7 @@ import {
   catalogUnauthorized,
   fetchCatalog,
   getCatalogOperator,
+  PatientNatureRowsSchema,
   PatientNatureSchema,
 } from '@/lib/catalog';
 import { mustChangeForbidden } from '@/lib/must-change-password';
@@ -20,6 +21,8 @@ export async function GET(req: NextRequest) {
       operator,
       { path: 'api/organize/GetsysPatientNatureList', name: 'GetsysPatientNatureList', withOrganizeId: true },
       PatientNatureSchema,
+      // Vòng 32 S4: chốt tầng mảng trùng brxzbh ([Key] xt_brxz)/thưa.
+      PatientNatureRowsSchema,
     );
     return catalogOk(rows, 'GetsysPatientNatureList');
   } catch (e) {
