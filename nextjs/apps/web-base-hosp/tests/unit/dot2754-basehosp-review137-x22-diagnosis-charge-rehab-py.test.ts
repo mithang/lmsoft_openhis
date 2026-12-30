@@ -94,7 +94,7 @@ describe('dot-2754 X-22 own-code/py/FK diagnosis/surgery/charge-class/rehab-item
     };
     const cases: [string, string][] = [
       ['ssm', 'Trường Mã bản quốc gia lâm sàng không hợp lệ'],
-      ['pym', 'Trường Mã Pinyin không hợp lệ'],
+      ['pym', 'Trường Mã đầu chữ không hợp lệ'],
       ['ssm_yb', 'Trường Mã phẫu thuật BHYT không hợp lệ'],
     ];
     for (const bad of BAD) {
@@ -118,7 +118,7 @@ describe('dot-2754 X-22 own-code/py/FK diagnosis/surgery/charge-class/rehab-item
     ).toBeNull();
     expect(
       validateSysSurgerySubmit({ keyValue: 1, entity: { PYM: 'P TM' } }),
-    ).toBe('Trường Mã Pinyin không hợp lệ');
+    ).toBe('Trường Mã đầu chữ không hợp lệ');
   });
 
   it('charge-class: flCode/py mã rác bị chặn, tên khoảng trắng + py/px/zt rỗng qua', () => {
