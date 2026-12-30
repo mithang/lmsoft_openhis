@@ -15,6 +15,12 @@ import { ServerPagedBrowse } from './ServerPagedBrowse';
  * (`GetChargeItemPage` với `code=sfdlCode`, phân trang server).
  * Bấm 1 hạng mục → trang chi tiết `/danh-muc-thu-phi/[sfxmCode]`.
  * Đủ 4 trạng thái: loading / empty / error / success. Không nút ghi.
+ * Vòng 21 S3 premium ocean (senior tự duyệt, mẫu tra cứu HIS/EMR):
+ * đầu mục vạch gradient + huy hiệu chỉ đọc, ô tìm có biểu tượng,
+ * mã nhóm/mã phiên âm dạng chip, phạm vi ngoại/nội trú dạng huy
+ * hiệu chữ, số đếm/phân trang định dạng vi-VN, khung hạng mục của
+ * nhóm đã chọn thành thẻ trắng. Chỉ trình bày — không đổi API,
+ * nghiệp vụ, route hay data-testid.
  */
 
 type CategoryRow = ChargeCategoryRow;
@@ -100,18 +106,32 @@ export function ChargeFeeBrowse() {
 
   return (
     <div className="his-crud mt-4" data-testid="charge-fee-browse">
-      <h2 className="text-lg font-semibold text-[var(--his-ocean-deep)]">Nhóm thu phí</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--his-ocean-border)] pb-3">
+        <h2 className="flex min-w-0 items-center gap-2.5 text-lg font-semibold text-[var(--his-ocean-deep)]">
+          <span aria-hidden="true" className="h-6 w-1.5 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />
+          Nhóm thu phí
+        </h2>
+        <span className="inline-flex min-h-[28px] shrink-0 items-center rounded-full bg-[var(--his-ocean-tint)] px-3 py-1 text-xs font-bold text-[var(--his-ocean-header)]">
+          Tra cứu chỉ đọc
+        </span>
+      </div>
       <form
         onSubmit={(e) => {
           e.preventDefault();
           void fetchCategories(keyword);
         }}
-        className="mt-2 flex flex-col gap-4 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white p-4 shadow-[0_4px_14px_rgb(7_59_92/0.08)]"
+        className="relative mt-3 flex flex-col gap-4 overflow-hidden rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[0_4px_14px_rgb(7_59_92/0.08)]"
         role="search"
+        aria-label="Tìm kiếm nhóm thu phí"
       >
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
         <label className="flex flex-col gap-1 text-sm font-medium text-[var(--his-ocean-text)]">
           Tìm theo tên / mã nhóm
-          <input
+          <span className="relative block">
+            <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[var(--his-ocean-primary)]">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            </span>
+            <input
             type="search"
             autoComplete="off"
             enterKeyHint="search"
@@ -119,8 +139,12 @@ export function ChargeFeeBrowse() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: 04, Phí xét nghiệm…"
-            className="min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none transition placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]"
-          />
+              className="min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white pl-11 pr-3 text-base text-[var(--his-ocean-text)] outline-none transition placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]"
+            />
+          </span>
+          <span className="text-xs font-normal leading-relaxed text-[var(--his-ocean-text-muted)]">
+            Gõ một phần tên hoặc mã nhóm rồi bấm Tìm nhóm thu phí; chọn Xem hạng mục ở một dòng để xem các hạng mục thuộc nhóm đó.
+          </span>
         </label>
         <div className="flex flex-wrap gap-2">
           <AppButton type="submit" loading={loading}>
@@ -153,22 +177,47 @@ export function ChargeFeeBrowse() {
           />
         ) : (
           <>
-            <p role="status" aria-live="polite" className="mb-3 inline-flex min-h-[44px] max-w-full flex-wrap items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 text-sm font-medium text-[var(--his-ocean-deep)]" data-testid="charge-category-count">
+            <p role="status" aria-live="polite" className="mb-3 inline-flex min-h-[44px] max-w-full flex-wrap items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] border-l-4 border-l-[var(--his-ocean-primary)] px-4 py-2 text-sm font-semibold text-[var(--his-ocean-deep)]" data-testid="charge-category-count">
               {(categories?.length ?? 0) === 0
                 ? 'Không tìm thấy nhóm thu phí nào với điều kiện trên.'
-                : `Tìm thấy ${categories?.length} nhóm thu phí thật.`}
+                : `Tìm thấy ${(categories?.length ?? 0).toLocaleString('vi-VN')} nhóm thu phí thật.`}
+            </p>
+            <p className="his-table-hint">
+              <span aria-hidden="true">↔</span>
+              Bảng có thể vuốt ngang trên điện thoại để xem thêm cột.
             </p>
             <div role="region" aria-label="Bảng nhóm thu phí, cuộn ngang để xem thêm cột" tabIndex={0} className="his-crud-table his-crud-scroll max-w-full overflow-x-auto focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
             <AppTable
               caption="Danh sách nhóm thu phí"
               columns={[
-                { key: 'dlCode', header: 'Mã nhóm', render: (r: CategoryRow) => fmt(r.dlCode) },
-                { key: 'dlmc', header: 'Tên nhóm', render: (r: CategoryRow) => fmt(r.dlmc) },
-                { key: 'py', header: 'Mã phiên âm', render: (r: CategoryRow) => fmt(r.py) },
+                {
+                  key: 'dlCode',
+                  header: 'Mã nhóm',
+                  render: (r: CategoryRow) =>
+                    fmt(r.dlCode) === '—' ? '—' : <span className="inline-flex min-h-[28px] items-center rounded-md border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-2 py-1 font-mono text-[13px] font-semibold text-[var(--his-ocean-header)]">{fmt(r.dlCode)}</span>,
+                },
+                {
+                  key: 'dlmc',
+                  header: 'Tên nhóm',
+                  render: (r: CategoryRow) => (
+                    <span className="font-semibold text-[var(--his-ocean-deep)] [overflow-wrap:anywhere]">{fmt(r.dlmc)}</span>
+                  ),
+                },
+                {
+                  key: 'py',
+                  header: 'Mã phiên âm',
+                  render: (r: CategoryRow) =>
+                    fmt(r.py) === '—' ? '—' : <span className="inline-flex min-h-[28px] items-center rounded-md border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-2 py-1 font-mono text-[13px] font-semibold text-[var(--his-ocean-header)]">{fmt(r.py)}</span>,
+                },
                 {
                   key: 'mzzybz',
                   header: 'Ngoại trú / nội trú',
-                  render: (r: CategoryRow) => mzzybzLabel(r.mzzybz),
+                  render: (r: CategoryRow) =>
+                    mzzybzLabel(r.mzzybz) === '—' ? (
+                      '—'
+                    ) : (
+                      <span className="inline-flex min-h-[28px] items-center rounded-full border border-[var(--his-ocean-border)] bg-white px-2.5 py-1 text-xs font-bold text-[var(--his-ocean-header)]">{mzzybzLabel(r.mzzybz)}</span>
+                    ),
                 },
                 {
                   key: '__items',
@@ -205,8 +254,8 @@ export function ChargeFeeBrowse() {
                 <AppButton variant="secondary" disabled={catPage <= 1} onClick={() => setCatPage(catPage - 1)}>
                   Trang trước
                 </AppButton>
-                <span role="status" aria-live="polite" aria-current="page" className="inline-flex min-h-[44px] items-center text-sm font-medium text-[var(--his-ocean-header)]">
-                  Trang {catPage} / {totalCatPages}
+                <span role="status" aria-live="polite" aria-current="page" className="inline-flex min-h-[44px] items-center rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-semibold tabular-nums text-[var(--his-ocean-header)]">
+                  Trang {catPage.toLocaleString('vi-VN')} / {totalCatPages.toLocaleString('vi-VN')}
                 </span>
                 <AppButton
                   variant="secondary"
@@ -222,9 +271,11 @@ export function ChargeFeeBrowse() {
       </div>
 
       {selected ? (
-        <section aria-label="Hạng mục thu phí của nhóm đã chọn" className="mt-6" data-testid="charge-items">
-          <h2 className="text-lg font-semibold text-[var(--his-ocean-deep)]">
-            Hạng mục thu phí — nhóm {selected.dlCode} ({selected.dlmc})
+        <section aria-label="Hạng mục thu phí của nhóm đã chọn" className="relative mt-6 overflow-hidden rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)] sm:p-5 sm:pt-6" data-testid="charge-items">
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+          <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold text-[var(--his-ocean-deep)]">
+            Hạng mục thu phí — nhóm <span className="inline-flex min-h-[28px] items-center rounded-md border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-2 py-1 font-mono text-[13px] font-semibold text-[var(--his-ocean-header)]">{selected.dlCode}</span>
+            <span className="min-w-0 break-words [overflow-wrap:anywhere]">({selected.dlmc})</span>
           </h2>
           <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">
             Hạng mục thật từ hệ thống gốc, phân trang phía máy chủ. Bấm “Xem” ở 1 dòng để mở
@@ -259,7 +310,7 @@ export function ChargeFeeBrowse() {
           />
         </section>
       ) : (
-        <p className="mt-6 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm text-[var(--his-ocean-header)]">
+        <p role="status" className="mt-6 flex min-h-[44px] items-center rounded-[var(--his-radius-md)] border border-dashed border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-4 py-3 text-sm font-medium text-[var(--his-ocean-header)]">
           Chọn “Xem hạng mục” ở 1 nhóm để xem các hạng mục thu phí thuộc nhóm đó.
         </p>
       )}

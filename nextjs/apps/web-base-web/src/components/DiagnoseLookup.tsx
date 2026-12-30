@@ -19,6 +19,11 @@ function cell(v: unknown): string {
  * dot-3412: premium ocean/trắng bảng-biểu mẫu-trạng thái (mẫu HIS/EMR: banner trạng thái có hành động thử lại, rỗng có hướng dẫn, focus rõ, đích chạm ≥44px; senior tự approve, không đổi logic/API). KHÔNG BAO GIỜ nhận full list 37781 dòng (BFF cache 60s, lọc + phân trang
  * ở server). Phần tra cứu này không có nút thêm/sửa/xóa; ghi thật ở mục
  * Quản trị chẩn đoán bên dưới cùng trang.
+ * Vòng 21 S3 premium ocean (senior tự duyệt, mẫu tra cứu HIS/EMR):
+ * thẻ tìm vạch gradient + biểu tượng kính lúp + gợi ý chỉ đọc, mã
+ * chẩn đoán/mã ICD-10 dạng chip, tên chẩn đoán đậm xanh biển sâu,
+ * tổng số/phân trang định dạng vi-VN. Chỉ trình bày — không đổi
+ * API, nghiệp vụ, route hay data-testid.
  */
 export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
   const [keyword, setKeyword] = useState('');
@@ -109,15 +114,23 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
     <div className="space-y-6">
       <form
         onSubmit={onSearch}
-        className="rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] bg-white p-4 shadow-[0_4px_14px_rgb(7_59_92/0.08)] sm:p-5"
+        className="relative overflow-hidden rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[0_4px_14px_rgb(7_59_92/0.08)] sm:p-5 sm:pt-6"
         role="search"
         aria-label="Tìm kiếm chẩn đoán"
       >
-        <label htmlFor="chan-doan-search-input" className="mb-2 block text-base font-semibold text-[var(--his-ocean-deep)]">
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+        <label htmlFor="chan-doan-search-input" className="mb-1 block text-base font-semibold text-[var(--his-ocean-deep)]">
           Tìm theo mã hoặc tên chẩn đoán
         </label>
+        <p className="mb-3 text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
+          Tra cứu chỉ đọc theo mã chẩn đoán, mã ICD-10 hoặc một phần tên chẩn đoán.
+        </p>
         <div className="flex flex-col gap-3 sm:flex-row">
-          <input
+          <span className="relative block min-w-0 flex-1">
+            <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[var(--his-ocean-primary)]">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            </span>
+            <input
             type="search"
             autoComplete="off"
             enterKeyHint="search"
@@ -126,8 +139,9 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: A00, hoặc tên chẩn đoán"
-            className="min-h-[44px] min-w-0 flex-1 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-4 py-3 text-base text-[var(--his-ocean-text)] shadow-[0_1px_2px_rgb(7_59_92/0.06)] outline-none transition placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] sm:text-lg"
-          />
+              className="min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white py-3 pl-11 pr-4 text-base text-[var(--his-ocean-text)] shadow-[0_1px_2px_rgb(7_59_92/0.06)] outline-none transition placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] sm:text-lg"
+            />
+          </span>
           <AppButton type="submit" data-testid="chan-doan-search-button">
             Tìm kiếm
           </AppButton>
@@ -149,11 +163,11 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
       </form>
 
       <section aria-label="Kết quả tra cứu chẩn đoán">
-        <p role="status" aria-live="polite" className="inline-flex min-h-[44px] max-w-full flex-wrap items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 text-sm font-medium text-[var(--his-ocean-deep)]" data-testid="chan-doan-total">
+        <p role="status" aria-live="polite" className="inline-flex min-h-[44px] max-w-full flex-wrap items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] border-l-4 border-l-[var(--his-ocean-primary)] px-4 py-2 text-sm font-semibold tabular-nums text-[var(--his-ocean-deep)]" data-testid="chan-doan-total">
           {loading
             ? 'Đang tải dữ liệu…'
             : result
-              ? `Tổng ${result.total} dòng${appliedQ ? ` — khớp từ khóa “${appliedQ}”` : ''} — trang ${page} / ${totalPages}`
+              ? `Tổng ${result.total.toLocaleString('vi-VN')} dòng${appliedQ ? ` — khớp từ khóa “${appliedQ}”` : ''} — trang ${page.toLocaleString('vi-VN')} / ${totalPages.toLocaleString('vi-VN')}`
               : 'Chưa tải được dữ liệu'}
         </p>
 
@@ -181,6 +195,10 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
           )}
           {!loading && !error && result && result.data.length > 0 && (
             <>
+              <p className="his-table-hint">
+                <span aria-hidden="true">↔</span>
+                Bảng có thể vuốt ngang trên điện thoại để xem thêm cột.
+              </p>
               <div role="region" aria-label="Bảng danh mục chẩn đoán" tabIndex={0} className="his-crud-table his-crud-scroll max-w-full overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white shadow-[0_4px_14px_rgb(7_59_92/0.08)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
                 <AppTable
                   caption="Danh mục chẩn đoán"
@@ -190,13 +208,24 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                     {
                       key: 'ZDDM',
                       header: 'Mã chẩn đoán',
-                      render: (row: DiagnoseRow) => <span data-testid="chan-doan-row">{cell(row.ZDDM)}</span>,
+                      render: (row: DiagnoseRow) => (
+                        <span data-testid="chan-doan-row" className="inline-flex min-h-[28px] items-center rounded-md border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-2 py-1 font-mono text-[13px] font-semibold text-[var(--his-ocean-header)]">
+                          {cell(row.ZDDM)}
+                        </span>
+                      ),
                     },
-                    { key: 'ZDMC', header: 'Tên chẩn đoán', render: (row: DiagnoseRow) => cell(row.ZDMC) },
+                    {
+                      key: 'ZDMC',
+                      header: 'Tên chẩn đoán',
+                      render: (row: DiagnoseRow) => (
+                        <span className="font-semibold text-[var(--his-ocean-deep)] [overflow-wrap:anywhere]">{cell(row.ZDMC)}</span>
+                      ),
+                    },
                     {
                       key: 'ZDDM_ICD10',
                       header: 'Mã ICD-10 gốc',
-                      render: (row: DiagnoseRow) => cell(row.ZDDM_ICD10),
+                      render: (row: DiagnoseRow) =>
+                        cell(row.ZDDM_ICD10) === '—' ? '—' : <span className="inline-flex min-h-[28px] items-center rounded-md border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-2 py-1 font-mono text-[13px] font-semibold text-[var(--his-ocean-header)]">{cell(row.ZDDM_ICD10)}</span>,
                     },
                   ]}
                 />
@@ -211,8 +240,8 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                 >
                   Trang trước
                 </AppButton>
-                <span data-testid="chan-doan-pageinfo" role="status" aria-live="polite" aria-current="page" className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--his-ocean-tint)] px-3 py-1 text-sm font-medium text-[var(--his-ocean-header)]">
-                  Trang {page} / {totalPages}
+                <span data-testid="chan-doan-pageinfo" role="status" aria-live="polite" aria-current="page" className="inline-flex min-h-[44px] items-center rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-semibold tabular-nums text-[var(--his-ocean-header)]">
+                  Trang {page.toLocaleString('vi-VN')} / {totalPages.toLocaleString('vi-VN')}
                 </span>
                 <AppButton
                   type="button"
