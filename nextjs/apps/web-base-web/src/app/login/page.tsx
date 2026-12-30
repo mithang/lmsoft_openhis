@@ -36,37 +36,43 @@ export default function LoginPage() {
       >
         Bỏ qua phần giới thiệu — tới biểu mẫu đăng nhập
       </a>
-      <header className="his-login-hero w-full bg-[#003087] px-4 pb-10 pt-8 sm:px-6 lg:px-8">
-        <div className="w-full max-w-none">
-          <div className="flex items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-white text-base font-extrabold tracking-tight text-[#003087]"
-            >
-              VH
-            </span>
-            <p className="text-lg font-bold leading-tight text-white">
-              Viet HIS
-              <span className="block text-xs font-medium text-[#FFFFFF]">Hệ thống thông tin bệnh viện</span>
-            </p>
-          </div>
-          <p className="mt-6 text-2xl font-bold leading-snug text-white sm:text-3xl">Quản trị dữ liệu cơ sở</p>
-          <span aria-hidden="true" className="mt-3 block h-1 w-16 bg-white" />
-          <p className="mt-2 w-full max-w-none text-sm leading-relaxed text-white">
-            Danh mục, tổ chức, ứng dụng và cấu hình nền dùng chung cho toàn viện — chính xác, kiểm soát được và tra cứu nhanh theo mã.
+      {/* Vòng 36 S4 mẫu 3: xanh đậm chỉ là thanh trên mỏng, phần
+          giới thiệu trả về nền trắng chữ tối (trước đây cả khối
+          giới thiệu nằm trên nền xanh đậm chiếm gần nửa màn hình,
+          lại bị globals.css phủ gradient sóng ocean lên
+          .his-login-hero); style nội tuyến tắt gradient/bóng đó. */}
+      <header style={{ backgroundImage: 'none', boxShadow: 'none' }} className="his-login-hero w-full bg-[#003087] px-4 py-3 sm:px-6 lg:px-8">
+        <div className="flex w-full max-w-none items-center gap-3">
+          <span
+            aria-hidden="true"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-white text-sm font-extrabold tracking-tight text-[#003087]"
+          >
+            VH
+          </span>
+          <p className="min-w-0 break-words text-base font-bold leading-tight text-white">
+            Viet HIS
+            <span className="block text-xs font-medium text-white">Hệ thống thông tin bệnh viện</span>
           </p>
-          <ul aria-label="Điểm chính" className="mt-4 flex flex-wrap gap-2 text-xs font-semibold text-[#003087]">
-            <li className="inline-flex items-center gap-2 rounded-sm bg-white px-3 py-1.5"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />Dữ liệu nền dùng chung</li>
-            <li className="inline-flex items-center gap-2 rounded-sm bg-white px-3 py-1.5"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />Phân quyền theo cơ sở</li>
-            <li className="inline-flex items-center gap-2 rounded-sm bg-white px-3 py-1.5"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />Trạng thái hiệu lực rõ ràng</li>
-          </ul>
         </div>
       </header>
-      <div id="bieu-mau-dang-nhap" tabIndex={-1} className="his-login-panel w-full max-w-none scroll-mt-6 px-4 pb-10 pt-8 outline-none sm:px-6 lg:px-8">
+      <section aria-label="Giới thiệu cổng quản trị" className="w-full max-w-none bg-white px-4 pt-6 sm:px-6 lg:px-8">
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">Cổng quản trị nội bộ</p>
+        <p className="mt-1 break-words text-2xl font-bold leading-snug text-[#1F2A33] sm:text-3xl">Quản trị dữ liệu cơ sở</p>
+        <span aria-hidden="true" className="mt-3 block h-1 w-16 bg-[#003087]" />
+        <p className="mt-2 w-full max-w-none text-sm leading-relaxed text-[#42525E]">
+          Danh mục, tổ chức, ứng dụng và cấu hình nền dùng chung cho toàn viện — chính xác, kiểm soát được và tra cứu nhanh theo mã.
+        </p>
+        <ul aria-label="Điểm chính" className="mt-4 flex flex-wrap gap-2 text-xs font-semibold text-[#003087]">
+          <li className="inline-flex items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3 py-1.5"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />Dữ liệu nền dùng chung</li>
+          <li className="inline-flex items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3 py-1.5"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />Phân quyền theo cơ sở</li>
+          <li className="inline-flex items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3 py-1.5"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />Trạng thái hiệu lực rõ ràng</li>
+        </ul>
+      </section>
+      <div id="bieu-mau-dang-nhap" tabIndex={-1} className="his-login-panel w-full max-w-none scroll-mt-6 bg-white px-4 pb-10 pt-6 outline-none sm:px-6 lg:px-8">
         <Suspense fallback={<LoadingState label="Đang tải trang đăng nhập…" />}>
           <LoginForm />
         </Suspense>
-        <p className="mx-auto mt-4 max-w-md rounded-sm border border-l-4 border-[#D0D7DE] border-l-[#003087] bg-white px-4 py-3 text-center text-xs leading-relaxed text-[#5A6B76] shadow-sm">
+        <p className="mx-auto mt-4 max-w-md rounded-sm border border-l-4 border-[#D0D7DE] border-l-[#003087] bg-white px-4 py-3 text-center text-xs leading-relaxed text-[#5A6B76] shadow-none">
           Chỉ tài khoản được cấp quyền mới vào được cổng quản trị dữ liệu cơ sở.
           Nếu chưa có tài khoản, liên hệ bộ phận quản trị hệ thống của đơn vị.
         </p>

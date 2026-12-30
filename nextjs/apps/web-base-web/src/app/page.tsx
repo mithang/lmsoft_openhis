@@ -121,7 +121,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       : drugs
     : null;
   const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
-  const pageRows = filtered ? filtered.slice((page - 1) * rowsPerPage, page * rowsPerPage) : [];
+  // Vòng 36 S4: trang vượt tổng số trang (gõ tay ?page=999 hoặc lọc
+  // hẹp lại) trước đây hiện bảng rỗng kèm "Trang 999/N"; kẹp về
+  // trang cuối thật để luôn thấy dữ liệu và nhãn phân trang đúng.
+  const currentPage = Math.min(page, totalPages);
+  const pageRows = filtered ? filtered.slice((currentPage - 1) * rowsPerPage, currentPage * rowsPerPage) : [];
 
   const gated: { name: string; endpoint: string; status: string; detail: string; unlock: string }[] = [
     { name: 'Tổ chức', endpoint: 'Hệ thống gốc', status: orgRes.status, detail: orgRes.status === 'rejected' ? describeOperationalError(friendlyErrorMessage(orgRes.reason, '')) : `${orgRes.value.length} tổ chức`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
@@ -142,7 +146,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <header className="his-home-hero mb-6 w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-4 shadow-none sm:p-6">
+      {/* Vòng 36 S4 mẫu 3: globals.css cũ vẫn đặt gradient xanh biển
+          đậm lên .his-home-hero (background-image đè bg-white, chữ
+          tối nằm trên nền tối); style nội tuyến tắt gradient/bóng
+          ngay tại trang chủ, không đụng globals của slice khác. */}
+      <header style={{ backgroundImage: 'none', boxShadow: 'none' }} className="his-home-hero mb-6 w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-4 shadow-none sm:p-6">
         <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">Viet HIS — Base Web</p>
         <h1 className="mt-1 break-words text-2xl font-bold leading-tight text-[#1F2A33] sm:text-3xl">Trang chủ — Quản trị dữ liệu cơ sở</h1>
         <span aria-hidden="true" className="mt-3 block h-1 w-16 bg-[#003087]" />
@@ -188,7 +196,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 prefetch={false}
                 href={k.href}
                 aria-label={k.connected ? `${k.label}: ${k.value}. ${k.note}` : `${k.label}: chưa kết nối được dữ liệu thật, số liệu chưa tải được và không phải bằng 0. ${k.note}`}
-                className="his-kpi-card block h-full min-h-[44px] min-w-0 break-words rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-sm transition hover:border-[#003087] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
+                style={{ backgroundImage: 'none', boxShadow: 'none', borderTop: '1px solid #D0D7DE' }}
+                className="his-kpi-card block h-full min-h-[44px] min-w-0 break-words rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none hover:border-[#003087] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
               >
                 <span className="flex items-start justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#5A6B76]">
@@ -236,7 +245,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </div>
       ) : null}
 
-      <section aria-label="Biểu đồ số lượng người khám" className="his-home-section mt-6 min-w-0 max-w-full rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-sm sm:p-5">
+      <section aria-label="Biểu đồ số lượng người khám" style={{ backgroundImage: 'none', boxShadow: 'none', borderLeft: '1px solid #D0D7DE' }} className="his-home-section mt-6 min-w-0 max-w-full rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:p-5">
         <h2 className="border-l-4 border-l-[#003087] pl-3 text-lg font-bold leading-snug text-[#1F2A33]">Số lượng người khám (ngoại trú / nội trú, 12 tháng)</h2>
         <p className="mt-1 text-sm leading-relaxed text-[#5A6B76]">
           Dữ liệu thật từ hệ thống gốc, tách rõ ngoại trú và nội trú theo từng tháng.
@@ -247,14 +256,14 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         />
       </section>
 
-      <section aria-label="Nhóm danh mục quản trị" className="his-home-section mt-6 min-w-0 max-w-full rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-sm sm:p-5">
+      <section aria-label="Nhóm danh mục quản trị" style={{ backgroundImage: 'none', boxShadow: 'none', borderLeft: '1px solid #D0D7DE' }} className="his-home-section mt-6 min-w-0 max-w-full rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:p-5">
         <h2 className="border-l-4 border-l-[#003087] pl-3 text-lg font-bold leading-snug text-[#1F2A33]">Nhóm danh mục quản trị</h2>
         <p className="mt-1 text-sm leading-relaxed text-[#5A6B76]">
           Toàn bộ {formatNumber(MENU_GROUPS.reduce((sum, g) => sum + g.items.length, 0))} danh mục nền, xếp theo nhóm nghiệp vụ để tra cứu nhanh.
         </p>
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           {MENU_GROUPS.map((g) => (
-            <div key={g.name} className="his-menu-group rounded-sm border border-[#D0D7DE] bg-[#F0F4F5] p-4">
+            <div key={g.name} style={{ borderTop: '1px solid #D0D7DE', boxShadow: 'none' }} className="his-menu-group rounded-sm border border-[#D0D7DE] bg-white p-4">
               <h3 className="flex min-w-0 items-center justify-between gap-2 text-sm font-bold uppercase tracking-wide text-[#003087]">
                 <span className="min-w-0 break-words">{g.name}</span>
                 <span className="shrink-0 rounded-sm border border-[#D0D7DE] bg-white px-2 py-0.5 text-[11px] font-bold normal-case tracking-normal text-[#003087]">
@@ -276,7 +285,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </div>
       </section>
 
-      <section id="trang-thai-ket-noi" aria-label="Trạng thái kết nối" className="his-home-section mt-6 min-w-0 max-w-full scroll-mt-24 rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-sm sm:p-5" data-testid="connection-status">
+      <section id="trang-thai-ket-noi" aria-label="Trạng thái kết nối" style={{ backgroundImage: 'none', boxShadow: 'none', borderLeft: '1px solid #D0D7DE' }} className="his-home-section mt-6 min-w-0 max-w-full scroll-mt-24 rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:p-5" data-testid="connection-status">
         <h2 className="border-l-4 border-l-[#003087] pl-3 text-lg font-bold leading-snug text-[#1F2A33]">Trạng thái kết nối (kiểm tra trực tiếp)</h2>
         <p className="mt-1 text-sm leading-relaxed text-[#5A6B76]">
           {blockedCount === 0
@@ -321,7 +330,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </div>
       </section>
 
-      <section aria-label="Dữ liệu tham chiếu thật" className="his-home-section mt-6 min-w-0 max-w-full rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-sm sm:p-5">
+      <section aria-label="Dữ liệu tham chiếu thật" style={{ backgroundImage: 'none', boxShadow: 'none', borderLeft: '1px solid #D0D7DE' }} className="his-home-section mt-6 min-w-0 max-w-full rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:p-5">
         <h2 className="border-l-4 border-l-[#003087] pl-3 text-lg font-bold leading-snug text-[#1F2A33]">Dữ liệu tham chiếu thật — cách dùng thuốc</h2>
         <p className="mt-1 text-sm leading-relaxed text-[#5A6B76]">
           Dữ liệu thật từ hệ thống gốc. Đây là dữ liệu tham chiếu chứng minh
@@ -400,19 +409,19 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               />
             </div>
             <nav aria-label="Phân trang cách dùng thuốc" className="mt-2 flex flex-wrap items-center gap-x-1 text-sm text-[#5A6B76]">
-              <span aria-current="page">Trang {formatNumber(page)}/{formatNumber(totalPages)} — tổng {formatNumber(filtered?.length ?? 0)} mục.</span>
-              {page > 1 ? (
+              <span aria-current="page">Trang {formatNumber(currentPage)}/{formatNumber(totalPages)} — tổng {formatNumber(filtered?.length ?? 0)} mục.</span>
+              {currentPage > 1 ? (
                 <>
                   {' '}
-                  <Link prefetch={false} aria-label={`Trang trước, tới trang ${page - 1} của danh sách cách dùng thuốc`} href={`/?q=${encodeURIComponent(q)}&page=${page - 1}`} className="inline-flex min-h-[44px] items-center rounded px-2 font-medium text-[#003087] underline hover:text-[#003087] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087]">
+                  <Link prefetch={false} aria-label={`Trang trước, tới trang ${currentPage - 1} của danh sách cách dùng thuốc`} href={`/?q=${encodeURIComponent(q)}&page=${currentPage - 1}`} className="inline-flex min-h-[44px] items-center rounded px-2 font-medium text-[#003087] underline hover:text-[#003087] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087]">
                     Trang trước
                   </Link>
                 </>
               ) : null}
-              {page < totalPages ? (
+              {currentPage < totalPages ? (
                 <>
                   {' '}
-                  <Link prefetch={false} aria-label={`Trang sau, tới trang ${page + 1} của danh sách cách dùng thuốc`} href={`/?q=${encodeURIComponent(q)}&page=${page + 1}`} className="inline-flex min-h-[44px] items-center rounded px-2 font-medium text-[#003087] underline hover:text-[#003087] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087]">
+                  <Link prefetch={false} aria-label={`Trang sau, tới trang ${currentPage + 1} của danh sách cách dùng thuốc`} href={`/?q=${encodeURIComponent(q)}&page=${currentPage + 1}`} className="inline-flex min-h-[44px] items-center rounded px-2 font-medium text-[#003087] underline hover:text-[#003087] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087]">
                     Trang sau
                   </Link>
                 </>

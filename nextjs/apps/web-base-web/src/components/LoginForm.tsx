@@ -107,14 +107,17 @@ export function LoginForm() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-8">
+    <main className="flex w-full min-w-0 items-center justify-center bg-white px-0 py-2">
       {/* Vòng 35 S2 mẫu 3: thẻ trắng, vạch trên một xanh #003087, cấm gradient/thẻ nhiều màu; logic đăng nhập giữ nguyên. */}
-      <div className="his-login-card w-full min-w-0 max-w-md overflow-hidden rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-6 shadow-sm sm:p-8">
+      {/* Vòng 36 S4 mẫu 3: globals.css cũ ép thẻ đăng nhập bo góc
+          16px + bóng sâu ocean qua .his-login-shell; style nội
+          tuyến trả thẻ trắng phẳng viền xám, xanh đậm chỉ vạch trên. */}
+      <div style={{ backgroundImage: 'none', boxShadow: 'none', borderRadius: '2px' }} className="his-login-card w-full min-w-0 max-w-md overflow-hidden rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-6 shadow-none sm:p-8">
         <p className="mb-3 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">
           <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />
           Cổng quản trị nội bộ
         </p>
-        <h1 className="break-words text-xl font-bold leading-snug text-[#003087] sm:text-2xl">Viet HIS — Quản trị dữ liệu cơ sở (Base Web)</h1>
+        <h1 style={{ color: '#1F2A33' }} className="break-words text-xl font-bold leading-snug text-[#1F2A33] sm:text-2xl">Viet HIS — Quản trị dữ liệu cơ sở (Base Web)</h1>
         <p className="mt-2 text-sm leading-relaxed text-[#5A6B76]">
           Đăng nhập để vào quản trị dữ liệu cơ sở — xác thực qua hệ thống gốc thật.
           Không dùng mã xác minh: mã xác minh đang tắt ở hệ thống (xem ghi chú dưới).
