@@ -73,7 +73,7 @@ export function StatusBadge({
 
 /** Chip mã hệ thống (mã thuốc/mã loại…): mono, nền tint, không đổi giá trị. */
 export function CodeChip({ label }: { label: string }) {
-  return <span className="his-code-chip">{label}</span>;
+  return <span className="his-code-chip break-all">{label}</span>;
 }
 
 /**

@@ -42,12 +42,12 @@ function errText(e: unknown): string {
 // dot-3313 premium đợt 4 (chỉ trình bày): ô nhập/nút/bảng/pill đếm/
 // badge phân loại-đơn vị-dạng bào chế; id/testid/aria/chữ giữ nguyên.
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-500 focus:border-[#003087] focus:outline-none focus:ring-2 focus:ring-[#003087]/40';
+  'min-h-[44px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-base text-slate-900 shadow-sm transition placeholder:text-slate-500 focus:border-[#003087] focus:outline-none focus:ring-2 focus:ring-[#003087] sm:text-sm';
 const btnCls =
   'inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl px-4 py-1.5 text-sm font-semibold text-white shadow-[0_12px_24px_-14px_rgba(0,48,135,0.9)] ring-1 ring-[#00215C]/30 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-1 disabled:opacity-50 bg-[#003087] hover:bg-[#00215C]';
 const thCls =
   'whitespace-nowrap px-4 py-3.5 shadow-[inset_0_-2px_0_rgba(156,198,222,0.45)] text-left text-xs font-bold uppercase tracking-wide text-[#F4F9FC] first:rounded-tl-2xl last:rounded-tr-2xl bg-[#003087]';
-const tdCls = 'px-4 py-3 align-top leading-relaxed text-slate-800 first:font-semibold first:text-slate-900';
+const tdCls = 'break-words px-4 py-3 align-top leading-relaxed text-slate-800 first:font-semibold first:text-slate-900';
 const countPillCls =
   'inline-flex max-w-full flex-wrap items-center gap-2 rounded-full px-4 py-2 text-sm font-bold text-[#F4F9FC] shadow-[0_14px_28px_-16px_rgba(0,33,92,0.85)] ring-1 ring-[#00215C]/30 before:h-2 before:w-2 before:shrink-0 before:rounded-full before:bg-[#9CC6DE] before:shadow-[0_0_0_4px_rgba(156,198,222,0.3)] before:content-[""] bg-[#003087]';
 const panelCls =
@@ -107,7 +107,7 @@ function NullNote() {
   return (
     <p className="flex items-start gap-2.5 rounded-2xl border border-gray-300 border-l-4 border-l-[#003087] bg-white px-4 py-3 text-sm leading-relaxed text-[#212b32] shadow-sm">
       <NoteIcon />
-      <span className="min-w-0">
+      <span className="min-w-0 break-words">
         Hệ thống gốc không trả danh sách (bảng danh mục BHYT có thể chưa được nạp
         cho cơ sở này) — đây không phải kết quả rỗng đã xác nhận.
       </span>
@@ -122,7 +122,7 @@ function EmptyNote({ warning }: { warning: string | null }) {
   return (
     <p className="flex items-start gap-2.5 rounded-2xl border border-gray-300 border-l-4 border-l-[#003087] bg-white px-4 py-3 text-sm leading-relaxed text-[#212b32] shadow-sm">
       <NoteIcon />
-      <span className="min-w-0">{warning}</span>
+      <span className="min-w-0 break-words">{warning}</span>
     </p>
   );
 }
@@ -291,7 +291,7 @@ export function MedicineBhytClient() {
         {error ? (
           <p role="alert" className="mt-3 flex items-start gap-2.5 rounded-2xl border border-red-200 border-l-4 border-l-red-500 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-900 shadow-sm">
             <NoteIcon />
-            <span className="min-w-0">{error}</span>
+            <span className="min-w-0 break-words">{error}</span>
           </p>
         ) : null}
       </div>
