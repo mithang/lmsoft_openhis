@@ -18,16 +18,33 @@ import {
 // entity/VO, field danh tính bắt buộc theo rowSchema hiện có,
 // field nullable/optional qua guard cũ giữ nguyên.
 describe('dot-2118/2239 web-base-web baseapi typed rows fail-closed', () => {
-  it('DrugUsage: dòng thật + guard field cũ giữ nguyên, rác/thiếu danh tính fail', () => {
+  it('DrugUsage: dòng thật giữ nguyên, rác/thiếu danh tính fail', () => {
+    // Vòng 40 S2: DrugUsage typed từng trường tại baseapi —
+    // fixture đủ trường spec gốc (yfId/yfCode/yfmc/yplx/audit
+    // bắt buộc, zt '1' đúng lọc endpoint), py/px sai kiểu fail
+    // thay nuốt null như guard dùng chung cũ (chi tiết ở
+    // round40-s2-drugusage-typed.test.ts).
+    const audit = {
+      createTime: '2019-04-18T20:40:16.623',
+      creatorCode: 'root',
+      lastModifyTime: null,
+      lastModifierCode: null,
+      zt: '1',
+    };
     const rows = DrugUsageRowsSchema.parse([
-      { yfId: '1', yfCode: '00001', yfmc: 'Sac truoc', py: {}, px: Infinity },
-      { yfId: '3', yfCode: '00003', yfmc: 'Uong', px: -2, yplx: 1 },
+      { yfId: '1', yfCode: '00001', yfmc: 'Sac truoc', py: null, px: null, yplx: '2', ...audit },
+      { yfId: '3', yfCode: '00003', yfmc: 'Uong', px: -2, yplx: '1', ...audit },
     ]);
     expect(rows).toHaveLength(2);
     expect(rows[0]).toMatchObject({ yfId: '1', py: null, px: null });
     expect(rows[1]).toMatchObject({ yfId: '3', px: -2, yplx: '1' });
+    expect(
+      DrugUsageRowsSchema.safeParse([
+        { yfId: '1', yfCode: '00001', yfmc: 'Sac truoc', py: {}, px: Infinity, yplx: '2', ...audit },
+      ]).success,
+    ).toBe(false);
     for (const junk of [null, 5, 'x', [1], true, { yfCode: '2', yfmc: 'Thieu id' }, { yfId: 2, yfCode: '2', yfmc: 'Id so' }]) {
-      expect(DrugUsageRowsSchema.safeParse([{ yfId: '1', yfCode: '00001', yfmc: 'A' }, junk]).success).toBe(false);
+      expect(DrugUsageRowsSchema.safeParse([{ yfId: '1', yfCode: '00001', yfmc: 'A', yplx: '1', ...audit }, junk]).success).toBe(false);
     }
   });
   it('DrugFormulation/SysOrgVo: object thật giữ guard nullable cũ, non-object fail', () => {
