@@ -2,7 +2,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { errorText, identityText } from '@/lib/identity-text';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import { catalogCellText, type CatalogCellFormat } from '@/lib/catalog-cell-text';
 import { extractCatalogRows } from '@/lib/drug-dictionary';
@@ -70,6 +70,11 @@ export function CatalogClient({
   const [page, setPage] = useState(1);
   // dot-3397: thử tải lại tại chỗ khi lỗi, không bắt tải lại cả trang.
   const [reloadSeq, setReloadSeq] = useState(0);
+  // Vòng 23 S3 (a11y): nút xóa từ khóa tự gỡ khỏi DOM khi bấm và
+  // nút phân trang tự disable khi tới biên — cả hai đều làm rơi
+  // tiêu điểm về body nếu không trả về ô tìm/dòng trạng thái trang.
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const pageStatusRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -116,6 +121,13 @@ export function CatalogClient({
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
+  // Vòng 23 S3: tới trang đầu/cuối thì nút vừa bấm bị disable và
+  // mất tiêu điểm — chuyển về dòng trạng thái trang (aria-current);
+  // trang giữa nút còn dùng được nên giữ nguyên tiêu điểm tại nút.
+  function gotoPage(next: number) {
+    setPage(next);
+    if (next <= 1 || next >= totalPages) pageStatusRef.current?.focus();
+  }
   const pageRows = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   if (loadError) {
@@ -140,6 +152,8 @@ export function CatalogClient({
         <label className="flex min-w-0 grow flex-col gap-1 text-sm font-semibold text-[var(--his-ocean-deep)]">
           {searchPlaceholder}
           <input
+            ref={searchInputRef}
+            aria-label={`${searchPlaceholder} — ${caption}`}
             type="search"
             autoComplete="off"
             enterKeyHint="search"
@@ -157,9 +171,11 @@ export function CatalogClient({
           <button
             type="button"
             data-testid={`${testId}-clear-search`}
+            aria-label={`Xóa từ khóa tìm kiếm ${caption}`}
             onClick={() => {
               setQuery('');
               setPage(1);
+              searchInputRef.current?.focus();
             }}
             className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-header)] transition-colors hover:bg-[var(--his-ocean-tint)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)]"
           >
@@ -216,17 +232,25 @@ export function CatalogClient({
                   {
                     key: '__select',
                     header: 'Thao tác',
-                    render: (r: Row) => (
+                    render: (r: Row) => {
+                      // Vòng 23 S3: nhãn nút dòng nêu tên + mã (hai
+                      // khóa đầu) thay vì chỉ giá trị khóa đầu tiên.
+                      const identity = searchKeys.slice(0, 2)
+                        .map((k) => identityText(r[k]))
+                        .filter(Boolean)
+                        .join(' — ');
+                      return (
                       <button
                         type="button"
                         data-testid={`${testId}-select-${identityText(r[searchKeys[0] ?? ''])}`}
-                        aria-label={`${selectLabel} ${caption} ${identityText(r[searchKeys[0] ?? ''])}`}
+                        aria-label={`${selectLabel} ${caption}${identity ? ` ${identity}` : ''}`}
                         onClick={() => onSelectRow(r)}
                         className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-primary)] transition-colors hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)]"
                       >
                         {selectLabel}
                       </button>
-                    ),
+                      );
+                    },
                   },
                 ]
               : []),
@@ -250,14 +274,14 @@ export function CatalogClient({
       </div>
 
       {totalPages > 1 ? (
-        <nav aria-label="Phân trang danh mục" className="mt-3 flex flex-wrap items-center gap-2 text-sm font-medium text-[var(--his-ocean-text-muted)]" data-testid={`${testId}-pagination`}>
-          <span aria-current="page">Trang {safePage} / {totalPages} — {filtered.length} dòng.</span>
+        <nav aria-label={`Phân trang ${caption}`} className="mt-3 flex flex-wrap items-center gap-2 text-sm font-medium text-[var(--his-ocean-text-muted)]" data-testid={`${testId}-pagination`}>
+          <span ref={pageStatusRef} tabIndex={-1} role="status" aria-live="polite" aria-current="page" className="inline-flex min-h-[44px] items-center rounded-lg px-1 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">Trang {safePage} / {totalPages} — {filtered.length} dòng.</span>
           <button
             type="button"
             data-testid={`${testId}-prev`}
-            aria-label={`Trang trước, tới trang ${Math.max(1, safePage - 1)}`}
+            aria-label={`Trang trước, tới trang ${Math.max(1, safePage - 1)} — ${caption}`}
             disabled={safePage <= 1}
-            onClick={() => setPage(safePage - 1)}
+            onClick={() => gotoPage(safePage - 1)}
             className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-primary)] transition-colors hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] disabled:cursor-not-allowed disabled:border-[var(--his-ocean-border)] disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)]"
           >
             Trang trước
@@ -265,9 +289,9 @@ export function CatalogClient({
           <button
             type="button"
             data-testid={`${testId}-next`}
-            aria-label={`Trang sau, tới trang ${Math.min(totalPages, safePage + 1)}`}
+            aria-label={`Trang sau, tới trang ${Math.min(totalPages, safePage + 1)} — ${caption}`}
             disabled={safePage >= totalPages}
-            onClick={() => setPage(safePage + 1)}
+            onClick={() => gotoPage(safePage + 1)}
             className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-primary)] transition-colors hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] disabled:cursor-not-allowed disabled:border-[var(--his-ocean-border)] disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)]"
           >
             Trang sau

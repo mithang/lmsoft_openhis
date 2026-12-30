@@ -183,6 +183,29 @@ export function UsersClient() {
   // khi request mới đã thành công.
   const loadReq = useRef(createLatestRequest());
 
+  // Vòng 23 S3 (a11y): mỗi lần tải lại, rows=null gỡ cả form +
+  // bảng khỏi DOM nên điều khiển đang giữ tiêu điểm bị hủy và
+  // tiêu điểm rơi về body. Ghi ý định tiêu điểm trước khi đổi
+  // điều kiện, dữ liệu về thì trả về đúng điều khiển (lọc/sắp
+  // xếp/số dòng) hoặc dòng đếm kết quả (tìm kiếm/chuyển trang);
+  // tải đầu không có ý định nên không cướp tiêu điểm.
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const deptSelectRef = useRef<HTMLSelectElement>(null);
+  const sortButtonRef = useRef<HTMLButtonElement>(null);
+  const pageSizeSelectRef = useRef<HTMLSelectElement>(null);
+  const countRef = useRef<HTMLParagraphElement>(null);
+  const pendingFocusRef = useRef<'count' | 'search' | 'dept' | 'sort' | 'pageSize' | null>(null);
+  useEffect(() => {
+    if (rows === null || !pendingFocusRef.current) return;
+    const target = pendingFocusRef.current;
+    pendingFocusRef.current = null;
+    if (target === 'count') countRef.current?.focus();
+    else if (target === 'search') searchInputRef.current?.focus();
+    else if (target === 'dept') deptSelectRef.current?.focus();
+    else if (target === 'sort') sortButtonRef.current?.focus();
+    else pageSizeSelectRef.current?.focus();
+  }, [rows]);
+
   const load = useCallback(async () => {
     const token = loadReq.current.begin();
     setRows(null);
@@ -303,6 +326,10 @@ export function UsersClient() {
         aria-label="Bộ lọc danh sách người dùng"
         onSubmit={(e) => {
           e.preventDefault();
+          // Gửi lại cùng từ khóa ở trang 1 không tải lại: về dòng
+          // đếm ngay, không để ý định tiêu điểm cũ chờ lần tải sau.
+          if (appliedKeyword === keyword && page === 1) countRef.current?.focus();
+          else pendingFocusRef.current = 'count';
           setAppliedKeyword(keyword);
           setPage(1);
         }}
@@ -317,6 +344,7 @@ export function UsersClient() {
         <label className="flex min-w-0 flex-1 basis-56 flex-col gap-1.5 text-sm font-semibold text-[var(--his-ocean-deep)]">
           Tìm kiếm theo tên nhân viên / mã tài khoản
           <input
+            ref={searchInputRef}
             type="search"
             autoComplete="off"
             enterKeyHint="search"
@@ -330,9 +358,12 @@ export function UsersClient() {
         <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-[var(--his-ocean-deep)]">
           Khoa
           <select
+            ref={deptSelectRef}
+            aria-describedby={deptOptionsError ? 'nguoi-dung-dept-error' : undefined}
             data-testid="nguoi-dung-dept"
             value={dept}
             onChange={(e) => {
+              pendingFocusRef.current = 'dept';
               setDept(e.target.value);
               setPage(1);
             }}
@@ -347,13 +378,14 @@ export function UsersClient() {
           </select>
         </label>
         {deptOptionsError ? (
-          <span className="flex items-center gap-2 text-sm text-red-700" role="alert">
-            Chưa tải đủ danh sách khoa.
+          <span className="flex items-center gap-2 text-sm text-red-700">
+            <span id="nguoi-dung-dept-error" role="alert">Chưa tải đủ danh sách khoa.</span>
             <button
               type="button"
               data-testid="nguoi-dung-dept-retry"
-              onClick={() => { setDeptOptionsError(false); setDeptReloadNonce((n) => n + 1); }}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-red-300 bg-white px-4 text-sm font-semibold text-red-800 shadow-[var(--his-shadow-sm)] transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2"
+              aria-label="Thử lại khoa — tải lại danh sách khoa cho bộ lọc người dùng"
+              onClick={() => { setDeptOptionsError(false); setDeptReloadNonce((n) => n + 1); deptSelectRef.current?.focus(); }}
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-red-300 bg-white px-4 text-sm font-semibold text-red-800 shadow-[var(--his-shadow-sm)] transition hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2"
             >
               Thử lại khoa
             </button>
@@ -362,19 +394,21 @@ export function UsersClient() {
         <button
           type="submit"
           data-testid="nguoi-dung-search-btn"
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-[image:var(--his-gradient-primary)] px-5 text-sm font-semibold text-white shadow-[var(--his-shadow-md)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-[image:var(--his-gradient-primary)] px-5 text-sm font-semibold text-white shadow-[var(--his-shadow-md)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2"
         >
           Tìm kiếm
         </button>
         <button
+          ref={sortButtonRef}
           type="button"
           data-testid="nguoi-dung-sort"
-          aria-label={`Sắp xếp theo tài khoản, hiện ${order === 'asc' ? 'A tới Z' : 'Z tới A'}, bấm để đổi chiều sắp xếp`}
+          aria-label={`Tài khoản: ${order === 'asc' ? 'A → Z' : 'Z → A'} — sắp xếp danh sách người dùng, bấm để đổi chiều sắp xếp`}
           onClick={() => {
+            pendingFocusRef.current = 'sort';
             setOrder(order === 'asc' ? 'desc' : 'asc');
             setPage(1);
           }}
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2"
         >
           Tài khoản: {order === 'asc' ? 'A → Z' : 'Z → A'}
         </button>
@@ -382,13 +416,15 @@ export function UsersClient() {
           <button
             type="button"
             data-testid="nguoi-dung-clear-filter"
+            aria-label="Xóa bộ lọc danh sách người dùng"
             onClick={() => {
+              pendingFocusRef.current = 'search';
               setKeyword('');
               setAppliedKeyword('');
               setDept('');
               setPage(1);
             }}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2"
           >
             Xóa bộ lọc
           </button>
@@ -396,9 +432,11 @@ export function UsersClient() {
         <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-[var(--his-ocean-deep)]">
           Số dòng / trang
           <select
+            ref={pageSizeSelectRef}
             data-testid="nguoi-dung-pagesize"
             value={pageSize}
             onChange={(e) => {
+              pendingFocusRef.current = 'pageSize';
               setPageSize(Number(e.target.value));
               setPage(1);
             }}
@@ -434,7 +472,7 @@ export function UsersClient() {
         </li>
       </ul>
 
-      <p role="status" aria-live="polite" className="rounded-xl border border-[var(--his-ocean-border)] border-l-4 border-l-[#1283C3] bg-[#F4F9FC] px-4 py-3 text-sm font-medium tabular-nums text-[var(--his-ocean-deep)]" data-testid="nguoi-dung-count">
+      <p ref={countRef} tabIndex={-1} role="status" aria-live="polite" className="rounded-xl border border-[var(--his-ocean-border)] border-l-4 border-l-[#1283C3] bg-[#F4F9FC] px-4 py-3 text-sm font-medium tabular-nums text-[var(--his-ocean-deep)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]" data-testid="nguoi-dung-count">
         Tổng số: {rows.length} / {total} người dùng
         {appliedKeyword.trim() ? ` — khớp từ khóa “${appliedKeyword.trim()}”` : ''}
         {deptLabel ? ` — khoa ${deptLabel}` : ''}
@@ -453,7 +491,7 @@ export function UsersClient() {
                   href={`/quan-tri/nguoi-dung/${encodeURIComponent((r.account ?? '').trim())}`}
                   data-testid={`nguoi-dung-row-${(r.account ?? '').trim()}`}
                   aria-label={`Xem hồ sơ người dùng ${text(r.name)} (${text(r.account)})`}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center break-all rounded-md px-1 font-mono text-[13px] font-semibold text-[var(--his-ocean-primary)] underline decoration-[var(--his-ocean-accent-soft)] underline-offset-4 transition hover:text-[var(--his-ocean-deep)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center break-all rounded-md px-1 font-mono text-[13px] font-semibold text-[var(--his-ocean-primary)] underline decoration-[var(--his-ocean-accent-soft)] underline-offset-4 transition hover:text-[var(--his-ocean-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2"
                 >
                   {text(r.account)}
                 </Link>
@@ -509,7 +547,7 @@ export function UsersClient() {
                 <Link prefetch={false}
                   href={`/quan-tri/nguoi-dung/${encodeURIComponent((r.account ?? '').trim())}`}
                   aria-label={`Xem chi tiết người dùng ${text(r.name)} (${text(r.account)})`}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2"
                 >
                   Xem chi tiết
                 </Link>
@@ -533,20 +571,20 @@ export function UsersClient() {
         <button
           type="button"
           data-testid="nguoi-dung-prev"
-          aria-label={`Trang trước, tới trang ${Math.max(1, page - 1)}`}
+          aria-label={`Trang trước, tới trang ${Math.max(1, page - 1)} — danh sách người dùng`}
           disabled={page <= 1}
-          onClick={() => setPage(page - 1)}
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:border-[var(--his-ocean-border)] disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)] disabled:shadow-none"
+          onClick={() => { pendingFocusRef.current = 'count'; setPage(page - 1); }}
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:border-[var(--his-ocean-border)] disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)] disabled:shadow-none"
         >
           Trang trước
         </button>
         <button
           type="button"
           data-testid="nguoi-dung-next"
-          aria-label={`Trang sau, tới trang ${Math.min(totalPages, page + 1)}`}
+          aria-label={`Trang sau, tới trang ${Math.min(totalPages, page + 1)} — danh sách người dùng`}
           disabled={page >= totalPages}
-          onClick={() => setPage(page + 1)}
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:border-[var(--his-ocean-border)] disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)] disabled:shadow-none"
+          onClick={() => { pendingFocusRef.current = 'count'; setPage(page + 1); }}
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:border-[var(--his-ocean-border)] disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)] disabled:shadow-none"
         >
           Trang sau
         </button>

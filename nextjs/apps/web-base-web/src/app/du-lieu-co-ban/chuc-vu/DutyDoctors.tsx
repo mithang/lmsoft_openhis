@@ -2,7 +2,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { errorText, identityText } from '@/lib/identity-text';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import type { Row } from '../CatalogClient';
 
@@ -28,6 +28,13 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
   const [loadError, setLoadError] = useState<string | null>(null);
   // Vòng 13 S4: thử tải lại tại chỗ khi lỗi, đồng bộ mẫu dot-3397.
   const [reloadSeq, setReloadSeq] = useState(0);
+  // Vòng 23 S3 (a11y): panel chỉ xuất hiện khi chọn một chức vụ —
+  // đưa tiêu điểm tới tiêu đề panel khi mở/đổi chức vụ thay vì để
+  // người dùng bàn phím tự tìm khối mới ở dưới bảng.
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, [dutyCode]);
 
   useEffect(() => {
     let cancelled = false;
@@ -59,8 +66,8 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
   }, [dutyCode, reloadSeq]);
 
   return (
-    <section aria-label="Bác sĩ ngoại trú theo chức vụ" className="mt-6 min-w-0 rounded-2xl border border-[var(--his-ocean-border)] border-t-4 border-t-[#1283C3] bg-white p-4 shadow-[var(--his-shadow-sm)] sm:p-5" data-testid="duty-doctors">
-      <h2 className="break-words text-lg font-bold text-[var(--his-ocean-deep)]">
+    <section aria-labelledby="duty-doctors-heading" className="mt-6 min-w-0 rounded-2xl border border-[var(--his-ocean-border)] border-t-4 border-t-[#1283C3] bg-white p-4 shadow-[var(--his-shadow-sm)] sm:p-5" data-testid="duty-doctors">
+      <h2 ref={headingRef} id="duty-doctors-heading" tabIndex={-1} className="break-words rounded-lg text-lg font-bold text-[var(--his-ocean-deep)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
         Bác sĩ ngoại trú — chức vụ “{dutyName || 'chưa rõ tên chức vụ'}”{dutyCode ? ` (${dutyCode})` : ''}
       </h2>
       {loadError ? (
