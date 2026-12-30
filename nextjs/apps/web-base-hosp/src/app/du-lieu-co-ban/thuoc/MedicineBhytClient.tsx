@@ -82,7 +82,7 @@ function NoteIcon() {
   return (
     <span
       aria-hidden="true"
-      className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white shadow-[0_12px_24px_-12px_rgba(146,64,14,0.8)] ring-1 ring-amber-700/30 bg-amber-700"
+      className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white shadow-[0_12px_24px_-12px_rgba(0,33,92,0.7)] ring-1 ring-[#003087]/30 bg-[#003087]"
     >
     <svg
       aria-hidden="true"
@@ -105,7 +105,7 @@ function NoteIcon() {
 
 function NullNote() {
   return (
-    <p className="flex items-start gap-2.5 rounded-2xl border border-amber-200 border-l-4 border-l-amber-500 bg-amber-50/90 px-4 py-3 text-sm leading-relaxed text-amber-900 shadow-sm">
+    <p className="flex items-start gap-2.5 rounded-2xl border border-gray-300 border-l-4 border-l-[#003087] bg-white px-4 py-3 text-sm leading-relaxed text-[#212b32] shadow-sm">
       <NoteIcon />
       <span className="min-w-0">
         Hệ thống gốc không trả danh sách (bảng danh mục BHYT có thể chưa được nạp
@@ -120,7 +120,7 @@ function NullNote() {
 function EmptyNote({ warning }: { warning: string | null }) {
   if (!warning) return null;
   return (
-    <p className="flex items-start gap-2.5 rounded-2xl border border-amber-200 border-l-4 border-l-amber-500 bg-amber-50/90 px-4 py-3 text-sm leading-relaxed text-amber-900 shadow-sm">
+    <p className="flex items-start gap-2.5 rounded-2xl border border-gray-300 border-l-4 border-l-[#003087] bg-white px-4 py-3 text-sm leading-relaxed text-[#212b32] shadow-sm">
       <NoteIcon />
       <span className="min-w-0">{warning}</span>
     </p>
@@ -694,7 +694,7 @@ export function MedicineBhytClient() {
           </label>
         </div>
         {coefficient === null ? (
-          <p className="flex items-start gap-2.5 rounded-2xl border border-amber-200 border-l-4 border-l-amber-500 bg-amber-50/90 px-4 py-3 text-sm leading-relaxed text-amber-900 shadow-sm">
+          <p className="flex items-start gap-2.5 rounded-2xl border border-gray-300 border-l-4 border-l-[#003087] bg-white px-4 py-3 text-sm leading-relaxed text-[#212b32] shadow-sm">
             <NoteIcon />
             <span className="min-w-0">Chưa cấu hình hệ số TradePricePlus trong từ điển hệ thống.</span>
           </p>

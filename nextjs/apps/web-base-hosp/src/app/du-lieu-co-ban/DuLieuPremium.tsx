@@ -367,12 +367,12 @@ export function DuLieuAmberNote({
 }) {
   return (
     <p
-      className="mt-4 flex w-full items-start gap-3 rounded-lg border border-amber-200 border-l-4 border-l-amber-500 bg-amber-50 px-4 py-3.5 text-sm leading-relaxed text-amber-900"
+      className="mt-4 flex w-full items-start gap-3 rounded-lg border border-gray-300 border-l-4 border-l-[#003087] bg-white px-4 py-3.5 text-sm leading-relaxed text-[#212b32]"
       data-testid={testId}
     >
       <span
         aria-hidden="true"
-        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white shadow-sm ring-1 ring-amber-700/30 bg-amber-700"
+        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white shadow-sm ring-1 ring-[#003087]/30 bg-[#003087]"
       >
         <svg
           focusable="false"
