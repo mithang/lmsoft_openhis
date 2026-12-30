@@ -137,8 +137,8 @@ describe('vòng 22 S2 — lưới chẩn đoán theo tổ chức phiên, fail-cl
     });
   });
 
-  it('chứng hậu và mục từ điển vẫn dùng chung orgScope=*, không đổi theo lưới chẩn đoán', async () => {
-    for (const action of ['SysTCMSyndrome_GetGridJson', 'ItemsData_GetGridJson']) {
+  it('mục từ điển vẫn dùng chung orgScope=* (lưới chứng hậu theo tổ chức phiên từ vòng 23 S1)', async () => {
+    for (const action of ['ItemsData_GetGridJson']) {
       mockCallBase.mockClear();
       const res = await baseBffGet(
         authedRequest(`/api/base?action=${action}&orgScope=org-khac`),

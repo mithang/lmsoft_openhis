@@ -312,28 +312,30 @@ async function dispatch(
         NextResponse.json({ ok: false, error: paginationError }, { status: 400 }),
       );
     }
-    // Base Web là bản Areas: chứng hậu/mục từ điển là danh mục dùng
-    // chung OrganizeId="*" (backend BaseController.Catalog/Sys2) —
-    // BFF tự truyền orgScope, client không khai được (sanitize đã bỏ).
-    // Vòng 22 S2 (LC-070/071/072): riêng lưới chẩn đoán
-    // SysDiagnosis_GetGridJson KHÔNG ép orgScope="*" nữa. Ép "*"
-    // khiến API đi nhánh GetCommonPagintionList chỉ lọc
-    // OrganizeId="*" nên lưới trống total=0 dù danh mục thật
-    // 37.781 dòng thuộc tổ chức của phiên (live vòng 21; phần tra
-    // cứu chỉ đọc qua Manage cùng tổ chức phiên vẫn thấy đủ).
+    // Base Web là bản Areas: mục từ điển là danh mục dùng chung
+    // OrganizeId="*" (backend BaseController.Catalog/Sys2) — BFF tự
+    // truyền orgScope, client không khai được (sanitize đã bỏ).
+    // Vòng 22 S2 (LC-070/071/072) + vòng 23 S1 (LC-090..094):
+    // riêng lưới chẩn đoán SysDiagnosis_GetGridJson và lưới chứng
+    // hậu Đông y SysTCMSyndrome_GetGridJson KHÔNG ép orgScope="*"
+    // nữa. Ép "*" khiến API đi nhánh GetCommonPagintionList chỉ lọc
+    // OrganizeId="*" nên lưới trống total=0 dù danh mục thật thuộc
+    // tổ chức của phiên (chẩn đoán 37.781 dòng live vòng 21; chứng
+    // hậu 1 hàng thật thuộc OrganizeId bệnh viện live vòng 22).
     // Không truyền orgScope thì API đi nhánh tổ chức phiên như
-    // SysDiagnosisController non-Areas gốc: envelope OrganizeId lấy
-    // từ session (ctx.organizeId, client không khai được vì
-    // sanitize đã bỏ organizeid/orgscope mọi hoa-thường),
-    // IsMedicalOrganize(org) sai thì EmptyPaged (fail-closed,
-    // không lộ dữ liệu tổ chức khác), đúng thì
-    // GetPagintionList(org) lọc OrganizeId="*" hoặc đúng tổ chức
-    // phiên — không nới quyền sang tổ chức khác. Các action
-    // SysDiagnosis còn lại giữ nguyên: SubmitForm vẫn orgScope="*"
-    // như SubmitForm Base Web gốc (entity.OrganizeId="*"),
-    // GetFormJson/Surgery không lọc theo orgScope.
+    // controller non-Areas gốc: envelope OrganizeId lấy từ session
+    // (ctx.organizeId, client không khai được vì sanitize đã bỏ
+    // organizeid/orgscope mọi hoa-thường), IsMedicalOrganize(org)
+    // sai thì EmptyPaged (fail-closed, không lộ dữ liệu tổ chức
+    // khác), đúng thì GetPagintionList(org) lọc OrganizeId="*"
+    // hoặc đúng tổ chức phiên — không nới quyền sang tổ chức
+    // khác. Các action còn lại giữ nguyên: SubmitForm vẫn
+    // orgScope="*" như SubmitForm Base Web gốc
+    // (entity.OrganizeId="*"), GetFormJson/Surgery không lọc theo
+    // orgScope.
     if (
       action !== 'SysDiagnosis_GetGridJson' &&
+      action !== 'SysTCMSyndrome_GetGridJson' &&
       /^(SysDiagnosis|SysTCMSyndrome|ItemsData)_/.test(action)
     ) {
       payload.orgScope = '*';
