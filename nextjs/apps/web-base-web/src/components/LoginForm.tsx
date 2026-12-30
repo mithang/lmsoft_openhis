@@ -108,32 +108,31 @@ export function LoginForm() {
 
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-8">
-      {/* dot-3396 (khôi phục dot-3416 sau merge làm mất): thẻ biểu mẫu ocean, vạch nhấn đỉnh thẻ, ô nhập nền xanh rất nhạt. */}
-      <div className="his-login-card relative w-full min-w-0 max-w-md overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-6 shadow-lg sm:p-8">
-        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-[#073B5C] via-[#0A5C8C] to-[#1283C3]" />
-        <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-3 py-1 text-xs font-bold uppercase tracking-wide text-[var(--his-ocean-primary)]">
-          <span aria-hidden="true" className="his-status-dot" />
+      {/* Vòng 35 S2 mẫu 3: thẻ trắng, vạch trên một xanh #003087, cấm gradient/thẻ nhiều màu; logic đăng nhập giữ nguyên. */}
+      <div className="his-login-card w-full min-w-0 max-w-md overflow-hidden rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-6 shadow-sm sm:p-8">
+        <p className="mb-3 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">
+          <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />
           Cổng quản trị nội bộ
         </p>
-        <h1 className="break-words text-xl font-bold leading-snug text-[var(--his-ocean-deep)] sm:text-2xl">Viet HIS — Quản trị dữ liệu cơ sở (Base Web)</h1>
-        <p className="mt-2 text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
+        <h1 className="break-words text-xl font-bold leading-snug text-[#003087] sm:text-2xl">Viet HIS — Quản trị dữ liệu cơ sở (Base Web)</h1>
+        <p className="mt-2 text-sm leading-relaxed text-[#5A6B76]">
           Đăng nhập để vào quản trị dữ liệu cơ sở — xác thực qua hệ thống gốc thật.
           Không dùng mã xác minh: mã xác minh đang tắt ở hệ thống (xem ghi chú dưới).
         </p>
         <form noValidate aria-label="Đăng nhập quản trị dữ liệu cơ sở" aria-busy={loading || undefined} onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
           {error ? (
-            <div ref={errorRef} tabIndex={-1} id="loi-dang-nhap" className="rounded-lg focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
+            <div ref={errorRef} tabIndex={-1} id="loi-dang-nhap" className="rounded-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
               <AppAlert tone="danger" title="Đăng nhập thất bại">
                 {error}
               </AppAlert>
             </div>
           ) : null}
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="ten-dang-nhap" className="text-sm font-semibold text-[var(--his-ocean-text)]">
+            <label htmlFor="ten-dang-nhap" className="text-sm font-semibold text-[#1F2A33]">
               Tên đăng nhập
             </label>
             <span className="relative block">
-            <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--his-ocean-primary)]">
+            <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#003087]">
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="3.8" /><path d="M4.5 20.5c.8-3.8 3.8-5.7 7.5-5.7s6.7 1.9 7.5 5.7" /></svg>
             </span>
             <input
@@ -151,19 +150,19 @@ export function LoginForm() {
               autoCorrect="off"
               spellCheck={false}
               placeholder="Nhập tên đăng nhập"
-              className="min-h-[48px] w-full min-w-0 rounded-lg border border-[var(--his-control-border)] bg-[var(--his-ocean-bg)] py-2 pl-11 pr-3.5 text-base text-[var(--his-ocean-text)] outline-none placeholder:text-[var(--his-ocean-text-muted)] focus:bg-white focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]"
+              className="min-h-[48px] w-full min-w-0 rounded-sm border border-[#768692] bg-white py-2 pl-11 pr-3.5 text-base text-[#1F2A33] outline-none placeholder:text-[#5A6B76] focus:bg-white focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087]"
             />
             </span>
-            <p id="goi-y-ten-dang-nhap" className="text-xs leading-relaxed text-[var(--his-ocean-text-muted)]">
+            <p id="goi-y-ten-dang-nhap" className="text-xs leading-relaxed text-[#5A6B76]">
               Dùng tài khoản được cấp quyền quản trị dữ liệu cơ sở.
             </p>
           </div>
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="mat-khau" className="text-sm font-semibold text-[var(--his-ocean-text)]">
+            <label htmlFor="mat-khau" className="text-sm font-semibold text-[#1F2A33]">
               Mật khẩu
             </label>
             <span className="relative block">
-            <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--his-ocean-primary)]">
+            <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#003087]">
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" /><circle cx="12" cy="15.2" r="1.1" fill="currentColor" stroke="none" /></svg>
             </span>
             <input
@@ -179,48 +178,48 @@ export function LoginForm() {
               required
               autoComplete="current-password"
               placeholder="Nhập mật khẩu"
-              className="min-h-[48px] w-full min-w-0 rounded-lg border border-[var(--his-control-border)] bg-[var(--his-ocean-bg)] py-2 pl-11 pr-20 text-base text-[var(--his-ocean-text)] outline-none placeholder:text-[var(--his-ocean-text-muted)] focus:bg-white focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]"
+              className="min-h-[48px] w-full min-w-0 rounded-sm border border-[#768692] bg-white py-2 pl-11 pr-20 text-base text-[#1F2A33] outline-none placeholder:text-[#5A6B76] focus:bg-white focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087]"
             />
             <button
               type="button"
               aria-pressed={showPassword}
               aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
               onClick={() => setShowPassword((v) => !v)}
-              className="absolute right-1 top-[calc(50%-22px)] inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2.5 text-sm font-semibold text-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]"
+              className="absolute right-1 top-[calc(50%-22px)] inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm px-2.5 text-sm font-semibold text-[#003087] hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087]"
             >
               {showPassword ? 'Ẩn' : 'Hiện'}
             </button>
             </span>
-            <p id="goi-y-mat-khau" className="text-xs leading-relaxed text-[var(--his-ocean-text-muted)]">
+            <p id="goi-y-mat-khau" className="text-xs leading-relaxed text-[#5A6B76]">
               Bấm “Hiện” để kiểm tra lại mật khẩu trước khi đăng nhập.
             </p>
           </div>
-          <AppButton type="submit" aria-disabled={loading} aria-busy={loading || undefined} className="min-h-[48px] min-w-[44px] aria-disabled:cursor-not-allowed aria-disabled:opacity-50">
+          <AppButton type="submit" aria-disabled={loading} aria-busy={loading || undefined} className="min-h-[48px] min-w-[44px] rounded-sm bg-[#003087] text-white hover:bg-[#00215C] aria-disabled:cursor-not-allowed aria-disabled:opacity-50">
             {loading ? 'Đang đăng nhập…' : 'Đăng nhập'}
           </AppButton>
         </form>
-        <p className="mt-4 rounded-lg border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-3 text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
+        <p className="mt-4 rounded-sm border border-[#D0D7DE] bg-white p-3 text-sm leading-relaxed text-[#5A6B76]">
           Phiên đăng nhập có hiệu lực 30 phút (trượt theo thao tác), giống hệ thống đăng nhập chung. Hết phiên sẽ tự
           quay về trang này. Đăng xuất ở đây chỉ hết phiên cổng này — các cổng khác giữ
           phiên đăng nhập chung riêng của chúng cho tới khi đăng xuất ở hệ thống đăng nhập chung.
         </p>
-        <div className="mt-6 border-t border-[var(--his-ocean-border)] pt-4">
-          <p className="flex items-center gap-3 text-sm font-medium text-[var(--his-ocean-text-muted)]">
-            <span aria-hidden="true" className="h-px flex-1 bg-[var(--his-ocean-border)]" />
+        <div className="mt-6 border-t border-[#D0D7DE] pt-4">
+          <p className="flex items-center gap-3 text-sm font-medium text-[#5A6B76]">
+            <span aria-hidden="true" className="h-px flex-1 bg-[#D0D7DE]" />
             Hoặc đăng nhập ở cổng đăng nhập chung
-            <span aria-hidden="true" className="h-px flex-1 bg-[var(--his-ocean-border)]" />
+            <span aria-hidden="true" className="h-px flex-1 bg-[#D0D7DE]" />
           </p>
           <div className="mt-3 flex flex-col gap-2">
             <a
               href={`${SSO_URL}/Login/Index`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-[48px] min-w-0 items-center justify-center gap-1.5 break-words rounded-lg border border-[var(--his-ocean-primary)] bg-white px-4 py-2 text-center text-sm font-semibold text-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)]"
+              className="inline-flex min-h-[48px] min-w-0 items-center justify-center gap-1.5 break-words rounded-sm border border-[#003087] bg-white px-4 py-2 text-center text-sm font-semibold text-[#003087] hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087]"
             >
               <span className="min-w-0 break-words">Mở trang đăng nhập chung</span>
               <span aria-hidden="true" className="shrink-0 leading-none">↗</span>
             </a>
-            <p className="text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
+            <p className="text-sm leading-relaxed text-[#5A6B76]">
               Lưu ý: đã đăng nhập ở hệ thống chung rồi thì mở cổng này sẽ tự vào thẳng.
               Chưa đăng nhập thì dùng biểu mẫu trên — cùng tài
               khoản, cùng hệ xác thực.

@@ -44,22 +44,22 @@ export function LogoutButton() {
           bên máy tính, ngoại lệ globals.css cho
           .his-session-action.text-slate-800 giữ chữ đậm này
           thay vì chữ sáng của thanh bên trên nền nút trắng. */}
-      <AppButton variant="secondary" className="his-session-action min-w-[44px] font-semibold text-[var(--his-ocean-deep)] aria-disabled:cursor-not-allowed aria-disabled:opacity-50" aria-disabled={busy} aria-busy={busy || undefined} onClick={() => void logout()}>
+      <AppButton variant="secondary" className="his-session-action min-w-[44px] font-semibold text-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-50" aria-disabled={busy} aria-busy={busy || undefined} onClick={() => void logout()}>
         {busy ? 'Đang đăng xuất…' : 'Đăng xuất'}
       </AppButton>
       {/* dot-3352 mục #7 ReturnSSOHome: về trang chủ SSO sau đăng nhập
           (hủy phiên cổng này, giữ phiên đăng nhập chung). Thẻ <a>
           thường, không next/link — prefetch không được GET hủy phiên.
-          Màu ocean theo token --his-ocean-* (dot-3344). */}
+          Vòng 35 S2 mẫu 3: nút trắng chữ #003087, viền xám. */}
       <a
         href="/api/auth/return-sso-home"
         aria-label="Về trang chủ SSO, giữ phiên đăng nhập chung"
-        className="his-session-action inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-medium text-[var(--his-ocean-header)] shadow-[0_1px_2px_rgb(7_59_92/0.06)] transition hover:border-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]"
+        className="his-session-action inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[2px] border border-[#768692] bg-white px-4 py-2 text-sm font-medium text-[#003087] shadow-none transition hover:border-[#003087] hover:bg-[#F0F4F5] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
       >
         Về trang chủ SSO
       </a>
       {error ? (
-        <span ref={errorRef} tabIndex={-1} role="alert" className="inline-flex min-h-[44px] w-full max-w-full items-center break-words rounded-[var(--his-radius-sm)] border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800 [overflow-wrap:anywhere] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
+        <span ref={errorRef} tabIndex={-1} role="alert" className="inline-flex min-h-[44px] w-full max-w-full items-center break-words rounded-[2px] border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800 [overflow-wrap:anywhere] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
           {error}
         </span>
       ) : null}

@@ -3,10 +3,12 @@ import { LoadingState } from '@his-next/ui-web';
 import { LoginForm } from '@/components/LoginForm';
 
 /**
+ * Vòng 35 S2 mẫu 3: thanh trên phẳng #003087, nền trắng, nội dung
+ * full màn hình, cấm gradient/thẻ nhiều màu (thay tông ocean cũ dưới).
  * dot-3357 (slice 3/6 vòng 3): khung đăng nhập premium ocean xanh
  * biển + trắng nghiêm túc theo docs/ux-redesign-senior-approve.md
- * mục 6.1 — dải thương hiệu #073B5C→#0A4D73 chữ trắng, biểu mẫu
- * trong thẻ trắng trên nền #F4F9FC (globals .his-login-shell thu
+ * mục 6.1 — dải thương hiệu #003087→#003087 chữ trắng, biểu mẫu
+ * trong thẻ trắng trên nền #F0F4F5 (globals .his-login-shell thu
  * chiều cao tối thiểu của LoginForm và nhuộm thẻ/bóng ocean).
  * Logic đăng nhập, khóa gửi lặp và liên kết đăng nhập chung giữ
  * nguyên trong LoginForm — trang này chỉ bọc trình bày.
@@ -27,44 +29,44 @@ import { LoginForm } from '@/components/LoginForm';
  */
 export default function LoginPage() {
   return (
-    <div className="his-login-shell min-h-screen bg-[#F4F9FC]">
+    <div className="his-login-shell min-h-screen bg-white">
       <a
         href="#bieu-mau-dang-nhap"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:inline-flex focus:min-h-[44px] focus:items-center focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#073B5C] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus:ring-offset-2"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:inline-flex focus:min-h-[44px] focus:items-center focus:rounded-sm focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#003087] focus:outline-none focus:ring-2 focus:ring-[#003087] focus:ring-offset-2"
       >
         Bỏ qua phần giới thiệu — tới biểu mẫu đăng nhập
       </a>
-      <header className="his-login-hero bg-gradient-to-br from-[#073B5C] to-[#0A4D73] px-4 pb-16 pt-10 sm:px-6">
-        <div className="mx-auto w-full max-w-3xl">
+      <header className="his-login-hero w-full bg-[#003087] px-4 pb-10 pt-8 sm:px-6 lg:px-8">
+        <div className="w-full max-w-none">
           <div className="flex items-center gap-3">
             <span
               aria-hidden="true"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-base font-extrabold tracking-tight text-[#073B5C] shadow-md ring-2 ring-white/30"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-white text-base font-extrabold tracking-tight text-[#003087]"
             >
               VH
             </span>
             <p className="text-lg font-bold leading-tight text-white">
               Viet HIS
-              <span className="block text-xs font-medium text-[#C2DCEC]">Hệ thống thông tin bệnh viện</span>
+              <span className="block text-xs font-medium text-[#FFFFFF]">Hệ thống thông tin bệnh viện</span>
             </p>
           </div>
           <p className="mt-6 text-2xl font-bold leading-snug text-white sm:text-3xl">Quản trị dữ liệu cơ sở</p>
-          <span aria-hidden="true" className="mt-3 block h-1 w-16 rounded-full bg-[#7FC3E6]" />
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#EAF4FA]">
+          <span aria-hidden="true" className="mt-3 block h-1 w-16 bg-white" />
+          <p className="mt-2 w-full max-w-none text-sm leading-relaxed text-white">
             Danh mục, tổ chức, ứng dụng và cấu hình nền dùng chung cho toàn viện — chính xác, kiểm soát được và tra cứu nhanh theo mã.
           </p>
-          <ul aria-label="Điểm chính" className="mt-4 flex flex-wrap gap-2 text-xs font-semibold text-[#073B5C]">
-            <li className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 shadow-sm ring-1 ring-white/40"><span aria-hidden="true" className="his-status-dot" />Dữ liệu nền dùng chung</li>
-            <li className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 shadow-sm ring-1 ring-white/40"><span aria-hidden="true" className="his-status-dot" />Phân quyền theo cơ sở</li>
-            <li className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 shadow-sm ring-1 ring-white/40"><span aria-hidden="true" className="his-status-dot" />Trạng thái hiệu lực rõ ràng</li>
+          <ul aria-label="Điểm chính" className="mt-4 flex flex-wrap gap-2 text-xs font-semibold text-[#003087]">
+            <li className="inline-flex items-center gap-2 rounded-sm bg-white px-3 py-1.5"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />Dữ liệu nền dùng chung</li>
+            <li className="inline-flex items-center gap-2 rounded-sm bg-white px-3 py-1.5"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />Phân quyền theo cơ sở</li>
+            <li className="inline-flex items-center gap-2 rounded-sm bg-white px-3 py-1.5"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />Trạng thái hiệu lực rõ ràng</li>
           </ul>
         </div>
       </header>
-      <div id="bieu-mau-dang-nhap" tabIndex={-1} className="his-login-panel mx-auto -mt-10 w-full max-w-3xl scroll-mt-6 px-4 pb-10 outline-none sm:px-6">
+      <div id="bieu-mau-dang-nhap" tabIndex={-1} className="his-login-panel w-full max-w-none scroll-mt-6 px-4 pb-10 pt-8 outline-none sm:px-6 lg:px-8">
         <Suspense fallback={<LoadingState label="Đang tải trang đăng nhập…" />}>
           <LoginForm />
         </Suspense>
-        <p className="mx-auto mt-4 max-w-md rounded-xl border border-l-4 border-[var(--his-ocean-border)] border-l-[#1283C3] bg-white px-4 py-3 text-center text-xs leading-relaxed text-[#476274] shadow-sm">
+        <p className="mx-auto mt-4 max-w-md rounded-sm border border-l-4 border-[#D0D7DE] border-l-[#003087] bg-white px-4 py-3 text-center text-xs leading-relaxed text-[#5A6B76] shadow-sm">
           Chỉ tài khoản được cấp quyền mới vào được cổng quản trị dữ liệu cơ sở.
           Nếu chưa có tài khoản, liên hệ bộ phận quản trị hệ thống của đơn vị.
         </p>

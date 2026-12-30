@@ -9,7 +9,9 @@ import { fetchVisitNum } from '@/lib/visit-num';
 import { intParamOf } from '@/lib/int-param';
 import { displayUserName } from '@/lib/display-name';
 
-// Vòng 13 slice 2: tiêu đề mục có vạch nhấn xanh biển, vòng focus
+// Vòng 35 S2 mẫu 3: trang chủ trắng/xám, một xanh #003087, nội dung
+// full màn hình (không gom giữa), bỏ hero gradient + thẻ KPI nhiều màu;
+// dữ liệu/logic giữ nguyên. Vòng 13 slice 2: tiêu đề mục có vạch nhấn, vòng focus
 // ô tìm kiếm đặc (bỏ ring trong suốt dưới ngưỡng tương phản),
 // nút xóa từ khóa khi đang lọc, phân trang có nhãn điều hướng.
 // dot-3396 (slice 3/6 vòng 9): nâng tiếp trang chủ premium ocean —
@@ -140,19 +142,19 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <header className="his-home-hero mb-6 max-w-full overflow-hidden rounded-2xl border border-[#0A4D73] bg-gradient-to-br from-[#073B5C] to-[#0A4D73] p-4 shadow-[var(--his-shadow-lg)] sm:p-6">
-        <p className="text-xs font-semibold uppercase tracking-wide text-[#9CCFE8]">Viet HIS — Base Web</p>
-        <h1 className="mt-1 break-words text-2xl font-bold leading-tight text-white sm:text-3xl">Trang chủ — Quản trị dữ liệu cơ sở</h1>
-        <span aria-hidden="true" className="mt-3 block h-1 w-16 rounded-full bg-[#7FC3E6]" />
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#EAF4FA]">
+      <header className="his-home-hero mb-6 w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-4 shadow-none sm:p-6">
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">Viet HIS — Base Web</p>
+        <h1 className="mt-1 break-words text-2xl font-bold leading-tight text-[#1F2A33] sm:text-3xl">Trang chủ — Quản trị dữ liệu cơ sở</h1>
+        <span aria-hidden="true" className="mt-3 block h-1 w-16 bg-[#003087]" />
+        <p className="mt-2 w-full max-w-none text-sm leading-relaxed text-[#42525E]">
           {/* dot-3402: tên vai trò/quản trị không dấu từ DB hiện có dấu ở hero; tên thật giữ nguyên, không sửa DB. */}
-          Xin chào <strong className="text-white">{displayUserName(operator.userName) || operator.userCode || ''}</strong>
+          Xin chào <strong className="text-[#1F2A33]">{displayUserName(operator.userName) || operator.userCode || ''}</strong>
           {operator.userCode ? ` (${operator.userCode})` : ''} — cổng quản trị dữ liệu cơ sở.
           Danh mục điều hướng gồm các nhóm quản trị hệ thống, tổ chức, dữ liệu cơ bản và chức năng bổ sung, chưa lọc theo vai trò.
           Danh mục theo vai trò lấy từ hệ thống gốc.
         </p>
-        <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-[#EAF4FA]">
-          <span aria-hidden="true" className={blockedCount === 0 ? 'his-status-dot' : 'his-status-dot his-status-dot--warn'} />
+        <p className="mt-4 inline-flex items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3 py-1.5 text-xs font-semibold text-[#1F2A33]">
+          <span aria-hidden="true" className={blockedCount === 0 ? 'h-2 w-2 shrink-0 rounded-full bg-[#003087]' : 'h-2 w-2 shrink-0 rounded-full bg-red-700'} />
           {blockedCount === 0
             ? 'Trạng thái kết nối: tất cả 5 nguồn dữ liệu đang kết nối'
             : `Trạng thái kết nối: ${blockedCount}/5 nguồn dữ liệu chưa kết nối — xem chi tiết bên dưới`}
@@ -168,10 +170,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               key={item.href}
               prefetch={false}
               href={item.href}
-              className={`inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 break-words rounded-lg px-3 py-2 text-center text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#073B5C] ${
+              className={`inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 break-words rounded-sm px-3 py-2 text-center text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 ${
                 index === 0
-                  ? 'bg-white text-[#073B5C] shadow-sm hover:bg-[#EDF5FA]'
-                  : 'border border-white/40 bg-white/10 text-white hover:bg-white/20'
+                  ? 'bg-[#003087] text-white shadow-none hover:bg-[#00215C]'
+                  : 'border border-[#768692] bg-white text-[#003087] hover:bg-[#F0F4F5]'
               }`}
             >
               <span className="min-w-0 break-words">{item.label}</span>
@@ -186,28 +188,28 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 prefetch={false}
                 href={k.href}
                 aria-label={k.connected ? `${k.label}: ${k.value}. ${k.note}` : `${k.label}: chưa kết nối được dữ liệu thật, số liệu chưa tải được và không phải bằng 0. ${k.note}`}
-                className="his-kpi-card block h-full min-h-[44px] min-w-0 break-words rounded-xl border border-[#D7E6EF] bg-white p-4 shadow-sm transition hover:border-[#1283C3] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2"
+                className="his-kpi-card block h-full min-h-[44px] min-w-0 break-words rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-sm transition hover:border-[#003087] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
               >
                 <span className="flex items-start justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#476274]">
-                    <span aria-hidden="true" className={k.connected ? 'his-status-dot' : 'his-status-dot his-status-dot--warn'} />
+                  <span className="flex min-w-0 items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#5A6B76]">
+                    <span aria-hidden="true" className={k.connected ? 'h-2 w-2 shrink-0 rounded-full bg-[#003087]' : 'h-2 w-2 shrink-0 rounded-full bg-red-700'} />
                     <span className="min-w-0 break-words">{k.label}</span>
                   </span>
                   <span
                     aria-hidden="true"
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#EDF5FA] text-base font-bold leading-none text-[#0A5C8C]"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white text-base font-bold leading-none text-[#003087]"
                   >
                     ›
                   </span>
                 </span>
-                <span className="mt-1 block break-words text-2xl font-extrabold tabular-nums text-[#073B5C]">{k.value}</span>
+                <span className="mt-1 block break-words text-2xl font-extrabold tabular-nums text-[#003087]">{k.value}</span>
                 {/* Vòng 15 S5: trạng thái kết nối đọc thành chữ kèm chấm,
                     không chỉ dựa vào màu (hồ sơ thiết kế mục 4.5). */}
-                <span className={k.connected ? 'his-kpi-status his-kpi-status--ok' : 'his-kpi-status his-kpi-status--warn'}>
+                <span className={k.connected ? 'mt-1 inline-block text-xs font-bold text-[#003087]' : 'mt-1 inline-block text-xs font-bold text-red-700'}>
                   {k.connected ? 'Đang kết nối' : 'Chưa kết nối'}
                 </span>
                 {k.connected ? null : <span className="sr-only">Số liệu chưa tải được, không phải bằng 0.</span>}
-                <span className="mt-1 block text-xs font-medium text-[#0A5C8C]">{k.note} ›</span>
+                <span className="mt-1 block text-xs font-medium text-[#003087]">{k.note} ›</span>
               </Link>
             </li>
           ))}
@@ -223,10 +225,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             (kể cả lỗi xác thực danh tính phía máy chủ) được ghi ở mục trạng thái kết nối bên dưới.
           </p>
           <p className="mt-3 flex flex-wrap gap-2">
-            <Link prefetch={false} href="/" className="inline-flex min-h-[44px] items-center rounded-lg bg-[#0A5C8C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0A4D73] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2">
+            <Link prefetch={false} href="/" className="inline-flex min-h-[44px] items-center rounded-sm bg-[#003087] px-4 py-2 text-sm font-semibold text-white hover:bg-[#00215C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
               Thử tải lại trang chủ
             </Link>
-            <Link prefetch={false} href="/#trang-thai-ket-noi" className="inline-flex min-h-[44px] items-center rounded-lg border border-[#A9C6D8] bg-white px-4 py-2 text-sm font-semibold text-[#0A5C8C] hover:bg-[#F4F9FC] hover:text-[#073B5C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2">
+            <Link prefetch={false} href="/#trang-thai-ket-noi" className="inline-flex min-h-[44px] items-center rounded-sm border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#003087] hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
               Xem chi tiết từng nguồn
             </Link>
           </p>
@@ -234,9 +236,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </div>
       ) : null}
 
-      <section aria-label="Biểu đồ số lượng người khám" className="his-home-section mt-6 min-w-0 max-w-full rounded-2xl border border-[#D7E6EF] bg-white p-4 shadow-sm sm:p-5">
-        <h2 className="border-l-4 border-l-[#1283C3] pl-3 text-lg font-bold leading-snug text-[#073B5C]">Số lượng người khám (ngoại trú / nội trú, 12 tháng)</h2>
-        <p className="mt-1 text-sm leading-relaxed text-[#476274]">
+      <section aria-label="Biểu đồ số lượng người khám" className="his-home-section mt-6 min-w-0 max-w-full rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-sm sm:p-5">
+        <h2 className="border-l-4 border-l-[#003087] pl-3 text-lg font-bold leading-snug text-[#1F2A33]">Số lượng người khám (ngoại trú / nội trú, 12 tháng)</h2>
+        <p className="mt-1 text-sm leading-relaxed text-[#5A6B76]">
           Dữ liệu thật từ hệ thống gốc, tách rõ ngoại trú và nội trú theo từng tháng.
         </p>
         <VisitNumChart
@@ -245,26 +247,26 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         />
       </section>
 
-      <section aria-label="Nhóm danh mục quản trị" className="his-home-section mt-6 min-w-0 max-w-full rounded-2xl border border-[#D7E6EF] bg-white p-4 shadow-sm sm:p-5">
-        <h2 className="border-l-4 border-l-[#1283C3] pl-3 text-lg font-bold leading-snug text-[#073B5C]">Nhóm danh mục quản trị</h2>
-        <p className="mt-1 text-sm leading-relaxed text-[#476274]">
+      <section aria-label="Nhóm danh mục quản trị" className="his-home-section mt-6 min-w-0 max-w-full rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-sm sm:p-5">
+        <h2 className="border-l-4 border-l-[#003087] pl-3 text-lg font-bold leading-snug text-[#1F2A33]">Nhóm danh mục quản trị</h2>
+        <p className="mt-1 text-sm leading-relaxed text-[#5A6B76]">
           Toàn bộ {formatNumber(MENU_GROUPS.reduce((sum, g) => sum + g.items.length, 0))} danh mục nền, xếp theo nhóm nghiệp vụ để tra cứu nhanh.
         </p>
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           {MENU_GROUPS.map((g) => (
-            <div key={g.name} className="his-menu-group rounded-xl border border-[#D7E6EF] bg-[#F4F9FC] p-4">
-              <h3 className="flex min-w-0 items-center justify-between gap-2 text-sm font-bold uppercase tracking-wide text-[#0A4D73]">
+            <div key={g.name} className="his-menu-group rounded-sm border border-[#D0D7DE] bg-[#F0F4F5] p-4">
+              <h3 className="flex min-w-0 items-center justify-between gap-2 text-sm font-bold uppercase tracking-wide text-[#003087]">
                 <span className="min-w-0 break-words">{g.name}</span>
-                <span className="shrink-0 rounded-full border border-[#D7E6EF] bg-white px-2 py-0.5 text-[11px] font-bold normal-case tracking-normal text-[#073B5C]">
+                <span className="shrink-0 rounded-sm border border-[#D0D7DE] bg-white px-2 py-0.5 text-[11px] font-bold normal-case tracking-normal text-[#003087]">
                   {g.items.length} mục
                 </span>
               </h3>
               <ul className="mt-2 grid gap-1 sm:grid-cols-2">
                 {g.items.map((it) => (
                   <li key={it.href}>
-                    <Link prefetch={false} href={it.href} className="flex min-h-[44px] min-w-0 items-center gap-1.5 break-words rounded-lg px-2 py-1.5 text-sm font-medium text-[#0A5C8C] hover:bg-white hover:text-[#073B5C] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-1">
+                    <Link prefetch={false} href={it.href} className="flex min-h-[44px] min-w-0 items-center gap-1.5 break-words rounded-sm px-2 py-1.5 text-sm font-medium text-[#003087] hover:bg-white hover:text-[#003087] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-1">
                       <span className="min-w-0 flex-1 break-words">{it.label}</span>
-                      <span aria-hidden="true" className="shrink-0 leading-none text-[#476274]">›</span>
+                      <span aria-hidden="true" className="shrink-0 leading-none text-[#5A6B76]">›</span>
                     </Link>
                   </li>
                 ))}
@@ -274,9 +276,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </div>
       </section>
 
-      <section id="trang-thai-ket-noi" aria-label="Trạng thái kết nối" className="his-home-section mt-6 min-w-0 max-w-full scroll-mt-24 rounded-2xl border border-[#D7E6EF] bg-white p-4 shadow-sm sm:p-5" data-testid="connection-status">
-        <h2 className="border-l-4 border-l-[#1283C3] pl-3 text-lg font-bold leading-snug text-[#073B5C]">Trạng thái kết nối (kiểm tra trực tiếp)</h2>
-        <p className="mt-1 text-sm leading-relaxed text-[#476274]">
+      <section id="trang-thai-ket-noi" aria-label="Trạng thái kết nối" className="his-home-section mt-6 min-w-0 max-w-full scroll-mt-24 rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-sm sm:p-5" data-testid="connection-status">
+        <h2 className="border-l-4 border-l-[#003087] pl-3 text-lg font-bold leading-snug text-[#1F2A33]">Trạng thái kết nối (kiểm tra trực tiếp)</h2>
+        <p className="mt-1 text-sm leading-relaxed text-[#5A6B76]">
           {blockedCount === 0
             ? 'Tất cả 5 nguồn dữ liệu đã kết nối được.'
             : `${blockedCount}/5 nguồn dữ liệu chưa kết nối được — xem nguyên nhân vận hành của từng nguồn bên dưới, rồi thử tải lại trang chủ. Số liệu chưa tải được không được hiển thị thành 0.`}
@@ -290,18 +292,18 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               {
                 key: 'status',
                 header: 'Trạng thái',
-                // Vòng 19 S3b: trạng thái thành viên thuốc kèm chấm
-                // + chữ đầy đủ (xanh lá/hổ phách trạng thái theo
-                // token .his-kpi-status), không chỉ chữ trần/màu.
+                // Vòng 35 S2 mẫu 3: trạng thái kèm chấm + chữ đầy đủ
+                // (một xanh #003087 khi kết nối, đỏ khi lỗi), không
+                // chỉ dựa vào màu.
                 render: (r) => (
                   <span
-                    className={`inline-flex min-w-0 items-center gap-1.5 break-words rounded-full px-2.5 py-1 text-xs font-bold leading-tight ${
+                    className={`inline-flex min-w-0 items-center gap-1.5 break-words rounded-sm border border-[#D0D7DE] px-2.5 py-1 text-xs font-bold leading-tight ${
                       r.status === 'Kết nối được'
-                        ? 'bg-[var(--his-success-bg)] text-[var(--his-success)]'
-                        : 'bg-[var(--his-warning-bg)] text-[var(--his-warning)]'
+                        ? 'bg-[#FFFFFF] text-[#003087]'
+                        : 'bg-[#FFFFFF] text-[#B91C1C]'
                     }`}
                   >
-                    <span aria-hidden="true" className={r.status === 'Kết nối được' ? 'his-status-dot' : 'his-status-dot his-status-dot--warn'} />
+                    <span aria-hidden="true" className={r.status === 'Kết nối được' ? 'h-2 w-2 shrink-0 rounded-full bg-[#003087]' : 'h-2 w-2 shrink-0 rounded-full bg-red-700'} />
                     <span className="min-w-0 break-words">{r.status}</span>
                   </span>
                 ),
@@ -319,9 +321,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </div>
       </section>
 
-      <section aria-label="Dữ liệu tham chiếu thật" className="his-home-section mt-6 min-w-0 max-w-full rounded-2xl border border-[#D7E6EF] bg-white p-4 shadow-sm sm:p-5">
-        <h2 className="border-l-4 border-l-[#1283C3] pl-3 text-lg font-bold leading-snug text-[#073B5C]">Dữ liệu tham chiếu thật — cách dùng thuốc</h2>
-        <p className="mt-1 text-sm leading-relaxed text-[#476274]">
+      <section aria-label="Dữ liệu tham chiếu thật" className="his-home-section mt-6 min-w-0 max-w-full rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-sm sm:p-5">
+        <h2 className="border-l-4 border-l-[#003087] pl-3 text-lg font-bold leading-snug text-[#1F2A33]">Dữ liệu tham chiếu thật — cách dùng thuốc</h2>
+        <p className="mt-1 text-sm leading-relaxed text-[#5A6B76]">
           Dữ liệu thật từ hệ thống gốc. Đây là dữ liệu tham chiếu chứng minh
           kết nối tới hệ thống gốc còn hoạt động — <strong>không phải</strong> số liệu quản trị của Base Web.
           {formulations ? ` Có ${formatNumber(formulations.length)} dạng bào chế liên hệ cách dùng.` : ''}
@@ -333,10 +335,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 {describeOperationalError(formRes.status === 'rejected' ? friendlyErrorMessage(formRes.reason, '') : '')}
               </p>
               <p className="mt-3 flex flex-wrap gap-2">
-                <Link prefetch={false} href="/" className="inline-flex min-h-[44px] items-center rounded-lg bg-[#0A5C8C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0A4D73] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2">
+                <Link prefetch={false} href="/" className="inline-flex min-h-[44px] items-center rounded-sm bg-[#003087] px-4 py-2 text-sm font-semibold text-white hover:bg-[#00215C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
                   Thử tải lại trang chủ
                 </Link>
-                <Link prefetch={false} href="/du-lieu-co-ban/dang-bao-che" className="inline-flex min-h-[44px] items-center rounded-lg border border-[#A9C6D8] bg-white px-4 py-2 text-sm font-semibold text-[#0A5C8C] hover:bg-[#F4F9FC] hover:text-[#073B5C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2">
+                <Link prefetch={false} href="/du-lieu-co-ban/dang-bao-che" className="inline-flex min-h-[44px] items-center rounded-sm border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#003087] hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
                   Mở danh mục dạng bào chế
                 </Link>
               </p>
@@ -351,10 +353,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 {' '}Trang không hiển thị danh sách rỗng hay tổng số 0 thay cho dữ liệu thật.
               </p>
               <p className="mt-3 flex flex-wrap gap-2">
-                <Link prefetch={false} href={q ? `/?q=${encodeURIComponent(q)}` : '/'} className="inline-flex min-h-[44px] items-center rounded-lg bg-[#0A5C8C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0A4D73] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2">
+                <Link prefetch={false} href={q ? `/?q=${encodeURIComponent(q)}` : '/'} className="inline-flex min-h-[44px] items-center rounded-sm bg-[#003087] px-4 py-2 text-sm font-semibold text-white hover:bg-[#00215C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
                   Thử tải lại trang chủ
                 </Link>
-                <Link prefetch={false} href="/du-lieu-co-ban/cach-dung-thuoc" className="inline-flex min-h-[44px] items-center rounded-lg border border-[#A9C6D8] bg-white px-4 py-2 text-sm font-semibold text-[#0A5C8C] hover:bg-[#F4F9FC] hover:text-[#073B5C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2">
+                <Link prefetch={false} href="/du-lieu-co-ban/cach-dung-thuoc" className="inline-flex min-h-[44px] items-center rounded-sm border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#003087] hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
                   Mở danh mục cách dùng thuốc
                 </Link>
               </p>
@@ -374,13 +376,13 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 enterKeyHint="search"
                 defaultValue={q}
                 placeholder="Tìm theo tên / mã / mã vần…"
-                className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-[#A9C6D8] bg-white px-3 text-base text-[#102A3C] outline-none placeholder:text-[#476274] focus:border-[#0A5C8C] focus:ring-2 focus:ring-[#1283C3] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0A5C8C]"
+                className="min-h-[44px] min-w-0 flex-1 rounded-sm border border-[#768692] bg-white px-3 text-base text-[#1F2A33] outline-none placeholder:text-[#5A6B76] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087]"
               />
-              <button type="submit" className="inline-flex min-h-[44px] items-center rounded-lg bg-[#0A5C8C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0A4D73] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2">
+              <button type="submit" className="inline-flex min-h-[44px] items-center rounded-sm bg-[#003087] px-4 py-2 text-sm font-semibold text-white hover:bg-[#00215C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
                 Tìm kiếm
               </button>
               {q ? (
-                <Link prefetch={false} href="/" className="inline-flex min-h-[44px] items-center rounded-lg border border-[#A9C6D8] bg-white px-4 py-2 text-sm font-semibold text-[#0A5C8C] hover:bg-[#F4F9FC] hover:text-[#073B5C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2">
+                <Link prefetch={false} href="/" className="inline-flex min-h-[44px] items-center rounded-sm border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#003087] hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
                   Xóa từ khóa
                 </Link>
               ) : null}
@@ -397,12 +399,12 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 emptyTitle={q ? 'Không tìm thấy cách dùng thuốc nào' : 'Chưa có cách dùng thuốc'}
               />
             </div>
-            <nav aria-label="Phân trang cách dùng thuốc" className="mt-2 flex flex-wrap items-center gap-x-1 text-sm text-[#476274]">
+            <nav aria-label="Phân trang cách dùng thuốc" className="mt-2 flex flex-wrap items-center gap-x-1 text-sm text-[#5A6B76]">
               <span aria-current="page">Trang {formatNumber(page)}/{formatNumber(totalPages)} — tổng {formatNumber(filtered?.length ?? 0)} mục.</span>
               {page > 1 ? (
                 <>
                   {' '}
-                  <Link prefetch={false} aria-label={`Trang trước, tới trang ${page - 1} của danh sách cách dùng thuốc`} href={`/?q=${encodeURIComponent(q)}&page=${page - 1}`} className="inline-flex min-h-[44px] items-center rounded px-2 font-medium text-[#0A5C8C] underline hover:text-[#073B5C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3]">
+                  <Link prefetch={false} aria-label={`Trang trước, tới trang ${page - 1} của danh sách cách dùng thuốc`} href={`/?q=${encodeURIComponent(q)}&page=${page - 1}`} className="inline-flex min-h-[44px] items-center rounded px-2 font-medium text-[#003087] underline hover:text-[#003087] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087]">
                     Trang trước
                   </Link>
                 </>
@@ -410,7 +412,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               {page < totalPages ? (
                 <>
                   {' '}
-                  <Link prefetch={false} aria-label={`Trang sau, tới trang ${page + 1} của danh sách cách dùng thuốc`} href={`/?q=${encodeURIComponent(q)}&page=${page + 1}`} className="inline-flex min-h-[44px] items-center rounded px-2 font-medium text-[#0A5C8C] underline hover:text-[#073B5C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3]">
+                  <Link prefetch={false} aria-label={`Trang sau, tới trang ${page + 1} của danh sách cách dùng thuốc`} href={`/?q=${encodeURIComponent(q)}&page=${page + 1}`} className="inline-flex min-h-[44px] items-center rounded px-2 font-medium text-[#003087] underline hover:text-[#003087] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087]">
                     Trang sau
                   </Link>
                 </>
