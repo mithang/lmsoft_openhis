@@ -157,7 +157,10 @@ describe('dot-1966 fix-forward needle dot1533 + trim/busy/decimal residual', () 
     expect(isDecimalText('12,5')).toBe(false);
     const logout = read('src/components/LogoutButton.tsx');
     expect(logout).toContain('if (busyRef.current) return;');
-    expect(logout).toContain('disabled={busy} loading={busy}');
+    // Vòng 28 S4: cùng điều kiện busy, chuyển disabled/loading
+    // gốc sang aria-disabled + guard busyRef để giữ tiêu điểm.
+    expect(logout).toContain('aria-disabled={busy}');
+    expect(logout).not.toContain(' disabled={busy}');
     expect(logout).toContain('if (!res.ok) throw new Error');
     expect(logout).toContain('Đăng xuất thất bại, vui lòng thử lại');
     const tools = read('src/components/BaseDot160Tools.tsx');

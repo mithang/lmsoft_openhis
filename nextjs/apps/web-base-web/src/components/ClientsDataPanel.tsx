@@ -19,9 +19,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
  * tiêu đề phân cấp, huy hiệu phạm vi/trạng thái bằng chữ, thẻ
  * số liệu vạch trái + số vi-VN, mục từ điển thành thẻ trắng.
  * Chỉ trình bày, không đổi API/nghiệp vụ/data-testid.
- * Vòng 22 S4 a11y: tải lại xong trả tiêu điểm về nút Tải lại
- * (nút bị vô hiệu trong lúc tải nên tiêu điểm rơi về đầu
- * trang), xóa từ khóa trả tiêu điểm về ô tìm từ điển.
+ * Vòng 22 S4 a11y: tải lại xong trả tiêu điểm về nút Tải lại,
+ * xóa từ khóa trả tiêu điểm về ô tìm từ điển.
+ * Vòng 28 S4 a11y: nút Tải lại không còn tự vô hiệu bằng
+ * disabled gốc khi đang giữ tiêu điểm (tiêu điểm rơi về đầu
+ * trang suốt lúc tải) — aria-disabled + guard đúng điều kiện
+ * cũ theo mẫu vòng 25 S4b; tải lại lỗi thì hộp lỗi nhận tiêu
+ * điểm, thành công trả về nút Tải lại.
  */
 
 export interface ClientsTopOrganize {
@@ -126,13 +130,18 @@ export function ClientsDataPanel() {
   const [keyword, setKeyword] = useState('');
   // Vòng 22 S4: giữ tiêu điểm qua tải lại/xóa từ khóa.
   const reloadRef = useRef<HTMLButtonElement | null>(null);
+  const errorRef = useRef<HTMLParagraphElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const pendingReloadFocusRef = useRef(false);
   useEffect(() => {
     if (loading || !pendingReloadFocusRef.current) return;
     pendingReloadFocusRef.current = false;
-    reloadRef.current?.focus();
-  }, [loading]);
+    // Vòng 28 S4: lỗi kết quả nhận tiêu điểm để người dùng bàn
+    // phím đọc được nguyên nhân ngay tại chỗ, không phải dò lại
+    // từ đầu trang; thành công trả tiêu điểm về nút Tải lại.
+    if (error) errorRef.current?.focus();
+    else reloadRef.current?.focus();
+  }, [loading, error]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -220,11 +229,11 @@ export function ClientsDataPanel() {
         <button
           ref={reloadRef}
           type="button"
-          onClick={() => { pendingReloadFocusRef.current = true; void load(); }}
-          disabled={loading}
+          onClick={() => { if (loading) return; pendingReloadFocusRef.current = true; void load(); }}
+          aria-disabled={loading}
           aria-busy={loading || undefined}
           aria-label="Tải lại dữ liệu khởi tạo phía máy khách"
-          className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[var(--his-radius-sm)] bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-semibold text-white shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[var(--his-radius-sm)] bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-semibold text-white shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
         >
           {loading ? 'Đang tải…' : 'Tải lại'}
         </button>
@@ -232,7 +241,7 @@ export function ClientsDataPanel() {
 
       <div className="p-4">
         {error ? (
-          <p role="alert" className="rounded-[var(--his-radius-md)] border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800 shadow-[0_4px_14px_rgb(7_59_92/0.08)]">
+          <p ref={errorRef} tabIndex={-1} role="alert" className="rounded-[var(--his-radius-md)] border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800 shadow-[0_4px_14px_rgb(7_59_92/0.08)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
             {error}
           </p>
         ) : null}

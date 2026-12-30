@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppButton } from '@his-next/ui-web';
 
@@ -12,6 +12,15 @@ export function LogoutButton() {
   // push/refresh đua nhau); lỗi mạng/HTTP không giả vờ đã đăng
   // xuất — ở lại trang kèm lỗi, phiên có thể còn sống.
   const busyRef = useRef(false);
+  // Vòng 28 S4 a11y: nút đăng xuất không tự vô hiệu bằng
+  // disabled/loading gốc khi đang giữ tiêu điểm (tiêu điểm rơi
+  // về đầu trang, lỗi hiện ra mà không ai nhận) — aria-disabled
+  // + guard busyRef đúng điều kiện cũ theo mẫu vòng 25 S4b,
+  // lỗi kết quả nhận tiêu điểm qua vùng tabIndex -1.
+  const errorRef = useRef<HTMLSpanElement | null>(null);
+  useEffect(() => {
+    if (error && !busy) errorRef.current?.focus();
+  }, [error, busy]);
   async function logout() {
     if (busyRef.current) return;
     busyRef.current = true;
@@ -30,7 +39,7 @@ export function LogoutButton() {
   }
   return (
     <>
-      <AppButton variant="secondary" className="his-session-action" disabled={busy} loading={busy} onClick={() => void logout()}>
+      <AppButton variant="secondary" className="his-session-action min-w-[44px] aria-disabled:cursor-not-allowed aria-disabled:opacity-50" aria-disabled={busy} aria-busy={busy || undefined} onClick={() => void logout()}>
         {busy ? 'Đang đăng xuất…' : 'Đăng xuất'}
       </AppButton>
       {/* dot-3352 mục #7 ReturnSSOHome: về trang chủ SSO sau đăng nhập
@@ -45,7 +54,7 @@ export function LogoutButton() {
         Về trang chủ SSO
       </a>
       {error ? (
-        <span role="alert" className="inline-flex min-h-[44px] w-full max-w-full items-center break-words rounded-[var(--his-radius-sm)] border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800 [overflow-wrap:anywhere]">
+        <span ref={errorRef} tabIndex={-1} role="alert" className="inline-flex min-h-[44px] w-full max-w-full items-center break-words rounded-[var(--his-radius-sm)] border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800 [overflow-wrap:anywhere] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
           {error}
         </span>
       ) : null}
