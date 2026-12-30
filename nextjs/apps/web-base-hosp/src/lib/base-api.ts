@@ -3618,6 +3618,20 @@ interface BaseEnvelope {
   data?: unknown;
 }
 
+/**
+ * Mẫu 3 S2 (nối label-s3): backend HOSP.API còn ném nguyên văn
+ * "Phân loại sở thuộc không đúng định dạng." khi fjCode không
+ * parse được (BaseController.Settlement.cs, ChargeCategory_
+ * SubmitForm) — nhãn cột fjmc/fjCode ở Next đã là "Nhóm phân
+ * loại phí" nên message backend hiển thị phải map cùng nhãn,
+ * tránh 2 tên cho 1 trường. Chỉ đổi chuỗi hiển thị tại điểm
+ * message backend vào BFF/UI; key fjmc/fjCode, giá trị và
+ * payload/API giữ nguyên, message khác giữ nguyên văn.
+ */
+export function mapBaseBackendDisplayMessage(message: string): string {
+  return message.split('Phân loại sở thuộc').join('Nhóm phân loại phí');
+}
+
 /** Message lỗi từ envelope: sub_msg (chi tiết nghiệp vụ) trước, msg dự phòng,
  * rỗng cả hai thì giữ sub_code/mã để còn chẩn đoán được (dot-467). */
 export function baseEnvelopeErrorMessage(env: {
@@ -3627,9 +3641,9 @@ export function baseEnvelopeErrorMessage(env: {
   sub_msg?: string | null;
 }): string {
   const subMsg = typeof env.sub_msg === 'string' ? env.sub_msg.trim() : '';
-  if (subMsg) return subMsg;
+  if (subMsg) return mapBaseBackendDisplayMessage(subMsg);
   const msg = typeof env.msg === 'string' ? env.msg.trim() : '';
-  if (msg) return msg;
+  if (msg) return mapBaseBackendDisplayMessage(msg);
   const subCode = typeof env.sub_code === 'string' ? env.sub_code.trim() : '';
   if (subCode) return `Thao tác thất bại (${subCode})`;
   return env.code === 20000
@@ -3640,7 +3654,8 @@ export function baseEnvelopeErrorMessage(env: {
 /**
  * Unwrap envelope HOSP.API (kể cả dạng bọc {httpStatus,message,busData} của
  * BaseAPI nếu qua gateway): code != 10000 throw BaseApiError giữ nguyên
- * sub_msg/sub_code; data null trả null (đọc form/list rỗng thật — ack ghi
+ * sub_msg/sub_code (trừ nhãn backend cũ của fjmc, xem
+ * mapBaseBackendDisplayMessage); data null trả null (đọc form/list rỗng thật — ack ghi
  * được guard riêng ở baseAckError); data sai schema throw generic.
  */
 export function parseBaseEnvelope<T>(json: unknown, dataSchema: z.ZodType<T, z.ZodTypeDef, unknown>): T {
@@ -3656,7 +3671,7 @@ export function parseBaseEnvelope<T>(json: unknown, dataSchema: z.ZodType<T, z.Z
     );
     throw new BaseApiError(
       typeof wrappedMsg === 'string' && wrappedMsg.trim()
-        ? wrappedMsg.trim()
+        ? mapBaseBackendDisplayMessage(wrappedMsg.trim())
         : `Lỗi máy chủ (mã ${wrappedStatus})`,
       `HTTP_${wrappedStatus}`,
     );
@@ -3707,7 +3722,9 @@ export function baseAckError(action: string, data: unknown): string | null {
     typeof (result as Record<string, unknown>).message === 'string' &&
     ((result as Record<string, unknown>).message as string).trim() !== ''
   ) {
-    return ((result as Record<string, unknown>).message as string).trim();
+    return mapBaseBackendDisplayMessage(
+      ((result as Record<string, unknown>).message as string).trim(),
+    );
   }
   return null;
 }

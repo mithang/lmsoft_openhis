@@ -2,6 +2,13 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import {
+  BaseAckSchema,
+  baseAckError,
+  baseEnvelopeErrorMessage,
+  mapBaseBackendDisplayMessage,
+  parseBaseEnvelope,
+} from '@/lib/base-api';
 import { validateChargeCategorySubmit } from '@/lib/common-library-submit';
 import { validateCoreSubmitStrict } from '@/lib/core-submit-strict';
 
@@ -98,5 +105,53 @@ describe('label-s3: nhãn Nhóm phân loại phí (fjCode/fjmc)', () => {
         entity: { dlmc: 'Nhóm Mẫu', fjCode: { bad: true } },
       }),
     ).toBe('Trường Nhóm phân loại phí không hợp lệ');
+  });
+
+  // Mẫu 3 S2: nhãn cứng trong src đã đổi ở label-s3 nhưng backend
+  // HOSP.API vẫn trả "Phân loại sở thuộc không đúng định dạng."
+  // (fjCode không parse được, BaseController.Settlement.cs) qua
+  // envelope sub_msg/msg — hiển thị phải map sang nhãn mới,
+  // message khác và key fjmc giữ nguyên.
+  it('message backend fjmc map sang nhãn mới ở mọi đường hiển thị', () => {
+    const backendMsg = 'Phân loại sở thuộc không đúng định dạng.';
+    const shown = 'Nhóm phân loại phí không đúng định dạng.';
+    expect(mapBaseBackendDisplayMessage(backendMsg)).toBe(shown);
+    expect(
+      baseEnvelopeErrorMessage({ code: 40004, sub_msg: backendMsg }),
+    ).toBe(shown);
+    expect(
+      baseEnvelopeErrorMessage({ code: 40004, sub_msg: null, msg: backendMsg }),
+    ).toBe(shown);
+    expect(() =>
+      parseBaseEnvelope(
+        { code: 40004, sub_code: null, sub_msg: backendMsg, data: null },
+        BaseAckSchema,
+      ),
+    ).toThrowError(shown);
+    expect(() =>
+      parseBaseEnvelope(
+        { httpStatus: 400, message: backendMsg, busData: null },
+        BaseAckSchema,
+      ),
+    ).toThrowError(shown);
+    expect(
+      baseAckError('ReportManagement_SubmitFormMain', {
+        result: { message: backendMsg },
+      }),
+    ).toBe(shown);
+  });
+
+  it('message backend khác giữ nguyên văn, không map lan', () => {
+    expect(mapBaseBackendDisplayMessage('Mã danh mục đã tồn tại')).toBe(
+      'Mã danh mục đã tồn tại',
+    );
+    expect(
+      baseEnvelopeErrorMessage({
+        code: 40004,
+        sub_msg: 'Chọn nhóm lớn cấp trên sai',
+      }),
+    ).toBe('Chọn nhóm lớn cấp trên sai');
+    // Key fjmc trong schema/cột không đổi (chỉ nhãn hiển thị đổi).
+    expect(read('src/lib/base-api.ts')).toContain('fjmc: nullableStr,');
   });
 });
