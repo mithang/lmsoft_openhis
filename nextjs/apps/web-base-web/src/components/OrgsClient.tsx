@@ -74,9 +74,9 @@ export function OrgsClient() {
 
   if (error) {
     return (
-      <div data-testid="orgs-error" role="alert" className="rounded-[var(--his-radius-md)] border border-red-200 bg-red-50 px-3 py-3 text-sm text-red-800">
+      <div data-testid="orgs-error" role="alert" className="rounded border border-red-200 bg-white px-3 py-3 text-sm text-red-800">
         <p>{error}</p>
-        <button type="button" ref={retryRef} data-testid="orgs-retry" onClick={() => { retryFocusRef.current = true; setReloadSeq((n) => n + 1); }} className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-red-700 bg-white px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)]">
+        <button type="button" ref={retryRef} data-testid="orgs-retry" onClick={() => { retryFocusRef.current = true; setReloadSeq((n) => n + 1); }} className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-red-700 bg-white px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087]">
           Thử tải lại danh sách
         </button>
       </div>
@@ -84,7 +84,7 @@ export function OrgsClient() {
   }
   if (!orgs)
     return (
-      <p ref={loadingRef} tabIndex={-1} data-testid="orgs-loading" role="status" aria-live="polite" className="text-sm font-medium text-[var(--his-ocean-text-muted)] focus:outline-2 focus:outline-offset-2 focus:outline-[var(--his-ocean-primary)]">
+      <p ref={loadingRef} tabIndex={-1} data-testid="orgs-loading" role="status" aria-live="polite" className="text-sm font-medium text-[#4c6272] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087]">
         <span aria-hidden="true" className="his-crud-spinner" />
         Đang tải dữ liệu…
       </p>
@@ -93,7 +93,7 @@ export function OrgsClient() {
   return (
     <div className="min-w-0 max-w-full">
       <div className="mb-4 flex flex-wrap items-end gap-2">
-        <label className="flex min-w-0 flex-1 basis-64 flex-col gap-1 text-sm font-semibold text-[var(--his-ocean-deep)]">
+        <label className="flex min-w-0 flex-1 basis-64 flex-col gap-1 text-sm font-semibold text-[#212b32]">
           Tìm kiếm cơ sở (tên)
           <input
             ref={searchRef}
@@ -104,7 +104,7 @@ export function OrgsClient() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Ví dụ: Newtouch"
-            className="his-input min-h-[44px] w-full min-w-0 rounded-md border border-[var(--his-control-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]"
+            className="his-input min-h-[44px] w-full min-w-0 rounded border border-[#768692] bg-white px-3 text-base text-[#212b32] outline-none placeholder:text-[#4c6272] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087]"
           />
         </label>
         {query.trim() ? (
@@ -113,19 +113,19 @@ export function OrgsClient() {
             data-testid="orgs-clear-search"
             aria-label="Xóa từ khóa tìm kiếm cơ sở"
             onClick={() => { setQuery(''); searchRef.current?.focus(); }}
-            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-md border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-header)] transition hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)]"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded border border-[#768692] bg-white px-3 text-sm font-semibold text-[#212b32] transition hover:bg-[#f0f4f5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087]"
           >
             Xóa từ khóa
           </button>
         ) : null}
       </div>
 
-      <p role="status" aria-live="polite" className="mb-2 text-sm font-medium text-[var(--his-ocean-text-muted)]" data-testid="orgs-count">
+      <p role="status" aria-live="polite" className="mb-2 text-sm font-medium text-[#4c6272]" data-testid="orgs-count">
         Tổng số: {filtered.length} / {orgs.length} cơ sở
         {query.trim() ? ` — khớp từ khóa “${query.trim()}”` : ''}
       </p>
 
-      <div data-testid="orgs-table" tabIndex={0} role="region" aria-label="Danh sách cơ sở y tế, cuộn ngang để xem thêm cột" className="his-crud-table his-crud-scroll max-w-full overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
+      <div data-testid="orgs-table" tabIndex={0} role="region" aria-label="Danh sách cơ sở y tế, cuộn ngang để xem thêm cột" className="his-crud-table his-crud-scroll max-w-full overflow-x-auto rounded border border-[#d8dde0] bg-white focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
         <AppTable
           caption="Danh sách cơ sở y tế"
           columns={[
@@ -141,7 +141,7 @@ export function OrgsClient() {
                   aria-expanded={selected !== null && selected === r}
                   aria-controls="org-detail-panel"
                   onClick={(e) => { detailTriggerRef.current = e.currentTarget; setSelectedIdx((orgs ?? []).indexOf(r)); }}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-header)] transition hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)]"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-[#768692] bg-white px-3 text-sm font-semibold text-[#212b32] transition hover:bg-[#f0f4f5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087]"
                 >
                   Xem
                 </button>
@@ -163,27 +163,27 @@ export function OrgsClient() {
         <section
           id="org-detail-panel"
           aria-labelledby="org-detail-title"
-          className="mt-6 min-w-0 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-4 shadow-[0_4px_14px_rgb(7_59_92/0.08)]"
+          className="mt-6 min-w-0 rounded border border-[#d8dde0] bg-[#f0f4f5] p-4 shadow-none"
           data-testid="org-detail"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <h2 id="org-detail-title" className="min-w-0 break-words text-lg font-semibold text-[var(--his-ocean-deep)]">{selected.name || '(chưa đặt tên)'}</h2>
+            <h2 id="org-detail-title" className="min-w-0 break-words text-lg font-semibold text-[#212b32]">{selected.name || '(chưa đặt tên)'}</h2>
             <button
               type="button"
               aria-label={`Đóng chi tiết cơ sở ${selected.name || '(chưa đặt tên)'}`}
               onClick={() => { setSelectedIdx(null); if (detailTriggerRef.current?.isConnected) detailTriggerRef.current.focus(); else searchRef.current?.focus(); }}
-              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-md border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-header)] transition hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)]"
+              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded border border-[#768692] bg-white px-3 text-sm font-semibold text-[#212b32] transition hover:bg-[#f0f4f5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087]"
             >
               Đóng chi tiết
             </button>
           </div>
           <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
             <div>
-              <dt className="font-semibold text-[var(--his-ocean-text-muted)]">Tên cơ sở</dt>
-              <dd className="min-w-0 break-words text-[var(--his-ocean-text)]">{selected.name || '(chưa đặt tên)'}</dd>
+              <dt className="font-semibold text-[#4c6272]">Tên cơ sở</dt>
+              <dd className="min-w-0 break-words text-[#212b32]">{selected.name || '(chưa đặt tên)'}</dd>
             </div>
           </dl>
-          <p className="mt-3 text-sm text-[var(--his-ocean-text-muted)]">
+          <p className="mt-3 text-sm text-[#4c6272]">
             Hệ thống gốc chỉ trả tên cơ sở ở phần đọc này; địa chỉ/điện thoại/loại cơ sở không có trong dữ liệu trả về nên
             không hiển thị. Chọn/chuyển cơ sở và thêm/sửa cơ sở chưa mở (xem lưu ý trên trang).
           </p>

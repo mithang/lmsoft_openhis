@@ -7,6 +7,8 @@ import { BaseCrudClient } from '@/components/BaseCrudClient';
  * submit/delete nên không có nút ghi giả trên phạm vi cấp cao nhất
  * (Organize_SubmitForm qua API bắt buộc cơ sở cấp trên — thêm/sửa/
  * xóa làm ở cây quản trị trên trang /co-so).
+ * Vòng 35 S4 mẫu 3: file này không tự khai màu/bo góc/bóng, toàn
+ * bộ trình bày thừa hưởng lưới dùng chung (slice khác phụ trách).
  */
 export function TopOrgsClient() {
   return (
