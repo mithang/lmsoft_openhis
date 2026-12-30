@@ -69,14 +69,14 @@ function stableJson(value: unknown, seen: Set<object>): string | null {
     return Number.isFinite(value) ? JSON.stringify(value) : 'null';
   }
   if (Array.isArray(value)) {
-    if (seen.has(value)) throw new TypeError('payload vòng lặp');
+    if (seen.has(value)) throw new TypeError('Dữ liệu ký chứa vòng lặp');
     seen.add(value);
     const items = value.map((item) => stableJson(item, seen) ?? 'null');
     seen.delete(value);
     return `[${items.join(',')}]`;
   }
   if (value && typeof value === 'object') {
-    if (seen.has(value)) throw new TypeError('payload vòng lặp');
+    if (seen.has(value)) throw new TypeError('Dữ liệu ký chứa vòng lặp');
     seen.add(value);
     const entries = Object.keys(value as Record<string, unknown>)
       .sort()
@@ -89,7 +89,7 @@ function stableJson(value: unknown, seen: Set<object>): string | null {
   }
   // undefined/function/symbol: JSON.stringify bỏ ở object, null ở
   // mảng — bigint ném ở tầng gửi như cũ.
-  if (typeof value === 'bigint') throw new TypeError('payload chứa bigint');
+  if (typeof value === 'bigint') throw new TypeError('Dữ liệu ký chứa số nguyên lớn (bigint) không hỗ trợ');
   return null;
 }
 

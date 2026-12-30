@@ -57,7 +57,7 @@ export async function GET(req: NextRequest) {
     );
   } catch (e) {
     // Lỗi bất ngờ (Redis sập...) — về form login, không crash luồng.
-    console.error('[sso-adopt] failed:', friendlyErrorMessage(e, 'unknown'));
+    console.error('[sso-adopt] thất bại:', friendlyErrorMessage(e, 'không rõ lỗi'));
     return redirectTo(loginLocation);
   }
 }
