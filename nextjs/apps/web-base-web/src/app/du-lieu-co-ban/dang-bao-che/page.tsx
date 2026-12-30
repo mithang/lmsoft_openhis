@@ -8,7 +8,7 @@ import { FormulationUsageLink } from './FormulationUsageLink';
 export const dynamic = 'force-dynamic';
 
 /**
- * Dạng bào chế thuốc (SysMedicineFormulation) — 36 dòng thật qua BaseAPI
+ * Dạng bào chế thuốc (SysMedicineFormulation) — dữ liệu thật qua BaseAPI
  * POST api/system/GetDrugFormulationUsageList (AllowAnonymous, không cần token),
  * qua BFF GET /api/drug-formulations đã có sẵn. Viết lại từ trang stub BLOCKED-NO-API (dot-113 #125).
  * 
@@ -23,9 +23,8 @@ export const dynamic = 'force-dynamic';
  *   mã ngoài danh sách/lookup lỗi giữ mã; nút "Liên hệ cách dùng" ở
  *   mục quản trị mở panel checkbox GetDosageTree như CorrelationUsage
  *   gốc thay prompt nhập mã.
- * - 36 dòng gồm 35 mã dạng bào chế riêng biệt — mã 34 xuất hiện 2 lần với cùng nội dung
- *   trong dữ liệu gốc, hiển thị đúng như dữ liệu trả về.
- * - 36 dòng này là dữ liệu tham chiếu, không phải danh mục đầy đủ của SysMedicineFormulation.
+ * - Mã dạng bào chế có thể trùng trong dữ liệu gốc, hiển thị đúng như dữ liệu trả về.
+ * - Danh sách này là dữ liệu tham chiếu, không phải danh mục đầy đủ của SysMedicineFormulation.
  * - Tab "Liên hệ cách dùng" gộp trang con cũ /lien-he-cach-dung vào đây (cùng dữ liệu
  *   liên hệ jxCode ↔ yfCode; route cũ redirect sang ?tab=lien-he-cach-dung).
  */
@@ -39,10 +38,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
       title="Dạng bào chế thuốc"
       intro={
         <>
-          Danh sách 36 dạng bào chế ↔ cách dùng — dùng khi nhập danh mục thuốc và đối chiếu dạng bào chế.
+          Danh sách dạng bào chế ↔ cách dùng — dùng khi nhập danh mục thuốc và đối chiếu dạng bào chế.
           Dữ liệu thật từ hệ thống gốc. Đây là dữ liệu tham chiếu, không phải
-          danh mục đầy đủ của API gốc. Tên dạng bào chế và tên cách dùng liên hệ được tra thêm từ danh mục gốc, mã không tra được giữ nguyên mã. Mã 34 xuất hiện
-          2 lần với cùng nội dung trong dữ liệu gốc — hiển thị đúng như dữ liệu trả về.
+          danh mục đầy đủ của API gốc. Tên dạng bào chế và tên cách dùng liên hệ được tra thêm từ danh mục gốc, mã không tra được giữ nguyên mã. Mã dạng bào chế trùng trong dữ liệu gốc được hiển thị đúng như dữ liệu trả về.
         </>
       }
     >
@@ -67,7 +65,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
         }
         link={<FormulationUsageLink />}
       />
-      <BaseCrudClient config={{ title: "Quản trị dạng bào chế", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysMedicineFormulation_GetGridJson', idField: 'jxId', fields: [{ name: 'jxCode', label: 'Mã dạng bào chế' , required: true, placeholder: 'Vui lòng nhập mã'}, { name: 'jxmc', label: 'Tên dạng bào chế' , required: true, placeholder: 'Vui lòng nhập tên'}, { name: 'py', label: 'Mã vần' , required: true, autoFrom: 'jxmc' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysMedicineFormulation_GetFormJson', submitAction: 'SysMedicineFormulation_SubmitForm', rowActions: [{ label: 'Liên hệ cách dùng', action: 'SysMedicineFormulation_SubmitUsage', params: { jxCode: 'jxCode' }, checkSelector: { name: 'yfCode', label: 'Cách dùng liên hệ', action: 'SysMedicineFormulation_GetDosageTree', valueFields: ['value'], labelFields: ['text'], rowTitleField: 'jxmc' } }] }} />
+      <BaseCrudClient config={{ title: "Quản trị dạng bào chế", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysMedicineFormulation_GetGridJson', idField: 'jxId', keywordPlaceholder: 'Tên/Mã', fields: [{ name: 'jxCode', label: 'Mã dạng bào chế' , required: true, placeholder: 'Vui lòng nhập mã'}, { name: 'jxmc', label: 'Tên dạng bào chế' , required: true, placeholder: 'Vui lòng nhập tên'}, { name: 'py', label: 'Mã vần' , required: true, autoFrom: 'jxmc' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysMedicineFormulation_GetFormJson', submitAction: 'SysMedicineFormulation_SubmitForm', rowActions: [{ label: 'Liên hệ cách dùng', action: 'SysMedicineFormulation_SubmitUsage', params: { jxCode: 'jxCode' }, checkSelector: { name: 'yfCode', label: 'Cách dùng liên hệ', action: 'SysMedicineFormulation_GetDosageTree', valueFields: ['value'], labelFields: ['text'], rowTitleField: 'jxmc' } }] }} />
     </CatalogPageShell>
   );
 }
