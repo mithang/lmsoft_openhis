@@ -186,9 +186,18 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                     className={`h-1.5 w-1.5 shrink-0 rounded-full ${active ? 'bg-white' : 'bg-[#7FC3E6]'}`}
                   />
                   <span className="min-w-0 flex-1 break-words">{item.label}</span>
-                  <span aria-hidden="true" className={`shrink-0 text-base leading-none ${active ? 'text-white' : 'text-[#9CCFE8]'}`}>
-                    ›
-                  </span>
+                  {/* Vòng 19 S3b: mục đang xem có huy hiệu chữ trắng
+                      trên nền ocean đậm — nhận biết bằng chữ, không
+                      chỉ bằng màu/chấm; aria-current giữ nguyên. */}
+                  {active ? (
+                    <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[11px] font-extrabold leading-tight text-[#073B5C]">
+                      Đang xem
+                    </span>
+                  ) : (
+                    <span aria-hidden="true" className="shrink-0 text-base leading-none text-[#9CCFE8]">
+                      ›
+                    </span>
+                  )}
                 </Link>
               );
             })}

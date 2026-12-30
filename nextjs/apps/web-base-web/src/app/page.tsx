@@ -287,7 +287,25 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             columns={[
               { key: 'name', header: 'Dữ liệu', render: (r) => r.name },
               { key: 'endpoint', header: 'Nguồn dữ liệu', render: (r) => r.endpoint },
-              { key: 'status', header: 'Trạng thái', render: (r) => r.status },
+              {
+                key: 'status',
+                header: 'Trạng thái',
+                // Vòng 19 S3b: trạng thái thành viên thuốc kèm chấm
+                // + chữ đầy đủ (xanh lá/hổ phách trạng thái theo
+                // token .his-kpi-status), không chỉ chữ trần/màu.
+                render: (r) => (
+                  <span
+                    className={`inline-flex min-w-0 items-center gap-1.5 break-words rounded-full px-2.5 py-1 text-xs font-bold leading-tight ${
+                      r.status === 'Kết nối được'
+                        ? 'bg-[var(--his-success-bg)] text-[var(--his-success)]'
+                        : 'bg-[var(--his-warning-bg)] text-[var(--his-warning)]'
+                    }`}
+                  >
+                    <span aria-hidden="true" className={r.status === 'Kết nối được' ? 'his-status-dot' : 'his-status-dot his-status-dot--warn'} />
+                    <span className="min-w-0 break-words">{r.status}</span>
+                  </span>
+                ),
+              },
               { key: 'detail', header: 'Chi tiết', render: (r) => r.detail },
             ]}
             rows={gated.map((g) => ({

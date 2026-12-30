@@ -53,13 +53,32 @@ export default async function Page() {
             <li className="inline-flex min-h-[28px] items-center rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-semibold text-white">Cơ sở cấp cao nhất: chỉ đọc</li>
             <li className="inline-flex min-h-[28px] items-center rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-semibold text-white">Cơ sở cấp dưới: thêm, sửa, xóa ở cây quản trị</li>
           </ul>
+          {/* Vòng 19 S3b: điều hướng nhanh tới hai trang cơ sở liên
+              quan ngay trong hero (route có sẵn), vùng bấm 44px. */}
+          <nav aria-label="Trang cơ sở liên quan" className="mt-4 flex flex-wrap gap-2">
+            <Link prefetch={false} href="/co-so/chi-tiet" className="inline-flex min-h-[44px] min-w-0 items-center gap-1.5 break-words rounded-lg bg-white px-4 py-2 text-sm font-bold text-[var(--his-ocean-deep)] shadow-sm hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--his-ocean-deep)]">
+              <span className="min-w-0 break-words">Chi tiết cơ sở</span>
+              <span aria-hidden="true" className="shrink-0 leading-none">›</span>
+            </Link>
+            <Link prefetch={false} href="/co-so/ung-dung" className="inline-flex min-h-[44px] min-w-0 items-center gap-1.5 break-words rounded-lg border border-white/40 bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--his-ocean-deep)]">
+              <span className="min-w-0 break-words">Ứng dụng của cơ sở</span>
+              <span aria-hidden="true" className="shrink-0 leading-none">›</span>
+            </Link>
+          </nav>
         </div>
         </section>
         {/* dot-3387 slice 6/6 vòng 7: hướng dẫn vận hành khi dữ liệu cơ sở thật chưa tải được (kể cả IDENTITY_SIG_INVALID từ máy chủ). Bảng CRUD phía dưới tự hiện cảnh báo role="alert" + nút tải lại; khối này giải thích nguyên nhân và lối đi tiếp, không hiện số 0/danh sách rỗng giả, không đổi logic gọi API/route. */}
         <details className="his-coso-guidance group min-w-0 max-w-full rounded-2xl border border-[var(--his-ocean-border)] bg-white shadow-[var(--his-shadow-sm)]" data-testid="co-so-load-guidance">
           <summary className="flex min-h-[44px] cursor-pointer flex-wrap items-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold text-[var(--his-ocean-deep)] hover:bg-[var(--his-ocean-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] focus-visible:ring-inset">
             <span aria-hidden="true" className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--his-ocean-primary)] text-xs font-extrabold text-white">i</span>
-            <span className="min-w-0 break-words">Nếu danh sách cơ sở chưa tải được thì làm gì?</span>
+            <span className="min-w-0 flex-1 break-words">Nếu danh sách cơ sở chưa tải được thì làm gì?</span>
+            {/* Vòng 19 S3b: chỉ báo mở/đóng bằng chữ + mũi tên xoay,
+                không dựa vào dấu mặc định của trình duyệt. */}
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--his-ocean-tint)] px-2.5 py-1 text-xs font-bold text-[var(--his-ocean-primary)]">
+              <span className="group-open:hidden">Mở hướng dẫn</span>
+              <span className="hidden group-open:inline">Đóng hướng dẫn</span>
+              <span aria-hidden="true" className="leading-none transition-transform group-open:rotate-180">▾</span>
+            </span>
           </summary>
           <div className="min-w-0 space-y-3 border-t border-[var(--his-ocean-border)] px-5 py-4 text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
             <p className="break-words">
