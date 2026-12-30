@@ -249,11 +249,21 @@ export function getSession(id: string | undefined | null): OperatorModel | null 
  * nguyên mốc mint (trần tuyệt đối 12 giờ không bị gia hạn lén) và
  * trượt idle như getSession. Id lạ/hết hạn/đã hủy -> false, không
  * hồi sinh phiên.
+ *
+ * Vòng 35 S5: operator trắng danh tính -> false, không đụng phiên
+ * cũ. createSession (vòng 27) và rotateSessionId (vòng 32) đều
+ * chốt danh tính thật (userId/userCode không trắng) nhưng helper
+ * này trước đây thay operator vô điều kiện: caller đưa operator
+ * trắng/sai kiểu là phiên đang sống bị xóa danh tính tại chỗ mà
+ * vẫn qua requireOperator (guard trang không xét lại danh tính)
+ * và identitySig ký userCode trắng — đúng họ lỗi vòng 27/32 đã
+ * đóng ở hai đường mint/xoay, còn sót ở đường cập nhật.
  */
 export function updateSessionOperator(
   presentedId: string | undefined | null,
   operator: OperatorModel,
 ): boolean {
+  if (!hasOperatorIdentity(operator)) return false;
   const bareId = resolvePresentedSessionId(presentedId);
   if (!bareId) return false;
   const rec = store.get(bareId);
