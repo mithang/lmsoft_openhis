@@ -1,0 +1,112 @@
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * Vòng 13 slice S4 web-base-web: premium ocean + tiếng Việt có dấu cho
+ * dữ liệu cơ bản / danh mục thuốc / danh mục thu phí +
+ * ChargeFeeBrowse/DiagnoseLookup. Khóa khoảng trống đo được trên nền
+ * fcb9e9ebb: ring focus trong suốt rgb(18 131 195/0,4–0,55) chỉ đạt
+ * 1,57–2,09:1 trên trắng (dưới ngưỡng 3:1 của chỉ báo focus, vòng 12
+ * S2 đã sửa ở component dùng chung nhưng sót ở phạm vi này), nhãn
+ * eyebrow/hướng dẫn text-xs, ô tìm kiếm chưa type=search, chưa có nút
+ * xóa từ khóa ở thu phí/chẩn đoán, lỗi bác sĩ theo chức vụ chưa có
+ * thử lại tại chỗ. Không đổi logic/API/action/data-testid cũ.
+ */
+const read = (p: string) => readFileSync(p, 'utf8');
+const client = read('src/app/du-lieu-co-ban/CatalogClient.tsx');
+const hero = read('src/app/du-lieu-co-ban/PremiumCatalogHero.tsx');
+const strip = read('src/app/danh-muc-thuoc/PremiumGuideStrip.tsx');
+const tabs = read('src/app/du-lieu-co-ban/dang-bao-che/DrugFormulationTabs.tsx');
+const link = read('src/app/du-lieu-co-ban/dang-bao-che/FormulationUsageLink.tsx');
+const duty = read('src/app/du-lieu-co-ban/chuc-vu/DutyDoctors.tsx');
+const fee = read('src/components/ChargeFeeBrowse.tsx');
+const diag = read('src/components/DiagnoseLookup.tsx');
+
+function tsxFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const p = join(dir, name);
+    return statSync(p).isDirectory() ? tsxFiles(p) : p.endsWith('.tsx') ? [p] : [];
+  });
+}
+const scopeFiles = [
+  ...tsxFiles('src/app/du-lieu-co-ban'),
+  ...tsxFiles('src/app/danh-muc-thuoc'),
+  ...tsxFiles('src/app/danh-muc-thu-phi'),
+  'src/components/ChargeFeeBrowse.tsx',
+  'src/components/DiagnoseLookup.tsx',
+];
+const scope = scopeFiles.map(read).join('\n');
+
+function luminance(hex: string): number {
+  const channels = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const linear = channels.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+}
+const contrastOnWhite = (hex: string) => 1.05 / (luminance(hex) + 0.05);
+
+describe('vòng 13 S4 ring focus đặc ocean, không còn ring trong suốt', () => {
+  it('toàn phạm vi 0 ring trong suốt, 0 teal/amber/cầu vồng', () => {
+    expect(scope).not.toContain('rgb(18_131_195/');
+    expect(scope).not.toMatch(/\b(teal|emerald|amber|indigo|violet|purple|fuchsia)-[0-9]/);
+  });
+
+  it('ring đặc accent #1283C3 đạt ≥3:1 trên trắng, outline chính #0A4D73 đạt AA chữ', () => {
+    expect(contrastOnWhite('1283C3')).toBeGreaterThanOrEqual(3);
+    expect(contrastOnWhite('0A4D73')).toBeGreaterThanOrEqual(4.5);
+    for (const src of [client, tabs, link]) {
+      expect(src).toContain('focus-visible:outline-[var(--his-ocean-primary)]');
+      expect(src).toContain('ring-[var(--his-ocean-accent)]');
+    }
+  });
+
+  it('eyebrow + hướng dẫn nhanh lên text-sm, giới thiệu hero text-base', () => {
+    expect(hero).toContain('text-sm font-semibold uppercase tracking-wide text-[#9CCFE8]');
+    expect(hero).toContain('max-w-3xl text-base leading-relaxed text-[#EAF4FA]');
+    expect(strip).toContain('text-sm font-semibold uppercase tracking-wide');
+    expect(strip).toContain('Cách dùng nhanh');
+    expect(link).toContain('px-3 py-1 text-sm font-medium');
+  });
+});
+
+describe('vòng 13 S4 tìm kiếm + trạng thái', () => {
+  it('ô tìm kiếm type=search, không tự điền, phím Enter tìm kiếm', () => {
+    for (const src of [client, fee, diag]) {
+      expect(src).toContain('type="search"');
+      expect(src).toContain('autoComplete="off"');
+      expect(src).toContain('enterKeyHint="search"');
+    }
+  });
+
+  it('thu phí: nút xóa từ khóa tải lại toàn bộ, đếm dạng viên trạng thái, aria-pressed nhóm đang xem', () => {
+    expect(fee).toContain('data-testid="charge-category-clear"');
+    expect(fee).toContain("void fetchCategories('')");
+    expect(fee).toContain('Xóa từ khóa');
+    expect(fee).toContain('aria-pressed={active}');
+    expect(fee).toContain('data-testid="charge-category-count"');
+    expect(fee).toContain('rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)]');
+  });
+
+  it('chẩn đoán: nút xóa từ khóa đặt lại trang 1, lỗi vạch trái đỏ, đếm dạng viên trạng thái', () => {
+    expect(diag).toContain('data-testid="chan-doan-clear-search"');
+    expect(diag).toContain("setAppliedQ('')");
+    expect(diag).toContain('border-l-4 border-l-red-700');
+    expect(diag).toContain('data-testid="chan-doan-total"');
+    expect(diag).toContain('Thử tải lại');
+  });
+
+  it('bác sĩ theo chức vụ: lỗi có thử lại tại chỗ như mẫu dot-3397', () => {
+    expect(duty).toContain('onRetry={() => setReloadSeq((n) => n + 1)}');
+    expect(duty).toContain('}, [dutyCode, reloadSeq]);');
+    expect(duty).toContain('Không tải được danh sách bác sĩ');
+  });
+
+  it('giữ nguyên API/data-testid cũ và tiếng Việt có dấu', () => {
+    expect(fee).toContain('/api/danh-muc/nhom-thu-phi-manage');
+    expect(diag).toContain('/api/danh-muc/chan-doan');
+    expect(client).toContain('Tổng số:');
+    expect(client).toContain('Trang trước');
+    expect(fee).toContain('Nhóm thu phí (57 nhóm)');
+    expect(diag).toContain('Tìm theo mã hoặc tên chẩn đoán');
+  });
+});

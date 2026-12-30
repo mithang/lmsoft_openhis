@@ -112,17 +112,33 @@ export function ChargeFeeBrowse() {
         <label className="flex flex-col gap-1 text-sm font-medium text-[var(--his-ocean-text)]">
           Tìm theo tên / mã nhóm
           <input
-            type="text"
+            type="search"
+            autoComplete="off"
+            enterKeyHint="search"
+            data-testid="charge-category-search"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: 04, Phí xét nghiệm…"
             className="min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none transition placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]"
           />
         </label>
-        <div>
+        <div className="flex flex-wrap gap-2">
           <AppButton type="submit" loading={loading}>
             Tìm nhóm thu phí
           </AppButton>
+          {keyword.trim() ? (
+            <AppButton
+              type="button"
+              variant="secondary"
+              data-testid="charge-category-clear"
+              onClick={() => {
+                setKeyword('');
+                void fetchCategories('');
+              }}
+            >
+              Xóa từ khóa
+            </AppButton>
+          ) : null}
         </div>
       </form>
 
@@ -137,7 +153,7 @@ export function ChargeFeeBrowse() {
           />
         ) : (
           <>
-            <p role="status" aria-live="polite" className="mb-2 text-sm font-medium text-[var(--his-ocean-text-muted)]" data-testid="charge-category-count">
+            <p role="status" aria-live="polite" className="mb-3 inline-flex min-h-[44px] max-w-full flex-wrap items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 text-sm font-medium text-[var(--his-ocean-deep)]" data-testid="charge-category-count">
               {(categories?.length ?? 0) === 0
                 ? 'Không tìm thấy nhóm thu phí nào với điều kiện trên.'
                 : `Tìm thấy ${categories?.length} nhóm thu phí thật.`}
@@ -168,6 +184,7 @@ export function ChargeFeeBrowse() {
                     return (
                       <AppButton
                         variant={active ? 'primary' : 'secondary'}
+                        aria-pressed={active}
                         onClick={() => setSelected({ dlCode: code, dlmc: name })}
                       >
                         {active ? 'Đang xem' : 'Xem hạng mục'}

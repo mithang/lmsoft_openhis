@@ -26,6 +26,8 @@ function cellText(v: unknown): string {
 export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName: string }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // Vòng 13 S4: thử tải lại tại chỗ khi lỗi, đồng bộ mẫu dot-3397.
+  const [reloadSeq, setReloadSeq] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -54,7 +56,7 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
     return () => {
       cancelled = true;
     };
-  }, [dutyCode]);
+  }, [dutyCode, reloadSeq]);
 
   return (
     <section aria-label="Bác sĩ ngoại trú theo chức vụ" className="mt-6 min-w-0 rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 shadow-sm sm:p-5" data-testid="duty-doctors">
@@ -63,7 +65,7 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
       </h2>
       {loadError ? (
         <div data-testid="duty-doctors-error">
-          <ErrorState title="Không tải được danh sách bác sĩ" description={loadError} />
+          <ErrorState title="Không tải được danh sách bác sĩ" description={loadError} onRetry={() => setReloadSeq((n) => n + 1)} />
         </div>
       ) : rows === null ? (
         <div data-testid="duty-doctors-loading">

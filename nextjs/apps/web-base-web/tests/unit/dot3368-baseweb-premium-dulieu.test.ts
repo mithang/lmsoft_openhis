@@ -60,13 +60,14 @@ describe('dot-3368 bảng/nút/ô nhập dữ liệu cơ bản', () => {
     expect(client).toContain('className="his-crud-table min-w-0 max-w-full"');
     // dot-3417: viền/focus dùng token ocean thay hex cứng.
     expect(client).toContain('min-h-[44px] w-full min-w-0 rounded-lg border border-[var(--his-control-border)]');
-    expect(client).toContain('focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.4)]');
+    // Vòng 13 S4: ring đặc accent thay ring trong suốt (tương phản focus ≥3:1).
+    expect(client).toContain('focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)]');
     expect(client).toContain('bg-[var(--his-ocean-bg)]');
   });
 
   it('nút chọn/phân trang ≥44px cả hai chiều, focus-visible ring ocean, disabled rõ', () => {
     expect(client).toContain('min-h-[44px] min-w-[44px]');
-    expect(client).toContain('focus-visible:ring-[rgb(18_131_195/0.55)]');
+    expect(client).toContain('focus-visible:ring-[var(--his-ocean-accent)]');
     // dot-3417: disabled nay đổi viền/nền/chữ token thay opacity.
     expect(client).toContain('disabled:cursor-not-allowed disabled:border-[var(--his-ocean-border)] disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)]');
     expect(client).toContain('Trang trước');
@@ -76,7 +77,7 @@ describe('dot-3368 bảng/nút/ô nhập dữ liệu cơ bản', () => {
   it('tab dạng bào chế: tab đang chọn gradient ocean, ≥44px, focus ring', () => {
     expect(tabs).toContain('bg-[image:var(--his-gradient-primary)] text-white shadow-sm');
     expect(tabs).toContain('min-h-[44px] min-w-[44px]');
-    expect(tabs).toContain('focus-visible:ring-[rgb(18_131_195/0.55)]');
+    expect(tabs).toContain('focus-visible:ring-[var(--his-ocean-accent)]');
     expect(tabs).toContain('Bảng dạng bào chế');
     expect(tabs).toContain('Liên hệ cách dùng');
   });

@@ -140,6 +140,9 @@ export function CatalogClient({
         <label className="flex min-w-0 grow flex-col gap-1 text-sm font-semibold text-[var(--his-ocean-deep)]">
           {searchPlaceholder}
           <input
+            type="search"
+            autoComplete="off"
+            enterKeyHint="search"
             data-testid={`${testId}-search`}
             value={query}
             onChange={(e) => {
@@ -147,7 +150,7 @@ export function CatalogClient({
               setPage(1);
             }}
             placeholder={searchPlaceholder}
-            className="min-h-[44px] w-full min-w-0 rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none transition-shadow placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.4)]"
+            className="min-h-[44px] w-full min-w-0 rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none transition-shadow placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]"
           />
         </label>
         {query.trim() ? (
@@ -158,7 +161,7 @@ export function CatalogClient({
               setQuery('');
               setPage(1);
             }}
-            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-header)] transition-colors hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)]"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-header)] transition-colors hover:bg-[var(--his-ocean-tint)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)]"
           >
             Xóa từ khóa
           </button>
@@ -194,7 +197,7 @@ export function CatalogClient({
                         type="button"
                         data-testid={`${testId}-select-${identityText(r[searchKeys[0] ?? ''])}`}
                         onClick={() => onSelectRow(r)}
-                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-primary)] transition-colors hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)]"
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-primary)] transition-colors hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)]"
                       >
                         {selectLabel}
                       </button>
@@ -228,7 +231,7 @@ export function CatalogClient({
             data-testid={`${testId}-prev`}
             disabled={safePage <= 1}
             onClick={() => setPage(safePage - 1)}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-primary)] transition-colors hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)] disabled:cursor-not-allowed disabled:border-[var(--his-ocean-border)] disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)]"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-primary)] transition-colors hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] disabled:cursor-not-allowed disabled:border-[var(--his-ocean-border)] disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)]"
           >
             Trang trước
           </button>
@@ -237,7 +240,7 @@ export function CatalogClient({
             data-testid={`${testId}-next`}
             disabled={safePage >= totalPages}
             onClick={() => setPage(safePage + 1)}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-primary)] transition-colors hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)] disabled:cursor-not-allowed disabled:border-[var(--his-ocean-border)] disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)]"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-sm font-semibold text-[var(--his-ocean-primary)] transition-colors hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] disabled:cursor-not-allowed disabled:border-[var(--his-ocean-border)] disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)]"
           >
             Trang sau
           </button>

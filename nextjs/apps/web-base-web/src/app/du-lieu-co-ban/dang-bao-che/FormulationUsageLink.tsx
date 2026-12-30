@@ -143,7 +143,7 @@ export function FormulationUsageLink() {
           data-testid="lien-he-jxcode"
           value={jxCode}
           onChange={(e) => setJxCode(e.target.value)}
-          className="min-h-[44px] w-full min-w-0 rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none transition-shadow placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.4)]"
+          className="min-h-[44px] w-full min-w-0 rounded-lg border border-[var(--his-control-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none transition-shadow placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]"
         >
           {jxOptions.map((o) => (
             <option key={o.code} value={o.code}>
@@ -158,7 +158,7 @@ export function FormulationUsageLink() {
       {linkedLabels.length > 0 ? (
         <ul className="mt-2 flex flex-wrap gap-2" data-testid="lien-he-codes">
           {linkedLabels.map((label) => (
-            <li key={label} className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--his-ocean-border)] bg-white px-3 py-1 text-[13px] font-medium text-[var(--his-ocean-deep)] shadow-sm">
+            <li key={label} className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--his-ocean-border)] bg-white px-3 py-1 text-sm font-medium text-[var(--his-ocean-deep)] shadow-sm">
               {label}
             </li>
           ))}
