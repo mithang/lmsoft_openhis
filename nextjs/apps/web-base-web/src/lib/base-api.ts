@@ -330,6 +330,63 @@ export const BaseRowsSchema = pagedRows;
 const nullableStr = z.string().nullable();
 const entityInt = z.number().int().min(-2147483648).max(2147483647);
 
+// Vòng 16 S2 (LC-039, số đếm ủy quyền): Organize_GetAuthOrganizeList
+// nhánh Areas trả List<Node> đúng hình BaseController.Node() với
+// parentId=null, showcheck=true, checkstate là số nguyên đếm cơ sở
+// đã ủy quyền cho ứng dụng. Schema rows dùng chung trước đây chỉ
+// kiểm dòng là đối tượng nên checkstate chuỗi/lẻ/âm, trùng mã cơ
+// sở hay lệch hình Node vẫn qua BFF, số đếm hiện ở giao diện có
+// thể lệch dữ liệu thật mà không lỗi tường minh. Nay action này
+// typed fail-closed tại BFF: mã cơ sở không trắng/trùng (kể cả
+// khác khoảng trắng bao)/khác dấu "*", checkstate nguyên không âm
+// trong trần int32 của gốc; [] thật giữ nguyên. Action rows khác
+// giữ BaseRowsSchema như cũ.
+export const AuthOrgNodeSchema = z
+  .object({
+    id: z.string(),
+    text: nullableStr,
+    value: nullableStr,
+    parentId: z.null(),
+    isexpand: z.literal(true),
+    complete: z.literal(true),
+    showcheck: z.literal(true),
+    checkstate: entityInt.min(0),
+    hasChildren: z.literal(false),
+    img: nullableStr,
+    Ex1: nullableStr,
+    Code: nullableStr,
+    Ex3: nullableStr,
+  })
+  .passthrough();
+export type AuthOrgNodeRow = z.infer<typeof AuthOrgNodeSchema>;
+
+export const AuthOrgNodesSchema = z
+  .array(AuthOrgNodeSchema)
+  .transform((nodes, ctx) => {
+    const seen = new Set<string>();
+    for (const node of nodes) {
+      const id = node.id.trim();
+      if (!id || id === '*' || seen.has(id)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'máy chủ trả danh sách cơ sở ủy quyền không hợp lệ',
+        });
+        return z.NEVER;
+      }
+      seen.add(id);
+    }
+    return nodes;
+  });
+
+/** Schema kind 'rows' theo action: danh sách ủy quyền typed, còn lại dùng chung. */
+export function baseRowsSchemaForAction(
+  action: string,
+): z.ZodType<unknown, z.ZodTypeDef, unknown> {
+  return action === 'Organize_GetAuthOrganizeList'
+    ? AuthOrgNodesSchema
+    : BaseRowsSchema;
+}
+
 export const SurgeryFormSchema = z
   .object({
     id: entityInt,
@@ -993,6 +1050,27 @@ export const BaseAckSchema = z
   .transform((result) => ({ result }));
 export type BaseAck = z.infer<typeof BaseAckSchema>;
 
+// Vòng 16 S2 (LC-039): AuthCancelAllOrganize gốc chỉ trả
+// Ok("Thao tác thành công.") — không kèm số dòng đã xóa. Ack
+// thông điệp lạ hoặc trường số đếm bịa (deletedCount/count) kèm
+// theo là lệch spec, không được thành công giả; số đếm ủy quyền
+// sau hủy phải lấy từ lần đọc lại checkstate, không suy từ ack.
+// Action ack khác giữ BaseAckSchema (message tự do + extra thật
+// như {id} của SysMedicine_SubmitKssForm).
+export const AuthCancelAllAckSchema = z
+  .object({ message: z.literal('Thao tác thành công.') })
+  .strict()
+  .transform((result) => ({ result }));
+
+/** Schema kind 'ack' theo action: AuthCancelAll chốt đúng gốc, còn lại dùng chung. */
+export function baseAckSchemaForAction(
+  action: string,
+): z.ZodType<unknown, z.ZodTypeDef, unknown> {
+  return action === 'Application_AuthCancelAllOrganize'
+    ? AuthCancelAllAckSchema
+    : BaseAckSchema;
+}
+
 // dot-3366 (vòng 4 slice 5/6): 7 action kind 'any' còn lại trong
 // allowlist BFF trước đây qua z.unknown() passthrough — payload
 // lệch spec lọt tới caller rồi bị lọc/nén thành rỗng giả (vd
@@ -1413,11 +1491,11 @@ export async function callBase(
     kind === 'paged'
       ? BasePagedSchema
       : kind === 'rows'
-        ? BaseRowsSchema
+        ? baseRowsSchemaForAction(action)
         : kind === 'row'
           ? baseRowSchemaForAction(action)
           : kind === 'ack'
-            ? BaseAckSchema
+            ? baseAckSchemaForAction(action)
             : baseAnySchemaForAction(action);
   const token = await getBaseToken();
   const run = async (t: string): Promise<unknown> => {

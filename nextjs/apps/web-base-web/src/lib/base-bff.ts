@@ -136,6 +136,40 @@ export function stripClientIdentitySignature<T extends Record<string, unknown>>(
   return stripIdentitySigValue(payload, 0, new WeakMap()) as T;
 }
 
+/**
+ * Vòng 16 S2 (LC-039): chốt hợp đồng đầu vào AuthCancelAll tại
+ * BFF trước thao tác xóa toàn bộ ủy quyền cơ sở của một ứng dụng.
+ * Gốc Application/Organizes chỉ gửi keyValue; controller HOSP.API
+ * đọc Key() = P("keyValue", "id") nên keyValue trắng vẫn lấy khóa
+ * id dự phòng, số/mảng/bool bị ép chuỗi, khóa trùng khác
+ * hoa-thường lấy khóa đầu tiên theo thứ tự JSON — yêu cầu mơ hồ
+ * có thể hủy ủy quyền của ứng dụng khác với ý định hiển thị. Nay
+ * chỉ nhận đúng một khóa keyValue (mọi hoa-thường) là chuỗi không
+ * trắng, khác dấu "*" dùng chung SSO, không trường lạ; hợp lệ thì
+ * chuẩn hóa tại chỗ về đúng {keyValue} đã cắt khoảng trắng bao
+ * (backend P() cũng cắt). Trả thông điệp lỗi tiếng Việt hoặc null.
+ */
+export function validateAuthCancelAllPayload(
+  payload: Record<string, unknown>,
+): string | null {
+  const keys = Object.keys(payload);
+  const keyValueKeys = keys.filter((k) => k.toLowerCase() === 'keyvalue');
+  if (keys.length !== 1 || keyValueKeys.length !== 1) {
+    return 'Tham số hủy tất cả ủy quyền không hợp lệ, vui lòng chọn lại ứng dụng';
+  }
+  const value = payload[keyValueKeys[0]];
+  if (typeof value !== 'string' || !value.trim()) {
+    return 'Vui lòng chọn ứng dụng cần hủy tất cả ủy quyền cơ sở';
+  }
+  const keyValue = value.trim();
+  if (keyValue === '*') {
+    return 'Không thể hủy ủy quyền của mã ứng dụng đặc biệt';
+  }
+  for (const k of keys) delete payload[k];
+  payload.keyValue = keyValue;
+  return null;
+}
+
 export function baseResultCount(data: unknown): number {
   if (Array.isArray(data)) return data.length;
   if (data && typeof data === 'object') {
@@ -207,6 +241,19 @@ async function dispatch(
       }
       for (const k of appIdKeys) delete payload[k];
       payload.appid = appIdValue.trim();
+    }
+    // Vòng 16 S2 (LC-039): AuthCancelAll sai hợp đồng keyValue ->
+    // 400 tường minh, không gọi upstream (validateAuthCancelAllPayload
+    // ở trên; sanitize đã bỏ null nên keyValue có mặt là giá trị
+    // thật client gửi, khóa id dự phòng/trùng/trường lạ đều chặn).
+    if (action === 'Application_AuthCancelAllOrganize') {
+      const authCancelError = validateAuthCancelAllPayload(payload);
+      if (authCancelError) {
+        return withSessionRefresh(
+          req,
+          NextResponse.json({ ok: false, error: authCancelError }, { status: 400 }),
+        );
+      }
     }
     // dot-3353: page/rows/pagination hỏng -> 400, không gọi upstream
     // (validateBasePagination ở trên; sanitize đã bỏ null nên khóa có
