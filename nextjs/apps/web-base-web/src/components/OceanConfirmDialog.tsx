@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef } from 'react';
-import { trapFocusIndex } from '@/lib/form-a11y';
+import { focusRestoreTarget, trapFocusIndex } from '@/lib/form-a11y';
 
 /**
  * dot-3359 (slice 5/6 web-base-web vòng 3): hộp thoại xác nhận dùng
@@ -11,6 +11,9 @@ import { trapFocusIndex } from '@/lib/form-a11y';
  * nút cao tối thiểu 44px, Esc/bấm nền = hủy, Tab giữ trong hộp
  * thoại, mở thì focus nút Hủy (lựa chọn an toàn, tránh Enter lỡ
  * tay xác nhận thao tác phá hủy), đóng thì trả focus về nút đã mở.
+ * Vòng 27 S3: Esc/Tab nghe toàn cục khi mở (tiêu điểm rơi về
+ * body sau khi bấm vào chữ trong thẻ vẫn hủy/vòng Tab được),
+ * nút mở bị vô hiệu/đã gỡ thì trả tiêu điểm lùi về main.
  */
 
 export interface OceanConfirmRequest {
@@ -36,39 +39,73 @@ export function OceanConfirmDialog({
   const cancelRef = useRef<HTMLButtonElement | null>(null);
   const confirmRef = useRef<HTMLButtonElement | null>(null);
   const openerRef = useRef<Element | null>(null);
+  // request là đối tượng inline ở nơi gọi nên đổi danh tính mỗi
+  // lần cha render; chỉ coi là mở/đóng khi chuyển trạng thái.
+  const wasOpenRef = useRef(false);
+
+  // Vòng 27 S3: onCancel qua ref để effect phím toàn cục không
+  // chạy lại (và không ghi đè nút mở gốc) mỗi lần cha render.
+  const onCancelRef = useRef(onCancel);
+  onCancelRef.current = onCancel;
 
   useEffect(() => {
-    if (!request) return;
-    openerRef.current = document.activeElement;
-    cancelRef.current?.focus();
-    return () => {
+    if (!request) {
+      if (!wasOpenRef.current) return;
+      wasOpenRef.current = false;
+      // Đóng: trả tiêu điểm về nút mở nếu còn dùng được; nút mở
+      // bị vô hiệu khi đang ghi hoặc đã gỡ khỏi DOM thì lùi về
+      // main tabIndex -1 của Shell thay vì rơi về đầu trang.
       const opener = openerRef.current;
-      if (opener instanceof HTMLElement && document.contains(opener)) {
-        opener.focus();
+      if (opener) {
+        const main = document.querySelector<HTMLElement>('main[tabindex="-1"]');
+        const target = focusRestoreTarget({
+          connected: opener instanceof HTMLElement && document.contains(opener),
+          disabled:
+            opener instanceof HTMLElement &&
+            'disabled' in opener &&
+            Boolean((opener as { disabled?: unknown }).disabled),
+          isBody: opener === document.body,
+          hasMain: main !== null,
+        });
+        if (target === 'opener' && opener instanceof HTMLElement) opener.focus();
+        else if (target === 'main') main?.focus();
+        openerRef.current = null;
       }
-      openerRef.current = null;
-    };
+      return;
+    }
+    // Chỉ chuyển đóng->mở mới ghi nút mở và vào nút Hủy an
+    // toàn; cha render lại/đổi nội dung khi đang mở không kéo
+    // tiêu điểm khỏi nút người dùng đang đứng.
+    if (!wasOpenRef.current) {
+      wasOpenRef.current = true;
+      if (!openerRef.current) openerRef.current = document.activeElement;
+      cancelRef.current?.focus();
+    }
+    // Nghe Esc/Tab toàn cục (capture): bấm vào chữ trong thẻ làm
+    // tiêu điểm rơi về body, nếu chỉ nghe trên nền hộp thoại thì
+    // Esc chết và Tab đi ra nền sau lưng aria-modal.
+    function onDocumentKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onCancelRef.current();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const buttons = [cancelRef.current, confirmRef.current].filter(
+        (b): b is HTMLButtonElement => b !== null,
+      );
+      const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
+      const next = trapFocusIndex(current, buttons.length, e.shiftKey);
+      if (next >= 0) {
+        e.preventDefault();
+        buttons[next]?.focus();
+      }
+    }
+    document.addEventListener('keydown', onDocumentKeyDown, true);
+    return () => document.removeEventListener('keydown', onDocumentKeyDown, true);
   }, [request]);
 
   if (!request) return null;
-
-  function onKeyDown(e: React.KeyboardEvent) {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      onCancel();
-      return;
-    }
-    if (e.key !== 'Tab') return;
-    const buttons = [cancelRef.current, confirmRef.current].filter(
-      (b): b is HTMLButtonElement => b !== null,
-    );
-    const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    const next = trapFocusIndex(current, buttons.length, e.shiftKey);
-    if (next >= 0) {
-      e.preventDefault();
-      buttons[next]?.focus();
-    }
-  }
 
   return (
     <div
@@ -76,7 +113,6 @@ export function OceanConfirmDialog({
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
-      onKeyDown={onKeyDown}
     >
       <div
         role="alertdialog"

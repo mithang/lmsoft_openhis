@@ -27,6 +27,11 @@ import {
  * phím, ô tích từng dòng nêu tên cơ sở + ứng dụng đang ủy
  * quyền, nút lưu/ủy quyền/hủy nêu tên ứng dụng, xóa từ khóa
  * trả tiêu điểm về ô tìm cơ sở.
+ * Vòng 27 S3 a11y: ghi xong đưa tiêu điểm tới thông báo/lỗi
+ * (nút ghi bị vô hiệu trong lúc busy nên tiêu điểm rơi về đầu
+ * trang), ba nút thử tải lại tự gỡ khỏi DOM nên tải xong đưa
+ * tiêu điểm về dòng đếm/ô chọn ứng dụng hoặc hộp lỗi; tải đầu
+ * và đổi ứng dụng không cướp tiêu điểm.
  */
 
 interface BffBody {
@@ -104,6 +109,35 @@ export function AppOrgAuthClient() {
   const pendingExternalReloadRef = useRef(false);
   // dot-3397: thử tải lại danh sách ứng dụng tại chỗ khi lỗi.
   const [appsReloadSeq, setAppsReloadSeq] = useState(0);
+  // Vòng 27 S3: đích tiêu điểm chờ sau ghi/tải lại do người
+  // dùng chủ động bấm; null = không cướp tiêu điểm (tải đầu,
+  // đổi ứng dụng, tải lại do thay đổi bên ngoài).
+  const noticeRef = useRef<HTMLParagraphElement | null>(null);
+  const errorRef = useRef<HTMLDivElement | null>(null);
+  const countRef = useRef<HTMLParagraphElement | null>(null);
+  const pendingFocusRef = useRef<'write-result' | 'orgs-result' | 'apps-result' | null>(null);
+  useEffect(() => {
+    const pending = pendingFocusRef.current;
+    if (!pending) return;
+    if (pending === 'write-result') {
+      if (busy || (!notice && !error)) return;
+      pendingFocusRef.current = null;
+      (noticeRef.current ?? errorRef.current)?.focus();
+    } else if (pending === 'orgs-result') {
+      if (!orgs && !error) return;
+      pendingFocusRef.current = null;
+      (countRef.current ?? errorRef.current)?.focus();
+    } else {
+      if (!apps && !error) return;
+      pendingFocusRef.current = null;
+      const appSelect = apps ? document.getElementById(appSelectId) : null;
+      if (appSelect) appSelect.focus();
+      // Danh sách ứng dụng rỗng thật: không có ô chọn, lùi về
+      // main thay vì để tiêu điểm rơi về đầu trang.
+      else if (apps) document.querySelector<HTMLElement>('main[tabindex="-1"]')?.focus();
+      else errorRef.current?.focus();
+    }
+  }, [busy, notice, error, orgs, apps, appSelectId]);
 
   const loadOrgs = useCallback(
     async (id: string): Promise<AuthOrgNode[] | null> => {
@@ -211,6 +245,7 @@ export function AppOrgAuthClient() {
   }, [loadOrgs]);
 
   async function runWrite(action: string, payload: Record<string, unknown>) {
+    pendingFocusRef.current = 'write-result';
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -302,13 +337,14 @@ export function AppOrgAuthClient() {
 
   if (error && !apps) {
     return (
-      <div data-testid="app-org-auth-error" role="alert" className="rounded-[var(--his-radius-md)] border border-red-200 bg-red-50 px-3 py-3 text-sm text-red-800">
+      <div ref={errorRef} tabIndex={-1} data-testid="app-org-auth-error" role="alert" className="rounded-[var(--his-radius-md)] border border-red-200 bg-red-50 px-3 py-3 text-sm text-red-800 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
         <p>{error}</p>
         <button
           type="button"
           data-testid="app-org-auth-retry"
           aria-label="Thử tải lại danh sách ứng dụng để ủy quyền cơ sở"
           onClick={() => {
+            pendingFocusRef.current = 'apps-result';
             setError(null);
             setAppsReloadSeq((n) => n + 1);
           }}
@@ -380,7 +416,7 @@ export function AppOrgAuthClient() {
       </div>
 
       {error ? (
-        <div data-testid="app-org-auth-error" role="alert" className="mt-3 rounded-[var(--his-radius-md)] border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800">
+        <div ref={errorRef} tabIndex={-1} data-testid="app-org-auth-error" role="alert" className="mt-3 rounded-[var(--his-radius-md)] border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
           <p>{error}</p>
           {!orgs && appId ? (
             <button
@@ -388,7 +424,7 @@ export function AppOrgAuthClient() {
               data-testid="app-org-auth-orgs-retry"
               aria-label={`Tải lại danh sách cơ sở ủy quyền${appName ? ` cho ứng dụng ${appName}` : ''}`}
               disabled={busy}
-              onClick={() => void loadOrgs(appId)}
+              onClick={() => { pendingFocusRef.current = 'orgs-result'; void loadOrgs(appId); }}
               className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-red-700 bg-white px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:border-red-200 disabled:text-[var(--his-ocean-text-muted)]"
             >
               Tải lại danh sách cơ sở
@@ -407,7 +443,7 @@ export function AppOrgAuthClient() {
             type="button"
             data-testid="app-org-auth-stale-reload"
             disabled={busy}
-            onClick={() => void loadOrgs(appId)}
+            onClick={() => { pendingFocusRef.current = 'orgs-result'; void loadOrgs(appId); }}
             className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[var(--his-control-border)] bg-white px-3 py-2 text-sm font-semibold text-[var(--his-ocean-header)] transition hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:text-[var(--his-ocean-text-muted)]"
           >
             Tải lại trạng thái ủy quyền
@@ -415,7 +451,7 @@ export function AppOrgAuthClient() {
         </div>
       ) : null}
       {notice ? (
-        <p data-testid="app-org-auth-notice" role="status" aria-live="polite" className="mt-3 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-medium text-[var(--his-ocean-header)]">
+        <p ref={noticeRef} tabIndex={-1} data-testid="app-org-auth-notice" role="status" aria-live="polite" className="mt-3 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-medium text-[var(--his-ocean-header)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
           {notice}
         </p>
       ) : null}
@@ -429,7 +465,7 @@ export function AppOrgAuthClient() {
 
       {orgs ? (
         <>
-          <p role="status" aria-live="polite" className="mt-3 text-sm font-medium text-[var(--his-ocean-text-muted)]" data-testid="app-org-auth-count">
+          <p ref={countRef} tabIndex={-1} role="status" aria-live="polite" className="mt-3 rounded-md text-sm font-medium text-[var(--his-ocean-text-muted)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]" data-testid="app-org-auth-count">
             {/* Vòng 16 S1: số đã ủy quyền lấy từ checkstate đã
                 lưu; lựa chọn đang sửa dở hiện riêng, không mạo
                 danh trạng thái đã lưu. */}
@@ -521,6 +557,7 @@ export function AppOrgAuthClient() {
               data-testid="app-org-auth-save"
               aria-label={`Lưu ủy quyền cơ sở cho ứng dụng ${appName || 'đang chọn'}`}
               disabled={busy || !dirty || staleAuth}
+              aria-busy={busy || undefined}
               onClick={save}
               className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-md bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-semibold text-white shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:bg-none disabled:bg-[var(--his-ocean-tint-strong)] disabled:text-[var(--his-ocean-text-muted)] disabled:shadow-none sm:flex-none"
             >
@@ -531,6 +568,7 @@ export function AppOrgAuthClient() {
               data-testid="app-org-auth-all"
               aria-label={`Ủy quyền tất cả cơ sở cho ứng dụng ${appName || 'đang chọn'}`}
               disabled={busy || staleAuth}
+              aria-busy={busy || undefined}
               onClick={() => setConfirmAction('all')}
               className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-md border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--his-ocean-header)] transition hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:border-[var(--his-ocean-border)] disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)] sm:flex-none"
             >
@@ -541,6 +579,7 @@ export function AppOrgAuthClient() {
               data-testid="app-org-auth-cancel-all"
               aria-label={`Hủy tất cả ủy quyền cơ sở của ứng dụng ${appName || 'đang chọn'}`}
               disabled={busy || staleAuth}
+              aria-busy={busy || undefined}
               onClick={() => setConfirmAction('cancel-all')}
               className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-md border border-red-700 bg-white px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:border-red-200 disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)] sm:flex-none"
             >
