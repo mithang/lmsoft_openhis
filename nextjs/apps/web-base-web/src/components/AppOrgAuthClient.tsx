@@ -5,9 +5,11 @@ import { OceanConfirmDialog } from '@/components/OceanConfirmDialog';
 import { errorText } from '@/lib/identity-text';
 import {
   APP_ORG_AUTH_CHANGED_EVENT,
+  authCheckstateMatches,
   buildUpdateAuthPayload,
   parseApplicationOptions,
   parseAuthOrgNodes,
+  savedAuthCount,
   type AppOption,
   type AppOrgAuthChangedDetail,
   type AuthOrgNode,
@@ -90,28 +92,43 @@ export function AppOrgAuthClient() {
   const searchId = useId();
   const groupErrorId = useId();
   const seq = useRef(0);
+  // Vòng 16 S1: nút hàng ghi cấp/thu quyền mọi cơ sở trong lúc
+  // chính danh sách này đang ghi (busy) trước đây bị bỏ qua lặng
+  // lẽ — lần đọc lại của lần ghi đang chạy có thể đã lấy dữ liệu
+  // trước thay đổi bên ngoài nên checkstate hiện cũ mà không biết.
+  // Nay ghi nhớ để đọc lại thêm sau khi lần ghi hiện tại xong.
+  const pendingExternalReloadRef = useRef(false);
   // dot-3397: thử tải lại danh sách ứng dụng tại chỗ khi lỗi.
   const [appsReloadSeq, setAppsReloadSeq] = useState(0);
 
-  const loadOrgs = useCallback(async (id: string): Promise<boolean> => {
-    const mySeq = ++seq.current;
-    setOrgs(null);
-    setError(null);
-    try {
-      const body = await bffGet('Organize_GetAuthOrganizeList', { appid: id });
-      if (seq.current !== mySeq) return false;
-      const nodes = parseAuthOrgNodes(body.data, body.count);
-      if (!nodes) throw new Error('Dữ liệu cơ sở ủy quyền trả về không đúng định dạng');
-      setOrgs(nodes);
-      setChecked(new Set(nodes.filter((n) => n.checked).map((n) => n.id)));
-      setStaleAuth(false);
-      return true;
-    } catch (e) {
-      if (seq.current !== mySeq) return false;
-      setError(e instanceof Error ? e.message : 'Không tải được danh sách cơ sở');
-      return false;
-    }
-  }, []);
+  const loadOrgs = useCallback(
+    async (id: string): Promise<AuthOrgNode[] | null> => {
+      const mySeq = ++seq.current;
+      setOrgs(null);
+      // Vòng 16 S1: xóa lựa chọn tích của ứng dụng/lần đọc trước
+      // ngay khi bắt đầu đọc lại — đọc lỗi mà vẫn giữ checked cũ
+      // thì trạng thái tích của ứng dụng trước rò sang ứng dụng
+      // mới; lỗi nhóm của lần lưu rỗng trước cũng không ở lại.
+      setChecked(new Set());
+      setGroupError(null);
+      setError(null);
+      try {
+        const body = await bffGet('Organize_GetAuthOrganizeList', { appid: id });
+        if (seq.current !== mySeq) return null;
+        const nodes = parseAuthOrgNodes(body.data, body.count);
+        if (!nodes) throw new Error('Dữ liệu cơ sở ủy quyền trả về không đúng định dạng');
+        setOrgs(nodes);
+        setChecked(new Set(nodes.filter((n) => n.checked).map((n) => n.id)));
+        setStaleAuth(false);
+        return nodes;
+      } catch (e) {
+        if (seq.current !== mySeq) return null;
+        setError(e instanceof Error ? e.message : 'Không tải được danh sách cơ sở');
+        return null;
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     let alive = true;
@@ -164,7 +181,13 @@ export function AppOrgAuthClient() {
   useEffect(() => {
     function onAuthChanged(event: Event) {
       const detail = (event as CustomEvent<AppOrgAuthChangedDetail>).detail;
-      if (!detail || detail.keyValue !== appIdRef.current || busyRef.current) return;
+      if (!detail || detail.keyValue !== appIdRef.current) return;
+      if (busyRef.current) {
+        // Đang ghi dở: không bỏ qua thay đổi bên ngoài, đánh dấu
+        // để runWrite đọc lại thêm khi lần ghi hiện tại xong.
+        pendingExternalReloadRef.current = true;
+        return;
+      }
       if (dirtyRef.current) {
         setStaleAuth(true);
         return;
@@ -190,13 +213,49 @@ export function AppOrgAuthClient() {
       // Trạng thái tích sau ghi lấy từ lần đọc lại thật
       // (checkstate backend), không tự suy từ nút vừa bấm; đọc
       // lại lỗi thì nói rõ chưa xác nhận được trạng thái mới.
-      const reloaded = await loadOrgs(appId);
-      setNotice(
-        reloaded
-          ? message
-          : `${message} Chưa tải lại được trạng thái ủy quyền mới nhất, vui lòng tải lại danh sách cơ sở để kiểm tra.`,
-      );
+      let reloaded = await loadOrgs(appId);
+      // Vòng 16 S1: thay đổi bên ngoài (nút hàng mục 02) đến
+      // trong lúc đang ghi được đọc lại thêm, tối đa ba lượt để
+      // không lặp vô hạn; còn tồn đọng thì đánh dấu trạng thái
+      // cũ và khóa Lưu như trường hợp sửa dở.
+      for (let round = 0; round < 3 && pendingExternalReloadRef.current; round += 1) {
+        pendingExternalReloadRef.current = false;
+        reloaded = await loadOrgs(appId);
+      }
+      if (pendingExternalReloadRef.current) {
+        pendingExternalReloadRef.current = false;
+        setStaleAuth(true);
+      }
+      if (!reloaded) {
+        setNotice(
+          `${message} Chưa tải lại được trạng thái ủy quyền mới nhất, vui lòng tải lại danh sách cơ sở để kiểm tra.`,
+        );
+      } else if (
+        !authCheckstateMatches(
+          action,
+          reloaded,
+          Array.isArray(payload.orgList)
+            ? (payload.orgList as string[])
+            : undefined,
+        )
+      ) {
+        // Vòng 16 S1 (LC-037/038): ghi báo thành công nhưng
+        // checkstate đọc lại chưa khớp thao tác vừa thực hiện —
+        // cảnh báo rõ, không hiện thành công trơn để lưu tiếp
+        // trên trạng thái chưa rõ.
+        setNotice(
+          `${message} Trạng thái tích đọc lại chưa khớp thao tác vừa thực hiện, vui lòng kiểm tra danh sách cơ sở bên dưới trước khi lưu tiếp.`,
+        );
+      } else {
+        setNotice(message);
+      }
     } catch (e) {
+      // Ghi thất bại mà đã có thay đổi bên ngoài trong lúc ghi:
+      // danh sách tích hiện tại đã cũ, khóa Lưu tới khi tải lại.
+      if (pendingExternalReloadRef.current) {
+        pendingExternalReloadRef.current = false;
+        setStaleAuth(true);
+      }
       setError(e instanceof Error ? e.message : 'Thao tác thất bại');
     } finally {
       setBusy(false);
@@ -328,7 +387,8 @@ export function AppOrgAuthClient() {
         <div data-testid="app-org-auth-stale" role="alert" className="mt-3 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-medium text-[var(--his-ocean-deep)]">
           <p>
             Ủy quyền cơ sở của ứng dụng này vừa thay đổi ở mục quản trị bên dưới. Danh sách tích
-            hiện tại đã cũ nên nút Lưu đang khóa để không ghi đè kết quả mới.
+            hiện tại đã cũ nên nút Lưu và nút ủy quyền/hủy tất cả đang khóa để không ghi đè kết
+            quả mới. Tải lại trạng thái sẽ bỏ các thay đổi tích chọn chưa lưu.
           </p>
           <button
             type="button"
@@ -357,12 +417,18 @@ export function AppOrgAuthClient() {
       {orgs ? (
         <>
           <p role="status" aria-live="polite" className="mt-3 text-sm font-medium text-[var(--his-ocean-text-muted)]" data-testid="app-org-auth-count">
-            Đã ủy quyền {checked.size} / {orgs.length} cơ sở
+            {/* Vòng 16 S1: số đã ủy quyền lấy từ checkstate đã
+                lưu; lựa chọn đang sửa dở hiện riêng, không mạo
+                danh trạng thái đã lưu. */}
+            Đã ủy quyền {savedAuthCount(orgs)} / {orgs.length} cơ sở
             {dirty ? (
               <span role="status" className="font-medium text-[var(--his-ocean-header)]">
                 {' '}
-                — có thay đổi chưa lưu
+                — đang chọn {checked.size} cơ sở, có thay đổi chưa lưu
               </span>
+            ) : null}
+            {query.trim() ? (
+              <span> — đang hiển thị {filtered.length} cơ sở khớp từ khóa</span>
             ) : null}
           </p>
           {groupError ? (
@@ -442,7 +508,7 @@ export function AppOrgAuthClient() {
             <button
               type="button"
               data-testid="app-org-auth-all"
-              disabled={busy}
+              disabled={busy || staleAuth}
               onClick={() => setConfirmAction('all')}
               className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-md border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--his-ocean-header)] transition hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:border-[var(--his-ocean-border)] disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)] sm:flex-none"
             >
@@ -451,7 +517,7 @@ export function AppOrgAuthClient() {
             <button
               type="button"
               data-testid="app-org-auth-cancel-all"
-              disabled={busy}
+              disabled={busy || staleAuth}
               onClick={() => setConfirmAction('cancel-all')}
               className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-md border border-red-700 bg-white px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:border-red-200 disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)] sm:flex-none"
             >
@@ -469,14 +535,17 @@ export function AppOrgAuthClient() {
           confirmAction === 'all'
             ? {
                 title: 'Ủy quyền tất cả cơ sở',
-                message: 'Ủy quyền cho tất cả cơ sở? Ứng dụng sẽ truy cập được mọi cơ sở đang hoạt động.',
+                message:
+                  'Ủy quyền cho tất cả cơ sở? Ứng dụng sẽ truy cập được mọi cơ sở đang hoạt động.' +
+                  (dirty ? ' Các thay đổi tích chọn chưa lưu sẽ bị bỏ.' : ''),
                 confirmLabel: 'Ủy quyền tất cả',
               }
             : confirmAction === 'cancel-all'
               ? {
                   title: 'Hủy tất cả ủy quyền',
                   message:
-                    'Hủy tất cả ủy quyền cơ sở của ứng dụng này? Ứng dụng sẽ không còn truy cập được cơ sở nào.',
+                    'Hủy tất cả ủy quyền cơ sở của ứng dụng này? Ứng dụng sẽ không còn truy cập được cơ sở nào.' +
+                    (dirty ? ' Các thay đổi tích chọn chưa lưu sẽ bị bỏ.' : ''),
                   confirmLabel: 'Hủy tất cả',
                   danger: true,
                 }
