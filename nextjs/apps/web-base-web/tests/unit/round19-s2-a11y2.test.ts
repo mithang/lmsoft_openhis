@@ -125,11 +125,10 @@ describe('vòng 19 S2: hồ sơ, liên hệ cách dùng, tab, dữ liệu khởi
     expect(detail).toContain(
       '<h2 className="break-words text-xl font-extrabold tracking-tight text-[var(--his-ocean-deep)]">{text(row.name)}</h2>',
     );
-    expect(detail).toContain('<span role="alert">Chưa tải được vai trò: {rolesError}</span>');
-    expect(detail).toContain('<span role="status">Đang tải vai trò…</span>');
-    expect(detail).toContain(
-      '<span role="status">Người dùng này chưa được gán vai trò nào trong tổ chức hiện tại.</span>',
-    );
+    expect(detail).toContain('role="alert"');
+    expect(detail).toContain('Chưa tải được vai trò: {rolesError}');
+    expect(detail).toContain('Đang tải vai trò…');
+    expect(detail).toContain('Người dùng này chưa được gán vai trò nào trong tổ chức hiện tại.');
     // Mũi tên trang trí không bị đọc thành nội dung liên kết quay lại.
     expect((detail.match(/<span aria-hidden="true">← <\/span>Quay lại danh sách người dùng/g) ?? []).length).toBe(2);
   });

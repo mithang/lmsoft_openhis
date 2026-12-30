@@ -135,7 +135,7 @@ describe('dot-3363 UserDetailClient premium ocean', () => {
   it('hồ sơ thẻ trắng viền ocean, mục vai trò/phiên thẻ nền nhạt, không teal', () => {
     expect(detail).not.toContain('teal-');
     expect(detail).toContain(
-      '<dl className="rounded-2xl border border-[var(--his-ocean-border)] bg-white px-5 py-2 shadow-[var(--his-shadow-sm)]">',
+      '<dl aria-label="Thông tin hồ sơ người dùng" className="grid grid-cols-1 gap-3 rounded-2xl border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-4 shadow-[var(--his-shadow-sm)] sm:grid-cols-2 sm:p-5">',
     );
     expect(detail).toContain('text-[var(--his-ocean-header)]');
     expect(detail).toContain('[overflow-wrap:anywhere]');

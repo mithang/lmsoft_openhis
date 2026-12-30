@@ -112,7 +112,7 @@ describe('dot-3370 UserDetailClient thẻ định danh vòng 5', () => {
   });
 
   it('đếm vai trò thật cạnh tiêu đề, đường dữ liệu giữ nguyên', () => {
-    expect(detail).toContain('{roles.length} vai trò');
+    expect(detail).toContain("{roles.length.toLocaleString('vi-VN')} vai trò");
     expect(detail).toContain('data-testid="nguoi-dung-roles"');
     expect(detail).toContain('data-testid="nguoi-dung-sessions"');
     expect(detail).toContain('action=Role_GetRoleList');

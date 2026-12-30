@@ -16,10 +16,15 @@ interface DetailResponse {
 }
 
 function Field({ label, value }: { label: string; value: string }) {
+  // Vòng 29 S2 premium ocean: mỗi trường thành thẻ nhỏ trắng vạch
+  // trái xanh biển trong panel tint, nhãn kèm điểm nhấn trang trí.
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 border-b border-[var(--his-ocean-tint-strong)] py-3 last:border-0 sm:flex-row sm:gap-4">
-      <dt className="w-48 shrink-0 text-sm font-semibold text-[var(--his-ocean-header)]">{label}</dt>
-      <dd className="min-w-0 text-sm leading-6 text-[var(--his-ocean-text)] [overflow-wrap:anywhere]">{value}</dd>
+    <div className="flex min-h-[44px] min-w-0 flex-col justify-center gap-0.5 rounded-xl border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-white px-4 py-3 shadow-[var(--his-shadow-sm)]">
+      <dt className="flex items-center gap-2 text-sm font-bold text-[var(--his-ocean-header)]">
+        <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />
+        {label}
+      </dt>
+      <dd className="min-w-0 break-words pl-4 text-sm font-semibold leading-6 tabular-nums text-[var(--his-ocean-text)] [overflow-wrap:anywhere]">{value}</dd>
     </div>
   );
 }
@@ -160,7 +165,14 @@ export function UserDetailClient({ account }: { account: string }) {
           dot-3370 vòng 5: thẻ định danh trên đầu hồ sơ (chữ cái đầu,
           trạng thái khóa, khoa/tổ chức từ dòng thật), chỉ trình bày. */}
       <section ref={identityRef} tabIndex={-1} aria-label="Định danh người dùng" className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-5 pt-6 shadow-[var(--his-shadow-sm)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
-        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[#1283C3]" />
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+        <div className="mb-4 flex min-w-0 flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Quản trị · Hồ sơ người dùng</p>
+          <span className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-1 text-sm font-bold text-[var(--his-ocean-header)]">
+            <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />
+            Chỉ đọc · Dữ liệu thật
+          </span>
+        </div>
         <div className="flex min-w-0 flex-wrap items-center gap-4">
           <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[image:var(--his-gradient-primary)] text-2xl font-extrabold text-white shadow-[var(--his-shadow-md)]">
             {(row.name ?? '').trim().charAt(0).toUpperCase() || '?'}
@@ -173,12 +185,12 @@ export function UserDetailClient({ account }: { account: string }) {
               {row.organizeName?.trim() ? ` · ${row.organizeName.trim()}` : ''}
             </p>
           </div>
-          <span className={`inline-flex min-h-[32px] shrink-0 items-center rounded-full border px-3 py-1 text-sm font-bold ${row.locked === true ? 'border-red-200 bg-red-50 text-red-800' : 'border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] text-[var(--his-ocean-header)]'}`}>
+          <span className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full border px-3 py-1 text-sm font-bold ${row.locked === true ? 'border-red-200 bg-red-50 text-red-800' : 'border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] text-[var(--his-ocean-header)]'}`}>
             {lockText(row.locked)}{ztText(row.zt)}
           </span>
         </div>
       </section>
-      <dl className="rounded-2xl border border-[var(--his-ocean-border)] bg-white px-5 py-2 shadow-[var(--his-shadow-sm)]">
+      <dl aria-label="Thông tin hồ sơ người dùng" className="grid grid-cols-1 gap-3 rounded-2xl border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-4 shadow-[var(--his-shadow-sm)] sm:grid-cols-2 sm:p-5">
         <Field label="Tài khoản" value={text(row.account)} />
         <Field label="Tên nhân viên" value={text(row.name)} />
         <Field label="Mã nhân viên" value={text(row.gh)} />
@@ -197,29 +209,34 @@ export function UserDetailClient({ account }: { account: string }) {
         />
       </dl>
 
-      <section aria-labelledby="roles-heading">
-        <h2 id="roles-heading" className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-[var(--his-ocean-deep)]">
+      <section aria-labelledby="roles-heading" className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-5 pt-6 shadow-[var(--his-shadow-sm)]">
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Phân quyền · Chỉ đọc</p>
+        <h2 id="roles-heading" className="mt-1 flex flex-wrap items-center gap-2.5 text-lg font-bold tracking-tight text-[var(--his-ocean-deep)]">
           <span aria-hidden="true" className="h-5 w-1 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />
           Vai trò đang giữ
           {roles !== null && !rolesError ? (
-            <span className="inline-flex min-h-[32px] items-center rounded-full bg-[var(--his-ocean-tint-strong)] px-2.5 py-0.5 text-sm font-bold tabular-nums text-[var(--his-ocean-deep)]">
-              {roles.length} vai trò
+            <span role="status" aria-live="polite" className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-1 text-sm font-bold tabular-nums text-[var(--his-ocean-header)]">
+              <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />
+              {roles.length.toLocaleString('vi-VN')} vai trò
             </span>
           ) : null}
         </h2>
+        <p className="mt-1 text-sm leading-6 text-[var(--his-ocean-text-muted)]">Vai trò đọc từ dữ liệu thật của tổ chức hiện tại; mục này chỉ đọc, không gán hoặc bỏ vai trò tại đây.</p>
         <div className="mt-3 rounded-2xl border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-4 text-sm leading-6 text-[var(--his-ocean-text)] shadow-[var(--his-shadow-sm)]" data-testid="nguoi-dung-roles">
           {rolesError ? (
-            <span role="alert">Chưa tải được vai trò: {rolesError}</span>
+            <span role="alert" className="flex min-h-[44px] items-center rounded-xl border border-dashed border-[var(--his-ocean-accent)] bg-white px-4 py-3 font-semibold text-[var(--his-ocean-deep)]">Chưa tải được vai trò: {rolesError}</span>
           ) : roles === null ? (
-            <span role="status">Đang tải vai trò…</span>
+            <span role="status" className="flex min-h-[44px] items-center rounded-xl border border-dashed border-[var(--his-ocean-accent)] bg-white px-4 py-3 font-semibold text-[var(--his-ocean-deep)]">Đang tải vai trò…</span>
           ) : roles.length === 0 ? (
-            <span role="status">Người dùng này chưa được gán vai trò nào trong tổ chức hiện tại.</span>
+            <span role="status" className="flex min-h-[44px] items-center rounded-xl border border-dashed border-[var(--his-ocean-accent)] bg-white px-4 py-3 font-semibold text-[var(--his-ocean-deep)]">Người dùng này chưa được gán vai trò nào trong tổ chức hiện tại.</span>
           ) : (
             <ul className="flex flex-wrap gap-2">
               {roles.map((r) => (
-                <li key={r.id} className="inline-flex min-h-[32px] items-center rounded-full border border-[var(--his-ocean-border)] bg-white px-3 py-1 font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)]">
+                <li key={r.id} className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--his-ocean-border)] bg-white px-3 py-1 font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)]">
+                  <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />
                   {r.name}
-                  {r.code ? <span className="ml-1 font-normal text-[var(--his-ocean-primary)]">({r.code})</span> : null}
+                  {r.code ? <span className="font-normal tabular-nums text-[var(--his-ocean-primary)]">({r.code})</span> : null}
                 </li>
               ))}
             </ul>
@@ -227,17 +244,20 @@ export function UserDetailClient({ account }: { account: string }) {
         </div>
       </section>
 
-      <section aria-labelledby="sessions-heading">
-        <h2 id="sessions-heading" className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-[var(--his-ocean-deep)]">
+      <section aria-labelledby="sessions-heading" className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-5 pt-6 shadow-[var(--his-shadow-sm)]">
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Đăng nhập · Chỉ đọc</p>
+        <h2 id="sessions-heading" className="mt-1 flex items-center gap-2.5 text-lg font-bold tracking-tight text-[var(--his-ocean-deep)]">
           <span aria-hidden="true" className="h-5 w-1 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />
           Phiên đang mở
         </h2>
-        <p className="mt-3 rounded-2xl border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-4 text-sm leading-6 text-[var(--his-ocean-text)] shadow-[var(--his-shadow-sm)]" data-testid="nguoi-dung-sessions">
+        <p className="mt-3 flex min-h-[44px] items-center rounded-xl border border-dashed border-[var(--his-ocean-accent)] bg-[var(--his-ocean-bg)] px-4 py-3 text-sm font-semibold leading-6 text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)]" data-testid="nguoi-dung-sessions">
           Không có điểm cuối nào trả thông tin phiên đăng nhập.
         </p>
       </section>
 
-      <p className="text-sm text-[var(--his-ocean-text-muted)]">
+      <p className="inline-flex min-h-[44px] max-w-full flex-wrap items-center gap-2 rounded-full border border-[var(--his-ocean-border)] bg-white px-3 py-1 text-sm font-semibold text-[var(--his-ocean-header)] shadow-[var(--his-shadow-sm)]">
+        <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />
         Nguồn: hồ sơ người dùng từ hệ thống gốc.
       </p>
       <p>
