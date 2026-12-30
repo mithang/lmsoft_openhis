@@ -85,7 +85,10 @@ describe('vòng 23 S2 không đổi nghiệp vụ và tương phản AA', () => 
     expect(posts.sort()).toEqual(['Staff_OutpatientExport', 'SysChargeItem_SaveYbblValue']);
     expect(src).toContain("bffGet('SysChargeItem_GetYbbxblData'");
     expect((src.match(/method: 'POST'/g) ?? []).length).toBe(1);
-    expect(src).toContain('disabled={busy || !loaded || !rows.length || loadedCode !== xmbm.trim()}');
+    // Vòng 25 S4b: cùng điều kiện, chuyển disabled gốc sang hằng
+    // saveUnavailable cho aria-disabled + guard (giữ tiêu điểm).
+    expect(src).toContain('const saveUnavailable = busy || !loaded || !rows.length || loadedCode !== xmbm.trim();');
+    expect(src).toContain('aria-disabled={saveUnavailable}');
   });
 
   it('mọi cặp chữ/nền mới đạt tương phản AA (>= 4.5)', () => {
