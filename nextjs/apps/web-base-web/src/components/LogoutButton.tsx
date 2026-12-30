@@ -39,7 +39,12 @@ export function LogoutButton() {
   }
   return (
     <>
-      <AppButton variant="secondary" className="his-session-action min-w-[44px] aria-disabled:cursor-not-allowed aria-disabled:opacity-50" aria-disabled={busy} aria-busy={busy || undefined} onClick={() => void logout()}>
+      {/* Vòng 31 S1: chữ xanh biển đậm semibold tường minh, khớp
+          nút Đổi mật khẩu/Về trang chủ SSO kề bên; trong thanh
+          bên máy tính, ngoại lệ globals.css cho
+          .his-session-action.text-slate-800 giữ chữ đậm này
+          thay vì chữ sáng của thanh bên trên nền nút trắng. */}
+      <AppButton variant="secondary" className="his-session-action min-w-[44px] font-semibold text-[var(--his-ocean-deep)] aria-disabled:cursor-not-allowed aria-disabled:opacity-50" aria-disabled={busy} aria-busy={busy || undefined} onClick={() => void logout()}>
         {busy ? 'Đang đăng xuất…' : 'Đăng xuất'}
       </AppButton>
       {/* dot-3352 mục #7 ReturnSSOHome: về trang chủ SSO sau đăng nhập
