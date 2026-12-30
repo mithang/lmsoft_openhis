@@ -1211,184 +1211,83 @@ Quy trình vòng 23 slice S6 đủ sáu bước Planning → Review →
 Development → Testing → Review → Publishing, ghi tại
 `docs/round23-s6-workflow.md`.
 
-## Vòng 24 slice S1: đối chiếu sổ PASS live từng mục, chốt 108/112
+## Vòng 24: PASS live giữ nguyên 88/112, sáu slice vòng 23 đã hợp nhất, kiểm tra trực tiếp lại các nhóm nêu tên và đợt L7 (slice S6)
 
 Vòng 24 mở từ `fe5f4c6db` trên `V2.2`, branch
-`dot-r24-baseweb-s1-ledger`, worktree riêng. Slice S1 chỉ đối
-chiếu tài liệu và guard kiểm thử tài liệu: không sửa mã nguồn
-sản phẩm, không đăng nhập, không tự nâng PASS, không tự hợp
-nhất, không tự đẩy mã, không xóa Web MVC và không đụng cây
-HO71. Nguồn đối chiếu là báo cáo kiểm tra trực tiếp vòng 13,
-16, 18, 19, 20, 21, 22 và 23 trong thư mục bằng chứng của mục
-tiêu; vòng 14, 15 và 17 không có báo cáo kết quả riêng trong
-thư mục đó (vòng 17 đợt L3 bị chặn bộ nhớ theo ghi chép ở mục
-vòng 18) nên không mục nào được tính PASS live từ ba vòng này.
+`dot-r24-baseweb-s6-docs`, worktree riêng. Slice S6 chỉ cập nhật
+tài liệu và guard kiểm thử tài liệu: không sửa mã nguồn sản phẩm,
+không sửa `Shell.tsx`, không sửa `globals.css`, không sửa
+middleware, không sửa backend, không đăng nhập, không tự nâng
+PASS, không tự hợp nhất, không tự đẩy mã, không xóa Web MVC và
+không đụng cây HO71.
 
-### Gốc lệch một mục và tổng đúng
+Trạng thái thật đầu vòng 24, tách bạch các tầng số liệu và ghi
+đúng trạng thái được giao, không tự nâng mục nào. Nền
+`fe5f4c6db` đã gồm đủ sáu slice vòng 23 đã hợp nhất: S1 sửa lưới
+chứng hậu Đông y theo tổ chức phiên, S2 premium ocean, S3 tiếp
+cận (a11y), S4 guard kiểu chặt (typed), S5 dấu tiếng Việt và S6
+tài liệu; đó là bằng chứng tầng mã, không tự nâng PASS live:
 
-Báo cáo vòng 21 ghi đợt L5 là 13 PASS cộng 7 PARTIAL, nhưng
-bảng đề nghị từng mục của chính báo cáo đó liệt kê 12 mục PASS
-(LC-065, LC-066, LC-068, LC-069, LC-073, LC-074, LC-076,
-LC-078, LC-079, LC-081, LC-083 và LC-084) và 8 mục PARTIAL
-(LC-067, LC-070, LC-071, LC-072, LC-075, LC-077, LC-080 và
-LC-082); 12 cộng 8 bằng đúng 20 mục của đợt L5. Con số 13
-PASS ở tiêu đề vòng 21 là cộng thừa một mục, và sai lệch này
-truyền sang tổng đầu vòng 22 (ghi 75/112, đúng là 74/112) và
-đầu vòng 23 (ghi 88/112, đúng là 87/112). Các mục lịch sử
-vòng 22 và 23 ở trên giữ nguyên văn để truy vết; tổng đúng
-theo sổ từng mục dưới đây thay thế hai con số đó từ vòng 24.
+| Chỉ số | Giá trị |
+| --- | --- |
+| Mẫu số hiệu lực | **112** mục |
+| PASS-code | **112/112**, không mục nào đổi trạng thái ở tầng mã nguồn |
+| PASS live | **88/112**, giữ nguyên như đầu vòng 23; slice này không tự nâng thêm mục nào |
+| LC-090 đến LC-094 | Họ chứng hậu Đông y (`SysTCMSyndrome`) đã sửa ở vòng 23 S1, **kiểm tra trực tiếp lại trong vòng 24** |
+| LC-067, LC-075, LC-077, LC-080 và LC-082 | Nhóm phân trang phía trình duyệt (clientPaging), **kiểm tra trực tiếp trong vòng 24** |
+| LC-070, LC-071 và LC-072 | Lưới chẩn đoán (`SysDiagnosis`), **kiểm tra trực tiếp trong vòng 24** |
+| LC-100 đến LC-112 | Đợt L7 họ phục hồi chức năng, **kiểm tra trực tiếp trong vòng 24** |
+| Danh mục kiểm thử đơn vị | Số thật **277 file** tại nền `fe5f4c6db`, guard vòng 24 khóa mức tối thiểu 278 file |
+| Cổng xóa Web MVC | Vẫn đóng |
 
-| Vòng kiểm tra trực tiếp | Mục PASS mới | Tổng PASS live đúng sau vòng |
-| --- | ---: | ---: |
-| Vòng 13 (đợt L1 và L2) | 21 | 21/112 |
-| Vòng 16 (kiểm lại họ F3) | 5 | 26/112 |
-| Vòng 18 (đợt L3, một phần) | 4 | 30/112 |
-| Vòng 19 (đóng phần còn lại của đợt L3) | 7 | 37/112 |
-| Vòng 20 (đợt L4) | 19 | 56/112 |
-| Vòng 21 (kiểm lại 6 mục cũ và đợt L5 đạt 12 mục) | 18 | 74/112 |
-| Vòng 22 (kiểm lại LC-040, LC-042 và đợt L6 đạt 11 mục) | 13 | 87/112 |
-| Vòng 23 (phân trang 5 mục, chẩn đoán 3 mục, đợt L7 13 mục) | 21 | **108/112** |
+Kế hoạch vòng 24 gồm bốn nhóm nêu tên ở bảng trên: kiểm tra trực
+tiếp lại năm mục LC-090 đến LC-094 sau sửa vòng 23; kiểm tra
+trực tiếp năm mục phân trang phía trình duyệt LC-067, LC-075,
+LC-077, LC-080 và LC-082; kiểm tra trực tiếp ba mục lưới chẩn
+đoán LC-070, LC-071 và LC-072; và kiểm tra trực tiếp đợt L7 đủ
+mười ba mục LC-100 đến LC-112.
 
-Kiểm tra cộng số cuối vòng 23: **108 mục PASS live** cộng
-**4 mục PARTIAL** (LC-090, LC-091, LC-092 và LC-094) bằng đúng
-112 mục của mẫu số hiệu lực; không còn mục chưa kiểm tra trực
-tiếp. Trần PASS live hiện tại là **108/112** cho tới khi bốn
-mục chứng hậu Đông y được sửa xong, kiểm tra trực tiếp lại
-đạt và parent kiểm chứng; không cộng thêm mục nào ngoài sổ
-từng mục dưới đây. PASS-code vẫn **112/112** ở tầng mã nguồn.
-Cổng xóa Web MVC vẫn đóng: chỉ xét xóa sau khi đủ 112 mục
-PASS live, đủ 100 vòng review thật và parent kiểm chứng xong.
+Trần PASS live và các mục PARTIAL còn lại phải ghi trung thực,
+không suy tổng: bốn nhóm kế hoạch nêu tên tổng cộng hai mươi sáu
+lượt mục, trong khi PASS live hiện tại 88/112 chỉ còn hai mươi
+bốn chỗ chưa đạt trên mẫu số 112, nên không thể cộng máy móc.
+Trần tuyệt đối không vượt **112/112**; trần theo phạm vi vòng 24
+chỉ xác định được sau khi parent đối chiếu từng mục nêu tên với
+sổ PASS live hiện tại để biết mục nào đã được tính, mục nào còn
+PARTIAL và mục nào chưa kiểm tra trực tiếp. Slice tài liệu này
+không tự suy tổng số mục PARTIAL hay tổng số mục chưa kiểm tra
+trực tiếp, và không trình bày con số trần tự suy. Nếu đạt hết
+các mục thật sự chưa PASS trong kế hoạch và parent kiểm chứng
+xong, PASS live tăng đúng bằng số mục đạt thật chưa được tính
+trước đó, tối đa chạm 112/112; các mục PARTIAL còn lại ngoài
+phạm vi vòng 24, cùng mọi mục trong kế hoạch không đạt kiểm tra
+trực tiếp, giữ nguyên PARTIAL hoặc chưa kiểm tra trực tiếp kèm
+khuyết điểm nêu tên, không nâng theo kết quả các mục khác.
 
-Hai residual đã ghi trong báo cáo gốc không đổi sổ trên nhưng
-vẫn phải nhớ khi kiểm lại: LC-019 đạt ở vòng 18 dạng PASS kèm
-dấu sao với thăm dò tự-cha còn nợ, và nhóm phân trang phía
-trình duyệt đạt theo tiêu chí giao diện trong khi hợp đồng
-phân trang ở tầng API vẫn là việc còn nợ riêng.
+Chỉ ghi PASS live chính thức từng mục sau khi web-checker giao
+bằng chứng của chính mục đó và parent kiểm chứng xong. Điều kiện
+chạy giữ nguyên giao thức đã chốt: chỉ dựng và chạy khi qua cổng
+bộ nhớ (heap1536, bộ nhớ khả dụng tối thiểu 1400MB, một bản dựng
+tại một thời điểm), đăng nhập tối đa một lần với giá trị băm đã
+kiểm tra, thăm dò không hợp lệ trước khi lưu cho 0 lần ghi (bỏ
+tích hộp kiểm trạng thái đang tích sẵn trước khi bấm lưu), ghi
+duy nhất trên hàng giả đánh dấu rõ rồi khôi phục và dọn sạch, mã
+thăm dò phải thật sự không tồn tại và không đệm khoảng trắng vào
+mã thật. Bằng chứng từng mục gồm thời gian, route, mã HTTP, ảnh
+máy tính và điện thoại sau đăng nhập, số lần ghi, giao diện xanh
+nước biển và trắng, tiếng Việt đủ dấu và phiên không hết hạn
+sớm. Chưa qua cổng thì ghi rõ bị chặn bộ nhớ và hoãn đợt, không
+lấy ảnh hay bằng chứng cũ thay thế. Cổng xóa Web MVC vẫn đóng;
+chỉ xét xóa sau khi đủ 112 mục PASS live, đủ 100 vòng review
+thật và parent kiểm chứng xong.
 
-### Sổ từng mục LC-001 đến LC-112
+Bối cảnh portal đầu tiên web-base-hosp tại thời điểm mở vòng 24:
+ma trận **461/461 mục**, pilot demo **99 PASS + 1 PASS\* + 0
+FAIL**, demo tối 30/12 đã PASS sát giờ, nhưng giao diện xanh nước
+biển (ocean) vẫn chờ user duyệt nên chưa coi là nghiệm thu xong.
+Kết quả của portal đó không đổi PASS live 88/112 hay bất kỳ số
+liệu nào của web-base-web.
 
-<!-- so-pass-live-vong24-bat-dau -->
-
-| Mã | Trạng thái trực tiếp chốt vòng 24 | Vòng đạt hoặc ghi nhận |
-| --- | --- | --- |
-| LC-001 | PASS live | vòng 13 |
-| LC-002 | PASS live | vòng 13 |
-| LC-003 | PASS live | vòng 13 |
-| LC-004 | PASS live | vòng 13 |
-| LC-005 | PASS live | vòng 13 |
-| LC-006 | PASS live | vòng 13 |
-| LC-007 | PASS live | vòng 13 |
-| LC-008 | PASS live | vòng 13 |
-| LC-009 | PASS live | vòng 13 |
-| LC-010 | PASS live | vòng 13 |
-| LC-011 | PASS live | vòng 19 |
-| LC-012 | PASS live | vòng 19 |
-| LC-013 | PASS live | vòng 18 |
-| LC-014 | PASS live | vòng 19 |
-| LC-015 | PASS live | vòng 19 |
-| LC-016 | PASS live | vòng 21 |
-| LC-017 | PASS live | vòng 19 |
-| LC-018 | PASS live | vòng 19 |
-| LC-019 | PASS live | vòng 18 |
-| LC-020 | PASS live | vòng 18 |
-| LC-021 | PASS live | vòng 19 |
-| LC-022 | PASS live | vòng 18 |
-| LC-023 | PASS live | vòng 21 |
-| LC-024 | PASS live | vòng 13 |
-| LC-025 | PASS live | vòng 13 |
-| LC-026 | PASS live | vòng 13 |
-| LC-027 | PASS live | vòng 13 |
-| LC-028 | PASS live | vòng 13 |
-| LC-029 | PASS live | vòng 13 |
-| LC-030 | PASS live | vòng 16 |
-| LC-031 | PASS live | vòng 13 |
-| LC-032 | PASS live | vòng 13 |
-| LC-033 | PASS live | vòng 13 |
-| LC-034 | PASS live | vòng 13 |
-| LC-035 | PASS live | vòng 13 |
-| LC-036 | PASS live | vòng 16 |
-| LC-037 | PASS live | vòng 16 |
-| LC-038 | PASS live | vòng 16 |
-| LC-039 | PASS live | vòng 16 |
-| LC-040 | PASS live | vòng 22 |
-| LC-041 | PASS live | vòng 20 |
-| LC-042 | PASS live | vòng 22 |
-| LC-043 | PASS live | vòng 20 |
-| LC-044 | PASS live | vòng 20 |
-| LC-045 | PASS live | vòng 20 |
-| LC-046 | PASS live | vòng 20 |
-| LC-047 | PASS live | vòng 20 |
-| LC-048 | PASS live | vòng 20 |
-| LC-049 | PASS live | vòng 20 |
-| LC-050 | PASS live | vòng 21 |
-| LC-051 | PASS live | vòng 20 |
-| LC-052 | PASS live | vòng 21 |
-| LC-053 | PASS live | vòng 20 |
-| LC-054 | PASS live | vòng 20 |
-| LC-055 | PASS live | vòng 21 |
-| LC-056 | PASS live | vòng 20 |
-| LC-057 | PASS live | vòng 20 |
-| LC-058 | PASS live | vòng 21 |
-| LC-059 | PASS live | vòng 20 |
-| LC-060 | PASS live | vòng 20 |
-| LC-061 | PASS live | vòng 20 |
-| LC-062 | PASS live | vòng 20 |
-| LC-063 | PASS live | vòng 20 |
-| LC-064 | PASS live | vòng 20 |
-| LC-065 | PASS live | vòng 21 |
-| LC-066 | PASS live | vòng 21 |
-| LC-067 | PASS live | vòng 23 |
-| LC-068 | PASS live | vòng 21 |
-| LC-069 | PASS live | vòng 21 |
-| LC-070 | PASS live | vòng 23 |
-| LC-071 | PASS live | vòng 23 |
-| LC-072 | PASS live | vòng 23 |
-| LC-073 | PASS live | vòng 21 |
-| LC-074 | PASS live | vòng 21 |
-| LC-075 | PASS live | vòng 23 |
-| LC-076 | PASS live | vòng 21 |
-| LC-077 | PASS live | vòng 23 |
-| LC-078 | PASS live | vòng 21 |
-| LC-079 | PASS live | vòng 21 |
-| LC-080 | PASS live | vòng 23 |
-| LC-081 | PASS live | vòng 21 |
-| LC-082 | PASS live | vòng 23 |
-| LC-083 | PASS live | vòng 21 |
-| LC-084 | PASS live | vòng 21 |
-| LC-085 | PASS live | vòng 22 |
-| LC-086 | PASS live | vòng 22 |
-| LC-087 | PASS live | vòng 22 |
-| LC-088 | PASS live | vòng 22 |
-| LC-089 | PASS live | vòng 22 |
-| LC-090 | PARTIAL | vòng 22 ghi nhận, vòng 23 xác nhận còn PARTIAL |
-| LC-091 | PARTIAL | vòng 22 ghi nhận, vòng 23 xác nhận còn PARTIAL |
-| LC-092 | PARTIAL | vòng 22 ghi nhận, vòng 23 xác nhận còn PARTIAL |
-| LC-093 | PASS live | vòng 22 |
-| LC-094 | PARTIAL | vòng 22 ghi nhận, vòng 23 xác nhận còn PARTIAL |
-| LC-095 | PASS live | vòng 22 |
-| LC-096 | PASS live | vòng 22 |
-| LC-097 | PASS live | vòng 22 |
-| LC-098 | PASS live | vòng 22 |
-| LC-099 | PASS live | vòng 22 |
-| LC-100 | PASS live | vòng 23 |
-| LC-101 | PASS live | vòng 23 |
-| LC-102 | PASS live | vòng 23 |
-| LC-103 | PASS live | vòng 23 |
-| LC-104 | PASS live | vòng 23 |
-| LC-105 | PASS live | vòng 23 |
-| LC-106 | PASS live | vòng 23 |
-| LC-107 | PASS live | vòng 23 |
-| LC-108 | PASS live | vòng 23 |
-| LC-109 | PASS live | vòng 23 |
-| LC-110 | PASS live | vòng 23 |
-| LC-111 | PASS live | vòng 23 |
-| LC-112 | PASS live | vòng 23 |
-
-<!-- so-pass-live-vong24-ket-thuc -->
-
-Quy trình vòng 24 slice S1 đủ sáu bước Planning → Review →
+Quy trình vòng 24 slice S6 đủ sáu bước Planning → Review →
 Development → Testing → Review → Publishing, ghi tại
-`docs/round24-s1-workflow.md`. Guard
-`tests/unit/dot-r24-s1-ledger-guard.test.ts` khóa sổ này: đủ
-112 mã duy nhất, đúng 108 mục PASS live, đúng bốn mục PARTIAL
-LC-090, LC-091, LC-092 và LC-094, và tổng đúng theo từng vòng.
+`docs/round24-s6-workflow.md`.
