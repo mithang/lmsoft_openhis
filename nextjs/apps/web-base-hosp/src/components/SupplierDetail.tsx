@@ -132,7 +132,7 @@ export function SupplierDetail({ gysCode }: { gysCode: string }) {
           : '';
   return (
     <div
-      className="space-y-5"
+      className="w-full min-w-0 space-y-4"
       data-testid="supplier-detail-board"
       role="region"
       aria-label="Chi tiết nhà cung cấp"

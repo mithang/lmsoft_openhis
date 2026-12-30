@@ -60,37 +60,37 @@ export function cellText(value: unknown, format: CatalogColumn['format'], key?: 
 // .bh-catalog3292 — không sửa globals/Shell/AppTable dùng chung,
 // không đổi API/logic. Bảng cuộn trong container (overflow auto +
 // max-height, min-width) nên mobile không tràn trang; header sticky
-// + gradient đậm chữ trắng như BaseCrudClient (dot-3332: gradient
+// + phẳng một màu đậm chữ trắng như BaseCrudClient (dot-3332: phẳng một màu
 // nhạt cũ đè cả rule đậm .tc5-scope vì <style> inline đứng
 // sau stylesheet, làm header Khoa/Phòng nhạt hơn bảng quản trị),
 // zebra + hover, badge trạng thái Có/Không.
-// dot-3338 (OCEAN bảng/form): header #073B5C->#0A4D73 chữ trắng,
+// Mẫu 3 (S4): trắng nghiêm túc, xanh biển đậm #073B5C một màu phẳng,
+// bảng trải hết ngang (width:100%), padding 16px; header chữ trắng,
 // zebra trắng/#F4F9FC, hover #E8F3F9, nút chính/đang chọn đặc
-// #0A5C8C, focus ring xanh biển, badge điềm đạm (xanh lá chỉ
-// trạng thái Có/Đang dùng); ô tìm cao 48px. API/logic giữ nguyên.
+// focus ring xanh biển đậm, badge một màu xanh biển/xám;
+// ô tìm cao 48px. API/logic giữ nguyên.
 const premiumCatalogCss = `
-.bh-catalog3292 .bh-toolbar{background:linear-gradient(180deg,#fff,#f8fafc);border:1px solid #e2e8f0;border-radius:1rem;padding:1rem;box-shadow:0 1px 2px rgb(15 23 42/.04),0 10px 28px -14px rgb(15 23 42/.18)}
-.bh-catalog3292 .bh-table-wrap{max-height:min(72vh,760px);overscroll-behavior:contain;scrollbar-gutter:stable}
-.bh-catalog3292 .bh-table-wrap:focus-visible{outline:3px solid rgb(10 92 140/.45);outline-offset:2px}
+.bh-catalog3292{width:100%}
+.bh-catalog3292 .bh-toolbar{background:#fff;border:1px solid #d7e6ef;border-radius:.5rem;padding:1rem}
+.bh-catalog3292 .bh-table-wrap{width:100%;max-height:min(72vh,760px);overscroll-behavior:contain;scrollbar-gutter:stable}
+.bh-catalog3292 .bh-table-wrap:focus-visible{outline:3px solid rgb(7 59 92/.45);outline-offset:2px}
 .bh-catalog3292 .bh-table-wrap:not(:has(table)){padding:1.5rem}
 .bh-catalog3292 .bh-table-wrap>div{overflow:visible;border:0;border-radius:0}
-.bh-catalog3292 table{min-width:560px;border-collapse:separate;border-spacing:0}
-.bh-catalog3292 thead th{position:sticky;top:0;z-index:2;background:linear-gradient(180deg,#073B5C,#0A4D73);color:#fff;font-size:.75rem;font-weight:800;letter-spacing:.055em;text-transform:uppercase;white-space:nowrap;padding:.9rem 1rem;border-bottom:2px solid #0A5C8C;box-shadow:0 10px 18px -12px rgb(8 47 73/.65)}
-.bh-catalog3292 thead th:first-child{border-top-left-radius:1rem}
-.bh-catalog3292 thead th:last-child{border-top-right-radius:1rem}
+.bh-catalog3292 table{width:100%;min-width:560px;border-collapse:separate;border-spacing:0}
+.bh-catalog3292 thead th{position:sticky;top:0;z-index:2;background:#073B5C;color:#fff;font-size:.75rem;font-weight:800;letter-spacing:.055em;text-transform:uppercase;white-space:nowrap;padding:.9rem 1rem;border-bottom:2px solid #073B5C}
 .bh-catalog3292 tbody td{padding:.75rem 1rem;line-height:1.55;vertical-align:top}
 .bh-catalog3292 tbody tr{transition:background-color .15s ease}
 .bh-catalog3292 tbody tr:nth-child(odd){background:#fff}
 .bh-catalog3292 tbody tr:nth-child(even){background:#F4F9FC}
-.bh-catalog3292 tbody tr:hover{background:#E8F3F9;box-shadow:inset 3px 0 0 #0A5C8C}
+.bh-catalog3292 tbody tr:hover{background:#E8F3F9;box-shadow:inset 3px 0 0 #073B5C}
 .bh-catalog3292 .bh-badge{display:inline-flex;align-items:center;gap:.4rem;min-height:28px;padding:.15rem .65rem;border-radius:999px;border:1px solid;font-size:.8125rem;font-weight:600;line-height:1.25;white-space:nowrap}
 .bh-catalog3292 .bh-badge::before{content:"";width:.5rem;height:.5rem;flex:none;border-radius:999px;background:currentColor}
-.bh-catalog3292 .bh-badge-on{background:#EAF6EE;border-color:#A9D6B5;color:#166534}
-.bh-catalog3292 .bh-badge-off{background:#FBF3E4;border-color:#E3CDA3;color:#9A3412}
-.bh-catalog3292 .bh-pagination{background:linear-gradient(180deg,#fff,#f8fafc);border:1px solid #e2e8f0;border-radius:1rem;padding:.5rem .75rem;box-shadow:0 1px 2px rgb(15 23 42/.04)}
-.bh-catalog3292 .bh-count-pill{display:inline-flex;align-items:center;min-height:44px;padding:.25rem .8rem;border-radius:999px;background:#F4F9FC;border:1px solid #B9D6E6;color:#073B5C;font-weight:600}
+.bh-catalog3292 .bh-badge-on{background:#E8F3F9;border-color:#B9D6E6;color:#073B5C}
+.bh-catalog3292 .bh-badge-off{background:#F1F5F9;border-color:#CBD5E1;color:#475569}
+.bh-catalog3292 .bh-pagination{background:#fff;border:1px solid #d7e6ef;border-radius:.5rem;padding:.5rem .75rem}
+.bh-catalog3292 .bh-count-pill{display:inline-flex;align-items:center;min-height:44px;padding:.25rem .8rem;border-radius:999px;background:#073B5C;border:1px solid #073B5C;color:#fff;font-weight:600}
 .bh-catalog3292 button:disabled{cursor:not-allowed}
-@media (max-width:640px){.bh-catalog3292 .bh-toolbar{padding:.75rem}.bh-catalog3292 .bh-table-wrap{max-height:65vh}}
+@media (max-width:640px){.bh-catalog3292 .bh-toolbar{padding:1rem}.bh-catalog3292 .bh-table-wrap{max-height:65vh}}
 @media (prefers-reduced-motion:reduce){.bh-catalog3292 tbody tr{transition:none}}
 @media (forced-colors:active){.bh-catalog3292 thead th{background:Canvas;color:CanvasText;box-shadow:none}}
 @media print{.bh-catalog3292 thead th{background:#fff;color:#000;border-bottom:1px solid #000;box-shadow:none}}
@@ -235,7 +235,7 @@ export function CatalogClient({
         });
 
   return (
-    <div className="bh-catalog3292 min-w-0 max-w-full">
+    <div className="bh-catalog3292 w-full min-w-0">
       <style>{premiumCatalogCss}</style>
       {/* dot-2712 (X-21): search landmark + submit native (Enter
           không còn no-op trong div trần), ô tìm controls lưới. */}
@@ -282,7 +282,7 @@ export function CatalogClient({
       <div
         id={`${testId}-grid-panel`}
         data-testid={`${testId}-table`}
-        className="bh-table-wrap max-w-full overflow-auto rounded-2xl border border-slate-200 bg-white shadow-[0_10px_32px_-16px_rgba(15,23,42,0.22)]"
+        className="bh-table-wrap w-full overflow-auto rounded-lg border border-[#D7E6EF] bg-white"
         tabIndex={0}
         role="region"
         aria-label={`Bảng ${caption} (cuộn ngang)`}

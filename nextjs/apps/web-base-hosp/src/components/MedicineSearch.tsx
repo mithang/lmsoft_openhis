@@ -349,7 +349,7 @@ export function MedicineSearch() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="w-full min-w-0 space-y-4">
       <form
         role="search"
         aria-label="Tìm thuốc"
