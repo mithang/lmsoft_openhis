@@ -345,7 +345,9 @@ export function ServerPagedBrowse({
           </div>
         ) : null}
         <div>
-          <AppButton type="submit" loading={loading} className={mau3PrimaryBtnCls} aria-label={`${searchLabel} — ${caption}`}>
+          {/* Vòng 40 S4 a11y: như ChargeFeeBrowse — bỏ loading gốc
+              (disabled gỡ tiêu điểm, mờ dưới AA), giữ aria-busy. */}
+          <AppButton type="submit" aria-busy={loading || undefined} className={mau3PrimaryBtnCls} aria-label={`${searchLabel} — ${caption}`}>
             {searchLabel}
           </AppButton>
         </div>

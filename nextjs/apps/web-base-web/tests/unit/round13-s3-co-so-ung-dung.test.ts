@@ -137,8 +137,8 @@ describe('vòng 13 S3 — khôi phục trạng thái F3 đã mất (dot-3403 đ�
     expect(clients.systemApps).toMatch(/data-testid="apps-table" tabIndex=\{0\}/);
     expect(clients.orgs).toMatch(/data-testid="orgs-table" tabIndex=\{0\}/);
     expect(clients.systemApps).toContain('aria-expanded={selectedId === r.appId}');
-    expect(clients.systemApps).toContain('aria-controls="app-detail-panel"');
-    expect(clients.orgs).toContain('aria-controls="org-detail-panel"');
+    expect(clients.systemApps).toContain("aria-controls={selectedId === r.appId ? 'app-detail-panel' : undefined}"); // vòng 40 S4: chỉ khi panel mở
+    expect(clients.orgs).toContain("aria-controls={selected !== null && selected === r ? 'org-detail-panel' : undefined}"); // vòng 40 S4: chỉ khi panel mở
     expect(clients.appOrgAuth).toContain('overflow-y-auto overflow-x-hidden');
     expect(clients.appOrgAuth).not.toContain('min-w-64');
   });

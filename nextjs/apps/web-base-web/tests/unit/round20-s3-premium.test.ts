@@ -74,7 +74,7 @@ describe('vòng 20 S3 hierarchy bảng + trạng thái bằng chữ', () => {
     expect(src).toContain('aria-label={`Xem chi tiết ứng dụng ${r.appName || r.appId}`}');
     expect(src).toContain('rounded border border-[#768692] bg-white px-3 text-sm font-semibold text-[#212b32]');
     expect(src).toContain('aria-expanded={selectedId === r.appId}');
-    expect(src).toContain('aria-controls="app-detail-panel"');
+    expect(src).toContain("aria-controls={selectedId === r.appId ? 'app-detail-panel' : undefined}"); // vòng 40 S4: chỉ khi panel mở
     const buttons = src.match(/<button[\s\S]*?className="[^"]*"/g) ?? [];
     expect(buttons.length).toBeGreaterThanOrEqual(4);
     for (const b of buttons) {
