@@ -1308,3 +1308,149 @@ aside :focus-visible {
     padding: 0;
   }
 }
+
+/* dot-3422 slice 6 vòng 12 web-base-web khung giao diện xanh
+   biển và khả năng tiếp cận (senior tự approve): lớp bảo vệ cuối
+   cho thanh bên, thanh trên cùng, đường dẫn phân cấp và điều
+   hướng nhanh điện thoại sau dot-3344 tới dot-3410. Palette giữ
+   nguyên xanh biển #073B5C, #0A4D73, #0A5C8C, #1283C3 trên
+   trắng sạch nghiêm túc kiểu hệ thống thông tin bệnh viện;
+   #1283C3 chỉ làm vạch trang trí và vòng tiêu điểm thành phần
+   giao diện, chữ nhỏ dùng màu đạt AA đã đo ở các vòng trước.
+   Chỉ selector họ khung giao diện, không đụng bảng, biểu mẫu,
+   logic hay dữ liệu. */
+:root {
+  --his-shell-target: 44px;
+  --his-shell-bottom-target: 56px;
+  --his-shell-focus-width: 3px;
+}
+
+/* Không tràn ngang cấp khung ở bề rộng điện thoại 390px: clip
+   không tạo vùng cuộn mới nên thanh trên cùng dính vẫn hoạt
+   động, khác overflow hidden. */
+body,
+.his-shell {
+  max-width: 100%;
+  overflow-x: clip;
+}
+.his-shell > *,
+.his-topbar > *,
+.his-bottom-nav li {
+  min-width: 0;
+}
+
+/* Vùng bấm tối thiểu của khung kể cả khi tiện ích tại chỗ bị
+   loại khỏi bản dựng: điều hướng thanh bên, mục mở đóng điện
+   thoại và liên kết đường dẫn phân cấp đạt 44px, điều hướng
+   nhanh đạt 56px. */
+.his-sidebar nav a,
+.his-nav-details > summary,
+.his-topbar nav a {
+  min-height: var(--his-shell-target);
+}
+.his-bottom-nav a {
+  min-height: var(--his-shell-bottom-target);
+  overflow-wrap: anywhere;
+}
+.his-topbar nav li {
+  min-width: 0;
+}
+
+/* Thanh trên cùng chuyển sắc trắng về xanh rất nhạt, vẫn đọc rõ
+   chữ xanh biển đậm; thương hiệu thanh bên có phản hồi khi di
+   chuột mà không đổi kích thước. */
+.his-topbar {
+  background-image: linear-gradient(180deg, #ffffff, #f4f9fc);
+}
+.his-brand a {
+  overflow-wrap: anywhere;
+}
+
+/* Vòng tiêu điểm khung dày 3px cho rõ khi điều hướng bằng bàn
+   phím: xanh sáng trên thanh bên đậm, xanh biển chính trên nền
+   trắng của thanh trên cùng, lệch âm trong điều hướng nhanh để
+   vòng không tràn ra ngoài khung điện thoại. */
+.his-sidebar :focus-visible {
+  outline: var(--his-shell-focus-width) solid var(--his-focus-on-dark);
+  outline-offset: 2px;
+}
+.his-topbar :focus-visible {
+  outline: var(--his-shell-focus-width) solid var(--his-ocean-primary);
+  outline-offset: 2px;
+}
+.his-bottom-nav a:focus-visible {
+  outline: var(--his-shell-focus-width) solid var(--his-ocean-primary);
+  outline-offset: -3px;
+}
+/* Mục đang chọn của điều hướng nhanh có thêm bóng nhấn trên đỉnh
+   ngoài màu chữ và nền viên thuốc, không chỉ dựa vào màu. */
+.his-bottom-nav a[aria-current='page'] {
+  box-shadow: inset 0 3px 0 var(--his-ocean-accent);
+}
+
+/* Vùng an toàn thiết bị: điều hướng nhanh đệm hai bên và dưới,
+   nội dung chính đã đệm dưới theo vùng an toàn ở lớp trước. */
+.his-bottom-nav {
+  padding-right: env(safe-area-inset-right);
+  padding-left: env(safe-area-inset-left);
+}
+
+/* Điện thoại hẹp: thanh trên cùng gọn đệm ngang để đường dẫn
+   phân cấp và nút phiên không đẩy nhau tràn khung. */
+@media (max-width: 480px) {
+  .his-topbar {
+    padding-right: 0.75rem;
+    padding-left: 0.75rem;
+    column-gap: 0.5rem;
+  }
+  .his-brand a {
+    padding-right: 0.75rem;
+    padding-left: 0.75rem;
+  }
+}
+
+/* Giảm chuyển động: tắt chuyển sắc của liên kết điều hướng và
+   thương hiệu, giữ nguyên trạng thái hiển thị. */
+@media (prefers-reduced-motion: reduce) {
+  .his-sidebar nav a,
+  .his-brand a,
+  .his-bottom-nav a,
+  .his-topbar nav a {
+    transition: none;
+  }
+}
+
+/* Tương phản cưỡng bức: khung trả màu hệ thống, mục đang chọn
+   của điều hướng nhanh dùng màu nhấn hệ thống. */
+@media (forced-colors: active) {
+  .his-sidebar,
+  .his-topbar,
+  .his-bottom-nav {
+    background: Canvas;
+    color: CanvasText;
+  }
+  .his-bottom-nav a[aria-current='page'] {
+    box-shadow: inset 0 3px 0 Highlight;
+  }
+  .his-sidebar :focus-visible,
+  .his-topbar :focus-visible,
+  .his-bottom-nav a:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+/* In ấn: khung trả nền trắng, thanh điều hướng không in đã có ở
+   các lớp trước, nội dung chính bỏ giới hạn bề rộng. */
+@media print {
+  .his-topbar,
+  .his-bottom-nav {
+    display: none !important;
+  }
+  .his-shell {
+    background: #fff;
+    overflow-x: visible;
+  }
+  .his-main {
+    max-width: none;
+  }
+}
