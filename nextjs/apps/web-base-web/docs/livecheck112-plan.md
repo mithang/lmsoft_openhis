@@ -950,3 +950,63 @@ tài liệu này không tự nâng PASS.
   vẫn đóng sau vòng 21 trong mọi trường hợp; chỉ xét xóa sau
   khi đủ 112 mục PASS live, đủ 100 vòng review thật và parent
   kiểm chứng xong.
+
+## Cập nhật vòng 22: PASS live 75/112, các mục nêu tên chờ live hoặc đang sửa, đợt L6 sắp chạy
+
+- Nền vòng 22 là `e56d9c9e7` trên `V2.2`, branch
+  `dot-r22-baseweb-s6b-docs`, slice S6b thay slice S6 bị chặn ở
+  cây `wt-r22-s6-docs` và không đụng cây đó; slice này chỉ cập
+  nhật tài liệu và guard kiểm thử tài liệu. Bảng 112 mục và
+  tiêu chí riêng từng mục giữ nguyên.
+- Trạng thái trực tiếp đầu vòng 22, ghi đúng trạng thái được
+  giao: PASS-code **112/112**, PASS live **75/112**. Các mục
+  PARTIAL hoặc còn khuyết điểm được nêu tên gồm LC-040 và
+  LC-042 chờ kiểm tra trực tiếp (live-check); LC-055 kiểm
+  chứng dữ liệu đầu vào (validation) chờ kiểm tra trực tiếp;
+  LC-067, LC-075, LC-077, LC-080 và LC-082 thuộc nhóm phân
+  trang phía trình duyệt (clientPaging) đang sửa trong vòng
+  22; LC-070, LC-071 và LC-072 thuộc nhóm phạm vi tổ chức
+  (orgScope) đang sửa trong vòng 22. Đợt L6 sắp chạy. Slice
+  tài liệu không tự nâng PASS cho bất kỳ mục nào.
+- Không tự suy tổng số mục PARTIAL hay tổng số mục chưa kiểm
+  tra trực tiếp: danh sách mục nêu tên ở trên là danh sách rút
+  gọn được giao, cộng với các đợt L6 và L7 sẽ vượt mẫu số 112,
+  nên kế hoạch chỉ ghi đúng trạng thái được giao theo từng mục
+  nêu tên và đợt L6 sắp chạy, không cộng dồn thành tổng.
+- Các mục nêu tên chỉ xét nâng trạng thái khi có bằng chứng
+  kiểm tra trực tiếp của chính từng mục và parent kiểm chứng
+  xong; các mục đang sửa trong vòng 22 phải sửa xong rồi kiểm
+  tra trực tiếp lại, không nâng theo kết quả các mục còn lại.
+- Điều kiện chạy đợt L6 giữ nguyên giao thức đã chốt: chỉ dựng
+  và chạy khi qua cổng bộ nhớ (heap1536, bộ nhớ khả dụng tối
+  thiểu 1400MB, một bản dựng tại một thời điểm), đăng nhập tối
+  đa một lần với giá trị băm đã kiểm tra, thăm dò không hợp lệ
+  trước khi lưu cho 0 lần ghi (bỏ tích hộp kiểm trạng thái đang
+  tích sẵn trước khi bấm lưu), ghi duy nhất trên hàng giả đánh
+  dấu rõ rồi khôi phục và dọn sạch, mã thăm dò phải thật sự
+  không tồn tại và không đệm khoảng trắng vào mã thật. Bằng
+  chứng từng mục gồm thời gian, route, mã HTTP, ảnh máy tính và
+  điện thoại sau đăng nhập, số lần ghi, giao diện xanh nước
+  biển và trắng, tiếng Việt đủ dấu và phiên không hết hạn sớm.
+  Chưa qua cổng thì ghi rõ bị chặn bộ nhớ và hoãn đợt, không
+  lấy ảnh hay bằng chứng cũ thay thế.
+- Bối cảnh portal đầu tiên web-base-hosp: ma trận **461/461
+  mục**, pilot demo **99 PASS + 1 PASS\* + 0 FAIL**, demo đã
+  PASS, giao diện xanh nước biển (ocean) vẫn chờ user duyệt nên
+  chưa coi là nghiệm thu xong; kết quả đó không thay thế bằng
+  chứng kiểm tra trực tiếp của web-base-web.
+- Hạn chế dữ liệu đã biết: cột `Name` kiểu `varchar` theo bảng
+  mã GBK làm mất dấu tiếng Việt khi lưu tên. Migration chuyển
+  cột sang `nvarchar` chờ quyết định ở môi trường production;
+  không tự thực hiện trong vòng này và không ghi thành đã xử
+  lý khi kiểm tra trực tiếp gặp tên mất dấu do cột này.
+- Danh mục kiểm thử: số file thật tại nền `e56d9c9e7` là
+  **265 file** `tests/unit/*.test.ts`, guard vòng 22 khóa mức
+  tối thiểu 266 file. Số kiểm thử tăng không tự nâng PASS live
+  cho bất kỳ mục nào.
+- Chỉ đề nghị nâng từng mục khi bằng chứng của chính mục đó đủ
+  năm điều kiện ở mục tiêu chí nâng trạng thái, parent kiểm
+  chứng xong mới ghi PASS live chính thức. Cổng xóa Web MVC
+  vẫn đóng sau vòng 22 trong mọi trường hợp; chỉ xét xóa sau
+  khi đủ 112 mục PASS live, đủ 100 vòng review thật và parent
+  kiểm chứng xong.
