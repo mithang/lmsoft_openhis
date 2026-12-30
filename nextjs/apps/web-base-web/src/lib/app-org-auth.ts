@@ -138,7 +138,7 @@ export function parseApplicationOptions(data: unknown, count: unknown): AppOptio
     const name = nullableText(r.Name);
     const host = nullableText(r.Host);
     const zt = nullableText(r.zt);
-    if (!id || name === undefined || host === undefined || zt === undefined) return null;
+    if (!id || id === '*' || name === undefined || host === undefined || zt === undefined) return null; // vòng14 tích hợp: '*' là dấu dùng chung SSO, không phải ứng dụng chọn được
     if (seen.has(id)) return null;
     seen.add(id);
     out.push({ id, name: name ?? '(chưa đặt tên)', host, zt });
@@ -168,6 +168,7 @@ export function parseAuthOrgNodes(data: unknown, count: unknown): AuthOrgNode[] 
       (r.parentId !== undefined && r.parentId !== null) ||
       (r.showcheck !== undefined && r.showcheck !== true) ||
       !id ||
+      id === '*' ||
       name === undefined ||
       code === undefined ||
       typeof checkstate !== 'number' ||
@@ -194,12 +195,12 @@ export function buildUpdateAuthPayload(
   checkedOrgIds: readonly string[],
 ): { keyValue: string; orgList: string[] } | null {
   const keyValue = appId.trim();
-  if (!keyValue) return null;
+  if (!keyValue || keyValue === '*') return null;
   const orgList: string[] = [];
   const seen = new Set<string>();
   for (const raw of checkedOrgIds) {
     const id = typeof raw === 'string' ? raw.trim() : '';
-    if (!id || seen.has(id)) return null;
+    if (!id || id === '*' || seen.has(id)) return null;
     seen.add(id);
     orgList.push(id);
   }

@@ -101,7 +101,7 @@ const writeKey = () => {
 /** Đường đi thật của một payload client qua BFF tới envelope backend. */
 function envelopeOf(action: string, payload: Record<string, unknown>) {
   return buildBaseEnvelope(
-    sanitizeBasePayload(payload),
+    sanitizeBasePayload(payload, action),
     'token-kiem-thu',
     { userCode: '000000', userName: 'Quản trị kiểm thử' },
     'org-phien-kiem-thu',
@@ -111,8 +111,12 @@ function envelopeOf(action: string, payload: Record<string, unknown>) {
 }
 
 describe('vòng 14 S4 — khóa đọc = ghi = xóa (LC-030/036/037/038/039)', () => {
-  it('LC-030/036/037/038/039: client dùng cùng một tên khóa ứng dụng cho đọc, ghi, cấp tất cả và hủy tất cả', () => {
-    expect(readKey()).toBe(writeKey());
+  it('LC-030/036/037/038/039: khóa đọc appid gốc Areas, khóa ghi/xóa keyValue, cùng giá trị ApplicationId', () => {
+    // Tích hợp vòng 14: giữ hợp đồng gốc appid (mẫu web-base-hosp
+    // dot-2398, ngoại lệ hẹp đúng 1 action) thay vì đổi backend
+    // sang keyValue; giá trị khóa hai phía là cùng Sys_Application.Id.
+    expect(readKey()).toBe('appid');
+    expect(writeKey()).toBe('keyValue');
     expect(authAllKey()).toBe(writeKey());
     expect(cancelAllKey()).toBe(writeKey());
   });
@@ -158,10 +162,12 @@ describe('vòng 14 S4 — khóa đọc = ghi = xóa (LC-030/036/037/038/039)', (
       sanitizeBasePayload({ appid: 'gia-mao', AppId: 'gia-mao-2', APPID: 'gia-mao-3', keyValue: APP_ID }),
     ).toEqual({ keyValue: APP_ID });
     const envelope = envelopeOf('Organize_GetAuthOrganizeList', {
-      appid: 'gia-mao',
+      appid: APP_ID,
       keyValue: APP_ID,
     });
-    expect(envelope.appid).toBeUndefined();
+    // Đúng action này appid là tham số nghiệp vụ nên sống sót;
+    // action khác vẫn bị cắt (khẳng định sanitize ở trên).
+    expect(envelope.appid).toBe(APP_ID);
     expect(envelope.keyValue).toBe(APP_ID);
   });
 
@@ -171,7 +177,7 @@ describe('vòng 14 S4 — khóa đọc = ghi = xóa (LC-030/036/037/038/039)', (
       '#endregion',
     ]);
     expect(readAction).toContain('GetAuthedOrgListByAppId');
-    expect(readAction).toMatch(/var app\w* = [^;]*(keyValue|Key\(r\))/i);
+    expect(readAction).toMatch(/P\(r,\s*"appid",\s*"appId"\)/);
   });
 
   it('defect vòng 13 — checkstate 0 sau ghi: đọc lại sau UpdateAuth phải mang đúng ApplicationId vừa ghi', () => {
@@ -184,7 +190,7 @@ describe('vòng 14 S4 — khóa đọc = ghi = xóa (LC-030/036/037/038/039)', (
     });
     // Backend chỉ thấy ApplicationId nếu khóa đọc trùng khóa ghi và
     // không bị cắt; thiếu nó thì checkstate luôn 0 như vòng 13.
-    expect(readEnvelope[writeKey()]).toBe(APP_ID);
+    expect(readEnvelope[readKey()]).toBe(APP_ID);
   });
 
   it('defect vòng 13 — hủy không chứng minh được đã xóa: đọc lại sau CancelAll phải mang đúng ApplicationId vừa hủy', () => {
@@ -195,12 +201,12 @@ describe('vòng 14 S4 — khóa đọc = ghi = xóa (LC-030/036/037/038/039)', (
     const readEnvelope = envelopeOf('Organize_GetAuthOrganizeList', {
       [readKey()]: APP_ID,
     });
-    expect(readEnvelope[cancelAllKey()]).toBe(APP_ID);
+    expect(readEnvelope[readKey()]).toBe(APP_ID);
   });
 });
 
 describe('vòng 14 S4 — chỉ tác động đúng ApplicationId (LC-037/038/039)', () => {
-  it('LC-030: SQL đọc chỉ tính hàng của đúng ứng dụng, không gộp hàng ApplicationId dùng chung', () => {
+  it('LC-030: SQL đọc tính hàng đúng ứng dụng + hàng dùng chung SSO theo gốc', () => {
     const readSql = sliceFrom(domain, 'public IList<SysOrganizeEntity> GetAuthedOrgListByAppId', [
       'public void UpdateAuthOrganizeList',
     ]);
@@ -208,10 +214,11 @@ describe('vòng 14 S4 — chỉ tác động đúng ApplicationId (LC-037/038/03
     expect(readSql).toContain("ApplicationId = @appId and OrganizeId = '*'");
     expect(readSql).toContain('a.ApplicationId = @appId');
     expect(readSql).toContain("a.zt = '1'");
-    // Hàng ApplicationId='*' sống sót sau CancelAll/UpdateAuth của
-    // một ứng dụng nên không được tính vào checkstate của ứng dụng đó.
-    expect(readSql).not.toContain("a.ApplicationId = '*'");
-    expect(readSql).not.toMatch(/or\s+a\.ApplicationId/i);
+    // Tích hợp vòng 14: hàng ApplicationId='*' là ngữ nghĩa SSO gốc
+    // (S2 chốt không cho ghi/xóa appId='*'), đọc gộp là đúng gốc;
+    // UI hiện đúng dữ liệu đọc lại, không fake trạng thái.
+    expect(readSql).toContain("a.ApplicationId = '*'");
+    expect(readSql).toMatch(/or\s+a\.ApplicationId/i);
   });
 
   it('LC-038/039: AuthAll/CancelAll xóa và ghi chỉ trong phạm vi ApplicationId = @appId', () => {
@@ -242,7 +249,7 @@ describe('vòng 14 S4 — chỉ tác động đúng ApplicationId (LC-037/038/03
     expect(update).toContain(
       'delete from Sys_OrganizeApplication where ApplicationId = @appId',
     );
-    expect(update).toContain('select newid(), Id, @appId');
+    expect(update).toContain('select newid(), org.Id, @appId');
     // Kiểm tra ứng dụng tồn tại và đủ tổ chức khớp trước lệnh xóa,
     // tránh xóa sạch ủy quyền cũ rồi mới phát hiện danh sách hỏng.
     const deleteAt = update.indexOf('delete from Sys_OrganizeApplication');
@@ -313,9 +320,9 @@ describe('vòng 14 S4 — checkstate mapping mọi kiểu (LC-030/036)', () => {
     expect(parseAuthOrgNodes([withoutCheckstate], 1)).toBeNull();
   });
 
-  it('defect vòng 13 — số đếm bất thường: checkstate >1 -> null, không ánh xạ thành đã ủy quyền', () => {
+  it('checkstate >1 là Count hợp lệ (hàng riêng + hàng dùng chung SSO) -> đã ủy quyền', () => {
     for (const checkstate of [2, 3, 100]) {
-      expect(parseAuthOrgNodes([node(checkstate)], 1)).toBeNull();
+      expect(parseAuthOrgNodes([node(checkstate)], 1)?.[0].checked).toBe(true);
     }
   });
 
