@@ -14,16 +14,16 @@ export function PremiumGuideStrip({
   emptyHint: string;
 }) {
   return (
-    <div className="mb-5 min-w-0 rounded-2xl border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] p-4 sm:p-5">
+    <div className="mb-5 min-w-0 rounded-2xl border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] p-4 shadow-[var(--his-shadow-sm)] sm:p-5 border-l-4 border-l-[#1283C3]">
       <p className="text-sm font-semibold uppercase tracking-wide text-[var(--his-ocean-deep)]">
         Cách dùng nhanh
       </p>
       <ol className="mt-3 grid min-w-0 gap-3 sm:grid-cols-3">
         {steps.map((step, index) => (
-          <li key={step} className="flex min-w-0 items-start gap-2.5">
+          <li key={step} className="flex min-w-0 items-start gap-2.5 rounded-xl border border-[var(--his-ocean-border)] bg-white p-3 shadow-[var(--his-shadow-sm)]">
             <span
               aria-hidden="true"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[image:var(--his-gradient-primary)] text-sm font-bold text-white shadow-sm"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[image:var(--his-gradient-primary)] text-sm font-bold text-white shadow-[var(--his-shadow-sm)]"
             >
               {index + 1}
             </span>

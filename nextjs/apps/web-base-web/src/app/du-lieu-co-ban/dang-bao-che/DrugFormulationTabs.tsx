@@ -65,7 +65,7 @@ export function DrugFormulationTabs({
     'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)]';
   return (
     <div>
-      <div role="tablist" aria-label="Dạng bào chế" className="flex flex-wrap gap-2 rounded-xl border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-2">
+      <div role="tablist" aria-label="Dạng bào chế" className="flex flex-wrap gap-2 rounded-2xl border border-[var(--his-ocean-border)] bg-[#F4F9FC] p-2 shadow-[var(--his-shadow-sm)]">
         {TABS.map((t, index) => (
           <button
             key={t.key}
@@ -81,7 +81,7 @@ export function DrugFormulationTabs({
             data-testid={t.testId}
             onClick={() => setTab(t.key)}
             onKeyDown={(event) => onKeyDown(event, index)}
-            className={`${btn} ${tab === t.key ? 'border-[#0A4D73] bg-[image:var(--his-gradient-primary)] text-white shadow-sm' : 'border-[var(--his-ocean-border)] bg-white text-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)]'}`}
+            className={`${btn} ${tab === t.key ? 'border-[#0A4D73] bg-[image:var(--his-gradient-primary)] text-white shadow-sm' : 'border-[var(--his-ocean-border)] bg-white text-[var(--his-ocean-primary)] hover:border-[#1283C3] hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)]'}`}
           >
             {t.label}
           </button>

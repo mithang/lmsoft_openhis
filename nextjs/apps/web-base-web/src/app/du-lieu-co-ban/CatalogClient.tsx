@@ -136,7 +136,7 @@ export function CatalogClient({
 
   return (
     <div className="min-w-0 max-w-full">
-      <div className="mb-4 flex flex-wrap items-end gap-2 rounded-xl border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-3 sm:p-4">
+      <div className="mb-4 flex flex-wrap items-end gap-2 rounded-2xl border border-[var(--his-ocean-border)] bg-[#F4F9FC] p-3 shadow-[var(--his-shadow-sm)] sm:p-4">
         <label className="flex min-w-0 grow flex-col gap-1 text-sm font-semibold text-[var(--his-ocean-deep)]">
           {searchPlaceholder}
           <input
@@ -168,12 +168,36 @@ export function CatalogClient({
         ) : null}
       </div>
 
-      <p role="status" aria-live="polite" className="mb-3 inline-flex min-h-[44px] max-w-full flex-wrap items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 text-sm font-medium text-[var(--his-ocean-deep)]" data-testid={`${testId}-count`}>
-        Tổng số: {filtered.length} / {rows.length} dòng
-        {query.trim() ? ` — khớp từ khóa “${query.trim()}”` : ''}
-      </p>
+      {/* Vòng 18 S3: dải KPI từ dữ liệu thật (khớp lọc / tổng / trang),
+          giữ nguyên data-testid + câu tổng số cho kiểm tra cũ. */}
+      <div role="status" aria-live="polite" data-testid={`${testId}-count`} className="mb-3 min-w-0">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Tổng quan danh mục">
+          <li className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[#1283C3]" />
+            <p className="text-sm font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Đang khớp</p>
+            <p className="mt-1 text-3xl font-extrabold tabular-nums tracking-tight text-[var(--his-ocean-deep)]">{filtered.length}</p>
+            <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">
+              Tổng số: {filtered.length} / {rows.length} dòng
+              {query.trim() ? ` — khớp từ khóa “${query.trim()}”` : ''}
+            </p>
+          </li>
+          <li className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[#0A5C8C]" />
+            <p className="text-sm font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Đang hiển thị</p>
+            <p className="mt-1 text-3xl font-extrabold tabular-nums tracking-tight text-[var(--his-ocean-deep)]">{pageRows.length}</p>
+            <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">dòng trên trang hiện tại</p>
+          </li>
+          <li className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]">
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[#073B5C]" />
+            <p className="text-sm font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Trang</p>
+            <p className="mt-1 text-3xl font-extrabold tabular-nums tracking-tight text-[var(--his-ocean-deep)]">{safePage} / {totalPages}</p>
+            <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">theo điều kiện lọc hiện tại</p>
+          </li>
+        </ul>
+      </div>
 
-      <div data-testid={`${testId}-table`} className="his-crud-table min-w-0 max-w-full">
+      <div data-testid={`${testId}-table`} className="min-w-0 max-w-full overflow-x-auto rounded-2xl border border-[var(--his-ocean-border)] bg-white shadow-[var(--his-shadow-sm)]">
+        <div className="his-crud-table min-w-0 max-w-full">
         <AppTable
           caption={caption}
           columns={[
@@ -221,6 +245,7 @@ export function CatalogClient({
               : (emptyDescription ?? 'Danh sách hiện đang trống.')
           }
         />
+        </div>
       </div>
 
       {totalPages > 1 ? (
