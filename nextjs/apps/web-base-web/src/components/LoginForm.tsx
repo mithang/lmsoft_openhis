@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { errorText } from '@/lib/identity-text';
 import { resolveSafeNextPath } from '@/lib/safe-next';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -36,18 +36,34 @@ export function LoginForm() {
   const [invalidField, setInvalidField] = useState<'username' | 'password' | null>(null);
   const usernameRef = useRef<HTMLInputElement | null>(null);
   const passwordRef = useRef<HTMLInputElement | null>(null);
-  // dot-1945: khóa submit đồng bộ — nút disabled khi loading
-  // không chặn Enter trong ô nhập, double-submit sai mật
-  // khẩu bị đếm hai lần vào khóa tài khoản phía hệ thống gốc.
+  // dot-1945: khóa submit đồng bộ — Enter trong ô nhập vẫn gửi
+  // lại được, double-submit sai mật khẩu bị đếm hai lần vào
+  // khóa tài khoản phía hệ thống gốc.
   const submittingRef = useRef(false);
+  // Vòng 28 S4 a11y: nút gửi không tự vô hiệu bằng loading gốc
+  // khi đang giữ tiêu điểm (tiêu điểm rơi về đầu trang, lỗi máy
+  // chủ hiện ra mà không ai nhận) — aria-disabled + guard
+  // submittingRef đúng điều kiện cũ theo mẫu vòng 25 S4b; lỗi
+  // máy chủ/mạng nhận tiêu điểm qua vùng tabIndex -1, lỗi
+  // trường trống vẫn về đúng trường như vòng 18 S2.
+  const errorRef = useRef<HTMLDivElement | null>(null);
+  const pendingErrorFocusRef = useRef(false);
+  useEffect(() => {
+    if (!pendingErrorFocusRef.current || loading || !error) return;
+    pendingErrorFocusRef.current = false;
+    errorRef.current?.focus();
+  }, [error, loading]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    // Vòng 28 S4: đang gửi thì chặn ngay — kiểm trống chạy trước
+    // sẽ ghi đè lỗi và cướp tiêu điểm giữa chừng khi người dùng
+    // xóa trắng ô rồi Enter trong lúc yêu cầu đang bay.
+    if (submittingRef.current) return;
     // dot-321: trống chặn tiếng Việt trong trang, không gửi đăng nhập.
     if (!username.trim()) { setInvalidField('username'); setError('Vui lòng nhập tên đăng nhập'); usernameRef.current?.focus(); return; }
     if (!password) { setInvalidField('password'); setError('Vui lòng nhập mật khẩu'); passwordRef.current?.focus(); return; }
     setInvalidField(null);
-    if (submittingRef.current) return;
     submittingRef.current = true;
     setError(null);
     setLoading(true);
@@ -63,6 +79,7 @@ export function LoginForm() {
         mustChangePassword?: unknown;
       };
       if (json.ok !== true) {
+        pendingErrorFocusRef.current = true;
         setError(errorText(json.error, 'Đăng nhập thất bại'));
         return;
       }
@@ -81,6 +98,7 @@ export function LoginForm() {
       router.push(resolveSafeNextPath(searchParams.get('next')));
       router.refresh();
     } catch {
+      pendingErrorFocusRef.current = true;
       setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
       submittingRef.current = false;
@@ -104,7 +122,7 @@ export function LoginForm() {
         </p>
         <form noValidate aria-label="Đăng nhập quản trị dữ liệu cơ sở" aria-busy={loading || undefined} onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
           {error ? (
-            <div id="loi-dang-nhap">
+            <div ref={errorRef} tabIndex={-1} id="loi-dang-nhap" className="rounded-lg focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
               <AppAlert tone="danger" title="Đăng nhập thất bại">
                 {error}
               </AppAlert>
@@ -124,7 +142,7 @@ export function LoginForm() {
               name="username"
               aria-required="true"
               aria-invalid={invalidField === 'username' ? true : undefined}
-              aria-describedby={error ? 'goi-y-ten-dang-nhap loi-dang-nhap' : 'goi-y-ten-dang-nhap'}
+              aria-describedby={invalidField === 'username' ? 'goi-y-ten-dang-nhap loi-dang-nhap' : 'goi-y-ten-dang-nhap'}
               value={username}
               onChange={(e) => { setUsername(e.target.value); if (invalidField === 'username') setInvalidField(null); }}
               required
@@ -154,7 +172,7 @@ export function LoginForm() {
               name="password"
               aria-required="true"
               aria-invalid={invalidField === 'password' ? true : undefined}
-              aria-describedby={error ? 'goi-y-mat-khau loi-dang-nhap' : 'goi-y-mat-khau'}
+              aria-describedby={invalidField === 'password' ? 'goi-y-mat-khau loi-dang-nhap' : 'goi-y-mat-khau'}
               type={showPassword ? 'text' : 'password'}
               value={password}
               onChange={(e) => { setPassword(e.target.value); if (invalidField === 'password') setInvalidField(null); }}
@@ -177,8 +195,8 @@ export function LoginForm() {
               Bấm “Hiện” để kiểm tra lại mật khẩu trước khi đăng nhập.
             </p>
           </div>
-          <AppButton type="submit" loading={loading}>
-            Đăng nhập
+          <AppButton type="submit" aria-disabled={loading} aria-busy={loading || undefined} className="min-h-[48px] min-w-[44px] aria-disabled:cursor-not-allowed aria-disabled:opacity-50">
+            {loading ? 'Đang đăng nhập…' : 'Đăng nhập'}
           </AppButton>
         </form>
         <p className="mt-4 rounded-lg border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-3 text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">

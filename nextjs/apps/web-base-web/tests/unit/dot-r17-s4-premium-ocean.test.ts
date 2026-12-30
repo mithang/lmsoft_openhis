@@ -146,11 +146,13 @@ describe('vòng 17 S4 — bảng và biểu mẫu dùng chung trên điện tho�
 
 describe('vòng 17 S4 — đăng nhập và tiếng Việt có dấu', () => {
   it('gợi ý dưới ô nhập nối vào aria-describedby cùng lỗi khi có lỗi', () => {
+    // Vòng 28 S4: mô tả lỗi chỉ gắn trường đang invalid, lỗi máy
+    // chủ không còn đọc như mô tả của cả hai trường.
     expect(loginForm).toContain(
-      "aria-describedby={error ? 'goi-y-ten-dang-nhap loi-dang-nhap' : 'goi-y-ten-dang-nhap'}",
+      "aria-describedby={invalidField === 'username' ? 'goi-y-ten-dang-nhap loi-dang-nhap' : 'goi-y-ten-dang-nhap'}",
     );
     expect(loginForm).toContain(
-      "aria-describedby={error ? 'goi-y-mat-khau loi-dang-nhap' : 'goi-y-mat-khau'}",
+      "aria-describedby={invalidField === 'password' ? 'goi-y-mat-khau loi-dang-nhap' : 'goi-y-mat-khau'}",
     );
     // Logic đăng nhập và khóa gửi lặp giữ nguyên.
     expect(loginForm).toContain('submittingRef');
