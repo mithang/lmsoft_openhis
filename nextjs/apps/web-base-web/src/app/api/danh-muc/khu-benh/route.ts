@@ -5,6 +5,7 @@ import {
   catalogUnauthorized,
   fetchCatalog,
   getCatalogOperator,
+  PatiAreaRowsSchema,
   PatiAreaSchema,
 } from '@/lib/catalog';
 import { mustChangeForbidden } from '@/lib/must-change-password';
@@ -20,6 +21,8 @@ export async function GET(req: NextRequest) {
       operator,
       { path: 'api/organize/GetsysPatiAreaList', name: 'GetsysPatiAreaList', withOrganizeId: true },
       PatiAreaSchema,
+      // Vòng 31 S4: chốt tầng mảng trùng bqId (PK xt_bq)/mảng thưa.
+      PatiAreaRowsSchema,
     );
     return catalogOk(rows, 'GetsysPatiAreaList');
   } catch (e) {
