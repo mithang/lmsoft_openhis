@@ -96,13 +96,14 @@ describe('dot-2120/2239/2245 web-base-web typed rows: manage + catalog BaseAPI f
       const rows = baseApiTypedRows(schema);
       expect(rows.safeParse(null).success).toBe(false);
       expect(rows.parse([])).toEqual([]);
-      // dot-2315/vòng 21 S5/vòng 23 S4: Depart/Nation/Nationality/
-      // PatiArea/WardDeptRelation đã siết field-level — dòng {} lệch
-      // spec entity fail-closed; schema catalog còn lại giữ [{}].
+      // dot-2315/vòng 21 S5/vòng 23 S4/vòng 24 S4: Depart/Nation/
+      // Nationality/PatiArea/WardDeptRelation/MajorClass đã siết
+      // field-level — dòng {} lệch spec entity fail-closed; schema
+      // catalog còn lại giữ [{}].
       if (
         schema === DepartSchema || schema === NationSchema ||
         schema === NationalitySchema || schema === PatiAreaSchema ||
-        schema === WardDeptRelationSchema
+        schema === WardDeptRelationSchema || schema === MajorClassSchema
       ) {
         expect(rows.safeParse([{}]).success).toBe(false);
       } else {

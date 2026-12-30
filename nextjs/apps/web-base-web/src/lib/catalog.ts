@@ -14,8 +14,9 @@ import { BFF_APP_ID, getUserToken } from './user-token';
  * Nguồn field: `/tmp/dot55-probe-results.json` (probe sống 12/13 endpoint
  * BaseAPI 7001 bằng token user thật 000000, 2026-12-12). Đa số schema lỏng
  * (field optional + `.passthrough()`); riêng DepartSchema (dot-2315),
- * NationSchema/NationalitySchema (vòng 21 S5) và PatiAreaSchema/
- * WardDeptRelationSchema (vòng 23 S4) đã siết field-level strict
+ * NationSchema/NationalitySchema (vòng 21 S5), PatiAreaSchema/
+ * WardDeptRelationSchema (vòng 23 S4) và MajorClassSchema
+ * (vòng 24 S4) đã siết field-level strict
  * theo spec .NET (xem khối đối chiếu trước từng schema), vẫn
  * `.passthrough()` field lạ vendor thêm.
  *
@@ -312,12 +313,12 @@ export type DutyStaff = z.infer<typeof DutyStaffSchema>;
 // sai kiểu thành null lặng rồi qua thành khu bệnh/quan hệ giả 200.
 // Nay lệch spec ném BAD_SCHEMA -> route catalogError 502 tiếng
 // Việt có dấu; [] rỗng thật và passthrough field lạ giữ nguyên.
-const wardOrgStr = z
+const catalogOrgStr = z
   .string()
-  .refine((v) => v.trim().length > 0, 'Mã cơ sở của khu bệnh không được để trắng');
-const wardZtStr = z
+  .refine((v) => v.trim().length > 0, 'Mã cơ sở không được để trắng');
+const catalogZt1Str = z
   .string()
-  .refine((v) => /^1 *$/.test(v), 'Trạng thái khu bệnh không đúng dữ liệu hiệu lực');
+  .refine((v) => /^1 *$/.test(v), 'Trạng thái không đúng dữ liệu hiệu lực');
 
 /** Khu bệnh — GetsysPatiAreaList, 3 dòng. */
 export const PatiAreaSchema = z
@@ -325,9 +326,9 @@ export const PatiAreaSchema = z
     bqId: refInt32,
     bqCode: refCodeStr,
     bqmc: refNullableStr,
-    organizeId: wardOrgStr,
+    organizeId: catalogOrgStr,
     py: refNullableStr,
-    zt: wardZtStr,
+    zt: catalogZt1Str,
   })
   .passthrough();
 export type PatiArea = z.infer<typeof PatiAreaSchema>;
@@ -345,20 +346,41 @@ export const WardDeptRelationSchema = z
   .passthrough();
 export type WardDeptRelation = z.infer<typeof WardDeptRelationSchema>;
 
+/* ---- Kiểu strict field-level cho nhóm thu phí (vòng 24 S4) ---- */
+// Vòng 24 S4: họ payload tiếp theo chưa chặt là nhóm thu phí.
+// Đối chiếu spec .NET trực tiếp: OrgServiceController
+// GetsysMajorClassList chặn OrganizeId trắng (FAIL), còn lại
+// SUCCESS vô điều kiện List<SysChargeCategoryVEntity>;
+// SysChargeCategoryDmnService.GetList lọc zt == "1" &&
+// OrganizeId == orgId nên zt khác "1" (kể cả null/'0'/số/bool;
+// SQL Server bỏ qua khoảng trắng cuối khi so sánh nên '1 ' vẫn
+// là thật) và organizeId null/trắng là lệch hợp đồng đã chứng
+// minh. Entity (view V_S_xt_sfdl): dlId int32, ParentId/dllb
+// int32 nullable, dlCode/dlmc/OrganizeId/py/mzprintreportcode/
+// mzprintbillcode/reportdlcode/zt string; Newtonsoft serialize
+// mọi property kể cả null nên thiếu field là lệch hợp đồng.
+// Nullability cột chuỗi chưa chứng minh nên giữ null thật, chỉ
+// chặn thiếu field/sai kiểu (tiền lệ vòng 21/23 S4); mã danh
+// tính chữ Infinity/NaN chặn như vòng 19/21/23, tên Infinity
+// giữ nguyên văn. Trước sửa optStr/optNum/looseStr biến dòng
+// {}/thiếu danh tính/sai kiểu thành null lặng rồi qua thành
+// nhóm thu phí giả 200, parentId số bị ép thành chuỗi. Nay
+// lệch spec ném BAD_SCHEMA -> route catalogError 502 tiếng
+// Việt có dấu; [] rỗng thật và passthrough field lạ giữ nguyên.
 /** Nhóm thu phí — GetsysMajorClassList, 57 dòng. */
 export const MajorClassSchema = z
   .object({
-    dlId: optNum,
-    dlCode: optStr,
-    dlmc: optStr,
-    organizeId: optStr,
-    py: optStr,
-    mzprintreportcode: optStr,
-    mzprintbillcode: optStr,
-    parentId: optStr,
-    reportdlcode: optStr,
-    dllb: optNum,
-    zt: looseStr,
+    dlId: refInt32,
+    dlCode: refCodeStr,
+    dlmc: refNullableStr,
+    organizeId: catalogOrgStr,
+    py: refNullableStr,
+    mzprintreportcode: refCodeStr,
+    mzprintbillcode: refCodeStr,
+    parentId: refInt32.nullable(),
+    reportdlcode: refCodeStr,
+    dllb: refInt32.nullable(),
+    zt: catalogZt1Str,
   })
   .passthrough();
 export type MajorClass = z.infer<typeof MajorClassSchema>;
