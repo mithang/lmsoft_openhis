@@ -1674,3 +1674,66 @@ tài liệu này không tự nâng PASS.
   file** `tests/unit/*.test.ts`, guard vòng 36 khóa mức tối
   thiểu 349 file. Số kiểm thử tăng không tự nâng PASS live cho
   bất kỳ mục nào.
+
+## Cập nhật vòng 38: mẫu 3 full màn hình, manifest/icon `#003087`, review 38/100, ma trận 112/112 mục PASS live, cổng xóa Web MVC chưa mở
+
+Vòng 38 mở từ `99c1cb015` trên `V2.2`, branch tài liệu
+`dot-r38-baseweb-s5-docs`, worktree riêng `../wt-r38-s5`. Slice
+S5 chỉ sửa tài liệu trong `docs/**` cộng một guard kiểm thử tài
+liệu; không sửa mã nguồn sản phẩm, không đăng nhập, không tự
+nâng PASS, không tự hợp nhất, không tự đẩy mã, không xóa Web MVC
+và không đụng cây HO71. Bảng 112 mục giữ nguyên; mục cập nhật
+này không tự nâng mục nào và không bịa kết quả chưa kiểm.
+
+- Giao diện mẫu 3 đã chốt giữ nguyên làm tiêu chí: thanh trên
+  xanh biển đậm `#003087`, menu ngang, không sidebar, trắng
+  trong và nghiêm túc, nội dung full màn hình không gom giữa,
+  cấm gradient, cấm thẻ nhiều màu, tham chiếu NHS/TrakCare.
+  Kiểm chứng trực tiếp vòng 38 chưa chạy trong slice tài liệu
+  này, chờ lượt kiểm tra trực tiếp của parent.
+- Manifest/icon: mục tiêu đồng bộ manifest/icon về `#003087` ở
+  slice S2 vòng 38 để khớp thanh trên mẫu 3; tại nền `99c1cb015`
+  `theme_color` trong manifest và nền biểu tượng vẫn là màu cũ
+  `#073B5C`, slice S5 không tự tuyên bố đã đồng bộ xong, parent
+  kiểm chứng slice S2 sau khi hợp nhất.
+- Dọn worktree: parent đã dọn 41 worktree đã hợp nhất, giải
+  phóng khoảng 11GB dung lượng đĩa trước vòng 38; worktree chưa
+  hợp nhất, worktree còn thay đổi chưa commit và cây HO71 giữ
+  nguyên, slice S5 không tự dọn thêm.
+- Ma trận giữ nguyên **112/112 mục** PASS live trên mẫu số hiệu
+  lực 112 mục (PASS-code **112/112**, PASS live **112/112** theo
+  trạng thái đã ghi ở vòng 34, giữ nguyên qua vòng 35, 36, 37);
+  số mục này tách bạch với số vòng review 38/100, hai số không
+  thay thế nhau.
+- Residual còn lại giữ nguyên: cột `Name` kiểu `varchar` theo
+  bảng mã GBK mất dấu tiếng Việt, migration `nvarchar` cho môi
+  trường production chờ quyết định migration production, không
+  tự làm; residual phụ LC-019 gồm hai lần sửa đồng thời chéo
+  nhau chưa có giao dịch khóa, Organize mới chặn tự-cha ở
+  controller và các cây ngoài ba cây được giao chưa áp guard; 18
+  mục BLOCKED và 1 mục MISSING `Login/GetUALoginAddres` vẫn
+  ngoài mẫu số hiệu lực; kiểm chứng trực tiếp vòng 38 chưa chạy
+  trong slice tài liệu này, không bịa kết quả chưa kiểm.
+- Sổ vòng review hướng cổng xóa Web MVC: các vòng đã chạy tới
+  vòng 37, vòng 38 là vòng review **38/100** tiếp theo hướng tới
+  mục tiêu 100 vòng review thật, mỗi vòng là lượt kiểm tra thật
+  và không đếm hình thức; số vòng review thật chưa đủ 100 vòng.
+- Cổng xóa Web MVC **chưa mở** dù ma trận ghi 112/112 mục PASS
+  live, vì số vòng review thật chưa đủ **100 vòng** (mới tới
+  vòng 38, tức 38/100) và parent chưa kiểm chứng xong để phê
+  duyệt xóa. Không slice nào tự xóa Web MVC; chỉ xét xóa khi đủ
+  100 vòng review thật, parent kiểm chứng xong và phê duyệt rõ
+  ràng.
+- Điều kiện chạy kiểm tra trực tiếp giữ nguyên giao thức đã
+  chốt: chỉ dựng và chạy khi qua cổng bộ nhớ (RAM gate:
+  heap1536, bộ nhớ khả dụng tối thiểu 1400MB, một bản dựng tại
+  một thời điểm, không ép dựng dưới cổng), đăng nhập tối đa một
+  lần với giá trị băm đã kiểm tra, thăm dò không hợp lệ trước
+  khi lưu cho 0 lần ghi (bỏ tích hộp kiểm trạng thái đang tích
+  sẵn trước khi bấm lưu), ghi duy nhất trên hàng giả đánh dấu rõ
+  rồi khôi phục và dọn sạch, mã thăm dò phải thật sự không tồn
+  tại và không đệm khoảng trắng vào mã thật.
+- Danh mục kiểm thử: số file thật tại nền `99c1cb015` là **359
+  file** `tests/unit/*.test.ts`, guard vòng 38 khóa mức tối
+  thiểu 360 file. Số kiểm thử tăng không tự nâng PASS live cho
+  bất kỳ mục nào.
