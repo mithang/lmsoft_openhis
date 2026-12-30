@@ -838,3 +838,70 @@ live, đủ 100 vòng review thật và parent kiểm chứng xong.
 Quy trình vòng 17 slice S6b đủ sáu bước Planning → Review →
 Development → Testing → Review → Publishing, ghi tại
 `docs/round17-s6-workflow.md`.
+
+## Vòng 18: PASS live giữ nguyên 26/112, đợt L3 bị chặn bộ nhớ ở vòng 17 (slice S6)
+
+Vòng 18 là review round tiếp theo tiến tới 100 vòng review thật,
+mở từ `2643fc5c8` trên `V2.2` sau khi các slice vòng 17 đã hợp
+nhất, branch `dot-r18-baseweb-s6-docs`, worktree riêng. Slice S6
+chỉ cập nhật tài liệu: không sửa mã nguồn, không sửa kiểm thử,
+không sửa dữ liệu, không đăng nhập, không tự nâng PASS, không tự
+hợp nhất, không tự đẩy mã, không xóa Web MVC và không đụng cây
+HO71.
+
+Trạng thái thật tại điểm mở vòng 18, tách bạch các tầng số liệu:
+
+| Chỉ số | Giá trị |
+| --- | --- |
+| Mẫu số hiệu lực | **112** mục |
+| PASS-code | **112/112**, không mục nào đổi trạng thái ở tầng mã nguồn |
+| Đợt L1 (10 mục LC-001 đến LC-010, họ F1) | Đạt trọn **10/10** ở vòng 13 |
+| Đợt L2 (16 mục LC-024 đến LC-039, họ F3) | Đạt trọn **16/16** ở vòng 16; residual ủy quyền đã đóng, năm mục LC-030 và LC-036 đến LC-039 kiểm lại đạt trọn 5/5 |
+| PASS live | **26/112** (10 mục L1 + 16 mục L2/F3); slice này không tự nâng thêm mục nào |
+| PARTIAL tầng kiểm tra trực tiếp | **0/112** |
+| Chưa kiểm tra trực tiếp | **86/112** (đợt L3 đến L7 chưa chạy) |
+| Đợt L3 (13 mục LC-011 đến LC-023, họ F2) | **BLOCKED-RAM ở vòng 17**: chưa qua cổng bộ nhớ nên chưa chạy, chưa có bằng chứng trực tiếp, không mục nào được tính PASS live hay PARTIAL vì việc bị chặn này |
+| Cổng xóa Web MVC | Vẫn đóng |
+
+Kiểm tra cộng số: 26 mục PASS live + 0 mục PARTIAL + 86 mục chưa
+kiểm tra trực tiếp = 112 mục của mẫu số hiệu lực. Residual ủy
+quyền đã đóng từ vòng 16: họ F3 đạt trọn 16/16, không còn defect
+ủy quyền nào đang mở để mang sang vòng 18, và vòng 18 không mở
+lại họ F3.
+
+Kế hoạch kiểm tra trực tiếp vòng 18 là chạy đợt L3 họ F2 đủ 13
+mục LC-011 đến LC-023, gồm từ điển dữ liệu LC-011 đến LC-016 ở
+`/tu-dien` và loại dữ liệu LC-017 đến LC-023 ở
+`/du-lieu-co-ban/sys-items`, theo tiêu chí riêng từng mục trong
+`docs/livecheck112-plan.md` và danh sách kiểm tra chi tiết
+`docs/round14-l3-f2-checklist.md`. Thứ tự tài nguyên so với buổi
+demo web-base-hosp tối 30/12: đợt L3 chỉ dựng và chạy khi qua
+cổng bộ nhớ đã chốt (heap1536, bộ nhớ khả dụng tối thiểu 1400MB,
+một bản dựng tại một thời điểm) và phải nhường cửa sổ cho việc
+chuẩn bị cùng buổi demo đó; chưa qua cổng thì hoãn đợt L3 sang
+sau demo, ghi rõ bị chặn, không lấy ảnh hay bằng chứng cũ thay
+thế và không dựng dưới cổng. Demo web-base-hosp là portal khác,
+kết quả demo đó không đổi bất kỳ số liệu nào của web-base-web.
+
+Tiêu chí nâng PASS live giữ nguyên và slice này không tự nâng
+PASS: chỉ đề nghị nâng từng mục L3 khi bằng chứng của chính mục
+đó đủ năm điều kiện ở mục tiêu chí nâng trạng thái trong
+`docs/livecheck112-plan.md`, và chỉ ghi PASS live chính thức sau
+khi web-checker giao bằng chứng và parent kiểm chứng xong. Không
+nâng hàng loạt theo họ, không nâng theo kết quả vòng trước, kiểm
+thử targeted hay bản dựng xanh. Mục còn defect giữ PARTIAL tầng
+kiểm tra trực tiếp hoặc hạ MISSING kèm defect cụ thể; mục chưa
+chạy giữ nguyên chưa kiểm tra trực tiếp.
+
+Trần PASS live sau đợt L3 là **39/112** nếu đợt L3 đạt trọn
+13/13 (26 + 13 = 39), còn lại 73 mục của các đợt L4 đến L7 chưa
+kiểm tra trực tiếp (39 + 73 = 112). Đây là trần theo phạm vi đợt
+L3, không phải kết quả hiện tại; đạt một phần thì PASS live bằng
+26 cộng số mục L3 đạt thật sau khi parent kiểm chứng. Cổng xóa
+Web MVC vẫn đóng trong mọi trường hợp của vòng này; chỉ xét xóa
+sau khi đủ 112 mục PASS live, đủ 100 vòng review thật và parent
+kiểm chứng xong.
+
+Quy trình vòng 18 slice S6 đủ sáu bước Planning → Review →
+Development → Testing → Review → Publishing, ghi tại
+`docs/round18-s6-workflow.md`.
