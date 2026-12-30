@@ -183,7 +183,22 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
         .forEach((d) => ((d as HTMLDetailsElement).open = false));
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeAllMenus();
+      if (event.key !== 'Escape') return;
+      // Vòng 39 S5: tiêu điểm đang ở liên kết trong danh mục sắp
+      // đóng thì phần tử bị ẩn và tiêu điểm rơi về body; trả tiêu
+      // điểm về summary của chính danh mục đó. Tiêu điểm ngoài
+      // danh mục không bị cướp.
+      const active = document.activeElement;
+      let summary: HTMLElement | null = null;
+      menubarRef.current
+        ?.querySelectorAll('details[open]')
+        .forEach((d) => {
+          if (active instanceof HTMLElement && d.contains(active)) {
+            summary = d.querySelector<HTMLElement>('summary');
+          }
+          (d as HTMLDetailsElement).open = false;
+        });
+      (summary as HTMLElement | null)?.focus();
     };
     const onPointerDown = (event: PointerEvent) => {
       if (
@@ -248,7 +263,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
       >
         <span className="min-w-0 flex-1 break-words">{item.label}</span>
         {active ? (
-          <span className="shrink-0 text-[11px] font-bold uppercase tracking-wide">
+          <span className="shrink-0 text-xs font-bold uppercase tracking-wide">
             Đang xem
           </span>
         ) : null}
@@ -286,7 +301,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
               <span className="min-w-0 flex-1">
                 <span title="Viet HIS — Base Web" className="block break-words text-lg font-bold leading-tight text-white">Viet HIS — Base Web</span>
                 <span className="mt-0.5 block break-words text-xs text-[#C2DCEC]">Quản trị dữ liệu cơ sở</span>
-                <span className="mt-1 hidden w-fit text-[11px] font-bold uppercase tracking-wide text-[#EAF4FA] sm:inline-flex">Cổng quản trị</span>
+                <span className="mt-1 hidden w-fit text-xs font-bold uppercase tracking-wide text-[#EAF4FA] sm:inline-flex">Cổng quản trị</span>
               </span>
             </Link>
           </div>
@@ -359,7 +374,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
               <div key={g.group} className="py-1">
                 <p className="his-nav-group px-4 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-[#4c6272]">
                   <span className="min-w-0 break-words">{g.group}</span>
-                  <span className="shrink-0 text-[11px] font-medium normal-case tracking-normal">
+                  <span className="shrink-0 text-xs font-medium normal-case tracking-normal">
                     {g.items.length} mục
                   </span>
                 </p>
@@ -402,7 +417,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                 <li aria-hidden="true" className="hidden shrink-0 text-[#4c6272] sm:block">
                   ›
                 </li>
-                <li aria-current="page" title={current.label} className="min-w-0 truncate font-semibold text-[#212b32]">
+                <li aria-current="page" title={current.label} className="min-w-0 break-words font-semibold text-[#212b32]">
                   {current.label}
                 </li>
               </>

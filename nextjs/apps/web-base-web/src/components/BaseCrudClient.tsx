@@ -2082,7 +2082,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     <input
                       type="checkbox"
                       aria-label={`${o.label} (${checkSelectorLabel}${checkPanel.title ? ` — ${checkPanel.title}` : ''})`}
-                      className="h-5 w-5 shrink-0 accent-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                      className="h-5 w-5 shrink-0 accent-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-70"
                       checked={checkPanel.selected.includes(o.value)}
                       aria-disabled={checkSaving}
                       onChange={(e) => {
@@ -2279,6 +2279,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     aria-invalid={fieldErrors[f.name] ? true : undefined}
                     aria-describedby={fieldErrors[f.name] ? crudFieldErrorId(formIdPrefix, f.name) : undefined}
                     type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : f.type === 'password' ? 'password' : f.type === 'email' ? 'email' : 'text'}
+                    inputMode={f.digitsOnly ? 'numeric' : f.decimalOnly || f.type === 'number' ? 'decimal' : undefined}
                     autoComplete={f.type === 'password' ? 'new-password' : f.type === 'email' ? 'email' : undefined}
                     min={f.type === 'number' ? (f.positiveInteger ? 1 : f.allowNegative ? -DECIMAL_MAX_NUMBER : 0) : undefined}
                     max={f.type === 'number' ? (f.step === '1' && !f.positiveInteger ? 2147483647 : DECIMAL_MAX_NUMBER) : undefined}

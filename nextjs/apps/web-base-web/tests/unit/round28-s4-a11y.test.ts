@@ -85,7 +85,7 @@ describe('vòng 28 S4: nút tải lại dữ liệu khởi tạo giữ tiêu đi
 
   it('đích chạm ≥44px, viền tiêu điểm ocean, không tabIndex dương', () => {
     expect(clients).toContain('min-h-[44px] min-w-[44px] shrink-0');
-    expect(clients).toContain('aria-disabled:cursor-not-allowed aria-disabled:opacity-60');
+    expect(clients).toContain('aria-disabled:cursor-not-allowed aria-disabled:opacity-70');
     expect(clients).toContain('focus-visible:outline-[#003087]');
     expect(clients).not.toMatch(/tabIndex=\{[1-9]/);
   });
@@ -114,7 +114,7 @@ describe('vòng 28 S4: nút đăng xuất giữ tiêu điểm, lỗi nhận tiê
   it('đích chạm ≥44px qua AppButton và lớp aria-disabled rõ trạng thái', () => {
     expect(appButton).toContain('min-h-[44px]');
     expect(logout).toContain('min-w-[44px]');
-    expect(logout).toContain('aria-disabled:cursor-not-allowed aria-disabled:opacity-50');
+    expect(logout).toContain('aria-disabled:cursor-not-allowed aria-disabled:opacity-70');
   });
 });
 

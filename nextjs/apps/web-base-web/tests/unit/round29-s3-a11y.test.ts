@@ -62,7 +62,7 @@ describe('vòng 29 S3: đổi mật khẩu không mất tiêu điểm khi đang 
     expect(client.indexOf('if (busyRef.current) return;')).toBeLessThan(
       client.indexOf("setError('');"),
     );
-    expect(client).toContain('aria-disabled:cursor-not-allowed aria-disabled:opacity-60');
+    expect(client).toContain('aria-disabled:cursor-not-allowed aria-disabled:opacity-70');
   });
 
   it('hai ô mật khẩu readOnly khi đang gửi thay disabled, giữ tiêu điểm và không sửa giữa chừng', () => {

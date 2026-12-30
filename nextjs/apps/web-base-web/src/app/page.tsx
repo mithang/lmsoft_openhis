@@ -260,7 +260,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             <div key={g.name} className="rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none">
               <h3 className="flex min-w-0 items-center justify-between gap-2 text-sm font-bold uppercase tracking-wide text-[#003087]">
                 <span className="min-w-0 break-words">{g.name}</span>
-                <span className="shrink-0 rounded-sm border border-[#D0D7DE] bg-white px-2 py-0.5 text-[11px] font-bold normal-case tracking-normal text-[#003087]">
+                <span className="shrink-0 rounded-sm border border-[#D0D7DE] bg-white px-2 py-0.5 text-xs font-bold normal-case tracking-normal text-[#003087]">
                   {g.items.length} mục
                 </span>
               </h3>

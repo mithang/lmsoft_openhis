@@ -40,11 +40,11 @@ export function LogoutButton() {
   return (
     <>
       {/* Vòng 31 S1: chữ xanh biển đậm semibold tường minh, khớp
-          nút Đổi mật khẩu/Về trang chủ SSO kề bên. Vòng 39 S2
-          mẫu 3: nút nằm trên thanh trên xanh đậm/menu ngang,
-          không còn thanh bên; hộp lỗi nền trắng viền đỏ nhạt
-          như các hộp lỗi khác, bỏ nền hồng nhạt. */}
-      <AppButton variant="secondary" className="his-session-action min-w-[44px] font-semibold text-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-50" aria-disabled={busy} aria-busy={busy || undefined} onClick={() => void logout()}>
+          nút Đổi mật khẩu/Về trang chủ SSO kề bên; trong thanh
+          bên máy tính, ngoại lệ globals.css cho
+          .his-session-action.text-slate-800 giữ chữ đậm này
+          thay vì chữ sáng của thanh bên trên nền nút trắng. */}
+      <AppButton variant="secondary" className="his-session-action min-w-[44px] font-semibold text-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-70" aria-disabled={busy} aria-busy={busy || undefined} onClick={() => void logout()}>
         {busy ? 'Đang đăng xuất…' : 'Đăng xuất'}
       </AppButton>
       {/* dot-3352 mục #7 ReturnSSOHome: về trang chủ SSO sau đăng nhập
@@ -59,7 +59,7 @@ export function LogoutButton() {
         Về trang chủ SSO
       </a>
       {error ? (
-        <span ref={errorRef} tabIndex={-1} role="alert" className="inline-flex min-h-[44px] w-full max-w-full items-center break-words rounded-[2px] border border-red-200 bg-white px-3 py-2 text-sm font-medium text-red-800 [overflow-wrap:anywhere] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+        <span ref={errorRef} tabIndex={-1} role="alert" className="inline-flex min-h-[44px] w-full max-w-full items-center break-words rounded-[2px] border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800 [overflow-wrap:anywhere] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
           {error}
         </span>
       ) : null}
