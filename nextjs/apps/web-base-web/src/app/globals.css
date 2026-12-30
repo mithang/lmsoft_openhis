@@ -2153,3 +2153,489 @@ body {
     padding: 0;
   }
 }
+
+/* Vòng 36 S3 web-base-web — rà CSS mẫu 3 trên toàn tệp: lớp cuối
+   này thắng các lớp ocean/premium trước. Một xanh biển đậm duy
+   nhất #003087 cho thương hiệu, nút chính, liên kết và tiêu điểm;
+   trắng/xám chủ đạo (#ffffff, #f0f4f5, #e8edee, viền #d8dde0),
+   chữ #212b32, chữ phụ #4c6272. Không chuyển màu, không nền xanh
+   nhạt tràn lan, bo góc nhỏ, bóng bỏ hoặc rất nhẹ, nội dung trải
+   hết chiều ngang. Màu trạng thái thành công/cảnh báo/nguy hiểm
+   giữ nguyên vì luôn kèm chữ, không phải màu thương hiệu.
+   Tương phản đã đo: trắng trên #003087 là 11,85:1, #212b32 trên
+   #f0f4f5 là 13,02:1, #212b32 trên đầu bảng #e8edee là 12,21:1,
+   #4c6272 trên trắng là 6,37:1, viền điều khiển #768692 trên
+   trắng là 3,75:1. Token cũ giữ nguyên tên để thành phần chưa
+   đổi lớp vẫn nhận đúng bảng màu mẫu 3 qua biến. */
+:root {
+  --his-mau3-blue: #003087;
+  --his-mau3-bg: #f0f4f5;
+  --his-mau3-surface: #ffffff;
+  --his-mau3-header-grey: #e8edee;
+  --his-mau3-border: #d8dde0;
+  --his-mau3-text: #212b32;
+  --his-mau3-muted: #4c6272;
+  --his-mau3-control-border: #768692;
+  --his-ocean-deep: #003087;
+  --his-ocean-header: #003087;
+  --his-ocean-primary: #003087;
+  --his-ocean-accent: #003087;
+  --his-ocean-accent-soft: #ffffff;
+  --his-ocean-bg: #f0f4f5;
+  --his-ocean-tint: #f0f4f5;
+  --his-ocean-tint-strong: #e8edee;
+  --his-ocean-border: #d8dde0;
+  --his-ocean-text: #212b32;
+  --his-ocean-text-muted: #4c6272;
+  --his-teal-50: #f0f4f5;
+  --his-teal-100: #e8edee;
+  --his-teal-600: #003087;
+  --his-teal-700: #003087;
+  --his-teal-800: #003087;
+  --his-teal-900: #003087;
+  --his-navy-700: #003087;
+  --his-navy-800: #003087;
+  --his-navy-900: #003087;
+  --his-accent: #003087;
+  --his-accent-strong: #003087;
+  --his-surface: #ffffff;
+  --his-surface-muted: #f0f4f5;
+  --his-surface-tint: #f0f4f5;
+  --his-border: #d8dde0;
+  --his-border-strong: #768692;
+  --his-text: #212b32;
+  --his-text-muted: #4c6272;
+  --his-sidebar-text: #ffffff;
+  --his-sidebar-muted: #ffffff;
+  --his-sidebar-group: #ffffff;
+  --his-info: #003087;
+  --his-info-bg: #f0f4f5;
+  --his-gradient-primary: #003087;
+  --his-gradient-primary-hover: #003087;
+  --his-gradient-sidebar: #003087;
+  --his-gradient-thead: #e8edee;
+  --his-gradient-page: #f0f4f5;
+  --his-shadow-sm: none;
+  --his-shadow-md: 0 1px 2px rgb(33 43 50 / 0.08);
+  --his-shadow-lg: 0 1px 2px rgb(33 43 50 / 0.08);
+  --his-radius-sm: 2px;
+  --his-radius-md: 4px;
+  --his-radius-lg: 4px;
+  --his-focus: #003087;
+  --his-focus-ring: 0 0 0 3px rgb(0 48 135 / 0.25);
+  --his-focus-on-dark: #ffdd00;
+  --his-scrollbar-thumb: #768692;
+  --his-scrollbar-thumb-hover: #003087;
+  --his-control-border: #768692;
+  --his-table-header-bg: #e8edee;
+  --his-table-row-zebra: #ffffff;
+  --his-table-row-hover: #f0f4f5;
+  --his-table-row-focus: #e8edee;
+  --his-input-border: #768692;
+  --his-input-border-focus: #003087;
+  --his-btn-primary-bg: #003087;
+  --his-btn-primary-bg-hover: #003087;
+  --his-empty-bg: #ffffff;
+  --his-link: #003087;
+  --his-link-hover: #003087;
+  --his-dialog-info-text: #003087;
+  --his-dialog-info-bg: #f0f4f5;
+}
+
+/* Nền trang và vùng chứa: xám nhạt phẳng, trải hết màn hình,
+   không gom nội dung vào giữa. Thẻ biểu mẫu hẹp tự thân (đăng
+   nhập, trang hệ thống) không bị kéo giãn ở đây. */
+body,
+main,
+.his-shell,
+.his-main {
+  background-color: #f0f4f5;
+  background-image: none;
+  color: #212b32;
+}
+.his-shell,
+.his-main,
+.his-coso-page {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+}
+.bg-slate-50,
+.bg-teal-50 {
+  background-color: #f0f4f5;
+}
+.bg-slate-100 {
+  background-color: #e8edee;
+}
+.hover\:bg-slate-100:hover {
+  background-color: #f0f4f5;
+}
+.border-slate-200,
+.border-teal-200 {
+  border-color: #d8dde0;
+}
+.border-slate-300 {
+  border-color: #768692;
+}
+.text-slate-500,
+.text-slate-600 {
+  color: #4c6272;
+}
+.text-slate-900 {
+  color: #212b32;
+}
+.text-teal-700,
+.text-teal-800,
+.text-teal-900,
+.hover\:text-teal-900:hover {
+  color: #003087;
+}
+.border-teal-700,
+.focus\:border-teal-700:focus {
+  border-color: #003087;
+}
+.focus\:ring-teal-600:focus {
+  --tw-ring-color: rgb(0 48 135 / 0.35);
+}
+
+/* Nút chính và thanh bên cũ (nếu còn sót): xanh đậm phẳng một
+   màu, chữ trắng, không bóng; di chuột gạch chân để phân biệt
+   thay vì đổi sang một xanh khác. */
+.bg-teal-700,
+.bg-teal-800,
+.hover\:bg-teal-800:hover,
+.focus\:bg-teal-700:focus,
+aside.bg-white,
+.his-sidebar {
+  background-color: #003087;
+  background-image: none;
+  box-shadow: none;
+}
+aside nav a.bg-teal-700 {
+  box-shadow: inset 4px 0 0 #ffffff;
+}
+aside .his-session-action.text-slate-800 {
+  color: #003087;
+}
+:where(.his-btn, .his-btn-primary, .his-input) {
+  border-radius: 4px;
+  box-shadow: none;
+}
+:where(.his-btn) {
+  background-color: #ffffff;
+  background-image: none;
+  border-color: #768692;
+  color: #003087;
+}
+:where(.his-btn:hover) {
+  background-color: #f0f4f5;
+  border-color: #003087;
+  box-shadow: none;
+}
+:where(.his-btn-primary, .his-btn-primary:hover) {
+  background-color: #003087;
+  background-image: none;
+  border-color: #003087;
+  color: #ffffff;
+  box-shadow: none;
+}
+:where(.his-btn-primary:hover) {
+  text-decoration: underline;
+}
+
+/* Bảng: nền trắng, đầu bảng xám nhạt chữ tối, viền mỏng xám,
+   dòng thường trắng, di chuột xám rất nhạt. Liên kết/nút trong
+   đầu bảng trả xanh đậm trên xám nhạt thay vì trắng sót từ lớp
+   đầu bảng đậm trước. Đầu bảng cảnh báo hổ phách chủ đích giữ
+   nguyên để không mất dấu hiệu cảnh báo kèm chữ. */
+main table,
+.his-crud-table table {
+  background-color: #ffffff;
+  background-image: none;
+}
+thead:not(.bg-amber-100) th,
+main thead:not(.bg-amber-100) th,
+.his-crud-table thead th {
+  background-color: #e8edee;
+  background-image: none;
+  color: #212b32;
+  border-bottom: 1px solid #d8dde0;
+  box-shadow: none;
+}
+thead:not(.bg-amber-100) th :where(a, button):not([class*='bg-']) {
+  color: #003087;
+}
+main :where(th, td),
+.his-crud-table :where(th, td) {
+  border-color: #d8dde0;
+}
+.his-crud-table tbody tr:nth-child(even),
+main tbody tr:nth-child(even) {
+  background-color: #ffffff;
+}
+.his-crud-table tbody tr:hover,
+main tbody tr:hover {
+  background-color: #f0f4f5;
+}
+main tbody tr:focus-within td {
+  background-color: #e8edee;
+}
+main td[colspan] {
+  background-color: #ffffff;
+  background-image: none;
+}
+.his-crud-scroll,
+.his-crud-table > div {
+  scrollbar-color: #768692 #f0f4f5;
+}
+.his-crud-spinner {
+  border-color: #e8edee;
+  border-top-color: #003087;
+}
+
+/* Thẻ, thanh công cụ, mục trang chủ: trắng, viền xám mỏng, bo
+   góc nhỏ, không bóng, không nhấc lên khi di chuột. */
+main .bg-white.rounded-md,
+main .bg-white.rounded-lg,
+main .bg-white.rounded-xl,
+main .bg-white.rounded-2xl,
+.his-card,
+.his-surface,
+.his-table-wrap,
+.his-toolbar,
+.his-kpi-card,
+.his-menu-group,
+.his-home-section,
+.his-coso-page .his-crud,
+.his-dialog-card {
+  background-color: #ffffff;
+  background-image: none;
+  border-color: #d8dde0;
+  border-radius: 4px;
+  box-shadow: none;
+}
+.his-kpi-card {
+  border-top: 3px solid #003087;
+}
+.his-home-section {
+  border-left: 1px solid #d8dde0;
+}
+.his-kpi-card:hover,
+.his-kpi-card:focus-visible,
+.his-menu-group:hover {
+  transform: none;
+  box-shadow: none;
+}
+.his-home-section > h2::before {
+  background-color: #003087;
+  background-image: none;
+  border-radius: 0;
+}
+:where(.his-badge),
+.his-system-badge,
+.his-dialog-badge,
+.his-kpi-status {
+  border-radius: 4px;
+  box-shadow: none;
+}
+:where(.his-badge) {
+  background-color: #f0f4f5;
+  border-color: #d8dde0;
+  color: #212b32;
+}
+:where(.his-alert) {
+  background-color: #ffffff;
+  background-image: none;
+  border-color: #d8dde0;
+  border-left: 4px solid #003087;
+  border-radius: 4px;
+  color: #212b32;
+  box-shadow: none;
+}
+.his-table-hint,
+:where(main legend),
+:where(main input[type='file'])::file-selector-button {
+  background-color: #f0f4f5;
+  background-image: none;
+  border-radius: 4px;
+  color: #212b32;
+}
+:where(main fieldset) {
+  background-color: #ffffff;
+  border-color: #d8dde0;
+  border-radius: 4px;
+  box-shadow: none;
+}
+.his-form-actions {
+  background-color: #ffffff;
+  background-image: none;
+  border-top: 1px solid #d8dde0;
+  box-shadow: none;
+}
+
+/* Dải giới thiệu: trang chủ trắng như thành phần đã khai (lớp cũ
+   phủ nền đậm làm chữ tối khó đọc), đăng nhập xanh đậm phẳng.
+   Bỏ mọi vạch trang trí chuyển màu ở thương hiệu/chân trang. */
+.his-home-hero {
+  background-color: #ffffff;
+  background-image: none;
+  border-radius: 4px;
+  box-shadow: none;
+  color: #212b32;
+}
+.his-login-hero {
+  background-color: #003087;
+  background-image: none;
+  box-shadow: none;
+  color: #ffffff;
+}
+.his-login-hero::after,
+.his-brand::after,
+.his-footer::before {
+  content: none;
+  background: none;
+}
+.his-login-shell {
+  background-color: #f0f4f5;
+  background-image: none;
+}
+.his-login-shell main {
+  background-color: #f0f4f5;
+  background-image: none;
+}
+.his-login-shell main > div,
+.his-login-shell .his-login-card {
+  background-color: #ffffff;
+  border-color: #d8dde0;
+  border-radius: 4px;
+  box-shadow: none;
+}
+.his-login-shell main h1 {
+  color: #212b32;
+}
+.his-status-dot,
+.his-sidebar .his-status-dot,
+.his-home-hero .his-status-dot,
+.his-status-dot--warn,
+.his-home-hero .his-status-dot--warn {
+  box-shadow: none;
+}
+
+/* Trang hệ thống: nền xám nhạt phẳng, thẻ trắng viền mỏng bo
+   nhỏ, dấu thương hiệu xanh đậm phẳng, không vạch chuyển màu. */
+.his-system-page {
+  background-color: #f0f4f5;
+  background-image: none;
+}
+.his-system-card {
+  background-color: #ffffff;
+  background-image: none;
+  border-color: #d8dde0;
+  border-radius: 4px;
+  box-shadow: none;
+}
+.his-system-card::before {
+  content: none;
+  background: none;
+}
+.his-system-mark {
+  background-color: #003087;
+  background-image: none;
+  border-radius: 4px;
+  box-shadow: none;
+  color: #ffffff;
+}
+.his-system-badge {
+  background-color: #f0f4f5;
+  border-color: #d8dde0;
+  color: #212b32;
+}
+.his-system-code {
+  background-color: #f0f4f5;
+  border-radius: 4px;
+  color: #4c6272;
+}
+.his-system-code code {
+  color: #212b32;
+}
+.his-coso-guidance[open] summary {
+  background-color: #f0f4f5;
+}
+
+/* Tiêu điểm bàn phím: xanh đậm trên nền sáng, vàng trên thanh
+   xanh đậm; bỏ vòng sáng xanh nhạt trang trí của lớp cũ. */
+:focus-visible {
+  outline: 3px solid #003087;
+  outline-offset: 2px;
+}
+.his-topbar :focus-visible,
+.his-login-hero :focus-visible,
+aside :focus-visible,
+.his-sidebar :focus-visible {
+  outline: 3px solid #ffdd00;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.his-crud-table :where(button, a):focus-visible,
+.his-crud-scroll:focus-visible {
+  outline: 3px solid #003087;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+html {
+  scrollbar-color: #768692 transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: #768692;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: #003087;
+}
+
+/* Tương phản cưỡng bức và in ấn giữ nguyên nguyên tắc cũ: trả
+   màu hệ thống khi bị cưỡng bức, giấy trắng chữ đen khi in. */
+@media (forced-colors: active) {
+  thead:not(.bg-amber-100) th,
+  .his-crud-table thead th,
+  .his-home-hero,
+  .his-login-hero,
+  .his-system-card,
+  .his-card,
+  .his-surface {
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: none;
+  }
+  :focus-visible,
+  .his-topbar :focus-visible,
+  .his-login-hero :focus-visible {
+    outline-color: Highlight;
+  }
+}
+@media print {
+  body,
+  main,
+  .his-shell,
+  .his-main,
+  .his-home-hero,
+  .his-login-shell,
+  .his-system-page {
+    background: #ffffff;
+  }
+  thead:not(.bg-amber-100) th,
+  .his-crud-table thead th {
+    background: none;
+    color: #000000;
+    border-bottom: 1px solid #000000;
+    box-shadow: none;
+  }
+  .his-card,
+  .his-surface,
+  .his-table-wrap,
+  .his-toolbar,
+  .his-kpi-card,
+  .his-home-section,
+  .his-system-card {
+    box-shadow: none;
+  }
+}
