@@ -36,7 +36,7 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      {/* dot-3303 premium: banner hero Tổ chức (chỉ trình bày). */}
+      {/* Mẫu 3 S3: đầu trang trắng nghiêm túc (chỉ trình bày). */}
       <ToChucHero
         icon="ung-dung"
         description="Các ứng dụng đã đăng ký trong hệ thống (mã ứng dụng, tên, loại cấp quyền và tên miền) — dữ liệu thật qua hệ thống gốc, chỉ gồm ứng dụng đang hoạt động."
@@ -44,9 +44,9 @@ export default async function Page() {
       >
         <h1 className="text-2xl font-bold text-slate-900">Ứng dụng hệ thống</h1>
       </ToChucHero>
-      {/* dot-3318 premium đợt 5: phạm vi trình bày riêng nhóm Tổ chức. */}
-      <div className="tc5-scope">
-      <p className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 shadow-sm">
+      {/* Mẫu 3 S3: phạm vi full màn hình riêng nhóm Tổ chức. */}
+      <div className="tc5-scope w-full max-w-none">
+      <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 shadow-sm">
         Lưu ý: cổng đăng nhập chung đã có mục Quản trị ứng dụng tương đương; trang này chỉ tra cứu tại
         Base HOSP. Thêm/sửa/xóa ứng dụng ở mục quản trị bên dưới. Tên miền/máy chủ nguyên văn từ API, rỗng hiện —.
       </p>

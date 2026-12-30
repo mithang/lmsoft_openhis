@@ -23,7 +23,7 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      {/* dot-3303 premium: banner hero Tổ chức (chỉ trình bày). */}
+      {/* Mẫu 3 S3: đầu trang trắng nghiêm túc (chỉ trình bày). */}
       <ToChucHero
         icon="to-chuc"
         description="Cây cơ sở khám chữa bệnh và thông tin từng cơ sở trong hệ thống. Bấm Chi tiết để xem chỉ-đọc từng cơ sở; lưới tra cứu cơ sở ở cuối trang là phạm vi khác với cây tổ chức nên tổng số có thể khác nhau."
@@ -31,8 +31,8 @@ export default async function Page() {
       >
         <h1 className="text-2xl font-bold text-slate-900">Quản lý tổ chức</h1>
       </ToChucHero>
-      {/* dot-3318 premium đợt 5: phạm vi trình bày riêng nhóm Tổ chức. */}
-      <div className="tc5-scope">
+      {/* Mẫu 3 S3: phạm vi full màn hình riêng nhóm Tổ chức. */}
+      <div className="tc5-scope w-full max-w-none">
       <BaseCrudClient config={{ title: "Quản lý tổ chức", keywordPlaceholder: 'Tên/Mã', description: "Tổ chức cơ sở khám chữa bệnh: cây cơ sở + thông tin từng cơ sở. Bấm Chi tiết để xem chỉ-đọc từng cơ sở; hệ thống gốc còn có trang ứng dụng của cơ sở. Cây tổ chức phía trên và lưới tra cứu cơ sở phía dưới là hai phạm vi khác nhau nên tổng số của chúng khác nhau. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'Organize_GetTreeGridJson', detailsReadonly: true, detailsFields: ['ParentId', 'Name', 'ShortName', 'Code', 'CategoryCode', 'Email', 'TelePhone', 'WeChat', 'Fax', 'px', 'zt', 'Address', 'Description', 'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime'], detailsLabels: { ParentId: 'Cấp trên', Name: 'Tên', Code: 'Mã', CategoryCode: 'Phân loại', LastModifierCode: 'Người sửa', LastModifyTime: 'Thời gian sửa' }, idField: 'Id', fields: [{ name: 'ParentId', label: 'Cơ sở cha', type: 'select', required: true, optionsAction: 'Organize_GetChildTreeSelectJson' }, { name: 'Name', label: 'Tên cơ sở', required: true, placeholder: 'Vui lòng nhập tên' }, { name: 'ShortName', label: 'Tên viết tắt', placeholder: '' }, { name: 'Code', label: 'Mã cơ sở', required: true, placeholder: 'Vui lòng nhập mã' }, { name: 'gjjgdm', label: 'Mã quốc gia' }, { name: 'CategoryCode', label: 'Phân loại cơ sở', type: 'select', required: true, dictCode: 'OrganizeType' }, { name: 'AllowEdit', label: 'Cho phép sửa', hideInForm: true }, { name: 'ybxzqhCode', label: 'Mã vùng BHYT' }, { name: 'ybxzqhName', label: 'Tên vùng BHYT' }, { name: 'Email', label: 'Email', type: 'email' }, { name: 'TelePhone', label: 'Điện thoại', required: true, placeholder: '' }, { name: 'Fax', label: 'Fax', placeholder: '' }, { name: 'WeChat', label: 'WeChat', placeholder: 'Vui lòng nhập số WeChat chính thức' }, { name: 'Address', label: 'Địa chỉ', required: true, placeholder: 'Vui lòng nhập địa chỉ' }, { name: 'Description', label: 'Giới thiệu', type: 'textarea' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'Organize_GetFormJson', submitAction: 'Organize_SubmitForm', deleteAction: 'Organize_DeleteForm', editGateAllowEdit: true }} />
       <OrganizeLookup />
     </div>

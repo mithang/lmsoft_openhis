@@ -23,7 +23,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ acc
   const decoded = decodeURIComponent(account);
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      {/* dot-3303 premium: banner hero Tổ chức (chỉ trình bày). */}
+      {/* Mẫu 3 S3: đầu trang trắng nghiêm túc (chỉ trình bày). */}
       <ToChucHero
         icon="nguoi-dung"
         description="Hồ sơ người dùng — dữ liệu thật từ hệ thống gốc, hiển thị chỉ đọc tại trang này."
@@ -33,10 +33,10 @@ export default async function UserDetailPage({ params }: { params: Promise<{ acc
           Người dùng: <span className="font-mono text-[0.82em]">{decoded}</span>
         </h1>
       </ToChucHero>
-      {/* dot-3318 premium đợt 5: phạm vi trình bày riêng nhóm Tổ chức. */}
-      <div className="tc5-scope">
+      {/* Mẫu 3 S3: phạm vi full màn hình riêng nhóm Tổ chức. */}
+      <div className="tc5-scope w-full max-w-none">
       <p
-        className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 shadow-sm"
+        className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 shadow-sm"
         data-testid="readonly-note"
       >
         Tạo/sửa người dùng và khóa/mở khóa tài khoản ở trang danh sách người dùng.

@@ -9,7 +9,7 @@ import { identityText } from '@/lib/identity-text';
 export function ChucVuClient() {
   const [selected, setSelected] = useState<Row | null>(null);
   return (
-    <div>
+    <div className="w-full max-w-none">
       <CatalogClient
         slug="chuc-vu"
         testId="chuc-vu"

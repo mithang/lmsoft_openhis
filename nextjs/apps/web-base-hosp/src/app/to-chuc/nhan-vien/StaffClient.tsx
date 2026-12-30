@@ -191,7 +191,7 @@ export function StaffClient() {
       <form
         role="search"
         aria-label="Tìm nhân viên"
-        className="mb-4 flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm border-t-4 border-t-[#0A4D73] bg-gradient-to-b from-white to-[#F4F9FC]/50 shadow-md ring-1 ring-slate-200/60"
+        className="mb-4 flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm/50 shadow-sm ring-1 ring-slate-200/60"
         onSubmit={(e) => {
           e.preventDefault();
           pendingFocusRef.current = true;
@@ -205,14 +205,14 @@ export function StaffClient() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Nhập mã nhân viên, họ tên hoặc chức vụ"
-            className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 text-base shadow-sm outline-none focus:border-[#0A4D73] focus:ring-2 focus:ring-[#0A5C8C]"
+            className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3.5 text-base shadow-sm outline-none focus:border-[#0A4D73] focus:ring-2 focus:ring-[#0A5C8C]"
           />
         </label>
         <button
           type="submit"
           data-testid="nhan-vien-search-btn"
           aria-controls="nhan-vien-results"
-          className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-gradient-to-br from-[#0A4D73] to-[#062F49] px-5 text-sm font-semibold text-white shadow-sm hover:from-[#073B5C] hover:to-[#04263B]"
+          className="bg-[#0A4D73] hover:bg-[#073B5C] inline-flex min-h-[44px] items-center justify-center rounded-md px-5 text-sm font-semibold text-white shadow-sm"
         >
           Tìm kiếm
         </button>
@@ -240,7 +240,7 @@ export function StaffClient() {
           <LoadingState label="Đang tải danh sách nhân viên…" />
         </div>
       ) : (
-      <div data-testid="nhan-vien-table" className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-md ring-1 ring-slate-200/70">
+      <div data-testid="nhan-vien-table" className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm ring-1 ring-slate-200/70">
         <AppTable
           caption="Danh sách nhân viên theo chức vụ"
           columns={[
