@@ -494,7 +494,7 @@ export function UsersClient() {
                   href={`/quan-tri/nguoi-dung/${encodeURIComponent((r.account ?? '').trim())}`}
                   data-testid={`nguoi-dung-row-${(r.account ?? '').trim()}`}
                   aria-label={`Xem hồ sơ người dùng ${text(r.name)} (${text(r.account)})`}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center break-all rounded-md px-1 font-mono text-[13px] font-semibold text-[#003087] underline decoration-[#003087] underline-offset-4 transition hover:text-[#1F2A33] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center break-all rounded-[2px] px-1 font-mono text-[13px] font-semibold text-[#003087] underline decoration-[#003087] underline-offset-4 transition hover:text-[#1F2A33] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
                 >
                   {text(r.account)}
                 </Link>
@@ -520,7 +520,7 @@ export function UsersClient() {
                 (r.departmentName ?? '').trim() ? (
                   <span className="flex min-w-0 flex-wrap items-center gap-2">
                     <span className="min-w-0 font-semibold text-[#1F2A33]">{(r.departmentName ?? '').trim()}</span>
-                    <span className="inline-flex min-h-[44px] items-center rounded-md border border-[#D0D7DE] bg-white px-2.5 py-1 font-mono text-[13px] font-semibold text-[#003087]">{text(r.departmentCode)}</span>
+                    <span className="inline-flex min-h-[44px] items-center rounded-[2px] border border-[#D0D7DE] bg-white px-2.5 py-1 font-mono text-[13px] font-semibold text-[#003087]">{text(r.departmentCode)}</span>
                   </span>
                 ) : (
                   text(r.departmentCode)

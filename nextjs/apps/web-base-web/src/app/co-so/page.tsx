@@ -67,7 +67,7 @@ export default async function Page() {
         {/* dot-3387 slice 6/6 vòng 7: hướng dẫn vận hành khi dữ liệu cơ sở thật chưa tải được (kể cả IDENTITY_SIG_INVALID từ máy chủ). Bảng CRUD phía dưới tự hiện cảnh báo role="alert" + nút tải lại; khối này giải thích nguyên nhân và lối đi tiếp, không hiện số 0/danh sách rỗng giả, không đổi logic gọi API/route. */}
         <details className="group min-w-0 w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] bg-white shadow-none" data-testid="co-so-load-guidance">
           <summary className="flex min-h-[44px] cursor-pointer flex-wrap items-center gap-2 rounded-sm px-5 py-3 text-sm font-bold text-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-inset">
-            <span aria-hidden="true" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#003087] text-base font-extrabold text-white shadow-none">i</span>
+            <span aria-hidden="true" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-[#003087] text-base font-extrabold text-white shadow-none">i</span>
             <span className="min-w-0 flex-1 break-words">Nếu danh sách cơ sở chưa tải được thì làm gì?</span>
             {/* Vòng 19 S3b: chỉ báo mở/đóng bằng chữ + mũi tên xoay,
                 không dựa vào dấu mặc định của trình duyệt. */}
