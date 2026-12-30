@@ -1995,3 +1995,161 @@ body {
     color: #000;
   }
 }
+
+/* Vòng 35 S1 web-base-web MẪU 3 (người dùng chọn cho
+   web-base-hosp, áp cùng khung cho Base Web): thanh trên xanh
+   biển đậm phẳng một màu #003087, menu ngang trắng ngay dưới,
+   KHÔNG thanh bên, nền xám nhạt #f0f4f5, chữ #212b32, chữ phụ
+   #4c6272, viền #d8dde0, nội dung FULL màn hình không gom giữa,
+   không gradient/bóng mềm/chip màu mè ở khung. Lớp này đặt cuối
+   tệp để thắng các lớp premium ocean trước chỉ trong selector
+   họ khung (his-shell, his-topbar, his-menubar, his-main,
+   his-footer, his-bottom-nav, his-brand, his-nav); bảng/biểu mẫu
+   nghiệp vụ giữ nguyên, các vòng sau xử lý từng trang. Tương
+   phản: trắng trên #003087 khoảng 11,4:1, #212b32 trên #f0f4f5
+   khoảng 13,7:1, #4c6272 trên trắng khoảng 6,0:1, #003087 trên
+   trắng khoảng 11,4:1 — đều đạt AA chữ thường. */
+.his-shell {
+  background-color: #f0f4f5;
+  background-image: none;
+  color: #212b32;
+}
+.his-topbar {
+  background-color: #003087;
+  background-image: none;
+  border-bottom: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  color: #ffffff;
+}
+.his-brand::after {
+  content: none;
+  background: none;
+}
+.his-menubar {
+  background-color: #ffffff;
+  border-bottom: 1px solid #d8dde0;
+  box-shadow: none;
+}
+.his-menubar summary {
+  list-style: none;
+}
+.his-menubar summary::-webkit-details-marker {
+  display: none;
+}
+.his-menu-details[open] > summary,
+.his-nav-details[open] > summary {
+  background-color: #f0f4f5;
+  color: #003087;
+}
+.his-menu-details[open] .his-nav-chevron,
+.his-nav-details[open] .his-nav-chevron {
+  transform: rotate(180deg);
+}
+/* Nhãn nhóm trong danh mục điện thoại: vạch kẻ xám nhạt sau chữ,
+   thay vạch xanh sáng của thanh bên cũ. */
+.his-nav-group::after {
+  border-top: 1px solid #d8dde0;
+}
+/* Nội dung trải hết chiều ngang, nền xám nhạt phẳng; đệm dưới
+   điện thoại giữ ở chân trang (khối cuối khung) như vòng 13. */
+.his-main {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  background-color: #f0f4f5;
+  background-image: none;
+}
+.his-footer {
+  background-color: #ffffff;
+  background-image: none;
+  border-top: 1px solid #d8dde0;
+  box-shadow: none;
+  color: #4c6272;
+}
+.his-footer::before {
+  content: none;
+  background: none;
+}
+.his-bottom-nav {
+  background-color: #ffffff;
+  border-top: 1px solid #d8dde0;
+  box-shadow: none;
+}
+.his-bottom-nav a[aria-current='page'] {
+  box-shadow: none;
+}
+/* Chấm trạng thái phiên kèm chữ: bỏ vòng sáng trang trí, giữ một
+   chấm xanh trạng thái duy nhất cạnh chữ. */
+.his-status-dot {
+  box-shadow: none;
+}
+.his-topbar .his-status-dot {
+  background-color: #ffffff;
+}
+/* Vòng tiêu điểm khung: vàng #ffdd00 trên thanh xanh đậm như
+   web-base-hosp mẫu 3, xanh biển đậm trên nền trắng của menu
+   ngang/chân trang/điều hướng nhanh. */
+.his-topbar :focus-visible {
+  outline: 3px solid #ffdd00;
+  outline-offset: 2px;
+}
+.his-menubar :focus-visible,
+.his-footer :focus-visible {
+  outline: 3px solid #003087;
+  outline-offset: 2px;
+}
+.his-bottom-nav a:focus-visible {
+  outline: 3px solid #003087;
+  outline-offset: -3px;
+}
+/* Điện thoại: chân trang đệm dưới tránh thanh điều hướng nhanh
+   cố định; máy tính bỏ đệm thừa. */
+@media (max-width: 1023px) {
+  .his-footer {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+}
+/* Giảm chuyển động: menu ngang không chuyển động riêng. */
+@media (prefers-reduced-motion: reduce) {
+  .his-menubar summary,
+  .his-menubar a,
+  .his-topbar a {
+    transition: none;
+  }
+}
+/* Tương phản cưỡng bức: khung trả màu hệ thống. */
+@media (forced-colors: active) {
+  .his-shell,
+  .his-topbar,
+  .his-menubar,
+  .his-main,
+  .his-footer,
+  .his-bottom-nav {
+    background: Canvas;
+    color: CanvasText;
+  }
+  .his-topbar :focus-visible,
+  .his-menubar :focus-visible,
+  .his-footer :focus-visible,
+  .his-bottom-nav a:focus-visible {
+    outline-color: Highlight;
+  }
+}
+/* In ấn: chỉ in nội dung chính, khung trả nền trắng. */
+@media print {
+  .his-topbar,
+  .his-menubar,
+  .his-footer,
+  .his-bottom-nav {
+    display: none !important;
+  }
+  .his-shell,
+  .his-main {
+    background: #ffffff;
+  }
+  .his-main {
+    max-width: none;
+    padding: 0;
+  }
+}
