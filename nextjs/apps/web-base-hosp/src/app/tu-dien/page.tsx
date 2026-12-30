@@ -32,8 +32,8 @@ export default async function DictionaryPage({
   const { type } = await searchParams;
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      {/* dot-3306 premium he thong/tu dien: hero dong bo trang chu/thong bao
-          (phẳng một màu xanh biển, eyebrow, chip tai khoan + pham vi), chi trinh bay. */}
+      {/* dot-3306 premium hệ thống/từ điển: hero đồng bộ trang chủ/thông báo
+          (phẳng một màu xanh biển, eyebrow, chip tài khoản + phạm vi), chỉ trình bày. */}
       <header className="his-hero relative w-full rounded-lg border border-[#D7E6EF] border-l-4 border-l-[#003087] bg-white p-4 text-slate-900 shadow-none [background-image:none] sm:p-6">
         <div className="relative grid w-full gap-4 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start">
           <div className="min-w-0">

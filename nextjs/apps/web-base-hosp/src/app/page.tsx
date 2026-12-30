@@ -148,8 +148,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     : null;
   const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
   // dot-2510: page vượt tổng trang trước đây slice rỗng + hiện
-  // "Trang 999/1" và emptyTitle gia du du liệu that có; kep về
-  // trang cuối that (link trước/sau + nhãn trang theo effectivePage).
+  // "Trang 999/1" và emptyTitle giả dù dữ liệu thật có; kẹp về
+  // trang cuối thật (link trước/sau + nhãn trang theo effectivePage).
   const effectivePage = Math.min(page, totalPages);
   const pageRows = filtered
     ? filtered.slice((effectivePage - 1) * rowsPerPage, effectivePage * rowsPerPage)
