@@ -844,3 +844,57 @@ tài liệu này không tự nâng PASS.
   vòng 19 trong mọi trường hợp; chỉ xét xóa sau khi đủ 112
   mục PASS live, đủ 100 vòng review thật và parent kiểm
   chứng xong.
+
+## Cập nhật vòng 20: PASS live 37/112, đợt L4 là mục tiêu vòng 20
+
+- Nền vòng 20 là `54c209b75` trên `V2.2`, branch
+  `dot-r20-baseweb-s6-docs`, slice S6 chỉ cập nhật tài liệu và
+  guard kiểm thử tài liệu. Bảng 112 mục và tiêu chí riêng từng
+  mục giữ nguyên.
+- Trạng thái trực tiếp tại điểm mở vòng 20: PASS-code
+  **112/112**, PASS live **37/112** (đợt L1 10/10, đợt L2 họ
+  F3 16/16 ở vòng 16, đợt L3 họ F2 đạt 11/13), PARTIAL tầng
+  kiểm tra trực tiếp 2/112 là LC-016 và LC-023 còn chờ quyết
+  đường kiểm, chưa kiểm tra trực tiếp 73/112 gồm các đợt L4
+  đến L7. Kiểm tra cộng số: 37 + 2 + 73 = 112. Slice tài liệu
+  không tự nâng PASS cho bất kỳ mục nào.
+- Mục tiêu vòng 20 là đợt L4 họ F4 đủ 25 mục LC-040 đến LC-064
+  (thuốc: đơn vị, dạng bào chế, cách dùng và phân loại). Trần
+  PASS live sau đợt L4 là **62/112** nếu đạt trọn 25/25
+  (37 + 25 = 62), còn lại 48 mục của các đợt L5 đến L7 chưa
+  kiểm tra trực tiếp và 2 mục PARTIAL của đợt L3 (62 + 2 + 48
+  = 112). Đây là trần theo phạm vi, không phải kết quả hiện
+  tại; đạt một phần thì PASS live bằng 37 cộng số mục L4 đạt
+  thật sau khi parent kiểm chứng.
+- Hai mục LC-016 và LC-023 giữ nguyên PARTIAL trong vòng 20
+  cho tới khi có quyết định đường kiểm và bằng chứng của chính
+  từng mục; không gộp hai mục này vào đợt L4 và không nâng
+  theo kết quả các mục L3 còn lại.
+- Điều kiện chạy đợt L4 giữ nguyên giao thức đã chốt: chỉ dựng
+  và chạy khi qua cổng bộ nhớ (heap1536, bộ nhớ khả dụng tối
+  thiểu 1400MB, một bản dựng tại một thời điểm), đăng nhập tối
+  đa một lần với giá trị băm đã kiểm tra, thăm dò không hợp lệ
+  trước khi lưu cho 0 lần ghi (bỏ tích hộp kiểm trạng thái đang
+  tích sẵn trước khi bấm lưu), ghi duy nhất trên hàng giả đánh
+  dấu rõ rồi khôi phục và dọn sạch, mã thăm dò phải thật sự
+  không tồn tại và không đệm khoảng trắng vào mã thật. Bằng
+  chứng từng mục gồm thời gian, route, mã HTTP, ảnh máy tính và
+  điện thoại sau đăng nhập, số lần ghi, giao diện xanh nước
+  biển và trắng, tiếng Việt đủ dấu và phiên không hết hạn sớm.
+  Chưa qua cổng thì ghi rõ bị chặn bộ nhớ và hoãn đợt, không
+  lấy ảnh hay bằng chứng cũ thay thế.
+- Bối cảnh web-base-hosp: ma trận 461/461 mục và pilot demo
+  99 PASS + 1 PASS\* + 0 FAIL đã PASS sát giờ demo tối 30/12,
+  giao diện ocean chờ user duyệt; kết quả đó không đổi số liệu
+  của web-base-web và không thay thế bằng chứng đợt L4.
+- Danh mục kiểm thử: số file thật tại nền `54c209b75` là
+  **254 file** `tests/unit/*.test.ts` (mốc khóa tối thiểu hiện
+  hành 245 file), kiểm thử đầu-cuối vẫn 4 file `*.spec.ts`
+  cộng 3 file `*.setup.ts`. Số kiểm thử tăng không tự nâng
+  PASS live cho bất kỳ mục nào.
+- Chỉ đề nghị nâng từng mục khi bằng chứng của chính mục đó đủ
+  năm điều kiện ở mục tiêu chí nâng trạng thái, parent kiểm
+  chứng xong mới ghi PASS live chính thức. Cổng xóa Web MVC
+  vẫn đóng sau vòng 20 trong mọi trường hợp; chỉ xét xóa sau
+  khi đủ 112 mục PASS live, đủ 100 vòng review thật và parent
+  kiểm chứng xong.
