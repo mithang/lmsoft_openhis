@@ -209,11 +209,11 @@ export function DuLieuHero({
         </span>
         {badge}
       </p>
-      <h1 className="mt-3 text-2xl font-extrabold leading-tight tracking-tight text-[#003087] sm:text-3xl">
+      <h1 className="mt-3 break-words text-2xl font-extrabold leading-tight tracking-tight text-[#003087] sm:text-3xl">
         {title}
       </h1>
       {children ? (
-        <div className="mt-2 w-full text-sm leading-relaxed text-slate-700 sm:text-[15px]">
+        <div className="mt-2 w-full break-words text-sm leading-relaxed text-slate-700 sm:text-[15px]">
           {children}
         </div>
       ) : null}
@@ -271,7 +271,7 @@ const SECTION_BODY_CLS = [
   '[&_tbody_td]:px-4 [&_tbody_td]:py-3 [&_tbody_td:first-child]:font-semibold [&_tbody_td:first-child]:text-slate-900',
   '[&_tbody_tr:hover]:shadow-[inset_4px_0_0_#003087] [&_tbody_tr]:border-b [&_tbody_tr]:border-[#00215C]/5',
   '[&_caption]:px-4 [&_caption]:py-3 [&_caption]:text-left [&_caption]:text-sm [&_caption]:font-bold [&_caption]:text-[#00215C]',
-  '[&_tbody_a]:inline-flex [&_tbody_a]:min-h-[36px] [&_tbody_a]:items-center [&_tbody_a]:rounded-full [&_tbody_a]:bg-[#F4F9FC] [&_tbody_a]:px-3 [&_tbody_a]:font-semibold [&_tbody_a]:text-[#00215C] [&_tbody_a]:ring-1 [&_tbody_a]:ring-inset [&_tbody_a]:ring-[#C7DFEE] [&_tbody_a:hover]:bg-[#E3F0F7]',
+  '[&_tbody_a]:inline-flex [&_tbody_a]:min-h-[44px] [&_tbody_a]:items-center [&_tbody_a]:rounded-full [&_tbody_a]:bg-[#F4F9FC] [&_tbody_a]:px-3 [&_tbody_a]:font-semibold [&_tbody_a]:text-[#00215C] [&_tbody_a]:ring-1 [&_tbody_a]:ring-inset [&_tbody_a]:ring-[#C7DFEE] [&_tbody_a:hover]:bg-[#E3F0F7]',
   '[&_a:focus-visible]:outline-none [&_a:focus-visible]:ring-2 [&_a:focus-visible]:ring-[#003087] [&_a:focus-visible]:ring-offset-1',
   // Badge phân loại + chip mã: đổ bóng, chấm màu, mono đậm.
   '[&_.his-badge]:shadow-sm [&_.his-badge]:ring-1 [&_.his-badge]:ring-inset [&_.his-badge]:ring-slate-900/10 [&_.his-badge]:font-bold',
@@ -345,7 +345,7 @@ export function DuLieuSection({
             </h2>
           ) : null}
           {description ? (
-            <p className="mt-1 text-sm leading-relaxed text-slate-600">
+            <p className="mt-1 break-words text-sm leading-relaxed text-slate-600">
               {description}
             </p>
           ) : null}

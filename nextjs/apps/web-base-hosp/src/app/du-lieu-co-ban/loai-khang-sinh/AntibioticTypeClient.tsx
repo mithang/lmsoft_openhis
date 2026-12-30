@@ -68,7 +68,7 @@ const btn =
 const btnPrimary = `${btn} text-white ring-1 ring-[#00215C]/30 bg-[#003087] hover:bg-[#00215C] `;
 const btnGhost = `${btn} border border-slate-300 bg-white text-slate-800 hover:border-[#9CC6DE] hover:bg-[#F4F9FC]`;
 const inputCls =
-  'mt-1.5 min-h-[44px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm transition focus:border-[#003087] focus:outline-none focus:ring-2 focus:ring-[#003087]/40';
+  'mt-1.5 min-h-[44px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-base text-slate-900 shadow-sm transition focus:border-[#003087] focus:outline-none focus:ring-2 focus:ring-[#003087] sm:text-sm';
 const alertCls =
   'mt-3 flex items-start gap-2.5 rounded-2xl border border-red-200 border-l-4 border-l-red-500 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-900 shadow-sm';
 const noticeCls =
@@ -558,7 +558,7 @@ export function AntibioticTypeClient() {
         className="flex items-start gap-2.5 border-b border-red-200 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-900"
       >
         <StateIcon />
-        <span className="min-w-0">{selectionError.message}</span>
+        <span className="min-w-0 break-words">{selectionError.message}</span>
       </p>
     );
   }
@@ -572,13 +572,13 @@ export function AntibioticTypeClient() {
       {error ? (
         <div role="alert" className={alertCls}>
           <StateIcon />
-          <span className="min-w-0">{error}</span>
+          <span className="min-w-0 break-words">{error}</span>
         </div>
       ) : null}
       {notice ? (
         <div role="status" className={noticeCls}>
           <StateIcon />
-          <span className="min-w-0">{notice}</span>
+          <span className="min-w-0 break-words">{notice}</span>
         </div>
       ) : null}
 
@@ -618,11 +618,11 @@ export function AntibioticTypeClient() {
           ) : form.loadError ? (
             <div role="alert" className={alertCls}>
               <StateIcon />
-              <span className="min-w-0">{form.loadError}</span>
+              <span className="min-w-0 break-words">{form.loadError}</span>
             </div>
           ) : (
             <div className="mt-4 grid min-w-0 gap-4 rounded-2xl border border-[#E3F0F7] bg-white/80 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] sm:grid-cols-2 sm:p-5">
-              <p className="text-sm text-slate-800">
+              <p className="min-w-0 break-words text-sm text-slate-800">
                 Cấp phân loại:{' '}
                 <span className="font-medium">
                   {form.level === '1' ? 'Phân loại cấp 1' : 'Phân loại cấp 2'}
@@ -632,7 +632,7 @@ export function AntibioticTypeClient() {
                 ) : null}
               </p>
               <span />
-              <label className="block text-sm font-medium text-slate-800">
+              <label className="block min-w-0 text-sm font-medium text-slate-800">
                 <span className="text-red-700">*</span> Tên phân loại
                 <input
                   ref={typeNameRef}
@@ -659,7 +659,7 @@ export function AntibioticTypeClient() {
                   </span>
                 ) : null}
               </label>
-              <label className="block text-sm font-medium text-slate-800">
+              <label className="block min-w-0 text-sm font-medium text-slate-800">
                 Cấp quyền
                 <select
                   value={form.qxjb}
@@ -707,7 +707,7 @@ export function AntibioticTypeClient() {
         >
           <p id="antibiotic-delete-warning" className="flex items-start gap-2.5 text-sm leading-relaxed text-red-900">
             <StateIcon />
-            <span className="min-w-0">
+            <span className="min-w-0 break-words">
               Sau khi xóa, thuốc kháng sinh đã đặt phân loại này cần đặt lại.
               <br />
               Có chắc muốn xóa phân loại kháng sinh “{confirmDelete.typeName}” không?
@@ -832,7 +832,7 @@ export function AntibioticTypeClient() {
               <h2 className="flex flex-wrap items-center gap-2 text-base font-extrabold tracking-tight text-slate-900">
                 Phân loại chi tiết kháng sinh
                 {selectedGroup ? (
-                  <span className="font-normal text-slate-600"> — {selectedGroup.typeName}</span>
+                  <span className="min-w-0 break-words font-normal text-slate-600"> — {selectedGroup.typeName}</span>
                 ) : null}
               </h2>
               <div className="flex flex-wrap gap-2">

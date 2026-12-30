@@ -76,7 +76,7 @@ export function GridLoadingState({ label = 'Đang tải dữ liệu…' }: { lab
           </svg>
         </span>
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-slate-800">{label}</p>
+          <p className="break-words text-sm font-semibold text-slate-800">{label}</p>
           <p className="mt-0.5 text-xs text-slate-500">
             Đang lấy dữ liệu thật từ máy chủ, vui lòng chờ trong giây lát.
           </p>
@@ -174,23 +174,13 @@ function EmptyIllustration() {
       aria-hidden="true"
       focusable="false"
     >
-      <defs>
-        <linearGradient id="ds-empty-folder" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#E3F0F7" />
-          <stop offset="100%" stopColor="#C7DFEE" />
-        </linearGradient>
-        <linearGradient id="ds-empty-badge" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#003087" />
-          <stop offset="100%" stopColor="#003087" />
-        </linearGradient>
-      </defs>
       <ellipse cx="80" cy="106" rx="46" ry="7" fill="#003087" opacity="0.12" />
       <circle cx="30" cy="26" r="4" fill="#9CC6DE" opacity="0.7" />
       <circle cx="132" cy="20" r="3" fill="#9CC6DE" opacity="0.6" />
       <circle cx="140" cy="52" r="5" fill="#E3F0F7" />
       <path
         d="M28 42a8 8 0 0 1 8-8h26l10 12h52a8 8 0 0 1 8 8v40a8 8 0 0 1-8 8H36a8 8 0 0 1-8-8V42Z"
-        fill="url(#ds-empty-folder)"
+        fill="#E3F0F7"
         stroke="#003087"
         strokeOpacity="0.35"
         strokeWidth="2"
@@ -202,7 +192,7 @@ function EmptyIllustration() {
       />
       <rect x="52" y="70" width="40" height="6" rx="3" fill="#C7DFEE" />
       <rect x="52" y="82" width="28" height="6" rx="3" fill="#E3F0F7" />
-      <circle cx="112" cy="82" r="17" fill="url(#ds-empty-badge)" />
+      <circle cx="112" cy="82" r="17" fill="#003087" />
       <path d="M112 73v18M103 82h18" stroke="#ffffff" strokeWidth="5" strokeLinecap="round" />
     </svg>
   );
