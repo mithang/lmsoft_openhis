@@ -16,6 +16,11 @@ import { describe, expect, it } from 'vitest';
  * token ocean/trắng, thẻ trạng thái, vùng cuộn bảng focus được;
  * Testing — test này + targeted liên quan; Review — diff chỉ
  * components + test; Publishing — parent merge, không tự push).
+ * Cập nhật vòng 41 S3: vùng lỗi đăng xuất hiện dùng
+ * border-red-200 bg-red-50 + text-red-800 (#991b1b trên #fef2f2
+ * = 7,60:1, đạt AA chữ thường ≥4,5:1) thay border-red-200
+ * bg-white cũ; guard khóa đúng lớp hiện tại kèm tính tương phản
+ * thật, không hạ ngưỡng, không sửa component/globals.css.
  */
 const read = (path: string) => readFileSync(path, 'utf8');
 const diagnose = read('src/components/DiagnoseLookup.tsx');
@@ -27,7 +32,22 @@ const visit = read('src/components/VisitNumChart.tsx');
 const confirm = read('src/components/OceanConfirmDialog.tsx');
 const all = [diagnose, dot160, clients, logout, detail, visit, confirm];
 
-describe('dot-3412 components mẫu 3 web-base-web (cập nhật vòng 36 S1)', () => {
+/** Tương phản WCAG thật từ mã màu (vòng 41 S3). */
+function contrast(foreground: string, background: string): number {
+  const luminance = (hex: string) => {
+    const value = hex.replace('#', '');
+    const channel = (index: number) => {
+      const srgb = parseInt(value.slice(index, index + 2), 16) / 255;
+      return srgb <= 0.03928 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4);
+  };
+  const a = luminance(foreground);
+  const b = luminance(background);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+describe('dot-3412 components mẫu 3 web-base-web (cập nhật vòng 41 S3)', () => {
   it('không còn slate/token ocean/gradient, một xanh #003087 trên trắng/xám', () => {
     for (const src of [diagnose, dot160, clients, logout, detail]) {
       // Chỉ cấm lớp màu slate thật, không tính chữ trong chú thích.
@@ -50,7 +70,15 @@ describe('dot-3412 components mẫu 3 web-base-web (cập nhật vòng 36 S1)', 
     expect(clients).toContain('his-crud-spinner');
     expect(clients).toContain('border-dashed');
     expect(detail).toContain('data-testid="detail-groups-empty"');
-    expect(logout).toContain('border-red-200 bg-white');
+    // Vùng lỗi đăng xuất: nền đỏ nhạt bg-red-50 (#fef2f2) chữ
+    // text-red-800 (#991b1b) = 7,60:1, đạt AA chữ thường; lớp
+    // border-red-200 bg-white cũ không còn.
+    expect(logout).toContain('border border-red-200 bg-red-50');
+    expect(logout).toContain('text-red-800');
+    expect(logout).not.toContain('border-red-200 bg-white');
+    expect(contrast('#991b1b', '#fef2f2')).toBeGreaterThanOrEqual(4.5);
+    // Chữ nút đăng xuất #003087 trên trắng = 11,85:1.
+    expect(contrast('#003087', '#ffffff')).toBeGreaterThanOrEqual(4.5);
   });
 
   it('bảng/vùng cuộn focus được, phân trang có nav, đích chạm ≥44px', () => {
