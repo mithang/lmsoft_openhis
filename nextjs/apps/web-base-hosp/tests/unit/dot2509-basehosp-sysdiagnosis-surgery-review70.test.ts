@@ -8,11 +8,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * A247 SurgeryFrom): Surgery.cshtml gốc lưới Mã bản quốc gia lâm
  * sàng/Tên bản quốc gia lâm sàng/Tên phẫu thuật bản BHYT/Mã phẫu
  * thuật bản BHYT/Cấp phẫu thuật/Loại phẫu thuật (formatter
- * EnumSSLX 0..3)/Mã Pinyin/Hiệu lực, tìm Tên/Mã/Mã đầu chữ, chỉ
+ * EnumSSLX 0..3)/Mã đầu chữ/Hiệu lực, tìm Tên/Mã/Mã đầu chữ, chỉ
  * Tạo mới/Sửa; SurgeryFrom.cshtml form Mã bản quốc gia lâm
  * sàng (bắt buộc)/Tên phẫu thuật bản quốc gia lâm sàng (bắt buộc)/Mã phẫu thuật
  * BHYT/Tên phẫu thuật BHYT/Cấp phẫu thuật (bắt buộc) 1-3/Loại phẫu
- * thuật (bắt buộc) EnumSSLX/Mã Pinyin (bắt buộc)/Trạng thái zt checkbox Hiệu lực.
+ * thuật (bắt buộc) EnumSSLX/Mã đầu chữ (bắt buộc)/Trạng thái zt checkbox Hiệu lực.
  * HOSP.API SurgeryGetGridJson Page(r,"id desc")+Keyword(r)
  * (keyword/keyWord/key ưu tiên lặng lẽ, page/rows rác ép thầm,
  * rows>500 cắt 500), SurgeryUpGetGridJson FindEntity(KeyInt(r))
@@ -309,7 +309,7 @@ describe('dot2509 Surgery typed strict + nhãn/thứ tự gốc', () => {
       'ssm_yb:Mã phẫu thuật bản BHYT',
       'ssjb:Cấp phẫu thuật',
       'sslx:Loại phẫu thuật',
-      'pym:Mã Pinyin',
+      'pym:Mã đầu chữ',
       'zt:Hiệu lực',
     ]);
     expect(
@@ -321,7 +321,7 @@ describe('dot2509 Surgery typed strict + nhãn/thứ tự gốc', () => {
       'ssmc_yb:Tên phẫu thuật BHYT',
       'ssjb:Cấp phẫu thuật',
       'sslx:Loại phẫu thuật',
-      'pym:Mã Pinyin',
+      'pym:Mã đầu chữ',
       'zt:Hiệu lực',
     ]);
   });

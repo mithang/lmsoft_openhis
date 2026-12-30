@@ -117,7 +117,7 @@ describe('dot-2612 review105 X-02 họ từ điển lâm sàng views/fields', ()
     expect(page).toContain("{ name: 'ssmc', label: 'Tên phẫu thuật bản quốc gia lâm sàng', required: true, hideInTable: true, placeholder: 'Vui lòng nhập tên' }");
     expect(page).toContain("{ name: 'ssm_yb', label: 'Mã phẫu thuật BHYT', hideInTable: true, placeholder: '' }");
     expect(page).toContain("{ name: 'ssmc_yb', label: 'Tên phẫu thuật BHYT', hideInTable: true, placeholder: '' }");
-    expect(page).toContain("{ name: 'pym', label: 'Mã Pinyin', required: true, placeholder: '' }");
+    expect(page).toContain("{ name: 'pym', label: 'Mã đầu chữ', required: true, placeholder: '' }");
   });
 
   it('SysMedicalOrderFrequency: keyword Mã/Tên, placeholder VD gốc, còn lại rỗng', () => {
