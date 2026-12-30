@@ -483,7 +483,7 @@ export function ItemsDataByType() {
           <BaseCrudClient key={selected.id} config={itemsDataConfigForType(selected)} />
         </section>
       ) : !loading && !error && nodes.length > 0 ? (
-        <p className="mt-4 flex items-start gap-3 rounded-2xl border border-amber-200 p-4 text-sm font-medium text-amber-900 shadow-sm bg-amber-50">
+        <p className="mt-4 flex items-start gap-3 rounded-2xl border border-[#d8dde0] border-l-4 border-l-[#003087] p-4 text-sm font-medium text-[#212b32] shadow-sm bg-white">
           <PremiumStateIcon variant="empty" />
           <span className="min-w-0 pt-2">Vui lòng chọn nhóm từ điển lớn bên trái trước.</span>
         </p>

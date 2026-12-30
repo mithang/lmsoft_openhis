@@ -2549,8 +2549,8 @@ main [data-testid='tu-dien-total'] {
   border-radius: 4px;
   color: #212b32;
 }
-/* Badge/chip trung tính: trắng, viền xám, chữ đen; cảnh báo và
-   nguy hiểm giữ chữ đậm màu tín hiệu an toàn, không nền sặc sỡ. */
+/* Badge/chip: trắng, viền xám; cảnh báo xanh đậm #003087/trắng
+   theo mẫu 3, nguy hiểm giữ chữ đỏ đậm, không nền sặc sỡ. */
 :where(.his-badge),
 .his-badge-success,
 .his-badge-warning,
@@ -2564,7 +2564,7 @@ main [data-testid='tu-dien-total'] {
   box-shadow: none;
 }
 .his-badge-warning {
-  color: #92400e;
+  color: #003087;
 }
 .his-badge-danger {
   color: #991b1b;
@@ -2573,7 +2573,7 @@ main [data-testid='tu-dien-total'] {
   background: #003087;
 }
 .his-badge-warning .his-badge-dot {
-  background: #92400e;
+  background: #003087;
 }
 .his-badge-danger .his-badge-dot {
   background: #991b1b;
@@ -2680,6 +2680,7 @@ main [data-testid='tu-dien-total'] {
   border-left: 4px solid #003087;
   border-radius: 4px;
   box-shadow: none;
+  color: #212b32;
 }
 .his-skeleton {
   background-color: #d8dde0;
@@ -2737,7 +2738,8 @@ main a.border-slate-300,
 :where(.his-detail-card-warning) {
   background: #ffffff;
   background-image: none;
-  border-left: 4px solid #92400e;
+  border-color: #d8dde0;
+  border-left: 4px solid #003087;
   box-shadow: none;
 }
 .his-divider::after {

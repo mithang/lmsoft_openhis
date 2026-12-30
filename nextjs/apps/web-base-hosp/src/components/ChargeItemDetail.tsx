@@ -212,10 +212,10 @@ export function ChargeItemDetail({ sfxmCode }: { sfxmCode: string }) {
 
           <section
             aria-label="Thao tác chưa mở"
-            className="w-full max-w-none rounded-lg border border-amber-200 bg-amber-50 p-4 sm:p-6"
+            className="w-full max-w-none rounded-lg border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white p-4 sm:p-6"
           >
-            <h2 className="text-sm font-semibold text-amber-900">Chưa mở (ghi — chờ quyết)</h2>
-            <p className="mt-1 text-sm text-amber-800">
+            <h2 className="text-sm font-semibold text-[#212b32]">Chưa mở (ghi — chờ quyết)</h2>
+            <p className="mt-1 text-sm text-[#212b32]">
               Thêm/sửa/xóa hạng mục thu phí là thao tác ghi, chờ quyết mở khóa ghi nên chưa mở ở trang chỉ-đọc này.
             </p>
           </section>

@@ -194,8 +194,8 @@ export function SupplierDetail({ gysCode }: { gysCode: string }) {
             aria-label="Thao tác chưa mở"
             className="his-detail-card his-detail-card-warning"
           >
-            <h2 className="text-sm font-semibold text-amber-900">Chưa mở (ghi — chờ quyết)</h2>
-            <p className="mt-1 text-sm text-amber-800">
+            <h2 className="text-sm font-semibold text-[#212b32]">Chưa mở (ghi — chờ quyết)</h2>
+            <p className="mt-1 text-sm text-[#212b32]">
               Thêm/sửa nhà cung cấp và đặt hàng là thao tác ghi, chờ quyết mở khóa ghi nên chưa mở ở trang chỉ-đọc này.
             </p>
           </section>
