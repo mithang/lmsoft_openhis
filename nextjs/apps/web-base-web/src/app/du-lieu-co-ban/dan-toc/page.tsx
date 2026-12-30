@@ -9,6 +9,12 @@ export const dynamic = 'force-dynamic';
  * Dân tộc (SysNation) — dữ liệu thật qua BaseAPI POST api/system/GetsysNationList.
  * Không ghi số dòng cứng trên giao diện: số thật đổi theo dữ liệu, live L5 đối chiếu tổng thật.
  * Cột thật: mzCode / mzmc / py. Viết lại từ trang shell BLOCKED-NO-API (dot-55 #60).
+ * Vòng 22 S1 (LC-080/LC-082): lưới quản trị GetGridJson gốc chỉ nhận
+ * keyword, repo GetList trả toàn bộ danh sách khớp từ khóa (bỏ qua
+ * page/rows) nên bật clientPaging cắt lát 20 hàng/trang phía trình
+ * duyệt — trước đây mọi trang hiện nguyên toàn bộ danh sách (cùng
+ * defect LC-040/042). Phần đọc CatalogClient phía trên đã tự cắt lát
+ * 10 hàng/trang, giữ nguyên.
  */
 export default async function Page() {
   const operator = await requireOperator();
@@ -37,7 +43,7 @@ export default async function Page() {
         rowKeyFields={['mzCode']}
         source="Dữ liệu thật từ hệ thống gốc."
       />
-      <BaseCrudClient config={{ title: "Quản trị dân tộc", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysNation_GetGridJson', idField: 'mzId', keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', fields: [{ name: 'mzCode', label: 'Mã dân tộc' , required: true, placeholder: 'Vui lòng nhập mã'}, { name: 'mzmc', label: 'Tên dân tộc' , required: true, placeholder: 'Vui lòng nhập tên'}, { name: 'py', label: 'Mã vần' , required: true, autoFrom: 'mzmc' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysNation_GetFormJson', submitAction: 'SysNation_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị dân tộc", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysNation_GetGridJson', idField: 'mzId', clientPaging: true, keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', fields: [{ name: 'mzCode', label: 'Mã dân tộc' , required: true, placeholder: 'Vui lòng nhập mã'}, { name: 'mzmc', label: 'Tên dân tộc' , required: true, placeholder: 'Vui lòng nhập tên'}, { name: 'py', label: 'Mã vần' , required: true, autoFrom: 'mzmc' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysNation_GetFormJson', submitAction: 'SysNation_SubmitForm' }} />
     </CatalogPageShell>
   );
 }
