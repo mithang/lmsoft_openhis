@@ -13,6 +13,20 @@
   trong kế hoạch này và không được kiểm tra lại để hồi sinh.
 - **Trạng thái hiện tại trung thực:** PASS-code **112/112**, PARTIAL
   **0**, PASS trực tiếp (live) **0/112**, chưa live **112/112**.
+- **Cập nhật vòng 14 (slice S6, branch `dot-r14-baseweb-s6-docs`,
+  từ V2.2 `5eeac579f`):** kết quả thật vòng 13 là PASS-code
+  **112/112** giữ nguyên, đợt L1 đạt trọn 10/10 gồm chứng minh
+  phiên trượt (sliding) quá 30 phút, đợt L2 đạt 11/16 với 5 mục
+  ủy quyền PARTIAL tầng kiểm tra trực tiếp (defect trạng thái
+  tích chọn checkstate, `AuthCancelAll` và số đếm counts), tổng
+  **PASS live đề nghị 21/112** chờ parent kiểm chứng. Slice này
+  không tự nâng PASS live nên PASS live chính thức vẫn **0/112**,
+  bảng 112 mục bên dưới giữ nguyên trạng thái PASS-code — chưa
+  live cho tới khi parent kiểm chứng, và cổng xóa Web MVC vẫn
+  đóng. Hai defect dữ liệu riêng chưa sửa (mô tả cơ sở còn
+  CJK = 6; tên hàng giả ZZFAKE mất dấu do mã hóa cơ sở dữ liệu)
+  ghi ở cuối tài liệu, không thuộc 112 mục. Chi tiết ở mục cập
+  nhật vòng 14 cuối tài liệu này và `docs/round14-s6-workflow.md`.
 - **Cập nhật vòng 12 (dot-3420, từ nền `26670d244`):** trạng thái
   thật vòng 11 là bản dựng bị chặn ở bước kiểm tra mã (lint) và
   **0 lần đăng nhập**, nên đợt L1 (10 mục LC-001 đến LC-010) và đợt
@@ -286,3 +300,74 @@ Kế hoạch vòng 12:
    kiểm chứng xong, PASS live tối đa sau vòng 12 là **26/112**
    (10 + 16), còn lại 86 mục chưa live; hiện tại PASS live vẫn
    **0/112** và cổng xóa Web MVC vẫn đóng.
+
+## Cập nhật vòng 14: kết quả vòng 13 và việc kiểm lại L2 (slice S6)
+
+Kết quả thật vòng 13, ghi nguyên không suy diễn thành đạt trọn:
+
+| Chỉ số | Giá trị |
+| --- | --- |
+| PASS-code trên mẫu số hiệu lực 112 | **112/112**, PARTIAL 0 ở tầng mã nguồn |
+| Đợt L1 vòng 13 (10 mục LC-001 đến LC-010, họ F1) | Đạt trọn **10/10**, gồm chứng minh phiên trượt (sliding) quá 30 phút khi có hoạt động, không đăng xuất sớm |
+| Đợt L2 vòng 13 (16 mục LC-024 đến LC-039, họ F3) | Đạt **11/16**; 5 mục ủy quyền còn lại PARTIAL tầng kiểm tra trực tiếp |
+| PASS live đề nghị sau vòng 13 | **21/112** (10 mục L1 + 11 mục L2), chờ parent kiểm chứng |
+| PARTIAL tầng kiểm tra trực tiếp | **5/112** |
+| Chưa kiểm tra trực tiếp | **86/112** (đợt L3 đến L7 chưa chạy) |
+| PASS live chính thức | Vẫn **0/112** cho tới khi parent kiểm chứng; không tự nâng mục nào ở slice tài liệu này |
+| Cổng xóa Web MVC | Vẫn đóng |
+
+Kiểm tra cộng số: 21 + 5 + 86 = 112. Trần 26/112 của hai đợt
+L1 và L2 chưa đạt trọn vì L2 mới đạt 11/16.
+
+Năm mục ủy quyền PARTIAL và defect vòng 13: LC-030
+`Organize/GetAuthOrganizeList`, LC-036 `Application/Organizes`,
+LC-037 `Application/UpdateAuthOrganizeList`, LC-038
+`Application/AuthAllOrganize` và LC-039
+`Application/AuthCancelAllOrganize`. Defect ghi ở mức nhóm gồm
+trạng thái tích chọn (checkstate) chưa khớp dữ liệu thật, số
+đếm (counts) chưa khớp và defect riêng của `AuthCancelAll` ở
+LC-039. Năm mục này giữ nguyên PASS-code trong bảng 112 mục ở
+trên vì route và action vẫn tồn tại; PARTIAL là trạng thái tầng
+kiểm tra trực tiếp, nên chưa mục nào trong năm mục được đề nghị
+PASS live.
+
+Kế hoạch vòng 14 cho phần còn lại của L2:
+
+1. Sửa ba nhóm defect checkstate, `AuthCancelAll` và counts ở
+   các slice mã của vòng 14; slice S6 chỉ ghi tài liệu, không
+   sửa mã và không sửa dữ liệu.
+2. Kiểm lại trọn họ F3 đủ 16 mục LC-024 đến LC-039 theo tiêu
+   chí riêng từng mục trong bảng 112 mục, không chỉ kiểm năm
+   mục đã sửa, để chắc chắn 11 mục đã đạt vòng 13 không hồi
+   quy. Thao tác ghi vẫn chỉ trên hàng giả đánh dấu rõ, chụp
+   trạng thái ủy quyền và số đếm trước và sau, khôi phục nguyên
+   trạng và dọn sạch hàng giả; thăm dò biểu mẫu không hợp lệ
+   trước khi lưu cho 0 lần ghi.
+3. Chỉ đề nghị nâng thêm mục của L2 khi bằng chứng kiểm lại
+   vòng 14 của chính mục đó đủ năm điều kiện ở mục tiêu chí
+   nâng trạng thái; PASS live chính thức chỉ ghi sau khi parent
+   kiểm chứng, không nâng hàng loạt theo họ và không nâng theo
+   kết quả vòng trước hay kiểm thử targeted. Nếu kiểm lại L2
+   đạt trọn 16/16 và parent kiểm chứng cả phần đề nghị vòng 13
+   lẫn phần mới, PASS live tối đa sau vòng 14 là **26/112**
+   (10 + 16); đó là trần theo phạm vi hai đợt, không phải kết
+   quả hiện tại.
+4. Đợt L3 (13 mục LC-011 đến LC-023, họ F2) chỉ mở sau khi
+   phần còn lại của L2 đóng hoặc parent quyết định thứ tự khác
+   và ghi lại quyết định đó; không mở đợt mới để né defect đang
+   mở của họ F3.
+
+### Defect dữ liệu riêng, chưa sửa (không thuộc 112 mục)
+
+1. **Mô tả cơ sở còn CJK = 6:** nội dung mô tả cơ sở hiển thị
+   còn 6 ký tự CJK chưa dịch. Đây là dữ liệu trong cơ sở dữ
+   liệu, không phải chuỗi giao diện trong mã nguồn, nên không
+   đổi trạng thái PASS-code của mục nào trong 112 mục. Trạng
+   thái: chưa sửa, chờ slice dữ liệu xử lý rồi kiểm lại trên
+   trang cơ sở sau đăng nhập ở máy tính và điện thoại.
+2. **Tên hàng giả ZZFAKE mất dấu do mã hóa cơ sở dữ liệu:** tên
+   hàng giả đánh dấu rõ ZZFAKE bị mất dấu tiếng Việt khi ghi
+   vào cơ sở dữ liệu do mã hóa (encoding) phía cơ sở dữ liệu.
+   Trạng thái: chưa sửa; cần xác định đúng tầng mã hóa gây mất
+   dấu trước khi ghi lại dữ liệu giả cho các đợt kiểm tra sau,
+   và dọn sạch hàng giả về 0 trước khi đưa lên môi trường thật.
