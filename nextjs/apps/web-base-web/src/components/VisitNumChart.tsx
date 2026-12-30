@@ -65,6 +65,28 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
       </div>
     );
   }
+  // Vòng 43 S4: fail-closed ngay tại nơi vẽ — payload sai shape
+  // (tháng thiếu/lệch, số âm/NaN/lẻ, tổng không khớp tháng) hiện
+  // lỗi tiếng Việt có dấu thay vì vẽ đường/bảng số sai.
+  if (!isValidVisitNumData(data)) {
+    return (
+      <div className="mt-3 min-w-0 max-w-full" data-testid="visit-num-error">
+        <AppAlert tone="danger" title="Chưa tải được số lượng người khám">
+          <p className="min-w-0 break-words leading-relaxed">
+            Dữ liệu số lượng người khám trả về không đúng định dạng nên trang không hiển thị biểu đồ hay bảng số liệu. Hãy thử tải lại; nếu vẫn lỗi, báo quản trị hệ thống kiểm tra dữ liệu thống kê từ hệ thống gốc.
+          </p>
+          <p className="mt-3 flex flex-wrap gap-2">
+            <Link prefetch={false} href="/" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[2px] bg-[#003087] shadow-none transition hover:bg-[#00215C] px-4 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
+              Thử tải lại trang chủ
+            </Link>
+            <Link prefetch={false} href="/#trang-thai-ket-noi" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[2px] border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#003087] hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
+              Xem trạng thái kết nối
+            </Link>
+          </p>
+        </AppAlert>
+      </div>
+    );
+  }
   const max = Math.max(1, ...data.months.flatMap((m) => [m.outpatient, m.inpatient]));
   const W = 720;
   const H = 220;
@@ -91,6 +113,11 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
           Theo tài khoản đăng nhập
         </span>
       </div>
+      {data.outpatientTotal === 0 && data.inpatientTotal === 0 ? (
+        <p data-testid="visit-num-empty-note" className="mt-3 min-h-[44px] min-w-0 break-words border-l-4 border-l-[#003087] bg-[#F0F4F5] px-3 py-2 text-sm leading-relaxed text-[#003087]">
+          Hệ thống gốc đã trả số liệu nhưng chưa ghi nhận lượt khám ngoại trú hay nội trú nào trong 12 tháng đang hiển thị. Các số 0 dưới đây là số liệu thật hệ thống trả về, không phải số liệu mẫu.
+        </p>
+      ) : null}
       <dl className="mt-3 grid gap-3 sm:grid-cols-2">
         <div className="min-h-[44px] min-w-0 rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white p-4 shadow-none">
           <dt className="flex min-w-0 items-center gap-2 break-words text-xs font-bold uppercase tracking-[0.08em] text-[#5A6B76]">
@@ -118,6 +145,7 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
           role="img"
           aria-label={`Biểu đồ đường số lượng người khám 12 tháng: ngoại trú tổng ${formatNumber(data.outpatientTotal)} người, nội trú tổng ${formatNumber(data.inpatientTotal)} người`}
         >
+          <text x={PAD} y={16} fontSize="13" fontWeight="600" fill="#5A6B76">Số người</text>
           {[0, 0.25, 0.5, 0.75, 1].map((f) => (
             <g key={f} aria-hidden="true">
               <line x1={PAD} y1={y(max * f)} x2={W - 28} y2={y(max * f)} stroke="#D0D7DE" strokeWidth="1" />
@@ -165,4 +193,31 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
       </div>
     </div>
   );
+}
+
+/**
+ * Vòng 43 S4: kiểm tra shape lúc chạy trước khi vẽ (fail-closed).
+ * Chỉ dữ liệu đủ 12 tháng đúng thứ tự 1..12, số người là số nguyên
+ * không âm và tổng khớp từng tháng mới được vẽ; mọi lệch chuẩn
+ * (kể cả NaN/chuỗi lọt qua kiểu tĩnh) đều về trạng thái lỗi.
+ * Đặt cuối tệp để giữ thứ tự khóa cũ dot3387.
+ */
+export function isValidVisitNumData(data: VisitNumData | null | undefined): data is VisitNumData {
+  try {
+    if (!data || typeof data !== 'object' || data.hasData !== true) return false;
+    if (!Array.isArray(data.months) || data.months.length !== 12) return false;
+    let outpatientSum = 0;
+    let inpatientSum = 0;
+    for (let i = 0; i < 12; i += 1) {
+      const m = data.months[i];
+      if (!m || typeof m !== 'object' || m.month !== i + 1) return false;
+      if (!Number.isSafeInteger(m.outpatient) || m.outpatient < 0) return false;
+      if (!Number.isSafeInteger(m.inpatient) || m.inpatient < 0) return false;
+      outpatientSum += m.outpatient;
+      inpatientSum += m.inpatient;
+    }
+    return data.outpatientTotal === outpatientSum && data.inpatientTotal === inpatientSum;
+  } catch {
+    return false;
+  }
 }
