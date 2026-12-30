@@ -324,7 +324,7 @@ export function ChargeItemYbblForm() {
       </p>
       {rows.length ? (
         <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng tỉ lệ BHYT theo tính chất (cuộn ngang)">
-          <table className="min-w-full text-sm" aria-label="Tỉ lệ BHYT theo tính chất">
+          <table className="w-full min-w-full text-sm" aria-label="Tỉ lệ BHYT theo tính chất">
             <thead>
               <tr className="border-b border-slate-200 text-left text-slate-600">
                 <th scope="col" className="px-2 py-2">Tên tính chất</th>

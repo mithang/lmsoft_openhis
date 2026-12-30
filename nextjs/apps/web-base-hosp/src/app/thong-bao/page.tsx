@@ -25,42 +25,39 @@ export default async function NoticePage() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      {/* dot-3302 premium mobile: banner đầu trang như hero trang chủ/
-          giới thiệu (gradient xanh biển, eyebrow, chip tài khoản), chữ lớn
-          dần theo khổ màn hình, không tràn ngang điện thoại. */}
-      <header className="his-hero relative overflow-hidden">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-[#9CC6DE]/20 blur-3xl" />
-        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 bg-[radial-gradient(circle_at_top_right,rgba(199,223,238,0.22),transparent_62%)] sm:block" />
-        <div className="relative grid gap-5 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-end">
+      {/* Mẫu 3: đầu trang trắng nghiêm túc, xanh biển đậm một màu,
+          trải hết chiều ngang; chỉ trình bày. */}
+      <header className="w-full border border-[#D7E6F0] border-t-4 border-t-[#073B5C] bg-white px-4 py-5 text-slate-900 shadow-sm sm:px-6">
+        <div className="grid w-full gap-5 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-end">
           <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#C7DFEE]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#073B5C]">
             Phối hợp nội bộ · Base HOSP
           </p>
-          <h1 className="mt-1 text-[clamp(1.5rem,6vw,2rem)] font-extrabold leading-tight tracking-tight">
+          <h1 className="mt-1 text-[clamp(1.5rem,6vw,2rem)] font-extrabold leading-tight tracking-tight text-[#073B5C]">
             Thông báo hệ thống
           </h1>
-          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#F4F9FC] sm:text-[15px]">
+          <p className="mt-2 text-sm leading-relaxed text-slate-600 sm:text-[15px]">
             Nhóm thông báo và hộp tin nội bộ của hệ thống, chỉ đọc. Thông báo
             đẩy mới hiện ngay ở mục thời gian thực bên dưới.
           </p>
-          <p className="mt-3 inline-flex min-h-[44px] max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-full bg-white/10 px-3 py-1.5 text-sm text-[#F4F9FC] ring-1 ring-white/25">
+          <p className="mt-3 inline-flex min-h-[44px] max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-full bg-[#F4F9FC] px-3 py-1.5 text-sm text-slate-600 ring-1 ring-[#C7DFEE]">
             Tài khoản hiện tại:{' '}
-            <strong className="break-all text-white">{operator.userCode ?? operator.userName ?? ''}</strong>
+            <strong className="break-all text-[#073B5C]">{operator.userCode ?? operator.userName ?? ''}</strong>
           </p>
           </div>
-          {/* dot-3315 premium đợt 4: thẻ kính tóm tắt phạm vi thật của màn hình trong hero. */}
-          <aside aria-label="Tóm tắt phạm vi màn hình" className="min-w-0 rounded-2xl bg-white/10 p-4 shadow-lg shadow-[#04263B]/20 ring-1 ring-white/25 backdrop-blur-sm">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#C7DFEE]">Phạm vi màn hình</p>
+          {/* Mẫu 3: hộp tóm tắt phạm vi thật của màn hình, nền xanh nhạt một màu. */}
+          <aside aria-label="Tóm tắt phạm vi màn hình" className="min-w-0 rounded-lg bg-[#F4F9FC] p-4 border border-[#D7E6F0] shadow-none ring-1 ring-[#C7DFEE] ">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#073B5C]">Phạm vi màn hình</p>
             <ul className="mt-3 space-y-3">
-              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#9CC6DE] ring-4 ring-[#9CC6DE]/20" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#C7DFEE]">Hộp tin</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-white">Chỉ đọc</span></span></li>
-              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#9CC6DE] ring-4 ring-[#9CC6DE]/20" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#C7DFEE]">Thông báo đẩy mới</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-white">Hiện theo thời gian thực</span></span></li>
-              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#9CC6DE] ring-4 ring-[#9CC6DE]/20" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#C7DFEE]">Gửi thông báo đẩy</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-white">Không lưu hộp tin</span></span></li>
+              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#073B5C] ring-4 ring-[#E3F0F7]" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#073B5C]">Hộp tin</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-slate-900">Chỉ đọc</span></span></li>
+              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#073B5C] ring-4 ring-[#E3F0F7]" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#073B5C]">Thông báo đẩy mới</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-slate-900">Hiện theo thời gian thực</span></span></li>
+              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#073B5C] ring-4 ring-[#E3F0F7]" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#073B5C]">Gửi thông báo đẩy</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-slate-900">Không lưu hộp tin</span></span></li>
             </ul>
           </aside>
         </div>
       </header>
 
-      {/* dot-3307 premium phụ: thẻ hướng dẫn đọc trạng thái hộp tin.
+      {/* Mẫu 3: thẻ hướng dẫn đọc trạng thái hộp tin.
           Hệ thống gốc không ghi trạng thái đã đọc ở màn này nên ghi rõ
           hộp tin trống không đồng nghĩa đã đọc hết; chỉ trình bày. */}
       <section aria-label="Cách đọc thông báo trên màn này" className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -80,9 +77,9 @@ export default async function NoticePage() {
         ].map((card) => (
           <article
             key={card.title}
-            className="group relative min-w-0 overflow-hidden rounded-2xl border border-[#E3F0F7] bg-gradient-to-b from-white to-[#F4F9FC]/70 p-4 pt-5 shadow-sm transition duration-200 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-gradient-to-r before:from-[#0A4D73] before:via-[#1283C3] before:to-[#5FA8CF] hover:border-[#C7DFEE] hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5 sm:pt-6"
+            className="group relative min-w-0 overflow-hidden rounded-lg border border-[#E3F0F7] bg-white p-4 pt-5 shadow-sm transition duration-200 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-[#073B5C] hover:border-[#C7DFEE] hover:shadow-md  sm:p-5 sm:pt-6"
           >
-            <p aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#0A5C8C] to-[#062F49] text-white shadow-md shadow-[#062F49]/20 ring-1 ring-[#C7DFEE]">
+            <p aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-md bg-[#073B5C] text-white shadow-sm ring-1 ring-[#C7DFEE]">
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
                 <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />

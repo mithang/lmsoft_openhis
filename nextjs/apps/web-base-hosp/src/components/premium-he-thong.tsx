@@ -77,7 +77,7 @@ export type PremiumKpiItem = {
   icon: PremiumIconName;
 };
 
-/** Dải chỉ số thật: thẻ kính gradient, số lớn tabular, biểu tượng. */
+/** Dải chỉ số thật mẫu 3: thẻ trắng, vạch xanh biển đậm đặc, số lớn tabular. */
 export function PremiumKpiStrip({
   ariaLabel,
   items,
@@ -93,7 +93,7 @@ export function PremiumKpiStrip({
       {items.map((item, index) => (
         <article
           key={item.label}
-          className={`group relative min-w-0 overflow-hidden rounded-2xl border border-[#E3F0F7] bg-gradient-to-br from-white via-[#F4F9FC]/70 to-[#F4F9FC]/50 p-4 shadow-sm ring-1 ring-white transition duration-200 hover:border-[#C7DFEE] hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5 ${
+          className={`group relative min-w-0 overflow-hidden rounded-lg border border-[#E3F0F7] bg-white p-4 shadow-sm ring-1 ring-white transition duration-200 hover:border-[#C7DFEE] hover:shadow-md  sm:p-5 ${
             items.length % 2 === 1 && index === items.length - 1
               ? 'col-span-2 xl:col-span-1'
               : ''
@@ -101,11 +101,7 @@ export function PremiumKpiStrip({
         >
           <span
             aria-hidden="true"
-            className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#0A4D73] via-[#1283C3] to-[#5FA8CF]"
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-[#C7DFEE]/30 blur-2xl transition group-hover:bg-[#C7DFEE]/50"
+            className="absolute inset-x-0 top-0 h-1 bg-[#073B5C]"
           />
           <div className="relative flex min-w-0 items-start justify-between gap-2">
             <p className="min-w-0 text-[11px] font-bold uppercase tracking-[0.14em] text-[#073B5C]">
@@ -113,7 +109,7 @@ export function PremiumKpiStrip({
             </p>
             <span
               aria-hidden="true"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0A5C8C] to-[#062F49] text-white shadow-md shadow-[#062F49]/20 ring-1 ring-[#C7DFEE]"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#073B5C] text-white shadow-sm ring-1 ring-[#C7DFEE]"
             >
               <PremiumIcon name={item.icon} className="h-[18px] w-[18px]" />
             </span>
@@ -130,7 +126,7 @@ export function PremiumKpiStrip({
   );
 }
 
-/** Đầu mục premium: biểu tượng gradient + tiêu đề + huy hiệu đếm. */
+/** Đầu mục mẫu 3: biểu tượng xanh biển đậm đặc + tiêu đề + huy hiệu đếm. */
 export function PremiumSectionHead({
   title,
   titleId,
@@ -148,7 +144,7 @@ export function PremiumSectionHead({
     <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
       <span
         aria-hidden="true"
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0A5C8C] to-[#062F49] text-white shadow-md shadow-[#062F49]/20 ring-1 ring-[#C7DFEE]"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#073B5C] text-white shadow-sm ring-1 ring-[#C7DFEE]"
       >
         <PremiumIcon name={icon} />
       </span>
@@ -177,14 +173,14 @@ export function PremiumStateIcon({
 }) {
   const tone =
     variant === 'error'
-      ? 'bg-gradient-to-br from-red-600 to-red-800 shadow-red-900/20'
+      ? 'bg-red-700'
       : variant === 'empty'
-        ? 'bg-gradient-to-br from-slate-500 to-slate-700 shadow-slate-900/20'
-        : 'bg-gradient-to-br from-[#0A5C8C] to-[#062F49] shadow-[#062F49]/20';
+        ? 'bg-slate-600'
+        : 'bg-[#073B5C] shadow-[#062F49]/20';
   return (
     <span
       aria-hidden="true"
-      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-md ring-1 ring-white/40 ${tone} ${
+      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-white shadow-md ring-1 ring-white/40 ${tone} ${
         variant === 'loading' ? 'motion-safe:animate-spin' : ''
       }`}
     >

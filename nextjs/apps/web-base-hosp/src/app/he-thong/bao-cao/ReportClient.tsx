@@ -45,11 +45,11 @@ function errText(e: unknown): string {
   return e instanceof Error && e.message ? e.message : 'Không gọi được API gốc';
 }
 
-// dot-3306 premium: the/bang/form/trang thai dong bo his-hero/his-surface/his-state (chi trinh bay).
+// Mẫu 3: thẻ/bảng/biểu mẫu/trạng thái trắng, xanh biển đậm một màu, trải hết ngang (chỉ trình bày).
 const inputCls =
   'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-[#0A5C8C] focus:outline-none focus:ring-2 focus:ring-[#0A5C8C]/30 focus:shadow-md';
 const btnCls =
-  'inline-flex min-h-[44px] items-center rounded-md bg-[#0A4D73] bg-gradient-to-br from-[#0A4D73] to-[#062F49] px-4 py-2 text-sm font-semibold text-white shadow-md shadow-[#062F49]/20 transition hover:shadow-lg disabled:opacity-50 disabled:shadow-none motion-safe:active:translate-y-px';
+  'inline-flex min-h-[44px] items-center rounded-md bg-[#073B5C] hover:bg-[#0A4D73] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:shadow-lg disabled:opacity-50 disabled:shadow-none motion-safe:active:translate-y-px';
 const btnGhostCls =
   'inline-flex min-h-[44px] items-center rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm transition hover:border-[#9CC6DE] hover:bg-[#F4F9FC] hover:text-[#062F49] disabled:opacity-50';
 const btnDangerCls =
@@ -322,11 +322,11 @@ export function ReportClient() {
   );
 
   return (
-    <div className="mt-4 space-y-4">
+    <div className="mt-4 w-full space-y-4">
       <form
         role="search"
         aria-label="Tìm báo cáo"
-        className="his-surface flex flex-wrap items-end gap-3 border-t-4 border-t-[#0A5C8C]"
+        className="his-surface flex w-full flex-wrap items-end gap-3 border-t-4 border-t-[#0A5C8C]"
         onSubmit={(e) => {
           e.preventDefault();
           searchFocusRef.current = { id: 'report-search-btn', fallbackId: 'report-tree-panel' };
@@ -335,7 +335,7 @@ export function ReportClient() {
       >
         <div className="w-full min-w-0">
           <h2 className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-slate-900">
-            <span aria-hidden="true" className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-[#1283C3] to-[#073B5C]" />
+            <span aria-hidden="true" className="h-5 w-1.5 shrink-0 rounded-full bg-[#073B5C]" />
             Lọc cây báo cáo
           </h2>
           <p className="mt-1 text-sm leading-relaxed text-slate-600">Lọc theo tên và loại báo cáo; thao tác thêm, sửa, xóa và bật hoặc vô hiệu nằm ngay trên từng dòng của cây.</p>
@@ -394,13 +394,13 @@ export function ReportClient() {
       />
 
       {notice ? (
-        <p role="status" className="his-state text-sm font-medium text-[#062F49] flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0A4D73] text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg></span><span className="min-w-0 break-words">{notice}</span></p>
+        <p role="status" className="his-state text-sm font-medium text-[#062F49] flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#0A4D73] text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg></span><span className="min-w-0 break-words">{notice}</span></p>
       ) : null}
       {actionError ? (
-        <p role="alert" className="his-state his-state-error text-sm font-medium text-red-800 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-700 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /></svg></span><span className="min-w-0 break-words">{actionError}</span></p>
+        <p role="alert" className="his-state his-state-error text-sm font-medium text-red-800 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-red-700 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /></svg></span><span className="min-w-0 break-words">{actionError}</span></p>
       ) : null}
       {loadError ? (
-        <p role="alert" className="his-state his-state-error text-sm font-medium text-red-800 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-700 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /></svg></span><span className="min-w-0 break-words">{loadError}</span></p>
+        <p role="alert" className="his-state his-state-error text-sm font-medium text-red-800 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-red-700 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /></svg></span><span className="min-w-0 break-words">{loadError}</span></p>
       ) : null}
 
       {/* dot-2661 (X-21): announcer thường trực mở panel form
@@ -445,11 +445,11 @@ export function ReportClient() {
         aria-busy={loading}
       >
       {loading ? (
-        <p role="status" className="his-state his-state-empty text-sm text-slate-600 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0A4D73] text-white shadow-sm motion-safe:animate-spin"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-6.2-8.6" /></svg></span><span className="min-w-0 break-words">Đang tải cây báo cáo…</span></p>
+        <p role="status" className="his-state his-state-empty text-sm text-slate-600 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#0A4D73] text-white shadow-sm motion-safe:animate-spin"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-6.2-8.6" /></svg></span><span className="min-w-0 break-words">Đang tải cây báo cáo…</span></p>
       ) : rows !== null && rows.length === 0 ? (
-        <p className="his-state his-state-empty text-sm text-slate-600 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-500 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg></span><span className="min-w-0 break-words">Không có báo cáo nào khớp điều kiện lọc.</span></p>
+        <p className="his-state his-state-empty text-sm text-slate-600 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-slate-500 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg></span><span className="min-w-0 break-words">Không có báo cáo nào khớp điều kiện lọc.</span></p>
       ) : rows !== null ? (
-        <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ring-1 ring-[#E3F0F7]">
+        <ul className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm ring-1 ring-[#E3F0F7]">
           {rows.map((row, rowIdx) => (
             <li
               key={row.id}
@@ -582,7 +582,7 @@ export function ReportClient() {
       {panel.kind !== 'none' ? (
         <section id="report-panel" aria-labelledby="report-panel-heading" className="his-surface border-t-4 border-t-[#0A5C8C]">
           <h2 id="report-panel-heading" className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-slate-900">
-            <span aria-hidden="true" className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-[#1283C3] to-[#073B5C]" />
+            <span aria-hidden="true" className="h-5 w-1.5 shrink-0 rounded-full bg-[#073B5C]" />
             {panel.kind === 'main'
               ? 'Thêm báo cáo mới'
               : panel.kind === 'detail-add'
@@ -590,13 +590,13 @@ export function ReportClient() {
                 : 'Sửa báo cáo'}
           </h2>
           {panelError ? (
-            <p role="alert" className="his-state his-state-error mt-3 text-sm font-medium text-red-800 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-700 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /></svg></span><span className="min-w-0 break-words">{panelError}</span></p>
+            <p role="alert" className="his-state his-state-error mt-3 text-sm font-medium text-red-800 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-red-700 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /></svg></span><span className="min-w-0 break-words">{panelError}</span></p>
           ) : panelHospitalsEmpty ? (
-            <p className="his-state his-state-empty mt-3 text-sm text-slate-600 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-500 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg></span><span className="min-w-0 break-words">Chưa có tổ chức nào để gán báo cáo.</span></p>
+            <p className="his-state his-state-empty mt-3 text-sm text-slate-600 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-slate-500 text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg></span><span className="min-w-0 break-words">Chưa có tổ chức nào để gán báo cáo.</span></p>
           ) : !panelReady ? (
-            <p role="status" className="his-state his-state-empty mt-3 text-sm text-slate-600 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0A4D73] text-white shadow-sm motion-safe:animate-spin"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-6.2-8.6" /></svg></span><span className="min-w-0 break-words">Đang nạp thông tin biểu mẫu…</span></p>
+            <p role="status" className="his-state his-state-empty mt-3 text-sm text-slate-600 flex items-start gap-3"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#0A4D73] text-white shadow-sm motion-safe:animate-spin"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-6.2-8.6" /></svg></span><span className="min-w-0 break-words">Đang nạp thông tin biểu mẫu…</span></p>
           ) : (
-            <div className="mt-4 grid gap-4 rounded-2xl border border-[#E3F0F7] bg-gradient-to-b from-[#F4F9FC]/70 to-white p-4 shadow-sm ring-1 ring-[#F4F9FC] sm:grid-cols-2 sm:p-5">
+            <div className="mt-4 grid gap-4 rounded-lg border border-[#E3F0F7] bg-white p-4 shadow-sm ring-1 ring-[#F4F9FC] sm:grid-cols-2 sm:p-5">
               <div>
                 <label className={labelCls} htmlFor="report-hospital">
                   * Tổ chức

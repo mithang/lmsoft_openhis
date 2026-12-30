@@ -10,10 +10,10 @@ export const metadata: Metadata = {
 };
 
 export default function LoginPage() {
-  // dot-3337 OCEAN: nền trắng xanh nhạt sạch quanh biểu mẫu thật;
-  // LoginForm/chức năng đăng nhập giữ nguyên (ngoài phạm vi slice).
+  // Mẫu 3: nền trắng sạch quanh biểu mẫu thật, một điểm nhấn xanh
+  // biển đậm trong LoginForm; chức năng đăng nhập giữ nguyên.
   return (
-    <div className="min-h-dvh bg-[#F2F8FC]">
+    <div className="min-h-dvh bg-white">
       <Suspense fallback={<LoadingState label="Đang tải trang đăng nhập…" />}>
         <LoginForm />
       </Suspense>
