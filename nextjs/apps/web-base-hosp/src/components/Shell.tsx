@@ -123,11 +123,11 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
       <header className="bh-topbar no-print w-full text-white">
         <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xl font-bold leading-tight">
+            <p className="break-words text-xl font-bold leading-tight">
               Viet HIS
               <span className="font-semibold"> — Base HOSP</span>
             </p>
-            <p className="truncate text-sm text-white/85">
+            <p className="break-words text-sm text-white/85">
               Hệ thống quản trị bệnh viện
             </p>
           </div>
@@ -150,7 +150,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
               <BellIcon />
               Thông báo
             </Link>
-            <span className="hidden max-w-[12rem] truncate px-2 text-[15px] md:inline">
+            <span title={userCode} className="hidden max-w-[12rem] truncate px-2 text-[15px] md:inline">
               <strong className="font-semibold">{userCode}</strong>
               <span className="text-white/85"> · Quản trị bệnh viện</span>
             </span>

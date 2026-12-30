@@ -118,7 +118,7 @@ export function MobileBottomNav() {
                 }`}
               >
                 <NavIcon icon={item.icon} />
-                <span className="max-w-full truncate">{item.label}</span>
+                <span className="max-w-full break-words text-center">{item.label}</span>
               </Link>
             </li>
           );
