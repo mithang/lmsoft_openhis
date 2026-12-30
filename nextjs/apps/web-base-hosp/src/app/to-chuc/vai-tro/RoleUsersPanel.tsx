@@ -249,7 +249,7 @@ export function RoleUsersPanel({
       ) : null}
 
       {!blockReason && state.kind === 'loading' ? (
-        <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-lg border border-l-4 border-l-[#0A5C8C] p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải cây người dùng…</p>
+        <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-lg border border-l-4 border-l-[#003087] p-4 text-sm font-medium text-[#00215C] shadow-sm">Đang tải cây người dùng…</p>
       ) : null}
 
       {!blockReason && state.kind === 'error' ? (
@@ -334,7 +334,7 @@ export function RoleUsersPanel({
             setBlockedError(false);
             setDialogOpen(true);
           }}
-          className="inline-flex min-h-[44px] items-center rounded-md bg-[#0A4D73] px-4 py-2 text-sm font-medium text-white hover:bg-[#073B5C] rounded-md font-semibold shadow-sm ring-1 ring-[#04263B]/20 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2 disabled:bg-slate-400"
+          className="inline-flex min-h-[44px] items-center rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white hover:bg-[#00215C] rounded-md font-semibold shadow-sm ring-1 ring-[#00215C]/20 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 disabled:bg-slate-400"
         >
           Chọn người dùng
         </button>
@@ -342,7 +342,7 @@ export function RoleUsersPanel({
           type="button"
           disabled={saving}
           onClick={onClose}
-          className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-md bg-white shadow-sm hover:border-[#0A5C8C] hover:text-[#062F49] focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2 disabled:opacity-60"
+          className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-md bg-white shadow-sm hover:border-[#003087] hover:text-[#00215C] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 disabled:opacity-60"
         >
           Hủy
         </button>

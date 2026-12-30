@@ -36,7 +36,7 @@ describe('dot-3301 premium form/dialog/detail — lớp CSS', () => {
   it('nằm sau lớp premium dot-3298, guard cũ còn nguyên', () => {
     expect(css.indexOf(marker)).toBeGreaterThan(css.indexOf('dot-3298 (PREMIUM design-system'));
     expect(css).toContain('min-height: 44px');
-    expect(css).toContain('outline: 2px solid #0a5c8c');
+    expect(css).toContain('outline: 2px solid #003087');
     expect(css).toContain('overflow-x: clip');
     expect(layer).toContain('@media (forced-colors: active)');
     expect(layer).toContain('@media print');
@@ -93,7 +93,7 @@ describe('dot-3301 premium form/dialog/detail — lớp CSS', () => {
 
   it('selector toàn portal hẹp: focus ring xanh biển/đỏ, fieldset thẻ, dialog blur, lỗi *-error', () => {
     expect(layer).toContain("main input[aria-invalid='true']:focus");
-    expect(layer).toContain('box-shadow: 0 0 0 4px rgb(10 92 140 / 0.18)');
+    expect(layer).toContain('box-shadow: 0 0 0 4px rgb(0 48 135 / 0.18)');
     expect(layer).toContain('box-shadow: 0 0 0 4px rgb(185 28 28 / 0.16)');
     expect(layer).toContain('main fieldset {');
     expect(layer).toContain('main legend {');
@@ -111,13 +111,13 @@ describe('dot-3301 premium form/dialog/detail — lớp CSS', () => {
     expect(contrast('#ffffff', '#b91c1c')).toBeGreaterThanOrEqual(4.5);
     // --his-text-muted trên nền tile --his-surface-tint.
     expect(contrast('#476274', '#edf5fa')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#073b5c', '#ffffff')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#003087', '#ffffff')).toBeGreaterThanOrEqual(4.5);
   });
 });
 
 describe('dot-3301 áp class vào form/dialog/detail, logic giữ nguyên', () => {
   it('NoticeSendForm: thẻ biểu mẫu, field, lỗi, nút chính; POST/validate giữ nguyên', () => {
-    expect(notice).toContain('className="his-form-card his-surface mt-8"');
+    expect(notice).toContain('className="his-form-card his-surface mt-8 w-full"');
     expect(notice).toContain('className="his-form-grid mt-4"');
     expect(notice.split('className="his-field"').length - 1).toBe(2);
     expect(notice.split('className="his-input mt-1.5 min-h-[48px]').length - 1).toBe(2);
@@ -131,7 +131,7 @@ describe('dot-3301 áp class vào form/dialog/detail, logic giữ nguyên', () =
 
   it('Đổi/đặt lại mật khẩu: thẻ, field, lỗi, nút chính/phụ; handler giữ nguyên', () => {
     for (const src of [changePw, adminReset]) {
-      expect(src).toContain('className="his-form-card mt-6 max-w-xl"');
+      expect(src).toContain('className="his-form-card mt-6 w-full max-w-none"');
       expect(src).toContain('his-form-section-title');
       expect(src).toContain('his-field-error');
       expect(src).toContain('his-btn-primary min-h-[44px] px-5');
@@ -157,14 +157,21 @@ describe('dot-3301 áp class vào form/dialog/detail, logic giữ nguyên', () =
     expect(dialog).toContain('Tìm theo họ tên hoặc mã nhân viên');
   });
 
-  it('3 trang chi tiết: thẻ mục, tile dữ liệu, cảnh báo, nút quay lại', () => {
-    for (const src of details) {
+  it('3 trang chi tiết: thẻ trắng full ngang, cảnh báo, nút quay lại', () => {
+    // Thuốc/nhà cung cấp giữ class his-detail-*; hạng mục thu phí
+    // (mẫu 3 S5) dùng thẻ trắng w-full max-w-none trực tiếp.
+    for (const src of [details[0], details[2]]) {
       expect(src).toContain('className="his-detail-item min-w-0"');
       expect(src).toContain('className="his-detail-card"');
       expect(src).toContain('className="his-detail-card his-detail-card-warning"');
       expect(src).toContain('className="his-detail-grid"');
       expect(src).toContain('className="his-back-link"');
+    }
+    expect(details[1]).toContain('className="w-full max-w-none rounded-lg border border-slate-200 bg-white p-4 sm:p-6"');
+    expect(details[1]).toContain('grid w-full gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4');
+    for (const src of details) {
       expect(src).toContain('Chưa mở (ghi — chờ quyết)');
+      expect(src).not.toContain('bg-gradient');
     }
     expect(details[0]).toContain('Dạng bào chế và liều lượng');
     expect(details[1]).toContain('Thông tin hạng mục thu phí');

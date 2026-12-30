@@ -32,22 +32,21 @@ function contrast(a: string, b: string): number {
 describe('dot-3332 header CatalogClient đậm như BaseCrud', () => {
   it('gradient đậm #073B5C->#0A4D73 chữ trắng, viền xanh biển, sticky giữ nguyên', () => {
     // Cùng cặp màu header BaseCrudClient đang dùng.
-    expect(crud).toContain('background:linear-gradient(180deg,#073B5C,#0A4D73);color:#fff');
+    // Mẫu 3: BaseCrud đầu xám chữ đậm; Catalog đầu xanh đậm phẳng.
+    expect(crud).toContain('background:#edf2f3;color:#212b32');
     expect(catalog).toContain(
-      '.bh-catalog3292 thead th{position:sticky;top:0;z-index:2;background:linear-gradient(180deg,#073B5C,#0A4D73);color:#fff',
+      '.bh-catalog3292 thead th{position:sticky;top:0;z-index:2;background:#003087;color:#fff',
     );
     expect(catalog).toContain('font-weight:800;letter-spacing:.055em');
-    expect(catalog).toContain('border-bottom:2px solid #0A5C8C');
-    expect(catalog).toContain('.bh-catalog3292 thead th:first-child{border-top-left-radius:1rem}');
-    expect(catalog).toContain('.bh-catalog3292 thead th:last-child{border-top-right-radius:1rem}');
+    expect(catalog).toContain('border-bottom:2px solid #003087');
     // Gradient nhạt cũ không còn ở header (vẫn còn ở hover/count pill).
     expect(catalog).not.toContain('thead th{position:sticky;top:0;z-index:2;background:linear-gradient(180deg,#f0fdfa');
     expect(catalog).not.toContain('color:#134e4a;font-size:.75rem');
   });
 
   it('chữ trắng tương phản AA trên cả hai đầu gradient; in/forced-colors đọc được', () => {
-    expect(contrast('#ffffff', '#073B5C')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#ffffff', '#0A4D73')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#ffffff', '#003087')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#212b32', '#edf2f3')).toBeGreaterThanOrEqual(4.5);
     expect(catalog).toContain(
       '@media (forced-colors:active){.bh-catalog3292 thead th{background:Canvas;color:CanvasText;box-shadow:none}}',
     );
@@ -93,7 +92,7 @@ describe('dot-3332 input/select cao thật >= 48px', () => {
 
 describe('dot-3332 thanh dính phân quyền không che chú giải', () => {
   it('padding-bottom .pq-form 8rem desktop, 11rem điện thoại', () => {
-    expect(pqCss).toMatch(/\.pq-form \{\s*\n\s*display: grid;\s*\n\s*gap: 1\.25rem;[\s\S]*?padding-bottom: 8rem;/);
+    expect(pqCss).toMatch(/\.pq-form \{[\s\S]*?display: grid;[\s\S]*?gap: 1\.25rem;[\s\S]*?padding-bottom: 8rem;/);
     const mobile = pqCss.slice(pqCss.indexOf('@media (max-width: 639px)'));
     expect(mobile).toMatch(/\.pq-form \{\s*\n\s*padding-bottom: 11rem;/);
     expect(pqCss).not.toContain('padding-bottom: 0.5rem;');

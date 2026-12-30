@@ -3,7 +3,7 @@ import styles from './thanh-toan-premium.module.css';
 
 /**
  * Mẫu 3 (S5): phạm vi trình bày trắng nghiêm túc, một màu xanh
- * biển đậm #073B5C, trải hết chiều ngang cho các màn thanh toán,
+ * biển đậm #003087, trải hết chiều ngang cho các màn thanh toán,
  * sản phẩm và phục hồi chức năng. CSS module khóa chặt trong phạm
  * vi này (khung CRUD/bảng dùng chung phẳng trắng, đầu bảng một màu
  * đặc, không màu chuyển, không thẻ nhiều màu) mà không sửa

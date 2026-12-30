@@ -389,13 +389,13 @@ export function OrganizeLookup() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Tên/Mã"
-            className="mt-1 min-h-[44px] w-56 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-[#0A4D73] focus:ring-2 focus:ring-[#0A5C8C]"
+            className="mt-1 min-h-[44px] w-56 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
           />
         </div>
         <button
           type="submit"
           aria-controls="org-grid-panel"
-          className="bg-[#0A4D73] hover:bg-[#073B5C] min-h-[44px] rounded-md px-5 py-2 text-sm font-semibold text-white shadow-sm"
+          className="bg-[#003087] hover:bg-[#00215C] min-h-[44px] rounded-md px-5 py-2 text-sm font-semibold text-white shadow-sm"
         >
           Tìm kiếm
         </button>
@@ -476,7 +476,7 @@ export function OrganizeLookup() {
             focusReturnRef.current = { id: 'org-grid-prev', fallbackId: 'org-grid-next' };
             setPage((p) => Math.max(1, p - 1));
           }}
-          className="min-h-[44px] rounded-md border border-slate-300 px-3 py-1 disabled:opacity-50 rounded-md bg-white font-medium shadow-sm hover:border-[#0A5C8C] hover:text-[#062F49] focus-visible:ring-2 focus-visible:ring-[#0A5C8C]"
+          className="min-h-[44px] rounded-md border border-slate-300 px-3 py-1 disabled:opacity-50 rounded-md bg-white font-medium shadow-sm hover:border-[#003087] hover:text-[#00215C] focus-visible:ring-2 focus-visible:ring-[#003087]"
         >
           Trang trước
         </button>
@@ -489,7 +489,7 @@ export function OrganizeLookup() {
             focusReturnRef.current = { id: 'org-grid-next', fallbackId: 'org-grid-prev' };
             setPage((p) => p + 1);
           }}
-          className="min-h-[44px] rounded-md border border-slate-300 px-3 py-1 disabled:opacity-50 rounded-md bg-white font-medium shadow-sm hover:border-[#0A5C8C] hover:text-[#062F49] focus-visible:ring-2 focus-visible:ring-[#0A5C8C]"
+          className="min-h-[44px] rounded-md border border-slate-300 px-3 py-1 disabled:opacity-50 rounded-md bg-white font-medium shadow-sm hover:border-[#003087] hover:text-[#00215C] focus-visible:ring-2 focus-visible:ring-[#003087]"
         >
           Trang sau
         </button>
@@ -530,7 +530,7 @@ export function OrganizeLookup() {
         value={selectedOrgId}
         onChange={(e) => setSelectedOrgId(e.target.value)}
         disabled={treeLoading || !!treeError || tree.length === 0}
-        className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-[#0A4D73] focus:ring-2 focus:ring-[#0A5C8C]"
+        className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
       >
         {/* dot-2666 (review123 X-36): prompt 3 trạng thái — chưa
             xác định (tải/lỗi) và rỗng thật không prompt chọn giả. */}
@@ -554,7 +554,7 @@ export function OrganizeLookup() {
         <div className="mt-3"><ToChucState kind="empty">Không có cơ sở nào còn hiệu lực.</ToChucState></div>
       ) : null}
       {selected ? (
-        <p id="org-selected-status" className="mt-3 rounded-md border border-slate-300 bg-white px-4 py-3 text-sm text-[#04263B] shadow-sm">
+        <p id="org-selected-status" className="mt-3 rounded-md border border-slate-300 bg-white px-4 py-3 text-sm text-[#00215C] shadow-sm">
           Đã chọn: <strong>{selected.text || selected.id}</strong>
           {selectedParent ? <> — cơ sở cấp trên: {selectedParent.text || selectedParent.id}</> : null}
         </p>
@@ -562,9 +562,9 @@ export function OrganizeLookup() {
       {flatTree.length > 0 ? (
         <ul id="org-tree-list" className="tc5-tree mt-3 rounded-lg border border-slate-200 p-3 text-sm text-slate-800 shadow-sm ring-1 ring-slate-200/60" aria-label="Cây cơ sở">
           {flatTree.map(({ node, depth }) => (
-            <li key={node.id} style={{ paddingLeft: `${depth * 20 + 8}px` }} className={`flex min-h-[44px] flex-wrap items-center gap-2 rounded-md border-l-2 px-2 py-1.5 hover:bg-white ${depth === 0 ? 'border-l-[#0A5C8C] bg-white/70 font-semibold text-[#04263B]' : 'border-l-slate-200'}`}>
+            <li key={node.id} style={{ paddingLeft: `${depth * 20 + 8}px` }} className={`flex min-h-[44px] flex-wrap items-center gap-2 rounded-md border-l-2 px-2 py-1.5 hover:bg-white ${depth === 0 ? 'border-l-[#003087] bg-white/70 font-semibold text-[#00215C]' : 'border-l-slate-200'}`}>
               <span className="sr-only">Cấp {depth + 1}: </span>
-              <span aria-hidden="true" className="inline-flex shrink-0 items-center rounded-full bg-[#0A4D73] px-2 py-0.5 text-[11px] font-bold text-white shadow-sm">Cấp {depth + 1}</span>
+              <span aria-hidden="true" className="inline-flex shrink-0 items-center rounded-full bg-[#003087] px-2 py-0.5 text-[11px] font-bold text-white shadow-sm">Cấp {depth + 1}</span>
               <span className="min-w-0 break-words">{node.text || node.id}</span>
             </li>
           ))}

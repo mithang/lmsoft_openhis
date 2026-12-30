@@ -45,9 +45,9 @@ import {
 type Row = Record<string, unknown>;
 
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white focus:border-[#0A4D73] focus:bg-white focus:ring-2 focus:ring-[#0A5C8C]/40 text-slate-900';
+  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white focus:border-[#003087] focus:bg-white focus:ring-2 focus:ring-[#003087]/40 text-slate-900';
 const btnCls =
-  'inline-flex min-h-[44px] items-center rounded-md bg-[#0A4D73] px-4 py-2 text-sm font-medium text-white hover:bg-[#073B5C] rounded-md font-semibold shadow-sm ring-1 ring-[#04263B]/20 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2 disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white hover:bg-[#00215C] rounded-md font-semibold shadow-sm ring-1 ring-[#00215C]/20 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 disabled:opacity-50';
 const btnGhostCls =
   'inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50';
 
@@ -167,7 +167,7 @@ function Grid({
                         aria-pressed={selectedIndex === i}
                         aria-controls={controlsId}
                         aria-label={`Chọn dòng ${cellText} để tra cứu BHYT tương ứng`}
-                        className="inline-flex min-h-[44px] min-w-[44px] items-center font-medium text-[#073B5C] underline"
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center font-medium text-[#003087] underline"
                       >
                         {cellText}
                       </button>
@@ -248,7 +248,7 @@ function CatalogFakeFallback({ type, keyword }: { type: string; keyword: string 
                     aria-pressed={selected?.code === row.code}
                     aria-controls="combination-catalog-fake-detail"
                     aria-label={`Chọn dòng mẫu ${row.name} để xem đối chiếu`}
-                    className="inline-flex min-h-[44px] min-w-[44px] items-center font-medium text-[#073B5C] underline"
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center font-medium text-[#003087] underline"
                     onClick={() => setSelected(row)}
                   >
                     {row.name}
@@ -498,7 +498,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
                 <input
                   type="radio"
                   aria-controls={`combination-system-grid-${tab.id}`}
-                  className="h-11 w-11 shrink-0 p-2.5 accent-[#0A4D73]"
+                  className="h-11 w-11 shrink-0 p-2.5 accent-[#003087]"
                   name={`combination-type-${tab.id}`}
                   value={o.value}
                   checked={type === o.value}

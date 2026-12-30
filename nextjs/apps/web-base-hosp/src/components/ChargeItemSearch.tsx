@@ -335,7 +335,7 @@ export function ChargeItemSearch() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: So kham, 20240613"
-            className="min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#073B5C] focus:outline-none focus:ring-2 focus:ring-[#073B5C]/20"
+            className="min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#003087] focus:outline-none focus:ring-2 focus:ring-[#003087]/20"
             aria-label="Từ khóa tìm hạng mục thu phí"
             data-testid="charge-item-search-keyword"
           />
@@ -345,7 +345,7 @@ export function ChargeItemSearch() {
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#073B5C] focus:outline-none focus:ring-2 focus:ring-[#073B5C]/20"
+            className="min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#003087] focus:outline-none focus:ring-2 focus:ring-[#003087]/20"
             aria-label="Lọc theo nhóm thu phí"
             data-testid="charge-item-search-category"
           >
@@ -415,7 +415,7 @@ export function ChargeItemSearch() {
               <table className="w-full min-w-[900px] text-left text-sm">
                 <caption className="sr-only">Kết quả tra cứu hạng mục thu phí</caption>
                 <thead>
-                  <tr className="bg-[#073B5C] text-white">
+                  <tr className="bg-[#003087] text-white">
                     <th scope="col" className="px-4 py-3 font-medium">Mã hạng mục</th>
                     <th scope="col" className="px-4 py-3 font-medium">Tên hạng mục</th>
                     <th scope="col" className="px-4 py-3 font-medium">Nhóm thu phí</th>
@@ -452,7 +452,7 @@ export function ChargeItemSearch() {
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         <Link prefetch={false}
                           href={`/du-lieu-co-ban/danh-muc-thu-phi/${encodeURIComponent(identityText(row.sfxmCode))}`}
-                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-end font-semibold text-[#073B5C] hover:underline"
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-end font-semibold text-[#003087] hover:underline"
                           data-testid="charge-item-search-detail-link"
                           aria-label={`Xem chi tiết hạng mục ${identityText(row.sfxmCode)}`}
                         >

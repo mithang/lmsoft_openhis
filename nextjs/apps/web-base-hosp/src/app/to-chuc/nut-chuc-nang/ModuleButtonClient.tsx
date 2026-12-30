@@ -432,11 +432,11 @@ export function ModuleButtonClient({
   };
 
   const inputClass =
-    'min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white focus:border-[#0A4D73] focus:bg-white focus:ring-2 focus:ring-[#0A5C8C]/40 text-slate-900';
+    'min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white focus:border-[#003087] focus:bg-white focus:ring-2 focus:ring-[#003087]/40 text-slate-900';
   const btnClass =
     'inline-flex min-h-[44px] items-center justify-center rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-50';
   const btnGhost =
-    'inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white font-medium shadow-sm hover:border-[#0A5C8C] hover:text-[#062F49] focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2 text-slate-700 disabled:opacity-50';
+    'inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white font-medium shadow-sm hover:border-[#003087] hover:text-[#00215C] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 text-slate-700 disabled:opacity-50';
 
   return (
     <div id="module-button-panel" tabIndex={-1} aria-busy={busy} className="mt-4 space-y-4">
@@ -596,7 +596,7 @@ export function ModuleButtonClient({
               showPage: false,
             })}
       </p>
-      {buttons.kind === 'loading' && <p role="status" className="his-state flex items-center gap-3 rounded-lg border border-l-4 border-l-[#0A5C8C] p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải nút chức năng…</p>}
+      {buttons.kind === 'loading' && <p role="status" className="his-state flex items-center gap-3 rounded-lg border border-l-4 border-l-[#003087] p-4 text-sm font-medium text-[#00215C] shadow-sm">Đang tải nút chức năng…</p>}
       {buttons.kind === 'error' && (
         <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 rounded-lg border-l-4 border-l-red-600 shadow-sm text-sm text-red-800">
           {buttons.message}
@@ -861,7 +861,7 @@ export function ModuleButtonClient({
                   showPage: false,
                 })}
           </p>
-          {orgs.kind === 'loading' && <p role="status" className="mt-2 his-state flex items-center gap-3 rounded-lg border border-l-4 border-l-[#0A5C8C] p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải danh sách cơ sở…</p>}
+          {orgs.kind === 'loading' && <p role="status" className="mt-2 his-state flex items-center gap-3 rounded-lg border border-l-4 border-l-[#003087] p-4 text-sm font-medium text-[#00215C] shadow-sm">Đang tải danh sách cơ sở…</p>}
           {orgs.kind === 'error' && (
             <p role="alert" className="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 rounded-lg border-l-4 border-l-red-600 shadow-sm text-sm text-red-800">
               {orgs.message}{' '}

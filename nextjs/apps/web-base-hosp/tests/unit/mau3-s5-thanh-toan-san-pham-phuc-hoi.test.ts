@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 /**
  * Mẫu 3 S5 (web-base-hosp): thanh toán / giường bệnh / sản phẩm /
- * phục hồi trắng nghiêm túc, một màu xanh biển đậm #073B5C đặc,
+ * phục hồi trắng nghiêm túc, một màu xanh biển đậm #003087 đặc,
  * không màu chuyển, không thẻ nhiều màu, không chip sặc sỡ; trải
  * hết chiều ngang (không giới hạn bề rộng, không căn giữa), bảng
  * và sơ đồ giường hết ngang, đệm 16–24px. Giữ nghiệp vụ/API/
@@ -41,16 +41,18 @@ describe('mẫu 3 S5: một màu xanh biển đậm, không màu chuyển/chip s
     }
   });
 
-  it('chỉ một sắc xanh biển đậm #073B5C cho nền/chữ/viền nhấn', () => {
+  it('chỉ một sắc xanh biển đậm #003087 cho nền/chữ/viền nhấn', () => {
     for (const [f, src] of all) {
       const hexes = [...src.matchAll(/#[0-9A-Fa-f]{6}/g)].map((m) =>
         m[0].toUpperCase(),
       );
       // #0F172A là slate-900 trung tính cho chữ, không phải sắc nhấn.
+      // Tích hợp mẫu 3: một xanh #003087, #00215C chỉ là sắc đậm hơn
+      // khi hover nút chính (cùng họ xanh), không phải màu nhấn thứ hai.
       const ocean = hexes.filter((h) => h.startsWith('#0') && h !== '#0F172A');
-      expect([...new Set(ocean)], f).toEqual(
-        ocean.length ? ['#073B5C'] : [],
-      );
+      for (const h of new Set(ocean)) {
+        expect(['#003087', '#00215C'], f).toContain(h);
+      }
       expect(src, f).not.toMatch(
         /\b(?:bg|text|border|ring)-(?:teal|emerald|violet|fuchsia|purple|indigo|orange|rose|cyan|sky|pink|lime|green|yellow)-\d/,
       );
@@ -63,7 +65,7 @@ describe('mẫu 3 S5: một màu xanh biển đậm, không màu chuyển/chip s
     expect(hero).toContain('data-testid="thanh-toan-chips"');
     expect(hero).toContain('data-testid="thanh-toan-kpi"');
     expect(hero).toContain('data-testid="thanh-toan-flow"');
-    expect(hero).toContain('border-t-4 border-t-[#073B5C] bg-white p-4 sm:p-6');
+    expect(hero).toContain('border-t-4 border-t-[#003087] bg-white p-4 sm:p-6');
     expect(hero).toContain('text-2xl font-bold');
     expect(hero).not.toContain('text-white drop-shadow');
   });
@@ -83,7 +85,7 @@ describe('mẫu 3 S5: full màn hình, bảng/sơ đồ giường hết ngang', 
     expect(css).toContain('max-width: none');
     expect(css).toContain('padding: 1rem');
     expect(css).toContain('padding: 1.5rem');
-    expect(css).toContain('background: #073b5c');
+    expect(css).toContain('background: #003087');
     expect(css).toContain('border-radius: 8px');
     const scope = read('src/app/thanh-toan/ThanhToanFinanceScope.tsx');
     expect(scope).toContain('data-mau3-scope="s5"');
@@ -98,7 +100,7 @@ describe('mẫu 3 S5: full màn hình, bảng/sơ đồ giường hết ngang', 
         const src = read(f);
         expect(src, f).toContain('<Mau3Scope>');
         expect(src, f).toContain(
-          'w-full max-w-none rounded-lg border border-slate-200 border-t-4 border-t-[#073B5C] bg-white p-4 sm:p-6',
+          'w-full max-w-none rounded-lg border border-slate-200 border-t-4 border-t-[#003087] bg-white p-4 sm:p-6',
         );
       }
     }
@@ -113,7 +115,7 @@ describe('mẫu 3 S5: full màn hình, bảng/sơ đồ giường hết ngang', 
     expect(ward).toContain('className="w-full border-collapse text-sm"');
     const search = read('src/components/ChargeItemSearch.tsx');
     expect(search).toContain('className="w-full min-w-[900px] text-left text-sm"');
-    expect(search).toContain('<tr className="bg-[#073B5C] text-white">');
+    expect(search).toContain('<tr className="bg-[#003087] text-white">');
     for (const f of [
       'src/app/thanh-toan/co-so-bao-hiem-y-te/GzybCatalogueClient.tsx',
       'src/app/thanh-toan/khu-phong/WardHeadSelectClient.tsx',
@@ -121,7 +123,7 @@ describe('mẫu 3 S5: full màn hình, bảng/sơ đồ giường hết ngang', 
       'src/app/san-pham/don-vi-san-pham/ProductUnitSelectClient.tsx',
     ]) {
       expect(read(f), f).toMatch(/<table className="[^"]*\bw-full\b/);
-      expect(read(f), f).toContain('bg-[#073B5C]');
+      expect(read(f), f).toContain('bg-[#003087]');
     }
   });
 });
@@ -139,7 +141,7 @@ describe('mẫu 3 S5: giữ nghiệp vụ/testid, trạng thái giường tối 
       expect(ward).toContain(`data-testid="${id}"`);
     }
     expect(ward).toContain('data-bed-status="occupied"');
-    expect(ward).toContain('rounded bg-[#073B5C] px-2.5 py-1');
+    expect(ward).toContain('rounded bg-[#003087] px-2.5 py-1');
     const search = read('src/components/ChargeItemSearch.tsx');
     expect(search).toContain('data-testid="charge-item-search-count"');
     expect(search).toContain('data-testid="charge-item-search-row"');

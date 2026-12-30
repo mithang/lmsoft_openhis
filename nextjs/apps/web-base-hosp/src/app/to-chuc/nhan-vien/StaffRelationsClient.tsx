@@ -234,7 +234,7 @@ function RelationSection({
       </p>
 
       {state.kind === 'loading' ? (
-        <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-lg border border-l-4 border-l-[#0A5C8C] p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải {spec.title.toLowerCase()}…</p>
+        <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-lg border border-l-4 border-l-[#003087] p-4 text-sm font-medium text-[#00215C] shadow-sm">Đang tải {spec.title.toLowerCase()}…</p>
       ) : null}
 
       {state.kind === 'error' ? (
@@ -303,7 +303,7 @@ function RelationSection({
           disabled={saving}
           aria-describedby={saveError ? `staff-relation-${kind}-save-error` : undefined}
           onClick={() => void onSave()}
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#0A4D73] px-4 py-2 text-sm font-medium text-white hover:bg-[#073B5C] disabled:bg-slate-400"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white hover:bg-[#00215C] disabled:bg-slate-400"
         >
           {saving ? 'Đang lưu…' : `Lưu ${spec.title.toLowerCase()}`}
         </button>
@@ -498,7 +498,7 @@ export function StaffRelationsClient() {
           </select>
         </div>
         {listLoading && !listError ? (
-          <span role="status" className="his-state flex items-center gap-3 rounded-lg border border-l-4 border-l-[#0A5C8C] p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải danh sách nhân viên…</span>
+          <span role="status" className="his-state flex items-center gap-3 rounded-lg border border-l-4 border-l-[#003087] p-4 text-sm font-medium text-[#00215C] shadow-sm">Đang tải danh sách nhân viên…</span>
         ) : null}
       </div>
 

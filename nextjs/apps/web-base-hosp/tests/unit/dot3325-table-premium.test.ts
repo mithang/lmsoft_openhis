@@ -40,34 +40,31 @@ function contrast(a: string, b: string): number {
 describe('dot-3325 bảng premium BaseCrudClient', () => {
   it('khung bảng thẻ bo góc lớn, viền tint, bóng lớp, cuộn mượt', () => {
     expect(crud).toContain('.bh-crud3292 .bh-table-wrap{max-height:min(72vh,760px)');
-    expect(crud).toContain('border:1px solid #C9DEEB;border-radius:1.25rem');
-    expect(crud).toContain('0 18px 38px -22px rgb(8 47 73/.35)');
+    expect(crud).toContain('border:1px solid #d8dde0;background:#fff');
+    expect(crud).not.toContain('linear-gradient');
     expect(crud).toContain('-webkit-overflow-scrolling:touch');
-    expect(crud).toContain('scrollbar-width:thin;scrollbar-color:#8FB8D1 #EAF2F8');
+    expect(crud).toContain('scrollbar-width:thin;scrollbar-color:#768692 #f0f4f5');
     expect(crud).toContain('.bh-table-wrap::-webkit-scrollbar-thumb');
-    expect(count(crud, 'bh-table-wrap mt-4 max-w-full overflow-auto')).toBe(2);
+    expect(count(crud, 'bh-table-wrap mt-4 w-full max-w-full overflow-auto')).toBe(2);
   });
 
   it('header dính gradient xanh biển đậm, chữ trắng đậm giãn chữ, bo góc đầu', () => {
     expect(crud).toContain('.bh-crud3292 .bh-table thead th{position:sticky;top:0;z-index:3');
-    expect(crud).toContain('background:linear-gradient(180deg,#073B5C,#0A4D73);color:#fff');
-    expect(crud).toContain('font-weight:800;letter-spacing:.055em;text-transform:uppercase');
-    expect(crud).toContain('border-bottom:2px solid #0A5C8C');
-    expect(crud).toContain('thead th:first-child{border-top-left-radius:1.2rem}');
-    expect(crud).toContain('thead th:last-child{border-top-right-radius:1.2rem}');
-    // Không còn header nhạt trông thường của dot-3292.
-    expect(crud).not.toContain('linear-gradient(180deg,#f0fdfa,#e2f2ee)');
-    // Chữ trắng trên cả hai đầu gradient đạt AA.
-    expect(contrast('#ffffff', '#073B5C')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#ffffff', '#0A4D73')).toBeGreaterThanOrEqual(4.5);
+    // Mẫu 3: đầu bảng xám nhạt chữ đậm, vạch dưới xanh đậm.
+    expect(crud).toContain('background:#edf2f3;color:#212b32');
+    expect(crud).toContain('font-weight:700');
+    expect(crud).toContain('border-bottom:2px solid #003087');
+    expect(crud).not.toContain('linear-gradient');
+    expect(contrast('#212b32', '#edf2f3')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#ffffff', '#003087')).toBeGreaterThanOrEqual(4.5);
   });
 
   it('zebra/hover/focus-within/đã chọn rõ, ô tabular + viền tinh tế', () => {
-    expect(crud).toContain('tbody tr:nth-child(even){background:#F4F9FC}');
-    expect(crud).toContain('tbody tr:hover{background:#E8F3F9;box-shadow:inset 3px 0 0 #0A5C8C}');
-    expect(crud).toContain('tbody tr:focus-within{background:#DDECF5');
-    expect(crud).toContain('tr:has(>td input[type="checkbox"]:checked){background:#CFE6F2');
-    expect(crud).toContain('tbody td{padding:.8rem 1rem;border-bottom:1px solid #DFEAF1;font-variant-numeric:tabular-nums}');
+    expect(crud).toContain('tbody tr:nth-child(even){background:#f8fafa}');
+    expect(crud).toContain('tbody tr:hover{background:#f0f4f5;box-shadow:inset 3px 0 0 #003087}');
+    expect(crud).toContain('tbody tr:focus-within{background:#f0f4f5');
+    expect(crud).toContain('tr:has(>td input[type="checkbox"]:checked){background:#e8f1f8');
+    expect(crud).toContain('tbody td{padding:.7rem 1rem;border-bottom:1px solid #d8dde0;font-variant-numeric:tabular-nums}');
   });
 
   it('số liệu căn phải: cột numeric + khóa số thật, header và ô cùng class bh-num', () => {
@@ -84,11 +81,11 @@ describe('dot-3325 bảng premium BaseCrudClient', () => {
   it('badge trạng thái điềm đạm + chấm vòng, chữ Đang dùng/Ngừng dùng giữ nguyên, AA', () => {
     expect(crud).toContain('<span className={badgeOnCls}>Đang dùng (1)</span>');
     expect(crud).toContain('<span className={badgeOffCls}>Ngừng dùng (0)</span>');
-    expect(crud).toContain('.bh-badge-on{background:#EAF6EE;border-color:#A9D6B5;color:#166534}');
-    expect(crud).toContain('.bh-badge-off{background:#FBF3E4;border-color:#E3CDA3;color:#9A3412}');
-    expect(crud).toContain('.bh-badge::before{content:""');
-    expect(contrast('#166534', '#EAF6EE')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#9A3412', '#FBF3E4')).toBeGreaterThanOrEqual(4.5);
+    // Mẫu 3: badge trắng viền xám, chấm xanh đậm / xám khi ngừng.
+    expect(crud).toContain('.bh-badge{display:inline-flex;align-items:center;gap:.45rem;min-height:30px;padding:.2rem .6rem;border:1px solid #d8dde0;background:#fff');
+    expect(crud).toContain('.bh-badge::before{content:"";width:.5rem;height:.5rem;flex:none;border-radius:999px;background:#003087}');
+    expect(crud).toContain('.bh-badge-off::before{background:#768692}');
+    expect(contrast('#212b32', '#ffffff')).toBeGreaterThanOrEqual(4.5);
   });
 
   it('empty/loading có biểu tượng + khung xương, giữ nguyên chữ và role=status', () => {
@@ -108,8 +105,8 @@ describe('dot-3325 bảng premium BaseCrudClient', () => {
 
   it('mobile cuộn ngang trong khung + bóng gợi ý mép, guard motion/forced-colors/print', () => {
     expect(crud).toContain('@media (max-width:640px)');
-    expect(crud).toContain('inset -14px 0 14px -14px rgb(8 47 73/.4)');
-    expect(crud).toContain('.bh-table thead th{padding:.8rem .75rem}');
+    expect(crud).toContain('.bh-table-wrap{max-height:65vh}');
+    expect(crud).toContain('.bh-table thead th{padding:.7rem .75rem}');
     expect(crud).toContain('min-w-[560px]');
     expect(crud).toContain('@media (prefers-reduced-motion:reduce)');
     expect(crud).toContain('.bh-state-spinner,.bh-crud3292 .bh-state-skeleton span{animation:none}');

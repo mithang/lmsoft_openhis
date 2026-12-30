@@ -26,10 +26,10 @@ const RENDER_CAP = 100;
 // biển đậm, bo góc nhỏ, vòng focus rõ — giữ
 // nguyên id, handler, form-binding và dữ liệu thật bên dưới.
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 transition placeholder:text-slate-400 hover:border-slate-400 focus:border-[#073B5C] focus:outline-none focus:ring-2 focus:ring-[#073B5C]/20 aria-[invalid=true]:border-red-500 aria-[invalid=true]:ring-red-500/20';
+  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 transition placeholder:text-slate-500 hover:border-slate-400 focus:border-[#003087] focus:outline-none focus:ring-2 focus:ring-[#003087]/20 aria-[invalid=true]:border-red-500 aria-[invalid=true]:ring-red-500/20';
 const btnCls =
-  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-[#073B5C] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#073B5C]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#073B5C] focus-visible:ring-offset-2 disabled:opacity-50';
-const thCls = 'sticky top-0 z-10 bg-[#073B5C] px-3 py-3 text-left text-[13px] font-bold uppercase tracking-wide text-white';
+  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-[#003087] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#00215C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 disabled:opacity-50';
+const thCls = 'sticky top-0 z-10 bg-[#003087] px-3 py-3 text-left text-[13px] font-bold uppercase tracking-wide text-white';
 const tdCls = 'px-3 py-2.5 align-top text-slate-800';
 
 export function WardHeadSelectClient() {
@@ -121,8 +121,8 @@ export function WardHeadSelectClient() {
           { value: selected ? selected.Name : 'Chưa chọn', label: 'Nhân viên đang chọn để đối chiếu mã' },
         ].map((k, ki) => (
           <li key={k.label} className={`min-w-0 rounded-lg border border-slate-200 bg-white p-4`}>
-            <span aria-hidden="true" className="inline-flex h-6 min-w-[30px] items-center justify-center rounded bg-slate-100 px-1.5 text-[11px] font-bold tracking-wider text-[#073B5C] tabular-nums">{String(ki + 1).padStart(2, '0')}</span>
-            <p className="mt-2 break-words text-[22px] font-bold leading-snug tracking-tight text-[#073B5C] tabular-nums">{k.value}</p>
+            <span aria-hidden="true" className="inline-flex h-6 min-w-[30px] items-center justify-center rounded bg-slate-100 px-1.5 text-[11px] font-bold tracking-wider text-[#003087] tabular-nums">{String(ki + 1).padStart(2, '0')}</span>
+            <p className="mt-2 break-words text-[22px] font-bold leading-snug tracking-tight text-[#003087] tabular-nums">{k.value}</p>
             <p className="mt-1.5 border-t border-slate-200 pt-1.5 text-[13px] leading-snug text-slate-600">{k.label}</p>
           </li>
         ))}
@@ -180,7 +180,7 @@ export function WardHeadSelectClient() {
           nhân viên phụ trách khu bệnh hiệu lực" (rỗng thật Tổng 0). Không aria-live: loading
           role=status + lỗi role=alert + nhãn khớp hiện hữu đã
           announce, tránh đọc trùng. */}
-      <p data-testid="ward-head-count" className="inline-flex min-h-[44px] flex-wrap items-center gap-2 rounded-md bg-[#073B5C] px-4 py-2 text-sm font-bold text-white tabular-nums">
+      <p data-testid="ward-head-count" className="inline-flex min-h-[44px] flex-wrap items-center gap-2 rounded-md bg-[#003087] px-4 py-2 text-sm font-bold text-white tabular-nums">
         {rows === null && !busy && !error
           ? 'Chưa tải danh sách — chưa xác định tổng số nhân viên phụ trách khu bệnh hiệu lực'
           : rows !== null && loadedXz !== null && xz !== loadedXz && !busy && !error
@@ -235,12 +235,12 @@ export function WardHeadSelectClient() {
                 {filtered.slice(0, RENDER_CAP).map((r) => (
                   <tr key={r.gh} className={`border-t border-slate-100 transition hover:bg-slate-50 hover:${selectedGh === r.gh ? 'bg-slate-50 ' : 'odd:bg-white even:bg-slate-50/50'}`}>
                     <td className={`${tdCls} font-semibold text-slate-900`}>{r.Name}</td>
-                    <td className={tdCls}><span className="inline-flex min-w-[44px] items-center justify-center rounded bg-slate-50 px-2.5 py-0.5 font-mono text-[13px] font-bold text-[#073B5C] ring-1 ring-inset ring-slate-200">{r.gh}</span></td>
-                    <td className={tdCls}>{r.zc ? <span className="inline-flex items-center rounded bg-slate-50 px-2.5 py-0.5 text-[13px] font-semibold text-[#073B5C] ring-1 ring-inset ring-slate-200">{r.zc}</span> : r.zc}</td>
+                    <td className={tdCls}><span className="inline-flex min-w-[44px] items-center justify-center rounded bg-slate-50 px-2.5 py-0.5 font-mono text-[13px] font-bold text-[#003087] ring-1 ring-inset ring-slate-200">{r.gh}</span></td>
+                    <td className={tdCls}>{r.zc ? <span className="inline-flex items-center rounded bg-slate-50 px-2.5 py-0.5 text-[13px] font-semibold text-[#003087] ring-1 ring-inset ring-slate-200">{r.zc}</span> : r.zc}</td>
                     <td className={tdCls}>
                       <button
                         type="button"
-                        className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-md px-3.5 py-1.5 font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#073B5C] ${selectedGh === r.gh ? 'bg-[#073B5C] text-white' : 'border border-slate-300 bg-white text-[#073B5C] hover:bg-slate-50'}`}
+                        className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-md px-3.5 py-1.5 font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] ${selectedGh === r.gh ? 'bg-[#003087] text-white' : 'border border-slate-300 bg-white text-[#003087] hover:bg-slate-50'}`}
                         aria-label={`Chọn nhân viên ${r.Name} (${r.gh})`}
                         // dot-2658 (X-21): dòng đang chọn là toggle
                         // pressed + controls tới preview giá trị điền.
@@ -279,7 +279,7 @@ export function WardHeadSelectClient() {
           </p>
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {Object.entries(wardHeadFill(selected, loadedXz)).map(([k, v]) => (
-              <li key={k} className="flex min-w-0 items-center justify-between gap-3 break-words rounded-md border border-slate-200 bg-slate-50 px-3.5 py-2.5"><span className="font-mono text-xs font-bold text-[#073B5C]">{k}</span><span className="text-right font-bold text-slate-900 tabular-nums">{v}</span></li>
+              <li key={k} className="flex min-w-0 items-center justify-between gap-3 break-words rounded-md border border-slate-200 bg-slate-50 px-3.5 py-2.5"><span className="font-mono text-xs font-bold text-[#003087]">{k}</span><span className="text-right font-bold text-slate-900 tabular-nums">{v}</span></li>
             ))}
           </ul>
         </section>

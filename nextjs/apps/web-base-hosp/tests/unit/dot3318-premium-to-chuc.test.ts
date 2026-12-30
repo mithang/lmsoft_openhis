@@ -41,7 +41,8 @@ describe('dot-3318 CSS phạm vi riêng nhóm Tổ chức', () => {
     expect(css).toContain('.tc5-scope thead th');
     expect(css).not.toMatch(/^main\s/m);
     expect(css).not.toMatch(/^body\s/m);
-    expect(css).not.toContain('.his-hero {');
+    expect(css).toContain('.tc5-hero.his-hero {');
+    expect(css).not.toContain('linear-gradient');
     const open = (css.match(/\{/g) ?? []).length;
     const close = (css.match(/\}/g) ?? []).length;
     expect(open).toBe(close);
@@ -49,9 +50,9 @@ describe('dot-3318 CSS phạm vi riêng nhóm Tổ chức', () => {
   });
 
   it('hero/KPI/badge/trạng thái sâu hơn, giảm chuyển động + forced-colors + print', () => {
-    expect(css).toContain('@keyframes tc5-hero-sheen');
-    expect(css).toContain('.tc5-kpi::before');
-    expect(css).toContain('@keyframes tc5-dot-pulse');
+    expect(css).toContain('.tc5-hero.his-hero');
+    expect(css).toContain('background: #ffffff;');
+    expect(css).toContain('@keyframes tc5-spin');
     expect(css).toContain('.tc5-state-loading .tc5-state-icon svg');
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
     expect(css).toContain('@media (forced-colors: active)');
@@ -70,15 +71,15 @@ describe('dot-3318 CSS phạm vi riêng nhóm Tổ chức', () => {
 
   it('toolbar kính, bảng zebra đậm/đầu dính/dòng chọn, form tile, cây cấp', () => {
     expect(css).toContain('.tc5-scope form[role="search"]');
-    expect(css).toContain('backdrop-filter: blur(8px)');
+    expect(css).not.toContain('backdrop-filter');
     expect(css).toContain('.tc5-scope tbody tr:nth-child(even)');
-    expect(css).toContain('background-color: #E3F0F7');
+    expect(css).toContain('background-color: #f8fafc');
     expect(css).toContain('position: sticky');
-    expect(css).toContain('border-bottom: 3px solid #1283C3');
+    expect(css).toContain('border-bottom: 1px solid #cbd5e1');
     expect(css).toContain('input[type="checkbox"]:checked');
     expect(css).toContain('.tc5-scope fieldset legend');
     expect(css).toContain('.tc5-tree li > ul');
-    expect(css).toContain('border-left: 2px dashed');
+    expect(css).toContain('border-left: 1px solid #e2e8f0');
     expect(css).toContain('.tc5-scope [data-permission-row]');
     expect(css).toContain('.tc5-detail .his-detail-item');
   });
@@ -86,7 +87,7 @@ describe('dot-3318 CSS phạm vi riêng nhóm Tổ chức', () => {
   it('điện thoại: bảng tự viết thành thẻ dòng, đầu cột ẩn thị giác', () => {
     expect(css).toContain('@media (max-width: 639px)');
     expect(css).toContain('table.tc5-table tbody tr');
-    expect(css).toContain('border-left: 5px solid #0A4D73');
+    expect(css).toContain('border-left: 3px solid #003087');
     expect(css).toContain('clip: rect(0 0 0 0)');
     expect(tc('OrganizeLookup.tsx')).toContain('className="tc5-table ');
     expect(tc('vai-tro/RoleClient.tsx')).toContain('className="tc5-table ');
@@ -124,7 +125,7 @@ describe('dot-3318 phạm vi trang + giữ nguyên hợp đồng', () => {
     expect(permTree).toContain('data-permission-check=""');
     expect(permTree).toContain('togglePermission(nodes, checked, node.id, e.target.checked)');
     expect(tc('du-an/ProjectMxClient.tsx')).toContain('id="project-mx-section"');
-    expect(tc('du-an/ProjectMxClient.tsx')).toContain('his-form-card mt-8 rounded-3xl');
+    expect(tc('du-an/ProjectMxClient.tsx')).toContain('his-form-card mt-8 rounded-lg');
   });
 
   it('không emoji, tiếng Việt có dấu trong chữ mới', () => {
@@ -132,7 +133,7 @@ describe('dot-3318 phạm vi trang + giữ nguyên hợp đồng', () => {
       expect(src).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
     }
     expect(css).toContain('nhóm TỔ CHỨC');
-    expect(css).toContain('Điện thoại: thẻ dòng');
-    expect(premium).toContain('đợt 5 đào sâu thị giác');
+    expect(css).toContain('Điện thoại: bảng thành thẻ dòng trắng');
+    expect(premium).toContain('Mẫu 3 S3');
   });
 });

@@ -83,7 +83,7 @@ describe('dot2552 X-21 khung cuộn bảng tới được bằng bàn phím', ()
         }
       }
     }
-    expect(total).toBeGreaterThanOrEqual(14);
+    expect(total).toBeGreaterThanOrEqual(12); // mẫu 3 bỏ khung cuộn thừa
     expect(lacking).toEqual([]);
   });
 
@@ -110,7 +110,7 @@ describe('dot2552 X-21 chọn dòng bằng bàn phím', () => {
   it('CombinationClient: ô đầu là nút chọn dòng khi có onRowClick', () => {
     const src = read('src/app/to-chuc/to-hop/CombinationClient.tsx');
     expect(src).toMatch(/onRowClick \? \(\s*<button/);
-    expect(src).toMatch(/e\.stopPropagation\(\);[\s\S]{0,80}onRowClick\(row\);/);
+    expect(src).toMatch(/e\.stopPropagation\(\);[\s\S]{0,80}onRowClick\(row, i, cellText\);/);
   });
 });
 

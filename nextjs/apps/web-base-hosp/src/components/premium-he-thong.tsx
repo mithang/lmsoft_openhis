@@ -101,15 +101,15 @@ export function PremiumKpiStrip({
         >
           <span
             aria-hidden="true"
-            className="absolute inset-x-0 top-0 h-1 bg-[#073B5C]"
+            className="absolute inset-x-0 top-0 h-1 bg-[#003087]"
           />
           <div className="relative flex min-w-0 items-start justify-between gap-2">
-            <p className="min-w-0 text-[11px] font-bold uppercase tracking-[0.14em] text-[#073B5C]">
+            <p className="min-w-0 text-[11px] font-bold uppercase tracking-[0.14em] text-[#003087]">
               {item.label}
             </p>
             <span
               aria-hidden="true"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#073B5C] text-white shadow-sm ring-1 ring-[#C7DFEE]"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#003087] text-white shadow-sm ring-1 ring-[#C7DFEE]"
             >
               <PremiumIcon name={item.icon} className="h-[18px] w-[18px]" />
             </span>
@@ -144,7 +144,7 @@ export function PremiumSectionHead({
     <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
       <span
         aria-hidden="true"
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#073B5C] text-white shadow-sm ring-1 ring-[#C7DFEE]"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#003087] text-white shadow-sm ring-1 ring-[#C7DFEE]"
       >
         <PremiumIcon name={icon} />
       </span>
@@ -157,7 +157,7 @@ export function PremiumSectionHead({
         ) : null}
       </div>
       {badge ? (
-        <span className="inline-flex min-h-[36px] shrink-0 items-center rounded-full bg-[#0A4D73] px-3 py-1 text-sm font-bold text-white shadow-sm tabular-nums">
+        <span className="inline-flex min-h-[36px] shrink-0 items-center rounded-full bg-[#003087] px-3 py-1 text-sm font-bold text-white shadow-sm tabular-nums">
           {badge}
         </span>
       ) : null}
@@ -176,7 +176,7 @@ export function PremiumStateIcon({
       ? 'bg-red-700'
       : variant === 'empty'
         ? 'bg-slate-600'
-        : 'bg-[#073B5C] shadow-[#062F49]/20';
+        : 'bg-[#003087] shadow-[#00215C]/20';
   return (
     <span
       aria-hidden="true"

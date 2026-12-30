@@ -25,7 +25,7 @@ const SSO_LOGIN_URL = resolveSsoLoginUrl(process.env.NEXT_PUBLIC_SSO_URL);
  *
  * Mẫu 3 (người dùng chọn, senior tự duyệt — docs/mau3-quyet-dinh.md):
  * đăng nhập trắng sạch, biểu mẫu hẹp hợp lý ở giữa, một điểm nhấn
- * duy nhất xanh biển đậm #073B5C (nút chính, vạch trên thẻ, biểu
+ * duy nhất xanh biển đậm #003087 (nút chính, vạch trên thẻ, biểu
  * tượng kiểm chứng); cấm gradient/nhiều màu/thẻ kính/quầng sáng.
  * Dấu hiệu tin cậy đúng sự thật của hệ thống giữ nguyên văn, trình
  * bày dạng danh sách phẳng dưới biểu mẫu. Chỉ trình bày: giữ nguyên
@@ -115,12 +115,12 @@ export function LoginForm() {
   }
 
   const inputClass =
-    'min-h-[52px] w-full min-w-0 rounded-md border border-slate-300 bg-white py-3 pl-11 pr-3 text-base text-slate-900 outline-none placeholder:text-slate-500 focus:border-[#073B5C] focus:ring-2 focus:ring-[#073B5C]/25 aria-[invalid=true]:border-red-700';
+    'min-h-[52px] w-full min-w-0 rounded-md border border-slate-300 bg-white py-3 pl-11 pr-3 text-base text-slate-900 outline-none placeholder:text-slate-500 focus:border-[#003087] focus:ring-2 focus:ring-[#003087]/25 aria-[invalid=true]:border-red-700';
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-white px-4 py-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-6">
       <style>{LOGIN_CSS}</style>
-      <div className="lg-fade-up w-full min-w-0 max-w-[26rem] border border-slate-200 border-t-4 border-t-[#073B5C] bg-white shadow-sm">
+      <div className="lg-fade-up w-full min-w-0 max-w-[26rem] border border-slate-200 border-t-4 border-t-[#003087] bg-white shadow-sm">
         {/* Mẫu 3: đầu thẻ trắng, một điểm nhấn xanh biển đậm. */}
         <section className="min-w-0 px-6 pt-6 sm:px-8 sm:pt-8">
           <div>
@@ -133,14 +133,14 @@ export function LoginForm() {
                 <img src="/icon.svg" alt="" width={48} height={48} className="h-10 w-10 shrink-0" />
               </span>
               <span className="min-w-0">
-                <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#073B5C]">
-                  <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#073B5C]" />
+                <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#003087]">
+                  <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />
                   Viet HIS
                 </span>
                 <span className="mt-1 block text-sm text-slate-600">Cổng quản trị bệnh viện</span>
               </span>
             </div>
-            <h1 className="mt-5 break-words text-[22px] font-extrabold leading-tight tracking-tight text-[#073B5C]">
+            <h1 className="mt-5 break-words text-[22px] font-extrabold leading-tight tracking-tight text-[#003087]">
               Viet HIS — Quản trị bệnh viện (Base HOSP)
             </h1>
             <p className="mt-2 text-[15px] leading-relaxed text-slate-600">
@@ -152,7 +152,7 @@ export function LoginForm() {
 
         {/* Biểu mẫu đăng nhập. */}
         <section className="min-w-0 px-6 pb-6 pt-6 sm:px-8 sm:pb-8">
-          <p aria-hidden="true" className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#0a4d73]">Cổng quản trị · Base HOSP</p>
+          <p aria-hidden="true" className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#003087]">Cổng quản trị · Base HOSP</p>
           <h2 className="mt-2 text-[28px] font-extrabold tracking-tight text-slate-900">Đăng nhập</h2>
           <p className="mt-1.5 text-[15px] leading-relaxed text-slate-600">
             Nhập tài khoản được cấp để vào cổng quản trị bệnh viện.
@@ -173,7 +173,7 @@ export function LoginForm() {
                 <svg
                   viewBox="0 0 24 24"
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400"
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-500"
                   fill="none"
                 >
                   <circle cx="12" cy="8" r="4" stroke="currentColor" strokeWidth="1.8" />
@@ -207,7 +207,7 @@ export function LoginForm() {
                 <svg
                   viewBox="0 0 24 24"
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400"
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-500"
                   fill="none"
                 >
                   <rect x="5" y="10.5" width="14" height="9.5" rx="2" stroke="currentColor" strokeWidth="1.8" />
@@ -237,7 +237,7 @@ export function LoginForm() {
                   onClick={() => setShowPassword((v) => !v)}
                   aria-pressed={showPassword}
                   aria-controls="login-password"
-                  className="absolute right-1.5 top-1/2 inline-flex min-h-[44px] -translate-y-1/2 items-center justify-center bg-[#f4f9fc]/90 px-3 text-sm font-semibold text-[#073b5c] ring-1 ring-inset ring-[#dceef7] hover:bg-[#dceef7]"
+                  className="absolute right-1.5 top-1/2 inline-flex min-h-[44px] -translate-y-1/2 items-center justify-center bg-[#f4f9fc]/90 px-3 text-sm font-semibold text-[#003087] ring-1 ring-inset ring-[#dceef7] hover:bg-[#dceef7]"
                 >
                   {showPassword ? 'Ẩn' : 'Hiện'}
                 </button>
@@ -249,8 +249,8 @@ export function LoginForm() {
             <AppButton
               type="submit"
               loading={loading}
-              style={{ backgroundColor: '#073B5C' }}
-              className="min-h-[52px] w-full rounded-md bg-[#073B5C] text-base font-semibold text-white hover:bg-[#0A4D73] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#073B5C] focus-visible:ring-offset-2"
+              style={{ backgroundColor: '#003087' }}
+              className="min-h-[52px] w-full rounded-md bg-[#003087] text-base font-semibold text-white hover:bg-[#00215C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
             >
               Đăng nhập
             </AppButton>
@@ -268,7 +268,7 @@ export function LoginForm() {
                 href={SSO_LOGIN_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-[52px] items-center justify-center gap-2 border border-[#b9d6e8] bg-white px-4 py-2 text-sm font-semibold text-[#073b5c] shadow-sm hover:border-[#1283c3] hover:bg-[#f4f9fc] hover:shadow-md"
+                className="inline-flex min-h-[52px] items-center justify-center gap-2 border border-[#b9d6e8] bg-white px-4 py-2 text-sm font-semibold text-[#003087] shadow-sm hover:border-[#003087] hover:bg-[#f4f9fc] hover:shadow-md"
               >
                 Mở trang đăng nhập chung<span className="sr-only"> (mở tab mới)</span>
                 <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 shrink-0" fill="none">
@@ -294,7 +294,7 @@ export function LoginForm() {
                 <li key={cue.title} className="flex min-w-0 items-start gap-2.5">
                   <span
                     aria-hidden="true"
-                    className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#073B5C] text-white"
+                    className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#003087] text-white"
                   >
                     <svg viewBox="0 0 24 24" className="h-4 w-4 text-white" fill="none" aria-hidden="true">
                       <path

@@ -22,10 +22,10 @@ const RENDER_CAP = 100;
 // biển đậm, bo góc nhỏ, bảng zebra/hover — id/testid/aria,
 // logic tải/lọc/chọn và nội dung giữ nguyên.
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-[#073B5C] focus:ring-2 focus:ring-[#073B5C]/20';
+  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-[#003087] focus:ring-2 focus:ring-[#003087]/20';
 const btnCls =
-  'inline-flex min-h-[44px] items-center rounded-md bg-[#073B5C] px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-[#073B5C]/90 disabled:opacity-50';
-const thCls = 'sticky top-0 z-10 bg-[#073B5C] px-3 py-3 text-left text-[13px] font-bold uppercase tracking-wide text-white';
+  'inline-flex min-h-[44px] items-center rounded-md bg-[#003087] px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-[#00215C] disabled:opacity-50';
+const thCls = 'sticky top-0 z-10 bg-[#003087] px-3 py-3 text-left text-[13px] font-bold uppercase tracking-wide text-white';
 const tdCls = 'px-3 py-2.5 align-top text-slate-800';
 
 export function ProductUnitSelectClient() {
@@ -107,7 +107,7 @@ export function ProductUnitSelectClient() {
   return (
     <section aria-labelledby="product-unit-select-heading" className="mt-6 w-full max-w-none space-y-4 rounded-lg border border-slate-200 bg-white p-4 sm:p-6">
       <div>
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#073B5C]">
+        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#003087]">
           Đối chiếu trước khi nhập · Chỉ đọc
         </p>
         <h2 id="product-unit-select-heading" className="mt-1 text-xl font-extrabold tracking-tight text-slate-900">
@@ -154,7 +154,7 @@ export function ProductUnitSelectClient() {
           đơn vị sản phẩm hiệu lực" (rỗng thật Tổng 0). Không aria-live: loading
           role=status + lỗi role=alert + nhãn khớp hiện hữu đã
           announce, tránh đọc trùng. */}
-      <p data-testid="product-unit-count" className="inline-flex flex-wrap items-center rounded-md bg-[#073B5C] px-3 py-1.5 text-sm font-semibold text-white">
+      <p data-testid="product-unit-count" className="inline-flex flex-wrap items-center rounded-md bg-[#003087] px-3 py-1.5 text-sm font-semibold text-white">
         {rows === null && !busy && !error
           ? 'Chưa tải danh sách — chưa xác định tổng số đơn vị sản phẩm hiệu lực'
           : pagedCountStateLabel({
@@ -191,7 +191,7 @@ export function ProductUnitSelectClient() {
         ].map((k) => (
           <li key={k.label} className="min-w-0 rounded-lg border border-slate-200 bg-white p-4">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{k.label}</p>
-            <p className="mt-1 break-words text-[22px] font-bold leading-snug tracking-tight text-[#073B5C] tabular-nums">{k.value}</p>
+            <p className="mt-1 break-words text-[22px] font-bold leading-snug tracking-tight text-[#003087] tabular-nums">{k.value}</p>
             <p className="mt-1.5 border-t border-slate-200 pt-1.5 text-[13px] leading-snug text-slate-600">{k.note}</p>
           </li>
         ))}
@@ -259,9 +259,9 @@ export function ProductUnitSelectClient() {
                   >
                     <td className={tdCls}>
                       {r.name}{' '}
-                      <span className="inline-flex items-center rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-semibold text-[#073B5C]">Hiệu lực</span>
+                      <span className="inline-flex items-center rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-semibold text-[#003087]">Hiệu lực</span>
                       {r.Id === selectedId ? (
-                        <span className="inline-flex items-center rounded bg-[#073B5C] px-2 py-0.5 text-xs font-semibold text-white">Đang chọn</span>
+                        <span className="inline-flex items-center rounded bg-[#003087] px-2 py-0.5 text-xs font-semibold text-white">Đang chọn</span>
                       ) : null}
                     </td>
                     <td className={`${tdCls} break-all font-mono text-[13px]`}>{r.Id}</td>
@@ -289,7 +289,7 @@ export function ProductUnitSelectClient() {
           <ul className="mt-1 grid gap-1 sm:grid-cols-2">
             {Object.entries(productUnitFill(selected)).map(([k, v]) => (
               <li key={k} className="min-w-0 break-words rounded-xl bg-white px-3 py-2 ring-1 ring-slate-200">
-                <span className="font-mono text-xs font-bold text-[#073B5C]">{k}</span>{' '}
+                <span className="font-mono text-xs font-bold text-[#003087]">{k}</span>{' '}
                 <span className="font-semibold text-slate-900">= {v}</span>
               </li>
             ))}

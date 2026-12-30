@@ -33,13 +33,13 @@ export default async function Page() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       {/* Mẫu 3: đầu trang trắng nghiêm túc, xanh biển đậm một màu,
           trải hết chiều ngang; chỉ trình bày. */}
-      <header className="w-full border border-[#D7E6F0] border-t-4 border-t-[#073B5C] bg-white px-4 py-5 text-slate-900 shadow-sm sm:px-6">
+      <header className="w-full border border-[#D7E6F0] border-t-4 border-t-[#003087] bg-white px-4 py-5 text-slate-900 shadow-sm sm:px-6">
         <div className="grid w-full gap-5 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-end">
           <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#073B5C]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#003087]">
             Hệ thống · Base HOSP
           </p>
-          <h1 className="mt-1 text-[clamp(1.5rem,6vw,2rem)] font-extrabold leading-tight tracking-tight text-[#073B5C]">
+          <h1 className="mt-1 text-[clamp(1.5rem,6vw,2rem)] font-extrabold leading-tight tracking-tight text-[#003087]">
             Thư viện dùng chung
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-slate-600 sm:text-[15px]">
@@ -48,7 +48,7 @@ export default async function Page() {
           <div className="mt-4 flex flex-wrap gap-2">
             <p className="inline-flex min-h-[44px] max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-full bg-[#F4F9FC] px-3 py-1.5 text-sm text-slate-600 ring-1 ring-[#C7DFEE]">
               Tài khoản hiện tại:{' '}
-              <strong className="break-all text-[#073B5C]">{operator.userCode ?? operator.userName ?? ''}</strong>
+              <strong className="break-all text-[#003087]">{operator.userCode ?? operator.userName ?? ''}</strong>
             </p>
             <p className="inline-flex min-h-[44px] items-center rounded-full bg-[#F4F9FC] px-3 py-1.5 text-sm font-medium text-slate-600 ring-1 ring-[#C7DFEE]">
               Đồng bộ vào cơ sở hiện tại
@@ -57,11 +57,11 @@ export default async function Page() {
           </div>
           {/* Mẫu 3: hộp tóm tắt phạm vi thật của màn hình, nền xanh nhạt một màu. */}
           <aside aria-label="Tóm tắt phạm vi màn hình" className="min-w-0 rounded-lg bg-[#F4F9FC] p-4 border border-[#D7E6F0] shadow-none ring-1 ring-[#C7DFEE] ">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#073B5C]">Phạm vi màn hình</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#003087]">Phạm vi màn hình</p>
             <ul className="mt-3 space-y-3">
-              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#073B5C] ring-4 ring-[#E3F0F7]" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#073B5C]">Danh mục dùng chung</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-slate-900">Năm tab danh mục</span></span></li>
-              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#073B5C] ring-4 ring-[#E3F0F7]" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#073B5C]">Đích đồng bộ</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-slate-900">Cơ sở hiện tại</span></span></li>
-              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#073B5C] ring-4 ring-[#E3F0F7]" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#073B5C]">Thêm mới hoặc sửa</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-slate-900">Ghi vào thư viện chung</span></span></li>
+              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#003087] ring-4 ring-[#E3F0F7]" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#003087]">Danh mục dùng chung</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-slate-900">Năm tab danh mục</span></span></li>
+              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#003087] ring-4 ring-[#E3F0F7]" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#003087]">Đích đồng bộ</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-slate-900">Cơ sở hiện tại</span></span></li>
+              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#003087] ring-4 ring-[#E3F0F7]" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#003087]">Thêm mới hoặc sửa</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-slate-900">Ghi vào thư viện chung</span></span></li>
             </ul>
           </aside>
         </div>
@@ -69,24 +69,24 @@ export default async function Page() {
 
       {/* dot-3315 premium đợt 4: thẻ hướng dẫn thao tác thật của màn hình, chỉ trình bày. */}
       <section aria-label="Cách làm việc với thư viện dùng chung" className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <article className="group relative min-w-0 overflow-hidden rounded-lg border border-[#E3F0F7] bg-white p-4 pt-5 shadow-sm transition duration-200 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-[#073B5C] hover:border-[#C7DFEE] hover:shadow-md  sm:p-5 sm:pt-6">
-          <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-md bg-[#073B5C] text-base font-extrabold text-white shadow-sm ring-1 ring-[#C7DFEE]">1</p>
+        <article className="group relative min-w-0 overflow-hidden rounded-lg border border-[#E3F0F7] bg-white p-4 pt-5 shadow-sm transition duration-200 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-[#003087] hover:border-[#C7DFEE] hover:shadow-md  sm:p-5 sm:pt-6">
+          <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-md bg-[#003087] text-base font-extrabold text-white shadow-sm ring-1 ring-[#C7DFEE]">1</p>
           <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">Chọn đúng tab danh mục</h2>
           <p className="mt-1 text-sm leading-relaxed text-slate-600">Thuốc, nhóm thu phí lớn, vật tư, hạng mục thu phí hoặc tần suất y lệnh.</p>
         </article>
-        <article className="group relative min-w-0 overflow-hidden rounded-lg border border-[#E3F0F7] bg-white p-4 pt-5 shadow-sm transition duration-200 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-[#073B5C] hover:border-[#C7DFEE] hover:shadow-md  sm:p-5 sm:pt-6">
-          <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-md bg-[#073B5C] text-base font-extrabold text-white shadow-sm ring-1 ring-[#C7DFEE]">2</p>
+        <article className="group relative min-w-0 overflow-hidden rounded-lg border border-[#E3F0F7] bg-white p-4 pt-5 shadow-sm transition duration-200 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-[#003087] hover:border-[#C7DFEE] hover:shadow-md  sm:p-5 sm:pt-6">
+          <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-md bg-[#003087] text-base font-extrabold text-white shadow-sm ring-1 ring-[#C7DFEE]">2</p>
           <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">Tích mục cần đồng bộ</h2>
           <p className="mt-1 text-sm leading-relaxed text-slate-600">Chỉ các mục đã chọn mới được đồng bộ vào cơ sở hiện tại, đúng thao tác gốc.</p>
         </article>
-        <article className="group relative min-w-0 overflow-hidden rounded-lg border border-[#E3F0F7] bg-white p-4 pt-5 shadow-sm transition duration-200 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-[#073B5C] hover:border-[#C7DFEE] hover:shadow-md  sm:p-5 sm:pt-6">
-          <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-md bg-[#073B5C] text-base font-extrabold text-white shadow-sm ring-1 ring-[#C7DFEE]">3</p>
+        <article className="group relative min-w-0 overflow-hidden rounded-lg border border-[#E3F0F7] bg-white p-4 pt-5 shadow-sm transition duration-200 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-[#003087] hover:border-[#C7DFEE] hover:shadow-md  sm:p-5 sm:pt-6">
+          <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-md bg-[#003087] text-base font-extrabold text-white shadow-sm ring-1 ring-[#C7DFEE]">3</p>
           <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">Cân nhắc khi ghi thư viện chung</h2>
           <p className="mt-1 text-sm leading-relaxed text-slate-600">Thêm mới hoặc sửa tại đây ảnh hưởng thư viện dùng cho mọi cơ sở.</p>
         </article>
       </section>
 
-      <p className="mt-4 flex items-start gap-3 rounded-lg border border-[#C7DFEE] border-l-4 border-l-[#073B5C] bg-white px-4 py-3 text-sm leading-relaxed text-slate-800 shadow-sm"><span aria-hidden="true" className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#073B5C] text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /></svg></span><span className="min-w-0">
+      <p className="mt-4 flex items-start gap-3 rounded-lg border border-[#C7DFEE] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-sm leading-relaxed text-slate-800 shadow-sm"><span aria-hidden="true" className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#003087] text-white shadow-sm"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /></svg></span><span className="min-w-0">
         Năm tab dưới đây đọc thư viện chung và đồng bộ mục đã chọn vào cơ sở hiện tại, đúng trang gốc.
         Thêm mới/Sửa tại đây ghi thẳng vào thư viện chung dùng cho mọi cơ sở — cân nhắc trước khi lưu;
         quản trị danh mục riêng của cơ sở hiện tại dùng các trang danh mục tương ứng.</span>

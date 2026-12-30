@@ -222,7 +222,7 @@ export function ChargeItemDetail({ sfxmCode }: { sfxmCode: string }) {
         </>
       )}
       <p>
-        <Link prefetch={false} href="/du-lieu-co-ban/danh-muc-thu-phi" className="inline-flex min-h-[44px] items-center font-semibold text-[#073B5C] hover:underline">
+        <Link prefetch={false} href="/du-lieu-co-ban/danh-muc-thu-phi" className="inline-flex min-h-[44px] items-center font-semibold text-[#003087] hover:underline">
           ← Quay lại danh sách hạng mục thu phí
         </Link>
       </p>

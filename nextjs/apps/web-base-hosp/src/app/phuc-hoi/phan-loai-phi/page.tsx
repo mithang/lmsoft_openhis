@@ -30,10 +30,10 @@ export default async function Page() {
       {/* Mẫu 3 (S5): đầu trang trắng nghiêm túc một màu xanh biển
           đậm, nhãn nhóm và phạm vi thật của màn,
           thay h1 trần; chỉ trình bày, config/API giữ nguyên. */}
-      <header className="w-full max-w-none rounded-lg border border-slate-200 border-t-4 border-t-[#073B5C] bg-white p-4 sm:p-6">
+      <header className="w-full max-w-none rounded-lg border border-slate-200 border-t-4 border-t-[#003087] bg-white p-4 sm:p-6">
         <div className="grid w-full gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
           <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#073B5C]"><span aria-hidden="true" className="mr-1.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[#073B5C] align-middle" />
+            <p className="text-xs font-bold uppercase tracking-wider text-[#003087]"><span aria-hidden="true" className="mr-1.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087] align-middle" />
               Phục hồi chức năng · Base HOSP
             </p>
             <h1 className="mt-2 text-2xl font-bold leading-tight tracking-tight text-slate-900">
@@ -51,11 +51,11 @@ export default async function Page() {
           </div>
           {/* Mẫu 3 (S5): khung phạm vi thật của màn. */}
           <aside aria-label="Tóm tắt phạm vi màn hình" className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#073B5C]">Phạm vi màn hình</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#003087]">Phạm vi màn hình</p>
             <ul className="mt-3 space-y-3">
-              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#073B5C]" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Trường chính</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-slate-900">Mã, tên và mã đầu chữ</span></span></li>
-              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#073B5C]" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Tìm nhanh</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-slate-900">Theo tên, mã hoặc mã đầu chữ</span></span></li>
-              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#073B5C]" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Thứ tự</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-slate-900">Vị trí hiển thị danh mục</span></span></li>
+              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#003087]" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Trường chính</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-slate-900">Mã, tên và mã đầu chữ</span></span></li>
+              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#003087]" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Tìm nhanh</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-slate-900">Theo tên, mã hoặc mã đầu chữ</span></span></li>
+              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#003087]" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Thứ tự</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-slate-900">Vị trí hiển thị danh mục</span></span></li>
             </ul>
           </aside>
         </div>
@@ -65,17 +65,17 @@ export default async function Page() {
       <Mau3Scope>
       <section aria-label="Cách làm việc với phân loại phí phục hồi" className="mt-4 grid w-full grid-cols-1 gap-3 sm:grid-cols-3">
         <article className="min-w-0 rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
-          <p aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-md bg-[#073B5C] text-base font-bold text-white">1</p>
+          <p aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-md bg-[#003087] text-base font-bold text-white">1</p>
           <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">Đặt mã và tên</h2>
           <p className="mt-1 text-sm leading-relaxed text-slate-600">Mã, tên và mã đầu chữ đều bắt buộc để tìm nhanh khi lập hạng mục thu phí.</p>
         </article>
         <article className="min-w-0 rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
-          <p aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-md bg-[#073B5C] text-base font-bold text-white">2</p>
+          <p aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-md bg-[#003087] text-base font-bold text-white">2</p>
           <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">Giữ mã đầu chữ đúng</h2>
           <p className="mt-1 text-sm leading-relaxed text-slate-600">Mã đầu chữ là chữ cái đầu của tên, dùng cho tìm kiếm gõ tắt.</p>
         </article>
         <article className="min-w-0 rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
-          <p aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-md bg-[#073B5C] text-base font-bold text-white">3</p>
+          <p aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-md bg-[#003087] text-base font-bold text-white">3</p>
           <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">Sắp thứ tự hiển thị</h2>
           <p className="mt-1 text-sm leading-relaxed text-slate-600">Thứ tự quyết định vị trí phân loại trong danh sách chọn của hạng mục phí.</p>
         </article>

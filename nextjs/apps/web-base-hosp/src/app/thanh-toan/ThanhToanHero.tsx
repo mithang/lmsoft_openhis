@@ -1,6 +1,6 @@
 /**
  * Mẫu 3 (S5): đầu trang thanh toán trắng nghiêm túc, một màu xanh
- * biển đậm #073B5C đặc — không màu chuyển, không thẻ nhiều màu,
+ * biển đậm #003087 đặc — không màu chuyển, không thẻ nhiều màu,
  * không chip sặc sỡ. Trải hết chiều ngang (w-full, không giới hạn
  * bề rộng), đệm 16–24px, bo góc nhỏ, viền mảnh.
  *
@@ -49,12 +49,12 @@ export function ThanhToanHero({
     <header
       data-testid="thanh-toan-hero"
       data-mau3="s5"
-      className="mb-4 w-full max-w-none rounded-lg border border-slate-200 border-t-4 border-t-[#073B5C] bg-white p-4 sm:p-6"
+      className="mb-4 w-full max-w-none rounded-lg border border-slate-200 border-t-4 border-t-[#003087] bg-white p-4 sm:p-6"
     >
       <div className="flex min-w-0 items-start gap-4">
         <span
           aria-hidden="true"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-[#073B5C] text-white"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-[#003087] text-white"
         >
           <svg
             viewBox="0 0 24 24"
@@ -71,7 +71,7 @@ export function ThanhToanHero({
           </svg>
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#073B5C]">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#003087]">
             {group} · Thanh toán · Base HOSP
           </p>
           <h1 className="mt-1 break-words text-2xl font-bold leading-tight tracking-tight text-slate-900">
@@ -118,11 +118,11 @@ export function ThanhToanHero({
             >
               <span
                 aria-hidden="true"
-                className="inline-flex h-6 min-w-[30px] items-center justify-center rounded bg-slate-100 px-1.5 text-[11px] font-bold tracking-wider text-[#073B5C] tabular-nums"
+                className="inline-flex h-6 min-w-[30px] items-center justify-center rounded bg-slate-100 px-1.5 text-[11px] font-bold tracking-wider text-[#003087] tabular-nums"
               >
                 {String(hi + 1).padStart(2, '0')}
               </span>
-              <p className="mt-2 break-words text-[22px] font-bold leading-snug tracking-tight text-[#073B5C] tabular-nums">
+              <p className="mt-2 break-words text-[22px] font-bold leading-snug tracking-tight text-[#003087] tabular-nums">
                 {h.value}
               </p>
               <p className="mt-1.5 border-t border-slate-200 pt-1.5 text-[13px] leading-snug text-slate-600">
@@ -143,7 +143,7 @@ export function ThanhToanHero({
             <li key={step} className="flex min-w-0 items-start gap-3">
               <span
                 aria-hidden="true"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#073B5C] text-sm font-bold text-white tabular-nums"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#003087] text-sm font-bold text-white tabular-nums"
               >
                 {i + 1}
               </span>

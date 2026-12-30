@@ -37,20 +37,20 @@ export default async function MustChangePasswordPage() {
       {/* Mẫu 3: trắng nghiêm túc, xanh biển đậm một màu, trải hết
           chiều ngang; phiên hạn chế vẫn không có Shell/bottom nav,
           không đổi luồng đổi mật khẩu/đăng xuất. */}
-      <header className="w-full border border-[#D7E6F0] border-t-4 border-t-[#073B5C] bg-white px-4 py-5 text-slate-900 shadow-sm sm:px-6">
+      <header className="w-full border border-[#D7E6F0] border-t-4 border-t-[#003087] bg-white px-4 py-5 text-slate-900 shadow-sm sm:px-6">
         <div className="w-full">
-          <p className="inline-flex min-h-[32px] items-center gap-2 border border-[#C7DFEE] bg-[#F4F9FC] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#073B5C]">
-            <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#073B5C]" />
+          <p className="inline-flex min-h-[32px] items-center gap-2 border border-[#C7DFEE] bg-[#F4F9FC] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#003087]">
+            <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />
             Bảo mật tài khoản · Base HOSP
           </p>
           <div className="mt-4 flex min-w-0 items-center gap-3">
-            <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center bg-[#073B5C] text-white">
+            <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center bg-[#003087] text-white">
               <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" aria-hidden="true">
                 <path d="M12 3.5 5 6v5.2c0 4.4 2.9 7.6 7 9.3 4.1-1.7 7-4.9 7-9.3V6l-7-2.5Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
                 <path d="m9.2 11.8 2 2 3.6-3.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </span>
-            <h1 className="font-extrabold leading-tight tracking-tight text-[#073B5C] min-w-0 text-[clamp(1.65rem,6vw,2.4rem)]">
+            <h1 className="font-extrabold leading-tight tracking-tight text-[#003087] min-w-0 text-[clamp(1.65rem,6vw,2.4rem)]">
               Đổi mật khẩu
             </h1>
           </div>
@@ -69,7 +69,7 @@ export default async function MustChangePasswordPage() {
         {!mustChangePassword ? (
           <a
             href="/"
-            className="inline-flex min-h-[52px] min-w-[44px] flex-1 touch-manipulation items-center justify-center rounded-lg border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-800 shadow-sm hover:border-[#0A5C8C] hover:bg-[#F4F9FC] hover:shadow-md sm:flex-none"
+            className="inline-flex min-h-[52px] min-w-[44px] flex-1 touch-manipulation items-center justify-center rounded-lg border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-800 shadow-sm hover:border-[#003087] hover:bg-[#F4F9FC] hover:shadow-md sm:flex-none"
           >
             Về trang chủ
           </a>

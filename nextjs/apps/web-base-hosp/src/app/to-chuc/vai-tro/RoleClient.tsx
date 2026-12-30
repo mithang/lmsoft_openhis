@@ -589,7 +589,7 @@ export function RoleClient() {
         </div>
       ) : null}
       {notice ? (
-        <div role="status" className="mt-3 rounded-md border border-slate-300 bg-white p-3 rounded-lg border-l-4 border-l-[#0A5C8C] shadow-sm text-sm text-[#062F49]">
+        <div role="status" className="mt-3 rounded-md border border-slate-300 bg-white p-3 rounded-lg border-l-4 border-l-[#003087] shadow-sm text-sm text-[#00215C]">
           {notice}
         </div>
       ) : null}
@@ -626,13 +626,13 @@ export function RoleClient() {
           <ol className="mt-3 flex flex-wrap gap-2 text-sm">
             <li
               aria-current={form.step === 1 ? 'step' : undefined}
-              className={`rounded-md px-3 py-1.5 rounded-full font-semibold ${form.step === 1 ? 'bg-[#0A4D73] font-medium text-white shadow-sm ring-1 ring-[#04263B]/20' : 'bg-slate-100 text-slate-700 ring-1 ring-slate-200'}`}
+              className={`rounded-md px-3 py-1.5 rounded-full font-semibold ${form.step === 1 ? 'bg-[#003087] font-medium text-white shadow-sm ring-1 ring-[#00215C]/20' : 'bg-slate-100 text-slate-700 ring-1 ring-slate-200'}`}
             >
               1. Thông tin vai trò
             </li>
             <li
               aria-current={form.step === 2 ? 'step' : undefined}
-              className={`rounded-md px-3 py-1.5 rounded-full font-semibold ${form.step === 2 ? 'bg-[#0A4D73] font-medium text-white shadow-sm ring-1 ring-[#04263B]/20' : 'bg-slate-100 text-slate-700 ring-1 ring-slate-200'}`}
+              className={`rounded-md px-3 py-1.5 rounded-full font-semibold ${form.step === 2 ? 'bg-[#003087] font-medium text-white shadow-sm ring-1 ring-[#00215C]/20' : 'bg-slate-100 text-slate-700 ring-1 ring-slate-200'}`}
             >
               2. Quyền chức năng
             </li>
@@ -694,7 +694,7 @@ export function RoleClient() {
                     clearFieldError('name');
                   }}
                   placeholder="Vui lòng nhập tên"
-                  className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white focus:border-[#0A4D73] focus:bg-white focus:ring-2 focus:ring-[#0A5C8C]/40 disabled:bg-slate-100"
+                  className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white focus:border-[#003087] focus:bg-white focus:ring-2 focus:ring-[#003087]/40 disabled:bg-slate-100"
                 />
                 {fieldError?.name === 'name' ? (
                   <span id="role-name-error" className="mt-1 block text-sm font-normal text-red-800">{fieldError.message}</span>
@@ -708,7 +708,7 @@ export function RoleClient() {
                   onChange={(e) =>
                     setForm({ ...form, values: { ...form.values, Code: e.target.value } })
                   }
-                  className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white focus:border-[#0A4D73] focus:bg-white focus:ring-2 focus:ring-[#0A5C8C]/40 disabled:bg-slate-100"
+                  className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white focus:border-[#003087] focus:bg-white focus:ring-2 focus:ring-[#003087]/40 disabled:bg-slate-100"
                 />
               </label>
               <label className="block text-sm font-medium text-slate-800">
@@ -723,7 +723,7 @@ export function RoleClient() {
                     setForm({ ...form, values: { ...form.values, px: e.target.value } });
                     clearFieldError('px');
                   }}
-                  className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white focus:border-[#0A4D73] focus:bg-white focus:ring-2 focus:ring-[#0A5C8C]/40"
+                  className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white focus:border-[#003087] focus:bg-white focus:ring-2 focus:ring-[#003087]/40"
                 />
                 {fieldError?.name === 'px' ? (
                   <span id="role-px-error" className="mt-1 block text-sm font-normal text-red-800">{fieldError.message}</span>
@@ -748,7 +748,7 @@ export function RoleClient() {
                     setForm({ ...form, values: { ...form.values, Description: e.target.value } })
                   }
                   rows={3}
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white focus:border-[#0A4D73] focus:bg-white focus:ring-2 focus:ring-[#0A5C8C]/40"
+                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white focus:border-[#003087] focus:bg-white focus:ring-2 focus:ring-[#003087]/40"
                 />
               </label>
               {isSystemRole ? (
@@ -801,7 +801,7 @@ export function RoleClient() {
                     document.getElementById('role-step-next-btn')?.focus(),
                   );
                 }}
-                className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-md bg-white shadow-sm hover:border-[#0A5C8C] hover:text-[#062F49] focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2 disabled:opacity-60"
+                className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-md bg-white shadow-sm hover:border-[#003087] hover:text-[#00215C] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 disabled:opacity-60"
               >
                 Bước trước
               </button>
@@ -824,7 +824,7 @@ export function RoleClient() {
                     document.getElementById('role-step-prev-btn')?.focus(),
                   );
                 }}
-                className="inline-flex min-h-[44px] items-center rounded-md bg-[#0A4D73] px-4 py-2 text-sm font-medium text-white hover:bg-[#073B5C] rounded-md font-semibold shadow-sm ring-1 ring-[#04263B]/20 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2 disabled:opacity-60"
+                className="inline-flex min-h-[44px] items-center rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white hover:bg-[#00215C] rounded-md font-semibold shadow-sm ring-1 ring-[#00215C]/20 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 disabled:opacity-60"
               >
                 Bước tiếp theo
               </button>
@@ -834,7 +834,7 @@ export function RoleClient() {
                 disabled={saving}
                 aria-describedby={treeSaveError ? 'role-tree-save-error' : undefined}
                 onClick={() => void submit()}
-                className="inline-flex min-h-[44px] items-center rounded-md bg-[#0A4D73] px-4 py-2 text-sm font-medium text-white hover:bg-[#073B5C] rounded-md font-semibold shadow-sm ring-1 ring-[#04263B]/20 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2 disabled:opacity-60"
+                className="inline-flex min-h-[44px] items-center rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white hover:bg-[#00215C] rounded-md font-semibold shadow-sm ring-1 ring-[#00215C]/20 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 disabled:opacity-60"
               >
                 {saving ? 'Đang lưu…' : 'Hoàn thành'}
               </button>
@@ -843,7 +843,7 @@ export function RoleClient() {
               type="button"
               disabled={saving}
               onClick={closeForm}
-              className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-md bg-white shadow-sm hover:border-[#0A5C8C] hover:text-[#062F49] focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2 disabled:opacity-60"
+              className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-md bg-white shadow-sm hover:border-[#003087] hover:text-[#00215C] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 disabled:opacity-60"
             >
               Hủy
             </button>
@@ -868,10 +868,10 @@ export function RoleClient() {
             Chế độ chỉ-đọc — bấm “Sửa” để mở biểu mẫu sửa riêng của vai trò này.
           </p>
           <ol className="mt-3 flex flex-wrap gap-2 text-sm">
-            <li aria-current={details.step === 1 ? 'step' : undefined} className={`rounded-md px-3 py-1.5 rounded-full font-semibold ${details.step === 1 ? 'bg-[#0A4D73] font-medium text-white shadow-sm ring-1 ring-[#04263B]/20' : 'bg-slate-100 text-slate-700 ring-1 ring-slate-200'}`}>
+            <li aria-current={details.step === 1 ? 'step' : undefined} className={`rounded-md px-3 py-1.5 rounded-full font-semibold ${details.step === 1 ? 'bg-[#003087] font-medium text-white shadow-sm ring-1 ring-[#00215C]/20' : 'bg-slate-100 text-slate-700 ring-1 ring-slate-200'}`}>
               1. Thông tin vai trò
             </li>
-            <li aria-current={details.step === 2 ? 'step' : undefined} className={`rounded-md px-3 py-1.5 rounded-full font-semibold ${details.step === 2 ? 'bg-[#0A4D73] font-medium text-white shadow-sm ring-1 ring-[#04263B]/20' : 'bg-slate-100 text-slate-700 ring-1 ring-slate-200'}`}>
+            <li aria-current={details.step === 2 ? 'step' : undefined} className={`rounded-md px-3 py-1.5 rounded-full font-semibold ${details.step === 2 ? 'bg-[#003087] font-medium text-white shadow-sm ring-1 ring-[#00215C]/20' : 'bg-slate-100 text-slate-700 ring-1 ring-slate-200'}`}>
               2. Quyền chức năng
             </li>
           </ol>
@@ -922,7 +922,7 @@ export function RoleClient() {
               ] as const).map(([label, value]) => (
                 <label key={label} className="block text-sm font-medium text-slate-800">
                   {label}
-                  <input value={value} readOnly className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white focus:border-[#0A4D73] focus:bg-white focus:ring-2 focus:ring-[#0A5C8C]/40" />
+                  <input value={value} readOnly className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white focus:border-[#003087] focus:bg-white focus:ring-2 focus:ring-[#003087]/40" />
                 </label>
               ))}
               <label className="flex items-center gap-2 self-end pb-2 text-sm font-medium text-slate-800">
@@ -932,7 +932,7 @@ export function RoleClient() {
               </label>
               <label className="block text-sm font-medium text-slate-800 sm:col-span-2">
                 Ghi chú
-                <textarea value={details.data.Description} readOnly rows={3} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white focus:border-[#0A4D73] focus:bg-white focus:ring-2 focus:ring-[#0A5C8C]/40" />
+                <textarea value={details.data.Description} readOnly rows={3} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white focus:border-[#003087] focus:bg-white focus:ring-2 focus:ring-[#003087]/40" />
               </label>
               {([
                 ['Người tạo', auditCodeDisplay(details.data.CreatorCode)],
@@ -942,7 +942,7 @@ export function RoleClient() {
               ] as const).map(([label, value]) => (
                 <label key={label} className="block text-sm font-medium text-slate-800">
                   {label}
-                  <input value={value} readOnly className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white focus:border-[#0A4D73] focus:bg-white focus:ring-2 focus:ring-[#0A5C8C]/40" />
+                  <input value={value} readOnly className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white focus:border-[#003087] focus:bg-white focus:ring-2 focus:ring-[#003087]/40" />
                 </label>
               ))}
             </div>
@@ -951,16 +951,16 @@ export function RoleClient() {
             {/* dot-2856 (A436): ca hai nút luôn hiện như #btn_last/
                 #btn_next gốc, disabled dung đầu/cuối wizard; focus
                 chuyển nút kế khi nút vua bấm thanh disabled. */}
-            <button type="button" id="role-details-prev-btn" disabled={details.step === 1} onClick={() => { setDetails({ ...details, step: 1 }); requestAnimationFrame(() => document.getElementById('role-details-next-btn')?.focus()); }} className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-md bg-white shadow-sm hover:border-[#0A5C8C] hover:text-[#062F49] focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2 disabled:opacity-60">
+            <button type="button" id="role-details-prev-btn" disabled={details.step === 1} onClick={() => { setDetails({ ...details, step: 1 }); requestAnimationFrame(() => document.getElementById('role-details-next-btn')?.focus()); }} className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-md bg-white shadow-sm hover:border-[#003087] hover:text-[#00215C] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 disabled:opacity-60">
               Bước trước
             </button>
-            <button type="button" id="role-details-next-btn" disabled={details.step === 2} onClick={() => { setDetails({ ...details, step: 2 }); requestAnimationFrame(() => document.getElementById('role-details-prev-btn')?.focus()); }} className="inline-flex min-h-[44px] items-center rounded-md bg-[#0A4D73] px-4 py-2 text-sm font-medium text-white hover:bg-[#073B5C] rounded-md font-semibold shadow-sm ring-1 ring-[#04263B]/20 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2 disabled:opacity-60">
+            <button type="button" id="role-details-next-btn" disabled={details.step === 2} onClick={() => { setDetails({ ...details, step: 2 }); requestAnimationFrame(() => document.getElementById('role-details-prev-btn')?.focus()); }} className="inline-flex min-h-[44px] items-center rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white hover:bg-[#00215C] rounded-md font-semibold shadow-sm ring-1 ring-[#00215C]/20 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 disabled:opacity-60">
               Bước tiếp theo
             </button>
-            <button type="button" id="role-details-edit-btn" aria-label={`Sửa vai trò ${details.row.Name} (${details.row.Code})`} onClick={() => void openEdit(details.row, detailsOpenerRef.current ?? undefined)} className="inline-flex min-h-[44px] items-center rounded-md bg-[#0A4D73] px-4 py-2 text-sm font-medium text-white hover:bg-[#073B5C] rounded-md font-semibold shadow-sm ring-1 ring-[#04263B]/20 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2">
+            <button type="button" id="role-details-edit-btn" aria-label={`Sửa vai trò ${details.row.Name} (${details.row.Code})`} onClick={() => void openEdit(details.row, detailsOpenerRef.current ?? undefined)} className="inline-flex min-h-[44px] items-center rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white hover:bg-[#00215C] rounded-md font-semibold shadow-sm ring-1 ring-[#00215C]/20 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
               Sửa
             </button>
-            <button type="button" onClick={closeDetails} className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-md bg-white shadow-sm hover:border-[#0A5C8C] hover:text-[#062F49] focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2">
+            <button type="button" onClick={closeDetails} className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-md bg-white shadow-sm hover:border-[#003087] hover:text-[#00215C] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
               Đóng
             </button>
           </div>
@@ -980,7 +980,7 @@ export function RoleClient() {
                   }
                 }}
                 placeholder="Tên/Mã"
-                className="mt-1 min-h-[44px] w-56 rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white focus:border-[#0A4D73] focus:bg-white focus:ring-2 focus:ring-[#0A5C8C]/40"
+                className="mt-1 min-h-[44px] w-56 rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white focus:border-[#003087] focus:bg-white focus:ring-2 focus:ring-[#003087]/40"
               />
             </label>
             <button
@@ -989,7 +989,7 @@ export function RoleClient() {
                 setAppliedKeyword(keyword);
                 void load(1, keyword);
               }}
-              className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-md bg-white shadow-sm hover:border-[#0A5C8C] hover:text-[#062F49] focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2"
+              className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-md bg-white shadow-sm hover:border-[#003087] hover:text-[#00215C] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
             >
               Tìm kiếm
             </button>
@@ -999,7 +999,7 @@ export function RoleClient() {
               aria-expanded={false}
               aria-controls={undefined}
               onClick={openCreate}
-              className="inline-flex min-h-[44px] items-center rounded-md bg-[#0A4D73] px-4 py-2 text-sm font-medium text-white hover:bg-[#073B5C] rounded-md font-semibold shadow-sm ring-1 ring-[#04263B]/20 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2"
+              className="inline-flex min-h-[44px] items-center rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white hover:bg-[#00215C] rounded-md font-semibold shadow-sm ring-1 ring-[#00215C]/20 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
             >
               Tạo mới
             </button>

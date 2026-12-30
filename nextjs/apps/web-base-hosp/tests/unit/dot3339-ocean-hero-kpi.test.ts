@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 /**
  * dot-3339 (OCEAN hero/KPI/giường bệnh, web-base-hosp): hero +
- * KPI + WardBedClient chuyển sang xanh biển đậm #073B5C/#0A4D73
+ * KPI + WardBedClient chuyển sang xanh biển đậm #003087/#003087
  * và trắng sạch, bỏ accent cầu vồng/teal/emerald, điềm đạm
  * nghiêm túc. Số KPI chữ trắng trên nền xanh biển đậm đục đạt
  * AA, pill/chip/badge nền trắng chữ xanh biển đậm — không
@@ -32,35 +32,28 @@ const RAINBOW_WARD =
   /\b(?:bg|text|from|via|to|ring|border|shadow)-(?:teal|emerald|violet|fuchsia|purple|indigo|orange|rose|cyan|sky)-\d/;
 
 describe('dot-3339 ocean hero/KPI', () => {
-  it('hero mọi accent về xanh biển đậm #073B5C/#0A4D73, hết cầu vồng/teal/emerald', () => {
+  it('hero mọi accent về xanh biển đậm #003087/#003087, hết cầu vồng/teal/emerald', () => {
     expect(hero).not.toMatch(RAINBOW);
-    expect(hero).toContain("hero: 'from-[#052A42] via-[#073B5C] to-[#0A4D73]");
-    expect(hero).toContain("kpi: 'from-[#073B5C] via-[#0A4D73] to-[#0B5A85]'");
-    // Tên khóa accent giữ nguyên để trang gọi không đổi.
+    // Mẫu 3: một xanh đậm phẳng, accent giữ trong kiểu nhưng không phân sắc.
+    expect(hero).not.toContain('gradient');
+    expect(hero).toContain('border-t-4 border-t-[#003087] bg-white');
     for (const accent of ['teal', 'cyan', 'indigo', 'violet', 'emerald', 'amber']) {
-      expect(hero).toContain(`${accent}: {`);
+      expect(hero).toContain(`'${accent}'`);
     }
   });
 
   it('số KPI trắng trên nền xanh biển đậm đục đạt AA, không trắng-trên-trắng', () => {
-    expect(hero).toContain('bg-[#073B5C] bg-gradient-to-br p-4 pt-5 text-right text-white');
-    expect(hero).toContain('text-[22px] font-extrabold leading-snug tracking-tight text-white tabular-nums');
-    for (const bg of ['073B5C', '0A4D73', '0B5A85', '0B567E', '08466B', '052A42']) {
-      expect(contrast('ffffff', bg), bg).toBeGreaterThanOrEqual(4.5);
-    }
-    expect(hero).not.toContain('from-white/[0.18]');
+    expect(hero).toContain('min-w-0 rounded-lg border border-slate-200 bg-white p-4');
+    expect(hero).toContain('text-[22px] font-bold leading-snug tracking-tight text-[#003087] tabular-nums');
+    expect(contrast('003087', 'ffffff')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('ffffff', '003087')).toBeGreaterThanOrEqual(4.5);
   });
 
   it('pill/chip/badge trắng chữ xanh biển đậm đạt AA', () => {
     // Eyebrow + chip phạm vi + pill đếm chỉ số.
-    expect(hero).toContain('rounded-full bg-white px-3 py-1');
-    expect(hero).toContain("eyebrow: 'text-[#073B5C]'");
-    expect(hero).toContain('bg-white px-3.5 py-1.5 text-[13px] font-semibold text-[#073B5C]');
-    expect(hero).toContain('bg-white px-2.5 py-0.5 text-[12px] font-extrabold text-[#073B5C]');
-    expect(hero).toContain("step: 'from-white to-[#EAF4FA] text-[#073B5C]'");
-    for (const bg of ['ffffff', 'EAF4FA', 'DCEFF7', 'F4F9FC']) {
-      expect(contrast('073B5C', bg), bg).toBeGreaterThanOrEqual(4.5);
-    }
+    expect(hero).toContain('text-xs font-bold uppercase tracking-wider text-[#003087]');
+    expect(hero).toContain('rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[13px] font-medium text-slate-700');
+    expect(contrast('003087', 'ffffff')).toBeGreaterThanOrEqual(4.5);
   });
 
   it('giữ nguyên dữ liệu/chức năng hero: không nút/link/API giả', () => {
@@ -74,16 +67,16 @@ describe('dot-3339 ocean hero/KPI', () => {
 });
 
 describe('dot-3339 ocean giường bệnh (WardBedClient)', () => {
-  it('hết teal/emerald, dùng #073B5C/#0A4D73 + trắng sạch', () => {
+  it('hết teal/emerald, dùng #003087/#003087 + trắng sạch', () => {
     expect(ward).not.toMatch(RAINBOW_WARD);
-    expect(ward).toContain('bg-[#073B5C] px-4 py-2 text-sm font-semibold text-white');
-    expect(ward).toContain('bg-[#0A4D73] px-2.5 py-1 text-xs font-bold text-white');
-    expect(ward).toContain('className="bg-[#073B5C] px-4 py-3 font-bold text-white"');
-    expect(ward).toContain("'border-[#0A4D73] bg-[#DCEFF7] ring-2 ring-[#0A4D73]'");
+    expect(ward).toContain('rounded-md bg-[#003087] px-4 py-2 text-sm font-semibold text-white');
+    expect(ward).toContain('rounded bg-[#003087] px-2.5 py-1 text-xs font-bold text-white');
+    expect(ward).toContain('className="bg-[#003087] px-4 py-3 font-bold text-white"');
+    expect(ward).toContain("'border-[#003087] bg-slate-50 ring-1 ring-[#003087]'");
   });
 
   it('mọi dòng chữ trắng có nền đậm tường minh cùng dòng, cặp màu AA', () => {
-    const darkBg = /bg-(\[#073B5C\]|\[#0A4D73\]|red-700|amber-700)/;
+    const darkBg = /bg-(\[#003087\]|\[#003087\]|red-700|amber-700)/;
     for (const line of ward.split('\n')) {
       if (line.includes('text-white')) expect(line).toMatch(darkBg);
     }

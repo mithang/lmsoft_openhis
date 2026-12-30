@@ -1,5 +1,5 @@
 {
-    "background_color": "#F4F9FC",
+    "background_color": "#F0F4F5",
     "categories": [
         "medical",
         "productivity"
@@ -39,5 +39,5 @@
     "scope": "/",
     "short_name": "Base HOSP",
     "start_url": "/",
-    "theme_color": "#073B5C"
+    "theme_color": "#003087"
 }

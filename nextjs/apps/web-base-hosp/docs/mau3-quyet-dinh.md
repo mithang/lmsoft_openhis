@@ -15,9 +15,9 @@ bệnh viện (HIS), không trang trí phô trương.
 ## Chuẩn màu
 
 - Nền chính: trắng `#FFFFFF`. Thẻ/panel trắng, viền `#D7E6F0`/`#E3F0F7`.
-- Màu nhấn duy nhất: xanh biển đậm `#073B5C` ở dạng **đặc** (nút chính,
+- Màu nhấn duy nhất: xanh biển đậm `#003087` ở dạng **đặc** (nút chính,
   vạch trên đầu trang/thẻ, đầu bảng, biểu tượng, tiêu đề chính, trạng thái
-  đang chọn). Rê chuột nút chính dùng sắc cùng họ `#0A4D73`.
+  đang chọn). Rê chuột nút chính dùng sắc cùng họ `#003087`.
 - Sắc nhạt cùng họ xanh biển chỉ để phân lớp nhẹ: nền `#F4F9FC`, viền
   `#C7DFEE`, dòng đang chọn `#EAF2F8`, khung chờ `#D7E6EF`.
 - Chữ: slate-900 cho tiêu đề/nội dung chính, slate-600/700 cho mô tả.

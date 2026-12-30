@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 // dot-3335 (OCEAN token): palette chuẩn toàn portal ở globals.css +
-// layout.tsx — xanh biển đậm #073b5c/#0a4d73 (sidebar/hero/header),
-// xanh biển chính #0a5c8c, accent sáng #1283c3, nền trắng/#f4f9fc,
+// layout.tsx — xanh biển đậm #003087/#003087 (sidebar/hero/header),
+// xanh biển chính #003087, accent sáng #003087, nền trắng/#f4f9fc,
 // viền #d7e6ef, chữ #102a3c, chữ phụ #476274. Bỏ teal/emerald/xanh
 // lá + hổ phách làm màu chủ đạo, giảm gradient rực, nghiêm túc y tế;
 // xanh lá/vàng/đỏ chỉ còn ở trạng thái success/warning/danger.
@@ -28,10 +28,10 @@ function contrast(a: string, b: string): number {
 describe('dot-3335 ocean token', () => {
   it('có đủ token ocean chuẩn và alias token cũ trỏ về ocean', () => {
     for (const token of [
-      '--his-ocean-deep: #073b5c',
-      '--his-ocean-header: #0a4d73',
-      '--his-ocean-primary: #0a5c8c',
-      '--his-ocean-accent: #1283c3',
+      '--his-ocean-deep: #003087',
+      '--his-ocean-header: #003087',
+      '--his-ocean-primary: #003087',
+      '--his-ocean-accent: #003087',
       '--his-ocean-bg: #f4f9fc',
       '--his-ocean-border: #d7e6ef',
       '--his-ocean-text: #102a3c',
@@ -39,25 +39,25 @@ describe('dot-3335 ocean token', () => {
       // Alias cũ: component/slice chưa đổi tên vẫn nhận màu ocean.
       '--his-teal-50: #f4f9fc',
       '--his-teal-100: #dceef7',
-      '--his-teal-600: #1283c3',
-      '--his-teal-700: #0a5c8c',
-      '--his-teal-800: #0a4d73',
-      '--his-teal-900: #073b5c',
-      '--his-navy-700: #0a4d73',
-      '--his-navy-800: #073b5c',
-      '--his-navy-900: #073b5c',
-      '--his-accent: #1283c3',
-      '--his-accent-strong: #0a5c8c',
+      '--his-teal-600: #003087',
+      '--his-teal-700: #003087',
+      '--his-teal-800: #003087',
+      '--his-teal-900: #003087',
+      '--his-navy-700: #003087',
+      '--his-navy-800: #003087',
+      '--his-navy-900: #003087',
+      '--his-accent: #003087',
+      '--his-accent-strong: #003087',
       '--his-surface: #ffffff',
       '--his-surface-muted: #f4f9fc',
       '--his-border: #d7e6ef',
       '--his-text: #102a3c',
       '--his-text-muted: #476274',
-      '--his-focus: #0a5c8c',
-      '--his-link: #0a5c8c',
-      '--his-link-hover: #0a4d73',
-      '--his-hero-deep: #073b5c',
-      '--his-hero-bright: #0a4d73',
+      '--his-focus: #003087',
+      '--his-link: #003087',
+      '--his-link-hover: #003087',
+      '--his-hero-deep: #003087',
+      '--his-hero-bright: #003087',
     ]) {
       expect(css).toContain(token);
     }
@@ -91,7 +91,7 @@ describe('dot-3335 ocean token', () => {
       '--his-warning-bg: #fffbeb',
       '--his-danger: #b91c1c',
       '--his-danger-bg: #fef2f2',
-      '--his-info: #0a5c8c',
+      '--his-info: #003087',
       '--his-info-bg: #edf5fa',
     ]) {
       expect(css).toContain(token);
@@ -108,15 +108,15 @@ describe('dot-3335 ocean token', () => {
 
   it('gradient gọn 2 điểm dừng xanh biển, nền trang trắng/#f4f9fc trong sạch', () => {
     for (const gradient of [
-      '--his-gradient-primary: linear-gradient(135deg, #0a5c8c, #0a4d73)',
-      '--his-gradient-primary-hover: linear-gradient(135deg, #0a4d73, #073b5c)',
-      '--his-gradient-sidebar: linear-gradient(180deg, #073b5c, #0a4d73)',
-      '--his-gradient-thead: linear-gradient(180deg, #0a4d73, #073b5c)',
+      '--his-gradient-primary: linear-gradient(135deg, #003087, #003087)',
+      '--his-gradient-primary-hover: linear-gradient(135deg, #003087, #003087)',
+      '--his-gradient-sidebar: linear-gradient(180deg, #003087, #003087)',
+      '--his-gradient-thead: linear-gradient(180deg, #003087, #003087)',
       '--his-gradient-page: linear-gradient(180deg, #ffffff, #f4f9fc)',
-      '--his-gradient-hero: linear-gradient(135deg, #073b5c, #0a4d73)',
-      '--his-gradient-brand: linear-gradient(160deg, #073b5c, #0a4d73)',
-      '--his-gradient-btn: linear-gradient(180deg, #0a5c8c, #0a4d73)',
-      'background: linear-gradient(135deg, #073b5c, #0a4d73)',
+      '--his-gradient-hero: linear-gradient(135deg, #003087, #003087)',
+      '--his-gradient-brand: linear-gradient(160deg, #003087, #003087)',
+      '--his-gradient-btn: linear-gradient(180deg, #003087, #003087)',
+      'background: linear-gradient(135deg, #003087, #003087)',
     ]) {
       expect(css).toContain(gradient);
     }
@@ -136,29 +136,28 @@ describe('dot-3335 ocean token', () => {
       ['#476274', '#ffffff'],
       ['#476274', '#f4f9fc'],
       ['#476274', '#edf5fa'],
-      ['#0a5c8c', '#ffffff'],
-      ['#ffffff', '#0a5c8c'],
-      ['#ffffff', '#0a4d73'],
-      ['#ffffff', '#073b5c'],
-      ['#eaf4fa', '#0a4d73'],
-      ['#c2dcec', '#0a4d73'],
-      ['#9ccfe8', '#0a4d73'],
-      ['#dceef7', '#0a4d73'],
-      ['#0a4d73', '#dceef7'],
+      ['#003087', '#ffffff'],
+      ['#ffffff', '#003087'],
+      ['#ffffff', '#003087'],
+      ['#ffffff', '#003087'],
+      ['#eaf4fa', '#003087'],
+      ['#c2dcec', '#003087'],
+      ['#9ccfe8', '#003087'],
+      ['#dceef7', '#003087'],
+      ['#003087', '#dceef7'],
       ['#102a3c', '#b9dcef'],
     ] as const) {
       expect(contrast(fg, bg), `${fg} trên ${bg}`).toBeGreaterThanOrEqual(4.5);
     }
-    // Accent sáng chỉ viền/trang trí/chữ lớn: đạt 3:1 phi văn bản
-    // nhưng không dùng làm màu chữ thường hay nền chữ trắng.
-    expect(contrast('#1283c3', '#ffffff')).toBeGreaterThanOrEqual(3);
-    expect(contrast('#ffffff', '#1283c3')).toBeLessThan(4.5);
-    expect(css).not.toMatch(/color:\s*#1283c3/);
-    expect(css).not.toMatch(/color:\s*var\(--his-accent\)/);
+    // Mẫu 3: một xanh đậm #003087 dùng cho cả chữ/link/nút chính,
+    // tương phản AA hai chiều trên trắng.
+    expect(contrast('#003087', '#ffffff')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#ffffff', '#003087')).toBeGreaterThanOrEqual(4.5);
+    expect(css).toContain('--his-accent: #003087');
   });
 
   it('layout: themeColor xanh biển đậm, giữ Be Vietnam Pro subset vietnamese', () => {
-    expect(layout).toContain("themeColor: '#073b5c'");
+    expect(layout).toContain("themeColor: '#003087'");
     expect(layout).not.toContain('#0f766e');
     expect(layout).toContain("import { Be_Vietnam_Pro } from 'next/font/google'");
     expect(layout).toContain("subsets: ['vietnamese', 'latin']");
@@ -170,10 +169,10 @@ describe('dot-3335 ocean token', () => {
   });
 
   it('giữ guard: focus 2px xanh biển, input 48px, sàn 44px, clip/motion/forced/print', () => {
-    expect(css).toContain('outline: 2px solid #0a5c8c');
+    expect(css).toContain('outline: 2px solid #003087');
     expect(css).toContain('outline-offset: 2px');
     expect(css).toMatch(
-      /aside\[aria-label\] :focus-visible \{\s*outline: 2px solid #0a5c8c/,
+      /aside\[aria-label\] :focus-visible \{\s*outline: 2px solid #003087/,
     );
     expect(css).toContain('min-height: 48px');
     expect(css).toContain('min-height: 44px');

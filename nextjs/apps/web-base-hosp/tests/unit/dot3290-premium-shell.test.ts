@@ -3,10 +3,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * dot-3290 premium redesign slice B (Shell): sidebar tối gradient +
- * khối thương hiệu/logo mark, nav phân đoạn + pill active/vạch
- * accent/hover, header sticky kính mờ + breadcrumb cấp portal +
- * chip người dùng, mobile drawer cuộn riêng + safe-area. Chỉ sửa
+ * dot-3290 premium redesign slice B (Shell) — assertion cập nhật
+ * sang mẫu 3 khi tích hợp (30/12/2026): thanh trên xanh đậm phẳng
+ * #003087 + menu ngang trắng dính, không sidebar/gradient/kính mờ,
+ * breadcrumb cấp portal, mã người dùng thật, safe-area. Chỉ sửa
  * Shell.tsx + test này: CSS tự chứa phạm vi .bh-shell trong file,
  * không sửa globals.css/DynamicMenuNav, không đổi logic menu/phiên/
  * route. Portal không có route tìm kiếm toàn cục nên không nút/ô
@@ -18,40 +18,39 @@ const shell = readFileSync(
   'utf8',
 );
 
-describe('dot-3290 Shell premium: sidebar + thương hiệu', () => {
-  it('sidebar gradient tối, logo mark SVG currentColor, không emoji', () => {
-    expect(shell).toContain('#073B5C');
-    expect(shell).toContain('#0A4D73');
-    expect(shell).toContain('Viet HIS — Base HOSP');
+describe('dot-3290 Shell mẫu 3: thanh trên + thương hiệu', () => {
+  it('thanh trên xanh đậm phẳng một màu, biểu tượng SVG currentColor, không emoji', () => {
+    expect(shell).toContain('.bh-topbar { background: #003087; }');
+    expect(shell).not.toContain('linear-gradient');
+    expect(shell).toContain('Viet HIS');
+    expect(shell).toContain('— Base HOSP');
     expect(shell).toContain('Quản trị bệnh viện');
     expect(shell).toContain('stroke="currentColor"');
     expect(shell).not.toMatch(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
   });
 
-  it('nav phân đoạn rõ, active pill gradient + vạch accent, hover', () => {
-    expect(shell).toContain('Điều hướng theo quyền');
-    expect(shell).toContain('.bh-shell aside nav li > p');
-    expect(shell).toContain('.bh-shell aside nav a.his-nav-active');
-    expect(shell).toContain('inset 4px 0 0 #1283c3');
-    expect(shell).toContain('.bh-shell aside nav a:hover');
-    expect(shell).toContain('border-radius: 12px');
-    // CSS nav phạm vi aside để không nhuộm breadcrumb header.
-    expect(shell).not.toContain('.bh-shell nav a {');
+  it('menu ngang trắng dưới thanh trên, không sidebar', () => {
+    expect(shell).toContain('bh-menubar no-print sticky top-0 z-30 w-full');
+    expect(shell).toContain('.bh-menubar {');
+    expect(shell).toContain('background: #ffffff; border-bottom: 1px solid #d8dde0;');
+    expect(shell).toContain('<DynamicMenuNav userCode={userCode} />');
+    expect(shell).not.toContain('<aside');
+    expect(shell).not.toContain('backdrop-blur');
   });
 
-  it('chip người dùng chỉ dùng userCode thật, không bịa tổ chức', () => {
-    expect(shell).toContain('Đã đăng nhập');
-    expect(shell).toContain('<strong>{userCode}</strong>');
-    expect(shell).toContain('Base HOSP · Quản trị bệnh viện');
-    expect(shell).toContain('userCode.trim().slice(0, 2).toUpperCase()');
+  it('mã người dùng thật trên thanh trên, không bịa tổ chức', () => {
+    expect(shell).toContain('<strong className="font-semibold">{userCode}</strong>');
+    expect(shell).toContain('· Quản trị bệnh viện');
+    expect(shell).toContain('Hệ thống quản trị bệnh viện');
+    expect(shell).not.toContain('slice(0, 2)');
   });
 });
 
 describe('dot-3290 Shell premium: header + mobile', () => {
-  it('header sticky kính mờ, breadcrumb cấp portal có dấu', () => {
+  it('menu ngang dính khi cuộn, breadcrumb cấp portal có dấu', () => {
     expect(shell).toContain('sticky top-0 z-30');
-    expect(shell).toContain('backdrop-blur-md');
-    expect(shell).toContain('bg-white/95');
+    expect(shell).not.toContain('backdrop-blur-md');
+    expect(shell).toContain('bh-topbar no-print w-full text-white');
     expect(shell).toContain('aria-label="Đường dẫn vị trí"');
     expect(shell).toContain('Trang chủ');
     expect(shell).toContain('Thông báo');
@@ -65,15 +64,18 @@ describe('dot-3290 Shell premium: header + mobile', () => {
     expect(shell).not.toMatch(/href="\/tim-kiem/);
   });
 
-  it('đích bấm header >=44px, mobile drawer + safe-area, không tràn', () => {
+  it('đích bấm header >=44px, thanh đáy + safe-area, full màn hình', () => {
     const targets = shell.match(/min-h-\[44px\]/g) ?? [];
     expect(targets.length).toBeGreaterThanOrEqual(3);
-    expect(shell).toContain('#base-hosp-menu-panel');
-    expect(shell).toContain('max-height: min(70dvh, 560px)');
+    expect(shell).toContain('<MobileBottomNav />');
     expect(shell).toContain('env(safe-area-inset-bottom)');
     expect(shell).toContain('env(safe-area-inset-top)');
     expect(shell).toContain('min-w-0 flex-1');
-    expect(shell).not.toMatch(/className=\"[^\"]*overflow-x-auto/);
+    // Full màn hình: main trải hết ngang, đệm 16/24px, không gom giữa.
+    expect(shell).toContain('className="w-full min-w-0 flex-1 px-4 py-4');
+    expect(shell).toContain('sm:px-6');
+    expect(shell).not.toContain('max-w-[1440px]');
+    expect(shell).not.toMatch(/className="[^"]*mx-auto/);
   });
 });
 
@@ -81,13 +83,12 @@ describe('dot-3290 Shell premium: giữ hợp đồng cũ', () => {
   it('menu động/phiên/landmark/skip-link/đăng xuất nguyên vẹn', () => {
     expect(shell).toContain('<DynamicMenuNav userCode={userCode} />');
     expect(shell).toContain('href="#base-hosp-main-content"');
-    expect(shell).toMatch(
-      /<aside\s+aria-label="Thanh bên quản trị Base HOSP"/,
-    );
+    expect(shell).toMatch(/<header className="bh-topbar/);
+    expect(shell).not.toContain('Thanh bên quản trị');
     expect(shell).toMatch(
       /<main\s+id="base-hosp-main-content"\s+tabIndex=\{-1\}\s+aria-label="Nội dung chính Base HOSP"/,
     );
-    expect((shell.match(/<LogoutButton \/>/g) ?? []).length).toBe(2);
+    expect((shell.match(/<LogoutButton \/>/g) ?? []).length).toBe(1);
     expect(shell).not.toContain('usePathname');
     expect(shell).not.toContain('const NAV');
   });

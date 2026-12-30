@@ -432,8 +432,8 @@ export function CommonLibraryTabs({ medicineConfig }: { medicineConfig: BaseCrud
             key={card.step}
             className="group relative min-w-0 overflow-hidden rounded-lg border border-[#E3F0F7] bg-white p-4 shadow-sm transition duration-200 hover:border-[#C7DFEE] hover:shadow-md  sm:p-5"
           >
-            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[#073B5C]" />
-            <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-md bg-[#073B5C] text-base font-extrabold text-white shadow-sm ring-1 ring-[#C7DFEE]">
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[#003087]" />
+            <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-md bg-[#003087] text-base font-extrabold text-white shadow-sm ring-1 ring-[#C7DFEE]">
               {card.step}
             </p>
             <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">{card.title}</h2>
@@ -471,8 +471,8 @@ export function CommonLibraryTabs({ medicineConfig }: { medicineConfig: BaseCrud
             onClick={() => setActive(t.key)}
             className={
               active === t.key
-                ? 'inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-md bg-[#073B5C] hover:bg-[#0A4D73] px-3 py-2 text-sm font-semibold text-white shadow-sm transition sm:flex-none'
-                : 'inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-md bg-white/80 px-3 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-200 transition hover:bg-[#F4F9FC] hover:text-[#04263B] sm:flex-none'
+                ? 'inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-md bg-[#003087] hover:bg-[#00215C] px-3 py-2 text-sm font-semibold text-white shadow-sm transition sm:flex-none'
+                : 'inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-md bg-white/80 px-3 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-200 transition hover:bg-[#F4F9FC] hover:text-[#00215C] sm:flex-none'
             }
           >
             <PremiumIcon name={TAB_ICONS[t.key]} className="h-[18px] w-[18px] shrink-0" />

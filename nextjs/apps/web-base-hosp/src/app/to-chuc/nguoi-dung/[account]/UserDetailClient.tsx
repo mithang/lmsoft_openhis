@@ -117,7 +117,7 @@ export function UserDetailClient({ account }: { account: string }) {
       <div data-testid="nguoi-dung-detail-error">
         <ErrorState title="Không tải được hồ sơ người dùng" description={loadError} />
         <p className="mt-4">
-          <Link prefetch={false} href="/to-chuc/nguoi-dung" className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-md bg-white shadow-sm hover:border-[#0A5C8C] hover:text-[#062F49] focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2">
+          <Link prefetch={false} href="/to-chuc/nguoi-dung" className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-md bg-white shadow-sm hover:border-[#003087] hover:text-[#00215C] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
             ← Quay lại danh sách người dùng
           </Link>
         </p>
@@ -170,9 +170,9 @@ export function UserDetailClient({ account }: { account: string }) {
           ) : (
             <ul className="flex flex-wrap gap-2">
               {roles.map((r) => (
-                <li key={r.id} className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-slate-300 px-3.5 py-1 font-semibold text-[#062F49] shadow-sm ring-1 ring-slate-200"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#0A5C8C]" />
+                <li key={r.id} className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-slate-300 px-3.5 py-1 font-semibold text-[#00215C] shadow-sm ring-1 ring-slate-200"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />
                   {r.name}
-                  {r.code ? <span className="ml-1 font-normal text-[#0A4D73]">({r.code})</span> : null}
+                  {r.code ? <span className="ml-1 font-normal text-[#003087]">({r.code})</span> : null}
                 </li>
               ))}
             </ul>
@@ -195,7 +195,7 @@ export function UserDetailClient({ account }: { account: string }) {
       <p className="mt-4">
         <Link prefetch={false}
           href="/to-chuc/nguoi-dung"
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-md bg-white shadow-sm hover:border-[#0A5C8C] hover:text-[#062F49] focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 rounded-md bg-white shadow-sm hover:border-[#003087] hover:text-[#00215C] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
         >
           ← Quay lại danh sách người dùng
         </Link>

@@ -43,7 +43,7 @@ describe('mẫu 3 S4 dữ liệu cơ bản/thuốc/từ điển', () => {
 
   it('hero trắng phẳng một màu xanh biển đậm, padding 16-24px, hết ngang', () => {
     const premium = read('src/app/du-lieu-co-ban/DuLieuPremium.tsx');
-    expect(premium).toContain('w-full rounded-lg border border-[#D7E6EF] border-l-4 border-l-[#073B5C] bg-white p-4');
+    expect(premium).toContain('w-full rounded-lg border border-[#D7E6EF] border-l-4 border-l-[#003087] bg-white p-4');
     expect(premium).toContain('[background-image:none] sm:p-6');
     expect(premium).toContain('[&_table]:w-full');
     for (const p of ['src/app/tu-dien/page.tsx', 'src/app/tu-dien/loai-tu-dien/page.tsx']) {
@@ -61,7 +61,7 @@ describe('mẫu 3 S4 dữ liệu cơ bản/thuốc/từ điển', () => {
     }
     const catalog = read('src/components/CatalogClient.tsx');
     expect(catalog).toContain('.bh-catalog3292 table{width:100%');
-    expect(catalog).toContain('thead th{position:sticky;top:0;z-index:2;background:#073B5C');
+    expect(catalog).toContain('thead th{position:sticky;top:0;z-index:2;background:#003087');
   });
 
   it('giữ testid nghiệp vụ chính', () => {

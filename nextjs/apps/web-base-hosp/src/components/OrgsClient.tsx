@@ -86,7 +86,7 @@ export function OrgsClient() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Ví dụ: Newtouch"
-            className="min-h-[44px] w-full rounded-md border border-slate-300 bg-white focus:border-[#0A4D73] focus:ring-2 focus:ring-[#0A5C8C] px-4 text-base outline-none"
+            className="min-h-[44px] w-full rounded-md border border-slate-300 bg-white focus:border-[#003087] focus:ring-2 focus:ring-[#003087] px-4 text-base outline-none"
           />
         </label>
       </form>
@@ -142,7 +142,7 @@ export function OrgsClient() {
                   aria-expanded={selectedIdx === idx}
                   aria-controls={selectedIdx === idx ? 'org-detail-panel' : undefined}
                   onClick={() => setSelectedIdx(idx)}
-                  className="min-h-[48px] rounded-md bg-[#0A4D73] font-semibold text-white hover:bg-[#073B5C] mt-3 inline-flex w-full touch-manipulation items-center justify-center px-4 text-sm"
+                  className="min-h-[48px] rounded-md bg-[#003087] font-semibold text-white hover:bg-[#00215C] mt-3 inline-flex w-full touch-manipulation items-center justify-center px-4 text-sm"
                 >
                   Xem chi tiết
                 </button>
@@ -184,7 +184,7 @@ export function OrgsClient() {
                   aria-expanded={selectedIdx === (orgs ?? []).indexOf(r)}
                   aria-controls={selectedIdx === (orgs ?? []).indexOf(r) ? 'org-detail-panel' : undefined}
                   onClick={() => setSelectedIdx((orgs ?? []).indexOf(r))}
-                  className="rounded-md inline-flex min-h-[48px] items-center justify-center border border-slate-300 bg-white px-4 text-sm font-semibold text-[#04263B] shadow-sm hover:bg-slate-100"
+                  className="rounded-md inline-flex min-h-[48px] items-center justify-center border border-slate-300 bg-white px-4 text-sm font-semibold text-[#00215C] shadow-sm hover:bg-slate-100"
                 >
                   Xem
                 </button>
@@ -224,7 +224,7 @@ export function OrgsClient() {
                     ?? document.getElementById('orgs-search-input'))?.focus(),
                 );
               }}
-              className="rounded-md inline-flex min-h-[52px] min-w-[44px] touch-manipulation items-center justify-center rounded-lg border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-800 shadow-sm hover:border-[#0A5C8C] hover:bg-white"
+              className="rounded-md inline-flex min-h-[52px] min-w-[44px] touch-manipulation items-center justify-center rounded-lg border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-800 shadow-sm hover:border-[#003087] hover:bg-white"
             >
               Đóng chi tiết
             </button>

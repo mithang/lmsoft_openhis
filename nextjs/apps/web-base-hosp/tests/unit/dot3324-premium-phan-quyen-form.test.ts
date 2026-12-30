@@ -65,7 +65,7 @@ describe('dot-3324 premium form phân quyền — trình bày', () => {
     expect(open).toBeGreaterThan(40);
     expect(css).toContain('.pq-card::before');
     expect(css).toContain('.pq-tree [data-permission-check]');
-    expect(css).toContain('accent-color: #0A4D73');
+    expect(css).toContain('accent-color: #003087');
     expect(css).toContain('[data-permission-check]:checked');
     expect(css).toContain('[data-permission-check]:indeterminate');
     expect(css).toContain('@media (max-width: 639px)');

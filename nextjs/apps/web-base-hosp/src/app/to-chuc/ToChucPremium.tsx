@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import './to-chuc-premium.css';
 
 /**
- * Mẫu 3 (S3): trắng nghiêm túc, xanh biển đậm một màu (#0A4D73),
+ * Mẫu 3 (S3): trắng nghiêm túc, xanh biển đậm một màu (#003087),
  * cấm gradient/thẻ nhiều màu/chip sặc sỡ/nền xanh tràn lan; nội dung
  * trải hết chiều ngang, đệm 16–24px, đầu bảng xám nhạt (CSS .tc5-*).
  * Chỉ trình bày: không đổi nghiệp vụ/API/route/quyền/form-binding;
@@ -76,7 +76,7 @@ export function ToChucHero({
       <div className="flex flex-wrap items-start gap-4 sm:gap-5">
         <span
           aria-hidden="true"
-          className="tc5-hero-icon flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-[#0A4D73] text-white sm:h-14 sm:w-14"
+          className="tc5-hero-icon flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-[#003087] text-white sm:h-14 sm:w-14"
         >
           <svg
             viewBox="0 0 24 24"
@@ -93,8 +93,8 @@ export function ToChucHero({
           </svg>
         </span>
         <div className="min-w-0 flex-1 basis-64">
-          <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[#0A4D73]">
-            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#0A4D73]" />
+          <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[#003087]">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#003087]" />
             {eyebrow}
           </p>
           <div className="mt-2.5">{children}</div>
@@ -115,7 +115,7 @@ export function ToChucHero({
                   strokeWidth="2.4"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="h-3.5 w-3.5 text-[#0A4D73]"
+                  className="h-3.5 w-3.5 text-[#003087]"
                 >
                   <path d="M20 6 9 17l-5-5" />
                 </svg>
@@ -139,10 +139,10 @@ export interface ToChucStat {
 }
 
 const STAT_TONES: Record<ToChucStat['tone'], string> = {
-  ocean: 'bg-[#0A4D73]',
-  navy: 'bg-[#0A4D73]',
+  ocean: 'bg-[#003087]',
+  navy: 'bg-[#003087]',
   slate: 'bg-slate-500',
-  accent: 'bg-[#0A4D73]',
+  accent: 'bg-[#003087]',
 };
 
 /**
@@ -238,12 +238,12 @@ export function ToChucState({
     kind === 'error'
       ? 'border-red-200 bg-red-50 text-red-900 [&_svg]:text-red-700'
       : kind === 'loading'
-        ? 'border-slate-300 bg-white text-slate-900 [&_svg]:text-[#0A4D73]'
+        ? 'border-slate-300 bg-white text-slate-900 [&_svg]:text-[#003087]'
         : 'border-slate-200 bg-white text-slate-700 [&_svg]:text-slate-500';
   return (
     <p
       role={role}
-      className={`his-state tc5-state tc5-state-${kind} flex w-full items-start gap-3 rounded-lg border border-l-4 p-4 text-sm font-medium leading-relaxed shadow-sm sm:p-5 ${kind === 'error' ? 'border-l-red-600' : 'border-l-[#0A5C8C]'} ${tone}`}
+      className={`his-state tc5-state tc5-state-${kind} flex w-full items-start gap-3 rounded-lg border border-l-4 p-4 text-sm font-medium leading-relaxed shadow-sm sm:p-5 ${kind === 'error' ? 'border-l-red-600' : 'border-l-[#003087]'} ${tone}`}
     >
       <span
         aria-hidden="true"

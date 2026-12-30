@@ -70,9 +70,9 @@ describe('mẫu 3 S6: một màu xanh biển đậm, cấm gradient/nhiều màu
     ]) {
       const src = read(rel);
       expect(src, rel).toContain(
-        'w-full border border-[#D7E6F0] border-t-4 border-t-[#073B5C] bg-white',
+        'w-full border border-[#D7E6F0] border-t-4 border-t-[#003087] bg-white',
       );
-      expect(src, rel).toContain('text-[#073B5C]');
+      expect(src, rel).toContain('text-[#003087]');
     }
   });
 });
@@ -117,8 +117,8 @@ describe('mẫu 3 S6: đăng nhập trắng sạch, một điểm nhấn xanh bi
     const src = read('src/components/LoginForm.tsx');
     expect(src).toContain('items-center justify-center bg-white');
     expect(src).toContain('max-w-[26rem]');
-    expect(src).toContain('border-t-4 border-t-[#073B5C] bg-white');
-    expect(src).toContain("style={{ backgroundColor: '#073B5C' }}");
+    expect(src).toContain('border-t-4 border-t-[#003087] bg-white');
+    expect(src).toContain("style={{ backgroundColor: '#003087' }}");
     expect(src).toContain('id="login-username"');
     expect(src).toContain('id="login-password"');
     expect(src).toContain("fetch('/api/auth/login'");
@@ -128,7 +128,7 @@ describe('mẫu 3 S6: đăng nhập trắng sạch, một điểm nhấn xanh bi
   it('khung chờ đăng nhập đúng hình thẻ trắng hẹp, khung xương đặc một màu', () => {
     const src = read('src/app/login/loading.tsx');
     expect(src).toContain('max-w-[26rem]');
-    expect(src).toContain('border-t-[#073B5C] bg-white');
+    expect(src).toContain('border-t-[#003087] bg-white');
     expect(src).toContain('role="status"');
     expect(src).not.toContain('max-w-5xl');
   });
@@ -139,6 +139,6 @@ describe('mẫu 3 S6: đăng nhập trắng sạch, một điểm nhấn xanh bi
     expect(doc).toContain('toàn màn hình');
     expect(doc).toContain('Senior tự duyệt');
     expect(doc).toContain('Cấm gradient');
-    expect(doc).toContain('#073B5C');
+    expect(doc).toContain('#003087');
   });
 });

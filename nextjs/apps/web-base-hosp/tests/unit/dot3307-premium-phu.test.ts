@@ -54,12 +54,13 @@ const crudPages: Array<[string, string, string, string]> = [
 
 describe('dot-3307 hero sản phẩm + phục hồi', () => {
   it.each(crudPages)(
-    '%s có hero premium, h1 duy nhất có dấu, action gốc giữ nguyên',
+    '%s đầu trắng full ngang, h1 duy nhất có dấu, action gốc giữ nguyên',
     (path, eyebrow, title, listAction) => {
       const page = read(path);
-      expect(page).toContain('className="his-hero relative overflow-hidden"');
+      expect(page).toContain('w-full max-w-none rounded-lg border border-slate-200 border-t-4 border-t-[#003087] bg-white');
+      expect(page).not.toContain('bg-gradient');
       expect(page).toContain(eyebrow);
-      expect(page).toContain('text-[clamp(1.5rem,6vw,2rem)] font-extrabold');
+      expect(page).toContain('font-bold');
       expect(page).toContain(`aria-label="Điểm chính của màn ${title}"`);
       expect(page).toContain('Dữ liệu thật qua API gốc');
       // h1 trần cũ đã thay bằng hero; chỉ còn một h1.
@@ -89,17 +90,18 @@ describe('dot-3307 panel đối chiếu đơn vị sản phẩm', () => {
     'src/app/san-pham/don-vi-san-pham/ProductUnitSelectClient.tsx',
   );
 
-  it('thẻ premium, bảng zebra/hover, dòng đang chọn + badge hiệu lực', () => {
-    expect(client).toContain('rounded-3xl border border-slate-200/80');
+  it('thẻ trắng full ngang, bảng zebra/hover, dòng đang chọn + badge', () => {
+    expect(client).toContain('mt-6 w-full max-w-none space-y-4 rounded-lg border border-slate-200 bg-white');
     expect(client).toContain('Đối chiếu trước khi nhập · Chỉ đọc');
-    expect(client).toContain('odd:bg-white even:bg-slate-50/60 hover:bg-[#F4F9FC]/70');
+    expect(client).toContain('odd:bg-white even:bg-slate-50/60 hover:bg-slate-50/70');
     expect(client).toContain("data-selected={r.Id === selectedId ? 'true' : undefined}");
     expect(client).toContain('Đang chọn');
-    expect(client).toContain('focus:ring-[#0A5C8C]/30');
+    expect(client).toContain('focus:ring-2 focus:ring-[#003087]/20');
   });
 
-  it('trạng thái rỗng/đang tải dùng his-state, hợp đồng cũ giữ nguyên', () => {
-    expect(client).toContain('his-state his-state-empty');
+  it('trạng thái rỗng/đang tải thẻ trắng, hợp đồng cũ giữ nguyên', () => {
+    expect(client).toContain('data-testid="product-unit-empty"');
+    expect(client).toContain('rounded-lg border border-dashed border-slate-300 bg-white');
     expect(client).toContain('Chưa có đơn vị sản phẩm nào đang hiệu lực.');
     for (const id of [
       'product-unit-load-btn',
@@ -130,8 +132,8 @@ describe('dot-3307 thẻ hướng dẫn thông báo', () => {
     expect(page).toContain('sm:grid-cols-3');
   });
 
-  it('hero + 3 component thông báo giữ nguyên thứ tự/hợp đồng', () => {
-    expect(page).toContain('className="his-hero relative overflow-hidden"');
+  it('đầu trắng + 3 component thông báo giữ nguyên thứ tự/hợp đồng', () => {
+    expect(page).toContain('w-full border border-[#D7E6F0] border-t-4 border-t-[#003087] bg-white');
     const center = page.indexOf('<NoticeCenter');
     const realtime = page.indexOf('<NoticeRealtime');
     const send = page.indexOf('<NoticeSendForm');

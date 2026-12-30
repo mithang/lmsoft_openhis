@@ -44,7 +44,7 @@ describe('mẫu 3 S3 tổ chức: trắng nghiêm túc, một màu xanh biển �
     expect(scopeText).not.toContain('#F4F9FC');
     expect(scopeText).not.toContain('#E3F0F7');
     expect(scopeText).not.toMatch(/his-(panel|input|note|btn|link)-premium|his-org-card|his-btn-shine/);
-    expect(premium).toContain('bg-[#0A4D73]');
+    expect(premium).toContain('bg-[#003087]');
     expect(premium).toContain('border-slate-300 bg-white');
     expect(premium).not.toContain('blur-3xl');
   });

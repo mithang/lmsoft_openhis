@@ -29,10 +29,10 @@ export default async function Page() {
       {/* Mẫu 3 (S5): đầu trang trắng nghiêm túc một màu xanh biển
           đậm, nhãn nhóm và phạm vi thật của màn,
           thay h1 trần; chỉ trình bày, config/API giữ nguyên. */}
-      <header className="w-full max-w-none rounded-lg border border-slate-200 border-t-4 border-t-[#073B5C] bg-white p-4 sm:p-6">
+      <header className="w-full max-w-none rounded-lg border border-slate-200 border-t-4 border-t-[#003087] bg-white p-4 sm:p-6">
         <div className="grid w-full gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
           <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#073B5C]"><span aria-hidden="true" className="mr-1.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[#073B5C] align-middle" />
+            <p className="text-xs font-bold uppercase tracking-wider text-[#003087]"><span aria-hidden="true" className="mr-1.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087] align-middle" />
               Danh mục sản phẩm · Base HOSP
             </p>
             <h1 className="mt-2 text-2xl font-bold leading-tight tracking-tight text-slate-900">
@@ -50,11 +50,11 @@ export default async function Page() {
           </div>
           {/* Mẫu 3 (S5): khung phạm vi thật của màn. */}
           <aside aria-label="Tóm tắt phạm vi màn hình" className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#073B5C]">Phạm vi màn hình</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#003087]">Phạm vi màn hình</p>
             <ul className="mt-3 space-y-3">
-              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#073B5C]" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Chiều giao dịch</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-slate-900">Nhập kho hoặc xuất kho</span></span></li>
-              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#073B5C]" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Cờ phân biệt</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-slate-900">Cờ xuất/nhập kho bắt buộc</span></span></li>
-              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#073B5C]" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Hiệu lực</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-slate-900">Theo trạng thái từng phương thức</span></span></li>
+              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#003087]" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Chiều giao dịch</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-slate-900">Nhập kho hoặc xuất kho</span></span></li>
+              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#003087]" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Cờ phân biệt</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-slate-900">Cờ xuất/nhập kho bắt buộc</span></span></li>
+              <li className="flex min-w-0 items-start gap-2.5"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#003087]" /><span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Hiệu lực</span><span className="mt-0.5 block break-words text-sm font-semibold leading-snug text-slate-900">Theo trạng thái từng phương thức</span></span></li>
             </ul>
           </aside>
         </div>
@@ -64,17 +64,17 @@ export default async function Page() {
       <Mau3Scope>
       <section aria-label="Cách làm việc với phương thức nhập xuất" className="mt-4 grid w-full grid-cols-1 gap-3 sm:grid-cols-3">
         <article className="min-w-0 rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
-          <p aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-md bg-[#073B5C] text-base font-bold text-white">1</p>
+          <p aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-md bg-[#003087] text-base font-bold text-white">1</p>
           <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">Chọn đúng chiều kho</h2>
           <p className="mt-1 text-sm leading-relaxed text-slate-600">Cờ xuất/nhập kho quyết định phương thức dùng cho nhập hay xuất; chọn sai chiều sẽ lệch nghiệp vụ kho.</p>
         </article>
         <article className="min-w-0 rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
-          <p aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-md bg-[#073B5C] text-base font-bold text-white">2</p>
+          <p aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-md bg-[#003087] text-base font-bold text-white">2</p>
           <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">Đặt tên rõ ràng</h2>
           <p className="mt-1 text-sm leading-relaxed text-slate-600">Tên phương thức bắt buộc và là nhãn người dùng kho nhìn thấy khi giao dịch.</p>
         </article>
         <article className="min-w-0 rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
-          <p aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-md bg-[#073B5C] text-base font-bold text-white">3</p>
+          <p aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-md bg-[#003087] text-base font-bold text-white">3</p>
           <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">Kiểm tra hiệu lực</h2>
           <p className="mt-1 text-sm leading-relaxed text-slate-600">Phương thức tắt hiệu lực không nên dùng cho giao dịch mới.</p>
         </article>

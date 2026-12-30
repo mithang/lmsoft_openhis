@@ -124,10 +124,10 @@ import { LogoutButton } from './LogoutButton';
  * chỉ hết chiếm chỗ. Lỗi/rỗng thật (fallback/empty) không đổi:
  * role=alert nguyên văn, rõ ràng, không ẩn/thu gọn được.
  *
- * dot-3336 OCEAN menu: mục đang chọn trắng sạch chữ #073B5C +
- * vạch accent #1283C3 trên sidebar xanh biển đậm, mục thường
+ * dot-3336 OCEAN menu: mục đang chọn trắng sạch chữ #003087 +
+ * vạch accent #003087 trên sidebar xanh biển đậm, mục thường
  * chữ #DCEEF7/chip kính trắng, nút mở menu mobile + chip/banner
- * cấu hình thẻ trắng chữ #073B5C/#0A4D73 (biểu tượng cảnh báo
+ * cấu hình thẻ trắng chữ #003087/#003087 (biểu tượng cảnh báo
  * vẫn hổ phách đậm để giữ tín hiệu, không báo động giả), đang
  * tải kính trắng trung tính, lỗi/rỗng nền hổ phách rất nhạt
  * chữ đậm AA. Không đổi dữ liệu menu/route/permission/fetch/
@@ -141,7 +141,7 @@ import { LogoutButton } from './LogoutButton';
  * banner trên nền trắng chỉ còn ~1,12:1 / ~1,42:1 (dưới AA).
  * Nay banner dùng hex tường minh không bị ghi đè: nền vàng
  * nhạt #FFFBEB + chữ hổ phách đậm #78350F (~8,75:1), nút Ẩn
- * #92400E (~6,84:1), Chi tiết #0A4D73 (~8,72:1) — đều đạt
+ * #92400E (~6,84:1), Chi tiết #003087 (~8,72:1) — đều đạt
  * WCAG AA cho chữ thường, giữ tín hiệu cảnh báo trang nghiêm.
  * Không đổi nội dung tiếng Việt có dấu, chip, Chi tiết/Ẩn,
  * sessionStorage hay nhánh alert lỗi/rỗng.

@@ -21,7 +21,8 @@ describe('dot-3321 khối premium dùng chung trong phạm vi', () => {
     expect(src).toContain('export function PremiumSectionHead');
     expect(src).toContain('export function PremiumStateIcon');
     expect(src).toContain('tabular-nums');
-    expect(src).toContain('bg-gradient-to-br');
+    expect(src).toContain('absolute inset-x-0 top-0 h-1 bg-[#003087]');
+    expect(src).not.toContain('bg-gradient');
     expect(src).toContain("variant === 'loading' ? 'motion-safe:animate-spin' : ''");
     // Không gọi API, không giữ trạng thái nghiệp vụ.
     expect(src).not.toContain('fetch(');
@@ -37,7 +38,8 @@ describe('dot-3321 thông báo', () => {
     expect(src).toContain('value: !loading && !error && res ? res.inboxCount : \'—\'');
     expect(src).toContain('title="Nhóm thông báo"');
     expect(src).toContain('title="Hộp tin"');
-    expect(src).toContain('bg-gradient-to-r from-[#062F49] via-[#073B5C] to-[#062F49] text-white');
+    expect(src).toContain('<thead className="bg-[#003087] text-white">');
+    expect(src).not.toContain('bg-gradient');
     expect(src).toContain('even:bg-[#F4F9FC]/40 hover:bg-[#F4F9FC]');
     expect(src).toContain('<PremiumStateIcon variant="loading" />');
     expect(src).toContain('<PremiumStateIcon variant="error" />');
@@ -83,7 +85,8 @@ describe('dot-3321 từ điển và thư viện chung', () => {
     expect(src).toContain('res.typeCount');
     expect(src).toContain('res.itemCount');
     expect(src).toContain('{row.itemCount} mục');
-    expect(src).toContain('bg-gradient-to-r from-[#062F49] via-[#073B5C] to-[#062F49] text-white');
+    expect(src).toContain('<tr className="text-white bg-[#003087]">');
+    expect(src).not.toContain('bg-gradient');
     for (const id of [
       'tu-dien-keyword',
       'tu-dien-search',
@@ -102,7 +105,8 @@ describe('dot-3321 từ điển và thư viện chung', () => {
     const src = read('src/components/ItemsDataByType.tsx');
     expect(src).toContain('ariaLabel="Chỉ số cây loại từ điển"');
     expect(src).toContain('value: !loading && !error ? nodes.length : \'—\'');
-    expect(src).toContain('bg-gradient-to-r from-[#0A4D73] to-[#062F49]');
+    expect(src).toContain("'bg-[#003087] font-semibold text-white");
+    expect(src).not.toContain('bg-gradient');
     expect(src).toContain('id="items-type-panel"');
     expect(src).toContain('role="tree"');
     expect(src).toContain('role="treeitem"');
@@ -130,9 +134,10 @@ describe('dot-3321 sản phẩm và phục hồi', () => {
   for (const [rel, title, guide] of PAGES) {
     it(`${rel}: hero thẻ kính phạm vi + hướng dẫn thao tác`, () => {
       const src = read(rel);
-      expect(src).toContain('className="relative grid gap-5 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-end"');
+      expect(src).toContain('className="grid w-full gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start"');
       expect(src).toContain('aria-label="Tóm tắt phạm vi màn hình"');
-      expect(src).toContain('backdrop-blur-sm');
+      expect(src).not.toContain('backdrop-blur');
+      expect(src).not.toContain('bg-gradient');
       expect(src).toContain(title);
       expect(src).toContain(guide);
       expect(src).toContain('<BaseCrudClient');
@@ -141,7 +146,7 @@ describe('dot-3321 sản phẩm và phục hồi', () => {
 
   it('panel đơn vị hiệu lực: chỉ số thật và trạng thái biểu tượng', () => {
     const src = read('src/app/san-pham/don-vi-san-pham/ProductUnitSelectClient.tsx');
-    expect(src).toContain('ariaLabel="Chỉ số đơn vị hiệu lực đang đối chiếu"');
+    expect(src).toContain('aria-label="Chỉ số đơn vị hiệu lực đang đối chiếu"');
     expect(src).toContain('value: rows !== null && !busy && !error ? rows.length : \'—\'');
     expect(src).toContain('data-testid="product-unit-count"');
     expect(src).toContain('data-testid="product-unit-empty"');

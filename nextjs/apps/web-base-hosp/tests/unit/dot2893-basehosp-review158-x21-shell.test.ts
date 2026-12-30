@@ -33,11 +33,10 @@ function section(doc: string, heading: string): string {
 }
 
 describe('dot-2893 X-21 Shell landmark phân biệt nav', () => {
-  it('aside có aria-label riêng, khác nhãn nav DynamicMenuNav', () => {
+  it('menu ngang có aria-label riêng, không còn aside sidebar (mẫu 3)', () => {
     expect(nav).toContain('aria-label="Điều hướng chính Base HOSP"');
-    expect(shell).toMatch(
-      /<aside\s+aria-label="Thanh bên quản trị Base HOSP"/,
-    );
+    expect(shell).not.toContain('<aside');
+    expect(shell).toContain('<header className="bh-topbar');
     expect(shell).not.toContain('aria-label="Điều hướng chính Base HOSP"');
   });
 
@@ -54,7 +53,7 @@ describe('dot-2893 X-21 Shell landmark phân biệt nav', () => {
       'focus-visible:outline',
       'focus-visible:outline-2',
       'focus-visible:outline-offset-2',
-      'focus-visible:outline-[#1283C3]',
+      'focus-visible:outline-[#212b32]',
     ]) {
       expect(shell, `skip-link thiếu ${cls}`).toContain(cls);
     }

@@ -55,9 +55,9 @@ function errText(e: unknown): string {
 }
 
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white focus:border-[#0A4D73] focus:bg-white focus:ring-2 focus:ring-[#0A5C8C]/40 text-slate-900';
+  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white focus:border-[#003087] focus:bg-white focus:ring-2 focus:ring-[#003087]/40 text-slate-900';
 const btnCls =
-  'inline-flex min-h-[44px] items-center rounded-md bg-[#0A4D73] px-3 py-1.5 text-sm font-medium text-white hover:bg-[#073B5C] disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center rounded-md bg-[#003087] px-3 py-1.5 text-sm font-medium text-white hover:bg-[#00215C] disabled:opacity-50';
 const btnGhostCls =
   'inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50';
 
@@ -324,7 +324,7 @@ export function ProjectMxClient() {
           </button>
         </div>
       ) : !catalog ? (
-        <p role="status" className="mt-4 his-state flex items-center gap-3 rounded-lg border border-l-4 border-l-[#0A5C8C] p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải danh sách dự án…</p>
+        <p role="status" className="mt-4 his-state flex items-center gap-3 rounded-lg border border-l-4 border-l-[#003087] p-4 text-sm font-medium text-[#00215C] shadow-sm">Đang tải danh sách dự án…</p>
       ) : catalog.projects.length === 0 ? (
         <p className="mt-4 text-sm text-slate-600">
           Chưa có dự án/gói mẫu nào. Thêm dự án ở bảng phía trên trước.
@@ -374,7 +374,7 @@ export function ProjectMxClient() {
             </label>
           </div>
 
-          {message ? <p role="status" className="mt-3 text-sm text-[#073B5C]">{message}</p> : null}
+          {message ? <p role="status" className="mt-3 text-sm text-[#003087]">{message}</p> : null}
           {error ? (
             <div className="mt-3">
               <p role="alert" className="text-sm text-red-700">{error}</p>
@@ -395,7 +395,7 @@ export function ProjectMxClient() {
               ) : null}
             </div>
           ) : null}
-          {loading ? <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-lg border border-l-4 border-l-[#0A5C8C] p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải chi tiết gói…</p> : null}
+          {loading ? <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-lg border border-l-4 border-l-[#003087] p-4 text-sm font-medium text-[#00215C] shadow-sm">Đang tải chi tiết gói…</p> : null}
           {/* dot-2698 (review128 X-21): announcer thường trực báo
               chi tiết gói đã nạp bên dưới, focus giữ tại select
               (APG/GOV.UK status); không kèm số đếm để lưu xong

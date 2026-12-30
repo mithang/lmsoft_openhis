@@ -140,8 +140,8 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
   // hình chỉ đọc một bản theo khổ màn hình. Không đổi API/nghiệp vụ.
   return (
     <div className="mt-5">
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-[#E3F0F7] bg-[#F4F9FC]/70 px-4 py-3 text-sm leading-relaxed text-[#04263B] shadow-sm">
-        <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#0A5C8C]" />
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-[#E3F0F7] bg-[#F4F9FC]/70 px-4 py-3 text-sm leading-relaxed text-[#00215C] shadow-sm">
+        <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#003087]" />
         <span>
           Nguồn: thông báo từ hệ thống gốc · chỉ đọc
           <span data-testid="thong-bao-count" aria-live="polite" className="font-semibold">{countLabel}</span>
@@ -235,9 +235,9 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
             <>
               <ul className="mt-3 grid grid-cols-1 gap-3 sm:hidden" data-testid="thong-bao-groups-cards" aria-label="Nhóm thông báo dạng thẻ">
                 {groups.map((g, i) => (
-                  <li key={`${g.GroupTag}-${i}`} className="min-w-0 rounded-lg border border-[#E3F0F7] border-l-4 border-l-[#0A5C8C] bg-white p-4 shadow-sm transition hover:shadow-md">
+                  <li key={`${g.GroupTag}-${i}`} className="min-w-0 rounded-lg border border-[#E3F0F7] border-l-4 border-l-[#003087] bg-white p-4 shadow-sm transition hover:shadow-md">
                     <p className="break-words text-base font-bold leading-snug text-slate-900">{cellText(g.GroupName)}</p>
-                    <p className="mt-1 break-all font-mono text-[13px] text-[#073B5C]">{cellText(g.GroupTag)}</p>
+                    <p className="mt-1 break-all font-mono text-[13px] text-[#003087]">{cellText(g.GroupTag)}</p>
                     {cellText(g.GroupDesc) !== '—' ? (
                       <p className="mt-2 break-words text-sm leading-relaxed text-slate-600">{cellText(g.GroupDesc)}</p>
                     ) : null}
@@ -257,7 +257,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
               <div className="mt-3 hidden overflow-x-auto rounded-lg bg-white shadow-sm ring-1 ring-[#E3F0F7] sm:block" tabIndex={0} role="region" aria-label="Bảng nhóm thông báo (cuộn ngang)">
                 <table className="w-full min-w-full text-left text-sm" data-testid="thong-bao-groups">
                   <caption className="sr-only">Nhóm thông báo</caption>
-                  <thead className="bg-[#073B5C] text-white">
+                  <thead className="bg-[#003087] text-white">
                     <tr>
                       <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em]">Mã nhóm</th>
                       <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em]">Tên nhóm (nguyên văn hệ thống)</th>
@@ -291,7 +291,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
             />
           </div>
           {res?.inboxTruncated ? (
-            <p className="mt-3 rounded-md border border-[#C7DFEE] bg-[#F4F9FC] px-4 py-3 text-sm leading-relaxed text-[#062F49]" data-testid="thong-bao-inbox-truncated" aria-live="polite">
+            <p className="mt-3 rounded-md border border-[#C7DFEE] bg-[#F4F9FC] px-4 py-3 text-sm leading-relaxed text-[#00215C]" data-testid="thong-bao-inbox-truncated" aria-live="polite">
               Hộp tin có {res.inboxCount} thông báo, chỉ hiển thị {inbox.length} dòng đầu theo
               thứ tự hệ thống trả về.
             </p>
@@ -325,7 +325,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
               <div className="mt-3 hidden overflow-x-auto rounded-lg bg-white shadow-sm ring-1 ring-[#E3F0F7] sm:block" tabIndex={0} role="region" aria-label="Bảng hộp tin thông báo (cuộn ngang)">
                 <table className="w-full min-w-full text-left text-sm" data-testid="thong-bao-inbox">
                   <caption className="sr-only">Hộp tin thông báo</caption>
-                  <thead className="bg-[#073B5C] text-white">
+                  <thead className="bg-[#003087] text-white">
                     <tr>
                       <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em]">Tiêu đề</th>
                       <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em]">Nội dung</th>

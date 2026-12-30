@@ -86,7 +86,7 @@ export function SystemAppsClient() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Ví dụ: cổng mới"
-            className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-[#0A4D73] focus:ring-2 focus:ring-[#0A5C8C]"
+            className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
           />
         </label>
       </form>

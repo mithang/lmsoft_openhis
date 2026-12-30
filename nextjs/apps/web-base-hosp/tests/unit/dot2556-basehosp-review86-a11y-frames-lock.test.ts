@@ -71,7 +71,7 @@ describe('dot2556 X-21 khung cuộn ngang toàn src trừ Shell', () => {
         }
       }
     }
-    expect(total).toBeGreaterThanOrEqual(33);
+    expect(total).toBeGreaterThanOrEqual(32); // mẫu 3 bỏ 1 khung cuộn thừa
     expect(lacking).toEqual([]);
   });
 
@@ -141,6 +141,6 @@ describe('dot2556 X-21 tương phản chữ toàn src trừ Shell', () => {
   it('focus-visible toàn cục cho region bàn phím còn nguyên', () => {
     const css = read('src/app/globals.css');
     expect(css).toContain(':focus-visible');
-    expect(css).toContain('outline: 2px solid #0a5c8c');
+    expect(css).toContain('outline: 2px solid #003087');
   });
 });

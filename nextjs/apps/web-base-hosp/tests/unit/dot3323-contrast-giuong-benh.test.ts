@@ -29,32 +29,32 @@ describe('dot-3323 contrast giường bệnh', () => {
     expect(src).toContain(
       'className="block text-xl font-extrabold tracking-tight text-slate-950">Giường {cell.cw}',
     );
-    expect(src).toContain('text-left text-slate-900 shadow-sm');
-    expect(src).toContain("'border-[#0A4D73] bg-[#DCEFF7] ring-2 ring-[#0A4D73]'");
-    expect(src).toContain("'border-[#BFE0F0] bg-gradient-to-br from-white to-[#F4F9FC] hover:border-[#0A4D73]'");
+    expect(src).toContain('text-left text-slate-900 transition');
+    expect(src).toContain("'border-[#003087] bg-slate-50 ring-1 ring-[#003087]'");
+    expect(src).toContain("'border-slate-200 bg-white hover:border-[#003087]'");
   });
 
   it('badge Đang có BN nền #0A4D73 chữ trắng, không còn badge nhạt cũ', () => {
     expect(src).toContain('data-bed-status="occupied"');
-    expect(src).toContain('rounded-full bg-[#0A4D73] px-2.5 py-1 text-xs font-bold text-white');
+    expect(src).toContain('rounded bg-[#003087] px-2.5 py-1 text-xs font-bold text-white');
     expect(src).toContain('Đang có BN');
     expect(src).not.toContain('bg-teal-100 px-2 py-0.5 text-xs font-medium text-teal-800');
     expect(src).not.toMatch(/bg-teal-|border-teal-|text-teal-|ring-teal-/);
     // Chú thích 5 trạng thái: có dữ liệu #0A4D73/trắng, chưa có slate-200/slate-900.
-    expect(src).toContain("'bg-[#0A4D73] text-white ring-[#073B5C]/30'");
-    expect(src).toContain("'bg-slate-200 text-slate-900 ring-slate-400/60'");
+    expect(src).toContain("'bg-[#003087] text-white'");
+    expect(src).toContain("'border border-slate-300 bg-white text-slate-700'");
   });
 
   it('header bảng + pill đếm + mã khu + tab active: nền đậm đi cùng chữ trắng', () => {
-    expect(src).toContain('className="bg-[#073B5C] px-4 py-3 font-bold text-white">Mã khoa');
-    expect(src).toContain('rounded-full bg-[#073B5C] px-4 py-2 text-sm font-semibold text-white');
-    expect(src).toContain('rounded-md bg-[#073B5C] px-2 py-0.5 font-mono text-xs font-bold text-white');
-    expect(src).toContain("'bg-[#073B5C] text-white shadow-md ring-1 ring-[#052A42]/30'");
-    expect(src).toContain('border-l-4 border-[#0A4D73] pl-3 text-lg font-bold tracking-tight text-slate-950');
+    expect(src).toContain('className="bg-[#003087] px-4 py-3 font-bold text-white">Mã khoa');
+    expect(src).toContain('rounded-md bg-[#003087] px-4 py-2 text-sm font-semibold text-white');
+    expect(src).toContain('rounded-md bg-[#003087] px-2 py-0.5 font-mono text-xs font-bold text-white');
+    expect(src).toContain("'bg-[#003087] text-white'");
+    expect(src).toContain('border-l-4 border-[#003087] pl-3 text-lg font-bold tracking-tight text-slate-950');
   });
 
   it('mọi dòng chữ trắng đều có nền đậm tường minh cùng dòng (không trắng-trên-trắng)', () => {
-    const darkBg = /bg-(\[#073B5C\]|\[#0A4D73\]|red-700|amber-700)/;
+    const darkBg = /bg-(\[#003087\]|red-700|amber-700)/;
     for (const line of src.split('\n')) {
       if (line.includes('text-white')) expect(line).toMatch(darkBg);
     }
@@ -64,8 +64,8 @@ describe('dot-3323 contrast giường bệnh', () => {
   });
 
   it('cặp màu chính đạt tương phản AA (>= 4.5)', () => {
-    expect(contrast('ffffff', '0A4D73')).toBeGreaterThanOrEqual(4.5); // badge ocean
-    expect(contrast('ffffff', '073B5C')).toBeGreaterThanOrEqual(4.5); // header/pill ocean đậm
+    expect(contrast('ffffff', '003087')).toBeGreaterThanOrEqual(4.5); // badge ocean
+    expect(contrast('ffffff', '00215C')).toBeGreaterThanOrEqual(4.5); // header/pill ocean đậm
     expect(contrast('020617', 'ffffff')).toBeGreaterThanOrEqual(4.5); // số giường slate-950
     expect(contrast('0f172a', 'e2e8f0')).toBeGreaterThanOrEqual(4.5); // badge chưa có dữ liệu
   });

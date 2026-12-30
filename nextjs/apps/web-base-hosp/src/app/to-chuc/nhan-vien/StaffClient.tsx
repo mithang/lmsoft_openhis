@@ -205,14 +205,14 @@ export function StaffClient() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Nhập mã nhân viên, họ tên hoặc chức vụ"
-            className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3.5 text-base shadow-sm outline-none focus:border-[#0A4D73] focus:ring-2 focus:ring-[#0A5C8C]"
+            className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3.5 text-base shadow-sm outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
           />
         </label>
         <button
           type="submit"
           data-testid="nhan-vien-search-btn"
           aria-controls="nhan-vien-results"
-          className="bg-[#0A4D73] hover:bg-[#073B5C] inline-flex min-h-[44px] items-center justify-center rounded-md px-5 text-sm font-semibold text-white shadow-sm"
+          className="bg-[#003087] hover:bg-[#00215C] inline-flex min-h-[44px] items-center justify-center rounded-md px-5 text-sm font-semibold text-white shadow-sm"
         >
           Tìm kiếm
         </button>
@@ -240,7 +240,7 @@ export function StaffClient() {
           <LoadingState label="Đang tải danh sách nhân viên…" />
         </div>
       ) : (
-      <div data-testid="nhan-vien-table" className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm ring-1 ring-slate-200/70">
+      <div data-testid="nhan-vien-table" tabIndex={0} role="region" aria-label="Bảng Danh sách nhân viên (cuộn ngang)" className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm ring-1 ring-slate-200/70">
         <AppTable
           caption="Danh sách nhân viên theo chức vụ"
           columns={[

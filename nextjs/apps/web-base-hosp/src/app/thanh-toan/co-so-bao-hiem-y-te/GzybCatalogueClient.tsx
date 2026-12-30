@@ -60,11 +60,11 @@ function cellText(v: unknown): string {
 // biển đậm, bo góc nhỏ, vòng focus rõ — giữ
 // nguyên id, handler, form-binding và dữ liệu thật bên dưới.
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 transition placeholder:text-slate-400 hover:border-slate-400 focus:border-[#073B5C] focus:outline-none focus:ring-2 focus:ring-[#073B5C]/20 aria-[invalid=true]:border-red-500 aria-[invalid=true]:ring-red-500/20';
+  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 transition placeholder:text-slate-500 hover:border-slate-400 focus:border-[#003087] focus:outline-none focus:ring-2 focus:ring-[#003087]/20 aria-[invalid=true]:border-red-500 aria-[invalid=true]:ring-red-500/20';
 const btnCls =
-  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-[#073B5C] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#073B5C]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#073B5C] focus-visible:ring-offset-2 disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-[#003087] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#00215C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 disabled:opacity-50';
 const btnGhostCls =
-  'inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-[#073B5C] transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#073B5C] focus-visible:ring-offset-2 disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-[#003087] transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 disabled:opacity-50';
 
 export function GzybCatalogueClient() {
   const [tbname, setTbname] = useState('0');
@@ -287,8 +287,8 @@ export function GzybCatalogueClient() {
             { value: maxLsh === null ? 'Chưa lấy' : String(maxLsh), label: 'Số thứ tự lớn nhất của hạng mục BHYT' },
           ].map((k, ki) => (
             <li key={k.label} className={`min-w-0 rounded-lg border border-slate-200 bg-white p-4`}>
-            <span aria-hidden="true" className="inline-flex h-6 min-w-[30px] items-center justify-center rounded bg-slate-100 px-1.5 text-[11px] font-bold tracking-wider text-[#073B5C] tabular-nums">{String(ki + 1).padStart(2, '0')}</span>
-              <p className="mt-2 break-words text-[22px] font-bold leading-snug tracking-tight text-[#073B5C] tabular-nums">{k.value}</p>
+            <span aria-hidden="true" className="inline-flex h-6 min-w-[30px] items-center justify-center rounded bg-slate-100 px-1.5 text-[11px] font-bold tracking-wider text-[#003087] tabular-nums">{String(ki + 1).padStart(2, '0')}</span>
+              <p className="mt-2 break-words text-[22px] font-bold leading-snug tracking-tight text-[#003087] tabular-nums">{k.value}</p>
               <p className="mt-1.5 border-t border-slate-200 pt-1.5 text-[13px] leading-snug text-slate-600">{k.label}</p>
             </li>
           ))}
@@ -391,7 +391,7 @@ export function GzybCatalogueClient() {
                     {columns.map((c) => (
                       <th scope="col"
                         key={c.name}
-                        className={`sticky top-0 z-10 bg-[#073B5C] px-3 py-3 text-[13px] font-bold uppercase tracking-wide text-white ${/(_CNT|_PRC|_AMT|_QTY|_PRICE|_AMOUNT|_FEE|_RATE|_MONEY|_JE|_DJ|_BL)$/.test(c.name) || c.name === 'VER' ? 'text-right' : 'text-left'}`}
+                        className={`sticky top-0 z-10 bg-[#003087] px-3 py-3 text-[13px] font-bold uppercase tracking-wide text-white ${/(_CNT|_PRC|_AMT|_QTY|_PRICE|_AMOUNT|_FEE|_RATE|_MONEY|_JE|_DJ|_BL)$/.test(c.name) || c.name === 'VER' ? 'text-right' : 'text-left'}`}
                       >
                         {c.label}
                       </th>
@@ -404,7 +404,7 @@ export function GzybCatalogueClient() {
                       {columns.map((c) => (
                         <td key={c.name} className={`border-b border-slate-100 px-3 py-2.5 text-slate-800 ${/(_CNT|_PRC|_AMT|_QTY|_PRICE|_AMOUNT|_FEE|_RATE|_MONEY|_JE|_DJ|_BL)$/.test(c.name) || c.name === 'VER' ? 'text-right font-semibold tabular-nums' : ''}`}>
                           {c.name.includes('FLAG') && cellText(r[c.name]) !== '—' ? (
-                            <span className={`inline-flex min-w-[52px] items-center justify-center gap-1.5 rounded px-2.5 py-1 text-[13px] font-bold ring-1 ring-inset ${['1', 'Có', 'true'].includes(cellText(r[c.name])) ? 'bg-slate-50 text-[#073B5C] ring-slate-200' : 'bg-slate-100 text-slate-700 ring-slate-200'}`}>
+                            <span className={`inline-flex min-w-[52px] items-center justify-center gap-1.5 rounded px-2.5 py-1 text-[13px] font-bold ring-1 ring-inset ${['1', 'Có', 'true'].includes(cellText(r[c.name])) ? 'bg-slate-50 text-[#003087] ring-slate-200' : 'bg-slate-100 text-slate-700 ring-slate-200'}`}>
                               {cellText(r[c.name])}
                             </span>
                           ) : (
@@ -416,7 +416,7 @@ export function GzybCatalogueClient() {
                   ))}
                   {!loading && rows.length === 0 ? (
                     <tr>
-                      <td colSpan={columns.length} className="bg-white px-4 py-10 text-center font-medium text-slate-700"><svg aria-hidden="true" viewBox="0 0 24 24" className="mb-3 inline-block h-10 w-10 text-slate-400" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8v13H3V8" /><path d="M1 3h22v5H1zM10 12h4" /></svg>
+                      <td colSpan={columns.length} className="bg-white px-4 py-10 text-center font-medium text-slate-700"><svg aria-hidden="true" viewBox="0 0 24 24" className="mb-3 inline-block h-10 w-10 text-slate-500" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8v13H3V8" /><path d="M1 3h22v5H1zM10 12h4" /></svg>
                         {error ? 'Không tải được dữ liệu danh mục — chưa xác định được danh mục có rỗng hay không.' : 'Không có dữ liệu danh mục.'}
                       </td>
                     </tr>
@@ -426,7 +426,7 @@ export function GzybCatalogueClient() {
             </div>
             <nav aria-label="Phân trang danh mục BHYT" className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
               {/* dot-2895 (review159 X-36): testid riêng nhãn Tổng. */}
-              <span aria-live="polite" data-testid="gzyb-count" className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-[#073B5C] px-4 py-1.5 font-bold text-white tabular-nums">
+              <span aria-live="polite" data-testid="gzyb-count" className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-[#003087] px-4 py-1.5 font-bold text-white tabular-nums">
                 {pagedCountLabel(records, 'bản ghi', page, records === null ? null : totalPages)}
               </span>
               <button
@@ -458,7 +458,7 @@ export function GzybCatalogueClient() {
             </nav>
             {/* dot-3314: thanh tiến trình trang từ page/totalPages thật. */}
             <div aria-hidden="true" className="mt-3 h-2.5 overflow-hidden rounded bg-slate-100 ring-1 ring-inset ring-slate-200">
-              <div className="h-full rounded bg-[#073B5C] transition-all duration-500" style={{ width: `${Math.min(100, Math.max(4, (page / totalPages) * 100))}%` }} />
+              <div className="h-full rounded bg-[#003087] transition-all duration-500" style={{ width: `${Math.min(100, Math.max(4, (page / totalPages) * 100))}%` }} />
             </div>
           </section>
         )}
@@ -497,7 +497,7 @@ export function GzybCatalogueClient() {
             Lấy số thứ tự lớn nhất
           </button>
           {maxLsh !== null ? (
-            <span id="gzyb-maxlsh-result" className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-[#073B5C] px-4 py-2 text-sm font-semibold text-white tabular-nums">
+            <span id="gzyb-maxlsh-result" className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-[#003087] px-4 py-2 text-sm font-semibold text-white tabular-nums">
               Số thứ tự lớn nhất: <strong className="text-lg font-extrabold tabular-nums">{maxLsh}</strong>
             </span>
           ) : null}

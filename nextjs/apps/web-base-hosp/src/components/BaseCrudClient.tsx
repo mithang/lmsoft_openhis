@@ -1512,8 +1512,8 @@ export function crudCountLabel(state: {
 // focus ring 4px rõ; nhãn semibold đậm hơn nền thẻ trường
 // (bh-field) để quét mắt nhanh dưới hero. Props/validate giữ nguyên.
 // dot-3338 (OCEAN bảng/form): palette xanh biển điềm đạm — header
-// #073B5C->#0A4D73 chữ trắng, zebra trắng/#F4F9FC, hover #E8F3F9,
-// nút chính đặc #0A5C8C (hover #084A73), focus ring xanh biển;
+// #003087->#003087 chữ trắng, zebra trắng/#F4F9FC, hover #E8F3F9,
+// nút chính đặc #003087 (hover #00215C), focus ring xanh biển;
 // xanh lá chỉ còn ở badge trạng thái đang dùng. Bỏ gradient rực
 // và màu chủ đạo cũ; giữ nguyên chức năng/API/input 48px.
 // MẪU 3 S1 (user chọn, senior tự duyệt — docs/mau3-s1.md): trắng

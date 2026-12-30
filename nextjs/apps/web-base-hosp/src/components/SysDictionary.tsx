@@ -160,7 +160,7 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
   const totalPages = res?.totalPages ?? 1;
 
   return (
-    <div className="his-surface mt-4 w-full border-t-4 border-t-[#073B5C] p-4 shadow-none sm:p-6">
+    <div className="his-surface mt-4 w-full border-t-4 border-t-[#003087] p-4 shadow-none sm:p-6">
       {selectedType === null ? (
         <form
           role="search"
@@ -183,14 +183,14 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
           <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-sm text-slate-700">
             Tìm kiếm loại từ điển hoặc tên/mã mục
             <span className="relative block">
-            <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#0A4D73]">
+            <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#003087]">
               <PremiumIcon name="search" className="h-5 w-5" />
             </span>
             <input
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
               data-testid="tu-dien-keyword"
-              className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white py-2 pl-10 pr-3 text-base text-slate-900 shadow-sm transition focus:border-[#0A5C8C] focus:outline-none focus:ring-2 focus:ring-[#0A5C8C]/30"
+              className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white py-2 pl-10 pr-3 text-base text-slate-900 shadow-sm transition focus:border-[#003087] focus:outline-none focus:ring-2 focus:ring-[#003087]/30"
               placeholder="Ví dụ: XT_YP_TSSX hoặc tên mục…"
             />
             </span>
@@ -199,7 +199,7 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
             type="submit"
             data-testid="tu-dien-search"
             aria-controls="tu-dien-results"
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-xl px-5 py-2 text-sm font-semibold text-white shadow-md shadow-[#062F49]/20 transition hover:shadow-lg motion-safe:active:translate-y-px bg-[#073B5C]"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-xl px-5 py-2 text-sm font-semibold text-white shadow-md shadow-[#00215C]/20 transition hover:shadow-lg motion-safe:active:translate-y-px bg-[#003087]"
           >
             <PremiumIcon name="search" className="h-[18px] w-[18px]" />
             Tìm
@@ -218,11 +218,11 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
               setSelectedType(null);
               setPage(1);
             }}
-            className="inline-flex min-h-[48px] items-center rounded-xl bg-white px-4 py-2 text-sm font-semibold text-[#062F49] shadow-sm ring-1 ring-[#C7DFEE] transition hover:bg-[#F4F9FC]"
+            className="inline-flex min-h-[48px] items-center rounded-xl bg-white px-4 py-2 text-sm font-semibold text-[#00215C] shadow-sm ring-1 ring-[#C7DFEE] transition hover:bg-[#F4F9FC]"
           >
             ← Danh sách loại
           </button>
-          <p className="inline-flex min-h-[44px] flex-wrap items-center gap-2 rounded-full bg-[#F4F9FC] px-3 py-1.5 text-sm text-[#04263B] ring-1 ring-[#C7DFEE]">
+          <p className="inline-flex min-h-[44px] flex-wrap items-center gap-2 rounded-full bg-[#F4F9FC] px-3 py-1.5 text-sm text-[#00215C] ring-1 ring-[#C7DFEE]">
             Loại: <span className="his-code-chip">{selectedType}</span>
           </p>
         </div>
@@ -316,11 +316,11 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
         <>
           {/* dot-2948 (review166 X-21): mức 1 liệt kê loại, mức 2 mục —
               tên vùng/caption phải đúng mức đang hiện. */}
-          <div className="mt-4 overflow-x-auto rounded-2xl bg-white shadow-md shadow-[#04263B]/5 ring-1 ring-[#E3F0F7]" tabIndex={0} role="region" aria-label={selectedType === null ? 'Bảng danh sách loại từ điển (cuộn ngang)' : 'Bảng danh sách mục từ điển (cuộn ngang)'}>
+          <div className="mt-4 overflow-x-auto rounded-2xl bg-white shadow-md shadow-[#00215C]/5 ring-1 ring-[#E3F0F7]" tabIndex={0} role="region" aria-label={selectedType === null ? 'Bảng danh sách loại từ điển (cuộn ngang)' : 'Bảng danh sách mục từ điển (cuộn ngang)'}>
             <table className="w-full min-w-full bg-white text-left text-sm" data-testid="tu-dien-table">
               <caption className="sr-only">{selectedType === null ? 'Danh sách loại từ điển' : 'Danh sách mục từ điển'}</caption>
               <thead>
-                <tr className="text-white bg-[#073B5C]">
+                <tr className="text-white bg-[#003087]">
                   {selectedType === null ? (
                     <>
                       <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em]">
@@ -346,7 +346,7 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
                       <tr key={row.type} className="border-b border-slate-100 transition last:border-0 odd:bg-white even:bg-[#F4F9FC]/40 hover:bg-[#F4F9FC] focus-within:bg-[#F4F9FC]">
                         <td className="whitespace-nowrap px-4 py-3.5 font-mono text-slate-800"><CodeChip label={row.type} /></td>
                         <td className="whitespace-nowrap px-4 py-3.5">
-                          <span className="inline-flex min-h-[32px] items-center rounded-full bg-[#F4F9FC] px-2.5 py-0.5 text-sm font-bold text-[#062F49] ring-1 ring-[#C7DFEE] tabular-nums">{row.itemCount} mục</span>
+                          <span className="inline-flex min-h-[32px] items-center rounded-full bg-[#F4F9FC] px-2.5 py-0.5 text-sm font-bold text-[#00215C] ring-1 ring-[#C7DFEE] tabular-nums">{row.itemCount} mục</span>
                         </td>
                         <td className="whitespace-nowrap px-4 py-3.5">
                           <button
@@ -364,7 +364,7 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
                               setSelectedType(row.type);
                               setPage(1);
                             }}
-                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:shadow-md bg-[#073B5C]"
+                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:shadow-md bg-[#003087]"
                           >
                             Xem mục
                             <span aria-hidden="true">→</span>
@@ -409,7 +409,7 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
                 focusArmedRef.current = false;
                 setPage((p) => Math.max(1, p - 1));
               }}
-              className="inline-flex min-h-[44px] items-center rounded-xl bg-white px-4 py-2 text-sm font-semibold text-[#062F49] shadow-sm ring-1 ring-[#C7DFEE] transition hover:bg-[#F4F9FC] disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center rounded-xl bg-white px-4 py-2 text-sm font-semibold text-[#00215C] shadow-sm ring-1 ring-[#C7DFEE] transition hover:bg-[#F4F9FC] disabled:opacity-50"
             >
               Trang trước
             </button>
@@ -427,7 +427,7 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
                 focusArmedRef.current = false;
                 setPage((p) => Math.min(totalPages, p + 1));
               }}
-              className="inline-flex min-h-[44px] items-center rounded-xl bg-white px-4 py-2 text-sm font-semibold text-[#062F49] shadow-sm ring-1 ring-[#C7DFEE] transition hover:bg-[#F4F9FC] disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center rounded-xl bg-white px-4 py-2 text-sm font-semibold text-[#00215C] shadow-sm ring-1 ring-[#C7DFEE] transition hover:bg-[#F4F9FC] disabled:opacity-50"
             >
               Trang sau
             </button>

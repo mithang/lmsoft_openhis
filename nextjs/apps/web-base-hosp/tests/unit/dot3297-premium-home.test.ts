@@ -16,17 +16,17 @@ const root = join(__dirname, '..', '..');
 const page = readFileSync(join(root, 'src/app/page.tsx'), 'utf8');
 
 describe('dot-3297 premium hero', () => {
-  it('hero gradient sâu + họa tiết chấm + quầng sáng, giữ his-hero', () => {
-    expect(page).toContain('his-hero relative');
-    expect(page).toContain('from-[#073B5C] via-[#0A4D73] to-[#073B5C]'); // dot-3337 ocean
-    expect(page).toContain('radial-gradient(circle at 1px 1px');
-    expect(page).toContain('blur-3xl');
-    expect(page).toContain('overflow-hidden rounded-[24px]');
+  it('đầu trang trắng full ngang, một xanh đậm, không gradient', () => {
+    expect(page).toContain('his-hero mb-4 w-full border border-[#D0D7DE] bg-white p-4 sm:p-6');
+    expect(page).not.toContain('bg-gradient');
+    expect(page).not.toContain('radial-gradient');
+    expect(page).not.toContain('blur-3xl');
+    expect(page).toContain('text-[#003087]');
   });
 
-  it('số liệu kính mờ suy từ dữ liệu thật, không số bịa', () => {
-    expect(page).toContain('backdrop-blur-md');
-    expect(page).toContain('bg-white/10');
+  it('số liệu thẻ trắng suy từ dữ liệu thật, không số bịa', () => {
+    expect(page).not.toContain('backdrop-blur');
+    expect(page).toContain('border border-[#D0D7DE] bg-white px-4 py-3');
     expect(page).toContain('${gated.length - blockedCount}/${gated.length}');
     expect(page).toContain('MENU_GROUPS.reduce((sum, g) => sum + g.items.length, 0)');
     expect(page).toContain('Nguồn dữ liệu kết nối được');
@@ -36,15 +36,13 @@ describe('dot-3297 premium hero', () => {
 });
 
 describe('dot-3297 premium KPI + menu nhanh', () => {
-  it('KPI giữ home-kpi/gated.map, có ký hiệu, vạch nhấn, bóng, nâng khi rê chuột', () => {
+  it('KPI giữ home-kpi/gated.map, thẻ trắng viền xám một xanh', () => {
     expect(page).toContain('data-testid="home-kpi"');
     expect(page).toContain('gated.map((g, i)');
-    expect(page).toContain('KPI_STYLES[i].mark');
-    expect(page).toContain('KPI_STYLES[i].chip');
-    expect(page).toContain('KPI_STYLES[i].bar');
-    expect(page).toContain('his-kpi group relative');
-    expect(page).toContain('rounded-[16px]');
-    expect(page).toContain('hover:-translate-y-1');
+    expect(page).toContain('data-mark={KPI_MARKS[i]}');
+    expect(page).toContain('KPI_ICON_PATHS[i]');
+    expect(page).toContain('border border-[#D0D7DE] bg-white text-[#003087]');
+    expect(page).not.toContain('hover:-translate-y-1');
     expect(page).toContain('Kết nối được');
     expect(page).toContain('Chưa kết nối được');
   });
@@ -65,24 +63,25 @@ describe('dot-3297 premium KPI + menu nhanh', () => {
     for (const color of ['#fc8675', '#6bafbd', '#f3ce85', '#949fb1', '#65cea7']) {
       expect(page).not.toContain(color);
     }
-    expect(page).toContain('border-[#D7E8F2] bg-white');
-    expect(page).toContain('bg-[#073B5C] text-white');
+    expect(page).toContain('border-[#D0D7DE] bg-white');
+    expect(page).toContain('bg-[#003087]');
+    expect(page).toContain('text-white');
     expect(page).toContain('Chưa mở trong cổng này');
   });
 });
 
 describe('dot-3297 premium panel/mô-đun + khóa cũ', () => {
-  it('panel biểu đồ/trạng thái/tham chiếu bo 16px có bóng; thẻ mô-đun nâng khi rê chuột', () => {
-    // 5 panel his-surface premium (menu nhanh, biểu đồ, luồng, trạng thái, tham chiếu)
-    expect(page.match(/his-surface mt-8 rounded-\[16px\]/g)).toHaveLength(5);
-    expect(page).toContain('shadow-[0_20px_48px_-28px_rgba(15,23,42,0.5)]');
-    expect(page).toContain('hover:border-[#9CC8E2]');
+  it('panel trắng full ngang viền xám, không bóng mềm', () => {
+    // 5 panel his-surface mẫu 3 (menu nhanh, biểu đồ, luồng, trạng thái, tham chiếu)
+    expect(page.match(/his-surface mt-4 w-full border border-\[#D0D7DE\] bg-white/g)).toHaveLength(5);
+    expect(page).not.toContain('shadow-[0_20px_48px');
+    expect(page).toContain('hover:text-[#003087]');
     expect(page).toContain('{g.items.length} chức năng');
     expect(page).toContain('MENU_GROUPS.map');
   });
 
   it('MENU_GROUPS đủ 17 liên kết, href cũ và nhãn có dấu giữ nguyên', () => {
-    const groups = page.slice(page.indexOf('const MENU_GROUPS'), page.indexOf('const KPI_STYLES'));
+    const groups = page.slice(page.indexOf('const MENU_GROUPS'), page.indexOf('const KPI_MARKS'));
     expect(groups.match(/\{ href: '\//g)).toHaveLength(17);
     for (const href of [
       '/to-chuc', '/to-chuc/khoa-phong', '/to-chuc/nhan-vien', '/du-lieu-co-ban/thuoc',
@@ -109,9 +108,9 @@ describe('dot-3297 premium panel/mô-đun + khóa cũ', () => {
     expect(page).toContain('min-h-[44px]');
     expect(page).not.toMatch(/min-[hw]-\[(?:[0-9]|1[0-9]|2[0-9]|3[0-9]|4[0-3])px\]/);
     // lưới co giãn + min-w-0/break-words để không tràn khổ nhỏ
-    expect(page).toContain('grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5');
-    expect(page).toContain('grid-cols-2 gap-3 sm:grid-cols-3');
-    expect(page).toContain('min-w-0 overflow-hidden rounded-[16px]');
+    expect(page).toContain('grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5');
+    expect(page).toContain('grid w-full grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5');
+    expect(page).toContain('w-full min-w-0');
     expect(page).not.toMatch(/<(div|span|li)[^>]*onClick/);
   });
 });

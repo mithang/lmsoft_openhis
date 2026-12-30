@@ -381,7 +381,7 @@ export function AdminResetPasswordClient() {
           </p>
         ) : null}
         {notice ? (
-          <p className="text-sm text-[#073B5C]" role="status">
+          <p className="text-sm text-[#003087]" role="status">
             {notice}
           </p>
         ) : null}

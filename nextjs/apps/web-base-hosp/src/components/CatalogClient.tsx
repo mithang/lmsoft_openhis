@@ -64,7 +64,7 @@ export function cellText(value: unknown, format: CatalogColumn['format'], key?: 
 // nhạt cũ đè cả rule đậm .tc5-scope vì <style> inline đứng
 // sau stylesheet, làm header Khoa/Phòng nhạt hơn bảng quản trị),
 // zebra + hover, badge trạng thái Có/Không.
-// Mẫu 3 (S4): trắng nghiêm túc, xanh biển đậm #073B5C một màu phẳng,
+// Mẫu 3 (S4): trắng nghiêm túc, xanh biển đậm #003087 một màu phẳng,
 // bảng trải hết ngang (width:100%), padding 16px; header chữ trắng,
 // zebra trắng/#F4F9FC, hover #E8F3F9, nút chính/đang chọn đặc
 // focus ring xanh biển đậm, badge một màu xanh biển/xám;
@@ -73,22 +73,22 @@ const premiumCatalogCss = `
 .bh-catalog3292{width:100%}
 .bh-catalog3292 .bh-toolbar{background:#fff;border:1px solid #d7e6ef;border-radius:.5rem;padding:1rem}
 .bh-catalog3292 .bh-table-wrap{width:100%;max-height:min(72vh,760px);overscroll-behavior:contain;scrollbar-gutter:stable}
-.bh-catalog3292 .bh-table-wrap:focus-visible{outline:3px solid rgb(7 59 92/.45);outline-offset:2px}
+.bh-catalog3292 .bh-table-wrap:focus-visible{outline:3px solid rgb(0 48 135/.45);outline-offset:2px}
 .bh-catalog3292 .bh-table-wrap:not(:has(table)){padding:1.5rem}
 .bh-catalog3292 .bh-table-wrap>div{overflow:visible;border:0;border-radius:0}
 .bh-catalog3292 table{width:100%;min-width:560px;border-collapse:separate;border-spacing:0}
-.bh-catalog3292 thead th{position:sticky;top:0;z-index:2;background:#073B5C;color:#fff;font-size:.75rem;font-weight:800;letter-spacing:.055em;text-transform:uppercase;white-space:nowrap;padding:.9rem 1rem;border-bottom:2px solid #073B5C}
+.bh-catalog3292 thead th{position:sticky;top:0;z-index:2;background:#003087;color:#fff;font-size:.75rem;font-weight:800;letter-spacing:.055em;text-transform:uppercase;white-space:nowrap;padding:.9rem 1rem;border-bottom:2px solid #003087}
 .bh-catalog3292 tbody td{padding:.75rem 1rem;line-height:1.55;vertical-align:top}
 .bh-catalog3292 tbody tr{transition:background-color .15s ease}
 .bh-catalog3292 tbody tr:nth-child(odd){background:#fff}
 .bh-catalog3292 tbody tr:nth-child(even){background:#F4F9FC}
-.bh-catalog3292 tbody tr:hover{background:#E8F3F9;box-shadow:inset 3px 0 0 #073B5C}
+.bh-catalog3292 tbody tr:hover{background:#E8F3F9;box-shadow:inset 3px 0 0 #003087}
 .bh-catalog3292 .bh-badge{display:inline-flex;align-items:center;gap:.4rem;min-height:28px;padding:.15rem .65rem;border-radius:999px;border:1px solid;font-size:.8125rem;font-weight:600;line-height:1.25;white-space:nowrap}
 .bh-catalog3292 .bh-badge::before{content:"";width:.5rem;height:.5rem;flex:none;border-radius:999px;background:currentColor}
-.bh-catalog3292 .bh-badge-on{background:#E8F3F9;border-color:#B9D6E6;color:#073B5C}
+.bh-catalog3292 .bh-badge-on{background:#E8F3F9;border-color:#B9D6E6;color:#003087}
 .bh-catalog3292 .bh-badge-off{background:#F1F5F9;border-color:#CBD5E1;color:#475569}
 .bh-catalog3292 .bh-pagination{background:#fff;border:1px solid #d7e6ef;border-radius:.5rem;padding:.5rem .75rem}
-.bh-catalog3292 .bh-count-pill{display:inline-flex;align-items:center;min-height:44px;padding:.25rem .8rem;border-radius:999px;background:#073B5C;border:1px solid #073B5C;color:#fff;font-weight:600}
+.bh-catalog3292 .bh-count-pill{display:inline-flex;align-items:center;min-height:44px;padding:.25rem .8rem;border-radius:999px;background:#003087;border:1px solid #003087;color:#fff;font-weight:600}
 .bh-catalog3292 button:disabled{cursor:not-allowed}
 @media (max-width:640px){.bh-catalog3292 .bh-toolbar{padding:1rem}.bh-catalog3292 .bh-table-wrap{max-height:65vh}}
 @media (prefers-reduced-motion:reduce){.bh-catalog3292 tbody tr{transition:none}}
@@ -98,7 +98,7 @@ const premiumCatalogCss = `
 const catalogBadgeOnCls = 'bh-badge bh-badge-on';
 const catalogBadgeOffCls = 'bh-badge bh-badge-off';
 const catalogPageBtnCls =
-  'inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 shadow-sm transition hover:border-[#0A5C8C] hover:bg-[#F4F9FC] hover:text-[#073B5C] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0A5C8C]/25 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-40 disabled:shadow-none';
+  'inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 shadow-sm transition hover:border-[#003087] hover:bg-[#F4F9FC] hover:text-[#003087] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#003087]/25 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-40 disabled:shadow-none';
 
 /**
  * Bảng danh mục dùng chung chỉ-đọc (dot-55 #60): tải qua BFF
@@ -257,7 +257,7 @@ export function CatalogClient({
               setPage(1);
             }}
             placeholder={searchPlaceholder}
-            className="min-h-[48px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base text-slate-900 shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)] caret-[#0A5C8C] outline-none transition placeholder:text-slate-400 hover:border-[#5B93B5] focus:border-[#0A5C8C] focus:ring-4 focus:ring-[#0A5C8C]/20"
+            className="min-h-[48px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base text-slate-900 shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)] caret-[#003087] outline-none transition placeholder:text-slate-500 hover:border-[#5B93B5] focus:border-[#003087] focus:ring-4 focus:ring-[#003087]/20"
           />
         </label>
       </form>
@@ -327,10 +327,10 @@ export function CatalogClient({
                           setSelectedRow(r);
                           onSelectRow(r);
                         }}
-                        className={`inline-flex min-h-[44px] items-center justify-center rounded-xl border px-4 text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0A5C8C]/25 focus-visible:ring-offset-2 active:translate-y-px ${
+                        className={`inline-flex min-h-[44px] items-center justify-center rounded-xl border px-4 text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#003087]/25 focus-visible:ring-offset-2 active:translate-y-px ${
                           selectedRow === r
-                            ? 'border-[#0A5C8C] bg-[#0A5C8C] text-white shadow-[0_10px_24px_-12px_rgba(7,59,92,0.55)] hover:bg-[#084A73]'
-                            : 'border-slate-300 bg-white text-slate-800 hover:border-[#0A5C8C] hover:bg-[#F4F9FC] hover:text-[#073B5C]'
+                            ? 'border-[#003087] bg-[#003087] text-white shadow-[0_10px_24px_-12px_rgba(0,48,135,0.55)] hover:bg-[#00215C]'
+                            : 'border-slate-300 bg-white text-slate-800 hover:border-[#003087] hover:bg-[#F4F9FC] hover:text-[#003087]'
                         }`}
                       >
                         {selectLabel}

@@ -140,7 +140,12 @@ describe('dot-3300 áp dụng vào 5 list dùng chung', () => {
   it('mọi list dùng primitive, nhãn đếm pill, chỉ báo trang trong nav phân trang', () => {
     for (const [name, src] of Object.entries(lists)) {
       expect(src, name).toContain("from './PremiumDataTable'");
-      if (name !== 'dictionary') expect(src, name).toContain('his-table-count');
+      if (name === 'charge') {
+        // Mẫu 3 S5: nhãn đếm chữ đậm + aria-live thay pill.
+        expect(src, name).toContain('data-testid="charge-item-search-count"');
+      } else if (name !== 'dictionary') {
+        expect(src, name).toContain('his-table-count');
+      }
       expect(src, name).toContain('<PaginationSummary page={page} totalPages={totalPages} />');
       expect(src, name).toContain('<TableLoadingState');
       expect(src, name).toContain('<TableEmptyState');
@@ -151,9 +156,12 @@ describe('dot-3300 áp dụng vào 5 list dùng chung', () => {
     expect(lists.charge).toContain('<StatusBadge label={mzzybzLabelClient(row.mzzybz)} />');
     expect(lists.material).toContain('<StatusBadge label={mzzybzLabelClient(row.mzzybz)} />');
     expect(lists.dictionary).toContain("<StatusBadge label={cellText(row.zt, 'zt')} />");
-    for (const src of [lists.medicine, lists.charge, lists.material, lists.supplier]) {
+    for (const src of [lists.medicine, lists.material, lists.supplier]) {
       expect(src).toContain('his-table-card rounded-2xl');
     }
+    // Mẫu 3 S5: thẻ bảng hạng mục thu phí trắng full ngang.
+    expect(lists.charge).toContain('w-full');
+    expect(lists.charge).toContain('bg-white');
   });
 
   it('giữ nguyên testid/aria-label/chữ empty-loading cũ', () => {

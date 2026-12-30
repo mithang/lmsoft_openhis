@@ -100,7 +100,7 @@ export const metadata: Metadata = {
 
 // dot-2542 (X-21): viewport tường minh cho mobile; không khóa zoom
 // (maximumScale/userScalable) để người dùng phóng to được (WCAG 1.4.4).
-// dot-3335 (OCEAN): themeColor #073b5c là xanh biển đậm của
+// dot-3335 (OCEAN): themeColor #003087 là xanh biển đậm của
 // sidebar/hero/header (trắng trên nền này tương phản 11,74:1);
 // manifest/icon thuộc slice assets riêng, parent đồng bộ khi merge.
 // MẪU 3 S1: themeColor #003087 là xanh đậm duy nhất của thanh trên;

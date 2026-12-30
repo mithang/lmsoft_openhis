@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 /**
  * dot-3336 OCEAN shell (chỉ Shell.tsx + DynamicMenuNav.tsx + test):
  * sidebar/header/breadcrumb/banner chip/mobile nav chuyển từ
- * teal/xanh lá sang xanh biển đậm #073B5C/#0A4D73 + trắng sạch,
- * accent #1283C3, nền trắng trong, điềm đạm nghiêm túc, giảm
+ * teal/xanh lá sang xanh biển đậm #003087/#003087 + trắng sạch,
+ * accent #003087, nền trắng trong, điềm đạm nghiêm túc, giảm
  * gradient rực (bỏ aurora CSS module teal khỏi Shell). Giữ
  * breadcrumb 1 dòng mobile, banner chip, điều hướng/chức năng/
  * aria/đích bấm >=44px, tiếng Việt có dấu, tương phản AA.
@@ -39,87 +39,58 @@ function contrast(a: string, b: string): number {
 
 describe('dot-3336 ocean Shell: sidebar + header + breadcrumb', () => {
   it('sidebar xanh biển đậm, active trắng sạch vạch accent, bỏ module teal', () => {
-    expect(shellCode).toContain(
-      'bg-[linear-gradient(180deg,#073B5C_0%,#073B5C_58%,#0A4D73_100%)]',
-    );
-    expect(shellCode).toContain('background: #ffffff;');
-    expect(shellCode).toContain('color: #073b5c; font-weight: 600;');
-    expect(shellCode).toContain('inset 4px 0 0 #1283c3');
+    // Mẫu 3: thanh trên xanh đậm phẳng, menu ngang trắng, không sidebar.
+    expect(shellCode).toContain('.bh-topbar { background: #003087; }');
+    expect(shellCode).toContain('background: #ffffff; border-bottom: 1px solid #d8dde0;');
+    expect(shellCode).not.toContain('linear-gradient');
+    expect(shellCode).not.toContain('<aside');
     expect(shellCode).not.toContain("from './shell-premium.module.css'");
     expect(shellCode).not.toContain('styles.');
-    expect(shell).toContain('Viet HIS — Base HOSP');
+    expect(shell).toContain('Viet HIS');
+    expect(shell).toContain('— Base HOSP');
     expect(shell).toContain('Quản trị bệnh viện');
-    expect(shell).toContain('Điều hướng theo quyền');
   });
 
   it('header/breadcrumb trắng trong, vạch ocean, breadcrumb 1 dòng mobile', () => {
-    expect(shellCode).toContain('bg-white/95');
-    expect(shellCode).toContain(
-      'linear-gradient(90deg, #073B5C, #0A4D73 55%, #1283C3)',
-    );
-    expect(shellCode).toContain(
-      'background: linear-gradient(180deg, #ffffff 0%, #f4f8fb 100%);',
-    );
-    // Breadcrumb 1 dòng: nowrap + ellipsis + ẩn cấp Viet HIS dưới sm.
-    expect(shell).toContain('flex-nowrap items-center gap-x-2');
-    expect(shell).toContain('overflow-x-auto overflow-y-hidden whitespace-nowrap');
+    expect(shellCode).toContain('bh-menubar no-print sticky top-0 z-30 w-full');
+    expect(shellCode).not.toContain('backdrop-blur');
+    expect(shell).toContain('flex flex-nowrap items-center gap-1 overflow-x-auto whitespace-nowrap');
     expect(shell).toContain('[scrollbar-width:none]');
     expect(shell).toContain(
-      '<li className="hidden shrink-0 font-medium sm:block">Viet HIS</li>',
+      '<li className="hidden shrink-0 sm:block">Viet HIS</li>',
     );
     expect(shell).toContain('aria-label="Đường dẫn vị trí"');
     expect(shell).toContain('aria-current="page"');
-    expect(shell).toContain('text-[#0A4D73] hover:text-[#073B5C]');
-    // Chip ngữ cảnh trắng + chip tài khoản xanh biển đậm.
-    expect(shellCode).toContain('text-[#073B5C] shadow-sm ring-1 ring-[#0A4D73]/15');
-    expect(shellCode).toContain('rounded-full bg-[#073B5C]');
-    expect(shellCode).toContain('bg-[#1283C3] shadow-[0_0_0_3px_rgba(18,131,195,0.22)]');
+    expect(shell).toContain('font-medium text-[#003087]');
   });
 
   it('thanh đáy điện thoại nhuộm ocean qua Shell, đích/aria giữ nguyên', () => {
     expect(shell).toContain('<MobileBottomNav />');
-    expect(shellCode).toContain(
-      '.bh-shell nav[data-testid="mobile-bottom-nav"] a[aria-current="page"]',
-    );
-    expect(shellCode).toContain('background: #0a4d73; color: #ffffff;');
-    expect(shellCode).toContain(
-      '.bh-shell nav[data-testid="mobile-bottom-nav"] a:focus-visible { outline: 2px solid #1283c3;',
-    );
+    expect(shellCode).toContain('w-full min-w-0 flex-1 px-4 py-4');
   });
 });
 
 describe('dot-3336 ocean menu: mục chọn + banner chip + mobile', () => {
   it('mục đang chọn trắng, mục thường chữ xanh nhạt trên sidebar đậm', () => {
+    // Mẫu 3: menu ngang trắng, mục chọn gạch chân xanh đậm chữ đậm.
     expect(navCode).toContain(
-      "'bh-menu-active his-nav-active bg-white font-semibold text-[#073B5C]'",
+      "'his-nav-active border-[#003087] font-bold text-[#003087]'",
     );
-    expect(navCode).toContain(
-      "'text-[#DCEEF7] hover:bg-white/10 hover:text-white",
-    );
-    expect(navCode).toContain('inset 4px 0 0 #1283c3');
-    expect(navCode).toContain('bg-white/10 text-[#BFE3F5]');
+    expect(navCode).toContain('outline: 3px solid #ffdd00');
     expect(nav).toContain("aria-current={active ? 'page' : undefined}");
   });
 
   it('nút mở menu mobile + banner chip thẻ trắng, chức năng giữ nguyên', () => {
-    expect(navCode).toContain('border-white/20 bg-white');
-    expect(navCode).toContain('text-[#073B5C] shadow-sm hover:bg-[#EAF4FA]');
-    expect(navCode).toContain('bg-[#0A4D73] text-white');
+    expect(navCode).toContain('border border-[#d8dde0] bg-white px-3 py-2');
     expect(nav).toContain('data-testid="menu-partial-chip"');
     expect(nav).toContain('data-testid="menu-partial-notice"');
-    expect(navCode).toContain(
-      'rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-[#073B5C]',
-    );
-    // dot-3378: banner cấu hình nền vàng nhạt chữ đậm hex tường
-    // minh (thẻ trắng + text-slate-800 bị aside ghi đè chữ sáng,
-    // tương phản ~1,12:1) — khóa AA ở dot3378-banner-contrast.
-    expect(navCode).toContain('rounded-2xl bg-[#FFFBEB] px-2.5');
+    expect(navCode).toContain('border border-amber-300 bg-[#FFFBEB]');
     expect(navCode).toContain('text-[#78350F]');
     expect(nav).toContain('Chi tiết');
     expect(nav).toContain('Ẩn');
     expect(nav).toContain('mục menu chưa hiển thị');
     // Đang tải trung tính, lỗi/rỗng hổ phách rất nhạt chữ đậm.
-    expect(navCode).toContain('ring-white/20');
+    expect(navCode).toContain('border border-[#d8dde0] bg-[#f0f4f5]');
     expect(navCode).toContain('bg-[#FFFBEB]');
     expect(navCode).toContain('text-[#78350F]');
     expect(nav).toContain("role={loading ? 'status' : 'alert'}");
@@ -158,20 +129,20 @@ describe('dot-3336 ocean: hết teal/xanh lá, tương phản AA', () => {
 
   it('cặp chữ/nền chính đạt AA >= 4.5, accent đạt ngưỡng phi văn bản', () => {
     const pairs: Array<[string, string]> = [
-      ['#ffffff', '#073B5C'],
-      ['#ffffff', '#0A4D73'],
-      ['#073B5C', '#ffffff'],
-      ['#0A4D73', '#ffffff'],
-      ['#DCEEF7', '#073B5C'],
-      ['#BFE3F5', '#073B5C'],
-      ['#0A4D73', '#EAF4FA'],
+      ['#ffffff', '#003087'],
+      ['#ffffff', '#003087'],
+      ['#003087', '#ffffff'],
+      ['#003087', '#ffffff'],
+      ['#DCEEF7', '#003087'],
+      ['#BFE3F5', '#003087'],
+      ['#003087', '#EAF4FA'],
       ['#78350F', '#FFFBEB'],
       ['#475569', '#ffffff'],
     ];
     for (const [fg, bg] of pairs) {
       expect(contrast(fg, bg), `${fg} trên ${bg}`).toBeGreaterThanOrEqual(4.5);
     }
-    // #1283C3 chỉ accent/viền: >= 3:1 trên trắng (WCAG phi văn bản).
-    expect(contrast('#1283C3', '#ffffff')).toBeGreaterThanOrEqual(3);
+    // #003087 chỉ accent/viền: >= 3:1 trên trắng (WCAG phi văn bản).
+    expect(contrast('#003087', '#ffffff')).toBeGreaterThanOrEqual(3);
   });
 });

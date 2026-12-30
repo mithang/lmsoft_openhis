@@ -27,21 +27,17 @@ const agri = read(`${tt}/phan-loai-bao-hiem-nong-nghiep/AgriSelectClient.tsx`);
 
 describe('dot-3320 hero tài chính hai cột + quy trình thẻ kính', () => {
   it('panel kính chỉ số căn phải, pill đếm thật, lớp trang trí mới', () => {
-    expect(hero).toContain('data-premium-wave="dot3320"');
-    expect(hero).toContain('xl:grid-cols-[minmax(0,1.3fr)_minmax(340px,0.7fr)]');
+    expect(hero).toContain('data-mau3="s5"');
+    expect(hero).toContain('w-full max-w-none rounded-lg border border-slate-200 border-t-4 border-t-[#003087] bg-white');
     expect(hero).toContain('Chỉ số cấu hình');
     expect(hero).toContain('{highlights.length} chỉ số');
-    expect(hero).toContain('backdrop-blur-md');
-    expect(hero).toContain('pl-10 text-right text-[22px]');
+    expect(hero).not.toContain('backdrop-blur');
+    expect(hero).not.toContain('gradient');
+    expect(hero).toContain('text-[22px] font-bold leading-snug tracking-tight text-[#003087] tabular-nums');
     expect(hero).toContain("String(hi + 1).padStart(2, '0')");
-    expect(hero).toContain('repeating-linear-gradient(115deg');
     expect(hero).toContain('data-testid="thanh-toan-chips"');
-    expect(hero).toContain('min-h-[40px]');
-    // Biểu tượng hiện cả mobile, không còn ẩn dưới sm.
-    expect(hero).toContain('flex h-12 w-12 shrink-0');
-    expect(hero).not.toContain('hidden h-16 w-16');
-    // Khóa đợt trước giữ nguyên.
-    expect(hero).toContain('data-premium="dot3314"');
+    expect(hero).toContain('min-h-[32px]');
+    expect(hero).toContain('flex h-11 w-11 shrink-0');
     expect(hero).toContain('data-testid="thanh-toan-hero"');
     expect(hero).toContain('data-testid="thanh-toan-flow"');
     expect(hero).not.toContain('<button');
@@ -51,8 +47,7 @@ describe('dot-3320 hero tài chính hai cột + quy trình thẻ kính', () => {
 
   it('quy trình thẻ kính có nhãn Bước và mũi tên nối', () => {
     expect(hero).toContain('Bước {i + 1}');
-    expect(hero).toContain('bg-white/[0.08] p-3 ring-1 ring-inset ring-white/15');
-    expect(hero).toContain('m9 6 6 6-6 6');
+    expect(hero).toContain('flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#003087]');
     expect(hero).toContain('aria-label="Quy trình thao tác trên màn hình"');
   });
 
@@ -75,7 +70,7 @@ describe('dot-3320 hero tài chính hai cột + quy trình thẻ kính', () => {
       expect(page, slug).toContain('flow={[');
     }
     expect(scope).toContain('export function ThanhToanFinanceScope');
-    expect(scope).toContain('data-premium-scope="dot3320"');
+    expect(scope).toContain('data-mau3-scope="s5"');
     expect(scope).toContain("from './thanh-toan-premium.module.css'");
     expect(scope).not.toContain('fetch(');
     expect(scope).not.toContain('<button');
@@ -85,15 +80,15 @@ describe('dot-3320 hero tài chính hai cột + quy trình thẻ kính', () => {
 describe('dot-3320 CSS module phạm vi thanh toán', () => {
   it('bảng tài chính, ô số căn phải, pill đếm, panel kính', () => {
     expect(css).toContain('.scope :global(.bh-crud3292)');
-    expect(css).toContain('linear-gradient(90deg, #04263B, #0A4D73 42%, #0A5C8C 78%, #073B5C)');
+    expect(css).not.toContain('linear-gradient');
+    expect(css).toContain('background: #003087;');
     expect(css).toContain('position: sticky');
-    expect(css).toContain('box-shadow: inset 4px 0 0 #0A5C8C');
     expect(css).toContain('.scope :global(input[type="number"])');
     expect(css).toContain('text-align: right');
     expect(css).toContain('font-variant-numeric: tabular-nums');
     expect(css).toContain('.scope :global(.bh-crud3292 .bh-count-pill)');
-    expect(css).toContain('backdrop-filter: blur(8px)');
-    expect(css).toContain('td:first-child:not(:has(> input))');
+    expect(css).toContain('backdrop-filter: none;');
+    expect(css).toContain('background: #ffffff;');
   });
 
   it('mobile + giảm chuyển động + cân bằng ngoặc', () => {
@@ -119,19 +114,14 @@ describe('dot-3320 panel client premium sâu', () => {
     for (const src of [gzyb, wardHead, agri]) {
       expect(src).toContain('min-[480px]:grid-cols-2');
       expect(src).toContain('.map((k, ki) => (');
-      expect(src).toContain('pl-10 text-right text-[22px]');
       expect(src).toContain('sticky top-0 z-10');
-      expect(src).toContain('max-h-[72vh] overflow-auto rounded-[20px]');
+      expect(src).toContain('max-h-[72vh] overflow-auto rounded-lg');
       expect(src).toContain('min-h-[44px]');
-      expect(src).toContain('rounded-full bg-gradient-to-r');
-      expect(src).toContain('rounded-full bg-white p-3 text-slate-500 shadow-md');
-      expect(src).toContain('border-l-4 border-l-red-500');
-      expect(src).toContain('rounded-[22px] border');
-      // Khóa đợt trước giữ nguyên.
-      expect(src).toContain('rounded-2xl border border-slate-300');
-      expect(src).toContain('focus:ring-4 focus:ring-[#0A5C8C]/15');
-      expect(src).toContain('min-h-[48px]');
-      expect(src).toContain('hover:-translate-y-1');
+      expect(src).not.toContain('bg-gradient');
+      expect(src).toContain('role="status"');
+      expect(src).toContain('rounded-md border border-slate-300');
+      expect(src).toContain('focus:ring-2 focus:ring-[#003087]/20');
+      expect(src).toContain('hover:bg-[#00215C]');
       expect(src).toContain('tabular-nums');
     }
   });
@@ -158,7 +148,8 @@ describe('dot-3320 panel client premium sâu', () => {
   it('khu bệnh: nút chọn gradient + dấu tích khi đang chọn', () => {
     expect(wardHead).toContain('selectedGh === r.gh');
     expect(wardHead).toContain('aria-pressed={selectedGh === r.gh}');
-    expect(wardHead).toContain('bg-gradient-to-r from-[#073B5C] to-[#0A4D73] text-white shadow-lg');
+    expect(wardHead).toContain("'bg-[#003087] text-white'");
+    expect(wardHead).not.toContain('bg-gradient');
     expect(wardHead).toContain('data-testid="ward-head-count"');
     expect(wardHead).toContain('data-testid="ward-head-filtered-count"');
     expect(wardHead).toContain('justify-between gap-3');

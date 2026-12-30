@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// dot-3337 OCEAN login+home: xanh biển đậm #073B5C/#0A4D73 +
-// trắng sạch, accent #1283C3; bỏ teal/emerald/gradient cầu vồng,
+// dot-3337 OCEAN login+home: xanh biển đậm #003087/#003087 +
+// trắng sạch, accent #003087; bỏ teal/emerald/gradient cầu vồng,
 // premium điềm đạm nghiêm túc bệnh viện. Chỉ trình bày trong
 // page.tsx + login/ + home-premium.module.css: chức năng đăng
 // nhập (LoginForm), dữ liệu thật, href/testid/aria giữ nguyên.
@@ -29,27 +29,18 @@ function contrast(a: string, b: string): number {
 
 describe('dot-3337 OCEAN login+home', () => {
   it('palette xanh biển đậm + trắng + accent có mặt ở hero/KPI/login', () => {
-    for (const hex of ['#073B5C', '#0A4D73', '#1283C3']) {
+    for (const hex of ['#003087', '#003087', '#003087']) {
       expect(home).toContain(hex);
       expect(homeCss).toContain(hex);
     }
-    expect(home).toContain('from-[#073B5C] via-[#0A4D73] to-[#073B5C]');
-    expect(homeCss).toContain(
-      'linear-gradient(128deg, #073B5C 0%, #0A4D73 58%, #073B5C 100%)',
-    );
-    // KPI trắng sạch, số xanh đậm, vạch accent mảnh.
-    expect(home).toContain("card: 'from-white to-[#F7FBFD]");
-    expect(home).toContain("bar: 'from-[#1283C3] to-[#0A4D73]'");
-    expect(home).toContain('text-[#073B5C]">{g.detail}');
-    // Menu nhanh thẻ trắng, icon xanh đậm, không màu cầu vồng gốc.
-    expect(home).toContain('border-[#D7E8F2] bg-white p-4 text-slate-900');
-    expect(home).toContain('bg-[#073B5C] text-white shadow-');
-    // Login: cột thương hiệu xanh đậm, cột biểu mẫu trắng trong.
-    expect(loginLoading).toContain(
-      "backgroundImage: 'linear-gradient(150deg, #073B5C 0%, #0A4D73 100%)'",
-    );
-    expect(loginLoading).toContain("backgroundColor: '#FFFFFF'");
-    expect(loginPage).toContain('bg-[#F2F8FC]');
+    // Mẫu 3: trắng nghiêm túc, một xanh đậm phẳng, không gradient.
+    expect(home).not.toContain('bg-gradient');
+    expect(homeCss).not.toContain('linear-gradient');
+    expect(home).toContain('his-hero mb-4 w-full border border-[#D0D7DE] bg-white');
+    expect(home).toContain('his-kpi group relative min-w-0 border bg-white');
+    expect(home).toContain('border border-[#D0D7DE] bg-white p-4 text-[#1F2A33]');
+    expect(loginLoading).toContain('max-w-[26rem] border border-slate-200 border-t-4 border-t-[#003087] bg-white');
+    expect(loginLoading).not.toContain('linear-gradient');
   });
 
   it('không còn teal/emerald/cyan/indigo/violet/fuchsia/orange trong phạm vi', () => {
@@ -66,18 +57,15 @@ describe('dot-3337 OCEAN login+home', () => {
   });
 
   it('tương phản AA cho chữ; accent chỉ vạch/icon/focus', () => {
-    expect(contrast('#FFFFFF', '#073B5C')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#FFFFFF', '#0A4D73')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#E6F2F9', '#073B5C')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#E6F2F9', '#0A4D73')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#073B5C', '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#0A4D73', '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#0A4D73', '#EEF6FB')).toBeGreaterThanOrEqual(4.5);
-    // Accent đạt 3:1 phi văn bản (vạch/focus), không đặt chữ nhỏ trắng lên.
-    expect(contrast('#1283C3', '#FFFFFF')).toBeGreaterThanOrEqual(3);
-    expect(contrast('#FFFFFF', '#1283C3')).toBeLessThan(4.5);
-    expect(home).not.toContain('bg-[#1283C3] px-');
-    expect(home).toContain('focus-visible:ring-[#1283C3]');
+    expect(contrast('#FFFFFF', '#003087')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#FFFFFF', '#003087')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#E6F2F9', '#003087')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#E6F2F9', '#003087')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#003087', '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#003087', '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#003087', '#EEF6FB')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#005EB8', '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(home).toContain('focus-visible:ring-[#005EB8]');
   });
 
   it('giữ chức năng đăng nhập + dữ liệu thật + tiếng Việt có dấu', () => {
@@ -104,12 +92,10 @@ describe('dot-3337 OCEAN login+home', () => {
   });
 
   it('mobile đẹp: lưới co giãn, chạm 44px, giảm chuyển động', () => {
-    expect(home).toContain('grid grid-cols-2 gap-3 sm:grid-cols-3');
-    expect(home).toContain('grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5');
+    expect(home).toContain('grid w-full grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5');
+    expect(home).toContain('grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5');
     expect(home).toContain('min-h-[44px]');
-    expect(loginLoading).toContain('max-w-5xl');
-    expect(loginLoading).toContain('lg:grid-cols-[1.08fr_1fr]');
-    expect(homeCss).toContain('@media (max-width: 640px)');
+    expect(loginLoading).toContain('max-w-[26rem]');
     expect(homeCss).toContain('@media (prefers-reduced-motion: reduce)');
   });
 });

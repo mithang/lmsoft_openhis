@@ -21,14 +21,15 @@ const loading = read('src/app/loading.tsx');
 const login = read('src/components/LoginForm.tsx');
 
 describe('dot-3293 DataStates premium', () => {
-  it('skeleton shimmer tự chứa + reduced-motion + giữ role/chữ mặc định', () => {
+  it('khung chờ màu đặc nhịp mờ + reduced-motion + giữ role/chữ mặc định', () => {
     expect(states).toContain('ds-shimmer');
-    expect(states).toContain('@keyframes ds-shimmer');
+    expect(states).toContain('@keyframes ds-pulse');
+    expect(states).not.toContain('linear-gradient');
     expect(states).toContain('prefers-reduced-motion:reduce');
     expect(states).toContain("label = 'Đang tải dữ liệu…'");
     expect(states).toContain('role="status"');
     expect(states).toContain('aria-busy="true"');
-    expect(states).toContain('his-skeleton');
+    expect(states).toContain('ds-shimmer h-10 w-full');
   });
 
   it('empty-state: minh họa SVG trang trí + CTA thật từ nơi gọi, không nút giả', () => {
@@ -58,12 +59,14 @@ describe('dot-3293 DataStates premium', () => {
 });
 
 describe('dot-3293 loading thương hiệu premium', () => {
-  it('gradient thương hiệu + thanh tiến trình + skeleton, không nút/liên kết', () => {
+  it('thanh trên xanh đậm + menu ngang + khung chờ, không nút/liên kết', () => {
     expect(loading).toContain('Đang tải trang…');
     expect(loading).toContain('Viet HIS — Base HOSP');
-    expect(loading).toContain('bg-gradient-to-br from-[#04263B]');
+    expect(loading).toContain('w-full bg-[#003087] px-4 py-3 text-white');
+    expect(loading).not.toContain('bg-gradient');
+    expect(loading).not.toContain('lg:w-72');
     expect(loading).toContain('ld-bar');
-    expect(loading).toContain('ld-shimmer');
+    expect(loading).toContain('ld-skeleton');
     expect(loading).toContain('prefers-reduced-motion:reduce');
     expect(loading).toContain('role="status"');
     expect(loading).toContain('src="/icon.svg"');
@@ -74,9 +77,9 @@ describe('dot-3293 loading thương hiệu premium', () => {
 });
 
 describe('dot-3293 LoginForm premium, logic xác thực nguyên vẹn', () => {
-  it('thẻ chia cột gradient + dấu hiệu tin cậy thật + tiếng Việt có dấu', () => {
-    expect(login).toContain('lg:grid-cols-[1.08fr_1fr]');
-    expect(login).toContain('linear-gradient(160deg,#052e47,#073b5c 42%,#0a4d73 74%,#0a5c8c)'); // dot-3341 ocean
+  it('thẻ trắng hẹp vạch xanh đậm + dấu hiệu tin cậy thật + tiếng Việt có dấu', () => {
+    expect(login).toContain('max-w-[26rem] border border-slate-200 border-t-4 border-t-[#003087] bg-white');
+    expect(login).not.toContain('linear-gradient');
     expect(login).toContain('Xác thực qua hệ thống gốc thật');
     expect(login).toContain('Phiên đăng nhập trượt 30 phút');
     expect(login).toContain('Đăng nhập chung một lần');

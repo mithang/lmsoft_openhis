@@ -503,7 +503,7 @@ export function ApplicationOrganizeAuth() {
         aria-controls={orgPanelReady ? 'auth-org-list' : undefined}
         onChange={(e) => { setAppId(e.target.value); setNotice(''); setAppError(false); setOrgError(false); setOrgBlockedError(false); }}
         disabled={loadingApps || saving}
-        className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white focus:border-[#0A4D73] focus:bg-white focus:ring-2 focus:ring-[#0A5C8C]/40 text-slate-900"
+        className="mt-1 min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white focus:border-[#003087] focus:bg-white focus:ring-2 focus:ring-[#003087]/40 text-slate-900"
       >
         <option value="">==Vui lòng chọn==</option>
         {apps.map((a) => (
@@ -548,7 +548,7 @@ export function ApplicationOrganizeAuth() {
         </div>
       ) : null}
       {notice ? (
-        <div role="status" className="mt-3 rounded-md border border-slate-300 bg-white p-3 rounded-lg border-l-4 border-l-[#0A5C8C] shadow-sm text-sm text-[#062F49]">
+        <div role="status" className="mt-3 rounded-md border border-slate-300 bg-white p-3 rounded-lg border-l-4 border-l-[#003087] shadow-sm text-sm text-[#00215C]">
           {notice}
         </div>
       ) : null}
@@ -583,7 +583,7 @@ export function ApplicationOrganizeAuth() {
           </p>
         ) : null}
       {loadingApps ? (
-        <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-lg border border-l-4 border-l-[#0A5C8C] p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải danh sách ứng dụng…</p>
+        <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-lg border border-l-4 border-l-[#003087] p-4 text-sm font-medium text-[#00215C] shadow-sm">Đang tải danh sách ứng dụng…</p>
       ) : !appId ? (
         // dot-2660 X-36: prompt chọn chỉ khi thật có ứng dụng để
         // chọn; chưa tải được/rỗng thật ghi đúng trạng thái.
@@ -595,7 +595,7 @@ export function ApplicationOrganizeAuth() {
               : 'Vui lòng chọn một bản ghi'}
         </p>
       ) : loadingOrgs ? (
-        <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-lg border border-l-4 border-l-[#0A5C8C] p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải danh sách cơ sở…</p>
+        <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-lg border border-l-4 border-l-[#003087] p-4 text-sm font-medium text-[#00215C] shadow-sm">Đang tải danh sách cơ sở…</p>
       ) : orgs.length === 0 ? (
         // dot-2660 X-36: rỗng chỉ khẳng định khi đã tải thành
         // công cho ứng dụng đang chọn; lỗi tải orgs=[] không
@@ -651,7 +651,7 @@ export function ApplicationOrganizeAuth() {
           onClick={() => void submit()}
           disabled={saving || loadingApps}
           aria-describedby={orgBlockedError ? 'auth-org-blocked-error' : undefined}
-          className="inline-flex min-h-[44px] items-center rounded-md bg-[#0A4D73] px-4 py-2 text-sm font-medium text-white hover:bg-[#073B5C] rounded-md font-semibold shadow-sm ring-1 ring-[#04263B]/20 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2 disabled:opacity-60"
+          className="inline-flex min-h-[44px] items-center rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white hover:bg-[#00215C] rounded-md font-semibold shadow-sm ring-1 ring-[#00215C]/20 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 disabled:opacity-60"
         >
           {saving ? 'Đang lưu…' : 'Lưu ủy quyền cơ sở'}
         </button>
@@ -662,7 +662,7 @@ export function ApplicationOrganizeAuth() {
           onClick={() => void authAll(true)}
           disabled={saving || loadingApps}
           aria-describedby={orgBlockedError ? 'auth-org-blocked-error' : undefined}
-          className="inline-flex min-h-[44px] items-center rounded-md border border-[#0A4D73] px-4 py-2 text-sm font-medium text-[#073B5C] hover:bg-white disabled:opacity-60"
+          className="inline-flex min-h-[44px] items-center rounded-md border border-[#003087] px-4 py-2 text-sm font-medium text-[#003087] hover:bg-white disabled:opacity-60"
         >
           Ủy quyền tất cả
         </button>

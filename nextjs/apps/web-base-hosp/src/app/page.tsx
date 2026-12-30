@@ -194,7 +194,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <p className="mt-4 flex flex-wrap items-center gap-3">
           <a
             href="/api/auth/return-sso-home"
-            className="inline-flex min-h-[44px] items-center justify-center rounded-sm bg-[#003087] px-5 py-2 text-sm font-bold text-white transition hover:bg-[#00205C] focus:outline-none focus:ring-2 focus:ring-[#005EB8] focus:ring-offset-2"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-sm bg-[#003087] px-5 py-2 text-sm font-bold text-white transition hover:bg-[#00215C] focus:outline-none focus:ring-2 focus:ring-[#005EB8] focus:ring-offset-2"
           >
             Về trang chủ SSO
           </a>
@@ -455,7 +455,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 className="min-h-[44px] h-11 w-full min-w-0 rounded-sm border border-[#8A9BA5] bg-white py-2 pl-11 pr-4 text-base outline-none transition focus:border-[#003087] focus:ring-2 focus:ring-[#005EB8]/40"
               />
               </span>
-              <button type="submit" className="inline-flex min-h-[44px] h-11 items-center rounded-sm bg-[#003087] px-6 py-2 text-sm font-bold text-white transition hover:bg-[#00205C] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EB8] focus-visible:ring-offset-2">
+              <button type="submit" className="inline-flex min-h-[44px] h-11 items-center rounded-sm bg-[#003087] px-6 py-2 text-sm font-bold text-white transition hover:bg-[#00215C] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005EB8] focus-visible:ring-offset-2">
                 Tìm kiếm
               </button>
             </form>

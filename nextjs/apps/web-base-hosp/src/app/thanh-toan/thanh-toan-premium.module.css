@@ -1,6 +1,6 @@
 /*
  * Mẫu 3 (S5) — thanh toán / giường bệnh / sản phẩm / phục hồi.
- * Trắng nghiêm túc, một màu xanh biển đậm #073B5C đặc: không màu
+ * Trắng nghiêm túc, một màu xanh biển đậm #003087 đặc: không màu
  * chuyển, không thẻ nhiều màu, không chip sặc sỡ. Trải hết chiều
  * ngang (không giới hạn bề rộng, không căn giữa), đệm 16–24px,
  * bo góc nhỏ 6–8px, viền mảnh, không bóng lớn. Phạm vi khóa chặt
@@ -80,7 +80,7 @@
   content: none;
 }
 .scope :global(.bh-crud3292 .bh-panel-title)::before {
-  background: #073b5c;
+  background: #003087;
   border-radius: 2px;
 }
 .scope :global(.bh-crud3292 .bh-form-actions) {
@@ -137,13 +137,13 @@
   z-index: 3;
 }
 .scope :global(.bh-crud3292 .bh-table thead th) {
-  background: #073b5c;
+  background: #003087;
   background-image: none;
   color: #ffffff;
   letter-spacing: 0.04em;
   padding-top: 0.75rem;
   padding-bottom: 0.75rem;
-  border-bottom: 2px solid #073b5c;
+  border-bottom: 2px solid #003087;
   box-shadow: none;
 }
 .scope :global(.bh-crud3292 .bh-table tbody td) {
@@ -159,7 +159,7 @@
 .scope :global(.bh-crud3292 .bh-table tbody tr:hover) {
   background: #f1f5f9;
   background-image: none;
-  box-shadow: inset 3px 0 0 #073b5c;
+  box-shadow: inset 3px 0 0 #003087;
 }
 .scope :global(.bh-crud3292 .bh-table td.bh-table-state) {
   background: #ffffff;
@@ -170,7 +170,7 @@
   background: #f8fafc;
   background-image: none;
   border-color: #e2e8f0;
-  color: #073b5c;
+  color: #003087;
   box-shadow: none;
 }
 .scope :global(.bh-crud3292 .bh-state-skeleton span) {
@@ -189,9 +189,9 @@
   font-weight: 600;
 }
 .scope :global(.bh-crud3292 .bh-count-pill) {
-  border: 1px solid #073b5c;
+  border: 1px solid #003087;
   border-radius: 6px;
-  background: #073b5c;
+  background: #003087;
   background-image: none;
   color: #ffffff;
   font-weight: 700;

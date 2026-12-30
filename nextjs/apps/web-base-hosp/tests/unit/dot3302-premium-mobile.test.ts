@@ -51,7 +51,7 @@ describe('dot-3302 bottom nav điện thoại', () => {
     expect(bottomNav).toContain('min-h-[56px] min-w-[44px]');
     expect(bottomNav).toContain('touch-manipulation');
     expect(bottomNav).toContain("aria-current={active ? 'page' : undefined}");
-    expect(bottomNav).toContain('font-bold text-white');
+    expect(bottomNav).toContain('border-[#003087] font-bold text-[#003087]');
     expect(bottomNav).toContain('usePathname');
     expect(bottomNav).toContain('isMobileBottomNavActive');
     // Shell không chứa usePathname (hợp đồng dot-3290), chỉ render nav.
@@ -62,8 +62,8 @@ describe('dot-3302 bottom nav điện thoại', () => {
 });
 
 describe('dot-3302 thông báo: banner + card list', () => {
-  it('banner hero, tiêu đề clamp, chip tài khoản thật', () => {
-    expect(noticePage).toContain('his-hero');
+  it('đầu trang trắng vạch xanh đậm, tiêu đề clamp, tài khoản thật', () => {
+    expect(noticePage).toContain('w-full border border-[#D7E6F0] border-t-4 border-t-[#003087] bg-white');
     expect(noticePage).toContain('Thông báo hệ thống');
     expect(noticePage).toContain('text-[clamp(1.5rem,6vw,2rem)]');
     expect(noticePage).toContain('Tài khoản hiện tại:');
@@ -104,8 +104,8 @@ describe('dot-3302 thông báo: banner + card list', () => {
 });
 
 describe('dot-3302 trang phụ: cơ sở + 404/403/500 + đổi mật khẩu', () => {
-  it('chọn cơ sở: banner + thẻ điện thoại + bảng từ sm + rỗng mobile', () => {
-    expect(orgsPage).toContain('his-hero');
+  it('chọn cơ sở: đầu trắng + thẻ điện thoại + bảng từ sm + rỗng mobile', () => {
+    expect(orgsPage).toContain('w-full border border-[#D7E6F0] border-t-4 border-t-[#003087] bg-white');
     expect(orgsPage).toContain('Chọn cơ sở y tế');
     expect(orgsClient).toContain('data-testid="orgs-cards"');
     expect(orgsClient).toContain('data-testid="orgs-cards-empty"');
@@ -135,9 +135,9 @@ describe('dot-3302 trang phụ: cơ sở + 404/403/500 + đổi mật khẩu', (
     expect(error).not.toContain('error.message');
   });
 
-  it('đổi mật khẩu: banner bảo mật, không Shell/bottom nav phiên hạn chế', () => {
+  it('đổi mật khẩu: đầu trắng bảo mật, không Shell/bottom nav phiên hạn chế', () => {
     const page = read('src/app/doi-mat-khau/page.tsx');
-    expect(page).toContain('his-hero');
+    expect(page).toContain('w-full border border-[#D7E6F0] border-t-4 border-t-[#003087] bg-white');
     expect(page).toContain('Bảo mật tài khoản · Base HOSP');
     expect(page).toContain('Đổi mật khẩu');
     expect(page).not.toContain('<Shell');
