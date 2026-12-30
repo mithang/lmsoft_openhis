@@ -1737,3 +1737,69 @@ này không tự nâng mục nào và không bịa kết quả chưa kiểm.
   file** `tests/unit/*.test.ts`, guard vòng 38 khóa mức tối
   thiểu 360 file. Số kiểm thử tăng không tự nâng PASS live cho
   bất kỳ mục nào.
+
+## Cập nhật vòng 39 (slice 6, branch `dot-r39-baseweb-s6-docs`, từ V2.2 `2ba303b0a`)
+
+Vòng 39 mở từ `2ba303b0a` trên `V2.2`, branch tài liệu
+`dot-r39-baseweb-s6-docs`, worktree riêng `../wt-r39-s6`. Slice
+6 chỉ sửa tài liệu trong `docs/**` cộng một guard kiểm thử tài
+liệu; không sửa mã nguồn sản phẩm, không đăng nhập, không tự
+nâng PASS, không tự hợp nhất, không tự đẩy mã, không xóa Web MVC
+và không đụng cây HO71. Bảng 112 mục giữ nguyên; mục cập nhật
+này không tự nâng mục nào và không bịa kết quả chưa kiểm.
+
+- Ma trận giữ nguyên **112/112 mục** PASS live từ vòng 24 trên
+  mẫu số hiệu lực 112 mục (PASS-code **112/112**, PASS live
+  **112/112** từ vòng 24, giữ nguyên qua vòng 25 tới vòng 38);
+  số mục này tách bạch với số vòng review 39/100, hai số không
+  thay thế nhau.
+- Giao diện mẫu 3 đã chốt giữ nguyên làm tiêu chí: thanh trên
+  xanh biển đậm `#003087`, menu ngang, không sidebar, trắng
+  trong và nghiêm túc, nội dung full màn hình không gom giữa,
+  cấm gradient, cấm thẻ nhiều màu, tham chiếu NHS/TrakCare.
+  Kiểm chứng trực tiếp vòng 39 chưa chạy trong slice tài liệu
+  này, chờ lượt kiểm tra trực tiếp của parent.
+- Gradient legacy: tại nền `2ba303b0a` còn **15 dòng**
+  `linear-gradient`/`radial-gradient` và **19 dòng** biến
+  `--his-gradient` trong `src/app/globals.css`, trái tiêu chí
+  cấm gradient của mẫu 3; đang xóa ở slice 1 vòng 39, slice 6
+  không tự tuyên bố đã xóa xong, parent kiểm chứng slice 1 sau
+  khi hợp nhất.
+- Manifest/icon: đã đồng bộ `#003087` tại nền `2ba303b0a` vì
+  slice S2 vòng 38 đã hợp nhất; ghi nhận vòng 38 về màu cũ
+  `#073B5C` chờ đồng bộ đã lệch so với code thật, mục vòng 39
+  này ghi lại đúng trạng thái hiện hành.
+- Residual còn lại giữ nguyên: cột `Name` kiểu `varchar` theo
+  bảng mã GBK mất dấu tiếng Việt, migration `nvarchar` cho môi
+  trường production chờ quyết định migration production, không
+  tự làm; residual phụ LC-019 gồm hai lần sửa đồng thời chéo
+  nhau chưa có giao dịch khóa, Organize mới chặn tự-cha ở
+  controller và các cây ngoài ba cây được giao chưa áp guard;
+  gradient legacy đang xóa ở slice 1 chưa kiểm chứng kết quả;
+  18 mục BLOCKED và 1 mục MISSING `Login/GetUALoginAddres` vẫn
+  ngoài mẫu số hiệu lực; kiểm chứng trực tiếp vòng 39 chưa chạy
+  trong slice tài liệu này, không bịa kết quả chưa kiểm.
+- Sổ vòng review hướng cổng xóa Web MVC: các vòng đã chạy tới
+  vòng 38, vòng 39 là vòng review **39/100** tiếp theo hướng tới
+  mục tiêu 100 vòng review thật, mỗi vòng là lượt kiểm tra thật
+  và không đếm hình thức; số vòng review thật chưa đủ 100 vòng.
+- Cổng xóa Web MVC **chưa mở** dù ma trận ghi 112/112 mục PASS
+  live từ vòng 24, vì số vòng review thật chưa đủ **100 vòng**
+  (mới tới vòng 39, tức 39/100) và parent chưa kiểm chứng xong
+  để phê duyệt xóa. Web MVC gốc chưa xóa, thư mục
+  `Newtouch.HIS.Base/Newtouch.HIS.Base.Web` vẫn tồn tại tại nền.
+  Không slice nào tự xóa Web MVC; chỉ xét xóa khi đủ 100 vòng
+  review thật, parent kiểm chứng xong và phê duyệt rõ ràng.
+- Điều kiện chạy kiểm tra trực tiếp giữ nguyên giao thức đã
+  chốt: chỉ dựng và chạy khi qua cổng bộ nhớ (RAM gate:
+  heap1536, bộ nhớ khả dụng tối thiểu 1400MB, một bản dựng tại
+  một thời điểm, không ép dựng dưới cổng), đăng nhập tối đa một
+  lần với giá trị băm đã kiểm tra, thăm dò không hợp lệ trước
+  khi lưu cho 0 lần ghi (bỏ tích hộp kiểm trạng thái đang tích
+  sẵn trước khi bấm lưu), ghi duy nhất trên hàng giả đánh dấu rõ
+  rồi khôi phục và dọn sạch, mã thăm dò phải thật sự không tồn
+  tại và không đệm khoảng trắng vào mã thật.
+- Danh mục kiểm thử: số file thật tại nền `2ba303b0a` là **361
+  file** `tests/unit/*.test.ts`, guard vòng 39 khóa mức tối
+  thiểu 362 file. Số kiểm thử tăng không tự nâng PASS live cho
+  bất kỳ mục nào.

@@ -2113,3 +2113,79 @@ khoảng trắng vào mã thật.
 Quy trình vòng 38 slice S5 đủ sáu bước Planning → Review →
 Development → Testing → Review → Publishing, ghi tại
 `docs/round38-s5-workflow.md`.
+
+## Vòng 39: ma trận 112/112 mục PASS live từ vòng 24, review 39/100, mẫu 3 full màn hình, gradient legacy đang xóa ở slice 1, Web MVC chưa xóa (slice 6)
+
+Vòng 39 mở từ `2ba303b0a` trên `V2.2`, branch tài liệu
+`dot-r39-baseweb-s6-docs`, worktree riêng `../wt-r39-s6`. Slice
+6 chỉ sửa tài liệu trong `docs/**` cộng một guard kiểm thử tài
+liệu; không sửa mã nguồn sản phẩm, không đăng nhập, không tự
+nâng PASS, không tự hợp nhất, không tự đẩy mã, không xóa Web MVC
+và không đụng cây HO71. Hai con số dưới đây đo hai thứ khác
+nhau và không thay thế nhau: **112/112 mục** là số mục của ma
+trận trên mẫu số hiệu lực 112 mục, còn **39/100** là số vòng
+review thật hướng tới 100 vòng.
+
+Trạng thái thật đầu vòng 39. Slice tài liệu này không tự nâng mục
+nào và không tự suy bằng chứng kiểm tra trực tiếp vòng 39; parent
+kiểm chứng bằng chứng của từng mục trước khi chốt chính thức:
+
+| Chỉ số | Giá trị |
+| --- | --- |
+| Mẫu số hiệu lực | **112** mục |
+| PASS-code | **112/112** |
+| PASS live | **112/112** từ vòng 24, giữ nguyên qua vòng 25 tới vòng 38 |
+| Vòng review | **39/100** — vòng 39 là vòng review tiếp theo sau vòng 38, hướng tới 100 vòng review thật, không đếm hình thức |
+| Giao diện | Mẫu 3 đã chốt: thanh trên xanh biển đậm `#003087`, menu ngang, không sidebar, trắng trong và nghiêm túc, nội dung full màn hình không gom giữa, cấm gradient, cấm thẻ nhiều màu, tham chiếu NHS/TrakCare |
+| Gradient legacy | Tại nền `2ba303b0a` còn **15 dòng** `linear-gradient`/`radial-gradient` và **19 dòng** biến `--his-gradient` trong `src/app/globals.css`; đang xóa ở slice 1 vòng 39, slice 6 không tự tuyên bố đã xóa xong |
+| Manifest/icon | Trạng thái thật: đã đồng bộ `#003087` tại nền `2ba303b0a` (slice S2 vòng 38 đã hợp nhất); ghi nhận vòng 38 về màu cũ `#073B5C` chờ đồng bộ đã lệch so với code thật và được mục này thay thế |
+| RAM gate | Chỉ dựng khi qua cổng bộ nhớ: heap1536, bộ nhớ khả dụng tối thiểu 1400MB, một bản dựng tại một thời điểm, không ép dựng dưới cổng |
+| LC-019 | Đã đóng ở tầng live từ vòng 28; residual giữ nguyên gồm hai lần sửa đồng thời chéo nhau chưa có giao dịch khóa, Organize mới chặn tự-cha ở controller và các cây ngoài ba cây được giao chưa áp guard |
+| Cột `Name` | Kiểu `varchar` theo bảng mã GBK làm mất dấu tiếng Việt khi lưu tên; migration `nvarchar` cho môi trường production chờ quyết định migration production, không tự làm |
+| Danh mục kiểm thử đơn vị | Số thật **361 file** tại nền `2ba303b0a`, guard vòng 39 khóa mức tối thiểu 362 file |
+| Web MVC gốc | Chưa xóa, thư mục `Newtouch.HIS.Base/Newtouch.HIS.Base.Web` vẫn tồn tại tại nền |
+| Cổng xóa Web MVC | **Chưa mở** |
+
+### Sổ vòng review hướng cổng xóa Web MVC (cập nhật vòng 39)
+
+- Sổ vòng review ghi các vòng đã chạy tới vòng 38 và vòng 39 là
+  vòng review tiếp theo, tức vòng review **39/100**, hướng tới
+  mục tiêu **100 vòng** review thật. Mỗi vòng chỉ tính khi là
+  lượt kiểm tra thật trên toàn bộ web, controller, action, job
+  và lịch chạy đối chiếu Web MVC gốc, khuyết điểm phát hiện phải
+  sửa và kiểm lại; không đếm hình thức và không cộng dồn số
+  slice thành số vòng. Số vòng review thật hiện **chưa đủ 100
+  vòng**.
+- Ma trận giữ nguyên **112/112 mục** PASS live từ vòng 24 trên
+  mẫu số hiệu lực 112 mục; số mục này tách bạch với số vòng
+  39/100.
+- Cổng xóa Web MVC chưa mở dù ma trận ghi 112/112 mục, vì hai
+  điều kiện còn lại chưa đủ: số vòng review thật chưa đủ **100
+  vòng** (mới tới vòng 39, tức 39/100) và parent chưa kiểm chứng
+  xong để phê duyệt xóa. Không slice nào tự xóa Web MVC; chỉ xét
+  xóa khi đủ 100 vòng review thật, parent kiểm chứng xong và phê
+  duyệt rõ ràng. Sau khi xóa, nguồn .NET của cổng này chỉ giữ
+  API.
+- Residual còn lại giữ nguyên ghi nhận: cột `Name` kiểu `varchar`
+  theo bảng mã GBK mất dấu tiếng Việt chờ quyết định migration
+  `nvarchar` cho môi trường production, không tự làm migration;
+  residual phụ LC-019 như bảng trên; gradient legacy đang xóa ở
+  slice 1 vòng 39 chưa kiểm chứng kết quả; 18 mục BLOCKED và 1
+  mục MISSING `Login/GetUALoginAddres` vẫn ngoài mẫu số hiệu
+  lực; kiểm chứng trực tiếp vòng 39 chưa chạy trong slice tài
+  liệu này. Không dùng số 112/112 để che residual và không bịa
+  kết quả chưa kiểm.
+
+Điều kiện chạy kiểm tra trực tiếp các vòng sau giữ nguyên giao
+thức đã chốt: chỉ dựng và chạy khi qua cổng bộ nhớ (RAM gate:
+heap1536, bộ nhớ khả dụng tối thiểu 1400MB, một bản dựng tại một
+thời điểm, không ép dựng dưới cổng), đăng nhập tối đa một lần với
+giá trị băm đã kiểm tra, thăm dò không hợp lệ trước khi lưu cho
+0 lần ghi (bỏ tích hộp kiểm trạng thái đang tích sẵn trước khi
+bấm lưu), ghi duy nhất trên hàng giả đánh dấu rõ rồi khôi phục và
+dọn sạch, mã thăm dò phải thật sự không tồn tại và không đệm
+khoảng trắng vào mã thật.
+
+Quy trình vòng 39 slice 6 đủ sáu bước Planning → Review →
+Development → Testing → Review → Publishing, ghi tại
+`docs/round39-s6-workflow.md`.
