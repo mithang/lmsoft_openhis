@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Data.Common;
 using System.Data.SqlClient;
 using System.Diagnostics;
+using System.Linq;
 using System.Text;
 using Newtouch.HIS.Domain.Entity;
 using Newtouch.HIS.Domain.IDomainServices;
@@ -168,10 +169,31 @@ WHERE x.ypId =@ypId
 
 		public void SyncCommonSfdl(SysChargeCategoryBaseEntity sysChargeCategoryBaseEntity, string organizeId)
 		{
+			// Vòng 27 S1: ParentId của bảng dùng chung là dlId trong
+			// xt_sfdl_base, không phải dlId của tổ chức đích. Trước
+			// đây sao nguyên sang xt_sfdl tạo cha treo/trỏ nhầm bản
+			// ghi; nay ánh xạ qua dlCode của cha dùng chung sang bản
+			// ghi cùng mã trong tổ chức đích, cha chưa đồng bộ thì
+			// để gốc (null) thay vì cha không tồn tại — cũng là điều
+			// kiện để TreeParentGuard trong SubmitForm không chặn
+			// đồng bộ hợp lệ.
+			var baseParentId = sysChargeCategoryBaseEntity.ParentId;
 			sysChargeCategoryBaseEntity.dlId = 0;
 			sysChargeCategoryBaseEntity.OrganizeId = organizeId;
 			sysChargeCategoryBaseEntity.Create();
-			_sysChargeCategoryRepository.SubmitForm(sysChargeCategoryBaseEntity.ToJson().ToObject<SysChargeCategoryEntity>(), 0);
+			var entity = sysChargeCategoryBaseEntity.ToJson().ToObject<SysChargeCategoryEntity>();
+			if (baseParentId.HasValue && baseParentId.Value != 0)
+			{
+				var baseParent = this.IQueryable<SysChargeCategoryBaseEntity>()
+					.Where(p => p.dlId == baseParentId.Value).FirstOrDefault();
+				var orgParent = baseParent == null ? null
+					: _sysChargeCategoryRepository.IQueryable()
+						.Where(p => p.dlCode == baseParent.dlCode
+							&& p.OrganizeId == organizeId).FirstOrDefault();
+				entity.ParentId = orgParent == null
+					? (int?)null : orgParent.dlId;
+			}
+			_sysChargeCategoryRepository.SubmitForm(entity, 0);
 			//Đồng bộ loại danh mục thu phí lớn
 			
 			
