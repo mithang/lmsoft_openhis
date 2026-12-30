@@ -76,16 +76,16 @@ describe('vòng 22 S4: nhãn phân trang nêu trang đích và ngữ cảnh', ()
     );
   });
   it('ba khung duyệt đều dùng helper, không còn nút phân trang trần', () => {
-    expect(serverPaged).toContain("aria-label={browsePageLabel('prev', page - 1, caption)}");
-    expect(serverPaged).toContain("aria-label={browsePageLabel('next', page + 1, caption)}");
+    expect(serverPaged).toContain("browsePageLabel('prev', page - 1, caption, page <= 1 ? 'first' : undefined)"); // vòng 33 S2
+    expect(serverPaged).toContain("browsePageLabel('next', page + 1, caption, page >= totalPages ? 'last' : undefined)"); // vòng 33 S2
     expect(diagnose).toContain(
-      "aria-label={browsePageLabel('prev', page - 1, 'danh mục chẩn đoán')}",
+      "browsePageLabel('prev', page - 1, 'danh mục chẩn đoán', page <= 1 ? 'first' : undefined)", // vòng 33 S2
     );
     expect(diagnose).toContain(
-      "aria-label={browsePageLabel('next', page + 1, 'danh mục chẩn đoán')}",
+      "browsePageLabel('next', page + 1, 'danh mục chẩn đoán', page >= totalPages ? 'last' : undefined)", // vòng 33 S2
     );
-    expect(charge).toContain("aria-label={browsePageLabel('prev', catPage - 1, 'nhóm thu phí')}");
-    expect(charge).toContain("aria-label={browsePageLabel('next', catPage + 1, 'nhóm thu phí')}");
+    expect(charge).toContain("browsePageLabel('prev', catPage - 1, 'nhóm thu phí', catPage <= 1 ? 'first' : undefined)"); // vòng 33 S2
+    expect(charge).toContain("browsePageLabel('next', catPage + 1, 'nhóm thu phí', catPage >= totalCatPages ? 'last' : undefined)"); // vòng 33 S2
     expect(serverPaged).toContain('aria-label={`Phân trang ${caption}`}');
     expect(serverPaged).toContain('aria-label={`Điều kiện tìm kiếm: ${caption}`}');
   });

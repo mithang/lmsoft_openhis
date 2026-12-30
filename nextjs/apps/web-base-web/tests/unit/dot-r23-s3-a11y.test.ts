@@ -94,10 +94,10 @@ describe('vòng 23 S3: lỗi khoa gắn đúng trường và nhãn chứa chữ 
     expect(users).toContain('aria-label="Phân trang danh sách người dùng"');
     expect(users).toContain('<span aria-current="page">Trang {page} / {totalPages}');
     expect(users).toContain(
-      'aria-label={`Trang trước, tới trang ${Math.max(1, page - 1)} — danh sách người dùng`}',
+      '`Trang trước, tới trang ${page - 1} — danh sách người dùng`', // vòng 33 S2: nhãn biên riêng
     );
     expect(users).toContain(
-      'aria-label={`Trang sau, tới trang ${Math.min(totalPages, page + 1)} — danh sách người dùng`}',
+      '`Trang sau, tới trang ${page + 1} — danh sách người dùng`', // vòng 33 S2
     );
   });
   it('nút/liên kết người dùng có viền focus-visible ocean, không chỉ vòng accent', () => {
@@ -126,10 +126,10 @@ describe('vòng 23 S3: CatalogClient xóa từ khóa/phân trang biên giữ ti�
   it('nhãn phân trang và nút dòng nêu ngữ cảnh danh mục + định danh dòng', () => {
     expect(catalog).toContain('aria-label={`Phân trang ${caption}`}');
     expect(catalog).toContain(
-      'aria-label={`Trang trước, tới trang ${Math.max(1, safePage - 1)} — ${caption}`}',
+      '`Trang trước, tới trang ${safePage - 1} — ${caption}`', // vòng 33 S2
     );
     expect(catalog).toContain(
-      'aria-label={`Trang sau, tới trang ${Math.min(totalPages, safePage + 1)} — ${caption}`}',
+      '`Trang sau, tới trang ${safePage + 1} — ${caption}`', // vòng 33 S2
     );
     // Định danh dòng lấy hai khóa đầu (tên + mã), không chỉ mã đầu tiên.
     expect(catalog).toContain('searchKeys.slice(0, 2)');
