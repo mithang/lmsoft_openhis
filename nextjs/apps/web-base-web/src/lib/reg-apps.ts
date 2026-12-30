@@ -97,23 +97,28 @@ export function regAppRowsState(data: unknown): RegApp[] | null {
   for (let i = 0; i < data.length; i += 1) {
     if (!(i in data)) return null;
   }
-  const rows = data
-    .filter(
-      (r): r is Record<string, unknown> =>
-        !!r && typeof r === 'object' && !Array.isArray(r),
-    )
-    .map((r) => {
-      const app = normalizeRegApp(r);
-      return {
-        ...app,
-        authType:
-          app.authType !== null &&
-          app.authType >= -2147483648 &&
-          app.authType <= 2147483647
-            ? app.authType
-            : null,
-      };
-    });
+  // Vòng 19 S1: dòng không phải đối tượng từng bị lọc lặng thành
+  // danh sách thiếu/rỗng giả. BFF /api/applications đã typed
+  // fail-closed phía máy chủ (AuthAppRowSchema) nên dòng rác ở đây
+  // là lệch hợp đồng -> null để hiện lỗi; trường rác trong dòng
+  // đối tượng vẫn chuẩn hóa như hợp đồng cũ, [] thật giữ nguyên.
+  if (
+    !data.every((r) => !!r && typeof r === 'object' && !Array.isArray(r))
+  ) {
+    return null;
+  }
+  const rows = (data as Record<string, unknown>[]).map((r) => {
+    const app = normalizeRegApp(r);
+    return {
+      ...app,
+      authType:
+        app.authType !== null &&
+        app.authType >= -2147483648 &&
+        app.authType <= 2147483647
+          ? app.authType
+          : null,
+    };
+  });
   const seenAuthIds = new Set<string>();
   const seenAppIds = new Set<string>();
   for (const row of rows) {

@@ -102,6 +102,17 @@ function countMatches(count: unknown, length: number): boolean {
   return typeof count === 'number' && Number.isSafeInteger(count) && count === length;
 }
 
+/**
+ * Mã danh tính ứng dụng/cơ sở hợp lệ (đã trim): không trống, không
+ * phải dấu dùng chung '*', không phải chữ Infinity/NaN — vòng 19
+ * S1 đồng bộ pickId dot-2067 và AuthAppRowSchema vòng 18, trước
+ * đây mã Infinity/NaN vẫn qua thành ứng dụng/cơ sở chọn được rồi
+ * gửi xuống backend. Tên Infinity vẫn giữ nguyên văn.
+ */
+function isValidIdentityId(id: string): boolean {
+  return id !== '' && id !== '*' && !/^[+-]?(Infinity|NaN)$/.test(id);
+}
+
 /** Danh sách ứng dụng cho ô chọn (Application_GetGridJson qua BFF). */
 export function parseApplicationOptions(data: unknown, count: unknown): AppOption[] | null {
   const rows: unknown[] | null = Array.isArray(data)
@@ -136,7 +147,7 @@ export function parseApplicationOptions(data: unknown, count: unknown): AppOptio
     const name = nullableText(r.Name);
     const host = nullableText(r.Host);
     const zt = nullableText(r.zt);
-    if (!id || id === '*' || name === undefined || host === undefined || zt === undefined) return null; // vòng14 tích hợp: '*' là dấu dùng chung SSO, không phải ứng dụng chọn được
+    if (!isValidIdentityId(id) || name === undefined || host === undefined || zt === undefined) return null; // vòng14 tích hợp: '*' là dấu dùng chung SSO, không phải ứng dụng chọn được
     if (seen.has(id)) return null;
     seen.add(id);
     out.push({ id, name: name ?? '(chưa đặt tên)', host, zt });
@@ -180,8 +191,7 @@ export function parseAuthOrgNodes(data: unknown, count: unknown): AuthOrgNode[] 
       !nullableNodeText(r.Ex1) ||
       !nullableNodeText(r.Code) ||
       !nullableNodeText(r.Ex3) ||
-      !id ||
-      id === '*' ||
+      !isValidIdentityId(id) ||
       name === undefined ||
       code === undefined ||
       typeof checkstate !== 'number' ||
@@ -208,13 +218,20 @@ export function buildUpdateAuthPayload(
   appId: string,
   checkedOrgIds: readonly string[],
 ): { keyValue: string; orgList: string[] } | null {
+  // Vòng 19 S1: guard runtime — appId không phải chuỗi từng vỡ
+  // .trim(), checkedOrgIds là chuỗi từng bị duyệt từng ký tự thành
+  // danh sách cơ sở giả, mảng thưa có lỗ và mã Infinity/NaN từng
+  // gửi xuống backend. Lệch kiểu -> null, không gửi lưu giả.
+  if (typeof appId !== 'string' || !Array.isArray(checkedOrgIds)) return null;
   const keyValue = appId.trim();
-  if (!keyValue || keyValue === '*') return null;
+  if (!isValidIdentityId(keyValue)) return null;
   const orgList: string[] = [];
   const seen = new Set<string>();
-  for (const raw of checkedOrgIds) {
+  for (let i = 0; i < checkedOrgIds.length; i += 1) {
+    if (!(i in checkedOrgIds)) return null;
+    const raw: unknown = checkedOrgIds[i];
     const id = typeof raw === 'string' ? raw.trim() : '';
-    if (!id || id === '*' || seen.has(id)) return null;
+    if (!isValidIdentityId(id) || seen.has(id)) return null;
     seen.add(id);
     orgList.push(id);
   }
@@ -225,7 +242,10 @@ export function buildUpdateAuthPayload(
 /** Số cơ sở đã ủy quyền theo checkstate đã lưu đọc về (không tính
  * lựa chọn đang sửa dở trên giao diện). */
 export function savedAuthCount(nodes: readonly AuthOrgNode[]): number {
-  return nodes.filter((n) => n.checked).length;
+  // Vòng 19 S1: chỉ đếm checked đúng boolean true — giá trị runtime
+  // truthy khác ('yes', 1) từng đếm thành cơ sở đã ủy quyền giả.
+  if (!Array.isArray(nodes)) return 0;
+  return nodes.filter((n) => !!n && typeof n === 'object' && n.checked === true).length;
 }
 
 /**
@@ -246,20 +266,45 @@ export function authCheckstateMatches(
   nodes: readonly AuthOrgNode[],
   orgList?: readonly string[],
 ): boolean {
+  // Vòng 19 S1: guard runtime dữ liệu đọc lại — node rác/trùng mã/
+  // mã '*'/Infinity/NaN/checked không phải boolean từng khớp giả
+  // (AuthAll mọi node truthy) hoặc vỡ .trim() khi orgList chứa
+  // phần tử không phải chuỗi. Dữ liệu lệch -> false để giao diện
+  // cảnh báo, không báo thành công trơn.
+  if (!Array.isArray(nodes)) return false;
+  const seenNodeIds = new Set<string>();
+  for (let i = 0; i < nodes.length; i += 1) {
+    if (!(i in nodes)) return false;
+    const n: unknown = nodes[i];
+    if (!isPlainRecord(n) || typeof n.id !== 'string' || typeof n.checked !== 'boolean') {
+      return false;
+    }
+    const id = n.id.trim();
+    if (!isValidIdentityId(id) || seenNodeIds.has(id)) return false;
+    seenNodeIds.add(id);
+  }
   if (action === 'Application_UpdateAuthOrganizeList') {
-    if (!orgList) return false;
-    const expected = new Set(orgList.map((id) => id.trim()));
-    if (expected.size !== orgList.length || expected.has('')) return false;
-    const actual = new Set(nodes.filter((n) => n.checked).map((n) => n.id));
+    if (!Array.isArray(orgList) || orgList.length === 0) return false;
+    const expected = new Set<string>();
+    for (let i = 0; i < orgList.length; i += 1) {
+      if (!(i in orgList)) return false;
+      const raw: unknown = orgList[i];
+      const id = typeof raw === 'string' ? raw.trim() : '';
+      if (!isValidIdentityId(id) || expected.has(id)) return false;
+      expected.add(id);
+    }
+    const actual = new Set(
+      nodes.filter((n) => n.checked === true).map((n) => n.id.trim()),
+    );
     if (actual.size !== expected.size) return false;
     for (const id of actual) if (!expected.has(id)) return false;
     return true;
   }
   if (action === 'Application_AuthAllOrganize') {
-    return nodes.every((n) => n.checked);
+    return nodes.every((n) => n.checked === true);
   }
   if (action === 'Application_AuthCancelAllOrganize') {
-    return nodes.every((n) => !n.checked);
+    return nodes.every((n) => n.checked === false);
   }
   return true;
 }

@@ -19,9 +19,15 @@ describe('dot-2132 web-base-web orgRowsState/regAppRowsState (partial-fix86)', (
     expect(orgRowsState([])).toEqual([]);
     expect(regAppRowsState([])).toEqual([]);
   });
-  it('org: loc dong rac, field rac -> chuoi rong, dong that giu (ke ca ten rong/null ma)', () => {
+  it('org: dong rac -> null (vong 19 S1, khong loc lang), field rac -> chuoi rong, dong that giu (ke ca ten rong/null ma)', () => {
+    // Vòng 19 S1 đảo hợp đồng lọc lặng dot-2132: BFF đã typed
+    // fail-closed phía máy chủ nên dòng không phải đối tượng là
+    // lệch hợp đồng -> null, không thành danh sách thiếu giả.
+    for (const junk of [null, 'x', 5, [1]]) {
+      expect(orgRowsState([junk, { organizeId: 'org-1', name: 'Benh vien' }])).toBeNull();
+      expect(regAppRowsState([junk])).toBeNull();
+    }
     expect(orgRowsState([
-      null, 'x', 5, [1],
       { organizeId: null, name: ' Benh vien demo ' },
       { organizeId: {}, name: ['x'] },
       { organizeId: ' org-1 ', name: '' },
@@ -31,9 +37,8 @@ describe('dot-2132 web-base-web orgRowsState/regAppRowsState (partial-fix86)', (
       { organizeId: 'org-1', name: '' },
     ]);
   });
-  it('regApp: loc dong rac, authType nguyen/am/0 giu, le/chuoi/1e21 -> null', () => {
+  it('regApp: authType nguyen/am/0 giu, le/chuoi/1e21 -> null', () => {
     const rows = regAppRowsState([
-      null, 'x', [1],
       { authId: 'a1', appId: 'His.NextJS', appName: ' Cong moi ', domain: 'd', host: 'h', authType: 1 },
       { appId: {}, appName: 5, authType: -3 },
       { appId: 'x', authType: 0 },

@@ -192,20 +192,27 @@ export const AuthAppRowSchema = z
 // thành số ứng dụng giả ở trang chủ/connection-status. [] thật và
 // authType 0/null thật giữ nguyên; đường catalog từng dòng vẫn qua
 // AuthAppRowSchema và phía client chốt trùng ở regAppRowsState.
+// Vòng 19 S1: chốt thêm trùng appId tại BFF như phía client —
+// appId là khóa chọn chi tiết ứng dụng, trùng appId (kể cả khác
+// khoảng trắng bao) từng qua đường svc thành tổng ứng dụng giả rồi
+// mới bị client chặn thành lỗi khó hiểu nguồn.
 export const BaseApiRegAppRowsSchema = z
   .array(AuthAppRowSchema)
   .transform((rows, ctx) => {
-    const seen = new Set<string>();
+    const seenAuthIds = new Set<string>();
+    const seenAppIds = new Set<string>();
     for (const row of rows) {
       const authId = row.authId.trim();
-      if (seen.has(authId)) {
+      const appId = row.appId.trim();
+      if (seenAuthIds.has(authId) || seenAppIds.has(appId)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: 'máy chủ trả danh sách ứng dụng không hợp lệ',
         });
         return z.NEVER;
       }
-      seen.add(authId);
+      seenAuthIds.add(authId);
+      seenAppIds.add(appId);
     }
     return rows;
   });
@@ -215,7 +222,31 @@ export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknow
 }
 export const DrugUsageRowsSchema = baseApiTypedRows(DrugUsageSchema);
 export const DrugFormulationUsageRowsSchema = baseApiTypedRows(DrugFormulationUsageSchema);
-export const SysOrgVoRowsSchema = baseApiTypedRows(SysOrgVoSchema);
+// Vòng 19 S1: trùng organizeId không trống (kể cả khác khoảng
+// trắng bao) là payload lệch spec OrgList List<SysOrgVo> — từng
+// qua thành số cơ sở giả ở trang chủ/connection-status, đồng bộ
+// chốt trùng phía client orgRowsState vòng 18. organizeId
+// null/trắng/thiếu thật (dòng demo upstream) và [] thật giữ
+// nguyên; guard field nullable cũ của SysOrgVoSchema không đổi.
+export const SysOrgVoRowsSchema = baseApiTypedRows(SysOrgVoSchema).transform(
+  (rows, ctx) => {
+    const seen = new Set<string>();
+    for (const row of rows) {
+      const organizeId =
+        typeof row.organizeId === 'string' ? row.organizeId.trim() : '';
+      if (!organizeId) continue;
+      if (seen.has(organizeId)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'máy chủ trả danh sách cơ sở không hợp lệ',
+        });
+        return z.NEVER;
+      }
+      seen.add(organizeId);
+    }
+    return rows;
+  },
+);
 // dot-2305 (partial-fix257, đóng residual verify296; mẫu
 // web-mrms dot-2300 + web-sett dot-2303 + web-base-hosp dot-2304
 // svc .extend() không chạm shared-types): đường svc
