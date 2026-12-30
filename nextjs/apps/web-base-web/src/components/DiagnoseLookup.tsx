@@ -17,7 +17,8 @@ function cell(v: unknown): string {
  * dot-72/102). Ô tìm kiếm lớn + bảng phân trang server-side qua BFF
  * GET /api/danh-muc/chan-doan: trình duyệt chỉ nhận pageSize dòng/trang,
  * dot-3412: premium ocean/trắng bảng-biểu mẫu-trạng thái (mẫu HIS/EMR: banner trạng thái có hành động thử lại, rỗng có hướng dẫn, focus rõ, đích chạm ≥44px; senior tự approve, không đổi logic/API). KHÔNG BAO GIỜ nhận full list 37781 dòng (BFF cache 60s, lọc + phân trang
- * ở server). Không nút thêm/sửa/xóa — ghi chờ quyết #1.
+ * ở server). Phần tra cứu này không có nút thêm/sửa/xóa; ghi thật ở mục
+ * Quản trị chẩn đoán bên dưới cùng trang.
  */
 export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
   const [keyword, setKeyword] = useState('');
@@ -82,7 +83,16 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
 
   function onSearch(e: React.FormEvent) {
     e.preventDefault();
-    setAppliedQ(keyword.trim());
+    const q = keyword.trim();
+    // dot-r15-s3: bấm Tìm kiếm lại với đúng từ khóa và trang hiện tại
+    // trước đây là no-op (state không đổi nên effect không chạy) — sau
+    // lỗi tải, người dùng kẹt với thông báo lỗi dù đã bấm tìm lại.
+    // Trường hợp đó tải lại tường minh; đổi từ khóa/trang vẫn qua effect.
+    if (q === appliedQ && page === 1) {
+      void load(q, 1);
+      return;
+    }
+    setAppliedQ(q);
     setPage(1);
   }
 

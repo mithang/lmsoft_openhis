@@ -15,8 +15,17 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <PremiumCatalogHero eyebrow="Viet HIS — Dữ liệu cơ bản" title="Vị trí hệ thống" />
-      <BaseCrudClient config={{ title: "Vị trí hệ thống", description: "Vị trí chức danh hệ thống: mã + tên + mô tả + thứ tự. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'Duty_GetGridJson', idField: 'Id', fields: [{ name: 'Code', label: 'Mã vị trí' , required: true, placeholder: 'Vui lòng nhập mã'}, { name: 'Name', label: 'Tên vị trí' , required: true, placeholder: 'Vui lòng nhập tên'}, { name: 'Description', label: 'Mô tả' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'Duty_GetFormJson', submitAction: 'Duty_SubmitForm' }} />
+      <PremiumCatalogHero
+        eyebrow="Viet HIS — Dữ liệu cơ bản"
+        title="Vị trí hệ thống"
+        intro={
+          <>
+            Danh mục vị trí chức danh dùng trong hệ thống — tìm theo tên hoặc mã, thêm và sửa ở biểu
+            mẫu quản trị bên dưới. Dữ liệu thật qua hệ thống gốc.
+          </>
+        }
+      />
+      <BaseCrudClient config={{ title: "Vị trí hệ thống", description: "Vị trí chức danh hệ thống: mã + tên + mô tả + thứ tự. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'Duty_GetGridJson', idField: 'Id', keywordPlaceholder: 'Tên/Mã', fields: [{ name: 'Code', label: 'Mã vị trí' , required: true, placeholder: 'Vui lòng nhập mã'}, { name: 'Name', label: 'Tên vị trí' , required: true, placeholder: 'Vui lòng nhập tên'}, { name: 'Description', label: 'Mô tả' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'Duty_GetFormJson', submitAction: 'Duty_SubmitForm' }} />
     </Shell>
   );
 }
