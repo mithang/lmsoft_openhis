@@ -580,3 +580,96 @@ Development → Testing → Review → Publishing, phạm vi chỉ gồm
 tài liệu ma trận này, `docs/livecheck112-plan.md` và
 `docs/round14-s6-workflow.md`, kèm kiểm tra khóa số lượng
 (counts/inventory lock test) vì tài liệu đổi số liệu vòng 13.
+
+## Vòng 15: kế hoạch kiểm tra trực tiếp lại 5 mục F3 rồi đợt L3 (slice S6)
+
+Vòng 15 là review round tiếp theo tiến tới 100 vòng review thật,
+mở từ V2.2 `e55bec24a` sau các hợp nhất vòng 14. Slice S6 chỉ
+thêm mục vòng 15 vào ma trận này và `docs/livecheck112-plan.md`,
+kèm `docs/round15-s6-workflow.md`; slice này không sửa mã, không
+sửa dữ liệu, không chạy bản dựng, không đăng nhập, không tự nâng
+PASS live, không tự hợp nhất, không tự đẩy mã, không xóa Web MVC
+và không đụng cây HO71. Mọi con số dưới đây tách bạch ba tầng:
+PASS-code của ma trận, PASS live đề nghị chờ parent kiểm chứng
+và PASS live chính thức sau khi parent kiểm chứng xong.
+
+Điểm xuất phát của vòng 15 giữ nguyên kết quả vòng 13 đã ghi ở
+mục vòng 14: PASS-code **112/112** trên mẫu số hiệu lực 112,
+PASS live đề nghị **21/112** (đợt L1 đạt trọn 10/10 và đợt L2
+đạt 11/16), **5/112** mục ủy quyền PARTIAL tầng kiểm tra trực
+tiếp, **86/112** mục chưa kiểm tra trực tiếp và PASS live chính
+thức vẫn **0/112** cho tới khi parent kiểm chứng 21 mục đề
+nghị. Kiểm tra cộng số: 21 + 5 + 86 = 112. Vòng 14 đã sửa các
+nhóm defect trạng thái tích chọn (checkstate), `AuthCancelAll`
+và số đếm (counts) của họ F3 ở tầng mã và kiểm thử, nhưng sửa ở
+tầng mã chưa phải bằng chứng trực tiếp, nên năm mục dưới đây
+vẫn giữ nguyên PARTIAL tầng kiểm tra trực tiếp cho tới khi
+web-checker kiểm lại trên web thật ở vòng 15.
+
+Thứ tự kiểm tra vòng 15, không đổi thứ tự để né defect đang mở:
+
+1. **Kiểm tra trực tiếp lại đúng 5 mục F3 còn PARTIAL:**
+   LC-030 `Organize/GetAuthOrganizeList`, LC-036
+   `Application/Organizes`, LC-037
+   `Application/UpdateAuthOrganizeList`, LC-038
+   `Application/AuthAllOrganize` và LC-039
+   `Application/AuthCancelAllOrganize`, theo tiêu chí riêng
+   từng mục trong `docs/livecheck112-plan.md`. Trọng tâm là
+   chứng minh ba nhóm defect vòng 13 đã hết trên dữ liệu thật:
+   trạng thái tích chọn khớp đúng dữ liệu ủy quyền thật của ứng
+   dụng đã chọn, số đếm trước và sau mỗi thao tác khớp số dòng
+   ủy quyền thật, và hủy ủy quyền tất cả chỉ xóa đúng ủy quyền
+   của ứng dụng giả đánh dấu rõ. Thao tác ghi chỉ trên ứng dụng
+   giả đánh dấu rõ, chụp trạng thái ủy quyền và số đếm trước và
+   sau, khôi phục nguyên trạng và dọn sạch hàng giả; danh sách
+   rỗng phải bị chặn đúng gốc và cho 0 lần ghi; ảnh máy tính và
+   điện thoại sau đăng nhập, phiên không hết hạn sớm.
+2. **Đợt L3 họ F2, 13 mục LC-011 đến LC-023:** chỉ mở sau khi
+   năm mục F3 trên đạt trọn 5/5 ở mức đề nghị nâng PASS live,
+   hoặc parent quyết định thứ tự khác và ghi lại quyết định đó.
+   Đợt L3 gồm từ điển dữ liệu LC-011 đến LC-016 ở `/tu-dien` và
+   loại dữ liệu LC-017 đến LC-023 ở
+   `/du-lieu-co-ban/sys-items`, chạy theo tiêu chí riêng từng
+   mục trong `docs/livecheck112-plan.md` và danh sách kiểm tra
+   chi tiết `docs/round14-l3-f2-checklist.md`: đọc dữ liệu thật
+   trước, thăm dò biểu mẫu không hợp lệ trước khi lưu cho 0 lần
+   ghi, ghi duy nhất trên hàng giả đánh dấu rõ rồi vô hiệu, khôi
+   phục và dọn sạch theo đúng giao thức đã ghi, ảnh máy tính và
+   điện thoại sau đăng nhập, tiếng Việt đủ dấu, phiên không hết
+   hạn sớm trong suốt đợt.
+
+Tiêu chí nâng PASS live từ mức đề nghị 21/112 hiện tại:
+
+- Chỉ đề nghị nâng từng mục khi bằng chứng vòng 15 của chính
+  mục đó đủ năm điều kiện ở mục tiêu chí nâng trạng thái trong
+  `docs/livecheck112-plan.md`: luồng thật trên dữ liệu thật qua
+  giao diện thật, tiêu chí riêng của mục đạt, bằng chứng ghi đủ
+  thời gian, route, mã HTTP và `sub_code` khi có, ảnh máy tính
+  và điện thoại sau đăng nhập, số lần ghi và số bản ghi trước và
+  sau nếu có ghi, giao diện xanh nước biển và trắng với tiếng
+  Việt đủ dấu và phiên không hết hạn sớm. Mục không có trang
+  riêng thì ảnh của trang chứa nó và ghi rõ trang chứa.
+- Không tự nâng khi chưa có bằng chứng của web-checker và
+  parent kiểm chứng: web-checker chỉ đề nghị nâng từng mục kèm
+  bằng chứng, parent kiểm chứng bằng chứng của chính mục đó
+  xong mới ghi PASS live chính thức vào ma trận. Không nâng
+  hàng loạt theo họ, không nâng theo kết quả vòng trước, không
+  nâng theo kiểm thử targeted hay bản dựng xanh, và slice tài
+  liệu này không nâng mục nào.
+- Mục nào còn defect sau kiểm lại thì giữ nguyên PARTIAL tầng
+  kiểm tra trực tiếp, hoặc hạ MISSING nếu route hay action không
+  còn gọi được, kèm defect cụ thể của chính mục đó; các mục còn
+  lại trong cùng lượt vẫn xét riêng theo bằng chứng của mình.
+- Trần của vòng này là **39/112** nếu trọn: 21 mục đề nghị hiện
+  tại + 5 mục F3 kiểm lại đạt trọn + 13 mục L3 đạt trọn = 39.
+  Trần này chỉ thành PASS live chính thức khi parent kiểm chứng
+  xong cả 21 mục đề nghị trước đây lẫn 18 mục mới; nếu chỉ một
+  phần đạt thì PASS live đề nghị bằng 21 cộng số mục mới đạt
+  thật, phần chưa đạt giữ nguyên PARTIAL hoặc chưa kiểm tra trực
+  tiếp, và 73 mục của các đợt L4 đến L7 vẫn chưa kiểm tra trực
+  tiếp (39 + 73 = 112 khi đạt trọn trần). Cổng xóa Web MVC vẫn
+  đóng trong mọi trường hợp của vòng này.
+
+Quy trình vòng 15 slice S6 đủ sáu bước Planning → Review →
+Development → Testing → Review → Publishing, ghi tại
+`docs/round15-s6-workflow.md`.

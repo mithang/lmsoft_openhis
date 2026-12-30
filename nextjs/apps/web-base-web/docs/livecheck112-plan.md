@@ -371,3 +371,114 @@ Kế hoạch vòng 14 cho phần còn lại của L2:
    Trạng thái: chưa sửa; cần xác định đúng tầng mã hóa gây mất
    dấu trước khi ghi lại dữ liệu giả cho các đợt kiểm tra sau,
    và dọn sạch hàng giả về 0 trước khi đưa lên môi trường thật.
+
+## Cập nhật vòng 15: kiểm tra trực tiếp lại 5 mục F3 rồi đợt L3 (slice S6)
+
+Mục này chỉ thêm kế hoạch vòng 15, không đổi bảng 112 mục và
+không đổi trạng thái mục nào. Điểm xuất phát giữ nguyên kết quả
+vòng 13 đã ghi ở mục cập nhật vòng 14: PASS-code **112/112**,
+PASS live đề nghị **21/112** (đợt L1 đạt trọn 10/10, đợt L2 đạt
+11/16) chờ parent kiểm chứng, **5/112** mục ủy quyền PARTIAL
+tầng kiểm tra trực tiếp, **86/112** mục chưa kiểm tra trực tiếp
+và PASS live chính thức vẫn **0/112** cho tới khi parent kiểm
+chứng. Kiểm tra cộng số: 21 + 5 + 86 = 112. Các sửa chữa họ F3
+của vòng 14 ở tầng mã và kiểm thử chưa phải bằng chứng trực
+tiếp, nên năm mục PARTIAL chỉ hết PARTIAL khi web-checker kiểm
+lại trên web thật theo kế hoạch dưới đây và parent kiểm chứng
+xong.
+
+### Điều kiện tiên quyết của vòng 15
+
+1. Bản dựng phải qua cổng bộ nhớ đã chốt (heap1536, bộ nhớ khả
+   dụng tối thiểu 1400MB, một bản dựng tại một thời điểm); chưa
+   qua cổng thì ghi rõ bị chặn và không lấy ảnh hay bằng chứng
+   cũ thay thế.
+2. Dịch vụ nền thật phải kiểm chứng trực tiếp trước khi đăng
+   nhập, SSO qua `http://127.0.0.1:5208`. Đăng nhập tối đa một
+   lần với giá trị băm đã kiểm tra trước khi đăng nhập; sai một
+   lần là dừng và điều tra, không thử lại, không lộ khóa phiên.
+3. Đọc lại trạng thái `identitySig` trong
+   `docs/identity-sig-registry.md` tại thời điểm chạy; luồng
+   thật nhận lỗi chữ ký thì dừng, ghi defect, không tắt kiểm
+   chứng để cho qua.
+4. Ghi sổ từng yêu cầu theo thời gian, route, mã HTTP và
+   `sub_code` khi có. Mọi thăm dò không hợp lệ phải cho 0 lần
+   ghi và số bản ghi trước và sau không đổi; bất kỳ lần ghi nào
+   ngoài hàng giả đánh dấu rõ đều phải công khai ngay kèm cách
+   dọn và dừng đợt cho tới khi parent xử lý.
+
+### Bước 1: kiểm tra trực tiếp lại 5 mục F3 còn PARTIAL
+
+Kiểm đúng năm mục LC-030, LC-036, LC-037, LC-038 và LC-039
+trước, theo tiêu chí riêng từng mục trong bảng 112 mục ở trên,
+để chứng minh ba nhóm defect vòng 13 đã hết trên dữ liệu thật:
+
+| Mã | Mục ma trận | Controller/Action gốc | Điều phải chứng minh khi kiểm lại |
+| --- | ---: | --- | --- |
+| LC-030 | 35 | `Organize/GetAuthOrganizeList` | Danh sách cơ sở được ủy quyền và trạng thái tích chọn khớp dữ liệu thật của ứng dụng đã chọn; ứng dụng chưa có ủy quyền hiện trạng thái rỗng trung thực |
+| LC-036 | 42 | `Application/Organizes` | Trang ủy quyền mở đúng ngữ cảnh ứng dụng đã chọn, trạng thái tích chọn khớp dữ liệu thật trên máy tính và điện thoại, không tích sẵn sai và không mất trạng thái khi tải lại trang |
+| LC-037 | 43 | `Application/UpdateAuthOrganizeList` | Chỉ ghi trên ứng dụng giả đánh dấu rõ; số đếm ủy quyền trước và sau khớp số dòng thật đã thêm và bớt, khôi phục nguyên trạng; danh sách rỗng bị chặn đúng gốc và cho 0 lần ghi |
+| LC-038 | 44 | `Application/AuthAllOrganize` | Chỉ thao tác trên ứng dụng giả đánh dấu rõ; ủy quyền tất cả cho số đếm sau khớp toàn bộ cơ sở thật được phép, không ghi trùng dòng đã có, rồi khôi phục nguyên trạng |
+| LC-039 | 45 | `Application/AuthCancelAllOrganize` | Chỉ thao tác trên ứng dụng giả đánh dấu rõ; hủy ủy quyền tất cả xóa đúng toàn bộ ủy quyền của ứng dụng giả, số đếm sau bằng 0, không chạm ủy quyền của ứng dụng thật, rồi khôi phục nguyên trạng |
+
+Cả năm mục dùng chung một lượt đăng nhập, ảnh máy tính và điện
+thoại sau đăng nhập cho từng mục, phiên không hết hạn sớm trong
+suốt bước này. Mục nào còn lệch trạng thái tích chọn, lệch số
+đếm hoặc hủy ủy quyền tất cả chưa đúng thì giữ nguyên PARTIAL
+kèm defect cụ thể của chính mục đó và không mở bước 2, trừ khi
+parent quyết định thứ tự khác và ghi lại quyết định đó.
+
+### Bước 2: đợt L3 họ F2, 13 mục LC-011 đến LC-023
+
+Chỉ mở đợt L3 khi bước 1 đạt trọn 5/5 ở mức đề nghị nâng PASS
+live, hoặc parent quyết định thứ tự khác và ghi lại quyết định
+đó; không mở đợt mới để né defect đang mở của họ F3. Đợt L3
+kiểm đủ 13 mục theo tiêu chí riêng từng mục trong bảng 112 mục
+và danh sách kiểm tra chi tiết `docs/round14-l3-f2-checklist.md`:
+
+- LC-011 đến LC-016, từ điển dữ liệu `ItemsData` ở `/tu-dien`:
+  trang, biểu mẫu thêm và sửa, danh sách chọn, lưới, nạp biểu
+  mẫu và lưu biểu mẫu.
+- LC-017 đến LC-023, loại dữ liệu `ItemsType` ở
+  `/du-lieu-co-ban/sys-items`: trang, biểu mẫu thêm và sửa, cây
+  chọn loại cha, cây loại, lưới cây, nạp biểu mẫu và lưu biểu
+  mẫu.
+- Thứ tự trong đợt: đọc dữ liệu thật trước, rồi thăm dò biểu
+  mẫu không hợp lệ trước khi lưu cho 0 lần ghi (bỏ tích hộp
+  kiểm trạng thái đang tích sẵn trước khi bấm lưu), cuối cùng
+  mới ghi trên hàng giả đánh dấu rõ trong một cửa sổ ngắn rồi
+  vô hiệu, khôi phục và dọn sạch theo giao thức hàng giả của
+  danh sách kiểm tra L3. Không sửa và không lưu bất kỳ bản ghi
+  thật nào; mã bản ghi không tồn tại dùng để thăm dò phải thật
+  sự không tồn tại, không đệm khoảng trắng vào mã thật.
+- Bằng chứng từng mục gồm thời gian, route, mã HTTP và
+  `sub_code` khi có, ảnh máy tính và điện thoại sau đăng nhập
+  (mục không có trang riêng thì ảnh của trang chứa nó, ghi rõ
+  trang chứa), số lần ghi, số bản ghi trước và sau nếu có ghi,
+  giao diện xanh nước biển và trắng, tiếng Việt đủ dấu, phiên
+  không hết hạn sớm và tải lại trang giữa chừng vẫn giữ phiên.
+
+### Tiêu chí nâng PASS live và trần của vòng 15
+
+- Mức hiện tại là PASS live đề nghị **21/112** chờ parent kiểm
+  chứng; PASS live chính thức vẫn **0/112**. Không tự nâng mục
+  nào khi chưa có bằng chứng của web-checker và parent kiểm
+  chứng: web-checker chỉ đề nghị nâng từng mục khi bằng chứng
+  vòng 15 của chính mục đó đủ năm điều kiện ở mục tiêu chí nâng
+  trạng thái của tài liệu này, parent kiểm chứng bằng chứng đó
+  xong mới ghi PASS live chính thức. Không nâng hàng loạt theo
+  họ, không nâng theo kết quả vòng trước, kiểm thử targeted hay
+  bản dựng xanh.
+- Nếu bước 1 đạt trọn 5/5 và parent kiểm chứng xong cả phần đề
+  nghị trước đây lẫn phần mới, PASS live tối đa sau bước 1 là
+  **26/112** (21 + 5), đóng trọn hai đợt L1 và L2.
+- Trần của vòng này là **39/112** nếu trọn cả hai bước:
+  21 + 5 + 13 = 39, còn lại 73 mục của các đợt L4 đến L7 chưa
+  kiểm tra trực tiếp (39 + 73 = 112). Đây là trần theo phạm vi
+  vòng 15, không phải kết quả hiện tại. Đạt một phần thì chỉ
+  cộng số mục đạt thật vào mức đề nghị 21/112, mục còn defect
+  giữ nguyên PARTIAL hoặc hạ MISSING kèm defect, mục chưa chạy
+  giữ nguyên chưa kiểm tra trực tiếp.
+- Cổng xóa Web MVC vẫn đóng sau vòng 15 trong mọi trường hợp;
+  chỉ xét xóa sau khi đủ 112 mục PASS live, đủ 100 vòng review
+  thật và parent kiểm chứng xong.
