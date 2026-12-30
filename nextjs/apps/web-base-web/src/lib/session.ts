@@ -195,20 +195,24 @@ function copyOperator(operator: OperatorModel): OperatorModel {
   return out as OperatorModel;
 }
 
+/**
+ * Vòng 27 S5: danh tính thật là một trong hai mã userId/userCode
+ * không trắng, như hợp đồng UALogin gốc — phiên trắng danh tính
+ * không được mint (createSession) hay xoay sang (rotateSessionId).
+ */
+function hasOperatorIdentity(operator: OperatorModel | null | undefined): boolean {
+  return (
+    (typeof operator?.userId === 'string' && !!operator.userId.trim()) ||
+    (typeof operator?.userCode === 'string' && !!operator.userCode.trim())
+  );
+}
+
 export function createSession(operator: OperatorModel): { id: string; expiresAt: number } {
   // dot-3384: production thiếu secret mạnh -> throw rõ ràng thay vì
   // mint phiên trần không ký (fail-closed, mẫu hosp dot-2817).
   const secretError = productionSessionSecretError();
   if (secretError) throw new Error(secretError);
-  // Vòng 27 S5: không mint phiên danh tính trắng tại nguồn —
-  // validateSsoToken đã chặn UserId/UserCode toàn khoảng trắng
-  // từ vòng 20 nhưng createSession/login vẫn nhận, nên phiên
-  // không danh tính vào được shell. Chỉ cần một trong hai mã
-  // thật như hợp đồng UALogin gốc; thiếu cả hai thì từ chối.
-  const hasIdentity =
-    (typeof operator?.userId === 'string' && !!operator.userId.trim()) ||
-    (typeof operator?.userCode === 'string' && !!operator.userCode.trim());
-  if (!hasIdentity) {
+  if (!hasOperatorIdentity(operator)) {
     throw new Error('Phiên đăng nhập thiếu mã người dùng');
   }
   const id = randomUUID();
@@ -239,8 +243,9 @@ export function getSession(id: string | undefined | null): OperatorModel | null 
 /**
  * Vòng 28 S2 (MustChangePassword, mẫu web-base-hosp
  * updateSessionOperator): thay operator của phiên đang sống tại
- * chỗ — dùng khi tự đổi mật khẩu xong để xóa cờ hạn chế khỏi chính
- * phiên hiện hành, không mint phiên mới/không đổi cookie. Giữ
+ * chỗ, không đổi cookie. Vòng 32 S5 đường tự đổi mật khẩu không
+ * còn dùng helper này mà xoay id (rotateSessionId ở dưới); helper
+ * giữ cho cập nhật operator không kèm sự kiện bảo mật. Giữ
  * nguyên mốc mint (trần tuyệt đối 12 giờ không bị gia hạn lén) và
  * trượt idle như getSession. Id lạ/hết hạn/đã hủy -> false, không
  * hồi sinh phiên.
@@ -258,6 +263,47 @@ export function updateSessionOperator(
   rec.operator = copyOperator(operator);
   slideRecord(rec, now);
   return true;
+}
+
+/**
+ * Vòng 32 S5 (residual vòng 30): xoay id phiên sau sự kiện bảo
+ * mật — tự đổi mật khẩu thành công. Trước đây đổi mật khẩu chỉ
+ * xóa cờ MustChangePassword tại chỗ trên id cũ
+ * (updateSessionOperator) nên id đã lộ trong lúc dùng mật khẩu
+ * tạm (log/cache/máy dùng chung) vẫn sống tiếp sau khi mật khẩu
+ * đã đổi. Nay record chuyển nguyên sang id randomUUID mới, id cũ
+ * bị xóa khỏi store trong cùng thao tác đồng bộ (không cửa sổ
+ * hai id cùng sống), operator thay bằng bản caller đưa (đã xóa
+ * cờ) hoặc giữ nguyên khi không đưa. Giữ nguyên mốc mint nên
+ * trần tuyệt đối 12 giờ không bị gia hạn lén qua mỗi lần đổi mật
+ * khẩu; idle trượt như getSession, cookieIssuedAt đặt lại để
+ * caller phát cookie mới ngay (không chờ throttle refresh).
+ * Fail-closed: id lạ/hết hạn/chữ ký sai -> null, không hồi sinh;
+ * operator trắng danh tính -> null và không đụng phiên cũ (caller
+ * quyết định hủy + bắt đăng nhập lại, xem must-change-password).
+ */
+export function rotateSessionId(
+  presentedId: string | undefined | null,
+  operator?: OperatorModel,
+): { id: string; expiresAt: number } | null {
+  if (operator !== undefined && !hasOperatorIdentity(operator)) return null;
+  const bareId = resolvePresentedSessionId(presentedId);
+  if (!bareId) return null;
+  const rec = store.get(bareId);
+  if (!rec) return null;
+  const now = Date.now();
+  if (rec.expiresAt < now) { store.delete(bareId); return null; }
+  const id = randomUUID();
+  store.delete(bareId);
+  const next: SessionRecord = {
+    operator: copyOperator(operator ?? rec.operator),
+    createdAt: rec.createdAt,
+    expiresAt: rec.expiresAt,
+    cookieIssuedAt: now,
+  };
+  slideRecord(next, now);
+  store.set(id, next);
+  return { id, expiresAt: next.expiresAt };
 }
 
 export function destroySession(id: string | undefined | null): void {

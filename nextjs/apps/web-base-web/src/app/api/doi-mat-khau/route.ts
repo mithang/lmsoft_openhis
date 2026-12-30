@@ -4,13 +4,16 @@ import { callBase, identityFromOperator } from '@/lib/base-api';
 import { resolveBaseOrganizeId } from '@/lib/base-bff';
 import { invalidateMustChangePasswordCache } from '@/lib/baseapi';
 import {
+  PASSWORD_CHANGED_RELOGIN_ERROR,
   ackMustChangeEnforced,
   clearMustChangeSession,
 } from '@/lib/must-change-password';
 import { validatePersonalPassword } from '@/lib/personal-password';
 import {
   SESSION_COOKIE,
+  clearSessionCookieHeader,
   getSession,
+  sessionCookieHeader,
   withSessionRefresh,
 } from '@/lib/session';
 
@@ -68,15 +71,47 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     );
     // Backend đã xóa cờ MustChangePassword DB — xóa cờ session BFF
     // + operator SSO Redis + cache enrich, phiên hết hạn chế ngay
-    // (không chờ đăng nhập lại hồi sinh cờ cũ).
-    await clearMustChangeSession(req, operator);
+    // (không chờ đăng nhập lại hồi sinh cờ cũ). Vòng 32 S5: cùng
+    // lúc xoay id phiên, id cũ chết ngay; response phát cookie id
+    // mới tường minh + no-store, không qua withSessionRefresh theo
+    // cookie cũ đã chết (reply() chỉ còn cho nhánh lỗi/validate,
+    // khi phiên cũ còn sống nguyên).
+    const rotated = await clearMustChangeSession(req, operator);
     invalidateMustChangePasswordCache(operator);
-    return reply({
-      ok: true,
-      data,
-      mustChangePassword: false,
-      mustChangeEnforced: ackMustChangeEnforced(data),
-    });
+    if (!rotated) {
+      // Phiên chết trong lúc chờ upstream: mật khẩu đã đổi thật
+      // nhưng không còn phiên để xoay — fail-closed 401 + xóa
+      // cookie, bắt đăng nhập lại bằng mật khẩu mới.
+      return NextResponse.json(
+        {
+          ok: false,
+          error: PASSWORD_CHANGED_RELOGIN_ERROR,
+          mustChangePassword: false,
+          mustChangeEnforced: ackMustChangeEnforced(data),
+        },
+        {
+          status: 401,
+          headers: {
+            'Cache-Control': 'no-store',
+            'Set-Cookie': clearSessionCookieHeader(),
+          },
+        },
+      );
+    }
+    return NextResponse.json(
+      {
+        ok: true,
+        data,
+        mustChangePassword: false,
+        mustChangeEnforced: ackMustChangeEnforced(data),
+      },
+      {
+        headers: {
+          'Cache-Control': 'no-store',
+          'Set-Cookie': sessionCookieHeader(rotated.id, rotated.expiresAt),
+        },
+      },
+    );
   } catch (e) {
     return reply(
       { ok: false, error: friendlyErrorMessage(e, 'Không gọi được API gốc') },

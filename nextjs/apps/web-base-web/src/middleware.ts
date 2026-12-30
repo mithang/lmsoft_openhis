@@ -113,7 +113,14 @@ export function middleware(req: NextRequest) {
   }
   if (!req.cookies.get(SESSION_COOKIE)?.value) {
     if (pathname.startsWith('/api/')) {
-      return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+      // Vòng 32 S5: 401 xác thực ở middleware không qua
+      // withSessionRefresh nên no-store tường minh như response
+      // auth/CSRF khác — cache không giữ/phát lại trạng thái
+      // chưa đăng nhập sau khi đã đăng nhập/đổi tài khoản.
+      return NextResponse.json(
+        { ok: false, error: 'Phiên đăng nhập không hợp lệ' },
+        { status: 401, headers: { 'Cache-Control': 'no-store' } },
+      );
     }
     if (req.cookies.get(SSO_COOKIE)?.value) {
       const adopt = new URL('/api/auth/sso-adopt', req.url);

@@ -1,7 +1,7 @@
 import type { OperatorModel } from '@his-next/shared-types';
 import { NextResponse } from 'next/server';
 import { SESSION_COOKIE, SSO_COOKIE } from './cookies';
-import { updateSessionOperator, withSessionRefresh } from './session';
+import { destroySession, rotateSessionId, withSessionRefresh } from './session';
 import { clearSsoMustChangePassword } from './sso-adopt';
 
 /**
@@ -106,22 +106,36 @@ export function ackMustChangeEnforced(data: unknown): boolean {
 /**
  * Tự đổi mật khẩu thành công (DB đã xóa cờ): xóa cờ ở session BFF
  * hiện hành + bản operator SSO Redis (compare-and-set trong
- * sso-adopt, không hồi sinh phiên SIDELINED). Trả true khi session
- * BFF đã xóa cờ. Cache enrich authoritative do caller xóa qua
+ * sso-adopt, không hồi sinh phiên SIDELINED). Vòng 32 S5: đồng
+ * thời XOAY id phiên BFF (rotateSessionId, giữ trần tuyệt đối 12
+ * giờ) — id cũ chết ngay, caller phải phát cookie của id mới
+ * trong cùng response, không qua withSessionRefresh theo cookie
+ * cũ đã chết. Xoay không được (phiên chết trong lúc chờ upstream)
+ * thì hủy nốt id trình kèm fail-closed và trả null: caller trả
+ * 401 bắt đăng nhập lại bằng mật khẩu mới, không báo thành công
+ * trên phiên không còn sống, không hồi sinh. Cờ SSO Redis vẫn
+ * xóa bất kể kết quả xoay vì DB đã xóa cờ thật. Cache enrich
+ * authoritative do caller xóa qua
  * invalidateMustChangePasswordCache (lib/baseapi) — tách để tránh
  * vòng import must-change-password <-> baseapi.
  */
 export async function clearMustChangeSession(
   req: CookieReader,
   operator: OperatorModel,
-): Promise<boolean> {
-  const cleared = updateSessionOperator(
-    req.cookies?.get(SESSION_COOKIE)?.value,
+): Promise<{ id: string; expiresAt: number } | null> {
+  const presented = req.cookies?.get(SESSION_COOKIE)?.value;
+  const rotated = rotateSessionId(
+    presented,
     withMustChangePassword(operator, false),
   );
+  if (!rotated) destroySession(presented);
   const ssoToken = req.cookies?.get(SSO_COOKIE)?.value;
   if (ssoToken?.trim()) {
     await clearSsoMustChangePassword(ssoToken).catch(() => false);
   }
-  return cleared;
+  return rotated;
 }
+
+/** Thông điệp khi mật khẩu đã đổi nhưng phiên không xoay được. */
+export const PASSWORD_CHANGED_RELOGIN_ERROR =
+  'Mật khẩu đã đổi nhưng phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại bằng mật khẩu mới.';
