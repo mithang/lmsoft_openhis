@@ -154,13 +154,17 @@ describe('dot-2652 X-21 pagination landmark + live counts', () => {
 
   it('cảnh báo hiện một phần sau tải async aria-live polite', () => {
     const perm = read('src/app/to-chuc/phan-quyen/PermissionTreeClient.tsx');
+    // Mẫu 3: dòng cảnh báo cắt danh sách chữ xanh biển đậm/
+    // slate, không còn amber; aria-live + nguyên văn giữ nguyên.
     expect(perm).toMatch(
-      /<p className="mt-2 text-sm text-amber-800" aria-live="polite">\s*Danh sách vai trò đang hiện/,
+      /<p className="mt-2 text-sm text-(?:\[#003087\]|slate-\d+)" aria-live="polite">\s*Danh sách vai trò đang hiện/,
     );
+    expect(perm).not.toMatch(/\btext-amber-\d/);
     const auth = read('src/app/to-chuc/ung-dung/ApplicationOrganizeAuth.tsx');
     expect(auth).toMatch(
-      /<p className="mt-2 text-sm text-amber-800" aria-live="polite">\s*Danh sách ứng dụng đang hiện/,
+      /<p className="mt-2 text-sm text-(?:\[#003087\]|slate-\d+)" aria-live="polite">\s*Danh sách ứng dụng đang hiện/,
     );
+    expect(auth).not.toMatch(/\btext-amber-\d/);
     const notice = read('src/components/NoticeCenter.tsx');
     expect(notice).toMatch(
       /data-testid="thong-bao-inbox-truncated" aria-live="polite"/,

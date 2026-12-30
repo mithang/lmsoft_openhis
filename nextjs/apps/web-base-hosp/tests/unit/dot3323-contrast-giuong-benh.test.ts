@@ -54,7 +54,8 @@ describe('dot-3323 contrast giường bệnh', () => {
   });
 
   it('mọi dòng chữ trắng đều có nền đậm tường minh cùng dòng (không trắng-trên-trắng)', () => {
-    const darkBg = /bg-(\[#003087\]|red-700|amber-700)/;
+    // Mẫu 3: chữ trắng chỉ trên xanh biển đậm hoặc đỏ lỗi.
+    const darkBg = /bg-(\[#003087\]|red-700)/;
     for (const line of src.split('\n')) {
       if (line.includes('text-white')) expect(line).toMatch(darkBg);
     }

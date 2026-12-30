@@ -27,9 +27,9 @@ function contrast(a: string, b: string): number {
 
 const RAINBOW =
   /\b(?:bg|text|from|via|to|ring|border|shadow)-(?:teal|emerald|violet|fuchsia|purple|indigo|amber|orange|rose|cyan|sky)-\d/;
-// WardBed giữ hổ phách/đỏ làm tín hiệu cảnh báo/lỗi, chỉ cấm accent trang trí.
+// Mẫu 3: WardBed cũng bỏ hổ phách/xanh lá, chỉ đỏ lỗi được giữ.
 const RAINBOW_WARD =
-  /\b(?:bg|text|from|via|to|ring|border|shadow)-(?:teal|emerald|violet|fuchsia|purple|indigo|orange|rose|cyan|sky)-\d/;
+  /\b(?:bg|text|from|via|to|ring|border|shadow)-(?:teal|emerald|green|amber|violet|fuchsia|purple|indigo|orange|rose|cyan|sky)-\d/;
 
 describe('dot-3339 ocean hero/KPI', () => {
   it('hero mọi accent về xanh biển đậm #003087/#003087, hết cầu vồng/teal/emerald', () => {
@@ -76,7 +76,7 @@ describe('dot-3339 ocean giường bệnh (WardBedClient)', () => {
   });
 
   it('mọi dòng chữ trắng có nền đậm tường minh cùng dòng, cặp màu AA', () => {
-    const darkBg = /bg-(\[#003087\]|\[#003087\]|red-700|amber-700)/;
+    const darkBg = /bg-(\[#003087\]|red-700)/;
     for (const line of ward.split('\n')) {
       if (line.includes('text-white')) expect(line).toMatch(darkBg);
     }

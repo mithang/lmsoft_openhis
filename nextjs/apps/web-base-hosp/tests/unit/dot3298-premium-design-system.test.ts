@@ -64,12 +64,12 @@ describe('dot-3298 premium design-system', () => {
     expect(premium).toContain('::-webkit-scrollbar-thumb');
   });
 
-  it('body/main gradient nhạt, sidebar aside navy chữ sáng, selector không phá hộp amber', () => {
+  it('body/main gradient nhạt, sidebar aside navy chữ sáng, selector không phá hộp cảnh báo trắng', () => {
     expect(premium).toMatch(/body \{\s*background-image: var\(--his-gradient-page\)/);
     expect(premium).toMatch(/main \{\s*background-image:/);
     expect(premium).toMatch(/aside \{\s*background: var\(--his-gradient-sidebar\)/);
     // Chỉ nhắm utility chữ tối của Shell/nav, không nhuộm `aside p` trần
-    // (hộp cảnh báo bg-amber-50/text-amber-900 phải giữ nền sáng chữ tối).
+    // (hộp cảnh báo trắng/vạch #003087 mẫu 3 phải giữ nền sáng chữ tối).
     for (const sel of ['aside .text-teal-800', 'aside .text-slate-500', 'aside .text-slate-800']) {
       expect(premium, sel).toContain(sel);
     }
@@ -84,10 +84,17 @@ describe('dot-3298 premium design-system', () => {
   it('thẻ radius 16 + shadow, thead navy/teal sticky chữ trắng, nút chính gradient, ô nhập radius 12 + focus ring', () => {
     expect(premium).toMatch(/\.his-surface,[\s\S]*?border-radius: var\(--his-radius-lg\)/);
     expect(premium).toContain('box-shadow: var(--his-shadow-sm)');
-    // Sticky giữ từ lớp trước, premium chỉ thêm nền/chữ và trừ thead amber.
+    // Sticky giữ từ lớp trước, premium chỉ thêm nền/chữ cho thead.
+    // Mẫu 3 bỏ thead amber nên selector loại trừ cũ (nếu còn) chỉ
+    // được phép là dạng :not(.bg-amber-100), không bắt buộc nữa.
     expect(before).toMatch(/thead th \{\s*position: sticky/);
-    expect(premium).toContain('thead:not(.bg-amber-100) th');
-    expect(premium).toMatch(/thead:not\(\.bg-amber-100\) th \{\s*background: var\(--his-gradient-thead\);\s*color: #ffffff/);
+    expect(premium).toMatch(
+      /thead(?::not\(\.bg-amber-100\))? th \{\s*background: var\(--his-gradient-thead\);\s*color: #ffffff/,
+    );
+    // Không còn hex hổ phách/xanh lá hiển thị trong lớp premium.
+    expect(premium.toLowerCase()).not.toMatch(
+      /#(?:fffbeb|fef3c7|fde68a|92400e|78350f|f59e0b|b45309|ecfdf5|a7f3d0|065f46|047857|059669)\b/,
+    );
     // Nút chính: token bg-teal nguyên class (không khớp hover:bg-*).
     expect(premium).toContain('button.bg-teal-700');
     expect(premium).not.toContain("[class*='bg-teal']");

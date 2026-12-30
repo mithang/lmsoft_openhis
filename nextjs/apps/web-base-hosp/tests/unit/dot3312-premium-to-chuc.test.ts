@@ -103,7 +103,12 @@ describe('dot-3312 cây menu/phân quyền rõ cấp', () => {
   it('cây quyền badge cấp, dòng đã chọn/một phần phân biệt, checkbox nguyên vẹn', () => {
     expect(permTree).toContain('Cấp {node.depth + 1}');
     expect(permTree).toContain('border-l-[#003087] bg-white/80');
-    expect(permTree).toContain('border-l-amber-500');
+    // Mẫu 3: dòng chọn một phần phân biệt bằng vạch xanh biển/
+    // slate + nền trắng/xám nhạt, không còn amber.
+    expect(permTree).toMatch(
+      /isPartial \? 'border-l-(?:\[#003087\]|slate-\d+)[^']*'/,
+    );
+    expect(permTree).not.toMatch(/\b(?:bg|text|border|ring)-amber-\d/);
     expect(permTree).toContain('data-permission-check=""');
     expect(permTree).toContain('el.indeterminate = isPartial && !isChecked');
     expect(permTree).toContain('togglePermission(nodes, checked, node.id, e.target.checked)');

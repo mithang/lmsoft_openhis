@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 // xanh biển chính #003087, accent sáng #003087, nền trắng/#f4f9fc,
 // viền #d7e6ef, chữ #102a3c, chữ phụ #476274. Bỏ teal/emerald/xanh
 // lá + hổ phách làm màu chủ đạo, giảm gradient rực, nghiêm túc y tế;
-// xanh lá/vàng/đỏ chỉ còn ở trạng thái success/warning/danger.
+// mẫu 3: success/warning về trắng/xanh biển đậm/slate, chỉ
+// danger giữ đỏ (ngoại lệ ngữ nghĩa duy nhất).
 // Giữ Be Vietnam Pro, token cũ dạng alias, input 48px, focus guard
 // 2px (đổi màu xanh biển chính) và mọi guard a11y/print. Test đọc
 // file thật + tính tương phản từ hex, không khẳng định bằng mắt.
@@ -63,17 +64,21 @@ describe('dot-3335 ocean token', () => {
     }
   });
 
-  it('không còn hex teal/emerald/hổ phách chủ đạo trong globals', () => {
+  it('không còn hex teal/emerald/hổ phách/xanh lá trong globals', () => {
+    // Chỉ kiểm code thật, bỏ comment lịch sử nêu màu cũ.
+    const cssCode = css.replace(/\/\*[\s\S]*?\*\//g, '');
     for (const hex of [
       '#0f766e', '#115e59', '#134e4a', '#0d9488', '#14b8a6',
       '#f0fdfa', '#ccfbf1', '#99f6e4', '#5eead4', '#7fd1c0',
       '#042f2e', '#031f2e', '#0b3b4a', '#0f3d4a', '#d1fae5',
-      '#d97706', '#fcd34d',
+      '#d97706', '#fcd34d', '#fffbeb', '#fef3c7', '#fde68a',
+      '#92400e', '#78350f', '#f59e0b', '#b45309', '#ecfdf5',
+      '#a7f3d0', '#065f46', '#047857', '#059669',
       'rgb(20 184 166', 'rgb(45 212 191', 'rgb(94 234 212',
       'rgb(15 118 110', 'rgb(252 211 77', 'rgb(245 158 11',
       'from-teal-', 'via-teal-', 'to-teal-', 'ring-teal-',
     ]) {
-      expect(css.toLowerCase()).not.toContain(hex);
+      expect(cssCode.toLowerCase()).not.toContain(hex);
     }
     // Selector legacy bg-teal/text-teal giữ để nhuộm lại DOM chưa
     // đổi class, nhưng màu hiển thị là gradient/chữ ocean.
@@ -83,21 +88,33 @@ describe('dot-3335 ocean token', () => {
     expect(css).toMatch(/aside \.text-teal-800 \{\s*color: #9ccfe8/);
   });
 
-  it('success/warning/danger chỉ còn ở trạng thái, giữ nguyên cặp AA', () => {
-    for (const token of [
-      '--his-success: #047857',
-      '--his-success-bg: #ecfdf5',
-      '--his-warning: #92400e',
-      '--his-warning-bg: #fffbeb',
-      '--his-danger: #b91c1c',
-      '--his-danger-bg: #fef2f2',
-      '--his-info: #003087',
-      '--his-info-bg: #edf5fa',
+  it('success/warning trắng-xanh mẫu 3, danger giữ đỏ, cặp AA', () => {
+    // Token ngữ nghĩa còn tên để nơi dùng không đổi, nhưng giá
+    // trị success/warning phải là xanh biển đậm/slate trên
+    // trắng/xanh nhạt — không emerald/amber.
+    const tokenValue = (name: string) => {
+      const m = css.match(new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`));
+      expect(m, name).not.toBeNull();
+      return m![1].toLowerCase();
+    };
+    for (const name of [
+      '--his-success', '--his-success-bg',
+      '--his-warning', '--his-warning-bg',
     ]) {
-      expect(css).toContain(token);
+      expect(
+        ['#003087', '#ffffff', '#f4f9fc', '#edf5fa', '#f1f5f9',
+         '#0f172a', '#212b32', '#334155', '#475569'],
+        name,
+      ).toContain(tokenValue(name));
     }
-    expect(contrast('#047857', '#ecfdf5')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#92400e', '#fffbeb')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(tokenValue('--his-success'), tokenValue('--his-success-bg')))
+      .toBeGreaterThanOrEqual(4.5);
+    expect(contrast(tokenValue('--his-warning'), tokenValue('--his-warning-bg')))
+      .toBeGreaterThanOrEqual(4.5);
+    expect(css).toContain('--his-danger: #b91c1c');
+    expect(css).toContain('--his-danger-bg: #fef2f2');
+    expect(css).toContain('--his-info: #003087');
+    expect(css).toContain('--his-info-bg: #edf5fa');
     expect(contrast('#b91c1c', '#fef2f2')).toBeGreaterThanOrEqual(4.5);
     // Hover/chọn dòng bảng là tint ocean, không phải xanh lá thành công.
     expect(css).toMatch(/main tbody tr:hover \{\s*background-color: #eaf3f9/);
@@ -121,8 +138,9 @@ describe('dot-3335 ocean token', () => {
       expect(css).toContain(gradient);
     }
     expect(css).toMatch(/aside \{\s*background: var\(--his-gradient-sidebar\)/);
+    // Mẫu 3 bỏ thead amber: selector loại trừ cũ không bắt buộc.
     expect(css).toMatch(
-      /thead:not\(\.bg-amber-100\) th \{\s*background: var\(--his-gradient-thead\);/,
+      /thead(?::not\(\.bg-amber-100\))? th \{\s*background: var\(--his-gradient-thead\);/,
     );
     // Không còn quầng radial rực alpha cao ở nền trang/hero/login.
     expect(css).not.toMatch(/radial-gradient\([^\n]*rgb\(18 131 195 \/ 0\.(1[89]|2\d)\)/);

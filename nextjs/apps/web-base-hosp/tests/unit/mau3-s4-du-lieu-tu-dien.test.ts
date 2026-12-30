@@ -29,7 +29,7 @@ describe('mẫu 3 S4 dữ liệu cơ bản/thuốc/từ điển', () => {
     for (const [p, src] of all) {
       expect(src, p).not.toMatch(/gradient/i);
       expect(src, p).not.toMatch(
-        /(bg|text|border|ring)-(emerald|green|teal|sky|blue|indigo|violet|purple|pink|orange|yellow|lime|cyan|rose)-\d/,
+        /(bg|text|border|ring)-(amber|emerald|green|teal|sky|blue|indigo|violet|purple|pink|orange|yellow|lime|cyan|rose)-\d/,
       );
     }
   });

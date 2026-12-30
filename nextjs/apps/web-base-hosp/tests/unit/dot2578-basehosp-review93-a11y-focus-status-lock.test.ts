@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 /**
  * dot-2578 (review93 X-21 a11y, slice3): đóng residual ghi trong
  * docs/a11y-responsive-matrix.md (dot-2572/2575) + web-check r92:
- *  1. ModuleButtonClient hộp thành công emerald-50 chưa role="status"
+ *  1. ModuleButtonClient hộp thành công (nay trắng/vạch #003087
+ *     theo mẫu 3, trước là emerald-50) chưa role="status"
  *     (hộp lỗi/đang tải trong cùng file đã alert/status từ trước).
  *  2. UserSelectorDialog: Escape đóng hộp nhưng focus về BODY thay vì
  *     nút mở. Nguyên nhân: effect chụp document.activeElement chạy
@@ -57,15 +58,30 @@ function openingTags(src: string): string[] {
 }
 
 describe('dot-2578 review93 a11y ModuleButton status + dialog focus return (X-21)', () => {
-  it('guard đếm thật: 1 hộp emerald ModuleButton, 1 dialog aria-modal duy nhất', () => {
-    expect(openingTags(moduleButton).filter((t) => t.includes('bg-emerald-50'))).toHaveLength(1);
+  // Hộp thành công {message}: tách đúng khối, mẫu 3 trắng/vạch
+  // xanh biển, không còn emerald/amber/green hiển thị.
+  const successBlock = () => {
+    const start = moduleButton.indexOf('{message && (');
+    expect(start).toBeGreaterThan(-1);
+    return moduleButton.slice(start, moduleButton.indexOf('</p>', start));
+  };
+
+  it('guard đếm thật: 1 hộp thành công trắng/xanh ModuleButton, 1 dialog aria-modal duy nhất', () => {
+    expect(moduleButton.match(/\{message && \(/g) ?? []).toHaveLength(1);
+    expect(successBlock()).toContain('bg-white');
+    expect(successBlock()).toMatch(/border-l-\[#003087\]|border-\[#003087\]/);
+    expect(successBlock()).not.toMatch(
+      /\b(?:bg|text|border|ring)-(?:emerald|green|amber)-\d/,
+    );
     expect(openingTags(dialog).filter((t) => t.includes('aria-modal="true"'))).toHaveLength(1);
     expect(dialog).toContain("e.key === 'Escape'");
   });
 
-  it('hộp thành công emerald ModuleButton có role="status" (WCAG 4.1.3)', () => {
-    const success = openingTags(moduleButton).filter((t) => t.includes('bg-emerald-50'));
-    for (const tag of success) expect(tag).toContain('role="status"');
+  it('hộp thành công ModuleButton có role="status" (WCAG 4.1.3)', () => {
+    expect(successBlock()).toContain('<p role="status"');
+    expect(moduleButton).not.toMatch(
+      /\b(?:bg|text|border|ring)-(?:emerald|green)-\d/,
+    );
   });
 
   it('ModuleButton: mọi hộp lỗi bg-red-50 role="alert", đang tải role="status"', () => {

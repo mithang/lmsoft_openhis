@@ -54,7 +54,7 @@ describe('mẫu 3 S5: một màu xanh biển đậm, không màu chuyển/chip s
         expect(['#003087', '#00215C'], f).toContain(h);
       }
       expect(src, f).not.toMatch(
-        /\b(?:bg|text|border|ring)-(?:teal|emerald|violet|fuchsia|purple|indigo|orange|rose|cyan|sky|pink|lime|green|yellow)-\d/,
+        /\b(?:bg|text|border|ring)-(?:teal|emerald|amber|violet|fuchsia|purple|indigo|orange|rose|cyan|sky|pink|lime|green|yellow)-\d/,
       );
     }
   });

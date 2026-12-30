@@ -49,10 +49,10 @@ describe('mẫu 3 S6: một màu xanh biển đậm, cấm gradient/nhiều màu
     }
   });
 
-  it('không màu trang trí amber/sky/teal/emerald/violet trong phạm vi S6', () => {
+  it('không màu trang trí amber/green/sky/teal/emerald/violet trong phạm vi S6', () => {
     for (const rel of scopeFiles) {
       expect(read(rel), rel).not.toMatch(
-        /\b(amber|sky|teal|emerald|violet|purple|pink|orange|cyan|indigo|rose)-\d/,
+        /\b(amber|green|sky|teal|emerald|violet|purple|pink|orange|cyan|indigo|rose)-\d/,
       );
     }
   });

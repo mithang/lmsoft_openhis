@@ -34,8 +34,9 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+// Mẫu 3: cấm cả amber/green hiển thị + hex hổ phách/xanh lá.
 const OLD_PALETTE =
-  /(?:teal|emerald)-\d+|#0f766e|#14b8a6|#10b981|#5eead4|#99f6e4|#ccfbf1|#f0fdfa|#115e59|#0d5c55|#123a52|rgb\(13 148 136|rgb\(20 184 166|rgb\(15 118 110/i;
+  /(?:teal|emerald|amber|green)-\d+|#0f766e|#14b8a6|#10b981|#5eead4|#99f6e4|#ccfbf1|#f0fdfa|#115e59|#0d5c55|#123a52|#fffbeb|#fef3c7|#fde68a|#92400e|#78350f|#f59e0b|#b45309|#ecfdf5|#a7f3d0|#065f46|#047857|#059669|rgb\(13 148 136|rgb\(20 184 166|rgb\(15 118 110/i;
 
 describe('dot-3338 ocean bảng/form BaseCrudClient', () => {
   it('header xanh biển đậm #003087->#003087 chữ trắng, sticky giữ nguyên', () => {
@@ -126,8 +127,9 @@ describe('dot-3338 tương phản AA palette ocean', () => {
     expect(contrast('#ffffff', '#003087')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('#ffffff', '#003087')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('#ffffff', '#00215C')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#166534', '#EAF6EE')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#9A3412', '#FBF3E4')).toBeGreaterThanOrEqual(4.5);
+    // Badge Có/Không mẫu 3: xanh biển đậm/slate trên nền nhạt.
+    expect(contrast('#003087', '#E8F3F9')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#475569', '#F1F5F9')).toBeGreaterThanOrEqual(4.5);
     // Chữ thân bảng (slate-800) trên zebra/hover.
     expect(contrast('#1e293b', '#F4F9FC')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('#1e293b', '#E8F3F9')).toBeGreaterThanOrEqual(4.5);

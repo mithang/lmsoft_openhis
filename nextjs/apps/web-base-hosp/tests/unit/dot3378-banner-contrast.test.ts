@@ -15,13 +15,14 @@ import { describe, expect, it } from 'vitest';
  * ~1,42:1 (nút Ẩn) — dưới xa WCAG AA 4,5:1 cho chữ thường.
  *
  * Khắc phục chỉ trong DynamicMenuNav (không sửa Shell/globals):
- * hex tường minh không khớp selector ghi đè — nền vàng nhạt
- * #FFFBEB, chữ chính #78350F (~8,75:1), nút Ẩn #92400E
- * (~6,84:1), Chi tiết #0A4D73 (~8,72:1), biểu tượng cảnh báo
- * amber-800 #92400E trên amber-100 #FEF3C7 (~6,37:1). Test này
- * tự tính tương phản WCAG từ hex trong mã nguồn để khóa AA,
- * đồng thời giữ nguyên nội dung tiếng Việt có dấu và hành vi
- * chip/Chi tiết/Ẩn/alert.
+ * hex tường minh không khớp selector ghi đè. Mẫu 3 hồi quy:
+ * banner một phần chuyển thẻ trắng vạch trái #003087, chữ
+ * chính slate-900/xanh biển đậm (không dùng utility slate bị
+ * ghi đè, không còn nền vàng #FFFBEB/hổ phách); chỉ nhánh
+ * alert lỗi thật (menu-state-notice không loading) giữ
+ * #FFFBEB + chữ #78350F có chủ đích. Test này tự tính tương
+ * phản WCAG từ hex để khóa AA, đồng thời giữ nguyên nội dung
+ * tiếng Việt có dấu và hành vi chip/Chi tiết/Ẩn/alert.
  */
 const root = join(__dirname, '..', '..');
 const nav = readFileSync(
@@ -70,36 +71,41 @@ describe('dot-3378 banner cấu hình: tương phản WCAG AA', () => {
     expect(contrastRatio('#C2DCEC', '#FFFFFF')).toBeLessThan(1.5);
   });
 
-  it('banner dùng hex tường minh, không utility slate bị ghi đè', () => {
+  it('banner trắng vạch xanh mẫu 3, không utility slate bị ghi đè', () => {
     const banner = partialBannerSource();
-    expect(banner).toContain('bg-[#FFFBEB]');
-    expect(banner).toContain('text-[#78350F]');
+    expect(banner).toContain(
+      'border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white',
+    );
+    expect(banner).not.toContain('bg-[#FFFBEB]');
+    expect(banner).not.toMatch(/amber|#78350F|#92400E|#FEF3C7|#B45309/);
     expect(banner).not.toContain('text-slate-800');
     expect(banner).not.toContain('text-slate-600');
-    expect(banner).not.toContain('bg-white px-2.5');
-    // Nút Ẩn + Chi tiết cũng hex đậm, đích bấm giữ >=44px.
-    expect(banner).toContain('text-[#92400E]');
+    // Nút Ẩn + Chi tiết chữ xanh biển đậm, đích bấm giữ >=44px.
     expect(banner).toContain('text-[#003087]');
     expect(banner.match(/min-h-\[44px\]/g) ?? []).toHaveLength(2);
+    // Alert lỗi thật là nơi duy nhất còn nền vàng trong file.
+    const alertStart = nav.indexOf('{state.message && !partialNotice ? (');
+    expect(alertStart).toBeGreaterThan(-1);
+    const alert = nav.slice(alertStart, alertStart + 1200);
+    expect(alert).toContain('border border-amber-300 bg-[#FFFBEB]');
+    expect(alert).toContain('text-[#78350F]');
   });
 
   it('mọi cặp chữ/nền của banner đạt AA >= 4,5:1 (tính từ hex)', () => {
     const pairs: Array<[string, string, string]> = [
-      ['chữ chính', '#78350F', '#FFFBEB'],
-      ['nút Ẩn', '#92400E', '#FFFBEB'],
-      ['nút Ẩn khi hover', '#92400E', '#FEF3C7'],
-      ['nút Chi tiết', '#003087', '#FFFBEB'],
-      ['biểu tượng amber-800 trên amber-100', '#92400E', '#FEF3C7'],
-      // Nhánh alert lỗi/rỗng cùng cặp vàng nhạt/chữ đậm.
-      ['alert lỗi/rỗng', '#78350F', '#FFFBEB'],
+      ['chữ chính banner trắng', '#0f172a', '#ffffff'],
+      ['nút Ẩn/Chi tiết', '#003087', '#ffffff'],
+      ['nút khi hover', '#003087', '#f0f4f5'],
+      ['biểu tượng xanh biển trên trắng', '#003087', '#ffffff'],
+      // Nhánh alert lỗi thật giữ cặp vàng nhạt/chữ đậm.
+      ['alert lỗi thật', '#78350F', '#FFFBEB'],
     ];
     for (const [label, fg, bg] of pairs) {
       expect(contrastRatio(fg, bg), label).toBeGreaterThanOrEqual(4.5);
     }
     // Giá trị kỳ vọng cụ thể để chống trôi màu lặng lẽ.
     expect(contrastRatio('#78350F', '#FFFBEB')).toBeCloseTo(8.75, 1);
-    expect(contrastRatio('#92400E', '#FFFBEB')).toBeCloseTo(6.84, 1);
-    expect(contrastRatio('#003087', '#FFFBEB')).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio('#003087', '#ffffff')).toBeGreaterThanOrEqual(4.5);
   });
 
   it('nội dung tiếng Việt có dấu + hành vi banner giữ nguyên', () => {

@@ -10,8 +10,9 @@ import { describe, expect, it } from 'vitest';
  * thanh-toan-premium.module.css) đổi teal/emerald/xanh lá chủ đạo
  * + gradient rực (violet/fuchsia/indigo/amber trang trí) sang xanh
  * biển nghiêm túc #003087/#003087/#003087, accent #003087 (chỉ
- * vạch/icon/chữ lớn), trắng/#F4F9FC. Success/warning/danger chỉ
- * còn ở trạng thái thật. Không đổi chức năng/API/id/testid/aria.
+ * vạch/icon/chữ lớn), trắng/#F4F9FC. Mẫu 3 đợt 2: success/
+ * warning về trắng/xanh biển đậm/slate, chỉ danger giữ đỏ.
+ * Không đổi chức năng/API/id/testid/aria.
  */
 const appRoot = join(__dirname, '..', '..');
 const srcRoot = join(appRoot, 'src');
@@ -60,12 +61,17 @@ function contrast(a: string, b: string): number {
 }
 
 describe('dot-3340 ocean sweep — route/client/component/css riêng', () => {
-  it('không còn class teal/emerald/cyan/violet/fuchsia/indigo/lime trong phạm vi', () => {
+  it('không còn class teal/emerald/amber/green/cyan/violet/fuchsia/indigo/lime trong phạm vi', () => {
     expect(files.length).toBeGreaterThan(200);
-    // emerald duy nhất còn lại: banner success ModuleButton (trạng thái)
-    const emerald = corpus.match(/\b[a-z-]+-emerald-\d+/g) ?? [];
-    expect(emerald.sort()).toEqual(['bg-emerald-50', 'border-emerald-200', 'text-emerald-800']);
-    expect(corpus).not.toMatch(/\b[a-z-]+-(teal|cyan|violet|fuchsia|purple|indigo|lime)-\d+/);
+    // Mẫu 3: emerald/amber/green hiển thị bằng 0 trong phạm vi
+    // (alert lỗi thật DynamicMenuNav nằm ngoài corpus này).
+    expect(corpus.match(/\b[a-z-]+-emerald-\d+/g) ?? []).toEqual([]);
+    expect(corpus).not.toMatch(
+      /\b[a-z-]+-(teal|cyan|violet|fuchsia|purple|indigo|lime|amber|green)-\d+/,
+    );
+    expect(corpus.toLowerCase()).not.toMatch(
+      /#(?:fffbeb|fef3c7|fde68a|92400e|78350f|f59e0b|b45309|ecfdf5|a7f3d0|065f46|047857|059669)\b/,
+    );
     expect(corpus).not.toMatch(/accent="(teal|emerald|amber|violet|indigo)"/);
   });
 
@@ -93,16 +99,35 @@ describe('dot-3340 ocean sweep — route/client/component/css riêng', () => {
     expect(read('src/components/VisitNumChart.tsx')).toContain('stroke="#003087"');
   });
 
-  it('success/warning/danger chỉ ở trạng thái thật, giữ nguyên', () => {
-    expect(read('src/app/to-chuc/nut-chuc-nang/ModuleButtonClient.tsx')).toContain(
-      'border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800',
+  it('success/warning trắng-xanh mẫu 3, danger giữ đỏ', () => {
+    const moduleButton = read('src/app/to-chuc/nut-chuc-nang/ModuleButtonClient.tsx');
+    const successStart = moduleButton.indexOf('{message && (');
+    expect(successStart).toBeGreaterThan(-1);
+    const success = moduleButton.slice(
+      successStart,
+      moduleButton.indexOf('</p>', successStart),
     );
-    expect(read('src/app/to-chuc/khoa-phong/DeptWardClient.tsx')).toContain('text-green-700');
+    expect(success).toContain('role="status"');
+    expect(success).toContain('bg-white');
+    expect(success).toMatch(/border-l-\[#003087\]|border-\[#003087\]/);
+    expect(moduleButton).not.toMatch(
+      /\b(?:bg|text|border|ring)-(?:emerald|green|amber)-\d/,
+    );
+    const deptWard = read('src/app/to-chuc/khoa-phong/DeptWardClient.tsx');
+    expect(deptWard).toMatch(
+      /role="status" className="text-(?:\[#003087\]|slate-\d+)"/,
+    );
+    expect(deptWard).not.toMatch(/\btext-(?:green|emerald|amber)-\d/);
     const pq = read('src/app/to-chuc/phan-quyen/phan-quyen-premium.css');
     expect(pq).toContain('.pq-banner-ok');
-    expect(pq).toContain('border-left: 5px solid #059669');
+    expect(pq).toContain('border-left: 5px solid #003087');
     expect(pq).toContain('.pq-warn');
-    expect(pq).toContain('.pq-swatch-partial {\n  background: #b45309;');
+    expect(pq).toMatch(
+      /\.pq-swatch-partial \{\s*background: (?:#003087|#64748b|#475569|#334155);/,
+    );
+    expect(pq.toLowerCase()).not.toMatch(
+      /#(?:fffbeb|fef3c7|92400e|78350f|b45309|ecfdf5|065f46|059669)\b/,
+    );
     expect(read('src/app/to-chuc/to-hop/CombinationClient.tsx')).toContain('Dữ liệu giả ZZFAKE');
     expect(read('src/app/error.tsx')).toContain('border-t-red-800');
   });
@@ -117,6 +142,6 @@ describe('dot-3340 ocean sweep — route/client/component/css riêng', () => {
     expect(contrast('#9CC6DE', '#003087')).toBeGreaterThanOrEqual(4.5);
     // accent chỉ vạch/icon/chữ lớn (>=3:1), không làm nền chữ nhỏ trắng
     expect(contrast('#003087', '#FFFFFF')).toBeGreaterThanOrEqual(3);
-    expect(contrast('#FFFFFF', '#b45309')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#0f172a', '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
   });
 });

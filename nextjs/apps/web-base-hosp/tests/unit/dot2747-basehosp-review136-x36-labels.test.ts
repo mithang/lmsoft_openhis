@@ -23,7 +23,7 @@ import { pagedCountStateLabel } from '@/lib/pagination';
  * blocked chưa gán nhân viên im lặng về tổng. Danh sách
  * người dùng/nhân viên có records (tổng thật, option chỉ là
  * trang đầu) nhưng nhãn hiện chỉ nói khi bị cắt trang
- * (amber hiện x/N), loading lọc mới/lỗi/rỗng thật không nói
+ * (dòng cắt trang hiện x/N), loading lọc mới/lỗi/rỗng thật không nói
  * tổng. Tải lại giữ list/records cũ trong state (dot-2651) nên
  * nhãn mới phải để loading/lỗi thắng total cũ.
  *
@@ -34,7 +34,7 @@ import { pagedCountStateLabel } from '@/lib/pagination';
  * chưa xác định…", lỗi -> "Không tải được dữ liệu — chưa xác
  * định…" (thắng total cũ), thành công "Tổng N …" (rỗng thật
  * Tổng 0 cạnh câu rỗng nguyên văn; master người dùng/nhân viên
- * dùng records là tổng thật, amber cắt trang giữ nguyên), idle
+ * dùng records là tổng thật, dòng cắt trang giữ nguyên), idle
  * chưa chọn khoa / blocked chưa gán nhân viên ghi rõ chưa xác
  * định, không rỗng giả. Dòng đếm không aria-live: loading
  * role=status + lỗi role=alert + announcer hiện hữu đã announce,
@@ -207,7 +207,7 @@ describe('dot-2747 review136 X-36 nhãn đếm panel liên kết 3 trạng thái
     expect(userRel).toContain(
       '({selected.length}/{state.options.length} đã chọn)',
     );
-    // Amber cắt trang master giữ nguyên cạnh nhãn tổng records.
+    // Dòng cắt trang master giữ nguyên cạnh nhãn tổng records.
     expect(userRel).toContain('Danh sách hiện {userList.length}/{records} người dùng');
     const staffRel = read(STAFF_REL);
     expect(staffRel).toContain(

@@ -124,14 +124,17 @@ describe('dot-3300 lớp CSS bảng toàn portal', () => {
   });
 
   it('tương phản AA ≥4.5 cho badge/count/chỉ báo trang (tính từ hex)', () => {
-    expect(contrast('#065f46', '#ecfdf5')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#92400e', '#fffbeb')).toBeGreaterThanOrEqual(4.5);
+    // Mẫu 3: badge thành công/cảnh báo trắng chữ xanh biển đậm/
+    // slate (không emerald/amber), nguy hiểm giữ đỏ.
+    expect(contrast('#003087', '#ffffff')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#0f172a', '#ffffff')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('#991b1b', '#fef2f2')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#0c4a6e', '#f0f9ff')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#003087', '#f4f9fc')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('#334155', '#f1f5f9')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#115e59', '#f0fdfa')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('#ffffff', '#0d2f45')).toBeGreaterThanOrEqual(4.5);
-    expect(layer).toContain('color: #065f46');
+    expect(layer.toLowerCase()).not.toMatch(
+      /#(?:fffbeb|fef3c7|fde68a|92400e|78350f|f59e0b|b45309|ecfdf5|a7f3d0|065f46|047857|059669)\b/,
+    );
     expect(layer).toContain('background: var(--his-navy-800)');
   });
 });
