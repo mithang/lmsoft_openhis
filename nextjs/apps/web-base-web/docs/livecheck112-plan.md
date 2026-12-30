@@ -1072,3 +1072,28 @@ tài liệu này không tự nâng PASS.
   đóng sau vòng 23 trong mọi trường hợp; chỉ xét xóa sau khi đủ
   112 mục PASS live, đủ 100 vòng review thật và parent kiểm
   chứng xong.
+
+## Cập nhật vòng 24: chốt sổ PASS live 108/112, bốn mục PARTIAL
+
+- Nền vòng 24 là `fe5f4c6db` trên `V2.2`, branch
+  `dot-r24-baseweb-s1-ledger`, slice S1 chỉ đối chiếu tài liệu
+  và guard kiểm thử tài liệu. Bảng 112 mục và tiêu chí riêng
+  từng mục ở trên giữ nguyên.
+- Đối chiếu từng mục LC-001 đến LC-112 với báo cáo kiểm tra
+  trực tiếp vòng 13, 16, 18, 19, 20, 21, 22 và 23 cho tổng
+  đúng **108/112 PASS live** và **4/112 PARTIAL** gồm LC-090,
+  LC-091, LC-092 và LC-094; không còn mục chưa kiểm tra trực
+  tiếp. Sổ từng mục nằm ở mục vòng 24 cuối
+  `docs/review100-matrix.md`.
+- Gốc lệch một mục: báo cáo vòng 21 ghi đợt L5 là 13 PASS cộng
+  7 PARTIAL nhưng bảng từng mục của chính báo cáo đó liệt kê
+  12 PASS và 8 PARTIAL. Vì vậy tổng đầu vòng 22 đúng là
+  74/112 thay vì 75/112 và đầu vòng 23 đúng là 87/112 thay vì
+  88/112; cộng 21 mục đạt thật của vòng 23 được trần
+  **108/112**, khớp bốn mục PARTIAL còn lại. Không dùng phép
+  cộng 88 cộng 21 nữa.
+- Việc còn lại để chạm 112/112: sửa bốn mục chứng hậu Đông y
+  LC-090, LC-091, LC-092 và LC-094, kiểm tra trực tiếp lại
+  từng mục theo tiêu chí riêng trong bảng 112 mục, rồi parent
+  kiểm chứng mới ghi PASS live. Slice tài liệu này không tự
+  nâng mục nào và cổng xóa Web MVC vẫn đóng.
