@@ -77,7 +77,7 @@ export function SystemAppsClient() {
     return (
       <div data-testid="apps-error" role="alert" className="rounded border border-red-200 bg-white px-3 py-3 text-sm text-red-800">
         <p>{error}</p>
-        <button type="button" ref={retryRef} data-testid="apps-retry" onClick={() => { retryFocusRef.current = true; setReloadSeq((n) => n + 1); }} className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-red-700 bg-white px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087]">
+        <button type="button" ref={retryRef} data-testid="apps-retry" onClick={() => { retryFocusRef.current = true; setReloadSeq((n) => n + 1); }} className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-red-700 bg-white px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087]">
           Thử tải lại danh sách
         </button>
       </div>
@@ -114,7 +114,7 @@ export function SystemAppsClient() {
             data-testid="apps-clear-search"
             aria-label="Xóa từ khóa tìm kiếm ứng dụng"
             onClick={() => { setQuery(''); searchRef.current?.focus(); }}
-            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded border border-[#768692] bg-white px-3 text-sm font-semibold text-[#212b32] transition hover:bg-[#f0f4f5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087]"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded border border-[#768692] bg-white px-3 text-sm font-semibold text-[#212b32] transition hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087]"
           >
             Xóa từ khóa
           </button>
@@ -148,9 +148,9 @@ export function SystemAppsClient() {
                   data-testid={`app-detail-btn-${r.appId}`}
                   aria-label={`Xem chi tiết ứng dụng ${r.appName || r.appId}`}
                   aria-expanded={selectedId === r.appId}
-                  aria-controls="app-detail-panel"
+                  aria-controls={selectedId === r.appId ? 'app-detail-panel' : undefined}
                   onClick={(e) => { detailTriggerRef.current = e.currentTarget; setSelectedId(r.appId); }}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-[#768692] bg-white px-3 text-sm font-semibold text-[#212b32] transition hover:bg-[#f0f4f5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087]"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-[#768692] bg-white px-3 text-sm font-semibold text-[#212b32] transition hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087]"
                 >
                   Xem
                 </button>
@@ -181,7 +181,7 @@ export function SystemAppsClient() {
               type="button"
               aria-label={`Đóng chi tiết ứng dụng ${selected.appName || selected.appId}`}
               onClick={() => { setSelectedId(null); if (detailTriggerRef.current?.isConnected) detailTriggerRef.current.focus(); else searchRef.current?.focus(); }}
-              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded border border-[#768692] bg-white px-3 text-sm font-semibold text-[#212b32] transition hover:bg-[#f0f4f5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087]"
+              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded border border-[#768692] bg-white px-3 text-sm font-semibold text-[#212b32] transition hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087]"
             >
               Đóng chi tiết
             </button>

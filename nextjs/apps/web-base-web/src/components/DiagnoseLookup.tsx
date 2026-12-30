@@ -162,13 +162,14 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
               className="min-h-[44px] w-full min-w-0 rounded border border-[#768692] bg-white py-3 pl-11 pr-4 text-base text-[#212b32] shadow-none outline-none transition placeholder:text-[#4c6272] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] sm:text-lg"
             />
           </span>
-          <AppButton type="submit" data-testid="chan-doan-search-button" aria-label="Tìm kiếm chẩn đoán">
+          <AppButton type="submit" data-testid="chan-doan-search-button" aria-label="Tìm kiếm chẩn đoán" aria-busy={loading || undefined} className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
             Tìm kiếm
           </AppButton>
           {keyword.trim() || appliedQ ? (
             <AppButton
               type="button"
               variant="secondary"
+              className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
               data-testid="chan-doan-clear-search"
               aria-label="Xóa từ khóa tìm kiếm chẩn đoán"
               onClick={() => {
@@ -259,7 +260,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                   type="button"
                   variant="secondary"
                   aria-disabled={page <= 1}
-                  className="aria-disabled:cursor-not-allowed aria-disabled:opacity-70"
+                  className="aria-disabled:cursor-not-allowed aria-disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   aria-label={browsePageLabel('prev', page - 1, 'danh mục chẩn đoán', page <= 1 ? 'first' : undefined)}
                   onClick={() => { if (page <= 1) return; pendingResultFocusRef.current = true; setPage(page - 1); }}
                   data-testid="chan-doan-prev"
@@ -273,7 +274,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                   type="button"
                   variant="secondary"
                   aria-disabled={page >= totalPages}
-                  className="aria-disabled:cursor-not-allowed aria-disabled:opacity-70"
+                  className="aria-disabled:cursor-not-allowed aria-disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   aria-label={browsePageLabel('next', page + 1, 'danh mục chẩn đoán', page >= totalPages ? 'last' : undefined)}
                   onClick={() => { if (page >= totalPages) return; pendingResultFocusRef.current = true; setPage(page + 1); }}
                   data-testid="chan-doan-next"

@@ -196,7 +196,11 @@ export function ChargeFeeBrowse() {
           </span>
         </label>
         <div className="flex flex-wrap gap-2">
-          <AppButton type="submit" loading={loading} className={mau3PrimaryBtnCls}>
+          {/* Vòng 40 S4 a11y: không dùng loading gốc của AppButton
+              (disabled gốc gỡ tiêu điểm + mờ opacity-50 còn 2,92:1);
+              nút giữ bấm được như Enter lúc đang tải, aria-busy báo
+              trạng thái cho trình đọc màn hình. */}
+          <AppButton type="submit" aria-busy={loading || undefined} className={mau3PrimaryBtnCls}>
             Tìm nhóm thu phí
           </AppButton>
           {keyword.trim() ? (
