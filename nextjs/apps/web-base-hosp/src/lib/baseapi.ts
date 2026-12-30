@@ -117,7 +117,7 @@ import { getServiceToken } from './user-token';
 // catch 502) nên reject hiện lỗi tường minh, không vỡ trang.
 const menuReqStr = z
   .string()
-  .refine((v) => v.trim().length > 0, 'field menu bắt buộc không được trắng');
+  .refine((v) => v.trim().length > 0, 'Trường menu bắt buộc không được để trắng');
 const menuStrictNullableStr = z.string().nullable().optional();
 export const SysModuleRowSchema = z
   .object({
@@ -167,7 +167,7 @@ export const BaseApiMenuRowsSchema = z
 // 1/2, cột int legacy), passthrough.
 const regAppReqStr = z
   .string()
-  .refine((v) => v.trim().length > 0, 'field ứng dụng bắt buộc không được trắng');
+  .refine((v) => v.trim().length > 0, 'Trường ứng dụng bắt buộc không được để trắng');
 export const AuthAppRowSchema = z
   .object({
     authId: regAppReqStr,
@@ -241,7 +241,7 @@ export const SysOrgVoRowsSchema = baseApiTypedRows(SysOrgVoSchema);
 // allSettled/.length semantics không đổi.
 const deptReqStr = z
   .string()
-  .refine((v) => v.trim().length > 0, 'field khoa bắt buộc không được trắng');
+  .refine((v) => v.trim().length > 0, 'Trường khoa bắt buộc không được để trắng');
 const deptReqInt = z.number().int().min(-2147483648).max(2147483647);
 const deptStrictNullableStr = z.string().nullable().optional();
 const deptNullableInt = deptReqInt.nullable().optional();

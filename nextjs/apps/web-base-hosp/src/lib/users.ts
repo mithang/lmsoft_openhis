@@ -254,7 +254,7 @@ export interface SysUserPageResult {
 const SysUserRawRowSchema = z.unknown().refine(
   (v): v is Record<string, unknown> =>
     typeof v === 'object' && v !== null && !Array.isArray(v),
-  'dòng người dùng không phải object',
+  'dòng người dùng không phải đối tượng',
 );
 
 export function SysUserPageDataSchema(offset: number, limit: number) {
@@ -282,7 +282,7 @@ export function SysUserPageDataSchema(offset: number, limit: number) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['rows'],
-          message: `rows.length ${data.rows.length} lệch total ${data.total} ở offset ${offset}/limit ${limit}`,
+          message: `Số dòng ${data.rows.length} lệch tổng số ${data.total} ở vị trí bắt đầu ${offset}/giới hạn ${limit}`,
         });
       }
     });

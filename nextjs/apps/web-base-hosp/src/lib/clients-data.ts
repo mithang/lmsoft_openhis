@@ -170,7 +170,7 @@ export function normalizeMenuRows(
     }
     if (!isMenuId(row.id)) {
       throw new ClientsDataConflictError(
-        `Menu có id không hợp lệ "${row.id}" (wildcard/phẩy/khoảng trắng)`,
+        `Menu có id không hợp lệ "${row.id}" (ký tự đại diện/phẩy/khoảng trắng)`,
       );
     }
     // parentId rỗng giữ orphan như ToMenuJson gốc; có giá trị mà
@@ -196,7 +196,7 @@ export function normalizeMenuRows(
     }
     if ((row.target ?? '').trim().toLowerCase() === 'subpage') {
       throw new ClientsDataConflictError(
-        `Menu "${row.id}" là subpage (gốc loại khỏi authorizeMenu)`,
+        `Menu "${row.id}" là trang con (gốc loại khỏi authorizeMenu)`,
       );
     }
     const prev = byId.get(row.id);

@@ -751,7 +751,7 @@ async function dispatchInner(
       req,
       resolution,
       NextResponse.json(
-        { ok: false, error: `Thao tác không nằm trong allowlist: ${action || '(thiếu action)'}` },
+        { ok: false, error: `Thao tác không nằm trong danh sách cho phép: ${action || '(thiếu thao tác)'}` },
         { status: 403 },
       ),
     );

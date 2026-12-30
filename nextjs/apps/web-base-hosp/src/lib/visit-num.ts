@@ -52,7 +52,7 @@ export interface VisitNumData {
 function numOf(v: unknown, label: string): number {
   if (v === null) return 0;
   if (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 2147483647) return v;
-  throw new Error(`Dữ liệu số lượng người khám không hợp lệ: ${label} phải là số nguyên không âm hoặc null`);
+  throw new Error(`Dữ liệu số lượng người khám không hợp lệ: ${label} phải là số nguyên không âm hoặc rỗng`);
 }
 
 function listOf(raw: Record<string, unknown>, pascal: string, camel: string): number[] {
@@ -92,7 +92,7 @@ export function normalizeVisitNum(raw: unknown): VisitNumData {
     return { months, outpatientTotal: 0, inpatientTotal: 0, hasData: false };
   }
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    throw new Error('Dữ liệu số lượng người khám không hợp lệ: VisitNumBO phải là đối tượng hoặc null');
+    throw new Error('Dữ liệu số lượng người khám không hợp lệ: VisitNumBO phải là đối tượng hoặc rỗng');
   }
   const obj = raw as Record<string, unknown>;
   const outpatient = listOf(obj, 'OutpatientList', 'outpatientList');
