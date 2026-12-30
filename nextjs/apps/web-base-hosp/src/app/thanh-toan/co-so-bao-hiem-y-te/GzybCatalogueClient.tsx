@@ -400,7 +400,7 @@ export function GzybCatalogueClient() {
                 </thead>
                 <tbody>
                   {rows.map((r, i) => (
-                    <tr key={i} className="odd:bg-white even:bg-slate-50/50 transition hover:bg-slate-50 hover:">
+                    <tr key={i} className="odd:bg-white even:bg-slate-50/50 transition hover:bg-slate-50">
                       {columns.map((c) => (
                         <td key={c.name} className={`border-b border-slate-100 px-3 py-2.5 text-slate-800 ${/(_CNT|_PRC|_AMT|_QTY|_PRICE|_AMOUNT|_FEE|_RATE|_MONEY|_JE|_DJ|_BL)$/.test(c.name) || c.name === 'VER' ? 'text-right font-semibold tabular-nums' : ''}`}>
                           {c.name.includes('FLAG') && cellText(r[c.name]) !== '—' ? (
@@ -510,7 +510,7 @@ export function GzybCatalogueClient() {
         ) : null}
       </section>
 
-      <p className="flex items-start gap-3 rounded-lg border border-amber-200 border-l-4 border-l-amber-600 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900"><span>
+      <p className="flex items-start gap-3 rounded-lg border border-slate-200 border-l-4 border-l-[#003087] bg-white px-4 py-3 text-sm leading-relaxed text-[#212b32]"><span>
         Chưa mở ở cổng mới: tải danh mục BHYT/ICD10 và tải đối chiếu mã (cần dịch vụ BHYT cục bộ
         trên máy trạm; lưu đối chiếu mã là ghi đối chiếu BHYT, giữ chặn chờ quyết định riêng).
         Trang này chỉ đọc danh mục và số phiên bản thật trong hệ thống.</span>

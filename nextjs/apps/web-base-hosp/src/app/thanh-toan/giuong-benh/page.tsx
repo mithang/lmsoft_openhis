@@ -62,7 +62,7 @@ export default async function Page() {
       <ThanhToanHero
         title="Giường bệnh"
         group="Nội trú và giường bệnh"
-        accent="emerald"
+        accent="cyan"
         iconPaths={["M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8", "M2 17h20", "M6 10V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4"]}
         description="Sơ đồ giường bệnh nội trú theo khu — giường đang có bệnh nhân đếm từ hệ thống thanh toán, kèm quản trị danh mục giường, loại giường, cấp giường và các khoản phí giường. Tổng số giường và giường trống chưa hiện vì chưa có điểm cuối đọc trạng thái giường."
         chips={["Sơ đồ giường theo khu", "Loại và cấp giường", "Phí giường bệnh"]}
