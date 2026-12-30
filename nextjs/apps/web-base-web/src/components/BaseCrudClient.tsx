@@ -28,6 +28,7 @@ import {
   type CodeSelectorSpec,
 } from '@/lib/code-selector';
 import { isOptionalTextCleared } from '@/lib/optional-text-clear';
+import { isUnknownChangedSelect, withCurrentStaticOption } from '@/lib/static-select';
 import { pageClientRows } from '@/lib/client-paging';
 import { applyAutoInitials } from '@/lib/py-initials';
 import { applyConditionalClear, isFieldVisible } from '@/lib/conditional-field';
@@ -1215,6 +1216,23 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         return;
       }
     }
+    // Vòng 42 S2: ô chọn tĩnh (options khai trong config, không
+    // cây/codeSelector/loại từ điển) trước đây chỉ kiểm rỗng —
+    // mã cũ ngoài options hiện ô trống mà Lưu vẫn gửi mã đó.
+    // Nay đổi sang giá trị lạ ngoài options chặn trước POST như
+    // codeSelector; giữ nguyên mã cũ vẫn qua (render thêm lựa
+    // chọn hiện tại của bản ghi, xem lib/static-select). Field
+    // ẩn theo visibleWhen gửi '' tường minh nên không xét.
+    for (const f of formFields(config.fields)) {
+      if (f.type !== 'select' || f.parentTree || f.codeSelector) continue;
+      if (config.itemsTypeFilter && f.name === 'ItemId') continue;
+      if (f.createOnly && editingId) continue;
+      if (!isFieldVisible(f, form)) continue;
+      if (isUnknownChangedSelect(f.options, initialForm[f.name], form[f.name])) {
+        failField(f.name, `Vui lòng chọn ${f.label} trong danh sách`);
+        return;
+      }
+    }
     const entity: Record<string, unknown> = {};
     const nested: Record<string, Record<string, unknown>> = {};
     let hasValue = false;
@@ -2264,10 +2282,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                             ? [{ value: form[f.name], label: 'Loại hiện tại của bản ghi (không còn trong cây)' }]
                             : []),
                         ]
-                      : f.options ?? [
-                          { value: '1', label: 'Đang dùng (1)' },
-                          { value: '0', label: 'Ngừng dùng (0)' },
-                        ]).map((o) => (
+                      : // Vòng 42 S2: mã cũ ngoài options tĩnh giữ
+                        // lựa chọn hiện tại của bản ghi thay ô
+                        // trống lệch payload; submit chặn đổi lạ.
+                        withCurrentStaticOption(f.options, form[f.name], f.label)).map((o) => (
                       <option key={o.value} value={o.value}>{o.label}</option>
                     ))}
                   </select>
