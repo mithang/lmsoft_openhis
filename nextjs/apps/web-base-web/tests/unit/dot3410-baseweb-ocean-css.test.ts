@@ -24,6 +24,12 @@ import { describe, expect, it } from 'vitest';
  * Review (kết quả): đối chiếu diff đúng hai file phạm vi.
  * Publishing: commit local cho parent xét duyệt, không tự
  * merge/push, không đụng HO71.
+ * Cập nhật vòng 41 S3: vòng 40 S3b hợp nhất 7 khối :root về một
+ * khối, --his-focus trỏ var(--his-mau3-blue) và
+ * --his-focus-on-dark đổi #9ccfe8 sang vàng #ffdd00 (8,80:1 trên
+ * #003087, vẫn ≥3:1 thành phần giao diện và ≥4,5:1 chữ thường);
+ * guard khóa đúng token hiện tại, không hạ ngưỡng, không sửa
+ * globals.css vì mọi token chữ/viền đều đạt AA khi tính lại.
  */
 const css = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8');
 const cssLower = css.toLowerCase();
@@ -100,6 +106,10 @@ describe('dot-3410 palette mẫu 3 + trắng sạch, không teal/cầu vồng (c
       '--his-ocean-accent: var(--his-mau3-blue)',
       '--his-surface: var(--his-mau3-surface)',
       '--his-ocean-bg: var(--his-mau3-bg)',
+      // Vòng 40 S3b hợp nhất :root: focus trỏ token mẫu 3, vòng
+      // tiêu điểm trên nền đậm là vàng #ffdd00.
+      '--his-focus: var(--his-mau3-blue)',
+      '--his-focus-on-dark: #ffdd00',
       'color-scheme: light',
     ]) {
       expect(cssLower).toContain(token);
@@ -123,9 +133,10 @@ describe('dot-3410 palette mẫu 3 + trắng sạch, không teal/cầu vồng (c
       '#003087', '#212b32', '#4c6272', '#768692', '#d8dde0',
       '#e8edee', '#f0f4f5', '#ffdd00',
       '#ffffff', '#fff', '#000', '#000000',
-      // Sắc nhạt lớp CSS lịch sử phía trước, bị lớp mẫu 3 cuối tệp
-      // phủ; không còn hex ocean #073B5C/#0A4D73/#0A5C8C/#1283C3.
-      '#7fc3e6', '#9ccfe8', '#5f8dab', '#e3f0f8', '#476274',
+      // Còn sót duy nhất: vạch nhấn #9ccfe8 ở mục điều hướng đang
+      // chọn và ghi chú placeholder #476274 (6,43:1 trên trắng);
+      // vòng 41 bỏ #7fc3e6/#5f8dab/#e3f0f8 đã hết khỏi CSS.
+      '#9ccfe8', '#476274',
       // Trạng thái ngữ nghĩa, luôn kèm chữ/icon, không trang trí.
       '#047857', '#ecfdf5', '#6ee7b7',
       '#92400e', '#fffbeb', '#fcd34d',
@@ -153,6 +164,8 @@ describe('dot-3410 tương phản WCAG AA', () => {
       ['#212b32', '#e8edee'],
       ['#4c6272', '#ffffff'],
       ['#4c6272', '#f0f4f5'],
+      // Xám phụ trên xám đầu bảng: 5,39:1 (tính lại vòng 41).
+      ['#4c6272', '#e8edee'],
       ['#047857', '#ecfdf5'],
       ['#92400e', '#fffbeb'],
       ['#b91c1c', '#fef2f2'],
@@ -163,12 +176,16 @@ describe('dot-3410 tương phản WCAG AA', () => {
   });
 
   it('thành phần giao diện đạt tối thiểu 3:1', () => {
-    // Viền điều khiển, vòng focus trên trắng và trên nền đậm.
+    // Viền điều khiển trên trắng/nền/xám đầu bảng (3,75/3,39/
+    // 3,18:1), vòng focus trên trắng và vàng trên nền đậm
+    // (8,80:1) — tính lại vòng 41, ngưỡng giữ nguyên 3:1.
     expect(contrast('#768692', '#ffffff')).toBeGreaterThanOrEqual(3);
+    expect(contrast('#768692', '#f0f4f5')).toBeGreaterThanOrEqual(3);
+    expect(contrast('#768692', '#e8edee')).toBeGreaterThanOrEqual(3);
     expect(contrast('#003087', '#ffffff')).toBeGreaterThanOrEqual(3);
     expect(contrast('#ffffff', '#003087')).toBeGreaterThanOrEqual(3);
     expect(contrast('#ffdd00', '#003087')).toBeGreaterThanOrEqual(3);
-    expect(css).toContain('--his-focus-on-dark: #9ccfe8');
+    expect(css).toContain('--his-focus-on-dark: #ffdd00');
     expect(css).toMatch(/aside :focus-visible \{\s*outline-color: var\(--his-focus-on-dark\)/);
   });
 });

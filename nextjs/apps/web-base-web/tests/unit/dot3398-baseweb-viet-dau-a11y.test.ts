@@ -19,6 +19,11 @@ import { describe, expect, it } from 'vitest';
  * Testing (targeted vitest) -> Review (0 vi phạm, allowlist không
  * stale, diff không chạm Shell/matrix) -> Publishing (commit
  * local cho parent; không merge/push, HO71 không đụng).
+ * Cập nhật vòng 41 S3: vòng 40 S3b hợp nhất :root nên
+ * --his-focus nay là var(--his-mau3-blue) (= #003087; 11,85:1
+ * trên trắng, 10,70:1 trên #f0f4f5) và --his-focus-on-dark là
+ * #ffdd00 (8,80:1 trên #003087); guard khóa chuỗi token thật
+ * kèm tương phản tính lại, không hạ ngưỡng, không sửa CSS.
  */
 
 // Âm tiết tiếng Việt khi viết đúng gần như luôn mang dấu; xuất
@@ -75,6 +80,21 @@ const ALLOWLIST: Array<{ phrase: string; reason: string }> = [
 
 const appRoot = join(__dirname, '..', '..');
 const CJK = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
+
+/** Tương phản WCAG thật từ mã màu (vòng 41 S3). */
+function contrast(foreground: string, background: string): number {
+  const luminance = (hex: string) => {
+    const value = hex.replace('#', '');
+    const channel = (index: number) => {
+      const srgb = parseInt(value.slice(index, index + 2), 16) / 255;
+      return srgb <= 0.03928 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4);
+  };
+  const a = luminance(foreground);
+  const b = luminance(background);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
 
 function clean(s: string): string {
   let out = s;
@@ -302,7 +322,15 @@ describe('dot3398 trợ năng: đích chạm ≥44px, focus mẫu 3, nhãn aria 
     const css = readFileSync(join(appRoot, 'src/app/globals.css'), 'utf8');
     expect(css).toMatch(/:focus-visible\s*\{\s*outline:\s*2px solid var\(--his-focus\)/);
     expect(css).toContain('--his-mau3-blue: #003087;');
-    expect(css).toContain('--his-focus: #003087;');
+    // Vòng 40 S3b hợp nhất :root: --his-focus trỏ token mẫu 3
+    // thay hex trực tiếp; giá trị thật vẫn #003087 (11,85:1
+    // trên trắng, 10,70:1 trên nền #f0f4f5, vượt 3:1 thành
+    // phần giao diện), vòng trên nền đậm #ffdd00 đạt 8,80:1.
+    expect(css).toContain('--his-focus: var(--his-mau3-blue);');
+    expect(css).toContain('--his-focus-on-dark: #ffdd00;');
+    expect(contrast('#003087', '#ffffff')).toBeGreaterThanOrEqual(3);
+    expect(contrast('#003087', '#f0f4f5')).toBeGreaterThanOrEqual(3);
+    expect(contrast('#ffdd00', '#003087')).toBeGreaterThanOrEqual(3);
     expect(css.toLowerCase()).not.toContain('#0a5c8c');
   });
 

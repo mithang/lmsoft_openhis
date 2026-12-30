@@ -12,11 +12,34 @@ import { viewport } from '../../src/app/layout';
  * rõ trên nền sáng và nền đậm, bảo vệ tràn ngang điện thoại,
  * vùng an toàn thật qua viewportFit cover, tương phản AA của
  * chữ khung, CSS ngoặc cân bằng và chú thích đóng đúng.
+ *
+ * Vòng 41 S4: ba token khung (--his-shell-target 44px,
+ * --his-shell-bottom-target 56px, --his-shell-focus-width 3px)
+ * không còn nằm trong lớp dot-3422 cuối tệp vì vòng 40 S3b đã
+ * hợp nhất cả 7 khối :root về một khối :root duy nhất ở đầu
+ * globals.css, giữ nguyên tên và giá trị hiệu lực. Đây là guard
+ * cũ theo vị trí cũ, không phải hồi quy nguồn: lớp dot-3422 vẫn
+ * dùng var() cho cả ba token. Guard nay khóa token định nghĩa
+ * đúng một lần trong khối :root duy nhất đó, đồng thời vẫn khóa
+ * nơi dùng var() trong lớp dot-3422 — chặt hơn bản cũ (bản cũ
+ * không cấm định nghĩa trùng ở nơi khác).
  */
 const root = process.cwd();
 const css = readFileSync(join(root, 'src/app/globals.css'), 'utf8');
 const shell = readFileSync(join(root, 'src/components/Shell.tsx'), 'utf8');
 const layer = css.slice(css.indexOf('dot-3422 slice'));
+const rootBlock = css.slice(
+  css.indexOf(':root {'),
+  css.indexOf('\n}\n', css.indexOf(':root {')),
+);
+
+// Token khung: định nghĩa đúng một lần, trong khối :root duy
+// nhất đã hợp nhất, không định nghĩa lại trong lớp dot-3422.
+function expectShellTokenOnce(definition: string) {
+  expect(rootBlock).toContain(definition);
+  expect(css.split(definition)).toHaveLength(2);
+  expect(layer).not.toContain(definition);
+}
 
 function luminance(hex: string): number {
   const value = hex.replace('#', '');
@@ -89,12 +112,13 @@ describe('dot-3422 vùng bấm và điều hướng khung', () => {
     expect(shell).toContain('min-h-[56px]');
     expect(shell).toContain('text-center text-xs leading-tight');
     expect(shell).toContain('aria-label="Điều hướng nhanh"');
-    expect(layer).toContain("--his-shell-bottom-target: 56px");
+    expectShellTokenOnce('--his-shell-bottom-target: 56px');
+    expect(layer).toContain('min-height: var(--his-shell-bottom-target)');
     expect(layer).toContain(".his-bottom-nav a[aria-current='page']");
   });
 
   it('lớp CSS bảo vệ chiều cao tối thiểu của mọi vùng bấm khung', () => {
-    expect(layer).toContain('--his-shell-target: 44px');
+    expectShellTokenOnce('--his-shell-target: 44px');
     expect(layer).toContain('.his-sidebar nav a');
     expect(layer).toContain('.his-nav-details > summary');
     expect(layer).toContain('.his-topbar nav a');
@@ -122,7 +146,7 @@ describe('dot-3422 tràn ngang, vùng an toàn và tiêu điểm', () => {
   });
 
   it('vòng tiêu điểm 3px rõ trên nền sáng và nền xanh biển đậm', () => {
-    expect(layer).toContain('--his-shell-focus-width: 3px');
+    expectShellTokenOnce('--his-shell-focus-width: 3px');
     expect(layer).toContain('outline: var(--his-shell-focus-width) solid var(--his-focus-on-dark)');
     expect(layer).toContain('outline: var(--his-shell-focus-width) solid var(--his-ocean-primary)');
     expect(layer).toContain('outline-offset: -3px');
