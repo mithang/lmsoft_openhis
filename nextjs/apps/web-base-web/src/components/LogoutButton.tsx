@@ -58,8 +58,11 @@ export function LogoutButton() {
       >
         Về trang chủ SSO
       </a>
+      {/* Vòng 41 S4 mẫu 3: hộp lỗi nền trắng, đỏ lỗi chỉ
+          viền red-200/chữ red-800 như mọi hộp lỗi khác của
+          cổng, không nền hồng bg-red-50. */}
       {error ? (
-        <span ref={errorRef} tabIndex={-1} role="alert" className="inline-flex min-h-[44px] w-full max-w-full items-center break-words rounded-[2px] border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800 [overflow-wrap:anywhere] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+        <span ref={errorRef} tabIndex={-1} role="alert" className="inline-flex min-h-[44px] w-full max-w-full items-center break-words rounded-[2px] border border-red-200 bg-white px-3 py-2 text-sm font-medium text-red-800 [overflow-wrap:anywhere] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
           {error}
         </span>
       ) : null}
