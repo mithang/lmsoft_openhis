@@ -168,17 +168,47 @@ export const BaseApiMenuRowsSchema = z
 const regAppReqStr = z
   .string()
   .refine((v) => v.trim().length > 0, 'Trường ứng dụng bắt buộc không được để trắng');
+// Vòng 18 S1: authId/appId dạng chữ Infinity/NaN từng qua reqStr
+// rồi normalizeRegApp (pickId dot-2067) biến thành mã trống, dòng
+// ứng dụng mất danh tính vẫn tính vào tổng. Mã danh tính lệch spec
+// phải fail ngay tại schema; tên ứng dụng Infinity vẫn giữ nguyên
+// văn như tên thật.
+const regAppIdStr = regAppReqStr.refine(
+  (v) => !/^[+-]?(Infinity|NaN)$/.test(v.trim()),
+  'Mã ứng dụng không hợp lệ',
+);
 export const AuthAppRowSchema = z
   .object({
-    authId: regAppReqStr,
-    appId: regAppReqStr,
+    authId: regAppIdStr,
+    appId: regAppIdStr,
     appName: regAppReqStr,
     domain: z.string(),
     host: z.string().nullable().optional(),
     authType: z.number().int().min(-2147483648).max(2147483647).nullable().optional(),
   })
   .passthrough();
-export const BaseApiRegAppRowsSchema = z.array(AuthAppRowSchema);
+// Vòng 18 S1: AuthId là khóa chính Sys_Auth_App nên trùng authId
+// (kể cả khác khoảng trắng bao) là payload lệch spec, không được
+// thành số ứng dụng giả ở trang chủ/connection-status. [] thật và
+// authType 0/null thật giữ nguyên; đường catalog từng dòng vẫn qua
+// AuthAppRowSchema và phía client chốt trùng ở regAppRowsState.
+export const BaseApiRegAppRowsSchema = z
+  .array(AuthAppRowSchema)
+  .transform((rows, ctx) => {
+    const seen = new Set<string>();
+    for (const row of rows) {
+      const authId = row.authId.trim();
+      if (seen.has(authId)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'máy chủ trả danh sách ứng dụng không hợp lệ',
+        });
+        return z.NEVER;
+      }
+      seen.add(authId);
+    }
+    return rows;
+  });
 
 export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
   return z.array(rowSchema);

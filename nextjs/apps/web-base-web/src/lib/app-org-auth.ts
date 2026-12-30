@@ -116,27 +116,17 @@ export function parseApplicationOptions(data: unknown, count: unknown): AppOptio
   // vẫn qua thành danh sách ứng dụng đủ giả. Metadata có mặt phải
   // đúng invariant paged; [] thật + total/records 0 + metadata
   // vắng mặt (shape cũ) giữ nguyên.
+  // Vòng 18 S1: Application_GetGridJson gốc trả mảng trần toàn bộ
+  // ứng dụng, BFF kind paged suy ra total = records = rows.length
+  // và page = 1. Metadata có mặt mà total/records khác số dòng
+  // (kể cả lớn hơn — danh sách thiếu ứng dụng giả) hoặc page khác
+  // 1 là lệch spec -> null; [] thật + tổng 0 và metadata vắng mặt
+  // kiểu cũ vẫn giữ nguyên.
   if (isPlainRecord(data)) {
-    const isPageCount = (v: unknown): v is number =>
-      typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
     const { total, page, records } = data;
-    if (total !== undefined && !isPageCount(total)) return null;
-    if (records !== undefined && (!isPageCount(records) || records < rows.length)) {
-      return null;
-    }
-    if (
-      page !== undefined &&
-      !(typeof page === 'number' && Number.isSafeInteger(page) && page >= 1)
-    ) {
-      return null;
-    }
-    if (
-      total !== undefined &&
-      records !== undefined &&
-      (records === 0) !== (total === 0)
-    ) {
-      return null;
-    }
+    if (total !== undefined && total !== rows.length) return null;
+    if (records !== undefined && records !== rows.length) return null;
+    if (page !== undefined && page !== 1) return null;
   }
   const seen = new Set<string>();
   const out: AppOption[] = [];
@@ -172,9 +162,24 @@ export function parseAuthOrgNodes(data: unknown, count: unknown): AuthOrgNode[] 
     // trước đây bị bỏ qua nên node cây con/showcheck=false/hỏng vẫn
     // hiện thành cơ sở ủy quyền phẳng chọn được. Có mặt mà lệch
     // spec -> null; vắng mặt (shape cũ) và checkstate 0 thật giữ.
+    // Vòng 18 S1: chốt nốt hình Node gốc BaseController.Node() —
+    // isexpand/complete=true, hasChildren=false, img/Ex1/Code/Ex3
+    // chuỗi hoặc null, checkstate là int32 Count nên không vượt
+    // trần int32. Trường phụ vắng mặt (shape cũ) vẫn giữ nguyên,
+    // có mặt mà sai kiểu/giá trị là lệch spec -> null, đồng bộ
+    // AuthOrgNodeSchema phía BFF (base-api.ts).
+    const nullableNodeText = (v: unknown): boolean =>
+      v === undefined || v === null || typeof v === 'string';
     if (
       (r.parentId !== undefined && r.parentId !== null) ||
       (r.showcheck !== undefined && r.showcheck !== true) ||
+      (r.isexpand !== undefined && r.isexpand !== true) ||
+      (r.complete !== undefined && r.complete !== true) ||
+      (r.hasChildren !== undefined && r.hasChildren !== false) ||
+      !nullableNodeText(r.img) ||
+      !nullableNodeText(r.Ex1) ||
+      !nullableNodeText(r.Code) ||
+      !nullableNodeText(r.Ex3) ||
       !id ||
       id === '*' ||
       name === undefined ||
@@ -182,6 +187,7 @@ export function parseAuthOrgNodes(data: unknown, count: unknown): AuthOrgNode[] 
       typeof checkstate !== 'number' ||
       !Number.isSafeInteger(checkstate) ||
       checkstate < 0 ||
+      checkstate > 2147483647 ||
       seen.has(id)
     ) {
       return null;

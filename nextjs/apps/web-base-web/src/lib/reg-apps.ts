@@ -87,7 +87,17 @@ export function filterRegApps(apps: RegApp[], keyword: string): RegApp[] {
  */
 export function regAppRowsState(data: unknown): RegApp[] | null {
   if (!Array.isArray(data)) return null;
-  return data
+  // Vòng 18 S1: mảng thưa có lỗ từng bị filter bỏ lặng thành danh
+  // sách thiếu/rỗng giả; trùng authId (khóa chính Sys_Auth_App)
+  // hoặc appId không trống (khóa chọn chi tiết ở giao diện) từng
+  // hiện tổng số ứng dụng giả/chọn nhầm dòng. Lệch spec -> null để
+  // hiện lỗi; [] thật giữ nguyên. authType gốc là int32? nên giá
+  // trị ngoài trần int32 thành không rõ như lẻ/chuỗi ở dot-2132,
+  // còn 0/null/biên int32 thật giữ nguyên.
+  for (let i = 0; i < data.length; i += 1) {
+    if (!(i in data)) return null;
+  }
+  const rows = data
     .filter(
       (r): r is Record<string, unknown> =>
         !!r && typeof r === 'object' && !Array.isArray(r),
@@ -97,9 +107,24 @@ export function regAppRowsState(data: unknown): RegApp[] | null {
       return {
         ...app,
         authType:
-          app.authType !== null && Number.isSafeInteger(app.authType)
+          app.authType !== null &&
+          app.authType >= -2147483648 &&
+          app.authType <= 2147483647
             ? app.authType
             : null,
       };
     });
+  const seenAuthIds = new Set<string>();
+  const seenAppIds = new Set<string>();
+  for (const row of rows) {
+    if (row.authId) {
+      if (seenAuthIds.has(row.authId)) return null;
+      seenAuthIds.add(row.authId);
+    }
+    if (row.appId) {
+      if (seenAppIds.has(row.appId)) return null;
+      seenAppIds.add(row.appId);
+    }
+  }
+  return rows;
 }
