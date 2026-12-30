@@ -1,6 +1,12 @@
 'use client';
 
-import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  type MouseEvent,
+  type ReactNode,
+  type SyntheticEvent,
+} from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LogoutButton } from './LogoutButton';
@@ -15,6 +21,16 @@ import { LogoutButton } from './LogoutButton';
 // đổi mật khẩu tự nguyện vòng 29, đăng xuất + về trang chủ SSO
 // trong LogoutButton, thanh điều hướng nhanh điện thoại, chân
 // trang trạng thái. Chỉ đổi bố cục/màu khung.
+// Vòng 36 S2 web-base-web: rà soát lại mẫu 3 trên khung vòng 35.
+// Defect thật đã sửa: (1) mở một nhóm menu ngang không đóng các
+// nhóm còn lại nên nhiều danh mục thả xuống chồng nhau che nội
+// dung; (2) bấm ra ngoài menu hoặc nhấn phím Escape không đóng
+// danh mục đang mở; (3) danh mục thả xuống chỉ có chiều rộng tối
+// thiểu, nhãn dài làm khung phình quá mép phải màn hình. Nay mỗi
+// lần chỉ mở một nhóm, bấm ngoài/Escape đóng hết, khung thả xuống
+// rộng cố định và không vượt quá chiều ngang màn hình. Giữ nguyên
+// menu/chức năng/phiên, thanh trên xanh biển đậm phẳng, menu
+// ngang, không thanh bên, nội dung full màn hình, không gradient.
 // Vòng 29 S1: lối vào tự nguyện trang đổi mật khẩu (/doi-mat-khau)
 // chỉ hiện khi Shell phục vụ phiên đã đăng nhập có danh tính và
 // không ở chính trang đổi mật khẩu; phiên hạn chế
@@ -157,6 +173,33 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
       ?.querySelectorAll('details[open]')
       .forEach((d) => ((d as HTMLDetailsElement).open = false));
   }, [pathname]);
+  // Vòng 36 S2: bấm ra ngoài thanh menu hoặc nhấn phím Escape thì
+  // đóng mọi danh mục đang mở, như menu ngang của hệ thống bệnh
+  // viện thật; không đóng khi bấm trong chính thanh menu.
+  useEffect(() => {
+    const closeAllMenus = () => {
+      menubarRef.current
+        ?.querySelectorAll('details[open]')
+        .forEach((d) => ((d as HTMLDetailsElement).open = false));
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeAllMenus();
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (
+        menubarRef.current &&
+        !menubarRef.current.contains(event.target as Node)
+      ) {
+        closeAllMenus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, []);
   // Breadcrumb gọn: khớp đúng route trước, không có thì khớp tiền tố dài
   // nhất (trang chi tiết theo mã nằm dưới mục danh mục của nó).
   const flat = NAV.flatMap((g) => g.items.map((item) => ({ group: g.group, ...item })));
@@ -174,6 +217,18 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
   const closeMenu = (event: MouseEvent<HTMLElement>) => {
     const details = event.currentTarget.closest('details');
     if (details) details.open = false;
+  };
+
+  // Vòng 36 S2: mở một nhóm thì đóng mọi nhóm còn lại để các danh
+  // mục thả xuống không chồng nhau; đóng một nhóm không làm gì thêm.
+  const closeOtherMenus = (event: SyntheticEvent<HTMLDetailsElement>) => {
+    const opened = event.currentTarget;
+    if (!opened.open) return;
+    menubarRef.current
+      ?.querySelectorAll('details[open]')
+      .forEach((d) => {
+        if (d !== opened) (d as HTMLDetailsElement).open = false;
+      });
   };
 
   const renderItem = (item: { href: string; label: string }) => {
@@ -259,7 +314,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
               const groupActive = current?.group === g.group;
               return (
                 <li key={g.group} className="relative">
-                  <details className="his-menu-details">
+                  <details className="his-menu-details" onToggle={closeOtherMenus}>
                     <summary
                       className={`flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-4 py-2 text-[15px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#003087] ${
                         groupActive
@@ -275,7 +330,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                         ▾
                       </span>
                     </summary>
-                    <ul className="absolute left-0 top-full z-40 max-h-[70vh] min-w-72 overflow-y-auto border border-[#d8dde0] bg-white py-2 shadow-lg">
+                    <ul className="absolute left-0 top-full z-40 max-h-[70vh] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto border border-[#d8dde0] bg-white py-2 shadow-lg">
                       {g.items.map((item) => (
                         <li key={item.href}>{renderItem(item)}</li>
                       ))}

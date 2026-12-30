@@ -105,9 +105,16 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
+  // Vòng 36 S2 (mẫu 3): thân trang trắng phẳng trải hết chiều
+  // ngang, không ảnh nền gradient của lớp ocean cũ trong
+  // globals.css lộ ra ở vùng cuộn thừa/trang ngoài Shell, không
+  // giới hạn chiều rộng gom nội dung vào giữa. Thanh trên xanh
+  // biển đậm, menu ngang và nội dung full màn hình nằm ở Shell.
   return (
     <html lang="vi">
-      <body>{children}</body>
+      <body className="min-h-screen w-full bg-white bg-none text-[#212b32]">
+        {children}
+      </body>
     </html>
   );
 }
