@@ -5,6 +5,7 @@ import {
   catalogUnauthorized,
   fetchCatalog,
   getCatalogOperator,
+  MajorClassRowsSchema,
   MajorClassSchema,
 } from '@/lib/catalog';
 import { mustChangeForbidden } from '@/lib/must-change-password';
@@ -20,6 +21,8 @@ export async function GET(req: NextRequest) {
       operator,
       { path: 'api/organize/GetsysMajorClassList', name: 'GetsysMajorClassList', withOrganizeId: true },
       MajorClassSchema,
+      // Vòng 30 S4: chốt tầng mảng trùng dlId (PK identity)/mảng thưa.
+      MajorClassRowsSchema,
     );
     return catalogOk(rows, 'GetsysMajorClassList');
   } catch (e) {

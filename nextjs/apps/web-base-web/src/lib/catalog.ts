@@ -24,8 +24,9 @@ import { stripEnvelopeKeys } from './envelope-strip';
  * theo spec .NET (xem khối đối chiếu trước từng schema), vẫn
  * `.passthrough()` field lạ vendor thêm. Tầng mảng (trùng danh
  * tính/mảng thưa) đã chốt cho CashPay (vòng 26), StaffDuty/
- * DutyStaff (vòng 27), SysItem/FailedCodeMessage (vòng 28) và
- * Depart (vòng 29 S4, trùng id PK).
+ * DutyStaff (vòng 27), SysItem/FailedCodeMessage (vòng 28),
+ * Depart (vòng 29 S4, trùng id PK) và MajorClass (vòng 30 S4,
+ * trùng dlId PK identity).
  *
  * Envelope gửi BaseAPI (khác `baseapi.ts`: endpoint danh mục yêu cầu
  * `OrganizeId` ở TOP-LEVEL, và probe đã verify với `AppId: "His.NextJS"`):
@@ -462,6 +463,24 @@ export const MajorClassSchema = z
   })
   .passthrough();
 export type MajorClass = z.infer<typeof MajorClassSchema>;
+// Vòng 30 S4: họ nhóm thu phí còn lỏng ở tầng mảng — route
+// nhom-thu-phi chỉ truyền MajorClassSchema (z.array trần) nên
+// trùng dlId qua thành tổng nhóm giả, mảng thưa bị bỏ lặng
+// thành thiếu dòng. Spec .NET: OrgServiceController
+// GetsysMajorClassList (cs:106-115) SUCCESS vô điều kiện
+// List<SysChargeCategoryVEntity> (view V_S_xt_sfdl), service
+// lọc zt == "1" && OrganizeId == orgId; bảng gốc xt_sfdl
+// SysChargeCategoryEntity.dlId [SugarColumn(IsPrimaryKey =
+// true, IsIdentity = true)] nên trùng dlId là payload lệch
+// spec. Trùng dlCode khác dlId không chặn (dlCode không chứng
+// minh duy nhất, JOIN gốc luôn kèm OrganizeId). Lệch spec ném
+// BAD_SCHEMA -> route catalogError 502 tiếng Việt có dấu; []
+// rỗng thật, dlId 0/biên int32 giữ nguyên.
+export const MajorClassRowsSchema = catalogRowsSchema(
+  MajorClassSchema,
+  (row) => String(row.dlId),
+  'máy chủ trả danh sách nhóm thu phí không hợp lệ',
+);
 
 /* ---- Kiểu strict field-level cho hình thức trả tiền mặt (vòng 26 S5b) ---- */
 // Vòng 26 S5b: họ payload tiếp theo chưa chặt là hình thức trả
