@@ -51,12 +51,18 @@ async function bffPost(action: string, payload: Record<string, unknown>): Promis
 
 // dot-3412: premium ocean/trắng (bảng gradient đầu, thẻ trạng thái, focus-visible, đích chạm ≥44px) theo mẫu HIS/EMR, senior tự approve; không đổi logic/API/form-binding.
 // dot-3359: đích chạm form tối thiểu 44px + vòng focus rõ.
+// Vòng 25 S4b: nút không dùng disabled gốc — nút đang giữ tiêu
+// điểm mà tự vô hiệu (đạt trạng thái chọn tất cả/bỏ chọn, hoặc
+// busy khi tải/lưu/xuất) làm tiêu điểm rơi về body. Thay bằng
+// aria-disabled + handler tự chặn đúng điều kiện cũ, tiêu điểm
+// ở lại nút, trình đọc màn hình vẫn nghe trạng thái không dùng
+// được; không đổi API/nghiệp vụ/nhãn.
 const inputCls =
   'min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-base text-[var(--his-ocean-text)] shadow-[0_1px_2px_rgb(7_59_92/0.06)] outline-none transition placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:bg-[var(--his-ocean-bg)] sm:text-sm';
 const btnCls =
-  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-semibold text-white shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none';
+  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-semibold text-white shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:shadow-none';
 const btnGhostCls =
-  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-medium text-[var(--his-ocean-header)] transition hover:border-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-medium text-[var(--his-ocean-header)] transition hover:border-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] aria-disabled:cursor-not-allowed aria-disabled:opacity-50';
 
 function Status({ error, notice }: { error: string; notice: string }) {
   return (
@@ -103,6 +109,9 @@ export function ChargeItemYbblForm() {
   const xmbmId = useId();
   const xmmcId = useId();
   const dirty = loaded && loadedSnapshot !== JSON.stringify(rows);
+  // Vòng 25 S4b: điều kiện không lưu được dùng chung cho
+  // aria-disabled và guard bấm, đúng điều kiện disabled cũ.
+  const saveUnavailable = busy || !loaded || !rows.length || loadedCode !== xmbm.trim();
 
   function failField(key: string, message: string, focusId: string) {
     setFieldError({ key, message });
@@ -277,10 +286,10 @@ export function ChargeItemYbblForm() {
           <input id={xmmcId} className={inputCls} value={xmmc} disabled={busy} onChange={(e) => setXmmc(e.target.value)} placeholder="Tên hạng mục phí" />
         </label>
         <div className="flex items-end gap-2">
-          <button type="button" className={btnGhostCls} disabled={busy} onClick={() => void load()}>
+          <button type="button" className={btnGhostCls} aria-disabled={busy} onClick={() => { if (busy) return; void load(); }}>
             Tải tỉ lệ
           </button>
-          <button type="button" className={btnCls} disabled={busy || !loaded || !rows.length || loadedCode !== xmbm.trim()} onClick={() => void save()}>
+          <button type="button" className={btnCls} aria-disabled={saveUnavailable} onClick={() => { if (saveUnavailable) return; void save(); }}>
             Lưu tỉ lệ BHYT
           </button>
           {dirty ? (
@@ -391,6 +400,11 @@ export function StaffExportForm() {
   const [colsError, setColsError] = useState<string | null>(null);
   const keywordId = useId();
   const colsErrorId = useId();
+  // Vòng 25 S4b: điều kiện không bấm được dùng chung cho
+  // aria-disabled và guard bấm, đúng điều kiện disabled cũ —
+  // bấm đạt trạng thái chọn hết/bỏ hết không gỡ tiêu điểm.
+  const selectAllUnavailable = busy || chosen.length === STAFF_EXPORT_COLS.length;
+  const clearColsUnavailable = busy || chosen.length === 0;
 
   async function exportExcel() {
     if (busyRef.current) return;
@@ -461,8 +475,8 @@ export function StaffExportForm() {
           <button
             type="button"
             data-testid="staff-export-select-all"
-            disabled={busy || chosen.length === STAFF_EXPORT_COLS.length}
-            onClick={() => { setColsError(null); setChosen(STAFF_EXPORT_COLS.map((c) => c.Name)); }}
+            aria-disabled={selectAllUnavailable}
+            onClick={() => { if (selectAllUnavailable) return; setColsError(null); setChosen(STAFF_EXPORT_COLS.map((c) => c.Name)); }}
             className={btnGhostCls}
           >
             Chọn tất cả cột
@@ -470,8 +484,8 @@ export function StaffExportForm() {
           <button
             type="button"
             data-testid="staff-export-clear-cols"
-            disabled={busy || chosen.length === 0}
-            onClick={() => setChosen([])}
+            aria-disabled={clearColsUnavailable}
+            onClick={() => { if (clearColsUnavailable) return; setChosen([]); }}
             className={btnGhostCls}
           >
             Bỏ chọn tất cả
@@ -517,7 +531,7 @@ export function StaffExportForm() {
           Ghi từ khóa lọc vào tệp
         </label>
         <div className="flex items-end">
-          <button type="button" className={btnCls} disabled={busy} onClick={() => void exportExcel()}>
+          <button type="button" className={btnCls} aria-disabled={busy} onClick={() => { if (busy) return; void exportExcel(); }}>
             {busy ? 'Đang xuất…' : 'Xuất Excel'}
           </button>
         </div>

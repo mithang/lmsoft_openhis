@@ -200,7 +200,10 @@ describe('dot-1945 fix-forward dot-1938 + double-click/latest-wins ngoài BaseCr
     expect(tools).toContain('const [loadedCode, setLoadedCode] = useState(\'\');');
     expect(tools).toContain('setLoadedCode(code);');
     expect(tools).toContain('if (loaded && loadedCode !== xmbm.trim()) {');
-    expect(tools).toContain('disabled={busy || !loaded || !rows.length || loadedCode !== xmbm.trim()}');
+    // Vòng 25 S4b: cùng điều kiện, chuyển disabled gốc sang hằng
+    // saveUnavailable cho aria-disabled + guard (giữ tiêu điểm).
+    expect(tools).toContain('const saveUnavailable = busy || !loaded || !rows.length || loadedCode !== xmbm.trim();');
+    expect(tools).toContain('aria-disabled={saveUnavailable}');
     expect(tools.split('busyRef.current = true;').length - 1).toBe(3);
     expect(tools.split('if (busyRef.current) return;').length - 1).toBe(3);
     const login = read('src/components/LoginForm.tsx');
