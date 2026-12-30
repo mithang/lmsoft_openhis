@@ -13,22 +13,24 @@ const crud = readFileSync('src/components/BaseCrudClient.tsx', 'utf8');
 const browse = readFileSync('src/components/ServerPagedBrowse.tsx', 'utf8');
 const css = readFileSync('src/app/globals.css', 'utf8');
 
-describe('dot-3358 BaseCrudClient premium ocean', () => {
-  it('nút/ô nhập đích chạm >=44px, không còn 40px, focus-visible ring ocean', () => {
+describe('dot-3358 BaseCrudClient mẫu 3 (cập nhật vòng 36 S1)', () => {
+  it('nút/ô nhập đích chạm >=44px, không còn 40px, focus-visible #003087', () => {
     expect(crud).not.toContain('min-h-[40px]');
     expect(crud).toContain("'min-h-[44px] w-full");
     expect(crud).toContain('min-h-[44px] min-w-[44px]');
-    expect(crud).toContain('focus-visible:ring-[var(--his-ocean-accent)]');
+    expect(crud).toContain('focus-visible:ring-[#003087]');
     expect(crud).toContain('const btnDangerCls =');
     expect(crud).toContain('className={btnDangerCls}');
   });
 
   it('bảng: vùng cuộn có nhãn + focus được, header scope=col, class riêng', () => {
-    expect(crud).toContain('className="his-crud-table his-crud-scroll');
+    expect(crud).toContain('his-crud-table his-crud-scroll w-full max-w-full overflow-x-auto border border-[#d0d7de] bg-white');
     expect(crud).toContain('role="region"');
     expect(crud).toContain('tabIndex={0}');
     expect(crud).toContain('scope="col"');
-    expect(crud).toContain('bg-[image:var(--his-gradient-thead)] text-white');
+    // Đầu bảng xám nhạt chữ đậm mẫu 3, không gradient.
+    expect(crud).toContain('<thead className="bg-[#f0f4f5] text-[#1f2a33]">');
+    expect(crud).not.toContain('gradient');
     // Mobile: bảng min-width trong khung cuộn, trang không tràn ngang.
     expect(crud).toContain('min-w-[560px] w-full');
   });
@@ -47,20 +49,21 @@ describe('dot-3358 BaseCrudClient premium ocean', () => {
   });
 });
 
-describe('dot-3358 ServerPagedBrowse premium ocean', () => {
-  it('không còn teal; link chi tiết >=44px màu ocean, focus ring', () => {
+describe('dot-3358 ServerPagedBrowse mẫu 3', () => {
+  it('không còn teal; link chi tiết >=44px trắng/#003087, focus ring', () => {
     expect(browse).not.toContain('teal-');
     expect(browse).toContain('min-h-[44px] min-w-[44px] items-center justify-center');
-    expect(browse).toContain('text-[var(--his-ocean-primary)]');
-    expect(browse).toContain('focus-visible:ring-[var(--his-ocean-accent)]');
+    expect(browse).toContain('border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#003087]');
+    expect(browse).toContain('focus-visible:ring-[#003087]');
+    expect(browse).not.toContain('gradient');
   });
 
   it('bảng bọc class dùng chung; rỗng có nút xóa điều kiện + tải lại', () => {
-    expect(browse).toContain('<div className="his-crud-table max-w-full">');
+    expect(browse).toContain('className={mau3TableCls}');
     expect(browse).toContain('Xóa điều kiện tìm và tải lại');
     expect(browse).toContain('void fetchPage(defaultParams, 1)');
     // Lỗi tải vẫn qua ErrorState có retry sẵn.
-    expect(browse).toContain('onRetry={() => void fetchPage(params, page)}');
+    expect(browse).toContain('onRetry={() => { pendingResultFocusRef.current = true; void fetchPage(params, page); }}');
   });
 });
 

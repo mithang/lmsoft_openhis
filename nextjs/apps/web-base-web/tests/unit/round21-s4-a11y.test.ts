@@ -20,7 +20,7 @@ import { crudRowActionLabel } from '@/components/BaseCrudClient';
  * thuần crudRowActionLabel (mã — tên, bỏ GUID/trạng thái, lùi mã
  * bản ghi), aria-label ngữ cảnh cho thanh công cụ/trạng thái rỗng/
  * phân trang/panel chọn/biểu mẫu, vùng cuộn panel chọn là region
- * tabIndex 0 focus-visible ocean, hộp kiểm có focus-visible riêng
+ * tabIndex 0 focus-visible #003087 mẫu 3, hộp kiểm có focus-visible riêng
  * trong đích chạm nhãn 44px; (4) Testing: test khóa này +
  * round18-s2 + round19-s2 + round20-s4 + tsc phạm vi, không next
  * build/login/POST; (5) Review kết quả: đối chiếu Label in Name
@@ -115,12 +115,12 @@ describe('vòng 21 S4: thanh công cụ, phân trang, biểu mẫu có ngữ c�
 });
 
 describe('vòng 21 S4: panel chọn liên hệ tới được bằng bàn phím', () => {
-  it('vùng cuộn là region có nhãn, tabIndex 0, focus-visible ocean', () => {
+  it('vùng cuộn là region có nhãn, tabIndex 0, focus-visible #003087 mẫu 3', () => {
     expect(crud).toContain(
       'role="region" aria-label={`Danh sách chọn ${checkPanel.action.checkSelector.label.toLowerCase()}, cuộn để xem thêm mục`} tabIndex={0}',
     );
     expect(crud).toContain(
-      'overflow-y-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-1 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]',
+      'overflow-y-auto rounded-none border border-[#d0d7de] bg-[#f0f4f5] p-1 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]',
     );
   });
   it('từng ô chọn và nút Lưu/Hủy nêu loại liên hệ cùng bản ghi', () => {
@@ -132,23 +132,23 @@ describe('vòng 21 S4: panel chọn liên hệ tới được bằng bàn phím'
   });
 });
 
-describe('vòng 21 S4: đích chạm 44px, focus-visible ocean, tương phản AA', () => {
-  it('lớp dùng chung của nút/ô nhập đạt 44px và focus-visible ocean/đỏ lỗi', () => {
+describe('vòng 21 S4: đích chạm 44px, focus-visible #003087 mẫu 3, tương phản AA', () => {
+  it('lớp dùng chung của nút/ô nhập đạt 44px và focus-visible #003087 mẫu 3/đỏ lỗi', () => {
     // Mọi nút đi qua btnCls/btnGhostCls/btnDangerCls (hoặc alias biểu mẫu).
     const buttons = (crud.match(/<button/g) ?? []).length;
     const buttonClasses = (crud.match(/className=\{(btnCls|btnGhostCls|btnDangerCls|formBtnCls|formBtnGhostCls)\}/g) ?? []).length;
     expect(buttonClasses).toBeGreaterThanOrEqual(buttons);
     for (const token of [
       'min-h-[44px] min-w-[44px]',
-      'focus-visible:outline-[var(--his-ocean-primary)]',
+      'focus-visible:outline-[#003087]',
       'focus-visible:outline-red-700',
-      'placeholder:text-[var(--his-ocean-text-muted)]',
+      'placeholder:text-[#425466]',
     ]) {
       expect(crud, token).toContain(token);
     }
     // Hộp kiểm nằm trong nhãn đích chạm 44px và có focus-visible riêng.
-    expect((crud.match(/min-h-\[44px\][^"]*focus-within:outline-\[var\(--his-ocean-primary\)\]/g) ?? []).length).toBeGreaterThanOrEqual(2);
-    expect((crud.match(/accent-\[var\(--his-ocean-primary\)\] focus-visible:outline-2/g) ?? []).length).toBe(2);
+    expect((crud.match(/min-h-\[44px\][^"]*focus-within:outline-\[#003087\]/g) ?? []).length).toBeGreaterThanOrEqual(2);
+    expect((crud.match(/accent-\[#003087\] focus-visible:outline-2/g) ?? []).length).toBe(2);
   });
   it('chữ ocean/đỏ trên nền tương ứng đạt AA 4,5:1, chỉ báo focus/viền đạt 3:1', () => {
     expect(contrast('#ffffff', '#0a5c8c')).toBeGreaterThanOrEqual(4.5); // nút chính, đầu gradient

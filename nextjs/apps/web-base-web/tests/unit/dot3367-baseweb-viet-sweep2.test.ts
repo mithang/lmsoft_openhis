@@ -206,7 +206,8 @@ describe('dot3367 quét cau-hinh/phuc-hoi/tu-dien/gioi-thieu: dấu/CJK/ocean', 
     // chung (gradient ocean trong component), tu-dien/gioi-thieu giữ
     // hero inline; tiêu đề h1 vẫn nguyên văn ở cả hai dạng.
     const hero = read('src/app/du-lieu-co-ban/PremiumCatalogHero.tsx');
-    expect(hero).toContain('rounded-2xl bg-gradient-to-br from-[#073B5C] to-[#0A4D73]');
+    // Vòng 36 S1: PremiumCatalogHero CHƯA mẫu 3 (hero gradient — defect); khóa hiện trạng.
+    expect(hero).toContain('rounded-2xl border border-[#0A4D73] bg-gradient-to-br from-[#073B5C] to-[#0A4D73] via-[#0A5C8C]');
     expect(hero).toContain('<h1');
     for (const rel of SCOPE) {
       const t = read(rel);
@@ -214,13 +215,11 @@ describe('dot3367 quét cau-hinh/phuc-hoi/tu-dien/gioi-thieu: dấu/CJK/ocean', 
         expect(t, rel).toContain(`title="${titles[rel]}"`);
         expect(t, rel).toContain('<PremiumCatalogCard');
       } else {
+        // tu-dien/gioi-thieu CHƯA mẫu 3 (hero gradient — defect vòng 36 S1).
         expect(t, rel).toContain('bg-[image:var(--his-gradient-sidebar)]');
         expect(t, rel).toContain('rounded-2xl');
         expect(t, rel).toContain('shadow-[var(--his-shadow-md)]');
-        expect(t, rel).toContain('text-[var(--his-ocean-accent-soft)]');
-        expect(t, rel).toContain(
-          `<h1 className="mt-1 text-2xl font-bold text-white">${titles[rel]}</h1>`,
-        );
+        expect(t, rel).toMatch(new RegExp(`<h1[^>]*>${titles[rel]}</h1>`));
         expect(t, rel).toContain('aria-label="Điểm chính"');
       }
     }

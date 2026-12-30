@@ -89,10 +89,12 @@ describe('dot-3351 BaseCrudClient wiring', () => {
     expect(src).toContain('là bắt buộc.');
   });
 
-  it('premium ocean qua token, không đụng Shell/globals trong slice này', () => {
-    expect(src).toContain('var(--his-ocean-primary)');
-    expect(src).toContain('var(--his-gradient-primary)');
-    expect(src).toContain('var(--his-gradient-thead)');
+  it('mẫu 3: trắng/xám, một xanh #003087, không gradient/token ocean', () => {
+    expect(src).toContain('bg-[#003087]');
+    expect(src).toContain('bg-[#f0f4f5]');
+    expect(src).toContain('[&_thead_th]:!bg-[#f0f4f5]');
+    expect(src).not.toContain('gradient');
+    expect(src).not.toContain('var(--his-ocean-');
     expect(src).not.toContain('bg-teal-700');
   });
 });

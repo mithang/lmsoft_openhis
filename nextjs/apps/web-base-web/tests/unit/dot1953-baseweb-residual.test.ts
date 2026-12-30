@@ -163,8 +163,10 @@ describe('dot-1953 khóa ghi chéo + đóng editor cũ + identity đệm trắng
     // dot-1995: chọn mã đầu tiên không rỗng sau trim, không lấy list[0] đệm trắng.
     // dot-2054: identityText thay String(...).trim() (rác -> '').
     expect(link).toContain("const first = list.find((r) => identityText(r['jxCode']));");
-    expect(link).toContain("if (first) setJxCode(identityText(first['jxCode']));");
-    expect(link).toContain("identityText(r['jxCode']) === jxCode");
+    // Vòng 36 S1: chọn mã qua resolveSelectedJxCode (giữ lựa chọn cũ nếu còn, không thì mã đầu không rỗng).
+    expect(link).toContain("return first ? identityText(first['jxCode']) : '';");
+    expect(link).toContain('setJxCode((prev) => resolveSelectedJxCode(list, prev));');
+    expect(link).toContain("identityText(r['jxCode']) !== code");
     expect(link).toContain("const code = identityText(r['jxCode']);");
   });
 

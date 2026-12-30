@@ -84,16 +84,8 @@ const BANNED_HEX = [
   '#0891b2', '#0e7490', '#155e75', '#164e63', '#083344',
 ];
 
-const AMBER_ALLOWLIST: Array<{ file: string; reason: string }> = [
-  {
-    file: 'src/app/quan-tri/nguoi-dung/page.tsx',
-    reason: 'hộp cảnh báo amber phần ghi/quản trị — warning ngữ nghĩa',
-  },
-  {
-    file: 'src/app/quan-tri/nguoi-dung/[account]/page.tsx',
-    reason: 'hộp cảnh báo amber phần ghi/quản trị — warning ngữ nghĩa',
-  },
-];
+// Vòng 36 S1: mẫu 3 đã bỏ amber khỏi trang quản trị — allowlist rỗng.
+const AMBER_ALLOWLIST: Array<{ file: string; reason: string }> = [];
 
 const appRoot = join(__dirname, '..', '..');
 // Home + login thuộc slice 3/4 vòng 3, không khoá chéo.

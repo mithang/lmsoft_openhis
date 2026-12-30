@@ -76,7 +76,7 @@ describe('vòng 19 S2: bảng danh mục/người dùng cuộn ngang bằng bàn
 describe('vòng 19 S2: nút/liên kết theo dòng có ngữ cảnh riêng', () => {
   it('nút chọn dòng danh mục nêu nhãn chọn + danh mục + mã dòng', () => {
     expect(catalog).toContain(
-      'aria-label={`${selectLabel} ${caption} ${identityText(r[searchKeys[0] ?? \'\'])}`}',
+      'aria-label={`${selectLabel} ${caption}${identity ? ` ${identity}` : \'\'}`}',
     );
   });
   it('liên kết tài khoản và xem chi tiết nêu tên + tài khoản người dùng', () => {
@@ -84,8 +84,8 @@ describe('vòng 19 S2: nút/liên kết theo dòng có ngữ cảnh riêng', () 
     expect(users).toContain('aria-label={`Xem chi tiết người dùng ${text(r.name)} (${text(r.account)})`}');
   });
   it('nút sắp xếp nêu chiều hiện tại và hành động đổi chiều', () => {
-    expect(users).toContain('Sắp xếp theo tài khoản, hiện');
-    expect(users).toContain('bấm để đổi chiều sắp xếp');
+    expect(users).toContain('sắp xếp danh sách người dùng, bấm để đổi chiều sắp xếp');
+    expect(users).toContain("order === 'asc' ? 'A → Z' : 'Z → A'");
   });
 });
 
@@ -100,7 +100,7 @@ describe('vòng 19 S2: phân trang và tổng số được đọc rõ', () => {
     expect(home).toContain('của danh sách cách dùng thuốc');
   });
   it('tổng số người dùng qua vùng trạng thái lịch sự', () => {
-    expect(users).toContain('<p role="status" aria-live="polite"');
+    expect(users).toContain('<p ref={countRef} tabIndex={-1} role="status" aria-live="polite"');
     expect(users).toContain('data-testid="nguoi-dung-count"');
   });
 });

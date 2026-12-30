@@ -67,13 +67,13 @@ describe('dot-3403 F3 — tương phản ocean', () => {
 });
 
 describe('dot-3403 F3 — nút/ô nhập ≥44px, focus nhìn thấy', () => {
-  it('mọi <button> trong 2 component F3 đều min-h-[44px] + focus-visible ring ocean', () => {
+  it('mọi <button> trong 2 component F3 đều min-h-[44px] + focus-visible ring #003087', () => {
     for (const src of f3) {
       const buttons = src.match(/<button[\s\S]*?className="[^"]*"/g) ?? [];
       expect(buttons.length).toBeGreaterThanOrEqual(3);
       for (const b of buttons) {
         expect(b).toContain('min-h-[44px]');
-        expect(b).toContain('focus-visible:ring-[var(--his-ocean-primary)]');
+        expect(b).toContain('focus-visible:ring-[#003087]');
       }
     }
   });
@@ -85,7 +85,7 @@ describe('dot-3403 F3 — nút/ô nhập ≥44px, focus nhìn thấy', () => {
     }
     expect(globals).toMatch(/:where\(\.his-input\) \{[^}]*min-height: 44px/);
     // Checkbox nằm trong nhãn min-h-[44px], có accent + focus ring riêng.
-    expect(appOrgAuth).toContain('accent-[var(--his-ocean-primary)]');
+    expect(appOrgAuth).toContain('accent-[#003087]');
     expect(appOrgAuth).toMatch(/<label className="flex min-h-\[44px\][^"]*focus-within:/);
   });
 });

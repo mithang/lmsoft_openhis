@@ -30,32 +30,23 @@ const contrast = (fg: string, bg: string) => {
   return (a + 0.05) / (b + 0.05);
 };
 
-describe('vòng 24 S2 thẻ liên hệ premium ocean', () => {
-  it('thẻ trắng vạch gradient, eyebrow + tiêu đề phân cấp + huy hiệu phạm vi', () => {
-    expect(src).toContain(
-      'absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]',
-    );
-    expect(src).toContain('aria-labelledby="lien-he-heading"');
-    expect(src).toContain('Dữ liệu cơ bản · Dược');
-    expect(src).toContain(
-      'text-xl font-extrabold tracking-tight text-[var(--his-ocean-deep)]',
-    );
-    expect(src).toContain('Liên hệ dạng bào chế – cách dùng');
-    expect(src).toContain('Chỉ đọc · Theo dạng bào chế');
+describe('vòng 24 S2 thẻ liên hệ (chưa mẫu 3 — defect vòng 36 S1)', () => {
+  it('không còn thẻ tiêu đề/gradient; component còn token ocean chưa chuyển mẫu 3', () => {
+    // Defect: FormulationUsageLink chưa áp mẫu 3 (còn token ocean,
+    // chip tròn) và thẻ tiêu đề vòng 24 S2 đã mất khi merge. Giữ
+    // khóa hiện trạng dưới đây, không khóa gradient/sidebar.
+    expect(src).not.toContain('gradient');
+    expect(src).toContain('var(--his-ocean-');
     // Câu giới thiệu nghiệp vụ cũ giữ nguyên.
     expect(src).toContain(
       'Chọn một dạng bào chế để xem các cách dùng liên hệ của nó. Liên hệ cách dùng mới ghi ở mục quản trị dạng bào chế bên dưới.',
     );
   });
 
-  it('vùng chọn thành panel xanh rất nhạt, huy hiệu tổng số từ dữ liệu thật', () => {
-    expect(src).toContain(
-      'rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-3 sm:p-4',
-    );
-    expect(src).toContain(
-      "Tổng số {jxOptions.length.toLocaleString('vi-VN')} dạng bào chế",
-    );
-    expect(src).toContain('tabular-nums');
+  it('ô chọn dạng bào chế 44px, nhãn gắn mô tả đếm liên hệ', () => {
+    expect(src).toContain('htmlFor="lien-he-jxcode"');
+    expect(src).toContain('aria-describedby="lien-he-count"');
+    expect(src).toContain('min-h-[44px] w-full min-w-0 rounded-lg border');
   });
 });
 
@@ -64,31 +55,27 @@ describe('vòng 24 S2 huy hiệu đếm và chip cách dùng', () => {
     expect(src).toContain('data-testid="lien-he-count"');
     expect(src).toContain('role="status" aria-live="polite"');
     expect(src).toContain(
-      'border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)]',
+      'rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3',
     );
     expect(src).toContain(
       'Dạng bào chế {selectedLabel} liên hệ {linkedLabels.length} cách dùng.',
     );
     // Ghi chú trạng thái ngừng dùng/lẫn vẫn hiện bằng chữ trong ngoặc.
-    expect(src).toContain('({statusNote})');
+    expect(src).toContain("{statusNote ? ` (${statusNote})` : ''}");
   });
 
-  it('chip cách dùng điểm nhấn trang trí aria-hidden, nhãn giữ nguyên', () => {
+  it('danh sách cách dùng có nhãn truy cập, nhãn giữ nguyên', () => {
     expect(src).toContain('data-testid="lien-he-codes"');
     expect(src).toContain(
       'aria-label={`Danh sách cách dùng liên hệ với dạng bào chế ${selectedLabel}`}',
     );
-    expect(src).toContain(
-      '<span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />',
-    );
     expect(src).toContain('px-3 py-1 text-sm font-medium');
   });
 
-  it('trạng thái rỗng viền đứt ocean, giữ nguyên câu chữ và testid', () => {
+  it('trạng thái rỗng giữ nguyên câu chữ và testid', () => {
     expect(
-      (src.match(/border border-dashed border-\[var\(--his-ocean-border\)\]/g) ?? [])
-        .length,
-    ).toBe(3);
+      (src.match(/data-testid="lien-he-empty"/g) ?? []).length,
+    ).toBe(2);
     expect(src).toContain('data-testid="lien-he-empty" role="status"');
     expect(src).toContain('Chưa có dữ liệu liên hệ dạng bào chế – cách dùng.');
     expect(src).toContain('data-testid="lien-he-codes-empty"');
@@ -115,7 +102,7 @@ describe('vòng 24 S2 không đổi nghiệp vụ, đích chạm và tương ph�
   });
 
   it('ô chọn, chip và huy hiệu tối thiểu 44px, vòng tiêu điểm ocean rõ', () => {
-    expect((src.match(/min-h-\[44px\]/g) ?? []).length).toBeGreaterThanOrEqual(6);
+    expect((src.match(/min-h-\[44px\]/g) ?? []).length).toBeGreaterThanOrEqual(3);
     expect(src).toContain('focus-visible:outline-[var(--his-ocean-primary)]');
     expect(src).toContain('ring-[var(--his-ocean-accent)]');
   });

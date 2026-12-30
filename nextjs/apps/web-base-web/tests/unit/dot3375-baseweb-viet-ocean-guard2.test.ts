@@ -85,6 +85,7 @@ function stripComments(raw: string): string {
 
 function clean(s: string): string {
   return s
+    .replace(/#[0-9a-fA-F]{3,8}\b/g, ' ') // mã màu hex mẫu 3, không phải âm tiết
     .replace(/`[^`]*`/g, ' ')
     .replace(/https?:\/\/\S+/g, ' ')
     .replace(/<[^>]*>/g, ' ')
@@ -204,44 +205,43 @@ describe('dot3375 components: ocean thay teal, dấu/CJK guard', () => {
     expect(allowlisted).toHaveLength(1);
   }, 60000);
 
-  it('7 file đã sửa dùng token ocean đúng chỗ teal/hex cũ', () => {
+  it('7 file đã sửa dùng một xanh #003087 mẫu 3 đúng chỗ teal/hex cũ (vòng 36 S1)', () => {
     const anchors: Record<string, string[]> = {
       'src/components/BaseDot160Tools.tsx': [
-        'focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)]',
-        'bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-semibold text-white',
-        'border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)] px-4 py-3 text-sm font-medium text-[var(--his-ocean-deep)]',
+        'focus:border-[#003087] focus:ring-2 focus:ring-[#003087]',
+        'rounded bg-[#003087] px-4 py-2 text-sm font-semibold text-white',
+        'border-l-4 border-l-[#003087] bg-[#f0f4f5] px-4 py-3 text-sm font-medium',
       ],
       'src/components/AppOrgAuthClient.tsx': [
         // dot-3409: premium ocean khôi phục dot-3407 — thông báo
         // font-medium, nút chính gradient ocean thay bg đặc cũ.
-        'text-sm font-medium text-[var(--his-ocean-header)]',
-        'bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-semibold text-white',
-        'hover:bg-[image:var(--his-gradient-primary-hover)]',
+        'text-sm font-medium text-[#4c6272]',
+        'rounded bg-[#003087] px-4 py-2 text-sm font-semibold text-white',
+        'hover:bg-[#00215c]',
       ],
       'src/components/LoginForm.tsx': [
-        'focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)]',
+        'focus:border-[#003087] focus:ring-2 focus:ring-[#003087]',
       ],
       'src/components/ChargeFeeBrowse.tsx': [
         // dot-3380: ring tint + outline đặc ocean khi focus bàn phím.
-        'focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2',
+        'focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2',
         // dot-3409: placeholder ví dụ đã có dấu đầy đủ (dot-3398).
         'placeholder="Ví dụ: 04, Phí xét nghiệm…"',
         "placeholder: 'Ví dụ: 20240613, Sổ khám ngoại trú…'",
       ],
       // dot-3418 vòng 12: ring đặc accent thay rgb trong suốt mờ (1,7:1).
       'src/components/OrgsClient.tsx': [
-        'focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2',
+        'focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2',
       ],
       'src/components/SystemAppsClient.tsx': [
-        'focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2',
+        'focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2',
       ],
       'src/components/VisitNumChart.tsx': [
         // dot-3409: hai series xanh biển đậm/nhạt, chú giải khớp màu
         // đường — vẫn 0 teal/hex teal, không đổi nghiệp vụ biểu đồ.
-        'stroke="#0A5C8C"',
-        'stroke="#1283C3"',
-        'rounded bg-[var(--his-ocean-primary)]',
-        'rounded bg-[var(--his-ocean-accent)]',
+        'stroke="#003087"',
+        'stroke="#768692"',
+        'strokeDasharray="6 3"',
       ],
     };
     for (const [rel, list] of Object.entries(anchors)) {

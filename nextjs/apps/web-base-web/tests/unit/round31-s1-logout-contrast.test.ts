@@ -59,7 +59,7 @@ function contrastRatio(fg: string, bg: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-describe('vòng 31 S1 — tương phản nút Đăng xuất thanh bên', () => {
+describe('vòng 31 S1 — tương phản nút Đăng xuất mẫu 3 (cập nhật vòng 36 S1)', () => {
   it('gốc lỗi còn được ghi nhận: chữ thanh bên sáng trên trắng dưới AA', () => {
     // #eaf4fa trên #ffffff ≈ 1,1:1 — chính là chữ nhạt quan sát
     // ở vòng 30 khi quy tắc nhuộm aside chạm nút nền trắng.
@@ -88,8 +88,9 @@ describe('vòng 31 S1 — tương phản nút Đăng xuất thanh bên', () => {
 
   it('nút Đăng xuất khai chữ đậm tường minh, khớp nút phiên kề bên', () => {
     expect(logout).toContain(
-      'his-session-action min-w-[44px] font-semibold text-[var(--his-ocean-deep)]',
+      'his-session-action min-w-[44px] font-semibold text-[#003087]',
     );
+    expect(contrastRatio('#003087', '#ffffff')).toBeGreaterThanOrEqual(7);
     expect(logout).toContain("'Đăng xuất'");
     // Khóa cũ giữ nguyên: aria-disabled khi bận, lỗi có dấu,
     // không quay lại disabled gốc làm rơi tiêu điểm.

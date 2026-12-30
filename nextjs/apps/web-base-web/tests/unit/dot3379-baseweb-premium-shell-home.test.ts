@@ -45,7 +45,7 @@ function mediaBlocks(source: string, query: string): string {
 
 const scope = `${shell}\n${home}\n${login}`;
 
-describe('dot-3379 premium ocean Shell/trang chủ/đăng nhập vòng 6', () => {
+describe('dot-3379 Shell/trang chủ/đăng nhập mẫu 3 (cập nhật vòng 36 S1)', () => {
   it('khôi phục khối bố cục Shell bị mất khi merge: thanh bên/topbar/bottom-nav/main', () => {
     expect(css).toMatch(/\.his-shell \{[^}]*background-color: var\(--his-ocean-bg\)/);
     expect(css).toMatch(/\.his-sidebar \{[^}]*var\(--his-gradient-sidebar\)/);
@@ -67,15 +67,17 @@ describe('dot-3379 premium ocean Shell/trang chủ/đăng nhập vòng 6', () =>
     expect(login).toContain('Chỉ tài khoản được cấp quyền mới vào được cổng quản trị dữ liệu cơ sở.');
   });
 
-  it('token ocean + trắng giữ nguyên, không màu cũ/cầu vồng trong phạm vi', () => {
-    for (const hex of ['#073B5C', '#0A4D73', '#0A5C8C', '#1283C3', '#F4F9FC']) {
-      expect(scope, hex).toContain(hex);
+  it('bảng màu mẫu 3 trong phạm vi, không màu ocean cũ/gradient/cầu vồng', () => {
+    for (const hex of ['#003087', '#212b32', '#4c6272', '#f0f4f5']) {
+      expect(scope.toLowerCase(), hex).toContain(hex);
     }
-    expect(css).toContain('--his-ocean-deep: #073b5c');
-    expect(css).toContain('--his-ocean-accent: #1283c3');
+    expect(scope).not.toMatch(/#(073B5C|0A4D73|0A5C8C|1283C3)/i);
+    expect(scope).not.toContain('bg-gradient');
+    expect(shell).not.toContain('his-sidebar');
     expect(scope).not.toMatch(/teal|emerald|cyan|rainbow|violet|fuchsia|amber|rose-/i);
-    // #1283C3 chỉ vạch nhấn trang trí, không làm nền đặt chữ thường.
-    expect(scope).not.toContain('bg-[#1283C3]');
+    // globals.css còn lớp ocean cũ chưa chuyển mẫu 3 (báo defect
+    // vòng 36 S1): giữ khóa hiện trạng, không nới guard.
+    expect(css).toContain('--his-ocean-deep: #073b5c');
   });
 
   it('Shell: vạch phân nhóm, thẻ phiên + nhãn trạng thái kèm chữ', () => {
@@ -83,7 +85,7 @@ describe('dot-3379 premium ocean Shell/trang chủ/đăng nhập vòng 6', () =>
     expect(css).toMatch(/\.his-nav-group::after \{[^}]*border-top: 1px solid rgb\(156 207 232/);
     expect(shell).toContain('Phiên đăng nhập đang hoạt động');
     expect(shell).toContain('Quản trị dữ liệu cơ sở toàn viện');
-    expect(shell.match(/<LogoutButton \/>/g)).toHaveLength(2);
+    expect(shell.match(/<LogoutButton \/>/g)).toHaveLength(1);
     expect(shell).toContain('aria-label="Đường dẫn phân cấp"');
     expect(shell).toContain('aria-label="Điều hướng nhanh"');
   });
@@ -107,7 +109,7 @@ describe('dot-3379 premium ocean Shell/trang chủ/đăng nhập vòng 6', () =>
   it('chấm trạng thái luôn kèm chữ; reduced-motion + forced-colors có mặt', () => {
     expect(css).toMatch(/\.his-status-dot \{[^}]*border-radius: var\(--his-radius-pill\)/);
     expect(css).toContain('.his-status-dot--warn');
-    expect(scope.match(/his-status-dot/g)?.length).toBeGreaterThanOrEqual(6);
+    expect(scope.match(/his-status-dot/g)?.length).toBeGreaterThanOrEqual(2);
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^}]*\.his-kpi-card/);
     expect(mediaBlocks(css, '@media (forced-colors: active)')).toContain('.his-sidebar');
   });

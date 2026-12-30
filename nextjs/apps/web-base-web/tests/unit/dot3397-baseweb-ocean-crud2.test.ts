@@ -37,25 +37,27 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-describe('dot-3397 tương phản ocean F3–F7', () => {
+describe('dot-3397 tương phản mẫu 3 F3–F7 (cập nhật vòng 36 S1)', () => {
   it('viền điều khiển và chữ phụ đạt AA, hết viền nhạt/slate trong phạm vi', () => {
-    expect(contrast('#5f8dab', '#ffffff')).toBeGreaterThanOrEqual(3);
-    expect(contrast('#476274', '#ffffff')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#476274', '#edf5fa')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#768692', '#ffffff')).toBeGreaterThanOrEqual(3);
+    expect(contrast('#4c6272', '#ffffff')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#4c6272', '#f0f4f5')).toBeGreaterThanOrEqual(4.5);
     for (const src of scoped) {
       expect(src).not.toContain('#A9C6D8');
       expect(src).not.toContain('border-slate-300');
       expect(src).not.toContain('disabled:opacity-40');
     }
+    // CatalogClient chưa chuyển mẫu 3 (defect báo vòng 36 S1) nên
+    // còn token cũ; ba component đã chuyển dùng viền xám #768692.
     expect(catalog).toContain('border-[var(--his-control-border)]');
-    expect(appOrgAuth).toContain('border-[var(--his-control-border)]');
-    expect(orgs).toContain('border-[var(--his-control-border)]');
-    expect(apps).toContain('border-[var(--his-control-border)]');
+    expect(appOrgAuth).toContain('border-[#768692]');
+    expect(orgs).toContain('border-[#768692]');
+    expect(apps).toContain('border-[#768692]');
   });
 
-  it('nút tắt vẫn đọc được bằng màu chữ phụ trên nền ocean nhạt', () => {
-    expect(catalog).toContain('disabled:text-[var(--his-ocean-text-muted)]');
-    expect(appOrgAuth).toContain('aria-disabled:text-[var(--his-ocean-text-muted)]'); // vòng 32 S3: aria-disabled thay disabled gốc
+  it('nút tắt vẫn đọc được bằng màu chữ phụ trên nền xám nhạt', () => {
+    expect(catalog).toContain('aria-disabled:text-[var(--his-ocean-text-muted)]');
+    expect(appOrgAuth).toContain('aria-disabled:text-[#4c6272]');
     expect(appOrgAuth).not.toContain('disabled:opacity-50');
   });
 });
@@ -100,10 +102,10 @@ describe('dot-3397 mobile và điều hướng bảng', () => {
   });
 
   it('phân trang là nav có nhãn tiếng Việt, liên kết chi tiết có mã ngữ cảnh', () => {
-    expect(catalog).toContain('<nav aria-label="Phân trang danh mục"');
-    expect(serverPaged).toContain('<nav aria-label="Phân trang danh mục"');
+    expect(catalog).toContain('<nav aria-label={`Phân trang ${caption}`}');
+    expect(serverPaged).toContain('<nav aria-label={`Phân trang ${caption}`}');
     expect(chargeFee).toContain('<nav aria-label="Phân trang nhóm thu phí"');
-    expect(serverPaged).toContain('aria-label={`Xem chi tiết ${code}`}');
+    expect(serverPaged).toContain('aria-label={`Xem chi tiết ${caption} ${code}`}');
   });
 
   it('không đụng Shell/trang chủ/đăng nhập trong các tệp phạm vi', () => {

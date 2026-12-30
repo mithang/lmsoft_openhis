@@ -124,11 +124,12 @@ describe('dot-3352 GET /api/auth/return-sso-home — mục #7 ReturnSSOHome', ()
 });
 
 describe('dot-3352 khóa nguồn — nút UI, mục #6 fail-closed, session no-store', () => {
-  it('LogoutButton có nút Về trang chủ SSO bằng thẻ a thường, màu ocean', () => {
+  it('LogoutButton có nút Về trang chủ SSO bằng thẻ a thường, trắng/#003087 mẫu 3', () => {
     const src = read('src/components/LogoutButton.tsx');
     expect(src).toContain('href="/api/auth/return-sso-home"');
     expect(src).toContain('Về trang chủ SSO');
-    expect(src).toContain('--his-ocean-');
+    expect(src).toContain('text-[#003087]');
+    expect(src).not.toContain('--his-ocean-');
     expect(src).not.toContain("from 'next/link'");
   });
 

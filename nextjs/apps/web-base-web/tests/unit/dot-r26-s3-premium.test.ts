@@ -22,14 +22,13 @@ const contrast = (fg: string, bg: string) => {
   return (a + 0.05) / (b + 0.05);
 };
 
-describe('vòng 26 S3 panel dữ liệu khởi tạo premium ocean', () => {
-  it('thẻ trắng vạch gradient, eyebrow + tiêu đề phân cấp + huy hiệu phạm vi', () => {
-    expect(src).toContain(
-      'absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]',
-    );
+describe('vòng 26 S3 panel dữ liệu khởi tạo mẫu 3 (cập nhật vòng 36 S1)', () => {
+  it('thẻ trắng viền xám mẫu 3, eyebrow + tiêu đề phân cấp + phạm vi chữ thường', () => {
+    expect(src).not.toContain('gradient');
+    expect(src).toContain('rounded border border-[#d8dde0] bg-white shadow-none');
     expect(src).toContain('Từ điển · Dữ liệu khởi tạo');
     expect(src).toContain(
-      'text-xl font-extrabold tracking-tight text-[var(--his-ocean-deep)]',
+      'text-xl font-extrabold tracking-tight text-[#212b32]',
     );
     expect(src).toContain('Dữ liệu khởi tạo phía máy khách');
     expect(src).toContain('Chỉ đọc · Gồm mục vô hiệu');
@@ -39,8 +38,8 @@ describe('vòng 26 S3 panel dữ liệu khởi tạo premium ocean', () => {
     );
   });
 
-  it('thẻ số liệu vạch trái, số vi-VN đều cột từ dữ liệu thật', () => {
-    expect(src).toContain('border-l-4 border-l-[var(--his-ocean-primary)]');
+  it('thẻ số liệu trắng viền xám, số vi-VN đều cột từ dữ liệu thật', () => {
+    expect(src).toContain('min-h-[44px] rounded border border-[#d8dde0] bg-white px-3 py-2.5');
     expect(src).toContain("Number(value).toLocaleString('vi-VN')");
     expect(src).toContain('tabular-nums');
     expect(src).toContain(
@@ -56,15 +55,15 @@ describe('vòng 26 S3 panel dữ liệu khởi tạo premium ocean', () => {
     expect(src).toContain("if (zt === '1') return 'Hiệu lực';");
     expect(src).toContain("if (zt === '0') return 'Vô hiệu';");
     expect(src).toContain(
-      '<span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />',
+      'inline-flex min-h-[44px] items-center text-sm font-semibold text-[#4c6272]',
     );
   });
 
   it('mục từ điển thành thẻ trắng, trạng thái rỗng viền đứt', () => {
     expect(src).toContain(
-      'overflow-hidden rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white',
+      'overflow-hidden rounded border border-[#d8dde0] bg-white shadow-none',
     );
-    expect(src).toContain('border border-dashed border-[var(--his-ocean-border)]');
+    expect(src).toContain('border border-dashed border-[#d8dde0]');
     expect(src).toContain('Loại này chưa có mục nào.');
     expect(src).toContain('Chưa có cơ sở cấp cao nhất nào.');
   });
@@ -80,26 +79,21 @@ describe('vòng 26 S3 không đổi nghiệp vụ, đích chạm và tương ph�
     expect(src).toContain('aria-label="Tải lại dữ liệu khởi tạo phía máy khách"');
     expect(src).toContain('aria-label="Bảng cơ sở cấp cao nhất"');
     expect(src).not.toMatch(/\b(teal|emerald|amber|indigo|violet|purple|fuchsia)-[0-9]/);
-    expect(src).not.toContain('bg-[#');
+    expect(src).toContain('bg-[#003087]');
+    expect(src).not.toContain('var(--his-ocean-');
   });
 
-  it('huy hiệu, chip, nút và ô tìm tối thiểu 44px, tiêu điểm ocean rõ', () => {
+  it('nút và ô tìm tối thiểu 44px, tiêu điểm #003087 rõ', () => {
     expect((src.match(/min-h-\[44px\]/g) ?? []).length).toBeGreaterThanOrEqual(10);
-    expect(src).toContain('focus-visible:outline-[var(--his-ocean-primary)]');
+    expect(src).toContain('focus-visible:outline-[#003087]');
     expect(src).not.toContain('min-h-[24px]');
   });
 
-  it('cặp chữ/nền ocean dùng trong panel đạt AA ≥ 4.5:1', () => {
-    // deep/header/chữ phụ trên trắng, nền trang và tint;
-    // trắng trên primary (nút tải lại, chip mã).
-    expect(contrast('073B5C', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('073B5C', 'F4F9FC')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('073B5C', 'EDF5FA')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('0A4D73', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('0A4D73', 'EDF5FA')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('476274', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('476274', 'F4F9FC')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('FFFFFF', '0A5C8C')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('FFFFFF', '0A4D73')).toBeGreaterThanOrEqual(4.5);
+  it('cặp chữ/nền mẫu 3 dùng trong panel đạt AA ≥ 4.5:1', () => {
+    expect(contrast('212B32', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('212B32', 'F0F4F5')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('4C6272', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('4C6272', 'F0F4F5')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('FFFFFF', '003087')).toBeGreaterThanOrEqual(4.5);
   });
 });

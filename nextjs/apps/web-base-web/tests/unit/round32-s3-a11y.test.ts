@@ -181,7 +181,7 @@ describe('vòng 32 S3 — đích chạm, focus-visible, tương phản AA', () =
     expect((src.match(/min-h-\[44px\]/g) ?? []).length).toBeGreaterThanOrEqual(10);
     expect((src.match(/min-w-\[44px\]/g) ?? []).length).toBeGreaterThanOrEqual(6);
     expect(src).toContain(
-      'focus-visible:outline-[var(--his-ocean-primary)]',
+      'focus-visible:outline-[#003087]',
     );
     expect(src).not.toMatch(/tabIndex=\{[1-9]/);
   });

@@ -76,6 +76,7 @@ const appRoot = join(__dirname, '..', '..');
 
 function clean(s: string): string {
   return s
+    .replace(/#[0-9a-fA-F]{3,8}\b/g, ' ') // mã màu hex mẫu 3, không phải âm tiết
     .replace(/`[^`]*`/g, ' ')
     .replace(/https?:\/\/\S+/g, ' ')
     .replace(/<[^>]*>/g, ' ')

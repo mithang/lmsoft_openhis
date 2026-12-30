@@ -160,6 +160,6 @@ describe('vòng 16 S1 — đọc lại không giữ lựa chọn của ứng d�
     );
     expect(client).not.toMatch(/[぀-ヿ㐀-䶿一-鿿]/);
     expect(client).toContain('min-h-[44px]');
-    expect(client).toContain('accent-[var(--his-ocean-primary)]');
+    expect(client).toContain('accent-[#003087]');
   });
 });

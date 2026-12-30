@@ -100,6 +100,10 @@ const PHRASES = [
 const ALLOWLIST = [
   'Viet HIS', 'Base Web', 'ICD-10', 'BHYT', 'Email', 'WeChat',
   'Fax', 'Excel', 'Redis',
+  // Vòng 36 S1: trích nguyên văn thương hiệu bị cắt, tên route
+  // kỹ thuật, và "chu trình" viết không dấu là đúng chính tả.
+  'Viet H…', 'chan-doan, thuoc, hang-muc-thu-phi, nhom-thu-phi-manage',
+  'chu trình',
 ];
 
 const appRoot = join(__dirname, '..', '..');
@@ -285,6 +289,26 @@ const CJK_ALLOWLIST: Array<{ file: string; reason: string }> = [
   { file: 'tests/unit/round20-s6-docs-guard.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
   { file: 'tests/unit/round21-s3-premium.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
   { file: 'tests/unit/round21-s6-docs-guard.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
+  // Vòng 36 S1: tệp kiểm tra vòng 23–35 thêm sau; chỉ khoảng ký tự CJK trong biểu thức.
+  { file: 'tests/unit/dot-r23-s6-docs-guard.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
+  { file: 'tests/unit/dot-r24-s1-ledger-guard.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
+  { file: 'tests/unit/dot-r24-s6-docs-guard.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
+  { file: 'tests/unit/dot-r25-s6-docs-guard.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
+  { file: 'tests/unit/dot-r26-s6b-docs-guard.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
+  { file: 'tests/unit/dot-r27-s6-docs-guard.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
+  { file: 'tests/unit/dot-r28-s6-docs-guard.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
+  { file: 'tests/unit/dot-r29-s6-docs-guard.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
+  { file: 'tests/unit/dot-r30-s6-docs-guard.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
+  { file: 'tests/unit/dot-r31-s6-docs-guard.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
+  { file: 'tests/unit/dot-r32-s6-docs-guard.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
+  { file: 'tests/unit/dot-r33-s6-docs-guard.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
+  { file: 'tests/unit/dot-r34-s6b-docs-guard.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
+  { file: 'tests/unit/round25-s1-mvc-inventory.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
+  { file: 'tests/unit/round25-s4b-a11y.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
+  { file: 'tests/unit/round26-s4-a11y.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
+  { file: 'tests/unit/round28-s4-a11y.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
+  { file: 'tests/unit/round31-s3-a11y.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
+  { file: 'tests/unit/round35-s6-docs-guard.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
 ];
 
 function scanCjk(): Map<string, number> {

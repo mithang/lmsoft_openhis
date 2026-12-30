@@ -27,20 +27,22 @@ const visit = read('src/components/VisitNumChart.tsx');
 const confirm = read('src/components/OceanConfirmDialog.tsx');
 const all = [diagnose, dot160, clients, logout, detail, visit, confirm];
 
-describe('dot-3412 premium ocean/trắng components web-base-web', () => {
-  it('không còn slate/hex cứng trong class, dùng token ocean', () => {
+describe('dot-3412 components mẫu 3 web-base-web (cập nhật vòng 36 S1)', () => {
+  it('không còn slate/token ocean/gradient, một xanh #003087 trên trắng/xám', () => {
     for (const src of [diagnose, dot160, clients, logout, detail]) {
-      expect(src).not.toContain('slate-');
+      // Chỉ cấm lớp màu slate thật, không tính chữ trong chú thích.
+      expect(src).not.toMatch(/(?:^|[\s"'])(?:bg|text|border|ring)-slate-/);
     }
-    expect(visit).not.toContain('bg-[#');
-    expect(visit).not.toContain('text-[#');
-    expect(clients).not.toContain('bg-[#');
-    for (const src of all) expect(src).toContain('--his-ocean-');
+    for (const src of all) {
+      expect(src).toContain('#003087');
+      expect(src).not.toContain('--his-ocean-');
+      expect(src).not.toContain('bg-gradient');
+    }
   });
 
   it('trạng thái tải/rỗng/lỗi là thẻ có vai trò + hướng dẫn/thử lại', () => {
     expect(diagnose).toContain('data-testid="chan-doan-retry"');
-    expect(diagnose).toContain('onClick={() => void load(appliedQ, page)}');
+    expect(diagnose).toContain('onClick={() => { pendingResultFocusRef.current = true; void load(appliedQ, page); }}');
     expect(diagnose).toContain('his-crud-spinner');
     expect(diagnose).toContain('aria-busy={loading || undefined}');
     expect(diagnose).toContain('Thử mã ICD-10 ngắn hơn');
@@ -53,8 +55,8 @@ describe('dot-3412 premium ocean/trắng components web-base-web', () => {
 
   it('bảng/vùng cuộn focus được, phân trang có nav, đích chạm ≥44px', () => {
     expect(diagnose).toContain('<nav aria-label="Phân trang danh mục chẩn đoán"');
-    expect(diagnose).toContain('aria-label="Bảng danh mục chẩn đoán"');
-    expect(dot160).toContain('bg-[image:var(--his-gradient-thead)]');
+    expect(diagnose).toContain('aria-label="Bảng danh mục chẩn đoán, cuộn ngang để xem thêm cột"');
+    expect(dot160).toContain('<thead className="bg-[#003087] text-white">');
     expect(dot160).toContain('scope="col"');
     expect(visit).toContain('aria-label="Bảng số lượng người khám theo tháng"');
     // DetailGroups chỉ-đọc, không phần tử tương tác nên không áp 44px/focus.

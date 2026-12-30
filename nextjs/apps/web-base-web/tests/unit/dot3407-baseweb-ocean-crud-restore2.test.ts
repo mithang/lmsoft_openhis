@@ -36,12 +36,12 @@ describe('dot-3407 khôi phục premium ocean bị mất khi merge', () => {
       expect(src).toContain('Thử tải lại');
       expect(src).toContain('his-crud-spinner');
       expect(src).toContain('aria-live="polite"');
-      expect(src).toContain('border-[var(--his-control-border)]');
+      expect(src).toContain('border-[#768692]');
       expect(src).not.toContain('border-slate-300');
       expect(src).not.toContain('disabled:opacity-50');
     }
     expect(appOrgAuth).toContain('aria-busy={busy || undefined}');
-    expect(appOrgAuth).toContain('aria-disabled:text-[var(--his-ocean-text-muted)]'); // vòng 32 S3: aria-disabled thay disabled gốc
+    expect(appOrgAuth).toContain('aria-disabled:text-[#4c6272]');
   });
 
   it('giữ cải tiến dot-3398: aria-label chi tiết và placeholder có dấu', () => {
@@ -52,8 +52,8 @@ describe('dot-3407 khôi phục premium ocean bị mất khi merge', () => {
   });
 
   it('phân trang/aria-busy họ F4–F7 còn nguyên, nút thử lại ≥44px', () => {
-    expect(catalog).toContain('<nav aria-label="Phân trang danh mục"');
-    expect(serverPaged).toContain('<nav aria-label="Phân trang danh mục"');
+    expect(catalog).toContain('<nav aria-label={`Phân trang ${caption}`}');
+    expect(serverPaged).toContain('<nav aria-label={`Phân trang ${caption}`}');
     expect(serverPaged).toContain('aria-busy={loading || undefined}');
     expect(chargeFee).toContain('<nav aria-label="Phân trang nhóm thu phí"');
     expect(chargeFee).toContain('aria-busy={loading || undefined}');

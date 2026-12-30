@@ -227,6 +227,7 @@ const ALLOWLIST: Array<{ phrase: string; reason: string }> = [
   { phrase: 'Access', reason: 'tên riêng hệ quản trị cơ sở dữ liệu được hỗ trợ' },
   { phrase: 'Aspirin', reason: 'tên riêng hoạt chất trong ví dụ tìm thuốc' },
   { phrase: 'Sett', reason: 'tên riêng cổng thanh toán nội trú của hệ thống' },
+  { phrase: 'details[open]', reason: 'bộ chọn CSS của thẻ details trong Shell, không phải chữ hiển thị' },
 ];
 
 // Nhãn/tiêu đề/gợi ý nhập không dấu được phép: âm tiết tiếng

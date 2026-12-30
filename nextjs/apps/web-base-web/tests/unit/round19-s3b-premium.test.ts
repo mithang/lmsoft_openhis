@@ -31,22 +31,23 @@ const contrast = (fg: string, bg: string) => {
 };
 
 describe('vòng 19 S3b shell: huy hiệu Đang xem bằng chữ', () => {
-  it('mục đang chọn có huy hiệu trắng chữ ocean đậm, aria-current giữ nguyên', () => {
+  it('mục đang chọn nền #003087 chữ trắng + chữ Đang xem, aria-current giữ nguyên (mẫu 3)', () => {
     expect(shell).toContain('Đang xem');
-    expect(shell).toContain('rounded-full bg-white px-2 py-0.5 text-[11px] font-extrabold');
+    expect(shell).toContain("'bg-[#003087] font-semibold text-white'");
+    expect(shell).toContain('shrink-0 text-[11px] font-bold uppercase tracking-wide');
     expect(shell).toContain("aria-current={active ? 'page' : undefined}");
-    expect(contrast('073B5C', 'FFFFFF')).toBeGreaterThanOrEqual(7);
+    expect(contrast('FFFFFF', '003087')).toBeGreaterThanOrEqual(7);
   });
 });
 
 describe('vòng 19 S3b trang chủ: viên trạng thái kết nối', () => {
-  it('trạng thái từng nguồn là viên thuốc chấm + chữ, token trạng thái đạt AA', () => {
-    expect(home).toContain('bg-[var(--his-success-bg)] text-[var(--his-success)]');
-    expect(home).toContain('bg-[var(--his-warning-bg)] text-[var(--his-warning)]');
+  it('trạng thái từng nguồn chấm + chữ một xanh/đỏ lỗi mẫu 3, đạt AA', () => {
+    expect(home).toContain("'bg-[#FFFFFF] text-[#003087]'");
+    expect(home).toContain("'bg-[#FFFFFF] text-[#B91C1C]'");
     expect(home).toContain("'Kết nối được'");
     expect(home).toContain('Chưa kết nối được — xem lỗi chi tiết');
-    expect(contrast('047857', 'ECFDF5')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('92400E', 'FFFBEB')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('003087', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('B91C1C', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
   });
   it('không số 0 giả: nguồn lỗi vẫn ghi Chưa kết nối', () => {
     expect(home).toContain('Chưa kết nối');
@@ -70,7 +71,7 @@ describe('vòng 19 S3b đăng nhập: biểu tượng ô nhập + huy hiệu c�
   });
   it('trang đăng nhập: thẻ ghi chú có vạch nhấn ocean', () => {
     expect(loginPage).toContain('border-l-4');
-    expect(loginPage).toContain('border-l-[#1283C3]');
+    expect(loginPage).toContain('border-l-[#003087]');
   });
 });
 

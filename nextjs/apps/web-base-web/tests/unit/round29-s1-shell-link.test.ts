@@ -31,7 +31,7 @@ describe('vòng 29 S1 — liên kết đổi mật khẩu trong Shell', () => {
     expect(shell).toContain(
       'const showChangePassword = shellChangePasswordLinkVisible(userCode, pathname);',
     );
-    expect(shell.match(/showChangePassword \?/g)).toHaveLength(2);
+    expect(shell.match(/showChangePassword \?/g)).toHaveLength(1);
   });
 
   it('phiên hạn chế MustChangePassword không thấy Shell nên không trùng lối vào', () => {
@@ -42,9 +42,10 @@ describe('vòng 29 S1 — liên kết đổi mật khẩu trong Shell', () => {
     expect(changePage).not.toContain("from '@/components/Shell'");
   });
 
-  it('hiện cả máy tính (thẻ phiên) lẫn điện thoại (thanh trên cùng)', () => {
-    expect(shell).toContain('<ChangePasswordLink variant="sidebar" />');
-    expect(shell).toContain('<ChangePasswordLink variant="topbar" />');
+  it('hiện một lần trên thanh trên mẫu 3, không còn biến thể sidebar', () => {
+    expect(shell).toContain('{showChangePassword ? <ChangePasswordLink /> : null}');
+    expect(shell).not.toContain('variant="sidebar"');
+    expect(shell).not.toContain('his-sidebar');
   });
 
   it('không thêm vào menu tĩnh hay điều hướng nhanh dưới cùng', () => {
@@ -57,16 +58,16 @@ describe('vòng 29 S1 — liên kết đổi mật khẩu trong Shell', () => {
     expect(bottomBlock).not.toContain('/doi-mat-khau');
   });
 
-  it('premium ocean: vùng bấm 44px, focus nhìn rõ, biểu tượng trang trí', () => {
+  it('mẫu 3: vùng bấm 44px, focus nhìn rõ, biểu tượng trang trí', () => {
     const linkBlock = shell.slice(
       shell.indexOf('function ChangePasswordLink'),
       shell.indexOf('const NAV'),
     );
-    expect(linkBlock.match(/min-h-\[44px\]/g)).toHaveLength(2);
-    expect(linkBlock).toContain('focus-visible:ring-white');
-    expect(linkBlock).toContain('focus-visible:ring-[#0A5C8C]');
+    expect(linkBlock.match(/min-h-\[44px\]/g)).toHaveLength(1);
+    expect(linkBlock).toContain('focus-visible:ring-[#ffdd00]');
+    expect(linkBlock).toContain('focus-visible:ring-offset-[#003087]');
     expect(linkBlock).toContain('bg-white');
-    expect(linkBlock).toContain('text-[#073B5C]');
+    expect(linkBlock).toContain('text-[#003087]');
     expect(linkBlock).toContain('aria-hidden="true"');
     expect(linkBlock).toContain('prefetch={false}');
   });

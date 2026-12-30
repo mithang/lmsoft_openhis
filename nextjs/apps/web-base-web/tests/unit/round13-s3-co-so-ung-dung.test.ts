@@ -145,7 +145,8 @@ describe('vòng 13 S3 — khôi phục trạng thái F3 đã mất (dot-3403 đ�
       expect(buttons.length).toBeGreaterThanOrEqual(3);
       for (const b of buttons) {
         expect(b).toContain('min-h-[44px]');
-        expect(b).toContain('focus-visible:ring-[var(--his-ocean-primary)]');
+        // Vòng 36 S1: focus mẫu 3 một xanh #003087 (ring hoặc outline).
+        expect(b).toMatch(/focus-visible:(?:ring|outline)-\[#003087\]/);
       }
     }
   });

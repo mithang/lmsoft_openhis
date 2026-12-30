@@ -64,42 +64,36 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-describe('dot-3396 tương phản AA xanh biển + trắng', () => {
-  it('chữ trên thanh bên, hero và thẻ trắng đạt AA (≥4,5:1)', () => {
+describe('dot-3396 tương phản AA mẫu 3 (cập nhật vòng 36 S1)', () => {
+  it('chữ trên thanh trên #003087 và thẻ trắng đạt AA (≥4,5:1)', () => {
     for (const [fg, bg] of [
-      ['#FFFFFF', '#073B5C'],
-      ['#FFFFFF', '#0A4D73'],
-      ['#FFFFFF', '#0A5C8C'],
-      ['#EAF4FA', '#073B5C'],
-      ['#9CCFE8', '#073B5C'],
-      ['#073B5C', '#FFFFFF'],
-      ['#0A5C8C', '#FFFFFF'],
-      ['#476274', '#FFFFFF'],
-      ['#476274', '#F4F9FC'],
-      ['#073B5C', '#DCEEF7'],
+      ['#FFFFFF', '#003087'],
+      ['#EAF4FA', '#003087'],
+      ['#C2DCEC', '#003087'],
+      ['#003087', '#FFFFFF'],
+      ['#212B32', '#FFFFFF'],
+      ['#4C6272', '#FFFFFF'],
+      ['#4C6272', '#F0F4F5'],
     ] as const) {
       expect(contrast(fg, bg), `${fg} trên ${bg}`).toBeGreaterThanOrEqual(4.5);
     }
   });
 
-  it('màu nhấn sáng chỉ làm vạch trang trí, không làm nền/chữ nhỏ', () => {
+  it('mẫu 3: không màu ocean cũ, không gradient trong khung/trang chủ/đăng nhập', () => {
     for (const src of [shell, home, login, loginForm]) {
-      expect(src).not.toContain('bg-[#1283C3]');
-      expect(src).not.toContain('text-[#1283C3]');
-      expect(src).not.toContain('text-[#7FC3E6]');
-      // bg-[#7FC3E6] chỉ xuất hiện trên chấm/vạch aria-hidden.
-      for (const line of src.split('\n').filter((l) => l.includes('bg-[#7FC3E6]'))) {
-        expect(line).toMatch(/aria-hidden|h-1|h-1\.5/);
-      }
+      expect(src).not.toMatch(/#(073B5C|0A4D73|0A5C8C|1283C3|7FC3E6|9CCFE8)/i);
+      expect(src).not.toContain('bg-gradient');
     }
+    expect(shell).not.toContain('his-sidebar');
   });
 });
 
-describe('dot-3396 Shell premium ocean', () => {
-  it('nhóm điều hướng có huy hiệu số mục thật, mục có chấm và dấu ›', () => {
+describe('dot-3396 Shell mẫu 3', () => {
+  it('nhóm điều hướng ngang có số mục thật, mục đang xem ghi chữ', () => {
     expect(shell).toContain('{g.items.length} mục');
     expect(shell).toContain('his-nav-group');
-    expect(shell).toContain("active ? 'bg-white' : 'bg-[#7FC3E6]'");
+    expect(shell).toContain('his-menubar sticky top-0 z-30 w-full bg-white');
+    expect(shell).toContain('Đang xem');
     expect(shell).toContain('aria-current={active ? \'page\' : undefined}');
   });
 
@@ -114,15 +108,15 @@ describe('dot-3396 Shell premium ocean', () => {
     expect(shell.match(/paths: \[/g)).toHaveLength(5);
   });
 
-  it('thẻ phiên và thẻ người dùng có vòng chữ cái đầu, giữ nguyên nút đăng xuất', () => {
-    expect(shell.match(/userCode\.trim\(\)\.slice\(0, 2\)/g)).toHaveLength(2);
+  it('thanh trên hiện người dùng, giữ nguyên một nút đăng xuất', () => {
+    expect(shell).toContain('Đã đăng nhập:');
     expect(shell).toContain('Phiên đăng nhập đang hoạt động');
-    expect(shell.match(/<LogoutButton \/>/g)).toHaveLength(2);
+    expect(shell.match(/<LogoutButton \/>/g)).toHaveLength(1);
     expect(shell).not.toMatch(/(^|[^a-zA-Z])fetch\(/);
   });
 });
 
-describe('dot-3396 trang chủ premium ocean', () => {
+describe('dot-3396 trang chủ mẫu 3', () => {
   it('hero có truy cập nhanh bốn danh mục thật, vùng chạm 44px', () => {
     expect(home).toContain('aria-label="Truy cập nhanh"');
     for (const href of ['/tu-dien', '/co-so', '/quan-tri/nguoi-dung', '/cau-hinh-toan-cuc']) {
@@ -131,9 +125,9 @@ describe('dot-3396 trang chủ premium ocean', () => {
     expect(home).toContain('grid grid-cols-2 gap-2 sm:flex sm:flex-wrap');
   });
 
-  it('thẻ chỉ số có vòng mũi tên, nhóm danh mục có huy hiệu số mục thật', () => {
+  it('thẻ chỉ số trắng viền xám, nhóm danh mục có số mục thật', () => {
     expect(home).toContain('his-kpi-card');
-    expect(home).toContain('rounded-full bg-[#EDF5FA]');
+    expect(home).toContain('rounded-sm border border-[#D0D7DE] bg-white');
     expect(home).toContain('{g.items.length} mục');
     expect(home).toContain('MENU_GROUPS.reduce((sum, g) => sum + g.items.length, 0)');
     expect(home).toContain('Chưa kết nối');
@@ -156,13 +150,13 @@ describe('dot-3396 trang chủ premium ocean', () => {
   });
 });
 
-describe('dot-3396 đăng nhập premium ocean', () => {
-  it('hero xanh biển có vạch nhấn, biểu mẫu bỏ hẳn slate sang ocean', () => {
-    expect(login).toContain('his-login-hero');
-    expect(login).toContain('bg-[#7FC3E6]');
+describe('dot-3396 đăng nhập mẫu 3', () => {
+  it('thanh trên đăng nhập #003087 phẳng full màn hình, thẻ trắng vạch trên', () => {
+    expect(login).toContain('his-login-hero w-full bg-[#003087]');
+    expect(login).toContain('w-full max-w-none');
     expect(loginForm).toContain('his-login-card');
-    expect(loginForm).toContain('from-[#073B5C] via-[#0A5C8C] to-[#1283C3]');
-    expect(loginForm).not.toContain('slate');
+    expect(loginForm).toContain('border-t-4 border-t-[#003087] bg-white');
+    expect(loginForm).not.toMatch(/\bslate-/);
     expect(loginForm).toContain('placeholder="Nhập tên đăng nhập"');
     expect(loginForm).toContain('placeholder="Nhập mật khẩu"');
     expect(loginForm).toContain('min-h-[48px]');

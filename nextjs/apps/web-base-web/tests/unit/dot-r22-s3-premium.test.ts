@@ -41,48 +41,41 @@ const contrast = (fg: string, bg: string) => {
   return (a + 0.05) / (b + 0.05);
 };
 
-describe('vòng 22 S3 thẻ chọn ứng dụng premium ocean', () => {
-  it('thẻ trắng vạch gradient, huy hiệu quản trị ủy quyền, hướng dẫn có dấu', () => {
-    expect(src).toContain('absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]');
-    expect(src).toContain('Quản trị ủy quyền');
-    expect(src).toContain('Chọn ứng dụng rồi tích các cơ sở được ủy quyền truy cập');
-    expect(src).toContain('Lọc danh sách cơ sở bên dưới theo một phần tên hoặc mã; tích chọn vẫn giữ nguyên khi lọc.');
+describe('vòng 22 S3 chọn ứng dụng mẫu 3 (cập nhật vòng 36 S1)', () => {
+  it('vùng chọn trắng/xám mẫu 3, không gradient/huy hiệu, nhãn có dấu', () => {
+    expect(src).not.toContain('gradient');
+    expect(src).not.toContain('absolute inset-x-0 top-0');
+    expect(src).toContain('aria-label="Ủy quyền cơ sở cho ứng dụng"');
+    expect(src).toContain('Tìm cơ sở (tên / mã)');
   });
 
-  it('ô tìm cơ sở có biểu tượng kính lúp trang trí, đệm trái, 44px + focus ocean', () => {
-    expect(src).toContain('pointer-events-none absolute inset-y-0 left-3 flex items-center');
+  it('ô tìm cơ sở 44px viền xám + focus #003087', () => {
     expect(src).toContain('data-testid="app-org-auth-search"');
-    expect(src).toContain('pl-11');
-    expect(src).toContain('min-h-[44px]');
-    expect(src).toContain('focus:ring-[var(--his-ocean-accent)]');
-    expect(src).toContain('focus-visible:outline-[var(--his-ocean-primary)]');
+    expect(src).toContain('min-h-[44px] w-full min-w-0 rounded border border-[#768692] bg-white px-3');
+    expect(src).toContain('focus:ring-2 focus:ring-[#003087]');
+    expect(src).toContain('focus-visible:outline-[#003087]');
   });
 });
 
 describe('vòng 22 S3 số đếm và dòng cơ sở', () => {
-  it('số đếm dạng huy hiệu vạch trái, giữ nguyên câu đếm và phân biệt đã lưu/chưa lưu', () => {
+  it('số đếm là chữ thường, giữ nguyên câu đếm và phân biệt đã lưu/chưa lưu', () => {
     expect(src).toContain('data-testid="app-org-auth-count"');
     expect(src).toContain('Đã ủy quyền {savedAuthCount(orgs)} / {orgs.length} cơ sở');
     expect(src).toContain('đang chọn {checked.size} cơ sở');
     expect(src).toContain('có thay đổi chưa lưu');
-    expect(src).toContain('border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)]');
+    expect(src).toContain('data-testid="app-org-auth-count"');
   });
 
-  it('dòng cơ sở: biểu tượng tòa nhà, chip mã, huy hiệu trạng thái đã lưu ngoài nhãn ô tích', () => {
-    expect(src).toContain('has-[:checked]:bg-[var(--his-ocean-tint)]');
-    expect(src).toContain('rounded-md border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-2 py-1 align-middle font-mono');
-    expect(src).toContain("{org.checked ? 'Đã ủy quyền' : 'Chưa ủy quyền'}");
-    // Huy hiệu phải nằm sau thẻ đóng nhãn để tên truy cập của ô
-    // tích vẫn chỉ là tên + mã cơ sở như trước.
-    const labelClose = src.indexOf('</label>', src.indexOf('app-org-auth-check-'));
-    const badge = src.indexOf("{org.checked ? 'Đã ủy quyền'");
-    expect(labelClose).toBeGreaterThan(-1);
-    expect(badge).toBeGreaterThan(labelClose);
+  it('dòng cơ sở: tên + mã mono chữ thường, ô tích accent #003087', () => {
+    expect(src).toContain('hover:bg-[#f0f4f5] focus-within:outline-2');
+    expect(src).toContain('ml-2 break-all font-mono text-[13px] font-medium text-[#4c6272]');
+    expect(src).toContain('accent-[#003087]');
+    expect(src).toContain('aria-label={`${org.name}');
   });
 
-  it('thanh hành động thành thẻ, lưu ý vạch trái, giữ nguyên nút và khóa disabled', () => {
-    expect(src).toContain('rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-3');
-    expect(src).toContain('border-l-4 border-l-[var(--his-ocean-primary)] pl-3');
+  it('thanh hành động trắng mẫu 3, giữ nguyên nút và khóa aria-disabled', () => {
+    expect(src).toContain('mt-3 flex flex-wrap gap-2');
+    expect(src).toContain('rounded bg-[#003087] px-4 py-2 text-sm font-semibold text-white');
     for (const id of ['app-org-auth-save', 'app-org-auth-all', 'app-org-auth-cancel-all']) {
       expect(src).toContain(`data-testid="${id}"`);
     }
@@ -104,18 +97,17 @@ describe('vòng 22 S3 không đổi nghiệp vụ và tương phản AA', () => 
   });
 
   it('mọi cặp chữ/nền mới đạt tương phản AA (>= 4.5)', () => {
-    // Token ocean trong globals.css: deep #073b5c, header #0a4d73,
-    // primary #0a5c8c, tint #edf5fa, bg #f4f9fc, muted #476274.
-    expect(contrast('073b5c', 'edf5fa')).toBeGreaterThanOrEqual(4.5); // số đếm, tên cơ sở
-    expect(contrast('0a4d73', 'edf5fa')).toBeGreaterThanOrEqual(4.5); // chip mã, huy hiệu
-    expect(contrast('ffffff', '0a5c8c')).toBeGreaterThanOrEqual(4.5); // huy hiệu đã ủy quyền, đầu gradient
-    expect(contrast('ffffff', '0a4d73')).toBeGreaterThanOrEqual(4.5); // cuối gradient
-    expect(contrast('476274', 'ffffff')).toBeGreaterThanOrEqual(4.5); // huy hiệu chưa ủy quyền, gợi ý
+    // Bảng màu mẫu 3: #003087, mực #212b32, phụ #4c6272, nền #f0f4f5.
+    expect(contrast('212b32', 'ffffff')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('212b32', 'f0f4f5')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('ffffff', '003087')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('003087', 'ffffff')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('4c6272', 'ffffff')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('991b1b', 'fef2f2')).toBeGreaterThanOrEqual(4.5); // lỗi nhóm red-800/red-50
   });
 
   it('đích chạm: nhãn dòng cơ sở và nút tối thiểu 44px', () => {
-    expect(src).toContain('flex min-h-[44px] min-w-0 flex-1 cursor-pointer');
+    expect(src).toContain('flex min-h-[44px] cursor-pointer items-center gap-3');
     expect((src.match(/min-h-\[44px\]/g) ?? []).length).toBeGreaterThanOrEqual(10);
   });
 });

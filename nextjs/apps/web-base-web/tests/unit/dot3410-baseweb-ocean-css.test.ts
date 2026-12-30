@@ -112,6 +112,8 @@ describe('dot-3410 palette ocean + trắng sạch, không teal/cầu vồng', ()
       '#9ccfe8', '#c2dcec', '#a9c6d8', '#5f8dab', '#d7e6ef',
       '#dceef7', '#e3f0f8', '#eaf4fa', '#edf5fa', '#f4f9fc',
       '#ffffff', '#fff', '#000', '#102a3c', '#476274',
+      // Mẫu 3 (vòng 36 S1): một xanh #003087, mực/xám NHS, vàng focus skip-link.
+      '#003087', '#212b32', '#4c6272', '#d8dde0', '#f0f4f5', '#ffdd00',
       // Trạng thái ngữ nghĩa, luôn kèm chữ/icon, không trang trí.
       '#047857', '#ecfdf5', '#6ee7b7',
       '#92400e', '#fffbeb', '#fcd34d',

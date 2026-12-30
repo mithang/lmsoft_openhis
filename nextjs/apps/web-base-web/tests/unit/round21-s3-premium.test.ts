@@ -37,10 +37,11 @@ const contrast = (fg: string, bg: string) => {
   return (a + 0.05) / (b + 0.05);
 };
 
-describe('vòng 21 S3 thẻ tra cứu vạch gradient + chỉ đọc', () => {
-  it('cả 3 component có vạch gradient ocean và câu tra cứu chỉ đọc có dấu', () => {
+describe('vòng 21 S3 tra cứu mẫu 3 + chỉ đọc (cập nhật vòng 36 S1)', () => {
+  it('cả 3 component trắng/xám một xanh, câu tra cứu chỉ đọc có dấu', () => {
     for (const src of all) {
-      expect(src).toContain('absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]');
+      expect(src).not.toContain('gradient');
+      expect(src).toContain('#003087');
       expect(src).toContain('Tra cứu chỉ đọc');
     }
     expect(fee).toContain('aria-label="Tìm kiếm nhóm thu phí"');
@@ -54,41 +55,34 @@ describe('vòng 21 S3 thẻ tra cứu vạch gradient + chỉ đọc', () => {
       expect(src).toContain('aria-hidden="true" viewBox="0 0 24 24"');
       expect(src).toContain('min-h-[44px]');
       expect(src).toContain('pl-11');
-      expect(src).toContain('focus:ring-[var(--his-ocean-accent)]');
-      expect(src).toContain('focus-visible:outline-[var(--his-ocean-primary)]');
+      expect(src).toContain('focus:ring-2 focus:ring-[#003087]');
+      expect(src).toContain('focus-visible:outline-[#003087]');
     }
     expect(fee).toContain('data-testid="charge-category-search"');
     expect(diag).toContain('data-testid="chan-doan-search-input"');
   });
 
-  it('đầu mục nhóm thu phí có vạch nhấn + huy hiệu chỉ đọc đạt AA', () => {
-    expect(fee).toContain('h-6 w-1.5 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]');
-    expect(fee).toContain('bg-[var(--his-ocean-tint)] px-3 py-1 text-xs font-bold text-[var(--his-ocean-header)]');
-    expect(contrast('0A4D73', 'EDF5FA')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('073B5C', 'FFFFFF')).toBeGreaterThanOrEqual(7);
+  it('đầu mục nhóm thu phí tiêu đề + chữ chỉ đọc đạt AA', () => {
+    expect(fee).toContain('<h2 className="min-w-0 text-lg font-bold text-[#1f2a33]">Nhóm thu phí</h2>');
+    expect(fee).toContain('<span className="shrink-0 text-sm font-medium text-[#425466]">Tra cứu chỉ đọc</span>');
+    expect(contrast('425466', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('1F2A33', 'FFFFFF')).toBeGreaterThanOrEqual(7);
   });
 });
 
 describe('vòng 21 S3 hierarchy bảng: chip mã, huy hiệu phạm vi, tên đậm', () => {
-  it('mã nhóm/mã phiên âm/mã chẩn đoán/mã ICD-10 là chip mono ocean, rỗng giữ dấu gạch', () => {
-    const chip =
-      'rounded-md border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-2 py-1 font-mono text-[13px] font-semibold text-[var(--his-ocean-header)]';
-    expect(fee.match(new RegExp(chip.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'))?.length).toBeGreaterThanOrEqual(3);
-    expect(diag.match(new RegExp(chip.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'))?.length).toBeGreaterThanOrEqual(2);
+  it('mã nhóm/mã phiên âm/mã chẩn đoán/mã ICD-10 là mono chữ thường, rỗng giữ dấu gạch', () => {
+    expect(fee.match(/font-mono text-\[13px\] font-semibold text-\[#1f2a33\]/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(diag.match(/font-mono text-\[13px\] font-bold text-\[#003087\]/g)?.length).toBeGreaterThanOrEqual(2);
     expect(fee).toContain("fmt(r.dlCode) === '—' ? '—'");
     expect(diag).toContain("cell(row.ZDDM_ICD10) === '—' ? '—'");
     expect(diag).toContain('data-testid="chan-doan-row"');
   });
 
-  it('tên nhóm/tên chẩn đoán đậm xanh biển sâu, phạm vi ngoại/nội trú là huy hiệu chữ', () => {
-    for (const src of [fee, diag]) {
-      expect(src).toContain('font-semibold text-[var(--his-ocean-deep)] [overflow-wrap:anywhere]');
-    }
-    expect(fee).toContain(
-      'rounded-full border border-[var(--his-ocean-border)] bg-white px-2.5 py-1 text-xs font-bold text-[var(--his-ocean-header)]',
-    );
+  it('tên nhóm/tên chẩn đoán chữ thường, phạm vi ngoại/nội trú là chữ', () => {
     expect(fee).toContain('mzzybzLabel(r.mzzybz)');
-    expect(contrast('0A4D73', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(fee).toContain('<span className="text-sm text-[#1f2a33]">{mzzybzLabel(r.mzzybz)}</span>');
+    expect(contrast('1F2A33', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
   });
 
   it('gợi ý vuốt ngang bảng trên điện thoại có ở cả 3 họ bảng', () => {
@@ -107,37 +101,36 @@ describe('vòng 21 S3 đếm/phân trang vi-VN + khung nhóm đã chọn', () =>
     expect(diag).toContain('data-testid="chan-doan-total"');
     expect(browse).toContain('data-testid="server-paged-count"');
     for (const src of all) {
-      expect(src).toContain('border-l-4 border-l-[var(--his-ocean-primary)]');
       expect(src).toContain('tabular-nums');
     }
-    expect(contrast('073B5C', 'EDF5FA')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('476274', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(diag).toContain('border-l-4 border-l-[#003087]');
+    expect(contrast('212B32', 'F0F4F5')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('4C6272', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('phân trang là huy hiệu viền ocean đủ 44px ở cả 3 component', () => {
+  it('thông tin trang là chữ thường đủ 44px ở cả 3 component', () => {
     for (const src of all) {
-      expect(src).toContain(
-        'min-h-[44px] items-center rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-semibold tabular-nums text-[var(--his-ocean-header)]',
-      );
+      expect(src).toContain('inline-flex min-h-[44px] items-center');
+      expect(src).toContain('tabular-nums');
     }
     expect(diag).toContain('data-testid="chan-doan-pageinfo"');
     expect(fee).toContain('data-testid="charge-category-pagination"');
     expect(browse).toContain('data-testid="server-pagination"');
   });
 
-  it('hạng mục nhóm đã chọn thành thẻ trắng vạch gradient, chưa chọn là khung đứt có hướng dẫn', () => {
+  it('hạng mục nhóm đã chọn khung trắng full chiều rộng, chưa chọn là khung đứt có hướng dẫn', () => {
     expect(fee).toContain('data-testid="charge-items"');
-    expect(fee).toContain('rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[var(--his-shadow-sm)]');
-    expect(fee).toContain('border border-dashed border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)]');
+    expect(fee).toContain('mt-6 w-full rounded-none border border-[#d0d7de] bg-white p-4 shadow-none sm:p-5');
+    expect(fee).toContain('border border-dashed border-[#d0d7de] bg-white');
     expect(fee).toContain('Chọn “Xem hạng mục” ở 1 nhóm để xem các hạng mục thu phí thuộc nhóm đó.');
-    expect(contrast('0A4D73', 'F4F9FC')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('425466', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('liên kết Xem chi tiết là nút viền ocean 44px, giữ aria-label và href mã đã encode', () => {
-    expect(browse).toContain('min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--his-ocean-primary)]');
+  it('liên kết Xem chi tiết là nút trắng viền xám 44px, giữ aria-label và href mã đã encode', () => {
+    expect(browse).toContain('min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#003087]');
     expect(browse).toContain('aria-label={`Xem chi tiết ${caption} ${code}`}');
     expect(browse).toContain('href={`${detailHrefPrefix}${encodeURIComponent(code)}`}');
-    expect(contrast('0A5C8C', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('003087', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
   });
 });
 

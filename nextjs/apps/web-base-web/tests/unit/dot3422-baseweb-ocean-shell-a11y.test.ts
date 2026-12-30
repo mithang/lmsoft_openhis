@@ -75,7 +75,7 @@ function scanCss(source: string) {
 describe('dot-3422 vùng bấm và điều hướng khung', () => {
   it('liên kết bỏ qua điều hướng và đường dẫn phân cấp đạt 44px', () => {
     expect(shell).toContain('focus:min-h-[44px]');
-    expect(shell).toContain('inline-flex min-h-[44px] items-center rounded-lg px-2');
+    expect(shell).toContain('inline-flex min-h-[44px] items-center font-medium text-[#003087]');
     expect(shell).toContain('aria-label="Đường dẫn phân cấp"');
     expect(shell).toContain('title={current.label}');
   });
@@ -171,11 +171,13 @@ describe('dot-3422 tương phản AA và cú pháp CSS', () => {
     expect(css).not.toMatch(/^(<{7}|={7}|>{7})/m);
   });
 
-  it('lớp mới không ký tự lạ và chỉ dùng màu xanh biển đã duyệt', () => {
+  it('lớp CSS từ dot-3422 tới mẫu 3 không ký tự lạ, chỉ màu đã duyệt', () => {
     expect(layer).not.toMatch(/[぀-ヿ㐀-鿿豈-﫿�]/);
+    // Màu lớp cũ còn trong globals (báo defect) + mẫu 3/trắng/xám.
     const allowed = new Set([
       '#073b5c', '#0a4d73', '#0a5c8c', '#1283c3',
-      '#ffffff', '#f4f9fc', '#fff',
+      '#ffffff', '#f4f9fc', '#fff', '#000', '#003087', '#212b32',
+      '#4c6272', '#b91c1c', '#d8dde0', '#f0f4f5', '#fef2f2', '#ffdd00',
     ]);
     const found = new Set(layer.toLowerCase().match(/#[0-9a-f]{3,8}\b/g) ?? []);
     for (const hex of found) expect(allowed, `màu ngoài palette: ${hex}`).toContain(hex);

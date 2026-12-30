@@ -61,11 +61,16 @@ const contrast = (a: string, b: string): number => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-describe('dot-3357 premium ocean Shell/trang chủ/đăng nhập', () => {
-  it('token ocean có mặt trong phạm vi, nền trắng/#F4F9FC', () => {
-    for (const hex of ['#073B5C', '#0A4D73', '#0A5C8C', '#1283C3', '#F4F9FC']) {
-      expect(scope, hex).toContain(hex);
+describe('dot-3357 Shell/trang chủ/đăng nhập mẫu 3 (cập nhật vòng 36 S1)', () => {
+  it('bảng màu mẫu 3 trong phạm vi, không màu ocean cũ/gradient', () => {
+    for (const hex of ['#003087', '#212b32', '#4c6272', '#f0f4f5']) {
+      expect(scope.toLowerCase(), hex).toContain(hex);
     }
+    expect(scope).not.toMatch(/#(073B5C|0A4D73|0A5C8C|1283C3)/i);
+    expect(scope).not.toContain('bg-gradient');
+    expect(shell).not.toContain('his-sidebar');
+    // globals.css còn lớp token ocean cũ chưa chuyển mẫu 3: giữ
+    // khóa hiện trạng dưới đây và báo defect, không nới guard.
     expect(css).toContain('--his-ocean-deep: #073b5c');
     expect(css).toContain('--his-ocean-header: #0a4d73');
     expect(css).toContain('--his-ocean-primary: #0a5c8c');
@@ -82,25 +87,18 @@ describe('dot-3357 premium ocean Shell/trang chủ/đăng nhập', () => {
 
   it('cặp chữ/nền dùng thật đạt WCAG AA >= 4.5:1', () => {
     const pairs: Array<[string, string]> = [
-      ['#ffffff', '#073b5c'], // chữ trắng trên thanh bên/hero
-      ['#ffffff', '#0a4d73'], // chữ trắng trên gradient hero
-      ['#ffffff', '#0a5c8c'], // mục đang chọn, nút tìm kiếm
-      ['#eaf4fa', '#073b5c'], // chữ phụ thanh bên/hero
-      ['#c2dcec', '#073b5c'], // phụ đề thương hiệu
-      ['#9ccfe8', '#073b5c'], // nhãn nhóm điều hướng
-      ['#073b5c', '#ffffff'], // tiêu đề, breadcrumb hiện tại
-      ['#0a5c8c', '#ffffff'], // liên kết
-      ['#0a5c8c', '#f4f9fc'], // liên kết trên thẻ nhóm
-      ['#476274', '#ffffff'], // chữ phụ, điều hướng nhanh
-      ['#476274', '#f4f9fc'],
-      ['#102a3c', '#f4f9fc'], // chữ chính
+      ['#ffffff', '#003087'], // chữ trắng trên thanh trên/mục đang chọn
+      ['#eaf4fa', '#003087'], // nhãn phụ trên thanh trên
+      ['#c2dcec', '#003087'], // phụ đề thương hiệu
+      ['#003087', '#ffffff'], // liên kết, tiêu đề
+      ['#212b32', '#ffffff'], // chữ chính
+      ['#212b32', '#f0f4f5'], // chữ chính trên nền xám nhạt
+      ['#4c6272', '#ffffff'], // chữ phụ, điều hướng nhanh
+      ['#4c6272', '#f0f4f5'],
     ];
     for (const [fg, bg] of pairs) {
       expect(contrast(fg, bg), `${fg} trên ${bg}`).toBeGreaterThanOrEqual(4.5);
     }
-    // #1283C3 chỉ vạch nhấn trang trí: không đặt chữ thường lên trên.
-    expect(contrast('#ffffff', '#1283c3')).toBeLessThan(4.5);
-    expect(scope).not.toContain('bg-[#1283C3]');
   });
 
   it('Shell: breadcrumb gọn, thanh trên cùng, bỏ qua điều hướng còn nguyên', () => {
@@ -109,8 +107,9 @@ describe('dot-3357 premium ocean Shell/trang chủ/đăng nhập', () => {
     expect(shell).toContain('his-topbar');
     expect(shell).toContain('Bỏ qua điều hướng — tới nội dung chính');
     expect(shell).toContain('Danh mục điều hướng');
-    // Nút đăng xuất + về SSO (trong LogoutButton) ở máy tính và điện thoại.
-    expect(shell.match(/<LogoutButton \/>/g)).toHaveLength(2);
+    // Mẫu 3: một nút đăng xuất duy nhất trên thanh trên (mọi cỡ màn hình).
+    expect(shell.match(/<LogoutButton \/>/g)).toHaveLength(1);
+    expect(shell).toContain('his-menubar sticky top-0 z-30 w-full bg-white');
   });
 
   it('điện thoại: điều hướng nhanh cố định không che nội dung', () => {
@@ -124,7 +123,7 @@ describe('dot-3357 premium ocean Shell/trang chủ/đăng nhập', () => {
     expect(mediaBlocks(css, '@media print')).toContain('.his-bottom-nav');
   });
 
-  it('trang chủ: hero ocean, chỉ số thật, nhóm đồng bộ với Shell', () => {
+  it('trang chủ: đầu trang trắng mẫu 3, chỉ số thật, nhóm đồng bộ với Shell', () => {
     expect(home).toContain('Trang chủ — Quản trị dữ liệu cơ sở');
     expect(home).toContain('aria-label="Chỉ số dữ liệu nền"');
     expect(home).toContain('Chưa kết nối'); // lỗi nguồn không hiện số 0 giả
@@ -135,7 +134,7 @@ describe('dot-3357 premium ocean Shell/trang chủ/đăng nhập', () => {
     expect(home).toContain('data-testid="connection-status"');
   });
 
-  it('đăng nhập: khung thương hiệu ocean, giữ nguyên biểu mẫu thật', () => {
+  it('đăng nhập: thanh trên #003087, giữ nguyên biểu mẫu thật', () => {
     expect(login).toContain('his-login-shell');
     expect(login).toContain('Quản trị dữ liệu cơ sở');
     expect(login).toContain('Đang tải trang đăng nhập…');

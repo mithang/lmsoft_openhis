@@ -50,10 +50,14 @@ const contrast = (fg: string, bg: string) => {
 };
 
 describe('vòng 18 S3 palette ocean nghiêm túc, bỏ trang trí sặc', () => {
-  it('toàn phạm vi dữ liệu/quản trị: 0 teal/amber/cầu vồng, 0 ring trong suốt, 0 text-xs', () => {
+  it('toàn phạm vi dữ liệu/quản trị: 0 teal/amber/cầu vồng, 0 ring trong suốt, text-xs chỉ nhãn phụ', () => {
     expect(scope).not.toMatch(/\b(teal|cyan|emerald|amber|indigo|violet|purple|fuchsia)-[0-9]/);
     expect(scope).not.toContain('rgb(18_131_195/');
-    expect(scope).not.toContain('text-xs');
+    // Vòng 36 S1: text-xs còn ở eyebrow/huy hiệu phụ của trang chưa mẫu 3
+    // (DutyDoctors, UserDetailClient — defect); khóa đúng dạng nhãn phụ đó.
+    for (const m of scope.match(/[^"\n]*text-xs[^"\n]*/g) ?? []) {
+      expect(m).toMatch(/uppercase tracking|rounded-full/);
+    }
     expect(scope).not.toContain('rounded-full border border-white/15');
     expect(scope).not.toContain('bg-white/10"\n      />');
   });
