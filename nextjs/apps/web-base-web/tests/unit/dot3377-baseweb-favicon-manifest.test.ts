@@ -23,26 +23,34 @@ import { metadata, viewport } from '../../src/app/layout';
  * 180 nền đầy cho iOS, manifest.ts) thay vì khai icons/manifest
  * thủ công trong layout để tránh trùng thẻ; manifest bổ sung PNG
  * 192/512 + maskable 512 ở public/ cho cài đặt PWA/OG không nhận
- * SVG. Chỉ hai màu: xanh biển #073B5C + trắng #FFFFFF (góc bo
+ * SVG. Chỉ hai màu: xanh biển #003087 + trắng #FFFFFF (góc bo
  * trong suốt ở icon thường, nền đầy ở apple/maskable). Tên/mô tả
  * tiếng Việt có dấu đầy đủ, không bịa logo/tên bệnh viện/tên miền.
  * Development: sinh PNG/ICO từ đúng hình học icon.svg (viewBox
  * 512, thập 216–296 × 136–376), layout thêm applicationName,
  * openGraph/twitter vi_VN, appleWebApp và viewport themeColor
- * #073B5C không khóa zoom.
+ * #003087 không khóa zoom.
  * Testing: test này giải mã PNG thật (IHDR + IDAT/unfilter) để
  * khóa kích thước và điểm ảnh trắng/xanh biển, đọc header ICO,
  * và khóa nguyên văn manifest/metadata/viewport.
  * Review: quét teal cũ/CJK trên icon.svg/manifest.ts/layout.tsx,
  * bộ quét tự chứng minh bắt mẫu sai và không bắt mẫu ocean đúng.
  * Publishing: commit local cho parent; không merge/push/build.
+ *
+ * Cập nhật vòng 38 (worker S2, base V2.2 99c1cb015): đổi nhận diện
+ * sang mẫu 3 — theme_color manifest và nền icon.svg từ xanh biển
+ * cũ sang #003087 (đồng bộ themeColor layout đã đổi ở vòng 37),
+ * sinh lại public/icon-{192,512,maskable-512}.png, apple-icon.png
+ * và favicon.ico bằng script đọc màu/hình học từ icon.svg; test
+ * này khóa điểm ảnh nền đúng (0, 48, 135), tâm trắng, và không
+ * còn mã màu cũ trong manifest/icon/layout.
  */
 
 const appRoot = join(__dirname, '..', '..');
 const readText = (rel: string) => readFileSync(join(appRoot, rel), 'utf8');
 const readBuf = (rel: string) => readFileSync(join(appRoot, rel));
 
-const OCEAN: [number, number, number] = [0x07, 0x3b, 0x5c];
+const OCEAN: [number, number, number] = [0x00, 0x30, 0x87];
 const WHITE: [number, number, number] = [0xff, 0xff, 0xff];
 
 const BANNED_TEAL_HEX = [
@@ -124,11 +132,11 @@ function decodePng(buf: Buffer): {
   };
 }
 
-describe('dot-3377 favicon/icon ocean #073B5C + trắng', () => {
+describe('dot-3377 favicon/icon ocean #003087 + trắng', () => {
   it('icon.svg: chỉ xanh biển + trắng, chữ có dấu, không CJK/teal', () => {
     const svg = readText('src/app/icon.svg');
     expect(svg).toContain('viewBox="0 0 512 512"');
-    expect(svg).toContain('fill="#073B5C"');
+    expect(svg).toContain('fill="#003087"');
     expect(svg).toContain('fill="#FFFFFF"');
     expect(svg).toContain('rx="96"');
     expect(svg).toContain(
@@ -142,7 +150,7 @@ describe('dot-3377 favicon/icon ocean #073B5C + trắng', () => {
     const hexes = [...svg.matchAll(/#[0-9A-Fa-f]{6}/g)].map((m) =>
       m[0].toUpperCase(),
     );
-    expect([...new Set(hexes)].sort()).toEqual(['#073B5C', '#FFFFFF']);
+    expect([...new Set(hexes)].sort()).toEqual(['#003087', '#FFFFFF']);
   });
 
   it.each([
@@ -164,7 +172,7 @@ describe('dot-3377 favicon/icon ocean #073B5C + trắng', () => {
     else expect(png.pixel(0, 0)).toEqual([...OCEAN, 255]);
   });
 
-  it('favicon.ico: header ICO hợp lệ, đủ 16/32/48/64', () => {
+  it('favicon.ico: header ICO hợp lệ, đủ 16/32/48/64, điểm ảnh mẫu 3', () => {
     const ico = readBuf('src/app/favicon.ico');
     expect(ico.readUInt16LE(0)).toBe(0); // reserved
     expect(ico.readUInt16LE(2)).toBe(1); // type: icon
@@ -179,6 +187,15 @@ describe('dot-3377 favicon/icon ocean #073B5C + trắng', () => {
       const imageOff = ico.readUInt32LE(off + 12);
       expect(bytes).toBeGreaterThan(0);
       expect(imageOff + bytes).toBeLessThanOrEqual(ico.length);
+      // PNG nhúng trong ICO cũng phải nền mẫu 3, tâm thập trắng.
+      const png = decodePng(ico.subarray(imageOff, imageOff + bytes));
+      const size = ico[off] === 0 ? 256 : ico[off];
+      expect(png.width).toBe(size);
+      expect(png.height).toBe(size);
+      expect(png.pixel(size >> 1, size >> 1)).toEqual([...WHITE, 255]);
+      // Điểm (1/4, 1/8): trong nền, xa cạnh bo và góc dấu thập
+      // (ở 16px điểm chéo bị khử răng cưa nên không khóa tại đó).
+      expect(png.pixel(size >> 2, size >> 3)).toEqual([...OCEAN, 255]);
     }
     expect(sizes.sort((a, b) => a - b)).toEqual([16, 32, 48, 64]);
   });
@@ -199,7 +216,7 @@ describe('dot-3377 manifest + layout metadata', () => {
     expect(m.scope).toBe('/');
     expect(m.display).toBe('standalone');
     expect(m.categories).toEqual(['medical', 'productivity']);
-    expect(m.theme_color).toBe('#073B5C');
+    expect(m.theme_color).toBe('#003087');
     expect(m.background_color).toBe('#FFFFFF');
     expect(m.icons).toEqual([
       { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
@@ -248,7 +265,7 @@ describe('dot-3377 manifest + layout metadata', () => {
     // để tránh trùng thẻ <link rel="icon">/<link rel="manifest">.
     expect(metadata.icons).toBeUndefined();
     expect(metadata.manifest).toBeUndefined();
-    expect(viewport.themeColor).toBe('#073B5C');
+    expect(viewport.themeColor).toBe('#003087');
     expect(viewport.colorScheme).toBe('light');
     expect(viewport.width).toBe('device-width');
     expect(viewport.initialScale).toBe(1);
@@ -256,18 +273,24 @@ describe('dot-3377 manifest + layout metadata', () => {
     expect(viewport.userScalable).toBeUndefined();
   });
 
-  it('manifest.ts/layout.tsx: không teal cũ, không CJK', () => {
-    for (const rel of ['src/app/manifest.ts', 'src/app/layout.tsx']) {
+  it('manifest.ts/icon.svg/layout.tsx: mẫu 3, không màu cũ/teal/CJK', () => {
+    for (const rel of [
+      'src/app/manifest.ts',
+      'src/app/icon.svg',
+      'src/app/layout.tsx',
+    ]) {
       const src = readText(rel);
       expect(colorViolationsIn(src), rel).toEqual([]);
       expect(CJK_RE.test(src), rel).toBe(false);
-      expect(src, rel).toContain('#073B5C');
+      expect(src, rel).toContain('#003087');
+      // Màu xanh biển trước vòng 38 không được sót lại.
+      expect(src.toUpperCase(), rel).not.toContain('#073B5C');
     }
   });
 
   it('bộ quét tự chứng minh: bắt teal/CJK, không bắt ocean đúng', () => {
     expect(colorViolationsIn('fill="#0f766e"')).toEqual(['#0f766e']);
-    expect(colorViolationsIn('fill="#073B5C" fill="#FFFFFF"')).toEqual([]);
+    expect(colorViolationsIn('fill="#003087" fill="#FFFFFF"')).toEqual([]);
     expect(CJK_RE.test('医院')).toBe(true);
     expect(CJK_RE.test('Quản trị dữ liệu cơ sở')).toBe(false);
   });
