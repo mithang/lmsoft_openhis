@@ -175,7 +175,7 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
           : '';
   return (
     <div
-      className="space-y-5"
+      className="w-full min-w-0 space-y-4"
       data-testid="medicine-detail-board"
       role="region"
       aria-label="Chi tiết thuốc"

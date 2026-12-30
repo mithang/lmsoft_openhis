@@ -160,12 +160,12 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
   const totalPages = res?.totalPages ?? 1;
 
   return (
-    <div className="his-surface mt-5 border-t-4 border-t-[#0A5C8C]">
+    <div className="his-surface mt-4 w-full border-t-4 border-t-[#073B5C] p-4 shadow-none sm:p-6">
       {selectedType === null ? (
         <form
           role="search"
           aria-label="Tìm từ điển"
-          className="flex flex-wrap items-end gap-3 rounded-2xl border border-[#E3F0F7] bg-gradient-to-br from-[#F4F9FC]/80 via-white to-[#F4F9FC]/50 p-4 shadow-sm"
+          className="flex flex-wrap items-end gap-3 rounded-2xl border border-[#E3F0F7] p-4 shadow-sm bg-white"
           onSubmit={(e) => {
             e.preventDefault();
             const q = keyword.trim();
@@ -199,7 +199,7 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
             type="submit"
             data-testid="tu-dien-search"
             aria-controls="tu-dien-results"
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-gradient-to-br from-[#0A4D73] to-[#062F49] px-5 py-2 text-sm font-semibold text-white shadow-md shadow-[#062F49]/20 transition hover:shadow-lg motion-safe:active:translate-y-px"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-xl px-5 py-2 text-sm font-semibold text-white shadow-md shadow-[#062F49]/20 transition hover:shadow-lg motion-safe:active:translate-y-px bg-[#073B5C]"
           >
             <PremiumIcon name="search" className="h-[18px] w-[18px]" />
             Tìm
@@ -317,10 +317,10 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
           {/* dot-2948 (review166 X-21): mức 1 liệt kê loại, mức 2 mục —
               tên vùng/caption phải đúng mức đang hiện. */}
           <div className="mt-4 overflow-x-auto rounded-2xl bg-white shadow-md shadow-[#04263B]/5 ring-1 ring-[#E3F0F7]" tabIndex={0} role="region" aria-label={selectedType === null ? 'Bảng danh sách loại từ điển (cuộn ngang)' : 'Bảng danh sách mục từ điển (cuộn ngang)'}>
-            <table className="min-w-full bg-white text-left text-sm" data-testid="tu-dien-table">
+            <table className="w-full min-w-full bg-white text-left text-sm" data-testid="tu-dien-table">
               <caption className="sr-only">{selectedType === null ? 'Danh sách loại từ điển' : 'Danh sách mục từ điển'}</caption>
               <thead>
-                <tr className="bg-gradient-to-r from-[#062F49] via-[#073B5C] to-[#062F49] text-white">
+                <tr className="text-white bg-[#073B5C]">
                   {selectedType === null ? (
                     <>
                       <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em]">
@@ -364,7 +364,7 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
                               setSelectedType(row.type);
                               setPage(1);
                             }}
-                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-gradient-to-br from-[#0A4D73] to-[#062F49] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:shadow-md"
+                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:shadow-md bg-[#073B5C]"
                           >
                             Xem mục
                             <span aria-hidden="true">→</span>
@@ -394,7 +394,7 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
               </tbody>
             </table>
           </div>
-          <nav aria-label="Phân trang từ điển" className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-[#E3F0F7] bg-gradient-to-r from-[#F4F9FC]/70 via-white to-[#F4F9FC]/50 px-3 py-2.5 shadow-sm">
+          <nav aria-label="Phân trang từ điển" className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-[#E3F0F7] px-3 py-2.5 shadow-sm bg-white">
             <button
               type="button"
               id="tu-dien-prev"
