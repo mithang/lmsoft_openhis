@@ -203,6 +203,75 @@ export function validateDrugUsageNameByteLimit(
   return null;
 }
 
+/**
+ * Vòng 26 S1 (LC-019): chốt tự-cha tại BFF cho bốn action ghi
+ * có cây cấp cha (Organize/Department/ChargeCategory/ItemsType).
+ * Giao diện đã loại chính bản ghi + con cháu khỏi danh sách
+ * chọn và chặn khi lưu, nhưng backend ItemsType_SubmitForm
+ * (cùng Department/ChargeCategory) không chặn tự-cha nên gọi
+ * thẳng BFF với ParentId bằng chính mã bản ghi vẫn ghi được
+ * chu trình một nút. Nay ParentId (mọi hoa-thường, trong
+ * entity hoặc cấp ngoài) trùng mã bản ghi đang sửa (keyValue/id
+ * cấp ngoài hoặc Id/dlId trong entity; số dlId so theo chuỗi)
+ * thì chặn 400 tiếng Việt trước khi gọi upstream. Tạo mới
+ * (chưa có mã), ParentId rỗng/'0'/null (gốc) và action ngoài
+ * bốn action trên giữ nguyên đường cũ. Chặn con cháu khi gọi
+ * thẳng API cần cây phía backend — giao diện đã loại/chặn bằng
+ * cây tươi (BaseCrudClient làm mới cây khi mở biểu mẫu).
+ */
+const SELF_PARENT_SUBMIT_LABELS: Record<string, string> = {
+  Organize_SubmitForm: 'Cơ sở cha',
+  Department_SubmitForm: 'Khoa cha',
+  ChargeCategory_SubmitForm: 'Phân loại cha',
+  ItemsType_SubmitForm: 'Loại cha',
+};
+
+function selfParentIdValue(v: unknown): string {
+  if (typeof v === 'string') return v.trim();
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  return '';
+}
+
+export function validateSelfParentSubmit(
+  action: string,
+  payload: Record<string, unknown>,
+): string | null {
+  const label = Object.hasOwn(SELF_PARENT_SUBMIT_LABELS, action)
+    ? SELF_PARENT_SUBMIT_LABELS[action]
+    : undefined;
+  if (!label) return null;
+  const entity =
+    payload['entity'] && typeof payload['entity'] === 'object' && !Array.isArray(payload['entity'])
+      ? (payload['entity'] as Record<string, unknown>)
+      : {};
+  const selfIds = new Set<string>();
+  for (const [k, v] of Object.entries(payload)) {
+    const lk = k.toLowerCase();
+    if (lk === 'keyvalue' || lk === 'id') {
+      const s = selfParentIdValue(v);
+      if (s && s !== '0') selfIds.add(s);
+    }
+  }
+  for (const [k, v] of Object.entries(entity)) {
+    const lk = k.toLowerCase();
+    if (lk === 'id' || lk === 'dlid') {
+      const s = selfParentIdValue(v);
+      if (s && s !== '0') selfIds.add(s);
+    }
+  }
+  if (!selfIds.size) return null;
+  for (const box of [entity, payload]) {
+    for (const [k, v] of Object.entries(box)) {
+      if (k.toLowerCase() !== 'parentid') continue;
+      const parent = selfParentIdValue(v);
+      if (parent && parent !== '0' && selfIds.has(parent)) {
+        return `${label} không thể chọn chính bản ghi làm cấp cha, vui lòng chọn lại`;
+      }
+    }
+  }
+  return null;
+}
+
 export function baseResultCount(data: unknown): number {
   if (Array.isArray(data)) return data.length;
   if (data && typeof data === 'object') {
@@ -301,6 +370,15 @@ async function dispatch(
           NextResponse.json({ ok: false, error: nameByteError }, { status: 400 }),
         );
       }
+    }
+    // Vòng 26 S1 (LC-019): tự-cha ở bốn action ghi có cây cấp
+    // cha -> 400 rõ ràng, không gọi upstream ghi chu trình.
+    const selfParentError = validateSelfParentSubmit(action, payload);
+    if (selfParentError) {
+      return withSessionRefresh(
+        req,
+        NextResponse.json({ ok: false, error: selfParentError }, { status: 400 }),
+      );
     }
     // dot-3353: page/rows/pagination hỏng -> 400, không gọi upstream
     // (validateBasePagination ở trên; sanitize đã bỏ null nên khóa có

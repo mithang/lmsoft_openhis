@@ -926,6 +926,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   function openAdd() {
     if (savingRef.current || actionBusyRef.current || checkSavingRef.current) return;
     if (!requireType()) return;
+    // Vòng 26 S1 (LC-019): làm mới cây cấp cha mỗi lần mở biểu
+    // mẫu — cây chỉ tải lúc mở trang nên bản ghi cha vừa tạo
+    // trong cùng phiên không xuất hiện trong danh sách chọn
+    // (driver chờ lựa chọn ZZFAKE hết thời gian chờ vòng 25).
+    // Ô chọn khóa trong lúc tải (parentState loading) rồi mở
+    // lại với cây tươi; lỗi tải giữ đường dự phòng cũ.
+    if (parentField) void loadParentTree();
     // dot-1938: thêm mới hủy GetFormJson đang chờ của lần sửa
     // trước, response cũ không ghi đè form thêm mới.
     editReq.current.invalidate();
@@ -959,6 +966,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       return;
     }
     const token = editReq.current.begin();
+    // Vòng 26 S1 (LC-019): cây cấp cha tươi trước khi sửa để
+    // loại trừ chính mình + con cháu dựa trên quan hệ cha con
+    // hiện tại và cấp cha vừa tạo hiện đúng tên trong danh
+    // sách, không dựa cây cũ từ lúc mở trang (xem openAdd).
+    if (parentField) void loadParentTree();
     // dot-1945 #1: xóa form/initialForm của bản ghi trước +
     // khóa Lưu ngay khi bắt đầu nạp sửa, form chỉ hiện lại
     // khi dữ liệu của đúng editingId đã về.
@@ -1067,8 +1079,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         failField(f.name, `Vui lòng chọn ${f.label} trong danh sách`);
         return;
       }
+      // Vòng 26 S1 (LC-019): cấp dưới bị chặn kể cả khi giá trị
+      // không đổi so với lúc mở biểu mẫu — trước đây chu trình
+      // cũ (cha là cấp dưới của chính mình) lưu nguyên trạng
+      // vẫn qua; nay phải chọn cấp cha khác hoặc để trống.
       if (
-        v && v !== initial && editingId && isKnownParent(parentOptions, v) &&
+        v && editingId && isKnownParent(parentOptions, v) &&
         !excludeSelfAndDescendants(parentOptions, editingId).some((o) => o.value === v)
       ) {
         failField(f.name, `${f.label} không thể chọn chính bản ghi hoặc cấp dưới làm cấp cha`);
@@ -1263,6 +1279,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         setEditingId('');
       }
       await reloadLatest();
+      // Vòng 26 S1 (LC-019): ghi xong làm mới cây cấp cha để
+      // bản ghi vừa tạo/sửa (kể cả ngừng dùng) phản ánh ngay
+      // trong danh sách chọn của biểu mẫu tiếp theo.
+      if (parentField) await loadParentTree();
     } catch (e) {
       // Không giữ mật khẩu trong state sau khi lưu lỗi (chỉ
       // form của chính lần lưu này, không đụng form mới mở).
@@ -1457,6 +1477,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         );
       }
       await reloadLatest();
+      // Vòng 26 S1 (LC-019): thao tác dòng (đổi trạng thái…)
+      // xong cũng làm mới cây cấp cha như đường lưu biểu mẫu.
+      if (parentField) await loadParentTree();
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Thao tác thất bại'));
     } finally {
@@ -1490,6 +1513,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       setNotice(ackMessage(data));
       closeEditorsFor(id, row);
       await reloadLatest();
+      // Vòng 26 S1 (LC-019): xóa xong làm mới cây cấp cha,
+      // không để lựa chọn cha đã xóa còn trong danh sách.
+      if (parentField) await loadParentTree();
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Xóa thất bại'));
     } finally {
