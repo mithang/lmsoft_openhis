@@ -20,8 +20,8 @@
   PASS live **26/112** (10 + 16) của vòng 11 chưa đạt và PASS live
   vẫn **0/112**. Kế hoạch vòng 12 ở cuối tài liệu này chạy lại L1
   kèm chứng minh phiên trượt quá 30 phút, L1 đạt trọn mới chạy L2
-  họ F3; không nâng PASS khi chưa có bằng chứng trực tiếp vòng 12
-  và parent kiểm chứng, không mở cổng xóa Web MVC.
+  họ F3; không nâng mục nào lên PASS live khi chưa có bằng chứng
+  trực tiếp vòng 12 và parent kiểm chứng, không mở cổng xóa Web MVC.
 
 ## Phân loại theo họ chức năng và thứ tự kiểm tra
 

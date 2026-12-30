@@ -322,8 +322,13 @@ describe('dot3398 trợ năng: đích chạm ≥44px, focus ocean, nhãn aria (t
     expect(src).toContain('<label htmlFor="chan-doan-search-input"');
     expect(src).not.toContain('aria-label="Từ khóa tìm kiếm');
     expect(src).toContain('min-h-[44px] min-w-0 flex-1');
-    // dot-3417: ring rgb nhấn + outline đặc ocean khi focus bàn phím.
-    expect(src).toContain('focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[rgb(18_131_195/0.35)] focus-visible:outline-2');
+    // Vòng 13 S7: chuẩn mới là ring đặc ocean qua token nhấn
+    // (--his-ocean-accent = #1283C3) + outline đặc khi focus bàn
+    // phím, thay ring trong suốt rgb(18_131_195/0.35) cũ. Khóa
+    // đúng chuỗi lớp hiện tại (khớp cả nền lẫn slice S4 cùng
+    // vòng) và cấm chuỗi trong suốt cũ quay lại.
+    expect(src).toContain('focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2');
+    expect(src).not.toContain('focus:ring-[rgb(18_131_195/0.35)]');
   });
 
   it('nút "Xem" lặp theo dòng có aria-label phân biệt + focus-visible ocean', () => {
