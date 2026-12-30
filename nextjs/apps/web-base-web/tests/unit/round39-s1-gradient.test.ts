@@ -15,9 +15,21 @@ import { describe, expect, it } from 'vitest';
  * Tên token --his-gradient-* được giữ vì nơi dùng ngoài tệp còn
  * tham chiếu, nhưng mọi giá trị đều là màu phẳng mẫu 3, không
  * còn hàm chuyển màu nào trong toàn bộ CSS của cổng.
+ *
+ * Vòng 41 S1 cập nhật theo vòng 40 S3b: 7 khối :root đã gộp
+ * thành một khối duy nhất ở đầu tệp nên bản sao hex của token ở
+ * cuối tệp không còn; mỗi token khai đúng một lần trong :root
+ * và trỏ về token mẫu 3. Guard khóa dạng var kèm hex của token
+ * mẫu 3 đích (màu hiệu lực không đổi), cấm bản sao hex quay lại
+ * và cấm khai trùng token.
  */
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 const globals = read('src/app/globals.css');
+// Bỏ chú thích để chữ nhắc token trong chú thích không tính là
+// khai báo thật khi khóa token và đếm số lần khai.
+const globalsCode = globals.replace(/\/\*[\s\S]*?\*\//g, '');
+// Khối :root duy nhất ở đầu tệp (vòng 40 S3b): nơi khai mọi token.
+const rootBlock = globalsCode.match(/^:root \{[\s\S]*?^\}/m)?.[0] ?? '';
 
 function cssFiles(dir: string): string[] {
   return readdirSync(join(process.cwd(), dir), { withFileTypes: true })
@@ -50,8 +62,10 @@ describe('vòng 39 S1 — 0 gradient legacy, màu phẳng mẫu 3', () => {
     expect(globals).toContain(
       '.his-home-hero,\n.his-login-hero {\n  background-color: #003087;',
     );
-    // Nền trạng thái trống: trắng phẳng.
-    expect(globals).toContain('--his-empty-bg: #ffffff;');
+    // Nền trạng thái trống: trắng phẳng qua token bề mặt mẫu 3
+    // trong :root duy nhất, hex đích vẫn là trắng #ffffff.
+    expect(rootBlock).toContain('--his-empty-bg: var(--his-mau3-surface);');
+    expect(rootBlock).toContain('--his-mau3-surface: #ffffff;');
     // Trang hệ thống: nền xám nhạt phẳng mẫu 3.
     expect(globals).toContain('background: var(--his-mau3-bg);');
     // Không còn màu xanh sáng trang trí riêng của gradient cũ
@@ -62,18 +76,42 @@ describe('vòng 39 S1 — 0 gradient legacy, màu phẳng mẫu 3', () => {
   });
 
   it('token --his-gradient-* cũ chỉ trả màu phẳng mẫu 3', () => {
+    // Một :root duy nhất; mỗi token khai đúng một lần tại đó, trỏ
+    // về token mẫu 3 mà hex đích khóa đúng màu phẳng hiệu lực cũ.
+    expect(globalsCode.match(/^:root \{/gm)).toHaveLength(1);
+    expect(rootBlock).not.toBe('');
     for (const line of [
       '--his-gradient-primary: var(--his-mau3-blue);',
       '--his-gradient-primary-hover: var(--his-mau3-blue);',
       '--his-gradient-sidebar: var(--his-mau3-blue);',
       '--his-gradient-thead: var(--his-mau3-header-grey);',
       '--his-gradient-page: var(--his-mau3-bg);',
+      '--his-mau3-blue: #003087;',
+      '--his-mau3-header-grey: #e8edee;',
+      '--his-mau3-bg: #f0f4f5;',
+    ]) {
+      expect(rootBlock).toContain(line);
+    }
+    // Bản sao hex ở cuối tệp (trước vòng 40) không được quay lại,
+    // và không token nào bị khai trùng ở bất kỳ đâu trong tệp.
+    for (const line of [
       '--his-gradient-primary: #003087;',
+      '--his-gradient-primary-hover: #003087;',
       '--his-gradient-sidebar: #003087;',
       '--his-gradient-thead: #e8edee;',
       '--his-gradient-page: #f0f4f5;',
     ]) {
-      expect(globals).toContain(line);
+      expect(globalsCode).not.toContain(line);
+    }
+    for (const name of [
+      '--his-gradient-primary',
+      '--his-gradient-primary-hover',
+      '--his-gradient-sidebar',
+      '--his-gradient-thead',
+      '--his-gradient-page',
+      '--his-empty-bg',
+    ]) {
+      expect(globalsCode.split(`${name}:`).length - 1, name).toBe(1);
     }
   });
 });

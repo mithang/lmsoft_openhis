@@ -9,16 +9,16 @@ import { describe, expect, it } from 'vitest';
  * thường (WCAG 1.4.3, ngưỡng 4,5:1; đo thực tế khoảng 11,85:1,
  * đạt cả AAA). Shell không có gradient; lớp mẫu 3 cuối
  * globals.css (lớp thắng khi hiển thị, từ vòng 35) không khai
- * hàm gradient nào và các token --his-gradient-* cũ chỉ còn trả
- * màu phẳng. Nội dung full màn hình: main/footer trải w-full,
- * không max-w gom giữa, không mx-auto trong Shell.
+ * hàm gradient nào. Nội dung full màn hình: main/footer trải
+ * w-full, không max-w gom giữa, không mx-auto trong Shell.
  *
- * Residual trung thực: các lớp legacy trước vòng 35 trong
- * globals.css vẫn còn khai báo gradient cũ (sidebar/hero/topbar/
- * footer/login/system) nhưng đều bị lớp mẫu 3 cuối tệp ghi đè
- * bằng background-image: none / content: none nên không hiển
- * thị; test này khóa lớp hiển thị thật, không khẳng định cả tệp
- * sạch gradient — dọn lớp legacy là việc của slice CSS riêng.
+ * Vòng 41 S1 cập nhật theo vòng 39 (xóa gradient legacy) và
+ * vòng 40 S3b (gộp 7 khối :root thành một khối duy nhất ở đầu
+ * tệp): các token --his-gradient-* cũ nay khai một lần trong
+ * :root duy nhất và trỏ về token mẫu 3, giá trị phẳng hiệu lực
+ * không đổi; lớp mẫu 3 cuối tệp không khai lại token. Guard khóa
+ * token tại :root kèm hex của token mẫu 3 đích, thay cho bản
+ * sao hex ở cuối tệp trước đây.
  */
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 const shellRaw = read('src/components/Shell.tsx');
@@ -35,6 +35,8 @@ const mau3Marker = globals.indexOf('Vòng 35 S1 web-base-web MẪU 3');
 const mau3Block = globals
   .slice(mau3Marker)
   .replace(/\/\*[\s\S]*?\*\//g, '');
+// Khối :root duy nhất ở đầu tệp (vòng 40 S3b): nơi khai mọi token.
+const rootBlock = globalsCode.match(/^:root \{[\s\S]*?^\}/m)?.[0] ?? '';
 
 function tokenHex(name: string): string {
   const match = globalsCode.match(
@@ -78,16 +80,24 @@ describe('vòng 38 S6 — tương phản mẫu 3, không gradient, full màn hì
     expect(mau3Marker).toBeGreaterThan(0);
     expect(shell).not.toContain('gradient');
     expect(mau3Block).not.toMatch(/(?:linear|radial|conic)-gradient\(/);
-    // Token chuyển màu cũ chỉ còn trả màu phẳng một màu.
+    // Token chuyển màu cũ chỉ còn trả màu phẳng một màu: khai một
+    // lần trong :root duy nhất, trỏ về token mẫu 3 mà hex đích
+    // khóa đúng màu hiệu lực cũ; lớp cuối không khai lại token.
+    expect(globalsCode.match(/^:root \{/gm)).toHaveLength(1);
+    expect(rootBlock).not.toBe('');
     for (const token of [
-      '--his-gradient-primary: #003087;',
-      '--his-gradient-primary-hover: #003087;',
-      '--his-gradient-sidebar: #003087;',
-      '--his-gradient-thead: #e8edee;',
-      '--his-gradient-page: #f0f4f5;',
+      '--his-gradient-primary: var(--his-mau3-blue);',
+      '--his-gradient-primary-hover: var(--his-mau3-blue);',
+      '--his-gradient-sidebar: var(--his-mau3-blue);',
+      '--his-gradient-thead: var(--his-mau3-header-grey);',
+      '--his-gradient-page: var(--his-mau3-bg);',
+      '--his-mau3-blue: #003087;',
+      '--his-mau3-header-grey: #e8edee;',
+      '--his-mau3-bg: #f0f4f5;',
     ]) {
-      expect(mau3Block).toContain(token);
+      expect(rootBlock).toContain(token);
     }
+    expect(mau3Block).not.toContain('--his-gradient-');
     // Khung/nội dung phẳng tường minh, ghi đè lớp legacy.
     expect(mau3Block).toContain('background-color: #003087;');
     expect(mau3Block).toContain('background-image: none;');

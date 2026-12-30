@@ -9,6 +9,14 @@ import { describe, expect, it } from 'vitest';
  * trải hết màn hình, bảng trắng đầu xám nhạt viền mỏng, bo góc
  * nhỏ, bóng bỏ hoặc rất nhẹ. Chỉ khóa lớp cuối tệp (lớp thắng
  * khi hiển thị) và tính toàn vẹn ngoặc/chú thích của cả tệp.
+ *
+ * Vòng 41 S1 cập nhật theo vòng 40 S3b: cả 7 khối :root đã gộp
+ * thành một khối duy nhất ở đầu tệp, mọi token khai đúng một lần
+ * tại đó và trỏ về token mẫu 3 (var(--his-mau3-*)), không còn
+ * bản sao hex ở lớp cuối. Guard vì vậy khóa token trong khối
+ * :root duy nhất kèm giá trị hex của token mẫu 3 đích (màu hiệu
+ * lực không đổi), đồng thời cấm lớp cuối khai lại token; phần
+ * selector của lớp cuối vẫn khóa như cũ.
  */
 const globals = readFileSync(
   join(process.cwd(), 'src/app/globals.css'),
@@ -19,6 +27,8 @@ const blockRaw = globals.slice(marker);
 // Bỏ chú thích trước khi kiểm tra khai báo thật.
 const block = blockRaw.replace(/\/\*[\s\S]*?\*\//g, '');
 const noComments = globals.replace(/\/\*[\s\S]*?\*\//g, '');
+// Khối :root duy nhất ở đầu tệp (vòng 40 S3b): nơi khai mọi token.
+const rootBlock = noComments.match(/^:root \{[\s\S]*?^\}/m)?.[0] ?? '';
 
 function luminance(hex: string): number {
   const channels = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -51,21 +61,34 @@ describe('vòng 36 S3 — CSS mẫu 3', () => {
     );
     expect(globals).not.toContain('<<<<<<<');
     expect(globals).not.toContain('>>>>>>>');
+    // Một khối :root duy nhất, token không khai rải rác nữa.
+    expect(noComments.match(/^:root \{/gm)).toHaveLength(1);
+    expect(rootBlock).not.toBe('');
   });
 
   it('không chuyển màu trong lớp mẫu 3, token cũ trả màu phẳng', () => {
     expect(block).not.toContain('linear-gradient');
     expect(block).not.toContain('radial-gradient');
+    // Token cũ khai một lần trong :root duy nhất, trỏ về token mẫu
+    // 3; giá trị hex của token đích khóa màu phẳng hiệu lực như cũ
+    // (xanh #003087, xám tiêu đề #e8edee, nền #f0f4f5, trắng
+    // #ffffff) và lớp cuối không được khai lại các token này.
     for (const token of [
-      '--his-gradient-primary: #003087;',
-      '--his-gradient-primary-hover: #003087;',
-      '--his-gradient-sidebar: #003087;',
-      '--his-gradient-thead: #e8edee;',
-      '--his-gradient-page: #f0f4f5;',
-      '--his-empty-bg: #ffffff;',
+      '--his-gradient-primary: var(--his-mau3-blue);',
+      '--his-gradient-primary-hover: var(--his-mau3-blue);',
+      '--his-gradient-sidebar: var(--his-mau3-blue);',
+      '--his-gradient-thead: var(--his-mau3-header-grey);',
+      '--his-gradient-page: var(--his-mau3-bg);',
+      '--his-empty-bg: var(--his-mau3-surface);',
+      '--his-mau3-blue: #003087;',
+      '--his-mau3-header-grey: #e8edee;',
+      '--his-mau3-bg: #f0f4f5;',
+      '--his-mau3-surface: #ffffff;',
     ]) {
-      expect(block).toContain(token);
+      expect(rootBlock).toContain(token);
     }
+    expect(block).not.toContain('--his-gradient-');
+    expect(block).not.toContain('--his-empty-bg:');
     // Nền trang/thẻ/dải giới thiệu đều phẳng, không ảnh nền.
     expect(block).toContain('background-image: none;');
     expect(block).toContain('.his-home-hero {');
@@ -121,9 +144,16 @@ describe('vòng 36 S3 — CSS mẫu 3', () => {
     }
     expect(noComments).not.toContain('--his-teal-');
     expect(noComments).not.toContain('--his-navy-');
-    for (const alias of ['--his-info: #003087;', '--his-focus: #003087;']) {
-      expect(block).toContain(alias);
+    // Thông tin/tiêu điểm cũng chỉ trỏ về xanh mẫu 3 duy nhất
+    // trong :root, không mang hex riêng và không khai lại ở cuối.
+    for (const alias of [
+      '--his-info: var(--his-mau3-blue);',
+      '--his-focus: var(--his-mau3-blue);',
+    ]) {
+      expect(rootBlock).toContain(alias);
     }
+    expect(block).not.toContain('--his-info:');
+    expect(block).not.toContain('--his-focus:');
   });
 
   it('vùng chứa trải hết màn hình, không gom giữa', () => {
@@ -152,16 +182,20 @@ describe('vòng 36 S3 — CSS mẫu 3', () => {
   });
 
   it('bo góc nhỏ, bóng bỏ hoặc rất nhẹ, thẻ trắng viền xám', () => {
-    expect(block).toContain('--his-radius-sm: 2px;');
-    expect(block).toContain('--his-radius-md: 4px;');
-    expect(block).toContain('--his-radius-lg: 4px;');
-    expect(block).toContain('--his-shadow-sm: none;');
-    expect(block).toContain(
+    // Token bo góc/bóng khai một lần trong :root duy nhất với đúng
+    // giá trị nhỏ/nhẹ như cũ; lớp cuối không khai lại token nào.
+    expect(rootBlock).toContain('--his-radius-sm: 2px;');
+    expect(rootBlock).toContain('--his-radius-md: 4px;');
+    expect(rootBlock).toContain('--his-radius-lg: 4px;');
+    expect(rootBlock).toContain('--his-shadow-sm: none;');
+    expect(rootBlock).toContain(
       '--his-shadow-md: 0 1px 2px rgb(33 43 50 / 0.08);',
     );
-    expect(block).toContain(
+    expect(rootBlock).toContain(
       '--his-shadow-lg: 0 1px 2px rgb(33 43 50 / 0.08);',
     );
+    expect(block).not.toContain('--his-radius-');
+    expect(block).not.toContain('--his-shadow-');
     expect(block).not.toMatch(/border-radius:\s*(?:[5-9]|\d{2,})px/);
     expect(block).toContain('main .bg-white.rounded-2xl,');
     expect(block).toContain('border-color: #d8dde0;');
