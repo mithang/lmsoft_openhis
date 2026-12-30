@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
-import { checkDestructiveGet, checkSameOrigin, isMutatingMethod } from '@/lib/csrf';
+import {
+  checkDestructiveGet,
+  checkSameOrigin,
+  checkSsoAdoptGet,
+  isAdoptNavigation,
+  isMutatingMethod,
+} from '@/lib/csrf';
 
 /**
  * Route protection (lớp 1 — nhanh): mọi route trừ /login, /api/auth/*,
@@ -92,6 +98,18 @@ export function middleware(req: NextRequest) {
       const verdict = checkDestructiveGet(req.headers);
       if (!verdict.ok) return csrfForbidden();
     }
+    // Vòng 39 S3: GET/HEAD thẳng tới sso-adopt cũng phá trạng
+    // thái (mint phiên BFF, hủy phiên cũ khác danh tính) — img
+    // same-site/điều hướng cross-site gọi hộ là login CSRF đổi
+    // danh tính phiên. Chỉ điều hướng thật same-origin/same-site/
+    // none qua; hợp đồng header ở checkSsoAdoptGet (lib/csrf.ts).
+    if (
+      decodedPathname === '/api/auth/sso-adopt' ||
+      decodedPathname === '/api/auth/sso-adopt/'
+    ) {
+      const verdict = checkSsoAdoptGet(req.headers);
+      if (!verdict.ok) return csrfForbidden();
+    }
   }
   if (
     pathname === '/login' ||
@@ -122,7 +140,13 @@ export function middleware(req: NextRequest) {
         { status: 401, headers: { 'Cache-Control': 'no-store' } },
       );
     }
-    if (req.cookies.get(SSO_COOKIE)?.value) {
+    // Vòng 39 S3: rewrite sang adopt chỉ cho điều hướng thật —
+    // subresource (img/fetch same-site) tới đường trang không
+    // được mint phiên BFF trên response phụ; rơi về /login như
+    // khách không cookie SSO. Điều hướng cross-site tới trang
+    // vẫn nhận phiên như thiết kế SSO (isAdoptNavigation chỉ xét
+    // Dest/Mode, không xét Site ở nhánh này).
+    if (req.cookies.get(SSO_COOKIE)?.value && isAdoptNavigation(req.headers)) {
       const adopt = new URL('/api/auth/sso-adopt', req.url);
       adopt.searchParams.set('next', pathname + req.nextUrl.search);
       // Rewrite làm mất searchParams đặt trên URL (chứng minh live
