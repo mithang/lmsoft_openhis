@@ -283,6 +283,17 @@ const MENU_LABEL_BY_KEY: Readonly<Record<string, string>> = (() => {
     ['Quản lý thanh toán', 'Quản lý thanh toán'],
     ['Phục hồi', 'Phục hồi'],
     ['Sản phẩm', 'Sản phẩm'],
+    // dot-label-s4: đối chiếu 8 nhóm nav (Tổ chức, Dữ liệu cơ
+    // bản, Thanh toán, Sản phẩm, Phục hồi, Hệ thống, Từ điển,
+    // Chung) + biến thể "Quản lý …": 7 nhóm trần và các biến thể
+    // Quản lý tổ chức/dữ liệu cơ bản/thanh toán/hệ thống/từ điển
+    // đã có (alias hoặc nhãn theo href); còn thiếu Chung, Quản lý
+    // sản phẩm, Quản lý phục hồi, Quản lý chung. Slice này bổ
+    // sung đúng 3 nhãn ưu tiên đầu theo thứ tự giao việc; Quản lý
+    // chung còn thiếu, để vòng sau — không đổi id/href/key.
+    ['Chung', 'Chung'],
+    ['Quản lý sản phẩm', 'Quản lý sản phẩm'],
+    ['Quản lý phục hồi', 'Quản lý phục hồi'],
     ['Dược', 'Dược'],
     ['Quản lý dược', 'Quản lý dược'],
     ['Tổng quan', 'Tổng quan'],
