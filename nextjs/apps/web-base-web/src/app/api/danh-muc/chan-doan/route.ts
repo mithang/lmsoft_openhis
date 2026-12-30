@@ -2,7 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { intParamOf } from '@/lib/int-param';
-import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { getSession, SESSION_COOKIE, withSessionRefresh } from '@/lib/session';
 import {
   filterDiagnoseByKeyword,
   getCachedHisDiagnose,
@@ -31,9 +31,16 @@ const QuerySchema = z.object({
 });
 
 export async function GET(req: NextRequest) {
+  // Vòng 34 S5 (residual vòng 33 S4): 401 guard no-store tường
+  // minh; nhánh sau guard bọc withSessionRefresh (no-store +
+  // cookie trượt) kèm header tường minh để phiên chết giữa
+  // lúc chờ upstream cũng không để response dữ liệu vào cache.
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
   if (!operator) {
-    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+    return NextResponse.json(
+      { ok: false, error: 'Phiên đăng nhập không hợp lệ' },
+      { status: 401, headers: { 'Cache-Control': 'no-store' } },
+    );
   }
   const mustChange = mustChangeForbidden(req, operator);
   if (mustChange) return mustChange;
@@ -44,18 +51,27 @@ export async function GET(req: NextRequest) {
     pageSize: sp.get('pageSize') ?? undefined,
   });
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withSessionRefresh(
+      req,
+      NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400, headers: { 'Cache-Control': 'no-store' } }),
+    );
   }
   try {
     const organizeId = resolveManageOrganizeId(operator);
     const rows = await getCachedHisDiagnose(organizeId);
     const filtered = filterDiagnoseByKeyword(rows, parsed.data.keyword ?? '');
     const page = paginateDiagnose(filtered, parsed.data.page, parsed.data.pageSize);
-    return NextResponse.json({ ok: true, ...page });
+    return withSessionRefresh(
+      req,
+      NextResponse.json({ ok: true, ...page }, { headers: { 'Cache-Control': 'no-store' } }),
+    );
   } catch (e) {
-    return NextResponse.json(
-      { ok: false, error: friendlyErrorMessage(e, 'Không tải được danh mục chẩn đoán') },
-      { status: 502 },
+    return withSessionRefresh(
+      req,
+      NextResponse.json(
+        { ok: false, error: friendlyErrorMessage(e, 'Không tải được danh mục chẩn đoán') },
+        { status: 502, headers: { 'Cache-Control': 'no-store' } },
+      ),
     );
   }
 }
