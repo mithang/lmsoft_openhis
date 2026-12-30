@@ -88,7 +88,10 @@ describe('dot-3387 trang chủ: không số 0/rỗng giả, thử lại + điề
     expect(scope.match(/break-words/g)?.length).toBeGreaterThanOrEqual(8);
     expect(scope.match(/flex flex-wrap gap-2/g)?.length).toBeGreaterThanOrEqual(5);
     expect(scope).not.toMatch(/teal|emerald|cyan|violet|fuchsia/i);
-    for (const hex of ['#073B5C', '#0A4D73', '#0A5C8C', '#F4F9FC']) expect(scope).toContain(hex);
+    for (const hex of ['#003087', '#1F2A33', '#F0F4F5']) expect(scope.toUpperCase()).toContain(hex);
+    // Trang chủ + biểu đồ đã mẫu 3; /co-so còn hero gradient ocean
+    // chưa chuyển (defect báo vòng 36 S1) nên không gộp vào khóa này.
+    expect(`${home}\n${chart}`).not.toMatch(/#(073B5C|0A4D73|0A5C8C)/i);
   });
 });
 

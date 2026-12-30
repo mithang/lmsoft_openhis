@@ -151,11 +151,11 @@ describe('vòng 34 S3 a11y — lưới CRUD dùng chung bỏ disabled gốc', ()
     // Ô nhập + nút chính + nút phụ + nút xóa đều chữ phụ trên
     // nền ocean nhạt khi khóa, không mờ opacity làm tụt tương
     // phản chữ.
-    expect(count('aria-disabled:text-[var(--his-ocean-text-muted)]')).toBe(4);
+    expect(count('aria-disabled:text-[#425466]')).toBe(4);
     expect(count('aria-disabled:cursor-not-allowed')).toBeGreaterThanOrEqual(4);
     expect(src).toContain('aria-disabled:border-red-200');
     expect(count('min-h-[44px]')).toBeGreaterThanOrEqual(4);
     expect(count('min-w-[44px]')).toBeGreaterThanOrEqual(3);
-    expect(src).toContain('focus-visible:outline-[var(--his-ocean-primary)]');
+    expect(src).toContain('focus-visible:outline-[#003087]');
   });
 });

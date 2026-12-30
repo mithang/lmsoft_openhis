@@ -32,11 +32,11 @@ describe('vòng 18 S2: vùng bảng cuộn ngang dùng được bằng bàn phí
   const files = readdirSync(join(appRoot, 'src/components')).filter(
     (f) => f.endsWith('.tsx') && f !== 'Shell.tsx',
   );
-  it('mọi tabIndex={0} đều có focus-visible ocean nhìn thấy được', () => {
+  it('mọi tabIndex={0} đều có focus-visible #003087 mẫu 3 nhìn thấy được', () => {
     for (const f of files) {
       const s = comp(f);
       const tabs = (s.match(/tabIndex=\{0\}/g) ?? []).length;
-      const focus = (s.match(/focus-visible:outline-\[var\(--his-ocean-primary\)\]/g) ?? []).length;
+      const focus = (s.match(/focus-visible:outline-\[#003087\]/g) ?? []).length;
       expect(focus, f).toBeGreaterThanOrEqual(tabs);
     }
   });
@@ -88,7 +88,7 @@ describe('vòng 18 S2: biểu mẫu đăng nhập và lọc', () => {
 describe('vòng 18 S2: hộp thoại, chi tiết, danh sách ủy quyền', () => {
   it('nút hủy hộp thoại dùng viền điều khiển đạt tương phản thành phần', () => {
     expect(comp('OceanConfirmDialog.tsx')).toContain(
-      'border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-medium text-[var(--his-ocean-header)]',
+      'border border-[#768692] bg-white px-4 py-2 text-sm font-medium text-[#212b32]',
     );
   });
   it('nhóm chi tiết nối aria-labelledby tới tiêu đề thật, không lặp aria-label', () => {
@@ -100,7 +100,7 @@ describe('vòng 18 S2: hộp thoại, chi tiết, danh sách ủy quyền', () =
   it('danh sách cơ sở ủy quyền giữ ngữ nghĩa danh sách (không role=group trên ul)', () => {
     const auth = comp('AppOrgAuthClient.tsx');
     expect(auth).not.toMatch(/<ul\s+role="group"/);
-    expect(auth).toContain('aria-label="Danh sách cơ sở ủy quyền"');
+    expect(auth).toContain('aria-label="Danh sách cơ sở ủy quyền, cuộn dọc để xem thêm cơ sở"');
   });
 });
 

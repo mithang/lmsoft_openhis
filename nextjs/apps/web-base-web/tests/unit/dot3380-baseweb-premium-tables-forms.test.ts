@@ -33,17 +33,17 @@ describe('dot-3380 BaseCrudClient bảng/CRUD/biểu mẫu', () => {
     expect(crud).toContain('const formBtnCls = btnCls;');
     // Ô tích biểu mẫu có vùng chạm 44px quanh ô, nhãn tích focus-within.
     expect(crud).toContain('flex min-h-[44px] min-w-[44px] cursor-pointer items-center');
-    expect(crud).toContain('focus-within:outline-[var(--his-ocean-primary)]');
+    expect(crud).toContain('focus-within:outline-[#003087]');
   });
 
-  it('viền điều khiển AA + focus outline đặc ocean + placeholder AA', () => {
-    expect(crud).toContain('border-[var(--his-control-border)]');
+  it('viền điều khiển xám #768692 + focus outline đặc #003087 + placeholder AA', () => {
+    expect(crud).toContain('border border-[#768692] bg-white');
     expect(crud).toContain('focus-visible:outline-2');
-    expect(crud).toContain('focus-visible:outline-[var(--his-ocean-primary)]');
-    expect(crud).toContain('focus-visible:ring-[var(--his-ocean-accent)]');
-    expect(crud).toContain('placeholder:text-[var(--his-ocean-text-muted)]');
+    expect(crud).toContain('focus-visible:outline-[#003087]');
+    expect(crud).toContain('focus-visible:ring-[#003087]');
+    expect(crud).toContain('placeholder:text-[#425466]');
     // Chữ ô nhập 16px mobile, 14px từ sm.
-    expect(crud).toContain('text-base text-[var(--his-ocean-text)]');
+    expect(crud).toContain('text-base text-[#1f2a33]');
     expect(crud).toContain('sm:text-sm');
   });
 
@@ -56,7 +56,7 @@ describe('dot-3380 BaseCrudClient bảng/CRUD/biểu mẫu', () => {
   });
 
   it('bảng: vùng cuộn có nhãn + focus được, scope=col, spinner, thử lại khi lỗi tải', () => {
-    expect(crud).toContain('className="his-crud-table his-crud-scroll');
+    expect(crud).toContain('his-crud-table his-crud-scroll w-full max-w-full');
     expect(crud).toContain('role="region"');
     expect(crud).toContain('aria-label={`Bảng dữ liệu: ${config.title}`}');
     expect(crud).toContain('tabIndex={0}');
@@ -71,12 +71,13 @@ describe('dot-3380 BaseCrudClient bảng/CRUD/biểu mẫu', () => {
 });
 
 describe('dot-3380 bảng/biểu mẫu dùng chung còn lại', () => {
-  it('ServerPagedBrowse + ChargeFeeBrowse: viền control, focus đặc, bảng class chung', () => {
+  it('ServerPagedBrowse + ChargeFeeBrowse: viền xám, focus #003087, bảng trắng full chiều rộng', () => {
     for (const src of [browse, charge]) {
       expect(src).toContain('his-crud mt-4');
-      expect(src).toContain('border-[var(--his-control-border)]');
-      expect(src).toContain('focus-visible:outline-[var(--his-ocean-primary)]');
-      expect(src).toContain('className="his-crud-table max-w-full"');
+      expect(src).toContain('border-[#768692]');
+      expect(src).toContain('focus-visible:outline-[#003087]');
+      expect(src).toContain('className={mau3TableCls}');
+      expect(src).not.toContain('gradient');
       expect(src).not.toContain('min-h-[40px]');
     }
     // Placeholder tiếng Việt đủ dấu (dot-3398; neo cũ không dấu đã stale).
@@ -89,17 +90,18 @@ describe('dot-3380 bảng/biểu mẫu dùng chung còn lại', () => {
     expect(clients).toContain('<caption className="sr-only">Cơ sở cấp cao nhất</caption>');
     expect(clients).toContain('scope="col"');
     expect(clients).toContain('min-w-[560px] w-full');
-    expect(clients).toContain('border-[var(--his-control-border)]');
-    // Vòng 26 S3: đầu panel trắng premium, nút Tải lại vòng tiêu điểm ocean thay vòng trắng trên dải xanh đậm cũ.
-    expect(clients).toContain('focus-visible:outline-[var(--his-ocean-primary)]');
+    expect(clients).toContain('border-[#768692]');
+    expect(clients).toContain('focus-visible:outline-[#003087]');
     expect(clients).not.toContain('min-w-[240px]');
   });
 
-  it('DetailGroups: thẻ trắng ocean, nhãn phụ + giá trị AA', () => {
-    expect(detail).toContain('border-[var(--his-ocean-border)] bg-white');
-    expect(detail).toContain('text-[var(--his-ocean-deep)]');
-    expect(detail).toContain('text-[var(--his-ocean-text-muted)]');
-    expect(detail).toContain('text-[var(--his-ocean-text)]');
+  it('DetailGroups: thẻ trắng viền xám mẫu 3, nhãn phụ + giá trị AA', () => {
+    expect(detail).toContain('border-[#d8dde0]');
+    expect(detail).toContain('bg-white');
+    expect(detail).toContain('text-[#003087]');
+    expect(detail).toContain('text-[#4c6272]');
+    expect(detail).toContain('text-[#212b32]');
+    expect(detail).not.toContain('gradient');
     expect(detail).not.toContain('slate-');
   });
 

@@ -84,7 +84,8 @@ describe('vòng 13 S4 tìm kiếm + trạng thái', () => {
     expect(fee).toContain('Xóa từ khóa');
     expect(fee).toContain('aria-pressed={active}');
     expect(fee).toContain('data-testid="charge-category-count"');
-    expect(fee).toContain('rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)]');
+    // Mẫu 3: đếm là chữ thường tabular-nums, không viên thuốc.
+    expect(fee).toContain('text-sm font-semibold tabular-nums text-[#1f2a33]');
   });
 
   it('chẩn đoán: nút xóa từ khóa đặt lại trang 1, lỗi vạch trái đỏ, đếm dạng viên trạng thái', () => {
@@ -106,7 +107,7 @@ describe('vòng 13 S4 tìm kiếm + trạng thái', () => {
     expect(diag).toContain('/api/danh-muc/chan-doan');
     expect(client).toContain('Tổng số:');
     expect(client).toContain('Trang trước');
-    expect(fee).toContain('Nhóm thu phí (57 nhóm)');
+    expect(fee).toContain('nhóm thu phí thật.`}');
     expect(diag).toContain('Tìm theo mã hoặc tên chẩn đoán');
   });
 });

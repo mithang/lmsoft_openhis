@@ -22,36 +22,31 @@ const contrast = (fg: string, bg: string) => {
   return (a + 0.05) / (b + 0.05);
 };
 
-describe('vòng 27 S2 nhóm chi tiết premium ocean', () => {
-  it('thẻ trắng vạch gradient, dòng phân loại + tiêu đề phân cấp + huy hiệu đếm mục', () => {
-    expect(src).toContain(
-      'absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]',
-    );
+describe('vòng 27 S2 nhóm chi tiết mẫu 3 (cập nhật vòng 36 S1)', () => {
+  it('thẻ trắng viền xám mẫu 3, dòng phân loại + tiêu đề + đếm mục chữ thường', () => {
+    expect(src).not.toContain('gradient');
+    expect(src).toContain('rounded border border-[#d8dde0] bg-white p-4 shadow-none sm:p-5');
     expect(src).toContain('Chi tiết · Chỉ đọc');
     expect(src).toContain(
-      'text-xl font-extrabold tracking-tight text-[var(--his-ocean-deep)]',
+      'text-xl font-extrabold tracking-tight text-[#212b32]',
     );
     expect(src).toContain(
       "{g.rows.length.toLocaleString('vi-VN')} mục thông tin",
     );
     expect(src).toContain('tabular-nums');
-    expect(src).toContain(
-      '<span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />',
-    );
+    expect(src).toContain('border-l-4 border-l-[#003087] pl-3');
   });
 
-  it('dòng thông tin thành thẻ nhỏ vạch trái trên panel xanh rất nhạt', () => {
+  it('dòng thông tin là khung trắng viền xám mẫu 3', () => {
     expect(src).toContain(
-      'rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)]',
+      'flex min-h-[44px] min-w-0 flex-col justify-center gap-0.5 rounded border border-[#d8dde0] bg-white px-3 py-2',
     );
-    expect(src).toContain('border-l-4 border-l-[var(--his-ocean-accent)] bg-white');
-    expect(src).toContain('hover:bg-[var(--his-ocean-tint)]');
-    expect(src).toContain('text-[var(--his-ocean-text-muted)]');
-    expect(src).toContain('text-[var(--his-ocean-text)]');
+    expect(src).toContain('text-[#4c6272]');
+    expect(src).toContain('text-[#212b32]');
   });
 
   it('trạng thái rỗng viền đứt căn giữa, giữ nguyên câu chữ trung thực', () => {
-    expect(src).toContain('border border-dashed border-[var(--his-ocean-border)]');
+    expect(src).toContain('border border-dashed border-[#d8dde0]');
     expect(src).toContain('Chưa có thông tin chi tiết để hiển thị.');
     expect(src).toContain('Nhóm này chưa có thông tin chi tiết.');
     expect(src).toContain("r.value.trim() === '' ? '—' : r.value");
@@ -69,7 +64,8 @@ describe('vòng 27 S2 không đổi nghiệp vụ, đích chạm và tương ph�
     expect(src).not.toMatch(/method:\s*'(POST|PUT|PATCH|DELETE)'/);
     expect(src).not.toContain('fetch(');
     expect(src).not.toMatch(/\b(teal|emerald|amber|indigo|violet|purple|fuchsia|slate)-[0-9]/);
-    expect(src).not.toContain('bg-[#');
+    expect(src).toContain('bg-[#f0f4f5]');
+    expect(src).not.toContain('var(--his-ocean-');
   });
 
   it('huy hiệu và thẻ dòng tối thiểu 44px (chỉ đọc, không phần tử tương tác)', () => {
@@ -77,15 +73,11 @@ describe('vòng 27 S2 không đổi nghiệp vụ, đích chạm và tương ph�
     expect(src).not.toMatch(/min-h-\[(2[0-9]|3[0-9]|4[0-3])px\]/);
   });
 
-  it('cặp chữ/nền ocean dùng trong nhóm chi tiết đạt AA ≥ 4.5:1', () => {
-    // deep/header/primary/chữ phụ trên trắng, nền trang và tint.
-    expect(contrast('073B5C', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('073B5C', 'F4F9FC')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('0A4D73', 'EDF5FA')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('0A5C8C', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('476274', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('476274', 'EDF5FA')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('102A3C', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('102A3C', 'EDF5FA')).toBeGreaterThanOrEqual(4.5);
+  it('cặp chữ/nền mẫu 3 dùng trong nhóm chi tiết đạt AA ≥ 4.5:1', () => {
+    expect(contrast('212B32', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('212B32', 'F0F4F5')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('003087', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('4C6272', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('4C6272', 'F0F4F5')).toBeGreaterThanOrEqual(4.5);
   });
 });

@@ -39,17 +39,15 @@ function contrast(fg: string, bg: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-describe('dot-3418 premium ocean component dùng chung vòng 12', () => {
-  it('bảng màu ocean đạt AA: chữ chính/phụ/deep, ring focus ≥3:1', () => {
-    // Chữ thường ≥4,5:1 trên trắng và tint.
-    expect(contrast('#102A3C', '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#476274', '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#476274', '#EDF5FA')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#073B5C', '#EDF5FA')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#0A4D73', '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    // Chỉ báo focus / thành phần giao diện ≥3:1 trên trắng.
-    expect(contrast('#1283C3', '#FFFFFF')).toBeGreaterThanOrEqual(3);
-    expect(contrast('#0A5C8C', '#FFFFFF')).toBeGreaterThanOrEqual(3);
+describe('dot-3418 component dùng chung mẫu 3 (cập nhật vòng 36 S1)', () => {
+  it('bảng màu mẫu 3 đạt AA: chữ chính/phụ/#003087, ring focus ≥3:1', () => {
+    expect(contrast('#212B32', '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#4C6272', '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#4C6272', '#F0F4F5')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#003087', '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#FFFFFF', '#003087')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#003087', '#FFFFFF')).toBeGreaterThanOrEqual(3);
+    expect(contrast('#768692', '#FFFFFF')).toBeGreaterThanOrEqual(3);
     expect(contrast('#B91C1C', '#FFFFFF')).toBeGreaterThanOrEqual(3);
   });
 
@@ -60,32 +58,28 @@ describe('dot-3418 premium ocean component dùng chung vòng 12', () => {
     expect(all).not.toMatch(
       /\b(?:bg|text|border|ring)-(?:amber|teal|emerald|cyan|violet|purple|pink|fuchsia|indigo|lime|yellow|orange)-\d+/,
     );
-    expect(all).toContain('ring-[var(--his-ocean-accent)]');
+    expect(all).toContain('ring-[#003087]');
     expect(all).toContain('ring-red-700');
   });
 
-  it('cảnh báo là thẻ ocean vạch trái, đỏ chỉ cho lỗi/phá hủy', () => {
-    const notice =
-      'border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-tint)]';
+  it('cảnh báo là thẻ trắng/xám vạch trái #003087, đỏ chỉ cho lỗi/phá hủy', () => {
+    const notice = 'border-l-4 border-l-[#003087] bg-white';
     for (const f of ['BaseCrudClient.tsx', 'BaseDot160Tools.tsx']) {
       expect(sources.get(f), f).toContain(notice);
     }
     expect(sources.get('AppOrgAuthClient.tsx')).toContain(
-      '— có thay đổi chưa lưu',
+      'có thay đổi chưa lưu',
     );
     expect(sources.get('AppOrgAuthClient.tsx')).not.toContain('amber');
   });
 
-  it('LoginForm dùng token ocean, đích chạm 48px, outline bàn phím rõ', () => {
-    for (const hex of ['#D7E6EF', '#F4F9FC', '#102A3C', '#476274', '#A9C6D8', '#EDF5FA']) {
+  it('LoginForm mẫu 3 trắng/#003087, đích chạm 48px, outline bàn phím rõ', () => {
+    for (const hex of ['#D7E6EF', '#F4F9FC', '#102A3C', '#476274', '#A9C6D8', '#EDF5FA', '#073B5C', '#0A5C8C', '#1283C3']) {
       expect(login).not.toContain(hex);
     }
-    // Gradient đỉnh thẻ giữ đúng bảng màu xanh biển đã chốt.
-    expect(login).toContain('from-[#073B5C] via-[#0A5C8C] to-[#1283C3]');
-    expect(login).toContain('border-[var(--his-control-border)]');
-    expect(login).toContain(
-      'focus-visible:outline-[var(--his-ocean-primary)]',
-    );
+    expect(login).toContain('border-t-4 border-t-[#003087] bg-white');
+    expect(login).toContain('border border-[#768692] bg-white');
+    expect(login).toContain('focus-visible:outline-[#003087]');
     expect(login.match(/min-h-\[48px\]/g)?.length).toBeGreaterThanOrEqual(3);
     expect(login).toContain('Tên đăng nhập');
     expect(login).toContain('Mật khẩu');
@@ -94,11 +88,11 @@ describe('dot-3418 premium ocean component dùng chung vòng 12', () => {
   it('ô nhập F3 và nhãn hộp kiểm ủy quyền có outline focus rõ', () => {
     for (const f of ['AppOrgAuthClient.tsx', 'OrgsClient.tsx', 'SystemAppsClient.tsx']) {
       expect(sources.get(f), f).toContain(
-        'focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]',
+        'focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087]',
       );
     }
     expect(sources.get('AppOrgAuthClient.tsx')).toContain(
-      'focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[var(--his-ocean-primary)]',
+      'focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[#003087]',
     );
   });
 

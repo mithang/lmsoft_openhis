@@ -128,10 +128,10 @@ describe('vòng 26 S4: không đổi nghiệp vụ/API, đích chạm và tươn
     expect(src).not.toMatch(/tabIndex=\{[1-9]/);
   });
 
-  it('nút 44px + focus-visible ocean, điểm tiêu điểm chương trình có viền ocean', () => {
+  it('nút 44px + focus-visible #003087 mẫu 3, điểm tiêu điểm chương trình có viền ocean', () => {
     expect(src).toContain('min-h-[44px] min-w-[44px]');
     expect(src).toContain(
-      'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]',
+      'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]',
     );
     // Tiêu đề panel/dòng rỗng/dòng thông báo nhận tiêu điểm chương trình (tabIndex -1).
     expect((src.match(/tabIndex=\{-1\}/g) ?? []).length).toBeGreaterThanOrEqual(3);

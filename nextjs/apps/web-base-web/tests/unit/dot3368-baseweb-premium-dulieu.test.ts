@@ -69,7 +69,8 @@ describe('dot-3368 bảng/nút/ô nhập dữ liệu cơ bản', () => {
     expect(client).toContain('min-h-[44px] min-w-[44px]');
     expect(client).toContain('focus-visible:ring-[var(--his-ocean-accent)]');
     // dot-3417: disabled nay đổi viền/nền/chữ token thay opacity.
-    expect(client).toContain('disabled:cursor-not-allowed disabled:border-[var(--his-ocean-border)] disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)]');
+    // Vòng 36 S1: CatalogClient chưa mẫu 3 (còn token ocean — defect), trạng thái khóa nay aria-disabled.
+    expect(client).toContain('aria-disabled:cursor-not-allowed aria-disabled:border-[var(--his-ocean-border)] aria-disabled:bg-[var(--his-ocean-bg)] aria-disabled:text-[var(--his-ocean-text-muted)]');
     expect(client).toContain('Trang trước');
     expect(client).toContain('Trang sau');
   });

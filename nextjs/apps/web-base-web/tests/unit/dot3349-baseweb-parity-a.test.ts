@@ -93,12 +93,13 @@ describe('dot-3349 GET /api/auth/return-sso-home', () => {
 });
 
 describe('dot-3349 wiring Shell', () => {
-  it('Shell có nút Về trang chủ SSO (desktop + mobile) qua LogoutButton', () => {
-    // dot-3357: link SSO nằm trong LogoutButton (dot-3352, thẻ a thường,
-    // màu ocean); Shell đặt nút đó ở chân thanh bên + thanh trên cùng,
-    // không còn lớp màu cũ trong Shell.
+  it('Shell có nút Về trang chủ SSO qua LogoutButton trên thanh trên mẫu 3', () => {
+    // Mẫu 3 (vòng 35/36): một LogoutButton duy nhất trên thanh trên
+    // #003087, menu ngang trắng, không sidebar.
     const shell = readFileSync(new URL('../../src/components/Shell.tsx', import.meta.url), 'utf8');
-    expect(shell.match(/<LogoutButton \/>/g)).toHaveLength(2);
+    expect(shell.match(/<LogoutButton \/>/g)).toHaveLength(1);
+    expect(shell).toContain('his-topbar w-full bg-[#003087] text-white');
+    expect(shell).not.toContain('his-sidebar');
     expect(shell).not.toContain('teal');
   });
 });

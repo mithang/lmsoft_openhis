@@ -138,14 +138,15 @@ describe('vòng 15 S5 — trang hệ thống premium ocean', () => {
 
 describe('vòng 15 S5 — trang chủ, khung trang, đăng nhập', () => {
   it('thẻ chỉ số hiện chữ trạng thái kết nối kèm chấm, không chỉ màu', () => {
-    expect(home).toContain("k.connected ? 'Đang kết nối' : 'Chưa kết nối'");
-    expect(home).toContain('his-kpi-status--ok');
-    expect(home).toContain('his-kpi-status--warn');
+    expect(home).toContain("{k.connected ? 'Đang kết nối' : 'Chưa kết nối'}");
+    // Mẫu 3: chấm một xanh #003087 khi kết nối, đỏ chỉ khi lỗi.
+    expect(home).toContain("k.connected ? 'h-2 w-2 shrink-0 rounded-full bg-[#003087]' : 'h-2 w-2 shrink-0 rounded-full bg-red-700'");
+    expect(home).not.toContain('his-kpi-status');
     expect(home).toContain('aria-label="Chỉ số dữ liệu nền"');
   });
 
   it('khung trang nhắc kiểm tra trước khi lưu và có liên kết về đầu nội dung', () => {
-    expect(shell).toContain('Kiểm tra mã, tên và trạng thái hiệu lực trước khi lưu thay đổi.');
+    expect(shell).toContain('kiểm tra mã, tên và trạng thái hiệu lực trước khi lưu thay đổi.');
     expect(shell).toContain('Về đầu nội dung');
     expect(shell).toContain('href="#base-web-main-content"');
     expect(shell).toContain('Phiên đăng nhập đang hoạt động');

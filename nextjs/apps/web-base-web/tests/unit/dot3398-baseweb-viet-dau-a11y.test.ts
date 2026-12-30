@@ -69,6 +69,8 @@ const ALLOWLIST: Array<{ phrase: string; reason: string }> = [
   { phrase: 'Base Web', reason: 'tên riêng cổng quản trị dữ liệu cơ sở' },
   { phrase: 'ICD-10', reason: 'tên chuẩn kỹ thuật phân loại bệnh quốc tế' },
   { phrase: 'BHYT', reason: 'viết tắt bảo hiểm y tế, thuật ngữ chuẩn' },
+  { phrase: 'Viet H…', reason: 'trích nguyên văn thương hiệu bị cắt trong tài liệu vòng 32' },
+  { phrase: 'chan-doan, thuoc, hang-muc-thu-phi, nhom-thu-phi-manage', reason: 'tên route kỹ thuật liệt kê trong tài liệu vòng 33' },
 ];
 
 const appRoot = join(__dirname, '..', '..');
@@ -321,13 +323,13 @@ describe('dot3398 trợ năng: đích chạm ≥44px, focus ocean, nhãn aria (t
     const src = readFileSync(join(appRoot, 'src/components/DiagnoseLookup.tsx'), 'utf8');
     expect(src).toContain('<label htmlFor="chan-doan-search-input"');
     expect(src).not.toContain('aria-label="Từ khóa tìm kiếm');
-    expect(src).toContain('min-h-[44px] min-w-0 flex-1');
+    expect(src).toContain('min-h-[44px] w-full min-w-0 rounded border border-[#768692] bg-white');
     // Vòng 13 S7: chuẩn mới là ring đặc ocean qua token nhấn
     // (--his-ocean-accent = #1283C3) + outline đặc khi focus bàn
     // phím, thay ring trong suốt rgb(18_131_195/0.35) cũ. Khóa
     // đúng chuỗi lớp hiện tại (khớp cả nền lẫn slice S4 cùng
     // vòng) và cấm chuỗi trong suốt cũ quay lại.
-    expect(src).toContain('focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2');
+    expect(src).toContain('focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2');
     expect(src).not.toContain('focus:ring-[rgb(18_131_195/0.35)]');
   });
 
@@ -337,7 +339,7 @@ describe('dot3398 trợ năng: đích chạm ≥44px, focus ocean, nhãn aria (t
     expect(orgs).toContain('aria-label={`Xem chi tiết cơ sở ${r.name');
     expect(apps).toContain('aria-label={`Xem chi tiết ứng dụng ${r.appName || r.appId}`}');
     for (const src of [orgs, apps]) {
-      expect(src).toContain('focus-visible:ring-[var(--his-ocean-primary)]');
+      expect(src).toContain('focus-visible:ring-[#003087]');
     }
   });
 });

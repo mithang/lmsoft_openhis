@@ -142,7 +142,7 @@ describe('vòng 22 S4: ủy quyền cơ sở theo dòng và vùng cuộn bàn ph
       'aria-label="Danh sách cơ sở ủy quyền, cuộn dọc để xem thêm cơ sở"',
     );
     expect(appOrgAuth).toContain(
-      'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]',
+      'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]',
     );
     expect(appOrgAuth).not.toMatch(/tabIndex=\{[1-9]/);
   });
@@ -160,7 +160,7 @@ describe('vòng 22 S4: ủy quyền cơ sở theo dòng và vùng cuộn bàn ph
       "aria-label={`Hủy tất cả ủy quyền cơ sở của ứng dụng ${appName || 'đang chọn'}`}",
     );
     expect(appOrgAuth).toContain(
-      'accent-[var(--his-ocean-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]',
+      'accent-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]',
     );
   });
   it('nút xóa điều kiện rỗng của khung duyệt server có nhãn và viền ocean', () => {

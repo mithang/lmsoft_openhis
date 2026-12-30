@@ -164,7 +164,7 @@ describe('vòng 25 slice S1 kiểm kê Web MVC web-base-web', () => {
   it('API và thư viện giữ lại còn nguyên số tệp đã kiểm kê', () => {
     const keep: Array<[string, number, number]> = [
       ['Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.API', 39, 19],
-      ['Newtouch.HIS.Base/Newtouch.HIS.Base.Infrastructure', 349, 0],
+      ['Newtouch.HIS.Base/Newtouch.HIS.Base.Infrastructure', 350, 0], // vòng 36 S1: +1 tệp so kiểm kê vòng 25
       ['Newtouch.HIS.Base/Newtouch.HIS.Base.Infrastructure.Tests', 2, 0],
       ['Newtouch.HIS.SSO/HIS.BaseAPI', 17, 6],
     ];

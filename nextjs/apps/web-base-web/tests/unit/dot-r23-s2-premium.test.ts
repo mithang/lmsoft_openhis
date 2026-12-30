@@ -26,14 +26,15 @@ const contrast = (fg: string, bg: string) => {
   return (a + 0.05) / (b + 0.05);
 };
 
-describe('vòng 23 S2 thẻ công cụ premium ocean', () => {
-  it('cả hai thẻ trắng vạch gradient, eyebrow + tiêu đề phân cấp + huy hiệu phạm vi', () => {
-    expect((src.match(/absolute inset-x-0 top-0 h-1 bg-\[image:var\(--his-gradient-primary\)\]/g) ?? []).length).toBe(2);
+describe('vòng 23 S2 thẻ công cụ mẫu 3 (cập nhật vòng 36 S1)', () => {
+  it('cả hai thẻ trắng viền xám mẫu 3, eyebrow + tiêu đề phân cấp + phạm vi chữ thường', () => {
+    expect(src).not.toContain('gradient');
+    expect((src.match(/rounded border border-\[#d8dde0\] bg-white p-4 shadow-none sm:p-5/g) ?? []).length).toBe(2);
     expect(src).toContain('Danh mục thu phí');
     expect(src).toContain('BHYT · Theo tính chất');
     expect(src).toContain('Quản trị người dùng');
     expect(src).toContain('Excel · Dữ liệu nhân viên');
-    expect((src.match(/text-xl font-extrabold tracking-tight text-\[var\(--his-ocean-deep\)\]/g) ?? []).length).toBe(2);
+    expect((src.match(/text-xl font-extrabold tracking-tight text-\[#212b32\]/g) ?? []).length).toBe(2);
     // Tiêu đề và nhãn vùng cũ giữ nguyên.
     expect(src).toContain('aria-label="Tỉ lệ BHYT hạng mục phí"');
     expect(src).toContain('>Tỉ lệ BHYT theo tính chất</h2>');
@@ -41,10 +42,8 @@ describe('vòng 23 S2 thẻ công cụ premium ocean', () => {
     expect(src).toContain('>Xuất Excel nhân viên</h2>');
   });
 
-  it('vùng nhập thành panel xanh rất nhạt viền ocean ở cả hai công cụ', () => {
-    expect(
-      (src.match(/rounded-\[var\(--his-radius-md\)\] border border-\[var\(--his-ocean-border\)\] bg-\[var\(--his-ocean-bg\)\] p-3 sm:grid-cols-3 sm:p-4/g) ?? []).length,
-    ).toBe(2);
+  it('vùng nhập panel xám nhạt viền xám mẫu 3', () => {
+    expect(src).toContain('rounded border border-[#d8dde0] bg-[#f0f4f5] p-3 sm:grid-cols-3 sm:p-4');
   });
 });
 
@@ -58,24 +57,24 @@ describe('vòng 23 S2 huy hiệu trạng thái bằng chữ', () => {
   });
 
   it('chưa lưu và số cột đã chọn là huy hiệu vạch trái, giữ nguyên câu chữ', () => {
-    expect(src).toContain('border-l-4 border-l-[var(--his-ocean-primary)] bg-white');
+    expect(src).toContain('border-l-4 border-l-[#003087] bg-white');
     expect(src).toContain('Có thay đổi chưa lưu');
     expect(src).toContain('Đã chọn {chosen.length} / {STAFF_EXPORT_COLS.length} cột xuất.');
     expect(src).toContain('aria-live="polite"');
   });
 
-  it('ô tích cột là chip viền ocean, đã chọn đậm + nền xanh nhạt, focus rõ', () => {
-    expect(src).toContain('rounded-full border border-[var(--his-ocean-border)] bg-white');
-    expect(src).toContain('has-[:checked]:border-[var(--his-ocean-primary)]');
+  it('ô tích cột là thẻ trắng viền xám, đã chọn viền #003087 + nền xám, focus rõ', () => {
+    expect(src).toContain('rounded border border-[#d8dde0] bg-white px-3 py-2');
+    expect(src).toContain('has-[:checked]:border-[#003087]');
     expect(src).toContain('has-[:checked]:font-semibold');
-    expect(src).toContain('focus-within:outline-[var(--his-ocean-primary)]');
+    expect(src).toContain('focus-within:outline-[#003087]');
     expect(src).toContain('data-testid="staff-export-select-all"');
     expect(src).toContain('data-testid="staff-export-clear-cols"');
   });
 
-  it('ô số tỉ lệ căn phải đều cột, tên tính chất đậm xanh biển sâu', () => {
+  it('ô số tỉ lệ căn phải đều cột, tên tính chất đậm mực mẫu 3', () => {
     expect(src).toContain('text-right text-base tabular-nums');
-    expect(src).toContain('font-semibold text-[var(--his-ocean-deep)]">{identityText(r.xzmc)');
+    expect(src).toContain('font-semibold text-[#212b32]">{identityText(r.xzmc)');
   });
 });
 
@@ -92,20 +91,17 @@ describe('vòng 23 S2 không đổi nghiệp vụ và tương phản AA', () => 
   });
 
   it('mọi cặp chữ/nền mới đạt tương phản AA (>= 4.5)', () => {
-    // Token ocean: deep #073b5c, header #0a4d73, tint #edf5fa,
-    // bg #f4f9fc, muted #476274, text #102a3c.
-    expect(contrast('073b5c', 'ffffff')).toBeGreaterThanOrEqual(4.5); // tiêu đề, nhãn
-    expect(contrast('0a4d73', 'edf5fa')).toBeGreaterThanOrEqual(4.5); // huy hiệu phạm vi
-    expect(contrast('073b5c', 'edf5fa')).toBeGreaterThanOrEqual(4.5); // đã tải, số cột
-    expect(contrast('0a4d73', 'ffffff')).toBeGreaterThanOrEqual(4.5); // chưa lưu, eyebrow
-    expect(contrast('476274', 'ffffff')).toBeGreaterThanOrEqual(4.5); // mô tả
-    expect(contrast('102a3c', 'f4f9fc')).toBeGreaterThanOrEqual(4.5); // chữ trong panel
+    expect(contrast('212b32', 'ffffff')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('212b32', 'f0f4f5')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('003087', 'ffffff')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('ffffff', '003087')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('4c6272', 'ffffff')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('991b1b', 'fef2f2')).toBeGreaterThanOrEqual(4.5); // lỗi red-800/red-50
   });
 
-  it('đích chạm tối thiểu 44px và focus-visible ocean còn nguyên', () => {
+  it('đích chạm tối thiểu 44px và focus-visible #003087 còn nguyên', () => {
     expect((src.match(/min-h-\[44px\]/g) ?? []).length).toBeGreaterThanOrEqual(9);
-    expect(src).toContain('focus-visible:outline-[var(--his-ocean-primary)]');
-    expect(src).toContain('focus:ring-[var(--his-ocean-accent)]');
+    expect(src).toContain('focus-visible:outline-[#003087]');
+    expect(src).toContain('focus:ring-2 focus:ring-[#003087]');
   });
 });

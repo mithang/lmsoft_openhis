@@ -3,11 +3,13 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * dot-3390 (slice 3/6 vòng 8 web-base-web): premium ocean cho
- * Shell/sidebar/banner + trang chủ/biểu đồ. Khóa tương phản AA của
- * bảng màu ocean (#073B5C/#0A4D73/#0A5C8C/#1283C3 + trắng sạch),
- * vòng focus ocean trên mọi điều hướng, thẻ KPI/biểu đồ trắng viền
- * xanh nhạt, mobile không tràn ngang; logic dữ liệu/API giữ nguyên.
+ * dot-3390 (slice 3/6 vòng 8 web-base-web), cập nhật vòng 36 S1
+ * theo mẫu 3 đã chốt: thanh trên xanh biển đậm phẳng #003087, menu
+ * ngang trắng, KHÔNG sidebar, trắng chủ đạo, nội dung full màn
+ * hình không gom giữa, không gradient/thẻ nhiều màu. Khóa tương
+ * phản AA của bảng màu mẫu 3, vòng focus #003087 trên mọi điều
+ * hướng, thẻ KPI/biểu đồ trắng viền xám, mobile không tràn ngang;
+ * logic dữ liệu/API giữ nguyên.
  */
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 const shell = read('src/components/Shell.tsx');
@@ -24,69 +26,72 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-describe('dot-3390 tương phản AA bảng màu ocean', () => {
-  it('chữ trắng trên sidebar ocean đậm và mục đang chọn đạt AA (≥4,5:1)', () => {
-    expect(contrast('#FFFFFF', '#073B5C')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#FFFFFF', '#0A4D73')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#FFFFFF', '#0A5C8C')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#EAF4FA', '#073B5C')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#9CCFE8', '#073B5C')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#C2DCEC', '#0A4D73')).toBeGreaterThanOrEqual(4.5);
+describe('dot-3390 tương phản AA bảng màu mẫu 3', () => {
+  it('chữ trắng trên thanh trên #003087 và mục đang chọn đạt AA (≥4,5:1)', () => {
+    expect(contrast('#FFFFFF', '#003087')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#EAF4FA', '#003087')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#C2DCEC', '#003087')).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('chữ ocean trên nền trắng sạch đạt AA; #1283C3 chỉ nhấn/vạch, không làm chữ nhỏ', () => {
-    expect(contrast('#073B5C', '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#0A5C8C', '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#476274', '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#476274', '#F4F9FC')).toBeGreaterThanOrEqual(4.5);
+  it('chữ mẫu 3 trên nền trắng đạt AA', () => {
+    expect(contrast('#003087', '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#212B32', '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#4C6272', '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#4C6272', '#F0F4F5')).toBeGreaterThanOrEqual(4.5);
   });
 });
 
-describe('dot-3390 Shell premium ocean', () => {
-  it('sidebar tự mang gradient ocean đậm chữ trắng, mục chọn #0A5C8C + vạch #1283C3', () => {
-    expect(shell).toContain('bg-gradient-to-b from-[#073B5C] to-[#0A4D73] text-white');
-    expect(shell).toContain("bg-[#0A5C8C] font-semibold text-white shadow-[inset_4px_0_0_#1283C3]");
-    expect(shell).toContain('text-[#EAF4FA] hover:bg-white/10 hover:text-white');
+describe('dot-3390 Shell mẫu 3', () => {
+  it('thanh trên #003087 phẳng, menu ngang trắng, không sidebar/gradient', () => {
+    expect(shell).toContain('his-topbar w-full bg-[#003087] text-white');
+    expect(shell).toContain('his-menubar sticky top-0 z-30 w-full bg-white');
+    expect(shell).toContain("bg-[#003087] font-semibold text-white");
+    expect(shell).toContain('shadow-[inset_0_-4px_0_#003087]');
+    expect(shell).not.toContain('<aside');
+    expect(shell).not.toContain('his-sidebar');
+    expect(shell).not.toContain('bg-gradient');
   });
 
-  it('mọi điều hướng có vòng focus nhìn rõ (sidebar, mở/đóng, breadcrumb, thanh dưới)', () => {
+  it('mọi điều hướng có vòng focus nhìn rõ (menu ngang, mở/đóng, breadcrumb, thanh dưới)', () => {
     expect(shell.match(/focus-visible:ring-2/g)?.length).toBeGreaterThanOrEqual(4);
-    expect(shell).toContain('focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#073B5C]');
-    expect(shell).toContain('focus-visible:ring-inset focus-visible:ring-[#1283C3]');
+    expect(shell).toContain('focus-visible:ring-inset focus-visible:ring-white');
+    expect(shell).toContain('focus-visible:ring-inset focus-visible:ring-[#003087]');
     expect(shell).toContain('min-h-[44px]');
     expect(shell).toContain('min-h-[56px]');
   });
 
-  it('banner gọn sticky, nội dung chính chặn tràn ngang trên điện thoại', () => {
-    expect(shell).toContain('his-topbar sticky top-0 z-30 flex min-h-[56px]');
-    expect(shell).toContain('min-w-0 max-w-[1600px] flex-1 overflow-x-clip');
+  it('menu ngang sticky, nội dung full màn hình chặn tràn ngang trên điện thoại', () => {
+    expect(shell).toContain('his-menubar sticky top-0 z-30 w-full bg-white');
+    expect(shell).toContain('his-main w-full min-w-0 flex-1 overflow-x-clip');
+    expect(shell).not.toContain('max-w-[1600px]');
     expect(shell).toContain('his-bottom-nav lg:hidden');
     expect(shell).toContain('aria-current={active ? \'page\' : undefined}');
   });
 });
 
-describe('dot-3390 trang chủ + biểu đồ premium ocean', () => {
-  it('hero ocean, thẻ KPI trắng viền xanh nhạt, hover/focus ocean', () => {
-    expect(home).toContain('bg-gradient-to-br from-[#073B5C] to-[#0A4D73]');
-    expect(home).toContain('border border-[#D7E6EF] bg-white p-4 shadow-sm transition hover:border-[#1283C3]');
-    expect(home).toContain('focus-visible:ring-[#1283C3] focus-visible:ring-offset-2');
+describe('dot-3390 trang chủ + biểu đồ mẫu 3', () => {
+  it('đầu trang trắng vạch trên #003087 full màn hình, thẻ KPI trắng viền xám', () => {
+    expect(home).toContain('his-home-hero mb-6 w-full max-w-none');
+    expect(home).toContain('border-t-4 border-t-[#003087] bg-white');
+    expect(home).not.toContain('bg-gradient');
+    expect(home).toContain('his-kpi-card block h-full min-h-[44px] min-w-0 break-words rounded-sm border border-[#D0D7DE] bg-white');
+    expect(home).toContain('hover:border-[#003087] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2');
     expect(home).toContain('<li key={k.label} className="min-w-0">');
   });
 
-  it('các mục trang chủ thẻ trắng viền xanh nhạt, đệm gọn trên điện thoại, không tràn', () => {
-    expect(home.match(/rounded-2xl border border-\[#D7E6EF\] bg-white p-4 shadow-sm sm:p-5/g)).toHaveLength(4);
+  it('các mục trang chủ thẻ trắng viền xám, đệm gọn trên điện thoại, không tràn', () => {
+    expect(home.match(/his-home-section mt-6 min-w-0 max-w-full (?:scroll-mt-24 )?rounded-sm border border-\[#D0D7DE\] bg-white p-4 shadow-sm sm:p-5/g)).toHaveLength(4);
     expect(home).not.toMatch(/className="[^"]*\bw-\[\d{3,}px\]/);
-    expect(home).toContain('min-h-[44px] min-w-0 flex-1 rounded-lg border border-[#A9C6D8]');
+    expect(home).toContain('flex min-h-[44px] min-w-0 items-center gap-1.5 break-words rounded-sm px-2 py-1.5 text-sm font-medium text-[#003087]');
   });
 
-  it('biểu đồ: hai đường ocean phân biệt bằng nét đứt, khung trắng/xanh nhạt cuộn trong khung', () => {
-    expect(chart).toContain('stroke="#0A5C8C" strokeWidth="2.5"');
-    expect(chart).toContain('stroke="#1283C3" strokeWidth="2.5" strokeDasharray="6 3"');
-    // dot-3417: khung/chú giải dùng token ocean, vùng cuộn focus được.
-    expect(chart).toContain('overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-2');
+  it('biểu đồ: ngoại trú #003087 nét liền, nội trú xám nét đứt, khung trắng cuộn trong khung', () => {
+    expect(chart).toContain('stroke="#003087" strokeWidth="2.5"');
+    expect(chart).toContain('stroke="#768692" strokeWidth="2.5" strokeDasharray="6 3"');
+    expect(chart).toContain('overflow-x-auto rounded-[2px] border border-[#D0D7DE] bg-white p-2');
     expect(chart).toContain('role="region" aria-label="Biểu đồ số lượng người khám 12 tháng" tabIndex={0}');
-    expect(chart).toContain('rounded-full bg-[var(--his-ocean-primary)]'); // vòng 28 S3: mẫu nét liền trong thẻ/chip chú giải
-    expect(chart).toContain('border-dashed border-[var(--his-ocean-accent)]'); // vòng 28 S3: mẫu nét đứt ocean trong thẻ/chip chú giải
+    expect(chart).toContain('h-1.5 w-6 shrink-0 bg-[#003087]');
+    expect(chart).toContain('border-t-[3px] border-dashed border-[#768692]');
     expect(chart).not.toContain('#d97706');
     expect(chart).not.toContain('amber-600');
   });

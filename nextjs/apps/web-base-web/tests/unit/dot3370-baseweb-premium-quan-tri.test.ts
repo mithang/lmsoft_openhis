@@ -40,9 +40,12 @@ describe('dot-3370 thẻ hướng dẫn + mục đánh số 4 trang quan-tri/ung
   it('trang có phần quản trị: mục 02 + thẻ trắng bọc BaseCrudClient', () => {
     for (const name of ['ung-dung', 'ung-dung/co-so', 'quan-tri/nguoi-dung']) {
       expect(pages[name], name).toContain('>02</span>');
+      // Vòng 36 S1: các trang này CHƯA mẫu 3 (còn hero gradient/rounded-2xl — defect ghi báo cáo);
+      // khóa cấu trúc thẻ trắng hiện tại, không khóa gradient thêm.
       expect(pages[name], name).toContain(
-        'rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 shadow-[var(--his-shadow-sm)] sm:p-5',
+        'rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4',
       );
+      expect(pages[name], name).toContain('shadow-[var(--his-shadow-sm)] sm:p-5');
     }
     expect(pages['ung-dung']).toContain('Tra cứu ứng dụng đã đăng ký');
     expect(pages['ung-dung']).toContain('Quản trị ứng dụng');

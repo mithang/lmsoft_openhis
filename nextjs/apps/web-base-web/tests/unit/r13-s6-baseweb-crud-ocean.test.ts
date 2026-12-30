@@ -30,12 +30,10 @@ describe('vòng 13 S6 — CRUD dùng chung premium xanh biển', () => {
   });
 
   it('ServerPagedBrowse: vùng tìm kiếm có nhãn, số định dạng Việt Nam, liên kết chi tiết có viền tiêu điểm rõ', () => {
-    expect(browse).toContain('aria-label="Điều kiện tìm kiếm danh mục"');
+    expect(browse).toContain('aria-label={`Điều kiện tìm kiếm: ${caption}`}');
     expect(browse).toContain("total.toLocaleString('vi-VN')");
     expect(browse).toContain('data-testid="server-paged-count"');
-    expect(browse).toContain(
-      'focus-visible:outline-[var(--his-ocean-primary)]',
-    );
+    expect(browse).toContain('focus-visible:outline-[#003087]');
     expect(browse).toContain('Trang trước');
     expect(browse).toContain('Trang sau');
   });
@@ -73,7 +71,8 @@ describe('vòng 13 S6 — CRUD dùng chung premium xanh biển', () => {
       /\b(?:bg|text|border|ring)-(?:amber|teal|emerald|cyan|violet|purple|pink|fuchsia|indigo|lime|yellow|orange)-\d+/,
     );
     expect(all).not.toMatch(/[぀-ヿ㐀-䶿一-鿿]/);
-    expect(all).toContain('var(--his-ocean-primary)');
+    expect(all).toContain('#003087');
+    expect(all).not.toContain('var(--his-ocean-');
     expect(all).toContain('min-h-[44px]');
   });
 

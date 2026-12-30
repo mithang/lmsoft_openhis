@@ -25,8 +25,9 @@ describe('vòng 13 S5 quản trị premium ocean, tiếng Việt có dấu', () 
     expect(panel).toContain('data-testid="clients-data-clear-search"');
     expect(panel).toContain('Xóa từ khóa');
     expect(panel).toContain('loại từ điển khớp từ khóa');
-    // Premium ocean: chip mã gradient + thẻ mục, không hex cứng/teal.
-    expect(panel).toContain('bg-[image:var(--his-gradient-primary)]');
+    // Mẫu 3 (vòng 36 S1): mã mono chữ #003087 trên trắng, không gradient/teal.
+    expect(panel).not.toContain('gradient');
+    expect(panel).toContain('font-mono text-[13px] font-bold text-[#003087]');
     expect(panel).toContain('[overflow-wrap:anywhere]');
     expect(panel).not.toMatch(/teal|emerald|#0f766e|#14b8a6/i);
   });

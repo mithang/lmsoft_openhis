@@ -43,7 +43,7 @@ describe('vòng 13 S1 thanh trạng thái cuối trang', () => {
     expect(shell).toContain("{current?.label ?? 'Trang chủ'}");
     expect(shell).toContain('Phiên đăng nhập đang hoạt động');
     expect(shell).toContain(
-      'Dữ liệu hiển thị lấy từ hệ thống gốc — kiểm tra mã và tên trước khi lưu thay đổi.',
+      'Dữ liệu hiển thị lấy từ hệ thống gốc — kiểm tra mã, tên và trạng thái hiệu lực trước khi lưu thay đổi.',
     );
   });
 
@@ -74,11 +74,13 @@ describe('vòng 13 S1 thanh trạng thái cuối trang', () => {
 });
 
 describe('vòng 13 S1 điều hướng điện thoại và bố cục gốc', () => {
-  it('danh mục điều hướng điện thoại tự đóng khi đường dẫn đổi', () => {
-    expect(shell).toContain('const navDetailsRef = useRef<HTMLDetailsElement>(null)');
-    expect(shell).toContain('navDetailsRef.current.open = false');
+  it('mọi danh mục thả xuống mẫu 3 tự đóng khi đường dẫn đổi', () => {
+    expect(shell).toContain('const menubarRef = useRef<HTMLDivElement>(null)');
+    expect(shell).toContain("querySelectorAll('details[open]')");
     expect(shell).toContain('}, [pathname]);');
-    expect(shell).toContain('<details ref={navDetailsRef} className="his-nav-details');
+    expect(shell).toContain('his-menubar sticky top-0 z-30 w-full bg-white');
+    expect(shell).toContain('<details className="his-nav-details px-2 lg:hidden">');
+    expect(shell).not.toContain('his-sidebar');
     // Không đổi menu hay logic phiên: vẫn đủ mục và nút đăng xuất.
     expect(shell).toContain('aria-label="Điều hướng chính Base Web"');
     expect(shell).toContain('<LogoutButton />');
@@ -135,9 +137,14 @@ describe('vòng 13 S1 cú pháp CSS và phạm vi màu', () => {
     expect(shell).not.toMatch(/^(<{7}|={7}|>{7})/m);
   });
 
-  it('lớp mới chỉ dùng màu xanh biển đã duyệt, không ký tự lạ', () => {
+  it('lớp CSS từ vòng 13 tới mẫu 3 chỉ dùng màu đã duyệt, không ký tự lạ', () => {
     expect(layer).not.toMatch(/[぀-ヿ㐀-鿿豈-﫿�]/);
-    const allowed = new Set(['#1283c3', '#ffffff', '#f4f9fc']);
+    // Gồm màu lớp cũ còn trong globals (báo defect vòng 36 S1) +
+    // bảng màu mẫu 3 #003087/trắng/xám, đỏ lỗi và vàng tiêu điểm.
+    const allowed = new Set([
+      '#1283c3', '#ffffff', '#f4f9fc', '#000', '#003087', '#212b32',
+      '#4c6272', '#b91c1c', '#d8dde0', '#f0f4f5', '#fef2f2', '#ffdd00',
+    ]);
     const found = new Set(layer.toLowerCase().match(/#[0-9a-f]{3,8}\b/g) ?? []);
     for (const hex of found) expect(allowed, `màu ngoài bảng màu: ${hex}`).toContain(hex);
   });

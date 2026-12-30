@@ -36,13 +36,14 @@ describe('dot-3359 form-a11y helper', () => {
 describe('dot-3359 OceanConfirmDialog', () => {
   const src = read('src/components/OceanConfirmDialog.tsx');
 
-  it('alertdialog ocean: aria-modal/labelledby/describedby, nút 44px, Esc + trap Tab + trả focus', () => {
+  it('alertdialog mẫu 3: aria-modal/labelledby/describedby, nút 44px, Esc + trap Tab + trả focus', () => {
     expect(src).toContain('role="alertdialog"');
     expect(src).toContain('aria-modal="true"');
     expect(src).toContain('aria-labelledby={titleId}');
     expect(src).toContain('aria-describedby={messageId}');
-    expect(src).toContain('var(--his-ocean-border)');
-    expect(src).toContain('var(--his-gradient-primary)');
+    expect(src).toContain('border-[#d8dde0]');
+    expect(src).toContain('bg-[#003087]');
+    expect(src).not.toContain('gradient');
     expect(src.match(/min-h-\[44px\]/g)?.length).toBeGreaterThanOrEqual(2);
     expect(src).toContain("e.key === 'Escape'");
     expect(src).toContain('trapFocusIndex(current, buttons.length, e.shiftKey)');

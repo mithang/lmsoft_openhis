@@ -76,12 +76,11 @@ describe('vòng 17 S4 — bảng màu ocean và tương phản AA', () => {
 });
 
 describe('vòng 17 S4 — hộp thoại xác nhận dùng chung', () => {
-  it('huy hiệu mức độ kèm chữ theo cờ phá hủy, biểu tượng trang trí', () => {
-    expect(dialog).toContain('his-dialog-badge--danger');
-    expect(dialog).toContain('his-dialog-badge--info');
+  it('mức độ đọc thành chữ theo cờ phá hủy, vạch trên đỏ/xanh mẫu 3 (vòng 36 S1)', () => {
+    expect(dialog).not.toContain('his-dialog-badge');
+    expect(dialog).toContain("request.danger ? 'border-t-red-700' : 'border-t-[#003087]'");
     expect(dialog).toContain('Thao tác phá hủy — cần xác nhận');
     expect(dialog).toContain('Cần xác nhận trước khi tiếp tục');
-    expect(dialog).toContain('his-dialog-badge-mark');
     expect(dialog).toContain('his-dialog-backdrop');
     expect(dialog).toContain('his-dialog-card');
     // Logic hộp thoại giữ nguyên: vai trò, phím Esc, bẫy tiêu điểm.

@@ -82,13 +82,17 @@ describe('dot-1717 placeholder form đúng Form gốc', () => {
       'du-lieu-co-ban/cach-dung-thuoc',
       'phuc-hoi/khoan-thu',
       'phuc-hoi/phan-loai-phi',
-      'ung-dung',
-      'ung-dung/co-so',
     ]) {
       expect(read(`src/app/${page}/page.tsx`), page).not.toContain('placeholder:');
     }
     // dot-3417: co-so/ung-dung đã khai placeholder tiếng Việt có dấu
     // (dot-3374) nên rời danh sách trên; khóa đúng placeholder hiện tại.
+    // Vòng 36 S1: ung-dung cũng đã khai placeholder có dấu như co-so/ung-dung.
+    const ungDungCoSo = read('src/app/ung-dung/co-so/page.tsx');
+    expect(ungDungCoSo).toContain("placeholder: 'Vui lòng nhập tên ứng dụng'");
+    const ungDung = read('src/app/ung-dung/page.tsx');
+    expect(ungDung).toContain("placeholder: 'Vui lòng nhập tên ứng dụng'");
+    expect(ungDung).toContain("placeholder: 'Vui lòng nhập địa chỉ máy chủ'");
     const coSoUngDung = read('src/app/co-so/ung-dung/page.tsx');
     expect(coSoUngDung).toContain("placeholder: 'Vui lòng nhập tên ứng dụng'");
     expect(coSoUngDung).toContain("placeholder: 'Vui lòng nhập địa chỉ máy chủ'");

@@ -116,10 +116,10 @@ describe('vòng 25 S4b: nhãn, API, đích chạm, tương phản không đổi'
     expect((src.match(/method: 'POST'/g) ?? []).length).toBe(1);
   });
 
-  it('lớp nút 44px, focus-visible ocean, trạng thái aria-disabled nhìn thấy được', () => {
+  it('lớp nút 44px, focus-visible #003087 mẫu 3, trạng thái aria-disabled nhìn thấy được', () => {
     for (const token of [
       'min-h-[44px] min-w-[44px]',
-      'focus-visible:outline-[var(--his-ocean-primary)]',
+      'focus-visible:outline-[#003087]',
       'aria-disabled:cursor-not-allowed',
       'aria-disabled:opacity-50',
     ]) {

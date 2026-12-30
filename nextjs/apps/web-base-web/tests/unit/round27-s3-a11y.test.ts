@@ -97,9 +97,9 @@ describe('vòng 27 S3: OceanConfirmDialog giữ phím và tiêu điểm', () => 
     expect(dialog).toContain('if (!wasOpenRef.current) {');
     expect(dialog).toContain('wasOpenRef.current = true;');
   });
-  it('nút hộp thoại giữ đích chạm 44px và focus-visible ocean/đỏ phá hủy', () => {
+  it('nút hộp thoại giữ đích chạm 44px và focus-visible #003087 mẫu 3/đỏ phá hủy', () => {
     expect(dialog).toContain('min-h-[44px] w-full min-w-[44px]');
-    expect(dialog).toContain('focus-visible:outline-[var(--his-ocean-primary)]');
+    expect(dialog).toContain('focus-visible:outline-[#003087]');
     expect(dialog).toContain('focus-visible:outline-red-700');
   });
 });
@@ -127,9 +127,9 @@ describe('vòng 27 S3: AppOrgAuthClient không làm rơi tiêu điểm khi ghi/t
     expect(pendingSets).toHaveLength(4);
     expect(appOrgAuth).not.toMatch(/tabIndex=\{[1-9]/);
   });
-  it('vùng nhận tiêu điểm có viền focus-visible ocean, nút giữ 44px', () => {
+  it('vùng nhận tiêu điểm có viền focus-visible #003087 mẫu 3, nút giữ 44px', () => {
     expect(appOrgAuth).toContain(
-      'focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]',
+      'focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]',
     );
     expect(appOrgAuth).toContain('min-h-[44px] min-w-[44px]');
     expect(appOrgAuth).toContain('aria-busy={busy || undefined}');
