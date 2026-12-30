@@ -229,7 +229,7 @@ export function FormulationUsageLink() {
       {linkedLabels.length > 0 ? (
         <ul className="mt-2 flex flex-wrap gap-2" data-testid="lien-he-codes">
           {linkedLabels.map((label) => (
-            <li key={label} className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--his-ocean-border)] bg-white px-3 py-1 text-sm font-medium text-[var(--his-ocean-deep)] shadow-sm">
+            <li key={label} className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--his-ocean-border)] bg-white px-3 py-1 text-sm font-medium text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)]">
               {label}
             </li>
           ))}

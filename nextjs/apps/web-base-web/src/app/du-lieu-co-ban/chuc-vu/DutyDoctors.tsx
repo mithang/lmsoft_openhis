@@ -59,7 +59,7 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
   }, [dutyCode, reloadSeq]);
 
   return (
-    <section aria-label="Bác sĩ ngoại trú theo chức vụ" className="mt-6 min-w-0 rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 shadow-sm sm:p-5" data-testid="duty-doctors">
+    <section aria-label="Bác sĩ ngoại trú theo chức vụ" className="mt-6 min-w-0 rounded-2xl border border-[var(--his-ocean-border)] border-t-4 border-t-[#1283C3] bg-white p-4 shadow-[var(--his-shadow-sm)] sm:p-5" data-testid="duty-doctors">
       <h2 className="break-words text-lg font-bold text-[var(--his-ocean-deep)]">
         Bác sĩ ngoại trú — chức vụ “{dutyName || 'chưa rõ tên chức vụ'}”{dutyCode ? ` (${dutyCode})` : ''}
       </h2>
@@ -95,7 +95,7 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
             getRowKey={(r, i) => `${identityText(r.staffGh)}-${identityText(r.dutyCode)}-${i}`}
             emptyTitle="Chưa có bác sĩ ngoại trú nào"
           />
-          <p className="mt-3 inline-flex min-h-[44px] items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 text-sm font-medium text-[var(--his-ocean-deep)]" data-testid="duty-doctors-count">
+          <p className="mt-3 inline-flex min-h-[44px] items-center rounded-full border border-[var(--his-ocean-border)] bg-[#F4F9FC] px-3 text-sm font-medium tabular-nums text-[var(--his-ocean-deep)]" data-testid="duty-doctors-count">
             Tổng số: {rows.length} bác sĩ.
           </p>
         </div>

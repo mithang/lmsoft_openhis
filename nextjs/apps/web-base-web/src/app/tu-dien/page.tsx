@@ -32,26 +32,26 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <header className="mb-6 overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-[image:var(--his-gradient-sidebar)] p-5 shadow-[var(--his-shadow-md)] sm:p-6">
-        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--his-ocean-accent-soft)]">Hệ thống thông tin bệnh viện — Base Web · Quản trị hệ thống</p>
+        <p className="text-sm font-semibold uppercase tracking-wide text-[var(--his-ocean-accent-soft)]">Hệ thống thông tin bệnh viện — Base Web · Quản trị hệ thống</p>
         <h1 className="mt-1 text-2xl font-bold text-white">Quản lý từ điển</h1>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[var(--his-ocean-tint)]">
+        <p className="mt-2 max-w-3xl text-base leading-relaxed text-[var(--his-ocean-tint)]">
           Từ điển hệ thống (SysItems/SysItemsDetail) dùng chung cho toàn hệ thống — mỗi loại từ điển gồm nhiều mục
           con (mã lỗi, nhóm lớn, quốc tịch…). Trang gốc .NET (ItemsData) có cây loại từ điển và lưới chi tiết;
           ở cổng mới, phần <strong className="text-white">đọc</strong> đã có trang dữ liệu thật riêng, phần ghi ở mục quản trị bên dưới.
         </p>
         <ul aria-label="Điểm chính" className="mt-4 flex flex-wrap gap-2">
-          <li className="rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-medium text-white">Loại từ điển dùng chung toàn hệ thống</li>
-          <li className="rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-medium text-white">Mục con theo từng loại, đếm trực tiếp từ dữ liệu thật</li>
-          <li className="rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-medium text-white">Dữ liệu thật, chỉ đọc ở phần xem</li>
+          <li className="inline-flex min-h-[32px] items-center rounded-full border border-white/30 bg-white/10 px-3 py-1 text-sm font-medium text-white">Loại từ điển dùng chung toàn hệ thống</li>
+          <li className="inline-flex min-h-[32px] items-center rounded-full border border-white/30 bg-white/10 px-3 py-1 text-sm font-medium text-white">Mục con theo từng loại, đếm trực tiếp từ dữ liệu thật</li>
+          <li className="inline-flex min-h-[32px] items-center rounded-full border border-white/30 bg-white/10 px-3 py-1 text-sm font-medium text-white">Dữ liệu thật, chỉ đọc ở phần xem</li>
         </ul>
       </header>
 
       <section
         aria-labelledby="tu-dien-dung-chung-tieu-de"
         data-testid="tu-dien-sys-items-link"
-        className="mb-6 rounded-2xl border border-[var(--his-ocean-border)] bg-white p-5 shadow-[var(--his-shadow-sm)] sm:p-6"
+        className="mb-6 rounded-2xl border border-[var(--his-ocean-border)] border-t-4 border-t-[#1283C3] bg-white p-5 shadow-[var(--his-shadow-sm)] sm:p-6"
       >
-        <p className="inline-flex rounded-full bg-[var(--his-ocean-tint)] px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[var(--his-ocean-primary)]">Dữ liệu dùng chung</p>
+        <p className="inline-flex min-h-[32px] items-center rounded-full bg-[var(--his-ocean-tint)] px-3 py-1 text-sm font-semibold uppercase tracking-wide text-[var(--his-ocean-primary)]">Dữ liệu dùng chung</p>
         <h2 id="tu-dien-dung-chung-tieu-de" className="mt-1 text-lg font-bold text-[var(--his-ocean-deep)]">Xem từ điển dùng chung (dữ liệu thật, chỉ-đọc)</h2>
         <p id="tu-dien-dung-chung-mo-ta" className="mt-2 max-w-3xl text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
           Danh sách các loại từ điển và mục con đang dùng từ {SYS_ITEMS_SOURCE} — tìm kiếm theo loại, đếm số mục trực tiếp từ dữ liệu thật và liệt kê các mục trong từng loại.

@@ -6,6 +6,8 @@ import Link from 'next/link';
  * dữ liệu cơ bản / danh mục thuốc / danh mục thu phí — premium ocean
  * xanh biển + trắng nghiêm túc, cùng tông trang chủ (dot-3357):
  * nền gradient #073B5C → #0A4D73, chữ trắng, eyebrow #9CCFE8.
+ * Vòng 18 S3 (senior tự duyệt): bỏ vòng tròn trang trí, thêm vạch
+ * accent #1283C3 + bóng token ocean — nghiêm túc HIS, không sặc.
  * Chỉ trình bày: không đổi logic/API/dữ liệu của trang gọi.
  */
 export function PremiumCatalogHero({
@@ -28,11 +30,8 @@ export function PremiumCatalogHero({
   backLabel?: string;
 }) {
   return (
-    <header className="relative mb-6 overflow-hidden rounded-2xl bg-gradient-to-br from-[#073B5C] to-[#0A4D73] p-5 shadow-md sm:p-6">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full bg-white/10"
-      />
+    <header className="relative mb-6 overflow-hidden rounded-2xl border border-[#0A4D73] bg-gradient-to-br from-[#073B5C] to-[#0A4D73] p-5 shadow-[var(--his-shadow-md)] sm:p-6">
+      <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1 bg-[#1283C3]" />
       <div className="relative min-w-0">
         {backHref && backLabel ? (
           <Link
@@ -55,7 +54,7 @@ export function PremiumCatalogHero({
         ) : null}
         {note ? (
           <p
-            className="mt-4 max-w-3xl rounded-xl border border-white/30 bg-white/10 px-3 py-2 text-sm leading-relaxed text-white"
+            className="mt-4 max-w-3xl rounded-xl border border-white/30 border-l-4 border-l-[#1283C3] bg-white/10 px-3 py-2 text-sm leading-relaxed text-white"
             data-testid={noteTestId}
           >
             {note}
@@ -77,7 +76,7 @@ export function PremiumCatalogCard({
   return (
     <section
       aria-label={label}
-      className="mt-6 min-w-0 max-w-full rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 shadow-sm sm:p-5"
+      className="mt-6 min-w-0 max-w-full rounded-2xl border border-[var(--his-ocean-border)] bg-white p-4 shadow-sm sm:p-5 border-t-4 border-t-[#1283C3]"
     >
       {children}
     </section>

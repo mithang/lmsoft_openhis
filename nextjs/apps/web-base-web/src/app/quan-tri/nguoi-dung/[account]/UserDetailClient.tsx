@@ -119,7 +119,7 @@ export function UserDetailClient({ account }: { account: string }) {
       <div data-testid="nguoi-dung-detail-error" className="min-w-0 max-w-full">
         <ErrorState title="Không tải được hồ sơ người dùng" description={loadError} />
         <p className="mt-4">
-          <Link prefetch={false} href="/quan-tri/nguoi-dung" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)] focus-visible:ring-offset-2">
+          <Link prefetch={false} href="/quan-tri/nguoi-dung" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2">
             ← Quay lại danh sách người dùng
           </Link>
         </p>
@@ -140,7 +140,7 @@ export function UserDetailClient({ account }: { account: string }) {
           dot-3370 vòng 5: thẻ định danh trên đầu hồ sơ (chữ cái đầu,
           trạng thái khóa, khoa/tổ chức từ dòng thật), chỉ trình bày. */}
       <section aria-label="Định danh người dùng" className="relative overflow-hidden rounded-2xl border border-[var(--his-ocean-border)] bg-white p-5 pt-6 shadow-[var(--his-shadow-sm)]">
-        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[#1283C3]" />
         <div className="flex min-w-0 flex-wrap items-center gap-4">
           <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[image:var(--his-gradient-primary)] text-2xl font-extrabold text-white shadow-[var(--his-shadow-md)]">
             {(row.name ?? '').trim().charAt(0).toUpperCase() || '?'}
@@ -182,7 +182,7 @@ export function UserDetailClient({ account }: { account: string }) {
           <span aria-hidden="true" className="h-5 w-1 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />
           Vai trò đang giữ
           {roles !== null && !rolesError ? (
-            <span className="inline-flex min-h-[28px] items-center rounded-full bg-[var(--his-ocean-tint-strong)] px-2.5 py-0.5 text-xs font-bold text-[var(--his-ocean-deep)]">
+            <span className="inline-flex min-h-[32px] items-center rounded-full bg-[var(--his-ocean-tint-strong)] px-2.5 py-0.5 text-sm font-bold tabular-nums text-[var(--his-ocean-deep)]">
               {roles.length} vai trò
             </span>
           ) : null}
@@ -223,7 +223,7 @@ export function UserDetailClient({ account }: { account: string }) {
       <p>
         <Link prefetch={false}
           href="/quan-tri/nguoi-dung"
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)] focus-visible:ring-offset-2"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--his-border-strong)] bg-white px-4 text-sm font-semibold text-[var(--his-ocean-deep)] shadow-[var(--his-shadow-sm)] transition hover:border-[var(--his-ocean-accent)] hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-2"
         >
           ← Quay lại danh sách người dùng
         </Link>
