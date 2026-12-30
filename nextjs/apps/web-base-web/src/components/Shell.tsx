@@ -1,10 +1,17 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LogoutButton } from './LogoutButton';
 
+// Vòng 13, slice S1: thanh trạng thái cuối trang (chân trang) xanh
+// biển + trắng nghiêm túc kiểu khung quản trị HIS/EMR — tên cổng,
+// mục đang xem, nhắc kiểm tra mã/tên trước khi lưu, chấm trạng thái
+// phiên kèm chữ; danh mục điều hướng điện thoại tự đóng sau khi
+// chuyển trang để nội dung không bị đẩy xuống. Không đổi menu,
+// đường dẫn hay logic phiên. Quy trình sáu bước ghi ở
+// docs/round13-s1-workflow.md (senior tự phê duyệt).
 // dot-3422 (slice 6 vòng 12): khả năng tiếp cận khung — liên kết
 // bỏ qua điều hướng và liên kết đường dẫn phân cấp đạt vùng bấm
 // 44px, thương hiệu bấm về trang chủ kèm nhãn đọc màn hình, nhãn
@@ -132,6 +139,13 @@ const BOTTOM_NAV: { href: string; label: string; paths: string[] }[] = [
 
 export function Shell({ userCode, children }: { userCode: string; children: ReactNode }) {
   const pathname = usePathname();
+  // Danh mục điều hướng điện thoại: tự đóng khi đường dẫn đổi, nếu
+  // không mục mở/đóng giữ nguyên trạng thái mở sau khi chuyển trang
+  // và đẩy nội dung chính xuống dưới 34 mục điều hướng.
+  const navDetailsRef = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (navDetailsRef.current) navDetailsRef.current.open = false;
+  }, [pathname]);
   // Breadcrumb gọn: khớp đúng route trước, không có thì khớp tiền tố dài
   // nhất (trang chi tiết theo mã nằm dưới mục danh mục của nó).
   const flat = NAV.flatMap((g) => g.items.map((item) => ({ group: g.group, ...item })));
@@ -219,7 +233,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
         {/* Điện thoại: menu đầy đủ thu trong mục mở/đóng để nội dung
             không bị đẩy xuống sau 34 mục; lối tắt thường dùng ở
             thanh điều hướng nhanh dưới cùng. */}
-        <details className="his-nav-details px-2 pb-3 lg:hidden">
+        <details ref={navDetailsRef} className="his-nav-details px-2 pb-3 lg:hidden">
           <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-lg bg-white/10 px-3 py-2 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#073B5C]">
             <span className="min-w-0 break-words">Danh mục điều hướng</span>
             <span className="flex shrink-0 items-center gap-2">
@@ -314,6 +328,29 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
         <main id="base-web-main-content" tabIndex={-1} className="his-main mx-auto w-full min-w-0 max-w-[1600px] flex-1 overflow-x-clip px-4 py-6 sm:px-6 lg:px-8">
           {children}
         </main>
+        {/* Thanh trạng thái cuối trang: neo ngữ cảnh cổng quản trị,
+            mục đang xem và nhắc nghiệp vụ trước khi lưu; trên điện
+            thoại có đệm dưới tránh thanh điều hướng nhanh che mất
+            (lớp vòng 13 trong globals.css). */}
+        <footer aria-label="Thông tin cổng quản trị" className="his-footer px-4 py-4 text-sm text-[#476274] sm:px-6 lg:px-8">
+          <div className="mx-auto flex w-full min-w-0 max-w-[1600px] flex-wrap items-center gap-x-5 gap-y-2">
+            <p className="min-w-0 break-words">
+              <strong className="font-bold text-[#073B5C]">Viet HIS — Base Web</strong>
+              {' · '}Quản trị dữ liệu cơ sở toàn viện
+            </p>
+            <p className="min-w-0 break-words">
+              Đang xem: <strong className="font-semibold text-[#073B5C]">{current?.label ?? 'Trang chủ'}</strong>
+              {current ? <span className="text-[#476274]"> ({current.group})</span> : null}
+            </p>
+            <p className="flex min-w-0 items-center gap-2 break-words">
+              <span aria-hidden="true" className="his-status-dot" />
+              Phiên đăng nhập đang hoạt động
+            </p>
+            <p className="min-w-0 break-words lg:ml-auto">
+              Dữ liệu hiển thị lấy từ hệ thống gốc — kiểm tra mã và tên trước khi lưu thay đổi.
+            </p>
+          </div>
+        </footer>
       </div>
       {/* Điều hướng nhanh điện thoại: cố định dưới cùng, nội dung có
           đệm dưới tương ứng (.his-main trong globals.css) + vùng an

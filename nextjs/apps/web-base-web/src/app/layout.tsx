@@ -75,6 +75,11 @@ export const metadata: Metadata = {
     ],
   },
   robots: { index: false, follow: false },
+  // Vòng 13, slice S1: tắt tự nhận diện số điện thoại/thư điện tử/
+  // địa chỉ của trình duyệt di động — mã khoa, mã thuốc, mã cơ sở
+  // dạng số trong cổng quản trị không bị biến thành liên kết gọi
+  // điện hay thư điện tử ngoài ý muốn, giữ nguyên dữ liệu hiển thị.
+  formatDetection: { telephone: false, email: false, address: false },
 };
 
 // Viewport tường minh cho mobile; không khóa zoom
@@ -93,6 +98,10 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
   themeColor: '#073B5C',
   colorScheme: 'light',
+  // Vòng 13, slice S1: bàn phím ảo trên điện thoại thu hẹp khung
+  // nhìn thay vì phủ lên nội dung, nên thanh điều hướng nhanh cố
+  // định và nút lưu cuối biểu mẫu không bị bàn phím che mất.
+  interactiveWidget: 'resizes-content',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

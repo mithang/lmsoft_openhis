@@ -1454,3 +1454,75 @@ body,
     max-width: none;
   }
 }
+
+/* Vòng 13, slice S1 web-base-web khung giao diện xanh biển
+   (senior tự phê duyệt, quy trình sáu bước ở
+   docs/round13-s1-workflow.md): thanh trạng thái cuối trang của
+   khung quản trị — nền trắng chuyển xanh rất nhạt, vạch nhấn
+   xanh biển trên đỉnh, chữ phụ đạt AA trên nền sáng, tên cổng và
+   mục đang xem xanh biển đậm. Bảng màu giữ nguyên xanh biển và
+   trắng sạch nghiêm túc kiểu hệ thống thông tin bệnh viện; màu
+   nhấn sáng chỉ làm vạch trang trí, không làm chữ nhỏ. Chỉ
+   selector họ khung giao diện, không đụng bảng, biểu mẫu, logic
+   hay dữ liệu. */
+.his-footer {
+  position: relative;
+  border-top: 1px solid var(--his-ocean-border);
+  background-image: linear-gradient(180deg, #ffffff, #f4f9fc);
+  box-shadow: 0 -6px 18px rgb(7 59 92 / 0.06);
+  overflow-wrap: anywhere;
+}
+.his-footer::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: -1px;
+  height: 3px;
+  background: linear-gradient(90deg, #1283c3, transparent 65%);
+}
+/* Điện thoại: đệm dưới tránh thanh điều hướng nhanh cố định nay
+   chuyển từ nội dung chính sang thanh trạng thái cuối trang, vì
+   thanh này là khối cuối cùng của khung; nội dung chính giữ đệm
+   gọn để không còn khoảng trống lớn trước thanh trạng thái. */
+@media (max-width: 1023px) {
+  .his-main {
+    padding-bottom: 1.5rem;
+  }
+  .his-footer {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+}
+/* Điện thoại hẹp: thanh trạng thái gọn đệm ngang, chữ dài xuống
+   dòng trong khung, không tràn ngang ở bề rộng 390px. */
+@media (max-width: 480px) {
+  .his-footer {
+    padding-right: 0.75rem;
+    padding-left: 0.75rem;
+  }
+}
+/* Giảm chuyển động: thanh trạng thái không có chuyển động riêng,
+   khai tường minh để không thừa hưởng hiệu ứng từ lớp khác. */
+@media (prefers-reduced-motion: reduce) {
+  .his-footer {
+    transition: none;
+  }
+}
+/* Tương phản cưỡng bức: thanh trạng thái trả màu hệ thống, vạch
+   nhấn dùng màu nhấn hệ thống. */
+@media (forced-colors: active) {
+  .his-footer {
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: none;
+  }
+  .his-footer::before {
+    background: Highlight;
+  }
+}
+/* In ấn: thanh trạng thái không in, giống thanh trên cùng và
+   điều hướng nhanh ở các lớp trước. */
+@media print {
+  .his-footer {
+    display: none !important;
+  }
+}
