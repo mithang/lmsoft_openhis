@@ -248,7 +248,87 @@ export const BaseApiRegAppRowsSchema = z
 export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
   return z.array(rowSchema);
 }
-export const DrugUsageRowsSchema = baseApiTypedRows(DrugUsageSchema);
+// Vòng 40 S2 (DrugUsage): schema dùng chung còn guard nuốt rác
+// (py/yplx/zt/audit sai kiểu -> null, px rác -> null, số thành
+// chuỗi) và yfId/yfCode/yfmc nhận trắng, trùng khóa lọt thành
+// danh sách cách dùng giả ở trang chủ + /api/drug-usage. Spec gốc
+// đối chiếu trực tiếp: SystemController.GetMediUsageList
+// (HIS.BaseAPI cs:162-165) trả SUCCESS vô điều kiện
+// List<DrugUsageEntity>; SysMedicineService.DrugUsageDic lọc
+// zt == "1" (cs:79) nên zt khác "1" là lệch spec của endpoint
+// này. DrugUsageEntity (Center Entity/Dictionary): yfId khóa
+// chính string, yfCode/yfmc/yplx string, py string?, px int?;
+// ISysEntity: CreateTime/CreatorCode/zt [Required]
+// Nullable:False, LastModifyTime DateTime?,
+// LastModifierCode string?. Nay kiểm từng trường tại cổng này
+// (không sửa schema dùng chung của 11 cổng): danh tính/tên/loại/
+// audit bắt buộc chuỗi không trắng (yfId/yfCode thêm chặn chữ
+// Infinity/NaN như mã ứng dụng vòng 18), py/audit sửa cuối
+// strictNullable (null/thiếu/trắng thật giữ, sai kiểu fail),
+// px int32 nullable (0/âm/null thật giữ, lẻ/chuỗi/Infinity
+// fail), zt phải "1" đúng lọc gốc, passthrough trường lạ.
+// Trùng yfId (khóa chính xt_ypyf) hoặc yfCode (repo gốc chặn
+// trùng mã khi ghi, khóa dòng giao diện) kể cả khác khoảng
+// trắng bao/hoa-thường theo so sánh SQL Server, và mảng thưa
+// có lỗ đều fail-closed -> caller hiện lỗi 502 tường minh thay
+// danh sách giả; [] rỗng thật giữ nguyên.
+const drugUsageReqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'Trường cách dùng thuốc bắt buộc không được để trắng');
+const drugUsageIdStr = drugUsageReqStr.refine(
+  (v) => !/^[+-]?(Infinity|NaN)$/.test(v.trim()),
+  'Mã cách dùng thuốc không hợp lệ',
+);
+const drugUsageStrictNullableStr = z.string().nullable().optional();
+export const DrugUsageRowSchema = DrugUsageSchema.extend({
+  yfId: drugUsageIdStr,
+  yfCode: drugUsageIdStr,
+  yfmc: drugUsageReqStr,
+  py: drugUsageStrictNullableStr,
+  px: z.number().int().min(-2147483648).max(2147483647).nullable().optional(),
+  yplx: drugUsageReqStr,
+  createTime: drugUsageReqStr,
+  creatorCode: drugUsageReqStr,
+  lastModifyTime: drugUsageStrictNullableStr,
+  lastModifierCode: drugUsageStrictNullableStr,
+  zt: drugUsageReqStr.refine(
+    (v) => v.trim() === '1',
+    'Trạng thái cách dùng thuốc không hợp lệ',
+  ),
+}).passthrough();
+export const DrugUsageRowsSchema = z
+  .unknown()
+  .superRefine((value, ctx) => {
+    if (!Array.isArray(value)) return;
+    for (let i = 0; i < value.length; i += 1) {
+      if (!(i in value)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'máy chủ trả danh sách cách dùng thuốc không hợp lệ',
+        });
+        return;
+      }
+    }
+  })
+  .pipe(z.array(DrugUsageRowSchema))
+  .transform((rows, ctx) => {
+    const seenIds = new Set<string>();
+    const seenCodes = new Set<string>();
+    for (const row of rows) {
+      const yfId = row.yfId.trim().toLowerCase();
+      const yfCode = row.yfCode.trim().toLowerCase();
+      if (seenIds.has(yfId) || seenCodes.has(yfCode)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'máy chủ trả danh sách cách dùng thuốc không hợp lệ',
+        });
+        return z.NEVER;
+      }
+      seenIds.add(yfId);
+      seenCodes.add(yfCode);
+    }
+    return rows;
+  });
 export const DrugFormulationUsageRowsSchema = baseApiTypedRows(DrugFormulationUsageSchema);
 // Vòng 19 S1: trùng organizeId không trống (kể cả khác khoảng
 // trắng bao) là payload lệch spec OrgList List<SysOrgVo> — từng

@@ -285,19 +285,27 @@ const pagedRows = z.array(z.unknown()).transform((rows, ctx) => {
   return rows as Record<string, unknown>[];
 });
 
-export const BasePagedSchema = z
-  .union([
-    z
-      .object({
-        rows: pagedRows,
-        total: pageCount,
-        page: pageNumber,
-        records: pageCount,
-      })
-      .passthrough(),
-    pagedRows,
-  ])
-  .transform((v, ctx) => {
+// Vòng 40 S2: factory paged dùng chung để action đã đối chiếu
+// spec (lưới cách dùng thuốc ở dưới) thay rows record lỏng bằng
+// schema typed từng trường mà giữ nguyên luật total/page/records
+// dot-2375; allowBareArray=false cho action gốc luôn trả Paged()
+// object, mảng trần là lệch spec chứ không phải trang suy ra.
+export function makeBasePagedSchema<T extends Record<string, unknown>>(
+  rowsSchema: z.ZodType<T[], z.ZodTypeDef, unknown>,
+  allowBareArray = true,
+) {
+  const pagedObject = z
+    .object({
+      rows: rowsSchema,
+      total: pageCount,
+      page: pageNumber,
+      records: pageCount,
+    })
+    .passthrough();
+  const schema = allowBareArray
+    ? z.union([pagedObject, rowsSchema])
+    : pagedObject;
+  return schema.transform((v, ctx) => {
     if (Array.isArray(v)) {
       return { rows: v, total: v.length, page: 1, records: v.length };
     }
@@ -310,6 +318,9 @@ export const BasePagedSchema = z
     }
     return { rows: v.rows, total: v.total, page: v.page, records: v.records };
   });
+}
+
+export const BasePagedSchema = makeBasePagedSchema(pagedRows);
 export type BasePaged = z.infer<typeof BasePagedSchema>;
 
 // dot-2114/dot-2375: kind 'rows' tái dùng pagedRows — dòng gốc là
@@ -380,13 +391,19 @@ export const AuthOrgNodesSchema = z
     return nodes;
   });
 
-/** Schema kind 'rows' theo action: danh sách ủy quyền typed, còn lại dùng chung. */
+/**
+ * Schema kind 'rows' theo action: danh sách ủy quyền và selector
+ * cách dùng thuốc (vòng 40 S2, schema khai sau SysMedicineUsage
+ * form ở dưới) typed, còn lại dùng chung.
+ */
 export function baseRowsSchemaForAction(
   action: string,
 ): z.ZodType<unknown, z.ZodTypeDef, unknown> {
-  return action === 'Organize_GetAuthOrganizeList'
-    ? AuthOrgNodesSchema
-    : BaseRowsSchema;
+  if (action === 'Organize_GetAuthOrganizeList') return AuthOrgNodesSchema;
+  if (action === 'SysMedicine_GetUsageFloat') {
+    return SysMedicineUsageFloatRowsSchema;
+  }
+  return BaseRowsSchema;
 }
 
 export const SurgeryFormSchema = z
@@ -459,6 +476,124 @@ export const SysMedicineUsageFormSchema = intPkDictSchema('yfId', 'yfCode', 'yfm
   'py',
   'yplx',
 ]);
+
+// Vòng 40 S2 (DrugUsage): lưới SysMedicineUsage_GetGridJson
+// (kind 'paged') và selector SysMedicine_GetUsageFloat (kind
+// 'rows') còn qua record lỏng BasePagedSchema/BaseRowsSchema —
+// dòng {}/sai kiểu/thiếu trường/trùng khóa vẫn thành lưới/map
+// tên cách dùng giả. Spec gốc đối chiếu trực tiếp:
+// BaseController.Catalog SysMedicineUsage_GetGridJson trả
+// Paged(GetPagintionList(pagination, keyword), pagination),
+// repo QueryWithPage select * xt_ypyf (không lọc zt nên zt
+// '0'/null thật giữ); SysMedicine_GetUsageFloat trả
+// IList<SysMedicineUsageEntity> từ GetUsageFloat select *
+// xt_ypyf where zt = '1' order by py. SysMedicineUsageEntity:
+// yfId int identity khóa chính (dương), yfCode/yfmc/py/yplx/
+// CreatorCode/LastModifierCode/zt string, CreateTime DateTime
+// non-nullable, LastModifyTime DateTime?, px int?; Newtonsoft
+// không bỏ null nên mọi trường luôn có mặt (cùng spec form
+// 'row' dot-2376, siết thêm yfId dương cho dòng danh sách).
+// Nay hai action typed từng trường tại BFF: trùng yfId hoặc
+// yfCode không trắng (repo gốc chặn trùng mã khi ghi; so bỏ
+// khoảng trắng bao + không phân biệt hoa-thường theo SQL
+// Server) và mảng thưa có lỗ fail-closed; selector thêm zt
+// phải '1' đúng lọc gốc. Lưới gốc luôn Paged() object nên mảng
+// trần fail, total là số trang ceil(records/số dòng mỗi trang
+// 1..500 do Page() kẹp) nên total <= records và trang tối đa
+// 500 dòng. []/records 0/total 0, px 0/null, trường chuỗi
+// null/trắng thật và trường lạ passthrough giữ nguyên; lệch
+// spec ném BAD_SCHEMA để BFF hiện lỗi 502 tiếng Việt có dấu
+// thay danh sách rỗng/thiếu giả. Action paged/rows khác giữ
+// schema dùng chung như cũ.
+export const SysMedicineUsageRowSchema = z
+  .object({
+    yfId: entityInt.positive(),
+    yfCode: nullableStr,
+    yfmc: nullableStr,
+    py: nullableStr,
+    yplx: nullableStr,
+    CreatorCode: nullableStr,
+    CreateTime: nonBlankStr,
+    LastModifyTime: nullableStr,
+    LastModifierCode: nullableStr,
+    zt: nullableStr,
+    px: entityInt.nullable(),
+  })
+  .passthrough();
+export type SysMedicineUsageRow = z.infer<typeof SysMedicineUsageRowSchema>;
+
+const SysMedicineUsageFloatRowSchema = SysMedicineUsageRowSchema.extend({
+  zt: z
+    .string()
+    .refine((v) => v.trim() === '1', 'Trạng thái cách dùng thuốc không hợp lệ'),
+});
+
+function sysMedicineUsageRowsSchema<
+  T extends { yfId: number; yfCode: string | null },
+>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
+  return z
+    .unknown()
+    .superRefine((value, ctx) => {
+      if (!Array.isArray(value)) return;
+      for (let i = 0; i < value.length; i += 1) {
+        if (!(i in value)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'máy chủ trả danh sách cách dùng thuốc không hợp lệ',
+          });
+          return;
+        }
+      }
+    })
+    .pipe(z.array(rowSchema))
+    .transform((rows, ctx) => {
+      const seenIds = new Set<number>();
+      const seenCodes = new Set<string>();
+      for (const row of rows) {
+        const yfCode =
+          typeof row.yfCode === 'string' ? row.yfCode.trim().toLowerCase() : '';
+        if (seenIds.has(row.yfId) || (yfCode !== '' && seenCodes.has(yfCode))) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'máy chủ trả danh sách cách dùng thuốc không hợp lệ',
+          });
+          return z.NEVER;
+        }
+        seenIds.add(row.yfId);
+        if (yfCode !== '') seenCodes.add(yfCode);
+      }
+      return rows;
+    });
+}
+
+export const SysMedicineUsageGridRowsSchema = sysMedicineUsageRowsSchema(
+  SysMedicineUsageRowSchema,
+);
+export const SysMedicineUsageFloatRowsSchema = sysMedicineUsageRowsSchema(
+  SysMedicineUsageFloatRowSchema,
+);
+
+export const SysMedicineUsageGridPagedSchema = makeBasePagedSchema(
+  SysMedicineUsageGridRowsSchema,
+  false,
+).superRefine((paged, ctx) => {
+  if (paged.total > paged.records || paged.rows.length > 500) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'máy chủ trả danh sách cách dùng thuốc không hợp lệ',
+    });
+  }
+});
+
+/** Schema kind 'paged' theo action: lưới cách dùng thuốc typed, còn lại dùng chung. */
+export function basePagedSchemaForAction(
+  action: string,
+): z.ZodType<unknown, z.ZodTypeDef, unknown> {
+  return action === 'SysMedicineUsage_GetGridJson'
+    ? SysMedicineUsageGridPagedSchema
+    : BasePagedSchema;
+}
+
 export const SysMedicineFormulationFormSchema = intPkDictSchema('jxId', 'jxCode', 'jxmc', [
   'py',
 ]);
@@ -1569,7 +1704,7 @@ export async function callBase(
   // dot-2084: schema chọn theo kind, T=unknown là OUTPUT, input unknown (mẫu post dot-2081) — không cast.
   const schema: z.ZodType<unknown, z.ZodTypeDef, unknown> =
     kind === 'paged'
-      ? BasePagedSchema
+      ? basePagedSchemaForAction(action)
       : kind === 'rows'
         ? baseRowsSchemaForAction(action)
         : kind === 'row'
