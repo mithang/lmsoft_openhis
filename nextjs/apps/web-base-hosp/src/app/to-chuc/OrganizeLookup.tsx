@@ -389,7 +389,7 @@ export function OrganizeLookup() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Tên/Mã"
-            className="mt-1 min-h-[44px] w-56 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
+            className="mt-1 min-h-[44px] w-56 max-w-full rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
           />
         </div>
         <button

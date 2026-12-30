@@ -27,6 +27,17 @@
 .tc5-badge {
   box-shadow: none;
 }
+/* dot-3403 mẫu 3 hồi quy: badge success/warning của globals là
+   xanh lá/vàng còn sót trong nhóm Tổ chức —
+   chuẩn hóa trắng + xanh biển #003087 trong phạm vi .tc5-scope
+   (độ đặc hiệu cao hơn .his-badge-* của globals, không sửa
+   globals). Danger giữ đỏ ngữ nghĩa lỗi, neutral giữ xám. */
+.tc5-scope .tc5-badge.his-badge-success,
+.tc5-scope .tc5-badge.his-badge-warning {
+  background: #ffffff;
+  border-color: #003087;
+  color: #003087;
+}
 .tc5-state.his-state {
   width: 100%;
   max-width: none;

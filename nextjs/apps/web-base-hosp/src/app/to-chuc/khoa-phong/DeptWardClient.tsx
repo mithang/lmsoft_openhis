@@ -256,7 +256,7 @@ export function DeptWardClient() {
           value={deptId}
           disabled={depts === null || saving}
           onChange={(e) => onDeptChange(e.target.value)}
-          className="min-h-[44px] min-w-64 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100"
+          className="min-h-[44px] w-full min-w-0 max-w-full rounded-md sm:w-auto sm:min-w-64 border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100"
         >
           {/* dot-2663 X-36: prompt chọn chỉ khi có khoa để chọn;
               null = chưa xác định (đầu/lỗi), rỗng thật khác prompt. */}

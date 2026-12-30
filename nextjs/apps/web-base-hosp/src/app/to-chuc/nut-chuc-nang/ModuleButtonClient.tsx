@@ -487,7 +487,7 @@ export function ModuleButtonClient({
         })}
       </p>
       <div className="flex flex-wrap items-end gap-3">
-        <label htmlFor="module-button-module" className="min-w-64 flex-1 text-sm text-slate-700">
+        <label htmlFor="module-button-module" className="min-w-0 flex-1 text-sm sm:min-w-64 text-slate-700">
           Menu
           <select
             id="module-button-module"

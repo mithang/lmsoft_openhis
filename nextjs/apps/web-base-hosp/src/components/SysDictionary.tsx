@@ -180,7 +180,7 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
             setApplied(q);
           }}
         >
-          <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-sm text-slate-700">
+          <label className="flex min-w-0 flex-1 sm:min-w-[220px] flex-col gap-1 text-sm text-slate-700">
             Tìm kiếm loại từ điển hoặc tên/mã mục
             <span className="relative block">
             <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#003087]">
