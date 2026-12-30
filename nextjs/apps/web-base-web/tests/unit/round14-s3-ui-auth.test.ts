@@ -200,7 +200,7 @@ describe('vòng 14 S3 — lưu, cấp/thu tất cả, nút hàng, refetch LC-037
   });
 
   it('sau ghi đọc lại checkstate thật, lỗi nhóm cũ bị xóa, đọc lại lỗi nói rõ', () => {
-    expect(client).toContain('const reloaded = await loadOrgs(appId)');
+    expect(client).toContain('let reloaded = await loadOrgs(appId)'); // vòng 16 S1: đọc lại thêm khi có thay đổi bên ngoài lúc đang ghi
     expect(client).toContain('Chưa tải lại được trạng thái ủy quyền mới nhất');
     expect(client).toContain("void runWrite('Application_UpdateAuthOrganizeList'");
     expect(client).toContain("void runWrite('Application_AuthAllOrganize'");

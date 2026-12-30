@@ -43,6 +43,14 @@
  * shape, dòng rác, thiếu Id, trùng Id, checkstate không phải số
  * nguyên >= 0 đều trả null để UI hiện lỗi tường minh, không hiện
  * danh sách thiếu/rỗng giả rồi lưu đè ủy quyền thật. [] thật giữ.
+ *
+ * Vòng 16 S1 (LC-030/036..038) rà lại phía hiển thị checkstate:
+ * số đếm "đã ủy quyền" phải lấy từ checkstate đã lưu đọc về, không
+ * lấy từ lựa chọn đang sửa dở; sau mỗi lần ghi, trạng thái đọc lại
+ * phải được đối chiếu với thao tác vừa thực hiện (lưu từng cơ sở
+ * khớp đúng tập đã gửi, ủy quyền tất cả thì mọi cơ sở đều tích)
+ * thay vì chỉ hiện thông báo thành công của backend — đọc lại lệch
+ * thì cảnh báo rõ để người dùng kiểm tra trước khi lưu tiếp.
  */
 
 /** Sự kiện cùng trang: nút hàng ở lưới quản trị (mục 02) ghi cấp/thu
@@ -206,4 +214,46 @@ export function buildUpdateAuthPayload(
   }
   if (orgList.length === 0) return null;
   return { keyValue, orgList };
+}
+
+/** Số cơ sở đã ủy quyền theo checkstate đã lưu đọc về (không tính
+ * lựa chọn đang sửa dở trên giao diện). */
+export function savedAuthCount(nodes: readonly AuthOrgNode[]): number {
+  return nodes.filter((n) => n.checked).length;
+}
+
+/**
+ * Đối chiếu checkstate đọc lại sau khi ghi với thao tác vừa thực
+ * hiện (vòng 16 S1, LC-037/038):
+ * - Lưu từng cơ sở: tập cơ sở đang tích phải khớp đúng orgList đã
+ *   gửi (thiếu/thừa một cơ sở cũng là lệch).
+ * - Ủy quyền tất cả: mọi cơ sở đang hoạt động đều phải tích (dòng
+ *   wildcard OrganizeId='*' làm checkstate mọi cơ sở > 0).
+ * - Hủy tất cả: không cơ sở nào còn tích; dòng dùng chung toàn cục
+ *   ApplicationId='*' nếu có vẫn làm checkstate > 0 theo SQL gốc,
+ *   khi đó trả false để giao diện cảnh báo đúng dữ liệu đọc lại,
+ *   không báo thành công trơn.
+ * Action khác không có kỳ vọng checkstate nên trả true.
+ */
+export function authCheckstateMatches(
+  action: string,
+  nodes: readonly AuthOrgNode[],
+  orgList?: readonly string[],
+): boolean {
+  if (action === 'Application_UpdateAuthOrganizeList') {
+    if (!orgList) return false;
+    const expected = new Set(orgList.map((id) => id.trim()));
+    if (expected.size !== orgList.length || expected.has('')) return false;
+    const actual = new Set(nodes.filter((n) => n.checked).map((n) => n.id));
+    if (actual.size !== expected.size) return false;
+    for (const id of actual) if (!expected.has(id)) return false;
+    return true;
+  }
+  if (action === 'Application_AuthAllOrganize') {
+    return nodes.every((n) => n.checked);
+  }
+  if (action === 'Application_AuthCancelAllOrganize') {
+    return nodes.every((n) => !n.checked);
+  }
+  return true;
 }
