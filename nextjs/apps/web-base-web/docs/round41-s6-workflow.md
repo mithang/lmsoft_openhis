@@ -79,10 +79,10 @@ cấu trúc `:root` đã gộp và cây mã hiện hành nhưng giữ nguyên ý
 nghĩa bảo vệ của từng guard, không nới lỏng guard chỉ để lấy
 xanh, không sửa `src/app/globals.css` trong slice 6, và không
 giấu ký tự CJK thật bằng cách mở rộng danh sách miễn trừ không
-có căn cứ. Riêng `LogoutButton` với `bg-red-50` phải đối chiếu
-tiêu chí mẫu 3 (trắng trong và nghiêm túc, một màu xanh biển duy
-nhất làm nhấn, màu trạng thái phải kèm chữ hoặc biểu tượng)
-trước khi quyết định sửa guard hay sửa thành phần.
+có căn cứ. Riêng `round39-s2` đã chốt hướng sửa nguồn: sửa nguồn
+`LogoutButton` `bg-red-50` thành `bg-white` cho khớp tiêu chí
+mẫu 3 (trắng trong và nghiêm túc, một màu xanh biển duy nhất làm
+nhấn), không nới lỏng guard `round39-s2` để giữ nền đỏ nhạt.
 
 ### Phân công vòng 41: S1–S6 và web-checker
 
@@ -91,15 +91,15 @@ không tự hợp nhất và không tự đẩy mã:
 
 | Slice | Phạm vi được giao | Số test đỏ nền phụ trách |
 | --- | --- | --- |
-| S1 | `round36-s3` ×3 và `dot3380` ×1 | 4 |
-| S2 | `round39-s1` ×2 và `round38-s6` ×1 | 3 |
-| S3 | `dot3391` ×3 và `dot-r17-s4` ×1 | 4 |
-| S4 | `dot3410` ×1, `dot3412` ×1, `dot3398` ×1 và `round19-s4` CJK stale ×1 | 4 |
-| S5 | `dot3422` ×3 và `round39-s2` (`LogoutButton` `bg-red-50`) ×1 | 4 |
+| S1 | `round36-s3` ×3 + `round38-s6` ×1 + `round39-s1` ×2 | 6 |
+| S2 | `dot3391` ×3 + `dot3380` ×1 + `dot-r17-s4` ×1 | 5 |
+| S3 | `dot3410` ×1 + `dot3412` ×1 + `dot3398` ×1 | 3 |
+| S4 | `dot3422` ×3 + `round39-s2` ×1, sửa nguồn `LogoutButton` `bg-red-50` thành `bg-white` | 4 |
+| S5 | `round19-s4` CJK stale ×1 và siết typed một họ `src/lib` | 1 |
 | S6 | Tài liệu vòng 41 trong `docs/**` cộng guard `tests/unit/round41-s6-docs.test.ts` | 0, chỉ ghi và khóa số liệu nền |
-| Web-checker | Form probe trực tiếp trên web thật, không ghi dữ liệu | Không phụ trách test đỏ, phụ trách bằng chứng live |
+| Web-checker | Form probe trực tiếp trên web thật, thăm dò không hợp lệ trước khi lưu, POST ghi 0, kiểm cả desktop và mobile | Không phụ trách test đỏ, phụ trách bằng chứng live |
 
-- Cộng S1 tới S5: 4 + 3 + 4 + 4 + 4 bằng đúng **19 test đỏ**
+- Cộng S1 tới S5: 6 + 5 + 3 + 4 + 1 bằng đúng **19 test đỏ**
   trên **12 tệp** của nền; không tệp đỏ nào bị bỏ sót và không
   tệp nào giao cho hai slice.
 - S1–S5 chỉ sửa trong phạm vi tệp được giao, chạy targeted test
@@ -111,7 +111,7 @@ không tự hợp nhất và không tự đẩy mã:
   không ghi: thăm dò không hợp lệ trước khi lưu, bỏ tích hộp
   kiểm trạng thái đang tích sẵn trước khi bấm lưu, mã thăm dò
   phải thật sự không tồn tại và không đệm khoảng trắng vào mã
-  thật, mục tiêu 0 lần ghi; kiểm cả desktop và mobile, phiên
+  thật, POST ghi 0 (0 lần ghi); kiểm cả desktop và mobile, phiên
   đăng nhập không hết hạn sớm. Kết quả form probe vòng 41 chưa
   có trong slice 6, không ghi thành PASS khi chưa kiểm.
 
@@ -219,12 +219,21 @@ parent đọc lại:
    `round19-s4` CJK stale / 1 test đỏ, kèm danh sách đầy đủ từng
    tệp và số test đỏ.
 3. Phân công S1–S5 phủ đúng 19 test đỏ không chồng chéo
-   (4 + 3 + 4 + 4 + 4), S6 làm tài liệu và guard tài liệu,
-   web-checker chạy form probe không ghi trên web thật.
+   (6 + 5 + 3 + 4 + 1): S1 gồm `round36-s3` ×3 +
+   `round38-s6` ×1 + `round39-s1` ×2, S2 gồm `dot3391` ×3 +
+   `dot3380` ×1 + `dot-r17-s4` ×1, S3 gồm `dot3410` ×1 +
+   `dot3412` ×1 + `dot3398` ×1, S4 gồm `dot3422` ×3 +
+   `round39-s2` ×1 với sửa nguồn `LogoutButton` `bg-red-50`
+   thành `bg-white`, S5 gồm `round19-s4` CJK stale ×1 và siết
+   typed một họ `src/lib`; S6 làm tài liệu và guard tài liệu,
+   web-checker chạy form probe thăm dò không hợp lệ trước khi
+   lưu, POST ghi 0, kiểm cả desktop và mobile trên web thật.
 4. Nguyên tắc sửa guard: khớp cấu trúc `:root` đã gộp, giữ ý
    nghĩa bảo vệ, không nới lỏng để lấy xanh, không giấu CJK
-   thật, `LogoutButton` `bg-red-50` đối chiếu mẫu 3 trước khi
-   quyết định.
+   thật; riêng S4 sửa nguồn `LogoutButton` `bg-red-50` thành
+   `bg-white` theo mẫu 3 thay vì nới lỏng guard `round39-s2`,
+   và S5 siết typed một họ `src/lib` bên cạnh `round19-s4` CJK
+   stale.
 5. Ghi mẫu 3 full màn hình đã chốt làm tiêu chí giao diện: thanh
    trên xanh biển đậm `#003087`, menu ngang, không sidebar,
    trắng trong và nghiêm túc, nội dung full màn hình không gom
@@ -283,7 +292,7 @@ parent đọc lại:
   **373 file** `tests/unit/*.test.ts` và 118 file trong `docs`,
   khớp số ghi trong tài liệu; guard mới nâng mức tối thiểu lên
   374 file.
-- Cộng kiểm tra phân công: S1–S5 phụ trách 4 + 3 + 4 + 4 + 4
+- Cộng kiểm tra phân công: S1–S5 phụ trách 6 + 5 + 3 + 4 + 1
   bằng 19 test đỏ, khớp số đo nền của controller; 18 test đỏ
   CSS cộng 1 test đỏ CJK bằng 19.
 - Đọc lại diff để bảo đảm chỉ các tệp thuộc phạm vi thay đổi,

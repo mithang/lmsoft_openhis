@@ -1902,16 +1902,19 @@ tự nâng mục nào và không bịa kết quả chưa kiểm.
   thành đúng 19 test đỏ trên 12 tệp. Đây là số đo đầu vòng,
   chưa có bằng chứng đã xanh trong slice 6.
 - Phân công vòng 41 không chồng chéo: S1 phụ trách
-  `round36-s3` ×3 + `dot3380` ×1 (4 test đỏ); S2 phụ trách
-  `round39-s1` ×2 + `round38-s6` ×1 (3 test đỏ); S3 phụ trách
-  `dot3391` ×3 + `dot-r17-s4` ×1 (4 test đỏ); S4 phụ trách
-  `dot3410` ×1 + `dot3412` ×1 + `dot3398` ×1 + `round19-s4`
-  CJK stale ×1 (4 test đỏ); S5 phụ trách `dot3422` ×3 +
-  `round39-s2` ×1 (4 test đỏ); S6 làm tài liệu vòng 41 và guard
-  tài liệu; web-checker chạy form probe không ghi trên web thật.
-  Cộng S1–S5 bằng đúng 19 test đỏ. Nguyên tắc sửa guard: khớp
-  cấu trúc `:root` đã gộp, giữ ý nghĩa bảo vệ, không nới lỏng để
-  lấy xanh, không giấu CJK thật.
+  `round36-s3` ×3 + `round38-s6` ×1 + `round39-s1` ×2
+  (6 test đỏ); S2 phụ trách `dot3391` ×3 + `dot3380` ×1 +
+  `dot-r17-s4` ×1 (5 test đỏ); S3 phụ trách `dot3410` ×1 +
+  `dot3412` ×1 + `dot3398` ×1 (3 test đỏ); S4 phụ trách
+  `dot3422` ×3 + `round39-s2` ×1 (4 test đỏ), sửa nguồn
+  `LogoutButton` `bg-red-50` thành `bg-white`; S5 phụ trách
+  `round19-s4` CJK stale ×1 (1 test đỏ) và siết typed một họ
+  `src/lib`; S6 làm tài liệu vòng 41 và guard tài liệu;
+  web-checker chạy form probe thăm dò không hợp lệ trước khi
+  lưu, POST ghi 0, kiểm cả desktop và mobile trên web thật.
+  Cộng S1–S5: 6 + 5 + 3 + 4 + 1 bằng đúng 19 test đỏ. Nguyên
+  tắc sửa guard: khớp cấu trúc `:root` đã gộp, giữ ý nghĩa bảo
+  vệ, không nới lỏng để lấy xanh, không giấu CJK thật.
 - Giao diện mẫu 3 đã chốt giữ nguyên làm tiêu chí: thanh trên
   xanh biển đậm `#003087`, menu ngang, không sidebar, trắng
   trong và nghiêm túc, nội dung full màn hình không gom giữa,

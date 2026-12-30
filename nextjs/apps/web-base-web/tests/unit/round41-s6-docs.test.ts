@@ -17,9 +17,16 @@ const doc = readFileSync(join(root, 'docs/round41-s6-workflow.md'), 'utf8');
  * (round36-s3 ×3, round38-s6 ×1, round39-s1 ×2, dot3391 ×3,
  * dot3380 ×1, dot-r17-s4 ×1, dot3410 ×1, dot3412 ×1, dot3398 ×1,
  * dot3422 ×3, round39-s2 ×1 với LogoutButton bg-red-50) cộng
- * round19-s4 CJK stale ×1; phân công S1–S5 phủ đúng 19 test đỏ
- * không chồng chéo, S6 làm tài liệu, web-checker chạy form probe
- * không ghi; mẫu 3 full màn hình đã chốt (thanh trên xanh biển
+ * round19-s4 CJK stale ×1; phân công thực tế S1–S5 phủ đúng 19
+ * test đỏ không chồng chéo (6 + 5 + 3 + 4 + 1): S1 gồm
+ * round36-s3 ×3 + round38-s6 ×1 + round39-s1 ×2, S2 gồm
+ * dot3391 ×3 + dot3380 ×1 + dot-r17-s4 ×1, S3 gồm dot3410 ×1 +
+ * dot3412 ×1 + dot3398 ×1, S4 gồm dot3422 ×3 + round39-s2 ×1
+ * với sửa nguồn LogoutButton bg-red-50 thành bg-white, S5 gồm
+ * round19-s4 CJK stale ×1 và siết typed một họ src/lib; S6 làm
+ * tài liệu, web-checker chạy form probe thăm dò không hợp lệ
+ * trước khi lưu, POST ghi 0, kiểm cả desktop và mobile; mẫu 3
+ * full màn hình đã chốt (thanh trên xanh biển
  * đậm #003087, menu ngang, không sidebar, trắng trong và nghiêm
  * túc, nội dung full màn hình không gom giữa, cấm gradient, cấm
  * thẻ nhiều màu, tham chiếu NHS/TrakCare); Web MVC chưa xóa và
@@ -83,7 +90,22 @@ describe('vòng 41 slice 6 guard tài liệu review', () => {
   });
 
   it('phân công S1–S6 và web-checker form probe không chồng chéo', () => {
+    // Phân công thực tế vòng 41, cả ba tài liệu phải ghi khớp nhau.
+    const assignment = [
+      '`round36-s3` ×3 + `round38-s6` ×1 + `round39-s1` ×2',
+      '`dot3391` ×3 + `dot3380` ×1 + `dot-r17-s4` ×1',
+      '`dot3410` ×1 + `dot3412` ×1 + `dot3398` ×1',
+      '`dot3422` ×3 + `round39-s2` ×1',
+      'sửa nguồn `LogoutButton` `bg-red-50` thành `bg-white`',
+      '`round19-s4` CJK stale ×1',
+      'siết typed một họ `src/lib`',
+      '6 + 5 + 3 + 4 + 1',
+      'thăm dò không hợp lệ trước khi lưu',
+      'POST ghi 0',
+      'desktop và mobile',
+    ];
     for (const text of [doc, matrix, plan]) {
+      const flat = text.replace(/\s+/g, ' ');
       expect(text).toContain('S1');
       expect(text).toContain('S2');
       expect(text).toContain('S3');
@@ -92,13 +114,18 @@ describe('vòng 41 slice 6 guard tài liệu review', () => {
       expect(text).toContain('S6');
       expect(text).toContain('web-checker');
       expect(text).toContain('form probe');
+      for (const part of assignment) {
+        expect(flat).toContain(part);
+      }
+      // Phân công cũ ghi sai không được quay lại trong tài liệu.
+      expect(flat).not.toContain('`round36-s3` ×3 + `dot3380`');
+      expect(flat).not.toContain('4 + 3 + 4 + 4 + 4');
     }
     expect(doc).toContain('Phân công vòng 41: S1–S6 và web-checker');
-    expect(doc).toContain('4 + 3 + 4 + 4 + 4');
     expect(doc).toContain('không nới lỏng');
     expect(doc).toContain('0 lần ghi');
     // S1–S5 phủ đúng 19 test đỏ nền, không bỏ sót, không chồng chéo.
-    expect(4 + 3 + 4 + 4 + 4).toBe(19);
+    expect(6 + 5 + 3 + 4 + 1).toBe(19);
   });
 
   it('mẫu 3 full màn hình đã chốt ghi đúng trong cả ba tài liệu', () => {
