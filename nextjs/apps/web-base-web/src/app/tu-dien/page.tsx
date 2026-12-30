@@ -14,13 +14,13 @@ export const dynamic = 'force-dynamic';
 /**
  * Quản lý từ điển (ItemsData/Index + Form) — dot-132 (#145, research-17).
  *
- * Trước đây trang này là shell BLOCKED-NO-API kèm form giả chặn, dù dữ liệu
- * từ điển thật đã đọc được ở `/du-lieu-co-ban/sys-items`. Nay là trang cầu
- * nối trung thực (không redirect câm để khỏi mất giải thích phần ghi):
- * giới thiệu + link rõ tới trang Sys_Items thật chỉ-đọc (72 loại / 388 mục
- * con, probe-gate dot-132 2026-12-14 qua GetItemDetailsList) + BlockedPanel
- * phần GHI ItemsData SubmitForm/DeleteForm (BLOCKED-NO-API, ghi #1).
- * Không form giả, không nút ghi giả, không mock/hardcode dữ liệu.
+ * Phần đọc: giới thiệu + link rõ tới trang Sys_Items thật chỉ-đọc
+ * (GetItemDetailsList). Phần ghi: bảng quản trị ItemsData phía dưới nối
+ * thật GetGridJson/GetFormJson/SubmitForm qua API gốc (vòng 15 S1 sửa
+ * chú thích lỗi thời D5 của round14-l3-f2-checklist; gốc không có xóa).
+ * Không form giả, không nút ghi giả, không mock/hardcode dữ liệu; số đếm
+ * hiển thị lấy từ dữ liệu thật lúc chạy, không in cứng số thăm dò cũ
+ * (defect D4 cùng checklist).
  * dot-3374 (trợ năng): mục xem từ điển dùng aria-labelledby trỏ tới
  * h2, liên kết (đã min-h 44px + vòng focus) có aria-describedby tới
  * đoạn mô tả số lượng; bổ sung placeholder tiếng Việt có dấu cho
@@ -40,8 +40,8 @@ export default async function Page() {
           ở cổng mới, phần <strong className="text-white">đọc</strong> đã có trang dữ liệu thật riêng, phần ghi ở mục quản trị bên dưới.
         </p>
         <ul aria-label="Điểm chính" className="mt-4 flex flex-wrap gap-2">
-          <li className="rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-medium text-white">72 loại từ điển</li>
-          <li className="rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-medium text-white">388 mục con đang dùng</li>
+          <li className="rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-medium text-white">Loại từ điển dùng chung toàn hệ thống</li>
+          <li className="rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-medium text-white">Mục con theo từng loại, đếm trực tiếp từ dữ liệu thật</li>
           <li className="rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-medium text-white">Dữ liệu thật, chỉ đọc ở phần xem</li>
         </ul>
       </header>
@@ -54,7 +54,7 @@ export default async function Page() {
         <p className="inline-flex rounded-full bg-[var(--his-ocean-tint)] px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[var(--his-ocean-primary)]">Dữ liệu dùng chung</p>
         <h2 id="tu-dien-dung-chung-tieu-de" className="mt-1 text-lg font-bold text-[var(--his-ocean-deep)]">Xem từ điển dùng chung (dữ liệu thật, chỉ-đọc)</h2>
         <p id="tu-dien-dung-chung-mo-ta" className="mt-2 max-w-3xl text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
-          Danh sách 72 loại từ điển / 388 mục con (đang dùng) từ {SYS_ITEMS_SOURCE} — tìm kiếm theo loại, đếm số mục và liệt kê các mục trong từng loại.
+          Danh sách các loại từ điển và mục con đang dùng từ {SYS_ITEMS_SOURCE} — tìm kiếm theo loại, đếm số mục trực tiếp từ dữ liệu thật và liệt kê các mục trong từng loại.
         </p>
         <Link prefetch={false}
           href={SYS_ITEMS_HREF}
