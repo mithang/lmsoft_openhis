@@ -125,7 +125,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     { name: 'Tổ chức', endpoint: 'Hệ thống gốc', status: orgRes.status, detail: orgRes.status === 'rejected' ? describeOperationalError(friendlyErrorMessage(orgRes.reason, '')) : `${orgRes.value.length} tổ chức`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
     { name: 'Khoa / Phòng', endpoint: 'Hệ thống gốc', status: deptRes.status, detail: deptRes.status === 'rejected' ? describeOperationalError(friendlyErrorMessage(deptRes.reason, '')) : `${deptRes.value.length} khoa`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
     { name: 'Người dùng', endpoint: 'Hệ thống gốc', status: userRes.status, detail: userRes.status === 'rejected' ? describeOperationalError(friendlyErrorMessage(userRes.reason, '')) : `${userRes.value.total} người dùng`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
-    { name: 'Menu theo vai trò', endpoint: 'Hệ thống gốc', status: menuRes.status, detail: menuRes.status === 'rejected' ? describeOperationalError(friendlyErrorMessage(menuRes.reason, '')) : `${menuRes.value.length} mục menu`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
+    { name: 'Danh mục theo vai trò', endpoint: 'Hệ thống gốc', status: menuRes.status, detail: menuRes.status === 'rejected' ? describeOperationalError(friendlyErrorMessage(menuRes.reason, '')) : `${menuRes.value.length} mục danh mục`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
     { name: 'Ứng dụng đã đăng ký', endpoint: 'Hệ thống gốc', status: appsRes.status, detail: appsRes.status === 'rejected' ? describeOperationalError(friendlyErrorMessage(appsRes.reason, '')) : `${appsRes.value.length} ứng dụng`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
   ];
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
@@ -149,7 +149,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           Xin chào <strong className="text-white">{displayUserName(operator.userName) || operator.userCode || ''}</strong>
           {operator.userCode ? ` (${operator.userCode})` : ''} — cổng quản trị dữ liệu cơ sở.
           Danh mục điều hướng gồm các nhóm quản trị hệ thống, tổ chức, dữ liệu cơ bản và chức năng bổ sung, chưa lọc theo vai trò.
-          Menu theo vai trò lấy từ hệ thống gốc.
+          Danh mục theo vai trò lấy từ hệ thống gốc.
         </p>
         <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-[#EAF4FA]">
           <span aria-hidden="true" className={blockedCount === 0 ? 'his-status-dot' : 'his-status-dot his-status-dot--warn'} />
@@ -201,6 +201,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   </span>
                 </span>
                 <span className="mt-1 block break-words text-2xl font-extrabold tabular-nums text-[#073B5C]">{k.value}</span>
+                {/* Vòng 15 S5: trạng thái kết nối đọc thành chữ kèm chấm,
+                    không chỉ dựa vào màu (hồ sơ thiết kế mục 4.5). */}
+                <span className={k.connected ? 'his-kpi-status his-kpi-status--ok' : 'his-kpi-status his-kpi-status--warn'}>
+                  {k.connected ? 'Đang kết nối' : 'Chưa kết nối'}
+                </span>
                 {k.connected ? null : <span className="sr-only">Số liệu chưa tải được, không phải bằng 0.</span>}
                 <span className="mt-1 block text-xs font-medium text-[#0A5C8C]">{k.note} ›</span>
               </Link>
