@@ -81,7 +81,7 @@ describe('vòng 13 slice 2 — biểu đồ người khám', () => {
 
   it('điểm dữ liệu có chú thích tiếng Việt có dấu, chú giải nét đứt khớp đường nội trú', () => {
     expect(chart).toContain('ngoại trú ${formatNumber(m.outpatient)} người, nội trú ${formatNumber(m.inpatient)} người');
-    expect(chart).toContain('border-dashed border-white');
+    expect(chart).toContain('border-dashed border-[var(--his-ocean-accent)]'); // vòng 28 S3: chip chú giải nét đứt ocean thay mẫu cũ
     expect(chart).toContain('strokeLinejoin="round"');
     expect(chart).toContain('ngoại trú tổng ${formatNumber(data.outpatientTotal)} người');
   });
