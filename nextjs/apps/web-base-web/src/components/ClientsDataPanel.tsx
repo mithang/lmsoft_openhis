@@ -15,6 +15,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
  * HOSP.API chiếu topOrganize tối thiểu Id/Code/Name/ShortName/zt,
  * không trả điện thoại/email/địa chỉ/người phụ trách.
  * Chỉ đọc, không ghi dữ liệu.
+ * Vòng 26 S3 premium ocean: thẻ trắng vạch gradient, eyebrow +
+ * tiêu đề phân cấp, huy hiệu phạm vi/trạng thái bằng chữ, thẻ
+ * số liệu vạch trái + số vi-VN, mục từ điển thành thẻ trắng.
+ * Chỉ trình bày, không đổi API/nghiệp vụ/data-testid.
  * Vòng 22 S4 a11y: tải lại xong trả tiêu điểm về nút Tải lại
  * (nút bị vô hiệu trong lúc tải nên tiêu điểm rơi về đầu
  * trang), xóa từ khóa trả tiêu điểm về ô tìm từ điển.
@@ -198,14 +202,20 @@ export function ClientsDataPanel() {
     <section
       aria-label="Dữ liệu khởi tạo phía máy khách"
       data-testid="clients-data-panel"
-      className="his-crud mt-4 overflow-hidden rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] bg-white shadow-[0_4px_14px_rgb(7_59_92/0.08)]"
+      className="his-crud relative mt-4 overflow-hidden rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] bg-white shadow-[0_4px_14px_rgb(7_59_92/0.08)]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-[var(--his-ocean-deep)] px-4 py-3 text-white">
-        <div>
-          <h2 className="text-base font-semibold">Dữ liệu khởi tạo phía máy khách</h2>
-          <p className="mt-0.5 text-sm text-white/85">
+      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-4 pb-4 pt-5">
+        <div className="min-w-0">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--his-ocean-header)]">Từ điển · Dữ liệu khởi tạo</p>
+          <h2 className="mt-1 break-words text-xl font-extrabold tracking-tight text-[var(--his-ocean-deep)] [overflow-wrap:anywhere]">Dữ liệu khởi tạo phía máy khách</h2>
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
             Từ điển dùng chung và cơ sở cấp cao nhất như dữ liệu gốc nạp cho giao diện, gồm cả mục vô hiệu.
           </p>
+          <span className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--his-ocean-border)] bg-white px-3 py-1 text-xs font-semibold text-[var(--his-ocean-header)]">
+            <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />
+            Chỉ đọc · Gồm mục vô hiệu
+          </span>
         </div>
         <button
           ref={reloadRef}
@@ -214,7 +224,7 @@ export function ClientsDataPanel() {
           disabled={loading}
           aria-busy={loading || undefined}
           aria-label="Tải lại dữ liệu khởi tạo phía máy khách"
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] bg-white px-4 py-2 text-sm font-semibold text-[var(--his-ocean-deep)] transition hover:bg-[var(--his-ocean-tint)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[var(--his-radius-sm)] bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-semibold text-white shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading ? 'Đang tải…' : 'Tải lại'}
         </button>
@@ -236,16 +246,21 @@ export function ClientsDataPanel() {
                 ['Mục từ điển', entryTotal],
                 ['Cơ sở cấp cao nhất', data.topOrganize.length],
               ].map(([label, value]) => (
-                <div key={label} className="rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-3 py-2">
-                  <dt className="text-xs font-medium uppercase tracking-wide text-[var(--his-ocean-header)]">{label}</dt>
-                  <dd className="mt-1 text-xl font-bold text-[var(--his-ocean-deep)]">{value}</dd>
+                <div key={label} className="min-h-[44px] rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-bg)] px-3 py-2.5">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--his-ocean-header)]">{label}</dt>
+                  <dd className="mt-1 text-2xl font-extrabold tabular-nums text-[var(--his-ocean-deep)]">{Number(value).toLocaleString('vi-VN')}</dd>
                 </div>
               ))}
             </dl>
 
-            <h3 className="mt-5 text-sm font-semibold text-[var(--his-ocean-deep)]">Cơ sở cấp cao nhất</h3>
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-base font-bold text-[var(--his-ocean-deep)]">Cơ sở cấp cao nhất</h3>
+              <span role="status" aria-live="polite" className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-1 text-xs font-semibold tabular-nums text-[var(--his-ocean-header)]">
+                {data.topOrganize.length.toLocaleString('vi-VN')} cơ sở
+              </span>
+            </div>
             {data.topOrganize.length === 0 ? (
-              <p role="status" className="mt-2 rounded-[var(--his-radius-md)] border border-dashed border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-4 py-6 text-center text-sm font-medium text-[var(--his-ocean-deep)]">Chưa có cơ sở cấp cao nhất nào.</p>
+              <p role="status" className="mt-2 rounded-[var(--his-radius-md)] flex min-h-[44px] items-center justify-center border border-dashed border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-4 py-6 text-center text-sm font-medium text-[var(--his-ocean-deep)]">Chưa có cơ sở cấp cao nhất nào.</p>
             ) : (
               <div
                 className="his-crud-table his-crud-scroll mt-2 overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]"
@@ -269,7 +284,12 @@ export function ClientsDataPanel() {
                         <td className="px-3 py-2.5 text-[var(--his-ocean-text)]">{org.Name?.trim() || 'Chưa có tên'}</td>
                         <td className="px-3 py-2.5 text-[var(--his-ocean-text)]">{org.Code?.trim() || '—'}</td>
                         <td className="px-3 py-2.5 text-[var(--his-ocean-text)]">{org.ShortName?.trim() || '—'}</td>
-                        <td className="px-3 py-2.5 text-[var(--his-ocean-text)]">{statusLabel(org.zt)}</td>
+                        <td className="px-3 py-2.5">
+                          <span className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-1 text-xs font-semibold text-[var(--his-ocean-header)]">
+                            <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[image:var(--his-gradient-primary)]" />
+                            {statusLabel(org.zt)}
+                          </span>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -278,7 +298,7 @@ export function ClientsDataPanel() {
             )}
 
             <div className="mt-5 flex flex-wrap items-end justify-between gap-3">
-              <h3 className="text-sm font-semibold text-[var(--his-ocean-deep)]">Từ điển dùng chung</h3>
+              <h3 className="text-base font-bold text-[var(--his-ocean-deep)]">Từ điển dùng chung</h3>
               <label className="min-w-0 flex-1 text-sm text-[var(--his-ocean-text)] sm:max-w-sm">
                 <span className="mb-1 block font-medium">Tìm loại hoặc mục từ điển</span>
                 <input
@@ -315,31 +335,31 @@ export function ClientsDataPanel() {
             </div>
             <p role="status" aria-live="polite" className="mt-2 text-sm font-medium text-[var(--his-ocean-header)]">
               {keyword.trim()
-                ? `Tìm thấy ${dictionaryTypes.length} loại từ điển khớp từ khóa “${keyword.trim()}”.`
-                : `Đang hiển thị ${dictionaryTypes.length} loại từ điển.`}
+                ? `Tìm thấy ${dictionaryTypes.length.toLocaleString('vi-VN')} loại từ điển khớp từ khóa “${keyword.trim()}”.`
+                : `Đang hiển thị ${dictionaryTypes.length.toLocaleString('vi-VN')} loại từ điển.`}
             </p>
             {dictionaryTypes.length === 0 ? (
-              <p role="status" className="mt-2 rounded-[var(--his-radius-md)] border border-dashed border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-4 py-6 text-center text-sm font-medium text-[var(--his-ocean-deep)]">
+              <p role="status" className="mt-2 rounded-[var(--his-radius-md)] flex min-h-[44px] items-center justify-center border border-dashed border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-4 py-6 text-center text-sm font-medium text-[var(--his-ocean-deep)]">
                 {keyword.trim()
                   ? 'Không tìm thấy loại hoặc mục từ điển phù hợp.'
                   : 'Chưa có loại từ điển nào.'}
               </p>
             ) : (
-              <ul className="mt-2 divide-y divide-[var(--his-ocean-border)]">
+              <ul className="mt-3 flex flex-col gap-2">
                 {dictionaryTypes.map(({ typeCode, entries }) => (
-                  <li key={typeCode}>
-                    <details className="py-2">
-                      <summary className="flex min-h-[44px] cursor-pointer items-center rounded-[var(--his-radius-sm)] px-2 py-2 text-sm text-[var(--his-ocean-text)] transition hover:bg-[var(--his-ocean-tint)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]">
-                        <span className="font-semibold text-[var(--his-ocean-deep)]">{typeCode}</span>{' '}
-                        <span className="ml-2 inline-flex min-h-[24px] items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-2.5 py-0.5 text-xs font-semibold text-[var(--his-ocean-header)]">{entries.length} mục</span>
+                  <li key={typeCode} className="overflow-hidden rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white shadow-[0_4px_14px_rgb(7_59_92/0.08)]">
+                    <details>
+                      <summary className="flex min-h-[44px] cursor-pointer flex-wrap items-center gap-2 border-l-4 border-l-[var(--his-ocean-primary)] bg-[var(--his-ocean-bg)] px-3 py-2 text-sm text-[var(--his-ocean-text)] transition hover:bg-[var(--his-ocean-tint)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]">
+                        <span className="min-w-0 break-words font-bold text-[var(--his-ocean-deep)] [overflow-wrap:anywhere]">{typeCode}</span>
+                        <span className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--his-ocean-border)] bg-white px-3 py-1 text-xs font-semibold tabular-nums text-[var(--his-ocean-header)]">{entries.length.toLocaleString('vi-VN')} mục</span>
                       </summary>
                       {entries.length === 0 ? (
-                        <p role="status" className="mx-2 mb-2 rounded-[var(--his-radius-sm)] bg-[var(--his-ocean-bg)] px-3 py-2 text-sm text-[var(--his-ocean-text-muted)]">Loại này chưa có mục nào.</p>
+                        <p role="status" className="m-3 flex min-h-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-dashed border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-3 py-2 text-center text-sm font-medium text-[var(--his-ocean-deep)]">Loại này chưa có mục nào.</p>
                       ) : (
-                        <ul className="grid grid-cols-1 gap-2 pb-3 pl-2 pr-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                        <ul className="grid grid-cols-1 gap-2 p-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
                           {entries.map(([code, name]) => (
-                            <li key={code} className="flex min-w-0 items-center gap-2 rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-3 py-2 text-[var(--his-ocean-text)]">
-                              <span className="shrink-0 rounded-full bg-[image:var(--his-gradient-primary)] px-2 py-0.5 font-mono text-xs font-bold text-white">{code}</span>
+                            <li key={code} className="flex min-h-[44px] min-w-0 items-center gap-2 rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-3 py-2 text-[var(--his-ocean-text)]">
+                              <span className="inline-flex min-h-[44px] shrink-0 items-center rounded-full bg-[image:var(--his-gradient-primary)] px-2.5 py-1 font-mono text-xs font-bold text-white">{code}</span>
                               <span className="min-w-0 [overflow-wrap:anywhere]">{name?.trim() || 'Chưa có tên'}</span>
                             </li>
                           ))}
