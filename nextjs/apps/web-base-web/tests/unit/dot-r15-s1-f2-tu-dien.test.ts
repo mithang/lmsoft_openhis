@@ -77,7 +77,7 @@ describe('vòng 15 S1 F2 — cấu hình đúng action gốc, không bịa xóa'
   });
 });
 
-describe('vòng 15 S1 F2 — tiếng Việt đủ dấu, ocean, hướng dẫn trung thực', () => {
+describe('vòng 15 S1 F2 — tiếng Việt đủ dấu, mẫu 3, hướng dẫn trung thực', () => {
   it('placeholder đủ dấu cho mô tả/thứ tự ở cả hai trang', () => {
     for (const page of [tuDien, sysItems]) {
       expect(page).toContain("placeholder: 'Vui lòng nhập mô tả'");
@@ -90,8 +90,13 @@ describe('vòng 15 S1 F2 — tiếng Việt đủ dấu, ocean, hướng dẫn t
     expect(sysItems).toContain('không có xóa, ngừng dùng bằng trạng thái');
   });
 
-  it('trang từ điển giữ bảng màu xanh nước biển + trắng', () => {
-    expect(tuDien).toContain('--his-ocean-border');
-    expect(tuDien).toContain('bg-white');
+  it('trang từ điển theo mẫu 3: trắng phẳng full màn hình, một xanh #003087, viền xám', () => {
+    // Vòng 37 S5: đầu trang/mục trắng phẳng, không còn token ocean cũ.
+    expect(tuDien).toContain(
+      'w-full max-w-none rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white',
+    );
+    expect(tuDien).toContain('shadow-none');
+    expect(tuDien).not.toContain('--his-ocean');
+    expect(tuDien).not.toMatch(/bg-gradient|linear-gradient/);
   });
 });

@@ -19,8 +19,9 @@ import { describe, expect, it } from 'vitest';
  *    thu phí là số liệu tổ chức mẫu tại thời điểm thăm dò, hiện
  *    như sự thật hiện tại kể cả khi dữ liệu đã đổi. Nay giao diện
  *    chỉ hiện số đếm thật từ dữ liệu tải về.
- * 3. Hai trang F6 nhập xuất/chứng hậu thiếu thẻ premium + dải
- *    hướng dẫn như các trang anh em (hero trống, không intro/note).
+ * 3. Hai trang F6 nhập xuất/chứng hậu thiếu thẻ + dải hướng dẫn
+ *    như các trang anh em (đầu trang trống, không intro/note); nay
+ *    đầu trang/thẻ/dải theo mẫu 3 (vòng 37 S2).
  *
  * Phần đã đúng được chốt chống hồi quy: cấu hình toàn cục bắt
  * buộc mã/tên/giá trị như biểu mẫu gốc và không có nút xóa; khoản
@@ -56,14 +57,35 @@ describe('vòng 15 S4 F6 — phương thức nhập/xuất không xóa cứng ng
     expect(ioMode).toContain('ngừng dùng thì tắt Trạng thái');
   });
 
-  it('premium ocean như trang anh em: thẻ + dải hướng dẫn + intro/note đủ dấu', () => {
+  it('mẫu 3 như trang anh em: đầu trang + thẻ + dải hướng dẫn + intro/note đủ dấu', () => {
     for (const page of [ioMode, tcm]) {
+      expect(page).toContain('<PremiumCatalogHero');
       expect(page).toContain('PremiumCatalogCard');
       expect(page).toContain('PremiumGuideStrip');
       expect(page).toContain('intro=');
       expect(page).toContain('note=');
       expect(page).toContain('emptyHint=');
+      expect(page).not.toContain('--his-ocean');
+      expect(page).not.toMatch(/bg-gradient|linear-gradient/);
     }
+    // Thành phần chung giữ tên export, trình bày mẫu 3 vòng 37 S2:
+    // trắng phẳng full màn hình, một xanh #003087, viền xám #D0D7DE.
+    const header = read('src/app/du-lieu-co-ban/PremiumCatalogHero.tsx');
+    expect(header).toContain('theo mẫu 3 đã chọn');
+    expect(header).toContain(
+      'w-full min-w-0 max-w-none rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white',
+    );
+    expect(header).toContain(
+      'w-full min-w-0 max-w-none rounded-sm border border-[#D0D7DE] bg-white',
+    );
+    expect(header).toContain('shadow-none');
+    expect(header).not.toContain('--his-ocean');
+    expect(header).not.toMatch(/bg-gradient|linear-gradient/);
+    const guide = read('src/app/danh-muc-thuoc/PremiumGuideStrip.tsx');
+    expect(guide).toContain('theo mẫu 3');
+    expect(guide).toContain('border-l-4 border-l-[#003087] bg-white');
+    expect(guide).not.toContain('--his-ocean');
+    expect(guide).not.toMatch(/bg-gradient|linear-gradient/);
   });
 });
 
