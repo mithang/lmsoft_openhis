@@ -46,6 +46,20 @@ namespace Newtouch.HIS.Repository
         /// <param name="keyValue"></param>
         public void SubmitForm(SysItemsEntity entity, string keyValue)
         {
+            // Vòng 27 S1: chốt tự-cha/chu trình/cha không tồn tại ở
+            // tầng repository (cây loại từ điển toàn cục, không phạm
+            // vi tổ chức); trước đây gọi thẳng API ghi được ParentId
+            // tự-trỏ vì ItemsType_SubmitForm không kiểm tra.
+            entity.ParentId = TreeParentGuard.ValidateAndNormalize(
+                keyValue, entity.ParentId,
+                id =>
+                {
+                    var node = this.IQueryable()
+                        .Where(p => p.Id == id).FirstOrDefault();
+                    return node == null
+                        ? null : new TreeParentNode(node.ParentId);
+                },
+                "loại từ điển");
             if (!string.IsNullOrEmpty(keyValue))
             {
                 if (this.IQueryable().Any(p => p.Code == entity.Code && p.Id != keyValue))

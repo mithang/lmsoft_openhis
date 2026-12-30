@@ -81,6 +81,24 @@ namespace Newtouch.HIS.Repository
         /// <param name="keyValue"></param>
         public void SubmitForm(SysDepartmentEntity SysDepartmentEntity, string keyValue)
         {
+            // Vòng 27 S1: chốt tự-cha (kể cả khác hoa-thường/khoảng
+            // trắng), chu trình gián tiếp, cha không tồn tại hoặc
+            // khác tổ chức ở tầng repository; controller trước đây
+            // chỉ chặn tự-cha trực tiếp đúng chuỗi.
+            SysDepartmentEntity.ParentId = TreeParentGuard.ValidateAndNormalize(
+                keyValue, SysDepartmentEntity.ParentId,
+                id =>
+                {
+                    var node = this.IQueryable()
+                        .Where(p => p.Id == id).FirstOrDefault();
+                    return node == null
+                        ? null
+                        : new TreeParentNode(node.ParentId,
+                            string.Equals(node.OrganizeId,
+                                SysDepartmentEntity.OrganizeId,
+                                System.StringComparison.OrdinalIgnoreCase));
+                },
+                "khoa/phòng");
             if (!string.IsNullOrEmpty(keyValue))
             {
                 if (this.IQueryable().Any(p => p.OrganizeId == SysDepartmentEntity.OrganizeId && p.Code == SysDepartmentEntity.Code && p.Id != keyValue))

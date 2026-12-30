@@ -76,6 +76,28 @@ namespace Newtouch.HIS.Repository
         /// <param name="keyValue"></param>
         public void SubmitForm(SysChargeCategoryBaseEntity entity, int? keyValue)
         {
+            // Vòng 27 S1: như SysChargeCategoryRepo, phạm vi là
+            // OrganizeId của bản ghi (bảng dùng chung thường "*").
+            // ParentId 0/null là gốc, giữ nguyên giá trị gốc khi qua.
+            TreeParentGuard.ValidateAndNormalize(
+                keyValue.HasValue && keyValue.Value > 0
+                    ? keyValue.Value.ToString() : null,
+                entity.ParentId.HasValue
+                    ? entity.ParentId.Value.ToString() : null,
+                id =>
+                {
+                    if (!int.TryParse(id, out var dlId)) return null;
+                    var node = this.IQueryable()
+                        .Where(p => p.dlId == dlId).FirstOrDefault();
+                    return node == null
+                        ? null
+                        : new TreeParentNode(
+                            node.ParentId.HasValue
+                                ? node.ParentId.Value.ToString() : null,
+                            string.Equals(node.OrganizeId, entity.OrganizeId,
+                                StringComparison.OrdinalIgnoreCase));
+                },
+                "nhóm thu phí");
             if (keyValue.HasValue && keyValue.Value > 0)
             {
                 //Code Kiểm tra trùng lặp
