@@ -1648,6 +1648,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         ))}
       </div>
 
+      {/* Vòng 17 S4: gợi ý vuốt ngang chỉ hiện trên điện thoại hẹp. */}
+      <p className="his-table-hint">
+        <span aria-hidden="true">↔</span>
+        Bảng có thể vuốt ngang trên điện thoại để xem thêm cột.
+      </p>
       <div aria-busy={loading || undefined} role="region" aria-label={`Bảng dữ liệu: ${config.title}`} tabIndex={0} className="his-crud-table his-crud-scroll mt-3 max-w-full overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white shadow-[0_4px_14px_rgb(7_59_92/0.08)]">
         <table className="min-w-[560px] w-full text-left text-sm">
           <caption className="sr-only">{config.title}</caption>
@@ -2025,7 +2030,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               </label>
             ))}
           </div>
-          <div className="sticky bottom-0 -mx-4 -mb-4 mt-4 flex flex-wrap gap-2 border-t border-[var(--his-ocean-border)] bg-white/95 px-4 py-3 backdrop-blur">
+          <div className="his-form-actions sticky bottom-0 -mx-4 -mb-4 mt-4 flex flex-wrap gap-2 border-t border-[var(--his-ocean-border)] bg-white/95 px-4 py-3 backdrop-blur">
             <button type="button" className={formBtnCls} aria-busy={saving || undefined} disabled={saving || editLoading || actionBusy || checkSaving} onClick={() => void submitForm()}>
               {saving ? 'Đang lưu…' : editLoading ? 'Đang tải…' : 'Lưu'}
             </button>

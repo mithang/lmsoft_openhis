@@ -284,6 +284,11 @@ export function ServerPagedBrowse({
                 ? 'Không tìm thấy dòng dữ liệu nào với điều kiện trên.'
                 : `Tìm thấy ${total.toLocaleString('vi-VN')} dòng dữ liệu thật (đang xem trang ${page.toLocaleString('vi-VN')} / ${totalPages.toLocaleString('vi-VN')}).`}
             </p>
+            {/* Vòng 17 S4: gợi ý vuốt ngang chỉ hiện trên điện thoại hẹp. */}
+            <p className="his-table-hint">
+              <span aria-hidden="true">↔</span>
+              Bảng có thể vuốt ngang trên điện thoại để xem thêm cột.
+            </p>
             <div className="his-crud-table max-w-full">
             <AppTable
               caption={caption}
