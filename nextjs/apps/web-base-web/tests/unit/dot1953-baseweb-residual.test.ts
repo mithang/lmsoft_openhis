@@ -127,10 +127,11 @@ describe('dot-1953 khóa ghi chéo + đóng editor cũ + identity đệm trắng
     expect(client).toContain("if (!checkPanel || checkState !== 'ready' || checkSavingRef.current) return;");
     // Disabled chéo.
     // dot-3417: 5 chỗ — thêm nút Thêm mới ở trạng thái rỗng (dot-3351).
-    expect(client.split('disabled={writeBusy}').length - 1).toBe(5);
-    expect(client).toContain('disabled={writeBusy || rowAllowEdit(config.fields, row) === false}');
-    expect(client).toContain('disabled={saving || editLoading || actionBusy || checkSaving}');
-    expect(client).toContain("disabled={checkState !== 'ready' || checkSaving || saving || actionBusy}");
+    // Vòng 34 S3: cùng điều kiện khóa, aria-disabled thay disabled gốc + guard.
+    expect(client.split('aria-disabled={writeBusy}').length - 1).toBe(5);
+    expect(client).toContain('aria-disabled={writeBusy || rowAllowEdit(config.fields, row) === false}');
+    expect(client).toContain('aria-disabled={saving || editLoading || actionBusy || checkSaving}');
+    expect(client).toContain("aria-disabled={checkState !== 'ready' || checkSaving || saving || actionBusy}");
     // Đóng editor cũ khi action/xóa thành công.
     expect(client).toContain('function closeEditorsFor(id: string, row?: Row) {');
     expect(client).toContain('closeEditorsFor(id, row);');

@@ -92,7 +92,7 @@ export interface BaseField {
    * dot-1644: field này cũng bỏ min=0 cứng ở input (spinner/:invalid
    * lệch giá trị âm hợp lệ), field number thường giữ min=0. */
   allowNegative?: boolean;
-  /** Chỉ nhập khi tạo mới (vd mật khẩu ban đầu); sửa hiện ****** disabled như form gốc, không gửi. */
+  /** Chỉ nhập khi tạo mới (vd mật khẩu ban đầu); sửa hiện ****** readOnly/aria-disabled như form gốc, không gửi. */
   createOnly?: boolean;
   /** Gửi lồng ngoài entity, vd 'logOnEntity.UserPassword' đúng backend User_SubmitForm. */
   submitAs?: string;
@@ -580,16 +580,22 @@ export function normalizeRows(data: unknown): { rows: Row[]; total: number } | n
 // trình duyệt phóng to khi chạm), 14px từ sm để bảng quản trị gọn.
 // Nút Xóa dùng danger riêng (chữ/viền đỏ #b91c1c 6,47:1 trên trắng)
 // thay nút phụ ocean như nút Sửa, tránh bấm nhầm hành động phá hủy.
+// Vòng 34 S3 (a11y): mọi điều khiển của lưới bỏ disabled gốc
+// sang aria-disabled đúng điều kiện khóa cũ + guard đầu
+// handler — nút/ô đang giữ tiêu điểm không tự vô hiệu làm
+// tiêu điểm rơi về body lúc tải/ghi, trạng thái khóa vẫn
+// đọc được tại chỗ; kiểu khóa dùng chữ phụ trên nền ocean
+// nhạt đạt AA thay mờ opacity.
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-base text-[var(--his-ocean-text)] shadow-[0_1px_2px_rgb(7_59_92/0.06)] outline-none transition placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-[var(--his-ocean-accent)] disabled:cursor-not-allowed disabled:bg-[var(--his-ocean-bg)] sm:text-sm';
+  'min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-base text-[var(--his-ocean-text)] shadow-[0_1px_2px_rgb(7_59_92/0.06)] outline-none transition placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-[var(--his-ocean-accent)] aria-disabled:cursor-not-allowed aria-disabled:bg-[var(--his-ocean-bg)] aria-disabled:text-[var(--his-ocean-text-muted)] sm:text-sm';
 const inputErrorCls =
   ' border-red-700 focus:border-red-700 focus:ring-red-700 focus-visible:outline-red-700';
 const btnCls =
-  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[var(--his-radius-sm)] bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-semibold text-white shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-[var(--his-ocean-accent)] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none';
+  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[var(--his-radius-sm)] bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-semibold text-white shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-[var(--his-ocean-accent)] aria-disabled:cursor-not-allowed aria-disabled:bg-none aria-disabled:bg-[var(--his-ocean-tint-strong)] aria-disabled:text-[var(--his-ocean-text-muted)] aria-disabled:shadow-none aria-disabled:hover:bg-none';
 const btnGhostCls =
-  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-sm font-medium text-[var(--his-ocean-header)] transition hover:border-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-[var(--his-ocean-accent)] disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-sm font-medium text-[var(--his-ocean-header)] transition hover:border-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-[var(--his-ocean-accent)] aria-disabled:cursor-not-allowed aria-disabled:border-[var(--his-ocean-border)] aria-disabled:bg-[var(--his-ocean-bg)] aria-disabled:text-[var(--his-ocean-text-muted)] aria-disabled:hover:border-[var(--his-ocean-border)] aria-disabled:hover:bg-[var(--his-ocean-bg)]';
 const btnDangerCls =
-  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[var(--his-radius-sm)] border border-red-700 bg-white px-3 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[var(--his-radius-sm)] border border-red-700 bg-white px-3 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 aria-disabled:cursor-not-allowed aria-disabled:border-red-200 aria-disabled:bg-[var(--his-ocean-bg)] aria-disabled:text-[var(--his-ocean-text-muted)] aria-disabled:hover:bg-[var(--his-ocean-bg)]';
 // Biểu mẫu dùng cùng class 44px với bảng/lọc (dot-3380 gộp một chuẩn).
 const formInputCls = inputCls;
 const formBtnCls = btnCls;
@@ -668,7 +674,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   // đang vô hiệu thì vùng bảng cuộn ngang nhận tiêu điểm được.
   function focusAddOrTable() {
     const add = addButtonRef.current;
-    if (add && !add.disabled) { add.focus(); return; }
+    if (add && add.getAttribute('aria-disabled') !== 'true') { add.focus(); return; }
     tableRegionRef.current?.focus();
   }
   const [keyword, setKeyword] = useState('');
@@ -949,6 +955,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }, [checkState, checkPanel]);
 
   function chooseType(id: string) {
+    // Vòng 34 S3: ô chọn loại aria-disabled khi cây chưa
+    // sẵn sàng — đổi giá trị lúc đó là no-op đúng khóa cũ.
+    if (treeState !== 'ready' || treeOptions.length === 0) return;
     const nextSearch = { ...search, itemId: id };
     setSearch(nextSearch);
     setPage(1);
@@ -1034,6 +1043,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }
 
   async function openEdit(row: Row) {
+    // Vòng 34 S3: nút Sửa bản ghi không được sửa nay
+    // aria-disabled (vẫn tới được bằng Tab để nghe lý do)
+    // nên guard tại đây chặn mở biểu mẫu đúng điều kiện cũ.
+    if (rowAllowEdit(config.fields, row) === false) return;
     if (savingRef.current || actionBusyRef.current || checkSavingRef.current) return;
     if (!requireType()) return;
     const id = rowIdentity(row[idField]) || rowIdentity(row.Id) || rowIdentity(row.id);
@@ -1450,8 +1463,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       }
     } catch (e) {
       // Giữ panel + lựa chọn để thử lại, không mất tập đã chọn.
-      // Nút Lưu bị vô hiệu trong lúc lưu nên tiêu điểm đã rơi;
-      // về tiêu đề panel, lỗi vẫn báo qua vùng role="alert".
+      // Vòng 34 S3: nút Lưu aria-disabled giữ tiêu điểm suốt
+      // lúc lưu; lỗi thì về tiêu đề panel để nghe ngữ cảnh,
+      // lỗi vẫn báo qua vùng role="alert".
       setError(friendlyErrorMessage(e, 'Thao tác thất bại'));
       checkHeadingRef.current?.focus();
     } finally {
@@ -1638,6 +1652,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   // dot-3351: xóa điều kiện lọc thật (giữ loại từ điển đang chọn),
   // tải lại trang 1 với mặc định của config.
   function clearFilter() {
+    // Vòng 34 S3: nút Xóa lọc aria-disabled khi đang tải.
+    if (loading) return;
     if (!requireType()) return;
     const defaults = searchDefaults(config.searchFields);
     const nextSearch = config.itemsTypeFilter ? { ...defaults, itemId: selectedTypeId } : defaults;
@@ -1663,9 +1679,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             <button
               type="button"
               className={btnGhostCls}
-              disabled={loading}
+              aria-disabled={loading}
               aria-label={`Tải lại danh sách ${config.title}`}
+              aria-busy={loading || undefined}
               onClick={() => {
+                if (loading) return;
                 if (lastLoadRef.current) void reloadLatest();
                 else if (requireType()) void load(1, keyword, search);
               }}
@@ -1690,7 +1708,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               aria-label="Loại từ điển"
               className={inputCls}
               value={selectedTypeId}
-              disabled={treeState !== 'ready' || treeOptions.length === 0}
+              aria-disabled={treeState !== 'ready' || treeOptions.length === 0}
               onChange={(e) => chooseType(e.target.value)}
             >
               <option value="">
@@ -1810,10 +1828,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         <button
           type="button"
           className={btnCls}
-          disabled={loading}
+          aria-disabled={loading}
           aria-label={`Tìm kiếm trong ${config.title}`}
           aria-busy={loading || undefined}
           onClick={() => {
+            if (loading) return;
             if (!requireType()) return;
             setPage(1);
             void load(1, keyword, search);
@@ -1822,17 +1841,17 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           {loading ? 'Đang tìm…' : 'Tìm kiếm'}
         </button>
         {hasFilter ? (
-          <button type="button" className={btnGhostCls} disabled={loading} aria-label={`Xóa điều kiện lọc ${config.title}`} onClick={clearFilter}>
+          <button type="button" className={btnGhostCls} aria-disabled={loading} aria-label={`Xóa điều kiện lọc ${config.title}`} onClick={clearFilter}>
             Xóa điều kiện lọc
           </button>
         ) : null}
         {config.submitAction ? (
-          <button type="button" ref={addButtonRef} className={btnGhostCls} disabled={writeBusy} aria-label={`Thêm mới ${config.title}`} onClick={openAdd}>
+          <button type="button" ref={addButtonRef} className={btnGhostCls} aria-disabled={writeBusy} aria-label={`Thêm mới ${config.title}`} onClick={openAdd}>
             Thêm mới
           </button>
         ) : null}
         {(config.toolbarActions ?? []).map((a) => (
-          <button key={a.action + a.label} type="button" className={btnGhostCls} disabled={writeBusy} aria-label={`${a.label} — ${config.title}`} onClick={() => void runAction(a)}>
+          <button key={a.action + a.label} type="button" className={btnGhostCls} aria-disabled={writeBusy} aria-label={`${a.label} — ${config.title}`} onClick={() => void runAction(a)}>
             {a.label}
           </button>
         ))}
@@ -1872,9 +1891,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                       <button
                         type="button"
                         className={btnGhostCls}
-                        disabled={loading}
+                        aria-disabled={loading}
                         aria-label={`Tải lại danh sách ${config.title}`}
+                        aria-busy={loading || undefined}
                         onClick={() => {
+                          if (loading) return;
                           if (lastLoadRef.current) void reloadLatest();
                           else if (requireType()) void load(1, keyword, search);
                         }}
@@ -1890,7 +1911,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     </span>
                   ) : emptyState === 'empty' && config.submitAction ? (
                     <span className="mt-3 flex justify-center">
-                      <button type="button" className={btnCls} disabled={writeBusy} aria-label={`Thêm mới ${config.title}`} onClick={openAdd}>
+                      <button type="button" className={btnCls} aria-disabled={writeBusy} aria-label={`Thêm mới ${config.title}`} onClick={openAdd}>
                         Thêm mới
                       </button>
                     </span>
@@ -1923,15 +1944,15 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     <td className="whitespace-nowrap px-3 py-2.5 align-middle">
                       <div className="flex flex-wrap gap-2">
                         {config.submitAction ? (
-                          <button type="button" className={btnGhostCls} disabled={writeBusy || rowAllowEdit(config.fields, row) === false} title={rowAllowEdit(config.fields, row) === false ? 'Không được sửa' : undefined} aria-label={crudRowActionLabel('Sửa', config.title, row, columns.map((c) => c.key), idField) + (rowAllowEdit(config.fields, row) === false ? ' (không được sửa)' : '')} onClick={() => void openEdit(row)}>Sửa</button>
+                          <button type="button" className={btnGhostCls} aria-disabled={writeBusy || rowAllowEdit(config.fields, row) === false} title={rowAllowEdit(config.fields, row) === false ? 'Không được sửa' : undefined} aria-label={crudRowActionLabel('Sửa', config.title, row, columns.map((c) => c.key), idField) + (rowAllowEdit(config.fields, row) === false ? ' (không được sửa)' : '')} onClick={() => void openEdit(row)}>Sửa</button>
                         ) : null}
                         {(config.rowActions ?? []).map((a) => (
-                          <button key={a.action + a.label} type="button" className={btnGhostCls} disabled={writeBusy} aria-label={crudRowActionLabel(a.label, config.title, row, columns.map((c) => c.key), idField)} onClick={() => void runAction(a, row)}>
+                          <button key={a.action + a.label} type="button" className={btnGhostCls} aria-disabled={writeBusy} aria-label={crudRowActionLabel(a.label, config.title, row, columns.map((c) => c.key), idField)} onClick={() => void runAction(a, row)}>
                             {a.label}
                           </button>
                         ))}
                         {config.deleteAction ? (
-                          <button type="button" className={btnDangerCls} disabled={writeBusy} aria-label={crudRowActionLabel('Xóa', config.title, row, columns.map((c) => c.key), idField)} onClick={() => void deleteRow(row)}>Xóa</button>
+                          <button type="button" className={btnDangerCls} aria-disabled={writeBusy} aria-label={crudRowActionLabel('Xóa', config.title, row, columns.map((c) => c.key), idField)} onClick={() => void deleteRow(row)}>Xóa</button>
                         ) : null}
                       </div>
                     </td>
@@ -1956,9 +1977,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         <button
           type="button"
           className={btnGhostCls}
-          disabled={page <= 1 || loading}
-          aria-label={`Trang trước, tới trang ${Math.max(1, page - 1)}`}
+          aria-disabled={page <= 1 || loading}
+          aria-label={page <= 1 ? `Trang trước — đã ở trang đầu tiên, không có trang trước — ${config.title}` : `Trang trước, tới trang ${page - 1} — ${config.title}`}
           onClick={() => {
+            if (page <= 1 || loading) return;
             const p = page - 1;
             setPage(p);
             void load(p, keyword, search);
@@ -1969,9 +1991,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         <button
           type="button"
           className={btnGhostCls}
-          disabled={page >= totalPages || loading}
-          aria-label={`Trang sau, tới trang ${Math.min(totalPages, page + 1)}`}
+          aria-disabled={page >= totalPages || loading}
+          aria-label={page >= totalPages ? `Trang sau — đã ở trang cuối cùng, không có trang sau — ${config.title}` : `Trang sau, tới trang ${page + 1} — ${config.title}`}
           onClick={() => {
+            if (page >= totalPages || loading) return;
             const p = page + 1;
             setPage(p);
             void load(p, keyword, search);
@@ -2031,22 +2054,25 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 {checkPanel.options.map((o) => (
                   <label
                     key={o.value}
-                    className="flex min-h-[44px] min-w-0 cursor-pointer items-center gap-2 rounded-[var(--his-radius-sm)] px-2 py-1 text-sm text-[var(--his-ocean-text)] transition hover:bg-[var(--his-ocean-tint)] focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[var(--his-ocean-primary)] has-[:checked]:bg-[var(--his-ocean-tint)] has-[:disabled]:cursor-not-allowed"
+                    className={`flex min-h-[44px] min-w-0 ${checkSaving ? 'cursor-not-allowed' : 'cursor-pointer'} items-center gap-2 rounded-[var(--his-radius-sm)] px-2 py-1 text-sm text-[var(--his-ocean-text)] transition hover:bg-[var(--his-ocean-tint)] focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[var(--his-ocean-primary)] has-[:checked]:bg-[var(--his-ocean-tint)]`}
                   >
                     <input
                       type="checkbox"
                       aria-label={`${o.label} (${checkSelectorLabel}${checkPanel.title ? ` — ${checkPanel.title}` : ''})`}
-                      className="h-5 w-5 shrink-0 accent-[var(--his-ocean-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]"
+                      className="h-5 w-5 shrink-0 accent-[var(--his-ocean-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                       checked={checkPanel.selected.includes(o.value)}
-                      disabled={checkSaving}
-                      onChange={(e) =>
+                      aria-disabled={checkSaving}
+                      onChange={(e) => {
+                        // Vòng 34 S3: ô tích aria-disabled khi
+                        // đang lưu — đổi lựa chọn lúc đó no-op.
+                        if (checkSaving) return;
                         setCheckPanel({
                           ...checkPanel,
                           selected: e.target.checked
                             ? [...checkPanel.selected, o.value]
                             : checkPanel.selected.filter((v) => v !== o.value),
-                        })
-                      }
+                        });
+                      }}
                     />
                     <span className="min-w-0 break-words">{o.label}</span>
                   </label>
@@ -2059,7 +2085,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               type="button"
               className={formBtnCls}
               aria-label={`Lưu liên hệ ${checkSelectorLabel.toLowerCase()}${checkPanel.title ? ` — ${checkPanel.title}` : ''}`}
-              disabled={checkState !== 'ready' || checkSaving || saving || actionBusy}
+              aria-disabled={checkState !== 'ready' || checkSaving || saving || actionBusy}
+              aria-busy={checkSaving || undefined}
               onClick={() => void saveCheckPanel()}
             >
               {checkSaving ? 'Đang lưu…' : 'Lưu liên hệ'}
@@ -2068,8 +2095,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               type="button"
               className={formBtnGhostCls}
               aria-label={`Hủy chọn liên hệ ${checkSelectorLabel.toLowerCase()}${checkPanel.title ? ` — ${checkPanel.title}` : ''}`}
-              disabled={checkSaving}
+              aria-disabled={checkSaving}
               onClick={() => {
+                // Vòng 34 S3: Hủy aria-disabled khi đang lưu
+                // liên hệ — bấm lúc đó không đóng panel.
+                if (checkSaving) return;
                 checkReq.current.invalidate();
                 setCheckPanel(null);
                 // Vòng 26 S4: nút Hủy tự gỡ cùng panel — trả
@@ -2114,7 +2144,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 {f.label}
                 {f.required ? <span aria-hidden="true" className="text-red-600"> *</span> : null}
                 {f.createOnly && editingId ? (
-                  <input id={crudFieldDomId(formIdPrefix, f.name)} className={formInputCls} type="password" value="******" disabled aria-label={`${f.label} (không đổi khi sửa)`} />
+                  <input id={crudFieldDomId(formIdPrefix, f.name)} className={formInputCls} type="password" value="******" readOnly aria-disabled="true" aria-label={`${f.label} (không đổi khi sửa)`} />
                 ) : f.type === 'textarea' ? (
                   <textarea id={crudFieldDomId(formIdPrefix, f.name)} rows={3} className={formInputCls + (fieldErrors[f.name] ? inputErrorCls : '')} value={form[f.name] ?? ''} placeholder={f.placeholder ?? f.label}
                     aria-required={f.required || undefined}
@@ -2146,8 +2176,14 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     aria-invalid={fieldErrors[f.name] ? true : undefined}
                     aria-describedby={fieldErrors[f.name] ? crudFieldErrorId(formIdPrefix, f.name) : undefined}
                     value={form[f.name] ?? (f.name === 'zt' ? '1' : '')}
-                    disabled={(Boolean(f.parentTree) && parentState !== 'ready') || (Boolean(f.codeSelector) && codeStates[f.name] !== 'ready')}
-                    onChange={(e) => updateForm(applyConditionalClear(config.fields, applyAutoInitials(config.fields, form, f.name, e.target.value)), f.name)}
+                    aria-disabled={(Boolean(f.parentTree) && parentState !== 'ready') || (Boolean(f.codeSelector) && codeStates[f.name] !== 'ready')}
+                    onChange={(e) => {
+                      // Vòng 34 S3: ô chọn aria-disabled khi cây
+                      // cấp cha/danh sách mã chưa sẵn sàng — đổi
+                      // giá trị lúc đó là no-op đúng khóa cũ.
+                      if ((Boolean(f.parentTree) && parentState !== 'ready') || (Boolean(f.codeSelector) && codeStates[f.name] !== 'ready')) return;
+                      updateForm(applyConditionalClear(config.fields, applyAutoInitials(config.fields, form, f.name, e.target.value)), f.name);
+                    }}
                   >
                     {(f.parentTree
                       ? [
@@ -2239,15 +2275,18 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             ))}
           </div>
           <div className="his-form-actions sticky bottom-0 -mx-4 -mb-4 mt-4 flex flex-wrap gap-2 border-t border-[var(--his-ocean-border)] bg-white/95 px-4 py-3 backdrop-blur">
-            <button type="button" className={formBtnCls} aria-label={`Lưu ${config.title}`} aria-busy={saving || undefined} disabled={saving || editLoading || actionBusy || checkSaving} onClick={() => void submitForm()}>
+            <button type="button" className={formBtnCls} aria-label={`Lưu ${config.title}`} aria-busy={saving || undefined} aria-disabled={saving || editLoading || actionBusy || checkSaving} onClick={() => void submitForm()}>
               {saving ? 'Đang lưu…' : editLoading ? 'Đang tải…' : 'Lưu'}
             </button>
             <button
               type="button"
               className={formBtnGhostCls}
               aria-label={`Hủy ${editingId ? 'sửa' : 'thêm mới'} ${config.title}`}
-              disabled={saving}
+              aria-disabled={saving}
               onClick={() => {
+                // Vòng 34 S3: Hủy aria-disabled khi đang lưu —
+                // bấm lúc đó không đóng biểu mẫu.
+                if (saving) return;
                 // dot-3351/3359: hủy form đã sửa phải xác nhận bằng
                 // hộp thoại ocean, không mất thay đổi lặng lẽ; form
                 // chưa sửa hủy ngay như cũ.

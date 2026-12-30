@@ -122,7 +122,7 @@ describe('dot-1856 AllowEdit suy TCM + chặn Sửa theo AllowEdit', () => {
   it('client nối cột suy + disabled nút Sửa, pin formFields=8, blocked vắng ở trang TCM', () => {
     const client = read('src/components/BaseCrudClient.tsx');
     expect(client).toContain('derivedColumnValue(c.derived, row)');
-    expect(client).toContain('disabled={writeBusy || rowAllowEdit(config.fields, row) === false}');
+    expect(client).toContain('aria-disabled={writeBusy || rowAllowEdit(config.fields, row) === false}');
     expect(client.split('formFields(config.fields)').length - 1).toBe(8);
     const src = read(TCM_PAGE);
     for (const blocked of ['flCode', 'badlCode', 'nbdlCode', 'isKss', 'kssId']) {

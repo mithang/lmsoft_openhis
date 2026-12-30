@@ -64,7 +64,8 @@ describe('vòng 26 S4: tải lại cây/danh sách chọn giữ tiêu điểm', 
   it('điểm lùi Thêm mới/bảng dùng chung, không tiêu điểm vào nút đang vô hiệu', () => {
     expect(src).toContain('ref={addButtonRef}');
     expect(src).toContain('ref={tableRegionRef}');
-    expect(src).toContain('if (add && !add.disabled) { add.focus(); return; }');
+    // Vòng 34 S3: nút Thêm mới aria-disabled thay disabled gốc, điểm lùi đọc aria-disabled.
+    expect(src).toContain("if (add && add.getAttribute('aria-disabled') !== 'true') { add.focus(); return; }");
     expect(src).toContain('tableRegionRef.current?.focus();');
   });
 });
