@@ -1413,3 +1413,62 @@ không tồn tại và không đệm khoảng trắng vào mã thật.
 Quy trình vòng 26 slice S6b đủ sáu bước Planning → Review →
 Development → Testing → Review → Publishing, ghi tại
 `docs/round26-s6b-workflow.md`.
+
+## Vòng 27: PASS-code 112/112, PASS live 112/112, LC-019 giao diện đã đóng, cổng xóa Web MVC chưa mở (slice S6)
+
+Vòng 27 mở từ `88bd8c97c` trên `V2.2`, branch
+`dot-r27-baseweb-s6-docs`, worktree riêng mới. Slice S6 chỉ cập
+nhật tài liệu và guard kiểm thử tài liệu, cùng dọn worktree vòng
+26 đã hợp nhất và sạch: không sửa mã nguồn sản phẩm, không đăng
+nhập, không tự nâng PASS, không tự hợp nhất, không tự đẩy mã,
+không xóa Web MVC và không đụng cây HO71 hay ba cây residual
+1968, 1970 và 1973.
+
+Trạng thái thật đầu vòng 27, ghi đúng trạng thái được giao và
+tách bạch các tầng số liệu. Slice tài liệu này không tự nâng mục
+nào và không tự suy bằng chứng kiểm tra trực tiếp; parent kiểm
+chứng bằng chứng của từng mục trước khi chốt chính thức:
+
+| Chỉ số | Giá trị |
+| --- | --- |
+| Mẫu số hiệu lực | **112** mục |
+| PASS-code | **112/112** |
+| PASS live | **112/112** đầu vòng 27 theo trạng thái được giao |
+| LC-019 | LC-019 giao diện đã đóng, defect backend tự-cha đang sửa ở slice S1 vòng 27, chưa trình bày defect backend là đã đóng |
+| Cột `Name` | Kiểu `varchar` theo bảng mã GBK làm mất dấu tiếng Việt khi lưu tên; chuyển sang migration `nvarchar` cho môi trường production chờ quyết định migration production, không tự làm |
+| Danh mục kiểm thử đơn vị | Số thật **295 file** tại nền `88bd8c97c`, guard vòng 27 khóa mức tối thiểu 296 file |
+| Cổng xóa Web MVC | **Chưa mở** |
+
+### Sổ vòng review hướng cổng xóa Web MVC
+
+- Sổ vòng review ghi các vòng đã chạy tới vòng 26 và vòng 27 là
+  vòng review tiếp theo hướng tới mục tiêu **100 vòng** review
+  thật. Mỗi vòng chỉ tính khi là lượt kiểm tra thật trên toàn bộ
+  web, controller, action, job và lịch chạy đối chiếu Web MVC
+  gốc, khuyết điểm phát hiện phải sửa và kiểm lại; không đếm
+  hình thức và không cộng dồn số slice thành số vòng.
+- Cổng xóa Web MVC chưa mở dù PASS-code và PASS live đều ghi
+  112/112, vì hai điều kiện còn lại chưa đủ: số vòng review thật
+  chưa đủ **100 vòng** và parent chưa kiểm chứng xong để phê
+  duyệt xóa. Không slice nào tự xóa Web MVC; chỉ xét xóa khi đủ
+  100 vòng review thật, parent kiểm chứng xong và phê duyệt rõ
+  ràng. Sau khi xóa, nguồn .NET của cổng này chỉ giữ API.
+- Hai residual nêu tên ở bảng trên giữ nguyên ghi nhận: LC-019
+  giao diện đã đóng nhưng defect backend tự-cha đang sửa ở slice
+  S1 vòng 27, và cột `Name` kiểu `varchar` theo bảng mã GBK mất
+  dấu tiếng Việt chờ quyết định migration `nvarchar` cho môi
+  trường production, không tự làm migration và không dùng số
+  112/112 để che các residual này.
+
+Điều kiện chạy kiểm tra trực tiếp các vòng sau giữ nguyên giao
+thức đã chốt: chỉ dựng và chạy khi qua cổng bộ nhớ (heap1536, bộ
+nhớ khả dụng tối thiểu 1400MB, một bản dựng tại một thời điểm),
+đăng nhập tối đa một lần với giá trị băm đã kiểm tra, thăm dò
+không hợp lệ trước khi lưu cho 0 lần ghi (bỏ tích hộp kiểm trạng
+thái đang tích sẵn trước khi bấm lưu), ghi duy nhất trên hàng giả
+đánh dấu rõ rồi khôi phục và dọn sạch, mã thăm dò phải thật sự
+không tồn tại và không đệm khoảng trắng vào mã thật.
+
+Quy trình vòng 27 slice S6 đủ sáu bước Planning → Review →
+Development → Testing → Review → Publishing, ghi tại
+`docs/round27-s6-workflow.md`.
