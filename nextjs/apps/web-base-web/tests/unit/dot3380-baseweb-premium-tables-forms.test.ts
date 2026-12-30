@@ -90,7 +90,8 @@ describe('dot-3380 bảng/biểu mẫu dùng chung còn lại', () => {
     expect(clients).toContain('scope="col"');
     expect(clients).toContain('min-w-[560px] w-full');
     expect(clients).toContain('border-[var(--his-control-border)]');
-    expect(clients).toContain('focus-visible:outline-white');
+    // Vòng 26 S3: đầu panel trắng premium, nút Tải lại vòng tiêu điểm ocean thay vòng trắng trên dải xanh đậm cũ.
+    expect(clients).toContain('focus-visible:outline-[var(--his-ocean-primary)]');
     expect(clients).not.toContain('min-w-[240px]');
   });
 

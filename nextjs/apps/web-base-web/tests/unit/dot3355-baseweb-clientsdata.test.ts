@@ -71,7 +71,8 @@ describe('dot-3355 ClientsData/GetClientsDataJson', () => {
     expect(panel).toContain('Cơ sở cấp cao nhất');
     expect(panel).toContain('Từ điển dùng chung');
     // dot-3417: dot-3412 thay hex cứng bằng token ocean.
-    expect(panel).toContain('bg-[var(--his-ocean-deep)]');
+    // Vòng 26 S3: đầu panel trắng premium vạch gradient thay dải xanh đậm cũ.
+    expect(panel).toContain('bg-[image:var(--his-gradient-primary)]');
     expect(panel).toContain('border-[var(--his-ocean-border)]');
     expect(panel).not.toContain('#073B5C');
     expect(panel).toContain('bg-white');
