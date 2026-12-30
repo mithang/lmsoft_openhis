@@ -51,8 +51,8 @@ export function catalogCellText(
   // dot-1966: đệm trắng nạp/so/nhãn như BaseCrud dot-1925 —
   // zt ' 1 ' phải ra nhãn, toàn trắng là rỗng '—', mã lạ trim.
   if (typeof value === 'string' && value.trim() === '') return '—';
-  // dot-1410: nhan Viet theo ma gia tri (zt/yplx) khi cot khai bao;
-  // ma ngoai map giu nguyen ma tho (trung thuc, khong doan).
+  // dot-1410: nhãn Việt theo mã giá trị (zt/yplx) khi cột khai báo;
+  // mã ngoài map giữ nguyên mã thô (trung thực, không đoán).
   if (valueLabels && (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean')) {
     // dot-2052: object/mảng không tra nhãn bằng '[object Object]';
     // rơi xuống count/keys/formatCellValue như không khai nhãn.

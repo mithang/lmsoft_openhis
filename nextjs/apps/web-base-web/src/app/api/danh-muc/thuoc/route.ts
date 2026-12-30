@@ -13,9 +13,9 @@ import { getMedicinePage, resolveManageOrganizeId } from '@/lib/manage-api';
  * Mặc định: limit=15, offset=0. `keyword` khớp ypCode == hoặc ypmc Contains;
  * `code` lọc theo dlCode (nhóm thuốc). Trả `{ok, data, total, offset, limit}`.
  */
-// dot-2088: z.coerce.number nhan hex/exponent/rong (0x10->16, 1e2->100, ''->0)
-// thanh phan trang gia (mau sett dot-1683/cis dot-1756) — chi nguyen thap
-// phan thuan qua intParamOf, dang hong -> NaN -> 400 nhu gia tri am/0 cu.
+// dot-2088: z.coerce.number nhận hex/exponent/rỗng (0x10->16, 1e2->100, ''->0)
+// thành phân trang giả (mẫu sett dot-1683/cis dot-1756) — chỉ nguyên thập
+// phân thuần qua intParamOf, dạng hỏng -> NaN -> 400 như giá trị âm/0 cũ.
 const QuerySchema = z.object({
   keyword: z.string().optional(),
   code: z.string().optional(),
