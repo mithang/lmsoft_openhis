@@ -1,7 +1,8 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { checkPwd } from '@/lib/baseapi';
+import { checkPwd, resolveMustChangePasswordFlag } from '@/lib/baseapi';
+import { withMustChangePassword } from '@/lib/must-change-password';
 import { createSession, sessionCookieHeader } from '@/lib/session';
 
 /**
@@ -35,14 +36,34 @@ export async function POST(req: NextRequest) {
     if (!userId || !account) {
       return NextResponse.json({ ok: false, error: 'Tên đăng nhập hoặc mật khẩu không đúng' }, { status: 401, headers: NO_STORE });
     }
-    const session = createSession({
+    // Vòng 28 S2 (MustChangePassword, mẫu hosp dot-2865/2887): cờ
+    // từ CheckPwd (đọc DB phía BaseAPI) hợp nhất với enrich
+    // authoritative BuildLoginStatusOpr — một trong hai true là
+    // phiên hạn chế; enrich lỗi/thiếu cờ trả undefined nên không
+    // khóa đăng nhập vì hạ tầng, chỉ không nới cờ CheckPwd đã bật.
+    const identity = {
       userId,
       userCode: account,
       userName: account,
       topOrganizeId: user.topOrganizeId?.trim() ?? '',
-    });
+    };
+    let authoritative: boolean | undefined;
+    try {
+      authoritative = await resolveMustChangePasswordFlag(identity);
+    } catch {
+      authoritative = undefined;
+    }
+    const mustChangePassword =
+      user.mustChangePassword === true || authoritative === true;
+    const session = createSession(
+      withMustChangePassword(identity, mustChangePassword),
+    );
     const res = NextResponse.json(
-      { ok: true, user: { userCode: account, userId } },
+      {
+        ok: true,
+        user: { userCode: account, userId, mustChangePassword },
+        mustChangePassword,
+      },
       { headers: NO_STORE },
     );
     res.headers.set('Set-Cookie', sessionCookieHeader(session.id, session.expiresAt));

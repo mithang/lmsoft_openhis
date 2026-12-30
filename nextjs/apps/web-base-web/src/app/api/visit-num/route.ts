@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE, withSessionRefresh } from '@/lib/session';
 import { fetchVisitNum } from '@/lib/visit-num';
+import { mustChangeForbidden } from '@/lib/must-change-password';
 
 /**
  * GET /api/visit-num — số lượng người khám 12 tháng (Home/GetVisitNum).
@@ -16,6 +17,8 @@ export async function GET(req: NextRequest) {
   if (!operator) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  const mustChange = mustChangeForbidden(req, operator);
+  if (mustChange) return mustChange;
   try {
     const data = await fetchVisitNum(operator);
     // dot-3395: qua guard rồi thì đồng bộ cookie trượt (throttle 60s).

@@ -9,6 +9,7 @@ import {
 } from '@/lib/catalog';
 import { enrichSysItemTypeLabels } from '@/lib/code-lookups';
 import { fetchItemsTypeNameMap } from '@/lib/code-lookups-server';
+import { mustChangeForbidden } from '@/lib/must-change-password';
 
 /**
  * GET /api/danh-muc/sys-items — từ điển hệ thống nhóm theo `type` (BaseAPI
@@ -22,6 +23,8 @@ import { fetchItemsTypeNameMap } from '@/lib/code-lookups-server';
 export async function GET(req: NextRequest) {
   const operator = getCatalogOperator(req);
   if (!operator) return catalogUnauthorized();
+  const mustChange = mustChangeForbidden(req, operator);
+  if (mustChange) return mustChange;
   try {
     const rows = await fetchCatalog(
       operator,

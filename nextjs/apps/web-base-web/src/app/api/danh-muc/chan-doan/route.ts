@@ -9,6 +9,7 @@ import {
   paginateDiagnose,
   resolveManageOrganizeId,
 } from '@/lib/manage-api';
+import { mustChangeForbidden } from '@/lib/must-change-password';
 
 /**
  * GET /api/danh-muc/chan-doan?keyword=&page=&pageSize= — danh mục chẩn đoán
@@ -34,6 +35,8 @@ export async function GET(req: NextRequest) {
   if (!operator) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  const mustChange = mustChangeForbidden(req, operator);
+  if (mustChange) return mustChange;
   const sp = req.nextUrl.searchParams;
   const parsed = QuerySchema.safeParse({
     keyword: sp.get('keyword') ?? undefined,

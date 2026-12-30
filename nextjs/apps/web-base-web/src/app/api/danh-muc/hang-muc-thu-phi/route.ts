@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { intParamOf } from '@/lib/int-param';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { getChargeItemPage, resolveManageOrganizeId } from '@/lib/manage-api';
+import { mustChangeForbidden } from '@/lib/must-change-password';
 
 /**
  * GET /api/danh-muc/hang-muc-thu-phi?keyword&code&offset&limit — Hạng mục thu phí,
@@ -29,6 +30,8 @@ export async function GET(req: NextRequest) {
   if (!operator) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  const mustChange = mustChangeForbidden(req, operator);
+  if (mustChange) return mustChange;
   const parsed = QuerySchema.safeParse({
     keyword: req.nextUrl.searchParams.get('keyword') ?? undefined,
     code: req.nextUrl.searchParams.get('code') ?? undefined,

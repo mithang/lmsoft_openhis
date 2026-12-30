@@ -105,6 +105,28 @@ export function normalizeOperator(raw: unknown): OperatorModel | null {
         : INVALID;
   const asBool = (v: unknown): boolean | undefined | Invalid =>
     v === null || v === undefined ? undefined : typeof v === 'boolean' ? v : INVALID;
+  // Vòng 28 S2 (MustChangePassword, mẫu hosp dot-2865/2986):
+  // OperatorModel.MustChangePassword trong Redis buộc phiên adopt
+  // vào hạn chế đổi mật khẩu. Newtonsoft bind không phân biệt
+  // hoa-thường nên gom mọi khóa fold trùng: một khóa -> asBool
+  // (sai kiểu -> INVALID từ chối phiên, fail-closed như field
+  // khác); nhiều khóa cùng giá trị boolean -> giá trị đó; lệch
+  // nhau/sai kiểu -> INVALID, không tự đoán cờ từ payload mơ hồ.
+  // Thiếu hẳn (snapshot mint trước khi backend có cờ) -> undefined,
+  // caller enrich authoritative từ DB thay vì tin absent là không
+  // ép.
+  const flagKeys = Object.keys(o).filter(
+    (key) => key.toLowerCase() === 'mustchangepassword',
+  );
+  const flagValues = flagKeys.map((key) => o[key]);
+  const mustChangePassword: boolean | undefined | Invalid =
+    flagKeys.length === 0
+      ? undefined
+      : flagValues.every((v) => v === true)
+        ? true
+        : flagValues.every((v) => v === false)
+          ? false
+          : INVALID;
   const candidate = {
     userId: asStr(o['UserId']),
     staffId: asStr(o['StaffId']),
@@ -132,6 +154,9 @@ export function normalizeOperator(raw: unknown): OperatorModel | null {
     token: null,
     access_token: null,
     needChooseOrgFlag: asBool(o['NeedChooseOrgFlag']),
+    // Vòng 28 S2: cờ hạn chế đi theo operator vào session BFF
+    // (OperatorModelSchema passthrough giữ field này).
+    mustChangePassword,
   };
   if (Object.values(candidate).some((v) => v === INVALID)) return null;
   const parsed = OperatorModelSchema.safeParse(candidate);
@@ -216,4 +241,78 @@ export function adoptTargetFromRequest(req: {
     // URL thô không parse được — rơi xuống header.
   }
   return resolveAdoptTarget(req.headers.get('x-adopt-next'));
+}
+
+type RedisClearClient = Pick<Redis, 'get' | 'eval'>;
+
+/**
+ * Vòng 28 S2 (MustChangePassword, mẫu hosp dot-2865/2986): tự đổi
+ * mật khẩu thành công đã xóa cờ DB; operator SSO trong Redis vẫn
+ * mang MustChangePassword=true chụp lúc đăng nhập, lần nhận phiên
+ * kế tiếp sẽ hồi sinh phiên hạn chế dù DB đã 0. Xóa cờ ngay trên
+ * bản Redis bằng Lua compare-and-set: chỉ ghi khi raw hiện tại
+ * đúng bản vừa đọc (đăng xuất/đá phiên ghi SIDELINED hoặc operator
+ * khác ghi đè giữa chừng thì không ghi — tuyệt đối không hồi sinh
+ * phiên đã chết), KEEPTTL giữ nguyên hạn trượt. Chỉ xóa khi MỌI
+ * khóa fold trùng mustchangepassword đều đúng true (xóa hết biến
+ * thể hoa-thường, ghi canonical false); giá trị lệch nhau/sai
+ * kiểu/thiếu cờ giữ nguyên fail-closed như normalizeOperator.
+ * Best-effort: lỗi/race trả false, cờ DB vẫn là nguồn thật và lần
+ * đăng nhập SSO kế tiếp operator sạch; session BFF đã xóa riêng.
+ */
+export async function clearSsoMustChangePassword(
+  token: string | undefined | null,
+  client?: RedisClearClient,
+): Promise<boolean> {
+  if (!token || !token.trim()) return false;
+  let redis: RedisClearClient;
+  try {
+    redis = client ?? redisClient();
+  } catch {
+    return false;
+  }
+  let raw: string | null;
+  try {
+    raw = await withTimeout(redis.get(ssoRedisKey(token)), 5000);
+  } catch {
+    return false;
+  }
+  if (!raw || raw === 'SIDELINED') return false;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return false;
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
+  const operator = parsed as Record<string, unknown>;
+  const flagKeys = Object.keys(operator).filter(
+    (key) => key.toLowerCase() === 'mustchangepassword',
+  );
+  if (
+    flagKeys.length === 0 ||
+    !flagKeys.every((key) => operator[key] === true)
+  ) {
+    return false;
+  }
+  const cleaned: Record<string, unknown> = { ...operator };
+  for (const key of flagKeys) delete cleaned[key];
+  const next = JSON.stringify({ ...cleaned, MustChangePassword: false });
+  try {
+    const result = await withTimeout(
+      redis.eval(
+        "local raw = redis.call('GET', KEYS[1]) " +
+          "if raw ~= ARGV[1] then return 0 end " +
+          "redis.call('SET', KEYS[1], ARGV[2], 'KEEPTTL') return 1",
+        1,
+        ssoRedisKey(token),
+        raw,
+        next,
+      ),
+      5000,
+    );
+    return result === 1;
+  } catch {
+    return false;
+  }
 }

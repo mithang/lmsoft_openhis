@@ -94,9 +94,11 @@ describe('dot3400 LC-002 đăng nhập BFF thành công — mint cookie phiên t
     expect(setCookie).not.toContain('Secure');
 
     const text = await res.text();
+    // Vòng 28 S2: thêm cờ mustChangePassword (user + top-level).
     expect(JSON.parse(text)).toEqual({
       ok: true,
-      user: { userCode: 'NV3400', userId: 'u3400' },
+      user: { userCode: 'NV3400', userId: 'u3400', mustChangePassword: false },
+      mustChangePassword: false,
     });
     expect(text).not.toContain(PASSWORD);
     expect(text).not.toContain(value);
@@ -296,7 +298,8 @@ describe('dot3400 LC-002 nối dây và tài liệu quy trình trực tiếp', (
     const route = app('src/app/api/auth/login/route.ts');
     expect(route).toContain("from '@/lib/baseapi'");
     expect(route).toContain('checkPwd(parsed.data.username, parsed.data.password)');
-    expect(route).toContain('createSession({');
+    // Vòng 28 S2: mint phiên kèm cờ must-change đã hợp nhất.
+    expect(route).toContain('withMustChangePassword(identity, mustChangePassword)');
     expect(route).toContain('sessionCookieHeader(session.id, session.expiresAt)');
     // Route không tự băm mật khẩu và không nhận hash từ client:
     // việc băm MD5 nằm trong checkPwd ở phía BFF (lib/baseapi).

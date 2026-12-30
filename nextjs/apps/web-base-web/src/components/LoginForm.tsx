@@ -57,9 +57,21 @@ export function LoginForm() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password }),
       });
-      const json = (await res.json()) as { ok: boolean; error?: string };
+      const json = (await res.json()) as {
+        ok: boolean;
+        error?: string;
+        mustChangePassword?: unknown;
+      };
       if (json.ok !== true) {
         setError(errorText(json.error, 'Đăng nhập thất bại'));
+        return;
+      }
+      // Vòng 28 S2 (MustChangePassword, mẫu hosp dot-2865): phiên
+      // hạn chế đi thẳng trang đổi mật khẩu, bỏ qua next (trang
+      // đích cũng bị guard chặn).
+      if (json.mustChangePassword === true) {
+        router.push('/doi-mat-khau');
+        router.refresh();
         return;
       }
       // dot-3395 (khôi phục dot-3405 sau khi merge vòng 9 làm mất):

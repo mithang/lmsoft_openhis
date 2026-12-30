@@ -119,13 +119,15 @@ describe('dot517 khóa tĩnh mọi BFF route web-base-web', () => {
     }))
     .sort((a, b) => a.rel.localeCompare(b.rel));
 
-  it('đúng 34 route; miễn guard session chỉ login/logout/sso-adopt/return-sso-home/health', () => {
-    expect(routes).toHaveLength(34);
+  it('đúng 35 route; miễn guard session chỉ login/logout/sso-adopt/return-sso-home/health', () => {
+    // Vòng 28 S2: +1 route doi-mat-khau (guarded, phiên hạn chế
+    // must-change) 34 -> 35, guarded 29 -> 30.
+    expect(routes).toHaveLength(35);
     // sso-adopt có đọc getSession (đã có phiên thì redirect) nhưng không phải
     // guard 401; health (dot-1272) unauth hằng số, không đọc session/DB/env
     // (khóa riêng bên dưới); return-sso-home (dot-3349) như logout: hủy
     // phiên cổng này + redirect SSO, chưa đăng nhập vẫn 302 như gốc
-    // ReturnSSOHome — miễn theo path tường minh, 29 route còn
+    // ReturnSSOHome — miễn theo path tường minh, 30 route còn
     // lại bắt buộc guard. Thêm exempt mới phải sửa test này có chủ đích.
     const exempt = [
       'auth/login/route.ts',
@@ -139,8 +141,8 @@ describe('dot517 khóa tĩnh mọi BFF route web-base-web', () => {
       expect(routes.some((r) => r.rel === rel), rel).toBe(true);
     }
     const guarded = routes.filter((r) => !exempt.includes(r.rel));
-    // 29 guarded + 5 exempt = 34; health không làm nới guard route nào khác.
-    expect(guarded).toHaveLength(29);
+    // 30 guarded + 5 exempt = 35; health không làm nới guard route nào khác.
+    expect(guarded).toHaveLength(30);
     expect(guarded.length + exempt.length).toBe(routes.length);
     for (const route of guarded) {
       expect(
@@ -150,7 +152,7 @@ describe('dot517 khóa tĩnh mọi BFF route web-base-web', () => {
     }
   });
 
-  it('29 route còn lại: guard đứng trước parse/query/params và có đường 401', () => {
+  it('30 route còn lại: guard đứng trước parse/query/params và có đường 401', () => {
     const guardTokens = ['getSession(', 'getCatalogOperator(', 'getUsersOperator(', 'baseBffGet', 'baseBffPost'];
     const riskTokens = ['req.json', 'req.text', 'req.formData', 'searchParams', 'await params'];
     for (const route of routes) {
@@ -218,11 +220,16 @@ describe('dot517 khóa tĩnh mọi BFF route web-base-web', () => {
       readFileSync(join(process.cwd(), 'src/lib/base-bff.ts'), 'utf8'),
     );
     const dispatch = src.slice(src.indexOf('async function dispatch'));
+    // Vòng 28 S2: guard must-change 403 đứng sau 401, trước
+    // allowlist; 403 của allowlist là status: 403 đầu tiên SAU
+    // allowlist[action] (403 đầu tiên toàn dispatch là must-change).
+    const allowlistIdx = dispatch.indexOf('allowlist[action]');
     const order = [
       dispatch.indexOf('baseContextFromSession(req)'),
       dispatch.indexOf('status: 401'),
-      dispatch.indexOf('allowlist[action]'),
-      dispatch.indexOf('status: 403'),
+      dispatch.indexOf('operatorMustChangePassword(operator)'),
+      allowlistIdx,
+      dispatch.indexOf('status: 403', allowlistIdx),
       dispatch.indexOf('sanitizeBasePayload(rawInput, action)'),
       dispatch.indexOf('callBase(action'),
     ];
@@ -517,16 +524,23 @@ describe('dot517 session TTL + cookie', () => {
     expect(clear).toContain('Max-Age=0');
   });
 
-  it('/api/auth/session: chưa login 401; đã login chỉ trả userCode/userName/userId', async () => {
+  it('/api/auth/session: chưa login 401; đã login chỉ trả userCode/userName/userId/mustChangePassword', async () => {
     const anon = await sessionGET(new NextRequest('http://127.0.0.1:3538/api/auth/session'));
     expect(anon.status).toBe(401);
     expect(await anon.json()).toEqual({ ok: false, user: null });
 
     const res = await sessionGET(authedRequest('/api/auth/session'));
     expect(res.status).toBe(200);
+    // Vòng 28 S2: thêm cờ mustChangePassword (user + top-level).
     expect(await res.json()).toEqual({
       ok: true,
-      user: { userCode: 'NV517', userName: 'Người kiểm 517', userId: 'user-517' },
+      user: {
+        userCode: 'NV517',
+        userName: 'Người kiểm 517',
+        userId: 'user-517',
+        mustChangePassword: false,
+      },
+      mustChangePassword: false,
     });
   });
 

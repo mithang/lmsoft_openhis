@@ -5,6 +5,7 @@ import {
   usersError,
   usersUnauthorized,
 } from '@/lib/users';
+import { mustChangeForbidden } from '@/lib/must-change-password';
 
 /**
  * GET /api/nguoi-dung/[account] — chi tiết 1 người dùng (chỉ-đọc).
@@ -21,6 +22,8 @@ export async function GET(
 ) {
   const operator = getUsersOperator(req);
   if (!operator) return usersUnauthorized();
+  const mustChange = mustChangeForbidden(req, operator);
+  if (mustChange) return mustChange;
   // dot-3353: params Next đã giải mã 1 lần; decodeURIComponent lần 2
   // (sót sau dot-3348 thuoc/hang-muc) làm hỏng tài khoản chứa '%'
   // (URIError ném ngoài try -> 500 không envelope) và biến '%20'
