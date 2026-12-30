@@ -27,7 +27,7 @@ export default async function Page() {
           steps={[
             'Tìm phân loại theo tên hoặc mã.',
             'Thêm mới hoặc sửa mã, tên và mã vần của phân loại.',
-            'Khoản thu phục hồi sẽ chọn phân loại từ danh sách này.',
+            'Khoản thu phục hồi sẽ chọn phân loại từ danh sách này. Chỉ xóa phân loại chưa gắn khoản thu nào; phân loại đang được khoản thu dùng thì tắt Trạng thái thay vì xóa.',
           ]}
           emptyHint="Nếu bảng trống, hãy xóa từ khóa tìm kiếm. Nếu hiện lỗi tải dữ liệu, bấm Thử lại trong khung lỗi trước khi thêm phân loại mới."
         />
