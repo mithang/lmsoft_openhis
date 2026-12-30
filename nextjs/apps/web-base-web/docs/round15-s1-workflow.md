@@ -41,7 +41,7 @@ cấu trúc premium hiện có; không đổi action/trường/bắt buộc nào
 hai biểu mẫu nên không đổi nghiệp vụ ghi. Ghi chú trang loại chỉ nêu
 hành vi đã đọc từ mã gốc (loại cha rỗng = loại gốc; loại ngừng dùng
 vẫn hiện ở lưới quản trị nhưng không hiện ở cây chọn; gốc không có
-xóa). Test mới khóa các điểm trên bằng đọc nguồn, cùng phong cách
+xóa). Test mới khóa các điểm trên bằng đọc nguồn, cùng cách thức
 test hiện có của cổng.
 
 ## 3. Development (phát triển)

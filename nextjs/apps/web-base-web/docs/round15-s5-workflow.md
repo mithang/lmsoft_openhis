@@ -93,7 +93,7 @@ Quyết định của senior, tự phê duyệt và ghi tại đây:
 - `src/components/Shell.tsx`: thẻ phiên thêm dòng nhắc kiểm tra mã,
   tên và trạng thái hiệu lực trước khi lưu; chân trang thêm liên kết
   “Về đầu nội dung”.
-- `src/components/LogoutButton.tsx`: nút cho phép xuống dòng và co
+- `src/components/LogoutButton.tsx`: nút cho phép xuống dòng và thu hẹp
   trong khung thay vì cấm xuống dòng; thông báo lỗi chiếm hết bề
   ngang hàng nút.
 - `src/components/LoginForm.tsx`: nhãn gắn `htmlFor` tường minh, nút
