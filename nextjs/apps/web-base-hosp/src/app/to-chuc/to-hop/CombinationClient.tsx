@@ -511,7 +511,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
               </label>
             ))}
           </fieldset>
-          <div className="min-w-[200px] flex-1">
+          <div className="min-w-0 flex-1 sm:min-w-[200px]">
             <label htmlFor={`combination-keyword-${tab.id}`} className="sr-only">
               {tab.keywordHint}
             </label>
@@ -671,7 +671,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
               </select>
             </div>
             {ybFilters.includes('gjybdm') && (
-              <div className="min-w-[200px] flex-1">
+              <div className="min-w-0 flex-1 sm:min-w-[200px]">
                 <label htmlFor={`combination-gjybdm-${tab.id}`} className="sr-only">
                   {tab.gjybdmHint}
                 </label>
@@ -686,7 +686,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
               </div>
             )}
             {ybFilters.includes('pzwh') && (
-              <div className="min-w-[180px] flex-1">
+              <div className="min-w-0 flex-1 sm:min-w-[180px]">
                 <label htmlFor={`combination-pzwh-${tab.id}`} className="sr-only">
                   {tab.pzwhLabel}
                 </label>
@@ -701,7 +701,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
               </div>
             )}
             {ybFilters.includes('ypmc') && (
-              <div className="min-w-[200px] flex-1">
+              <div className="min-w-0 flex-1 sm:min-w-[200px]">
                 <label htmlFor={`combination-ypmc-${tab.id}`} className="sr-only">
                   {tab.ypmcLabel}
                 </label>

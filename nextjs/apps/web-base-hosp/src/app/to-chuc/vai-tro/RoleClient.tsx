@@ -980,7 +980,7 @@ export function RoleClient() {
                   }
                 }}
                 placeholder="Tên/Mã"
-                className="mt-1 min-h-[44px] w-56 rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white focus:border-[#003087] focus:bg-white focus:ring-2 focus:ring-[#003087]/40"
+                className="mt-1 min-h-[44px] w-56 max-w-full rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white focus:border-[#003087] focus:bg-white focus:ring-2 focus:ring-[#003087]/40"
               />
             </label>
             <button
