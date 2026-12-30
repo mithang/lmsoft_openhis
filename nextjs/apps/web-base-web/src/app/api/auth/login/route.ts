@@ -3,7 +3,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { checkPwd, resolveMustChangePasswordFlag } from '@/lib/baseapi';
 import { withMustChangePassword } from '@/lib/must-change-password';
-import { createSession, sessionCookieHeader } from '@/lib/session';
+import {
+  SESSION_COOKIE,
+  createSession,
+  destroySession,
+  sessionCookieHeader,
+} from '@/lib/session';
 
 /**
  * POST /api/auth/login — BFF login.
@@ -55,6 +60,15 @@ export async function POST(req: NextRequest) {
     }
     const mustChangePassword =
       user.mustChangePassword === true || authoritative === true;
+    // Vòng 30 S5: đăng nhập thành công là đổi danh tính — hủy
+    // phiên BFF cũ trình kèm trước khi mint phiên mới. Trước
+    // đây id cũ vẫn sống trong store tới hết hạn trượt/trần 12
+    // giờ nên đổi tài khoản trên máy dùng chung vẫn còn một
+    // phiên danh tính cũ dùng song song được. Chỉ hủy khi đã
+    // xác thực thành công: đăng nhập thất bại không đá phiên
+    // đang sống. destroySession nhận cả id trần UUID cũ (chỉ
+    // hủy được, không giả danh được) như đường đăng xuất.
+    destroySession(req.cookies.get(SESSION_COOKIE)?.value);
     const session = createSession(
       withMustChangePassword(identity, mustChangePassword),
     );

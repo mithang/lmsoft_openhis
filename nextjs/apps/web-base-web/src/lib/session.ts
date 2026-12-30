@@ -324,13 +324,18 @@ export function withSessionRefresh<T extends { headers: Headers }>(
   req: { cookies?: { get(name: string): { value: string } | undefined } },
   res: T,
 ): T {
-  const header = refreshSessionCookieHeader(req.cookies?.get(SESSION_COOKIE)?.value);
+  const presented = req.cookies?.get(SESSION_COOKIE)?.value;
+  const header = refreshSessionCookieHeader(presented);
   // append thay vì set — không ghi đè Set-Cookie route đã đặt trước.
-  if (header) {
-    res.headers.append('Set-Cookie', header);
-    // Response mang Set-Cookie phiên cũng phải no-store như response
-    // auth — cache trung gian không giữ/phát lại id phiên kèm dữ
-    // liệu đã xác thực. Chỉ ép khi thật sự gắn cookie.
+  if (header) res.headers.append('Set-Cookie', header);
+  // Vòng 30 S5: response của phiên còn sống luôn no-store,
+  // không chỉ phút tới hạn throttle phát lại cookie — trước
+  // đây các phút còn lại response dữ liệu đã xác thực qua
+  // guard (/api/base, visit-num...) không có Cache-Control,
+  // cache trung gian/trình duyệt có thể giữ và phát lại sau
+  // đăng xuất/đổi tài khoản. Cookie thiếu/rác/hết hạn thì
+  // response giữ nguyên như cũ (helper không mint/hồi sinh).
+  if (header || getSession(presented)) {
     res.headers.set('Cache-Control', 'no-store');
   }
   return res;

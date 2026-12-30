@@ -132,9 +132,20 @@ function normalizedDecodedPathname(next: string): string | null {
  *   hóa; dấu `;` ở đoạn hợp lệ khác vẫn giữ nguyên.
  * - Vòng 24 S5: khoảng trắng Unicode (NBSP, U+2000..U+200A,
  *   U+2028/U+2029, U+3000, BOM) thô lẫn dạng mã hóa cũng về `/`.
+ * - Vòng 30 S5: đích vượt trần SAFE_NEXT_MAX_LENGTH cũng về
+ *   `/` — không để đích dài bất thường vào Location/router.
  */
+/**
+ * Vòng 30 S5: trần độ dài đích chuyển hướng. Đích nội bộ thật
+ * (đường dẫn + truy vấn lọc danh mục) ngắn hơn nhiều; đích dài
+ * bất thường đi nguyên văn vào header Location/router sau đăng
+ * nhập/nhận phiên làm header phình và có thể bị proxy cắt cụt
+ * thành đích khác — vượt trần về `/` như đích bẩn.
+ */
+export const SAFE_NEXT_MAX_LENGTH = 2048;
+
 export function resolveSafeNextPath(next: string | null | undefined): string {
-  if (!next) return '/';
+  if (!next || next.length > SAFE_NEXT_MAX_LENGTH) return '/';
   if (hasControlOrSpace(next)) return '/';
   if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) {
     return '/';
