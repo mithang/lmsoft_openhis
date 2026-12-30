@@ -288,12 +288,14 @@ const MENU_LABEL_BY_KEY: Readonly<Record<string, string>> = (() => {
     // Chung) + biến thể "Quản lý …": 7 nhóm trần và các biến thể
     // Quản lý tổ chức/dữ liệu cơ bản/thanh toán/hệ thống/từ điển
     // đã có (alias hoặc nhãn theo href); còn thiếu Chung, Quản lý
-    // sản phẩm, Quản lý phục hồi, Quản lý chung. Slice này bổ
-    // sung đúng 3 nhãn ưu tiên đầu theo thứ tự giao việc; Quản lý
-    // chung còn thiếu, để vòng sau — không đổi id/href/key.
+    // sản phẩm, Quản lý phục hồi, Quản lý chung. dot-label-s4 bổ
+    // sung 3 nhãn đầu; dot-mau3-s1 đóng residual còn lại bằng
+    // "Quản lý chung" (tên DB không dấu "Quan ly chung" trước đây
+    // hiện nguyên văn) — đủ 8 nhóm + biến thể, không đổi id/href/key.
     ['Chung', 'Chung'],
     ['Quản lý sản phẩm', 'Quản lý sản phẩm'],
     ['Quản lý phục hồi', 'Quản lý phục hồi'],
+    ['Quản lý chung', 'Quản lý chung'],
     ['Dược', 'Dược'],
     ['Quản lý dược', 'Quản lý dược'],
     ['Tổng quan', 'Tổng quan'],
