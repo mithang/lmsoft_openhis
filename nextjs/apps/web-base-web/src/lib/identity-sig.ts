@@ -60,7 +60,20 @@ const ENVELOPE_KEYS = new Set([
   'identitynonce',
 ]);
 
-function stableJson(value: unknown, seen: Set<object>): string | null {
+/**
+ * Trần độ sâu hash (vòng 19 S5): payload hiệu lực đã qua strip
+ * kẹp 64 cấp nên trần 128 không chạm dữ liệu hợp lệ, nhưng hash
+ * gọi trực tiếp trên payload lồng hàng nghìn cấp phải ném
+ * TypeError tường minh thay vì RangeError tràn ngăn xếp.
+ */
+const MAX_HASH_DEPTH = 128;
+
+function stableJson(
+  value: unknown,
+  seen: Set<object>,
+  depth = 0,
+): string | null {
+  if (depth > MAX_HASH_DEPTH) throw new TypeError('Dữ liệu ký lồng quá sâu');
   if (value === null) return 'null';
   if (typeof value === 'string' || typeof value === 'boolean') {
     return JSON.stringify(value);
@@ -71,7 +84,9 @@ function stableJson(value: unknown, seen: Set<object>): string | null {
   if (Array.isArray(value)) {
     if (seen.has(value)) throw new TypeError('Dữ liệu ký chứa vòng lặp');
     seen.add(value);
-    const items = value.map((item) => stableJson(item, seen) ?? 'null');
+    const items = value.map(
+      (item) => stableJson(item, seen, depth + 1) ?? 'null',
+    );
     seen.delete(value);
     return `[${items.join(',')}]`;
   }
@@ -81,7 +96,11 @@ function stableJson(value: unknown, seen: Set<object>): string | null {
     const entries = Object.keys(value as Record<string, unknown>)
       .sort()
       .flatMap((k) => {
-        const v = stableJson((value as Record<string, unknown>)[k], seen);
+        const v = stableJson(
+          (value as Record<string, unknown>)[k],
+          seen,
+          depth + 1,
+        );
         return v === null ? [] : [`${JSON.stringify(k)}:${v}`];
       });
     seen.delete(value);
@@ -105,7 +124,10 @@ export function identityPayloadHash(
 ): string {
   const effective: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(payload)) {
-    if (ENVELOPE_KEYS.has(k.toLowerCase())) continue;
+    // Vòng 19 S5: bỏ `__proto__` cấp ngoài như strip — gán thẳng
+    // đổi prototype của object hiệu lực và khóa biến mất khỏi
+    // hash một cách lặng lẽ, lệch với payload đã cắt gửi upstream.
+    if (k === '__proto__' || ENVELOPE_KEYS.has(k.toLowerCase())) continue;
     effective[k] = v;
   }
   const canonical = stableJson(effective, new Set()) ?? '{}';
@@ -128,20 +150,44 @@ function signWithSecret(secret: string, parts: string[]): string {
  * JSON không phân biệt hoa-thường nên khóa trùng cạnh chữ ký
  * thật của BFF là mơ hồ; chưa cấu hình secret thì gỡ hẳn thay vì
  * giữ chữ ký giả. Trần độ sâu chống payload lồng vô hạn.
+ *
+ * Vòng 19 S5: đồng bộ với bản strip ở base-bff.ts (dot-3383) —
+ * trước đây nhánh mảng không kẹp độ sâu nên mảng lồng mảng
+ * khoảng 5.000 cấp tràn ngăn xếp (RangeError) thay vì cắt rỗng
+ * fail-closed theo kiểu chứa, và khóa `__proto__` gán thẳng đổi
+ * prototype của object kết quả. WeakMap ghi nhớ object đã cắt
+ * nên cấu trúc vòng/dùng chung tham chiếu không đệ quy vô hạn.
  */
 const MAX_STRIP_DEPTH = 64;
 
-function stripIdentitySigValue(value: unknown, depth: number): unknown {
+function stripIdentitySigValue(
+  value: unknown,
+  depth: number,
+  seen: WeakMap<object, unknown>,
+): unknown {
   if (Array.isArray(value)) {
-    return value.map((item) => stripIdentitySigValue(item, depth + 1));
+    if (depth > MAX_STRIP_DEPTH) return [];
+    const hit = seen.get(value);
+    if (hit !== undefined) return hit;
+    const out: unknown[] = [];
+    seen.set(value, out);
+    for (const item of value) {
+      out.push(stripIdentitySigValue(item, depth + 1, seen));
+    }
+    return out;
   }
   if (value && typeof value === 'object') {
     if (depth > MAX_STRIP_DEPTH) return {};
+    const hit = seen.get(value);
+    if (hit !== undefined) return hit;
     const out: Record<string, unknown> = {};
+    seen.set(value, out);
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
       const lk = k.toLowerCase();
-      if (lk === 'identitysig' || lk === 'identitynonce') continue;
-      out[k] = stripIdentitySigValue(v, depth + 1);
+      if (lk === 'identitysig' || lk === 'identitynonce' || k === '__proto__') {
+        continue;
+      }
+      out[k] = stripIdentitySigValue(v, depth + 1, seen);
     }
     return out;
   }
@@ -151,7 +197,7 @@ function stripIdentitySigValue(value: unknown, depth: number): unknown {
 export function stripClientIdentitySignature<
   T extends Record<string, unknown>,
 >(payload: T): T {
-  return stripIdentitySigValue(payload, 0) as T;
+  return stripIdentitySigValue(payload, 0, new WeakMap()) as T;
 }
 
 /**

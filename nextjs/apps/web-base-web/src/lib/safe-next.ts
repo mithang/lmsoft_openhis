@@ -28,7 +28,7 @@ function hasControlOrSpace(value: string): boolean {
  * cụt) là đích bẩn -> null để caller về `/`.
  */
 function isForbiddenPathname(pathname: string): boolean {
-  return (
+  if (
     hasControlOrSpace(pathname) ||
     pathname.startsWith('//') ||
     pathname.includes('\\') ||
@@ -36,7 +36,25 @@ function isForbiddenPathname(pathname: string): boolean {
     pathname.startsWith('/login/') ||
     pathname === '/api' ||
     pathname.startsWith('/api/')
-  );
+  ) {
+    return true;
+  }
+  // Vòng 19 S5: đoạn kèm tham số `;` (path param) — một số proxy
+  // bỏ phần `;...` khi chuẩn hóa rồi mới định tuyến, nên đoạn
+  // `..;`/`.;` có thể thành đoạn chấm thật và `/login;...`,
+  // `/api;...` thành vùng cấm sau proxy. Chỉ cấm khi phần trước
+  // `;` đúng là đoạn chấm hoặc đoạn đầu login/api; dấu `;` hợp
+  // lệ ở đoạn khác (vd `/du-lieu;tab=1`) vẫn giữ nguyên.
+  const segments = pathname.split('/');
+  for (let i = 0; i < segments.length; i += 1) {
+    const base = segments[i].split(';', 1)[0];
+    if (base === '.' || base === '..') {
+      if (segments[i].includes(';')) return true;
+    } else if (i === 1 && (base === 'login' || base === 'api')) {
+      if (segments[i].includes(';')) return true;
+    }
+  }
+  return false;
 }
 
 function normalizedDecodedPathname(next: string): string | null {
@@ -90,6 +108,9 @@ function normalizedDecodedPathname(next: string): string | null {
  *   đoạn `.`/`..` và giải mã một lần (xem
  *   normalizedDecodedPathname), nên dạng lách qua đoạn chấm hay
  *   dấu phân cách mã hóa cũng về `/`.
+ * - Vòng 19 S5: đoạn chấm/login/api kèm tham số `;` (path param,
+ *   kể cả `%3b`) cũng về `/` — proxy có thể bỏ `;...` khi chuẩn
+ *   hóa; dấu `;` ở đoạn hợp lệ khác vẫn giữ nguyên.
  */
 export function resolveSafeNextPath(next: string | null | undefined): string {
   if (!next) return '/';
