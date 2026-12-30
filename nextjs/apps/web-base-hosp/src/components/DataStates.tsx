@@ -36,11 +36,9 @@ import type { ReactNode } from 'react';
  */
 
 const STATE_CSS = `
-.ds-shimmer{position:relative;overflow:hidden;background:#e2e8f0}
-.ds-shimmer::after{content:"";position:absolute;inset:0;transform:translateX(-100%);
-background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);
-animation:ds-shimmer 1.5s ease-in-out infinite}
-@keyframes ds-shimmer{100%{transform:translateX(100%)}}
+/* Mẫu 3: khung chờ đặc một màu xanh nhạt, nhịp mờ dần — cấm gradient. */
+.ds-shimmer{background:#d7e6ef;animation:ds-pulse 1.4s ease-in-out infinite}
+@keyframes ds-pulse{0%,100%{opacity:1}50%{opacity:.45}}
 .ds-spin{animation:ds-spin 1s linear infinite}
 @keyframes ds-spin{100%{transform:rotate(360deg)}}
 .ds-fade-up{animation:ds-fade-up .45s ease-out both}
@@ -48,8 +46,7 @@ animation:ds-shimmer 1.5s ease-in-out infinite}
 .ds-empty-art{animation:ds-float 5s ease-in-out infinite}
 @keyframes ds-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @media (prefers-reduced-motion:reduce){
-.ds-shimmer::after,.ds-spin,.ds-fade-up,.ds-empty-art{animation:none!important}
-.ds-shimmer::after{display:none}
+.ds-shimmer,.ds-spin,.ds-fade-up,.ds-empty-art{animation:none!important}
 }
 `;
 
@@ -86,13 +83,13 @@ export function GridLoadingState({ label = 'Đang tải dữ liệu…' }: { lab
         </div>
       </div>
       <div aria-hidden="true" className="mt-4 flex w-full min-w-0 flex-col gap-2">
-        <span className="his-skeleton ds-shimmer h-10 w-full rounded-lg bg-[#E3F0F7]/70" />
+        <span className="ds-shimmer h-10 w-full rounded-lg bg-[#E3F0F7]/70" />
         {rows.map((w, i) => (
           <span key={i} className={`flex min-w-0 items-center gap-3 ${w}`}>
-            <span className="his-skeleton ds-shimmer h-9 w-9 shrink-0 rounded-full" />
-            <span className="his-skeleton ds-shimmer h-9 min-w-0 flex-1 rounded-lg" />
-            <span className="his-skeleton ds-shimmer hidden h-9 w-24 shrink-0 rounded-lg sm:block" />
-            <span className="his-skeleton ds-shimmer hidden h-9 w-16 shrink-0 rounded-lg md:block" />
+            <span className="ds-shimmer h-9 w-9 shrink-0 rounded-full" />
+            <span className="ds-shimmer h-9 min-w-0 flex-1 rounded-lg" />
+            <span className="ds-shimmer hidden h-9 w-24 shrink-0 rounded-lg sm:block" />
+            <span className="ds-shimmer hidden h-9 w-16 shrink-0 rounded-lg md:block" />
           </span>
         ))}
       </div>
@@ -135,10 +132,10 @@ export function GridErrorState({
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-base font-semibold text-red-900">{title}</p>
-          <p className="mt-2 max-w-prose break-words rounded-lg border border-red-200 bg-white/80 px-3 py-2 text-sm text-red-800">
+          <p className="mt-2 w-full break-words rounded-lg border border-red-200 bg-white/80 px-3 py-2 text-sm text-red-800">
             {description}
           </p>
-          <p className="mt-3 max-w-prose text-sm leading-relaxed text-slate-700">
+          <p className="mt-3 w-full text-sm leading-relaxed text-slate-700">
             Dữ liệu chưa hiển thị được — đây là lỗi tải, không phải danh sách trống. Kiểm tra kết
             nối rồi {onRetry ? 'bấm Thử lại' : 'tải lại trang'}; nếu vẫn lỗi, báo quản trị hệ
             thống kèm nội dung lỗi ở trên.
@@ -147,7 +144,7 @@ export function GridErrorState({
             <button
               type="button"
               onClick={onRetry}
-              className="mt-4 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-red-700 to-red-800 px-5 text-sm font-semibold text-white shadow-sm transition hover:from-red-800 hover:to-red-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 active:translate-y-px"
+              className="mt-4 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-md bg-red-700 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 active:translate-y-px"
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" aria-hidden="true">
                 <path
@@ -230,11 +227,11 @@ export function GridEmptyState({
       <div aria-hidden="true" className="flex justify-center">
         <EmptyIllustration />
       </div>
-      <p className="mx-auto mt-4 max-w-prose break-words text-base font-semibold text-slate-800">
+      <p className="mt-4 w-full break-words text-base font-semibold text-slate-800">
         {title}
       </p>
       {description ? (
-        <div className="mx-auto mt-1.5 max-w-prose break-words text-sm leading-relaxed text-slate-600">
+        <div className="mt-1.5 w-full break-words text-sm leading-relaxed text-slate-600">
           {description}
         </div>
       ) : null}
@@ -261,7 +258,7 @@ export function FormErrorSummary({
 }) {
   if (errors.length === 0) return null;
   return (
-    <div role="alert" className="his-error-summary ds-fade-up min-w-0 rounded-xl shadow-sm">
+    <div role="alert" className="his-error-summary ds-fade-up min-w-0 rounded-md shadow-sm">
       <StateStyle />
       <div className="flex min-w-0 items-center gap-2.5">
         <span
