@@ -77,6 +77,36 @@ function targetHost(headers: Headers): string | null {
   return `${host}:${port}`;
 }
 
+/**
+ * Vòng 30 S1: GET/HEAD phá trạng thái duy nhất của cổng là
+ * /api/auth/return-sso-home (hủy phiên BFF + xóa cookie; HEAD tự
+ * suy từ GET). Method đọc không mang Origin đáng tin như POST và
+ * liên kết hợp lệ là điều hướng cùng cổng hoặc gõ/bookmark trực
+ * tiếp, nên hợp đồng khác checkSameOrigin:
+ * - Sec-Fetch-Site có mặt: chỉ same-origin/none qua; same-site
+ *   (img cổng khác cùng host, cookie Lax vẫn đi), cross-site
+ *   (điều hướng top-level, Lax vẫn đi kèm GET điều hướng) và giá
+ *   trị lạ đều chặn — đóng logout CSRF.
+ * - Thiếu Sec-Fetch-Site (browser cũ) mà có Origin/Referer: xét
+ *   như checkSameOrigin, lệch cổng là chặn.
+ * - Thiếu cả ba: điều hướng trực tiếp/non-browser, cho qua.
+ *   Residual: browser cũ không Sec-Fetch-Site + trang tấn công
+ *   suppress Referer (meta referrer no-referrer) vẫn gọi được —
+ *   browser hiện đại luôn gửi Sec-Fetch-Site khi điều hướng/subresource.
+ */
+export function checkDestructiveGet(headers: Headers): CsrfVerdict {
+  const secFetchSite = headers.get('sec-fetch-site')?.trim().toLowerCase();
+  if (secFetchSite) {
+    return secFetchSite === 'same-origin' || secFetchSite === 'none'
+      ? { ok: true }
+      : FORBIDDEN('sec-fetch-site');
+  }
+  if (headers.get('origin') !== null || headers.get('referer') !== null) {
+    return checkSameOrigin(headers);
+  }
+  return { ok: true };
+}
+
 export function checkSameOrigin(headers: Headers): CsrfVerdict {
   const secFetchSite = headers.get('sec-fetch-site')?.trim().toLowerCase();
   if (secFetchSite && secFetchSite !== 'same-origin' && secFetchSite !== 'none') {

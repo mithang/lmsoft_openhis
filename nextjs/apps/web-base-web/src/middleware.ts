@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
-import { checkSameOrigin, isMutatingMethod } from '@/lib/csrf';
+import { checkDestructiveGet, checkSameOrigin, isMutatingMethod } from '@/lib/csrf';
 
 /**
  * Route protection (lớp 1 — nhanh): mọi route trừ /login, /api/auth/*,
@@ -46,22 +46,51 @@ import { checkSameOrigin, isMutatingMethod } from '@/lib/csrf';
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   // Vòng 29 S5 (mẫu web-base-hosp X-10 dot-2538): request ghi
-  // /api/* phải cùng nguồn — kiểm TRƯỚC mọi exempt để đăng
-  // nhập/đăng xuất cũng không bị CSRF same-site (cookie Lax vẫn
-  // đi kèm POST cổng khác cùng host/subdomain). GET/HEAD giữ
-  // nguyên guard phiên cũ; response chặn không echo header
-  // client khai, kèm no-store như response auth.
-  if (pathname.startsWith('/api/') && isMutatingMethod(req.method)) {
+  // phải cùng nguồn — kiểm TRƯỚC mọi exempt để đăng nhập/đăng
+  // xuất cũng không bị CSRF same-site (cookie Lax vẫn đi kèm
+  // POST cổng khác cùng host/subdomain). Vòng 30 S1 mở rộng từ
+  // "/api/*" sang MỌI path: "/api" thiếu slash, path mã hóa
+  // (/%61pi/base, /api%2fbase, //api/base) và POST ngoài /api
+  // (server action/page handler tương lai) trước đây bỏ qua kiểm
+  // Origin, an toàn phụ thuộc cách Next chuẩn hóa path khi định
+  // tuyến. Cổng này không có hợp đồng ghi cross-origin hợp lệ
+  // (không webhook/callback; mọi fetch ghi của giao diện cùng
+  // cổng) nên method ghi mọi path đều fail-closed như nhau.
+  // GET/HEAD thường giữ nguyên guard phiên cũ, trừ route hủy
+  // phiên return-sso-home ở dưới; response chặn không echo
+  // header client khai, kèm no-store như response auth.
+  const csrfForbidden = () =>
+    NextResponse.json(
+      {
+        ok: false,
+        kind: 'CSRF_ORIGIN_FORBIDDEN',
+        error: 'Yêu cầu bị chặn vì nguồn gửi không cùng cổng. Tải lại trang và thử lại.',
+      },
+      { status: 403, headers: { 'Cache-Control': 'no-store' } },
+    );
+  if (isMutatingMethod(req.method)) {
     const verdict = checkSameOrigin(req.headers);
-    if (!verdict.ok) {
-      return NextResponse.json(
-        {
-          ok: false,
-          kind: 'CSRF_ORIGIN_FORBIDDEN',
-          error: 'Yêu cầu bị chặn vì nguồn gửi không cùng cổng. Tải lại trang và thử lại.',
-        },
-        { status: 403, headers: { 'Cache-Control': 'no-store' } },
-      );
+    if (!verdict.ok) return csrfForbidden();
+  }
+  // Vòng 30 S1: GET/HEAD /api/auth/return-sso-home hủy phiên
+  // BFF + xóa cookie (HEAD tự suy từ GET) — route đọc phá trạng
+  // thái duy nhất, img same-site/điều hướng cross-site gọi hộ
+  // là logout CSRF (cookie Lax vẫn đi kèm cả hai). So path sau
+  // giải mã để biến thể mã hóa không lách; hợp đồng header ở
+  // checkDestructiveGet (lib/csrf.ts).
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    let decodedPathname = pathname;
+    try {
+      decodedPathname = decodeURIComponent(pathname);
+    } catch {
+      // Path mã hóa hỏng: giữ nguyên để so exact, không nới.
+    }
+    if (
+      decodedPathname === '/api/auth/return-sso-home' ||
+      decodedPathname === '/api/auth/return-sso-home/'
+    ) {
+      const verdict = checkDestructiveGet(req.headers);
+      if (!verdict.ok) return csrfForbidden();
     }
   }
   if (
