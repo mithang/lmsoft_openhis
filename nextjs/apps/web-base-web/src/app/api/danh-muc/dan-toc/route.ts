@@ -5,6 +5,7 @@ import {
   catalogUnauthorized,
   fetchCatalog,
   getCatalogOperator,
+  NationRowsSchema,
   NationSchema,
 } from '@/lib/catalog';
 import { mustChangeForbidden } from '@/lib/must-change-password';
@@ -20,6 +21,8 @@ export async function GET(req: NextRequest) {
       operator,
       { path: 'api/system/GetsysNationList', name: 'GetsysNationList', withOrganizeId: false },
       NationSchema,
+      // Vòng 32 S4: chốt tầng mảng thưa (mzId luôn 0, không xét trùng).
+      NationRowsSchema,
     );
     return catalogOk(rows, 'GetsysNationList');
   } catch (e) {

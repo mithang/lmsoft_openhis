@@ -454,6 +454,46 @@ export const WardDeptRelationRowsSchema = catalogRowsSchema(
   'máy chủ trả danh sách quan hệ khoa – khu bệnh không hợp lệ',
 );
 
+// Vòng 32 S4: họ dân tộc/quốc tịch + tính chất bệnh nhân còn
+// lỏng ở tầng mảng — ba route chỉ truyền schema dòng (z.array
+// trần) nên trùng gjId/brxzbh qua thành tổng giả, mảng thưa bị
+// bỏ lặng thành thiếu dòng (residual vòng 30/31 S4). Spec .NET:
+// SystemController GetsysNationList/GetsysNationalityList SUCCESS
+// vô điều kiện List<SysNationVEntity/SysNationalityVEntity>
+// (view V_S_xt_mz/V_S_xt_gj). SysNationDmnService.GetmzList chỉ
+// select mzCode/mzmc/py (zt = '1'), không select mzId nên mzId
+// luôn 0 ở mọi dòng thật dù xt_mz mzId là PK identity — không
+// chốt trùng mzId được, mzCode không chứng minh duy nhất và SQL
+// gốc không DISTINCT nên dân tộc chỉ chốt mảng thưa.
+// SysNationalityDmnService.GetgjList select gjId/gjCode/py/gjmc
+// (zt = '1'); xt_gj gjId [SugarColumn(IsPrimaryKey = true,
+// IsIdentity = true)] nên trùng gjId là payload lệch spec, trùng
+// gjCode khác gjId không chặn. OrgServiceController
+// GetsysPatientNatureList SUCCESS vô điều kiện
+// List<SysPatientNatureEntity>, service lọc zt == "1" &&
+// OrganizeId == orgId; xt_brxz brxzbh [Key] nên trùng brxzbh là
+// payload lệch spec, trùng brxz khác brxzbh không chặn. Lệch
+// spec ném BAD_SCHEMA -> route catalogError 502 tiếng Việt có
+// dấu; [] rỗng thật, id 0/biên int32, null cột nullable giữ
+// nguyên.
+export const NationRowsSchema = catalogRowsSchema(
+  NationSchema,
+  () => null,
+  'máy chủ trả danh sách dân tộc không hợp lệ',
+);
+
+export const NationalityRowsSchema = catalogRowsSchema(
+  NationalitySchema,
+  (row) => String(row.gjId),
+  'máy chủ trả danh sách quốc tịch không hợp lệ',
+);
+
+export const PatientNatureRowsSchema = catalogRowsSchema(
+  PatientNatureSchema,
+  (row) => String(row.brxzbh),
+  'máy chủ trả danh sách tính chất bệnh nhân không hợp lệ',
+);
+
 /* ---- Kiểu strict field-level cho nhóm thu phí (vòng 24 S4) ---- */
 // Vòng 24 S4: họ payload tiếp theo chưa chặt là nhóm thu phí.
 // Đối chiếu spec .NET trực tiếp: OrgServiceController
