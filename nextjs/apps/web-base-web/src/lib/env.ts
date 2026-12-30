@@ -131,11 +131,11 @@ export function hospApiUrl(): string {
 }
 export function svcNextjsAccount(): string {
   const v = process.env.SVC_NEXTJS_ACCOUNT;
-  if (!v) throw new Error('Thiếu cấu hình SVC_NEXTJS_ACCOUNT (tài khoản dịch vụ cho BFF)');
+  if (!v) throw new Error('Thiếu cấu hình SVC_NEXTJS_ACCOUNT (tài khoản dịch vụ cho lớp trung gian của cổng)');
   return v;
 }
 export function svcNextjsPassword(): string {
   const v = process.env.SVC_NEXTJS_PASSWORD;
-  if (!v) throw new Error('Thiếu cấu hình SVC_NEXTJS_PASSWORD (mật khẩu tài khoản dịch vụ cho BFF)');
+  if (!v) throw new Error('Thiếu cấu hình SVC_NEXTJS_PASSWORD (mật khẩu tài khoản dịch vụ cho lớp trung gian của cổng)');
   return v;
 }
