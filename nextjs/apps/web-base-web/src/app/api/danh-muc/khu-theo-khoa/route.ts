@@ -5,6 +5,7 @@ import {
   catalogUnauthorized,
   fetchCatalog,
   getCatalogOperator,
+  WardDeptRelationRowsSchema,
   WardDeptRelationSchema,
 } from '@/lib/catalog';
 import { mustChangeForbidden } from '@/lib/must-change-password';
@@ -25,6 +26,8 @@ export async function GET(req: NextRequest) {
       operator,
       { path: 'api/organize/GetsysWardDeptRelation', name: 'GetsysWardDeptRelation', withOrganizeId: true },
       WardDeptRelationSchema,
+      // Vòng 31 S4: chốt tầng mảng thưa (SQL gốc không DISTINCT nên không xét trùng cặp).
+      WardDeptRelationRowsSchema,
     );
     return catalogOk(rows, 'GetsysWardDeptRelation', {
       note: 'Hệ thống gốc chỉ nhận mã tổ chức, không hỗ trợ lọc theo khoa.',

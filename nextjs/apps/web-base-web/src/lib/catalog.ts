@@ -25,8 +25,9 @@ import { stripEnvelopeKeys } from './envelope-strip';
  * `.passthrough()` field lạ vendor thêm. Tầng mảng (trùng danh
  * tính/mảng thưa) đã chốt cho CashPay (vòng 26), StaffDuty/
  * DutyStaff (vòng 27), SysItem/FailedCodeMessage (vòng 28),
- * Depart (vòng 29 S4, trùng id PK) và MajorClass (vòng 30 S4,
- * trùng dlId PK identity).
+ * Depart (vòng 29 S4, trùng id PK), MajorClass (vòng 30 S4,
+ * trùng dlId PK identity) và PatiArea/WardDeptRelation (vòng
+ * 31 S4, trùng bqId PK + mảng thưa quan hệ khoa–khu).
  *
  * Envelope gửi BaseAPI (khác `baseapi.ts`: endpoint danh mục yêu cầu
  * `OrganizeId` ở TOP-LEVEL, và probe đã verify với `AppId: "His.NextJS"`):
@@ -424,6 +425,34 @@ export const WardDeptRelationSchema = z
   })
   .passthrough();
 export type WardDeptRelation = z.infer<typeof WardDeptRelationSchema>;
+
+// Vòng 31 S4: họ khu bệnh/quan hệ khoa–khu còn lỏng ở tầng
+// mảng — hai route chỉ truyền schema dòng (z.array trần) nên
+// trùng bqId qua thành tổng khu giả, mảng thưa bị bỏ lặng
+// thành thiếu dòng. Spec .NET: OrgServiceController
+// GetsysPatiAreaList (cs:90-99) SUCCESS vô điều kiện
+// List<SysWardVEntity> (view V_S_xt_bq), service lọc zt ==
+// "1" && OrganizeId == orgId; bảng gốc xt_bq
+// SysWardEntity.bqId [SugarColumn(IsPrimaryKey = true)] nên
+// trùng bqId là payload lệch spec. Trùng bqCode khác bqId
+// không chặn (bqCode không chứng minh duy nhất, JOIN gốc luôn
+// kèm OrganizeId). GetsysWardDeptRelation (cs:154-163) SQL
+// GetWardbyDept LEFT JOIN không DISTINCT nên trùng cặp
+// (ks, bq) vẫn có thể là dữ liệu thật — họ quan hệ chỉ chốt
+// mảng thưa, không xét trùng. Lệch spec ném BAD_SCHEMA ->
+// route catalogError 502 tiếng Việt có dấu; [] rỗng thật,
+// bqId 0/biên int32, ks/ksmc null giữ nguyên.
+export const PatiAreaRowsSchema = catalogRowsSchema(
+  PatiAreaSchema,
+  (row) => String(row.bqId),
+  'máy chủ trả danh sách khu bệnh không hợp lệ',
+);
+
+export const WardDeptRelationRowsSchema = catalogRowsSchema(
+  WardDeptRelationSchema,
+  () => null,
+  'máy chủ trả danh sách quan hệ khoa – khu bệnh không hợp lệ',
+);
 
 /* ---- Kiểu strict field-level cho nhóm thu phí (vòng 24 S4) ---- */
 // Vòng 24 S4: họ payload tiếp theo chưa chặt là nhóm thu phí.
