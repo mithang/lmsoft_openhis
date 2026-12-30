@@ -68,7 +68,7 @@ export default async function MustChangePasswordPage() {
         {!mustChangePassword ? (
           <a
             href="/"
-            className="inline-flex min-h-[48px] min-w-[44px] flex-1 touch-manipulation items-center justify-center rounded-sm border border-[#768692] bg-white px-5 py-2 text-sm font-semibold text-[#003087] shadow-none hover:bg-[#F0F4F5] focus:outline-none focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 sm:flex-none"
+            className="inline-flex min-h-[48px] min-w-[44px] flex-1 touch-manipulation items-center justify-center rounded-sm border border-[#768692] bg-white px-5 py-2 text-sm font-semibold text-[#003087] shadow-none hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 sm:flex-none"
           >
             Về trang chủ
           </a>

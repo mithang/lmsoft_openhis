@@ -11,14 +11,15 @@ import { LoginForm } from '@/components/LoginForm';
  * trang này chỉ bọc trình bày. Liên kết bỏ qua tới biểu mẫu (đích
  * nhận focus bằng tabIndex -1), danh sách điểm chính có nhãn cho
  * trình đọc màn hình; tiêu đề biểu mẫu vẫn là h1 duy nhất trong
- * LoginForm.
+ * LoginForm. Vòng 42 S4: liên kết bỏ qua thêm outline đặc 2px
+ * #003087 kèm ring để tiêu điểm không biến mất ở forced-colors.
  */
 export default function LoginPage() {
   return (
     <div className="his-login-shell min-h-screen bg-white">
       <a
         href="#bieu-mau-dang-nhap"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:inline-flex focus:min-h-[44px] focus:items-center focus:rounded-sm focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#003087] focus:outline-none focus:ring-2 focus:ring-[#003087] focus:ring-offset-2"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:inline-flex focus:min-h-[44px] focus:items-center focus:rounded-sm focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus:ring-2 focus:ring-[#003087] focus:ring-offset-2"
       >
         Bỏ qua phần giới thiệu — tới biểu mẫu đăng nhập
       </a>

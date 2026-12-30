@@ -5,6 +5,8 @@
 // Vòng 30 slice S3 (a11y): mốc main mang tên từ tiêu đề
 // (aria-labelledby) và đoạn hướng dẫn gắn aria-describedby vào
 // tiêu đề, cùng họ trang hệ thống với trang lỗi.
+// Vòng 42 S4: liên kết về tổng quan thêm outline đặc 2px #003087
+// kèm ring để tiêu điểm không biến mất ở forced-colors.
 export default function NotFound() {
   return (
     <main className="flex min-h-svh w-full max-w-none items-center bg-white px-4 py-6 sm:px-6 lg:px-8" aria-labelledby="khong-tim-thay-tieu-de">
@@ -31,7 +33,7 @@ export default function NotFound() {
         <div className="mt-6 flex flex-wrap gap-3">
           <a
             href="/"
-            className="inline-flex min-h-[48px] min-w-0 flex-1 items-center justify-center break-words rounded-sm bg-[#003087] px-5 py-2.5 text-sm font-semibold text-white shadow-none hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 sm:flex-none"
+            className="inline-flex min-h-[48px] min-w-0 flex-1 items-center justify-center break-words rounded-sm bg-[#003087] px-5 py-2.5 text-sm font-semibold text-white shadow-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 sm:flex-none"
           >
             Về trang tổng quan
           </a>

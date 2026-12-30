@@ -6,7 +6,8 @@ import Link from 'next/link';
  * trắng chủ đạo, một xanh duy nhất #003087, viền xám mỏng #D0D7DE,
  * phẳng và nghiêm túc, nội dung rộng hết màn hình không gom giữa.
  * Giữ nguyên tên export, props, logic, dữ liệu và data-testid của
- * trang gọi; chỉ đổi trình bày.
+ * trang gọi; chỉ đổi trình bày. Vòng 42 S4: liên kết quay lại
+ * thêm outline đặc 2px #003087 kèm ring cho forced-colors.
  */
 export function PremiumCatalogHero({
   eyebrow,
@@ -35,7 +36,7 @@ export function PremiumCatalogHero({
             <Link
               prefetch={false}
               href={backHref}
-              className="mb-4 inline-flex min-h-[44px] items-center gap-2.5 rounded-sm border border-[#768692] bg-white px-3.5 text-sm font-semibold text-[#003087] outline-none transition-colors hover:bg-[#F0F4F5] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
+              className="mb-4 inline-flex min-h-[44px] items-center gap-2.5 rounded-sm border border-[#768692] bg-white px-3.5 text-sm font-semibold text-[#003087] outline-none transition-colors hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
             >
               <span
                 aria-hidden="true"
