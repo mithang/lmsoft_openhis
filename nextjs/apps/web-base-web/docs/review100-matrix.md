@@ -673,3 +673,97 @@ Tiêu chí nâng PASS live từ mức đề nghị 21/112 hiện tại:
 Quy trình vòng 15 slice S6 đủ sáu bước Planning → Review →
 Development → Testing → Review → Publishing, ghi tại
 `docs/round15-s6-workflow.md`.
+
+## Vòng 16: trạng thái thật sau vòng 15 và kế hoạch đợt L3 (slice S6)
+
+Vòng 16 là review round tiếp theo tiến tới 100 vòng review thật,
+mở từ V2.2 `146084352` sau khi sáu slice vòng 15 đã hợp nhất.
+Slice S6 chỉ thêm mục vòng 16 vào ma trận này và
+`docs/livecheck112-plan.md`, kèm `docs/round16-s6-workflow.md`;
+slice này không sửa mã, không sửa kiểm thử, không sửa dữ liệu,
+không chạy bản dựng, không đăng nhập, không tự nâng PASS live,
+không tự hợp nhất, không tự đẩy mã, không xóa Web MVC và không
+đụng cây HO71.
+
+Trạng thái thật tại điểm mở vòng 16, tách bạch ba tầng số liệu:
+
+| Chỉ số | Giá trị |
+| --- | --- |
+| Mẫu số hiệu lực | **112** mục (lịch sử 131 mục giữ nguyên PASS 112, PARTIAL 0, MISSING 1, BLOCKED 18 ở tầng mã nguồn) |
+| PASS-code | **112/112**, không mục nào đổi trạng thái ở tầng mã nguồn |
+| Đợt L1 (10 mục LC-001 đến LC-010, họ F1) | Đạt trọn **10/10** ở vòng 13, gồm chứng minh phiên trượt quá 30 phút |
+| Đợt L2 (16 mục LC-024 đến LC-039, họ F3) | Đạt **11/16** ở vòng 13; 5 mục ủy quyền còn lại PARTIAL tầng kiểm tra trực tiếp |
+| PASS live đề nghị | **21/112** (10 mục L1 + 11 mục L2), chờ parent kiểm chứng |
+| PARTIAL tầng kiểm tra trực tiếp | **5/112**: LC-030 và LC-036 đến LC-039 |
+| Chưa kiểm tra trực tiếp | **86/112** (đợt L3 đến L7 chưa chạy) |
+| PASS live chính thức | Vẫn **0/112** cho tới khi parent kiểm chứng 21 mục đề nghị; slice này không tự nâng mục nào |
+| Cổng xóa Web MVC | Vẫn đóng |
+
+Kiểm tra cộng số: 21 mục đề nghị PASS live + 5 mục PARTIAL +
+86 mục chưa kiểm tra trực tiếp = 112 mục của mẫu số hiệu lực.
+Trần **39/112** ghi ở mục vòng 15 là trần theo phạm vi nếu kiểm
+lại năm mục F3 đạt trọn 5/5 rồi đợt L3 đạt trọn 13/13
+(21 + 5 + 13 = 39); trần này chưa đạt và chưa phải kết quả,
+vì chưa có bằng chứng kiểm tra trực tiếp mới nào được parent
+kiểm chứng kể từ mức đề nghị 21/112.
+
+Năm mục PARTIAL tầng kiểm tra trực tiếp giữ nguyên, kèm defect
+nhóm đã ghi nhận ở vòng 13; sửa chữa họ F3 của vòng 14 và các
+slice mã vòng 15 ở tầng mã và kiểm thử không tự làm năm mục hết
+PARTIAL:
+
+| Mã | Mục ma trận | Controller/Action gốc | Trạng thái vòng 16 |
+| --- | ---: | --- | --- |
+| LC-030 | 35 | `Organize/GetAuthOrganizeList` | PARTIAL live: nhóm defect trạng thái tích chọn (checkstate) và số đếm (counts) chờ kiểm lại trên web thật |
+| LC-036 | 42 | `Application/Organizes` | PARTIAL live: nhóm defect trạng thái tích chọn (checkstate) và số đếm (counts) chờ kiểm lại trên web thật |
+| LC-037 | 43 | `Application/UpdateAuthOrganizeList` | PARTIAL live: nhóm defect trạng thái tích chọn (checkstate) và số đếm (counts) chờ kiểm lại trên web thật |
+| LC-038 | 44 | `Application/AuthAllOrganize` | PARTIAL live: nhóm defect trạng thái tích chọn (checkstate) và số đếm (counts) chờ kiểm lại trên web thật |
+| LC-039 | 45 | `Application/AuthCancelAllOrganize` | PARTIAL live: defect `AuthCancelAll`, kèm nhóm defect trạng thái tích chọn (checkstate) và số đếm (counts), chờ kiểm lại trên web thật |
+
+Các slice mã vòng 15 đã hợp nhất vào nền vòng 16 chỉ là chuẩn bị
+ở tầng mã cho các đợt kiểm tra trực tiếp sau: họ F2 (LC-011 đến
+LC-023, đợt L3), họ F4 (LC-040 đến LC-064, đợt L4), họ F5
+(LC-065 đến LC-084, đợt L5), họ F6 và F7 (LC-085 đến LC-112,
+đợt L6 và L7) cùng khung trang premium xanh nước biển và trắng.
+Không slice nào trong số đó tạo bằng chứng trực tiếp mới, nên
+không mục nào được nâng trạng thái và PASS-code giữ nguyên
+112/112.
+
+Kế hoạch kiểm tra trực tiếp vòng 16 giữ nguyên thứ tự đã chốt ở
+vòng 15, không đổi thứ tự để né defect đang mở:
+
+1. **Kiểm tra trực tiếp lại đúng 5 mục F3 còn PARTIAL** LC-030,
+   LC-036, LC-037, LC-038 và LC-039 theo tiêu chí riêng từng mục
+   trong `docs/livecheck112-plan.md`: trạng thái tích chọn khớp
+   dữ liệu ủy quyền thật của ứng dụng đã chọn, số đếm trước và
+   sau khớp số dòng ủy quyền thật, hủy ủy quyền tất cả chỉ xóa
+   đúng ủy quyền của ứng dụng giả đánh dấu rõ, danh sách rỗng bị
+   chặn đúng gốc cho 0 lần ghi, ảnh máy tính và điện thoại sau
+   đăng nhập, phiên không hết hạn sớm.
+2. **Đợt L3 họ F2, 13 mục LC-011 đến LC-023:** chỉ mở sau khi
+   năm mục F3 đạt trọn 5/5 ở mức đề nghị nâng PASS live, hoặc
+   parent quyết định thứ tự khác và ghi lại quyết định đó. Đợt
+   L3 gồm từ điển dữ liệu LC-011 đến LC-016 ở `/tu-dien` và loại
+   dữ liệu LC-017 đến LC-023 ở `/du-lieu-co-ban/sys-items`,
+   chạy theo tiêu chí riêng từng mục trong
+   `docs/livecheck112-plan.md` và danh sách kiểm tra chi tiết
+   `docs/round14-l3-f2-checklist.md`.
+
+Tiêu chí nâng PASS live giữ nguyên: chỉ đề nghị nâng từng mục
+khi bằng chứng vòng 16 của chính mục đó đủ năm điều kiện ở mục
+tiêu chí nâng trạng thái trong `docs/livecheck112-plan.md`, và
+chỉ ghi PASS live chính thức sau khi web-checker giao bằng
+chứng và parent kiểm chứng xong. Không nâng hàng loạt theo họ,
+không nâng theo kết quả vòng trước, kiểm thử targeted hay bản
+dựng xanh. Mục còn defect giữ nguyên PARTIAL tầng kiểm tra trực
+tiếp hoặc hạ MISSING kèm defect cụ thể; mục chưa chạy giữ nguyên
+chưa kiểm tra trực tiếp. Đạt một phần thì PASS live đề nghị
+bằng 21 cộng số mục mới đạt thật; đạt trọn cả hai bước thì trần
+39/112, còn lại 73 mục của các đợt L4 đến L7 chưa kiểm tra trực
+tiếp (39 + 73 = 112). Cổng xóa Web MVC vẫn đóng trong mọi
+trường hợp của vòng này; chỉ xét xóa sau khi đủ 112 mục PASS
+live, đủ 100 vòng review thật và parent kiểm chứng xong.
+
+Quy trình vòng 16 slice S6 đủ sáu bước Planning → Review →
+Development → Testing → Review → Publishing, ghi tại
+`docs/round16-s6-workflow.md`.
