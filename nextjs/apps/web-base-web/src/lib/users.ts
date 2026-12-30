@@ -390,6 +390,11 @@ export async function fetchSysUserPage(
 
 /* ---- Response chuẩn (hợp đồng với builder B — không đổi shape) ---- */
 
+// Vòng 33 S4: như catalog.ts — builder không nhận req nên no-store
+// tường minh mọi nhánh; danh sách/thông tin người dùng đã xác thực
+// không vào cache để phát lại sau đăng xuất/đổi tài khoản.
+const NO_STORE = { 'Cache-Control': 'no-store' };
+
 /** Lấy operator từ session BFF; null khi chưa login/hết hạn. */
 export function getUsersOperator(req: NextRequest): OperatorModel | null {
   return getSession(req.cookies.get(SESSION_COOKIE)?.value);
@@ -399,7 +404,7 @@ export function getUsersOperator(req: NextRequest): OperatorModel | null {
 export function usersUnauthorized(): NextResponse {
   return NextResponse.json(
     { ok: false, error: 'Phiên đăng nhập không hợp lệ', kind: 'AUTH' },
-    { status: 401 },
+    { status: 401, headers: NO_STORE },
   );
 }
 
@@ -408,14 +413,17 @@ export function usersOk(
   total: number,
   extra?: Record<string, unknown>,
 ): NextResponse {
-  return NextResponse.json({
-    ok: true,
-    data,
-    total,
-    source: { endpoint: 'api/sysuser/GetSysUserPage' },
-    orgFiltered: true,
-    ...extra,
-  });
+  return NextResponse.json(
+    {
+      ok: true,
+      data,
+      total,
+      source: { endpoint: 'api/sysuser/GetSysUserPage' },
+      orgFiltered: true,
+      ...extra,
+    },
+    { headers: NO_STORE },
+  );
 }
 
 /** Map lỗi upstream/auth thành `{ok:false, error, kind, detail?}`. */
@@ -423,12 +431,12 @@ export function usersError(e: unknown, label: string): NextResponse {
   if (e instanceof ApiError && (e.status === 401 || e.code === 40000 || e.code === 40001 || e.code === 'NO_ORGANIZE')) {
     return NextResponse.json(
       { ok: false, error: 'Phiên đăng nhập không hợp lệ, vui lòng đăng nhập lại', kind: 'AUTH' },
-      { status: 401 },
+      { status: 401, headers: NO_STORE },
     );
   }
   const detail = friendlyErrorMessage(e, 'Lỗi máy chủ');
   return NextResponse.json(
     { ok: false, error: `Không tải được ${label}`, kind: 'UPSTREAM', detail },
-    { status: 502 },
+    { status: 502, headers: NO_STORE },
   );
 }

@@ -6,6 +6,7 @@ import {
   usersUnauthorized,
 } from '@/lib/users';
 import { mustChangeForbidden } from '@/lib/must-change-password';
+import { withSessionRefresh } from '@/lib/session';
 
 /**
  * GET /api/nguoi-dung/[account] — chi tiết 1 người dùng (chỉ-đọc).
@@ -32,7 +33,8 @@ export async function GET(
   if (!account) {
     return NextResponse.json(
       { ok: false, error: 'Thiếu mã tài khoản', kind: 'VALIDATION' },
-      { status: 400 },
+      // Vòng 33 S4: response sau guard no-store tường minh.
+      { status: 400, headers: { 'Cache-Control': 'no-store' } },
     );
   }
   try {
@@ -49,15 +51,20 @@ export async function GET(
     if (!row) {
       return NextResponse.json(
         { ok: false, error: 'Không tìm thấy người dùng', kind: 'NOT_FOUND' },
-        { status: 404 },
+        { status: 404, headers: { 'Cache-Control': 'no-store' } },
       );
     }
-    return NextResponse.json({
-      ok: true,
-      data: row,
-      source: { endpoint: 'api/sysuser/GetSysUserPage' },
-      orgFiltered: true,
-    });
+    // Vòng 33 S4: hồ sơ người dùng đã xác thực qua
+    // withSessionRefresh — no-store + cookie trượt.
+    return withSessionRefresh(
+      req,
+      NextResponse.json({
+        ok: true,
+        data: row,
+        source: { endpoint: 'api/sysuser/GetSysUserPage' },
+        orgFiltered: true,
+      }),
+    );
   } catch (e) {
     return usersError(e, 'thông tin người dùng');
   }

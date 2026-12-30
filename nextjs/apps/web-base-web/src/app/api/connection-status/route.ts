@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { getDepartList, getMenuList, getOrgList, getRegAppList, getSysUserPage } from '@/lib/baseapi';
-import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { getSession, SESSION_COOKIE, withSessionRefresh } from '@/lib/session';
 import { mustChangeForbidden } from '@/lib/must-change-password';
 
 /**
@@ -15,7 +15,12 @@ import { mustChangeForbidden } from '@/lib/must-change-password';
 export async function GET(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
   if (!operator) {
-    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+    // Vòng 33 S4: 401 guard no-store tường minh (không qua
+    // withSessionRefresh) như response auth khác.
+    return NextResponse.json(
+      { ok: false, error: 'Phiên đăng nhập không hợp lệ' },
+      { status: 401, headers: { 'Cache-Control': 'no-store' } },
+    );
   }
   const mustChange = mustChangeForbidden(req, operator);
   if (mustChange) return mustChange;
@@ -43,5 +48,7 @@ export async function GET(req: NextRequest) {
     const reason = r?.status === 'rejected' ? friendlyErrorMessage(r.reason, 'Không rõ lỗi') : 'Không rõ lỗi';
     return { ...d, reachable: false, blocked: true, detail: reason, unlock: d.unlock };
   });
-  return NextResponse.json({ ok: true, data: results });
+  // Vòng 33 S4: kết quả probe đã xác thực qua withSessionRefresh
+  // — no-store + cookie trượt theo hoạt động.
+  return withSessionRefresh(req, NextResponse.json({ ok: true, data: results }));
 }
