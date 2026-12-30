@@ -5,6 +5,13 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LogoutButton } from './LogoutButton';
 
+// Vòng 32 S1: thương hiệu thanh bên bị cắt "Viet H…" (web-checker
+// vòng 31) — huy hiệu "Cổng quản trị" co cứng cùng hàng ăn mất
+// khoảng 115px của thanh bên 288px, cột chữ còn khoảng 73px nên
+// truncate cắt tên cổng. Huy hiệu chuyển xuống dòng riêng dưới
+// dòng phụ trong cột chữ, tên thương hiệu bỏ truncate cho xuống
+// dòng kèm title đầy đủ: hiển thị trọn ở mọi bề rộng/phóng to.
+// Quy trình sáu bước ghi ở docs/round32-s1-brand.md.
 // Vòng 29 S1: lối vào tự nguyện trang đổi mật khẩu vòng 28
 // (/doi-mat-khau) từ khung Shell — đặt ở thẻ phiên (máy tính) và
 // thanh trên cùng cạnh đăng xuất (điện thoại/máy tính bảng), không
@@ -282,11 +289,11 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
               VH
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-lg font-bold leading-tight text-white">Viet HIS — Base Web</span>
-              <span className="mt-0.5 block text-xs text-[#C2DCEC]">Quản trị dữ liệu cơ sở</span>
-            </span>
-            <span className="hidden shrink-0 rounded-full border border-white/25 bg-white/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-[#EAF4FA] sm:block">
-              Cổng quản trị
+              <span title="Viet HIS — Base Web" className="block break-words text-lg font-bold leading-tight text-white">Viet HIS — Base Web</span>
+              <span className="mt-0.5 block break-words text-xs text-[#C2DCEC]">Quản trị dữ liệu cơ sở</span>
+              <span className="mt-2 hidden w-fit rounded-full border border-white/25 bg-white/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-[#EAF4FA] sm:inline-flex">
+                Cổng quản trị
+              </span>
             </span>
           </Link>
         </div>
