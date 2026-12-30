@@ -2,7 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { intParamOf } from '@/lib/int-param';
-import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { getSession, SESSION_COOKIE, withSessionRefresh } from '@/lib/session';
 import { getChargeItemPage, resolveManageOrganizeId } from '@/lib/manage-api';
 import { mustChangeForbidden } from '@/lib/must-change-password';
 
@@ -28,7 +28,9 @@ const QuerySchema = z.object({
 export async function GET(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
   if (!operator) {
-    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+    // Vòng 34 S1: 401 guard không qua withSessionRefresh nên
+    // no-store tường minh như response auth khác.
+    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
   }
   const mustChange = mustChangeForbidden(req, operator);
   if (mustChange) return mustChange;
@@ -39,7 +41,7 @@ export async function GET(req: NextRequest) {
     limit: req.nextUrl.searchParams.get('limit') ?? undefined,
   });
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withSessionRefresh(req, NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   try {
     const page = await getChargeItemPage(
@@ -51,17 +53,20 @@ export async function GET(req: NextRequest) {
       },
       resolveManageOrganizeId(operator),
     );
-    return NextResponse.json({
+    return withSessionRefresh(req, NextResponse.json({
       ok: true,
       data: page.rows,
       total: page.total,
       offset: parsed.data.offset ?? 0,
       limit: parsed.data.limit ?? 15,
-    });
+    }));
   } catch (e) {
-    return NextResponse.json(
-      { ok: false, error: friendlyErrorMessage(e, 'Không tải được hạng mục thu phí') },
-      { status: 502 },
+    return withSessionRefresh(
+      req,
+      NextResponse.json(
+        { ok: false, error: friendlyErrorMessage(e, 'Không tải được hạng mục thu phí') },
+        { status: 502 },
+      ),
     );
   }
 }

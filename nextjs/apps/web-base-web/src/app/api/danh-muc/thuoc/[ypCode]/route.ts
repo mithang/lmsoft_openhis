@@ -1,6 +1,6 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
-import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { getSession, SESSION_COOKIE, withSessionRefresh } from '@/lib/session';
 import { getMedicineByCode, resolveManageOrganizeId } from '@/lib/manage-api';
 import { mustChangeForbidden } from '@/lib/must-change-password';
 
@@ -13,7 +13,9 @@ import { mustChangeForbidden } from '@/lib/must-change-password';
 export async function GET(req: NextRequest, { params }: { params: Promise<{ ypCode: string }> }) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
   if (!operator) {
-    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+    // Vòng 34 S1: 401 guard không qua withSessionRefresh nên
+    // no-store tường minh như response auth khác.
+    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
   }
   const mustChange = mustChangeForbidden(req, operator);
   if (mustChange) return mustChange;
@@ -22,21 +24,27 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ ypCo
   // làm hỏng mã chứa '%' (URIError -> 500) và biến '%20' thành khoảng trắng.
   const code = ypCode.trim();
   if (!code) {
-    return NextResponse.json({ ok: false, error: 'Thiếu mã thuốc' }, { status: 400 });
+    return withSessionRefresh(req, NextResponse.json({ ok: false, error: 'Thiếu mã thuốc' }, { status: 400 }));
   }
   try {
     const row = await getMedicineByCode(code, resolveManageOrganizeId(operator));
     if (!row) {
-      return NextResponse.json(
-        { ok: false, error: `Không tìm thấy thuốc có mã ${code}` },
-        { status: 404 },
+      return withSessionRefresh(
+        req,
+        NextResponse.json(
+          { ok: false, error: `Không tìm thấy thuốc có mã ${code}` },
+          { status: 404 },
+        ),
       );
     }
-    return NextResponse.json({ ok: true, data: row });
+    return withSessionRefresh(req, NextResponse.json({ ok: true, data: row }));
   } catch (e) {
-    return NextResponse.json(
-      { ok: false, error: friendlyErrorMessage(e, 'Không tải được chi tiết thuốc') },
-      { status: 502 },
+    return withSessionRefresh(
+      req,
+      NextResponse.json(
+        { ok: false, error: friendlyErrorMessage(e, 'Không tải được chi tiết thuốc') },
+        { status: 502 },
+      ),
     );
   }
 }

@@ -555,10 +555,12 @@ export async function baseBffPost(req: NextRequest): Promise<NextResponse> {
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên không đúng định dạng)' }, { status: 400 });
+    // Vòng 34 S1: 400 sau guard qua withSessionRefresh (no-store).
+    return withSessionRefresh(req, NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên không đúng định dạng)' }, { status: 400 }));
   }
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên phải là đối tượng)' }, { status: 400 });
+    // Vòng 34 S1: 400 sau guard qua withSessionRefresh (no-store).
+    return withSessionRefresh(req, NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên phải là đối tượng)' }, { status: 400 }));
   }
   const { action, ...rest } = body as Record<string, unknown>;
   return dispatch(req, BASE_WRITE_ACTIONS, typeof action === 'string' ? action : '', rest);

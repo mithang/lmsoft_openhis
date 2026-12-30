@@ -9,6 +9,7 @@ import {
   getCatalogOperator,
 } from '@/lib/catalog';
 import { mustChangeForbidden } from '@/lib/must-change-password';
+import { withSessionRefresh } from '@/lib/session';
 
 /**
  * GET /api/danh-muc/bac-si-theo-chuc-vu?dutyCode=… — bác sĩ theo chức vụ
@@ -31,7 +32,9 @@ export async function GET(req: NextRequest) {
   // dot-r17-s2: giới hạn độ dài mã chức vụ fail-closed như BFF chẩn đoán
   // (vòng 15) — mã khổng lồ không được phản hồi nguyên văn trong JSON.
   if (dutyCode && dutyCode.length > 200) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    // Vòng 34 S1: 400 inline sau guard qua withSessionRefresh
+    // (no-store + cookie trượt) như nhánh builder.
+    return withSessionRefresh(req, NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   try {
     const rows = await fetchCatalog(

@@ -15,7 +15,9 @@ import { mustChangeForbidden } from '@/lib/must-change-password';
 export async function GET(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
   if (!operator) {
-    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+    // Vòng 34 S1: 401 guard không qua withSessionRefresh nên
+    // no-store tường minh như response auth khác.
+    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
   }
   const mustChange = mustChangeForbidden(req, operator);
   if (mustChange) return mustChange;

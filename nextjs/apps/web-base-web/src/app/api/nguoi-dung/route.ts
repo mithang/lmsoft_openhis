@@ -9,6 +9,7 @@ import {
   usersUnauthorized,
 } from '@/lib/users';
 import { mustChangeForbidden } from '@/lib/must-change-password';
+import { withSessionRefresh } from '@/lib/session';
 
 /**
  * GET /api/nguoi-dung — bảng người dùng chỉ-đọc (BaseAPI GetSysUserPage).
@@ -47,9 +48,14 @@ export async function GET(req: NextRequest) {
   if (mustChange) return mustChange;
   const parsed = QuerySchema.safeParse(Object.fromEntries(req.nextUrl.searchParams.entries()));
   if (!parsed.success) {
-    return NextResponse.json(
-      { ok: false, error: 'Tham số truy vấn không hợp lệ', kind: 'VALIDATION' },
-      { status: 400 },
+    // Vòng 34 S1: 400 inline sau guard qua withSessionRefresh
+    // (no-store + cookie trượt) như builder usersOk/usersError.
+    return withSessionRefresh(
+      req,
+      NextResponse.json(
+        { ok: false, error: 'Tham số truy vấn không hợp lệ', kind: 'VALIDATION' },
+        { status: 400 },
+      ),
     );
   }
   const q = parsed.data;
