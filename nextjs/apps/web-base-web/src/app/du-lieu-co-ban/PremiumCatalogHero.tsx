@@ -43,7 +43,7 @@ export function PremiumCatalogHero({
             ← {backLabel}
           </Link>
         ) : null}
-        <p className="text-xs font-semibold uppercase tracking-wide text-[#9CCFE8]">{eyebrow}</p>
+        <p className="text-sm font-semibold uppercase tracking-wide text-[#9CCFE8]">{eyebrow}</p>
         <h1
           className="mt-1 break-words text-2xl font-bold leading-tight text-white sm:text-3xl"
           data-testid={titleTestId}
@@ -51,7 +51,7 @@ export function PremiumCatalogHero({
           {title}
         </h1>
         {intro ? (
-          <div className="mt-2 max-w-3xl text-sm leading-relaxed text-[#EAF4FA]">{intro}</div>
+          <div className="mt-2 max-w-3xl text-base leading-relaxed text-[#EAF4FA]">{intro}</div>
         ) : null}
         {note ? (
           <p

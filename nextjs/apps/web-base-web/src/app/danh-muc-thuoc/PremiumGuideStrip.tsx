@@ -15,7 +15,7 @@ export function PremiumGuideStrip({
 }) {
   return (
     <div className="mb-5 min-w-0 rounded-2xl border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] p-4 sm:p-5">
-      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--his-ocean-deep)]">
+      <p className="text-sm font-semibold uppercase tracking-wide text-[var(--his-ocean-deep)]">
         Cách dùng nhanh
       </p>
       <ol className="mt-3 grid min-w-0 gap-3 sm:grid-cols-3">

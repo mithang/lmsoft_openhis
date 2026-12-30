@@ -20,7 +20,7 @@ export function DrugFormulationTabs({
 }) {
   const [tab, setTab] = useState<'bang' | 'lien-he'>(defaultTab);
   const btn =
-    'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(18_131_195/0.55)]';
+    'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)]';
   return (
     <div>
       <div role="tablist" aria-label="Dạng bào chế" className="flex flex-wrap gap-2 rounded-xl border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-2">

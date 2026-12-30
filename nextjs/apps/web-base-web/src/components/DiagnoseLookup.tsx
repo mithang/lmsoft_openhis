@@ -101,6 +101,9 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
         </label>
         <div className="flex flex-col gap-3 sm:flex-row">
           <input
+            type="search"
+            autoComplete="off"
+            enterKeyHint="search"
             id="chan-doan-search-input"
             data-testid="chan-doan-search-input"
             value={keyword}
@@ -111,11 +114,25 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
           <AppButton type="submit" data-testid="chan-doan-search-button">
             Tìm kiếm
           </AppButton>
+          {keyword.trim() || appliedQ ? (
+            <AppButton
+              type="button"
+              variant="secondary"
+              data-testid="chan-doan-clear-search"
+              onClick={() => {
+                setKeyword('');
+                setAppliedQ('');
+                setPage(1);
+              }}
+            >
+              Xóa từ khóa
+            </AppButton>
+          ) : null}
         </div>
       </form>
 
       <section aria-label="Kết quả tra cứu chẩn đoán">
-        <p role="status" aria-live="polite" className="text-sm font-medium text-[var(--his-ocean-text-muted)]" data-testid="chan-doan-total">
+        <p role="status" aria-live="polite" className="inline-flex min-h-[44px] max-w-full flex-wrap items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 text-sm font-medium text-[var(--his-ocean-deep)]" data-testid="chan-doan-total">
           {loading
             ? 'Đang tải dữ liệu…'
             : result
@@ -131,7 +148,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
             </p>
           )}
           {!loading && error && (
-            <div data-testid="chan-doan-error" role="alert" className="rounded-[var(--his-radius-md)] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 shadow-[0_4px_14px_rgb(7_59_92/0.08)]">
+            <div data-testid="chan-doan-error" role="alert" className="rounded-[var(--his-radius-md)] border border-red-200 border-l-4 border-l-red-700 bg-red-50 px-4 py-3 text-sm text-red-800 shadow-[0_4px_14px_rgb(7_59_92/0.08)]">
               <p className="font-semibold">Chưa tải được danh mục chẩn đoán</p>
               <p className="mt-1">{error}</p>
               <button type="button" data-testid="chan-doan-retry" onClick={() => void load(appliedQ, page)} className="mt-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--his-ocean-header)] transition hover:border-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
