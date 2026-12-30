@@ -211,7 +211,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                 >
                   Trang trước
                 </AppButton>
-                <span data-testid="chan-doan-pageinfo" className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--his-ocean-tint)] px-3 py-1 text-sm font-medium text-[var(--his-ocean-header)]">
+                <span data-testid="chan-doan-pageinfo" role="status" aria-live="polite" aria-current="page" className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--his-ocean-tint)] px-3 py-1 text-sm font-medium text-[var(--his-ocean-header)]">
                   Trang {page} / {totalPages}
                 </span>
                 <AppButton

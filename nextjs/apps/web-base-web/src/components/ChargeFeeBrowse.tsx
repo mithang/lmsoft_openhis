@@ -158,7 +158,7 @@ export function ChargeFeeBrowse() {
                 ? 'Không tìm thấy nhóm thu phí nào với điều kiện trên.'
                 : `Tìm thấy ${categories?.length} nhóm thu phí thật.`}
             </p>
-            <div className="his-crud-table max-w-full">
+            <div role="region" aria-label="Bảng nhóm thu phí, cuộn ngang để xem thêm cột" tabIndex={0} className="his-crud-table his-crud-scroll max-w-full overflow-x-auto focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
             <AppTable
               caption="Danh sách nhóm thu phí"
               columns={[
@@ -185,6 +185,7 @@ export function ChargeFeeBrowse() {
                       <AppButton
                         variant={active ? 'primary' : 'secondary'}
                         aria-pressed={active}
+                        aria-label={`${active ? 'Đang xem' : 'Xem'} hạng mục của nhóm ${code}${name && name !== '—' ? ` ${name}` : ''}`}
                         onClick={() => setSelected({ dlCode: code, dlmc: name })}
                       >
                         {active ? 'Đang xem' : 'Xem hạng mục'}
@@ -204,7 +205,7 @@ export function ChargeFeeBrowse() {
                 <AppButton variant="secondary" disabled={catPage <= 1} onClick={() => setCatPage(catPage - 1)}>
                   Trang trước
                 </AppButton>
-                <span className="text-sm text-[var(--his-ocean-text-muted)]">
+                <span role="status" aria-live="polite" aria-current="page" className="inline-flex min-h-[44px] items-center text-sm font-medium text-[var(--his-ocean-header)]">
                   Trang {catPage} / {totalCatPages}
                 </span>
                 <AppButton

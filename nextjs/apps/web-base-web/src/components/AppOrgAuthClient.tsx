@@ -447,7 +447,6 @@ export function AppOrgAuthClient() {
             </p>
           ) : (
             <ul
-              role="group"
               aria-label="Danh sách cơ sở ủy quyền"
               aria-describedby={groupError ? groupErrorId : undefined}
               className="his-crud-scroll mt-2 max-h-96 divide-y divide-[var(--his-ocean-border)] overflow-y-auto overflow-x-hidden rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white"
