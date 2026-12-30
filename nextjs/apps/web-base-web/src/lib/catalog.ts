@@ -17,8 +17,8 @@ import { stripEnvelopeKeys } from './envelope-strip';
  * (field optional + `.passthrough()`); riêng DepartSchema (dot-2315),
  * NationSchema/NationalitySchema (vòng 21 S5), PatiAreaSchema/
  * WardDeptRelationSchema (vòng 23 S4), MajorClassSchema
- * (vòng 24 S4) và PatientNatureSchema (vòng 25 S5) đã siết
- * field-level strict
+ * (vòng 24 S4), PatientNatureSchema (vòng 25 S5) và
+ * CashPaySchema (vòng 26 S5b) đã siết field-level strict
  * theo spec .NET (xem khối đối chiếu trước từng schema), vẫn
  * `.passthrough()` field lạ vendor thêm.
  *
@@ -405,22 +405,75 @@ export const MajorClassSchema = z
   .passthrough();
 export type MajorClass = z.infer<typeof MajorClassSchema>;
 
+/* ---- Kiểu strict field-level cho hình thức trả tiền mặt (vòng 26 S5b) ---- */
+// Vòng 26 S5b: họ payload tiếp theo chưa chặt là hình thức trả
+// tiền mặt. Đối chiếu spec .NET trực tiếp: SystemController
+// GetSysForCashPayList SUCCESS vô điều kiện
+// List<SysCashPaymentModelEntity>; SysForCashPayDmnService.
+// GetList lọc zt == "1" nên zt khác "1" (kể cả null/'0'/số/
+// bool; SQL Server bỏ qua khoảng trắng cuối khi so sánh nên
+// '1 ' vẫn là thật) là lệch hợp đồng đã chứng minh. Entity
+// (bảng xt_xjzffs): xjzffsbh int32 non-nullable, px int32
+// nullable, CreateTime DateTime, LastModifyTime DateTime?,
+// còn lại string; Newtonsoft serialize mọi property kể cả null
+// nên thiếu field là lệch hợp đồng. Nullability cột chuỗi chưa
+// chứng minh nên giữ null thật, chỉ chặn thiếu field/sai kiểu
+// (tiền lệ vòng 21/23/24/25); mã danh tính xjzffs chữ
+// Infinity/NaN chặn như vòng 19/21/23/24/25, tên xjzffsmc
+// Infinity giữ nguyên văn. Trước sửa optStr/optNum/looseStr/
+// looseCode biến dòng {}/thiếu danh tính/sai kiểu thành null
+// lặng rồi qua thành hình thức trả tiền mặt giả 200. Nay lệch
+// spec ném BAD_SCHEMA -> route catalogError 502 tiếng Việt có
+// dấu; [] rỗng thật và passthrough field lạ giữ nguyên.
 /** Hình thức trả tiền mặt — GetSysForCashPayList, 3 dòng. */
 export const CashPaySchema = z
   .object({
-    xjzffsbh: optNum,
-    xjzffs: looseCode,
-    xjzffsmc: optStr,
-    zhxz: optStr,
-    zt: looseStr,
-    creatorCode: optStr,
-    createTime: optStr,
-    lastModifyTime: optStr,
-    lastModifierCode: optStr,
-    px: optNum,
+    xjzffsbh: refInt32,
+    xjzffs: refCodeStr,
+    xjzffsmc: refNullableStr,
+    zhxz: refNullableStr,
+    zt: catalogZt1Str,
+    ...refAuditShape,
+    px: refInt32.nullable(),
   })
   .passthrough();
 export type CashPay = z.infer<typeof CashPaySchema>;
+// Vòng 26 S5b: xjzffsbh là danh tính dòng nên trùng xjzffsbh
+// ở tầng mảng là payload lệch spec, từng qua thành tổng hình
+// thức giả; mảng thưa có lỗ từng bị bỏ lặng thành danh sách
+// thiếu/rỗng giả (mẫu orgRowsState vòng 18 S1 phía client).
+// Chốt cả hai tại CashPayRowsSchema và route tra-tien-mat nối
+// schema mảng này qua fetchCatalog; [] thật giữ nguyên.
+export const CashPayRowsSchema = z
+  .unknown()
+  .superRefine((value, ctx) => {
+    if (!Array.isArray(value)) return;
+    for (let i = 0; i < value.length; i += 1) {
+      if (!(i in value)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'máy chủ trả danh sách hình thức trả tiền mặt không hợp lệ',
+        });
+        return;
+      }
+    }
+  })
+  .pipe(
+    baseApiTypedRows(CashPaySchema).transform((rows, ctx) => {
+      const seen = new Set<number>();
+      for (const row of rows) {
+        if (seen.has(row.xjzffsbh)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'máy chủ trả danh sách hình thức trả tiền mặt không hợp lệ',
+          });
+          return z.NEVER;
+        }
+        seen.add(row.xjzffsbh);
+      }
+      return rows;
+    }),
+  );
 
 /**
  * Từ điển hệ thống — GetItemDetailsList, 72 dòng nhóm theo `type`
@@ -580,6 +633,10 @@ export async function fetchCatalog<T>(
   operator: OperatorModel,
   call: CatalogCall,
   rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  // Vòng 26 S5b: họ cần chốt tầng mảng (trùng danh tính/mảng
+  // thưa, vd CashPayRowsSchema) truyền rowsSchema riêng; họ
+  // còn lại giữ baseApiTypedRows(rowSchema) như cũ.
+  rowsSchema?: z.ZodType<T[], z.ZodTypeDef, unknown>,
 ): Promise<T[]> {
   const organizeId = call.withOrganizeId ? resolveOrganizeId(operator) : '';
   if (call.withOrganizeId && !organizeId) {
@@ -589,7 +646,7 @@ export async function fetchCatalog<T>(
   return baseApi().post(
     `/${call.path.replace(/^\/+/, '')}`,
     catalogEnvelope(call.withOrganizeId ? organizeId : undefined),
-    baseApiTypedRows(rowSchema),
+    rowsSchema ?? baseApiTypedRows(rowSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
 }

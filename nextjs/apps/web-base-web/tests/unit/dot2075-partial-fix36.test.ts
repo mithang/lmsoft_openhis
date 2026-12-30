@@ -54,9 +54,12 @@ describe('dot-2075 base-web loose/nullable guard', () => {
     expect(
       DepartSchema.safeParse({ id: true, code: Infinity, name: false, px: true, zt: Infinity, zxks: NaN, mzzybz: '5' }).success,
     ).toBe(false);
-    expect(CashPaySchema.parse({ xjzffs: true, zt: NaN, px: Infinity })).toMatchObject({
-      xjzffs: null, zt: null, px: null,
-    });
+    // vòng 26 S5b: CashPaySchema siết field-level theo spec
+    // entity (xjzffsbh int32, zt "1" do service lọc) — sai kiểu
+    // fail-closed thay vì null lặng.
+    expect(
+      CashPaySchema.safeParse({ xjzffs: true, zt: NaN, px: Infinity }).success,
+    ).toBe(false);
     expect(MedicineSchema.parse({ ypId: Infinity, ypCode: true, zt: false })).toMatchObject({
       ypId: null, ypCode: null, zt: null,
     });
