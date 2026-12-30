@@ -21,8 +21,8 @@ function cell(v: unknown): string {
  * ở server). Phần tra cứu này không có nút thêm/sửa/xóa; ghi thật ở mục
  * Quản trị chẩn đoán bên dưới cùng trang.
  * Vòng 21 S3 premium ocean (senior tự duyệt, mẫu tra cứu HIS/EMR):
- * thẻ tìm vạch gradient + biểu tượng kính lúp + gợi ý chỉ đọc, mã
- * chẩn đoán/mã ICD-10 dạng chip, tên chẩn đoán đậm xanh biển sâu,
+ * thẻ tìm trắng viền xám + biểu tượng kính lúp + gợi ý chỉ đọc, mã
+ * chẩn đoán/mã ICD-10 dạng chữ thường, tên chẩn đoán đậm xanh biển sâu,
  * tổng số/phân trang định dạng vi-VN. Chỉ trình bày — không đổi
  * API, nghiệp vụ, route hay data-testid.
  * Vòng 22 S4 a11y: phân trang nêu trang đích, xóa từ khóa trả
@@ -134,20 +134,19 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
     <div className="space-y-6">
       <form
         onSubmit={onSearch}
-        className="relative overflow-hidden rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[0_4px_14px_rgb(7_59_92/0.08)] sm:p-5 sm:pt-6"
+        className="rounded border border-[#d8dde0] bg-white p-4 shadow-none sm:p-5"
         role="search"
         aria-label="Tìm kiếm chẩn đoán"
       >
-        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
-        <label htmlFor="chan-doan-search-input" className="mb-1 block text-base font-semibold text-[var(--his-ocean-deep)]">
+        <label htmlFor="chan-doan-search-input" className="mb-1 block text-base font-semibold text-[#212b32]">
           Tìm theo mã hoặc tên chẩn đoán
         </label>
-        <p className="mb-3 text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
+        <p className="mb-3 text-sm leading-relaxed text-[#4c6272]">
           Tra cứu chỉ đọc theo mã chẩn đoán, mã ICD-10 hoặc một phần tên chẩn đoán.
         </p>
         <div className="flex flex-col gap-3 sm:flex-row">
           <span className="relative block min-w-0 flex-1">
-            <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[var(--his-ocean-primary)]">
+            <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[#003087]">
               <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             </span>
             <input
@@ -160,7 +159,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: A00, hoặc tên chẩn đoán"
-              className="min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white py-3 pl-11 pr-4 text-base text-[var(--his-ocean-text)] shadow-[0_1px_2px_rgb(7_59_92/0.06)] outline-none transition placeholder:text-[var(--his-ocean-text-muted)] focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] sm:text-lg"
+              className="min-h-[44px] w-full min-w-0 rounded border border-[#768692] bg-white py-3 pl-11 pr-4 text-base text-[#212b32] shadow-none outline-none transition placeholder:text-[#4c6272] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] sm:text-lg"
             />
           </span>
           <AppButton type="submit" data-testid="chan-doan-search-button" aria-label="Tìm kiếm chẩn đoán">
@@ -188,7 +187,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
       </form>
 
       <section aria-label="Kết quả tra cứu chẩn đoán">
-        <p ref={totalRef} tabIndex={-1} role="status" aria-live="polite" className="inline-flex min-h-[44px] max-w-full flex-wrap items-center rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] border-l-4 border-l-[var(--his-ocean-primary)] px-4 py-2 text-sm font-semibold tabular-nums text-[var(--his-ocean-deep)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]" data-testid="chan-doan-total">
+        <p ref={totalRef} tabIndex={-1} role="status" aria-live="polite" className="flex min-h-[44px] max-w-full flex-wrap items-center rounded border border-[#d8dde0] bg-white border-l-4 border-l-[#003087] px-4 py-2 text-sm font-semibold tabular-nums text-[#212b32] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" data-testid="chan-doan-total">
           {loading
             ? 'Đang tải dữ liệu…'
             : result
@@ -198,24 +197,24 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
 
         <div data-testid="chan-doan-board" className="mt-3" aria-busy={loading || undefined}>
           {loading && (
-            <p data-testid="chan-doan-loading" role="status" aria-live="polite" className="flex min-h-[44px] items-center gap-2 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-4 py-3 text-sm font-medium text-[var(--his-ocean-header)]">
+            <p data-testid="chan-doan-loading" role="status" aria-live="polite" className="flex min-h-[44px] items-center gap-2 rounded border border-[#d8dde0] bg-[#f0f4f5] px-4 py-3 text-sm font-medium text-[#212b32]">
               <span aria-hidden="true" className="his-crud-spinner" />
               Đang tải dữ liệu chẩn đoán thật…
             </p>
           )}
           {!loading && error && (
-            <div data-testid="chan-doan-error" role="alert" className="rounded-[var(--his-radius-md)] border border-red-200 border-l-4 border-l-red-700 bg-red-50 px-4 py-3 text-sm text-red-800 shadow-[0_4px_14px_rgb(7_59_92/0.08)]">
+            <div data-testid="chan-doan-error" role="alert" className="rounded border border-red-200 border-l-4 border-l-red-700 bg-white px-4 py-3 text-sm text-red-800 shadow-none">
               <p className="font-semibold">Chưa tải được danh mục chẩn đoán</p>
               <p className="mt-1">{error}</p>
-              <button type="button" data-testid="chan-doan-retry" aria-label="Thử tải lại danh mục chẩn đoán" onClick={() => { pendingResultFocusRef.current = true; void load(appliedQ, page); }} className="mt-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--his-ocean-header)] transition hover:border-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
+              <button type="button" data-testid="chan-doan-retry" aria-label="Thử tải lại danh mục chẩn đoán" onClick={() => { pendingResultFocusRef.current = true; void load(appliedQ, page); }} className="mt-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#212b32] transition hover:border-[#003087] hover:bg-[#f0f4f5] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
                 Thử tải lại
               </button>
             </div>
           )}
           {!loading && !error && result && result.data.length === 0 && (
-            <div data-testid="chan-doan-empty" role="status" className="rounded-[var(--his-radius-md)] border border-dashed border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] px-4 py-6 text-center">
-              <p className="text-sm font-semibold text-[var(--his-ocean-deep)]">Không tìm thấy chẩn đoán nào khớp điều kiện tìm kiếm.</p>
-              <p className="mt-1 text-sm text-[var(--his-ocean-text-muted)]">Thử mã ICD-10 ngắn hơn hoặc một phần tên chẩn đoán, rồi bấm Tìm kiếm.</p>
+            <div data-testid="chan-doan-empty" role="status" className="rounded border border-dashed border-[#d8dde0] bg-[#f0f4f5] px-4 py-6 text-center">
+              <p className="text-sm font-semibold text-[#212b32]">Không tìm thấy chẩn đoán nào khớp điều kiện tìm kiếm.</p>
+              <p className="mt-1 text-sm text-[#4c6272]">Thử mã ICD-10 ngắn hơn hoặc một phần tên chẩn đoán, rồi bấm Tìm kiếm.</p>
             </div>
           )}
           {!loading && !error && result && result.data.length > 0 && (
@@ -224,7 +223,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                 <span aria-hidden="true">↔</span>
                 Bảng có thể vuốt ngang trên điện thoại để xem thêm cột.
               </p>
-              <div role="region" aria-label="Bảng danh mục chẩn đoán, cuộn ngang để xem thêm cột" tabIndex={0} className="his-crud-table his-crud-scroll max-w-full overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white shadow-[0_4px_14px_rgb(7_59_92/0.08)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
+              <div role="region" aria-label="Bảng danh mục chẩn đoán, cuộn ngang để xem thêm cột" tabIndex={0} className="his-crud-table his-crud-scroll max-w-full overflow-x-auto rounded border border-[#d8dde0] bg-white shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
                 <AppTable
                   caption="Danh mục chẩn đoán"
                   rows={result.data}
@@ -234,7 +233,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                       key: 'ZDDM',
                       header: 'Mã chẩn đoán',
                       render: (row: DiagnoseRow) => (
-                        <span data-testid="chan-doan-row" className="inline-flex min-h-[28px] items-center rounded-md border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-2 py-1 font-mono text-[13px] font-semibold text-[var(--his-ocean-header)]">
+                        <span data-testid="chan-doan-row" className="font-mono text-[13px] font-bold text-[#003087]">
                           {cell(row.ZDDM)}
                         </span>
                       ),
@@ -243,14 +242,14 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                       key: 'ZDMC',
                       header: 'Tên chẩn đoán',
                       render: (row: DiagnoseRow) => (
-                        <span className="font-semibold text-[var(--his-ocean-deep)] [overflow-wrap:anywhere]">{cell(row.ZDMC)}</span>
+                        <span className="font-semibold text-[#212b32] [overflow-wrap:anywhere]">{cell(row.ZDMC)}</span>
                       ),
                     },
                     {
                       key: 'ZDDM_ICD10',
                       header: 'Mã ICD-10 gốc',
                       render: (row: DiagnoseRow) =>
-                        cell(row.ZDDM_ICD10) === '—' ? '—' : <span className="inline-flex min-h-[28px] items-center rounded-md border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-2 py-1 font-mono text-[13px] font-semibold text-[var(--his-ocean-header)]">{cell(row.ZDDM_ICD10)}</span>,
+                        cell(row.ZDDM_ICD10) === '—' ? '—' : <span className="font-mono text-[13px] font-bold text-[#003087]">{cell(row.ZDDM_ICD10)}</span>,
                     },
                   ]}
                 />
@@ -267,7 +266,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                 >
                   Trang trước
                 </AppButton>
-                <span data-testid="chan-doan-pageinfo" role="status" aria-live="polite" aria-current="page" className="inline-flex min-h-[44px] items-center rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-semibold tabular-nums text-[var(--his-ocean-header)]">
+                <span data-testid="chan-doan-pageinfo" role="status" aria-live="polite" aria-current="page" className="inline-flex min-h-[44px] items-center text-sm font-semibold tabular-nums text-[#4c6272]">
                   Trang {page.toLocaleString('vi-VN')} / {totalPages.toLocaleString('vi-VN')}
                 </span>
                 <AppButton
