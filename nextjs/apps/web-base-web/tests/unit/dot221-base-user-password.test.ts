@@ -21,7 +21,8 @@ describe('dot-221 mật khẩu ban đầu tạo người dùng Base', () => {
     expect(c).toContain('if (f.createOnly && editingId) continue;');
     expect(c).toContain('...nested,');
     expect(c).toContain("!f.createOnly && f.type !== 'password'");
-    expect(c).toContain('value="******" disabled');
+    // Vòng 34 S3: ô mật khẩu readOnly + aria-disabled (tới được bằng Tab), vẫn mặt nạ/không gửi.
+    expect(c).toContain('value="******" readOnly aria-disabled="true"');
     // dot-1995: thêm nhánh email autoComplete, password vẫn new-password.
     expect(c).toContain("autoComplete={f.type === 'password' ? 'new-password' : f.type === 'email' ? 'email' : undefined}");
   });

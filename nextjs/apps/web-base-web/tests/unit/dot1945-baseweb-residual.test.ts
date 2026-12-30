@@ -141,7 +141,7 @@ describe('dot-1945 fix-forward dot-1938 + double-click/latest-wins ngoài BaseCr
     expect(client).toContain(
       'if (!config.submitAction || !form || savingRef.current || editLoadingRef.current) return;',
     );
-    expect(client).toContain('disabled={saving || editLoading || actionBusy || checkSaving} onClick={() => void submitForm()}>');
+    expect(client).toContain('aria-disabled={saving || editLoading || actionBusy || checkSaving} onClick={() => void submitForm()}>');
     expect(client).toContain("{saving ? 'Đang lưu…' : editLoading ? 'Đang tải…' : 'Lưu'}");
     expect(client).toContain('Đang tải bản ghi để sửa…');
     // openEdit xóa form cũ + khóa ngay khi bắt đầu nạp.
@@ -172,7 +172,8 @@ describe('dot-1945 fix-forward dot-1938 + double-click/latest-wins ngoài BaseCr
     expect(client.split('actionBusyRef.current = false;').length - 1).toBe(2);
     // dot-3409: nút Thêm mới ở trạng thái rỗng (emptyState) cũng
     // disabled={writeBusy} nên 5 chỗ — khóa chặt hơn dot-1945, không nới.
-    expect(client.split('disabled={writeBusy}').length - 1).toBe(5);
+    // Vòng 34 S3: cùng 5 chỗ, aria-disabled thay disabled gốc + guard.
+    expect(client.split('aria-disabled={writeBusy}').length - 1).toBe(5);
     // checkPanel save khóa đồng bộ như saving.
     expect(client).toContain('checkSavingRef.current');
     expect(client).toContain("if (!checkPanel || checkState !== 'ready' || checkSavingRef.current) return;");

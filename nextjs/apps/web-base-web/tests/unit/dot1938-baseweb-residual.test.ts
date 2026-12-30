@@ -109,7 +109,7 @@ describe('dot-1938 race/identity/loading BaseWeb', () => {
     expect(client).toContain('if (!config.submitAction || !form || savingRef.current || editLoadingRef.current) return;');
     expect(client).toContain('savingRef.current = true;');
     expect(client).toContain('savingRef.current = false;');
-    expect(client).toContain("disabled={saving || editLoading || actionBusy || checkSaving} onClick={() => void submitForm()}>");
+    expect(client).toContain("aria-disabled={saving || editLoading || actionBusy || checkSaving} onClick={() => void submitForm()}>");
     expect(client).toContain("{saving ? 'Đang lưu…' : editLoading ? 'Đang tải…' : 'Lưu'}");
     // Tiền lệ seqRef DiagnoseLookup giữ nguyên.
     expect(read('src/components/DiagnoseLookup.tsx')).toContain('const seqRef = useRef(0);');

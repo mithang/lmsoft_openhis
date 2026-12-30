@@ -102,8 +102,11 @@ describe('vòng 21 S4: thanh công cụ, phân trang, biểu mẫu có ngữ c�
     expect((crud.match(/Tải lại danh sách \$\{config\.title\}/g) ?? []).length).toBe(2);
   });
   it('phân trang nêu trang đích, biểu mẫu là region có nhãn', () => {
-    expect(crud).toContain('aria-label={`Trang trước, tới trang ${Math.max(1, page - 1)}`}');
-    expect(crud).toContain('aria-label={`Trang sau, tới trang ${Math.min(totalPages, page + 1)}`}');
+    // Vòng 34 S3: nhãn biên riêng + ngữ cảnh danh mục, nhãn thường giữ trang đích.
+    expect(crud).toContain('`Trang trước, tới trang ${page - 1} — ${config.title}`');
+    expect(crud).toContain('đã ở trang đầu tiên, không có trang trước');
+    expect(crud).toContain('`Trang sau, tới trang ${page + 1} — ${config.title}`');
+    expect(crud).toContain('đã ở trang cuối cùng, không có trang sau');
     expect(crud).toContain(
       "role=\"region\" aria-label={`${editingId ? 'Sửa' : 'Thêm mới'} ${config.title}`}",
     );
