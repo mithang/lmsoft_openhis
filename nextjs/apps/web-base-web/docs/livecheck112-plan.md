@@ -415,11 +415,11 @@ trước, theo tiêu chí riêng từng mục trong bảng 112 mục ở trên,
 
 | Mã | Mục ma trận | Controller/Action gốc | Điều phải chứng minh khi kiểm lại |
 | --- | ---: | --- | --- |
-| LC-030 | 35 | `Organize/GetAuthOrganizeList` | Danh sách cơ sở được ủy quyền và trạng thái tích chọn khớp dữ liệu thật của ứng dụng đã chọn; ứng dụng chưa có ủy quyền hiện trạng thái rỗng trung thực |
-| LC-036 | 42 | `Application/Organizes` | Trang ủy quyền mở đúng ngữ cảnh ứng dụng đã chọn, trạng thái tích chọn khớp dữ liệu thật trên máy tính và điện thoại, không tích sẵn sai và không mất trạng thái khi tải lại trang |
-| LC-037 | 43 | `Application/UpdateAuthOrganizeList` | Chỉ ghi trên ứng dụng giả đánh dấu rõ; số đếm ủy quyền trước và sau khớp số dòng thật đã thêm và bớt, khôi phục nguyên trạng; danh sách rỗng bị chặn đúng gốc và cho 0 lần ghi |
-| LC-038 | 44 | `Application/AuthAllOrganize` | Chỉ thao tác trên ứng dụng giả đánh dấu rõ; ủy quyền tất cả cho số đếm sau khớp toàn bộ cơ sở thật được phép, không ghi trùng dòng đã có, rồi khôi phục nguyên trạng |
-| LC-039 | 45 | `Application/AuthCancelAllOrganize` | Chỉ thao tác trên ứng dụng giả đánh dấu rõ; hủy ủy quyền tất cả xóa đúng toàn bộ ủy quyền của ứng dụng giả, số đếm sau bằng 0, không chạm ủy quyền của ứng dụng thật, rồi khôi phục nguyên trạng |
+| `LC-030` | 35 | `Organize/GetAuthOrganizeList` | Danh sách cơ sở được ủy quyền và trạng thái tích chọn khớp dữ liệu thật của ứng dụng đã chọn; ứng dụng chưa có ủy quyền hiện trạng thái rỗng trung thực |
+| `LC-036` | 42 | `Application/Organizes` | Trang ủy quyền mở đúng ngữ cảnh ứng dụng đã chọn, trạng thái tích chọn khớp dữ liệu thật trên máy tính và điện thoại, không tích sẵn sai và không mất trạng thái khi tải lại trang |
+| `LC-037` | 43 | `Application/UpdateAuthOrganizeList` | Chỉ ghi trên ứng dụng giả đánh dấu rõ; số đếm ủy quyền trước và sau khớp số dòng thật đã thêm và bớt, khôi phục nguyên trạng; danh sách rỗng bị chặn đúng gốc và cho 0 lần ghi |
+| `LC-038` | 44 | `Application/AuthAllOrganize` | Chỉ thao tác trên ứng dụng giả đánh dấu rõ; ủy quyền tất cả cho số đếm sau khớp toàn bộ cơ sở thật được phép, không ghi trùng dòng đã có, rồi khôi phục nguyên trạng |
+| `LC-039` | 45 | `Application/AuthCancelAllOrganize` | Chỉ thao tác trên ứng dụng giả đánh dấu rõ; hủy ủy quyền tất cả xóa đúng toàn bộ ủy quyền của ứng dụng giả, số đếm sau bằng 0, không chạm ủy quyền của ứng dụng thật, rồi khôi phục nguyên trạng |
 
 Cả năm mục dùng chung một lượt đăng nhập, ảnh máy tính và điện
 thoại sau đăng nhập cho từng mục, phiên không hết hạn sớm trong
@@ -607,5 +607,103 @@ danh sách kiểm tra chi tiết `docs/round14-l3-f2-checklist.md`:
   giữ nguyên PARTIAL hoặc hạ MISSING kèm defect, mục chưa chạy
   giữ nguyên chưa kiểm tra trực tiếp.
 - Cổng xóa Web MVC vẫn đóng sau vòng 16 trong mọi trường hợp;
+  chỉ xét xóa sau khi đủ 112 mục PASS live, đủ 100 vòng review
+  thật và parent kiểm chứng xong.
+
+## Cập nhật vòng 17: PASS live 26/112, họ F3 đạt 16/16 và kế hoạch đợt L3 (slice S6b)
+
+Mục này chỉ thêm cập nhật vòng 17, không đổi bảng 112 mục và
+không tự nâng trạng thái mục nào. Nền vòng 17 là `38451034c` sau
+khi các slice vòng 16 đã hợp nhất; slice S6b thay slice S6 bị
+chặn execution-risk ở worktree cũ (worktree cũ giữ nguyên, không
+đụng), chạy trên worktree mới do controller provision, branch
+`dot-r17-baseweb-s6b-docs`.
+
+Kết quả kiểm tra trực tiếp vòng 16 đã đóng họ F3: năm mục ủy
+quyền LC-030 `Organize/GetAuthOrganizeList`, LC-036
+`Application/Organizes`, LC-037
+`Application/UpdateAuthOrganizeList`, LC-038
+`Application/AuthAllOrganize` và LC-039
+`Application/AuthCancelAllOrganize` kiểm lại đạt trọn 5/5, nên
+đợt L2 họ F3 đạt trọn **16/16** (11 mục đạt từ vòng 13 cộng 5
+mục kiểm lại). Cộng đợt L1 đạt trọn 10/10, PASS live ghi nhận
+**26/112**, PARTIAL tầng kiểm tra trực tiếp còn **0/112** và
+**86/112** mục chưa kiểm tra trực tiếp. Kiểm tra cộng số:
+26 + 0 + 86 = 112. Slice này không tự nâng PASS: mức 26/112 là
+ghi nhận kết quả kiểm tra trực tiếp vòng 16, parent kiểm chứng
+bằng chứng để chốt chính thức từng mục; không mục L3 nào được
+nâng trước khi có bằng chứng vòng 17 của chính mục đó.
+
+### Điều kiện tiên quyết của vòng 17
+
+1. Điều kiện mở đợt L3 đã thỏa: năm mục F3 còn PARTIAL đã kiểm
+   lại đạt trọn 5/5 ở vòng 16, họ F3 đạt 16/16, nên đợt L3 mở
+   đúng thứ tự đã chốt, không né defect đang mở nào.
+2. Bản dựng phải qua cổng bộ nhớ đã chốt (heap1536, bộ nhớ khả
+   dụng tối thiểu 1400MB, một bản dựng tại một thời điểm); chưa
+   qua cổng thì ghi rõ bị chặn và không lấy ảnh hay bằng chứng
+   cũ thay thế.
+3. Dịch vụ nền thật phải kiểm chứng trực tiếp trước khi đăng
+   nhập, SSO qua `http://127.0.0.1:5208`. Đăng nhập tối đa một
+   lần với giá trị băm đã kiểm tra trước khi đăng nhập; sai một
+   lần là dừng và điều tra, không thử lại, không lộ khóa phiên.
+4. Đọc lại trạng thái `identitySig` trong
+   `docs/identity-sig-registry.md` tại thời điểm chạy; luồng
+   thật nhận lỗi chữ ký thì dừng, ghi defect, không tắt kiểm
+   chứng để cho qua.
+5. Ghi sổ từng yêu cầu theo thời gian, route, mã HTTP và
+   `sub_code` khi có. Mọi thăm dò không hợp lệ phải cho 0 lần
+   ghi và số bản ghi trước và sau không đổi; bất kỳ lần ghi nào
+   ngoài hàng giả đánh dấu rõ đều phải công khai ngay kèm cách
+   dọn và dừng đợt cho tới khi parent xử lý.
+
+### Đợt L3 họ F2, 13 mục LC-011 đến LC-023
+
+Đợt L3 kiểm đủ 13 mục theo tiêu chí riêng từng mục trong bảng
+112 mục ở trên và danh sách kiểm tra chi tiết
+`docs/round14-l3-f2-checklist.md`:
+
+- LC-011 đến LC-016, từ điển dữ liệu `ItemsData` ở `/tu-dien`:
+  trang, biểu mẫu thêm và sửa, danh sách chọn, lưới, nạp biểu
+  mẫu và lưu biểu mẫu.
+- LC-017 đến LC-023, loại dữ liệu `ItemsType` ở
+  `/du-lieu-co-ban/sys-items`: trang, biểu mẫu thêm và sửa, cây
+  chọn loại cha, cây loại, lưới cây, nạp biểu mẫu và lưu biểu
+  mẫu.
+- Thứ tự trong đợt: đọc dữ liệu thật trước, rồi thăm dò biểu
+  mẫu không hợp lệ trước khi lưu cho 0 lần ghi (bỏ tích hộp kiểm
+  trạng thái đang tích sẵn trước khi bấm lưu), cuối cùng mới ghi
+  trên hàng giả đánh dấu rõ trong một cửa sổ ngắn rồi vô hiệu,
+  khôi phục và dọn sạch theo giao thức hàng giả của danh sách
+  kiểm tra L3. Không sửa và không lưu bất kỳ bản ghi thật nào;
+  mã bản ghi không tồn tại dùng để thăm dò phải thật sự không tồn
+  tại, không đệm khoảng trắng vào mã thật.
+- Bằng chứng từng mục gồm thời gian, route, mã HTTP và
+  `sub_code` khi có, ảnh máy tính và điện thoại sau đăng nhập
+  (mục không có trang riêng thì ảnh của trang chứa nó, ghi rõ
+  trang chứa), số lần ghi, số bản ghi trước và sau nếu có ghi,
+  giao diện xanh nước biển và trắng, tiếng Việt đủ dấu, phiên
+  không hết hạn sớm và tải lại trang giữa chừng vẫn giữ phiên.
+
+### Tiêu chí nâng PASS live và trần của vòng 17
+
+- Mức hiện tại là PASS live **26/112** ghi nhận từ vòng 16 (đợt
+  L1 10/10, đợt L2 họ F3 16/16), PARTIAL tầng kiểm tra trực tiếp
+  0/112, chưa kiểm tra trực tiếp 86/112. Slice này không tự nâng
+  PASS và không mục L3 nào được nâng trước bằng chứng của chính
+  nó: web-checker chỉ đề nghị nâng từng mục khi bằng chứng vòng
+  17 của chính mục đó đủ năm điều kiện ở mục tiêu chí nâng trạng
+  thái của tài liệu này, parent kiểm chứng bằng chứng đó xong
+  mới ghi PASS live chính thức. Không nâng hàng loạt theo họ,
+  không nâng theo kết quả vòng trước, kiểm thử targeted hay bản
+  dựng xanh.
+- Trần của vòng 17 là **39/112** nếu đợt L3 đạt trọn 13/13:
+  26 + 13 = 39, còn lại 73 mục của các đợt L4 đến L7 chưa kiểm
+  tra trực tiếp (39 + 73 = 112). Đây là trần theo phạm vi vòng
+  17, không phải kết quả hiện tại. Đạt một phần thì PASS live
+  bằng 26 cộng số mục L3 đạt thật, mục còn defect giữ nguyên
+  PARTIAL hoặc hạ MISSING kèm defect, mục chưa chạy giữ nguyên
+  chưa kiểm tra trực tiếp.
+- Cổng xóa Web MVC vẫn đóng sau vòng 17 trong mọi trường hợp;
   chỉ xét xóa sau khi đủ 112 mục PASS live, đủ 100 vòng review
   thật và parent kiểm chứng xong.

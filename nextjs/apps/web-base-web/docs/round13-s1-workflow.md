@@ -25,7 +25,7 @@
 - Khoảng trống đo được trong mã hiện tại:
   1. Khung chưa có thanh trạng thái cuối trang: cuối mỗi trang
      quản trị không có tên cổng, mục đang xem hay nhắc nghiệp vụ,
-     khác thói quen khung quản trị hệ thống bệnh viện.
+     khác tập quán khung quản trị hệ thống bệnh viện.
   2. Danh mục điều hướng điện thoại (mục mở/đóng) giữ nguyên
      trạng thái mở sau khi chuyển trang phía máy khách, đẩy nội
      dung chính xuống dưới toàn bộ mục điều hướng.

@@ -767,3 +767,74 @@ live, đủ 100 vòng review thật và parent kiểm chứng xong.
 Quy trình vòng 16 slice S6 đủ sáu bước Planning → Review →
 Development → Testing → Review → Publishing, ghi tại
 `docs/round16-s6-workflow.md`.
+
+## Vòng 17: PASS live 26/112 sau vòng 16 và kế hoạch đợt L3 (slice S6b)
+
+Vòng 17 là review round tiếp theo tiến tới 100 vòng review thật,
+mở từ `38451034c` sau khi các slice vòng 16 đã hợp nhất. Slice
+S6b thay slice S6 bị chặn execution-risk ở worktree cũ (worktree
+cũ giữ nguyên, không đụng), chạy trên worktree mới do controller
+provision, branch `dot-r17-baseweb-s6b-docs`. Slice này chỉ cập
+nhật tài liệu: không sửa mã nguồn, không sửa kiểm thử, không sửa
+dữ liệu, không đăng nhập, không tự nâng PASS, không tự hợp nhất,
+không tự đẩy mã, không xóa Web MVC và không đụng cây HO71.
+
+Trạng thái thật tại điểm mở vòng 17, tách bạch các tầng số liệu:
+
+| Chỉ số | Giá trị |
+| --- | --- |
+| Mẫu số hiệu lực | **112** mục (lịch sử 131 mục giữ nguyên PASS 112, PARTIAL 0, MISSING 1, BLOCKED 18 ở tầng mã nguồn) |
+| PASS-code | **112/112**, không mục nào đổi trạng thái ở tầng mã nguồn |
+| Đợt L1 (10 mục LC-001 đến LC-010, họ F1) | Đạt trọn **10/10** ở vòng 13, gồm chứng minh phiên trượt quá 30 phút |
+| Đợt L2 (16 mục LC-024 đến LC-039, họ F3) | Đạt trọn **16/16** ở vòng 16: 11 mục đạt từ vòng 13 cộng 5 mục ủy quyền LC-030 và LC-036 đến LC-039 kiểm lại đạt trọn 5/5, hết PARTIAL tầng kiểm tra trực tiếp |
+| PASS live | **26/112** (10 mục L1 + 16 mục L2/F3) ghi nhận từ kết quả kiểm tra trực tiếp vòng 16; slice này không tự nâng thêm mục nào, parent kiểm chứng bằng chứng để chốt chính thức từng mục |
+| PARTIAL tầng kiểm tra trực tiếp | **0/112** |
+| Chưa kiểm tra trực tiếp | **86/112** (đợt L3 đến L7 chưa chạy) |
+| Cổng xóa Web MVC | Vẫn đóng |
+
+Kiểm tra cộng số: 26 mục PASS live + 0 mục PARTIAL + 86 mục
+chưa kiểm tra trực tiếp = 112 mục của mẫu số hiệu lực. Năm mục
+ủy quyền từng PARTIAL ở vòng 13 (LC-030
+`Organize/GetAuthOrganizeList`, LC-036 `Application/Organizes`,
+LC-037 `Application/UpdateAuthOrganizeList`, LC-038
+`Application/AuthAllOrganize`, LC-039
+`Application/AuthCancelAllOrganize`) đã kiểm lại đạt ở vòng 16:
+trạng thái tích chọn khớp dữ liệu ủy quyền thật, số đếm trước và
+sau khớp số dòng ủy quyền thật, hủy ủy quyền tất cả đúng phạm vi
+ứng dụng giả đánh dấu rõ và danh sách rỗng bị chặn đúng gốc.
+Defect nhóm trạng thái tích chọn (checkstate), số đếm (counts) và
+`AuthCancelAll` vì vậy đã đóng ở tầng kiểm tra trực tiếp; họ F3
+đạt trọn 16/16.
+
+Kế hoạch kiểm tra trực tiếp vòng 17 là đợt L3 họ F2, 13 mục
+LC-011 đến LC-023, mở được vì điều kiện tiên quyết đã thỏa: năm
+mục F3 còn PARTIAL đã kiểm lại đạt trọn 5/5 ở vòng 16. Đợt L3
+gồm từ điển dữ liệu LC-011 đến LC-016 ở `/tu-dien` và loại dữ
+liệu LC-017 đến LC-023 ở `/du-lieu-co-ban/sys-items`, chạy theo
+tiêu chí riêng từng mục trong `docs/livecheck112-plan.md` và danh
+sách kiểm tra chi tiết `docs/round14-l3-f2-checklist.md`: đọc dữ
+liệu thật trước, thăm dò biểu mẫu không hợp lệ trước khi lưu cho
+0 lần ghi, ghi duy nhất trên hàng giả đánh dấu rõ rồi vô hiệu,
+khôi phục và dọn sạch, ảnh máy tính và điện thoại sau đăng nhập,
+tiếng Việt đủ dấu, phiên không hết hạn sớm trong suốt đợt.
+
+Tiêu chí nâng PASS live giữ nguyên và slice này không tự nâng
+PASS: chỉ đề nghị nâng từng mục L3 khi bằng chứng vòng 17 của
+chính mục đó đủ năm điều kiện ở mục tiêu chí nâng trạng thái
+trong `docs/livecheck112-plan.md`, và chỉ ghi PASS live chính
+thức sau khi web-checker giao bằng chứng và parent kiểm chứng
+xong. Không nâng hàng loạt theo họ, không nâng theo kết quả vòng
+trước, kiểm thử targeted hay bản dựng xanh. Mục còn defect giữ
+nguyên PARTIAL tầng kiểm tra trực tiếp hoặc hạ MISSING kèm defect
+cụ thể; mục chưa chạy giữ nguyên chưa kiểm tra trực tiếp.
+
+Trần của vòng 17 là **39/112** nếu đợt L3 đạt trọn 13/13
+(26 + 13 = 39), còn lại 73 mục của các đợt L4 đến L7 chưa kiểm
+tra trực tiếp (39 + 73 = 112). Đạt một phần thì PASS live bằng
+26 cộng số mục L3 đạt thật. Cổng xóa Web MVC vẫn đóng trong mọi
+trường hợp của vòng này; chỉ xét xóa sau khi đủ 112 mục PASS
+live, đủ 100 vòng review thật và parent kiểm chứng xong.
+
+Quy trình vòng 17 slice S6b đủ sáu bước Planning → Review →
+Development → Testing → Review → Publishing, ghi tại
+`docs/round17-s6-workflow.md`.

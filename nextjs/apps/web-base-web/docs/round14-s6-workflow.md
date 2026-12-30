@@ -79,8 +79,8 @@
   `dot3393` (quy trình vòng 8) và `dot3399` (ma trận vòng 9).
 - Kết quả: 7/8 file đạt, 52/53 kiểm thử đạt. File duy nhất đỏ
   là `dot3354` với một kiểm thử: bộ quét tiếng Việt báo âm
-  tiết `quen` trong `docs/round13-s1-workflow.md` (cụm thói
-  quen viết đúng chính tả nhưng âm tiết này nằm trong danh
+  tiết `quen` trong `docs/round13-s1-workflow.md` (cụm từ chỉ tập quán
+  viết đúng chính tả nhưng âm tiết này nằm trong danh
   sách âm tiết thiếu dấu bị cấm). Đây là lỗi đỏ có sẵn trên
   nền V2.2 `5eeac579f`, nằm ở tài liệu vòng 13 ngoài phạm vi
   slice S6; hai tài liệu đã sửa trong slice này không phát
