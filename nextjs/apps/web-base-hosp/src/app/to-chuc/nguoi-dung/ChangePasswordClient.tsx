@@ -141,13 +141,13 @@ export function ChangePasswordClient({
       id="change-password-panel"
       tabIndex={-1}
       aria-busy={busy}
-      className="his-form-card mt-6 max-w-xl"
+      className="his-form-card mt-6 w-full max-w-none"
       aria-label="Đổi mật khẩu cá nhân"
     >
       <h2 className="his-form-section-title">Đổi mật khẩu cá nhân</h2>
       {mustChangePassword ? (
         <p
-          className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 rounded-2xl border-l-4 border-l-amber-500 bg-gradient-to-b from-amber-50 to-white font-medium shadow-sm"
+          className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 rounded-lg border-l-4 border-l-amber-500 font-medium shadow-sm"
           role="alert"
         >
           Hệ thống buộc đổi mật khẩu: tài khoản đang dùng mật khẩu tạm do quản

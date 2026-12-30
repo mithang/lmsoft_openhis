@@ -23,7 +23,7 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      {/* dot-3303 premium: banner hero Tổ chức (chỉ trình bày). */}
+      {/* Mẫu 3 S3: đầu trang trắng nghiêm túc (chỉ trình bày). */}
       <ToChucHero
         icon="to-hop"
         description="Đối chiếu danh mục thuốc, vật tư và hạng mục với mã bảo hiểm y tế theo các tab tra cứu của hệ thống gốc."
@@ -31,8 +31,8 @@ export default async function Page() {
       >
         <h1 className="text-2xl font-bold text-slate-900">Tổ hợp (mẫu gộp)</h1>
       </ToChucHero>
-      {/* dot-3318 premium đợt 5: phạm vi trình bày riêng nhóm Tổ chức. */}
-      <div className="tc5-scope">
+      {/* Mẫu 3 S3: phạm vi full màn hình riêng nhóm Tổ chức. */}
+      <div className="tc5-scope w-full max-w-none">
       <CombinationClient />
     </div>
     </Shell>

@@ -402,7 +402,7 @@ export function UserSelectorTree() {
           aria-haspopup="dialog"
           aria-expanded={dialogOpen}
           onClick={() => setDialogOpen(true)}
-          className="min-h-[44px] rounded-md bg-[#0A4D73] px-4 py-2 text-sm font-medium text-white hover:bg-[#073B5C] rounded-xl bg-gradient-to-br from-[#0A4D73] to-[#062F49] font-semibold shadow-md ring-1 ring-[#04263B]/20 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2"
+          className="min-h-[44px] rounded-md bg-[#0A4D73] px-4 py-2 text-sm font-medium text-white hover:bg-[#073B5C] rounded-md font-semibold shadow-sm ring-1 ring-[#04263B]/20 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2"
         >
           Mở hộp chọn người dùng
         </button>
@@ -431,12 +431,12 @@ export function UserSelectorTree() {
         }}
       />
       {error ? (
-        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 rounded-2xl border-l-4 border-l-red-600 bg-gradient-to-b from-red-50 to-white shadow-sm text-sm text-red-800">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 rounded-lg border-l-4 border-l-red-600 shadow-sm text-sm text-red-800">
           {error}
         </div>
       ) : null}
       {loading ? (
-        <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-[#0A5C8C] bg-gradient-to-b from-[#F4F9FC] to-white p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải cây người dùng…</p>
+        <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-lg border border-l-4 border-l-[#0A5C8C] p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải cây người dùng…</p>
       ) : flat.length === 0 && !error ? (
         <p className="mt-3 text-sm text-slate-600">
           Không có người dùng nào trong cây chọn với tùy chọn hiện tại.
@@ -480,7 +480,7 @@ export function UserSelectorTree() {
           })}
         </ul>
       )}
-      <div className="mt-4 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 rounded-2xl border-l-4 border-l-[#0A5C8C] bg-gradient-to-b from-[#F4F9FC] to-white shadow-sm">
+      <div className="mt-4 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 rounded-lg border-l-4 border-l-[#0A5C8C] shadow-sm">
         <p className="font-medium" aria-live="polite">
           {/* dot-2673 (review124 X-36): đếm chọn 3 trạng thái —
               tải lại không hiện số/danh sách cũ, lỗi tải không

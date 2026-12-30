@@ -45,9 +45,9 @@ import {
 type Row = Record<string, unknown>;
 
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm rounded-xl bg-slate-50/70 shadow-inner focus:border-[#0A4D73] focus:bg-white focus:ring-2 focus:ring-[#0A5C8C]/40 text-slate-900';
+  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm rounded-md bg-white focus:border-[#0A4D73] focus:bg-white focus:ring-2 focus:ring-[#0A5C8C]/40 text-slate-900';
 const btnCls =
-  'inline-flex min-h-[44px] items-center rounded-md bg-[#0A4D73] px-4 py-2 text-sm font-medium text-white hover:bg-[#073B5C] rounded-xl bg-gradient-to-br from-[#0A4D73] to-[#062F49] font-semibold shadow-md ring-1 ring-[#04263B]/20 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2 disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center rounded-md bg-[#0A4D73] px-4 py-2 text-sm font-medium text-white hover:bg-[#073B5C] rounded-md font-semibold shadow-sm ring-1 ring-[#04263B]/20 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2 disabled:opacity-50';
 const btnGhostCls =
   'inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50';
 
@@ -111,10 +111,10 @@ function Grid({
       </p>
     );
   return (
-    <div id={gridId} className="overflow-x-auto rounded-md border border-slate-200 rounded-2xl bg-white shadow-md ring-1 ring-slate-200/70" tabIndex={0} role="region" aria-label={`Bảng ${caption} (cuộn ngang)`}>
-      <table className="tc5-table min-w-full text-left text-sm">
+    <div id={gridId} className="overflow-x-auto rounded-md border border-slate-200 rounded-lg bg-white shadow-sm ring-1 ring-slate-200/70" tabIndex={0} role="region" aria-label={`Bảng ${caption} (cuộn ngang)`}>
+      <table className="tc5-table w-full text-left text-sm">
         <caption className="sr-only">{caption}</caption>
-        <thead className="bg-slate-50 text-slate-600 bg-gradient-to-r from-[#073B5C] to-[#0A5C8C] text-white [&_th]:py-3 [&_th]:text-xs [&_th]:font-bold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-white">
+        <thead className="bg-slate-50 text-slate-600 text-slate-700 [&_th]:py-3 [&_th]:text-xs [&_th]:font-bold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-slate-700">
           <tr>
             {columns.map((c) => (
               <th key={c.name} scope="col" className="whitespace-nowrap px-3 py-2 font-medium">
@@ -143,9 +143,9 @@ function Grid({
               }
               className={
                 selectedIndex === i
-                  ? 'border-t border-slate-100 bg-[#F4F9FC]'
+                  ? 'border-t border-slate-100 bg-white'
                   : onRowClick
-                    ? 'cursor-pointer border-t border-slate-100 hover:bg-[#F4F9FC]'
+                    ? 'cursor-pointer border-t border-slate-100 hover:bg-slate-50'
                     : 'border-t border-slate-100'
               }
             >
@@ -177,7 +177,7 @@ function Grid({
                     {/* dot-2780 A021: dòng seed giả ZZFAKE từ API
                         phải gắn nhãn, không trình như dữ liệu thật. */}
                     {ci === 0 && combinationRowIsZzfake(row) && (
-                      <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900">
+                      <span className="ml-2 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-xs font-medium text-slate-700">
                         Dữ liệu giả ZZFAKE
                       </span>
                     )}
@@ -230,9 +230,9 @@ function CatalogFakeFallback({ type, keyword }: { type: string; keyword: string 
         production; không dùng mẫu này để đối mã hay quyết toán. {COMBINATION_YIBAO_RESIDUAL}
       </p>
       <div className="overflow-x-auto rounded-md border border-amber-200 bg-white" tabIndex={0} role="region" aria-label="Bảng catalog mẫu ZZFAKE (cuộn ngang)">
-        <table className="tc5-table min-w-full text-left text-sm">
+        <table className="tc5-table w-full text-left text-sm">
           <caption className="sr-only">Catalog mẫu ZZFAKE đối chiếu danh mục</caption>
-          <thead className="bg-amber-100 text-amber-950">
+          <thead className="bg-slate-100 text-slate-700">
             <tr>
               {['Tên', 'Mã', 'Mã BHYT quốc gia', 'Quy cách thuốc', 'Đã đối chiếu chưa'].map((h) => (
                 <th key={h} scope="col" className="whitespace-nowrap px-3 py-2 font-medium">{h}</th>
@@ -253,7 +253,7 @@ function CatalogFakeFallback({ type, keyword }: { type: string; keyword: string 
                   >
                     {row.name}
                   </button>
-                  <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900">
+                  <span className="ml-2 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-xs font-medium text-slate-700">
                     Dữ liệu giả ZZFAKE
                   </span>
                 </td>
@@ -593,7 +593,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
         {/* dot-3075: bảng vendor vắng -> rỗng + ghi chú thân thiện
             thay 502 đỏ; catalog vẫn mở mẫu ZZFAKE gắn nhãn giả. */}
         {sysNotice && !sysLoading && !sysError && (
-          <p role="note" className="rounded-md bg-amber-50 px-3 py-2 rounded-2xl border border-amber-200 border-l-4 border-l-amber-500 shadow-sm text-sm text-amber-900">
+          <p role="note" className="rounded-md bg-amber-50 px-3 py-2 rounded-lg border border-amber-200 border-l-4 border-l-amber-500 shadow-sm text-sm text-amber-900">
             {sysNotice}
           </p>
         )}
@@ -737,7 +737,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
             caption={tab.ybTitle ?? tab.systemTitle}
           />
           {ybNotice && !ybLoading && !ybError && (
-            <p role="note" className="rounded-md bg-amber-50 px-3 py-2 rounded-2xl border border-amber-200 border-l-4 border-l-amber-500 shadow-sm text-sm text-amber-900">
+            <p role="note" className="rounded-md bg-amber-50 px-3 py-2 rounded-lg border border-amber-200 border-l-4 border-l-amber-500 shadow-sm text-sm text-amber-900">
               {ybNotice}
             </p>
           )}

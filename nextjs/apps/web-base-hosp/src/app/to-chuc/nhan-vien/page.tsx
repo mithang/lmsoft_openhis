@@ -31,8 +31,8 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       {/* dot-2922 (review163 X-21): scoped 44px cho control do component dùng chung render trên route này (BaseCrud/export/ErrorState) — không sửa shared/globals/Shell; hộp checkbox 44px, glyph giữ 24px qua padding, label min-h 44px. */}
-      <div className="tc5-scope [&_button]:min-h-[44px] [&_input]:min-h-[44px] [&_select]:min-h-[44px] [&_textarea]:min-h-[44px] [&_label]:min-h-[44px] [&_input[type=checkbox]]:h-11 [&_input[type=checkbox]]:w-11 [&_input[type=checkbox]]:shrink-0 [&_input[type=checkbox]]:cursor-pointer [&_input[type=checkbox]]:p-2.5 [&_input[type=radio]]:h-11 [&_input[type=radio]]:w-11 [&_input[type=radio]]:p-2.5">
-      {/* dot-3303 premium: banner hero Tổ chức (chỉ trình bày). */}
+      <div className="tc5-scope w-full max-w-none [&_button]:min-h-[44px] [&_input]:min-h-[44px] [&_select]:min-h-[44px] [&_textarea]:min-h-[44px] [&_label]:min-h-[44px] [&_input[type=checkbox]]:h-11 [&_input[type=checkbox]]:w-11 [&_input[type=checkbox]]:shrink-0 [&_input[type=checkbox]]:cursor-pointer [&_input[type=checkbox]]:p-2.5 [&_input[type=radio]]:h-11 [&_input[type=radio]]:w-11 [&_input[type=radio]]:p-2.5">
+      {/* Mẫu 3 S3: đầu trang trắng nghiêm túc (chỉ trình bày). */}
       <ToChucHero
         icon="nhan-vien"
         description="Nhân viên bệnh viện theo chức vụ — dữ liệu thật, chỉ đọc ở danh sách đầu trang; hồ sơ và quan hệ nhân viên quản trị ở các mục bên dưới."
@@ -40,7 +40,7 @@ export default async function Page() {
       >
         <h1 className="text-2xl font-bold text-slate-900">Nhân viên</h1>
       </ToChucHero>
-      <p className="mb-4 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 shadow-sm">
+      <p className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 shadow-sm">
         Lưu ý: nguồn là danh sách bác sĩ/nhân viên LIS theo chức vụ (HisDoctor) — mỗi dòng một chức
         vụ, cùng một người có thể xuất hiện nhiều dòng. Đây không phải hồ sơ nhân viên SysStaff đầy
         đủ ở mục quản trị bên dưới (xuất Excel/tải ảnh lên không mở). Tên và chức vụ hiển thị nguyên văn như hệ thống gốc.

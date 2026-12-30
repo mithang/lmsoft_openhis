@@ -281,7 +281,7 @@ export function StaffSignaturePreview({
           Chưa có bản ghi nhân viên nên chưa có ảnh chữ ký điện tử.
         </span>
       ) : state.kind === 'loading' ? (
-        <span role="status" className="his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-[#0A5C8C] bg-gradient-to-b from-[#F4F9FC] to-white p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải ảnh chữ ký…</span>
+        <span role="status" className="his-state flex items-center gap-3 rounded-lg border border-l-4 border-l-[#0A5C8C] p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải ảnh chữ ký…</span>
       ) : state.kind === 'error' ? (
         <>
           <span aria-live="polite" className="text-sm text-red-700">
@@ -345,7 +345,7 @@ export function StaffSignaturePreview({
           aria-describedby={uploadError ? `${hintId} ${errorId}` : hintId}
           disabled={checking || saving}
           onChange={(e) => void onFileChange(e.currentTarget)}
-          className="mt-1 block min-h-[44px] w-full max-w-md text-sm text-slate-700 file:mr-3 file:min-h-[44px] file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-2.5 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-100"
+          className="mt-1 block min-h-[44px] w-full text-sm text-slate-700 file:mr-3 file:min-h-[44px] file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-2.5 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-100"
         />
         <p id={hintId} className="mt-1 text-xs text-slate-500">
           Chỉ .jpg/.png, tối đa 10kb như hệ thống gốc. Chọn ảnh để kiểm tra
@@ -423,7 +423,7 @@ export function StaffSignaturePreview({
               <p
                 data-testid="staff-picture-upload-need-staff"
                 aria-live="polite"
-                className="w-full rounded-md border border-amber-300 bg-amber-50 px-3 py-2 rounded-2xl border-l-4 border-l-amber-500 shadow-sm text-sm text-amber-900"
+                className="w-full rounded-md border border-amber-300 bg-amber-50 px-3 py-2 rounded-lg border-l-4 border-l-amber-500 shadow-sm text-sm text-amber-900"
               >
                 Ảnh hợp lệ và đang xem trước tại chỗ, nhưng chưa lưu được:
                 hãy lưu bản ghi nhân viên trước rồi chọn lại ảnh để lưu chữ

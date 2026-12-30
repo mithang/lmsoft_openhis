@@ -218,14 +218,14 @@ function RelationSection({
       aria-describedby={
         blockedError ? `user-relation-${kind}-save-error` : undefined
       }
-      className="mt-4 rounded-md border border-slate-200 p-4 his-form-card rounded-2xl bg-gradient-to-b from-white to-slate-50 shadow-md ring-1 ring-slate-200/60"
+      className="mt-4 rounded-md border border-slate-200 p-4 his-form-card rounded-lg shadow-sm ring-1 ring-slate-200/60"
     >
       <h3 id={headingId} className="text-base font-semibold text-slate-900 text-lg font-extrabold tracking-tight">
         {spec.title}
       </h3>
       <p className="mt-1 text-sm text-slate-600">{RELATION_HINTS[kind]}</p>
       {kind === 'role' && !user.organizeId ? (
-        <p className="mt-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 rounded-2xl border-l-4 border-l-amber-500 shadow-sm text-sm text-amber-900">
+        <p className="mt-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 rounded-lg border-l-4 border-l-amber-500 shadow-sm text-sm text-amber-900">
           Vui lòng gán nhân viên cho người dùng trước — người dùng này chưa có cơ
           sở/nhân viên liên kết nên chưa mở được vai trò như hệ thống gốc.
         </p>
@@ -251,11 +251,11 @@ function RelationSection({
       </p>
 
       {state.kind === 'loading' ? (
-        <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-[#0A5C8C] bg-gradient-to-b from-[#F4F9FC] to-white p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải {spec.title.toLowerCase()}…</p>
+        <p role="status" className="mt-3 his-state flex items-center gap-3 rounded-lg border border-l-4 border-l-[#0A5C8C] p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải {spec.title.toLowerCase()}…</p>
       ) : null}
 
       {state.kind === 'error' ? (
-        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 rounded-2xl border-l-4 border-l-red-600 bg-gradient-to-b from-red-50 to-white shadow-sm">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 rounded-lg border-l-4 border-l-red-600 shadow-sm">
           <p className="text-sm text-red-700">
             Không tải được {spec.title.toLowerCase()}: {state.message}
           </p>
@@ -286,7 +286,7 @@ function RelationSection({
             <legend className="text-sm font-medium text-slate-700">
               {spec.title} <span aria-live="polite">({selected.length}/{state.options.length} đã chọn)</span>
             </legend>
-            <div tabIndex={0} role="region" aria-label={`${spec.title} (cuộn dọc)`} className="mt-2 max-h-96 overflow-y-auto rounded-md border border-slate-200 p-3 rounded-2xl bg-gradient-to-b from-white to-slate-50 shadow-inner shadow-sm">
+            <div tabIndex={0} role="region" aria-label={`${spec.title} (cuộn dọc)`} className="mt-2 max-h-96 overflow-y-auto rounded-md border border-slate-200 p-3 rounded-lg shadow-sm">
               {groups.map((g, gi) => (
                 <div key={`${g.group}-${gi}`} className={gi > 0 ? 'mt-3' : ''}>
                   {g.group ? (
@@ -393,7 +393,7 @@ export function UserRelationsClient() {
   return (
     <section
       aria-labelledby="user-relations-heading"
-      className="mt-6 rounded-md border border-slate-200 bg-white p-4 his-form-card rounded-2xl bg-gradient-to-b from-white to-slate-50 shadow-md ring-1 ring-slate-200/60"
+      className="mt-6 rounded-md border border-slate-200 bg-white p-4 his-form-card rounded-lg shadow-sm ring-1 ring-slate-200/60"
     >
       <h2 id="user-relations-heading" className="text-lg font-semibold text-slate-900 text-xl font-extrabold tracking-tight">
         Nhân viên / Nhà thuốc / Vai trò liên quan của người dùng
@@ -404,7 +404,7 @@ export function UserRelationsClient() {
       </p>
 
       <div className="mt-4 flex flex-wrap items-end gap-3">
-        <div className="min-w-0 flex-1 basis-48 max-w-full sm:max-w-64">
+        <div className="min-w-0 flex-1 basis-48 max-w-full">
           <label
             htmlFor="user-relations-keyword"
             className="text-sm font-medium text-slate-700"
@@ -464,7 +464,7 @@ export function UserRelationsClient() {
           </select>
         </div>
         {listLoading && !listError ? (
-          <span role="status" className="his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-[#0A5C8C] bg-gradient-to-b from-[#F4F9FC] to-white p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải danh sách người dùng…</span>
+          <span role="status" className="his-state flex items-center gap-3 rounded-lg border border-l-4 border-l-[#0A5C8C] p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải danh sách người dùng…</span>
         ) : null}
       </div>
 
@@ -492,7 +492,7 @@ export function UserRelationsClient() {
       ) : null}
 
       {listError ? (
-        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 rounded-2xl border-l-4 border-l-red-600 bg-gradient-to-b from-red-50 to-white shadow-sm">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 rounded-lg border-l-4 border-l-red-600 shadow-sm">
           <p className="text-sm text-red-700">
             Không tải được danh sách người dùng: {listError}
           </p>
