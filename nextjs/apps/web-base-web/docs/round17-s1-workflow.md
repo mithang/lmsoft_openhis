@@ -38,8 +38,8 @@ dữ liệu mẫu hoặc khi gõ tìm kiếm như người dùng Việt:
    ngoài 50, mà giao diện vẫn hiện như danh sách đầy đủ.
 2. **Tìm kiếm không khớp khi gõ không dấu.** Bảng cách dùng và
    dạng bào chế so khớp nguyên văn có dấu (mã vần chỉ là chữ đầu),
-   nên gõ "uong", "tiem", "vien nen" không ra "Uống", "Tiêm",
-   "Viên nén"; tham số `q` của BFF cách dùng cũng vậy. Tiền lệ
+   nên gõ dạng không dấu của "Uống", "Tiêm", "Viên nén" không ra
+   kết quả; tham số `q` của BFF cách dùng cũng vậy. Tiền lệ
    trong cây: `ClientsDataPanel` vòng 13 đã bỏ dấu khóa tìm kiếm.
 3. **Mã dạng bào chế trùng chỉ đếm dòng đầu ở tab liên hệ.** Dữ
    liệu gốc có mã dạng bào chế trùng (bảng chính hiện đủ các dòng
@@ -136,7 +136,8 @@ Quyết định của senior, tự phê duyệt và ghi tại đây:
   tệp chạm tới: 0.
 - Không đăng nhập, không dựng bản dựng theo phân công —
   web-checker kiểm tra trực tiếp L4: bốn trang sau đăng nhập, tìm
-  kiếm không dấu trên hai bảng ("uong", "vien nen"), số đếm cách
+  kiếm không dấu trên hai bảng (dạng không dấu của "Uống" và
+  "Viên nén"), số đếm cách
   dùng đối chiếu `total` của BFF (báo defect nếu dữ liệu thật vượt
   trần 1000), tab liên hệ với mã trùng và trạng thái ngừng dùng,
   `yplx=3` trả 400, `rows=1000` qua và `rows=1001` trả 400.

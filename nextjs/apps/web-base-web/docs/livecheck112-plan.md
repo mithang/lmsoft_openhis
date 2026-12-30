@@ -707,3 +707,98 @@ nâng trước khi có bằng chứng vòng 17 của chính mục đó.
 - Cổng xóa Web MVC vẫn đóng sau vòng 17 trong mọi trường hợp;
   chỉ xét xóa sau khi đủ 112 mục PASS live, đủ 100 vòng review
   thật và parent kiểm chứng xong.
+
+## Cập nhật vòng 18: đợt L3 bị chặn bộ nhớ ở vòng 17, PASS live giữ nguyên 26/112 (slice S6)
+
+Mục này chỉ thêm cập nhật vòng 18, không đổi bảng 112 mục và
+không tự nâng trạng thái mục nào. Nền vòng 18 là `2643fc5c8` trên
+`V2.2` sau khi các slice vòng 17 đã hợp nhất, branch
+`dot-r18-baseweb-s6-docs`, worktree riêng.
+
+Trạng thái thật tại điểm mở vòng 18: PASS-code **112/112**; đợt
+L1 đạt trọn 10/10; đợt L2 họ F3 đạt trọn **16/16** ở vòng 16,
+residual ủy quyền đã đóng sau khi năm mục LC-030 và LC-036 đến
+LC-039 kiểm lại đạt trọn 5/5; PASS live **26/112**; PARTIAL tầng
+kiểm tra trực tiếp **0/112**; chưa kiểm tra trực tiếp **86/112**.
+Kiểm tra cộng số: 26 + 0 + 86 = 112. Đợt L3 gồm 13 mục LC-011
+đến LC-023 đã bị chặn ở vòng 17 vì chưa qua cổng bộ nhớ
+(BLOCKED-RAM): chưa chạy, chưa có bằng chứng trực tiếp của vòng
+17, nên 13 mục này giữ nguyên chưa kiểm tra trực tiếp, không mục
+nào được tính PASS live hay PARTIAL vì việc bị chặn này và slice
+tài liệu này không tự nâng PASS.
+
+### Điều kiện tiên quyết của vòng 18
+
+1. Điều kiện mở đợt L3 vẫn thỏa từ vòng 16: residual ủy quyền đã
+   đóng, họ F3 đạt trọn 16/16, không còn defect đang mở nào của
+   họ F3 để né; vòng 18 không mở lại họ F3.
+2. Bản dựng phải qua cổng bộ nhớ đã chốt (heap1536, bộ nhớ khả
+   dụng tối thiểu 1400MB, một bản dựng tại một thời điểm); chưa
+   qua cổng thì ghi rõ BLOCKED-RAM, hoãn đợt L3 và không lấy ảnh
+   hay bằng chứng cũ thay thế.
+3. Dịch vụ nền thật phải kiểm chứng trực tiếp trước khi đăng
+   nhập, SSO qua `http://127.0.0.1:5208`. Đăng nhập tối đa một
+   lần với giá trị băm đã kiểm tra trước khi đăng nhập; sai một
+   lần là dừng và điều tra, không thử lại, không lộ khóa phiên.
+4. Đọc lại trạng thái `identitySig` trong
+   `docs/identity-sig-registry.md` tại thời điểm chạy; luồng thật
+   nhận lỗi chữ ký thì dừng, ghi defect, không tắt kiểm chứng để
+   cho qua.
+5. Ghi sổ từng yêu cầu theo thời gian, route, mã HTTP và
+   `sub_code` khi có. Mọi thăm dò không hợp lệ phải cho 0 lần
+   ghi và số bản ghi trước và sau không đổi; bất kỳ lần ghi nào
+   ngoài hàng giả đánh dấu rõ đều phải công khai ngay kèm cách
+   dọn và dừng đợt cho tới khi parent xử lý.
+
+### Thứ tự đợt L3 so với demo web-base-hosp tối 30/12
+
+- Đợt L3 kiểm đủ 13 mục LC-011 đến LC-023 theo tiêu chí riêng
+  từng mục trong bảng 112 mục ở trên và danh sách kiểm tra chi
+  tiết `docs/round14-l3-f2-checklist.md`: LC-011 đến LC-016, từ
+  điển dữ liệu `ItemsData` ở `/tu-dien`; LC-017 đến LC-023, loại
+  dữ liệu `ItemsType` ở `/du-lieu-co-ban/sys-items`.
+- Đợt L3 chỉ dựng và chạy trong cửa sổ bộ nhớ qua cổng và phải
+  nhường tài nguyên cho việc chuẩn bị cùng buổi demo
+  web-base-hosp tối 30/12: không dựng, không đăng nhập kiểm tra
+  và không giữ dịch vụ tranh bộ nhớ trong cửa sổ chuẩn bị demo.
+  Chưa qua cổng trước cửa sổ demo thì hoãn đợt L3 sang sau demo
+  và ghi rõ BLOCKED-RAM; không dựng dưới cổng để kịp tiến độ.
+- Demo web-base-hosp tối 30/12 là portal khác: kết quả demo đó
+  không đổi PASS live 26/112 hay bất kỳ số liệu nào của
+  web-base-web, và không thay thế bằng chứng đợt L3.
+- Thứ tự trong đợt giữ nguyên: đọc dữ liệu thật trước, rồi thăm
+  dò biểu mẫu không hợp lệ trước khi lưu cho 0 lần ghi (bỏ tích
+  hộp kiểm trạng thái đang tích sẵn trước khi bấm lưu), cuối
+  cùng mới ghi trên hàng giả đánh dấu rõ trong một cửa sổ ngắn
+  rồi vô hiệu, khôi phục và dọn sạch theo giao thức hàng giả của
+  danh sách kiểm tra L3. Không sửa và không lưu bất kỳ bản ghi
+  thật nào; mã bản ghi không tồn tại dùng để thăm dò phải thật
+  sự không tồn tại, không đệm khoảng trắng vào mã thật.
+- Bằng chứng từng mục gồm thời gian, route, mã HTTP và
+  `sub_code` khi có, ảnh máy tính và điện thoại sau đăng nhập
+  (mục không có trang riêng thì ảnh của trang chứa nó, ghi rõ
+  trang chứa), số lần ghi, số bản ghi trước và sau nếu có ghi,
+  giao diện xanh nước biển và trắng, tiếng Việt đủ dấu, phiên
+  không hết hạn sớm và tải lại trang giữa chừng vẫn giữ phiên.
+
+### Tiêu chí nâng PASS live và trần sau đợt L3
+
+- Mức hiện tại là PASS live **26/112** (đợt L1 10/10, đợt L2 họ
+  F3 16/16 ở vòng 16), PARTIAL tầng kiểm tra trực tiếp 0/112,
+  chưa kiểm tra trực tiếp 86/112. Slice này không tự nâng PASS
+  và không mục L3 nào được nâng trước bằng chứng của chính nó:
+  web-checker chỉ đề nghị nâng từng mục khi bằng chứng của chính
+  mục đó đủ năm điều kiện ở mục tiêu chí nâng trạng thái của tài
+  liệu này, parent kiểm chứng bằng chứng đó xong mới ghi PASS
+  live chính thức. Không nâng hàng loạt theo họ, không nâng theo
+  kết quả vòng trước, kiểm thử targeted hay bản dựng xanh.
+- Trần PASS live sau đợt L3 là **39/112** nếu đợt L3 đạt trọn
+  13/13: 26 + 13 = 39, còn lại 73 mục của các đợt L4 đến L7 chưa
+  kiểm tra trực tiếp (39 + 73 = 112). Đây là trần theo phạm vi
+  đợt L3, không phải kết quả hiện tại. Đạt một phần thì PASS
+  live bằng 26 cộng số mục L3 đạt thật sau khi parent kiểm
+  chứng, mục còn defect giữ PARTIAL hoặc hạ MISSING kèm defect,
+  mục chưa chạy giữ nguyên chưa kiểm tra trực tiếp.
+- Cổng xóa Web MVC vẫn đóng sau vòng 18 trong mọi trường hợp;
+  chỉ xét xóa sau khi đủ 112 mục PASS live, đủ 100 vòng review
+  thật và parent kiểm chứng xong.
