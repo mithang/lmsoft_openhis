@@ -17,6 +17,10 @@ export default async function globalSetup() {
   }
   const ctx = await request.newContext({ baseURL: 'http://127.0.0.1:3522' });
   const res = await ctx.post('/api/auth/login', {
+    // Vòng 29 S5: middleware kiểm Origin cho request ghi /api/*
+    // (chống CSRF same-site) — client không phải browser khai
+    // Origin cùng cổng như browser thật.
+    headers: { Origin: 'http://127.0.0.1:3522' },
     data: { username: '000000', password },
   });
   if (!res.ok()) {
