@@ -9,12 +9,12 @@ import { describe, expect, it } from 'vitest';
  * thuộc 56 route chết r45 — không đụng).
  * Nghiên cứu app tương tự (ngắn): HIS/ERP danh mục (OpenMRS concept
  * dictionary, Odoo product category, Bahmni admin) đều tách cột lưới
- * (mã/tên/trạng thái/audit) khỏi field chỉ-form (cha, pinyin, giá trị
+ * (mã/tên/trạng thái/audit) khỏi field chỉ-form (cha, mã đầu chữ, giá trị
  * liên hệ ẩn) và placeholder nhập liệu khớp nhãn bắt buộc. Senior
  * UI/UX tự approve: lưới Next chỉ hiện đúng cột grid gốc, form giữ
  * đủ field/placeholder gốc; không thêm nút/field giả.
  * Defect sửa: (1) A459 placeholder Name/Code/Value/Memo/px thiếu so
- * Form gốc; (2) A449 lưới thừa cột Phân loại cấp trên + Pinyin (grid
+ * Form gốc; (2) A449 lưới thừa cột Phân loại cấp trên + Mã đầu chữ (grid
  * gốc không có, chỉ form); (3) A468 nhãn rel_lxcode 'Loại liên hệ'
  * lệch Form gốc 'Loại' + lưới thừa cột rel_lxcode/rel_value (grid gốc
  * cột Loại = rel_lxname, rel_value input ẩn không cột).
@@ -64,7 +64,7 @@ describe('dot-2580 review94 slice2 A449/A450 SysChargeClassification', () => {
       "name: 'ParentId', label: 'Phân loại cấp trên', type: 'select', hideInTable: true,",
     );
     expect(p).toContain(
-      "name: 'py', label: 'Pinyin', placeholder: '', hideInTable: true",
+      "name: 'py', label: 'Mã đầu chữ', placeholder: '', hideInTable: true",
     );
   });
 

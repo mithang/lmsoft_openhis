@@ -3,11 +3,11 @@
  * A450 Form, Views/SysChargeClassification gốc): Form Tổ chức*
  * (OrganizeId select cây tổ chức), Mã phân loại* (flCode), Tên
  * phân loại* (flmc), Phân loại cấp trên (ParentId select
- * GetTreeSelectJson treeidFieldName=Id theo tổ chức), Pinyin
- * (py), Thứ tự (px text), Trạng thái zt checkbox Hiệu lực mặc
+ * GetTreeSelectJson treeidFieldName=Id theo tổ chức), Mã đầu chữ
+ * (py, nhãn gốc Pinyin), Thứ tự (px text), Trạng thái zt checkbox Hiệu lực mặc
  * định tích; Index tree-grid tìm Tên phân loại/Mã phân loại,
  * Tạo phân loại mới/Sửa phân loại (không Xóa), cột Mã phân
- * loại/Tên phân loại/Thứ tự/Hiệu lực/Sửa người dùng/Thời gian
+ * loại/Tên phân loại/Thứ tự/Hiệu lực/Người tạo/Thời gian
  * tạo. Controller gốc ép zt "true"->"1" còn lại "0", chặn
  * OrganizeId rỗng/có cơ sở cấp dưới, không kiểm required mã/
  * tên/tự-làm-cha. HOSP.API SysChargeClassification_SubmitForm
@@ -154,10 +154,10 @@ export function validateSysChargeClassificationSubmit(
   for (const key of matchingKeys(entity, 'py')) {
     const value = entity[key];
     if (typeof value !== 'string') {
-      return 'Trường Pinyin không hợp lệ';
+      return 'Trường Mã đầu chữ không hợp lệ';
     }
     if (value.trim() !== '' && isBadKeyText(value.trim())) {
-      return 'Trường Pinyin không hợp lệ';
+      return 'Trường Mã đầu chữ không hợp lệ';
     }
     entity[key] = value.trim();
   }

@@ -9,8 +9,9 @@
 //   SysMedicineAuthority.
 // - Chi CreateTime/LastModifyTime: Application, SysGlobalConfig.
 // - Consult: CreateTime + CreatorCode (dung thu tu luoi goc).
-// - SysChargeClassification: CreatorCode nhan 'Sua nguoi dung' +
-//   CreateTime (dung nhan/thu tu luoi goc).
+// - SysChargeClassification: CreatorCode nhan Next 'Nguoi tao'
+//   (goc 'Sua nguoi dung' sai nghia, label-s1 sua dong bo portal,
+//   khong doi field) + CreateTime (dung thu tu luoi goc).
 // Backend list da tra san audit, khong sua .cs: select */dept.*/a.*/
 // CTE select * entity/VO ke thua entity, SQL tuong minh User +
 // quan-he-phan-loai (GetSfDlMc du prop), IQueryable/FindList entity.
@@ -39,15 +40,14 @@ const hosp = (rel: string) => read(
 
 const SNIPPET: Record<string, string> = {
   'CreatorCode|Người tạo': "{ name: 'CreatorCode', label: 'Người tạo', hideInForm: true }",
-  'CreatorCode|Sửa người dùng':
-    "{ name: 'CreatorCode', label: 'Sửa người dùng', hideInForm: true }",
   'CreateTime|Thời gian tạo': "{ name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }",
   'LastModifierCode|Sửa cuối': "{ name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }",
   'LastModifyTime|Thời gian sửa cuối':
     "{ name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }",
 };
 const NAMES4 = ['CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime'];
-type Col = [string, string];
+// Col: [field, nhan Next, nhan goc neu khac nhan Next (label-s1)].
+type Col = [string, string, string?];
 const COLS4: Col[] = [
   ['CreatorCode', 'Người tạo'],
   ['CreateTime', 'Thời gian tạo'],
@@ -75,7 +75,7 @@ const PAGES: Array<[string, string, Col[]]> = [
     'thanh-toan/danh-muc-phan-loai-phi',
     'Views/SysChargeClassification',
     [
-      ['CreatorCode', 'Sửa người dùng'],
+      ['CreatorCode', 'Người tạo', 'Sửa người dùng'],
       ['CreateTime', 'Thời gian tạo'],
     ],
   ],
@@ -90,8 +90,8 @@ describe('dot-1677 cot audit to-chuc/tu-dien/he-thong/thanh-toan BaseHosp', () =
     for (const [, view, cols] of PAGES) {
       const grid = hosp(`${view}/Index.cshtml`);
       let at = -1;
-      for (const [name, label] of cols) {
-        const needle = `label: '${label}', name: '${name}'`;
+      for (const [name, label, origLabel] of cols) {
+        const needle = `label: '${origLabel ?? label}', name: '${name}'`;
         const idx = grid.indexOf(needle);
         expect(idx, `${view}:${name}`).toBeGreaterThan(at);
         at = idx;
