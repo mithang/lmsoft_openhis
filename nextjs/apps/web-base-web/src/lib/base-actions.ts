@@ -186,15 +186,30 @@ export const BASE_FORBIDDEN_FIELDS = new Set([
   'identitysig', 'identitynonce',
 ]);
 
+/**
+ * Vòng 27 S5: trần độ sâu đệ quy 64 cấp như mọi lớp strip
+ * (base-bff/identity-sig/envelope-strip) — trước đây sanitize
+ * là lớp đầu tiên chạm payload client nhưng không kẹp độ sâu
+ * nên payload lồng hàng nghìn cấp/vòng tham chiếu tràn ngăn
+ * xếp RangeError trước khi tới strip. Vượt trần ném lỗi tường
+ * minh để dispatch chặn trước upstream, không cắt lặng một
+ * phần payload ghi rồi gửi phần còn lại lên backend.
+ */
+const MAX_SANITIZE_DEPTH = 64;
+
 /** dot-523 (CARRY dot-517 #2): đệ quy mảng lồng mảng mọi cấp — entity trong
  * `[[{...}]]` cũng bỏ identity client khai (dot-183 mới xử lý mảng cấp 1);
  * scalar (kể cả null) trong mảng giữ nguyên như cũ. */
-function sanitizeArray(input: unknown[], key: string): unknown[] {
+
+function sanitizeArray(input: unknown[], key: string, depth = 0): unknown[] {
+  if (depth > MAX_SANITIZE_DEPTH) {
+    throw new Error('Tham số lồng quá sâu, vui lòng kiểm tra lại dữ liệu gửi lên');
+  }
   if (input.length > 1000) throw new Error(`Tham số ${key} quá nhiều phần tử`);
   return input.map((item) => {
-    if (Array.isArray(item)) return sanitizeArray(item, key);
+    if (Array.isArray(item)) return sanitizeArray(item, key, depth + 1);
     if (item && typeof item === 'object') {
-      return sanitizeRecord(item as Record<string, unknown>, false, false);
+      return sanitizeRecord(item as Record<string, unknown>, false, false, false, depth + 1);
     }
     return item;
   });
@@ -205,7 +220,11 @@ function sanitizeRecord(
   inEntity = false,
   topLevel = true,
   allowTopAppId = false,
+  depth = 0,
 ): Record<string, unknown> {
+  if (depth > MAX_SANITIZE_DEPTH) {
+    throw new Error('Tham số lồng quá sâu, vui lòng kiểm tra lại dữ liệu gửi lên');
+  }
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(input)) {
     // Vòng 14 S3 (LC-036): `appid` là identity envelope bị cấm toàn
@@ -264,7 +283,7 @@ function sanitizeRecord(
     } else if (typeof v === 'number' || typeof v === 'boolean') {
       out[k] = v;
     } else if (Array.isArray(v)) {
-      out[k] = sanitizeArray(v, k);
+      out[k] = sanitizeArray(v, k, depth + 1);
     } else if (typeof v === 'object') {
       // entity lồng nhau cũng phải bỏ identity/OrganizeId client khai.
       // Chỉ object đúng tên 'entity' ở cấp payload mới được giữ
@@ -273,6 +292,8 @@ function sanitizeRecord(
         v as Record<string, unknown>,
         topLevel && k.toLowerCase() === 'entity',
         false,
+        false,
+        depth + 1,
       );
     }
   }
