@@ -231,8 +231,8 @@ describe('vòng 14 S3 — lưu, cấp/thu tất cả, nút hàng, refetch LC-037
   it('đang sửa dở mà nút hàng ghi: khóa Lưu + ô tích, có nút tải lại trạng thái', () => {
     expect(client).toContain('data-testid="app-org-auth-stale"');
     expect(client).toContain('data-testid="app-org-auth-stale-reload"');
-    expect(client).toContain('disabled={busy || !dirty || staleAuth}');
-    expect(client).toContain('disabled={busy || staleAuth}');
+    expect(client).toContain('aria-disabled={busy || !dirty || staleAuth}'); // vòng 32 S3: aria-disabled thay disabled gốc, cùng điều kiện khóa
+    expect(client).toContain('aria-disabled={busy || staleAuth}'); // vòng 32 S3: aria-disabled thay disabled gốc, cùng điều kiện khóa
     expect(client).toContain('Tải lại trạng thái ủy quyền');
   });
 

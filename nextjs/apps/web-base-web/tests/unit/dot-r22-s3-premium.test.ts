@@ -86,7 +86,7 @@ describe('vòng 22 S3 số đếm và dòng cơ sở', () => {
     for (const id of ['app-org-auth-save', 'app-org-auth-all', 'app-org-auth-cancel-all']) {
       expect(src).toContain(`data-testid="${id}"`);
     }
-    expect(src).toContain('disabled={busy || !dirty || staleAuth}');
+    expect(src).toContain('aria-disabled={busy || !dirty || staleAuth}'); // vòng 32 S3: aria-disabled thay disabled gốc, cùng điều kiện khóa
   });
 });
 

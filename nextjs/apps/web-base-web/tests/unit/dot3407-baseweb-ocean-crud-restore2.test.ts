@@ -41,7 +41,7 @@ describe('dot-3407 khôi phục premium ocean bị mất khi merge', () => {
       expect(src).not.toContain('disabled:opacity-50');
     }
     expect(appOrgAuth).toContain('aria-busy={busy || undefined}');
-    expect(appOrgAuth).toContain('disabled:text-[var(--his-ocean-text-muted)]');
+    expect(appOrgAuth).toContain('aria-disabled:text-[var(--his-ocean-text-muted)]'); // vòng 32 S3: aria-disabled thay disabled gốc
   });
 
   it('giữ cải tiến dot-3398: aria-label chi tiết và placeholder có dấu', () => {

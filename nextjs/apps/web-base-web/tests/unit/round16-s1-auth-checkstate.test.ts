@@ -124,11 +124,11 @@ describe('vòng 16 S1 — thay đổi bên ngoài lúc đang ghi và trạng th�
 
   it('trạng thái cũ khóa cả Ủy quyền tất cả và Hủy tất cả, không chỉ nút Lưu', () => {
     const all = client.slice(client.indexOf('data-testid="app-org-auth-all"'));
-    expect(all.slice(0, 200)).toContain('disabled={busy || staleAuth}');
+    expect(all.slice(0, 200)).toContain('aria-disabled={busy || staleAuth}'); // vòng 32 S3: aria-disabled thay disabled gốc
     const cancelAll = client.slice(
       client.indexOf('data-testid="app-org-auth-cancel-all"'),
     );
-    expect(cancelAll.slice(0, 200)).toContain('disabled={busy || staleAuth}');
+    expect(cancelAll.slice(0, 200)).toContain('aria-disabled={busy || staleAuth}'); // vòng 32 S3: aria-disabled thay disabled gốc
     expect(client).toContain(
       'nút Lưu và nút ủy quyền/hủy tất cả đang khóa',
     );

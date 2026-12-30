@@ -32,6 +32,14 @@ import {
  * trang), ba nút thử tải lại tự gỡ khỏi DOM nên tải xong đưa
  * tiêu điểm về dòng đếm/ô chọn ứng dụng hoặc hộp lỗi; tải đầu
  * và đổi ứng dụng không cướp tiêu điểm.
+ * Vòng 32 S3 a11y: bỏ disabled gốc khỏi mọi điều khiển (nút
+ * Lưu/ủy quyền/hủy, ô chọn ứng dụng, ô tích cơ sở, nút tải
+ * lại) — disabled gốc gỡ tiêu điểm về body ngay khi busy/
+ * staleAuth bật và bị trình đọc màn hình bỏ qua; nay
+ * aria-disabled đúng điều kiện khóa cũ + guard đầu handler
+ * nên tiêu điểm ở lại điều khiển suốt lúc ghi/khóa, kết quả
+ * vẫn đưa tiêu điểm tới như vòng 27. Ô tích mang mô tả lỗi
+ * nhóm "chưa chọn cơ sở", vùng ủy quyền có aria-busy khi ghi.
  */
 
 interface BffBody {
@@ -245,6 +253,11 @@ export function AppOrgAuthClient() {
   }, [loadOrgs]);
 
   async function runWrite(action: string, payload: Record<string, unknown>) {
+    // Vòng 32 S3: nút ghi nay là aria-disabled (vẫn bấm được
+    // về mặt DOM) nên chặn ghi chồng ngay tại đây, trước cả
+    // khi React render lại trạng thái busy.
+    if (busyRef.current) return;
+    busyRef.current = true;
     pendingFocusRef.current = 'write-result';
     setBusy(true);
     setError(null);
@@ -302,6 +315,7 @@ export function AppOrgAuthClient() {
       }
       setError(e instanceof Error ? e.message : 'Thao tác thất bại');
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   }
@@ -371,7 +385,7 @@ export function AppOrgAuthClient() {
   }
 
   return (
-    <section aria-label="Ủy quyền cơ sở cho ứng dụng" data-testid="app-org-auth">
+    <section aria-label="Ủy quyền cơ sở cho ứng dụng" data-testid="app-org-auth" aria-busy={busy || undefined}>
       <div className="flex flex-wrap items-end gap-2">
         <label htmlFor={appSelectId} className="flex w-full min-w-0 grow basis-64 flex-col gap-1 text-sm font-semibold text-[var(--his-ocean-deep)]">
           Ứng dụng
@@ -379,8 +393,16 @@ export function AppOrgAuthClient() {
             id={appSelectId}
             data-testid="app-org-auth-app"
             value={appId}
-            disabled={busy}
+            aria-disabled={busy}
             onChange={(e) => {
+              // Vòng 32 S3: aria-disabled thay disabled gốc;
+              // đang ghi mà đổi ứng dụng thì khôi phục giá trị
+              // đang chọn, không tải danh sách của ứng dụng khác
+              // đè lên lần ghi đang chạy.
+              if (busy) {
+                e.currentTarget.value = appId;
+                return;
+              }
               // dot-3359: đang sửa dở mà đổi ứng dụng thì xác nhận
               // bỏ thay đổi trước, không mất lựa chọn lặng lẽ.
               if (dirty && e.target.value !== appId) {
@@ -389,7 +411,7 @@ export function AppOrgAuthClient() {
               }
               switchApp(e.target.value);
             }}
-            className="his-input min-h-[44px] w-full min-w-0 rounded-md border border-[var(--his-control-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]"
+            className="his-input min-h-[44px] w-full min-w-0 rounded-md border border-[var(--his-control-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] aria-disabled:cursor-not-allowed aria-disabled:bg-[var(--his-ocean-bg)]"
           >
             {apps.map((a) => (
               <option key={a.id} value={a.id}>
@@ -423,9 +445,9 @@ export function AppOrgAuthClient() {
               type="button"
               data-testid="app-org-auth-orgs-retry"
               aria-label={`Tải lại danh sách cơ sở ủy quyền${appName ? ` cho ứng dụng ${appName}` : ''}`}
-              disabled={busy}
-              onClick={() => { pendingFocusRef.current = 'orgs-result'; void loadOrgs(appId); }}
-              className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-red-700 bg-white px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:border-red-200 disabled:text-[var(--his-ocean-text-muted)]"
+              aria-disabled={busy}
+              onClick={() => { if (busy) return; pendingFocusRef.current = 'orgs-result'; void loadOrgs(appId); }}
+              className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-red-700 bg-white px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] aria-disabled:cursor-not-allowed aria-disabled:border-red-200 aria-disabled:text-[var(--his-ocean-text-muted)]"
             >
               Tải lại danh sách cơ sở
             </button>
@@ -442,9 +464,9 @@ export function AppOrgAuthClient() {
           <button
             type="button"
             data-testid="app-org-auth-stale-reload"
-            disabled={busy}
-            onClick={() => { pendingFocusRef.current = 'orgs-result'; void loadOrgs(appId); }}
-            className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[var(--his-control-border)] bg-white px-3 py-2 text-sm font-semibold text-[var(--his-ocean-header)] transition hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:text-[var(--his-ocean-text-muted)]"
+            aria-disabled={busy}
+            onClick={() => { if (busy) return; pendingFocusRef.current = 'orgs-result'; void loadOrgs(appId); }}
+            className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[var(--his-control-border)] bg-white px-3 py-2 text-sm font-semibold text-[var(--his-ocean-header)] transition hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] aria-disabled:cursor-not-allowed aria-disabled:text-[var(--his-ocean-text-muted)]"
           >
             Tải lại trạng thái ủy quyền
           </button>
@@ -508,9 +530,15 @@ export function AppOrgAuthClient() {
                       type="checkbox"
                       aria-label={`${org.name}${org.code ? ` (${org.code})` : ''} — ủy quyền cho ứng dụng ${appName || 'đang chọn'}`}
                       data-testid={`app-org-auth-check-${org.id}`}
+                      aria-describedby={groupError ? groupErrorId : undefined}
                       checked={checked.has(org.id)}
-                      disabled={busy || staleAuth}
+                      aria-disabled={busy || staleAuth}
                       onChange={(e) => {
+                        // Vòng 32 S3: aria-disabled thay disabled
+                        // gốc để ô tích giữ tiêu điểm khi danh
+                        // sách bị khóa (busy/staleAuth); guard
+                        // chặn đổi lựa chọn đúng điều kiện cũ.
+                        if (busy || staleAuth) return;
                         setGroupError(null);
                         setChecked((prev) => {
                           const next = new Set(prev);
@@ -519,7 +547,7 @@ export function AppOrgAuthClient() {
                           return next;
                         });
                       }}
-                      className="h-5 w-5 shrink-0 accent-[var(--his-ocean-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]"
+                      className="h-5 w-5 shrink-0 accent-[var(--his-ocean-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] aria-disabled:cursor-not-allowed"
                     />
                     <span className="min-w-0 break-words [overflow-wrap:anywhere]">
                       {org.name}
@@ -556,10 +584,10 @@ export function AppOrgAuthClient() {
               type="button"
               data-testid="app-org-auth-save"
               aria-label={`Lưu ủy quyền cơ sở cho ứng dụng ${appName || 'đang chọn'}`}
-              disabled={busy || !dirty || staleAuth}
+              aria-disabled={busy || !dirty || staleAuth}
               aria-busy={busy || undefined}
-              onClick={save}
-              className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-md bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-semibold text-white shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:bg-none disabled:bg-[var(--his-ocean-tint-strong)] disabled:text-[var(--his-ocean-text-muted)] disabled:shadow-none sm:flex-none"
+              onClick={() => { if (busy || !dirty || staleAuth) return; save(); }}
+              className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-md bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-semibold text-white shadow-[0_4px_14px_rgb(10_92_140/0.25)] transition hover:bg-[image:var(--his-gradient-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] aria-disabled:cursor-not-allowed aria-disabled:bg-none aria-disabled:bg-[var(--his-ocean-tint-strong)] aria-disabled:text-[var(--his-ocean-text-muted)] aria-disabled:shadow-none sm:flex-none"
             >
               Lưu ủy quyền
             </button>
@@ -567,10 +595,10 @@ export function AppOrgAuthClient() {
               type="button"
               data-testid="app-org-auth-all"
               aria-label={`Ủy quyền tất cả cơ sở cho ứng dụng ${appName || 'đang chọn'}`}
-              disabled={busy || staleAuth}
+              aria-disabled={busy || staleAuth}
               aria-busy={busy || undefined}
-              onClick={() => setConfirmAction('all')}
-              className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-md border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--his-ocean-header)] transition hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:border-[var(--his-ocean-border)] disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)] sm:flex-none"
+              onClick={() => { if (busy || staleAuth) return; setConfirmAction('all'); }}
+              className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-md border border-[var(--his-control-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--his-ocean-header)] transition hover:bg-[var(--his-ocean-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] aria-disabled:cursor-not-allowed aria-disabled:border-[var(--his-ocean-border)] aria-disabled:bg-[var(--his-ocean-bg)] aria-disabled:text-[var(--his-ocean-text-muted)] sm:flex-none"
             >
               Ủy quyền tất cả
             </button>
@@ -578,10 +606,10 @@ export function AppOrgAuthClient() {
               type="button"
               data-testid="app-org-auth-cancel-all"
               aria-label={`Hủy tất cả ủy quyền cơ sở của ứng dụng ${appName || 'đang chọn'}`}
-              disabled={busy || staleAuth}
+              aria-disabled={busy || staleAuth}
               aria-busy={busy || undefined}
-              onClick={() => setConfirmAction('cancel-all')}
-              className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-md border border-red-700 bg-white px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] disabled:cursor-not-allowed disabled:border-red-200 disabled:bg-[var(--his-ocean-bg)] disabled:text-[var(--his-ocean-text-muted)] sm:flex-none"
+              onClick={() => { if (busy || staleAuth) return; setConfirmAction('cancel-all'); }}
+              className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-md border border-red-700 bg-white px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-primary)] aria-disabled:cursor-not-allowed aria-disabled:border-red-200 aria-disabled:bg-[var(--his-ocean-bg)] aria-disabled:text-[var(--his-ocean-text-muted)] sm:flex-none"
             >
               Hủy tất cả
             </button>
