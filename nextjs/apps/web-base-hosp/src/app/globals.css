@@ -2409,6 +2409,16 @@ body select:not(.sr-only):not(.his-input-premium):not(.pq-select) {
   --his-radius-lg: 4px;
   --his-focus: #003087;
   --his-focus-ring: 0 0 0 3px #ffdd00;
+  /* dot-3401 hồi quy mẫu 3: token ngữ nghĩa cũ (emerald/amber ở
+     lớp dot-3327) phải theo mẫu 3 như badge đã ghi đè — thành
+     công/cảnh báo xanh đậm #003087 trên trắng, nguy hiểm giữ đỏ
+     đậm; tránh rò màu qua var() ở nơi dùng sau này. */
+  --his-success: #003087;
+  --his-success-bg: #ffffff;
+  --his-warning: #003087;
+  --his-warning-bg: #ffffff;
+  --his-danger-bg: #ffffff;
+  --his-info-bg: #f0f4f5;
   --his-scrollbar-thumb: #768692;
   --his-scrollbar-thumb-hover: #003087;
 }

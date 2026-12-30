@@ -115,7 +115,7 @@ export function LoginForm() {
   }
 
   const inputClass =
-    'min-h-[52px] w-full min-w-0 rounded-md border border-slate-300 bg-white py-3 pl-11 pr-3 text-base text-slate-900 outline-none placeholder:text-slate-500 focus:border-[#003087] focus:ring-2 focus:ring-[#003087]/25 aria-[invalid=true]:border-red-700';
+    'min-h-[52px] w-full min-w-0 rounded-md border border-[#768692] bg-white py-3 pl-11 pr-3 text-base text-slate-900 outline-none placeholder:text-slate-600 focus:border-[#003087] focus:ring-2 focus:ring-[#003087]/25 aria-[invalid=true]:border-red-700';
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-white px-4 py-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-6">
@@ -237,7 +237,7 @@ export function LoginForm() {
                   onClick={() => setShowPassword((v) => !v)}
                   aria-pressed={showPassword}
                   aria-controls="login-password"
-                  className="absolute right-1.5 top-1/2 inline-flex min-h-[44px] -translate-y-1/2 items-center justify-center bg-[#f4f9fc]/90 px-3 text-sm font-semibold text-[#003087] ring-1 ring-inset ring-[#dceef7] hover:bg-[#dceef7]"
+                  className="absolute right-1.5 top-1/2 inline-flex min-h-[44px] -translate-y-1/2 items-center justify-center bg-[#f4f9fc]/90 px-3 text-sm font-semibold text-[#003087] ring-1 ring-inset ring-[#dceef7] hover:bg-[#dceef7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                 >
                   {showPassword ? 'Ẩn' : 'Hiện'}
                 </button>
@@ -250,7 +250,7 @@ export function LoginForm() {
               type="submit"
               loading={loading}
               style={{ backgroundColor: '#003087' }}
-              className="min-h-[52px] w-full rounded-md bg-[#003087] text-base font-semibold text-white hover:bg-[#00215C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
+              className="min-h-[52px] w-full rounded-md bg-[#003087] text-base font-semibold text-white hover:bg-[#00215C] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
             >
               Đăng nhập
             </AppButton>
@@ -261,14 +261,14 @@ export function LoginForm() {
             phiên đăng nhập chung riêng của chúng cho tới khi đăng xuất ở hệ thống đăng nhập chung.
           </p>
           <div className="mt-6 border-t border-slate-200 pt-5">
-            <p aria-hidden="true" className="text-center text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500">hoặc</p>
+            <p aria-hidden="true" className="text-center text-[11px] font-bold uppercase tracking-[0.18em] text-slate-600">hoặc</p>
             <p className="mt-3 text-sm font-medium text-slate-700">Hoặc đăng nhập ở cổng đăng nhập chung:</p>
             <div className="mt-3 flex flex-col gap-2">
               <a
                 href={SSO_LOGIN_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-[52px] items-center justify-center gap-2 border border-[#b9d6e8] bg-white px-4 py-2 text-sm font-semibold text-[#003087] shadow-sm hover:border-[#003087] hover:bg-[#f4f9fc] hover:shadow-md"
+                className="inline-flex min-h-[52px] items-center justify-center gap-2 border border-[#003087] bg-white px-4 py-2 text-sm font-semibold text-[#003087] hover:bg-[#f0f4f5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
               >
                 Mở trang đăng nhập chung<span className="sr-only"> (mở tab mới)</span>
                 <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 shrink-0" fill="none">
