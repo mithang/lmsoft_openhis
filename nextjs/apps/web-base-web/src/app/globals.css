@@ -84,7 +84,9 @@ body {
    bí danh legacy teal/navy/accent và lớp nhuộm utility teal sang
    ocean ở đầu tệp đã bị xóa; các lớp selector lịch sử phía dưới
    nay nhận màu mẫu 3 qua token/bí danh ở đây và lớp mẫu 3 cuối
-   tệp, chú thích vòng cũ chỉ còn ghi nguồn gốc selector.
+   tệp, chú thích vòng cũ chỉ còn ghi nguồn gốc selector. Vòng 40
+   S3b hợp nhất cả 7 khối :root về khối duy nhất ngay dưới đây,
+   giữ nguyên tên và giá trị hiệu lực cuối cùng của mọi token.
    Bí danh --his-ocean-* CHỈ còn giữ vì ngoài globals.css vẫn có
    420 lần dùng var(--his-ocean-*) trong 22 tệp src (đếm vòng 37
    trên nền c0f2e81b0):
@@ -98,7 +100,10 @@ body {
    --his-mau3-* thì xóa hẳn nhóm bí danh này. Không còn giá trị
    ocean cũ nào trong tệp này. */
 :root {
-  /* Token chuẩn mẫu 3. */
+  color-scheme: light;
+  /* Token chuẩn mẫu 3 — bộ xám/xanh duy nhất của tệp (vòng 40
+     S3b hợp nhất 7 khối :root rải rác trước đây về đây; mọi token
+     dưới trỏ về 8 token này, giá trị phẳng, không chuyển màu). */
   --his-mau3-blue: #003087;
   --his-mau3-bg: #f0f4f5;
   --his-mau3-surface: #ffffff;
@@ -147,6 +152,32 @@ body {
   --his-gradient-sidebar: var(--his-mau3-blue);
   --his-gradient-thead: var(--his-mau3-header-grey);
   --his-gradient-page: var(--his-mau3-bg);
+  /* Bảng / biểu mẫu / nút (trước đây ở khối :root giữa tệp, giá trị
+     hiệu lực cuối cùng của lớp mẫu 3 cuối tệp được giữ nguyên:
+     zebra trắng, hover xám nhạt, đầu/dòng tiêu điểm xám tiêu đề,
+     viền điều khiển xám mẫu 3 đạt 3,75:1 trên trắng). */
+  --his-control-border: var(--his-mau3-control-border);
+  --his-table-header-bg: var(--his-mau3-header-grey);
+  --his-table-row-zebra: var(--his-mau3-surface);
+  --his-table-row-hover: var(--his-mau3-bg);
+  --his-table-row-focus: var(--his-mau3-header-grey);
+  --his-input-border: var(--his-mau3-control-border);
+  --his-input-border-focus: var(--his-mau3-blue);
+  --his-btn-primary-bg: var(--his-mau3-blue);
+  --his-btn-primary-bg-hover: var(--his-mau3-blue);
+  --his-empty-bg: var(--his-mau3-surface);
+  /* Liên kết / hộp thoại. */
+  --his-link: var(--his-mau3-blue);
+  --his-link-hover: var(--his-mau3-blue);
+  --his-dialog-danger-text: var(--his-danger);
+  --his-dialog-danger-bg: var(--his-danger-bg);
+  --his-dialog-info-text: var(--his-mau3-blue);
+  --his-dialog-info-bg: var(--his-mau3-bg);
+  /* Khung giao diện: vùng bấm tối thiểu và thanh điều hướng nhanh. */
+  --his-shell-target: 44px;
+  --his-shell-bottom-target: 56px;
+  --his-shell-focus-width: 3px;
+  --his-bottom-nav-height: 56px;
   /* Bóng / bo góc / khoảng cách. */
   --his-shadow-sm: none;
   --his-shadow-md: 0 1px 2px rgb(33 43 50 / 0.08);
@@ -161,9 +192,11 @@ body {
   --his-space-4: 1rem;
   --his-space-5: 1.25rem;
   --his-space-6: 1.5rem;
-  /* Focus + thanh cuộn. */
+  /* Focus + thanh cuộn. Vàng tiêu điểm trên nền xanh đậm là màu
+     chức năng tiêu điểm (mẫu NHS), không phải màu thương hiệu. */
   --his-focus: var(--his-mau3-blue);
   --his-focus-ring: 0 0 0 3px rgb(0 48 135 / 0.25);
+  --his-focus-on-dark: #ffdd00;
   --his-scrollbar-thumb: var(--his-mau3-control-border);
   --his-scrollbar-thumb-hover: var(--his-mau3-blue);
   --his-scrollbar-track: transparent;
@@ -556,11 +589,9 @@ body textarea:focus {
 }
 
 /* dot-3380 slice 5/6 vòng 6: token viền điều khiển cho bảng/biểu
-   mẫu — #5f8dab đạt 3,57:1 trên trắng (AA thành phần giao diện),
-   thay viền tint chỉ 1,28:1 khi nhận diện ô nhập/nút phụ. */
-:root {
-  --his-control-border: #5f8dab;
-}
+   mẫu; vòng 40 S3b hợp nhất token này về khối :root đầu tệp với
+   giá trị xám mẫu 3 --his-mau3-control-border đạt 3,75:1 trên
+   trắng (AA thành phần giao diện). */
 
 /* dot-3358 slice 4/6 vòng 3: bảng/CRUD dùng chung premium ocean.
    Class riêng .his-crud-* (không sửa shell/home/login): header xanh
@@ -838,17 +869,6 @@ body textarea:focus {
    11,85:1. Mọi selector đều hẹp trong main hoặc .his-coso-page,
    loại trừ aria-invalid và viền đỏ/hổ phách để trạng thái lỗi giữ
    nguyên màu cảnh báo, không sửa component/logic/API. */
-:root {
-  --his-table-header-bg: var(--his-gradient-thead);
-  --his-table-row-zebra: var(--his-ocean-bg);
-  --his-table-row-hover: #e3f0f8;
-  --his-table-row-focus: var(--his-ocean-tint-strong);
-  --his-input-border: var(--his-control-border);
-  --his-input-border-focus: var(--his-ocean-primary);
-  --his-btn-primary-bg: var(--his-gradient-primary);
-  --his-btn-primary-bg-hover: var(--his-gradient-primary-hover);
-  --his-empty-bg: #ffffff;
-}
 
 /* Bảng: đầu bảng xanh biển chữ trắng theo token, chữ đầu cột hơi
    giãn để quét nhanh kiểu lưới quản trị HIS; loại trừ thead cảnh
@@ -1177,12 +1197,6 @@ main :where(p, div)[role='status'] {
    trên trắng là 6,37:1, viền điều khiển #768692 trên trắng là
    3,75:1 (thành phần giao diện cần tối thiểu 3:1). Chỉ
    globals.css, không sửa component/logic/API. */
-:root {
-  color-scheme: light;
-  --his-link: var(--his-ocean-primary);
-  --his-link-hover: var(--his-ocean-deep);
-  --his-focus-on-dark: #9ccfe8;
-}
 
 /* Neo trong trang (mục lục, nhảy tới khối) không bị thanh trên
    cùng cố định che mất tiêu đề đích. */
@@ -1286,11 +1300,6 @@ aside :focus-visible {
    trắng/xám nghiêm túc kiểu hệ thống thông tin bệnh viện, chữ
    nhỏ dùng màu đạt AA. Chỉ selector họ khung giao diện, không
    đụng bảng, biểu mẫu, logic hay dữ liệu. */
-:root {
-  --his-shell-target: 44px;
-  --his-shell-bottom-target: 56px;
-  --his-shell-focus-width: 3px;
-}
 
 /* Không tràn ngang cấp khung ở bề rộng điện thoại 390px: clip
    không tạo vùng cuộn mới nên thanh trên cùng dính vẫn hoạt
@@ -1730,13 +1739,6 @@ body {
    7,19:1, chữ phụ trên trắng 6,43:1. Chỉ selector họ hộp thoại,
    biểu mẫu, bảng dùng chung và truy cập nhanh trang chủ; không đổi
    nghiệp vụ, dữ liệu hay giao diện lập trình. */
-:root {
-  --his-dialog-danger-text: #b91c1c;
-  --his-dialog-danger-bg: #fef2f2;
-  --his-dialog-info-text: var(--his-ocean-header);
-  --his-dialog-info-bg: var(--his-ocean-tint);
-  --his-bottom-nav-height: 56px;
-}
 
 /* Hộp thoại xác nhận: nền mờ xanh biển đậm làm mờ hậu cảnh để tập
    trung vào quyết định, thẻ xuất hiện nhẹ từ dưới lên; huy hiệu mức
@@ -2120,53 +2122,10 @@ body {
    #f0f4f5 là 13,02:1, #212b32 trên đầu bảng #e8edee là 12,21:1,
    #4c6272 trên trắng là 6,37:1, viền điều khiển #768692 trên
    trắng là 3,75:1. Vòng 37 S6: token chuẩn mẫu 3 và bí danh
-   ocean còn lại khai một lần ở đầu tệp; lớp cuối này chỉ ghi đè
-   các giá trị phẳng còn lại, không khai lại bí danh legacy
-   teal/navy/accent đã xóa. */
-:root {
-  --his-surface: #ffffff;
-  --his-surface-muted: #f0f4f5;
-  --his-surface-tint: #f0f4f5;
-  --his-border: #d8dde0;
-  --his-border-strong: #768692;
-  --his-text: #212b32;
-  --his-text-muted: #4c6272;
-  --his-sidebar-text: #ffffff;
-  --his-sidebar-muted: #ffffff;
-  --his-sidebar-group: #ffffff;
-  --his-info: #003087;
-  --his-info-bg: #f0f4f5;
-  --his-gradient-primary: #003087;
-  --his-gradient-primary-hover: #003087;
-  --his-gradient-sidebar: #003087;
-  --his-gradient-thead: #e8edee;
-  --his-gradient-page: #f0f4f5;
-  --his-shadow-sm: none;
-  --his-shadow-md: 0 1px 2px rgb(33 43 50 / 0.08);
-  --his-shadow-lg: 0 1px 2px rgb(33 43 50 / 0.08);
-  --his-radius-sm: 2px;
-  --his-radius-md: 4px;
-  --his-radius-lg: 4px;
-  --his-focus: #003087;
-  --his-focus-ring: 0 0 0 3px rgb(0 48 135 / 0.25);
-  --his-focus-on-dark: #ffdd00;
-  --his-scrollbar-thumb: #768692;
-  --his-scrollbar-thumb-hover: #003087;
-  --his-control-border: #768692;
-  --his-table-header-bg: #e8edee;
-  --his-table-row-zebra: #ffffff;
-  --his-table-row-hover: #f0f4f5;
-  --his-table-row-focus: #e8edee;
-  --his-input-border: #768692;
-  --his-input-border-focus: #003087;
-  --his-btn-primary-bg: #003087;
-  --his-btn-primary-bg-hover: #003087;
-  --his-empty-bg: #ffffff;
-  --his-link: #003087;
-  --his-link-hover: #003087;
-  --his-dialog-info-text: #003087;
-  --his-dialog-info-bg: #f0f4f5;
-}
+   ocean còn lại khai một lần ở đầu tệp. Vòng 40 S3b: khối :root
+   ghi đè cuối tệp đã bị xóa, mọi token chỉ còn khai một lần ở
+   đầu tệp; lớp selector dưới đây giữ nguyên giá trị phẳng mẫu 3,
+   không khai lại bí danh legacy teal/navy/accent đã xóa. */
 
 /* Nền trang và vùng chứa: xám nhạt phẳng, trải hết màn hình,
    không gom nội dung vào giữa. Thẻ biểu mẫu hẹp tự thân (đăng
