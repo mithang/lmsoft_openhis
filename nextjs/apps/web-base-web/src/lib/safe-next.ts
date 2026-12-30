@@ -1,16 +1,71 @@
 /**
- * Có ký tự điều khiển/khoảng trắng hay không — đúng tập cũ
- * U+0000..U+0020 và U+007F (dot-3415). Kiểm tra theo mã ký tự
- * thay cho biểu thức chính quy chứa ký tự điều khiển, vốn bị
- * luật lint `no-control-regex` chặn khi dựng bản; ngữ nghĩa
- * fail-closed giữ nguyên từng mã, không nới cũng không siết thêm.
+ * Có ký tự điều khiển/khoảng trắng hay không — tập cũ
+ * U+0000..U+0020 và U+007F (dot-3415), vòng 18 S5 siết thêm
+ * dải điều khiển C1 U+0080..U+009F (kể cả NEL U+0085) vốn lọt
+ * qua tập cũ. Kiểm tra theo mã ký tự thay cho biểu thức chính
+ * quy chứa ký tự điều khiển, vốn bị luật lint `no-control-regex`
+ * chặn khi dựng bản; ngữ nghĩa fail-closed, không nới lỏng.
  */
 function hasControlOrSpace(value: string): boolean {
   for (let i = 0; i < value.length; i += 1) {
     const code = value.charCodeAt(i);
-    if (code <= 0x20 || code === 0x7f) return true;
+    if (code <= 0x20 || (code >= 0x7f && code <= 0x9f)) return true;
   }
   return false;
+}
+
+/**
+ * Vùng cấm của phần đường dẫn và phần đường dẫn đã chuẩn hóa
+ * đoạn `.`/`..` (kể cả dạng mã hóa
+ * `%2e` mà bộ phân tích URL coi là dấu chấm) và giải mã phần
+ * trăm một lần, chỉ để kiểm tra — đích hợp lệ vẫn trả nguyên
+ * văn. Vòng 18 S5: kiểm tra trên chuỗi thô để lọt
+ * `/co-so/../api/auth/logout` (trình duyệt/Next chuẩn hóa thành
+ * `/api/auth/logout`, tự đăng xuất phiên vừa mint),
+ * `/..//host-la` (thành `//host-la`) và dấu phân cách mã hóa
+ * `%2f`/`%5c`. Chuỗi truy vấn không giải mã ở đây nên từ khóa
+ * mã hóa trong query vẫn giữ nguyên; giải mã lỗi (phần trăm
+ * cụt) là đích bẩn -> null để caller về `/`.
+ */
+function isForbiddenPathname(pathname: string): boolean {
+  return (
+    hasControlOrSpace(pathname) ||
+    pathname.startsWith('//') ||
+    pathname.includes('\\') ||
+    pathname === '/login' ||
+    pathname.startsWith('/login/') ||
+    pathname === '/api' ||
+    pathname.startsWith('/api/')
+  );
+}
+
+function normalizedDecodedPathname(next: string): string | null {
+  let pathname: string;
+  try {
+    pathname = new URL(next, 'http://ohis.invalid').pathname;
+  } catch {
+    return null;
+  }
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    return null;
+  }
+  // Kiểm tra cả dạng vừa giải mã lẫn dạng chuẩn hóa cuối: giải
+  // mã có thể mới lộ đoạn `..` (vd `/co-so%2f..%2flogin` thành
+  // `/co-so/../login`, chuẩn hóa cuối mới ra `/login`), và
+  // ngược lại `/login%2f..` giải mã là `/login/..` dù chuẩn hóa
+  // cuối về `/` — tầng nào chạm vùng cấm cũng từ chối, không
+  // đoán tầng nào trình duyệt/Next sẽ áp trước.
+  if (isForbiddenPathname(decoded)) return null;
+  let normalized: string;
+  try {
+    normalized = new URL(decoded, 'http://ohis.invalid').pathname;
+  } catch {
+    return null;
+  }
+  return isForbiddenPathname(normalized) ? null : normalized;
 }
 
 /**
@@ -31,6 +86,10 @@ function hasControlOrSpace(value: string): boolean {
  *   quay lại biểu mẫu là vòng lặp khó hiểu.
  * - `/api/...` -> `/`: đích sau đăng nhập là trang, không phải
  *   endpoint (tránh GET tự hủy phiên/đăng xuất qua liên kết next).
+ * - Vòng 18 S5: hai luật trên áp cả trên đường dẫn đã chuẩn hóa
+ *   đoạn `.`/`..` và giải mã một lần (xem
+ *   normalizedDecodedPathname), nên dạng lách qua đoạn chấm hay
+ *   dấu phân cách mã hóa cũng về `/`.
  */
 export function resolveSafeNextPath(next: string | null | undefined): string {
   if (!next) return '/';
@@ -38,14 +97,6 @@ export function resolveSafeNextPath(next: string | null | undefined): string {
   if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) {
     return '/';
   }
-  if (
-    next === '/login' ||
-    next.startsWith('/login?') ||
-    next.startsWith('/login#') ||
-    next.startsWith('/login/')
-  ) {
-    return '/';
-  }
-  if (next === '/api' || next.startsWith('/api/')) return '/';
+  if (normalizedDecodedPathname(next) === null) return '/';
   return next;
 }
