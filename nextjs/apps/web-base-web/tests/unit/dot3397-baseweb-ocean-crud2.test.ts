@@ -55,7 +55,7 @@ describe('dot-3397 tương phản ocean F3–F7', () => {
 
   it('nút tắt vẫn đọc được bằng màu chữ phụ trên nền ocean nhạt', () => {
     expect(catalog).toContain('disabled:text-[var(--his-ocean-text-muted)]');
-    expect(appOrgAuth).toContain('disabled:text-[var(--his-ocean-text-muted)]');
+    expect(appOrgAuth).toContain('aria-disabled:text-[var(--his-ocean-text-muted)]'); // vòng 32 S3: aria-disabled thay disabled gốc
     expect(appOrgAuth).not.toContain('disabled:opacity-50');
   });
 });
