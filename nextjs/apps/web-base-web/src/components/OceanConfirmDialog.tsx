@@ -72,7 +72,7 @@ export function OceanConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(7_59_92/0.45)] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[rgb(7_59_92/0.45)] p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
@@ -84,24 +84,27 @@ export function OceanConfirmDialog({
         aria-labelledby={titleId}
         aria-describedby={messageId}
         data-testid="ocean-confirm-dialog"
-        className="w-full max-w-md rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] bg-white p-5 shadow-[0_18px_44px_rgb(7_59_92/0.28)]"
+        className={`my-auto max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-[var(--his-radius-lg)] border border-[var(--his-ocean-border)] border-t-4 bg-white p-5 shadow-[0_18px_44px_rgb(7_59_92/0.28)] ${request.danger ? 'border-t-red-700' : 'border-t-[var(--his-ocean-primary)]'}`}
       >
         <h2
           id={titleId}
-          className="text-base font-semibold text-[var(--his-ocean-deep)]"
+          className="break-words text-base font-semibold text-[var(--his-ocean-deep)] [overflow-wrap:anywhere]"
         >
           {request.title}
         </h2>
-        <p id={messageId} className="mt-2 text-sm text-[var(--his-ocean-text)]">
+        <p id={messageId} className="mt-2 whitespace-pre-line break-words text-sm leading-6 text-[var(--his-ocean-text)] [overflow-wrap:anywhere]">
           {request.message}
         </p>
-        <div className="mt-4 flex flex-wrap justify-end gap-2">
+        <p className="mt-2 text-xs text-[var(--his-ocean-text-muted)]">
+          Nhấn phím Esc để hủy bỏ và quay lại màn hình trước.
+        </p>
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
           <button
             type="button"
             ref={cancelRef}
             data-testid="ocean-confirm-cancel"
             onClick={onCancel}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-white px-4 py-2 text-sm font-medium text-[var(--his-ocean-header)] transition hover:bg-[var(--his-ocean-tint)] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]"
+            className="inline-flex min-h-[44px] w-full min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-white px-4 py-2 text-sm font-medium text-[var(--his-ocean-header)] sm:w-auto transition hover:bg-[var(--his-ocean-tint)] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]"
           >
             {request.cancelLabel ?? 'Hủy bỏ'}
           </button>
@@ -112,8 +115,8 @@ export function OceanConfirmDialog({
             onClick={onConfirm}
             className={
               request.danger
-                ? 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] bg-red-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700'
-                : 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] bg-[image:var(--his-gradient-primary)] px-4 py-2 text-sm font-medium text-white transition hover:bg-[image:var(--his-gradient-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]'
+                ? 'inline-flex min-h-[44px] w-full min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] bg-red-700 sm:w-auto px-4 py-2 text-sm font-medium text-white transition hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700'
+                : 'inline-flex min-h-[44px] w-full min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] bg-[image:var(--his-gradient-primary)] sm:w-auto px-4 py-2 text-sm font-medium text-white transition hover:bg-[image:var(--his-gradient-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]'
             }
           >
             {request.confirmLabel}

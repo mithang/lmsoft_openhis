@@ -225,6 +225,7 @@ export function ServerPagedBrowse({
         onSubmit={onSubmit}
         className="flex flex-col gap-4 rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white p-4 shadow-[0_4px_14px_rgb(7_59_92/0.08)]"
         role="search"
+        aria-label="Điều kiện tìm kiếm danh mục"
       >
         {fields.length > 0 ? (
           <div className="grid gap-4 md:grid-cols-2">
@@ -233,6 +234,7 @@ export function ServerPagedBrowse({
                 {f.label}
                 {f.options ? (
                   <select
+                    name={f.name}
                     value={params[f.name] ?? ''}
                     onChange={(e) => setParams({ ...params, [f.name]: e.target.value })}
                     className="min-h-[44px] w-full min-w-0 rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 text-base text-[var(--his-ocean-text)] outline-none transition focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)] placeholder:text-[var(--his-ocean-text-muted)]"
@@ -245,6 +247,9 @@ export function ServerPagedBrowse({
                   </select>
                 ) : (
                   <input
+                    name={f.name}
+                    autoComplete="off"
+                    enterKeyHint="search"
                     type={f.type === 'date' ? 'date' : 'text'}
                     value={params[f.name] ?? ''}
                     onChange={(e) => setParams({ ...params, [f.name]: e.target.value })}
@@ -274,10 +279,10 @@ export function ServerPagedBrowse({
           />
         ) : (
           <>
-            <p role="status" aria-live="polite" className="mb-2 text-sm font-medium text-[var(--his-ocean-text-muted)]" data-testid="server-paged-count">
+            <p role="status" aria-live="polite" className="mb-2 inline-flex min-h-[44px] max-w-full items-center break-words rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-medium text-[var(--his-ocean-header)] [overflow-wrap:anywhere]" data-testid="server-paged-count">
               {total === 0
                 ? 'Không tìm thấy dòng dữ liệu nào với điều kiện trên.'
-                : `Tìm thấy ${total} dòng dữ liệu thật (đang xem trang ${page} / ${totalPages}).`}
+                : `Tìm thấy ${total.toLocaleString('vi-VN')} dòng dữ liệu thật (đang xem trang ${page.toLocaleString('vi-VN')} / ${totalPages.toLocaleString('vi-VN')}).`}
             </p>
             <div className="his-crud-table max-w-full">
             <AppTable
@@ -302,7 +307,7 @@ export function ServerPagedBrowse({
                       <Link prefetch={false}
                         aria-label={`Xem chi tiết ${code}`}
                         href={`${detailHrefPrefix}${encodeURIComponent(code)}`}
-                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] px-2 font-medium text-[var(--his-ocean-primary)] underline decoration-[var(--his-ocean-accent-soft)] underline-offset-2 transition hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)]"
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] px-2 font-medium text-[var(--his-ocean-primary)] underline decoration-[var(--his-ocean-accent-soft)] underline-offset-2 transition hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)]"
                       >
                         Xem
                       </Link>
@@ -336,8 +341,8 @@ export function ServerPagedBrowse({
                 <AppButton variant="secondary" disabled={page <= 1} onClick={() => gotoPage(page - 1)}>
                   Trang trước
                 </AppButton>
-                <span className="text-sm text-[var(--his-ocean-text-muted)]">
-                  Trang {page} / {totalPages} — tổng {total} dòng
+                <span role="status" aria-live="polite" className="inline-flex min-h-[44px] items-center rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 font-medium text-[var(--his-ocean-header)]">
+                  Trang {page.toLocaleString('vi-VN')} / {totalPages.toLocaleString('vi-VN')} — tổng {total.toLocaleString('vi-VN')} dòng
                 </span>
                 <AppButton variant="secondary" disabled={page >= totalPages} onClick={() => gotoPage(page + 1)}>
                   Trang sau
