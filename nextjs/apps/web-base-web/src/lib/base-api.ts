@@ -391,15 +391,104 @@ export const AuthOrgNodesSchema = z
     return nodes;
   });
 
+// Vòng 41 S5: họ nút cây chọn (Node() ở BaseController.cs) còn
+// qua BaseRowsSchema record lỏng — chỉ kiểm dòng là đối tượng nên
+// id trắng/trùng, checkstate chuỗi, showcheck sai kiểu hay thiếu
+// trường Node vẫn qua BFF, phía giao diện lọc lặng thành cây
+// thiếu/rỗng giả. Đối chiếu spec trực tiếp HOSP.API: 6 action
+// dưới đều trả List<Node> với mọi trường luôn có mặt (kiểu vô
+// danh, Newtonsoft không bỏ null); không action nào truyền
+// checkstate/img/ex1/code/ex3/isexpand nên các trường đó cố định
+// 0/null/true, complete luôn true. Năm action chọn cây dùng mặc
+// định showcheck=true, hasChildren=false và value=id không
+// trắng; riêng ItemsType_GetTreeJson truyền showcheck=false,
+// hasChildren tính theo cây và value=Code (null thật giữ). Tên
+// text/parentId null thật giữ nguyên (giao diện dự phòng nhãn/gốc
+// như cũ). Id là khóa cây: trắng, dấu '*', chữ Infinity/NaN hoặc
+// trùng (kể cả khác khoảng trắng bao) là lệch spec -> fail để
+// caller hiện lỗi tường minh; [] thật giữ nguyên.
+const treeNodeId = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'mã nút cây không được để trống');
+
+function treeNodeSchema(showcheck: boolean, value: z.ZodTypeAny, hasChildren: z.ZodTypeAny) {
+  return z
+    .object({
+      id: treeNodeId,
+      text: nullableStr,
+      value,
+      parentId: nullableStr,
+      isexpand: z.literal(true),
+      complete: z.literal(true),
+      showcheck: z.literal(showcheck),
+      checkstate: z.literal(0),
+      hasChildren,
+      img: z.null(),
+      Ex1: z.null(),
+      Code: z.null(),
+      Ex3: z.null(),
+    })
+    .passthrough();
+}
+
+export const TreeSelectNodeSchema = treeNodeSchema(true, treeNodeId, z.literal(false));
+export type TreeSelectNodeRow = z.infer<typeof TreeSelectNodeSchema>;
+
+export const ItemsTypeTreeNodeSchema = treeNodeSchema(false, nullableStr, z.boolean());
+export type ItemsTypeTreeNodeRow = z.infer<typeof ItemsTypeTreeNodeSchema>;
+
+function treeNodesSchema<T extends { id: string; value?: unknown }>(
+  nodeSchema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  valueEqualsId = false,
+) {
+  return z.array(nodeSchema).transform((nodes, ctx) => {
+    const seen = new Set<string>();
+    for (const node of nodes) {
+      const id = node.id.trim();
+      if (
+        id === '*' ||
+        /^[+-]?(Infinity|NaN)$/.test(id) ||
+        seen.has(id) ||
+        // Năm action chọn cây truyền value chính là id; lệch là
+        // payload không còn đúng Node() gốc.
+        (valueEqualsId && node.value !== node.id)
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'máy chủ trả cây chọn không hợp lệ',
+        });
+        return z.NEVER;
+      }
+      seen.add(id);
+    }
+    return nodes;
+  });
+}
+
+export const TreeSelectNodesSchema = treeNodesSchema(TreeSelectNodeSchema, true);
+export const ItemsTypeTreeNodesSchema = treeNodesSchema(ItemsTypeTreeNodeSchema);
+
+/** Action kind 'rows' trả Node() mặc định (value=id, showcheck=true). */
+export const BASE_TREE_SELECT_ACTIONS: readonly string[] = Object.freeze([
+  'ItemsType_GetTreeSelectJson',
+  'Organize_GetTreeSelectJson',
+  'Organize_GetChildTreeSelectJson',
+  'Department_GetTreeSelectJson',
+  'ChargeCategory_GetTreeSelectJson',
+]);
+
 /**
- * Schema kind 'rows' theo action: danh sách ủy quyền và selector
- * cách dùng thuốc (vòng 40 S2, schema khai sau SysMedicineUsage
- * form ở dưới) typed, còn lại dùng chung.
+ * Schema kind 'rows' theo action: danh sách ủy quyền, cây chọn
+ * Node() (vòng 41 S5) và selector cách dùng thuốc (vòng 40 S2,
+ * schema khai sau SysMedicineUsage form ở dưới) typed, còn lại
+ * dùng chung.
  */
 export function baseRowsSchemaForAction(
   action: string,
 ): z.ZodType<unknown, z.ZodTypeDef, unknown> {
   if (action === 'Organize_GetAuthOrganizeList') return AuthOrgNodesSchema;
+  if (action === 'ItemsType_GetTreeJson') return ItemsTypeTreeNodesSchema;
+  if (BASE_TREE_SELECT_ACTIONS.includes(action)) return TreeSelectNodesSchema;
   if (action === 'SysMedicine_GetUsageFloat') {
     return SysMedicineUsageFloatRowsSchema;
   }
