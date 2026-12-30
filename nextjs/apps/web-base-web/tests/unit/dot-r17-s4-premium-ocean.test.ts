@@ -3,15 +3,17 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Vòng 17 slice S4 web-base-web — premium ocean xanh biển và trắng
- * nghiêm túc cho khung trang, trang chủ, đăng nhập, bảng và biểu mẫu
- * dùng chung. Quy trình sáu bước ghi ở docs/round17-s4-workflow.md.
+ * Vòng 17 slice S4 web-base-web — khung trang, trang chủ, đăng nhập,
+ * bảng và biểu mẫu dùng chung. Quy trình sáu bước ghi ở
+ * docs/round17-s4-workflow.md (tài liệu lịch sử của vòng đó).
  *
- * Khóa: bảng màu và tương phản AA tính trực tiếp từ mã màu; huy hiệu
- * mức độ hộp thoại kèm chữ; thanh hành động biểu mẫu tránh thanh điều
- * hướng nhanh điện thoại; gợi ý vuốt ngang chỉ hiện trên điện thoại
- * hẹp; gợi ý đăng nhập nối aria-describedby; không ký tự CJK và chuỗi
- * hiển thị mới có dấu đầy đủ trong phạm vi.
+ * Vòng 38 S1 cập nhật guard màu theo code hiện tại: mẫu 3 một xanh
+ * biển đậm #003087 trên trắng/xám, không còn bảng màu ocean cũ
+ * trong globals.css. Khóa: token mẫu 3 và tương phản AA tính trực
+ * tiếp từ mã màu; mức độ hộp thoại kèm chữ; thanh hành động biểu mẫu
+ * tránh thanh điều hướng nhanh điện thoại; gợi ý vuốt ngang chỉ hiện
+ * trên điện thoại hẹp; gợi ý đăng nhập nối aria-describedby; không
+ * ký tự CJK và chuỗi hiển thị mới có dấu đầy đủ trong phạm vi.
  */
 
 const appRoot = join(__dirname, '..', '..');
@@ -39,30 +41,56 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-describe('vòng 17 S4 — bảng màu ocean và tương phản AA', () => {
-  it('giữ đúng xanh biển đậm, tiêu đề, chính, nhấn trang trí và nền trắng', () => {
-    for (const token of ['#073B5C', '#0A4D73', '#0A5C8C', '#1283C3', '#F4F9FC']) {
-      expect(css.toUpperCase()).toContain(token);
+describe('vòng 17 S4 (cập nhật vòng 38) — bảng màu mẫu 3 và tương phản AA', () => {
+  it('giữ đúng một xanh #003087, trắng/xám và chữ mẫu 3, không còn ocean cũ', () => {
+    for (const token of [
+      '--his-mau3-blue: #003087',
+      '--his-mau3-bg: #f0f4f5',
+      '--his-mau3-surface: #ffffff',
+      '--his-mau3-header-grey: #e8edee',
+      '--his-mau3-border: #d8dde0',
+      '--his-mau3-text: #212b32',
+      '--his-mau3-muted: #4c6272',
+      '--his-mau3-control-border: #768692',
+      // Bí danh ocean còn lại chỉ trỏ về token mẫu 3, không tự mang
+      // giá trị màu riêng.
+      '--his-ocean-deep: var(--his-mau3-blue)',
+      '--his-ocean-header: var(--his-mau3-blue)',
+      '--his-ocean-primary: var(--his-mau3-blue)',
+      '--his-ocean-accent: var(--his-mau3-blue)',
+      '--his-ocean-bg: var(--his-mau3-bg)',
+      '--his-ocean-text: var(--his-mau3-text)',
+      '--his-ocean-text-muted: var(--his-mau3-muted)',
+    ]) {
+      expect(css).toContain(token);
     }
-    expect(workflow).toContain('#073B5C');
+    for (const oldOcean of ['#073B5C', '#0A4D73', '#0A5C8C', '#1283C3', '#F4F9FC']) {
+      expect(css.toUpperCase()).not.toContain(oldOcean);
+    }
+    // Tài liệu workflow vòng 17 là lịch sử; chỉ khoá dấu vết phê
+    // duyệt, không khoá bảng màu cũ trong đó nữa.
     expect(workflow).toContain('senior tự phê duyệt');
-    expect(layer).toContain('không bao giờ làm chữ nhỏ');
   });
 
-  it('mọi cặp chữ và nền mới đạt AA tối thiểu 4,5:1', () => {
+  it('mọi cặp chữ và nền mẫu 3 đạt AA tối thiểu 4,5:1', () => {
     const pairs: [string, string][] = [
       ['#B91C1C', '#FEF2F2'],
-      ['#0A4D73', '#EDF5FA'],
+      ['#003087', '#F0F4F5'],
       ['#FFFFFF', '#B91C1C'],
-      ['#FFFFFF', '#0A5C8C'],
-      ['#FFFFFF', '#073B5C'],
-      ['#476274', '#FFFFFF'],
-      ['#073B5C', '#EDF5FA'],
+      ['#FFFFFF', '#003087'],
+      ['#003087', '#FFFFFF'],
+      ['#212B32', '#FFFFFF'],
+      ['#212B32', '#F0F4F5'],
+      ['#4C6272', '#FFFFFF'],
+      ['#4C6272', '#F0F4F5'],
     ];
     for (const [fg, bg] of pairs) {
       expect(contrast(fg, bg), `${fg} trên ${bg}`).toBeGreaterThanOrEqual(4.5);
     }
-    expect(contrast('#FFFFFF', '#1283C3')).toBeLessThan(4.5);
+    // Viền điều khiển #768692 trên trắng chỉ 3,75:1 nên chỉ làm
+    // viền, không làm chữ nhỏ.
+    expect(contrast('#768692', '#FFFFFF')).toBeLessThan(4.5);
+    expect(css).toContain('#768692 trên trắng là 3,75:1');
   });
 
   it('globals.css cân bằng ngoặc và không đóng chú thích sớm', () => {
@@ -129,7 +157,7 @@ describe('vòng 17 S4 — bảng và biểu mẫu dùng chung trên điện tho�
     expect(layer).toContain('overflow-wrap: anywhere');
   });
 
-  it('nhóm trường, nút chọn tệp, tiêu đề bảng và truy cập nhanh theo tông ocean', () => {
+  it('nhóm trường, nút chọn tệp, tiêu đề bảng và truy cập nhanh theo mẫu 3', () => {
     for (const selector of [
       ':where(main fieldset)',
       ':where(main legend)',

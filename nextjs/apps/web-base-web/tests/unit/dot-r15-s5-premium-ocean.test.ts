@@ -3,16 +3,18 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Vòng 15 slice S5 web-base-web — premium ocean và tiếng Việt có
- * dấu trong phạm vi khung trang/bố cục/đăng nhập/trang chủ.
- * Quy trình sáu bước ghi ở docs/round15-s5-workflow.md.
+ * Vòng 15 slice S5 web-base-web — tiếng Việt có dấu trong phạm vi
+ * khung trang/bố cục/đăng nhập/trang chủ. Quy trình sáu bước ghi ở
+ * docs/round15-s5-workflow.md (tài liệu lịch sử của vòng đó).
  *
- * Khoá: bảng màu xanh biển #073B5C/#0A4D73/#0A5C8C, nhấn #1283C3
- * chỉ làm vạch trang trí; tương phản AA tính trực tiếp từ mã màu;
- * thẻ trang hệ thống cho trang lỗi/không tìm thấy; chữ trạng thái
- * kết nối trên thẻ chỉ số; nhãn biểu mẫu gắn htmlFor; nút phiên
- * xuống dòng được trên điện thoại; không ký tự CJK và không chuỗi
- * hiển thị thiếu dấu trong phạm vi.
+ * Vòng 38 S1 cập nhật guard màu theo code hiện tại: mẫu 3 một xanh
+ * biển đậm #003087 trên trắng/xám, không còn bảng màu ocean cũ
+ * trong globals.css, trang lỗi/không tìm thấy và themeColor.
+ * Khoá: token mẫu 3 và bí danh ocean trỏ về token mẫu 3; tương phản
+ * AA tính trực tiếp từ mã màu; trang hệ thống trắng phẳng toàn màn
+ * hình; chữ trạng thái kết nối trên thẻ chỉ số; nhãn biểu mẫu gắn
+ * htmlFor; nút phiên xuống dòng được trên điện thoại; không ký tự
+ * CJK và không chuỗi hiển thị thiếu dấu trong phạm vi.
  */
 
 const appRoot = join(__dirname, '..', '..');
@@ -52,35 +54,58 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-describe('vòng 15 S5 — bảng màu ocean và tương phản AA', () => {
-  it('giữ đúng xanh biển đậm, tiêu đề, chính và nhấn trang trí', () => {
-    for (const token of ['#073B5C', '#0A4D73', '#0A5C8C', '#1283C3', '#F4F9FC']) {
-      expect(css.toUpperCase()).toContain(token);
+describe('vòng 15 S5 (cập nhật vòng 38) — bảng màu mẫu 3 và tương phản AA', () => {
+  it('giữ đúng một xanh #003087, trắng/xám và chữ mẫu 3, không còn ocean cũ', () => {
+    for (const token of [
+      '--his-mau3-blue: #003087',
+      '--his-mau3-bg: #f0f4f5',
+      '--his-mau3-surface: #ffffff',
+      '--his-mau3-header-grey: #e8edee',
+      '--his-mau3-border: #d8dde0',
+      '--his-mau3-text: #212b32',
+      '--his-mau3-muted: #4c6272',
+      '--his-mau3-control-border: #768692',
+      // Bí danh ocean còn lại chỉ trỏ về token mẫu 3, không tự mang
+      // giá trị màu riêng.
+      '--his-ocean-deep: var(--his-mau3-blue)',
+      '--his-ocean-header: var(--his-mau3-blue)',
+      '--his-ocean-primary: var(--his-mau3-blue)',
+      '--his-ocean-accent: var(--his-mau3-blue)',
+      '--his-ocean-bg: var(--his-mau3-bg)',
+      '--his-ocean-text: var(--his-mau3-text)',
+      '--his-ocean-text-muted: var(--his-mau3-muted)',
+    ]) {
+      expect(css).toContain(token);
     }
-    expect(workflow).toContain('#073B5C');
+    for (const oldOcean of ['#073B5C', '#0A4D73', '#0A5C8C', '#1283C3', '#F4F9FC']) {
+      expect(css.toUpperCase()).not.toContain(oldOcean);
+    }
+    // Tài liệu workflow vòng 15 là lịch sử; chỉ khoá dấu vết phê
+    // duyệt, không khoá bảng màu cũ trong đó nữa.
     expect(workflow).toContain('senior tự phê duyệt');
   });
 
   it('mọi cặp chữ/nền dùng cho chữ nhỏ đạt AA tối thiểu 4,5:1', () => {
     const pairs: [string, string][] = [
-      ['#FFFFFF', '#073B5C'],
-      ['#FFFFFF', '#0A4D73'],
-      ['#FFFFFF', '#0A5C8C'],
-      ['#073B5C', '#FFFFFF'],
-      ['#476274', '#FFFFFF'],
-      ['#476274', '#F4F9FC'],
-      ['#9CCFE8', '#073B5C'],
-      ['#EAF4FA', '#0A4D73'],
+      ['#FFFFFF', '#003087'],
+      ['#003087', '#FFFFFF'],
+      ['#003087', '#F0F4F5'],
+      ['#003087', '#E8EDEE'],
+      ['#212B32', '#FFFFFF'],
+      ['#212B32', '#F0F4F5'],
+      ['#4C6272', '#FFFFFF'],
+      ['#4C6272', '#F0F4F5'],
       ['#047857', '#ECFDF5'],
       ['#92400E', '#FFFBEB'],
-      ['#0A4D73', '#EDF5FA'],
+      ['#B91C1C', '#FEF2F2'],
     ];
     for (const [fg, bg] of pairs) {
       expect(contrast(fg, bg), `${fg} trên ${bg}`).toBeGreaterThanOrEqual(4.5);
     }
-    // Nhấn sáng không đạt AA cho chữ nhỏ nên chỉ làm vạch trang trí.
-    expect(contrast('#FFFFFF', '#1283C3')).toBeLessThan(4.5);
-    expect(css).toContain('không bao giờ làm chữ nhỏ');
+    // Viền điều khiển #768692 trên trắng chỉ 3,75:1 nên chỉ làm
+    // viền, không làm chữ nhỏ.
+    expect(contrast('#768692', '#FFFFFF')).toBeLessThan(4.5);
+    expect(css).toContain('#768692 trên trắng là 3,75:1');
   });
 
   it('globals.css cân bằng ngoặc và không đóng chú thích sớm', () => {
@@ -93,21 +118,27 @@ describe('vòng 15 S5 — bảng màu ocean và tương phản AA', () => {
   });
 });
 
-describe('vòng 15 S5 — trang hệ thống premium ocean', () => {
-  it('trang lỗi và không tìm thấy dùng thẻ hệ thống, bỏ lớp xám/xanh ngọc cũ', () => {
+describe('vòng 15 S5 (cập nhật vòng 38) — trang hệ thống mẫu 3', () => {
+  it('trang lỗi và không tìm thấy trắng phẳng toàn màn hình, một xanh #003087', () => {
     for (const page of [errorPage, notFound]) {
-      expect(page).toContain('his-system-page');
-      expect(page).toContain('his-system-card');
+      expect(page).toContain('min-h-svh w-full max-w-none');
+      expect(page).toContain('bg-white');
+      expect(page).toContain('border-t-4 border-t-[#003087]');
       expect(page).toContain('Viet HIS — Base Web');
       expect(page).toContain('Quản trị dữ liệu cơ sở');
-      expect(page).toContain('bg-[#0A5C8C]');
+      expect(page).toContain('bg-[#003087]');
       expect(page).toContain('min-h-[48px]');
+      // Không còn class trang hệ thống dùng chung và màu ocean cũ.
+      expect(page).not.toContain('his-system-');
+      expect(page.toUpperCase()).not.toContain('#073B5C');
+      expect(page.toUpperCase()).not.toContain('#0A5C8C');
       expect(page).not.toContain('slate-');
       expect(page).not.toContain('teal-');
     }
     expect(errorPage).toContain('Đã xảy ra lỗi');
     expect(errorPage).toContain('Lỗi hệ thống');
-    expect(errorPage).toContain('his-system-code');
+    expect(errorPage).toContain('id="trang-loi-ma"');
+    expect(errorPage).toContain('Mã lỗi:');
     expect(errorPage).toContain('onClick={reset}');
     expect(notFound).toContain('Không tìm thấy trang');
     expect(notFound).toContain('404');
@@ -170,7 +201,9 @@ describe('vòng 15 S5 — trang chủ, khung trang, đăng nhập', () => {
     expect(loginForm).toContain('submittingRef');
     expect(loginForm).toContain("fetch('/api/auth/login'");
     expect(loginPage).toContain('Quản trị dữ liệu cơ sở');
-    expect(layout).toContain("themeColor: '#073B5C'");
+    // themeColor đồng bộ thanh trên mẫu 3 và token --his-mau3-blue.
+    expect(layout).toContain("themeColor: '#003087'");
+    expect(layout.toUpperCase()).not.toContain('#073B5C');
   });
 });
 
