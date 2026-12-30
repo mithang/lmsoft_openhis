@@ -124,8 +124,13 @@ export function normalizeOperator(raw: unknown): OperatorModel | null {
     organizeId: asStr(o['OrganizeId']),
     appId: asStr(o['AppId']),
     departmentName: asStr(o['DepartmentName']),
-    token: asStr(o['token']),
-    access_token: asStr(o['access_token']),
+    // Vòng 20 S5: không giữ token/access_token của payload
+    // Redis trong operator phiên BFF — không caller nào dùng
+    // hai trường này, giữ lại chỉ mở bề mặt rò khóa phiên SSO
+    // nếu một route sau này trả operator nguyên khối. Sai kiểu
+    // ở hai trường này cũng không còn chặn phiên hợp lệ.
+    token: null,
+    access_token: null,
     needChooseOrgFlag: asBool(o['NeedChooseOrgFlag']),
   };
   if (Object.values(candidate).some((v) => v === INVALID)) return null;
@@ -159,7 +164,15 @@ export async function validateSsoToken(
     return null;
   }
   const operator = normalizeOperator(parsed);
-  if (!operator || (!operator.userId && !operator.userCode)) return null;
+  // Vòng 20 S5: UserId/UserCode chỉ khoảng trắng là danh tính
+  // trống (truthy nên lọt kiểm tra cũ) — từ chối như thiếu cả
+  // hai, không mint phiên không danh tính và không refresh TTL.
+  if (
+    !operator ||
+    (!operator.userId?.trim() && !operator.userCode?.trim())
+  ) {
+    return null;
+  }
   try {
     await redis.expire(ssoRedisKey(token), SSO_SESSION_TTL_SECONDS);
   } catch {

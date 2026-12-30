@@ -155,6 +155,9 @@ const store = new Map<string, SessionRecord>();
 function copyOperator(operator: OperatorModel): OperatorModel {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(operator)) {
+    // Vòng 20 S5: bỏ `__proto__` — gán thẳng đổi prototype của
+    // bản sao trong store (vd cờ quyền kế thừa từ object lạ).
+    if (k === '__proto__') continue;
     out[k] = Array.isArray(v) ? [...v] : v;
   }
   return out as OperatorModel;
