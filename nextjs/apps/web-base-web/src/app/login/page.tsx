@@ -18,6 +18,8 @@ import { LoginForm } from '@/components/LoginForm';
  * globals.css bị mất khi merge, hero có lớp sóng xanh biển trang
  * trí (.his-login-hero), chấm trạng thái ở điểm chính và dòng lưu ý
  * dưới thẻ biểu mẫu; không đụng biểu mẫu/logic đăng nhập.
+ * Vòng 13 slice 2: chip điểm chính có bóng nhẹ, ghi chú dưới thẻ
+ * biểu mẫu thành thẻ trắng viền ocean để đọc rõ trên nền nhạt.
  * dot-3396 (slice 3/6 vòng 9): hero lớn hơn trên máy tính, vạch
  * nhấn xanh biển sáng dưới tiêu đề, biểu mẫu trong LoginForm đổi
  * hẳn sang tông ocean (bỏ slate), ô nhập nền xanh rất nhạt và
@@ -52,9 +54,9 @@ export default function LoginPage() {
             Danh mục, tổ chức, ứng dụng và cấu hình nền dùng chung cho toàn viện — chính xác, kiểm soát được và tra cứu nhanh theo mã.
           </p>
           <ul aria-label="Điểm chính" className="mt-4 flex flex-wrap gap-2 text-xs font-semibold text-[#073B5C]">
-            <li className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5"><span aria-hidden="true" className="his-status-dot" />Dữ liệu nền dùng chung</li>
-            <li className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5"><span aria-hidden="true" className="his-status-dot" />Phân quyền theo cơ sở</li>
-            <li className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5"><span aria-hidden="true" className="his-status-dot" />Trạng thái hiệu lực rõ ràng</li>
+            <li className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 shadow-sm ring-1 ring-white/40"><span aria-hidden="true" className="his-status-dot" />Dữ liệu nền dùng chung</li>
+            <li className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 shadow-sm ring-1 ring-white/40"><span aria-hidden="true" className="his-status-dot" />Phân quyền theo cơ sở</li>
+            <li className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 shadow-sm ring-1 ring-white/40"><span aria-hidden="true" className="his-status-dot" />Trạng thái hiệu lực rõ ràng</li>
           </ul>
         </div>
       </header>
@@ -62,7 +64,7 @@ export default function LoginPage() {
         <Suspense fallback={<LoadingState label="Đang tải trang đăng nhập…" />}>
           <LoginForm />
         </Suspense>
-        <p className="mx-auto mt-4 max-w-md text-center text-xs leading-relaxed text-[#476274]">
+        <p className="mx-auto mt-4 max-w-md rounded-xl border border-[var(--his-ocean-border)] bg-white px-4 py-3 text-center text-xs leading-relaxed text-[#476274] shadow-sm">
           Chỉ tài khoản được cấp quyền mới vào được cổng quản trị dữ liệu cơ sở.
           Nếu chưa có tài khoản, liên hệ bộ phận quản trị hệ thống của đơn vị.
         </p>

@@ -28,6 +28,9 @@ export function LoginForm() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // Vòng 13 slice 2: hiện/ẩn mật khẩu tại chỗ (chuẩn đăng nhập quản trị),
+  // chỉ đổi kiểu ô nhập, không gửi thêm yêu cầu nào.
+  const [showPassword, setShowPassword] = useState(false);
   // dot-1945: khóa submit đồng bộ — nút disabled khi loading
   // không chặn Enter trong ô nhập, double-submit sai mật
   // khẩu bị đếm hai lần vào khóa tài khoản phía hệ thống gốc.
@@ -79,13 +82,19 @@ export function LoginForm() {
         </p>
         <form noValidate onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
           {error ? (
-            <AppAlert tone="danger" title="Đăng nhập thất bại">
-              {error}
-            </AppAlert>
+            <div id="loi-dang-nhap">
+              <AppAlert tone="danger" title="Đăng nhập thất bại">
+                {error}
+              </AppAlert>
+            </div>
           ) : null}
           <label className="flex flex-col gap-1.5 text-sm font-semibold text-[var(--his-ocean-text)]">
             Tên đăng nhập
             <input
+              id="ten-dang-nhap"
+              name="username"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? 'loi-dang-nhap' : undefined}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
@@ -99,15 +108,30 @@ export function LoginForm() {
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-semibold text-[var(--his-ocean-text)]">
             Mật khẩu
+            <span className="relative block">
             <input
-              type="password"
+              id="mat-khau"
+              name="password"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? 'loi-dang-nhap' : undefined}
+              type={showPassword ? 'text' : 'password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
               autoComplete="current-password"
               placeholder="Nhập mật khẩu"
-              className="min-h-[48px] min-w-0 rounded-lg border border-[var(--his-control-border)] bg-[var(--his-ocean-bg)] px-3.5 text-base text-[var(--his-ocean-text)] outline-none placeholder:text-[var(--his-ocean-text-muted)] focus:bg-white focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]"
+              className="min-h-[48px] w-full min-w-0 rounded-lg border border-[var(--his-control-border)] bg-[var(--his-ocean-bg)] px-3.5 pr-20 text-base text-[var(--his-ocean-text)] outline-none placeholder:text-[var(--his-ocean-text-muted)] focus:bg-white focus:border-[var(--his-ocean-primary)] focus:ring-2 focus:ring-[var(--his-ocean-accent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]"
             />
+            <button
+              type="button"
+              aria-pressed={showPassword}
+              aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+              onClick={() => setShowPassword((v) => !v)}
+              className="absolute right-1 top-[calc(50%-22px)] inline-flex min-h-[44px] items-center rounded-md px-2.5 text-sm font-semibold text-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] hover:text-[var(--his-ocean-deep)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--his-ocean-primary)]"
+            >
+              {showPassword ? 'Ẩn' : 'Hiện'}
+            </button>
+            </span>
           </label>
           <AppButton type="submit" loading={loading}>
             Đăng nhập

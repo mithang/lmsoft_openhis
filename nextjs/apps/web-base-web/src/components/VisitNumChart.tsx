@@ -8,6 +8,9 @@ import type { VisitNumData } from '@/lib/visit-num';
  * thành tiếng Việt có dấu cho trang chủ + /co-so. Mã kỹ thuật gốc
  * (ví dụ IDENTITY_SIG_INVALID) được giữ để quản trị tra cứu, nhưng
  * câu chính luôn nói rõ nguyên nhân vận hành và việc cần làm; không
+ * Vòng 13 slice 2: lưới ngang + nhãn trục tung, chú thích điểm
+ * dữ liệu khi di chuột, chú giải nội trú nét đứt khớp đường vẽ,
+ * nhãn tháng đầy đủ có dấu. Không đổi dữ liệu/logic.
  * bao giờ thay dữ liệu chưa tải được bằng số 0 hay danh sách rỗng
  * giả. Chỉ trình bày — không đổi logic gọi API/route.
  */
@@ -65,33 +68,42 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
   const max = Math.max(1, ...data.months.flatMap((m) => [m.outpatient, m.inpatient]));
   const W = 720;
   const H = 220;
-  const PAD = 28;
-  const x = (i: number) => PAD + (i * (W - PAD * 2)) / 11;
+  const PAD = 52;
+  const x = (i: number) => PAD + (i * (W - PAD - 28)) / 11;
   const y = (v: number) => H - PAD - (v / max) * (H - PAD * 2);
   const line = (key: 'outpatient' | 'inpatient') =>
     data.months.map((m, i) => `${x(i)},${y(m[key])}`).join(' ');
   return (
     <div className="mt-3 min-w-0 max-w-full" data-testid="visit-num-chart">
       <p className="mt-2 break-words text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
-        Tổng 12 tháng năm hiện tại: ngoại trú <strong>{formatNumber(data.outpatientTotal)} người</strong>, nội trú{' '}
-        <strong>{formatNumber(data.inpatientTotal)} người</strong> (phạm vi theo tài khoản đăng nhập).
+        Tổng 12 tháng năm hiện tại: ngoại trú <strong className="text-[var(--his-ocean-deep)]">{formatNumber(data.outpatientTotal)} người</strong>, nội trú{' '}
+        <strong className="text-[var(--his-ocean-deep)]">{formatNumber(data.inpatientTotal)} người</strong> (phạm vi theo tài khoản đăng nhập).
       </p>
       <div role="region" aria-label="Biểu đồ số lượng người khám 12 tháng" tabIndex={0} className="mt-2 max-w-full overflow-x-auto rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-bg)] p-2 shadow-[0_4px_14px_rgb(7_59_92/0.08)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="h-auto min-w-[560px] max-w-full w-full"
           role="img"
-          aria-label={`Biểu đồ đường số lượng người khám 12 tháng: ngoại trú tổng ${data.outpatientTotal}, nội trú tổng ${data.inpatientTotal}`}
+          aria-label={`Biểu đồ đường số lượng người khám 12 tháng: ngoại trú tổng ${formatNumber(data.outpatientTotal)} người, nội trú tổng ${formatNumber(data.inpatientTotal)} người`}
         >
-          <line x1={PAD} y1={H - PAD} x2={W - PAD} y2={H - PAD} stroke="#5F8DAB" />
-          <polyline points={line('outpatient')} fill="none" stroke="#0A5C8C" strokeWidth="2.5" />
-          <polyline points={line('inpatient')} fill="none" stroke="#1283C3" strokeWidth="2.5" strokeDasharray="6 3" />
+          {[0, 0.25, 0.5, 0.75, 1].map((f) => (
+            <g key={f} aria-hidden="true">
+              <line x1={PAD} y1={y(max * f)} x2={W - 28} y2={y(max * f)} stroke="#D7E6EF" strokeWidth="1" />
+              <text x={PAD - 6} y={y(max * f) + 4} textAnchor="end" fontSize="11" fill="#476274">
+                {formatNumber(Math.round(max * f))}
+              </text>
+            </g>
+          ))}
+          <line x1={PAD} y1={H - PAD} x2={W - 28} y2={H - PAD} stroke="#5F8DAB" />
+          <polyline points={line('outpatient')} fill="none" stroke="#0A5C8C" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          <polyline points={line('inpatient')} fill="none" stroke="#1283C3" strokeWidth="2.5" strokeDasharray="6 3" strokeLinecap="round" strokeLinejoin="round" />
           {data.months.map((m, i) => (
             <g key={m.month}>
-              <circle cx={x(i)} cy={y(m.outpatient)} r="3" fill="#0A5C8C" />
-              <circle cx={x(i)} cy={y(m.inpatient)} r="3" fill="#1283C3" />
+              <title>{`Tháng ${m.month}: ngoại trú ${formatNumber(m.outpatient)} người, nội trú ${formatNumber(m.inpatient)} người`}</title>
+              <circle cx={x(i)} cy={y(m.outpatient)} r="3.5" fill="#0A5C8C" stroke="#FFFFFF" strokeWidth="1.5" />
+              <circle cx={x(i)} cy={y(m.inpatient)} r="3.5" fill="#1283C3" stroke="#FFFFFF" strokeWidth="1.5" />
               <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="#476274">
-                Th{m.month}
+                Tháng {m.month}
               </text>
             </g>
           ))}
@@ -103,7 +115,7 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
           Ngoại trú
         </span>
         <span>
-          <span aria-hidden="true" className="mr-1 inline-block h-2 w-4 rounded bg-[var(--his-ocean-accent)]" />
+          <span aria-hidden="true" className="mr-1 inline-block h-2 w-5 align-middle rounded bg-[var(--his-ocean-accent)] border-t-[3px] border-dashed border-white" />
           Nội trú
         </span>
       </p>

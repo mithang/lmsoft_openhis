@@ -9,6 +9,9 @@ import { fetchVisitNum } from '@/lib/visit-num';
 import { intParamOf } from '@/lib/int-param';
 import { displayUserName } from '@/lib/display-name';
 
+// Vòng 13 slice 2: tiêu đề mục có vạch nhấn xanh biển, vòng focus
+// ô tìm kiếm đặc (bỏ ring trong suốt dưới ngưỡng tương phản),
+// nút xóa từ khóa khi đang lọc, phân trang có nhãn điều hướng.
 // dot-3396 (slice 3/6 vòng 9): nâng tiếp trang chủ premium ocean —
 // dải truy cập nhanh tới bốn danh mục dùng nhiều nhất ngay trong
 // hero, thẻ chỉ số có vòng mũi tên, nhóm danh mục có huy hiệu số
@@ -137,7 +140,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <header className="his-home-hero mb-6 max-w-full overflow-hidden rounded-2xl border border-[#0A4D73] bg-gradient-to-br from-[#073B5C] to-[#0A4D73] p-4 shadow-md sm:p-6">
+      <header className="his-home-hero mb-6 max-w-full overflow-hidden rounded-2xl border border-[#0A4D73] bg-gradient-to-br from-[#073B5C] to-[#0A4D73] p-4 shadow-[var(--his-shadow-lg)] sm:p-6">
         <p className="text-xs font-semibold uppercase tracking-wide text-[#9CCFE8]">Viet HIS — Base Web</p>
         <h1 className="mt-1 break-words text-2xl font-bold leading-tight text-white sm:text-3xl">Trang chủ — Quản trị dữ liệu cơ sở</h1>
         <span aria-hidden="true" className="mt-3 block h-1 w-16 rounded-full bg-[#7FC3E6]" />
@@ -227,7 +230,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       ) : null}
 
       <section aria-label="Biểu đồ số lượng người khám" className="his-home-section mt-6 min-w-0 max-w-full rounded-2xl border border-[#D7E6EF] bg-white p-4 shadow-sm sm:p-5">
-        <h2 className="text-lg font-bold text-[#073B5C]">Số lượng người khám (ngoại trú / nội trú, 12 tháng)</h2>
+        <h2 className="border-l-4 border-l-[#1283C3] pl-3 text-lg font-bold leading-snug text-[#073B5C]">Số lượng người khám (ngoại trú / nội trú, 12 tháng)</h2>
         <p className="mt-1 text-sm leading-relaxed text-[#476274]">
           Dữ liệu thật từ hệ thống gốc, tách rõ ngoại trú và nội trú theo từng tháng.
         </p>
@@ -238,7 +241,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section aria-label="Nhóm danh mục quản trị" className="his-home-section mt-6 min-w-0 max-w-full rounded-2xl border border-[#D7E6EF] bg-white p-4 shadow-sm sm:p-5">
-        <h2 className="text-lg font-bold text-[#073B5C]">Nhóm danh mục quản trị</h2>
+        <h2 className="border-l-4 border-l-[#1283C3] pl-3 text-lg font-bold leading-snug text-[#073B5C]">Nhóm danh mục quản trị</h2>
         <p className="mt-1 text-sm leading-relaxed text-[#476274]">
           Toàn bộ {formatNumber(MENU_GROUPS.reduce((sum, g) => sum + g.items.length, 0))} danh mục nền, xếp theo nhóm nghiệp vụ để tra cứu nhanh.
         </p>
@@ -267,7 +270,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section id="trang-thai-ket-noi" aria-label="Trạng thái kết nối" className="his-home-section mt-6 min-w-0 max-w-full scroll-mt-24 rounded-2xl border border-[#D7E6EF] bg-white p-4 shadow-sm sm:p-5" data-testid="connection-status">
-        <h2 className="text-lg font-bold text-[#073B5C]">Trạng thái kết nối (kiểm tra trực tiếp)</h2>
+        <h2 className="border-l-4 border-l-[#1283C3] pl-3 text-lg font-bold leading-snug text-[#073B5C]">Trạng thái kết nối (kiểm tra trực tiếp)</h2>
         <p className="mt-1 text-sm leading-relaxed text-[#476274]">
           {blockedCount === 0
             ? 'Tất cả 5 nguồn dữ liệu đã kết nối được.'
@@ -294,7 +297,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section aria-label="Dữ liệu tham chiếu thật" className="his-home-section mt-6 min-w-0 max-w-full rounded-2xl border border-[#D7E6EF] bg-white p-4 shadow-sm sm:p-5">
-        <h2 className="text-lg font-bold text-[#073B5C]">Dữ liệu tham chiếu thật — cách dùng thuốc</h2>
+        <h2 className="border-l-4 border-l-[#1283C3] pl-3 text-lg font-bold leading-snug text-[#073B5C]">Dữ liệu tham chiếu thật — cách dùng thuốc</h2>
         <p className="mt-1 text-sm leading-relaxed text-[#476274]">
           Dữ liệu thật từ hệ thống gốc. Đây là dữ liệu tham chiếu chứng minh
           kết nối tới hệ thống gốc còn hoạt động — <strong>không phải</strong> số liệu quản trị của Base Web.
@@ -345,11 +348,16 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 name="q"
                 defaultValue={q}
                 placeholder="Tìm theo tên / mã / mã vần…"
-                className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-[#A9C6D8] bg-white px-3 text-base text-[#102A3C] outline-none focus:border-[#0A5C8C] focus:ring-2 focus:ring-[#1283C3]/40"
+                className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-[#A9C6D8] bg-white px-3 text-base text-[#102A3C] outline-none placeholder:text-[#476274] focus:border-[#0A5C8C] focus:ring-2 focus:ring-[#1283C3] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0A5C8C]"
               />
               <button type="submit" className="inline-flex min-h-[44px] items-center rounded-lg bg-[#0A5C8C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0A4D73] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2">
                 Tìm kiếm
               </button>
+              {q ? (
+                <Link prefetch={false} href="/" className="inline-flex min-h-[44px] items-center rounded-lg border border-[#A9C6D8] bg-white px-4 py-2 text-sm font-semibold text-[#0A5C8C] hover:bg-[#F4F9FC] hover:text-[#073B5C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1283C3] focus-visible:ring-offset-2">
+                  Xóa từ khóa
+                </Link>
+              ) : null}
             </form>
             <div className="mt-3">
               <AppTable
@@ -363,8 +371,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 emptyTitle={q ? 'Không tìm thấy cách dùng thuốc nào' : 'Chưa có cách dùng thuốc'}
               />
             </div>
-            <p className="mt-2 text-sm text-[#476274]">
-              Trang {formatNumber(page)}/{formatNumber(totalPages)} — tổng {formatNumber(filtered?.length ?? 0)} mục.
+            <nav aria-label="Phân trang cách dùng thuốc" className="mt-2 flex flex-wrap items-center gap-x-1 text-sm text-[#476274]">
+              <span aria-current="page">Trang {formatNumber(page)}/{formatNumber(totalPages)} — tổng {formatNumber(filtered?.length ?? 0)} mục.</span>
               {page > 1 ? (
                 <>
                   {' '}
@@ -381,7 +389,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   </Link>
                 </>
               ) : null}
-            </p>
+            </nav>
           </>
         )}
       </section>
