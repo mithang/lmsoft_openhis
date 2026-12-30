@@ -134,17 +134,20 @@ import { LogoutButton } from './LogoutButton';
  * active/thu gọn mobile/banner chip/Chi tiết/Ẩn.
  *
  * dot-3378 banner tương phản (web-checker vòng 6): banner cấu
- * hình một phần từng là thẻ trắng chữ text-slate-800, nút Ẩn
- * text-slate-600 — nhưng globals.css có `aside .text-slate-800`
- * / `aside .text-slate-600` nhuộm chữ sáng của sidebar
- * (#EAF4FA / #C2DCEC) và selector đó thắng utility, nên chữ
- * banner trên nền trắng chỉ còn ~1,12:1 / ~1,42:1 (dưới AA).
- * Nay banner dùng hex tường minh không bị ghi đè: nền vàng
- * nhạt #FFFBEB + chữ hổ phách đậm #78350F (~8,75:1), nút Ẩn
- * #92400E (~6,84:1), Chi tiết #003087 (~8,72:1) — đều đạt
- * WCAG AA cho chữ thường, giữ tín hiệu cảnh báo trang nghiêm.
- * Không đổi nội dung tiếng Việt có dấu, chip, Chi tiết/Ẩn,
- * sessionStorage hay nhánh alert lỗi/rỗng.
+ * hình một phần từng bị selector sidebar trong globals.css nhuộm
+ * chữ sáng trên nền sáng (dưới AA) nên từ đó banner chỉ dùng hex
+ * tường minh không bị ghi đè, đạt WCAG AA cho chữ thường.
+ *
+ * MẪU 3 hồi quy S1 (31/12/2026): banner "mục menu chưa hiển thị"
+ * bỏ nền vàng phá tông mẫu 3, chuyển thẻ trắng viền xám + vạch
+ * trái xanh biển #003087, chữ #212b32, nút Chi tiết/Ẩn #003087
+ * (tương phản trên trắng đều trên 10:1). Nhãn nhóm menu gốc DB
+ * thiếu dấu ngoài từ điển lib ("Co so Du lieu", "Cong cu bao
+ * hiem y te", "Bao cao Quan ly" — nhóm không href nên lib giữ
+ * nguyên) được chuẩn hóa ở lớp hiển thị tại component này qua
+ * MENU_GROUP_LABEL_OVERRIDES, không đổi key/route/logic khớp
+ * menu. Không đổi nội dung, chip, Chi tiết/Ẩn, sessionStorage
+ * hay nhánh alert lỗi/rỗng (lỗi thật giữ tín hiệu riêng).
  *
  * MẪU 3 S1 (user chọn 30/12/2026, senior tự duyệt — docs/mau3-s1.md):
  * menu NGANG trắng dưới thanh trên xanh đậm, không sidebar. Cấp một
@@ -207,6 +210,31 @@ const MENU_SCOPED_CSS = `
   .bh-menu-link { transition: none; }
 }
 `;
+
+/**
+ * MẪU 3 hồi quy S1: nhãn nhóm menu gốc (Sys_Module) thiếu dấu mà
+ * từ điển displayMenuLabel ở lib chưa có và nhóm không có href để
+ * suy nhãn chuẩn — chuẩn hóa chỉ ở lớp hiển thị, khóa tra cứu bỏ
+ * dấu/thường hóa/gộp khoảng trắng để khớp mọi biến thể viết hoa.
+ * Không đổi id/href/route/logic khớp menu hay dữ liệu gốc.
+ */
+const MENU_GROUP_LABEL_OVERRIDES: Readonly<Record<string, string>> = {
+  'co so du lieu': 'Cơ sở dữ liệu',
+  'cong cu bao hiem y te': 'Công cụ bảo hiểm y tế',
+  'bao cao quan ly': 'Báo cáo quản lý',
+};
+
+function menuDisplayLabel(label: string, href?: string | null): string {
+  const key = label
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[Đđ]/g, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .replace(/\s+/g, ' ');
+  return MENU_GROUP_LABEL_OVERRIDES[key] ?? displayMenuLabel(label, href);
+}
 
 const LOADING_STATE: DynamicMenuState = {
   kind: 'fallback',
@@ -312,7 +340,7 @@ function MenuItems({
                 }`}
               >
                 <span className="min-w-0 break-words leading-snug">
-                  {displayMenuLabel(item.label, item.href)}
+                  {menuDisplayLabel(item.label, item.href)}
                 </span>
                 {descendantCount > 0 ? (
                   <CountBadge count={descendantCount} srSuffix="mục con" />
@@ -332,7 +360,7 @@ function MenuItems({
                 }`}
               >
                 <span className="min-w-0 break-words leading-snug">
-                  {displayMenuLabel(item.label, item.href)}
+                  {menuDisplayLabel(item.label, item.href)}
                 </span>
                 {descendantCount > 0 ? (
                   <CountBadge count={descendantCount} srSuffix="mục trong nhóm" />
@@ -601,12 +629,12 @@ export function DynamicMenuNav({
         <div
           id={MENU_PARTIAL_NOTICE_ID}
           data-testid="menu-partial-notice"
-          className="my-2 border border-amber-300 bg-[#FFFBEB] px-3 text-sm font-medium leading-snug text-[#78350F]"
+          className="my-2 border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-3 text-sm font-medium leading-snug text-[#212b32]"
         >
           <div className="flex flex-nowrap items-center gap-x-0.5">
             <span
               aria-hidden="true"
-              className="grid h-7 w-7 shrink-0 place-items-center text-amber-800"
+              className="grid h-7 w-7 shrink-0 place-items-center text-[#003087]"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -637,7 +665,7 @@ export function DynamicMenuNav({
               type="button"
               aria-label="Ẩn thông báo menu chưa hiển thị trong phiên này"
               onClick={dismissNotice}
-              className="min-h-[44px] px-2 font-semibold shrink-0 text-[#92400E] underline underline-offset-2 hover:bg-[#FEF3C7] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+              className="min-h-[44px] px-2 font-semibold shrink-0 text-[#003087] underline underline-offset-2 hover:bg-[#f0f4f5] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             >
               Ẩn
             </button>
