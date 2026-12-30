@@ -403,7 +403,7 @@ export function CommonLibraryTabs({ medicineConfig }: { medicineConfig: BaseCrud
     yzpc: 'clock',
   };
   return (
-    <div className="mt-4 min-w-0 max-w-full">
+    <div className="mt-4 w-full min-w-0">
       {/* dot-3321 premium đợt 5: thẻ hướng dẫn đồng bộ thư viện
           chung đúng nghiệp vụ gốc (đồng bộ vào tổ chức phiên,
           mục đã đồng bộ bị hệ thống gốc từ chối). */}
@@ -430,10 +430,10 @@ export function CommonLibraryTabs({ medicineConfig }: { medicineConfig: BaseCrud
         ].map((card) => (
           <article
             key={card.step}
-            className="group relative min-w-0 overflow-hidden rounded-2xl border border-[#E3F0F7] bg-gradient-to-b from-white to-[#F4F9FC]/70 p-4 shadow-sm transition duration-200 hover:border-[#C7DFEE] hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5"
+            className="group relative min-w-0 overflow-hidden rounded-lg border border-[#E3F0F7] bg-white p-4 shadow-sm transition duration-200 hover:border-[#C7DFEE] hover:shadow-md  sm:p-5"
           >
-            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#0A4D73] via-[#1283C3] to-[#5FA8CF]" />
-            <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#0A5C8C] to-[#062F49] text-base font-extrabold text-white shadow-md shadow-[#062F49]/20 ring-1 ring-[#C7DFEE]">
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[#003087]" />
+            <p aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-md bg-[#003087] text-base font-extrabold text-white shadow-sm ring-1 ring-[#C7DFEE]">
               {card.step}
             </p>
             <h2 className="mt-3 text-base font-bold leading-snug text-slate-900">{card.title}</h2>
@@ -441,7 +441,7 @@ export function CommonLibraryTabs({ medicineConfig }: { medicineConfig: BaseCrud
           </article>
         ))}
       </section>
-      <div role="tablist" aria-label="Thư viện dùng chung" className="flex flex-wrap gap-2 rounded-2xl border border-[#E3F0F7] bg-gradient-to-br from-[#F4F9FC]/80 via-white to-[#F4F9FC]/50 p-2 shadow-sm" onKeyDown={(e) => {
+      <div role="tablist" aria-label="Thư viện dùng chung" className="flex flex-wrap gap-2 rounded-lg border border-[#E3F0F7] bg-white p-2 shadow-sm" onKeyDown={(e) => {
           if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
           const tabs = Array.from(
             e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
@@ -471,8 +471,8 @@ export function CommonLibraryTabs({ medicineConfig }: { medicineConfig: BaseCrud
             onClick={() => setActive(t.key)}
             className={
               active === t.key
-                ? 'inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-[#0A4D73] to-[#062F49] px-3 py-2 text-sm font-semibold text-white shadow-md shadow-[#062F49]/20 transition sm:flex-none'
-                : 'inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-white/80 px-3 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-200 transition hover:bg-[#F4F9FC] hover:text-[#04263B] sm:flex-none'
+                ? 'inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-md bg-[#003087] hover:bg-[#00215C] px-3 py-2 text-sm font-semibold text-white shadow-sm transition sm:flex-none'
+                : 'inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-md bg-white/80 px-3 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-200 transition hover:bg-[#F4F9FC] hover:text-[#00215C] sm:flex-none'
             }
           >
             <PremiumIcon name={TAB_ICONS[t.key]} className="h-[18px] w-[18px] shrink-0" />

@@ -38,7 +38,7 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      {/* dot-3309 premium dữ liệu cơ bản: hero gradient + badge nhóm +
+      {/* dot-3309 premium dữ liệu cơ bản: hero phẳng một màu + badge nhóm +
           thẻ tóm tắt trình bày (không bịa số) theo mẫu trang chủ. */}
       <DuLieuHero
         badge="Dữ liệu cơ bản · Dược"
@@ -52,7 +52,7 @@ export default async function Page() {
       >
         <p>Danh mục khoa dược và thuốc được mở cho khoa — dữ liệu thật qua hệ thống gốc, đọc/ghi đúng thao tác gốc.</p>
         <p className="mt-4">
-          <Link href="/du-lieu-co-ban/khoa-duoc/danh-sach-mo" className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-white px-5 py-2 text-sm font-bold text-[#062F49] shadow-lg shadow-[#04263B]/30 transition hover:-translate-y-0.5 hover:bg-[#F4F9FC] focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-[#073B5C]">
+          <Link href="/du-lieu-co-ban/khoa-duoc/danh-sach-mo" className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-white px-5 py-2 text-sm font-bold text-[#00215C] shadow-lg shadow-[#00215C]/30 transition hover:-translate-y-0.5 hover:bg-[#F4F9FC] focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-[#003087]">
             Danh sách khoa dược mở →
           </Link>
         </p>

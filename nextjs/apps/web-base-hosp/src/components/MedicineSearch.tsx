@@ -349,7 +349,7 @@ export function MedicineSearch() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="w-full min-w-0 space-y-4">
       <form
         role="search"
         aria-label="Tìm thuốc"
@@ -480,7 +480,7 @@ export function MedicineSearch() {
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         <Link prefetch={false}
                           href={`/du-lieu-co-ban/danh-muc-thuoc/${encodeURIComponent(identityText(row.ypCode))}`}
-                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-end font-medium text-[#0A4D73] hover:underline"
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-end font-medium text-[#003087] hover:underline"
                           data-testid="medicine-search-detail-link"
                           aria-label={`Xem chi tiết thuốc ${cell(row.ypmc)} (${identityText(row.ypCode)})`}
                         >

@@ -52,30 +52,19 @@ const SKY_300 = hex('7dd3fc');
 const SLATE_500 = hex('64748b');
 const SLATE_600 = hex('475569');
 
-describe('dot-3308 hero đăng nhập: gradient phủ kín + contrast AA', () => {
-  it('gradient không còn bị lát ô 28px, chỉ lưới trang trí lặp', () => {
-    expect(login).toContain(
-      'background-size:100% 100%,28px 28px,28px 28px',
-    );
-    expect(login).toContain('background-repeat:no-repeat,repeat,repeat');
-    expect(login).not.toContain('background-size:28px 28px}');
+describe('dot-3308 đăng nhập mẫu 3: thẻ trắng + contrast AA', () => {
+  it('thẻ trắng hẹp vạch xanh đậm, không gradient/lưới trang trí', () => {
+    expect(login).toContain('max-w-[26rem] border border-slate-200 border-t-4 border-t-[#003087] bg-white');
+    expect(login).not.toContain('linear-gradient');
+    expect(login).not.toContain('background-size:');
   });
 
-  it('mọi chữ hero đạt AA ≥4,5:1 tại điểm sáng nhất #0a5c8c (dot-3341 ocean)', () => {
-    const stops = [...login.matchAll(/linear-gradient\(160deg,#([0-9a-f]{6}),#([0-9a-f]{6}) 42%,#([0-9a-f]{6}) 74%,#([0-9a-f]{6})\)/g)];
-    expect(stops.length).toBeGreaterThan(0);
-    const [, , , , lightest] = stops[0];
-    expect(lightest).toBe('0a5c8c');
-    const bg = hex(lightest);
-    // Tiêu đề trắng, huy hiệu sky-100, giới thiệu sky-50, chấm sky-300.
-    expect(contrast(WHITE, bg)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(SKY_100, bg)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(SKY_50, bg)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(SKY_300, bg)).toBeGreaterThanOrEqual(3); // chấm trang trí aria-hidden
-    // Thẻ tính năng kính trắng/10 chồng lên điểm sáng nhất.
-    const glass = blend(WHITE, bg, 0.1);
-    expect(contrast(WHITE, glass)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(blend(SKY_50, glass, 0.9), glass)).toBeGreaterThanOrEqual(4.5);
+  it('chữ/nút một xanh #003087 đạt AA ≥4,5:1 trên trắng và ngược lại', () => {
+    expect(login).toContain('#003087');
+    const blue = hex('003087');
+    expect(contrast(WHITE, blue)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(blue, WHITE)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(hex('005eb8'), WHITE)).toBeGreaterThanOrEqual(4.5);
     // Không còn chữ mờ dưới AA trên hero.
     expect(login).not.toContain('tracking-widest text-teal-200');
     expect(login).not.toContain('leading-relaxed text-teal-50/85');
@@ -84,13 +73,14 @@ describe('dot-3308 hero đăng nhập: gradient phủ kín + contrast AA', () =>
 
   it('panel thương hiệu premium + thẻ tính năng hiện cả trên điện thoại', () => {
     expect(login).toContain('Cổng quản trị bệnh viện');
-    expect(login).toContain('bg-sky-300');
+    expect(login).toContain('rounded-full bg-[#003087] text-white');
+    expect(login).not.toContain('bg-sky-300');
     expect(login).not.toContain('bg-amber-300');
-    expect(login).toContain('his-trust-card');
+    expect(login).toContain('mt-6 flex flex-col gap-3 border-t border-slate-200 pt-5');
     // Trước đây thẻ tin cậy ẩn hẳn dưới lg; nay chip gọn trên điện thoại.
-    expect(login).toContain('flex flex-wrap gap-2 lg:flex-col lg:gap-3');
+    expect(login).toContain('TRUST_CUES.map');
     expect(login).not.toContain('hidden flex-col gap-4 lg:flex');
-    expect(login).toContain('lg:p-4');
+    expect(login).toContain('bg-white');
     expect(login).toContain('Xác thực qua hệ thống gốc thật');
     expect(login).toContain('Phiên đăng nhập trượt 30 phút');
     expect(login).toContain('Đăng nhập chung một lần');
@@ -98,8 +88,8 @@ describe('dot-3308 hero đăng nhập: gradient phủ kín + contrast AA', () =>
 
   it('biểu mẫu kính mờ đổ bóng sâu, chữ phụ/placeholder đạt AA', () => {
     // Thẻ kính mờ + bóng sâu nay ở globals .his-login-card (dot-3335 ocean).
-    expect(login).toContain('his-login-card');
-    expect(login).toContain('his-form-panel');
+    expect(login).not.toContain('backdrop-blur');
+    expect(login).toContain('bg-white');
     expect(login).toContain('placeholder:text-slate-500');
     expect(login).not.toContain('leading-relaxed text-slate-500');
     expect(contrast(SLATE_500, WHITE)).toBeGreaterThanOrEqual(4.5);
@@ -126,8 +116,9 @@ describe('dot-3308 hero đăng nhập: gradient phủ kín + contrast AA', () =>
 
 describe('dot-3308 khung chờ đăng nhập đồng bộ thẻ thật', () => {
   it('hai cột gradient đậm + kính mờ, nhãn có dấu, không nút giả', () => {
-    expect(loginLoading).toContain('linear-gradient(150deg, #073B5C 0%, #0A4D73 100%)');
-    expect(loginLoading).toContain('lg:grid-cols-[1.08fr_1fr]');
+    expect(loginLoading).toContain('max-w-[26rem] border border-slate-200 border-t-4 border-t-[#003087] bg-white');
+    expect(loginLoading).not.toContain('linear-gradient');
+    expect(loginLoading).toContain('lg-skeleton');
     expect(loginLoading).toContain('Đang tải trang đăng nhập…');
     expect(loginLoading).toContain('role="status"');
     expect(loginLoading).not.toContain('<button');
@@ -136,13 +127,15 @@ describe('dot-3308 khung chờ đăng nhập đồng bộ thẻ thật', () => {
 });
 
 describe('dot-3308 giới thiệu/chọn cơ sở/đổi mật khẩu premium đồng bộ', () => {
-  const heroGradient = 'his-hero-premium'; // dot-3340 ocean: hero xanh biển ở globals
-
+  
   it('cả ba màn dùng hero xanh biển đậm + huy hiệu kính + chấm xanh biển nhạt', () => {
     for (const src of [about, orgs, changePassword]) {
-      expect(src).toContain(heroGradient);
-      expect(src).toContain('his-eyebrow-pill his-chip-glass');
-      expect(src).toContain('bg-[#9CC6DE]');
+      expect(src).toContain('w-full');
+      expect(src).toContain('bg-white');
+      expect(src).toContain('#003087');
+      expect(src).not.toContain('bg-gradient');
+      expect(src).not.toContain('his-chip-glass');
+      expect(src).not.toContain('bg-[#9CC6DE]');
       expect(src).not.toContain('bg-amber-300');
       expect(src).not.toContain('text-teal-200');
       expect(src).not.toContain('bg-teal-300/20');
@@ -153,13 +146,13 @@ describe('dot-3308 giới thiệu/chọn cơ sở/đổi mật khẩu premium đ
   });
 
   it('giới thiệu: thẻ chặng + chip liên kết thật + lưới phạm vi', () => {
-    expect(about).toContain('his-stage-card');
-    expect(about).toContain('hover:border-[#9CC6DE]');
-    expect(about).toContain('bg-[#0A4D73]');
+    expect(about).toContain('border border-[#D0D7DE] bg-white p-4 hover:border-[#003087]');
+    expect(about).toContain('text-[#005EB8]');
+    expect(about).toContain('text-[#003087]');
     expect(about).toContain('min-h-[48px]');
     expect(about).toContain('href: \'/to-chuc/khoa-phong\'');
     expect(about).toContain('href: \'/thong-bao\'');
-    expect(about).toContain('before:from-[#0A4D73] before:via-[#1283C3] before:to-[#5FA8CF]');
+    expect(about).not.toContain('before:from-');
     expect(about).toContain('Giới thiệu nền tảng — Base HOSP');
   });
 

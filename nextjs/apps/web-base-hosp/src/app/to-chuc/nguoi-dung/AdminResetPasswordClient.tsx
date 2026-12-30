@@ -198,7 +198,7 @@ export function AdminResetPasswordClient() {
       tabIndex={-1}
       aria-busy={busy}
       aria-labelledby="admin-reset-password-heading"
-      className="his-form-card mt-6 max-w-xl"
+      className="his-form-card mt-6 w-full max-w-none"
     >
       <p role="status" aria-live="polite" className="sr-only">
         {announcer}
@@ -381,7 +381,7 @@ export function AdminResetPasswordClient() {
           </p>
         ) : null}
         {notice ? (
-          <p className="text-sm text-[#073B5C]" role="status">
+          <p className="text-sm text-[#003087]" role="status">
             {notice}
           </p>
         ) : null}

@@ -42,22 +42,22 @@ function errText(e: unknown): string {
 // dot-3313 premium đợt 4 (chỉ trình bày): ô nhập/nút/bảng/pill đếm/
 // badge phân loại-đơn vị-dạng bào chế; id/testid/aria/chữ giữ nguyên.
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-500 focus:border-[#0A5C8C] focus:outline-none focus:ring-2 focus:ring-[#0A5C8C]/40';
+  'min-h-[44px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-500 focus:border-[#003087] focus:outline-none focus:ring-2 focus:ring-[#003087]/40';
 const btnCls =
-  'inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl bg-gradient-to-b from-[#0A4D73] to-[#073B5C] px-4 py-1.5 text-sm font-semibold text-white shadow-[0_12px_24px_-14px_rgba(7,59,92,0.9)] ring-1 ring-[#062F49]/30 transition hover:from-[#073B5C] hover:to-[#062F49] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-1 disabled:opacity-50';
+  'inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl px-4 py-1.5 text-sm font-semibold text-white shadow-[0_12px_24px_-14px_rgba(0,48,135,0.9)] ring-1 ring-[#00215C]/30 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-1 disabled:opacity-50 bg-[#003087] hover:bg-[#00215C]';
 const thCls =
-  'whitespace-nowrap bg-gradient-to-b from-[#073B5C] to-[#062F49] px-4 py-3.5 shadow-[inset_0_-2px_0_rgba(156,198,222,0.45)] text-left text-xs font-bold uppercase tracking-wide text-[#F4F9FC] first:rounded-tl-2xl last:rounded-tr-2xl';
+  'whitespace-nowrap px-4 py-3.5 shadow-[inset_0_-2px_0_rgba(156,198,222,0.45)] text-left text-xs font-bold uppercase tracking-wide text-[#F4F9FC] first:rounded-tl-2xl last:rounded-tr-2xl bg-[#003087]';
 const tdCls = 'px-4 py-3 align-top leading-relaxed text-slate-800 first:font-semibold first:text-slate-900';
 const countPillCls =
-  'inline-flex max-w-full flex-wrap items-center gap-2 rounded-full bg-gradient-to-r from-[#073B5C] to-[#0A5C8C] px-4 py-2 text-sm font-bold text-[#F4F9FC] shadow-[0_14px_28px_-16px_rgba(6,47,73,0.85)] ring-1 ring-[#062F49]/30 before:h-2 before:w-2 before:shrink-0 before:rounded-full before:bg-[#9CC6DE] before:shadow-[0_0_0_4px_rgba(156,198,222,0.3)] before:content-[""]';
+  'inline-flex max-w-full flex-wrap items-center gap-2 rounded-full px-4 py-2 text-sm font-bold text-[#F4F9FC] shadow-[0_14px_28px_-16px_rgba(0,33,92,0.85)] ring-1 ring-[#00215C]/30 before:h-2 before:w-2 before:shrink-0 before:rounded-full before:bg-[#9CC6DE] before:shadow-[0_0_0_4px_rgba(156,198,222,0.3)] before:content-[""] bg-[#003087]';
 const panelCls =
-  'relative min-w-0 space-y-4 overflow-hidden rounded-[24px] border border-[#E3F0F7]/80 bg-gradient-to-b from-white via-white to-[#F4F9FC]/50 p-4 shadow-[0_24px_52px_-32px_rgba(6,47,73,0.6)] ring-1 ring-slate-900/5 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-gradient-to-r before:from-[#0A5C8C] before:via-[#5FA8CF] before:to-[#1283C3] before:content-[""] sm:p-6';
+  'relative min-w-0 space-y-4 overflow-hidden rounded-[24px] border border-[#E3F0F7]/80 p-4 shadow-[0_24px_52px_-32px_rgba(0,33,92,0.6)] ring-1 ring-slate-900/5 before:absolute before:inset-x-0 before:top-0 before:h-1 before:content-[""] sm:p-6 before:bg-[#003087]';
 const toolbarCls =
-  'flex flex-wrap items-end gap-3 rounded-[20px] border border-[#E3F0F7] bg-gradient-to-r from-[#F4F9FC]/90 via-white/85 to-[#F4F9FC]/90 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_16px_36px_-26px_rgba(7,59,92,0.6)] backdrop-blur max-sm:flex-col max-sm:items-stretch [&>*]:max-sm:w-full [&_button]:max-sm:w-full';
+  'flex flex-wrap items-end gap-3 rounded-[20px] border border-[#E3F0F7] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_16px_36px_-26px_rgba(0,48,135,0.6)] max-sm:flex-col max-sm:items-stretch [&>*]:max-sm:w-full [&_button]:max-sm:w-full bg-white';
 const tableWrapCls =
-  'max-w-full overflow-x-auto rounded-[20px] border border-slate-200 bg-white shadow-[0_24px_52px_-34px_rgba(6,47,73,0.65)] ring-1 ring-[#062F49]/10';
+  'max-w-full overflow-x-auto rounded-[20px] border border-slate-200 bg-white shadow-[0_24px_52px_-34px_rgba(0,33,92,0.65)] ring-1 ring-[#00215C]/10';
 const chooseBtnCls =
-  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-3.5 text-sm font-semibold text-[#073B5C] underline decoration-[#9CC6DE] underline-offset-4 ring-1 ring-[#C7DFEE] transition hover:bg-[#F4F9FC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C8C]';
+  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-3.5 text-sm font-semibold text-[#003087] underline decoration-[#9CC6DE] underline-offset-4 ring-1 ring-[#C7DFEE] transition hover:bg-[#F4F9FC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087]';
 
 /** Badge trình bày cho giá trị phân loại/đơn vị/dạng bào chế thật;
  *  rỗng thì không hiện badge trống. */
@@ -65,13 +65,13 @@ function ValueBadge({ value, tone = 'ocean' }: { value: string; tone?: 'ocean' |
   if (!value) return null;
   const toneCls =
     tone === 'accent'
-      ? 'bg-[#E3F0F7] text-[#073B5C] ring-[#9CC6DE]'
+      ? 'bg-[#E3F0F7] text-[#003087] ring-[#9CC6DE]'
       : tone === 'slate'
         ? 'bg-slate-100 text-slate-800 ring-slate-300'
-        : 'bg-[#F4F9FC] text-[#062F49] ring-[#C7DFEE]';
+        : 'bg-[#F4F9FC] text-[#00215C] ring-[#C7DFEE]';
   return (
     <span
-      className={`inline-flex max-w-full items-center gap-1.5 break-words rounded-full px-3 py-1.5 text-xs font-bold leading-snug shadow-sm ring-1 ring-inset before:h-1.5 before:w-1.5 before:shrink-0 before:rounded-full before:bg-current before:opacity-70 before:content-[""] ${toneCls}`}
+      className={` inline-flex max-w-full items-center gap-1.5 break-words rounded-full px-3 py-1.5 text-xs font-bold leading-snug shadow-sm ring-1 ring-inset before:h-1.5 before:w-1.5 before:shrink-0 before:rounded-full before:bg-current before:opacity-70 before:content-[""] ${toneCls}`}
     >
       {value}
     </span>
@@ -82,7 +82,7 @@ function NoteIcon() {
   return (
     <span
       aria-hidden="true"
-      className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-600 to-amber-800 text-white shadow-[0_12px_24px_-12px_rgba(146,64,14,0.8)] ring-1 ring-amber-700/30"
+      className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white shadow-[0_12px_24px_-12px_rgba(146,64,14,0.8)] ring-1 ring-amber-700/30 bg-amber-700"
     >
     <svg
       aria-hidden="true"
@@ -131,14 +131,14 @@ function EmptyNote({ warning }: { warning: string | null }) {
 // id riêng từng panel để nút Chọn aria-controls tới đúng panel.
 function FillPreview({ fill, id }: { fill: Record<string, string>; id: string }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="rounded-2xl border border-[#E3F0F7] bg-gradient-to-b from-[#F4F9FC]/80 to-white p-4 text-sm text-slate-700 shadow-sm ring-1 ring-slate-900/5">
+    <section id={id} aria-labelledby={`${id}-title`} className="rounded-2xl border border-[#E3F0F7] p-4 text-sm text-slate-700 shadow-sm ring-1 ring-slate-900/5 bg-white">
       <p id={`${id}-title`} className="font-bold tracking-tight text-slate-900">
         Giá trị form gốc sẽ điền khi chọn dòng này:
       </p>
       <ul className="mt-1 grid gap-1 sm:grid-cols-2">
         {Object.entries(fill).map(([k, v]) => (
           <li key={k} className="min-w-0 break-words rounded-xl bg-white/80 px-3 py-2 ring-1 ring-[#E3F0F7]/80">
-            <span className="font-mono text-xs font-semibold text-[#062F49]">{k}</span> = {v || '(rỗng)'}
+            <span className="font-mono text-xs font-semibold text-[#00215C]">{k}</span> = {v || '(rỗng)'}
           </li>
         ))}
       </ul>
@@ -277,7 +277,7 @@ export function MedicineBhytClient() {
   }, [coefficient, preview]);
 
   return (
-    <section aria-labelledby="medicine-bhyt-heading" className="mt-6 min-w-0 space-y-5 rounded-[20px] border border-[#E3F0F7]/80 bg-gradient-to-b from-white to-slate-50/60 p-4 shadow-[0_20px_44px_-32px_rgba(6,47,73,0.6)] ring-1 ring-slate-900/5 sm:p-5">
+    <section aria-labelledby="medicine-bhyt-heading" className="mt-6 min-w-0 space-y-5 rounded-[20px] border border-[#E3F0F7]/80 p-4 shadow-[0_20px_44px_-32px_rgba(0,33,92,0.6)] ring-1 ring-slate-900/5 sm:p-5 bg-white">
       <div>
         <h2 id="medicine-bhyt-heading" className="text-lg font-extrabold tracking-tight text-slate-900">
           Tra cứu danh mục BHYT
@@ -300,7 +300,7 @@ export function MedicineBhytClient() {
         <h3 id="medicine-bhyt-yb-title" className="flex flex-wrap items-center gap-2 text-base font-extrabold tracking-tight text-slate-900">Thuốc BHYT</h3>
         <div className={toolbarCls}>
           <input
-            className={`${inputCls} max-w-md flex-1`}
+            className={`${inputCls} flex-1 `}
             value={ybKeyword}
             onChange={(e) => setYbKeyword(e.target.value)}
             placeholder="Tên/mã BHYT/mã BHYT quốc gia/số đăng ký/nhà sản xuất"
@@ -373,7 +373,7 @@ export function MedicineBhytClient() {
               </thead>
               <tbody>
                 {yb.rows.slice(0, RENDER_CAP).map((r, i) => (
-                  <tr key={`${r.ybdm}-${r.gjybdm}-${i}`} className={`border-b border-slate-100 transition-colors odd:bg-white even:bg-[#F4F9FC]/60 hover:bg-[#F4F9FC]/90 ${ybSelected === r ? 'bg-[#E3F0F7]/70 shadow-[inset_4px_0_0_#0A4D73]' : ''}`}>
+                  <tr key={`${r.ybdm}-${r.gjybdm}-${i}`} className={`border-b border-slate-100 transition-colors odd:bg-white even:bg-[#F4F9FC]/60 hover:bg-[#F4F9FC]/90 ${ybSelected === r ? 'bg-[#E3F0F7]/70 shadow-[inset_4px_0_0_#003087]' : ''}`}>
                     <td className={tdCls}>{r.ypmc}</td>
                     <td className={tdCls}>{r.ybdm}</td>
                     <td className={tdCls}>{r.gg}</td>
@@ -415,7 +415,7 @@ export function MedicineBhytClient() {
           Thuốc BHYT nông thôn mới
         </h3>
         <div className={toolbarCls}>
-          <div className="max-w-md flex-1">
+          <div className="flex-1">
             <input
               id="medicine-bhyt-xnh-keyword"
               className={`${inputCls} w-full`}
@@ -501,7 +501,7 @@ export function MedicineBhytClient() {
               </thead>
               <tbody>
                 {xnh.rows.slice(0, RENDER_CAP).map((r, i) => (
-                  <tr key={`${r.code}-${i}`} className={`border-b border-slate-100 transition-colors odd:bg-white even:bg-[#F4F9FC]/60 hover:bg-[#F4F9FC]/90 ${xnhSelected === r ? 'bg-[#E3F0F7]/70 shadow-[inset_4px_0_0_#0A4D73]' : ''}`}>
+                  <tr key={`${r.code}-${i}`} className={`border-b border-slate-100 transition-colors odd:bg-white even:bg-[#F4F9FC]/60 hover:bg-[#F4F9FC]/90 ${xnhSelected === r ? 'bg-[#E3F0F7]/70 shadow-[inset_4px_0_0_#003087]' : ''}`}>
                     <td className={tdCls}>{r.name}</td>
                     <td className={tdCls}>{r.code}</td>
                     <td className={tdCls}><ValueBadge value={r.dosageForm} /></td>
@@ -540,14 +540,14 @@ export function MedicineBhytClient() {
         </h3>
         <div className={toolbarCls}>
           <input
-            className={`${inputCls} max-w-md flex-1`}
+            className={`${inputCls} flex-1 `}
             value={nameKeyword}
             onChange={(e) => setNameKeyword(e.target.value)}
             placeholder="Tên/mã BHYT/mã BHYT quốc gia hạng mục"
             aria-label="Từ khóa tên hạng mục BHYT"
           />
           <input
-            className={`${inputCls} max-w-[220px]`}
+            className={`${inputCls}  `}
             value={sfdlCode}
             onChange={(e) => setSfdlCode(e.target.value)}
             placeholder="Mã loại thu phí (sfdlCode)"
@@ -622,7 +622,7 @@ export function MedicineBhytClient() {
               </thead>
               <tbody>
                 {names.rows.slice(0, RENDER_CAP).map((r) => (
-                  <tr key={r.id} className={`border-b border-slate-100 transition-colors odd:bg-white even:bg-[#F4F9FC]/60 hover:bg-[#F4F9FC]/90 ${nameSelected === r ? 'bg-[#E3F0F7]/70 shadow-[inset_4px_0_0_#0A4D73]' : ''}`}>
+                  <tr key={r.id} className={`border-b border-slate-100 transition-colors odd:bg-white even:bg-[#F4F9FC]/60 hover:bg-[#F4F9FC]/90 ${nameSelected === r ? 'bg-[#E3F0F7]/70 shadow-[inset_4px_0_0_#003087]' : ''}`}>
                     <td className={tdCls}><ValueBadge value={r.lx} tone="accent" /></td>
                     <td className={tdCls}>{r.xmmc}</td>
                     <td className={tdCls}>{r.gjybdm}</td>
@@ -685,7 +685,7 @@ export function MedicineBhytClient() {
           <label className="text-sm text-slate-700">
             Giá bán buôn xem trước
             <input
-              className={`${inputCls} mt-1 max-w-[200px]`}
+              className={`${inputCls} mt-1 `}
               value={pfj}
               onChange={(e) => setPfj(e.target.value)}
               inputMode="decimal"
@@ -700,7 +700,7 @@ export function MedicineBhytClient() {
           </p>
         ) : null}
         {coefficient != null ? (
-          <p className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full bg-[#073B5C] px-3.5 py-1.5 text-sm font-semibold text-[#F4F9FC] shadow-sm ring-1 ring-[#062F49]/30">
+          <p className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full bg-[#003087] px-3.5 py-1.5 text-sm font-semibold text-[#F4F9FC] shadow-sm ring-1 ring-[#00215C]/30">
             Hệ số hiện tại: {formatViDecimalDisplay(coefficient)}
             {preview !== null
               ? ` — giá bán lẻ xem trước: ${formatViDecimalDisplay(preview)}`

@@ -43,59 +43,26 @@ describe('dot-3330 KPI hero giường bệnh hết trắng-trên-trắng', () =>
     expect(hero).not.toContain('hover:bg-white/15');
   });
 
-  it('thẻ KPI gradient xanh biển đậm đục + nền khóa #073B5C (dot-3339 ocean)', () => {
+  it('thẻ KPI trắng mẫu 3, số xanh đậm #003087, không gradient', () => {
     expect(hero).toContain('data-testid="thanh-toan-kpi"');
-    expect(hero).toContain(
-      'bg-[#073B5C] bg-gradient-to-br p-4 pt-5 text-right text-white',
-    );
-    expect(hero).toContain('${a.kpi}');
-    for (const kpi of [
-      "kpi: 'from-[#073B5C] via-[#0A4D73] to-[#0B5A85]'",
-      "kpi: 'from-[#062F4A] via-[#073B5C] to-[#0A4D73]'",
-      "kpi: 'from-[#052A42] via-[#073B5C] to-[#0B567E]'",
-      "kpi: 'from-[#073B5C] via-[#08466B] to-[#0A4D73]'",
-      "kpi: 'from-[#06405F] via-[#0A4D73] to-[#0B5A85]'",
-      "kpi: 'from-[#052A42] via-[#073B5C] to-[#0A4D73]'",
-    ]) {
-      expect(hero).toContain(kpi);
-    }
+    expect(hero).toContain('min-w-0 rounded-lg border border-slate-200 bg-white p-4');
+    expect(hero).not.toContain('gradient');
   });
 
   it('số + nhãn trắng tường minh, badge/pill tương phản rõ, có biểu tượng panel', () => {
     expect(hero).toContain('Chỉ số cấu hình');
-    expect(hero).toContain('M3 3v18h18');
     expect(hero).toContain(
-      'pl-10 text-right text-[22px] font-extrabold leading-snug tracking-tight text-white tabular-nums',
+      'text-[22px] font-bold leading-snug tracking-tight text-[#003087] tabular-nums',
     );
-    expect(hero).toContain(
-      'border-t border-white/25 pt-1.5 text-right text-[13px] font-medium leading-snug text-white',
-    );
-    // Badge số thứ tự: nền trắng (a.step) đi cùng chữ #073B5C.
-    expect(hero).toContain('rounded-full bg-gradient-to-br px-1.5');
-    expect(hero).toContain('${a.step}');
+    expect(hero).toContain('border-t border-slate-200 pt-1.5');
     expect(hero).toContain("String(hi + 1).padStart(2, '0')");
-    // Pill đếm chỉ số: nền trắng đục, chữ xanh biển đậm #073B5C.
-    expect(hero).toContain(
-      'rounded-full bg-white px-2.5 py-0.5 text-[12px] font-extrabold text-[#073B5C]',
-    );
     expect(hero).toContain('{highlights.length} chỉ số');
   });
 
   it('mọi cặp màu KPI đạt AA >= 4.5 (điểm sáng nhất của gradient)', () => {
     // Chữ trắng trên điểm sáng nhất (to-*) của từng gradient KPI ocean.
-    for (const lightest of [
-      '0B5A85', // điểm sáng nhất KPI ocean
-      '0A4D73',
-      '0B567E',
-      '08466B',
-      '073B5C', // nền khóa KPI
-    ]) {
-      expect(contrast('ffffff', lightest), lightest).toBeGreaterThanOrEqual(4.5);
-    }
-    // Chữ xanh biển đậm #073B5C trên pill/badge nền trắng/trắng xanh nhạt.
-    for (const bg of ['ffffff', 'EAF4FA', 'DCEFF7']) {
-      expect(contrast('073B5C', bg), bg).toBeGreaterThanOrEqual(4.5);
-    }
+    expect(contrast('ffffff', '003087')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('003087', 'ffffff')).toBeGreaterThanOrEqual(4.5);
   });
 
   it('giữ nguyên dữ liệu giường bệnh + chức năng, hero không nút/API giả', () => {

@@ -64,28 +64,28 @@ interface FormState {
 // loại-cấp quyền/pill đếm/form/dialog/empty-error; id/testid/aria/
 // chữ/nghiệp vụ giữ nguyên.
 const btn =
-  'inline-flex min-h-[44px] items-center justify-center rounded-xl px-4 py-2 text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-1 disabled:opacity-60';
-const btnPrimary = `${btn} bg-gradient-to-b from-[#0A4D73] to-[#073B5C] text-white ring-1 ring-[#062F49]/30 hover:from-[#073B5C] hover:to-[#062F49]`;
+  'inline-flex min-h-[44px] items-center justify-center rounded-xl px-4 py-2 text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-1 disabled:opacity-60';
+const btnPrimary = `${btn} text-white ring-1 ring-[#00215C]/30 bg-[#003087] hover:bg-[#00215C] `;
 const btnGhost = `${btn} border border-slate-300 bg-white text-slate-800 hover:border-[#9CC6DE] hover:bg-[#F4F9FC]`;
 const inputCls =
-  'mt-1.5 min-h-[44px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm transition focus:border-[#0A5C8C] focus:outline-none focus:ring-2 focus:ring-[#0A5C8C]/40';
+  'mt-1.5 min-h-[44px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm transition focus:border-[#003087] focus:outline-none focus:ring-2 focus:ring-[#003087]/40';
 const alertCls =
   'mt-3 flex items-start gap-2.5 rounded-2xl border border-red-200 border-l-4 border-l-red-500 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-900 shadow-sm';
 const noticeCls =
-  'mt-3 flex items-start gap-2.5 rounded-2xl border border-[#C7DFEE] border-l-4 border-l-[#0A5C8C] bg-[#F4F9FC] px-4 py-3 text-sm leading-relaxed text-[#04263B] shadow-sm';
+  'mt-3 flex items-start gap-2.5 rounded-2xl border border-[#C7DFEE] border-l-4 border-l-[#003087] bg-[#F4F9FC] px-4 py-3 text-sm leading-relaxed text-[#00215C] shadow-sm';
 const countPillWrapCls =
-  'border-b border-[#E3F0F7] bg-gradient-to-r from-[#F4F9FC]/90 via-white/85 to-[#F4F9FC]/90 px-4 py-3 backdrop-blur';
+  'border-b border-[#E3F0F7] px-4 py-3 bg-white';
 const countPillCls =
-  'inline-flex max-w-full flex-wrap items-center gap-2 rounded-full bg-gradient-to-r from-[#073B5C] to-[#0A5C8C] px-4 py-2 text-sm font-bold text-[#F4F9FC] shadow-[0_14px_28px_-16px_rgba(6,47,73,0.85)] ring-1 ring-[#062F49]/30 before:h-2 before:w-2 before:shrink-0 before:rounded-full before:bg-[#9CC6DE] before:shadow-[0_0_0_4px_rgba(156,198,222,0.3)] before:content-[""]';
+  'inline-flex max-w-full flex-wrap items-center gap-2 rounded-full px-4 py-2 text-sm font-bold text-[#F4F9FC] shadow-[0_14px_28px_-16px_rgba(0,33,92,0.85)] ring-1 ring-[#00215C]/30 before:h-2 before:w-2 before:shrink-0 before:rounded-full before:bg-[#9CC6DE] before:shadow-[0_0_0_4px_rgba(156,198,222,0.3)] before:content-[""] bg-[#003087]';
 
 function StateIcon({ tone = 'amber' }: { tone?: 'amber' | 'ocean' }) {
   return (
     <span
       aria-hidden="true"
-      className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white shadow-[0_12px_24px_-12px_rgba(6,47,73,0.7)] ring-1 ${
+      className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white shadow-[0_12px_24px_-12px_rgba(0,33,92,0.7)] ring-1 ${
         tone === 'ocean'
-          ? 'bg-gradient-to-br from-[#1283C3] to-[#0A4D73] ring-[#073B5C]/30'
-          : 'bg-gradient-to-br from-amber-600 to-amber-800 ring-amber-700/30'
+          ? 'bg-[#003087] ring-[#003087]/30'
+          : 'bg-amber-700 ring-amber-700/30'
       }`}
     >
     <svg
@@ -110,10 +110,10 @@ function StateIcon({ tone = 'amber' }: { tone?: 'amber' | 'ocean' }) {
 function LevelBadge({ level }: { level: string }) {
   return (
     <span
-      className={`inline-flex max-w-full items-center gap-1.5 break-words rounded-full px-3 py-1.5 text-xs font-bold leading-snug shadow-sm ring-1 ring-inset before:h-1.5 before:w-1.5 before:shrink-0 before:rounded-full before:bg-current before:opacity-70 before:content-[""] ${
+      className={` inline-flex max-w-full items-center gap-1.5 break-words rounded-full px-3 py-1.5 text-xs font-bold leading-snug shadow-sm ring-1 ring-inset before:h-1.5 before:w-1.5 before:shrink-0 before:rounded-full before:bg-current before:opacity-70 before:content-[""] ${
         level === '1'
-          ? 'bg-[#F4F9FC] text-[#062F49] ring-[#C7DFEE]'
-          : 'bg-[#F4F9FC] text-[#062F49] ring-[#C7DFEE]'
+          ? 'bg-[#F4F9FC] text-[#00215C] ring-[#C7DFEE]'
+          : 'bg-[#F4F9FC] text-[#00215C] ring-[#C7DFEE]'
       }`}
     >
       {level === '1' ? 'Phân loại cấp 1' : 'Phân loại cấp 2'}
@@ -475,16 +475,16 @@ export function AntibioticTypeClient() {
           <caption className="sr-only">{caption}</caption>
           <thead>
             <tr>
-              <th scope="col" className="whitespace-nowrap bg-gradient-to-b from-[#073B5C] to-[#062F49] px-3.5 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[#F4F9FC]">Tên phân loại</th>
-              <th scope="col" className="whitespace-nowrap bg-gradient-to-b from-[#073B5C] to-[#062F49] px-3.5 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[#F4F9FC]">Cấp phân loại</th>
-              <th scope="col" className="whitespace-nowrap bg-gradient-to-b from-[#073B5C] to-[#062F49] px-3.5 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[#F4F9FC]">Cấp quyền</th>
+              <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[#F4F9FC] bg-[#003087]">Tên phân loại</th>
+              <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[#F4F9FC] bg-[#003087]">Cấp phân loại</th>
+              <th scope="col" className="whitespace-nowrap px-3.5 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[#F4F9FC] bg-[#003087]">Cấp quyền</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
                 <td colSpan={3} className="px-4 py-8 text-center text-slate-600">
-                  <span role="status" className="inline-flex flex-wrap items-center justify-center gap-2.5 rounded-2xl bg-[#F4F9FC] px-4 py-3 font-medium text-[#04263B] ring-1 ring-[#E3F0F7]">
+                  <span role="status" className="inline-flex flex-wrap items-center justify-center gap-2.5 rounded-2xl bg-[#F4F9FC] px-4 py-3 font-medium text-[#00215C] ring-1 ring-[#E3F0F7]">
                     <StateIcon tone="ocean" />
                     Đang tải…
                   </span>
@@ -514,9 +514,9 @@ export function AntibioticTypeClient() {
                   key={row.Id}
                   onClick={() => onSelect(row)}
                   onDoubleClick={() => void openEdit(row)}
-                  className={`cursor-pointer border-b border-slate-100 transition-colors odd:bg-white even:bg-[#F4F9FC]/60 hover:bg-[#F4F9FC]/90 hover:shadow-[inset_4px_0_0_#0A5C8C] ${
+                  className={`cursor-pointer border-b border-slate-100 transition-colors odd:bg-white even:bg-[#F4F9FC]/60 hover:bg-[#F4F9FC]/90 hover:shadow-[inset_4px_0_0_#003087] ${
                     selected?.Id === row.Id
-                      ? 'bg-[#E3F0F7]/70 shadow-[inset_4px_0_0_#0A4D73]'
+                      ? 'bg-[#E3F0F7]/70 shadow-[inset_4px_0_0_#003087]'
                       : ''
                   }`}
                 >
@@ -529,7 +529,7 @@ export function AntibioticTypeClient() {
                         e.stopPropagation();
                         onSelect(row);
                       }}
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center break-words rounded-lg px-1 text-left font-semibold text-[#073B5C] underline decoration-[#9CC6DE] underline-offset-4 transition hover:bg-[#F4F9FC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C8C]"
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center break-words rounded-lg px-1 text-left font-semibold text-[#003087] underline decoration-[#9CC6DE] underline-offset-4 transition hover:bg-[#F4F9FC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087]"
                     >
                       {row.typeName}
                     </button>
@@ -608,7 +608,7 @@ export function AntibioticTypeClient() {
           id="antibiotic-form-panel"
           aria-busy={saving}
           aria-labelledby="antibiotic-form-heading"
-          className="mt-4 min-w-0 rounded-[20px] border border-[#E3F0F7] bg-gradient-to-b from-white to-[#F4F9FC]/40 p-4 shadow-[0_20px_44px_-32px_rgba(6,47,73,0.6)] ring-1 ring-slate-900/5 sm:p-6"
+          className="mt-4 min-w-0 rounded-[20px] border border-[#E3F0F7] p-4 shadow-[0_20px_44px_-32px_rgba(0,33,92,0.6)] ring-1 ring-slate-900/5 sm:p-6 bg-white"
         >
           <h2
             id="antibiotic-form-heading"
@@ -618,14 +618,14 @@ export function AntibioticTypeClient() {
             Nhập phân loại kháng sinh
           </h2>
           {form.loading ? (
-            <p role="status" className="mt-4 inline-flex flex-wrap items-center gap-2.5 rounded-2xl bg-[#F4F9FC] px-4 py-3 text-sm font-medium text-[#04263B] ring-1 ring-[#E3F0F7]"><StateIcon tone="ocean" />Đang tải loại kháng sinh…</p>
+            <p role="status" className="mt-4 inline-flex flex-wrap items-center gap-2.5 rounded-2xl bg-[#F4F9FC] px-4 py-3 text-sm font-medium text-[#00215C] ring-1 ring-[#E3F0F7]"><StateIcon tone="ocean" />Đang tải loại kháng sinh…</p>
           ) : form.loadError ? (
             <div role="alert" className={alertCls}>
               <StateIcon />
               <span className="min-w-0">{form.loadError}</span>
             </div>
           ) : (
-            <div className="mt-4 grid min-w-0 gap-4 rounded-2xl border border-[#E3F0F7] bg-white/80 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur sm:grid-cols-2 sm:p-5">
+            <div className="mt-4 grid min-w-0 gap-4 rounded-2xl border border-[#E3F0F7] bg-white/80 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] sm:grid-cols-2 sm:p-5">
               <p className="text-sm text-slate-800">
                 Cấp phân loại:{' '}
                 <span className="font-medium">
@@ -707,7 +707,7 @@ export function AntibioticTypeClient() {
           tabIndex={-1}
           aria-label="Xóa phân loại kháng sinh"
           aria-describedby="antibiotic-delete-warning"
-          className="mt-4 min-w-0 rounded-[20px] border border-red-200 border-l-4 border-l-red-500 bg-gradient-to-b from-red-50 to-white p-4 shadow-[0_24px_52px_-34px_rgba(127,29,29,0.65)] ring-1 ring-red-900/5 sm:p-6"
+          className="mt-4 min-w-0 rounded-[20px] border border-red-200 border-l-4 border-l-red-500 p-4 shadow-[0_24px_52px_-34px_rgba(127,29,29,0.65)] ring-1 ring-red-900/5 sm:p-6 bg-white"
         >
           <p id="antibiotic-delete-warning" className="flex items-start gap-2.5 text-sm leading-relaxed text-red-900">
             <StateIcon />
@@ -724,7 +724,7 @@ export function AntibioticTypeClient() {
               aria-controls="antibiotic-panel"
               disabled={!!deletingId}
               onClick={() => void deleteRow(confirmDelete)}
-              className={`${btn} bg-gradient-to-b from-red-700 to-red-800 text-white ring-1 ring-red-900/30 hover:from-red-800 hover:to-red-900`}
+              className={`${btn} text-white ring-1 ring-red-900/30 bg-red-700 hover:bg-red-800 `}
             >
               {deletingId ? 'Đang xóa…' : 'Xóa'}
             </button>
@@ -745,9 +745,9 @@ export function AntibioticTypeClient() {
             tabIndex={-1}
             aria-label="Nhóm lớn loại kháng sinh cấp 1"
             aria-describedby={selectionError?.panel === '1' ? 'antibiotic-selection-error-1' : undefined}
-            className="min-w-0 overflow-hidden rounded-[20px] border border-[#E3F0F7] bg-white bg-gradient-to-b from-white to-[#F4F9FC]/40 shadow-[0_24px_52px_-34px_rgba(6,47,73,0.6)] shadow-[0_20px_44px_-32px_rgba(6,47,73,0.6)] ring-1 ring-slate-900/5"
+            className="min-w-0 overflow-hidden rounded-[20px] border border-[#E3F0F7] bg-white shadow-[0_24px_52px_-34px_rgba(0,33,92,0.6)] shadow-[0_20px_44px_-32px_rgba(0,33,92,0.6)] ring-1 ring-slate-900/5"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E3F0F7] bg-gradient-to-r from-[#F4F9FC]/90 via-white to-[#F4F9FC]/90 px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E3F0F7] px-4 py-3 bg-white">
               <h2 className="flex flex-wrap items-center gap-2 text-base font-extrabold tracking-tight text-slate-900">Nhóm lớn (cấp 1)</h2>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -830,9 +830,9 @@ export function AntibioticTypeClient() {
             tabIndex={-1}
             aria-label="Phân loại chi tiết kháng sinh cấp 2"
             aria-describedby={selectionError?.panel === '2' ? 'antibiotic-selection-error-2' : undefined}
-            className="min-w-0 overflow-hidden rounded-[20px] border border-[#E3F0F7] bg-white bg-gradient-to-b from-white to-[#F4F9FC]/40 shadow-[0_24px_52px_-34px_rgba(6,47,73,0.6)] shadow-[0_20px_44px_-32px_rgba(6,47,73,0.6)] ring-1 ring-slate-900/5"
+            className="min-w-0 overflow-hidden rounded-[20px] border border-[#E3F0F7] bg-white shadow-[0_24px_52px_-34px_rgba(0,33,92,0.6)] shadow-[0_20px_44px_-32px_rgba(0,33,92,0.6)] ring-1 ring-slate-900/5"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E3F0F7] bg-gradient-to-r from-[#F4F9FC]/90 via-white to-[#F4F9FC]/90 px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E3F0F7] px-4 py-3 bg-white">
               <h2 className="flex flex-wrap items-center gap-2 text-base font-extrabold tracking-tight text-slate-900">
                 Phân loại chi tiết kháng sinh
                 {selectedGroup ? (

@@ -1512,22 +1512,28 @@ export function crudCountLabel(state: {
 // focus ring 4px rõ; nhãn semibold đậm hơn nền thẻ trường
 // (bh-field) để quét mắt nhanh dưới hero. Props/validate giữ nguyên.
 // dot-3338 (OCEAN bảng/form): palette xanh biển điềm đạm — header
-// #073B5C->#0A4D73 chữ trắng, zebra trắng/#F4F9FC, hover #E8F3F9,
-// nút chính đặc #0A5C8C (hover #084A73), focus ring xanh biển;
+// #003087->#003087 chữ trắng, zebra trắng/#F4F9FC, hover #E8F3F9,
+// nút chính đặc #003087 (hover #00215C), focus ring xanh biển;
 // xanh lá chỉ còn ở badge trạng thái đang dùng. Bỏ gradient rực
 // và màu chủ đạo cũ; giữ nguyên chức năng/API/input 48px.
+// MẪU 3 S1 (user chọn, senior tự duyệt — docs/mau3-s1.md): trắng
+// chủ đạo, một xanh đậm duy nhất #003087 cho nút chính/link/focus,
+// đầu bảng xám nhạt chữ đen như mẫu, không gradient/bóng mềm/thẻ
+// bo tròn lớn/chip sặc sỡ; bảng trải hết chiều ngang khung nội
+// dung full màn hình của Shell. Trạng thái giữ chữ nguyên văn,
+// chỉ còn viền xám + chấm xanh (tắt: chấm xám).
 const inputCls =
-  'min-h-[48px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base font-normal text-slate-900 shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)] caret-[#0A5C8C] outline-none transition placeholder:font-normal placeholder:text-slate-400 hover:border-[#5B93B5] focus-visible:border-[#0A5C8C] focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-[#0A5C8C]/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 sm:text-sm';
+  'min-h-[48px] w-full min-w-0 border border-[#768692] bg-white px-3 py-2.5 text-base font-normal text-[#212b32] caret-[#003087] outline-none placeholder:font-normal placeholder:text-[#4c6272] focus-visible:border-[#212b32] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-0 focus-visible:outline-[#ffdd00] disabled:cursor-not-allowed disabled:bg-[#f0f4f5] disabled:text-[#4c6272] sm:text-[15px]';
 const labelCls =
-  'text-[13px] font-semibold leading-snug tracking-[0.01em] text-slate-800';
+  'text-sm font-semibold leading-snug text-[#212b32]';
 const btnCls =
-  'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#0A5C8C] px-6 py-2.5 text-sm font-semibold tracking-[0.01em] text-white shadow-[0_10px_24px_-12px_rgba(7,59,92,0.55)] transition hover:bg-[#084A73] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0A5C8C]/30 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-50 disabled:shadow-none';
+  'inline-flex min-h-[48px] items-center justify-center gap-2 bg-[#003087] px-5 py-2.5 text-[15px] font-semibold text-white hover:bg-[#00215c] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#ffdd00] disabled:opacity-50';
 const btnAddCls =
-  'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#0A5C8C] px-6 py-2.5 text-sm font-semibold tracking-[0.01em] text-white shadow-[0_10px_24px_-12px_rgba(7,59,92,0.55)] transition hover:bg-[#084A73] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0A5C8C]/30 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-50 disabled:shadow-none';
+  'inline-flex min-h-[48px] items-center justify-center gap-2 bg-[#003087] px-5 py-2.5 text-[15px] font-semibold text-white hover:bg-[#00215c] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#ffdd00] disabled:opacity-50';
 const btnGhostCls =
-  'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white/90 px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-[#0A5C8C] hover:bg-[#F4F9FC] hover:text-[#073B5C] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0A5C8C]/25 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-50 disabled:shadow-none';
+  'inline-flex min-h-[44px] items-center justify-center gap-1.5 border border-[#003087] bg-white px-4 py-2 text-[15px] font-semibold text-[#003087] hover:bg-[#f0f4f5] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#ffdd00] disabled:opacity-50';
 const btnDangerCls =
-  'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-1.5 text-sm font-medium text-red-700 shadow-sm transition hover:border-red-600 hover:bg-red-600 hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-600/25 focus-visible:ring-offset-2 active:translate-y-px disabled:opacity-50 disabled:shadow-none';
+  'inline-flex min-h-[44px] items-center justify-center gap-1.5 border border-red-700 bg-white px-3.5 py-1.5 text-[15px] font-semibold text-red-700 hover:bg-red-700 hover:text-white focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#ffdd00] disabled:opacity-50';
 // dot-3292 (premium redesign slice D): style tự chứa, scope duy nhất
 // .bh-crud3292 — không sửa globals/Shell, không đổi API/logic/POST.
 // Toolbar card, header bảng sticky, zebra + hover, badge trạng thái,
@@ -1548,73 +1554,61 @@ const btnDangerCls =
 // Chỉ trình bày: giữ nguyên props/config, handler, API, dữ liệu,
 // chữ trạng thái/empty/loading, id/testid/aria của dot-3292.
 const premiumCrudCss = `
-.bh-crud3292{--bh-ocean:#0A5C8C;--bh-ink:#0f172a}
-.bh-crud3292 .bh-toolbar{background:linear-gradient(180deg,#fff,#f8fafc);border:1px solid #e2e8f0;border-radius:1rem;padding:1rem;box-shadow:0 1px 2px rgb(15 23 42/.04),0 10px 28px -14px rgb(15 23 42/.18)}
-.bh-crud3292 .bh-table-wrap{max-height:min(72vh,760px);overscroll-behavior:contain;scrollbar-gutter:stable;border:1px solid #C9DEEB;border-radius:1.25rem;background:linear-gradient(180deg,#fff,#F4F9FC);box-shadow:inset 0 1px 0 #fff,0 1px 2px rgb(15 23 42/.05),0 18px 38px -22px rgb(8 47 73/.35);-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#8FB8D1 #EAF2F8}
+.bh-crud3292{--bh-ocean:#003087;--bh-ink:#212b32}
+.bh-crud3292 .bh-toolbar{background:#fff;border:1px solid #d8dde0;padding:1rem}
+.bh-crud3292 .bh-table-wrap{max-height:min(72vh,760px);width:100%;overscroll-behavior:contain;scrollbar-gutter:stable;border:1px solid #d8dde0;background:#fff;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#768692 #f0f4f5}
 .bh-crud3292 .bh-table-wrap::-webkit-scrollbar{width:10px;height:10px}
-.bh-crud3292 .bh-table-wrap::-webkit-scrollbar-track{background:#EAF2F8;border-radius:999px}
-.bh-crud3292 .bh-table-wrap::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#5B93B5,#0A5C8C);border:2px solid #EAF2F8;border-radius:999px}
-.bh-crud3292 .bh-table-wrap:focus-visible{outline:3px solid rgb(10 92 140/.45);outline-offset:2px}
-.bh-crud3292 .bh-table{border-collapse:separate;border-spacing:0}
-.bh-crud3292 .bh-table thead th{position:sticky;top:0;z-index:3;padding:.9rem 1rem;background:linear-gradient(180deg,#073B5C,#0A4D73);color:#fff;font-size:.75rem;font-weight:800;letter-spacing:.055em;text-transform:uppercase;white-space:nowrap;border-bottom:2px solid #0A5C8C;box-shadow:0 10px 18px -12px rgb(8 47 73/.65)}
-.bh-crud3292 .bh-table thead th:first-child{border-top-left-radius:1.2rem}
-.bh-crud3292 .bh-table thead th:last-child{border-top-right-radius:1.2rem}
-.bh-crud3292 .bh-table thead th input[type="checkbox"]{accent-color:#BFE0F2}
-.bh-crud3292 .bh-table tbody td{padding:.8rem 1rem;border-bottom:1px solid #DFEAF1;font-variant-numeric:tabular-nums}
-.bh-crud3292 .bh-table tbody tr{transition:background-color .15s ease,box-shadow .15s ease}
+.bh-crud3292 .bh-table-wrap::-webkit-scrollbar-track{background:#f0f4f5}
+.bh-crud3292 .bh-table-wrap::-webkit-scrollbar-thumb{background:#768692;border:2px solid #f0f4f5}
+.bh-crud3292 .bh-table-wrap:focus-visible{outline:3px solid #ffdd00;outline-offset:2px}
+.bh-crud3292 .bh-table{width:100%;border-collapse:separate;border-spacing:0}
+.bh-crud3292 .bh-table thead th{position:sticky;top:0;z-index:3;padding:.75rem 1rem;background:#edf2f3;color:#212b32;font-size:.875rem;font-weight:700;white-space:nowrap;text-align:left;border-bottom:2px solid #003087}
+.bh-crud3292 .bh-table thead th input[type="checkbox"]{accent-color:#003087}
+.bh-crud3292 .bh-table tbody td{padding:.7rem 1rem;border-bottom:1px solid #d8dde0;font-variant-numeric:tabular-nums}
 .bh-crud3292 .bh-table tbody tr:nth-child(odd){background:#fff}
-.bh-crud3292 .bh-table tbody tr:nth-child(even){background:#F4F9FC}
-.bh-crud3292 .bh-table tbody tr:hover{background:#E8F3F9;box-shadow:inset 3px 0 0 #0A5C8C}
-.bh-crud3292 .bh-table tbody tr:focus-within{background:#DDECF5;box-shadow:inset 3px 0 0 var(--bh-ocean)}
-.bh-crud3292 .bh-table tbody tr:has(>td input[type="checkbox"]:checked){background:#CFE6F2;box-shadow:inset 3px 0 0 var(--bh-ocean)}
+.bh-crud3292 .bh-table tbody tr:nth-child(even){background:#f8fafa}
+.bh-crud3292 .bh-table tbody tr:hover{background:#f0f4f5;box-shadow:inset 3px 0 0 #003087}
+.bh-crud3292 .bh-table tbody tr:focus-within{background:#f0f4f5;box-shadow:inset 3px 0 0 #003087}
+.bh-crud3292 .bh-table tbody tr:has(>td input[type="checkbox"]:checked){background:#e8f1f8;box-shadow:inset 3px 0 0 #003087}
 .bh-crud3292 .bh-table .bh-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.bh-crud3292 .bh-badge{display:inline-flex;align-items:center;gap:.45rem;min-height:30px;padding:.2rem .7rem;border-radius:999px;border:1px solid;font-size:.8125rem;font-weight:700;line-height:1.25;white-space:nowrap;box-shadow:inset 0 1px 0 rgb(255 255 255/.7),0 1px 2px rgb(15 23 42/.06)}
-.bh-crud3292 .bh-badge::before{content:"";width:.5rem;height:.5rem;flex:none;border-radius:999px;background:currentColor;box-shadow:0 0 0 3px rgb(15 23 42/.12)}
-.bh-crud3292 .bh-badge-on{background:#EAF6EE;border-color:#A9D6B5;color:#166534}
-.bh-crud3292 .bh-badge-off{background:#FBF3E4;border-color:#E3CDA3;color:#9A3412}
-.bh-crud3292 .bh-table td.bh-table-state{padding:2.75rem 1.25rem;background:linear-gradient(180deg,#fff,#F4F9FC);text-align:center}
-.bh-crud3292 .bh-table-state-box{display:flex;flex-direction:column;align-items:center;gap:.65rem;max-width:34rem;margin:0 auto;color:#475569;font-size:.875rem;line-height:1.6}
-.bh-crud3292 .bh-state-icon{display:flex;align-items:center;justify-content:center;width:3rem;height:3rem;border-radius:999px;background:linear-gradient(180deg,#fff,#E8F3F9);border:1px solid #B9D6E6;color:#0A5C8C;box-shadow:0 8px 18px -10px rgb(7 59 92/.45)}
-.bh-crud3292 .bh-state-spinner{width:1.35rem;height:1.35rem;border-radius:999px;border:3px solid #B9D6E6;border-top-color:#0A5C8C;animation:bh-state-spin .8s linear infinite}
+.bh-crud3292 .bh-badge{display:inline-flex;align-items:center;gap:.45rem;min-height:30px;padding:.2rem .6rem;border:1px solid #d8dde0;background:#fff;font-size:.875rem;font-weight:600;line-height:1.25;white-space:nowrap;color:#212b32}
+.bh-crud3292 .bh-badge::before{content:"";width:.5rem;height:.5rem;flex:none;border-radius:999px;background:#003087}
+.bh-crud3292 .bh-badge-off::before{background:#768692}
+.bh-crud3292 .bh-table td.bh-table-state{padding:2.5rem 1.25rem;background:#fff;text-align:center}
+.bh-crud3292 .bh-table-state-box{display:flex;flex-direction:column;align-items:center;gap:.65rem;max-width:34rem;margin:0 auto;color:#4c6272;font-size:.9375rem;line-height:1.6}
+.bh-crud3292 .bh-state-icon{display:flex;align-items:center;justify-content:center;width:3rem;height:3rem;border-radius:999px;background:#f0f4f5;border:1px solid #d8dde0;color:#003087}
+.bh-crud3292 .bh-state-spinner{width:1.35rem;height:1.35rem;border-radius:999px;border:3px solid #d8dde0;border-top-color:#003087;animation:bh-state-spin .8s linear infinite}
 @keyframes bh-state-spin{to{transform:rotate(360deg)}}
 .bh-crud3292 .bh-state-skeleton{display:flex;flex-direction:column;gap:.45rem;width:min(26rem,100%)}
-.bh-crud3292 .bh-state-skeleton span{display:block;height:.7rem;border-radius:999px;background:linear-gradient(90deg,#DCE9F2,#F4F9FC,#DCE9F2);background-size:200% 100%;animation:bh-state-shimmer 1.4s ease-in-out infinite}
+.bh-crud3292 .bh-state-skeleton span{display:block;height:.7rem;background:#d8dde0;animation:bh-state-shimmer 1.4s ease-in-out infinite}
 .bh-crud3292 .bh-state-skeleton span:nth-child(2){width:82%;align-self:center}
 .bh-crud3292 .bh-state-skeleton span:nth-child(3){width:64%;align-self:center}
-@keyframes bh-state-shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
-.bh-crud3292 .bh-panel{position:relative;overflow:hidden}
-.bh-crud3292 .bh-panel::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,#073B5C,#0A5C8C)}
+@keyframes bh-state-shimmer{0%,100%{opacity:1}50%{opacity:.45}}
+.bh-crud3292 .bh-panel{position:relative}
 .bh-crud3292 .bh-panel-title{display:flex;align-items:center;gap:.55rem}
-.bh-crud3292 .bh-panel-title::before{content:"";width:.3rem;height:1.15rem;flex:none;border-radius:999px;background:linear-gradient(180deg,#0A5C8C,#073B5C)}
-.bh-crud3292 .bh-pagination{background:linear-gradient(180deg,#fff,#f8fafc);border:1px solid #e2e8f0;border-radius:1rem;padding:.5rem .75rem;box-shadow:0 1px 2px rgb(15 23 42/.04)}
-.bh-crud3292 .bh-count-pill{display:inline-flex;align-items:center;min-height:44px;padding:.25rem .8rem;border-radius:999px;background:#F4F9FC;border:1px solid #B9D6E6;color:#073B5C;font-weight:600}
-.bh-crud3292 input[aria-invalid="true"],.bh-crud3292 select[aria-invalid="true"],.bh-crud3292 textarea[aria-invalid="true"]{border-color:#dc2626!important;box-shadow:0 0 0 4px rgb(220 38 38/.16)}
-.bh-crud3292 .bh-field-error::before{content:"!";display:inline-flex;align-items:center;justify-content:center;width:1.1rem;height:1.1rem;flex:none;border-radius:999px;background:#dc2626;color:#fff;font-size:.75rem;font-weight:800}
+.bh-crud3292 .bh-pagination{background:#fff;border:1px solid #d8dde0;padding:.5rem .75rem}
+.bh-crud3292 .bh-count-pill{display:inline-flex;align-items:center;min-height:44px;padding:.25rem .8rem;background:#fff;border:1px solid #d8dde0;color:#212b32;font-weight:600}
+.bh-crud3292 input[aria-invalid="true"],.bh-crud3292 select[aria-invalid="true"],.bh-crud3292 textarea[aria-invalid="true"]{border-color:#d4351c!important;box-shadow:inset 0 0 0 1px #d4351c}
+.bh-crud3292 .bh-field-error::before{content:"!";display:inline-flex;align-items:center;justify-content:center;width:1.1rem;height:1.1rem;flex:none;border-radius:999px;background:#d4351c;color:#fff;font-size:.75rem;font-weight:800}
 .bh-crud3292 button:disabled,.bh-crud3292 input:disabled,.bh-crud3292 select:disabled,.bh-crud3292 textarea:disabled{cursor:not-allowed}
-/* dot-3328 PREMIUM form: thẻ trường nhóm nhãn+ô nhập, focus-within
-   nổi viền xanh biển, lỗi validate nổi thẻ đỏ; hàng nút cuối biểu mẫu
-   dính đáy panel, mobile 1 cột nút chạm >=48px toàn chiều ngang. */
-.bh-crud3292 .bh-field{background:linear-gradient(180deg,#fff,#f8fafc);border:1px solid #e2e8f0;border-radius:1rem;padding:.8rem .9rem;box-shadow:0 1px 2px rgb(15 23 42/.04);transition:border-color .15s ease,box-shadow .15s ease,background .15s ease}
-.bh-crud3292 .bh-field:hover{border-color:#cbd5e1}
-.bh-crud3292 .bh-field:focus-within{border-color:#0A5C8C;background:#fff;box-shadow:0 0 0 4px rgb(10 92 140/.16),0 10px 24px -16px rgb(7 59 92/.35)}
-.bh-crud3292 .bh-field:has([aria-invalid="true"]){border-color:#fca5a5;background:linear-gradient(180deg,#fff,#fef2f2);box-shadow:0 0 0 4px rgb(220 38 38/.10)}
-.bh-crud3292 .bh-field-error{border-left:4px solid #dc2626!important;font-weight:600;box-shadow:0 6px 16px -10px rgb(185 28 28/.5)}
+.bh-crud3292 .bh-field{background:#fff;border:1px solid #d8dde0;padding:.8rem .9rem}
+.bh-crud3292 .bh-field:focus-within{border-color:#212b32;box-shadow:inset 0 0 0 1px #212b32}
+.bh-crud3292 .bh-field:has([aria-invalid="true"]){border-color:#d4351c}
+.bh-crud3292 .bh-field-error{border-left:4px solid #d4351c!important;font-weight:600}
 .bh-crud3292 .bh-toolbar .bh-field{flex:1 1 12rem}
 .bh-crud3292 .bh-toolbar button{min-height:48px}
-.bh-crud3292 .bh-form-actions{position:sticky;bottom:0;z-index:3;background:linear-gradient(180deg,rgb(255 255 255/.88),#fff);backdrop-filter:blur(6px)}
+.bh-crud3292 .bh-form-actions{position:sticky;bottom:0;z-index:3;background:#fff;border-top:1px solid #d8dde0}
 .bh-crud3292 .bh-form-actions button{min-height:48px}
-.bh-crud3292 .bh-field select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230A5C8C' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .9rem center;padding-right:2.6rem}
+.bh-crud3292 .bh-field select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23003087' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .9rem center;padding-right:2.6rem}
 .bh-crud3292 .bh-field textarea{min-height:6rem;resize:vertical;line-height:1.55}
 .bh-crud3292 .bh-field>input[type="checkbox"]{align-self:flex-start}
-.bh-crud3292 .bh-check-card:has(input:checked){border-color:#8FB8D1;background:#F4F9FC;box-shadow:inset 3px 0 0 var(--bh-ocean)}
-.bh-crud3292 .bh-check-card:focus-within{border-color:#0A5C8C;box-shadow:0 0 0 4px rgb(10 92 140/.16)}
+.bh-crud3292 .bh-check-card:has(input:checked){border-color:#003087;background:#f0f4f5;box-shadow:inset 3px 0 0 #003087}
+.bh-crud3292 .bh-check-card:focus-within{border-color:#212b32;box-shadow:inset 0 0 0 1px #212b32}
 @media (max-width:640px){.bh-crud3292 .bh-field{padding:.75rem}.bh-crud3292 .bh-toolbar .bh-field{flex-basis:100%}.bh-crud3292 .bh-toolbar button{flex:1 1 100%}.bh-crud3292 .bh-form-actions{flex-direction:column-reverse}.bh-crud3292 .bh-form-actions button{width:100%}}
-@media (prefers-reduced-motion:reduce){.bh-crud3292 .bh-field{transition:none}}
-@media (forced-colors:active){.bh-crud3292 .bh-field,.bh-crud3292 .bh-check-card{border:1px solid CanvasText}.bh-crud3292 .bh-field:focus-within{outline:2px solid Highlight}}
-@media (max-width:640px){.bh-crud3292 .bh-toolbar{padding:.75rem}.bh-crud3292 .bh-table-wrap{max-height:65vh;border-radius:1rem;box-shadow:inset -14px 0 14px -14px rgb(8 47 73/.4),0 14px 30px -22px rgb(8 47 73/.4)}.bh-crud3292 .bh-table thead th{padding:.8rem .75rem}.bh-crud3292 .bh-table tbody td{padding:.7rem .75rem}.bh-crud3292 .bh-table td.bh-table-state{padding:2rem 1rem}}
-@media (prefers-reduced-motion:reduce){.bh-crud3292 .bh-table tbody tr{transition:none}.bh-crud3292 .bh-state-spinner,.bh-crud3292 .bh-state-skeleton span{animation:none}}
-@media (forced-colors:active){.bh-crud3292 .bh-table thead th,.bh-crud3292 .bh-badge,.bh-crud3292 .bh-state-icon{background:Canvas;color:CanvasText;box-shadow:none}.bh-crud3292 .bh-table tbody tr:hover,.bh-crud3292 .bh-table tbody tr:focus-within{background:Canvas;box-shadow:none}}
-@media print{.bh-crud3292 .bh-table-wrap{max-height:none;overflow:visible;border:none;border-radius:0;box-shadow:none}.bh-crud3292 .bh-table thead th{background:#fff;color:#000;border-bottom:1px solid #000;box-shadow:none}.bh-crud3292 .bh-table tbody tr:nth-child(even),.bh-crud3292 .bh-table tbody tr:hover{background:#fff;box-shadow:none}.bh-crud3292 .bh-badge{background:#fff;box-shadow:none}}
+@media (max-width:640px){.bh-crud3292 .bh-toolbar{padding:.75rem}.bh-crud3292 .bh-table-wrap{max-height:65vh}.bh-crud3292 .bh-table thead th{padding:.7rem .75rem}.bh-crud3292 .bh-table tbody td{padding:.65rem .75rem}.bh-crud3292 .bh-table td.bh-table-state{padding:2rem 1rem}}
+@media (prefers-reduced-motion:reduce){.bh-crud3292 .bh-state-spinner,.bh-crud3292 .bh-state-skeleton span{animation:none}}
+@media (forced-colors:active){.bh-crud3292 .bh-table thead th,.bh-crud3292 .bh-badge,.bh-crud3292 .bh-state-icon{background:Canvas;color:CanvasText;box-shadow:none}.bh-crud3292 .bh-table tbody tr:hover,.bh-crud3292 .bh-table tbody tr:focus-within{background:Canvas;box-shadow:none}.bh-crud3292 .bh-field,.bh-crud3292 .bh-check-card{border:1px solid CanvasText}.bh-crud3292 .bh-field:focus-within{outline:2px solid Highlight}}
+@media print{.bh-crud3292 .bh-table-wrap{max-height:none;overflow:visible;border:none}.bh-crud3292 .bh-table thead th{background:#fff;color:#000;border-bottom:1px solid #000}.bh-crud3292 .bh-table tbody tr:nth-child(even),.bh-crud3292 .bh-table tbody tr:hover{background:#fff;box-shadow:none}.bh-crud3292 .bh-badge{background:#fff}}
 `;
 const badgeOnCls = 'bh-badge bh-badge-on';
 const badgeOffCls = 'bh-badge bh-badge-off';
@@ -2896,22 +2890,22 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const allPageSelected = pageIds.length > 0 && pageIds.every((id) => selectedIds.includes(id));
 
   return (
-    <section aria-label={config.title} className="bh-crud3292 mt-4 min-w-0 max-w-full rounded-3xl border border-slate-200/80 bg-gradient-to-b from-white to-slate-50/70 p-3 shadow-[0_16px_44px_-20px_rgba(15,23,42,0.25)] sm:p-6">
+    <section aria-label={config.title} className="bh-crud3292 mt-4 min-w-0 w-full max-w-full border border-[#d8dde0] bg-white p-4 sm:p-6">
       <style>{premiumCrudCss}</style>
       <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{config.title}</h2>
       <p className="mt-1 max-w-3xl text-sm leading-relaxed text-slate-600">{config.description}</p>
       {config.note ? (
-        <p className="mt-3 rounded-xl border border-amber-200 border-l-4 border-l-amber-500 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 shadow-sm">
+        <p className="mt-3 border border-amber-300 border-l-4 border-l-amber-600 bg-amber-50 px-4 py-3 text-[15px] leading-relaxed text-amber-900">
           {config.note}
         </p>
       ) : null}
       {error ? (
-        <p role="alert" className="mt-3 rounded-xl border border-red-200 border-l-4 border-l-red-500 bg-red-50 px-4 py-3 text-sm font-medium leading-relaxed text-red-800 shadow-sm">
+        <p role="alert" className="mt-3 border border-red-300 border-l-4 border-l-red-700 bg-red-50 px-4 py-3 text-[15px] font-medium leading-relaxed text-red-800">
           {error}
         </p>
       ) : null}
       {notice ? (
-        <p role="status" className="mt-3 rounded-xl border border-[#B9D6E6] border-l-4 border-l-[#0A5C8C] bg-[#F4F9FC] px-4 py-3 text-sm font-medium leading-relaxed text-[#073B5C] shadow-sm">
+        <p role="status" className="mt-3 border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-[15px] font-medium leading-relaxed text-[#212b32]">
           {notice}
         </p>
       ) : null}
@@ -3021,7 +3015,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         ))}
       </div>
 
-      <div id={`${datalistIdPrefix}-grid-panel`} className="bh-table-wrap mt-4 max-w-full overflow-auto rounded-2xl border border-slate-200 bg-white shadow-[0_10px_32px_-16px_rgba(15,23,42,0.22)]" tabIndex={0} role="region" aria-label={`Bảng ${config.title} (cuộn ngang)`}>
+      <div id={`${datalistIdPrefix}-grid-panel`} className="bh-table-wrap mt-4 w-full max-w-full overflow-auto border border-[#d8dde0] bg-white" tabIndex={0} role="region" aria-label={`Bảng ${config.title} (cuộn ngang)`}>
         <table className="bh-table min-w-[560px] w-full text-left text-sm">
           <caption className="sr-only">{config.title}</caption>
           <thead>
@@ -3030,7 +3024,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 <th scope="col" className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide">
                   <input
                     type="checkbox"
-                    className="h-11 w-11 shrink-0 cursor-pointer accent-[#0A5C8C] p-2.5"
+                    className="h-11 w-11 shrink-0 cursor-pointer accent-[#003087] p-2.5"
                     aria-label="Chọn tất cả bản ghi trên trang"
                     checked={allPageSelected}
                     disabled={pageIds.length === 0}
@@ -3056,7 +3050,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     <td className="whitespace-nowrap px-4 py-3 align-top">
                       <input
                         type="checkbox"
-                        className="h-11 w-11 shrink-0 cursor-pointer accent-[#0A5C8C] p-2.5"
+                        className="h-11 w-11 shrink-0 cursor-pointer accent-[#003087] p-2.5"
                         aria-label={`Chọn bản ghi ${identityText(row[idField])}`}
                         checked={selectedIds.includes(identityText(row[idField]))}
                         disabled={selectedIdList([identityText(row[idField])]).length !== 1}
@@ -3236,7 +3230,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       </nav>
 
       {empRow && config.pharmacyEmpowerment ? (
-        <section id={`${datalistIdPrefix}-emp-panel`} aria-labelledby={`${datalistIdPrefix}-emp-panel-title`} className="bh-panel mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_14px_36px_-18px_rgba(15,23,42,0.28)] sm:p-5">
+        <section id={`${datalistIdPrefix}-emp-panel`} aria-labelledby={`${datalistIdPrefix}-emp-panel-title`} className="bh-panel mt-4 w-full border border-[#d8dde0] bg-white p-4 sm:p-5">
           <h3 id={`${datalistIdPrefix}-emp-panel-title`} className="bh-panel-title text-lg font-bold tracking-tight text-slate-900">
             Ủy quyền khoa dược — {fmt(empRow.ypCode ?? '')} {fmt(empRow.ypmc ?? '')}
           </h3>
@@ -3260,10 +3254,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             {empDepts.map((d) => {
               const code = fmt(d.yfbmCode ?? '');
               return (
-                <label key={code} className="bh-check-card flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 text-sm font-medium text-slate-700 transition hover:border-[#8FB8D1] hover:bg-[#EFF6FA]">
+                <label key={code} className="bh-check-card flex min-h-[48px] cursor-pointer items-center gap-2 border border-[#d8dde0] bg-white px-3 py-1 text-[15px] font-medium text-[#212b32] hover:bg-[#f0f4f5]">
                   <input
                     type="checkbox"
-                    className="h-11 w-11 shrink-0 cursor-pointer accent-[#0A5C8C] p-2.5"
+                    className="h-11 w-11 shrink-0 cursor-pointer accent-[#003087] p-2.5"
                     checked={empSelected.includes(code)}
                     disabled={empLoading}
                     onChange={(e) => setEmpSelected(e.target.checked ? [...empSelected, code] : empSelected.filter((c) => c !== code))}
@@ -3294,7 +3288,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       ) : null}
 
       {qxRow && config.medicineAuthorityAssignment ? (
-        <section id={`${datalistIdPrefix}-qx-panel`} aria-labelledby={`${datalistIdPrefix}-qx-panel-title`} className="bh-panel mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_14px_36px_-18px_rgba(15,23,42,0.28)] sm:p-5">
+        <section id={`${datalistIdPrefix}-qx-panel`} aria-labelledby={`${datalistIdPrefix}-qx-panel-title`} className="bh-panel mt-4 w-full border border-[#d8dde0] bg-white p-4 sm:p-5">
           <h3 id={`${datalistIdPrefix}-qx-panel-title`} className="bh-panel-title text-lg font-bold tracking-tight text-slate-900">
             Quyền đã gán — {fmt(qxRow.Name ?? '')} ({fmt(qxRow.gh ?? '')})
           </h3>
@@ -3341,11 +3335,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             </button>
           </div>
           {qxError ? (
-            <p role="alert" className="mt-3 rounded-xl border border-red-200 border-l-4 border-l-red-500 bg-red-50 px-4 py-3 text-sm font-medium leading-relaxed text-red-800 shadow-sm">
+            <p role="alert" className="mt-3 border border-red-300 border-l-4 border-l-red-700 bg-red-50 px-4 py-3 text-[15px] font-medium leading-relaxed text-red-800">
               {qxError}
             </p>
           ) : null}
-          <div id={`${datalistIdPrefix}-qx-grid-panel`} className="bh-table-wrap mt-4 max-w-full overflow-auto rounded-2xl border border-slate-200 bg-white shadow-[0_10px_32px_-16px_rgba(15,23,42,0.22)]" tabIndex={0} role="region" aria-label="Bảng quyền ủy quyền thuốc đã gán (cuộn ngang)">
+          <div id={`${datalistIdPrefix}-qx-grid-panel`} className="bh-table-wrap mt-4 w-full max-w-full overflow-auto border border-[#d8dde0] bg-white" tabIndex={0} role="region" aria-label="Bảng quyền ủy quyền thuốc đã gán (cuộn ngang)">
             <table className="bh-table min-w-[480px] w-full text-left text-sm">
               <caption className="sr-only">Quyền ủy quyền thuốc đã gán</caption>
               <thead>
@@ -3431,7 +3425,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       ) : null}
 
       {dosageRow && config.medicineDosageTree ? (
-        <section id={`${datalistIdPrefix}-dosage-panel`} aria-labelledby={`${datalistIdPrefix}-dosage-panel-title`} className="bh-panel mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_14px_36px_-18px_rgba(15,23,42,0.28)] sm:p-5">
+        <section id={`${datalistIdPrefix}-dosage-panel`} aria-labelledby={`${datalistIdPrefix}-dosage-panel-title`} className="bh-panel mt-4 w-full border border-[#d8dde0] bg-white p-4 sm:p-5">
           <h3 id={`${datalistIdPrefix}-dosage-panel-title`} className="bh-panel-title text-lg font-bold tracking-tight text-slate-900">
             Cách dùng liên quan — {fmt(dosageRow.jxmc ?? '')} ({fmt(dosageRow.jxCode ?? '')})
           </h3>
@@ -3472,10 +3466,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             return (
               <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {visible.map((o) => (
-                  <label key={o.id} className="bh-check-card flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 text-sm font-medium text-slate-700 transition hover:border-[#8FB8D1] hover:bg-[#EFF6FA]">
+                  <label key={o.id} className="bh-check-card flex min-h-[48px] cursor-pointer items-center gap-2 border border-[#d8dde0] bg-white px-3 py-1 text-[15px] font-medium text-[#212b32] hover:bg-[#f0f4f5]">
                     <input
                       type="checkbox"
-                      className="h-11 w-11 shrink-0 cursor-pointer accent-[#0A5C8C] p-2.5"
+                      className="h-11 w-11 shrink-0 cursor-pointer accent-[#003087] p-2.5"
                       checked={dosageSelected.includes(o.value)}
                       disabled={dosageLoading}
                       onChange={(e) =>
@@ -3512,7 +3506,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       ) : null}
 
       {authRow && config.medicineAuthorityAssignment ? (
-        <section id={`${datalistIdPrefix}-auth-panel`} aria-labelledby={`${datalistIdPrefix}-auth-panel-title`} className="bh-panel mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_14px_36px_-18px_rgba(15,23,42,0.28)] sm:p-5">
+        <section id={`${datalistIdPrefix}-auth-panel`} aria-labelledby={`${datalistIdPrefix}-auth-panel-title`} className="bh-panel mt-4 w-full border border-[#d8dde0] bg-white p-4 sm:p-5">
           <h3 id={`${datalistIdPrefix}-auth-panel-title`} className="bh-panel-title text-lg font-bold tracking-tight text-slate-900">
             Gán quyền — {fmt(authRow.Name ?? '')} ({fmt(authRow.gh ?? '')})
           </h3>
@@ -3549,10 +3543,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             return (
               <fieldset key={g.id || g.text} className="mt-3">
                 <legend className="text-sm font-semibold text-slate-800">
-                  <label className="bh-check-card flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 font-medium transition hover:border-[#8FB8D1] hover:bg-[#EFF6FA]">
+                  <label className="bh-check-card flex min-h-[48px] cursor-pointer items-center gap-2 border border-[#d8dde0] bg-white px-3 py-1 font-medium text-[#212b32] hover:bg-[#f0f4f5]">
                     <input
                       type="checkbox"
-                      className="h-11 w-11 shrink-0 cursor-pointer accent-[#0A5C8C] p-2.5"
+                      className="h-11 w-11 shrink-0 cursor-pointer accent-[#003087] p-2.5"
                       aria-label={`Chọn tất cả quyền nhóm ${g.text}`}
                       checked={g.leaves.length > 0 && pickedCount === g.leaves.length}
                       ref={(el) => {
@@ -3576,10 +3570,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 ) : (
                   <div className="mt-1 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     {leaves.map((l) => (
-                      <label key={l.id} className="bh-check-card flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 text-sm font-medium text-slate-700 transition hover:border-[#8FB8D1] hover:bg-[#EFF6FA]">
+                      <label key={l.id} className="bh-check-card flex min-h-[48px] cursor-pointer items-center gap-2 border border-[#d8dde0] bg-white px-3 py-1 text-[15px] font-medium text-[#212b32] hover:bg-[#f0f4f5]">
                         <input
                           type="checkbox"
-                          className="h-11 w-11 shrink-0 cursor-pointer accent-[#0A5C8C] p-2.5"
+                          className="h-11 w-11 shrink-0 cursor-pointer accent-[#003087] p-2.5"
                           checked={authSelected.includes(l.id)}
                           disabled={authLoading}
                           onChange={(e) =>
@@ -3631,7 +3625,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       ) : null}
 
       {form && config.submitAction ? (
-        <section id={`${datalistIdPrefix}-form-panel`} aria-labelledby={`${datalistIdPrefix}-form-panel-title`} className="bh-panel mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_14px_36px_-18px_rgba(15,23,42,0.28)] sm:p-5">
+        <section id={`${datalistIdPrefix}-form-panel`} aria-labelledby={`${datalistIdPrefix}-form-panel-title`} className="bh-panel mt-4 w-full border border-[#d8dde0] bg-white p-4 sm:p-5">
           <h3 id={`${datalistIdPrefix}-form-panel-title`} className="bh-panel-title text-lg font-bold tracking-tight text-slate-900">
             {formMode === 'details' ? `Chi tiết bản ghi ${editingId}` : editingId ? `Sửa bản ghi ${editingId}` : 'Thêm mới'}
           </h3>
@@ -3680,7 +3674,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 ) : f.name === 'zt' || f.type === 'checkbox' ? (
                   <input type="checkbox" disabled={formMode === 'details'} id={`${datalistIdPrefix}-field-${f.name}`} aria-invalid={fieldError?.name === f.name ? true : undefined} aria-describedby={fieldError?.name === f.name ? `${datalistIdPrefix}-field-${f.name}-error` : undefined}
                     checked={(form[f.name] ?? f.defaultValue ?? (f.name === 'zt' ? '1' : '0')) === '1' || form[f.name] === 'true'}
-                    onChange={(e) => { clearFieldError(f.name); setForm({ ...form, [f.name]: e.target.checked ? '1' : '0' }); }} className="h-11 w-11 shrink-0 cursor-pointer accent-[#0A5C8C] p-2.5" />
+                    onChange={(e) => { clearFieldError(f.name); setForm({ ...form, [f.name]: e.target.checked ? '1' : '0' }); }} className="h-11 w-11 shrink-0 cursor-pointer accent-[#003087] p-2.5" />
                 ) : f.type === 'select' ? (
                   <select
                     disabled={formMode === 'details'}
@@ -3804,7 +3798,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                           id={`${datalistIdPrefix}-${f.name}-listbox`}
                           role="listbox"
                           aria-label={`Gợi ý ${f.label}`}
-                          className="mt-1.5 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl ring-1 ring-slate-900/5"
+                          className="mt-1.5 max-h-56 overflow-y-auto border border-[#768692] bg-white shadow-[0_8px_24px_rgb(33_43_50/0.16)]"
                         >
                           {(lookupPairs[f.name] ?? []).map((o, i) => (
                             <li
@@ -3813,7 +3807,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                               role="option"
                               aria-selected={(lookupHighlight[f.name] ?? -1) === i}
                               data-testid={`lookup-option-${f.name}-${o.code}`}
-                              className={`flex min-h-[44px] cursor-pointer items-center px-3.5 py-2 text-sm text-slate-800 transition ${(lookupHighlight[f.name] ?? -1) === i ? 'bg-[#E8F3F9] font-medium text-[#073B5C]' : 'hover:bg-slate-50'}`}
+                              className={`flex min-h-[44px] cursor-pointer items-center px-3.5 py-2 text-sm text-slate-800 transition ${(lookupHighlight[f.name] ?? -1) === i ? 'bg-[#f0f4f5] font-semibold text-[#003087]' : 'hover:bg-slate-50'}`}
                               onMouseDown={(e) => {
                                 e.preventDefault();
                                 selectLookupPair(f, o);
@@ -3865,8 +3859,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             />
           ) : null}
           {config.staffDutyList && formMode !== 'details' ? (
-            <fieldset className="mt-5 rounded-2xl border border-slate-200 bg-gradient-to-b from-white to-slate-50/70 p-4 shadow-sm sm:p-5">
-              <legend className="rounded-full border border-[#C9DEEB] bg-[#F4F9FC] px-3 py-1 text-sm font-bold text-[#073B5C]">Vị trí liên quan</legend>
+            <fieldset className="mt-5 border border-[#d8dde0] bg-white p-4 sm:p-5">
+              <legend className="px-2 py-1 text-[15px] font-bold text-[#212b32]">Vị trí liên quan</legend>
               <p className="mt-1 text-sm text-slate-600" data-testid="base-crud-duty-count">
                 {pagedCountStateLabel({
                   loading: !dutyLoaded && !dutyError,
@@ -3887,10 +3881,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               ) : (
                 <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   {dutyOptions.map((d) => (
-                    <label key={d.id} className="bh-check-card flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-1 text-sm font-medium text-slate-700 transition hover:border-[#8FB8D1] hover:bg-[#EFF6FA]">
+                    <label key={d.id} className="bh-check-card flex min-h-[48px] cursor-pointer items-center gap-2 border border-[#d8dde0] bg-white px-3 py-1 text-[15px] font-medium text-[#212b32] hover:bg-[#f0f4f5]">
                       <input
                         type="checkbox"
-                        className="h-11 w-11 shrink-0 cursor-pointer accent-[#0A5C8C] p-2.5"
+                        className="h-11 w-11 shrink-0 cursor-pointer accent-[#003087] p-2.5"
                         checked={dutySelected.includes(d.id)}
                         onChange={(e) =>
                           setDutySelected(

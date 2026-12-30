@@ -395,7 +395,7 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
   return (
     <div
       ref={backdropRef}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-4"
       onMouseDown={(e) => {
         // dot-2930: chỉ chuột trái trên nền mới đóng — chuột
         // phải/giữa mở menu ngữ cảnh không mất lựa chọn đã tích.
@@ -408,7 +408,7 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
-        className="his-dialog flex max-h-[92dvh] w-full max-w-[650px] flex-col rounded-t-3xl border-t-4 border-t-[#0A4D73] bg-white shadow-2xl ring-1 ring-slate-900/10 sm:rounded-3xl [&_input[type=checkbox]]:h-11 [&_input[type=checkbox]]:w-11 [&_input[type=checkbox]]:shrink-0 [&_input[type=checkbox]]:cursor-pointer [&_input[type=checkbox]]:p-2.5"
+        className="his-dialog flex max-h-[92dvh] w-full max-w-[650px] flex-col rounded-t-lg bg-white shadow-sm ring-1 ring-slate-900/10 sm:rounded-lg [&_input[type=checkbox]]:h-11 [&_input[type=checkbox]]:w-11 [&_input[type=checkbox]]:shrink-0 [&_input[type=checkbox]]:cursor-pointer [&_input[type=checkbox]]:p-2.5"
       >
         <div className="his-dialog-head flex items-start justify-between gap-3">
           <div>
@@ -452,13 +452,13 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
         </div>
         <div id={treeRegionId} tabIndex={0} role="region" aria-label="Cây cơ sở khoa người dùng (cuộn dọc)" className="his-dialog-body min-h-[240px] flex-1 overflow-y-auto" onKeyDown={onTreeKeyDown}>
           {error ? (
-            <div role="alert" className="his-field-error rounded-xl border border-red-200 p-3 text-sm">
+            <div role="alert" className="his-field-error rounded-md border border-red-200 p-3 text-sm">
               {error}
             </div>
           ) : loading ? (
-            <p role="status" className="his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-[#0A5C8C] bg-gradient-to-b from-[#F4F9FC] to-white p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải cây người dùng…</p>
+            <p role="status" className="his-state flex items-center gap-3 rounded-lg border border-l-4 border-l-[#003087] p-4 text-sm font-medium text-[#00215C] shadow-sm">Đang tải cây người dùng…</p>
           ) : flat.length === 0 ? (
-            <p className="his-state his-state-empty rounded-2xl border border-l-4 border-l-[#0A5C8C] bg-gradient-to-b from-slate-50 to-white p-4 text-sm font-medium text-slate-700 shadow-sm">
+            <p className="his-state his-state-empty rounded-lg border border-l-4 border-l-[#003087] p-4 text-sm font-medium text-slate-700 shadow-sm">
               {keyword.trim()
                 ? 'Không có người dùng nào khớp từ khóa.'
                 : 'Không có người dùng nào trong cây chọn với tùy chọn hiện tại.'}
@@ -471,7 +471,7 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
                   <li
                     key={key}
                     style={{ paddingLeft: `${depth * 20}px` }}
-                    className={`flex min-h-[44px] items-center gap-2 rounded-xl border-l-2 py-0.5 pr-2 hover:bg-[#F4F9FC] focus-within:bg-[#F4F9FC] ${checked.has(key) ? 'border-l-[#0A5C8C] bg-[#F4F9FC]/80' : 'border-l-transparent'} ${depth === 0 ? 'font-semibold text-slate-900' : ''}`}
+                    className={`flex min-h-[44px] items-center gap-2 rounded-md border-l-2 py-0.5 pr-2 hover:bg-white focus-within:bg-white ${checked.has(key) ? 'border-l-[#003087] bg-white/80' : 'border-l-transparent'} ${depth === 0 ? 'font-semibold text-slate-900' : ''}`}
                   >
                     {node.showcheck ? (
                       <label className="flex min-h-[44px] items-center gap-2">
@@ -486,7 +486,7 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
                         />
                         <span className="min-w-0 break-words">
                           <span className="sr-only">Cấp {depth + 1}: </span>
-                          <span aria-hidden="true" className="mr-2 inline-flex shrink-0 items-center rounded-full bg-[#0A4D73] px-2 py-0.5 align-middle text-[11px] font-bold text-white shadow-sm">Cấp {depth + 1}</span>
+                          <span aria-hidden="true" className="mr-2 inline-flex shrink-0 items-center rounded-full bg-[#003087] px-2 py-0.5 align-middle text-[11px] font-bold text-white shadow-sm">Cấp {depth + 1}</span>
                           {node.text || node.id}
                           {node.code ? (
                             <span className="his-code-chip ml-1 align-middle text-slate-600">({node.code})</span>
@@ -494,7 +494,7 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
                         </span>
                       </label>
                     ) : (
-                      <span className="min-w-0 break-words font-semibold text-slate-900"><span className="sr-only">Cấp {depth + 1}: </span><span aria-hidden="true" className="mr-2 inline-flex shrink-0 items-center rounded-full bg-[#073B5C] px-2 py-0.5 align-middle text-[11px] font-bold text-white shadow-sm">Cấp {depth + 1}</span>{node.text || node.id}</span>
+                      <span className="min-w-0 break-words font-semibold text-slate-900"><span className="sr-only">Cấp {depth + 1}: </span><span aria-hidden="true" className="mr-2 inline-flex shrink-0 items-center rounded-full bg-[#003087] px-2 py-0.5 align-middle text-[11px] font-bold text-white shadow-sm">Cấp {depth + 1}</span>{node.text || node.id}</span>
                     )}
                   </li>
                 );

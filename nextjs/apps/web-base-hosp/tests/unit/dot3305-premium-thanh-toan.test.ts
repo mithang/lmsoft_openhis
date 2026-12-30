@@ -38,20 +38,20 @@ const PAGES: Record<string, string> = {
 };
 
 describe('dot-3305 hero thanh toán dùng chung', () => {
-  it('hero gradient, biểu tượng SVG, h1 clamp, chip và thẻ chỉ số kính', () => {
+  it('đầu trắng full ngang một xanh, biểu tượng SVG, chip và chỉ số', () => {
     expect(hero).toContain('data-testid="thanh-toan-hero"');
-    expect(hero).toContain('his-hero');
-    expect(hero).toContain('rounded-[24px]');
-    expect(hero).toContain('bg-gradient-to-br');
-    expect(hero).toContain('text-[clamp(1.5rem,6vw,2.125rem)]');
+    expect(hero).toContain('mb-4 w-full max-w-none rounded-lg border border-slate-200 border-t-4 border-t-[#003087] bg-white');
+    expect(hero).not.toContain('bg-gradient');
+    expect(hero).toContain('text-2xl font-bold');
     expect(hero).toContain('<h1');
     expect(hero).toContain('aria-label="Phạm vi màn hình"');
     expect(hero).toContain('aria-label="Thông tin cấu hình màn hình"');
-    expect(hero).toContain('backdrop-blur');
-    expect(hero).toContain('hover:-translate-y-0.5');
-    // 6 tông màu theo nhóm nghiệp vụ, không một màu phẳng cho mọi màn.
+    expect(hero).not.toContain('backdrop-blur');
+    expect(hero).not.toContain('hover:-translate-y');
+    // Tham số accent giữ trong kiểu để trang gọi không đổi, nhưng
+    // mẫu 3 dùng một xanh duy nhất, không phân biệt sắc theo màn.
     for (const accent of ['teal', 'cyan', 'indigo', 'violet', 'emerald', 'amber']) {
-      expect(hero).toContain(`${accent}: {`);
+      expect(hero).toContain(`'${accent}'`);
     }
   });
 
@@ -59,7 +59,7 @@ describe('dot-3305 hero thanh toán dùng chung', () => {
     expect(hero).not.toContain('<button');
     expect(hero).not.toContain('fetch(');
     expect(hero).not.toContain('href=');
-    expect(hero).toContain('không\n * bịa số liệu nghiệp vụ');
+    expect(hero).toContain('không bịa số liệu');
   });
 });
 
@@ -164,16 +164,15 @@ describe('dot-3305 panel client: KPI dữ liệu thật + bảng/form premium', 
     expect(agri).toContain('data-testid="agri-count"');
   });
 
-  it('bảng/form/nút premium: đầu bảng gradient, zebra, focus ring, chạm ≥44px', () => {
+  it('bảng/form/nút mẫu 3: thẻ trắng full ngang, focus ring, chạm ≥44px', () => {
     for (const src of [gzyb, wardHead, agri]) {
-      expect(src).toContain('rounded-3xl');
-      expect(src).toContain('focus:ring-4 focus:ring-[#0A5C8C]/15');
-      expect(src).toContain('bg-gradient-to-r from-[#073B5C] to-[#0A4D73]');
-      expect(src).toContain('min-h-[48px]');
-      expect(src).toContain('hover:-translate-y-1');
-      expect(src).toContain('even:bg-');
+      expect(src).toContain('w-full max-w-none');
+      expect(src).toContain('rounded-lg border border-slate-200 bg-white');
+      expect(src).toContain('focus:ring-2 focus:ring-[#003087]/20');
+      expect(src).toContain('bg-[#003087]');
+      expect(src).not.toContain('bg-gradient');
+      expect(src).toContain('min-h-[44px]');
+      expect(src).not.toContain('hover:-translate-y');
     }
-    expect(wardHead).toContain('first:rounded-tl-2xl last:rounded-tr-2xl');
-    expect(agri).toContain('first:rounded-tl-2xl last:rounded-tr-2xl');
   });
 });

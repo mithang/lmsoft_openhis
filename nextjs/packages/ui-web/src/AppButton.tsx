@@ -7,16 +7,16 @@ export interface AppButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> 
   children: ReactNode;
 }
 
-// dot-3342 (ocean): vòng focus + chữ ghost dùng xanh biển chính
-// #0a5c8c (khớp --his-focus/--his-ocean-primary của web-base-hosp,
-// chữ trên trắng đạt AA). bg-teal-700 ở primary là selector legacy
-// để globals.css của portal nhuộm gradient ocean, không phải màu
+// Mẫu 3 tích hợp: vòng focus + chữ ghost dùng xanh đậm duy nhất
+// #003087 (khớp thanh trên web-base-hosp, chữ trên trắng đạt AA).
+// bg-teal-700 ở primary là selector legacy để globals.css của
+// portal nhuộm màu phẳng #003087, không phải màu
 // hiển thị cuối; danger giữ đỏ trạng thái.
 const variantClass: Record<NonNullable<AppButtonProps['variant']>, string> = {
-  primary: 'bg-teal-700 text-white hover:bg-teal-800 focus-visible:ring-[#0a5c8c]',
-  secondary: 'bg-white text-slate-800 border border-slate-300 hover:bg-slate-100 focus-visible:ring-[#0a5c8c]',
+  primary: 'bg-teal-700 text-white hover:bg-teal-800 focus-visible:ring-[#003087]',
+  secondary: 'bg-white text-slate-800 border border-slate-300 hover:bg-slate-100 focus-visible:ring-[#003087]',
   danger: 'bg-red-700 text-white hover:bg-red-800 focus-visible:ring-red-600',
-  ghost: 'bg-transparent text-[#0a5c8c] hover:bg-[#edf5fa] focus-visible:ring-[#0a5c8c]',
+  ghost: 'bg-transparent text-[#003087] hover:bg-[#edf5fa] focus-visible:ring-[#003087]',
 };
 
 export function AppButton({ variant = 'primary', loading = false, disabled, children, className = '', ...rest }: AppButtonProps) {

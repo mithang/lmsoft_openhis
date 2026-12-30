@@ -39,7 +39,7 @@ describe('dot-3310 hết conflict marker', () => {
 
 describe('dot-3310 union premium form + mobile còn nguyên', () => {
   it('khối 1: thẻ his-form-card + his-surface mt-8, tiêu đề/ghi chú hai phía', () => {
-    expect(notice).toContain('className="his-form-card his-surface mt-8"');
+    expect(notice).toContain('className="his-form-card his-surface mt-8 w-full"');
     expect(notice).toContain(
       'className="his-form-section-title text-xl font-extrabold tracking-tight text-slate-900"',
     );
@@ -51,7 +51,7 @@ describe('dot-3310 union premium form + mobile còn nguyên', () => {
 
   it('khối 2+3: hai ô his-input + utility mobile 48px/text-base/focus ring', () => {
     const union =
-      'className="his-input mt-1.5 min-h-[48px] w-full rounded-xl border border-slate-300 px-3 py-2 text-base shadow-sm focus:border-[#0A4D73] focus:outline-none focus:ring-2 focus:ring-[#0A5C8C]"';
+      'className="his-input mt-1.5 min-h-[48px] w-full rounded-md border border-slate-300 px-3 py-2 text-base shadow-sm focus:border-[#003087] focus:outline-none focus:ring-2 focus:ring-[#003087]"';
     expect(notice.split(union).length - 1).toBe(2);
     expect(notice.split('className="his-field"').length - 1).toBe(2);
     expect(notice.split('className="his-field-error"').length - 1).toBe(2);
@@ -59,7 +59,7 @@ describe('dot-3310 union premium form + mobile còn nguyên', () => {
 
   it('khối 4: nút his-btn-primary + mobile 48px/toàn ngang/touch-manipulation', () => {
     expect(notice).toContain(
-      'className="his-btn-primary mt-4 inline-flex min-h-[48px] w-full touch-manipulation items-center justify-center rounded-xl bg-[#0A4D73] px-5 py-2 text-[15px] font-semibold text-white shadow-sm hover:bg-[#073B5C] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#073B5C] disabled:opacity-50 sm:w-auto"',
+      'className="his-btn-primary mt-4 inline-flex min-h-[48px] w-full touch-manipulation items-center justify-center rounded-md bg-[#003087] px-5 py-2 text-[15px] font-semibold text-white shadow-sm hover:bg-[#00215C] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] disabled:opacity-50 sm:w-auto"',
     );
   });
 

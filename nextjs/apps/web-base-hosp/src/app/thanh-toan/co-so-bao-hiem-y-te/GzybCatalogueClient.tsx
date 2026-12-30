@@ -56,15 +56,15 @@ function cellText(v: unknown): string {
   return '—';
 }
 
-// dot-3305 premium thanh toán: ô nhập/nút/bảng nâng cấp trình bày
-// (bo góc lớn, vòng focus rõ, nút gradient, đầu bảng đậm) — giữ
+// Mẫu 3 (S5): ô nhập/nút/bảng trắng nghiêm túc một màu xanh
+// biển đậm, bo góc nhỏ, vòng focus rõ — giữ
 // nguyên id, handler, form-binding và dữ liệu thật bên dưới.
 const inputCls =
-  'min-h-[48px] w-full min-w-0 rounded-2xl border border-slate-300 bg-white/95 px-3.5 shadow-[inset_0_1px_2px_rgba(15,23,42,0.06)] py-2.5 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 hover:border-[#5FA8CF] focus:border-[#0A5C8C] focus:outline-none focus:ring-4 focus:ring-[#0A5C8C]/15 aria-[invalid=true]:border-red-500 aria-[invalid=true]:ring-red-500/15';
+  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 transition placeholder:text-slate-500 hover:border-slate-400 focus:border-[#003087] focus:outline-none focus:ring-2 focus:ring-[#003087]/20 aria-[invalid=true]:border-red-500 aria-[invalid=true]:ring-red-500/20';
 const btnCls =
-  'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#073B5C] to-[#0A4D73] px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-[#062F49]/25 transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2 disabled:translate-y-0 disabled:opacity-50 disabled:shadow-none';
+  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-[#003087] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#00215C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 disabled:opacity-50';
 const btnGhostCls =
-  'inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#C7DFEE] bg-white px-4 py-2 text-sm font-semibold text-[#073B5C] shadow-sm transition hover:border-[#5FA8CF] hover:bg-[#F4F9FC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C8C] focus-visible:ring-offset-2 disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-[#003087] transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 disabled:opacity-50';
 
 export function GzybCatalogueClient() {
   const [tbname, setTbname] = useState('0');
@@ -270,11 +270,9 @@ export function GzybCatalogueClient() {
     });
 
   return (
-    <div className="space-y-5">
-      <section aria-labelledby="gzyb-catalogue-heading" className="his-surface relative overflow-hidden rounded-3xl border-[#E3F0F7] sm:rounded-[28px] bg-gradient-to-br from-white via-white to-[#F4F9FC]/70 p-5 shadow-[0_28px_60px_-28px_rgba(4,38,59,0.55)] ring-1 ring-[#062F49]/5 sm:p-6">
-        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-[#073B5C] via-[#0A5C8C] to-[#1283C3]" />
-        <span aria-hidden="true" className="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full border-[16px] border-[#E3F0F7]/60" />
-        <h2 id="gzyb-catalogue-heading" className="flex items-center gap-3 text-lg font-extrabold tracking-tight text-slate-900"><span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[18px] bg-gradient-to-br from-[#073B5C] to-[#0A4D73] text-white shadow-lg shadow-[#062F49]/25 ring-1 ring-white/40"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3c4.97 0 9 1.34 9 3s-4.03 3-9 3-9-1.34-9-3 4.03-3 9-3Z" /><path d="M3 6v12c0 1.66 4.03 3 9 3s9-1.34 9-3V6" /><path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3" /></svg></span>Danh mục BHYT</h2>
+    <div className="w-full max-w-none space-y-4">
+      <section aria-labelledby="gzyb-catalogue-heading" className="w-full max-w-none rounded-lg border border-slate-200 bg-white p-4 sm:p-6">
+        <h2 id="gzyb-catalogue-heading" className="text-lg font-bold tracking-tight text-slate-900">Danh mục BHYT</h2>
         <p className="mt-1 text-sm text-slate-600">
           Chọn danh mục để xem số phiên bản hiện có và dữ liệu danh mục đã tải trong hệ thống.
         </p>
@@ -283,22 +281,19 @@ export function GzybCatalogueClient() {
             chưa biết thì hiện dấu gạch, không bịa số. */}
         <ul data-testid="gzyb-kpi" className="mt-4 grid gap-3 min-[480px]:grid-cols-2 xl:grid-cols-4" aria-label="Chỉ số danh mục BHYT đang nạp">
           {[
-            { value: records === null ? '—' : String(records), label: 'Tổng bản ghi của danh mục đang chọn', card: 'from-[#073B5C] via-[#0A4D73] to-[#0A5C8C] shadow-[#062F49]/40' },
-            { value: bbh, label: 'Số phiên bản danh mục hiện có', card: 'from-[#073B5C] via-[#0A4D73] to-[#0A5C8C] shadow-[#062F49]/40' },
-            { value: isGzybCatalogueCode(tbname) ? (GZYB_CATALOGUES.find((c) => c.code === tbname)?.label ?? '—') : 'Chưa chọn', label: 'Danh mục BHYT đang tra cứu', card: 'from-[#073B5C] via-[#0A4D73] to-[#0A5C8C] shadow-[#062F49]/40' },
-            { value: maxLsh === null ? 'Chưa lấy' : String(maxLsh), label: 'Số thứ tự lớn nhất của hạng mục BHYT', card: 'from-[#073B5C] via-[#0A4D73] to-[#0A5C8C] shadow-[#062F49]/40' },
+            { value: records === null ? '—' : String(records), label: 'Tổng bản ghi của danh mục đang chọn' },
+            { value: bbh, label: 'Số phiên bản danh mục hiện có' },
+            { value: isGzybCatalogueCode(tbname) ? (GZYB_CATALOGUES.find((c) => c.code === tbname)?.label ?? '—') : 'Chưa chọn', label: 'Danh mục BHYT đang tra cứu' },
+            { value: maxLsh === null ? 'Chưa lấy' : String(maxLsh), label: 'Số thứ tự lớn nhất của hạng mục BHYT' },
           ].map((k, ki) => (
-            <li key={k.label} className={`his-kpi group relative min-w-0 overflow-hidden rounded-[20px] border-0 bg-gradient-to-br p-4 pt-6 text-right text-white shadow-[0_20px_40px_-16px] ring-1 ring-white/25 transition duration-300 hover:-translate-y-1 ${k.card}`}>
-              <span aria-hidden="true" className="pointer-events-none absolute -bottom-9 -right-9 h-24 w-24 rounded-full border-[12px] border-white/10" />
-              <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-white/15" />
-            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-white/70 via-white/25 to-transparent" />
-            <span aria-hidden="true" className="absolute left-3 top-3 inline-flex h-6 min-w-[30px] items-center justify-center rounded-full bg-white/15 px-1.5 text-[11px] font-extrabold tracking-wider text-white/90 ring-1 ring-inset ring-white/30 tabular-nums">{String(ki + 1).padStart(2, '0')}</span>
-              <p className="relative break-words pl-10 text-right text-[22px] font-extrabold leading-snug tracking-tight tabular-nums">{k.value}</p>
-              <p className="relative mt-1.5 border-t border-white/20 pt-1.5 text-right text-[13px] leading-snug text-white/90">{k.label}</p>
+            <li key={k.label} className={`min-w-0 rounded-lg border border-slate-200 bg-white p-4`}>
+            <span aria-hidden="true" className="inline-flex h-6 min-w-[30px] items-center justify-center rounded bg-slate-100 px-1.5 text-[11px] font-bold tracking-wider text-[#003087] tabular-nums">{String(ki + 1).padStart(2, '0')}</span>
+              <p className="mt-2 break-words text-[22px] font-bold leading-snug tracking-tight text-[#003087] tabular-nums">{k.value}</p>
+              <p className="mt-1.5 border-t border-slate-200 pt-1.5 text-[13px] leading-snug text-slate-600">{k.label}</p>
             </li>
           ))}
         </ul>
-        <div className="mt-4 grid gap-3 rounded-[22px] border border-[#E3F0F7] bg-white/70 p-4 shadow-[inset_0_1px_0_#fff,0_18px_38px_-26px_rgba(4,38,59,0.5)] backdrop-blur sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+        <div className="mt-4 grid w-full gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
           <label className="block text-sm font-semibold text-slate-800" htmlFor="gzyb-catalogue">
             Danh mục:
             <select
@@ -356,13 +351,13 @@ export function GzybCatalogueClient() {
           </button>
         </div>
         {verError ? (
-          <p role="alert" className="mt-3 flex items-start gap-2 rounded-2xl border border-red-200 border-l-4 border-l-red-500 bg-gradient-to-r from-red-50 to-white px-4 py-3 text-sm font-medium text-red-800 shadow-[0_14px_30px_-18px_rgba(185,28,28,0.55)]">
+          <p role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 border-l-4 border-l-red-600 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
             <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0 text-red-700" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /><path d="M12 9v4M12 17h.01" /></svg>
             <span>Lấy số phiên bản danh mục sai: {verError}</span>
           </p>
         ) : null}
         {error ? (
-          <p role="alert" className="mt-3 flex items-start gap-2 rounded-2xl border border-red-200 border-l-4 border-l-red-500 bg-gradient-to-r from-red-50 to-white px-4 py-3 text-sm font-medium text-red-800 shadow-[0_14px_30px_-18px_rgba(185,28,28,0.55)]">
+          <p role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 border-l-4 border-l-red-600 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
             <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0 text-red-700" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /><path d="M12 9v4M12 17h.01" /></svg>
             <span>{error}</span>
           </p>
@@ -377,15 +372,15 @@ export function GzybCatalogueClient() {
               ? `Đã nạp ${records} bản ghi danh mục ${GZYB_CATALOGUES.find((c) => c.code === tbname)?.label ?? 'BHYT'}.`
               : ''}
         </p>
-        {loading ? <p className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-gradient-to-r from-[#F4F9FC] to-[#E3F0F7] px-4 py-2 text-sm font-semibold text-[#062F49] shadow-sm ring-1 ring-inset ring-[#C7DFEE]"><svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 shrink-0 animate-spin text-[#0A4D73]" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.56" /></svg>Đang tải dữ liệu…</p> : null}
+        {loading ? <p role="status" className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-800">Đang tải dữ liệu…</p> : null}
         {!isGzybCatalogueCode(tbname) ? (
-          <div className="mt-4 rounded-[24px] border-2 border-dashed border-[#C7DFEE] bg-gradient-to-br from-[#F4F9FC]/80 via-white to-[#F4F9FC]/60 px-4 py-10 text-center shadow-inner"><p className="text-sm font-medium text-slate-700"><svg aria-hidden="true" viewBox="0 0 24 24" className="mx-auto mb-3 h-12 w-12 rounded-full bg-white p-3 text-slate-500 shadow-md ring-1 ring-slate-200" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8v13H3V8" /><path d="M1 3h22v5H1zM10 12h4" /></svg>Vui lòng chọn danh mục để xem dữ liệu.</p></div>
+          <div className="mt-4 w-full rounded-lg border border-dashed border-slate-300 bg-white px-4 py-10 text-center"><p className="text-sm font-medium text-slate-700">Vui lòng chọn danh mục để xem dữ liệu.</p></div>
         ) : (
           <section
             id="gzyb-catalogue-panel"
             aria-label={`Dữ liệu ${GZYB_CATALOGUES.find((c) => c.code === tbname)?.label ?? 'danh mục BHYT'}`}
           >
-            <div className="mt-4 max-h-[72vh] overflow-auto rounded-[20px] border border-[#C7DFEE]/80 shadow-[0_22px_48px_-28px_rgba(4,38,59,0.55)] ring-1 ring-[#062F49]/5" tabIndex={0} role="region" aria-label={`Bảng ${GZYB_CATALOGUES.find((c) => c.code === tbname)?.label ?? 'danh mục cơ sở BHYT'} (cuộn ngang)`}>
+            <div className="mt-4 w-full max-h-[72vh] overflow-auto rounded-lg border border-slate-200 bg-white" tabIndex={0} role="region" aria-label={`Bảng ${GZYB_CATALOGUES.find((c) => c.code === tbname)?.label ?? 'danh mục cơ sở BHYT'} (cuộn ngang)`}>
               <table className="min-w-[680px] w-full border-collapse text-sm">
                 <caption className="sr-only">
                   {GZYB_CATALOGUES.find((c) => c.code === tbname)?.label ??
@@ -396,7 +391,7 @@ export function GzybCatalogueClient() {
                     {columns.map((c) => (
                       <th scope="col"
                         key={c.name}
-                        className={`sticky top-0 z-10 bg-gradient-to-r from-[#04263B] via-[#062F49] to-[#073B5C] px-3 py-3.5 text-[13px] font-bold uppercase tracking-wider text-white shadow-[inset_0_-2px_0_rgba(156,198,222,0.55)] ${/(_CNT|_PRC|_AMT|_QTY|_PRICE|_AMOUNT|_FEE|_RATE|_MONEY|_JE|_DJ|_BL)$/.test(c.name) || c.name === 'VER' ? 'text-right' : 'text-left'}`}
+                        className={`sticky top-0 z-10 bg-[#003087] px-3 py-3 text-[13px] font-bold uppercase tracking-wide text-white ${/(_CNT|_PRC|_AMT|_QTY|_PRICE|_AMOUNT|_FEE|_RATE|_MONEY|_JE|_DJ|_BL)$/.test(c.name) || c.name === 'VER' ? 'text-right' : 'text-left'}`}
                       >
                         {c.label}
                       </th>
@@ -405,11 +400,11 @@ export function GzybCatalogueClient() {
                 </thead>
                 <tbody>
                   {rows.map((r, i) => (
-                    <tr key={i} className="odd:bg-white even:bg-[#F4F9FC]/50 transition hover:bg-[#F4F9FC] hover:shadow-[inset_4px_0_0_#0A5C8C]">
+                    <tr key={i} className="odd:bg-white even:bg-slate-50/50 transition hover:bg-slate-50 hover:">
                       {columns.map((c) => (
                         <td key={c.name} className={`border-b border-slate-100 px-3 py-2.5 text-slate-800 ${/(_CNT|_PRC|_AMT|_QTY|_PRICE|_AMOUNT|_FEE|_RATE|_MONEY|_JE|_DJ|_BL)$/.test(c.name) || c.name === 'VER' ? 'text-right font-semibold tabular-nums' : ''}`}>
                           {c.name.includes('FLAG') && cellText(r[c.name]) !== '—' ? (
-                            <span className={`inline-flex min-w-[52px] items-center justify-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-bold shadow-sm ring-1 ring-inset ${['1', 'Có', 'true'].includes(cellText(r[c.name])) ? 'bg-[#F4F9FC] text-[#073B5C] ring-[#C7DFEE]' : 'bg-slate-100 text-slate-700 ring-slate-200'}`}>
+                            <span className={`inline-flex min-w-[52px] items-center justify-center gap-1.5 rounded px-2.5 py-1 text-[13px] font-bold ring-1 ring-inset ${['1', 'Có', 'true'].includes(cellText(r[c.name])) ? 'bg-slate-50 text-[#003087] ring-slate-200' : 'bg-slate-100 text-slate-700 ring-slate-200'}`}>
                               {cellText(r[c.name])}
                             </span>
                           ) : (
@@ -421,7 +416,7 @@ export function GzybCatalogueClient() {
                   ))}
                   {!loading && rows.length === 0 ? (
                     <tr>
-                      <td colSpan={columns.length} className="bg-slate-50/70 px-4 py-10 text-center font-medium text-slate-700"><svg aria-hidden="true" viewBox="0 0 24 24" className="mx-auto mb-3 h-12 w-12 rounded-full bg-white p-3 text-slate-500 shadow-md ring-1 ring-slate-200" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8v13H3V8" /><path d="M1 3h22v5H1zM10 12h4" /></svg>
+                      <td colSpan={columns.length} className="bg-white px-4 py-10 text-center font-medium text-slate-700"><svg aria-hidden="true" viewBox="0 0 24 24" className="mb-3 inline-block h-10 w-10 text-slate-500" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8v13H3V8" /><path d="M1 3h22v5H1zM10 12h4" /></svg>
                         {error ? 'Không tải được dữ liệu danh mục — chưa xác định được danh mục có rỗng hay không.' : 'Không có dữ liệu danh mục.'}
                       </td>
                     </tr>
@@ -429,9 +424,9 @@ export function GzybCatalogueClient() {
                 </tbody>
               </table>
             </div>
-            <nav aria-label="Phân trang danh mục BHYT" className="mt-3 flex flex-wrap items-center gap-2 rounded-[20px] border border-[#E3F0F7] bg-white/75 p-2.5 text-sm text-slate-700 shadow-sm backdrop-blur">
+            <nav aria-label="Phân trang danh mục BHYT" className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
               {/* dot-2895 (review159 X-36): testid riêng nhãn Tổng. */}
-              <span aria-live="polite" data-testid="gzyb-count" className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-gradient-to-r from-[#073B5C] via-[#0A4D73] to-[#0A5C8C] px-4 py-1.5 font-bold text-white shadow-lg shadow-[#062F49]/25 ring-1 ring-inset ring-white/30 tabular-nums">
+              <span aria-live="polite" data-testid="gzyb-count" className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-[#003087] px-4 py-1.5 font-bold text-white tabular-nums">
                 {pagedCountLabel(records, 'bản ghi', page, records === null ? null : totalPages)}
               </span>
               <button
@@ -462,17 +457,15 @@ export function GzybCatalogueClient() {
               </button>
             </nav>
             {/* dot-3314: thanh tiến trình trang từ page/totalPages thật. */}
-            <div aria-hidden="true" className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-100 shadow-inner ring-1 ring-inset ring-slate-200">
-              <div className="h-full rounded-full bg-gradient-to-r from-[#0A4D73] via-[#0A5C8C] to-[#1283C3] transition-all duration-500" style={{ width: `${Math.min(100, Math.max(4, (page / totalPages) * 100))}%` }} />
+            <div aria-hidden="true" className="mt-3 h-2.5 overflow-hidden rounded bg-slate-100 ring-1 ring-inset ring-slate-200">
+              <div className="h-full rounded bg-[#003087] transition-all duration-500" style={{ width: `${Math.min(100, Math.max(4, (page / totalPages) * 100))}%` }} />
             </div>
           </section>
         )}
       </section>
 
-      <section aria-labelledby="gzyb-basic-heading" className="his-surface relative overflow-hidden rounded-3xl border-[#E3F0F7] sm:rounded-[28px] bg-gradient-to-br from-white via-white to-[#F4F9FC]/70 p-5 shadow-[0_28px_60px_-28px_rgba(4,38,59,0.55)] ring-1 ring-[#062F49]/5 sm:p-6">
-        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-[#073B5C] via-[#0A5C8C] to-[#1283C3]" />
-        <span aria-hidden="true" className="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full border-[16px] border-[#E3F0F7]/60" />
-        <h2 id="gzyb-basic-heading" className="flex items-center gap-3 text-lg font-extrabold tracking-tight text-slate-900"><span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[18px] bg-gradient-to-br from-[#073B5C] to-[#0A4D73] text-white shadow-lg shadow-[#062F49]/25 ring-1 ring-white/40"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></svg></span>Thông tin cơ bản BHYT</h2>
+      <section aria-labelledby="gzyb-basic-heading" className="w-full max-w-none rounded-lg border border-slate-200 bg-white p-4 sm:p-6">
+        <h2 id="gzyb-basic-heading" className="text-lg font-bold tracking-tight text-slate-900">Thông tin cơ bản BHYT</h2>
         <p className="mt-1 text-sm text-slate-600">
           Số thứ tự lớn nhất của hạng mục BHYT trong hệ thống (lấy trước khi tải danh mục hạng mục
           dịch vụ như thao tác gốc).
@@ -504,20 +497,20 @@ export function GzybCatalogueClient() {
             Lấy số thứ tự lớn nhất
           </button>
           {maxLsh !== null ? (
-            <span id="gzyb-maxlsh-result" className="inline-flex min-h-[48px] items-center gap-1.5 rounded-full bg-gradient-to-r from-[#073B5C] to-[#0A4D73] px-5 py-2 text-sm font-medium text-white shadow-lg shadow-[#062F49]/25 ring-1 ring-white/30 tabular-nums">
+            <span id="gzyb-maxlsh-result" className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-[#003087] px-4 py-2 text-sm font-semibold text-white tabular-nums">
               Số thứ tự lớn nhất: <strong className="text-lg font-extrabold tabular-nums">{maxLsh}</strong>
             </span>
           ) : null}
         </div>
         {maxLshError ? (
-          <p role="alert" className="mt-3 flex items-start gap-2 rounded-2xl border border-red-200 border-l-4 border-l-red-500 bg-gradient-to-r from-red-50 to-white px-4 py-3 text-sm font-medium text-red-800 shadow-[0_14px_30px_-18px_rgba(185,28,28,0.55)]">
+          <p role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 border-l-4 border-l-red-600 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
             <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0 text-red-700" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /><path d="M12 9v4M12 17h.01" /></svg>
             <span>{maxLshError}</span>
           </p>
         ) : null}
       </section>
 
-      <p className="flex items-start gap-3 rounded-[24px] border border-amber-200 border-l-4 border-l-amber-500 bg-gradient-to-br from-amber-50 via-white to-orange-50 px-5 py-4 text-sm leading-relaxed text-amber-900 shadow-[0_18px_40px_-24px_rgba(180,83,9,0.55)]"><svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /></svg><span>
+      <p className="flex items-start gap-3 rounded-lg border border-amber-200 border-l-4 border-l-amber-600 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900"><span>
         Chưa mở ở cổng mới: tải danh mục BHYT/ICD10 và tải đối chiếu mã (cần dịch vụ BHYT cục bộ
         trên máy trạm; lưu đối chiếu mã là ghi đối chiếu BHYT, giữ chặn chờ quyết định riêng).
         Trang này chỉ đọc danh mục và số phiên bản thật trong hệ thống.</span>

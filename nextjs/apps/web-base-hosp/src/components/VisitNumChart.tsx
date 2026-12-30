@@ -37,7 +37,7 @@ export function VisitNumChart({ data: rawData, error }: { data: VisitNumData | n
   const line = (key: 'outpatient' | 'inpatient') =>
     data.months.map((m, i) => `${x(i)},${y(m[key])}`).join(' ');
   return (
-    <div className="his-surface mt-3" data-testid="visit-num-chart">
+    <div className="mt-3 w-full bg-white" data-testid="visit-num-chart">
       {!data.hasData ? (
         <AppAlert tone="info" title="Tài khoản này không có số liệu thống kê">
           Hệ thống gốc không trả dữ liệu cho tài khoản hiện tại. Bảng dưới đệm 0
@@ -46,13 +46,13 @@ export function VisitNumChart({ data: rawData, error }: { data: VisitNumData | n
       ) : null}
       {/* dot-2473: nhận panel gốc Default.cshtml "Thong ke loại
           kham" + trang thai rỗng doughnut tổng 0 (câu gốc). */}
-      <h3 className="mt-3 text-base font-semibold text-slate-900">Thống kê loại khám</h3>
+      <h3 className="mt-3 text-base font-semibold text-[#1F2A33]">Thống kê loại khám</h3>
       {isVisitNumEmpty(data) ? (
-        <p className="mt-2 text-sm text-slate-600" data-testid="visit-num-empty">
+        <p className="mt-2 text-sm text-[#5A6B76]" data-testid="visit-num-empty">
           Chưa có số liệu lượt khám để vẽ biểu đồ.
         </p>
       ) : null}
-      <p className="mt-2 text-sm text-slate-600">
+      <p className="mt-2 text-sm text-[#5A6B76]">
         Tổng 12 tháng năm hiện tại: ngoại trú <strong>{formatNumber(data.outpatientTotal)} người</strong>, nội trú{' '}
         <strong>{formatNumber(data.inpatientTotal)} người</strong> (phạm vi theo tài khoản đăng nhập).
       </p>
@@ -64,12 +64,12 @@ export function VisitNumChart({ data: rawData, error }: { data: VisitNumData | n
           aria-label={`Biểu đồ đường số lượng người khám 12 tháng: ngoại trú tổng ${data.outpatientTotal}, nội trú tổng ${data.inpatientTotal}`}
         >
           <line x1={PAD} y1={H - PAD} x2={W - PAD} y2={H - PAD} stroke="#cbd5e1" />
-          <polyline points={line('outpatient')} fill="none" stroke="#0A4D73" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-          <polyline points={line('inpatient')} fill="none" stroke="#1283C3" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+          <polyline points={line('outpatient')} fill="none" stroke="#003087" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+          <polyline points={line('inpatient')} fill="none" stroke="#005EB8" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
           {data.months.map((m, i) => (
             <g key={m.month}>
-              <circle cx={x(i)} cy={y(m.outpatient)} r="3" fill="#0A4D73" />
-              <circle cx={x(i)} cy={y(m.inpatient)} r="3" fill="#1283C3" />
+              <circle cx={x(i)} cy={y(m.outpatient)} r="3" fill="#003087" />
+              <circle cx={x(i)} cy={y(m.inpatient)} r="3" fill="#005EB8" />
               <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="#475569">
                 {m.month} Tháng
               </text>
@@ -77,13 +77,13 @@ export function VisitNumChart({ data: rawData, error }: { data: VisitNumData | n
           ))}
         </svg>
       </div>
-      <p className="mt-1 flex flex-wrap gap-4 text-sm text-slate-600">
+      <p className="mt-1 flex flex-wrap gap-4 text-sm text-[#5A6B76]">
         <span>
-          <span aria-hidden="true" className="mr-1 inline-block h-2 w-4 rounded bg-[#0A4D73]" />
+          <span aria-hidden="true" className="mr-1 inline-block h-2 w-4 bg-[#003087]" />
           Ngoại trú
         </span>
         <span>
-          <span aria-hidden="true" className="mr-1 inline-block h-2 w-4 rounded bg-[#0A5C8C]" />
+          <span aria-hidden="true" className="mr-1 inline-block h-2 w-4 bg-[#005EB8]" />
           Nội trú
         </span>
       </p>

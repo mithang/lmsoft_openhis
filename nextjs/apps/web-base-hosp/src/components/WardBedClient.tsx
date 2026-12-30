@@ -27,13 +27,13 @@ import {
  *   thái Trống / Đã gán / Đang dọn / Khóa–Bảo trì KHÔNG có endpoint đọc nên
  *   không hiện ô giường cho các trạng thái đó — ghi rõ trong chú thích.
  * - Tổng số giường theo khu: "chưa có dữ liệu (không có endpoint đọc)".
- * dot-3323 (PREMIUM contrast): khóa màu chữ tường minh đậm/AA
+ * dot-3323 (MẪU 3 contrast): khóa màu chữ tường minh đậm/AA
  * (số giường slate-950, badge Đang có BN nền đậm chữ trắng,
  * header bảng nền đậm chữ trắng, thẻ khu nền sáng chữ đậm) để
- * không còn chữ trắng-trên-trắng khi lớp premium toàn cục chồng
+ * không còn chữ trắng-trên-trắng khi lớp mẫu 3 toàn cục chồng
  * lên; chỉ trình bày, giữ nguyên dữ liệu/API/testid/aria.
  * dot-3339 (OCEAN giường bệnh): thay teal bằng xanh biển đậm
- * #073B5C/#0A4D73 + trắng sạch/xanh biển nhạt, điềm đạm nghiêm
+ * #003087/#003087 + trắng sạch/xanh biển nhạt, điềm đạm nghiêm
  * túc; chữ trắng chỉ trên nền xanh biển đậm đạt AA, chữ đậm
  * trên nền trắng/nhạt. Màu đỏ/hổ phách giữ nguyên vì là tín
  * hiệu lỗi/cảnh báo. Chỉ trình bày, giữ dữ liệu/chức năng.
@@ -283,8 +283,8 @@ export function WardBedClient() {
       }`;
 
   return (
-    <div id="ward-bed-panel" tabIndex={-1} aria-busy={loading} className="text-slate-900">
-      <p id="ward-bed-count" data-testid="ward-bed-count" aria-live="polite" className="mt-4 inline-flex min-h-[44px] items-center rounded-full bg-[#073B5C] px-4 py-2 text-sm font-semibold text-white shadow-sm ring-1 ring-[#052A42]/30">
+    <div id="ward-bed-panel" tabIndex={-1} aria-busy={loading} className="w-full max-w-none text-slate-900">
+      <p id="ward-bed-count" data-testid="ward-bed-count" aria-live="polite" className="mt-4 inline-flex min-h-[44px] items-center rounded-md bg-[#003087] px-4 py-2 text-sm font-semibold text-white">
         {countLabel}
       </p>
       {loading ? (
@@ -367,7 +367,7 @@ export function WardBedClient() {
             setSelectedArea(e.target.value);
             setSelectedZyh(null);
           }}
-          className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 shadow-sm"
+          className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 "
         >
           <option value={ALL_AREAS}>Tất cả các khu</option>
           {dedupeDropdownOptions(
@@ -386,7 +386,7 @@ export function WardBedClient() {
       </div>
 
       {/* Widget mỗi khu */}
-      <div data-testid="area-widgets" className="mt-4 grid gap-3 sm:grid-cols-3">
+      <div data-testid="area-widgets" className="mt-4 grid w-full gap-3 sm:grid-cols-3">
         {areaError ? (
           <p data-testid="area-widgets-unavailable" className="text-sm font-medium text-slate-700">
             Chưa xác định khu bệnh — chưa tải được từ BaseAPI (không phải rỗng thật).
@@ -400,18 +400,18 @@ export function WardBedClient() {
             <div
               key={area.bqCode}
               data-testid={`area-widget-${area.bqCode ?? ''}`}
-              className="rounded-2xl border border-[#BFE0F0] bg-gradient-to-br from-white to-[#EAF4FA] p-4 text-slate-900 shadow-sm ring-1 ring-[#073B5C]/10"
+              className="rounded-lg border border-slate-200 bg-white p-4 text-slate-900"
             >
               <p className="text-base font-bold text-slate-950">
                 {displayText(area.bqmc)}
               </p>
               <p className="mt-1 text-sm text-slate-700">
                 Mã khu:{' '}
-                <span className="inline-block rounded-md bg-[#073B5C] px-2 py-0.5 font-mono text-xs font-bold text-white">{displayText(area.bqCode)}</span>
+                <span className="inline-block rounded-md bg-[#003087] px-2 py-0.5 font-mono text-xs font-bold text-white">{displayText(area.bqCode)}</span>
               </p>
               <p className="mt-2 text-sm text-slate-800">
                 Giường đang có BN:{' '}
-                <strong className="text-base font-extrabold text-[#073B5C]">{settUnknown ? 'Chưa xác định (Sett.API không khả dụng)' : count}</strong>
+                <strong className="text-base font-extrabold text-[#003087]">{settUnknown ? 'Chưa xác định (Sett.API không khả dụng)' : count}</strong>
               </p>
               <p className="mt-1 text-sm text-slate-700">
                 Tổng số giường: <strong className="font-semibold text-slate-900">Chưa có dữ liệu (không có API đọc)</strong>
@@ -452,7 +452,7 @@ export function WardBedClient() {
           data-testid="tab-giuong"
           onClick={() => setTab('giuong')}
           className={`inline-flex min-h-[44px] items-center rounded-md px-3 py-2 text-sm font-medium ${
-            tab === 'giuong' ? 'bg-[#073B5C] text-white shadow-md ring-1 ring-[#052A42]/30' : 'border border-[#7FB3D1] bg-white text-[#073B5C] shadow-sm hover:bg-[#EAF4FA]'
+            tab === 'giuong' ? 'bg-[#003087] text-white' : 'border border-slate-300 bg-white text-[#003087] hover:bg-slate-50'
           }`}
         >
           Sơ đồ giường
@@ -467,7 +467,7 @@ export function WardBedClient() {
           data-testid="tab-cho-xep"
           onClick={() => setTab('cho-xep')}
           className={`inline-flex min-h-[44px] items-center rounded-md px-3 py-2 text-sm font-medium ${
-            tab === 'cho-xep' ? 'bg-[#073B5C] text-white shadow-md ring-1 ring-[#052A42]/30' : 'border border-[#7FB3D1] bg-white text-[#073B5C] shadow-sm hover:bg-[#EAF4FA]'
+            tab === 'cho-xep' ? 'bg-[#003087] text-white' : 'border border-slate-300 bg-white text-[#003087] hover:bg-slate-50'
           }`}
         >
           Chờ xếp giường
@@ -476,7 +476,7 @@ export function WardBedClient() {
 
       {tab === 'giuong' ? (
         <div id="ward-bed-panel-giuong" role="tabpanel" aria-labelledby="ward-bed-tab-giuong" className="mt-4">
-          <h2 className="border-l-4 border-[#0A4D73] pl-3 text-lg font-bold tracking-tight text-slate-950">Giường đang có bệnh nhân — {selectedAreaName}</h2>
+          <h2 className="border-l-4 border-[#003087] pl-3 text-lg font-bold tracking-tight text-slate-950">Giường đang có bệnh nhân — {selectedAreaName}</h2>
           {/* dot-2904 (review160 X-36): nhãn đếm đúng scope khu
               đang chọn — nhãn toàn trang ward-bed-count không đổi
               khi đổi khu nên sweep không phân biệt được scope;
@@ -493,15 +493,15 @@ export function WardBedClient() {
             khác chưa có dữ liệu — xem chú thích trạng thái bên dưới, không tạo ô giường trống giả.
           </p>
           {settUnknown ? (
-            <p data-testid="bed-grid-unavailable" className="mt-4 rounded-2xl border border-slate-300 bg-slate-50 p-4 text-sm font-medium text-slate-800">
+            <p data-testid="bed-grid-unavailable" className="mt-4 w-full rounded-lg border border-slate-200 bg-white p-4 text-sm font-medium text-slate-800">
               Chưa xác định giường đang có bệnh nhân — Sett.API không khả dụng, chưa đo được (không phải khu rỗng thật).
             </p>
           ) : bedCells.length === 0 ? (
-            <p data-testid="bed-grid-empty" className="mt-4 rounded-2xl border border-slate-300 bg-slate-50 p-4 text-sm font-medium text-slate-800">
+            <p data-testid="bed-grid-empty" className="mt-4 w-full rounded-lg border border-slate-200 bg-white p-4 text-sm font-medium text-slate-800">
               Khu này hiện không có giường nào đang có bệnh nhân theo Sett.API (dữ liệu thật, không phải lỗi tải).
             </p>
           ) : (
-            <div data-testid="bed-grid" className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+            <div data-testid="bed-grid" className="mt-4 grid w-full grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
               {bedCells.map((cell) => (
                 <button
                   key={cell.zyh}
@@ -512,16 +512,16 @@ export function WardBedClient() {
                   // dot-2658 (X-21): controls chỉ khai khi panel tóm
                   // tắt đang hiện (IDREF luôn tồn tại, mẫu dot-2655).
                   aria-controls={selectedZyh === cell.zyh && selectedPatient ? 'ward-bed-patient-summary' : undefined}
-                  className={`min-h-[44px] rounded-2xl border p-4 text-left text-slate-900 shadow-sm transition hover:shadow-md ${
+                  className={`min-h-[44px] w-full rounded-lg border p-4 text-left text-slate-900 transition ${
                     selectedZyh === cell.zyh
-                      ? 'border-[#0A4D73] bg-[#DCEFF7] ring-2 ring-[#0A4D73]'
-                      : 'border-[#BFE0F0] bg-gradient-to-br from-white to-[#F4F9FC] hover:border-[#0A4D73]'
+                      ? 'border-[#003087] bg-slate-50 ring-1 ring-[#003087]'
+                      : 'border-slate-200 bg-white hover:border-[#003087]'
                   }`}
                 >
                   <span className="block text-xl font-extrabold tracking-tight text-slate-950">Giường {cell.cw}</span>
                   {/* dot-2040: tên BN truncate trong ô giường — title hiện đủ tên, không cắt im lặng. */}
                   <span className="mt-1 block truncate text-sm text-slate-700" title={displayText(cell.xm)}>{displayText(cell.xm)}</span>
-                  <span data-bed-status="occupied" className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#0A4D73] px-2.5 py-1 text-xs font-bold text-white shadow-sm ring-1 ring-[#073B5C]/30">
+                  <span data-bed-status="occupied" className="mt-2 inline-flex items-center gap-1.5 rounded bg-[#003087] px-2.5 py-1 text-xs font-bold text-white">
                     <span aria-hidden="true" className="h-2 w-2 rounded-full bg-white" />
                     Đang có BN
                   </span>
@@ -548,7 +548,7 @@ export function WardBedClient() {
               id="ward-bed-patient-summary"
               aria-labelledby="ward-bed-patient-summary-heading"
               data-testid="patient-summary"
-              className="mt-4 rounded-2xl border border-[#9CCBE4] bg-[#EAF4FA] p-4 text-slate-900 shadow-sm"
+              className="mt-4 w-full max-w-none rounded-lg border border-slate-200 bg-white p-4 text-slate-900 sm:p-6"
             >
               <h3 id="ward-bed-patient-summary-heading" className="text-base font-bold text-slate-950">
                 Tóm tắt đợt nằm viện — {displayText(selectedPatient.xm)}
@@ -603,12 +603,12 @@ export function WardBedClient() {
           ) : null}
 
           {/* Chú thích trạng thái giường */}
-          <div className="mt-6 rounded-2xl border border-[#BFE0F0] bg-gradient-to-br from-white to-[#F4F9FC] p-4 text-slate-900 shadow-sm">
+          <div className="mt-6 w-full max-w-none rounded-lg border border-slate-200 bg-white p-4 text-slate-900 sm:p-5">
             <h3 className="text-sm font-bold text-slate-950">Trạng thái giường — 5 trạng thái chuẩn</h3>
             <ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-slate-800">
               {BED_STATUSES.map((s) => (
                 <li key={s.key}>
-                  <strong className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ${s.hasData ? 'bg-[#0A4D73] text-white ring-[#073B5C]/30' : 'bg-slate-200 text-slate-900 ring-slate-400/60'}`}>{s.label}</strong>
+                  <strong className={`inline-block rounded px-2.5 py-0.5 text-xs font-bold ${s.hasData ? 'bg-[#003087] text-white' : 'border border-slate-300 bg-white text-slate-700'}`}>{s.label}</strong>
                   {s.hasData ? ' — có dữ liệu (ô giường phía trên).' : ' — chưa có dữ liệu (không có điểm cuối API đọc trạng thái giường), không hiện ô giường giả.'}
                 </li>
               ))}
@@ -626,14 +626,14 @@ export function WardBedClient() {
         </div>
       ) : (
         <div id="ward-bed-panel-cho-xep" role="tabpanel" aria-labelledby="ward-bed-tab-cho-xep" className="mt-4">
-          <h2 className="border-l-4 border-[#0A4D73] pl-3 text-lg font-bold tracking-tight text-slate-950">Chờ xếp giường</h2>
+          <h2 className="border-l-4 border-[#003087] pl-3 text-lg font-bold tracking-tight text-slate-950">Chờ xếp giường</h2>
           {/* dot-2904 (review160 X-36): chưa có endpoint đọc yêu
               cầu giường -> nhãn đếm ghi chưa xác định, không
               Tổng 0/rỗng giả như đã đo được danh sách chờ. */}
           <p data-testid="ward-bed-waiting-count" className="mt-1 text-sm text-slate-700">
             Chưa xác định tổng số chờ xếp giường — chưa có điểm cuối đọc yêu cầu giường.
           </p>
-          <p data-testid="waiting-empty" className="mt-4 rounded-2xl border border-slate-300 bg-slate-50 p-4 text-sm font-medium text-slate-800">
+          <p data-testid="waiting-empty" className="mt-4 w-full rounded-lg border border-slate-200 bg-white p-4 text-sm font-medium text-slate-800">
             Chưa có dữ liệu — không có điểm cuối yêu cầu giường. Danh sách chờ xếp giường sẽ hiện ở đây
             khi có điểm cuối đọc yêu cầu giường.
           </p>
@@ -641,7 +641,7 @@ export function WardBedClient() {
       )}
 
       {/* Quan hệ khoa–khu */}
-      <h2 className="mt-8 border-l-4 border-[#0A4D73] pl-3 text-lg font-bold tracking-tight text-slate-950">Khu theo khoa</h2>
+      <h2 className="mt-8 border-l-4 border-[#003087] pl-3 text-lg font-bold tracking-tight text-slate-950">Khu theo khoa</h2>
       <p className="mt-1 text-sm text-slate-700">
         Quan hệ khoa — khu bệnh —{' '}
         {/* dot-2913 (review161 X-36): đếm quan hệ có testid + Tổng
@@ -666,19 +666,19 @@ export function WardBedClient() {
           Chưa có quan hệ khoa–khu nào.
         </p>
       ) : (
-        <div className="mt-4 overflow-x-auto rounded-2xl border border-[#BFE0F0] bg-white shadow-sm" tabIndex={0} role="region" aria-label="Bảng danh sách quan hệ khu theo khoa (cuộn ngang)">
+        <div className="mt-4 w-full overflow-x-auto rounded-lg border border-slate-200 bg-white" tabIndex={0} role="region" aria-label="Bảng danh sách quan hệ khu theo khoa (cuộn ngang)">
           <table data-testid="relations-table" aria-label="Danh sách quan hệ khu theo khoa" className="w-full border-collapse text-sm">
             <thead>
-              <tr className="bg-[#073B5C] text-left text-white">
-                <th scope="col" className="bg-[#073B5C] px-4 py-3 font-bold text-white">Mã khoa</th>
-                <th scope="col" className="bg-[#073B5C] px-4 py-3 font-bold text-white">Tên khoa</th>
-                <th scope="col" className="bg-[#073B5C] px-4 py-3 font-bold text-white">Mã khu</th>
-                <th scope="col" className="bg-[#073B5C] px-4 py-3 font-bold text-white">Tên khu bệnh</th>
+              <tr className="bg-[#003087] text-left text-white">
+                <th scope="col" className="bg-[#003087] px-4 py-3 font-bold text-white">Mã khoa</th>
+                <th scope="col" className="bg-[#003087] px-4 py-3 font-bold text-white">Tên khoa</th>
+                <th scope="col" className="bg-[#003087] px-4 py-3 font-bold text-white">Mã khu</th>
+                <th scope="col" className="bg-[#003087] px-4 py-3 font-bold text-white">Tên khu bệnh</th>
               </tr>
             </thead>
             <tbody>
               {relationRows.map((r) => (
-                <tr key={JSON.stringify([r.ks, r.bq])} className="border-t border-[#DCEFF7] bg-white text-slate-900 odd:bg-[#EAF4FA]/70">
+                <tr key={JSON.stringify([r.ks, r.bq])} className="border-t border-slate-200 bg-white text-slate-900 odd:bg-slate-50">
                   <td className="px-4 py-3 font-mono font-semibold text-slate-900">{r.ks ?? '—'}</td>
                   <td className="px-4 py-3 font-medium text-slate-900">{r.ksmc ?? '—'}</td>
                   <td className="px-4 py-3 font-mono font-semibold text-slate-900">{r.bq ?? '—'}</td>

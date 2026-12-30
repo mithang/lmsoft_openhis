@@ -124,10 +124,10 @@ import { LogoutButton } from './LogoutButton';
  * chỉ hết chiếm chỗ. Lỗi/rỗng thật (fallback/empty) không đổi:
  * role=alert nguyên văn, rõ ràng, không ẩn/thu gọn được.
  *
- * dot-3336 OCEAN menu: mục đang chọn trắng sạch chữ #073B5C +
- * vạch accent #1283C3 trên sidebar xanh biển đậm, mục thường
+ * dot-3336 OCEAN menu: mục đang chọn trắng sạch chữ #003087 +
+ * vạch accent #003087 trên sidebar xanh biển đậm, mục thường
  * chữ #DCEEF7/chip kính trắng, nút mở menu mobile + chip/banner
- * cấu hình thẻ trắng chữ #073B5C/#0A4D73 (biểu tượng cảnh báo
+ * cấu hình thẻ trắng chữ #003087/#003087 (biểu tượng cảnh báo
  * vẫn hổ phách đậm để giữ tín hiệu, không báo động giả), đang
  * tải kính trắng trung tính, lỗi/rỗng nền hổ phách rất nhạt
  * chữ đậm AA. Không đổi dữ liệu menu/route/permission/fetch/
@@ -141,10 +141,22 @@ import { LogoutButton } from './LogoutButton';
  * banner trên nền trắng chỉ còn ~1,12:1 / ~1,42:1 (dưới AA).
  * Nay banner dùng hex tường minh không bị ghi đè: nền vàng
  * nhạt #FFFBEB + chữ hổ phách đậm #78350F (~8,75:1), nút Ẩn
- * #92400E (~6,84:1), Chi tiết #0A4D73 (~8,72:1) — đều đạt
+ * #92400E (~6,84:1), Chi tiết #003087 (~8,72:1) — đều đạt
  * WCAG AA cho chữ thường, giữ tín hiệu cảnh báo trang nghiêm.
  * Không đổi nội dung tiếng Việt có dấu, chip, Chi tiết/Ẩn,
  * sessionStorage hay nhánh alert lỗi/rỗng.
+ *
+ * MẪU 3 S1 (user chọn 30/12/2026, senior tự duyệt — docs/mau3-s1.md):
+ * menu NGANG trắng dưới thanh trên xanh đậm, không sidebar. Cấp một
+ * trải ngang (xuống hàng khi chật, không tràn ngang), nhóm thả
+ * xuống khi hover/focus-within (panel ẩn bằng clip-path + opacity
+ * nên liên kết con vẫn trong thứ tự Tab và cây trợ năng, bàn phím
+ * tới là panel mở), mục đang chọn chữ xanh đậm #003087 + gạch chân
+ * 3px cùng màu, nhóm chứa mục đang chọn cũng gạch chân. Điện thoại
+ * giữ disclosure thu gọn + danh sách dọc như cũ (nhãn đầy đủ,
+ * không cuộn ngang cắt chữ). Bỏ chip biểu tượng/badge đếm sặc sỡ,
+ * gradient và bóng mềm; số mục con vẫn đọc cho screen reader.
+ * Không đổi dữ liệu menu/route/permission/fetch/active/banner.
  */
 
 const MENU_PANEL_ID = 'base-hosp-menu-panel';
@@ -158,55 +170,41 @@ const MENU_NOTICE_DISMISSED_PREFIX = 'base-hosp:menu-notice-dismissed:';
  * ra ngoài nav, không cần sửa globals.css.
  */
 const MENU_SCOPED_CSS = `
-.bh-menu-scroll {
-  max-height: min(68dvh, 38rem);
-  scrollbar-width: thin;
-  scrollbar-color: rgba(191, 227, 245, 0.4) transparent;
-  overscroll-behavior: contain;
-}
-.bh-menu-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
-.bh-menu-scroll::-webkit-scrollbar-track { background: transparent; }
-.bh-menu-scroll::-webkit-scrollbar-thumb {
-  background: rgba(191, 227, 245, 0.35);
-  border-radius: 999px;
-}
-.bh-menu-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(191, 227, 245, 0.55);
-}
-@media (min-width: 1024px) {
+.bh-menu-scroll { scrollbar-width: thin; scrollbar-color: #d8dde0 transparent; }
+@media (max-width: 1023.5px) {
   .bh-menu-scroll {
-    max-height: calc(100dvh - 15.5rem);
-    min-height: 8rem;
+    max-height: min(70dvh, 560px); overflow-y: auto; overflow-x: hidden;
+    overscroll-behavior: contain;
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
   }
 }
-.bh-menu-link {
-  transition: background-color 150ms ease, color 150ms ease,
-    transform 150ms ease, box-shadow 150ms ease;
-}
-.bh-menu-link:hover { transform: translateX(2px); }
+.bh-menu-link { transition: color 120ms ease, background-color 120ms ease; }
 .bh-menu-link:focus-visible {
-  outline: 2px solid #bfe3f5;
-  outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(18, 131, 195, 0.5);
+  outline: 3px solid #ffdd00; outline-offset: -3px;
+  box-shadow: inset 0 0 0 2px #212b32;
 }
-.bh-menu-active {
-  background-color: #ffffff;
-  background-image: linear-gradient(120deg, #ffffff, #eaf4fa);
-  box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.55),
-    inset 4px 0 0 #1283c3;
-}
-.bh-menu-chevron { transition: opacity 150ms ease, transform 150ms ease; }
-.bh-menu-scroll ul ul {
-  margin-left: 1.35rem;
-  border-left: 1px solid rgba(191, 227, 245, 0.22);
-}
-.bh-menu-scroll .his-skeleton {
-  background-color: rgba(255, 255, 255, 0.12);
-  background-image: linear-gradient(90deg, rgba(255,255,255,.08) 25%, rgba(255,255,255,.18) 50%, rgba(255,255,255,.08) 75%);
+.bh-menu-scroll ul ul { margin-left: 0.75rem; border-left: 1px solid #d8dde0; }
+@media (min-width: 1024px) {
+  .bh-menu-top { flex-direction: row; flex-wrap: wrap; align-items: stretch; gap: 0; }
+  .bh-menu-top > li { position: relative; display: flex; }
+  .bh-menu-top > li > ul {
+    position: absolute; top: 100%; left: 0; z-index: 40;
+    min-width: 17rem; max-width: 22rem; max-height: 72dvh; overflow-y: auto;
+    margin-left: 0; padding: 0.25rem 0;
+    background: #ffffff; border: 1px solid #d8dde0; border-top: 3px solid #003087;
+    box-shadow: 0 8px 24px rgb(33 43 50 / 0.16);
+    opacity: 0; pointer-events: none; clip-path: inset(0 0 100% 0);
+  }
+  .bh-menu-top > li:hover > ul,
+  .bh-menu-top > li:focus-within > ul {
+    opacity: 1; pointer-events: auto; clip-path: none;
+  }
+  .bh-menu-top > li > ul ul { margin-left: 0.75rem; }
+  /* Nhóm cuối hàng: panel neo mép phải, không tràn khỏi màn hình. */
+  .bh-menu-top > li:nth-last-child(-n + 2) > ul { left: auto; right: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bh-menu-link, .bh-menu-chevron { transition: none; }
-  .bh-menu-link:hover { transform: none; }
+  .bh-menu-link { transition: none; }
 }
 `;
 
@@ -218,70 +216,12 @@ const LOADING_STATE: DynamicMenuState = {
   message: 'Đang tải menu theo quyền…',
 };
 
-/** Đường vẽ biểu tượng nét (viewBox 24), tự chứa, không thư viện. */
-const MENU_ICON_PATHS = {
-  home: 'M3 10.5 12 3l9 7.5M5.5 9v11h13V9M9.5 20v-6h5v6',
-  bell: 'M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 20a2 2 0 0 0 4 0',
-  spark: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z',
-  building:
-    'M5 21V4h9v17M14 9h5v12M3 21h18M8 8h2.5M8 12h2.5M8 16h2.5',
-  users:
-    'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM3 20c0-3.2 2.7-5 6-5s6 1.8 6 5M16 4.6a3.5 3.5 0 0 1 0 6.3M17.5 15.3c2 .6 3.5 2.2 3.5 4.7',
-  shield:
-    'M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6l7-3Zm-3 9 2 2 4-4',
-  book: 'M12 6C10 4.5 7 4 4 4v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2Zm0 0v14',
-  cross: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 8v8M8 12h8',
-  card: 'M3 6.5A1.5 1.5 0 0 1 4.5 5h15A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-11ZM3 10h18',
-  heart:
-    'M12 20.2S4.7 15.6 2.8 11A5.2 5.2 0 0 1 12 6.4 5.2 5.2 0 0 1 21.2 11c-1.9 4.6-9.2 9.2-9.2 9.2Z',
-  box: 'M3 8l9-5 9 5v8l-9 5-9-5V8Zm0 0 9 5 9-5M12 13v8',
-  gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1',
-  chart: 'M4 20V10M10 20V4M16 20v-8M21 20H3',
-  chat: 'M4 4h16v12H8l-4 4V4Zm4 5h8M8 12.5h5',
-  grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
-} as const;
 
-type MenuIconName = keyof typeof MENU_ICON_PATHS;
+
 
 /**
- * Biểu tượng suy thuần từ href đã chứng minh của mục (không đổi
- * dữ liệu/route): phân hệ quyết định hình, mục lạ dùng lưới.
- */
-function menuIconName(href: string): MenuIconName {
-  if (href === '/') return 'home';
-  if (href === '/thong-bao') return 'bell';
-  if (href.startsWith('/gioi-thieu')) return 'spark';
-  if (href.startsWith('/chon-co-so')) return 'building';
-  if (href.includes('vai-tro') || href.includes('phan-quyen')) return 'shield';
-  if (href.includes('nhan-vien') || href.includes('nguoi-dung')) return 'users';
-  if (href.includes('khoa-phong') || href.includes('khoa-duoc')) return 'building';
-  if (href.includes('/menu') || href.includes('nut-chuc-nang')) return 'grid';
-  if (href.includes('bao-cao')) return 'chart';
-  if (href.includes('tu-van')) return 'chat';
-  if (href.includes('cau-hinh') || href.includes('dang-ky-truy-cap')) return 'gear';
-  if (href.startsWith('/to-chuc')) return 'building';
-  if (href.startsWith('/tu-dien')) return 'book';
-  if (href.startsWith('/du-lieu-co-ban')) return 'cross';
-  if (href.startsWith('/thanh-toan')) return 'card';
-  if (href.startsWith('/phuc-hoi')) return 'heart';
-  if (href.startsWith('/san-pham')) return 'box';
-  if (href.startsWith('/he-thong')) return 'gear';
-  return 'grid';
-}
-
-/** Href lá đầu tiên dưới nhóm, để tiêu đề nhóm mượn biểu tượng phân hệ. */
-function firstDescendantHref(item: DynamicMenuItem): string | null {
-  if (item.href) return item.href;
-  for (const child of item.children) {
-    const found = firstDescendantHref(child);
-    if (found) return found;
-  }
-  return null;
-}
-
-/**
- * Số liên kết thật trong cây đang hiển thị (badge đếm dot-3294):
- * đếm đúng node có href, không suy diễn số ngoài dữ liệu menu.
+ * Số liên kết thật trong cây đang hiển thị: đếm đúng node có
+ * href, không suy diễn số ngoài dữ liệu menu.
  */
 function countMenuLinks(item: DynamicMenuItem): number {
   return (
@@ -290,50 +230,29 @@ function countMenuLinks(item: DynamicMenuItem): number {
   );
 }
 
-function MenuIcon({ name }: { name: MenuIconName }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="h-[18px] w-[18px] shrink-0"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d={MENU_ICON_PATHS[name]} />
-    </svg>
-  );
-}
-
-/** Badge đếm: số hiện thị giác, chữ đầy đủ cho screen reader. */
+/** Số mục con chỉ đọc cho screen reader (mẫu 3 bỏ badge màu). */
 function CountBadge({
   count,
-  active,
   srSuffix,
 }: {
   count: number;
-  active: boolean;
+  active?: boolean;
   srSuffix: string;
 }) {
   return (
-    <>
-      <span
-        aria-hidden="true"
-        className={`shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
-          active
-            ? 'bg-[#EAF4FA] text-[#0A4D73]'
-            : 'bg-white/10 text-[#DCEEF7]'
-        }`}
-      >
-        {count}
-      </span>
-      <span className="sr-only">
-        {count} {srSuffix}
-      </span>
-    </>
+    <span className="sr-only">
+      {count} {srSuffix}
+    </span>
   );
+}
+
+function containsActiveItem(
+  item: DynamicMenuItem,
+  activeItem: DynamicMenuItem | null,
+): boolean {
+  if (!activeItem) return false;
+  if (item === activeItem) return true;
+  return item.children.some((child) => containsActiveItem(child, activeItem));
 }
 
 function MenuItems({
@@ -347,20 +266,32 @@ function MenuItems({
   depth: number;
 }) {
   // dot-2916 (review162 slice3 X-21): ul/li lồng nhau để screen
-  // reader biết cấp nhóm/con (trước chỉ thụt lề thị giác trên
-  // div/p, đọc phẳng không phân cấp).
-  // dot-3294: cấp con có đường dẫn dọc mảnh căn dưới chip nhóm,
-  // tiêu đề nhóm có chip + badge đếm lá thật, mục lá có chip
-  // biểu tượng phân hệ + chevron; href/aria-current giữ nguyên.
+  // reader biết cấp nhóm/con. MẪU 3: cấp một ngang (bh-menu-top),
+  // nhóm thả xuống ở máy tính, dọc thu gọn ở điện thoại.
   return (
-    <ul className={`flex flex-col gap-1 ${depth > 0 ? 'pl-3' : ''}`}>
-      {items.map((item, index) => {
+    <ul className={depth === 0 ? 'bh-menu-top flex flex-col' : 'flex flex-col'}>
+      {items.map((item) => {
         const active = item === activeItem;
+        const inActiveBranch = containsActiveItem(item, activeItem);
         const descendantCount = item.children.reduce(
           (sum, child) => sum + countMenuLinks(child),
           0,
         );
-        const groupHref = item.href ?? firstDescendantHref(item);
+        const chevron =
+          depth === 0 && item.children.length > 0 ? (
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 20 20"
+              className="h-4 w-4 shrink-0"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="m5 7.5 5 5 5-5" />
+            </svg>
+          ) : null;
         return (
           <li key={item.id}>
             {item.href ? (
@@ -368,73 +299,45 @@ function MenuItems({
                 href={item.href}
                 prefetch={false}
                 aria-current={active ? 'page' : undefined}
-                className={`bh-menu-link group flex min-h-[44px] min-w-0 items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-medium ${
-                  active
-                    ? 'bh-menu-active his-nav-active bg-white font-semibold text-[#073B5C]'
-                    : 'text-[#DCEEF7] hover:bg-white/10 hover:text-white hover:ring-1 hover:ring-inset hover:ring-white/15'
+                className={`bh-menu-link flex min-h-[44px] min-w-0 items-center gap-1.5 px-3 py-2 text-[15px] ${
+                  depth === 0
+                    ? `border-b-[3px] ${
+                        active || inActiveBranch
+                          ? 'his-nav-active border-[#003087] font-bold text-[#003087]'
+                          : 'border-transparent font-medium text-[#212b32] hover:text-[#003087] hover:underline hover:underline-offset-4'
+                      }`
+                    : active
+                      ? 'his-nav-active border-l-[3px] border-[#003087] bg-[#f0f4f5] font-bold text-[#003087]'
+                      : 'border-l-[3px] border-transparent font-medium text-[#212b32] hover:bg-[#f0f4f5] hover:text-[#003087] hover:underline hover:underline-offset-4'
                 }`}
               >
-                <span
-                  aria-hidden="true"
-                  className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${
-                    active
-                      ? 'bg-[#EAF4FA] text-[#0A4D73] ring-1 ring-inset ring-[#1283C3]/25'
-                      : 'bg-white/10 text-[#BFE3F5] ring-1 ring-inset ring-white/10 group-hover:bg-white/15 group-hover:text-white'
-                  }`}
-                >
-                  <MenuIcon name={menuIconName(item.href)} />
-                </span>
-                <span className="min-w-0 flex-1 break-words leading-snug">
+                <span className="min-w-0 break-words leading-snug">
                   {displayMenuLabel(item.label, item.href)}
                 </span>
                 {descendantCount > 0 ? (
-                  <CountBadge
-                    count={descendantCount}
-                    active={active}
-                    srSuffix="mục con"
-                  />
+                  <CountBadge count={descendantCount} srSuffix="mục con" />
                 ) : null}
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  className={`bh-menu-chevron h-4 w-4 shrink-0 ${
-                    active
-                      ? 'opacity-90'
-                      : 'opacity-0 group-hover:translate-x-0.5 group-hover:opacity-60'
-                  }`}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="m9 6 6 6-6 6" />
-                </svg>
+                {chevron}
               </Link>
             ) : (
               <p
-                className={`flex min-w-0 items-center gap-2 px-2 pb-1.5 ${
-                  depth === 0 && index === 0 ? 'pt-1' : 'pt-4'
+                className={`flex min-h-[44px] min-w-0 items-center gap-1.5 px-3 py-2 text-[15px] ${
+                  depth === 0
+                    ? `border-b-[3px] ${
+                        inActiveBranch
+                          ? 'border-[#003087] font-bold text-[#003087]'
+                          : 'border-transparent font-medium text-[#212b32]'
+                      }`
+                    : 'pt-3 text-[13px] font-bold uppercase tracking-wide text-[#4c6272]'
                 }`}
               >
-                <span
-                  aria-hidden="true"
-                  className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/10 text-[#BFE3F5] ring-1 ring-inset ring-white/15 [&>svg]:h-4 [&>svg]:w-4"
-                >
-                  <MenuIcon
-                    name={groupHref ? menuIconName(groupHref) : 'grid'}
-                  />
-                </span>
-                <span className="min-w-0 flex-1 break-words text-[11px] font-bold uppercase leading-snug tracking-[0.08em] text-[#BFE3F5]">
+                <span className="min-w-0 break-words leading-snug">
                   {displayMenuLabel(item.label, item.href)}
                 </span>
                 {descendantCount > 0 ? (
-                  <CountBadge
-                    count={descendantCount}
-                    active={false}
-                    srSuffix="mục trong nhóm"
-                  />
+                  <CountBadge count={descendantCount} srSuffix="mục trong nhóm" />
                 ) : null}
+                {chevron}
               </p>
             )}
             {item.children.length > 0 ? (
@@ -582,7 +485,7 @@ export function DynamicMenuNav({
     <nav
       aria-label="Điều hướng chính Base HOSP"
       aria-busy={loading || undefined}
-      className="flex min-w-0 flex-col gap-3 px-2 pb-3 pt-1"
+      className="flex w-full min-w-0 flex-col px-4 sm:px-6"
       onKeyDown={(event) => {
         if (event.key === 'Escape' && mobileOpen) {
           setMobileOpen(false);
@@ -603,11 +506,11 @@ export function DynamicMenuNav({
         aria-controls={MENU_PANEL_ID}
         aria-label={mobileOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
         onClick={() => setMobileOpen((open) => !open)}
-        className="flex min-h-[44px] w-full min-w-0 items-center gap-2.5 rounded-xl border border-white/20 bg-white px-3 py-2 text-sm font-semibold text-[#073B5C] shadow-sm hover:bg-[#EAF4FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#BFE3F5] lg:hidden"
+        className="my-2 flex min-h-[44px] w-full min-w-0 items-center gap-2.5 border border-[#d8dde0] bg-white px-3 py-2 text-[15px] font-semibold text-[#212b32] hover:text-[#003087] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#003087] lg:hidden"
       >
         <span
           aria-hidden="true"
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#0A4D73] text-white shadow-sm"
+          className="grid h-8 w-8 shrink-0 place-items-center bg-[#003087] text-white"
         >
           <svg
             aria-hidden="true"
@@ -625,7 +528,7 @@ export function DynamicMenuNav({
         {!loading && totalCount > 0 ? (
           <span
             aria-hidden="true"
-            className="ml-auto shrink-0 rounded-full bg-[#EAF4FA] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[#0A4D73]"
+            className="ml-auto shrink-0 text-[13px] font-medium tabular-nums text-[#4c6272]"
           >
             {totalCount} mục
           </span>
@@ -662,7 +565,7 @@ export function DynamicMenuNav({
                 setNoticeChipOpenPath(noticeChipOpen ? null : pathname);
                 setNoticeDetailOpen(false);
               }}
-              className="mx-1 inline-flex min-h-[44px] w-fit max-w-full items-center gap-1.5 self-start rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-[#073B5C] shadow-sm ring-1 ring-inset ring-white/50 hover:bg-[#EAF4FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#BFE3F5]"
+              className="my-2 inline-flex min-h-[44px] w-fit max-w-full items-center gap-1.5 self-start border border-[#d8dde0] bg-white px-3 py-1.5 text-[13px] font-semibold text-[#212b32] hover:text-[#003087] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             >
               <svg
                 aria-hidden="true"
@@ -698,12 +601,12 @@ export function DynamicMenuNav({
         <div
           id={MENU_PARTIAL_NOTICE_ID}
           data-testid="menu-partial-notice"
-          className="mx-1 rounded-2xl bg-[#FFFBEB] px-2.5 text-[13px] font-medium leading-snug text-[#78350F] shadow-lg shadow-black/20 ring-1 ring-amber-300/70"
+          className="my-2 border border-amber-300 bg-[#FFFBEB] px-3 text-sm font-medium leading-snug text-[#78350F]"
         >
           <div className="flex flex-nowrap items-center gap-x-0.5">
             <span
               aria-hidden="true"
-              className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-amber-100 text-amber-800 ring-1 ring-inset ring-amber-200"
+              className="grid h-7 w-7 shrink-0 place-items-center text-amber-800"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -726,7 +629,7 @@ export function DynamicMenuNav({
               aria-expanded={noticeDetailOpen}
               aria-controls={noticeDetailOpen ? MENU_NOTICE_DETAIL_ID : undefined}
               onClick={() => setNoticeDetailOpen((open) => !open)}
-              className="min-h-[44px] px-2 font-medium shrink-0 rounded-lg text-[#0A4D73] underline decoration-[#1283C3]/50 underline-offset-2 hover:bg-[#EAF4FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1283C3]"
+              className="min-h-[44px] px-2 font-semibold shrink-0 text-[#003087] underline underline-offset-2 hover:bg-[#f0f4f5] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             >
               Chi tiết
             </button>
@@ -734,7 +637,7 @@ export function DynamicMenuNav({
               type="button"
               aria-label="Ẩn thông báo menu chưa hiển thị trong phiên này"
               onClick={dismissNotice}
-              className="min-h-[44px] px-2 font-medium shrink-0 rounded-lg text-[#92400E] underline decoration-[#B45309]/60 underline-offset-2 hover:bg-[#FEF3C7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1283C3]"
+              className="min-h-[44px] px-2 font-semibold shrink-0 text-[#92400E] underline underline-offset-2 hover:bg-[#FEF3C7] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             >
               Ẩn
             </button>
@@ -756,14 +659,14 @@ export function DynamicMenuNav({
           role={loading ? 'status' : 'alert'}
           className={
             loading
-              ? 'mx-1 flex items-center gap-2 rounded-2xl bg-white/10 px-3 py-2.5 text-[13px] leading-relaxed text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] ring-1 ring-white/20'
-              : 'mx-1 rounded-2xl bg-[#FFFBEB] px-3 py-2.5 text-[13px] leading-relaxed text-[#78350F] shadow-lg shadow-black/20 ring-1 ring-amber-300/60'
+              ? 'my-2 flex items-center gap-2 border border-[#d8dde0] bg-[#f0f4f5] px-3 py-2.5 text-sm leading-relaxed text-[#212b32]'
+              : 'my-2 border border-amber-300 bg-[#FFFBEB] px-3 py-2.5 text-sm leading-relaxed text-[#78350F]'
           }
         >
           {loading ? (
             <span
               aria-hidden="true"
-              className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[#7FC4E8] motion-reduce:animate-none"
+              className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[#003087] motion-reduce:animate-none"
             />
           ) : null}
           <span className="min-w-0">{state.message}</span>
@@ -773,18 +676,18 @@ export function DynamicMenuNav({
         id={MENU_PANEL_ID}
         className={
           mobileOpen
-            ? 'flex flex-col gap-3'
-            : 'hidden lg:flex lg:flex-col lg:gap-3'
+            ? 'flex flex-col'
+            : 'hidden lg:flex lg:flex-col'
         }
       >
         {/* dot-3294: vùng cuộn riêng thanh mảnh; đệm ngang đủ cho
             vòng focus không bị cắt, overflow-x ẩn chống tràn. */}
-        <div className="bh-menu-scroll min-w-0 overflow-x-hidden overflow-y-auto px-1 pb-1 pr-1.5">
+        <div className="bh-menu-scroll min-w-0">
           {loading ? (
-            <div aria-hidden="true" className="flex flex-col gap-2 px-1 py-1">
-              <div className="his-skeleton h-11 w-full rounded-xl" />
-              <div className="his-skeleton h-11 w-5/6 rounded-xl" />
-              <div className="his-skeleton h-11 w-4/6 rounded-xl" />
+            <div aria-hidden="true" className="flex flex-col gap-2 py-2 lg:flex-row">
+              <div className="his-skeleton h-11 w-32" />
+              <div className="his-skeleton h-11 w-28" />
+              <div className="his-skeleton h-11 w-36" />
             </div>
           ) : null}
           <MenuItems

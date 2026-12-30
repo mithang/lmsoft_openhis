@@ -21,6 +21,10 @@ import { usePathname } from 'next/navigation';
  * đang mở có aria-current="page" + nhãn đậm (không dựa vào màu đơn
  * thuần), ẩn khi in. Shell chừa đệm đáy nội dung tương ứng để thanh
  * không che nút cuối trang.
+ *
+ * MẪU 3 S1: trắng phẳng, viền trên xám #D8DDE0, mục đang mở chữ
+ * xanh đậm #003087 + gạch trên 3px cùng màu (không pill gradient),
+ * trải hết chiều ngang (bỏ max-w-xl gom giữa).
  */
 
 type BottomNavItem = {
@@ -96,9 +100,9 @@ export function MobileBottomNav() {
     <nav
       aria-label="Điều hướng nhanh trên điện thoại"
       data-testid="mobile-bottom-nav"
-      className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-[#062F49]/10 bg-white/90 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_28px_-12px_rgba(10,31,51,0.35)] backdrop-blur-md lg:hidden print:hidden"
+      className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-[#d8dde0] bg-white pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
     >
-      <ul className="mx-auto grid w-full max-w-xl grid-cols-4 px-2 py-1.5">
+      <ul className="grid w-full grid-cols-4">
         {MOBILE_BOTTOM_NAV_ITEMS.map((item) => {
           const active = isMobileBottomNavActive(pathname, item.href);
           return (
@@ -107,18 +111,14 @@ export function MobileBottomNav() {
                 href={item.href}
                 prefetch={false}
                 aria-current={active ? 'page' : undefined}
-                className={`flex min-h-[56px] min-w-[44px] touch-manipulation flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1.5 text-[11px] leading-tight transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#073B5C] ${
+                className={`flex min-h-[56px] min-w-[44px] touch-manipulation flex-col items-center justify-center gap-0.5 border-t-[3px] px-1 py-1.5 text-[12px] leading-tight focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[-3px] focus-visible:outline-[#003087] ${
                   active
-                    ? 'bg-gradient-to-br from-[#0A4D73] to-[#073B5C] font-bold text-white shadow-md shadow-[#062F49]/25'
-                    : 'font-medium text-slate-600 hover:bg-[#F4F9FC] hover:text-[#062F49] active:bg-[#E3F0F7]'
+                    ? 'border-[#003087] font-bold text-[#003087]'
+                    : 'border-transparent font-medium text-[#4c6272] hover:text-[#003087] active:bg-[#f0f4f5]'
                 }`}
               >
                 <NavIcon icon={item.icon} />
                 <span className="max-w-full truncate">{item.label}</span>
-                <span
-                  aria-hidden="true"
-                  className={`h-1 w-6 rounded-full ${active ? 'bg-[#C7DFEE]' : 'bg-transparent'}`}
-                />
               </Link>
             </li>
           );

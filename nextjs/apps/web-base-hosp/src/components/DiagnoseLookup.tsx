@@ -174,7 +174,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="w-full min-w-0 space-y-4">
       <form
         onSubmit={onSearch}
         className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5"
@@ -241,7 +241,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
           )}
           {!loading && !error && result && result.data.length > 0 && (
             <>
-              <div className="overflow-x-auto rounded-lg border border-slate-200" tabIndex={0} role="region" aria-label="Bảng Danh mục chẩn đoán (cuộn ngang)">
+              <div className="w-full overflow-x-auto rounded-lg border border-slate-200 bg-white [&_table]:w-full" tabIndex={0} role="region" aria-label="Bảng Danh mục chẩn đoán (cuộn ngang)">
                 <AppTable
                   caption="Danh mục chẩn đoán"
                   rows={result.data}

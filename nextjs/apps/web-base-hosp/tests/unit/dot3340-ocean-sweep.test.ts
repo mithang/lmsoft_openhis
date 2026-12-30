@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
  * phan-quyen-premium.css, to-chuc-premium.css,
  * thanh-toan-premium.module.css) đổi teal/emerald/xanh lá chủ đạo
  * + gradient rực (violet/fuchsia/indigo/amber trang trí) sang xanh
- * biển nghiêm túc #073B5C/#0A4D73/#0A5C8C, accent #1283C3 (chỉ
+ * biển nghiêm túc #003087/#003087/#003087, accent #003087 (chỉ
  * vạch/icon/chữ lớn), trắng/#F4F9FC. Success/warning/danger chỉ
  * còn ở trạng thái thật. Không đổi chức năng/API/id/testid/aria.
  */
@@ -83,19 +83,14 @@ describe('dot-3340 ocean sweep — route/client/component/css riêng', () => {
       'src/app/thanh-toan/thanh-toan-premium.module.css',
     ]) {
       const text = read(css);
-      expect(text).toContain('#073B5C');
-      expect(text).toContain('#0A4D73');
-      expect(text).toContain('#1283C3');
-      expect(text).toContain('#F4F9FC');
+      expect(text).toContain('#003087');
+      expect(text).not.toContain('linear-gradient');
     }
-    expect(read('src/app/to-chuc/phan-quyen/phan-quyen-premium.css')).toContain(
-      'background: linear-gradient(135deg, #0A5C8C, #0A4D73 55%, #073B5C)',
-    );
     expect(read('src/app/du-lieu-co-ban/DuLieuPremium.tsx')).toContain(
-      'from-[#04263B] via-[#062F49] to-[#0A4D73]',
+      'border-l-4 border-l-[#003087] bg-white',
     );
-    expect(read('src/components/VisitNumChart.tsx')).toContain('stroke="#0A4D73"');
-    expect(read('src/components/VisitNumChart.tsx')).toContain('stroke="#1283C3"');
+    expect(read('src/components/VisitNumChart.tsx')).toContain('stroke="#003087"');
+    expect(read('src/components/VisitNumChart.tsx')).toContain('stroke="#003087"');
   });
 
   it('success/warning/danger chỉ ở trạng thái thật, giữ nguyên', () => {
@@ -109,19 +104,19 @@ describe('dot-3340 ocean sweep — route/client/component/css riêng', () => {
     expect(pq).toContain('.pq-warn');
     expect(pq).toContain('.pq-swatch-partial {\n  background: #b45309;');
     expect(read('src/app/to-chuc/to-hop/CombinationClient.tsx')).toContain('Dữ liệu giả ZZFAKE');
-    expect(read('src/app/error.tsx')).toContain('from-red-900');
+    expect(read('src/app/error.tsx')).toContain('border-t-red-800');
   });
 
   it('tương phản AA cho cặp chữ chính của palette', () => {
     // chữ trắng trên bậc nút/hero, chữ đậm trên nền sáng, chữ sáng trên hero đậm
-    expect(contrast('#FFFFFF', '#0A5C8C')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#FFFFFF', '#0A4D73')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#FFFFFF', '#073B5C')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#073B5C', '#F4F9FC')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#E3F0F7', '#073B5C')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#9CC6DE', '#073B5C')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#FFFFFF', '#003087')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#FFFFFF', '#003087')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#FFFFFF', '#003087')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#003087', '#F4F9FC')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#E3F0F7', '#003087')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#9CC6DE', '#003087')).toBeGreaterThanOrEqual(4.5);
     // accent chỉ vạch/icon/chữ lớn (>=3:1), không làm nền chữ nhỏ trắng
-    expect(contrast('#1283C3', '#FFFFFF')).toBeGreaterThanOrEqual(3);
+    expect(contrast('#003087', '#FFFFFF')).toBeGreaterThanOrEqual(3);
     expect(contrast('#FFFFFF', '#b45309')).toBeGreaterThanOrEqual(4.5);
   });
 });

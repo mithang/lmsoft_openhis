@@ -14,7 +14,7 @@ import {
   StatusBadge,
   TableEmptyState,
   TableLoadingState,
-} from './PremiumDataTable'; // dot-3300 premium bảng/list
+} from './PremiumDataTable';
 
 /** 1 hạng mục thu phí — đúng field WebAPI.Manage `GetChargeItemPage` trả (SysChargeItemVO). */
 export interface ChargeItemRow {
@@ -320,12 +320,12 @@ export function ChargeItemSearch() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="w-full max-w-none space-y-4">
       <form
         role="search"
         aria-label="Tìm hạng mục thu phí"
         onSubmit={onSearch}
-        className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4"
+        className="flex w-full flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:p-6"
       >
         <label className="min-w-0 flex-1 basis-64">
           <span className="mb-1 block text-sm font-medium text-slate-700">
@@ -335,7 +335,7 @@ export function ChargeItemSearch() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: So kham, 20240613"
-            className="min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            className="min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#003087] focus:outline-none focus:ring-2 focus:ring-[#003087]/20"
             aria-label="Từ khóa tìm hạng mục thu phí"
             data-testid="charge-item-search-keyword"
           />
@@ -345,7 +345,7 @@ export function ChargeItemSearch() {
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            className="min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#003087] focus:outline-none focus:ring-2 focus:ring-[#003087]/20"
             aria-label="Lọc theo nhóm thu phí"
             data-testid="charge-item-search-category"
           >
@@ -385,7 +385,7 @@ export function ChargeItemSearch() {
       >
         {/* dot-2694 X-36: nhãn đếm aria-live bền vững 3 trạng thái
             (loading/lỗi/rỗng-thật), không unmount theo section rows>0. */}
-        <p className="his-table-count mb-3" data-testid="charge-item-search-count" aria-live="polite">
+        <p className="mb-3 text-sm font-semibold text-slate-800" data-testid="charge-item-search-count" aria-live="polite">
           {pagedCountStateLabel({
             loading: loading || !searched,
             error: error ?? '',
@@ -410,12 +410,12 @@ export function ChargeItemSearch() {
           />
         )}
         {!loading && !error && rows && rows.length > 0 && (
-          <section aria-label="Danh sách hạng mục thu phí" className="his-table-card rounded-2xl border border-slate-200 bg-white">
-            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng kết quả tra cứu hạng mục thu phí (cuộn ngang)">
+          <section aria-label="Danh sách hạng mục thu phí" className="w-full max-w-none overflow-hidden rounded-lg border border-slate-200 bg-white">
+            <div className="w-full overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng kết quả tra cứu hạng mục thu phí (cuộn ngang)">
               <table className="w-full min-w-[900px] text-left text-sm">
                 <caption className="sr-only">Kết quả tra cứu hạng mục thu phí</caption>
                 <thead>
-                  <tr className="border-b border-slate-200 text-slate-500">
+                  <tr className="bg-[#003087] text-white">
                     <th scope="col" className="px-4 py-3 font-medium">Mã hạng mục</th>
                     <th scope="col" className="px-4 py-3 font-medium">Tên hạng mục</th>
                     <th scope="col" className="px-4 py-3 font-medium">Nhóm thu phí</th>
@@ -432,7 +432,7 @@ export function ChargeItemSearch() {
                   {rows.map((row, i) => (
                     <tr
                       key={`${row.sfxmId ?? row.sfxmCode ?? row.sfxmmc}-${row.dllx ?? ''}-${i}`}
-                      className="border-b border-slate-100 last:border-0"
+                      className="border-b border-slate-200 last:border-0 even:bg-slate-50 hover:bg-slate-50"
                       data-testid="charge-item-search-row"
                     >
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700"><CodeChip label={cell(row.sfxmCode)} /></td>
@@ -452,7 +452,7 @@ export function ChargeItemSearch() {
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         <Link prefetch={false}
                           href={`/du-lieu-co-ban/danh-muc-thu-phi/${encodeURIComponent(identityText(row.sfxmCode))}`}
-                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-end font-medium text-[#0A4D73] hover:underline"
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-end font-semibold text-[#003087] hover:underline"
                           data-testid="charge-item-search-detail-link"
                           aria-label={`Xem chi tiết hạng mục ${identityText(row.sfxmCode)}`}
                         >

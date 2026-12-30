@@ -24,12 +24,9 @@ const agri = read(`${tt}/phan-loai-bao-hiem-nong-nghiep/AgriSelectClient.tsx`);
 
 describe('dot-3314 hero nhiều lớp + quy trình', () => {
   it('lớp trang trí aria-hidden, không nút/link/API trong hero', () => {
-    expect(hero).toContain('data-premium="dot3314"');
-    expect(hero).toContain('radial-gradient(circle at 1px 1px');
-    expect(hero).toContain('rotate-[24deg]');
-    expect(hero).toContain('text-white/[0.07]');
-    expect(hero).toContain('M0 55 C240 15 420 85 720 50');
-    expect(hero).toContain('animate-ping');
+    expect(hero).toContain('data-mau3="s5"');
+    expect(hero).not.toContain('radial-gradient');
+    expect(hero).not.toContain('animate-ping');
     expect(hero).toContain('tabular-nums');
     expect(hero).toContain('data-testid="thanh-toan-flow"');
     expect(hero).toContain('aria-label="Quy trình thao tác trên màn hình"');
@@ -38,8 +35,7 @@ describe('dot-3314 hero nhiều lớp + quy trình', () => {
     expect(hero).not.toContain('href=');
     // Khóa dot-3305 giữ nguyên.
     expect(hero).toContain('data-testid="thanh-toan-hero"');
-    expect(hero).toContain('rounded-[24px]');
-    expect(hero).toContain('hover:-translate-y-0.5');
+    expect(hero).toContain('w-full max-w-none rounded-lg border border-slate-200 border-t-4 border-t-[#003087] bg-white');
   });
 
   it('đủ 14 màn truyền flow 4 bước tiếng Việt có dấu', () => {
@@ -72,8 +68,8 @@ describe('dot-3314 panel client premium sâu', () => {
     expect(gzyb).toContain('(page / totalPages) * 100');
     expect(gzyb).toContain("c.name.includes('FLAG')");
     expect(gzyb).toContain('text-right font-semibold tabular-nums');
-    expect(gzyb).toContain('animate-spin');
-    expect(gzyb).toContain('border-dashed border-[#C7DFEE]');
+    expect(gzyb).toContain('Đang tải dữ liệu…');
+    expect(gzyb).toContain('border-dashed border-slate-300');
     expect(gzyb).toContain('role="alert"');
     for (const keep of [
       'id="gzyb-catalogue"',
@@ -90,11 +86,11 @@ describe('dot-3314 panel client premium sâu', () => {
 
   it('khu bệnh: badge mã/chức danh, dòng chọn nổi bật, pill đếm', () => {
     expect(wardHead).toContain('selectedGh === r.gh');
-    expect(wardHead).toContain('shadow-[inset_4px_0_0_#0A4D73]');
+    expect(wardHead).toContain("'bg-[#003087] text-white'");
     expect(wardHead).toContain('data-testid="ward-head-count"');
     expect(wardHead).toContain('data-testid="ward-head-filtered-count"');
     expect(wardHead).toContain('aria-pressed={selectedGh === r.gh}');
-    expect(wardHead).toContain('border-dashed border-[#C7DFEE]');
+    expect(wardHead).toContain('border-dashed');
   });
 
   it('BH nông nghiệp: badge ngoại/nội trú, thứ tự căn phải, dòng chọn', () => {
@@ -109,10 +105,10 @@ describe('dot-3314 panel client premium sâu', () => {
 
   it('ba panel giữ form premium và chạm ≥44px', () => {
     for (const src of [gzyb, wardHead, agri]) {
-      expect(src).toContain('rounded-2xl border border-slate-300');
-      expect(src).toContain('focus:ring-4 focus:ring-[#0A5C8C]/15');
-      expect(src).toContain('min-h-[48px]');
-      expect(src).toContain('hover:-translate-y-1');
+      expect(src).toContain('rounded-md border border-slate-300');
+      expect(src).toContain('focus:ring-2 focus:ring-[#003087]/20');
+      expect(src).toContain('min-h-[44px]');
+      expect(src).toContain('hover:bg-[#00215C]');
       expect(src).toContain('tabular-nums');
     }
   });

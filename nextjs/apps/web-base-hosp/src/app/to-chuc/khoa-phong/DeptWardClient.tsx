@@ -230,7 +230,7 @@ export function DeptWardClient() {
   return (
     <section
       aria-labelledby="dept-ward-heading"
-      className="mt-6 rounded-md border border-slate-200 bg-white p-4 his-form-card rounded-2xl bg-gradient-to-b from-white to-slate-50 shadow-md ring-1 ring-slate-200/60"
+      className="mt-6 rounded-md border border-slate-200 bg-white p-4 his-form-card rounded-lg shadow-sm ring-1 ring-slate-200/60"
     >
       <h2 id="dept-ward-heading" className="text-lg font-semibold text-slate-900 text-xl font-extrabold tracking-tight">
         Thông tin khu bệnh
@@ -279,7 +279,7 @@ export function DeptWardClient() {
           </span>
         ) : null}
         {depts === null && !deptError ? (
-          <span role="status" className="his-state flex items-center gap-3 rounded-2xl border border-l-4 border-l-[#0A5C8C] bg-gradient-to-b from-[#F4F9FC] to-white p-4 text-sm font-medium text-[#04263B] shadow-sm">Đang tải danh sách khoa…</span>
+          <span role="status" className="his-state flex items-center gap-3 rounded-lg border border-l-4 border-l-[#003087] p-4 text-sm font-medium text-[#00215C] shadow-sm">Đang tải danh sách khoa…</span>
         ) : null}
         {depts !== null && depts.length === 0 ? (
           <span data-testid="dept-ward-no-dept" className="text-sm text-slate-600">
@@ -309,7 +309,7 @@ export function DeptWardClient() {
       </p>
 
       {deptError ? (
-        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 rounded-2xl border-l-4 border-l-red-600 bg-gradient-to-b from-red-50 to-white shadow-sm">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 rounded-lg border-l-4 border-l-red-600 shadow-sm">
           <p className="text-sm text-red-700">
             Không tải được danh sách khoa: {deptError}
           </p>
@@ -354,7 +354,7 @@ export function DeptWardClient() {
       ) : null}
 
       {ward.kind === 'error' ? (
-        <div role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 rounded-2xl border-l-4 border-l-red-600 bg-gradient-to-b from-red-50 to-white shadow-sm">
+        <div role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 rounded-lg border-l-4 border-l-red-600 shadow-sm">
           <p className="text-sm text-red-700">
             Không tải được khu bệnh của khoa: {ward.message}
           </p>
@@ -385,7 +385,7 @@ export function DeptWardClient() {
             <legend className="text-sm font-medium text-slate-700">
               Khu bệnh liên kết <span aria-live="polite">({selected.length}/{ward.options.length} đã chọn)</span>
             </legend>
-            <div tabIndex={0} role="region" aria-label="Danh sách khu bệnh liên kết (cuộn dọc)" className="mt-2 max-h-96 overflow-y-auto rounded-md border border-slate-200 p-3 rounded-2xl bg-gradient-to-b from-white to-slate-50 shadow-inner shadow-sm">
+            <div tabIndex={0} role="region" aria-label="Danh sách khu bệnh liên kết (cuộn dọc)" className="mt-2 max-h-96 overflow-y-auto rounded-md border border-slate-200 p-3 rounded-lg shadow-sm">
               <ul className="space-y-2">
                 {ward.options.map((o) => (
                   <li key={o.code}>
@@ -418,7 +418,7 @@ export function DeptWardClient() {
           disabled={saving || depts === null}
           aria-describedby={saveError ? 'dept-ward-save-error' : undefined}
           onClick={() => void onSave()}
-          className="inline-flex min-h-[44px] items-center rounded-md bg-[#0A4D73] px-4 py-2 text-sm font-medium text-white hover:bg-[#073B5C] disabled:bg-slate-400"
+          className="inline-flex min-h-[44px] items-center rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white hover:bg-[#00215C] disabled:bg-slate-400"
         >
           {saving ? 'Đang lưu…' : 'Lưu liên kết khu bệnh'}
         </button>

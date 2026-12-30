@@ -67,13 +67,13 @@ export function SystemAppsClient() {
         });
 
   return (
-    <div>
+    <div className="w-full max-w-none">
       {/* dot-2712 (X-21): search landmark + submit native, ô tìm
           controls lưới đích. */}
       <form
         role="search"
         aria-label="Tìm kiếm ứng dụng hệ thống"
-        className="mb-4 flex flex-wrap items-end gap-2"
+        className="mb-4 flex w-full max-w-none flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
         onSubmit={(e) => e.preventDefault()}
       >
         <label className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
@@ -86,7 +86,7 @@ export function SystemAppsClient() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Ví dụ: cổng mới"
-            className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-[#0A4D73] focus:ring-2 focus:ring-[#0A5C8C]"
+            className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
           />
         </label>
       </form>
@@ -153,7 +153,7 @@ export function SystemAppsClient() {
         <section
           id="app-detail-panel"
           aria-labelledby="app-detail-heading"
-          className="mt-6 rounded-md border border-slate-200 bg-slate-50 p-4"
+          className="mt-6 w-full max-w-none rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
           data-testid="app-detail"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">

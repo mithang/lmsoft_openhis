@@ -21,6 +21,13 @@ import { GridEmptyState, GridLoadingState } from './DataStates';
  * từng trang. Chỉ trình bày: không đổi nghiệp vụ/API/route/handler,
  * giữ nguyên testid, aria-label, chữ trạng thái và thứ tự DOM mà
  * các khóa X-21/X-36 đang kiểm. Tiếng Việt có dấu đầy đủ.
+ *
+ * MẪU 3 S1 (user chọn, senior tự duyệt — docs/mau3-s1.md): badge
+ * trạng thái/chip mã/chỉ báo phân trang bỏ nền màu sặc sỡ, về
+ * trắng + viền xám #D8DDE0 + chữ đen (chấm xanh đậm duy nhất
+ * #003087, cảnh báo/nguy hiểm giữ chữ hổ phách/đỏ đậm vì là tín
+ * hiệu an toàn) qua lớp mẫu 3 cuối globals.css; nguyên văn chữ,
+ * testid, aria giữ nguyên, bảng trải hết chiều ngang.
  */
 
 export type StatusBadgeTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';

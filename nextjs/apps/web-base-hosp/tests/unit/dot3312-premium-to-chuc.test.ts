@@ -24,11 +24,10 @@ const permTree = tc('vai-tro/PermissionTree.tsx');
 const role = tc('vai-tro/RoleClient.tsx');
 
 describe('dot-3312 hero + thẻ chỉ số sâu hơn', () => {
-  it('hero thêm vệt sáng chéo, vạch nhấn, vòng trang trí, bo góc lớn', () => {
-    expect(premium).toContain('rounded-3xl');
-    expect(premium).toContain('linear-gradient(115deg');
-    expect(premium).toContain('from-[#1283C3] via-[#5FA8CF] to-[#9CC6DE]');
-    expect(premium).toContain('backdrop-blur-md');
+  it('đầu trắng full ngang, không vệt sáng/kính mờ', () => {
+    expect(premium).toContain('his-hero tc5-hero mb-5 w-full max-w-none rounded-lg');
+    expect(premium).not.toContain('linear-gradient');
+    expect(premium).not.toContain('backdrop-blur');
     expect(premium).toContain('data-testid="to-chuc-hero"');
   });
 
@@ -73,18 +72,20 @@ describe('dot-3312 badge + trạng thái dùng chung', () => {
 
 describe('dot-3312 bảng/form/chi tiết premium', () => {
   it('bảng khung bo góc bóng, đầu gradient chữ hoa, chip mã, pill đếm', () => {
-    expect(users).toContain('overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-md');
+    expect(users).toContain('overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm');
     expect(users).toContain('his-table-count');
     expect(users).toContain('his-code-chip');
     expect(staff).toContain('his-code-chip');
-    expect(tc('nut-chuc-nang/ModuleButtonClient.tsx')).toContain('from-[#073B5C] to-[#0A5C8C]');
-    expect(tc('nut-chuc-nang/ModuleButtonClient.tsx')).toContain('even:bg-slate-50/70 hover:bg-[#F4F9FC]');
+    expect(tc('nut-chuc-nang/ModuleButtonClient.tsx')).toContain('#003087');
+    expect(tc('nut-chuc-nang/ModuleButtonClient.tsx')).not.toContain('bg-gradient');
+    expect(tc('nut-chuc-nang/ModuleButtonClient.tsx')).toContain('even:bg-slate-50 hover:bg-slate-100');
   });
 
-  it('form thẻ nền nhạt, ô nhập focus ring, nút chính gradient', () => {
+  it('form thẻ trắng, ô nhập focus ring, nút chính phẳng', () => {
     expect(role).toContain('his-form-card');
-    expect(role).toContain('focus:ring-2 focus:ring-[#0A5C8C]/40');
-    expect(role).toContain('bg-gradient-to-br from-[#0A4D73] to-[#062F49]');
+    expect(role).toContain('focus:ring-2 focus:ring-[#003087]/40');
+    expect(role).toContain('bg-[#003087] px-4 py-2 text-sm font-medium text-white hover:bg-[#00215C]');
+    expect(role).not.toContain('bg-gradient');
     expect(role).toContain('rounded-full font-semibold');
   });
 
@@ -101,7 +102,7 @@ describe('dot-3312 bảng/form/chi tiết premium', () => {
 describe('dot-3312 cây menu/phân quyền rõ cấp', () => {
   it('cây quyền badge cấp, dòng đã chọn/một phần phân biệt, checkbox nguyên vẹn', () => {
     expect(permTree).toContain('Cấp {node.depth + 1}');
-    expect(permTree).toContain('border-l-[#0A5C8C] bg-[#F4F9FC]/80');
+    expect(permTree).toContain('border-l-[#003087] bg-white/80');
     expect(permTree).toContain('border-l-amber-500');
     expect(permTree).toContain('data-permission-check=""');
     expect(permTree).toContain('el.indeterminate = isPartial && !isChecked');

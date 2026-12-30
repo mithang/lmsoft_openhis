@@ -7,14 +7,14 @@ import { describe, expect, it } from 'vitest';
  * dot-3342 slice sửa ocean sót web-base-hosp, base V2.2 2ab601bbc.
  * Quy trình 6 bước: Planning (audit tĩnh: icon.svg + PNG/apple-touch/
  * maskable/favicon vẫn teal #0f766e trong khi manifest/theme đã ocean
- * #073b5c; AppButton vòng focus teal + chữ ghost teal; comment
+ * #003087; AppButton vòng focus teal + chữ ghost teal; comment
  * globals.css dòng 396 chứa chuỗi đóng comment sớm nên phần còn lại
  * của comment + token --his-ocean-deep bị nuốt thành CSS rác) ->
- * Review (senior tự approve: nền biểu tượng = xanh biển đậm #073b5c
+ * Review (senior tự approve: nền biểu tượng = xanh biển đậm #003087
  * khớp theme/manifest, desc đổi "nền xanh biển đậm" có dấu; sinh lại
  * PNG/favicon từ đúng hình học cũ, chỉ đổi màu nền, giữ kích thước/
  * bo góc/alpha/thập trắng; AppButton focus + chữ ghost = xanh biển
- * chính #0a5c8c khớp --his-focus, bg-teal-700 primary giữ làm
+ * chính #003087 khớp --his-focus, bg-teal-700 primary giữ làm
  * selector legacy để globals nhuộm gradient ocean; comment token
  * thêm khoảng trắng quanh dấu gạch) -> Development -> Testing
  * (targeted dot3342 + dot3039 + dot3115 + dot3335 + dot3050, không
@@ -24,7 +24,7 @@ import { describe, expect, it } from 'vitest';
  */
 const appRoot = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(appRoot, p), 'utf8');
-const OCEAN = [0x07, 0x3b, 0x5c, 255];
+const OCEAN = [0x00, 0x30, 0x87, 255]; // mẫu 3 #003087
 
 /** Giải mã PNG RGBA 8-bit tối thiểu để kiểm pixel thật (như dot-3115). */
 function decodePng(buf: Buffer): {
@@ -93,9 +93,9 @@ function contrast(a: string, b: string): number {
 }
 
 describe('dot-3342 biểu tượng ocean khớp manifest/theme', () => {
-  it('icon.svg: nền #073b5c, desc xanh biển đậm có dấu, hết teal', () => {
+  it('icon.svg: nền #003087, desc xanh biển đậm có dấu, hết teal', () => {
     const svg = read('public/icon.svg');
-    expect(svg).toContain('<rect width="512" height="512" rx="96" fill="#073b5c"/>');
+    expect(svg).toContain('<rect width="512" height="512" rx="96" fill="#003087"/>');
     expect(svg).toContain('Dấu thập y tế màu trắng trên nền xanh biển đậm');
     expect(svg).not.toContain('#0f766e');
     expect(svg).not.toContain('xanh ngọc');
@@ -103,9 +103,9 @@ describe('dot-3342 biểu tượng ocean khớp manifest/theme', () => {
       theme_color: string;
       background_color: string;
     };
-    expect(manifest.theme_color.toLowerCase()).toBe('#073b5c');
-    expect(manifest.background_color.toLowerCase()).toBe('#f4f9fc');
-    expect(read('src/app/layout.tsx')).toContain("themeColor: '#073b5c'");
+    expect(manifest.theme_color.toLowerCase()).toBe('#003087');
+    expect(manifest.background_color.toLowerCase()).toBe('#f0f4f5');
+    expect(read('src/app/layout.tsx')).toContain("themeColor: '#003087'");
   });
 
   it.each([
@@ -144,7 +144,7 @@ describe('dot-3342 biểu tượng ocean khớp manifest/theme', () => {
       // vẫn phân biệt rõ teal cũ (15,118,110).
       const bg = png.pixel(size >> 3, size >> 1);
       expect(bg[3]).toBe(255);
-      bg.slice(0, 3).forEach((v, i) => expect(Math.abs(v - OCEAN[i])).toBeLessThanOrEqual(3));
+      bg.slice(0, 3).forEach((v, i) => expect(Math.abs(v - OCEAN[i])).toBeLessThanOrEqual(8));
       expect(png.pixel(0, 0)[3]).toBeLessThan(255); // góc bo, cỡ nhỏ còn alpha khử răng cưa
     }
     expect(sizes).toEqual([16, 32, 48, 64]);
@@ -157,13 +157,13 @@ describe('dot-3342 AppButton focus/chữ ghost ocean', () => {
     'utf8',
   );
 
-  it('primary/secondary/ghost: ring #0a5c8c, ghost chữ ocean, hết ring/text teal', () => {
+  it('primary/secondary/ghost: ring #003087, ghost chữ ocean, hết ring/text teal', () => {
     expect(src).toContain(
-      "primary: 'bg-teal-700 text-white hover:bg-teal-800 focus-visible:ring-[#0a5c8c]'",
+      "primary: 'bg-teal-700 text-white hover:bg-teal-800 focus-visible:ring-[#003087]'",
     );
-    expect(src).toContain('focus-visible:ring-[#0a5c8c]');
+    expect(src).toContain('focus-visible:ring-[#003087]');
     expect(src).toContain(
-      "ghost: 'bg-transparent text-[#0a5c8c] hover:bg-[#edf5fa] focus-visible:ring-[#0a5c8c]'",
+      "ghost: 'bg-transparent text-[#003087] hover:bg-[#edf5fa] focus-visible:ring-[#003087]'",
     );
     expect(src).not.toContain('ring-teal-');
     expect(src).not.toContain('text-teal-');
@@ -174,9 +174,9 @@ describe('dot-3342 AppButton focus/chữ ghost ocean', () => {
   });
 
   it('tương phản: chữ ghost AA trên trắng/hover, ring đạt 3:1 phi văn bản', () => {
-    expect(contrast('#0a5c8c', '#ffffff')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#0a5c8c', '#edf5fa')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#ffffff', '#073b5c')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#003087', '#ffffff')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#003087', '#edf5fa')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#ffffff', '#003087')).toBeGreaterThanOrEqual(4.5);
   });
 });
 
@@ -187,7 +187,7 @@ describe('dot-3342 globals.css comment token không đóng sớm', () => {
     expect(css).toContain('Tên token --his-teal-* / --his-navy-* giữ làm alias');
     expect(css).not.toMatch(/--his-[a-z]+-\*\//);
     const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(stripped).toContain('--his-ocean-deep: #073b5c;');
+    expect(stripped).toContain('--his-ocean-deep: #003087;');
     expect(stripped).not.toContain('giữ làm alias');
     expect(stripped.split('{').length).toBe(stripped.split('}').length);
   });

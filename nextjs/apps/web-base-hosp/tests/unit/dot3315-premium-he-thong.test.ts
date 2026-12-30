@@ -29,16 +29,15 @@ describe('dot-3315 hero thẻ kính phạm vi màn hình', () => {
   for (const rel of HERO_PAGES) {
     it(`${rel}: lưới hero hai cột + thẻ kính, tiêu đề giữ nguyên`, () => {
       const src = read(rel);
-      expect(src).toContain(
-        'className="relative grid gap-5 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-end"',
-      );
+      // Mẫu 3: đầu trắng full ngang hai cột, không thẻ kính.
+      expect(src).toMatch(/grid w-full gap-[45] lg:grid-cols-\[minmax\(0,1fr\)_17rem\]/);
+      expect(src).toContain('bg-white');
       expect(src).toContain('aria-label="Tóm tắt phạm vi màn hình"');
-      expect(src).toContain('backdrop-blur-sm');
+      expect(src).not.toContain('backdrop-blur');
+      expect(src).not.toContain('bg-gradient');
       expect(src).toContain('Phạm vi màn hình');
       expect(src).toContain('Tài khoản hiện tại:');
-      expect(src).toContain(
-        'className="mt-1 text-[clamp(1.5rem,6vw,2rem)] font-extrabold leading-tight tracking-tight"',
-      );
+      expect(src).toMatch(/<h1 className="mt-1 [^"]*font-extrabold leading-tight tracking-tight text-\[#003087\]/);
     });
   }
 
@@ -70,7 +69,7 @@ describe('dot-3315 thẻ hướng dẫn thao tác', () => {
       const src = read(rel);
       expect(src).toContain(`aria-label="${aria}"`);
       expect(src).toContain(card);
-      expect(src.match(/motion-safe:hover:-translate-y-0\.5/g)?.length).toBeGreaterThanOrEqual(3);
+      expect(src.match(/before:bg-\[#003087\]/g)?.length).toBeGreaterThanOrEqual(3);
     });
   }
 
@@ -78,7 +77,8 @@ describe('dot-3315 thẻ hướng dẫn thao tác', () => {
     const src = read('src/app/thong-bao/page.tsx');
     expect(src).toContain('aria-label="Cách đọc thông báo trên màn này"');
     expect(src).toContain('Hộp tin trống nghĩa là gì');
-    expect(src).toContain('from-[#0A5C8C] to-[#062F49]');
+    expect(src).toContain('before:bg-[#003087]');
+    expect(src).not.toContain('bg-gradient');
     expect(src).toContain('<NoticeCenter expectedUserCode={operator.userCode ?? \'\'} />');
     expect(src).toContain('<NoticeSendForm expectedUserCode={operator.userCode ?? \'\'} />');
   });
@@ -127,7 +127,7 @@ describe('dot-3315 chỉ số thật báo cáo và tư vấn', () => {
   });
 
   it('tư vấn: thẻ chuyên gia nổi rõ khi đã tích, ô tích giữ nguyên hợp đồng', () => {
-    expect(consult).toContain('has-[:checked]:border-[#1283C3]');
+    expect(consult).toContain('has-[:checked]:border-[#003087]');
     expect(consult).toContain('has-[:checked]:bg-[#F4F9FC]');
     expect(consult).toContain('data-testid={`consult-expert-check-${expert.gh}`}');
     expect(consult).toContain('checked={picked.includes(expert.gh)}');
@@ -149,7 +149,8 @@ describe('dot-3315 biểu mẫu gửi thông báo thẻ kính theo mục', () =>
   const notice = read('src/components/NoticeSendForm.tsx');
 
   it('đầu thẻ kính + chip phạm vi thật, hai mục đánh số rõ ràng', () => {
-    expect(notice).toContain('from-[#F4F9FC] via-white to-[#F4F9FC]/70');
+    expect(notice).toContain('bg-white');
+    expect(notice).not.toContain('bg-gradient');
     expect(notice).toContain('aria-label="Phạm vi gửi thông báo"');
     for (const chip of ['Đẩy theo thời gian thực', 'Không lưu hộp tin', 'Tối đa 500 mã người nhận']) {
       expect(notice).toContain(chip);
@@ -169,12 +170,12 @@ describe('dot-3315 biểu mẫu gửi thông báo thẻ kính theo mục', () =>
     expect(notice).toContain('Nội dung thông báo');
     expect(notice).toContain("'Gửi tin nhắn'");
     expect(notice.split('className="his-field"').length - 1).toBe(2);
-    expect(notice).toContain('className="his-form-card his-surface mt-8"');
+    expect(notice).toContain('className="his-form-card his-surface mt-8 w-full"');
   });
 
   it('kết quả gửi có biểu tượng theo trạng thái, vai trò thông báo giữ nguyên', () => {
     expect(notice).toContain("role={result.ok ? 'status' : 'alert'}");
-    expect(notice).toContain("{result.ok ? 'bg-[#0A4D73]' : 'bg-red-700'}");
+    expect(notice).toContain("{result.ok ? 'bg-[#003087]' : 'bg-red-700'}");
     expect(notice).toContain('{result.text}');
   });
 });

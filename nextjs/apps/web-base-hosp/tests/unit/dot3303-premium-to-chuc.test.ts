@@ -36,20 +36,20 @@ const PAGES: Array<[string, string, string]> = [
 ];
 
 describe('dot-3303 hero Tổ chức dùng chung', () => {
-  it('banner gradient, trang trí kính, eyebrow, chip phạm vi, biểu tượng SVG', () => {
-    expect(premium).toContain('his-hero');
+  it('đầu trang trắng full ngang, eyebrow, chip phạm vi, biểu tượng SVG', () => {
+    expect(premium).toContain('his-hero tc5-hero mb-5 w-full max-w-none');
     expect(premium).toContain('data-testid="to-chuc-hero"');
     expect(premium).toContain('Quản trị tổ chức · Base HOSP');
     expect(premium).toContain('aria-label="Phạm vi màn hình"');
-    expect(premium).toContain('blur-3xl');
-    expect(premium).toContain('from-[#1283C3] via-[#5FA8CF] to-[#9CC6DE]');
+    expect(premium).not.toContain('blur-3xl');
+    expect(premium).not.toContain('bg-gradient');
     expect(premium).toContain('<svg');
     expect(premium).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
   });
 
-  it('h1 nâng kiểu chữ trên hero nhưng vẫn nguyên văn tại trang', () => {
-    expect(premium).toContain('[&_h1]:text-white');
-    expect(premium).toContain('[&_h1]:font-extrabold');
+  it('h1 chữ đậm trên nền trắng, nguyên văn tại trang', () => {
+    expect(premium).toContain('[&_h1]:text-slate-900');
+    expect(premium).toContain('[&_h1]:font-bold');
     expect(tc('vai-tro/page.tsx')).toContain('>Vai trò</h1>');
   });
 
@@ -115,22 +115,24 @@ describe('dot-3303 thẻ chỉ số từ dữ liệu thật', () => {
 });
 
 describe('dot-3303 bảng/biểu mẫu/trạng thái rỗng premium', () => {
-  it('tra cứu cơ sở: thẻ mục, đầu bảng gradient, badge hiệu lực, rỗng dạng thẻ', () => {
+  it('tra cứu cơ sở: thẻ mục, nút chính phẳng, rỗng dạng thẻ', () => {
     expect(organize).toContain('his-surface mt-8');
-    expect(organize).toContain('from-[#073B5C] to-[#0A5C8C]');
+    expect(organize).toContain('bg-[#003087] hover:bg-[#00215C]');
+    expect(organize).not.toContain('bg-gradient');
     expect(organize).toContain('his-state his-state-empty');
     expect(organize).toContain('Không có cơ sở nào khớp điều kiện tra cứu');
     expect(organize).toContain('id="org-grid-panel"');
     expect(organize).toContain('id="org-tree-list"');
   });
 
-  it('toolbar tìm kiếm dạng thẻ, nút chính gradient, badge khóa tài khoản', () => {
+  it('toolbar tìm kiếm dạng thẻ trắng, nút chính phẳng, badge khóa', () => {
     for (const src of [users, staff]) {
-      expect(src).toContain('rounded-2xl border border-slate-200 bg-white p-4 shadow-sm');
-      expect(src).toContain('from-[#0A4D73] to-[#062F49]');
-      expect(src).toContain('rounded-xl');
+      expect(src).toContain('rounded-lg border border-slate-200 bg-white p-4');
+      expect(src).toContain('bg-[#003087] hover:bg-[#00215C]');
+      expect(src).toContain('rounded-md');
+      expect(src).not.toContain('bg-gradient');
     }
     expect(users).toContain('bg-red-50 text-red-800 ring-red-200');
-    expect(users).toContain('bg-[#F4F9FC] text-[#073B5C] ring-[#C7DFEE]');
+    expect(users).toContain('bg-white text-[#003087] ring-slate-300');
   });
 });

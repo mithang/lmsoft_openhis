@@ -127,7 +127,7 @@ describe('dot-3316 KHẨN globals.css: cân bằng ngoặc, không unclosed bloc
 
 describe('dot-3316 hero đăng nhập: không thể trắng-trên-trắng', () => {
   it('lớp phủ shade chỉ làm tối: tương phản chữ hero tăng so với mốc AA dot-3308', () => {
-    // Điểm sáng nhất gradient hero #0a4d73 (dot-3335 ocean); shade
+    // Điểm sáng nhất gradient hero #003087 (dot-3335 ocean); shade
     // phủ xanh biển đậm rgb(7,59,92) alpha 0.12 (vùng giữa) tới 0.38.
     const lightest = hex('0a4d73');
     const shade = hex('073b5c');
@@ -141,23 +141,21 @@ describe('dot-3316 hero đăng nhập: không thể trắng-trên-trắng', () =
       expect(contrast(WHITE, glass)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(blend(TEAL_50, glass, 0.9), glass)).toBeGreaterThanOrEqual(4.5);
     }
-    expect(globals).toContain('rgb(7 59 92 / 0.38)');
-    expect(globals).toContain('rgb(7 59 92 / 0.12)');
+    expect(globals).toContain('rgb(0 48 135 / 0.38)');
+    expect(globals).toContain('rgb(0 48 135 / 0.12)');
     // Quầng sáng góc alpha thấp, không đủ làm sáng nền dưới chữ.
     expect(globals).toContain('rgb(127 195 230 / 0.08)');
-    expect(globals).toContain('rgb(18 131 195 / 0.08)');
+    expect(globals).toContain('rgb(0 48 135 / 0.08)');
   });
 
-  it('đăng nhập + khung chờ dùng shade/rings/accent/glass/form-accent/shine', () => {
+  it('đăng nhập + khung chờ: thẻ trắng vạch xanh đậm, không shade/kính', () => {
     for (const src of [login, loginLoading]) {
-      expect(src).toContain('his-hero-shade');
-      expect(src).toContain('his-hero-rings');
-      expect(src).toContain('his-accent-line');
-      expect(src).toContain('his-glass-card');
-      expect(src).toContain('his-form-accent');
+      expect(src).toContain('max-w-[26rem] border border-slate-200 border-t-4 border-t-[#003087] bg-white');
+      expect(src).not.toContain('his-hero-shade');
+      expect(src).not.toContain('bg-gradient');
       expect(src).not.toContain('text-teal-200');
     }
-    expect(login).toContain('his-btn-shine');
+    expect(login).toContain("backgroundColor: '#003087'");
     expect(login).toContain("fetch('/api/auth/login'");
     expect(login).toContain('body: JSON.stringify({ username, password })');
     expect(loginLoading).not.toContain('<button');
@@ -165,15 +163,15 @@ describe('dot-3316 hero đăng nhập: không thể trắng-trên-trắng', () =
 });
 
 describe('dot-3316 màn phụ premium đồng bộ', () => {
-  it('giới thiệu/chọn cơ sở/đổi mật khẩu: shade + rings + accent + thẻ premium', () => {
+  it('giới thiệu/chọn cơ sở/đổi mật khẩu: đầu trắng full ngang một xanh', () => {
     for (const src of [about, orgs, changePassword]) {
-      expect(src).toContain('his-hero-shade');
-      expect(src).toContain('his-hero-rings');
-      expect(src).toContain('his-accent-line');
-      expect(src).toContain('his-panel-premium');
+      expect(src).toContain('w-full');
+      expect(src).toContain('bg-white');
+      expect(src).toContain('#003087');
+      expect(src).not.toContain('his-hero-shade');
+      expect(src).not.toContain('bg-gradient');
       expect(src).not.toContain('text-teal-200');
     }
-    expect(changePassword).toContain('his-state-icon');
     expect(changePassword).toContain('<ChangePasswordClient');
     expect(changePassword).toContain('<LogoutButton />');
     expect(orgs).toContain('<OrgsClient />');
@@ -181,25 +179,24 @@ describe('dot-3316 màn phụ premium đồng bộ', () => {
 
   it('sản phẩm/phục hồi: hero phủ tối, eyebrow pill xanh biển nhạt, chip kính, config nguyên vẹn', () => {
     for (const page of crudPages) {
-      expect(page).toContain('className="his-hero relative overflow-hidden"');
-      expect(page).toContain('his-hero-shade');
-      expect(page).toContain('his-eyebrow-pill');
-      expect(page).toContain('his-chip-glass');
-      expect(page).toContain('bg-[#9CC6DE]'); // dot-3340 ocean: chấm eyebrow xanh biển nhạt, bỏ hổ phách
+      expect(page).toContain('w-full max-w-none rounded-lg border border-slate-200 border-t-4 border-t-[#003087] bg-white');
+      expect(page).not.toContain('his-hero-shade');
+      expect(page).not.toContain('bg-gradient');
+      expect(page).toContain('bg-[#003087]');
       expect(page).not.toContain('bg-amber-300');
       expect(page).not.toContain('text-teal-200');
       expect(page).toContain('<BaseCrudClient config={{');
       expect(page.match(/<h1/g)).toHaveLength(1);
     }
-    expect(productClient).toContain('his-premium-card');
+    expect(productClient).toContain('w-full max-w-none space-y-4 rounded-lg border border-slate-200 bg-white');
     expect(productClient).toContain('fetchProductUnits(browserFetch)');
     expect(productClient).toContain('data-testid="product-unit-select"');
   });
 
   it('loading skeleton premium, không nút/liên kết giả', () => {
-    expect(loading).toContain('his-hero-shade');
-    expect(loading).toContain('his-skeleton-card');
-    expect(loading).toContain('his-accent-line');
+    expect(loading).toContain('w-full bg-[#003087]');
+    expect(loading).toContain('ld-skeleton');
+    expect(loading).not.toContain('his-hero-shade');
     expect(loading).toContain('Đang tải trang…');
     expect(loading).not.toContain('<button');
     expect(loading).not.toContain('<a ');
@@ -207,10 +204,10 @@ describe('dot-3316 màn phụ premium đồng bộ', () => {
 
   it('error/404/forbidden: icon + shade + nút về trang chủ sẵn có, chữ eyebrow đạt AA', () => {
     for (const src of [errorPage, notFound, forbidden]) {
-      expect(src).toContain('his-state-icon');
-      expect(src).toContain('his-hero-shade');
-      expect(src).toContain('his-premium-card');
-      expect(src).toContain('his-btn-shine');
+      expect(src).toContain('w-full border border-[#D8DDE0] border-t-4');
+      expect(src).toContain('text-5xl font-extrabold');
+      expect(src).not.toContain('his-hero-shade');
+      expect(src).not.toContain('bg-gradient');
       expect(src).toContain('href="/"');
       expect(src).toContain('Về trang tổng quan');
       expect(src).not.toContain('text-teal-200');
@@ -225,7 +222,9 @@ describe('dot-3316 màn phụ premium đồng bộ', () => {
   });
 
   it('global-error tự chứa style nội tuyến, thẻ gradient đỏ chữ trắng AA', () => {
-    expect(globalError).toContain('linear-gradient(135deg, #450a0a, #7f1d1d 55%, #b91c1c)');
+    expect(globalError).toContain("background: '#F0F4F5'");
+    expect(globalError).toContain("borderTop: '4px solid #991B1B'");
+    expect(globalError).not.toContain('linear-gradient');
     expect(globalError).toContain('Đã xảy ra lỗi');
     expect(globalError).toContain('onClick={reset}');
     expect(globalError).toContain('href="/"');

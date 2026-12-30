@@ -35,35 +35,27 @@ export default async function ChooseOrgPage() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      {/* dot-3322 premium đợt 5: his-hero-premium xanh biển đậm sâu +
-          hoa văn/ECG trang trí, his-panel-premium cho ghi chú.
-          dot-3340 ocean sweep: hero xanh biển đậm #073B5C chữ sáng đạt AA, huy hiệu + điểm nhấn xanh biển sáng. Chỉ trình bày. */}
-      <header className="his-hero-premium pb-14 sm:pb-16">
-        <div aria-hidden="true" className="his-hero-pattern" />
-        <div aria-hidden="true" className="his-hero-shade" />
-        <div aria-hidden="true" className="his-hero-ecg">
-          <svg viewBox="0 0 600 44" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M0 26h90l14-14 18 24 14-10h84l14-18 20 28 14-10h92l14-14 18 24 14-10h194" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /></svg>
-        </div>
-        <div aria-hidden="true" className="his-hero-rings -right-20 -top-24 h-56 w-56" />
-        <div className="relative">
-          <p className="his-eyebrow-pill his-chip-glass">
-            <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#9CC6DE]" />
+      {/* Mẫu 3: đầu trang trắng nghiêm túc, xanh biển đậm một màu,
+          trải hết chiều ngang; chỉ trình bày. */}
+      <header className="w-full border border-[#D7E6F0] border-t-4 border-t-[#003087] bg-white px-4 py-5 text-slate-900 shadow-sm sm:px-6">
+        <div className="w-full">
+          <p className="inline-flex min-h-[32px] items-center gap-2 border border-[#C7DFEE] bg-[#F4F9FC] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#003087]">
+            <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />
             Tổ chức · Base HOSP
           </p>
-          <h1 className="his-hero-title mt-4 text-[clamp(1.65rem,6vw,2.4rem)]">
+          <h1 className="font-extrabold leading-tight tracking-tight text-[#003087] mt-4 text-[clamp(1.65rem,6vw,2.4rem)]">
             Chọn cơ sở y tế
           </h1>
-          <p className="his-hero-lede mt-2 max-w-3xl text-sm sm:text-base">
+          <p className="leading-relaxed text-slate-600 mt-2 text-sm sm:text-base">
             Danh sách cơ sở y tế trong hệ thống — dữ liệu thật từ hệ thống gốc, chỉ đọc.
           </p>
-          <span aria-hidden="true" className="his-accent-line mt-4" />
         </div>
       </header>
       {/* dot-2458: bo câu ghi cung so cơ so/mã của probe dot-124;
           ghi chu chọn/chuyển cơ so nam o OrgsClient theo du liệu that. */}
-      <p className="his-panel-premium mt-4 flex flex-wrap items-center gap-x-2 gap-y-2 px-4 py-2 text-sm leading-relaxed text-slate-600">
+      <p className="w-full border border-[#D7E6F0] bg-white shadow-sm mt-4 flex flex-wrap items-center gap-x-2 gap-y-2 px-4 py-2 text-sm leading-relaxed text-slate-600">
         Thêm/sửa/xóa cơ sở tại
-        <a href="/to-chuc" className="his-link-premium inline-flex min-h-[48px] min-w-[44px] touch-manipulation items-center rounded-full bg-[#0A4D73] px-4 font-semibold text-white shadow-md shadow-[#062F49]/20 hover:bg-[#073B5C] hover:shadow-lg">
+        <a href="/to-chuc" className="inline-flex min-h-[48px] min-w-[44px] touch-manipulation items-center rounded-full bg-[#003087] px-4 font-semibold text-white shadow-sm hover:bg-[#00215C] hover:shadow-lg">
           Quản lý tổ chức
         </a>
       </p>

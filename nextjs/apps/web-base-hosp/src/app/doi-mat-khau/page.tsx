@@ -33,40 +33,30 @@ export default async function MustChangePasswordPage() {
   const { operator } = resolution;
   const mustChangePassword = operatorMustChangePassword(operator);
   return (
-    <main className="his-auth-page mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-4 py-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
-      {/* dot-3322 premium đợt 5: his-hero-premium + hoa văn/ECG,
-          thẻ đổi mật khẩu nâng qua .his-auth-page trong globals.
-          dot-3302 premium mobile + dot-3308 premium: hero gradient đậm đồng bộ
-          đăng nhập xanh biển đậm #073B5C chữ sáng đạt AA (dot-3340
-          ocean sweep), huy hiệu + điểm nhấn xanh biển sáng; phiên hạn chế vẫn không có Shell/bottom nav,
+    <main className="flex min-h-dvh w-full flex-col bg-white px-4 py-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-8 lg:px-12">
+      {/* Mẫu 3: trắng nghiêm túc, xanh biển đậm một màu, trải hết
+          chiều ngang; phiên hạn chế vẫn không có Shell/bottom nav,
           không đổi luồng đổi mật khẩu/đăng xuất. */}
-      <header className="his-hero-premium pb-14 sm:pb-16">
-        <div aria-hidden="true" className="his-hero-pattern" />
-        <div aria-hidden="true" className="his-hero-shade" />
-        <div aria-hidden="true" className="his-hero-ecg">
-          <svg viewBox="0 0 600 44" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M0 26h90l14-14 18 24 14-10h84l14-18 20 28 14-10h92l14-14 18 24 14-10h194" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /></svg>
-        </div>
-        <div aria-hidden="true" className="his-hero-rings -right-16 -top-20 h-48 w-48" />
-        <div className="relative">
-          <p className="his-eyebrow-pill his-chip-glass">
-            <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#9CC6DE]" />
+      <header className="w-full border border-[#D7E6F0] border-t-4 border-t-[#003087] bg-white px-4 py-5 text-slate-900 shadow-sm sm:px-6">
+        <div className="w-full">
+          <p className="inline-flex min-h-[32px] items-center gap-2 border border-[#C7DFEE] bg-[#F4F9FC] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#003087]">
+            <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />
             Bảo mật tài khoản · Base HOSP
           </p>
           <div className="mt-4 flex min-w-0 items-center gap-3">
-            <span aria-hidden="true" className="his-state-icon shrink-0">
+            <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center bg-[#003087] text-white">
               <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" aria-hidden="true">
                 <path d="M12 3.5 5 6v5.2c0 4.4 2.9 7.6 7 9.3 4.1-1.7 7-4.9 7-9.3V6l-7-2.5Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
                 <path d="m9.2 11.8 2 2 3.6-3.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </span>
-            <h1 className="his-hero-title min-w-0 text-[clamp(1.65rem,6vw,2.4rem)]">
+            <h1 className="font-extrabold leading-tight tracking-tight text-[#003087] min-w-0 text-[clamp(1.65rem,6vw,2.4rem)]">
               Đổi mật khẩu
             </h1>
           </div>
-          <span aria-hidden="true" className="his-accent-line mt-4" />
         </div>
       </header>
-      <p className="his-panel-premium mt-4 px-4 py-3 text-[15px] leading-relaxed text-slate-700">
+      <p className="w-full border border-[#D7E6F0] bg-white shadow-sm mt-4 px-4 py-3 text-[15px] leading-relaxed text-slate-700">
         {mustChangePassword
           ? 'Tài khoản đang dùng mật khẩu tạm do quản trị đặt lại. Đổi mật khẩu cá nhân để tiếp tục sử dụng hệ thống.'
           : 'Đổi mật khẩu của tài khoản đang đăng nhập.'}
@@ -79,7 +69,7 @@ export default async function MustChangePasswordPage() {
         {!mustChangePassword ? (
           <a
             href="/"
-            className="his-link-premium inline-flex min-h-[52px] min-w-[44px] flex-1 touch-manipulation items-center justify-center rounded-2xl border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-800 shadow-sm hover:border-[#0A5C8C] hover:bg-[#F4F9FC] hover:shadow-md sm:flex-none"
+            className="inline-flex min-h-[52px] min-w-[44px] flex-1 touch-manipulation items-center justify-center rounded-lg border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-800 shadow-sm hover:border-[#003087] hover:bg-[#F4F9FC] hover:shadow-md sm:flex-none"
           >
             Về trang chủ
           </a>

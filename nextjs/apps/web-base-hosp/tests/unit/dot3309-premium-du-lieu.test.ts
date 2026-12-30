@@ -60,42 +60,37 @@ function contrast(a: string, b: string): number {
 }
 
 describe('dot-3309 khung premium dữ liệu cơ bản', () => {
-  it('hero gradient his-hero + họa tiết trang trí + badge nhóm + h1 trắng lớn', () => {
+  it('đầu trắng full ngang vạch trái xanh đậm, badge nhóm, h1 xanh đậm', () => {
     expect(premium).toContain(
-      'his-hero relative mb-6 overflow-hidden rounded-[24px] bg-gradient-to-br from-[#04263B] via-[#062F49] to-[#0A4D73]',
+      'his-hero relative mb-4 w-full rounded-lg border border-[#D7E6EF] border-l-4 border-l-[#003087] bg-white',
     );
-    expect(premium).toContain('shadow-[0_28px_60px_-24px_rgba(4,38,59,0.65)]');
+    expect(premium).not.toContain('bg-gradient');
     expect(premium).toContain('aria-hidden="true"');
-    expect(premium).toContain('pointer-events-none absolute inset-0');
-    expect(premium).toContain('bg-[#9CC6DE]');
-    expect(premium).toContain('uppercase tracking-[0.14em] text-[#F4F9FC]');
+    expect(premium).toContain('uppercase tracking-[0.14em] text-[#003087]');
     expect(premium).toContain(
-      '<h1 className="mt-5 max-w-3xl text-[30px] font-extrabold leading-[1.12] tracking-tight text-white sm:text-[38px]">',
+      '<h1 className="mt-3 text-2xl font-extrabold leading-tight tracking-tight text-[#003087] sm:text-3xl">',
     );
   });
 
-  it('thẻ tóm tắt kính mờ dl/dt/dd, thẻ his-surface bo góc đổ bóng, thẻ amber vạch trái', () => {
-    expect(premium).toContain('<dl className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">');
-    expect(premium).toContain('bg-white/10');
-    expect(premium).toContain('backdrop-blur-md');
+  it('thẻ tóm tắt trắng dl/dt/dd, thẻ mục full ngang, cảnh báo hổ phách', () => {
+    expect(premium).toContain('<dl className="mt-4 grid w-full grid-cols-1 gap-3 border-t border-[#D7E6EF] pt-4 sm:grid-cols-3">');
+    expect(premium).not.toContain('backdrop-blur');
     expect(premium).toContain(
-      'his-surface mt-6 min-w-0 rounded-[20px] border-slate-200/80 bg-gradient-to-b from-white to-slate-50/70 p-4 shadow-[0_20px_48px_-28px_rgba(15,23,42,0.5)]',
+      'his-surface relative mt-4 w-full overflow-hidden rounded-lg border border-[#D7E6EF] bg-white p-4 shadow-none sm:p-6',
     );
-    expect(premium).toContain('bg-gradient-to-b from-[#1283C3] to-[#0A5C8C]');
+    expect(premium).toContain('absolute inset-x-0 top-0 h-1 bg-[#003087]');
     expect(premium).toContain(
-      'rounded-[16px] border border-amber-200 border-l-4 border-l-amber-500 bg-amber-50/90',
+      'rounded-lg border border-amber-200 border-l-4 border-l-amber-500 bg-amber-50',
     );
     expect(premium).toContain('text-amber-900');
-    // Không tràn ngang mobile, không chữ Hán trong khung mới.
-    expect(premium).not.toMatch(/(^|[^-])width:\s*(100vw|[5-9]\d\dpx|\d{4,}px)/m);
     expect(premium).not.toMatch(/[\u4e00-\u9fff]/);
   });
 
   it('tương phản AA ≥4.5 cho chữ hero/amber/eyebrow (tính từ hex)', () => {
-    expect(contrast('#ffffff', '#0A4D73')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#F4F9FC', '#0A4D73')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#ffffff', '#003087')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#F4F9FC', '#003087')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('#78350f', '#fffbeb')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#0A4D73', '#ffffff')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#003087', '#ffffff')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('#0f172a', '#ffffff')).toBeGreaterThanOrEqual(4.5);
   });
 });

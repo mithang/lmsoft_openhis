@@ -40,7 +40,7 @@ describe('dot-3039 metadata layout', () => {
   });
 
   it('themeColor ở viewport, không khóa zoom (WCAG 1.4.4 giữ nguyên)', () => {
-    expect(layout).toContain("themeColor: '#073b5c'"); // dot-3335 ocean
+    expect(layout).toContain("themeColor: '#003087'"); // dot-3335 ocean
     expect(layout).not.toMatch(/maximumScale\s*:/);
     expect(layout).not.toMatch(/userScalable\s*:/);
     expect(layout).toContain('<html lang="vi"'); // dot-3327 thêm className biến font
@@ -57,8 +57,8 @@ describe('dot-3039 manifest.webmanifest', () => {
     expect(manifest.description).toContain('quản trị bệnh viện');
     expect(manifest.lang).toBe('vi-VN');
     expect(manifest.dir).toBe('ltr');
-    expect(manifest.theme_color).toBe('#073B5C'); // dot-3342 ocean
-    expect(manifest.background_color).toBe('#F4F9FC'); // dot-3342 ocean
+    expect(manifest.theme_color).toBe('#003087'); // dot-3342 ocean
+    expect(manifest.background_color).toBe('#F0F4F5'); // dot-3342 ocean
     expect(manifest.start_url).toBe('/');
     expect(manifest.scope).toBe('/');
     expect(manifest.display).toBe('standalone');
@@ -90,7 +90,7 @@ describe('dot-3039 icon.svg chung Viet HIS', () => {
 
   it('tự chứa: không tham chiếu ngoài, không script, màu chủ đạo khớp', () => {
     expect(svg).toContain('viewBox="0 0 512 512"');
-    expect(svg).toContain('fill="#073b5c"'); // dot-3342 ocean
+    expect(svg).toContain('fill="#003087"'); // dot-3342 ocean
     expect(svg).not.toContain('#0f766e');
     expect(svg).toContain('trên nền xanh biển đậm');
     expect(svg).not.toMatch(/<script|href=|url\(|@import/);

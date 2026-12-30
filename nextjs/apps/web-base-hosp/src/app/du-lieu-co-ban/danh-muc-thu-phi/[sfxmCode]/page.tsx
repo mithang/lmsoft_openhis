@@ -39,9 +39,9 @@ export default async function Page({ params }: { params: Promise<{ sfxmCode: str
           Thông tin hạng mục thu phí theo mã {decodeURIComponent(sfxmCode)}. Dữ liệu thật từ
           hệ thống gốc, chỉ đọc.
         </p>
-        <p className="mt-4 inline-flex max-w-full flex-wrap items-center gap-2 rounded-full bg-white/10 py-1.5 pl-3.5 pr-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#F4F9FC] ring-1 ring-inset ring-white/25 backdrop-blur">
+        <p className="mt-4 inline-flex max-w-full flex-wrap items-center gap-2 rounded-full bg-[#E8F3F9] py-1.5 pl-3.5 pr-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#003087] ring-1 ring-inset ring-[#B9D6E6]">
           Mã hạng mục
-          <code className="break-all rounded-full bg-white px-3 py-1 font-mono text-sm font-bold normal-case tracking-normal text-[#04263B] shadow-sm">
+          <code className="break-all rounded-full bg-[#003087] px-3 py-1 font-mono text-sm font-bold normal-case tracking-normal text-white">
             {decodeURIComponent(sfxmCode)}
           </code>
         </p>

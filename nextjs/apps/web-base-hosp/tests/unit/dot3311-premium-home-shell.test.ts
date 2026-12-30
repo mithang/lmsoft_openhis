@@ -20,18 +20,18 @@ const page = readFileSync(join(root, 'src/app/page.tsx'), 'utf8');
 const shell = readFileSync(join(root, 'src/components/Shell.tsx'), 'utf8');
 
 describe('dot-3311 hero trung tâm điều hành', () => {
-  it('lưới kỹ thuật + vòng conic + đường nhịp + dải nhấn, giữ his-hero', () => {
-    expect(page).toContain('his-hero relative');
-    expect(page).toContain('xl:grid-cols-[minmax(0,1fr)_340px]');
-    expect(page).toContain('conic-gradient(from 210deg');
-    expect(page).toContain('backgroundSize: \'56px 56px\'');
-    expect(page).toContain('from-[#1283C3] via-[#7FC4E8] to-[#1283C3]'); // dot-3337 ocean, bỏ cầu vồng
+  it('đầu trắng full ngang hai cột, không họa tiết/gradient', () => {
+    expect(page).toContain('his-hero mb-4 w-full border border-[#D0D7DE] bg-white');
+    expect(page).toContain('xl:grid-cols-[minmax(0,1fr)_360px]');
+    expect(page).not.toContain('conic-gradient');
+    expect(page).not.toContain('bg-gradient');
     expect(page).toContain('Trang chủ — Quản trị bệnh viện');
     expect(page).toContain('aria-label="Luồng quản trị năm bước"');
   });
 
-  it('panel kính trạng thái lấy nguyên gated thật, không số bịa', () => {
-    expect(page).toContain('backdrop-blur-xl');
+  it('panel trắng trạng thái lấy nguyên gated thật, không số bịa', () => {
+    expect(page).not.toContain('backdrop-blur');
+    expect(page).toContain('styles.statusPanel');
     expect(page).toContain('${gated.length - blockedCount}/${gated.length}');
     expect(page).toContain('((gated.length - blockedCount) / gated.length) * 100');
     expect(page).toContain('{g.name}');
@@ -43,31 +43,31 @@ describe('dot-3311 hero trung tâm điều hành', () => {
 });
 
 describe('dot-3311 KPI + menu nhanh + mô-đun', () => {
-  it('KPI watermark icon, nhãn phụ endpoint thật, thanh trạng thái', () => {
+  it('KPI thẻ trắng, nhãn phụ endpoint thật, thanh trạng thái', () => {
     expect(page).toContain('data-testid="home-kpi"');
     expect(page).toContain('gated.map((g, i)');
     expect(page).toContain('{g.endpoint}');
-    expect(page).toContain('text-[#0A4D73]/[0.07]');
-    expect(page).toContain('w-full bg-gradient-to-r from-[#1283C3] to-[#0A4D73]');
+    expect(page).toContain('data-mark={KPI_MARKS[i]}');
+    expect(page).toContain('h-full bg-[#003087]');
     expect(page).toContain('tabular-nums');
   });
 
-  it('menu nhanh vân chéo + icon nâng, giữ 5 mục, màu xanh biển, không liên kết giả', () => {
+  it('menu nhanh thẻ trắng, giữ 5 mục, một xanh, không liên kết giả', () => {
     expect(page).toContain('data-testid="home-quick-menu"');
-    expect(page).toContain('repeating-linear-gradient(135deg');
-    expect(page).toContain('group-hover/tile:scale-105');
+    expect(page).not.toContain('repeating-linear-gradient');
+    expect(page).toContain('styles.quickTile');
     for (const label of ['Ghi nợ ngoại trú', 'Hoàn phí nội trú', 'Chưa mở trong cổng này']) {
       expect(page).toContain(label);
     }
   });
 
-  it('thẻ mô-đun nhấn xanh biển thống nhất + mũi tên chip, giữ 17 liên kết', () => {
-    expect(page).toContain('GROUP_ACCENTS[gi].bar');
-    expect(page).toContain('GROUP_ACCENTS[gi].icon');
-    expect(page).toContain('group-hover/link:bg-[#0A4D73]');
-    const groups = page.slice(page.indexOf('const MENU_GROUPS'), page.indexOf('const KPI_STYLES'));
+  it('thẻ mô-đun trắng thống nhất, giữ 17 liên kết', () => {
+    expect(page).toContain('styles.moduleCard');
+    expect(page).toContain('GROUP_ICON_PATHS[gi]');
+    expect(page).toContain('styles.moduleLink');
+    const groups = page.slice(page.indexOf('const MENU_GROUPS'), page.indexOf('const KPI_MARKS'));
     expect(groups.match(/\{ href: '\//g)).toHaveLength(17);
-    expect(page.match(/his-surface mt-8 rounded-\[16px\]/g)).toHaveLength(5);
+    expect(page.match(/his-surface mt-4 w-full border border-\[#D0D7DE\] bg-white/g)).toHaveLength(5);
     expect(page).toContain('min-h-[44px]');
     expect(page).not.toMatch(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
   });
@@ -82,23 +82,20 @@ describe('dot-3311 KPI + menu nhanh + mô-đun', () => {
 });
 
 describe('dot-3311 Shell premium đợt 4', () => {
-  it('sidebar lưới mờ, thương hiệu phát sáng, nav active sâu + giảm chuyển động', () => {
-    expect(shell).toContain('bh-sidebar-mesh');
-    expect(shell).toContain('bh-brand-glow');
-    expect(shell).toContain('background: #ffffff;');
-    expect(shell).toContain('transform: translateX(2px)');
-    expect(shell).toContain('prefers-reduced-motion: reduce');
-    expect(shell).toContain('Viet HIS — Base HOSP');
+  it('thanh trên xanh đậm phẳng, menu ngang, không sidebar', () => {
+    expect(shell).not.toContain('bh-sidebar-mesh');
+    expect(shell).toContain('.bh-topbar { background: #003087; }');
+    expect(shell).toContain('background: #ffffff; border-bottom: 1px solid #d8dde0;');
+    expect(shell).toContain('Viet HIS');
+    expect(shell).toContain('— Base HOSP');
     expect(shell).toContain('<DynamicMenuNav userCode={userCode} />');
   });
 
-  it('header kính gradient, chip ngữ cảnh + tài khoản gradient tối, chỉ liên kết thật', () => {
-    expect(shell).toContain('bg-white/95');
-    expect(shell).toContain('backdrop-blur-md');
+  it('menu ngang trắng + breadcrumb, chỉ liên kết thật', () => {
+    expect(shell).toContain('bh-menubar no-print sticky top-0 z-30 w-full');
+    expect(shell).not.toContain('backdrop-blur');
     expect(shell).toContain('aria-label="Đường dẫn vị trí"');
-    expect(shell).toContain('Base HOSP · Quản trị bệnh viện');
-    expect(shell).toContain('bg-[#073B5C]');
-    expect(shell).toContain('hover:bg-[#0A4D73] hover:text-white');
+    expect(shell).toContain('· Quản trị bệnh viện');
     expect(shell).toContain('href="/thong-bao"');
     expect(shell).not.toContain('type="search"');
     expect((shell.match(/min-h-\[44px\]/g) ?? []).length).toBeGreaterThanOrEqual(3);
@@ -107,10 +104,11 @@ describe('dot-3311 Shell premium đợt 4', () => {
 
   it('giữ hợp đồng cũ: landmark, skip-link, đăng xuất, userCode thật', () => {
     expect(shell).toContain('href="#base-hosp-main-content"');
-    expect(shell).toMatch(/<aside\s+aria-label="Thanh bên quản trị Base HOSP"/);
-    expect(shell).toMatch(/<main\s+id="base-hosp-main-content" tabIndex=\{-1\}/);
-    expect((shell.match(/<LogoutButton \/>/g) ?? []).length).toBe(2);
-    expect(shell).toContain('<strong>{userCode}</strong>');
+    expect(shell).toMatch(/<header className="bh-topbar/);
+    expect(shell).not.toContain('<aside');
+    expect(shell).toMatch(/<main\s+id="base-hosp-main-content"\s+tabIndex=\{-1\}/);
+    expect((shell.match(/<LogoutButton \/>/g) ?? []).length).toBe(1);
+    expect(shell).toContain('<strong className="font-semibold">{userCode}</strong>');
     expect(shell).not.toContain('usePathname');
   });
 });

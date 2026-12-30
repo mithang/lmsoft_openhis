@@ -34,7 +34,7 @@ export default async function ChanDoanPage() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      {/* dot-3309 premium dữ liệu cơ bản: hero gradient + badge nhóm +
+      {/* dot-3309 premium dữ liệu cơ bản: hero phẳng một màu + badge nhóm +
           thẻ tóm tắt trình bày (không bịa số) theo mẫu trang chủ. */}
       <DuLieuHero
         badge="Dữ liệu cơ bản · Lâm sàng"

@@ -73,7 +73,7 @@ export default async function Page({
   const fakeRootEnvOff = panelState === 'marker_env_off';
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      {/* dot-3303 premium: banner hero Tổ chức (chỉ trình bày). */}
+      {/* Mẫu 3 S3: đầu trang trắng nghiêm túc (chỉ trình bày). */}
       <ToChucHero
         icon="nut"
         description="Chọn menu để xem và quản trị các nút chức năng thuộc menu đó, kèm ủy quyền cơ sở theo từng nút. Thao tác ghi theo đúng quyền của tài khoản hiện tại."
@@ -81,8 +81,8 @@ export default async function Page({
       >
         <h1 className="text-2xl font-bold text-slate-900">Nút chức năng</h1>
       </ToChucHero>
-      {/* dot-3318 premium đợt 5: phạm vi trình bày riêng nhóm Tổ chức. */}
-      <div className="tc5-scope">
+      {/* Mẫu 3 S3: phạm vi full màn hình riêng nhóm Tổ chức. */}
+      <div className="tc5-scope w-full max-w-none">
       <ModuleButtonClient
         isRoot={isRoot}
         canAuthOrgs={isRoot || isFakeRoot}
