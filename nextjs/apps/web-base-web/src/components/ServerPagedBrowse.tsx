@@ -20,7 +20,29 @@ import { AppButton, AppTable, ErrorState, LoadingState } from '@his-next/ui-web'
  * thẻ điều kiện tìm vạch gradient + gợi ý chỉ đọc, huy hiệu đếm vạch
  * nhấn, liên kết Xem dạng nút viền ocean đủ 44px. Chỉ trình bày —
  * không đổi API, nghiệp vụ, route hay data-testid.
+ * Vòng 22 S4 a11y: nút phân trang nêu trang đích + danh mục
+ * (browsePageLabel dùng chung cho tra cứu chẩn đoán/nhóm thu phí),
+ * tìm/chuyển trang xong tiêu điểm về dòng đếm kết quả thay vì rơi
+ * về đầu trang khi vùng kết quả bị thay bằng trạng thái tải, nút
+ * xóa điều kiện ở trạng thái rỗng có nhãn ngữ cảnh + viền
+ * focus-visible ocean. Không đổi nghiệp vụ/API/route.
  */
+
+/**
+ * Nhãn nút phân trang nêu trang đích và ngữ cảnh danh mục, bắt
+ * đầu đúng chữ nhìn thấy (Label in Name): "Trang trước, tới
+ * trang 2 — Hạng mục thu phí nhóm 04". Trang đích kẹp tối thiểu
+ * 1, ngữ cảnh trống lùi "danh mục" để nhãn không cụt.
+ */
+export function browsePageLabel(
+  direction: 'prev' | 'next',
+  targetPage: number,
+  context: string,
+): string {
+  const target = Number.isFinite(targetPage) ? Math.max(1, Math.trunc(targetPage)) : 1;
+  const ctx = context.trim() || 'danh mục';
+  return `${direction === 'prev' ? 'Trang trước' : 'Trang sau'}, tới trang ${target.toLocaleString('vi-VN')} — ${ctx}`;
+}
 
 export interface BrowseField {
   name: string;
@@ -161,6 +183,20 @@ export function ServerPagedBrowse({
   // nút đang loading) thì response cũ về sau không ghi đè
   // trang mới, không tắt loading sớm, lỗi cũ không che kết quả mới.
   const loadReq = useRef(createLatestRequest());
+  // Vòng 22 S4: tìm/chuyển trang thay vùng kết quả bằng trạng
+  // thái tải nên nút đang giữ tiêu điểm bị gỡ khỏi DOM, tiêu
+  // điểm rơi về đầu trang. Ghi nhớ thao tác của người dùng để
+  // khi tải xong đưa tiêu điểm về dòng đếm kết quả (lỗi thì về
+  // vùng kết quả chứa nút thử lại); tải lần đầu không cướp
+  // tiêu điểm.
+  const pendingResultFocusRef = useRef(false);
+  const countRef = useRef<HTMLParagraphElement | null>(null);
+  const resultRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (loading || !pendingResultFocusRef.current) return;
+    pendingResultFocusRef.current = false;
+    (countRef.current ?? resultRef.current)?.focus();
+  }, [loading]);
 
   const fetchPage = useCallback(
     async (p: Record<string, string>, pageNum: number) => {
@@ -214,11 +250,13 @@ export function ServerPagedBrowse({
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    pendingResultFocusRef.current = true;
     setPage(1);
     void fetchPage(params, 1);
   }
 
   function gotoPage(next: number) {
+    pendingResultFocusRef.current = true;
     setPage(next);
     void fetchPage(params, next);
   }
@@ -229,7 +267,7 @@ export function ServerPagedBrowse({
         onSubmit={onSubmit}
         className="relative flex flex-col gap-4 overflow-hidden rounded-[var(--his-radius-md)] border border-[var(--his-ocean-border)] bg-white p-4 pt-5 shadow-[0_4px_14px_rgb(7_59_92/0.08)]"
         role="search"
-        aria-label="Điều kiện tìm kiếm danh mục"
+        aria-label={`Điều kiện tìm kiếm: ${caption}`}
       >
         <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[image:var(--his-gradient-primary)]" />
         <p className="text-sm leading-relaxed text-[var(--his-ocean-text-muted)]">
@@ -270,24 +308,24 @@ export function ServerPagedBrowse({
           </div>
         ) : null}
         <div>
-          <AppButton type="submit" loading={loading}>
+          <AppButton type="submit" loading={loading} aria-label={`${searchLabel} — ${caption}`}>
             {searchLabel}
           </AppButton>
         </div>
       </form>
 
-      <div className="mt-4 min-w-0" data-testid="server-paged-result" aria-busy={loading || undefined}>
+      <div ref={resultRef} tabIndex={-1} className="mt-4 min-w-0 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]" data-testid="server-paged-result" aria-busy={loading || undefined}>
         {loading ? (
           <LoadingState label="Đang tải dữ liệu thật từ API gốc…" />
         ) : error ? (
           <ErrorState
             title="Không tải được dữ liệu"
             description={error}
-            onRetry={() => void fetchPage(params, page)}
+            onRetry={() => { pendingResultFocusRef.current = true; void fetchPage(params, page); }}
           />
         ) : (
           <>
-            <p role="status" aria-live="polite" className="mb-2 inline-flex min-h-[44px] max-w-full items-center break-words rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] border-l-4 border-l-[var(--his-ocean-primary)] px-4 py-2 text-sm font-semibold tabular-nums text-[var(--his-ocean-header)] [overflow-wrap:anywhere]" data-testid="server-paged-count">
+            <p ref={countRef} tabIndex={-1} role="status" aria-live="polite" className="mb-2 inline-flex min-h-[44px] max-w-full items-center break-words rounded-full border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] border-l-4 border-l-[var(--his-ocean-primary)] px-4 py-2 text-sm font-semibold tabular-nums text-[var(--his-ocean-header)] [overflow-wrap:anywhere] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)]" data-testid="server-paged-count">
               {total === 0
                 ? 'Không tìm thấy dòng dữ liệu nào với điều kiện trên.'
                 : `Tìm thấy ${total.toLocaleString('vi-VN')} dòng dữ liệu thật (đang xem trang ${page.toLocaleString('vi-VN')} / ${totalPages.toLocaleString('vi-VN')}).`}
@@ -338,8 +376,10 @@ export function ServerPagedBrowse({
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-sm font-medium text-[var(--his-ocean-header)] transition hover:border-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)] focus-visible:ring-offset-1"
+                  aria-label={`Xóa điều kiện tìm ${caption} và tải lại`}
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--his-radius-sm)] border border-[var(--his-control-border)] bg-white px-3 py-2 text-sm font-medium text-[var(--his-ocean-header)] transition hover:border-[var(--his-ocean-primary)] hover:bg-[var(--his-ocean-tint)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--his-ocean-primary)] focus-visible:ring-2 focus-visible:ring-[var(--his-ocean-accent)]"
                   onClick={() => {
+                    pendingResultFocusRef.current = true;
                     setParams(defaultParams);
                     setPage(1);
                     void fetchPage(defaultParams, 1);
@@ -350,14 +390,14 @@ export function ServerPagedBrowse({
               </div>
             ) : null}
             {totalPages > 1 ? (
-              <nav aria-label="Phân trang danh mục" className="mt-3 flex flex-wrap items-center gap-2" data-testid="server-pagination">
-                <AppButton variant="secondary" disabled={page <= 1} onClick={() => gotoPage(page - 1)}>
+              <nav aria-label={`Phân trang ${caption}`} className="mt-3 flex flex-wrap items-center gap-2" data-testid="server-pagination">
+                <AppButton variant="secondary" disabled={page <= 1} aria-label={browsePageLabel('prev', page - 1, caption)} onClick={() => gotoPage(page - 1)}>
                   Trang trước
                 </AppButton>
                 <span role="status" aria-live="polite" aria-current="page" className="inline-flex min-h-[44px] items-center rounded-[var(--his-radius-sm)] border border-[var(--his-ocean-border)] bg-[var(--his-ocean-tint)] px-3 py-2 text-sm font-semibold tabular-nums text-[var(--his-ocean-header)]">
                   Trang {page.toLocaleString('vi-VN')} / {totalPages.toLocaleString('vi-VN')} — tổng {total.toLocaleString('vi-VN')} dòng
                 </span>
-                <AppButton variant="secondary" disabled={page >= totalPages} onClick={() => gotoPage(page + 1)}>
+                <AppButton variant="secondary" disabled={page >= totalPages} aria-label={browsePageLabel('next', page + 1, caption)} onClick={() => gotoPage(page + 1)}>
                   Trang sau
                 </AppButton>
               </nav>
