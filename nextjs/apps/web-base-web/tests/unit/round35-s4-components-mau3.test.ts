@@ -86,12 +86,13 @@ describe('vòng 35 S4 — component còn lại theo mẫu 3', () => {
     expect(read('BaseDot160Tools.tsx')).toContain(
       'bg-[#003087] px-4 py-2 text-sm font-semibold text-white shadow-none',
     );
-    // Đầu bảng xanh đặc chữ trắng, không còn gradient thead.
+    // Vòng 39 S2: đầu bảng xám nhạt chữ tối như bảng CRUD chính
+    // (mẫu 3 trắng trong), bỏ mảng xanh đậm trong bảng.
     expect(read('ClientsDataPanel.tsx')).toContain(
-      '<thead className="bg-[#003087] text-white">',
+      '<thead className="bg-[#f0f4f5] text-[#212b32]">',
     );
     expect(read('BaseDot160Tools.tsx')).toContain(
-      '<thead className="bg-[#003087] text-white">',
+      '<thead className="bg-[#f0f4f5] text-[#212b32]">',
     );
   });
 

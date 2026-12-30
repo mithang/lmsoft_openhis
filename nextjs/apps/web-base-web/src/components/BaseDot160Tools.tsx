@@ -261,13 +261,13 @@ export function ChargeItemYbblForm() {
           BHYT · Theo tính chất
         </span>
       </div>
-      <p className="mt-1.5 max-w-3xl text-sm leading-6 text-[#4c6272]">
+      <p className="mt-1.5 w-full max-w-none text-sm leading-6 text-[#4c6272]">
         Nhập mã hạng mục phí để tải tỉ lệ thật qua API gốc, sửa
         tỷ lệ tự trả / hạn mức / tỷ lệ vượt hạn (0–100) rồi lưu bằng API gốc.
       </p>
       <form aria-busy={busy || undefined} onSubmit={(e) => { e.preventDefault(); if (!busy) void load(); }} className="mt-4 grid grid-cols-1 gap-3 rounded border border-[#d8dde0] bg-[#f0f4f5] p-3 sm:grid-cols-3 sm:p-4">
         <label htmlFor={xmbmId} className="text-sm font-semibold text-[#212b32]">
-          Mã hạng mục <span aria-hidden="true" className="text-red-600">*</span>
+          Mã hạng mục <span aria-hidden="true" className="text-red-700">*</span>
           <input
             id={xmbmId}
             className={inputCls}
@@ -324,7 +324,7 @@ export function ChargeItemYbblForm() {
         <div role="region" aria-label="Bảng tỉ lệ BHYT theo tính chất" tabIndex={0} className="his-crud-table his-crud-scroll mt-3 max-w-full overflow-x-auto rounded border border-[#d8dde0] bg-white shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
           <table className="min-w-[640px] w-full text-left text-sm" aria-label="Tỉ lệ BHYT theo tính chất">
             <caption className="sr-only">Tỉ lệ BHYT theo tính chất</caption>
-            <thead className="bg-[#003087] text-white">
+            <thead className="bg-[#f0f4f5] text-[#212b32]">
               <tr>
                 <th scope="col" className="whitespace-nowrap px-3 py-3 font-semibold">Tên tính chất</th>
                 {YBBL_FIELDS.map((f) => (
@@ -466,7 +466,7 @@ export function StaffExportForm() {
           Excel · Dữ liệu nhân viên
         </span>
       </div>
-      <p className="mt-1.5 max-w-3xl text-sm leading-6 text-[#4c6272]">
+      <p className="mt-1.5 w-full max-w-none text-sm leading-6 text-[#4c6272]">
         Chọn cột xuất như bản gốc rồi xuất tệp Excel thật qua API gốc.
       </p>
       <form aria-busy={busy || undefined} onSubmit={(e) => { e.preventDefault(); if (!busy) void exportExcel(); }}>
@@ -475,7 +475,7 @@ export function StaffExportForm() {
         aria-describedby={colsError ? colsErrorId : undefined}
       >
         <legend className="text-sm font-semibold text-[#212b32]">
-          Cột xuất <span aria-hidden="true" className="text-red-600">*</span>
+          Cột xuất <span aria-hidden="true" className="text-red-700">*</span>
         </legend>
         <div className="mb-1 flex flex-wrap items-center gap-2">
           <p role="status" aria-live="polite" className="flex min-h-[44px] items-center rounded border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-semibold tabular-nums text-[#212b32]">

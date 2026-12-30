@@ -618,7 +618,7 @@ const btnCls =
 const btnGhostCls =
   'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-sm border border-[#768692] bg-white px-3 py-2 text-sm font-medium text-[#003087] transition hover:border-[#003087] hover:bg-[#f0f4f5] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:border-[#d0d7de] aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#425466] aria-disabled:hover:border-[#d0d7de] aria-disabled:hover:bg-[#f0f4f5]';
 const btnDangerCls =
-  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-sm border border-red-700 bg-white px-3 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 aria-disabled:cursor-not-allowed aria-disabled:border-red-200 aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#425466] aria-disabled:hover:bg-[#f0f4f5]';
+  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-sm border border-red-700 bg-white px-3 py-2 text-sm font-medium text-red-700 transition hover:bg-[#f0f4f5] focus:outline-none focus:ring-2 focus:ring-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 aria-disabled:cursor-not-allowed aria-disabled:border-red-200 aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#425466] aria-disabled:hover:bg-[#f0f4f5]';
 // Biểu mẫu dùng cùng class 44px với bảng/lọc (dot-3380 gộp một chuẩn).
 const formInputCls = inputCls;
 const formBtnCls = btnCls;
@@ -1696,7 +1696,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         </p>
       ) : null}
       {error ? (
-        <div role="alert" className="mt-3 flex flex-wrap items-center gap-2 rounded-none border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <div role="alert" className="mt-3 flex flex-wrap items-center gap-2 rounded-sm border border-red-200 bg-white px-3 py-2 text-sm text-red-800">
           <span className="min-w-0 flex-1 basis-64 break-words [overflow-wrap:anywhere]">{error}</span>
           {loadFailed ? (
             <button
@@ -2159,13 +2159,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             ) : null}
           </div>
           <p className="mt-1 text-xs text-[#425466]">
-            Trường có dấu <span aria-hidden="true" className="font-semibold text-red-600">*</span> là bắt buộc.
+            Trường có dấu <span aria-hidden="true" className="font-semibold text-red-700">*</span> là bắt buộc.
           </p>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {formFields(config.fields).filter((f) => isFieldVisible(f, form)).map((f) => (
               <label key={f.name} htmlFor={crudFieldDomId(formIdPrefix, f.name)} className={`min-w-0 text-sm font-medium text-[#1f2a33]${f.type === 'textarea' ? ' sm:col-span-2 lg:col-span-3' : ''}`}>
                 {f.label}
-                {f.required ? <span aria-hidden="true" className="text-red-600"> *</span> : null}
+                {f.required ? <span aria-hidden="true" className="text-red-700"> *</span> : null}
                 {f.createOnly && editingId ? (
                   <input id={crudFieldDomId(formIdPrefix, f.name)} className={formInputCls} type="password" value="******" readOnly aria-disabled="true" aria-label={`${f.label} (không đổi khi sửa)`} />
                 ) : f.type === 'textarea' ? (

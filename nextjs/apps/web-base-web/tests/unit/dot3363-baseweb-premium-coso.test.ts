@@ -94,7 +94,7 @@ describe('dot-3363 UsersClient mẫu 3', () => {
     expect(users).toContain('focus:border-[#003087]');
     // Link tài khoản trong bảng cũng đạt đích chạm 44px.
     expect(users).toContain(
-      'inline-flex min-h-[44px] min-w-[44px] items-center break-all rounded-md px-1 font-mono',
+      'inline-flex min-h-[44px] min-w-[44px] items-center break-all rounded-[2px] px-1 font-mono',
     );
     expect(users).toContain('text-[#003087]');
   });

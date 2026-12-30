@@ -217,7 +217,7 @@ export function ClientsDataPanel() {
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#212b32]">Từ điển · Dữ liệu khởi tạo</p>
           <h2 className="mt-1 break-words text-xl font-extrabold tracking-tight text-[#212b32] [overflow-wrap:anywhere]">Dữ liệu khởi tạo phía máy khách</h2>
-          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[#4c6272]">
+          <p className="mt-1 w-full max-w-none text-sm leading-relaxed text-[#4c6272]">
             Từ điển dùng chung và cơ sở cấp cao nhất như dữ liệu gốc nạp cho giao diện, gồm cả mục vô hiệu.
           </p>
           <span className="mt-3 inline-flex min-h-[44px] items-center text-sm font-semibold text-[#4c6272]">
@@ -277,7 +277,7 @@ export function ClientsDataPanel() {
               >
                 <table className="min-w-[560px] w-full text-left text-sm">
                   <caption className="sr-only">Cơ sở cấp cao nhất</caption>
-                  <thead className="bg-[#003087] text-white">
+                  <thead className="bg-[#f0f4f5] text-[#212b32]">
                     <tr>
                       <th scope="col" className="whitespace-nowrap px-3 py-3 font-semibold">Tên cơ sở</th>
                       <th scope="col" className="whitespace-nowrap px-3 py-3 font-semibold">Mã cơ sở</th>

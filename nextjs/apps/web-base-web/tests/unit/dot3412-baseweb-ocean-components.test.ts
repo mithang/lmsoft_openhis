@@ -50,13 +50,13 @@ describe('dot-3412 components mẫu 3 web-base-web (cập nhật vòng 36 S1)', 
     expect(clients).toContain('his-crud-spinner');
     expect(clients).toContain('border-dashed');
     expect(detail).toContain('data-testid="detail-groups-empty"');
-    expect(logout).toContain('border-red-200 bg-red-50');
+    expect(logout).toContain('border-red-200 bg-white');
   });
 
   it('bảng/vùng cuộn focus được, phân trang có nav, đích chạm ≥44px', () => {
     expect(diagnose).toContain('<nav aria-label="Phân trang danh mục chẩn đoán"');
     expect(diagnose).toContain('aria-label="Bảng danh mục chẩn đoán, cuộn ngang để xem thêm cột"');
-    expect(dot160).toContain('<thead className="bg-[#003087] text-white">');
+    expect(dot160).toContain('<thead className="bg-[#f0f4f5] text-[#212b32]">');
     expect(dot160).toContain('scope="col"');
     expect(visit).toContain('aria-label="Bảng số lượng người khám theo tháng"');
     // DetailGroups chỉ-đọc, không phần tử tương tác nên không áp 44px/focus.
