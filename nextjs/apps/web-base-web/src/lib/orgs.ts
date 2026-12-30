@@ -58,10 +58,25 @@ export function filterOrgs(orgs: Org[], keyword: string): Org[] {
  */
 export function orgRowsState(data: unknown): Org[] | null {
   if (!Array.isArray(data)) return null;
-  return data
+  // Vòng 18 S1: mảng thưa có lỗ từng bị filter bỏ lặng thành danh
+  // sách thiếu/rỗng giả; trùng organizeId không trống (khóa dòng ở
+  // giao diện) từng hiện tổng số cơ sở giả. Cả hai là lệch spec ->
+  // null để hiện lỗi; [] thật và organizeId trống thật (upstream
+  // OrganizeId null ở dòng demo) vẫn giữ nguyên.
+  for (let i = 0; i < data.length; i += 1) {
+    if (!(i in data)) return null;
+  }
+  const rows = data
     .filter(
       (r): r is Record<string, unknown> =>
         !!r && typeof r === 'object' && !Array.isArray(r),
     )
     .map(normalizeOrg);
+  const seen = new Set<string>();
+  for (const row of rows) {
+    if (!row.organizeId) continue;
+    if (seen.has(row.organizeId)) return null;
+    seen.add(row.organizeId);
+  }
+  return rows;
 }
