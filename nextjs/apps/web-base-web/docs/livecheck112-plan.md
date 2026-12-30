@@ -802,3 +802,45 @@ tài liệu này không tự nâng PASS.
 - Cổng xóa Web MVC vẫn đóng sau vòng 18 trong mọi trường hợp;
   chỉ xét xóa sau khi đủ 112 mục PASS live, đủ 100 vòng review
   thật và parent kiểm chứng xong.
+
+## Cập nhật vòng 19: danh mục kiểm thử 181 → 245, đợt L3 vẫn chờ bằng chứng trực tiếp
+
+- Nền vòng 19 là `9d8bb916c` trên `V2.2`, branch
+  `dot-r19-baseweb-s6-docs`, slice S6 chỉ cập nhật tài liệu.
+  Bảng 112 mục và tiêu chí riêng từng mục giữ nguyên.
+- Danh mục kiểm thử (counts/inventory) đã cập nhật: ảnh chụp
+  181 file tại dot-3369 là số lịch sử đã cũ; mốc khóa tối
+  thiểu hiện hành là **245 file** `tests/unit/*.test.ts`
+  (nền 244 file cộng 1 file kiểm thử phiên của slice S5 vòng
+  18), số file thật tại nền `9d8bb916c` là **249 file**, kiểm
+  thử đầu-cuối vẫn 4 file `*.spec.ts` cộng 3 file
+  `*.setup.ts`. Số kiểm thử tăng không tự nâng PASS live cho
+  bất kỳ mục nào trong 112 mục.
+- Trạng thái trực tiếp giữ nguyên tại điểm mở vòng 19: PASS
+  live **26/112** (đợt L1 10/10, đợt L2 họ F3 16/16 ở vòng
+  16), PARTIAL tầng kiểm tra trực tiếp 0/112, chưa kiểm tra
+  trực tiếp 86/112. Đợt L3 gồm 13 mục LC-011 đến LC-023 bị
+  chặn bộ nhớ ở vòng 17 và chưa có kết quả trực tiếp nào của
+  vòng 18 được ghi vào tài liệu tới nền `9d8bb916c`, nên 13
+  mục này giữ nguyên chưa kiểm tra trực tiếp, không mục nào
+  được tính PASS live hay PARTIAL vì việc chờ này và slice
+  tài liệu không tự nâng PASS.
+- Kế hoạch vòng 19 giữ nguyên đợt L3 theo danh sách kiểm tra
+  `docs/round14-l3-f2-checklist.md` và điều kiện tiên quyết
+  của vòng 18 ở trên: chỉ dựng và chạy khi qua cổng bộ nhớ
+  đã chốt (heap1536, bộ nhớ khả dụng tối thiểu 1400MB, một
+  bản dựng tại một thời điểm), không tranh tài nguyên với
+  buổi demo web-base-hosp tối 30/12, đăng nhập tối đa một lần
+  với giá trị băm đã kiểm tra, thăm dò không hợp lệ cho 0 lần
+  ghi, ghi duy nhất trên hàng giả đánh dấu rõ rồi khôi phục
+  và dọn sạch. Chưa qua cổng thì ghi rõ bị chặn bộ nhớ và
+  hoãn đợt, không lấy ảnh hay bằng chứng cũ thay thế.
+- Trần PASS live sau đợt L3 vẫn là **39/112** nếu đạt trọn
+  13/13 (26 + 13 = 39), còn lại 73 mục của các đợt L4 đến L7
+  chưa kiểm tra trực tiếp (39 + 73 = 112). Chỉ đề nghị nâng
+  từng mục khi bằng chứng của chính mục đó đủ năm điều kiện
+  ở mục tiêu chí nâng trạng thái, parent kiểm chứng xong mới
+  ghi PASS live chính thức. Cổng xóa Web MVC vẫn đóng sau
+  vòng 19 trong mọi trường hợp; chỉ xét xóa sau khi đủ 112
+  mục PASS live, đủ 100 vòng review thật và parent kiểm
+  chứng xong.
