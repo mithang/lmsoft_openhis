@@ -2130,8 +2130,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             Lưu sẽ ghi đúng các mục đã chọn như hệ thống gốc; bỏ chọn hết là bỏ hết liên hệ.
           </p>
           {checkState === 'loading' ? (
-            <p className="mt-3 text-sm text-[#425466]" role="status">
-              Đang tải danh sách {checkPanel.action.checkSelector.label.toLowerCase()}…
+            <p className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none" role="status">
+              <span className="min-w-0 break-words text-[#1f2a33] [overflow-wrap:anywhere]">Đang tải danh sách {checkPanel.action.checkSelector.label.toLowerCase()}…</span>
             </p>
           ) : checkState === 'error' ? (
             <div className="mt-3 flex flex-wrap items-end gap-2">
@@ -2153,13 +2153,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               </button>
             </div>
           ) : checkPanel.options.length === 0 ? (
-            <p className="mt-3 text-sm text-[#425466]">
-              Chưa có {checkPanel.action.checkSelector.label.toLowerCase()} nào đang dùng trong danh mục.
+            <p className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none">
+              <span className="min-w-0 break-words text-[#1f2a33] [overflow-wrap:anywhere]">Chưa có {checkPanel.action.checkSelector.label.toLowerCase()} nào đang dùng trong danh mục.</span>
             </p>
           ) : (
             <>
-              <p className="mt-3 text-sm text-[#425466]" role="status">
-                Đã chọn {checkPanel.selected.length.toLocaleString('vi-VN')}/{checkPanel.options.length.toLocaleString('vi-VN')} mục.
+              <p className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none" role="status">
+                <span className="min-w-0 break-words tabular-nums text-[#1f2a33] [overflow-wrap:anywhere]">Đã chọn {checkPanel.selected.length.toLocaleString('vi-VN')}/{checkPanel.options.length.toLocaleString('vi-VN')} mục.</span>
               </p>
               <div role="region" aria-label={`Danh sách chọn ${checkPanel.action.checkSelector.label.toLowerCase()}, cuộn để xem thêm mục`} tabIndex={0} className="mt-2 grid max-h-72 grid-cols-1 gap-1 overflow-y-auto rounded-none border border-[#d0d7de] bg-white p-1 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] sm:grid-cols-2 lg:grid-cols-3">
                 {checkPanel.options.map((o) => (
@@ -2230,8 +2230,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       ) : null}
 
       {editLoading ? (
-        <p role="status" className="mt-4 rounded-none border border-[#d0d7de] bg-white p-4 text-sm text-[#425466]">
-          Đang tải bản ghi để sửa…
+        <p role="status" className="mt-4 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none">
+          <span className="min-w-0 break-words text-[#1f2a33] [overflow-wrap:anywhere]">Đang tải bản ghi để sửa…</span>
         </p>
       ) : null}
 
