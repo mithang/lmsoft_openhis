@@ -134,7 +134,8 @@ describe('vòng 82 S2 — chữ hiển thị trong src/app tối thiểu text-sm
       '<p className="text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">Đăng nhập · Chỉ đọc</p>',
     );
     expect(code.appOrg).toContain(
-      '<p className="text-sm font-bold uppercase tracking-[0.18em] text-[#003087]">Quản trị nền tảng · Ứng dụng</p>',
+      // Vòng 88 S2: dòng phân loại về chuẩn tracking-[0.14em] chung của src/app.
+      '<p className="text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">Quản trị nền tảng · Ứng dụng</p>',
     );
     expect(code.appOrg).toContain('px-4 py-2 text-left text-sm font-semibold text-[#1F2A33] shadow-none">Dữ liệu thật qua API gốc</li>');
     expect(code.appOrg).toContain(

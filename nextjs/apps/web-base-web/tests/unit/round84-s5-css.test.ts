@@ -113,7 +113,10 @@ describe('vòng 84 S5 — năm cụm còn sót của năm chế độ hiển th�
     // xanh khi di chuột), còn 1 ở Shell; số đếm cập nhật tại chỗ.
     expect(count('hover:text-[#00215C]')).toBe(0);
     expect(count('hover:text-[#212b32]')).toBe(1);
-    expect(count('hover:text-[#1F2A33]')).toBe(1);
+    // Vòng 88 S2: bỏ hover:text-[#1F2A33] duy nhất ở liên kết mã
+    // UsersClient (giữ một xanh, hover nền xám); selector
+    // forced-colors trong globals.css thành thừa, S5 dọn sau.
+    expect(count('hover:text-[#1F2A33]')).toBe(0);
     expect(count('hover:border-[#003087]')).toBe(18);
     expect(count('decoration-[#003087]')).toBe(1);
     expect(count('shadow-[inset_0_-4px_0_#003087]')).toBe(1);
