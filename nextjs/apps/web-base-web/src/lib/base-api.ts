@@ -237,6 +237,79 @@ export function buildGetTokenBody(
   };
 }
 
+// Vòng 67 S4: đóng residual vòng 66 — baseapi.ts/catalog.ts đã
+// chốt khóa bí mật vòng 64–66 nhưng file này chưa có chốt nào
+// nên mọi schema .passthrough() dưới đây (dòng lỏng dùng chung,
+// cây chọn, selector, lưới, form, ack, any) vẫn cho khóa
+// secret/token/password/apiKey/authorization/cookie non-null,
+// mọi biến thể hoa-thường/gạch dưới/gạch nối kể cả lồng trong
+// trường lạ/mảng, lọt nguyên văn vào object BFF. Spec .NET đã
+// đối chiếu ở các vòng typed trước: entity/VO/Node/ack các họ
+// này không có trường bí mật, riêng form người dùng backend
+// Safe cắt password/secretkey/accesskey nên chỉ null/thiếu mới
+// là thật. Nay gắn quét fail-closed ngay sau mọi
+// .passthrough() cùng tập khóa vòng 64–66 cộng accesskey:
+// non-null kể cả chuỗi rỗng/0/false fail tường minh thay giữ
+// nguyên văn hay giả rỗng; [] rỗng thật, 0/null thật và trường
+// lạ không phải bí mật giữ nguyên. Riêng GetTokenDataSchema:
+// token dịch vụ cấp ngoài đúng khóa canonical là hợp lệ duy
+// nhất, khóa bí mật khác kèm theo vẫn fail.
+const SECRET_KEYS = new Set([
+  'token',
+  'accesstoken',
+  'refreshtoken',
+  'userpassword',
+  'usersecretkey',
+  'password',
+  'passwd',
+  'secretkey',
+  'secret',
+  'appsecret',
+  'clientsecret',
+  'privatekey',
+  'accesskey',
+  'apikey',
+  'xapikey',
+  'authorization',
+  'cookie',
+  'setcookie',
+]);
+function makeSecretKeyRefine(allowedTopKey?: string) {
+  return (data: unknown, ctx: z.RefinementCtx): void => {
+    const seen = new Set<object>();
+    const scan = (value: unknown, path: Array<string | number>): void => {
+      if (!value || typeof value !== 'object' || seen.has(value)) return;
+      seen.add(value);
+      if (Array.isArray(value)) {
+        value.forEach((item, index) => scan(item, [...path, index]));
+        return;
+      }
+      for (const [key, val] of Object.entries(
+        value as Record<string, unknown>,
+      )) {
+        const normalized = key.toLowerCase().replace(/[_-]/g, '');
+        if (
+          SECRET_KEYS.has(normalized) &&
+          val !== null &&
+          val !== undefined &&
+          !(path.length === 0 && key === allowedTopKey)
+        ) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [...path, key],
+            message: 'Dữ liệu trả về chứa trường bí mật không hợp lệ',
+          });
+        } else {
+          scan(val, [...path, key]);
+        }
+      }
+    };
+    scan(data, []);
+  };
+}
+const rejectSecretKeys = makeSecretKeyRefine();
+const rejectSecretKeysExceptToken = makeSecretKeyRefine('token');
+
 // dot-2382 (partial-fix334, verify379): export record lỏng
 // BaseRowSchema + type BaseRow đã gỡ hẳn — sau vòng này 25/25
 // action 'row' typed qua baseRowSchemaForAction và action ngoài
@@ -301,7 +374,7 @@ const pagedRows = z.array(z.unknown()).transform((rows, ctx) => {
     }
   }
   return rows as Record<string, unknown>[];
-});
+}).superRefine(rejectSecretKeys);
 
 // Vòng 40 S2: factory paged dùng chung để action đã đối chiếu
 // spec (lưới cách dùng thuốc ở dưới) thay rows record lỏng bằng
@@ -319,7 +392,7 @@ export function makeBasePagedSchema<T extends Record<string, unknown>>(
       page: pageNumber,
       records: pageCount,
     })
-    .passthrough();
+    .passthrough().superRefine(rejectSecretKeys);
   const schema = allowBareArray
     ? z.union([pagedObject, rowsSchema])
     : pagedObject;
@@ -402,7 +475,7 @@ export const AuthOrgNodeSchema = z
     Code: nullableStr,
     Ex3: nullableStr,
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 export type AuthOrgNodeRow = z.infer<typeof AuthOrgNodeSchema>;
 
 export const AuthOrgNodesSchema = z
@@ -471,7 +544,7 @@ function treeNodeSchema(showcheck: boolean, value: z.ZodTypeAny, hasChildren: z.
       Code: z.null(),
       Ex3: z.null(),
     })
-    .passthrough();
+    .passthrough().superRefine(rejectSecretKeys);
 }
 
 export const TreeSelectNodeSchema = treeNodeSchema(true, treeNodeId, z.literal(false));
@@ -559,7 +632,7 @@ export const RehabSfflTreeNodeSchema = z
     Code: z.null(),
     Ex3: z.null(),
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 export type RehabSfflTreeNodeRow = z.infer<typeof RehabSfflTreeNodeSchema>;
 export const RehabSfflTreeNodesSchema = treeNodesSchema(RehabSfflTreeNodeSchema, true);
 
@@ -580,7 +653,7 @@ function checkedTreeNodeSchema<T extends z.ZodTypeAny>(id: T) {
       Code: z.null(),
       Ex3: z.null(),
     })
-    .passthrough();
+    .passthrough().superRefine(rejectSecretKeys);
 }
 
 // yfId là int nên id gốc là chuỗi nguyên thập phân (ToString()),
@@ -616,7 +689,7 @@ export const SysUserSelectorTreeNodeSchema = z
     Code: nullableStr,
     Ex3: nullableStr,
   })
-  .passthrough()
+  .passthrough().superRefine(rejectSecretKeys)
   .superRefine((node, ctx) => {
     // Nút người dùng (showcheck) là lá có cha khoa + Ex3 cơ sở;
     // nút cơ sở/khoa không bao giờ được đánh dấu đã chọn.
@@ -651,7 +724,7 @@ export const PharmacyTreeNodeSchema = z
     Code: z.null(),
     Ex3: z.null(),
   })
-  .passthrough()
+  .passthrough().superRefine(rejectSecretKeys)
   .superRefine((node, ctx) => {
     // Nút dược phòng (showcheck): value null, lá, không mở sẵn,
     // cha là cơ sở và id mang dấu nối gốc; nút cơ sở: không
@@ -779,7 +852,7 @@ export const DutyListNodeSchema = z
     Code: z.null(),
     Ex3: z.null(),
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 export type DutyListNodeRow = z.infer<typeof DutyListNodeSchema>;
 export const DutyListNodesSchema = selectorRowsSchema(
   DutyListNodeSchema,
@@ -806,7 +879,7 @@ export const DepartmentWardNodeSchema = z
     Code: z.null(),
     Ex3: z.null(),
   })
-  .passthrough()
+  .passthrough().superRefine(rejectSecretKeys)
   .refine((row) => row.value === row.id, {
     message: 'mã khu bệnh không nhất quán',
   });
@@ -829,7 +902,7 @@ export const ItemsDataSelectRowSchema = z
     id: z.union([nullableStr, entityInt]),
     text: nullableStr,
   })
-  .passthrough()
+  .passthrough().superRefine(rejectSecretKeys)
   .refine(
     (row) =>
       typeof row.id !== 'number' ||
@@ -847,7 +920,7 @@ export const SysMedicinePcSelectRowSchema = z
     id: nullableStr,
     text: nullableStr,
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 export type SysMedicinePcSelectRow = z.infer<
   typeof SysMedicinePcSelectRowSchema
 >;
@@ -930,7 +1003,7 @@ export const WardStaffSelectRowSchema = z
       'Trưởng kỹ thuật viên phục hồi chức năng',
     ]),
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 export type WardStaffSelectRow = z.infer<typeof WardStaffSelectRowSchema>;
 export const WardStaffSelectRowsSchema = selectorRowsSchema(
   WardStaffSelectRowSchema,
@@ -958,7 +1031,7 @@ export const SysPharmacyDepartmentRowSchema = z
     zt: z.literal('1'),
     px: entityInt.nullable(),
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 export type SysPharmacyDepartmentRow = z.infer<
   typeof SysPharmacyDepartmentRowSchema
 >;
@@ -979,7 +1052,7 @@ export const EmpowermentPharmacyDepartmentRowSchema = z
     ksCode: nullableStr,
     zt: z.literal('1'),
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 export type EmpowermentPharmacyDepartmentRow = z.infer<
   typeof EmpowermentPharmacyDepartmentRowSchema
 >;
@@ -1093,7 +1166,7 @@ export const SurgeryFormSchema = z
     ssm_yb: nullableStr,
     ssmc_yb: nullableStr,
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 
 // dot-2376 (partial-fix328, verify368): nhóm đồng nhất tiếp theo
 // trong 24 'row' còn lỏng — 7 GetFormJson từ điển PK int, port
@@ -1141,7 +1214,7 @@ function intPkDictSchema(pk: string, code: string, name: string, extra: string[]
     ...auditShape,
   };
   for (const field of extra) shape[field] = nullableStr;
-  return z.object(shape).passthrough();
+  return z.object(shape).passthrough().superRefine(rejectSecretKeys);
 }
 
 export const SysNationFormSchema = intPkDictSchema('mzId', 'mzCode', 'mzmc', ['py']);
@@ -1179,7 +1252,7 @@ export const SysMedicineUsageFormSchema = intPkDictSchema('yfId', 'yfCode', 'yfm
 // spec ném BAD_SCHEMA để BFF hiện lỗi 502 tiếng Việt có dấu
 // thay danh sách rỗng/thiếu giả. Action paged/rows khác giữ
 // schema dùng chung như cũ.
-export const SysMedicineUsageRowSchema = z
+const SysMedicineUsageRowObjectSchema = z
   .object({
     yfId: entityInt.positive(),
     yfCode: nullableStr,
@@ -1194,13 +1267,15 @@ export const SysMedicineUsageRowSchema = z
     px: entityInt.nullable(),
   })
   .passthrough();
+export const SysMedicineUsageRowSchema =
+  SysMedicineUsageRowObjectSchema.superRefine(rejectSecretKeys);
 export type SysMedicineUsageRow = z.infer<typeof SysMedicineUsageRowSchema>;
 
-const SysMedicineUsageFloatRowSchema = SysMedicineUsageRowSchema.extend({
+const SysMedicineUsageFloatRowSchema = SysMedicineUsageRowObjectSchema.extend({
   zt: z
     .string()
     .refine((v) => v.trim() === '1', 'Trạng thái cách dùng thuốc không hợp lệ'),
-});
+}).superRefine(rejectSecretKeys);
 
 function sysMedicineUsageRowsSchema<
   T extends { yfId: number; yfCode: string | null },
@@ -1328,7 +1403,7 @@ function medicineSelectRowsSchema(
       : nullableStr,
   };
   for (const field of extra) shape[field] = nullableStr;
-  const rowSchema = z.object(shape).passthrough();
+  const rowSchema = z.object(shape).passthrough().superRefine(rejectSecretKeys);
   return z
     .unknown()
     .superRefine((value, ctx) => {
@@ -1628,7 +1703,7 @@ export const SysTCMSyndromeGridRowsSchema = catalogGridRowsSchema(
       wb: nullableStr,
       ...auditShape,
     })
-    .passthrough(),
+    .passthrough().superRefine(rejectSecretKeys),
   'zhId',
   'zhCode',
   'chứng hậu Đông y',
@@ -1653,7 +1728,7 @@ export const SysDiagnosisGridRowsSchema = catalogGridRowsSchema(
       zdmc_yb: nullableStr,
       mxb: nullableStr,
     })
-    .passthrough(),
+    .passthrough().superRefine(rejectSecretKeys),
   'zdId',
   'zdCode',
   'chẩn đoán',
@@ -1673,7 +1748,7 @@ export const SurgeryGridRowsSchema = catalogGridRowsSchema(
       ssm_yb: nullableStr,
       ssmc_yb: nullableStr,
     })
-    .passthrough(),
+    .passthrough().superRefine(rejectSecretKeys),
   'id',
   'ssm',
   'phẫu thuật',
@@ -1689,7 +1764,7 @@ export const SysGlobalConfigGridRowsSchema = catalogGridRowsSchema(
       Memo: nullableStr,
       ...auditShape,
     })
-    .passthrough(),
+    .passthrough().superRefine(rejectSecretKeys),
   'Id',
   'Code',
   'cấu hình toàn cục',
@@ -1755,7 +1830,7 @@ export const ApplicationGridRowsSchema = catalogGridRowsSchema(
       LastModifierCode: nullableStr,
       zt: nullableStr,
     })
-    .passthrough(),
+    .passthrough().superRefine(rejectSecretKeys),
   'Id',
   null,
   'ứng dụng hệ thống',
@@ -1770,7 +1845,7 @@ export const DutyGridRowsSchema = catalogGridRowsSchema(
       Description: nullableStr,
       ...auditShape,
     })
-    .passthrough(),
+    .passthrough().superRefine(rejectSecretKeys),
   'Id',
   'Code',
   'chức vụ',
@@ -1787,7 +1862,7 @@ export const RehabChargeClassificationGridRowsSchema =
         py: nullableStr,
         ...auditShape,
       })
-      .passthrough(),
+      .passthrough().superRefine(rejectSecretKeys),
     'sfflId',
     'Code',
     'phân loại phí phục hồi chức năng',
@@ -1809,7 +1884,7 @@ export const RehabChargeItemGridRowsSchema = catalogGridRowsSchema(
       ...auditShape,
       sfflName: nullableStr,
     })
-    .passthrough(),
+    .passthrough().superRefine(rejectSecretKeys),
   'sfxmId',
   'Code',
   'hạng mục phí phục hồi chức năng',
@@ -1881,7 +1956,7 @@ export const ItemsDataGridRowsSchema = catalogGridRowsSchema(
       ...auditShape,
       AllowEdit: z.boolean().optional(),
     })
-    .passthrough()
+    .passthrough().superRefine(rejectSecretKeys)
     .superRefine((row, ctx) => {
       const invalid =
         row.AllowEdit === undefined
@@ -1925,7 +2000,7 @@ export const OrganizeGridRowsSchema = catalogGridRowsSchema(
       ybxzqhName: nullableStr,
       ...auditShape,
     })
-    .passthrough(),
+    .passthrough().superRefine(rejectSecretKeys),
   'Id',
   'Code',
   'tổ chức cấp cao nhất',
@@ -1944,7 +2019,7 @@ export const WardGridRowsSchema = catalogGridRowsSchema(
       hsz_gh: nullableStr,
       kfzlsz_gh: nullableStr,
     })
-    .passthrough(),
+    .passthrough().superRefine(rejectSecretKeys),
   'bqId',
   'bqCode',
   'khu bệnh',
@@ -1968,7 +2043,7 @@ export const UserGridRowsSchema = catalogGridRowsSchema(
       Description: nullableStr,
       Locked: z.boolean().nullable(),
     })
-    .passthrough(),
+    .passthrough().superRefine(rejectSecretKeys),
   'Id',
   'Account',
   'người dùng hệ thống',
@@ -2131,7 +2206,7 @@ export const ItemsTypeTreeGridRowsSchema = treeGridRowsSchema(
       ...auditShape,
       ...treeGridFields,
     })
-    .passthrough()
+    .passthrough().superRefine(rejectSecretKeys)
     .superRefine((row, ctx) => {
       if (treeFieldsInvalid(row, row.Id, row.ParentId)) {
         ctx.addIssue({
@@ -2175,7 +2250,7 @@ export const OrganizeTreeGridRowsSchema = treeGridRowsSchema(
       AllowEdit: z.boolean(),
       ...treeGridFields,
     })
-    .passthrough()
+    .passthrough().superRefine(rejectSecretKeys)
     .superRefine((row, ctx) => {
       // Nút neo: parentId null + AllowEdit false, ParentId entity
       // nguyên văn; nút còn lại parentId = ParentId không trắng
@@ -2227,7 +2302,7 @@ export const DepartmentTreeGridRowsSchema = treeGridRowsSchema(
       gjksmc: nullableStr,
       ...treeGridFields,
     })
-    .passthrough()
+    .passthrough().superRefine(rejectSecretKeys)
     .superRefine((row, ctx) => {
       if (treeFieldsInvalid(row, row.Id, row.ParentId)) {
         ctx.addIssue({
@@ -2267,7 +2342,7 @@ export const ChargeCategoryTreeGridRowsSchema = treeGridRowsSchema(
       sn: z.number().finite().nullable(),
       ...treeGridFields,
     })
-    .passthrough()
+    .passthrough().superRefine(rejectSecretKeys)
     .superRefine((row, ctx) => {
       const expectedParentId =
         row.ParentId === null || row.ParentId === 0
@@ -2452,7 +2527,7 @@ export const SysMedicineGridRowsSchema = catalogGridRowsSchema(
       ypzsm: nullableStr,
       kcyjz: entityInt.nullable(),
     })
-    .passthrough()
+    .passthrough().superRefine(rejectSecretKeys)
     .superRefine((row, ctx) => {
       if ((row.ybdm === null) !== (row.isSynch === '2')) {
         ctx.addIssue({
@@ -2509,7 +2584,7 @@ export const SysChargeItemGridRowsSchema = catalogGridRowsSchema(
       sfdlmc: nullableStr,
       isSynch: gridIsSynch,
     })
-    .passthrough()
+    .passthrough().superRefine(rejectSecretKeys)
     .superRefine((row, ctx) => {
       const invalid =
         (row.ybdm === null) !== (row.isSynch === '2') ||
@@ -2614,7 +2689,7 @@ export const SysTCMSyndromeFormSchema = z
     wb: nullableStr,
     ...auditShape,
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 
 export const SysGlobalConfigFormSchema = z
   .object({
@@ -2625,7 +2700,7 @@ export const SysGlobalConfigFormSchema = z
     Memo: nullableStr,
     ...auditShape,
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 
 export const SysDiagnosisFormSchema = z
   .object({
@@ -2645,7 +2720,7 @@ export const SysDiagnosisFormSchema = z
     zdmc_yb: nullableStr,
     mxb: nullableStr,
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 
 // dot-2378 (partial-fix330, verify371/375): nhóm đồng nhất tiếp
 // theo trong 14 'row' còn lỏng — RehabChargeClassification/
@@ -2687,7 +2762,7 @@ export const RehabChargeClassificationFormSchema = z
     py: nullableStr,
     ...auditShape,
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 
 export const RehabChargeItemFormSchema = z
   .object({
@@ -2703,7 +2778,7 @@ export const RehabChargeItemFormSchema = z
     ...auditShape,
     sfflName: nullableStr,
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 
 export const ChargeCategoryFormSchema = z
   .object({
@@ -2723,7 +2798,7 @@ export const ChargeCategoryFormSchema = z
     fjmc: nullableStr,
     sn: entityDecimal.nullable(),
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 
 export const SysChargeItemFormSchema = z
   .object({
@@ -2765,7 +2840,7 @@ export const SysChargeItemFormSchema = z
     gjybmc: nullableStr,
     iswzsame: nullableStr,
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 
 // dot-2380 (partial-fix332, verify377): nhóm đồng nhất tiếp theo
 // trong 10 'row' còn lỏng — Application/ItemsData/ItemsType
@@ -2805,7 +2880,7 @@ export const ApplicationFormSchema = z
     Host: nullableStr,
     ...auditShapeNoPx,
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 
 export const ItemsDataFormSchema = z
   .object({
@@ -2820,7 +2895,7 @@ export const ItemsDataFormSchema = z
     px: entityInt.nullable(),
     ...auditShapeNoPx,
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 
 export const ItemsTypeFormSchema = z
   .object({
@@ -2832,7 +2907,7 @@ export const ItemsTypeFormSchema = z
     px: entityInt.nullable(),
     ...auditShapeNoPx,
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 
 // dot-2381 (partial-fix333, verify378): nhóm đồng nhất tiếp theo
 // trong 7 'row' còn lỏng — Organize/Department/Duty GetFormJson,
@@ -2878,7 +2953,7 @@ export const OrganizeFormSchema = z
     ybxzqhName: nullableStr,
     ...auditShape,
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 
 export const DepartmentFormSchema = z
   .object({
@@ -2898,7 +2973,7 @@ export const DepartmentFormSchema = z
     RevokeYB: entityInt.nullable(),
     ...auditShape,
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 
 export const DutyFormSchema = z
   .object({
@@ -2908,7 +2983,7 @@ export const DutyFormSchema = z
     Description: nullableStr,
     ...auditShape,
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 
 // dot-2382 (partial-fix334, verify379): đóng 4/25 'row' còn lỏng
 // cuối cùng — Ward/User/SysMedicine_GetFormJson/
@@ -2958,7 +3033,7 @@ export const WardFormSchema = z
     hsz_gh: nullableStr,
     kfzlsz_gh: nullableStr,
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 
 export const UserFormSchema = z
   .object({
@@ -2976,7 +3051,7 @@ export const UserFormSchema = z
     Description: nullableStr,
     Locked: z.boolean().nullable(),
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 
 export const SysMedicineFormSchema = z
   .object({
@@ -3075,7 +3150,7 @@ export const SysMedicineFormSchema = z
     ypzsm: nullableStr,
     kcyjz: entityInt.nullable(),
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 
 export const SysMedicineKssFormSchema = z
   .object({
@@ -3095,7 +3170,7 @@ export const SysMedicineKssFormSchema = z
     ...auditShapeNoPx,
     kssjldw: nullableStr,
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 
 const TYPED_ROW_SCHEMAS: Record<
   string,
@@ -3165,7 +3240,7 @@ export function baseRowSchemaForAction(
 /** Kết quả ghi {message, ...extra} — chuẩn hóa {result}. */
 export const BaseAckSchema = z
   .object({ message: z.string() })
-  .passthrough()
+  .passthrough().superRefine(rejectSecretKeys)
   .transform((result) => ({ result }));
 export type BaseAck = z.infer<typeof BaseAckSchema>;
 
@@ -3221,7 +3296,7 @@ export function baseAckSchemaForAction(
 // dot-2382: thêm action 'any' phải khai schema typed theo spec.
 export const ItemDetailsByCodeSchema = z
   .object({ result: nullableStr })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 
 const base64FileContent = z
   .string()
@@ -3238,7 +3313,7 @@ export const StaffExportSchema = z
     contentType: nonBlankStr,
     contentBase64: base64FileContent,
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 
 const CLIENTS_UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
@@ -3285,12 +3360,12 @@ const visitNumList = z.array(
         .refine((v) => Number.isSafeInteger(v) && v >= 0, 'số lượng khám không hợp lệ')
         .nullable(),
     })
-    .passthrough(),
+    .passthrough().superRefine(rejectSecretKeys),
 );
 
 export const VisitNumSchema = z.union([
-  z.object({ OutpatientList: visitNumList, InpatientList: visitNumList }).passthrough(),
-  z.object({ outpatientList: visitNumList, inpatientList: visitNumList }).passthrough(),
+  z.object({ OutpatientList: visitNumList, InpatientList: visitNumList }).passthrough().superRefine(rejectSecretKeys),
+  z.object({ outpatientList: visitNumList, inpatientList: visitNumList }).passthrough().superRefine(rejectSecretKeys),
 ]);
 
 const TYPED_ANY_SCHEMAS: Record<string, z.ZodType<unknown, z.ZodTypeDef, unknown>> = {
@@ -3341,7 +3416,7 @@ export function assertBaseResultData(
 // đệm và không gắn vào envelope như token thật.
 const GetTokenDataSchema = z
   .object({ token: z.string().regex(/^[!-~]+$/, 'mã truy cập không hợp lệ') })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeysExceptToken);
 
 export class BaseApiError extends Error {
   readonly code: number | string;
