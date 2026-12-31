@@ -277,7 +277,7 @@ export function ChargeItemYbblForm() {
       {/* Vòng 23 S2 premium ocean (senior tự duyệt, docs/round23-s2-premium.md):
           thẻ trắng viền xám, phân cấp tiêu đề, chữ phạm vi/trạng thái
           bằng chữ; chỉ trình bày, không đổi API/nghiệp vụ/data-testid. */}
-      <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className="flex w-full min-w-0 max-w-none flex-col items-start gap-1 bg-white text-left">
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">Danh mục thu phí</p>
           <h2 className="mt-1 break-words text-xl font-extrabold tracking-tight text-[#212b32]">Tỉ lệ BHYT theo tính chất</h2>
@@ -483,7 +483,7 @@ export function StaffExportForm() {
 
   return (
     <section aria-label="Xuất Excel nhân viên" className="mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-t-4 border-t-[#003087] forced-colors:border-t-[Highlight] bg-white p-4 shadow-none sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className="flex w-full min-w-0 max-w-none flex-col items-start gap-1 bg-white text-left">
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">Quản trị người dùng</p>
           <h2 className="mt-1 break-words text-xl font-extrabold tracking-tight text-[#212b32]">Xuất Excel nhân viên</h2>

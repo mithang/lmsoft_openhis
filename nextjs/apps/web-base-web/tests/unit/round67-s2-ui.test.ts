@@ -60,7 +60,7 @@ describe('vòng 67 S2 — khung/hộp trắng hết ngang mẫu 3, căn trái m�
   it('VisitNumChart: đầu biểu đồ, lưới tổng, chú giải và khung vẽ hết ngang', () => {
     const src = strip(read('src/components/VisitNumChart.tsx'));
     expect(src).toContain(
-      '<div className="mt-2 flex w-full min-w-0 max-w-none flex-wrap items-center justify-between gap-3 bg-white text-left">',
+      '<div className="mt-2 flex w-full min-w-0 max-w-none flex-col items-start gap-3 bg-white text-left">', // vòng 79 S2: huy hiệu phạm vi căn trái dưới eyebrow
     );
     expect(src).toContain(
       '<dl className="mt-3 grid w-full min-w-0 max-w-none gap-3 text-left sm:grid-cols-2">',

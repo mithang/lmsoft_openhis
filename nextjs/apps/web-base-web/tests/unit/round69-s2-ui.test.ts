@@ -119,7 +119,7 @@ describe('vòng 69 S2 — hộp trạng thái/chi tiết trắng hết ngang că
     for (const src of both) {
       expect(src).toContain(`className="${DETAIL_BOX}"`);
       expect(src).toContain(
-        '<div className="flex w-full min-w-0 max-w-none flex-wrap items-start justify-between gap-2 bg-white text-left">',
+        '<div className="flex w-full min-w-0 max-w-none flex-col items-start gap-2 bg-white text-left">', // vòng 79 S2: nút đóng chi tiết căn trái dưới tiêu đề
       );
       expect(src).toContain(
         '<dl className="mt-3 grid w-full min-w-0 max-w-none grid-cols-1 gap-x-6 gap-y-2 bg-white text-left text-sm sm:grid-cols-2">',

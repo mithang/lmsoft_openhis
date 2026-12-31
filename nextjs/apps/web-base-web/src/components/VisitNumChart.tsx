@@ -148,7 +148,7 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
   // xám phân biệt chuỗi); nét đứt chỉ còn mẫu nét nội trú.
   return (
     <div className="mt-3 w-full min-w-0 max-w-none bg-white text-left" data-testid="visit-num-chart">
-      <div className="mt-2 flex w-full min-w-0 max-w-none flex-wrap items-center justify-between gap-3 bg-white text-left">
+      <div className="mt-2 flex w-full min-w-0 max-w-none flex-col items-start gap-3 bg-white text-left">
         <p className="border-l-4 border-l-[#003087] pl-3 forced-colors:border-l-[Highlight] text-xs font-bold uppercase tracking-[0.08em] text-[#003087]">
           Thống kê · 12 tháng
         </p>

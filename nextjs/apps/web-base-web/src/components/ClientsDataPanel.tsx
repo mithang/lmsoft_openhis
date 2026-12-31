@@ -240,7 +240,7 @@ export function ClientsDataPanel() {
       data-testid="clients-data-panel"
       className="his-crud relative mt-4 w-full min-w-0 max-w-none overflow-hidden rounded-sm border border-[#d8dde0] border-t-4 border-t-[#003087] bg-white shadow-none forced-colors:border-t-[Highlight]"
     >
-      <div className="flex w-full min-w-0 max-w-none flex-wrap items-start justify-between gap-3 border-b border-[#d8dde0] bg-white px-4 pb-4 pt-5 sm:px-5">
+      <div className="flex w-full min-w-0 max-w-none flex-col items-start gap-3 border-b border-[#d8dde0] bg-white px-4 pb-4 pt-5 text-left sm:px-5">
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">Từ điển · Dữ liệu khởi tạo</p>
           <h2 className="mt-1 break-words text-xl font-extrabold tracking-tight text-[#212b32] [overflow-wrap:anywhere]">Dữ liệu khởi tạo phía máy khách</h2>
@@ -298,7 +298,7 @@ export function ClientsDataPanel() {
               ))}
             </dl>
 
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
+            <div className="mt-6 flex w-full min-w-0 max-w-none flex-col items-start gap-1 bg-white text-left">
               <h3 className="text-base font-bold text-[#212b32]">Cơ sở cấp cao nhất</h3>
               <span role="status" aria-live="polite" className="inline-flex min-h-[44px] items-center text-sm font-semibold tabular-nums text-[#4c6272]">
                 {data.topOrganize.length.toLocaleString('vi-VN')} cơ sở
@@ -344,9 +344,9 @@ export function ClientsDataPanel() {
               </div>
             )}
 
-            <div className="mt-5 flex flex-wrap items-end justify-between gap-3">
+            <div className="mt-5 flex w-full min-w-0 max-w-none flex-col items-start gap-3 bg-white text-left">
               <h3 className="text-base font-bold text-[#212b32]">Từ điển dùng chung</h3>
-              <label className="min-w-0 flex-1 text-sm text-[#212b32] sm:max-w-sm">
+              <label className="w-full min-w-0 text-sm text-[#212b32] sm:max-w-sm">
                 <span className="mb-1 block font-medium">Tìm loại hoặc mục từ điển</span>
                 <input
                   ref={searchInputRef}
