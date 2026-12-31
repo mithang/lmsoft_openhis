@@ -14,7 +14,16 @@ import { describe, expect, it } from 'vitest';
  */
 const root = process.cwd();
 const css = readFileSync(join(root, 'src/app/globals.css'), 'utf8');
-const layer = css.slice(css.indexOf('Vòng 64 S5 web-base-web'));
+// Chỉ lấy lớp của vòng này, dừng trước mốc vòng S5 kế tiếp để
+// lớp vòng sau không lọt vào kiểm tra của vòng này.
+const layerStart = css.indexOf('Vòng 64 S5 web-base-web');
+const nextLayer = css
+  .slice(layerStart + 1)
+  .search(/Vòng \d+ S5 web-base-web/);
+const layer = css.slice(
+  layerStart,
+  nextLayer === -1 ? undefined : layerStart + 1 + nextLayer,
+);
 const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '');
 // Mốc vòng nằm trong chú thích mở đầu nên bỏ nốt phần chú thích
 // đó trước khi quét mã, tránh tính màu chỉ nhắc trong chú thích.
@@ -84,13 +93,16 @@ describe('vòng 64 S5 — cấu trúc tệp CSS mẫu 3', () => {
 });
 
 describe('vòng 64 S5 — ô tích tắt giữ màu hệ thống khi cưỡng bức', () => {
-  it('nơi dùng thật còn thiếu màu nhấn hệ thống cho ô tích tắt', () => {
-    // Hai ô tích trong lưới CRUD mang màu nhấn xanh tại chỗ và
-    // chỉ mờ theo aria-disabled, chưa có màu nhấn GrayText khi
-    // tương phản cưỡng bức như ba nơi khác đã khai tại chỗ.
+  it('nơi dùng thật giữ màu nhấn hệ thống cho ô tích tắt', () => {
+    // Hai ô tích trong lưới CRUD mang màu nhấn xanh tại chỗ, mờ
+    // theo aria-disabled và nay đã khai màu nhấn GrayText khi
+    // tương phản cưỡng bức tại chỗ như ba nơi khác; lớp chung
+    // vòng 64 vẫn khóa thêm ô tắt theo disabled gốc.
     expect(crud.match(/accent-\[#003087\]/g)).toHaveLength(2);
     expect(crud.match(/aria-disabled:opacity-70/g)).toHaveLength(2);
-    expect(crud).not.toContain('forced-colors:accent');
+    expect(
+      crud.match(/aria-disabled:forced-colors:accent-\[GrayText\]/g),
+    ).toHaveLength(2);
     expect(appOrgAuth.match(/aria-disabled:forced-colors:accent-\[GrayText\]/g)).toHaveLength(1);
     expect(dot160.match(/aria-disabled:forced-colors:accent-\[GrayText\]/g)).toHaveLength(2);
   });

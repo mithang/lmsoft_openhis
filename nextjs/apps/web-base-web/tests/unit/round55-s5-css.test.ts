@@ -12,7 +12,16 @@ import { describe, expect, it } from 'vitest';
  */
 const root = process.cwd();
 const css = readFileSync(join(root, 'src/app/globals.css'), 'utf8');
-const layer = css.slice(css.indexOf('Vòng 55 S5 web-base-web'));
+// Chỉ lấy lớp của vòng này, dừng trước mốc vòng S5 kế tiếp để
+// lớp vòng sau không lọt vào kiểm tra của vòng này.
+const layerStart = css.indexOf('Vòng 55 S5 web-base-web');
+const nextLayer = css
+  .slice(layerStart + 1)
+  .search(/Vòng \d+ S5 web-base-web/);
+const layer = css.slice(
+  layerStart,
+  nextLayer === -1 ? undefined : layerStart + 1 + nextLayer,
+);
 const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '');
 const layerCode = layer.replace(/\/\*[\s\S]*?\*\//g, '');
 const shell = readFileSync(join(root, 'src/components/Shell.tsx'), 'utf8');

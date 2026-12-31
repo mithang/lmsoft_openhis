@@ -13,7 +13,16 @@ import { describe, expect, it } from 'vitest';
  */
 const root = process.cwd();
 const css = readFileSync(join(root, 'src/app/globals.css'), 'utf8');
-const layer = css.slice(css.indexOf('Vòng 62 S5 web-base-web'));
+// Chỉ lấy lớp của vòng này, dừng trước mốc vòng S5 kế tiếp để
+// lớp vòng sau không lọt vào kiểm tra của vòng này.
+const layerStart = css.indexOf('Vòng 62 S5 web-base-web');
+const nextLayer = css
+  .slice(layerStart + 1)
+  .search(/Vòng \d+ S5 web-base-web/);
+const layer = css.slice(
+  layerStart,
+  nextLayer === -1 ? undefined : layerStart + 1 + nextLayer,
+);
 const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '');
 // Mốc vòng nằm trong chú thích mở đầu nên bỏ nốt phần chú thích
 // đó trước khi quét mã, tránh tính màu chỉ nhắc trong chú thích.
