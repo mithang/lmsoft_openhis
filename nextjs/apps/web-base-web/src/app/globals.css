@@ -3770,3 +3770,64 @@ html {
     border-color: black !important;
   }
 }
+
+/* Vòng 71 S5 web-base-web — rà CSS mẫu 3 (thanh trên xanh đậm
+   #003087, menu ngang trắng, không thanh bên, nội dung trải hết
+   màn hình, trắng trong nghiêm túc, một màu xanh, không chuyển
+   màu). Ba phần còn sót quanh biểu đồ lượt khám được sửa tối
+   thiểu tại đây, đặt cuối tệp để thắng lớp trước cùng độ ưu
+   tiên, không thêm mã màu mới:
+   (1) tương phản cưỡng bức vòng 69 mới trả màu hệ thống cho
+   chấm trạng thái tròn/vuông, trong khi vạch chú giải nét liền
+   của biểu đồ là nền xanh của span không bo góc nên bị hệ
+   thống cưỡng bức nền về màu nền và biến mất, chỉ còn vạch nét
+   đứt kề bên để đối chiếu hai chuỗi dữ liệu;
+   (2) người dùng yêu cầu tăng tương phản đã nhận chữ phụ và
+   viền nhạt đậm lên ở vòng 62 và 66, nhưng nhãn tháng/trục và
+   lưới của biểu đồ khai bằng thuộc tính trình bày trong hình
+   vẽ nên không khớp quy tắc đó và vẫn nhạt như cũ;
+   (3) in ấn vạch chú giải nét liền mất hẳn khi trình duyệt
+   không in nền xanh, vạch nét đứt xám điều khiển in nhạt trên
+   giấy trắng, trong khi chấm trạng thái đã trả về đen vòng 69. */
+
+/* (1) Vạch nét liền đặc màu chữ hệ thống, vạch nét đứt xám hệ
+   thống, khớp hai đường biểu đồ vòng 68 đã trả về cùng cặp màu
+   hệ thống đó; chữ chú giải kề bên giữ nguyên. Bộ chọn khớp
+   nguyên tên lớp kích thước và màu tại chỗ nên chấm trạng thái
+   vòng 69 không bị chạm tới. */
+@media (forced-colors: active) {
+  span[aria-hidden='true'][class~='h-1.5'][class~='w-6'][class~='bg-[#003087]'] {
+    background-color: CanvasText;
+  }
+  span[aria-hidden='true'][class~='border-dashed'][class~='border-[#768692]'] {
+    border-top-color: GrayText;
+  }
+}
+
+/* (2) Tăng tương phản: nhãn biểu đồ đậm về màu chữ chính và
+   lưới đậm về viền điều khiển mẫu 3, đúng mức vòng 66 đã chọn
+   cho chữ phụ và viền nhạt; thuộc tính kiểu tại đây ghi đè
+   thuộc tính trình bày trong hình vẽ. Đường nội trú nét đứt đã
+   ở mức viền điều khiển nên giữ nguyên để hai chuỗi vẫn phân
+   biệt bằng nét liền/đứt kèm chữ chú giải. */
+@media (prefers-contrast: more) {
+  main svg text[fill='#5A6B76'] {
+    fill: var(--his-mau3-text);
+  }
+  main svg line[stroke='#D0D7DE'] {
+    stroke: var(--his-mau3-control-border);
+  }
+}
+
+/* (3) In ấn chỉ còn nội dung trên giấy trắng: vạch nét liền
+   nền đen và vạch nét đứt viền trên đen như chấm trạng thái
+   vòng 69, nên dấu chú giải còn trên giấy dù trình duyệt có
+   in nền hay không; không dùng giữ màu khi in. */
+@media print {
+  span[aria-hidden='true'][class~='h-1.5'][class~='w-6'][class~='bg-[#003087]'] {
+    background-color: black;
+  }
+  span[aria-hidden='true'][class~='border-dashed'][class~='border-[#768692]'] {
+    border-top-color: black;
+  }
+}
