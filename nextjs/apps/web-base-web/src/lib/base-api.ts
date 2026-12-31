@@ -413,14 +413,23 @@ export const AuthOrgNodesSchema = z
       const id = node.id.trim();
       // Vòng 19 S1: mã cơ sở chữ Infinity/NaN cũng là lệch spec như
       // mã trống/dấu '*', đồng bộ parseAuthOrgNodes phía giao diện.
-      if (!id || id === '*' || /^[+-]?(Infinity|NaN)$/.test(id) || seen.has(id)) {
+      // Vòng 61 S1 (residual vòng 58): khóa so trùng hạ thường như
+      // parseAuthOrgNodes phía giao diện và lưới ứng dụng phía BFF
+      // (catalogGridRowsSchema) — phía gốc so Id không phân biệt
+      // hoa-thường (SQL Server theo collation, domain
+      // UpdateAuthOrganizeList đếm Distinct OrdinalIgnoreCase) nên
+      // hai dòng chỉ khác hoa-thường là cùng một cơ sở, phải
+      // fail-closed chứ không gộp/làm mất dòng; mã trình kèm và
+      // dữ liệu thật []/0/null giữ nguyên văn.
+      const key = id.toLowerCase();
+      if (!id || id === '*' || /^[+-]?(Infinity|NaN)$/.test(id) || seen.has(key)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: 'máy chủ trả danh sách cơ sở ủy quyền không hợp lệ',
         });
         return z.NEVER;
       }
-      seen.add(id);
+      seen.add(key);
     }
     return nodes;
   });
