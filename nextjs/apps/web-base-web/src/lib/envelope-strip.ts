@@ -421,11 +421,22 @@ function hasLoneSurrogate(text: string): boolean {
 // NFD chồng dấu, emoji thật (gia đình, cờ cầu vồng/cướp
 // biển, người+tóc kể cả modifier, keycap, cờ cặp RI),
 // ZWNJ Ba Tư, ZWJ giữa chữ/virama Indic giữ nguyên.
+// Vòng 93 S4: tóc sau ZWJ của gốc Modifier_Base không
+// phải người (tay/chân/tai/trẻ em/em bé/người già),
+// keycap thiếu VS16, dấu tổ hợp Latin trùng trong cùng
+// cụm và ZWJ trước đầu lâu/cầu vồng/dấu chuyển giới ngoài
+// cờ cướp biển/cầu vồng/chuyển giới đều là dãy hỏng; tóc
+// người/đàn ông/đàn bà kể cả modifier, keycap đủ VS16,
+// dấu chồng khác nhau (tiếng Việt NFD) và ba cờ trên giữ.
 function hasBrokenGrapheme(text: string): boolean {
   const chars = [...text];
+  // Vòng 93 S4: dấu đã thấy trong cụm grapheme hiện tại để
+  // chốt dấu Latin trùng; ký tự không phải dấu mở cụm mới.
+  let clusterMarks = new Set<number>();
   for (let i = 0; i < chars.length; i += 1) {
     const ch = chars[i];
     const code = ch.codePointAt(0) ?? 0;
+    if (!/\p{M}/u.test(ch)) clusterMarks = new Set<number>();
     const prev = i > 0 ? chars[i - 1] : undefined;
     const prevCode = prev?.codePointAt(0) ?? -1;
     const next = i + 1 < chars.length ? chars[i + 1] : undefined;
@@ -435,14 +446,17 @@ function hasBrokenGrapheme(text: string): boolean {
     // gốc người (Emoji_Modifier_Base, có thể kèm modifier
     // màu da trước ZWJ); còn lại là thành phần mồ côi.
     if (code >= 0x1f9b0 && code <= 0x1f9b3) {
-      const base = i >= 2 ? chars[i - 2] : undefined;
-      const baseCode = base?.codePointAt(0) ?? -1;
+      // Vòng 93 S4: gốc tóc chỉ là người/đàn ông/đàn bà
+      // (modifier màu da tùy chọn trước ZWJ); tay/chân/tai/
+      // trẻ em/em bé/người già cũng là Modifier_Base nhưng
+      // không có dãy tóc thật.
+      let rootCode = i >= 2 ? (chars[i - 2].codePointAt(0) ?? -1) : -1;
+      if (rootCode >= 0x1f3fb && rootCode <= 0x1f3ff) {
+        rootCode = i >= 3 ? (chars[i - 3].codePointAt(0) ?? -1) : -1;
+      }
       if (
         prevCode !== 0x200d ||
-        !(
-          (base !== undefined && /\p{Emoji_Modifier_Base}/u.test(base)) ||
-          (baseCode >= 0x1f3fb && baseCode <= 0x1f3ff)
-        )
+        (rootCode !== 0x1f9d1 && rootCode !== 0x1f468 && rootCode !== 0x1f469)
       ) {
         return true;
       }
@@ -515,6 +529,19 @@ function hasBrokenGrapheme(text: string): boolean {
         !(prevCode >= 0x1f9b0 && prevCode <= 0x1f9b3);
       const emojiNext =
         next !== undefined && /\p{Extended_Pictographic}/u.test(next);
+      // Vòng 93 S4: đầu lâu sau ZWJ chỉ thuộc cờ cướp biển
+      // (cờ đen), cầu vồng/dấu chuyển giới sau ZWJ chỉ
+      // thuộc cờ cầu vồng/chuyển giới (cờ trắng + VS16);
+      // gốc khác là vô hình thừa giữa hai glyph.
+      const flagJoined =
+        nextCode === 0x2620
+          ? prevCode === 0x1f3f4
+          : nextCode === 0x1f308 || nextCode === 0x26a7
+            ? prevCode === 0xfe0f &&
+              i >= 2 &&
+              (chars[i - 2].codePointAt(0) ?? -1) === 0x1f3f3
+            : true;
+      if (!flagJoined) return true;
       const joined =
         code === 0x200c
           ? textNeighbor(prev) && textNeighbor(next)
@@ -525,11 +552,13 @@ function hasBrokenGrapheme(text: string): boolean {
     }
     if (/\p{M}/u.test(ch)) {
       if (code === 0x20e3) {
+        // Vòng 93 S4: keycap chuẩn bắt buộc VS16 giữa gốc
+        // số/#/* và U+20E3; thiếu VS16 không phải dãy
+        // keycap emoji.
         const keycapBase =
-          (prev !== undefined && /[0-9#*]/.test(prev)) ||
-          (prevCode === 0xfe0f &&
-            i >= 2 &&
-            /[0-9#*]/.test(chars[i - 2]));
+          prevCode === 0xfe0f &&
+          i >= 2 &&
+          /[0-9#*]/.test(chars[i - 2]);
         if (!keycapBase) return true;
       } else if (
         // Vòng 91 S4: gốc dấu phải là chữ/số/dấu chồng thật;
@@ -547,6 +576,19 @@ function hasBrokenGrapheme(text: string): boolean {
         !/[\p{L}\p{M}\p{N}]/u.test(prev)
       ) {
         return true;
+      } else {
+        // Vòng 93 S4: cùng một dấu tổ hợp Latin hai lần
+        // trong một cụm chồng hai lớp một dấu, nhìn như
+        // một dấu mà khác chuỗi thật; dấu chồng khác nhau
+        // (tiếng Việt NFD) và dấu ngoài khối Latin giữ.
+        const latinMark =
+          (code >= 0x0300 && code <= 0x036f) ||
+          (code >= 0x1ab0 && code <= 0x1aff) ||
+          (code >= 0x1dc0 && code <= 0x1dff) ||
+          (code >= 0x20d0 && code <= 0x20ff) ||
+          (code >= 0xfe20 && code <= 0xfe2f);
+        if (latinMark && clusterMarks.has(code)) return true;
+        clusterMarks.add(code);
       }
     }
   }
