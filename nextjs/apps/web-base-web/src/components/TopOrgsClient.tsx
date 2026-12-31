@@ -16,6 +16,9 @@ import { BaseCrudClient } from '@/components/BaseCrudClient';
  * Vòng 69 S2 rà lại cùng OrgsClient/SystemAppsClient: vẫn
  * không nền xám tĩnh, không căn giữa, không đa màu tự khai;
  * giữ nguyên thừa hưởng lưới dùng chung trắng hết ngang.
+ * Vòng 71 S2 rà lại cùng Mau3Alert/Mau3States: vẫn không tự
+ * khai màu/lớp trình bày, không viền đứt, không đỏ trang
+ * trí; giữ nguyên, không thêm khung riêng.
  */
 export function TopOrgsClient() {
   return (

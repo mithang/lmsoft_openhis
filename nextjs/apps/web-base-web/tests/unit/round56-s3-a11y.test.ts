@@ -62,7 +62,8 @@ describe('vòng 56 S3 — Mau3ErrorState: nút Thử lại ngoài role="alert"',
 
   it('hộp ngoài giữ nguyên trắng/vạch đỏ, khối alert gỡ vạch globals gắn thêm', () => {
     expect(errorState).toContain(
-      'w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-red-800 shadow-none',
+      // Vòng 71 S2: hộp lỗi căn trái tường minh.
+      'w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-left text-red-800 shadow-none',
     );
     // Hộp ngoài không còn mang role="alert" (chỉ khối chữ bên trong).
     expect(errorState).not.toMatch(/<div\s+role="alert"\s+className="w-full/);

@@ -59,7 +59,8 @@ describe('vòng 60 S2 — vạch trái hộp cảnh báo/trạng thái đúng m�
     );
     expect(code).toContain("danger ? 'text-red-800' : 'text-[#003087]'");
     expect(code).toContain(
-      '<div className="min-w-0 break-words leading-relaxed text-[#212b32] [overflow-wrap:anywhere]">',
+      // Vòng 71 S2: khối chữ trong hết ngang căn trái tường minh.
+      '<div className="w-full min-w-0 max-w-none break-words text-left leading-relaxed text-[#212b32] [overflow-wrap:anywhere]">',
     );
     expect(code).not.toContain('text-sm text-[#212b32] shadow-none');
     expect(code).toContain('role="alert"');
