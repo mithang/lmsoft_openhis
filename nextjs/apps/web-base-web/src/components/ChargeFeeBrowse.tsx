@@ -373,8 +373,8 @@ export function ChargeFeeBrowse() {
           />
         </section>
       ) : (
-        <p role="status" className="mt-6 flex min-h-[44px] w-full items-center rounded-none border border-dashed border-[#d0d7de] bg-white px-4 py-3 text-sm font-medium text-[#425466]">
-          Chọn “Xem hạng mục” ở 1 nhóm để xem các hạng mục thu phí thuộc nhóm đó.
+        <p role="status" className="mt-6 flex min-h-[44px] w-full items-center rounded-none border border-dashed border-[#d0d7de] bg-white border-l-4 border-l-[#003087] px-4 py-3 text-sm font-medium text-[#003087]">
+          <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Chọn “Xem hạng mục” ở 1 nhóm để xem các hạng mục thu phí thuộc nhóm đó.</span>
         </p>
       )}
     </div>

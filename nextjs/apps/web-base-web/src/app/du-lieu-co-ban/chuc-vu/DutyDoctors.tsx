@@ -107,9 +107,9 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
         </div>
       ) : rows.length === 0 ? (
         <div data-testid="duty-doctors-empty">
-          <p role="status" className="mt-4 flex min-h-[44px] w-full max-w-none items-center justify-center rounded-sm border border-[#d0d7de] bg-white px-4 py-6 text-center text-sm font-medium leading-relaxed text-[#1f2a33] shadow-none">
-            Chưa có bác sĩ ngoại trú nào cho chức vụ này — hệ thống gốc hiện trả rỗng (lỗi của nhà cung cấp gốc:
-            không truyền mã chức vụ khi truy vấn). Không phải do chưa chọn chức vụ.
+          <p role="status" className="mt-4 flex min-h-[44px] w-full max-w-none items-center justify-center rounded-sm border border-[#d0d7de] bg-white px-4 py-6 text-center border-l-4 border-l-[#003087] text-sm font-medium leading-relaxed text-[#003087] shadow-none">
+            <span className="min-w-0 break-words text-[#1f2a33] [overflow-wrap:anywhere]">Chưa có bác sĩ ngoại trú nào cho chức vụ này — hệ thống gốc hiện trả rỗng (lỗi của nhà cung cấp gốc:
+            không truyền mã chức vụ khi truy vấn). Không phải do chưa chọn chức vụ.</span>
           </p>
           <p className="mt-3 flex min-h-[44px] items-center text-sm font-medium text-[#425466]">
             Nguồn: bác sĩ theo chức vụ từ hệ thống gốc.
