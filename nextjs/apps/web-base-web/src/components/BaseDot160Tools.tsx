@@ -281,7 +281,7 @@ export function ChargeItemYbblForm() {
         Nhập mã hạng mục phí để tải tỉ lệ thật qua API gốc, sửa
         tỷ lệ tự trả / hạn mức / tỷ lệ vượt hạn (0–100) rồi lưu bằng API gốc.
       </p>
-      <form aria-busy={busy || undefined} onSubmit={(e) => { e.preventDefault(); if (!busy) void load(); }} className="mt-4 grid grid-cols-1 gap-3 rounded border border-[#d8dde0] bg-[#f0f4f5] p-3 sm:grid-cols-3 sm:p-4">
+      <form aria-busy={busy || undefined} onSubmit={(e) => { e.preventDefault(); if (!busy) void load(); }} className="mt-4 grid w-full min-w-0 max-w-none grid-cols-1 gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white p-3 shadow-none sm:grid-cols-3 sm:p-4">
         <label htmlFor={xmbmId} className="text-sm font-semibold text-[#212b32]">
           Mã hạng mục <span aria-hidden="true" className="font-bold text-[#003087]">*</span>
           <input
@@ -547,13 +547,13 @@ export function StaffExportForm() {
           </p>
         ) : null}
       </fieldset>
-      <div className="mt-4 grid grid-cols-1 gap-3 rounded border border-[#d8dde0] bg-[#f0f4f5] p-3 sm:grid-cols-3 sm:p-4">
+      <div className="mt-4 grid w-full min-w-0 max-w-none grid-cols-1 gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white p-3 shadow-none sm:grid-cols-3 sm:p-4">
         <label htmlFor={keywordId} className="text-sm font-semibold text-[#212b32]">
           Từ khóa
           <input id={keywordId} type="search" className={inputCls} value={keyword} readOnly={busy} onChange={(e) => setKeyword(e.target.value)} placeholder="Lọc theo mã / tên" />
         </label>
         {/* Vòng 55 S3 a11y: ô tích khóa bằng aria-disabled khi busy thì nhãn không hiện con trỏ/hover bấm được (nhãn cột xuất ở trên cùng mẫu, bỏ selector theo disabled gốc không bao giờ khớp). */}
-        <label className={`flex min-h-[44px] min-w-[44px] ${busy ? 'cursor-not-allowed' : 'cursor-pointer hover:border-[#d8dde0] hover:bg-white'} items-center gap-2 self-end rounded border border-transparent px-2 py-2 text-sm font-medium text-[#212b32] transition ${busy ? 'forced-colors:!text-[GrayText]' : ''} focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#003087] has-[:checked]:border-[#d8dde0] has-[:checked]:bg-white has-[:checked]:font-semibold has-[:checked]:text-[#212b32]`}>
+        <label className={`flex min-h-[44px] min-w-[44px] ${busy ? 'cursor-not-allowed' : 'cursor-pointer hover:border-[#003087] hover:bg-white'} items-center gap-2 self-end rounded border border-transparent px-2 py-2 text-sm font-medium text-[#212b32] transition ${busy ? 'forced-colors:!text-[GrayText]' : ''} focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#003087] has-[:checked]:border-[#003087] has-[:checked]:bg-white has-[:checked]:font-semibold has-[:checked]:text-[#212b32]`}>
           <input type="checkbox" className="h-5 w-5 shrink-0 accent-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-70 aria-disabled:forced-colors:accent-[GrayText] aria-disabled:forced-colors:opacity-100" aria-disabled={busy} checked={isContainFilter} onChange={(e) => {
             if (busy) return;
             setIsContainFilter(e.target.checked);

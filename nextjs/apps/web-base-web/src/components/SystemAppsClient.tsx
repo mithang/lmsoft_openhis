@@ -182,7 +182,7 @@ export function SystemAppsClient() {
         <section
           id="app-detail-panel"
           aria-labelledby="app-detail-title"
-          className="mt-6 min-w-0 rounded border border-[#d8dde0] bg-[#f0f4f5] p-4 shadow-none"
+          className="mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white p-4 shadow-none sm:p-5"
           data-testid="app-detail"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">

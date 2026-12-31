@@ -50,7 +50,7 @@ describe('vòng 30 S2 danh sách người dùng mẫu 3 (cập nhật vòng 38 S
   });
 
   it('cột khoa/tổ chức/trạng thái thành nhãn trắng 44px, chữ trạng thái giữ nguyên', () => {
-    expect(src).toContain('flex h-11 w-11 shrink-0 items-center justify-center rounded-[2px] border border-[#D0D7DE] bg-[#F0F4F5]');
+    expect(src).toContain('flex h-11 w-11 shrink-0 items-center justify-center rounded-[2px] border border-[#D0D7DE] bg-white');
     expect(src).toContain(
       'inline-flex min-h-[44px] items-center rounded-[2px] border border-[#D0D7DE] bg-white px-2.5 py-1 font-mono',
     );

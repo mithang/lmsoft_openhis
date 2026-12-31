@@ -79,7 +79,7 @@ describe('vòng 48 S2 — vùng trạng thái không ghi đè vai trò ô bảng
   it('AppOrgAuthClient: chỉ câu thông báo là vùng trạng thái, nút xóa ngoài vùng live', () => {
     const auth = read('src/components/AppOrgAuthClient.tsx');
     expect(auth).toContain(
-      '<li className="bg-[#f0f4f5] px-3 py-4 text-center text-sm font-medium text-[#212b32]">',
+      '<li className="border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium text-[#212b32]">',
     );
     expect(auth).toContain(
       '<p role="status" aria-live="polite">Không tìm thấy cơ sở nào khớp từ khóa hiện tại.</p>',
