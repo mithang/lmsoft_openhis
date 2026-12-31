@@ -118,13 +118,26 @@ const SECRET_KEY_FOLD: Record<string, string> = {
   // Homoglyph Greek (theo hình Latin).
   'α': 'a', 'ε': 'e', 'ι': 'i', 'κ': 'k', 'ν': 'v', 'ο': 'o', 'ρ': 'p',
   'τ': 't', 'υ': 'u', 'χ': 'x', 'ω': 'w',
+  // mrqc r10 s4: IPA/Greek/Armenian/Cherokee còn sót (pɑssword/
+  // tɔken/sǝcret/ʇoken/paσσword/ϲookie/cօօkie/Ꮲassword/Ꮤoken).
+  'ɑ': 'a', 'ɔ': 'o', 'ǝ': 'e', 'ə': 'e', 'ɛ': 'e', 'ʇ': 't', 'ɡ': 'g',
+  'ʃ': 's', 'ʒ': 'z', 'ɖ': 'd', 'ʈ': 't', 'ɲ': 'n', 'ŋ': 'n', 'ɱ': 'm',
+  'ʋ': 'v', 'ɥ': 'y', 'ʉ': 'u', 'ɯ': 'u', 'ɵ': 'o', 'ɸ': 'p',
+  'σ': 's', 'ς': 's', 'ϲ': 'c', 'Ϲ': 'c', 'ϰ': 'k', 'β': 'b', 'η': 'n', 'μ': 'u',
+  'π': 'n', 'ϱ': 'r',
+  'օ': 'o', 'տ': 't', 'ո': 'n', 'ե': 'e', 'կ': 'k', 'պ': 'p', 'ր': 'r',
+  'հ': 'h', 'մ': 'm', 'ն': 'n',
+  'Ꮲ': 'p', 'Ꮤ': 't',
 };
 
 function foldSecretKey(key: string): string {
-  return [...key.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()]
-    .map((ch) => SECRET_KEY_FOLD[ch] ?? ch)
-    .join('')
-    .replace(/[^a-z0-9]+/g, '');
+  // mrqc r10 s4: fold trên khóa gốc trước NFKD rồi fold lại sau
+  // thường hóa — NFKD đổi ϲ thành ς (fold s) nên fold sau NFKD
+  // một lượt sẽ sót ϲookie.
+  const fold = (s: string) => [...s].map((ch) => SECRET_KEY_FOLD[ch] ?? ch).join('');
+  return fold(
+    fold(key).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase(),
+  ).replace(/[^a-z0-9]+/g, '');
 }
 
 function isCredentialKey(key: string): boolean {
@@ -141,6 +154,55 @@ function isCredentialKey(key: string): boolean {
 const MAX_JSON_STRING_DEPTH = 5;
 
 /**
+ * mrqc r10 s4: độ sâu lồng object/mảng/container tối đa được quét/
+ * strip đệ quy. Payload thật sâu dưới 10 cấp; vượt giới hạn fail-
+ * closed (guard báo bí mật, strip null hóa nhánh) thay vì đệ quy
+ * tràn stack RangeError không kiểm soát.
+ */
+const MAX_OBJECT_DEPTH = 64;
+
+/**
+ * mrqc r10 s4: quét khóa bí mật ngay trên VĂN BẢN JSON (đã parse
+ * hợp lệ) để bắt khóa trùng {"token":"x","token":null} — bản parse
+ * chỉ còn null nên quét object sẽ sót trong khi chuỗi gốc vẫn mang
+ * bí mật. Tokenizer bỏ qua trọn token chuỗi nên mẫu "token": "x"
+ * nằm trong giá trị chuỗi lành tính không bị báo oan. Khóa bí mật
+ * có giá trị khác null (kể cả ""/0/false/[]) -> true.
+ */
+function jsonTextHasSecretKey(text: string): boolean {
+  let i = 0;
+  while (i < text.length) {
+    if (text[i] !== '"') {
+      i += 1;
+      continue;
+    }
+    let j = i + 1;
+    while (j < text.length && text[j] !== '"') {
+      if (text[j] === '\\') j += 1;
+      j += 1;
+    }
+    const token = text.slice(i, j + 1);
+    let k = j + 1;
+    while (k < text.length && /\s/.test(text[k])) k += 1;
+    if (text[k] === ':') {
+      let key: unknown;
+      try {
+        key = JSON.parse(token);
+      } catch {
+        key = null;
+      }
+      let v = k + 1;
+      while (v < text.length && /\s/.test(text[v])) v += 1;
+      const isNull =
+        text.startsWith('null', v) && !/[A-Za-z0-9_$]/.test(text[v + 4] ?? '');
+      if (typeof key === 'string' && !isNull && isCredentialKey(key)) return true;
+    }
+    i = j + 1;
+  }
+  return false;
+}
+
+/**
  * Có field bí mật non-null ở bất kỳ cấp nào không — quét đệ quy
  * object/mảng/chuỗi JSON lồng tối đa 5 lớp mã hóa (vượt giới hạn
  * fail-closed như strip). Bí mật null/thiếu và []/0/null/false
@@ -154,13 +216,22 @@ export function hasNonNullSecretField(
   allowTopKeys: readonly string[] = [],
 ): boolean {
   const allow = new Set(allowTopKeys);
-  const walk = (v: unknown, seen: WeakSet<object>, jsonDepth: number, isTop: boolean): boolean => {
+  const walk = (
+    v: unknown,
+    seen: WeakSet<object>,
+    jsonDepth: number,
+    isTop: boolean,
+    depth: number,
+  ): boolean => {
     if (typeof v === 'string') {
-      const first = v.trimStart().charAt(0);
+      // mrqc r10 s4: trimStart bỏ cả BOM đầu chuỗi — JSON có BOM
+      // từng parse lỗi và bị coi như text thường, giữ nguyên bí mật.
+      const text = v.trimStart();
+      const first = text.charAt(0);
       if (first !== '{' && first !== '[' && first !== '"') return false;
       let parsed: unknown;
       try {
-        parsed = JSON.parse(v);
+        parsed = JSON.parse(text);
       } catch {
         return false;
       }
@@ -169,24 +240,59 @@ export function hasNonNullSecretField(
         (typeof parsed === 'string' && ['{', '[', '"'].includes(parsed.trimStart().charAt(0)));
       if (!nested) return false;
       if (jsonDepth >= MAX_JSON_STRING_DEPTH) return true;
-      return walk(parsed, seen, jsonDepth + 1, false);
+      // Khóa trùng bí mật-trước-null chỉ thấy trên văn bản gốc.
+      return jsonTextHasSecretKey(text) || walk(parsed, seen, jsonDepth + 1, false, depth);
     }
-    if (v === null || typeof v !== 'object' || seen.has(v)) return false;
+    if (v === null || typeof v !== 'object') return false;
+    if (depth > MAX_OBJECT_DEPTH) return true;
+    if (seen.has(v)) return false;
     seen.add(v);
-    if (Array.isArray(v)) return v.some((item) => walk(item, seen, jsonDepth, false));
-    return Object.entries(v).some(([key, val]) => {
+    // mrqc r10 s4: quét mọi own-key (kể cả Symbol/non-enumerable và
+    // thuộc tính gắn thêm trên mảng) thay Object.entries; Map/Set/
+    // String wrapper quét cả phần tử/giá trị bọc bên trong.
+    const ownSecret = Reflect.ownKeys(v).some((key) => {
+      let val: unknown;
+      try {
+        val = (v as Record<PropertyKey, unknown>)[key];
+      } catch {
+        return true;
+      }
+      const keyName = typeof key === 'symbol' ? (key.description ?? '') : key;
       if (
         val !== null &&
         val !== undefined &&
-        !(isTop && allow.has(key)) &&
-        isCredentialKey(key)
+        !(isTop && allow.has(keyName)) &&
+        isCredentialKey(keyName)
       ) {
         return true;
       }
-      return walk(val, seen, jsonDepth, false);
+      return walk(val, seen, jsonDepth, false, depth + 1);
     });
+    if (ownSecret) return true;
+    if (v instanceof Map) {
+      return [...v.entries()].some(([key, val]) => {
+        const keyName =
+          typeof key === 'string'
+            ? key
+            : typeof key === 'symbol'
+              ? (key.description ?? '')
+              : null;
+        if (keyName !== null && val !== null && val !== undefined && isCredentialKey(keyName)) {
+          return true;
+        }
+        return (
+          walk(key, seen, jsonDepth, false, depth + 1) ||
+          walk(val, seen, jsonDepth, false, depth + 1)
+        );
+      });
+    }
+    if (v instanceof Set) {
+      return [...v.values()].some((item) => walk(item, seen, jsonDepth, false, depth + 1));
+    }
+    if (v instanceof String) return walk(v.valueOf(), seen, jsonDepth, false, depth);
+    return false;
   };
-  return walk(value, new WeakSet<object>(), 0, true);
+  return walk(value, new WeakSet<object>(), 0, true, 0);
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -206,7 +312,7 @@ function createStripper(preserve: readonly string[]) {
   // Chu trình tham chiếu giữ nguyên cấu trúc; tách theo độ sâu lớp JSON
   // vì cùng một object xuất hiện ở độ sâu khác nhau phải strip theo đúng
   // ngân sách lớp còn lại của vị trí đó.
-  const seen = new WeakMap<object, Map<number, unknown>>();
+  const seen = new WeakMap<object, Map<string, unknown>>();
 
   /**
    * Strip một field chuỗi của payload đọc. Chỉ chuỗi parse được thành
@@ -217,22 +323,23 @@ function createStripper(preserve: readonly string[]) {
    * liệu nghiệp vụ/display); chỉ khi có field bị loại mới stringify lại.
    * `jsonDepth` = số lớp chuỗi JSON đã bọc quanh chuỗi này.
    */
-  function walkString(value: string, jsonDepth: number): string | null {
+  function walkString(value: string, jsonDepth: number, depth = 0): string | null {
     if (!looksLikeJsonContainerOrString(value)) return value;
     let parsed: unknown;
     try {
-      parsed = JSON.parse(value);
+      // mrqc r10 s4: bỏ BOM/khoảng trắng đầu trước parse như guard.
+      parsed = JSON.parse(value.trimStart());
     } catch {
       return value;
     }
     if (Array.isArray(parsed) || isPlainObject(parsed)) {
       if (jsonDepth >= MAX_JSON_STRING_DEPTH) return null;
-      const stripped = walk(parsed, jsonDepth + 1);
+      const stripped = walk(parsed, jsonDepth + 1, depth + 1);
       return JSON.stringify(stripped) === JSON.stringify(parsed) ? value : JSON.stringify(stripped);
     }
     if (typeof parsed === 'string' && looksLikeJsonContainerOrString(parsed)) {
       // Lớp bọc string: giữ nguyên số lớp mã hóa, chỉ strip lớp trong.
-      const inner = walkString(parsed, jsonDepth + 1);
+      const inner = walkString(parsed, jsonDepth + 1, depth + 1);
       if (inner === parsed) return value;
       if (inner === null) return null;
       return JSON.stringify(inner);
@@ -240,38 +347,45 @@ function createStripper(preserve: readonly string[]) {
     return value;
   }
 
-  function walk(v: unknown, jsonDepth: number): unknown {
-    if (typeof v === 'string') return walkString(v, jsonDepth);
+  function walk(v: unknown, jsonDepth: number, depth = 0): unknown {
+    if (typeof v === 'string') return walkString(v, jsonDepth, depth);
+    if (v === null || typeof v !== 'object') return v;
+    // mrqc r10 s4: lồng cực sâu null hóa nhánh, không tràn stack.
+    if (depth > MAX_OBJECT_DEPTH) return null;
+    const cacheKey = `${jsonDepth}:${depth}`;
     if (Array.isArray(v)) {
       let byDepth = seen.get(v);
-      if (byDepth?.has(jsonDepth)) return byDepth.get(jsonDepth);
+      if (byDepth?.has(cacheKey)) return byDepth.get(cacheKey);
       const out: unknown[] = [];
       if (!byDepth) {
         byDepth = new Map();
         seen.set(v, byDepth);
       }
-      byDepth.set(jsonDepth, out);
-      for (const item of v) out.push(walk(item, jsonDepth));
+      byDepth.set(cacheKey, out);
+      for (const item of v) out.push(walk(item, jsonDepth, depth + 1));
       return out;
     }
     if (isPlainObject(v)) {
       let byDepth = seen.get(v);
-      if (byDepth?.has(jsonDepth)) return byDepth.get(jsonDepth);
+      if (byDepth?.has(cacheKey)) return byDepth.get(cacheKey);
       const out: Record<string, unknown> = {};
       if (!byDepth) {
         byDepth = new Map();
         seen.set(v, byDepth);
       }
-      byDepth.set(jsonDepth, out);
+      byDepth.set(cacheKey, out);
       for (const [key, val] of Object.entries(v)) {
         const norm = normalizeKey(key);
         if (key.trim().normalize('NFKD') === '__proto__' || isCredentialKey(key)) continue;
         if (TECHNICAL_FIELDS.has(norm) && !keep.has(norm)) continue;
-        out[key] = walk(val, jsonDepth);
+        out[key] = walk(val, jsonDepth, depth + 1);
       }
       return out;
     }
-    return v;
+    // mrqc r10 s4: container không plain (Map/Set/Date/String
+    // wrapper/instance) lành tính giữ nguyên; chứa bí mật non-null
+    // mọi cấp thì null hóa fail-closed thay vì trả nguyên.
+    return hasNonNullSecretField(v) ? null : v;
   }
 
   /**
@@ -314,7 +428,7 @@ function createStripper(preserve: readonly string[]) {
     if (value === null || value === undefined || value.trim() === '') return value;
     let parsed: unknown;
     try {
-      parsed = JSON.parse(value);
+      parsed = JSON.parse(value.trimStart());
     } catch {
       return onInvalid === 'null' ? null : value;
     }
