@@ -182,10 +182,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             {qcModules.map((m) => (
               <li key={m.href} className="flex flex-wrap items-start justify-between gap-2 py-3">
                 <div className="min-w-0">
-                  <Link prefetch={false} href={m.href} aria-label={`${m.name} — trạng thái ${m.status.toLowerCase()}`} className="inline-flex min-h-[44px] items-center font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+                  <Link prefetch={false} href={m.href} aria-label={`${m.name} — trạng thái ${m.status.toLowerCase()}`} className="inline-flex min-h-[44px] max-w-full items-center break-words font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
                     {m.name}
                   </Link>
-                  <p className="text-sm text-slate-600">{m.desc}</p>
+                  <p className="break-words text-sm text-slate-600">{m.desc}</p>
                 </div>
                 <span className={`max-w-full break-words rounded-md border px-2 py-1 text-sm font-semibold ${m.status.startsWith('DỮ LIỆU THẬT') ? 'border-[#003087] bg-[#F0F4F5] text-[#003087]' : 'border-red-800 bg-white text-red-800'}`}>{m.status}</span>
               </li>
@@ -254,7 +254,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 columns={[
                   { key: 'yfCode', header: 'Mã', render: (r) => r.yfCode },
                   { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc },
-                  { key: 'py', header: 'Mã vần', render: (r) => r.py ?? '—' },
+                  { key: 'py', header: 'Mã tra nhanh', render: (r) => r.py ?? '—' },
                   { key: 'yplx', header: 'Loại', render: (r) => (r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : `Loại ${r.yplx ?? '—'}`) },
                   { key: 'zt', header: 'Hiệu lực', render: (r) => (r.zt === '1' ? (<><span aria-hidden="true">✓ </span>Hiệu lực</>) : r.zt === '0' ? 'Ngừng dùng' : `Hiệu lực ${r.zt ?? '—'}`) },
                 ]}
