@@ -370,13 +370,41 @@ const OPERATOR_STRING_FIELDS = [
   'appId',
   'departmentName',
 ] as const;
-// accessToken liệt kê riêng: fold của nó khác access_token
-// (thiếu gạch dưới) nên chốt fold không tự gom hai khóa này.
+// accessToken liệt kê riêng: fold hoa-thường của nó khác
+// access_token (thiếu gạch dưới) nên chốt vòng 68 không tự
+// gom hai khóa này; vòng 73 chuẩn hóa dấu phân cách gom cả
+// hai về canonical access_token (xem foldOperatorKey).
 const OPERATOR_SECRET_FIELDS = [
   'token',
   'access_token',
   'accessToken',
 ] as const;
+
+/**
+ * Vòng 73 S1: chuẩn hóa khóa trường đã biết vượt fold
+ * hoa-thường — NFKC (dạng tương thích/toàn chiều như
+ * ｌｏｇｉｎＴｉｍｅ), hạ hoa-thường, bỏ ký tự định dạng vô
+ * hình/biến thể (login\u200bTime, access\u200b_token) và dấu
+ * phân cách _- khoảng trắng . (login-time/login_time,
+ * user-id, must-change-password, access-token). Cùng chính
+ * sách chuẩn hóa khóa vòng 70–72 S4 ở envelope-strip/
+ * json-body, nơi các dạng này đã là cùng một khóa khi cắt
+ * bí mật/trùng khóa; trước đây biên store chỉ toLowerCase
+ * nên biến thể còn lại của loginTime/trường đã biết lọt
+ * nguyên khóa lạ: sai kiểu/lệch giá trị cạnh canonical vẫn
+ * vào store, access-token non-null là bí mật phiên SSO lưu
+ * nguyên và getSession trả ra, must-change-password=true
+ * không gom về canonical nên guard chỉ fold hoa-thường coi
+ * phiên hạn chế là phiên thường. Nay mọi chốt nhất quán/
+ * gom canonical/cờ hạn chế ở biên store so khóa qua hàm
+ * này; passthrough không trùng chuẩn hóa giữ nguyên.
+ */
+function foldOperatorKey(key: string): string {
+  return key
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\p{Cf}\uFE00-\uFE0F\u{E0100}-\u{E01EF}_\-\s.]+/gu, '');
+}
 const OPERATOR_BOOL_FIELDS = [
   'isAdministrator',
   'isRoot',
@@ -393,10 +421,10 @@ function foldedSnapshotValues(
   snapshot: OperatorModel,
   canonical: string,
 ): unknown[] {
-  const fold = canonical.toLowerCase();
+  const fold = foldOperatorKey(canonical);
   const values: unknown[] = [];
   for (const key of Object.keys(snapshot)) {
-    if (key.toLowerCase() === fold) {
+    if (foldOperatorKey(key) === fold) {
       values.push((snapshot as Record<string, unknown>)[key]);
     }
   }
@@ -527,17 +555,21 @@ function snapshotOperator(
   const record = snapshot as Record<string, unknown>;
   // Vòng 70/71 S1: gom biến thể fold của mọi trường đã biết
   // về khóa canonical duy nhất (nhất quán đã chốt ở trên).
+  // Vòng 73 S1: accessToken không gom riêng — chuẩn hóa dấu
+  // phân cách đã gom nó cùng access_token/access-token về
+  // canonical access_token ở lượt trước, gom tiếp sẽ đổi
+  // canonical thành accessToken.
   for (const canonical of [
     ...OPERATOR_STRING_FIELDS,
     ...OPERATOR_BOOL_FIELDS,
     ...OPERATOR_LIST_FIELDS,
-    ...OPERATOR_SECRET_FIELDS,
+    ...OPERATOR_SECRET_FIELDS.filter((field) => field !== 'accessToken'),
   ]) {
-    const fold = canonical.toLowerCase();
+    const fold = foldOperatorKey(canonical);
     let seen = false;
     let value: unknown;
     for (const key of Object.keys(record)) {
-      if (key.toLowerCase() !== fold) continue;
+      if (foldOperatorKey(key) !== fold) continue;
       if (!seen) {
         seen = true;
         value = record[key];
@@ -556,7 +588,7 @@ function snapshotOperator(
   for (const key of Reflect.ownKeys(operator)) {
     if (
       typeof key === 'string' &&
-      key.toLowerCase() === 'mustchangepassword' &&
+      foldOperatorKey(key) === 'mustchangepassword' &&
       (operator as Record<string, unknown>)[key] === true
     ) {
       flagTrue = true;
@@ -564,13 +596,13 @@ function snapshotOperator(
     }
   }
   for (const key of Object.keys(record)) {
-    if (key.toLowerCase() !== 'mustchangepassword') continue;
+    if (foldOperatorKey(key) !== 'mustchangepassword') continue;
     if (typeof record[key] === 'boolean') flagBoolean = true;
     if (record[key] === true) flagTrue = true;
   }
   if (flagTrue || flagBoolean) {
     for (const key of Object.keys(record)) {
-      if (key.toLowerCase() === 'mustchangepassword') delete record[key];
+      if (foldOperatorKey(key) === 'mustchangepassword') delete record[key];
     }
     record.mustChangePassword = flagTrue;
   }
@@ -674,7 +706,7 @@ function mustChangeFlagValues(operator: OperatorModel): unknown[] {
   for (const key of Reflect.ownKeys(operator)) {
     if (
       typeof key === 'string' &&
-      key.toLowerCase() === 'mustchangepassword'
+      foldOperatorKey(key) === 'mustchangepassword'
     ) {
       values.push((operator as Record<string, unknown>)[key]);
     }
@@ -709,7 +741,7 @@ function preserveKnownIdentity(
     for (const key of Reflect.ownKeys(record)) {
       if (
         typeof key === 'string' &&
-        key.toLowerCase() === 'mustchangepassword'
+        foldOperatorKey(key) === 'mustchangepassword'
       ) {
         delete record[key];
       }
