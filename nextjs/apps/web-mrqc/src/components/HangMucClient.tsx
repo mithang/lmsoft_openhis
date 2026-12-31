@@ -328,7 +328,12 @@ export function HangMucClient() {
               // chắc chắn 400) — dòng vẫn hiện, thao tác hiện '—'.
               render: (r: Row) =>
                 !isActionableRowId(r.Id) ? (
-                  '—'
+                  // MRQC r8 S3: gạch trần chỉ cho mắt; trình đọc màn hình
+                  // nghe lý do dòng không sửa/xóa được.
+                  <>
+                    <span aria-hidden="true">—</span>
+                    <span className="sr-only">Hạng mục này không sửa hoặc xóa được</span>
+                  </>
                 ) : (
                 <span className="flex flex-wrap gap-2">
                   <button

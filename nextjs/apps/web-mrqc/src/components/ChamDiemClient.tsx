@@ -48,6 +48,9 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
   // MRQC r7 S3: khóa dòng có ô Số lỗi đang sai — gắn aria-invalid +
   // aria-describedby tới lỗi chung đúng dòng đó, không đánh dấu cả bảng.
   const [invalidQxsKey, setInvalidQxsKey] = useState<string | null>(null);
+  // MRQC r8 S3: ô điều kiện tải đang thiếu (loại mẫu/số nhập viện) —
+  // gắn aria-invalid + describedby tới lỗi tải; lỗi máy chủ không giữ dấu.
+  const [loadFieldError, setLoadFieldError] = useState<'bllx' | 'zyh' | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [typesError, setTypesError] = useState<string | null>(null);
   const [loadedFor, setLoadedFor] = useState<{ bllx: string; zyh: string } | null>(null);
@@ -106,6 +109,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
     // viện mà Tải thì trước đây bảng rỗng giả + loadedFor rỗng; chặn
     // tại client kèm hướng dẫn, BFF GET cũng chặn 400.
     if (!requested.bllx.trim() || !requested.zyh.trim()) {
+      setLoadFieldError(!requested.bllx.trim() ? 'bllx' : 'zyh');
       setLoadError('Vui lòng chọn loại mẫu bệnh án và nhập số nhập viện trước khi tải bảng chấm điểm');
       setLoadedFor(null);
       setRows([]);
@@ -114,6 +118,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
     const seq = ++seqRef.current;
     setLoading(true);
     setLoadError(null);
+    setLoadFieldError(null);
     setRequestedFor(requested);
     try {
       const res = await fetch(`/api/qc/cham-diem?bllx=${encodeURIComponent(requested.bllx)}&zyh=${encodeURIComponent(requested.zyh)}`);
@@ -226,7 +231,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
         <div className="grid gap-4 md:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Loại mẫu bệnh án
-            <select value={bllx} onChange={(e) => setBllx(e.target.value)} className={inputCls}>
+            <select value={bllx} onChange={(e) => { setBllx(e.target.value); if (loadFieldError === 'bllx') { setLoadFieldError(null); setLoadError(null); } }} aria-invalid={loadFieldError === 'bllx' ? true : undefined} aria-describedby={loadFieldError === 'bllx' ? 'mrqc-cham-diem-load-error' : undefined} className={inputCls}>
               <option value="">— Chọn loại mẫu —</option>
               {types.map((t) => (
                 <option key={t.value} value={t.value}>
@@ -237,11 +242,11 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Hoặc nhập mã loại mẫu trực tiếp
-            <input value={bllx} onChange={(e) => setBllx(e.target.value)} placeholder="Mã loại mẫu bệnh án" className={inputCls} />
+            <input value={bllx} onChange={(e) => { setBllx(e.target.value); if (loadFieldError === 'bllx') { setLoadFieldError(null); setLoadError(null); } }} aria-invalid={loadFieldError === 'bllx' ? true : undefined} aria-describedby={loadFieldError === 'bllx' ? 'mrqc-cham-diem-load-error' : undefined} placeholder="Mã loại mẫu bệnh án" className={inputCls} />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Số nhập viện
-            <input value={zyh} onChange={(e) => setZyh(e.target.value)} className={inputCls} />
+            <input value={zyh} onChange={(e) => { setZyh(e.target.value); if (loadFieldError === 'zyh') { setLoadFieldError(null); setLoadError(null); } }} aria-invalid={loadFieldError === 'zyh' ? true : undefined} aria-describedby={loadFieldError === 'zyh' ? 'mrqc-cham-diem-load-error' : undefined} className={inputCls} />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Tên hồ sơ
@@ -264,7 +269,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       ) : null}
       {loadError ? (
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-          <span role="alert">{loadError} Bảng trống ở đây không có nghĩa là loại mẫu chưa có hạng mục chấm điểm.</span>
+          <span role="alert"><span id="mrqc-cham-diem-load-error">{loadError} Bảng trống ở đây không có nghĩa là loại mẫu chưa có hạng mục chấm điểm.</span></span>
           <button type="button" aria-label="Thử lại tải bảng chấm điểm" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" disabled={loading}
             onClick={() => void load(requestedFor ?? undefined)}>Thử lại</button>
         </div>

@@ -244,12 +244,13 @@ export function PatientSearch() {
                 // dot-1969: Xm đệm char nguyên văn vào form tin nhắn (BFF gui
                 // không trim xm) — trim như zyh, khoảng trắng trong tên giữ nguyên.
                 href: `/tin-nhan?jzh=${encodeURIComponent(zyh)}&xm=${encodeURIComponent(trimmedCode(selected.Xm))}`,
-                label: 'Gửi tin QC',
+                label: 'Gửi tin kiểm soát chất lượng',
               },
             ].map((l) => (
               <Link prefetch={false}
                 key={l.href}
                 href={l.href}
+                aria-label={`${l.label} cho hồ sơ ${fmt(selected.Xm)}, số nhập viện ${zyh}`}
                 className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
               >
                 {l.label}
