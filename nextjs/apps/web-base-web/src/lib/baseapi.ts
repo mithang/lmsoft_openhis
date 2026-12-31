@@ -422,6 +422,7 @@ function isTreeParentAlias(
 }
 function scanUnsafeData(data: unknown, ctx: z.RefinementCtx): void {
   const seen = new Set<object>();
+  const ancestors = new Set<object>();
   const scanEntry = (
     key: string,
     val: unknown,
@@ -443,7 +444,7 @@ function scanUnsafeData(data: unknown, ctx: z.RefinementCtx): void {
       scan(val, [...path, key]);
     }
   };
-  const scan = (value: unknown, path: Array<string | number>): void => {
+  const scanNode = (value: unknown, path: Array<string | number>): void => {
     if (
       typeof value === 'function' ||
       typeof value === 'symbol' ||
@@ -459,8 +460,7 @@ function scanUnsafeData(data: unknown, ctx: z.RefinementCtx): void {
       });
       return;
     }
-    if (!value || typeof value !== 'object' || seen.has(value)) return;
-    seen.add(value);
+    if (!value || typeof value !== 'object') return;
     // Vòng 79 S4: Proxy qua được chốt descriptor vòng 78 —
     // trap getOwnPropertyDescriptor khai descriptor dữ liệu
     // (token=null, total=0) trong khi trap get trả bí mật/
@@ -613,6 +613,45 @@ function scanUnsafeData(data: unknown, ctx: z.RefinementCtx): void {
     }
     for (const [key, val] of entries) {
       scanEntry(key, val, path);
+    }
+  };
+  // Vòng 80 S4: seen toàn cục nuốt chu trình tham chiếu
+  // thành dữ liệu sạch (schema qua, JSON.stringify của
+  // caller mới ném) và đệ quy quét không trần sâu nên
+  // payload lồng vài nghìn cấp tràn ngăn xếp RangeError
+  // thoát safeParse thay vì issue/BAD_SCHEMA. Nay chu
+  // trình tổ tiên và lồng quá 512 cấp (khớp trần quét văn
+  // bản upstream json-body) fail-closed; tham chiếu dùng
+  // chung kiểu DAG đã quét xong vẫn bỏ qua như cũ nên
+  // []/0/null/false và object anh em dùng chung giữ nguyên.
+  const scan = (value: unknown, path: Array<string | number>): void => {
+    if (!value || typeof value !== 'object') {
+      scanNode(value, path);
+      return;
+    }
+    if (ancestors.has(value)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path,
+        message: 'Dữ liệu trả về chứa chu trình tham chiếu không hợp lệ',
+      });
+      return;
+    }
+    if (seen.has(value)) return;
+    if (path.length > 512) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path,
+        message: 'Dữ liệu trả về lồng quá sâu không hợp lệ',
+      });
+      return;
+    }
+    seen.add(value);
+    ancestors.add(value);
+    try {
+      scanNode(value, path);
+    } finally {
+      ancestors.delete(value);
     }
   };
   scan(data, []);
