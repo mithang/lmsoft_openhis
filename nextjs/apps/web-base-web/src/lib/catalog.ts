@@ -71,6 +71,13 @@ import { stripEnvelopeKeys } from './envelope-strip';
 // vòng 26–32; họ không chứng minh duy nhất mã (dân tộc, quan hệ
 // khoa–khu, từ điển/mục con) giữ nguyên quyết định spec cũ,
 // không chặn trùng mã ở vòng này.
+// Vòng 66 S4: ba khóa còn sót apiKey/authorization/cookie (users.ts
+// đã coi nhạy cảm từ vòng 52) chưa có trong tập này nên biến thể
+// API_KEY/x-api-key/Authorization/Set-Cookie non-null, kể cả lồng
+// trong trường lạ/mảng và mục con từ điển, vẫn lọt passthrough ra
+// trình duyệt; entity/VO các họ catalog không có ba trường đó nên
+// thêm apikey/xapikey/authorization/cookie/setcookie cùng chốt
+// fail-closed như trên, []/0/null thật giữ nguyên.
 const CATALOG_SECRET_KEYS = new Set([
   'token',
   'accesstoken',
@@ -84,6 +91,11 @@ const CATALOG_SECRET_KEYS = new Set([
   'appsecret',
   'clientsecret',
   'privatekey',
+  'apikey',
+  'xapikey',
+  'authorization',
+  'cookie',
+  'setcookie',
 ]);
 function rejectCatalogSecretKeys<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>) {
   return schema.superRefine((data, ctx) => {

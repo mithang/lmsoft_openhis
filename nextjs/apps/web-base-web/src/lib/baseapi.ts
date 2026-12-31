@@ -133,6 +133,12 @@ import { stripEnvelopeKeys } from './envelope-strip';
 // non-null kể cả chuỗi rỗng/0/false fail tường minh thay giữ
 // nguyên văn hay giả rỗng; [] rỗng thật, 0/null thật và trường
 // lạ không phải secret giữ nguyên.
+// Vòng 66 S4: ba khóa còn sót apiKey/authorization/cookie (users.ts
+// đã coi nhạy cảm từ vòng 52) chưa có trong tập này nên biến thể
+// API_KEY/x-api-key/Authorization/Set-Cookie non-null, kể cả lồng
+// trong trường lạ, vẫn lọt passthrough; VO/entity các họ dòng này
+// không có ba trường đó nên thêm apikey/xapikey/authorization/
+// cookie/setcookie cùng chốt fail-closed như trên.
 const SECRET_KEYS = new Set([
   'token',
   'accesstoken',
@@ -146,6 +152,11 @@ const SECRET_KEYS = new Set([
   'appsecret',
   'clientsecret',
   'privatekey',
+  'apikey',
+  'xapikey',
+  'authorization',
+  'cookie',
+  'setcookie',
 ]);
 function rejectSecretKeys<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>) {
   return schema.superRefine((data, ctx) => {
