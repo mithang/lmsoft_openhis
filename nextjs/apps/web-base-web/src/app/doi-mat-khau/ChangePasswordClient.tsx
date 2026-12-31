@@ -1,4 +1,8 @@
 'use client';
+// Vòng 83 S3 (a11y): đích nhận tiêu điểm chương trình trong tệp
+// này thêm vòng nhấn khi nhận tiêu điểm và đủ bốn lớp viền
+// Highlight ở forced-colors — trước đây nhánh tiêu điểm thường
+// tắt viền, chỉ còn viền bàn phím nên sau bấm chuột vô hình.
 import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useEffect, useRef, useState } from 'react';
@@ -224,12 +228,12 @@ export function ChangePasswordClient({
           ) : null}
         </div>
         {error ? (
-          <p ref={errorRef} tabIndex={-1} className="w-full min-w-0 max-w-none break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#B91C1C] bg-white px-3 py-2 text-left text-sm font-medium text-[#B91C1C] shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="alert">
+          <p ref={errorRef} tabIndex={-1} className="w-full min-w-0 max-w-none break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#B91C1C] bg-white px-3 py-2 text-left text-sm font-medium text-[#B91C1C] shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight] focus-visible:forced-colors:outline-[Highlight]" role="alert">
             {error}
           </p>
         ) : null}
         {notice ? (
-          <p ref={noticeRef} tabIndex={-1} className="w-full min-w-0 max-w-none break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-left text-sm font-medium text-[#003087] shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
+          <p ref={noticeRef} tabIndex={-1} className="w-full min-w-0 max-w-none break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-left text-sm font-medium text-[#003087] shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight] focus-visible:forced-colors:outline-[Highlight]" role="status">
             <span className="text-[#1F2A33]">{notice}</span>
           </p>
         ) : null}

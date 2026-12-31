@@ -1,4 +1,8 @@
 'use client';
+// Vòng 83 S3 (a11y): đích nhận tiêu điểm chương trình trong tệp
+// này thêm vòng nhấn khi nhận tiêu điểm và đủ bốn lớp viền
+// Highlight ở forced-colors — trước đây nhánh tiêu điểm thường
+// tắt viền, chỉ còn viền bàn phím nên sau bấm chuột vô hình.
 
 import { useEffect, useRef } from 'react';
 
@@ -37,7 +41,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
           id="trang-loi-tieu-de"
           tabIndex={-1}
           aria-describedby={error?.digest ? 'trang-loi-mo-ta trang-loi-ma' : 'trang-loi-mo-ta'}
-          className="mt-5 break-words text-2xl font-bold leading-tight text-[#1F2A33] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+          className="mt-5 break-words text-2xl font-bold leading-tight text-[#1F2A33] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight] focus-visible:forced-colors:outline-[Highlight]"
         >
           Đã xảy ra lỗi
         </h1>
