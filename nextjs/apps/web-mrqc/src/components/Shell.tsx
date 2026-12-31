@@ -66,6 +66,8 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
   const [menuFailed, setMenuFailed] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
+  // MRQC r9 S3: nút nhóm để trả focus khi Escape đóng danh mục.
+  const groupButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   useEffect(() => {
     let alive = true;
@@ -111,7 +113,13 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
       if (navRef.current && !navRef.current.contains(e.target as Node)) setOpenGroup(null);
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpenGroup(null);
+      if (e.key === 'Escape') {
+        // MRQC r9 S3: focus đang ở liên kết trong danh mục thì danh
+        // mục tháo khỏi DOM làm focus rơi về body — trả focus về
+        // nút nhóm vừa đóng.
+        setOpenGroup(null);
+        groupButtonRefs.current[openGroup]?.focus();
+      }
     };
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
@@ -152,6 +160,11 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
       {/* Menu ngang trắng: nhóm thả xuống, xuống dòng khi hẹp (không cuộn ngang vì sẽ cắt danh mục thả xuống). */}
       <nav
         ref={navRef}
+        onBlur={(e) => {
+          // MRQC r9 S3: Tab ra khỏi thanh menu thì đóng danh mục,
+          // không để danh mục mở che nội dung phía dưới.
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpenGroup(null);
+        }}
         aria-label="Điều hướng chính MRQC"
         className="relative z-40 border-b border-slate-300 bg-white"
       >
@@ -183,6 +196,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
               <li key={g.name} className="relative shrink-0">
                 <button
                   type="button"
+                  ref={(el) => { groupButtonRefs.current[g.name] = el; }}
                   aria-haspopup="true"
                   aria-expanded={open}
                   aria-controls={`mrqc-nav-group-${g.name}`}
@@ -274,14 +288,15 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
               const itemCount = s.groups.reduce((n, g) => n + g.items.length, 0);
               return (
                 <section key={s.workspace} aria-label={`Nhóm ${s.workspace}`} className="min-w-0">
-                  <h2 className="pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-[#003087]">
+                  {/* MRQC r9 S3: đoạn văn, không phải h2 — menu này nằm trước h1 của trang trong DOM. */}
+                  <p className="pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-[#003087]">
                     {s.workspace} ({itemCount})
-                  </h2>
+                  </p>
                   {s.groups.map((g) => (
                     <div key={g.rootId ?? 'orphan'} className="min-w-0">
-                      <h3 className="break-words py-1 text-sm font-semibold text-slate-900">
+                      <p className="break-words py-1 text-sm font-semibold text-slate-900">
                         {g.rootName}
-                      </h3>
+                      </p>
                       {g.items.length === 0 ? (
                         <p className="pb-1 text-xs text-slate-500">(chưa có mục con)</p>
                       ) : (

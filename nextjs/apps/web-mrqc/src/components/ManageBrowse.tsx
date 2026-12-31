@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { AppButton, AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import { distinctFilterOptions, filterRows } from '@/lib/browse-filter';
 import { objectRows } from '@/lib/code-match';
@@ -167,6 +167,9 @@ export function ManageBrowse({
   // MRQC r8 S3: id vùng chi tiết duy nhất theo khung (nhiều ManageBrowse
   // cùng trang) để nút Xem aria-controls trỏ đúng vùng của khung này.
   const detailId = useId();
+  // MRQC r9 S3: nút Xem đã mở chi tiết, để Đóng trả focus về đó
+  // thay vì rơi về body khi nút Đóng tháo khỏi DOM.
+  const detailTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const fetchRows = useCallback(
     async (p: Record<string, string>) => {
@@ -293,6 +296,7 @@ export function ManageBrowse({
         onSubmit={onSubmit}
         className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"
         role="search"
+        aria-label={`Biểu mẫu tìm kiếm: ${caption}`}
       >
         {fields.length > 0 ? (
           <div className="grid gap-4 md:grid-cols-2">
@@ -408,7 +412,12 @@ export function ManageBrowse({
                       aria-pressed={selected === row}
                       aria-controls={detailId}
                       aria-label={`Xem chi tiết ${columns[0] ? cellText(row, columns[0]) : 'dòng'} trong ${caption}`}
-                      onClick={() => setSelected(row)}
+                      onClick={(e: ReactMouseEvent<HTMLButtonElement>) => {
+                        detailTriggerRef.current = e.currentTarget;
+                        // MRQC r9 S3: bấm lại dòng đang chọn thì đóng,
+                        // aria-pressed mới nói đúng trạng thái.
+                        setSelected(selected === row ? null : row);
+                      }}
                     >
                       Xem
                     </AppButton>
@@ -460,7 +469,7 @@ export function ManageBrowse({
         >
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-lg font-semibold text-slate-900">Chi tiết</h2>
-            <AppButton variant="secondary" aria-label={`Đóng chi tiết dòng đã chọn trong ${caption}`} onClick={() => setSelected(null)}>
+            <AppButton variant="secondary" aria-label={`Đóng chi tiết dòng đã chọn trong ${caption}`} onClick={() => { setSelected(null); detailTriggerRef.current?.focus(); }}>
               Đóng
             </AppButton>
           </div>
