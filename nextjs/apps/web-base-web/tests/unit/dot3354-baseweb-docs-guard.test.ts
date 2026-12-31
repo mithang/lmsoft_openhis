@@ -56,6 +56,8 @@ const DOC_ALLOWLIST: Array<{ token: string; reason: string }> = [
   { token: 'so', reason: '"so sánh/so với" viết không dấu là đúng chính tả' },
   { token: 'huy', reason: '"huy hiệu" viết không dấu là đúng chính tả' },
   { token: 'quen', reason: '"thói quen" viết không dấu là đúng chính tả' },
+  { token: 'co', reason: '"co giãn" viết không dấu là đúng chính tả' },
+  { token: 'va', reason: '"va chạm" viết không dấu là đúng chính tả' },
 ];
 
 function cleanDoc(s: string): string {

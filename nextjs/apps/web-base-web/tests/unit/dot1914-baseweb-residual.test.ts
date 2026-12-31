@@ -177,7 +177,7 @@ describe('dot-1914 chặn mất chính xác decimal qua Number(v) cho 15 field d
     );
   });
 
-  it('giữ fix dot1366 exact 28 + 4 ngoại lệ, pin 8, blocked vắng mặt', () => {
+  it('giữ fix dot1366 exact 28 + 4 ngoại lệ, pin 9, blocked vắng mặt', () => {
     const t = read('tests/unit/dot1366-baseweb-issynch-locked.test.ts');
     for (const key of [
       'danh-muc-thu-phi/page.tsx:mzzybz',
@@ -188,7 +188,7 @@ describe('dot-1914 chặn mất chính xác decimal qua Number(v) cho 15 field d
       expect(t.split(`'${key}'`).length - 1, key).toBe(2);
     }
     const client = read(CLIENT);
-    expect(client.split('formFields(config.fields)').length - 1).toBe(8);
+    expect(client.split('formFields(config.fields)').length - 1).toBe(9);
     for (const banned of [
       "{ name: 'flCode'",
       "{ name: 'badlCode'",

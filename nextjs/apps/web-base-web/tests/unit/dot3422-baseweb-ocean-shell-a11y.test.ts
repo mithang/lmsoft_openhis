@@ -100,7 +100,7 @@ describe('dot-3422 vùng bấm và điều hướng khung', () => {
     expect(shell).toContain('focus:min-h-[44px]');
     expect(shell).toContain('inline-flex min-h-[44px] items-center font-medium text-[#003087]');
     expect(shell).toContain('aria-label="Đường dẫn phân cấp"');
-    expect(shell).toContain('title={current.label}');
+    expect(shell).toContain('title={crumb.label}');
   });
 
   it('thương hiệu bấm về trang chủ kèm nhãn đọc màn hình', () => {

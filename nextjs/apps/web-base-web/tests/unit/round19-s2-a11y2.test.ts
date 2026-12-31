@@ -95,7 +95,11 @@ describe('vòng 19 S2: nút/liên kết theo dòng có ngữ cảnh riêng', () 
 
 describe('vòng 19 S2: phân trang và tổng số được đọc rõ', () => {
   it('danh mục/người dùng/trang chủ có aria-current và đích trang đích', () => {
-    for (const s of [catalog, users, home]) expect(s).toContain('aria-current="page"');
+    for (const s of [catalog, users]) expect(s).toContain('aria-current="page"');
+    // Vòng 43 S1: trang chủ bỏ aria-current trên nhãn chữ (không
+    // phải liên kết), trạng thái trang đọc qua chữ Trang x/y.
+    expect(home).not.toContain('aria-current="page"');
+    expect(home).toContain('Trang {formatNumber(currentPage)}/{formatNumber(totalPages)}');
     expect(catalog).toContain('`Trang trước, tới trang ${safePage - 1} — ${caption}`'); // vòng 33 S2
     expect(catalog).toContain('`Trang sau, tới trang ${safePage + 1} — ${caption}`'); // vòng 33 S2
     expect(users).toContain('<nav aria-label="Phân trang danh sách người dùng"');

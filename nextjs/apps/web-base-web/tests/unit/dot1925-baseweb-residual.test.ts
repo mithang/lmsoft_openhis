@@ -124,7 +124,7 @@ describe('dot-1925 so khớp đệm trắng khi nạp sửa/hiển thị BaseWeb
     expect(cellDisplayValue({ name: 'ypmc' }, 'Paracetamol')).toBe('Paracetamol');
   });
 
-  it('giữ dot1366 exact 28 + 4 ngoại lệ, pin 8, trần/precision cũ, blocked vắng', () => {
+  it('giữ dot1366 exact 28 + 4 ngoại lệ, pin 9, trần/precision cũ, blocked vắng', () => {
     const t = read('tests/unit/dot1366-baseweb-issynch-locked.test.ts');
     for (const key of [
       'danh-muc-thu-phi/page.tsx:mzzybz',
@@ -135,7 +135,7 @@ describe('dot-1925 so khớp đệm trắng khi nạp sửa/hiển thị BaseWeb
       expect(t.split(`'${key}'`).length - 1, key).toBe(2);
     }
     const client = read(CLIENT);
-    expect(client.split('formFields(config.fields)').length - 1).toBe(8);
+    expect(client.split('formFields(config.fields)').length - 1).toBe(9);
     expect(client).toContain('Number(v) > 2147483647');
     expect(client).toContain(
       'Math.abs(Number(v)) >= DECIMAL_MAX_NUMBER',

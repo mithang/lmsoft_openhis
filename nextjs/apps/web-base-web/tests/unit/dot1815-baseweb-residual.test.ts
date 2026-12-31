@@ -104,9 +104,9 @@ describe('dot-1815 AllowEdit ItemsData — vòng 20 S1 bỏ cột HOSP khỏi Ba
     expect(cellDisplayValue(field, '9')).toBe('9');
   });
 
-  it('pin formFields=8, blocked vắng mặt ở 4 trang', () => {
+  it('pin formFields=9, blocked vắng mặt ở 4 trang', () => {
     const client = read('src/components/BaseCrudClient.tsx');
-    expect(client.split('formFields(config.fields)').length - 1).toBe(8);
+    expect(client.split('formFields(config.fields)').length - 1).toBe(9);
     for (const page of PAGES) {
       const src = read(page);
       for (const blocked of ['flCode', 'badlCode', 'nbdlCode', 'isKss', 'kssId']) {

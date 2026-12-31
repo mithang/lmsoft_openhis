@@ -74,7 +74,7 @@ describe('dot-1762 defaultValue chỉ khi thêm mới, sửa null không ghi đ�
     expect(editInitialValue({ name: 'zt' }, '0')).toBe('0');
   });
 
-  it('FE: field default giữ nguyên, openAdd áp default, openEdit dùng helper, pin formFields=8', () => {
+  it('FE: field default giữ nguyên, openAdd áp default, openEdit dùng helper, pin formFields=9', () => {
     const charge = read('src/app/danh-muc-thu-phi/page.tsx');
     expect(charge).toContain(
       "name: 'jjcl', label: 'Chiến lược tính giá', type: 'select', required: true, defaultValue: '2', hideInTable: true",
@@ -105,7 +105,7 @@ describe('dot-1762 defaultValue chỉ khi thêm mới, sửa null không ghi đ�
     // Sửa: helper, không còn fallback defaultValue khi null.
     expect(client).toContain('init[f.name] = editInitialValue(f, v);');
     expect(client).not.toContain('v == null ? (f.defaultValue');
-    expect(client.match(/formFields\(config\.fields\)/g)).toHaveLength(8);
+    expect(client.match(/formFields\(config\.fields\)/g)).toHaveLength(9);
   });
 
   it('fix-forward verify dot-1752: dot1366 nhánh number tùy chọn có danh-muc-thuoc:cxjje', () => {

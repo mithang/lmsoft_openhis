@@ -146,14 +146,16 @@ describe('dot-1343 helper thuần tableFields/formFields (mirror dot-1329)', () 
 describe('dot-1343 cấu trúc BaseCrudClient (mirror tối thiểu)', () => {
   it('cột duyệt tableFields; openAdd/openEdit/submit/xóa-mật-khẩu/render duyệt formFields', () => {
     expect(client.match(/tableFields\(config\.fields\)/g)).toHaveLength(1);
-    // 8 chỗ duyệt form (dot-1752 fix-forward verify dot-1745: pin cũ 5
-    // đã đỏ sẵn ở parent 7, tip dot-1745 thành 8): openAdd, openEdit
-    // init, precheck positiveInteger dot-1745, submitForm
-    // validate+payload, optional-text-clear dot-1571,
-    // optional-number-clear dot-1644, xóa mật khẩu khi lưu lỗi, render
-    // ô nhập. Đổi 1 chỗ về config.fields là field cột-only lọt
+    // 9 chỗ duyệt form (dot-1752 fix-forward verify dot-1745: pin cũ 5
+    // đã đỏ sẵn ở parent 7, tip dot-1745 thành 8; vòng 42 S2 thêm vòng
+    // lặp kiểm ô chọn tĩnh trước khi gửi, vòng 45 S1 nâng pin lên 9):
+    // openAdd, openEdit init, precheck positiveInteger dot-1745,
+    // kiểm ô chọn tĩnh vòng 42 S2, submitForm validate+payload,
+    // optional-text-clear dot-1571, optional-number-clear dot-1644,
+    // xóa mật khẩu khi lưu lỗi, render ô nhập. Đổi 1 chỗ về
+    // config.fields là field cột-only lọt
     // form/payload -> test phải đỏ.
-    expect(client.match(/formFields\(config\.fields\)/g)).toHaveLength(8);
+    expect(client.match(/formFields\(config\.fields\)/g)).toHaveLength(9);
     expect(client).not.toContain('for (const f of config.fields)');
     expect(client).not.toContain('{config.fields.map');
     // dot-1515/dot-1678: codeFields gộp fields+searchFields rồi lọc

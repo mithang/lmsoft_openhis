@@ -103,9 +103,9 @@ describe('dot-1822 dj/lsj cột giá formatter number gốc', () => {
     expect(mzAt).toBeGreaterThan(uploadAt);
   });
 
-  it('pin formFields=8, blocked vắng mặt ở 2 trang', () => {
+  it('pin formFields=9, blocked vắng mặt ở 2 trang', () => {
     const client = read('src/components/BaseCrudClient.tsx');
-    expect(client.split('formFields(config.fields)').length - 1).toBe(8);
+    expect(client.split('formFields(config.fields)').length - 1).toBe(9);
     for (const page of [
       'src/app/danh-muc-thu-phi/page.tsx',
       'src/app/danh-muc-thuoc/page.tsx',

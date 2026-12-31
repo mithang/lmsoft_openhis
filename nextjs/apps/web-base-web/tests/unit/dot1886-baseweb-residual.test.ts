@@ -129,9 +129,9 @@ describe('dot-1886 fix-forward dot1366 + số nguyên step 1', () => {
     expect(t).toContain('expect(f.required, `${rel}:${f.name}`).toBe(false);');
   });
 
-  it('pin 8 + blocked vắng mặt trong diff dot-1886', () => {
+  it('pin 9 + blocked vắng mặt trong diff dot-1886', () => {
     const client = read(CLIENT);
-    expect(client.split('formFields(config.fields)').length - 1).toBe(8);
+    expect(client.split('formFields(config.fields)').length - 1).toBe(9);
     for (const banned of [
       "{ name: 'flCode'",
       "{ name: 'badlCode'",

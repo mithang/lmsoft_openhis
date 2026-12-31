@@ -37,7 +37,7 @@ const read = (p: string) => readFileSync(join(root, p), 'utf8');
  * 3. Decimal YBBL: Number('0x10')=16 qua validate rồi gửi
  *    chuỗi hex cho backend decimal; nay chỉ text thập phân,
  *    payload trim đệm giữ nguyên chữ số (không qua Number).
- * Giữ pin formFields=8, dot1366 exact 28 + 4 ngoại lệ, trần
+ * Giữ pin formFields=9, dot1366 exact 28 + 4 ngoại lệ, trần
  * Int32/decimal + precision + đệm trắng form, null-clear 25
  * gồm ybksbm; không mở flCode/badlCode/nbdlCode/isKss/kssId,
  * không đụng Application keyword/sn onkeyup/mật khẩu.
@@ -174,7 +174,7 @@ describe('dot-1966 fix-forward needle dot1533 + trim/busy/decimal residual', () 
     expect(tools).toContain("identityText(r.xzmc) || identityText(r.xzId) || '—'"); // dot-2054
   });
 
-  it('giữ dot1366 exact 28 + 4 ngoại lệ, pin 8, trần/precision, null-clear ybksbm, blocked vắng', () => {
+  it('giữ dot1366 exact 28 + 4 ngoại lệ, pin 9, trần/precision, null-clear ybksbm, blocked vắng', () => {
     const t = read('tests/unit/dot1366-baseweb-issynch-locked.test.ts');
     for (const key of [
       'danh-muc-thu-phi/page.tsx:mzzybz',
@@ -185,7 +185,7 @@ describe('dot-1966 fix-forward needle dot1533 + trim/busy/decimal residual', () 
       expect(t.split(`'${key}'`).length - 1, key).toBe(2);
     }
     const client = read('src/components/BaseCrudClient.tsx');
-    expect(client.split('formFields(config.fields)').length - 1).toBe(8);
+    expect(client.split('formFields(config.fields)').length - 1).toBe(9);
     expect(client).toContain('Number(v) > 2147483647');
     expect(client).toContain('Math.abs(Number(v)) >= DECIMAL_MAX_NUMBER');
     expect(client).toContain('isDecimalPrecisionLost(v)');

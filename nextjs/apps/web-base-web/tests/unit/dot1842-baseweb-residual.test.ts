@@ -109,9 +109,9 @@ describe('dot-1842 AllowEdit Organize + fix-forward ybksbm null-clear', () => {
     );
   });
 
-  it('pin formFields=8, blocked vắng mặt ở 2 trang cơ sở', () => {
+  it('pin formFields=9, blocked vắng mặt ở 2 trang cơ sở', () => {
     const client = read('src/components/BaseCrudClient.tsx');
-    expect(client.split('formFields(config.fields)').length - 1).toBe(8);
+    expect(client.split('formFields(config.fields)').length - 1).toBe(9);
     for (const page of PAGES) {
       const src = read(page);
       for (const blocked of ['flCode', 'badlCode', 'nbdlCode', 'isKss', 'kssId']) {

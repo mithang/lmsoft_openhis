@@ -40,7 +40,8 @@ describe('vòng 13 S1 thanh trạng thái cuối trang', () => {
     expect(shell).toContain('className="his-footer');
     expect(shell).toContain('Quản trị dữ liệu cơ sở toàn viện');
     expect(shell).toContain('Đang xem:');
-    expect(shell).toContain("{current?.label ?? 'Trang chủ'}");
+    expect(shell).toContain('{currentPageLabel}');
+    expect(shell).toContain("crumb?.label ?? (isHome ? 'Trang chủ' : 'Trang hiện tại')");
     expect(shell).toContain('Phiên đăng nhập đang hoạt động');
     expect(shell).toContain(
       'Dữ liệu hiển thị lấy từ hệ thống gốc — kiểm tra mã, tên và trạng thái hiệu lực trước khi lưu thay đổi.',

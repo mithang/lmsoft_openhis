@@ -115,7 +115,7 @@ describe('dot-1938 race/identity/loading BaseWeb', () => {
     expect(read('src/components/DiagnoseLookup.tsx')).toContain('const seqRef = useRef(0);');
   });
 
-  it('giữ dot1366 exact 28 + 4 ngoại lệ, pin 8, trần/precision/đệm trắng cũ, blocked vắng', () => {
+  it('giữ dot1366 exact 28 + 4 ngoại lệ, pin 9, trần/precision/đệm trắng cũ, blocked vắng', () => {
     const t = read('tests/unit/dot1366-baseweb-issynch-locked.test.ts');
     for (const key of [
       'danh-muc-thu-phi/page.tsx:mzzybz',
@@ -126,7 +126,7 @@ describe('dot-1938 race/identity/loading BaseWeb', () => {
       expect(t.split(`'${key}'`).length - 1, key).toBe(2);
     }
     const client = read(CLIENT);
-    expect(client.split('formFields(config.fields)').length - 1).toBe(8);
+    expect(client.split('formFields(config.fields)').length - 1).toBe(9);
     expect(client).toContain('Number(v) > 2147483647');
     expect(client).toContain(
       'Math.abs(Number(v)) >= DECIMAL_MAX_NUMBER',

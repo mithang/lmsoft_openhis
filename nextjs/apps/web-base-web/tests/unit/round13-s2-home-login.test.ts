@@ -32,7 +32,10 @@ describe('vòng 13 slice 2 — trang chủ', () => {
   it('đang lọc có nút xóa từ khóa, phân trang là điều hướng có nhãn tiếng Việt có dấu', () => {
     expect(home).toContain('Xóa từ khóa');
     expect(home).toContain('aria-label="Phân trang cách dùng thuốc"');
-    expect(home).toContain('aria-current="page"');
+    // Vòng 43 S1: nhãn trạng thái trang không phải liên kết nên
+    // không gắn aria-current; trạng thái đọc qua chữ Trang x/y.
+    expect(home).not.toContain('aria-current="page"');
+    expect(home).toContain('Trang {formatNumber(currentPage)}/{formatNumber(totalPages)}');
   });
 });
 

@@ -103,9 +103,9 @@ describe('dot-1875 valueLabels select còn sót mzzybz/ssdj/ybbz', () => {
     expect(cellDisplayValue(f('ybbz', YBBZ_LABELS), '9')).toBe('9');
   });
 
-  it('pin formFields=8, blocked vắng ở 2 trang sửa', () => {
+  it('pin formFields=9, blocked vắng ở 2 trang sửa', () => {
     const client = read('src/components/BaseCrudClient.tsx');
-    expect(client.split('formFields(config.fields)').length - 1).toBe(8);
+    expect(client.split('formFields(config.fields)').length - 1).toBe(9);
     for (const p of [PHI, THUOC]) {
       const s = read(p);
       for (const banned of ['flCode', 'badlCode', 'nbdlCode', 'isKss', 'kssId']) {

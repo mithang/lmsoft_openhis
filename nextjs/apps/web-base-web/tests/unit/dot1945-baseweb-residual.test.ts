@@ -37,7 +37,7 @@ const read = (p: string) => readFileSync(join(root, p), 'utf8');
  * busyRef); LoginForm Enter double-submit đếm sai mật khẩu
  * hai lần vào khóa tài khoản (submittingRef).
  * Payload/mật khẩu không đổi (mật khẩu không trim,
- * createOnly không nạp), pin formFields=8, dot1366 exact
+ * createOnly không nạp), pin formFields=9, dot1366 exact
  * 28 + 4 ngoại lệ, trần/precision/đệm trắng giữ. Không mở
  * flCode/badlCode/nbdlCode/isKss/kssId, không đụng
  * Application keyword/sn onkeyup/zhxz/jzlx/ypcd/zt.
@@ -216,7 +216,7 @@ describe('dot-1945 fix-forward dot-1938 + double-click/latest-wins ngoài BaseCr
     expect(login).toContain('body: JSON.stringify({ username, password }),');
   });
 
-  it('giữ dot1366 exact 28 + 4 ngoại lệ, pin 8, trần/precision/đệm trắng, blocked vắng', () => {
+  it('giữ dot1366 exact 28 + 4 ngoại lệ, pin 9, trần/precision/đệm trắng, blocked vắng', () => {
     const t = read('tests/unit/dot1366-baseweb-issynch-locked.test.ts');
     for (const key of [
       'danh-muc-thu-phi/page.tsx:mzzybz',
@@ -227,7 +227,7 @@ describe('dot-1945 fix-forward dot-1938 + double-click/latest-wins ngoài BaseCr
       expect(t.split(`'${key}'`).length - 1, key).toBe(2);
     }
     const client = read(CLIENT);
-    expect(client.split('formFields(config.fields)').length - 1).toBe(8);
+    expect(client.split('formFields(config.fields)').length - 1).toBe(9);
     expect(client).toContain('Number(v) > 2147483647');
     expect(client).toContain('Math.abs(Number(v)) >= DECIMAL_MAX_NUMBER');
     expect(client).toContain('isDecimalPrecisionLost(v)');
