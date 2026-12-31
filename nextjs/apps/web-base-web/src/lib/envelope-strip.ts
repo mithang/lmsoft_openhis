@@ -52,6 +52,11 @@
  * KHÔNG cắt: CheckPwd gửi Data {Username, Password: MD5}
  * thật qua chính helper này và cờ mustChangePassword là
  * trạng thái thật; []/0/null/false thật giữ nguyên.
+ *
+ * Vòng 70 S4: chuẩn hóa khóa còn sót khoảng trắng/dấu chấm
+ * ("access token"/"identity.sig") và biến thể tiền tố bí mật
+ * (tokenValue/secretValue/credentials…); nguyên vượt
+ * safe-integer trong Data cũng ném thay vì mã mất chính xác.
  */
 const ENVELOPE_RESERVED_KEYS = new Set([
   'identitysig',
@@ -78,7 +83,10 @@ const PROTOTYPE_KEYS = new Set([
 ]);
 
 function normalizeKey(key: string): string {
-  return key.toLowerCase().replace(/[_-]/g, '');
+  // Vòng 70 S4: khoảng trắng/dấu chấm cũng là dấu phân cách
+  // biến thể ("access token", "identity.sig", " organize id ")
+  // như chính sách quét response vòng 64–68.
+  return key.toLowerCase().replace(/[_\-\s.]+/g, '');
 }
 
 function isStrippedKey(key: string): boolean {
@@ -94,7 +102,24 @@ function isStrippedKey(key: string): boolean {
     normalized.endsWith('authorization') ||
     normalized.endsWith('cookie') ||
     normalized.endsWith('sessionid') ||
-    normalized.endsWith('privatekey')
+    normalized.endsWith('privatekey') ||
+    // Vòng 70 S4: biến thể tiền tố bí mật như quét response.
+    normalized.startsWith('token') ||
+    (normalized.startsWith('secret') &&
+      !normalized.startsWith('secretary')) ||
+    normalized.startsWith('apikey') ||
+    normalized.startsWith('accesskey') ||
+    normalized.startsWith('privatekey') ||
+    normalized.startsWith('authorization') ||
+    normalized.startsWith('cookie') ||
+    normalized.startsWith('session') ||
+    normalized.startsWith('credential') ||
+    normalized.startsWith('bearer') ||
+    normalized.startsWith('jwt') ||
+    normalized.startsWith('passwd') ||
+    normalized.endsWith('authkey') ||
+    normalized.endsWith('signingkey') ||
+    normalized.endsWith('encryptionkey')
   );
 }
 
@@ -110,7 +135,11 @@ function stripValue(
     typeof value === 'function' ||
     typeof value === 'symbol' ||
     typeof value === 'bigint' ||
-    (typeof value === 'number' && !Number.isFinite(value))
+    (typeof value === 'number' &&
+      (!Number.isFinite(value) ||
+        // Vòng 70 S4: nguyên vượt safe-integer đã mất chính
+        // xác thành mã giả trước khi serialize upstream.
+        (Number.isInteger(value) && !Number.isSafeInteger(value))))
   ) {
     throw new TypeError(
       'Dữ liệu gửi đi chứa giá trị không phải JSON (hàm/symbol/BigInt/số không hữu hạn)',

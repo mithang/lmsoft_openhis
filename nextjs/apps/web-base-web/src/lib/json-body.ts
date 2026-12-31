@@ -53,6 +53,17 @@
  * chunk sai kiểu hoặc quá 1024 chunk rỗng liên tiếp cũng
  * invalid và hủy nguồn. []/0/null thật, khóa giống nhau ở
  * object anh em và cặp surrogate thật giữ nguyên.
+ *
+ * Vòng 70 S4: khóa trùng khác hoa-thường ({"Name":..,
+ * "name":..}) mơ hồ khi .NET bind không phân biệt hoa-thường
+ * (schema BFF đọc một khóa, upstream đọc khóa kia) nên invalid
+ * như trùng exact; số thập phân tràn dưới (1e-999) thành 0
+ * giả cũng invalid, 0 thật giữ nguyên. Bộ quét xuất thêm
+ * hasDuplicateJsonKeys cho đường response upstream chưa quét
+ * (base-api postBase từng res.json nuốt khóa trùng exact):
+ * đường đó chỉ chốt trùng exact vì hai biến thể hoa-thường
+ * cùng tồn tại hợp lệ ở response operator (userId/UserId),
+ * và không áp trần số/sâu của body vào payload upstream.
  */
 
 export const AUTH_JSON_MAX_BYTES = 16 * 1024;
@@ -71,7 +82,14 @@ const MAX_EMPTY_CHUNKS = 1024;
  * số không hữu hạn/nguyên vượt safe-integer, lồng quá sâu,
  * surrogate lẻ. Trả false là invalid.
  */
-function scanJsonText(text: string): boolean {
+type ScanMode = 'body' | 'duplicate-only';
+// Mã số thay chuỗi để không thêm chuỗi ASCII hiển thị mới.
+const SCAN_OK = 0;
+const SCAN_INVALID = 1;
+const SCAN_DUPLICATE = 2;
+type ScanResult = typeof SCAN_OK | typeof SCAN_INVALID | typeof SCAN_DUPLICATE;
+
+function scanJsonText(text: string, mode: ScanMode): ScanResult {
   let i = 0;
   const skipWs = () => {
     while (i < text.length && ' \t\n\r'.includes(text[i])) i += 1;
@@ -94,6 +112,10 @@ function scanJsonText(text: string): boolean {
           const code = parseInt(hex, 16);
           i += 6;
           if (code >= 0xd800 && code <= 0xdbff) {
+            if (mode !== 'body') {
+              out += String.fromCharCode(code);
+              continue;
+            }
             // Surrogate cao phải đi cặp escape surrogate thấp ngay sau.
             if (text[i] !== '\\' || text[i + 1] !== 'u') return null;
             const hex2 = text.slice(i + 2, i + 6);
@@ -103,7 +125,8 @@ function scanJsonText(text: string): boolean {
             out += String.fromCharCode(code, code2);
             i += 6;
           } else if (code >= 0xdc00 && code <= 0xdfff) {
-            return null;
+            if (mode === 'body') return null;
+            out += String.fromCharCode(code);
           } else {
             out += String.fromCharCode(code);
           }
@@ -127,39 +150,50 @@ function scanJsonText(text: string): boolean {
       const code = ch.charCodeAt(0);
       if (code >= 0xd800 && code <= 0xdbff) {
         const next = text.charCodeAt(i + 1);
-        if (!(next >= 0xdc00 && next <= 0xdfff)) return null;
+        if (!(next >= 0xdc00 && next <= 0xdfff)) {
+          if (mode === 'body') return null;
+          out += ch;
+          i += 1;
+          continue;
+        }
         out += ch + text[i + 1];
         i += 2;
         continue;
       }
-      if (code >= 0xdc00 && code <= 0xdfff) return null;
+      if (code >= 0xdc00 && code <= 0xdfff && mode === 'body') return null;
       out += ch;
       i += 1;
     }
     return null;
   };
-  const parseValue = (depth: number): boolean => {
+  const parseValue = (depth: number): ScanResult => {
     skipWs();
     const ch = text[i];
     if (ch === '{') {
-      if (depth > MAX_JSON_DEPTH) return false;
+      if (depth > (mode === 'body' ? MAX_JSON_DEPTH : 512)) return SCAN_INVALID;
       i += 1;
       const keys = new Set<string>();
       skipWs();
       if (text[i] === '}') {
         i += 1;
-        return true;
+        return SCAN_OK;
       }
       for (;;) {
         skipWs();
-        if (text[i] !== '"') return false;
+        if (text[i] !== '"') return SCAN_INVALID;
         const key = parseString();
-        if (key === null || keys.has(key)) return false;
-        keys.add(key);
+        if (key === null) return SCAN_INVALID;
+        // Body vào: trùng khác hoa-thường cũng mơ hồ khi .NET
+        // bind; response upstream: chỉ trùng exact (hai biến
+        // thể hoa-thường hợp lệ ở operator).
+        const folded = mode === 'body' ? key.toLowerCase() : key;
+        if (keys.has(folded)) return SCAN_DUPLICATE;
+        keys.add(folded);
         skipWs();
-        if (text[i] !== ':') return false;
+        if (text[i] !== ':') return SCAN_INVALID;
         i += 1;
-        if (!parseValue(depth + 1)) return false;
+        const nested = parseValue(depth + 1);
+        if (nested !== SCAN_OK) return nested;
         skipWs();
         if (text[i] === ',') {
           i += 1;
@@ -167,21 +201,22 @@ function scanJsonText(text: string): boolean {
         }
         if (text[i] === '}') {
           i += 1;
-          return true;
+          return SCAN_OK;
         }
-        return false;
+        return SCAN_INVALID;
       }
     }
     if (ch === '[') {
-      if (depth > MAX_JSON_DEPTH) return false;
+      if (depth > (mode === 'body' ? MAX_JSON_DEPTH : 512)) return SCAN_INVALID;
       i += 1;
       skipWs();
       if (text[i] === ']') {
         i += 1;
-        return true;
+        return SCAN_OK;
       }
       for (;;) {
-        if (!parseValue(depth + 1)) return false;
+        const nested = parseValue(depth + 1);
+        if (nested !== SCAN_OK) return nested;
         skipWs();
         if (text[i] === ',') {
           i += 1;
@@ -189,35 +224,54 @@ function scanJsonText(text: string): boolean {
         }
         if (text[i] === ']') {
           i += 1;
-          return true;
+          return SCAN_OK;
         }
-        return false;
+        return SCAN_INVALID;
       }
     }
-    if (ch === '"') return parseString() !== null;
+    if (ch === '"') return parseString() !== null ? SCAN_OK : SCAN_INVALID;
     if (text.startsWith('true', i)) {
       i += 4;
-      return true;
+      return SCAN_OK;
     }
     if (text.startsWith('false', i)) {
       i += 5;
-      return true;
+      return SCAN_OK;
     }
     if (text.startsWith('null', i)) {
       i += 4;
-      return true;
+      return SCAN_OK;
     }
     const m = /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?/.exec(text.slice(i));
-    if (!m) return false;
-    const n = Number(m[0]);
-    if (!Number.isFinite(n)) return false;
-    if (Number.isInteger(n) && !Number.isSafeInteger(n)) return false;
+    if (!m) return SCAN_INVALID;
+    if (mode === 'body') {
+      const n = Number(m[0]);
+      if (!Number.isFinite(n)) return SCAN_INVALID;
+      if (Number.isInteger(n) && !Number.isSafeInteger(n)) return SCAN_INVALID;
+      // Tràn dưới: phần định trị khác 0 mà kết quả 0 là 0 giả
+      // (1e-999); 0 thật và số nhỏ còn biểu diễn được giữ nguyên.
+      const mantissa = m[0].split(/[eE]/)[0];
+      if (n === 0 && /[1-9]/.test(mantissa)) return SCAN_INVALID;
+    }
     i += m[0].length;
-    return true;
+    return SCAN_OK;
   };
-  if (!parseValue(1)) return false;
+  const result = parseValue(1);
+  if (result !== SCAN_OK) return result;
   skipWs();
-  return i === text.length;
+  return i === text.length ? SCAN_OK : SCAN_INVALID;
+}
+
+/**
+ * Vòng 70 S4: văn bản JSON upstream có khóa trùng exact trong
+ * cùng object (sau giải escape) hoặc không quét được tới cùng
+ * (lồng quá 512 cấp/văn bản hỏng) — fail-closed cho đường
+ * response từng res.json nuốt lặng khóa sau thắng. Không áp
+ * luật số/sâu/surrogate của body vào payload upstream; các
+ * luật đó vẫn do schema typed chốt sau parse.
+ */
+export function hasDuplicateJsonKeys(text: string): boolean {
+  return scanJsonText(text, 'duplicate-only') !== SCAN_OK;
 }
 
 export async function readJsonBody(
@@ -293,6 +347,6 @@ export async function readJsonBody(
   } catch {
     return { ok: false, reason: 'invalid' };
   }
-  if (!scanJsonText(text)) return { ok: false, reason: 'invalid' };
+  if (scanJsonText(text, 'body') !== SCAN_OK) return { ok: false, reason: 'invalid' };
   return { ok: true, value };
 }
