@@ -94,7 +94,13 @@ function codeText(v: unknown): string | null {
 export function labelFromMap(v: unknown, labels: Record<string, string>): string {
   const s = codeText(v);
   if (s === null) return '—';
-  return labels[s] ?? s;
+  // Vòng 45 S4: hasOwn như cổng allowlist dot-523 — mã lạ
+  // 'toString'/'constructor'/'__proto__' từng khớp giá trị kế
+  // thừa Object.prototype (hàm/object) thay vì giữ nguyên mã;
+  // nhãn own hỏng (không phải chuỗi không trống) cũng không
+  // được che mã thật thành nhãn rỗng/giả.
+  const label = Object.hasOwn(labels, s) ? labels[s] : undefined;
+  return typeof label === 'string' && label !== '' ? label : s;
 }
 
 /** zfxz theo formatter gốc/EnumZiFuXingZhi; rỗng "—", mã lạ giữ mã. */

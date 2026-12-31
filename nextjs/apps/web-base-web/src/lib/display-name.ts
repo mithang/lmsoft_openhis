@@ -62,5 +62,11 @@ export function displayUserName(name: string | null | undefined): string {
   if (!name) return '';
   const trimmed = name.trim().replace(/\s+/g, ' ');
   if (!trimmed) return '';
-  return DISPLAY_NAME_BY_KEY[displayNameKey(trimmed)] ?? trimmed;
+  // Vòng 45 S4: hasOwn — tên "Constructor"/"__proto__" từng
+  // khớp giá trị kế thừa Object.prototype (hàm/object) thay vì
+  // giữ nguyên văn như tên thật ngoài danh sách vai trò.
+  const key = displayNameKey(trimmed);
+  return Object.hasOwn(DISPLAY_NAME_BY_KEY, key)
+    ? DISPLAY_NAME_BY_KEY[key]
+    : trimmed;
 }

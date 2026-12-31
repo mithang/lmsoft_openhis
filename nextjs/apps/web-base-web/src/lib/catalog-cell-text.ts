@@ -60,19 +60,34 @@ export function catalogCellText(
     // ở cột mã là rác -> '—', không Có/Infinity giả.
     if (typeof value === 'number' && !Number.isFinite(value)) return '—';
     const code = String(value).trim();
-    const label = valueLabels[code];
-    if (label) return label;
+    // Vòng 45 S4: hasOwn như cổng allowlist dot-523 — mã lạ
+    // 'toString'/'__proto__' từng khớp hàm/object kế thừa
+    // Object.prototype thay vì giữ nguyên mã; nhãn own hỏng
+    // (không phải chuỗi không trống) rơi xuống giữ mã thật.
+    const label = Object.hasOwn(valueLabels, code)
+      ? valueLabels[code]
+      : undefined;
+    if (typeof label === 'string' && label !== '') return label;
     if (typeof value === 'boolean') return '—';
     if (typeof value === 'string') return isNonFiniteText(code) ? '—' : code;
   }
+  // Vòng 45 S4: mảng thưa có lỗ — length đếm cả lỗ thành tổng
+  // giả và map bỏ qua lỗ giấu dòng thiếu; lệch spec -> '—' như
+  // scalar rác, [] đặc thật vẫn '0 mục'.
+  const sparseArray =
+    Array.isArray(value) &&
+    Array.from({ length: value.length }, (_, i) => i).some(
+      (i) => !(i in value),
+    );
   if (format === 'count') {
-    if (Array.isArray(value)) return `${value.length} mục`;
+    if (Array.isArray(value)) return sparseArray ? '—' : `${value.length} mục`;
     if (typeof value === 'object') return `${Object.keys(value as Record<string, unknown>).length} mục`;
     // dot-2052: scalar count/keys bool/không hữu hạn -> '—'.
     return typeof value === 'string' ? value : typeof value === 'number' && Number.isFinite(value) ? String(value) : '—';
   }
   if (format === 'keys') {
     if (Array.isArray(value)) {
+      if (sparseArray) return '—';
       const labels = [...new Set(value.map(itemLabel).filter((s) => s !== ''))]; // dot-1966: ' 1 '/'1' một mã
       if (labels.length === 0) return '—';
       const joined = labels.join(', ');

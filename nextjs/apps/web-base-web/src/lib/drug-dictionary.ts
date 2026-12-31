@@ -89,10 +89,19 @@ export function extractCatalogRows(body: unknown): CatalogRow[] | null {
   // giả (mẫu dot-2054). [] thật giữ nguyên.
   if ('ok' in body && (body as { ok?: unknown }).ok !== true) return null;
   const data = (body as { data?: unknown }).data;
-  const validRows = (arr: unknown[]): CatalogRow[] | null =>
-    arr.every((r) => !!r && typeof r === 'object' && !Array.isArray(r))
-      ? (arr as CatalogRow[])
-      : null;
+  // Vòng 45 S4: Array.every bỏ qua lỗ mảng thưa nên [,,] từng
+  // qua thành danh sách length đếm cả lỗ (tổng giả, mẫu
+  // orgRowsState/regAppRowsState vòng 18) — kiểm từng chỉ số,
+  // lỗ là lệch spec -> null; [] thật giữ nguyên.
+  const validRows = (arr: unknown[]): CatalogRow[] | null => {
+    for (let i = 0; i < arr.length; i += 1) {
+      const r: unknown = arr[i];
+      if (!(i in arr) || !r || typeof r !== 'object' || Array.isArray(r)) {
+        return null;
+      }
+    }
+    return arr as CatalogRow[];
+  };
   // dot-3372: metadata đếm/trang đi kèm trước đây bị bỏ qua hoặc chỉ
   // kiểm integer thường — total 1e21, count lệch số dòng, page 0/lẻ,
   // total != records vẫn qua thành danh sách "đủ" giả. Spec các BFF
