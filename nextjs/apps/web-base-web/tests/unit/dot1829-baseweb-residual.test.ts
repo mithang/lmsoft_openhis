@@ -80,12 +80,16 @@ describe('dot-1829 ybksbm selector Occupation gốc Department', () => {
       [
         { id: 'A05.01', text: 'Khoa nội' },
         { id: 'KS18', text: 'Khoa ngoại' },
-        { id: '', text: 'Thiếu mã' },
-        { id: 'X1' },
       ],
       spec,
     );
     expect(options.map((o) => o.value)).toEqual(['A05.01', 'KS18']);
+    // Vòng 51 S4: dòng thiếu mã/tên không còn bỏ lặng.
+    for (const bad of [[{ id: '', text: 'Thiếu mã' }], [{ id: 'X1' }]]) {
+      expect(() => parseCodeSelectorOptions(bad, spec)).toThrow(
+        'Dữ liệu danh sách chọn mã không hợp lệ',
+      );
+    }
     expect(codeDisplayLabel(options, 'A05.01')).toBe('Khoa nội (A05.01)');
     expect(codeDisplayLabel(options, 'ZZ99')).toBe('ZZ99');
     expect(codeDisplayLabel(options, '')).toBe('—');

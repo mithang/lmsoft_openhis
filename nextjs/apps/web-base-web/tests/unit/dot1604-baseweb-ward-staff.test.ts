@@ -121,7 +121,6 @@ describe('dot-1604 BaseWeb Ward trưởng khoa/y tá trưởng/trưởng KTV PHC
       [
         { gh: 'NV01', Name: 'Nguyễn Văn A', zc: 'Trưởng khoa' },
         { gh: 'NV02', Name: 'Trần Thị B', zc: 'Trưởng khoa' },
-        { gh: '', Name: 'Thiếu mã', zc: '' },
       ],
       { valueFields: ['gh'], labelFields: ['Name'] },
     );
@@ -135,6 +134,13 @@ describe('dot-1604 BaseWeb Ward trưởng khoa/y tá trưởng/trưởng KTV PHC
     expect(codeDisplayLabel(opts, 'NV01')).toBe('Nguyễn Văn A (NV01)');
     expect(codeDisplayLabel(opts, '')).toBe('—');
     expect(codeDisplayLabel(opts, null)).toBe('—');
+    // Vòng 51 S4: dòng thiếu gh không còn bỏ lặng.
+    expect(() =>
+      parseCodeSelectorOptions([{ gh: '', Name: 'Thiếu mã', zc: '' }], {
+        valueFields: ['gh'],
+        labelFields: ['Name'],
+      }),
+    ).toThrow('Dữ liệu danh sách chọn mã không hợp lệ');
   });
 
   it('xóa thật: chọn rỗng khi sửa → entity 3 field null qua sanitize, còn lại giữ nguyên', () => {

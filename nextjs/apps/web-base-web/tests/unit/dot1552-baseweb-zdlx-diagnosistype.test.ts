@@ -61,13 +61,11 @@ describe('dot-1552 BaseWeb zdlx DiagnosisType + icd10fjm', () => {
     expect(page).toContain("{ name: 'icd10fjm', label: 'ICD-10 mã bổ sung' }");
   });
 
-  it('options ItemsData: hiện Tên (mã), mã lạ giữ mã, đổi mã lạ bị chặn, trùng mã khác tên bị bỏ', () => {
+  it('options ItemsData: hiện Tên (mã), mã lạ giữ mã, đổi mã lạ bị chặn; vòng51 dòng hỏng ném lỗi', () => {
     const opts = parseCodeSelectorOptions(
       [
         { id: '1', text: 'Chẩn đoán Tây y' },
         { id: '2', text: 'Chẩn đoán Đông y' },
-        { id: '', text: 'Thiếu mã' },
-        null,
       ],
       itemsSpec,
     );
@@ -81,15 +79,18 @@ describe('dot-1552 BaseWeb zdlx DiagnosisType + icd10fjm', () => {
     expect(isUnknownChangedCode(opts, 'LA', 'LA')).toBe(false);
     expect(isUnknownChangedCode(opts, '1', 'LA')).toBe(true);
     expect(isUnknownChangedCode(opts, '1', '')).toBe(false);
-    expect(
-      parseCodeSelectorOptions(
-        [
-          { id: '1', text: 'Chẩn đoán Tây y' },
-          { id: '1', text: 'Tên khác' },
-        ],
-        itemsSpec,
-      ),
-    ).toEqual([]);
+    for (const bad of [
+      [
+        { id: '1', text: 'Chẩn đoán Tây y' },
+        { id: '1', text: 'Tên khác' },
+      ],
+      [{ id: '', text: 'Thiếu mã' }],
+      [null],
+    ]) {
+      expect(() => parseCodeSelectorOptions(bad, itemsSpec)).toThrow(
+        'Dữ liệu danh sách chọn mã không hợp lệ',
+      );
+    }
   });
 
   it('zdlx xóa thật: chọn rỗng khi sửa → entity.zdlx null qua sanitize hẹp', () => {

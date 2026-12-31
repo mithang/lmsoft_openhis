@@ -20,22 +20,32 @@ const read = (p: string) => readFileSync(join(root, p), 'utf8');
  * {id=Code,text=Name,value=Code,parentId="0"}. Payload giữ mã cũ.
  */
 describe('dot-1515 BaseWeb form selector mã nghiệp vụ', () => {
-  it('jx: khóa jxCode (không khớp jxId), nhãn Tên (mã), trùng mơ hồ bị loại', () => {
+  it('jx: khóa jxCode (không khớp jxId), nhãn Tên (mã); vòng51 payload hỏng ném lỗi', () => {
     const opts = parseCodeSelectorOptions(
       [
         { jxId: 7, jxCode: '1', jxmc: 'Viên nén' },
         { jxId: 8, jxCode: '2', jxmc: 'Viên nang' },
-        { jxId: 9, jxCode: '2', jxmc: 'Tên khác cùng mã' },
-        { jxId: 10, jxCode: '', jxmc: 'Thiếu mã' },
-        { jxId: 11, jxCode: '3', jxmc: '' },
       ],
       { valueFields: ['jxCode'], labelFields: ['jxmc'] },
     );
-    expect(opts.map((o) => [o.value, o.label])).toEqual([['1', 'Viên nén (1)']]);
+    expect(opts.map((o) => [o.value, o.label])).toEqual([
+      ['1', 'Viên nén (1)'],
+      ['2', 'Viên nang (2)'],
+    ]);
     expect(codeDisplayLabel(opts, '1')).toBe('Viên nén (1)');
     expect(codeDisplayLabel(opts, '7')).toBe('7');
     expect(codeDisplayLabel(opts, '')).toBe('—');
-    expect(parseCodeSelectorOptions(null, { valueFields: ['jxCode'], labelFields: ['jxmc'] })).toEqual([]);
+    // Vòng 51 S4: trùng mơ hồ/thiếu mã-tên/null không còn bỏ lặng.
+    for (const bad of [
+      [{ jxCode: '2', jxmc: 'Viên nang' }, { jxCode: '2', jxmc: 'Tên khác cùng mã' }],
+      [{ jxCode: '', jxmc: 'Thiếu mã' }],
+      [{ jxCode: '3', jxmc: '' }],
+      null,
+    ]) {
+      expect(() =>
+        parseCodeSelectorOptions(bad, { valueFields: ['jxCode'], labelFields: ['jxmc'] }),
+      ).toThrow('Dữ liệu danh sách chọn mã không hợp lệ');
+    }
   });
 
   it('dlCode/sfdlCode/sfflCode: node cây cha trước con, thụt cấp, parent lạ/chu trình không mất node', () => {

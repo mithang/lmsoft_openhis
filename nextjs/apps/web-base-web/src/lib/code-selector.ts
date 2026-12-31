@@ -113,41 +113,118 @@ function pick(rec: Record<string, unknown>, fields: readonly string[]): string {
 }
 
 /**
- * Rows entity/node → options. Thiếu mã/tên bị bỏ; trùng mã cùng tên
- * giữ dòng đầu; trùng mã khác tên là mơ hồ → bỏ mã đó khỏi options
- * (không hiện tên có thể sai; giá trị cũ vẫn giữ qua lựa chọn hiện
- * tại phía UI). Cây: cha trước con, parentId lạ/tự trỏ/chu trình →
- * coi như gốc, không mất node. Shape lạ → [] (fail-soft phía UI).
+ * Vòng 51 S4 — typed fail-closed cho họ selector mã nghiệp vụ này.
+ * Trước đây parseCodeSelectorOptions fail-soft im lặng: payload
+ * không phải mảng -> [] như danh sách rỗng thật (caller đặt trạng
+ * thái 'ready'), dòng thiếu mã/tên hoặc không phải bản ghi bị bỏ,
+ * field mã/tên/parentId sai kiểu bị clean() ép '' rồi lùi field dự
+ * phòng, trùng mã khác tên/cha bị giấu. Người dùng vì vậy có thể
+ * lưu bản ghi với danh sách chọn đã hỏng/thiếu mà không biết.
+ * Caller duy nhất BaseCrudClient.loadCodeSelectors đã có sẵn
+ * try/catch: lỗi -> options [] + trạng thái 'error' + nút tải lại,
+ * giữ mã cũ, không rơi về nhập tay — nên parser ném lỗi khi payload
+ * lệch spec là đúng trạng thái lỗi đã thiết kế (đã nối caller qua
+ * chính hàm lib này, không cần sửa component).
+ * Giá trị thật giữ nguyên: [] -> [], mã số 0 -> '0', parentId
+ * 0/'0'/null/thiếu -> '' (gốc), field null/thiếu/undefined/rỗng
+ * vẫn lùi field dự phòng, trùng mã giống hệt (cùng tên + cha) gộp
+ * một, parentId lạ/tự trỏ/chu trình vẫn coi như gốc không mất node,
+ * field lạ của entity (jxId, zc, …) bỏ qua như cũ.
+ */
+const CODE_SELECTOR_ERR = 'Dữ liệu danh sách chọn mã không hợp lệ';
+
+function invalidCodeSelector(): never {
+  throw new Error(CODE_SELECTOR_ERR);
+}
+
+function isPlainRecord(v: unknown): v is Record<string, unknown> {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
+  const proto: unknown = Object.getPrototypeOf(v);
+  return proto === Object.prototype || proto === null;
+}
+
+/** Field mã/tên strict: thiếu/null -> null; sai kiểu -> lỗi rõ. */
+function cleanStrict(v: unknown): string | null {
+  if (v === undefined || v === null) return null;
+  if (typeof v === 'string') return v.trim();
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  return invalidCodeSelector();
+}
+
+/**
+ * Lấy giá trị từ chuỗi field dự phòng: mọi field có mặt phải đúng
+ * kiểu (kể cả field không được chọn — không che payload hỏng bằng
+ * field còn tốt); hai field cùng có giá trị khác nhau là danh tính
+ * mơ hồ (vd node id != value khi hợp đồng gốc id=value=mã) -> lỗi.
+ */
+function pickStrict(rec: Record<string, unknown>, fields: readonly string[]): string {
+  let found = '';
+  for (const f of fields) {
+    if (!(f in rec)) continue;
+    const s = cleanStrict(rec[f]);
+    if (!s) continue;
+    if (found && found !== s) invalidCodeSelector();
+    found = s;
+  }
+  return found;
+}
+
+function assertSpecFields(fields: unknown): asserts fields is readonly string[] {
+  if (!Array.isArray(fields) || fields.length === 0) invalidCodeSelector();
+  const seen = new Set<string>();
+  for (const f of fields as unknown[]) {
+    if (typeof f !== 'string' || !f.trim() || seen.has(f)) invalidCodeSelector();
+    seen.add(f);
+  }
+}
+
+/**
+ * Rows entity/node → options, typed fail-closed (vòng 51 S4, xem
+ * ghi chú trên): payload lệch spec ném Error(CODE_SELECTOR_ERR)
+ * thay vì []/bỏ dòng im lặng. Cây: cha trước con, thụt cấp theo
+ * depth; parentId lạ/tự trỏ/chu trình → coi như gốc, không mất node.
  */
 export function parseCodeSelectorOptions(
   data: unknown,
   spec: Pick<CodeSelectorSpec, 'valueFields' | 'labelFields' | 'tree'>,
 ): CodeSelectorOption[] {
-  if (!Array.isArray(data)) return [];
+  if (!spec || typeof spec !== 'object') invalidCodeSelector();
+  assertSpecFields(spec.valueFields);
+  assertSpecFields(spec.labelFields);
+  if (spec.tree !== undefined && typeof spec.tree !== 'boolean') invalidCodeSelector();
+  if (!Array.isArray(data)) invalidCodeSelector();
+  // Mảng thưa (lỗ) hoặc gắn thuộc tính riêng không phải payload JSON
+  // thật từ máy chủ: báo lỗi thay vì bỏ qua phần tử ma.
+  for (const key of Object.keys(data)) {
+    const i = Number(key);
+    if (!Number.isInteger(i) || i < 0 || i >= data.length || String(i) !== key) {
+      invalidCodeSelector();
+    }
+  }
   interface Node { value: string; name: string; parentId: string }
   const nodes: Node[] = [];
   const byValue = new Map<string, Node>();
-  const ambiguous = new Set<string>();
-  for (const raw of data) {
-    if (!raw || typeof raw !== 'object') continue;
-    const rec = raw as Record<string, unknown>;
-    const value = pick(rec, spec.valueFields);
-    const name = pick(rec, spec.labelFields);
-    if (!value || !name || ambiguous.has(value)) continue;
+  for (let i = 0; i < data.length; i++) {
+    if (!(i in data)) invalidCodeSelector();
+    const raw: unknown = data[i];
+    if (!isPlainRecord(raw)) invalidCodeSelector();
+    const value = pickStrict(raw, spec.valueFields);
+    const name = pickStrict(raw, spec.labelFields);
+    if (!value || !name) invalidCodeSelector();
+    const parentRaw = spec.tree ? pickStrict(raw, ['parentId', 'ParentId']) : '';
+    const parentId = parentRaw === '0' ? '' : parentRaw;
     const prev = byValue.get(value);
     if (prev) {
-      if (prev.name !== name) {
-        byValue.delete(value);
-        ambiguous.add(value);
-      }
+      // Trùng mã nhưng khác tên/cha là danh tính mơ hồ: lỗi rõ thay
+      // vì bỏ mã/giữ dòng đầu và giấu dòng còn lại.
+      if (prev.name !== name || prev.parentId !== parentId) invalidCodeSelector();
       continue;
     }
-    const parentId = spec.tree ? clean(rec.parentId ?? rec.ParentId) : '';
-    const node: Node = { value, name, parentId: parentId === '0' ? '' : parentId };
+    const node: Node = { value, name, parentId };
     nodes.push(node);
     byValue.set(value, node);
   }
-  const live = nodes.filter((n) => byValue.has(n.value));
+  const live = nodes;
   const children = new Map<string, Node[]>();
   const roots: Node[] = [];
   for (const node of live) {
