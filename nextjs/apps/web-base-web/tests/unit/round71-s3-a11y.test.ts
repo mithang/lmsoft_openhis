@@ -90,8 +90,9 @@ describe('vòng 71 S3 — VisitNumChart forced-colors Highlight/GrayText', () =>
     expect(count(chart, 'forced-colors:bg-[Highlight]')).toBe(3);
     // 2 ô mẫu nét đứt (thẻ tổng, chú giải).
     expect(count(chart, 'forced-colors:border-[GrayText]')).toBe(2);
-    expect(count(chart, 'forced-colors:border-l-[Highlight]')).toBe(2);
-    expect(count(chart, 'forced-colors:border-l-[GrayText]')).toBe(1);
+    // Vòng 78 S3: huy hiệu + chip ngoại trú Highlight (hộp rỗng vòng 77) 2→5.
+    expect(count(chart, 'forced-colors:border-l-[Highlight]')).toBe(5);
+    expect(count(chart, 'forced-colors:border-l-[GrayText]')).toBe(2); // vòng 78 S3: chip nội trú
     // Vạch trên khung biểu đồ + khung bảng.
     expect(count(chart, 'forced-colors:border-t-[Highlight]')).toBe(2);
   });

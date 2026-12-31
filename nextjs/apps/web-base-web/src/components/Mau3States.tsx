@@ -72,7 +72,7 @@ export function Mau3ErrorState({
   onRetry?: (() => void) | undefined;
 }) {
   return (
-    <div className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-left text-red-800 shadow-none">
+    <div className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-left text-red-800 shadow-none forced-colors:border-l-[Highlight]">
       {/* Vòng 56 S3 a11y: role="alert" chỉ bọc câu chữ lỗi, nút
           Thử lại nằm ngoài vùng live assertive; !border-l-0
           !pl-0 gỡ vạch/đệm trái globals.css gắn cho [role='alert']

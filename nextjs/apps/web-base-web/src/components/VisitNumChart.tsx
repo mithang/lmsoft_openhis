@@ -152,7 +152,7 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
         <p className="border-l-4 border-l-[#003087] pl-3 forced-colors:border-l-[Highlight] text-xs font-bold uppercase tracking-[0.08em] text-[#003087]">
           Thống kê · 12 tháng
         </p>
-        <span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-1 text-left text-xs font-bold text-[#003087] shadow-none">
+        <span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-1 text-left text-xs font-bold text-[#003087] shadow-none forced-colors:border-l-[Highlight]">
           <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#003087] forced-colors:bg-[Highlight]" />
           Theo tài khoản đăng nhập
         </span>
@@ -221,11 +221,11 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
         </svg>
       </div>
       <p className="mt-2 flex w-full min-w-0 max-w-none flex-col gap-2 bg-white text-left text-sm font-semibold text-[#003087]">
-        <span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-1 text-left shadow-none">
+        <span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-1 text-left shadow-none forced-colors:border-l-[Highlight]">
           <span aria-hidden="true" className="h-1.5 w-6 shrink-0 bg-[#003087] forced-colors:bg-[Highlight]" />
           Ngoại trú — nét liền
         </span>
-        <span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#768692] bg-white px-3 py-1 text-left shadow-none">
+        <span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#768692] bg-white px-3 py-1 text-left shadow-none forced-colors:border-l-[GrayText]">
           <span aria-hidden="true" className="h-0 w-6 shrink-0 border-t-[3px] border-dashed border-[#768692] forced-colors:border-[GrayText]" />
           Nội trú — nét đứt
         </span>

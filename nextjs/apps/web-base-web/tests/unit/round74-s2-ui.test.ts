@@ -98,17 +98,17 @@ describe('vòng 74 S2 — component mẫu 3, hết viền đứt/căn giữa/chi
 
   it('VisitNumChart huy hiệu phạm vi + chú giải hết chip, thành hàng trắng hết ngang', () => {
     expect(code.chart).toContain(
-      '<span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-1 text-left text-xs font-bold text-[#003087] shadow-none">',
+      '<span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-1 text-left text-xs font-bold text-[#003087] shadow-none forced-colors:border-l-[Highlight]">', // vòng 78 S3
     );
     expect(code.chart).toContain('Theo tài khoản đăng nhập');
     expect(code.chart).toContain(
       '<p className="mt-2 flex w-full min-w-0 max-w-none flex-col gap-2 bg-white text-left text-sm font-semibold text-[#003087]">',
     );
     expect(code.chart).toContain(
-      '<span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-1 text-left shadow-none">',
+      '<span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-1 text-left shadow-none forced-colors:border-l-[Highlight]">', // vòng 78 S3
     );
     expect(code.chart).toContain(
-      '<span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#768692] bg-white px-3 py-1 text-left shadow-none">',
+      '<span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#768692] bg-white px-3 py-1 text-left shadow-none forced-colors:border-l-[GrayText]">', // vòng 78 S3
     );
     expect(code.chart).toContain('Ngoại trú — nét liền');
     expect(code.chart).toContain('Nội trú — nét đứt');
