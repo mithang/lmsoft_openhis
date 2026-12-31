@@ -204,13 +204,22 @@ summary {
   touch-action: manipulation;
 }
 
+/* Vòng 5 S5: Shell và LoginForm bọc trang bằng min-h-screen
+   (100vh); trên iOS 100vh gồm cả vùng dưới thanh địa chỉ nên
+   trang luôn cao hơn khung nhìn thật, dvh trừ đúng phần đó. */
+.min-h-screen {
+  min-height: 100dvh;
+}
+
 /* Chống iOS tự phóng to trang khi chạm ô nhập: Safari phóng khi
    cỡ chữ ô nhập dưới 16px. Chỉ khổ hẹp mới nâng lên 16px, khổ
-   rộng giữ cỡ chữ component đã chọn. */
+   rộng giữ cỡ chữ component đã chọn.
+   Vòng 5 S5: select/textarea trần thua độ ưu tiên class cỡ chữ
+   utility (.text-sm), thêm [class] mới chắc thắng để đạt 16px. */
 @media (max-width: 767px) {
   input:not([type='checkbox']):not([type='radio']),
-  select,
-  textarea,
+  select[class],
+  textarea[class],
   /* Vòng 3 S5: vùng soạn thảo contenteditable cũng bị iOS phóng to
      khi cỡ chữ dưới 16px như ô nhập thường. */
   [contenteditable] {
@@ -224,8 +233,8 @@ summary {
    để bàn có chuột giữ nguyên cỡ chữ component đã chọn. */
 @media (hover: none) and (pointer: coarse) {
   input:not([type='checkbox']):not([type='radio']),
-  select,
-  textarea,
+  select[class],
+  textarea[class],
   [contenteditable] {
     font-size: 16px;
   }
@@ -277,6 +286,12 @@ summary {
     text-decoration: underline;
     text-decoration-thickness: 2px;
     text-underline-offset: 2px;
+  }
+  /* Vòng 5 S5: hộp thông báo/lỗi (role alert/status dùng khắp src)
+     viền dày như viền điều khiển, không chỉ dựa vào nền ngữ nghĩa. */
+  [role='alert'],
+  [role='status'] {
+    border-width: 2px;
   }
 }
 
@@ -412,6 +427,20 @@ summary {
     background: Highlight;
     color: HighlightText;
   }
+  /* Vòng 5 S5: nền/viền ngữ nghĩa của hộp alert/status bị hệ thống
+     loại bỏ ở chế độ này; viền CanvasText giữ ranh giới hộp, chú
+     thích bảng và thanh cuộn cũng theo màu hệ thống. */
+  [role='alert'],
+  [role='status'] {
+    border: 1px solid CanvasText;
+    color: CanvasText;
+  }
+  caption {
+    color: CanvasText;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: CanvasText;
+  }
 }
 
 /* dot-320: in trang chỉ in nội dung chính — ẩn menu Shell, nút bấm, form;
@@ -515,5 +544,16 @@ summary {
     padding: 2pt 3pt !important;
     white-space: normal !important;
     overflow-wrap: anywhere;
+  }
+  /* Vòng 5 S5: chữ truncate trên màn bị cắt bằng dấu ba chấm;
+     trên giấy phải hiện đủ. Hộp alert/status không tách đôi trang. */
+  .truncate {
+    overflow: visible !important;
+    white-space: normal !important;
+    text-overflow: clip !important;
+  }
+  [role='alert'],
+  [role='status'] {
+    break-inside: avoid;
   }
 }
