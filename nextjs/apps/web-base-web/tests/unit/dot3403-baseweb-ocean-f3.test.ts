@@ -100,9 +100,9 @@ describe('dot-3403 F3 — nút/ô nhập ≥44px, focus nhìn thấy', () => {
 });
 
 describe('dot-3403 F3 — mobile 390px không tràn', () => {
-  it('gốc/bảng/danh sách min-w-0 max-w-full, nhãn form basis + min-w-0 thay min-w-64 cứng', () => {
-    expect(systemApps).toContain('<div className="min-w-0 max-w-full">');
-    expect(systemApps).toMatch(/data-testid="apps-table"[^>]*his-crud-scroll max-w-full overflow-x-auto/);
+  it('gốc/bảng/danh sách min-w-0 hết ngang, nhãn form basis + min-w-0 thay min-w-64 cứng', () => { // vòng 69 S2: gốc/bảng bỏ max-w-full
+    expect(systemApps).toContain('<div className="w-full min-w-0 max-w-none bg-white text-left">'); // vòng 69 S2: trắng hết ngang căn trái
+    expect(systemApps).toMatch(/data-testid="apps-table"[^>]*his-crud-scroll min-w-0 max-w-none overflow-x-auto/); // vòng 69 S2: bỏ max-w-full mâu thuẫn w-full
     expect(appOrgAuth).not.toContain('min-w-64');
     expect(appOrgAuth).toContain('w-full min-w-0 grow basis-64');
     expect(appOrgAuth).toContain('w-full min-w-0 grow basis-56');

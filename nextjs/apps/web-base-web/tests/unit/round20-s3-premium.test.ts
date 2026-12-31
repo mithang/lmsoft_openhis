@@ -36,7 +36,7 @@ const contrast = (fg: string, bg: string) => {
 describe('vòng 20 S3 tra cứu ứng dụng mẫu 3 (cập nhật vòng 36 S1)', () => {
   it('bảng trắng viền xám full chiều rộng, không gradient/thẻ nhiều màu', () => {
     expect(src).toContain('aria-label="Danh sách ứng dụng hệ thống, cuộn ngang để xem thêm cột"');
-    expect(src).toContain('his-crud-table his-crud-scroll max-w-full overflow-x-auto rounded border border-[#d8dde0] bg-white');
+    expect(src).toContain('his-crud-table his-crud-scroll min-w-0 max-w-none overflow-x-auto rounded-sm border border-[#d8dde0] bg-white text-left'); // vòng 69 S2: bỏ max-w-full, bo nhỏ, căn trái
     expect(src).not.toContain('gradient');
     expect(src).toContain('Đang hoạt động');
   });
@@ -51,7 +51,7 @@ describe('vòng 20 S3 tra cứu ứng dụng mẫu 3 (cập nhật vòng 36 S1)'
   it('đếm kết quả là chữ thường + câu aria-live đầy đủ dấu', () => {
     expect(src).toContain('data-testid="apps-count"');
     expect(src).toContain('aria-live="polite"');
-    expect(src).toContain('className="mb-2 text-sm font-medium text-[#4c6272]"');
+    expect(src).toContain('className="mb-2 w-full min-w-0 max-w-none bg-white text-left text-sm font-medium text-[#4c6272]"'); // vòng 69 S2: dòng đếm hết ngang căn trái
     expect(src).toContain('Tổng số: {filtered.length} / {apps.length} ứng dụng');
     expect(contrast('4C6272', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
   });
@@ -88,7 +88,7 @@ describe('vòng 20 S3 chi tiết + trạng thái tải/lỗi', () => {
   it('chi tiết là khung trắng mẫu 3 (vòng 65 S2 bỏ nền xám cũ), danh sách định nghĩa nhãn/giá trị', () => {
     expect(src).toContain('data-testid="app-detail"');
     expect(src).toContain('aria-labelledby="app-detail-title"');
-    expect(src).toContain('mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white p-4 shadow-none sm:p-5');
+    expect(src).toContain('mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white p-4 text-left shadow-none sm:p-5'); // vòng 69 S2: căn trái tường minh
     expect(src).toContain('font-semibold text-[#4c6272]');
     expect(contrast('4C6272', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
   });

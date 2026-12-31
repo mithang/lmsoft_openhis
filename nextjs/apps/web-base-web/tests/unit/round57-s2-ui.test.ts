@@ -52,11 +52,16 @@ const LOAD_BOX =
   'flex min-h-[96px] w-full min-w-0 max-w-none items-center gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-sm font-medium text-[#003087] shadow-none';
 const ERROR_BOX =
   'w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere] [&_[role=alert]]:!border-l-0 [&_[role=alert]]:!pl-0';
+// Vòng 69 S2: hộp lỗi/tải OrgsClient/SystemAppsClient khai
+// tường minh căn trái text-left như hộp trạng thái vòng 68;
+// AppOrgAuthClient ngoài phạm vi vòng 69 nên giữ hộp cũ.
+const LOAD_BOX_LEFT = LOAD_BOX.replace('px-4 py-4 text-sm', 'px-4 py-4 text-left text-sm');
+const ERROR_BOX_LEFT = ERROR_BOX.replace('px-4 py-4 text-sm', 'px-4 py-4 text-left text-sm');
 
 describe('vòng 57 S2 — trạng thái tải/lỗi ba component theo hộp mẫu 3', () => {
   it('đang tải là hộp trắng vạch trái một xanh, không còn dòng chữ xám trần', () => {
-    expect(orgs).toContain(`data-testid="orgs-loading" role="status" aria-live="polite" className="${LOAD_BOX} focus:outline-2`);
-    expect(apps).toContain(`data-testid="apps-loading" role="status" aria-live="polite" className="${LOAD_BOX} focus:outline-2`);
+    expect(orgs).toContain(`data-testid="orgs-loading" role="status" aria-live="polite" className="${LOAD_BOX_LEFT} focus:outline-2`); // vòng 69 S2: căn trái tường minh
+    expect(apps).toContain(`data-testid="apps-loading" role="status" aria-live="polite" className="${LOAD_BOX_LEFT} focus:outline-2`); // vòng 69 S2: căn trái tường minh
     expect(auth).toContain(`data-testid="app-org-auth-loading" role="status" aria-live="polite" className="${LOAD_BOX}"`);
     expect(auth).toContain(`data-testid="app-org-auth-orgs-loading" role="status" aria-live="polite" className="mt-3 ${LOAD_BOX}"`);
     for (const src of all) {
@@ -73,8 +78,8 @@ describe('vòng 57 S2 — trạng thái tải/lỗi ba component theo hộp mẫ
   });
 
   it('hộp lỗi trắng vạch trái đỏ, câu lỗi gỡ vạch globals để không lồng hai vạch', () => {
-    expect(orgs).toContain(`data-testid="orgs-error" className="${ERROR_BOX}"`);
-    expect(apps).toContain(`data-testid="apps-error" className="${ERROR_BOX}"`);
+    expect(orgs).toContain(`data-testid="orgs-error" className="${ERROR_BOX_LEFT}"`); // vòng 69 S2: căn trái tường minh
+    expect(apps).toContain(`data-testid="apps-error" className="${ERROR_BOX_LEFT}"`); // vòng 69 S2: căn trái tường minh
     expect(auth).toContain(`data-testid="app-org-auth-error" className="${ERROR_BOX} focus:outline-none`);
     expect(auth).toContain(`data-testid="app-org-auth-error" className="mt-3 ${ERROR_BOX} font-medium focus:outline-none`);
     for (const src of all) {

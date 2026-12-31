@@ -98,8 +98,8 @@ describe('dot-3397 mobile và điều hướng bảng', () => {
     expect(appOrgAuth).not.toContain('flex min-w-64');
     expect(appOrgAuth).toContain('flex-1 items-center justify-center');
     expect(appOrgAuth).toContain('sm:flex-none');
-    expect(orgs).toContain('his-crud-scroll max-w-full overflow-x-auto');
-    expect(apps).toContain('his-crud-scroll max-w-full overflow-x-auto');
+    expect(orgs).toContain('his-crud-scroll min-w-0 max-w-none overflow-x-auto'); // vòng 69 S2: bỏ max-w-full mâu thuẫn w-full
+    expect(apps).toContain('his-crud-scroll min-w-0 max-w-none overflow-x-auto'); // vòng 69 S2: bỏ max-w-full mâu thuẫn w-full
   });
 
   it('phân trang là nav có nhãn tiếng Việt, liên kết chi tiết có mã ngữ cảnh', () => {
