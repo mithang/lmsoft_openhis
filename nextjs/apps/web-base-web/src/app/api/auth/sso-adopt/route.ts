@@ -108,27 +108,52 @@ export async function GET(req: NextRequest) {
     // SSO hết hạn/bị đá: giữ phiên BFF trực tiếp còn sống, chưa
     // có phiên thì về form đăng nhập như cũ.
     if (!operator) return keepCurrentOrLogin();
-    // Cùng một người: giữ nguyên phiên cũ (không mint, không đổi
-    // id). Record mất trong lúc await thì rơi xuống mint mới từ
-    // token SSO hợp lệ đã trình.
-    if (current && sameIdentity(current, operator) && getSession(sessionId)) {
-      return keepCurrentOrLogin();
-    }
     // Vòng 28 S2 (mẫu hosp dot-2887): cờ snapshot Redis hợp nhất
     // với enrich authoritative DB — authoritative boolean thắng
     // (false tường minh = đã tự đổi, không giữ hạn chế oan; true =
     // snapshot cũ thiếu cờ vẫn bị ép), enrich undefined giữ cờ
     // snapshot, cả hai absent -> false tường minh.
+    // Vòng 44 S2: hợp nhất TRƯỚC lối tắt cùng danh tính ở dưới —
+    // trước đây cùng một người là giữ nguyên phiên cũ, không
+    // enrich, nên quản trị đặt lại mật khẩu tạm (DB bật cờ) mà
+    // phiên BFF cũ còn sống thì cổng buộc đổi mật khẩu bị bỏ
+    // qua tới hết trượt/trần 12 giờ, và ngược lại đã tự đổi ở
+    // cổng khác (DB tắt cờ) vẫn bị hạn chế oan không tự lành.
     let authoritative: boolean | undefined;
     try {
       authoritative = await resolveMustChangePasswordFlag(operator);
     } catch {
       authoritative = undefined;
     }
-    const resolved = withMustChangePassword(
-      operator,
-      authoritative ?? operatorMustChangeFlag(operator) ?? false,
+    const samePerson = Boolean(
+      current && sameIdentity(current, operator),
     );
+    // Thiếu cả authoritative lẫn cờ snapshot: cùng danh tính
+    // thì giữ cờ phiên cũ (không tự tắt hạn chế đang có, không
+    // tự bật khi chưa bằng chứng); khác danh tính/chưa có
+    // phiên thì false tường minh như vòng 28, cờ người cũ
+    // không lây sang phiên mới.
+    const resolvedFlag =
+      authoritative ??
+      operatorMustChangeFlag(operator) ??
+      (samePerson && current
+        ? operatorMustChangePassword(current)
+        : false);
+    // Cùng một người và cờ hợp nhất trùng cờ phiên cũ: giữ
+    // nguyên phiên cũ (không mint, không đổi id). Kiểm lại
+    // record sau await enrich — record mất trong lúc chờ thì
+    // rơi xuống mint mới từ token SSO hợp lệ đã trình, không
+    // về login oan. Cờ lệch thì mint phiên mới đúng cờ kèm
+    // operator SSO mới nhất ở dưới.
+    if (
+      samePerson &&
+      current &&
+      resolvedFlag === operatorMustChangePassword(current) &&
+      getSession(sessionId)
+    ) {
+      return keepCurrentOrLogin();
+    }
+    const resolved = withMustChangePassword(operator, resolvedFlag);
     // Vòng 31 S5: hủy phiên cũ TRƯỚC khi mint — người khác (hoặc
     // không chứng minh được cùng người) không còn id cũ sống song
     // song, cờ must-change của người cũ không lây sang phiên mới;
