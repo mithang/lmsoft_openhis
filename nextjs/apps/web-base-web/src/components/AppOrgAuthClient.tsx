@@ -99,6 +99,20 @@ async function bffPost(action: string, payload: Record<string, unknown>): Promis
   return typeof message === 'string' && message.trim() ? message.trim() : 'Thao tác thành công.';
 }
 
+// Vòng 97 S3 a11y: nhiều ứng dụng chưa đặt tên cùng tồn tại
+// hợp lệ (parser chỉ chặn trùng id, id GUID thô không hiện)
+// nên mục chọn/nhãn hành động chỉ ghi '(chưa đặt tên)' thì
+// giống hệt nhau, dễ ủy quyền cơ sở nhầm ứng dụng. Phân biệt
+// bằng vị trí dòng trong danh sách ứng dụng gốc (như cơ sở
+// chưa đặt tên vòng 96); ứng dụng có tên giữ nguyên nhãn cũ.
+// Một helper dùng chung cho mục chọn và appName để chữ hiện
+// với tên truy cập không lệch nhau.
+function appOptionLabel(app: AppOption, index: number): string {
+  return app.name === '(chưa đặt tên)'
+    ? `(chưa đặt tên) — dòng ${index + 1} trong danh sách ứng dụng`
+    : app.name;
+}
+
 export function AppOrgAuthClient() {
   const [apps, setApps] = useState<AppOption[] | null>(null);
   const [appId, setAppId] = useState('');
@@ -240,7 +254,9 @@ export function AppOrgAuthClient() {
   // Vòng 22 S4: tên ứng dụng đang chọn cho nhãn ô tích/nút
   // hành động theo dòng — tab qua danh sách dài vẫn biết đang
   // ủy quyền cho ứng dụng nào.
-  const appName = apps?.find((a) => a.id === appId)?.name ?? '';
+  const appIndex = apps?.findIndex((a) => a.id === appId) ?? -1;
+  const appName =
+    appIndex >= 0 && apps ? appOptionLabel(apps[appIndex], appIndex) : '';
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -470,9 +486,9 @@ export function AppOrgAuthClient() {
             }}
             className="his-input min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 text-base text-[#212b32] outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#4c6272] aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText] focus-visible:forced-colors:outline-[Highlight] focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight]"
           >
-            {apps.map((a) => (
+            {apps.map((a, index) => (
               <option key={a.id} value={a.id}>
-                {a.name}
+                {appOptionLabel(a, index)}
                 {a.zt === '0' ? ' (đã tắt)' : ''}
               </option>
             ))}
