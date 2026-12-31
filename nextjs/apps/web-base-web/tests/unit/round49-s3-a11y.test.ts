@@ -130,9 +130,10 @@ describe('vòng 49 S3 — thứ tự tiêu đề, nhãn biểu tượng, đích 
 
   it('đích chạm nhãn hộp kiểm và nút chi tiết ≥44px', () => {
     const auth = read('src/components/AppOrgAuthClient.tsx');
-    expect(auth).toContain('flex min-h-[44px] cursor-pointer items-center gap-3');
+    // Vòng 55 S3: con trỏ nhãn ô tích theo điều kiện khóa.
+    expect(auth).toContain("flex min-h-[44px] ${busy || staleAuth ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-[#f0f4f5]'} items-center gap-3");
     const tools = read('src/components/BaseDot160Tools.tsx');
-    expect(tools).toContain('flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-2');
+    expect(tools).toContain("flex min-h-[44px] min-w-[44px] ${busy ? 'cursor-not-allowed' : 'cursor-pointer hover:");
     for (const file of ['OrgsClient.tsx', 'SystemAppsClient.tsx']) {
       const text = read(`src/components/${file}`);
       expect(text, file).toContain('inline-flex min-h-[44px] min-w-[44px] items-center justify-center');

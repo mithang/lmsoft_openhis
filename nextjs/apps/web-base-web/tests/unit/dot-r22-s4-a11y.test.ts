@@ -179,8 +179,9 @@ describe('vòng 22 S4: đích chạm 44px và tương phản AA ocean', () => {
     expect(clients).toContain('min-h-[44px] min-w-[44px]');
     expect(appOrgAuth).toContain('min-h-[44px] min-w-[44px]');
     expect(serverPaged).toContain('min-h-[44px] min-w-[44px]');
-    // Nhãn ô tích ủy quyền là đích chạm cả dòng.
-    expect(appOrgAuth).toContain('flex min-h-[44px] cursor-pointer items-center gap-3');
+    // Nhãn ô tích ủy quyền là đích chạm cả dòng; vòng 55 S3:
+    // con trỏ theo điều kiện khóa busy/staleAuth.
+    expect(appOrgAuth).toContain("flex min-h-[44px] ${busy || staleAuth ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-[#f0f4f5]'} items-center gap-3");
   });
   it('chữ ocean trên trắng/xanh nhạt và chữ trắng trên gradient đạt AA 4.5:1', () => {
     // Token --his-ocean-* trong globals.css (chỉ đọc để đối chiếu).

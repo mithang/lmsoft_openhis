@@ -505,7 +505,7 @@ export function StaffExportForm() {
             <label
               key={c.Name}
               htmlFor={`staff-export-col-${c.Name}`}
-              className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-2 rounded border border-[#d8dde0] bg-white px-3 py-2 text-sm font-medium text-[#212b32] shadow-none transition hover:border-[#003087] hover:bg-[#f0f4f5] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#003087] has-[:checked]:border-[#003087] has-[:checked]:bg-[#f0f4f5] has-[:checked]:font-semibold has-[:checked]:text-[#212b32] has-[:disabled]:cursor-not-allowed"
+              className={`flex min-h-[44px] min-w-[44px] ${busy ? 'cursor-not-allowed' : 'cursor-pointer hover:border-[#003087] hover:bg-[#f0f4f5]'} items-center gap-2 rounded border border-[#d8dde0] bg-white px-3 py-2 text-sm font-medium text-[#212b32] shadow-none transition focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#003087] has-[:checked]:border-[#003087] has-[:checked]:bg-[#f0f4f5] has-[:checked]:font-semibold has-[:checked]:text-[#212b32]`}
             >
               <input
                 id={`staff-export-col-${c.Name}`}
@@ -536,7 +536,8 @@ export function StaffExportForm() {
           Từ khóa
           <input id={keywordId} type="search" className={inputCls} value={keyword} readOnly={busy} onChange={(e) => setKeyword(e.target.value)} placeholder="Lọc theo mã / tên" />
         </label>
-        <label className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-2 self-end rounded border border-transparent px-2 py-2 text-sm font-medium text-[#212b32] transition hover:border-[#d8dde0] hover:bg-white focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#003087] has-[:checked]:border-[#d8dde0] has-[:checked]:bg-white has-[:checked]:font-semibold has-[:checked]:text-[#212b32]">
+        {/* Vòng 55 S3 a11y: ô tích khóa bằng aria-disabled khi busy thì nhãn không hiện con trỏ/hover bấm được (nhãn cột xuất ở trên cùng mẫu, bỏ selector theo disabled gốc không bao giờ khớp). */}
+        <label className={`flex min-h-[44px] min-w-[44px] ${busy ? 'cursor-not-allowed' : 'cursor-pointer hover:border-[#d8dde0] hover:bg-white'} items-center gap-2 self-end rounded border border-transparent px-2 py-2 text-sm font-medium text-[#212b32] transition focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#003087] has-[:checked]:border-[#d8dde0] has-[:checked]:bg-white has-[:checked]:font-semibold has-[:checked]:text-[#212b32]`}>
           <input type="checkbox" className="h-5 w-5 shrink-0 accent-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-70" aria-disabled={busy} checked={isContainFilter} onChange={(e) => {
             if (busy) return;
             setIsContainFilter(e.target.checked);
