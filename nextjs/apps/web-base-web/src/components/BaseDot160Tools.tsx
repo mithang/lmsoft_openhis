@@ -510,7 +510,7 @@ export function StaffExportForm() {
               <input
                 id={`staff-export-col-${c.Name}`}
                 type="checkbox"
-                className="h-5 w-5 shrink-0 accent-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-70"
+                className="h-5 w-5 shrink-0 accent-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-70"
                 aria-disabled={busy}
                 checked={chosen.includes(c.Name)}
                 aria-invalid={colsError ? true : undefined}
@@ -537,7 +537,7 @@ export function StaffExportForm() {
           <input id={keywordId} type="search" className={inputCls} value={keyword} readOnly={busy} onChange={(e) => setKeyword(e.target.value)} placeholder="Lọc theo mã / tên" />
         </label>
         <label className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-2 self-end rounded border border-transparent px-2 py-2 text-sm font-medium text-[#212b32] transition hover:border-[#d8dde0] hover:bg-white focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#003087] has-[:checked]:border-[#d8dde0] has-[:checked]:bg-white has-[:checked]:font-semibold has-[:checked]:text-[#212b32]">
-          <input type="checkbox" className="h-5 w-5 shrink-0 accent-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-70" aria-disabled={busy} checked={isContainFilter} onChange={(e) => {
+          <input type="checkbox" className="h-5 w-5 shrink-0 accent-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-70" aria-disabled={busy} checked={isContainFilter} onChange={(e) => {
             if (busy) return;
             setIsContainFilter(e.target.checked);
           }} />
