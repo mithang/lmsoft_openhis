@@ -132,6 +132,29 @@ const inflight = new Map<string, Promise<string>>();
  * khoản trắng); cả hai trắng thì fail-closed trước khi chạm
  * cache/AuthCenter, dùng chung luật isBlankIdentityText vòng 7/8.
  */
+/**
+ * Vòng 12 S1 (residual vòng 11): mã tổ chức của đường
+ * user-token chuẩn hóa bằng đúng luật svcOrganizeId/
+ * getServiceToken vòng 10–11 (isBlankIdentityText + trim):
+ * topOrganizeId thật -> organizeId thật -> ''. Trước đây
+ * getUserToken lấy thẳng `topOrganizeId ?? ''` nên mã
+ * trắng/vô hình/padded vào JWT + khóa cache, mã cấp trên
+ * trắng chặn mất organizeId thật cấp dưới, còn envelope các
+ * caller (getMenuListbyAppId, sso-admin, users) gửi mã thô
+ * lệch tổ chức với JWT. Không lùi tổ chức demo như đường
+ * dịch vụ: JWT user không được mang tổ chức không phải của
+ * user — cả hai cấp trắng thì '' như khi thiếu trước đây.
+ * Mọi envelope gọi bằng JWT user phải dùng chung hàm này.
+ */
+export function normalizedUserOrganizeId(
+  operator: Pick<OperatorModel, 'topOrganizeId' | 'organizeId'>,
+): string {
+  for (const candidate of [operator.topOrganizeId, operator.organizeId]) {
+    if (!isBlankIdentityText(candidate)) return (candidate as string).trim();
+  }
+  return '';
+}
+
 export async function getUserToken(operator: OperatorModel): Promise<string> {
   // Ứng viên theo thứ tự cũ, rồi chốt trắng: userCode rỗng/trắng
   // mà userName thật thì account thật là userName.
@@ -145,7 +168,7 @@ export async function getUserToken(operator: OperatorModel): Promise<string> {
   const userName = isBlankIdentityText(operator.userName)
     ? effectiveAccount
     : (operator.userName as string);
-  const organizeId = operator.topOrganizeId ?? '';
+  const organizeId = normalizedUserOrganizeId(operator);
   const key = JSON.stringify([effectiveAccount, userName, organizeId]);
   const cached = freshCachedToken(cache, key);
   if (cached) return cached;
