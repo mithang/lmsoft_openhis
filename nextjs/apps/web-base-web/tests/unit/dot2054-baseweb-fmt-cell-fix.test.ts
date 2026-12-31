@@ -111,13 +111,15 @@ describe('dot-2054 normalizeRows/extractCatalogRows/heldRoles', () => {
     expect(extractCatalogRows({ data: [{ a: 1 }, null, 'x'] })).toBeNull();
     expect(extractCatalogRows({ data: { rows: [{ a: 1 }, ['x']] } })).toBeNull();
     const rows = [
-      { id: '1', text: 'A', checkstate: true },
-      { id: '2', text: 'B', checkstate: [1] },
       { id: '3', text: 'C', checkstate: 1 },
       { id: '4', text: 'D', checkstate: '2' },
-      { id: '5', text: 'E', checkstate: Infinity },
     ];
     expect(parseHeldRoles(rows, rows.length)?.map((r) => r.id)).toEqual(['3', '4']); // dot-2159 fail-closed signature
+    // Vòng 46 S4: checkstate rác (true/[1]/Infinity) hỏng cả
+    // payload -> null, không còn bị nuốt thành "không giữ".
+    for (const bad of [true, [1], Infinity]) {
+      expect(parseHeldRoles([{ id: '1', text: 'A', checkstate: bad }], 1)).toBeNull();
+    }
   });
 });
 
