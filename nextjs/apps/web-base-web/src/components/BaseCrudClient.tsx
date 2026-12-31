@@ -1986,7 +1986,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               <tr><td className="px-3 py-6 text-center text-sm text-[#425466]" colSpan={columns.length + 1}><span role="status" aria-live="polite"><span className="his-crud-spinner" aria-hidden="true" />Đang tải dữ liệu thật…</span></td></tr>
             ) : rows.length === 0 ? (
               <tr>
-                <td className="px-3 py-6 text-center text-sm text-[#425466]" colSpan={columns.length + 1}>
+                {/* Vòng 63 S2 mẫu 3: ô rỗng căn trái trên nền trắng
+                    như hộp rỗng các vòng 55–62, nút hành động căn
+                    trái — bỏ chữ/nút căn giữa giữa bảng. */}
+                <td className="bg-white px-3 py-6 text-left text-sm text-[#425466]" colSpan={columns.length + 1}>
                   {emptyState === 'needs-type'
                     ? 'Vui lòng chọn loại từ điển để xem các mục của loại đó.'
                     : emptyState === 'load-error'
@@ -1995,7 +1998,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                         ? 'Không tìm thấy bản ghi phù hợp với điều kiện lọc hiện tại.'
                         : 'Chưa có dữ liệu.'}
                   {emptyState === 'load-error' ? (
-                    <span className="mt-3 flex justify-center">
+                    <span className="mt-3 flex justify-start">
                       <button
                         type="button"
                         className={btnGhostCls}
@@ -2012,13 +2015,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                       </button>
                     </span>
                   ) : emptyState === 'filtered' ? (
-                    <span className="mt-3 flex justify-center">
+                    <span className="mt-3 flex justify-start">
                       <button type="button" className={btnGhostCls} aria-label={`Xóa điều kiện lọc ${config.title}`} onClick={clearFilter}>
                         Xóa điều kiện lọc
                       </button>
                     </span>
                   ) : emptyState === 'empty' && config.submitAction ? (
-                    <span className="mt-3 flex justify-center">
+                    <span className="mt-3 flex justify-start">
                       <button type="button" className={btnCls} aria-disabled={writeBusy} aria-label={`Thêm mới ${config.title}`} onClick={openAdd}>
                         Thêm mới
                       </button>
