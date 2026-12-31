@@ -80,12 +80,14 @@ describe('vòng 89 S3 — ô chọn có viền Highlight ở forced-colors khi f
   });
 
   it('AppOrgAuthClient: ô chọn ứng dụng có bộ viền focus forced-colors', () => {
-    // 6 chuỗi cũ + ô chọn ứng dụng.
-    expect(count(appOrgAuth, FC_FOCUS_CLS)).toBe(7);
+    // 6 chuỗi cũ + ô chọn ứng dụng; vòng 90 S3 cập nhật pin
+    // +1 chuỗi viền ô tìm kiếm cơ sở.
+    expect(count(appOrgAuth, FC_FOCUS_CLS)).toBe(8);
   });
 
   it('ServerPagedBrowse: ô chọn điều kiện có bộ viền focus forced-colors', () => {
-    expect(count(serverPaged, FC_FOCUS_CLS)).toBe(1);
+    // Vòng 90 S3 cập nhật pin: +1 chuỗi viền ô chữ/ngày điều kiện.
+    expect(count(serverPaged, FC_FOCUS_CLS)).toBe(2);
   });
 
 });

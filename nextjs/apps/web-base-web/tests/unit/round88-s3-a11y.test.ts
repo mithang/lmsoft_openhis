@@ -63,19 +63,24 @@ const FC_FOCUS_CLS =
 describe('vòng 88 S3 — nút ring focus còn sót có viền Highlight ở forced-colors', () => {
   it('BaseCrudClient: btn/btnGhost/btnDanger đủ 3, khớp số chuỗi ring', () => {
     expect(count(crud, RING_FOCUS_CLS)).toBe(3);
-    expect(count(crud, FC_FOCUS_CLS)).toBe(3);
+    // Vòng 90 S3 cập nhật pin: +1 chuỗi viền ở inputCls dùng
+    // chung ô chọn (residual vòng 89), không phải chuỗi nút.
+    expect(count(crud, FC_FOCUS_CLS)).toBe(4);
   });
 
   it('BaseDot160Tools: btn/btnGhost đủ 2, khớp số chuỗi ring', () => {
     expect(count(dot160, RING_FOCUS_CLS)).toBe(2);
-    expect(count(dot160, FC_FOCUS_CLS)).toBe(2);
+    // Vòng 90 S3 cập nhật pin: +2 chuỗi viền ở inputCls và ô
+    // số tỉ lệ BHYT, không phải chuỗi nút.
+    expect(count(dot160, FC_FOCUS_CLS)).toBe(4);
   });
 
   it('ClientsDataPanel + DiagnoseLookup: nút Tải lại/Thử tải lại', () => {
     expect(count(clients, RING_FOCUS_CLS)).toBe(1);
-    expect(count(clients, FC_FOCUS_CLS)).toBe(1);
+    // Vòng 90 S3 cập nhật pin: +1 chuỗi viền ô tìm kiếm mỗi tệp.
+    expect(count(clients, FC_FOCUS_CLS)).toBe(2);
     expect(count(diagnose, RING_FOCUS_CLS)).toBe(1);
-    expect(count(diagnose, FC_FOCUS_CLS)).toBe(1);
+    expect(count(diagnose, FC_FOCUS_CLS)).toBe(2);
   });
 
   it('LogoutButton: liên kết SSO thêm bộ viền, hộp lỗi cũ giữ nguyên đủ 2', () => {
@@ -84,8 +89,13 @@ describe('vòng 88 S3 — nút ring focus còn sót có viền Highlight ở for
   });
 
   it('không còn chuỗi ring nào thiếu viền forced-colors trong 5 tệp', () => {
+    // Vòng 90 S3: chuỗi viền ô nhập/chọn cộng thêm ngoài chuỗi
+    // nút ring (crud +1, dot160 +2, clients/diagnose +1 mỗi tệp)
+    // nên viền >= ring; guard vòng 90 ghim số tuyệt đối.
     for (const src of [crud, dot160, clients, diagnose, logout]) {
-      expect(count(src, FC_FOCUS_CLS)).toBe(count(src, RING_FOCUS_CLS));
+      expect(count(src, FC_FOCUS_CLS)).toBeGreaterThanOrEqual(
+        count(src, RING_FOCUS_CLS),
+      );
     }
   });
 });

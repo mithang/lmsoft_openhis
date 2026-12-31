@@ -160,7 +160,7 @@ export function LoginForm() {
               autoCorrect="off"
               spellCheck={false}
               placeholder="Nhập tên đăng nhập"
-              className="min-h-[48px] w-full min-w-0 rounded-sm border border-[#768692] bg-white py-2 pl-11 pr-3.5 text-base text-[#1F2A33] outline-none placeholder:text-[#5A6B76] forced-colors:placeholder:text-[GrayText] focus:bg-white focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]"
+              className="min-h-[48px] w-full min-w-0 rounded-sm border border-[#768692] bg-white py-2 pl-11 pr-3.5 text-base text-[#1F2A33] outline-none placeholder:text-[#5A6B76] forced-colors:placeholder:text-[GrayText] focus:bg-white focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight]"
             />
             </span>
             <p id="goi-y-ten-dang-nhap" className="text-sm leading-relaxed text-[#5A6B76]">
@@ -188,7 +188,7 @@ export function LoginForm() {
               required
               autoComplete="current-password"
               placeholder="Nhập mật khẩu"
-              className="min-h-[48px] w-full min-w-0 rounded-sm border border-[#768692] bg-white py-2 pl-11 pr-20 text-base text-[#1F2A33] outline-none placeholder:text-[#5A6B76] forced-colors:placeholder:text-[GrayText] focus:bg-white focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]"
+              className="min-h-[48px] w-full min-w-0 rounded-sm border border-[#768692] bg-white py-2 pl-11 pr-20 text-base text-[#1F2A33] outline-none placeholder:text-[#5A6B76] forced-colors:placeholder:text-[GrayText] focus:bg-white focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight]"
             />
             <button
               type="button"

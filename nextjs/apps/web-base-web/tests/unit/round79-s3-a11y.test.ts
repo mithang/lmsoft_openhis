@@ -75,7 +75,8 @@ describe('vòng 79 S3 — dòng chữ SSO LoginForm có Highlight (đóng residu
   it('tiêu điểm/forced-colors còn lại của biểu mẫu không hồi quy', () => {
     // 6 điểm focus-visible (hộp lỗi, 2 ô nhập, Hiện/Ẩn, gửi, SSO).
     expect(count(login, 'focus-visible:forced-colors:outline-[Highlight]')).toBe(6);
-    expect(count(login, 'focus:forced-colors:!outline-[Highlight]')).toBe(1);
+    // Vòng 90 S3 cập nhật pin: +2 chuỗi viền ô tài khoản/mật khẩu.
+    expect(count(login, 'focus:forced-colors:!outline-[Highlight]')).toBe(3);
     expect(count(login, 'forced-colors:placeholder:text-[GrayText]')).toBe(2);
     expect(count(login, 'aria-disabled:forced-colors:text-[GrayText]')).toBe(1);
     expect(count(login, 'forced-colors:border-t-[Highlight]')).toBe(1);

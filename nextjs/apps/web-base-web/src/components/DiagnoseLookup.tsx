@@ -222,7 +222,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
               if (keywordError) setKeywordError(null);
             }}
             placeholder="Ví dụ: A00, hoặc tên chẩn đoán"
-              className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white py-3 pl-11 pr-4 text-base text-[#212b32] shadow-none outline-none transition placeholder:text-[#4c6272] forced-colors:placeholder:text-[GrayText] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] sm:text-lg"
+              className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white py-3 pl-11 pr-4 text-base text-[#212b32] shadow-none outline-none transition placeholder:text-[#4c6272] forced-colors:placeholder:text-[GrayText] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] sm:text-lg focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight]"
             />
           </span>
           <AppButton type="submit" data-testid="chan-doan-search-button" aria-label="Tìm kiếm chẩn đoán" aria-busy={loading || undefined} className={mau3PrimaryBtnCls}>

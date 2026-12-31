@@ -363,7 +363,7 @@ export function ClientsDataPanel() {
                   onChange={(e) => setKeyword(e.target.value)}
                   placeholder="Nhập mã hoặc tên cần tìm, không cần gõ dấu"
                   aria-describedby="clients-data-search-hint"
-                  className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 py-2 text-base text-[#212b32] outline-none transition placeholder:text-[#4c6272] forced-colors:placeholder:text-[GrayText] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] sm:text-sm"
+                  className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 py-2 text-base text-[#212b32] outline-none transition placeholder:text-[#4c6272] forced-colors:placeholder:text-[GrayText] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] sm:text-sm focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight]"
                 />
                 <span id="clients-data-search-hint" className="mt-1 block text-sm text-[#4c6272]">
                   Tìm theo mã hoặc tên, gõ không dấu vẫn khớp tên có dấu.
