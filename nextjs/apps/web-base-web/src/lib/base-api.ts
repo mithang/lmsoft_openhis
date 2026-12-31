@@ -441,6 +441,32 @@ function isSecretKey(key: string): boolean {
     SECRET_KEY_SUBSTRINGS.some((word) => rest.includes(word))
   );
 }
+// Vòng 75 S4: trùng chỉ khác hoa-thường (userId/UserId
+// operator) chỉ là thật khi hai giá trị bằng nhau; lệch nhau
+// ({message:'', Message:'Trùng mã'}, {total:1, Total:999}) là
+// payload mơ hồ, khóa đọc được che khóa còn lại thành giá trị
+// giả. So sâu giá trị JSON (quá sâu/vòng tham chiếu coi
+// như lệch — fail-closed), []/0/null bằng nhau
+// giữ nguyên.
+function sameJsonValue(a: unknown, b: unknown, depth = 0): boolean {
+  if (a === b) return true;
+  if (typeof a === 'number' && typeof b === 'number') {
+    return Number.isNaN(a) && Number.isNaN(b);
+  }
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (depth > 64) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const aKeys = Object.keys(a);
+  const bKeys = Object.keys(b);
+  if (aKeys.length !== bKeys.length) return false;
+  if (Array.isArray(a) && Array.isArray(b) && a.length !== b.length) return false;
+  const bRec = b as Record<string, unknown>;
+  return aKeys.every(
+    (key) =>
+      Object.prototype.hasOwnProperty.call(b, key) &&
+      sameJsonValue((a as Record<string, unknown>)[key], bRec[key], depth + 1),
+  );
+}
 function scanUnsafeData(
   data: unknown,
   ctx: z.RefinementCtx,
@@ -566,14 +592,17 @@ function scanUnsafeData(
     // Vòng 74 S4: khóa trùng sau chuẩn hóa ({user_name,
     // userName}, dạng tương thích/đồng dạng) mơ hồ như trùng
     // exact; trùng chỉ khác hoa-thường (userId/UserId của
-    // operator) là thật nên giữ nguyên.
-    const seenKeys = new Map<string, string>();
-    for (const [key] of entries) {
+    // operator) chỉ giữ khi giá trị bằng nhau (vòng 75 S4).
+    const seenKeys = new Map<string, { key: string; value: unknown }>();
+    for (const [key, value] of entries) {
       const foldedKey = normalizeScanKey(key);
       const first = seenKeys.get(foldedKey);
       if (first === undefined) {
-        seenKeys.set(foldedKey, key);
-      } else if (first.toLowerCase() !== key.toLowerCase()) {
+        seenKeys.set(foldedKey, { key, value });
+      } else if (
+        first.key.toLowerCase() !== key.toLowerCase() ||
+        !sameJsonValue(first.value, value)
+      ) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: [...path, key],
@@ -3806,8 +3835,16 @@ export function parseBaseEnvelope<T>(json: unknown, dataSchema: z.ZodType<T, z.Z
   // busData thành công) trước đây bị bỏ qua một nửa rồi nhận
   // thành công. Khóa envelope cấp ngoài cạnh busData cũng mơ
   // hồ (hai nguồn code/data) nên từ chối thay vì chọn một.
+  // Vòng 75 S4: nhận diện khóa envelope theo chuẩn hóa vòng
+  // 74 (NFKC/đồng dạng/dấu phân cách) thay hạ thường exact —
+  // khóa lỗi ngụy trang (cоde=40004, http_status=500,
+  // bus_data lỗi) cạnh thành công từng bị bỏ qua lặng; biến
+  // thể không canonical của httpStatus/busData vẫn bị chốt ở
+  // kiểm canonical ngay dưới.
   const keysNamed = (rec: Record<string, unknown>, name: string) =>
-    Object.keys(rec).filter((k) => k.toLowerCase() === name);
+    Object.keys(rec).filter(
+      (k) => normalizeScanKey(k) === normalizeScanKey(name),
+    );
   const statusKeys = keysNamed(outer, 'httpstatus');
   const busKeys = keysNamed(outer, 'busdata');
   if (
@@ -3923,11 +3960,19 @@ export function baseAckError(action: string, data: unknown): string | null {
   if (
     action.startsWith('ReportManagement_') &&
     result &&
-    typeof result === 'object' &&
-    typeof (result as Record<string, unknown>).message === 'string' &&
-    ((result as Record<string, unknown>).message as string).trim() !== ''
+    typeof result === 'object'
   ) {
-    return ((result as Record<string, unknown>).message as string).trim();
+    // Vòng 75 S4: xét mọi biến thể chuẩn hóa của message —
+    // message rỗng không được che Message lỗi thành thành
+    // công giả (schema đã chốt trùng lệch giá trị, đây là
+    // lớp phòng thủ cho caller trực tiếp); message rỗng
+    // thật duy nhất vẫn là thành công giữ nguyên.
+    const rec = result as Record<string, unknown>;
+    const messages = Object.entries(rec)
+      .filter(([k]) => normalizeScanKey(k) === 'message')
+      .map(([, v]) => (typeof v === 'string' ? v.trim() : ''))
+      .filter((v) => v !== '');
+    if (messages.length > 0) return messages[0];
   }
   return null;
 }
