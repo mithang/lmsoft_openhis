@@ -282,6 +282,14 @@ summary {
     padding-top: 1rem;
     padding-bottom: 1rem;
   }
+  /* Vòng 8 S5: hai khung cuộn dọc ở trên (menu thả xuống, menu hệ
+     thống) cắt mất viền focus tách ra ngoài 2px ở mục đầu/cuối;
+     vẽ viền vào trong như khung cuộn ngang vòng 4. Pseudo-class
+     nhân đôi để thắng class outline-offset-2 của Shell. */
+  nav li > ul :focus-visible:focus-visible,
+  details > nav :focus-visible:focus-visible {
+    outline-offset: -3px;
+  }
 }
 
 /* Người dùng xin tương phản cao hơn: chữ phụ và viền thường đậm
@@ -295,8 +303,17 @@ summary {
        chính, không chỉ chữ phụ và viền thường. */
     --his-mau3-control-border: var(--his-mau3-text);
   }
-  :focus-visible {
+  /* Vòng 8 S5: pseudo-class nhân đôi (độ ưu tiên 0,2,0, đứng sau
+     utilities) mới thắng class focus-visible:outline-2 của
+     component (78 chỗ trong src); quy tắc trần 0,1,0 trước đây
+     thua nên viền focus vẫn chỉ dày 2px. Trong khung cuộn ngang
+     viền 4px phải lùi vào trong đủ 4px, lùi 3px vòng 4 còn 1px
+     bị mép khung cắt. */
+  :focus-visible:focus-visible {
     outline-width: 4px;
+  }
+  .overflow-x-auto :focus-visible {
+    outline-offset: -4px;
   }
   /* Vòng 4 S5: viền ô nhập dày gấp đôi để ranh giới điều khiển rõ
      như viền focus; summary bấm mở/đóng được cũng gạch chân như
@@ -468,10 +485,20 @@ summary {
     border-color: CanvasText;
   }
   /* Vòng 3 S5: outline đầy đủ vì vòng focus bằng box-shadow của
-     component bị hệ thống loại bỏ ở chế độ này. */
-  :focus-visible {
+     component bị hệ thống loại bỏ ở chế độ này.
+     Vòng 8 S5: pseudo-class nhân đôi để thắng class outline-2
+     của component (78 chỗ) như ở prefers-contrast; khung cuộn
+     ngang giữ viền lùi vào trong bằng quy tắc riêng ngay dưới. */
+  :focus-visible:focus-visible {
     outline: 3px solid Highlight;
     outline-offset: 2px;
+  }
+  .overflow-x-auto :focus-visible:focus-visible {
+    outline-offset: -3px;
+  }
+  /* Vòng 8 S5: thanh cuộn Firefox theo màu hệ thống như WebKit. */
+  html {
+    scrollbar-color: CanvasText Canvas;
   }
   ::selection {
     background: Highlight;
@@ -632,5 +659,11 @@ summary {
      text-white thắng selector a ở trên nên phải trả về màu chữ. */
   .text-white {
     color: var(--his-mau3-text) !important;
+  }
+  /* Vòng 8 S5: khung bọc min-h-screen của Shell/LoginForm cao
+     100dvh; trên giấy đó là chiều cao trang, vượt vùng in sau lề
+     16mm nên nội dung ngắn vẫn tràn sang trang trắng thừa. */
+  .min-h-screen {
+    min-height: 0 !important;
   }
 }
