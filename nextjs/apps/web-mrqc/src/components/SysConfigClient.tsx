@@ -109,6 +109,7 @@ export function SysConfigClient() {
       </p>
       <div className="overflow-x-auto rounded-md border border-slate-200 bg-white">
         <table className="min-w-full text-left text-sm">
+          <caption className="sr-only">Danh sách cấu hình hệ thống</caption>
           <thead className="bg-slate-100"><tr>
             {['Mã', 'Tên', 'Giá trị', 'Ghi chú', 'Người sửa cuối', 'Sửa cuối lúc'].map((h) => (
               <th key={h} scope="col" className="px-3 py-2 font-semibold">{h}</th>

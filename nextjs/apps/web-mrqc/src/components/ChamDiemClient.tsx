@@ -298,7 +298,8 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
                   min="0"
                   max="20"
                   step="1"
-                  aria-label={`Số lỗi hạng mục ${fmt(r.Code)}`}
+                  inputMode="numeric"
+                  aria-label={`Số lỗi hạng mục ${fmt(r.Code)} ${fmt(r.Name)}, nhập từ 0 đến 20`}
                   value={qxs[String(r.__qxsKey)] ?? '0'}
                   onChange={(e) => setQxs({ ...qxs, [String(r.__qxsKey)]: e.target.value })}
                   className="min-h-[44px] w-24 rounded-md border border-slate-300 px-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"

@@ -128,7 +128,7 @@ function GridChrome<T>({
             placeholder={searchPlaceholder}
           />
         </label>
-        <button type="submit" className={btnCls}>Tìm kiếm</button>
+        <button type="submit" className={btnCls} aria-label={`Tìm kiếm ${gridLabel}`}>Tìm kiếm</button>
       </form>
       {keywordChanged ? (
         <p className="mb-2 text-sm text-slate-600" role="status">

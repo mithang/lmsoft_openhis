@@ -190,11 +190,11 @@ export function BllxTree() {
           />
         </label>
         <div>
-          <AppButton variant="secondary" onClick={toggleAll} disabled={q !== ''}>
+          <AppButton variant="secondary" onClick={toggleAll} disabled={q !== ''} aria-expanded={allExpanded} aria-describedby={q !== '' ? 'mrqc-bllx-toggle-hint' : undefined}>
             {allExpanded ? 'Thu gọn tất cả' : 'Mở rộng tất cả'}
           </AppButton>
           {q !== '' ? (
-            <p className="mt-1 text-xs text-slate-500">
+            <p id="mrqc-bllx-toggle-hint" className="mt-1 text-xs text-slate-500">
               Đang tìm kiếm nên các loại khớp luôn mở; xóa từ khóa để mở/thu gọn thủ công.
             </p>
           ) : null}

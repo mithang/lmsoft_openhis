@@ -53,9 +53,11 @@ export function LoginForm() {
         </p>
         <form noValidate onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
           {error ? (
-            <AppAlert tone="danger" title="Đăng nhập thất bại">
-              {error}
-            </AppAlert>
+            <div id="mrqc-login-error">
+              <AppAlert tone="danger" title="Đăng nhập thất bại">
+                {error}
+              </AppAlert>
+            </div>
           ) : null}
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Tên đăng nhập
@@ -64,6 +66,7 @@ export function LoginForm() {
               onChange={(e) => { setUsername(e.target.value); setError(null); }}
               required
               autoComplete="username"
+              aria-describedby={error ? 'mrqc-login-error' : undefined}
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             />
           </label>
@@ -75,6 +78,7 @@ export function LoginForm() {
               onChange={(e) => { setPassword(e.target.value); setError(null); }}
               required
               autoComplete="current-password"
+              aria-describedby={error ? 'mrqc-login-error' : undefined}
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             />
           </label>

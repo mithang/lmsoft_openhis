@@ -179,7 +179,7 @@ export function DrgGroupForm() {
 
   return (
     <div className="mt-4 space-y-6">
-      <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+      <div role="note" aria-label="Giới hạn thật của tính năng phân nhóm DRG" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
         <p className="font-semibold">Giới hạn thật của tính năng này</p>
         <ul className="mt-1 list-disc space-y-1 pl-5">
           <li>Bộ máy phân nhóm chỉ trả MÃ nhóm (MDC / ADRG / DRG) — không có tên DRG (377 tên DRG vẫn chặn, không bịa tên).</li>
@@ -212,6 +212,7 @@ export function DrgGroupForm() {
               placeholder="01000"
               inputMode="text"
               aria-label="Số hồ sơ"
+              aria-describedby="mrqc-drg-zyh-hint"
             />
           </label>
           <button
@@ -222,7 +223,7 @@ export function DrgGroupForm() {
             {phase === 'loading' ? 'Đang nhóm…' : 'Nhóm DRG'}
           </button>
         </form>
-        <p className="mt-2 text-xs text-slate-500">
+        <p id="mrqc-drg-zyh-hint" className="mt-2 text-xs text-slate-500">
           Gợi ý: 01000 là số hồ sơ điền sẵn để kiểm chứng. Nhập số hồ sơ khác để kiểm tra hồ sơ khác (nếu có trong hệ thống).
         </p>
 
@@ -267,25 +268,26 @@ export function DrgGroupForm() {
               <div className="mt-4">
                 <h3 className="text-sm font-semibold text-slate-900">Dữ liệu đầu vào đã gửi cho bộ máy phân nhóm</h3>
                 <table className="mt-2 w-full text-sm" data-testid="drg-input">
+                  <caption className="sr-only">Dữ liệu đầu vào đã gửi cho bộ máy phân nhóm</caption>
                   <tbody>
                     <tr className="border-t border-slate-200">
-                      <td className="py-1 pr-2 font-medium text-slate-600">Giới tính</td>
+                      <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Giới tính</th>
                       <td className="py-1">{single.input.gender}</td>
                     </tr>
                     <tr className="border-t border-slate-200">
-                      <td className="py-1 pr-2 font-medium text-slate-600">Tuổi</td>
+                      <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Tuổi</th>
                       <td className="py-1">{single.input.age}</td>
                     </tr>
                     <tr className="border-t border-slate-200">
-                      <td className="py-1 pr-2 font-medium text-slate-600">Khoa</td>
+                      <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Khoa</th>
                       <td className="py-1">{single.input.dept}</td>
                     </tr>
                     <tr className="border-t border-slate-200">
-                      <td className="py-1 pr-2 font-medium text-slate-600">Số ngày nội trú</td>
+                      <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Số ngày nội trú</th>
                       <td className="py-1">{single.input.inHospitalTime}</td>
                     </tr>
                     <tr className="border-t border-slate-200">
-                      <td className="py-1 pr-2 font-medium text-slate-600">Chẩn đoán</td>
+                      <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Chẩn đoán</th>
                       <td className="py-1">{single.input.zdList.join(', ')}</td>
                     </tr>
                   </tbody>
