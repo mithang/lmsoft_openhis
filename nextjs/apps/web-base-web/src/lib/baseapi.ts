@@ -137,10 +137,75 @@ export const SysModuleRowSchema = z
     zt: menuReqStr,
   })
   .passthrough();
+// Vòng 63 S4: trùng id menu chưa chặn — tổng menu giả ở trang
+// chủ/connection-status (caller chỉ đọc .length) rồi /api/menu
+// mới dedupe lặng. Spec trực tiếp SysConfigDmnService
+// .GetMenuList overload tổ chức nhánh vai trò:
+// list = query lọc theo roleIdList phiên rồi
+// list.AddRange(dbModules) theo vai trò DB của userId, hai tập
+// chồng nhau nên trùng id GIỐNG HỆT là thật, không được fail
+// oan; nhưng Sys_Module Id là khóa chính nên trùng id khác nội
+// dung (kể cả id chỉ khác hoa-thường/khoảng trắng bao theo so
+// sánh SQL Server) là payload mơ hồ/lệch spec. Nay giống hệt
+// gộp còn một (mẫu cây lựa chọn vòng 50), khác nội dung fail,
+// mảng thưa có lỗ fail tường minh; null rỗng thật -> [],
+// []/px 0/null thật và passthrough trường lạ giữ nguyên.
+function canonicalMenuRow(row: Record<string, unknown>): string {
+  const sortValue = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(sortValue);
+    if (v && typeof v === 'object') {
+      return Object.fromEntries(
+        Object.entries(v as Record<string, unknown>)
+          .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+          .map(([k, val]) => [k, sortValue(val)]),
+      );
+    }
+    return v;
+  };
+  return JSON.stringify(sortValue(row));
+}
 export const BaseApiMenuRowsSchema = z
-  .array(SysModuleRowSchema)
-  .nullable()
-  .transform((rows) => rows ?? []);
+  .unknown()
+  .superRefine((value, ctx) => {
+    if (!Array.isArray(value)) return;
+    for (let i = 0; i < value.length; i += 1) {
+      if (!(i in value)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'máy chủ trả danh sách menu không hợp lệ',
+        });
+        return;
+      }
+    }
+  })
+  .pipe(
+    z
+      .array(SysModuleRowSchema)
+      .nullable()
+      .transform((rows) => rows ?? []),
+  )
+  .transform((rows, ctx) => {
+    const byId = new Map<string, string>();
+    const deduped: typeof rows = [];
+    for (const row of rows) {
+      const key = row.id.trim().toLowerCase();
+      const canonical = canonicalMenuRow(row);
+      const prev = byId.get(key);
+      if (prev !== undefined) {
+        if (prev !== canonical) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'máy chủ trả danh sách menu không hợp lệ',
+          });
+          return z.NEVER;
+        }
+        continue;
+      }
+      byId.set(key, canonical);
+      deduped.push(row);
+    }
+    return deduped;
+  });
 
 // dot-2352 (verify344 partial-fix304, mirror web-or dot-2348 /
 // web-herp dot-2350 / web-base-hosp dot-2351): GetRegAppList còn
@@ -799,8 +864,16 @@ export const BaseApiOperatorModelSchema = OperatorModelSchema.extend({
   AppId: typedStrictNullableStr,
   departmentName: typedStrictNullableStr,
   DepartmentName: typedStrictNullableStr,
-  token: typedStrictNullableStr,
-  access_token: typedStrictNullableStr,
+  // Vòng 63 S4: BuildLoginStatusOpr không bao giờ gán token/
+  // access_token (service dựng OperatorModel không có hai
+  // trường này) nên chỉ null/thiếu là thật; non-null là secret
+  // lệch spec, fail thay lọt vào object BFF (mẫu mật khẩu/
+  // secret GetSysUserPage vòng 62). Biến thể PascalCase cùng
+  // chốt; khóa secret passthrough khác chốt ở superRefine dưới.
+  token: z.null().optional(),
+  Token: z.null().optional(),
+  access_token: z.null().optional(),
+  AccessToken: z.null().optional(),
   needChooseOrgFlag: typedBoolFlag,
   NeedChooseOrgFlag: typedBoolFlag,
   mustChangePassword: typedBoolFlag,
@@ -821,6 +894,34 @@ export const BaseApiOperatorModelSchema = OperatorModelSchema.extend({
           code: z.ZodIssueCode.custom,
           path: [field],
           message: 'Thông tin người dùng trả về thiếu mã danh tính',
+        });
+      }
+    }
+    // Vòng 63 S4: khóa secret passthrough (mật khẩu/secretkey/
+    // token mọi biến thể hoa-thường, .NET bind không phân biệt
+    // hoa-thường) non-null là lệch spec BuildLoginStatusOpr —
+    // fail tường minh thay giữ nguyên văn trong object BFF;
+    // null/thiếu thật giữ nguyên, trường lạ khác passthrough.
+    const secretKeys = new Set([
+      'token',
+      'access_token',
+      'accesstoken',
+      'userpassword',
+      'usersecretkey',
+      'password',
+      'secretkey',
+      'secret',
+    ]);
+    for (const [key, value] of Object.entries(data)) {
+      if (
+        secretKeys.has(key.toLowerCase()) &&
+        value !== null &&
+        value !== undefined
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: [key],
+          message: 'Thông tin người dùng trả về chứa trường bí mật không hợp lệ',
         });
       }
     }
