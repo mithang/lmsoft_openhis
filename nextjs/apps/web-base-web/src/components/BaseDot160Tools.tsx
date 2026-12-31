@@ -50,6 +50,15 @@ async function bffPost(action: string, payload: Record<string, unknown>): Promis
 }
 
 // Vòng 35 S4 mẫu 3 trắng/xám một xanh #003087 (bảng đầu xanh đặc, trạng thái chữ thường, focus-visible, đích chạm ≥44px); không đổi logic/API/form-binding.
+// Vòng 59 S2 mẫu 3: hộp lỗi/thông báo/rỗng của hai biểu mẫu này
+// còn sót kiểu cũ (viền hồng mỏng border-red-200, nền xám
+// #f0f4f5 phủ khối, rỗng căn giữa) và vạch trái p[role=status]
+// bị globals.css gắn theo currentColor nên thành xám đậm thay
+// một xanh #003087 — nay hộp trắng trải hết chiều ngang, vạch
+// trái một xanh (đỏ chỉ lỗi thật), căn trái, màu chữ hộp ngoài
+// đặt #003087 để vạch đúng xanh, chữ thật trong span tối
+// #212b32 như Mau3States vòng 55/58; giữ nguyên câu chữ, vai
+// trò live và logic tải/lưu/xuất.
 // dot-3359: đích chạm form tối thiểu 44px + vòng focus rõ.
 // Vòng 31 S3: biểu mẫu thật — Enter ở ô mã/tên là Tải tỉ lệ,
 // Enter ở ô tỉ lệ là Lưu (nút Lưu gắn biểu mẫu sửa bằng thuộc
@@ -75,13 +84,13 @@ function Status({ error, notice }: { error: string; notice: string }) {
   return (
     <>
       {error ? (
-        <p role="alert" className="mt-3 rounded border border-red-200 border-l-4 border-l-red-700 bg-white px-4 py-3 text-sm font-medium leading-6 text-red-800 shadow-none">
+        <p role="alert" className="mt-3 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere]">
           {error}
         </p>
       ) : null}
       {notice ? (
-        <p role="status" aria-live="polite" className="mt-3 rounded border border-[#d8dde0] border-l-4 border-l-[#003087] bg-[#f0f4f5] px-4 py-3 text-sm font-medium leading-6 text-[#212b32]">
-          {notice}
+        <p role="status" aria-live="polite" className="mt-3 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none">
+          <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">{notice}</span>
         </p>
       ) : null}
     </>
@@ -307,15 +316,15 @@ export function ChargeItemYbblForm() {
         </div>
       </form>
       {loaded && loadedCode === xmbm.trim() ? (
-        <p role="status" className="mt-3 flex min-h-[44px] max-w-full flex-wrap items-center gap-x-2 rounded border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#212b32]">
-          <span className="font-bold">Đã tải mã {loadedCode}</span>
+        <p role="status" className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none flex-wrap items-center gap-x-2 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-sm font-medium text-[#003087] shadow-none">
+          <span className="min-w-0 break-words font-bold text-[#212b32] [overflow-wrap:anywhere]">Đã tải mã {loadedCode}</span>
           <span aria-hidden="true" className="text-[#003087]">·</span>
-          <span className="tabular-nums">{rows.length.toLocaleString('vi-VN')} dòng tỉ lệ</span>
+          <span className="tabular-nums text-[#212b32]">{rows.length.toLocaleString('vi-VN')} dòng tỉ lệ</span>
         </p>
       ) : null}
       {loaded && loadedCode !== xmbm.trim() ? (
-        <p role="alert" className="mt-3 rounded border border-[#d8dde0] border-l-4 border-l-[#003087] bg-[#f0f4f5] px-4 py-3 text-sm font-medium text-[#212b32]">
-          Mã hạng mục đã đổi so với dữ liệu tỉ lệ đang hiển thị (mã {loadedCode}). Vui lòng tải lại tỉ lệ cho mã mới trước khi lưu.
+        <p role="alert" className="mt-3 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none">
+          <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Mã hạng mục đã đổi so với dữ liệu tỉ lệ đang hiển thị (mã {loadedCode}). Vui lòng tải lại tỉ lệ cho mã mới trước khi lưu.</span>
         </p>
       ) : null}
       <Status error={error} notice={notice} />
@@ -376,8 +385,8 @@ export function ChargeItemYbblForm() {
         </div>
         </form>
       ) : loaded ? (
-        <p role="status" className="mt-3 rounded border border-dashed border-[#d8dde0] bg-[#f0f4f5] px-4 py-6 text-center text-sm font-medium text-[#212b32]">
-          Hạng mục này chưa có dòng tỉ lệ BHYT nào từ hệ thống gốc.
+        <p role="status" className="mt-3 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-dashed border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none">
+          <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Hạng mục này chưa có dòng tỉ lệ BHYT nào từ hệ thống gốc.</span>
         </p>
       ) : null}
     </section>
@@ -478,8 +487,8 @@ export function StaffExportForm() {
           Cột xuất <span aria-hidden="true" className="font-bold text-[#003087]">*</span>
         </legend>
         <div className="mb-1 flex flex-wrap items-center gap-2">
-          <p role="status" aria-live="polite" className="flex min-h-[44px] items-center rounded border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-semibold tabular-nums text-[#212b32]">
-            Đã chọn {chosen.length} / {STAFF_EXPORT_COLS.length} cột xuất.
+          <p role="status" aria-live="polite" className="flex min-h-[44px] items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-sm font-semibold tabular-nums text-[#003087] shadow-none">
+            <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Đã chọn {chosen.length} / {STAFF_EXPORT_COLS.length} cột xuất.</span>
           </p>
           <button
             type="button"
