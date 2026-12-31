@@ -5322,3 +5322,148 @@ html {
     background-color: ButtonFace !important;
   }
 }
+
+/* Vòng 83 S5 web-base-web — rà CSS mẫu 3 (thanh trên xanh đậm
+   #003087, menu ngang trắng, không thanh bên, nội dung trải hết
+   màn hình, trắng trong nghiêm túc, một màu xanh, không chuyển
+   màu). Năm phần còn sót của năm chế độ hiển thị được sửa tối
+   thiểu tại đây, đặt cuối tệp để thắng lớp trước cùng độ ưu
+   tiên, không thêm mã màu mới:
+   (1) tương phản cưỡng bức vòng 79 mới trả màu nhấn hệ thống
+   cho bản cưỡng bức mức cao nhất tại chỗ của nút chính khi di
+   chuột, bản thường khai tại chỗ ở mười một nơi và nút nguy
+   hiểm di chuột sang đỏ đậm vẫn giữ màu cố định, nút chính
+   đang tắt theo aria-disabled còn bị lớp một xanh cũ nhuộm
+   xám cố định ở mức cưỡng bức cao nhất, và ô nhập tắt thật
+   khai mờ bảy phần mười không có bản cưỡng bức như ô tắt theo
+   aria-disabled;
+   (2) người dùng yêu cầu tăng tương phản vẫn nhận độ mờ bảy
+   phần mười khai tại chỗ cho điều khiển tắt thật và tắt theo
+   aria-disabled, làm chữ và viền nhạt đi đúng lúc họ cần đậm
+   hơn, trong khi trạng thái tắt đã phân biệt bằng màu, viền
+   và con trỏ cấm;
+   (3) in ấn đã trả đen cho chữ bảng và hộp trạng thái rỗng,
+   nhưng chữ cảnh báo đỏ đậm khai tại chỗ và vạch trái, vạch
+   trên hộp lỗi vẫn in đỏ thành xám trung bình trên máy in đen
+   trắng, nhạt hơn chữ đen quanh nó;
+   (4) giảm chuyển động vòng 73 tới 81 đã rút phần tử giả trong
+   trang, thanh cuộn, thanh trượt, nút chọn tệp, chữ gợi ý và
+   nút thanh cuộn, chưa chạm nút tự điền thông tin đăng nhập,
+   mật khẩu mạnh, danh bạ, chỉ báo khóa chữ hoa và nút kết quả
+   tìm kiếm do trình duyệt tự vẽ trên biểu mẫu đăng nhập, đổi
+   mật khẩu và ô tìm kiếm;
+   (5) chữ ô nhập 16px chống trình duyệt di động tự phóng to
+   đã phủ ô nhập thường, ô chọn, vùng chữ, vùng sửa trực tiếp
+   và vùng nhập khai bằng vai trò truy cập trên mọi thiết bị
+   có con trỏ thô, nhưng ô chọn tệp bị loại trừ khỏi mọi lớp
+   ghim nên vẫn giữ cỡ chữ nhỏ khai tại chỗ khi chạm vào. */
+
+/* (1) Di chuột nút chính và nút nguy hiểm theo màu nhấn và chữ
+   trên màu nhấn hệ thống như bản cưỡng bức tại chỗ vòng 79;
+   nút chính đang tắt giữ nền màu nút hệ thống và chữ xám hệ
+   thống như vòng 82, bản xám cố định mức cưỡng bức cao nhất
+   của lớp một xanh cũ được thắng bằng cùng mức cưỡng bức. Ô
+   nhập tắt thật trả độ mờ về nguyên vẹn như ô tắt theo
+   aria-disabled đã khai tại chỗ, để chữ xám hệ thống không bị
+   làm nhạt thêm. */
+@media (forced-colors: active) {
+  [class~='hover:bg-[#00215C]']:hover:not([aria-disabled='true']),
+  [class~='hover:bg-[#00215c]']:hover:not([aria-disabled='true']),
+  [class~='hover:bg-red-800']:hover:not([aria-disabled='true']) {
+    background-color: Highlight;
+    color: HighlightText;
+  }
+  [aria-disabled='true'][class*='hover:bg-[#00215']:hover {
+    background-color: ButtonFace !important;
+    color: GrayText;
+  }
+  [class~='disabled:opacity-70']:disabled {
+    opacity: 1;
+  }
+}
+
+/* (2) Tăng tương phản trả độ mờ của điều khiển tắt về nguyên
+   vẹn; trạng thái tắt vẫn phân biệt bằng chữ và viền xám sẵn
+   có cùng con trỏ cấm, không cần làm nhạt toàn bộ điều khiển. */
+@media (prefers-contrast: more) {
+  [class~='disabled:opacity-70']:disabled,
+  [class~='aria-disabled:opacity-70'][aria-disabled='true'] {
+    opacity: 1;
+  }
+}
+
+/* (3) In ấn chỉ còn nội dung trên giấy trắng: chữ cảnh báo đỏ
+   đậm thành đen như chữ bảng vòng 80, vạch trái và vạch trên
+   hộp lỗi thành đen giữ nguyên nét đôi và nét đứt phân biệt
+   của các vòng trước, không phụ thuộc máy in có in màu hay
+   không. */
+@media print {
+  [class~='text-red-700'],
+  [class~='text-red-800'],
+  [class~='text-[#B91C1C]'] {
+    color: black;
+  }
+  [class~='border-l-red-700'] {
+    border-left-color: black;
+  }
+  [class~='border-t-red-700'] {
+    border-top-color: black;
+  }
+}
+
+/* (4) Giảm chuyển động rút cả thời lượng, độ trễ và số vòng
+   lặp của nút tự điền và chỉ báo do trình duyệt tự vẽ về gần
+   như không và một vòng, khớp vòng 44 và 73 tới 81, nên trạng
+   thái cuối hiện ngay. Tách từng phần tử giả thành khối riêng
+   để trình duyệt không hiểu một phần tử giả không bỏ cả khối;
+   trạng thái hiển thị cuối giữ nguyên. */
+@media (prefers-reduced-motion: reduce) {
+  *::-webkit-credentials-auto-fill-button {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0.01ms !important;
+  }
+  *::-webkit-strong-password-auto-fill-button {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0.01ms !important;
+  }
+  *::-webkit-contacts-auto-fill-button {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0.01ms !important;
+  }
+  *::-webkit-caps-lock-indicator {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0.01ms !important;
+  }
+  *::-webkit-search-results-button {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0.01ms !important;
+  }
+}
+
+/* (5) Mọi thiết bị có bất kỳ con trỏ thô nào đều nhận chữ ô
+   chọn tệp và nút chọn tệp tối thiểu 16px như ô nhập vòng 73,
+   chống trình duyệt di động tự phóng to khi chạm vào; máy
+   tính chỉ có chuột giữ cỡ chữ tại chỗ. */
+@media (any-pointer: coarse) {
+  body input[type='file'] {
+    font-size: 16px;
+  }
+  body input[type='file']::file-selector-button {
+    font-size: 16px;
+  }
+}
