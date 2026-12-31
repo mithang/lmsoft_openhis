@@ -1721,8 +1721,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         </p>
       ) : null}
       {error ? (
-        <div role="alert" className="mt-3 flex flex-wrap items-center gap-2 rounded-sm border border-red-200 bg-white px-3 py-2 text-sm text-red-800">
-          <span className="min-w-0 flex-1 basis-64 break-words [overflow-wrap:anywhere]">{error}</span>
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-sm border border-red-200 bg-white px-3 py-2 text-sm text-red-800">
+          {/* Vòng 51 S3 a11y: role="alert" chỉ bọc câu chữ lỗi, nút tải lại nằm ngoài vùng live assertive. */}
+          <span role="alert" className="min-w-0 flex-1 basis-64 break-words [overflow-wrap:anywhere]">{error}</span>
           {loadFailed ? (
             <button
               type="button"

@@ -204,9 +204,12 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
             </p>
           )}
           {!loading && error && (
-            <div data-testid="chan-doan-error" role="alert" className="rounded border border-red-200 border-l-4 border-l-red-700 bg-white px-4 py-3 text-sm text-red-800 shadow-none">
-              <p className="font-semibold">Chưa tải được danh mục chẩn đoán</p>
-              <p className="mt-1">{error}</p>
+            <div data-testid="chan-doan-error" className="rounded border border-red-200 border-l-4 border-l-red-700 bg-white px-4 py-3 text-sm text-red-800 shadow-none">
+              {/* Vòng 51 S3 a11y: role="alert" chỉ bọc tiêu đề + câu chữ lỗi, nút thử tải lại nằm ngoài vùng live assertive. */}
+              <div role="alert">
+                <p className="font-semibold">Chưa tải được danh mục chẩn đoán</p>
+                <p className="mt-1">{error}</p>
+              </div>
               <button type="button" data-testid="chan-doan-retry" aria-label="Thử tải lại danh mục chẩn đoán" onClick={() => { pendingResultFocusRef.current = true; void load(appliedQ, page); }} className="mt-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#212b32] transition hover:border-[#003087] hover:bg-[#f0f4f5] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
                 Thử tải lại
               </button>

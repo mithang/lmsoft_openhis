@@ -349,10 +349,11 @@ export function AppOrgAuthClient() {
     void runWrite('Application_UpdateAuthOrganizeList', { ...payload });
   }
 
+  // Vòng 51 S3 a11y: role="alert" chỉ bọc câu chữ lỗi, nút thử tải lại nằm ngoài vùng live assertive; hộp giữ tabIndex -1 nhận tiêu điểm như cũ.
   if (error && !apps) {
     return (
-      <div ref={errorRef} tabIndex={-1} data-testid="app-org-auth-error" role="alert" className="rounded border border-red-200 bg-white px-3 py-3 text-sm text-red-800 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
-        <p>{error}</p>
+      <div ref={errorRef} tabIndex={-1} data-testid="app-org-auth-error" className="rounded border border-red-200 bg-white px-3 py-3 text-sm text-red-800 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+        <p role="alert">{error}</p>
         <button
           type="button"
           data-testid="app-org-auth-retry"
@@ -438,8 +439,9 @@ export function AppOrgAuthClient() {
       </div>
 
       {error ? (
-        <div ref={errorRef} tabIndex={-1} data-testid="app-org-auth-error" role="alert" className="mt-3 rounded border border-red-200 bg-white px-3 py-2 text-sm font-medium text-red-800 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
-          <p>{error}</p>
+        <div ref={errorRef} tabIndex={-1} data-testid="app-org-auth-error" className="mt-3 rounded border border-red-200 bg-white px-3 py-2 text-sm font-medium text-red-800 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+          {/* Vòng 51 S3 a11y: role="alert" chỉ bọc câu chữ lỗi, nút tải lại nằm ngoài vùng live assertive; hộp giữ tabIndex -1 nhận tiêu điểm như cũ. */}
+          <p role="alert">{error}</p>
           {!orgs && appId ? (
             <button
               type="button"
@@ -455,8 +457,9 @@ export function AppOrgAuthClient() {
         </div>
       ) : null}
       {staleAuth ? (
-        <div data-testid="app-org-auth-stale" role="alert" className="mt-3 rounded border border-[#d8dde0] border-l-4 border-l-[#003087] bg-[#f0f4f5] px-3 py-2 text-sm font-medium text-[#212b32]">
-          <p>
+        <div data-testid="app-org-auth-stale" className="mt-3 rounded border border-[#d8dde0] border-l-4 border-l-[#003087] bg-[#f0f4f5] px-3 py-2 text-sm font-medium text-[#212b32]">
+          {/* Vòng 51 S3 a11y: role="alert" chỉ bọc câu chữ cảnh báo, nút tải lại trạng thái nằm ngoài vùng live assertive. */}
+          <p role="alert">
             Ủy quyền cơ sở của ứng dụng này vừa thay đổi ở mục quản trị bên dưới. Danh sách tích
             hiện tại đã cũ nên nút Lưu và nút ủy quyền/hủy tất cả đang khóa để không ghi đè kết
             quả mới. Tải lại trạng thái sẽ bỏ các thay đổi tích chọn chưa lưu.
@@ -492,8 +495,9 @@ export function AppOrgAuthClient() {
                 lưu; lựa chọn đang sửa dở hiện riêng, không mạo
                 danh trạng thái đã lưu. */}
             Đã ủy quyền {savedAuthCount(orgs)} / {orgs.length} cơ sở
+            {/* Vòng 51 S3 a11y: bỏ role="status" lồng trong role="status" của dòng đếm, tránh công bố trùng. */}
             {dirty ? (
-              <span role="status" className="font-medium text-[#212b32]">
+              <span className="font-medium text-[#212b32]">
                 {' '}
                 — đang chọn {checked.size} cơ sở, có thay đổi chưa lưu
               </span>

@@ -55,7 +55,9 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
               ? 'Hệ thống gốc không trả số liệu thống kê cho tài khoản hiện tại. Trang không hiển thị biểu đồ hay bảng số 0 thay thế vì đó không phải số liệu thật của cơ sở.'
               : describeOperationalError(error)}
           </p>
-          <p className="mt-3 flex flex-wrap gap-2">
+        </AppAlert>
+        {/* Vòng 51 S3 a11y: liên kết hành động nằm ngoài Mau3Alert role="alert", vùng live assertive chỉ bọc câu chữ. */}
+        <p className="mt-3 flex flex-wrap gap-2">
             <Link prefetch={false} href="/" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[2px] bg-[#003087] shadow-none transition hover:bg-[#00215C] px-4 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
               Thử tải lại trang chủ
             </Link>
@@ -63,7 +65,6 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
               Xem trạng thái kết nối
             </Link>
           </p>
-        </AppAlert>
       </div>
     );
   }
@@ -77,7 +78,9 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
           <p className="min-w-0 break-words leading-relaxed">
             Dữ liệu số lượng người khám trả về không đúng định dạng nên trang không hiển thị biểu đồ hay bảng số liệu. Hãy thử tải lại; nếu vẫn lỗi, báo quản trị hệ thống kiểm tra dữ liệu thống kê từ hệ thống gốc.
           </p>
-          <p className="mt-3 flex flex-wrap gap-2">
+        </AppAlert>
+        {/* Vòng 51 S3 a11y: liên kết hành động nằm ngoài Mau3Alert role="alert", vùng live assertive chỉ bọc câu chữ. */}
+        <p className="mt-3 flex flex-wrap gap-2">
             <Link prefetch={false} href="/" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[2px] bg-[#003087] shadow-none transition hover:bg-[#00215C] px-4 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
               Thử tải lại trang chủ
             </Link>
@@ -85,7 +88,6 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
               Xem trạng thái kết nối
             </Link>
           </p>
-        </AppAlert>
       </div>
     );
   }

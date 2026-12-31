@@ -72,10 +72,11 @@ export function OrgsClient() {
   const filtered = useMemo(() => filterOrgs(orgs ?? [], query), [orgs, query]);
   const selected = selectedIdx !== null ? (orgs ?? [])[selectedIdx] ?? null : null;
 
+  // Vòng 51 S3 a11y: role="alert" chỉ bọc câu chữ lỗi, nút thử tải lại nằm ngoài vùng live assertive.
   if (error) {
     return (
-      <div data-testid="orgs-error" role="alert" className="rounded border border-red-200 bg-white px-3 py-3 text-sm text-red-800">
-        <p>{error}</p>
+      <div data-testid="orgs-error" className="rounded border border-red-200 bg-white px-3 py-3 text-sm text-red-800">
+        <p role="alert">{error}</p>
         <button type="button" ref={retryRef} data-testid="orgs-retry" onClick={() => { retryFocusRef.current = true; setReloadSeq((n) => n + 1); }} className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-red-700 bg-white px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087]">
           Thử tải lại danh sách
         </button>
