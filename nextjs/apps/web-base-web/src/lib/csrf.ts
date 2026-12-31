@@ -60,6 +60,31 @@ function targetHost(headers: Headers): string | null {
   // lạ (khoảng trắng, /, @, dấu gạch chéo ngược) là header
   // hỏng/giả -> fail-closed.
   if (!host || /[\s/@\\]/.test(host)) return null;
+  // Vòng 54 S5: dạng host phải đúng cấu trúc, không chỉ vắng
+  // ký tự lạ — `127.0.0.1:abc`, `127.0.0.1:`, `:3538` hay
+  // `[::1]xyz` trước đây vẫn qua vì đường adopt chỉ so
+  // hostname (targetHostname cắt tại dấu hai chấm đầu).
+  // Host thật của browser/proxy luôn là hostname/IP kèm cổng
+  // số 1-65535 tùy chọn, hoặc [IPv6] kèm cổng tùy chọn;
+  // ký tự cấu trúc URL lạ (# ? ; , = [ ] %...) trong phần
+  // hostname cũng là header tự chế -> fail-closed.
+  if (host.startsWith('[')) {
+    const bracketed = /^\[([^\[\]]+)\](?::(\d+))?$/.exec(host);
+    if (!bracketed) return null;
+    if (bracketed[2] !== undefined) {
+      const bracketedPort = Number(bracketed[2]);
+      if (bracketedPort < 1 || bracketedPort > 65535) return null;
+    }
+  } else {
+    if (/[\[\]#?;,=<>\"^`{|}%!$&'()*+~]/.test(host)) return null;
+    const parts = host.split(':');
+    if (parts.length > 2 || !parts[0]) return null;
+    if (parts.length === 2) {
+      if (!/^\d+$/.test(parts[1])) return null;
+      const hostPort = Number(parts[1]);
+      if (hostPort < 1 || hostPort > 65535) return null;
+    }
+  }
   if (!forwarded) return host;
   // Proxy đặt X-Forwarded-Host không cổng + X-Forwarded-Port
   // thì Origin thật mang cổng đó; chỉ ghép khi host chưa có
@@ -130,7 +155,9 @@ export function checkDestructiveGet(headers: Headers): CsrfVerdict {
  *   SSO/portal khác cổng cùng host điều hướng tới; cross-site và
  *   giá trị lạ chặn). Thiếu Sec-Fetch-Site (browser cũ) mà có
  *   Origin/Referer: chỉ xét hostname đích (khác cổng cùng host là
- *   SSO hợp lệ, host lạ/hỏng/scheme lạ chặn). Thiếu mọi header:
+ *   SSO hợp lệ, host lạ/hỏng/scheme lạ chặn; vòng 54 S5 xét thêm
+ *   userinfo và Origin mang path/query/hash như checkSameOrigin).
+ *   Thiếu mọi header:
  *   điều hướng trực tiếp/non-browser, cho qua — residual browser
  *   cũ suppress Referer như return-sso-home vòng 30.
  */
@@ -163,7 +190,8 @@ export function checkSsoAdoptGet(headers: Headers): CsrfVerdict {
       ? { ok: true }
       : FORBIDDEN('sec-fetch-site');
   }
-  const candidate = headers.get('origin') ?? headers.get('referer');
+  const origin = headers.get('origin');
+  const candidate = origin ?? headers.get('referer');
   if (candidate === null) return { ok: true };
   const hostname = targetHostname(headers);
   if (!hostname) return FORBIDDEN('missing-host');
@@ -174,6 +202,17 @@ export function checkSsoAdoptGet(headers: Headers): CsrfVerdict {
     return FORBIDDEN('invalid-origin');
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    return FORBIDDEN('invalid-origin');
+  }
+  // Vòng 54 S5: dự phòng này xét userinfo/path như
+  // checkSameOrigin — trước đây chỉ so hostname nên Origin
+  // tự chế mang userinfo/path/query/hash vẫn qua cổng nhận
+  // phiên, dù Origin thật của browser là serialized origin
+  // không bao giờ mang các phần đó. Referer vẫn được mang
+  // path (trang SSO điều hướng sang), chỉ userinfo là chặn
+  // ở cả hai; khác cổng cùng hostname vẫn qua như cũ.
+  if (url.username || url.password) return FORBIDDEN('invalid-origin');
+  if (origin !== null && (url.pathname !== '/' || url.search || url.hash)) {
     return FORBIDDEN('invalid-origin');
   }
   return url.hostname.toLowerCase() === hostname
