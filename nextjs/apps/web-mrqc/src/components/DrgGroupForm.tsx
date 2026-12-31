@@ -92,6 +92,9 @@ function EngineMessages({ messages, label }: { messages: string[]; label?: strin
 
 export function DrgGroupForm() {
   const [zyh, setZyh] = useState('01000');
+  // MRQC r7 S3: chỉ để trống số hồ sơ mới đánh dấu ô sai; lỗi không
+  // tìm thấy/máy chủ không phải lỗi nhập nên không gắn aria-invalid.
+  const [zyhInvalid, setZyhInvalid] = useState(false);
   const [phase, setPhase] = useState<Phase>('idle');
   const [error, setError] = useState('');
   const [single, setSingle] = useState<SingleResponse | null>(null);
@@ -108,10 +111,12 @@ export function DrgGroupForm() {
       setPhase('error');
       setSubmittedZyh('');
       setSingle(null);
+      setZyhInvalid(true);
       setError('Chưa nhập số hồ sơ — nhập số hồ sơ rồi bấm “Nhóm DRG”.');
       return;
     }
     const seq = ++singleSeqRef.current;
+    setZyhInvalid(false);
     setPhase('loading');
     setError('');
     setSingle(null);
@@ -208,11 +213,12 @@ export function DrgGroupForm() {
             <input
               className="mt-1 block min-h-[44px] w-48 rounded-md border border-slate-300 px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
               value={zyh}
-              onChange={(e) => setZyh(e.target.value)}
+              onChange={(e) => { setZyh(e.target.value); if (zyhInvalid) setZyhInvalid(false); }}
               placeholder="01000"
               inputMode="text"
               aria-label="Số hồ sơ"
-              aria-describedby="mrqc-drg-zyh-hint"
+              aria-invalid={zyhInvalid ? true : undefined}
+              aria-describedby={zyhInvalid ? 'mrqc-drg-zyh-hint mrqc-drg-zyh-error' : 'mrqc-drg-zyh-hint'}
             />
           </label>
           <button
@@ -249,7 +255,7 @@ export function DrgGroupForm() {
           </p>
         )}
         {phase === 'error' && (
-          <p className="mt-4 text-sm text-red-700" role="alert" data-testid="drg-error">
+          <p id="mrqc-drg-zyh-error" className="mt-4 text-sm text-red-700" role="alert" data-testid="drg-error">
             Lỗi: {error}
           </p>
         )}
