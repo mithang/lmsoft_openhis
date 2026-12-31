@@ -634,6 +634,14 @@ function hasUnsafeResponseKey(key: string): boolean {
       code === 0xfffe ||
       code === 0xffff ||
       (code > 0xffff && (code & 0xfffe) === 0xfffe) ||
+      // Vòng 86 S4: khóa còn sót khoảng trắng Unicode lạ
+      // ở giữa (NBSP/em/ideographic space, Zs khác space
+      // thường) và braille blank U+2800 trống hình mà trim
+      // hai đầu không bắt — nhìn như khóa map space thường
+      // mà caller/.NET bind không khớp thành trường thiếu
+      // giả; space thường ở giữa vẫn là khóa map thật.
+      (code !== 0x20 && /\p{Zs}/u.test(ch)) ||
+      code === 0x2800 ||
       (code >= 0xfe00 && code <= 0xfe0f) ||
       (code >= 0xe0100 && code <= 0xe01ef) ||
       /\p{Cf}/u.test(ch)
