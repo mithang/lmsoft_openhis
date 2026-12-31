@@ -1,7 +1,12 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { SSO_COOKIE, SESSION_COOKIE } from '@/lib/cookies';
-import { createSession, getSession, sessionCookieHeader } from '@/lib/session';
+import {
+  createSession,
+  getSession,
+  refreshSessionCookieHeader,
+  sessionCookieHeader,
+} from '@/lib/session';
 import { adoptTargetFromRequest, validateSsoToken } from '@/lib/sso-adopt';
 
 /**
@@ -9,7 +14,9 @@ import { adoptTargetFromRequest, validateSsoToken } from '@/lib/sso-adopt';
  * (dot-90, UALogin thí điểm). Chỉ THÊM route này; luồng login trực tiếp
  * (/api/auth/login) và session BFF giữ nguyên.
  *
- * - Đã có session BFF → 302 về đích ngay.
+ * - Đã có session BFF → 302 về đích ngay, kèm Set-Cookie gia hạn
+ *   cookie trượt khi tới hạn throttle (vòng 4 S1 nối helper vòng
+ *   3; nhánh về /login chưa xác thực thì không gia hạn).
  * - Không có cookie SSO → 302 về /login?next=... (đăng nhập bằng form).
  * - Cookie SSO hợp lệ (Redis `OHIS:<token>` còn sống, không SIDELINED) →
  *   mint session BFF từ OperatorModel đầy đủ, Set-Cookie, 302 về đích.
@@ -33,7 +40,16 @@ export async function GET(req: NextRequest) {
   const loginLocation = `/login?next=${encodeURIComponent(target)}`;
 
   if (getSession(req.cookies.get(SESSION_COOKIE)?.value)) {
-    return redirectTo(target);
+    // Vòng 4 S1: phiên đã xác thực giữ nguyên (không mint mới)
+    // nhưng cookie trình duyệt phải trượt đồng bộ server — trước
+    // đây nhánh này không phát lại cookie nên trình duyệt xóa
+    // cookie ở phút 30 từ lúc mint dù phiên server còn sống.
+    // Helper tự throttle 60 giây, kẹp trần 12 giờ và fail-closed
+    // khi production thiếu secret mạnh; chưa tới hạn thì null.
+    return redirectTo(
+      target,
+      refreshSessionCookieHeader(req.cookies.get(SESSION_COOKIE)?.value) ?? undefined,
+    );
   }
   const ssoToken = req.cookies.get(SSO_COOKIE)?.value;
   if (!ssoToken) return redirectTo(loginLocation);
