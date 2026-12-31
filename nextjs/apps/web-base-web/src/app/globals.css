@@ -2851,3 +2851,30 @@ main :where(svg, video, iframe, canvas) {
 .his-status-dot {
   background-color: #003087;
 }
+
+/* Vòng 52 S2 web-base-web — a11y khung Shell, lớp cuối tệp:
+   (1) liên kết bỏ qua điều hướng đưa tiêu điểm vào main trải hết
+   chiều ngang, vòng focus lệch ra ngoài 2px bị overflow-x clip
+   của thân trang cắt hai mép — nay vẽ vào trong 3px xanh mẫu 3
+   #003087 (11,85:1 trên trắng, 10,70:1 trên nền xám #f0f4f5)
+   nên thấy đủ khung khi tới nội dung chính bằng bàn phím;
+   (2) lớp bảo vệ đích chạm ≥44px cho mọi phần tử tương tác của
+   khung (summary nhóm menu ngang, liên kết menu/chân trang/thanh
+   trên) kể cả khi tiện ích min-h tại chỗ bị loại khỏi bản dựng,
+   đồng bộ token --his-shell-target đã có. Không thêm màu mới,
+   không đổi bố cục/mẫu 3. */
+.his-main:focus-visible {
+  outline: 3px solid #003087;
+  outline-offset: -3px;
+}
+.his-menubar summary,
+.his-menubar a,
+.his-footer a,
+.his-topbar a {
+  min-height: var(--his-shell-target);
+}
+@media (forced-colors: active) {
+  .his-main:focus-visible {
+    outline-color: Highlight;
+  }
+}
