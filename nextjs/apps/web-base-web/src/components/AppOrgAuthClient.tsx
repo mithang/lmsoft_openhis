@@ -588,7 +588,7 @@ export function AppOrgAuthClient() {
                 // không được công bố đúng). Chỉ câu thông báo là
                 // vùng trạng thái lịch sự; li và nút giữ ngữ nghĩa
                 // gốc, đích chạm nút vẫn ≥44px.
-                <li className="bg-[#f0f4f5] px-3 py-4 text-center text-sm font-medium text-[#212b32]">
+                <li className="border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium text-[#212b32]">
                   <p role="status" aria-live="polite">Không tìm thấy cơ sở nào khớp từ khóa hiện tại.</p>
                   <button
                     type="button"

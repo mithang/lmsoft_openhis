@@ -98,7 +98,7 @@ describe('dot-3370 UsersClient mẫu 3 (cập nhật vòng 38 S4)', () => {
     expect(users).toContain(
       "(r.name ?? '').trim().charAt(0).toUpperCase() || '?'",
     );
-    expect(users).toContain('flex h-11 w-11 shrink-0 items-center justify-center rounded-[2px] border border-[#D0D7DE] bg-[#F0F4F5]');
+    expect(users).toContain('flex h-11 w-11 shrink-0 items-center justify-center rounded-[2px] border border-[#D0D7DE] bg-white');
     expect(users).toContain('Tên nhân viên');
   });
 });

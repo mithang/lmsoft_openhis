@@ -90,7 +90,7 @@ export default async function Page() {
               <strong className="text-[#003087]"> “Không tải được danh sách”</strong> là lỗi tải dữ liệu, cần bấm “Tải lại danh sách” như hướng dẫn ở trên.
             </p>
             <p className="break-words">
-              Nếu cảnh báo chứa mã <code className="break-all rounded bg-[#F0F4F5] px-1.5 py-0.5 font-mono text-xs font-semibold text-[#003087]">IDENTITY_SIG_INVALID</code>,
+              Nếu cảnh báo chứa mã <code className="break-all rounded-sm border border-[#D0D7DE] bg-white px-1.5 py-0.5 font-mono text-xs font-semibold text-[#003087]">IDENTITY_SIG_INVALID</code>,
               máy chủ chưa xác thực được danh tính của phiên làm việc: đây là lỗi xác thực/cấu hình phía máy chủ,
               không phải do thao tác của bạn. Hãy thử tải lại trang; nếu vẫn lỗi, báo quản trị hệ thống kiểm tra cấu hình
               ký danh tính giữa các máy chủ, gửi kèm mã lỗi và thời gian xảy ra.

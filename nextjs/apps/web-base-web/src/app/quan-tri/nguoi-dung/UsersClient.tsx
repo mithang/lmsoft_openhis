@@ -531,7 +531,7 @@ export function UsersClient() {
               // dot-3370: vòng tròn chữ cái đầu suy từ tên thật, chỉ trình bày.
               render: (r: UserRow) => (
                 <span className="flex min-w-0 items-center gap-2.5">
-                  <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[2px] border border-[#D0D7DE] bg-[#F0F4F5] shadow-none text-sm font-bold text-[#003087]">
+                  <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[2px] border border-[#D0D7DE] bg-white shadow-none text-sm font-bold text-[#003087]">
                     {(r.name ?? '').trim().charAt(0).toUpperCase() || '?'}
                   </span>
                   <span className="min-w-0 font-semibold text-[#1F2A33]">{text(r.name)}</span>

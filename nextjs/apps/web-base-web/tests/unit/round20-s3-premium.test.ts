@@ -85,12 +85,12 @@ describe('vòng 20 S3 hierarchy bảng + trạng thái bằng chữ', () => {
 });
 
 describe('vòng 20 S3 chi tiết + trạng thái tải/lỗi', () => {
-  it('chi tiết là khung xám nhạt mẫu 3, danh sách định nghĩa nhãn/giá trị', () => {
+  it('chi tiết là khung trắng mẫu 3 (vòng 65 S2 bỏ nền xám cũ), danh sách định nghĩa nhãn/giá trị', () => {
     expect(src).toContain('data-testid="app-detail"');
     expect(src).toContain('aria-labelledby="app-detail-title"');
-    expect(src).toContain('mt-6 min-w-0 rounded border border-[#d8dde0] bg-[#f0f4f5] p-4 shadow-none');
+    expect(src).toContain('mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white p-4 shadow-none sm:p-5');
     expect(src).toContain('font-semibold text-[#4c6272]');
-    expect(contrast('4C6272', 'F0F4F5')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('4C6272', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
   });
 
   it('đang tải/lỗi thành thẻ có vạch nhấn, câu tiếng Việt có dấu, nút thử lại giữ nguyên', () => {
