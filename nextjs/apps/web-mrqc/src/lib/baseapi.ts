@@ -409,10 +409,16 @@ export async function buildLoginStatusOpr(userId: string) {
   return postParsed('/api/login/BuildLoginStatusOpr', envelope(userId), OperatorModelSchema);
 }
 
+// mrqc r2 s4: GetUserInfo gốc trả BusResult<UserIdentity> (object
+// danh tính từ cache, LoginController.cs:81-89); z.unknown() cũ +
+// kiểm non-null cho SUCCESS+false/0/''/[] thành "có danh tính" giả.
+// Chỉ object thật mới qua, lệch spec ném BAD_SCHEMA -> false ở dưới.
+export const UserIdentitySchema = z.object({}).passthrough();
+
 export async function getUserInfoByToken(accessToken: string): Promise<boolean> {
   try {
-    const raw = await postParsed('/api/login/GetUserInfo', envelope({ access_token: accessToken }), z.unknown());
-    return raw !== null && raw !== undefined;
+    await postParsed('/api/login/GetUserInfo', envelope({ access_token: accessToken }), UserIdentitySchema);
+    return true;
   } catch {
     return false;
   }
