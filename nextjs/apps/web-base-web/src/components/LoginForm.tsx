@@ -120,8 +120,7 @@ export function LoginForm() {
           16px + bóng sâu ocean qua .his-login-shell; style nội
           tuyến trả thẻ trắng phẳng viền xám, xanh đậm chỉ vạch trên. */}
       <div style={{ backgroundImage: 'none', boxShadow: 'none', borderRadius: '2px' }} className="his-login-card w-full min-w-0 max-w-md overflow-hidden rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-6 forced-colors:border-t-[Highlight] shadow-none sm:p-8">
-        <p className="mb-3 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">
-          <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />
+        <p className="mb-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-bold uppercase tracking-[0.14em] text-[#003087] shadow-none forced-colors:border-l-[Highlight]">
           Cổng quản trị nội bộ
         </p>
         <h1 style={{ color: '#1F2A33' }} className="break-words text-xl font-bold leading-snug text-[#1F2A33] sm:text-2xl">Viet HIS — Quản trị dữ liệu cơ sở (Base Web)</h1>
@@ -216,17 +215,15 @@ export function LoginForm() {
           phiên đăng nhập chung riêng của chúng cho tới khi đăng xuất ở hệ thống đăng nhập chung.
         </p>
         <div className="mt-6 border-t border-[#D0D7DE] pt-4">
-          <p className="flex items-center gap-3 text-sm font-medium text-[#5A6B76]">
-            <span aria-hidden="true" className="h-px flex-1 bg-[#D0D7DE]" />
+          <p className="flex min-h-[44px] w-full min-w-0 max-w-none items-center border-l-4 border-l-[#003087] bg-white pl-3 text-left text-sm font-medium text-[#5A6B76]">
             Hoặc đăng nhập ở cổng đăng nhập chung
-            <span aria-hidden="true" className="h-px flex-1 bg-[#D0D7DE]" />
           </p>
           <div className="mt-3 flex flex-col gap-2">
             <a
               href={`${SSO_URL}/Login/Index`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-[48px] min-w-[44px] items-center justify-center gap-1.5 break-words rounded-sm border border-[#003087] bg-white px-4 py-2 text-center text-sm font-semibold text-[#003087] hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] focus-visible:ring-2 focus-visible:ring-[#003087]"
+              className="flex min-h-[48px] w-full min-w-0 max-w-none items-center justify-start gap-1.5 break-words rounded-sm border border-[#003087] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#003087] shadow-none hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] focus-visible:ring-2 focus-visible:ring-[#003087]"
             >
               <span className="min-w-0 break-words">Mở trang đăng nhập chung</span>
               <span className="sr-only"> (mở trong thẻ mới)</span>

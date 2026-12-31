@@ -42,7 +42,7 @@ describe('vòng 20 S3 tra cứu ứng dụng mẫu 3 (cập nhật vòng 36 S1)'
   });
 
   it('ô tìm kiếm 44px viền xám + focus #003087', () => {
-    expect(src).toContain('his-input min-h-[44px] w-full min-w-0 rounded border border-[#768692] bg-white px-3 text-base');
+    expect(src).toContain('his-input min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 text-base');
     expect(src).toContain('focus:ring-2 focus:ring-[#003087] focus-visible:outline-2');
     expect(src).toContain('data-testid="apps-search"');
     expect(src).toContain('data-testid="apps-clear-search"');
@@ -72,7 +72,7 @@ describe('vòng 20 S3 hierarchy bảng + trạng thái bằng chữ', () => {
 
   it('nút Xem trắng viền xám, aria-expanded/controls giữ nguyên, vùng bấm 44px', () => {
     expect(src).toContain('aria-label={`Xem chi tiết ứng dụng ${r.appName || r.appId}`}');
-    expect(src).toContain('rounded border border-[#768692] bg-white px-3 text-sm font-semibold text-[#212b32]');
+    expect(src).toContain('rounded-sm border border-[#768692] bg-white px-3 text-sm font-semibold text-[#212b32]');
     expect(src).toContain('aria-expanded={selectedId === r.appId}');
     expect(src).toContain("aria-controls={selectedId === r.appId ? 'app-detail-panel' : undefined}"); // vòng 40 S4: chỉ khi panel mở
     const buttons = src.match(/<button[\s\S]*?className="[^"]*"/g) ?? [];

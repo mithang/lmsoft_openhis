@@ -352,7 +352,7 @@ describe('dot3398 trợ năng: đích chạm ≥44px, focus mẫu 3, nhãn aria 
     const src = readFileSync(join(appRoot, 'src/components/DiagnoseLookup.tsx'), 'utf8');
     expect(src).toContain('<label htmlFor="chan-doan-search-input"');
     expect(src).not.toContain('aria-label="Từ khóa tìm kiếm');
-    expect(src).toContain('min-h-[44px] w-full min-w-0 rounded border border-[#768692] bg-white');
+    expect(src).toContain('min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white');
     // Vòng 13 S7: chuẩn mới là ring đặc ocean qua token nhấn
     // (--his-ocean-accent = #1283C3) + outline đặc khi focus bàn
     // phím, thay ring trong suốt rgb(18_131_195/0.35) cũ. Khóa

@@ -51,7 +51,7 @@ describe('vòng 22 S3 chọn ứng dụng mẫu 3 (cập nhật vòng 36 S1)', (
 
   it('ô tìm cơ sở 44px viền xám + focus #003087', () => {
     expect(src).toContain('data-testid="app-org-auth-search"');
-    expect(src).toContain('min-h-[44px] w-full min-w-0 rounded border border-[#768692] bg-white px-3');
+    expect(src).toContain('min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3');
     expect(src).toContain('focus:ring-2 focus:ring-[#003087]');
     expect(src).toContain('focus-visible:outline-[#003087]');
   });
@@ -75,7 +75,7 @@ describe('vòng 22 S3 số đếm và dòng cơ sở', () => {
 
   it('thanh hành động trắng mẫu 3, giữ nguyên nút và khóa aria-disabled', () => {
     expect(src).toContain('mt-3 flex flex-wrap gap-2');
-    expect(src).toContain('rounded bg-[#003087] px-4 py-2 text-sm font-semibold text-white');
+    expect(src).toContain('rounded-sm bg-[#003087] px-4 py-2 text-sm font-semibold text-white');
     for (const id of ['app-org-auth-save', 'app-org-auth-all', 'app-org-auth-cancel-all']) {
       expect(src).toContain(`data-testid="${id}"`);
     }

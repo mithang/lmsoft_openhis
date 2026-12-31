@@ -64,7 +64,7 @@ describe('vòng 23 S2 huy hiệu trạng thái bằng chữ', () => {
   });
 
   it('ô tích cột là thẻ trắng viền xám, đã chọn viền #003087 + nền xám, focus rõ', () => {
-    expect(src).toContain('rounded border border-[#d8dde0] bg-white px-3 py-2');
+    expect(src).toContain('rounded-sm border border-[#d8dde0] bg-white px-3 py-2');
     expect(src).toContain('has-[:checked]:border-[#003087]');
     expect(src).toContain('has-[:checked]:font-semibold');
     expect(src).toContain('focus-within:outline-[#003087]');

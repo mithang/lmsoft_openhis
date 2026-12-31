@@ -75,7 +75,7 @@ describe('vòng 49 S3 — viền tiêu điểm summary không bị khung cắt',
   it('li chứa summary vẫn overflow-hidden bo góc, tiền tố ẩn giữ ngữ cảnh', () => {
     const clients = read('src/components/ClientsDataPanel.tsx');
     expect(clients).toContain(
-      '<li key={typeCode} className="overflow-hidden rounded border border-[#d8dde0] bg-white shadow-none">',
+      '<li key={typeCode} className="overflow-hidden rounded-sm border border-[#d8dde0] bg-white shadow-none">',
     );
     expect(clients).toContain('<span className="sr-only">Loại từ điển: </span>');
   });

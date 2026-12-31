@@ -25,7 +25,7 @@ const contrast = (fg: string, bg: string) => {
 describe('vòng 27 S2 nhóm chi tiết mẫu 3 (cập nhật vòng 36 S1)', () => {
   it('thẻ trắng viền xám mẫu 3, dòng phân loại + tiêu đề + đếm mục chữ thường', () => {
     expect(src).not.toContain('gradient');
-    expect(src).toContain('rounded border border-[#d8dde0] bg-white p-4 shadow-none sm:p-5');
+    expect(src).toContain('rounded-sm border border-[#d8dde0] bg-white p-4 shadow-none sm:p-5');
     expect(src).toContain('Chi tiết · Chỉ đọc');
     expect(src).toContain(
       'text-xl font-extrabold tracking-tight text-[#212b32]',
@@ -39,7 +39,7 @@ describe('vòng 27 S2 nhóm chi tiết mẫu 3 (cập nhật vòng 36 S1)', () =
 
   it('dòng thông tin là khung trắng viền xám mẫu 3', () => {
     expect(src).toContain(
-      'flex min-h-[44px] min-w-0 flex-col justify-center gap-0.5 rounded border border-[#d8dde0] bg-white px-3 py-2',
+      'flex min-h-[44px] min-w-0 flex-col justify-center gap-0.5 rounded-sm border border-[#d8dde0] bg-white px-3 py-2',
     );
     expect(src).toContain('text-[#4c6272]');
     expect(src).toContain('text-[#212b32]');
