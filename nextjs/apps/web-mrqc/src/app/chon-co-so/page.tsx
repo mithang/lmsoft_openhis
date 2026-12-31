@@ -46,11 +46,11 @@ export default async function OrgChoosePage() {
         <dl className="text-sm">
           <div className="flex flex-wrap gap-1">
             <dt className="font-semibold">Tên cơ sở:</dt>
-            <dd>{org?.name ?? '— (chưa xác định được từ dữ liệu trả về)'}</dd>
+            <dd className="min-w-0 break-words">{org?.name ?? '— (chưa xác định được từ dữ liệu trả về)'}</dd>
           </div>
           <div className="mt-1 flex flex-wrap gap-1">
             <dt className="font-semibold">Tài khoản:</dt>
-            <dd>{operator.userCode ?? '—'}</dd>
+            <dd className="min-w-0 break-words">{operator.userCode ?? '—'}</dd>
           </div>
         </dl>
         <p className="mt-3 text-sm text-slate-600" role={orgResult.loadError ? 'alert' : undefined}>

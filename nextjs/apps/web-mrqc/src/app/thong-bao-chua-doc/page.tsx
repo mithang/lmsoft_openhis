@@ -22,7 +22,7 @@ export const dynamic = 'force-dynamic';
  * đọc khác). Ở probe-gate dot-104, demo có 0 tin (Msg_NoticeQueue = 0 dòng
  * toàn bảng ở demo Base DB, đã đối chiếu SQL lúc đó) — đó là trạng thái lúc
  * probe, không phải khẳng định tĩnh trên giao diện: danh sách trống/lỗi do
- * kết quả tải thật quyết định, badge sidebar hiện đúng số tải được.
+ * kết quả tải thật quyết định.
  */
 export const metadata: Metadata = {
   title: 'Thông báo chưa đọc — MRQC | Viet HIS',
@@ -55,7 +55,7 @@ export default async function UnreadNoticesPage() {
           Nếu một mục trống, hiện không có tin khớp điều kiện của mục đó: chưa đọc là tin đã gửi
           quá 1 giờ mà chưa đọc, chờ xử lý là tin đang chờ xử lý ngay. Nếu đường kết nối lỗi,
           trang hiện lỗi kèm nút thử lại thay vì danh sách trống. Khi có tin mới khớp điều kiện,
-          bảng sẽ hiện tin đó sau khi tải lại; số tin chưa đọc trên thanh bên cũng cập nhật khi tải lại trang.
+          bảng sẽ hiện tin đó sau khi tải lại trang.
         </p>
         <p>
           Trang này không có nút đánh dấu đã đọc: ghi trạng thái đã đọc là thao tác ghi, đang chờ quyết mở khóa ghi.
