@@ -169,6 +169,37 @@ export function normalizeOperator(raw: unknown): OperatorModel | null {
       ? values[0]
       : INVALID;
   };
+  // Vòng 74 S1 (residual vòng 73, mẫu web-base-hosp
+  // dot-2515): LoginTime (DateTime? trong OperatorModel.cs)
+  // trước đây chưa được map — mốc đăng nhập trong payload
+  // Redis bị bỏ lặng, sai kiểu/lệch biến thể cũng lọt thay vì
+  // fail-closed như trường đã map vòng 56. Nay gom mọi biến
+  // thể fold của LoginTime/loginTime về canonical loginTime:
+  // hoa-thường như vòng 56, mở rộng dấu phân cách/ký tự vô
+  // hình/toàn chiều (login-time, login_time,
+  // login\u200bTime, ｌｏｇｉｎＴｉｍｅ) cùng chính sách
+  // chuẩn hóa khóa vòng 73 ở biên store session, nơi
+  // loginTime đã là trường chuỗi đã biết. Biến thể nhất quán
+  // mới tin; lệch nhau (kể cả null cạnh giá trị thật) ->
+  // INVALID từ chối phiên, sai kiểu qua asStr cũng INVALID.
+  // Null/thiếu thật -> loginTime null như trường chuỗi khác,
+  // không đụng cờ MustChangePassword ở trên.
+  const foldLoginTimeKey = (key: string): string =>
+    key
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/[\p{Cf}\uFE00-\uFE0F\u{E0100}-\u{E01EF}_\-\s.]+/gu, '');
+  const loginTimeValues = Object.keys(o)
+    .filter((key) => foldLoginTimeKey(key) === 'logintime')
+    .map((key) => o[key]);
+  const loginTimeRaw: unknown =
+    loginTimeValues.length === 0
+      ? undefined
+      : loginTimeValues.every((value) =>
+            sameValue(value, loginTimeValues[0]),
+          )
+        ? loginTimeValues[0]
+        : INVALID;
   const candidate = {
     userId: asStr(folded('UserId')),
     staffId: asStr(folded('StaffId')),
@@ -184,6 +215,10 @@ export function normalizeOperator(raw: unknown): OperatorModel | null {
     isRoot: asBool(folded('IsRoot')),
     loginIPAddress: asStr(folded('LoginIPAddress')),
     loginIPAddressName: asStr(folded('LoginIPAddressName')),
+    // Vòng 74 S1: chuỗi ISO LoginTime giữ nguyên qua
+    // passthrough của OperatorModelSchema (schema chưa khai
+    // loginTime tường minh, như mustChangePassword vòng 28).
+    loginTime: asStr(loginTimeRaw),
     topOrganizeId: asStr(folded('TopOrganizeId')),
     organizeId: asStr(folded('OrganizeId')),
     appId: asStr(folded('AppId')),
