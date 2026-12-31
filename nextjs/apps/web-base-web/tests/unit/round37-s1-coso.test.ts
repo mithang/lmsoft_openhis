@@ -35,7 +35,9 @@ describe('vòng 37 S1 mẫu 3 — cơ sở và ứng dụng web-base-web', () =>
   it('một xanh #003087 trên trắng/xám, không mã màu ngoài bảng mẫu 3', () => {
     const allowed = new Set([
       '#003087', '#00215C', '#1F2A33', '#42525E', '#768692',
-      '#D0D7DE', '#F0F4F5',
+      // Vòng 97 S2: xám mô tả đầu mục #5A6B76 của họ quản trị
+      // người dùng, dùng chung cho đầu mục 01/02 họ ứng dụng.
+      '#5A6B76', '#D0D7DE', '#F0F4F5',
     ]);
     for (const src of all) {
       for (const hex of src.match(/#[0-9A-Fa-f]{6}/g) ?? []) {

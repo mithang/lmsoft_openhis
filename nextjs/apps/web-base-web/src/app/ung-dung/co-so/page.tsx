@@ -51,20 +51,20 @@ export default async function Page() {
           </li>
         </ul>
         <div className="flex min-w-0 items-start gap-3">
-          <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-[#003087] text-sm font-extrabold text-white shadow-none">01</span>
+          <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white text-sm font-bold text-[#003087] shadow-none">01</span>
           <div className="min-w-0">
-            <h2 className="text-lg font-bold tracking-tight text-[#003087]">Ủy quyền cơ sở theo ứng dụng</h2>
-            <p className="mt-0.5 text-sm leading-6 text-[#42525E]">Chọn ứng dụng rồi tích từng cơ sở được phép dùng, đúng thao tác của hệ thống gốc.</p>
+            <h2 className="text-lg font-bold tracking-tight text-[#1F2A33]">Ủy quyền cơ sở theo ứng dụng</h2>
+            <p className="mt-0.5 text-sm leading-6 text-[#5A6B76]">Chọn ứng dụng rồi tích từng cơ sở được phép dùng, đúng thao tác của hệ thống gốc.</p>
           </div>
         </div>
         <div className="min-w-0 w-full max-w-none rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:p-5">
           <AppOrgAuthClient />
         </div>
         <div className="flex min-w-0 items-start gap-3">
-          <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-[#003087] text-sm font-extrabold text-white shadow-none">02</span>
+          <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white text-sm font-bold text-[#003087] shadow-none">02</span>
           <div className="min-w-0">
-            <h2 className="text-lg font-bold tracking-tight text-[#003087]">Quản trị ứng dụng và quyền cơ sở</h2>
-            <p className="mt-0.5 text-sm leading-6 text-[#42525E]">Đọc và ghi thật qua API gốc, gồm cấp và thu quyền cơ sở cho ứng dụng.</p>
+            <h2 className="text-lg font-bold tracking-tight text-[#1F2A33]">Quản trị ứng dụng và quyền cơ sở</h2>
+            <p className="mt-0.5 text-sm leading-6 text-[#5A6B76]">Đọc và ghi thật qua API gốc, gồm cấp và thu quyền cơ sở cho ứng dụng.</p>
           </div>
         </div>
       <div className="min-w-0 w-full max-w-none rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:p-5">
