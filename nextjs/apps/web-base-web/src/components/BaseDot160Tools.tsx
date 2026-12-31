@@ -282,7 +282,7 @@ export function ChargeItemYbblForm() {
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">Danh mục thu phí</p>
           <h2 className="mt-1 break-words text-xl font-extrabold tracking-tight text-[#212b32]">Tỉ lệ BHYT theo tính chất</h2>
         </div>
-        <span className="inline-flex min-h-[44px] shrink-0 items-center text-sm font-semibold text-[#4c6272]">
+        <span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center text-left text-sm font-semibold text-[#4c6272]">
           BHYT · Theo tính chất
         </span>
       </div>
@@ -388,7 +388,7 @@ export function ChargeItemYbblForm() {
                       {fieldError?.key === `${i}-${f.name}` ? (
                         <span
                           id={`ybbl-error-${i}-${f.name}`}
-                          className="mt-1 block max-w-40 text-sm font-medium text-red-700"
+                          className="mt-1 block w-full min-w-0 max-w-none break-words text-left text-sm font-medium text-red-700"
                         >
                           {fieldError.message}
                         </span>
@@ -488,7 +488,7 @@ export function StaffExportForm() {
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">Quản trị người dùng</p>
           <h2 className="mt-1 break-words text-xl font-extrabold tracking-tight text-[#212b32]">Xuất Excel nhân viên</h2>
         </div>
-        <span className="inline-flex min-h-[44px] shrink-0 items-center text-sm font-semibold text-[#4c6272]">
+        <span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center text-left text-sm font-semibold text-[#4c6272]">
           Excel · Dữ liệu nhân viên
         </span>
       </div>

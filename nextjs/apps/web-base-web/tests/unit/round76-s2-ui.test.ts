@@ -85,7 +85,7 @@ describe('vòng 76 S2 — src/components mẫu 3, hết viền đứt/bo trần/
       'm-3 flex min-h-[72px] min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 forced-colors:border-l-[Highlight] text-left',
     );
     expect(code.diagnose).toContain(
-      'flex min-h-[72px] w-full min-w-0 max-w-none flex-col items-start justify-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 forced-colors:border-l-[Highlight] text-left',
+      'flex min-h-[72px] w-full min-w-0 max-w-none flex-col items-start justify-start rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 forced-colors:border-l-[Highlight] text-left',
     );
     expect(code.clients).not.toContain('border-dashed');
     expect(code.diagnose).not.toContain('border-dashed');

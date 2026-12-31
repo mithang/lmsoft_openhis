@@ -81,8 +81,8 @@ describe('vòng 79 S2 — đầu mục component mẫu 3 căn trái hết ngang'
     ).toBe(2);
     expect(code.dot160).toContain('BHYT · Theo tính chất');
     expect(code.dot160).toContain('Excel · Dữ liệu nhân viên');
-    // Trần lỗi ô bảng đã duyệt vòng 39 giữ nguyên (CSS vòng 77).
-    expect(code.dot160).toContain('max-w-40');
+    // Vòng 81 S2: chữ lỗi ô bảng hết ngang, bỏ trần max-w-40.
+    expect(code.dot160).not.toContain('max-w-40');
   });
 
   it('ClientsDataPanel nút tải lại/số cơ sở/hàng tìm căn trái hết ngang', () => {
@@ -96,7 +96,7 @@ describe('vòng 79 S2 — đầu mục component mẫu 3 căn trái hết ngang'
       '<div className="mt-5 flex w-full min-w-0 max-w-none flex-col items-start gap-3 bg-white text-left">',
     );
     expect(code.clients).toContain(
-      '<label className="w-full min-w-0 text-sm text-[#212b32] sm:max-w-sm">',
+      '<label className="w-full min-w-0 max-w-none text-left text-sm text-[#212b32]">',
     );
     expect(code.clients).toContain('Cơ sở cấp cao nhất');
     expect(code.clients).toContain('Từ điển dùng chung');

@@ -33,7 +33,7 @@ describe('vòng 33 S1 đầu trang danh mục mẫu 3 (cập nhật vòng 38 S4)
       'mb-6 w-full min-w-0 max-w-none rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-4 shadow-none sm:p-6',
     );
     expect(hero).toContain('text-xs font-bold uppercase tracking-[0.14em] text-[#003087]');
-    expect(hero).toContain('mt-3 block h-1 w-16 bg-[#003087]');
+    expect(hero).not.toContain('h-1 w-16'); // Vòng 81 S2: bỏ vạch trang trí co cụm.
     expect(hero).not.toContain('gradient');
     expect(hero).not.toContain('var(--his-ocean-');
     expect(hero).not.toContain('#073B5C');
@@ -54,15 +54,15 @@ describe('vòng 33 S1 đầu trang danh mục mẫu 3 (cập nhật vòng 38 S4)
 
   it('ghi chú phạm vi trắng vạch trái #003087, nút quay lại trắng viền xám', () => {
     expect(hero).toContain(
-      'mt-5 flex w-full items-start gap-3 rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-3',
+      'mt-5 flex w-full min-w-0 max-w-none items-start gap-3 rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left',
     );
-    expect(hero).toContain('flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white text-[#003087]');
+    expect(hero).not.toContain('h-11 w-11'); // Vòng 81 S2: bỏ hộp biểu tượng trang trí.
     expect(hero).toContain('data-testid={noteTestId}');
     expect(hero).toContain('data-testid={titleTestId}');
     expect(hero).toContain(
       'mb-4 inline-flex min-h-[44px] items-center gap-2.5 rounded-sm border border-[#768692] bg-white px-3.5 text-sm font-semibold text-[#003087]',
     );
-    expect(hero).toContain('flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white');
+    expect(hero).toContain('<span aria-hidden="true" className="shrink-0 leading-none">←</span>');
   });
 
   it('thẻ nội dung trắng phẳng full màn hình, không cắt nội dung tràn', () => {

@@ -65,7 +65,7 @@ describe('vòng 21 S3 tra cứu mẫu 3 + chỉ đọc (cập nhật vòng 36 S1
   it('đầu mục nhóm thu phí tiêu đề + chữ chỉ đọc đạt AA', () => {
     // Vòng 70 S2: tiêu đề trắng căn trái tường minh mẫu 3.
     expect(fee).toContain('<h2 className="min-w-0 bg-white text-left text-lg font-bold text-[#1f2a33]">Nhóm thu phí</h2>');
-    expect(fee).toContain('<span className="shrink-0 text-sm font-medium text-[#425466]">Tra cứu chỉ đọc</span>');
+    expect(fee).toContain('<span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center text-left text-sm font-medium text-[#425466]">Tra cứu chỉ đọc</span>');
     expect(contrast('425466', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('1F2A33', 'FFFFFF')).toBeGreaterThanOrEqual(7);
   });

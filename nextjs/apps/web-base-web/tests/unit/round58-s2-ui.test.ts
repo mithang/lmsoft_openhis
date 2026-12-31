@@ -95,7 +95,7 @@ describe('vòng 58 S2 — trạng thái tải/lỗi/rỗng hai component còn s�
     );
     expect(panel).not.toContain('m-3 flex min-h-[72px] w-full');
     expect(diag).toContain(
-      'data-testid="chan-doan-empty" role="status" className="flex min-h-[72px] w-full min-w-0 max-w-none flex-col items-start justify-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none"',
+      'data-testid="chan-doan-empty" role="status" className="flex min-h-[72px] w-full min-w-0 max-w-none flex-col items-start justify-start rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none"',
     );
     expect(diag).toContain('Không tìm thấy chẩn đoán nào khớp điều kiện tìm kiếm.');
     for (const src of all) {

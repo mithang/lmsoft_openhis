@@ -71,7 +71,7 @@ export default async function Page() {
             <span className="min-w-0 flex-1 break-words">Nếu danh sách cơ sở chưa tải được thì làm gì?</span>
             {/* Vòng 19 S3b: chỉ báo mở/đóng bằng chữ + mũi tên xoay,
                 không dựa vào dấu mặc định của trình duyệt. */}
-            <span className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-sm border border-[#D0D7DE] bg-white px-3.5 py-1.5 text-sm font-bold text-[#003087]">
+            <span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center justify-start gap-1.5 rounded-sm border border-[#D0D7DE] bg-white px-3.5 py-1.5 text-left text-sm font-bold text-[#003087] shadow-none">
               <span className="group-open:hidden">Mở hướng dẫn</span>
               <span className="hidden group-open:inline">Đóng hướng dẫn</span>
               <span aria-hidden="true" className="leading-none transition-transform group-open:rotate-180">▾</span>
@@ -90,7 +90,7 @@ export default async function Page() {
               <strong className="text-[#003087]"> “Không tải được danh sách”</strong> là lỗi tải dữ liệu, cần bấm “Tải lại danh sách” như hướng dẫn ở trên.
             </p>
             <p className="break-words">
-              Nếu cảnh báo chứa mã <code className="break-all rounded-sm border border-[#D0D7DE] bg-white px-1.5 py-0.5 font-mono text-xs font-semibold text-[#003087]">IDENTITY_SIG_INVALID</code>,
+              Nếu cảnh báo chứa mã <code className="break-all font-mono font-semibold text-[#003087]">IDENTITY_SIG_INVALID</code>,
               máy chủ chưa xác thực được danh tính của phiên làm việc: đây là lỗi xác thực/cấu hình phía máy chủ,
               không phải do thao tác của bạn. Hãy thử tải lại trang; nếu vẫn lỗi, báo quản trị hệ thống kiểm tra cấu hình
               ký danh tính giữa các máy chủ, gửi kèm mã lỗi và thời gian xảy ra.

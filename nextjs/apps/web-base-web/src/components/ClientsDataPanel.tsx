@@ -346,7 +346,7 @@ export function ClientsDataPanel() {
 
             <div className="mt-5 flex w-full min-w-0 max-w-none flex-col items-start gap-3 bg-white text-left">
               <h3 className="text-base font-bold text-[#212b32]">Từ điển dùng chung</h3>
-              <label className="w-full min-w-0 text-sm text-[#212b32] sm:max-w-sm">
+              <label className="w-full min-w-0 max-w-none text-left text-sm text-[#212b32]">
                 <span className="mb-1 block font-medium">Tìm loại hoặc mục từ điển</span>
                 <input
                   ref={searchInputRef}
