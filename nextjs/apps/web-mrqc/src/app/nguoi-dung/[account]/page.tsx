@@ -24,7 +24,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ acc
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">
-        Người dùng: <span className="font-mono text-[22px]">{decoded}</span>
+        Người dùng: <span className="font-mono text-[22px] break-all">{decoded}</span>
       </h1>
       <p className="mt-1 text-sm text-slate-600">
         Hồ sơ người dùng — dữ liệu thật từ hệ thống gốc.

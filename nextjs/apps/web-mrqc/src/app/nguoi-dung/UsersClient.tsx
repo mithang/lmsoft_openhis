@@ -286,7 +286,7 @@ export function UsersClient() {
           setPage(1);
         }}
       >
-        <label className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
+        <label className="flex min-w-0 grow flex-col gap-1 text-sm font-medium text-slate-800">
           Tìm kiếm theo tên nhân viên / mã tài khoản
           <input
             type="search"
@@ -296,7 +296,7 @@ export function UsersClient() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Nhập tên nhân viên hoặc tài khoản"
-            className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
+            className="min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
           />
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
@@ -308,7 +308,7 @@ export function UsersClient() {
               setDept(e.target.value);
               setPage(1);
             }}
-            className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
+            className="min-h-[44px] max-w-full rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
           >
             <option value="">Tất cả khoa</option>
             {deptOptions.map((d) => (
@@ -346,7 +346,7 @@ export function UsersClient() {
               setPageSize(Number(e.target.value));
               setPage(1);
             }}
-            className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
+            className="min-h-[44px] max-w-full rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
           >
             {PAGE_SIZES.map((n) => (
               <option key={n} value={n}>

@@ -146,10 +146,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               : 'Cách dùng thuốc — dữ liệu thật, không phải số liệu QC'
           }
         >
-          {drugs ? <p className="text-3xl font-bold text-[#003087]">{formatNumber(drugs.length)}</p> : <ErrorState title="Không tải được" />}
+          {drugs ? <p className="text-3xl font-bold text-[#003087]">{formatNumber(drugs.length)}</p> : <ErrorState title="Không tải được số cách dùng thuốc" description="Chưa lấy được số liệu từ hệ thống gốc; thẻ trống này không có nghĩa là 0. Tải lại trang để thử lại." />}
         </AppCard>
         <AppCard title="Dạng bào chế ↔ cách dùng" subtitle="Dạng bào chế — dữ liệu thật">
-          {formulations ? <p className="text-3xl font-bold text-[#003087]">{formatNumber(formulations.length)}</p> : <ErrorState title="Không tải được" />}
+          {formulations ? <p className="text-3xl font-bold text-[#003087]">{formatNumber(formulations.length)}</p> : <ErrorState title="Không tải được số dạng bào chế" description="Chưa lấy được số liệu từ hệ thống gốc; thẻ trống này không có nghĩa là 0. Tải lại trang để thử lại." />}
         </AppCard>
         <AppCard
           title="Thuốc đông y"
@@ -164,7 +164,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               {yplx === 1 ? '—' : formatNumber(drugs.filter((d) => d.yplx === '2').length)}
             </p>
           ) : (
-            <ErrorState title="Không tải được" />
+            <ErrorState title="Không tải được số thuốc đông y" description="Chưa lấy được số liệu từ hệ thống gốc; thẻ trống này không có nghĩa là 0. Tải lại trang để thử lại." />
           )}
         </AppCard>
       </div>
@@ -221,7 +221,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               name="q"
               defaultValue={q}
               placeholder="Tìm theo tên / mã / mã tra nhanh…"
-              className="min-h-[44px] flex-1 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
+              className="min-h-[44px] min-w-0 flex-1 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
             />
             <label className="sr-only" htmlFor="yplx">
               Loại thuốc
@@ -264,7 +264,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                     : 'Chưa có cách dùng thuốc nào trong dữ liệu trả về.'
                 }
               />
-              <nav aria-label="Phân trang cách dùng thuốc" className="mt-4 flex items-center justify-between text-sm text-slate-700">
+              <nav aria-label="Phân trang cách dùng thuốc" className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-700">
                 <span>
                   Trang {formatNumber(effectivePage)} trên {formatNumber(totalPages)} — tổng {formatNumber(filtered.length)} cách dùng
                 </span>
