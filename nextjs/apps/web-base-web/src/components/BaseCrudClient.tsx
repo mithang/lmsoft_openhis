@@ -593,6 +593,14 @@ export function normalizeRows(data: unknown): { rows: Row[]; total: number } | n
 // forced-colors trình duyệt không tự xám — chữ/viền khóa của
 // ô nhập và ba lớp nút dùng chung lấy GrayText hệ thống, nếu
 // không điều khiển đang khóa trông như đang dùng được.
+// Vòng 64 S3 a11y: viền tiêu điểm của lớp dùng chung và hai ô
+// tích ép về Highlight hệ thống ở forced-colors như tab dạng
+// bào chế vòng 58; hai ô tích khóa lấy accent GrayText + bỏ
+// mờ opacity, nhãn khóa xám GrayText, mục đã tích trong panel
+// có viền Highlight vì nền tác giả bị ép mất (residual vòng
+// 63). Nút Tải lại danh sách chính ghi ý định chờ tiêu điểm
+// như bốn nút tải lại phụ vòng 26 — nó tự gỡ khỏi DOM khi tải
+// nên trước đây tiêu điểm rơi về body.
 // Vòng 35 S3 mẫu 3 (bảng dữ liệu): bảng trắng full chiều rộng,
 // đầu bảng xám nhạt #f0f4f5 chữ đậm #1f2a33, kẻ dòng mỏng
 // #e5e9ec, nút chính xanh phẳng #003087 (hover #00215c), nút
@@ -617,15 +625,15 @@ export function normalizeRows(data: unknown): { rows: Row[]; total: number } | n
 const mau3TableCls =
   'his-crud-table his-crud-scroll w-full max-w-full overflow-x-auto border border-[#d0d7de] bg-white shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] [&_table]:w-full [&_table]:!bg-white [&_thead_th]:!bg-[#f0f4f5] [&_thead_th]:![background-image:none] [&_thead_th]:!text-[#1f2a33] [&_thead_th]:font-bold [&_thead_th]:!border-b [&_thead_th]:!border-[#d0d7de] [&_thead_th]:![box-shadow:inset_0_-1px_0_#d0d7de] [&_tbody_tr]:!bg-white [&_tbody_tr:hover]:!bg-[#f0f4f5] [&_tbody_tr:focus-within_td]:!bg-[#f0f4f5] [&_tbody_td]:!border-b [&_tbody_td]:!border-[#e5e9ec] [&>div]:!rounded-none [&>div]:!border-0 ![scrollbar-color:#768692_#f0f4f5] [&_.his-crud-spinner]:![border-color:#003087_#d0d7de_#d0d7de] [&_tbody_td]:!text-[#1f2a33] [&_tbody_td]:align-middle [&_button:focus-visible]:!shadow-none [&_a:focus-visible]:!shadow-none';
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 py-2 text-base text-[#1f2a33] shadow-none outline-none transition placeholder:text-[#425466] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#425466] aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText] sm:text-sm';
+  'min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 py-2 text-base text-[#1f2a33] shadow-none outline-none transition placeholder:text-[#425466] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#425466] aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText] sm:text-sm';
 const inputErrorCls =
   ' border-red-700 focus:border-red-700 focus:ring-red-700 focus-visible:outline-red-700';
 const btnCls =
-  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-sm bg-[#003087] px-4 py-2 text-sm font-semibold text-white shadow-none transition hover:bg-[#00215c] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:bg-[#e5e9ec] aria-disabled:text-[#425466] aria-disabled:shadow-none aria-disabled:hover:bg-[#e5e9ec] aria-disabled:forced-colors:text-[GrayText]';
+  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-sm bg-[#003087] px-4 py-2 text-sm font-semibold text-white shadow-none transition hover:bg-[#00215c] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:bg-[#e5e9ec] aria-disabled:text-[#425466] aria-disabled:shadow-none aria-disabled:hover:bg-[#e5e9ec] aria-disabled:forced-colors:text-[GrayText]';
 const btnGhostCls =
-  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-sm border border-[#768692] bg-white px-3 py-2 text-sm font-medium text-[#003087] transition hover:border-[#003087] hover:bg-[#f0f4f5] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:border-[#d0d7de] aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#425466] aria-disabled:hover:border-[#d0d7de] aria-disabled:hover:bg-[#f0f4f5] aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText]';
+  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-sm border border-[#768692] bg-white px-3 py-2 text-sm font-medium text-[#003087] transition hover:border-[#003087] hover:bg-[#f0f4f5] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:border-[#d0d7de] aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#425466] aria-disabled:hover:border-[#d0d7de] aria-disabled:hover:bg-[#f0f4f5] aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText]';
 const btnDangerCls =
-  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-sm border border-red-700 bg-white px-3 py-2 text-sm font-medium text-red-700 transition hover:bg-[#f0f4f5] focus:outline-none focus:ring-2 focus:ring-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 aria-disabled:cursor-not-allowed aria-disabled:border-red-200 aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#425466] aria-disabled:hover:bg-[#f0f4f5] aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText]';
+  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-sm border border-red-700 bg-white px-3 py-2 text-sm font-medium text-red-700 transition hover:bg-[#f0f4f5] focus:outline-none focus:ring-2 focus:ring-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 focus-visible:forced-colors:outline-[Highlight] aria-disabled:cursor-not-allowed aria-disabled:border-red-200 aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#425466] aria-disabled:hover:bg-[#f0f4f5] aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText]';
 // Biểu mẫu dùng cùng class 44px với bảng/lọc (dot-3380 gộp một chuẩn).
 const formInputCls = inputCls;
 const formBtnCls = btnCls;
@@ -694,6 +702,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const parentRetryRef = useRef<HTMLButtonElement | null>(null);
   const codeRetryRef = useRef<HTMLButtonElement | null>(null);
   const checkRetryRef = useRef<HTMLButtonElement | null>(null);
+  const listRetryRef = useRef<HTMLButtonElement | null>(null);
   const checkHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const checkOpenerRef = useRef<HTMLElement | null>(null);
   const addButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -703,6 +712,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const pendingParentFocusRef = useRef(false);
   const pendingCodeFocusRef = useRef(false);
   const pendingCheckFocusRef = useRef(false);
+  const pendingListRetryFocusRef = useRef(false);
   // Điểm lùi khi không có trường đích trong biểu mẫu: nút Thêm
   // mới (bước tiếp theo để dùng danh sách vừa khôi phục), nút
   // đang vô hiệu thì vùng bảng cuộn ngang nhận tiêu điểm được.
@@ -1014,6 +1024,18 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     if (checkState === 'error') checkRetryRef.current?.focus();
     else checkHeadingRef.current?.focus();
   }, [checkState, checkPanel]);
+
+  // Vòng 64 S3 a11y: áp ý định tiêu điểm chờ sau bấm Tải lại
+  // danh sách chính (hộp lỗi/ô rỗng tự gỡ khi tải). Lỗi lại thì
+  // về chính nút tải lại hộp lỗi vừa hiện để thử tiếp; thành
+  // công về vùng bảng đọc dữ liệu vừa khôi phục. Tải đầu/tìm
+  // kiếm/phân trang không đặt ý định nên không cướp tiêu điểm.
+  useEffect(() => {
+    if (!pendingListRetryFocusRef.current || loading) return;
+    pendingListRetryFocusRef.current = false;
+    if (loadFailed) listRetryRef.current?.focus();
+    else tableRegionRef.current?.focus();
+  }, [loading, loadFailed]);
 
   function chooseType(id: string) {
     // Vòng 34 S3: ô chọn loại aria-disabled khi cây chưa
@@ -1768,6 +1790,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           {loadFailed ? (
             <button
               type="button"
+              ref={listRetryRef}
               className={btnGhostCls}
               aria-disabled={loading}
               // Vòng 60 S3 (a11y, nhãn trong tên WCAG 2.5.3):
@@ -1777,8 +1800,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               aria-busy={loading || undefined}
               onClick={() => {
                 if (loading) return;
-                if (lastLoadRef.current) void reloadLatest();
-                else if (requireType()) void load(1, keyword, search);
+                if (lastLoadRef.current) { pendingListRetryFocusRef.current = true; void reloadLatest(); }
+                else if (requireType()) { pendingListRetryFocusRef.current = true; void load(1, keyword, search); }
               }}
             >
               {loading ? 'Đang tải lại…' : 'Tải lại danh sách'}
@@ -2007,8 +2030,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                         aria-busy={loading || undefined}
                         onClick={() => {
                           if (loading) return;
-                          if (lastLoadRef.current) void reloadLatest();
-                          else if (requireType()) void load(1, keyword, search);
+                          if (lastLoadRef.current) { pendingListRetryFocusRef.current = true; void reloadLatest(); }
+                          else if (requireType()) { pendingListRetryFocusRef.current = true; void load(1, keyword, search); }
                         }}
                       >
                         Tải lại danh sách
@@ -2165,12 +2188,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 {checkPanel.options.map((o) => (
                   <label
                     key={o.value}
-                    className={`flex min-h-[44px] min-w-0 ${checkSaving ? 'cursor-not-allowed' : 'cursor-pointer'} items-center gap-2 rounded-sm px-2 py-1 text-sm text-[#1f2a33] transition hover:bg-[#f0f4f5] focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[#003087] has-[:checked]:bg-[#f0f4f5] has-[:checked]:font-semibold`}
+                    className={`flex min-h-[44px] min-w-[44px] ${checkSaving ? 'cursor-not-allowed forced-colors:!text-[GrayText]' : 'cursor-pointer'} items-center gap-2 rounded-sm px-2 py-1 text-sm text-[#1f2a33] transition hover:bg-[#f0f4f5] focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[#003087] focus-within:forced-colors:outline-[Highlight] has-[:checked]:bg-[#f0f4f5] has-[:checked]:font-semibold has-[:checked]:forced-colors:outline-2 has-[:checked]:forced-colors:outline has-[:checked]:forced-colors:-outline-offset-2 has-[:checked]:forced-colors:outline-[Highlight]`}
                   >
                     <input
                       type="checkbox"
                       aria-label={`${o.label} (${checkSelectorLabel}${checkPanel.title ? ` — ${checkPanel.title}` : ''})`}
-                      className="h-5 w-5 shrink-0 accent-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-70"
+                      className="h-5 w-5 shrink-0 accent-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] aria-disabled:cursor-not-allowed aria-disabled:opacity-70 aria-disabled:forced-colors:accent-[GrayText] aria-disabled:forced-colors:opacity-100"
                       checked={checkPanel.selected.includes(o.value)}
                       aria-disabled={checkSaving}
                       onChange={(e) => {
@@ -2267,17 +2290,17 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 ) : f.name === 'zt' || f.type === 'checkbox' ? (
                   // Vòng 55 S3 a11y: đang lưu (ô tích aria-disabled)
                   // thì khung không hiện con trỏ/hover bấm được.
-                  <span className={`mt-1 flex min-h-[44px] min-w-[44px] ${saving ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-[#f0f4f5]'} items-center gap-2 rounded-sm px-2 transition focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[#003087]`}>
+                  <span className={`mt-1 flex min-h-[44px] min-w-[44px] ${saving ? 'cursor-not-allowed forced-colors:!text-[GrayText]' : 'cursor-pointer hover:bg-[#f0f4f5]'} items-center gap-2 rounded-sm px-2 transition focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[#003087] focus-within:forced-colors:outline-[Highlight]`}>
                   <input id={crudFieldDomId(formIdPrefix, f.name)} type="checkbox" checked={(form[f.name] ?? f.defaultValue ?? (f.name === 'zt' ? '1' : '0')) === '1' || form[f.name] === 'true'}
                     aria-disabled={saving || undefined}
                     aria-required={f.required || undefined}
                     aria-invalid={fieldErrors[f.name] ? true : undefined}
                     aria-describedby={fieldErrors[f.name] ? crudFieldErrorId(formIdPrefix, f.name) : undefined}
-                    onChange={(e) => updateForm(applyConditionalClear(config.fields, { ...form, [f.name]: e.target.checked ? '1' : '0' }), f.name)} className="block h-5 w-5 accent-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-70" />
+                    onChange={(e) => updateForm(applyConditionalClear(config.fields, { ...form, [f.name]: e.target.checked ? '1' : '0' }), f.name)} className="block h-5 w-5 shrink-0 accent-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] aria-disabled:cursor-not-allowed aria-disabled:opacity-70 aria-disabled:forced-colors:accent-[GrayText] aria-disabled:forced-colors:opacity-100" />
                   {/* Vòng 16 S3 (D7): hộp kiểm trạng thái kèm chữ trạng
                       thái hiện tại, không chỉ dấu tích cạnh nhãn. */}
                   {f.name === 'zt' ? (
-                    <span className="text-sm font-medium text-[#1f2a33]">
+                    <span className={`text-sm font-medium text-[#1f2a33]${saving ? ' forced-colors:!text-[GrayText]' : ''}`}>
                       {(form[f.name] ?? f.defaultValue ?? '1') === '1' || form[f.name] === 'true'
                         ? 'Đang dùng'
                         : 'Ngừng dùng'}

@@ -117,7 +117,7 @@ describe('vòng 55 S3 — nhãn ô tích khóa không hiện con trỏ bấm đ�
 
   it('BaseCrudClient: khung ô tích biểu mẫu theo saving', () => {
     const src = read('src/components/BaseCrudClient.tsx');
-    expect(src).toContain("${saving ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-[#f0f4f5]'}");
+    expect(src).toContain("${saving ? 'cursor-not-allowed forced-colors:!text-[GrayText]' : 'cursor-pointer hover:bg-[#f0f4f5]'}");
     expect(src).not.toContain('min-w-[44px] cursor-pointer items-center gap-2 rounded-sm px-2 transition hover:bg-[#f0f4f5]');
   });
 
