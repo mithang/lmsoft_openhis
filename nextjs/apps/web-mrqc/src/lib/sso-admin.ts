@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { formatDotNetTimestamp, type OperatorModel } from '@his-next/shared-types';
 import { baseApi } from './baseapi';
+import { hasNonNullSecretField } from './secret-guard';
 import { BFF_APP_ID, getUserToken } from './user-token';
 
 /**
@@ -175,6 +176,12 @@ export interface SsoAdminGrid<T> {
 export function normalizeGrid<T>(raw: unknown, mapRow: (r: unknown) => T): SsoAdminGrid<T> {
   const bad = () => new Error('Dữ liệu lưới trả về không đúng định dạng');
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw bad();
+  // mrqc r6 s4: normalizeSysLog/Role pick field nên field bí mật
+  // non-null cấp trên/dòng/lồng/chuỗi JSON bị drop thầm thành lưới
+  // thành công giả; lệch spec ném lỗi như các shape hỏng khác.
+  // Bí mật null/thiếu, [] rỗng thật và Description chứa token=...
+  // (chuỗi không phải JSON, được redactLogDescription che) giữ.
+  if (hasNonNullSecretField(raw)) throw bad();
   const r = raw as Record<string, unknown>;
   if (!Array.isArray(r.rows)) throw bad();
   const rowsRaw: Record<string, unknown>[] = [];

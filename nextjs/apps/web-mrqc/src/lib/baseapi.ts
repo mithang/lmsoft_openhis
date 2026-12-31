@@ -19,6 +19,7 @@ import { z } from 'zod';
 import { baseApiAppId, baseApiUrl } from './env';
 import { getServiceToken, getUserToken } from './user-token';
 import { normalizeMenuNode, type MenuNode } from './menu';
+import { normalizeSecretKey } from './secret-guard';
 import { stripPayload } from './strip-payload';
 import type { OperatorModel } from '@his-next/shared-types';
 
@@ -131,15 +132,23 @@ import type { OperatorModel } from '@his-next/shared-types';
 // caller hiện lỗi (allSettled/502); bí mật null/thiếu và
 // []/0/null/false nghiệp vụ thật giữ nguyên, extra lành tính
 // của họ passthrough giữ, output họ strip-unknown không đổi.
+// mrqc r6 s4: đồng bộ secret-guard.ts — thêm bearer/jwt/
+// passphrase/hmac/signingKey/encryptionKey/masterKey/authKey và
+// chuẩn hóa Unicode key (normalizeSecretKey dùng chung); thêm
+// allowTopKeys cho field gốc hợp lệ cấp trên cùng (UserIdentity
+// Token/TokenType), bí mật lồng cấp sâu hơn vẫn chặn.
 const BASEAPI_SECRET_KEY_PARTS = [
-  'password', 'passwd', 'pwd', 'secret', 'token', 'apikey', 'accesskey',
+  'password', 'passwd', 'pwd', 'passphrase', 'secret', 'token', 'apikey', 'accesskey',
   'privatekey', 'authorization', 'cookie', 'credential', 'session',
+  'bearer', 'jwt', 'hmac', 'signingkey', 'encryptionkey', 'masterkey', 'authkey',
 ];
 const MAX_SECRET_JSON_DEPTH = 5;
 function hasNonNullSecretField(
   value: unknown,
   seen = new WeakSet<object>(),
   jsonDepth = 0,
+  allowTopKeys: ReadonlySet<string> = new Set(),
+  isTop = true,
 ): boolean {
   if (typeof value === 'string') {
     const first = value.trimStart().charAt(0);
@@ -155,23 +164,24 @@ function hasNonNullSecretField(
       (typeof parsed === 'string' && ['{', '[', '"'].includes(parsed.trimStart().charAt(0)));
     if (!nested) return false;
     if (jsonDepth >= MAX_SECRET_JSON_DEPTH) return true;
-    return hasNonNullSecretField(parsed, seen, jsonDepth + 1);
+    return hasNonNullSecretField(parsed, seen, jsonDepth + 1, allowTopKeys, false);
   }
   if (value === null || typeof value !== 'object' || seen.has(value)) return false;
   seen.add(value);
   if (Array.isArray(value)) {
-    return value.some((v) => hasNonNullSecretField(v, seen, jsonDepth));
+    return value.some((v) => hasNonNullSecretField(v, seen, jsonDepth, allowTopKeys, false));
   }
   return Object.entries(value).some(([key, v]) => {
-    const norm = key.toLowerCase().replace(/[^a-z0-9]+/g, '');
+    const norm = normalizeSecretKey(key);
     if (
       v !== null &&
       v !== undefined &&
+      !(isTop && allowTopKeys.has(key)) &&
       BASEAPI_SECRET_KEY_PARTS.some((p) => norm.includes(p))
     ) {
       return true;
     }
-    return hasNonNullSecretField(v, seen, jsonDepth);
+    return hasNonNullSecretField(v, seen, jsonDepth, allowTopKeys, false);
   });
 }
 
@@ -512,7 +522,56 @@ export async function buildLoginStatusOpr(userId: string) {
 // danh tính từ cache, LoginController.cs:81-89); z.unknown() cũ +
 // kiểm non-null cho SUCCESS+false/0/''/[] thành "có danh tính" giả.
 // Chỉ object thật mới qua, lệch spec ném BAD_SCHEMA -> false ở dưới.
-export const UserIdentitySchema = z.object({}).passthrough();
+// mrqc r6 s4: object trần còn cho {}/toàn null-trắng/{locked:false}
+// thành danh tính giả và field bí mật lạ lọt passthrough. Spec gốc
+// UserIdentity.cs/Identity.cs: AppId/TokenType/Token/UserId/UserCode/
+// UserName/Account/SignalConnId/OrganizeId/TopOrganizeId string?,
+// MustChangePassword bool. Nay field gốc có mặt phải đúng kiểu
+// (null/thiếu giữ), ít nhất một trong UserId/UserCode/Account
+// (camel/Pascal) không trắng mới là danh tính thật, Token/TokenType
+// cấp trên cùng là field gốc hợp lệ duy nhất được giữ, bí mật lạ
+// non-null mọi cấp fail; extra lành tính passthrough như cũ.
+const USER_IDENTITY_STRING_KEYS = [
+  'appId', 'AppId', 'tokenType', 'TokenType', 'token', 'Token',
+  'userId', 'UserId', 'userCode', 'UserCode', 'userName', 'UserName',
+  'account', 'Account', 'signalConnId', 'SignalConnId',
+  'organizeId', 'OrganizeId', 'topOrganizeId', 'TopOrganizeId',
+] as const;
+// MustChangePassword chứa mảnh 'password' nhưng là cờ bool gốc
+// (kiểu kiểm chặt ở dưới) nên cũng thuộc allowlist cấp trên cùng.
+const USER_IDENTITY_ALLOW_TOP = new Set([
+  'token', 'Token', 'tokenType', 'TokenType',
+  'mustChangePassword', 'MustChangePassword',
+]);
+export const UserIdentitySchema = z
+  .object({})
+  .passthrough()
+  .superRefine((data, ctx) => {
+    const row = data as Record<string, unknown>;
+    const bad = (message: string) =>
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message });
+    if (hasNonNullSecretField(row, new WeakSet(), 0, USER_IDENTITY_ALLOW_TOP)) {
+      bad('dữ liệu BaseAPI chứa field bí mật không hợp lệ');
+    }
+    for (const key of USER_IDENTITY_STRING_KEYS) {
+      const v = row[key];
+      if (v !== undefined && v !== null && typeof v !== 'string') {
+        bad('field danh tính người dùng không đúng định dạng');
+        break;
+      }
+    }
+    for (const key of ['mustChangePassword', 'MustChangePassword'] as const) {
+      const v = row[key];
+      if (v !== undefined && v !== null && typeof v !== 'boolean') {
+        bad('field danh tính người dùng không đúng định dạng');
+        break;
+      }
+    }
+    const hasIdentity = ['userId', 'UserId', 'userCode', 'UserCode', 'account', 'Account'].some(
+      (key) => typeof row[key] === 'string' && (row[key] as string).trim().length > 0,
+    );
+    if (!hasIdentity) bad('dữ liệu danh tính người dùng thiếu mã định danh');
+  });
 
 export async function getUserInfoByToken(accessToken: string): Promise<boolean> {
   try {

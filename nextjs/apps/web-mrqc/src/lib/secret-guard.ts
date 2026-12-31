@@ -20,10 +20,25 @@ import { z } from 'zod';
  * GetTokenData token cấp trên cùng là giá trị hợp lệ duy nhất);
  * bí mật lồng cấp sâu hơn vẫn chặn.
  */
+// mrqc r6 s4: thêm bearer/jwt/passphrase/hmac/signingKey/
+// encryptionKey/masterKey/authKey (publicKey/author/footprint/
+// shipping/monkey không chứa các mảnh này nên không chặn oan) và
+// chuẩn hóa Unicode NFKD + bỏ dấu tổ hợp trước khi so, để key
+// toàn-width/có dấu (ａｐｉＫｅｙ, pässword) không lách guard.
 const SECRET_KEY_PARTS = [
-  'password', 'passwd', 'pwd', 'secret', 'token', 'apikey', 'accesskey',
+  'password', 'passwd', 'pwd', 'passphrase', 'secret', 'token', 'apikey', 'accesskey',
   'privatekey', 'authorization', 'cookie', 'credential', 'session',
+  'bearer', 'jwt', 'hmac', 'signingkey', 'encryptionkey', 'masterkey', 'authkey',
 ];
+
+export function normalizeSecretKey(key: string): string {
+  return key
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '');
+}
+
 const MAX_SECRET_JSON_DEPTH = 5;
 
 export function hasNonNullSecretField(
@@ -52,7 +67,7 @@ export function hasNonNullSecretField(
     seen.add(v);
     if (Array.isArray(v)) return v.some((item) => walk(item, seen, jsonDepth, false));
     return Object.entries(v).some(([key, val]) => {
-      const norm = key.toLowerCase().replace(/[^a-z0-9]+/g, '');
+      const norm = normalizeSecretKey(key);
       if (
         val !== null &&
         val !== undefined &&
