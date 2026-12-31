@@ -326,6 +326,7 @@ function isStrippedKey(key: string): boolean {
 // chọn biến thể — khóa nhìn như trường thật nhưng .NET bind
 // không khớp, bỏ lặng thành trường thiếu giả.
 function hasControlChar(text: string): boolean {
+  if (hasBrokenGrapheme(text)) return true;
   for (const ch of text) {
     const code = ch.codePointAt(0) ?? 0;
     if (
@@ -391,7 +392,95 @@ function hasLoneSurrogate(text: string): boolean {
 // chốt vòng 83–87 — điều khiển C0 (trừ tab/xuống dòng/CR
 // thật), DEL/C1, vô hình Mn/Lo, U+2028/U+2029, braille
 // blank, noncharacter và Cf trừ ZWNJ/ZWJ thật.
+// Vòng 90 S4: dãy grapheme hỏng — VS15/VS16 giữ cho trình
+// bày emoji nhưng không xét ký tự gốc nên "Kinh\ufe0f" nhìn
+// như "Kinh" mà khác chuỗi thật; dấu tổ hợp mồ côi đầu
+// chuỗi/sau khoảng trắng không có gốc; modifier màu da và
+// keycap U+20E3 sau chữ thường, chỉ báo vùng lẻ/thừa không
+// thành cờ, ZWNJ/ZWJ ở biên/sau khoảng trắng/chồng nhau đều
+// là dãy hỏng hiển thị/so khớp giả. Tiếng Việt NFD (dấu có
+// gốc), emoji thật (VS sau gốc pictographic, keycap số,
+// modifier sau gốc emoji, cờ cặp RI, ZWJ/ZWNJ giữa ký tự)
+// giữ nguyên.
+function hasBrokenGrapheme(text: string): boolean {
+  const chars = [...text];
+  for (let i = 0; i < chars.length; i += 1) {
+    const ch = chars[i];
+    const code = ch.codePointAt(0) ?? 0;
+    const prev = i > 0 ? chars[i - 1] : undefined;
+    const prevCode = prev?.codePointAt(0) ?? -1;
+    const next = i + 1 < chars.length ? chars[i + 1] : undefined;
+    const nextCode = next?.codePointAt(0) ?? -1;
+    if (code >= 0x1f1e6 && code <= 0x1f1ff) {
+      // Cờ là cặp RI: dãy RI độ dài lẻ để lại một ô chữ giả.
+      if (!(prevCode >= 0x1f1e6 && prevCode <= 0x1f1ff)) {
+        let run = 0;
+        while (
+          i + run < chars.length &&
+          (chars[i + run].codePointAt(0) ?? 0) >= 0x1f1e6 &&
+          (chars[i + run].codePointAt(0) ?? 0) <= 0x1f1ff
+        ) {
+          run += 1;
+        }
+        if (run % 2 === 1) return true;
+      }
+      continue;
+    }
+    if (code === 0xfe0e || code === 0xfe0f) {
+      const keycap =
+        code === 0xfe0f &&
+        prev !== undefined &&
+        /[0-9#*]/.test(prev) &&
+        nextCode === 0x20e3;
+      if (
+        !keycap &&
+        !(prev !== undefined && /\p{Extended_Pictographic}/u.test(prev))
+      ) {
+        return true;
+      }
+      continue;
+    }
+    if (code >= 0x1f3fb && code <= 0x1f3ff) {
+      if (
+        !(prev !== undefined && /\p{Emoji_Modifier_Base}/u.test(prev))
+      ) {
+        return true;
+      }
+      continue;
+    }
+    if (code === 0x200c || code === 0x200d) {
+      const badNeighbor = (c: string | undefined): boolean =>
+        c === undefined ||
+        c === '\u200c' ||
+        c === '\u200d' ||
+        /[\s\p{Zs}\p{Zl}\p{Zp}]/u.test(c);
+      if (badNeighbor(prev) || badNeighbor(next)) return true;
+      continue;
+    }
+    if (/\p{M}/u.test(ch)) {
+      if (code === 0x20e3) {
+        const keycapBase =
+          (prev !== undefined && /[0-9#*]/.test(prev)) ||
+          (prevCode === 0xfe0f &&
+            i >= 2 &&
+            /[0-9#*]/.test(chars[i - 2]));
+        if (!keycapBase) return true;
+      } else if (
+        prev === undefined ||
+        prevCode === 0x200c ||
+        prevCode === 0x200d ||
+        prevCode === 0xfe0e ||
+        prevCode === 0xfe0f ||
+        /[\s\p{Zs}\p{Zl}\p{Zp}]/u.test(prev)
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
 function hasUnsafeValueText(text: string): boolean {
+  if (hasBrokenGrapheme(text)) return true;
   for (const ch of text) {
     const code = ch.codePointAt(0) ?? 0;
     if (
