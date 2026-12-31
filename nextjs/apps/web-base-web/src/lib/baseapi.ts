@@ -230,10 +230,25 @@ function foldConfusables(text: string): string {
 // khóa: khóa map tiếng Việt khác dấu thanh (bàn/bán) là hai
 // khóa thật khác nhau.
 function foldSecretKey(normalized: string): string {
+  // Vòng 76 S4: gấp cả chữ số/@/$ thay chữ (leet t0ken,
+  // passw0rd, s3cret, ap1key, c00kie, sess10nId, c0de,
+  // organize1d) — dạng gấp cũ giữ nguyên chữ số nên khóa bí
+  // mật/điều khiển viết leet lọt mọi chốt vòng 64–75.
   return normalized
     .normalize('NFD')
     .replace(/[\p{Mn}\p{Me}]+/gu, '')
+    .replace(/[013457@$]/g, (ch) => LEET_TO_LETTER[ch] ?? ch)
     .replace(/[^\p{L}\p{N}]+/gu, '');
+}
+const LEET_TO_LETTER: Record<string, string> = {
+  '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't',
+  '@': 'a', '$': 's',
+};
+function isAsciiKey(key: string): boolean {
+  for (let i = 0; i < key.length; i += 1) {
+    if (key.charCodeAt(i) > 0x7f) return false;
+  }
+  return true;
 }
 
 const SECRET_KEY_SUBSTRINGS = [
@@ -272,6 +287,40 @@ const SECRET_KEY_SUBSTRINGS = [
   'verificationcode',
   'authcode',
   'resetcode',
+  // Vòng 76 S4: họ bí mật còn thiếu — pwd giữa tên (pwdHash),
+  // otp giữa tên (userOtpCode), pin/mfa/2fa/authenticator/
+  // hmac, mã khôi phục/dự phòng, câu trả lời bảo mật, chữ ký
+  // số/mã bảo mật/khóa bí mật/khóa riêng/mã xác nhận tiếng
+  // Việt, license/product/activation key-code, magic/reset
+  // link, vé Kerberos, assertion SAML/client.
+  'pwd',
+  'otpcode',
+  'otpvalue',
+  'pincode',
+  'pinvalue',
+  'mfa',
+  'twofactor',
+  '2fa',
+  'authenticator',
+  'hmac',
+  'recoverycode',
+  'backupcode',
+  'securityanswer',
+  'chukyso',
+  'mabaomat',
+  'khoabimat',
+  'khoarieng',
+  'maxacnhan',
+  'licensekey',
+  'productkey',
+  'activationkey',
+  'activationcode',
+  'invitecode',
+  'magiclink',
+  'resetlink',
+  'kerberosticket',
+  'samlassertion',
+  'clientassertion',
 ];
 function isUnsafeKey(key: string): boolean {
   return UNSAFE_KEYS.has(foldSecretKey(normalizeScanKey(key)));
@@ -303,6 +352,9 @@ function isSecretKey(key: string): boolean {
     folded === 'otp' ||
     folded.startsWith('otp') ||
     folded.endsWith('otp') ||
+    // Vòng 76 S4: pin ở cuối tên (userPin/maPin) là mã PIN;
+    // pinyin/shippingCode chứa pin giữa từ thường giữ nguyên.
+    /pin\d*$/.test(folded) ||
     SECRET_KEY_SUBSTRINGS.some((word) => rest.includes(word))
   );
 }
@@ -450,6 +502,11 @@ function scanUnsafeData(data: unknown, ctx: z.RefinementCtx): void {
     // exact; trùng chỉ khác hoa-thường (userId/UserId của
     // operator) chỉ giữ khi giá trị bằng nhau (vòng 75 S4).
     const seenKeys = new Map<string, { key: string; value: unknown }>();
+    // Vòng 76 S4: trùng gấp dấu/leet ({total:1, tótal:999},
+    // {total:1, t0tal:999}, cafe/café) là hai tổng/trường mơ
+    // hồ như trùng chuẩn hóa vòng 74; chỉ chốt khi một phía
+    // ASCII gốc vì bàn/bán là hai khóa map tiếng Việt thật.
+    const seenFolded = new Map<string, string>();
     for (const [key, value] of entries) {
       const foldedKey = normalizeScanKey(key);
       const first = seenKeys.get(foldedKey);
@@ -463,6 +520,20 @@ function scanUnsafeData(data: unknown, ctx: z.RefinementCtx): void {
           code: z.ZodIssueCode.custom,
           path: [...path, key],
           message: 'Dữ liệu trả về chứa khóa trùng chuẩn hóa',
+        });
+      }
+      const secretFolded = foldSecretKey(foldedKey);
+      const firstFolded = seenFolded.get(secretFolded);
+      if (firstFolded === undefined) {
+        seenFolded.set(secretFolded, key);
+      } else if (
+        normalizeScanKey(firstFolded) !== foldedKey &&
+        (isAsciiKey(firstFolded) || isAsciiKey(key))
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: [...path, key],
+          message: 'Dữ liệu trả về chứa khóa trùng gấp dấu/leet',
         });
       }
     }
@@ -1604,7 +1675,9 @@ function foldedFieldValues(
   // từng bị bỏ qua nên phiên không bị hạn chế dù DB bật cờ;
   // biến thể lệch nhau vẫn trả undefined ở caller như cũ.
   return Object.keys(record)
-    .filter((key) => normalizeScanKey(key) === field)
+    // Vòng 76 S4: dạng gấp đầy đủ — mustChangePassw0rd/
+    // user1d biến thể leet/dấu từng bị bỏ qua lặng.
+    .filter((key) => foldSecretKey(normalizeScanKey(key)) === field)
     .map((key) => record[key])
     .filter((value) => value !== null && value !== undefined);
 }

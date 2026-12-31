@@ -177,6 +177,28 @@ function foldConfusables(text: string): string {
   return [...text].map((ch) => CONFUSABLE_TO_LATIN[ch] ?? ch).join('');
 }
 
+// Vòng 76 S4: dạng gấp dấu/leet của khóa body đã chuẩn hóa
+// ({total, tótal/t0tal} hai tổng mơ hồ) như quét response
+// bốn client; chỉ chốt khi một phía ASCII gốc vì bàn/bán là
+// hai khóa map tiếng Việt thật.
+const LEET_TO_LETTER: Record<string, string> = {
+  '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't',
+  '@': 'a', '$': 's',
+};
+function isAsciiKey(key: string): boolean {
+  for (let i = 0; i < key.length; i += 1) {
+    if (key.charCodeAt(i) > 0x7f) return false;
+  }
+  return true;
+}
+function foldDiacriticLeet(normalized: string): string {
+  return normalized
+    .normalize('NFD')
+    .replace(/[\p{Mn}\p{Me}]+/gu, '')
+    .replace(/[013457@$]/g, (ch) => LEET_TO_LETTER[ch] ?? ch)
+    .replace(/[^\p{L}\p{N}]+/gu, '');
+}
+
 function scanJsonText(text: string, mode: ScanMode): ScanResult {
   let i = 0;
   const skipWs = () => {
@@ -261,6 +283,7 @@ function scanJsonText(text: string, mode: ScanMode): ScanResult {
       if (depth > (mode === 'body' ? MAX_JSON_DEPTH : 512)) return SCAN_INVALID;
       i += 1;
       const keys = new Set<string>();
+      const foldedKeys = new Map<string, { key: string; folded: string }>();
       skipWs();
       if (text[i] === '}') {
         i += 1;
@@ -304,6 +327,18 @@ function scanJsonText(text: string, mode: ScanMode): ScanResult {
             : key;
         if (keys.has(folded)) return SCAN_DUPLICATE;
         keys.add(folded);
+        if (mode === 'body') {
+          const secretFolded = foldDiacriticLeet(folded);
+          const first = foldedKeys.get(secretFolded);
+          if (first === undefined) {
+            foldedKeys.set(secretFolded, { key, folded });
+          } else if (
+            first.folded !== folded &&
+            (isAsciiKey(first.key) || isAsciiKey(key))
+          ) {
+            return SCAN_DUPLICATE;
+          }
+        }
         skipWs();
         if (text[i] !== ':') return SCAN_INVALID;
         i += 1;

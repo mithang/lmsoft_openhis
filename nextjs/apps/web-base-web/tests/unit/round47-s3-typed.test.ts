@@ -140,11 +140,14 @@ describe('vòng 47 S3 invariant total/records/trang của Paged()', () => {
       BasePagedSchema.parse({ rows: [], total: 0, page: 9, records: 0 }),
     ).toEqual({ rows: [], total: 0, page: 9, records: 0 });
     // records int32 max với total đúng ceil(records/500) vẫn qua.
+    // Vòng 76 S4: page cũ 2147483647 > total mà vẫn có dòng là
+    // phân trang không thể thật (trang vượt cuối luôn rỗng) nên
+    // fixture đặt page = total, giữ nguyên ý biên int32.
     expect(
       BasePagedSchema.parse({
         rows: [{ a: 1 }],
         total: 4294968,
-        page: 2147483647,
+        page: 4294968,
         records: 2147483647,
       }),
     ).toMatchObject({ total: 4294968, records: 2147483647 });
