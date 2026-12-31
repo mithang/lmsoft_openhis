@@ -139,6 +139,19 @@ import { stripEnvelopeKeys } from './envelope-strip';
 // trong trường lạ, vẫn lọt passthrough; VO/entity các họ dòng này
 // không có ba trường đó nên thêm apikey/xapikey/authorization/
 // cookie/setcookie cùng chốt fail-closed như trên.
+// Vòng 68 S4: exact-match còn sót biến thể hậu tố (accessKey
+// chưa có trong tập này, authToken/newPassword/passwordHash/
+// jwtSecret/userPwd/sessionId/proxyAuthorization/sessionCookie
+// và khóa đệm khoảng trắng) — chính sách users.ts vòng 52 đã
+// coi các hậu tố này nhạy cảm nên nay so khóa theo chứa/hậu tố
+// như users.ts, riêng cờ mustChangePassword bool thật giữ
+// nguyên. Cùng quét này chốt khóa __proto__/constructor/
+// prototype mọi cấp (zod bỏ lặng __proto__ cấp object khai
+// báo nên quét hậu kiểm không thấy, phải quét cả input trước
+// parse và prototype bị đổi), lỗ mảng thưa
+// lồng trong trường lạ (forEach bỏ qua lỗ, JSON thành null
+// giả) và giá trị không phải JSON (hàm/symbol/BigInt/số không
+// hữu hạn/object không thuần) — []/0/null thật giữ nguyên.
 const SECRET_KEYS = new Set([
   'token',
   'accesstoken',
@@ -157,38 +170,110 @@ const SECRET_KEYS = new Set([
   'authorization',
   'cookie',
   'setcookie',
+  'sessionid',
 ]);
-function rejectSecretKeys<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>) {
-  return schema.superRefine((data, ctx) => {
-    const seen = new Set<object>();
-    const scan = (value: unknown, path: Array<string | number>): void => {
-      if (!value || typeof value !== 'object' || seen.has(value)) return;
-      seen.add(value);
-      if (Array.isArray(value)) {
-        value.forEach((item, index) => scan(item, [...path, index]));
-        return;
-      }
-      for (const [key, val] of Object.entries(
-        value as Record<string, unknown>,
-      )) {
-        const normalized = key.toLowerCase().replace(/[_-]/g, '');
-        if (
-          SECRET_KEYS.has(normalized) &&
-          val !== null &&
-          val !== undefined
-        ) {
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+function isSecretKey(key: string): boolean {
+  const normalized = key.toLowerCase().replace(/[_\-\s.]+/g, '');
+  if (normalized === 'mustchangepassword') return false;
+  return (
+    SECRET_KEYS.has(normalized) ||
+    normalized.includes('password') ||
+    normalized.includes('secretkey') ||
+    normalized.endsWith('pwd') ||
+    normalized.endsWith('token') ||
+    normalized.endsWith('secret') ||
+    normalized.endsWith('apikey') ||
+    normalized.endsWith('accesskey') ||
+    normalized.endsWith('privatekey') ||
+    normalized.endsWith('authorization') ||
+    normalized.endsWith('cookie') ||
+    normalized.endsWith('sessionid')
+  );
+}
+function scanUnsafeData(data: unknown, ctx: z.RefinementCtx): void {
+  const seen = new Set<object>();
+  const scanEntry = (
+    key: string,
+    val: unknown,
+    path: Array<string | number>,
+  ): void => {
+    if (UNSAFE_KEYS.has(key)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [...path, key],
+        message: 'Dữ liệu trả về chứa khóa không an toàn',
+      });
+    } else if (isSecretKey(key) && val !== null && val !== undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [...path, key],
+        message: 'Dữ liệu trả về chứa trường bí mật không hợp lệ',
+      });
+    } else {
+      scan(val, [...path, key]);
+    }
+  };
+  const scan = (value: unknown, path: Array<string | number>): void => {
+    if (
+      typeof value === 'function' ||
+      typeof value === 'symbol' ||
+      typeof value === 'bigint' ||
+      (typeof value === 'number' && !Number.isFinite(value))
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path,
+        message: 'Dữ liệu trả về chứa giá trị không phải JSON',
+      });
+      return;
+    }
+    if (!value || typeof value !== 'object' || seen.has(value)) return;
+    seen.add(value);
+    if (Array.isArray(value)) {
+      for (let i = 0; i < value.length; i += 1) {
+        if (!(i in value)) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            path: [...path, key],
-            message: 'Dữ liệu trả về chứa trường bí mật không hợp lệ',
+            path: [...path, i],
+            message: 'Dữ liệu trả về chứa mảng thưa không hợp lệ',
           });
         } else {
-          scan(val, [...path, key]);
+          scan(value[i], [...path, i]);
         }
       }
-    };
-    scan(data, []);
-  });
+      for (const key of Object.keys(value)) {
+        if (!/^(0|[1-9]\d*)$/.test(key) || Number(key) >= value.length) {
+          scanEntry(key, (value as unknown as Record<string, unknown>)[key], path);
+        }
+      }
+      return;
+    }
+    const proto: unknown = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path,
+        message: 'Dữ liệu trả về chứa đối tượng không thuần',
+      });
+      return;
+    }
+    for (const [key, val] of Object.entries(
+      value as Record<string, unknown>,
+    )) {
+      scanEntry(key, val, path);
+    }
+  };
+  scan(data, []);
+}
+function rejectSecretKeys<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>) {
+  // Vòng 68 S4: quét cả input trước parse — zod bỏ lặng
+  // khóa __proto__ cấp object khai báo nên quét hậu kiểm
+  // không thấy; quét lại output bắt khóa do transform sinh.
+  return z
+    .unknown()
+    .superRefine((data, ctx) => scanUnsafeData(data, ctx))
+    .pipe(schema.superRefine((data, ctx) => scanUnsafeData(data, ctx)));
 }
 const menuReqStr = z
   .string()
@@ -241,6 +326,7 @@ function canonicalMenuRow(row: Record<string, unknown>): string {
 export const BaseApiMenuRowsSchema = z
   .unknown()
   .superRefine((value, ctx) => {
+    scanUnsafeData(value, ctx);
     if (!Array.isArray(value)) return;
     for (let i = 0; i < value.length; i += 1) {
       if (!(i in value)) {
@@ -353,6 +439,7 @@ export const AuthAppRowSchema = rejectSecretKeys(
 export const BaseApiRegAppRowsSchema = z
   .unknown()
   .superRefine((value, ctx) => {
+    scanUnsafeData(value, ctx);
     if (!Array.isArray(value)) return;
     for (let i = 0; i < value.length; i += 1) {
       if (!(i in value)) {
@@ -440,6 +527,7 @@ export const DrugUsageRowSchema = rejectSecretKeys(
 export const DrugUsageRowsSchema = z
   .unknown()
   .superRefine((value, ctx) => {
+    scanUnsafeData(value, ctx);
     if (!Array.isArray(value)) return;
     for (let i = 0; i < value.length; i += 1) {
       if (!(i in value)) {
@@ -499,6 +587,7 @@ function denseTypedRows<T>(
   return z
     .unknown()
     .superRefine((value, ctx) => {
+      scanUnsafeData(value, ctx);
       if (!Array.isArray(value)) return;
       for (let i = 0; i < value.length; i += 1) {
         if (!(i in value)) {

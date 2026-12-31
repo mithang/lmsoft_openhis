@@ -96,32 +96,123 @@ const CATALOG_SECRET_KEYS = new Set([
   'authorization',
   'cookie',
   'setcookie',
+  'sessionid',
 ]);
-function rejectCatalogSecretKeys<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>) {
-  return schema.superRefine((data, ctx) => {
-    const seen = new Set<object>();
-    const scan = (value: unknown, path: Array<string | number>): void => {
-      if (!value || typeof value !== 'object' || seen.has(value)) return;
-      seen.add(value);
-      if (Array.isArray(value)) {
-        value.forEach((item, index) => scan(item, [...path, index]));
-        return;
-      }
-      for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
-        const normalized = key.toLowerCase().replace(/[_-]/g, '');
-        if (CATALOG_SECRET_KEYS.has(normalized) && val !== null && val !== undefined) {
+// Vòng 68 S4: exact-match còn sót biến thể hậu tố (accessKey
+// ở họ chưa có trong tập, authToken/newPassword/passwordHash/
+// jwtSecret/userPwd/sessionId/proxyAuthorization/sessionCookie
+// và khóa đệm khoảng trắng) — chính sách users.ts vòng 52 đã
+// coi các hậu tố này nhạy cảm nên nay so khóa theo chứa/hậu tố
+// như users.ts, riêng cờ mustChangePassword bool thật giữ
+// nguyên. Cùng quét này chốt khóa __proto__/constructor/
+// prototype mọi cấp (zod bỏ lặng __proto__ cấp object khai
+// báo nên quét hậu kiểm không thấy, phải quét cả input trước
+// parse và prototype bị đổi), lỗ mảng thưa
+// lồng trong trường lạ (forEach bỏ qua lỗ, JSON thành null
+// giả) và giá trị không phải JSON (hàm/symbol/BigInt/số không
+// hữu hạn/object không thuần) — []/0/null thật giữ nguyên.
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+function isSecretKey(key: string): boolean {
+  const normalized = key.toLowerCase().replace(/[_\-\s.]+/g, '');
+  if (normalized === 'mustchangepassword') return false;
+  return (
+    CATALOG_SECRET_KEYS.has(normalized) ||
+    normalized.includes('password') ||
+    normalized.includes('secretkey') ||
+    normalized.endsWith('pwd') ||
+    normalized.endsWith('token') ||
+    normalized.endsWith('secret') ||
+    normalized.endsWith('apikey') ||
+    normalized.endsWith('accesskey') ||
+    normalized.endsWith('privatekey') ||
+    normalized.endsWith('authorization') ||
+    normalized.endsWith('cookie') ||
+    normalized.endsWith('sessionid')
+  );
+}
+function scanUnsafeData(data: unknown, ctx: z.RefinementCtx): void {
+  const seen = new Set<object>();
+  const scanEntry = (
+    key: string,
+    val: unknown,
+    path: Array<string | number>,
+  ): void => {
+    if (UNSAFE_KEYS.has(key)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [...path, key],
+        message: 'Dữ liệu trả về chứa khóa không an toàn',
+      });
+    } else if (isSecretKey(key) && val !== null && val !== undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [...path, key],
+        message: 'Dữ liệu trả về chứa trường bí mật không hợp lệ',
+      });
+    } else {
+      scan(val, [...path, key]);
+    }
+  };
+  const scan = (value: unknown, path: Array<string | number>): void => {
+    if (
+      typeof value === 'function' ||
+      typeof value === 'symbol' ||
+      typeof value === 'bigint' ||
+      (typeof value === 'number' && !Number.isFinite(value))
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path,
+        message: 'Dữ liệu trả về chứa giá trị không phải JSON',
+      });
+      return;
+    }
+    if (!value || typeof value !== 'object' || seen.has(value)) return;
+    seen.add(value);
+    if (Array.isArray(value)) {
+      for (let i = 0; i < value.length; i += 1) {
+        if (!(i in value)) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            path: [...path, key],
-            message: 'Dữ liệu trả về chứa trường bí mật không hợp lệ',
+            path: [...path, i],
+            message: 'Dữ liệu trả về chứa mảng thưa không hợp lệ',
           });
         } else {
-          scan(val, [...path, key]);
+          scan(value[i], [...path, i]);
         }
       }
-    };
-    scan(data, []);
-  });
+      for (const key of Object.keys(value)) {
+        if (!/^(0|[1-9]\d*)$/.test(key) || Number(key) >= value.length) {
+          scanEntry(key, (value as unknown as Record<string, unknown>)[key], path);
+        }
+      }
+      return;
+    }
+    const proto: unknown = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path,
+        message: 'Dữ liệu trả về chứa đối tượng không thuần',
+      });
+      return;
+    }
+    for (const [key, val] of Object.entries(
+      value as Record<string, unknown>,
+    )) {
+      scanEntry(key, val, path);
+    }
+  };
+  scan(data, []);
+}
+function rejectCatalogSecretKeys<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>) {
+  // Vòng 68 S4: quét cả input trước parse — zod bỏ lặng
+  // khóa __proto__ cấp object khai báo nên quét hậu kiểm
+  // không thấy; quét lại output bắt khóa do transform sinh.
+  return z
+    .unknown()
+    .superRefine((data, ctx) => scanUnsafeData(data, ctx))
+    .pipe(schema.superRefine((data, ctx) => scanUnsafeData(data, ctx)));
 }
 
 /* ---- Kiểu strict field-level cho DepartSchema (dot-2315) ---- */
@@ -383,7 +474,8 @@ function catalogRowsSchema<T>(
   return z
     .unknown()
     .superRefine((value, ctx) => {
-      if (!Array.isArray(value)) return;
+      scanUnsafeData(value, ctx);
+    if (!Array.isArray(value)) return;
       for (let i = 0; i < value.length; i += 1) {
         if (!(i in value)) {
           ctx.addIssue({ code: z.ZodIssueCode.custom, message });
@@ -446,9 +538,18 @@ export const StaffDutyRowsSchema = catalogRowsSchema(
 
 // SQL gốc SELECT DISTINCT 6 cột nên trùng nguyên bộ cột đã
 // select là payload lệch spec (dutyCode luôn null, không xét).
+// Vòng 68 S4: DISTINCT của SQL Server so chuỗi không phân
+// biệt hoa-thường và bỏ khoảng trắng cuối nên bộ cột chỉ khác
+// hoa-thường/khoảng trắng cuối cũng là trùng đã bị DISTINCT
+// gộp ở gốc, không thể cùng xuất hiện.
 export const DutyStaffRowsSchema = catalogRowsSchema(
   DutyStaffSchema,
-  (row) => JSON.stringify([row.staffName, row.staffPY, row.staffGh, row.ks, row.ksmc, row.kspy]),
+  (row) =>
+    JSON.stringify(
+      [row.staffName, row.staffPY, row.staffGh, row.ks, row.ksmc, row.kspy].map(
+        (v) => (typeof v === 'string' ? v.replace(/ +$/, '').toLowerCase() : v),
+      ),
+    ),
   'máy chủ trả danh sách bác sĩ theo chức vụ không hợp lệ',
 );
 
@@ -666,6 +767,7 @@ export type CashPay = z.infer<typeof CashPaySchema>;
 export const CashPayRowsSchema = z
   .unknown()
   .superRefine((value, ctx) => {
+    scanUnsafeData(value, ctx);
     if (!Array.isArray(value)) return;
     for (let i = 0; i < value.length; i += 1) {
       if (!(i in value)) {
