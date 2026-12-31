@@ -20,6 +20,8 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
  * đọc màn hình. Tab đang chọn nay dùng cặp màu hệ thống
  * Highlight/HighlightText kèm gạch chân (dấu hiệu không chỉ màu),
  * viền tiêu điểm ép về Highlight; giao diện thường giữ nguyên.
+ * Vòng 91 S2: nút tab bổ sung ring tiêu điểm như mọi nút khác
+ * trong src/app (trước đây chỉ có outline).
  */
 const TABS = [
   { key: 'bang', label: 'Bảng dạng bào chế', testId: 'tab-bang' },
@@ -79,7 +81,7 @@ export function DrugFormulationTabs({
   };
 
   const btn =
-    'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border px-4 text-sm font-semibold shadow-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]';
+    'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border px-4 text-sm font-semibold shadow-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2';
   return (
     <div className="w-full max-w-none bg-white text-[#1f2a33] shadow-none">
       <div role="tablist" aria-label="Dạng bào chế" aria-orientation="horizontal" className="flex w-full max-w-none flex-wrap gap-2 border-b border-[#d0d7de] bg-white pb-2 shadow-none">
