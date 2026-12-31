@@ -188,7 +188,17 @@ export async function validateSsoToken(
   client?: RedisReader,
 ): Promise<OperatorModel | null> {
   if (!token || !SSO_TOKEN_GUID_RE.test(token)) return null;
-  const redis = client ?? redisClient();
+  // Vòng 47 S1 (mẫu web-base-hosp dot-2691): khởi tạo client
+  // cũng trong try — thiếu/sai REDIS_URL (redisUrl throw) phải
+  // trả null đúng hợp đồng "null khi lỗi" ở trên, không ném
+  // lỗi ra caller; hai caller hiện tại đều bọc catch nhưng
+  // hợp đồng của hàm không được phụ thuộc caller nhớ bọc.
+  let redis: RedisReader;
+  try {
+    redis = client ?? redisClient();
+  } catch {
+    return null;
+  }
   let raw: string | null;
   try {
     raw = await withTimeout(redis.get(ssoRedisKey(token)), 5000);
@@ -213,10 +223,40 @@ export async function validateSsoToken(
     return null;
   }
   try {
-    await redis.expire(ssoRedisKey(token), SSO_SESSION_TTL_SECONDS);
+    // Vòng 47 S1 (mẫu web-base-hosp dot-2515, web-cis
+    // dot-1640): expire cũng phải có timeout như get — Redis
+    // treo ở lệnh expire trước đây treo adopt/return-sso-home
+    // vô hạn dù danh tính đã validate xong.
+    const refreshed = await withTimeout(
+      redis.expire(ssoRedisKey(token), SSO_SESSION_TTL_SECONDS),
+      5000,
+    );
+    // Vòng 47 S1 (mẫu web-base-hosp dot-2701, web-cis
+    // dot-1662): expire trả 0 = khóa đã bị xóa giữa get và
+    // expire (đăng xuất/đá phiên SSO song song) — token đã
+    // chết chắc chắn, không mint phiên BFF từ danh tính vừa
+    // đọc. Khác throw/timeout (không biết khóa còn hay mất)
+    // vẫn best-effort ở dưới, chốt bằng lần đọc lại.
+    if (refreshed === 0) return null;
   } catch {
     // Refresh TTL là best-effort (đúng GetCurrent nhưng không chặn adopt).
   }
+  // Vòng 47 S1 (mẫu web-base-hosp dot-2707): expire=1 chưa
+  // đủ — khóa bị ghi đè giữa get và expire (SSO đá phiên ghi
+  // SIDELINED, hoặc operator khác ghi lại cùng khóa) thì
+  // expire vẫn 1 và danh tính vừa đọc đã chết/bị thay, mint
+  // từ nó lệch GetCurrent gốc. Đọc lại sau expire: raw phải
+  // nguyên vẹn mới tin; đổi/mất/lỗi đọc lại đều fail-closed
+  // null (điều hướng sau validate lại từ đầu). Expire
+  // throw/timeout vẫn best-effort như cũ nếu raw còn nguyên
+  // ở lần đọc lại này.
+  let confirm: string | null;
+  try {
+    confirm = await withTimeout(redis.get(ssoRedisKey(token)), 5000);
+  } catch {
+    return null;
+  }
+  if (confirm !== raw) return null;
   return operator;
 }
 
