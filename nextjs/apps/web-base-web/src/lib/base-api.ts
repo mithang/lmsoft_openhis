@@ -1159,8 +1159,13 @@ export const SysMedicineFormulationGridPagedSchema = makeBasePagedSchema(
 function catalogGridRowsSchema<T extends Record<string, unknown>>(
   rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>,
   pk: string,
-  code: string,
+  // Vòng 55 S4: code=null cho họ không có trường mã bị repo
+  // chặn trùng (ứng dụng hệ thống chỉ có Id/Name/Host);
+  // orgField cho họ lọc OrganizeId = @orgId đẳng thức — mọi
+  // dòng cùng một cơ sở, lẫn cơ sở khác là lệch spec.
+  code: string | null,
   label: string,
+  orgField?: string,
 ) {
   return z
     .unknown()
@@ -1180,18 +1185,24 @@ function catalogGridRowsSchema<T extends Record<string, unknown>>(
     .transform((rows, ctx) => {
       const seenIds = new Set<string>();
       const seenCodes = new Set<string>();
+      let orgKey: string | null = null;
       for (const row of rows) {
         const rawId = row[pk];
         const idKey =
           typeof rawId === 'string'
             ? `s:${rawId.trim().toLowerCase()}`
             : `n:${String(rawId)}`;
-        const rawCode = row[code];
+        const rawCode = code === null ? null : row[code];
         const normalizedCode =
           typeof rawCode === 'string' ? rawCode.trim().toLowerCase() : '';
+        const rawOrg = orgField === undefined ? null : row[orgField];
+        const rowOrgKey =
+          typeof rawOrg === 'string' ? rawOrg.trim().toLowerCase() : '';
+        if (orgField !== undefined && orgKey === null) orgKey = rowOrgKey;
         if (
           seenIds.has(idKey) ||
-          (normalizedCode !== '' && seenCodes.has(normalizedCode))
+          (normalizedCode !== '' && seenCodes.has(normalizedCode)) ||
+          (orgField !== undefined && rowOrgKey !== orgKey)
         ) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
@@ -1300,6 +1311,121 @@ export const SysGlobalConfigGridPagedSchema = bareListPagedSchema(
   SysGlobalConfigGridRowsSchema,
 );
 
+// Vòng 55 S4: bốn lưới mảng trần còn lại qua BasePagedSchema
+// record lỏng trong khi form 'row' của chính chúng đã typed
+// (ứng dụng/chức vụ dot-2380/2381, hai lưới phục hồi chức năng
+// dot-2378): dòng {}/sai kiểu/thiếu trường, trùng khóa chính/
+// mã và mảng thưa có lỗ đều qua thành lưới giả, đối tượng phân
+// trang cũng qua dù gốc không bao giờ trả. Spec gốc đối chiếu
+// trực tiếp HOSP.API + repo:
+// - Application_GetGridJson: SysApplicationRepo.GetList()
+//   IQueryable().ToList() không lọc zt ("bao gồm cả vô hiệu")
+//   nên zt '0'/null giữ; entity 8 property KHÔNG có px,
+//   Id identityIdStr như form, không trường mã nên chỉ chặn
+//   trùng Id (không chốt trùng Name — repo không chặn).
+// - Duty_GetGridJson: SysDutyRepo.GetList select * Sys_Duty
+//   không lọc zt; repo ghi chặn trùng Code toàn cục.
+// - RehabChargeClassification_GetRehabChargeClassificationList:
+//   repo lọc OrganizeId == @orgId đẳng thức (mọi dòng cùng
+//   một cơ sở, OrganizeId không trắng), không lọc zt; repo
+//   ghi chặn trùng Code.
+// - RehabChargeItem_GetRehabChargeItemList: SQL kf_sfxm.* +
+//   sfflName LEFT JOIN kf_sffl WHERE sfxm.OrganizeId=@orgId
+//   (cùng cơ sở, sfflName null khi join miss giữ), không lọc
+//   zt; CollectionMethod int non-nullable (0 giữ), duration
+//   int? (0/null giữ); repo ghi chặn trùng Code.
+// Cả bốn đều List/IList mảng trần nên đối tượng phân trang là
+// lệch spec (bareListPagedSchema, tổng/trang suy ra thật).
+// Trường còn lại cùng spec form: chuỗi null/trắng thật,
+// CreateTime không trắng, LastModifyTime/px nullable (px 0
+// giữ), mọi trường luôn có mặt, trường lạ passthrough; []
+// thật giữ nguyên. Trùng khóa chính/mã/cơ sở so bỏ khoảng
+// trắng bao + không phân biệt hoa-thường theo SQL Server như
+// vòng 53/54; mã null/trắng lặp lại vẫn qua. Action 'paged'
+// khác giữ BasePagedSchema dùng chung như cũ.
+export const ApplicationGridRowsSchema = catalogGridRowsSchema(
+  z
+    .object({
+      Id: identityIdStr,
+      Name: nullableStr,
+      Host: nullableStr,
+      CreatorCode: nullableStr,
+      CreateTime: nonBlankStr,
+      LastModifyTime: nullableStr,
+      LastModifierCode: nullableStr,
+      zt: nullableStr,
+    })
+    .passthrough(),
+  'Id',
+  null,
+  'ứng dụng hệ thống',
+);
+
+export const DutyGridRowsSchema = catalogGridRowsSchema(
+  z
+    .object({
+      Id: nonBlankStr,
+      Name: nullableStr,
+      Code: nullableStr,
+      Description: nullableStr,
+      ...auditShape,
+    })
+    .passthrough(),
+  'Id',
+  'Code',
+  'chức vụ',
+);
+
+export const RehabChargeClassificationGridRowsSchema =
+  catalogGridRowsSchema(
+    z
+      .object({
+        sfflId: nonBlankStr,
+        OrganizeId: nonBlankStr,
+        Code: nullableStr,
+        Name: nullableStr,
+        py: nullableStr,
+        ...auditShape,
+      })
+      .passthrough(),
+    'sfflId',
+    'Code',
+    'phân loại phí phục hồi chức năng',
+    'OrganizeId',
+  );
+
+export const RehabChargeItemGridRowsSchema = catalogGridRowsSchema(
+  z
+    .object({
+      sfxmId: nonBlankStr,
+      OrganizeId: nonBlankStr,
+      dw: nullableStr,
+      CollectionMethod: entityInt,
+      Code: nullableStr,
+      Name: nullableStr,
+      sfflCode: nullableStr,
+      py: nullableStr,
+      duration: entityInt.nullable(),
+      ...auditShape,
+      sfflName: nullableStr,
+    })
+    .passthrough(),
+  'sfxmId',
+  'Code',
+  'hạng mục phí phục hồi chức năng',
+  'OrganizeId',
+);
+
+export const ApplicationGridPagedSchema = bareListPagedSchema(
+  ApplicationGridRowsSchema,
+);
+export const DutyGridPagedSchema = bareListPagedSchema(DutyGridRowsSchema);
+export const RehabChargeClassificationGridPagedSchema =
+  bareListPagedSchema(RehabChargeClassificationGridRowsSchema);
+export const RehabChargeItemGridPagedSchema = bareListPagedSchema(
+  RehabChargeItemGridRowsSchema,
+);
+
 const TYPED_PAGED_SCHEMAS: Record<
   string,
   z.ZodType<unknown, z.ZodTypeDef, unknown>
@@ -1317,9 +1443,14 @@ const TYPED_PAGED_SCHEMAS: Record<
   SysDiagnosis_GetGridJson: SysDiagnosisGridPagedSchema,
   SysDiagnosis_SurgeryGetGridJson: SurgeryGridPagedSchema,
   SysGlobalConfig_GetGridJson: SysGlobalConfigGridPagedSchema,
+  Application_GetGridJson: ApplicationGridPagedSchema,
+  Duty_GetGridJson: DutyGridPagedSchema,
+  RehabChargeClassification_GetRehabChargeClassificationList:
+    RehabChargeClassificationGridPagedSchema,
+  RehabChargeItem_GetRehabChargeItemList: RehabChargeItemGridPagedSchema,
 };
 
-/** Danh sách action 'paged' đã typed (cách dùng thuốc vòng 40 + sáu lưới từ điển vòng 53 + bốn lưới danh mục vòng 54). */
+/** Danh sách action 'paged' đã typed (cách dùng thuốc vòng 40 + sáu lưới từ điển vòng 53 + bốn lưới danh mục vòng 54 + bốn lưới mảng trần vòng 55). */
 export const BASE_TYPED_PAGED_ACTIONS: readonly string[] = Object.freeze(
   Object.keys(TYPED_PAGED_SCHEMAS),
 );
