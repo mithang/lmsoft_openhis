@@ -89,12 +89,82 @@ export const SysUserRowSchema = z
   .passthrough();
 export type SysUserRow = z.infer<typeof SysUserRowSchema>;
 
+/**
+ * Vòng 52 S4: cắt field bí mật khỏi dòng người dùng trước khi trả
+ * browser phải khớp chính sách Safe() phía HOSP.API
+ * (BaseController.StripSecrets: mọi khóa chứa password/secretkey
+ * hoặc đúng accesskey, không phân biệt hoa-thường, đệ quy mọi
+ * cấp) và mở rộng cho token/khóa phiên. Trước đây toPublicUser
+ * chỉ xóa đúng hai khóa camelCase cấp ngoài
+ * `userPassword`/`userSecretkey`, nên biến thể vendor đổi cách
+ * serialize (`UserPassword`, `USER_PASSWORD`, `user_password`),
+ * khóa bí mật khác (`accessToken`, `appSecret`, `accessKey`) và
+ * object lồng (`logOnEntity.UserPassword`) vẫn đi nguyên văn qua
+ * `.passthrough()` ra /api/nguoi-dung. Nay so khóa sau khi bỏ
+ * gạch dưới/gạch ngang/khoảng trắng + hạ chữ thường, cắt đệ quy
+ * object/mảng lồng và `__proto__`; cờ `mustChangePassword` là
+ * boolean trạng thái (không phải bí mật) nên giữ nguyên, field
+ * lạ hợp lệ khác (mô tả, thứ tự…) vẫn passthrough như cũ.
+ * Trần sâu 64: lồng sâu hơn bị thay null thay vì đệ quy tràn
+ * ngăn xếp hoặc giữ nguyên phần chưa kiểm (fail-closed).
+ */
+const PUBLIC_USER_MAX_DEPTH = 64;
+const SENSITIVE_USER_KEYS = new Set([
+  'pwd',
+  'secret',
+  'accesskey',
+  'apikey',
+  'privatekey',
+  'authorization',
+  'cookie',
+  'setcookie',
+  'sessionid',
+]);
+
+function isSensitiveUserKey(key: string): boolean {
+  const normalized = key.toLowerCase().replace(/[_\-\s]+/g, '');
+  if (normalized === 'mustchangepassword') return false;
+  return (
+    normalized.includes('password') ||
+    normalized.includes('secretkey') ||
+    normalized.endsWith('pwd') ||
+    normalized.endsWith('token') ||
+    normalized.endsWith('secret') ||
+    normalized.endsWith('apikey') ||
+    normalized.endsWith('accesskey') ||
+    normalized.endsWith('privatekey') ||
+    SENSITIVE_USER_KEYS.has(normalized)
+  );
+}
+
+function stripSensitiveUserValue(value: unknown, depth: number): unknown {
+  if (depth > PUBLIC_USER_MAX_DEPTH) return null;
+  if (Array.isArray(value)) {
+    const out: unknown[] = [];
+    for (let i = 0; i < value.length; i += 1) {
+      out.push(
+        i in value ? stripSensitiveUserValue(value[i], depth + 1) : null,
+      );
+    }
+    return out;
+  }
+  if (value && typeof value === 'object') {
+    const proto: unknown = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) return value;
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (k === '__proto__' || isSensitiveUserKey(k)) continue;
+      out[k] = stripSensitiveUserValue(v, depth + 1);
+    }
+    return out;
+  }
+  return value;
+}
+
 /** Loại bỏ mọi field nhạy cảm trước khi trả client (phòng vendor đổi code). */
 export function toPublicUser(raw: unknown): SysUserRow {
   const parsed = SysUserRowSchema.parse(raw) as Record<string, unknown>;
-  delete parsed['userPassword'];
-  delete parsed['userSecretkey'];
-  return parsed as SysUserRow;
+  return stripSensitiveUserValue(parsed, 0) as SysUserRow;
 }
 
 /** Sort client → tên property SysUserVO vendor dùng trong ORDER BY. */
