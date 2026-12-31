@@ -59,15 +59,12 @@ describe('dot-1543 BaseWeb sqlx + CategoryCode ItemsData selector', () => {
     expect(actions).not.toContain('SysChargeClassification_GetTreeSelectJson');
   });
 
-  it('options ItemsData: hiện Tên (mã), gửi mã, trùng mã khác tên mơ hồ bị bỏ', () => {
+  it('options ItemsData: hiện Tên (mã), gửi mã; vòng51 trùng mơ hồ/dòng hỏng ném lỗi', () => {
     const opts = parseCodeSelectorOptions(
       [
         { id: 'US', text: 'Siêu âm' },
         { id: 'CT', text: 'Chụp cắt lớp' },
         { id: 'US', text: 'Siêu âm' },
-        { id: '', text: 'Thiếu mã' },
-        { id: 'XX', text: '' },
-        null,
       ],
       itemsSpec,
     );
@@ -82,14 +79,19 @@ describe('dot-1543 BaseWeb sqlx + CategoryCode ItemsData selector', () => {
     expect(isUnknownChangedCode(opts, 'LA', 'LA')).toBe(false);
     expect(isUnknownChangedCode(opts, 'US', 'LA')).toBe(true);
     expect(isUnknownChangedCode(opts, 'US', '')).toBe(false);
-    const ambiguous = parseCodeSelectorOptions(
+    for (const bad of [
       [
         { id: 'US', text: 'Siêu âm' },
         { id: 'US', text: 'Tên khác' },
       ],
-      itemsSpec,
-    );
-    expect(ambiguous).toEqual([]);
+      [{ id: '', text: 'Thiếu mã' }],
+      [{ id: 'XX', text: '' }],
+      [null],
+    ]) {
+      expect(() => parseCodeSelectorOptions(bad, itemsSpec)).toThrow(
+        'Dữ liệu danh sách chọn mã không hợp lệ',
+      );
+    }
   });
 
   it('wire CRUD: sqlx tùy chọn ở thu phí, CategoryCode required ở 2 trang cơ sở', () => {

@@ -20,9 +20,15 @@ describe('dot-2050 Base Web', () => {
     expect(identityFromOperator({ userCode: [], userName: Infinity } as never))
       .toEqual({ userCode: '', userName: '' });
     const opts = parseCodeSelectorOptions(
-      [{ code: { x: 1 }, name: 'X' }, { code: ' A ', name: 'Tên A' }, { code: 5, name: { y: 2 } }],
+      [{ code: ' A ', name: 'Tên A' }],
       { valueFields: ['code'], labelFields: ['name'] });
     expect(opts.map((o) => o.value)).toEqual(['A']);
+    // Vòng 51 S4: mã/tên object không còn bỏ dòng lặng mà ném lỗi rõ.
+    for (const bad of [[{ code: { x: 1 }, name: 'X' }], [{ code: 5, name: { y: 2 } }]]) {
+      expect(() =>
+        parseCodeSelectorOptions(bad, { valueFields: ['code'], labelFields: ['name'] }),
+      ).toThrow('Dữ liệu danh sách chọn mã không hợp lệ');
+    }
     expect(editInitialValue({ name: 'x' }, { a: 1 })).toBe('');
     expect(editInitialValue({ name: 'x' }, Infinity)).toBe('');
     expect(editInitialValue({ name: 'x', type: 'checkbox' }, false)).toBe('false'); // dot-2054: bool field thường -> ''
