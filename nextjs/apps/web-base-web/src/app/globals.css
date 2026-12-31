@@ -2881,3 +2881,60 @@ main :where(svg, video, iframe, canvas) {
     outline-color: Highlight;
   }
 }
+
+/* Vòng 55 S5 web-base-web — rà CSS mẫu 3 (thanh trên xanh đậm
+   #003087, menu ngang trắng, không thanh bên, nội dung trải hết
+   màn hình, trắng/xám chủ đạo, một màu xanh, không chuyển màu).
+   Bốn khiếm khuyết thật còn lại ở lớp nền được sửa tối thiểu tại
+   đây, đặt cuối tệp để thắng lớp trước cùng độ ưu tiên:
+   (1) chữ phụ và nhãn cổng trên thanh trên còn mang hai xanh
+   nhạt ngoài bảng màu mẫu 3, trong khi chữ thương hiệu kề bên
+   đã là trắng trên cùng nền xanh đậm;
+   (2) danh mục thả xuống của menu ngang còn bóng đổ lớn của
+   tiện ích tại chỗ, lệch vẻ phẳng nghiêm túc của khung mẫu 3
+   (thanh trên, menu ngang, chân trang đều đã bỏ bóng);
+   (3) in ấn mới ẩn khung điều hướng và nút bấm, chưa ẩn đường
+   dẫn phân cấp trong nội dung chính, thanh hành động dính đáy
+   biểu mẫu (nút đã ẩn nên chỉ còn thanh trống có viền và đệm,
+   lại mang lề âm hai bên) và lớp phủ hộp thoại xác nhận cố
+   định toàn màn hình khi hộp thoại đang mở;
+   (4) đích bỏ qua tới biểu mẫu đăng nhập trải hết chiều ngang
+   và mang tiện ích bỏ viền tiêu điểm, nên vòng tiêu điểm lệch
+   ra ngoài của lớp nền bị cắt hai mép bởi cắt tràn ngang của
+   thân trang, cùng lỗi vòng 52 đã sửa cho nội dung chính. */
+
+/* (1) Chữ trên thanh trên chỉ còn trắng trên xanh đậm #003087
+   (11,85:1, đạt AA chữ thường), không xanh nhạt thứ hai. */
+.his-topbar [class~='text-[#C2DCEC]'],
+.his-topbar [class~='text-[#EAF4FA]'] {
+  color: #ffffff;
+}
+
+/* (2) Danh mục thả xuống phẳng như khung: bỏ bóng, giữ viền xám
+   mẫu 3 của tiện ích tại chỗ để vẫn tách khỏi nội dung dưới. */
+.his-menu-details > ul {
+  box-shadow: none;
+}
+
+/* (3) In ấn chỉ còn nội dung chính: ẩn đường dẫn phân cấp,
+   thanh hành động dính đáy và lớp phủ hộp thoại xác nhận. */
+@media print {
+  nav[aria-label='Đường dẫn phân cấp'],
+  .his-dialog-backdrop,
+  .his-form-actions {
+    display: none !important;
+  }
+}
+
+/* (4) Vòng tiêu điểm vẽ vào trong mép đích bỏ qua đăng nhập,
+   vẫn viền 3px xanh đậm #003087 trên trắng (11,85:1); bộ chọn
+   nặng hơn tiện ích bỏ viền nên thắng mà không sửa trang. */
+.his-login-panel:focus-visible {
+  outline: 3px solid #003087;
+  outline-offset: -3px;
+}
+@media (forced-colors: active) {
+  .his-login-panel:focus-visible {
+    outline-color: Highlight;
+  }
+}
