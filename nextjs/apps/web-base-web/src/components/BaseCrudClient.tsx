@@ -658,6 +658,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   // loadFailed tách lỗi tải danh sách để hiện nút tải lại thật và
   // trạng thái rỗng đúng loại.
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  // Vòng 52 S6: lỗi chưa chọn loại từ điển gắn vào chính ô chọn
+  // (aria-invalid/aria-describedby + focus) như lỗi trường biểu
+  // mẫu, thay vì chỉ banner chung ở xa ô cần sửa.
+  const [typeError, setTypeError] = useState('');
   // dot-3359: hủy form đã sửa xác nhận bằng hộp thoại ocean.
   const [confirmDiscardForm, setConfirmDiscardForm] = useState(false);
   // dot-3365: hành động dòng/toolbar có confirm + xóa bản ghi cũng
@@ -1027,6 +1031,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     setForm(null);
     setEditingId('');
     setFieldErrors({});
+    setTypeError('');
     setError('');
     setNotice('');
     // Gốc: bấm node cây xóa keyword rồi tìm lại theo loại đó.
@@ -1048,7 +1053,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   function requireType(): boolean {
     if (!config.itemsTypeFilter || selectedTypeId) return true;
     setNotice('');
+    setTypeError('Vui lòng chọn loại từ điển trước.');
     setError('Vui lòng chọn loại từ điển trước.');
+    // Vòng 52 S6: chặn tìm/thêm/sửa trước khi ghi và đưa tiêu
+    // điểm về đúng ô chọn còn thiếu để chọn ngay.
+    typeSelectRef.current?.focus();
     return false;
   }
 
@@ -1772,12 +1781,16 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
       {config.itemsTypeFilter ? (
         <div className="mt-3 flex flex-wrap items-end gap-2">
-          <label className="min-w-0 flex-1 basis-64 text-sm font-medium text-[#1f2a33]">
-            Loại từ điển
+          <label htmlFor={`${formIdPrefix}-items-type`} className="min-w-0 flex-1 basis-64 text-sm font-medium text-[#1f2a33]">
+            Loại từ điển <span aria-hidden="true" className="text-red-700">*</span>
             <select
+              id={`${formIdPrefix}-items-type`}
               ref={typeSelectRef}
               aria-label="Loại từ điển"
-              className={inputCls}
+              aria-required="true"
+              aria-invalid={typeError ? true : undefined}
+              aria-describedby={typeError ? `${formIdPrefix}-items-type-error` : undefined}
+              className={inputCls + (typeError ? inputErrorCls : '')}
               value={selectedTypeId}
               aria-disabled={treeState !== 'ready' || treeOptions.length === 0}
               onChange={(e) => chooseType(e.target.value)}
@@ -1791,6 +1804,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 <option key={o.value} value={o.value}>{o.label}</option>
               ))}
             </select>
+            {typeError ? (
+              <span id={`${formIdPrefix}-items-type-error`} className="mt-1 block text-sm font-medium text-red-700">
+                {typeError}
+              </span>
+            ) : null}
           </label>
           {treeState === 'error' ? (
             <>
