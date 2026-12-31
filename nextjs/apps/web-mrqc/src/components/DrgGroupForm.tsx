@@ -106,6 +106,9 @@ export function DrgGroupForm() {
   const batchSeqRef = useRef(0);
 
   async function runSingle() {
+    // MRQC r11 S3: nút giữ focus bằng aria-disabled nên chặn gửi
+    // trùng tại đây thay cho disabled.
+    if (phase === 'loading') return;
     const target = zyh.trim();
     if (target === '') {
       setPhase('error');
@@ -155,6 +158,7 @@ export function DrgGroupForm() {
   }
 
   async function runBatch() {
+    if (batchPhase === 'loading') return;
     const seq = ++batchSeqRef.current;
     setBatchPhase('loading');
     setBatchError('');
@@ -199,7 +203,7 @@ export function DrgGroupForm() {
         </ul>
       </div>
 
-      <section aria-label="Tra cứu nhóm DRG một hồ sơ" className="rounded-lg border border-slate-200 bg-white p-4">
+      <section aria-label="Tra cứu nhóm DRG một hồ sơ" aria-busy={phase === 'loading'} className="rounded-lg border border-slate-200 bg-white p-4">
         <h2 className="text-lg font-semibold text-slate-900">Nhóm DRG một hồ sơ</h2>
         <form
           className="mt-3 flex flex-wrap items-end gap-3"
@@ -211,6 +215,9 @@ export function DrgGroupForm() {
           <label className="block">
             <span className="text-sm font-medium text-slate-700">Số hồ sơ</span>
             <input
+              name="zyh"
+              enterKeyHint="search"
+              autoComplete="off"
               className="mt-1 block min-h-[44px] w-48 rounded-md border border-slate-300 px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
               value={zyh}
               onChange={(e) => { setZyh(e.target.value); if (zyhInvalid) setZyhInvalid(false); }}
@@ -223,8 +230,8 @@ export function DrgGroupForm() {
           </label>
           <button
             type="submit"
-            disabled={phase === 'loading'}
-            className="min-h-[44px] rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] disabled:opacity-50"
+            aria-disabled={phase === 'loading' || undefined}
+            className={`min-h-[44px] rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${phase === 'loading' ? ' cursor-not-allowed opacity-50' : ''}`}
           >
             {phase === 'loading' ? 'Đang nhóm…' : 'Nhóm DRG'}
           </button>
@@ -308,7 +315,7 @@ export function DrgGroupForm() {
         )}
       </section>
 
-      <section aria-label="Nhóm DRG hàng loạt" className="rounded-lg border border-slate-200 bg-white p-4">
+      <section aria-label="Nhóm DRG hàng loạt" aria-busy={batchPhase === 'loading'} className="rounded-lg border border-slate-200 bg-white p-4">
         <h2 className="text-lg font-semibold text-slate-900">Nhóm hàng loạt (2 hồ sơ mẫu kiểm chứng)</h2>
         <p className="mt-1 text-sm text-slate-600">
           Chạy bộ xử lý cho 2 hồ sơ kiểm chứng cố định: hồ sơ thật 01000 dựng từ hệ thống gốc và ví dụ mẫu của nhà cung cấp gốc 22058878
@@ -317,8 +324,8 @@ export function DrgGroupForm() {
         <button
           type="button"
           onClick={() => void runBatch()}
-          disabled={batchPhase === 'loading'}
-          className="mt-3 min-h-[44px] rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] disabled:opacity-50"
+          aria-disabled={batchPhase === 'loading' || undefined}
+          className={`mt-3 min-h-[44px] rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${batchPhase === 'loading' ? ' cursor-not-allowed opacity-50' : ''}`}
         >
           {batchPhase === 'loading' ? 'Đang nhóm…' : 'Chạy nhóm hàng loạt (2 hồ sơ mẫu kiểm chứng)'}
         </button>

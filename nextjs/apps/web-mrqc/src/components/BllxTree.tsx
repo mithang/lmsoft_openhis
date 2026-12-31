@@ -177,6 +177,7 @@ export function BllxTree() {
           Tìm mẫu bệnh án (tên hoặc mã mẫu)
           <input
             type="search"
+            name="bllx-query"
             enterKeyHint="search"
             autoComplete="off"
             value={query}
@@ -243,15 +244,18 @@ export function BllxTree() {
                     onClick={() => setExpanded((prev) => ({ ...prev, [id]: !prev[id] }))}
                     className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-300 text-base font-bold text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] disabled:opacity-50"
                   >
-                    {isOpen ? '−' : '+'}
+                    <span aria-hidden="true">{isOpen ? '−' : '+'}</span>
                   </button>
                   <button
                     type="button"
                     aria-label={`Xem chi tiết loại ${fmt(firstNonBlank(node.type.Bllxmc, node.type.Bllx))}`}
+                    aria-pressed={selectedType === node.type}
                     aria-controls="mrqc-bllx-detail"
                     onClick={(e) => {
                       detailTriggerRef.current = e.currentTarget;
-                      setSelectedType(node.type);
+                      // MRQC r11 S3: bấm lại dòng đang chọn thì đóng,
+                      // aria-pressed nói đúng trạng thái theo dòng.
+                      setSelectedType(selectedType === node.type ? null : node.type);
                       setSelectedTemplate(null);
                     }}
                     className="min-h-[44px] text-left text-base font-semibold text-slate-900 underline decoration-slate-300 underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
@@ -276,10 +280,11 @@ export function BllxTree() {
                           <button
                             type="button"
                     aria-label={`Xem chi tiết mẫu ${fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} (${fmt(tpl.Mbbm)})`}
+                    aria-pressed={selectedTemplate === tpl}
                     aria-controls="mrqc-bllx-detail"
                             onClick={(e) => {
                               detailTriggerRef.current = e.currentTarget;
-                              setSelectedTemplate(tpl);
+                              setSelectedTemplate(selectedTemplate === tpl ? null : tpl);
                               setSelectedType(null);
                             }}
                             className="min-h-[44px] text-left text-sm text-slate-800 underline decoration-slate-300 underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
@@ -314,10 +319,11 @@ export function BllxTree() {
                   <button
                     type="button"
                     aria-label={`Xem chi tiết mẫu ${fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} (${fmt(tpl.Mbbm)})`}
+                    aria-pressed={selectedTemplate === tpl}
                     aria-controls="mrqc-bllx-detail"
                     onClick={(e) => {
                       detailTriggerRef.current = e.currentTarget;
-                      setSelectedTemplate(tpl);
+                      setSelectedTemplate(selectedTemplate === tpl ? null : tpl);
                       setSelectedType(null);
                     }}
                     className="min-h-[44px] text-left text-sm text-amber-900 underline decoration-amber-300 underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
@@ -334,12 +340,12 @@ export function BllxTree() {
       {selected ? (
         <section
           id="mrqc-bllx-detail"
-          aria-label={selected.title}
+          aria-labelledby="mrqc-bllx-detail-heading"
           data-testid="bllx-tree-detail"
           className="mt-4 rounded-md border border-slate-200 bg-white p-4"
         >
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold text-slate-900">{selected.title}</h2>
+            <h2 id="mrqc-bllx-detail-heading" className="text-lg font-semibold text-slate-900">{selected.title}</h2>
             <AppButton
               variant="secondary"
               aria-label={`Đóng ${selected.title.toLowerCase()}`}

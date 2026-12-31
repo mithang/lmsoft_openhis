@@ -86,6 +86,10 @@ export function PatientSearch() {
       loadedFilters.jsrq !== filters.jsrq ||
       trimmedCode(loadedFilters.srz) !== trimmedCode(filters.srz));
   const loadedCurrent = loadedFilters !== null && !filtersChanged;
+  // MRQC r11 S3: khoảng ngày ngược máy chủ trả 400 — đánh dấu cả hai
+  // ô ngày aria-invalid/describedby ngay khi nhập, không chặn gửi
+  // (máy chủ vẫn là nguồn phán quyết).
+  const dateRangeInvalid = filters.ksrq !== '' && filters.jsrq !== '' && filters.ksrq > filters.jsrq;
 
   return (
     <div className="mt-4">
@@ -97,11 +101,14 @@ export function PatientSearch() {
         className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"
         role="search"
         aria-label="Biểu mẫu tìm kiếm hồ sơ chờ kiểm soát chất lượng"
+        aria-busy={loading}
       >
         <div className="grid gap-4 md:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Loại bệnh nhân
             <select
+              name="brbz"
+              autoComplete="off"
               value={filters.brbz}
               onChange={(e) => setFilters({ ...filters, brbz: e.target.value })}
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
@@ -114,6 +121,10 @@ export function PatientSearch() {
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Từ khóa tìm kiếm
             <input
+              type="search"
+              name="srz"
+              enterKeyHint="search"
+              autoComplete="off"
               value={filters.srz}
               onChange={(e) => setFilters({ ...filters, srz: e.target.value })}
               placeholder="Tên / số nhập viện / số giường…"
@@ -124,6 +135,9 @@ export function PatientSearch() {
             Từ ngày
             <input
               type="date"
+              name="ksrq"
+              aria-invalid={dateRangeInvalid ? true : undefined}
+              aria-describedby={dateRangeInvalid ? 'mrqc-patient-date-range-error' : undefined}
               value={filters.ksrq}
               onChange={(e) => setFilters({ ...filters, ksrq: e.target.value })}
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
@@ -133,12 +147,20 @@ export function PatientSearch() {
             Đến ngày
             <input
               type="date"
+              name="jsrq"
+              aria-invalid={dateRangeInvalid ? true : undefined}
+              aria-describedby={dateRangeInvalid ? 'mrqc-patient-date-range-error' : undefined}
               value={filters.jsrq}
               onChange={(e) => setFilters({ ...filters, jsrq: e.target.value })}
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             />
           </label>
         </div>
+        {dateRangeInvalid ? (
+          <p id="mrqc-patient-date-range-error" className="text-sm text-red-700">
+            Từ ngày phải trước hoặc bằng Đến ngày — sửa khoảng ngày rồi bấm Tìm hồ sơ.
+          </p>
+        ) : null}
         <div>
           <AppButton type="submit" loading={loading}>
             Tìm hồ sơ
@@ -149,8 +171,8 @@ export function PatientSearch() {
       {error ? (
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
           <span role="alert">{error} Danh sách trống ở đây không có nghĩa là không có hồ sơ nào.</span>
-          <button type="button" aria-label="Thử lại tìm hồ sơ" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" disabled={loading}
-            onClick={() => void load(requestedFilters ?? filters)}>Thử lại</button>
+          <button type="button" aria-label="Thử lại tìm hồ sơ" aria-disabled={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
+            onClick={() => { if (!loading) void load(requestedFilters ?? filters); }}>Thử lại</button>
         </div>
       ) : null}
 
@@ -161,7 +183,7 @@ export function PatientSearch() {
           {loading ? ' — đang tải lại, danh sách bên dưới là của lần tìm trước' : ''}
         </p>
       ) : null}
-      <div className="mt-4" data-testid="patient-search-result">
+      <div className="mt-4" data-testid="patient-search-result" aria-busy={loading}>
         <AppTable
           caption="Danh sách hồ sơ chờ kiểm soát chất lượng"
           columns={[
