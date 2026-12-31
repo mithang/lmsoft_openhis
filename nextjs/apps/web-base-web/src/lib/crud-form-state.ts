@@ -13,6 +13,30 @@ export function crudFieldDomId(prefix: string, fieldName: string): string {
   return `${clean(prefix) || 'crud'}-field-${clean(fieldName) || 'x'}`;
 }
 
+/**
+ * Vòng 44 S1: sửa một trường thì xóa lỗi của chính trường đó và
+ * tắt banner chung nếu banner đang là đúng thông điệp của
+ * trường đó (failField đặt cùng thông điệp vào cả hai nơi) —
+ * trước đây banner đỏ còn nguyên sau khi đã sửa đúng, tới lần
+ * bấm Lưu kế tiếp mới tắt. Banner khác thông điệp (lỗi tải
+ * danh sách, lỗi máy chủ khi lưu) không bị gõ phím xóa mất;
+ * trường được sửa không có lỗi thì trả nguyên tham chiếu cũ.
+ */
+export function clearCrudFieldError(
+  fieldErrors: Record<string, string>,
+  bannerError: string,
+  fieldName: string,
+): { fieldErrors: Record<string, string>; bannerError: string } {
+  const message = fieldErrors[fieldName];
+  if (!message) return { fieldErrors, bannerError };
+  const rest = { ...fieldErrors };
+  delete rest[fieldName];
+  return {
+    fieldErrors: rest,
+    bannerError: bannerError === message ? '' : bannerError,
+  };
+}
+
 /** Id phần tử thông báo lỗi của trường, gắn qua aria-describedby. */
 export function crudFieldErrorId(prefix: string, fieldName: string): string {
   return `${crudFieldDomId(prefix, fieldName)}-error`;
