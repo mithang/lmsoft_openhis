@@ -5,7 +5,7 @@ import { ApiError } from '@his-next/api-client';
 import { formatDotNetTimestamp } from '@his-next/shared-types';
 import type { OperatorModel } from '@his-next/shared-types';
 import { baseApi } from './baseapi';
-import { getSession, SESSION_COOKIE } from './session';
+import { getSession, SESSION_COOKIE, withSessionRefresh } from './session';
 import { BFF_APP_ID, getUserToken } from './user-token';
 
 /**
@@ -167,7 +167,8 @@ export const DEPT_FILTER_FETCH_LIMIT = 1000;
  * 1804/1993), limit decimalIntParam(1,100) mặc định '20', kèm
  * refine offset thẳng hàng limit khi không lọc khoa (dot-1817);
  * chi tiết [account] quét limit 100 offset=scanned; lọc khoa nội
- * bộ 1000; MRQC không có withSessionRefresh ở list/detail — nên
+ * bộ 1000; vòng 5 S1 usersOk/usersError nhận req tùy chọn để gắn
+ * withSessionRefresh (route truyền req mới có hiệu lực) — nên
  * caller thật không đổi hành vi. Chỉ opts hỏng khi gọi thẳng mới
  * đổi: theo Sett/OR/BaseWeb/EMR/Herp/MRMS (chỉ nguyên thật, thập
  * phân không trunc như CIS dot-1607) offset hỏng/ngoài safe-int
@@ -442,12 +443,20 @@ export function usersUnauthorized(): NextResponse {
   );
 }
 
+/**
+ * Vòng 5 S1: req tùy chọn để gắn Set-Cookie gia hạn cookie phiên
+ * trượt vào response sau guard (getUsersOperator đã trượt phía máy
+ * chủ) — không truyền req thì giữ nguyên hành vi cũ, không
+ * Set-Cookie. Route /api/nguoi-dung(+/[account]) truyền req là
+ * việc của slice route; throttle/trần/secret do session.ts chốt.
+ */
 export function usersOk(
   data: SysUserRow[],
   total: number,
   extra?: Record<string, unknown>,
+  req?: NextRequest,
 ): NextResponse {
-  return NextResponse.json({
+  const res = NextResponse.json({
     ok: true,
     data,
     total,
@@ -455,19 +464,25 @@ export function usersOk(
     orgFiltered: true,
     ...extra,
   });
+  return req ? withSessionRefresh(req, res) : res;
 }
 
 /** Map lỗi upstream/auth thành `{ok:false, error, kind, detail?}`. */
-export function usersError(e: unknown, label: string): NextResponse {
+export function usersError(e: unknown, label: string, req?: NextRequest): NextResponse {
   if (e instanceof ApiError && (e.status === 401 || e.code === 40000 || e.code === 40001 || e.code === 'NO_ORGANIZE')) {
+    // 401 không bao giờ gia hạn cookie (vòng 4/5): phiên bị coi là
+    // không hợp lệ thì không phát lại Set-Cookie kéo dài nó.
     return NextResponse.json(
       { ok: false, error: 'Phiên đăng nhập không hợp lệ, vui lòng đăng nhập lại', kind: 'AUTH' },
       { status: 401 },
     );
   }
   const detail = friendlyErrorMessage(e, 'Lỗi máy chủ');
-  return NextResponse.json(
+  const res = NextResponse.json(
     { ok: false, error: `Không tải được ${label}`, kind: 'UPSTREAM', detail },
     { status: 502 },
   );
+  // Lỗi upstream sau guard: phiên BFF vẫn sống và đã trượt phía
+  // máy chủ, cookie trình duyệt đồng bộ theo như usersOk.
+  return req ? withSessionRefresh(req, res) : res;
 }
