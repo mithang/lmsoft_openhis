@@ -113,6 +113,22 @@ function isValidIdentityId(id: string): boolean {
   return id !== '' && id !== '*' && !/^[+-]?(Infinity|NaN)$/.test(id);
 }
 
+/**
+ * Vòng 58 S1b: khóa so trùng mã danh tính đã hạ thường — phía
+ * gốc so Id không phân biệt hoa-thường (SQL Server theo
+ * collation, domain UpdateAuthOrganizeList đếm cơ sở bằng
+ * Distinct OrdinalIgnoreCase) và schema lưới phía BFF vòng
+ * 53–55 cũng chặn trùng khóa chính theo khóa hạ thường.
+ * Trước đây parser phía giao diện so đúng từng ký tự nên hai
+ * dòng Id chỉ khác hoa-thường qua thành hai ứng dụng/cơ sở
+ * riêng biệt, payload lưu gửi cả hai mã của cùng một cơ sở
+ * và số đếm đã ủy quyền đếm một cơ sở thành hai. Mã trình
+ * kèm vẫn giữ nguyên văn, chỉ khóa so trùng là hạ thường.
+ */
+function identityKey(id: string): string {
+  return id.toLowerCase();
+}
+
 /** Danh sách ứng dụng cho ô chọn (Application_GetGridJson qua BFF). */
 export function parseApplicationOptions(data: unknown, count: unknown): AppOption[] | null {
   const rows: unknown[] | null = Array.isArray(data)
@@ -148,8 +164,8 @@ export function parseApplicationOptions(data: unknown, count: unknown): AppOptio
     const host = nullableText(r.Host);
     const zt = nullableText(r.zt);
     if (!isValidIdentityId(id) || name === undefined || host === undefined || zt === undefined) return null; // vòng14 tích hợp: '*' là dấu dùng chung SSO, không phải ứng dụng chọn được
-    if (seen.has(id)) return null;
-    seen.add(id);
+    if (seen.has(identityKey(id))) return null;
+    seen.add(identityKey(id));
     out.push({ id, name: name ?? '(chưa đặt tên)', host, zt });
   }
   return out;
@@ -198,11 +214,11 @@ export function parseAuthOrgNodes(data: unknown, count: unknown): AuthOrgNode[] 
       !Number.isSafeInteger(checkstate) ||
       checkstate < 0 ||
       checkstate > 2147483647 ||
-      seen.has(id)
+      seen.has(identityKey(id))
     ) {
       return null;
     }
-    seen.add(id);
+    seen.add(identityKey(id));
     out.push({ id, name: name ?? '(chưa đặt tên)', code, checked: checkstate > 0 });
   }
   return out;
@@ -231,8 +247,8 @@ export function buildUpdateAuthPayload(
     if (!(i in checkedOrgIds)) return null;
     const raw: unknown = checkedOrgIds[i];
     const id = typeof raw === 'string' ? raw.trim() : '';
-    if (!isValidIdentityId(id) || seen.has(id)) return null;
-    seen.add(id);
+    if (!isValidIdentityId(id) || seen.has(identityKey(id))) return null;
+    seen.add(identityKey(id));
     orgList.push(id);
   }
   if (orgList.length === 0) return null;
@@ -244,8 +260,18 @@ export function buildUpdateAuthPayload(
 export function savedAuthCount(nodes: readonly AuthOrgNode[]): number {
   // Vòng 19 S1: chỉ đếm checked đúng boolean true — giá trị runtime
   // truthy khác ('yes', 1) từng đếm thành cơ sở đã ủy quyền giả.
+  // Vòng 58 S1b: đếm theo khóa danh tính hạ thường và chỉ mã hợp
+  // lệ — hai biến thể hoa-thường của cùng cơ sở đếm một lần, mã
+  // dùng chung '*' không thành cơ sở đã ủy quyền.
   if (!Array.isArray(nodes)) return 0;
-  return nodes.filter((n) => !!n && typeof n === 'object' && n.checked === true).length;
+  const counted = new Set<string>();
+  for (const n of nodes) {
+    if (!n || typeof n !== 'object' || n.checked !== true) continue;
+    const id = typeof n.id === 'string' ? n.id.trim() : '';
+    if (!isValidIdentityId(id)) continue;
+    counted.add(identityKey(id));
+  }
+  return counted.size;
 }
 
 /**
@@ -280,8 +306,8 @@ export function authCheckstateMatches(
       return false;
     }
     const id = n.id.trim();
-    if (!isValidIdentityId(id) || seenNodeIds.has(id)) return false;
-    seenNodeIds.add(id);
+    if (!isValidIdentityId(id) || seenNodeIds.has(identityKey(id))) return false;
+    seenNodeIds.add(identityKey(id));
   }
   if (action === 'Application_UpdateAuthOrganizeList') {
     if (!Array.isArray(orgList) || orgList.length === 0) return false;
@@ -290,11 +316,16 @@ export function authCheckstateMatches(
       if (!(i in orgList)) return false;
       const raw: unknown = orgList[i];
       const id = typeof raw === 'string' ? raw.trim() : '';
-      if (!isValidIdentityId(id) || expected.has(id)) return false;
-      expected.add(id);
+      if (!isValidIdentityId(id) || expected.has(identityKey(id))) return false;
+      expected.add(identityKey(id));
     }
+    // Vòng 58 S1b: tập thực tế cũng theo khóa hạ thường — backend
+    // đọc lại cùng cơ sở với hoa-thường khác vẫn khớp thật, còn
+    // hai biến thể của cùng cơ sở đã bị chặn ở guard node/orgList.
     const actual = new Set(
-      nodes.filter((n) => n.checked === true).map((n) => n.id.trim()),
+      nodes
+        .filter((n) => n.checked === true)
+        .map((n) => identityKey(n.id.trim())),
     );
     if (actual.size !== expected.size) return false;
     for (const id of actual) if (!expected.has(id)) return false;
