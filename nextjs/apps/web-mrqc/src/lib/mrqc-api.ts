@@ -4,6 +4,7 @@ import { ApiClient } from '@his-next/api-client';
 import { mrqcApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
 import { stripPayload } from './strip-payload';
 import { typedRows } from './manage-api';
+import { rejectSecretFields } from './secret-guard';
 
 /**
  * Client BFF gọi MRQC.API 5320 — dot-143 (parity web .NET MRQC).
@@ -48,7 +49,8 @@ const nullableNum = z
   );
 
 /** MedicalApplyVo — Apply/GetBlApplyList gốc. */
-export const MedicalApplySchema = z
+export const MedicalApplySchema = rejectSecretFields(
+  z
   .object({
     Id: nullableStr,
     ApplyDept: nullableStr,
@@ -72,7 +74,8 @@ export const MedicalApplySchema = z
     Ryrq: nullableStr,
     Cyrq: nullableStr,
   })
-  .passthrough();
+  .passthrough()
+);
 export type MedicalApply = z.infer<typeof MedicalApplySchema>;
 
 // dot-2113: total/page/records là int? ở Pagination.cs (records tổng
@@ -110,8 +113,8 @@ const pageNumber = z
   );
 const applyRows = z.array(MedicalApplySchema);
 
-export const ApplyListSchema = z
-  .object({
+export const ApplyListSchema = rejectSecretFields(
+  z.object({
     rows: applyRows,
     total: pageCount,
     page: pageNumber,
@@ -123,11 +126,13 @@ export const ApplyListSchema = z
     total: v.total != null ? Math.max(v.total, v.rows.length > 0 ? 1 : 0) : v.rows.length,
     page: v.page ?? 1,
     records: Math.max(v.records ?? v.total ?? v.rows.length, v.rows.length),
-  }));
+  }))
+);
 export type ApplyList = z.infer<typeof ApplyListSchema>;
 
 /** QcItemDataEntity — SysItem/GetZkxmList, GetItemMXData, GetTyzkxm gốc. */
-export const QcItemSchema = z
+export const QcItemSchema = rejectSecretFields(
+  z
   .object({
     Id: nullableNum,
     BlmbId: nullableStr,
@@ -143,11 +148,13 @@ export const QcItemSchema = z
     CreatorCode: nullableStr,
     CreateTime: nullableStr,
   })
-  .passthrough();
+  .passthrough()
+);
 export type QcItem = z.infer<typeof QcItemSchema>;
 
 /** ScoreItemVo — MedicalCenter/Getybbxbldata gốc. */
-export const ScoreItemSchema = z
+export const ScoreItemSchema = rejectSecretFields(
+  z
   .object({
     Zyh: nullableStr,
     Code: nullableStr,
@@ -158,11 +165,13 @@ export const ScoreItemSchema = z
     Score: nullableNum,
     BlmbId: nullableStr,
   })
-  .passthrough();
+  .passthrough()
+);
 export type ScoreItem = z.infer<typeof ScoreItemSchema>;
 
 /** SysDutyStaffVO — Common/GetStaffListByDutyCode gốc. */
-export const DutyStaffSchema = z
+export const DutyStaffSchema = rejectSecretFields(
+  z
   .object({
     StaffName: nullableStr,
     StaffPY: nullableStr,
@@ -171,14 +180,17 @@ export const DutyStaffSchema = z
     kspy: nullableStr,
     ksmc: nullableStr,
   })
-  .passthrough();
+  .passthrough()
+);
 export type DutyStaff = z.infer<typeof DutyStaffSchema>;
 
 // mrqc r2 s4: token GUID trắng lọt min(1) cũ thành envelope Token
 // trắng/cache giả — MRQC.API SUCCESS chỉ trả GUID thật không trắng.
-export const GetTokenDataSchema = z
-  .object({ token: z.string().regex(/^[!-~]+$/, 'token không hợp lệ') })
-  .passthrough();
+// mrqc r5 s4: token cấp trên cùng hợp lệ duy nhất, bí mật lạ chặn.
+export const GetTokenDataSchema = rejectSecretFields(
+  z.object({ token: z.string().regex(/^[!-~]+$/, 'token không hợp lệ') }).passthrough(),
+  ['token'],
+);
 
 let _client: ApiClient | null = null;
 function client(): ApiClient {
@@ -354,7 +366,8 @@ export async function getStaffByDutyCode(dutyCode: string, keyword: string, orga
 }
 
 /** SysConfigEntity — Default/SysConfigList (dot-160, Sys_Config DB Newtouch_MRQC). */
-export const SysConfigSchema = z
+export const SysConfigSchema = rejectSecretFields(
+  z
   .object({
     Id: nullableStr,
     OrganizeId: nullableStr,
@@ -369,7 +382,8 @@ export const SysConfigSchema = z
     zt: nullableStr,
     px: nullableNum,
   })
-  .passthrough();
+  .passthrough()
+);
 export type SysConfig = z.infer<typeof SysConfigSchema>;
 
 /** Default/SysConfigList — cấu hình hệ thống của tổ chức (zt='1', lọc keyword). */
@@ -387,12 +401,13 @@ export async function getSysConfigList(keyword: string, organizeId: string): Pro
 // schema cũ updated nonnegative + code chuỗi trần cho updated=0/code
 // trắng qua thành "Đã cập nhật cấu hình" giả ở route cai-dat (route
 // không kiểm updated). updated là số dòng C# int -> safe-int dương.
-export const SysConfigSubmitResultSchema = z
-  .object({
+export const SysConfigSubmitResultSchema = rejectSecretFields(
+  z.object({
     code: z.string().refine((v) => v.trim().length > 0, 'code cấu hình không được trắng'),
     updated: z.number().int().nonnegative().positive().refine(Number.isSafeInteger),
   })
-  .passthrough();
+  .passthrough()
+);
 
 /** Default/SysConfigSubmit — sửa Sys_Config.Value theo Code (đảo ngược được). */
 export async function submitSysConfig(
