@@ -1108,12 +1108,67 @@ export async function getMenuList(operator: SvcOperatorContext) {
     if (!enriched) {
       throw new Error('Không tìm thấy thông tin người dùng để lấy danh mục');
     }
+    // Vòng 64 S1: enrich phải chứng minh đúng người của phiên
+    // và mọi biến thể hoa-thường của trường dùng tới phải nhất
+    // quán — trước đây chỉ đọc `camel ?? Pascal` nên payload
+    // của người khác vẫn cấp vai trò/cờ quyền của người kia
+    // cho menu phiên hiện hành, hai biến thể lệch nhau thì
+    // camel thắng lặng lẽ và biến thể passthrough viết hoa
+    // toàn bộ (ISROOT) bị bỏ qua, trái chốt gom biến thể vòng
+    // 55/56 (.NET bind không phân biệt hoa-thường). Lệch danh
+    // tính/biến thể mơ hồ/sai kiểu -> fail tường minh như
+    // Data=null, không xin menu bằng quyền không chứng minh
+    // được là của phiên; [] thật, cờ false/0 thật, cờ vendor
+    // 1 và payload Pascal toàn bộ nhất quán giữ nguyên.
+    const record = enriched as Record<string, unknown>;
+    const failEnrich = (): never => {
+      throw new Error('Không tìm thấy thông tin người dùng để lấy danh mục');
+    };
+    const identityValues = foldedFieldValues(record, 'userid');
+    if (identityValues.some((value) => typeof value !== 'string')) {
+      failEnrich();
+    }
+    const identities = new Set(
+      (identityValues as string[])
+        .map((value) => value.trim())
+        .filter(Boolean),
+    );
+    if (identities.size !== 1 || !identities.has(operator.userId.trim())) {
+      failEnrich();
+    }
+    const roleValues = foldedFieldValues(record, 'roleidlist');
+    for (const value of roleValues) {
+      if (
+        !Array.isArray(value) ||
+        value.some(
+          (item) => typeof item !== 'string' || item.trim().length === 0,
+        )
+      ) {
+        failEnrich();
+      }
+    }
+    if (
+      new Set(roleValues.map((value) => JSON.stringify(value))).size > 1
+    ) {
+      failEnrich();
+    }
+    const flagOf = (field: string): boolean => {
+      const flags = new Set<boolean>();
+      for (const value of foldedFieldValues(record, field)) {
+        if (value === true || value === 1) flags.add(true);
+        else if (value === false || value === 0) flags.add(false);
+        else failEnrich();
+      }
+      if (flags.size > 1) failEnrich();
+      return [...flags][0] ?? false;
+    };
     full = {
-      userId: enriched.userId ?? enriched.UserId ?? operator.userId,
-      roleIdList: enriched.roleIdList ?? enriched.RoleIdList ?? [],
-      isRoot: enriched.isRoot ?? enriched.IsRoot ?? false,
-      isAdministrator:
-        enriched.isAdministrator ?? enriched.IsAdministrator ?? false,
+      userId: operator.userId.trim(),
+      roleIdList: roleValues.length
+        ? [...(roleValues[0] as string[])]
+        : [],
+      isRoot: flagOf('isroot'),
+      isAdministrator: flagOf('isadministrator'),
     };
   }
   const req = MenuAuthRequestSchema.parse({
