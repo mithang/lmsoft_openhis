@@ -402,6 +402,14 @@ function hasLoneSurrogate(text: string): boolean {
 // gốc), emoji thật (VS sau gốc pictographic, keycap số,
 // modifier sau gốc emoji, cờ cặp RI, ZWJ/ZWNJ giữa ký tự)
 // giữ nguyên.
+// Vòng 91 S4: khối Specials còn sót U+FFFC (giữ chỗ đối
+// tượng nhúng) và U+FFFD (ký tự thay thế giải mã hỏng) —
+// tên/mã chứa chúng là dữ liệu hỏng mã hóa hiển thị �/
+// trống hình như chữ thật; dấu tổ hợp mới chốt mồ côi đầu
+// chuỗi/sau khoảng trắng nên đặt sau dấu câu/ký hiệu/
+// emoji/chỉ báo vùng/modifier/keycap vẫn trôi nổi chấm
+// vòng, so khớp lệch lặng. Nay cả hai là dãy hỏng; dấu
+// sau gốc chữ/số/dấu chồng (tiếng Việt NFD) giữ nguyên.
 function hasBrokenGrapheme(text: string): boolean {
   const chars = [...text];
   for (let i = 0; i < chars.length; i += 1) {
@@ -411,6 +419,7 @@ function hasBrokenGrapheme(text: string): boolean {
     const prevCode = prev?.codePointAt(0) ?? -1;
     const next = i + 1 < chars.length ? chars[i + 1] : undefined;
     const nextCode = next?.codePointAt(0) ?? -1;
+    if (code === 0xfffc || code === 0xfffd) return true;
     if (code >= 0x1f1e6 && code <= 0x1f1ff) {
       // Cờ là cặp RI: dãy RI độ dài lẻ để lại một ô chữ giả.
       if (!(prevCode >= 0x1f1e6 && prevCode <= 0x1f1ff)) {
@@ -466,12 +475,12 @@ function hasBrokenGrapheme(text: string): boolean {
             /[0-9#*]/.test(chars[i - 2]));
         if (!keycapBase) return true;
       } else if (
+        // Vòng 91 S4: gốc dấu phải là chữ/số/dấu chồng thật;
+        // sau khoảng trắng/ZWJ/ZWNJ/VS (vòng 90) hay dấu
+        // câu/ký hiệu/emoji/RI/modifier/keycap đều mồ côi.
         prev === undefined ||
-        prevCode === 0x200c ||
-        prevCode === 0x200d ||
-        prevCode === 0xfe0e ||
-        prevCode === 0xfe0f ||
-        /[\s\p{Zs}\p{Zl}\p{Zp}]/u.test(prev)
+        prevCode === 0x20e3 ||
+        !/[\p{L}\p{M}\p{N}]/u.test(prev)
       ) {
         return true;
       }
