@@ -112,7 +112,7 @@ describe('vòng 77 S2 — src/app mẫu 3, hết chip co cụm/max-w-full/bo l�
 
   it('ô bảng người dùng hết chip hộp, chữ căn trái, đỏ chỉ khi khóa', () => {
     expect(code.users).toContain(
-      '<span className="min-w-0 break-words font-mono text-sm font-semibold text-[#003087]">{text(r.departmentCode)}</span>',
+      '<span className="min-w-0 break-words font-mono text-sm font-semibold text-[#003087]"><EmptyCellText text={text(r.departmentCode)} srText="Chưa có mã khoa" /></span>', // vòng 87 S3: ô trống có chữ sr-only
     );
     expect(code.users).toContain(
       '<span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words text-left font-medium text-[#003087]">',

@@ -147,11 +147,11 @@ describe('vòng 82 S2 — chữ hiển thị trong src/app tối thiểu text-sm
 
   it('mã mono trong ô bảng lên text-sm, giữ đích chạm 44px', () => {
     expect(code.catalog).toContain(
-      '<span className="break-all font-mono text-sm">{catalogCellText(r[c.field ?? c.key], c.format, c.valueLabels, c.field ?? c.key)}</span>',
+      '<span className="break-all font-mono text-sm"><EmptyCellText text={catalogCellText(r[c.field ?? c.key], c.format, c.valueLabels, c.field ?? c.key)} srText={`Chưa có dữ liệu: ${c.header}`} /></span>', // vòng 87 S3: ô trống có chữ sr-only
     );
     expect(code.users).toContain('px-1 font-mono text-sm font-semibold text-[#003087]');
     expect(code.users).toContain(
-      '<span className="min-w-0 break-words font-mono text-sm font-semibold text-[#003087]">{text(r.departmentCode)}</span>',
+      '<span className="min-w-0 break-words font-mono text-sm font-semibold text-[#003087]"><EmptyCellText text={text(r.departmentCode)} srText="Chưa có mã khoa" /></span>', // vòng 87 S3: ô trống có chữ sr-only
     );
     expect(code.users).toContain('data-testid="nguoi-dung-table"');
   });

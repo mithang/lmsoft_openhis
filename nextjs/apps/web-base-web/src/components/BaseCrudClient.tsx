@@ -654,6 +654,21 @@ const formInputCls = inputCls;
 const formBtnCls = btnCls;
 const formBtnGhostCls = btnGhostCls;
 
+// Vòng 87 S3 a11y: ô trống hiện dấu gạch cho mắt nhưng trình
+// đọc màn hình đọc rõ "Chưa có…" (mẫu vòng 45/85 S3) thay vì
+// ô rỗng/dấu câu bị bỏ qua; chữ thật giữ nguyên.
+function EmptyCellText({ text, srText }: { text: string; srText: string }) {
+  if (text === '—' || text === '') {
+    return (
+      <>
+        <span aria-hidden="true">—</span>
+        <span className="sr-only">{srText}</span>
+      </>
+    );
+  }
+  return <>{text}</>;
+}
+
 export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [total, setTotal] = useState(0);
@@ -2178,7 +2193,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 <tr key={rowIdentity(row[idField]) || i} className="border-t border-[#e5e9ec] bg-white hover:bg-[#f0f4f5]">
                   {columns.map((c) => (
                     <td key={c.key} className="max-w-[240px] break-words px-3 py-2 align-middle text-[#1f2a33] [overflow-wrap:anywhere]">
-                      {c.parentTree
+                      <EmptyCellText srText={`Chưa có dữ liệu: ${c.label}`} text={c.parentTree
                         ? parentState === 'ready'
                           ? parentDisplayLabel(parentOptions, row[c.key])
                           : !row[c.key] || row[c.key] === '0'
@@ -2192,7 +2207,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                             : cellDisplayValue({ name: c.key, valueLabels: c.valueLabels, displayDecimals: c.displayDecimals }, row[c.key])
                           : config.itemsTypeFilter && c.key === 'ItemId'
                             ? itemsTypeDisplayLabel(treeOptions, row[c.key])
-                            : cellDisplayValue({ name: c.key, valueLabels: c.valueLabels, displayDecimals: c.displayDecimals }, c.derived ? derivedColumnValue(c.derived, row) : row[c.key])}
+                            : cellDisplayValue({ name: c.key, valueLabels: c.valueLabels, displayDecimals: c.displayDecimals }, c.derived ? derivedColumnValue(c.derived, row) : row[c.key])} />
                     </td>
                   ))}
                   {hasRowButtons ? (

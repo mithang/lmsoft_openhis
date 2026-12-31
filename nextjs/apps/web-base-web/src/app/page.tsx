@@ -97,6 +97,21 @@ const MENU_GROUPS: { name: string; items: { href: string; label: string }[] }[] 
   },
 ];
 
+// Vòng 87 S3 a11y: ô trống hiện dấu gạch cho mắt nhưng trình
+// đọc màn hình đọc rõ "Chưa có…" (mẫu vòng 45/85 S3) thay vì
+// ô rỗng/dấu câu bị bỏ qua; chữ thật giữ nguyên.
+function EmptyCellText({ text, srText }: { text: string; srText: string }) {
+  if (text === '—' || text === '') {
+    return (
+      <>
+        <span aria-hidden="true">—</span>
+        <span className="sr-only">{srText}</span>
+      </>
+    );
+  }
+  return <>{text}</>;
+}
+
 export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
   const sp = await searchParams;
@@ -432,9 +447,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               <AppTable
                 caption="Danh sách cách dùng thuốc"
                 columns={[
-                  { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc ?? '' },
-                  { key: 'yfCode', header: 'Mã', render: (r) => r.yfCode ?? '' },
-                  { key: 'py', header: 'Mã vần', render: (r) => r.py ?? '' },
+                  { key: 'yfmc', header: 'Tên cách dùng', render: (r) => <EmptyCellText text={r.yfmc?.trim() ?? ''} srText="Chưa có tên cách dùng" /> },
+                  { key: 'yfCode', header: 'Mã', render: (r) => <EmptyCellText text={r.yfCode?.trim() ?? ''} srText="Chưa có mã cách dùng" /> },
+                  { key: 'py', header: 'Mã vần', render: (r) => <EmptyCellText text={r.py?.trim() ?? ''} srText="Chưa có mã vần" /> },
                 ]}
                 rows={pageRows.map((r) => ({ yfmc: r.yfmc, yfCode: r.yfCode, py: r.py }))}
                 emptyTitle={q ? 'Không tìm thấy cách dùng thuốc nào' : 'Chưa có cách dùng thuốc'}

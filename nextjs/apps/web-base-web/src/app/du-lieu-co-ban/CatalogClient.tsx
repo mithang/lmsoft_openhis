@@ -29,6 +29,21 @@ function isFocusableTarget(el: HTMLElement | null | undefined): el is HTMLElemen
   return true;
 }
 
+// Vòng 87 S3 a11y: ô trống hiện dấu gạch cho mắt nhưng trình
+// đọc màn hình đọc rõ "Chưa có…" (mẫu vòng 45/85 S3) thay vì
+// ô rỗng/dấu câu bị bỏ qua; chữ thật giữ nguyên.
+function EmptyCellText({ text, srText }: { text: string; srText: string }) {
+  if (text === '—' || text === '') {
+    return (
+      <>
+        <span aria-hidden="true">—</span>
+        <span className="sr-only">{srText}</span>
+      </>
+    );
+  }
+  return <>{text}</>;
+}
+
 export type Row = Record<string, unknown>;
 
 export interface CatalogColumn {
@@ -279,9 +294,9 @@ export function CatalogClient({
               header: c.header,
               render: (r: Row) =>
                 c.mono ? (
-                  <span className="break-all font-mono text-sm">{catalogCellText(r[c.field ?? c.key], c.format, c.valueLabels, c.field ?? c.key)}</span>
+                  <span className="break-all font-mono text-sm"><EmptyCellText text={catalogCellText(r[c.field ?? c.key], c.format, c.valueLabels, c.field ?? c.key)} srText={`Chưa có dữ liệu: ${c.header}`} /></span>
                 ) : (
-                  catalogCellText(r[c.field ?? c.key], c.format, c.valueLabels, c.field ?? c.key)
+                  <EmptyCellText text={catalogCellText(r[c.field ?? c.key], c.format, c.valueLabels, c.field ?? c.key)} srText={`Chưa có dữ liệu: ${c.header}`} />
                 ),
             })),
             ...(onSelectRow

@@ -48,6 +48,21 @@ function text(v: unknown): string {
   return '—';
 }
 
+// Vòng 87 S3 a11y: ô trống hiện dấu gạch cho mắt nhưng trình
+// đọc màn hình đọc rõ "Chưa có…" (mẫu vòng 45/85 S3) thay vì
+// ô rỗng/dấu câu bị bỏ qua; chữ thật giữ nguyên.
+function EmptyCellText({ text, srText }: { text: string; srText: string }) {
+  if (text === '—' || text === '') {
+    return (
+      <>
+        <span aria-hidden="true">—</span>
+        <span className="sr-only">{srText}</span>
+      </>
+    );
+  }
+  return <>{text}</>;
+}
+
 /** dot-1966: zt đệm trắng ' 1 ' so nhãn như dot-1925. */
 export function ztText(zt: string | null | undefined): string {
   const s = (zt ?? '').trim();
@@ -538,7 +553,7 @@ export function UsersClient() {
                   <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white shadow-none text-sm font-bold text-[#003087]">
                     {(r.name ?? '').trim().charAt(0).toUpperCase() || '?'}
                   </span>
-                  <span className="min-w-0 font-semibold text-[#1F2A33]">{text(r.name)}</span>
+                  <span className="min-w-0 font-semibold text-[#1F2A33]"><EmptyCellText text={text(r.name)} srText="Chưa có tên nhân viên" /></span>
                 </span>
               ),
             },
@@ -549,10 +564,10 @@ export function UsersClient() {
                 (r.departmentName ?? '').trim() ? (
                   <span className="flex min-w-0 flex-wrap items-center gap-2">
                     <span className="min-w-0 font-semibold text-[#1F2A33]">{(r.departmentName ?? '').trim()}</span>
-                    <span className="min-w-0 break-words font-mono text-sm font-semibold text-[#003087]">{text(r.departmentCode)}</span>
+                    <span className="min-w-0 break-words font-mono text-sm font-semibold text-[#003087]"><EmptyCellText text={text(r.departmentCode)} srText="Chưa có mã khoa" /></span>
                   </span>
                 ) : (
-                  text(r.departmentCode)
+                  <EmptyCellText text={text(r.departmentCode)} srText="Chưa có mã khoa" />
                 ),
             },
             {
