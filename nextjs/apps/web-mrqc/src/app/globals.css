@@ -38,6 +38,22 @@ body {
   background-color: var(--his-mau3-bg);
   background-image: none;
   color: var(--his-mau3-text);
+  /* Vòng 9 S5: mã hồ sơ/mã tra cứu dài không dấu cách bẻ dòng thay
+     vì đẩy trang tràn ngang (overflow-wrap kế thừa xuống nội dung). */
+  overflow-wrap: break-word;
+}
+
+/* Vòng 9 S5: chống tràn ngang toàn trang trên mobile — danh mục thả
+   xuống của Shell (absolute, rộng 16rem) mở ở nhóm gần mép phải và
+   bảng không có khung cuộn ngang đều có thể đẩy cả trang cuộn ngang.
+   clip không tạo khung cuộn nên không phá sticky hay cuộn tới phần
+   tử đang focus như hidden; hidden chỉ là dự phòng cho trình duyệt
+   cũ chưa hỗ trợ clip. Khung cuộn ngang có chủ đích trong nội dung
+   (overflow-x-auto) không bị ảnh hưởng. */
+html,
+body {
+  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 ::selection {
@@ -82,6 +98,16 @@ progress {
   accent-color: var(--his-mau3-blue);
 }
 
+/* Vòng 9 S5: LoginForm dùng autoComplete username/current-password
+   nên Chrome nhuộm nền autofill xanh nhạt/vàng, phá nền trắng mẫu
+   3; bóng inset phủ nền đó, chữ và con trỏ nhập theo token. Viền
+   focus của form đăng nhập là outline nên không bị bóng này che. */
+input:-webkit-autofill {
+  -webkit-text-fill-color: var(--his-mau3-text);
+  caret-color: var(--his-mau3-blue);
+  box-shadow: inset 0 0 0 1000px var(--his-mau3-surface);
+}
+
 /* Focus bàn phím luôn nhìn thấy (WCAG 2.4.7): viền xanh mẫu 3 dày
    3px, tách khỏi phần tử 2px để không lẫn với viền điều khiển. */
 :focus-visible {
@@ -95,6 +121,14 @@ progress {
    nên áp cả ở forced-colors (chỉ đổi màu viền sang Highlight). */
 .overflow-x-auto :focus-visible {
   outline-offset: -3px;
+}
+
+/* Vòng 9 S5: skip-link của Shell nhảy tới main tabindex -1; đích
+   đến là toàn bộ nội dung chính chứ không phải một điều khiển, nên
+   không vẽ viền focus quanh cả vùng nội dung (mẫu GOV.UK/NHS).
+   Phần tử tương tác bên trong main vẫn có viền như thường. */
+main[tabindex='-1']:focus {
+  outline: none;
 }
 
 /* Nhuộm utility teal cũ (đếm trên nền vòng 1: bg/text/border/ring
@@ -229,6 +263,14 @@ summary {
      khi cỡ chữ dưới 16px như ô nhập thường. */
   [contenteditable] {
     font-size: 16px;
+  }
+  /* Vòng 9 S5: hai bảng DrgGroupForm không có khung cuộn ngang;
+     ở khổ hẹp ô bảng bẻ được cả chuỗi không dấu cách để bảng vừa
+     khung thay vì tràn ngang (anywhere tính vào chiều rộng tối
+     thiểu của cột, break-word ở body thì không). */
+  th,
+  td {
+    overflow-wrap: anywhere;
   }
 }
 
@@ -496,6 +538,19 @@ summary {
   .overflow-x-auto :focus-visible:focus-visible {
     outline-offset: -3px;
   }
+  /* Vòng 9 S5: 5 ô outline-none + focus:ring-2 trong src dựa vào
+     box-shadow làm dấu focus, nhưng hệ thống loại bỏ box-shadow ở
+     chế độ này và select bấm chuột không khớp :focus-visible, nên
+     các ô đó mất hẳn dấu focus; :focus thường phủ nốt. Đích
+     skip-link main tabindex -1 vẫn bỏ viền như ở chế độ thường,
+     độ ưu tiên phải cao hơn quy tắc nhân đôi pseudo-class ở trên. */
+  .outline-none:focus {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+  main[tabindex='-1']:focus-visible {
+    outline: none;
+  }
   /* Vòng 8 S5: thanh cuộn Firefox theo màu hệ thống như WebKit. */
   html {
     scrollbar-color: CanvasText Canvas;
@@ -530,6 +585,22 @@ summary {
   }
   ::marker {
     color: CanvasText;
+  }
+}
+
+/* Vòng 9 S5: forced-colors và prefers-contrast more cùng bật thì
+   shorthand outline 3px của forced-colors ghi đè bề dày 4px mà
+   người dùng đã xin ở vòng 8; khối kết hợp này trả lại 4px, khung
+   cuộn ngang lùi vào trong đủ 4px như ở prefers-contrast. */
+@media (forced-colors: active) and (prefers-contrast: more) {
+  :focus-visible:focus-visible {
+    outline-width: 4px;
+  }
+  .overflow-x-auto :focus-visible:focus-visible {
+    outline-offset: -4px;
+  }
+  .outline-none:focus {
+    outline-width: 4px;
   }
 }
 
