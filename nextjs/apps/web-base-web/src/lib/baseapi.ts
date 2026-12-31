@@ -2096,6 +2096,10 @@ const SVC_DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
 
 export interface SvcOperatorContext {
   userId?: string | null;
+  // Vòng 100 S1: mã người dùng kỳ vọng để đối chiếu payload
+  // enrich cờ MustChangePassword (caller login/sso-adopt đều
+  // trình) — xem resolveMustChangePasswordFlagWith ở dưới.
+  userCode?: string | null;
   roleIdList?: string[] | null;
   isRoot?: boolean;
   isAdministrator?: boolean;
@@ -2339,6 +2343,29 @@ export async function resolveMustChangePasswordFlagWith(
         .filter(Boolean),
     );
     if (identities.size !== 1 || !identities.has(userId)) return undefined;
+    // Vòng 100 S1: residual vòng 55/99 — userId khớp không
+    // còn quyết định tuyệt đối khi caller trình userCode kỳ
+    // vọng mà payload mang userCode của người khác: payload
+    // mơ hồ hai danh tính, cờ false từ đó trước đây thành
+    // authoritative false gỡ cả hạn chế snapshot ở
+    // sso-adopt. Hai biến thể userCode lệch nhau hoặc sai
+    // kiểu cũng là payload mơ hồ như biến thể userId ở
+    // trên; payload vắng/trắng userCode và caller không
+    // trình mã giữ nguyên hợp đồng vòng 55.
+    const codeValues = foldedFieldValues(full, 'usercode');
+    if (codeValues.some((value) => typeof value !== 'string')) {
+      return undefined;
+    }
+    const codes = new Set(
+      (codeValues as string[])
+        .map((value) => value.trim())
+        .filter(Boolean),
+    );
+    if (codes.size > 1) return undefined;
+    const expectedCode = operator.userCode?.trim() ?? '';
+    if (expectedCode && codes.size === 1 && !codes.has(expectedCode)) {
+      return undefined;
+    }
     const flags = new Set<boolean>();
     for (const rawFlag of foldedFieldValues(full, 'mustchangepassword')) {
       if (rawFlag === true || rawFlag === 1) flags.add(true);
@@ -2375,7 +2402,14 @@ export async function resolveMustChangePasswordFlag(
   for (const [cacheKey, entry] of mustChangeFlagCache) {
     if (entry.expiresAt <= now) mustChangeFlagCache.delete(cacheKey);
   }
-  const key = JSON.stringify([userId, svcOrganizeId(operator)]);
+  // Vòng 100 S1: khóa gồm cả userCode kỳ vọng — cờ đệm từ
+  // lần enrich thiếu mã không được áp cho lần trình mã xung
+  // đột của cùng userId/cơ sở mà không xét lại payload.
+  const key = JSON.stringify([
+    userId,
+    svcOrganizeId(operator),
+    operator.userCode?.trim() ?? '',
+  ]);
   const cached = mustChangeFlagCache.get(key);
   if (cached && cached.expiresAt > now) return cached.flag;
   const flag = await resolveMustChangePasswordFlagWith(
