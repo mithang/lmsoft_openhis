@@ -82,6 +82,22 @@ import type { OperatorModel } from '@his-next/shared-types';
  * chiếu dùng chung bị sửa) coi như chết ở mọi đường đọc/prune.
  * Một trường thật là đủ (hợp đồng UALogin), []/null/false thật ở
  * trường khác giữ nguyên.
+ *
+ * Vòng 8 S1: đóng hai residual vòng 7. (1) Login route kiểm
+ * id/account CheckPwd bằng isBlankIdentityText dùng chung ở
+ * đây trước mint — id trắng/vô hình trả 401 fail-closed thay
+ * vì mint phiên userId trắng (account thật) hay 502 do
+ * createSession throw (cả hai trắng). (2) Nâng quyền qua tham
+ * chiếu dùng chung: trước đây store giữ thẳng object operator
+ * của caller và getSession trả thẳng object trong store, nên
+ * sửa object gốc sau mint (isRoot=true, đẩy roleIdList) hoặc
+ * sửa object trả ra đều đổi quyền phiên đã mint. Nay mint
+ * chụp snapshot sâu (cloneOperatorSnapshot, kiểm danh tính
+ * trên chính bản sẽ lưu) và đọc trả bản sao sâu; sửa danh
+ * tính trên object gốc sau mint vẫn làm phiên chết như chốt
+ * vòng 7 (đối chiếu userId/userCode gốc với snapshot ở mọi
+ * đường đọc/prune), còn sửa cờ quyền/danh sách vai trò trên
+ * object gốc hay bản trả ra không chạm được bản lưu.
  */
 import { SESSION_COOKIE } from './cookies';
 export { SESSION_COOKIE };
@@ -175,8 +191,10 @@ export function resolvePresentedSessionId(
  * trắng sau khi bỏ ký tự điều khiển/định dạng/kết hợp vô hình
  * (zero-width, BOM, soft hyphen...) — mã toàn ký tự vô hình
  * không phải tài khoản thật (mẫu web-base-web vòng 85).
+ * Vòng 8 S1: export để login route kiểm id/account CheckPwd
+ * bằng đúng một luật này trước mint (401 fail-closed).
  */
-function isBlankIdentityText(value: unknown): boolean {
+export function isBlankIdentityText(value: unknown): boolean {
   return (
     typeof value !== 'string' ||
     value
@@ -213,14 +231,106 @@ export function hasOperatorIdentity(
   return !isBlankIdentityText(userId) || !isBlankIdentityText(userCode);
 }
 
+/**
+ * Vòng 8 S1: snapshot sâu của operator tại biên store. Chỉ dữ
+ * liệu thuần (object thường/mảng/primitive — đúng dạng JSON từ
+ * CheckPwd/Redis SSO) mới chụp được; giá trị mờ (function,
+ * symbol, Date/Map/Set/class instance), lồng quá sâu, hay
+ * getter ném lỗi đều trả null để caller fail-closed thay vì
+ * lưu tham chiếu dùng chung có thể sửa ngược nâng quyền.
+ * Khóa `__proto__` bị bỏ (gán thẳng đổi prototype bản lưu,
+ * vd cờ quyền kế thừa từ object lạ — mẫu web-base-web).
+ * Tham chiếu lặp/vòng được giữ trong nội bộ bản sao qua
+ * WeakMap, không rò ra object gốc.
+ */
+const OPERATOR_SNAPSHOT_MAX_DEPTH = 32;
+const CLONE_INVALID = Symbol('clone-invalid');
+
+function cloneOperatorValue(
+  value: unknown,
+  depth: number,
+  seen: WeakMap<object, unknown>,
+): unknown {
+  if (value === null || value === undefined) return value;
+  const kind = typeof value;
+  if (
+    kind === 'string' ||
+    kind === 'number' ||
+    kind === 'boolean' ||
+    kind === 'bigint'
+  ) {
+    return value;
+  }
+  if (kind !== 'object' || depth > OPERATOR_SNAPSHOT_MAX_DEPTH) {
+    return CLONE_INVALID;
+  }
+  const obj = value as object;
+  if (seen.has(obj)) return seen.get(obj);
+  try {
+    if (Array.isArray(obj)) {
+      const out: unknown[] = [];
+      seen.set(obj, out);
+      for (let i = 0; i < obj.length; i++) {
+        const copied = cloneOperatorValue(obj[i], depth + 1, seen);
+        if (copied === CLONE_INVALID) return CLONE_INVALID;
+        out.push(copied);
+      }
+      return out;
+    }
+    const proto = Object.getPrototypeOf(obj) as unknown;
+    if (proto !== Object.prototype && proto !== null) return CLONE_INVALID;
+    const out: Record<string, unknown> = {};
+    seen.set(obj, out);
+    for (const [key, entry] of Object.entries(obj)) {
+      if (key === '__proto__') continue;
+      const copied = cloneOperatorValue(entry, depth + 1, seen);
+      if (copied === CLONE_INVALID) return CLONE_INVALID;
+      out[key] = copied;
+    }
+    return out;
+  } catch {
+    return CLONE_INVALID;
+  }
+}
+
+function cloneOperatorSnapshot(
+  operator: OperatorModel | null | undefined,
+): OperatorModel | null {
+  if (!operator || typeof operator !== 'object' || Array.isArray(operator)) {
+    return null;
+  }
+  const copied = cloneOperatorValue(operator, 0, new WeakMap());
+  return copied === CLONE_INVALID ? null : (copied as OperatorModel);
+}
+
 interface SessionRecord {
+  /** Snapshot sâu lúc mint — bản duy nhất store tin/đọc trả ra. */
   operator: OperatorModel;
+  /**
+   * Object gốc caller đưa vào mint, chỉ giữ để phát hiện sửa
+   * danh tính sau mint (vòng 7/8): userId/userCode gốc lệch
+   * snapshot thì phiên chết; quyền lấy từ snapshot nên sửa
+   * cờ quyền trên object gốc không nâng được quyền.
+   */
+  sourceOperator: OperatorModel;
   createdAt: number;
   expiresAt: number;
   /** Mốc cấp Set-Cookie gần nhất (mint/refresh) — throttle vòng 3. */
   cookieIssuedAt: number;
 }
 const store = new Map<string, SessionRecord>();
+
+/** Danh tính object gốc còn khớp snapshot lúc mint không (vòng 8 S1). */
+function sourceIdentityMatchesSnapshot(rec: SessionRecord): boolean {
+  try {
+    return (
+      rec.sourceOperator.userId === rec.operator.userId &&
+      rec.sourceOperator.userCode === rec.operator.userCode
+    );
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Record chết khi: mốc thời gian hỏng (không hữu hạn), createdAt ở
@@ -232,7 +342,12 @@ function isRecordDead(rec: SessionRecord, now: number): boolean {
   return (
     // Vòng 7 S1: record mất danh tính thật sau mint (tham chiếu
     // operator dùng chung bị sửa) chết như hết hạn ở mọi đường.
+    // Vòng 8 S1: snapshot không còn bị sửa ngược được, nên đối
+    // chiếu danh tính object gốc với snapshot — gốc bị sửa
+    // userId/userCode (trắng hay sang người khác) là phiên chết;
+    // getter gốc ném lỗi cũng fail-closed thay vì vỡ prune.
     !hasOperatorIdentity(rec.operator) ||
+    !sourceIdentityMatchesSnapshot(rec) ||
     !Number.isFinite(rec.createdAt) ||
     !Number.isFinite(rec.expiresAt) ||
     rec.createdAt > now + SESSION_CLOCK_SKEW_MS ||
@@ -300,15 +415,20 @@ export function createSession(operator: OperatorModel): { id: string; expiresAt:
   if (secretError) throw new Error(secretError);
   // Fail-closed: không mint phiên cho danh tính rỗng/trắng/sai
   // kiểu (vòng 7 S1) — record như vậy vào store chỉ chờ guard
-  // tin nhầm ở đường đọc vì object rỗng vẫn truthy.
-  if (!hasOperatorIdentity(operator)) {
+  // tin nhầm ở đường đọc vì object rỗng vẫn truthy. Vòng 8 S1:
+  // chụp snapshot sâu trước và kiểm danh tính trên chính bản
+  // sẽ lưu (getter đổi giá trị giữa kiểm và lưu không lọt),
+  // store không giữ tham chiếu sửa ngược được từ object gốc.
+  const snapshot = cloneOperatorSnapshot(operator);
+  if (!snapshot || !hasOperatorIdentity(snapshot)) {
     throw new Error('Không tạo được phiên: thông tin người vận hành không hợp lệ');
   }
   const now = Date.now();
   makeRoomForSession(now);
   const id = randomUUID();
   const rec: SessionRecord = {
-    operator,
+    operator: snapshot,
+    sourceOperator: operator,
     createdAt: now,
     expiresAt: now,
     // Caller mint xong cấp cookie ngay (login/adopt) — mốc throttle
@@ -328,9 +448,15 @@ export function getSession(id: string | undefined | null): OperatorModel | null 
   if (!rec) return null;
   const now = Date.now();
   if (isRecordDead(rec, now)) { store.delete(bareId); return null; }
+  // Vòng 8 S1: trả bản sao sâu, không trả object trong store —
+  // caller sửa bản trả ra (nâng isRoot/roleIdList, đổi userId)
+  // không đổi được phiên ở lần đọc sau. Snapshot đã chụp được
+  // lúc mint nên sao lại không thể hỏng; hỏng thì fail-closed.
+  const copy = cloneOperatorSnapshot(rec.operator);
+  if (!copy) { store.delete(bareId); return null; }
   slideRecord(rec, now);
   touchRecord(bareId, rec);
-  return rec.operator;
+  return copy;
 }
 
 export function destroySession(id: string | undefined | null): void {
