@@ -72,10 +72,17 @@ const CONFUSABLE_TO_LATIN: Record<string, string> = {
   '\u0501': 'd', '\u03b1': 'a', '\u03b5': 'e', '\u03b9': 'i',
   '\u03ba': 'k', '\u03bd': 'v', '\u03bf': 'o', '\u03c1': 'p',
   '\u03c4': 't', '\u03c5': 'u', '\u03c7': 'x', '\u03c9': 'w',
-  '\u017f': 's', '\u0131': 'i',
+  '\u017f': 's', '\u0131': 'i', '\u0251': 'a', '\u0261': 'g',
+  // Vòng 92 S1: chữ nhỏ-caps/script như helper vòng 89 S1.
+  '\u1d00': 'a', '\u0299': 'b', '\u1d04': 'c', '\u1d05': 'd',
+  '\u1d07': 'e', '\ua730': 'f', '\u0262': 'g', '\u029c': 'h',
+  '\u026a': 'i', '\u1d0a': 'j', '\u1d0b': 'k', '\u029f': 'l',
+  '\u1d0d': 'm', '\u0274': 'n', '\u1d0f': 'o', '\u1d18': 'p',
+  '\u0280': 'r', '\ua731': 's', '\u1d1b': 't', '\u1d1c': 'u',
+  '\u1d20': 'v', '\u1d21': 'w', '\u028f': 'y', '\u1d22': 'z',
 };
 const LEET_TO_LETTER: Record<string, string> = {
-  '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't',
+  '0': 'o', '3': 'e', '4': 'a', '5': 's', '6': 'g', '7': 't', '9': 'g',
   '@': 'a', '$': 's',
 };
 function foldKey(key: string): string {
@@ -95,8 +102,34 @@ function foldKey(key: string): string {
   return normalized
     .normalize('NFD')
     .replace(/[\p{Mn}\p{Me}]+/gu, '')
-    .replace(/[013457@$]/g, (ch) => LEET_TO_LETTER[ch] ?? ch)
-    .replace(/[^\p{L}\p{N}]+/gu, '');
+    // Vòng 92 S1: leet mở rộng 6/9 thành g như vòng 89;
+    // 1/!/| đứng được cả i lẫn l nên gấp thành dấu mốc
+    // riêng, helper khớp ở dưới xét từng vị trí (ro1eIdList
+    // và user1d cùng một fold, không phải chọn một phía).
+    .replace(/[01345679@$!|]/g, (ch) =>
+      ch === '1' || ch === '!' || ch === '|'
+        ? '\u0001'
+        : (LEET_TO_LETTER[ch] ?? ch),
+    )
+    .replace(/[^\p{L}\p{N}\u0001]+/gu, '');
+}
+
+/**
+ * Vòng 92 S1: khóa có gấp trùng một fold canonical không —
+ * dấu mốc leet 1/!/| khớp i hoặc l tại đúng vị trí đó, còn
+ * lại so từng ký tự như fold vòng 77. Fold canonical không
+ * chứa chữ số/@/$/!/| nên không mang dấu mốc.
+ */
+function keyMatchesFold(key: string, fold: string): boolean {
+  const folded = foldKey(key);
+  return (
+    folded.length === fold.length &&
+    [...folded].every(
+      (ch, index) =>
+        ch === fold[index] ||
+        (ch === '\u0001' && (fold[index] === 'i' || fold[index] === 'l')),
+    )
+  );
 }
 
 /**
@@ -111,7 +144,7 @@ function foldedValues(record: object, canonical: string): unknown[] {
   const fold = foldKey(canonical);
   const values: unknown[] = [];
   for (const key of Reflect.ownKeys(record)) {
-    if (typeof key === 'string' && foldKey(key) === fold) {
+    if (typeof key === 'string' && keyMatchesFold(key, fold)) {
       values.push((record as Record<string, unknown>)[key]);
     }
   }
@@ -136,7 +169,7 @@ export function withMustChangePassword(
     // Vòng 76 S1: xóa cả biến thể fold mở rộng, không chỉ
     // hoa-thường — biến thể true còn sót cạnh canonical
     // false vừa ghi sẽ hạn chế oan phiên đã xoay id.
-    if (typeof key === 'string' && foldKey(key) === 'mustchangepassword') {
+    if (typeof key === 'string' && keyMatchesFold(key, 'mustchangepassword')) {
       delete out[key];
     }
   }
