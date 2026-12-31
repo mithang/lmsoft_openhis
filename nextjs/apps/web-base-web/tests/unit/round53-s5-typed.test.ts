@@ -174,8 +174,10 @@ describe('vòng 53 S5 lưới từ điển khóa chính int typed fail-closed', 
     expect(BASE_TYPED_PAGED_ACTIONS).toContain(
       'SysMedicineUsage_GetGridJson',
     );
-    expect(BASE_TYPED_PAGED_ACTIONS).toHaveLength(7);
-    expect(basePagedSchemaForAction('SysDiagnosis_GetGridJson')).toBe(
+    // Vòng 54 S4 typed thêm bốn lưới danh mục (chứng hậu Đông y,
+    // chẩn đoán, phẫu thuật, cấu hình toàn cục): 7 -> 11.
+    expect(BASE_TYPED_PAGED_ACTIONS).toHaveLength(11);
+    expect(basePagedSchemaForAction('Application_GetGridJson')).toBe(
       BasePagedSchema,
     );
     // Khóa kế thừa Object.prototype không lọt bảng typed.
