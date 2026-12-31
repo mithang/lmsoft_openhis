@@ -80,12 +80,18 @@ async function bffPost(action: string, payload: Record<string, unknown>): Promis
 // trình duyệt không tự xám aria-disabled/readOnly. Ô tích bỏ
 // mờ opacity trong forced-colors để dấu tích GrayText không
 // mờ thêm; nhãn dùng !text để thắng lớp has-[:checked] chữ đậm.
+// Vòng 69 S3 a11y: mọi viền tiêu điểm màu tác giả (hai lớp
+// nút, ô nhập, ô tỉ lệ trong bảng, vùng bảng cuộn, ô tích,
+// nhãn focus-within) lấy Highlight ở forced-colors như vòng
+// 64–68; nhãn ô tích đã chọn thêm viền Highlight quanh nhãn
+// vì viền/nền màu tác giả phân biệt trạng thái đã tích bị
+// forced-colors ép về màu hệ thống của nhãn chưa tích.
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded border border-[#768692] bg-white px-3 py-2 text-base text-[#212b32] shadow-none outline-none transition placeholder:text-[#4c6272] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] read-only:cursor-not-allowed read-only:bg-[#f0f4f5] read-only:forced-colors:border-[GrayText] read-only:forced-colors:text-[GrayText] sm:text-sm';
+  'min-h-[44px] w-full min-w-0 rounded border border-[#768692] bg-white px-3 py-2 text-base text-[#212b32] shadow-none outline-none transition placeholder:text-[#4c6272] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] read-only:cursor-not-allowed read-only:bg-[#f0f4f5] read-only:forced-colors:border-[GrayText] read-only:forced-colors:text-[GrayText] sm:text-sm focus-visible:forced-colors:outline-[Highlight]';
 const btnCls =
-  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded bg-[#003087] px-4 py-2 text-sm font-semibold text-white shadow-none transition hover:bg-[#00215c] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:bg-[#e5e9ec] aria-disabled:text-[#425466] aria-disabled:hover:bg-[#e5e9ec] aria-disabled:shadow-none aria-disabled:forced-colors:text-[GrayText]';
+  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded bg-[#003087] px-4 py-2 text-sm font-semibold text-white shadow-none transition hover:bg-[#00215c] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:bg-[#e5e9ec] aria-disabled:text-[#425466] aria-disabled:hover:bg-[#e5e9ec] aria-disabled:shadow-none aria-disabled:forced-colors:text-[GrayText] focus-visible:forced-colors:outline-[Highlight]';
 const btnGhostCls =
-  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-[#768692] bg-white px-4 py-2 text-sm font-medium text-[#212b32] transition hover:border-[#003087] hover:bg-[#f0f4f5] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:border-[#d0d7de] aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#425466] aria-disabled:hover:border-[#d0d7de] aria-disabled:hover:bg-[#f0f4f5] aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText]';
+  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-[#768692] bg-white px-4 py-2 text-sm font-medium text-[#212b32] transition hover:border-[#003087] hover:bg-[#f0f4f5] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:border-[#d0d7de] aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#425466] aria-disabled:hover:border-[#d0d7de] aria-disabled:hover:bg-[#f0f4f5] aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText] focus-visible:forced-colors:outline-[Highlight]';
 
 function Status({ error, notice }: { error: string; notice: string }) {
   return (
@@ -337,7 +343,7 @@ export function ChargeItemYbblForm() {
       <Status error={error} notice={notice} />
       {rows.length ? (
         <form id={ybblEditFormId} aria-busy={busy || undefined} onSubmit={(e) => { e.preventDefault(); if (!saveUnavailable) void save(); }}>
-        <div role="region" aria-label="Bảng tỉ lệ BHYT theo tính chất" tabIndex={0} className="his-crud-table his-crud-scroll mt-3 max-w-full overflow-x-auto rounded border border-[#d8dde0] bg-white shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+        <div role="region" aria-label="Bảng tỉ lệ BHYT theo tính chất" tabIndex={0} className="his-crud-table his-crud-scroll mt-3 max-w-full overflow-x-auto rounded border border-[#d8dde0] bg-white shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]">
           <table className="min-w-[640px] w-full text-left text-sm" aria-label="Tỉ lệ BHYT theo tính chất">
             <caption className="sr-only">Tỉ lệ BHYT theo tính chất</caption>
             <thead className="bg-[#f0f4f5] text-[#212b32]">
@@ -357,7 +363,7 @@ export function ChargeItemYbblForm() {
                     <td key={f.name} className="px-3 py-2.5 align-middle">
                       <input
                         id={`ybbl-${i}-${f.name}`}
-                        className="min-h-[44px] min-w-[44px] w-28 rounded border border-[#768692] bg-white px-3 py-2 text-right text-base tabular-nums text-[#212b32] outline-none transition focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] read-only:cursor-not-allowed read-only:bg-[#f0f4f5] read-only:forced-colors:border-[GrayText] read-only:forced-colors:text-[GrayText] sm:text-sm"
+                        className="min-h-[44px] min-w-[44px] w-28 rounded border border-[#768692] bg-white px-3 py-2 text-right text-base tabular-nums text-[#212b32] outline-none transition focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] read-only:cursor-not-allowed read-only:bg-[#f0f4f5] read-only:forced-colors:border-[GrayText] read-only:forced-colors:text-[GrayText] sm:text-sm focus-visible:forced-colors:outline-[Highlight]"
                         type="number"
                         min={0}
                         max={100}
@@ -521,12 +527,12 @@ export function StaffExportForm() {
             <label
               key={c.Name}
               htmlFor={`staff-export-col-${c.Name}`}
-              className={`flex min-h-[44px] min-w-[44px] ${busy ? 'cursor-not-allowed' : 'cursor-pointer hover:border-[#003087] hover:bg-[#f0f4f5]'} items-center gap-2 rounded border border-[#d8dde0] bg-white px-3 py-2 text-sm font-medium text-[#212b32] shadow-none transition ${busy ? 'forced-colors:!text-[GrayText]' : ''} focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#003087] has-[:checked]:border-[#003087] has-[:checked]:bg-[#f0f4f5] has-[:checked]:font-semibold has-[:checked]:text-[#212b32]`}
+              className={`flex min-h-[44px] min-w-[44px] ${busy ? 'cursor-not-allowed' : 'cursor-pointer hover:border-[#003087] hover:bg-[#f0f4f5]'} items-center gap-2 rounded border border-[#d8dde0] bg-white px-3 py-2 text-sm font-medium text-[#212b32] shadow-none transition ${busy ? 'forced-colors:!text-[GrayText]' : ''} focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#003087] has-[:checked]:border-[#003087] has-[:checked]:bg-[#f0f4f5] has-[:checked]:font-semibold has-[:checked]:text-[#212b32] focus-within:forced-colors:outline-[Highlight] has-[:checked]:forced-colors:outline-2 has-[:checked]:forced-colors:outline has-[:checked]:forced-colors:-outline-offset-2 has-[:checked]:forced-colors:outline-[Highlight]`}
             >
               <input
                 id={`staff-export-col-${c.Name}`}
                 type="checkbox"
-                className="h-5 w-5 shrink-0 accent-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-70 aria-disabled:forced-colors:accent-[GrayText] aria-disabled:forced-colors:opacity-100"
+                className="h-5 w-5 shrink-0 accent-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-70 aria-disabled:forced-colors:accent-[GrayText] aria-disabled:forced-colors:opacity-100 focus-visible:forced-colors:outline-[Highlight]"
                 aria-disabled={busy}
                 checked={chosen.includes(c.Name)}
                 aria-invalid={colsError ? true : undefined}
@@ -553,8 +559,8 @@ export function StaffExportForm() {
           <input id={keywordId} type="search" className={inputCls} value={keyword} readOnly={busy} onChange={(e) => setKeyword(e.target.value)} placeholder="Lọc theo mã / tên" />
         </label>
         {/* Vòng 55 S3 a11y: ô tích khóa bằng aria-disabled khi busy thì nhãn không hiện con trỏ/hover bấm được (nhãn cột xuất ở trên cùng mẫu, bỏ selector theo disabled gốc không bao giờ khớp). */}
-        <label className={`flex min-h-[44px] min-w-[44px] ${busy ? 'cursor-not-allowed' : 'cursor-pointer hover:border-[#003087] hover:bg-white'} items-center gap-2 self-end rounded border border-transparent px-2 py-2 text-sm font-medium text-[#212b32] transition ${busy ? 'forced-colors:!text-[GrayText]' : ''} focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#003087] has-[:checked]:border-[#003087] has-[:checked]:bg-white has-[:checked]:font-semibold has-[:checked]:text-[#212b32]`}>
-          <input type="checkbox" className="h-5 w-5 shrink-0 accent-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-70 aria-disabled:forced-colors:accent-[GrayText] aria-disabled:forced-colors:opacity-100" aria-disabled={busy} checked={isContainFilter} onChange={(e) => {
+        <label className={`flex min-h-[44px] min-w-[44px] ${busy ? 'cursor-not-allowed' : 'cursor-pointer hover:border-[#003087] hover:bg-white'} items-center gap-2 self-end rounded border border-transparent px-2 py-2 text-sm font-medium text-[#212b32] transition ${busy ? 'forced-colors:!text-[GrayText]' : ''} focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#003087] has-[:checked]:border-[#003087] has-[:checked]:bg-white has-[:checked]:font-semibold has-[:checked]:text-[#212b32] focus-within:forced-colors:outline-[Highlight] has-[:checked]:forced-colors:outline-2 has-[:checked]:forced-colors:outline has-[:checked]:forced-colors:-outline-offset-2 has-[:checked]:forced-colors:outline-[Highlight]`}>
+          <input type="checkbox" className="h-5 w-5 shrink-0 accent-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-70 aria-disabled:forced-colors:accent-[GrayText] aria-disabled:forced-colors:opacity-100 focus-visible:forced-colors:outline-[Highlight]" aria-disabled={busy} checked={isContainFilter} onChange={(e) => {
             if (busy) return;
             setIsContainFilter(e.target.checked);
           }} />
