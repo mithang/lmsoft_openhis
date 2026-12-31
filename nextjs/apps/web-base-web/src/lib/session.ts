@@ -541,7 +541,34 @@ function identityProvesSamePerson(
  * 35) mất bằng chứng đối chiếu. Trường trắng/null/thiếu ở
  * operator mới kế thừa giá trị đang sống; trường không trắng
  * giữ nguyên văn của operator mới.
+ *
+ * Vòng 69 S1: hạn chế MustChangePassword đang sống cũng
+ * không bị xóa bởi cập nhật/xoay thiếu cờ — operator mới
+ * cùng người nhưng không trình cờ boolean tường minh nào
+ * (thiếu/null/rác, dạng snapshot enrich/menu không mang cờ)
+ * trước đây thay nguyên operator nên phiên mật khẩu tạm
+ * thành phiên thường tại chỗ, dù absent không phải bằng
+ * chứng không ép (vòng 28 phải enrich authoritative) và
+ * updateSessionOperator chỉ cho cập nhật không kèm sự kiện
+ * bảo mật. Chỉ cờ false tường minh (tự đổi mật khẩu qua
+ * clearMustChangeSession, enrich authoritative DB đã tắt
+ * cờ) mới xóa hạn chế; thiếu cờ thì giữ canonical true và
+ * xóa biến thể rác để bản lưu không mơ hồ. Phiên thường
+ * thiếu cờ vẫn thường như cũ.
  */
+function mustChangeFlagValues(operator: OperatorModel): unknown[] {
+  const values: unknown[] = [];
+  for (const key of Reflect.ownKeys(operator)) {
+    if (
+      typeof key === 'string' &&
+      key.toLowerCase() === 'mustchangepassword'
+    ) {
+      values.push((operator as Record<string, unknown>)[key]);
+    }
+  }
+  return values;
+}
+
 function preserveKnownIdentity(
   current: OperatorModel,
   next: OperatorModel,
@@ -554,6 +581,24 @@ function preserveKnownIdentity(
   }
   if (blank(merged.userCode) && !blank(current.userCode)) {
     merged.userCode = current.userCode;
+  }
+  const currentRestricted = mustChangeFlagValues(current).some(
+    (value) => value === true,
+  );
+  const nextExplicitFlag = mustChangeFlagValues(next).some(
+    (value) => typeof value === 'boolean',
+  );
+  if (currentRestricted && !nextExplicitFlag) {
+    const record = merged as Record<string, unknown>;
+    for (const key of Reflect.ownKeys(record)) {
+      if (
+        typeof key === 'string' &&
+        key.toLowerCase() === 'mustchangepassword'
+      ) {
+        delete record[key];
+      }
+    }
+    record.mustChangePassword = true;
   }
   return merged;
 }
