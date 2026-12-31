@@ -1215,7 +1215,7 @@ function catalogGridRowsSchema<T extends Record<string, unknown>>(
             ? ''
             : options?.codeScopeField === undefined
               ? normalizedCode
-              : `${scopeKey} ${normalizedCode}`;
+              : `${scopeKey}\u0000${normalizedCode}`;
         const rawOrg = orgField === undefined ? null : row[orgField];
         const rowOrgKey =
           typeof rawOrg === 'string' ? rawOrg.trim().toLowerCase() : '';
@@ -1620,6 +1620,318 @@ export const UserGridPagedSchema = makeBasePagedSchema(
   false,
 );
 
+// Vòng 57 S4: bốn lưới cây (tree-grid) còn qua BasePagedSchema
+// record lỏng trong khi form 'row' của chính chúng đã typed
+// (ChargeCategory dot-2379, ItemsType dot-2380, Organize/
+// Department dot-2381): dòng {}/sai kiểu/thiếu trường, trùng
+// khóa chính/mã, lẫn cơ sở và mảng thưa có lỗ đều qua thành
+// lưới giả. Spec gốc đối chiếu trực tiếp HOSP.API + repo: cả
+// bốn action trả List<TreeRow> mảng trần (đối tượng phân trang
+// là lệch spec, [] thật giữ nguyên) — TreeRow (BaseController.cs)
+// là entity gốc + id/parentId/isLeaf/expanded/hasChildren, trong
+// đó isLeaf = !hasChildren, expanded = hasChildren và
+// hasChildren tính trên chính danh sách đã lọc từ khóa
+// (TreeFilter giữ nút khớp + tổ tiên) nên phải khớp quan hệ
+// cha-con trong payload, so khớp chuỗi gốc C# (không trim/
+// không hạ hoa-thường như khóa trùng mã SQL).
+// - ItemsType_GetTreeGridJson: SysItemsRepo.GetList() toàn bộ,
+//   không lọc zt (zt '0'/null giữ); id = Id, parentId = ParentId
+//   nguyên văn (null/trắng/'0' legacy giữ, cha lạ vẫn qua vì
+//   không lọc keyword thì không có gì bảo đảm cha tồn tại);
+//   repo ghi chặn trùng Code toàn cục.
+// - Organize_GetTreeGridJson: SysOrganizeRepo.GetListByParentOrg
+//   CTE neo tại tổ chức phiên + hậu duệ, không lọc zt; nút neo
+//   duy nhất có parentId = null + AllowEdit = false (ParentId
+//   entity của nút neo giữ nguyên văn), nút còn lại parentId =
+//   ParentId trỏ tới nút trong cây + AllowEdit = true, chuỗi cha
+//   phải về nút neo (chu trình/cha ngoài cây không thể qua CTE);
+//   repo ghi chặn trùng Code trong tổ chức cấp cao nhất.
+// - Department_GetTreeGridJson: SysOrganizeDmnService.GetListByOrg
+//   SQL dept.OrganizeId = @org (mọi dòng cùng một cơ sở không
+//   trắng) LEFT JOIN Sys_Organize/Sys_ItemsDetail lấy
+//   OrganizeName/gjksmc (join miss null giữ, join nhân dòng
+//   cùng Id + Code thật vẫn qua như User vòng 56), không lọc
+//   zt; id = Id, parentId = ParentId nguyên văn; repo ghi chặn
+//   trùng Code trong cơ sở.
+// - ChargeCategory_GetTreeGridJson: hai nhánh ScopeOrg='*'/
+//   cơ sở đều GetList(org, zt) lọc OrganizeId = @org (mọi dòng
+//   cùng một cơ sở không trắng, '*' là giá trị thật), zt chỉ
+//   lọc khi tham số không rỗng nên zt '0'/null vẫn qua; id =
+//   dlId dạng chuỗi, parentId = ParentId (int) dạng chuỗi khi
+//   khác 0/null, còn lại null; hasChildren đếm ParentId int
+//   bằng dlId nguyên văn (kể cả ParentId = 0); repo ghi chặn
+//   trùng dlCode trong cơ sở.
+// Trường còn lại cùng spec form: chuỗi null/trắng thật,
+// CreateTime không trắng, LastModifyTime/px nullable (px 0
+// giữ), mọi trường luôn có mặt, trường lạ passthrough. Action
+// 'paged' khác (SysMedicine/SysChargeItem GetGridJson) giữ
+// BasePagedSchema dùng chung như cũ.
+const treeGridFields = {
+  id: nonBlankStr,
+  parentId: nullableStr,
+  isLeaf: z.boolean(),
+  expanded: z.boolean(),
+  hasChildren: z.boolean(),
+};
+
+function treeFieldsInvalid(
+  row: {
+    id: string;
+    parentId: string | null;
+    isLeaf: boolean;
+    expanded: boolean;
+    hasChildren: boolean;
+  },
+  expectedId: string,
+  expectedParentId: string | null,
+): boolean {
+  return (
+    row.id !== expectedId ||
+    row.parentId !== expectedParentId ||
+    row.isLeaf === row.hasChildren ||
+    row.expanded !== row.hasChildren
+  );
+}
+
+function treeGridRowsSchema<T extends Record<string, unknown>>(
+  rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  pk: string,
+  code: string,
+  label: string,
+  orgField: string | undefined,
+  options: {
+    joinDupPk?: boolean;
+    idKey: (row: T) => string;
+    parentKey: (row: T) => string | null;
+    singleRoot?: boolean;
+  },
+) {
+  return catalogGridRowsSchema(rowSchema, pk, code, label, orgField, {
+    joinDupPk: options.joinDupPk,
+  }).transform((rows, ctx) => {
+    const parentKeys = new Set<string>();
+    for (const row of rows) {
+      const parentKey = options.parentKey(row);
+      if (parentKey !== null) parentKeys.add(parentKey);
+    }
+    let invalid = rows.some(
+      (row) => row.hasChildren !== parentKeys.has(options.idKey(row)),
+    );
+    if (!invalid && options.singleRoot === true && rows.length > 0) {
+      const roots = rows.filter((row) => row.parentId === null);
+      const byId = new Map(rows.map((row) => [options.idKey(row), row]));
+      invalid = roots.length !== 1;
+      for (const row of rows) {
+        if (invalid) break;
+        // Chuỗi cha của mọi nút phải về nút neo duy nhất trong
+        // tối đa số nút bước: cha ngoài cây hoặc chu trình đều
+        // không thể qua CTE gốc.
+        let cur: T | undefined = row;
+        let steps = 0;
+        while (cur !== undefined && cur.parentId !== null) {
+          const parentKey = options.parentKey(cur);
+          cur = parentKey === null ? undefined : byId.get(parentKey);
+          steps += 1;
+          if (steps > rows.length) break;
+        }
+        if (cur === undefined || steps > rows.length) invalid = true;
+      }
+    }
+    if (invalid) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `máy chủ trả danh sách ${label} không hợp lệ`,
+      });
+      return z.NEVER;
+    }
+    return rows;
+  });
+}
+
+export const ItemsTypeTreeGridRowsSchema = treeGridRowsSchema(
+  z
+    .object({
+      Id: nonBlankStr,
+      ParentId: nullableStr,
+      Name: nullableStr,
+      Code: nullableStr,
+      Description: nullableStr,
+      ...auditShape,
+      ...treeGridFields,
+    })
+    .passthrough()
+    .superRefine((row, ctx) => {
+      if (treeFieldsInvalid(row, row.Id, row.ParentId)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'máy chủ trả danh sách loại từ điển không hợp lệ',
+        });
+      }
+    }),
+  'Id',
+  'Code',
+  'loại từ điển',
+  undefined,
+  {
+    idKey: (row) => row.Id as string,
+    parentKey: (row) => row.ParentId as string | null,
+  },
+);
+
+export const OrganizeTreeGridRowsSchema = treeGridRowsSchema(
+  z
+    .object({
+      Id: identityIdStr,
+      ParentId: nullableStr,
+      TopOrganizeId: nullableStr,
+      Name: nullableStr,
+      Code: nullableStr,
+      ShortName: nullableStr,
+      CategoryCode: nullableStr,
+      ManagerCode: nullableStr,
+      TelePhone: nullableStr,
+      WeChat: nullableStr,
+      Fax: nullableStr,
+      Email: nullableStr,
+      AreaId: nullableStr,
+      Address: nullableStr,
+      Description: nullableStr,
+      gjjgdm: nullableStr,
+      ybxzqhCode: nullableStr,
+      ybxzqhName: nullableStr,
+      ...auditShape,
+      AllowEdit: z.boolean(),
+      ...treeGridFields,
+    })
+    .passthrough()
+    .superRefine((row, ctx) => {
+      // Nút neo: parentId null + AllowEdit false, ParentId entity
+      // nguyên văn; nút còn lại parentId = ParentId không trắng
+      // + AllowEdit true.
+      const invalid =
+        row.parentId === null
+          ? row.AllowEdit ||
+            treeFieldsInvalid(row, row.Id, null)
+          : !row.AllowEdit ||
+            row.parentId.trim() === '' ||
+            treeFieldsInvalid(row, row.Id, row.ParentId);
+      if (invalid) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'máy chủ trả danh sách cây tổ chức không hợp lệ',
+        });
+      }
+    }),
+  'Id',
+  'Code',
+  'cây tổ chức',
+  undefined,
+  {
+    idKey: (row) => row.Id as string,
+    parentKey: (row) => row.ParentId as string | null,
+    singleRoot: true,
+  },
+);
+
+export const DepartmentTreeGridRowsSchema = treeGridRowsSchema(
+  z
+    .object({
+      Id: nonBlankStr,
+      OrganizeId: nonBlankStr,
+      TopOrganizeId: nullableStr,
+      ParentId: nullableStr,
+      Name: nullableStr,
+      Code: nullableStr,
+      py: nullableStr,
+      mzzybz: z.number().int().min(0).max(255),
+      yjbz: z.boolean(),
+      zxks: nullableStr,
+      ybksbm: nullableStr,
+      zlks: nullableStr,
+      UploadYB: entityInt.nullable(),
+      RevokeYB: entityInt.nullable(),
+      ...auditShape,
+      OrganizeName: nullableStr,
+      gjksmc: nullableStr,
+      ...treeGridFields,
+    })
+    .passthrough()
+    .superRefine((row, ctx) => {
+      if (treeFieldsInvalid(row, row.Id, row.ParentId)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'máy chủ trả danh sách cây khoa không hợp lệ',
+        });
+      }
+    }),
+  'Id',
+  'Code',
+  'cây khoa',
+  'OrganizeId',
+  {
+    joinDupPk: true,
+    idKey: (row) => row.Id as string,
+    parentKey: (row) => row.ParentId as string | null,
+  },
+);
+
+export const ChargeCategoryTreeGridRowsSchema = treeGridRowsSchema(
+  z
+    .object({
+      dlId: entityInt,
+      dlCode: nullableStr,
+      dlmc: nullableStr,
+      OrganizeId: nonBlankStr,
+      mzzybz: nullableStr,
+      mzprintreportcode: nullableStr,
+      mzprintbillcode: nullableStr,
+      py: nullableStr,
+      ...auditShape,
+      ParentId: entityInt.nullable(),
+      reportdlcode: nullableStr,
+      dllb: entityInt.nullable(),
+      fjCode: nullableStr,
+      fjmc: nullableStr,
+      sn: z.number().finite().nullable(),
+      ...treeGridFields,
+    })
+    .passthrough()
+    .superRefine((row, ctx) => {
+      const expectedParentId =
+        row.ParentId === null || row.ParentId === 0
+          ? null
+          : String(row.ParentId);
+      if (treeFieldsInvalid(row, String(row.dlId), expectedParentId)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'máy chủ trả danh sách cây nhóm thu phí không hợp lệ',
+        });
+      }
+    }),
+  'dlId',
+  'dlCode',
+  'cây nhóm thu phí',
+  'OrganizeId',
+  {
+    idKey: (row) => String(row.dlId),
+    parentKey: (row) =>
+      row.ParentId === null ? null : String(row.ParentId),
+  },
+);
+
+export const ItemsTypeTreeGridPagedSchema = bareListPagedSchema(
+  ItemsTypeTreeGridRowsSchema,
+);
+export const OrganizeTreeGridPagedSchema = bareListPagedSchema(
+  OrganizeTreeGridRowsSchema,
+);
+export const DepartmentTreeGridPagedSchema = bareListPagedSchema(
+  DepartmentTreeGridRowsSchema,
+);
+export const ChargeCategoryTreeGridPagedSchema = bareListPagedSchema(
+  ChargeCategoryTreeGridRowsSchema,
+);
+
 const TYPED_PAGED_SCHEMAS: Record<
   string,
   z.ZodType<unknown, z.ZodTypeDef, unknown>
@@ -1646,9 +1958,13 @@ const TYPED_PAGED_SCHEMAS: Record<
   Organize_GetGridJson: OrganizeGridPagedSchema,
   Ward_GetGridJson: WardGridPagedSchema,
   User_GetGridJson: UserGridPagedSchema,
+  ItemsType_GetTreeGridJson: ItemsTypeTreeGridPagedSchema,
+  Organize_GetTreeGridJson: OrganizeTreeGridPagedSchema,
+  Department_GetTreeGridJson: DepartmentTreeGridPagedSchema,
+  ChargeCategory_GetTreeGridJson: ChargeCategoryTreeGridPagedSchema,
 };
 
-/** Danh sách action 'paged' đã typed (cách dùng thuốc vòng 40 + sáu lưới từ điển vòng 53 + bốn lưới danh mục vòng 54 + bốn lưới mảng trần vòng 55 + bốn lưới vòng 56). */
+/** Danh sách action 'paged' đã typed (cách dùng thuốc vòng 40 + sáu lưới từ điển vòng 53 + bốn lưới danh mục vòng 54 + bốn lưới mảng trần vòng 55 + bốn lưới vòng 56 + bốn lưới cây vòng 57). */
 export const BASE_TYPED_PAGED_ACTIONS: readonly string[] = Object.freeze(
   Object.keys(TYPED_PAGED_SCHEMAS),
 );

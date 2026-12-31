@@ -119,7 +119,7 @@ describe('vòng 55 S4 lưới mảng trần typed fail-closed', () => {
         family.action,
       );
     }
-    expect(BASE_TYPED_PAGED_ACTIONS).toHaveLength(19);
+    expect(BASE_TYPED_PAGED_ACTIONS).toHaveLength(23);
     expect(basePagedSchemaForAction('SysMedicine_GetGridJson')).toBe(
       BasePagedSchema,
     );

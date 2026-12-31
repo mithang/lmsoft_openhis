@@ -177,7 +177,7 @@ describe('vòng 53 S5 lưới từ điển khóa chính int typed fail-closed', 
     // Vòng 54 S4 typed thêm bốn lưới danh mục, vòng 55 S4 thêm
     // bốn lưới mảng trần (ứng dụng/chức vụ/hai lưới phục hồi):
     // 7 -> 11 -> 15.
-    expect(BASE_TYPED_PAGED_ACTIONS).toHaveLength(19);
+    expect(BASE_TYPED_PAGED_ACTIONS).toHaveLength(23);
     expect(basePagedSchemaForAction('SysMedicine_GetGridJson')).toBe(
       BasePagedSchema,
     );

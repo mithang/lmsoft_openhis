@@ -134,7 +134,7 @@ describe('vòng 54 S4 lưới danh mục typed fail-closed', () => {
       'SysGlobalConfig_GetGridJson',
     );
     // Vòng 55 S4 typed thêm bốn lưới mảng trần: 11 -> 15.
-    expect(BASE_TYPED_PAGED_ACTIONS).toHaveLength(19);
+    expect(BASE_TYPED_PAGED_ACTIONS).toHaveLength(23);
     expect(basePagedSchemaForAction('SysMedicine_GetGridJson')).toBe(
       BasePagedSchema,
     );
