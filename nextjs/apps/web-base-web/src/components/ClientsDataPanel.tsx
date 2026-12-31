@@ -30,6 +30,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
  * ở forced-colors trình duyệt không tự xám nút đang khóa —
  * chữ khóa lấy GrayText hệ thống như vòng 58/61/62, giao
  * diện thường giữ nguyên.
+ * Vòng 64 S3 a11y: viền tiêu điểm nút Tải lại/Xóa từ khóa và
+ * ô tìm ép về Highlight hệ thống ở forced-colors như tab dạng
+ * bào chế vòng 58; tên truy cập khớp chữ hiện, đích chạm
+ * 44px và pending-focus sau tải lại giữ nguyên vòng 28/60.
  */
 
 export interface ClientsTopOrganize {
@@ -238,7 +242,7 @@ export function ClientsDataPanel() {
           // trên nút đổi thành "Đang tải…" khi bận nên tên
           // truy cập đổi theo cùng điều kiện.
           aria-label={loading ? 'Đang tải… — dữ liệu khởi tạo phía máy khách' : 'Tải lại dữ liệu khởi tạo phía máy khách'}
-          className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded bg-[#003087] px-4 py-2 text-sm font-semibold text-white shadow-none transition hover:bg-[#00215c] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:bg-[#e5e9ec] aria-disabled:text-[#425466] aria-disabled:hover:bg-[#e5e9ec] aria-disabled:forced-colors:text-[GrayText]"
+          className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded bg-[#003087] px-4 py-2 text-sm font-semibold text-white shadow-none transition hover:bg-[#00215c] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] aria-disabled:cursor-not-allowed aria-disabled:bg-[#e5e9ec] aria-disabled:text-[#425466] aria-disabled:hover:bg-[#e5e9ec] aria-disabled:forced-colors:text-[GrayText]"
         >
           {loading ? 'Đang tải…' : 'Tải lại'}
         </button>
@@ -334,7 +338,7 @@ export function ClientsDataPanel() {
                   onChange={(e) => setKeyword(e.target.value)}
                   placeholder="Nhập mã hoặc tên cần tìm, không cần gõ dấu"
                   aria-describedby="clients-data-search-hint"
-                  className="min-h-[44px] w-full min-w-0 rounded border border-[#768692] bg-white px-3 py-2 text-base text-[#212b32] outline-none transition placeholder:text-[#4c6272] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] sm:text-sm"
+                  className="min-h-[44px] w-full min-w-0 rounded border border-[#768692] bg-white px-3 py-2 text-base text-[#212b32] outline-none transition placeholder:text-[#4c6272] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] sm:text-sm"
                 />
                 <span id="clients-data-search-hint" className="mt-1 block text-xs text-[#4c6272]">
                   Tìm theo mã hoặc tên, gõ không dấu vẫn khớp tên có dấu.
@@ -351,7 +355,7 @@ export function ClientsDataPanel() {
                     // điểm về ô tìm thay vì rơi về đầu trang.
                     searchInputRef.current?.focus();
                   }}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#212b32] transition hover:border-[#003087] hover:bg-[#f0f4f5] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#212b32] transition hover:border-[#003087] hover:bg-[#f0f4f5] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]"
                 >
                   Xóa từ khóa
                 </button>

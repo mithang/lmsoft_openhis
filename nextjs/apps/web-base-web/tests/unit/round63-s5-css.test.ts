@@ -82,11 +82,11 @@ describe('vòng 63 S5 — cấu trúc tệp CSS mẫu 3', () => {
 });
 
 describe('vòng 63 S5 — điều khiển tắt không mờ chồng khi tăng tương phản', () => {
-  it('nơi dùng thật còn độ mờ 0,7 chưa có dự phòng tương phản', () => {
-    // Hai ô tích trong lưới CRUD chỉ mờ theo aria-disabled, chưa
-    // trả độ mờ khi tương phản cưỡng bức như nơi khác đã làm.
+  it('nơi dùng thật còn độ mờ 0,7 đã có dự phòng tương phản', () => {
+    // Hai ô tích trong lưới CRUD mờ theo aria-disabled và từ
+    // vòng 64 S3 đã trả độ mờ khi tương phản cưỡng bức.
     expect(crud.match(/aria-disabled:opacity-70/g)).toHaveLength(2);
-    expect(crud).not.toContain('forced-colors:opacity-100');
+    expect(crud.match(/aria-disabled:forced-colors:opacity-100/g)).toHaveLength(2);
     // Ô mật khẩu tắt theo disabled gốc cũng mờ 0,7 tại chỗ.
     expect(changePassword).toContain('disabled:opacity-70');
     // Tiền lệ đúng đã có tại chỗ ở công cụ đợt 160: trả độ mờ
