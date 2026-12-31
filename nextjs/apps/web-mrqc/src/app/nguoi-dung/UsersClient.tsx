@@ -291,7 +291,7 @@ export function UsersClient() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Nhập tên nhân viên hoặc tài khoản"
-            className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+            className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
           />
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
@@ -303,7 +303,7 @@ export function UsersClient() {
               setDept(e.target.value);
               setPage(1);
             }}
-            className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+            className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
           >
             <option value="">Tất cả khoa</option>
             {deptOptions.map((d) => (
@@ -316,7 +316,7 @@ export function UsersClient() {
         <button
           type="submit"
           data-testid="nguoi-dung-search-btn"
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-teal-700 px-4 text-sm font-medium text-white hover:bg-teal-800"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#003087] px-4 text-sm font-medium text-white shadow-none hover:bg-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
         >
           Tìm kiếm
         </button>
@@ -340,7 +340,7 @@ export function UsersClient() {
               setPageSize(Number(e.target.value));
               setPage(1);
             }}
-            className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+            className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
           >
             {PAGE_SIZES.map((n) => (
               <option key={n} value={n}>
@@ -421,7 +421,7 @@ export function UsersClient() {
                   <Link prefetch={false}
                     href={`/nguoi-dung/${encodeURIComponent(trimmedCode(r.account))}`}
                     data-testid={`nguoi-dung-row-${trimmedCode(r.account)}`}
-                    className="font-mono text-[13px] font-medium text-teal-800 underline hover:text-teal-900"
+                    className="font-mono text-[13px] font-medium text-[#003087] underline hover:text-[#00215C]"
                   >
                     {text(r.account)}
                   </Link>

@@ -42,7 +42,7 @@ export default async function UnreadNoticesPage() {
         không có tin khớp điều kiện đang xem.
       </p>
       <div
-        className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm leading-relaxed text-amber-900"
+        className="mt-3 rounded-md border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm leading-relaxed text-slate-800"
         data-testid="notice-empty-note"
       >
         <p className="font-semibold">Danh sách trống không đồng nghĩa lỗi tải.</p>

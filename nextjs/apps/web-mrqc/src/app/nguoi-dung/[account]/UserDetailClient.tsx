@@ -132,7 +132,7 @@ export function UserDetailClient({ account }: { account: string }) {
       <div data-testid="nguoi-dung-detail-error">
         <ErrorState title="Không tải được hồ sơ người dùng" description={loadError} onRetry={() => void load()} />
         <p className="mt-4">
-          <Link prefetch={false} href="/nguoi-dung" className="text-sm font-medium text-teal-800 underline hover:text-teal-900">
+          <Link prefetch={false} href="/nguoi-dung" className="text-sm font-medium text-[#003087] underline hover:text-[#00215C]">
             ← Quay lại danh sách người dùng
           </Link>
         </p>
@@ -182,9 +182,9 @@ export function UserDetailClient({ account }: { account: string }) {
           ) : (
             <ul className="flex flex-wrap gap-2">
               {roles.map((r) => (
-                <li key={r.id} className="rounded-full border border-teal-200 bg-teal-50 px-3 py-1 font-medium text-teal-900">
+                <li key={r.id} className="rounded-full border border-[#D0D7DE] bg-[#F0F4F5] px-3 py-1 font-medium text-[#003087]">
                   {r.name}
-                  {r.code ? <span className="ml-1 font-normal text-teal-700">({r.code})</span> : null}
+                  {r.code ? <span className="ml-1 font-normal text-[#003087]">({r.code})</span> : null}
                 </li>
               ))}
             </ul>
