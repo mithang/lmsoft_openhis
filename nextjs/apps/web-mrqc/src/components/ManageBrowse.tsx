@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AppButton, AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import { distinctFilterOptions, filterRows } from '@/lib/browse-filter';
@@ -164,6 +164,9 @@ export function ManageBrowse({
   const [loadedParams, setLoadedParams] = useState<Record<string, string> | null>(null);
   // (dot-1608) Phản hồi về muộn của lần tìm trước không ghi đè lần tìm mới.
   const seqRef = useRef(0);
+  // MRQC r8 S3: id vùng chi tiết duy nhất theo khung (nhiều ManageBrowse
+  // cùng trang) để nút Xem aria-controls trỏ đúng vùng của khung này.
+  const detailId = useId();
 
   const fetchRows = useCallback(
     async (p: Record<string, string>) => {
@@ -403,6 +406,7 @@ export function ManageBrowse({
                     <AppButton
                       variant="secondary"
                       aria-pressed={selected === row}
+                      aria-controls={detailId}
                       aria-label={`Xem chi tiết ${columns[0] ? cellText(row, columns[0]) : 'dòng'} trong ${caption}`}
                       onClick={() => setSelected(row)}
                     >
@@ -449,6 +453,7 @@ export function ManageBrowse({
 
       {selected ? (
         <section
+          id={detailId}
           aria-label={`Chi tiết dòng đã chọn trong ${caption}`}
           data-testid="manage-detail"
           className="mt-4 rounded-md border border-slate-200 bg-white p-4"

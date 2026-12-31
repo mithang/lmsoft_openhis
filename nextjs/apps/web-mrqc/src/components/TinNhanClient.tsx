@@ -202,7 +202,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
       <form noValidate onSubmit={send} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4">
         <h2 className="text-base font-semibold text-slate-900">Gửi tin kiểm soát chất lượng</h2>
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-          Người nhận — bác sĩ điều trị
+          Người nhận — bác sĩ điều trị<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
           <select required value={zyysgh} onChange={(e) => { setZyysgh(e.target.value); if (fieldError === 'zyysgh') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'zyysgh' ? true : undefined} aria-describedby={fieldError === 'zyysgh' ? 'mrqc-tin-nhan-error' : undefined} className={inputCls}>
             <option value="">— Chọn bác sĩ —</option>
             {/* dot-1912: dedupe RYDM đã trim — bác sĩ mã đệm char trùng
@@ -239,7 +239,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         <div className="grid gap-4 md:grid-cols-2">
           {fields.map((f) => (
             <label key={f.name} className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-              {f.label}{f.required ? ' *' : ''}
+              {f.label}{f.required ? <><span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span></> : ''}
               {f.type === 'textarea' ? (
                 <textarea required={f.required} rows={3} value={form[f.name]} onChange={(e) => { setForm({ ...form, [f.name]: e.target.value }); if (fieldError === f.name) { setFieldError(null); setError(null); } }} aria-invalid={fieldError === f.name ? true : undefined} aria-describedby={fieldError === f.name ? 'mrqc-tin-nhan-error' : undefined} className={inputCls} />
               ) : f.options ? (
@@ -262,7 +262,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         </div>
         <div>
           <AppButton type="submit" loading={sending}>
-            Gửi tin QC
+            Gửi tin kiểm soát chất lượng
           </AppButton>
         </div>
       </form>
@@ -293,7 +293,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
       ) : null}
       <div className="mt-2">
         <AppTable
-          caption="Tin QC chờ xử lý"
+          caption="Tin kiểm soát chất lượng chờ xử lý"
           columns={[
             { key: 'title', header: 'Tiêu đề', render: (r: Row) => fmt(r.Title) },
             { key: 'recipient', header: 'Người nhận', render: (r: Row) => fmt(r.Recipient) },
@@ -330,7 +330,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
             dclError
               ? 'Kiểm tra lỗi phía trên rồi bấm Thử lại.'
               : dclLoaded
-                ? 'Chưa có tin QC nào đang chờ bác sĩ xử lý trong tháng này.'
+                ? 'Chưa có tin kiểm soát chất lượng nào đang chờ bác sĩ xử lý trong tháng này.'
                 : 'Danh sách sẽ hiện khi tải xong.'
           }
         />
@@ -378,7 +378,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
       ) : null}
       <div className="mt-2">
         <AppTable
-          caption="Tin QC đã gửi"
+          caption="Tin kiểm soát chất lượng đã gửi"
           columns={[
             { key: 'title', header: 'Tiêu đề', render: (r: Row) => fmt(r.Title) },
             { key: 'group', header: 'Nhóm', render: (r: Row) => fmt(firstNonBlank(r.GroupName, r.GroupTag)) },
@@ -402,7 +402,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
             sentError
               ? 'Kiểm tra lỗi phía trên rồi bấm Thử lại.'
               : loadedStatus === status
-                ? 'Không có tin QC nào ở trạng thái đã chọn trong tháng này.'
+                ? 'Không có tin kiểm soát chất lượng nào ở trạng thái đã chọn trong tháng này.'
                 : 'Danh sách sẽ hiện khi tải xong.'
           }
         />

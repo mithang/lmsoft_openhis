@@ -204,7 +204,12 @@ export function DonXinClient() {
                     />
                   </label>
                 ) : (
-                  '—'
+                  // MRQC r8 S3: gạch trần chỉ cho mắt; trình đọc màn hình
+                  // nghe lý do dòng không chọn phê duyệt được.
+                  <>
+                    <span aria-hidden="true">—</span>
+                    <span className="sr-only">Đơn này không chọn để phê duyệt được</span>
+                  </>
                 );
               },
             },

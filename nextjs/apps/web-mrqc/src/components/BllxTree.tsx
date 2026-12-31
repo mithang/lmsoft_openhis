@@ -233,15 +233,19 @@ export function BllxTree() {
                   <button
                     type="button"
                     aria-expanded={isOpen}
+                    aria-controls={`mrqc-bllx-templates-${node.nodeIndex}`}
+                    disabled={q !== ''}
+                    aria-describedby={q !== '' ? 'mrqc-bllx-toggle-hint' : undefined}
                     aria-label={`${isOpen ? 'Thu gọn' : 'Mở rộng'} loại ${fmt(firstNonBlank(node.type.Bllxmc, node.type.Bllx))}`}
                     onClick={() => setExpanded((prev) => ({ ...prev, [id]: !prev[id] }))}
-                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-300 text-base font-bold text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-300 text-base font-bold text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] disabled:opacity-50"
                   >
                     {isOpen ? '−' : '+'}
                   </button>
                   <button
                     type="button"
                     aria-label={`Xem chi tiết loại ${fmt(firstNonBlank(node.type.Bllxmc, node.type.Bllx))}`}
+                    aria-controls="mrqc-bllx-detail"
                     onClick={() => {
                       setSelectedType(node.type);
                       setSelectedTemplate(null);
@@ -259,7 +263,7 @@ export function BllxTree() {
                   </span>
                 </div>
                 {isOpen ? (
-                  <ul className="border-t border-slate-100 pb-2 pl-6 pr-3 pt-2">
+                  <ul id={`mrqc-bllx-templates-${node.nodeIndex}`} className="border-t border-slate-100 pb-2 pl-6 pr-3 pt-2">
                     {node.templates.length === 0 ? (
                       <li className="py-1 text-sm text-slate-600">Loại này chưa có mẫu bệnh án nào.</li>
                     ) : (
@@ -268,6 +272,7 @@ export function BllxTree() {
                           <button
                             type="button"
                     aria-label={`Xem chi tiết mẫu ${fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} (${fmt(tpl.Mbbm)})`}
+                    aria-controls="mrqc-bllx-detail"
                             onClick={() => {
                               setSelectedTemplate(tpl);
                               setSelectedType(null);
@@ -304,6 +309,7 @@ export function BllxTree() {
                   <button
                     type="button"
                     aria-label={`Xem chi tiết mẫu ${fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} (${fmt(tpl.Mbbm)})`}
+                    aria-controls="mrqc-bllx-detail"
                     onClick={() => {
                       setSelectedTemplate(tpl);
                       setSelectedType(null);
@@ -321,6 +327,7 @@ export function BllxTree() {
 
       {selected ? (
         <section
+          id="mrqc-bllx-detail"
           aria-label={selected.title}
           data-testid="bllx-tree-detail"
           className="mt-4 rounded-md border border-slate-200 bg-white p-4"
@@ -329,6 +336,7 @@ export function BllxTree() {
             <h2 className="text-lg font-semibold text-slate-900">{selected.title}</h2>
             <AppButton
               variant="secondary"
+              aria-label={`Đóng ${selected.title.toLowerCase()}`}
               onClick={() => {
                 setSelectedType(null);
                 setSelectedTemplate(null);
