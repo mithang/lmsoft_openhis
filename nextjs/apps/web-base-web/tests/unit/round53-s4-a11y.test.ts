@@ -97,8 +97,10 @@ describe('vòng 53 S4 — success/connected/badge/chip không xanh lá, chữ đ
       'inline-flex min-h-[44px] shrink-0 items-center text-sm font-semibold tabular-nums text-[#4c6272]',
     );
     const dot160 = read('src/components/BaseDot160Tools.tsx');
+    // Vòng 59 S2: hộp thông báo trắng vạch một xanh, min-h 72px
+    // (≥44px), chữ thật tối trong span — anchor theo hộp mới.
     expect(dot160).toContain(
-      'role="status" aria-live="polite" className="mt-3 rounded border border-[#d8dde0] border-l-4 border-l-[#003087] bg-[#f0f4f5] px-4 py-3 text-sm font-medium leading-6 text-[#212b32]"',
+      'role="status" aria-live="polite" className="mt-3 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none"',
     );
   });
 

@@ -211,7 +211,9 @@ describe('dot3375 components: mẫu 3 thay teal, dấu/CJK guard (cập nhật v
       'src/components/BaseDot160Tools.tsx': [
         'focus:border-[#003087] focus:ring-2 focus:ring-[#003087]',
         'rounded bg-[#003087] px-4 py-2 text-sm font-semibold text-white',
-        'border-l-4 border-l-[#003087] bg-[#f0f4f5] px-4 py-3 text-sm font-medium',
+        // Vòng 59 S2: hộp thông báo trắng vạch một xanh thay nền
+        // xám phủ khối cũ, anchor cập nhật theo hộp mẫu 3 mới.
+        'border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087]',
       ],
       'src/components/AppOrgAuthClient.tsx': [
         // dot-3409: premium ocean khôi phục dot-3407 — thông báo

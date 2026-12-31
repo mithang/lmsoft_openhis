@@ -1752,8 +1752,14 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         </p>
       ) : null}
       {error ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-sm border border-red-200 bg-white px-3 py-2 text-sm text-red-800">
-          {/* Vòng 51 S3 a11y: role="alert" chỉ bọc câu chữ lỗi, nút tải lại nằm ngoài vùng live assertive. */}
+        <div className="mt-3 flex w-full min-w-0 max-w-none flex-wrap items-center gap-2 rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [&_[role=alert]]:!border-l-0 [&_[role=alert]]:!pl-0">
+          {/* Vòng 51 S3 a11y: role="alert" chỉ bọc câu chữ lỗi, nút tải lại nằm ngoài vùng live assertive.
+              Vòng 59 S2 mẫu 3: hộp lỗi trắng vạch trái đỏ, bỏ viền
+              hồng mỏng border-red-200; globals.css gắn vạch trái
+              currentColor + đệm trái cho mọi [role='alert'] trong
+              main nên span lỗi lồng trong hộp thành vạch đỏ thứ
+              hai — gỡ bằng variant [&_[role=alert]]:!border-l-0
+              !pl-0 như hộp tra cứu chẩn đoán vòng 58. */}
           <span role="alert" className="min-w-0 flex-1 basis-64 break-words [overflow-wrap:anywhere]">{error}</span>
           {loadFailed ? (
             <button
