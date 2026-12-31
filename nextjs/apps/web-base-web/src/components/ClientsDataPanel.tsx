@@ -276,8 +276,9 @@ export function ClientsDataPanel() {
             panel này và tra cứu chẩn đoán. Màu chữ
             hộp trạng thái là #003087 để vạch currentColor của
             globals.css đúng một xanh, chữ thật trong span tối. */}
+        {/* Vòng 86 S3 a11y: đích tiêu điểm chương trình thêm lớp kiểu viền solid ở nhánh focus: — lớp độ dày/màu sẵn có không tự vẽ viền khi tiêu điểm không phải focus-visible (sau bấm chuột), kể cả forced-colors. */}
         {error ? (
-          <p ref={errorRef} tabIndex={-1} role="alert" className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 forced-colors:border-l-[Highlight] text-sm font-bold leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]">
+          <p ref={errorRef} tabIndex={-1} role="alert" className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 forced-colors:border-l-[Highlight] text-sm font-bold leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight] focus:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]">
             {error}
           </p>
         ) : null}

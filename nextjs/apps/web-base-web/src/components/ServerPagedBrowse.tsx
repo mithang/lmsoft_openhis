@@ -402,7 +402,8 @@ export function ServerPagedBrowse({
         </div>
       </form>
 
-      <div ref={resultRef} tabIndex={-1} className="mt-4 w-full min-w-0 max-w-none bg-white text-left focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight]" data-testid="server-paged-result" aria-busy={loading || undefined}>
+      {/* Vòng 86 S3 a11y: đích tiêu điểm chương trình thêm lớp kiểu viền solid ở nhánh focus: — lớp độ dày/màu sẵn có không tự vẽ viền khi tiêu điểm không phải focus-visible (sau bấm chuột), kể cả forced-colors. */}
+      <div ref={resultRef} tabIndex={-1} className="mt-4 w-full min-w-0 max-w-none bg-white text-left focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight] focus:outline" data-testid="server-paged-result" aria-busy={loading || undefined}>
         {loading ? (
           <LoadingState label="Đang tải dữ liệu thật từ API gốc…" />
         ) : error ? (
@@ -413,7 +414,7 @@ export function ServerPagedBrowse({
           />
         ) : (
           <>
-            <p ref={countRef} tabIndex={-1} role="status" aria-live="polite" className="mb-2 flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words bg-white py-2 text-left text-sm font-semibold tabular-nums text-[#1f2a33] [overflow-wrap:anywhere] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight]" data-testid="server-paged-count">
+            <p ref={countRef} tabIndex={-1} role="status" aria-live="polite" className="mb-2 flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words bg-white py-2 text-left text-sm font-semibold tabular-nums text-[#1f2a33] [overflow-wrap:anywhere] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight] focus:outline" data-testid="server-paged-count">
               {total === 0
                 ? 'Không tìm thấy dòng dữ liệu nào với điều kiện trên.'
                 : `Tìm thấy ${total.toLocaleString('vi-VN')} dòng dữ liệu thật (đang xem trang ${page.toLocaleString('vi-VN')} / ${totalPages.toLocaleString('vi-VN')}).`}
