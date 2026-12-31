@@ -46,7 +46,7 @@ export default async function AboutPage() {
       <header className="mb-6 w-full max-w-none rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-5 shadow-none sm:p-8">
         <div className="flex w-full min-w-0 max-w-none flex-col items-start gap-5 bg-white text-left">
           <div className="w-full min-w-0 max-w-none text-left">
-            <p className="mb-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold uppercase tracking-wide text-[#003087] shadow-none">
+            <p className="mb-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold uppercase tracking-[0.14em] text-[#003087] shadow-none">
               
               Hệ thống thông tin bệnh viện — Base Web · Giới thiệu
             </p>

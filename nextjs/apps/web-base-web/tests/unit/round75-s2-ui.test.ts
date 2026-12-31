@@ -61,11 +61,11 @@ const code = Object.fromEntries(
 describe('vòng 75 S2 — src/app mẫu 3, hết chip co cụm ngoài bảng', () => {
   it('eyebrow đổi mật khẩu/giới thiệu/từ điển thành hàng trắng hết ngang căn trái', () => {
     expect(code.doiMatKhau).toContain(
-      'className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-bold uppercase tracking-wide text-[#003087] shadow-none"',
+      'className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-bold uppercase tracking-[0.14em] text-[#003087] shadow-none"',
     );
     expect(code.doiMatKhau).toContain('Bảo mật tài khoản · Base Web');
     expect(code.gioiThieu).toContain(
-      'className="mb-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold uppercase tracking-wide text-[#003087] shadow-none"',
+      'className="mb-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold uppercase tracking-[0.14em] text-[#003087] shadow-none"',
     );
     expect(
       code.tuDien.split(

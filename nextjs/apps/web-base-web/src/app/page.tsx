@@ -243,7 +243,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 className="block h-full min-h-[44px] min-w-0 break-words rounded-sm border border-[#D0D7DE] border-t-2 border-t-[#003087] bg-white p-4 shadow-none hover:border-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
               >
                 <span className="flex w-full min-w-0 max-w-none flex-col items-start gap-2 bg-white text-left">
-                  <span className="flex min-w-0 items-center gap-2 text-sm font-semibold uppercase tracking-wide text-[#5A6B76]">
+                  <span className="flex min-w-0 items-center gap-2 text-sm font-semibold uppercase tracking-[0.14em] text-[#5A6B76]">
                     <span aria-hidden="true" className={k.connected ? 'h-2 w-2 shrink-0 rounded-full bg-[#003087]' : 'h-2 w-2 shrink-0 rounded-full bg-red-700'} />
                     <span className="min-w-0 break-words">{k.label}</span>
                   </span>
@@ -306,7 +306,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           {MENU_GROUPS.map((g) => (
             <div key={g.name} className="rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none">
-              <h3 className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold uppercase tracking-wide text-[#003087]">
+              <h3 className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">
                 <span className="min-w-0 break-words">{g.name}</span>
                 <span className="text-sm font-bold normal-case tracking-normal text-[#5A6B76]">
                   {g.items.length} mục
@@ -315,7 +315,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               <ul className="mt-2 grid gap-1 sm:grid-cols-2">
                 {g.items.map((it) => (
                   <li key={it.href}>
-                    <Link prefetch={false} href={it.href} className="flex min-h-[44px] min-w-0 items-center gap-1.5 break-words rounded-sm px-2 py-1.5 text-sm font-medium text-[#003087] hover:bg-[#F0F4F5] hover:text-[#003087] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-1">
+                    <Link prefetch={false} href={it.href} className="flex min-h-[44px] min-w-0 items-center gap-1.5 break-words rounded-sm px-2 py-1.5 text-sm font-medium text-[#003087] hover:bg-[#F0F4F5] hover:text-[#003087] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
                       <span className="min-w-0 flex-1 break-words">{it.label}</span>
                       <span aria-hidden="true" className="shrink-0 leading-none text-[#5A6B76]">›</span>
                     </Link>
@@ -461,7 +461,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               {currentPage > 1 ? (
                 <>
                   {' '}
-                  <Link prefetch={false} aria-label={`Trang trước, tới trang ${currentPage - 1} của danh sách cách dùng thuốc`} href={q ? `/?q=${encodeURIComponent(q)}&page=${currentPage - 1}` : `/?page=${currentPage - 1}`} className="inline-flex min-h-[44px] items-center rounded-sm px-2 font-medium text-[#003087] underline hover:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087]">
+                  <Link prefetch={false} aria-label={`Trang trước, tới trang ${currentPage - 1} của danh sách cách dùng thuốc`} href={q ? `/?q=${encodeURIComponent(q)}&page=${currentPage - 1}` : `/?page=${currentPage - 1}`} className="inline-flex min-h-[44px] items-center rounded-sm px-2 font-medium text-[#003087] underline hover:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
                     Trang trước
                   </Link>
                 </>
@@ -469,7 +469,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               {currentPage < totalPages ? (
                 <>
                   {' '}
-                  <Link prefetch={false} aria-label={`Trang sau, tới trang ${currentPage + 1} của danh sách cách dùng thuốc`} href={q ? `/?q=${encodeURIComponent(q)}&page=${currentPage + 1}` : `/?page=${currentPage + 1}`} className="inline-flex min-h-[44px] items-center rounded-sm px-2 font-medium text-[#003087] underline hover:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087]">
+                  <Link prefetch={false} aria-label={`Trang sau, tới trang ${currentPage + 1} của danh sách cách dùng thuốc`} href={q ? `/?q=${encodeURIComponent(q)}&page=${currentPage + 1}` : `/?page=${currentPage + 1}`} className="inline-flex min-h-[44px] items-center rounded-sm px-2 font-medium text-[#003087] underline hover:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
                     Trang sau
                   </Link>
                 </>

@@ -82,7 +82,7 @@ describe('vòng 82 S2 — chữ hiển thị trong src/app tối thiểu text-sm
     );
     expect(code.home).toContain('px-4 py-2 text-left text-sm font-semibold text-[#1F2A33] shadow-none');
     expect(code.home).toContain(
-      '<span className="flex min-w-0 items-center gap-2 text-sm font-semibold uppercase tracking-wide text-[#5A6B76]">',
+      '<span className="flex min-w-0 items-center gap-2 text-sm font-semibold uppercase tracking-[0.14em] text-[#5A6B76]">',
     );
     expect(code.home).toContain(
       "k.connected ? 'mt-1 inline-block text-sm font-bold text-[#003087]' : 'mt-1 inline-block text-sm font-bold text-red-700'",

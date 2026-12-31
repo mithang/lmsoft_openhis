@@ -75,7 +75,7 @@ describe('vòng 13 S4 ring/outline focus đặc mẫu 3, không còn ring trong 
   it('eyebrow xanh + hướng dẫn nhanh text-sm, giới thiệu đầu trang text-base', () => {
     expect(hero).toContain('text-xs font-bold uppercase tracking-[0.14em] text-[#003087]');
     expect(hero).toContain('mt-3 w-full text-base leading-relaxed text-[#4c6272]');
-    expect(strip).toContain('text-sm font-bold uppercase tracking-wide text-[#003087]');
+    expect(strip).toContain('text-sm font-bold uppercase tracking-[0.14em] text-[#003087]');
     expect(strip).toContain('Cách dùng nhanh');
     expect(link).toContain('px-3 py-1 text-sm font-medium');
   });
