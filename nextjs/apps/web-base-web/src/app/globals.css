@@ -6265,3 +6265,95 @@ html {
     font-size: 16px;
   }
 }
+
+/* Vòng 89 S5 web-base-web — rà CSS mẫu 3 (thanh trên xanh đậm
+   #003087, menu ngang trắng, không thanh bên, nội dung trải hết
+   màn hình, trắng trong nghiêm túc, một màu xanh, không chuyển
+   màu). Năm phần còn sót của năm chế độ hiển thị được sửa tối
+   thiểu tại đây, đặt cuối tệp để thắng lớp trước cùng độ ưu
+   tiên, không thêm mã màu mới:
+   (1) nút tắt theo aria-disabled khai nền và viền di chuột
+   bằng mã hoa chưa từng được lớp nào chạm tới, nên khi tương
+   phản cưỡng bức nút tắt vẫn đổi nền lúc di chuột;
+   (2) nền trắng khi tiêu điểm đã đậm về viền mẫu 3 ở vòng 88,
+   nhưng nhãn ô tích khai nền trắng khi di chuột vẫn trùng nền
+   trang trắng;
+   (3) in ấn các vòng trước mới trả đen cho chữ tối khai thường
+   và các biến thể có tiền tố, dòng chữ tối khai hoa duy nhất
+   vẫn in xám đậm;
+   (4) giảm chuyển động vòng 73 tới 88 đã rút phần tử giả trong
+   trang và do trình duyệt tự vẽ, chưa chạm trạng thái tự điền
+   của WebKit và hai trạng thái kiểm tra hợp lệ của Mozilla;
+   (5) chữ nút chọn tệp chuẩn đã ghim 16px ở vòng 88, nhưng nút
+   do họ WebKit cũ tự vẽ qua phần tử giả riêng vẫn giữ cỡ chữ
+   nhỏ tại chỗ của trường tệp. */
+
+/* (1) Di chuột lên nút tắt theo aria-disabled giữ nền hệ thống
+   và viền chữ mờ hệ thống như trạng thái tắt, nên nút tắt
+   không trông như còn dùng được khi tương phản cưỡng bức. */
+@media (forced-colors: active) {
+  [class~='aria-disabled:hover:bg-[#F0F4F5]'][aria-disabled='true']:hover {
+    background-color: Canvas;
+  }
+  [class~='aria-disabled:hover:border-[#D0D7DE]'][aria-disabled='true']:hover {
+    border-color: GrayText;
+  }
+}
+
+/* (2) Tăng tương phản: nền trắng khi di chuột đậm về viền mẫu
+   3 như nền trắng khi tiêu điểm vòng 88, chữ chính trên nền đó
+   vẫn đạt tương phản cao và nhãn tách khỏi nền trang. */
+@media (prefers-contrast: more) {
+  [class~='hover:bg-white']:hover {
+    background-color: var(--his-mau3-border);
+  }
+}
+
+/* (3) In ấn chỉ còn nội dung trên giấy trắng: chữ tối khai hoa
+   trả đen như chữ tối khai thường các vòng trước, nên dòng
+   chữ còn rõ trên giấy đen trắng. */
+@media print {
+  [class~='text-[#212B32]'] {
+    color: black;
+  }
+}
+
+/* (4) Giảm chuyển động rút cả thời lượng, độ trễ và số vòng lặp
+   của trạng thái tự điền WebKit và hai trạng thái kiểm tra hợp
+   lệ Mozilla về gần như không và một vòng, khớp vòng 44 và 73
+   tới 88, nên trạng thái cuối hiện ngay. Tách từng trạng thái
+   thành khối riêng để trình duyệt không hiểu một trạng thái
+   không bỏ cả khối; trạng thái hiển thị cuối giữ nguyên. */
+@media (prefers-reduced-motion: reduce) {
+  *:-webkit-autofill {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0.01ms !important;
+  }
+  *:-moz-ui-invalid {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0.01ms !important;
+  }
+  *:-moz-submit-invalid {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0.01ms !important;
+  }
+}
+
+/* (5) Mọi thiết bị có bất kỳ con trỏ thô nào đều nhận chữ nút
+   chọn tệp họ WebKit cũ tối thiểu 16px như nút chuẩn vòng 88,
+   chống trình duyệt di động tự phóng to và giữ nút dễ đọc khi
+   chạm; máy tính chỉ có chuột giữ cỡ chữ tại chỗ. */
+@media (any-pointer: coarse) {
+  body input[type='file']::-webkit-file-upload-button {
+    font-size: 16px;
+  }
+}
