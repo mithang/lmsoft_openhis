@@ -140,6 +140,26 @@ const SCAN_INVALID = 1;
 const SCAN_DUPLICATE = 2;
 type ScanResult = typeof SCAN_OK | typeof SCAN_INVALID | typeof SCAN_DUPLICATE;
 
+// Vòng 73 S4: quét mã ký tự trực tiếp thay regex khoảng
+// điều khiển (lint no-control-regex chặn build, như
+// envelope-strip vòng 72 web-check); tập giữ nguyên vòng
+// 72 S4: C0/C1, Cf và ký tự chọn biến thể.
+function hasInvisibleOrControlKey(key: string): boolean {
+  for (const ch of key) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (
+      code <= 0x1f ||
+      (code >= 0x7f && code <= 0x9f) ||
+      (code >= 0xfe00 && code <= 0xfe0f) ||
+      (code >= 0xe0100 && code <= 0xe01ef) ||
+      /\p{Cf}/u.test(ch)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function scanJsonText(text: string, mode: ScanMode): ScanResult {
   let i = 0;
   const skipWs = () => {
@@ -242,9 +262,7 @@ function scanJsonText(text: string, mode: ScanMode): ScanResult {
           mode === 'body' &&
           (key.length === 0 ||
             key !== key.trim() ||
-            /[\u0000-\u001f\u007f-\u009f\p{Cf}\u{fe00}-\u{fe0f}\u{e0100}-\u{e01ef}]/u.test(
-              key,
-            ))
+            hasInvisibleOrControlKey(key))
         ) {
           return SCAN_INVALID;
         }

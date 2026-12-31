@@ -192,7 +192,10 @@ export function buildBaseEnvelope(
     // Vòng 70 S4: biến thể gạch dưới/khoảng trắng/dấu chấm của
     // khóa envelope (organize_id, " token ") và khóa prototype
     // (Constructor) còn lọt spread nguyên văn upstream.
-    const normalizedKey = k.toLowerCase().replace(/[_\-\s.]+/g, '');
+    // Vòng 73 S4: chuẩn hóa NFKC/Cf như quét secret dưới đây
+    // nên khóa envelope/prototype dạng toàn chiều hoặc chèn
+    // ký tự vô hình cũng bị cắt, không spread nguyên văn.
+    const normalizedKey = normalizeScanKey(k);
     if (
       normalizedKey === 'proto' ||
       normalizedKey === 'constructor' ||
@@ -317,48 +320,68 @@ const UNSAFE_KEYS = new Set([
   'lookupgetter',
   'lookupsetter',
 ]);
+// Vòng 73 S4: đồng bộ quét secret NFKC/Cf vòng 72
+// (envelope-strip/json-body) sang client này — chuẩn hóa cũ
+// chỉ hạ hoa-thường + bỏ dấu phân cách ASCII nên khóa bí mật/
+// prototype dạng Unicode tương thích (toàn chiều/ô tròn/chữ
+// toán học) hoặc chèn ký tự định dạng vô hình (zero-width/
+// word joiner/gạch mềm) vẫn lọt passthrough, và họ bí mật nằm
+// giữa tên khóa (awsSecretAccessKey, userCredentials,
+// authCookieValue, userSession, userJwt, csrf,
+// connectionString, decryptionKey) chưa bị chốt vì chính sách
+// cũ mới xét tiền tố/hậu tố. Nay chuẩn hóa NFKC + bỏ ký tự
+// định dạng/biến thể, họ bí mật xét chứa trong tên (riêng
+// secretary là chức danh thật, phần sau secretary vẫn xét);
+// tokenType/mustChangePassword/secretaryName/sortKey/rowKey và
+// []/0/null thật giữ nguyên, khóa bí mật chỉ null/thiếu là thật.
+function normalizeScanKey(key: string): string {
+  return key
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\p{Cf}\u{fe00}-\u{fe0f}\u{e0100}-\u{e01ef}_\-\s.]+/gu, '');
+}
+const SECRET_KEY_SUBSTRINGS = [
+  'token',
+  'secret',
+  'apikey',
+  'accesskey',
+  'privatekey',
+  'masterkey',
+  'sshkey',
+  'gpgkey',
+  'pgpkey',
+  'authkey',
+  'signingkey',
+  'encryptionkey',
+  'decryptionkey',
+  'cipherkey',
+  'authorization',
+  'cookie',
+  'session',
+  'credential',
+  'bearer',
+  'jwt',
+  'csrf',
+  'xsrf',
+  'connectionstring',
+  'passwd',
+];
 function isUnsafeKey(key: string): boolean {
-  return UNSAFE_KEYS.has(key.toLowerCase().replace(/[_\-\s.]+/g, ''));
+  return UNSAFE_KEYS.has(normalizeScanKey(key));
 }
 function isSecretKey(key: string): boolean {
-  const normalized = key.toLowerCase().replace(/[_\-\s.]+/g, '');
-  // Vòng 70 S4: hậu tố còn sót biến thể tiền tố (tokenValue/
-  // secretValue/authorizationHeader/accessKeyId/apiKeyValue/
-  // cookieValue/sessionKey/credentials/jwtValue) — thêm tiền
-  // tố, riêng tokenType là nhãn loại và secretary không phải
-  // secret nên giữ nguyên.
+  const normalized = normalizeScanKey(key);
   if (normalized === 'mustchangepassword' || normalized === 'tokentype') {
     return false;
   }
+  const rest = normalized.startsWith('secretary')
+    ? normalized.slice('secretary'.length)
+    : normalized;
   return (
     SECRET_KEYS.has(normalized) ||
     normalized.includes('password') ||
-    normalized.includes('secretkey') ||
     normalized.endsWith('pwd') ||
-    normalized.endsWith('token') ||
-    normalized.endsWith('secret') ||
-    normalized.endsWith('apikey') ||
-    normalized.endsWith('accesskey') ||
-    normalized.endsWith('privatekey') ||
-    normalized.endsWith('authorization') ||
-    normalized.endsWith('cookie') ||
-    normalized.endsWith('sessionid') ||
-    normalized.startsWith('token') ||
-    (normalized.startsWith('secret') &&
-      !normalized.startsWith('secretary')) ||
-    normalized.startsWith('apikey') ||
-    normalized.startsWith('accesskey') ||
-    normalized.startsWith('privatekey') ||
-    normalized.startsWith('authorization') ||
-    normalized.startsWith('cookie') ||
-    normalized.startsWith('session') ||
-    normalized.startsWith('credential') ||
-    normalized.startsWith('bearer') ||
-    normalized.startsWith('jwt') ||
-    normalized.startsWith('passwd') ||
-    normalized.endsWith('authkey') ||
-    normalized.endsWith('signingkey') ||
-    normalized.endsWith('encryptionkey')
+    SECRET_KEY_SUBSTRINGS.some((word) => rest.includes(word))
   );
 }
 function scanUnsafeData(

@@ -70,6 +70,26 @@
  * bị cắt; khóa dự trữ đệm trắng vẫn cắt lặng, khóa map có
  * khoảng trắng trong, Password/mustChangePassword/sortKey
  * và []/0/null/false thật giữ nguyên.
+ *
+ * Vòng 72 S4: chuẩn hóa mới hạ hoa-thường + dấu phân cách
+ * ASCII nên khóa bí mật/prototype viết dạng Unicode tương
+ * thích (toàn chiều/ô tròn/chữ toán học) hoặc chèn ký tự
+ * định dạng vô hình (zero-width/word joiner/gạch mềm) vẫn
+ * đi nguyên văn, khóa trùng chỉ khác dạng tương thích/tổ
+ * hợp (ｎａｍｅ/name, café NFC/NFD) không bị coi trùng, khóa
+ * chứa ký tự định dạng/C1 vô hình bị .NET bind bỏ lặng, và
+ * họ bí mật nằm giữa tên khóa (awsSecretAccessKey,
+ * userCredentials, authCookieValue, userSession, userJwt,
+ * csrf, connectionString, decryptionKey) lọt vì chính sách
+ * mới xét tiền tố/hậu tố. Nay chuẩn hóa NFKC + bỏ ký tự
+ * định dạng/biến thể, họ bí mật xét chứa trong tên (riêng
+ * secretary là chức danh thật), khóa định dạng/C1 ném;
+ * Password/mustChangePassword/secretaryName/sortKey/rowKey,
+ * khóa map khoảng trắng trong, khóa tiếng Việt và
+ * []/0/null/false thật giữ nguyên. (Vòng 73 S4 khôi phục
+ * chính sách này: merge web-check vòng 72 lấy nguyên bản
+ * sửa lint từ nhánh cũ nên làm rơi NFKC/Cf; bản khôi phục
+ * quét mã ký tự trực tiếp, không regex điều khiển.)
  */
 const ENVELOPE_RESERVED_KEYS = new Set([
   'identitysig',
@@ -98,61 +118,84 @@ const PROTOTYPE_KEYS = new Set([
 function normalizeKey(key: string): string {
   // Vòng 70 S4: khoảng trắng/dấu chấm cũng là dấu phân cách
   // biến thể ("access token", "identity.sig", " organize id ")
-  // như chính sách quét response vòng 64–68.
-  return key.toLowerCase().replace(/[_\-\s.]+/g, '');
+  // như chính sách quét response vòng 64–68. Vòng 72 S4:
+  // NFKC đưa dạng tương thích (toàn chiều/ô tròn/chữ toán
+  // học/ligature) và dạng tổ hợp NFD về cùng một khóa, ký
+  // tự định dạng vô hình (Cf: zero-width/word joiner/gạch
+  // mềm/bidi) và ký tự chọn biến thể bị bỏ như dấu phân cách.
+  return key
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\p{Cf}\u{fe00}-\u{fe0f}\u{e0100}-\u{e01ef}_\-\s.]+/gu, '');
 }
+
+// Vòng 72 S4: họ bí mật xét chứa trong tên khóa đã chuẩn
+// hóa, không chỉ tiền tố/hậu tố (awsSecretAccessKey,
+// userCredentials, authCookieValue, userSession, userJwt,
+// csrf, connectionString, decryptionKey đều lọt trước đây).
+// sortKey/rowKey là định danh thật nên không cắt hậu tố key
+// nói chung; Password không thuộc họ này (CheckPwd thật).
+const SECRET_KEY_SUBSTRINGS = [
+  'token',
+  'secret',
+  'apikey',
+  'accesskey',
+  'privatekey',
+  'masterkey',
+  'sshkey',
+  'gpgkey',
+  'pgpkey',
+  'authkey',
+  'signingkey',
+  'encryptionkey',
+  'decryptionkey',
+  'cipherkey',
+  'authorization',
+  'cookie',
+  'session',
+  'credential',
+  'bearer',
+  'jwt',
+  'csrf',
+  'xsrf',
+  'connectionstring',
+  'passwd',
+];
 
 function isStrippedKey(key: string): boolean {
   const normalized = normalizeKey(key);
-  return (
+  if (
     PROTOTYPE_KEYS.has(normalized) ||
-    ENVELOPE_RESERVED_KEYS.has(normalized) ||
-    normalized.endsWith('token') ||
-    normalized.endsWith('tokentype') ||
-    normalized.endsWith('secret') ||
-    normalized.includes('secretkey') ||
-    normalized.endsWith('apikey') ||
-    normalized.endsWith('authorization') ||
-    normalized.endsWith('cookie') ||
-    normalized.endsWith('sessionid') ||
-    normalized.endsWith('privatekey') ||
-    // Vòng 70 S4: biến thể tiền tố bí mật như quét response.
-    normalized.startsWith('token') ||
-    (normalized.startsWith('secret') &&
-      !normalized.startsWith('secretary')) ||
-    normalized.startsWith('apikey') ||
-    normalized.startsWith('accesskey') ||
-    normalized.startsWith('privatekey') ||
-    normalized.startsWith('authorization') ||
-    normalized.startsWith('cookie') ||
-    normalized.startsWith('session') ||
-    normalized.startsWith('credential') ||
-    normalized.startsWith('bearer') ||
-    normalized.startsWith('jwt') ||
-    normalized.startsWith('passwd') ||
-    normalized.endsWith('authkey') ||
-    normalized.endsWith('signingkey') ||
-    normalized.endsWith('encryptionkey') ||
-    // Vòng 71 S4: họ khóa bí mật còn sót (sortKey/rowKey là
-    // định danh thật nên không cắt hậu tố key nói chung).
-    normalized.endsWith('masterkey') ||
-    normalized.endsWith('sshkey') ||
-    normalized.endsWith('gpgkey') ||
-    normalized.endsWith('pgpkey') ||
-    normalized.startsWith('masterkey') ||
-    normalized.startsWith('sshkey') ||
-    normalized.startsWith('gpgkey') ||
-    normalized.startsWith('pgpkey')
-  );
+    ENVELOPE_RESERVED_KEYS.has(normalized)
+  ) {
+    return true;
+  }
+  // secretary là chức danh thật; phần còn lại sau secretary
+  // vẫn xét họ bí mật (secretaryToken vẫn bị cắt).
+  const rest = normalized.startsWith('secretary')
+    ? normalized.slice('secretary'.length)
+    : normalized;
+  return SECRET_KEY_SUBSTRINGS.some((word) => rest.includes(word));
 }
 
 // Vòng 72 web-check: regex khoảng ký tự điều khiển bị lint
 // no-control-regex chặn build production; quét mã ký tự trực
-// tiếp giữ đúng tập U+0000–U+001F và U+007F, không né lint.
+// tiếp, không né lint. Vòng 73 S4 khôi phục tập vòng 72 S4:
+// điều khiển C0/C1, ký tự định dạng vô hình (Cf) và ký tự
+// chọn biến thể — khóa nhìn như trường thật nhưng .NET bind
+// không khớp, bỏ lặng thành trường thiếu giả.
 function hasControlChar(text: string): boolean {
-  for (let i = 0; i < text.length; i += 1) {
-    const code = text.charCodeAt(i);
-    if (code <= 0x1f || code === 0x7f) return true;
+  for (const ch of text) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (
+      code <= 0x1f ||
+      (code >= 0x7f && code <= 0x9f) ||
+      (code >= 0xfe00 && code <= 0xfe0f) ||
+      (code >= 0xe0100 && code <= 0xe01ef) ||
+      /\p{Cf}/u.test(ch)
+    ) {
+      return true;
+    }
   }
   return false;
 }
