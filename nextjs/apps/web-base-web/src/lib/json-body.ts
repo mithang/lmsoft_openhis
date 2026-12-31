@@ -227,6 +227,45 @@ function foldDiacriticLeet(normalized: string): string {
     .replace(/[^\p{L}\p{N}]+/gu, '');
 }
 
+// Vòng 87 S4: giá trị chuỗi body vào mới chốt surrogate lẻ
+// nên điều khiển/Cf/vô hình (NUL, bidi override,
+// zero-width, Mongolian FVS, U+2028/U+2029, braille blank)
+// vẫn qua readJsonBody tới route/upstream thành chữ giả
+// như response đã chốt vòng 83–87. Cùng tập giá trị đó là
+// invalid ở mode body; tab/xuống dòng/CR, NBSP, ZWNJ/ZWJ,
+// biến thể emoji và []/0/null/false/'' thật giữ nguyên.
+// Mode upstream/duplicate-only giữ hợp đồng cũ (schema
+// response chốt sau parse).
+function hasUnsafeBodyValueText(text: string): boolean {
+  for (const ch of text) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (
+      (code <= 0x1f && code !== 0x09 && code !== 0x0a && code !== 0x0d) ||
+      (code >= 0x7f && code <= 0x9f) ||
+      code === 0x034f ||
+      code === 0x115f ||
+      code === 0x1160 ||
+      code === 0x17b4 ||
+      code === 0x17b5 ||
+      (code >= 0x180b && code <= 0x180d) ||
+      code === 0x180f ||
+      code === 0x2028 ||
+      code === 0x2029 ||
+      code === 0x2800 ||
+      code === 0x3164 ||
+      code === 0xffa0 ||
+      (code >= 0xfdd0 && code <= 0xfdef) ||
+      code === 0xfffe ||
+      code === 0xffff ||
+      (code > 0xffff && (code & 0xfffe) === 0xfffe) ||
+      (code !== 0x200c && code !== 0x200d && /\p{Cf}/u.test(ch))
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function scanJsonText(text: string, mode: ScanMode): ScanResult {
   let i = 0;
   const skipWs = () => {
@@ -407,7 +446,16 @@ function scanJsonText(text: string, mode: ScanMode): ScanResult {
         return SCAN_INVALID;
       }
     }
-    if (ch === '"') return parseString() !== null ? SCAN_OK : SCAN_INVALID;
+    if (ch === '"') {
+      const str = parseString();
+      if (str === null) return SCAN_INVALID;
+      // Vòng 87 S4: giá trị chuỗi điều khiển/Cf/vô hình ở
+      // body vào là invalid như khóa vòng 72–86.
+      if (mode === 'body' && hasUnsafeBodyValueText(str)) {
+        return SCAN_INVALID;
+      }
+      return SCAN_OK;
+    }
     if (text.startsWith('true', i)) {
       i += 4;
       return SCAN_OK;
