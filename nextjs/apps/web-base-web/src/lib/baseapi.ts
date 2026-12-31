@@ -582,10 +582,90 @@ export async function buildLoginStatusOpr(userId: string) {
   return baseApi().post('/api/login/BuildLoginStatusOpr', envelope(userId), OperatorModelSchema);
 }
 
+/**
+ * Vòng 52 S4: GetUserInfo trả BusResult<UserIdentity>
+ * (LoginController.GetUserInfoAsync; Identity + UserIdentity:
+ * AppId/TokenType/Token/UserId/UserCode/UserName/Account/
+ * SignalConnId/OrganizeId/TopOrganizeId/MustChangePassword).
+ * Trước đây schema `z.unknown()` + `raw != null` nên mọi payload
+ * success không rỗng tuyệt đối đều là "token hợp lệ": false/0/
+ * ''/'null'/[]/{} và cả payload SUCCESS của lỗi điều kiện ngược
+ * trong SysCacheDmnService.GetUserDataCache (chỉ SUCCESS khi
+ * UserCode VÀ OrganizeId đều trắng, Account trắng) đều qua.
+ * Nay typed fail-closed: object, field đã khai đúng kiểu
+ * chuỗi-nullable/boolean-nullable, ít nhất một danh tính
+ * account/userCode/userId không trắng; biến thể hoa-thường của
+ * cùng field (.NET bind không phân biệt hoa-thường) lệch nhau
+ * là payload mơ hồ -> fail. Khóa lạ bị zod cắt (strip mặc định)
+ * nên Token/access_token/password upstream kèm theo không được
+ * giữ lại ở BFF; hàm chỉ trả boolean, không trả payload.
+ */
+const userIdentityNullableStr = z.string().nullable().optional();
+export const UserIdentitySchema = z
+  .object({
+    appId: userIdentityNullableStr,
+    AppId: userIdentityNullableStr,
+    tokenType: userIdentityNullableStr,
+    TokenType: userIdentityNullableStr,
+    userId: userIdentityNullableStr,
+    UserId: userIdentityNullableStr,
+    userCode: userIdentityNullableStr,
+    UserCode: userIdentityNullableStr,
+    userName: userIdentityNullableStr,
+    UserName: userIdentityNullableStr,
+    account: userIdentityNullableStr,
+    Account: userIdentityNullableStr,
+    signalConnId: userIdentityNullableStr,
+    SignalConnId: userIdentityNullableStr,
+    organizeId: userIdentityNullableStr,
+    OrganizeId: userIdentityNullableStr,
+    topOrganizeId: userIdentityNullableStr,
+    TopOrganizeId: userIdentityNullableStr,
+    mustChangePassword: z.boolean().nullable().optional(),
+    MustChangePassword: z.boolean().nullable().optional(),
+  })
+  .superRefine((data, ctx) => {
+    const pairs: Array<[string, string | null | undefined, string | null | undefined]> = [
+      ['userId', data.userId, data.UserId],
+      ['userCode', data.userCode, data.UserCode],
+      ['account', data.account, data.Account],
+    ];
+    let hasIdentity = false;
+    for (const [field, camel, pascal] of pairs) {
+      const values = [camel, pascal]
+        .filter((v): v is string => typeof v === 'string' && v.trim() !== '')
+        .map((v) => v.trim());
+      if (new Set(values).size > 1) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: [field],
+          message: 'Thông tin danh tính trả về không nhất quán',
+        });
+      }
+      if (values.length > 0) hasIdentity = true;
+    }
+    if (!hasIdentity) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Thông tin danh tính trả về thiếu mã người dùng',
+      });
+    }
+  });
+
 export async function getUserInfoByToken(accessToken: string): Promise<boolean> {
+  // Token trắng/chứa khoảng trắng hay ký tự điều khiển không
+  // phải token SSO/JWT thật: từ chối tại BFF, không gọi upstream
+  // với access_token rỗng/mơ hồ (backend cũng trả INVALIDTOKEN
+  // cho trắng, nhưng không cần một vòng gọi để biết điều đó).
+  const token = typeof accessToken === 'string' ? accessToken.trim() : '';
+  if (!token || /[\s\u0000-\u001f\u007f]/.test(token)) return false;
   try {
-    const raw = await baseApi().post('/api/login/GetUserInfo', envelope({ access_token: accessToken }), z.unknown());
-    return raw !== null && raw !== undefined;
+    await baseApi().post(
+      '/api/login/GetUserInfo',
+      envelope({ access_token: token }),
+      UserIdentitySchema,
+    );
+    return true;
   } catch {
     return false;
   }
