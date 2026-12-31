@@ -142,7 +142,8 @@ describe('vòng 77 S2 — src/app mẫu 3, hết chip co cụm/max-w-full/bo l�
     expect(code.hero).toContain(
       'className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white text-[#003087]"',
     );
-    expect(code.home).toContain(
+    // Vòng 80 S2: huy hiệu "›" góc phải thẻ chỉ số bỏ hẳn (dòng ghi chú đã có "›").
+    expect(code.home).not.toContain(
       'className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white text-base font-bold leading-none text-[#003087]"',
     );
   });

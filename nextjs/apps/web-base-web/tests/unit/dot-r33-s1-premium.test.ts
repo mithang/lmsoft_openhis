@@ -41,12 +41,14 @@ describe('vòng 33 S1 đầu trang danh mục mẫu 3 (cập nhật vòng 38 S4)
     expect(hero).not.toMatch(/min-h-\[(2[0-9]|3[0-9]|4[0-3])px\]/);
   });
 
-  it('tiêu đề tối phân cấp, ô biểu tượng danh mục trắng ẩn màn hình hẹp', () => {
+  it('tiêu đề tối phân cấp, bỏ ô biểu tượng trang trí mép phải (vòng 80 S2)', () => {
     expect(hero).toContain(
       'mt-3 break-words text-2xl font-bold leading-tight tracking-tight text-[#212b32] sm:text-3xl',
     );
+    // Vòng 80 S2: huy hiệu h-16 nép mép phải bỏ hẳn, nội dung hết ngang căn trái.
+    expect(hero).not.toContain('h-16 w-16');
     expect(hero).toContain(
-      'hidden h-16 w-16 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white text-[#003087] md:flex',
+      '<div className="w-full min-w-0 max-w-none text-left">',
     );
   });
 

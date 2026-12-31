@@ -352,7 +352,7 @@ export function UsersClient() {
         }}
       >
         <div className="w-full min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex w-full min-w-0 max-w-none flex-col items-start gap-2 bg-white text-left">
             <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#003087]">Quản trị · Người dùng</p>
             <span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#003087] shadow-none">
               Dữ liệu thật · Chỉ đọc

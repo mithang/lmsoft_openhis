@@ -44,8 +44,8 @@ export default async function AboutPage() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <header className="mb-6 w-full max-w-none rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-5 shadow-none sm:p-8">
-        <div className="flex items-start justify-between gap-5">
-          <div className="min-w-0">
+        <div className="flex w-full min-w-0 max-w-none flex-col items-start gap-5 bg-white text-left">
+          <div className="w-full min-w-0 max-w-none text-left">
             <p className="mb-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold uppercase tracking-wide text-[#003087] shadow-none">
               
               Hệ thống thông tin bệnh viện — Base Web · Giới thiệu
@@ -61,15 +61,6 @@ export default async function AboutPage() {
               <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#1F2A33] shadow-none">Nhiều loại cơ sở dữ liệu</li>
             </ul>
           </div>
-          <span
-            aria-hidden="true"
-            className="hidden h-16 w-16 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white text-[#003087] shadow-none md:flex"
-          >
-            <svg viewBox="0 0 24 24" className="h-9 w-9" fill="none" aria-hidden="true">
-              <path d="m12 3.5 8.5 4.2L12 11.9 3.5 7.7 12 3.5Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
-              <path d="m4.6 12.1 7.4 3.7 7.4-3.7M4.6 16.3l7.4 3.7 7.4-3.7" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </span>
         </div>
       </header>
 

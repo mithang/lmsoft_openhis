@@ -164,7 +164,7 @@ export function UserDetailClient({ account }: { account: string }) {
           thẻ định danh (chữ cái đầu, trạng thái khóa, khoa/tổ chức từ
           dòng thật) chỉ đổi trình bày. */}
       <section ref={identityRef} tabIndex={-1} aria-label="Định danh người dùng" className="w-full max-w-none rounded-sm border border-[#D0D7DE] bg-white p-5 shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
-        <div className="mb-4 flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <div className="mb-4 flex w-full min-w-0 max-w-none flex-col items-start gap-2 bg-white text-left">
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">Quản trị · Hồ sơ người dùng</p>
           <span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-bold text-[#003087] shadow-none">
             Chỉ đọc · Dữ liệu thật

@@ -228,16 +228,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 aria-label={k.connected ? `${k.label}: ${k.value}. Đang kết nối. ${k.note}` : `${k.label}: ${k.value}. Chưa kết nối được dữ liệu thật, số liệu chưa tải được và không phải bằng 0. ${k.note}`}
                 className="block h-full min-h-[44px] min-w-0 break-words rounded-sm border border-[#D0D7DE] border-t-2 border-t-[#003087] bg-white p-4 shadow-none hover:border-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
               >
-                <span className="flex items-start justify-between gap-2">
+                <span className="flex w-full min-w-0 max-w-none flex-col items-start gap-2 bg-white text-left">
                   <span className="flex min-w-0 items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#5A6B76]">
                     <span aria-hidden="true" className={k.connected ? 'h-2 w-2 shrink-0 rounded-full bg-[#003087]' : 'h-2 w-2 shrink-0 rounded-full bg-red-700'} />
                     <span className="min-w-0 break-words">{k.label}</span>
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white text-base font-bold leading-none text-[#003087]"
-                  >
-                    ›
                   </span>
                 </span>
                 {/* Vòng 43 S1: "Chưa kết nối" không tô xanh như số thật. */}
