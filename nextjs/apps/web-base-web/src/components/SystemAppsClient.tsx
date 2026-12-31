@@ -199,7 +199,10 @@ export function SystemAppsClient() {
             {
               key: 'appId',
               header: 'Mã ứng dụng',
-              render: (r: RegApp) => <span className="break-all font-mono text-sm">{r.appId}</span>,
+              // Vòng 93 S3 a11y: mã ứng dụng rỗng (parser cho phép)
+              // trước đây là ô trắng trơn; dấu gạch aria-hidden kèm
+              // sr-only nêu rõ thiếu gì như tên miền/máy chủ vòng 87.
+              render: (r: RegApp) => <span className="break-all font-mono text-sm">{r.appId}{!r.appId ? <><span aria-hidden="true">—</span><span className="sr-only">Chưa có mã ứng dụng</span></> : null}</span>,
             },
             { key: 'authType', header: 'Loại', render: (r: RegApp) => authTypeLabel(r.authType) },
             { key: 'domain', header: 'Tên miền', render: (r: RegApp) => <EmptyCellText text={r.domain || '—'} srText="Chưa có tên miền" /> },
@@ -254,7 +257,9 @@ export function SystemAppsClient() {
           <dl className="mt-3 grid w-full min-w-0 max-w-none grid-cols-1 gap-x-6 gap-y-2 bg-white text-left text-sm sm:grid-cols-2">
             <div>
               <dt className="font-semibold text-[#4c6272]">Mã ứng dụng</dt>
-              <dd className="break-all font-mono text-sm text-[#212b32]">{selected.appId}</dd>
+              {/* Vòng 93 S3 a11y: mã ứng dụng rỗng ở chi tiết cũng
+                  có dấu gạch + sr-only như ô bảng, không để trống. */}
+              <dd className="break-all font-mono text-sm text-[#212b32]">{selected.appId}{!selected.appId ? <><span aria-hidden="true">—</span><span className="sr-only">Chưa có mã ứng dụng</span></> : null}</dd>
             </div>
             <div>
               <dt className="font-semibold text-[#4c6272]">Tên ứng dụng</dt>

@@ -381,7 +381,10 @@ export function ChargeFeeBrowse() {
         <section id={panelId} aria-label="Hạng mục thu phí của nhóm đã chọn" className="mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white p-4 text-left shadow-none sm:p-5" data-testid="charge-items">
           <h2 ref={panelHeadingRef} tabIndex={-1} className="flex w-full min-w-0 max-w-none flex-wrap items-center gap-2 rounded-sm bg-white text-left text-lg font-semibold text-[#1f2a33] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight] focus:outline">
             Hạng mục thu phí — nhóm <span className="font-mono text-sm font-semibold text-[#1f2a33]">{selected.dlCode}</span>
-            <span className="min-w-0 break-words [overflow-wrap:anywhere]">({selected.dlmc})</span>
+            {/* Vòng 93 S3 a11y: tên nhóm rỗng thành dấu gạch trong
+                ngoặc tiêu đề — dấu gạch aria-hidden kèm sr-only nêu
+                rõ thiếu tên nhóm như ô bảng vòng 85, tên thật giữ nguyên. */}
+            <span className="min-w-0 break-words [overflow-wrap:anywhere]">({selected.dlmc === '—' ? <><span aria-hidden="true">—</span><span className="sr-only">chưa có tên nhóm</span></> : selected.dlmc})</span>
           </h2>
           <p className="mt-1 w-full min-w-0 max-w-none bg-white text-left text-sm text-[#425466]">
             Hạng mục thật từ hệ thống gốc, phân trang phía máy chủ. Bấm “Xem” ở 1 dòng để mở

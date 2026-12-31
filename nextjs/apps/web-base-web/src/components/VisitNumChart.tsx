@@ -203,7 +203,11 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
           role="img"
           aria-label={`Biểu đồ đường số lượng người khám 12 tháng: ngoại trú tổng ${formatNumber(data.outpatientTotal)} người, nội trú tổng ${formatNumber(data.inpatientTotal)} người`}
         >
-          <text x={PAD_LEFT} y={16} fontSize="14" fontWeight="600" fill="#5A6B76" className="forced-colors:[fill:CanvasText]">Số người</text>
+          {/* Vòng 93 S3 a11y: chữ trục + nhóm điểm tháng aria-hidden
+              như nhãn tick cùng SVG — số liệu tới qua aria-label tổng
+              của role="img" và bảng tháng dưới, tránh đọc rời rạc
+              từng nhãn tháng không kèm số; tooltip chuột giữ nguyên. */}
+          <text x={PAD_LEFT} y={16} fontSize="14" fontWeight="600" fill="#5A6B76" aria-hidden="true" className="forced-colors:[fill:CanvasText]">Số người</text>
           {ticks.map((f, tickIndex) => (
             <g key={f} aria-hidden="true">
               <line x1={PAD_LEFT} y1={y(max * f)} x2={W - PAD_RIGHT} y2={y(max * f)} stroke="#D0D7DE" strokeWidth="1" className="forced-colors:[stroke:GrayText]" />
@@ -216,7 +220,7 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
           <polyline points={line('outpatient')} fill="none" stroke="#003087" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="forced-colors:[stroke:Highlight]" />
           <polyline points={line('inpatient')} fill="none" stroke="#768692" strokeWidth="2.5" strokeDasharray="6 3" strokeLinecap="round" strokeLinejoin="round" className="forced-colors:[stroke:GrayText]" />
           {data.months.map((m, i) => (
-            <g key={m.month}>
+            <g key={m.month} aria-hidden="true">
               <title>{`Tháng ${m.month}: ngoại trú ${formatNumber(m.outpatient)} người, nội trú ${formatNumber(m.inpatient)} người`}</title>
               <circle cx={x(i)} cy={y(m.outpatient)} r="3.5" fill="#003087" stroke="#FFFFFF" strokeWidth="1.5" className="forced-colors:[fill:Highlight] forced-colors:[stroke:Canvas]" />
               <circle cx={x(i)} cy={y(m.inpatient)} r="3.5" fill="#768692" stroke="#FFFFFF" strokeWidth="1.5" className="forced-colors:[fill:GrayText] forced-colors:[stroke:Canvas]" />
