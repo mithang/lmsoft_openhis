@@ -3696,3 +3696,77 @@ html {
     border: 2px solid black;
   }
 }
+
+/* Vòng 70 S5 web-base-web — rà CSS mẫu 3 (thanh trên xanh đậm,
+   menu ngang trắng, không thanh bên, nội dung trải hết màn
+   hình, trắng trong nghiêm túc, một màu xanh, không chuyển
+   màu). Ba phần còn sót của ba chế độ hiển thị được sửa tối
+   thiểu tại đây, đặt cuối tệp để thắng lớp trước cùng độ ưu
+   tiên, không thêm mã màu mới:
+   (1) tương phản cưỡng bức loại bỏ bóng đổ, mà nhóm đang xem
+   trên menu ngang chỉ phân biệt bằng vạch bóng đổ lồng trong
+   4px và độ đậm chữ, nên vạch mất hẳn và nhóm đang xem trông
+   như nhóm thường;
+   (2) người dùng yêu cầu tăng tương phản đã nhận viền tiêu
+   điểm 3px ở vòng 69, trừ tám phần tử khung chủ đích bỏ viền
+   để dựa vào vòng ring 2px, và viền ô bảng khai bằng tiện ích
+   tùy biến mức cao nhất tại chỗ không khớp tên lớp viền nhạt
+   vòng 66 nên vẫn nhạt như cũ;
+   (3) in ấn viền ô bảng nhạt đó gần như mất trên giấy trắng
+   nên hàng và cột mất ranh giới, trong khi viền dưới đầu bảng
+   đã trả về đen từ trước. */
+
+/* (1) Nhóm đang xem gạch chân dày thay vạch bóng đổ đã bị hệ
+   thống loại bỏ, màu gạch theo chữ hệ thống sẵn có; độ đậm
+   chữ và chữ chỉ dành cho trình đọc màn hình giữ nguyên, các
+   nhóm thường không bị chạm tới. */
+@media (forced-colors: active) {
+  .his-menubar summary[class*='shadow-[inset'] {
+    text-decoration-line: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.3em;
+  }
+}
+
+/* (2) Tăng tương phản: tiện ích bỏ viền chỉ đặt viền trong
+   suốt nên dựng lại viền thật 3px đúng màu và phía lệch của
+   vòng ring tại chỗ của tám phần tử khung — vàng tiêu điểm
+   trên thanh xanh đậm, trắng trên thanh xanh đậm vẽ vào
+   trong, một xanh mẫu 3 vẽ vào trong ở menu và điều hướng
+   nhanh, một xanh mẫu 3 lệch ra ngoài ở đường dẫn phân cấp
+   và chân trang. Viền ô bảng khai cùng mức cao nhất với bộ
+   chọn nặng hơn tiện ích tùy biến tại chỗ nên thắng, đậm về
+   viền điều khiển mẫu 3 như vòng 66. */
+@media (prefers-contrast: more) {
+  [class~='focus-visible:outline-none'][class~='focus-visible:ring-[#ffdd00]']:focus-visible {
+    outline: 3px solid var(--his-focus-on-dark);
+    outline-offset: 2px;
+  }
+  [class~='focus-visible:outline-none'][class~='focus-visible:ring-white']:focus-visible {
+    outline: 3px solid var(--his-mau3-surface);
+    outline-offset: -3px;
+  }
+  [class~='focus-visible:outline-none'][class~='focus-visible:ring-inset'][class~='focus-visible:ring-[#003087]']:focus-visible {
+    outline: 3px solid var(--his-mau3-blue);
+    outline-offset: -3px;
+  }
+  [class~='focus-visible:outline-none'][class~='focus-visible:ring-offset-2'][class~='focus-visible:ring-[#003087]']:focus-visible {
+    outline: 3px solid var(--his-mau3-blue);
+    outline-offset: 2px;
+  }
+  main .his-crud-table thead th,
+  main .his-crud-table tbody td {
+    border-color: var(--his-mau3-control-border) !important;
+  }
+}
+
+/* (3) In ấn chỉ còn nội dung trên giấy trắng: viền ô bảng trả
+   về đen như viền dưới đầu bảng, khai cùng mức cao nhất và bộ
+   chọn nặng hơn để thắng tiện ích tùy biến tại chỗ; nền xám
+   đầu bảng và hàng vẫn không in như trước. */
+@media print {
+  main .his-crud-table thead th,
+  main .his-crud-table tbody td {
+    border-color: black !important;
+  }
+}
