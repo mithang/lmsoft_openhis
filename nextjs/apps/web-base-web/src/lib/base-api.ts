@@ -563,6 +563,50 @@ function isTreeParentAlias(
 // thành ký tự thay thế giả. Chuỗi/khóa surrogate lẻ mọi cấp
 // là issue fail-closed; cặp surrogate thật (emoji), tiếng
 // Việt có dấu và []/0/null/false thật giữ nguyên.
+// Vòng 83 S4: ký tự điều khiển/bidi/vô hình phía response —
+// envelope-strip vòng 71-73 và json-body đã chốt khóa đệm
+// trắng/rỗng/điều khiển/Cf phía gửi/body, nhưng quét này mới
+// xét surrogate lẻ (vòng 82) nên chuỗi "\u0000"/"\u202e" và
+// khóa " name "/""/"na\u200bme" vẫn qua passthrough ra trình
+// duyệt thành chữ giả/đảo chiều hiển thị/trường thiếu giả.
+// Chuỗi chốt điều khiển C0 (trừ tab/xuống dòng thật), DEL/C1,
+// bidi override/isolate, zero-width space/word joiner/BOM;
+// khóa chốt rỗng/đệm trắng/điều khiển/Cf như envelope-strip.
+// Tab/xuống dòng ghi chú, ZWJ emoji ghép, khóa map khoảng
+// trắng trong và []/0/null/false thật giữ nguyên.
+function hasUnsafeResponseText(text: string): boolean {
+  for (const ch of text) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (
+      (code <= 0x1f && code !== 0x09 && code !== 0x0a && code !== 0x0d) ||
+      (code >= 0x7f && code <= 0x9f) ||
+      (code >= 0x202a && code <= 0x202e) ||
+      (code >= 0x2066 && code <= 0x2069) ||
+      code === 0x200b ||
+      code === 0x2060 ||
+      code === 0xfeff
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+function hasUnsafeResponseKey(key: string): boolean {
+  if (key.length === 0 || key !== key.trim()) return true;
+  for (const ch of key) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (
+      code <= 0x1f ||
+      (code >= 0x7f && code <= 0x9f) ||
+      (code >= 0xfe00 && code <= 0xfe0f) ||
+      (code >= 0xe0100 && code <= 0xe01ef) ||
+      /\p{Cf}/u.test(ch)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
 function hasLoneSurrogate(text: string): boolean {
   for (let i = 0; i < text.length; i += 1) {
     const code = text.charCodeAt(i);
@@ -593,6 +637,13 @@ function scanUnsafeData(
         code: z.ZodIssueCode.custom,
         path: [...path, key],
         message: 'Dữ liệu trả về chứa khóa surrogate lẻ không hợp lệ',
+      });
+      scan(val, [...path, key]);
+    } else if (hasUnsafeResponseKey(key)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [...path, key],
+        message: 'Dữ liệu trả về chứa khóa đệm trắng/rỗng/điều khiển không hợp lệ',
       });
       scan(val, [...path, key]);
     } else if (isUnsafeKey(key)) {
@@ -637,6 +688,14 @@ function scanUnsafeData(
         code: z.ZodIssueCode.custom,
         path,
         message: 'Dữ liệu trả về chứa chuỗi surrogate lẻ không hợp lệ',
+      });
+      return;
+    }
+    if (typeof value === 'string' && hasUnsafeResponseText(value)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path,
+        message: 'Dữ liệu trả về chứa chuỗi điều khiển/bidi/vô hình không hợp lệ',
       });
       return;
     }
