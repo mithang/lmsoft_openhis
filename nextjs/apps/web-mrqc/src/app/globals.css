@@ -324,6 +324,12 @@ summary {
     padding-top: 1rem;
     padding-bottom: 1rem;
   }
+  /* Vòng 10 S5: p-6 chỉ ở thẻ đăng nhập của LoginForm; đệm 24px
+     quanh form ở màn thấp đẩy nút đăng nhập khỏi khung nhìn,
+     thu về 1rem như đệm main ở trên. */
+  .p-6 {
+    padding: 1rem;
+  }
   /* Vòng 8 S5: hai khung cuộn dọc ở trên (menu thả xuống, menu hệ
      thống) cắt mất viền focus tách ra ngoài 2px ở mục đầu/cuối;
      vẽ viền vào trong như khung cuộn ngang vòng 4. Pseudo-class
@@ -372,10 +378,17 @@ summary {
     text-underline-offset: 2px;
   }
   /* Vòng 5 S5: hộp thông báo/lỗi (role alert/status dùng khắp src)
-     viền dày như viền điều khiển, không chỉ dựa vào nền ngữ nghĩa. */
+     viền dày như viền điều khiển, không chỉ dựa vào nền ngữ nghĩa.
+     Vòng 10 S5: hộp lỗi bg-red-50 không có class border nên
+     border-style mặc định none làm bề dày trên không vẽ gì; thêm
+     style solid và màu theo chữ ngữ nghĩa sẵn có (currentColor),
+     hộp role=note cũng vào cùng quy tắc. */
   [role='alert'],
-  [role='status'] {
+  [role='status'],
+  [role='note'] {
     border-width: 2px;
+    border-style: solid;
+    border-color: currentColor;
   }
   /* Vòng 6 S5: viền ô bảng và khung details đậm theo viền điều
      khiển (ở chế độ này đã nâng lên mức chữ chính); nút khóa dùng
@@ -586,6 +599,27 @@ summary {
   ::marker {
     color: CanvasText;
   }
+  /* Vòng 10 S5: badge số chưa đọc (span.rounded-full duy nhất trong
+     src) nền xanh bị hệ thống ép về Canvas nên mất hình viên
+     thuốc; viền CanvasText giữ ranh giới quanh số. Nền hover của
+     liên kết/nút/summary cũng bị hệ thống loại bỏ, viền Highlight
+     vẽ vào trong làm dấu hiệu rê chuột mà không bị mép khung cuộn
+     cắt; viền focus bàn phím 3px tách ngoài vẫn thắng nhờ độ ưu
+     tiên cao hơn. Thanh cuộn hover xanh vòng 1 có độ ưu tiên cao
+     hơn quy tắc CanvasText vòng 8 nên phải nhắc lại ở trạng thái
+     hover. */
+  span.rounded-full {
+    border: 1px solid CanvasText;
+  }
+  a:hover,
+  button:hover,
+  summary:hover {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: CanvasText;
+  }
 }
 
 /* Vòng 9 S5: forced-colors và prefers-contrast more cùng bật thì
@@ -661,11 +695,17 @@ summary {
     orphans: 3;
     widows: 3;
   }
-  a {
+  /* Vòng 10 S5: selector trần thua class utility (liên kết trong
+     main mang class màu xanh và underline, main của Shell mang
+     px-4/py-6) nên các quy tắc in dưới đây chưa từng có hiệu lực;
+     bản [class] thắng đúng các class đó. */
+  a,
+  main a[class] {
     color: inherit;
     text-decoration: none;
   }
-  main {
+  main,
+  main[class] {
     max-width: none;
     padding: 0;
   }
@@ -675,7 +715,11 @@ summary {
   /* dot-437: bảng rộng min-w-[860..1100px] (CIS/EMR/Herp/Base/OR/PDS) vượt
      khổ in A4 (lề 16mm) nên cột phải bị cắt; in thì bỏ min-width, bảng
      vừa khổ giấy, đầu bảng lặp mỗi trang, dòng không tách đôi trang. */
-  table {
+  /* Vòng 10 S5: ba bảng trong src đều mang class text-sm thắng
+     selector table trần, cỡ chữ in 9.5pt chưa từng áp; bản [class]
+     thắng class cỡ chữ đó. */
+  table,
+  table[class] {
     min-width: 0 !important;
     width: 100% !important;
     font-size: 9.5pt;
