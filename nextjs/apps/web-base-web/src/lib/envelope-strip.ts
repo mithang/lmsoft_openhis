@@ -113,6 +113,14 @@
  * Nay chỉ Password/mustChangePassword exact dạng literal
  * (mọi hoa-thường) được giữ, biến thể còn lại bị cắt như
  * khóa bí mật; []/0/null/false thật giữ nguyên.
+ *
+ * Vòng 87 S4: giá trị chuỗi trong Data mới chốt surrogate
+ * lẻ nên điều khiển/Cf/vô hình (NUL, bidi override,
+ * zero-width, Mongolian FVS, U+2028/U+2029, braille blank)
+ * vẫn đi upstream nguyên văn rồi quay lại hiển thị giả như
+ * response đã chốt vòng 83–86. Nay cùng tập giá trị
+ * response ném TypeError; tab/xuống dòng/CR, NBSP,
+ * ZWNJ/ZWJ, biến thể emoji và []/0/null/false/'' thật giữ.
  */
 import { types } from 'node:util';
 
@@ -375,6 +383,40 @@ function hasLoneSurrogate(text: string): boolean {
   return false;
 }
 
+// Vòng 87 S4: cùng tập giá trị chuỗi response bốn client
+// chốt vòng 83–87 — điều khiển C0 (trừ tab/xuống dòng/CR
+// thật), DEL/C1, vô hình Mn/Lo, U+2028/U+2029, braille
+// blank, noncharacter và Cf trừ ZWNJ/ZWJ thật.
+function hasUnsafeValueText(text: string): boolean {
+  for (const ch of text) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (
+      (code <= 0x1f && code !== 0x09 && code !== 0x0a && code !== 0x0d) ||
+      (code >= 0x7f && code <= 0x9f) ||
+      code === 0x034f ||
+      code === 0x115f ||
+      code === 0x1160 ||
+      code === 0x17b4 ||
+      code === 0x17b5 ||
+      (code >= 0x180b && code <= 0x180d) ||
+      code === 0x180f ||
+      code === 0x2028 ||
+      code === 0x2029 ||
+      code === 0x2800 ||
+      code === 0x3164 ||
+      code === 0xffa0 ||
+      (code >= 0xfdd0 && code <= 0xfdef) ||
+      code === 0xfffe ||
+      code === 0xffff ||
+      (code > 0xffff && (code & 0xfffe) === 0xfffe) ||
+      (code !== 0x200c && code !== 0x200d && /\p{Cf}/u.test(ch))
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 // Vòng 78 S4: thuộc tính accessor không phải dữ liệu JSON;
 // đọc qua entries gọi getter của caller (đổi giá trị/tác
 // dụng phụ/ném lỗi) nên chốt theo descriptor trước khi đọc.
@@ -414,6 +456,13 @@ function stripValue(
   // thay bằng ký tự thay thế giả hoặc lỗi mờ thay vì lỗi rõ.
   if (typeof value === 'string' && hasLoneSurrogate(value)) {
     throw new TypeError('Dữ liệu gửi đi chứa chuỗi surrogate lẻ');
+  }
+  // Vòng 87 S4: giá trị điều khiển/Cf/vô hình không đi
+  // upstream thành chữ giả khi quay lại hiển thị.
+  if (typeof value === 'string' && hasUnsafeValueText(value)) {
+    throw new TypeError(
+      'Dữ liệu gửi đi chứa chuỗi điều khiển/bidi/vô hình',
+    );
   }
   // Vòng 79 S4: Proxy giả descriptor dữ liệu/đối tượng thuần
   // rồi trap get trả giá trị khác lúc entries sao chép, hoặc

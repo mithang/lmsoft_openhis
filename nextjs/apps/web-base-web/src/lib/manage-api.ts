@@ -383,6 +383,16 @@ function hasUnsafeResponseText(text: string): boolean {
       code === 0x1160 ||
       code === 0x17b4 ||
       code === 0x17b5 ||
+      // Vòng 87 S4: giá trị còn sót Mongolian FVS
+      // U+180B–U+180D/U+180F, dấu phân dòng/đoạn
+      // U+2028/U+2029 và braille blank U+2800 mà khóa đã
+      // chốt vòng 85–86 (U+180E là Cf nên đã nằm trong
+      // chốt Cf dưới) — tên/mã trống hình/giả dòng.
+      (code >= 0x180b && code <= 0x180d) ||
+      code === 0x180f ||
+      code === 0x2028 ||
+      code === 0x2029 ||
+      code === 0x2800 ||
       code === 0x3164 ||
       code === 0xffa0 ||
       (code >= 0xfdd0 && code <= 0xfdef) ||
