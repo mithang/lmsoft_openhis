@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { checkPwd, resolveMustChangePasswordFlag } from '@/lib/baseapi';
+import { AUTH_JSON_MAX_BYTES, readJsonBody } from '@/lib/json-body';
 import { withMustChangePassword } from '@/lib/must-change-password';
 import {
   SESSION_COOKIE,
@@ -37,7 +38,15 @@ const BodySchema = z.object({
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export async function POST(req: NextRequest) {
-  const parsed = BodySchema.safeParse(await req.json().catch(() => null));
+  // Vòng 47 S4: body JSON kẹp trần 16KiB trước khi parse/gửi
+  // CheckPwd — đường chưa xác thực không được đệm body vô hạn
+  // (lib/json-body.ts). Quá trần 413 tường minh, JSON hỏng giữ
+  // 400 cũ qua BodySchema.
+  const body = await readJsonBody(req, AUTH_JSON_MAX_BYTES);
+  if (!body.ok && body.reason === 'too-large') {
+    return NextResponse.json({ ok: false, error: 'Dữ liệu gửi lên quá lớn' }, { status: 413, headers: NO_STORE });
+  }
+  const parsed = BodySchema.safeParse(body.ok ? body.value : null);
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: 'Tên đăng nhập và mật khẩu là bắt buộc' }, { status: 400, headers: NO_STORE });
   }
