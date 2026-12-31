@@ -766,6 +766,39 @@ function hasBrokenGrapheme(text: string): boolean {
               ? prevCode === 0x1f408 || prevCode === 0x1f426
               : true;
       if (!specializedJoined) return true;
+      // Vòng 99 S4: lửa/băng dán/tuyết/bong bóng thoại/
+      // nổ/xoáy/ô xanh lá/ô nâu sau ZWJ chỉ thuộc dãy
+      // chuẩn của chúng (tim cháy/tim băng dán và phượng
+      // hoàng, gấu trắng, mắt trong bong bóng, xích vỡ,
+      // mặt xoáy, chanh xanh, nấm nâu; gốc tim/mắt/xích
+      // kèm VS16 trước ZWJ, vòng 95 chốt thiếu VS16);
+      // gốc khác là vô hình thừa giữa hai glyph như tóc/
+      // cờ/xe lăn vòng 92–97. Đứng một mình giữ nguyên.
+      const componentRoot =
+        prevCode === 0xfe0f
+          ? i >= 2
+            ? (chars[i - 2].codePointAt(0) ?? -1)
+            : -1
+          : prevCode;
+      const componentJoined =
+        nextCode === 0x1f525
+          ? componentRoot === 0x2764 || componentRoot === 0x1f426
+          : nextCode === 0x1fa79
+            ? componentRoot === 0x2764
+            : nextCode === 0x2744
+              ? componentRoot === 0x1f43b
+              : nextCode === 0x1f5e8
+                ? componentRoot === 0x1f441
+                : nextCode === 0x1f4a5
+                  ? componentRoot === 0x26d3
+                  : nextCode === 0x1f4ab
+                    ? componentRoot === 0x1f635
+                    : nextCode === 0x1f7e9
+                      ? componentRoot === 0x1f34b
+                      : nextCode === 0x1f7eb
+                        ? componentRoot === 0x1f344
+                        : true;
+      if (!componentJoined) return true;
       // Vòng 95 S4: thành phần emoji trình bày chữ
       // (Emoji_Presentation=false: tim/đầu lâu/dấu chuyển
       // giới/tuyết/sương/xích/mũi tên/mắt/bong bóng/y tế/
