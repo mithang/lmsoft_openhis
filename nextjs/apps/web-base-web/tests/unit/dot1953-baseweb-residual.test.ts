@@ -149,7 +149,8 @@ describe('dot-1953 khóa ghi chéo + đóng editor cũ + identity đệm trắng
   it('wire identity đệm trắng ngoài BaseCrudClient', () => {
     const charge = read('src/components/ChargeFeeBrowse.tsx');
     expect(charge).toContain('const code = fmt(r.dlCode).trim();');
-    expect(charge).toContain("if (!code || code === '—') return '—';");
+    // Vòng 85 S3: ô trống kèm sr-only thay dấu gạch trần, điều kiện mã giữ nguyên.
+    expect(charge).toContain("if (!code || code === '—') return <><span aria-hidden=\"true\">—</span><span className=\"sr-only\">Chưa có mã nhóm nên không xem được hạng mục</span></>;");
     const browse = read('src/components/ServerPagedBrowse.tsx');
     expect(browse).toContain('const code = fmt(row[rowKeyField]).trim();');
     expect(browse).toContain("return !code || code === '—' ? (");

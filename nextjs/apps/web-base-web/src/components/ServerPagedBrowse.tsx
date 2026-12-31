@@ -430,7 +430,8 @@ export function ServerPagedBrowse({
                 ...columns.map((c) => ({
                   key: c.key,
                   header: c.label,
-                  render: (row: Row) => cellText(row, c),
+                  /* Vòng 85 S3 a11y: ô dữ liệu trống dấu gạch kèm sr-only (mẫu vòng 45/71). */
+                  render: (row: Row) => cellText(row, c) === '—' ? <><span aria-hidden="true">—</span><span className="sr-only">Chưa có dữ liệu</span></> : cellText(row, c),
                 })),
                 {
                   key: '__detail',
@@ -441,7 +442,7 @@ export function ServerPagedBrowse({
                     // trang chi tiết khớp sai/404; toàn trắng = không mã.
                     const code = fmt(row[rowKeyField]).trim();
                     return !code || code === '—' ? (
-                      '—'
+                      <><span aria-hidden="true">—</span><span className="sr-only">Chưa có mã chi tiết</span></>
                     ) : (
                       <Link prefetch={false}
                         aria-label={`Xem chi tiết ${caption} ${code}`}

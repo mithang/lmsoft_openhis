@@ -171,7 +171,8 @@ describe('dot-1966 fix-forward needle dot1533 + trim/busy/decimal residual', () 
     // kích hoạt thao tác), khóa tương đương không nới điều kiện.
     expect(tools).not.toContain(' disabled={busy}');
     expect(tools.split('readOnly={busy}').length - 1).toBe(4);
-    expect(tools).toContain("identityText(r.xzmc) || identityText(r.xzId) || '—'"); // dot-2054
+    // Vòng 85 S3: tên trống kèm sr-only thay dấu gạch trần (dot-2054 giữ mốc thiếu).
+    expect(tools).toContain("identityText(r.xzmc) || identityText(r.xzId) || <><span aria-hidden=\"true\">—</span><span className=\"sr-only\">Chưa có tên tính chất</span></>");
   });
 
   it('giữ dot1366 exact 28 + 4 ngoại lệ, pin 9, trần/precision, null-clear ybksbm, blocked vắng', () => {

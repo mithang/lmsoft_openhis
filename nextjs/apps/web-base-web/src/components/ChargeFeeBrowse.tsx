@@ -293,27 +293,28 @@ export function ChargeFeeBrowse() {
                   key: 'dlCode',
                   header: 'Mã nhóm',
                   render: (r: CategoryRow) =>
-                    fmt(r.dlCode) === '—' ? '—' : <span className="font-mono text-sm font-semibold text-[#1f2a33]">{fmt(r.dlCode)}</span>,
+                    /* Vòng 85 S3 a11y: ô trống dấu gạch kèm sr-only nêu rõ thiếu gì (mẫu vòng 45/71), trình đọc màn hình không bỏ qua dấu câu. */
+                    fmt(r.dlCode) === '—' ? <><span aria-hidden="true">—</span><span className="sr-only">Chưa có mã nhóm</span></> : <span className="font-mono text-sm font-semibold text-[#1f2a33]">{fmt(r.dlCode)}</span>,
                 },
                 {
                   key: 'dlmc',
                   header: 'Tên nhóm',
                   render: (r: CategoryRow) => (
-                    <span className="font-semibold text-[#1f2a33] [overflow-wrap:anywhere]">{fmt(r.dlmc)}</span>
+                    fmt(r.dlmc) === '—' ? <><span aria-hidden="true">—</span><span className="sr-only">Chưa có tên nhóm</span></> : <span className="font-semibold text-[#1f2a33] [overflow-wrap:anywhere]">{fmt(r.dlmc)}</span>
                   ),
                 },
                 {
                   key: 'py',
                   header: 'Mã phiên âm',
                   render: (r: CategoryRow) =>
-                    fmt(r.py) === '—' ? '—' : <span className="font-mono text-sm font-semibold text-[#1f2a33]">{fmt(r.py)}</span>,
+                    fmt(r.py) === '—' ? <><span aria-hidden="true">—</span><span className="sr-only">Chưa có mã phiên âm</span></> : <span className="font-mono text-sm font-semibold text-[#1f2a33]">{fmt(r.py)}</span>,
                 },
                 {
                   key: 'mzzybz',
                   header: 'Ngoại trú / nội trú',
                   render: (r: CategoryRow) =>
                     mzzybzLabel(r.mzzybz) === '—' ? (
-                      '—'
+                      <><span aria-hidden="true">—</span><span className="sr-only">Chưa rõ ngoại trú / nội trú</span></>
                     ) : (
                       <span className="text-sm text-[#1f2a33]">{mzzybzLabel(r.mzzybz)}</span>
                     ),
@@ -327,7 +328,7 @@ export function ChargeFeeBrowse() {
                     // " 04 " gửi nguyên thì lọc sfdl khớp sai.
                     const code = fmt(r.dlCode).trim();
                     const name = fmt(r.dlmc).trim();
-                    if (!code || code === '—') return '—';
+                    if (!code || code === '—') return <><span aria-hidden="true">—</span><span className="sr-only">Chưa có mã nhóm nên không xem được hạng mục</span></>;
                     const active = selected?.dlCode === code;
                     return (
                       <AppButton
