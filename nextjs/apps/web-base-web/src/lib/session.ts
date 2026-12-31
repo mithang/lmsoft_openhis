@@ -596,6 +596,48 @@ function isOperatorSecretKey(key: string): boolean {
   });
 }
 
+/**
+ * Vòng 96 S1: residual vòng 95 — chốt họ bí mật chỉ xét
+ * khóa cấp cao nhất nên khóa bí mật lồng trong object/mảng
+ * passthrough ({profile:{password}},
+ * {items:[{refreshToken}]}, biến thể fold passw0rd lồng
+ * sâu) vẫn vào store và getSession trả ra mọi caller, đúng
+ * bề mặt rò vòng 95 vừa đóng ở cấp cao nhất. Nay quét đệ
+ * quy mọi object/mảng lồng: khóa họ bí mật non-null ở bất
+ * kỳ cấp nào đều từ chối như cấp cao nhất. WeakSet chống
+ * vòng lặp tham chiếu treo chốt; lồng quá 64 cấp (trần
+ * strip identity vòng 19) là payload không chứng minh
+ * được sạch nên fail-closed. Ngoại lệ hẹp vòng 95
+ * (mustChangePassword/tokenType/secretaryName), khóa bí
+ * mật null/thiếu thật và []/0/false/null của trường
+ * thường giữ nguyên ở mọi cấp.
+ */
+const MAX_SECRET_SCAN_DEPTH = 64;
+function hasNestedSecretKey(
+  value: unknown,
+  depth: number,
+  seen: WeakSet<object>,
+): boolean {
+  if (!value || typeof value !== 'object') return false;
+  if (seen.has(value)) return false;
+  if (depth > MAX_SECRET_SCAN_DEPTH) return true;
+  seen.add(value);
+  for (const [key, entry] of Object.entries(
+    value as Record<string, unknown>,
+  )) {
+    if (
+      entry !== null &&
+      entry !== undefined &&
+      !Array.isArray(value) &&
+      isOperatorSecretKey(key)
+    ) {
+      return true;
+    }
+    if (hasNestedSecretKey(entry, depth + 1, seen)) return true;
+  }
+  return false;
+}
+
 function operatorSnapshotConsistent(snapshot: OperatorModel): boolean {
   const groups: Array<{
     fields: readonly string[];
@@ -635,11 +677,9 @@ function operatorSnapshotConsistent(snapshot: OperatorModel): boolean {
     }
   }
   // Vòng 95 S1: khóa họ bí mật passthrough non-null không
-  // vào store (xem isOperatorSecretKey ở trên).
-  for (const [key, value] of Object.entries(snapshot)) {
-    if (value === null || value === undefined) continue;
-    if (isOperatorSecretKey(key)) return false;
-  }
+  // vào store (xem isOperatorSecretKey ở trên); vòng 96 S1
+  // quét cả khóa lồng trong object/mảng passthrough.
+  if (hasNestedSecretKey(snapshot, 0, new WeakSet())) return false;
   return true;
 }
 
