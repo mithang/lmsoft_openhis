@@ -132,7 +132,7 @@ export function UserDetailClient({ account }: { account: string }) {
       <div data-testid="nguoi-dung-detail-error">
         <ErrorState title="Không tải được hồ sơ người dùng" description={loadError} onRetry={() => void load()} />
         <p className="mt-4">
-          <Link prefetch={false} href="/nguoi-dung" className="text-sm font-medium text-[#003087] underline hover:text-[#00215C]">
+          <Link prefetch={false} href="/nguoi-dung" className="inline-flex min-h-[44px] items-center text-sm font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
             ← Quay lại danh sách người dùng
           </Link>
         </p>

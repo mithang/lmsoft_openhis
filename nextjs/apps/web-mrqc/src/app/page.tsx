@@ -170,7 +170,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             {qcModules.map((m) => (
               <li key={m.href} className="flex flex-wrap items-start justify-between gap-2 py-3">
                 <div>
-                  <Link prefetch={false} href={m.href} className="font-medium text-[#003087] underline hover:text-[#00215C]">
+                  <Link prefetch={false} href={m.href} className="inline-flex min-h-[44px] items-center font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
                     {m.name}
                   </Link>
                   <p className="text-sm text-slate-600">{m.desc}</p>
@@ -262,12 +262,12 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 </span>
                 <span className="flex gap-2">
                   {effectivePage > 1 ? (
-                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${effectivePage - 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
+                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${effectivePage - 1}${yplx ? `&yplx=${yplx}` : ''}`} aria-label="Trang trước cách dùng thuốc" className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
                       Trước
                     </Link>
                   ) : null}
                   {effectivePage < totalPages ? (
-                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${effectivePage + 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
+                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${effectivePage + 1}${yplx ? `&yplx=${yplx}` : ''}`} aria-label="Trang sau cách dùng thuốc" className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
                       Sau
                     </Link>
                   ) : null}

@@ -175,8 +175,10 @@ export function PatientSearch() {
               render: (r: Row) => (
                 <button
                   type="button"
+                  aria-pressed={selected === r}
+                  aria-label={`${selected === r ? 'Đang chọn' : 'Chọn hồ sơ'} ${fmt(r.Xm)}, số nhập viện ${fmt(r.Zyh)}`}
                   onClick={() => setSelected(r)}
-                  className="min-h-[44px] rounded-md border border-teal-700 px-3 text-sm font-medium text-teal-800"
+                  className="min-h-[44px] rounded-md border border-teal-700 px-3 text-sm font-medium text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                 >
                   {/* dot-1969: so identity dòng đang chọn — hai dòng
                       trùng Zyh sau trim trước đây cùng hiện 'Đang chọn'

@@ -332,14 +332,15 @@ export function DrgGroupForm() {
         )}
         {batchPhase === 'success' && batch?.results && batch.results.length > 0 && (
           <table className="mt-4 w-full text-sm" data-testid="drg-batch-result">
+            <caption className="sr-only">Kết quả chạy nhóm DRG hàng loạt</caption>
             <thead>
               <tr className="border-b border-slate-200 text-left">
-                <th className="py-2 pr-2">Thứ tự</th>
-                <th className="py-2 pr-2">Trạng thái xử lý</th>
-                <th className="py-2 pr-2">MDC</th>
-                <th className="py-2 pr-2">ADRG</th>
-                <th className="py-2 pr-2">DRG</th>
-                <th className="py-2">Loại hồ sơ</th>
+                <th scope="col" className="py-2 pr-2">Thứ tự</th>
+                <th scope="col" className="py-2 pr-2">Trạng thái xử lý</th>
+                <th scope="col" className="py-2 pr-2">MDC</th>
+                <th scope="col" className="py-2 pr-2">ADRG</th>
+                <th scope="col" className="py-2 pr-2">DRG</th>
+                <th scope="col" className="py-2">Loại hồ sơ</th>
               </tr>
             </thead>
             <tbody>
