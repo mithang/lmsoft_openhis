@@ -34,7 +34,8 @@ describe('vòng 30 S2 danh sách người dùng mẫu 3 (cập nhật vòng 38 S
     expect(src).toContain(
       'flex flex-wrap items-end gap-3 rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none',
     );
-    expect(src).toContain('text-sm font-bold uppercase tracking-[0.18em] text-[#003087]');
+    // Vòng 88 S2: dòng phân loại về chuẩn tracking-[0.14em] chung của src/app.
+    expect(src).toContain('text-sm font-bold uppercase tracking-[0.14em] text-[#003087]');
     expect(src).not.toContain('#1283C3');
     expect(src).not.toContain('#F4F9FC');
   });

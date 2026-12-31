@@ -147,7 +147,7 @@ export function UserDetailClient({ account }: { account: string }) {
       <div ref={errorRef} tabIndex={-1} role="group" aria-label="Lỗi tải hồ sơ người dùng" data-testid="nguoi-dung-detail-error" className="w-full min-w-0 max-w-none rounded-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight] focus-visible:forced-colors:outline-[Highlight]">
         <ErrorState title="Không tải được hồ sơ người dùng" description={loadError} onRetry={() => { retryFocusRef.current = true; setReloadSeq((n) => n + 1); }} />
         <p className="mt-4">
-          <Link prefetch={false} href="/quan-tri/nguoi-dung" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 text-sm font-semibold text-[#1F2A33] shadow-none transition hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
+          <Link prefetch={false} href="/quan-tri/nguoi-dung" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 text-sm font-semibold text-[#1F2A33] shadow-none transition-colors hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
             <span aria-hidden="true">← </span>Quay lại danh sách người dùng
           </Link>
         </p>
@@ -257,7 +257,7 @@ export function UserDetailClient({ account }: { account: string }) {
       <p>
         <Link prefetch={false}
           href="/quan-tri/nguoi-dung"
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 text-sm font-semibold text-[#1F2A33] shadow-none transition hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 text-sm font-semibold text-[#1F2A33] shadow-none transition-colors hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
         >
           <span aria-hidden="true">← </span>Quay lại danh sách người dùng
         </Link>

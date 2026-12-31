@@ -19,7 +19,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ acc
       <div className="w-full min-w-0 max-w-none space-y-4">
         <section className="w-full max-w-none rounded-sm border border-[#D0D7DE] bg-white px-4 py-5 text-[#1F2A33] shadow-none sm:px-5">
         <div className="relative min-w-0">
-          <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#003087]">Quản trị nền tảng · Người dùng</p>
+          <p className="text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">Quản trị nền tảng · Người dùng</p>
           <h1 className="mt-2 break-words text-2xl font-bold tracking-tight text-[#1F2A33] sm:text-3xl">Người dùng: <span className="break-all font-mono text-[0.82em] font-bold">{decoded}</span></h1>
           <p className="mt-2 max-w-none text-sm leading-6 text-[#42525E]">Hồ sơ người dùng — dữ liệu thật từ hệ thống gốc.</p>
           <ul className="mt-4 flex flex-wrap gap-2" aria-label="Phạm vi trang">

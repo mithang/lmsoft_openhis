@@ -347,7 +347,7 @@ export function UsersClient() {
   if (rows === null) {
     return (
       <div data-testid="nguoi-dung-loading" className="w-full min-w-0 max-w-none rounded-sm border border-[#D0D7DE] bg-white p-5 shadow-none">
-        <p className="mb-3 text-sm font-bold uppercase tracking-[0.18em] text-[#003087]">Quản trị · Người dùng</p>
+        <p className="mb-3 text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">Quản trị · Người dùng</p>
         <LoadingState label="Đang tải danh sách người dùng…" />
       </div>
     );
@@ -372,7 +372,7 @@ export function UsersClient() {
       >
         <div className="w-full min-w-0">
           <div className="flex w-full min-w-0 max-w-none flex-col items-start gap-2 bg-white text-left">
-            <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#003087]">Quản trị · Người dùng</p>
+            <p className="text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">Quản trị · Người dùng</p>
             <span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#003087] shadow-none">
               Dữ liệu thật · Chỉ đọc
             </span>
@@ -393,7 +393,7 @@ export function UsersClient() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Nhập tên nhân viên hoặc tài khoản"
-            className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 text-base text-[#1F2A33] shadow-none outline-none transition placeholder:text-[#5A6B76] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087]"
+            className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 text-base text-[#1F2A33] shadow-none outline-none transition-shadow placeholder:text-[#5A6B76] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087]"
           />
         </label>
         <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-[#1F2A33]">
@@ -408,7 +408,7 @@ export function UsersClient() {
               setDept(e.target.value);
               setPage(1);
             }}
-            className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 text-base text-[#1F2A33] shadow-none outline-none transition focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087]"
+            className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 text-base text-[#1F2A33] shadow-none outline-none transition-shadow focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087]"
           >
             <option value="">Tất cả khoa</option>
             {deptOptions.map((d) => (
@@ -426,7 +426,7 @@ export function UsersClient() {
               data-testid="nguoi-dung-dept-retry"
               aria-label="Thử lại khoa — tải lại danh sách khoa cho bộ lọc người dùng"
               onClick={() => { setDeptOptionsError(false); setDeptReloadNonce((n) => n + 1); deptSelectRef.current?.focus(); }}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 text-sm font-semibold text-[#003087] shadow-none transition hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 text-sm font-semibold text-[#003087] shadow-none transition-colors hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
             >
               Thử lại khoa
             </button>
@@ -435,7 +435,7 @@ export function UsersClient() {
         <button
           type="submit"
           data-testid="nguoi-dung-search-btn"
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm bg-[#003087] px-5 text-sm font-semibold text-white shadow-none transition hover:bg-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm bg-[#003087] px-5 text-sm font-semibold text-white shadow-none transition-colors hover:bg-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
         >
           Tìm kiếm
         </button>
@@ -449,7 +449,7 @@ export function UsersClient() {
             setOrder(order === 'asc' ? 'desc' : 'asc');
             setPage(1);
           }}
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 text-sm font-semibold text-[#1F2A33] shadow-none transition hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 text-sm font-semibold text-[#1F2A33] shadow-none transition-colors hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
         >
           Tài khoản: {order === 'asc' ? 'A → Z' : 'Z → A'}
         </button>
@@ -465,7 +465,7 @@ export function UsersClient() {
               setDept('');
               setPage(1);
             }}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 text-sm font-semibold text-[#1F2A33] shadow-none transition hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 text-sm font-semibold text-[#1F2A33] shadow-none transition-colors hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
           >
             Xóa bộ lọc
           </button>
@@ -481,7 +481,7 @@ export function UsersClient() {
               setPageSize(Number(e.target.value));
               setPage(1);
             }}
-            className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 text-base text-[#1F2A33] shadow-none outline-none transition focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087]"
+            className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 text-base text-[#1F2A33] shadow-none outline-none transition-shadow focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087]"
           >
             {PAGE_SIZES.map((n) => (
               <option key={n} value={n}>
@@ -538,7 +538,7 @@ export function UsersClient() {
                   // tên truy cập mở đầu bằng chính mã đó, rồi mới
                   // tới hành động và tên nhân viên.
                   aria-label={`${text(r.account)} — xem hồ sơ người dùng ${text(r.name)}`}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center break-all rounded-sm px-1 font-mono text-sm font-semibold text-[#003087] underline decoration-[#003087] underline-offset-4 transition hover:text-[#1F2A33] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center break-all rounded-sm px-1 font-mono text-sm font-semibold text-[#003087] underline decoration-[#003087] underline-offset-4 transition-colors hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
                 >
                   {text(r.account)}
                 </Link>
@@ -608,7 +608,7 @@ export function UsersClient() {
                 <Link prefetch={false}
                   href={`/quan-tri/nguoi-dung/${encodeURIComponent((r.account ?? '').trim())}`}
                   aria-label={`Xem chi tiết người dùng ${text(r.name)} (${text(r.account)})`}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 text-sm font-semibold text-[#1F2A33] shadow-none transition hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 text-sm font-semibold text-[#1F2A33] shadow-none transition-colors hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
                 >
                   Xem chi tiết
                 </Link>
@@ -638,7 +638,7 @@ export function UsersClient() {
           aria-label={page <= 1 ? 'Trang trước — đã ở trang đầu tiên, không có trang trước — danh sách người dùng' : `Trang trước, tới trang ${page - 1} — danh sách người dùng`}
           aria-disabled={page <= 1}
           onClick={() => { if (page <= 1) return; pendingFocusRef.current = 'count'; setPage(page - 1); }}
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 text-sm font-semibold text-[#1F2A33] shadow-none transition hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:border-[#D0D7DE] aria-disabled:bg-[#F0F4F5] aria-disabled:text-[#5A6B76] aria-disabled:hover:border-[#D0D7DE] aria-disabled:hover:bg-[#F0F4F5] aria-disabled:shadow-none aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText]"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 text-sm font-semibold text-[#1F2A33] shadow-none transition-colors hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:border-[#D0D7DE] aria-disabled:bg-[#F0F4F5] aria-disabled:text-[#5A6B76] aria-disabled:hover:border-[#D0D7DE] aria-disabled:hover:bg-[#F0F4F5] aria-disabled:shadow-none aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText]"
         >
           Trang trước
         </button>
@@ -648,7 +648,7 @@ export function UsersClient() {
           aria-label={page >= totalPages ? 'Trang sau — đã ở trang cuối cùng, không có trang sau — danh sách người dùng' : `Trang sau, tới trang ${page + 1} — danh sách người dùng`}
           aria-disabled={page >= totalPages}
           onClick={() => { if (page >= totalPages) return; pendingFocusRef.current = 'count'; setPage(page + 1); }}
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 text-sm font-semibold text-[#1F2A33] shadow-none transition hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:border-[#D0D7DE] aria-disabled:bg-[#F0F4F5] aria-disabled:text-[#5A6B76] aria-disabled:hover:border-[#D0D7DE] aria-disabled:hover:bg-[#F0F4F5] aria-disabled:shadow-none aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText]"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 text-sm font-semibold text-[#1F2A33] shadow-none transition-colors hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:border-[#D0D7DE] aria-disabled:bg-[#F0F4F5] aria-disabled:text-[#5A6B76] aria-disabled:hover:border-[#D0D7DE] aria-disabled:hover:bg-[#F0F4F5] aria-disabled:shadow-none aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText]"
         >
           Trang sau
         </button>
