@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { requireOperator } from '@/lib/require-operator';
 import { decodeAccountParam } from '@/lib/account-param';
 import { Shell } from '@/components/Shell';
@@ -10,6 +11,10 @@ export const dynamic = 'force-dynamic';
  * Hồ sơ đầy đủ từ row thật qua BFF GET /api/nguoi-dung/[account].
  * Role qua #62, session không có endpoint — cả hai mục ghi rõ chưa có dữ liệu.
  */
+export const metadata: Metadata = {
+  title: 'Chi tiết người dùng — MRQC | Viet HIS',
+};
+
 export default async function UserDetailPage({ params }: { params: Promise<{ account: string }> }) {
   const operator = await requireOperator();
   const { account } = await params;

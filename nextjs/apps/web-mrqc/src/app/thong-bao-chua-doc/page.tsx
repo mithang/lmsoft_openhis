@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { NoticeTabs } from '@/components/NoticeTabs';
 import { requireOperator } from '@/lib/require-operator';
@@ -23,6 +24,10 @@ export const dynamic = 'force-dynamic';
  * probe, không phải khẳng định tĩnh trên giao diện: danh sách trống/lỗi do
  * kết quả tải thật quyết định, badge sidebar hiện đúng số tải được.
  */
+export const metadata: Metadata = {
+  title: 'Thông báo chưa đọc — MRQC | Viet HIS',
+};
+
 export default async function UnreadNoticesPage() {
   const operator = await requireOperator();
   return (

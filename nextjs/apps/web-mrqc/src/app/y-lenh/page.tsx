@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { ManageBrowse } from '@/components/ManageBrowse';
 import { requireOperator } from '@/lib/require-operator';
@@ -12,6 +13,10 @@ export const dynamic = 'force-dynamic';
  * (ký tự "ạ" đã bị thay bằng "?" ngay trong JSON trả về) và tên thuốc/y lệnh còn
  * tiếng Trung gốc (vd. 藿香正气软胶囊) — hiển thị đúng như API trả, không tự dịch/sửa.
  */
+export const metadata: Metadata = {
+  title: 'Y lệnh bệnh nhân trung tâm — MRQC | Viet HIS',
+};
+
 export default async function DoctorAdvicePage({ searchParams }: { searchParams: Promise<{ zyh?: string }> }) {
   const sp = await searchParams;
   const operator = await requireOperator();

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Shell } from '@/components/Shell';
 import { BlockedPanel } from '@/components/BlockedPanel';
@@ -22,6 +23,10 @@ export const dynamic = 'force-dynamic';
  * thực cho phần xem-trước TOÀN VĂN (PreView/DCWriter) chưa có API đọc.
  * Tên văn bản là dữ liệu gốc (còn tiếng Trung) — hiển thị đúng như hệ thống gốc trả.
  */
+export const metadata: Metadata = {
+  title: 'Xem trước hồ sơ — MRQC | Viet HIS',
+};
+
 export default async function PreviewPage({ searchParams }: { searchParams: Promise<{ zyh?: string }> }) {
   const sp = await searchParams;
   const operator = await requireOperator();

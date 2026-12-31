@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AppAlert, AppCard, AppTable, ErrorState } from '@his-next/ui-web';
 import { formatNumber, friendlyErrorMessage } from '@his-next/i18n';
@@ -28,6 +29,10 @@ interface PageProps {
  * liệu"; rỗng kết luận đúng cả từ khóa lẫn loại thuốc đã lọc; banner nguồn
  * lỗi không khẳng định mọi mô-đun QC đều chưa có dữ liệu thật.
  */
+export const metadata: Metadata = {
+  title: 'Tổng quan kiểm soát chất lượng — MRQC | Viet HIS',
+};
+
 export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
   const sp = await searchParams;
@@ -175,7 +180,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   </Link>
                   <p className="text-sm text-slate-600">{m.desc}</p>
                 </div>
-                <span className={`rounded-full px-2 py-1 text-xs font-semibold ${m.status.startsWith('DỮ LIỆU THẬT') ? 'bg-[#F0F4F5] text-[#003087]' : 'bg-red-100 text-red-800'}`}>{m.status}</span>
+                <span className={`rounded-md border px-2 py-1 text-sm font-semibold ${m.status.startsWith('DỮ LIỆU THẬT') ? 'border-[#003087] bg-[#F0F4F5] text-[#003087]' : 'border-red-800 bg-white text-red-800'}`}>{m.status}</span>
               </li>
             ))}
           </ul>

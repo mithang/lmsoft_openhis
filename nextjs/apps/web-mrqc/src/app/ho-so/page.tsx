@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { PatientSearch } from '@/components/PatientSearch';
 import { requireOperator } from '@/lib/require-operator';
@@ -10,6 +11,10 @@ export const dynamic = 'force-dynamic';
  * 8016 (trước đây stub 503 lỗi thời). Chọn hồ sơ để mở cây văn bản, chẩn
  * đoán, y lệnh, cận lâm sàng, chấm điểm, gửi tin với cùng số nhập viện.
  */
+export const metadata: Metadata = {
+  title: 'Trung tâm kiểm soát chất lượng — MRQC | Viet HIS',
+};
+
 export default async function PatientListPage() {
   const operator = await requireOperator();
   return (

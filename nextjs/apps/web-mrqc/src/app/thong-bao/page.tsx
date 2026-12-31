@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { formatLocalDate } from '@/lib/local-date';
 import Link from 'next/link';
 import { Shell } from '@/components/Shell';
@@ -12,6 +13,10 @@ export const dynamic = 'force-dynamic';
  * tin đã gửi thật qua MsgQueue/NoticeQuery + nhóm thông báo thật.
  * Tin chưa đọc/chờ xử lý xem ở /thong-bao-chua-doc.
  */
+export const metadata: Metadata = {
+  title: 'Hộp tin nhắn — MRQC | Viet HIS',
+};
+
 export default async function MessageBoxPage() {
   const operator = await requireOperator();
   // dot-1599 (residual dot-1242): tháng mặc định theo ngày ICT qua

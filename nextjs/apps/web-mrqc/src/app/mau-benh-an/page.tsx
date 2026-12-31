@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { ManageBrowse } from '@/components/ManageBrowse';
 import { requireOperator } from '@/lib/require-operator';
@@ -12,6 +13,10 @@ export const dynamic = 'force-dynamic';
  * Mblj là đường dẫn template gốc (còn tiếng Trung, vd \File\Template\住院文书\...),
  * hiển thị đúng như API trả — không dịch, không suy ra file thật.
  */
+export const metadata: Metadata = {
+  title: 'Mẫu bệnh án — MRQC | Viet HIS',
+};
+
 export default async function BlmbPage() {
   const operator = await requireOperator();
   return (

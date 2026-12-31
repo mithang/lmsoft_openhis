@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { NoticeGroups } from '@/components/NoticeGroups';
 import { TinNhanClient } from '@/components/TinNhanClient';
@@ -11,6 +12,10 @@ export const dynamic = 'force-dynamic';
  * + SendMsg + MessageQuery gốc, dot-143): gửi tin thật, tin chờ xử lý,
  * tin đã gửi, nhóm thông báo, nhân viên theo chức vụ.
  */
+export const metadata: Metadata = {
+  title: 'Tin nhắn kiểm soát chất lượng — MRQC | Viet HIS',
+};
+
 export default async function MessagesPage({
   searchParams,
 }: {

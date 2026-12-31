@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { ManageBrowse } from '@/components/ManageBrowse';
 import { requireOperator } from '@/lib/require-operator';
@@ -11,6 +12,10 @@ export const dynamic = 'force-dynamic';
  * Lưu ý dữ liệu: Zdmc "Cho xac dinh" không dấu là dữ liệu demo gốc — hiển thị
  * đúng như API trả, không tự dịch/sửa.
  */
+export const metadata: Metadata = {
+  title: 'Chẩn đoán bệnh nhân trung tâm — MRQC | Viet HIS',
+};
+
 export default async function CenterDiagPage({ searchParams }: { searchParams: Promise<{ zyh?: string }> }) {
   const sp = await searchParams;
   const operator = await requireOperator();
