@@ -6942,3 +6942,97 @@ html {
     font-size: 16px;
   }
 }
+
+/* Vòng 96 S5 web-base-web — rà CSS mẫu 3 (thanh trên xanh đậm
+   #003087, menu ngang trắng, không thanh bên, nội dung trải hết
+   màn hình, trắng trong nghiêm túc, một màu xanh, không chuyển
+   màu). Năm chế độ hiển thị chưa từng được khai trong tệp được
+   sửa tối thiểu tại đây, đặt cuối tệp để thắng lớp trước cùng
+   độ ưu tiên, không thêm mã màu mới:
+   (1) hậu cảnh hộp thoại xác nhận là bề mặt bán trong suốt duy
+   nhất còn lại kèm mờ hậu cảnh, tương phản cưỡng bức và tăng
+   tương phản mới bỏ mờ, yêu cầu giảm trong suốt chưa từng
+   được chạm tới;
+   (2) giảm chuyển động đã rút mọi chuyển động theo yêu cầu
+   người dùng, nhưng màn hình làm mới chậm như mực điện tử chưa
+   từng được khai nên chuyển sắc và vòng quay vẫn chạy từng
+   khung hình;
+   (3) manifest khai ứng dụng cài độc lập nhưng chế độ hiển thị
+   độc lập chưa từng được khai, kéo quá đà dọc trong ứng dụng
+   đã cài lộ khoảng trống sau thanh trên và có thể tải lại
+   trang giữa lúc nhập liệu;
+   (4) thiết bị không có con trỏ, chỉ bàn phím hoặc điều khiển
+   từ xa, chưa từng được khai nên viền tiêu điểm vẫn 3px như
+   máy tính có chuột;
+   (5) chữ ô nhập và nút trang trí tìm kiếm, lịch, tăng giảm số
+   đã ghim 16px, nhưng chỉ báo khóa hoa và nút tự điền của ô
+   tên đăng nhập, mật khẩu họ WebKit vẫn giữ cỡ chữ nhỏ. */
+
+/* (1) Giảm trong suốt: hậu cảnh hộp thoại thành đặc theo màu
+   chữ chính mẫu 3 và bỏ mờ, nên thẻ xác nhận trắng đứng trên
+   nền đặc nghiêm túc, không còn nội dung sau hộp thoại pha
+   qua làm nhiễu quyết định. Ngoài yêu cầu này không đổi gì. */
+@media (prefers-reduced-transparency: reduce) {
+  .his-dialog-backdrop {
+    backdrop-filter: none;
+    background-color: var(--his-mau3-text);
+  }
+}
+
+/* (2) Màn hình làm mới chậm rút cả thời lượng, độ trễ và số
+   vòng lặp của mọi phần tử cùng hai phần tử giả trước và sau
+   về gần như không và một vòng, khớp giảm chuyển động, nên
+   trạng thái cuối hiện ngay không để lại vệt mờ; vòng quay
+   tải đứng yên vẫn còn cung xanh chỉ trạng thái đang tải kèm
+   chữ. Cuộn trang không trơn tru trên thiết bị làm mới chậm. */
+@media (update: slow) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0.01ms !important;
+  }
+  html {
+    scroll-behavior: auto !important;
+  }
+}
+
+/* (3) Ứng dụng đã cài độc lập không kéo quá đà dọc: thanh trên
+   xanh đậm luôn neo đầu màn hình, không lộ khoảng trống phía
+   sau và không kích hoạt tải lại trang ngoài ý muốn. Trình
+   duyệt thường giữ nguyên hành vi mặc định. */
+@media (display-mode: standalone) {
+  body {
+    overscroll-behavior-y: none;
+  }
+}
+
+/* (4) Không có con trỏ: viền tiêu điểm dày 4px để quét vị trí
+   đang đứng từ xa, chỉ nâng độ dày nên màu và phía lệch viền
+   tại chỗ giữ nguyên, kể cả viền vàng trên thanh xanh đậm;
+   phần tử chủ đích bỏ viền để dựa vào vòng ring không bị dựng
+   lại viền vì kiểu viền tại chỗ không đổi. */
+@media (pointer: none) {
+  :focus-visible,
+  [class]:focus-visible {
+    outline-width: 4px;
+  }
+}
+
+/* (5) Mọi thiết bị có bất kỳ con trỏ thô nào đều nhận chỉ báo
+   khóa hoa và ba nút tự điền thông tin đăng nhập, liên hệ,
+   mật khẩu mạnh họ WebKit tối thiểu 16px như chữ ô nhập và các
+   nút trang trí các vòng trước, chống trình duyệt di động tự
+   phóng to và giữ phần trang trí dễ chạm; máy tính chỉ có
+   chuột giữ cỡ chữ tại chỗ. */
+@media (any-pointer: coarse) {
+  body input::-webkit-caps-lock-indicator,
+  body input::-webkit-credentials-auto-fill-button,
+  body input::-webkit-contacts-auto-fill-button,
+  body input::-webkit-strong-password-auto-fill-button {
+    font-size: 16px;
+  }
+}
