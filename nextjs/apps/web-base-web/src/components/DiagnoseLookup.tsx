@@ -257,13 +257,13 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
 
         <div data-testid="chan-doan-board" className="mt-3" aria-busy={loading || undefined}>
           {loading && (
-            <p data-testid="chan-doan-loading" role="status" aria-live="polite" className="flex min-h-[44px] items-center gap-2 rounded border border-[#d8dde0] bg-[#f0f4f5] px-4 py-3 text-sm font-medium text-[#212b32]">
-              <span aria-hidden="true" className="his-crud-spinner" />
-              Đang tải dữ liệu chẩn đoán thật…
+            <p data-testid="chan-doan-loading" role="status" aria-live="polite" className="flex min-h-[96px] w-full min-w-0 max-w-none items-center gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-sm font-medium text-[#003087] shadow-none">
+              <span aria-hidden="true" className="his-crud-spinner shrink-0" />
+              <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Đang tải dữ liệu chẩn đoán thật…</span>
             </p>
           )}
           {!loading && error && (
-            <div data-testid="chan-doan-error" className="rounded border border-red-200 border-l-4 border-l-red-700 bg-white px-4 py-3 text-sm text-red-800 shadow-none">
+            <div data-testid="chan-doan-error" className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere] [&_[role=alert]]:!border-l-0 [&_[role=alert]]:!pl-0">
               {/* Vòng 51 S3 a11y: role="alert" chỉ bọc tiêu đề + câu chữ lỗi, nút thử tải lại nằm ngoài vùng live assertive. */}
               <div role="alert">
                 <p className="font-semibold">Chưa tải được danh mục chẩn đoán</p>
@@ -275,7 +275,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
             </div>
           )}
           {!loading && !error && result && result.data.length === 0 && (
-            <div data-testid="chan-doan-empty" role="status" className="rounded border border-dashed border-[#d8dde0] bg-[#f0f4f5] px-4 py-6 text-center">
+            <div data-testid="chan-doan-empty" role="status" className="flex min-h-[72px] w-full min-w-0 max-w-none flex-col items-start justify-center rounded-sm border border-dashed border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none">
               <p className="text-sm font-semibold text-[#212b32]">Không tìm thấy chẩn đoán nào khớp điều kiện tìm kiếm.</p>
               <p className="mt-1 text-sm text-[#4c6272]">Thử mã ICD-10 ngắn hơn hoặc một phần tên chẩn đoán, rồi bấm Tìm kiếm.</p>
             </div>

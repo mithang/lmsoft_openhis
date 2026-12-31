@@ -238,12 +238,20 @@ export function ClientsDataPanel() {
       </div>
 
       <div className="p-4">
+        {/* Vòng 58 S2 mẫu 3: trạng thái tải/lỗi/rỗng về hộp trắng
+            trải hết chiều ngang, vạch trái một xanh #003087 (đỏ
+            chỉ lỗi thật), căn trái như Mau3States vòng 55 và ba
+            component vòng 57 — bỏ nền xám #f0f4f5 phủ khối, chữ
+            căn giữa và viền hồng mỏng border-red-200 còn sót ở
+            panel này và tra cứu chẩn đoán. Màu chữ
+            hộp trạng thái là #003087 để vạch currentColor của
+            globals.css đúng một xanh, chữ thật trong span tối. */}
         {error ? (
-          <p ref={errorRef} tabIndex={-1} role="alert" className="rounded border border-red-200 bg-white px-4 py-3 text-sm font-medium text-red-800 shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+          <p ref={errorRef} tabIndex={-1} role="alert" className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
             {error}
           </p>
         ) : null}
-        {loading && !data ? (<p role="status" aria-live="polite" className="flex min-h-[44px] items-center gap-2 rounded border border-[#d8dde0] bg-[#f0f4f5] px-4 py-3 text-sm font-medium text-[#212b32]"><span aria-hidden="true" className="his-crud-spinner" />Đang tải dữ liệu khởi tạo thật…</p>) : null}
+        {loading && !data ? (<p role="status" aria-live="polite" className="flex min-h-[96px] w-full min-w-0 max-w-none items-center gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-sm font-medium text-[#003087] shadow-none"><span aria-hidden="true" className="his-crud-spinner shrink-0" /><span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Đang tải dữ liệu khởi tạo thật…</span></p>) : null}
 
         {data ? (
           <>
@@ -267,7 +275,7 @@ export function ClientsDataPanel() {
               </span>
             </div>
             {data.topOrganize.length === 0 ? (
-              <p role="status" className="mt-2 rounded flex min-h-[44px] items-center justify-center border border-dashed border-[#d8dde0] bg-[#f0f4f5] px-4 py-6 text-center text-sm font-medium text-[#212b32]">Chưa có cơ sở cấp cao nhất nào.</p>
+              <p role="status" className="mt-2 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-dashed border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none"><span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Chưa có cơ sở cấp cao nhất nào.</span></p>
             ) : (
               <div
                 className="his-crud-table his-crud-scroll mt-2 overflow-x-auto rounded border border-[#d8dde0] bg-white focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
@@ -348,10 +356,10 @@ export function ClientsDataPanel() {
                 : `Đang hiển thị ${dictionaryTypes.length.toLocaleString('vi-VN')} loại từ điển.`}
             </p>
             {dictionaryTypes.length === 0 ? (
-              <p role="status" className="mt-2 rounded flex min-h-[44px] items-center justify-center border border-dashed border-[#d8dde0] bg-[#f0f4f5] px-4 py-6 text-center text-sm font-medium text-[#212b32]">
+              <p role="status" className="mt-2 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-dashed border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none"><span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">
                 {keyword.trim()
                   ? 'Không tìm thấy loại hoặc mục từ điển phù hợp.'
-                  : 'Chưa có loại từ điển nào.'}
+                  : 'Chưa có loại từ điển nào.'}</span>
               </p>
             ) : (
               <ul className="mt-3 flex flex-col gap-2">
@@ -373,7 +381,7 @@ export function ClientsDataPanel() {
                         <span className="inline-flex min-h-[44px] items-center text-sm font-semibold tabular-nums text-[#4c6272]">{entries.length.toLocaleString('vi-VN')} mục</span>
                       </summary>
                       {entries.length === 0 ? (
-                        <p role="status" className="m-3 flex min-h-[44px] items-center justify-center rounded border border-dashed border-[#d8dde0] bg-[#f0f4f5] px-3 py-2 text-center text-sm font-medium text-[#212b32]">Loại này chưa có mục nào.</p>
+                        <p role="status" className="m-3 flex min-h-[72px] min-w-0 max-w-none items-center rounded-sm border border-dashed border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none"><span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Loại này chưa có mục nào.</span></p>
                       ) : (
                         <ul className="grid grid-cols-1 gap-2 p-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
                           {entries.map(([code, name]) => (
