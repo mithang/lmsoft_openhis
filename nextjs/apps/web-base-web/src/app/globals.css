@@ -3130,3 +3130,136 @@ main input:-webkit-autofill,
     -webkit-text-fill-color: CanvasText;
   }
 }
+
+/* Vòng 62 S5 web-base-web — rà CSS mẫu 3 (thanh trên xanh đậm
+   #003087, menu ngang trắng, không thanh bên, nội dung trải hết
+   màn hình, trắng/xám chủ đạo, một màu xanh, không chuyển màu).
+   Bốn khiếm khuyết thật còn lại ở lớp nền được sửa tối thiểu tại
+   đây, đặt cuối tệp để thắng lớp trước cùng độ ưu tiên, không
+   thêm mã màu mới (chỉ trắng/đen in ấn và màu hệ thống):
+   (1) chữ ô nhập 16px chống trình duyệt di động tự phóng to mới
+   theo bề rộng dưới 1024px, nên máy tính bảng cảm ứng xoay
+   ngang rộng từ 1024px vẫn dùng chữ nhỏ tại chỗ và vẫn bị phóng
+   to khi chạm vào ô; đồng thời trình duyệt di động tự phình chữ
+   khi xoay ngang làm lệch khung trải hết màn hình;
+   (2) tương phản cưỡng bức loại bỏ viền đỏ của ô lỗi, nền xanh
+   của thẻ đang chọn và độ mờ của điều khiển aria-disabled, nên
+   các trạng thái đó chỉ còn dựa vào màu đã bị loại bỏ; chữ gợi ý
+   và vùng chọn chữ cũng chưa có màu hệ thống riêng;
+   (3) in ấn còn giấu nội dung khối details đang đóng (hướng dẫn
+   trang cơ sở, mục loại từ điển), chữ trắng trên nút/liên kết
+   dạng nút nền xanh đậm thành trắng trên giấy trắng khi trình
+   duyệt không in nền, và chiều cao tối thiểu toàn màn hình của
+   khung/thân trang đẩy thêm một trang trắng;
+   (4) người dùng yêu cầu tăng tương phản (prefers-contrast:
+   more, chưa tới tương phản cưỡng bức) vẫn nhận chữ phụ và viền
+   nhạt của mẫu 3 qua token. */
+
+/* (1) Thiết bị cảm ứng thuần (không di chuột, con trỏ thô) ở mọi
+   bề rộng, kể cả máy tính bảng xoay ngang: chữ ô nhập tối thiểu
+   16px như vòng 45/61, cùng phạm vi loại trừ ô tích, ô chọn
+   tròn, ô ẩn, thanh trượt, ô màu và ô tệp; thêm hộp thoại xác
+   nhận và khung đăng nhập phòng khi nằm ngoài main. Máy tính có
+   chuột giữ cỡ chữ tại chỗ. Chữ không tự phình khi xoay ngang,
+   người dùng vẫn phóng to thủ công được như thường. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+@media (hover: none) and (pointer: coarse) {
+  main
+    input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not(
+      [type='range']
+    ):not([type='color']):not([type='file']),
+  .his-login-shell
+    input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not(
+      [type='range']
+    ):not([type='color']):not([type='file']),
+  .his-dialog-card
+    input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not(
+      [type='range']
+    ):not([type='color']):not([type='file']),
+  main select[class],
+  main textarea[class],
+  main select,
+  main textarea,
+  .his-dialog-card select,
+  .his-dialog-card textarea {
+    font-size: 16px;
+  }
+}
+
+/* (2) Tương phản cưỡng bức: trạng thái phân biệt bằng nét và chữ
+   hệ thống, không dựa vào màu đã bị loại bỏ. Ô lỗi viền đứt nét
+   (tiêu điểm bàn phím [class]:focus-visible ở vòng trước nặng
+   hơn nên vẫn thắng bằng viền liền Highlight), điều khiển
+   aria-disabled chữ/viền GrayText như điều khiển tắt gốc, thẻ
+   đang chọn và nút đang mở gạch chân như mục đang xem vòng 61,
+   chữ gợi ý GrayText, vùng chọn chữ Highlight/HighlightText. */
+@media (forced-colors: active) {
+  main [aria-invalid='true'] {
+    outline: 2px dashed CanvasText;
+    outline-offset: 2px;
+  }
+  [aria-disabled='true'] {
+    color: GrayText;
+    border-color: GrayText;
+  }
+  [role='tab'][aria-selected='true'],
+  [aria-expanded='true'] {
+    text-decoration-line: underline;
+    text-underline-offset: 0.18em;
+  }
+  main :where(input, textarea)::placeholder {
+    color: GrayText;
+    opacity: 1;
+  }
+  ::selection {
+    background-color: Highlight;
+    color: HighlightText;
+  }
+}
+
+/* (3) In ấn chỉ còn nội dung trên giấy trắng: mở nội dung khối
+   details đang đóng trong main (khối điều hướng ngoài main đã
+   ẩn hẳn khi in), chữ trắng trong main trả về đen kèm viền đen
+   cho liên kết dạng nút để không mất chữ khi nền xanh không in,
+   bỏ chiều cao tối thiểu toàn màn hình và viền tiêu điểm còn
+   sót trên phần tử đang nhận tiêu điểm lúc in. */
+@media print {
+  main details:not([open]) > *:not(summary) {
+    display: revert !important;
+  }
+  main details::details-content {
+    content-visibility: visible;
+  }
+  main [class*='text-white'] {
+    color: black;
+  }
+  main a[class*='bg-'] {
+    background-color: #ffffff;
+    border: 1px solid black;
+    text-decoration-line: underline;
+    text-underline-offset: 0.18em;
+  }
+  body,
+  main,
+  .his-shell,
+  .his-login-shell {
+    min-height: auto !important;
+  }
+  :focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+}
+
+/* (4) Tăng tương phản theo yêu cầu hệ điều hành: chữ phụ và viền
+   qua token đậm lên mức chữ chính/viền điều khiển mẫu 3 sẵn có,
+   không thêm màu mới; tiện ích mã màu cứng tại chỗ không đổi. */
+@media (prefers-contrast: more) {
+  :root {
+    --his-mau3-muted: var(--his-mau3-text);
+    --his-mau3-border: var(--his-mau3-control-border);
+  }
+}
