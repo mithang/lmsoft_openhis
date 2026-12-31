@@ -147,6 +147,31 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
 }
 
 /**
+ * Vòng 88 S1: mã danh tính trắng gồm cả mã chỉ còn ký tự
+ * điều khiển/định dạng vô hình, biến thể hoặc dấu tổ hợp
+ * đứng một mình (ZWSP, word joiner, NUL, dấu sắc tổ hợp),
+ * cùng chốt vòng 85 S1 ở biên store session — trim() không
+ * xóa các ký tự này nên trước đây đầu nhận phiên SSO coi
+ * chúng là mã thật: payload Redis trắng danh tính vẫn được
+ * nhận và gia hạn TTL, một trường vô hình cạnh mã thật sống
+ * nguyên trong operator, và đối chiếu xóa cờ MustChange-
+ * Password khớp bằng mã vô hình của người khác. Mã chứa ký
+ * tự vô hình kèm ký tự thật không trắng và giữ nguyên văn
+ * khi đối chiếu (khác mã sạch, fail-closed như cũ).
+ */
+function isBlankIdentityText(value: unknown): boolean {
+  return (
+    typeof value !== 'string' ||
+    value
+      .replace(
+        /[\p{Cc}\p{Cf}\p{Cs}\p{Mn}\p{Me}\uFE00-\uFE0F\u{E0100}-\u{E01EF}]+/gu,
+        '',
+      )
+      .trim() === ''
+  );
+}
+
+/**
  * Map OperatorModel JSON PascalCase (Newtonsoft serialize từ C#) sang
  * camelCase theo OperatorModelSchema. Field nào không có thì null/undefined
  * (schema cho phép) — không bịa giá trị.
@@ -252,10 +277,18 @@ export function normalizeOperator(raw: unknown): OperatorModel | null {
           )
         ? loginTimeValues[0]
         : INVALID;
+  // Vòng 88 S1: mã danh tính trắng (kể cả toàn ký tự vô
+  // hình) chuẩn hóa thành null vắng mặt ngay ở đầu nhận
+  // phiên như biên store vòng 85, để route adopt/đối chiếu
+  // cùng người không hiểu mã vô hình là tài khoản thật.
+  const asIdentityStr = (v: unknown): string | null | Invalid => {
+    const s = asStr(v);
+    return typeof s === 'string' && isBlankIdentityText(s) ? null : s;
+  };
   const candidate = {
-    userId: asStr(folded('UserId')),
+    userId: asIdentityStr(folded('UserId')),
     staffId: asStr(folded('StaffId')),
-    userCode: asStr(folded('UserCode')),
+    userCode: asIdentityStr(folded('UserCode')),
     rygh: asStr(folded('rygh')),
     userName: asStr(folded('UserName')),
     departmentCode: asStr(folded('DepartmentCode')),
@@ -331,9 +364,13 @@ export async function validateSsoToken(
   // Vòng 20 S5: UserId/UserCode chỉ khoảng trắng là danh tính
   // trống (truthy nên lọt kiểm tra cũ) — từ chối như thiếu cả
   // hai, không mint phiên không danh tính và không refresh TTL.
+  // Vòng 88 S1: mã toàn ký tự vô hình cũng là trắng như trên
+  // (normalizeOperator đã chuẩn hóa thành null, chốt này giữ
+  // fail-closed kể cả khi operator đến từ đường khác).
   if (
     !operator ||
-    (!operator.userId?.trim() && !operator.userCode?.trim())
+    (isBlankIdentityText(operator.userId) &&
+      isBlankIdentityText(operator.userCode))
   ) {
     return null;
   }
@@ -441,8 +478,9 @@ function redisIdentityValues(
     const value = operator[key];
     if (value === null || value === undefined) continue;
     if (typeof value !== 'string') return null;
-    const trimmed = value.trim();
-    if (trimmed) values.add(trimmed);
+    // Vòng 88 S1: mã toàn ký tự vô hình là trắng, không
+    // tính là danh tính để khớp xóa cờ của người khác.
+    if (!isBlankIdentityText(value)) values.add(value.trim());
   }
   return values;
 }
@@ -460,8 +498,14 @@ function redisOperatorMatchesIdentity(
   operator: Record<string, unknown>,
   expected: SsoOperatorIdentity,
 ): boolean {
-  const expectedId = expected.userId?.trim() ?? '';
-  const expectedCode = expected.userCode?.trim() ?? '';
+  // Vòng 88 S1: danh tính kỳ vọng toàn ký tự vô hình là
+  // trắng như phía Redis ở trên, không tự khớp với nhau.
+  const expectedId = isBlankIdentityText(expected.userId)
+    ? ''
+    : (expected.userId as string).trim();
+  const expectedCode = isBlankIdentityText(expected.userCode)
+    ? ''
+    : (expected.userCode as string).trim();
   if (!expectedId && !expectedCode) return false;
   const redisIds = redisIdentityValues(operator, 'userid');
   const redisCodes = redisIdentityValues(operator, 'usercode');
