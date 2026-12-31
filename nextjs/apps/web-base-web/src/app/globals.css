@@ -5287,3 +5287,38 @@ html {
     font-size: 15px;
   }
 }
+
+/* Vòng 82 S5 web-base-web — rà CSS mẫu 3 (thanh trên xanh đậm
+   #003087, menu ngang trắng, không thanh bên, nội dung trải hết
+   màn hình, trắng trong nghiêm túc, một màu xanh, không chuyển
+   màu). Một cụm còn sót của tương phản cưỡng bức được sửa tối
+   thiểu tại đây, đặt cuối tệp để thắng lớp trước cùng độ ưu
+   tiên, không thêm mã màu mới: vòng 77 mới đậm nền tắt theo
+   aria-disabled khi người dùng yêu cầu tăng tương phản, vòng
+   79 mới trả nút phụ đang bật về màu nút hệ thống, nhưng nền
+   tắt khai kèm tiền tố aria-disabled vẫn xám cố định trên nền
+   hệ thống, kể cả nền di chuột trên điều khiển tắt và bản
+   cưỡng bức mức cao nhất tại chỗ của nút phân trang. */
+
+/* Nền tắt theo màu nút hệ thống như nút phụ vòng 79, chữ và
+   viền xám hệ thống của các vòng trước giữ nguyên để trạng
+   thái tắt còn phân biệt; di chuột trên điều khiển tắt giữ
+   nguyên màu nút hệ thống, không sáng lên như nút đang bật
+   vòng 80. Bản cưỡng bức mức cao nhất tại chỗ được thắng bằng
+   cùng mức cưỡng bức. */
+@media (forced-colors: active) {
+  [class~='aria-disabled:bg-[#f0f4f5]'][aria-disabled='true'],
+  [class~='aria-disabled:bg-[#F0F4F5]'][aria-disabled='true'],
+  [class~='aria-disabled:bg-[#e5e9ec]'][aria-disabled='true'],
+  [class~='aria-disabled:bg-[#d8dde0]'][aria-disabled='true'] {
+    background-color: ButtonFace;
+  }
+  [class~='aria-disabled:hover:bg-[#f0f4f5]'][aria-disabled='true']:hover,
+  [class~='aria-disabled:hover:bg-[#e5e9ec]'][aria-disabled='true']:hover {
+    background-color: ButtonFace;
+  }
+  [class~='aria-disabled:!bg-[#f0f4f5]'][aria-disabled='true'],
+  [class~='aria-disabled:hover:!bg-[#f0f4f5]'][aria-disabled='true']:hover {
+    background-color: ButtonFace !important;
+  }
+}
