@@ -48,7 +48,7 @@ export default async function Page() {
         <section aria-labelledby="co-so-tieu-de" className="w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white px-5 py-6 shadow-none sm:px-7 sm:py-7">
         <div className="min-w-0 w-full max-w-none">
           <p className="text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">Quản trị nền tảng · Cơ sở</p>
-          <h1 id="co-so-tieu-de" className="mt-2 break-words text-2xl font-extrabold tracking-tight text-[#003087] sm:text-3xl">Quản lý cơ sở</h1>
+          <h1 id="co-so-tieu-de" className="mt-2 break-words text-2xl font-bold tracking-tight text-[#1F2A33] sm:text-3xl">Quản lý cơ sở</h1>
           <p className="mt-2 w-full max-w-none text-sm leading-6 text-[#42525E]">Tổ chức / cơ sở khám chữa bệnh trong hệ thống — dữ liệu thật từ hệ thống gốc.</p>
           <ul className="mt-4 flex flex-wrap gap-2" aria-label="Phạm vi trang">
             <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#1F2A33] shadow-none"><span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#003087]" />Dữ liệu thật từ hệ thống gốc</li>
