@@ -54,6 +54,9 @@ export function DetailGroups({ groups }: { groups: DetailGroup[] }) {
   // là chữ thường, các dòng thông tin là khung trắng viền xám.
   // Vòng 61 S2: khung nhóm và lưới dòng full ngang, hộp nhóm
   // rỗng trắng vạch trái một xanh như hộp rỗng toàn cục.
+  // Vòng 67 S2 mẫu 3: dải đầu nhóm trắng trải hết chiều ngang
+  // căn trái; hộp nhóm rỗng giữ nguyên trắng hết ngang, vạch
+  // trái một xanh #003087 đã khóa vòng 61.
   // Không đổi dữ liệu gốc, nhãn truy cập hay data-testid.
   return (
     <div className="mt-4 flex w-full min-w-0 flex-col gap-6" data-testid="detail-groups">
@@ -63,7 +66,7 @@ export function DetailGroups({ groups }: { groups: DetailGroup[] }) {
           aria-labelledby={`detail-group-title-${gi}`}
           className="w-full min-w-0 rounded border border-[#d8dde0] bg-white p-4 shadow-none sm:p-5"
         >
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#d8dde0] pb-3">
+          <div className="flex w-full min-w-0 max-w-none flex-wrap items-start justify-between gap-3 border-b border-[#d8dde0] bg-white pb-3 text-left">
             <div className="min-w-0 border-l-4 border-l-[#003087] pl-3">
               <p className="text-xs font-bold uppercase tracking-[0.08em] text-[#003087]">
                 Chi tiết · Chỉ đọc

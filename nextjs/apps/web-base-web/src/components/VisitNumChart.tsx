@@ -61,7 +61,7 @@ export function visitNumChartPadLeft(tickLabels: string[]): number {
 export function VisitNumChart({ data, error }: { data: VisitNumData | null; error?: string }) {
   if (!data || !data.hasData) {
     return (
-      <div className="mt-3 min-w-0 max-w-full" data-testid="visit-num-error">
+      <div className="mt-3 w-full min-w-0 max-w-none bg-white text-left" data-testid="visit-num-error">
         <AppAlert tone={data ? 'info' : 'danger'} title={data ? 'Chưa có số liệu người khám cho tài khoản này' : 'Chưa tải được số lượng người khám'}>
           <p className="min-w-0 break-words leading-relaxed">
             {data
@@ -86,7 +86,7 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
   // lỗi tiếng Việt có dấu thay vì vẽ đường/bảng số sai.
   if (!isValidVisitNumData(data)) {
     return (
-      <div className="mt-3 min-w-0 max-w-full" data-testid="visit-num-error">
+      <div className="mt-3 w-full min-w-0 max-w-none bg-white text-left" data-testid="visit-num-error">
         <AppAlert tone="danger" title="Chưa tải được số lượng người khám">
           <p className="min-w-0 break-words leading-relaxed">
             Dữ liệu số lượng người khám trả về không đúng định dạng nên trang không hiển thị biểu đồ hay bảng số liệu. Hãy thử tải lại; nếu vẫn lỗi, báo quản trị hệ thống kiểm tra dữ liệu thống kê từ hệ thống gốc.
@@ -124,6 +124,10 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
   const y = (v: number) => H - PAD_Y - (v / max) * (H - PAD_Y * 2);
   const line = (key: 'outpatient' | 'inpatient') =>
     data.months.map((m, i) => `${x(i)},${y(m[key])}`).join(' ');
+  // Vòng 67 S2 mẫu 3: ba khung gốc (hai lỗi, một biểu đồ), dải
+  // đầu, lưới tổng, khung vẽ và hàng chú giải trắng trải hết
+  // chiều ngang căn trái; vạch trái thẻ tổng giữ một xanh cho
+  // ngoại trú, xám nét đứt nội trú phân biệt chuỗi dữ liệu.
   // Vòng 35 S2 mẫu 3: trắng/xám + một xanh #003087 (nội trú xám nét
   // đứt), bỏ vạch gradient trên thẻ tổng. Vòng 28 S3 (senior tự duyệt,
   // docs/round28-s3-premium.md): dòng phân loại + huy hiệu phạm vi,
@@ -132,8 +136,8 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
   // viền trên xanh nhấn, chú giải thành chip ≥44px ghi rõ kiểu nét
   // bằng chữ. Không đổi dữ liệu, nhãn truy cập hay data-testid.
   return (
-    <div className="mt-3 min-w-0 max-w-full" data-testid="visit-num-chart">
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+    <div className="mt-3 w-full min-w-0 max-w-none bg-white text-left" data-testid="visit-num-chart">
+      <div className="mt-2 flex w-full min-w-0 max-w-none flex-wrap items-center justify-between gap-3 bg-white text-left">
         <p className="border-l-4 border-l-[#003087] pl-3 text-xs font-bold uppercase tracking-[0.08em] text-[#003087]">
           Thống kê · 12 tháng
         </p>
@@ -154,8 +158,8 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
           <span className="min-w-0 break-words text-[#212B32] [overflow-wrap:anywhere]">Hệ thống gốc đã trả số liệu nhưng chưa ghi nhận lượt khám ngoại trú hay nội trú nào trong 12 tháng đang hiển thị. Các số 0 dưới đây là số liệu thật hệ thống trả về, không phải số liệu mẫu.</span>
         </p>
       ) : null}
-      <dl className="mt-3 grid gap-3 sm:grid-cols-2">
-        <div className="min-h-[44px] min-w-0 rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white p-4 shadow-none">
+      <dl className="mt-3 grid w-full min-w-0 max-w-none gap-3 text-left sm:grid-cols-2">
+        <div className="min-h-[44px] w-full min-w-0 max-w-none rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white p-4 shadow-none">
           <dt className="flex min-w-0 items-center gap-2 break-words text-xs font-bold uppercase tracking-[0.08em] text-[#5A6B76]">
             <span aria-hidden="true" className="h-1.5 w-6 shrink-0 bg-[#003087]" />
             Tổng ngoại trú — nét liền
@@ -164,7 +168,7 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
             {formatNumber(data.outpatientTotal)} <span className="text-sm font-bold text-[#5A6B76]">người</span>
           </dd>
         </div>
-        <div className="min-h-[44px] min-w-0 rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#768692] bg-white p-4 shadow-none">
+        <div className="min-h-[44px] w-full min-w-0 max-w-none rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#768692] bg-white p-4 shadow-none">
           <dt className="flex min-w-0 items-center gap-2 break-words text-xs font-bold uppercase tracking-[0.08em] text-[#5A6B76]">
             <span aria-hidden="true" className="h-0 w-6 shrink-0 border-t-[3px] border-dashed border-[#768692]" />
             Tổng nội trú — nét đứt
@@ -174,7 +178,7 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
           </dd>
         </div>
       </dl>
-      <div role="region" aria-label="Biểu đồ số lượng người khám 12 tháng" tabIndex={0} className="mt-3 max-w-full overflow-x-auto rounded-[2px] border border-[#D0D7DE] bg-white p-2 border-t-4 border-t-[#003087] shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+      <div role="region" aria-label="Biểu đồ số lượng người khám 12 tháng" tabIndex={0} className="mt-3 w-full min-w-0 max-w-none overflow-x-auto rounded-[2px] border border-[#D0D7DE] bg-white p-2 border-t-4 border-t-[#003087] shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="h-auto min-w-[560px] max-w-full w-full"
@@ -205,7 +209,7 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
           ))}
         </svg>
       </div>
-      <p className="mt-2 flex flex-wrap gap-2 text-sm font-semibold text-[#003087]">
+      <p className="mt-2 flex w-full min-w-0 max-w-none flex-wrap justify-start gap-2 bg-white text-left text-sm font-semibold text-[#003087]">
         <span className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3 py-1">
           <span aria-hidden="true" className="h-1.5 w-6 shrink-0 bg-[#003087]" />
           Ngoại trú — nét liền
