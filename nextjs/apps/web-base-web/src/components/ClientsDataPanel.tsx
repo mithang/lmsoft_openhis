@@ -226,11 +226,11 @@ export function ClientsDataPanel() {
     <section
       aria-label="Dữ liệu khởi tạo phía máy khách"
       data-testid="clients-data-panel"
-      className="his-crud relative mt-4 overflow-hidden rounded border border-[#d8dde0] bg-white shadow-none"
+      className="his-crud relative mt-4 w-full min-w-0 max-w-none overflow-hidden rounded-sm border border-[#d8dde0] border-t-4 border-t-[#003087] bg-white shadow-none"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#d8dde0] bg-[#f0f4f5] px-4 pb-4 pt-5">
+      <div className="flex w-full min-w-0 max-w-none flex-wrap items-start justify-between gap-3 border-b border-[#d8dde0] bg-white px-4 pb-4 pt-5 sm:px-5">
         <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#212b32]">Từ điển · Dữ liệu khởi tạo</p>
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">Từ điển · Dữ liệu khởi tạo</p>
           <h2 className="mt-1 break-words text-xl font-extrabold tracking-tight text-[#212b32] [overflow-wrap:anywhere]">Dữ liệu khởi tạo phía máy khách</h2>
           <p className="mt-1 w-full max-w-none text-sm leading-relaxed text-[#4c6272]">
             Từ điển dùng chung và cơ sở cấp cao nhất như dữ liệu gốc nạp cho giao diện, gồm cả mục vô hiệu.

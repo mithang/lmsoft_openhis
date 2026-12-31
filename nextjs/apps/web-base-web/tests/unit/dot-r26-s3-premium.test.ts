@@ -25,7 +25,7 @@ const contrast = (fg: string, bg: string) => {
 describe('vòng 26 S3 panel dữ liệu khởi tạo mẫu 3 (cập nhật vòng 36 S1)', () => {
   it('thẻ trắng viền xám mẫu 3, eyebrow + tiêu đề phân cấp + phạm vi chữ thường', () => {
     expect(src).not.toContain('gradient');
-    expect(src).toContain('rounded border border-[#d8dde0] bg-white shadow-none');
+    expect(src).toContain('rounded-sm border border-[#d8dde0] border-t-4 border-t-[#003087] bg-white shadow-none'); // vòng 66 S2: khung panel trắng vạch trên một xanh, bỏ dải tiêu đề xám
     expect(src).toContain('Từ điển · Dữ liệu khởi tạo');
     expect(src).toContain(
       'text-xl font-extrabold tracking-tight text-[#212b32]',
