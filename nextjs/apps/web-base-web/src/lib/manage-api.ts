@@ -344,6 +344,27 @@ function isTreeParentAlias(
     String(entity) === tree
   );
 }
+// Vòng 82 S4: surrogate lẻ phía response — envelope-strip
+// vòng 71 đã ném cho Data gửi đi và quét văn bản upstream
+// json-body vòng 74 chốt ở đường postBase, nhưng quét dùng
+// chung này chưa xét chuỗi nên JSON "\ud800" qua ApiClient
+// res.json vẫn qua schema typed/passthrough ra trình duyệt
+// thành ký tự thay thế giả. Chuỗi/khóa surrogate lẻ mọi cấp
+// là issue fail-closed; cặp surrogate thật (emoji), tiếng
+// Việt có dấu và []/0/null/false thật giữ nguyên.
+function hasLoneSurrogate(text: string): boolean {
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = text.charCodeAt(i + 1);
+      if (!(next >= 0xdc00 && next <= 0xdfff)) return true;
+      i += 1;
+    } else if (code >= 0xdc00 && code <= 0xdfff) {
+      return true;
+    }
+  }
+  return false;
+}
 function scanUnsafeData(
   data: unknown,
   ctx: z.RefinementCtx,
@@ -356,7 +377,14 @@ function scanUnsafeData(
     val: unknown,
     path: Array<string | number>,
   ): void => {
-    if (isUnsafeKey(key)) {
+    if (hasLoneSurrogate(key)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [...path, key],
+        message: 'Dữ liệu trả về chứa khóa surrogate lẻ không hợp lệ',
+      });
+      scan(val, [...path, key]);
+    } else if (isUnsafeKey(key)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: [...path, key],
@@ -390,6 +418,14 @@ function scanUnsafeData(
         code: z.ZodIssueCode.custom,
         path,
         message: 'Dữ liệu trả về chứa giá trị không phải JSON',
+      });
+      return;
+    }
+    if (typeof value === 'string' && hasLoneSurrogate(value)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path,
+        message: 'Dữ liệu trả về chứa chuỗi surrogate lẻ không hợp lệ',
       });
       return;
     }
