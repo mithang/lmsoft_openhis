@@ -45,6 +45,9 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // MRQC r7 S3: khóa dòng có ô Số lỗi đang sai — gắn aria-invalid +
+  // aria-describedby tới lỗi chung đúng dòng đó, không đánh dấu cả bảng.
+  const [invalidQxsKey, setInvalidQxsKey] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [typesError, setTypesError] = useState<string | null>(null);
   const [loadedFor, setLoadedFor] = useState<{ bllx: string; zyh: string } | null>(null);
@@ -137,6 +140,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
         __qxsKey: uniqueRowKey(r.Code, i),
       }));
       setRows(deduped);
+      setInvalidQxsKey(null);
       setLoadedFor(requested);
       const init: Record<string, string> = {};
       // dot-2053: qxs mảng [2]/bool/object không điền số lỗi giả;
@@ -161,7 +165,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
     // thành số lỗi giả — qxsInputValue chỉ nguyên thập phân 0..20
     // đúng spec gốc int? + BFF zod (xem code-match).
     const bad = rows.find((r) => qxsInputValue(qxs[String(r.__qxsKey)]) === null);
-    if (bad) { setError(`Trường Số lỗi hạng mục ${fmt(bad.Code)} phải là số nguyên từ 0 đến 20`); setMessage(null); return; }
+    if (bad) { setInvalidQxsKey(String(bad.__qxsKey)); setError(`Trường Số lỗi hạng mục ${fmt(bad.Code)} phải là số nguyên từ 0 đến 20`); setMessage(null); return; }
     if (!loadedFor) { setError('Chưa tải bảng chấm điểm thành công — tải bảng rồi mới lưu được'); setMessage(null); return; }
     // dot-2053: Name/Remark/Score echo dòng gốc mà rác (object/
     // bool/mảng) thì chặn lưu thay vì gửi '[object Object]'/điểm
@@ -175,6 +179,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
     // dot-1616: đích ghi là loại mẫu + hồ sơ của bảng đã tải, không phải ô nhập hiện tại.
     const { bllx: saveBllx, zyh: saveZyh } = loadedFor;
     setSaving(true);
+    setInvalidQxsKey(null);
     setError(null);
     setMessage(null);
     try {
@@ -265,7 +270,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
         </div>
       ) : null}
       {error ? (
-        <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+        <p id="mrqc-cham-diem-error" className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
           {error}
         </p>
       ) : null}
@@ -301,7 +306,9 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
                   inputMode="numeric"
                   aria-label={`Số lỗi hạng mục ${fmt(r.Code)} ${fmt(r.Name)}, nhập từ 0 đến 20`}
                   value={qxs[String(r.__qxsKey)] ?? '0'}
-                  onChange={(e) => setQxs({ ...qxs, [String(r.__qxsKey)]: e.target.value })}
+                  onChange={(e) => { setQxs({ ...qxs, [String(r.__qxsKey)]: e.target.value }); if (invalidQxsKey === String(r.__qxsKey)) { setInvalidQxsKey(null); setError(null); } }}
+                  aria-invalid={invalidQxsKey === String(r.__qxsKey) ? true : undefined}
+                  aria-describedby={invalidQxsKey === String(r.__qxsKey) ? 'mrqc-cham-diem-error' : undefined}
                   className="min-h-[44px] w-24 rounded-md border border-slate-300 px-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                 />
               ),

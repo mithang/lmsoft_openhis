@@ -65,6 +65,9 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     zkrq: formatLocalDate(),
   });
   const [sending, setSending] = useState(false);
+  // MRQC r7 S3: trường đang sai khi kiểm tra tại chỗ — gắn aria-invalid
+  // + aria-describedby tới lỗi chung; lỗi máy chủ không đánh dấu trường.
+  const [fieldError, setFieldError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [sent, setSent] = useState<Row[]>([]);
@@ -149,13 +152,14 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
   async function send(e: React.FormEvent) {
     e.preventDefault();
     // dot-321: trống bắt buộc chặn tiếng Việt, không gọi API.
-    if (!zyysgh.trim()) { setError('Vui lòng chọn Người nhận — bác sĩ điều trị'); setMessage(null); return; }
-    if (!form.zyys.trim()) { setError('Vui lòng nhập Bác sĩ điều trị'); setMessage(null); return; }
-    if (!form.fknr.trim()) { setError('Vui lòng nhập Nội dung phản hồi'); setMessage(null); return; }
+    if (!zyysgh.trim()) { setFieldError('zyysgh'); setError('Vui lòng chọn Người nhận — bác sĩ điều trị'); setMessage(null); return; }
+    if (!form.zyys.trim()) { setFieldError('zyys'); setError('Vui lòng nhập Bác sĩ điều trị'); setMessage(null); return; }
+    if (!form.fknr.trim()) { setFieldError('fknr'); setError('Vui lòng nhập Nội dung phản hồi'); setMessage(null); return; }
     // dot-1668: ngày kiểm soát/thời hạn xử lý bắt buộc (DateTime gốc).
-    if (!form.zkrq) { setError('Vui lòng chọn Ngày kiểm soát'); setMessage(null); return; }
-    if (!form.qxclsj) { setError('Vui lòng chọn Thời hạn xử lý'); setMessage(null); return; }
+    if (!form.zkrq) { setFieldError('zkrq'); setError('Vui lòng chọn Ngày kiểm soát'); setMessage(null); return; }
+    if (!form.qxclsj) { setFieldError('qxclsj'); setError('Vui lòng chọn Thời hạn xử lý'); setMessage(null); return; }
     setSending(true);
+    setFieldError(null);
     setError(null);
     setMessage(null);
     try {
@@ -199,7 +203,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         <h2 className="text-base font-semibold text-slate-900">Gửi tin kiểm soát chất lượng</h2>
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
           Người nhận — bác sĩ điều trị
-          <select required value={zyysgh} onChange={(e) => setZyysgh(e.target.value)} className={inputCls}>
+          <select required value={zyysgh} onChange={(e) => { setZyysgh(e.target.value); if (fieldError === 'zyysgh') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'zyysgh' ? true : undefined} aria-describedby={fieldError === 'zyysgh' ? 'mrqc-tin-nhan-error' : undefined} className={inputCls}>
             <option value="">— Chọn bác sĩ —</option>
             {/* dot-1912: dedupe RYDM đã trim — bác sĩ mã đệm char trùng
                 dòng thành option trùng, BFF gui trim zyysgh nên cùng
@@ -223,7 +227,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
           Hoặc nhập mã người nhận trực tiếp
-          <input value={zyysgh} onChange={(e) => setZyysgh(e.target.value)} placeholder="Mã bác sĩ điều trị" className={inputCls} />
+          <input value={zyysgh} onChange={(e) => { setZyysgh(e.target.value); if (fieldError === 'zyysgh') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'zyysgh' ? true : undefined} aria-describedby={fieldError === 'zyysgh' ? 'mrqc-tin-nhan-error' : undefined} placeholder="Mã bác sĩ điều trị" className={inputCls} />
         </label>
         {doctorsError ? (
           <div className="flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
@@ -237,9 +241,9 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
             <label key={f.name} className="flex flex-col gap-1 text-sm font-medium text-slate-800">
               {f.label}{f.required ? ' *' : ''}
               {f.type === 'textarea' ? (
-                <textarea required={f.required} rows={3} value={form[f.name]} onChange={(e) => setForm({ ...form, [f.name]: e.target.value })} className={inputCls} />
+                <textarea required={f.required} rows={3} value={form[f.name]} onChange={(e) => { setForm({ ...form, [f.name]: e.target.value }); if (fieldError === f.name) { setFieldError(null); setError(null); } }} aria-invalid={fieldError === f.name ? true : undefined} aria-describedby={fieldError === f.name ? 'mrqc-tin-nhan-error' : undefined} className={inputCls} />
               ) : f.options ? (
-                <select required={f.required} value={form[f.name]} onChange={(e) => setForm({ ...form, [f.name]: e.target.value })} className={inputCls}>
+                <select required={f.required} value={form[f.name]} onChange={(e) => { setForm({ ...form, [f.name]: e.target.value }); if (fieldError === f.name) { setFieldError(null); setError(null); } }} aria-invalid={fieldError === f.name ? true : undefined} aria-describedby={fieldError === f.name ? 'mrqc-tin-nhan-error' : undefined} className={inputCls}>
                   {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>
               ) : (
@@ -247,7 +251,9 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
                   required={f.required}
                   type={f.type ?? 'text'}
                   value={form[f.name]}
-                  onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
+                  onChange={(e) => { setForm({ ...form, [f.name]: e.target.value }); if (fieldError === f.name) { setFieldError(null); setError(null); } }}
+                  aria-invalid={fieldError === f.name ? true : undefined}
+                  aria-describedby={fieldError === f.name ? 'mrqc-tin-nhan-error' : undefined}
                   className={inputCls}
                 />
               )}
@@ -262,7 +268,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
       </form>
 
       {error ? (
-        <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+        <p id="mrqc-tin-nhan-error" className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
           {error}
         </p>
       ) : null}
