@@ -41,7 +41,6 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
         >
           Đã xảy ra lỗi
         </h1>
-        <span aria-hidden="true" className="mt-3 block h-1 w-16 bg-[#003087]" />
         <p id="trang-loi-mo-ta" className="mt-3 w-full max-w-none text-sm leading-relaxed text-[#42525E]">
           Cổng Base Web gặp lỗi khi tải trang. Vui lòng thử lại; nếu lỗi lặp lại, báo cho bộ phận kỹ thuật kèm mã lỗi bên dưới.
         </p>

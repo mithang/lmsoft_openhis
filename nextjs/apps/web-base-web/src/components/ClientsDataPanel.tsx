@@ -242,7 +242,7 @@ export function ClientsDataPanel() {
     >
       <div className="flex w-full min-w-0 max-w-none flex-col items-start gap-3 border-b border-[#d8dde0] bg-white px-4 pb-4 pt-5 text-left sm:px-5">
         <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">Từ điển · Dữ liệu khởi tạo</p>
+          <p className="text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">Từ điển · Dữ liệu khởi tạo</p>
           <h2 className="mt-1 break-words text-xl font-extrabold tracking-tight text-[#212b32] [overflow-wrap:anywhere]">Dữ liệu khởi tạo phía máy khách</h2>
           <p className="mt-1 w-full max-w-none text-sm leading-relaxed text-[#4c6272]">
             Từ điển dùng chung và cơ sở cấp cao nhất như dữ liệu gốc nạp cho giao diện, gồm cả mục vô hiệu.
@@ -292,7 +292,7 @@ export function ClientsDataPanel() {
                 ['Cơ sở cấp cao nhất', data.topOrganize.length],
               ].map(([label, value]) => (
                 <div key={label} className="min-h-[44px] rounded-sm border border-[#d8dde0] bg-white px-3 py-2.5">
-                  <dt className="text-xs font-semibold uppercase tracking-wide text-[#212b32]">{label}</dt>
+                  <dt className="text-sm font-semibold uppercase tracking-wide text-[#212b32]">{label}</dt>
                   <dd className="mt-1 text-2xl font-extrabold tabular-nums text-[#212b32]">{Number(value).toLocaleString('vi-VN')}</dd>
                 </div>
               ))}
@@ -359,7 +359,7 @@ export function ClientsDataPanel() {
                   aria-describedby="clients-data-search-hint"
                   className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 py-2 text-base text-[#212b32] outline-none transition placeholder:text-[#4c6272] forced-colors:placeholder:text-[GrayText] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] sm:text-sm"
                 />
-                <span id="clients-data-search-hint" className="mt-1 block text-xs text-[#4c6272]">
+                <span id="clients-data-search-hint" className="mt-1 block text-sm text-[#4c6272]">
                   Tìm theo mã hoặc tên, gõ không dấu vẫn khớp tên có dấu.
                 </span>
               </label>
@@ -433,7 +433,7 @@ export function ClientsDataPanel() {
                         <ul className="grid grid-cols-1 gap-2 p-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
                           {entries.map(([code, name]) => (
                             <li key={code} className="flex min-h-[44px] min-w-0 items-center gap-2 rounded-sm border border-[#d8dde0] bg-white px-3 py-2 text-[#212b32]">
-                              <span className="shrink-0 font-mono text-[13px] font-bold text-[#003087]">{code}</span>
+                              <span className="shrink-0 font-mono text-sm font-bold text-[#003087]">{code}</span>
                               <span className="min-w-0 [overflow-wrap:anywhere]">{name?.trim() || 'Chưa có tên'}</span>
                             </li>
                           ))}

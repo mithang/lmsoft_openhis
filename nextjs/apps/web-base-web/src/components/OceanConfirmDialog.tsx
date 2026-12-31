@@ -219,7 +219,7 @@ export function OceanConfirmDialog({
         <p id={messageId} className="mt-2 w-full min-w-0 max-w-none whitespace-pre-line break-words text-left text-sm leading-6 text-[#212b32] [overflow-wrap:anywhere]">
           {request.message}
         </p>
-        <p className="mt-2 w-full min-w-0 max-w-none break-words text-left text-xs text-[#4c6272] [overflow-wrap:anywhere]">
+        <p className="mt-2 w-full min-w-0 max-w-none break-words text-left text-sm text-[#4c6272] [overflow-wrap:anywhere]">
           Nhấn phím Esc để hủy bỏ và quay lại màn hình trước.
         </p>
         <div className="mt-4 flex w-full min-w-0 max-w-none flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-start">

@@ -614,7 +614,7 @@ export function AppOrgAuthClient() {
                     <span className="min-w-0 break-words [overflow-wrap:anywhere]">
                       {org.name}
                       {org.code ? (
-                        <span className={`ml-2 break-all font-mono text-[13px] font-medium text-[#4c6272]${busy || staleAuth ? ' forced-colors:text-[GrayText]' : ''}`}>{org.code}</span>
+                        <span className={`ml-2 break-all font-mono text-sm font-medium text-[#4c6272]${busy || staleAuth ? ' forced-colors:text-[GrayText]' : ''}`}>{org.code}</span>
                       ) : null}
                     </span>
                   </label>

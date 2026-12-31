@@ -325,7 +325,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                       key: 'ZDDM',
                       header: 'Mã chẩn đoán',
                       render: (row: DiagnoseRow) => (
-                        <span data-testid="chan-doan-row" className="font-mono text-[13px] font-bold text-[#003087]">
+                        <span data-testid="chan-doan-row" className="font-mono text-sm font-bold text-[#003087]">
                           {cell(row.ZDDM)}
                         </span>
                       ),
@@ -341,7 +341,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                       key: 'ZDDM_ICD10',
                       header: 'Mã ICD-10 gốc',
                       render: (row: DiagnoseRow) =>
-                        cell(row.ZDDM_ICD10) === '—' ? '—' : <span className="font-mono text-[13px] font-bold text-[#003087]">{cell(row.ZDDM_ICD10)}</span>,
+                        cell(row.ZDDM_ICD10) === '—' ? '—' : <span className="font-mono text-sm font-bold text-[#003087]">{cell(row.ZDDM_ICD10)}</span>,
                     },
                   ]}
                 />

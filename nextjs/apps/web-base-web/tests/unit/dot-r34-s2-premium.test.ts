@@ -43,7 +43,7 @@ describe('vòng 34 S2 giới thiệu nền tảng mẫu 3 (cập nhật vòng 38
     expect(about).toContain(
       'mb-6 w-full max-w-none rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-5 shadow-none sm:p-8',
     );
-    expect(about).toContain('mt-3 block h-1 w-16 bg-[#003087]');
+    expect(about).not.toContain('h-1 w-16'); // vòng 83 S2: bỏ vạch trang trí
     expect(about).toContain(
       '<h1 className="mt-1 break-words text-2xl font-bold text-[#1F2A33] sm:text-3xl">Giới thiệu nền tảng Newtouch</h1>',
     );

@@ -163,7 +163,7 @@ export function LoginForm() {
               className="min-h-[48px] w-full min-w-0 rounded-sm border border-[#768692] bg-white py-2 pl-11 pr-3.5 text-base text-[#1F2A33] outline-none placeholder:text-[#5A6B76] forced-colors:placeholder:text-[GrayText] focus:bg-white focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]"
             />
             </span>
-            <p id="goi-y-ten-dang-nhap" className="text-xs leading-relaxed text-[#5A6B76]">
+            <p id="goi-y-ten-dang-nhap" className="text-sm leading-relaxed text-[#5A6B76]">
               Dùng tài khoản được cấp quyền quản trị dữ liệu cơ sở.
             </p>
           </div>
@@ -200,7 +200,7 @@ export function LoginForm() {
               {showPassword ? 'Ẩn' : 'Hiện'}
             </button>
             </span>
-            <p id="goi-y-mat-khau" className="text-xs leading-relaxed text-[#5A6B76]">
+            <p id="goi-y-mat-khau" className="text-sm leading-relaxed text-[#5A6B76]">
               Bấm “Hiện” để kiểm tra lại mật khẩu trước khi đăng nhập.
             </p>
           </div>

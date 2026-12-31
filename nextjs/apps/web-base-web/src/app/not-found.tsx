@@ -26,7 +26,6 @@ export default function NotFound() {
         >
           Không tìm thấy trang
         </h1>
-        <span aria-hidden="true" className="mt-3 block h-1 w-16 bg-[#003087]" />
         <p id="khong-tim-thay-mo-ta" className="mt-3 w-full max-w-none text-sm leading-relaxed text-[#42525E]">
           Trang bạn yêu cầu không có trong cổng Base Web. Kiểm tra lại địa chỉ hoặc quay về trang tổng quan.
         </p>

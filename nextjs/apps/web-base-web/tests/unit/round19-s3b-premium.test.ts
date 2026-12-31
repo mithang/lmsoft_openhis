@@ -34,7 +34,7 @@ describe('vòng 19 S3b shell: huy hiệu Đang xem bằng chữ', () => {
   it('mục đang chọn nền #003087 chữ trắng + chữ Đang xem, aria-current giữ nguyên (mẫu 3)', () => {
     expect(shell).toContain('Đang xem');
     expect(shell).toContain("'bg-[#003087] font-semibold text-white'");
-    expect(shell).toContain('shrink-0 text-xs font-bold uppercase tracking-wide');
+    expect(shell).toContain('shrink-0 text-sm font-bold uppercase tracking-wide');
     expect(shell).toContain("aria-current={active ? 'page' : undefined}");
     expect(contrast('FFFFFF', '003087')).toBeGreaterThanOrEqual(7);
   });

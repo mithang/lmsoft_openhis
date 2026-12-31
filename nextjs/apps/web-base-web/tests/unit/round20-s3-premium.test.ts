@@ -60,7 +60,7 @@ describe('vòng 20 S3 tra cứu ứng dụng mẫu 3 (cập nhật vòng 36 S1)'
 describe('vòng 20 S3 hierarchy bảng + trạng thái bằng chữ', () => {
   it('tên/mã/loại là chữ thường mẫu 3, mã mono', () => {
     expect(src).toContain('min-w-0 break-words [overflow-wrap:anywhere]');
-    expect(src).toContain('break-all font-mono text-[13px]');
+    expect(src).toContain('break-all font-mono text-sm');
     expect(src).toContain('authTypeLabel(r.authType)');
     expect(contrast('212B32', 'FFFFFF')).toBeGreaterThanOrEqual(7);
   });

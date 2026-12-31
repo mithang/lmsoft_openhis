@@ -473,7 +473,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
       >
         <span className="min-w-0 flex-1 break-words">{item.label}</span>
         {active ? (
-          <span className="shrink-0 text-xs font-bold uppercase tracking-wide">
+          <span className="shrink-0 text-sm font-bold uppercase tracking-wide">
             Đang xem
           </span>
         ) : null}
@@ -510,8 +510,8 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
               </span>
               <span className="min-w-0 flex-1">
                 <span title="Viet HIS — Base Web" className="block break-words text-lg font-bold leading-tight text-white">Viet HIS — Base Web</span>
-                <span className="mt-0.5 block break-words text-xs text-[#C2DCEC]">Quản trị dữ liệu cơ sở</span>
-                <span className="mt-1 hidden w-fit text-xs font-bold uppercase tracking-wide text-[#EAF4FA] sm:inline-flex">Cổng quản trị</span>
+                <span className="mt-0.5 block break-words text-sm text-[#C2DCEC]">Quản trị dữ liệu cơ sở</span>
+                <span className="mt-1 hidden w-fit text-sm font-bold uppercase tracking-wide text-[#EAF4FA] sm:inline-flex">Cổng quản trị</span>
               </span>
             </Link>
           </div>
@@ -554,7 +554,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                       {groupActive ? (
                         <span className="sr-only">(nhóm đang xem)</span>
                       ) : null}
-                      <span className="shrink-0 text-xs font-medium text-[#4c6272]">
+                      <span className="shrink-0 text-sm font-medium text-[#4c6272]">
                         {g.items.length} mục
                       </span>
                       <span aria-hidden="true" className="his-nav-chevron shrink-0 text-sm leading-none text-[#4c6272]">
@@ -576,12 +576,12 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
           <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 text-sm font-semibold text-[#212b32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#003087]">
             <span className="min-w-0 flex-1">
               <span className="block break-words">Danh mục điều hướng</span>
-              <span className="mt-0.5 block break-words text-xs font-semibold text-[#003087]">
+              <span className="mt-0.5 block break-words text-sm font-semibold text-[#003087]">
                 Đang xem: {currentPageLabel}
               </span>
             </span>
             <span className="flex shrink-0 items-center gap-2">
-              <span className="text-xs font-medium text-[#4c6272]">{flat.length} mục</span>
+              <span className="text-sm font-medium text-[#4c6272]">{flat.length} mục</span>
               <span aria-hidden="true" className="his-nav-chevron text-base leading-none text-[#4c6272]">
                 ▾
               </span>
@@ -593,9 +593,9 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
           >
             {NAV.map((g) => (
               <div key={g.group} className="py-1">
-                <p className="his-nav-group px-4 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-[#4c6272]">
+                <p className="his-nav-group px-4 pb-1 pt-2 text-sm font-bold uppercase tracking-wide text-[#4c6272]">
                   <span className="min-w-0 break-words">{g.group}</span>
-                  <span className="shrink-0 text-xs font-medium normal-case tracking-normal">
+                  <span className="shrink-0 text-sm font-medium normal-case tracking-normal">
                     {g.items.length} mục
                   </span>
                 </p>
@@ -692,7 +692,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                   prefetch={false}
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-0.5 break-words border-t-4 px-1 py-1.5 text-center text-xs leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#003087] ${
+                  className={`flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-0.5 break-words border-t-4 px-1 py-1.5 text-center text-sm leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#003087] ${
                     active
                       ? 'border-[#003087] bg-white font-bold text-[#003087]'
                       : 'border-transparent bg-white font-medium text-[#4c6272]'

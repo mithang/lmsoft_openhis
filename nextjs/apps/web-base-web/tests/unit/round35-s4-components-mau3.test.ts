@@ -111,7 +111,7 @@ describe('vòng 35 S4 — component còn lại theo mẫu 3', () => {
   it('chip/huy hiệu thành chữ thường, bỏ vạch và điểm nhấn trang trí', () => {
     const clients = read('ClientsDataPanel.tsx');
     expect(clients).toContain(
-      'font-mono text-[13px] font-bold text-[#003087]">{code}</span>',
+      'font-mono text-sm font-bold text-[#003087]">{code}</span>',
     );
     expect(clients).not.toContain('absolute inset-x-0 top-0');
     expect(clients).not.toContain('h-2 w-2 shrink-0');
@@ -121,7 +121,7 @@ describe('vòng 35 S4 — component còn lại theo mẫu 3', () => {
     expect(detail).toContain('mục thông tin');
     const diagnose = read('DiagnoseLookup.tsx');
     expect(diagnose).toContain(
-      'data-testid="chan-doan-row" className="font-mono text-[13px] font-bold text-[#003087]"',
+      'data-testid="chan-doan-row" className="font-mono text-sm font-bold text-[#003087]"',
     );
     expect(diagnose).not.toContain('absolute inset-x-0 top-0');
     expect(read('BaseDot160Tools.tsx')).not.toContain(

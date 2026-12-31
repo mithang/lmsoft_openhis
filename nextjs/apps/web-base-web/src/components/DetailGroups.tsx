@@ -81,7 +81,7 @@ export function DetailGroups({ groups }: { groups: DetailGroup[] }) {
         >
           <div className="flex w-full min-w-0 max-w-none flex-col items-start gap-1 border-b border-[#d8dde0] bg-white pb-3 text-left">
             <div className="min-w-0 border-l-4 border-l-[#003087] pl-3 forced-colors:border-l-[Highlight]">
-              <p className="text-xs font-bold uppercase tracking-[0.08em] text-[#003087]">
+              <p className="text-sm font-bold uppercase tracking-[0.08em] text-[#003087]">
                 Chi tiết · Chỉ đọc
               </p>
               <h2 id={`detail-group-title-${uid}-${gi}`} className="mt-1 min-w-0 break-words text-xl font-extrabold tracking-tight text-[#212b32] [overflow-wrap:anywhere]">{g.title}</h2>
@@ -98,7 +98,7 @@ export function DetailGroups({ groups }: { groups: DetailGroup[] }) {
             <dl className="mt-3 grid w-full min-w-0 gap-2 md:grid-cols-2">
               {g.rows.map((r, ri) => (
                 <div key={`${r.label}-${ri}`} className="flex min-h-[44px] min-w-0 flex-col justify-start gap-0.5 rounded-sm border border-[#d8dde0] bg-white px-3 py-2 text-left shadow-none">
-                  <dt className="flex min-w-0 items-center gap-2 break-words text-xs font-bold text-[#4c6272] [overflow-wrap:anywhere]">
+                  <dt className="flex min-w-0 items-center gap-2 break-words text-sm font-bold text-[#4c6272] [overflow-wrap:anywhere]">
                     <span className="min-w-0 break-words [overflow-wrap:anywhere]">{r.label}</span>
                   </dt>
                   <dd className="break-words text-sm font-semibold leading-6 tabular-nums text-[#212b32] [overflow-wrap:anywhere]">{r.value.trim() === '' || r.value.trim() === '—' ? (<><span aria-hidden="true">—</span><span className="sr-only">Chưa có dữ liệu</span></>) : r.value}</dd>

@@ -51,7 +51,6 @@ export default async function AboutPage() {
               Hệ thống thông tin bệnh viện — Base Web · Giới thiệu
             </p>
             <h1 className="mt-1 break-words text-2xl font-bold text-[#1F2A33] sm:text-3xl">Giới thiệu nền tảng Newtouch</h1>
-            <span aria-hidden="true" className="mt-3 block h-1 w-16 bg-[#003087]" />
             <p className="mt-3 w-full max-w-none text-base leading-relaxed text-[#42525E]">
               Trang tĩnh — nội dung giữ nguyên từ trang giới thiệu của bản gốc (không có dữ liệu máy chủ).
             </p>
