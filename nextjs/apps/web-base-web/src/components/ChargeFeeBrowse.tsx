@@ -211,7 +211,7 @@ export function ChargeFeeBrowse() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: 04, Phí xét nghiệm…"
-              className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white pl-11 pr-3 text-base text-[#1f2a33] outline-none transition placeholder:text-[#425466] forced-colors:placeholder:text-[GrayText] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] shadow-none"
+              className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white pl-11 pr-3 text-base text-[#1f2a33] outline-none transition placeholder:text-[#425466] forced-colors:placeholder:text-[GrayText] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] shadow-none focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight]"
             />
           </span>
           <span id="charge-category-search-hint" className="w-full min-w-0 max-w-none bg-white text-left text-sm font-normal leading-relaxed text-[#425466]">

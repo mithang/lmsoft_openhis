@@ -90,7 +90,7 @@ async function bffPost(action: string, payload: Record<string, unknown>): Promis
 // forced-colors (gợi ý không trông như chữ đã nhập); mọi vạch
 // nhấn trái/trên trong tệp lấy Highlight ở forced-colors.
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 py-2 text-base text-[#212b32] shadow-none outline-none transition placeholder:text-[#4c6272] forced-colors:placeholder:text-[GrayText] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] read-only:cursor-not-allowed read-only:bg-[#f0f4f5] read-only:forced-colors:border-[GrayText] read-only:forced-colors:text-[GrayText] sm:text-sm focus-visible:forced-colors:outline-[Highlight]';
+  'min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 py-2 text-base text-[#212b32] shadow-none outline-none transition placeholder:text-[#4c6272] forced-colors:placeholder:text-[GrayText] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] read-only:cursor-not-allowed read-only:bg-[#f0f4f5] read-only:forced-colors:border-[GrayText] read-only:forced-colors:text-[GrayText] sm:text-sm focus-visible:forced-colors:outline-[Highlight] focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight]';
 // Vòng 88 S3 a11y: hai chuỗi nút tắt outline + ring
 // box-shadow ở focus: có thêm bộ bốn lớp
 // focus:forced-colors:!outline… Highlight (mẫu vòng 67/82)
@@ -372,7 +372,7 @@ export function ChargeItemYbblForm() {
                     <td key={f.name} className="px-3 py-2.5 align-middle">
                       <input
                         id={`ybbl-${i}-${f.name}`}
-                        className="min-h-[44px] min-w-[44px] w-28 rounded-sm border border-[#768692] bg-white px-3 py-2 text-right text-base tabular-nums text-[#212b32] outline-none transition focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] read-only:cursor-not-allowed read-only:bg-[#f0f4f5] read-only:forced-colors:border-[GrayText] read-only:forced-colors:text-[GrayText] sm:text-sm focus-visible:forced-colors:outline-[Highlight]"
+                        className="min-h-[44px] min-w-[44px] w-28 rounded-sm border border-[#768692] bg-white px-3 py-2 text-right text-base tabular-nums text-[#212b32] outline-none transition focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] read-only:cursor-not-allowed read-only:bg-[#f0f4f5] read-only:forced-colors:border-[GrayText] read-only:forced-colors:text-[GrayText] sm:text-sm focus-visible:forced-colors:outline-[Highlight] focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight]"
                         type="number"
                         min={0}
                         max={100}
