@@ -1,5 +1,7 @@
 import Link from 'next/link';
-import { AppAlert, AppTable } from '@his-next/ui-web';
+import { AppTable } from '@his-next/ui-web';
+// Vòng 46 S2: cảnh báo mẫu 3 trắng trong, một xanh — không nền phấn nhiều màu của hộp dùng chung.
+import { Mau3Alert as AppAlert } from '@/components/Mau3Alert';
 import { formatNumber } from '@his-next/i18n';
 import type { VisitNumData } from '@/lib/visit-num';
 
