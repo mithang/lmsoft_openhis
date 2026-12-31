@@ -32,6 +32,19 @@ import { clearSsoMustChangePassword } from './sso-adopt';
  * hết biến thể chỉ còn khóa canonical để biến thể stale không
  * sống sót qua xoay phiên sau tự đổi mật khẩu; false/0/null
  * thật và cờ rác/thiếu giữ nguyên hành vi cũ.
+ *
+ * Vòng 76 S1: residual vòng 75 — sso-adopt/biên store
+ * session (vòng 73) đã gom biến thể fold mở rộng (dấu phân
+ * cách/ký tự vô hình/toàn chiều/NFKC) nhưng lớp guard này
+ * vẫn chỉ fold hoa-thường thuần, nên operator trình trực
+ * tiếp mang {'must-change-password': true} cạnh canonical
+ * false lọt qua guard như phiên không hạn chế (fail-open),
+ * ghi cờ để biến thể mở rộng true sống sót qua xoay phiên,
+ * và ack biến thể mở rộng bị báo thành chưa ép. Nay mọi
+ * khóa ở file này so qua cùng chuẩn hóa mở rộng vòng
+ * 73/75 (foldKey dưới đây): lệch giá trị một biến thể
+ * boolean true là cờ bật (fail-closed), []/false/null thật
+ * và cờ rác/thiếu giữ nguyên hành vi cũ.
  */
 
 export const MUST_CHANGE_PASSWORD_KIND = 'MUST_CHANGE_PASSWORD';
@@ -40,16 +53,32 @@ export const MUST_CHANGE_PASSWORD_ERROR =
 export const MUST_CHANGE_PASSWORD_PATH = '/doi-mat-khau';
 
 /**
+ * Vòng 76 S1: chuẩn hóa khóa vượt fold hoa-thường — NFKC
+ * (toàn chiều), hạ hoa-thường, bỏ ký tự định dạng vô
+ * hình/biến thể và dấu phân cách _- khoảng trắng . Cùng
+ * chính sách biên store session vòng 73 và sso-adopt vòng
+ * 75, nay áp cho lớp guard/ack ở file này.
+ */
+function foldKey(key: string): string {
+  return key
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\p{Cf}\uFE00-\uFE0F\u{E0100}-\u{E01EF}_\-\s.]+/gu, '');
+}
+
+/**
  * Vòng 65 S1: giá trị mọi khóa fold trùng một tên trường
  * (kể cả khóa riêng không liệt kê được; khóa kế thừa từ
  * prototype không tính — bản sao lưu phiên chỉ giữ thuộc
  * tính riêng, vòng 63 S1). Mỗi khóa đọc đúng một lần.
+ * Vòng 76 S1: fold mở rộng như foldKey ở trên, không chỉ
+ * hoa-thường.
  */
 function foldedValues(record: object, canonical: string): unknown[] {
-  const fold = canonical.toLowerCase();
+  const fold = foldKey(canonical);
   const values: unknown[] = [];
   for (const key of Reflect.ownKeys(record)) {
-    if (typeof key === 'string' && key.toLowerCase() === fold) {
+    if (typeof key === 'string' && foldKey(key) === fold) {
       values.push((record as Record<string, unknown>)[key]);
     }
   }
@@ -71,10 +100,10 @@ export function withMustChangePassword(
 ): OperatorModel {
   const out: Record<string, unknown> = { ...operator };
   for (const key of Reflect.ownKeys(out)) {
-    if (
-      typeof key === 'string' &&
-      key.toLowerCase() === 'mustchangepassword'
-    ) {
+    // Vòng 76 S1: xóa cả biến thể fold mở rộng, không chỉ
+    // hoa-thường — biến thể true còn sót cạnh canonical
+    // false vừa ghi sẽ hạn chế oan phiên đã xoay id.
+    if (typeof key === 'string' && foldKey(key) === 'mustchangepassword') {
       delete out[key];
     }
   }
@@ -137,7 +166,8 @@ export function mustChangeForbidden(
  * Vòng 65 S1: nhận mọi biến thể hoa-thường của khóa ack (cấp
  * ngoài lẫn trong result, kể cả khóa Result) như lớp guard ở
  * trên — ack PascalCase trước đây bị báo thành chưa ép dù DB
- * đã ép thật; false/0/null thật vẫn false.
+ * đã ép thật; false/0/null thật vẫn false. Vòng 76 S1: cả
+ * biến thể fold mở rộng của mustChangeEnforced/result.
  */
 export function ackMustChangeEnforced(data: unknown): boolean {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
