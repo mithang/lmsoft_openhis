@@ -609,6 +609,13 @@ export function normalizeRows(data: unknown): { rows: Row[]; total: number } | n
 // trường ghi đè viền đỏ bằng Highlight kèm dấu ! ở
 // forced-colors để không thắng viền hệ thống của lớp ô nhập
 // theo thứ tự CSS sinh ra. Giao diện thường giữ nguyên.
+// Vòng 68 S3 a11y: ba đích tiêu điểm chương trình còn sót
+// (hộp thông báo, hộp rỗng cây loại, tiêu đề panel liên hệ)
+// thêm viền focus: thật kèm Highlight bên cạnh focus-visible
+// như vòng 67 — bấm chuột rồi mã đưa tiêu điểm tới đó vẫn
+// thấy được; xóa điều kiện lọc/hủy biểu mẫu/lưu thành công
+// trả tiêu điểm tường minh, không rơi về body khi nút đang
+// giữ tiêu điểm tự gỡ cùng khối của nó.
 // Vòng 35 S3 mẫu 3 (bảng dữ liệu): bảng trắng full chiều rộng,
 // đầu bảng xám nhạt #f0f4f5 chữ đậm #1f2a33, kẻ dòng mỏng
 // #e5e9ec, nút chính xanh phẳng #003087 (hover #00215c), nút
@@ -716,6 +723,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const addButtonRef = useRef<HTMLButtonElement | null>(null);
   const tableRegionRef = useRef<HTMLDivElement | null>(null);
   const noticeRef = useRef<HTMLParagraphElement | null>(null);
+  // Vòng 68 S3 a11y: đích trả tiêu điểm khi xóa điều kiện lọc.
+  const keywordInputRef = useRef<HTMLInputElement | null>(null);
   const pendingTreeFocusRef = useRef(false);
   const pendingParentFocusRef = useRef(false);
   const pendingCodeFocusRef = useRef(false);
@@ -796,6 +805,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     setFieldErrors({});
     setForm(null);
     setEditingId('');
+    // Vòng 68 S3 a11y: nút Hủy gỡ cùng biểu mẫu nên tiêu điểm
+    // rơi về body — trả về nút Thêm mới (bước tiếp theo),
+    // nút đang khóa thì vùng bảng như điểm lùi sẵn có. Đường
+    // xác nhận bỏ thay đổi: hộp thoại tự trả về main vì nút mở
+    // (Hủy) đã rời DOM, ghi đè điểm này sau khi đóng.
+    focusAddOrTable();
   }
   // dot-3359: rời trang/đóng tab khi form còn thay đổi chưa lưu
   // thì trình duyệt cảnh báo, không mất dữ liệu đang nhập lặng lẽ.
@@ -1488,6 +1503,15 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       // bản ghi vừa tạo/sửa (kể cả ngừng dùng) phản ánh ngay
       // trong danh sách chọn của biểu mẫu tiếp theo.
       if (parentField) await loadParentTree();
+      // Vòng 68 S3 a11y: lưu thành công gỡ nút Lưu cùng biểu
+      // mẫu nên tiêu điểm rơi về body, thông báo chỉ
+      // role="status" — đưa tiêu điểm về dòng thông báo như
+      // lưu panel liên hệ vòng 26, chỉ khi biểu mẫu vừa lưu
+      // vẫn là biểu mẫu hiện tại (không giật tiêu điểm của
+      // biểu mẫu mới mở trong lúc chờ).
+      if (editReq.current.isLatest(token)) {
+        (noticeRef.current ?? tableRegionRef.current)?.focus();
+      }
     } catch (e) {
       // Không giữ mật khẩu trong state sau khi lưu lỗi (chỉ
       // form của chính lần lưu này, không đụng form mới mở).
@@ -1774,6 +1798,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     setSearch(nextSearch);
     setPage(1);
     void load(1, '', nextSearch);
+    // Vòng 68 S3 a11y: nút Xóa điều kiện lọc tự gỡ khi hết
+    // lọc (cả nút ở trạng thái rỗng trong bảng) nên tiêu điểm
+    // rơi về body — trả về ô từ khóa để lọc tiếp, cấu hình ẩn
+    // ô từ khóa thì về vùng bảng cuộn ngang.
+    if (keywordInputRef.current) keywordInputRef.current.focus();
+    else tableRegionRef.current?.focus();
   }
 
   return (
@@ -1818,7 +1848,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         </div>
       ) : null}
       {notice ? (
-        <p ref={noticeRef} tabIndex={-1} role="status" className="mt-3 flex min-h-[44px] items-center rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]">
+        <p ref={noticeRef} tabIndex={-1} role="status" className="mt-3 flex min-h-[44px] items-center rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]">
           {notice}
         </p>
       ) : null}
@@ -1864,7 +1894,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               </button>
             </>
           ) : treeState === 'ready' && treeOptions.length === 0 ? (
-            <p ref={treeEmptyRef} tabIndex={-1} role="status" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]">
+            <p ref={treeEmptyRef} tabIndex={-1} role="status" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]">
               <span className="text-[#1f2a33]">Chưa có loại từ điển nào đang dùng để chọn.</span>
             </p>
           ) : null}
@@ -1902,6 +1932,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           <label className="min-w-0 flex-1 basis-48 text-sm font-medium text-[#1f2a33]">
             Từ khóa
             <input
+              ref={keywordInputRef}
               type="search"
               name="keyword"
               aria-label="Từ khóa tìm kiếm"
@@ -2152,7 +2183,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           role="region"
           aria-label={`${checkPanel.action.label}${checkPanel.title ? ` — ${checkPanel.title}` : ''}`}
         >
-          <h3 ref={checkHeadingRef} tabIndex={-1} className="rounded-sm text-base font-semibold text-[#1f2a33] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]">
+          <h3 ref={checkHeadingRef} tabIndex={-1} className="rounded-sm text-base font-semibold text-[#1f2a33] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]">
             {checkPanel.action.label}
             {checkPanel.title ? ` — ${checkPanel.title}` : ''}
           </h3>

@@ -41,6 +41,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
  * Highlight hệ thống ở forced-colors như vòng 64; giao diện
  * thường, tên truy cập khớp chữ hiện và đích chạm 44px giữ
  * nguyên.
+ * Vòng 68 S3 a11y: hộp lỗi nhận tiêu điểm chương trình
+ * dùng viền focus: thật kèm Highlight (bấm chuột Tải lại
+ * rồi lỗi thì vẫn thấy tiêu điểm ở hộp lỗi, không chỉ
+ * focus-visible); nút Tải lại nhận lại tiêu điểm chương
+ * trình sau tải nên có ring focus: dự phòng như nút dùng
+ * chung BaseCrudClient.
  */
 
 export interface ClientsTopOrganize {
@@ -249,7 +255,7 @@ export function ClientsDataPanel() {
           // trên nút đổi thành "Đang tải…" khi bận nên tên
           // truy cập đổi theo cùng điều kiện.
           aria-label={loading ? 'Đang tải… — dữ liệu khởi tạo phía máy khách' : 'Tải lại dữ liệu khởi tạo phía máy khách'}
-          className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded bg-[#003087] px-4 py-2 text-sm font-semibold text-white shadow-none transition hover:bg-[#00215c] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] aria-disabled:cursor-not-allowed aria-disabled:bg-[#e5e9ec] aria-disabled:text-[#425466] aria-disabled:hover:bg-[#e5e9ec] aria-disabled:forced-colors:text-[GrayText]"
+          className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded bg-[#003087] px-4 py-2 text-sm font-semibold text-white shadow-none transition hover:bg-[#00215c] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] aria-disabled:cursor-not-allowed aria-disabled:bg-[#e5e9ec] aria-disabled:text-[#425466] aria-disabled:hover:bg-[#e5e9ec] aria-disabled:forced-colors:text-[GrayText]"
         >
           {loading ? 'Đang tải…' : 'Tải lại'}
         </button>
@@ -265,7 +271,7 @@ export function ClientsDataPanel() {
             hộp trạng thái là #003087 để vạch currentColor của
             globals.css đúng một xanh, chữ thật trong span tối. */}
         {error ? (
-          <p ref={errorRef} tabIndex={-1} role="alert" className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]">
+          <p ref={errorRef} tabIndex={-1} role="alert" className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]">
             {error}
           </p>
         ) : null}
