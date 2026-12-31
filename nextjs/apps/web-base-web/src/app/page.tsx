@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { AppAlert, AppTable } from '@his-next/ui-web';
-import { formatNumber, friendlyErrorMessage } from '@his-next/i18n';
+import { foldSearchText, formatNumber, friendlyErrorMessage } from '@his-next/i18n';
 import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getRegAppList, getSysUserPage } from '@/lib/baseapi';
 import { requireOperator } from '@/lib/require-operator';
 import { Shell } from '@/components/Shell';
@@ -114,9 +114,13 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
   const drugs = drugRes.status === 'fulfilled' ? drugRes.value : null;
   const formulations = formRes.status === 'fulfilled' ? formRes.value : null;
+  // Vòng 43 S1: tìm cách dùng thuốc gấp dấu hai phía như API
+  // drug-usage (foldSearchText) — gõ "uong" vẫn khớp "Uống",
+  // trước đây chỉ thường hóa nên không dấu là không ra kết quả.
+  const foldedQ = foldSearchText(q);
   const filtered = drugs
     ? q
-      ? drugs.filter((r) => `${r.yfmc ?? ''} ${r.yfCode ?? ''} ${r.py ?? ''}`.toLowerCase().includes(q.toLowerCase()))
+      ? drugs.filter((r) => foldSearchText(`${r.yfmc ?? ''} ${r.yfCode ?? ''} ${r.py ?? ''}`).includes(foldedQ))
       : drugs
     : null;
   const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
@@ -126,12 +130,15 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const currentPage = Math.min(page, totalPages);
   const pageRows = filtered ? filtered.slice((currentPage - 1) * rowsPerPage, currentPage * rowsPerPage) : [];
 
+  // Vòng 43 S1: số trong cột chi tiết đi qua formatNumber như thẻ
+  // chỉ số (1.234 thay vì 1234); hướng dẫn xử lý (unlock) trước đây
+  // khai mà không hiển thị, nay ghép vào chi tiết khi nguồn lỗi.
   const gated: { name: string; endpoint: string; status: string; detail: string; unlock: string }[] = [
-    { name: 'Tổ chức', endpoint: 'Hệ thống gốc', status: orgRes.status, detail: orgRes.status === 'rejected' ? describeOperationalError(friendlyErrorMessage(orgRes.reason, '')) : `${orgRes.value.length} tổ chức`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
-    { name: 'Khoa / Phòng', endpoint: 'Hệ thống gốc', status: deptRes.status, detail: deptRes.status === 'rejected' ? describeOperationalError(friendlyErrorMessage(deptRes.reason, '')) : `${deptRes.value.length} khoa`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
-    { name: 'Người dùng', endpoint: 'Hệ thống gốc', status: userRes.status, detail: userRes.status === 'rejected' ? describeOperationalError(friendlyErrorMessage(userRes.reason, '')) : `${userRes.value.total} người dùng`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
-    { name: 'Danh mục theo vai trò', endpoint: 'Hệ thống gốc', status: menuRes.status, detail: menuRes.status === 'rejected' ? describeOperationalError(friendlyErrorMessage(menuRes.reason, '')) : `${menuRes.value.length} mục danh mục`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
-    { name: 'Ứng dụng đã đăng ký', endpoint: 'Hệ thống gốc', status: appsRes.status, detail: appsRes.status === 'rejected' ? describeOperationalError(friendlyErrorMessage(appsRes.reason, '')) : `${appsRes.value.length} ứng dụng`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
+    { name: 'Tổ chức', endpoint: 'Hệ thống gốc', status: orgRes.status, detail: orgRes.status === 'rejected' ? describeOperationalError(friendlyErrorMessage(orgRes.reason, '')) : `${formatNumber(orgRes.value.length)} tổ chức`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
+    { name: 'Khoa / Phòng', endpoint: 'Hệ thống gốc', status: deptRes.status, detail: deptRes.status === 'rejected' ? describeOperationalError(friendlyErrorMessage(deptRes.reason, '')) : `${formatNumber(deptRes.value.length)} khoa`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
+    { name: 'Người dùng', endpoint: 'Hệ thống gốc', status: userRes.status, detail: userRes.status === 'rejected' ? describeOperationalError(friendlyErrorMessage(userRes.reason, '')) : `${formatNumber(userRes.value.total)} người dùng`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
+    { name: 'Danh mục theo vai trò', endpoint: 'Hệ thống gốc', status: menuRes.status, detail: menuRes.status === 'rejected' ? describeOperationalError(friendlyErrorMessage(menuRes.reason, '')) : `${formatNumber(menuRes.value.length)} mục danh mục`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
+    { name: 'Ứng dụng đã đăng ký', endpoint: 'Hệ thống gốc', status: appsRes.status, detail: appsRes.status === 'rejected' ? describeOperationalError(friendlyErrorMessage(appsRes.reason, '')) : `${formatNumber(appsRes.value.length)} ứng dụng`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
   ];
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
   // dot-3357: thẻ chỉ số trang chủ lấy thẳng từ dữ liệu thật ở trên;
@@ -143,6 +150,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     { label: 'Ứng dụng đã đăng ký', value: appsRes.status === 'fulfilled' ? formatNumber(appsRes.value.length) : 'Chưa kết nối', href: '/ung-dung', note: 'Mở ứng dụng hệ thống', connected: appsRes.status === 'fulfilled' },
   ];
 
+  // Vòng 43 S1: thiếu tên hiển thị thì chào bằng mã người dùng,
+  // không hiện "Xin chào (mã)" trống tên hay lặp mã hai lần.
+  const greetingName = displayUserName(operator.userName) || operator.userCode || '';
+  const showGreetingCode = Boolean(greetingName && operator.userCode && greetingName !== operator.userCode);
+
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <header className="mb-6 w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-4 shadow-none sm:p-6">
@@ -151,8 +163,14 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <span aria-hidden="true" className="mt-3 block h-1 w-16 bg-[#003087]" />
         <p className="mt-2 w-full max-w-none text-sm leading-relaxed text-[#42525E]">
           {/* dot-3402: tên vai trò/quản trị không dấu từ DB hiện có dấu ở hero; tên thật giữ nguyên, không sửa DB. */}
-          Xin chào <strong className="text-[#1F2A33]">{displayUserName(operator.userName) || operator.userCode || ''}</strong>
-          {operator.userCode ? ` (${operator.userCode})` : ''} — cổng quản trị dữ liệu cơ sở.
+          {greetingName ? (
+            <>
+              Xin chào <strong className="text-[#1F2A33]">{greetingName}</strong>
+              {showGreetingCode ? ` (${operator.userCode})` : ''} — cổng quản trị dữ liệu cơ sở.
+            </>
+          ) : (
+            'Cổng quản trị dữ liệu cơ sở.'
+          )}
           Danh mục điều hướng gồm các nhóm quản trị hệ thống, tổ chức, dữ liệu cơ bản và chức năng bổ sung, chưa lọc theo vai trò.
           Danh mục theo vai trò lấy từ hệ thống gốc.
         </p>
@@ -205,7 +223,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                     ›
                   </span>
                 </span>
-                <span className="mt-1 block break-words text-2xl font-extrabold tabular-nums text-[#003087]">{k.value}</span>
+                {/* Vòng 43 S1: "Chưa kết nối" không tô xanh như số thật. */}
+                <span className={k.connected ? 'mt-1 block break-words text-2xl font-extrabold tabular-nums text-[#003087]' : 'mt-1 block break-words text-2xl font-extrabold tabular-nums text-red-700'}>{k.value}</span>
                 {/* Vòng 15 S5: trạng thái kết nối đọc thành chữ kèm chấm,
                     không chỉ dựa vào màu (hồ sơ thiết kế mục 4.5). */}
                 <span className={k.connected ? 'mt-1 inline-block text-xs font-bold text-[#003087]' : 'mt-1 inline-block text-xs font-bold text-red-700'}>
@@ -267,7 +286,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               <ul className="mt-2 grid gap-1 sm:grid-cols-2">
                 {g.items.map((it) => (
                   <li key={it.href}>
-                    <Link prefetch={false} href={it.href} className="flex min-h-[44px] min-w-0 items-center gap-1.5 break-words rounded-sm px-2 py-1.5 text-sm font-medium text-[#003087] hover:bg-white hover:text-[#003087] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-1">
+                    <Link prefetch={false} href={it.href} className="flex min-h-[44px] min-w-0 items-center gap-1.5 break-words rounded-sm px-2 py-1.5 text-sm font-medium text-[#003087] hover:bg-[#F0F4F5] hover:text-[#003087] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-1">
                       <span className="min-w-0 flex-1 break-words">{it.label}</span>
                       <span aria-hidden="true" className="shrink-0 leading-none text-[#5A6B76]">›</span>
                     </Link>
@@ -317,7 +336,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               name: g.name,
               endpoint: g.endpoint,
               status: g.status === 'fulfilled' ? 'Kết nối được' : 'Chưa kết nối được — xem lỗi chi tiết',
-              detail: g.detail,
+              detail: g.status === 'fulfilled' ? g.detail : `${g.detail} ${g.unlock}`,
             }))}
             emptyTitle="Không có kết quả kiểm tra"
           />
@@ -402,12 +421,13 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 emptyTitle={q ? 'Không tìm thấy cách dùng thuốc nào' : 'Chưa có cách dùng thuốc'}
               />
             </div>
+            {/* Vòng 43 S1: nhãn trạng thái trang không gắn aria-current (không phải liên kết); không từ khóa thì không gắn q rỗng vào URL phân trang. */}
             <nav aria-label="Phân trang cách dùng thuốc" className="mt-2 flex flex-wrap items-center gap-x-1 text-sm text-[#5A6B76]">
-              <span aria-current="page">Trang {formatNumber(currentPage)}/{formatNumber(totalPages)} — tổng {formatNumber(filtered?.length ?? 0)} mục.</span>
+              <span>Trang {formatNumber(currentPage)}/{formatNumber(totalPages)} — tổng {formatNumber(filtered?.length ?? 0)} mục.</span>
               {currentPage > 1 ? (
                 <>
                   {' '}
-                  <Link prefetch={false} aria-label={`Trang trước, tới trang ${currentPage - 1} của danh sách cách dùng thuốc`} href={`/?q=${encodeURIComponent(q)}&page=${currentPage - 1}`} className="inline-flex min-h-[44px] items-center rounded px-2 font-medium text-[#003087] underline hover:text-[#003087] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087]">
+                  <Link prefetch={false} aria-label={`Trang trước, tới trang ${currentPage - 1} của danh sách cách dùng thuốc`} href={q ? `/?q=${encodeURIComponent(q)}&page=${currentPage - 1}` : `/?page=${currentPage - 1}`} className="inline-flex min-h-[44px] items-center rounded px-2 font-medium text-[#003087] underline hover:text-[#003087] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087]">
                     Trang trước
                   </Link>
                 </>
@@ -415,7 +435,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               {currentPage < totalPages ? (
                 <>
                   {' '}
-                  <Link prefetch={false} aria-label={`Trang sau, tới trang ${currentPage + 1} của danh sách cách dùng thuốc`} href={`/?q=${encodeURIComponent(q)}&page=${currentPage + 1}`} className="inline-flex min-h-[44px] items-center rounded px-2 font-medium text-[#003087] underline hover:text-[#003087] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087]">
+                  <Link prefetch={false} aria-label={`Trang sau, tới trang ${currentPage + 1} của danh sách cách dùng thuốc`} href={q ? `/?q=${encodeURIComponent(q)}&page=${currentPage + 1}` : `/?page=${currentPage + 1}`} className="inline-flex min-h-[44px] items-center rounded px-2 font-medium text-[#003087] underline hover:text-[#003087] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087]">
                     Trang sau
                   </Link>
                 </>
