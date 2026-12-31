@@ -64,6 +64,20 @@
  * đường đó chỉ chốt trùng exact vì hai biến thể hoa-thường
  * cùng tồn tại hợp lệ ở response operator (userId/UserId),
  * và không áp trần số/sâu của body vào payload upstream.
+ *
+ * Vòng 71 S4: số thập phân mất chính xác nhưng không tràn
+ * dưới/trên (0.12345678901234567890, 2.5e-324 làm tròn thành
+ * số subnormal nhỏ nhất) vẫn thành giá trị giả — residual
+ * vòng 70; khóa trùng sau chuẩn hóa dấu phân cách
+ * ({"user_name":..,"userName":..}) chưa invalid như trùng
+ * hoa-thường; -0 trả nguyên khác 0 thật; Content-Length đệm
+ * NBSP được trim() nhận lặng. Nay số body phải khớp dạng
+ * thập phân ngắn nhất round-trip của giá trị double (so
+ * canonical bỏ số 0 thừa/dạng mũ nên 1.50/1e2/15e-1/5e-324
+ * thật vẫn qua), khóa trùng chuẩn hóa invalid, -0 chuẩn hóa
+ * thành 0, Content-Length chỉ đệm space/tab. Đường response
+ * upstream (duplicate-only) không áp luật số/trùng chuẩn hóa
+ * của body như hợp đồng vòng 70.
  */
 
 export const AUTH_JSON_MAX_BYTES = 16 * 1024;
@@ -82,6 +96,28 @@ const MAX_EMPTY_CHUNKS = 1024;
  * số không hữu hạn/nguyên vượt safe-integer, lồng quá sâu,
  * surrogate lẻ. Trả false là invalid.
  */
+/**
+ * Dạng canonical của một số thập phân JSON/String(double):
+ * dấu + dãy chữ số bỏ 0 đầu/cuối + số mũ thập phân, nên
+ * 1.50, 15e-1 và 1.5 cùng canonical, còn số mất chính xác
+ * khi vào double (0.12345678901234567890) thì không khớp
+ * canonical của String(Number(...)) ngắn nhất round-trip.
+ * Trả null khi không đúng dạng số (không xảy ra với đầu vào
+ * đã qua regex số JSON hoặc String(double hữu hạn)).
+ */
+function canonicalDecimal(text: string): string | null {
+  const m = /^(-?)(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(text);
+  if (!m) return null;
+  const frac = m[3] ?? '';
+  let digits = (m[2] + frac).replace(/^0+/, '');
+  if (digits === '') return '0';
+  let exponent = (m[4] ? Number(m[4]) : 0) - frac.length;
+  const trimmed = digits.replace(/0+$/, '');
+  exponent += digits.length - trimmed.length;
+  digits = trimmed;
+  return `${m[1]}${digits}e${exponent}`;
+}
+
 type ScanMode = 'body' | 'duplicate-only';
 // Mã số thay chuỗi để không thêm chuỗi ASCII hiển thị mới.
 const SCAN_OK = 0;
@@ -184,9 +220,14 @@ function scanJsonText(text: string, mode: ScanMode): ScanResult {
         const key = parseString();
         if (key === null) return SCAN_INVALID;
         // Body vào: trùng khác hoa-thường cũng mơ hồ khi .NET
-        // bind; response upstream: chỉ trùng exact (hai biến
-        // thể hoa-thường hợp lệ ở operator).
-        const folded = mode === 'body' ? key.toLowerCase() : key;
+        // bind; vòng 71 trùng sau chuẩn hóa dấu phân cách
+        // ({user_name,userName}) cũng invalid. Response
+        // upstream: chỉ trùng exact (hai biến thể hoa-thường
+        // hợp lệ ở operator).
+        const folded =
+          mode === 'body'
+            ? key.toLowerCase().replace(/[_\-\s.]+/g, '')
+            : key;
         if (keys.has(folded)) return SCAN_DUPLICATE;
         keys.add(folded);
         skipWs();
@@ -252,6 +293,13 @@ function scanJsonText(text: string, mode: ScanMode): ScanResult {
       // (1e-999); 0 thật và số nhỏ còn biểu diễn được giữ nguyên.
       const mantissa = m[0].split(/[eE]/)[0];
       if (n === 0 && /[1-9]/.test(mantissa)) return SCAN_INVALID;
+      // Mất chính xác thập phân: văn bản số không khớp dạng
+      // ngắn nhất round-trip của double là giá trị giả
+      // (0.12345678901234567890, 2.5e-324); 1.50/1e2/5e-324
+      // khớp canonical nên giữ nguyên.
+      if (canonicalDecimal(m[0]) !== canonicalDecimal(String(n))) {
+        return SCAN_INVALID;
+      }
     }
     i += m[0].length;
     return SCAN_OK;
@@ -284,7 +332,9 @@ export async function readJsonBody(
   const declared = req.headers.get('content-length');
   let declaredBytes: number | null = null;
   if (declared !== null) {
-    const text = declared.trim();
+    // Chỉ đệm space/tab của HTTP được gỡ; đệm NBSP/Unicode
+    // là header hỏng, trim() nhận lặng là fail-open.
+    const text = declared.replace(/^[ \t]+|[ \t]+$/g, '');
     if (!/^\d+$/.test(text)) return { ok: false, reason: 'invalid' };
     declaredBytes = Number(text);
     if (declaredBytes > maxBytes) return { ok: false, reason: 'too-large' };
@@ -343,7 +393,10 @@ export async function readJsonBody(
   }
   let value: unknown;
   try {
-    value = JSON.parse(text) as unknown;
+    // -0 chuẩn hóa thành 0 thật như int-param/envelope-strip.
+    value = JSON.parse(text, (_key, parsed: unknown) =>
+      typeof parsed === 'number' && parsed === 0 ? 0 : parsed,
+    ) as unknown;
   } catch {
     return { ok: false, reason: 'invalid' };
   }

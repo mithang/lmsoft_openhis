@@ -57,6 +57,19 @@
  * ("access token"/"identity.sig") và biến thể tiền tố bí mật
  * (tokenValue/secretValue/credentials…); nguyên vượt
  * safe-integer trong Data cũng ném thay vì mã mất chính xác.
+ *
+ * Vòng 71 S4: khóa trùng mới chốt khác hoa-thường nên
+ * {user_name,userName} trùng sau chuẩn hóa dấu phân cách vẫn
+ * đi upstream mơ hồ; khóa đệm trắng/rỗng/ký tự điều khiển
+ * ({" name ":..}) bị .NET bind bỏ lặng thành trường thiếu
+ * giả; chuỗi surrogate lẻ thành ký tự thay thế giả phía
+ * upstream; -0 khác 0 thật khi so Object.is; khóa
+ * masterKey/sshKey/gpgKey/pgpKey chưa thuộc họ bí mật. Nay
+ * trùng chuẩn hóa/khóa đệm trắng/rỗng/điều khiển/surrogate
+ * lẻ đều ném TypeError, -0 chuẩn hóa thành 0, họ khóa trên
+ * bị cắt; khóa dự trữ đệm trắng vẫn cắt lặng, khóa map có
+ * khoảng trắng trong, Password/mustChangePassword/sortKey
+ * và []/0/null/false thật giữ nguyên.
  */
 const ENVELOPE_RESERVED_KEYS = new Set([
   'identitysig',
@@ -119,8 +132,32 @@ function isStrippedKey(key: string): boolean {
     normalized.startsWith('passwd') ||
     normalized.endsWith('authkey') ||
     normalized.endsWith('signingkey') ||
-    normalized.endsWith('encryptionkey')
+    normalized.endsWith('encryptionkey') ||
+    // Vòng 71 S4: họ khóa bí mật còn sót (sortKey/rowKey là
+    // định danh thật nên không cắt hậu tố key nói chung).
+    normalized.endsWith('masterkey') ||
+    normalized.endsWith('sshkey') ||
+    normalized.endsWith('gpgkey') ||
+    normalized.endsWith('pgpkey') ||
+    normalized.startsWith('masterkey') ||
+    normalized.startsWith('sshkey') ||
+    normalized.startsWith('gpgkey') ||
+    normalized.startsWith('pgpkey')
   );
+}
+
+function hasLoneSurrogate(text: string): boolean {
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = text.charCodeAt(i + 1);
+      if (!(next >= 0xdc00 && next <= 0xdfff)) return true;
+      i += 1;
+    } else if (code >= 0xdc00 && code <= 0xdfff) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function stripValue(
@@ -144,6 +181,14 @@ function stripValue(
     throw new TypeError(
       'Dữ liệu gửi đi chứa giá trị không phải JSON (hàm/symbol/BigInt/số không hữu hạn)',
     );
+  }
+  // -0 serialize thành 0 phía upstream nhưng khác 0 thật khi
+  // so Object.is ở BFF — chuẩn hóa như int-param vòng 69.
+  if (typeof value === 'number') return value === 0 ? 0 : value;
+  // Surrogate lẻ không phải văn bản Unicode hợp lệ: upstream
+  // thay bằng ký tự thay thế giả hoặc lỗi mờ thay vì lỗi rõ.
+  if (typeof value === 'string' && hasLoneSurrogate(value)) {
+    throw new TypeError('Dữ liệu gửi đi chứa chuỗi surrogate lẻ');
   }
   if (Array.isArray(value)) {
     const hit = seen.get(value);
@@ -197,12 +242,27 @@ function stripValue(
     const seenKeys = new Set<string>();
     for (const [k, v] of entries) {
       if (isStrippedKey(k)) continue;
+      // Khóa đệm trắng/rỗng/ký tự điều khiển bị .NET bind bỏ
+      // lặng thành trường thiếu giả; khóa map có khoảng trắng
+      // trong (không đệm hai đầu) vẫn là khóa thật.
+      if (
+        k.length === 0 ||
+        k !== k.trim() ||
+        /[\u0000-\u001f\u007f]/.test(k) ||
+        hasLoneSurrogate(k)
+      ) {
+        throw new TypeError(
+          'Dữ liệu gửi đi chứa khóa đệm trắng/rỗng/ký tự điều khiển/surrogate lẻ',
+        );
+      }
       // .NET bind không phân biệt hoa-thường: {Name,name} mơ hồ,
-      // khóa sau thắng lặng thành giá trị giả.
-      const folded = k.toLowerCase();
+      // khóa sau thắng lặng thành giá trị giả. Vòng 71: trùng
+      // sau chuẩn hóa dấu phân cách ({user_name,userName})
+      // cũng mơ hồ như chính sách cắt khóa dự trữ.
+      const folded = normalizeKey(k);
       if (seenKeys.has(folded)) {
         throw new TypeError(
-          'Dữ liệu gửi đi chứa khóa trùng khác hoa-thường',
+          'Dữ liệu gửi đi chứa khóa trùng khác hoa-thường/dấu phân cách',
         );
       }
       seenKeys.add(folded);
