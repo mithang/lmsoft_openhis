@@ -3418,3 +3418,59 @@ html {
     border-top-color: var(--his-danger);
   }
 }
+
+/* Vòng 67 S5 web-base-web — rà CSS mẫu 3 (thanh trên xanh đậm,
+   menu ngang trắng, không thanh bên, nội dung trải hết màn
+   hình, trắng/xám chủ đạo, một màu xanh, không chuyển màu).
+   Ba phần còn sót của ba chế độ hiển thị được sửa tối thiểu tại
+   đây, đặt cuối tệp để thắng lớp trước cùng độ ưu tiên, không
+   thêm mã màu mới:
+   (1) tương phản cưỡng bức loại bỏ nền xanh đậm của liên kết
+   dạng nút chính trong nội dung, mà liên kết không được hệ
+   thống trả nền/viền nút như nút bấm gốc và cũng không có gạch
+   chân như liên kết chữ thường, nên hành động chính trông như
+   chữ thường; liên kết nút phụ kề bên đã có viền tại chỗ;
+   (2) người dùng yêu cầu tăng tương phản đã nhận chữ phụ, viền
+   và chữ gợi ý đậm lên ở vòng 62 và 66, nhưng vùng chọn chữ
+   vẫn theo màu chọn nhạt mặc định của trình duyệt, tương phản
+   thấp hơn hẳn chữ thường xung quanh;
+   (3) in ấn đã ẩn điều hướng chính, đường dẫn phân cấp, truy
+   cập nhanh và liên kết phân trang, nhưng còn sót điều hướng
+   tới hai trang cơ sở liên quan trong nội dung (in thành hai
+   khung liên kết điều hướng trên giấy) và liên kết bỏ qua điều
+   hướng khi đang nhận tiêu điểm lúc in (hiện thành hộp nổi đầu
+   trang giấy). */
+
+/* (1) Liên kết dạng nút chính nhận viền màu liên kết hệ thống
+   để vẫn thấy ranh giới hành động; khớp nguyên tên lớp nền xanh
+   chính nên liên kết chữ thường chỉ đổi nền khi di chuột không
+   bị đóng khung, loại điều khiển tắt theo aria-disabled để giữ
+   chữ/viền GrayText của vòng 62. Hộp tính cả viền theo lớp nền
+   sẵn có nên kích thước ngoài không đổi. */
+@media (forced-colors: active) {
+  main a[class~='bg-[#003087]']:not([aria-disabled='true']) {
+    border: 1px solid LinkText;
+  }
+}
+
+/* (2) Vùng chọn chữ đậm như chữ chính khi tăng tương phản: nền
+   một xanh mẫu 3, chữ trắng mẫu 3, cùng cặp màu thanh trên và
+   nút chính (11,85:1). Tương phản cưỡng bức giữ vùng chọn hệ
+   thống Highlight/HighlightText của vòng 62, không khai lại. */
+@media (prefers-contrast: more) {
+  ::selection {
+    background-color: var(--his-mau3-blue);
+    color: var(--his-mau3-surface);
+  }
+}
+
+/* (3) In ấn chỉ còn nội dung: ẩn điều hướng cơ sở liên quan như
+   truy cập nhanh vòng 61, và ẩn liên kết bỏ qua điều hướng kể
+   cả khi đang nhận tiêu điểm; nhãn chỉ dành cho trình đọc màn
+   hình không phải liên kết nên không bị chạm tới. */
+@media print {
+  nav[aria-label='Trang cơ sở liên quan'],
+  a[class~='sr-only'][class~='focus:not-sr-only'] {
+    display: none !important;
+  }
+}
