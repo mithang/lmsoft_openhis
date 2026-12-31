@@ -47,6 +47,77 @@ export function resolveManageOrganizeId(operator: { topOrganizeId?: string | nul
   return org ? org : DEMO_ORGANIZE_ID;
 }
 
+// Vòng 67 S4: đóng residual vòng 66 — baseapi.ts/catalog.ts đã
+// chốt khóa bí mật vòng 64–66 nhưng file này chưa có chốt nào
+// nên mọi schema .passthrough() dưới đây (nhóm thu phí, thuốc,
+// hạng mục thu phí, trang phân trang, chẩn đoán, cơ sở) vẫn cho
+// khóa secret/token/password/apiKey/authorization/cookie
+// non-null, mọi biến thể hoa-thường/gạch dưới/gạch nối kể cả
+// lồng trong trường lạ/mảng, lọt nguyên văn vào object BFF rồi
+// ra trình duyệt. Spec .NET đã đối chiếu ở các vòng typed
+// trước: entity/VO các họ này không có trường bí mật. Nay gắn
+// quét fail-closed ngay sau mọi .passthrough() cùng tập khóa
+// vòng 64–66 cộng accesskey: non-null kể cả chuỗi rỗng/0/false
+// fail tường minh thay giữ nguyên văn hay giả rỗng; [] rỗng
+// thật, 0/null thật và trường lạ không phải bí mật giữ nguyên.
+// Riêng AppTokenSchema: app-token cấp ngoài đúng khóa canonical
+// Token là hợp lệ duy nhất, khóa bí mật khác kèm theo vẫn fail.
+const SECRET_KEYS = new Set([
+  'token',
+  'accesstoken',
+  'refreshtoken',
+  'userpassword',
+  'usersecretkey',
+  'password',
+  'passwd',
+  'secretkey',
+  'secret',
+  'appsecret',
+  'clientsecret',
+  'privatekey',
+  'accesskey',
+  'apikey',
+  'xapikey',
+  'authorization',
+  'cookie',
+  'setcookie',
+]);
+function makeSecretKeyRefine(allowedTopKey?: string) {
+  return (data: unknown, ctx: z.RefinementCtx): void => {
+    const seen = new Set<object>();
+    const scan = (value: unknown, path: Array<string | number>): void => {
+      if (!value || typeof value !== 'object' || seen.has(value)) return;
+      seen.add(value);
+      if (Array.isArray(value)) {
+        value.forEach((item, index) => scan(item, [...path, index]));
+        return;
+      }
+      for (const [key, val] of Object.entries(
+        value as Record<string, unknown>,
+      )) {
+        const normalized = key.toLowerCase().replace(/[_-]/g, '');
+        if (
+          SECRET_KEYS.has(normalized) &&
+          val !== null &&
+          val !== undefined &&
+          !(path.length === 0 && key === allowedTopKey)
+        ) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [...path, key],
+            message: 'Dữ liệu trả về chứa trường bí mật không hợp lệ',
+          });
+        } else {
+          scan(val, [...path, key]);
+        }
+      }
+    };
+    scan(data, []);
+  };
+}
+const rejectSecretKeys = makeSecretKeyRefine();
+const rejectSecretKeysExceptToken = makeSecretKeyRefine('Token');
+
 // Vòng 24 S5: đồng bộ TokenSchema user-token vòng 20 — app-token
 // là JWT ASCII không khoảng trắng; chuỗi trắng/chứa khoảng trắng
 // là lệch đặc tả, từ chối tại schema thay vì đệm rồi gắn vào
@@ -55,7 +126,7 @@ const AppTokenSchema = z
   .object({
     Token: z.string().regex(/^[!-~]+$/, 'mã truy cập không hợp lệ'),
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeysExceptToken);
 
 let _authClient: ApiClient | null = null;
 function authClient(): ApiClient {
@@ -164,7 +235,8 @@ async function callManage<T>(
 // Schemas — khớp đúng field response thật đã probe (raw JSON /tmp/dot62-probe/).
 // Mọi field đều nullable/optional theo đúng dữ liệu trả về; KHÔNG đổi tên,
 // KHÔNG dịch giá trị dữ liệu (tên nhà sản xuất / hạng mục còn tiếng Trung gốc
-// giữ nguyên như API trả). `.passthrough()` giữ lại field chưa khai.
+// giữ nguyên như API trả). `.passthrough()` giữ lại field chưa khai
+// (vòng 67 S4: kèm quét khóa bí mật fail-closed, xem trên).
 // ---------------------------------------------------------------------------
 
 // dot-2075 (mẫu dot-2073/2074): chỉ chuỗi thật (nguyên văn) + số hữu
@@ -235,7 +307,7 @@ const nullableNum = z
 // BFF hiện lỗi tường minh; rỗng thật [] giữ nguyên,
 // .nullable()/.optional() ở caller (nếu có) giữ nguyên.
 export function typedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
-  return z.array(rowSchema);
+  return z.array(rowSchema).superRefine(rejectSecretKeys);
 }
 
 /** Nhóm thu phí — ep1-charge-category.json (57 dòng, SysChargeCategoryEntity/xt_sfdl). */
@@ -257,7 +329,7 @@ export const ChargeCategorySchema = z
     sn: nullableNum,
     OrganizeId: nullableStr,
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 export type ChargeCategory = z.infer<typeof ChargeCategorySchema>;
 
 /** Thuốc — ep2-medicine-list.json (300 dòng, SysMedicineVVO/V_C_xt_yp, 58 field). */
@@ -297,7 +369,7 @@ export const MedicineSchema = z
     ypflCode: nullableStr,
     OrganizeId: nullableStr,
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 export type Medicine = z.infer<typeof MedicineSchema>;
 
 /** Hạng mục thu phí — ep5-chargeitem-page.json (SysChargeItemVO/V_S_xt_sfxm). */
@@ -333,7 +405,7 @@ export const ChargeItemSchema = z
     nbdlCode: nullableStr,
     OrganizeId: nullableStr,
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 export type ChargeItem = z.infer<typeof ChargeItemSchema>;
 
 /**
@@ -360,7 +432,7 @@ export const MedicinePageSchema = z
     rows: typedRows(MedicineSchema),
     total: z.number().int().nonnegative().max(2147483647),
   })
-  .passthrough()
+  .passthrough().superRefine(rejectSecretKeys)
   .superRefine((page, ctx) => {
     if (page.total < page.rows.length) {
       ctx.addIssue({
@@ -453,7 +525,7 @@ export const ChargeItemPageSchema = z
     rows: ChargeItemRowsSchema,
     total: z.number().int().nonnegative().max(2147483647),
   })
-  .passthrough()
+  .passthrough().superRefine(rejectSecretKeys)
   .superRefine((page, ctx) => {
     if (page.total < page.rows.length) {
       ctx.addIssue({
@@ -617,7 +689,7 @@ export const HisDiagnoseSchema = z
     ZDMC: nullableStr,
     ZDDM_ICD10: nullableStr,
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 export type HisDiagnose = z.infer<typeof HisDiagnoseSchema>;
 
 /** Field dùng lọc keyword chẩn đoán (mã + tên + mã ICD10 gốc). */
@@ -701,7 +773,7 @@ export const SysOrgSchema = z
     OrganizeId: nullableStr,
     Name: nullableStr,
   })
-  .passthrough();
+  .passthrough().superRefine(rejectSecretKeys);
 export type SysOrg = z.infer<typeof SysOrgSchema>;
 
 // Vòng 19 S1: trùng OrganizeId không trống (kể cả khác khoảng
