@@ -267,20 +267,38 @@ export function buildGetTokenBody(
 // dòng thật được Math.max nâng thành tổng/trang giả. Lệch spec ->
 // schema fail; [] thật, rỗng 0/0 và trang vượt cuối (rows rỗng,
 // records > 0) giữ nguyên.
+// Vòng 47 S3: page/records/total gốc đều int? (Pagination
+// Lib.Base) nên metadata vượt 2147483647 là lệch spec; trước
+// đây chỉ chặn số nguyên an toàn nên 2147483648 vẫn qua thành
+// tổng/trang giả. pagedRows trước đây dùng Array.every nên bỏ
+// qua lỗ mảng thưa — [dòng, <lỗ>] qua thành danh sách length
+// đếm cả lỗ (tổng giả ở cả kind 'rows', nhánh object và mảng
+// trần của kind 'paged', cùng các action 'any' dùng chung
+// BaseRowsSchema); nay kiểm từng chỉ số như các schema typed
+// vòng 40-45, [] thật giữ nguyên.
 const pageCount = z
   .number()
-  .refine((v) => Number.isSafeInteger(v) && v >= 0, 'tổng số bản ghi không hợp lệ');
+  .refine(
+    (v) => Number.isSafeInteger(v) && v >= 0 && v <= 2147483647,
+    'tổng số bản ghi không hợp lệ',
+  );
 const pageNumber = z
   .number()
-  .refine((v) => Number.isSafeInteger(v) && v >= 1, 'số trang không hợp lệ');
+  .refine(
+    (v) => Number.isSafeInteger(v) && v >= 1 && v <= 2147483647,
+    'số trang không hợp lệ',
+  );
 
 const pagedRows = z.array(z.unknown()).transform((rows, ctx) => {
-  if (!rows.every((r) => !!r && typeof r === 'object' && !Array.isArray(r))) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: 'máy chủ trả dòng dữ liệu không hợp lệ',
-    });
-    return z.NEVER;
+  for (let i = 0; i < rows.length; i += 1) {
+    const r: unknown = rows[i];
+    if (!(i in rows) || !r || typeof r !== 'object' || Array.isArray(r)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'máy chủ trả dòng dữ liệu không hợp lệ',
+      });
+      return z.NEVER;
+    }
   }
   return rows as Record<string, unknown>[];
 });
@@ -309,7 +327,23 @@ export function makeBasePagedSchema<T extends Record<string, unknown>>(
     if (Array.isArray(v)) {
       return { rows: v, total: v.length, page: 1, records: v.length };
     }
-    if (v.records < v.rows.length || (v.records === 0) !== (v.total === 0)) {
+    // Vòng 47 S3: total gốc = ceil(records / rows-trang) với
+    // rows-trang bị Page() kẹp 1..500 nên records > 0 luôn có
+    // ceil(records/500) <= total <= records, và một trang
+    // object không quá 500 dòng (vòng 40 S2 mới chặn hai luật
+    // total <= records/quá 500 dòng riêng cho lưới cách dùng
+    // thuốc, chưa chặn total dưới ceil(records/500) ở đâu).
+    // Trước đây total vượt records, total quá nhỏ so với
+    // records và trang object 501 dòng vẫn qua guard dùng
+    // chung thành phân trang giả; nhánh mảng trần là toàn bộ
+    // danh sách nên không áp trần 500 ở trên.
+    if (
+      v.records < v.rows.length ||
+      (v.records === 0) !== (v.total === 0) ||
+      v.rows.length > 500 ||
+      v.total > v.records ||
+      v.total < Math.ceil(v.records / 500)
+    ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: 'máy chủ trả tổng số bản ghi không hợp lệ',
@@ -841,17 +875,16 @@ export const SysMedicineUsageFloatRowsSchema = sysMedicineUsageRowsSchema(
   SysMedicineUsageFloatRowSchema,
 );
 
+// Vòng 47 S3: luật total <= records + trang tối đa 500 dòng
+// vòng 40 S2 nay nằm trong makeBasePagedSchema dùng chung
+// (kèm cận dưới ceil(records/500)) nên gỡ superRefine trùng ở
+// đây — giữ lại còn làm superRefine chạy trên output undefined
+// khi transform của factory đã fail (z.NEVER), ném TypeError
+// thay vì BAD_SCHEMA fail-closed.
 export const SysMedicineUsageGridPagedSchema = makeBasePagedSchema(
   SysMedicineUsageGridRowsSchema,
   false,
-).superRefine((paged, ctx) => {
-  if (paged.total > paged.records || paged.rows.length > 500) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: 'máy chủ trả danh sách cách dùng thuốc không hợp lệ',
-    });
-  }
-});
+);
 
 /** Schema kind 'paged' theo action: lưới cách dùng thuốc typed, còn lại dùng chung. */
 export function basePagedSchemaForAction(
