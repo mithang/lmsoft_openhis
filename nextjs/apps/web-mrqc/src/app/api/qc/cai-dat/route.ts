@@ -1,7 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { requireApiOperator } from '@/lib/require-operator';
 import { DEMO_ORGANIZE_ID } from '@/lib/manage-api';
 import { getSysConfigList, submitSysConfig } from '@/lib/mrqc-api';
 import { hasInvalidQueryParams } from '@/lib/query-param';
@@ -16,38 +16,39 @@ import { parseJsonBody } from '@/lib/json-body';
  * DB demo MRQC có 0 dòng Sys_Config nên GET trả [] là đúng, không phải lỗi.
  */
 export async function GET(req: NextRequest) {
-  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
-  if (!operator) {
+  const guard = requireApiOperator(req);
+  if (!guard) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  const { operator, withRefresh } = guard;
   const sp = req.nextUrl.searchParams;
   // dot-1681: khóa query trùng/lạ bị bỏ qua im lặng + rơi mặc định.
   if (hasInvalidQueryParams(sp, ['keyword'])) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   // dot-1729: body GET lạ trước đây bị bỏ qua, trả dữ liệu phiên như
   // đã lọc theo body (xem lib/request-body); client thật GET không body.
   if (await hasUnexpectedBody(req)) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   // dot-1681: keyword >200 trước đây bị slice cắt cụt im lặng thành
   // từ khóa khác (kết quả như đã tìm đúng chuỗi dài); POST cùng route
   // đã max(200) cho code. Nay 400, keyword hợp lệ giữ nguyên trim cũ.
   const keyword = (sp.get('keyword') ?? '').trim();
   if (keyword.length > 200) {
-    return NextResponse.json({ ok: false, error: 'Từ khóa tìm kiếm quá dài' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Từ khóa tìm kiếm quá dài' }, { status: 400 }));
   }
   try {
     const data = await getSysConfigList(
       keyword,
       operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
     );
-    return NextResponse.json({ ok: true, data, count: data.length });
+    return withRefresh(NextResponse.json({ ok: true, data, count: data.length }));
   } catch (e) {
-    return NextResponse.json(
+    return withRefresh(NextResponse.json(
       { ok: false, error: friendlyErrorMessage(e, 'Không tải được cấu hình hệ thống') },
       { status: 502 },
-    );
+    ));
   }
 }
 
@@ -64,26 +65,27 @@ const SubmitSchema = z.object({
 }).strict();
 
 export async function POST(req: NextRequest) {
-  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
-  if (!operator) {
+  const guard = requireApiOperator(req);
+  if (!guard) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  const { operator, withRefresh } = guard;
   // dot-1688: route không nhận query — khóa lạ (vd organizeId=...,
   // dryRun=1 ở POST ghi) trước đây bị bỏ qua im lặng, trả/ghi dữ liệu
   // của phiên như đã lọc/chạy thử đúng ý người gọi (dot-1681 mới chặn
   // route có param). Client thật không gửi query; 401 giữ trước 400.
   if (hasInvalidQueryParams(req.nextUrl.searchParams, [])) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   // dot-1715: body JSON nhưng Content-Type không kiểm — text/plain
   // (simple request, không preflight) vẫn parse+ghi thật; client thật
   // gửi application/json. 415 trước parse/ghi, 401/query guard vẫn trước.
   if (!hasJsonContentType(req)) {
-    return NextResponse.json({ ok: false, error: 'Định dạng nội dung yêu cầu không được hỗ trợ' }, { status: 415 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Định dạng nội dung yêu cầu không được hỗ trợ' }, { status: 415 }));
   }
   const parsed = SubmitSchema.safeParse(await parseJsonBody(req));
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, error: 'Thiếu mã/giá trị cấu hình' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Thiếu mã/giá trị cấu hình' }, { status: 400 }));
   }
   try {
     const data = await submitSysConfig(
@@ -92,11 +94,11 @@ export async function POST(req: NextRequest) {
       operator.userCode ?? operator.rygh ?? '',
       operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
     );
-    return NextResponse.json({ ok: true, data, message: 'Đã cập nhật cấu hình hệ thống' });
+    return withRefresh(NextResponse.json({ ok: true, data, message: 'Đã cập nhật cấu hình hệ thống' }));
   } catch (e) {
-    return NextResponse.json(
+    return withRefresh(NextResponse.json(
       { ok: false, error: friendlyErrorMessage(e, 'Không lưu được cấu hình hệ thống') },
       { status: 502 },
-    );
+    ));
   }
 }

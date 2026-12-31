@@ -1,7 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { requireApiOperator } from '@/lib/require-operator';
 import { DEMO_ORGANIZE_ID } from '@/lib/manage-api';
 import { isCanonicalPositiveId } from '@/lib/int-param';
 import { hasInvalidQueryParams } from '@/lib/query-param';
@@ -16,25 +16,26 @@ import { deleteQcItem, getItemMxData, getZkxmList, submitQcItem } from '@/lib/mr
  * POST {item} → SubmitForm (czlx insert/update); DELETE ?id= → ZkDetailDel.
  */
 export async function GET(req: NextRequest) {
-  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
-  if (!operator) {
+  const guard = requireApiOperator(req);
+  if (!guard) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  const { operator, withRefresh } = guard;
   const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
   const sp = req.nextUrl.searchParams;
   // dot-1681: khóa query trùng/lạ bị bỏ qua im lặng + rơi mặc định.
   if (hasInvalidQueryParams(sp, ['id', 'blmbId'])) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   // dot-1729: body GET lạ trước đây bị bỏ qua, trả dữ liệu phiên như
   // đã lọc theo body (xem lib/request-body); client thật GET không body.
   if (await hasUnexpectedBody(req)) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   // dot-1681: id (chi tiết) và blmbId (danh sách theo loại mẫu) loại
   // trừ nhau; gửi cả hai trước đây id thắng, blmbId bị bỏ qua im lặng.
   if (sp.get('id') !== null && sp.get('blmbId') !== null) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   const id = sp.get('id');
   // dot-1642: id=abc/1.5/-2 trước đây gửi NaN/số lẻ/âm lên gốc thành
@@ -43,7 +44,7 @@ export async function GET(req: NextRequest) {
   // miền an toàn mất chính xác (9007199254740993 -> ...992); chỉ nhận
   // thập phân chuẩn, id rỗng vẫn giữ danh sách như dot-1642.
   if (id && !isCanonicalPositiveId(id)) {
-    return NextResponse.json({ ok: false, error: 'Mã hạng mục không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Mã hạng mục không hợp lệ' }, { status: 400 }));
   }
   try {
     const data = id
@@ -54,12 +55,12 @@ export async function GET(req: NextRequest) {
       // mục; nay trim như bllx cham-diem dot-1827, rỗng thành ''
       // như vắng param.
       : await getZkxmList((sp.get('blmbId') ?? '').trim(), organizeId);
-    return NextResponse.json({ ok: true, data, count: data.length });
+    return withRefresh(NextResponse.json({ ok: true, data, count: data.length }));
   } catch (e) {
-    return NextResponse.json(
+    return withRefresh(NextResponse.json(
       { ok: false, error: friendlyErrorMessage(e, 'Không tải được hạng mục QC') },
       { status: 502 },
-    );
+    ));
   }
 }
 
@@ -124,26 +125,27 @@ const ItemSchema = z.object({
   );
 
 export async function POST(req: NextRequest) {
-  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
-  if (!operator) {
+  const guard = requireApiOperator(req);
+  if (!guard) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  const { operator, withRefresh } = guard;
   // dot-1688: route không nhận query — khóa lạ (vd organizeId=...,
   // dryRun=1 ở POST ghi) trước đây bị bỏ qua im lặng, trả/ghi dữ liệu
   // của phiên như đã lọc/chạy thử đúng ý người gọi (dot-1681 mới chặn
   // route có param). Client thật không gửi query; 401 giữ trước 400.
   if (hasInvalidQueryParams(req.nextUrl.searchParams, [])) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   // dot-1715: body JSON nhưng Content-Type không kiểm — text/plain
   // (simple request, không preflight) vẫn parse+ghi thật; client thật
   // gửi application/json. 415 trước parse/ghi, 401/query guard vẫn trước.
   if (!hasJsonContentType(req)) {
-    return NextResponse.json({ ok: false, error: 'Định dạng nội dung yêu cầu không được hỗ trợ' }, { status: 415 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Định dạng nội dung yêu cầu không được hỗ trợ' }, { status: 415 }));
   }
   const parsed = z.object({ item: ItemSchema }).strict().safeParse(await parseJsonBody(req));
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, error: 'Dữ liệu hạng mục không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Dữ liệu hạng mục không hợp lệ' }, { status: 400 }));
   }
   try {
     await submitQcItem(
@@ -151,26 +153,27 @@ export async function POST(req: NextRequest) {
       operator.userCode ?? operator.rygh ?? '',
       operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
     );
-    return NextResponse.json({ ok: true, message: 'Đã lưu hạng mục kiểm soát chất lượng' });
+    return withRefresh(NextResponse.json({ ok: true, message: 'Đã lưu hạng mục kiểm soát chất lượng' }));
   } catch (e) {
-    return NextResponse.json(
+    return withRefresh(NextResponse.json(
       { ok: false, error: friendlyErrorMessage(e, 'Lưu hạng mục thất bại') },
       { status: 502 },
-    );
+    ));
   }
 }
 
 export async function DELETE(req: NextRequest) {
-  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
-  if (!operator) {
+  const guard = requireApiOperator(req);
+  if (!guard) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  const { operator, withRefresh } = guard;
   // dot-1676: như GET — '0x9'/'1e2' trước đây xóa hạng mục 9/100,
   // id vượt miền an toàn xóa nhầm dòng kề; chỉ thập phân chuẩn.
   const sp = req.nextUrl.searchParams;
   // dot-1681: khóa query trùng/lạ bị bỏ qua im lặng + rơi mặc định.
   if (hasInvalidQueryParams(sp, ['id'])) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   // dot-1709: body DELETE trước đây không bao giờ được đọc — gửi kèm
   // {dryRun:true} hoặc {id:<khác>} vẫn xóa thật hạng mục ở query như
@@ -182,19 +185,19 @@ export async function DELETE(req: NextRequest) {
   // (fail-open) nên vẫn xóa thật dù body không đọc được; nay dùng
   // chung hasUnexpectedBody dot-1729, lỗi đọc cũng 400 trước xóa.
   if (await hasUnexpectedBody(req)) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   const idRaw = sp.get('id') ?? '';
   if (!isCanonicalPositiveId(idRaw)) {
-    return NextResponse.json({ ok: false, error: 'Thiếu mã hạng mục cần xóa' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Thiếu mã hạng mục cần xóa' }, { status: 400 }));
   }
   try {
     await deleteQcItem(Number(idRaw), operator.topOrganizeId ?? DEMO_ORGANIZE_ID);
-    return NextResponse.json({ ok: true, message: 'Đã xóa hạng mục kiểm soát chất lượng' });
+    return withRefresh(NextResponse.json({ ok: true, message: 'Đã xóa hạng mục kiểm soát chất lượng' }));
   } catch (e) {
-    return NextResponse.json(
+    return withRefresh(NextResponse.json(
       { ok: false, error: friendlyErrorMessage(e, 'Xóa hạng mục thất bại') },
       { status: 502 },
-    );
+    ));
   }
 }

@@ -1,7 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { requireApiOperator } from '@/lib/require-operator';
 import { DEMO_ORGANIZE_ID } from '@/lib/manage-api';
 import { getScoreData, getTyzkxm, saveScoreDate } from '@/lib/mrqc-api';
 import { hasInvalidQueryParams } from '@/lib/query-param';
@@ -16,26 +16,27 @@ import { parseJsonBody } from '@/lib/json-body';
  * POST {entity,bllx,blmc,zyh} → SaveScoreDate.
  */
 export async function GET(req: NextRequest) {
-  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
-  if (!operator) {
+  const guard = requireApiOperator(req);
+  if (!guard) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  const { operator, withRefresh } = guard;
   const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
   const sp = req.nextUrl.searchParams;
   // dot-1681: khóa query trùng/lạ bị bỏ qua im lặng + rơi mặc định.
   if (hasInvalidQueryParams(sp, ['bllx', 'zyh', 'keyword', 'tyzkxm'])) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   // dot-1729: body GET lạ trước đây bị bỏ qua, trả dữ liệu phiên như
   // đã lọc theo body (xem lib/request-body); client thật GET không body.
   if (await hasUnexpectedBody(req)) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   // dot-1668: tyzkxm chỉ '1' (GetTyzkxm) hoặc vắng (bảng chấm); giá trị
   // lạ trước đây lặng lẽ rơi về bảng chấm như đã chọn đúng nguồn dữ liệu.
   const tyzkxm = sp.get('tyzkxm');
   if (tyzkxm !== null && tyzkxm !== '1') {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   // dot-1681: hai nhánh loại trừ nhau nhưng param của nhánh kia bị bỏ
   // qua im lặng (như batch+zyh dot-1676): tyzkxm=1 kèm zyh, hoặc
@@ -43,7 +44,7 @@ export async function GET(req: NextRequest) {
   // khóa. Client thật chỉ gửi bllx+zyh (bảng chấm) hoặc bllx+keyword+
   // tyzkxm=1 (hạng mục theo loại).
   if ((tyzkxm === '1' && sp.get('zyh') !== null) || (tyzkxm === null && sp.get('keyword') !== null)) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   // dot-1676: bllx vắng/rỗng (cả hai nhánh) và zyh vắng/rỗng (bảng
   // chấm) trước đây gửi mã trống lên gốc trả bảng rỗng như loại mẫu
@@ -61,22 +62,22 @@ export async function GET(req: NextRequest) {
   const bllx = (sp.get('bllx') ?? '').trim();
   const zyh = (sp.get('zyh') ?? '').trim();
   if (!bllx || (tyzkxm !== '1' && !zyh)) {
-    return NextResponse.json(
+    return withRefresh(NextResponse.json(
       { ok: false, error: 'Thiếu mã loại mẫu bệnh án hoặc số nhập viện' },
       { status: 400 },
-    );
+    ));
   }
   try {
     const data =
       tyzkxm === '1'
         ? await getTyzkxm(bllx, (sp.get('keyword') ?? '').trim(), organizeId)
         : await getScoreData(bllx, zyh, organizeId);
-    return NextResponse.json({ ok: true, data, count: data.length });
+    return withRefresh(NextResponse.json({ ok: true, data, count: data.length }));
   } catch (e) {
-    return NextResponse.json(
+    return withRefresh(NextResponse.json(
       { ok: false, error: friendlyErrorMessage(e, 'Không tải được dữ liệu chấm điểm') },
       { status: 502 },
-    );
+    ));
   }
 }
 
@@ -152,26 +153,27 @@ const BodySchema = z.object({
   );
 
 export async function POST(req: NextRequest) {
-  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
-  if (!operator) {
+  const guard = requireApiOperator(req);
+  if (!guard) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  const { operator, withRefresh } = guard;
   // dot-1688: route không nhận query — khóa lạ (vd organizeId=...,
   // dryRun=1 ở POST ghi) trước đây bị bỏ qua im lặng, trả/ghi dữ liệu
   // của phiên như đã lọc/chạy thử đúng ý người gọi (dot-1681 mới chặn
   // route có param). Client thật không gửi query; 401 giữ trước 400.
   if (hasInvalidQueryParams(req.nextUrl.searchParams, [])) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   // dot-1715: body JSON nhưng Content-Type không kiểm — text/plain
   // (simple request, không preflight) vẫn parse+ghi thật; client thật
   // gửi application/json. 415 trước parse/ghi, 401/query guard vẫn trước.
   if (!hasJsonContentType(req)) {
-    return NextResponse.json({ ok: false, error: 'Định dạng nội dung yêu cầu không được hỗ trợ' }, { status: 415 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Định dạng nội dung yêu cầu không được hỗ trợ' }, { status: 415 }));
   }
   const parsed = BodySchema.safeParse(await parseJsonBody(req));
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, error: 'Dữ liệu chấm điểm không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Dữ liệu chấm điểm không hợp lệ' }, { status: 400 }));
   }
   try {
     await saveScoreDate(
@@ -182,11 +184,11 @@ export async function POST(req: NextRequest) {
       operator.userCode ?? operator.rygh ?? '',
       operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
     );
-    return NextResponse.json({ ok: true, message: 'Đã lưu điểm chấm' });
+    return withRefresh(NextResponse.json({ ok: true, message: 'Đã lưu điểm chấm' }));
   } catch (e) {
-    return NextResponse.json(
+    return withRefresh(NextResponse.json(
       { ok: false, error: friendlyErrorMessage(e, 'Lưu điểm chấm thất bại') },
       { status: 502 },
-    );
+    ));
   }
 }

@@ -1,7 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getMediUsageList } from '@/lib/baseapi';
-import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { requireApiOperator } from '@/lib/require-operator';
 import { normalizeSearchText } from '@/lib/browse-filter';
 import { intParamOf } from '@/lib/int-param';
 
@@ -11,9 +11,11 @@ import { intParamOf } from '@/lib/int-param';
  * (ghi rõ trong response: `pagedByBff: true`).
  */
 export async function GET(req: NextRequest) {
-  if (!getSession(req.cookies.get(SESSION_COOKIE)?.value)) {
+  const guard = requireApiOperator(req);
+  if (!guard) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  const { withRefresh } = guard;
   const sp = req.nextUrl.searchParams;
   const q = normalizeSearchText(sp.get('q') ?? '').trim();
   // dot-1629: page/rows số nguyên kẹp biên (2.5/Infinity trước đây cắt
@@ -33,8 +35,8 @@ export async function GET(req: NextRequest) {
       : all;
     const total = filtered.length;
     const pageRows = filtered.slice((page - 1) * rows, page * rows);
-    return NextResponse.json({ ok: true, pagedByBff: true, data: { rows: pageRows, total, page, records: total } });
+    return withRefresh(NextResponse.json({ ok: true, pagedByBff: true, data: { rows: pageRows, total, page, records: total } }));
   } catch (e) {
-    return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi máy chủ') }, { status: 502 });
+    return withRefresh(NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi máy chủ') }, { status: 502 }));
   }
 }

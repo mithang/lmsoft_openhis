@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
   fetchSysUserPage,
-  getUsersOperator,
   usersError,
   usersOk,
   usersUnauthorized,
 } from '@/lib/users';
+import { requireApiOperator } from '@/lib/require-operator';
 import { stripPayload } from '@/lib/strip-payload';
 import { decimalIntParam, isAlignedPageOffset } from '@/lib/int-param';
 import { hasInvalidQueryParams } from '@/lib/query-param';
@@ -57,24 +57,25 @@ const QuerySchema = z.object({
 }).refine((q) => Boolean(q.departmentCode) || isAlignedPageOffset(q.offset, q.limit));
 
 export async function GET(req: NextRequest) {
-  const operator = getUsersOperator(req);
-  if (!operator) return usersUnauthorized();
+  const guard = requireApiOperator(req);
+  if (!guard) return usersUnauthorized();
+  const { operator, withRefresh } = guard;
   const sp = req.nextUrl.searchParams;
   // dot-1681: khóa query trùng/lạ bị bỏ qua im lặng + rơi mặc định.
   if (hasInvalidQueryParams(sp, ['keyword', 'offset', 'limit', 'sort', 'order', 'departmentCode'])) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ', kind: 'VALIDATION' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ', kind: 'VALIDATION' }, { status: 400 }));
   }
   // dot-1729: body GET lạ trước đây bị bỏ qua, trả dữ liệu phiên như
   // đã lọc theo body (xem lib/request-body); client thật GET không body.
   if (await hasUnexpectedBody(req)) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ', kind: 'VALIDATION' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ', kind: 'VALIDATION' }, { status: 400 }));
   }
   const parsed = QuerySchema.safeParse(Object.fromEntries(sp.entries()));
   if (!parsed.success) {
-    return NextResponse.json(
+    return withRefresh(NextResponse.json(
       { ok: false, error: 'Tham số truy vấn không hợp lệ', kind: 'VALIDATION' },
       { status: 400 },
-    );
+    ));
   }
   const q = parsed.data;
   try {
@@ -91,8 +92,8 @@ export async function GET(req: NextRequest) {
     // organizeId/topOrganizeId — cột tường minh ở UsersClient/UserDetail.
     return usersOk(stripPayload(page.rows, ['organizeId', 'topOrganizeId']), page.total, {
       departmentFiltered: page.departmentFiltered,
-    });
+    }, req);
   } catch (e) {
-    return usersError(e, 'danh sách người dùng');
+    return usersError(e, 'danh sách người dùng', req);
   }
 }

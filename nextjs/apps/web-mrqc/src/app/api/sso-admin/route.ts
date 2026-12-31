@@ -1,7 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { requireApiOperator } from '@/lib/require-operator';
 import {
   callSsoAdmin, isSsoAdminReadAction, normalizeGrid, normalizeRole, normalizeSysLog,
 } from '@/lib/sso-admin';
@@ -30,33 +30,34 @@ const BodySchema = z.object({
 }).strict();
 
 export async function POST(req: NextRequest) {
-  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
-  if (!operator) {
+  const guard = requireApiOperator(req);
+  if (!guard) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  const { operator, withRefresh } = guard;
   // dot-1688: route không nhận query — khóa lạ (vd organizeId=...,
   // dryRun=1 ở POST ghi) trước đây bị bỏ qua im lặng, trả/ghi dữ liệu
   // của phiên như đã lọc/chạy thử đúng ý người gọi (dot-1681 mới chặn
   // route có param). Client thật không gửi query; 401 giữ trước 400.
   if (hasInvalidQueryParams(req.nextUrl.searchParams, [])) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   // dot-1715: body JSON nhưng Content-Type không kiểm — text/plain
   // (simple request, không preflight) vẫn parse+ghi thật; client thật
   // gửi application/json. 415 trước parse/ghi, 401/query guard vẫn trước.
   if (!hasJsonContentType(req)) {
-    return NextResponse.json({ ok: false, error: 'Định dạng nội dung yêu cầu không được hỗ trợ' }, { status: 415 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Định dạng nội dung yêu cầu không được hỗ trợ' }, { status: 415 }));
   }
   const parsed = BodySchema.safeParse(await parseJsonBody(req));
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số không hợp lệ' }, { status: 400 }));
   }
   if (!isSsoAdminReadAction(parsed.data.action)) {
-    return NextResponse.json({ ok: false, error: 'Thao tác không nằm trong danh sách cho phép' }, { status: 403 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Thao tác không nằm trong danh sách cho phép' }, { status: 403 }));
   }
   const { action, keyword, page, rows, targetUserId } = parsed.data;
   if (action === 'GetRoleList' && !targetUserId) {
-    return NextResponse.json({ ok: false, error: 'Thiếu mã người dùng đích' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Thiếu mã người dùng đích' }, { status: 400 }));
   }
   try {
     const raw = await callSsoAdmin(operator, action, { keyword, page, rows, targetUserId });
@@ -65,18 +66,18 @@ export async function POST(req: NextRequest) {
       // dot-2160: upstream lệch shape List<RoleTreeNode> → 502 tường
       // minh, không ok:true + [] ("chưa được gán vai trò nào" giả).
       if (!roles) throw new Error('Dữ liệu vai trò trả về không đúng định dạng');
-      return NextResponse.json({ ok: true, data: roles, count: roles.length });
+      return withRefresh(NextResponse.json({ ok: true, data: roles, count: roles.length }));
     }
     const data =
       action === 'GetSysLogGridJson'
         ? normalizeGrid(raw, normalizeSysLog)
         : normalizeGrid(raw, normalizeRole);
     // normalize* đã pick field tường minh; strip thêm để khóa ranh giới payload.
-    return NextResponse.json({ ok: true, data: stripPayload(data), count: data.rows.length });
+    return withRefresh(NextResponse.json({ ok: true, data: stripPayload(data), count: data.rows.length }));
   } catch (e) {
-    return NextResponse.json(
+    return withRefresh(NextResponse.json(
       { ok: false, error: friendlyErrorMessage(e, 'Không gọi được hệ thống gốc') },
       { status: 502 },
-    );
+    ));
   }
 }
