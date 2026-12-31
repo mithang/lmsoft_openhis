@@ -14,6 +14,13 @@
  * lát/tổng bịa) và mảng thưa tính lỗ vào tổng thành số dòng
  * giả. Nay sai shape ném TypeError rõ; [] tổng 0 thật, trang
  * âm/NaN/không nguyên lùi trang 1 như hợp đồng cũ.
+ *
+ * Vòng 71 S4: thuộc tính lạ/symbol trên mảng rows bị bỏ lặng
+ * và slice bị ghi đè (own property hoặc prototype lớp con)
+ * trả lát giả lệch tổng thật. Nay thuộc tính lạ/symbol ném
+ * TypeError như envelope-strip, lát cắt bằng
+ * Array.prototype.slice gốc; []/tổng 0 và trang vượt cuối
+ * rỗng + tổng thật giữ nguyên.
  */
 export function pageClientRows<T>(
   rows: readonly T[],
@@ -22,6 +29,25 @@ export function pageClientRows<T>(
 ): { rows: T[]; total: number } {
   if (!Array.isArray(rows)) {
     throw new TypeError('Danh sách phân trang phía trình duyệt phải là mảng');
+  }
+  if (Object.getOwnPropertySymbols(rows).length > 0) {
+    throw new TypeError(
+      'Danh sách phân trang phía trình duyệt chứa khóa symbol',
+    );
+  }
+  for (const name of Object.getOwnPropertyNames(rows)) {
+    if (name === 'length') continue;
+    const idx = Number(name);
+    if (
+      !Number.isSafeInteger(idx) ||
+      idx < 0 ||
+      idx >= rows.length ||
+      String(idx) !== name
+    ) {
+      throw new TypeError(
+        'Danh sách phân trang phía trình duyệt chứa thuộc tính lạ',
+      );
+    }
   }
   for (let i = 0; i < rows.length; i += 1) {
     if (!(i in rows)) {
@@ -32,5 +58,8 @@ export function pageClientRows<T>(
     Number.isSafeInteger(pageSize) && pageSize > 0 ? pageSize : 20;
   const current = Number.isSafeInteger(page) && page > 0 ? page : 1;
   const start = (current - 1) * size;
-  return { rows: rows.slice(start, start + size), total: rows.length };
+  return {
+    rows: Array.prototype.slice.call(rows, start, start + size) as T[],
+    total: rows.length,
+  };
 }

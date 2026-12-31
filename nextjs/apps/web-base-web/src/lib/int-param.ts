@@ -16,6 +16,12 @@
  * quá 32 ký tự về fallback, fallback không phải nguyên an
  * toàn ném TypeError; riêng NaN vẫn là sentinel hợp lệ của
  * caller (intParamOf(v, NaN) rồi schema/optional tự chốt).
+ *
+ * Vòng 71 S4: trim() còn gỡ đệm BOM/NBSP/khoảng trắng
+ * Unicode nên tham số hỏng dạng "\u00a07" được nhận thành
+ * trang 7 trong khi đệm zero-width bị loại — không nhất
+ * quán. Nay chỉ đệm ASCII (space/tab/CR/LF) được gỡ như
+ * query string thật; đệm Unicode về fallback, 0/âm thật giữ.
  */
 export function intParamOf(raw: string | null | undefined, fallback: number): number {
   if (!Number.isNaN(fallback) && !Number.isSafeInteger(fallback)) {
@@ -23,7 +29,7 @@ export function intParamOf(raw: string | null | undefined, fallback: number): nu
   }
   const safeFallback = fallback === 0 ? 0 : fallback;
   if (typeof raw !== 'string') return safeFallback;
-  const s = raw.trim();
+  const s = raw.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '');
   if (s.length > 32 || !/^-?\d+$/.test(s)) return safeFallback;
   const n = Number(s);
   if (!Number.isSafeInteger(n)) return safeFallback;
