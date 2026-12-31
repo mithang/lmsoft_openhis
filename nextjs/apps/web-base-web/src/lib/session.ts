@@ -10,7 +10,8 @@ import type { OperatorModel } from '@his-next/shared-types';
  *   từ Redis — xem src/lib/sso-adopt.ts, dot-96 theo mẫu dot-84.)
  * - Sliding 30 phút, giống SSO .NET (OperatorProvider._LoginStatusKeepMinute=30),
  *   kẹp trần tuyệt đối 12 giờ từ lúc mint (vòng 27 S5).
- * - Cookie httpOnly `ohis_next_session_base_web`, SameSite=Lax, Path=/.
+ * - Cookie httpOnly `ohis_next_session_base_web`, SameSite=Lax, Path=/;
+ *   Secure ở production hoặc khi địa chỉ công khai là https (vòng 43 S5).
  * - Đây là session BFF-LOCAL, không phải token Redis của SSO. Nhận phiên SSO
  *   .NET qua /api/auth/sso-adopt (dot-96): đọc Redis `OHIS:<token>` theo đúng
  *   hợp đồng UA + mẫu Base Web NX16-001 — xem src/lib/sso-adopt.ts (vì sao không
@@ -369,13 +370,30 @@ export function destroySession(id: string | undefined | null): void {
   if (bareId) store.delete(bareId);
 }
 
+/**
+ * Vòng 43 S5: Secure không chỉ theo NODE_ENV — triển khai
+ * https mà NODE_ENV không phải production (staging/custom
+ * server) trước đây cấp cookie phiên không Secure, trình
+ * duyệt được phép gửi id phiên qua http thường của cùng host
+ * (mẫu web-base-hosp dot-2792). Địa chỉ công khai lấy từ
+ * NEXT_PUBLIC_APP_URL như metadataBase ở layout; không có
+ * công tắc hạ Secure ở production, http nội bộ/demo không bị
+ * ép Secure để không vỡ đăng nhập 127.0.0.1.
+ */
+export function sessionCookieSecureAttr(): string {
+  const secure =
+    process.env.NODE_ENV === 'production' ||
+    /^https:\/\//i.test(process.env.NEXT_PUBLIC_APP_URL?.trim() ?? '');
+  return secure ? '; Secure' : '';
+}
+
 export function sessionCookieHeader(id: string, expiresAt: number): string {
   // dot-3395: id không phải token cookie-safe (chứa ';', CRLF,
   // Domain=...) không được echo vào Set-Cookie — trả header xóa
   // cookie thay vì header có thể bị injection/chia tách (mẫu hosp
   // dot-2670). Id thật luôn là randomUUID từ createSession.
   if (!SESSION_ID_RE.test(id)) return clearSessionCookieHeader();
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  const secure = sessionCookieSecureAttr();
   // dot-3384: ký giá trị cookie khi có secret mạnh. Production thiếu
   // secret mạnh không tới được đây qua createSession (đã throw); gọi
   // trực tiếp vẫn ra cookie trần nhưng getSession ở production từ chối
@@ -446,8 +464,9 @@ export function withSessionRefresh<T extends { headers: Headers }>(
 }
 
 export function clearSessionCookieHeader(): string {
-  // Secure phải khớp cookie lúc set (sessionCookieHeader): production cookie
-  // là Secure nên header xóa cũng phải Secure mới xóa đúng cookie đó.
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  // Secure phải khớp cookie lúc set (sessionCookieHeader, vòng
+  // 43 S5 gồm cả https công khai ngoài production) mới xóa
+  // đúng cookie đó.
+  const secure = sessionCookieSecureAttr();
   return `${SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure}`;
 }
