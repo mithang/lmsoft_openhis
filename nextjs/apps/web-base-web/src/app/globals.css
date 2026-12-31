@@ -4173,3 +4173,119 @@ html {
     font-size: 16px;
   }
 }
+
+/* Vòng 75 S5 web-base-web — rà CSS mẫu 3 (thanh trên xanh đậm
+   #003087, menu ngang trắng, không thanh bên, nội dung trải hết
+   màn hình, trắng trong nghiêm túc, một màu xanh, không chuyển
+   màu). Năm phần còn sót của năm chế độ hiển thị được sửa tối
+   thiểu tại đây, đặt cuối tệp để thắng lớp trước cùng độ ưu
+   tiên, không thêm mã màu mới:
+   (1) tương phản cưỡng bức đã trả chữ gợi ý GrayText cho ô
+   trong nội dung chính ở vòng 62, nhưng ô ngoài vùng đó còn
+   theo màu gợi ý tại chỗ, và con trỏ nhập liệu vẫn xanh đậm
+   mẫu 3 ở nội dung chính cùng ô tự điền đăng nhập, khó thấy
+   trên nền hệ thống tối;
+   (2) người dùng yêu cầu tăng tương phản đã nhận chữ, viền,
+   tiêu điểm, thanh cuộn và gạch chân đậm lên, nhưng nền xám
+   rất nhạt khi di chuột và nền nhãn ô tích đã chọn chỉ lệch
+   nhẹ khỏi trắng nên trạng thái tương tác vẫn khó nhận ra;
+   (3) in ấn đã chống tách tiêu đề, tiêu đề khối, thuật ngữ và
+   định nghĩa ở vòng 74, nhưng biểu đồ hình vẽ và chú thích
+   bảng hiện rõ vẫn có thể bị tách khỏi phần nội dung kề bên
+   khi ngắt trang;
+   (4) giảm chuyển động vòng 73 và 74 đã rút thời lượng và độ
+   trễ của các phần tử giả còn lại, lớp nền hộp thoại và
+   chuyển cảnh xem, nhưng chưa rút số vòng lặp như vòng 44 đã
+   làm cho phần tử thường, nên hoạt hình lặp vẫn lặp lại;
+   (5) chữ ô nhập 16px chống trình duyệt di động tự phóng to ở
+   vòng 73 và 74 mới phủ ô nhập gốc, ô chọn, vùng chữ và vùng
+   sửa trực tiếp, vùng nhập khai bằng vai trò truy cập cũng
+   nhận tiêu điểm nhập chữ như ô nhập. */
+
+/* (1) Con trỏ nhập liệu theo màu chữ hệ thống ở mọi vùng của
+   trang, kể cả ô tự điền mà lớp tự điền trước đây ghim xanh
+   đậm; ô tắt và ô chỉ đọc con trỏ xám hệ thống khớp chữ và
+   viền GrayText vòng 65 và 74. Chữ gợi ý xám hệ thống ở mọi
+   vùng như nội dung chính vòng 62, tiện ích tại chỗ cùng màu
+   hệ thống vẫn thắng nhờ độ ưu tiên cao hơn. */
+@media (forced-colors: active) {
+  body input,
+  body textarea,
+  body [contenteditable]:not([contenteditable='false']) {
+    caret-color: CanvasText;
+  }
+  main input:-webkit-autofill,
+  .his-login-shell input:-webkit-autofill {
+    caret-color: CanvasText;
+  }
+  body input:disabled,
+  body textarea:disabled,
+  body input:read-only,
+  body textarea:read-only {
+    caret-color: GrayText;
+  }
+  body :where(input, textarea)::placeholder {
+    color: GrayText;
+    opacity: 1;
+  }
+}
+
+/* (2) Tăng tương phản: nền khi di chuột và nền nhãn ô tích đã
+   chọn đậm về viền mẫu 3 sẵn có, chữ chính trên nền đó đạt
+   10,53:1 và chữ một xanh đạt 8,65:1; điều khiển tắt không
+   nhận nền di chuột như đang bật. Khớp nguyên tên lớp nên
+   biến thể nền khi tắt theo aria-disabled không bị chạm tới. */
+@media (prefers-contrast: more) {
+  [class~='hover:bg-[#f0f4f5]']:hover:not(:disabled):not([aria-disabled='true']),
+  [class~='hover:bg-[#F0F4F5]']:hover:not(:disabled):not([aria-disabled='true']),
+  [class~='hover:bg-[#e5e9ec]']:hover:not(:disabled):not([aria-disabled='true']) {
+    background-color: var(--his-mau3-border);
+  }
+  [class~='has-[:checked]:bg-[#f0f4f5]']:has(:checked) {
+    background-color: var(--his-mau3-border);
+  }
+}
+
+/* (3) In ấn chỉ còn nội dung trên giấy trắng: biểu đồ hình vẽ
+   không tách đôi trang, chú thích bảng hiện rõ không bị bỏ
+   lại cuối trang tách khỏi bảng theo sau; chú thích chỉ dành
+   cho trình đọc màn hình giữ nguyên cách ẩn sẵn có. */
+@media print {
+  main svg[role='img'] {
+    break-inside: avoid;
+  }
+  main caption:not(.sr-only) {
+    break-after: avoid;
+  }
+}
+
+/* (4) Giảm chuyển động rút số vòng lặp của các phần tử giả còn
+   lại, lớp nền hộp thoại và chuyển cảnh xem về một vòng như
+   vòng 44, khớp thời lượng và độ trễ vòng 73 và 74; trạng
+   thái hiển thị cuối giữ nguyên như trước. */
+@media (prefers-reduced-motion: reduce) {
+  *::placeholder,
+  *::marker,
+  *::file-selector-button,
+  *::-webkit-details-marker,
+  *::backdrop,
+  ::view-transition,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* (5) Mọi thiết bị có bất kỳ con trỏ thô nào đều nhận chữ
+   vùng nhập khai bằng vai trò truy cập tối thiểu 16px như ô
+   nhập vòng 73 và vùng sửa trực tiếp vòng 74, loại trừ vùng
+   khai rõ đang tắt. Máy tính chỉ có chuột giữ cỡ chữ tại chỗ. */
+@media (any-pointer: coarse) {
+  body [role='textbox']:not([aria-disabled='true']),
+  body [role='searchbox']:not([aria-disabled='true']),
+  body [role='spinbutton']:not([aria-disabled='true']),
+  body [role='combobox']:not([aria-disabled='true']) {
+    font-size: 16px;
+  }
+}
