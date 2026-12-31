@@ -15,8 +15,8 @@ export default function NotFound() {
           <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-[#003087] text-sm font-extrabold text-white">VH</span>
           <span className="min-w-0">
             <span className="block font-bold text-[#1F2A33]">Viet HIS — Base Web</span>
-            <span className="block text-xs font-medium text-[#5A6B76]">Quản trị dữ liệu cơ sở</span>
-            <span className="block text-xs font-bold text-[#003087]">404</span>
+            <span className="block text-sm font-medium text-[#5A6B76]">Quản trị dữ liệu cơ sở</span>
+            <span className="block text-sm font-bold text-[#003087]">404</span>
           </span>
         </p>
         <h1

@@ -36,7 +36,7 @@ describe('dot-3368 đầu trang + thẻ mẫu 3 dùng chung (cập nhật vòng 
     expect(hero).not.toContain('gradient');
     expect(hero).not.toContain('#073B5C');
     expect(hero).not.toContain('#0A4D73');
-    expect(hero).toContain('text-xs font-bold uppercase tracking-[0.14em] text-[#003087]');
+    expect(hero).toContain('text-sm font-bold uppercase tracking-[0.14em] text-[#003087]');
     expect(hero).toContain('mb-4 inline-flex min-h-[44px] items-center gap-2.5 rounded-sm border border-[#768692] bg-white');
     expect(hero).toContain('focus-visible:ring-2 focus-visible:ring-[#003087]');
     expect(hero).toContain('break-words text-2xl font-bold');

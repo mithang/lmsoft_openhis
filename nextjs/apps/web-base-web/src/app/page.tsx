@@ -161,7 +161,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <header className="mb-6 w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-4 shadow-none sm:p-6">
-        <p className="break-words text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">Viet HIS — Base Web</p>
+        <p className="break-words text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">Viet HIS — Base Web</p>
         <h1 className="mt-1 break-words text-2xl font-bold leading-tight text-[#1F2A33] sm:text-3xl">Trang chủ — Quản trị dữ liệu cơ sở</h1>
         <span aria-hidden="true" className="mt-3 block h-1 w-16 bg-[#003087]" />
         {/* Vòng 54 S2: khoảng trắng tường minh {' '} sau biểu thức lời
@@ -182,7 +182,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           Danh mục điều hướng gồm các nhóm quản trị hệ thống, tổ chức, dữ liệu cơ bản và chức năng bổ sung, chưa lọc theo vai trò.
           Danh mục theo vai trò lấy từ hệ thống gốc.
         </p>
-        <p className="mt-4 flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-xs font-semibold text-[#1F2A33] shadow-none">
+        <p className="mt-4 flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#1F2A33] shadow-none">
           <span aria-hidden="true" className={blockedCount === 0 ? 'h-2 w-2 shrink-0 rounded-full bg-[#003087]' : 'h-2 w-2 shrink-0 rounded-full bg-red-700'} />
           {blockedCount === 0
             ? 'Trạng thái kết nối: tất cả 5 nguồn dữ liệu đang kết nối'
@@ -229,7 +229,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 className="block h-full min-h-[44px] min-w-0 break-words rounded-sm border border-[#D0D7DE] border-t-2 border-t-[#003087] bg-white p-4 shadow-none hover:border-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
               >
                 <span className="flex w-full min-w-0 max-w-none flex-col items-start gap-2 bg-white text-left">
-                  <span className="flex min-w-0 items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#5A6B76]">
+                  <span className="flex min-w-0 items-center gap-2 text-sm font-semibold uppercase tracking-wide text-[#5A6B76]">
                     <span aria-hidden="true" className={k.connected ? 'h-2 w-2 shrink-0 rounded-full bg-[#003087]' : 'h-2 w-2 shrink-0 rounded-full bg-red-700'} />
                     <span className="min-w-0 break-words">{k.label}</span>
                   </span>
@@ -238,11 +238,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 <span className={k.connected ? 'mt-1 block break-words text-2xl font-extrabold tabular-nums text-[#003087]' : 'mt-1 block break-words text-2xl font-extrabold tabular-nums text-red-700'}>{k.value}</span>
                 {/* Vòng 15 S5: trạng thái kết nối đọc thành chữ kèm chấm,
                     không chỉ dựa vào màu (hồ sơ thiết kế mục 4.5). */}
-                <span className={k.connected ? 'mt-1 inline-block text-xs font-bold text-[#003087]' : 'mt-1 inline-block text-xs font-bold text-red-700'}>
+                <span className={k.connected ? 'mt-1 inline-block text-sm font-bold text-[#003087]' : 'mt-1 inline-block text-sm font-bold text-red-700'}>
                   {k.connected ? 'Đang kết nối' : 'Chưa kết nối'}
                 </span>
                 {k.connected ? null : <span className="sr-only">Số liệu chưa tải được, không phải bằng 0.</span>}
-                <span className="mt-1 block break-words text-xs font-medium text-[#003087]">{k.note} ›</span>
+                <span className="mt-1 block break-words text-sm font-medium text-[#003087]">{k.note} ›</span>
               </Link>
             </li>
           ))}
@@ -294,7 +294,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             <div key={g.name} className="rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none">
               <h3 className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold uppercase tracking-wide text-[#003087]">
                 <span className="min-w-0 break-words">{g.name}</span>
-                <span className="text-xs font-bold normal-case tracking-normal text-[#5A6B76]">
+                <span className="text-sm font-bold normal-case tracking-normal text-[#5A6B76]">
                   {g.items.length} mục
                 </span>
               </h3>

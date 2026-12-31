@@ -90,7 +90,7 @@ describe('vòng 77 S2 — src/app mẫu 3, hết chip co cụm/max-w-full/bo l�
       [code.notFound, '404'],
     ] as const) {
       expect(src).toContain(
-        `<span className="block text-xs font-bold text-[#003087]">${label}</span>`,
+        `<span className="block text-sm font-bold text-[#003087]">${label}</span>`,
       );
       expect(src).not.toContain('ml-auto');
     }
@@ -101,7 +101,7 @@ describe('vòng 77 S2 — src/app mẫu 3, hết chip co cụm/max-w-full/bo l�
       '<h3 className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold uppercase tracking-wide text-[#003087]">',
     );
     expect(code.home).toContain(
-      '<span className="text-xs font-bold normal-case tracking-normal text-[#5A6B76]">',
+      '<span className="text-sm font-bold normal-case tracking-normal text-[#5A6B76]">',
     );
     expect(code.home).toContain(
       '`flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-1.5 break-words text-left text-sm font-bold leading-tight ${',
@@ -112,7 +112,7 @@ describe('vòng 77 S2 — src/app mẫu 3, hết chip co cụm/max-w-full/bo l�
 
   it('ô bảng người dùng hết chip hộp, chữ căn trái, đỏ chỉ khi khóa', () => {
     expect(code.users).toContain(
-      '<span className="min-w-0 break-words font-mono text-[13px] font-semibold text-[#003087]">{text(r.departmentCode)}</span>',
+      '<span className="min-w-0 break-words font-mono text-sm font-semibold text-[#003087]">{text(r.departmentCode)}</span>',
     );
     expect(code.users).toContain(
       '<span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words text-left font-medium text-[#003087]">',

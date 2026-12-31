@@ -83,8 +83,8 @@ describe('vòng 73 S2 — hàng phạm vi trang mẫu 3, hết chip co cụm', (
     ]) {
       expect(code[key].split(ROW_SM).length - 1, key).toBe(3);
     }
-    // Quản trị người dùng bo-sm như toàn cổng (vòng 77 S2), ứng dụng/cơ sở giữ text-xs,
-    // đăng nhập kế thừa text-xs từ danh sách — vẫn hết ngang căn trái.
+    // Quản trị người dùng bo-sm như toàn cổng (vòng 77 S2); vòng 82 S2
+    // ứng dụng/cơ sở và danh sách đăng nhập lên text-sm như toàn cổng.
     for (const key of ['nguoiDung', 'nguoiDungChiTiet']) {
       expect(
         code[key].match(
@@ -93,7 +93,7 @@ describe('vòng 73 S2 — hàng phạm vi trang mẫu 3, hết chip co cụm', (
         key,
       ).toHaveLength(3);
     }
-    expect(code.ungDungCoSo).toContain('text-left text-xs font-semibold');
+    expect(code.ungDungCoSo).toContain('text-left text-sm font-semibold');
     expect(code.login).toContain(
       '<li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left shadow-none">',
     );
@@ -106,7 +106,7 @@ describe('vòng 73 S2 — hàng phạm vi trang mẫu 3, hết chip co cụm', (
 
   it('trang chủ: trạng thái kết nối hết chip, truy cập nhanh hết căn giữa', () => {
     expect(code.home).toContain(
-      '<p className="mt-4 flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-xs font-semibold text-[#1F2A33] shadow-none">',
+      '<p className="mt-4 flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#1F2A33] shadow-none">',
     );
     expect(code.home).toContain(
       'Trạng thái kết nối: tất cả 5 nguồn dữ liệu đang kết nối',

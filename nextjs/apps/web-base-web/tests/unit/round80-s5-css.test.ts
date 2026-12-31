@@ -229,8 +229,8 @@ describe('vòng 80 S5 — năm chế độ hiển thị còn sót', () => {
     // thiết bị cảm ứng kể cả gắn chuột vẫn giữ 16px chống
     // phóng to như vòng 73. Cỡ khai theo khổ sm chỉ khôi phục
     // từ 640px như tiện ích tại chỗ.
-    expect(source.split('text-xs').length - 1).toBe(54);
-    expect(source.split('text-sm').length - 1).toBe(395);
+    expect(source.split('text-xs').length - 1).toBe(27); // vòng 82 S2: src/app hết text-xs, còn ở src/components
+    expect(source.split('text-sm').length - 1).toBe(424); // vòng 82 S2: +26 text-xs và +3 text-[13px] trong src/app lên text-sm
     expect(source.split('sm:text-sm').length - 1).toBe(6);
     expect(layerCode).toContain(
       '@media (width < 1024px) and (any-pointer: fine) and (not (any-pointer: coarse)) {',
