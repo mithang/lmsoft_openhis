@@ -58,6 +58,12 @@ const DOC_ALLOWLIST: Array<{ token: string; reason: string }> = [
   { token: 'quen', reason: '"thói quen" viết không dấu là đúng chính tả' },
   { token: 'co', reason: '"co giãn" viết không dấu là đúng chính tả' },
   { token: 'va', reason: '"va chạm" viết không dấu là đúng chính tả' },
+  // Vòng 52 S1: docs/round47-s5-workflow.md viết "phong bì API"
+  // (envelope) đúng chính tả không dấu, không phải thiếu dấu.
+  { token: 'phong', reason: '"phong bì" viết không dấu là đúng chính tả' },
+  // Vòng 52 S1: docs vòng 50/51 S3 viết "phi văn bản" (non-text)
+  // đúng chính tả không dấu, không phải thiếu dấu của "phí".
+  { token: 'phi', reason: '"phi văn bản" viết không dấu là đúng chính tả' },
 ];
 
 function cleanDoc(s: string): string {
@@ -197,11 +203,12 @@ describe('dot-3354 guard tài liệu web-base-web', () => {
     const unitFiles = readdirSync(join(root, 'tests/unit')).filter((f) =>
       f.endsWith('.test.ts'),
     );
-    // Ảnh chụp mới nhất trong ma trận là 181 tại dot-3369 (lịch
-    // sử 168 tại dot-3356 vẫn ghi để truy vết); slice song song
-    // thêm file thì tăng, guard khóa mức tối thiểu theo ảnh chụp
-    // mới nhất thay vì số cứng để merge không đỏ oan.
-    expect(unitFiles.length).toBeGreaterThanOrEqual(181);
+    // Ảnh chụp lịch sử trong ma trận là 181 tại dot-3369 (168 tại
+    // dot-3356 vẫn ghi để truy vết). Vòng 52 S1: sàn 181 đã stale
+    // xa thực tế 433 file tại nền 7c029c263 nên xóa hàng trăm test
+    // vẫn xanh fail-soft; nâng sàn lên đúng số hiện tại, slice
+    // song song thêm file thì tăng, không khóa số cứng.
+    expect(unitFiles.length).toBeGreaterThanOrEqual(433);
     expect(matrix).toContain('181 file `tests/unit/*.test.ts` tại dot-3369');
     expect(matrix).toContain('168 file tại dot-3356');
     const e2e = readdirSync(join(root, 'tests/e2e'));

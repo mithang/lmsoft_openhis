@@ -3,7 +3,9 @@ import { BLOCKED_INTEGRATIONS, blockKindExplainer, blockKindLabel, findBlocked }
 
 describe('blocked.ts — trạng thái chặn tích hợp Base Web', () => {
   it('mọi integration đều có kind hợp lệ + endpoint + cách mở khóa', () => {
-    expect(BLOCKED_INTEGRATIONS.length).toBeGreaterThan(0);
+    // Vòng 52 S1: đúng 3 tích hợp còn chặn thật (khớp danh sách
+    // mã ở kiểm thử dot-2018 cuối tệp), không chỉ lớn hơn 0.
+    expect(BLOCKED_INTEGRATIONS).toHaveLength(3);
     for (const b of BLOCKED_INTEGRATIONS) {
       expect(['BLOCKED-JWT', 'BLOCKED-NO-API', 'HARD-BAN']).toContain(b.kind);
       expect(b.endpoint.length).toBeGreaterThan(0);

@@ -250,7 +250,7 @@ function libSentences(): Found[] {
 }
 
 describe('vòng 50 S5 tiếng Việt có dấu + 0 CJK: page.tsx và thông điệp lib', () => {
-  it('quét đủ 38 page.tsx và 57 tệp lib, trích đủ nhãn/chữ JSX/thông điệp', () => {
+  it('quét đủ 38 page.tsx và 58 tệp lib, trích đủ nhãn/chữ JSX/thông điệp', () => {
     const { pages, found } = collectPages();
     expect(pages.length).toBe(38);
     const labels = found.filter((f) => f.kind === 'label');
@@ -259,7 +259,10 @@ describe('vòng 50 S5 tiếng Việt có dấu + 0 CJK: page.tsx và thông đi�
     expect(labels.length).toBeGreaterThanOrEqual(950);
     expect(new Set(jsx.map((f) => f.text)).size).toBeGreaterThanOrEqual(130);
     const { files } = collectLibMessages();
-    expect(files.length).toBe(57);
+    // Vòng 52 S1: 57 -> 58 vì src/lib/tree-node-schema.ts thêm ở
+    // vòng 50 S4 sau khi số đếm này chốt; vẫn khóa đúng số tệp.
+    expect(files.length).toBe(58);
+    expect(files.some((f) => f.endsWith('src/lib/tree-node-schema.ts'))).toBe(true);
     const sentences = libSentences();
     expect(new Set(sentences.map((f) => f.text)).size).toBeGreaterThanOrEqual(70);
     expect(new Set(sentences.map((f) => f.file)).size).toBeGreaterThanOrEqual(20);

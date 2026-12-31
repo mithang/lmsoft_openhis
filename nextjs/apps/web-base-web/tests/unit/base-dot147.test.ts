@@ -54,8 +54,10 @@ describe('base-api dot-147', () => {
 
 describe('base-actions allowlist dot-147', () => {
   it('đủ nhóm chức năng đọc/ghi, không trùng tên đọc-ghi', () => {
-    expect(Object.keys(BASE_READ_ACTIONS).length).toBeGreaterThan(50);
-    expect(Object.keys(BASE_WRITE_ACTIONS).length).toBeGreaterThan(30);
+    // Vòng 52 S1: sàn cũ 50/30 đã stale xa thực tế; khóa đúng
+    // tồn kho hiện tại khớp khóa dot517 (79 đọc / 46 ghi).
+    expect(Object.keys(BASE_READ_ACTIONS)).toHaveLength(79);
+    expect(Object.keys(BASE_WRITE_ACTIONS)).toHaveLength(46);
     for (const a of Object.keys(BASE_WRITE_ACTIONS)) {
       expect(BASE_READ_ACTIONS[a]).toBeUndefined();
     }

@@ -24,6 +24,11 @@ import { describe, expect, it } from 'vitest';
  * (--his-ocean-accent: #1283c3 = rgb(18 131 195), cùng màu, vòng đặc
  * rõ hơn bản mờ 0.55). Cập nhật khóa theo token, không hạ mã về rgb
  * cứng; test dưới đây giữ hai phía khớp nhau để không đỏ lại.
+ * Vòng 52 S1: đoạn trên là lịch sử vòng 19; hiện hành mẫu 3 đã
+ * chốt ring/outline đặc #003087 (khóa ở describe đầu). Siết
+ * fail-soft cũ `outlines.length >= 3` thành đúng 3 ô lọc người
+ * dùng, để một ô mất outline riêng mà ô khác thêm outline bù
+ * không còn qua mặt được.
  */
 
 const appRoot = join(__dirname, '..', '..');
@@ -121,10 +126,10 @@ describe('vòng 19 S2: biểu mẫu tìm kiếm và focus ô nhập người dù
       expect(s).toContain('enterKeyHint="search"');
     }
   });
-  it('ba ô lọc người dùng có outline focus-visible #003087 ngoài ring', () => {
+  it('đúng ba ô lọc người dùng có outline focus-visible #003087 ngoài ring', () => {
     const outlines =
       users.match(/focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-\[#003087\]/g) ?? [];
-    expect(outlines.length).toBeGreaterThanOrEqual(3);
+    expect(outlines).toHaveLength(3);
   });
 });
 

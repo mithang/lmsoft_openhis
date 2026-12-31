@@ -6,13 +6,22 @@ import { buildCodeNameMap, lookupLabel } from '@/lib/code-lookups';
 import { catalogCellText } from '@/lib/catalog-cell-text';
 // dot-2052 partial-fix16: clean/codeText/catalog không hiện/gửi
 // '[object Object]'/'true'/'Infinity' làm id/mã/nhãn.
+// Vòng 52 S1: cây lựa chọn đã fail-closed từ vòng 51 S1
+// (parseTreeNodeRows) nên node id/tên/value sai kiểu ném lỗi rõ
+// thay vì fail-soft bỏ node/lùi dự phòng như khẳng định cũ;
+// helper hiển thị parentDisplayLabel vẫn lùi '—' theo thiết kế.
 describe('dot-2052 Base Web clean guard', () => {
-  it('cây cha/loại bỏ node id object, tên object lùi dự phòng', () => {
-    expect(parseParentTree([{ id: { a: 1 }, text: 'X' }, { id: ' A ', text: { b: 2 } }, { id: true, text: 'Y' }]))
+  it('cây cha/loại: node id/tên/value object, bool, Infinity fail-closed', () => {
+    const err = 'Dữ liệu cây lựa chọn không hợp lệ';
+    for (const badRow of [{ id: { a: 1 }, text: 'X' }, { id: ' A ', text: { b: 2 } }, { id: true, text: 'Y' }]) {
+      expect(() => parseParentTree([badRow])).toThrow(err);
+    }
+    // Node hợp lệ id có khoảng trắng vẫn trim, tên rỗng lùi nhãn.
+    expect(parseParentTree([{ id: ' A ', text: '' }]))
       .toEqual([{ value: 'A', label: 'Chưa đặt tên', name: 'Chưa đặt tên', parentId: '', depth: 0 }]);
     expect(parentDisplayLabel([], { a: 1 })).toBe('—');
-    expect(parseItemsTypeTree([{ id: '1', text: 'Tên', value: { c: 1 } }])[0].code).toBe('');
-    expect(parseItemsTypeTree([{ id: Infinity, text: 'X' }])).toEqual([]);
+    expect(() => parseItemsTypeTree([{ id: '1', text: 'Tên', value: { c: 1 } }])).toThrow(err);
+    expect(() => parseItemsTypeTree([{ id: Infinity, text: 'X' }])).toThrow(err);
   });
   it('code-labels/lookups object -> —, bool cờ giữ', () => {
     expect(labelFromMap({ a: 1 }, DLLB_LABELS)).toBe('—');

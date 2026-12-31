@@ -119,12 +119,21 @@ describe('dot-3403 F3 — mobile 390px không tràn', () => {
 });
 
 describe('dot-3403 F3 — trạng thái rỗng/lỗi/đang tải tiếng Việt có dấu', () => {
-  it('lỗi có hộp role=alert + nút tải lại thật ở cả 2 component', () => {
+  it('lỗi có câu chữ role=alert trong hộp lỗi + nút tải lại thật ở cả 2 component', () => {
     expect(systemApps).toContain('data-testid="apps-retry"');
     expect(systemApps).toContain('Thử tải lại danh sách');
-    expect(systemApps).toMatch(/data-testid="apps-error"\s+role="alert"/);
+    // Vòng 52 S1: vòng 51 S3 chuyển role="alert" vào thẻ p chỉ
+    // bọc câu chữ lỗi, nút thử tải lại nằm ngoài vùng live
+    // assertive; khóa cũ đòi role ngay trên hộp apps-error.
+    expect(systemApps).toContain('data-testid="apps-error"');
+    expect(systemApps).toContain('<p role="alert">{error}</p>');
+    expect(systemApps).not.toMatch(/data-testid="apps-error"[^>]*role="alert"/);
     expect(appOrgAuth).toContain('data-testid="app-org-auth-retry"');
-    expect(appOrgAuth).toMatch(/data-testid="app-org-auth-error"\s+role="alert"/);
+    // Cùng mẫu vòng 51 S3: role="alert" ở thẻ p câu chữ lỗi,
+    // hộp giữ tabIndex -1 nhận tiêu điểm, nút ngoài vùng live.
+    expect(appOrgAuth).toContain('data-testid="app-org-auth-error"');
+    expect(appOrgAuth).toContain('<p role="alert">{error}</p>');
+    expect(appOrgAuth).not.toMatch(/data-testid="app-org-auth-error"\s+role="alert"/);
   });
 
   it('rỗng thật khác rỗng do lọc; có nút xóa từ khóa khi đang lọc', () => {

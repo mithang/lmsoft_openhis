@@ -12,6 +12,12 @@ import { describe, expect, it } from 'vitest';
  * eyebrow/hướng dẫn text-xs, ô tìm kiếm chưa type=search, chưa có nút
  * xóa từ khóa ở thu phí/chẩn đoán, lỗi bác sĩ theo chức vụ chưa có
  * thử lại tại chỗ. Không đổi logic/API/action/data-testid cũ.
+ * Vòng 52 S1: tiêu đề cũ còn ghi tên mẫu cũ và kiểu đếm cũ
+ * trong khi mẫu 3 đã đổi đếm thành chữ thường và ring thành outline
+ * đặc #003087 — cập nhật tiêu đề theo thực tế, khóa đúng số tệp
+ * phạm vi (33 tệp: 31 tsx trong 3 thư mục + 2 component) để tệp mới
+ * lọt phạm vi mà chưa rà ring/màu sẽ đỏ thay vì fail-soft qua
+ * chuỗi nối toàn phạm vi.
  */
 const read = (p: string) => readFileSync(p, 'utf8');
 const client = read('src/app/du-lieu-co-ban/CatalogClient.tsx');
@@ -45,10 +51,15 @@ function luminance(hex: string): number {
 }
 const contrastOnWhite = (hex: string) => 1.05 / (luminance(hex) + 0.05);
 
-describe('vòng 13 S4 ring/outline focus đặc mẫu 3, không còn ring trong suốt (cập nhật vòng 38 S4)', () => {
-  it('toàn phạm vi 0 ring trong suốt, 0 teal/amber/cầu vồng', () => {
+describe('vòng 13 S4 ring/outline focus đặc mẫu 3, không còn ring trong suốt (cập nhật vòng 38 S4, vòng 52 S1)', () => {
+  it('toàn phạm vi đúng 33 tệp, từng tệp 0 ring trong suốt, 0 teal/amber/cầu vồng', () => {
+    expect(scopeFiles).toHaveLength(33);
+    for (const file of scopeFiles) {
+      const src = read(file);
+      expect(src, file).not.toContain('rgb(18_131_195/');
+      expect(src, file).not.toMatch(/\b(teal|emerald|amber|indigo|violet|purple|fuchsia)-[0-9]/);
+    }
     expect(scope).not.toContain('rgb(18_131_195/');
-    expect(scope).not.toMatch(/\b(teal|emerald|amber|indigo|violet|purple|fuchsia)-[0-9]/);
   });
 
   it('outline/ring đặc #003087 đạt AA trên trắng ở cả ba component', () => {
@@ -79,7 +90,7 @@ describe('vòng 13 S4 tìm kiếm + trạng thái', () => {
     }
   });
 
-  it('thu phí: nút xóa từ khóa tải lại toàn bộ, đếm dạng viên trạng thái, aria-pressed nhóm đang xem', () => {
+  it('thu phí: nút xóa từ khóa tải lại toàn bộ, đếm chữ thường tabular-nums, aria-pressed nhóm đang xem', () => {
     expect(fee).toContain('data-testid="charge-category-clear"');
     expect(fee).toContain("void fetchCategories('')");
     expect(fee).toContain('Xóa từ khóa');
@@ -89,7 +100,7 @@ describe('vòng 13 S4 tìm kiếm + trạng thái', () => {
     expect(fee).toContain('text-sm font-semibold tabular-nums text-[#1f2a33]');
   });
 
-  it('chẩn đoán: nút xóa từ khóa đặt lại trang 1, lỗi vạch trái đỏ, đếm dạng viên trạng thái', () => {
+  it('chẩn đoán: nút xóa từ khóa đặt lại trang 1, lỗi vạch trái đỏ, đếm tổng số', () => {
     expect(diag).toContain('data-testid="chan-doan-clear-search"');
     expect(diag).toContain("setAppliedQ('')");
     expect(diag).toContain('border-l-4 border-l-red-700');

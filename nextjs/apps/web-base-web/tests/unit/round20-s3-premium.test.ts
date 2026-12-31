@@ -96,8 +96,11 @@ describe('vòng 20 S3 chi tiết + trạng thái tải/lỗi', () => {
   it('đang tải/lỗi thành thẻ có vạch nhấn, câu tiếng Việt có dấu, nút thử lại giữ nguyên', () => {
     expect(src).toContain('data-testid="apps-loading" role="status"');
     expect(src).toContain('Đang tải dữ liệu…');
-    expect(src).toContain('data-testid="apps-error" role="alert"');
-    expect(src).toContain('<p>{error}</p>');
+    // Vòng 52 S1: vòng 51 S3 chuyển role="alert" vào thẻ p câu
+    // chữ lỗi, nút thử lại ngoài vùng live assertive.
+    expect(src).toContain('data-testid="apps-error"');
+    expect(src).toContain('<p role="alert">{error}</p>');
+    expect(src).not.toContain('data-testid="apps-error" role="alert"');
     expect(src).toContain('data-testid="apps-retry"');
     expect(src).toContain('Thử tải lại danh sách');
   });

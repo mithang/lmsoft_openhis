@@ -55,20 +55,30 @@ describe('dot-1485 parseParentTree (node phang TreeSelect goc)', () => {
     ]);
   });
 
-  it('trung id giu node dau, mo coi/chu trinh khong mat node, shape la -> []', () => {
+  it('mo coi/chu trinh khong mat node; trung id khac noi dung/shape la fail-closed (vong 52 S1)', () => {
+    // Vong 51 S1 noi parseTreeNodeRows fail-closed: chu trinh/mo coi
+    // van coi nhu goc o tang dung cay, payload lech spec nem loi ro
+    // thay vi fail-soft bo qua/ggiu dong dau.
     const opts = parseParentTree([
       { id: 'a', text: 'A', value: 'a', parentId: 'b' },
       { id: 'b', text: 'B', value: 'b', parentId: 'a' },
-      { id: 'a', text: 'A trung', value: 'a', parentId: null },
       { id: 'c', text: 'C mo coi', value: 'c', parentId: 'khong-ton-tai' },
-      { text: 'thieu id' },
-      null,
-      'rac',
     ]);
     expect(opts.map((o) => o.value).sort()).toEqual(['a', 'b', 'c']);
-    expect(parseParentTree(null)).toEqual([]);
-    expect(parseParentTree({ rows: [] })).toEqual([]);
-    expect(parseParentTree('x')).toEqual([]);
+    const err = 'Dữ liệu cây lựa chọn không hợp lệ';
+    expect(() =>
+      parseParentTree([
+        { id: 'a', text: 'A', value: 'a', parentId: 'b' },
+        { id: 'a', text: 'A trung', value: 'a', parentId: null },
+      ]),
+    ).toThrow(err);
+    for (const badRow of [{ text: 'thieu id' }, null, 'rac']) {
+      expect(() => parseParentTree([badRow])).toThrow(err);
+    }
+    for (const bad of [null, { rows: [] }, 'x']) {
+      expect(() => parseParentTree(bad)).toThrow(err);
+    }
+    expect(parseParentTree([])).toEqual([]);
   });
 
   it('ten rong khong lo GUID tho lam nhan', () => {
@@ -162,7 +172,7 @@ describe('dot-1485 config 5 khoi + bang chung goc/API/allowlist', () => {
     }
   });
 
-  it('BaseCrudClient day noi: tai cay, fail-soft, chan la/tu chon, cot ten cha', () => {
+  it('BaseCrudClient day noi: tai cay, loi tai cay tieng Viet, chan la/tu chon, cot ten cha', () => {
     const client = readApp('src/components/BaseCrudClient.tsx');
     expect(client).toContain('parentTree?: { action: string; params?: Record<string, string> }');
     expect(client).toContain('bffGet(field.parentTree.action, field.parentTree.params ?? {})');
