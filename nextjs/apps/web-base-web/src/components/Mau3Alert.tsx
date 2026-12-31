@@ -32,6 +32,10 @@ import type { ReactNode } from 'react';
  * minh, khối chữ trải hết chiều ngang — nơi dùng căn giữa
  * không còn kéo theo hộp cảnh báo; giữ nguyên vạch một xanh,
  * đỏ chỉ cho lỗi thật.
+ *
+ * Vòng 72 S3 a11y: vạch trái có Highlight ở forced-colors như
+ * DetailGroups vòng 71/Mau3States vòng 72; giao diện thường
+ * giữ nguyên.
  */
 export type Mau3AlertTone = 'danger' | 'warning' | 'info';
 
@@ -48,7 +52,7 @@ export function Mau3Alert({
   return (
     <div
       role="alert"
-      className={`w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 bg-white px-4 py-3 text-left text-sm shadow-none ${
+      className={`w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 bg-white px-4 py-3 text-left text-sm shadow-none forced-colors:border-l-[Highlight] ${
         danger ? 'border-l-red-700' : 'border-l-[#003087]'
       } ${danger ? 'text-red-800' : 'text-[#003087]'}`}
     >

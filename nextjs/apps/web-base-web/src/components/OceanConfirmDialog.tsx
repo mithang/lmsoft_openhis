@@ -28,6 +28,11 @@ import { focusRestoreTarget, trapFocusIndex } from '@/lib/form-a11y';
  * tiêu điểm về nút mở (hoặc main), nút mở còn trong DOM nhưng
  * bị ẩn (menu đóng) coi như đã gỡ thay vì focus() thất bại
  * lặng lẽ làm tiêu điểm rơi về đầu trang.
+ * Vòng 72 S3 a11y: truyền cờ unfocusable vòng 71 (nút mở
+ * visibility:hidden vẫn có rect, trong cây inert/aria-hidden,
+ * hoặc là phần tử gốc html) để lùi về main thay vì focus()
+ * lặng lẽ thất bại; vạch trên thẻ + vạch trái mức độ có
+ * Highlight ở forced-colors như DetailGroups vòng 71.
  */
 
 export interface OceanConfirmRequest {
@@ -88,6 +93,14 @@ export function OceanConfirmDialog({
         Boolean((opener as { disabled?: unknown }).disabled),
       isBody: opener === document.body,
       hasMain: main !== null,
+      // Vòng 72 S3: nút mở còn rect nhưng không nhận được tiêu
+      // điểm (visibility:hidden, cây inert/aria-hidden, gốc
+      // html) thì lùi về main như nút đã gỡ.
+      unfocusable:
+        opener === document.documentElement ||
+        (opener instanceof HTMLElement &&
+          (getComputedStyle(opener).visibility === 'hidden' ||
+            opener.closest('[inert],[aria-hidden="true"]') !== null)),
     });
     if (target === 'opener' && opener instanceof HTMLElement) opener.focus();
     else if (target === 'main') main?.focus();
@@ -171,11 +184,11 @@ export function OceanConfirmDialog({
         aria-labelledby={titleId}
         aria-describedby={messageId}
         data-testid="ocean-confirm-dialog"
-        className={`his-dialog-card my-auto max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded border border-[#d8dde0] border-t-4 bg-white p-5 shadow-none ${request.danger ? 'border-t-red-700' : 'border-t-[#003087]'}`}
+        className={`his-dialog-card my-auto max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded border border-[#d8dde0] border-t-4 bg-white p-5 shadow-none forced-colors:border-t-[Highlight] ${request.danger ? 'border-t-red-700' : 'border-t-[#003087]'}`}
       >
         {/* Vòng 35 S4 mẫu 3: mức độ là dòng chữ thường vạch trái,
             không huy hiệu màu; đỏ chỉ cho thao tác phá hủy. */}
-        <p className={`border-l-4 bg-white py-1 pl-3 text-sm font-semibold ${request.danger ? 'border-l-red-700 text-red-800' : 'border-l-[#003087] text-[#212b32]'}`}>
+        <p className={`border-l-4 bg-white py-1 pl-3 text-sm font-semibold forced-colors:border-l-[Highlight] ${request.danger ? 'border-l-red-700 text-red-800' : 'border-l-[#003087] text-[#212b32]'}`}>
           {request.danger ? 'Thao tác phá hủy — cần xác nhận' : 'Cần xác nhận trước khi tiếp tục'}
         </p>
         <h2

@@ -36,17 +36,24 @@
  * quy tắc globals.css gắn cho mọi [role='alert'] trong main
  * (!border-l-0 !pl-0) để không thành vạch đỏ thứ hai lồng
  * trong hộp.
+ *
+ * Vòng 72 S3 a11y: forced-colors — viền tiêu điểm nút "Thử
+ * lại" thêm Highlight (ring box-shadow bị hệ thống gỡ), vòng
+ * quay tải GrayText/Highlight thay vì bị ép về cùng CanvasText
+ * mất đoạn nhấn, vạch trái hộp tải Highlight như DetailGroups
+ * vòng 71; giao diện thường giữ nguyên. Vạch trái hộp lỗi còn
+ * chờ cập nhật guard chuỗi lớp chính xác của vòng 71 S2.
  */
 export function Mau3LoadingState({ label = 'Đang tải…' }: { label?: string }) {
   return (
     <div
       role="status"
       aria-live="polite"
-      className="flex min-h-[96px] w-full min-w-0 max-w-none items-center gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-[#003087] shadow-none"
+      className="flex min-h-[96px] w-full min-w-0 max-w-none items-center gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-[#003087] shadow-none forced-colors:border-l-[Highlight]"
     >
       <span
         aria-hidden="true"
-        className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-[#d0d7de] border-t-[#003087] motion-reduce:animate-none"
+        className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-[#d0d7de] border-t-[#003087] motion-reduce:animate-none forced-colors:border-[GrayText] forced-colors:border-t-[Highlight]"
       />
       <p className="min-w-0 flex-1 break-words text-left text-sm font-medium leading-relaxed text-[#212b32] [overflow-wrap:anywhere]">
         {label}
@@ -84,7 +91,7 @@ export function Mau3ErrorState({
         <button
           type="button"
           onClick={onRetry}
-          className="mt-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#003087] shadow-none hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
+          className="mt-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#003087] shadow-none hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 focus-visible:forced-colors:outline-[Highlight]"
         >
           Thử lại
         </button>
