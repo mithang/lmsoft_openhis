@@ -84,6 +84,26 @@ export function redisClient(): Redis {
 
 type RedisReader = Pick<Redis, 'get' | 'expire'>;
 
+/**
+ * Vòng 75 S1: chuẩn hóa khóa trường đã biết vượt fold
+ * hoa-thường — NFKC (toàn chiều), hạ hoa-thường, bỏ ký tự
+ * định dạng vô hình/biến thể và dấu phân cách _- khoảng
+ * trắng . Cùng chính sách biên store session vòng 73 và
+ * LoginTime vòng 74, nay áp cho mọi trường đã map/cờ
+ * MustChangePassword/danh tính ở đầu nhận/xóa cờ SSO:
+ * trước đây chỉ LoginTime gom biến thể mở rộng, còn
+ * {MustChangePassword:false,'must-change-password':true}
+ * bị nuốt lặng thành phiên không hạn chế (fail-open) và
+ * {UserId:'u1','user-id':'u2'} danh tính mơ hồ vẫn được
+ * nhận một phía vì candidate dựng tường minh bỏ biến thể.
+ */
+function foldOperatorKey(key: string): string {
+  return key
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\p{Cf}\uFE00-\uFE0F\u{E0100}-\u{E01EF}_\-\s.]+/gu, '');
+}
+
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   return Promise.race([
     p,
@@ -129,8 +149,10 @@ export function normalizeOperator(raw: unknown): OperatorModel | null {
   // Thiếu hẳn (snapshot mint trước khi backend có cờ) -> undefined,
   // caller enrich authoritative từ DB thay vì tin absent là không
   // ép.
+  // Vòng 75 S1: gom cả biến thể fold mở rộng của cờ (xem
+  // foldOperatorKey) — lệch nhau vẫn INVALID như trên.
   const flagKeys = Object.keys(o).filter(
-    (key) => key.toLowerCase() === 'mustchangepassword',
+    (key) => foldOperatorKey(key) === 'mustchangepassword',
   );
   const flagValues = flagKeys.map((key) => o[key]);
   const mustChangePassword: boolean | undefined | Invalid =
@@ -159,10 +181,12 @@ export function normalizeOperator(raw: unknown): OperatorModel | null {
       Array.isArray(b) &&
       a.length === b.length &&
       a.every((item, index) => item === b[index]));
+  // Vòng 75 S1: folded so khóa qua foldOperatorKey mở rộng
+  // như LoginTime vòng 74, không chỉ hoa-thường vòng 56.
   const folded = (canonical: string): unknown => {
-    const fold = canonical.toLowerCase();
+    const fold = foldOperatorKey(canonical);
     const values = Object.keys(o)
-      .filter((key) => key.toLowerCase() === fold)
+      .filter((key) => foldOperatorKey(key) === fold)
       .map((key) => o[key]);
     if (values.length === 0) return undefined;
     return values.every((value) => sameValue(value, values[0]))
@@ -184,13 +208,8 @@ export function normalizeOperator(raw: unknown): OperatorModel | null {
   // INVALID từ chối phiên, sai kiểu qua asStr cũng INVALID.
   // Null/thiếu thật -> loginTime null như trường chuỗi khác,
   // không đụng cờ MustChangePassword ở trên.
-  const foldLoginTimeKey = (key: string): string =>
-    key
-      .normalize('NFKC')
-      .toLowerCase()
-      .replace(/[\p{Cf}\uFE00-\uFE0F\u{E0100}-\u{E01EF}_\-\s.]+/gu, '');
   const loginTimeValues = Object.keys(o)
-    .filter((key) => foldLoginTimeKey(key) === 'logintime')
+    .filter((key) => foldOperatorKey(key) === 'logintime')
     .map((key) => o[key]);
   const loginTimeRaw: unknown =
     loginTimeValues.length === 0
@@ -382,7 +401,10 @@ function redisIdentityValues(
 ): Set<string> | null {
   const values = new Set<string>();
   for (const key of Object.keys(operator)) {
-    if (key.toLowerCase() !== field) continue;
+    // Vòng 75 S1: biến thể fold mở rộng của danh tính cũng
+    // tính — 'user-id' của người khác cạnh UserId khớp là
+    // payload mơ hồ, không chứng minh được cùng người.
+    if (foldOperatorKey(key) !== field) continue;
     const value = operator[key];
     if (value === null || value === undefined) continue;
     if (typeof value !== 'string') return null;
@@ -481,8 +503,11 @@ export async function clearSsoMustChangePassword(
   ) {
     return false;
   }
+  // Vòng 75 S1: xóa hết biến thể fold mở rộng của cờ —
+  // biến thể true còn sót cạnh canonical false vừa ghi sẽ
+  // làm lần nhận phiên kế tiếp mơ hồ/hạn chế trở lại.
   const flagKeys = Object.keys(operator).filter(
-    (key) => key.toLowerCase() === 'mustchangepassword',
+    (key) => foldOperatorKey(key) === 'mustchangepassword',
   );
   if (
     flagKeys.length === 0 ||
