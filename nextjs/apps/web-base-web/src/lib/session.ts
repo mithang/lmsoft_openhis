@@ -516,6 +516,30 @@ function operatorSnapshotConsistent(snapshot: OperatorModel): boolean {
 }
 
 /**
+ * Vòng 85 S1: mã danh tính trắng gồm cả mã chỉ còn ký tự
+ * điều khiển/định dạng vô hình, biến thể hoặc dấu tổ hợp
+ * đứng một mình (ZWSP, word joiner, NUL, dấu sắc tổ hợp) —
+ * trim() không xóa các ký tự này nên trước đây chúng được
+ * coi là mã thật: cả hai trường vô hình vẫn mint phiên
+ * trắng danh tính qua guard, một trường vô hình cạnh mã
+ * thật được lưu nguyên và đầu đọc chỉ trim (xin JWT theo
+ * userCode, ký identity) hiểu là tài khoản thật. Mã chứa
+ * ký tự vô hình kèm ký tự thật không trắng và giữ nguyên
+ * văn khi đối chiếu (khác mã sạch, fail-closed như cũ).
+ */
+function isBlankIdentityText(value: unknown): boolean {
+  return (
+    typeof value !== 'string' ||
+    value
+      .replace(
+        /[\p{Cc}\p{Cf}\p{Cs}\p{Mn}\p{Me}\uFE00-\uFE0F\u{E0100}-\u{E01EF}]+/gu,
+        '',
+      )
+      .trim() === ''
+  );
+}
+
+/**
  * Vòng 63 S1: chụp bản sao operator đúng một lần trước mọi
  * chốt danh tính, và chốt/lưu trên chính bản sao đó. Trước
  * đây chốt đọc operator sống rồi copyOperator đọc lại để lưu:
@@ -611,6 +635,15 @@ function snapshotOperator(
     }
     if (seen) record[canonical] = value;
   }
+  // Vòng 85 S1: mã danh tính trắng (kể cả toàn ký tự vô
+  // hình) chuẩn hóa thành null vắng mặt trong bản lưu, để
+  // đầu đọc chỉ trim không hiểu mã vô hình là tài khoản
+  // thật và cập nhật/xoay kế thừa được mã đã biết vòng 62.
+  for (const field of ['userId', 'userCode'] as const) {
+    if (typeof record[field] === 'string' && isBlankIdentityText(record[field])) {
+      record[field] = null;
+    }
+  }
   // Vòng 67/71 S1: cờ hạn chế ở khóa không liệt kê được bị
   // copyOperator bỏ qua nên quét operator gốc; có boolean
   // (kể cả true không liệt kê được) thì bản lưu chỉ còn
@@ -663,10 +696,9 @@ function hasOperatorIdentity(operator: OperatorModel | null | undefined): boolea
   const fieldOk = (value: unknown): boolean =>
     value === null || value === undefined || typeof value === 'string';
   if (!fieldOk(userId) || !fieldOk(userCode)) return false;
-  return (
-    (typeof userId === 'string' && !!userId.trim()) ||
-    (typeof userCode === 'string' && !!userCode.trim())
-  );
+  // Vòng 85 S1: mã toàn ký tự vô hình là trắng như khoảng
+  // trắng thường, không phải danh tính thật.
+  return !isBlankIdentityText(userId) || !isBlankIdentityText(userCode);
 }
 
 /**
@@ -696,8 +728,10 @@ function identityProvesSamePerson(
     a: string | null | undefined,
     b: string | null | undefined,
   ): { matches: boolean; conflicts: boolean } => {
-    const left = typeof a === 'string' ? a.trim() : '';
-    const right = typeof b === 'string' ? b.trim() : '';
+    // Vòng 85 S1: mã vô hình là trắng, không xung đột với
+    // mã đã biết và không tự chứng minh cùng người.
+    const left = isBlankIdentityText(a) ? '' : (a as string).trim();
+    const right = isBlankIdentityText(b) ? '' : (b as string).trim();
     return {
       matches: !!left && left === right,
       conflicts: !!left && !!right && left !== right,
@@ -756,7 +790,7 @@ function preserveKnownIdentity(
   // S1) thay vì đoán giá trị thay thế.
   const merged = copyOperator(next) ?? next;
   const blank = (value: string | null | undefined): boolean =>
-    typeof value !== 'string' || !value.trim();
+    isBlankIdentityText(value);
   if (blank(merged.userId) && !blank(current.userId)) {
     merged.userId = current.userId;
   }
