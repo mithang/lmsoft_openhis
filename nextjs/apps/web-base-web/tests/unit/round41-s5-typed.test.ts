@@ -82,7 +82,9 @@ describe('vòng 41 S5 cây chọn Node() typed fail-closed', () => {
     }
     expect(baseRowsSchemaForAction('ItemsType_GetTreeJson')).toBe(ItemsTypeTreeNodesSchema);
     expect(baseRowsSchemaForAction('Organize_GetAuthOrganizeList')).toBe(AuthOrgNodesSchema);
-    expect(baseRowsSchemaForAction('Duty_GetDutyList')).toBe(BaseRowsSchema);
+    // Vòng 59 S4b: Duty_GetDutyList đã typed riêng nên khóa
+    // action rows còn dùng chung chuyển sang Ward_Selectzccx.
+    expect(baseRowsSchemaForAction('Ward_Selectzccx')).toBe(BaseRowsSchema);
   });
 
   it('từ chối payload lệch hình Node()', () => {

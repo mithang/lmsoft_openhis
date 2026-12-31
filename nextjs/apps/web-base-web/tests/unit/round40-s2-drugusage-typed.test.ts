@@ -251,14 +251,18 @@ describe('vòng 40 S2 selector SysMedicine_GetUsageFloat typed fail-closed', () 
     expect(basePagedSchemaForAction('SysMedicineUsage_GetGridJson')).toBe(
       SysMedicineUsageGridPagedSchema,
     );
-    // Vòng 55 S4: lưới ứng dụng đã typed riêng nên khóa
-    // action paged còn dùng chung chuyển sang lưới khu bệnh.
-    expect(basePagedSchemaForAction('SysMedicine_GetGridJson')).toBe(
+    // Vòng 58 S4: lưới thuốc/hạng mục phí đã typed riêng, đóng
+    // 25/25 paged trong allowlist nên khóa fallback dùng chung
+    // chuyển sang action ngoài bảng typed (allowlist BFF chặn
+    // action chưa khai trước khi tới dispatch này).
+    expect(basePagedSchemaForAction('ActionChuaKhai_GetGridJson')).toBe(
       BasePagedSchema,
     );
     expect(baseRowsSchemaForAction('SysMedicine_GetUsageFloat')).toBe(
       SysMedicineUsageFloatRowsSchema,
     );
-    expect(baseRowsSchemaForAction('Duty_GetDutyList')).toBe(BaseRowsSchema);
+    // Vòng 59 S4b: Duty_GetDutyList đã typed riêng nên khóa
+    // action rows còn dùng chung chuyển sang Ward_Selectzccx.
+    expect(baseRowsSchemaForAction('Ward_Selectzccx')).toBe(BaseRowsSchema);
   });
 });

@@ -664,6 +664,189 @@ export const PharmacyTreeNodeSchema = z
 export type PharmacyTreeNodeRow = z.infer<typeof PharmacyTreeNodeSchema>;
 export const PharmacyTreeNodesSchema = treeNodesSchema(PharmacyTreeNodeSchema);
 
+// Vòng 59 S4b: bốn selector còn qua BaseRowsSchema record lỏng
+// nên dòng {}/sai kiểu/thiếu trường, checkstate chuỗi/âm/lẻ,
+// trùng khóa chọn và mảng thưa có lỗ đều qua BFF thành danh
+// sách chọn thiếu/rỗng giả (lưu trên trạng thái thiếu = xóa
+// liên kết thật ở hai selector checkbox). Spec gốc đối chiếu
+// trực tiếp HOSP.API BaseController (Sys.cs/Sys2.cs/Pharmacy.cs):
+// - Duty_GetDutyList: Node(Id, Name, Code, null, checkstate =
+//   Count Sys_StaffDuty của nhân viên) trên GetValidList zt='1'
+//   — như RoleList vòng 42 (id khóa chính không trắng, text/
+//   value null thật, checkstate int Count không âm trần int32,
+//   trường Node còn lại cố định), trùng id (bỏ khoảng trắng
+//   bao, không phân biệt hoa-thường theo SQL Server) là lệch
+//   spec. Không chốt trùng value/Code: khóa chọn là id.
+// - Department_GetWardInfo: Node(bqCode, bqmc, bqCode, null,
+//   checkstate = Count quan hệ khoa-khu) trên SelectWardList
+//   (OrganizeId khoa + zt='1'); khoa không thấy/tổ chức trống
+//   trả [] thật. id và value cùng một bqCode nên phải bằng
+//   nhau nguyên văn, không trắng và không dấu phẩy (wardList
+//   gửi lên dạng csv ở Department_UpdateDeptWard), trùng mã
+//   khu trong tổ chức là mơ hồ checkbox -> fail; text bqmc
+//   null/trắng thật giữ nguyên như cột gốc.
+// - ItemsData_GetSelectJson: {id: Code, text: Name} từ
+//   GetValidListByItemCode (zt='1', OrganizeId '*' hoặc tổ
+//   chức phiên) — id/text chuỗi null thật giữ nguyên, kể cả
+//   mã '0'; riêng code='tsypbz' trả EnumYpsx {id: int,
+//   text: Description} đúng bốn cặp 9/4/5/6 nên id số ngoài
+//   bốn giá trị đó hoặc lệch mô tả là lệch spec. Không chốt
+//   trùng id: bản dùng chung '*' và bản tổ chức cùng Code có
+//   thể cùng về một danh sách thật, parser phía giao diện đã
+//   fail-closed khi trùng khác tên.
+// - SysMedicine_GetPcSelectJson: {id: yzpcCode, text: yzpcmc}
+//   từ GetOrderFrequencyList(OrganizeId phiên, không lọc zt)
+//   — id/text chuỗi null/trắng thật giữ nguyên; repo ghi chặn
+//   trùng yzpcCode trong tổ chức nên trùng mã không trắng
+//   (bỏ khoảng trắng bao + hoa-thường) là lệch spec.
+// [] thật, checkstate 0 thật và trường lạ passthrough giữ
+// nguyên ở cả bốn; mảng thưa có lỗ fail tường minh như các
+// schema typed vòng 40-58. Action rows khác giữ schema dùng
+// chung như cũ.
+function selectorRowsSchema<T extends Record<string, unknown>>(
+  rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  label: string,
+  keyOf?: (row: T) => string | null,
+) {
+  return z
+    .unknown()
+    .superRefine((value, ctx) => {
+      if (!Array.isArray(value)) return;
+      for (let i = 0; i < value.length; i += 1) {
+        if (!(i in value)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `máy chủ trả danh sách ${label} không hợp lệ`,
+          });
+          return;
+        }
+      }
+    })
+    .pipe(z.array(rowSchema))
+    .transform((rows, ctx) => {
+      if (!keyOf) return rows;
+      const seen = new Set<string>();
+      for (const row of rows) {
+        const key = keyOf(row);
+        if (key === null) continue;
+        if (seen.has(key)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `máy chủ trả danh sách ${label} không hợp lệ`,
+          });
+          return z.NEVER;
+        }
+        seen.add(key);
+      }
+      return rows;
+    });
+}
+
+const selectorNodeId = treeNodeId.refine(
+  (v) => {
+    const id = v.trim();
+    return id !== '*' && !/^[+-]?(Infinity|NaN)$/.test(id);
+  },
+  'mã nút chọn không hợp lệ',
+);
+
+export const DutyListNodeSchema = z
+  .object({
+    id: selectorNodeId,
+    text: nullableStr,
+    value: nullableStr,
+    parentId: z.null(),
+    isexpand: z.literal(true),
+    complete: z.literal(true),
+    showcheck: z.literal(true),
+    checkstate: treeCheckstateCount,
+    hasChildren: z.literal(false),
+    img: z.null(),
+    Ex1: z.null(),
+    Code: z.null(),
+    Ex3: z.null(),
+  })
+  .passthrough();
+export type DutyListNodeRow = z.infer<typeof DutyListNodeSchema>;
+export const DutyListNodesSchema = selectorRowsSchema(
+  DutyListNodeSchema,
+  'chức vụ',
+  (row) => row.id.trim().toLowerCase(),
+);
+
+export const DepartmentWardNodeSchema = z
+  .object({
+    id: selectorNodeId.refine(
+      (v) => !v.trim().includes(','),
+      'mã khu bệnh không hợp lệ',
+    ),
+    text: nullableStr,
+    value: z.string(),
+    parentId: z.null(),
+    isexpand: z.literal(true),
+    complete: z.literal(true),
+    showcheck: z.literal(true),
+    checkstate: treeCheckstateCount,
+    hasChildren: z.literal(false),
+    img: z.null(),
+    Ex1: z.null(),
+    Code: z.null(),
+    Ex3: z.null(),
+  })
+  .passthrough()
+  .refine((row) => row.value === row.id, {
+    message: 'mã khu bệnh không nhất quán',
+  });
+export type DepartmentWardNodeRow = z.infer<typeof DepartmentWardNodeSchema>;
+export const DepartmentWardNodesSchema = selectorRowsSchema(
+  DepartmentWardNodeSchema,
+  'khu bệnh của khoa',
+  (row) => row.id.trim().toLowerCase(),
+);
+
+const ITEMS_DATA_ENUM_YPSX: Readonly<Record<number, string>> = Object.freeze({
+  9: 'Thuốc gây mê',
+  4: 'Thuốc độc',
+  5: 'Thuốc hướng thần loại 1',
+  6: 'Thuốc hướng thần loại 2',
+});
+
+export const ItemsDataSelectRowSchema = z
+  .object({
+    id: z.union([nullableStr, entityInt]),
+    text: nullableStr,
+  })
+  .passthrough()
+  .refine(
+    (row) =>
+      typeof row.id !== 'number' ||
+      ITEMS_DATA_ENUM_YPSX[row.id] === row.text,
+    { message: 'mục từ điển đặc biệt không hợp lệ' },
+  );
+export type ItemsDataSelectRow = z.infer<typeof ItemsDataSelectRowSchema>;
+export const ItemsDataSelectRowsSchema = selectorRowsSchema(
+  ItemsDataSelectRowSchema,
+  'mục từ điển',
+);
+
+export const SysMedicinePcSelectRowSchema = z
+  .object({
+    id: nullableStr,
+    text: nullableStr,
+  })
+  .passthrough();
+export type SysMedicinePcSelectRow = z.infer<
+  typeof SysMedicinePcSelectRowSchema
+>;
+export const SysMedicinePcSelectRowsSchema = selectorRowsSchema(
+  SysMedicinePcSelectRowSchema,
+  'tần suất y lệnh',
+  (row) => {
+    const code = typeof row.id === 'string' ? row.id.trim().toLowerCase() : '';
+    return code === '' ? null : code;
+  },
+);
+
 /** Action kind 'rows' trả Node() mặc định (value=id, showcheck=true). */
 export const BASE_TREE_SELECT_ACTIONS: readonly string[] = Object.freeze([
   'ItemsType_GetTreeSelectJson',
@@ -677,10 +860,11 @@ export const BASE_TREE_SELECT_ACTIONS: readonly string[] = Object.freeze([
  * Schema kind 'rows' theo action: danh sách ủy quyền, cây chọn
  * Node() (vòng 41 S5 + vòng 42 S1 năm action cây còn lại,
  * khôi phục vòng 45 S1 sau khi bị rơi lúc gộp vòng 42 S3),
- * selector cách dùng thuốc (vòng 40 S2) và
+ * selector cách dùng thuốc (vòng 40 S2),
  * selector đơn vị/phân loại/dạng bào chế thuốc GetListSelectJson
- * (vòng 42 S3, schema khai sau form tương ứng ở dưới) typed,
- * còn lại dùng chung.
+ * (vòng 42 S3, schema khai sau form tương ứng ở dưới) và bốn
+ * selector chức vụ/khu bệnh/mục từ điển/tần suất y lệnh
+ * (vòng 59 S4b) typed, còn lại dùng chung.
  */
 export function baseRowsSchemaForAction(
   action: string,
@@ -704,6 +888,12 @@ export function baseRowsSchemaForAction(
   }
   if (action === 'SysMedicineFormulation_GetListSelectJson') {
     return SysMedicineFormulationSelectRowsSchema;
+  }
+  if (action === 'Duty_GetDutyList') return DutyListNodesSchema;
+  if (action === 'Department_GetWardInfo') return DepartmentWardNodesSchema;
+  if (action === 'ItemsData_GetSelectJson') return ItemsDataSelectRowsSchema;
+  if (action === 'SysMedicine_GetPcSelectJson') {
+    return SysMedicinePcSelectRowsSchema;
   }
   return BaseRowsSchema;
 }

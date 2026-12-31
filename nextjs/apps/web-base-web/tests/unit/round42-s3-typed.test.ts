@@ -90,7 +90,9 @@ describe('vòng 42 S3 selector thuốc GetListSelectJson typed fail-closed', () 
         family.schema,
       );
     }
-    expect(baseRowsSchemaForAction('Duty_GetDutyList')).toBe(BaseRowsSchema);
+    // Vòng 59 S4b: Duty_GetDutyList đã typed riêng nên khóa
+    // action rows còn dùng chung chuyển sang Ward_Selectzccx.
+    expect(baseRowsSchemaForAction('Ward_Selectzccx')).toBe(BaseRowsSchema);
   });
 
   it('dòng thật, [] rỗng, px 0/null, mã/tên null và trường lạ giữ nguyên', () => {
