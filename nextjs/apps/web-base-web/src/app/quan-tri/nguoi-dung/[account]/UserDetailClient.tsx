@@ -219,11 +219,11 @@ export function UserDetailClient({ account }: { account: string }) {
         <p className="mt-1 text-sm leading-6 text-[#5A6B76]">Vai trò đọc từ dữ liệu thật của tổ chức hiện tại; mục này chỉ đọc, không gán hoặc bỏ vai trò tại đây.</p>
         <div className="mt-3 rounded-[2px] border border-[#D0D7DE] bg-white p-4 text-sm leading-6 text-[#1F2A33] shadow-none" data-testid="nguoi-dung-roles">
           {rolesError ? (
-            <span role="alert" className="flex min-h-[44px] items-center rounded-[2px] border border-dashed border-[#768692] bg-white px-4 py-3 font-semibold text-[#1F2A33]">Chưa tải được vai trò: {rolesError}</span>
+            <span role="alert" className="flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#B91C1C] bg-white px-4 py-3 text-left font-semibold text-[#B91C1C] shadow-none">Chưa tải được vai trò: {rolesError}</span>
           ) : roles === null ? (
-            <span role="status" className="flex min-h-[44px] items-center rounded-[2px] border border-dashed border-[#768692] bg-white px-4 py-3 font-semibold text-[#1F2A33]">Đang tải vai trò…</span>
+            <span role="status" className="flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left font-semibold text-[#1F2A33] shadow-none">Đang tải vai trò…</span>
           ) : roles.length === 0 ? (
-            <span role="status" className="flex min-h-[44px] items-center rounded-[2px] border border-dashed border-[#768692] bg-white px-4 py-3 font-semibold text-[#1F2A33]">Người dùng này chưa được gán vai trò nào trong tổ chức hiện tại.</span>
+            <span role="status" className="flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left font-semibold text-[#1F2A33] shadow-none">Người dùng này chưa được gán vai trò nào trong tổ chức hiện tại.</span>
           ) : (
             <ul className="flex flex-wrap gap-2">
               {roles.map((r) => (
@@ -242,12 +242,12 @@ export function UserDetailClient({ account }: { account: string }) {
         <h2 id="sessions-heading" className="mt-1 flex items-center gap-2.5 text-lg font-bold tracking-tight text-[#1F2A33]">
           Phiên đang mở
         </h2>
-        <p className="mt-3 flex min-h-[44px] items-center rounded-[2px] border border-dashed border-[#768692] bg-white px-4 py-3 text-sm font-semibold leading-6 text-[#1F2A33] shadow-none" data-testid="nguoi-dung-sessions">
+        <p className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left text-sm font-semibold leading-6 text-[#1F2A33] shadow-none" data-testid="nguoi-dung-sessions">
           Không có điểm cuối nào trả thông tin phiên đăng nhập.
         </p>
       </section>
 
-      <p className="inline-flex min-h-[44px] max-w-full flex-wrap items-center gap-2 rounded-[2px] border border-[#D0D7DE] bg-white px-3 py-1 text-sm font-semibold text-[#003087] shadow-none">
+      <p className="flex min-h-[44px] w-full min-w-0 max-w-none flex-wrap items-center gap-2 break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left text-sm font-semibold text-[#003087] shadow-none">
         Nguồn: hồ sơ người dùng từ hệ thống gốc.
       </p>
       <p>

@@ -25,7 +25,7 @@ const contrast = (fg: string, bg: string) => {
   return (a + 0.05) / (b + 0.05);
 };
 
-describe('vòng 29 S2 hồ sơ người dùng mẫu 3 (cập nhật vòng 38 S4)', () => {
+describe('vòng 29 S2 hồ sơ người dùng mẫu 3 (cập nhật vòng 38 S4, vòng 72 S2)', () => {
   it('thẻ định danh trắng phẳng full màn hình, dòng phân loại xanh, phạm vi chữ', () => {
     expect(src).toContain('Quản trị · Hồ sơ người dùng');
     expect(src).toContain('Chỉ đọc · Dữ liệu thật');
@@ -53,14 +53,18 @@ describe('vòng 29 S2 hồ sơ người dùng mẫu 3 (cập nhật vòng 38 S4)
     }
   });
 
-  it('vai trò và phiên thành thẻ trắng phân cấp, đếm vi-VN, trạng thái khung viền đứt xám', () => {
+  it('vai trò và phiên thành thẻ trắng phân cấp, đếm vi-VN, trạng thái viền liền vạch trái (vòng 72 S2 bỏ viền đứt)', () => {
     expect(src).toContain('Phân quyền · Chỉ đọc');
     expect(src).toContain('Đăng nhập · Chỉ đọc');
     expect(src).toContain("{roles.length.toLocaleString('vi-VN')} vai trò");
     expect(src).toContain('aria-live="polite"');
+    // Vòng 72 S2: hết viền đứt xám, hộp trạng thái viền liền
+    // mỏng + vạch trái một xanh (đỏ chỉ lỗi tải vai trò).
+    expect(src).not.toContain('border-dashed');
     expect(
-      (src.match(/border border-dashed border-\[#768692\] bg-white/g) ?? []).length,
-    ).toBeGreaterThanOrEqual(4);
+      (src.match(/border border-\[#D0D7DE\] border-l-4 border-l-\[#003087\] bg-white/g) ?? []).length,
+    ).toBeGreaterThanOrEqual(3);
+    expect(src).toContain('border-l-4 border-l-[#B91C1C] bg-white');
     expect(src).toContain('Người dùng này chưa được gán vai trò nào trong tổ chức hiện tại.');
     expect(src).toContain('Không có điểm cuối nào trả thông tin phiên đăng nhập.');
     expect(src).toContain('Nguồn: hồ sơ người dùng từ hệ thống gốc.');

@@ -53,7 +53,7 @@ export default function LoginPage() {
         <Suspense fallback={<LoadingState label="Đang tải trang đăng nhập…" />}>
           <LoginForm />
         </Suspense>
-        <p className="mt-4 w-full max-w-none rounded-sm border border-l-4 border-[#D0D7DE] border-l-[#003087] bg-white px-4 py-3 text-center text-xs leading-relaxed text-[#5A6B76] shadow-none">
+        <p className="mt-4 w-full min-w-0 max-w-none break-words rounded-sm border border-l-4 border-[#D0D7DE] border-l-[#003087] bg-white px-4 py-3 text-left text-xs leading-relaxed text-[#5A6B76] shadow-none">
           Chỉ tài khoản được cấp quyền mới vào được cổng quản trị dữ liệu cơ sở.
           Nếu chưa có tài khoản, liên hệ bộ phận quản trị hệ thống của đơn vị.
         </p>

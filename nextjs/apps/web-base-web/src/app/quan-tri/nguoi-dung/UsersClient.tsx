@@ -491,7 +491,7 @@ export function UsersClient() {
         </li>
       </ul>
 
-      <p ref={countRef} tabIndex={-1} role="status" aria-live="polite" className="rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-sm font-medium tabular-nums text-[#003087] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" data-testid="nguoi-dung-count">
+      <p ref={countRef} tabIndex={-1} role="status" aria-live="polite" className="w-full min-w-0 max-w-none break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left text-sm font-medium tabular-nums text-[#003087] shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" data-testid="nguoi-dung-count">
         <span className="text-[#1F2A33]">Tổng số: {rows.length.toLocaleString('vi-VN')} / {total.toLocaleString('vi-VN')} người dùng
         {appliedKeyword.trim() ? ` — khớp từ khóa “${appliedKeyword.trim()}”` : ''}
         {deptLabel ? ` — khoa ${deptLabel}` : ''}</span>

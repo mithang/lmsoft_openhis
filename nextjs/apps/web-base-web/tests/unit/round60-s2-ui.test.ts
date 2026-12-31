@@ -99,7 +99,7 @@ describe('vòng 60 S2 — vạch trái hộp cảnh báo/trạng thái đúng m�
   it('đổi mật khẩu, liên hệ bào chế, đếm người dùng, tổng chẩn đoán: vạch một xanh', () => {
     const change = strip(read('src/app/doi-mat-khau/ChangePasswordClient.tsx'));
     expect(change).toContain(
-      'border-l-4 border-l-[#003087] bg-white px-3 py-2.5 text-sm font-medium text-[#003087] shadow-none"',
+      'border-l-4 border-l-[#003087] bg-white px-3 py-2.5 text-left text-sm font-medium text-[#003087] shadow-none"', // vòng 72 S2: căn trái hết ngang
     );
     expect(change).toContain(
       '<span className="text-[#1F2A33]">Hệ thống buộc đổi mật khẩu:',
@@ -114,7 +114,7 @@ describe('vòng 60 S2 — vạch trái hộp cảnh báo/trạng thái đúng m�
     ).toHaveLength(2);
     expect(
       link.match(
-        /border-l-4 border-l-\[#003087\] bg-white px-3 py-3 text-sm font-medium text-\[#003087\]/g,
+        /border-l-4 border-l-\[#003087\] bg-white px-3 py-3 text-left text-sm font-medium text-\[#003087\]/g, // vòng 72 S2
       ),
     ).toHaveLength(2);
     expect(
@@ -126,7 +126,7 @@ describe('vòng 60 S2 — vạch trái hộp cảnh báo/trạng thái đúng m�
     const users = strip(read('src/app/quan-tri/nguoi-dung/UsersClient.tsx'));
     expect(users).toContain('data-testid="nguoi-dung-count"');
     expect(users).toContain(
-      'border-l-4 border-l-[#003087] bg-white px-4 py-3 text-sm font-medium tabular-nums text-[#003087]',
+      'border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left text-sm font-medium tabular-nums text-[#003087] shadow-none', // vòng 72 S2
     );
     expect(users).toContain('<span className="text-[#1F2A33]">Tổng số:');
 
@@ -144,10 +144,10 @@ describe('vòng 60 S2 — vạch trái hộp cảnh báo/trạng thái đúng m�
     const duty = strip(read('src/app/du-lieu-co-ban/chuc-vu/DutyDoctors.tsx'));
     expect(duty).toContain('data-testid="duty-doctors-empty"');
     expect(duty).toContain(
-      'bg-white px-4 py-6 text-center border-l-4 border-l-[#003087] text-sm font-medium leading-relaxed text-[#003087] shadow-none',
+      'border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none', // vòng 72 S2: bỏ căn giữa py-6
     );
     expect(duty).toContain(
-      '<span className="min-w-0 break-words text-[#1f2a33] [overflow-wrap:anywhere]">Chưa có bác sĩ ngoại trú nào',
+      '<span className="w-full min-w-0 max-w-none break-words text-left text-[#1f2a33] [overflow-wrap:anywhere]">Chưa có bác sĩ ngoại trú nào', // vòng 72 S2
     );
 
     const detail = strip(read('src/components/DetailGroups.tsx'));
