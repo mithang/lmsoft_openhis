@@ -2018,8 +2018,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         </p>
       ) : null}
 
-      <nav aria-label="Phân trang danh sách" className="mt-3 flex flex-wrap items-center gap-2 text-sm text-[#425466]">
-        <span role="status" aria-live="polite" aria-current="page" className="inline-flex min-h-[44px] items-center px-1 py-2 font-semibold tabular-nums text-[#1f2a33]">
+      <nav aria-label={`Phân trang ${config.title}`} className="mt-3 flex flex-wrap items-center gap-2 text-sm text-[#425466]">
+        <span role="status" aria-live="polite" className="inline-flex min-h-[44px] items-center px-1 py-2 font-semibold tabular-nums text-[#1f2a33]">
           Tổng {total.toLocaleString('vi-VN')} bản ghi — trang {page.toLocaleString('vi-VN')}/{totalPages.toLocaleString('vi-VN')}
         </span>
         <button

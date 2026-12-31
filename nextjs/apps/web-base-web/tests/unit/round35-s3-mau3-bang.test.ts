@@ -106,7 +106,7 @@ describe('vòng 35 S3 mẫu 3 — bảng dữ liệu web-base-web', () => {
     expect(crud).toContain('aria-label={`Tìm kiếm trong ${config.title}`}');
     expect(crud).toContain('aria-label={`Thêm mới ${config.title}`}');
     expect(crud).toContain('aria-label={`Lưu ${config.title}`}');
-    expect(crud).toContain('aria-label="Phân trang danh sách"');
+    expect(crud).toContain('aria-label={`Phân trang ${config.title}`}');
     expect(crud).toContain('Tổng {total.toLocaleString');
     // Duyệt phân trang máy chủ: tìm + chuyển trang + xem chi tiết.
     expect(browse).toContain('data-testid="server-paged-browse"');

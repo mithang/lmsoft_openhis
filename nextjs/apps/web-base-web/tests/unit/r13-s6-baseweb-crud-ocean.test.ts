@@ -18,7 +18,7 @@ const all = [crud, browse, detail, dialog, logout].join('\n');
 
 describe('vòng 13 S6 — CRUD dùng chung premium xanh biển', () => {
   it('BaseCrudClient: phân trang có vùng điều hướng, số định dạng Việt Nam, thanh lưu dính cuối biểu mẫu dài', () => {
-    expect(crud).toContain('aria-label="Phân trang danh sách"');
+    expect(crud).toContain('aria-label={`Phân trang ${config.title}`}');
     expect(crud).toContain("total.toLocaleString('vi-VN')");
     expect(crud).toContain('role="status" aria-live="polite"');
     expect(crud).toContain('his-form-actions sticky bottom-0 -mx-4 -mb-4 mt-4 flex flex-wrap gap-2 border-t border-[#d0d7de] bg-white px-4 py-3 shadow-none');

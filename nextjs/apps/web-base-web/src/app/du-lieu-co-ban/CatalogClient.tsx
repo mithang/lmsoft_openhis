@@ -122,7 +122,7 @@ export function CatalogClient({
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
   // Vòng 23 S3: tới trang đầu/cuối thì nút vừa bấm bị disable và
-  // mất tiêu điểm — chuyển về dòng trạng thái trang (aria-current);
+  // mất tiêu điểm — chuyển về dòng trạng thái trang;
   // trang giữa nút còn dùng được nên giữ nguyên tiêu điểm tại nút.
   function gotoPage(next: number) {
     // Vòng 33 S2: nút biên aria-disabled vẫn bấm được — guard
@@ -279,7 +279,7 @@ export function CatalogClient({
 
       {totalPages > 1 ? (
         <nav aria-label={`Phân trang ${caption}`} className="mt-3 flex flex-wrap items-center gap-2 text-sm font-medium text-[#4c6272]" data-testid={`${testId}-pagination`}>
-          <span ref={pageStatusRef} tabIndex={-1} role="status" aria-live="polite" aria-current="page" className="inline-flex min-h-[44px] items-center rounded-sm px-1 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">Trang {safePage} / {totalPages} — {filtered.length} dòng.</span>
+          <span ref={pageStatusRef} tabIndex={-1} role="status" aria-live="polite" className="inline-flex min-h-[44px] items-center rounded-sm px-1 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">Trang {safePage} / {totalPages} — {filtered.length} dòng.</span>
           <button
             type="button"
             data-testid={`${testId}-prev`}

@@ -108,7 +108,7 @@ describe('vòng 36 S5 mẫu 3 — bảng/form web-base-web', () => {
 
   it('giữ nguyên logic dữ liệu/ghi, aria, data-testid và đích chạm 44px', () => {
     expect(crud).toContain('aria-label={`Lưu ${config.title}`}');
-    expect(crud).toContain('aria-label="Phân trang danh sách"');
+    expect(crud).toContain('aria-label={`Phân trang ${config.title}`}');
     expect(crud).toContain('onClick={() => void submitForm()}');
     expect(browse).toContain('data-testid="server-paged-browse"');
     expect(browse).toContain('data-testid="server-pagination"');
