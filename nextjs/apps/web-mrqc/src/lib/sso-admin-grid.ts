@@ -25,7 +25,15 @@
  * Nay lệch spec -> null để component hiện lỗi tường minh, không
  * lọc/fallback lặng; tham số trang yêu cầu giữ cho tương thích
  * call-site nhưng không còn dùng làm fallback.
+ *
+ * mrqc r7 s4: row trả nguyên passthrough nên field bí mật
+ * non-null mọi cấp (cấp trên/dòng/lồng/chuỗi JSON, key Unicode)
+ * trong payload BFF/proxy lệch spec cũng fail-closed -> null như
+ * shape hỏng (server normalizeGrid đã ném lỗi từ vòng 6); bí mật
+ * null và lưới rỗng thật []/total 0 giữ nguyên.
  */
+import { hasNonNullSecretField } from './strip-payload';
+
 export interface SsoAdminGridState<T> {
   rows: T[];
   total: number;
@@ -41,6 +49,7 @@ export function ssoAdminGridState<T>(
   // theo trang yêu cầu; void để qua ESLint no-unused-vars khi build.
   void _requestedPage;
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  if (hasNonNullSecretField(data)) return null;
   const d = data as Record<string, unknown>;
   if (!Array.isArray(d.rows)) return null;
   const rows: T[] = [];
