@@ -176,7 +176,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
     <div className="space-y-6">
       <form
         onSubmit={onSearch}
-        className="rounded border border-[#d8dde0] bg-white p-4 shadow-none sm:p-5"
+        className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-t-4 border-t-[#003087] bg-white p-4 shadow-none sm:p-5"
         role="search"
         aria-label="Tìm kiếm chẩn đoán"
       >
