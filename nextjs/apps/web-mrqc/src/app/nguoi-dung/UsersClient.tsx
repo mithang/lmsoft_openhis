@@ -430,7 +430,7 @@ export function UsersClient() {
                     href={`/nguoi-dung/${encodeURIComponent(trimmedCode(r.account))}`}
                     aria-label={`Xem chi tiết người dùng ${text(r.name)} (${trimmedCode(r.account)})`}
                     data-testid={`nguoi-dung-row-${trimmedCode(r.account)}`}
-                    className="inline-flex min-h-[44px] items-center font-mono text-sm font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                    className="inline-flex min-h-[44px] max-w-full items-center font-mono text-sm font-medium text-[#003087] underline [overflow-wrap:anywhere] hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   >
                     {text(r.account)}
                   </Link>

@@ -34,7 +34,7 @@ export default async function CenterBlwsTreePage({ searchParams }: { searchParam
           {
             name: 'zyh',
             label: 'Số nhập viện',
-            placeholder: 'vd. 01000',
+            placeholder: 'Ví dụ: 01000',
           },
         ]}
         columns={[
