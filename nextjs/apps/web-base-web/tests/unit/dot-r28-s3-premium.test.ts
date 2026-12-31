@@ -27,7 +27,7 @@ describe('vòng 28 S3 biểu đồ người khám mẫu 3 (cập nhật vòng 36
     expect(src).toContain('Thống kê · 12 tháng');
     expect(src).toContain('Theo tài khoản đăng nhập');
     expect(src).toContain(
-      '<span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#003087]" />',
+      '<span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#003087] forced-colors:bg-[Highlight]" />',
     );
     expect(src).toContain(
       'rounded-sm border border-[#D0D7DE] bg-white px-3 py-1 text-xs font-bold text-[#003087]',

@@ -41,7 +41,7 @@ describe('vòng 13 S6 — CRUD dùng chung premium xanh biển', () => {
 
   it('DetailGroups: nhóm rỗng và giá trị trắng hiện tường minh, nhãn giữ dấu tiếng Việt dễ đọc', () => {
     expect(detail).toContain('Nhóm này chưa có thông tin chi tiết.');
-    expect(detail).toContain("r.value.trim() === '' ? '—' : r.value");
+    expect(detail).toContain("r.value.trim() === '' || r.value.trim() === '—'");
     expect(detail).toContain('mục thông tin');
     expect(detail).not.toContain('uppercase tracking-wide');
     expect(detail).toContain('key={`${g.title}-${gi}`}');

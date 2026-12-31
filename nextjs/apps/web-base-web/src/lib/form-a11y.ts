@@ -46,7 +46,17 @@ export function focusRestoreTarget(state: {
   disabled: boolean;
   isBody: boolean;
   hasMain: boolean;
+  /**
+   * Vòng 71 S3: nút mở còn trong DOM, không disabled nhưng
+   * không nhận được tiêu điểm nữa — visibility:hidden (vẫn có
+   * rect nên kiểm tra display:none vòng 70 lọt), nằm trong cây
+   * inert/aria-hidden, hoặc là phần tử gốc html. focus() lên
+   * nó lặng lẽ thất bại như nút đã gỡ nên phải lùi về main.
+   * Tùy chọn để nơi gọi cũ giữ nguyên hành vi; nơi gọi tính cờ
+   * từ getComputedStyle/closest('[inert],[aria-hidden]').
+   */
+  unfocusable?: boolean;
 }): 'opener' | 'main' | 'none' {
-  if (state.connected && !state.disabled && !state.isBody) return 'opener';
+  if (state.connected && !state.disabled && !state.isBody && !state.unfocusable) return 'opener';
   return state.hasMain ? 'main' : 'none';
 }
