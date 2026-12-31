@@ -143,8 +143,15 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
         </span>
       </div>
       {data.outpatientTotal === 0 && data.inpatientTotal === 0 ? (
-        <p data-testid="visit-num-empty-note" className="mt-3 min-h-[44px] min-w-0 break-words border-l-4 border-l-[#003087] bg-[#F0F4F5] px-3 py-2 text-sm leading-relaxed text-[#003087]">
-          Hệ thống gốc đã trả số liệu nhưng chưa ghi nhận lượt khám ngoại trú hay nội trú nào trong 12 tháng đang hiển thị. Các số 0 dưới đây là số liệu thật hệ thống trả về, không phải số liệu mẫu.
+        // Vòng 62 S2 mẫu 3: ghi chú số 0 thật bỏ nền xám phủ
+        // khối và chữ xanh toàn đoạn, về hộp trắng trải hết
+        // chiều ngang, viền xám mảnh, vạch trái một xanh
+        // #003087, chữ thật tối căn trái như hộp rỗng các vòng
+        // 55–61; màu chữ hộp ngoài giữ #003087 để vạch
+        // currentColor của globals.css đúng một xanh. Giữ
+        // nguyên điều kiện, câu chữ và data-testid.
+        <p data-testid="visit-num-empty-note" className="mt-3 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none">
+          <span className="min-w-0 break-words text-[#212B32] [overflow-wrap:anywhere]">Hệ thống gốc đã trả số liệu nhưng chưa ghi nhận lượt khám ngoại trú hay nội trú nào trong 12 tháng đang hiển thị. Các số 0 dưới đây là số liệu thật hệ thống trả về, không phải số liệu mẫu.</span>
         </p>
       ) : null}
       <dl className="mt-3 grid gap-3 sm:grid-cols-2">
