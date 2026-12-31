@@ -134,7 +134,7 @@ export function checkDestructiveGet(headers: Headers): CsrfVerdict {
  *   điều hướng trực tiếp/non-browser, cho qua — residual browser
  *   cũ suppress Referer như return-sso-home vòng 30.
  */
-export function isAdoptNavigation(headers: Headers): boolean {
+export function isAdoptNavigation(headers: Pick<Headers, 'get'>): boolean {
   const dest = headers.get('sec-fetch-dest');
   if (dest !== null && !['document', 'iframe'].includes(dest.trim().toLowerCase())) {
     return false;

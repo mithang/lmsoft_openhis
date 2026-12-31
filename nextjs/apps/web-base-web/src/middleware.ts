@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
+import { CURRENT_PATH_HEADER, SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
 import {
   checkDestructiveGet,
   checkSameOrigin,
@@ -173,7 +173,21 @@ export function middleware(req: NextRequest) {
     }
     return secure(NextResponse.rewrite(new URL('/login', req.url)));
   }
-  return secure(NextResponse.next());
+  // Vòng 46 S1: cookie phiên còn đó nhưng record phía máy chủ
+  // có thể đã chết (middleware không đọc được store) — ghi đè
+  // header đường trang hiện tại để requireOperator nhận lại
+  // phiên SSO đúng deep link khi lớp 2 thấy phiên chết mà
+  // cookie SSO còn sống (xem lib/require-operator.ts). Ghi đè
+  // vô điều kiện, không tin giá trị client tự khai; đường API
+  // giữ nguyên request như cũ (guard API tự trả 401).
+  if (pathname.startsWith('/api/')) {
+    return secure(NextResponse.next());
+  }
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set(CURRENT_PATH_HEADER, pathname + req.nextUrl.search);
+  return secure(
+    NextResponse.next({ request: { headers: requestHeaders } }),
+  );
 }
 
 export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'] };
