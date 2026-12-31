@@ -85,7 +85,7 @@ describe('dot-3363 UsersClient mẫu 3', () => {
   it('thanh công cụ thẻ trắng, ô nhập/nút >=44px, focus ring #003087, không teal/gradient', () => {
     expect(users).not.toContain('teal-');
     expect(users).not.toContain('min-h-[40px]');
-    expect(users).toContain('flex flex-wrap items-end gap-3 rounded-[2px] border border-[#D0D7DE] bg-white p-4 shadow-none');
+    expect(users).toContain('flex flex-wrap items-end gap-3 rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none');
     expect(users).toContain('bg-[#003087]');
     expect(users).toContain('hover:bg-[#00215C]');
     expect(users).not.toContain('gradient');
@@ -94,7 +94,7 @@ describe('dot-3363 UsersClient mẫu 3', () => {
     expect(users).toContain('focus:border-[#003087]');
     // Link tài khoản trong bảng cũng đạt đích chạm 44px.
     expect(users).toContain(
-      'inline-flex min-h-[44px] min-w-[44px] items-center break-all rounded-[2px] px-1 font-mono',
+      'inline-flex min-h-[44px] min-w-[44px] items-center break-all rounded-sm px-1 font-mono',
     );
     expect(users).toContain('text-[#003087]');
   });
@@ -115,7 +115,7 @@ describe('dot-3363 UsersClient mẫu 3', () => {
     expect(users).toContain(
       // Vòng 46 S3: lớp trong bỏ overflow-x-auto (chỉ vùng ngoài
       // role region tabIndex 0 cuộn ngang bằng bàn phím được).
-      'data-testid="nguoi-dung-table" className="his-crud-table min-w-0 max-w-full rounded-[2px]"',
+      'data-testid="nguoi-dung-table" className={`his-crud-table w-full min-w-0 max-w-none rounded-sm ${mau3EmptyTableCls}`}',
     );
     expect(users).toContain("${r.locked === true ? 'bg-[#B91C1C]' : 'bg-[#003087]'}");
     expect(users).toContain('border border-[#D0D7DE] bg-white px-3.5 py-1.5');
@@ -142,7 +142,7 @@ describe('dot-3363 UserDetailClient mẫu 3', () => {
   it('hồ sơ thẻ trắng viền xám, mục vai trò/phiên thẻ trắng, không teal/gradient', () => {
     expect(detail).not.toContain('teal-');
     expect(detail).toContain(
-      '<dl aria-label="Thông tin hồ sơ người dùng" className="grid grid-cols-1 gap-3 rounded-[2px] border border-[#D0D7DE] bg-white p-4 shadow-none sm:grid-cols-2 sm:p-5">',
+      '<dl aria-label="Thông tin hồ sơ người dùng" className="grid grid-cols-1 gap-3 rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:grid-cols-2 sm:p-5">',
     );
     expect(detail).toContain('text-[#003087]');
     expect(detail).toContain('[overflow-wrap:anywhere]');

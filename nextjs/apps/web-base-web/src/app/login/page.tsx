@@ -27,7 +27,7 @@ export default function LoginPage() {
         <div className="flex w-full max-w-none items-center gap-3">
           <span
             aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-white text-sm font-extrabold tracking-tight text-[#003087]"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-white text-sm font-extrabold tracking-tight text-[#003087]"
           >
             VH
           </span>
@@ -44,16 +44,16 @@ export default function LoginPage() {
           Danh mục, tổ chức, ứng dụng và cấu hình nền dùng chung cho toàn viện — chính xác, kiểm soát được và tra cứu nhanh theo mã.
         </p>
         <ul aria-label="Điểm chính" className="mt-4 flex flex-wrap gap-2 text-xs font-semibold text-[#1F2A33]">
-          <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left shadow-none"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#768692]" />Dữ liệu nền dùng chung</li>
-          <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left shadow-none"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#768692]" />Phân quyền theo cơ sở</li>
-          <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left shadow-none"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#768692]" />Trạng thái hiệu lực rõ ràng</li>
+          <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left shadow-none">Dữ liệu nền dùng chung</li>
+          <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left shadow-none">Phân quyền theo cơ sở</li>
+          <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left shadow-none">Trạng thái hiệu lực rõ ràng</li>
         </ul>
       </section>
       <div id="bieu-mau-dang-nhap" tabIndex={-1} className="his-login-panel w-full max-w-none scroll-mt-6 bg-white px-4 pb-10 pt-6 outline-none sm:px-6 lg:px-8">
         <Suspense fallback={<LoadingState label="Đang tải trang đăng nhập…" />}>
           <LoginForm />
         </Suspense>
-        <p className="mt-4 w-full min-w-0 max-w-none break-words rounded-sm border border-l-4 border-[#D0D7DE] border-l-[#003087] bg-white px-4 py-3 text-left text-xs leading-relaxed text-[#5A6B76] shadow-none">
+        <p className="mt-4 w-full min-w-0 max-w-none break-words rounded-sm border border-l-4 border-[#D0D7DE] border-l-[#003087] bg-white px-4 py-3 text-left text-sm leading-relaxed text-[#5A6B76] shadow-none">
           Chỉ tài khoản được cấp quyền mới vào được cổng quản trị dữ liệu cơ sở.
           Nếu chưa có tài khoản, liên hệ bộ phận quản trị hệ thống của đơn vị.
         </p>

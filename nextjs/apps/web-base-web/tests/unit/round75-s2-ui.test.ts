@@ -78,30 +78,30 @@ describe('vòng 75 S2 — src/app mẫu 3, hết chip co cụm ngoài bảng', (
 
   it('nguồn/trạng thái người dùng và hồ sơ hết chip, đỏ chỉ trạng thái khóa', () => {
     expect(code.users).toContain(
-      'className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-medium text-[#003087] shadow-none"',
+      'className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-medium text-[#003087] shadow-none"',
     );
     expect(code.users).toContain(
-      'className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#003087] shadow-none"',
+      'className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#003087] shadow-none"',
     );
     expect(code.users).toContain(
-      'className="flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2.5 text-left text-sm font-medium leading-6 text-[#003087] shadow-none"',
+      'className="flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2.5 text-left text-sm font-medium leading-6 text-[#003087] shadow-none"',
     );
     expect(code.users).toContain('Nguồn: danh sách người dùng từ hệ thống gốc.');
     expect(code.detail).toContain(
-      'className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-bold text-[#003087] shadow-none"',
+      'className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-bold text-[#003087] shadow-none"',
     );
     expect(code.detail).toContain('Chỉ đọc · Dữ liệu thật');
     expect(code.detail).toContain(
-      "className={`flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-[2px] border border-l-4 px-4 py-2 text-left text-sm font-bold shadow-none ${row.locked === true ? 'border-[#D0D7DE] border-l-[#B91C1C] bg-white text-[#B91C1C]' : 'border-[#D0D7DE] border-l-[#003087] bg-white text-[#1F2A33]'}`}",
+      "className={`flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-sm border border-l-4 px-4 py-2 text-left text-sm font-bold shadow-none ${row.locked === true ? 'border-[#D0D7DE] border-l-[#B91C1C] bg-white text-[#B91C1C]' : 'border-[#D0D7DE] border-l-[#003087] bg-white text-[#1F2A33]'}`}",
     );
     expect(code.detail).toContain(
-      'className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-bold tabular-nums text-[#003087] shadow-none"',
+      'className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-bold tabular-nums text-[#003087] shadow-none"',
     );
   });
 
   it('danh sách vai trò/cách dùng liên hệ thành hàng hết ngang, phân trang bo nhỏ', () => {
     expect(code.detail).toContain(
-      'className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left font-semibold text-[#1F2A33] shadow-none"',
+      'className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left font-semibold text-[#1F2A33] shadow-none"',
     );
     expect(code.formulation).toContain(
       'className="flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-medium text-[#1f2a33] shadow-none"',

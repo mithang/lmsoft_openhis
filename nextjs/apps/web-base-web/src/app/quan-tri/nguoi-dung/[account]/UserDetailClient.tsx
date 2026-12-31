@@ -19,7 +19,7 @@ function Field({ label, value }: { label: string; value: string }) {
   // Vòng 37 S4 mẫu 3: mỗi trường là ô trắng viền xám, nhãn xám,
   // giá trị chữ tối — không thẻ màu.
   return (
-    <div className="flex min-h-[44px] min-w-0 flex-col justify-center gap-0.5 rounded-[2px] border border-[#D0D7DE] bg-white px-4 py-3 shadow-none">
+    <div className="flex min-h-[44px] min-w-0 flex-col justify-center gap-0.5 rounded-sm border border-[#D0D7DE] bg-white px-4 py-3 shadow-none">
       <dt className="text-sm font-bold text-[#42525E]">
         {label}
       </dt>
@@ -140,10 +140,10 @@ export function UserDetailClient({ account }: { account: string }) {
 
   if (loadError) {
     return (
-      <div ref={errorRef} tabIndex={-1} role="group" aria-label="Lỗi tải hồ sơ người dùng" data-testid="nguoi-dung-detail-error" className="w-full min-w-0 max-w-none rounded-[2px] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+      <div ref={errorRef} tabIndex={-1} role="group" aria-label="Lỗi tải hồ sơ người dùng" data-testid="nguoi-dung-detail-error" className="w-full min-w-0 max-w-none rounded-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
         <ErrorState title="Không tải được hồ sơ người dùng" description={loadError} onRetry={() => { retryFocusRef.current = true; setReloadSeq((n) => n + 1); }} />
         <p className="mt-4">
-          <Link prefetch={false} href="/quan-tri/nguoi-dung" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[2px] border border-[#768692] bg-white px-4 text-sm font-semibold text-[#1F2A33] shadow-none transition hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
+          <Link prefetch={false} href="/quan-tri/nguoi-dung" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 text-sm font-semibold text-[#1F2A33] shadow-none transition hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
             <span aria-hidden="true">← </span>Quay lại danh sách người dùng
           </Link>
         </p>
@@ -152,7 +152,7 @@ export function UserDetailClient({ account }: { account: string }) {
   }
   if (row === null) {
     return (
-      <div data-testid="nguoi-dung-detail-loading" className="w-full min-w-0 max-w-none rounded-[2px] border border-[#D0D7DE] bg-white p-5 shadow-none">
+      <div data-testid="nguoi-dung-detail-loading" className="w-full min-w-0 max-w-none rounded-sm border border-[#D0D7DE] bg-white p-5 shadow-none">
         <LoadingState label="Đang tải hồ sơ người dùng…" />
       </div>
     );
@@ -163,15 +163,15 @@ export function UserDetailClient({ account }: { account: string }) {
       {/* Vòng 37 S4 mẫu 3: hồ sơ trắng viền xám, xanh #003087 duy nhất;
           thẻ định danh (chữ cái đầu, trạng thái khóa, khoa/tổ chức từ
           dòng thật) chỉ đổi trình bày. */}
-      <section ref={identityRef} tabIndex={-1} aria-label="Định danh người dùng" className="w-full max-w-none rounded-[2px] border border-[#D0D7DE] bg-white p-5 shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+      <section ref={identityRef} tabIndex={-1} aria-label="Định danh người dùng" className="w-full max-w-none rounded-sm border border-[#D0D7DE] bg-white p-5 shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
         <div className="mb-4 flex min-w-0 flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">Quản trị · Hồ sơ người dùng</p>
-          <span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-bold text-[#003087] shadow-none">
+          <span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-bold text-[#003087] shadow-none">
             Chỉ đọc · Dữ liệu thật
           </span>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-4">
-          <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[2px] bg-[#003087] text-2xl font-bold text-white shadow-none">
+          <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-sm bg-[#003087] text-2xl font-bold text-white shadow-none">
             {(row.name ?? '').trim().charAt(0).toUpperCase() || '?'}
           </span>
           <div className="min-w-0 flex-1 basis-56">
@@ -182,12 +182,12 @@ export function UserDetailClient({ account }: { account: string }) {
               {row.organizeName?.trim() ? ` · ${row.organizeName.trim()}` : ''}
             </p>
           </div>
-          <span className={`flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-[2px] border border-l-4 px-4 py-2 text-left text-sm font-bold shadow-none ${row.locked === true ? 'border-[#D0D7DE] border-l-[#B91C1C] bg-white text-[#B91C1C]' : 'border-[#D0D7DE] border-l-[#003087] bg-white text-[#1F2A33]'}`}>
+          <span className={`flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-sm border border-l-4 px-4 py-2 text-left text-sm font-bold shadow-none ${row.locked === true ? 'border-[#D0D7DE] border-l-[#B91C1C] bg-white text-[#B91C1C]' : 'border-[#D0D7DE] border-l-[#003087] bg-white text-[#1F2A33]'}`}>
             {lockText(row.locked)}{ztText(row.zt)}
           </span>
         </div>
       </section>
-      <dl aria-label="Thông tin hồ sơ người dùng" className="grid grid-cols-1 gap-3 rounded-[2px] border border-[#D0D7DE] bg-white p-4 shadow-none sm:grid-cols-2 sm:p-5">
+      <dl aria-label="Thông tin hồ sơ người dùng" className="grid grid-cols-1 gap-3 rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:grid-cols-2 sm:p-5">
         <Field label="Tài khoản" value={text(row.account)} />
         <Field label="Tên nhân viên" value={text(row.name)} />
         <Field label="Mã nhân viên" value={text(row.gh)} />
@@ -206,28 +206,28 @@ export function UserDetailClient({ account }: { account: string }) {
         />
       </dl>
 
-      <section aria-labelledby="roles-heading" className="w-full max-w-none rounded-[2px] border border-[#D0D7DE] bg-white p-5 shadow-none">
+      <section aria-labelledby="roles-heading" className="w-full max-w-none rounded-sm border border-[#D0D7DE] bg-white p-5 shadow-none">
         <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">Phân quyền · Chỉ đọc</p>
         <h2 id="roles-heading" className="mt-1 flex flex-wrap items-center gap-2.5 text-lg font-bold tracking-tight text-[#1F2A33]">
           Vai trò đang giữ
           {roles !== null && !rolesError ? (
-            <span role="status" aria-live="polite" className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-bold tabular-nums text-[#003087] shadow-none">
+            <span role="status" aria-live="polite" className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-bold tabular-nums text-[#003087] shadow-none">
               {roles.length.toLocaleString('vi-VN')} vai trò
             </span>
           ) : null}
         </h2>
         <p className="mt-1 text-sm leading-6 text-[#5A6B76]">Vai trò đọc từ dữ liệu thật của tổ chức hiện tại; mục này chỉ đọc, không gán hoặc bỏ vai trò tại đây.</p>
-        <div className="mt-3 rounded-[2px] border border-[#D0D7DE] bg-white p-4 text-sm leading-6 text-[#1F2A33] shadow-none" data-testid="nguoi-dung-roles">
+        <div className="mt-3 rounded-sm border border-[#D0D7DE] bg-white p-4 text-sm leading-6 text-[#1F2A33] shadow-none" data-testid="nguoi-dung-roles">
           {rolesError ? (
-            <span role="alert" className="flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#B91C1C] bg-white px-4 py-3 text-left font-semibold text-[#B91C1C] shadow-none">Chưa tải được vai trò: {rolesError}</span>
+            <span role="alert" className="flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#B91C1C] bg-white px-4 py-3 text-left font-semibold text-[#B91C1C] shadow-none">Chưa tải được vai trò: {rolesError}</span>
           ) : roles === null ? (
-            <span role="status" className="flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left font-semibold text-[#1F2A33] shadow-none">Đang tải vai trò…</span>
+            <span role="status" className="flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left font-semibold text-[#1F2A33] shadow-none">Đang tải vai trò…</span>
           ) : roles.length === 0 ? (
-            <span role="status" className="flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left font-semibold text-[#1F2A33] shadow-none">Người dùng này chưa được gán vai trò nào trong tổ chức hiện tại.</span>
+            <span role="status" className="flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left font-semibold text-[#1F2A33] shadow-none">Người dùng này chưa được gán vai trò nào trong tổ chức hiện tại.</span>
           ) : (
             <ul className="flex flex-wrap gap-2">
               {roles.map((r) => (
-                <li key={r.id} className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left font-semibold text-[#1F2A33] shadow-none">
+                <li key={r.id} className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left font-semibold text-[#1F2A33] shadow-none">
                   {r.name}
                   {r.code ? <span className="font-normal tabular-nums text-[#003087]">({r.code})</span> : null}
                 </li>
@@ -237,23 +237,23 @@ export function UserDetailClient({ account }: { account: string }) {
         </div>
       </section>
 
-      <section aria-labelledby="sessions-heading" className="w-full max-w-none rounded-[2px] border border-[#D0D7DE] bg-white p-5 shadow-none">
+      <section aria-labelledby="sessions-heading" className="w-full max-w-none rounded-sm border border-[#D0D7DE] bg-white p-5 shadow-none">
         <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">Đăng nhập · Chỉ đọc</p>
         <h2 id="sessions-heading" className="mt-1 flex items-center gap-2.5 text-lg font-bold tracking-tight text-[#1F2A33]">
           Phiên đang mở
         </h2>
-        <p className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left text-sm font-semibold leading-6 text-[#1F2A33] shadow-none" data-testid="nguoi-dung-sessions">
+        <p className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left text-sm font-semibold leading-6 text-[#1F2A33] shadow-none" data-testid="nguoi-dung-sessions">
           Không có điểm cuối nào trả thông tin phiên đăng nhập.
         </p>
       </section>
 
-      <p className="flex min-h-[44px] w-full min-w-0 max-w-none flex-wrap items-center gap-2 break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left text-sm font-semibold text-[#003087] shadow-none">
+      <p className="flex min-h-[44px] w-full min-w-0 max-w-none flex-wrap items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left text-sm font-semibold text-[#003087] shadow-none">
         Nguồn: hồ sơ người dùng từ hệ thống gốc.
       </p>
       <p>
         <Link prefetch={false}
           href="/quan-tri/nguoi-dung"
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[2px] border border-[#768692] bg-white px-4 text-sm font-semibold text-[#1F2A33] shadow-none transition hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 text-sm font-semibold text-[#1F2A33] shadow-none transition hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
         >
           <span aria-hidden="true">← </span>Quay lại danh sách người dùng
         </Link>

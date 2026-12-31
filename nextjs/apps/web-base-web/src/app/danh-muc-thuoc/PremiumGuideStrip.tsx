@@ -28,7 +28,7 @@ export function PremiumGuideStrip({
           >
             <span
               aria-hidden="true"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm bg-[#003087] text-sm font-bold text-white"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-[#003087] text-sm font-bold text-white"
             >
               {index + 1}
             </span>

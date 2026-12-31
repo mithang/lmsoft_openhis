@@ -51,13 +51,13 @@ describe('vòng 34 S2 giới thiệu nền tảng mẫu 3 (cập nhật vòng 38
     expect(about).toContain('aria-label="Điểm chính"');
   });
 
-  it('ba mục điểm chính trắng tối thiểu 44px chữ text-sm, chấm xanh giữ nguyên', () => {
+  it('ba mục điểm chính trắng tối thiểu 44px chữ text-sm, hết chấm trang trí (vòng 77 S2)', () => {
     expect(
       about.match(
         /flex min-h-\[44px\] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-\[#D0D7DE\] border-l-4 border-l-\[#003087\] bg-white px-4 py-2 text-left text-sm font-semibold text-\[#1F2A33\] shadow-none/g,
       ),
     ).toHaveLength(3);
-    expect(about.match(/h-1\.5 w-1\.5 shrink-0 rounded-full bg-\[#003087\]/g)).toHaveLength(4);
+    expect(about).not.toContain('h-1.5 w-1.5'); // vòng 77 S2: bỏ chấm trang trí trùng vạch trái
     expect(about).toContain('Mã nguồn mở');
     expect(about).toContain('Giấy phép Apache License 2.0');
     expect(about).toContain('Nhiều loại cơ sở dữ liệu');

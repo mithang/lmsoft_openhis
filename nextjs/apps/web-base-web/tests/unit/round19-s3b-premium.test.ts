@@ -42,9 +42,8 @@ describe('vòng 19 S3b shell: huy hiệu Đang xem bằng chữ', () => {
 
 describe('vòng 19 S3b trang chủ: viên trạng thái kết nối', () => {
   it('trạng thái từng nguồn chấm + chữ một xanh/đỏ lỗi mẫu 3, đạt AA', () => {
-    expect(home).toContain("'bg-[#FFFFFF] text-[#003087]'");
-    expect(home).toContain("'bg-[#FFFFFF] text-[#B91C1C]'");
-    expect(home).toContain("'Kết nối được'");
+    expect(home).toContain("r.status === 'Kết nối được' ? 'text-[#003087]' : 'text-[#B91C1C]'"); // vòng 77 S2: hết chip hộp trong ô bảng
+        expect(home).toContain("'Kết nối được'");
     expect(home).toContain('Chưa kết nối được — xem lỗi chi tiết');
     expect(contrast('003087', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('B91C1C', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);

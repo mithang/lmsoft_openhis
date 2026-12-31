@@ -86,7 +86,7 @@ describe('dot-3370 UsersClient mẫu 3 (cập nhật vòng 38 S4)', () => {
 
   it('3 thẻ chỉ số trắng viền xám, số vẫn suy từ dữ liệu thật', () => {
     expect(users).not.toContain('gradient');
-    const cards = users.match(/min-h-\[44px\] rounded-\[2px\] border border-\[#D0D7DE\] bg-white p-4 shadow-none/g) ?? [];
+    const cards = users.match(/min-h-\[44px\] rounded-sm border border-\[#D0D7DE\] bg-white p-4 shadow-none/g) ?? [];
     expect(cards).toHaveLength(3);
     expect(users).toContain(
       'const lockedOnPage = (rows ?? []).filter((r) => r.locked === true).length;',
@@ -98,7 +98,7 @@ describe('dot-3370 UsersClient mẫu 3 (cập nhật vòng 38 S4)', () => {
     expect(users).toContain(
       "(r.name ?? '').trim().charAt(0).toUpperCase() || '?'",
     );
-    expect(users).toContain('flex h-11 w-11 shrink-0 items-center justify-center rounded-[2px] border border-[#D0D7DE] bg-white');
+    expect(users).toContain('flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white');
     expect(users).toContain('Tên nhân viên');
   });
 });

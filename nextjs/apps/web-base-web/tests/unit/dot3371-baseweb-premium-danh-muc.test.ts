@@ -36,7 +36,7 @@ describe('dot-3371 dải hướng dẫn nhanh mẫu 3 (cập nhật vòng 38 S4)
     expect(strip).toContain('rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white p-4 shadow-none');
     expect(strip).not.toContain('gradient');
     expect(strip).not.toContain('var(--his-ocean-');
-    expect(strip).toContain('flex h-7 w-7 shrink-0 items-center justify-center rounded-sm bg-[#003087] text-sm font-bold text-white');
+    expect(strip).toContain('flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-[#003087] text-sm font-bold text-white');
     expect(strip).toContain('text-sm leading-relaxed text-[#212b32]');
     expect(strip).toContain('role="note"');
     expect(strip).toContain('sm:grid-cols-3');

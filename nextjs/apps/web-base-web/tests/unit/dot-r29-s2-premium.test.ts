@@ -34,7 +34,7 @@ describe('vòng 29 S2 hồ sơ người dùng mẫu 3 (cập nhật vòng 38 S4,
     expect(src).not.toContain('#073B5C');
     expect(src).not.toContain('#0A4D73');
     expect(src).toContain(
-      'w-full max-w-none rounded-[2px] border border-[#D0D7DE] bg-white p-5 shadow-none',
+      'w-full max-w-none rounded-sm border border-[#D0D7DE] bg-white p-5 shadow-none',
     );
     expect(src).toContain('text-xs font-bold uppercase tracking-[0.14em] text-[#003087]');
     expect(src).not.toContain('bg-[#1283C3]');
@@ -43,10 +43,10 @@ describe('vòng 29 S2 hồ sơ người dùng mẫu 3 (cập nhật vòng 38 S4,
   it('trường hồ sơ thành thẻ nhỏ trắng viền xám trong panel trắng', () => {
     expect(src).toContain('aria-label="Thông tin hồ sơ người dùng"');
     expect(src).toContain(
-      'grid grid-cols-1 gap-3 rounded-[2px] border border-[#D0D7DE] bg-white p-4 shadow-none sm:grid-cols-2',
+      'grid grid-cols-1 gap-3 rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:grid-cols-2',
     );
     expect(src).toContain(
-      'flex min-h-[44px] min-w-0 flex-col justify-center gap-0.5 rounded-[2px] border border-[#D0D7DE] bg-white px-4 py-3 shadow-none',
+      'flex min-h-[44px] min-w-0 flex-col justify-center gap-0.5 rounded-sm border border-[#D0D7DE] bg-white px-4 py-3 shadow-none',
     );
     for (const label of ['Tài khoản', 'Tên nhân viên', 'Mã nhân viên', 'Khoa', 'Tên tổ chức', 'Ngôn ngữ', 'Trạng thái khóa']) {
       expect(src).toContain(`label="${label}"`);

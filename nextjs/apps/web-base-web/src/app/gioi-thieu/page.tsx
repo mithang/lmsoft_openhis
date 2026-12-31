@@ -17,7 +17,7 @@ export const dynamic = 'force-dynamic';
  * tối, không bóng; nội dung, route, requireOperator và nhãn truy
  * cập giữ nguyên, không thêm chữ hiển thị mới.
  * Vòng 54 S2: huy hiệu/thẻ/ghi chú cuối trang thêm break-words
- * + min-w-0/max-w-full chống tràn chữ trên màn hình hẹp/phóng
+ * + min-w-0/max-w-none chống tràn chữ trên màn hình hẹp/phóng
  * to; không đổi nội dung hay tương phản (một xanh #003087).
  */
 const CARDS: { title: string; body: string }[] = [
@@ -47,7 +47,7 @@ export default async function AboutPage() {
         <div className="flex items-start justify-between gap-5">
           <div className="min-w-0">
             <p className="mb-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold uppercase tracking-wide text-[#003087] shadow-none">
-              <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />
+              
               Hệ thống thông tin bệnh viện — Base Web · Giới thiệu
             </p>
             <h1 className="mt-1 break-words text-2xl font-bold text-[#1F2A33] sm:text-3xl">Giới thiệu nền tảng Newtouch</h1>
@@ -56,9 +56,9 @@ export default async function AboutPage() {
               Trang tĩnh — nội dung giữ nguyên từ trang giới thiệu của bản gốc (không có dữ liệu máy chủ).
             </p>
             <ul aria-label="Điểm chính" className="mt-5 flex flex-wrap gap-2.5">
-              <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#1F2A33] shadow-none"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />Mã nguồn mở</li>
-              <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#1F2A33] shadow-none"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />Giấy phép Apache License 2.0</li>
-              <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#1F2A33] shadow-none"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />Nhiều loại cơ sở dữ liệu</li>
+              <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#1F2A33] shadow-none">Mã nguồn mở</li>
+              <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#1F2A33] shadow-none">Giấy phép Apache License 2.0</li>
+              <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#1F2A33] shadow-none">Nhiều loại cơ sở dữ liệu</li>
             </ul>
           </div>
           <span
