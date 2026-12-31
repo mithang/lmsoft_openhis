@@ -83,7 +83,7 @@ describe('vòng 59 S2 — trạng thái hai biểu mẫu dot-160 và hộp lỗi
 
   it('hộp rỗng trắng vạch xanh căn trái, không còn nền xám căn giữa', () => {
     expect(tools).toContain(
-      `<p role="status" className="mt-3 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-dashed border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none">\n          <span className="${SPAN}">Hạng mục này chưa có dòng tỉ lệ BHYT nào từ hệ thống gốc.</span>`,
+      `<p role="status" className="mt-3 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none">\n          <span className="${SPAN}">Hạng mục này chưa có dòng tỉ lệ BHYT nào từ hệ thống gốc.</span>`,
     );
     expect(tools).not.toContain('bg-[#f0f4f5] px-4 py-6 text-center');
   });
