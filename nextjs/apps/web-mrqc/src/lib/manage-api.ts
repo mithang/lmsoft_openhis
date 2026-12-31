@@ -782,6 +782,19 @@ export interface QcMsgSendVo {
   zkrq: string;
 }
 
+// mrqc r1 s4: kết quả ghi MsgQueue fail-closed theo spec gốc —
+// MsgQueueController.NewNotice data.Count==0 -> FAIL, SUCCESS chỉ khi
+// >=1 id (AddNotice sinh Guid không trắng); NewNoticeGroup
+// IsNullOrWhiteSpace(data) -> FAIL. Schema cũ mảng chuỗi trần /
+// chuỗi min(1) cho []/id trắng/groupId trắng qua: route tin-nhan/gui
+// báo gửi thành công count 0, groupId trắng bị dùng tiếp cho
+// NewNotice. Lệch spec ném BAD_SCHEMA -> route 502 tường minh.
+const noticeIdStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'id thông báo không được trắng');
+export const NoticeGroupIdSchema = noticeIdStr;
+export const NoticeIdsSchema = z.array(noticeIdStr).min(1);
+
 /**
  * MedicalCenter/SendMsg gốc, nguyên văn mẫu tin/nhóm:
  * nhóm "ZKNoticeBl"+UserCode (GetNoticeGroup, chưa có thì NewNoticeGroup),
@@ -826,7 +839,7 @@ export async function sendQcNotice(
     if (!(e instanceof ApiError && e.code === 40004)) throw e;
   }
   if (!groupId) {
-    groupId = await callManage('/api/MsgQueue/NewNoticeGroup', group, z.string().min(1), organizeId, MRQC_APP_ID);
+    groupId = await callManage('/api/MsgQueue/NewNoticeGroup', group, NoticeGroupIdSchema, organizeId, MRQC_APP_ID);
   }
   const content =
     'Họ tên:{xm}, số nhập viện:{jzh}, số giường:{ch}, khoa:{ks}, bác sĩ:{zyys}, hồ sơ bệnh án có bất thường kiểm soát chất lượng, ngày kiểm soát:{zkrq}, loại kiểm soát:{zklx}, văn bản hồ sơ:{hzwd}, nội dung phản hồi:{fknr}, mức độ vấn đề:{wtdj}, vui lòng xử lý kịp thời, thời hạn xử lý:{qxclsj}';
@@ -843,7 +856,7 @@ export async function sendQcNotice(
       CreatorCode: userCode,
       Recipient: zyysgh,
     },
-    z.array(z.string()),
+    NoticeIdsSchema,
     organizeId,
     MRQC_APP_ID,
   );
