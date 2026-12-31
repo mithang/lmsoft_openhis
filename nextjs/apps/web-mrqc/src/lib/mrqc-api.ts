@@ -174,7 +174,11 @@ export const DutyStaffSchema = z
   .passthrough();
 export type DutyStaff = z.infer<typeof DutyStaffSchema>;
 
-const GetTokenDataSchema = z.object({ token: z.string().min(1) }).passthrough();
+// mrqc r2 s4: token GUID trắng lọt min(1) cũ thành envelope Token
+// trắng/cache giả — MRQC.API SUCCESS chỉ trả GUID thật không trắng.
+export const GetTokenDataSchema = z
+  .object({ token: z.string().regex(/^[!-~]+$/, 'token không hợp lệ') })
+  .passthrough();
 
 let _client: ApiClient | null = null;
 function client(): ApiClient {

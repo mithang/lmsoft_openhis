@@ -23,7 +23,11 @@ import { authCenterUrl } from './env';
 export const BFF_APP_ID = 'His.NextJS';
 export const BASE_API_LICENSE = 'HIS.BaseAPI';
 
-const TokenSchema = z.object({ Token: z.string().min(1) });
+// mrqc r2 s4: token trắng lọt min(1) cũ thành Bearer trắng/cache
+// token giả — AuthCenter SUCCESS chỉ trả JWT thật không trắng.
+export const TokenSchema = z.object({
+  Token: z.string().regex(/^[!-~]+$/, 'token không hợp lệ'),
+});
 
 let _authClient: ApiClient | null = null;
 function authClient(): ApiClient {

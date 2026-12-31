@@ -41,7 +41,11 @@ export const MANAGE_TOKEN_TARGET = 'API.Manage';
 /** Tổ chức demo — giá trị mặc định đã probe (dùng khi session thiếu TopOrganizeId). */
 export const DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
 
-const AppTokenSchema = z.object({ Token: z.string().min(1) }).passthrough();
+// mrqc r2 s4: token trắng lọt min(1) cũ thành Bearer trắng/cache
+// token giả — AuthCenter SUCCESS chỉ trả JWT thật không trắng.
+export const AppTokenSchema = z
+  .object({ Token: z.string().regex(/^[!-~]+$/, 'token không hợp lệ') })
+  .passthrough();
 
 let _authClient: ApiClient | null = null;
 function authClient(): ApiClient {
