@@ -103,7 +103,9 @@ describe('vòng 42 S1 selector cây Node() typed fail-closed', () => {
     expect(baseRowsSchemaForAction('Role_GetRoleList')).toBe(RoleListTreeNodesSchema);
     expect(baseRowsSchemaForAction('User_GetSysUserSelectorTree')).toBe(SysUserSelectorTreeNodesSchema);
     expect(baseRowsSchemaForAction('User_GetPharmacyTree')).toBe(PharmacyTreeNodesSchema);
-    expect(baseRowsSchemaForAction('Duty_GetDutyList')).toBe(BaseRowsSchema);
+    // Vòng 59 S4b: Duty_GetDutyList đã typed riêng nên khóa
+    // action rows còn dùng chung chuyển sang Ward_Selectzccx.
+    expect(baseRowsSchemaForAction('Ward_Selectzccx')).toBe(BaseRowsSchema);
   });
 
   it('Rehab sffl: parentId phải đúng "0", value phải bằng id, checkstate cố định 0', () => {
