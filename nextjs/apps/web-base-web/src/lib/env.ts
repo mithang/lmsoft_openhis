@@ -77,18 +77,62 @@ export const BFF_SESSION_SECRET_MIN_LENGTH = 32;
  */
 const DEV_SECRET_PATTERN = 'devonlychangeme';
 const LEET_TO_LETTER: Record<string, string> = {
-  '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't',
-  '@': 'a', '$': 's',
+  '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '6': 'g',
+  '7': 't', '9': 'g', '@': 'a', '$': 's',
 };
-export function isKnownDevSessionSecret(value: string): boolean {
-  const normalized = value
+/**
+ * Vòng 89 S1: residual đồng dạng/dấu/leet mở rộng của vòng
+ * 86 — chuẩn hóa vòng 86 chưa gấp đồng dạng Cyrillic/Hy Lạp/
+ * chữ script/small-caps như fold khóa vòng 74/76/77/78,
+ * chưa bỏ dấu tổ hợp (NFKC gộp e + dấu sắc thành é nên mẫu
+ * lệch một dấu) và chưa gấp leet 6/9 thành g hay 1/!/| như
+ * l, nên mặc định dev lặp hai lần với một chữ đồng dạng/có
+ * dấu/leet mở rộng vẫn đủ dài >= 32 và qua cả ba chốt như
+ * secret mạnh. Nay gấp cùng họ đồng dạng, bỏ dấu tổ hợp
+ * sau NFD và gấp leet mở rộng (xét 1/!/| như l bên cạnh i
+ * vì cùng một ký tự leet đứng được cả hai chữ) trước khi so
+ * mẫu cả hai chiều. Secret thật không chứa mẫu sau gấp giữ
+ * nguyên; secret lỡ chứa mẫu chỉ cần đổi secret khác.
+ */
+const CONFUSABLE_TO_LATIN: Record<string, string> = {
+  '\u0430': 'a', '\u0435': 'e', '\u043e': 'o', '\u0440': 'p',
+  '\u0441': 'c', '\u0445': 'x', '\u0443': 'y', '\u043a': 'k',
+  '\u043c': 'm', '\u043d': 'h', '\u0442': 't', '\u0432': 'b',
+  '\u0455': 's', '\u0456': 'i', '\u0458': 'j', '\u04bb': 'h',
+  '\u0501': 'd', '\u03b1': 'a', '\u03b5': 'e', '\u03b9': 'i',
+  '\u03ba': 'k', '\u03bd': 'v', '\u03bf': 'o', '\u03c1': 'p',
+  '\u03c4': 't', '\u03c5': 'u', '\u03c7': 'x', '\u03c9': 'w',
+  '\u017f': 's', '\u0131': 'i', '\u0251': 'a', '\u0261': 'g',
+  '\u1d00': 'a', '\u0299': 'b', '\u1d04': 'c', '\u1d05': 'd',
+  '\u1d07': 'e', '\ua730': 'f', '\u0262': 'g', '\u029c': 'h',
+  '\u026a': 'i', '\u1d0a': 'j', '\u1d0b': 'k', '\u029f': 'l',
+  '\u1d0d': 'm', '\u0274': 'n', '\u1d0f': 'o', '\u1d18': 'p',
+  '\u0280': 'r', '\ua731': 's', '\u1d1b': 't', '\u1d1c': 'u',
+  '\u1d20': 'v', '\u1d21': 'w', '\u028f': 'y', '\u1d22': 'z',
+};
+function foldDevSecret(value: string, ambiguousAsL: boolean): string {
+  const folded = [...value
     .normalize('NFKC')
     .toLowerCase()
-    .replace(/[\p{Cf}\uFE00-\uFE0F\u{E0100}-\u{E01EF}]+/gu, '')
-    .replace(/[013457@$]/g, (ch) => LEET_TO_LETTER[ch] ?? ch)
+    .replace(/[\p{Cf}\uFE00-\uFE0F\u{E0100}-\u{E01EF}]+/gu, '')]
+    .map((ch) => CONFUSABLE_TO_LATIN[ch] ?? ch)
+    .join('');
+  return folded
+    .normalize('NFD')
+    .replace(/[\p{Mn}\p{Me}]+/gu, '')
+    .replace(/[01345679@$!|]/g, (ch) =>
+      ambiguousAsL && (ch === '1' || ch === '!' || ch === '|')
+        ? 'l'
+        : (LEET_TO_LETTER[ch] ?? ch),
+    )
     .replace(/[^\p{L}\p{N}]+/gu, '');
-  if (normalized.includes(DEV_SECRET_PATTERN)) return true;
-  return [...normalized].reverse().join('').includes(DEV_SECRET_PATTERN);
+}
+export function isKnownDevSessionSecret(value: string): boolean {
+  return [false, true].some((ambiguousAsL) => {
+    const normalized = foldDevSecret(value, ambiguousAsL);
+    if (normalized.includes(DEV_SECRET_PATTERN)) return true;
+    return [...normalized].reverse().join('').includes(DEV_SECRET_PATTERN);
+  });
 }
 
 export function sessionSecret(): string {
