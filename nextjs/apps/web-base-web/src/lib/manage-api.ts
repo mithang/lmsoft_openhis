@@ -405,6 +405,12 @@ function hasUnsafeResponseText(text: string): boolean {
       // chuỗi thật; VS15/VS16 trình bày thật giữ nguyên.
       (code >= 0xfe00 && code <= 0xfe0d) ||
       (code >= 0xe0100 && code <= 0xe01ef) ||
+      // Vòng 89 S4: mã chưa gán (Cn, gồm default-ignorable
+      // chưa gán U+E0002–U+E001F/U+E0080–U+E00FF/
+      // U+E01F0–U+E0FFF) và private-use (Co) trong giá trị
+      // không có glyph chuẩn, trống/ô vuông tùy font — tên/
+      // mã nhìn giống hệt mà khác chuỗi thật.
+      /[\p{Cn}\p{Co}]/u.test(ch) ||
       (code !== 0x200c && code !== 0x200d && /\p{Cf}/u.test(ch))
     ) {
       return true;
@@ -449,6 +455,10 @@ function hasUnsafeResponseKey(key: string): boolean {
       code === 0x2800 ||
       (code >= 0xfe00 && code <= 0xfe0f) ||
       (code >= 0xe0100 && code <= 0xe01ef) ||
+      // Vòng 89 S4: khóa chứa mã chưa gán (Cn) hoặc
+      // private-use (Co) nhìn như trường thật mà caller/
+      // .NET bind không khớp thành trường thiếu giả.
+      /[\p{Cn}\p{Co}]/u.test(ch) ||
       /\p{Cf}/u.test(ch)
     ) {
       return true;
