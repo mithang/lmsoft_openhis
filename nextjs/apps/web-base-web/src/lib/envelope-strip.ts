@@ -323,6 +323,26 @@ function hasControlChar(text: string): boolean {
     if (
       code <= 0x1f ||
       (code >= 0x7f && code <= 0x9f) ||
+      // Vòng 85 S4: khóa còn sót vô hình Mn/Lo (U+034F,
+      // đệm Hangul/Khmer/Mongolian), dấu phân dòng/đoạn
+      // U+2028/U+2029 và noncharacter mà giá trị chuỗi đã
+      // chốt vòng 84 — khóa nhìn như trường thật mà
+      // caller/.NET bind không khớp thành trường thiếu giả.
+      code === 0x034f ||
+      code === 0x115f ||
+      code === 0x1160 ||
+      code === 0x17b4 ||
+      code === 0x17b5 ||
+      (code >= 0x180b && code <= 0x180d) ||
+      code === 0x180f ||
+      code === 0x2028 ||
+      code === 0x2029 ||
+      code === 0x3164 ||
+      code === 0xffa0 ||
+      (code >= 0xfdd0 && code <= 0xfdef) ||
+      code === 0xfffe ||
+      code === 0xffff ||
+      (code > 0xffff && (code & 0xfffe) === 0xfffe) ||
       (code >= 0xfe00 && code <= 0xfe0f) ||
       (code >= 0xe0100 && code <= 0xe01ef) ||
       /\p{Cf}/u.test(ch)
