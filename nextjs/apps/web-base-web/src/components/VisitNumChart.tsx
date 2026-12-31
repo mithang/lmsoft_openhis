@@ -141,6 +141,8 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
   // (số thật đã tải, định dạng vi-VN đều cột), khung biểu đồ/bảng
   // viền trên xanh nhấn, chú giải thành chip ≥44px ghi rõ kiểu nét
   // bằng chữ. Không đổi dữ liệu, nhãn truy cập hay data-testid.
+  // Vòng 77 S3 a11y: vạch trái huy hiệu/ghi chú rỗng/chip chú
+  // giải có Highlight (xám nội trú GrayText) ở forced-colors.
   // Vòng 74 S2 mẫu 3: huy hiệu phạm vi và hai chip chú giải
   // thành hàng trắng hết ngang căn trái vạch trái (nội trú
   // xám phân biệt chuỗi); nét đứt chỉ còn mẫu nét nội trú.
@@ -163,7 +165,7 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
         // 55–61; màu chữ hộp ngoài giữ #003087 để vạch
         // currentColor của globals.css đúng một xanh. Giữ
         // nguyên điều kiện, câu chữ và data-testid.
-        <p data-testid="visit-num-empty-note" className="mt-3 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none">
+        <p data-testid="visit-num-empty-note" className="mt-3 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none forced-colors:border-l-[Highlight]">
           <span className="min-w-0 break-words text-[#212B32] [overflow-wrap:anywhere]">Hệ thống gốc đã trả số liệu nhưng chưa ghi nhận lượt khám ngoại trú hay nội trú nào trong 12 tháng đang hiển thị. Các số 0 dưới đây là số liệu thật hệ thống trả về, không phải số liệu mẫu.</span>
         </p>
       ) : null}

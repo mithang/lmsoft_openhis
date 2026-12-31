@@ -640,7 +640,7 @@ export function normalizeRows(data: unknown): { rows: Row[]; total: number } | n
 const mau3TableCls =
   'his-crud-table his-crud-scroll w-full max-w-full overflow-x-auto border border-[#d0d7de] bg-white shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] [&_table]:w-full [&_table]:!bg-white [&_thead_th]:!bg-[#f0f4f5] [&_thead_th]:![background-image:none] [&_thead_th]:!text-[#1f2a33] [&_thead_th]:font-bold [&_thead_th]:!border-b [&_thead_th]:!border-[#d0d7de] [&_thead_th]:![box-shadow:inset_0_-1px_0_#d0d7de] [&_tbody_tr]:!bg-white [&_tbody_tr:hover]:!bg-[#f0f4f5] [&_tbody_tr:focus-within_td]:!bg-[#f0f4f5] [&_tbody_td]:!border-b [&_tbody_td]:!border-[#e5e9ec] [&>div]:!rounded-none [&>div]:!border-0 ![scrollbar-color:#768692_#f0f4f5] [&_.his-crud-spinner]:![border-color:#003087_#d0d7de_#d0d7de] [&_tbody_td]:!text-[#1f2a33] [&_tbody_td]:align-middle [&_button:focus-visible]:!shadow-none [&_a:focus-visible]:!shadow-none';
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 py-2 text-base text-[#1f2a33] shadow-none outline-none transition placeholder:text-[#425466] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#425466] aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText] sm:text-sm';
+  'min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 py-2 text-base text-[#1f2a33] shadow-none outline-none transition placeholder:text-[#425466] forced-colors:placeholder:text-[GrayText] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#425466] aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText] sm:text-sm';
 const inputErrorCls =
   ' border-red-700 focus:border-red-700 focus:ring-red-700 focus-visible:outline-red-700 focus-visible:forced-colors:!outline-[Highlight]';
 const btnCls =
@@ -733,9 +733,35 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   // Điểm lùi khi không có trường đích trong biểu mẫu: nút Thêm
   // mới (bước tiếp theo để dùng danh sách vừa khôi phục), nút
   // đang vô hiệu thì vùng bảng cuộn ngang nhận tiêu điểm được.
+  // Vòng 77 S3 a11y: tiền kiểm đích trả tiêu điểm — đích còn
+  // trong DOM nhưng ẩn (visibility/display) hoặc trong cây
+  // inert/aria-hidden thì focus() lặng lẽ thất bại, tiêu điểm
+  // rơi về đầu trang. Kiểm từng ứng viên, xác nhận
+  // activeElement sau focus, lùi dần rồi về main như
+  // AppOrgAuthClient vòng 76. Dòng focus bị test cũ ghim giữ
+  // nguyên, tiền kiểm đứng trước dạng guard.
+  function isFocusableTarget(el: HTMLElement | null | undefined): el is HTMLElement {
+    if (!el?.isConnected) return false;
+    const style = getComputedStyle(el);
+    if (style.visibility === 'hidden' || style.visibility === 'collapse' || style.display === 'none') return false;
+    if (el.closest('[inert],[aria-hidden="true"]')) return false;
+    return true;
+  }
+  function mainTarget() {
+    return document.querySelector<HTMLElement>('main[tabindex="-1"]');
+  }
+  function focusFirst(candidates: Array<HTMLElement | null | undefined>) {
+    for (const el of candidates) {
+      if (!isFocusableTarget(el)) continue;
+      el.focus();
+      if (document.activeElement === el) return;
+    }
+  }
   function focusAddOrTable() {
     const add = addButtonRef.current;
+    if (add && !isFocusableTarget(add)) { focusFirst([tableRegionRef.current, mainTarget()]); return; }
     if (add && add.getAttribute('aria-disabled') !== 'true') { add.focus(); return; }
+    if (!isFocusableTarget(tableRegionRef.current)) { focusFirst([mainTarget()]); return; }
     tableRegionRef.current?.focus();
   }
   const [keyword, setKeyword] = useState('');
@@ -1056,7 +1082,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   useEffect(() => {
     if (!pendingListRetryFocusRef.current || loading) return;
     pendingListRetryFocusRef.current = false;
-    if (loadFailed) listRetryRef.current?.focus();
+    if (loadFailed && !isFocusableTarget(listRetryRef.current)) focusFirst([tableRegionRef.current, mainTarget()]);
+    else if (loadFailed) listRetryRef.current?.focus();
+    else if (!isFocusableTarget(tableRegionRef.current)) focusFirst([mainTarget()]);
     else tableRegionRef.current?.focus();
   }, [loading, loadFailed]);
 
@@ -1596,7 +1624,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       // dòng cũ — về dòng thông báo thành công thay vì body.
       if (savedLatest) {
         checkOpenerRef.current = null;
-        (noticeRef.current ?? tableRegionRef.current)?.focus();
+        if (noticeRef.current && !isFocusableTarget(noticeRef.current)) {
+          focusFirst([tableRegionRef.current, mainTarget()]);
+        } else (noticeRef.current ?? tableRegionRef.current)?.focus();
       }
     } catch (e) {
       // Giữ panel + lựa chọn để thử lại, không mất tập đã chọn.
@@ -1802,7 +1832,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     // lọc (cả nút ở trạng thái rỗng trong bảng) nên tiêu điểm
     // rơi về body — trả về ô từ khóa để lọc tiếp, cấu hình ẩn
     // ô từ khóa thì về vùng bảng cuộn ngang.
-    if (keywordInputRef.current) keywordInputRef.current.focus();
+    if (keywordInputRef.current && !isFocusableTarget(keywordInputRef.current)) {
+      focusFirst([tableRegionRef.current, mainTarget()]);
+    } else if (keywordInputRef.current) keywordInputRef.current.focus();
     else tableRegionRef.current?.focus();
   }
 
@@ -1811,7 +1843,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       <h2 className="break-words text-lg font-bold text-[#1f2a33] [overflow-wrap:anywhere]">{config.title}</h2>
       <p className="mt-1 break-words text-sm leading-6 text-[#425466] [overflow-wrap:anywhere]">{config.description}</p>
       {config.note ? (
-        <p className="mt-2 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#1f2a33]">
+        <p className="mt-2 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#1f2a33] forced-colors:border-l-[Highlight]">
           {config.note}
         </p>
       ) : null}
@@ -1848,7 +1880,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         </div>
       ) : null}
       {notice ? (
-        <p ref={noticeRef} tabIndex={-1} role="status" className="mt-3 flex min-h-[44px] items-center rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]">
+        <p ref={noticeRef} tabIndex={-1} role="status" className="mt-3 flex min-h-[44px] items-center rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] forced-colors:border-l-[Highlight]">
           {notice}
         </p>
       ) : null}
@@ -1894,7 +1926,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               </button>
             </>
           ) : treeState === 'ready' && treeOptions.length === 0 ? (
-            <p ref={treeEmptyRef} tabIndex={-1} role="status" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]">
+            <p ref={treeEmptyRef} tabIndex={-1} role="status" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] forced-colors:border-l-[Highlight]">
               <span className="text-[#1f2a33]">Chưa có loại từ điển nào đang dùng để chọn.</span>
             </p>
           ) : null}
@@ -1911,7 +1943,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           </button>
         </div>
       ) : parentField && parentState === 'ready' && parentOptions.length === 0 ? (
-        <p role="status" className="mt-3 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087]">
+        <p role="status" className="mt-3 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] forced-colors:border-l-[Highlight]">
           <span className="text-[#1f2a33]">Chưa có cấp cha nào đang dùng để chọn.</span>
         </p>
       ) : null}
@@ -2180,7 +2212,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
       {checkPanel && checkPanel.action.checkSelector ? (
         <div
-          className="mt-4 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white p-4 shadow-none"
+          className="mt-4 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white p-4 shadow-none forced-colors:border-l-[Highlight]"
           role="region"
           aria-label={`${checkPanel.action.label}${checkPanel.title ? ` — ${checkPanel.title}` : ''}`}
         >
@@ -2193,7 +2225,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             Lưu sẽ ghi đúng các mục đã chọn như hệ thống gốc; bỏ chọn hết là bỏ hết liên hệ.
           </p>
           {checkState === 'loading' ? (
-            <p className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none" role="status">
+            <p className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none forced-colors:border-l-[Highlight]" role="status">
               <span className="min-w-0 break-words text-[#1f2a33] [overflow-wrap:anywhere]">Đang tải danh sách {checkPanel.action.checkSelector.label.toLowerCase()}…</span>
             </p>
           ) : checkState === 'error' ? (
@@ -2216,12 +2248,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               </button>
             </div>
           ) : checkPanel.options.length === 0 ? (
-            <p className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none">
+            <p className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none forced-colors:border-l-[Highlight]">
               <span className="min-w-0 break-words text-[#1f2a33] [overflow-wrap:anywhere]">Chưa có {checkPanel.action.checkSelector.label.toLowerCase()} nào đang dùng trong danh mục.</span>
             </p>
           ) : (
             <>
-              <p className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none" role="status">
+              <p className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none forced-colors:border-l-[Highlight]" role="status">
                 <span className="min-w-0 break-words tabular-nums text-[#1f2a33] [overflow-wrap:anywhere]">Đã chọn {checkPanel.selected.length.toLocaleString('vi-VN')}/{checkPanel.options.length.toLocaleString('vi-VN')} mục.</span>
               </p>
               <div role="region" aria-label={`Danh sách chọn ${checkPanel.action.checkSelector.label.toLowerCase()}, cuộn để xem thêm mục`} tabIndex={0} className="mt-2 grid max-h-72 grid-cols-1 gap-1 overflow-y-auto rounded-none border border-[#d0d7de] bg-white p-1 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] sm:grid-cols-2 lg:grid-cols-3">
@@ -2282,7 +2314,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 // (vd qua hộp xác nhận) thì về vùng bảng.
                 const opener = checkOpenerRef.current;
                 checkOpenerRef.current = null;
-                if (opener?.isConnected) opener.focus();
+                if (opener?.isConnected && !isFocusableTarget(opener)) {
+                  focusFirst([tableRegionRef.current, mainTarget()]);
+                } else if (opener?.isConnected) opener.focus();
                 else tableRegionRef.current?.focus();
               }}
             >
@@ -2293,13 +2327,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       ) : null}
 
       {editLoading ? (
-        <p role="status" className="mt-4 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none">
+        <p role="status" className="mt-4 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none forced-colors:border-l-[Highlight]">
           <span className="min-w-0 break-words text-[#1f2a33] [overflow-wrap:anywhere]">Đang tải bản ghi để sửa…</span>
         </p>
       ) : null}
 
       {form && config.submitAction ? (
-        <div role="region" aria-label={`${editingId ? 'Sửa' : 'Thêm mới'} ${config.title}`} className="mt-4 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white p-4 shadow-none">
+        <div role="region" aria-label={`${editingId ? 'Sửa' : 'Thêm mới'} ${config.title}`} className="mt-4 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white p-4 shadow-none forced-colors:border-l-[Highlight]">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <h3 className="text-base font-semibold text-[#1f2a33]">
               {editingId ? 'Sửa bản ghi' : 'Thêm mới'}
