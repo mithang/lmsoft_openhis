@@ -9,6 +9,7 @@ import {
   withMustChangePassword,
 } from '@/lib/must-change-password';
 import {
+  clearSessionCookieHeader,
   createSession,
   destroySession,
   getSession,
@@ -86,7 +87,18 @@ export async function GET(req: NextRequest) {
   // trả response — bị hủy song song trong lúc await validate thì
   // về login, không 302 về đích với cookie chết).
   const keepCurrentOrLogin = (): NextResponse => {
-    if (!current || !getSession(sessionId)) return redirectTo(loginLocation);
+    if (!current || !getSession(sessionId)) {
+      // Vòng 46 S1: cookie BFF trình kèm mà record đã chết thì
+      // xóa luôn cookie chết trong response về /login — để lại
+      // thì middleware cứ thấy cookie mà cho qua, requireOperator
+      // lại chuyển sang adopt, và biểu mẫu đăng nhập mang theo
+      // cookie chết tới lần mint kế tiếp. Không có cookie trình
+      // kèm thì không phát Set-Cookie như cũ.
+      return redirectTo(
+        loginLocation,
+        sessionId ? clearSessionCookieHeader() : undefined,
+      );
+    }
     // dot-3395: đã có phiên vẫn đồng bộ cookie trượt khi tới hạn
     // throttle — không mint phiên mới, không đổi đích.
     // Vòng 28 S2: phiên hạn chế must-change đi thẳng trang đổi

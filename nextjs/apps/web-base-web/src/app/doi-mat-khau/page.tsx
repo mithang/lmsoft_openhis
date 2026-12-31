@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
 import { LogoutButton } from '@/components/LogoutButton';
 import { operatorMustChangePassword } from '@/lib/must-change-password';
+import { redirectToLoginOrSsoAdopt } from '@/lib/require-operator';
 import { SESSION_COOKIE, getSession } from '@/lib/session';
 import { ChangePasswordClient } from './ChangePasswordClient';
 
@@ -32,7 +32,10 @@ export const dynamic = 'force-dynamic';
  */
 export default async function MustChangePasswordPage() {
   const operator = getSession((await cookies()).get(SESSION_COOKIE)?.value);
-  if (!operator) redirect('/login');
+  // Vòng 46 S1: cookie BFF chết còn đó mà cookie SSO còn sống
+  // thì nhận lại phiên SSO (adopt tự đưa về đây nếu còn cờ hạn
+  // chế) thay vì đá về biểu mẫu đăng nhập như requireOperator.
+  if (!operator) return redirectToLoginOrSsoAdopt();
   const mustChangePassword = operatorMustChangePassword(operator);
   return (
     <main className="flex min-h-dvh w-full max-w-none flex-col justify-center bg-white px-4 py-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-6 lg:px-8">
