@@ -58,7 +58,7 @@ describe('vòng 59 S2 — trạng thái hai biểu mẫu dot-160 và hộp lỗi
       '<p role="alert" className="mt-3 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 forced-colors:border-l-[Highlight] bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere]">',
     );
     expect(crud).toContain(
-      '<div className="mt-3 flex w-full min-w-0 max-w-none flex-wrap items-center gap-2 rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [&_[role=alert]]:!border-l-0 [&_[role=alert]]:!pl-0">',
+      '<div className="mt-3 flex w-full min-w-0 max-w-none flex-wrap items-center gap-2 rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [&_[role=alert]]:!border-l-0 [&_[role=alert]]:!pl-0 forced-colors:border-l-[Highlight]">', // vòng 78 S3: vạch đỏ Highlight
     );
     // Nút tải lại vẫn ngoài vùng live, span lỗi giữ nguyên.
     expect(crud).toContain(

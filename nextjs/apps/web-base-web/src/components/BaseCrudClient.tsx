@@ -1848,7 +1848,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         </p>
       ) : null}
       {error ? (
-        <div className="mt-3 flex w-full min-w-0 max-w-none flex-wrap items-center gap-2 rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [&_[role=alert]]:!border-l-0 [&_[role=alert]]:!pl-0">
+        <div className="mt-3 flex w-full min-w-0 max-w-none flex-wrap items-center gap-2 rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [&_[role=alert]]:!border-l-0 [&_[role=alert]]:!pl-0 forced-colors:border-l-[Highlight]">
           {/* Vòng 51 S3 a11y: role="alert" chỉ bọc câu chữ lỗi, nút tải lại nằm ngoài vùng live assertive.
               Vòng 59 S2 mẫu 3: hộp lỗi trắng vạch trái đỏ, bỏ viền
               hồng mỏng border-red-200; globals.css gắn vạch trái
@@ -1918,7 +1918,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           </label>
           {treeState === 'error' ? (
             <>
-              <p role="alert" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087]">
+              <p role="alert" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] forced-colors:border-l-[Highlight]">
                 <span className="text-[#1f2a33]">Không tải được cây loại từ điển. Vui lòng thử tải lại; danh sách mục chỉ hiện sau khi chọn được loại.</span>
               </p>
               <button type="button" ref={treeRetryRef} className={btnGhostCls} aria-label={`Tải lại cây loại từ điển — ${config.title}`} onClick={() => { pendingTreeFocusRef.current = true; void loadTree(); }}>
@@ -1935,7 +1935,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
       {parentField && parentState === 'error' ? (
         <div className="mt-3 flex flex-wrap items-end gap-2">
-          <p role="alert" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087]">
+          <p role="alert" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] forced-colors:border-l-[Highlight]">
             <span className="text-[#1f2a33]">Không tải được cây cấp cha. Danh sách vẫn xem được; khi sửa, cấp cha hiện tại được giữ nguyên cho tới khi tải lại được cây.</span>
           </p>
           <button type="button" ref={parentRetryRef} className={btnGhostCls} aria-label={`Tải lại cây cấp cha — ${config.title}`} onClick={() => { pendingParentFocusRef.current = true; void loadParentTree(); }}>
@@ -1950,7 +1950,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
       {codeFields.some((f) => codeStates[f.name] === 'error') ? (
         <div className="mt-3 flex flex-wrap items-end gap-2">
-          <p role="alert" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087]">
+          <p role="alert" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] forced-colors:border-l-[Highlight]">
             <span className="text-[#1f2a33]">Không tải được danh sách chọn ({codeFields.filter((f) => codeStates[f.name] === 'error').map((f) => f.label).join(', ')}). Danh sách vẫn xem được; khi sửa, giá trị hiện tại được giữ nguyên cho tới khi tải lại được danh sách.</span>
           </p>
           <button type="button" ref={codeRetryRef} className={btnGhostCls} aria-label={`Tải lại danh sách chọn ${codeFields.filter((f) => codeStates[f.name] === 'error').map((f) => f.label).join(', ')} — ${config.title}`} onClick={() => { pendingCodeFocusRef.current = true; void loadCodeSelectors(); }}>
@@ -2230,7 +2230,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             </p>
           ) : checkState === 'error' ? (
             <div className="mt-3 flex flex-wrap items-end gap-2">
-              <p role="alert" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087]">
+              <p role="alert" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] forced-colors:border-l-[Highlight]">
                 <span className="text-[#1f2a33]">Không tải được danh sách {checkPanel.action.checkSelector.label.toLowerCase()}.
                 Liên hệ hiện tại được giữ nguyên; tải lại được danh sách mới lưu được.</span>
               </p>

@@ -93,10 +93,10 @@ describe('vòng 77 S3 — placeholder GrayText ở forced-colors', () => {
 });
 
 describe('vòng 77 S3 — vạch nhấn có Highlight/GrayText ở forced-colors', () => {
-  it('BaseCrudClient: 10/15 vạch trái Highlight (5 vạch residual guard)', () => {
+  it('BaseCrudClient: 15/15 vạch trái Highlight (vòng 78 đóng residual)', () => {
     expect(count(crud, 'border-l-[#003087]')).toBe(14);
     expect(count(crud, 'border-l-red-700')).toBe(1);
-    expect(count(crud, 'forced-colors:border-l-[Highlight]')).toBe(10);
+    expect(count(crud, 'forced-colors:border-l-[Highlight]')).toBe(15); // vòng 78 S3
   });
 
   it('LogoutButton: vạch đỏ hộp lỗi có Highlight', () => {
@@ -104,11 +104,11 @@ describe('vòng 77 S3 — vạch nhấn có Highlight/GrayText ở forced-colors
     expect(count(logout, 'forced-colors:border-l-[Highlight]')).toBe(1);
   });
 
-  it('VisitNumChart: 3/5 vạch xanh Highlight, 1/2 vạch xám GrayText', () => {
+  it('VisitNumChart: 5/5 vạch xanh Highlight, 2/2 vạch xám GrayText (vòng 78)', () => {
     expect(count(visit, 'border-l-[#003087]')).toBe(5);
     expect(count(visit, 'border-l-[#768692]')).toBe(2);
-    expect(count(visit, 'forced-colors:border-l-[Highlight]')).toBe(3);
-    expect(count(visit, 'forced-colors:border-l-[GrayText]')).toBe(1);
+    expect(count(visit, 'forced-colors:border-l-[Highlight]')).toBe(5); // vòng 78 S3
+    expect(count(visit, 'forced-colors:border-l-[GrayText]')).toBe(2); // vòng 78 S3
   });
 
   it('LoginForm: liên kết SSO có Highlight (dòng chữ SSO là residual guard)', () => {
@@ -116,15 +116,10 @@ describe('vòng 77 S3 — vạch nhấn có Highlight/GrayText ở forced-colors
     expect(count(login, 'forced-colors:border-l-[Highlight]')).toBe(2);
   });
 
-  it('không còn vạch nhấn thiếu Highlight/GrayText cùng dòng (trừ residual guard)', () => {
+  it('không còn vạch nhấn thiếu Highlight/GrayText cùng dòng', () => {
     for (const src of [crud, logout, visit]) {
       for (const line of src.split('\n')) {
-        // Residual guard chuỗi chính xác: hộp lỗi + bốn hộp
-        // alert BaseCrudClient, huy hiệu phạm vi VisitNumChart.
-        if (line.includes('[&_[role=alert]]:!border-l-0')) continue;
-        if (line.includes('role="alert" className="min-w-0 flex-1 basis-64')) continue;
-        if (line.includes('text-xs font-bold text-[#003087] shadow-none')) continue;
-        if (line.includes('bg-white px-3 py-1 text-left shadow-none')) continue;
+        // Vòng 78 S3 đóng residual: không còn miễn trừ dòng nào.
         if (line.includes('border-l-[#003087]') || line.includes('border-l-red-700')) {
           expect(line).toContain('forced-colors:border-l-[Highlight]');
         }
