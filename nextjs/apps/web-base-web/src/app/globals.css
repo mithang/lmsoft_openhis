@@ -4625,3 +4625,159 @@ html {
     font-size: 1.25rem;
   }
 }
+
+/* Vòng 78 S5 web-base-web — rà CSS mẫu 3 (thanh trên xanh đậm
+   #003087, menu ngang trắng, không thanh bên, nội dung trải hết
+   màn hình, trắng trong nghiêm túc, một màu xanh, không chuyển
+   màu). Năm phần còn sót của năm chế độ hiển thị được sửa tối
+   thiểu tại đây, đặt cuối tệp để thắng lớp trước cùng độ ưu
+   tiên, không thêm mã màu mới:
+   (1) tương phản cưỡng bức đã trả thanh cuộn và vòng quay tải
+   về màu hệ thống ở các vòng trước, nhưng hai khung bảng khai
+   màu thanh cuộn và màu viền vòng quay ở mức cưỡng bức cao
+   nhất tại chỗ nên quy tắc không cưỡng bức không thắng được;
+   (2) người dùng yêu cầu tăng tương phản đã nhận viền, nền
+   tiêu đề và nền dòng bảng đậm lên ở các vòng trước, nhưng
+   khung bảng khai các màu đó ở mức cưỡng bức cao nhất tại chỗ
+   với màu rất nhạt nên vẫn ngoài tầm các quy tắc trước;
+   (3) in ấn đã trả bảng về đen trên giấy trắng từ trước, nhưng
+   viền ô dữ liệu và bóng trong dưới ô tiêu đề khai cưỡng bức
+   mức cao nhất tại chỗ vẫn xám rất nhạt trên giấy;
+   (4) giảm chuyển động vòng 73 tới 77 đã rút phần tử giả trong
+   trang, lớp nền hộp thoại, chuyển cảnh xem và phụ đề, chưa
+   chạm tay nắm cùng rãnh thanh trượt và nút chọn tệp tên cũ;
+   (5) chữ ô nhập 16px chống trình duyệt di động tự phóng to ở
+   vòng 73 ghim mọi ô nhập về đúng 16px trên thiết bị cảm ứng,
+   vòng 76 và 77 mới khôi phục chữ 18px và 20px, nên ô nhập
+   khai chữ 24px và 30px vẫn bị thu nhỏ dù cỡ khai đã trên
+   ngưỡng phóng to. */
+
+/* (1) Thanh cuộn và vòng quay tải trong khung bảng khai cưỡng
+   bức mức cao nhất tại chỗ được thắng bằng cùng mức cưỡng bức
+   theo màu hệ thống, khớp thanh cuộn và vòng quay tải vòng
+   trước; cung trên vòng quay theo màu chữ hệ thống, vòng nền
+   xám hệ thống như trước. */
+@media (forced-colors: active) {
+  [class~='![scrollbar-color:#768692_#f0f4f5]'] {
+    scrollbar-color: CanvasText Canvas !important;
+  }
+  [class~='[&_.his-crud-spinner]:![border-color:#003087_#d0d7de_#d0d7de]']
+    .his-crud-spinner {
+    border-color: GrayText !important;
+    border-top-color: CanvasText !important;
+  }
+}
+
+/* (2) Tăng tương phản: viền ô dữ liệu bảng khai cưỡng bức mức
+   cao nhất tại chỗ đậm về viền điều khiển mẫu 3, nền ô tiêu
+   đề đậm về xám tiêu đề mẫu 3, nền dòng khi di chuột và nền ô
+   khi dòng chứa tiêu điểm đậm về viền mẫu 3 như nền di chuột
+   vòng 75; bản cưỡng bức tại chỗ được thắng bằng cùng mức
+   cưỡng bức, chữ chính và chữ một xanh trên các nền đó vẫn
+   đạt tương phản như các vòng trước đã đo. */
+@media (prefers-contrast: more) {
+  [class~='[&_tbody_td]:!border-[#e5e9ec]'] tbody td {
+    border-color: var(--his-mau3-control-border) !important;
+  }
+  [class~='[&_thead_th]:!bg-[#f0f4f5]'] thead th {
+    background-color: var(--his-mau3-header-grey) !important;
+  }
+  [class~='[&_tbody_tr:hover]:!bg-[#f0f4f5]'] tbody tr:hover,
+  [class~='[&_tbody_tr:focus-within_td]:!bg-[#f0f4f5]'] tbody tr:focus-within td {
+    background-color: var(--his-mau3-border) !important;
+  }
+}
+
+/* (3) In ấn chỉ còn nội dung trên giấy trắng: viền ô dữ liệu
+   bảng khai cưỡng bức mức cao nhất tại chỗ thành đen như viền
+   bảng in từ trước, bóng trong dưới ô tiêu đề bỏ hẳn để đường
+   kẻ tiêu đề chỉ còn viền đen rõ nét trên giấy. */
+@media print {
+  [class~='[&_tbody_td]:!border-[#e5e9ec]'] tbody td {
+    border-color: black !important;
+  }
+  [class~='[&_thead_th]:![box-shadow:inset_0_-1px_0_#d0d7de]'] thead th {
+    box-shadow: none !important;
+  }
+}
+
+/* (4) Giảm chuyển động rút cả thời lượng, độ trễ và số vòng
+   lặp của tay nắm cùng rãnh thanh trượt hai họ trình duyệt và
+   nút chọn tệp theo tên cũ về gần như không và một vòng, khớp
+   vòng 44 và 73 tới 77, nên trạng thái cuối hiện ngay. Tách
+   nhóm theo họ để trình duyệt không hiểu một phần tử giả
+   không bỏ cả khối; trạng thái hiển thị cuối giữ nguyên. */
+@media (prefers-reduced-motion: reduce) {
+  *::-webkit-slider-thumb,
+  *::-webkit-slider-runnable-track {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0.01ms !important;
+  }
+  *::-moz-range-thumb,
+  *::-moz-range-track,
+  *::-moz-range-progress {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0.01ms !important;
+  }
+  *::-webkit-file-upload-button {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0.01ms !important;
+  }
+}
+
+/* (5) Mọi thiết bị có bất kỳ con trỏ thô nào đều giữ chữ 24px
+   và 30px khai tại chỗ cho ô nhập, ô chọn, vùng chữ, vùng sửa
+   trực tiếp và vùng nhập khai bằng vai trò truy cập, thay vì
+   bị lớp vòng 73 thu về đúng 16px; hai cỡ này vẫn trên ngưỡng
+   16px nên trình duyệt di động không tự phóng to. Cỡ khai
+   theo khổ sm chỉ khôi phục từ 640px như tiện ích tại chỗ,
+   máy tính chỉ có chuột giữ nguyên mọi cỡ chữ. */
+@media (any-pointer: coarse) {
+  body input[class~='text-2xl']:not([type='checkbox']):not([type='radio']):not(
+      [type='hidden']
+    ):not([type='range']):not([type='color']):not([type='file']),
+  body select[class~='text-2xl'],
+  body textarea[class~='text-2xl'],
+  body [contenteditable][class~='text-2xl']:not([contenteditable='false']),
+  body [role='textbox'][class~='text-2xl']:not([aria-disabled='true']),
+  body [role='searchbox'][class~='text-2xl']:not([aria-disabled='true']),
+  body [role='spinbutton'][class~='text-2xl']:not([aria-disabled='true']),
+  body [role='combobox'][class~='text-2xl']:not([aria-disabled='true']) {
+    font-size: 1.5rem;
+  }
+}
+@media (any-pointer: coarse) and (min-width: 640px) {
+  body input[class~='sm:text-2xl']:not([type='checkbox']):not([type='radio']):not(
+      [type='hidden']
+    ):not([type='range']):not([type='color']):not([type='file']),
+  body select[class~='sm:text-2xl'],
+  body textarea[class~='sm:text-2xl'],
+  body [contenteditable][class~='sm:text-2xl']:not([contenteditable='false']),
+  body [role='textbox'][class~='sm:text-2xl']:not([aria-disabled='true']),
+  body [role='searchbox'][class~='sm:text-2xl']:not([aria-disabled='true']),
+  body [role='spinbutton'][class~='sm:text-2xl']:not([aria-disabled='true']),
+  body [role='combobox'][class~='sm:text-2xl']:not([aria-disabled='true']) {
+    font-size: 1.5rem;
+  }
+  body input[class~='sm:text-3xl']:not([type='checkbox']):not([type='radio']):not(
+      [type='hidden']
+    ):not([type='range']):not([type='color']):not([type='file']),
+  body select[class~='sm:text-3xl'],
+  body textarea[class~='sm:text-3xl'],
+  body [contenteditable][class~='sm:text-3xl']:not([contenteditable='false']),
+  body [role='textbox'][class~='sm:text-3xl']:not([aria-disabled='true']),
+  body [role='searchbox'][class~='sm:text-3xl']:not([aria-disabled='true']),
+  body [role='spinbutton'][class~='sm:text-3xl']:not([aria-disabled='true']),
+  body [role='combobox'][class~='sm:text-3xl']:not([aria-disabled='true']) {
+    font-size: 1.875rem;
+  }
+}
