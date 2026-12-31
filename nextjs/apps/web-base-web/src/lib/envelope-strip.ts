@@ -153,10 +153,25 @@ function foldConfusables(text: string): string {
 // khóa: khóa map tiếng Việt khác dấu thanh (bàn/bán) là hai
 // khóa thật khác nhau.
 function foldSecretKey(normalized: string): string {
+  // Vòng 76 S4: gấp cả chữ số/@/$ thay chữ (leet t0ken,
+  // passw0rd, s3cret, ap1key, c00kie, sess10nId, c0de,
+  // organize1d) — dạng gấp cũ giữ nguyên chữ số nên khóa bí
+  // mật/điều khiển viết leet lọt mọi chốt vòng 64–75.
   return normalized
     .normalize('NFD')
     .replace(/[\p{Mn}\p{Me}]+/gu, '')
+    .replace(/[013457@$]/g, (ch) => LEET_TO_LETTER[ch] ?? ch)
     .replace(/[^\p{L}\p{N}]+/gu, '');
+}
+const LEET_TO_LETTER: Record<string, string> = {
+  '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't',
+  '@': 'a', '$': 's',
+};
+function isAsciiKey(key: string): boolean {
+  for (let i = 0; i < key.length; i += 1) {
+    if (key.charCodeAt(i) > 0x7f) return false;
+  }
+  return true;
 }
 
 // Vòng 72 S4: họ bí mật xét chứa trong tên khóa đã chuẩn
@@ -201,6 +216,40 @@ const SECRET_KEY_SUBSTRINGS = [
   'verificationcode',
   'authcode',
   'resetcode',
+  // Vòng 76 S4: họ bí mật còn thiếu — pwd giữa tên (pwdHash),
+  // otp giữa tên (userOtpCode), pin/mfa/2fa/authenticator/
+  // hmac, mã khôi phục/dự phòng, câu trả lời bảo mật, chữ ký
+  // số/mã bảo mật/khóa bí mật/khóa riêng/mã xác nhận tiếng
+  // Việt, license/product/activation key-code, magic/reset
+  // link, vé Kerberos, assertion SAML/client.
+  'pwd',
+  'otpcode',
+  'otpvalue',
+  'pincode',
+  'pinvalue',
+  'mfa',
+  'twofactor',
+  '2fa',
+  'authenticator',
+  'hmac',
+  'recoverycode',
+  'backupcode',
+  'securityanswer',
+  'chukyso',
+  'mabaomat',
+  'khoabimat',
+  'khoarieng',
+  'maxacnhan',
+  'licensekey',
+  'productkey',
+  'activationkey',
+  'activationcode',
+  'invitecode',
+  'magiclink',
+  'resetlink',
+  'kerberosticket',
+  'samlassertion',
+  'clientassertion',
 ];
 
 function isStrippedKey(key: string): boolean {
@@ -225,6 +274,9 @@ function isStrippedKey(key: string): boolean {
     folded === 'otp' ||
     folded.startsWith('otp') ||
     folded.endsWith('otp') ||
+    // Vòng 76 S4: pin ở cuối tên (userPin/maPin) là mã PIN;
+    // pinyin/shippingCode chứa pin giữa từ thường giữ nguyên.
+    /pin\d*$/.test(folded) ||
     SECRET_KEY_SUBSTRINGS.some((word) => rest.includes(word))
   );
 }
@@ -352,6 +404,9 @@ function stripValue(
     const out: Record<string, unknown> = {};
     seen.set(value, out);
     const seenKeys = new Set<string>();
+    // Vòng 76 S4: trùng gấp dấu/leet ({total, tótal/t0tal})
+    // mơ hồ như trùng chuẩn hóa; bàn/bán tiếng Việt thật giữ.
+    const seenFolded = new Map<string, string>();
     for (const [k, v] of entries) {
       if (isStrippedKey(k)) continue;
       // Khóa đệm trắng/rỗng/ký tự điều khiển bị .NET bind bỏ
@@ -378,6 +433,18 @@ function stripValue(
         );
       }
       seenKeys.add(folded);
+      const secretFolded = foldSecretKey(folded);
+      const firstFolded = seenFolded.get(secretFolded);
+      if (firstFolded === undefined) {
+        seenFolded.set(secretFolded, k);
+      } else if (
+        normalizeKey(firstFolded) !== folded &&
+        (isAsciiKey(firstFolded) || isAsciiKey(k))
+      ) {
+        throw new TypeError(
+          'Dữ liệu gửi đi chứa khóa trùng gấp dấu/leet',
+        );
+      }
       out[k] = stripValue(v, depth + 1, seen);
     }
     return out;
