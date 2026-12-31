@@ -372,7 +372,20 @@ export function ClientsDataPanel() {
                     setKeyword('');
                     // Nút tự gỡ khỏi DOM sau khi xóa: trả tiêu
                     // điểm về ô tìm thay vì rơi về đầu trang.
-                    searchInputRef.current?.focus();
+                    // Vòng 80 S3 a11y: tiền kiểm ô tìm — ẩn (không rect/
+                    // visibility) hoặc trong cây inert/aria-hidden thì
+                    // focus() lặng lẽ thất bại/đưa tiêu điểm vào cây ẩn,
+                    // lùi về main tabIndex -1 (mẫu vòng 76/77).
+                    const searchInput = searchInputRef.current;
+                    if (
+                      !searchInput ||
+                      searchInput.getClientRects().length === 0 ||
+                      getComputedStyle(searchInput).visibility === 'hidden' ||
+                      getComputedStyle(searchInput).visibility === 'collapse' ||
+                      searchInput.closest('[inert],[aria-hidden="true"]')
+                    ) {
+                      document.querySelector<HTMLElement>('main[tabindex="-1"]')?.focus();
+                    } else searchInputRef.current?.focus();
                   }}
                   className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#212b32] transition hover:border-[#003087] hover:bg-[#f0f4f5] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]"
                 >

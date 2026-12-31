@@ -585,8 +585,8 @@ export function AppOrgAuthClient() {
             >
               {filtered.map((org) => (
                 <li key={org.id}>
-                  {/* Vòng 55 S3 a11y: ô tích khóa bằng aria-disabled (busy/staleAuth) thì nhãn không hiện con trỏ/hover bấm được. */}
-                  <label className={`flex min-h-[44px] ${busy || staleAuth ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-[#f0f4f5]'} items-center gap-3 px-3 py-2 text-sm text-[#212b32] transition-colors ${busy || staleAuth ? 'forced-colors:text-[GrayText]' : ''} focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[#003087] has-[:focus-visible]:bg-[#d8dde0] focus-within:forced-colors:outline-[Highlight]`}>
+                  {/* Vòng 55 S3 a11y: ô tích khóa bằng aria-disabled (busy/staleAuth) thì nhãn không hiện con trỏ/hover bấm được. Vòng 80 S3 a11y: nhãn thêm min-w 44px và nhấn dòng đã tích (nền/chữ đậm, viền Highlight ở forced-colors) như BaseCrudClient/BaseDot160Tools — trước đây dòng đã ủy quyền chỉ khác ô tích nhỏ, quét danh sách dài khó thấy. */}
+                  <label className={`flex min-h-[44px] ${busy || staleAuth ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-[#f0f4f5]'} items-center gap-3 px-3 py-2 text-sm text-[#212b32] transition-colors ${busy || staleAuth ? 'forced-colors:text-[GrayText]' : ''} focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[#003087] has-[:focus-visible]:bg-[#d8dde0] focus-within:forced-colors:outline-[Highlight] min-w-[44px] has-[:checked]:bg-[#f0f4f5] has-[:checked]:font-semibold has-[:checked]:forced-colors:outline-2 has-[:checked]:forced-colors:outline has-[:checked]:forced-colors:-outline-offset-2 has-[:checked]:forced-colors:outline-[Highlight]`}>
                     <input
                       type="checkbox"
                       aria-label={`${org.name}${org.code ? ` (${org.code})` : ''} — ủy quyền cho ứng dụng ${appName || 'đang chọn'}`}
@@ -638,7 +638,20 @@ export function AppOrgAuthClient() {
                       setQuery('');
                       // Nút tự gỡ khỏi DOM sau khi xóa: trả tiêu
                       // điểm về ô tìm cơ sở.
-                      document.getElementById(searchId)?.focus();
+                      // Vòng 80 S3 a11y: tiền kiểm ô tìm — ẩn (không rect/
+                      // visibility) hoặc trong cây inert/aria-hidden thì
+                      // focus() lặng lẽ thất bại/đưa tiêu điểm vào cây ẩn,
+                      // lùi về main tabIndex -1 (mẫu vòng 76/77).
+                      const searchInput = document.getElementById(searchId);
+                      if (
+                        !searchInput ||
+                        searchInput.getClientRects().length === 0 ||
+                        getComputedStyle(searchInput).visibility === 'hidden' ||
+                        getComputedStyle(searchInput).visibility === 'collapse' ||
+                        searchInput.closest('[inert],[aria-hidden="true"]')
+                      ) {
+                        document.querySelector<HTMLElement>('main[tabindex="-1"]')?.focus();
+                      } else document.getElementById(searchId)?.focus();
                     }}
                     className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-[#768692] bg-white px-3 text-sm font-semibold text-[#212b32] transition hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:forced-colors:outline-[Highlight]"
                   >

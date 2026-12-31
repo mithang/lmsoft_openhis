@@ -243,7 +243,20 @@ export function ChargeFeeBrowse() {
                 void fetchCategories('');
                 // Nút tự gỡ khỏi DOM sau khi xóa: trả tiêu điểm
                 // về ô tìm thay vì rơi về đầu trang.
-                searchInputRef.current?.focus();
+                // Vòng 80 S3 a11y: tiền kiểm ô tìm — ẩn (không rect/
+                // visibility) hoặc trong cây inert/aria-hidden thì
+                // focus() lặng lẽ thất bại/đưa tiêu điểm vào cây ẩn,
+                // lùi về main tabIndex -1 (mẫu vòng 76/77).
+                const searchInput = searchInputRef.current;
+                if (
+                  !searchInput ||
+                  searchInput.getClientRects().length === 0 ||
+                  getComputedStyle(searchInput).visibility === 'hidden' ||
+                  getComputedStyle(searchInput).visibility === 'collapse' ||
+                  searchInput.closest('[inert],[aria-hidden="true"]')
+                ) {
+                  document.querySelector<HTMLElement>('main[tabindex="-1"]')?.focus();
+                } else searchInputRef.current?.focus();
               }}
             >
               Xóa từ khóa

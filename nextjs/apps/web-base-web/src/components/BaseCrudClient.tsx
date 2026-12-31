@@ -1032,6 +1032,20 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     if (!pendingTreeFocusRef.current) return;
     if (treeState === 'loading' || treeState === 'idle') return;
     pendingTreeFocusRef.current = false;
+    // Vòng 80 S3 a11y: đích chờ (nút thử lại/ô chọn loại/
+    // dòng rỗng) có thể ẩn hoặc trong cây inert/aria-hidden
+    // khi effect chạy — tiền kiểm, không nhận được thì lùi
+    // vùng bảng rồi main thay vì focus() lặng lẽ thất bại.
+    const treeTarget =
+      treeState === 'error'
+        ? treeRetryRef.current
+        : treeOptions.length > 0
+          ? typeSelectRef.current
+          : treeEmptyRef.current;
+    if (!isFocusableTarget(treeTarget)) {
+      focusFirst([tableRegionRef.current, mainTarget()]);
+      return;
+    }
     if (treeState === 'error') treeRetryRef.current?.focus();
     else if (treeOptions.length > 0) typeSelectRef.current?.focus();
     else treeEmptyRef.current?.focus();
@@ -1041,12 +1055,22 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     if (!pendingParentFocusRef.current) return;
     if (parentState === 'loading' || parentState === 'idle') return;
     pendingParentFocusRef.current = false;
+    // Vòng 80 S3 a11y: nút thử lại cây cha ẩn/inert/
+    // aria-hidden thì lùi vùng bảng/main (mẫu vòng 77).
+    if (parentState === 'error' && !isFocusableTarget(parentRetryRef.current)) {
+      focusFirst([tableRegionRef.current, mainTarget()]);
+      return;
+    }
     if (parentState === 'error') { parentRetryRef.current?.focus(); return; }
     const field = config.fields.find((f) => f.parentTree);
     const fieldEl = field && form
       ? document.getElementById(crudFieldDomId(formIdPrefix, field.name))
       : null;
-    if (fieldEl) fieldEl.focus();
+    // Vòng 80 S3 a11y: trường đích trong biểu mẫu đã ẩn/
+    // inert/aria-hidden (biểu mẫu đóng lúc tải) thì lùi nút
+    // Thêm mới/vùng bảng như khi không có trường.
+    if (fieldEl && !isFocusableTarget(fieldEl)) focusAddOrTable();
+    else if (fieldEl) fieldEl.focus();
     else focusAddOrTable();
     // Chỉ chạy khi parentState đổi; form/config lấy ở lần render đó.
   }, [parentState]);
@@ -1056,12 +1080,22 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     const states = Object.values(codeStates);
     if (states.length === 0 || states.includes('loading')) return;
     pendingCodeFocusRef.current = false;
+    // Vòng 80 S3 a11y: nút thử lại chọn mã ẩn/inert/
+    // aria-hidden thì lùi vùng bảng/main (mẫu vòng 77).
+    if (states.includes('error') && !isFocusableTarget(codeRetryRef.current)) {
+      focusFirst([tableRegionRef.current, mainTarget()]);
+      return;
+    }
     if (states.includes('error')) { codeRetryRef.current?.focus(); return; }
     const field = config.fields.find((f) => f.codeSelector);
     const fieldEl = field && form
       ? document.getElementById(crudFieldDomId(formIdPrefix, field.name))
       : null;
-    if (fieldEl) fieldEl.focus();
+    // Vòng 80 S3 a11y: trường đích trong biểu mẫu đã ẩn/
+    // inert/aria-hidden (biểu mẫu đóng lúc tải) thì lùi nút
+    // Thêm mới/vùng bảng như khi không có trường.
+    if (fieldEl && !isFocusableTarget(fieldEl)) focusAddOrTable();
+    else if (fieldEl) fieldEl.focus();
     else focusAddOrTable();
     // Chỉ chạy khi codeStates đổi; form/config lấy ở lần render đó.
   }, [codeStates]);
@@ -1070,6 +1104,14 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     if (!pendingCheckFocusRef.current) return;
     if (checkState === 'loading') return;
     pendingCheckFocusRef.current = false;
+    // Vòng 80 S3 a11y: panel có thể đã đóng/ẩn trong lúc tải
+    // danh sách chọn — đích thử lại/tiêu đề tiền kiểm, không
+    // nhận được thì lùi vùng bảng/main.
+    const checkTarget = checkState === 'error' ? checkRetryRef.current : checkHeadingRef.current;
+    if (!isFocusableTarget(checkTarget)) {
+      focusFirst([tableRegionRef.current, mainTarget()]);
+      return;
+    }
     if (checkState === 'error') checkRetryRef.current?.focus();
     else checkHeadingRef.current?.focus();
   }, [checkState, checkPanel]);
@@ -1832,6 +1874,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     // lọc (cả nút ở trạng thái rỗng trong bảng) nên tiêu điểm
     // rơi về body — trả về ô từ khóa để lọc tiếp, cấu hình ẩn
     // ô từ khóa thì về vùng bảng cuộn ngang.
+    // Vòng 80 S3 a11y: không có ô từ khóa và vùng bảng cũng
+    // ẩn/inert/aria-hidden thì lùi main.
+    if (!keywordInputRef.current && !isFocusableTarget(tableRegionRef.current)) {
+      focusFirst([mainTarget()]);
+      return;
+    }
     if (keywordInputRef.current && !isFocusableTarget(keywordInputRef.current)) {
       focusFirst([tableRegionRef.current, mainTarget()]);
     } else if (keywordInputRef.current) keywordInputRef.current.focus();
@@ -2317,6 +2365,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 if (opener?.isConnected && !isFocusableTarget(opener)) {
                   focusFirst([tableRegionRef.current, mainTarget()]);
                 } else if (opener?.isConnected) opener.focus();
+                // Vòng 80 S3 a11y: nút mở đã rời DOM và vùng
+                // bảng ẩn/inert/aria-hidden thì lùi main.
+                else if (!isFocusableTarget(tableRegionRef.current)) focusFirst([mainTarget()]);
                 else tableRegionRef.current?.focus();
               }}
             >
