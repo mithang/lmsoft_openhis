@@ -12,6 +12,7 @@
  */
 
 import { normalizeSearchText } from './browse-filter';
+import { hasNonNullSecretField } from './strip-payload';
 
 export interface MenuNode {
   id: string;
@@ -43,8 +44,21 @@ const pickId = (...values: unknown[]): string => {
   return '';
 };
 
-/** Chuẩn hóa 1 node menu — chấp nhận cả camelCase lẫn PascalCase. */
+/**
+ * Chuẩn hóa 1 node menu — chấp nhận cả camelCase lẫn PascalCase.
+ * mrqc r9 s4: pick-field từng drop thầm field bí mật non-null
+ * (kể cả biến thể khóa/lồng/chuỗi JSON/giấu trong field sai kiểu)
+ * rồi trả node thành công giả — đường server đã được
+ * SysModuleRowSchema guard nhưng Shell client gọi helper này trực
+ * tiếp. Nay fail-closed throw (Shell .catch hiện menuFailed,
+ * /api/menu lỗi tường minh) như họ passthrough/validator vòng
+ * 4-8; bí mật null/thiếu, []/0/false nghiệp vụ thật, extra lành
+ * tính và menu thật SysModuleVO giữ nguyên.
+ */
 export function normalizeMenuNode(raw: unknown): MenuNode {
+  if (hasNonNullSecretField(raw)) {
+    throw new Error('dữ liệu menu chứa field bí mật không hợp lệ');
+  }
   const r = (raw ?? {}) as Record<string, unknown>;
   return {
     id: pickId(r.id, r.Id),
