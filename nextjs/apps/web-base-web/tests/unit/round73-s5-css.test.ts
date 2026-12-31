@@ -99,7 +99,7 @@ describe('vòng 73 S5 — năm chế độ hiển thị còn sót', () => {
     // về một màu hệ thống; hộp thoại nguy hiểm và thông tin cùng
     // viền trên màu nhấn hệ thống tại chỗ.
     expect(source.split('border-l-red-700').length - 1).toBe(12);
-    expect(source.split('border-l-[#B91C1C]').length - 1).toBe(2);
+    expect(source.split('border-l-[#B91C1C]').length - 1).toBe(3); // vòng 78 S5: thêm một hộp lỗi cùng lớp
     expect(source.split('border-t-red-700').length - 1).toBe(1);
     expect(layerCode).toContain(
       "[class~='border-l-red-700'],\n" +
