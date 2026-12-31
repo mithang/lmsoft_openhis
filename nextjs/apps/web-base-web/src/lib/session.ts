@@ -300,15 +300,46 @@ function copyOperator(operator: OperatorModel): OperatorModel {
  * biến thể nhất quán giữ nguyên; null cạnh giá trị thật là
  * mơ hồ như vòng 56. Cờ MustChangePassword không xét ở đây
  * (ngữ nghĩa hợp nhất vòng 65, xem snapshotOperator).
+ *
+ * Vòng 68 S1: danh sách trên còn thiếu trường phụ của
+ * chính OperatorModel.cs (rygh/userName/loginIPAddress/
+ * loginIPAddressName/loginTime/departmentName) và hai
+ * trường bí mật token/access_token — biến thể fold lệch
+ * của trường phụ vẫn vào store (đầu đọc canonical của BFF
+ * như identity sig/userName.trim() hiểu một giá trị, phía
+ * .NET bind không phân biệt hoa-thường hiểu giá trị kia,
+ * sai kiểu vỡ .trim() ở đầu xuôi), còn token/access_token
+ * non-null là bí mật phiên SSO bị lưu nguyên và getSession
+ * trả ra mọi caller, dù đường nhận phiên SSO đã lược bỏ
+ * (vòng 20) và schema BuildLoginStatusOpr chỉ nhận
+ * null/thiếu (vòng 63 S4). Nay xét đủ trường đã biết:
+ * trường phụ chuỗi cùng chốt nhất quán/đúng kiểu, trường
+ * bí mật chỉ null/thiếu thật mới qua (non-null kể cả
+ * chuỗi rỗng/số 0 là lệch spec, từ chối như mơ hồ);
+ * null/false/[] thật, biến thể nhất quán và passthrough
+ * lạ giữ nguyên.
  */
 const OPERATOR_STRING_FIELDS = [
   'userId',
   'userCode',
   'staffId',
+  'rygh',
+  'userName',
   'departmentCode',
+  'loginIPAddress',
+  'loginIPAddressName',
+  'loginTime',
   'topOrganizeId',
   'organizeId',
   'appId',
+  'departmentName',
+] as const;
+// accessToken liệt kê riêng: fold của nó khác access_token
+// (thiếu gạch dưới) nên chốt fold không tự gom hai khóa này.
+const OPERATOR_SECRET_FIELDS = [
+  'token',
+  'access_token',
+  'accessToken',
 ] as const;
 const OPERATOR_BOOL_FIELDS = [
   'isAdministrator',
@@ -368,6 +399,11 @@ function operatorSnapshotConsistent(snapshot: OperatorModel): boolean {
         value === undefined ||
         (Array.isArray(value) &&
           value.every((item) => typeof item === 'string')),
+    },
+    {
+      // Vòng 68 S1: bí mật phiên SSO không vào store.
+      fields: OPERATOR_SECRET_FIELDS,
+      valueOk: (value) => value === null || value === undefined,
     },
   ];
   for (const { fields, valueOk } of groups) {
