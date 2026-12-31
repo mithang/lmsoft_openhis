@@ -76,7 +76,8 @@ export const SESSION_COOKIE_REFRESH_INTERVAL_MS = 60 * 1000;
  * không trình cookie BFF) phình bộ nhớ vô hạn tới khi tiến
  * trình chết và mọi phiên mất theo. Cổng quản trị không có
  * 10.000 phiên đồng thời hợp lệ; chạm trần thì dọn hết hạn
- * trước, còn đầy mới loại record mint cũ nhất — phiên bị loại
+ * trước, còn đầy mới loại record lâu không hoạt động nhất
+ * (vòng 48 S1, LRU theo hoạt động) — phiên bị loại
  * đăng nhập/nhận phiên lại như hết hạn, phiên mới luôn mint
  * được thay vì sập toàn cổng.
  */
@@ -200,9 +201,12 @@ function pruneExpiredSessions(now: number, force = false): void {
 
 /**
  * Vòng 42 S5: bảo đảm còn chỗ mint mà store không vượt trần —
- * dọn hết hạn trước, vẫn đầy thì loại record mint cũ nhất
- * (thứ tự chèn của Map; xoay id chèn lại ở cuối nên phiên vừa
- * xoay không bị loại oan trước phiên mint lâu không xoay).
+ * dọn hết hạn trước, vẫn đầy thì loại record ở đầu Map.
+ * Vòng 48 S1: đầu Map phải là phiên lâu không hoạt động nhất
+ * (LRU theo hoạt động, xem touchRecord) — trước đây thứ tự
+ * Map là thứ tự mint nên phiên đang thao tác liên tục từ lâu
+ * bị loại trước phiên mint sau mà đã idle, trái cam kết trượt
+ * theo hoạt động.
  */
 function makeRoomForSession(now: number): void {
   if (store.size < SESSION_STORE_MAX) {
@@ -223,6 +227,19 @@ function slideRecord(rec: SessionRecord, now: number): number {
     rec.createdAt + SESSION_ABSOLUTE_CAP_MS,
   );
   return rec.expiresAt;
+}
+
+/**
+ * Vòng 48 S1: ghi nhận hoạt động cho thứ tự loại bỏ khi chạm
+ * trần store — đưa record về cuối Map để makeRoomForSession
+ * loại phiên lâu không hoạt động nhất thay vì phiên mint sớm
+ * nhất. Mọi đường chạm phiên còn sống (getSession,
+ * refreshSessionCookieHeader, updateSessionOperator) đều gọi;
+ * xoay id đã chèn lại ở cuối sẵn.
+ */
+function touchRecord(id: string, rec: SessionRecord): void {
+  store.delete(id);
+  store.set(id, rec);
 }
 
 /**
@@ -286,6 +303,7 @@ export function getSession(id: string | undefined | null): OperatorModel | null 
   const now = Date.now();
   if (rec.expiresAt < now) { store.delete(bareId); return null; }
   slideRecord(rec, now);
+  touchRecord(bareId, rec);
   return copyOperator(rec.operator);
 }
 
@@ -321,6 +339,7 @@ export function updateSessionOperator(
   if (rec.expiresAt < now) { store.delete(bareId); return false; }
   rec.operator = copyOperator(operator);
   slideRecord(rec, now);
+  touchRecord(bareId, rec);
   return true;
 }
 
@@ -427,6 +446,7 @@ export function refreshSessionCookieHeader(
   const now = Date.now();
   if (rec.expiresAt < now) { store.delete(bareId); return null; }
   slideRecord(rec, now);
+  touchRecord(bareId, rec);
   if (now - rec.cookieIssuedAt < SESSION_COOKIE_REFRESH_INTERVAL_MS) return null;
   rec.cookieIssuedAt = now;
   return sessionCookieHeader(bareId, rec.expiresAt);
