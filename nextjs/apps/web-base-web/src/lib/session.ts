@@ -94,6 +94,22 @@ const SESSION_ID_RE = /^[A-Za-z0-9._~-]{1,256}$/;
 const SESSION_UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/**
+ * Vòng 57 S1: nhận diện môi trường vận hành thật theo giá trị
+ * NODE_ENV đã cắt khoảng trắng, không phân biệt hoa-thường.
+ * Trước đây ba chốt an toàn (throw khi thiếu secret mạnh,
+ * từ chối id trần, cookie Secure) đều so đúng từng ký tự với
+ * 'production' nên biến thể người vận hành/custom server đặt
+ * ('Production', ' production ') làm cả ba cùng fail-open:
+ * mint phiên trần không ký, nhận id trần trình thẳng, cookie
+ * không Secure. Giá trị khác ('development', 'test',
+ * 'staging', 'prod', 'productionx', rỗng) giữ nguyên hành vi
+ * cũ — không tự đoán bí danh ngoài biến thể hoa-thường/trắng.
+ */
+function isProductionEnv(): boolean {
+  return (process.env.NODE_ENV?.trim().toLowerCase() ?? '') === 'production';
+}
+
 /** Secret đủ mạnh để ký cookie / bật signed-only (>=32, không dev). */
 function strongSessionSecret(): string | null {
   const secret = process.env.BFF_SESSION_SECRET?.trim() ?? '';
@@ -107,7 +123,7 @@ function strongSessionSecret(): string | null {
  * bao giờ chứa giá trị secret.
  */
 export function productionSessionSecretError(): string | null {
-  if (process.env.NODE_ENV !== 'production') return null;
+  if (!isProductionEnv()) return null;
   if (strongSessionSecret()) return null;
   return (
     'Thiếu cấu hình BFF_SESSION_SECRET riêng cho môi trường vận hành thật ' +
@@ -146,7 +162,7 @@ export function resolvePresentedSessionId(
     return a.length === b.length && timingSafeEqual(a, b) ? id : null;
   }
   // Id trần: production hoặc đã đặt secret mạnh -> signed-only.
-  if (process.env.NODE_ENV === 'production' || strongSessionSecret()) {
+  if (isProductionEnv() || strongSessionSecret()) {
     return null;
   }
   return presented;
@@ -401,7 +417,7 @@ export function destroySession(id: string | undefined | null): void {
  */
 export function sessionCookieSecureAttr(): string {
   const secure =
-    process.env.NODE_ENV === 'production' ||
+    isProductionEnv() ||
     /^https:\/\//i.test(process.env.NEXT_PUBLIC_APP_URL?.trim() ?? '');
   return secure ? '; Secure' : '';
 }
