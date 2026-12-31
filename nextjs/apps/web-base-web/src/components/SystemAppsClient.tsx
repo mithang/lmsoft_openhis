@@ -87,12 +87,17 @@ export function SystemAppsClient() {
   // Vòng 57 S2 mẫu 3: hộp lỗi trắng trải hết chiều ngang, vạch trái đỏ như
   // Mau3ErrorState; vạch globals.css gắn cho [role='alert'] trong hộp được
   // gỡ bằng variant trên hộp ngoài để không thành vạch đỏ thứ hai lồng nhau.
+  // Vòng 69 S2 mẫu 3: hộp lỗi/tải/chi tiết, khung gốc, hàng tìm
+  // kiếm, dòng đếm và khung bảng khai tường minh trắng trải hết
+  // chiều ngang, căn trái; khung bảng bỏ max-w-full mâu thuẫn
+  // với w-full. Xám #f0f4f5 còn lại chỉ ở đầu bảng/di chuột
+  // đúng mẫu 3 vòng 50/65, không nền xám tĩnh phủ khối.
   // Trạng thái tải cũng thành hộp trắng vạch trái một xanh #003087 như
   // Mau3LoadingState (trước là dòng chữ xám trần) — giữ nguyên chữ,
   // data-testid, ref/tiêu điểm và nút thử lại.
   if (error) {
     return (
-      <div data-testid="apps-error" className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere] [&_[role=alert]]:!border-l-0 [&_[role=alert]]:!pl-0">
+      <div data-testid="apps-error" className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-left text-sm font-bold leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere] [&_[role=alert]]:!border-l-0 [&_[role=alert]]:!pl-0">
         <p role="alert">{error}</p>
         <button type="button" ref={retryRef} data-testid="apps-retry" onClick={() => { retryFocusRef.current = true; setReloadSeq((n) => n + 1); }} className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-[#768692] bg-white px-3 py-2 text-sm font-semibold text-[#003087] transition hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:forced-colors:outline-[Highlight]">
           Thử tải lại danh sách
@@ -102,7 +107,7 @@ export function SystemAppsClient() {
   }
   if (!apps)
     return (
-      <p ref={loadingRef} tabIndex={-1} data-testid="apps-loading" role="status" aria-live="polite" className="flex min-h-[96px] w-full min-w-0 max-w-none items-center gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-sm font-medium text-[#003087] shadow-none focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight]">
+      <p ref={loadingRef} tabIndex={-1} data-testid="apps-loading" role="status" aria-live="polite" className="flex min-h-[96px] w-full min-w-0 max-w-none items-center gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight]">
         <span aria-hidden="true" className="his-crud-spinner shrink-0" />
         {/* Chữ trong span tối: màu chữ của hộp là #003087 để vạch trái globals.css (currentColor) đúng một xanh. */}
         <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Đang tải dữ liệu…</span>
@@ -110,8 +115,8 @@ export function SystemAppsClient() {
     );
 
   return (
-    <div className="min-w-0 max-w-full">
-      <div className="mb-4 flex flex-wrap items-end gap-2">
+    <div className="w-full min-w-0 max-w-none bg-white text-left">
+      <div className="mb-4 flex w-full min-w-0 max-w-none flex-wrap items-end gap-2 bg-white text-left">
         <label className="flex min-w-0 flex-1 basis-64 flex-col gap-1 text-sm font-semibold text-[#212b32]">
           Tìm kiếm ứng dụng (tên / mã ứng dụng / tên miền)
           <input
@@ -139,13 +144,13 @@ export function SystemAppsClient() {
         ) : null}
       </div>
 
-      <p role="status" aria-live="polite" className="mb-2 text-sm font-medium text-[#4c6272]" data-testid="apps-count">
+      <p role="status" aria-live="polite" className="mb-2 w-full min-w-0 max-w-none bg-white text-left text-sm font-medium text-[#4c6272]" data-testid="apps-count">
         Tổng số: {filtered.length} / {apps.length} ứng dụng
         {query.trim() ? ` — khớp từ khóa “${query.trim()}”` : ''}
       </p>
 
       {/* Vòng 50 S2 mẫu 3: bảng trắng một viền, đầu bảng xám nhạt #f0f4f5 chữ tối, bỏ khung slate bo góc của AppTable dùng chung lồng trong khung ngoài (hai viền) như lưới BaseCrud/ChargeFee/ServerPaged; không đổi dữ liệu, nhãn truy cập hay data-testid. */}
-      <div data-testid="apps-table" tabIndex={0} role="region" aria-label="Danh sách ứng dụng hệ thống, cuộn ngang để xem thêm cột" className={`his-crud-table his-crud-scroll max-w-full overflow-x-auto rounded border border-[#d8dde0] bg-white focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] w-full shadow-none [&_table]:w-full [&_table]:!bg-white [&_thead_th]:!bg-[#f0f4f5] [&_thead_th]:![background-image:none] [&_thead_th]:!text-[#212b32] [&_thead_th]:!border-b [&_thead_th]:!border-[#d8dde0] [&_tbody_tr]:!bg-white [&_tbody_tr:hover]:!bg-[#f0f4f5] [&_tbody_tr:focus-within_td]:!bg-[#f0f4f5] [&_tbody_td]:!border-b [&_tbody_td]:!border-[#e5e9ec] [&_tbody_td]:!text-[#212b32] [&>div]:!rounded-none [&>div]:!border-0 focus-visible:forced-colors:outline-[Highlight] ${mau3EmptyTableCls}`}>
+      <div data-testid="apps-table" tabIndex={0} role="region" aria-label="Danh sách ứng dụng hệ thống, cuộn ngang để xem thêm cột" className={`his-crud-table his-crud-scroll min-w-0 max-w-none overflow-x-auto rounded-sm border border-[#d8dde0] bg-white text-left focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] w-full shadow-none [&_table]:w-full [&_table]:!bg-white [&_thead_th]:!bg-[#f0f4f5] [&_thead_th]:![background-image:none] [&_thead_th]:!text-[#212b32] [&_thead_th]:!border-b [&_thead_th]:!border-[#d8dde0] [&_tbody_tr]:!bg-white [&_tbody_tr:hover]:!bg-[#f0f4f5] [&_tbody_tr:focus-within_td]:!bg-[#f0f4f5] [&_tbody_td]:!border-b [&_tbody_td]:!border-[#e5e9ec] [&_tbody_td]:!text-[#212b32] [&>div]:!rounded-none [&>div]:!border-0 focus-visible:forced-colors:outline-[Highlight] ${mau3EmptyTableCls}`}>
         <AppTable
           caption="Danh sách ứng dụng hệ thống đã đăng ký"
           columns={[
@@ -191,10 +196,10 @@ export function SystemAppsClient() {
         <section
           id="app-detail-panel"
           aria-labelledby="app-detail-title"
-          className="mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white p-4 shadow-none sm:p-5"
+          className="mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white p-4 text-left shadow-none sm:p-5"
           data-testid="app-detail"
         >
-          <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="flex w-full min-w-0 max-w-none flex-wrap items-start justify-between gap-2 bg-white text-left">
             <h2 id="app-detail-title" className="min-w-0 break-words text-lg font-semibold text-[#212b32]">{selected.appName || '(chưa đặt tên)'}</h2>
             <button
               type="button"
@@ -205,7 +210,7 @@ export function SystemAppsClient() {
               Đóng chi tiết
             </button>
           </div>
-          <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+          <dl className="mt-3 grid w-full min-w-0 max-w-none grid-cols-1 gap-x-6 gap-y-2 bg-white text-left text-sm sm:grid-cols-2">
             <div>
               <dt className="font-semibold text-[#4c6272]">Mã ứng dụng</dt>
               <dd className="break-all font-mono text-[13px] text-[#212b32]">{selected.appId}</dd>

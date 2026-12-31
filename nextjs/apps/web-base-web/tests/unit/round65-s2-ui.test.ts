@@ -43,7 +43,7 @@ const strip = (src: string) =>
     .join('\n');
 
 const detailBox =
-  'mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white p-4 shadow-none sm:p-5';
+  'mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white p-4 text-left shadow-none sm:p-5'; // vòng 69 S2: căn trái tường minh
 const formBox =
   'mt-4 grid w-full min-w-0 max-w-none grid-cols-1 gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white p-3 shadow-none sm:grid-cols-3 sm:p-4';
 

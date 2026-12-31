@@ -13,6 +13,9 @@ import { BaseCrudClient } from '@/components/BaseCrudClient';
  * màu tự khai; lưới dùng chung trắng trải hết chiều ngang, vạch
  * trái một xanh cho hộp trạng thái — giữ nguyên, không thêm lớp
  * trình bày riêng để tránh hai khung lồng nhau.
+ * Vòng 69 S2 rà lại cùng OrgsClient/SystemAppsClient: vẫn
+ * không nền xám tĩnh, không căn giữa, không đa màu tự khai;
+ * giữ nguyên thừa hưởng lưới dùng chung trắng hết ngang.
  */
 export function TopOrgsClient() {
   return (
