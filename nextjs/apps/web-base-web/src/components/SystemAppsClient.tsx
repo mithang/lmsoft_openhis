@@ -203,7 +203,14 @@ export function SystemAppsClient() {
         <AppTable
           caption="Danh sách ứng dụng hệ thống đã đăng ký"
           columns={[
-            { key: 'appName', header: 'Tên ứng dụng', render: (r: RegApp) => <span className="min-w-0 break-words [overflow-wrap:anywhere]">{r.appName || '(chưa đặt tên)'}</span> },
+            // Vòng 99 S3 a11y (residual vòng 98): nhiều dòng
+            // appName + appId cùng rỗng vẫn hợp lệ (parser chỉ
+            // chặn trùng mã không trống) nên ô tên, nút Xem/Đóng
+            // và tiêu đề panel của chúng giống hệt nhau; phân
+            // biệt bằng vị trí dòng trong danh sách gốc như
+            // OrgsClient vòng 95, không bịa tên/mã. Dòng có tên
+            // hoặc có mã (mã không trống đã duy nhất) giữ nguyên.
+            { key: 'appName', header: 'Tên ứng dụng', render: (r: RegApp) => <span className="min-w-0 break-words [overflow-wrap:anywhere]">{r.appName || '(chưa đặt tên)'}{!r.appName && !r.appId ? <span> — dòng {(apps ?? []).indexOf(r) + 1} trong danh sách ứng dụng</span> : null}</span> },
             {
               key: 'appId',
               header: 'Mã ứng dụng',
@@ -222,7 +229,7 @@ export function SystemAppsClient() {
                 <button
                   type="button"
                   data-testid={r.appId ? `app-detail-btn-${r.appId}` : `app-detail-btn-chua-co-ma-${(apps ?? []).indexOf(r)}`}
-                  aria-label={`Xem chi tiết ứng dụng ${r.appName || r.appId || '(chưa đặt tên)'}`}
+                  aria-label={r.appName || r.appId ? `Xem chi tiết ứng dụng ${r.appName || r.appId}` : `Xem chi tiết ứng dụng (chưa đặt tên) — dòng ${(apps ?? []).indexOf(r) + 1} trong danh sách ứng dụng`}
                   aria-expanded={selected !== null && selected === r}
                   aria-controls={selected !== null && selected === r ? 'app-detail-panel' : undefined}
                   onClick={(e) => { detailTriggerRef.current = e.currentTarget; const idx = (apps ?? []).indexOf(r); setSelectedIdx((prev) => (prev === idx ? null : idx)); }}
@@ -252,10 +259,10 @@ export function SystemAppsClient() {
           data-testid="app-detail"
         >
           <div className="flex w-full min-w-0 max-w-none flex-col items-start gap-2 bg-white text-left">
-            <h2 id="app-detail-title" className="min-w-0 break-words text-lg font-semibold text-[#212b32]">{selected.appName || '(chưa đặt tên)'}</h2>
+            <h2 id="app-detail-title" className="min-w-0 break-words text-lg font-semibold text-[#212b32]">{selected.appName || (selected.appId ? '(chưa đặt tên)' : `(chưa đặt tên) — dòng ${(selectedIdx ?? 0) + 1} trong danh sách ứng dụng`)}</h2>
             <button
               type="button"
-              aria-label={`Đóng chi tiết ứng dụng ${selected.appName || selected.appId || '(chưa đặt tên)'}`}
+              aria-label={selected.appName || selected.appId ? `Đóng chi tiết ứng dụng ${selected.appName || selected.appId}` : `Đóng chi tiết ứng dụng (chưa đặt tên) — dòng ${(selectedIdx ?? 0) + 1} trong danh sách ứng dụng`}
               onClick={() => { setSelectedIdx(null); if (detailTriggerRef.current && (getComputedStyle(detailTriggerRef.current).visibility === 'hidden' || getComputedStyle(detailTriggerRef.current).visibility === 'collapse' || detailTriggerRef.current.getClientRects().length === 0 || detailTriggerRef.current.closest('[inert],[aria-hidden="true"]'))) detailTriggerRef.current = null; if (!detailTriggerRef.current && !isFocusableTarget(searchRef.current)) focusMain(); else if (detailTriggerRef.current?.isConnected) detailTriggerRef.current.focus(); else searchRef.current?.focus(); }}
               className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-sm border border-[#768692] bg-white px-3 text-sm font-semibold text-[#212b32] transition hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:forced-colors:outline-[Highlight]"
             >
