@@ -53,17 +53,17 @@ describe('vòng 25 S3 thẻ bác sĩ theo chức vụ mẫu 3 (cập nhật vòn
     expect(src).toContain('tabIndex={-1}');
   });
 
-  it('trạng thái rỗng trắng viền xám căn giữa, dòng nguồn chữ phụ phẳng', () => {
+  it('trạng thái rỗng trắng viền xám căn trái hết ngang (vòng 72 S2 bỏ căn giữa), dòng nguồn chữ phụ phẳng', () => {
     expect(src).toContain('data-testid="duty-doctors-empty"');
     expect(src).toContain(
-      'mt-4 flex min-h-[44px] w-full max-w-none items-center justify-center rounded-sm border border-[#d0d7de] bg-white px-4 py-6 text-center',
+      'mt-4 flex min-h-[44px] w-full min-w-0 max-w-none items-center justify-start rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left',
     );
     expect(src).not.toContain('border-dashed');
     expect(src).toContain(
       'Chưa có bác sĩ ngoại trú nào cho chức vụ này',
     );
     expect(src).toContain(
-      'className="mt-3 flex min-h-[44px] items-center text-sm font-medium text-[#425466]"',
+      'className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words text-left text-sm font-medium text-[#425466]"',
     );
     expect(src).toContain('Nguồn: bác sĩ theo chức vụ từ hệ thống gốc.');
   });
