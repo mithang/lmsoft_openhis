@@ -251,7 +251,11 @@ describe('vòng 40 S2 selector SysMedicine_GetUsageFloat typed fail-closed', () 
     expect(basePagedSchemaForAction('SysMedicineUsage_GetGridJson')).toBe(
       SysMedicineUsageGridPagedSchema,
     );
-    expect(basePagedSchemaForAction('SysNation_GetGridJson')).toBe(BasePagedSchema);
+    // Vòng 53 S5: SysNation_GetGridJson đã typed riêng nên khóa
+    // action paged còn dùng chung chuyển sang lưới chẩn đoán.
+    expect(basePagedSchemaForAction('SysDiagnosis_GetGridJson')).toBe(
+      BasePagedSchema,
+    );
     expect(baseRowsSchemaForAction('SysMedicine_GetUsageFloat')).toBe(
       SysMedicineUsageFloatRowsSchema,
     );
