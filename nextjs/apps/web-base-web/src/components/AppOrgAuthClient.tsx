@@ -589,7 +589,7 @@ export function AppOrgAuthClient() {
                   <label className={`flex min-h-[44px] ${busy || staleAuth ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-[#f0f4f5]'} items-center gap-3 px-3 py-2 text-sm text-[#212b32] transition-colors ${busy || staleAuth ? 'forced-colors:text-[GrayText]' : ''} focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[#003087] has-[:focus-visible]:bg-[#d8dde0] focus-within:forced-colors:outline-[Highlight] min-w-[44px] has-[:checked]:bg-[#f0f4f5] has-[:checked]:font-semibold has-[:checked]:forced-colors:outline-2 has-[:checked]:forced-colors:outline has-[:checked]:forced-colors:-outline-offset-2 has-[:checked]:forced-colors:outline-[Highlight]`}>
                     <input
                       type="checkbox"
-                      aria-label={`${org.name}${org.code ? ` (${org.code})` : ''} — ủy quyền cho ứng dụng ${appName || 'đang chọn'}`}
+                      aria-label={`${org.name}${org.code ? ` (${org.code})` : org.name === '(chưa đặt tên)' ? ` — dòng ${(orgs ?? []).indexOf(org) + 1} trong danh sách cơ sở` : ''} — ủy quyền cho ứng dụng ${appName || 'đang chọn'}`}
                       data-testid={`app-org-auth-check-${org.id}`}
                       aria-invalid={groupError ? true : undefined}
                       aria-describedby={groupError ? groupErrorId : undefined}
@@ -613,6 +613,13 @@ export function AppOrgAuthClient() {
                     />
                     <span className="min-w-0 break-words [overflow-wrap:anywhere]">
                       {org.name}
+                      {/* Vòng 96 S3 a11y: dòng chưa đặt tên + không mã
+                          nêu vị trí dòng gốc như tên truy cập ô tích —
+                          nhiều dòng như vậy giống hệt nhau, không phân
+                          biệt được đang ủy quyền cơ sở nào. */}
+                      {org.name === '(chưa đặt tên)' && !org.code ? (
+                        <span className={`ml-2 text-sm font-medium text-[#4c6272]${busy || staleAuth ? ' forced-colors:text-[GrayText]' : ''}`}>— dòng {(orgs ?? []).indexOf(org) + 1} trong danh sách cơ sở</span>
+                      ) : null}
                       {org.code ? (
                         <span className={`ml-2 break-all font-mono text-sm font-medium text-[#4c6272]${busy || staleAuth ? ' forced-colors:text-[GrayText]' : ''}`}>{org.code}</span>
                       ) : null}
