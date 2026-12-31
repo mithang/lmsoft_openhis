@@ -127,7 +127,19 @@ export function identityPayloadHash(
     // Vòng 19 S5: bỏ `__proto__` cấp ngoài như strip — gán thẳng
     // đổi prototype của object hiệu lực và khóa biến mất khỏi
     // hash một cách lặng lẽ, lệch với payload đã cắt gửi upstream.
-    if (k === '__proto__' || ENVELOPE_KEYS.has(k.toLowerCase())) continue;
+    // Vòng 78 S1: khóa chữ ký/nonce so fold mở rộng như strip
+    // (foldIdentityKey dưới đây) — biến thể ngụy trang bị strip
+    // cắt khỏi payload gửi upstream nên cũng phải ngoài hash,
+    // nếu không hash phía ký lệch payload thật. Khóa envelope
+    // còn lại giữ fold hoa-thường như cũ: biến thể của chúng
+    // vẫn đi upstream và backend hash nguyên văn.
+    if (
+      k === '__proto__' ||
+      ENVELOPE_KEYS.has(k.toLowerCase()) ||
+      isIdentitySigKey(k)
+    ) {
+      continue;
+    }
     effective[k] = v;
   }
   const canonical = stableJson(effective, new Set()) ?? '{}';
@@ -160,6 +172,53 @@ function signWithSecret(secret: string, parts: string[]): string {
  */
 const MAX_STRIP_DEPTH = 64;
 
+/**
+ * Vòng 78 S1: residual vòng 77 — strip trước đây chỉ fold
+ * hoa-thường thuần nên biến thể ngụy trang identity-sig/
+ * identityS1g/identityN0nce/toàn chiều/ký tự vô hình/đồng
+ * dạng sống sót cạnh chữ ký thật. Nay so khóa qua cùng chuẩn
+ * hóa đầy đủ vòng 74/76/77 (must-change-password foldKey):
+ * NFKC, hạ hoa-thường, bỏ ký tự định dạng vô hình/biến thể
+ * và dấu phân cách, gấp đồng dạng Cyrillic/Hy Lạp về Latin,
+ * bỏ dấu tổ hợp, gấp leet (0/1/3/4/5/7/@/$) và bỏ mọi dấu
+ * phân cách còn lại. Tên canonical không chứa chữ số/@/$ nên
+ * fold của chính nó không đổi; khóa nghiệp vụ gần giống
+ * (identitySignature, identitySig2, nonce) không gấp trùng
+ * nên giữ nguyên, giá trị thật []/false/null/0 không đổi.
+ */
+const CONFUSABLE_TO_LATIN: Record<string, string> = {
+  '\u0430': 'a', '\u0435': 'e', '\u043e': 'o', '\u0440': 'p',
+  '\u0441': 'c', '\u0445': 'x', '\u0443': 'y', '\u043a': 'k',
+  '\u043c': 'm', '\u043d': 'h', '\u0442': 't', '\u0432': 'b',
+  '\u0455': 's', '\u0456': 'i', '\u0458': 'j', '\u04bb': 'h',
+  '\u0501': 'd', '\u03b1': 'a', '\u03b5': 'e', '\u03b9': 'i',
+  '\u03ba': 'k', '\u03bd': 'v', '\u03bf': 'o', '\u03c1': 'p',
+  '\u03c4': 't', '\u03c5': 'u', '\u03c7': 'x', '\u03c9': 'w',
+  '\u017f': 's', '\u0131': 'i',
+};
+const LEET_TO_LETTER: Record<string, string> = {
+  '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't',
+  '@': 'a', '$': 's',
+};
+function foldIdentityKey(key: string): string {
+  const normalized = [...key
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\p{Cf}\uFE00-\uFE0F\u{E0100}-\u{E01EF}_\-\s.]+/gu, '')]
+    .map((ch) => CONFUSABLE_TO_LATIN[ch] ?? ch)
+    .join('');
+  return normalized
+    .normalize('NFD')
+    .replace(/[\p{Mn}\p{Me}]+/gu, '')
+    .replace(/[013457@$]/g, (ch) => LEET_TO_LETTER[ch] ?? ch)
+    .replace(/[^\p{L}\p{N}]+/gu, '');
+}
+
+function isIdentitySigKey(key: string): boolean {
+  const fold = foldIdentityKey(key);
+  return fold === 'identitysig' || fold === 'identitynonce';
+}
+
 function stripIdentitySigValue(
   value: unknown,
   depth: number,
@@ -183,8 +242,8 @@ function stripIdentitySigValue(
     const out: Record<string, unknown> = {};
     seen.set(value, out);
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      const lk = k.toLowerCase();
-      if (lk === 'identitysig' || lk === 'identitynonce' || k === '__proto__') {
+      // Vòng 78 S1: fold mở rộng, không chỉ hoa-thường.
+      if (isIdentitySigKey(k) || k === '__proto__') {
         continue;
       }
       out[k] = stripIdentitySigValue(v, depth + 1, seen);
