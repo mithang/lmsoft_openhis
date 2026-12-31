@@ -8,6 +8,7 @@ import {
   ackMustChangeEnforced,
   clearMustChangeSession,
 } from '@/lib/must-change-password';
+import { AUTH_JSON_MAX_BYTES, readJsonBody } from '@/lib/json-body';
 import { validatePersonalPassword } from '@/lib/personal-password';
 import {
   SESSION_COOKIE,
@@ -47,7 +48,13 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         headers: { 'Cache-Control': 'no-store' },
       }),
     );
-  const body: unknown = await req.json().catch(() => null);
+  // Vòng 47 S4: trần body 16KiB như login (lib/json-body.ts);
+  // quá trần 413, JSON hỏng giữ 400 đối tượng cũ ở dưới.
+  const parsedBody = await readJsonBody(req, AUTH_JSON_MAX_BYTES);
+  if (!parsedBody.ok && parsedBody.reason === 'too-large') {
+    return reply({ ok: false, error: 'Dữ liệu gửi lên quá lớn' }, 413);
+  }
+  const body: unknown = parsedBody.ok ? parsedBody.value : null;
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     return reply(
       { ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên phải là đối tượng)' },

@@ -19,6 +19,7 @@ import {
   withSessionRefresh,
 } from './session';
 import { intParamOf } from './int-param';
+import { BASE_JSON_MAX_BYTES, readJsonBody } from './json-body';
 import { byteLimitError } from './utf8-byte-length';
 
 /**
@@ -544,20 +545,26 @@ export async function baseBffGet(req: NextRequest): Promise<NextResponse> {
 
 export async function baseBffPost(req: NextRequest): Promise<NextResponse> {
   // dot-523 (CARRY dot-517 #5): guard session trước khi parse body — unauth
-  // trả 401 ngay, không chạm req.json() (không lộ 400/403, không parse thừa).
+  // trả 401 ngay, không chạm body (không lộ 400/403, không parse thừa).
   if (!baseContextFromSession(req)) {
     return NextResponse.json(
       { ok: false, error: 'Phiên đăng nhập không hợp lệ' },
       { status: 401, headers: { 'Cache-Control': 'no-store' } },
     );
   }
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    // Vòng 34 S1: 400 sau guard qua withSessionRefresh (no-store).
+  // Vòng 47 S4: trần body 1MiB (lib/json-body.ts) — sanitize
+  // kẹp từng chuỗi/mảng nhưng tổng body trước đây vô hạn, một
+  // payload ghi khổng lồ bị đệm/parse nguyên khối rồi mới bị
+  // cắt. Quá trần 413 sau guard qua withSessionRefresh như 400
+  // vòng 34 S1; JSON hỏng giữ thông điệp 400 cũ.
+  const parsedBody = await readJsonBody(req, BASE_JSON_MAX_BYTES);
+  if (!parsedBody.ok) {
+    if (parsedBody.reason === 'too-large') {
+      return withSessionRefresh(req, NextResponse.json({ ok: false, error: 'Dữ liệu gửi lên quá lớn' }, { status: 413 }));
+    }
     return withSessionRefresh(req, NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên không đúng định dạng)' }, { status: 400 }));
   }
+  const body: unknown = parsedBody.value;
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     // Vòng 34 S1: 400 sau guard qua withSessionRefresh (no-store).
     return withSessionRefresh(req, NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên phải là đối tượng)' }, { status: 400 }));
