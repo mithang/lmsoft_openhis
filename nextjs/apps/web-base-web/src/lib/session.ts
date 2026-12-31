@@ -515,6 +515,87 @@ function sameSnapshotValue(a: unknown, b: unknown): boolean {
   );
 }
 
+/**
+ * Vòng 95 S1: residual vòng 68/92 — biên store chỉ chốt ba
+ * khóa bí mật đã biết (token/access_token/accessToken) nên
+ * mọi khóa họ bí mật còn lại qua passthrough nguyên vẹn vào
+ * store và getSession trả ra mọi caller: password/
+ * userPassword/userSecretkey (đúng hai trường SysUserV cấm
+ * lộ), refreshToken/sessionId/cookie/authorization/
+ * clientSecret/apiKey/identitySig/identityNonce, kể cả
+ * biến thể nhỏ-caps/leet fold vòng 92 đã gấp về cùng họ
+ * (ᴘassword, passw0rd, sess10nId, c00kie). Nay mọi khóa
+ * gấp thuộc họ bí mật mang giá trị non-null đều từ chối
+ * như token vòng 68, ở cả mint/cập nhật/xoay. Ngoại lệ hẹp
+ * như chính sách envelope vòng 72/76: cờ
+ * mustChangePassword exact (chứa password nhưng là trạng
+ * thái hạn chế), secretary là chức danh thật (phần sau
+ * secretary vẫn xét, secretaryToken vẫn chặn),
+ * tokenType exact là siêu dữ liệu loại token,
+ * sortKey/rowKey/identitySignature không thuộc họ, khóa
+ * bí mật null/thiếu thật và []/0/false/null của trường
+ * thường giữ nguyên. Dấu mốc leet 1/!/| xét cả hai phía
+ * i/l như operatorKeyMatches vòng 92.
+ */
+const OPERATOR_SECRET_SUBSTRINGS = [
+  'password',
+  'passwd',
+  'passphrase',
+  'passcode',
+  'matkhau',
+  'secret',
+  'token',
+  'cookie',
+  'session',
+  'authorization',
+  'credential',
+  'bearer',
+  'jwt',
+  'csrf',
+  'xsrf',
+  'apikey',
+  'accesskey',
+  'privatekey',
+  'signingkey',
+  'encryptionkey',
+  'decryptionkey',
+  'masterkey',
+  'authkey',
+  'hmac',
+  'totp',
+  'connectionstring',
+] as const;
+
+function isOperatorSecretKey(key: string): boolean {
+  if (operatorKeyMatches(key, 'mustchangepassword')) return false;
+  if (operatorKeyMatches(key, 'tokentype')) return false;
+  const folded = foldOperatorKey(key);
+  return ['i', 'l'].some((ambiguous) => {
+    const variant = folded.split('\u0001').join(ambiguous);
+    const rest = variant.startsWith('secretary')
+      ? variant.slice('secretary'.length)
+      : variant;
+    if (
+      (rest.startsWith('identitysig') &&
+        !rest.startsWith('identitysignature')) ||
+      rest.startsWith('identitynonce')
+    ) {
+      return true;
+    }
+    // otp/pin chỉ ở biên tên như envelope vòng 76:
+    // footprint/shippingCode là trường thật.
+    if (
+      rest === 'otp' ||
+      rest.startsWith('otp') ||
+      rest.endsWith('otp') ||
+      /pin\d*$/.test(rest)
+    ) {
+      return true;
+    }
+    return OPERATOR_SECRET_SUBSTRINGS.some((word) => rest.includes(word));
+  });
+}
+
 function operatorSnapshotConsistent(snapshot: OperatorModel): boolean {
   const groups: Array<{
     fields: readonly string[];
@@ -552,6 +633,12 @@ function operatorSnapshotConsistent(snapshot: OperatorModel): boolean {
         return false;
       }
     }
+  }
+  // Vòng 95 S1: khóa họ bí mật passthrough non-null không
+  // vào store (xem isOperatorSecretKey ở trên).
+  for (const [key, value] of Object.entries(snapshot)) {
+    if (value === null || value === undefined) continue;
+    if (isOperatorSecretKey(key)) return false;
   }
   return true;
 }
