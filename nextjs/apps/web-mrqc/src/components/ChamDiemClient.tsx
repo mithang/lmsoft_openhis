@@ -213,11 +213,14 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
     }
   }
 
+  // MRQC r9 S2: w-full + min-w-0 + max-w-full — ô chọn loại mẫu không
+  // còn lấy bề rộng nội tại theo nhãn option dài nhất ép tràn ngang
+  // mobile 53px (vòng 8); vẫn đích chạm 44px, chữ text-base.
   const inputCls =
-    'min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
+    'min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
 
   return (
-    <div className="mt-4">
+    <div className="mt-4 min-w-0 max-w-full">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -225,11 +228,11 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
           setError(null);
           void load();
         }}
-        className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"
+        className="flex min-w-0 max-w-full flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"
         role="search"
       >
-        <div className="grid gap-4 md:grid-cols-2">
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+        <div className="grid min-w-0 gap-4 md:grid-cols-2">
+          <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Loại mẫu bệnh án
             <select value={bllx} onChange={(e) => { setBllx(e.target.value); if (loadFieldError === 'bllx') { setLoadFieldError(null); setLoadError(null); } }} aria-invalid={loadFieldError === 'bllx' ? true : undefined} aria-describedby={loadFieldError === 'bllx' ? 'mrqc-cham-diem-load-error' : undefined} className={inputCls}>
               <option value="">— Chọn loại mẫu —</option>
@@ -240,15 +243,15 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+          <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Hoặc nhập mã loại mẫu trực tiếp
             <input value={bllx} onChange={(e) => { setBllx(e.target.value); if (loadFieldError === 'bllx') { setLoadFieldError(null); setLoadError(null); } }} aria-invalid={loadFieldError === 'bllx' ? true : undefined} aria-describedby={loadFieldError === 'bllx' ? 'mrqc-cham-diem-load-error' : undefined} placeholder="Mã loại mẫu bệnh án" className={inputCls} />
           </label>
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+          <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Số nhập viện
             <input value={zyh} onChange={(e) => { setZyh(e.target.value); if (loadFieldError === 'zyh') { setLoadFieldError(null); setLoadError(null); } }} aria-invalid={loadFieldError === 'zyh' ? true : undefined} aria-describedby={loadFieldError === 'zyh' ? 'mrqc-cham-diem-load-error' : undefined} className={inputCls} />
           </label>
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+          <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Tên hồ sơ
             <input value={blmc} onChange={(e) => setBlmc(e.target.value)} placeholder="Tên văn bản hồ sơ" className={inputCls} />
           </label>
@@ -261,43 +264,44 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       </form>
 
       {typesError ? (
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+        <div className="mt-4 flex min-w-0 break-words [overflow-wrap:anywhere] flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
           <span role="alert">{typesError} Danh sách loại mẫu trống ở đây không có nghĩa là chưa có loại mẫu nào — vẫn nhập mã trực tiếp được.</span>
           <button type="button" aria-label="Thử lại tải danh sách loại mẫu bệnh án" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             onClick={() => void loadTypes()}>Thử lại</button>
         </div>
       ) : null}
       {loadError ? (
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+        <div className="mt-4 flex min-w-0 break-words [overflow-wrap:anywhere] flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
           <span role="alert"><span id="mrqc-cham-diem-load-error">{loadError} Bảng trống ở đây không có nghĩa là loại mẫu chưa có hạng mục chấm điểm.</span></span>
           <button type="button" aria-label="Thử lại tải bảng chấm điểm" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" disabled={loading}
             onClick={() => void load(requestedFor ?? undefined)}>Thử lại</button>
         </div>
       ) : null}
       {error ? (
-        <p id="mrqc-cham-diem-error" className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+        <p id="mrqc-cham-diem-error" className="mt-4 min-w-0 break-words [overflow-wrap:anywhere] rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
           {error}
         </p>
       ) : null}
       {message ? (
-        <p className="mt-4 rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800" role="status">
+        <p className="mt-4 min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800" role="status">
           {message}
         </p>
       ) : null}
       {loadedFor && (trimmedCode(loadedFor.bllx) !== trimmedCode(bllx) || trimmedCode(loadedFor.zyh) !== trimmedCode(zyh)) ? (
-        <p className="mt-4 text-sm text-amber-800" role="status">
+        <p className="mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-amber-800" role="status">
           Ô loại mẫu/số nhập viện đã thay đổi nhưng chưa tải lại; bảng bên dưới và nút Lưu vẫn thuộc
           loại mẫu {loadedFor.bllx}, số nhập viện {loadedFor.zyh} đã tải.
         </p>
       ) : null}
 
-      <div className="mt-4">
+      {/* MRQC r9 S2: khung cuộn ngang riêng, bảng không đẩy trang tràn mobile. */}
+      <div className="mt-4 min-w-0 max-w-full overflow-x-auto">
         <AppTable
           caption="Bảng chấm điểm kiểm soát chất lượng"
           columns={[
-            { key: 'code', header: 'Mã hạng mục', render: (r: Row) => fmt(r.Code) },
-            { key: 'name', header: 'Tên hạng mục', render: (r: Row) => fmt(r.Name) },
-            { key: 'score', header: 'Điểm trừ mỗi lỗi', render: (r: Row) => fmt(r.Score) },
+            { key: 'code', header: 'Mã hạng mục', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.Code)}</span> },
+            { key: 'name', header: 'Tên hạng mục', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.Name)}</span> },
+            { key: 'score', header: 'Điểm trừ mỗi lỗi', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.Score)}</span> },
             {
               key: 'qxs',
               header: 'Số lỗi',
@@ -318,7 +322,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
                 />
               ),
             },
-            { key: 'remark', header: 'Ghi chú', render: (r: Row) => fmt(r.Remark) },
+            { key: 'remark', header: 'Ghi chú', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.Remark)}</span> },
           ]}
           rows={rows}
           loading={loading}
