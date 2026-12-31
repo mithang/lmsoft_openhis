@@ -26,7 +26,7 @@ export default async function ChargeFeeListPage() {
           <>
             Nhóm và hạng mục thu phí thật từ hệ thống gốc qua mã truy cập dịch vụ, gồm đơn giá
             và mã BHYT trong dữ liệu trả về. Số nhóm và hạng mục hiển thị theo dữ liệu thật
-            tại thời điểm tải. Tên hạng mục còn tiếng Trung gốc trong dữ liệu mẫu — hiển thị
+            tại thời điểm tải. Tên hạng mục còn tiếng Trung gốc trong dữ liệu trả về — hiển thị
             đúng như API trả, không tự dịch.
           </>
         }

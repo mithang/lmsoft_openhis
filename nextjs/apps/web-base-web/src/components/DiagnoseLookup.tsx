@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { errorText, identityText } from '@/lib/identity-text';
 import { diagnosePageState, type DiagnosePage, type DiagnoseRow } from '@/lib/diagnose-page';
 import { AppButton, AppTable } from '@his-next/ui-web';
-import { browsePageLabel } from './ServerPagedBrowse';
+import { browsePageLabel, clampCatalogPage } from './ServerPagedBrowse';
 
 
 function cell(v: unknown): string {
@@ -53,6 +53,10 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
     async (q: string, p: number) => {
       const seq = ++seqRef.current;
       const isLatest = () => seq === seqRef.current;
+      // Vòng 52 S3: đang kẹp trang vượt cuối thì giữ loading
+      // tới khi effect tải trang cuối thật xong, không nháy
+      // trạng thái rỗng giả giữa hai lần tải.
+      let clampingPage = false;
       setLoading(true);
       setError(null);
       try {
@@ -84,14 +88,24 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
           );
           setResult(null);
         } else {
-          setResult(parsed);
+          // Vòng 52 S3: lát rỗng mà trang vượt cuối thật (tổng
+          // đã co lại) thì kẹp về trang cuối thật; đổi trang
+          // kích hoạt effect tải lại đúng trang đó, không hiện
+          // "Không tìm thấy chẩn đoán nào" khi tổng còn > 0.
+          const clampedPage = clampCatalogPage(p, parsed.total, pageSize);
+          if (parsed.data.length === 0 && clampedPage !== p) {
+            clampingPage = true;
+            setPage(clampedPage);
+          } else {
+            setResult(parsed);
+          }
         }
       } catch {
         if (!isLatest()) return;
         setError('Không kết nối được máy chủ, vui lòng thử lại');
         setResult(null);
       } finally {
-        if (isLatest()) setLoading(false);
+        if (isLatest() && !clampingPage) setLoading(false);
       }
     },
     [pageSize],

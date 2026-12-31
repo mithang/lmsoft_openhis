@@ -53,6 +53,27 @@ export function browsePageLabel(
   return `${direction === 'prev' ? 'Trang trước' : 'Trang sau'}, tới trang ${target.toLocaleString('vi-VN')} — ${ctx}`;
 }
 
+/**
+ * Vòng 52 S3: kẹp trang đang xem vào biên thật theo tổng vừa
+ * tải về. Tổng co lại (xóa bản ghi cuối của trang cuối, dữ
+ * liệu đổi giữa hai lần tải) mà giữ nguyên số trang cũ thì
+ * bảng rỗng hiện "Chưa có dữ liệu/Không tìm thấy" dù tổng
+ * còn > 0 và thanh phân trang hiện "trang 3/2". Trang trong
+ * biên giữ nguyên; vượt cuối về trang cuối thật; tổng 0,
+ * trang/kích thước hỏng về trang 1 (không NaN). Caller chỉ
+ * kẹp khi lát trang trả về rỗng — trang có dòng thật không
+ * bị đổi lặng lẽ. Dùng chung BaseCrudClient (kể cả lưới
+ * clientPaging) và DiagnoseLookup, cùng mẫu browsePageLabel.
+ */
+export function clampCatalogPage(page: number, total: number, pageSize: number): number {
+  const size = Number.isSafeInteger(pageSize) && pageSize > 0 ? pageSize : 0;
+  const count = Number.isSafeInteger(total) && total > 0 ? total : 0;
+  if (size === 0 || count === 0) return 1;
+  const current = Number.isFinite(page) ? Math.trunc(page) : 1;
+  const lastPage = Math.max(1, Math.ceil(count / size));
+  return Math.min(Math.max(1, current), lastPage);
+}
+
 export interface BrowseField {
   name: string;
   label: string;
@@ -234,7 +255,7 @@ export function ServerPagedBrowse({
   }, [loading]);
 
   const fetchPage = useCallback(
-    async (p: Record<string, string>, pageNum: number) => {
+    async function fetchPageInner(p: Record<string, string>, pageNum: number) {
       const token = loadReq.current.begin();
       setLoading(true);
       setError(null);
@@ -263,6 +284,18 @@ export function ServerPagedBrowse({
         if (!loadReq.current.isLatest(token)) return;
         const pageState = browsePageState(json.data, json.total);
         if (!pageState) throw new Error('Dữ liệu danh mục trả về không đúng định dạng');
+        // Vòng 52 S3: lát rỗng mà trang vượt cuối thật (tổng đã
+        // co lại) thì về trang cuối thật và tải lại đúng trang
+        // đó, không hiện rỗng giả/"trang 3/2"; tổng 0 thì về
+        // trang 1 với trạng thái rỗng thật, không gọi lại máy chủ.
+        const clampedPage = clampCatalogPage(pageNum, pageState.total, pageSize);
+        if (pageState.rows.length === 0 && clampedPage !== pageNum) {
+          setPage(clampedPage);
+          if (pageState.total > 0) {
+            await fetchPageInner(p, clampedPage);
+            return;
+          }
+        }
         setRows(pageState.rows);
         setTotal(pageState.total);
       } catch (e) {
