@@ -1663,9 +1663,9 @@ export const UserGridPagedSchema = makeBasePagedSchema(
 //   trùng dlCode trong cơ sở.
 // Trường còn lại cùng spec form: chuỗi null/trắng thật,
 // CreateTime không trắng, LastModifyTime/px nullable (px 0
-// giữ), mọi trường luôn có mặt, trường lạ passthrough. Action
-// 'paged' khác (SysMedicine/SysChargeItem GetGridJson) giữ
-// BasePagedSchema dùng chung như cũ.
+// giữ), mọi trường luôn có mặt, trường lạ passthrough. Hai
+// lưới 'paged' còn lại (SysMedicine/SysChargeItem
+// GetGridJson) typed ở vòng 58 S4 ngay dưới.
 const treeGridFields = {
   id: nonBlankStr,
   parentId: nullableStr,
@@ -1932,6 +1932,240 @@ export const ChargeCategoryTreeGridPagedSchema = bareListPagedSchema(
   ChargeCategoryTreeGridRowsSchema,
 );
 
+// Vòng 58 S4: hai lưới 'paged' cuối cùng còn qua
+// BasePagedSchema record lỏng (danh mục thuốc, hạng mục phí)
+// trong khi form 'row' của chính chúng đã typed (dot-2378/
+// 2382) — đóng 25/25 action 'paged' của allowlist. Dòng {}/sai
+// kiểu/thiếu trường, trùng khóa chính, lẫn cơ sở (phí), lệch
+// isSynch và mảng thưa có lỗ đều qua thành lưới giả; mảng trần
+// cũng qua dù gốc luôn trả đối tượng phân trang. Spec gốc đối
+// chiếu trực tiếp HOSP.API + service:
+// - SysMedicine_GetGridJson: luôn Paged(GetPaginationList(
+//   ScopeOrg, ...)) — SQL xt_yp JOIN xt_ypsx (where cả hai
+//   OrganizeId = @organizeId, '*' là phạm vi dùng chung thật)
+//   LEFT JOIN xt_sfdl/xt_ypjx/xt_ypfl lấy sfdlMc/jxmc/ypflMc
+//   (join miss null giữ), zt/ypflCode chỉ lọc khi tham số
+//   không rỗng nên zt '0'/null vẫn qua. Dòng là SysMedicineVO
+//   đủ property như form (cột không select giữ default
+//   null/0, OrganizeId không select nên null thật — giữ
+//   nullable bảo thủ như User vòng 56, không khóa cứng null);
+//   CreateTime VO DateTime? nullable, decimal non-nullable
+//   hữu hạn (0 giữ), int? nullable. isSynch là case SQL:
+//   ybdm null -> '2', còn lại '1'/'0' theo thời gian đồng bộ
+//   của xt_ypsx (không select vào VO) nên chỉ khóa enum
+//   '0'/'1'/'2' + quan hệ với ybdm đã select. Repo ghi không
+//   chặn trùng ypCode nên KHÔNG khóa trùng mã thuốc (cùng mã
+//   khác ypId vẫn qua); chỉ chặn trùng ypId khóa chính.
+// - SysChargeItem_GetGridJson: luôn Paged(...) hoặc
+//   EmptyPaged(...) khi cơ sở không phải cơ sở y tế (rỗng
+//   0/0 thật giữ), mảng trần là lệch spec. SQL a.* từ
+//   xt_sfxm/xt_sfxm_base (ScopeOrg='*') WHERE a.OrganizeId =
+//   @orgId nên mọi dòng cùng một cơ sở không trắng ('*' thật
+//   giữ), LEFT JOIN xt_sfdl lấy sfdlmc (join miss null giữ),
+//   sfdl/zt chỉ lọc khi tham số không rỗng nên zt '0'/null
+//   vẫn qua. Dòng là SysChargeItemVO = entity như form +
+//   sfdlmc/isSynch; sfxmId cột IDENTITY dương, CreateTime
+//   không trắng, dj/zfbl decimal hữu hạn (0 giữ). isSynch
+//   case SQL trên chính a.*: ybdm null -> '2'; ybdm có mà
+//   LastYBUploadTime hoặc LastModifyTime null -> '0' (so
+//   sánh với null không đúng); còn lại '1'/'0'. Repo ghi cả
+//   hai bảng đều chặn trùng sfxmCode trong cơ sở nên trùng
+//   mã không trắng trong một lưới là lệch spec.
+// Trường còn lại cùng spec form: chuỗi null/trắng thật,
+// LastModifyTime/px nullable (px 0 giữ), mọi trường luôn có
+// mặt, trường lạ passthrough; [] thật trong đối tượng phân
+// trang và trang vượt cuối giữ nguyên. Trùng khóa chính/mã/
+// cơ sở so bỏ khoảng trắng bao + không phân biệt hoa-thường
+// theo SQL Server như vòng 53-57; mã null/trắng lặp lại vẫn
+// qua. Action 'paged' ngoài allowlist vẫn dùng chung
+// BasePagedSchema như cũ (allowlist là biên gọi BFF).
+const gridDecimal = z.number().finite();
+const gridIsSynch = z.enum(['0', '1', '2']);
+
+export const SysMedicineGridRowsSchema = catalogGridRowsSchema(
+  z
+    .object({
+      ypId: entityInt,
+      ypCode: nullableStr,
+      ypmc: nullableStr,
+      TopOrganizeId: nullableStr,
+      OrganizeId: nullableStr,
+      ypqz: nullableStr,
+      yphz: nullableStr,
+      spm: nullableStr,
+      py: nullableStr,
+      cfl: gridDecimal,
+      cfdw: nullableStr,
+      jl: gridDecimal,
+      jldw: nullableStr,
+      bzs: gridDecimal,
+      bzdw: nullableStr,
+      mzcls: gridDecimal,
+      mzcldw: nullableStr,
+      zxdw: nullableStr,
+      zycls: gridDecimal,
+      zycldw: nullableStr,
+      cls: gridDecimal,
+      cldw: nullableStr,
+      djdw: nullableStr,
+      lsj: gridDecimal,
+      pfj: gridDecimal,
+      zfbl: gridDecimal,
+      zfxz: nullableStr,
+      dlCode: nullableStr,
+      jx: nullableStr,
+      ycmc: nullableStr,
+      medid: entityInt.nullable(),
+      medextid: entityInt.nullable(),
+      ypbzdm: nullableStr,
+      yfbmCode: nullableStr,
+      nbdl: nullableStr,
+      mzzybz: nullableStr,
+      CreatorCode: nullableStr,
+      CreateTime: nullableStr,
+      LastModifyTime: nullableStr,
+      LastModifierCode: nullableStr,
+      zt: nullableStr,
+      px: entityInt.nullable(),
+      ypsxId: entityInt,
+      shbz: nullableStr,
+      tsbz: nullableStr,
+      jsbz: nullableStr,
+      gzy: nullableStr,
+      mzy: nullableStr,
+      yljsy: nullableStr,
+      zbbz: nullableStr,
+      zlff: nullableStr,
+      sjap: nullableStr,
+      yl: gridDecimal.nullable(),
+      yldw: nullableStr,
+      ypgg: nullableStr,
+      ybdm: nullableStr,
+      syts: entityInt.nullable(),
+      dczdjl: gridDecimal.nullable(),
+      dczdsl: gridDecimal.nullable(),
+      ljzdjl: gridDecimal.nullable(),
+      ljzdsl: gridDecimal.nullable(),
+      pzwh: nullableStr,
+      yptssx: nullableStr,
+      ypflCode: nullableStr,
+      jzlx: nullableStr,
+      mrbzq: entityInt,
+      zjtzsj: nullableStr,
+      xglx: nullableStr,
+      ghdw: nullableStr,
+      ypcd: entityInt,
+      sfdlMc: nullableStr,
+      jxmc: nullableStr,
+      ypflMc: nullableStr,
+      LastYBUploadTime: nullableStr,
+      isSynch: gridIsSynch,
+      mrjl: gridDecimal.nullable(),
+      mrpc: nullableStr,
+      isKss: nullableStr,
+      kssId: nullableStr,
+      jybz: nullableStr,
+      ybbz: nullableStr,
+      xnhybdm: nullableStr,
+      bz: nullableStr,
+      gjybdm: nullableStr,
+      gjybmc: nullableStr,
+      cxjje: gridDecimal.nullable(),
+      tsypbz: nullableStr,
+      dcxl: gridDecimal.nullable(),
+      mbxl: gridDecimal.nullable(),
+      mryf: nullableStr,
+      mryfmc: nullableStr,
+      ybgg: nullableStr,
+      ypzsm: nullableStr,
+      kcyjz: entityInt.nullable(),
+    })
+    .passthrough()
+    .superRefine((row, ctx) => {
+      if ((row.ybdm === null) !== (row.isSynch === '2')) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'máy chủ trả danh sách danh mục thuốc không hợp lệ',
+        });
+      }
+    }),
+  'ypId',
+  null,
+  'danh mục thuốc',
+);
+
+export const SysChargeItemGridRowsSchema = catalogGridRowsSchema(
+  z
+    .object({
+      sfxmId: entityInt.positive(),
+      sfxmCode: nullableStr,
+      sfxmmc: nullableStr,
+      sfdlCode: nullableStr,
+      badlCode: nullableStr,
+      nbdlCode: nullableStr,
+      OrganizeId: nonBlankStr,
+      py: nullableStr,
+      dw: nullableStr,
+      dj: gridDecimal,
+      flCode: nullableStr,
+      zfbl: gridDecimal,
+      zfxz: nullableStr,
+      mzzybz: nullableStr,
+      ssbz: nullableStr,
+      tsbz: nullableStr,
+      sfbz: nullableStr,
+      ybdm: nullableStr,
+      wjdm: nullableStr,
+      ...auditShape,
+      duration: entityInt.nullable(),
+      bz: nullableStr,
+      dwjls: entityInt.nullable(),
+      jjcl: entityInt.nullable(),
+      zxks: nullableStr,
+      gg: nullableStr,
+      LastYBUploadTime: nullableStr,
+      ssdj: nullableStr,
+      sqlx: nullableStr,
+      ybbz: nullableStr,
+      xnhybdm: nullableStr,
+      gjybdm: nullableStr,
+      cxjje: gridDecimal.nullable(),
+      pzwh: nullableStr,
+      sccj: nullableStr,
+      gjybmc: nullableStr,
+      iswzsame: nullableStr,
+      sfdlmc: nullableStr,
+      isSynch: gridIsSynch,
+    })
+    .passthrough()
+    .superRefine((row, ctx) => {
+      const invalid =
+        (row.ybdm === null) !== (row.isSynch === '2') ||
+        (row.ybdm !== null &&
+          (row.LastYBUploadTime === null || row.LastModifyTime === null) &&
+          row.isSynch !== '0');
+      if (invalid) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'máy chủ trả danh sách hạng mục phí không hợp lệ',
+        });
+      }
+    }),
+  'sfxmId',
+  'sfxmCode',
+  'hạng mục phí',
+  'OrganizeId',
+);
+
+export const SysMedicineGridPagedSchema = makeBasePagedSchema(
+  SysMedicineGridRowsSchema,
+  false,
+);
+export const SysChargeItemGridPagedSchema = makeBasePagedSchema(
+  SysChargeItemGridRowsSchema,
+  false,
+);
+
 const TYPED_PAGED_SCHEMAS: Record<
   string,
   z.ZodType<unknown, z.ZodTypeDef, unknown>
@@ -1962,9 +2196,11 @@ const TYPED_PAGED_SCHEMAS: Record<
   Organize_GetTreeGridJson: OrganizeTreeGridPagedSchema,
   Department_GetTreeGridJson: DepartmentTreeGridPagedSchema,
   ChargeCategory_GetTreeGridJson: ChargeCategoryTreeGridPagedSchema,
+  SysMedicine_GetGridJson: SysMedicineGridPagedSchema,
+  SysChargeItem_GetGridJson: SysChargeItemGridPagedSchema,
 };
 
-/** Danh sách action 'paged' đã typed (cách dùng thuốc vòng 40 + sáu lưới từ điển vòng 53 + bốn lưới danh mục vòng 54 + bốn lưới mảng trần vòng 55 + bốn lưới vòng 56 + bốn lưới cây vòng 57). */
+/** Danh sách action 'paged' đã typed (cách dùng thuốc vòng 40 + sáu lưới từ điển vòng 53 + bốn lưới danh mục vòng 54 + bốn lưới mảng trần vòng 55 + bốn lưới vòng 56 + bốn lưới cây vòng 57 + hai lưới thuốc/hạng mục phí vòng 58 = 25/25 allowlist). */
 export const BASE_TYPED_PAGED_ACTIONS: readonly string[] = Object.freeze(
   Object.keys(TYPED_PAGED_SCHEMAS),
 );
