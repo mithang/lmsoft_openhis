@@ -14,6 +14,10 @@ import { focusRestoreTarget, trapFocusIndex } from '@/lib/form-a11y';
  * Vòng 27 S3: Esc/Tab nghe toàn cục khi mở (tiêu điểm rơi về
  * body sau khi bấm vào chữ trong thẻ vẫn hủy/vòng Tab được),
  * nút mở bị vô hiệu/đã gỡ thì trả tiêu điểm lùi về main.
+ * Vòng 44 S3: Esc/Tab dừng lan truyền (stopPropagation) ở pha
+ * capture — Shell cũng nghe Escape trên document để đóng menu,
+ * một lần Esc chỉ được hủy lớp trên cùng là hộp thoại này,
+ * không đóng cả menu ở nền sau lưng aria-modal.
  */
 
 export interface OceanConfirmRequest {
@@ -87,6 +91,9 @@ export function OceanConfirmDialog({
     function onDocumentKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         e.preventDefault();
+        // Vòng 44 S3: chặn lan xuống bộ nghe Escape ở nền
+        // (Shell đóng menu) — Esc chỉ hủy hộp thoại trên cùng.
+        e.stopPropagation();
         onCancelRef.current();
         return;
       }
@@ -98,6 +105,7 @@ export function OceanConfirmDialog({
       const next = trapFocusIndex(current, buttons.length, e.shiftKey);
       if (next >= 0) {
         e.preventDefault();
+        e.stopPropagation();
         buttons[next]?.focus();
       }
     }
