@@ -30,6 +30,10 @@ import { describe, expect, it } from 'vitest';
  * #003087, vẫn ≥3:1 thành phần giao diện và ≥4,5:1 chữ thường);
  * guard khóa đúng token hiện tại, không hạ ngưỡng, không sửa
  * globals.css vì mọi token chữ/viền đều đạt AA khi tính lại.
+ * Cập nhật vòng 53 S1: trạng thái tốt bỏ xanh lá lớp cũ, trả về
+ * xanh mẫu 3 #003087 trên xám #f0f4f5; guard bỏ các mã xanh lá
+ * khỏi palette cho phép và khóa cặp tương phản mới, không hạ
+ * ngưỡng, không xóa assert.
  */
 const css = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8');
 const cssLower = css.toLowerCase();
@@ -138,12 +142,16 @@ describe('dot-3410 palette mẫu 3 + trắng sạch, không teal/cầu vồng (c
       // vòng 41 bỏ #7fc3e6/#5f8dab/#e3f0f8 đã hết khỏi CSS.
       '#9ccfe8', '#476274',
       // Trạng thái ngữ nghĩa, luôn kèm chữ/icon, không trang trí.
-      '#047857', '#ecfdf5', '#6ee7b7',
+      // Vòng 53 S1: trạng thái tốt dùng xanh mẫu 3/xám ở trên,
+      // không còn mã xanh lá nào trong palette cho phép.
       '#92400e', '#fffbeb', '#fcd34d',
       '#b91c1c', '#fef2f2',
     ]);
     const found = new Set(cssLower.match(/#[0-9a-f]{3,8}\b/g) ?? []);
     for (const hex of found) expect(allowed, `màu ngoài palette: ${hex}`).toContain(hex);
+    for (const green of ['#047857', '#ecfdf5', '#6ee7b7']) {
+      expect(cssLower, green).not.toContain(green);
+    }
   });
 
   it('viền điều khiển #768692 không làm màu chữ nhỏ', () => {
@@ -166,7 +174,8 @@ describe('dot-3410 tương phản WCAG AA', () => {
       ['#4c6272', '#f0f4f5'],
       // Xám phụ trên xám đầu bảng: 5,39:1 (tính lại vòng 41).
       ['#4c6272', '#e8edee'],
-      ['#047857', '#ecfdf5'],
+      // Vòng 53 S1: chữ trạng thái tốt xanh mẫu 3 trên xám nhạt.
+      ['#003087', '#f0f4f5'],
       ['#92400e', '#fffbeb'],
       ['#b91c1c', '#fef2f2'],
     ];

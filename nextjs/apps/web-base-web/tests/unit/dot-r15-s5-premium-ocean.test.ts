@@ -95,7 +95,9 @@ describe('vòng 15 S5 (cập nhật vòng 38) — bảng màu mẫu 3 và tươn
       ['#212B32', '#F0F4F5'],
       ['#4C6272', '#FFFFFF'],
       ['#4C6272', '#F0F4F5'],
-      ['#047857', '#ECFDF5'],
+      // Vòng 53 S1: trạng thái tốt là xanh mẫu 3 trên xám nhạt,
+      // không còn xanh lá lớp cũ.
+      ['#003087', '#F0F4F5'],
       ['#92400E', '#FFFBEB'],
       ['#B91C1C', '#FEF2F2'],
     ];

@@ -9,11 +9,12 @@ import { describe, expect, it } from 'vitest';
  * không thẻ nhiều màu. Phạm vi rà: Shell, globals.css, trang chủ.
  *
  * Lệch chuẩn đã sửa: chấm trạng thái phiên ở chân trang trắng
- * còn xanh lá #047857 của lớp cũ, trong khi chấm đang kết nối ở
- * trang chủ là xanh mẫu 3 và chấm trên thanh trên là trắng —
- * cùng một ý "đang hoạt động" mà ba màu. Nay chấm mặc định là
- * một xanh #003087, luôn kèm chữ nên không dựa vào màu đơn độc;
- * chấm trên thanh trên xanh đậm giữ trắng.
+ * còn xanh lá của lớp cũ, trong khi chấm đang kết nối ở trang
+ * chủ là xanh mẫu 3 và chấm trên thanh trên là trắng — cùng một
+ * ý "đang hoạt động" mà ba màu. Nay chấm mặc định là một xanh
+ * #003087, luôn kèm chữ nên không dựa vào màu đơn độc; chấm
+ * trên thanh trên xanh đậm giữ trắng. Vòng 53 S1 bỏ hẳn mã xanh
+ * lá khỏi globals.css (token, nền chấm và chú thích).
  */
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 const shell = read('src/components/Shell.tsx');
@@ -75,9 +76,13 @@ describe('vòng 49 S2 — khung mẫu 3 Shell/globals/trang chủ', () => {
   });
 
   it('chấm trạng thái phiên một xanh mẫu 3, chấm trên thanh trên giữ trắng', () => {
-    // Quy tắc vòng 49 ở cuối tệp thắng xanh lá lớp cũ cùng độ ưu tiên.
+    // Vòng 53 S1: không còn mã xanh lá; quy tắc vòng 49 ở cuối
+    // tệp vẫn là lớp chấm mặc định cuối cùng, sau lớp nền token.
+    expect(css.toLowerCase()).not.toContain('#047857');
     const lastDot = css.lastIndexOf('.his-status-dot {');
-    expect(lastDot).toBeGreaterThan(css.indexOf('background-color: #047857;'));
+    expect(lastDot).toBeGreaterThan(
+      css.indexOf('background-color: var(--his-mau3-blue);'),
+    );
     expect(css.slice(lastDot)).toContain('background-color: #003087;');
     // Selector nặng hơn giữ chấm trắng trên nền xanh đậm.
     expect(css).toMatch(
