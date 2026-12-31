@@ -22,10 +22,27 @@ export const PERSONAL_PASSWORD_REGEX = /^(?![0-9]+$)(?![a-zA-Z]+$)\S{6,16}$/;
 function isComplexEnough(next: string): boolean {
   if (!PERSONAL_PASSWORD_REGEX.test(next)) return false;
   if (!/\p{L}/u.test(next) || !/\p{Nd}/u.test(next)) return false;
-  return ![...next].some((ch) => {
-    const code = ch.codePointAt(0) ?? 0;
-    return code <= 0x1f || (code >= 0x7f && code <= 0x9f);
-  });
+  if (
+    [...next].some((ch) => {
+      const code = ch.codePointAt(0) ?? 0;
+      return code <= 0x1f || (code >= 0x7f && code <= 0x9f);
+    })
+  ) {
+    return false;
+  }
+  // Vòng 87 S1: độ dài hiệu dụng tối thiểu 6 ký tự thật —
+  // regex gốc \S{6,16} đếm cả ký tự định dạng vô hình
+  // (ZWSP/word joiner/dấu gạch mềm), biến thể và dấu tổ hợp
+  // đứng riêng như ký tự mật khẩu, nên 'a1' đệm 4 ký tự vô
+  // hình qua chốt chữ+số 6-16 và phiên hạn chế buộc đổi mật
+  // khẩu tạm đặt được mật khẩu hiệu dụng 2 ký tự. Đếm bỏ các
+  // ký tự đó (dấu tổ hợp của tiếng Việt dạng tổ hợp không
+  // thổi độ dài nhưng ký tự gốc vẫn đếm đủ); trần 16 đơn vị
+  // của regex gốc giữ nguyên, chỉ siết thêm phía dưới.
+  const effectiveLength = [...next].filter(
+    (ch) => !/[\p{Cf}\p{Mn}\p{Me}\uFE00-\uFE0F\u{E0100}-\u{E01EF}]/u.test(ch),
+  ).length;
+  return effectiveLength >= 6;
 }
 
 export function validatePersonalPassword(
