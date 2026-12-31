@@ -219,7 +219,13 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               <Link
                 prefetch={false}
                 href={k.href}
-                aria-label={k.connected ? `${k.label}: ${k.value}. ${k.note}` : `${k.label}: chưa kết nối được dữ liệu thật, số liệu chưa tải được và không phải bằng 0. ${k.note}`}
+                // Vòng 59 S3 (a11y, nhãn trong tên WCAG 2.5.3): tên
+                // truy cập chứa đủ chữ nhìn thấy theo đúng thứ tự
+                // trên thẻ (nhãn, giá trị, trạng thái kết nối, ghi
+                // chú) — trước đây thiếu dòng trạng thái nên điều
+                // khiển bằng giọng nói đọc chữ trên thẻ không khớp
+                // tên liên kết.
+                aria-label={k.connected ? `${k.label}: ${k.value}. Đang kết nối. ${k.note}` : `${k.label}: ${k.value}. Chưa kết nối được dữ liệu thật, số liệu chưa tải được và không phải bằng 0. ${k.note}`}
                 className="block h-full min-h-[44px] min-w-0 break-words rounded-sm border border-[#D0D7DE] border-t-2 border-t-[#003087] bg-white p-4 shadow-none hover:border-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
               >
                 <span className="flex items-start justify-between gap-2">
@@ -270,8 +276,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </div>
       ) : null}
 
-      <section aria-label="Biểu đồ số lượng người khám" className="mt-6 min-w-0 max-w-full rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:p-5">
-        <h2 className="border-l-4 border-l-[#003087] pl-3 text-lg font-bold leading-snug text-[#1F2A33]">Số lượng người khám (ngoại trú / nội trú, 12 tháng)</h2>
+      {/* Vòng 59 S3 (a11y): vùng lấy tên từ chính tiêu đề h2 nhìn
+          thấy qua aria-labelledby như các trang khác của cổng,
+          không dùng aria-label diễn giải khác chữ tiêu đề. */}
+      <section aria-labelledby="trang-chu-bieu-do-tieu-de" className="mt-6 min-w-0 max-w-full rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:p-5">
+        <h2 id="trang-chu-bieu-do-tieu-de" className="border-l-4 border-l-[#003087] pl-3 text-lg font-bold leading-snug text-[#1F2A33]">Số lượng người khám (ngoại trú / nội trú, 12 tháng)</h2>
         <p className="mt-1 text-sm leading-relaxed text-[#5A6B76]">
           Dữ liệu thật từ hệ thống gốc, tách rõ ngoại trú và nội trú theo từng tháng.
         </p>
@@ -281,8 +290,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         />
       </section>
 
-      <section aria-label="Nhóm danh mục quản trị" className="mt-6 min-w-0 max-w-full rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:p-5">
-        <h2 className="border-l-4 border-l-[#003087] pl-3 text-lg font-bold leading-snug text-[#1F2A33]">Nhóm danh mục quản trị</h2>
+      <section aria-labelledby="trang-chu-nhom-danh-muc-tieu-de" className="mt-6 min-w-0 max-w-full rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:p-5">
+        <h2 id="trang-chu-nhom-danh-muc-tieu-de" className="border-l-4 border-l-[#003087] pl-3 text-lg font-bold leading-snug text-[#1F2A33]">Nhóm danh mục quản trị</h2>
         <p className="mt-1 text-sm leading-relaxed text-[#5A6B76]">
           Toàn bộ {formatNumber(MENU_GROUPS.reduce((sum, g) => sum + g.items.length, 0))} danh mục nền, xếp theo nhóm nghiệp vụ để tra cứu nhanh.
         </p>
@@ -310,8 +319,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </div>
       </section>
 
-      <section id="trang-thai-ket-noi" aria-label="Trạng thái kết nối" className="mt-6 min-w-0 max-w-full scroll-mt-24 rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:p-5" data-testid="connection-status">
-        <h2 className="border-l-4 border-l-[#003087] pl-3 text-lg font-bold leading-snug text-[#1F2A33]">Trạng thái kết nối (kiểm tra trực tiếp)</h2>
+      <section id="trang-thai-ket-noi" aria-labelledby="trang-thai-ket-noi-tieu-de" className="mt-6 min-w-0 max-w-full scroll-mt-24 rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:p-5" data-testid="connection-status">
+        <h2 id="trang-thai-ket-noi-tieu-de" className="border-l-4 border-l-[#003087] pl-3 text-lg font-bold leading-snug text-[#1F2A33]">Trạng thái kết nối (kiểm tra trực tiếp)</h2>
         <p className="mt-1 text-sm leading-relaxed text-[#5A6B76]">
           {blockedCount === 0
             ? 'Tất cả 5 nguồn dữ liệu đã kết nối được.'
@@ -360,8 +369,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </div>
       </section>
 
-      <section aria-label="Dữ liệu tham chiếu thật" className="mt-6 min-w-0 max-w-full rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:p-5">
-        <h2 className="border-l-4 border-l-[#003087] pl-3 text-lg font-bold leading-snug text-[#1F2A33]">Dữ liệu tham chiếu thật — cách dùng thuốc</h2>
+      <section aria-labelledby="trang-chu-du-lieu-tham-chieu-tieu-de" className="mt-6 min-w-0 max-w-full rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:p-5">
+        <h2 id="trang-chu-du-lieu-tham-chieu-tieu-de" className="border-l-4 border-l-[#003087] pl-3 text-lg font-bold leading-snug text-[#1F2A33]">Dữ liệu tham chiếu thật — cách dùng thuốc</h2>
         <p className="mt-1 text-sm leading-relaxed text-[#5A6B76]">
           Dữ liệu thật từ hệ thống gốc. Đây là dữ liệu tham chiếu chứng minh
           kết nối tới hệ thống gốc còn hoạt động — <strong>không phải</strong> số liệu quản trị của Base Web.

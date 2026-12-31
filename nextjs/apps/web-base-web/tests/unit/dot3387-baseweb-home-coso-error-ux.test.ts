@@ -65,7 +65,9 @@ describe('dot-3387 trang chủ: không số 0/rỗng giả, thử lại + điề
   });
 
   it('thẻ chỉ số lỗi: aria-label + sr-only nói rõ chưa tải được, không phải 0', () => {
-    expect(home).toContain('chưa kết nối được dữ liệu thật, số liệu chưa tải được và không phải bằng 0');
+    // Vòng 59 S3: câu trạng thái trong tên thẻ chỉ số viết hoa
+    // đầu câu sau giá trị nhìn thấy (nhãn trong tên WCAG 2.5.3).
+    expect(home).toContain('Chưa kết nối được dữ liệu thật, số liệu chưa tải được và không phải bằng 0');
     expect(home).toContain('<span className="sr-only">Số liệu chưa tải được, không phải bằng 0.</span>');
     expect(home).toContain("value: orgRes.status === 'fulfilled' ? formatNumber(orgRes.value.length) : 'Chưa kết nối'");
   });

@@ -162,6 +162,10 @@ const PAGE_SIZES = [5, 10] as const;
  * (dropdown lấy từ khoa có thật trong dữ liệu trả về, không hardcode) +
  * phân trang server-side (offset/limit) + sort theo Account (asc/desc).
  * Không nút tạo/sửa/xóa/reset/mở khóa.
+ * Vòng 59 S3 (a11y): tên truy cập liên kết mã tài khoản mở
+ * đầu bằng chính mã nhìn thấy (nhãn trong tên, WCAG 2.5.3);
+ * câu hướng dẫn lọc nói đúng hành vi thật là chọn khoa áp
+ * dụng ngay như sắp xếp/số dòng, không phải chờ bấm Tìm kiếm.
  */
 export function UsersClient() {
   const [rows, setRows] = useState<UserRow[] | null>(null);
@@ -357,7 +361,7 @@ export function UsersClient() {
           <h2 className="mt-2 flex items-center gap-2.5 text-base font-bold tracking-tight text-[#1F2A33]">
             Bộ lọc danh sách
           </h2>
-          <p className="mt-1 text-sm leading-6 text-[#5A6B76]">Nhập từ khóa hoặc chọn khoa rồi bấm Tìm kiếm; đổi sắp xếp và số dòng áp dụng ngay cho trang hiện tại.</p>
+          <p className="mt-1 text-sm leading-6 text-[#5A6B76]">Nhập từ khóa rồi bấm Tìm kiếm; chọn khoa, đổi sắp xếp và số dòng áp dụng ngay cho trang hiện tại.</p>
         </div>
         <label className="flex min-w-0 flex-1 basis-56 flex-col gap-1.5 text-sm font-semibold text-[#1F2A33]">
           Tìm kiếm theo tên nhân viên / mã tài khoản
@@ -510,7 +514,11 @@ export function UsersClient() {
                 <Link prefetch={false}
                   href={`/quan-tri/nguoi-dung/${encodeURIComponent((r.account ?? '').trim())}`}
                   data-testid={`nguoi-dung-row-${(r.account ?? '').trim()}`}
-                  aria-label={`Xem hồ sơ người dùng ${text(r.name)} (${text(r.account)})`}
+                  // Vòng 59 S3 (a11y, nhãn trong tên WCAG 2.5.3):
+                  // chữ nhìn thấy của liên kết là mã tài khoản nên
+                  // tên truy cập mở đầu bằng chính mã đó, rồi mới
+                  // tới hành động và tên nhân viên.
+                  aria-label={`${text(r.account)} — xem hồ sơ người dùng ${text(r.name)}`}
                   className="inline-flex min-h-[44px] min-w-[44px] items-center break-all rounded-[2px] px-1 font-mono text-[13px] font-semibold text-[#003087] underline decoration-[#003087] underline-offset-4 transition hover:text-[#1F2A33] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
                 >
                   {text(r.account)}
