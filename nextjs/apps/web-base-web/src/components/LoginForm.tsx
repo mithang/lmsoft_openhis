@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { errorText } from '@/lib/identity-text';
 import { resolveSafeNextPath } from '@/lib/safe-next';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AppAlert } from '@his-next/ui-web';
+// Vòng 46 S2: cảnh báo mẫu 3 trắng trong, một xanh — không nền phấn nhiều màu của hộp dùng chung.
+import { Mau3Alert as AppAlert } from '@/components/Mau3Alert';
 import { AppButton } from '@his-next/ui-web';
 
 const SSO_URL = process.env.NEXT_PUBLIC_SSO_URL ?? 'http://127.0.0.1:5208';
