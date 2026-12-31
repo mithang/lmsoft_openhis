@@ -7036,3 +7036,55 @@ html {
     font-size: 16px;
   }
 }
+
+/* Vòng 97 S5 web-base-web — rà CSS mẫu 3 (thanh trên xanh đậm
+   #003087, menu ngang trắng, không thanh bên, nội dung trải hết
+   màn hình, trắng trong nghiêm túc, một màu xanh, không chuyển
+   màu). Nhóm khuyết còn sót là chiều cao màn hình thấp, chưa
+   từng được khai trong tệp, được sửa tối thiểu tại đây, đặt cuối
+   tệp để thắng lớp trước cùng độ ưu tiên, không thêm mã màu mới:
+   điện thoại xoay ngang, cửa sổ chia đôi và hộp truyền hình cao
+   khoảng 360 tới 480px vẫn nhận nguyên khung cố định của màn
+   hình cao, gồm (1) menu ngang dính trên, (2) đệm cuộn phía
+   trên 5rem chừa cho menu dính, (3) thanh điều hướng nhanh cố
+   định dưới cao 56px, (4) thanh hành động biểu mẫu dính đáy và
+   (5) đệm hộp thoại xác nhận 1rem bốn phía. Ba lớp cố định cùng
+   giữ gần nửa khung 360px, biểu mẫu và bảng chỉ còn một phần nhỏ
+   nhìn thấy khi cuộn. */
+
+/* Màn hình thấp tối đa 480px: khung cố định trả chiều cao cho
+   nội dung. Menu ngang và thanh hành động biểu mẫu nằm yên tại
+   chỗ, đệm cuộn phía trên rút theo menu không còn dính, điều
+   hướng nhanh thu về 44px chỉ còn nhãn chữ (biểu tượng trang trí
+   ẩn, vùng chạm vẫn đạt 44px) kèm token chiều cao khai lại để
+   đệm cuộn phía dưới vòng 45 tự khớp, hộp thoại xác nhận đệm
+   hẹp 0,5rem và trần chiều cao thẻ trừ đúng 1rem khớp đệm mới.
+   Màn hình cao hơn 480px giữ nguyên mọi lớp trước. */
+@media (max-height: 480px) {
+  :root {
+    --his-bottom-nav-height: 44px;
+  }
+  html {
+    scroll-padding-top: 0.75rem;
+  }
+  .his-menubar {
+    position: static;
+  }
+  .his-bottom-nav a {
+    min-height: 44px;
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+  }
+  .his-bottom-nav svg {
+    display: none;
+  }
+  .his-form-actions {
+    position: static;
+  }
+  .his-dialog-backdrop {
+    padding: 0.5rem;
+  }
+  .his-dialog-card {
+    max-height: calc(100dvh - 1rem);
+  }
+}
