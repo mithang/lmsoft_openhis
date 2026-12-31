@@ -27,6 +27,11 @@ import type { ReactNode } from 'react';
  * trước đây hộp ngoài chữ tối #212b32 nên vạch hiện xám đậm ở
  * cả sáu nơi dùng, kể cả hộp lỗi. Chữ nội dung giữ tối tường
  * minh ở khối trong.
+ *
+ * Vòng 71 S2: hộp ngoài và khối chữ trong căn trái tường
+ * minh, khối chữ trải hết chiều ngang — nơi dùng căn giữa
+ * không còn kéo theo hộp cảnh báo; giữ nguyên vạch một xanh,
+ * đỏ chỉ cho lỗi thật.
  */
 export type Mau3AlertTone = 'danger' | 'warning' | 'info';
 
@@ -43,20 +48,20 @@ export function Mau3Alert({
   return (
     <div
       role="alert"
-      className={`w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 bg-white px-4 py-3 text-sm shadow-none ${
+      className={`w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 bg-white px-4 py-3 text-left text-sm shadow-none ${
         danger ? 'border-l-red-700' : 'border-l-[#003087]'
       } ${danger ? 'text-red-800' : 'text-[#003087]'}`}
     >
       {title ? (
         <p
-          className={`min-w-0 break-words font-bold leading-relaxed [overflow-wrap:anywhere] ${
+          className={`w-full min-w-0 max-w-none break-words text-left font-bold leading-relaxed [overflow-wrap:anywhere] ${
             danger ? 'text-red-800' : 'text-[#212b32]'
           }`}
         >
           {title}
         </p>
       ) : null}
-      <div className="min-w-0 break-words leading-relaxed text-[#212b32] [overflow-wrap:anywhere]">
+      <div className="w-full min-w-0 max-w-none break-words text-left leading-relaxed text-[#212b32] [overflow-wrap:anywhere]">
         {children}
       </div>
     </div>
