@@ -103,6 +103,16 @@
  * Proxy và helper chỉ chạy phía server BFF Node nên chốt
  * types.isProxy trước mọi trap; plain/frozen, []/0/null/
  * false thật giữ nguyên.
+ *
+ * Vòng 81 S4: exemption họ password quá rộng — mọi khóa
+ * chứa literal "password" đều giữ vì CheckPwd gửi Data
+ * {Username, Password} và cờ mustChangePassword thật, nên
+ * userPassword/newPassword/passwordHash/dbPassword lồng
+ * trong entity/queryParams vẫn đi nguyên văn upstream
+ * (phía response bốn client đã cắt họ này trừ cờ exact).
+ * Nay chỉ Password/mustChangePassword exact dạng literal
+ * (mọi hoa-thường) được giữ, biến thể còn lại bị cắt như
+ * khóa bí mật; []/0/null/false thật giữ nguyên.
  */
 import { types } from 'node:util';
 
@@ -194,7 +204,7 @@ function isAsciiKey(key: string): boolean {
 // userCredentials, authCookieValue, userSession, userJwt,
 // csrf, connectionString, decryptionKey đều lọt trước đây).
 // sortKey/rowKey là định danh thật nên không cắt hậu tố key
-// nói chung; Password không thuộc họ này (CheckPwd thật).
+// nói chung; họ password xét riêng exact ở isStrippedKey.
 const SECRET_KEY_SUBSTRINGS = [
   'token',
   'secret',
@@ -273,11 +283,16 @@ function isStrippedKey(key: string): boolean {
   if (PROTOTYPE_KEYS.has(folded) || ENVELOPE_RESERVED_KEYS.has(folded)) {
     return true;
   }
-  // Password đúng dạng là dữ liệu CheckPwd thật nên họ
-  // password không cắt; dạng ngụy trang đồng dạng/dấu tổ hợp
-  // (pаssword, passwórd) không phải trường thật nên cắt.
-  if (folded.includes('password') && !key.toLowerCase().includes('password')) {
-    return true;
+  // Vòng 81 S4: chỉ Password exact (CheckPwd thật) và cờ
+  // mustChangePassword exact dạng literal mới giữ; biến thể
+  // còn lại của họ password (userPassword/newPassword/
+  // passwordHash/dbPassword, dạng ngụy trang đồng dạng/dấu
+  // tổ hợp/gạch dưới) là bí mật nên cắt như phía response.
+  if (folded.includes('password')) {
+    const lower = key.toLowerCase();
+    if (lower !== 'password' && lower !== 'mustchangepassword') {
+      return true;
+    }
   }
   // secretary là chức danh thật; phần còn lại sau secretary
   // vẫn xét họ bí mật (secretaryToken vẫn bị cắt).
