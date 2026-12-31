@@ -39,6 +39,12 @@ function authClient(): ApiClient {
 /**
  * Đọc `exp` (giây epoch) từ payload JWT — chỉ đọc hạn để biết khi nào xin
  * lại, KHÔNG verify chữ ký (BFF không giữ secret của AuthCenter).
+ * Vòng 10 S1: exp không hữu hạn (payload JSON `1e999` parse
+ * thành Infinity) hay không dương không phải mốc hết hạn thật
+ * — nhận Infinity thì expiresAtMs vô hạn và JWT malformed bị
+ * cache vĩnh viễn, không bao giờ xin lại dù token thật đã hết
+ * hạn. Coi như không đọc được hạn (null) để caller fail-closed
+ * về cache dự phòng 60 giây.
  */
 export function decodeJwtExp(token: string): number | null {
   try {
@@ -47,7 +53,11 @@ export function decodeJwtExp(token: string): number | null {
     const payload = JSON.parse(
       Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'),
     ) as { exp?: unknown };
-    return typeof payload.exp === 'number' ? payload.exp : null;
+    return typeof payload.exp === 'number' &&
+      Number.isFinite(payload.exp) &&
+      payload.exp > 0
+      ? payload.exp
+      : null;
   } catch {
     return null;
   }
@@ -57,6 +67,49 @@ interface CachedToken {
   token: string;
   expiresAtMs: number;
 }
+/**
+ * Trần ô cache token (vòng 10 S1): cache theo user/tổ chức
+ * không được phình vô hạn theo số danh tính từng xin token —
+ * ô đã qua ngưỡng dùng lại bị prune khi ghi ô mới, còn đầy thì
+ * loại ô cũ nhất (xin lại như hết hạn, không sai danh tính).
+ */
+const TOKEN_CACHE_MAX = 2048;
+/** Xin lại trước hạn 60 giây; cache dự phòng khi không đọc được exp. */
+const TOKEN_REFRESH_BEFORE_MS = 60_000;
+
+function freshCachedToken(
+  map: Map<string, CachedToken>,
+  key: string,
+): string | null {
+  const cached = map.get(key);
+  return cached && cached.expiresAtMs - Date.now() > TOKEN_REFRESH_BEFORE_MS
+    ? cached.token
+    : null;
+}
+
+function storeCachedToken(
+  map: Map<string, CachedToken>,
+  key: string,
+  token: string,
+): void {
+  const now = Date.now();
+  for (const [entryKey, entry] of map) {
+    if (entry.expiresAtMs - now <= TOKEN_REFRESH_BEFORE_MS) {
+      map.delete(entryKey);
+    }
+  }
+  const exp = decodeJwtExp(token);
+  map.delete(key);
+  map.set(key, {
+    token,
+    expiresAtMs: exp ? exp * 1000 : now + TOKEN_REFRESH_BEFORE_MS,
+  });
+  for (const entryKey of map.keys()) {
+    if (map.size <= TOKEN_CACHE_MAX) break;
+    map.delete(entryKey);
+  }
+}
+
 const cache = new Map<string, CachedToken>();
 /** dot-185: gộp các lần xin token song song cùng user thành 1 request AuthCenter. */
 const inflight = new Map<string, Promise<string>>();
@@ -94,8 +147,8 @@ export async function getUserToken(operator: OperatorModel): Promise<string> {
     : (operator.userName as string);
   const organizeId = operator.topOrganizeId ?? '';
   const key = JSON.stringify([effectiveAccount, userName, organizeId]);
-  const cached = cache.get(key);
-  if (cached && cached.expiresAtMs - Date.now() > 60_000) return cached.token;
+  const cached = freshCachedToken(cache, key);
+  if (cached) return cached;
   const pending = inflight.get(key);
   if (pending) return pending;
   const promise = (async (): Promise<string> => {
@@ -116,8 +169,7 @@ export async function getUserToken(operator: OperatorModel): Promise<string> {
     },
     TokenSchema,
   );
-  const exp = decodeJwtExp(res.Token);
-  cache.set(key, { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 });
+  storeCachedToken(cache, key, res.Token);
   return res.Token;
   })();
   inflight.set(key, promise);
@@ -142,19 +194,40 @@ export async function getUserToken(operator: OperatorModel): Promise<string> {
  *   sống dot-78/79 cho GetsysDepartList) thay vì để trang chủ chặn cứng.
  * Token chỉ giữ trong bộ nhớ server-side, cache theo `exp`, không trả ra
  * browser, không ghi log.
+ *
+ * Vòng 10 S1 (residual vòng 9): trước đây chỉ một ô cache +
+ * một inflight dùng chung mọi tổ chức — JWT xin cho tổ chức A
+ * (GetUserToken mang TopOrganizeId=A) bị trả tiếp cho tổ chức
+ * B tới khi hết hạn, hai lần xin song song khác tổ chức gộp
+ * thành JWT của tổ chức xin trước, đổi SVC_NEXTJS_ACCOUNT
+ * cũng không thoát cache cũ. Nay khóa cache/inflight là đúng
+ * đầu vào cấp token: (tài khoản dịch vụ, tổ chức) cho
+ * GetUserToken; app-token không mang tổ chức trong đầu vào
+ * nên vẫn một ô dùng chung mọi tổ chức. Tổ chức
+ * null/rỗng/trắng/vô hình là một ('') như đầu vào cấp thật,
+ * tài khoản dịch vụ trắng/vô hình coi như chưa cấu hình.
  */
-let cachedServiceToken: CachedToken | null = null;
-/** dot-185: trang chủ gọi 5 endpoint song song — gộp xin token dịch vụ thành 1 request. */
-let serviceInflight: Promise<string> | null = null;
+const serviceCache = new Map<string, CachedToken>();
+/** dot-185: trang chủ gọi 5 endpoint song song — gộp xin token dịch vụ thành 1 request theo khóa. */
+const serviceInflight = new Map<string, Promise<string>>();
 
 export async function getServiceToken(organizeId?: string | null): Promise<string> {
-  if (cachedServiceToken && cachedServiceToken.expiresAtMs - Date.now() > 60_000) {
-    return cachedServiceToken.token;
-  }
-  if (serviceInflight) return serviceInflight;
+  const org =
+    typeof organizeId === 'string' && !isBlankIdentityText(organizeId)
+      ? organizeId.trim()
+      : '';
+  const rawAccount = process.env.SVC_NEXTJS_ACCOUNT;
+  const account = isBlankIdentityText(rawAccount)
+    ? null
+    : (rawAccount as string).trim();
+  const key = account
+    ? JSON.stringify(['user', account, org])
+    : JSON.stringify(['app']);
+  const cached = freshCachedToken(serviceCache, key);
+  if (cached) return cached;
+  const pending = serviceInflight.get(key);
+  if (pending) return pending;
   const promise = (async (): Promise<string> => {
-  const org = organizeId?.trim() || '';
-  const account = process.env.SVC_NEXTJS_ACCOUNT?.trim();
   const res = account
     ? await authClient().post(
         '/api/Auth/GetUserToken',
@@ -178,14 +251,13 @@ export async function getServiceToken(organizeId?: string | null): Promise<strin
         { AppId: BFF_APP_ID, Data: BASE_API_LICENSE },
         TokenSchema,
       );
-  const exp = decodeJwtExp(res.Token);
-  cachedServiceToken = { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
+  storeCachedToken(serviceCache, key, res.Token);
   return res.Token;
   })();
-  serviceInflight = promise;
+  serviceInflight.set(key, promise);
   try {
     return await promise;
   } finally {
-    if (serviceInflight === promise) serviceInflight = null;
+    if (serviceInflight.get(key) === promise) serviceInflight.delete(key);
   }
 }
