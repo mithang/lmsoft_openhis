@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BASE_TYPED_PAGED_ACTIONS,
   BasePagedSchema,
+  SysMedicineGridPagedSchema,
   ItemsDataGridPagedSchema,
   OrganizeGridPagedSchema,
   UserGridPagedSchema,
@@ -114,7 +115,7 @@ const paged = (rows: unknown[], records = rows.length) => ({
 });
 
 describe('vòng 56 S4 lưới typed fail-closed', () => {
-  it('định tuyến theo action, khóa 23/25, action khác giữ schema chung', () => {
+  it('định tuyến theo action, khóa 25/25, action khác giữ schema chung', () => {
     expect(basePagedSchemaForAction('ItemsData_GetGridJson')).toBe(
       ItemsDataGridPagedSchema,
     );
@@ -127,9 +128,11 @@ describe('vòng 56 S4 lưới typed fail-closed', () => {
     expect(basePagedSchemaForAction('User_GetGridJson')).toBe(
       UserGridPagedSchema,
     );
-    expect(BASE_TYPED_PAGED_ACTIONS).toHaveLength(23);
+    expect(BASE_TYPED_PAGED_ACTIONS).toHaveLength(25);
+    // Vòng 58 S4 typed hai lưới cuối: 23 -> 25/25, không còn
+    // action paged nào giữ schema chung (vòng 77 S4 sửa stale).
     expect(basePagedSchemaForAction('SysMedicine_GetGridJson')).toBe(
-      BasePagedSchema,
+      SysMedicineGridPagedSchema,
     );
     expect(basePagedSchemaForAction('constructor')).toBe(BasePagedSchema);
   });
@@ -228,6 +231,7 @@ describe('vòng 56 S4 lưới typed fail-closed', () => {
     ).toBe(true);
 
     const { CreateTime: _dropped, ...organizeMissing } = organizeRow;
+    void _dropped;
     for (const rows of [
       [{}],
       [{ ...organizeRow, ParentId: 'org-cha' }],
