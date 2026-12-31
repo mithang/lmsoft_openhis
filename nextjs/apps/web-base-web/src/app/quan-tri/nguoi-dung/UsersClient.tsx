@@ -602,6 +602,9 @@ export function UsersClient() {
         </div>
       </div>
 
+      {/* Vòng 58 S3 (a11y): nút biên aria-disabled lấy chữ/viền
+          GrayText trong forced-colors như CatalogClient — trình
+          duyệt không tự xám aria-disabled như disabled gốc. */}
       <nav aria-label="Phân trang danh sách người dùng" className="flex flex-wrap items-center gap-3 rounded-[2px] border border-[#D0D7DE] bg-white px-4 py-3 text-sm font-medium text-[#1F2A33] shadow-none" data-testid="nguoi-dung-pagination">
         <span>Trang {page} / {totalPages} — tổng {total} người dùng.</span>
         <button
@@ -610,7 +613,7 @@ export function UsersClient() {
           aria-label={page <= 1 ? 'Trang trước — đã ở trang đầu tiên, không có trang trước — danh sách người dùng' : `Trang trước, tới trang ${page - 1} — danh sách người dùng`}
           aria-disabled={page <= 1}
           onClick={() => { if (page <= 1) return; pendingFocusRef.current = 'count'; setPage(page - 1); }}
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[2px] border border-[#768692] bg-white px-4 text-sm font-semibold text-[#1F2A33] shadow-none transition hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:border-[#D0D7DE] aria-disabled:bg-[#F0F4F5] aria-disabled:text-[#5A6B76] aria-disabled:shadow-none"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[2px] border border-[#768692] bg-white px-4 text-sm font-semibold text-[#1F2A33] shadow-none transition hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:border-[#D0D7DE] aria-disabled:bg-[#F0F4F5] aria-disabled:text-[#5A6B76] aria-disabled:shadow-none aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText]"
         >
           Trang trước
         </button>
@@ -620,7 +623,7 @@ export function UsersClient() {
           aria-label={page >= totalPages ? 'Trang sau — đã ở trang cuối cùng, không có trang sau — danh sách người dùng' : `Trang sau, tới trang ${page + 1} — danh sách người dùng`}
           aria-disabled={page >= totalPages}
           onClick={() => { if (page >= totalPages) return; pendingFocusRef.current = 'count'; setPage(page + 1); }}
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[2px] border border-[#768692] bg-white px-4 text-sm font-semibold text-[#1F2A33] shadow-none transition hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:border-[#D0D7DE] aria-disabled:bg-[#F0F4F5] aria-disabled:text-[#5A6B76] aria-disabled:shadow-none"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[2px] border border-[#768692] bg-white px-4 text-sm font-semibold text-[#1F2A33] shadow-none transition hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:border-[#D0D7DE] aria-disabled:bg-[#F0F4F5] aria-disabled:text-[#5A6B76] aria-disabled:shadow-none aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText]"
         >
           Trang sau
         </button>

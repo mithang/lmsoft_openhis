@@ -14,6 +14,12 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
  * ArrowLeft/ArrowRight/Home/End theo mẫu tab chuẩn.
  * Vòng 24 S3: điều hướng đổi defaultTab khi tiêu điểm đang trong
  * panel sắp ẩn thì trả tiêu điểm về tab đích, không rơi về body.
+ * Vòng 58 S3 (a11y): ở forced-colors, nền/chữ của tab đang chọn
+ * và tab thường đều bị ép về Canvas/CanvasText nên hai tab trông
+ * giống hệt nhau, trạng thái chọn chỉ còn aria-selected cho trình
+ * đọc màn hình. Tab đang chọn nay dùng cặp màu hệ thống
+ * Highlight/HighlightText kèm gạch chân (dấu hiệu không chỉ màu),
+ * viền tiêu điểm ép về Highlight; giao diện thường giữ nguyên.
  */
 const TABS = [
   { key: 'bang', label: 'Bảng dạng bào chế', testId: 'tab-bang' },
@@ -73,7 +79,7 @@ export function DrugFormulationTabs({
   };
 
   const btn =
-    'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border px-4 text-sm font-semibold shadow-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
+    'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border px-4 text-sm font-semibold shadow-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]';
   return (
     <div className="w-full max-w-none bg-white text-[#1f2a33] shadow-none">
       <div role="tablist" aria-label="Dạng bào chế" aria-orientation="horizontal" className="flex w-full max-w-none flex-wrap gap-2 border-b border-[#d0d7de] bg-white pb-2 shadow-none">
@@ -92,7 +98,8 @@ export function DrugFormulationTabs({
             data-testid={t.testId}
             onClick={() => setTab(t.key)}
             onKeyDown={(event) => onKeyDown(event, index)}
-            className={`${btn} ${tab === t.key ? 'border-[#003087] bg-[#003087] text-white shadow-none' : 'border-[#768692] bg-white text-[#003087] shadow-none hover:bg-[#f0f4f5]'}`}
+            className={`${btn} ${tab === t.key ? 'border-[#003087] bg-[#003087] text-white shadow-none' +
+                ' forced-colors:border-[Highlight] forced-colors:bg-[Highlight] forced-colors:text-[HighlightText] forced-colors:underline forced-colors:underline-offset-4' : 'border-[#768692] bg-white text-[#003087] shadow-none hover:bg-[#f0f4f5]'}`}
           >
             {t.label}
           </button>
