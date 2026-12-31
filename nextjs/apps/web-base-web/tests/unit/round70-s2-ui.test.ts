@@ -137,7 +137,7 @@ describe('vòng 70 S2 — ServerPagedBrowse/ChargeFeeBrowse trắng hết ngang 
 
   it('panel hạng mục và hộp gợi ý ChargeFeeBrowse vạch trái một xanh, hết viền đứt', () => {
     expect(charge).toContain(
-      '<div className="flex w-full min-w-0 max-w-none flex-wrap items-center justify-between gap-2 border-b border-[#d0d7de] bg-white pb-3 text-left">',
+      '<div className="flex w-full min-w-0 max-w-none flex-col items-start gap-1 border-b border-[#d0d7de] bg-white pb-3 text-left">', // vòng 79 S2: chữ phạm vi căn trái dưới tiêu đề
     );
     expect(charge).toContain(
       'className="mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white p-4 text-left shadow-none sm:p-5" data-testid="charge-items"',

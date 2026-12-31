@@ -181,7 +181,7 @@ export function ChargeFeeBrowse() {
 
   return (
     <div className="his-crud mt-4 w-full min-w-0 max-w-none bg-white text-left text-[#1f2a33]" data-testid="charge-fee-browse">
-      <div className="flex w-full min-w-0 max-w-none flex-wrap items-center justify-between gap-2 border-b border-[#d0d7de] bg-white pb-3 text-left">
+      <div className="flex w-full min-w-0 max-w-none flex-col items-start gap-1 border-b border-[#d0d7de] bg-white pb-3 text-left">
         <h2 className="min-w-0 bg-white text-left text-lg font-bold text-[#1f2a33]">Nhóm thu phí</h2>
         <span className="shrink-0 text-sm font-medium text-[#425466]">Tra cứu chỉ đọc</span>
       </div>

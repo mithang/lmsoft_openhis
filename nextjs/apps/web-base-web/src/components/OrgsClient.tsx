@@ -195,7 +195,7 @@ export function OrgsClient() {
           className="mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white p-4 forced-colors:border-l-[Highlight] text-left shadow-none sm:p-5"
           data-testid="org-detail"
         >
-          <div className="flex w-full min-w-0 max-w-none flex-wrap items-start justify-between gap-2 bg-white text-left">
+          <div className="flex w-full min-w-0 max-w-none flex-col items-start gap-2 bg-white text-left">
             <h2 id="org-detail-title" className="min-w-0 break-words text-lg font-semibold text-[#212b32]">{selected.name || '(chưa đặt tên)'}</h2>
             <button
               type="button"

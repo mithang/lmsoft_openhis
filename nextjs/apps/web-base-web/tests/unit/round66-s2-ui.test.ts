@@ -62,7 +62,7 @@ describe('vòng 66 S2 — khung panel trắng mẫu 3, bỏ dải tiêu đề x�
       'className="his-crud relative mt-4 w-full min-w-0 max-w-none overflow-hidden rounded-sm border border-[#d8dde0] border-t-4 border-t-[#003087] bg-white shadow-none"',
     );
     expect(src).toContain(
-      '<div className="flex w-full min-w-0 max-w-none flex-wrap items-start justify-between gap-3 border-b border-[#d8dde0] bg-white px-4 pb-4 pt-5 sm:px-5">',
+      '<div className="flex w-full min-w-0 max-w-none flex-col items-start gap-3 border-b border-[#d8dde0] bg-white px-4 pb-4 pt-5 text-left sm:px-5">', // vòng 79 S2: đầu mục căn trái, nút tải lại dưới tiêu đề
     );
     expect(src).not.toContain('border-b border-[#d8dde0] bg-[#f0f4f5]');
     expect(src).toContain(
