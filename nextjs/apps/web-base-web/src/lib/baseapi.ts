@@ -439,17 +439,33 @@ function isTreeParentAlias(
 // khóa chốt rỗng/đệm trắng/điều khiển/Cf như envelope-strip.
 // Tab/xuống dòng ghi chú, ZWJ emoji ghép, khóa map khoảng
 // trắng trong và []/0/null/false thật giữ nguyên.
+// Vòng 84 S4: tập vô hình vòng 83 còn sót phần lớn Cf
+// (gạch mềm, dấu bidi, toán tử vô hình, định dạng bỏ dùng,
+// chú thích liên dòng, ký tự thẻ) cùng vô hình Mn/Lo
+// (U+034F, đệm Hangul/Khmer) và noncharacter mà khóa đã
+// chốt toàn bộ Cf, tập ẩn danh tính đã gồm — hai tên/mã
+// nhìn giống hệt khác chuỗi thật vẫn qua passthrough. Nay
+// giá trị chuỗi chốt mọi Cf trừ ZWNJ/ZWJ thật, vô hình
+// Mn/Lo trên và noncharacter; tab/xuống dòng, ZWNJ tên Ba
+// Tư, biến thể trình bày emoji và []/0/null/false giữ.
 function hasUnsafeResponseText(text: string): boolean {
   for (const ch of text) {
     const code = ch.codePointAt(0) ?? 0;
     if (
       (code <= 0x1f && code !== 0x09 && code !== 0x0a && code !== 0x0d) ||
       (code >= 0x7f && code <= 0x9f) ||
-      (code >= 0x202a && code <= 0x202e) ||
-      (code >= 0x2066 && code <= 0x2069) ||
-      code === 0x200b ||
-      code === 0x2060 ||
-      code === 0xfeff
+      code === 0x034f ||
+      code === 0x115f ||
+      code === 0x1160 ||
+      code === 0x17b4 ||
+      code === 0x17b5 ||
+      code === 0x3164 ||
+      code === 0xffa0 ||
+      (code >= 0xfdd0 && code <= 0xfdef) ||
+      code === 0xfffe ||
+      code === 0xffff ||
+      (code > 0xffff && (code & 0xfffe) === 0xfffe) ||
+      (code !== 0x200c && code !== 0x200d && /\p{Cf}/u.test(ch))
     ) {
       return true;
     }
