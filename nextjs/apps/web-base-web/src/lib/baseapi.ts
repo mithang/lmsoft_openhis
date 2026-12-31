@@ -658,7 +658,16 @@ export async function getUserInfoByToken(accessToken: string): Promise<boolean> 
   // với access_token rỗng/mơ hồ (backend cũng trả INVALIDTOKEN
   // cho trắng, nhưng không cần một vòng gọi để biết điều đó).
   const token = typeof accessToken === 'string' ? accessToken.trim() : '';
-  if (!token || /[\s\u0000-\u001f\u007f]/.test(token)) return false;
+  // Kiểm tra mã ký tự thay regex chứa ký tự điều khiển (lint
+  // no-control-regex chặn build) — giữ nguyên tập bị từ chối:
+  // mọi khoảng trắng \s, U+0000–U+001F và U+007F (DEL).
+  const hasWhitespaceOrControl =
+    /\s/.test(token) ||
+    [...token].some((ch) => {
+      const code = ch.charCodeAt(0);
+      return code <= 0x1f || code === 0x7f;
+    });
+  if (!token || hasWhitespaceOrControl) return false;
   try {
     await baseApi().post(
       '/api/login/GetUserInfo',
