@@ -3521,3 +3521,95 @@ tại và không đệm khoảng trắng vào mã thật.
 Quy trình vòng 57 slice 6 đủ sáu bước Planning → Review →
 Development → Testing → Review → Publishing, ghi tại
 `docs/round57-s6-workflow.md`.
+
+## Vòng 58: ma trận 112/112 mục PASS live từ vòng 24, review 58/100, Web MVC chưa xóa (slice 6)
+
+Vòng 58 mở từ `0e6de25e3` trên `V2.2`, branch tài liệu
+`dot-r58-baseweb-s6-docs`, worktree riêng
+`~/workspace/wt-r58-s6-docs`. Slice 6 chỉ sửa tài liệu trong
+`docs/**` (ma trận này và `docs/round58-s6-workflow.md`) và
+guard `tests/unit/round58-s6-docs.test.ts`; không sửa logic,
+không sửa mã nguồn trong `src`, không đăng nhập thật, không
+dựng bản dựng nặng, không tự nâng PASS, không tự hợp nhất,
+không tự đẩy mã, không xóa Web MVC và không đụng cây HO71.
+Hai con số dưới đây đo hai thứ khác nhau và không thay thế
+nhau: **112/112 mục** là số mục của ma trận trên mẫu số hiệu
+lực 112 mục, còn **58/100** là số vòng review thật hướng tới
+100 vòng, vòng 58 đang thực hiện, tính cả vòng 58 còn 43 vòng
+nữa mới đủ 100 vòng review thật.
+
+Trạng thái thật đầu vòng 58. Slice tài liệu này không tự nâng
+mục nào và không tự suy bằng chứng kiểm tra trực tiếp vòng
+58; parent kiểm chứng bằng chứng của từng mục trước khi chốt
+chính thức:
+
+| Chỉ số | Giá trị |
+| --- | --- |
+| Mẫu số hiệu lực | **112** mục |
+| PASS-code | **112/112** |
+| PASS live | **112/112** từ vòng 24, giữ nguyên qua vòng 25 tới vòng 58 |
+| Vòng review | **58/100** — vòng 58 là vòng review tiếp theo sau vòng 57, đang thực hiện, hướng tới 100 vòng review thật, tính cả vòng 58 còn 43 vòng nữa, không đếm hình thức |
+| Số đếm cây mã tại nền `0e6de25e3` | 38 trang (`page.tsx`), 35 tuyến API (`route.ts` dưới `src/app/api`), **470 file** kiểm thử đơn vị tại nền (471 file sau guard vòng 58), 7 tệp kiểm thử đầu-cuối, 168 file tài liệu tại nền (169 file sau tài liệu vòng 58), 165 tệp mã nguồn `.ts`/`.tsx` trong `src`; lệnh đếm ghi tại `docs/round58-s6-workflow.md` |
+| Cột `Name` và `nvarchar` | Kiểu `varchar` theo bảng mã GBK làm mất dấu tiếng Việt khi lưu tên; migration `nvarchar` cho môi trường production chờ quyết định migration production riêng, không tự làm và không ghi là đã hết mất dấu |
+| Trình đọc màn hình thật | BLOCKED trong máy ảo vì không có NVDA, VoiceOver hay Orca; chưa kiểm bằng trình đọc màn hình thật nên không ghi thành PASS |
+| Tên cơ sở demo | Còn ký tự CJK tại `/co-so` ở dữ liệu tổ chức, chờ tên bệnh viện thật mới thay được; không tự bịa tên bệnh viện |
+| RAM gate | Chỉ dựng khi qua cổng bộ nhớ: heap1536, bộ nhớ khả dụng tối thiểu 1400MB, một bản dựng tại một thời điểm, không ép dựng dưới cổng |
+| Web MVC gốc | Chưa xóa, thư mục `Newtouch.HIS.Base/Newtouch.HIS.Base.Web` vẫn tồn tại tại nền; ghi rõ chưa xóa Web MVC ở vòng 58 |
+| Cổng xóa Web MVC | **Chưa mở** |
+
+### Sổ vòng review hướng cổng xóa Web MVC (cập nhật vòng 58)
+
+- Sổ vòng review ghi các vòng đã chạy tới vòng 57 và vòng 58
+  là vòng review tiếp theo, tức vòng review **58/100** đang
+  thực hiện, hướng tới mục tiêu **100 vòng** review thật, tính
+  cả vòng 58 còn 43 vòng nữa. Mỗi vòng chỉ tính khi là lượt
+  kiểm tra thật trên toàn bộ web, controller, action, job và
+  lịch chạy đối chiếu Web MVC gốc, khuyết điểm phát hiện phải
+  sửa và kiểm lại; không đếm hình thức và không cộng dồn số
+  slice thành số vòng. Số vòng review thật hiện **chưa đủ 100
+  vòng**.
+- Ma trận giữ nguyên **112/112 mục** PASS live từ vòng 24 trên
+  mẫu số hiệu lực 112 mục; số mục này tách bạch với số vòng
+  58/100.
+- Quy trình cổng xóa Web MVC: cổng chưa mở dù ma trận ghi
+  112/112 mục, vì hai điều kiện còn lại chưa đủ: số vòng
+  review thật chưa đủ **100 vòng** (mới tới vòng 58, tức
+  58/100) và parent chưa kiểm chứng xong để phê duyệt xóa.
+  Chưa xóa Web MVC ở vòng 58. Không slice nào tự xóa Web MVC;
+  chỉ xét xóa khi đủ đồng thời ma trận 112/112 mục, đủ 100
+  vòng review thật, parent kiểm chứng xong (parent verify) và
+  phê duyệt rõ ràng. Thứ tự khi cổng mở: parent kiểm chứng và
+  phê duyệt trước, rồi mới xóa thư mục Web MVC của cổng này,
+  giữ API cùng phụ thuộc dùng chung sao cho API vẫn dựng và
+  chạy được, kiểm tra trực tiếp cổng Next.js sau xóa, commit,
+  đẩy mã và xóa branch đã hợp nhất. Sau khi xóa, nguồn .NET
+  của cổng này chỉ giữ API.
+- Residual còn lại giữ nguyên ghi nhận, trọng tâm vòng 58: dấu
+  tiếng Việt ở tầng dữ liệu cột `Name` kiểu `varchar` theo
+  bảng mã GBK chờ quyết định migration `nvarchar` cho môi
+  trường production, không tự làm migration; ký tự CJK tên cơ
+  sở demo tại `/co-so` chờ tên bệnh viện thật; kiểm thử trình
+  đọc màn hình thật BLOCKED trong máy ảo; phân trang
+  `clientPaging` phía trình duyệt ở một số lưới dữ liệu;
+  18 mục BLOCKED và 1 mục MISSING `Login/GetUALoginAddres` vẫn
+  ngoài mẫu số hiệu lực; kiểm chứng trực tiếp vòng 58 chưa
+  chạy trong slice tài liệu này. Không dùng số 112/112 để che
+  residual và không bịa kết quả chưa kiểm.
+- Guard `tests/unit/round58-s6-docs.test.ts` đối chiếu số đếm
+  ghi ở mục này và trong `docs/round58-s6-workflow.md` với cây
+  mã thật tại nền, khóa mục cuối của ma trận là vòng 58, để số
+  đếm của vòng trước không bị đọc thành trạng thái hiện tại.
+
+Điều kiện chạy kiểm tra trực tiếp các vòng sau giữ nguyên giao
+thức đã chốt: chỉ dựng và chạy khi qua cổng bộ nhớ (RAM gate:
+heap1536, bộ nhớ khả dụng tối thiểu 1400MB, một bản dựng tại
+một thời điểm, không ép dựng dưới cổng), đăng nhập tối đa một
+lần với giá trị băm đã kiểm tra, thăm dò không hợp lệ trước
+khi lưu cho 0 lần ghi (bỏ tích hộp kiểm trạng thái đang tích
+sẵn trước khi bấm lưu), ghi duy nhất trên hàng giả đánh dấu rõ
+rồi khôi phục và dọn sạch, mã thăm dò phải thật sự không tồn
+tại và không đệm khoảng trắng vào mã thật.
+
+Quy trình vòng 58 slice 6 đủ sáu bước Planning → Review →
+Development → Testing → Review → Publishing, ghi tại
+`docs/round58-s6-workflow.md`.
