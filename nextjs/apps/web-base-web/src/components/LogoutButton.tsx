@@ -44,7 +44,7 @@ export function LogoutButton() {
           bên máy tính, ngoại lệ globals.css cho
           .his-session-action.text-slate-800 giữ chữ đậm này
           thay vì chữ sáng của thanh bên trên nền nút trắng. */}
-      <AppButton variant="secondary" className="his-session-action min-w-[44px] font-semibold text-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" aria-disabled={busy} aria-busy={busy || undefined} onClick={() => void logout()}>
+      <AppButton variant="secondary" className="his-session-action min-h-[44px] min-w-[44px] font-semibold text-[#003087] aria-disabled:cursor-not-allowed aria-disabled:border-[#d0d7de] aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#425466] aria-disabled:hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" aria-disabled={busy} aria-busy={busy || undefined} onClick={() => void logout()}>
         {busy ? 'Đang đăng xuất…' : 'Đăng xuất'}
       </AppButton>
       {/* dot-3352 mục #7 ReturnSSOHome: về trang chủ SSO sau đăng nhập
