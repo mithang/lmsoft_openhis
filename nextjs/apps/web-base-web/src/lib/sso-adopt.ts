@@ -531,6 +531,17 @@ function redisIdentityValues(
  * lệch nhau) hoặc không đủ cặp trường để chứng minh cùng người đều
  * false: không xóa cờ của người không chứng minh được là chính
  * người vừa đổi mật khẩu.
+ *
+ * Vòng 99 S1: residual vòng 50 — userId khớp không còn quyết
+ * định tuyệt đối khi cả hai phía cùng trình userCode mà hai mã
+ * xung đột: snapshot mang userId của người vừa đổi mật khẩu
+ * cạnh userCode của người khác là payload mơ hồ hai danh tính,
+ * đúng dạng chốt chứng minh cùng người vòng 60/62 ở biên store
+ * session từ chối (khớp một trường, không xung đột trường còn
+ * lại). Trước đây cờ hạn chế trên snapshot mơ hồ đó vẫn bị xóa
+ * qua CAS; nay xung đột userCode fail-closed như xung đột
+ * userId, còn khớp một trường khi phía còn lại vắng/trắng giữ
+ * nguyên.
  */
 function redisOperatorMatchesIdentity(
   operator: Record<string, unknown>,
@@ -551,7 +562,13 @@ function redisOperatorMatchesIdentity(
   if (redisIds.size > 1 || redisCodes.size > 1) return false;
   const redisId = [...redisIds][0] ?? '';
   const redisCode = [...redisCodes][0] ?? '';
-  if (expectedId && redisId) return expectedId === redisId;
+  if (expectedId && redisId) {
+    if (expectedId !== redisId) return false;
+    // Vòng 99 S1: userId khớp nhưng userCode cả hai phía
+    // cùng trình mà xung đột là snapshot mơ hồ hai danh
+    // tính — không chứng minh được cùng người, không xóa cờ.
+    return !(expectedCode && redisCode && expectedCode !== redisCode);
+  }
   return Boolean(expectedCode && redisCode && expectedCode === redisCode);
 }
 
