@@ -63,7 +63,7 @@
   mã danh mục hay một quyền ứng dụng ở đây lan xuống mọi cổng còn lại, nên giao diện phải làm
   cho phạm vi ảnh hưởng nhìn thấy được trước khi lưu.
 - **Mật độ cao là đặc sản của hệ thống bệnh viện, nhưng phải có kỷ luật.** Epic được mô tả là
-  mạnh và dày thông tin, đường cong học tập cao nhưng hiệu quả khi đã quen; MEDITECH Expanse
+  mạnh và dày thông tin, độ dốc học tập lớn nhưng hiệu quả khi đã quen; MEDITECH Expanse
   ngược lại được khen giao diện sạch, ít lần bấm, thân thiện di động (hạng C, bài tổng hợp thị
   trường) [8]. Hai cực này cho thấy mật độ không phải mục tiêu tự thân: người quản trị danh mục
   cần nhìn nhiều dòng để rà soát, nhưng mỗi dòng phải quét mắt được và trạng thái phải đọc
