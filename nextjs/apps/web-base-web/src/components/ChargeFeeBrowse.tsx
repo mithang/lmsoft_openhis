@@ -222,6 +222,11 @@ export function ChargeFeeBrowse() {
               data-testid="charge-category-clear"
               aria-label="Xóa từ khóa tìm kiếm nhóm thu phí"
               onClick={() => {
+                // Vòng 70 S3 a11y: xóa ý định chờ của lần Tìm
+                // trước (nếu đang tải) — không thì tải xong tiêu
+                // điểm bị kéo khỏi ô tìm về dòng đếm, trái ý
+                // định trả tiêu điểm về ô tìm ở dưới.
+                pendingResultFocusRef.current = false;
                 setKeyword('');
                 void fetchCategories('');
                 // Nút tự gỡ khỏi DOM sau khi xóa: trả tiêu điểm
