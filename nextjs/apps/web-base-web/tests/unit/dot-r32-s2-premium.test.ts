@@ -70,7 +70,7 @@ describe('vòng 32 S2 đầu trang tổ chức và ứng dụng mẫu 3 (cập n
       const src = pages[key as keyof typeof pages];
       for (const text of texts) expect(src).toContain(text);
       expect(
-        (src.match(/inline-flex min-h-\[44px\] items-center gap-2 rounded-sm border border-\[#D0D7DE\] bg-white px-3\.5 py-1\.5 text-sm font-semibold text-\[#1F2A33\]/g) ?? [])
+        (src.match(/flex min-h-\[44px\] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-\[#D0D7DE\] border-l-4 border-l-\[#003087\] bg-white px-4 py-2 text-left text-sm font-semibold text-\[#1F2A33\] shadow-none/g) ?? [])
           .length,
       ).toBe(3);
       expect(src).toContain('aria-label="Phạm vi trang"');

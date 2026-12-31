@@ -43,7 +43,7 @@ describe('vòng 54 S2 — trang chủ/hero/brand web-base-web', () => {
     );
     expect(home).toContain('<strong className="break-words text-[#1F2A33]">');
     expect(home).toContain(
-      'className="mt-4 inline-flex max-w-full items-center gap-2 break-words rounded-sm',
+      'className="mt-4 flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm', // vòng 73 S2: hết chip co cụm
     );
     expect(home).toContain(
       '<span className="mt-1 block break-words text-xs font-medium text-[#003087]">',
@@ -52,7 +52,10 @@ describe('vòng 54 S2 — trang chủ/hero/brand web-base-web', () => {
 
   it('trang giới thiệu: huy hiệu, thẻ và ghi chú chống tràn chữ', () => {
     expect(about).toContain('max-w-full items-center gap-2 break-words rounded-sm');
-    expect(about.match(/max-w-full items-center gap-2 break-words/g)).toHaveLength(4);
+    // Vòng 73 S2: 3 mục điểm chính hết chip, thành hàng hết ngang max-w-none;
+    // nhãn eyebrow còn lại là max-w-full duy nhất.
+    expect(about.match(/max-w-full items-center gap-2 break-words/g)).toHaveLength(1);
+    expect(about.match(/max-w-none items-center gap-2 break-words/g)).toHaveLength(3);
     expect(about).toContain('className="min-w-0 rounded-sm border border-[#D0D7DE] border-t-2');
     expect(about).toContain('className="mt-4 break-words text-lg font-bold');
     expect(about).toContain('className="mt-2 break-words text-[15px] leading-7');

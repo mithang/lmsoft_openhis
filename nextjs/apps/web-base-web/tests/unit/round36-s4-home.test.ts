@@ -33,7 +33,8 @@ describe('vòng 36 S4 mẫu 3 — trang chủ + đăng nhập web-base-web', () 
     expect(home).toContain(
       '<header className="mb-6 w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-4 shadow-none sm:p-6">',
     );
-    expect(home.match(/border-l-4 border-l-\[#003087\]/g)).toHaveLength(4);
+    // Vòng 73 S2: hàng trạng thái kết nối thêm một vạch trái mẫu 3 (4 → 5).
+    expect(home.match(/border-l-4 border-l-\[#003087\]/g)).toHaveLength(5);
     expect(loginPage).not.toContain('his-login-hero');
     expect(loginPage).not.toContain('backgroundImage');
     expect(loginPage).toContain(

@@ -102,7 +102,7 @@ describe('vòng 45 S3 — bảng trang chủ tới được bằng bàn phím', 
   });
 });
 
-describe('vòng 45 S3 — chip phạm vi trang đồng bộ 44px', () => {
+describe('vòng 45 S3 — hàng phạm vi trang đồng bộ 44px (vòng 73 S2: hết chip co cụm, trắng hết ngang căn trái)', () => {
   it('không còn min-h dưới 44px trong toàn phạm vi quét', () => {
     for (const { rel, text } of scope) {
       for (const m of text.matchAll(/min-h-\[(\d+)px\]/g)) {
@@ -111,17 +111,17 @@ describe('vòng 45 S3 — chip phạm vi trang đồng bộ 44px', () => {
     }
   });
 
-  it('chip ở quan-tri, ung-dung/co-so và login đều khai min-h 44px', () => {
+  it('hàng ở quan-tri, ung-dung/co-so và login đều khai min-h 44px hết ngang', () => {
     for (const rel of [
       'src/app/quan-tri/nguoi-dung/page.tsx',
       'src/app/quan-tri/nguoi-dung/[account]/page.tsx',
       'src/app/ung-dung/co-so/page.tsx',
     ]) {
-      expect(read(rel).match(/<li className="inline-flex min-h-\[44px\]/g), rel).toHaveLength(3);
+      expect(read(rel).match(/<li className="flex min-h-\[44px\] w-full/g), rel).toHaveLength(3);
     }
     expect(
       read('src/app/login/page.tsx').match(
-        /<li className="inline-flex min-h-\[44px\] items-center gap-2/g,
+        /<li className="flex min-h-\[44px\] w-full min-w-0 max-w-none items-center gap-2/g,
       ),
     ).toHaveLength(3);
   });

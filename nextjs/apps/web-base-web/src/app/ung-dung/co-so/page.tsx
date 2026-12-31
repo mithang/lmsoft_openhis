@@ -24,9 +24,9 @@ export default async function Page() {
           <h1 id="ung-dung-co-so-tieu-de" className="mt-2 break-words text-2xl font-extrabold tracking-tight text-[#003087] sm:text-3xl">Cơ sở của ứng dụng</h1>
           <p className="mt-2 w-full max-w-none text-sm leading-6 text-[#42525E]">Chọn ứng dụng rồi tích các cơ sở được phép dùng ứng dụng đó, đúng thao tác ủy quyền cơ sở của hệ thống gốc. Dữ liệu thật qua API gốc.</p>
           <ul className="mt-4 flex flex-wrap gap-2" aria-label="Phạm vi trang">
-            <li className="inline-flex min-h-[44px] items-center rounded-sm border border-[#D0D7DE] bg-white px-3 py-1 text-xs font-semibold text-[#1F2A33]">Dữ liệu thật qua API gốc</li>
-            <li className="inline-flex min-h-[44px] items-center rounded-sm border border-[#D0D7DE] bg-white px-3 py-1 text-xs font-semibold text-[#1F2A33]">Ủy quyền theo từng cơ sở</li>
-            <li className="inline-flex min-h-[44px] items-center rounded-sm border border-[#D0D7DE] bg-white px-3 py-1 text-xs font-semibold text-[#1F2A33]">Cấp, thu quyền mọi cơ sở</li>
+            <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-xs font-semibold text-[#1F2A33] shadow-none">Dữ liệu thật qua API gốc</li>
+            <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-xs font-semibold text-[#1F2A33] shadow-none">Ủy quyền theo từng cơ sở</li>
+            <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-xs font-semibold text-[#1F2A33] shadow-none">Cấp, thu quyền mọi cơ sở</li>
           </ul>
         </div>
         </section>
