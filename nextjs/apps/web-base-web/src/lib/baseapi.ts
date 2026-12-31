@@ -809,6 +809,34 @@ async function fetchOperatorForMustChangeFlag(
   return full as Record<string, unknown>;
 }
 
+/**
+ * Vòng 55 S1: giá trị của một trường trong payload enrich theo
+ * mọi khóa fold trùng hoa-thường — OperatorModelSchema
+ * passthrough giữ nguyên khóa lạ và .NET bind không phân biệt
+ * hoa-thường nên `userId`/`UserId`/`USERID` là cùng một
+ * trường, như normalizeOperator (vòng 28 S2) và
+ * UserIdentitySchema (vòng 52 S4) đã gom. Trước đây hàm dưới
+ * chỉ đọc `userId` và `mustChangePassword ??
+ * MustChangePassword`: payload Pascal toàn bộ bị coi lệch
+ * danh tính (enrich undefined, snapshot thiếu cờ là phiên
+ * không bị hạn chế dù DB bật cờ), còn hai biến thể cờ lệch
+ * nhau thì biến thể camel thắng lặng lẽ, authoritative false
+ * gỡ cả hạn chế snapshot true ở sso-adopt. Nay biến thể phải
+ * nhất quán mới tin; lệch nhau/sai kiểu trả undefined để
+ * caller giữ cờ snapshot/CheckPwd, không tự đoán từ payload
+ * mơ hồ. null/thiếu coi như vắng như hợp đồng bool? cũ; mã
+ * danh tính trắng cũng vắng, cờ chuỗi trắng là rác.
+ */
+function foldedFieldValues(
+  record: Record<string, unknown>,
+  field: string,
+): unknown[] {
+  return Object.keys(record)
+    .filter((key) => key.toLowerCase() === field)
+    .map((key) => record[key])
+    .filter((value) => value !== null && value !== undefined);
+}
+
 export async function resolveMustChangePasswordFlagWith(
   operator: SvcOperatorContext,
   fetchOperator: MustChangeFlagFetcher,
@@ -818,15 +846,23 @@ export async function resolveMustChangePasswordFlagWith(
   try {
     const full = await fetchOperator(operator);
     if (!full) return undefined;
-    const fullUserId =
-      typeof full.userId === 'string' ? full.userId.trim() : '';
-    if (!fullUserId || fullUserId !== userId) return undefined;
-    const rawFlag = full['mustChangePassword'] ?? full['MustChangePassword'];
-    return rawFlag === true || rawFlag === 1
-      ? true
-      : rawFlag === false || rawFlag === 0
-        ? false
-        : undefined;
+    const identityValues = foldedFieldValues(full, 'userid');
+    if (identityValues.some((value) => typeof value !== 'string')) {
+      return undefined;
+    }
+    const identities = new Set(
+      (identityValues as string[])
+        .map((value) => value.trim())
+        .filter(Boolean),
+    );
+    if (identities.size !== 1 || !identities.has(userId)) return undefined;
+    const flags = new Set<boolean>();
+    for (const rawFlag of foldedFieldValues(full, 'mustchangepassword')) {
+      if (rawFlag === true || rawFlag === 1) flags.add(true);
+      else if (rawFlag === false || rawFlag === 0) flags.add(false);
+      else return undefined;
+    }
+    return flags.size === 1 ? [...flags][0] : undefined;
   } catch {
     return undefined;
   }
@@ -838,15 +874,27 @@ const mustChangeFlagCache = new Map<
   { flag: boolean; expiresAt: number }
 >();
 
-/** Bản production: cache 60 giây chỉ kết quả boolean theo userId@tổ chức. */
+/**
+ * Bản production: cache 60 giây chỉ kết quả boolean theo
+ * [userId, tổ chức]. Vòng 55 S1: khóa là bộ JSON không nhập
+ * nhằng ranh giới `@` như lib/user-token vòng 20 S5 — khóa
+ * ghép chuỗi cũ khiến userId `a@b` tổ chức `c` trùng khóa
+ * userId `a` tổ chức `b@c` và cờ của người này áp cho người
+ * kia; mục hết hạn dọn mỗi lần truy cập như vòng 24 S5 thay
+ * vì nằm lại Map vô hạn theo số danh tính từng enrich.
+ */
 export async function resolveMustChangePasswordFlag(
   operator: SvcOperatorContext,
 ): Promise<boolean | undefined> {
   const userId = operator.userId?.trim() ?? '';
   if (!userId) return undefined;
-  const key = `${userId}@${svcOrganizeId(operator)}`;
+  const now = Date.now();
+  for (const [cacheKey, entry] of mustChangeFlagCache) {
+    if (entry.expiresAt <= now) mustChangeFlagCache.delete(cacheKey);
+  }
+  const key = JSON.stringify([userId, svcOrganizeId(operator)]);
   const cached = mustChangeFlagCache.get(key);
-  if (cached && cached.expiresAt > Date.now()) return cached.flag;
+  if (cached && cached.expiresAt > now) return cached.flag;
   const flag = await resolveMustChangePasswordFlagWith(
     operator,
     fetchOperatorForMustChangeFlag,
@@ -867,6 +915,16 @@ export function invalidateMustChangePasswordCache(
   const userId = operator.userId?.trim() ?? '';
   if (!userId) return;
   for (const key of mustChangeFlagCache.keys()) {
-    if (key.startsWith(`${userId}@`)) mustChangeFlagCache.delete(key);
+    // Vòng 55 S1: khóa đệm là JSON [userId, tổ chức] — chỉ
+    // xóa đúng phần tử đầu, tiền tố chuỗi cũ xóa oan cả
+    // userId dài hơn bắt đầu bằng cùng đoạn trước `@`.
+    try {
+      const parsed: unknown = JSON.parse(key);
+      if (Array.isArray(parsed) && parsed[0] === userId) {
+        mustChangeFlagCache.delete(key);
+      }
+    } catch {
+      // Khóa không phải JSON của vòng này: không đụng.
+    }
   }
 }
