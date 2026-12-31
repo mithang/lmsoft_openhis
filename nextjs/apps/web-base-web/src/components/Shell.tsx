@@ -44,6 +44,16 @@ import { LogoutButton } from './LogoutButton';
 // menu tự bật ra che nội dung — nay đóng hết khi qua ngưỡng. Giữ
 // nguyên menu/chức năng/phiên, thanh trên xanh biển đậm phẳng,
 // menu ngang, không thanh bên, nội dung full màn hình.
+// Vòng 43 S2 web-base-web: rà soát lại khung mẫu 3 (thanh trên
+// xanh biển đậm phẳng, menu ngang không thanh bên, nội dung full
+// màn hình, trắng nghiêm túc). Defect thật đã sửa: trang đổi mật
+// khẩu dùng Shell nhưng không nằm trong menu tĩnh, nên đường dẫn
+// phân cấp thiếu mục hiện tại và chân trang ghi sai "Đang xem:
+// Trang chủ"; đồng thời danh mục điện thoại đóng không cho biết
+// mục đang xem như nhóm đang chọn trên máy tính. Nay trang tài
+// khoản có mục đường dẫn riêng, chân trang ghi đúng tên trang
+// (route lạ ghi "Trang hiện tại", không gán thành Trang chủ) và
+// nút mở danh mục điện thoại hiện rõ "Đang xem: ..." có dấu.
 // Vòng 29 S1: lối vào tự nguyện trang đổi mật khẩu (/doi-mat-khau)
 // chỉ hiện khi Shell phục vụ phiên đã đăng nhập có danh tính và
 // không ở chính trang đổi mật khẩu; phiên hạn chế
@@ -55,6 +65,17 @@ export function shellChangePasswordLinkVisible(
   pathname: string,
 ): boolean {
   return userCode.trim() !== '' && pathname !== SHELL_CHANGE_PASSWORD_HREF;
+}
+
+// Vòng 43 S2: trang đổi mật khẩu có Shell nhưng cố ý không nằm
+// trong menu tĩnh, vẫn cần tên nhóm/mục đúng cho đường dẫn phân
+// cấp, chân trang và nhãn mục đang xem trên điện thoại.
+export function shellAccountPageCrumb(
+  pathname: string,
+): { group: string; label: string } | null {
+  return pathname === SHELL_CHANGE_PASSWORD_HREF
+    ? { group: 'Tài khoản', label: 'Đổi mật khẩu' }
+    : null;
 }
 
 // Vòng 40 S1: danh mục thả xuống menu ngang cần lật neo sang mép
@@ -293,6 +314,9 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
       .filter((i) => i.href !== '/' && pathname.startsWith(`${i.href}/`))
       .sort((a, b) => b.href.length - a.href.length)[0];
   const isHome = pathname === '/';
+  const crumb = current ?? shellAccountPageCrumb(pathname);
+  const currentPageLabel =
+    crumb?.label ?? (isHome ? 'Trang chủ' : 'Trang hiện tại');
   const showChangePassword = shellChangePasswordLinkVisible(userCode, pathname);
 
   // Bấm mục trong danh mục thả xuống thì đóng danh mục ngay, kể cả
@@ -430,7 +454,12 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
         </nav>
         <details className="his-nav-details px-2 lg:hidden">
           <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 text-sm font-semibold text-[#212b32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#003087]">
-            <span className="min-w-0 break-words">Danh mục điều hướng</span>
+            <span className="min-w-0 flex-1">
+              <span className="block break-words">Danh mục điều hướng</span>
+              <span className="mt-0.5 block break-words text-xs font-semibold text-[#003087]">
+                Đang xem: {currentPageLabel}
+              </span>
+            </span>
             <span className="flex shrink-0 items-center gap-2">
               <span className="text-xs font-medium text-[#4c6272]">{flat.length} mục</span>
               <span aria-hidden="true" className="his-nav-chevron text-base leading-none text-[#4c6272]">
@@ -480,17 +509,17 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                 </Link>
               )}
             </li>
-            {!isHome && current ? (
+            {!isHome && crumb ? (
               <>
                 <li aria-hidden="true" className="shrink-0 text-[#4c6272]">
                   ›
                 </li>
-                <li className="hidden shrink-0 text-[#4c6272] sm:block">{current.group}</li>
+                <li className="hidden shrink-0 text-[#4c6272] sm:block">{crumb.group}</li>
                 <li aria-hidden="true" className="hidden shrink-0 text-[#4c6272] sm:block">
                   ›
                 </li>
-                <li aria-current="page" title={current.label} className="min-w-0 break-words font-semibold text-[#212b32]">
-                  {current.label}
+                <li aria-current="page" title={crumb.label} className="min-w-0 break-words font-semibold text-[#212b32]">
+                  {crumb.label}
                 </li>
               </>
             ) : null}
@@ -509,8 +538,8 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
             {' · '}Quản trị dữ liệu cơ sở toàn viện
           </p>
           <p className="min-w-0 break-words">
-            Đang xem: <strong className="font-semibold text-[#212b32]">{current?.label ?? 'Trang chủ'}</strong>
-            {current ? <span> ({current.group})</span> : null}
+            Đang xem: <strong className="font-semibold text-[#212b32]">{currentPageLabel}</strong>
+            {crumb ? <span> ({crumb.group})</span> : null}
           </p>
           <p className="flex min-w-0 items-center gap-2 break-words">
             <span aria-hidden="true" className="his-status-dot" />
