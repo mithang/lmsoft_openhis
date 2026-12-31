@@ -154,7 +154,7 @@ function ChangePasswordLink() {
       prefetch={false}
       href={SHELL_CHANGE_PASSWORD_HREF}
       aria-label="Đổi mật khẩu của tài khoản đang đăng nhập"
-      className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-white bg-white px-3 py-2 text-sm font-semibold text-[#003087] transition-colors hover:bg-[#f0f4f5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffdd00] focus-visible:ring-offset-2 focus-visible:ring-offset-[#003087]"
+      className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-white bg-white px-3 py-2 text-sm font-semibold text-[#003087] transition-colors hover:bg-[#f0f4f5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffdd00] focus-visible:ring-offset-2 focus-visible:ring-offset-[#003087] focus-visible:forced-colors:!outline focus-visible:forced-colors:!outline-2 focus-visible:forced-colors:!outline-offset-2 focus-visible:forced-colors:!outline-[Highlight]"
     >
       <svg
         aria-hidden="true"
@@ -465,7 +465,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
         prefetch={false}
         onClick={closeMenu}
         aria-current={active ? 'page' : undefined}
-        className={`flex min-h-[44px] min-w-0 items-center gap-2 break-words px-4 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#003087] ${
+        className={`flex min-h-[44px] min-w-0 items-center gap-2 break-words px-4 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#003087] focus-visible:forced-colors:!outline focus-visible:forced-colors:!outline-2 focus-visible:forced-colors:!outline-offset-[-2px] focus-visible:forced-colors:!outline-[Highlight] ${
           active
             ? 'bg-[#003087] font-semibold text-white'
             : 'font-medium text-[#212b32] hover:bg-[#f0f4f5] hover:text-[#003087] hover:underline hover:underline-offset-4'
@@ -483,10 +483,10 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
 
   return (
     <div className="his-shell flex min-h-screen w-full flex-col bg-[#f0f4f5] text-[#212b32]">
-      {/* Bỏ qua điều hướng — tới thẳng nội dung chính (bàn phím / screen reader). */}
+      {/* Bỏ qua điều hướng — tới thẳng nội dung chính (bàn phím / screen reader); vòng 91 S3: viền Highlight ở forced-colors vì ring/nền vàng bị hệ thống gỡ, 8 chuỗi focus-visible còn lại của Shell cùng bộ viền đó. */}
       <a
         href="#base-web-main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:flex focus:min-h-[44px] focus:min-w-[44px] focus:items-center focus:bg-[#ffdd00] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#212b32] focus:outline-none focus:ring-2 focus:ring-[#212b32]"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:flex focus:min-h-[44px] focus:min-w-[44px] focus:items-center focus:bg-[#ffdd00] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#212b32] focus:outline-none focus:ring-2 focus:ring-[#212b32] focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight]"
       >
         Bỏ qua điều hướng — tới nội dung chính
       </a>
@@ -500,7 +500,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
               prefetch={false}
               href="/"
               aria-label="Viet HIS — Base Web, về trang chủ"
-              className="flex min-h-[44px] min-w-0 items-center gap-3 transition-colors hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+              className="flex min-h-[44px] min-w-0 items-center gap-3 transition-colors hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white focus-visible:forced-colors:!outline focus-visible:forced-colors:!outline-2 focus-visible:forced-colors:!outline-offset-[-2px] focus-visible:forced-colors:!outline-[Highlight]"
             >
               <span
                 aria-hidden="true"
@@ -541,7 +541,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                 <li key={g.group} className="relative">
                   <details className="his-menu-details" onToggle={closeOtherMenus}>
                     <summary
-                      className={`flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-4 py-2 text-[15px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#003087] ${
+                      className={`flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-4 py-2 text-[15px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#003087] focus-visible:forced-colors:!outline focus-visible:forced-colors:!outline-2 focus-visible:forced-colors:!outline-offset-[-2px] focus-visible:forced-colors:!outline-[Highlight] ${
                         groupActive
                           ? 'font-bold text-[#003087] shadow-[inset_0_-4px_0_#003087]'
                           : 'font-semibold text-[#212b32] hover:bg-[#f0f4f5] hover:text-[#003087]'
@@ -573,7 +573,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
           </ul>
         </nav>
         <details className="his-nav-details px-2 lg:hidden">
-          <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 text-sm font-semibold text-[#212b32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#003087]">
+          <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 text-sm font-semibold text-[#212b32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#003087] focus-visible:forced-colors:!outline focus-visible:forced-colors:!outline-2 focus-visible:forced-colors:!outline-offset-[-2px] focus-visible:forced-colors:!outline-[Highlight]">
             <span className="min-w-0 flex-1">
               <span className="block break-words">Danh mục điều hướng</span>
               <span className="mt-0.5 block break-words text-sm font-semibold text-[#003087]">
@@ -630,7 +630,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                 <Link
                   prefetch={false}
                   href="/"
-                  className="inline-flex min-h-[44px] items-center font-medium text-[#003087] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
+                  className="inline-flex min-h-[44px] items-center font-medium text-[#003087] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 focus-visible:forced-colors:!outline focus-visible:forced-colors:!outline-2 focus-visible:forced-colors:!outline-offset-2 focus-visible:forced-colors:!outline-[Highlight]"
                 >
                   Trang chủ
                 </Link>
@@ -680,7 +680,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
           </p>
           <a
             href="#base-web-main-content"
-            className="inline-flex min-h-[44px] shrink-0 items-center font-semibold text-[#003087] underline underline-offset-4 hover:text-[#212b32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
+            className="inline-flex min-h-[44px] shrink-0 items-center font-semibold text-[#003087] underline underline-offset-4 hover:text-[#212b32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 focus-visible:forced-colors:!outline focus-visible:forced-colors:!outline-2 focus-visible:forced-colors:!outline-offset-2 focus-visible:forced-colors:!outline-[Highlight]"
           >
             Về đầu nội dung
           </a>
@@ -698,7 +698,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                   prefetch={false}
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-0.5 break-words border-t-4 px-1 py-1.5 text-center text-sm leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#003087] ${
+                  className={`flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-0.5 break-words border-t-4 px-1 py-1.5 text-center text-sm leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#003087] focus-visible:forced-colors:!outline focus-visible:forced-colors:!outline-2 focus-visible:forced-colors:!outline-offset-[-2px] focus-visible:forced-colors:!outline-[Highlight] ${
                     active
                       ? 'border-[#003087] bg-white font-bold text-[#003087]'
                       : 'border-transparent bg-white font-medium text-[#4c6272]'
