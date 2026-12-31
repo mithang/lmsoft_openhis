@@ -24,6 +24,10 @@ import { focusRestoreTarget, trapFocusIndex } from '@/lib/form-a11y';
  * thì nút Hủy nhận tiêu điểm chương trình không phải
  * focus-visible nên phải có viền focus: kèm ! thắng
  * focus:outline-none, tránh tiêu điểm vô hình).
+ * Vòng 70 S3 a11y: cha gỡ hẳn component khi đang mở vẫn trả
+ * tiêu điểm về nút mở (hoặc main), nút mở còn trong DOM nhưng
+ * bị ẩn (menu đóng) coi như đã gỡ thay vì focus() thất bại
+ * lặng lẽ làm tiêu điểm rơi về đầu trang.
  */
 
 export interface OceanConfirmRequest {
@@ -58,29 +62,58 @@ export function OceanConfirmDialog({
   const onCancelRef = useRef(onCancel);
   onCancelRef.current = onCancel;
 
+  // Trả tiêu điểm về nút mở nếu còn dùng được; nút mở bị vô
+  // hiệu khi đang ghi, đã gỡ khỏi DOM hoặc bị ẩn (vòng 70:
+  // menu đóng display:none — getClientRects rỗng, focus()
+  // lặng lẽ thất bại) thì lùi về main tabIndex -1 của Shell
+  // thay vì rơi về đầu trang. Chỉ dùng ref/document nên bản
+  // đóng gói ở lần render đầu vẫn đúng khi gỡ component.
+  function restoreFocus() {
+    const opener = openerRef.current;
+    if (!opener) return;
+    const main = document.querySelector<HTMLElement>('main[tabindex="-1"]');
+    const target = focusRestoreTarget({
+      connected:
+        opener instanceof HTMLElement &&
+        document.contains(opener) &&
+        opener.getClientRects().length > 0,
+      disabled:
+        opener instanceof HTMLElement &&
+        'disabled' in opener &&
+        Boolean((opener as { disabled?: unknown }).disabled),
+      isBody: opener === document.body,
+      hasMain: main !== null,
+    });
+    if (target === 'opener' && opener instanceof HTMLElement) opener.focus();
+    else if (target === 'main') main?.focus();
+    openerRef.current = null;
+  }
+
+  // Vòng 70 S3 a11y: cha gỡ hẳn component khi hộp thoại đang
+  // mở (không đi qua request -> null) thì nút đang giữ tiêu
+  // điểm bị gỡ theo, tiêu điểm rơi về đầu trang. Sau khi gỡ,
+  // nếu tiêu điểm thật sự mất (body/không còn trong DOM) mới
+  // trả về nút mở/main; cha đã chủ động đưa tiêu điểm đi nơi
+  // khác hoặc StrictMode gắn lại thì không cướp.
+  useEffect(
+    () => () => {
+      if (!wasOpenRef.current) return;
+      queueMicrotask(() => {
+        const active = document.activeElement;
+        if (!active || active === document.body || !document.contains(active)) {
+          restoreFocus();
+        }
+      });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
   useEffect(() => {
     if (!request) {
       if (!wasOpenRef.current) return;
       wasOpenRef.current = false;
-      // Đóng: trả tiêu điểm về nút mở nếu còn dùng được; nút mở
-      // bị vô hiệu khi đang ghi hoặc đã gỡ khỏi DOM thì lùi về
-      // main tabIndex -1 của Shell thay vì rơi về đầu trang.
-      const opener = openerRef.current;
-      if (opener) {
-        const main = document.querySelector<HTMLElement>('main[tabindex="-1"]');
-        const target = focusRestoreTarget({
-          connected: opener instanceof HTMLElement && document.contains(opener),
-          disabled:
-            opener instanceof HTMLElement &&
-            'disabled' in opener &&
-            Boolean((opener as { disabled?: unknown }).disabled),
-          isBody: opener === document.body,
-          hasMain: main !== null,
-        });
-        if (target === 'opener' && opener instanceof HTMLElement) opener.focus();
-        else if (target === 'main') main?.focus();
-        openerRef.current = null;
-      }
+      restoreFocus();
       return;
     }
     // Chỉ chuyển đóng->mở mới ghi nút mở và vào nút Hủy an

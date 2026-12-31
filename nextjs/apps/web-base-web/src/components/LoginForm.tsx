@@ -124,8 +124,9 @@ export function LoginForm() {
           Không dùng mã xác minh: mã xác minh đang tắt ở hệ thống (xem ghi chú dưới).
         </p>
         <form noValidate aria-label="Đăng nhập quản trị dữ liệu cơ sở" aria-busy={loading || undefined} onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
+          {/* Vòng 70 S3 a11y: hộp lỗi nhận tiêu điểm chương trình sau gửi bằng chuột nên có ring focus: thật + Highlight ép ở forced-colors; mọi viền focus-visible của biểu mẫu kèm Highlight. */}
           {error ? (
-            <div ref={errorRef} tabIndex={-1} id="loi-dang-nhap" className="rounded-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+            <div ref={errorRef} tabIndex={-1} id="loi-dang-nhap" className="rounded-sm focus:outline-none focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]">
               <AppAlert tone="danger" title="Đăng nhập thất bại">
                 {error}
               </AppAlert>
@@ -154,7 +155,7 @@ export function LoginForm() {
               autoCorrect="off"
               spellCheck={false}
               placeholder="Nhập tên đăng nhập"
-              className="min-h-[48px] w-full min-w-0 rounded-sm border border-[#768692] bg-white py-2 pl-11 pr-3.5 text-base text-[#1F2A33] outline-none placeholder:text-[#5A6B76] focus:bg-white focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087]"
+              className="min-h-[48px] w-full min-w-0 rounded-sm border border-[#768692] bg-white py-2 pl-11 pr-3.5 text-base text-[#1F2A33] outline-none placeholder:text-[#5A6B76] focus:bg-white focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]"
             />
             </span>
             <p id="goi-y-ten-dang-nhap" className="text-xs leading-relaxed text-[#5A6B76]">
@@ -182,14 +183,14 @@ export function LoginForm() {
               required
               autoComplete="current-password"
               placeholder="Nhập mật khẩu"
-              className="min-h-[48px] w-full min-w-0 rounded-sm border border-[#768692] bg-white py-2 pl-11 pr-20 text-base text-[#1F2A33] outline-none placeholder:text-[#5A6B76] focus:bg-white focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087]"
+              className="min-h-[48px] w-full min-w-0 rounded-sm border border-[#768692] bg-white py-2 pl-11 pr-20 text-base text-[#1F2A33] outline-none placeholder:text-[#5A6B76] focus:bg-white focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]"
             />
             <button
               type="button"
               aria-pressed={showPassword}
               aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
               onClick={() => setShowPassword((v) => !v)}
-              className="absolute right-1 top-[calc(50%-22px)] inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm px-2.5 text-sm font-semibold text-[#003087] hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087]"
+              className="absolute right-1 top-[calc(50%-22px)] inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm px-2.5 text-sm font-semibold text-[#003087] hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]"
             >
               {showPassword ? 'Ẩn' : 'Hiện'}
             </button>
@@ -199,7 +200,7 @@ export function LoginForm() {
             </p>
           </div>
           {/* Vòng 62 S3 a11y: nút gửi khóa bằng aria-disabled khi đang đăng nhập lấy chữ GrayText ở forced-colors — trình duyệt không tự xám aria-disabled như disabled gốc, nếu không nút đang khóa trông như bấm được. */}
-          <AppButton type="submit" aria-disabled={loading} aria-busy={loading || undefined} className="min-h-[48px] min-w-[44px] rounded-sm bg-[#003087] text-white hover:bg-[#00215C] aria-disabled:cursor-not-allowed aria-disabled:bg-[#e5e9ec] aria-disabled:text-[#425466] aria-disabled:hover:bg-[#e5e9ec] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:forced-colors:text-[GrayText]">
+          <AppButton type="submit" aria-disabled={loading} aria-busy={loading || undefined} className="min-h-[48px] min-w-[44px] rounded-sm bg-[#003087] text-white hover:bg-[#00215C] aria-disabled:cursor-not-allowed aria-disabled:bg-[#e5e9ec] aria-disabled:text-[#425466] aria-disabled:hover:bg-[#e5e9ec] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] aria-disabled:forced-colors:text-[GrayText]">
             {loading ? 'Đang đăng nhập…' : 'Đăng nhập'}
           </AppButton>
         </form>
@@ -219,7 +220,7 @@ export function LoginForm() {
               href={`${SSO_URL}/Login/Index`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-[48px] min-w-0 items-center justify-center gap-1.5 break-words rounded-sm border border-[#003087] bg-white px-4 py-2 text-center text-sm font-semibold text-[#003087] hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087]"
+              className="inline-flex min-h-[48px] min-w-0 items-center justify-center gap-1.5 break-words rounded-sm border border-[#003087] bg-white px-4 py-2 text-center text-sm font-semibold text-[#003087] hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] focus-visible:ring-2 focus-visible:ring-[#003087]"
             >
               <span className="min-w-0 break-words">Mở trang đăng nhập chung</span>
               <span className="sr-only"> (mở trong thẻ mới)</span>
