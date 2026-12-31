@@ -90,7 +90,7 @@ export function validateBasePagination(payload: Record<string, unknown>): string
   const check = (box: Record<string, unknown>): boolean => {
     for (const canonical of ['page', 'rows'] as const) {
       const keys = Object.keys(box).filter(
-        (k) => foldIdentityKey(k) === canonical,
+        (k) => foldKeyMatches(k, canonical),
       );
       if (!keys.length) continue;
       let normalized: number | undefined;
@@ -108,7 +108,7 @@ export function validateBasePagination(payload: Record<string, unknown>): string
   };
   if (!check(payload)) return 'Tham số truy vấn không hợp lệ';
   const paginationKeys = Object.keys(payload).filter(
-    (k) => foldIdentityKey(k) === 'pagination',
+    (k) => foldKeyMatches(k, 'pagination'),
   );
   if (paginationKeys.length) {
     let kept: Record<string, unknown> | undefined;
@@ -166,6 +166,17 @@ const MAX_STRIP_DEPTH = 64;
  * phân cách còn lại. Khóa nghiệp vụ gần giống
  * (identitySignature, identitySig2, nonce) không gấp trùng
  * nên giữ nguyên, giá trị thật []/false/null/0 không đổi.
+ *
+ * Vòng 93 S1: residual vòng 92 — bốn fold phiên/danh tính
+ * đã gấp thêm đồng dạng nhỏ-caps/script (ɑ/ɡ), leet mở
+ * rộng 6/9 thành g và 1/!/| như l bên cạnh i, nhưng fold
+ * này (strip lớp hai + phân trang/tên cách dùng/tự-cha/
+ * trùng query vòng 80/81) vẫn dừng ở bản vòng 78 nên
+ * 'identitySi9'/'ɪdentityNonce' sống sót cạnh chữ ký thật,
+ * 'pa6e'/'ᴘagination' lách chốt phân trang, 'ᴘarentId'/
+ * 'keyVa1ue' lách chốt tự-cha và ?keyValue=A&keyVa1ue=B
+ * không bị coi trùng khóa. Nay gấp cùng họ vòng 92 qua
+ * foldKeyMatches/foldsMatch ở dưới.
  */
 const CONFUSABLE_TO_LATIN: Record<string, string> = {
   '\u0430': 'a', '\u0435': 'e', '\u043e': 'o', '\u0440': 'p',
@@ -175,10 +186,17 @@ const CONFUSABLE_TO_LATIN: Record<string, string> = {
   '\u0501': 'd', '\u03b1': 'a', '\u03b5': 'e', '\u03b9': 'i',
   '\u03ba': 'k', '\u03bd': 'v', '\u03bf': 'o', '\u03c1': 'p',
   '\u03c4': 't', '\u03c5': 'u', '\u03c7': 'x', '\u03c9': 'w',
-  '\u017f': 's', '\u0131': 'i',
+  '\u017f': 's', '\u0131': 'i', '\u0251': 'a', '\u0261': 'g',
+  // Vòng 93 S1: chữ nhỏ-caps/script như helper vòng 89/92 S1.
+  '\u1d00': 'a', '\u0299': 'b', '\u1d04': 'c', '\u1d05': 'd',
+  '\u1d07': 'e', '\ua730': 'f', '\u0262': 'g', '\u029c': 'h',
+  '\u026a': 'i', '\u1d0a': 'j', '\u1d0b': 'k', '\u029f': 'l',
+  '\u1d0d': 'm', '\u0274': 'n', '\u1d0f': 'o', '\u1d18': 'p',
+  '\u0280': 'r', '\ua731': 's', '\u1d1b': 't', '\u1d1c': 'u',
+  '\u1d20': 'v', '\u1d21': 'w', '\u028f': 'y', '\u1d22': 'z',
 };
 const LEET_TO_LETTER: Record<string, string> = {
-  '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't',
+  '0': 'o', '3': 'e', '4': 'a', '5': 's', '6': 'g', '7': 't', '9': 'g',
   '@': 'a', '$': 's',
 };
 function foldIdentityKey(key: string): string {
@@ -191,13 +209,62 @@ function foldIdentityKey(key: string): string {
   return normalized
     .normalize('NFD')
     .replace(/[\p{Mn}\p{Me}]+/gu, '')
-    .replace(/[013457@$]/g, (ch) => LEET_TO_LETTER[ch] ?? ch)
-    .replace(/[^\p{L}\p{N}]+/gu, '');
+    // Vòng 93 S1: leet mở rộng 6/9 thành g như vòng 89/92;
+    // 1/!/| đứng được cả i lẫn l nên gấp thành dấu mốc
+    // riêng, helper khớp ở dưới xét từng vị trí
+    // (identityS1g và keyVa1ue cùng một fold, không phải
+    // chọn một phía).
+    .replace(/[01345679@$!|]/g, (ch) =>
+      ch === '1' || ch === '!' || ch === '|'
+        ? '\u0001'
+        : (LEET_TO_LETTER[ch] ?? ch),
+    )
+    .replace(/[^\p{L}\p{N}\u0001]+/gu, '');
+}
+
+/**
+ * Vòng 93 S1: khóa có gấp trùng một fold canonical không —
+ * dấu mốc leet 1/!/| khớp i hoặc l tại đúng vị trí đó, còn
+ * lại so từng ký tự như fold vòng 78. Fold canonical không
+ * chứa chữ số/@/$/!/| nên không mang dấu mốc. Mọi chốt
+ * trong file (strip, phân trang, tên cách dùng, tự-cha)
+ * so khóa qua helper này thay cho so fold trực tiếp.
+ */
+function foldKeyMatches(key: string, fold: string): boolean {
+  const folded = foldIdentityKey(key);
+  return (
+    folded.length === fold.length &&
+    [...folded].every(
+      (ch, index) =>
+        ch === fold[index] ||
+        (ch === '\u0001' && (fold[index] === 'i' || fold[index] === 'l')),
+    )
+  );
+}
+
+/**
+ * Vòng 93 S1: hai fold query có gấp trùng nhau không — dấu
+ * mốc ở phía nào cũng khớp i/l ở phía kia ('keyValue' với
+ * 'keyVa1ue', 'page' với 'pa6e' đã gấp sẵn thành 'page'),
+ * còn lại so từng ký tự.
+ */
+function foldsMatch(a: string, b: string): boolean {
+  return (
+    a.length === b.length &&
+    [...a].every(
+      (ch, index) =>
+        ch === b[index] ||
+        (ch === '\u0001' && (b[index] === 'i' || b[index] === 'l')) ||
+        (b[index] === '\u0001' && (ch === 'i' || ch === 'l')),
+    )
+  );
 }
 
 function isIdentitySigKey(key: string): boolean {
-  const fold = foldIdentityKey(key);
-  return fold === 'identitysig' || fold === 'identitynonce';
+  return (
+    foldKeyMatches(key, 'identitysig') ||
+    foldKeyMatches(key, 'identitynonce')
+  );
 }
 
 function stripIdentitySigValue(
@@ -297,12 +364,12 @@ export function validateDrugUsageNameByteLimit(
   // (binder lấy biến thể ghi sau thắng). Hộp không phải đối
   // tượng/yfmc không phải chuỗi giữ đường cũ như vòng 21.
   for (const [boxKey, entity] of Object.entries(payload)) {
-    if (foldIdentityKey(boxKey) !== 'entity') continue;
+    if (!foldKeyMatches(boxKey, 'entity')) continue;
     if (!entity || typeof entity !== 'object' || Array.isArray(entity)) {
       continue;
     }
     for (const [k, v] of Object.entries(entity as Record<string, unknown>)) {
-      if (foldIdentityKey(k) !== 'yfmc' || typeof v !== 'string') continue;
+      if (!foldKeyMatches(k, 'yfmc') || typeof v !== 'string') continue;
       const error = byteLimitError('Tên cách dùng', v, DRUG_USAGE_NAME_MAX_BYTES);
       if (error) return error;
     }
@@ -379,7 +446,7 @@ export function validateSelfParentSubmit(
   const entities = Object.entries(payload)
     .filter(
       ([k, v]) =>
-        foldIdentityKey(k) === 'entity' &&
+        foldKeyMatches(k, 'entity') &&
         v &&
         typeof v === 'object' &&
         !Array.isArray(v),
@@ -387,16 +454,14 @@ export function validateSelfParentSubmit(
     .map(([, v]) => v as Record<string, unknown>);
   const selfIds = new Set<string>();
   for (const [k, v] of Object.entries(payload)) {
-    const lk = foldIdentityKey(k);
-    if (lk === 'keyvalue' || lk === 'id') {
+    if (foldKeyMatches(k, 'keyvalue') || foldKeyMatches(k, 'id')) {
       const s = selfParentIdValue(v);
       if (s && s !== '0') selfIds.add(s);
     }
   }
   for (const entity of entities) {
     for (const [k, v] of Object.entries(entity)) {
-      const lk = foldIdentityKey(k);
-      if (lk === 'id' || lk === 'dlid') {
+      if (foldKeyMatches(k, 'id') || foldKeyMatches(k, 'dlid')) {
         const s = selfParentIdValue(v);
         if (s && s !== '0') selfIds.add(s);
       }
@@ -405,7 +470,7 @@ export function validateSelfParentSubmit(
   if (!selfIds.size) return null;
   for (const box of [...entities, payload]) {
     for (const [k, v] of Object.entries(box)) {
-      if (foldIdentityKey(k) !== 'parentid') continue;
+      if (!foldKeyMatches(k, 'parentid')) continue;
       const parent = selfParentIdValue(v);
       if (parent && parent !== '0' && selfIds.has(parent)) {
         return `${label} không thể chọn chính bản ghi làm cấp cha, vui lòng chọn lại`;
@@ -699,20 +764,28 @@ export async function baseBffGet(req: NextRequest): Promise<NextResponse> {
   const entries = [...req.nextUrl.searchParams.entries()];
   const params = Object.fromEntries(entries);
   const { action, ...rest } = params;
-  const seenFolds = new Set<string>();
+  const seenFolds: string[] = [];
   let duplicateQueryKeys = false;
   for (const [key] of entries) {
     const fold = foldIdentityKey(key);
+    // Vòng 93 S1: trường cấm cũng so qua foldKeyMatches —
+    // biến thể leet l/nhỏ-caps của trường cấm (vd
+    // 'identitySi9', 'ᴛoken') bị strip trước upstream nên
+    // trùng biến thể của chúng vẫn không mơ hồ như cũ.
     const stripped =
       key === '__proto__' ||
-      (BASE_FORBIDDEN_FIELDS.has(fold) &&
+      ([...BASE_FORBIDDEN_FIELDS].some((field) =>
+        foldKeyMatches(key, field),
+      ) &&
         !(
           action === 'Organize_GetAuthOrganizeList' &&
           key.toLowerCase() === 'appid'
         ));
     if (stripped) continue;
-    if (seenFolds.has(fold)) duplicateQueryKeys = true;
-    seenFolds.add(fold);
+    if (seenFolds.some((seen) => foldsMatch(seen, fold))) {
+      duplicateQueryKeys = true;
+    }
+    seenFolds.push(fold);
   }
   return dispatch(req, BASE_READ_ACTIONS, action ?? '', rest, duplicateQueryKeys);
 }
