@@ -282,8 +282,8 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
       {dclError ? (
         <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
           <span role="alert">{dclError} Danh sách trống ở đây không có nghĩa là không có tin chờ xử lý nào.</span>
-          <button type="button" aria-label="Thử lại tải tin chờ xử lý" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" disabled={loadingLists}
-            onClick={() => void loadSent(requestedStatus)}>Thử lại</button>
+          <button type="button" aria-label="Thử lại tải tin chờ xử lý" aria-disabled={loadingLists || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loadingLists ? ' cursor-not-allowed opacity-50' : ''}`}
+            onClick={() => { if (!loadingLists) void loadSent(requestedStatus); }}>Thử lại</button>
         </div>
       ) : dclLoaded ? (
         <p className="mt-2 text-sm text-slate-600" role="status">
@@ -366,8 +366,8 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
       {sentError ? (
         <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
           <span role="alert">{sentError} Danh sách trống ở đây không có nghĩa là chưa có tin đã gửi nào.</span>
-          <button type="button" aria-label="Thử lại tải tin đã gửi" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" disabled={loadingLists}
-            onClick={() => void loadSent(requestedStatus)}>Thử lại</button>
+          <button type="button" aria-label="Thử lại tải tin đã gửi" aria-disabled={loadingLists || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loadingLists ? ' cursor-not-allowed opacity-50' : ''}`}
+            onClick={() => { if (!loadingLists) void loadSent(requestedStatus); }}>Thử lại</button>
         </div>
       ) : loadedStatus !== null ? (
         <p className="mt-2 text-sm text-slate-600" role="status">

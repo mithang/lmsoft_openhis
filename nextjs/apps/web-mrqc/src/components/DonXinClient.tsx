@@ -164,8 +164,8 @@ export function DonXinClient() {
       {loadError ? (
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
           <span role="alert">{loadError} Danh sách trống ở đây không có nghĩa là không có đơn xin nào.</span>
-          <button type="button" aria-label="Thử lại tải danh sách đơn xin" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" disabled={loading}
-            onClick={() => void load(requestedStatus)}>Thử lại</button>
+          <button type="button" aria-label="Thử lại tải danh sách đơn xin" aria-disabled={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
+            onClick={() => { if (!loading) void load(requestedStatus); }}>Thử lại</button>
         </div>
       ) : null}
       {error ? (
