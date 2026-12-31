@@ -1,6 +1,11 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
-import { BASE_READ_ACTIONS, BASE_WRITE_ACTIONS, sanitizeBasePayload } from './base-actions';
+import {
+  BASE_FORBIDDEN_FIELDS,
+  BASE_READ_ACTIONS,
+  BASE_WRITE_ACTIONS,
+  sanitizeBasePayload,
+} from './base-actions';
 import { callBase, identityFromOperator, type BaseCallContext } from './base-api';
 import { invalidateMustChangePasswordCache } from './baseapi';
 import {
@@ -409,6 +414,7 @@ async function dispatch(
   allowlist: Record<string, 'paged' | 'rows' | 'row' | 'ack' | 'any'>,
   action: string,
   rawInput: Record<string, unknown>,
+  duplicateQueryKeys = false,
 ): Promise<NextResponse> {
   const ctx = baseContextFromSession(req);
   if (!ctx) {
@@ -440,6 +446,19 @@ async function dispatch(
           error: MUST_CHANGE_PASSWORD_ERROR,
         },
         { status: 403, headers: { 'Cache-Control': 'no-store' } },
+      ),
+    );
+  }
+  // Vòng 81 S1: query GET trùng khóa (exact hoặc biến thể fold,
+  // xem baseBffGet) là yêu cầu mơ hồ — chặn 400 sau guard
+  // phiên/hạn chế ở trên, trước allowlist/upstream, như body
+  // POST trùng khóa invalid ở json-body.
+  if (duplicateQueryKeys) {
+    return withSessionRefresh(
+      req,
+      NextResponse.json(
+        { ok: false, error: 'Tham số truy vấn bị trùng, vui lòng tải lại trang và thử lại' },
+        { status: 400 },
       ),
     );
   }
@@ -638,9 +657,42 @@ async function dispatch(
 }
 
 export async function baseBffGet(req: NextRequest): Promise<NextResponse> {
-  const params = Object.fromEntries(req.nextUrl.searchParams.entries());
+  // Vòng 81 S1: Object.fromEntries nuốt trùng khóa exact theo
+  // khóa ghi sau thắng, còn trùng biến thể fold đi nguyên hai
+  // khóa lên upstream nơi backend lấy khóa đầu tiên — cùng một
+  // query mỗi lớp hiểu một giá trị (?keyValue=idA&keyValue=idB,
+  // ?action=A&Action=B). Body POST trùng khóa đã invalid
+  // (json-body vòng 70–72 S4) nên query GET cũng fail-closed:
+  // hai khóa gấp trùng theo foldIdentityKey vòng 78 (NFKC/toàn
+  // chiều, ký tự vô hình, dấu phân cách, đồng dạng, dấu tổ
+  // hợp, leet) thì dispatch trả 400 sau guard phiên/hạn chế,
+  // không gọi upstream. Chỉ đếm khóa sống sót qua sanitize:
+  // trường cấm client tự khai (orgScope/OrganizeId/identitySig
+  // mọi biến thể, __proto__) bị cắt trước upstream nên trùng
+  // biến thể của chúng không mơ hồ và giữ hành vi cũ; ngoại lệ
+  // appid của Organize_GetAuthOrganizeList sống sót nên vẫn
+  // đếm. Khóa đơn giữ nguyên kể cả giá trị ''/'0'/'false'/
+  // 'null' thật; giao diện chỉ gửi Record<string,string> nên
+  // không có đường hợp lệ trùng khóa.
+  const entries = [...req.nextUrl.searchParams.entries()];
+  const params = Object.fromEntries(entries);
   const { action, ...rest } = params;
-  return dispatch(req, BASE_READ_ACTIONS, action ?? '', rest);
+  const seenFolds = new Set<string>();
+  let duplicateQueryKeys = false;
+  for (const [key] of entries) {
+    const fold = foldIdentityKey(key);
+    const stripped =
+      key === '__proto__' ||
+      (BASE_FORBIDDEN_FIELDS.has(fold) &&
+        !(
+          action === 'Organize_GetAuthOrganizeList' &&
+          key.toLowerCase() === 'appid'
+        ));
+    if (stripped) continue;
+    if (seenFolds.has(fold)) duplicateQueryKeys = true;
+    seenFolds.add(fold);
+  }
+  return dispatch(req, BASE_READ_ACTIONS, action ?? '', rest, duplicateQueryKeys);
 }
 
 export async function baseBffPost(req: NextRequest): Promise<NextResponse> {
