@@ -1766,7 +1766,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               type="button"
               className={btnGhostCls}
               aria-disabled={loading}
-              aria-label={`Tải lại danh sách ${config.title}`}
+              // Vòng 60 S3 (a11y, nhãn trong tên WCAG 2.5.3):
+              // chữ trên nút đổi thành "Đang tải lại…" khi bận
+              // nên tên truy cập đổi theo cùng điều kiện.
+              aria-label={loading ? `Đang tải lại… — ${config.title}` : `Tải lại danh sách ${config.title}`}
               aria-busy={loading || undefined}
               onClick={() => {
                 if (loading) return;
@@ -1924,7 +1927,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           type="button"
           className={btnCls}
           aria-disabled={loading}
-          aria-label={`Tìm kiếm trong ${config.title}`}
+          // Vòng 60 S3 (a11y): tên theo chữ bận "Đang tìm…".
+          aria-label={loading ? `Đang tìm… trong ${config.title}` : `Tìm kiếm trong ${config.title}`}
           aria-busy={loading || undefined}
           onClick={() => {
             if (loading) return;
@@ -2184,7 +2188,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             <button
               type="button"
               className={formBtnCls}
-              aria-label={`Lưu liên hệ ${checkSelectorLabel.toLowerCase()}${checkPanel.title ? ` — ${checkPanel.title}` : ''}`}
+              // Vòng 60 S3 (a11y): tên theo chữ bận "Đang lưu…".
+              aria-label={checkSaving ? `Đang lưu… — liên hệ ${checkSelectorLabel.toLowerCase()}` : `Lưu liên hệ ${checkSelectorLabel.toLowerCase()}${checkPanel.title ? ` — ${checkPanel.title}` : ''}`}
               aria-disabled={checkState !== 'ready' || checkSaving || saving || actionBusy}
               aria-busy={checkSaving || undefined}
               onClick={() => void saveCheckPanel()}
@@ -2381,7 +2386,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             ))}
           </div>
           <div className="his-form-actions sticky bottom-0 -mx-4 -mb-4 mt-4 flex flex-wrap gap-2 border-t border-[#d0d7de] bg-white px-4 py-3 shadow-none">
-            <button type="button" className={formBtnCls} aria-label={`Lưu ${config.title}`} aria-busy={saving || undefined} aria-disabled={saving || editLoading || actionBusy || checkSaving} onClick={() => void submitForm()}>
+            <button type="button" className={formBtnCls} aria-label={saving ? `Đang lưu… — ${config.title}` : editLoading ? `Đang tải… — ${config.title}` : `Lưu ${config.title}`} aria-busy={saving || undefined} aria-disabled={saving || editLoading || actionBusy || checkSaving} onClick={() => void submitForm()}>
               {saving ? 'Đang lưu…' : editLoading ? 'Đang tải…' : 'Lưu'}
             </button>
             <button
