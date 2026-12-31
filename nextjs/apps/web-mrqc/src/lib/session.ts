@@ -49,12 +49,33 @@ import type { OperatorModel } from '@his-next/shared-types';
  * gian hỏng (không hữu hạn, createdAt ở tương lai xa hơn lệch đồng
  * hồ cho phép) và operator rỗng/sai dạng khi mint đều fail-closed:
  * xóa record/trả null hoặc throw, không tin danh tính không rõ tuổi.
+ *
+ * Vòng 3 S1 (mẫu web-base-web dot-3395, web-base-hosp dot-2390):
+ * cookie trình duyệt trượt đồng bộ server — trước đây getSession
+ * trượt expiresAt phía server nhưng Max-Age cookie cố định 30 phút
+ * từ lúc mint và không đường nào phát lại, nên trình duyệt xóa
+ * cookie đúng phút 30 dù đang thao tác (phiên đăng nhập trực tiếp
+ * bị đá cứng, nhánh đã-có-phiên của sso-adopt cũng không gia hạn).
+ * Nay refreshSessionCookieHeader cấp lại cookie khi phiên còn sống
+ * và đã qua throttle một phút kể từ lần cấp gần nhất, Max-Age đồng
+ * bộ mốc trượt phía server và vẫn kẹp trần tuyệt đối 12 giờ;
+ * withSessionRefresh gắn header đó vào response sau guard/adopt.
+ * Phiên chết/hết hạn/quá trần/chữ ký sai -> null, không hồi sinh,
+ * không mint mới; production thiếu secret mạnh vẫn fail-closed
+ * (resolvePresentedSessionId từ chối id trần, chữ ký không verify
+ * được). Không refresh ở middleware (edge không đọc được store
+ * này; refresh mù gia hạn cả cookie chết/giả) và không ở RSC
+ * requireOperator (không Set-Cookie khi render được) — caller ở
+ * route handler phải gắn header vào response thì trình duyệt mới
+ * gia hạn Max-Age.
  */
 import { SESSION_COOKIE } from './cookies';
 export { SESSION_COOKIE };
 const SESSION_TTL_MS = 30 * 60 * 1000;
 /** Trần tuyệt đối của phiên trượt — 12 giờ từ lúc mint (vòng 2 S1). */
 export const SESSION_ABSOLUTE_CAP_MS = 12 * 60 * 60 * 1000;
+/** Throttle phát lại cookie trượt — tối đa 1 Set-Cookie/phút/phiên. */
+export const SESSION_COOKIE_REFRESH_INTERVAL_MS = 60 * 1000;
 /**
  * Trần record của store phiên in-memory (vòng 2 S1): mint lặp lại
  * không trình cookie BFF không được phình bộ nhớ vô hạn tới khi tiến
@@ -139,6 +160,8 @@ interface SessionRecord {
   operator: OperatorModel;
   createdAt: number;
   expiresAt: number;
+  /** Mốc cấp Set-Cookie gần nhất (mint/refresh) — throttle vòng 3. */
+  cookieIssuedAt: number;
 }
 const store = new Map<string, SessionRecord>();
 
@@ -193,6 +216,16 @@ function makeRoomForSession(now: number): void {
   }
 }
 
+/**
+ * Ghi nhận hoạt động cho thứ tự loại bỏ LRU khi chạm trần store:
+ * đưa record về cuối Map để makeRoomForSession loại phiên lâu
+ * không hoạt động nhất thay vì phiên mint sớm nhất.
+ */
+function touchRecord(bareId: string, rec: SessionRecord): void {
+  store.delete(bareId);
+  store.set(bareId, rec);
+}
+
 /** Trượt idle 30 phút nhưng không vượt trần tuyệt đối 12 giờ. */
 function slideRecord(rec: SessionRecord, now: number): number {
   rec.expiresAt = Math.min(
@@ -213,7 +246,14 @@ export function createSession(operator: OperatorModel): { id: string; expiresAt:
   const now = Date.now();
   makeRoomForSession(now);
   const id = randomUUID();
-  const rec: SessionRecord = { operator, createdAt: now, expiresAt: now };
+  const rec: SessionRecord = {
+    operator,
+    createdAt: now,
+    expiresAt: now,
+    // Caller mint xong cấp cookie ngay (login/adopt) — mốc throttle
+    // refresh tính từ lúc mint, cookie còn mới thì chưa phát lại.
+    cookieIssuedAt: now,
+  };
   const expiresAt = slideRecord(rec, now);
   store.set(id, rec);
   return { id, expiresAt };
@@ -228,11 +268,7 @@ export function getSession(id: string | undefined | null): OperatorModel | null 
   const now = Date.now();
   if (isRecordDead(rec, now)) { store.delete(bareId); return null; }
   slideRecord(rec, now);
-  // Ghi nhận hoạt động cho thứ tự loại bỏ LRU khi chạm trần store:
-  // đưa record về cuối Map để makeRoomForSession loại phiên lâu
-  // không hoạt động nhất thay vì phiên mint sớm nhất.
-  store.delete(bareId);
-  store.set(bareId, rec);
+  touchRecord(bareId, rec);
   return rec.operator;
 }
 
@@ -257,11 +293,78 @@ export function sessionCookieHeader(id: string, expiresAt: number): string {
       : sessionCookieValue(id);
   // Kẹp Max-Age [0, TTL] — expiresAt NaN/quá khứ không ra Max-Age
   // NaN/âm, mốc xa không kéo cookie dài hơn TTL trượt.
-  const remainingMs = expiresAt - Date.now();
+  const now = Date.now();
+  const remainingMs = expiresAt - now;
   const maxAge = Number.isFinite(remainingMs)
     ? Math.min(SESSION_TTL_MS / 1000, Math.max(0, Math.floor(remainingMs / 1000)))
     : 0;
+  // Đồng bộ mốc throttle refresh với lần cấp cookie thật này (mint
+  // hay caller tự cấp lại): không ghi thì refresh kế tiếp phát lại
+  // thừa, hoặc tệ hơn tưởng cookie còn mới trong khi caller vừa
+  // cấp một cookie Max-Age ngắn. Chỉ record còn trong store mới
+  // ghi — id lạ không tạo trạng thái. Hàm này là đường server nội
+  // bộ (caller đưa id từ createSession) nên id trần dạng UUID tra
+  // thẳng record được kể cả signed-only.
+  const bareId = SESSION_UUID_RE.test(id) ? id : resolvePresentedSessionId(id);
+  const rec = bareId ? store.get(bareId) : undefined;
+  if (rec && maxAge > 0) rec.cookieIssuedAt = now;
   return `${SESSION_COOKIE}=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secure}`;
+}
+
+/**
+ * Vòng 3 S1: header gia hạn cookie theo trượt phía server. Chỉ cấp
+ * khi phiên trình kèm còn sống (chưa hết idle, chưa qua trần tuyệt
+ * đối 12 giờ, mốc thời gian không hỏng) VÀ đã qua throttle một
+ * phút từ lần cấp cookie gần nhất; đồng thời trượt expiresAt như
+ * getSession (30 phút, kẹp trần) kể cả phút throttle. Id rỗng/lạ/
+ * hết hạn/quá trần/đã hủy/chữ ký sai, hoặc production thiếu secret
+ * mạnh -> null (record chết bị xóa), không hồi sinh, không mint
+ * phiên mới, không kéo phiên dài hơn server. Caller phải gắn
+ * header vào response (Set-Cookie) thì trình duyệt mới gia hạn
+ * Max-Age — nhánh đã-có-phiên của sso-adopt và route refresh/session
+ * là các điểm gắn.
+ */
+export function refreshSessionCookieHeader(
+  presentedId: string | undefined | null,
+): string | null {
+  const bareId = resolvePresentedSessionId(presentedId);
+  if (!bareId) return null;
+  const rec = store.get(bareId);
+  if (!rec) return null;
+  const now = Date.now();
+  if (isRecordDead(rec, now)) { store.delete(bareId); return null; }
+  slideRecord(rec, now);
+  touchRecord(bareId, rec);
+  // cookieIssuedAt hỏng (NaN) thì hiệu là NaN, không nhỏ hơn
+  // throttle nên cấp lại và sessionCookieHeader ghi mốc mới —
+  // tự lành thay vì khóa refresh vĩnh viễn. Mốc cấp ở tương lai
+  // (đồng hồ lùi) tính như chưa qua throttle, không cấp thừa.
+  if (now - rec.cookieIssuedAt < SESSION_COOKIE_REFRESH_INTERVAL_MS) {
+    return null;
+  }
+  return sessionCookieHeader(bareId, rec.expiresAt);
+}
+
+/**
+ * Vòng 3 S1: gắn Set-Cookie gia hạn Max-Age vào response SAU khi
+ * phiên đã qua guard của route (hoặc nhánh adopt giữ phiên cũ).
+ * Guard/adopt đã xác thực phiên; header này chỉ đồng bộ cookie
+ * trình duyệt theo mốc trượt phía server, không mint/hồi sinh —
+ * refresh trả null (chưa tới hạn throttle hoặc phiên không còn
+ * sống) thì response giữ nguyên, không Set-Cookie. Response 401
+ * của guard KHÔNG bọc helper này. Type cấu trúc để session.ts
+ * không phụ thuộc next/server; NextRequest/NextResponse khớp.
+ */
+export function withSessionRefresh<T extends { headers: Headers }>(
+  req: { cookies?: { get(name: string): { value: string } | undefined } },
+  res: T,
+): T {
+  const header = refreshSessionCookieHeader(
+    req.cookies?.get(SESSION_COOKIE)?.value,
+  );
+  // append thay vì set — không ghi đè Set-Cookie route đã đặt trước.
+  if (header) res.headers.append('Set-Cookie', header);
+  return res;
 }
 
 export function clearSessionCookieHeader(): string {
