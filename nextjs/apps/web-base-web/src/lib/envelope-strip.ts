@@ -409,6 +409,12 @@ function hasUnsafeValueText(text: string): boolean {
       code === 0xfffe ||
       code === 0xffff ||
       (code > 0xffff && (code & 0xfffe) === 0xfffe) ||
+      // Vòng 88 S4: VS1–VS14 U+FE00–U+FE0D và VS17–VS256
+      // U+E0100–U+E01EF vô hình trong giá trị (khóa đã
+      // chốt vòng 72–73) — tên/mã nhìn giống hệt mà khác
+      // chuỗi thật; VS15/VS16 trình bày thật giữ nguyên.
+      (code >= 0xfe00 && code <= 0xfe0d) ||
+      (code >= 0xe0100 && code <= 0xe01ef) ||
       (code !== 0x200c && code !== 0x200d && /\p{Cf}/u.test(ch))
     ) {
       return true;
