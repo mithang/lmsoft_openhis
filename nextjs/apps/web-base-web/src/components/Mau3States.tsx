@@ -24,6 +24,18 @@
  * currentColor) cho đúng một xanh khi tải và đỏ khi lỗi, chữ
  * trong hộp vẫn khai màu tối tường minh. Không đổi chữ, dữ
  * liệu, liên kết hay logic của nơi dùng.
+ *
+ * Vòng 56 S3 a11y: hộp lỗi trước đây đặt role="alert" lên cả
+ * hộp chứa nút "Thử lại" (7 nơi dùng đều truyền onRetry) — vùng
+ * live assertive chỉ nên bọc câu chữ lỗi, nút hành động nằm
+ * trong vùng live bị trình đọc màn hình đọc dồn cùng thông báo
+ * và khó tới bằng điều hướng nút, đúng lớp khuyết vòng 51/55 S3
+ * đã sửa ở AppOrgAuthClient/trang chủ. Nay role="alert" chỉ bọc
+ * tiêu đề + mô tả, nút nằm ngoài vùng live nhưng vẫn trong hộp
+ * trắng vạch đỏ như cũ; khối alert gỡ vạch trái/đệm trái mà
+ * quy tắc globals.css gắn cho mọi [role='alert'] trong main
+ * (!border-l-0 !pl-0) để không thành vạch đỏ thứ hai lồng
+ * trong hộp.
  */
 export function Mau3LoadingState({ label = 'Đang tải…' }: { label?: string }) {
   return (
@@ -53,18 +65,21 @@ export function Mau3ErrorState({
   onRetry?: (() => void) | undefined;
 }) {
   return (
-    <div
-      role="alert"
-      className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-red-800 shadow-none"
-    >
-      <p className="min-w-0 break-words font-bold leading-relaxed text-red-800 [overflow-wrap:anywhere]">
-        {title}
-      </p>
-      {description ? (
-        <p className="mt-1 min-w-0 break-words text-sm leading-relaxed text-[#212b32] [overflow-wrap:anywhere]">
-          {description}
+    <div className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-red-800 shadow-none">
+      {/* Vòng 56 S3 a11y: role="alert" chỉ bọc câu chữ lỗi, nút
+          Thử lại nằm ngoài vùng live assertive; !border-l-0
+          !pl-0 gỡ vạch/đệm trái globals.css gắn cho [role='alert']
+          để hộp giữ đúng một vạch đỏ như trước. */}
+      <div role="alert" className="!border-l-0 !pl-0">
+        <p className="min-w-0 break-words font-bold leading-relaxed text-red-800 [overflow-wrap:anywhere]">
+          {title}
         </p>
-      ) : null}
+        {description ? (
+          <p className="mt-1 min-w-0 break-words text-sm leading-relaxed text-[#212b32] [overflow-wrap:anywhere]">
+            {description}
+          </p>
+        ) : null}
+      </div>
       {onRetry ? (
         <button
           type="button"
