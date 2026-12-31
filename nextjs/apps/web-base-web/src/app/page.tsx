@@ -203,7 +203,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               href={item.href}
               className={`inline-flex min-h-[44px] min-w-0 items-center justify-start gap-1.5 break-words rounded-sm px-3 py-2 text-left text-sm font-semibold shadow-none sm:flex-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 ${
                 index === 0
-                  ? 'bg-[#003087] text-white shadow-none hover:underline'
+                  ? 'bg-[#003087] text-white shadow-none hover:bg-[#00215C]'
                   : 'border border-[#768692] bg-white text-[#003087] hover:bg-[#F0F4F5]'
               }`}
             >
@@ -259,7 +259,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </AppAlert>
         {/* Vòng 55 S3 a11y: liên kết hành động nằm ngoài Mau3Alert role="alert", vùng live assertive chỉ bọc câu chữ (mẫu VisitNumChart vòng 51). */}
         <p className="mt-3 flex flex-wrap gap-2">
-          <Link prefetch={false} href="/" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm bg-[#003087] px-4 py-2 text-sm font-semibold text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
+          <Link prefetch={false} href="/" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm bg-[#003087] px-4 py-2 text-sm font-semibold text-white hover:bg-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
             Thử tải lại trang chủ
           </Link>
           <Link prefetch={false} href="/#trang-thai-ket-noi" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#003087] hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
@@ -376,7 +376,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             </AppAlert>
             {/* Vòng 55 S3 a11y: liên kết hành động nằm ngoài hộp role="alert". */}
             <p className="mt-3 flex flex-wrap gap-2">
-              <Link prefetch={false} href="/" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm bg-[#003087] px-4 py-2 text-sm font-semibold text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
+              <Link prefetch={false} href="/" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm bg-[#003087] px-4 py-2 text-sm font-semibold text-white hover:bg-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
                 Thử tải lại trang chủ
               </Link>
               <Link prefetch={false} href="/du-lieu-co-ban/dang-bao-che" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#003087] hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
@@ -395,7 +395,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             </AppAlert>
             {/* Vòng 55 S3 a11y: liên kết hành động nằm ngoài hộp role="alert". */}
             <p className="mt-3 flex flex-wrap gap-2">
-              <Link prefetch={false} href={q ? `/?q=${encodeURIComponent(q)}` : '/'} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm bg-[#003087] px-4 py-2 text-sm font-semibold text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
+              <Link prefetch={false} href={q ? `/?q=${encodeURIComponent(q)}` : '/'} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm bg-[#003087] px-4 py-2 text-sm font-semibold text-white hover:bg-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
                 Thử tải lại trang chủ
               </Link>
               <Link prefetch={false} href="/du-lieu-co-ban/cach-dung-thuoc" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#003087] hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
@@ -419,7 +419,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 placeholder="Tìm theo tên / mã / mã vần…"
                 className="min-h-[44px] min-w-0 flex-1 rounded-sm border border-[#768692] bg-white px-3 text-base text-[#1F2A33] outline-none placeholder:text-[#5A6B76] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087]"
               />
-              <button type="submit" className="inline-flex min-h-[44px] items-center rounded-sm bg-[#003087] px-4 py-2 text-sm font-semibold text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
+              <button type="submit" className="inline-flex min-h-[44px] items-center rounded-sm bg-[#003087] px-4 py-2 text-sm font-semibold text-white hover:bg-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
                 Tìm kiếm
               </button>
               {q ? (

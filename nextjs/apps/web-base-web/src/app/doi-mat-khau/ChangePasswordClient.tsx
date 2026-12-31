@@ -243,7 +243,7 @@ export function ChangePasswordClient({
             aria-controls="change-password-panel"
             aria-disabled={busy}
             aria-busy={busy || undefined}
-            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-sm bg-[#003087] px-5 py-2 text-base font-semibold text-white shadow-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-70 aria-disabled:forced-colors:text-[GrayText] aria-disabled:forced-colors:opacity-100 sm:w-auto"
+            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-sm bg-[#003087] px-5 py-2 text-base font-semibold text-white shadow-none hover:bg-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-70 aria-disabled:forced-colors:text-[GrayText] aria-disabled:forced-colors:opacity-100 sm:w-auto"
           >
             {busy ? 'Đang đổi…' : 'Xác nhận đổi mật khẩu'}
           </button>

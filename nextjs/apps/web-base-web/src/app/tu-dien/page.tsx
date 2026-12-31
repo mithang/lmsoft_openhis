@@ -88,7 +88,7 @@ export default async function Page() {
         <Link prefetch={false}
           href={SYS_ITEMS_HREF}
           aria-describedby="tu-dien-dung-chung-mo-ta"
-          className="mt-4 inline-flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-sm bg-[#003087] px-5 py-2.5 text-sm font-semibold text-white shadow-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
+          className="mt-4 inline-flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-sm bg-[#003087] px-5 py-2.5 text-sm font-semibold text-white shadow-none hover:bg-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
         >
           Mở từ điển dùng chung
           <span aria-hidden="true">→</span>
