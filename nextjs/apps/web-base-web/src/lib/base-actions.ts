@@ -187,6 +187,55 @@ export const BASE_FORBIDDEN_FIELDS = new Set([
 ]);
 
 /**
+ * Vòng 79 S1: residual vòng 78 — strip identitySig/Nonce ở
+ * identity-sig.ts/base-bff.ts đã fold mở rộng nhưng lớp đầu
+ * tiên sanitize vẫn so BASE_FORBIDDEN_FIELDS bằng toLowerCase
+ * thuần, nên biến thể ngụy trang của mọi trường cấm (app-id,
+ * t0ken, organize_id, user_code, creatorC0de, identity-sig...)
+ * sống sót qua sanitize và các lớp strip sau chỉ cắt chữ
+ * ký/nonce. Nay so khóa qua cùng chuẩn hóa đầy đủ vòng
+ * 74/76/77/78 (must-change-password foldKey, identity-sig
+ * foldIdentityKey): NFKC, hạ hoa-thường, bỏ ký tự định dạng
+ * vô hình/biến thể và dấu phân cách, gấp đồng dạng
+ * Cyrillic/Hy Lạp về Latin, bỏ dấu tổ hợp, gấp leet
+ * (0/1/3/4/5/7/@/$) và bỏ mọi dấu phân cách còn lại. Tên
+ * canonical trong set không chứa chữ số/@/$ nên fold của
+ * chính nó không đổi; khóa nghiệp vụ gần giống (tokenId,
+ * organizeIds, identitySignature, nonce) không gấp trùng nên
+ * giữ nguyên. Ngoại lệ appid nghiệp vụ vòng 14 giữ nguyên
+ * hẹp ở sanitizeRecord: chỉ appid/appId đúng chính tả (mọi
+ * hoa-thường) ở cấp cao nhất của Organize_GetAuthOrganizeList
+ * mới được giữ, biến thể ngụy trang vẫn bị cắt tại đây.
+ */
+const CONFUSABLE_TO_LATIN: Record<string, string> = {
+  '\u0430': 'a', '\u0435': 'e', '\u043e': 'o', '\u0440': 'p',
+  '\u0441': 'c', '\u0445': 'x', '\u0443': 'y', '\u043a': 'k',
+  '\u043c': 'm', '\u043d': 'h', '\u0442': 't', '\u0432': 'b',
+  '\u0455': 's', '\u0456': 'i', '\u0458': 'j', '\u04bb': 'h',
+  '\u0501': 'd', '\u03b1': 'a', '\u03b5': 'e', '\u03b9': 'i',
+  '\u03ba': 'k', '\u03bd': 'v', '\u03bf': 'o', '\u03c1': 'p',
+  '\u03c4': 't', '\u03c5': 'u', '\u03c7': 'x', '\u03c9': 'w',
+  '\u017f': 's', '\u0131': 'i',
+};
+const LEET_TO_LETTER: Record<string, string> = {
+  '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't',
+  '@': 'a', '$': 's',
+};
+function foldForbiddenKey(key: string): string {
+  const normalized = [...key
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\p{Cf}\uFE00-\uFE0F\u{E0100}-\u{E01EF}_\-\s.]+/gu, '')]
+    .map((ch) => CONFUSABLE_TO_LATIN[ch] ?? ch)
+    .join('');
+  return normalized
+    .normalize('NFD')
+    .replace(/[\p{Mn}\p{Me}]+/gu, '')
+    .replace(/[013457@$]/g, (ch) => LEET_TO_LETTER[ch] ?? ch)
+    .replace(/[^\p{L}\p{N}]+/gu, '');
+}
+
+/**
  * Vòng 27 S5: trần độ sâu đệ quy 64 cấp như mọi lớp strip
  * (base-bff/identity-sig/envelope-strip) — trước đây sanitize
  * là lớp đầu tiên chạm payload client nhưng không kẹp độ sâu
@@ -241,7 +290,8 @@ function sanitizeRecord(
       if (typeof v === 'string' && v.length <= 200_000) out[k] = v;
       continue;
     }
-    if (BASE_FORBIDDEN_FIELDS.has(k.toLowerCase())) continue;
+    // Vòng 79 S1: fold mở rộng, không chỉ hoa-thường.
+    if (BASE_FORBIDDEN_FIELDS.has(foldForbiddenKey(k))) continue;
     // dot-523 (CARRY dot-517 #3): bỏ `__proto__` mọi cấp — gán out['__proto__']
     // sẽ đổi prototype của object kết quả thay vì tạo khóa thường.
     if (k === '__proto__') continue;
