@@ -42,6 +42,7 @@ export function pageClientRows<T>(
       'Danh sách phân trang phía trình duyệt chứa khóa symbol',
     );
   }
+  let indexCount = 0;
   for (const name of Object.getOwnPropertyNames(rows)) {
     if (name === 'length') continue;
     const idx = Number(name);
@@ -55,6 +56,12 @@ export function pageClientRows<T>(
         'Danh sách phân trang phía trình duyệt chứa thuộc tính lạ',
       );
     }
+    indexCount += 1;
+  }
+  // Vòng 74 S4: mảng thưa chốt theo đếm chỉ số thật trước
+  // khi chụp snapshot, không phụ thuộc vị trí lỗ đầu tiên.
+  if (indexCount !== rows.length) {
+    throw new TypeError('Danh sách phân trang phía trình duyệt chứa lỗ');
   }
   // Chụp snapshot trong lúc kiểm tra lỗ: getter phần tử sửa
   // mảng giữa chừng (co lại thì lỗ ném, dài ra thì độ dài
