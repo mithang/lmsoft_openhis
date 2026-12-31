@@ -706,7 +706,9 @@ export const PharmacyTreeNodesSchema = treeNodesSchema(PharmacyTreeNodeSchema);
 function selectorRowsSchema<T extends Record<string, unknown>>(
   rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>,
   label: string,
-  keyOf?: (row: T) => string | null,
+  // Vòng 60 S4: một dòng có thể có nhiều khóa duy nhất cùng lúc
+  // (khóa chính + mã nghiệp vụ) nên keyOf trả một hoặc nhiều khóa.
+  keyOf?: (row: T) => string | string[] | null,
 ) {
   return z
     .unknown()
@@ -727,16 +729,18 @@ function selectorRowsSchema<T extends Record<string, unknown>>(
       if (!keyOf) return rows;
       const seen = new Set<string>();
       for (const row of rows) {
-        const key = keyOf(row);
-        if (key === null) continue;
-        if (seen.has(key)) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: `máy chủ trả danh sách ${label} không hợp lệ`,
-          });
-          return z.NEVER;
+        const keys = keyOf(row);
+        if (keys === null) continue;
+        for (const key of Array.isArray(keys) ? keys : [keys]) {
+          if (seen.has(key)) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              message: `máy chủ trả danh sách ${label} không hợp lệ`,
+            });
+            return z.NEVER;
+          }
+          seen.add(key);
         }
-        seen.add(key);
       }
       return rows;
     });
@@ -847,6 +851,135 @@ export const SysMedicinePcSelectRowsSchema = selectorRowsSchema(
   },
 );
 
+// Vòng 60 S4: ba action 'rows' cuối cùng còn qua BaseRowsSchema
+// record lỏng (20/23 đã typed vòng 40-59) nên dòng {}/sai kiểu/
+// thiếu trường/trùng khóa chọn/mảng thưa đều qua BFF thành danh
+// sách chọn thiếu hoặc rỗng giả. Spec gốc đối chiếu trực tiếp
+// HOSP.API BaseController + repo/entity:
+// - Ward_Selectzccx (Settlement.cs -> SysWardRepo.Selectzccx):
+//   IList<Getcz> {gh, Name, zc} từ Sys_Staff cùng tổ chức,
+//   zt='1', zc gốc zrys/hsz/zlsz theo xz=1/2/khác và cột zc trả
+//   về là nhãn CASE đúng ba giá trị 'Trưởng khoa'/'Y tá trưởng'/
+//   'Trưởng kỹ thuật viên phục hồi chức năng' (không bao giờ
+//   null vì WHERE khớp đúng nhánh CASE). gh là giá trị chọn ghi
+//   vào kzr_gh/hsz_gh/kfzlsz_gh nên không trắng, không '*'/chữ
+//   Infinity/NaN và không trùng (bỏ khoảng trắng bao + hoa-
+//   thường theo SQL Server); Name null/trắng thật giữ nguyên.
+// - SysMedicine_GetAllYfbm (Pharmacy.cs ->
+//   SysPharmacyDepartmentRepo.GetEffectiveList): IList<
+//   SysPharmacyDepartmentEntity> select * xt_yfbm cùng tổ chức
+//   phiên, zt='1' — đủ 17 property entity luôn có mặt
+//   (Newtonsoft không bỏ null): yfbmId PK int, yjbmjb byte
+//   0..255, CreateTime DateTime non-nullable chuỗi không trắng,
+//   LastModifyTime/px nullable, chuỗi còn lại null/trắng thật
+//   giữ nguyên, OrganizeId là tổ chức phiên không trắng. Repo
+//   submitForm chặn trùng yfbmCode trong tổ chức nên trùng khóa
+//   chính hoặc trùng mã không trắng là lệch spec.
+// - SysMedicine_GetEmpowermentPharmacyDepartment (Pharmacy.cs
+//   -> SysPharmacyDepartmentApp -> PharmacyDmnService.
+//   SelectEmpowermentYfbmByYp): List<SysPharmacyDepartmentVEntity>
+//   SELECT DISTINCT yfbm.* từ V_S_xt_yfbm, zt='1' — đúng 8
+//   property view (yfbmId int, yjbmjb byte, OrganizeId không
+//   trắng, chuỗi còn lại null/trắng thật); trùng khóa chính/mã
+//   khoa không trắng là lệch spec như trên.
+// [] thật, px/yjbmjb 0 thật, null thật và trường lạ passthrough
+// giữ nguyên ở cả ba; mảng thưa có lỗ fail tường minh. Sau vòng
+// này 23/23 action 'rows' của allowlist đều typed nên action
+// 'rows' ngoài bảng fail-closed z.never() như 'row'/'any'
+// (dot-2382/dot-3366), không còn fallback record lỏng.
+const pharmacyDeptByte = z
+  .number()
+  .refine(
+    (v) => Number.isSafeInteger(v) && v >= 0 && v <= 255,
+    'cấp khoa dược không hợp lệ',
+  );
+const pharmacyDeptOrgId = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'mã tổ chức không được để trống');
+const pharmacyDeptCreateTime = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'thời gian tạo không hợp lệ');
+
+function pharmacyDeptKeys(row: {
+  yfbmId: number;
+  yfbmCode: string | null;
+}): string[] {
+  const keys = [`id:${row.yfbmId}`];
+  const code =
+    typeof row.yfbmCode === 'string' ? row.yfbmCode.trim().toLowerCase() : '';
+  if (code !== '') keys.push(`code:${code}`);
+  return keys;
+}
+
+export const WardStaffSelectRowSchema = z
+  .object({
+    gh: selectorNodeId,
+    Name: nullableStr,
+    zc: z.enum([
+      'Trưởng khoa',
+      'Y tá trưởng',
+      'Trưởng kỹ thuật viên phục hồi chức năng',
+    ]),
+  })
+  .passthrough();
+export type WardStaffSelectRow = z.infer<typeof WardStaffSelectRowSchema>;
+export const WardStaffSelectRowsSchema = selectorRowsSchema(
+  WardStaffSelectRowSchema,
+  'nhân viên phụ trách khu bệnh',
+  (row) => row.gh.trim().toLowerCase(),
+);
+
+export const SysPharmacyDepartmentRowSchema = z
+  .object({
+    yfbmId: entityInt,
+    yfbmCode: nullableStr,
+    yfbmmc: nullableStr,
+    OrganizeId: pharmacyDeptOrgId,
+    ksCode: nullableStr,
+    ynwbz: nullableStr,
+    yjbmjb: pharmacyDeptByte,
+    fybz: nullableStr,
+    mzzybz: nullableStr,
+    jsfs: nullableStr,
+    py: nullableStr,
+    CreatorCode: nullableStr,
+    CreateTime: pharmacyDeptCreateTime,
+    LastModifyTime: nullableStr,
+    LastModifierCode: nullableStr,
+    zt: z.literal('1'),
+    px: entityInt.nullable(),
+  })
+  .passthrough();
+export type SysPharmacyDepartmentRow = z.infer<
+  typeof SysPharmacyDepartmentRowSchema
+>;
+export const SysPharmacyDepartmentRowsSchema = selectorRowsSchema(
+  SysPharmacyDepartmentRowSchema,
+  'khoa dược',
+  pharmacyDeptKeys,
+);
+
+export const EmpowermentPharmacyDepartmentRowSchema = z
+  .object({
+    yfbmId: entityInt,
+    yfbmmc: nullableStr,
+    yfbmCode: nullableStr,
+    OrganizeId: pharmacyDeptOrgId,
+    mzzybz: nullableStr,
+    yjbmjb: pharmacyDeptByte,
+    ksCode: nullableStr,
+    zt: z.literal('1'),
+  })
+  .passthrough();
+export type EmpowermentPharmacyDepartmentRow = z.infer<
+  typeof EmpowermentPharmacyDepartmentRowSchema
+>;
+export const EmpowermentPharmacyDepartmentRowsSchema = selectorRowsSchema(
+  EmpowermentPharmacyDepartmentRowSchema,
+  'khoa dược được ủy quyền',
+  pharmacyDeptKeys,
+);
+
 /** Action kind 'rows' trả Node() mặc định (value=id, showcheck=true). */
 export const BASE_TREE_SELECT_ACTIONS: readonly string[] = Object.freeze([
   'ItemsType_GetTreeSelectJson',
@@ -862,9 +995,11 @@ export const BASE_TREE_SELECT_ACTIONS: readonly string[] = Object.freeze([
  * khôi phục vòng 45 S1 sau khi bị rơi lúc gộp vòng 42 S3),
  * selector cách dùng thuốc (vòng 40 S2),
  * selector đơn vị/phân loại/dạng bào chế thuốc GetListSelectJson
- * (vòng 42 S3, schema khai sau form tương ứng ở dưới) và bốn
+ * (vòng 42 S3, schema khai sau form tương ứng ở dưới), bốn
  * selector chức vụ/khu bệnh/mục từ điển/tần suất y lệnh
- * (vòng 59 S4b) typed, còn lại dùng chung.
+ * (vòng 59 S4b) và ba selector nhân viên khu bệnh/khoa dược/
+ * khoa dược ủy quyền (vòng 60 S4) typed — đủ 23/23 action
+ * 'rows' của allowlist, action ngoài bảng fail-closed.
  */
 export function baseRowsSchemaForAction(
   action: string,
@@ -895,8 +1030,46 @@ export function baseRowsSchemaForAction(
   if (action === 'SysMedicine_GetPcSelectJson') {
     return SysMedicinePcSelectRowsSchema;
   }
-  return BaseRowsSchema;
+  if (action === 'Ward_Selectzccx') return WardStaffSelectRowsSchema;
+  if (action === 'SysMedicine_GetAllYfbm') {
+    return SysPharmacyDepartmentRowsSchema;
+  }
+  if (action === 'SysMedicine_GetEmpowermentPharmacyDepartment') {
+    return EmpowermentPharmacyDepartmentRowsSchema;
+  }
+  // Vòng 60 S4: 23/23 action 'rows' đã typed nên action mới
+  // thêm vào allowlist mà chưa khai schema theo spec .NET bị
+  // chặn fail-closed thay vì lặng lẽ qua record lỏng như bản
+  // ghi thật (mẫu 'row' dot-2382, 'any' dot-3366).
+  return z.never();
 }
+
+/** Danh sách action 'rows' đã typed (23/23 allowlist, vòng 60 S4 đóng họ). */
+export const BASE_TYPED_ROWS_ACTIONS: readonly string[] = Object.freeze([
+  'Duty_GetDutyList',
+  'ItemsData_GetSelectJson',
+  'ItemsType_GetTreeSelectJson',
+  'ItemsType_GetTreeJson',
+  'Organize_GetAuthOrganizeList',
+  'Organize_GetTreeSelectJson',
+  'Organize_GetChildTreeSelectJson',
+  'RehabChargeItem_GetsfflBindSelect',
+  'SysMedicineClassification_GetListSelectJson',
+  'SysMedicineFormulation_GetDosageTree',
+  'SysMedicineFormulation_GetListSelectJson',
+  'SysMedicineUnit_GetListSelectJson',
+  'Department_GetTreeSelectJson',
+  'Department_GetWardInfo',
+  'Ward_Selectzccx',
+  'ChargeCategory_GetTreeSelectJson',
+  'User_GetSysUserSelectorTree',
+  'User_GetPharmacyTree',
+  'Role_GetRoleList',
+  'SysMedicine_GetPcSelectJson',
+  'SysMedicine_GetAllYfbm',
+  'SysMedicine_GetEmpowermentPharmacyDepartment',
+  'SysMedicine_GetUsageFloat',
+]);
 
 export const SurgeryFormSchema = z
   .object({
