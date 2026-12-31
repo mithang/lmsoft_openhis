@@ -109,8 +109,15 @@ input:-webkit-autofill {
 }
 
 /* Focus bàn phím luôn nhìn thấy (WCAG 2.4.7): viền xanh mẫu 3 dày
-   3px, tách khỏi phần tử 2px để không lẫn với viền điều khiển. */
-:focus-visible {
+   3px, tách khỏi phần tử 2px để không lẫn với viền điều khiển.
+   Vòng 12 S5: 81 chỗ trong src dùng focus-visible:outline-2
+   (độ ưu tiên 0,2,0) thắng selector trần vòng 1 (0,1,0) nên bề
+   dày 3px chưa từng áp ở các chỗ đó, viền thực tế chỉ 2px; vòng
+   8 mới nhân đôi pseudo-class ở prefers-contrast/forced-colors.
+   Nhân đôi ở đây đưa độ ưu tiên lên 0,2,0, hòa utility và thắng
+   nhờ đứng sau @tailwind utilities, cả skip-link của Shell dùng
+   focus:outline-2 cũng theo cùng bề dày khi focus bàn phím. */
+:focus-visible:focus-visible {
   outline: 3px solid var(--his-mau3-blue);
   outline-offset: 2px;
 }
@@ -118,7 +125,10 @@ input:-webkit-autofill {
 /* Vòng 4 S5: trong khung cuộn ngang, viền focus tách ra ngoài bị
    mép khung cắt mất ở cột đầu/cuối bảng; vẽ vào trong phần tử để
    vòng focus luôn đủ 3px. Độ ưu tiên cao hơn :focus-visible thường
-   nên áp cả ở forced-colors (chỉ đổi màu viền sang Highlight). */
+   nên áp cả ở forced-colors (chỉ đổi màu viền sang Highlight).
+   Vòng 12 S5: selector này hòa độ ưu tiên 0,2,0 với quy tắc
+   nền nhân đôi ở trên và utility outline-offset-2, thắng cả hai
+   nhờ đứng sau trong tệp nên offset vẽ vào trong giữ nguyên. */
 .overflow-x-auto :focus-visible {
   outline-offset: -3px;
 }
