@@ -141,10 +141,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               : 'Cách dùng thuốc — dữ liệu thật, không phải số liệu QC'
           }
         >
-          {drugs ? <p className="text-3xl font-bold text-teal-700">{formatNumber(drugs.length)}</p> : <ErrorState title="Không tải được" />}
+          {drugs ? <p className="text-3xl font-bold text-[#003087]">{formatNumber(drugs.length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
         <AppCard title="Dạng bào chế ↔ cách dùng" subtitle="Dạng bào chế — dữ liệu thật">
-          {formulations ? <p className="text-3xl font-bold text-teal-700">{formatNumber(formulations.length)}</p> : <ErrorState title="Không tải được" />}
+          {formulations ? <p className="text-3xl font-bold text-[#003087]">{formatNumber(formulations.length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
         <AppCard
           title="Thuốc đông y"
@@ -155,7 +155,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           }
         >
           {drugs ? (
-            <p className="text-3xl font-bold text-teal-700">
+            <p className="text-3xl font-bold text-[#003087]">
               {yplx === 1 ? '—' : formatNumber(drugs.filter((d) => d.yplx === '2').length)}
             </p>
           ) : (
@@ -170,12 +170,12 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             {qcModules.map((m) => (
               <li key={m.href} className="flex flex-wrap items-start justify-between gap-2 py-3">
                 <div>
-                  <Link prefetch={false} href={m.href} className="font-medium text-teal-800 underline hover:text-teal-900">
+                  <Link prefetch={false} href={m.href} className="font-medium text-[#003087] underline hover:text-[#00215C]">
                     {m.name}
                   </Link>
                   <p className="text-sm text-slate-600">{m.desc}</p>
                 </div>
-                <span className={`rounded-full px-2 py-1 text-xs font-semibold ${m.status.startsWith('DỮ LIỆU THẬT') ? 'bg-teal-100 text-teal-800' : 'bg-red-100 text-red-800'}`}>{m.status}</span>
+                <span className={`rounded-full px-2 py-1 text-xs font-semibold ${m.status.startsWith('DỮ LIỆU THẬT') ? 'bg-[#F0F4F5] text-[#003087]' : 'bg-red-100 text-red-800'}`}>{m.status}</span>
               </li>
             ))}
           </ul>
@@ -213,7 +213,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               name="q"
               defaultValue={q}
               placeholder="Tìm theo tên / mã / mã tra nhanh…"
-              className="min-h-[44px] flex-1 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+              className="min-h-[44px] flex-1 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
             />
             <label className="sr-only" htmlFor="yplx">
               Loại thuốc
@@ -222,13 +222,13 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               id="yplx"
               name="yplx"
               defaultValue={yplx ? String(yplx) : ''}
-              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
             >
               <option value="">Tất cả loại thuốc</option>
               <option value="1">Thuốc tây</option>
               <option value="2">Thuốc đông y</option>
             </select>
-            <button type="submit" className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">
+            <button type="submit" className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white shadow-none hover:bg-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
               Tìm kiếm
             </button>
           </form>
