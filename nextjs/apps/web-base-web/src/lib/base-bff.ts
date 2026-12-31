@@ -325,6 +325,9 @@ export function validateDrugUsageNameByteLimit(
  * bốn action trên giữ nguyên đường cũ. Chặn con cháu khi gọi
  * thẳng API cần cây phía backend — giao diện đã loại/chặn bằng
  * cây tươi (BaseCrudClient làm mới cây khi mở biểu mẫu).
+ * Vòng 84 S1: giá trị mã cũng chuẩn hóa trước khi so (GUID
+ * khác hoa-thường, dlId nguyên '012'/'+12'/12 là cùng một
+ * bản ghi — xem selfParentIdValue).
  */
 const SELF_PARENT_SUBMIT_LABELS: Record<string, string> = {
   Organize_SubmitForm: 'Cơ sở cha',
@@ -334,9 +337,28 @@ const SELF_PARENT_SUBMIT_LABELS: Record<string, string> = {
 };
 
 function selfParentIdValue(v: unknown): string {
-  if (typeof v === 'string') return v.trim();
-  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
-  return '';
+  // Vòng 84 S1: chuẩn hóa GIÁ TRỊ mã trước khi so, không chỉ
+  // khóa (vòng 80) — Id GUID của Organize/Department/
+  // ItemsType so ở DB không phân biệt hoa-thường (collation
+  // CI, FindEntity tìm đúng bản ghi) nên ParentId viết hoa
+  // thường ngược lại với keyValue/Id trước đây lọt chốt này
+  // lẫn so sánh đúng từng ký tự phía backend (ItemsType
+  // backend không tự chặn), ghi chu trình một nút theo ngữ
+  // nghĩa DB. dlId/ParentId ChargeCategory là int: backend
+  // KeyInt (int.TryParse) và Ent bind int nhận '012'/'+12'
+  // thành 12 nên dạng nguyên thập phân (dấu +/-, số 0 dẫn
+  // đầu, số nguyên JSON) gom về một dạng duy nhất, gốc
+  // 0/'00'/'+0' vẫn là '0'. Mã khác thật, null/false/[] và
+  // giá trị không phải chuỗi/số giữ nguyên đường cũ.
+  if (typeof v === 'number' && Number.isFinite(v)) {
+    return Number.isInteger(v) ? BigInt(v).toString() : String(v);
+  }
+  if (typeof v !== 'string') return '';
+  const s = v.trim().toLowerCase();
+  const intMatch = /^([+-]?)(\d+)$/.exec(s);
+  if (!intMatch) return s;
+  const digits = intMatch[2].replace(/^0+(?=\d)/, '');
+  return digits === '0' ? '0' : `${intMatch[1] === '-' ? '-' : ''}${digits}`;
 }
 
 export function validateSelfParentSubmit(
