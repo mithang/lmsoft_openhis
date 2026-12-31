@@ -37,6 +37,9 @@ import { Mau3ErrorState as ErrorState, Mau3LoadingState as LoadingState, mau3Emp
  * căn trái, biểu mẫu tìm vạch trái một xanh #003087 bo nhỏ,
  * khung bảng bỏ giới hạn chiều rộng mâu thuẫn với w-full. Chỉ trình
  * bày — không đổi API, nghiệp vụ, route hay data-testid.
+ * Vòng 75 S3 a11y: vạch trái biểu mẫu điều kiện lấy Highlight
+ * và chữ gợi ý ô nhập lấy GrayText ở forced-colors (ô chọn
+ * gỡ lớp placeholder chết), như ChargeFeeBrowse cùng vòng.
  */
 
 /**
@@ -349,7 +352,7 @@ export function ServerPagedBrowse({
     <div className="his-crud mt-4 w-full min-w-0 max-w-none bg-white text-left text-[#1f2a33]" data-testid="server-paged-browse">
       <form
         onSubmit={onSubmit}
-        className="flex w-full min-w-0 max-w-none flex-col gap-3 rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white p-4 text-left shadow-none"
+        className="flex w-full min-w-0 max-w-none flex-col gap-3 rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white p-4 text-left shadow-none"
         role="search"
         aria-label={`Điều kiện tìm kiếm: ${caption}`}
       >
@@ -366,7 +369,7 @@ export function ServerPagedBrowse({
                     name={f.name}
                     value={params[f.name] ?? ''}
                     onChange={(e) => setParams({ ...params, [f.name]: e.target.value })}
-                    className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 text-base text-[#1f2a33] outline-none transition focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] placeholder:text-[#425466] shadow-none sm:text-sm"
+                    className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 text-base text-[#1f2a33] outline-none transition focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] shadow-none sm:text-sm"
                   >
                     {f.options.map((o) => (
                       <option key={o.value} value={o.value}>
@@ -383,7 +386,7 @@ export function ServerPagedBrowse({
                     value={params[f.name] ?? ''}
                     onChange={(e) => setParams({ ...params, [f.name]: e.target.value })}
                     placeholder={f.placeholder}
-                    className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 text-base text-[#1f2a33] outline-none transition focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] placeholder:text-[#425466] shadow-none sm:text-sm"
+                    className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 text-base text-[#1f2a33] outline-none transition focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] placeholder:text-[#425466] forced-colors:placeholder:text-[GrayText] shadow-none sm:text-sm"
                   />
                 )}
               </label>
