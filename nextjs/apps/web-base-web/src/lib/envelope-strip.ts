@@ -146,6 +146,17 @@ function isStrippedKey(key: string): boolean {
   );
 }
 
+// Vòng 72 web-check: regex khoảng ký tự điều khiển bị lint
+// no-control-regex chặn build production; quét mã ký tự trực
+// tiếp giữ đúng tập U+0000–U+001F và U+007F, không né lint.
+function hasControlChar(text: string): boolean {
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
 function hasLoneSurrogate(text: string): boolean {
   for (let i = 0; i < text.length; i += 1) {
     const code = text.charCodeAt(i);
@@ -248,7 +259,7 @@ function stripValue(
       if (
         k.length === 0 ||
         k !== k.trim() ||
-        /[\u0000-\u001f\u007f]/.test(k) ||
+        hasControlChar(k) ||
         hasLoneSurrogate(k)
       ) {
         throw new TypeError(
