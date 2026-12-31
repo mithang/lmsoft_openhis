@@ -40,8 +40,9 @@ const chamDiem = comp('ChamDiemClient.tsx');
 const tinNhan = comp('TinNhanClient.tsx');
 
 describe('MRQC r6 S3 a11y — components', () => {
-  it('đăng nhập: cả hai ô nhập khai aria-invalid khi có lỗi', () => {
-    expect(login.split('aria-invalid={error ? true : undefined}').length - 1).toBe(2);
+  it('đăng nhập: aria-invalid đúng ô trống, không cả hai ô (r10 S3)', () => {
+    expect(login).toContain("aria-invalid={fieldError === 'username' ? true : undefined}");
+    expect(login).toContain("aria-invalid={fieldError === 'password' ? true : undefined}");
   });
 
   it('tên truy cập theo dòng: ô kiểm đơn xin đọc họ tên + hồ sơ, Hủy sửa đọc mã hạng mục', () => {
@@ -51,10 +52,12 @@ describe('MRQC r6 S3 a11y — components', () => {
     expect(hangMuc).toContain('aria-label={`Hủy sửa hạng mục #${form.Id}`}');
   });
 
-  it('cấu hình hệ thống: lỗi lưu gắn aria-describedby + aria-invalid vào ô Mã/Giá trị, hover dòng hết teal', () => {
+  it('cấu hình hệ thống: lỗi gắn aria-describedby + aria-invalid đúng ô trống (r10 S3), hover dòng hết teal', () => {
     expect(sysConfig).toContain('id="mrqc-sysconfig-error"');
-    expect(sysConfig.split("aria-describedby={error ? 'mrqc-sysconfig-error' : undefined}").length - 1).toBe(2);
-    expect(sysConfig.split('aria-invalid={error ? true : undefined}').length - 1).toBe(2);
+    expect(sysConfig).toContain("aria-describedby={fieldError === 'code' ? 'mrqc-sysconfig-error' : undefined}");
+    expect(sysConfig).toContain("aria-describedby={fieldError === 'value' ? 'mrqc-sysconfig-error' : undefined}");
+    expect(sysConfig).toContain("aria-invalid={fieldError === 'code' ? true : undefined}");
+    expect(sysConfig).toContain("aria-invalid={fieldError === 'value' ? true : undefined}");
     expect(sysConfig).not.toContain('hover:bg-teal-50');
     expect(sysConfig).toContain('hover:bg-slate-100');
   });

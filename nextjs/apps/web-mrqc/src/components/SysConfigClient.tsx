@@ -36,6 +36,12 @@ export function SysConfigClient() {
   const [code, setCode] = useState('');
   const [value, setValue] = useState('');
   const [error, setError] = useState('');
+  // MRQC r10 S3: chỉ ô trống khi kiểm tra tại chỗ mới aria-invalid +
+  // describedby; lỗi lưu máy chủ không đánh dấu ô nào.
+  const [fieldError, setFieldError] = useState<'code' | 'value' | null>(null);
+  // MRQC r10 S3: chọn dòng cấu hình xong chuyển focus tới ô Giá trị
+  // mới (biểu mẫu dưới bảng được điền, không còn lặng lẽ).
+  const valueRef = useRef<HTMLInputElement | null>(null);
   const [loadError, setLoadError] = useState('');
   const [loadedKeyword, setLoadedKeyword] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
@@ -119,7 +125,7 @@ export function SysConfigClient() {
             {/* dot-1969: khóa Code trim + chỉ số như mọi bảng khác, không chỉ chỉ số. */}
             {rows.map((row, i) => (
               <tr key={uniqueRowKey(row.Code, i)} className="cursor-pointer border-t border-slate-100 hover:bg-slate-100"
-                onClick={() => { setCode(row.Code ?? ''); setValue(row.Value ?? ''); setMsg(''); setError(''); setSavedCode(''); }}>
+                onClick={() => { setCode(row.Code ?? ''); setValue(row.Value ?? ''); setMsg(''); setError(''); setFieldError(null); setSavedCode(''); }}>
                 <td className="break-words px-3 py-2">
                   {/* MRQC r1 S3: trước đây chỉ bấm chuột cả dòng mới chọn
                       được — bàn phím/trình đọc màn hình không tới được.
@@ -127,7 +133,8 @@ export function SysConfigClient() {
                   <button
                     type="button"
                     aria-label={`Chọn cấu hình ${text(row.Code)} để sửa`}
-                    onClick={() => { setCode(row.Code ?? ''); setValue(row.Value ?? ''); setMsg(''); setError(''); setSavedCode(''); }}
+                    aria-pressed={trimmedCode(code) !== '' && trimmedCode(code) === trimmedCode(row.Code)}
+                    onClick={() => { setCode(row.Code ?? ''); setValue(row.Value ?? ''); setMsg(''); setError(''); setFieldError(null); setSavedCode(''); valueRef.current?.focus(); }}
                     className="inline-flex min-h-[44px] min-w-[44px] items-center break-words rounded-sm px-1 text-left font-medium text-[#003087] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   >
                     {text(row.Code)}
@@ -160,10 +167,10 @@ export function SysConfigClient() {
           onSubmit={async (e) => {
             e.preventDefault();
             // dot-321: trống chặn tiếng Việt trước hộp xác nhận, không gọi API.
-            if (!code.trim()) { setError('Vui lòng nhập Mã cấu hình'); return; }
-            if (!value.trim()) { setError('Vui lòng nhập Giá trị mới'); return; }
+            if (!code.trim()) { setFieldError('code'); setError('Vui lòng nhập Mã cấu hình'); return; }
+            if (!value.trim()) { setFieldError('value'); setError('Vui lòng nhập Giá trị mới'); return; }
             if (!window.confirm(`Lưu cấu hình cho mã “${code.trim()}”? Thao tác ghi vào dữ liệu thật.`)) return;
-            setBusy(true); setMsg(''); setError('');
+            setBusy(true); setMsg(''); setError(''); setFieldError(null);
             try {
               const res = await fetch('/api/qc/cai-dat', {
                 method: 'POST',
@@ -179,11 +186,11 @@ export function SysConfigClient() {
               setError(friendlyErrorMessage(err, 'Không lưu được cấu hình'));
             } finally { setBusy(false); }
           }}>
-          <label className="text-sm text-slate-700">Mã cấu hình
-            <input className={inputCls} value={code} onChange={(e) => { setCode(e.target.value); setMsg(''); setError(''); }} required aria-describedby={error ? 'mrqc-sysconfig-error' : undefined} aria-invalid={error ? true : undefined} />
+          <label className="text-sm text-slate-700">Mã cấu hình<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
+            <input className={inputCls} value={code} onChange={(e) => { setCode(e.target.value); setMsg(''); if (fieldError === 'code') { setFieldError(null); setError(''); } }} required aria-describedby={fieldError === 'code' ? 'mrqc-sysconfig-error' : undefined} aria-invalid={fieldError === 'code' ? true : undefined} />
           </label>
-          <label className="text-sm text-slate-700">Giá trị mới
-            <input className={inputCls} value={value} onChange={(e) => { setValue(e.target.value); setMsg(''); setError(''); }} required aria-describedby={error ? 'mrqc-sysconfig-error' : undefined} aria-invalid={error ? true : undefined} />
+          <label className="text-sm text-slate-700">Giá trị mới<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
+            <input ref={valueRef} className={inputCls} value={value} onChange={(e) => { setValue(e.target.value); setMsg(''); if (fieldError === 'value') { setFieldError(null); setError(''); } }} required aria-describedby={fieldError === 'value' ? 'mrqc-sysconfig-error' : undefined} aria-invalid={fieldError === 'value' ? true : undefined} />
           </label>
           <div className="flex items-end">
             <button className={btnCls} type="submit" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu cấu hình'}</button>

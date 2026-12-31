@@ -81,8 +81,8 @@ describe('MRQC r1 S3 a11y — components', () => {
   });
 
   it('nút Sửa/Xóa hạng mục có tên truy cập riêng theo hạng mục + focus-visible', () => {
-    expect(hangMuc).toContain('aria-label={`Sửa hạng mục ${fmt(r.Name)}`}');
-    expect(hangMuc).toContain('aria-label={`Xóa hạng mục ${fmt(r.Name)}`}');
+    expect(hangMuc).toContain('aria-label={`Sửa hạng mục ${fmt(r.Name)}, mã ${fmt(r.Code)}`}'); // r10 S3: thêm mã phân biệt dòng trùng tên
+    expect(hangMuc).toContain('aria-label={`Xóa hạng mục ${fmt(r.Name)}, mã ${fmt(r.Code)}`}');
     expect(hangMuc).toContain(FOCUS);
   });
 });

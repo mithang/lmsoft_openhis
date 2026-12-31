@@ -60,7 +60,7 @@ describe('MRQC r5 S3 a11y — components', () => {
   it('DRG: banner giới hạn tĩnh không còn role alert, gợi ý gắn aria-describedby, bảng đầu vào có caption + th scope row', () => {
     expect(drg).not.toContain('<div role="alert" className="rounded-lg border border-amber-300');
     expect(drg).toContain('role="note" aria-label="Giới hạn thật của tính năng phân nhóm DRG"');
-    expect(drg).toContain('aria-describedby="mrqc-drg-zyh-hint"');
+    expect(drg).toContain("aria-describedby={zyhInvalid ? 'mrqc-drg-zyh-hint mrqc-drg-zyh-error' : 'mrqc-drg-zyh-hint'}"); // gợi ý luôn gắn, lỗi chỉ khi sai
     expect(drg).toContain('id="mrqc-drg-zyh-hint"');
     expect(drg).toContain('<caption className="sr-only">Dữ liệu đầu vào đã gửi cho bộ máy phân nhóm</caption>');
     expect(drg.split('scope="row"').length - 1).toBe(5);
@@ -72,9 +72,10 @@ describe('MRQC r5 S3 a11y — components', () => {
     expect(bllxTree).toContain('id="mrqc-bllx-toggle-hint"');
   });
 
-  it('đăng nhập: lỗi gắn aria-describedby vào cả hai ô nhập', () => {
+  it('đăng nhập: lỗi gắn aria-describedby đúng ô trống (r10 S3 sửa cả-hai-ô)', () => {
     expect(login).toContain('id="mrqc-login-error"');
-    expect(login.split("aria-describedby={error ? 'mrqc-login-error' : undefined}").length - 1).toBe(2);
+    expect(login).toContain("aria-describedby={fieldError === 'username' ? 'mrqc-login-error' : undefined}");
+    expect(login).toContain("aria-describedby={fieldError === 'password' ? 'mrqc-login-error' : undefined}");
   });
 
   it('tên truy cập theo bảng/lưới: nút Đóng chi tiết, nút Tìm kiếm lưới SSO, caption bảng cấu hình', () => {

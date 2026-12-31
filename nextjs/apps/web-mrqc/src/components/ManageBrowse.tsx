@@ -435,11 +435,15 @@ export function ManageBrowse({
                 className="mt-3 flex flex-wrap items-center gap-2"
                 data-testid="manage-pagination"
               >
+                {/* MRQC r10 S3: aria-disabled thay disabled — nút đang
+                    focus tới trang đầu/cuối không bị disabled làm
+                    focus rơi về body; onClick chặn khi đã khóa. */}
                 <AppButton
                   variant="secondary"
-                  disabled={page <= 1}
+                  aria-disabled={page <= 1 || undefined}
+                  className={page <= 1 ? 'cursor-not-allowed opacity-50' : undefined}
                   aria-label={page > 1 ? `Trang trước ${caption}, tới trang ${page - 1}` : `Trang trước ${caption}`}
-                  onClick={() => setPage(page - 1)}
+                  onClick={() => { if (page > 1) setPage(page - 1); }}
                 >
                   Trang trước
                 </AppButton>
@@ -448,9 +452,10 @@ export function ManageBrowse({
                 </span>
                 <AppButton
                   variant="secondary"
-                  disabled={page >= totalPages}
+                  aria-disabled={page >= totalPages || undefined}
+                  className={page >= totalPages ? 'cursor-not-allowed opacity-50' : undefined}
                   aria-label={page < totalPages ? `Trang sau ${caption}, tới trang ${page + 1}` : `Trang sau ${caption}`}
-                  onClick={() => setPage(page + 1)}
+                  onClick={() => { if (page < totalPages) setPage(page + 1); }}
                 >
                   Trang sau
                 </AppButton>
