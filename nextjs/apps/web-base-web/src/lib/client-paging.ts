@@ -21,6 +21,13 @@
  * TypeError như envelope-strip, lát cắt bằng
  * Array.prototype.slice gốc; []/tổng 0 và trang vượt cuối
  * rỗng + tổng thật giữ nguyên.
+ *
+ * Vòng 72 S4: lát vẫn đọc trực tiếp trên mảng gốc nên
+ * getter phần tử sửa độ dài mảng giữa chừng cho lát có lỗ
+ * lệch tổng đọc sau đó. Nay chụp snapshot mảng thuần trong
+ * lúc kiểm tra lỗ (đọc mỗi phần tử một lần, tổng chốt trước,
+ * độ dài đổi giữa chừng là ném) rồi mới cắt lát trên
+ * snapshot; []/tổng 0 và trang vượt cuối giữ nguyên.
  */
 export function pageClientRows<T>(
   rows: readonly T[],
@@ -49,17 +56,28 @@ export function pageClientRows<T>(
       );
     }
   }
-  for (let i = 0; i < rows.length; i += 1) {
+  // Chụp snapshot trong lúc kiểm tra lỗ: getter phần tử sửa
+  // mảng giữa chừng (co lại thì lỗ ném, dài ra thì độ dài
+  // lệch tổng đã chốt ném) không tạo được lát giả.
+  const total = rows.length;
+  const snapshot: T[] = [];
+  for (let i = 0; i < total; i += 1) {
     if (!(i in rows)) {
       throw new TypeError('Danh sách phân trang phía trình duyệt chứa lỗ');
     }
+    snapshot.push(rows[i]);
+  }
+  if (rows.length !== total) {
+    throw new TypeError(
+      'Danh sách phân trang phía trình duyệt đổi độ dài giữa chừng',
+    );
   }
   const size =
     Number.isSafeInteger(pageSize) && pageSize > 0 ? pageSize : 20;
   const current = Number.isSafeInteger(page) && page > 0 ? page : 1;
   const start = (current - 1) * size;
   return {
-    rows: Array.prototype.slice.call(rows, start, start + size) as T[],
-    total: rows.length,
+    rows: snapshot.slice(start, start + size),
+    total,
   };
 }

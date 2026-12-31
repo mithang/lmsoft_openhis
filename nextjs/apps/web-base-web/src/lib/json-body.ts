@@ -78,6 +78,21 @@
  * thành 0, Content-Length chỉ đệm space/tab. Đường response
  * upstream (duplicate-only) không áp luật số/trùng chuẩn hóa
  * của body như hợp đồng vòng 70.
+ *
+ * Vòng 72 S4: khóa body đệm trắng/rỗng/điều khiển/ký tự
+ * định dạng vô hình vẫn qua (schema đọc không khớp thành
+ * trường thiếu giả) và khóa trùng dạng tương thích/tổ hợp
+ * Unicode (ｎａｍｅ/name, café NFC/NFD) chưa invalid như
+ * trùng chuẩn hóa; chunk giữ tham chiếu tới lúc ghép nên
+ * producer sửa byte sau khi đọc đổi được nội dung đã qua
+ * trần, chunk giả {byteLength:0} được tính là chunk rỗng,
+ * và trần chunk rỗng chỉ tính liên tiếp nên chèn byte thật
+ * giữa chừng quay vòng không chạm trần. Nay khóa body xét
+ * dạng như envelope-strip và trùng theo NFKC, chunk được
+ * sao chụp ngay khi nhận (độ dài nội bộ thật, không theo
+ * byteLength khai), chunk sai kiểu invalid kể cả
+ * byteLength 0, trần chunk rỗng tính tổng tích lũy. Đường
+ * response upstream duplicate-only không đổi hợp đồng.
  */
 
 export const AUTH_JSON_MAX_BYTES = 16 * 1024;
@@ -219,14 +234,36 @@ function scanJsonText(text: string, mode: ScanMode): ScanResult {
         if (text[i] !== '"') return SCAN_INVALID;
         const key = parseString();
         if (key === null) return SCAN_INVALID;
+        // Vòng 72 S4: khóa body đệm trắng/rỗng/điều khiển/ký
+        // tự định dạng vô hình bị schema/.NET bỏ lặng thành
+        // trường thiếu giả — invalid như envelope-strip.
+        // Khóa map khoảng trắng trong vẫn là khóa thật.
+        if (
+          mode === 'body' &&
+          (key.length === 0 ||
+            key !== key.trim() ||
+            /[\u0000-\u001f\u007f-\u009f\p{Cf}\u{fe00}-\u{fe0f}\u{e0100}-\u{e01ef}]/u.test(
+              key,
+            ))
+        ) {
+          return SCAN_INVALID;
+        }
         // Body vào: trùng khác hoa-thường cũng mơ hồ khi .NET
         // bind; vòng 71 trùng sau chuẩn hóa dấu phân cách
-        // ({user_name,userName}) cũng invalid. Response
-        // upstream: chỉ trùng exact (hai biến thể hoa-thường
-        // hợp lệ ở operator).
+        // ({user_name,userName}) cũng invalid; vòng 72 trùng
+        // dạng tương thích/tổ hợp Unicode (NFKC) và chèn ký
+        // tự định dạng cũng invalid. Response upstream: chỉ
+        // trùng exact (hai biến thể hoa-thường hợp lệ ở
+        // operator).
         const folded =
           mode === 'body'
-            ? key.toLowerCase().replace(/[_\-\s.]+/g, '')
+            ? key
+                .normalize('NFKC')
+                .toLowerCase()
+                .replace(
+                  /[\p{Cf}\u{fe00}-\u{fe0f}\u{e0100}-\u{e01ef}_\-\s.]+/gu,
+                  '',
+                )
             : key;
         if (keys.has(folded)) return SCAN_DUPLICATE;
         keys.add(folded);
@@ -349,7 +386,7 @@ export async function readJsonBody(
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
-      if (!value || value.byteLength === 0) {
+      if (!value) {
         emptyChunks += 1;
         if (emptyChunks > MAX_EMPTY_CHUNKS) {
           await reader.cancel().catch(() => undefined);
@@ -357,17 +394,32 @@ export async function readJsonBody(
         }
         continue;
       }
+      // Chunk sai kiểu invalid kể cả khai byteLength 0.
       if (!(value instanceof Uint8Array)) {
         await reader.cancel().catch(() => undefined);
         return { ok: false, reason: 'invalid' };
       }
-      emptyChunks = 0;
-      total += value.byteLength;
+      // Sao chụp ngay khi nhận: producer sửa byte/đổi độ dài
+      // buffer gốc sau khi đọc không đổi được nội dung và
+      // tổng đã qua trần; độ dài lấy theo bản sao nội bộ,
+      // không theo byteLength có thể bị ghi đè trên chunk.
+      const chunk = new Uint8Array(value);
+      if (chunk.byteLength === 0) {
+        // Trần chunk rỗng tính tổng tích lũy, không đặt lại
+        // khi có byte thật chèn giữa (quay vòng vô hạn).
+        emptyChunks += 1;
+        if (emptyChunks > MAX_EMPTY_CHUNKS) {
+          await reader.cancel().catch(() => undefined);
+          return { ok: false, reason: 'invalid' };
+        }
+        continue;
+      }
+      total += chunk.byteLength;
       if (total > maxBytes) {
         await reader.cancel().catch(() => undefined);
         return { ok: false, reason: 'too-large' };
       }
-      chunks.push(value);
+      chunks.push(chunk);
     }
   } catch {
     return { ok: false, reason: 'invalid' };
