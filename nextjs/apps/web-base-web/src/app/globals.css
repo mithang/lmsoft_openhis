@@ -3319,3 +3319,40 @@ html {
     accent-color: GrayText;
   }
 }
+
+/* Vòng 65 S5 web-base-web — rà CSS mẫu 3 (thanh trên xanh đậm,
+   menu ngang trắng, không thanh bên, nội dung trải hết màn
+   hình, trắng/xám chủ đạo, một màu xanh, không chuyển màu).
+   Một khiếm khuyết thật còn lại ở lớp nền được sửa tối thiểu tại
+   đây, đặt cuối tệp để thắng lớp trước cùng độ ưu tiên, không
+   thêm mã màu mới: ô nhập chỉ đọc chưa có dấu phân biệt khi
+   tương phản cưỡng bức. Vòng 62 đã trả chữ và viền điều khiển
+   tắt theo aria-disabled về GrayText, vòng 63 trả độ mờ về 1,
+   vòng 64 trả màu nhấn ô tích tắt về GrayText, nhưng ô chỉ đọc
+   không tắt vẫn nhận chữ và viền hệ thống như ô đang sửa được,
+   vì nền xám nhạt phân biệt ô chỉ đọc ở chế độ thường bị hệ
+   thống loại bỏ. Nơi dùng thật: ô tài khoản chỉ đọc và hai ô
+   mật khẩu chỉ đọc khi đang gửi ở trang đổi mật khẩu chưa khai
+   màu hệ thống cho trạng thái chỉ đọc tại chỗ, trong khi công
+   cụ dot-160 đã tự khai chữ và viền GrayText cho ô chỉ đọc tại
+   chỗ. Nay nâng thành lớp nền chung cho ô nhập và vùng chữ chỉ
+   đọc, khớp tiền lệ tại chỗ đó và khớp chữ/viền GrayText của
+   điều khiển tắt vòng 62. Loại trừ ô tích, ô chọn tròn, ô ẩn,
+   thanh trượt, ô màu, ô tệp và nút gửi/đặt lại vì các loại đó
+   không mang trạng thái chỉ đọc để sửa chữ. Bộ chọn kèm trạng
+   thái chỉ đọc nặng hơn tiện ích viền tại chỗ nên thắng mà
+   không cần cưỡng bức mức cao nhất; viền tiêu điểm bàn phím
+   Highlight của vòng trước vẫn nguyên vì là thuộc tính riêng.
+   Ngoài tương phản cưỡng bức không đổi gì: ô tài khoản chỉ đọc
+   vẫn phân biệt bằng nền xám nhạt tại chỗ như trước. */
+@media (forced-colors: active) {
+  input:read-only:not([type='checkbox']):not([type='radio']):not(
+      [type='hidden']
+    ):not([type='range']):not([type='color']):not([type='file']):not(
+      [type='submit']
+    ):not([type='reset']):not([type='button']):not([type='image']),
+  textarea:read-only {
+    color: GrayText;
+    border-color: GrayText;
+  }
+}
