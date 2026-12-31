@@ -299,6 +299,62 @@ export function adoptTargetFromRequest(req: {
 
 type RedisClearClient = Pick<Redis, 'get' | 'eval'>;
 
+/** Danh tính kỳ vọng của người vừa tự đổi mật khẩu thành công. */
+export interface SsoOperatorIdentity {
+  userId?: string | null;
+  userCode?: string | null;
+}
+
+/**
+ * Vòng 50 S1: giá trị danh tính trong bản Redis theo một trường,
+ * gom mọi khóa fold trùng hoa-thường như cờ MustChangePassword —
+ * Newtonsoft bind không phân biệt hoa-thường nên hai biến thể lệch
+ * nhau là payload mơ hồ. Trả tập mã không trắng đã cắt khoảng
+ * trắng bao; giá trị có mặt mà sai kiểu (không phải chuỗi/null)
+ * trả null để caller fail-closed, không đoán danh tính.
+ */
+function redisIdentityValues(
+  operator: Record<string, unknown>,
+  field: 'userid' | 'usercode',
+): Set<string> | null {
+  const values = new Set<string>();
+  for (const key of Object.keys(operator)) {
+    if (key.toLowerCase() !== field) continue;
+    const value = operator[key];
+    if (value === null || value === undefined) continue;
+    if (typeof value !== 'string') return null;
+    const trimmed = value.trim();
+    if (trimmed) values.add(trimmed);
+  }
+  return values;
+}
+
+/**
+ * Vòng 50 S1: bản Redis có thuộc đúng người kỳ vọng không — cùng
+ * luật sameIdentity ở route sso-adopt (vòng 31 S5): userId quyết
+ * định khi cả hai phía có, thiếu một phía mới đối chiếu userCode.
+ * Danh tính kỳ vọng trắng, bản Redis mơ hồ (hai biến thể hoa-thường
+ * lệch nhau) hoặc không đủ cặp trường để chứng minh cùng người đều
+ * false: không xóa cờ của người không chứng minh được là chính
+ * người vừa đổi mật khẩu.
+ */
+function redisOperatorMatchesIdentity(
+  operator: Record<string, unknown>,
+  expected: SsoOperatorIdentity,
+): boolean {
+  const expectedId = expected.userId?.trim() ?? '';
+  const expectedCode = expected.userCode?.trim() ?? '';
+  if (!expectedId && !expectedCode) return false;
+  const redisIds = redisIdentityValues(operator, 'userid');
+  const redisCodes = redisIdentityValues(operator, 'usercode');
+  if (!redisIds || !redisCodes) return false;
+  if (redisIds.size > 1 || redisCodes.size > 1) return false;
+  const redisId = [...redisIds][0] ?? '';
+  const redisCode = [...redisCodes][0] ?? '';
+  if (expectedId && redisId) return expectedId === redisId;
+  return Boolean(expectedCode && redisCode && expectedCode === redisCode);
+}
+
 /**
  * Vòng 28 S2 (MustChangePassword, mẫu hosp dot-2865/2986): tự đổi
  * mật khẩu thành công đã xóa cờ DB; operator SSO trong Redis vẫn
@@ -313,10 +369,21 @@ type RedisClearClient = Pick<Redis, 'get' | 'eval'>;
  * kiểu/thiếu cờ giữ nguyên fail-closed như normalizeOperator.
  * Best-effort: lỗi/race trả false, cờ DB vẫn là nguồn thật và lần
  * đăng nhập SSO kế tiếp operator sạch; session BFF đã xóa riêng.
+ *
+ * Vòng 50 S1: caller sản xuất (clearMustChangeSession) truyền
+ * danh tính kỳ vọng của người vừa đổi mật khẩu — cookie SSO trình
+ * kèm có thể thuộc người khác trên máy dùng chung (phiên BFF và
+ * phiên SSO độc lập, vòng 31 S5), trước đây cờ của người kia bị
+ * xóa oan trong snapshot Redis dù cột DB của họ vẫn bật và lần
+ * nhận phiên kế tiếp chỉ được cứu khi enrich authoritative còn
+ * hoạt động. Không khớp/không chứng minh được cùng người thì
+ * không ghi CAS. Caller trực tiếp không truyền danh tính kỳ vọng
+ * giữ hợp đồng vòng 28 S2.
  */
 export async function clearSsoMustChangePassword(
   token: string | undefined | null,
   client?: RedisClearClient,
+  expectedIdentity?: SsoOperatorIdentity,
 ): Promise<boolean> {
   // Vòng 30 S5: cùng cổng dạng GUID như validateSsoToken —
   // đường ghi CAS này cũng không được chạm khóa OHIS ngoài họ
@@ -343,6 +410,14 @@ export async function clearSsoMustChangePassword(
   }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
   const operator = parsed as Record<string, unknown>;
+  // Vòng 50 S1: đối chiếu danh tính trước khi xét cờ/ghi CAS —
+  // bản Redis của người khác giữ nguyên cờ hạn chế của họ.
+  if (
+    expectedIdentity !== undefined &&
+    !redisOperatorMatchesIdentity(operator, expectedIdentity)
+  ) {
+    return false;
+  }
   const flagKeys = Object.keys(operator).filter(
     (key) => key.toLowerCase() === 'mustchangepassword',
   );

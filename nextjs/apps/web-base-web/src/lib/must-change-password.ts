@@ -114,7 +114,9 @@ export function ackMustChangeEnforced(data: unknown): boolean {
  * thì hủy nốt id trình kèm fail-closed và trả null: caller trả
  * 401 bắt đăng nhập lại bằng mật khẩu mới, không báo thành công
  * trên phiên không còn sống, không hồi sinh. Cờ SSO Redis vẫn
- * xóa bất kể kết quả xoay vì DB đã xóa cờ thật. Cache enrich
+ * xóa bất kể kết quả xoay vì DB đã xóa cờ thật, nhưng vòng 50 S1
+ * chỉ khi bản Redis thuộc đúng người vừa đổi mật khẩu (cookie SSO
+ * có thể của người khác trên máy dùng chung). Cache enrich
  * authoritative do caller xóa qua
  * invalidateMustChangePasswordCache (lib/baseapi) — tách để tránh
  * vòng import must-change-password <-> baseapi.
@@ -131,7 +133,13 @@ export async function clearMustChangeSession(
   if (!rotated) destroySession(presented);
   const ssoToken = req.cookies?.get(SSO_COOKIE)?.value;
   if (ssoToken?.trim()) {
-    await clearSsoMustChangePassword(ssoToken).catch(() => false);
+    // Vòng 50 S1: chỉ xóa cờ trên bản Redis thuộc đúng người vừa
+    // đổi mật khẩu — cookie SSO trình kèm có thể của người khác
+    // trên máy dùng chung, cờ hạn chế của họ phải giữ nguyên.
+    await clearSsoMustChangePassword(ssoToken, undefined, {
+      userId: operator.userId,
+      userCode: operator.userCode,
+    }).catch(() => false);
   }
   return rotated;
 }
