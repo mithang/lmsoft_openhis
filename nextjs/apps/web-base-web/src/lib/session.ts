@@ -461,6 +461,24 @@ function operatorSnapshotConsistent(snapshot: OperatorModel): boolean {
  * chốt cùng người đối chiếu được cả biến thể, bản lưu
  * không còn khóa biến thể danh tính. Trường khác giữ
  * nguyên biến thể nhất quán như vòng 67/68.
+ *
+ * Vòng 71 S1: residual vòng 70 — biến thể fold của trường
+ * đã biết ngoài danh tính (cơ sở TopOrganizeId, cờ quyền
+ * IsAdministrator/IsRoot, RoleIdList, NeedChooseOrgFlag,
+ * trường phụ) đứng một mình vẫn vào store nguyên khóa biến
+ * thể: đầu đọc canonical của BFF không thấy cơ sở/quyền/
+ * vai trò thật (cơ sở bị coi thiếu nên nhiều đường lùi về
+ * cơ sở demo) trong khi đầu đọc fold/.NET lại thấy, và biến
+ * thể trùng nhất quán sống sót cạnh canonical làm bản sao
+ * trả ra sửa canonical rồi cập nhật lại bị chốt vòng 67 từ
+ * chối vì biến thể cũ lệch giá trị mới. Nay gom mọi biến
+ * thể fold của trường OperatorModel đã biết (chuỗi/cờ/danh
+ * sách/bí mật null) về khóa canonical duy nhất như danh
+ * tính vòng 70. Cờ MustChangePassword có boolean thì gom
+ * theo ngữ nghĩa hợp nhất vòng 65 (một biến thể true là
+ * canonical true duy nhất, chỉ false tường minh là
+ * canonical false duy nhất); thiếu/null/rác giữ nguyên để
+ * vòng 69 còn phân biệt absent với false tường minh.
  */
 function snapshotOperator(
   operator: OperatorModel | null | undefined,
@@ -469,7 +487,14 @@ function snapshotOperator(
   const snapshot = copyOperator(operator);
   if (!operatorSnapshotConsistent(snapshot)) return null;
   const record = snapshot as Record<string, unknown>;
-  for (const canonical of ['userId', 'userCode'] as const) {
+  // Vòng 70/71 S1: gom biến thể fold của mọi trường đã biết
+  // về khóa canonical duy nhất (nhất quán đã chốt ở trên).
+  for (const canonical of [
+    ...OPERATOR_STRING_FIELDS,
+    ...OPERATOR_BOOL_FIELDS,
+    ...OPERATOR_LIST_FIELDS,
+    ...OPERATOR_SECRET_FIELDS,
+  ]) {
     const fold = canonical.toLowerCase();
     let seen = false;
     let value: unknown;
@@ -483,15 +508,33 @@ function snapshotOperator(
     }
     if (seen) record[canonical] = value;
   }
+  // Vòng 67/71 S1: cờ hạn chế ở khóa không liệt kê được bị
+  // copyOperator bỏ qua nên quét operator gốc; có boolean
+  // (kể cả true không liệt kê được) thì bản lưu chỉ còn
+  // canonical theo ngữ nghĩa hợp nhất, thiếu/null/rác giữ
+  // nguyên cho chốt giữ hạn chế vòng 69.
+  let flagTrue = false;
+  let flagBoolean = false;
   for (const key of Reflect.ownKeys(operator)) {
     if (
       typeof key === 'string' &&
       key.toLowerCase() === 'mustchangepassword' &&
       (operator as Record<string, unknown>)[key] === true
     ) {
-      (snapshot as Record<string, unknown>).mustChangePassword = true;
+      flagTrue = true;
       break;
     }
+  }
+  for (const key of Object.keys(record)) {
+    if (key.toLowerCase() !== 'mustchangepassword') continue;
+    if (typeof record[key] === 'boolean') flagBoolean = true;
+    if (record[key] === true) flagTrue = true;
+  }
+  if (flagTrue || flagBoolean) {
+    for (const key of Object.keys(record)) {
+      if (key.toLowerCase() === 'mustchangepassword') delete record[key];
+    }
+    record.mustChangePassword = flagTrue;
   }
   return snapshot;
 }
