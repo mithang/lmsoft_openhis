@@ -44,9 +44,9 @@ export default function LoginPage() {
           Danh mục, tổ chức, ứng dụng và cấu hình nền dùng chung cho toàn viện — chính xác, kiểm soát được và tra cứu nhanh theo mã.
         </p>
         <ul aria-label="Điểm chính" className="mt-4 flex flex-wrap gap-2 text-xs font-semibold text-[#1F2A33]">
-          <li className="inline-flex items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3 py-1.5"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#768692]" />Dữ liệu nền dùng chung</li>
-          <li className="inline-flex items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3 py-1.5"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#768692]" />Phân quyền theo cơ sở</li>
-          <li className="inline-flex items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3 py-1.5"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#768692]" />Trạng thái hiệu lực rõ ràng</li>
+          <li className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3 py-1.5"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#768692]" />Dữ liệu nền dùng chung</li>
+          <li className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3 py-1.5"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#768692]" />Phân quyền theo cơ sở</li>
+          <li className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3 py-1.5"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#768692]" />Trạng thái hiệu lực rõ ràng</li>
         </ul>
       </section>
       <div id="bieu-mau-dang-nhap" tabIndex={-1} className="his-login-panel w-full max-w-none scroll-mt-6 bg-white px-4 pb-10 pt-6 outline-none sm:px-6 lg:px-8">

@@ -289,8 +289,11 @@ export function ClientsDataPanel() {
                     {data.topOrganize.map((org) => (
                       <tr key={org.Id} className="border-t border-[#d8dde0] transition hover:bg-[#f0f4f5]">
                         <td className="px-3 py-2.5 text-[#212b32]">{org.Name?.trim() || 'Chưa có tên'}</td>
-                        <td className="px-3 py-2.5 text-[#212b32]">{org.Code?.trim() || '—'}</td>
-                        <td className="px-3 py-2.5 text-[#212b32]">{org.ShortName?.trim() || '—'}</td>
+                        {/* Vòng 45 S3 a11y: ô trống hiện dấu gạch cho mắt
+                            nhưng trình đọc màn hình đọc rõ "Chưa có…"
+                            thay vì chỉ đọc dấu gạch vô nghĩa. */}
+                        <td className="px-3 py-2.5 text-[#212b32]">{org.Code?.trim() ? org.Code.trim() : <><span aria-hidden="true">—</span><span className="sr-only">Chưa có mã cơ sở</span></>}</td>
+                        <td className="px-3 py-2.5 text-[#212b32]">{org.ShortName?.trim() ? org.ShortName.trim() : <><span aria-hidden="true">—</span><span className="sr-only">Chưa có tên ngắn</span></>}</td>
                         <td className="px-3 py-2.5">
                           <span className="inline-flex min-h-[44px] items-center text-sm font-semibold text-[#4c6272]">
                             {statusLabel(org.zt)}
@@ -356,7 +359,7 @@ export function ClientsDataPanel() {
                   <li key={typeCode} className="overflow-hidden rounded border border-[#d8dde0] bg-white shadow-none">
                     <details>
                       <summary className="flex min-h-[44px] cursor-pointer flex-wrap items-center gap-2 border-l-4 border-l-[#003087] bg-[#f0f4f5] px-3 py-2 text-sm text-[#212b32] transition hover:bg-[#f0f4f5] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087]">
-                        <span className="min-w-0 break-words font-bold text-[#212b32] [overflow-wrap:anywhere]">{typeCode}</span>
+                        <span className="min-w-0 break-words font-bold text-[#212b32] [overflow-wrap:anywhere]"><span className="sr-only">Loại từ điển: </span>{typeCode}</span>
                         <span className="inline-flex min-h-[44px] items-center text-sm font-semibold tabular-nums text-[#4c6272]">{entries.length.toLocaleString('vi-VN')} mục</span>
                       </summary>
                       {entries.length === 0 ? (
