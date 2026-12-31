@@ -37,10 +37,37 @@ import type { OperatorModel } from '@his-next/shared-types';
  * - Nhận diện production gấp khoảng trắng + hoa-thường (' Production '
  *   vẫn là production cho cả ba chốt: throw, signed-only, Secure);
  *   gấp đồng dạng Unicode sâu hơn như web-base-web là residual.
+ *
+ * Vòng 2 S1 (mẫu web-base-web vòng 27/42/48, web-base-hosp): trần
+ * tuyệt đối 12 giờ từ lúc mint — trước đây trượt 30 phút vô hạn nên
+ * hoạt động đều là phiên sống mãi kể cả khi phiên SSO gốc đã hết
+ * hạn/bị đá; nay trượt bị kẹp tại mint + 12 giờ, qua trần phải đăng
+ * nhập/nhận phiên lại. Record hết hạn/quá trần được prune khi mint
+ * (throttle một phút, cưỡng bức khi chạm trần store) thay vì chỉ xóa
+ * khi đúng id trình lại; store có trần SESSION_STORE_MAX, còn đầy
+ * sau prune thì loại phiên lâu không hoạt động nhất (LRU). Mốc thời
+ * gian hỏng (không hữu hạn, createdAt ở tương lai xa hơn lệch đồng
+ * hồ cho phép) và operator rỗng/sai dạng khi mint đều fail-closed:
+ * xóa record/trả null hoặc throw, không tin danh tính không rõ tuổi.
  */
 import { SESSION_COOKIE } from './cookies';
 export { SESSION_COOKIE };
 const SESSION_TTL_MS = 30 * 60 * 1000;
+/** Trần tuyệt đối của phiên trượt — 12 giờ từ lúc mint (vòng 2 S1). */
+export const SESSION_ABSOLUTE_CAP_MS = 12 * 60 * 60 * 1000;
+/**
+ * Trần record của store phiên in-memory (vòng 2 S1): mint lặp lại
+ * không trình cookie BFF không được phình bộ nhớ vô hạn tới khi tiến
+ * trình chết và mọi phiên mất theo. Cổng MRQC không có 10.000 phiên
+ * đồng thời hợp lệ; chạm trần thì prune hết hạn trước, còn đầy mới
+ * loại phiên lâu không hoạt động nhất — phiên bị loại đăng nhập lại
+ * như hết hạn, phiên mới luôn mint được.
+ */
+export const SESSION_STORE_MAX = 10_000;
+/** Prune toàn store tối đa một lần mỗi phút (trừ khi chạm trần). */
+const SESSION_STORE_PRUNE_INTERVAL_MS = 60 * 1000;
+/** Lệch đồng hồ cho phép trước khi createdAt tương lai bị coi là hỏng. */
+const SESSION_CLOCK_SKEW_MS = 60 * 1000;
 
 /** Độ dài tối thiểu của BFF_SESSION_SECRET để ký cookie (mẫu base-web). */
 export const BFF_SESSION_SECRET_MIN_LENGTH = 32;
@@ -108,15 +135,87 @@ export function resolvePresentedSessionId(
   return presented;
 }
 
-interface SessionRecord { operator: OperatorModel; expiresAt: number; }
+interface SessionRecord {
+  operator: OperatorModel;
+  createdAt: number;
+  expiresAt: number;
+}
 const store = new Map<string, SessionRecord>();
+
+/**
+ * Record chết khi: mốc thời gian hỏng (không hữu hạn), createdAt ở
+ * tương lai xa hơn lệch đồng hồ cho phép (không rõ tuổi phiên — tin
+ * tiếp là phiên có thể sống quá trần 12 giờ), đã qua trần tuyệt đối,
+ * hoặc hết hạn idle. Mọi trường hợp đều fail-closed: xóa + null.
+ */
+function isRecordDead(rec: SessionRecord, now: number): boolean {
+  return (
+    !Number.isFinite(rec.createdAt) ||
+    !Number.isFinite(rec.expiresAt) ||
+    rec.createdAt > now + SESSION_CLOCK_SKEW_MS ||
+    now >= rec.createdAt + SESSION_ABSOLUTE_CAP_MS ||
+    rec.expiresAt < now
+  );
+}
+
+/**
+ * Dọn record chết khỏi store khi mint — login/adopt không phải đường
+ * nóng. Throttle một phút để chi phí mint không tăng bậc hai theo số
+ * phiên; phiên chết vẫn bị getSession từ chối ngay khi trình kèm nên
+ * prune trễ tối đa một phút chỉ là chuyện bộ nhớ. Chạm trần store
+ * thì prune cưỡng bức để quyết định loại bỏ dựa trên số record thật.
+ */
+let lastPruneAt = 0;
+function pruneExpiredSessions(now: number, force = false): void {
+  if (
+    !force &&
+    now >= lastPruneAt &&
+    now - lastPruneAt < SESSION_STORE_PRUNE_INTERVAL_MS
+  ) {
+    return;
+  }
+  lastPruneAt = now;
+  for (const [key, rec] of store) {
+    if (isRecordDead(rec, now)) store.delete(key);
+  }
+}
+
+/** Bảo đảm còn chỗ mint mà store không vượt trần (LRU ở đầu Map). */
+function makeRoomForSession(now: number): void {
+  if (store.size < SESSION_STORE_MAX) {
+    pruneExpiredSessions(now);
+    return;
+  }
+  pruneExpiredSessions(now, true);
+  for (const key of store.keys()) {
+    if (store.size < SESSION_STORE_MAX) break;
+    store.delete(key);
+  }
+}
+
+/** Trượt idle 30 phút nhưng không vượt trần tuyệt đối 12 giờ. */
+function slideRecord(rec: SessionRecord, now: number): number {
+  rec.expiresAt = Math.min(
+    now + SESSION_TTL_MS,
+    rec.createdAt + SESSION_ABSOLUTE_CAP_MS,
+  );
+  return rec.expiresAt;
+}
 
 export function createSession(operator: OperatorModel): { id: string; expiresAt: number } {
   const secretError = productionSessionSecretError();
   if (secretError) throw new Error(secretError);
+  // Fail-closed: không mint phiên cho danh tính rỗng/sai dạng —
+  // record như vậy vào store chỉ chờ bị tin nhầm ở đường đọc.
+  if (!operator || typeof operator !== 'object' || Array.isArray(operator)) {
+    throw new Error('Không tạo được phiên: thông tin người vận hành không hợp lệ');
+  }
+  const now = Date.now();
+  makeRoomForSession(now);
   const id = randomUUID();
-  const expiresAt = Date.now() + SESSION_TTL_MS;
-  store.set(id, { operator, expiresAt });
+  const rec: SessionRecord = { operator, createdAt: now, expiresAt: now };
+  const expiresAt = slideRecord(rec, now);
+  store.set(id, rec);
   return { id, expiresAt };
 }
 
@@ -126,8 +225,14 @@ export function getSession(id: string | undefined | null): OperatorModel | null 
   if (!bareId) return null;
   const rec = store.get(bareId);
   if (!rec) return null;
-  if (rec.expiresAt < Date.now()) { store.delete(bareId); return null; }
-  rec.expiresAt = Date.now() + SESSION_TTL_MS;
+  const now = Date.now();
+  if (isRecordDead(rec, now)) { store.delete(bareId); return null; }
+  slideRecord(rec, now);
+  // Ghi nhận hoạt động cho thứ tự loại bỏ LRU khi chạm trần store:
+  // đưa record về cuối Map để makeRoomForSession loại phiên lâu
+  // không hoạt động nhất thay vì phiên mint sớm nhất.
+  store.delete(bareId);
+  store.set(bareId, rec);
   return rec.operator;
 }
 
