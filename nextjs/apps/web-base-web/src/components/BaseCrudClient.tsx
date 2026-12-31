@@ -2247,7 +2247,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     aria-describedby={fieldErrors[f.name] ? crudFieldErrorId(formIdPrefix, f.name) : undefined}
                     onChange={(e) => updateForm(applyConditionalClear(config.fields, applyAutoInitials(config.fields, form, f.name, e.target.value)), f.name)} />
                 ) : f.name === 'zt' || f.type === 'checkbox' ? (
-                  <span className="mt-1 flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-2 rounded-sm px-2 transition hover:bg-[#f0f4f5] focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[#003087]">
+                  // Vòng 55 S3 a11y: đang lưu (ô tích aria-disabled)
+                  // thì khung không hiện con trỏ/hover bấm được.
+                  <span className={`mt-1 flex min-h-[44px] min-w-[44px] ${saving ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-[#f0f4f5]'} items-center gap-2 rounded-sm px-2 transition focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[#003087]`}>
                   <input id={crudFieldDomId(formIdPrefix, f.name)} type="checkbox" checked={(form[f.name] ?? f.defaultValue ?? (f.name === 'zt' ? '1' : '0')) === '1' || form[f.name] === 'true'}
                     aria-disabled={saving || undefined}
                     aria-required={f.required || undefined}
