@@ -2544,3 +2544,92 @@ html {
     box-shadow: none;
   }
 }
+
+/* Vòng 44 S5 web-base-web — rà CSS mẫu 3 (thanh trên xanh đậm
+   #003087, menu ngang, không thanh bên, nội dung trải hết màn
+   hình, trắng trong nghiêm túc, một màu xanh, không chuyển
+   màu). Bốn khiếm khuyết thật ở lớp nền được sửa tối thiểu tại
+   đây, đặt cuối tệp để thắng lớp trước cùng độ ưu tiên:
+   (1) chỉ nút và ô nhập họ his- mới có chiều cao tối thiểu
+   44px, điều khiển thường của component chưa được bảo đảm;
+   (2) nút họ his- khi tắt mờ 0,55 nên chữ chỉ còn khoảng
+   3,43:1 trên nền trang, dưới AA chữ thường 4,5:1;
+   (3) ô aria-invalid chưa có viền lỗi ở lớp nền, phụ thuộc
+   hoàn toàn vào lớp tiện ích của component;
+   (4) giảm chuyển động mới tắt selector họ his- và khung, chưa
+   tắt lớp tiện ích transition của component. Phần còn lại đã
+   đúng và được test khóa: tiêu điểm 3px xanh đậm trên nền sáng
+   và vàng #ffdd00 trên thanh đậm, bảng trắng đầu xám nhạt
+   #e8edee chữ #212b32 đạt 12,21:1, ô nhập tắt chữ #4c6272 trên
+   nền #f0f4f5 đạt 5,75:1, khung không tràn ngang. */
+
+/* (1) Điều khiển thường cao tối thiểu 44px như họ his-, không
+   vượt khung chứa trên điện thoại 390px. Bọc :where để lớp
+   tiện ích chiều cao chủ đích tại chỗ vẫn thắng; ô tích, ô
+   chọn tròn, ô ẩn, thanh trượt và ô màu giữ kích thước riêng. */
+main
+  :where(
+    button,
+    input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='range']):not([type='color']),
+    select,
+    textarea
+  ),
+.his-topbar :where(button) {
+  min-height: 44px;
+  max-width: calc(100%);
+}
+main
+  :where(
+    input:not([type='checkbox']):not([type='radio']):not([type='hidden']),
+    select,
+    textarea
+  ) {
+  min-width: 0;
+}
+
+/* (3) Ô lỗi luôn có viền đỏ đậm qua token --his-danger (6,47:1 trên trắng, đạt
+   AA) kể cả khi component quên lớp viền đỏ; tiêu điểm bàn phím
+   vẫn là viền 3px xanh đậm ở lớp mẫu 3 phía trên. */
+main :where(input, select, textarea)[aria-invalid='true'] {
+  border-color: var(--his-danger);
+}
+
+/* (2) Nút tắt bỏ mờ toàn phần, chuyển sang xám mẫu 3 vẫn đọc
+   rõ: chữ phụ #4c6272 trên nền #f0f4f5 đạt 5,75:1, nút chính
+   tắt trên nền #e8edee đạt 5,39:1, viền điều khiển #768692.
+   Con trỏ cấm đã khai ở lớp họ his- phía trên. */
+:where(.his-btn:disabled, .his-btn-primary:disabled) {
+  opacity: 1;
+  background-color: #f0f4f5;
+  background-image: none;
+  border-color: #768692;
+  color: #4c6272;
+  box-shadow: none;
+}
+:where(.his-btn-primary:disabled) {
+  background-color: #e8edee;
+}
+
+/* Bảng rộng cuộn ngang trong khung chứa, không đẩy trang tràn
+   ngang ở bề rộng 390px; bề rộng tối thiểu của bảng nằm trong
+   khung cuộn này, thân trang đã cắt tràn ngang ở lớp khung. */
+.his-table-wrap,
+main .overflow-x-auto {
+  max-width: calc(100%);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* (4) Giảm chuyển động: tắt cả chuyển động và hoạt hình từ lớp
+   tiện ích của component, không chỉ selector họ his-; trạng
+   thái hiển thị cuối giữ nguyên. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
