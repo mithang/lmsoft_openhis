@@ -44,6 +44,9 @@ const mau3TableCls =
   'his-crud-table his-crud-scroll w-full max-w-full overflow-x-auto border border-[#d0d7de] bg-white shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] [&_table]:w-full [&_table]:!bg-white [&_thead_th]:!bg-[#f0f4f5] [&_thead_th]:![background-image:none] [&_thead_th]:!text-[#1f2a33] [&_thead_th]:font-bold [&_thead_th]:!border-b [&_thead_th]:!border-[#d0d7de] [&_thead_th]:![box-shadow:inset_0_-1px_0_#d0d7de] [&_tbody_tr]:!bg-white [&_tbody_tr:hover]:!bg-[#f0f4f5] [&_tbody_tr:focus-within_td]:!bg-[#f0f4f5] [&_tbody_td]:!border-b [&_tbody_td]:!border-[#e5e9ec] [&>div]:!rounded-none [&>div]:!border-0' + ' ' + mau3EmptyTableCls;
 const mau3PrimaryBtnCls =
   'min-h-[44px] min-w-[44px] !bg-[#003087] ![background-image:none] !text-white hover:!bg-[#00215c] hover:![background-image:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
+// Vòng 61 S3 a11y: nút phân trang biên aria-disabled lấy
+// GrayText ở forced-colors (kèm ! để thắng lớp khóa !text/
+// !border hiện có), tránh trông như bấm được khi đang khóa.
 const mau3SecondaryBtnCls =
   'min-h-[44px] min-w-[44px] !bg-white ![background-image:none] !text-[#003087] !border !border-[#768692] hover:!bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
 
@@ -313,7 +316,7 @@ export function ChargeFeeBrowse() {
             </div>
             {totalCatPages > 1 ? (
               <nav aria-label="Phân trang nhóm thu phí" className="mt-3 flex flex-wrap items-center gap-2" data-testid="charge-category-pagination">
-                <AppButton variant="secondary" aria-disabled={catPage <= 1} className={`${mau3SecondaryBtnCls} aria-disabled:cursor-not-allowed aria-disabled:!border-[#d0d7de] aria-disabled:!bg-[#f0f4f5] aria-disabled:!text-[#425466] aria-disabled:hover:!bg-[#f0f4f5]`} aria-label={browsePageLabel('prev', catPage - 1, 'nhóm thu phí', catPage <= 1 ? 'first' : undefined)} onClick={() => gotoCatPage(catPage - 1)}>
+                <AppButton variant="secondary" aria-disabled={catPage <= 1} className={`${mau3SecondaryBtnCls} aria-disabled:cursor-not-allowed aria-disabled:!border-[#d0d7de] aria-disabled:!bg-[#f0f4f5] aria-disabled:!text-[#425466] aria-disabled:hover:!bg-[#f0f4f5] aria-disabled:forced-colors:!border-[GrayText] aria-disabled:forced-colors:!text-[GrayText]`} aria-label={browsePageLabel('prev', catPage - 1, 'nhóm thu phí', catPage <= 1 ? 'first' : undefined)} onClick={() => gotoCatPage(catPage - 1)}>
                   Trang trước
                 </AppButton>
                 <span ref={pageStatusRef} tabIndex={-1} role="status" aria-live="polite" className="inline-flex min-h-[44px] items-center px-1 py-2 text-sm font-semibold tabular-nums text-[#1f2a33] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
@@ -322,7 +325,7 @@ export function ChargeFeeBrowse() {
                 <AppButton
                   variant="secondary"
                   aria-disabled={catPage >= totalCatPages}
-                  className={`${mau3SecondaryBtnCls} aria-disabled:cursor-not-allowed aria-disabled:!border-[#d0d7de] aria-disabled:!bg-[#f0f4f5] aria-disabled:!text-[#425466] aria-disabled:hover:!bg-[#f0f4f5]`}
+                  className={`${mau3SecondaryBtnCls} aria-disabled:cursor-not-allowed aria-disabled:!border-[#d0d7de] aria-disabled:!bg-[#f0f4f5] aria-disabled:!text-[#425466] aria-disabled:hover:!bg-[#f0f4f5] aria-disabled:forced-colors:!border-[GrayText] aria-disabled:forced-colors:!text-[GrayText]`}
                   aria-label={browsePageLabel('next', catPage + 1, 'nhóm thu phí', catPage >= totalCatPages ? 'last' : undefined)}
                   onClick={() => gotoCatPage(catPage + 1)}
                 >
