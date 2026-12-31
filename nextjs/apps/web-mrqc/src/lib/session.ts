@@ -68,6 +68,20 @@ import type { OperatorModel } from '@his-next/shared-types';
  * requireOperator (không Set-Cookie khi render được) — caller ở
  * route handler phải gắn header vào response thì trình duyệt mới
  * gia hạn Max-Age.
+ *
+ * Vòng 7 S1 (mẫu web-base-web vòng 27/60/85): danh tính thật là
+ * chốt mint/đọc — trước đây createSession chỉ chặn operator không
+ * phải object nên operator rỗng/trắng danh tính ({}, userId/
+ * userCode null, toàn khoảng trắng/ký tự vô hình, sai kiểu số)
+ * vẫn mint được phiên và getSession trả object truthy cho guard
+ * qua, dù không chứng minh được là ai (CheckPwd trả id trắng hay
+ * bản ghi Redis SSO UserId trắng đều lọt). Nay ít nhất một trong
+ * userId/userCode phải là chuỗi không trắng (kể cả ký tự vô hình
+ * như zero-width/BOM), trường danh tính có mặt phải đúng kiểu
+ * chuỗi hoặc null/thiếu; record mất danh tính sau mint (tham
+ * chiếu dùng chung bị sửa) coi như chết ở mọi đường đọc/prune.
+ * Một trường thật là đủ (hợp đồng UALogin), []/null/false thật ở
+ * trường khác giữ nguyên.
  */
 import { SESSION_COOKIE } from './cookies';
 export { SESSION_COOKIE };
@@ -156,6 +170,49 @@ export function resolvePresentedSessionId(
   return presented;
 }
 
+/**
+ * Chuỗi danh tính trắng: không phải chuỗi, hoặc chỉ còn khoảng
+ * trắng sau khi bỏ ký tự điều khiển/định dạng/kết hợp vô hình
+ * (zero-width, BOM, soft hyphen...) — mã toàn ký tự vô hình
+ * không phải tài khoản thật (mẫu web-base-web vòng 85).
+ */
+function isBlankIdentityText(value: unknown): boolean {
+  return (
+    typeof value !== 'string' ||
+    value
+      .replace(
+        /[\p{Cc}\p{Cf}\p{Cs}\p{Mn}\p{Me}\uFE00-\uFE0F\u{E0100}-\u{E01EF}]+/gu,
+        '',
+      )
+      .trim() === ''
+  );
+}
+
+/**
+ * Vòng 7 S1: operator có danh tính thật khi ít nhất một trong
+ * userId/userCode là chuỗi không trắng, và trường danh tính còn
+ * lại (nếu có mặt) đúng kiểu chuỗi hoặc null/thiếu — sai kiểu
+ * (số/mảng/object/boolean) bị chặn tại chốt phiên thay vì vỡ ở
+ * đầu xuôi gọi .trim() trên danh tính (xin JWT theo user).
+ * Dùng chung cho createSession, đường đọc/prune và
+ * validateSsoToken (sso-adopt.ts) để một luật duy nhất.
+ */
+export function hasOperatorIdentity(
+  operator: OperatorModel | null | undefined,
+): boolean {
+  if (!operator || typeof operator !== 'object' || Array.isArray(operator)) {
+    return false;
+  }
+  const { userId, userCode } = operator as {
+    userId?: unknown;
+    userCode?: unknown;
+  };
+  const fieldOk = (value: unknown): boolean =>
+    value === null || value === undefined || typeof value === 'string';
+  if (!fieldOk(userId) || !fieldOk(userCode)) return false;
+  return !isBlankIdentityText(userId) || !isBlankIdentityText(userCode);
+}
+
 interface SessionRecord {
   operator: OperatorModel;
   createdAt: number;
@@ -173,6 +230,9 @@ const store = new Map<string, SessionRecord>();
  */
 function isRecordDead(rec: SessionRecord, now: number): boolean {
   return (
+    // Vòng 7 S1: record mất danh tính thật sau mint (tham chiếu
+    // operator dùng chung bị sửa) chết như hết hạn ở mọi đường.
+    !hasOperatorIdentity(rec.operator) ||
     !Number.isFinite(rec.createdAt) ||
     !Number.isFinite(rec.expiresAt) ||
     rec.createdAt > now + SESSION_CLOCK_SKEW_MS ||
@@ -238,9 +298,10 @@ function slideRecord(rec: SessionRecord, now: number): number {
 export function createSession(operator: OperatorModel): { id: string; expiresAt: number } {
   const secretError = productionSessionSecretError();
   if (secretError) throw new Error(secretError);
-  // Fail-closed: không mint phiên cho danh tính rỗng/sai dạng —
-  // record như vậy vào store chỉ chờ bị tin nhầm ở đường đọc.
-  if (!operator || typeof operator !== 'object' || Array.isArray(operator)) {
+  // Fail-closed: không mint phiên cho danh tính rỗng/trắng/sai
+  // kiểu (vòng 7 S1) — record như vậy vào store chỉ chờ guard
+  // tin nhầm ở đường đọc vì object rỗng vẫn truthy.
+  if (!hasOperatorIdentity(operator)) {
     throw new Error('Không tạo được phiên: thông tin người vận hành không hợp lệ');
   }
   const now = Date.now();

@@ -2,6 +2,7 @@ import Redis from 'ioredis';
 import { OperatorModelSchema, type OperatorModel } from '@his-next/shared-types';
 import { redisPassword, redisUrl } from './env';
 import { resolveAdoptTarget } from './redirect-target';
+import { hasOperatorIdentity } from './session';
 
 export { resolveAdoptTarget } from './redirect-target';
 
@@ -139,7 +140,11 @@ export async function validateSsoToken(
     return null;
   }
   const operator = normalizeOperator(parsed);
-  if (!operator || (!operator.userId && !operator.userCode)) return null;
+  // Vòng 7 S1: UserId/UserCode toàn khoảng trắng/ký tự vô hình là
+  // trắng danh tính như vắng mặt — kiểm falsy cũ cho qua rồi còn
+  // refresh TTL Redis giữ bản ghi trắng sống; dùng chung luật
+  // hasOperatorIdentity với chốt mint phiên (session.ts).
+  if (!operator || !hasOperatorIdentity(operator)) return null;
   try {
     await redis.expire(ssoRedisKey(token), SSO_SESSION_TTL_SECONDS);
   } catch {
