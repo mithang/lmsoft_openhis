@@ -116,12 +116,95 @@ import type { OperatorModel } from '@his-next/shared-types';
 // kiểu fail), px Int32 nullable, passthrough. [] rỗng thật
 // giữ nguyên, đường 401 không đổi; reject hiện lỗi tường
 // minh qua allSettled/502, không vỡ trang.
+// mrqc r4 s4: họ dòng BaseAPI (menu/ứng dụng/khoa/người dùng svc/
+// tổ chức/cách dùng thuốc) đã strict field danh tính nhưng còn
+// passthrough hoặc strip-unknown ở field lạ — field bí mật
+// non-null (apiKey/authorization/cookie/sessionId/client_secret/
+// privateKey/credential..., mọi hoa-thường/dấu phân cách, kể cả
+// ''/0/false/[]) lọt passthrough rồi qua stripPayload (denylist
+// hẹp không phủ các tên này) hoặc bị strip thầm ở họ
+// strip-unknown/wrapper trang, thay vì báo payload lệch spec.
+// Riêng SysUserVO vendor trả userPassword/userSecretkey=null
+// thật — non-null là lệch spec. Nay bí mật non-null mọi cấp
+// (lồng object/mảng/chuỗi JSON lồng tối đa 5 lớp mã hóa, vượt
+// giới hạn fail-closed như stripPayload) fail tường minh để
+// caller hiện lỗi (allSettled/502); bí mật null/thiếu và
+// []/0/null/false nghiệp vụ thật giữ nguyên, extra lành tính
+// của họ passthrough giữ, output họ strip-unknown không đổi.
+const BASEAPI_SECRET_KEY_PARTS = [
+  'password', 'passwd', 'pwd', 'secret', 'token', 'apikey', 'accesskey',
+  'privatekey', 'authorization', 'cookie', 'credential', 'session',
+];
+const MAX_SECRET_JSON_DEPTH = 5;
+function hasNonNullSecretField(
+  value: unknown,
+  seen = new WeakSet<object>(),
+  jsonDepth = 0,
+): boolean {
+  if (typeof value === 'string') {
+    const first = value.trimStart().charAt(0);
+    if (first !== '{' && first !== '[' && first !== '"') return false;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(value);
+    } catch {
+      return false;
+    }
+    const nested =
+      (parsed !== null && typeof parsed === 'object') ||
+      (typeof parsed === 'string' && ['{', '[', '"'].includes(parsed.trimStart().charAt(0)));
+    if (!nested) return false;
+    if (jsonDepth >= MAX_SECRET_JSON_DEPTH) return true;
+    return hasNonNullSecretField(parsed, seen, jsonDepth + 1);
+  }
+  if (value === null || typeof value !== 'object' || seen.has(value)) return false;
+  seen.add(value);
+  if (Array.isArray(value)) {
+    return value.some((v) => hasNonNullSecretField(v, seen, jsonDepth));
+  }
+  return Object.entries(value).some(([key, v]) => {
+    const norm = key.toLowerCase().replace(/[^a-z0-9]+/g, '');
+    if (
+      v !== null &&
+      v !== undefined &&
+      BASEAPI_SECRET_KEY_PARTS.some((p) => norm.includes(p))
+    ) {
+      return true;
+    }
+    return hasNonNullSecretField(v, seen, jsonDepth);
+  });
+}
+
+function rejectSecretFields<S extends z.ZodTypeAny>(schema: S) {
+  return schema.superRefine((v, ctx) => {
+    if (hasNonNullSecretField(v)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'dữ liệu BaseAPI chứa field bí mật không hợp lệ',
+      });
+    }
+  });
+}
+
+/** Họ strip-unknown: kiểm bí mật trên payload gốc rồi strip extra như cũ. */
+function secretGuardedStripRow<S extends z.ZodObject<z.ZodRawShape>>(schema: S) {
+  const keys = Object.keys(schema.shape);
+  return rejectSecretFields(schema.passthrough()).transform((v): z.output<S> => {
+    const row = v as Record<string, unknown>;
+    const out: Record<string, unknown> = {};
+    for (const key of keys) {
+      if (key in row) out[key] = row[key];
+    }
+    return out as z.output<S>;
+  });
+}
+
 const menuReqStr = z
   .string()
   .refine((v) => v.trim().length > 0, 'field menu bắt buộc không được trắng');
 const menuStrictNullableStr = z.string().nullable().optional();
-export const SysModuleRowSchema = z
-  .object({
+export const SysModuleRowSchema = rejectSecretFields(
+  z.object({
     id: menuReqStr,
     organizeId: menuStrictNullableStr,
     parentId: menuStrictNullableStr,
@@ -135,8 +218,8 @@ export const SysModuleRowSchema = z
     px: z.number().int().min(-2147483648).max(2147483647).nullable().optional(),
     description: menuStrictNullableStr,
     zt: menuReqStr,
-  })
-  .passthrough();
+    }).passthrough(),
+);
 export const BaseApiMenuRowsSchema = z
   .array(SysModuleRowSchema)
   .nullable()
@@ -171,24 +254,28 @@ export const BaseApiMenuRowsSchema = z
 const regAppReqStr = z
   .string()
   .refine((v) => v.trim().length > 0, 'field ứng dụng bắt buộc không được trắng');
-export const AuthAppRowSchema = z
-  .object({
-    authId: regAppReqStr,
-    appId: regAppReqStr,
-    appName: regAppReqStr,
-    domain: z.string(),
-    host: z.string().nullable().optional(),
-    authType: z.number().int().min(-2147483648).max(2147483647).nullable().optional(),
-  })
-  .passthrough();
+export const AuthAppRowSchema = rejectSecretFields(
+  z
+    .object({
+      authId: regAppReqStr,
+      appId: regAppReqStr,
+      appName: regAppReqStr,
+      domain: z.string(),
+      host: z.string().nullable().optional(),
+      authType: z.number().int().min(-2147483648).max(2147483647).nullable().optional(),
+    })
+    .passthrough(),
+);
 export const BaseApiRegAppRowsSchema = z.array(AuthAppRowSchema);
 
 export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
   return z.array(rowSchema);
 }
-export const DrugUsageRowsSchema = baseApiTypedRows(DrugUsageSchema);
-export const DrugFormulationUsageRowsSchema = baseApiTypedRows(DrugFormulationUsageSchema);
-export const SysOrgVoRowsSchema = baseApiTypedRows(SysOrgVoSchema);
+export const DrugUsageRowsSchema = baseApiTypedRows(secretGuardedStripRow(DrugUsageSchema));
+export const DrugFormulationUsageRowsSchema = baseApiTypedRows(
+  secretGuardedStripRow(DrugFormulationUsageSchema),
+);
+export const SysOrgVoRowsSchema = baseApiTypedRows(secretGuardedStripRow(SysOrgVoSchema));
 // dot-2309 (partial-fix261, đóng residual verify300; mẫu
 // web-mrms dot-2300 + web-sett dot-2303 + web-base-hosp dot-2304
 // + web-base-web dot-2305 + web-cis dot-2306 + web-emr dot-2307
@@ -248,7 +335,7 @@ const deptReqInt = z.number().int().min(-2147483648).max(2147483647);
 const deptStrictNullableStr = z.string().nullable().optional();
 const deptNullableInt = deptReqInt.nullable().optional();
 export const SysDepartmentRowsSchema = baseApiTypedRows(
-  SysDepartmentSchema.extend({
+  rejectSecretFields(SysDepartmentSchema.extend({
     id: deptReqStr,
     code: deptReqStr,
     name: deptReqStr,
@@ -269,7 +356,7 @@ export const SysDepartmentRowsSchema = baseApiTypedRows(
     iscz: deptStrictNullableStr,
     ybksbm2: deptStrictNullableStr,
     px: deptNullableInt,
-  }),
+  })),
 );
 // dot-2279 (partial-fix231, verify271; mẫu đã đóng web-or
 // dot-2261, web-cis dot-2262, web-emr dot-2263, web-base-web
@@ -308,11 +395,13 @@ const sysUserIdentityStr = z
   .string()
   .refine((v) => v.trim().length > 0, 'field danh tính người dùng không được trắng');
 export const SysUserVORowsSchema = baseApiTypedRows(
-  SysUserVOSchema.extend({
-    id: sysUserIdentityStr,
-    topOrganizeId: sysUserIdentityStr,
-    account: sysUserIdentityStr,
-  }),
+  rejectSecretFields(
+    SysUserVOSchema.extend({
+      id: sysUserIdentityStr,
+      topOrganizeId: sysUserIdentityStr,
+      account: sysUserIdentityStr,
+    }),
+  ),
 );
 
 /**
@@ -330,7 +419,16 @@ export function SysUserSvcPageSchema(offset: number, limit: number) {
       total: z.number().int().nonnegative().refine(Number.isSafeInteger),
       rows: SysUserVORowsSchema,
     })
+    // mrqc r4 s4: passthrough để thấy field lạ cấp trên cùng khi
+    // kiểm bí mật; transform cuối strip extra như output cũ.
+    .passthrough()
     .superRefine((data, ctx) => {
+      if (hasNonNullSecretField(data)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'dữ liệu BaseAPI chứa field bí mật không hợp lệ',
+        });
+      }
       if (
         !Number.isSafeInteger(offset) ||
         offset < 0 ||
@@ -352,7 +450,8 @@ export function SysUserSvcPageSchema(offset: number, limit: number) {
           message: `rows.length ${data.rows.length} lệch total ${data.total} ở offset ${offset}/limit ${limit}`,
         });
       }
-    });
+    })
+    .transform(({ total, rows }) => ({ total, rows }));
 }
 
 let _client: ApiClient | null = null;
