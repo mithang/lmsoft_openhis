@@ -22,7 +22,7 @@ export default async function PatientListPage() {
       <h1 className="text-2xl font-bold text-slate-900">Trung tâm kiểm soát chất lượng</h1>
       <p className="mt-1 text-sm text-slate-600">
         Danh sách hồ sơ chờ kiểm soát chất lượng — dữ liệu thật từ hệ thống gốc. Chọn một hồ sơ để xem cây văn bản, chẩn đoán, y lệnh, cận lâm sàng,
-        chấm điểm và gửi tin QC.
+        chấm điểm và gửi tin kiểm soát chất lượng.
       </p>
       <PatientSearch />
     </Shell>

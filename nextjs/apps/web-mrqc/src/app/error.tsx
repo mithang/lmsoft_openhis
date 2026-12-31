@@ -5,7 +5,8 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
     <main className="flex min-h-svh w-full max-w-none flex-col items-start justify-center bg-white px-4 py-8 sm:px-6 lg:px-8">
       <h1 className="text-2xl font-bold text-slate-900">Đã xảy ra lỗi</h1>
       <p className="mt-2 text-sm text-slate-600">
-        Cổng MRQC gặp lỗi khi tải trang. Vui lòng thử lại; nếu lỗi lặp lại, báo cho bộ phận kỹ thuật kèm mã lỗi bên dưới.
+        Cổng MRQC gặp lỗi khi tải trang. Vui lòng thử lại;
+        {error?.digest ? ' nếu lỗi lặp lại, báo cho bộ phận kỹ thuật kèm mã lỗi bên dưới.' : ' nếu lỗi lặp lại, báo cho bộ phận kỹ thuật.'}
       </p>
       {error?.digest ? <p className="mt-2 break-all text-sm text-slate-600">Mã lỗi: {error.digest}</p> : null}
       <button
