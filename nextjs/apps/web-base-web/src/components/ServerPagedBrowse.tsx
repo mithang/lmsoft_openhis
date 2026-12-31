@@ -369,7 +369,7 @@ export function ServerPagedBrowse({
                     name={f.name}
                     value={params[f.name] ?? ''}
                     onChange={(e) => setParams({ ...params, [f.name]: e.target.value })}
-                    className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 text-base text-[#1f2a33] outline-none transition focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] shadow-none sm:text-sm"
+                    className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 text-base text-[#1f2a33] outline-none transition focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] shadow-none sm:text-sm focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight]"
                   >
                     {f.options.map((o) => (
                       <option key={o.value} value={o.value}>

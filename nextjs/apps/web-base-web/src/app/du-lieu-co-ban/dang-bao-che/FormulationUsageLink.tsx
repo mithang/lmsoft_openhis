@@ -255,6 +255,7 @@ export function FormulationUsageLink() {
       <p className="text-sm leading-relaxed text-[#425466]">
         Chọn một dạng bào chế để xem các cách dùng liên hệ của nó. Liên hệ cách dùng mới ghi ở mục quản trị dạng bào chế bên dưới.
       </p>
+      {/* Vòng 89 S3 a11y: ô chọn là đích trả tiêu điểm chương trình sau thử lại — bổ sung ring focus, viền focus-visible Highlight và bộ viền focus forced-colors như các ô chọn khác. */}
       <label htmlFor="lien-he-jxcode" className="mt-3 flex w-full min-w-0 max-w-none flex-col gap-1 text-sm font-semibold text-[#1f2a33]">
         Dạng bào chế
         <select
@@ -264,7 +265,7 @@ export function FormulationUsageLink() {
           data-testid="lien-he-jxcode"
           value={jxCode}
           onChange={(e) => setJxCode(e.target.value)}
-          className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 text-base text-[#1f2a33] shadow-none outline-none placeholder:text-[#425466] focus:border-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087]"
+          className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 text-base text-[#1f2a33] shadow-none outline-none placeholder:text-[#425466] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight]"
         >
           {jxOptions.map((o) => (
             <option key={o.code} value={o.code}>
