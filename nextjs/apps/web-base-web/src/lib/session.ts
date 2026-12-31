@@ -57,6 +57,7 @@ import type { OperatorModel } from '@his-next/shared-types';
  * requireOperator (không Set-Cookie khi render được).
  */
 import { SESSION_COOKIE } from './cookies';
+import { isProductionEnv } from './env';
 export { SESSION_COOKIE };
 const SESSION_TTL_MS = 30 * 60 * 1000;
 /**
@@ -105,10 +106,11 @@ const SESSION_UUID_RE =
  * không Secure. Giá trị khác ('development', 'test',
  * 'staging', 'prod', 'productionx', rỗng) giữ nguyên hành vi
  * cũ — không tự đoán bí danh ngoài biến thể hoa-thường/trắng.
+ * Vòng 59 S1: hàm nhận diện chuyển về lib/env.ts dùng chung
+ * với sessionSecret/productionIdentitySecretError (hai chốt
+ * đó còn so đúng từng ký tự, residual của vòng này) — một
+ * nguồn sự thật duy nhất để các chốt không lệch nhau nữa.
  */
-function isProductionEnv(): boolean {
-  return (process.env.NODE_ENV?.trim().toLowerCase() ?? '') === 'production';
-}
 
 /** Secret đủ mạnh để ký cookie / bật signed-only (>=32, không dev). */
 function strongSessionSecret(): string | null {
