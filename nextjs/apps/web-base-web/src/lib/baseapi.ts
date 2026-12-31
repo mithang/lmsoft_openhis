@@ -116,12 +116,75 @@ import { stripEnvelopeKeys } from './envelope-strip';
 // auth như cũ); consumer chỉ dùng .length (allSettled) +
 // dedupe id (/api/menu catch 502) nên reject hiện lỗi tường
 // minh, không vỡ trang.
+// Vòng 64 S4: họ secret non-null còn lỏng sau vòng 62/63 —
+// vòng 62 chỉ chốt đúng bốn khóa userPassword/UserPassword/
+// userSecretkey/UserSecretkey ở dòng GetSysUserPage, vòng 63
+// chỉ chốt khóa secret cấp ngoài của BuildLoginStatusOpr; các
+// họ rows dưới đây đều passthrough nên khóa secret biến thể
+// hoa-thường/gạch dưới/gạch nối (password/secretKey/token/
+// access_token/refreshToken/appSecret/client_secret...), kể cả
+// lồng trong trường lạ, vẫn lọt nguyên văn vào object BFF.
+// Spec .NET đã đối chiếu ở vòng 40/61/62/63: VO/entity của các
+// họ này không có trường mật khẩu/secret/token, riêng
+// GetSysUserPage projection gán null tường minh và
+// BuildLoginStatusOpr không gán token/access_token, .NET bind
+// không phân biệt hoa-thường nên mọi biến thể là một trường.
+// Nay chốt dùng chung: khóa secret chỉ null/thiếu mới là thật,
+// non-null kể cả chuỗi rỗng/0/false fail tường minh thay giữ
+// nguyên văn hay giả rỗng; [] rỗng thật, 0/null thật và trường
+// lạ không phải secret giữ nguyên.
+const SECRET_KEYS = new Set([
+  'token',
+  'accesstoken',
+  'refreshtoken',
+  'userpassword',
+  'usersecretkey',
+  'password',
+  'passwd',
+  'secretkey',
+  'secret',
+  'appsecret',
+  'clientsecret',
+  'privatekey',
+]);
+function rejectSecretKeys<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>) {
+  return schema.superRefine((data, ctx) => {
+    const seen = new Set<object>();
+    const scan = (value: unknown, path: Array<string | number>): void => {
+      if (!value || typeof value !== 'object' || seen.has(value)) return;
+      seen.add(value);
+      if (Array.isArray(value)) {
+        value.forEach((item, index) => scan(item, [...path, index]));
+        return;
+      }
+      for (const [key, val] of Object.entries(
+        value as Record<string, unknown>,
+      )) {
+        const normalized = key.toLowerCase().replace(/[_-]/g, '');
+        if (
+          SECRET_KEYS.has(normalized) &&
+          val !== null &&
+          val !== undefined
+        ) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [...path, key],
+            message: 'Dữ liệu trả về chứa trường bí mật không hợp lệ',
+          });
+        } else {
+          scan(val, [...path, key]);
+        }
+      }
+    };
+    scan(data, []);
+  });
+}
 const menuReqStr = z
   .string()
   .refine((v) => v.trim().length > 0, 'Trường danh mục bắt buộc không được để trắng');
 const menuStrictNullableStr = z.string().nullable().optional();
-export const SysModuleRowSchema = z
-  .object({
+export const SysModuleRowSchema = rejectSecretKeys(
+  z.object({
     id: menuReqStr,
     organizeId: menuStrictNullableStr,
     parentId: menuStrictNullableStr,
@@ -135,8 +198,8 @@ export const SysModuleRowSchema = z
     px: z.number().int().min(-2147483648).max(2147483647).nullable().optional(),
     description: menuStrictNullableStr,
     zt: menuReqStr,
-  })
-  .passthrough();
+  }).passthrough(),
+);
 // Vòng 63 S4: trùng id menu chưa chặn — tổng menu giả ở trang
 // chủ/connection-status (caller chỉ đọc .length) rồi /api/menu
 // mới dedupe lặng. Spec trực tiếp SysConfigDmnService
@@ -243,16 +306,16 @@ const regAppIdStr = regAppReqStr.refine(
   (v) => !/^[+-]?(Infinity|NaN)$/.test(v.trim()),
   'Mã ứng dụng không hợp lệ',
 );
-export const AuthAppRowSchema = z
-  .object({
+export const AuthAppRowSchema = rejectSecretKeys(
+  z.object({
     authId: regAppIdStr,
     appId: regAppIdStr,
     appName: regAppReqStr,
     domain: z.string(),
     host: z.string().nullable().optional(),
     authType: z.number().int().min(-2147483648).max(2147483647).nullable().optional(),
-  })
-  .passthrough();
+  }).passthrough(),
+);
 // Vòng 18 S1: AuthId là khóa chính Sys_Auth_App nên trùng authId
 // (kể cả khác khoảng trắng bao) là payload lệch spec, không được
 // thành số ứng dụng giả ở trang chủ/connection-status. [] thật và
@@ -345,7 +408,8 @@ const drugUsageIdStr = drugUsageReqStr.refine(
   'Mã cách dùng thuốc không hợp lệ',
 );
 const drugUsageStrictNullableStr = z.string().nullable().optional();
-export const DrugUsageRowSchema = DrugUsageSchema.extend({
+export const DrugUsageRowSchema = rejectSecretKeys(
+  DrugUsageSchema.extend({
   yfId: drugUsageIdStr,
   yfCode: drugUsageIdStr,
   yfmc: drugUsageReqStr,
@@ -360,7 +424,8 @@ export const DrugUsageRowSchema = DrugUsageSchema.extend({
     (v) => v.trim() === '1',
     'Trạng thái cách dùng thuốc không hợp lệ',
   ),
-}).passthrough();
+  }).passthrough(),
+);
 export const DrugUsageRowsSchema = z
   .unknown()
   .superRefine((value, ctx) => {
@@ -448,14 +513,16 @@ function denseTypedRows<T>(
 // Không chốt trùng cặp (jxCode,yfCode): khóa chính Id không
 // nằm trong VO và chưa có chứng cứ ràng buộc duy nhất của cặp
 // trong DB nên không tự bịa khóa.
-export const DrugFormulationUsageRowSchema = DrugFormulationUsageSchema.extend({
+export const DrugFormulationUsageRowSchema = rejectSecretKeys(
+  DrugFormulationUsageSchema.extend({
   jxCode: typedIdStr,
   yfCode: typedIdStr,
   zt: typedReqStr.refine(
     (v) => v.trim() === '1',
     'Trạng thái liên hệ dạng bào chế không hợp lệ',
   ),
-}).passthrough();
+  }).passthrough(),
+);
 export const DrugFormulationUsageRowsSchema = denseTypedRows(
   DrugFormulationUsageRowSchema,
   'máy chủ trả danh sách liên hệ dạng bào chế không hợp lệ',
@@ -479,7 +546,8 @@ export const DrugFormulationUsageRowsSchema = denseTypedRows(
 // giữ, sai kiểu fail), zt phải "1" đúng lọc gốc, trùng
 // organizeId bỏ khoảng trắng bao + không phân biệt hoa-thường
 // theo so sánh SQL Server, mảng thưa fail; [] rỗng thật giữ.
-export const SysOrgVoRowSchema = SysOrgVoSchema.extend({
+export const SysOrgVoRowSchema = rejectSecretKeys(
+  SysOrgVoSchema.extend({
   topOrganizeId: typedIdStr,
   organizeId: typedIdStr,
   code: typedStrictNullableStr,
@@ -490,7 +558,8 @@ export const SysOrgVoRowSchema = SysOrgVoSchema.extend({
     (v) => v.trim() === '1',
     'Trạng thái tổ chức không hợp lệ',
   ),
-}).passthrough();
+  }).passthrough(),
+);
 export const SysOrgVoRowsSchema = denseTypedRows(
   SysOrgVoRowSchema,
   'máy chủ trả danh sách cơ sở không hợp lệ',
@@ -576,7 +645,7 @@ const deptNullableInt = deptReqInt.nullable().optional();
 // mảng thưa có lỗ fail tường minh như các họ catalog. [] rỗng
 // thật, px/mzzybz 0 thật và nullable null giữ nguyên.
 export const SysDepartmentRowsSchema = denseTypedRows(
-  SysDepartmentSchema.extend({
+  rejectSecretKeys(SysDepartmentSchema.extend({
     id: deptReqStr,
     code: deptReqStr,
     name: deptReqStr,
@@ -597,7 +666,7 @@ export const SysDepartmentRowsSchema = denseTypedRows(
     iscz: deptStrictNullableStr,
     ybksbm2: deptStrictNullableStr,
     px: deptNullableInt,
-  }),
+  })),
   'máy chủ trả danh sách khoa không hợp lệ',
 ).transform((rows, ctx) => {
   const seen = new Set<string>();
@@ -657,7 +726,7 @@ export const SysDepartmentRowsSchema = denseTypedRows(
 // thưa có lỗ fail tường minh; [] rỗng thật giữ nguyên, không
 // chốt trùng dòng vì LEFT JOIN nhân viên có thể nhân dòng thật.
 export const SysUserVORowsSchema = denseTypedRows(
-  SysUserVOSchema.extend({
+  rejectSecretKeys(SysUserVOSchema.extend({
     id: typedIdStr,
     topOrganizeId: typedIdStr,
     account: typedReqStr,
@@ -676,7 +745,7 @@ export const SysUserVORowsSchema = denseTypedRows(
     departmentName: typedStrictNullableStr,
     organizeId: typedStrictNullableStr,
     organizeName: typedStrictNullableStr,
-  }).passthrough(),
+  }).passthrough()),
   'máy chủ trả danh sách người dùng không hợp lệ',
 );
 
@@ -827,7 +896,8 @@ export async function getDrugFormulationUsageList() {
  * trắng; passthrough trường lạ vendor thêm giữ nguyên.
  */
 const typedCodeList = z.array(typedReqStr).nullable().optional();
-export const BaseApiOperatorModelSchema = OperatorModelSchema.extend({
+export const BaseApiOperatorModelSchema = rejectSecretKeys(
+  OperatorModelSchema.extend({
   userId: typedStrictNullableStr,
   UserId: typedStrictNullableStr,
   staffId: typedStrictNullableStr,
@@ -869,7 +939,7 @@ export const BaseApiOperatorModelSchema = OperatorModelSchema.extend({
   // trường này) nên chỉ null/thiếu là thật; non-null là secret
   // lệch spec, fail thay lọt vào object BFF (mẫu mật khẩu/
   // secret GetSysUserPage vòng 62). Biến thể PascalCase cùng
-  // chốt; khóa secret passthrough khác chốt ở superRefine dưới.
+  // chốt; khóa secret passthrough khác chốt ở rejectSecretKeys vòng 64.
   token: z.null().optional(),
   Token: z.null().optional(),
   access_token: z.null().optional(),
@@ -897,36 +967,10 @@ export const BaseApiOperatorModelSchema = OperatorModelSchema.extend({
         });
       }
     }
-    // Vòng 63 S4: khóa secret passthrough (mật khẩu/secretkey/
-    // token mọi biến thể hoa-thường, .NET bind không phân biệt
-    // hoa-thường) non-null là lệch spec BuildLoginStatusOpr —
-    // fail tường minh thay giữ nguyên văn trong object BFF;
-    // null/thiếu thật giữ nguyên, trường lạ khác passthrough.
-    const secretKeys = new Set([
-      'token',
-      'access_token',
-      'accesstoken',
-      'userpassword',
-      'usersecretkey',
-      'password',
-      'secretkey',
-      'secret',
-    ]);
-    for (const [key, value] of Object.entries(data)) {
-      if (
-        secretKeys.has(key.toLowerCase()) &&
-        value !== null &&
-        value !== undefined
-      ) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: [key],
-          message: 'Thông tin người dùng trả về chứa trường bí mật không hợp lệ',
-        });
-      }
-    }
-  })
-  .nullable();
+    // Vòng 64 S4: khóa secret passthrough mọi biến thể, kể cả
+    // lồng trong trường lạ, chốt ở rejectSecretKeys bọc ngoài.
+  }),
+).nullable();
 
 export async function buildLoginStatusOpr(userId: string) {
   return baseApi().post('/api/login/BuildLoginStatusOpr', envelope(userId), BaseApiOperatorModelSchema);
