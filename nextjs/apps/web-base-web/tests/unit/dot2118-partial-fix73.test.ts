@@ -47,21 +47,25 @@ describe('dot-2118/2239 web-base-web baseapi typed rows fail-closed', () => {
       expect(DrugUsageRowsSchema.safeParse([{ yfId: '1', yfCode: '00001', yfmc: 'A', yplx: '1', ...audit }, junk]).success).toBe(false);
     }
   });
-  it('DrugFormulation/SysOrgVo: object thật giữ guard nullable cũ, non-object fail', () => {
+  it('DrugFormulation/SysOrgVo: object thật giữ nguyên, non-object fail', () => {
+    // Vòng 61 S4: hai họ này typed từng trường tại baseapi —
+    // fixture đủ trường spec gốc (jxCode/yfCode/zt='1';
+    // organizeId/topOrganizeId/name/zt='1'), mã số/object và
+    // dòng {} fail thay guard nullable cũ nuốt thành null
+    // (chi tiết ở round61-s4-typed.test.ts).
     expect(DrugFormulationUsageRowsSchema.parse([
-      { jxCode: 33, yfCode: '008' }, { jxCode: {}, yfCode: true },
+      { jxCode: '33', yfCode: '008', zt: '1' },
     ])).toEqual([
-      expect.objectContaining({ jxCode: '33', yfCode: '008' }),
-      expect.objectContaining({ jxCode: null, yfCode: null }),
+      expect.objectContaining({ jxCode: '33', yfCode: '008', zt: '1' }),
     ]);
     expect(DrugFormulationUsageRowsSchema.safeParse([{ jxCode: 33 }, null]).success).toBe(false);
-    expect(SysOrgVoRowsSchema.parse([
-      { organizeId: 'o1', name: 'Benh vien' }, {},
-    ])).toEqual([
+    const org = {
+      topOrganizeId: 'top-1', organizeId: 'o1', name: 'Benh vien', zt: '1',
+    };
+    expect(SysOrgVoRowsSchema.parse([org])).toEqual([
       expect.objectContaining({ organizeId: 'o1', name: 'Benh vien' }),
-      {},
     ]);
-    expect(SysOrgVoRowsSchema.safeParse([{ organizeId: 'o1' }, 5]).success).toBe(false);
+    expect(SysOrgVoRowsSchema.safeParse([org, 5]).success).toBe(false);
     expect(SysOrgVoRowsSchema.safeParse([[1]]).success).toBe(false);
   });
   it('SysDepartment/SysUserVO: dòng thật giữ nguyên, thiếu danh tính fail, nullable giữ null', () => {
