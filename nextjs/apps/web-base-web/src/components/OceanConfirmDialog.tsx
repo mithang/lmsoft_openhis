@@ -105,6 +105,13 @@ export function OceanConfirmDialog({
         opener === document.documentElement ||
         (opener instanceof HTMLElement &&
           (getComputedStyle(opener).visibility === 'hidden' ||
+            // Vòng 81 S3: collapse cũng ẩn như hidden; nút mở
+            // khóa bằng aria-disabled (mẫu khóa của cổng này,
+            // không phải disabled gốc) đang ghi thì lùi main
+            // như nút disabled, không trả tiêu điểm về nút
+            // không thao tác được.
+            getComputedStyle(opener).visibility === 'collapse' ||
+            opener.getAttribute('aria-disabled') === 'true' ||
             opener.closest('[inert],[aria-hidden="true"]') !== null)),
     });
     if (target === 'opener' && opener instanceof HTMLElement) opener.focus();

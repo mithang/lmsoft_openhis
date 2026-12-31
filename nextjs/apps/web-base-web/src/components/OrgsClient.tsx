@@ -43,6 +43,23 @@ export function OrgsClient() {
   const retryRef = useRef<HTMLButtonElement>(null);
   const retryFocusRef = useRef(false);
 
+  // Vòng 81 S3 a11y: tiền kiểm đích trả tiêu điểm như
+  // BaseCrudClient vòng 77/vòng 80 — đích còn trong DOM nhưng
+  // ẩn (visibility hidden/collapse, display:none) hoặc trong
+  // cây inert/aria-hidden thì focus() lặng lẽ thất bại/đưa
+  // tiêu điểm vào cây aria-hidden, tiêu điểm rơi về đầu
+  // trang; không dùng được thì lùi main tabIndex -1.
+  function isFocusableTarget(el: HTMLElement | null | undefined): el is HTMLElement {
+    if (!el?.isConnected) return false;
+    const style = getComputedStyle(el);
+    if (style.visibility === 'hidden' || style.visibility === 'collapse' || style.display === 'none') return false;
+    if (el.closest('[inert],[aria-hidden="true"]')) return false;
+    return true;
+  }
+  function focusMain() {
+    document.querySelector<HTMLElement>('main[tabindex="-1"]')?.focus();
+  }
+
   useEffect(() => {
     let alive = true;
     setError(null);
@@ -75,12 +92,15 @@ export function OrgsClient() {
     if (!retryFocusRef.current) return;
     if (error) {
       retryFocusRef.current = false;
-      retryRef.current?.focus();
+      if (!isFocusableTarget(retryRef.current)) focusMain();
+      else retryRef.current?.focus();
     } else if (orgs) {
       retryFocusRef.current = false;
-      searchRef.current?.focus();
+      if (!isFocusableTarget(searchRef.current)) focusMain();
+      else searchRef.current?.focus();
     } else {
-      loadingRef.current?.focus();
+      if (!isFocusableTarget(loadingRef.current)) focusMain();
+      else loadingRef.current?.focus();
     }
   }, [error, orgs]);
 
@@ -140,7 +160,7 @@ export function OrgsClient() {
             type="button"
             data-testid="orgs-clear-search"
             aria-label="Xóa từ khóa tìm kiếm cơ sở"
-            onClick={() => { setQuery(''); searchRef.current?.focus(); }}
+            onClick={() => { setQuery(''); if (!isFocusableTarget(searchRef.current)) focusMain(); else searchRef.current?.focus(); }}
             className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-sm border border-[#768692] bg-white px-3 text-sm font-semibold text-[#212b32] transition hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:forced-colors:outline-[Highlight]"
           >
             Xóa từ khóa
@@ -200,7 +220,7 @@ export function OrgsClient() {
             <button
               type="button"
               aria-label={`Đóng chi tiết cơ sở ${selected.name || '(chưa đặt tên)'}`}
-              onClick={() => { setSelectedIdx(null); if (detailTriggerRef.current && (getComputedStyle(detailTriggerRef.current).visibility === 'hidden' || detailTriggerRef.current.closest('[inert],[aria-hidden="true"]'))) detailTriggerRef.current = null; if (detailTriggerRef.current?.isConnected) detailTriggerRef.current.focus(); else searchRef.current?.focus(); }}
+              onClick={() => { setSelectedIdx(null); if (detailTriggerRef.current && (getComputedStyle(detailTriggerRef.current).visibility === 'hidden' || getComputedStyle(detailTriggerRef.current).visibility === 'collapse' || detailTriggerRef.current.getClientRects().length === 0 || detailTriggerRef.current.closest('[inert],[aria-hidden="true"]'))) detailTriggerRef.current = null; if (!detailTriggerRef.current && !isFocusableTarget(searchRef.current)) focusMain(); else if (detailTriggerRef.current?.isConnected) detailTriggerRef.current.focus(); else searchRef.current?.focus(); }}
               className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-sm border border-[#768692] bg-white px-3 text-sm font-semibold text-[#212b32] transition hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:forced-colors:outline-[Highlight]"
             >
               Đóng chi tiết

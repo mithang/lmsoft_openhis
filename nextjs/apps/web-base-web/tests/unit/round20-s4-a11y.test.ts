@@ -50,7 +50,9 @@ describe('vòng 20 S4: xóa từ khóa không làm mất tiêu điểm', () => {
       expect(s, name).toContain('type="search"');
       expect(s, name).toContain('autoComplete="off"');
       expect(s, name).toContain('enterKeyHint="search"');
-      expect(s, name).toContain("onClick={() => { setQuery(''); searchRef.current?.focus(); }}");
+      // Vòng 81 S3: Xóa từ khóa tiền kiểm ô tìm (ẩn/inert/
+      // aria-hidden thì lùi main) trước khi focus như vòng 80.
+      expect(s, name).toContain("onClick={() => { setQuery(''); if (!isFocusableTarget(searchRef.current)) focusMain(); else searchRef.current?.focus(); }}");
     }
     expect(orgs).toContain('aria-label="Xóa từ khóa tìm kiếm cơ sở"');
     expect(apps).toContain('aria-label="Xóa từ khóa tìm kiếm ứng dụng"');
