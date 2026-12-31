@@ -6,6 +6,8 @@
  * (OrganizeId + danh tính từ session, targetUserId là người dùng đích).
  * Chỉ đọc; gán/bỏ vai trò là ghi ở cổng SSO/quản trị, không mở tại đây.
  */
+import { hasNonNullSecretField } from './strip-payload';
+
 export interface HeldRole {
   id: string;
   name: string;
@@ -47,6 +49,11 @@ function isPlainRecord(v: unknown): v is Record<string, unknown> {
  * nguyên, không chặt thêm.
  */
 export function parseHeldRoles(data: unknown): HeldRole[] | null {
+  // mrqc r8 s4: field bí mật non-null cấp trên/dòng (kể cả dòng
+  // không giữ)/lồng/chuỗi JSON là payload lệch spec — trước đây
+  // bị drop thầm thành danh sách vai trò thành công giả; đồng bộ
+  // code-match/sso-admin-grid vòng 7. Bí mật null/[] thật giữ.
+  if (hasNonNullSecretField(data)) return null;
   const rows: unknown[] | null = Array.isArray(data)
     ? data
     : isPlainRecord(data) && Array.isArray(data.rows)
@@ -81,6 +88,9 @@ export function parseHeldRoles(data: unknown): HeldRole[] | null {
  * (count 0) giữ nguyên.
  */
 export function heldRolesOf(data: unknown, count: unknown): HeldRole[] | null {
+  // mrqc r8 s4: như parseHeldRoles — bí mật non-null trong dòng
+  // BFF/proxy lệch spec -> null, không drop thầm thành vai trò giả.
+  if (hasNonNullSecretField(data)) return null;
   if (!Array.isArray(data)) return null;
   if (typeof count !== 'number' || !Number.isSafeInteger(count) || count !== data.length) {
     return null;

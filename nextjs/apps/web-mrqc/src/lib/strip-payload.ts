@@ -87,8 +87,48 @@ export function normalizeSecretKey(key: string): string {
 
 const normalizeKey = normalizeSecretKey;
 
+/**
+ * mrqc r8 s4: fold biến thể khóa bí mật trước khi so mảnh — leet
+ * (p4ssw0rd/p@ssword/pa$$word/t0ken/s3cr3t/ap1key/c00kie/
+ * s3ssion/b34rer/hm4c/jw7), small-caps (ᴘᴀssword/ᴛᴏᴋᴇɴ — NFKD
+ * không phân rã) và homoglyph Cyrillic/Greek nhìn giống Latin
+ * (pаssword/tοken/сookie/ѕession) từng không khớp mảnh nào nên
+ * qua mọi schema passthrough/strip/validator nguyên vẹn. Chỉ áp
+ * cho nhận diện credential; normalizeSecretKey (kỹ thuật/
+ * preserve) giữ nguyên để không đổi hợp đồng preserve. Khóa lành
+ * tính publicKey/author/footprint/shipping/monkey/auth không
+ * chứa mảnh sau fold nên không chặn oan.
+ */
+const SECRET_KEY_FOLD: Record<string, string> = {
+  '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '8': 'b',
+  '@': 'a', $: 's', '!': 'i',
+  // Small-caps + modifier letters.
+  'ᴀ': 'a', 'ʙ': 'b', 'ᴄ': 'c', 'ᴅ': 'd', 'ᴇ': 'e', 'ꜰ': 'f', 'ɢ': 'g',
+  'ʜ': 'h', 'ɪ': 'i', 'ᴊ': 'j', 'ᴋ': 'k', 'ʟ': 'l', 'ᴍ': 'm', 'ɴ': 'n',
+  'ᴏ': 'o', 'ᴘ': 'p', 'ꞯ': 'q', 'ʀ': 'r', 'ꜱ': 's', 'ᴛ': 't', 'ᴜ': 'u',
+  'ᴠ': 'v', 'ᴡ': 'w', 'ʏ': 'y', 'ᴢ': 'z', 'ˣ': 'x',
+  'ᵃ': 'a', 'ᵇ': 'b', 'ᶜ': 'c', 'ᵈ': 'd', 'ᵉ': 'e', 'ᶠ': 'f', 'ᵍ': 'g',
+  'ʰ': 'h', 'ⁱ': 'i', 'ʲ': 'j', 'ᵏ': 'k', 'ˡ': 'l', 'ᵐ': 'm', 'ⁿ': 'n',
+  'ᵒ': 'o', 'ᵖ': 'p', 'ʳ': 'r', 'ˢ': 's', 'ᵗ': 't', 'ᵘ': 'u', 'ᵛ': 'v',
+  'ʷ': 'w', 'ʸ': 'y', 'ᶻ': 'z',
+  // Homoglyph Cyrillic (theo hình Latin).
+  'а': 'a', 'е': 'e', 'о': 'o', 'р': 'p', 'с': 'c', 'у': 'y', 'х': 'x',
+  'ѕ': 's', 'і': 'i', 'ј': 'j', 'һ': 'h', 'ԁ': 'd', 'к': 'k', 'т': 't',
+  'в': 'b', 'н': 'h', 'м': 'm',
+  // Homoglyph Greek (theo hình Latin).
+  'α': 'a', 'ε': 'e', 'ι': 'i', 'κ': 'k', 'ν': 'v', 'ο': 'o', 'ρ': 'p',
+  'τ': 't', 'υ': 'u', 'χ': 'x', 'ω': 'w',
+};
+
+function foldSecretKey(key: string): string {
+  return [...key.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()]
+    .map((ch) => SECRET_KEY_FOLD[ch] ?? ch)
+    .join('')
+    .replace(/[^a-z0-9]+/g, '');
+}
+
 function isCredentialKey(key: string): boolean {
-  const norm = normalizeSecretKey(key);
+  const norm = foldSecretKey(key);
   return SECRET_KEY_PARTS.some((p) => norm.includes(p));
 }
 
