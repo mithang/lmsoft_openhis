@@ -42,24 +42,54 @@ const nonBlank = z
 export const ClientsDataEnumItemSchema = rejectSecretFields(
   z
   .object({
-    Name: nonBlank,
-    // Value là Convert.ToInt32(enum) ở gốc — int thật, không lẻ/chuỗi.
-    Value: z.number().int().refine(Number.isSafeInteger),
+    // mrqc r6 s4: Name là tên thành viên enum gốc (xjbl/xgbl/wpz/
+    // ysp/th) — đệm khoảng trắng là lệch spec, không trim lặng.
+    Name: nonBlank.refine((v) => v === v.trim(), 'tên enum không được đệm khoảng trắng'),
+    // Value là Convert.ToInt32(enum) ở gốc — int thật, không lẻ/chuỗi;
+    // hai enum gốc đều >= 0 (0 thật giữ nguyên).
+    Value: z.number().int().nonnegative().refine(Number.isSafeInteger),
     Desc: nonBlank,
   })
   .passthrough()
 );
 
-/** Shape `enums` của GetAsyncClientsDataJson — fail-closed lệch spec. */
+/**
+ * Shape `enums` của GetAsyncClientsDataJson — fail-closed lệch spec.
+ * mrqc r6 s4: [] trước đây thành enums rỗng giả, trùng Type và
+ * trùng Name/Value trong nhóm thành nhãn mơ hồ. Nay mảng không
+ * rỗng, không trùng Type (gốc chỉ có ApplyTypeEnum/ApplyStatusEnum,
+ * clientsDataEnums() luôn trả đủ hai nhóm), mỗi nhóm không trùng
+ * Name/Value; extra lành tính passthrough và bí mật null giữ.
+ */
 export const ClientsDataEnumsSchema = rejectSecretFields(
-  z.array(
-    z
-      .object({
-        Type: z.enum(['ApplyTypeEnum', 'ApplyStatusEnum']),
-        Items: z.array(ClientsDataEnumItemSchema).min(1),
-      })
-      .passthrough(),
-  ),
+  z
+    .array(
+      z
+        .object({
+          Type: z.enum(['ApplyTypeEnum', 'ApplyStatusEnum']),
+          Items: z.array(ClientsDataEnumItemSchema).min(1),
+        })
+        .passthrough(),
+    )
+    .superRefine((groups, ctx) => {
+      const types = groups.map((g) => g.Type);
+      if (groups.length === 0 || new Set(types).size !== types.length) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'enums không được rỗng hoặc trùng Type',
+        });
+      }
+      for (const group of groups) {
+        const names = group.Items.map((i) => i.Name);
+        const values = group.Items.map((i) => i.Value);
+        if (new Set(names).size !== names.length || new Set(values).size !== values.length) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'enum trùng Name hoặc Value trong cùng nhóm',
+          });
+        }
+      }
+    }),
 );
 export interface ClientsDataEnumGroup {
   Type: 'ApplyTypeEnum' | 'ApplyStatusEnum';

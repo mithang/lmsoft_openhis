@@ -479,21 +479,42 @@ export async function getBlmbRecord(organizeId: string): Promise<BlmbRecord[]> {
 // status/messages (chuỗi engine tiếng Trung giữ nguyên văn).
 // ---------------------------------------------------------------------------
 
-/** Record đầu vào engine DRG — khớp đúng field payload đã probe. */
-export const DrgMedRecordSchema = z.object({
-  Index: z.string(),
-  gender: z.string(),
-  age: z.number(),
-  ageDay: z.number(),
-  weight: z.number(),
-  dept: z.string(),
-  inHospitalTime: z.number(),
-  leavingType: z.string(),
-  zdList: z.array(z.string()),
-  ssList: z.array(z.string()),
-  remark: z.string(),
-  version: z.string(),
-});
+/**
+ * Record đầu vào engine DRG — khớp đúng field payload đã probe.
+ * mrqc r6 s4 fail-closed: schema strip-unknown cũ strip thầm field
+ * bí mật lạ thành record hợp lệ và cho Index/gender/dept/
+ * leavingType/version trắng, age/ageDay/weight/inHospitalTime
+ * âm-lẻ (kết quả engine r3: các số này int non-nullable), mã
+ * zdList/ssList trắng qua thành record gửi engine giả. Nay guard
+ * bí mật trên input gốc (kể cả chuỗi JSON lồng trong remark), mã
+ * không trắng, số int safe >= 0 (age/weight 0 thật của sơ sinh/
+ * probe giữ, ssList [] + remark '' thật giữ), extra lành tính
+ * vẫn strip như cũ.
+ */
+const drgRecordNonBlank = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'field record DRG không được trắng');
+const drgRecordNonNegInt = z
+  .number()
+  .int()
+  .nonnegative()
+  .refine(Number.isSafeInteger);
+export const DrgMedRecordSchema = rejectSecretFields(
+  z.object({
+    Index: drgRecordNonBlank,
+    gender: drgRecordNonBlank,
+    age: drgRecordNonNegInt,
+    ageDay: drgRecordNonNegInt,
+    weight: drgRecordNonNegInt,
+    dept: drgRecordNonBlank,
+    inHospitalTime: drgRecordNonNegInt,
+    leavingType: drgRecordNonBlank,
+    zdList: z.array(drgRecordNonBlank),
+    ssList: z.array(drgRecordNonBlank),
+    remark: z.string(),
+    version: drgRecordNonBlank,
+  }),
+);
 export type DrgMedRecord = z.infer<typeof DrgMedRecordSchema>;
 
 /**
