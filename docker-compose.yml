@@ -572,29 +572,6 @@ services:
       retries: 12
       start_period: 60s
 
-  baseweb:
-    profiles: ["all"]
-    build:
-      context: .
-      dockerfile: docker/Dockerfile.app
-      args:
-        PROJECT: Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Newtouch.HIS.Base.Web.csproj
-        DLL: Newtouch.HIS.Base.Web.dll
-        PORT: "5238"
-        CONFIG: Release
-    image: openhis-baseweb:local
-    environment:
-      <<: *app-env
-      ASPNETCORE_URLS: "http://+:5238"
-    ports:
-      - "5238:5238"
-    depends_on: *app-depends
-    healthcheck:
-      test: ["CMD", "curl", "-s", "-o", "/dev/null", "http://127.0.0.1:5238/Login/Index"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 60s
 
   authcenter:
     profiles: ["all"]

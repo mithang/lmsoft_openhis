@@ -31,10 +31,10 @@ const PAGES = [
 describe('dot-1450 BaseWeb ItemsData không còn ParentId nhập tay', () => {
   it('gốc .NET: Form/Index không có ParentId, Form chỉ gửi thêm ItemId', () => {
     const form = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/ItemsData/Form.cshtml',
+      'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Views/ItemsData/Form.cshtml',
     );
     const index = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/ItemsData/Index.cshtml',
+      'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Views/ItemsData/Index.cshtml',
     );
     expect(form).not.toContain('ParentId');
     expect(index).not.toContain('ParentId');

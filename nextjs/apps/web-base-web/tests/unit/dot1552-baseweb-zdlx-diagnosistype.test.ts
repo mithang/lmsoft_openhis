@@ -29,14 +29,14 @@ const itemsSpec = { valueFields: ['id'], labelFields: ['text'] };
 describe('dot-1552 BaseWeb zdlx DiagnosisType + icd10fjm', () => {
   it('gốc Base.Web: zdlx select không required DiagnosisType, icd10fjm text, grid có cả hai', () => {
     const form = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/SysDiagnosis/Form.cshtml',
+      'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Views/SysDiagnosis/Form.cshtml',
     );
     expect(form).toContain('<select id="zdlx" name="zdlx" class="form-control">');
     expect(form).toContain('url: "/ItemsData/GetSelectJson"');
     expect(form).toContain('param: { code: "DiagnosisType" }');
     expect(form).toContain('<input id="icd10fjm" name="icd10fjm" type="text"');
     const index = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/SysDiagnosis/Index.cshtml',
+      'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Views/SysDiagnosis/Index.cshtml',
     );
     expect(index).toContain('{ label: "Loại chẩn đoán", name: "zdlx"');
     expect(index).toContain("{ label: 'ICD10 Mã bổ sung', name: 'icd10fjm'");

@@ -34,7 +34,7 @@ const grids = [
     page: 'src/app/du-lieu-co-ban/vi-tri/page.tsx',
     listAction: 'Duty_GetGridJson',
     controller:
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Controllers/Sys/DutyController.cs',
+      'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Controllers/Sys/DutyController.cs',
     repoCall: '_sysDutyRepo.GetList(keyword)',
     repo: 'Newtouch.HIS.Base/Newtouch.HIS.Base.Infrastructure/Repository/SystemManage/SysDutyRepo.cs',
     repoSignature: 'public IList<SysDutyEntity> GetList(string keyword)',
@@ -48,7 +48,7 @@ const grids = [
     page: 'src/app/du-lieu-co-ban/quoc-tich/page.tsx',
     listAction: 'SysNationality_GetGridJson',
     controller:
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Controllers/Sys/SysNationalityController.cs',
+      'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Controllers/Sys/SysNationalityController.cs',
     repoCall: '_sysNationalityRepo.GetList(keyword)',
     repo: 'Newtouch.HIS.Base/Newtouch.HIS.Base.Infrastructure/Repository/SystemManage/SysNationalityRepo.cs',
     repoSignature:
@@ -63,7 +63,7 @@ const grids = [
     page: 'src/app/du-lieu-co-ban/dan-toc/page.tsx',
     listAction: 'SysNation_GetGridJson',
     controller:
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Controllers/Sys/SysNationController.cs',
+      'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Controllers/Sys/SysNationController.cs',
     repoCall: '_sysNationRepo.GetList(keyword)',
     repo: 'Newtouch.HIS.Base/Newtouch.HIS.Base.Infrastructure/Repository/SystemManage/SysNationRepo.cs',
     repoSignature: 'public IList<SysNationEntity> GetList(string keyword)',

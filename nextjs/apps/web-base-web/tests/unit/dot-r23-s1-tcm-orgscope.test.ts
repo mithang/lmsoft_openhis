@@ -187,13 +187,13 @@ describe('vòng 23 S1 — lưới chứng hậu theo tổ chức phiên, fail-cl
 describe('vòng 23 S1 — AllowEdit chứng hậu đúng gốc Base Web', () => {
   it('provenance: Base Web gốc không AllowEdit, btn_edit chỉ kiểm chọn, SubmitForm ép *; AllowEdit là của HOSP non-Areas', () => {
     const index = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/SysTCMSyndrome/Index.cshtml',
+      'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Views/SysTCMSyndrome/Index.cshtml',
     );
     expect(index).not.toContain('AllowEdit');
     expect(index).toContain('function btn_edit()');
     expect(index).toContain('Vui lòng chọn một bản ghi');
     const controller = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Controllers/Settlement/SysTCMSyndromeController.cs',
+      'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Controllers/Settlement/SysTCMSyndromeController.cs',
     );
     expect(controller).toContain('entity.OrganizeId = "*";');
     const hospGrid = readRepo(

@@ -88,49 +88,49 @@ const serverPagedActions = [
 const originalControllers: Record<string, { file: string; signature: string }> =
   {
     Application_GetGridJson: {
-      file: 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Controllers/Sys/ApplicationController.cs',
+      file: 'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Controllers/Sys/ApplicationController.cs',
       signature: 'public IActionResult GetGridJson()',
     },
     Duty_GetGridJson: {
-      file: 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Controllers/Sys/DutyController.cs',
+      file: 'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Controllers/Sys/DutyController.cs',
       signature: 'public IActionResult GetGridJson(string keyword)',
     },
     ItemsData_GetGridJson: {
-      file: 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Controllers/Sys/ItemsDataController.cs',
+      file: 'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Controllers/Sys/ItemsDataController.cs',
       signature:
         'public IActionResult GetGridJson(string itemId, string keyword)',
     },
     ItemsType_GetTreeGridJson: {
-      file: 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Controllers/Sys/ItemsTypeController.cs',
+      file: 'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Controllers/Sys/ItemsTypeController.cs',
       signature: 'public IActionResult GetTreeGridJson(string keyword)',
     },
     SysGlobalConfig_GetGridJson: {
-      file: 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Controllers/Sys/SysGlobalConfigController.cs',
+      file: 'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Controllers/Sys/SysGlobalConfigController.cs',
       signature: 'public IActionResult GetGridJson(string keyword)',
     },
     SysMedicineStorageIOMode_GetGridJson: {
-      file: 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Controllers/PharmacyDrugStorage/SysMedicineStorageIOModeController.cs',
+      file: 'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Controllers/PharmacyDrugStorage/SysMedicineStorageIOModeController.cs',
       signature: 'public IActionResult GetGridJson(string keyword)',
     },
     SysMedicineUnit_GetGridJson: {
-      file: 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Controllers/PharmacyDrugStorage/SysMedicineUnitController.cs',
+      file: 'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Controllers/PharmacyDrugStorage/SysMedicineUnitController.cs',
       signature: 'public IActionResult GetGridJson(string keyword)',
     },
     SysNation_GetGridJson: {
-      file: 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Controllers/Sys/SysNationController.cs',
+      file: 'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Controllers/Sys/SysNationController.cs',
       signature: 'public IActionResult GetGridJson(string keyword)',
     },
     SysNationality_GetGridJson: {
-      file: 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Controllers/Sys/SysNationalityController.cs',
+      file: 'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Controllers/Sys/SysNationalityController.cs',
       signature: 'public IActionResult GetGridJson(string keyword)',
     },
     RehabChargeClassification_GetRehabChargeClassificationList: {
-      file: 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Controllers/Rehabilitation/RehabChargeClassificationController.cs',
+      file: 'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Controllers/Rehabilitation/RehabChargeClassificationController.cs',
       signature:
         'public IActionResult GetRehabChargeClassificationList(string keyword)',
     },
     RehabChargeItem_GetRehabChargeItemList: {
-      file: 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Controllers/Rehabilitation/RehabChargeItemController.cs',
+      file: 'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Controllers/Rehabilitation/RehabChargeItemController.cs',
       signature: 'public IActionResult GetRehabChargeItemList(string keyword)',
     },
   };

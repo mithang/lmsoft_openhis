@@ -48,13 +48,13 @@ const ITEMS_TYPE_PAGE = 'src/app/du-lieu-co-ban/sys-items/page.tsx';
 describe('vòng 20 S1 — provenance Base Web gốc không chặn AllowEdit từ điển', () => {
   it('ItemsData/Index + ItemsType/Index gốc: không AllowEdit, btn_edit chỉ kiểm chọn', () => {
     const itemsData = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/ItemsData/Index.cshtml',
+      'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Views/ItemsData/Index.cshtml',
     );
     expect(itemsData).not.toContain('AllowEdit');
     expect(itemsData).toContain('function btn_edit()');
     expect(itemsData).toContain('Vui lòng chọn một bản ghi');
     const itemsType = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/ItemsType/Index.cshtml',
+      'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Views/ItemsType/Index.cshtml',
     );
     expect(itemsType).not.toContain('AllowEdit');
     expect(itemsType).toContain('function btn_edit()');
@@ -62,7 +62,7 @@ describe('vòng 20 S1 — provenance Base Web gốc không chặn AllowEdit từ
 
   it('controller gốc ép OrganizeId=* khi ghi mục; bản HOSP mới là nơi chặn theo tổ chức', () => {
     const controller = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Controllers/Sys/ItemsDataController.cs',
+      'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Controllers/Sys/ItemsDataController.cs',
     );
     expect(controller).toContain('itemsDetailEntity.OrganizeId = "*";');
     expect(controller).toContain('itemsDetailEntity.TopOrganizeId = "*";');

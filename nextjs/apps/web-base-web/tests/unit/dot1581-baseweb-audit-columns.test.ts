@@ -133,7 +133,7 @@ describe('dot-1581 BaseWeb cột audit grid gốc vs VO', () => {
   });
 
   it('grid gốc: Base.Web Thời gian tạo/sửa cuối; Người tạo ở 3 grid Base + grid HOSP', () => {
-    const base = 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views';
+    const base = 'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Views';
     for (const c of [
       'SysGlobalConfig', 'Organize', 'Application', 'Duty', 'ItemsData',
       'ItemsType', 'SysDiagnosis', 'SysMedicineUsage', 'SysTCMSyndrome',

@@ -24,7 +24,7 @@ describe('dot-r17-s2 F5: chức vụ không số dòng cứng, placeholder đún
   it('Index gốc Duty placeholder Tên/Mã', () => {
     expect(
       readRepo(
-        'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/Duty/Index.cshtml',
+        'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Views/Duty/Index.cshtml',
       ),
     ).toContain('placeholder="Tên/Mã"');
   });

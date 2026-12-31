@@ -148,7 +148,7 @@ describe('dot-1485 config 5 khoi + bang chung goc/API/allowlist', () => {
     expect(dept).toContain('url: "/Department/GetTreeSelectJson?treeidFieldName=Id&organizeId=" + organizeId');
     const charge = readRepo('nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/ChargeCategory/Form.cshtml');
     expect(charge).toContain('url: "/ChargeCategory/GetTreeSelectJson?treeidFieldName=dlId&organizeId=" + organizeId');
-    const items = readRepo('Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/ItemsType/Form.cshtml');
+    const items = readRepo('nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Views/ItemsType/Form.cshtml');
     expect(items).toContain('url: "/ItemsType/GetTreeSelectJson"');
   });
 

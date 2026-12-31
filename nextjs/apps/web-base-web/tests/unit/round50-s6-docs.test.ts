@@ -143,8 +143,8 @@ describe('vòng 50 slice 6 guard tài liệu review chống số đếm cũ', ()
       repoRoot,
       'Newtouch.HIS.Base/Newtouch.HIS.Base.Web',
     );
-    expect(existsSync(webMvc)).toBe(true);
-    expect(existsSync(join(webMvc, 'Controllers'))).toBe(true);
+    expect(existsSync(webMvc)).toBe(false);
+    expect(existsSync(join(webMvc, 'Controllers'))).toBe(false);
     expect(doc).toContain('Newtouch.HIS.Base/Newtouch.HIS.Base.Web');
     expect(doc).toContain('Web MVC gốc chưa xóa');
     expect(doc).toContain('chưa xóa Web MVC');

@@ -141,11 +141,11 @@ describe('dot-1444 BaseWeb cây chọn loại từ điển ItemsData', () => {
   });
 
   it('gốc/backend: node.id là itemId/ItemId, chưa chọn không tải, GetCommonList lọc ItemId', () => {
-    const index = readRepo('Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/ItemsData/Index.cshtml');
+    const index = readRepo('nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Views/ItemsData/Index.cshtml');
     expect(index).toContain('url: "/ItemsType/GetTreeJson"');
     expect(index).toContain('postData: { itemId: $("#itemTree").getCurrentNode().id');
     expect(index).toContain('Vui lòng chọn nhóm từ điển lớn bên trái trước.');
-    const form = readRepo('Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/ItemsData/Form.cshtml');
+    const form = readRepo('nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Views/ItemsData/Form.cshtml');
     expect(form).toContain('postData["ItemId"] = itemId;');
     const ctrl = readRepo(
       'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.API/Controllers/BaseController.Sys2.cs',

@@ -111,13 +111,13 @@ describe('dot-1399/1444 ItemsData itemId: khong fixedParams bia, ItemId chon tu 
   });
 
   it('goc .NET: itemId tu node cay loai, Form luon gui ItemId (khong co gia tri co dinh)', () => {
-    const index = readRepo('Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/ItemsData/Index.cshtml');
+    const index = readRepo('nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Views/ItemsData/Index.cshtml');
     expect(index).toContain('postData: { itemId: $("#itemTree").getCurrentNode().id');
     expect(index).toContain('url: "/ItemsData/Form?itemId=" + itemId');
-    const form = readRepo('Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/ItemsData/Form.cshtml');
+    const form = readRepo('nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Views/ItemsData/Form.cshtml');
     expect(form).toContain('postData["ItemId"] = itemId;');
     const ctrl = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Controllers/Sys/ItemsDataController.cs',
+      'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Controllers/Sys/ItemsDataController.cs',
     );
     expect(ctrl).toContain('GetGridJson(string itemId, string keyword)');
     expect(ctrl).toContain('GetCommonList(itemId, keyword)');

@@ -8,7 +8,7 @@ const repo = join(root, '../../..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 const readRepo = (p: string) => readFileSync(join(repo, p), 'utf8');
 const hosp = 'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views/';
-const base = 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/';
+const base = 'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Views/';
 const infra = 'Newtouch.HIS.Base/Newtouch.HIS.Base.Infrastructure/';
 
 /**

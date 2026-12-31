@@ -22,7 +22,7 @@ const readRepo = (p: string) => readFileSync(join(repo, p), 'utf8');
  * ghi đè py như gốc, sửa tay py sau đó vẫn được, payload không đổi.
  * Không mở flCode/badlCode/nbdlCode/isKss/kssId.
  */
-const B = 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views';
+const B = 'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Views';
 const H = 'nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views';
 const CASES: Array<[string, string, string]> = [
   ['danh-muc-thu-phi', `${H}/SysChargeItem/Form.cshtml`, 'sfxmmc'],
