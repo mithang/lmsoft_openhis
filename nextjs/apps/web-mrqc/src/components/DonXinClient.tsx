@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { firstNonBlank, objectRows, trimmedCode, uniqueRowKey } from '@/lib/code-match';
+import { APPLY_STATUS_ENUM, APPLY_TYPE_ENUM, applyStatusLabel, applyTypeLabel } from '@/lib/clients-data';
 
 type Row = Record<string, unknown>;
 
@@ -22,10 +23,18 @@ function fmt(v: unknown): string {
   return String(v).trim() === '' ? '—' : String(v);
 }
 
+// mrqc r3 S2: nhãn lấy từ nguồn enum ClientsData typed vòng 2
+// (lib/clients-data), không viết cứng tại UI. Tab lọc chỉ gồm giá
+// trị BFF /api/qc/don-xin nhận (rỗng/0/1, đúng radio gốc
+// Apply/Index); trạng thái còn lại của enum vẫn hiện nhãn ở cột
+// Trạng thái + chú giải danh mục bên dưới, không dựng tab lọc giả
+// sẽ bị máy chủ từ chối.
 const STATUS = [
   { value: '', label: 'Tất cả' },
-  { value: '0', label: 'Chưa phê duyệt' },
-  { value: '1', label: 'Đã phê duyệt' },
+  ...APPLY_STATUS_ENUM.filter((item) => item.Value === 0 || item.Value === 1).map((item) => ({
+    value: String(item.Value),
+    label: item.Desc,
+  })),
 ];
 
 /**
@@ -105,7 +114,7 @@ export function DonXinClient() {
   }
 
   return (
-    <div className="mt-4">
+    <div className="mt-4 w-full">
       <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc theo trạng thái phê duyệt">
         {STATUS.map((s) => (
           <button
@@ -127,6 +136,27 @@ export function DonXinClient() {
         ))}
       </div>
 
+      {/* mrqc r3 S2: danh mục ClientsData hiện nguyên từ enum typed;
+          itemDetails chưa có API nên nói rõ chưa có nguồn, không bịa. */}
+      <section
+        aria-label="Danh mục loại đơn và trạng thái phê duyệt"
+        className="mt-4 w-full rounded-md border border-slate-200 bg-white p-3 text-sm text-slate-700"
+      >
+        <p>
+          <span className="font-semibold text-[#003087]">Loại đơn: </span>
+          {APPLY_TYPE_ENUM.map((item) => item.Desc).join(' · ')}
+        </p>
+        <p className="mt-1">
+          <span className="font-semibold text-[#003087]">Trạng thái phê duyệt: </span>
+          {APPLY_STATUS_ENUM.map((item) => item.Desc).join(' · ')}
+          {' — mọi trạng thái trong danh mục đều hiện nhãn ở cột Trạng thái, kể cả khi không có tab lọc riêng.'}
+        </p>
+        <p className="mt-1">
+          Chi tiết hạng mục kiểm soát (itemDetails) chưa có nguồn dữ liệu từ máy chủ nên chưa hiển thị tại đây;
+          bảng bên dưới chỉ hiện dữ liệu đơn xin thật trả về.
+        </p>
+      </section>
+
       {loadError ? (
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
           <span>{loadError} Danh sách trống ở đây không có nghĩa là không có đơn xin nào.</span>
@@ -140,7 +170,7 @@ export function DonXinClient() {
         </p>
       ) : null}
       {message ? (
-        <p className="mt-4 rounded-md bg-teal-50 px-3 py-2 text-sm text-teal-900" role="status">
+        <p className="mt-4 rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800" role="status">
           {message}
         </p>
       ) : null}
@@ -184,19 +214,22 @@ export function DonXinClient() {
             { key: 'name', header: 'Họ tên', render: (r: Row) => fmt(r.PatName) },
             { key: 'doctor', header: 'Bác sĩ đăng ký', render: (r: Row) => fmt(firstNonBlank(r.ApplyDoctorName, r.ApplyDoctor)) },
             { key: 'medical', header: 'Tên hồ sơ đăng ký', render: (r: Row) => fmt(r.MedicalName) },
+            {
+              key: 'applyType',
+              header: 'Loại đơn',
+              // mrqc r3 S2: nhãn ApplyTypeEnum từ ClientsData typed;
+              // giá trị lạ/vắng hiện nguyên văn/—, không gán nhãn giả.
+              render: (r: Row) => applyTypeLabel(r.ApplyType) ?? fmt(r.ApplyType),
+            },
             { key: 'applyDate', header: 'Thời gian đăng ký', render: (r: Row) => formatCellValue(r.ApplyDate ?? '', 'ApplyDate') },
             { key: 'reason', header: 'Lý do đăng ký', render: (r: Row) => fmt(r.ApplyReason) },
             {
               key: 'status',
               header: 'Trạng thái',
-              // dot-1969: ApplyStatus nullableNum vắng/lạ (2…) trước đây
-              // đều bị gán 'Chưa phê duyệt' — chỉ 0/1 có nhãn, còn lại raw.
-              render: (r: Row) =>
-                trimmedCode(r.ApplyStatus) === '1'
-                  ? 'Đã phê duyệt'
-                  : trimmedCode(r.ApplyStatus) === '0'
-                    ? 'Chưa phê duyệt'
-                    : fmt(r.ApplyStatus),
+              // dot-1969 + mrqc r3 S2: nhãn ApplyStatusEnum từ
+              // ClientsData typed, đủ cả giá trị 2; vắng/lạ hiện
+              // nguyên văn/—, không gán nhãn giả.
+              render: (r: Row) => applyStatusLabel(r.ApplyStatus) ?? fmt(r.ApplyStatus),
             },
             { key: 'approver', header: 'Người phê duyệt', render: (r: Row) => fmt(firstNonBlank(r.ApproverName, r.Approver)) },
             { key: 'approvalDate', header: 'Thời gian phê duyệt', render: (r: Row) => formatCellValue(r.ApprovalDate ?? '', 'ApprovalDate') },
