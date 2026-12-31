@@ -89,7 +89,7 @@ describe('vòng 67 S2 — khung/hộp trắng hết ngang mẫu 3, căn trái m�
       '<div className="flex w-full min-w-0 max-w-none flex-wrap items-start justify-between gap-3 border-b border-[#d8dde0] bg-white pb-3 text-left">',
     );
     expect(src).toContain(
-      '<p role="status" className="mt-3 flex min-h-[72px] w-full min-w-0 items-center rounded-none border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-3 py-4 text-left text-sm font-semibold leading-6 text-[#003087] shadow-none">',
+      '<p role="status" className="mt-3 flex min-h-[72px] w-full min-w-0 items-center rounded-none border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-3 py-4 text-left text-sm font-semibold leading-6 text-[#003087] shadow-none forced-colors:border-l-[Highlight]">',
     );
     expect(src).toContain('data-testid="detail-groups"');
     expect(src).toContain('data-testid="detail-groups-empty"');

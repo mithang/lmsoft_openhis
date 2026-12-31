@@ -52,7 +52,7 @@ describe('vòng 27 S2 nhóm chi tiết mẫu 3 (cập nhật vòng 36 S1)', () =
     expect(src).not.toContain('border-dashed');
     expect(src).toContain('Chưa có thông tin chi tiết để hiển thị.');
     expect(src).toContain('Nhóm này chưa có thông tin chi tiết.');
-    expect(src).toContain("r.value.trim() === '' ? '—' : r.value");
+    expect(src).toContain("r.value.trim() === '' || r.value.trim() === '—'");
   });
 });
 
@@ -60,8 +60,8 @@ describe('vòng 27 S2 không đổi nghiệp vụ, đích chạm và tương ph�
   it('giữ nguyên testid, nhãn truy cập, khóa React, không POST mới', () => {
     expect(src).toContain('data-testid="detail-groups"');
     expect(src).toContain('data-testid="detail-groups-empty"');
-    expect(src).toContain('aria-labelledby={`detail-group-title-${gi}`}');
-    expect(src).toContain('id={`detail-group-title-${gi}`}');
+    expect(src).toContain('aria-labelledby={`detail-group-title-${uid}-${gi}`}');
+    expect(src).toContain('id={`detail-group-title-${uid}-${gi}`}');
     expect(src).toContain('key={`${g.title}-${gi}`}');
     expect(src).toContain('key={`${r.label}-${ri}`}');
     expect(src).not.toMatch(/method:\s*'(POST|PUT|PATCH|DELETE)'/);

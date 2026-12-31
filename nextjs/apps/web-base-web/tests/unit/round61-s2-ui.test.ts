@@ -40,7 +40,7 @@ const code = strip(read('src/components/DetailGroups.tsx'));
 describe('vòng 61 S2 — DetailGroups mẫu 3 trắng, vạch trái một xanh', () => {
   it('hộp rỗng không nhóm: trắng full ngang, vạch trái #003087, căn trái', () => {
     expect(code).toContain(
-      '<p role="status" data-testid="detail-groups-empty" className="mt-4 flex min-h-[88px] w-full min-w-0 items-center rounded-none border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-6 text-left text-sm font-semibold leading-6 text-[#003087] shadow-none">',
+      '<p role="status" data-testid="detail-groups-empty" className="mt-4 flex min-h-[88px] w-full min-w-0 items-center rounded-none border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-6 text-left text-sm font-semibold leading-6 text-[#003087] shadow-none forced-colors:border-l-[Highlight]">',
     );
     expect(code).toContain(
       '<span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Chưa có thông tin chi tiết để hiển thị.</span>',
@@ -49,7 +49,7 @@ describe('vòng 61 S2 — DetailGroups mẫu 3 trắng, vạch trái một xanh'
 
   it('hộp rỗng trong nhóm: trắng full ngang, vạch trái #003087, căn trái', () => {
     expect(code).toContain(
-      '<p role="status" className="mt-3 flex min-h-[72px] w-full min-w-0 items-center rounded-none border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-3 py-4 text-left text-sm font-semibold leading-6 text-[#003087] shadow-none">',
+      '<p role="status" className="mt-3 flex min-h-[72px] w-full min-w-0 items-center rounded-none border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-3 py-4 text-left text-sm font-semibold leading-6 text-[#003087] shadow-none forced-colors:border-l-[Highlight]">',
     );
     expect(code).toContain(
       '<span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Nhóm này chưa có thông tin chi tiết.</span>',
@@ -84,11 +84,11 @@ describe('vòng 61 S2 — DetailGroups mẫu 3 trắng, vạch trái một xanh'
     expect(code).toContain(
       'export function DetailGroups({ groups }: { groups: DetailGroup[] })',
     );
-    expect(code).toContain('aria-labelledby={`detail-group-title-${gi}`}');
-    expect(code).toContain('id={`detail-group-title-${gi}`}');
+    expect(code).toContain('aria-labelledby={`detail-group-title-${uid}-${gi}`}');
+    expect(code).toContain('id={`detail-group-title-${uid}-${gi}`}');
     expect(code).toContain('key={`${g.title}-${gi}`}');
     expect(code).toContain('key={`${r.label}-${ri}`}');
-    expect(code).toContain("r.value.trim() === '' ? '—' : r.value");
+    expect(code).toContain("r.value.trim() === '' || r.value.trim() === '—'");
     expect(code).toContain('mục thông tin');
     expect(code).not.toContain('fetch(');
   });

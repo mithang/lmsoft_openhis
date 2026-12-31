@@ -93,8 +93,8 @@ describe('vòng 18 S2: hộp thoại, chi tiết, danh sách ủy quyền', () =
   });
   it('nhóm chi tiết nối aria-labelledby tới tiêu đề thật, không lặp aria-label', () => {
     const detail = comp('DetailGroups.tsx');
-    expect(detail).toContain('aria-labelledby={`detail-group-title-${gi}`}');
-    expect(detail).toContain('id={`detail-group-title-${gi}`}');
+    expect(detail).toContain('aria-labelledby={`detail-group-title-${uid}-${gi}`}');
+    expect(detail).toContain('id={`detail-group-title-${uid}-${gi}`}');
     expect(detail).not.toContain('aria-label={g.title}');
   });
   it('danh sách cơ sở ủy quyền giữ ngữ nghĩa danh sách (không role=group trên ul)', () => {

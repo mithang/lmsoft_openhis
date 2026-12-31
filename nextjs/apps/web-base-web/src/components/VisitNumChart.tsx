@@ -71,10 +71,10 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
         </AppAlert>
         {/* Vòng 51 S3 a11y: liên kết hành động nằm ngoài Mau3Alert role="alert", vùng live assertive chỉ bọc câu chữ. */}
         <p className="mt-3 flex flex-wrap gap-2">
-            <Link prefetch={false} href="/" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[2px] bg-[#003087] shadow-none transition hover:bg-[#00215C] px-4 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
+            <Link prefetch={false} href="/" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[2px] bg-[#003087] shadow-none transition hover:bg-[#00215C] px-4 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 focus-visible:forced-colors:outline-[Highlight]">
               Thử tải lại trang chủ
             </Link>
-            <Link prefetch={false} href="/#trang-thai-ket-noi" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[2px] border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#003087] hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
+            <Link prefetch={false} href="/#trang-thai-ket-noi" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[2px] border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#003087] hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 focus-visible:forced-colors:outline-[Highlight]">
               Xem trạng thái kết nối
             </Link>
           </p>
@@ -94,10 +94,10 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
         </AppAlert>
         {/* Vòng 51 S3 a11y: liên kết hành động nằm ngoài Mau3Alert role="alert", vùng live assertive chỉ bọc câu chữ. */}
         <p className="mt-3 flex flex-wrap gap-2">
-            <Link prefetch={false} href="/" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[2px] bg-[#003087] shadow-none transition hover:bg-[#00215C] px-4 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
+            <Link prefetch={false} href="/" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[2px] bg-[#003087] shadow-none transition hover:bg-[#00215C] px-4 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 focus-visible:forced-colors:outline-[Highlight]">
               Thử tải lại trang chủ
             </Link>
-            <Link prefetch={false} href="/#trang-thai-ket-noi" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[2px] border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#003087] hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
+            <Link prefetch={false} href="/#trang-thai-ket-noi" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[2px] border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#003087] hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 focus-visible:forced-colors:outline-[Highlight]">
               Xem trạng thái kết nối
             </Link>
           </p>
@@ -124,6 +124,12 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
   const y = (v: number) => H - PAD_Y - (v / max) * (H - PAD_Y * 2);
   const line = (key: 'outpatient' | 'inpatient') =>
     data.months.map((m, i) => `${x(i)},${y(m[key])}`).join(' ');
+  // Vòng 71 S3 a11y forced-colors: viền tiêu điểm 4 liên kết +
+  // 2 vùng cuộn ép Highlight (ring box-shadow bị gỡ); chuỗi
+  // ngoại trú Highlight/nội trú GrayText cả đường, điểm, ô mẫu
+  // chú giải và vạch thẻ tổng, lưới GrayText, trục/chữ
+  // CanvasText — không còn hai chuỗi cùng CanvasText, ô mẫu
+  // nét liền không biến mất khi nền màu bị ép về Canvas.
   // Vòng 67 S2 mẫu 3: ba khung gốc (hai lỗi, một biểu đồ), dải
   // đầu, lưới tổng, khung vẽ và hàng chú giải trắng trải hết
   // chiều ngang căn trái; vạch trái thẻ tổng giữ một xanh cho
@@ -138,11 +144,11 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
   return (
     <div className="mt-3 w-full min-w-0 max-w-none bg-white text-left" data-testid="visit-num-chart">
       <div className="mt-2 flex w-full min-w-0 max-w-none flex-wrap items-center justify-between gap-3 bg-white text-left">
-        <p className="border-l-4 border-l-[#003087] pl-3 text-xs font-bold uppercase tracking-[0.08em] text-[#003087]">
+        <p className="border-l-4 border-l-[#003087] pl-3 forced-colors:border-l-[Highlight] text-xs font-bold uppercase tracking-[0.08em] text-[#003087]">
           Thống kê · 12 tháng
         </p>
         <span className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3 py-1 text-xs font-bold text-[#003087]">
-          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#003087]" />
+          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#003087] forced-colors:bg-[Highlight]" />
           Theo tài khoản đăng nhập
         </span>
       </div>
@@ -159,18 +165,18 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
         </p>
       ) : null}
       <dl className="mt-3 grid w-full min-w-0 max-w-none gap-3 text-left sm:grid-cols-2">
-        <div className="min-h-[44px] w-full min-w-0 max-w-none rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white p-4 shadow-none">
+        <div className="min-h-[44px] w-full min-w-0 max-w-none rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white p-4 shadow-none forced-colors:border-l-[Highlight]">
           <dt className="flex min-w-0 items-center gap-2 break-words text-xs font-bold uppercase tracking-[0.08em] text-[#5A6B76]">
-            <span aria-hidden="true" className="h-1.5 w-6 shrink-0 bg-[#003087]" />
+            <span aria-hidden="true" className="h-1.5 w-6 shrink-0 bg-[#003087] forced-colors:bg-[Highlight]" />
             Tổng ngoại trú — nét liền
           </dt>
           <dd className="mt-1 break-words text-2xl font-extrabold tabular-nums text-[#003087]">
             {formatNumber(data.outpatientTotal)} <span className="text-sm font-bold text-[#5A6B76]">người</span>
           </dd>
         </div>
-        <div className="min-h-[44px] w-full min-w-0 max-w-none rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#768692] bg-white p-4 shadow-none">
+        <div className="min-h-[44px] w-full min-w-0 max-w-none rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#768692] bg-white p-4 shadow-none forced-colors:border-l-[GrayText]">
           <dt className="flex min-w-0 items-center gap-2 break-words text-xs font-bold uppercase tracking-[0.08em] text-[#5A6B76]">
-            <span aria-hidden="true" className="h-0 w-6 shrink-0 border-t-[3px] border-dashed border-[#768692]" />
+            <span aria-hidden="true" className="h-0 w-6 shrink-0 border-t-[3px] border-dashed border-[#768692] forced-colors:border-[GrayText]" />
             Tổng nội trú — nét đứt
           </dt>
           <dd className="mt-1 break-words text-2xl font-extrabold tabular-nums text-[#003087]">
@@ -178,31 +184,31 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
           </dd>
         </div>
       </dl>
-      <div role="region" aria-label="Biểu đồ số lượng người khám 12 tháng" tabIndex={0} className="mt-3 w-full min-w-0 max-w-none overflow-x-auto rounded-[2px] border border-[#D0D7DE] bg-white p-2 border-t-4 border-t-[#003087] shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+      <div role="region" aria-label="Biểu đồ số lượng người khám 12 tháng" tabIndex={0} className="mt-3 w-full min-w-0 max-w-none overflow-x-auto rounded-[2px] border border-[#D0D7DE] bg-white p-2 border-t-4 border-t-[#003087] shadow-none forced-colors:border-t-[Highlight] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="h-auto min-w-[560px] max-w-full w-full"
           role="img"
           aria-label={`Biểu đồ đường số lượng người khám 12 tháng: ngoại trú tổng ${formatNumber(data.outpatientTotal)} người, nội trú tổng ${formatNumber(data.inpatientTotal)} người`}
         >
-          <text x={PAD_LEFT} y={16} fontSize="13" fontWeight="600" fill="#5A6B76">Số người</text>
+          <text x={PAD_LEFT} y={16} fontSize="13" fontWeight="600" fill="#5A6B76" className="forced-colors:[fill:CanvasText]">Số người</text>
           {ticks.map((f, tickIndex) => (
             <g key={f} aria-hidden="true">
-              <line x1={PAD_LEFT} y1={y(max * f)} x2={W - PAD_RIGHT} y2={y(max * f)} stroke="#D0D7DE" strokeWidth="1" />
-              <text x={PAD_LEFT - 6} y={y(max * f) + 4} textAnchor="end" fontSize="12" fill="#5A6B76">
+              <line x1={PAD_LEFT} y1={y(max * f)} x2={W - PAD_RIGHT} y2={y(max * f)} stroke="#D0D7DE" strokeWidth="1" className="forced-colors:[stroke:GrayText]" />
+              <text x={PAD_LEFT - 6} y={y(max * f) + 4} textAnchor="end" fontSize="12" fill="#5A6B76" className="forced-colors:[fill:CanvasText]">
                 {tickLabels[tickIndex]}
               </text>
             </g>
           ))}
-          <line x1={PAD_LEFT} y1={H - PAD_Y} x2={W - PAD_RIGHT} y2={H - PAD_Y} stroke="#768692" />
-          <polyline points={line('outpatient')} fill="none" stroke="#003087" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-          <polyline points={line('inpatient')} fill="none" stroke="#768692" strokeWidth="2.5" strokeDasharray="6 3" strokeLinecap="round" strokeLinejoin="round" />
+          <line x1={PAD_LEFT} y1={H - PAD_Y} x2={W - PAD_RIGHT} y2={H - PAD_Y} stroke="#768692" className="forced-colors:[stroke:CanvasText]" />
+          <polyline points={line('outpatient')} fill="none" stroke="#003087" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="forced-colors:[stroke:Highlight]" />
+          <polyline points={line('inpatient')} fill="none" stroke="#768692" strokeWidth="2.5" strokeDasharray="6 3" strokeLinecap="round" strokeLinejoin="round" className="forced-colors:[stroke:GrayText]" />
           {data.months.map((m, i) => (
             <g key={m.month}>
               <title>{`Tháng ${m.month}: ngoại trú ${formatNumber(m.outpatient)} người, nội trú ${formatNumber(m.inpatient)} người`}</title>
-              <circle cx={x(i)} cy={y(m.outpatient)} r="3.5" fill="#003087" stroke="#FFFFFF" strokeWidth="1.5" />
-              <circle cx={x(i)} cy={y(m.inpatient)} r="3.5" fill="#768692" stroke="#FFFFFF" strokeWidth="1.5" />
-              <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="12" fill="#5A6B76">
+              <circle cx={x(i)} cy={y(m.outpatient)} r="3.5" fill="#003087" stroke="#FFFFFF" strokeWidth="1.5" className="forced-colors:[fill:Highlight] forced-colors:[stroke:Canvas]" />
+              <circle cx={x(i)} cy={y(m.inpatient)} r="3.5" fill="#768692" stroke="#FFFFFF" strokeWidth="1.5" className="forced-colors:[fill:GrayText] forced-colors:[stroke:Canvas]" />
+              <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="12" fill="#5A6B76" className="forced-colors:[fill:CanvasText]">
                 Tháng {m.month}
               </text>
             </g>
@@ -211,16 +217,16 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
       </div>
       <p className="mt-2 flex w-full min-w-0 max-w-none flex-wrap justify-start gap-2 bg-white text-left text-sm font-semibold text-[#003087]">
         <span className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3 py-1">
-          <span aria-hidden="true" className="h-1.5 w-6 shrink-0 bg-[#003087]" />
+          <span aria-hidden="true" className="h-1.5 w-6 shrink-0 bg-[#003087] forced-colors:bg-[Highlight]" />
           Ngoại trú — nét liền
         </span>
         <span className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3 py-1">
-          <span aria-hidden="true" className="h-0 w-6 shrink-0 border-t-[3px] border-dashed border-[#768692]" />
+          <span aria-hidden="true" className="h-0 w-6 shrink-0 border-t-[3px] border-dashed border-[#768692] forced-colors:border-[GrayText]" />
           Nội trú — nét đứt
         </span>
       </p>
       {/* Vòng 50 S2 mẫu 3: bảng trắng một viền, đầu bảng xám nhạt #f0f4f5 chữ tối, bỏ khung slate bo góc của AppTable dùng chung lồng trong khung ngoài (hai viền) như lưới BaseCrud/ChargeFee/ServerPaged; không đổi dữ liệu, nhãn truy cập hay data-testid. */}
-      <div role="region" aria-label="Bảng số lượng người khám theo tháng" tabIndex={0} className={`his-crud-table his-crud-scroll mt-3 max-w-full overflow-x-auto rounded-[2px] border border-[#D0D7DE] bg-white border-t-4 border-t-[#003087] shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] w-full [&_table]:w-full [&_table]:!bg-white [&_thead_th]:!bg-[#f0f4f5] [&_thead_th]:![background-image:none] [&_thead_th]:!text-[#212b32] [&_thead_th]:!border-b [&_thead_th]:!border-[#d0d7de] [&_tbody_tr]:!bg-white [&_tbody_tr:hover]:!bg-[#f0f4f5] [&_tbody_tr:focus-within_td]:!bg-[#f0f4f5] [&_tbody_td]:!border-b [&_tbody_td]:!border-[#e5e9ec] [&_tbody_td]:!text-[#212b32] [&>div]:!rounded-none [&>div]:!border-0 ${mau3EmptyTableCls}`}>
+      <div role="region" aria-label="Bảng số lượng người khám theo tháng" tabIndex={0} className={`his-crud-table his-crud-scroll mt-3 max-w-full overflow-x-auto rounded-[2px] border border-[#D0D7DE] bg-white border-t-4 border-t-[#003087] shadow-none forced-colors:border-t-[Highlight] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] w-full [&_table]:w-full [&_table]:!bg-white [&_thead_th]:!bg-[#f0f4f5] [&_thead_th]:![background-image:none] [&_thead_th]:!text-[#212b32] [&_thead_th]:!border-b [&_thead_th]:!border-[#d0d7de] [&_tbody_tr]:!bg-white [&_tbody_tr:hover]:!bg-[#f0f4f5] [&_tbody_tr:focus-within_td]:!bg-[#f0f4f5] [&_tbody_td]:!border-b [&_tbody_td]:!border-[#e5e9ec] [&_tbody_td]:!text-[#212b32] [&>div]:!rounded-none [&>div]:!border-0 ${mau3EmptyTableCls}`}>
         <AppTable
           caption="Số lượng người khám theo tháng (ngoại trú / nội trú)"
           columns={[
