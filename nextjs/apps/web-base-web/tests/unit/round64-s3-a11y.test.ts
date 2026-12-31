@@ -86,13 +86,15 @@ describe('vòng 64 S3 — tiêu điểm sau bấm Tải lại danh sách chính'
 
 describe('vòng 64 S3 — viền tiêu điểm Highlight ở forced-colors', () => {
   it('lớp dùng chung BaseCrudClient ép viền focus-visible về Highlight', () => {
-    // inputCls + btnCls + btnGhostCls + btnDangerCls + hai ô tích.
-    expect(count(crud, 'focus-visible:forced-colors:outline-[Highlight]')).toBe(6);
+    // inputCls + btnCls + btnGhostCls + btnDangerCls + hai ô tích;
+    // vòng 65 thêm 5 vùng nhận tiêu điểm còn sót (xem round65-s3).
+    expect(count(crud, 'focus-visible:forced-colors:outline-[Highlight]')).toBe(11);
     expect(count(crud, 'focus-within:forced-colors:outline-[Highlight]')).toBe(2);
   });
 
   it('ClientsDataPanel ép viền focus-visible về Highlight ở nút tải lại/xóa và ô tìm', () => {
-    expect(count(clients, 'focus-visible:forced-colors:outline-[Highlight]')).toBe(3);
+    // Vòng 65 thêm hộp lỗi, vùng bảng cơ sở, summary (round65-s3).
+    expect(count(clients, 'focus-visible:forced-colors:outline-[Highlight]')).toBe(6);
   });
 });
 
