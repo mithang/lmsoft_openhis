@@ -104,7 +104,7 @@ export function LoginForm() {
             >
               Mở trang đăng nhập chung<span className="sr-only"> (mở trong thẻ mới)</span>
             </a>
-            <p className="text-xs text-slate-500">
+            <p className="text-sm text-slate-500">
               Lưu ý: đã đăng nhập ở hệ thống chung rồi thì mở cổng này sẽ tự vào thẳng.
               Chưa đăng nhập thì dùng biểu mẫu trên — cùng tài
               khoản, cùng hệ xác thực.

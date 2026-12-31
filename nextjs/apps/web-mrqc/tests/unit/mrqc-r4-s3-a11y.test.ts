@@ -167,7 +167,7 @@ describe('MRQC r4 S3 a11y — components', () => {
     expect(noticeTabs.split(FOCUS).length - 1).toBe(2);
     expect(noticeTabs).not.toContain('bg-teal-700');
     expect(noticeTabs).toContain("tab === 'chua-doc' ? 'bg-[#003087] text-white'");
-    expect(logout).toContain('rounded-md bg-white px-2 py-1 text-xs font-medium text-red-800');
+    expect(logout).toContain('rounded-md bg-white px-2 py-1 text-sm font-medium text-red-800'); // r11 S2: chữ >=14px
     expect(patient).toContain(
       `className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 ${FOCUS}"`,
     );
