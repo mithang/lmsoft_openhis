@@ -604,6 +604,26 @@ function scanUnsafeData(
     }
     if (!value || typeof value !== 'object' || seen.has(value)) return;
     seen.add(value);
+    // Vòng 78 S4: thuộc tính accessor (get/set) không bao giờ
+    // có trong JSON thật; đọc giá trị qua entries/phần tử gọi
+    // getter lúc quét rồi zod/caller đọc lại lần nữa nên giá
+    // trị đổi giữa hai lần đọc (bí mật null lúc quét, chuỗi
+    // thật lúc parse) hoặc getter ném lỗi thoát safeParse.
+    // Chốt theo descriptor trước khi đọc bất kỳ giá trị nào;
+    // thuộc tính dữ liệu thường/frozen và []/0/null giữ nguyên.
+    if (
+      Object.values(Object.getOwnPropertyDescriptors(value)).some(
+        (descriptor) =>
+          descriptor.get !== undefined || descriptor.set !== undefined,
+      )
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path,
+        message: 'Dữ liệu trả về chứa thuộc tính accessor không hợp lệ',
+      });
+      return;
+    }
     if (Array.isArray(value)) {
       // Vòng 70 S4: khóa symbol/không liệt kê bị bỏ lặng thành
       // dữ liệu thiếu giả (mẫu envelope-strip vòng 69).
@@ -3972,6 +3992,17 @@ export function parseBaseEnvelope<T>(json: unknown, dataSchema: z.ZodType<T, z.Z
     throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
   }
   const outer = json as Record<string, unknown>;
+  // Vòng 78 S4: envelope accessor (data/code là getter đổi
+  // giá trị giữa các lần đọc của cổng, hoặc ném lỗi) không
+  // phải JSON thật — chốt theo descriptor trước khi đọc.
+  const hasAccessor = (rec: object): boolean =>
+    Object.values(Object.getOwnPropertyDescriptors(rec)).some(
+      (descriptor) =>
+        descriptor.get !== undefined || descriptor.set !== undefined,
+    );
+  if (hasAccessor(outer)) {
+    throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
+  }
   // Vòng 20 S5: khóa bọc trùng khác hoa-thường hoặc httpStatus
   // lệch kiểu (chuỗi "500", null, lẻ) là envelope mơ hồ/lệch
   // đặc tả — trước đây httpStatus chuỗi bị bỏ qua rồi busData
@@ -4039,6 +4070,9 @@ export function parseBaseEnvelope<T>(json: unknown, dataSchema: z.ZodType<T, z.Z
   const envJson: unknown =
     'busData' in outer ? outer['busData'] : 'BusData' in outer ? outer['BusData'] : json;
   if (!envJson || typeof envJson !== 'object' || Array.isArray(envJson)) {
+    throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
+  }
+  if (hasAccessor(envJson)) {
     throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
   }
   const env = envJson as BaseEnvelope;

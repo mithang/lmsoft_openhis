@@ -399,6 +399,26 @@ function scanUnsafeData(data: unknown, ctx: z.RefinementCtx): void {
     }
     if (!value || typeof value !== 'object' || seen.has(value)) return;
     seen.add(value);
+    // Vòng 78 S4: thuộc tính accessor (get/set) không bao giờ
+    // có trong JSON thật; đọc giá trị qua entries/phần tử gọi
+    // getter lúc quét rồi zod/caller đọc lại lần nữa nên giá
+    // trị đổi giữa hai lần đọc (bí mật null lúc quét, chuỗi
+    // thật lúc parse) hoặc getter ném lỗi thoát safeParse.
+    // Chốt theo descriptor trước khi đọc bất kỳ giá trị nào;
+    // thuộc tính dữ liệu thường/frozen và []/0/null giữ nguyên.
+    if (
+      Object.values(Object.getOwnPropertyDescriptors(value)).some(
+        (descriptor) =>
+          descriptor.get !== undefined || descriptor.set !== undefined,
+      )
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path,
+        message: 'Dữ liệu trả về chứa thuộc tính accessor không hợp lệ',
+      });
+      return;
+    }
     if (Array.isArray(value)) {
       // Vòng 70 S4: khóa symbol/không liệt kê bị bỏ lặng thành
       // dữ liệu thiếu giả (mẫu envelope-strip vòng 69).
