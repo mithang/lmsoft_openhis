@@ -1,7 +1,12 @@
+import type { Metadata } from 'next';
 import { requireOperator } from '@/lib/require-operator';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { CatalogClient } from '../CatalogClient';
 import { CatalogPageShell } from '../CatalogPageShell';
+
+export const metadata: Metadata = {
+  title: 'Đối chiếu mã lỗi | Base Web',
+};
 
 export const dynamic = 'force-dynamic';
 

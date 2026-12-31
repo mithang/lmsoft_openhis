@@ -139,6 +139,7 @@ const ASCII_BY_KIND: Record<string, Record<string, string>> = {
     Khoa: 'âm tiết hợp lệ không dấu',
     'Khoa BHYT': 'âm tiết hợp lệ + viết tắt chuẩn bảo hiểm y tế',
     'Khoa cha': 'hai âm tiết hợp lệ không dấu',
+    'Khoa | Base Web': 'âm tiết hợp lệ không dấu + tên riêng cổng (tiêu đề thẻ trang khoa, vòng 92 S2)',
     WeChat: 'tên riêng trường gốc của cơ sở',
     Xem: 'âm tiết hợp lệ không dấu',
   },

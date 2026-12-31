@@ -1,8 +1,13 @@
+import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 import { PremiumCatalogCard, PremiumCatalogHero } from '../../du-lieu-co-ban/PremiumCatalogHero';
 import { PremiumGuideStrip } from '../../danh-muc-thuoc/PremiumGuideStrip';
+
+export const metadata: Metadata = {
+  title: 'Khoản thu phục hồi | Base Web',
+};
 
 export const dynamic = 'force-dynamic';
 

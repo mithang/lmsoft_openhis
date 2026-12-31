@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AppTable } from '@his-next/ui-web';
 // Vòng 46 S2: cảnh báo mẫu 3 trắng trong, một xanh — không nền phấn nhiều màu của hộp dùng chung.
@@ -21,6 +22,10 @@ import { displayUserName } from '@/lib/display-name';
 // hướng, dải truy cập nhanh bốn danh mục dùng nhiều nhất, thẻ chỉ
 // số có vòng mũi tên, nhóm danh mục có huy hiệu số mục thật và dấu
 // › từng mục; số liệu lấy thẳng từ dữ liệu thật.
+export const metadata: Metadata = {
+  title: 'Trang chủ — Quản trị dữ liệu cơ sở | Base Web',
+};
+
 export const dynamic = 'force-dynamic';
 
 interface PageProps {

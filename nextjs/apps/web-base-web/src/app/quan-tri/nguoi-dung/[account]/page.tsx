@@ -1,6 +1,11 @@
+import type { Metadata } from 'next';
 import { requireOperator } from '@/lib/require-operator';
 import { Shell } from '@/components/Shell';
 import { UserDetailClient } from './UserDetailClient';
+
+export const metadata: Metadata = {
+  title: 'Hồ sơ người dùng | Base Web',
+};
 
 export const dynamic = 'force-dynamic';
 

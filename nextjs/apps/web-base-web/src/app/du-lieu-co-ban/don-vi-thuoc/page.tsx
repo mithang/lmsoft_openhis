@@ -1,7 +1,12 @@
+import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 import { PremiumCatalogHero } from '../PremiumCatalogHero';
+
+export const metadata: Metadata = {
+  title: 'Đơn vị thuốc | Base Web',
+};
 
 export const dynamic = 'force-dynamic';
 

@@ -1,8 +1,13 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Shell } from '@/components/Shell';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { TopOrgsClient } from '@/components/TopOrgsClient';
 import { requireOperator } from '@/lib/require-operator';
+
+export const metadata: Metadata = {
+  title: 'Quản lý cơ sở | Base Web',
+};
 
 export const dynamic = 'force-dynamic';
 

@@ -1,8 +1,13 @@
+import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { DiagnoseLookup } from '@/components/DiagnoseLookup';
 import { requireOperator } from '@/lib/require-operator';
 import { PremiumCatalogCard, PremiumCatalogHero } from '../PremiumCatalogHero';
+
+export const metadata: Metadata = {
+  title: 'Danh mục chẩn đoán hệ thống | Base Web',
+};
 
 export const dynamic = 'force-dynamic';
 
