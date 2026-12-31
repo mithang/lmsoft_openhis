@@ -33,7 +33,7 @@ export default async function InspectionExamPage({
         apiPath="/api/qc/can-lam-sang"
         defaultParams={{ jzh: sp.jzh ?? '01000', reportType: 'jy', mzzybz: 'zy', ksrq: '2024-01-01', jsrq: '2026-12-31' }}
         fields={[
-          { name: 'jzh', label: 'Số nhập viện mã khám', placeholder: 'vd. 01000' },
+          { name: 'jzh', label: 'Số nhập viện / mã khám', placeholder: 'vd. 01000' },
           {
             name: 'reportType',
             label: 'Loại đơn',

@@ -20,7 +20,7 @@ export default async function ApplyPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Đơn xin bệnh án</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Đơn đăng ký hồ sơ kiểm soát chất lượng — lọc theo trạng thái, chọn đơn chưa phê duyệt rồi
+        Đơn xin bệnh án — lọc theo trạng thái, chọn đơn chưa phê duyệt rồi
         bấm phê duyệt. Dữ liệu thật từ hệ thống gốc.
       </p>
       <DonXinClient />

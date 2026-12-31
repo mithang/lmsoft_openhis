@@ -172,7 +172,7 @@ export function UserDetailClient({ account }: { account: string }) {
         <h2 id="roles-heading" className="text-lg font-semibold text-slate-900">
           Vai trò đang giữ
         </h2>
-        <div className="mt-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700" data-testid="nguoi-dung-roles">
+        <div className="mt-1 break-words rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700" data-testid="nguoi-dung-roles">
           {rolesError ? (
             <span role="alert">Chưa tải được vai trò: {rolesError}</span>
           ) : roles === null ? (
