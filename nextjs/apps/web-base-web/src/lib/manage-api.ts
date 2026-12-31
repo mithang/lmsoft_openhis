@@ -522,6 +522,38 @@ function hasBrokenGrapheme(text: string): boolean {
               (chars[i - 2].codePointAt(0) ?? -1) === 0x1f3f3
             : true;
       if (!flagJoined) return true;
+      // Vòng 95 S4: thành phần emoji trình bày chữ
+      // (Emoji_Presentation=false: tim/đầu lâu/dấu chuyển
+      // giới/tuyết/sương/xích/mũi tên/mắt/bong bóng/y tế/
+      // cân/máy bay/giới tính/cử tạ/bóng/golf/thám tử)
+      // kề ZWJ bắt buộc VS16 (modifier màu da thay được)
+      // mới thành dãy emoji chuẩn; thiếu VS16 hay VS15
+      // trình bày chữ kề ZWJ là dãy hỏng hai glyph như
+      // keycap thiếu VS16 vòng 93. Ký hiệu chữ đứng một
+      // mình và dãy đủ VS16/modifier giữ nguyên.
+      if (code === 0x200d) {
+        const textPresentation = (c: string | undefined): boolean =>
+          c !== undefined &&
+          /\p{Emoji}/u.test(c) &&
+          !/\p{Emoji_Presentation}/u.test(c);
+        if (textPresentation(prev) || prevCode === 0xfe0e) return true;
+        const suffixCode =
+          i + 2 < chars.length ? (chars[i + 2].codePointAt(0) ?? -1) : -1;
+        if (
+          suffixCode === 0xfe0e &&
+          next !== undefined &&
+          /\p{Extended_Pictographic}/u.test(next)
+        ) {
+          return true;
+        }
+        if (
+          textPresentation(next) &&
+          suffixCode !== 0xfe0f &&
+          !(suffixCode >= 0x1f3fb && suffixCode <= 0x1f3ff)
+        ) {
+          return true;
+        }
+      }
       const joined =
         code === 0x200c
           ? textNeighbor(prev) && textNeighbor(next)
