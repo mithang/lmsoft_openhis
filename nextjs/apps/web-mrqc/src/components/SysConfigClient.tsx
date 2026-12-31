@@ -87,7 +87,7 @@ export function SysConfigClient() {
             onClick={() => void load(requestedKeyword)}>Thử lại</button>
         </div>
       ) : null}
-      {error ? <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
+      {error ? <p id="mrqc-sysconfig-error" role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
       {loadedKeyword !== null && trimmedCode(keyword) !== trimmedCode(loadedKeyword) && !loadError ? (
         <p className="mb-2 text-sm text-slate-600" role="status">
           Từ khóa trên biểu mẫu đã thay đổi nhưng chưa được tìm; danh sách bên dưới vẫn thuộc lần tìm trước
@@ -118,7 +118,7 @@ export function SysConfigClient() {
           <tbody>
             {/* dot-1969: khóa Code trim + chỉ số như mọi bảng khác, không chỉ chỉ số. */}
             {rows.map((row, i) => (
-              <tr key={uniqueRowKey(row.Code, i)} className="cursor-pointer border-t border-slate-100 hover:bg-teal-50"
+              <tr key={uniqueRowKey(row.Code, i)} className="cursor-pointer border-t border-slate-100 hover:bg-slate-100"
                 onClick={() => { setCode(row.Code ?? ''); setValue(row.Value ?? ''); setMsg(''); setError(''); setSavedCode(''); }}>
                 <td className="break-words px-3 py-2">
                   {/* MRQC r1 S3: trước đây chỉ bấm chuột cả dòng mới chọn
@@ -180,10 +180,10 @@ export function SysConfigClient() {
             } finally { setBusy(false); }
           }}>
           <label className="text-sm text-slate-700">Mã cấu hình
-            <input className={inputCls} value={code} onChange={(e) => { setCode(e.target.value); setMsg(''); setError(''); }} required />
+            <input className={inputCls} value={code} onChange={(e) => { setCode(e.target.value); setMsg(''); setError(''); }} required aria-describedby={error ? 'mrqc-sysconfig-error' : undefined} aria-invalid={error ? true : undefined} />
           </label>
           <label className="text-sm text-slate-700">Giá trị mới
-            <input className={inputCls} value={value} onChange={(e) => { setValue(e.target.value); setMsg(''); setError(''); }} required />
+            <input className={inputCls} value={value} onChange={(e) => { setValue(e.target.value); setMsg(''); setError(''); }} required aria-describedby={error ? 'mrqc-sysconfig-error' : undefined} aria-invalid={error ? true : undefined} />
           </label>
           <div className="flex items-end">
             <button className={btnCls} type="submit" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu cấu hình'}</button>

@@ -67,6 +67,7 @@ export function LoginForm() {
               required
               autoComplete="username"
               aria-describedby={error ? 'mrqc-login-error' : undefined}
+              aria-invalid={error ? true : undefined}
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             />
           </label>
@@ -79,6 +80,7 @@ export function LoginForm() {
               required
               autoComplete="current-password"
               aria-describedby={error ? 'mrqc-login-error' : undefined}
+              aria-invalid={error ? true : undefined}
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             />
           </label>
