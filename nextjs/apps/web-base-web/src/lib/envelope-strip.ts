@@ -608,6 +608,36 @@ function hasBrokenGrapheme(text: string): boolean {
                         ? componentRoot === 0x1f344
                         : true;
       if (!componentJoined) return true;
+      // Vòng 100 S4: thành phần nghề nghiệp sau ZWJ (mũ tốt
+      // nghiệp/trường học/lúa/nấu ăn/cờ lê/nhà máy/cặp táp/
+      // kính hiển vi/máy tính/mic/bảng màu/tên lửa/xe cứu
+      // hỏa, dấu y tế/cân/máy bay) chỉ thuộc dãy người/đàn
+      // ông/đàn bà (modifier màu da tùy chọn trước ZWJ, gốc
+      // specializedRoot vòng 97); gốc khác là vô hình thừa
+      // giữa hai glyph như tóc/cờ/xe lăn vòng 92–99. Đứng
+      // một mình giữ nguyên.
+      const professionJoined =
+        nextCode === 0x1f393 ||
+        nextCode === 0x1f3eb ||
+        nextCode === 0x1f33e ||
+        nextCode === 0x1f373 ||
+        nextCode === 0x1f527 ||
+        nextCode === 0x1f3ed ||
+        nextCode === 0x1f4bc ||
+        nextCode === 0x1f52c ||
+        nextCode === 0x1f4bb ||
+        nextCode === 0x1f3a4 ||
+        nextCode === 0x1f3a8 ||
+        nextCode === 0x1f680 ||
+        nextCode === 0x1f692 ||
+        nextCode === 0x2695 ||
+        nextCode === 0x2696 ||
+        nextCode === 0x2708
+          ? specializedRoot === 0x1f9d1 ||
+            specializedRoot === 0x1f468 ||
+            specializedRoot === 0x1f469
+          : true;
+      if (!professionJoined) return true;
       // Vòng 95 S4: thành phần emoji trình bày chữ
       // (Emoji_Presentation=false: tim/đầu lâu/dấu chuyển
       // giới/tuyết/sương/xích/mũi tên/mắt/bong bóng/y tế/
