@@ -151,8 +151,10 @@ describe('vòng 60 S2 — vạch trái hộp cảnh báo/trạng thái đúng m�
 
     const detail = strip(read('src/components/DetailGroups.tsx'));
     expect(detail).toContain('data-testid="detail-groups-empty"');
+    // Vòng 61 S2: hai hộp rỗng DetailGroups trắng căn trái,
+    // không còn căn giữa nền xám.
     expect(
-      detail.match(/text-center text-sm font-semibold text-\[#003087\]/g),
+      detail.match(/text-left text-sm font-semibold leading-6 text-\[#003087\]/g),
     ).toHaveLength(2);
     expect(detail).toContain(
       '<span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Chưa có thông tin chi tiết để hiển thị.</span>',

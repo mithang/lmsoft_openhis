@@ -45,8 +45,11 @@ describe('vòng 27 S2 nhóm chi tiết mẫu 3 (cập nhật vòng 36 S1)', () =
     expect(src).toContain('text-[#212b32]');
   });
 
-  it('trạng thái rỗng viền đứt căn giữa, giữ nguyên câu chữ trung thực', () => {
-    expect(src).toContain('border border-dashed border-[#d8dde0]');
+  it('trạng thái rỗng trắng vạch trái một xanh căn trái (vòng 61 S2), giữ nguyên câu chữ trung thực', () => {
+    expect(src).toContain(
+      'rounded-none border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white',
+    );
+    expect(src).not.toContain('border-dashed');
     expect(src).toContain('Chưa có thông tin chi tiết để hiển thị.');
     expect(src).toContain('Nhóm này chưa có thông tin chi tiết.');
     expect(src).toContain("r.value.trim() === '' ? '—' : r.value");
@@ -64,7 +67,8 @@ describe('vòng 27 S2 không đổi nghiệp vụ, đích chạm và tương ph�
     expect(src).not.toMatch(/method:\s*'(POST|PUT|PATCH|DELETE)'/);
     expect(src).not.toContain('fetch(');
     expect(src).not.toMatch(/\b(teal|emerald|amber|indigo|violet|purple|fuchsia|slate)-[0-9]/);
-    expect(src).toContain('bg-[#f0f4f5]');
+    // Vòng 61 S2: hộp rỗng bỏ nền xám, về trắng mẫu 3.
+    expect(src).not.toContain('bg-[#f0f4f5]');
     expect(src).not.toContain('var(--his-ocean-');
   });
 
