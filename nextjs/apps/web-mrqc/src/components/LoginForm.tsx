@@ -64,7 +64,7 @@ export function LoginForm() {
               onChange={(e) => { setUsername(e.target.value); setError(null); }}
               required
               autoComplete="username"
-              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
@@ -75,7 +75,7 @@ export function LoginForm() {
               onChange={(e) => { setPassword(e.target.value); setError(null); }}
               required
               autoComplete="current-password"
-              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             />
           </label>
           <AppButton type="submit" loading={loading}>
@@ -89,9 +89,9 @@ export function LoginForm() {
               href={`${SSO_URL}/Login/Index`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             >
-              Mở trang đăng nhập chung
+              Mở trang đăng nhập chung<span className="sr-only"> (mở trong thẻ mới)</span>
             </a>
             <p className="text-xs text-slate-500">
               Lưu ý: đã đăng nhập ở hệ thống chung rồi thì mở cổng này sẽ tự vào thẳng.

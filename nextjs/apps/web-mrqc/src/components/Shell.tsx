@@ -128,7 +128,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
       {/* Bỏ qua điều hướng — tới thẳng nội dung chính (bàn phím / screen reader). */}
       <a
         href="#mrqc-main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#003087]"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:inline-flex focus:min-h-[44px] focus:items-center focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#003087]"
       >
         Bỏ qua điều hướng — tới nội dung chính
       </a>
@@ -167,7 +167,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                     href={item.href}
                     prefetch={false}
                     aria-current={active ? 'page' : undefined}
-                    className={`flex min-h-[44px] items-center whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium ${
+                    className={`flex min-h-[44px] items-center whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${
                       active
                         ? 'border-[#003087] font-bold text-[#003087]'
                         : 'border-transparent text-slate-800 hover:bg-slate-100 hover:text-[#003087]'
@@ -185,8 +185,9 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                   type="button"
                   aria-haspopup="true"
                   aria-expanded={open}
+                  aria-controls={`mrqc-nav-group-${g.name}`}
                   onClick={() => setOpenGroup(open ? null : g.name)}
-                  className={`flex min-h-[44px] items-center gap-1 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium ${
+                  className={`flex min-h-[44px] items-center gap-1 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${
                     groupActive
                       ? 'border-[#003087] font-bold text-[#003087]'
                       : 'border-transparent text-slate-800 hover:bg-slate-100 hover:text-[#003087]'
@@ -199,7 +200,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                   </span>
                 </button>
                 {open ? (
-                  <ul className="absolute left-0 top-full z-50 w-64 max-w-[calc(100vw-1rem)] border border-slate-300 bg-white py-1 shadow-lg">
+                  <ul id={`mrqc-nav-group-${g.name}`} className="absolute left-0 top-full z-50 w-64 max-w-[calc(100vw-1rem)] border border-slate-300 bg-white py-1 shadow-lg">
                     {g.items.map((item) => {
                       const active = pathname === item.href;
                       return (
@@ -208,7 +209,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                             href={item.href}
                             prefetch={false}
                             aria-current={active ? 'page' : undefined}
-                            className={`flex min-h-[44px] items-center px-4 py-2 text-sm ${
+                            className={`flex min-h-[44px] items-center px-4 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${
                               active
                                 ? 'bg-slate-100 font-bold text-[#003087]'
                                 : 'text-slate-800 hover:bg-slate-100 hover:text-[#003087]'
@@ -242,7 +243,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
 
       {realMenu ? (
         <details open className="border-b border-slate-300 bg-white px-4 py-2">
-          <summary className="min-h-[44px] cursor-pointer py-2 text-sm font-semibold text-[#003087]">
+          <summary className="min-h-[44px] cursor-pointer py-2 text-sm font-semibold text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
             Menu hệ thống — quản trị viên ({realMenu.total} mục, chỉ để xem)
           </summary>
           <div

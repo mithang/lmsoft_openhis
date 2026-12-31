@@ -229,7 +229,7 @@ export function HangMucClient() {
   }
 
   const inputCls =
-    'min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600';
+    'min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
 
   return (
     <div className="mt-4">
@@ -264,9 +264,9 @@ export function HangMucClient() {
       </form>
 
       {typesError ? (
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
-          <span>{typesError} Danh sách loại mẫu trống ở đây không có nghĩa là chưa có loại mẫu nào — vẫn nhập mã trực tiếp được.</span>
-          <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold"
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+          <span role="alert">{typesError} Danh sách loại mẫu trống ở đây không có nghĩa là chưa có loại mẫu nào — vẫn nhập mã trực tiếp được.</span>
+          <button type="button" aria-label="Thử lại tải danh sách loại mẫu bệnh án" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             onClick={() => void loadTypes()}>Thử lại</button>
         </div>
       ) : null}
@@ -277,9 +277,9 @@ export function HangMucClient() {
         </p>
       ) : null}
       {loadError ? (
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
-          <span>{loadError} Danh sách trống ở đây không có nghĩa là loại mẫu chưa có hạng mục.</span>
-          <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold" disabled={loading}
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+          <span role="alert">{loadError} Danh sách trống ở đây không có nghĩa là loại mẫu chưa có hạng mục.</span>
+          <button type="button" aria-label="Thử lại tải danh sách hạng mục" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" disabled={loading}
             onClick={() => void load(requestedFor ?? blmbId)}>Thử lại</button>
         </div>
       ) : null}
@@ -424,7 +424,7 @@ export function HangMucClient() {
           {form.Id ? (
             <button
               type="button"
-              className="min-h-[44px] rounded-md border border-slate-300 px-4 text-sm"
+              className="min-h-[44px] rounded-md border border-slate-300 px-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
               onClick={() => setForm({ Id: '', Name: '', Bllmbmc: '', zklx: '', Score: '0', Remark: '', Px: '' })}
             >
               Hủy sửa

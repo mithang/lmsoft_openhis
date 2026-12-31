@@ -204,7 +204,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
   }
 
   const inputCls =
-    'min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600';
+    'min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
 
   return (
     <div className="mt-4">
@@ -251,16 +251,16 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       </form>
 
       {typesError ? (
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
-          <span>{typesError} Danh sách loại mẫu trống ở đây không có nghĩa là chưa có loại mẫu nào — vẫn nhập mã trực tiếp được.</span>
-          <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold"
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+          <span role="alert">{typesError} Danh sách loại mẫu trống ở đây không có nghĩa là chưa có loại mẫu nào — vẫn nhập mã trực tiếp được.</span>
+          <button type="button" aria-label="Thử lại tải danh sách loại mẫu bệnh án" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             onClick={() => void loadTypes()}>Thử lại</button>
         </div>
       ) : null}
       {loadError ? (
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
-          <span>{loadError} Bảng trống ở đây không có nghĩa là loại mẫu chưa có hạng mục chấm điểm.</span>
-          <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold" disabled={loading}
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+          <span role="alert">{loadError} Bảng trống ở đây không có nghĩa là loại mẫu chưa có hạng mục chấm điểm.</span>
+          <button type="button" aria-label="Thử lại tải bảng chấm điểm" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" disabled={loading}
             onClick={() => void load(requestedFor ?? undefined)}>Thử lại</button>
         </div>
       ) : null}
@@ -301,7 +301,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
                   aria-label={`Số lỗi hạng mục ${fmt(r.Code)}`}
                   value={qxs[String(r.__qxsKey)] ?? '0'}
                   onChange={(e) => setQxs({ ...qxs, [String(r.__qxsKey)]: e.target.value })}
-                  className="min-h-[44px] w-24 rounded-md border border-slate-300 px-2 text-base"
+                  className="min-h-[44px] w-24 rounded-md border border-slate-300 px-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                 />
               ),
             },

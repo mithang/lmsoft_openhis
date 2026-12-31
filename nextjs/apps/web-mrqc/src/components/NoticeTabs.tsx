@@ -91,7 +91,7 @@ export function NoticeTabs() {
           data-testid="notice-tab-chua-doc"
           onClick={() => setTab('chua-doc')}
           onKeyDown={onTabKeyDown}
-          className={`min-h-[44px] rounded-md px-4 py-2 text-sm font-medium ${tab === 'chua-doc' ? 'bg-teal-700 text-white' : 'bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100'}`}
+          className={`min-h-[44px] rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${tab === 'chua-doc' ? 'bg-[#003087] text-white' : 'bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100'}`}
         >
           Chưa đọc
         </button>
@@ -105,7 +105,7 @@ export function NoticeTabs() {
           data-testid="notice-tab-cho-xu-ly"
           onClick={() => setTab('cho-xu-ly')}
           onKeyDown={onTabKeyDown}
-          className={`min-h-[44px] rounded-md px-4 py-2 text-sm font-medium ${tab === 'cho-xu-ly' ? 'bg-teal-700 text-white' : 'bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100'}`}
+          className={`min-h-[44px] rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${tab === 'cho-xu-ly' ? 'bg-[#003087] text-white' : 'bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100'}`}
         >
           Chờ xử lý
         </button>
