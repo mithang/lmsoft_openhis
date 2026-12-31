@@ -27,9 +27,9 @@ export default async function UsersPage() {
           <h1 className="mt-2 break-words text-2xl font-bold tracking-tight text-[#1F2A33] sm:text-3xl">Quản trị người dùng</h1>
           <p className="mt-2 max-w-none text-sm leading-6 text-[#42525E]">Danh sách người dùng của tổ chức hiện tại — dữ liệu thật từ hệ thống gốc. Bấm mã tài khoản hoặc “Xem chi tiết” để mở hồ sơ người dùng.</p>
           <ul className="mt-4 flex flex-wrap gap-2" aria-label="Phạm vi trang">
-            <li className="inline-flex min-h-[44px] items-center rounded-[2px] border border-[#D0D7DE] bg-white px-3 py-1 text-sm font-semibold text-[#1F2A33]">Dữ liệu thật từ hệ thống gốc</li>
-            <li className="inline-flex min-h-[44px] items-center rounded-[2px] border border-[#D0D7DE] bg-white px-3 py-1 text-sm font-semibold text-[#1F2A33]">Tìm theo tên, tài khoản và khoa</li>
-            <li className="inline-flex min-h-[44px] items-center rounded-[2px] border border-[#D0D7DE] bg-white px-3 py-1 text-sm font-semibold text-[#1F2A33]">Khóa, mở khóa ở mục quản trị bên dưới</li>
+            <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#1F2A33] shadow-none">Dữ liệu thật từ hệ thống gốc</li>
+            <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#1F2A33] shadow-none">Tìm theo tên, tài khoản và khoa</li>
+            <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#1F2A33] shadow-none">Khóa, mở khóa ở mục quản trị bên dưới</li>
           </ul>
         </div>
         </section>

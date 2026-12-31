@@ -182,7 +182,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           Danh mục điều hướng gồm các nhóm quản trị hệ thống, tổ chức, dữ liệu cơ bản và chức năng bổ sung, chưa lọc theo vai trò.
           Danh mục theo vai trò lấy từ hệ thống gốc.
         </p>
-        <p className="mt-4 inline-flex max-w-full items-center gap-2 break-words rounded-sm border border-[#D0D7DE] bg-white px-3 py-1.5 text-xs font-semibold text-[#1F2A33]">
+        <p className="mt-4 flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-xs font-semibold text-[#1F2A33] shadow-none">
           <span aria-hidden="true" className={blockedCount === 0 ? 'h-2 w-2 shrink-0 rounded-full bg-[#003087]' : 'h-2 w-2 shrink-0 rounded-full bg-red-700'} />
           {blockedCount === 0
             ? 'Trạng thái kết nối: tất cả 5 nguồn dữ liệu đang kết nối'
@@ -202,7 +202,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               key={item.href}
               prefetch={false}
               href={item.href}
-              className={`inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 break-words rounded-sm px-3 py-2 text-center text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 ${
+              className={`inline-flex min-h-[44px] min-w-0 items-center justify-start gap-1.5 break-words rounded-sm px-3 py-2 text-left text-sm font-semibold shadow-none sm:flex-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 ${
                 index === 0
                   ? 'bg-[#003087] text-white shadow-none hover:underline'
                   : 'border border-[#768692] bg-white text-[#003087] hover:bg-[#F0F4F5]'

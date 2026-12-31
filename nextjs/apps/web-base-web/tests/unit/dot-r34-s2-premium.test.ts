@@ -54,7 +54,7 @@ describe('vòng 34 S2 giới thiệu nền tảng mẫu 3 (cập nhật vòng 38
   it('ba mục điểm chính trắng tối thiểu 44px chữ text-sm, chấm xanh giữ nguyên', () => {
     expect(
       about.match(
-        /inline-flex min-h-\[44px\] items-center gap-2 rounded-sm border border-\[#D0D7DE\] bg-white px-4 py-2 text-sm font-semibold text-\[#1F2A33\]/g,
+        /flex min-h-\[44px\] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-\[#D0D7DE\] border-l-4 border-l-\[#003087\] bg-white px-4 py-2 text-left text-sm font-semibold text-\[#1F2A33\] shadow-none/g,
       ),
     ).toHaveLength(3);
     expect(about.match(/h-1\.5 w-1\.5 shrink-0 rounded-full bg-\[#003087\]/g)).toHaveLength(4);

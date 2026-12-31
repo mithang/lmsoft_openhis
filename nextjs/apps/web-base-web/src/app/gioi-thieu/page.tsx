@@ -56,9 +56,9 @@ export default async function AboutPage() {
               Trang tĩnh — nội dung giữ nguyên từ trang giới thiệu của bản gốc (không có dữ liệu máy chủ).
             </p>
             <ul aria-label="Điểm chính" className="mt-5 flex flex-wrap gap-2.5">
-              <li className="inline-flex min-h-[44px] max-w-full items-center gap-2 break-words rounded-sm border border-[#D0D7DE] bg-white px-4 py-2 text-sm font-semibold text-[#1F2A33]"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />Mã nguồn mở</li>
-              <li className="inline-flex min-h-[44px] max-w-full items-center gap-2 break-words rounded-sm border border-[#D0D7DE] bg-white px-4 py-2 text-sm font-semibold text-[#1F2A33]"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />Giấy phép Apache License 2.0</li>
-              <li className="inline-flex min-h-[44px] max-w-full items-center gap-2 break-words rounded-sm border border-[#D0D7DE] bg-white px-4 py-2 text-sm font-semibold text-[#1F2A33]"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />Nhiều loại cơ sở dữ liệu</li>
+              <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#1F2A33] shadow-none"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />Mã nguồn mở</li>
+              <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#1F2A33] shadow-none"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />Giấy phép Apache License 2.0</li>
+              <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#1F2A33] shadow-none"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />Nhiều loại cơ sở dữ liệu</li>
             </ul>
           </div>
           <span

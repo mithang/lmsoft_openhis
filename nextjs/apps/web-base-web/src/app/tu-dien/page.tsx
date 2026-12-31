@@ -50,15 +50,15 @@ export default async function Page() {
             ở cổng mới, phần <strong className="text-[#1F2A33]">đọc</strong> đã có trang dữ liệu thật riêng, phần ghi ở mục quản trị bên dưới.
           </p>
           <ul aria-label="Điểm chính" className="mt-4 flex flex-wrap gap-2">
-            <li className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#1F2A33]">
+            <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#1F2A33] shadow-none">
               <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#003087]" />
               Loại từ điển dùng chung toàn hệ thống
             </li>
-            <li className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#1F2A33]">
+            <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#1F2A33] shadow-none">
               <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#003087]" />
               Mục con theo từng loại, đếm trực tiếp từ dữ liệu thật
             </li>
-            <li className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#1F2A33]">
+            <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#1F2A33] shadow-none">
               <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#003087]" />
               Dữ liệu thật, chỉ đọc ở phần xem
             </li>

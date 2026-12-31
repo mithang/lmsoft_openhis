@@ -32,9 +32,9 @@ export default async function Page() {
           <h1 id="ung-dung-tieu-de" className="mt-2 break-words text-2xl font-extrabold tracking-tight text-[#003087] sm:text-3xl">Ứng dụng hệ thống</h1>
           <p className="mt-2 w-full max-w-none text-sm leading-6 text-[#42525E]">Các ứng dụng đã đăng ký trong hệ thống (mã ứng dụng, tên, loại cấp quyền và tên miền) — dữ liệu thật qua hệ thống gốc, chỉ đọc, chỉ gồm ứng dụng đang hoạt động.</p>
           <ul className="mt-4 flex flex-wrap gap-2" aria-label="Phạm vi trang">
-            <li className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#1F2A33]"><span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#003087]" />Dữ liệu thật từ hệ thống gốc</li>
-            <li className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#1F2A33]"><span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#003087]" />Chỉ ứng dụng đang hoạt động</li>
-            <li className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#1F2A33]"><span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#003087]" />Thêm, sửa, xóa ở mục quản trị bên dưới</li>
+            <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#1F2A33] shadow-none"><span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#003087]" />Dữ liệu thật từ hệ thống gốc</li>
+            <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#1F2A33] shadow-none"><span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#003087]" />Chỉ ứng dụng đang hoạt động</li>
+            <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#1F2A33] shadow-none"><span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#003087]" />Thêm, sửa, xóa ở mục quản trị bên dưới</li>
           </ul>
         </div>
         </section>
