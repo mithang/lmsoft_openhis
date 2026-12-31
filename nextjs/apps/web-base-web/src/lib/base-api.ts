@@ -273,39 +273,138 @@ const SECRET_KEYS = new Set([
   'authorization',
   'cookie',
   'setcookie',
+  'sessionid',
 ]);
-function makeSecretKeyRefine(allowedTopKey?: string) {
-  return (data: unknown, ctx: z.RefinementCtx): void => {
-    const seen = new Set<object>();
-    const scan = (value: unknown, path: Array<string | number>): void => {
-      if (!value || typeof value !== 'object' || seen.has(value)) return;
-      seen.add(value);
-      if (Array.isArray(value)) {
-        value.forEach((item, index) => scan(item, [...path, index]));
-        return;
-      }
-      for (const [key, val] of Object.entries(
-        value as Record<string, unknown>,
-      )) {
-        const normalized = key.toLowerCase().replace(/[_-]/g, '');
-        if (
-          SECRET_KEYS.has(normalized) &&
-          val !== null &&
-          val !== undefined &&
-          !(path.length === 0 && key === allowedTopKey)
-        ) {
+// Vòng 68 S4: exact-match còn sót biến thể hậu tố (accessKey
+// ở họ chưa có trong tập, authToken/newPassword/passwordHash/
+// jwtSecret/userPwd/sessionId/proxyAuthorization/sessionCookie
+// và khóa đệm khoảng trắng) — chính sách users.ts vòng 52 đã
+// coi các hậu tố này nhạy cảm nên nay so khóa theo chứa/hậu tố
+// như users.ts, riêng cờ mustChangePassword bool thật giữ
+// nguyên. Cùng quét này chốt khóa __proto__/constructor/
+// prototype mọi cấp (zod bỏ lặng __proto__ cấp object khai
+// báo nên quét hậu kiểm không thấy, phải quét cả input trước
+// parse và prototype bị đổi), lỗ mảng thưa
+// lồng trong trường lạ (forEach bỏ qua lỗ, JSON thành null
+// giả) và giá trị không phải JSON (hàm/symbol/BigInt/số không
+// hữu hạn/object không thuần) — []/0/null thật giữ nguyên.
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+function isSecretKey(key: string): boolean {
+  const normalized = key.toLowerCase().replace(/[_\-\s.]+/g, '');
+  if (normalized === 'mustchangepassword') return false;
+  return (
+    SECRET_KEYS.has(normalized) ||
+    normalized.includes('password') ||
+    normalized.includes('secretkey') ||
+    normalized.endsWith('pwd') ||
+    normalized.endsWith('token') ||
+    normalized.endsWith('secret') ||
+    normalized.endsWith('apikey') ||
+    normalized.endsWith('accesskey') ||
+    normalized.endsWith('privatekey') ||
+    normalized.endsWith('authorization') ||
+    normalized.endsWith('cookie') ||
+    normalized.endsWith('sessionid')
+  );
+}
+function scanUnsafeData(
+  data: unknown,
+  ctx: z.RefinementCtx,
+  allowedTopKey?: string,
+): void {
+  const seen = new Set<object>();
+  const scanEntry = (
+    key: string,
+    val: unknown,
+    path: Array<string | number>,
+  ): void => {
+    if (UNSAFE_KEYS.has(key)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [...path, key],
+        message: 'Dữ liệu trả về chứa khóa không an toàn',
+      });
+    } else if (
+      isSecretKey(key) &&
+      val !== null &&
+      val !== undefined &&
+      !(path.length === 0 && key === allowedTopKey)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [...path, key],
+        message: 'Dữ liệu trả về chứa trường bí mật không hợp lệ',
+      });
+    } else {
+      scan(val, [...path, key]);
+    }
+  };
+  const scan = (value: unknown, path: Array<string | number>): void => {
+    if (
+      typeof value === 'function' ||
+      typeof value === 'symbol' ||
+      typeof value === 'bigint' ||
+      (typeof value === 'number' && !Number.isFinite(value))
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path,
+        message: 'Dữ liệu trả về chứa giá trị không phải JSON',
+      });
+      return;
+    }
+    if (!value || typeof value !== 'object' || seen.has(value)) return;
+    seen.add(value);
+    if (Array.isArray(value)) {
+      for (let i = 0; i < value.length; i += 1) {
+        if (!(i in value)) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            path: [...path, key],
-            message: 'Dữ liệu trả về chứa trường bí mật không hợp lệ',
+            path: [...path, i],
+            message: 'Dữ liệu trả về chứa mảng thưa không hợp lệ',
           });
         } else {
-          scan(val, [...path, key]);
+          scan(value[i], [...path, i]);
         }
       }
-    };
-    scan(data, []);
+      for (const key of Object.keys(value)) {
+        if (!/^(0|[1-9]\d*)$/.test(key) || Number(key) >= value.length) {
+          scanEntry(key, (value as unknown as Record<string, unknown>)[key], path);
+        }
+      }
+      return;
+    }
+    const proto: unknown = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path,
+        message: 'Dữ liệu trả về chứa đối tượng không thuần',
+      });
+      return;
+    }
+    for (const [key, val] of Object.entries(
+      value as Record<string, unknown>,
+    )) {
+      scanEntry(key, val, path);
+    }
   };
+  scan(data, []);
+}
+function makeSecretKeyRefine(allowedTopKey?: string) {
+  return (data: unknown, ctx: z.RefinementCtx): void =>
+    scanUnsafeData(data, ctx, allowedTopKey);
+}
+// Vòng 68 S4: quét input trước parse (zod bỏ lặng khóa
+// __proto__ cấp object khai báo) rồi quét lại output.
+function checkedSchema<T>(
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  allowedTopKey?: string,
+) {
+  return z
+    .unknown()
+    .superRefine((data, ctx) => scanUnsafeData(data, ctx, allowedTopKey))
+    .pipe(schema);
 }
 const rejectSecretKeys = makeSecretKeyRefine();
 const rejectSecretKeysExceptToken = makeSecretKeyRefine('token');
@@ -410,12 +509,22 @@ export function makeBasePagedSchema<T extends Record<string, unknown>>(
     // records và trang object 501 dòng vẫn qua guard dùng
     // chung thành phân trang giả; nhánh mảng trần là toàn bộ
     // danh sách nên không áp trần 500 ở trên.
+    // Vòng 68 S4: rows là đúng một trang cắt nên số dòng mỗi
+    // trang >= rows.length, do đó total = ceil(records /
+    // rows-trang) <= ceil(records / rows.length) khi trang có
+    // dòng, và trang <= total không bao giờ rỗng khi
+    // records > 0 (trang vượt cuối rỗng vẫn thật). Trước đây
+    // trang đầu rỗng cạnh records > 0 và total vượt trần trên
+    // (10 dòng/trang, 50 bản ghi, total 10) vẫn qua thành
+    // phân trang/tổng giả.
     if (
       v.records < v.rows.length ||
       (v.records === 0) !== (v.total === 0) ||
       v.rows.length > 500 ||
       v.total > v.records ||
-      v.total < Math.ceil(v.records / 500)
+      v.total < Math.ceil(v.records / 500) ||
+      (v.rows.length === 0 && v.records > 0 && v.page <= v.total) ||
+      (v.rows.length > 0 && v.total > Math.ceil(v.records / v.rows.length))
     ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -561,10 +670,15 @@ function treeNodesSchema<T extends { id: string; value?: unknown }>(
     const seen = new Set<string>();
     for (const node of nodes) {
       const id = node.id.trim();
+      // Vòng 68 S4: so trùng hạ thường như AuthOrgNodes vòng
+      // 61 — SQL Server so Id không phân biệt hoa-thường nên
+      // hai nút chỉ khác hoa-thường là cùng danh tính, nội
+      // dung khác nhau là payload mơ hồ, không gộp lặng.
+      const key = id.toLowerCase();
       if (
         id === '*' ||
         /^[+-]?(Infinity|NaN)$/.test(id) ||
-        seen.has(id) ||
+        seen.has(key) ||
         // Năm action chọn cây truyền value chính là id; lệch là
         // payload không còn đúng Node() gốc.
         (valueEqualsId && node.value !== node.id)
@@ -575,7 +689,7 @@ function treeNodesSchema<T extends { id: string; value?: unknown }>(
         });
         return z.NEVER;
       }
-      seen.add(id);
+      seen.add(key);
     }
     return nodes;
   });
@@ -3339,11 +3453,16 @@ function isClientsDataValue(data: unknown): boolean {
   for (const org of data.topOrganize) {
     if (!isPlainRecordValue(org)) return false;
     if (Object.keys(org).sort().join(',') !== 'Code,Id,Name,ShortName,zt') return false;
-    if (typeof org.Id !== 'string' || !org.Id.trim() || seenOrgIds.has(org.Id)) return false;
+    if (typeof org.Id !== 'string' || !org.Id.trim()) return false;
+    // Vòng 68 S4: so trùng Id bỏ khoảng trắng bao + hạ thường
+    // theo so sánh SQL Server như các họ rows khác; trùng
+    // khác nội dung là payload mơ hồ, không giữ cả hai.
+    const orgKey = org.Id.trim().toLowerCase();
+    if (seenOrgIds.has(orgKey)) return false;
     for (const field of ['Code', 'Name', 'ShortName', 'zt'] as const) {
       if (org[field] !== null && typeof org[field] !== 'string') return false;
     }
-    seenOrgIds.add(org.Id);
+    seenOrgIds.add(orgKey);
   }
   return true;
 }
@@ -3531,6 +3650,12 @@ export function parseBaseEnvelope<T>(json: unknown, dataSchema: z.ZodType<T, z.Z
   if (
     ['code', 'data', 'msg', 'sub_code', 'sub_msg'].some(
       (name) => keysNamed(envJson as Record<string, unknown>, name).length > 1,
+    ) ||
+    // Vòng 68 S4: khóa prototype ở envelope/bọc ngoài là lệch
+    // spec, không bỏ lặng rồi nhận phần còn lại.
+    Object.keys(outer).some((k) => UNSAFE_KEYS.has(k)) ||
+    Object.keys(envJson as Record<string, unknown>).some((k) =>
+      UNSAFE_KEYS.has(k),
     )
   ) {
     throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
@@ -3557,6 +3682,13 @@ export function parseBaseEnvelope<T>(json: unknown, dataSchema: z.ZodType<T, z.Z
     throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
   }
   if (env.data === null) return null as T;
+  // Vòng 68 S4: quét input trước parse — zod bỏ lặng khóa
+  // __proto__ cấp object khai báo nên schema hậu kiểm không
+  // thấy. Cho qua token cấp ngoài ở bước này vì GetToken hợp
+  // lệ; schema từng action vẫn chốt khóa bí mật sau parse.
+  if (!checkedSchema(z.unknown(), 'token').safeParse(env.data).success) {
+    throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
+  }
   const parsed = dataSchema.safeParse(env.data);
   if (!parsed.success) {
     throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');

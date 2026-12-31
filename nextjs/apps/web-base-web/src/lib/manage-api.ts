@@ -81,39 +81,138 @@ const SECRET_KEYS = new Set([
   'authorization',
   'cookie',
   'setcookie',
+  'sessionid',
 ]);
-function makeSecretKeyRefine(allowedTopKey?: string) {
-  return (data: unknown, ctx: z.RefinementCtx): void => {
-    const seen = new Set<object>();
-    const scan = (value: unknown, path: Array<string | number>): void => {
-      if (!value || typeof value !== 'object' || seen.has(value)) return;
-      seen.add(value);
-      if (Array.isArray(value)) {
-        value.forEach((item, index) => scan(item, [...path, index]));
-        return;
-      }
-      for (const [key, val] of Object.entries(
-        value as Record<string, unknown>,
-      )) {
-        const normalized = key.toLowerCase().replace(/[_-]/g, '');
-        if (
-          SECRET_KEYS.has(normalized) &&
-          val !== null &&
-          val !== undefined &&
-          !(path.length === 0 && key === allowedTopKey)
-        ) {
+// Vòng 68 S4: exact-match còn sót biến thể hậu tố (accessKey
+// ở họ chưa có trong tập, authToken/newPassword/passwordHash/
+// jwtSecret/userPwd/sessionId/proxyAuthorization/sessionCookie
+// và khóa đệm khoảng trắng) — chính sách users.ts vòng 52 đã
+// coi các hậu tố này nhạy cảm nên nay so khóa theo chứa/hậu tố
+// như users.ts, riêng cờ mustChangePassword bool thật giữ
+// nguyên. Cùng quét này chốt khóa __proto__/constructor/
+// prototype mọi cấp (zod bỏ lặng __proto__ cấp object khai
+// báo nên quét hậu kiểm không thấy, phải quét cả input trước
+// parse và prototype bị đổi), lỗ mảng thưa
+// lồng trong trường lạ (forEach bỏ qua lỗ, JSON thành null
+// giả) và giá trị không phải JSON (hàm/symbol/BigInt/số không
+// hữu hạn/object không thuần) — []/0/null thật giữ nguyên.
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+function isSecretKey(key: string): boolean {
+  const normalized = key.toLowerCase().replace(/[_\-\s.]+/g, '');
+  if (normalized === 'mustchangepassword') return false;
+  return (
+    SECRET_KEYS.has(normalized) ||
+    normalized.includes('password') ||
+    normalized.includes('secretkey') ||
+    normalized.endsWith('pwd') ||
+    normalized.endsWith('token') ||
+    normalized.endsWith('secret') ||
+    normalized.endsWith('apikey') ||
+    normalized.endsWith('accesskey') ||
+    normalized.endsWith('privatekey') ||
+    normalized.endsWith('authorization') ||
+    normalized.endsWith('cookie') ||
+    normalized.endsWith('sessionid')
+  );
+}
+function scanUnsafeData(
+  data: unknown,
+  ctx: z.RefinementCtx,
+  allowedTopKey?: string,
+): void {
+  const seen = new Set<object>();
+  const scanEntry = (
+    key: string,
+    val: unknown,
+    path: Array<string | number>,
+  ): void => {
+    if (UNSAFE_KEYS.has(key)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [...path, key],
+        message: 'Dữ liệu trả về chứa khóa không an toàn',
+      });
+    } else if (
+      isSecretKey(key) &&
+      val !== null &&
+      val !== undefined &&
+      !(path.length === 0 && key === allowedTopKey)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [...path, key],
+        message: 'Dữ liệu trả về chứa trường bí mật không hợp lệ',
+      });
+    } else {
+      scan(val, [...path, key]);
+    }
+  };
+  const scan = (value: unknown, path: Array<string | number>): void => {
+    if (
+      typeof value === 'function' ||
+      typeof value === 'symbol' ||
+      typeof value === 'bigint' ||
+      (typeof value === 'number' && !Number.isFinite(value))
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path,
+        message: 'Dữ liệu trả về chứa giá trị không phải JSON',
+      });
+      return;
+    }
+    if (!value || typeof value !== 'object' || seen.has(value)) return;
+    seen.add(value);
+    if (Array.isArray(value)) {
+      for (let i = 0; i < value.length; i += 1) {
+        if (!(i in value)) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            path: [...path, key],
-            message: 'Dữ liệu trả về chứa trường bí mật không hợp lệ',
+            path: [...path, i],
+            message: 'Dữ liệu trả về chứa mảng thưa không hợp lệ',
           });
         } else {
-          scan(val, [...path, key]);
+          scan(value[i], [...path, i]);
         }
       }
-    };
-    scan(data, []);
+      for (const key of Object.keys(value)) {
+        if (!/^(0|[1-9]\d*)$/.test(key) || Number(key) >= value.length) {
+          scanEntry(key, (value as unknown as Record<string, unknown>)[key], path);
+        }
+      }
+      return;
+    }
+    const proto: unknown = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path,
+        message: 'Dữ liệu trả về chứa đối tượng không thuần',
+      });
+      return;
+    }
+    for (const [key, val] of Object.entries(
+      value as Record<string, unknown>,
+    )) {
+      scanEntry(key, val, path);
+    }
   };
+  scan(data, []);
+}
+function makeSecretKeyRefine(allowedTopKey?: string) {
+  return (data: unknown, ctx: z.RefinementCtx): void =>
+    scanUnsafeData(data, ctx, allowedTopKey);
+}
+// Vòng 68 S4: quét input trước parse (zod bỏ lặng khóa
+// __proto__ cấp object khai báo) rồi quét lại output.
+function checkedSchema<T>(
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  allowedTopKey?: string,
+) {
+  return z
+    .unknown()
+    .superRefine((data, ctx) => scanUnsafeData(data, ctx, allowedTopKey))
+    .pipe(schema);
 }
 const rejectSecretKeys = makeSecretKeyRefine();
 const rejectSecretKeysExceptToken = makeSecretKeyRefine('Token');
@@ -122,11 +221,14 @@ const rejectSecretKeysExceptToken = makeSecretKeyRefine('Token');
 // là JWT ASCII không khoảng trắng; chuỗi trắng/chứa khoảng trắng
 // là lệch đặc tả, từ chối tại schema thay vì đệm rồi gắn vào
 // Authorization (trước đây chỉ min(1) nên token trắng vẫn qua).
-const AppTokenSchema = z
-  .object({
-    Token: z.string().regex(/^[!-~]+$/, 'mã truy cập không hợp lệ'),
-  })
-  .passthrough().superRefine(rejectSecretKeysExceptToken);
+const AppTokenSchema = checkedSchema(
+  z
+    .object({
+      Token: z.string().regex(/^[!-~]+$/, 'mã truy cập không hợp lệ'),
+    })
+    .passthrough().superRefine(rejectSecretKeysExceptToken),
+  'Token',
+);
 
 let _authClient: ApiClient | null = null;
 function authClient(): ApiClient {
@@ -226,7 +328,7 @@ async function callManage<T>(
   organizeId: string,
 ): Promise<T> {
   const token = await getAppToken();
-  return manageClient().post(path, manageEnvelope(data, organizeId), schema, {
+  return manageClient().post(path, manageEnvelope(data, organizeId), checkedSchema(schema), {
     headers: { Authorization: `Bearer ${token}` },
   });
 }
@@ -307,7 +409,7 @@ const nullableNum = z
 // BFF hiện lỗi tường minh; rỗng thật [] giữ nguyên,
 // .nullable()/.optional() ở caller (nếu có) giữ nguyên.
 export function typedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
-  return z.array(rowSchema).superRefine(rejectSecretKeys);
+  return checkedSchema(z.array(rowSchema).superRefine(rejectSecretKeys));
 }
 
 /** Nhóm thu phí — ep1-charge-category.json (57 dòng, SysChargeCategoryEntity/xt_sfdl). */
@@ -427,12 +529,13 @@ export type ChargeItem = z.infer<typeof ChargeItemSchema>;
  * giữ nguyên; field từng dòng giữ nguyên guard fail-soft dot-2075/
  * 2076 (không đổi ở vòng này).
  */
-export const MedicinePageSchema = z
-  .object({
-    rows: typedRows(MedicineSchema),
-    total: z.number().int().nonnegative().max(2147483647),
-  })
-  .passthrough().superRefine(rejectSecretKeys)
+export const MedicinePageSchema = checkedSchema(
+  z
+    .object({
+      rows: typedRows(MedicineSchema),
+      total: z.number().int().nonnegative().max(2147483647),
+    })
+    .passthrough().superRefine(rejectSecretKeys)
   .superRefine((page, ctx) => {
     if (page.total < page.rows.length) {
       ctx.addIssue({
@@ -441,7 +544,8 @@ export const MedicinePageSchema = z
         message: 'Tổng số dòng thuốc nhỏ hơn số dòng của trang',
       });
     }
-  });
+    }),
+);
 export type MedicinePage = z.infer<typeof MedicinePageSchema>;
 
 /**
@@ -507,6 +611,7 @@ export function medicinePageSchemaFor(offset: number, limit: number) {
 export const ChargeItemRowsSchema = z
   .unknown()
   .superRefine((value, ctx) => {
+    scanUnsafeData(value, ctx);
     if (!Array.isArray(value)) return;
     for (let i = 0; i < value.length; i += 1) {
       if (!(i in value)) {
@@ -520,12 +625,13 @@ export const ChargeItemRowsSchema = z
   })
   .pipe(z.array(ChargeItemSchema));
 
-export const ChargeItemPageSchema = z
-  .object({
-    rows: ChargeItemRowsSchema,
-    total: z.number().int().nonnegative().max(2147483647),
-  })
-  .passthrough().superRefine(rejectSecretKeys)
+export const ChargeItemPageSchema = checkedSchema(
+  z
+    .object({
+      rows: ChargeItemRowsSchema,
+      total: z.number().int().nonnegative().max(2147483647),
+    })
+    .passthrough().superRefine(rejectSecretKeys)
   .superRefine((page, ctx) => {
     if (page.total < page.rows.length) {
       ctx.addIssue({
@@ -534,7 +640,8 @@ export const ChargeItemPageSchema = z
         message: 'Tổng số dòng hạng mục thu phí nhỏ hơn số dòng của trang',
       });
     }
-  });
+    }),
+);
 export type ChargeItemPage = z.infer<typeof ChargeItemPageSchema>;
 
 /**
@@ -782,12 +889,15 @@ export type SysOrg = z.infer<typeof SysOrgSchema>;
 // OrganizeId null/trắng thật (dòng demo upstream, probe dot-124)
 // và [] thật giữ nguyên; dòng không phải đối tượng vẫn fail như
 // typedRows dot-2245.
+// Vòng 68 S4: so trùng hạ thường theo so sánh SQL Server như
+// SysOrgVoRows phía baseapi — hai dòng chỉ khác hoa-thường là
+// cùng cơ sở, nội dung khác nhau là payload mơ hồ.
 export const SysOrgRowsSchema = typedRows(SysOrgSchema).transform(
   (rows, ctx) => {
     const seen = new Set<string>();
     for (const row of rows) {
       const organizeId =
-        typeof row.OrganizeId === 'string' ? row.OrganizeId.trim() : '';
+        typeof row.OrganizeId === 'string' ? row.OrganizeId.trim().toLowerCase() : '';
       if (!organizeId) continue;
       if (seen.has(organizeId)) {
         ctx.addIssue({
