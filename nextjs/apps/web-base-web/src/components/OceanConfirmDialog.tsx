@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef } from 'react';
+import { useCallback, useEffect, useId, useRef } from 'react';
 import { focusRestoreTarget, trapFocusIndex } from '@/lib/form-a11y';
 
 /**
@@ -62,13 +62,18 @@ export function OceanConfirmDialog({
   const onCancelRef = useRef(onCancel);
   onCancelRef.current = onCancel;
 
+  // Vòng 71 S7 sửa build: restoreFocus chỉ đọc ref/document và
+  // helper import nên ổn định bằng useCallback deps rỗng thật;
+  // bỏ disable comment react-hooks/exhaustive-deps (rule không
+  // có trong eslint config gốc nên comment tự nó là lỗi lint)
+  // và khai deps thật [restoreFocus] ở hai effect dưới.
   // Trả tiêu điểm về nút mở nếu còn dùng được; nút mở bị vô
   // hiệu khi đang ghi, đã gỡ khỏi DOM hoặc bị ẩn (vòng 70:
   // menu đóng display:none — getClientRects rỗng, focus()
   // lặng lẽ thất bại) thì lùi về main tabIndex -1 của Shell
   // thay vì rơi về đầu trang. Chỉ dùng ref/document nên bản
   // đóng gói ở lần render đầu vẫn đúng khi gỡ component.
-  function restoreFocus() {
+  const restoreFocus = useCallback(() => {
     const opener = openerRef.current;
     if (!opener) return;
     const main = document.querySelector<HTMLElement>('main[tabindex="-1"]');
@@ -87,7 +92,7 @@ export function OceanConfirmDialog({
     if (target === 'opener' && opener instanceof HTMLElement) opener.focus();
     else if (target === 'main') main?.focus();
     openerRef.current = null;
-  }
+  }, []);
 
   // Vòng 70 S3 a11y: cha gỡ hẳn component khi hộp thoại đang
   // mở (không đi qua request -> null) thì nút đang giữ tiêu
@@ -105,8 +110,7 @@ export function OceanConfirmDialog({
         }
       });
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
+    [restoreFocus],
   );
 
   useEffect(() => {
@@ -150,7 +154,7 @@ export function OceanConfirmDialog({
     }
     document.addEventListener('keydown', onDocumentKeyDown, true);
     return () => document.removeEventListener('keydown', onDocumentKeyDown, true);
-  }, [request]);
+  }, [request, restoreFocus]);
 
   if (!request) return null;
 
