@@ -255,9 +255,20 @@ export async function getBlApplyList(q: ApplyListQuery, organizeId: string): Pro
   return stripPayload(await callQc('/api/Qc/GetBlApplyList', { ...q }, ApplyListSchema, organizeId));
 }
 
+// mrqc r1 s4: kết quả ghi MRQC.API fail-closed theo spec gốc —
+// QcController UpdateApplyStatus/SubmitForm/ZkDetailDel/SaveScoreDate
+// đều resp.data=true + SUCCESS sau domain call (domain throw khi lỗi;
+// web gốc SysItemController/MedicalCenterController trả Success() vô
+// điều kiện sau domain). SUCCESS+false không có thật nhưng schema
+// boolean trần cũ cho qua, route hang-muc/cham-diem bỏ qua giá trị
+// trả về nên báo "Đã lưu/Đã xóa" giả. Chỉ true thật mới qua; lệch
+// spec ném BAD_SCHEMA để route trả 502 tường minh (phe-duyet: bước
+// cục bộ false cũ 409 nay vào catch 502 cùng thông báo localError).
+export const MrqcWriteResultSchema = z.literal(true);
+
 /** Phần ghi cục bộ của Apply/ApprovalApply (sau ModifyApplyApprove ở Manage). */
 export function updateApplyStatus(shbhlist: string, deptCode: string, userCode: string, organizeId: string): Promise<boolean> {
-  return callQc('/api/Qc/UpdateApplyStatus', { shbhlist, deptCode, userCode }, z.boolean(), organizeId);
+  return callQc('/api/Qc/UpdateApplyStatus', { shbhlist, deptCode, userCode }, MrqcWriteResultSchema, organizeId);
 }
 
 /** SysItem/GetZkxmList — hạng mục QC theo BlmbId (keyword gốc). */
@@ -290,12 +301,12 @@ export interface QcItemForm {
 
 /** SysItem/SubmitForm — thêm/cập nhật hạng mục QC. */
 export function submitQcItem(item: QcItemForm, userCode: string, organizeId: string): Promise<boolean> {
-  return callQc('/api/Qc/SubmitForm', { item, userCode }, z.boolean(), organizeId);
+  return callQc('/api/Qc/SubmitForm', { item, userCode }, MrqcWriteResultSchema, organizeId);
 }
 
 /** SysItem/ZkDetailDel — xóa hạng mục QC. */
 export function deleteQcItem(id: number, organizeId: string): Promise<boolean> {
-  return callQc('/api/Qc/ZkDetailDel', { Id: id }, z.boolean(), organizeId);
+  return callQc('/api/Qc/ZkDetailDel', { Id: id }, MrqcWriteResultSchema, organizeId);
 }
 
 /** MedicalCenter/Getybbxbldata — hạng mục + điểm đã chấm của hồ sơ. */
@@ -323,7 +334,7 @@ export function saveScoreDate(
   userCode: string,
   organizeId: string,
 ): Promise<boolean> {
-  return callQc('/api/Qc/SaveScoreDate', { entity, bllx, blmc, zyh, userCode }, z.boolean(), organizeId);
+  return callQc('/api/Qc/SaveScoreDate', { entity, bllx, blmc, zyh, userCode }, MrqcWriteResultSchema, organizeId);
 }
 
 /** Common/GetStaffListByDutyCode — nhân viên theo chức vụ. */
@@ -367,6 +378,18 @@ export async function getSysConfigList(keyword: string, organizeId: string): Pro
   );
 }
 
+// mrqc r1 s4: DefaultController.SysConfigSubmit n<=0 throw FAIL,
+// SUCCESS chỉ khi updated>=1 và code=req.code.Trim() không trắng;
+// schema cũ updated nonnegative + code chuỗi trần cho updated=0/code
+// trắng qua thành "Đã cập nhật cấu hình" giả ở route cai-dat (route
+// không kiểm updated). updated là số dòng C# int -> safe-int dương.
+export const SysConfigSubmitResultSchema = z
+  .object({
+    code: z.string().refine((v) => v.trim().length > 0, 'code cấu hình không được trắng'),
+    updated: z.number().int().nonnegative().positive().refine(Number.isSafeInteger),
+  })
+  .passthrough();
+
 /** Default/SysConfigSubmit — sửa Sys_Config.Value theo Code (đảo ngược được). */
 export async function submitSysConfig(
   code: string,
@@ -378,7 +401,7 @@ export async function submitSysConfig(
   return stripPayload(await callQc(
     '/api/Default/SysConfigSubmit',
     { code, value, userCode },
-    z.object({ code: z.string(), updated: z.number().int().nonnegative() }).passthrough(),
+    SysConfigSubmitResultSchema,
     organizeId,
   ));
 }
