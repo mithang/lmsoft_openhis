@@ -419,7 +419,7 @@ export function AppOrgAuthClient() {
             setError(null);
             setAppsReloadSeq((n) => n + 1);
           }}
-          className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-[#768692] bg-white px-3 py-2 text-sm font-semibold text-[#003087] transition hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:forced-colors:outline-[Highlight]"
+          className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-3 py-2 text-sm font-semibold text-[#003087] transition hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:forced-colors:outline-[Highlight]"
         >
           Thử tải lại danh sách
         </button>
@@ -468,7 +468,7 @@ export function AppOrgAuthClient() {
               }
               switchApp(e.target.value);
             }}
-            className="his-input min-h-[44px] w-full min-w-0 rounded border border-[#768692] bg-white px-3 text-base text-[#212b32] outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#4c6272] aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText] focus-visible:forced-colors:outline-[Highlight]"
+            className="his-input min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 text-base text-[#212b32] outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#4c6272] aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText] focus-visible:forced-colors:outline-[Highlight]"
           >
             {apps.map((a) => (
               <option key={a.id} value={a.id}>
@@ -489,7 +489,7 @@ export function AppOrgAuthClient() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Ví dụ: bệnh viện"
-            className="his-input min-h-[44px] w-full min-w-0 rounded border border-[#768692] bg-white px-3 text-base text-[#212b32] outline-none placeholder:text-[#4c6272] forced-colors:placeholder:text-[GrayText] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]"
+            className="his-input min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 text-base text-[#212b32] outline-none placeholder:text-[#4c6272] forced-colors:placeholder:text-[GrayText] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]"
           />
         </label>
       </div>
@@ -505,7 +505,7 @@ export function AppOrgAuthClient() {
               aria-label={`Tải lại danh sách cơ sở ủy quyền${appName ? ` cho ứng dụng ${appName}` : ''}`}
               aria-disabled={busy}
               onClick={() => { if (busy) return; pendingFocusRef.current = 'orgs-result'; void loadOrgs(appId); }}
-              className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-[#768692] bg-white px-3 py-2 text-sm font-semibold text-[#003087] transition hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:border-[#d8dde0] aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#4c6272] aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText] focus-visible:forced-colors:outline-[Highlight]"
+              className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-3 py-2 text-sm font-semibold text-[#003087] transition hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:border-[#d8dde0] aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#4c6272] aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText] focus-visible:forced-colors:outline-[Highlight]"
             >
               Tải lại danh sách cơ sở
             </button>
@@ -525,7 +525,7 @@ export function AppOrgAuthClient() {
             data-testid="app-org-auth-stale-reload"
             aria-disabled={busy}
             onClick={() => { if (busy) return; pendingFocusRef.current = 'orgs-result'; void loadOrgs(appId); }}
-            className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-[#768692] bg-white px-3 py-2 text-sm font-semibold text-[#212b32] transition hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:border-[#d8dde0] aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#4c6272] aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText] focus-visible:forced-colors:outline-[Highlight]"
+            className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-3 py-2 text-sm font-semibold text-[#212b32] transition hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:border-[#d8dde0] aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#4c6272] aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText] focus-visible:forced-colors:outline-[Highlight]"
           >
             Tải lại trạng thái ủy quyền
           </button>
@@ -546,7 +546,7 @@ export function AppOrgAuthClient() {
 
       {orgs ? (
         <>
-          <p ref={countRef} tabIndex={-1} role="status" aria-live="polite" className="mt-3 rounded text-sm font-medium text-[#4c6272] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight] focus-visible:forced-colors:outline-[Highlight]" data-testid="app-org-auth-count">
+          <p ref={countRef} tabIndex={-1} role="status" aria-live="polite" className="mt-3 rounded-sm text-sm font-medium text-[#4c6272] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight] focus-visible:forced-colors:outline-[Highlight]" data-testid="app-org-auth-count">
             {/* Vòng 16 S1: số đã ủy quyền lấy từ checkstate đã
                 lưu; lựa chọn đang sửa dở hiện riêng, không mạo
                 danh trạng thái đã lưu. */}
@@ -581,7 +581,7 @@ export function AppOrgAuthClient() {
               aria-label="Danh sách cơ sở ủy quyền, cuộn dọc để xem thêm cơ sở"
               aria-describedby={groupError ? groupErrorId : undefined}
               tabIndex={0}
-              className="his-crud-scroll mt-2 max-h-96 divide-y divide-[#d8dde0] overflow-y-auto overflow-x-hidden rounded border border-[#d8dde0] bg-white focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]"
+              className="his-crud-scroll mt-2 max-h-96 divide-y divide-[#d8dde0] overflow-y-auto overflow-x-hidden rounded-sm border border-[#d8dde0] bg-white focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]"
             >
               {filtered.map((org) => (
                 <li key={org.id}>
@@ -653,7 +653,7 @@ export function AppOrgAuthClient() {
                         document.querySelector<HTMLElement>('main[tabindex="-1"]')?.focus();
                       } else document.getElementById(searchId)?.focus();
                     }}
-                    className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-[#768692] bg-white px-3 text-sm font-semibold text-[#212b32] transition hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:forced-colors:outline-[Highlight]"
+                    className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-3 text-sm font-semibold text-[#212b32] transition hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:forced-colors:outline-[Highlight]"
                   >
                     Xóa từ khóa
                   </button>
@@ -669,7 +669,7 @@ export function AppOrgAuthClient() {
               aria-disabled={busy || !dirty || staleAuth}
               aria-busy={busy || undefined}
               onClick={() => { if (busy || !dirty || staleAuth) return; save(); }}
-              className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded bg-[#003087] px-4 py-2 text-sm font-semibold text-white shadow-none transition hover:bg-[#00215c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:bg-none aria-disabled:bg-[#d8dde0] aria-disabled:text-[#4c6272] aria-disabled:shadow-none aria-disabled:forced-colors:text-[GrayText] sm:flex-none focus-visible:forced-colors:outline-[Highlight]"
+              className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-sm bg-[#003087] px-4 py-2 text-sm font-semibold text-white shadow-none transition hover:bg-[#00215c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:bg-none aria-disabled:bg-[#d8dde0] aria-disabled:text-[#4c6272] aria-disabled:shadow-none aria-disabled:forced-colors:text-[GrayText] sm:flex-none focus-visible:forced-colors:outline-[Highlight]"
             >
               Lưu ủy quyền
             </button>
@@ -680,7 +680,7 @@ export function AppOrgAuthClient() {
               aria-disabled={busy || staleAuth}
               aria-busy={busy || undefined}
               onClick={() => { if (busy || staleAuth) return; setConfirmAction('all'); }}
-              className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#212b32] transition hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:border-[#d8dde0] aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#4c6272] aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText] sm:flex-none focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight] focus-visible:forced-colors:outline-[Highlight]"
+              className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-sm border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#212b32] transition hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:border-[#d8dde0] aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#4c6272] aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText] sm:flex-none focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight] focus-visible:forced-colors:outline-[Highlight]"
             >
               Ủy quyền tất cả
             </button>
@@ -691,7 +691,7 @@ export function AppOrgAuthClient() {
               aria-disabled={busy || staleAuth}
               aria-busy={busy || undefined}
               onClick={() => { if (busy || staleAuth) return; setConfirmAction('cancel-all'); }}
-              className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded border border-red-700 bg-white px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:border-red-200 aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#4c6272] aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText] sm:flex-none focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight] focus-visible:forced-colors:outline-[Highlight]"
+              className="inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center rounded-sm border border-red-700 bg-white px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:border-red-200 aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#4c6272] aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText] sm:flex-none focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight] focus-visible:forced-colors:outline-[Highlight]"
             >
               Hủy tất cả
             </button>

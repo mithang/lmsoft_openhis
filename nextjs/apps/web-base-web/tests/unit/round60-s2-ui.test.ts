@@ -70,7 +70,7 @@ describe('vòng 60 S2 — vạch trái hộp cảnh báo/trạng thái đúng m�
     const code = strip(read('src/components/BaseCrudClient.tsx'));
     expect(
       code.match(
-        /<p role="alert" className="min-w-0 flex-1 basis-64 rounded-none border border-\[#d0d7de\] border-l-4 border-l-\[#003087\] bg-white px-3 py-2 text-sm font-medium text-\[#003087\] forced-colors:border-l-\[Highlight\]">/g, // vòng 78 S3
+        /<p role="alert" className="min-w-0 flex-1 basis-64 rounded-sm border border-\[#d0d7de\] border-l-4 border-l-\[#003087\] bg-white px-3 py-2 text-sm font-medium text-\[#003087\] forced-colors:border-l-\[Highlight\]">/g, // vòng 78 S3; vòng 84 S2 rounded-none về rounded-sm
       ),
     ).toHaveLength(4);
     expect(code).toContain(
@@ -92,7 +92,7 @@ describe('vòng 60 S2 — vạch trái hộp cảnh báo/trạng thái đúng m�
       '<span className="text-[#1f2a33]">Không tải được danh sách {checkPanel.action.checkSelector.label.toLowerCase()}.',
     );
     expect(code).not.toContain(
-      'role="alert" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#1f2a33] forced-colors:border-l-[Highlight]"', // vòng 78 S3
+      'role="alert" className="min-w-0 flex-1 basis-64 rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#1f2a33] forced-colors:border-l-[Highlight]"', // vòng 78 S3; vòng 84 S2 rounded-none về rounded-sm
     );
   });
 

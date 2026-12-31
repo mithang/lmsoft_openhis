@@ -92,7 +92,7 @@ describe('dot-3390 trang chủ + biểu đồ mẫu 3', () => {
   it('biểu đồ: ngoại trú #003087 nét liền, nội trú xám nét đứt, khung trắng cuộn trong khung', () => {
     expect(chart).toContain('stroke="#003087" strokeWidth="2.5"');
     expect(chart).toContain('stroke="#768692" strokeWidth="2.5" strokeDasharray="6 3"');
-    expect(chart).toContain('overflow-x-auto rounded-[2px] border border-[#D0D7DE] bg-white p-2');
+    expect(chart).toContain('overflow-x-auto rounded-sm border border-[#D0D7DE] bg-white p-2'); // vòng 84 S2: rounded-[2px] về rounded-sm
     expect(chart).toContain('role="region" aria-label="Biểu đồ số lượng người khám 12 tháng" tabIndex={0}');
     expect(chart).toContain('h-1.5 w-6 shrink-0 bg-[#003087]');
     expect(chart).toContain('border-t-[3px] border-dashed border-[#768692]');

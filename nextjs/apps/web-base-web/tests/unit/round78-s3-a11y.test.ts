@@ -55,7 +55,7 @@ describe('vòng 78 S3 — 5 vạch residual BaseCrudClient có Highlight', () =>
     // Bốn hộp alert (round60-s2) mang Highlight cuối className.
     expect(
       crud.match(
-        /<p role="alert" className="min-w-0 flex-1 basis-64 rounded-none border border-\[#d0d7de\] border-l-4 border-l-\[#003087\] bg-white px-3 py-2 text-sm font-medium text-\[#003087\] forced-colors:border-l-\[Highlight\]">/g,
+        /<p role="alert" className="min-w-0 flex-1 basis-64 rounded-sm border border-\[#d0d7de\] border-l-4 border-l-\[#003087\] bg-white px-3 py-2 text-sm font-medium text-\[#003087\] forced-colors:border-l-\[Highlight\]">/g, // vòng 84 S2: rounded-none về rounded-sm
       ),
     ).toHaveLength(4);
     // Hộp lỗi đỏ (round59-s2) giữ variant gỡ vạch alert lồng.

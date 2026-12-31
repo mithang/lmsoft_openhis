@@ -66,7 +66,7 @@ describe('vòng 67 S2 — khung/hộp trắng hết ngang mẫu 3, căn trái m�
       '<dl className="mt-3 grid w-full min-w-0 max-w-none gap-3 text-left sm:grid-cols-2">',
     );
     expect(
-      src.split('className="min-h-[44px] w-full min-w-0 max-w-none rounded-[2px] border border-[#D0D7DE] border-l-4')
+      src.split('className="min-h-[44px] w-full min-w-0 max-w-none rounded-sm border border-[#D0D7DE] border-l-4') // vòng 84 S2: rounded-[2px] về rounded-sm
         .length - 1,
     ).toBe(2);
     // Vạch trái thẻ tổng: ngoại trú một xanh, nội trú xám nét đứt
@@ -77,7 +77,7 @@ describe('vòng 67 S2 — khung/hộp trắng hết ngang mẫu 3, căn trái m�
       '<p className="mt-2 flex w-full min-w-0 max-w-none flex-col gap-2 bg-white text-left text-sm font-semibold text-[#003087]">', // vòng 74 S2: chú giải thành hàng hết ngang
     );
     expect(src).toContain(
-      'className="mt-3 w-full min-w-0 max-w-none overflow-x-auto rounded-[2px] border border-[#D0D7DE] bg-white p-2 border-t-4 border-t-[#003087] shadow-none',
+      'className="mt-3 w-full min-w-0 max-w-none overflow-x-auto rounded-sm border border-[#D0D7DE] bg-white p-2 border-t-4 border-t-[#003087] shadow-none', // vòng 84 S2
     );
     expect(src).toContain('aria-label="Biểu đồ số lượng người khám 12 tháng"');
     expect(src).toContain('data-testid="visit-num-empty-note"');
