@@ -3,6 +3,7 @@ import { ApiClient } from '@his-next/api-client';
 import { formatDotNetTimestamp } from '@his-next/shared-types';
 import type { OperatorModel } from '@his-next/shared-types';
 import { authCenterUrl } from './env';
+import { isBlankIdentityText } from './session';
 
 /**
  * JWT theo user thật từ AuthCenter 8015 — dùng chung cho các BFF route cần
@@ -60,17 +61,44 @@ const cache = new Map<string, CachedToken>();
 /** dot-185: gộp các lần xin token song song cùng user thành 1 request AuthCenter. */
 const inflight = new Map<string, Promise<string>>();
 
-/** JWT theo user thật; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s). */
+/**
+ * JWT theo user thật; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s).
+ *
+ * Vòng 9 S1: khóa cache/inflight phải định danh duy nhất người
+ * được cấp token. Khóa cũ `${userId ?? userCode}@${org}` trùng
+ * giữa hai người có userId rỗng (hợp lệ theo hợp đồng một trường
+ * thật vòng 7 khi userCode thật, vd bản ghi SSO UserId trống)
+ * cùng tổ chức — người thứ hai nhận JWT của người thứ nhất; cùng
+ * userId nhưng userCode khác, hay dấu '@' trong trường, cũng
+ * trùng. Nay khóa là JSON của đúng bộ ba đầu vào cấp token
+ * (account, userName, tổ chức) nên không mơ hồ theo dấu phân
+ * cách; tổ chức null và rỗng vẫn là một như đầu vào cấp thật.
+ * Account lấy từ userCode thật, thiếu/trắng/vô hình mới lùi về
+ * userName thật (userCode rỗng + userName thật trước đây bị ném
+ * lỗi, account toàn khoảng trắng lại xin được token cho tài
+ * khoản trắng); cả hai trắng thì fail-closed trước khi chạm
+ * cache/AuthCenter, dùng chung luật isBlankIdentityText vòng 7/8.
+ */
 export async function getUserToken(operator: OperatorModel): Promise<string> {
-  const key = `${operator.userId ?? operator.userCode ?? ''}@${operator.topOrganizeId ?? ''}`;
+  // Ứng viên theo thứ tự cũ, rồi chốt trắng: userCode rỗng/trắng
+  // mà userName thật thì account thật là userName.
+  const account = operator.userCode ?? operator.userName ?? '';
+  const effectiveAccount = !isBlankIdentityText(account)
+    ? account
+    : !isBlankIdentityText(operator.userName)
+      ? (operator.userName as string)
+      : '';
+  if (!effectiveAccount) throw new Error('Phiên đăng nhập thiếu mã người dùng');
+  const userName = isBlankIdentityText(operator.userName)
+    ? effectiveAccount
+    : (operator.userName as string);
+  const organizeId = operator.topOrganizeId ?? '';
+  const key = JSON.stringify([effectiveAccount, userName, organizeId]);
   const cached = cache.get(key);
   if (cached && cached.expiresAtMs - Date.now() > 60_000) return cached.token;
   const pending = inflight.get(key);
   if (pending) return pending;
   const promise = (async (): Promise<string> => {
-  const account = operator.userCode ?? operator.userName ?? '';
-  if (!account) throw new Error('Phiên đăng nhập thiếu mã người dùng');
-  const organizeId = operator.topOrganizeId ?? '';
   const res = await authClient().post(
     '/api/Auth/GetUserToken',
     {
@@ -79,9 +107,9 @@ export async function getUserToken(operator: OperatorModel): Promise<string> {
       Timestamp: formatDotNetTimestamp(),
       Data: {
         TopOrganizeId: organizeId,
-        UserCode: account,
-        UserName: operator.userName ?? account,
-        Account: account,
+        UserCode: effectiveAccount,
+        UserName: userName,
+        Account: effectiveAccount,
         Timestamp: formatDotNetTimestamp(),
         KeyLicense: BASE_API_LICENSE,
       },
