@@ -264,12 +264,12 @@ function touchRecord(id: string, rec: SessionRecord): void {
 }
 
 /**
- * Vòng 19 S5: sao chép operator khi mint và khi trả ra (nông +
- * sao mảng) — trước đây store giữ và trả cùng một tham chiếu nên
- * caller sửa `isAdministrator`/`roleCodeList` trên object đã
- * nhận là sửa luôn danh tính của phiên trong store. Trường lồng
- * sâu (passthrough) vẫn dùng chung, đủ cho các trường danh tính/
- * quyền dạng vô hướng và mảng mã của OperatorModel.
+ * Vòng 19 S5: sao chép operator khi mint và khi trả ra — trước
+ * đây store giữ và trả cùng một tham chiếu nên caller sửa
+ * `isAdministrator`/`roleCodeList` trên object đã nhận là sửa
+ * luôn danh tính của phiên trong store. Vòng 98 S1 mở rộng
+ * thành chụp sâu (xem deepCopyValue ở dưới): trường lồng sâu
+ * passthrough cũng không còn dùng chung tham chiếu.
  *
  * Vòng 72 S1: mảng cấp cao nhất có lỗ trống (mảng thưa) bị từ
  * chối ngay trong lúc sao chép, trả null fail-closed. Trước
@@ -301,19 +301,206 @@ function isDenseArray(value: unknown[]): boolean {
   return indexKeys === length;
 }
 
+/**
+ * Vòng 98 S1: bản chụp phải chụp sâu đúng một lần —
+ * residual vòng 63/95–97. Trước đây copyOperator chỉ sao
+ * chép nông nên object/mảng/Map/Set lồng nhau vẫn dùng
+ * chung tham chiếu với caller: chốt khóa bí mật vòng
+ * 95–97 chỉ xét giá trị tại thời điểm mint/cập nhật/xoay,
+ * sửa object lồng sau đó (gán password, Map.set
+ * authorization) tiêm thẳng bí mật vào store, caller sửa
+ * bản getSession trả ra sửa luôn record cho caller sau, và
+ * getter lồng trả null sạch khi quét rồi trả bí mật thật
+ * ở lần đọc sau trên cùng tham chiếu đã lưu. Nay mọi giá
+ * trị lồng được materialize thành bản sao dữ liệu riêng
+ * ngay trong lúc chụp (đọc mỗi khóa đúng một lần, khóa
+ * riêng/kế thừa/không liệt kê được/Symbol giữ nguyên tính
+ * liệt kê, vòng lặp và tham chiếu dùng chung giữ nguyên
+ * hình qua WeakMap, mảng thưa lồng giữ lỗ không khuếch
+ * đại, Date/RegExp/Map/Set sao chép đúng loại). Hàm và
+ * vật chứa mờ không chụp/chứng minh sạch được
+ * (Promise/WeakRef/WeakMap/WeakSet/Headers/FormData/
+ * URLSearchParams/Request/Response/Blob/stream/buffer/
+ * typed array) là payload không phải dữ liệu operator nên
+ * fail-closed null như WeakMap/WeakSet vòng 97; phương
+ * thức kế thừa không phải dữ liệu nên không sao chép,
+ * getter kế thừa/riêng được đọc một lần thành dữ liệu.
+ * Lồng quá sâu, đọc khóa ném lỗi cũng null fail-closed
+ * thay vì treo/vỡ ngăn xếp.
+ */
+const MAX_COPY_DEPTH = 128;
+const COPY_INVALID = Symbol('copy-operator-invalid');
+type CopyInvalid = typeof COPY_INVALID;
+const OPAQUE_VALUE_CONSTRUCTORS = [
+  'WeakMap',
+  'WeakSet',
+  'WeakRef',
+  'Promise',
+  'Headers',
+  'FormData',
+  'URLSearchParams',
+  'Request',
+  'Response',
+  'Blob',
+  'File',
+  'ReadableStream',
+  'WritableStream',
+  'TransformStream',
+  'ArrayBuffer',
+  'SharedArrayBuffer',
+  'DataView',
+  'FinalizationRegistry',
+  'MessagePort',
+  'CryptoKey',
+] as const;
+const BUILTIN_PROTOTYPES: ReadonlySet<object> = new Set(
+  [
+    Object.prototype,
+    Array.prototype,
+    Function.prototype,
+    Map.prototype,
+    Set.prototype,
+    Date.prototype,
+    RegExp.prototype,
+    Error.prototype,
+  ].filter(Boolean),
+);
+
+function isOpaqueValue(value: object): boolean {
+  if (ArrayBuffer.isView(value)) return true;
+  return OPAQUE_VALUE_CONSTRUCTORS.some((name) => {
+    const ctor = (globalThis as Record<string, unknown>)[name];
+    return typeof ctor === 'function' && value instanceof ctor;
+  });
+}
+
+function copyMaterializedProps(
+  source: object,
+  target: object,
+  depth: number,
+  seen: WeakMap<object, unknown>,
+): boolean {
+  const visitedKeys = new Set<PropertyKey>();
+  let current: object | null = source;
+  while (current && !BUILTIN_PROTOTYPES.has(current)) {
+    let keys: PropertyKey[];
+    try {
+      keys = Reflect.ownKeys(current);
+    } catch {
+      return false;
+    }
+    for (const key of keys) {
+      if (visitedKeys.has(key)) continue;
+      visitedKeys.add(key);
+      if (key === 'caller' || key === 'arguments') continue;
+      if (Array.isArray(source) && key === 'length') continue;
+      if (source instanceof RegExp && key === 'lastIndex') continue;
+      let descriptor: PropertyDescriptor | undefined;
+      let entry: unknown;
+      try {
+        descriptor = Object.getOwnPropertyDescriptor(current, key);
+        entry = (source as Record<PropertyKey, unknown>)[key];
+      } catch {
+        return false;
+      }
+      if (typeof entry === 'function') {
+        // Phương thức kế thừa không phải dữ liệu operator;
+        // hàm riêng là mã chạy được, không vào store.
+        if (current !== source) continue;
+        return false;
+      }
+      const copied = deepCopyValue(entry, depth + 1, seen);
+      if (copied === COPY_INVALID) return false;
+      try {
+        Object.defineProperty(target, key, {
+          value: copied,
+          enumerable: descriptor?.enumerable ?? true,
+          writable: true,
+          configurable: true,
+        });
+      } catch {
+        return false;
+      }
+    }
+    try {
+      current = Object.getPrototypeOf(current);
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+function deepCopyValue(
+  value: unknown,
+  depth: number,
+  seen: WeakMap<object, unknown>,
+): unknown | CopyInvalid {
+  if (typeof value === 'function') return COPY_INVALID;
+  if (!value || typeof value !== 'object') return value;
+  if (seen.has(value)) return seen.get(value);
+  if (depth > MAX_COPY_DEPTH || isOpaqueValue(value)) return COPY_INVALID;
+  let target: object;
+  if (value instanceof Date) {
+    target = new Date(value.getTime());
+  } else if (value instanceof RegExp) {
+    target = new RegExp(value.source, value.flags);
+  } else if (value instanceof Map) {
+    target = new Map();
+  } else if (value instanceof Set) {
+    target = new Set();
+  } else if (Array.isArray(value)) {
+    target = [];
+  } else {
+    target = {};
+  }
+  seen.set(value, target);
+  try {
+    if (value instanceof Map) {
+      for (const [entryKey, entryValue] of value) {
+        const copiedKey = deepCopyValue(entryKey, depth + 1, seen);
+        const copiedValue = deepCopyValue(entryValue, depth + 1, seen);
+        if (copiedKey === COPY_INVALID || copiedValue === COPY_INVALID) {
+          return COPY_INVALID;
+        }
+        (target as Map<unknown, unknown>).set(copiedKey, copiedValue);
+      }
+    } else if (value instanceof Set) {
+      for (const entry of value) {
+        const copied = deepCopyValue(entry, depth + 1, seen);
+        if (copied === COPY_INVALID) return COPY_INVALID;
+        (target as Set<unknown>).add(copied);
+      }
+    }
+  } catch {
+    return COPY_INVALID;
+  }
+  if (!copyMaterializedProps(value, target, depth, seen)) {
+    return COPY_INVALID;
+  }
+  if (Array.isArray(value)) {
+    (target as unknown[]).length = value.length;
+  }
+  if (value instanceof RegExp) {
+    (target as RegExp).lastIndex = value.lastIndex;
+  }
+  return target;
+}
+
 function copyOperator(operator: OperatorModel): OperatorModel | null {
   const out: Record<string, unknown> = {};
+  const seen = new WeakMap<object, unknown>();
+  seen.set(operator, out);
   for (const [k, v] of Object.entries(operator)) {
     // Vòng 20 S5: bỏ `__proto__` — gán thẳng đổi prototype của
     // bản sao trong store (vd cờ quyền kế thừa từ object lạ).
     if (k === '__proto__') continue;
-    if (Array.isArray(v)) {
-      // Vòng 72 S1: mảng thưa có lỗ -> null, không trải.
-      if (!isDenseArray(v)) return null;
-      out[k] = [...v];
-    } else {
-      out[k] = v;
-    }
+    // Vòng 72 S1: mảng cấp cao nhất thưa có lỗ -> null,
+    // không trải; vòng 98 S1: mọi giá trị chụp sâu một lần.
+    if (Array.isArray(v) && !isDenseArray(v)) return null;
+    const copied = deepCopyValue(v, 1, seen);
+    if (copied === COPY_INVALID) return null;
+    out[k] = copied;
   }
   return out as OperatorModel;
 }
