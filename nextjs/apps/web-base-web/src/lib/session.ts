@@ -280,6 +280,109 @@ function copyOperator(operator: OperatorModel): OperatorModel {
 }
 
 /**
+ * Vòng 67 S1: trường OperatorModel đã biết phải nhất quán
+ * mọi biến thể fold và đúng kiểu ngay tại biên store. Bản
+ * sao passthrough giữ nguyên khóa lạ nên biến thể lệch nhau
+ * của danh tính/cơ sở/cờ quyền/danh sách vai trò
+ * ({userId:'u1', UserId:'u2'}, {isAdministrator:false,
+ * IsAdministrator:true}, {topOrganizeId:'org1',
+ * TopOrganizeId:'org2'}) trước đây vào store nguyên khối:
+ * đầu đọc canonical của BFF hiểu một người/một cơ sở/không
+ * quyền, đầu đọc fold và phía .NET bind JSON không phân
+ * biệt hoa-thường (chốt vòng 55/56/64/65) hiểu khác — đúng
+ * payload mơ hồ normalizeOperator vòng 56 từ chối ở đường
+ * nhận phiên SSO nhưng biên store chưa từ chối. Trường đã
+ * biết sai kiểu ngoài danh tính (topOrganizeId số/object,
+ * isRoot chuỗi 'true'/số 1, roleIdList chuỗi/phần tử số)
+ * cũng vào store rồi vỡ .trim()/schema ở đầu xuôi thay vì
+ * bị từ chối tại chốt phiên như trường danh tính vòng 60.
+ * Null/thiếu thật của một khóa duy nhất, false/[] thật và
+ * biến thể nhất quán giữ nguyên; null cạnh giá trị thật là
+ * mơ hồ như vòng 56. Cờ MustChangePassword không xét ở đây
+ * (ngữ nghĩa hợp nhất vòng 65, xem snapshotOperator).
+ */
+const OPERATOR_STRING_FIELDS = [
+  'userId',
+  'userCode',
+  'staffId',
+  'departmentCode',
+  'topOrganizeId',
+  'organizeId',
+  'appId',
+] as const;
+const OPERATOR_BOOL_FIELDS = [
+  'isAdministrator',
+  'isRoot',
+  'isHospAdministrator',
+  'needChooseOrgFlag',
+] as const;
+const OPERATOR_LIST_FIELDS = [
+  'roleIdList',
+  'roleCodeList',
+  'yfbmCodeList',
+] as const;
+
+function foldedSnapshotValues(
+  snapshot: OperatorModel,
+  canonical: string,
+): unknown[] {
+  const fold = canonical.toLowerCase();
+  const values: unknown[] = [];
+  for (const key of Object.keys(snapshot)) {
+    if (key.toLowerCase() === fold) {
+      values.push((snapshot as Record<string, unknown>)[key]);
+    }
+  }
+  return values;
+}
+
+function sameSnapshotValue(a: unknown, b: unknown): boolean {
+  return (
+    a === b ||
+    (Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((item, index) => item === b[index]))
+  );
+}
+
+function operatorSnapshotConsistent(snapshot: OperatorModel): boolean {
+  const groups: Array<{
+    fields: readonly string[];
+    valueOk: (value: unknown) => boolean;
+  }> = [
+    {
+      fields: OPERATOR_STRING_FIELDS,
+      valueOk: (value) =>
+        value === null || value === undefined || typeof value === 'string',
+    },
+    {
+      fields: OPERATOR_BOOL_FIELDS,
+      valueOk: (value) =>
+        value === null || value === undefined || typeof value === 'boolean',
+    },
+    {
+      fields: OPERATOR_LIST_FIELDS,
+      valueOk: (value) =>
+        value === null ||
+        value === undefined ||
+        (Array.isArray(value) &&
+          value.every((item) => typeof item === 'string')),
+    },
+  ];
+  for (const { fields, valueOk } of groups) {
+    for (const field of fields) {
+      const values = foldedSnapshotValues(snapshot, field);
+      if (!values.every(valueOk)) return false;
+      if (!values.every((value) => sameSnapshotValue(value, values[0]))) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+/**
  * Vòng 63 S1: chụp bản sao operator đúng một lần trước mọi
  * chốt danh tính, và chốt/lưu trên chính bản sao đó. Trước
  * đây chốt đọc operator sống rồi copyOperator đọc lại để lưu:
@@ -290,12 +393,39 @@ function copyOperator(operator: OperatorModel): OperatorModel {
  * nhật/xoay lách cả chốt chứng minh cùng người vòng 62.
  * Operator không phải object -> null fail-closed như trắng
  * danh tính; mảng chụp thành object không danh tính.
+ *
+ * Vòng 67 S1: bản sao mơ hồ/sai kiểu trường đã biết (ở
+ * trên) -> null như trắng danh tính, không mint/cập nhật/
+ * xoay và không đụng phiên cũ. Riêng cờ hạn chế
+ * MustChangePassword nằm ở khóa không liệt kê được bị
+ * copyOperator bỏ qua khi sao chép nên phiên hạn chế thành
+ * phiên thường (fail-open, ngược danh tính/cờ quyền không
+ * liệt kê được bị bỏ theo hướng fail-closed): quét mọi khóa
+ * riêng của operator gốc, một biến thể boolean true là ghi
+ * canonical true vào bản sao lưu, giữ ngữ nghĩa hợp nhất
+ * vòng 65 và phiên hạn chế vẫn mint được để đổi mật khẩu.
+ * Đọc lại khóa cờ ở lần quét này chỉ có thể thêm hạn chế,
+ * không gỡ được hạn chế bản sao đã chụp; đường tự đổi mật
+ * khẩu ghi cờ false qua withMustChangePassword (bỏ biến thể
+ * không liệt kê được) nên vẫn xóa được hạn chế khi xoay.
  */
 function snapshotOperator(
   operator: OperatorModel | null | undefined,
 ): OperatorModel | null {
   if (!operator || typeof operator !== 'object') return null;
-  return copyOperator(operator);
+  const snapshot = copyOperator(operator);
+  if (!operatorSnapshotConsistent(snapshot)) return null;
+  for (const key of Reflect.ownKeys(operator)) {
+    if (
+      typeof key === 'string' &&
+      key.toLowerCase() === 'mustchangepassword' &&
+      (operator as Record<string, unknown>)[key] === true
+    ) {
+      (snapshot as Record<string, unknown>).mustChangePassword = true;
+      break;
+    }
+  }
+  return snapshot;
 }
 
 /**
