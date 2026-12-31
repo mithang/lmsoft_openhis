@@ -6535,3 +6535,99 @@ html {
     font-size: 16px;
   }
 }
+
+/* Vòng 92 S5 web-base-web — rà CSS mẫu 3 (thanh trên xanh đậm
+   #003087, menu ngang trắng, không thanh bên, nội dung trải hết
+   màn hình, trắng trong nghiêm túc, một màu xanh, không chuyển
+   màu). Năm phần còn sót của năm chế độ hiển thị được sửa tối
+   thiểu tại đây, đặt cuối tệp để thắng lớp trước cùng độ ưu
+   tiên, không thêm mã màu mới:
+   (1) vòng 91 mới trả viền hệ thống cho tiện ích tắt viền khi
+   tiêu điểm, tiện ích tắt viền thường vẫn tắt viền mọi trạng
+   thái và chỉ khai vòng tiêu điểm bằng bóng đổ bị loại bỏ;
+   (2) vòng 91 mới trả liên kết đã thăm về một xanh khi tăng
+   tương phản, liên kết đang bấm vẫn theo màu mặc định của
+   trình duyệt ngoài một xanh mẫu 3;
+   (3) in ấn các vòng trước mới trả đen cho chữ tối và chữ nhãn
+   đã tích, bốn mã chữ phụ xám vẫn in xám nhạt trên giấy;
+   (4) giảm chuyển động vòng 73 tới 91 đã rút phần tử giả trong
+   trang, do trình duyệt tự vẽ, trạng thái riêng của từng họ
+   trình duyệt và trạng thái chuẩn sau tương tác, chưa chạm ba
+   trạng thái chuẩn hợp lệ, không hợp lệ và đang hiện chữ gợi ý;
+   (5) chữ ô ngày và nút xóa trong ô đó đã ghim 16px, nhưng nút
+   mở lịch do họ WebKit tự vẽ vẫn giữ cỡ chữ nhỏ tại chỗ. */
+
+/* (1) Điều khiển tắt viền thường nhận viền nhấn hệ thống khi
+   nhận tiêu điểm, thay vòng bóng đổ đã bị tương phản cưỡng bức
+   loại bỏ, khớp viền tiêu điểm hệ thống vòng 91. Bộ chọn khớp
+   nguyên tên lớp nên không chạm tiện ích tắt viền khi tiêu
+   điểm hay khi tiêu điểm rõ đã có quy tắc riêng. */
+@media (forced-colors: active) {
+  [class~='outline-none']:focus {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+/* (2) Tăng tương phản: liên kết nội dung đang bấm về một xanh
+   mẫu 3 như liên kết thường và đã thăm, không theo màu đang
+   bấm mặc định của trình duyệt; lớp này đứng sau vòng 91 nên
+   thắng cả khi liên kết vừa đã thăm vừa đang được bấm. Liên
+   kết dạng nút có nền không bị chạm tới như quy tắc lớp nền. */
+@media (prefers-contrast: more) {
+  main a:active:not([class*='bg-']):not(.his-btn):not(.his-btn-primary) {
+    color: var(--his-mau3-blue);
+  }
+}
+
+/* (3) In ấn chỉ còn nội dung trên giấy trắng: bốn mã chữ phụ
+   xám trả đen như chữ tối các vòng trước, nên chữ phụ còn rõ
+   trên giấy đen trắng thay vì in xám nhạt. */
+@media print {
+  [class~='text-[#4c6272]'],
+  [class~='text-[#425466]'],
+  [class~='text-[#5A6B76]'],
+  [class~='text-[#42525E]'] {
+    color: black;
+  }
+}
+
+/* (4) Giảm chuyển động rút cả thời lượng, độ trễ và số vòng
+   lặp của ba trạng thái chuẩn hợp lệ, không hợp lệ và đang
+   hiện chữ gợi ý về gần như không và một vòng, khớp vòng 44
+   và 73 tới 91, nên trạng thái cuối hiện ngay. Tách từng
+   trạng thái thành khối riêng để trình duyệt không hiểu một
+   trạng thái không bỏ cả khối; hiển thị cuối giữ nguyên. */
+@media (prefers-reduced-motion: reduce) {
+  *:valid {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0.01ms !important;
+  }
+  *:invalid {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0.01ms !important;
+  }
+  *:placeholder-shown {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0.01ms !important;
+  }
+}
+
+/* (5) Mọi thiết bị có bất kỳ con trỏ thô nào đều nhận nút mở
+   lịch họ WebKit tối thiểu 16px như chữ ô ngày và nút xóa
+   vòng 91, chống trình duyệt di động tự phóng to và giữ nút
+   dễ chạm; máy tính chỉ có chuột giữ cỡ chữ tại chỗ. */
+@media (any-pointer: coarse) {
+  body input::-webkit-calendar-picker-indicator {
+    font-size: 16px;
+  }
+}
