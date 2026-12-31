@@ -92,7 +92,7 @@ describe('vòng 57 S2 — trạng thái tải/lỗi ba component theo hộp mẫ
   });
 
   it('hộp rỗng/thông báo/cũ bỏ nền xám phủ khối, về trắng vạch xanh', () => {
-    expect(auth).toContain('data-testid="app-org-auth-empty" role="status" className="flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-dashed border-[#d8dde0] border-l-4 border-l-[#003087] bg-white');
+    expect(auth).toContain('data-testid="app-org-auth-empty" role="status" className="flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left'); // vòng 68 S2: bỏ viền đứt
     expect(auth).toContain('data-testid="app-org-auth-stale" className="mt-3 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-sm font-medium leading-relaxed text-[#212b32] shadow-none [overflow-wrap:anywhere] [&_[role=alert]]:!border-l-0 [&_[role=alert]]:!pl-0"');
     expect(auth).toContain('<p role="alert">');
     expect(auth).toContain('data-testid="app-org-auth-notice" role="status" aria-live="polite" className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-sm font-medium text-[#003087] shadow-none');

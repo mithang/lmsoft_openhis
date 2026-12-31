@@ -392,7 +392,7 @@ export function ChargeItemYbblForm() {
         </div>
         </form>
       ) : loaded ? (
-        <p role="status" className="mt-3 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-dashed border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none">
+        <p role="status" className="mt-3 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none">
           <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Hạng mục này chưa có dòng tỉ lệ BHYT nào từ hệ thống gốc.</span>
         </p>
       ) : null}

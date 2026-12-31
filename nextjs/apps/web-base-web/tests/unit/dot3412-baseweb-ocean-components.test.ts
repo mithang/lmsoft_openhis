@@ -79,7 +79,7 @@ describe('dot-3412 components mẫu 3 web-base-web (cập nhật vòng 41 S3b)',
     // hồng bg-red-50 quay lại — bỏ chú thích trước khi kiểm tra
     // vì chú thích trong nguồn nhắc tên lớp cũ để giải thích,
     // chỉ lớp thật trong mã mới bị cấm.
-    expect(logout).toContain('border border-red-200 bg-white');
+    expect(logout).toContain('border border-[#d8dde0] border-l-4 border-l-red-700 bg-white'); // vòng 68 S2: vạch trái đỏ, bỏ viền hồng mỏng
     expect(logout).toContain('text-red-800');
     const logoutCode = logout.replace(/\/\*[\s\S]*?\*\//g, '');
     expect(logoutCode).not.toContain('bg-red-50');
