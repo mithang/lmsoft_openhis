@@ -3040,3 +3040,93 @@ main input:-webkit-autofill,
     -webkit-text-fill-color: CanvasText;
   }
 }
+
+/* Vòng 61 S5 web-base-web — rà CSS mẫu 3 (thanh trên xanh đậm
+   #003087, menu ngang trắng, không thanh bên, nội dung trải hết
+   màn hình, trắng/xám chủ đạo, một màu xanh, không chuyển màu).
+   Ba khiếm khuyết thật còn lại ở lớp nền được sửa tối thiểu tại
+   đây, đặt cuối tệp để thắng lớp trước cùng độ ưu tiên:
+   (1) chữ ô nhập tối thiểu 16px chống trình duyệt di động tự
+   phóng to mới áp dưới 640px, trong khi máy tính bảng rộng
+   641–1023px vẫn dùng chữ 14px tại chỗ nên chạm vào ô trên
+   thiết bị cảm ứng vẫn bị phóng to, lệch khung trải hết màn
+   hình;
+   (2) in ấn đã ẩn khung điều hướng, nút bấm và biểu mẫu nhưng
+   còn sót liên kết truy cập nhanh ở trang chủ, liên kết trang
+   trước/trang sau trong thanh phân trang (chữ số trang vẫn cần
+   giữ làm ngữ cảnh bản in), và dải thẻ chọn chỉ còn viền dưới
+   trống vì mọi nút thẻ đã bị ẩn, mất luôn tên thẻ đang xem;
+   (3) tương phản cưỡng bức loại bỏ nền xanh đậm của mục đang
+   xem và nút bật/tắt đang bật, chấm trạng thái cũng mất nền
+   nên chỉ còn chữ và độ đậm chữ để phân biệt. */
+
+/* (1) Mở rộng chữ ô nhập 16px tới dưới 1024px (điện thoại và
+   máy tính bảng), cùng phạm vi loại trừ ô tích, ô chọn tròn, ô
+   ẩn, thanh trượt, ô màu và ô tệp như vòng 45; máy tính từ
+   1024px giữ cỡ chữ tại chỗ. */
+@media (width < 1024px) {
+  main
+    input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not(
+      [type='range']
+    ):not([type='color']):not([type='file']),
+  main select[class],
+  main textarea[class],
+  main select,
+  main textarea {
+    font-size: 16px;
+  }
+}
+
+/* (2) In ấn chỉ còn nội dung: ẩn hẳn điều hướng truy cập nhanh
+   toàn liên kết; thanh phân trang giữ chữ số trang, chỉ ẩn
+   liên kết chuyển trang; dải thẻ chọn chỉ in tên thẻ đang chọn
+   dạng chữ thường trên giấy trắng, không nền xanh đậm. Bộ chọn
+   thẻ đang chọn nặng hơn lệnh ẩn nút ở đầu tệp nên thắng mà
+   không sửa component. */
+@media print {
+  nav[aria-label='Truy cập nhanh'] {
+    display: none !important;
+  }
+  nav[aria-label^='Phân trang'] a {
+    display: none !important;
+  }
+  [role='tablist'] {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+  [role='tab'][aria-selected='true'] {
+    display: inline-flex !important;
+    min-height: 0;
+    padding: 0;
+    border: none;
+    background-color: #ffffff;
+    color: black;
+    text-decoration-line: underline;
+    text-underline-offset: 0.18em;
+  }
+}
+
+/* (3) Tương phản cưỡng bức: mục đang xem và nút bật/tắt đang bật
+   thêm gạch chân hệ thống để không dựa vào nền xanh đã bị loại
+   bỏ; chấm trạng thái dùng màu chữ hệ thống kèm viền cùng màu
+   nên vẫn thấy trên nền hệ thống, luôn kèm chữ trạng thái kề
+   bên như trước. */
+@media (forced-colors: active) {
+  .his-menubar a[aria-current='page'],
+  .his-bottom-nav a[aria-current='page'],
+  [aria-pressed='true'] {
+    text-decoration-line: underline;
+    text-underline-offset: 0.18em;
+  }
+  .his-status-dot {
+    background-color: CanvasText;
+    border: 1px solid CanvasText;
+  }
+  /* Tự điền trình duyệt giữ chữ hệ thống như vòng 56, khai lại
+     trong khối tương phản cưỡng bức cuối tệp này. */
+  main input:-webkit-autofill,
+  .his-login-shell input:-webkit-autofill {
+    -webkit-box-shadow: none;
+    -webkit-text-fill-color: CanvasText;
+  }
+}
