@@ -6158,3 +6158,110 @@ html {
     font-size: 1.875rem;
   }
 }
+
+/* Vòng 88 S5 web-base-web — rà CSS mẫu 3 (thanh trên xanh đậm
+   #003087, menu ngang trắng, không thanh bên, nội dung trải hết
+   màn hình, trắng trong nghiêm túc, một màu xanh, không chuyển
+   màu). Năm phần còn sót của năm chế độ hiển thị được sửa tối
+   thiểu tại đây, đặt cuối tệp để thắng lớp trước cùng độ ưu
+   tiên, không thêm mã màu mới:
+   (1) vạch nhấn, viền di chuột và gạch chân một xanh đã theo
+   màu nhấn hệ thống khi tương phản cưỡng bức, nhưng ô tích
+   khai thẳng màu nhấn xanh cố định;
+   (2) người dùng yêu cầu tăng tương phản đã nhận nền đậm cho
+   nhãn ô tích đã chọn nền trắng ở vòng 87, nhưng liên kết bỏ
+   qua khai nền trắng khi tiêu điểm vẫn trùng nền trang trắng;
+   (3) in ấn vòng 83 tới 87 mới trả đen cho chữ, viền, nút đỏ,
+   gạch chân, bóng trong và vạch nhấn một xanh, ô tích vẫn in
+   dấu tích xanh;
+   (4) giảm chuyển động vòng 73 tới 87 đã rút phần tử giả trong
+   trang, thanh cuộn ngoài, thanh trượt, nút chọn tệp, chữ gợi
+   ý, nút tự điền, trường ngày giờ, ô màu, thanh tiến trình,
+   đồng hồ đo và họ Microsoft, Mozilla còn sót, chưa chạm phần
+   tử trong của thanh tiến trình và đồng hồ đo, đoạn rãnh thanh
+   cuộn, thanh đo họ Mozilla và phần lấp đầy họ Microsoft;
+   (5) chữ ô nhập 16px chống trình duyệt di động tự phóng to
+   loại trừ trường tệp, nên nút chọn tệp thừa hưởng cỡ chữ nhỏ
+   tại chỗ của trường tệp. */
+
+/* (1) Màu nhấn ô tích theo màu nhấn hệ thống như vạch nhấn,
+   viền di chuột và gạch chân một xanh ở các vòng trước, nên
+   dấu tích giữ đúng màu người dùng chọn cho hệ thống. */
+@media (forced-colors: active) {
+  [class~='accent-[#003087]'] {
+    accent-color: Highlight;
+  }
+}
+
+/* (2) Tăng tương phản: nền trắng khi tiêu điểm đậm về viền mẫu
+   3 như nền trắng đã chọn vòng 87, chữ chính trên nền đó vẫn
+   đạt tương phản cao và liên kết bỏ qua tách khỏi nền trang. */
+@media (prefers-contrast: more) {
+  [class~='focus:bg-white']:focus {
+    background-color: var(--his-mau3-border);
+  }
+}
+
+/* (3) In ấn chỉ còn nội dung trên giấy trắng: màu nhấn ô tích
+   trả đen như vạch nhấn và viền một xanh vòng 87, nên dấu tích
+   còn rõ trên giấy đen trắng. */
+@media print {
+  [class~='accent-[#003087]'] {
+    accent-color: black;
+  }
+}
+
+/* (4) Giảm chuyển động rút cả thời lượng, độ trễ và số vòng lặp
+   của phần tử trong thanh tiến trình và đồng hồ đo, đoạn rãnh
+   thanh cuộn, thanh đo họ Mozilla và phần lấp đầy họ Microsoft
+   về gần như không và một vòng, khớp vòng 44 và 73 tới 87, nên
+   trạng thái cuối hiện ngay. Tách từng phần tử giả thành khối
+   riêng để trình duyệt không hiểu một phần tử giả không bỏ cả
+   khối; trạng thái hiển thị cuối giữ nguyên. */
+@media (prefers-reduced-motion: reduce) {
+  *::-webkit-progress-inner-element {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0.01ms !important;
+  }
+  *::-webkit-meter-inner-element {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0.01ms !important;
+  }
+  *::-webkit-scrollbar-track-piece {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0.01ms !important;
+  }
+  *::-moz-meter-bar {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0.01ms !important;
+  }
+  *::-ms-fill {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0.01ms !important;
+  }
+}
+
+/* (5) Mọi thiết bị có bất kỳ con trỏ thô nào đều nhận chữ nút
+   chọn tệp tối thiểu 16px như từng trường ngày giờ vòng 86,
+   chống trình duyệt di động tự phóng to và giữ nút dễ đọc khi
+   chạm; máy tính chỉ có chuột giữ cỡ chữ tại chỗ. */
+@media (any-pointer: coarse) {
+  body input[type='file']::file-selector-button {
+    font-size: 16px;
+  }
+}
