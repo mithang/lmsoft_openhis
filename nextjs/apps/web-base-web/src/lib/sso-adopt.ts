@@ -141,25 +141,53 @@ export function normalizeOperator(raw: unknown): OperatorModel | null {
         : flagValues.every((v) => v === false)
           ? false
           : INVALID;
+  // Vòng 56 S1: gom biến thể hoa-thường cho MỌI trường đã
+  // map, không chỉ cờ MustChangePassword ở trên — Newtonsoft
+  // phía .NET bind không phân biệt hoa-thường nên payload
+  // {UserId:'u1', userid:'u2'}, {IsAdministrator:false,
+  // isadministrator:true} hay {OrganizeId:'org1',
+  // organizeid:'org2'} trước đây BFF hiểu một đằng (chỉ đọc
+  // khóa PascalCase), phiên SSO gốc hiểu một nẻo (biến thể
+  // ghi sau thắng), và payload chỉ có biến thể thường bị BFF
+  // coi trắng danh tính. Biến thể nhất quán mới tin (danh
+  // sách so từng phần tử), lệch nhau/null cạnh giá trị thật
+  // là payload mơ hồ -> INVALID từ chối phiên, không tự đoán
+  // phía nào đúng. Payload PascalCase chuẩn không đổi.
+  const sameValue = (a: unknown, b: unknown): boolean =>
+    a === b ||
+    (Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((item, index) => item === b[index]));
+  const folded = (canonical: string): unknown => {
+    const fold = canonical.toLowerCase();
+    const values = Object.keys(o)
+      .filter((key) => key.toLowerCase() === fold)
+      .map((key) => o[key]);
+    if (values.length === 0) return undefined;
+    return values.every((value) => sameValue(value, values[0]))
+      ? values[0]
+      : INVALID;
+  };
   const candidate = {
-    userId: asStr(o['UserId']),
-    staffId: asStr(o['StaffId']),
-    userCode: asStr(o['UserCode']),
-    rygh: asStr(o['rygh']),
-    userName: asStr(o['UserName']),
-    departmentCode: asStr(o['DepartmentCode']),
-    yfbmCodeList: asStrArr(o['yfbmCodeList']),
-    roleIdList: asStrArr(o['RoleIdList']),
-    roleCodeList: asStrArr(o['RoleCodeList']),
-    isHospAdministrator: asBool(o['IsHospAdministrator']),
-    isAdministrator: asBool(o['IsAdministrator']),
-    isRoot: asBool(o['IsRoot']),
-    loginIPAddress: asStr(o['LoginIPAddress']),
-    loginIPAddressName: asStr(o['LoginIPAddressName']),
-    topOrganizeId: asStr(o['TopOrganizeId']),
-    organizeId: asStr(o['OrganizeId']),
-    appId: asStr(o['AppId']),
-    departmentName: asStr(o['DepartmentName']),
+    userId: asStr(folded('UserId')),
+    staffId: asStr(folded('StaffId')),
+    userCode: asStr(folded('UserCode')),
+    rygh: asStr(folded('rygh')),
+    userName: asStr(folded('UserName')),
+    departmentCode: asStr(folded('DepartmentCode')),
+    yfbmCodeList: asStrArr(folded('yfbmCodeList')),
+    roleIdList: asStrArr(folded('RoleIdList')),
+    roleCodeList: asStrArr(folded('RoleCodeList')),
+    isHospAdministrator: asBool(folded('IsHospAdministrator')),
+    isAdministrator: asBool(folded('IsAdministrator')),
+    isRoot: asBool(folded('IsRoot')),
+    loginIPAddress: asStr(folded('LoginIPAddress')),
+    loginIPAddressName: asStr(folded('LoginIPAddressName')),
+    topOrganizeId: asStr(folded('TopOrganizeId')),
+    organizeId: asStr(folded('OrganizeId')),
+    appId: asStr(folded('AppId')),
+    departmentName: asStr(folded('DepartmentName')),
     // Vòng 20 S5: không giữ token/access_token của payload
     // Redis trong operator phiên BFF — không caller nào dùng
     // hai trường này, giữ lại chỉ mở bề mặt rò khóa phiên SSO
@@ -167,7 +195,7 @@ export function normalizeOperator(raw: unknown): OperatorModel | null {
     // ở hai trường này cũng không còn chặn phiên hợp lệ.
     token: null,
     access_token: null,
-    needChooseOrgFlag: asBool(o['NeedChooseOrgFlag']),
+    needChooseOrgFlag: asBool(folded('NeedChooseOrgFlag')),
     // Vòng 28 S2: cờ hạn chế đi theo operator vào session BFF
     // (OperatorModelSchema passthrough giữ field này).
     mustChangePassword,
