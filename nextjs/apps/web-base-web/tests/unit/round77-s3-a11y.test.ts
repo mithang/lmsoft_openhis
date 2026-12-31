@@ -111,9 +111,9 @@ describe('vòng 77 S3 — vạch nhấn có Highlight/GrayText ở forced-colors
     expect(count(visit, 'forced-colors:border-l-[GrayText]')).toBe(2); // vòng 78 S3
   });
 
-  it('LoginForm: liên kết SSO có Highlight (dòng chữ SSO là residual guard)', () => {
+  it('LoginForm: 3/3 vạch trái Highlight (vòng 79 đóng residual dòng SSO)', () => {
     expect(count(login, 'border-l-[#003087]')).toBe(3);
-    expect(count(login, 'forced-colors:border-l-[Highlight]')).toBe(2);
+    expect(count(login, 'forced-colors:border-l-[Highlight]')).toBe(3); // vòng 79 S3
   });
 
   it('không còn vạch nhấn thiếu Highlight/GrayText cùng dòng', () => {

@@ -215,8 +215,8 @@ export function LoginForm() {
           phiên đăng nhập chung riêng của chúng cho tới khi đăng xuất ở hệ thống đăng nhập chung.
         </p>
         <div className="mt-6 border-t border-[#D0D7DE] pt-4">
-          {/* Vòng 77 S3 a11y: vạch trái liên kết SSO có Highlight ở forced-colors; dòng chữ này chờ cập nhật guard chuỗi chính xác. */}
-          <p className="flex min-h-[44px] w-full min-w-0 max-w-none items-center border-l-4 border-l-[#003087] bg-white pl-3 text-left text-sm font-medium text-[#5A6B76]">
+          {/* Vòng 79 S3 a11y: đóng residual vòng 77/78 — vạch trái dòng chữ SSO có Highlight ở forced-colors như eyebrow/liên kết SSO; liên kết SSO thêm gạch chân riêng ở forced-colors (nền/viền tác giả bị cưỡng bức, preflight bỏ underline) để nhận diện không chỉ dựa vào màu; liên kết SSO thêm sàn ngang min-w-[44px] tường minh (guard vòng 74 S3). */}
+          <p className="flex min-h-[44px] w-full min-w-0 max-w-none items-center border-l-4 border-l-[#003087] bg-white pl-3 text-left text-sm font-medium text-[#5A6B76] forced-colors:border-l-[Highlight]">
             Hoặc đăng nhập ở cổng đăng nhập chung
           </p>
           <div className="mt-3 flex flex-col gap-2">
@@ -224,7 +224,7 @@ export function LoginForm() {
               href={`${SSO_URL}/Login/Index`}
               target="_blank"
               rel="noreferrer"
-              className="flex min-h-[48px] w-full min-w-0 max-w-none items-center justify-start gap-1.5 break-words rounded-sm border border-[#003087] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#003087] shadow-none hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] focus-visible:ring-2 focus-visible:ring-[#003087] forced-colors:border-l-[Highlight]"
+              className="flex min-h-[48px] min-w-[44px] w-full max-w-none items-center justify-start gap-1.5 break-words rounded-sm border border-[#003087] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#003087] shadow-none hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] focus-visible:ring-2 focus-visible:ring-[#003087] forced-colors:border-l-[Highlight] forced-colors:underline forced-colors:underline-offset-4"
             >
               <span className="min-w-0 break-words">Mở trang đăng nhập chung</span>
               <span className="sr-only"> (mở trong thẻ mới)</span>
