@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 /**
  * /danh-muc-thuoc — Danh mục thuốc thật (dot-62 #81).
  * Dữ liệu thật từ WebAPI.Manage 8016 `GetMedicinePage` qua app-token AuthCenter
- * (tổ chức demo: 300 thuốc). Tìm theo tên/mã (keyword), phân trang server,
+ * Tìm theo tên/mã (keyword), phân trang server,
  * bấm 1 dòng → trang chi tiết `/danh-muc-thuoc/[ypCode]`. Chỉ đọc.
  */
 export default async function MedicineListPage() {
@@ -22,10 +22,10 @@ export default async function MedicineListPage() {
         title="Danh mục thuốc"
         intro={
           <>
-            Danh mục thuốc thật từ hệ thống gốc — tổ chức mẫu, 300 thuốc (có giá bán lẻ, giá sỉ
-            và mã BHYT trong dữ liệu; không có giá trúng thầu nên không hiển thị). Tên nhà sản
-            xuất còn tiếng Trung gốc trong dữ liệu mẫu — hiển thị đúng như dữ liệu gốc, không tự
-            dịch.
+            Danh mục thuốc thật từ hệ thống gốc, số lượng hiển thị theo dữ liệu thật tại thời
+            điểm tải (có giá bán lẻ, giá sỉ và mã BHYT trong dữ liệu; không có giá trúng thầu
+            nên không hiển thị). Tên nhà sản xuất còn tiếng Trung gốc trong dữ liệu trả về —
+            hiển thị đúng như dữ liệu gốc, không tự dịch.
           </>
         }
         note="Phần ghi ở mục quản trị bên dưới."
@@ -69,7 +69,7 @@ export default async function MedicineListPage() {
         pageSize={15}
         caption="Danh sách thuốc"
         emptyTitle="Không tìm thấy thuốc nào"
-        emptyDescription="Thử tìm bằng từ khóa khác. Tổ chức mẫu có 300 thuốc."
+        emptyDescription="Thử tìm bằng từ khóa khác hoặc xóa điều kiện lọc rồi tìm lại."
         searchLabel="Tìm thuốc"
         />
       </PremiumCatalogCard>

@@ -366,7 +366,7 @@ export function ChargeFeeBrowse() {
             pageSize={15}
             caption={`Hạng mục thu phí nhóm ${selected.dlCode}`}
             emptyTitle="Không tìm thấy hạng mục nào"
-            emptyDescription="Nhóm này hiện không có hạng mục nào trong dữ liệu mẫu, hoặc thử tìm bằng từ khóa khác."
+            emptyDescription="Nhóm này hiện không có hạng mục nào khớp điều kiện tìm, hoặc thử tìm bằng từ khóa khác."
             searchLabel="Tìm hạng mục"
           />
         </section>

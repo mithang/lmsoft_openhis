@@ -50,6 +50,7 @@ import {
   isCrudFormDirty,
 } from '@/lib/crud-form-state';
 import { OceanConfirmDialog } from '@/components/OceanConfirmDialog';
+import { clampCatalogPage } from './ServerPagedBrowse';
 import {
   APP_ORG_AUTH_CHANGED_EVENT,
   isAppOrgAuthAllAction,
@@ -798,7 +799,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const idField = config.idField ?? 'Id';
 
   const load = useCallback(
-    async (p: number, kw: string, s: Record<string, string>) => {
+    async function loadPage(p: number, kw: string, s: Record<string, string>) {
       const token = loadReq.current.begin();
       lastLoadRef.current = { p, kw, s };
       setLoading(true);
@@ -821,6 +822,27 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         const view = config.clientPaging
           ? pageClientRows(norm.rows, p, pageSize)
           : norm;
+        // Vòng 52 S3: lát rỗng mà trang vượt cuối thật (xóa bản
+        // ghi cuối của trang cuối, tổng co lại) thì kẹp về
+        // trang cuối thật thay vì hiện "Chưa có dữ liệu." khi
+        // tổng còn > 0 và "trang 3/2". clientPaging đã có toàn
+        // bộ danh sách nên cắt lại lát tại chỗ, không gọi lại
+        // máy chủ; phân trang máy chủ tải lại đúng trang cuối
+        // với cùng điều kiện lọc; tổng 0 về trang 1 rỗng thật.
+        const clampedPage = clampCatalogPage(p, view.total, pageSize);
+        if (view.rows.length === 0 && clampedPage !== p) {
+          setPage(clampedPage);
+          if (config.clientPaging) {
+            const clampedView = pageClientRows(norm.rows, clampedPage, pageSize);
+            setRows(clampedView.rows);
+            setTotal(clampedView.total);
+            return;
+          }
+          if (view.total > 0) {
+            await loadPage(clampedPage, kw, s);
+            return;
+          }
+        }
         setRows(view.rows);
         setTotal(view.total);
       } catch (e) {

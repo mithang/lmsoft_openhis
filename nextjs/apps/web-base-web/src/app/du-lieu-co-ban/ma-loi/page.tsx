@@ -34,8 +34,8 @@ export default async function Page() {
           { key: 'msg', header: 'Thông báo' },
         ]}
         rowKeyFields={['code']}
-        emptyTitle="Chưa có bản ghi ánh xạ mã lỗi nào trên hệ mẫu"
-        emptyDescription="Bảng ánh xạ mã lỗi trên hệ mẫu hiện đang trống — đây là dữ liệu thật, không phải lỗi tải."
+        emptyTitle="Chưa có bản ghi ánh xạ mã lỗi nào"
+        emptyDescription="Bảng ánh xạ mã lỗi hiện đang trống — đây là dữ liệu thật, không phải lỗi tải."
         source="Dữ liệu thật từ hệ thống gốc."
       />
       <BaseCrudClient config={{ title: "Quản trị mục từ điển dùng chung", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsData_GetGridJson', idField: 'Id', clientPaging: true, fields: [{ name: 'Name', label: 'Tên mục' , required: true, placeholder: 'Vui lòng nhập tên'}, { name: 'Code', label: 'Mã mục' , required: true, placeholder: 'Vui lòng nhập mã'}, { name: 'ItemId', label: 'Loại từ điển', type: 'select', required: true }, { name: 'Description', label: 'Mô tả', type: 'textarea' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'ItemsData_GetFormJson', submitAction: 'ItemsData_SubmitForm', itemsTypeFilter: true, note: "Chọn loại từ điển ở cây phía trên để xem/thêm/sửa các mục của loại đó như trang gốc; danh sách này không phải danh mục mã lỗi ở phần đọc phía trên." }} />
