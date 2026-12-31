@@ -84,8 +84,8 @@ describe('dot-3387 trang chủ: không số 0/rỗng giả, thử lại + điề
     expect(scope).toContain('focus-visible:ring-2');
   });
 
-  it('mobile không tràn: min-w-0/break-words/flex-wrap/max-w-full ở khối lỗi', () => {
-    expect(home).toContain('data-testid="jwt-blocked-banner" className="min-w-0 max-w-full"');
+  it('mobile không tràn: w-full/min-w-0/break-words/flex-wrap/max-w-none ở khối lỗi (vòng 77 S2)', () => {
+    expect(home).toContain('data-testid="jwt-blocked-banner" className="w-full min-w-0 max-w-none"');
     expect(home).toContain('scroll-mt-24');
     expect(scope.match(/break-words/g)?.length).toBeGreaterThanOrEqual(8);
     expect(scope.match(/flex flex-wrap gap-2/g)?.length).toBeGreaterThanOrEqual(5);

@@ -56,11 +56,11 @@ describe('vòng 72 S2 — hộp trạng thái trang app mẫu 3', () => {
   it('UserDetailClient hết viền đứt, trắng hết ngang căn trái, đỏ chỉ lỗi vai trò', () => {
     expect(detail).not.toContain('border-dashed');
     expect(detail).toContain(
-      '<span role="alert" className="flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#B91C1C] bg-white px-4 py-3 text-left font-semibold text-[#B91C1C] shadow-none">Chưa tải được vai trò: {rolesError}</span>',
+      '<span role="alert" className="flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#B91C1C] bg-white px-4 py-3 text-left font-semibold text-[#B91C1C] shadow-none">Chưa tải được vai trò: {rolesError}</span>',
     );
     expect(
       detail.match(
-        /role="status" className="flex min-h-\[44px\] w-full min-w-0 max-w-none items-center break-words rounded-\[2px\] border border-\[#D0D7DE\] border-l-4 border-l-\[#003087\] bg-white px-4 py-3 text-left font-semibold text-\[#1F2A33\] shadow-none"/g,
+        /role="status" className="flex min-h-\[44px\] w-full min-w-0 max-w-none items-center break-words rounded-sm border border-\[#D0D7DE\] border-l-4 border-l-\[#003087\] bg-white px-4 py-3 text-left font-semibold text-\[#1F2A33\] shadow-none"/g,
       ),
     ).toHaveLength(2);
     expect(detail).toContain('Đang tải vai trò…');
@@ -68,11 +68,11 @@ describe('vòng 72 S2 — hộp trạng thái trang app mẫu 3', () => {
       'Người dùng này chưa được gán vai trò nào trong tổ chức hiện tại.',
     );
     expect(detail).toContain(
-      'className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left text-sm font-semibold leading-6 text-[#1F2A33] shadow-none" data-testid="nguoi-dung-sessions"',
+      'className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left text-sm font-semibold leading-6 text-[#1F2A33] shadow-none" data-testid="nguoi-dung-sessions"',
     );
     // Ghi chú nguồn hết chip co cụm, hết ngang căn trái.
     expect(detail).toContain(
-      '<p className="flex min-h-[44px] w-full min-w-0 max-w-none flex-wrap items-center gap-2 break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left text-sm font-semibold text-[#003087] shadow-none">',
+      '<p className="flex min-h-[44px] w-full min-w-0 max-w-none flex-wrap items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left text-sm font-semibold text-[#003087] shadow-none">',
     );
     expect(detail).toContain('Nguồn: hồ sơ người dùng từ hệ thống gốc.');
   });
@@ -93,7 +93,7 @@ describe('vòng 72 S2 — hộp trạng thái trang app mẫu 3', () => {
 
   it('ghi chú đăng nhập căn trái hết ngang, vạch một xanh', () => {
     expect(login).toContain(
-      '<p className="mt-4 w-full min-w-0 max-w-none break-words rounded-sm border border-l-4 border-[#D0D7DE] border-l-[#003087] bg-white px-4 py-3 text-left text-xs leading-relaxed text-[#5A6B76] shadow-none">',
+      '<p className="mt-4 w-full min-w-0 max-w-none break-words rounded-sm border border-l-4 border-[#D0D7DE] border-l-[#003087] bg-white px-4 py-3 text-left text-sm leading-relaxed text-[#5A6B76] shadow-none">',
     );
     expect(login).toContain(
       'Chỉ tài khoản được cấp quyền mới vào được cổng quản trị dữ liệu cơ sở.',
@@ -120,7 +120,7 @@ describe('vòng 72 S2 — hộp trạng thái trang app mẫu 3', () => {
       ),
     ).toHaveLength(2);
     expect(users).toContain(
-      'className="w-full min-w-0 max-w-none break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left text-sm font-medium tabular-nums text-[#003087] shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" data-testid="nguoi-dung-count"',
+      'className="w-full min-w-0 max-w-none break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left text-sm font-medium tabular-nums text-[#003087] shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" data-testid="nguoi-dung-count"',
     );
   });
 

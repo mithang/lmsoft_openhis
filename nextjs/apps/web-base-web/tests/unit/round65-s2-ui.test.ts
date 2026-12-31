@@ -86,7 +86,7 @@ describe('vòng 65 S2 — hộp trạng thái/bảng/form trắng mẫu 3, bỏ 
     const users = strip(read('src/app/quan-tri/nguoi-dung/UsersClient.tsx'));
     const coSo = strip(read('src/app/co-so/page.tsx'));
     expect(users).toContain(
-      'flex h-11 w-11 shrink-0 items-center justify-center rounded-[2px] border border-[#D0D7DE] bg-white shadow-none text-sm font-bold text-[#003087]',
+      'flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white shadow-none text-sm font-bold text-[#003087]',
     );
     expect(users).not.toContain('bg-[#F0F4F5] shadow-none');
     expect(coSo).toContain(

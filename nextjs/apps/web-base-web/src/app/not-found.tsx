@@ -16,8 +16,8 @@ export default function NotFound() {
           <span className="min-w-0">
             <span className="block font-bold text-[#1F2A33]">Viet HIS — Base Web</span>
             <span className="block text-xs font-medium text-[#5A6B76]">Quản trị dữ liệu cơ sở</span>
+            <span className="block text-xs font-bold text-[#003087]">404</span>
           </span>
-          <span className="ml-auto shrink-0 rounded-sm border border-[#D0D7DE] bg-white px-2 py-1 text-xs font-bold text-[#003087]">404</span>
         </p>
         <h1
           id="khong-tim-thay-tieu-de"

@@ -84,7 +84,7 @@ describe('dot-3390 trang chủ + biểu đồ mẫu 3', () => {
   });
 
   it('các mục trang chủ thẻ trắng viền xám, đệm gọn trên điện thoại, không tràn', () => {
-    expect(home.match(/mt-6 min-w-0 max-w-full (?:scroll-mt-24 )?rounded-sm border border-\[#D0D7DE\] bg-white p-4 shadow-none sm:p-5/g)).toHaveLength(4);
+    expect(home.match(/mt-6 w-full min-w-0 max-w-none (?:scroll-mt-24 )?rounded-sm border border-\[#D0D7DE\] bg-white p-4 shadow-none sm:p-5/g)).toHaveLength(4);
     expect(home).not.toMatch(/className="[^"]*\bw-\[\d{3,}px\]/);
     expect(home).toContain('flex min-h-[44px] min-w-0 items-center gap-1.5 break-words rounded-sm px-2 py-1.5 text-sm font-medium text-[#003087]');
   });

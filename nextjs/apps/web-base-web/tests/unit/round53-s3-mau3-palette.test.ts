@@ -167,9 +167,9 @@ describe('vòng 53 S3 — bảng màu mẫu 3 toàn src web-base-web', () => {
     // Xác nhận phá hủy nền đỏ, chữ trắng.
     expect(code('src/components/OceanConfirmDialog.tsx')).toContain('bg-red-700');
     // Mất kết nối / khóa tài khoản là trạng thái lỗi.
-    expect(code('src/app/page.tsx')).toContain("bg-[#FFFFFF] text-[#B91C1C]");
+    expect(code('src/app/page.tsx')).toContain("text-[#B91C1C]"); // vòng 77 S2: hết chip hộp, đỏ chữ khi chưa kết nối
     expect(code('src/app/quan-tri/nguoi-dung/UsersClient.tsx')).toContain(
-      "r.locked === true ? 'bg-[#B91C1C]' : 'bg-[#003087]'",
+      "r.locked === true ? 'h-2 w-2 shrink-0 rounded-full bg-red-700' : 'h-2 w-2 shrink-0 rounded-full bg-[#003087]'", // vòng 77 S2: chấm tròn như trang chủ
     );
   });
 });

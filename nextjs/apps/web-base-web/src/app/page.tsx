@@ -235,7 +235,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   </span>
                   <span
                     aria-hidden="true"
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white text-base font-bold leading-none text-[#003087]"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white text-base font-bold leading-none text-[#003087]"
                   >
                     ›
                   </span>
@@ -256,7 +256,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </header>
 
       {blockedCount > 0 ? (
-      <div data-testid="jwt-blocked-banner" className="min-w-0 max-w-full">
+      <div data-testid="jwt-blocked-banner" className="w-full min-w-0 max-w-none">
         <AppAlert tone="danger" title={`Chưa tải được dữ liệu thật — ${blockedCount}/5 nguồn dữ liệu chưa kết nối được`}>
           <p className="min-w-0 break-words leading-relaxed">
             Các danh sách tổ chức, khoa, người dùng, danh mục theo vai trò và ứng dụng đã đăng ký đều cần mã truy cập dịch vụ.
@@ -279,7 +279,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       {/* Vòng 59 S3 (a11y): vùng lấy tên từ chính tiêu đề h2 nhìn
           thấy qua aria-labelledby như các trang khác của cổng,
           không dùng aria-label diễn giải khác chữ tiêu đề. */}
-      <section aria-labelledby="trang-chu-bieu-do-tieu-de" className="mt-6 min-w-0 max-w-full rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:p-5">
+      <section aria-labelledby="trang-chu-bieu-do-tieu-de" className="mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:p-5">
         <h2 id="trang-chu-bieu-do-tieu-de" className="border-l-4 border-l-[#003087] pl-3 text-lg font-bold leading-snug text-[#1F2A33]">Số lượng người khám (ngoại trú / nội trú, 12 tháng)</h2>
         <p className="mt-1 text-sm leading-relaxed text-[#5A6B76]">
           Dữ liệu thật từ hệ thống gốc, tách rõ ngoại trú và nội trú theo từng tháng.
@@ -290,7 +290,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         />
       </section>
 
-      <section aria-labelledby="trang-chu-nhom-danh-muc-tieu-de" className="mt-6 min-w-0 max-w-full rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:p-5">
+      <section aria-labelledby="trang-chu-nhom-danh-muc-tieu-de" className="mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:p-5">
         <h2 id="trang-chu-nhom-danh-muc-tieu-de" className="border-l-4 border-l-[#003087] pl-3 text-lg font-bold leading-snug text-[#1F2A33]">Nhóm danh mục quản trị</h2>
         <p className="mt-1 text-sm leading-relaxed text-[#5A6B76]">
           Toàn bộ {formatNumber(MENU_GROUPS.reduce((sum, g) => sum + g.items.length, 0))} danh mục nền, xếp theo nhóm nghiệp vụ để tra cứu nhanh.
@@ -298,9 +298,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           {MENU_GROUPS.map((g) => (
             <div key={g.name} className="rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none">
-              <h3 className="flex min-w-0 items-center justify-between gap-2 text-sm font-bold uppercase tracking-wide text-[#003087]">
+              <h3 className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold uppercase tracking-wide text-[#003087]">
                 <span className="min-w-0 break-words">{g.name}</span>
-                <span className="shrink-0 rounded-sm border border-[#D0D7DE] bg-white px-2 py-0.5 text-xs font-bold normal-case tracking-normal text-[#003087]">
+                <span className="text-xs font-bold normal-case tracking-normal text-[#5A6B76]">
                   {g.items.length} mục
                 </span>
               </h3>
@@ -319,7 +319,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </div>
       </section>
 
-      <section id="trang-thai-ket-noi" aria-labelledby="trang-thai-ket-noi-tieu-de" className="mt-6 min-w-0 max-w-full scroll-mt-24 rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:p-5" data-testid="connection-status">
+      <section id="trang-thai-ket-noi" aria-labelledby="trang-thai-ket-noi-tieu-de" className="mt-6 w-full min-w-0 max-w-none scroll-mt-24 rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:p-5" data-testid="connection-status">
         <h2 id="trang-thai-ket-noi-tieu-de" className="border-l-4 border-l-[#003087] pl-3 text-lg font-bold leading-snug text-[#1F2A33]">Trạng thái kết nối (kiểm tra trực tiếp)</h2>
         <p className="mt-1 text-sm leading-relaxed text-[#5A6B76]">
           {blockedCount === 0
@@ -331,7 +331,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             như mọi bảng khác của cổng; trước đây hai bảng trang chủ
             chỉ bọc div thường nên người dùng bàn phím không cuộn
             được khi bảng tràn ngang trên màn hình hẹp. */}
-        <div role="region" aria-label="Bảng kết quả kiểm tra kết nối hệ thống, cuộn ngang để xem thêm cột" tabIndex={0} className={`his-crud-table his-crud-scroll mt-3 max-w-full overflow-x-auto rounded-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${mau3EmptyTableCls}`}>
+        <div role="region" aria-label="Bảng kết quả kiểm tra kết nối hệ thống, cuộn ngang để xem thêm cột" tabIndex={0} className={`his-crud-table his-crud-scroll mt-3 w-full min-w-0 max-w-none overflow-x-auto rounded-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${mau3EmptyTableCls}`}>
           <AppTable
             caption="Kết quả kiểm tra kết nối hệ thống"
             columns={[
@@ -345,10 +345,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 // chỉ dựa vào màu.
                 render: (r) => (
                   <span
-                    className={`inline-flex min-w-0 items-center gap-1.5 break-words rounded-sm border border-[#D0D7DE] px-2.5 py-1 text-xs font-bold leading-tight ${
-                      r.status === 'Kết nối được'
-                        ? 'bg-[#FFFFFF] text-[#003087]'
-                        : 'bg-[#FFFFFF] text-[#B91C1C]'
+                    className={`flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-1.5 break-words text-left text-sm font-bold leading-tight ${
+                      r.status === 'Kết nối được' ? 'text-[#003087]' : 'text-[#B91C1C]'
                     }`}
                   >
                     <span aria-hidden="true" className={r.status === 'Kết nối được' ? 'h-2 w-2 shrink-0 rounded-full bg-[#003087]' : 'h-2 w-2 shrink-0 rounded-full bg-red-700'} />
@@ -369,7 +367,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </div>
       </section>
 
-      <section aria-labelledby="trang-chu-du-lieu-tham-chieu-tieu-de" className="mt-6 min-w-0 max-w-full rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:p-5">
+      <section aria-labelledby="trang-chu-du-lieu-tham-chieu-tieu-de" className="mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:p-5">
         <h2 id="trang-chu-du-lieu-tham-chieu-tieu-de" className="border-l-4 border-l-[#003087] pl-3 text-lg font-bold leading-snug text-[#1F2A33]">Dữ liệu tham chiếu thật — cách dùng thuốc</h2>
         <p className="mt-1 text-sm leading-relaxed text-[#5A6B76]">
           Dữ liệu thật từ hệ thống gốc. Đây là dữ liệu tham chiếu chứng minh
@@ -377,7 +375,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           {formulations ? ` Có ${formatNumber(formulations.length)} dạng bào chế liên hệ cách dùng.` : ''}
         </p>
         {formulations ? null : (
-          <div className="mt-3 min-w-0 max-w-full" data-testid="formulations-error">
+          <div className="mt-3 w-full min-w-0 max-w-none" data-testid="formulations-error">
             <AppAlert tone="warning" title="Chưa tải được dạng bào chế liên hệ cách dùng">
               <p className="min-w-0 break-words leading-relaxed">
                 {describeOperationalError(formRes.status === 'rejected' ? friendlyErrorMessage(formRes.reason, '') : '')}
@@ -395,7 +393,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           </div>
         )}
         {drugs === null ? (
-          <div className="mt-3 min-w-0 max-w-full" data-testid="drug-usage-error">
+          <div className="mt-3 w-full min-w-0 max-w-none" data-testid="drug-usage-error">
             <AppAlert tone="danger" title="Chưa tải được cách dùng thuốc">
               <p className="min-w-0 break-words leading-relaxed">
                 {describeOperationalError(drugRes.status === 'rejected' ? friendlyErrorMessage(drugRes.reason, '') : '')}
@@ -437,7 +435,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 </Link>
               ) : null}
             </form>
-            <div role="region" aria-label="Bảng danh sách cách dùng thuốc, cuộn ngang để xem thêm cột" tabIndex={0} className={`his-crud-table his-crud-scroll mt-3 max-w-full overflow-x-auto rounded-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${mau3EmptyTableCls}`}>
+            <div role="region" aria-label="Bảng danh sách cách dùng thuốc, cuộn ngang để xem thêm cột" tabIndex={0} className={`his-crud-table his-crud-scroll mt-3 w-full min-w-0 max-w-none overflow-x-auto rounded-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${mau3EmptyTableCls}`}>
               <AppTable
                 caption="Danh sách cách dùng thuốc"
                 columns={[

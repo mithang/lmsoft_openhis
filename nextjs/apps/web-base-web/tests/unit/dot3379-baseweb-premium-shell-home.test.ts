@@ -106,7 +106,7 @@ describe('dot-3379 Shell/trang chủ/đăng nhập mẫu 3 (cập nhật vòng 3
     }
     // Lỗi nguồn vẫn hiện "Chưa kết nối", không hiện số 0 giả.
     expect(home).toContain('Chưa kết nối');
-    expect(home.match(/mt-6 min-w-0 max-w-full (?:scroll-mt-24 )?rounded-sm border border-\[#D0D7DE\] bg-white p-4 shadow-none sm:p-5/g)).toHaveLength(4);
+    expect(home.match(/mt-6 w-full min-w-0 max-w-none (?:scroll-mt-24 )?rounded-sm border border-\[#D0D7DE\] bg-white p-4 shadow-none sm:p-5/g)).toHaveLength(4);
     expect(home).toContain('border-l-4 border-l-[#003087] pl-3 text-lg font-bold');
   });
 

@@ -22,9 +22,9 @@ describe('vòng 37 S4 mẫu 3 — người dùng web-base-web', () => {
   it('không còn gradient/token màu cũ/bóng/bo góc lớn/thẻ màu', () => {
     for (const src of all) {
       expect(src).not.toMatch(
-        /gradient|ocean|premium|1283C3|073B5C|0A5C8C|var\(--his-|shadow-(sm|md|lg|xl)\b|rounded-(2xl|xl|full)\b|bg-red-|text-red-|border-red-/i,
+        /gradient|ocean|premium|1283C3|073B5C|0A5C8C|var\(--his-|shadow-(sm|md|lg|xl)\b|rounded-(2xl|xl)\b|text-red-|border-red-/i, // vòng 77 S2: chấm trạng thái tròn bg-red-700 khi khóa, như trang chủ
       );
-      expect(src).toContain('rounded-[2px]');
+      expect(src).toContain('rounded-sm'); // vòng 77 S2: thống nhất bo góc
       expect(src).toContain('border-[#D0D7DE]');
       expect(src).toContain('bg-white');
     }
@@ -47,7 +47,7 @@ describe('vòng 37 S4 mẫu 3 — người dùng web-base-web', () => {
     expect(users).toContain('bg-[#003087] px-5 text-sm font-semibold text-white');
     expect(users).toContain("hover:bg-[#00215C]");
     expect(detail).toContain('bg-[#003087] text-2xl font-bold text-white');
-    expect(users).toContain("'border-[#D0D7DE] bg-white text-[#B91C1C]'");
+    expect(users).toContain("r.locked === true ? 'text-[#B91C1C]' : 'text-[#1F2A33]'"); // vòng 77 S2: hết chip hộp trong ô bảng
     expect(detail).toContain("'border-[#D0D7DE] border-l-[#B91C1C] bg-white text-[#B91C1C]'"); // vòng 75 S2: hàng khóa hết ngang
   });
 
@@ -55,7 +55,7 @@ describe('vòng 37 S4 mẫu 3 — người dùng web-base-web', () => {
     for (const page of [listPage, detailPage]) {
       expect(page).toContain('<div className="w-full min-w-0 max-w-none space-y-4">');
       expect(page).toContain(
-        '<section className="w-full max-w-none rounded-[2px] border border-[#D0D7DE] bg-white px-4 py-5 text-[#1F2A33] shadow-none sm:px-5">',
+        '<section className="w-full max-w-none rounded-sm border border-[#D0D7DE] bg-white px-4 py-5 text-[#1F2A33] shadow-none sm:px-5">',
       );
       expect(page).toContain('font-bold tracking-tight text-[#1F2A33]');
       expect(page).toContain('mt-2 max-w-none text-sm leading-6 text-[#42525E]');

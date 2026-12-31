@@ -54,13 +54,13 @@ describe('vòng 33 S1 đầu trang danh mục mẫu 3 (cập nhật vòng 38 S4)
     expect(hero).toContain(
       'mt-5 flex w-full items-start gap-3 rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-3',
     );
-    expect(hero).toContain('flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white text-[#003087]');
+    expect(hero).toContain('flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white text-[#003087]');
     expect(hero).toContain('data-testid={noteTestId}');
     expect(hero).toContain('data-testid={titleTestId}');
     expect(hero).toContain(
       'mb-4 inline-flex min-h-[44px] items-center gap-2.5 rounded-sm border border-[#768692] bg-white px-3.5 text-sm font-semibold text-[#003087]',
     );
-    expect(hero).toContain('flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white');
+    expect(hero).toContain('flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white');
   });
 
   it('thẻ nội dung trắng phẳng full màn hình, không cắt nội dung tràn', () => {

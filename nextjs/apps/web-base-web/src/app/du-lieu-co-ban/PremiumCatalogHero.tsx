@@ -40,7 +40,7 @@ export function PremiumCatalogHero({
             >
               <span
                 aria-hidden="true"
-                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white text-base leading-none text-[#003087]"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white text-base leading-none text-[#003087]"
               >
                 ←
               </span>
@@ -67,7 +67,7 @@ export function PremiumCatalogHero({
             >
               <span
                 aria-hidden="true"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white text-[#003087]"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white text-[#003087]"
               >
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
                   <path

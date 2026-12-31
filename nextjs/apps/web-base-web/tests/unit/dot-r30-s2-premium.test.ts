@@ -32,7 +32,7 @@ describe('vòng 30 S2 danh sách người dùng mẫu 3 (cập nhật vòng 38 S
     expect(src).not.toContain('#073B5C');
     expect(src).not.toContain('#0A4D73');
     expect(src).toContain(
-      'flex flex-wrap items-end gap-3 rounded-[2px] border border-[#D0D7DE] bg-white p-4 shadow-none',
+      'flex flex-wrap items-end gap-3 rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none',
     );
     expect(src).toContain('text-sm font-bold uppercase tracking-[0.18em] text-[#003087]');
     expect(src).not.toContain('#1283C3');
@@ -45,19 +45,19 @@ describe('vòng 30 S2 danh sách người dùng mẫu 3 (cập nhật vòng 38 S
     expect(src).toContain("{lockedOnPage.toLocaleString('vi-VN')}");
     expect(src).toContain('Theo điều kiện lọc hiện tại');
     expect(src).toContain('Chỉ tính các dòng đang hiển thị');
-    expect(src).toContain('min-h-[44px] rounded-[2px] border border-[#D0D7DE] bg-white p-4 shadow-none');
+    expect(src).toContain('min-h-[44px] rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none');
     expect(src).toContain('aria-label="Tổng quan người dùng"');
   });
 
-  it('cột khoa/tổ chức/trạng thái thành nhãn trắng 44px, chữ trạng thái giữ nguyên', () => {
-    expect(src).toContain('flex h-11 w-11 shrink-0 items-center justify-center rounded-[2px] border border-[#D0D7DE] bg-white');
+  it('cột khoa/tổ chức/trạng thái thành chữ căn trái hết ô (vòng 77 S2 bỏ chip hộp), chữ trạng thái giữ nguyên', () => {
+    expect(src).toContain('flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white');
     expect(src).toContain(
-      'inline-flex min-h-[44px] items-center rounded-[2px] border border-[#D0D7DE] bg-white px-2.5 py-1 font-mono',
+      'min-w-0 break-words font-mono text-[13px] font-semibold text-[#003087]',
     );
     expect(src).toContain(
-      'inline-flex min-h-[44px] max-w-full items-center rounded-[2px] border border-[#D0D7DE] bg-white px-3.5 py-1.5',
+      'flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words text-left font-medium text-[#003087]',
     );
-    expect(src).toContain("${r.locked === true ? 'bg-[#B91C1C]' : 'bg-[#003087]'}");
+    expect(src).toContain("r.locked === true ? 'h-2 w-2 shrink-0 rounded-full bg-red-700' : 'h-2 w-2 shrink-0 rounded-full bg-[#003087]'");
     expect(src).toContain("{lockText(r.locked)}");
     expect(src).toContain('Nguồn: danh sách người dùng từ hệ thống gốc.');
   });
