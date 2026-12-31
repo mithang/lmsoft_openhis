@@ -68,9 +68,10 @@ export function LogoutButton() {
       {/* Vòng 68 S2 mẫu 3: hộp lỗi trắng hết ngang, viền xám
           nhạt + vạch trái đỏ lỗi như Mau3States/mọi hộp lỗi
           khác của cổng, bỏ viền hồng mỏng border-red-200 còn
-          sót từ vòng 41, không nền hồng. */}
+          sót từ vòng 41, không nền hồng. Vòng 77 S3 a11y: vạch
+          trái đỏ có Highlight ở forced-colors. */}
       {error ? (
-        <span ref={errorRef} tabIndex={-1} role="alert" className="inline-flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-[2px] border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-3 py-2 text-left text-sm font-medium text-red-800 shadow-none [overflow-wrap:anywhere] focus:outline-none focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]">
+        <span ref={errorRef} tabIndex={-1} role="alert" className="inline-flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-[2px] border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-3 py-2 text-left text-sm font-medium text-red-800 shadow-none forced-colors:border-l-[Highlight] [overflow-wrap:anywhere] focus:outline-none focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]">
           {error}
         </span>
       ) : null}
