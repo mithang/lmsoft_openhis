@@ -57,7 +57,7 @@ import type { OperatorModel } from '@his-next/shared-types';
  * requireOperator (không Set-Cookie khi render được).
  */
 import { SESSION_COOKIE } from './cookies';
-import { isProductionEnv } from './env';
+import { isKnownDevSessionSecret, isProductionEnv } from './env';
 export { SESSION_COOKIE };
 const SESSION_TTL_MS = 30 * 60 * 1000;
 /**
@@ -88,8 +88,7 @@ const SESSION_STORE_PRUNE_INTERVAL_MS = 60 * 1000;
 
 /** Độ dài tối thiểu của BFF_SESSION_SECRET để ký cookie (mẫu hosp). */
 export const BFF_SESSION_SECRET_MIN_LENGTH = 32;
-/** Mặc định dev trong env.ts — ai cũng biết, tuyệt đối không ký bằng nó. */
-const DEV_SESSION_SECRET = 'dev-only-change-me';
+/** Vòng 86 S1: mặc định dev và biến thể nhận diện qua helper chung lib/env.ts. */
 const SESSION_COOKIE_SIG_DOMAIN = 'ohis-next-session-cookie:base-web:v1';
 const SESSION_ID_RE = /^[A-Za-z0-9._~-]{1,256}$/;
 const SESSION_UUID_RE =
@@ -115,7 +114,7 @@ const SESSION_UUID_RE =
 /** Secret đủ mạnh để ký cookie / bật signed-only (>=32, không dev). */
 function strongSessionSecret(): string | null {
   const secret = process.env.BFF_SESSION_SECRET?.trim() ?? '';
-  if (!secret || secret === DEV_SESSION_SECRET) return null;
+  if (!secret || isKnownDevSessionSecret(secret)) return null;
   return secret.length >= BFF_SESSION_SECRET_MIN_LENGTH ? secret : null;
 }
 
