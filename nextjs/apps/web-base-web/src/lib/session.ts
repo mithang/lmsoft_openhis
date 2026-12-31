@@ -307,33 +307,70 @@ function hasOperatorIdentity(operator: OperatorModel | null | undefined): boolea
 }
 
 /**
- * Vòng 60 S1: operator mới có mâu thuẫn danh tính với record
- * phiên đang sống không — userId hoặc userCode hai phía đều
- * không trắng mà khác nhau (sau cắt khoảng trắng) là người
- * khác hoặc payload mơ hồ. Trước đây updateSessionOperator/
- * rotateSessionId chỉ kiểm danh tính không trắng (vòng 35/32)
- * nên đưa operator người khác vào là phiên hiện hành bị
- * thay/xoay sang danh tính người kia tại chỗ; đổi người đúng
- * hợp đồng login/sso-adopt phải hủy phiên cũ và mint phiên
- * mới. Trường một phía trắng/thiếu không mâu thuẫn: bổ sung
- * trường còn thiếu cho cùng một người vẫn qua (khóa vòng 35).
+ * Vòng 60 S1: operator mới mâu thuẫn danh tính với record
+ * phiên đang sống (userId hoặc userCode hai phía đều không
+ * trắng mà khác nhau sau cắt khoảng trắng) là người khác hoặc
+ * payload mơ hồ — updateSessionOperator/rotateSessionId chỉ
+ * kiểm danh tính không trắng (vòng 35/32) nên đưa operator
+ * người khác vào là phiên hiện hành bị thay/xoay sang danh
+ * tính người kia tại chỗ; đổi người đúng hợp đồng
+ * login/sso-adopt phải hủy phiên cũ và mint phiên mới.
+ *
+ * Vòng 62 S1: không mâu thuẫn thôi chưa đủ — phải chứng minh
+ * cùng người bằng ít nhất một trường chồng khớp không trắng.
+ * Phiên mint chỉ có một trường (chỉ userId hoặc chỉ userCode,
+ * hợp đồng UALogin cho phép) mà operator mới chỉ trình trường
+ * còn lại của người khác thì không trường nào đối chiếu được,
+ * chốt vòng 60 cho qua và phiên đổi danh tính tại chỗ dù
+ * không có bằng chứng nào hai phía là cùng một người. Bổ sung
+ * trường còn thiếu kèm trường khớp vẫn qua (khóa vòng 35/60).
  */
-function identityConflictsWithSession(
+function identityProvesSamePerson(
   current: OperatorModel,
   next: OperatorModel,
 ): boolean {
-  const conflicts = (
+  const field = (
     a: string | null | undefined,
     b: string | null | undefined,
-  ): boolean => {
+  ): { matches: boolean; conflicts: boolean } => {
     const left = typeof a === 'string' ? a.trim() : '';
     const right = typeof b === 'string' ? b.trim() : '';
-    return !!left && !!right && left !== right;
+    return {
+      matches: !!left && left === right,
+      conflicts: !!left && !!right && left !== right,
+    };
   };
+  const byId = field(current.userId, next.userId);
+  const byCode = field(current.userCode, next.userCode);
   return (
-    conflicts(current.userId, next.userId) ||
-    conflicts(current.userCode, next.userCode)
+    (byId.matches || byCode.matches) && !byId.conflicts && !byCode.conflicts
   );
+}
+
+/**
+ * Vòng 62 S1: trường danh tính đã biết của phiên không bị xóa
+ * bởi cập nhật/xoay chỉ trình trường còn lại — nếu xóa, hai
+ * bước cập nhật một-trường (đủ cả hai -> chỉ mã -> chỉ id của
+ * người khác) rửa danh tính qua chốt chứng minh cùng người ở
+ * trên, và cập nhật hợp lệ một-trường nối tiếp nhau (khóa vòng
+ * 35) mất bằng chứng đối chiếu. Trường trắng/null/thiếu ở
+ * operator mới kế thừa giá trị đang sống; trường không trắng
+ * giữ nguyên văn của operator mới.
+ */
+function preserveKnownIdentity(
+  current: OperatorModel,
+  next: OperatorModel,
+): OperatorModel {
+  const merged = copyOperator(next);
+  const blank = (value: string | null | undefined): boolean =>
+    typeof value !== 'string' || !value.trim();
+  if (blank(merged.userId) && !blank(current.userId)) {
+    merged.userId = current.userId;
+  }
+  if (blank(merged.userCode) && !blank(current.userCode)) {
+    merged.userCode = current.userCode;
+  }
+  return merged;
 }
 
 export function createSession(operator: OperatorModel): { id: string; expiresAt: number } {
@@ -392,7 +429,9 @@ export function getSession(id: string | undefined | null): OperatorModel | null 
  * Vòng 60 S1: operator mâu thuẫn danh tính với record đang
  * sống (người khác) -> false, không đụng phiên cũ — cập nhật
  * tại chỗ chỉ cho cùng một người, đổi người phải mint phiên
- * mới như login/sso-adopt.
+ * mới như login/sso-adopt. Vòng 62 S1: operator không chứng
+ * minh được cùng người (không trường danh tính nào chồng
+ * khớp) cũng -> false.
  */
 export function updateSessionOperator(
   presentedId: string | undefined | null,
@@ -405,8 +444,8 @@ export function updateSessionOperator(
   if (!rec) return false;
   const now = Date.now();
   if (rec.expiresAt < now) { store.delete(bareId); return false; }
-  if (identityConflictsWithSession(rec.operator, operator)) return false;
-  rec.operator = copyOperator(operator);
+  if (!identityProvesSamePerson(rec.operator, operator)) return false;
+  rec.operator = preserveKnownIdentity(rec.operator, operator);
   slideRecord(rec, now);
   touchRecord(bareId, rec);
   return true;
@@ -431,7 +470,9 @@ export function updateSessionOperator(
  * Vòng 60 S1: operator mâu thuẫn danh tính với record đang
  * sống (người khác) cũng -> null, không đụng phiên cũ — xoay
  * id sau đổi mật khẩu chỉ cho đúng người của phiên, đổi người
- * phải mint phiên mới như login/sso-adopt.
+ * phải mint phiên mới như login/sso-adopt. Vòng 62 S1:
+ * operator không chứng minh được cùng người (không trường
+ * danh tính nào chồng khớp) cũng -> null.
  */
 export function rotateSessionId(
   presentedId: string | undefined | null,
@@ -444,13 +485,15 @@ export function rotateSessionId(
   if (!rec) return null;
   const now = Date.now();
   if (rec.expiresAt < now) { store.delete(bareId); return null; }
-  if (operator !== undefined && identityConflictsWithSession(rec.operator, operator)) {
+  if (operator !== undefined && !identityProvesSamePerson(rec.operator, operator)) {
     return null;
   }
   const id = randomUUID();
   store.delete(bareId);
   const next: SessionRecord = {
-    operator: copyOperator(operator ?? rec.operator),
+    operator: operator
+      ? preserveKnownIdentity(rec.operator, operator)
+      : copyOperator(rec.operator),
     createdAt: rec.createdAt,
     expiresAt: rec.expiresAt,
     cookieIssuedAt: now,
