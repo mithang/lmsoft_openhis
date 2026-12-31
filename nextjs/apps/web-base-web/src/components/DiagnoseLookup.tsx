@@ -23,6 +23,11 @@ import { browsePageLabel, clampCatalogPage } from './ServerPagedBrowse';
 // bảng) ép về Highlight hệ thống ở forced-colors như vòng
 // 64–67; dòng tổng nhận tiêu điểm chương trình dùng viền
 // focus: thật để bấm chuột xong vẫn thấy tiêu điểm ở đâu.
+// Vòng 74 S3 a11y: vạch trên thẻ tìm + vạch trái dòng tổng/
+// hộp tải/lỗi/rỗng lấy Highlight hệ thống ở forced-colors
+// (màu tác giả bị cưỡng bức về viền thường); placeholder ô
+// tìm lấy GrayText hệ thống ở forced-colors để gợi ý không
+// trông như dữ liệu đã nhập (mẫu vòng 73).
 const mau3PrimaryBtnCls =
   'min-h-[44px] min-w-[44px] !bg-[#003087] ![background-image:none] !text-white hover:!bg-[#00215c] hover:![background-image:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] !rounded-sm shadow-none';
 const mau3SecondaryBtnCls =
@@ -181,7 +186,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
     <div className="space-y-6">
       <form
         onSubmit={onSearch}
-        className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-t-4 border-t-[#003087] bg-white p-4 shadow-none sm:p-5"
+        className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-t-4 border-t-[#003087] bg-white p-4 forced-colors:border-t-[Highlight] shadow-none sm:p-5"
         role="search"
         aria-label="Tìm kiếm chẩn đoán"
       >
@@ -217,7 +222,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
               if (keywordError) setKeywordError(null);
             }}
             placeholder="Ví dụ: A00, hoặc tên chẩn đoán"
-              className="min-h-[44px] w-full min-w-0 rounded border border-[#768692] bg-white py-3 pl-11 pr-4 text-base text-[#212b32] shadow-none outline-none transition placeholder:text-[#4c6272] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] sm:text-lg"
+              className="min-h-[44px] w-full min-w-0 rounded border border-[#768692] bg-white py-3 pl-11 pr-4 text-base text-[#212b32] shadow-none outline-none transition placeholder:text-[#4c6272] forced-colors:placeholder:text-[GrayText] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] sm:text-lg"
             />
           </span>
           <AppButton type="submit" data-testid="chan-doan-search-button" aria-label="Tìm kiếm chẩn đoán" aria-busy={loading || undefined} className={mau3PrimaryBtnCls}>
@@ -257,7 +262,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
       </form>
 
       <section aria-label="Kết quả tra cứu chẩn đoán">
-        <p ref={totalRef} tabIndex={-1} role="status" aria-live="polite" className="flex min-h-[44px] max-w-full flex-wrap items-center rounded border border-[#d8dde0] bg-white border-l-4 border-l-[#003087] px-4 py-2 text-sm font-semibold tabular-nums text-[#003087] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]" data-testid="chan-doan-total">
+        <p ref={totalRef} tabIndex={-1} role="status" aria-live="polite" className="flex min-h-[44px] max-w-full flex-wrap items-center rounded border border-[#d8dde0] bg-white border-l-4 border-l-[#003087] px-4 py-2 forced-colors:border-l-[Highlight] text-sm font-semibold tabular-nums text-[#003087] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]" data-testid="chan-doan-total">
           <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">{loading
             ? 'Đang tải dữ liệu…'
             : result
@@ -267,13 +272,13 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
 
         <div data-testid="chan-doan-board" className="mt-3" aria-busy={loading || undefined}>
           {loading && (
-            <p data-testid="chan-doan-loading" role="status" aria-live="polite" className="flex min-h-[96px] w-full min-w-0 max-w-none items-center gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-sm font-medium text-[#003087] shadow-none">
+            <p data-testid="chan-doan-loading" role="status" aria-live="polite" className="flex min-h-[96px] w-full min-w-0 max-w-none items-center gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 forced-colors:border-l-[Highlight] text-sm font-medium text-[#003087] shadow-none">
               <span aria-hidden="true" className="his-crud-spinner shrink-0" />
               <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Đang tải dữ liệu chẩn đoán thật…</span>
             </p>
           )}
           {!loading && error && (
-            <div data-testid="chan-doan-error" className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere] [&_[role=alert]]:!border-l-0 [&_[role=alert]]:!pl-0">
+            <div data-testid="chan-doan-error" className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 forced-colors:border-l-[Highlight] text-sm font-bold leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere] [&_[role=alert]]:!border-l-0 [&_[role=alert]]:!pl-0">
               {/* Vòng 51 S3 a11y: role="alert" chỉ bọc tiêu đề + câu chữ lỗi, nút thử tải lại nằm ngoài vùng live assertive. */}
               <div role="alert">
                 <p className="font-semibold">Chưa tải được danh mục chẩn đoán</p>
@@ -285,7 +290,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
             </div>
           )}
           {!loading && !error && result && result.data.length === 0 && (
-            <div data-testid="chan-doan-empty" role="status" className="flex min-h-[72px] w-full min-w-0 max-w-none flex-col items-start justify-center rounded-sm border border-dashed border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none">
+            <div data-testid="chan-doan-empty" role="status" className="flex min-h-[72px] w-full min-w-0 max-w-none flex-col items-start justify-center rounded-sm border border-dashed border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 forced-colors:border-l-[Highlight] text-left text-sm font-medium text-[#003087] shadow-none">
               <p className="text-sm font-semibold text-[#212b32]">Không tìm thấy chẩn đoán nào khớp điều kiện tìm kiếm.</p>
               <p className="mt-1 text-sm text-[#4c6272]">Thử mã ICD-10 ngắn hơn hoặc một phần tên chẩn đoán, rồi bấm Tìm kiếm.</p>
             </div>
