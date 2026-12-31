@@ -2045,7 +2045,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               // bảng khi điều hướng bằng trình đọc màn hình; vùng
               // trạng thái lịch sự nằm ở span trong ô, ô giữ nguyên
               // vai trò gốc. Vùng bảng đã có aria-busy khi đang tải.
-              <tr><td className="px-3 py-6 text-center text-sm text-[#425466]" colSpan={columns.length + 1}><span role="status" aria-live="polite"><span className="his-crud-spinner" aria-hidden="true" />Đang tải dữ liệu thật…</span></td></tr>
+              // Vòng 74 S2 mẫu 3: ô đang tải căn trái trên nền trắng như ô rỗng, bỏ căn giữa.
+              <tr><td className="bg-white px-3 py-6 text-left text-sm text-[#425466]" colSpan={columns.length + 1}><span role="status" aria-live="polite"><span className="his-crud-spinner" aria-hidden="true" />Đang tải dữ liệu thật…</span></td></tr>
             ) : rows.length === 0 ? (
               <tr>
                 {/* Vòng 63 S2 mẫu 3: ô rỗng căn trái trên nền trắng

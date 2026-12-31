@@ -141,13 +141,16 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
   // (số thật đã tải, định dạng vi-VN đều cột), khung biểu đồ/bảng
   // viền trên xanh nhấn, chú giải thành chip ≥44px ghi rõ kiểu nét
   // bằng chữ. Không đổi dữ liệu, nhãn truy cập hay data-testid.
+  // Vòng 74 S2 mẫu 3: huy hiệu phạm vi và hai chip chú giải
+  // thành hàng trắng hết ngang căn trái vạch trái (nội trú
+  // xám phân biệt chuỗi); nét đứt chỉ còn mẫu nét nội trú.
   return (
     <div className="mt-3 w-full min-w-0 max-w-none bg-white text-left" data-testid="visit-num-chart">
       <div className="mt-2 flex w-full min-w-0 max-w-none flex-wrap items-center justify-between gap-3 bg-white text-left">
         <p className="border-l-4 border-l-[#003087] pl-3 forced-colors:border-l-[Highlight] text-xs font-bold uppercase tracking-[0.08em] text-[#003087]">
           Thống kê · 12 tháng
         </p>
-        <span className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3 py-1 text-xs font-bold text-[#003087]">
+        <span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-1 text-left text-xs font-bold text-[#003087] shadow-none">
           <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#003087] forced-colors:bg-[Highlight]" />
           Theo tài khoản đăng nhập
         </span>
@@ -215,12 +218,12 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
           ))}
         </svg>
       </div>
-      <p className="mt-2 flex w-full min-w-0 max-w-none flex-wrap justify-start gap-2 bg-white text-left text-sm font-semibold text-[#003087]">
-        <span className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3 py-1">
+      <p className="mt-2 flex w-full min-w-0 max-w-none flex-col gap-2 bg-white text-left text-sm font-semibold text-[#003087]">
+        <span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-1 text-left shadow-none">
           <span aria-hidden="true" className="h-1.5 w-6 shrink-0 bg-[#003087] forced-colors:bg-[Highlight]" />
           Ngoại trú — nét liền
         </span>
-        <span className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3 py-1">
+        <span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#768692] bg-white px-3 py-1 text-left shadow-none">
           <span aria-hidden="true" className="h-0 w-6 shrink-0 border-t-[3px] border-dashed border-[#768692] forced-colors:border-[GrayText]" />
           Nội trú — nét đứt
         </span>

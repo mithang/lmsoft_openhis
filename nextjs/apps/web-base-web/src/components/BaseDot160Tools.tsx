@@ -314,7 +314,8 @@ export function ChargeItemYbblForm() {
           Tên hạng mục
           <input id={xmmcId} className={inputCls} value={xmmc} readOnly={busy} onChange={(e) => setXmmc(e.target.value)} placeholder="Tên hạng mục phí" />
         </label>
-        <div className="flex items-end gap-2">
+        {/* Vòng 74 S2 mẫu 3: chip chưa lưu thành hàng trắng hết ngang căn trái, hàng nút cho phép xuống dòng. */}
+        <div className="flex flex-wrap items-end gap-2">
           <button type="submit" className={btnGhostCls} aria-disabled={busy} aria-busy={busy || undefined}>
             Tải tỉ lệ
           </button>
@@ -322,7 +323,7 @@ export function ChargeItemYbblForm() {
             Lưu tỉ lệ BHYT
           </button>
           {dirty ? (
-            <span role="status" className="inline-flex min-h-[44px] items-center self-center rounded border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-3 py-1 text-sm font-semibold text-[#212b32]">
+            <span role="status" className="flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-3 py-1 text-left text-sm font-semibold text-[#212b32] shadow-none">
               Có thay đổi chưa lưu
             </span>
           ) : null}

@@ -53,7 +53,7 @@ const all = [panel, diag];
 const LOAD_BOX =
   'flex min-h-[96px] w-full min-w-0 max-w-none items-center gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-sm font-medium text-[#003087] shadow-none';
 const EMPTY_BOX =
-  'flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-dashed border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none';
+  'flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none'; // vòng 74 S2: viền liền, bỏ viền đứt
 const SPAN = 'min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]';
 
 describe('vòng 58 S2 — trạng thái tải/lỗi/rỗng hai component còn sót theo hộp mẫu 3', () => {
@@ -91,16 +91,16 @@ describe('vòng 58 S2 — trạng thái tải/lỗi/rỗng hai component còn s�
     // Hộp rỗng lồng trong details giữ m-3, không w-full để khỏi
     // tràn ngang bị li overflow-hidden cắt mất viền phải.
     expect(panel).toContain(
-      `role="status" className="m-3 flex min-h-[72px] min-w-0 max-w-none items-center rounded-sm border border-dashed border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none"><span className="${SPAN}">Loại này chưa có mục nào.</span>`,
+      `role="status" className="m-3 flex min-h-[72px] min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none"><span className="${SPAN}">Loại này chưa có mục nào.</span>`,
     );
     expect(panel).not.toContain('m-3 flex min-h-[72px] w-full');
     expect(diag).toContain(
-      'data-testid="chan-doan-empty" role="status" className="flex min-h-[72px] w-full min-w-0 max-w-none flex-col items-start justify-center rounded-sm border border-dashed border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none"',
+      'data-testid="chan-doan-empty" role="status" className="flex min-h-[72px] w-full min-w-0 max-w-none flex-col items-start justify-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none"',
     );
     expect(diag).toContain('Không tìm thấy chẩn đoán nào khớp điều kiện tìm kiếm.');
     for (const src of all) {
       expect(src).not.toContain('bg-[#f0f4f5] px-4 py-6 text-center');
-      expect(src).not.toContain('justify-center border border-dashed');
+      expect(src).not.toContain('border-dashed'); // vòng 74 S2
     }
   });
 

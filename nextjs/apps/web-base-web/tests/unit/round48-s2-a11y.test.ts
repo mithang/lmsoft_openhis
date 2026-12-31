@@ -66,7 +66,7 @@ describe('vòng 48 S2 — vùng trạng thái không ghi đè vai trò ô bảng
   it('BaseCrudClient: trạng thái đang tải là span trong ô, td giữ vai trò gốc', () => {
     const crud = read('src/components/BaseCrudClient.tsx');
     expect(crud).toContain(
-      '<td className="px-3 py-6 text-center text-sm text-[#425466]" colSpan={columns.length + 1}>' +
+      '<td className="bg-white px-3 py-6 text-left text-sm text-[#425466]" colSpan={columns.length + 1}>' + // vòng 74 S2: căn trái nền trắng
         '<span role="status" aria-live="polite">' +
         '<span className="his-crud-spinner" aria-hidden="true" />Đang tải dữ liệu thật…</span></td>',
     );

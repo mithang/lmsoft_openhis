@@ -89,7 +89,8 @@ describe('vòng 53 S4 — success/connected/badge/chip không xanh lá, chữ đ
   it('chip/huy hiệu/chữ trạng thái cao tối thiểu 44px, chữ tối/xanh trên trắng', () => {
     const visit = read('src/components/VisitNumChart.tsx');
     expect(visit).toContain(
-      'inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3 py-1 text-xs font-bold text-[#003087]',
+      // Vòng 74 S2: huy hiệu phạm vi thành hàng trắng hết ngang căn trái.
+      'flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-1 text-left text-xs font-bold text-[#003087] shadow-none',
     );
     expect(visit).toContain('bg-[#003087]');
     const detail = read('src/components/DetailGroups.tsx');

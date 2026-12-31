@@ -59,11 +59,12 @@ describe('vòng 26 S3 panel dữ liệu khởi tạo mẫu 3 (cập nhật vòng
     );
   });
 
-  it('mục từ điển thành thẻ trắng, trạng thái rỗng viền đứt', () => {
+  it('mục từ điển thành thẻ trắng, trạng thái rỗng viền liền (vòng 74 S2 bỏ viền đứt)', () => {
     expect(src).toContain(
       'overflow-hidden rounded border border-[#d8dde0] bg-white shadow-none',
     );
-    expect(src).toContain('border border-dashed border-[#d8dde0]');
+    expect(src).toContain('rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white');
+    expect(src).not.toContain('border-dashed');
     expect(src).toContain('Loại này chưa có mục nào.');
     expect(src).toContain('Chưa có cơ sở cấp cao nhất nào.');
   });
