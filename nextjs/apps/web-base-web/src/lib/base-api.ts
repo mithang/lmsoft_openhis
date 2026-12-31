@@ -1907,7 +1907,18 @@ export function parseBaseEnvelope<T>(json: unknown, dataSchema: z.ZodType<T, z.Z
       typeof env.sub_code === 'string' && env.sub_code.trim() ? env.sub_code.trim() : undefined,
     );
   }
-  if (env.data == null) return null as T;
+  // Vòng 48 S3: ResponseBase gốc (ApiEnvelope.cs) luôn có khóa
+  // data và Newtonsoft mặc định serialize cả data=null tường
+  // minh (không NullValueHandling.Ignore ở Program.cs/
+  // CreateResponse), nên code 10000 mà thiếu khóa data hoặc
+  // data=undefined là envelope lệch spec — trước đây `== null`
+  // gộp cả hai thành null thật, bỏ qua dataSchema và hiện rỗng
+  // giả. Chỉ data=null tường minh mới là rỗng thật giữ nguyên;
+  // []/0 thật vẫn qua schema như cũ.
+  if (!Object.prototype.hasOwnProperty.call(env, 'data') || env.data === undefined) {
+    throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
+  }
+  if (env.data === null) return null as T;
   const parsed = dataSchema.safeParse(env.data);
   if (!parsed.success) {
     throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
