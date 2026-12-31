@@ -77,7 +77,7 @@ export function OrgsClient() {
     return (
       <div data-testid="orgs-error" className="rounded border border-red-200 bg-white px-3 py-3 text-sm text-red-800">
         <p role="alert">{error}</p>
-        <button type="button" ref={retryRef} data-testid="orgs-retry" onClick={() => { retryFocusRef.current = true; setReloadSeq((n) => n + 1); }} className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-red-700 bg-white px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087]">
+        <button type="button" ref={retryRef} data-testid="orgs-retry" onClick={() => { retryFocusRef.current = true; setReloadSeq((n) => n + 1); }} className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-[#768692] bg-white px-3 py-2 text-sm font-semibold text-[#003087] transition hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087]">
           Thử tải lại danh sách
         </button>
       </div>

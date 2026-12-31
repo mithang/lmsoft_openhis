@@ -267,7 +267,7 @@ export function ChargeItemYbblForm() {
       </p>
       <form aria-busy={busy || undefined} onSubmit={(e) => { e.preventDefault(); if (!busy) void load(); }} className="mt-4 grid grid-cols-1 gap-3 rounded border border-[#d8dde0] bg-[#f0f4f5] p-3 sm:grid-cols-3 sm:p-4">
         <label htmlFor={xmbmId} className="text-sm font-semibold text-[#212b32]">
-          Mã hạng mục <span aria-hidden="true" className="text-red-700">*</span>
+          Mã hạng mục <span aria-hidden="true" className="font-bold text-[#003087]">*</span>
           <input
             id={xmbmId}
             className={inputCls}
@@ -475,7 +475,7 @@ export function StaffExportForm() {
         aria-describedby={colsError ? colsErrorId : undefined}
       >
         <legend className="text-sm font-semibold text-[#212b32]">
-          Cột xuất <span aria-hidden="true" className="text-red-700">*</span>
+          Cột xuất <span aria-hidden="true" className="font-bold text-[#003087]">*</span>
         </legend>
         <div className="mb-1 flex flex-wrap items-center gap-2">
           <p role="status" aria-live="polite" className="flex min-h-[44px] items-center rounded border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-semibold tabular-nums text-[#212b32]">

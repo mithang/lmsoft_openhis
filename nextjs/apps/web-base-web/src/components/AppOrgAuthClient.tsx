@@ -363,7 +363,7 @@ export function AppOrgAuthClient() {
             setError(null);
             setAppsReloadSeq((n) => n + 1);
           }}
-          className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-red-700 bg-white px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087]"
+          className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-[#768692] bg-white px-3 py-2 text-sm font-semibold text-[#003087] transition hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087]"
         >
           Thử tải lại danh sách
         </button>
@@ -449,7 +449,7 @@ export function AppOrgAuthClient() {
               aria-label={`Tải lại danh sách cơ sở ủy quyền${appName ? ` cho ứng dụng ${appName}` : ''}`}
               aria-disabled={busy}
               onClick={() => { if (busy) return; pendingFocusRef.current = 'orgs-result'; void loadOrgs(appId); }}
-              className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-red-700 bg-white px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:border-red-200 aria-disabled:text-[#4c6272]"
+              className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-[#768692] bg-white px-3 py-2 text-sm font-semibold text-[#003087] transition hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:border-[#d8dde0] aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#4c6272]"
             >
               Tải lại danh sách cơ sở
             </button>

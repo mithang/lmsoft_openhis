@@ -391,7 +391,7 @@ export function UsersClient() {
               data-testid="nguoi-dung-dept-retry"
               aria-label="Thử lại khoa — tải lại danh sách khoa cho bộ lọc người dùng"
               onClick={() => { setDeptOptionsError(false); setDeptReloadNonce((n) => n + 1); deptSelectRef.current?.focus(); }}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[2px] border border-[#D0D7DE] bg-white px-4 text-sm font-semibold text-[#B91C1C] shadow-none transition hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[2px] border border-[#768692] bg-white px-4 text-sm font-semibold text-[#003087] shadow-none transition hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
             >
               Thử lại khoa
             </button>
