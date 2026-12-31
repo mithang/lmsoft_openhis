@@ -485,10 +485,19 @@ function hasBrokenGrapheme(text: string): boolean {
         nextCode === 0x20e3;
       if (
         !keycap &&
-        // Vòng 92 S4: VS sau thành phần tóc là dãy hỏng
-        // dù tóc thuộc Extended_Pictographic.
-        ((prevCode >= 0x1f9b0 && prevCode <= 0x1f9b3) ||
-          !(prev !== undefined && /\p{Extended_Pictographic}/u.test(prev)))
+        // Vòng 98 S4: VS chỉ hợp lệ sau gốc Emoji trình
+        // bày chữ (Emoji_Presentation=false: ❤ ☀ © 🏳);
+        // gốc đã trình bày emoji (🔥 😀 🏴 🦽, kể cả tóc
+        // vòng 92) thêm VS16 là vô hình thừa, VS15 đòi
+        // glyph chữ không tồn tại — dãy hỏng nhìn như gốc.
+        !(
+          prev !== undefined &&
+          // Gốc keycap số/#/* cũng là Emoji trình bày chữ
+          // nhưng chỉ hợp lệ trong dãy keycap đủ U+20E3.
+          !/[0-9#*]/.test(prev) &&
+          /\p{Emoji}/u.test(prev) &&
+          !/\p{Emoji_Presentation}/u.test(prev)
+        )
       ) {
         return true;
       }
