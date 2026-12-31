@@ -15,6 +15,8 @@
  * lọc t.ItemId == itemId. ItemId là Id theo DB nên không hardcode GUID.
  */
 
+import { parseTreeNodeRows } from './tree-node-schema';
+
 export interface ItemsTypeOption {
   /** Sys_Items.Id thật từ DB — giá trị gửi itemId/ItemId. */
   value: string;
@@ -26,9 +28,10 @@ export interface ItemsTypeOption {
 }
 
 function clean(v: unknown): string {
-  // dot-2052: id/tên/mã cây object/bool/không hữu hạn -> '' (node
-  // thiếu id bị bỏ, tên lùi dự phòng) thay option '[object Object]'
-  // chọn được rồi gửi ParentId/ItemId rác; chuỗi trim/số hữu hạn giữ.
+  // dot-2052: id tra cứu/hiển thị object/bool/không hữu hạn -> ''
+  // thay '[object Object]'/'true'/'Infinity'; chuỗi trim/số hữu hạn
+  // giữ nguyên. Payload cây nay qua parseTreeNodeRows fail-closed
+  // (vòng 51 S1), không còn clean() ép field sai kiểu thành ''.
   if (typeof v === 'string') return v.trim();
   if (typeof v === 'number' && Number.isFinite(v)) return String(v);
   return '';
@@ -36,27 +39,29 @@ function clean(v: unknown): string {
 
 /**
  * Node phẳng {id,text,value,parentId} → options theo thứ tự cây
- * (cha trước con, giữ thứ tự gốc trong cùng cấp). Node thiếu id bị bỏ;
- * trùng id giữ node đầu (id là khóa, node sau không thêm lựa chọn mới);
+ * (cha trước con, giữ thứ tự gốc trong cùng cấp).
+ *
+ * Vòng 51 S1: nối parseTreeNodeRows (vòng 50 S4) đúng đề xuất
+ * docs/round50-s4-workflow.md — payload lệch spec (không phải mảng,
+ * dòng không phải bản ghi, thiếu id, field sai kiểu, trùng id khác
+ * tên/mã/cha) ném Error('Dữ liệu cây lựa chọn không hợp lệ') thay
+ * fail-soft []/bỏ dòng im lặng; [] thật vẫn trả []. Caller duy nhất
+ * BaseCrudClient.loadTree đã có try/catch sẵn: lỗi -> options [] +
+ * trạng thái 'error' + nút tải lại, không rơi về nhập GUID tay, nên
+ * không sửa BaseCrudClient. Trùng id giống hệt gộp còn một (schema);
  * parentId trỏ node không tồn tại/tự trỏ/chu trình → coi như gốc,
- * không mất node, không lặp vô hạn. Shape lạ → [] (fail-soft phía UI).
+ * không mất node, không lặp vô hạn. Fallback hiển thị giữ như cũ:
+ * tên rỗng lùi mã (value/Code/code) rồi id.
  */
 export function parseItemsTypeTree(data: unknown): ItemsTypeOption[] {
-  if (!Array.isArray(data)) return [];
   interface Node { id: string; name: string; code: string; parentId: string }
-  const nodes: Node[] = [];
-  const byId = new Map<string, Node>();
-  for (const raw of data) {
-    if (!raw || typeof raw !== 'object') continue;
-    const rec = raw as Record<string, unknown>;
-    const id = clean(rec.id ?? rec.Id);
-    if (!id || byId.has(id)) continue;
-    const code = clean(rec.value ?? rec.Code ?? rec.code);
-    const name = clean(rec.text ?? rec.Name ?? rec.name) || code || id;
-    const node: Node = { id, name, code, parentId: clean(rec.parentId ?? rec.ParentId) };
-    nodes.push(node);
-    byId.set(id, node);
-  }
+  const nodes: Node[] = parseTreeNodeRows(data).map((row) => ({
+    id: row.id,
+    name: row.name || row.value || row.id,
+    code: row.value,
+    parentId: row.parentId,
+  }));
+  const byId = new Map<string, Node>(nodes.map((node) => [node.id, node]));
   const children = new Map<string, Node[]>();
   const roots: Node[] = [];
   for (const node of nodes) {
