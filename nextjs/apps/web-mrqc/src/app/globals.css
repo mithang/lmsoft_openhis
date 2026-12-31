@@ -6,6 +6,222 @@ body {
   @apply bg-slate-50 text-slate-900 antialiased;
 }
 
+/* Vòng 1 S5 web-mrqc — nền mẫu 3 (user chốt 2026-12-30, đã áp ở
+   web-base-hosp/web-base-web): một xanh biển đậm #003087, trắng/xám
+   chủ đạo, nghiêm túc cho HIS, không chuyển màu, không màu mới.
+   Tương phản đã đo ở các portal trước: trắng trên #003087 là
+   11,85:1, #212b32 trên #f0f4f5 là 13,02:1, #4c6272 trên trắng là
+   6,37:1, #768692 trên trắng là 3,75:1 (viền điều khiển, đạt 3:1).
+   Slice này chỉ sửa tệp CSS toàn cục: utility teal/slate sáng cũ
+   trong component được nhuộm về token dưới đây, component không đổi. */
+:root {
+  color-scheme: light;
+  --his-mau3-blue: #003087;
+  --his-mau3-bg: #f0f4f5;
+  --his-mau3-surface: #ffffff;
+  --his-mau3-header-grey: #e8edee;
+  --his-mau3-border: #d8dde0;
+  --his-mau3-text: #212b32;
+  --his-mau3-muted: #4c6272;
+  --his-mau3-control-border: #768692;
+}
+
+html {
+  /* iOS Safari không tự phóng chữ khi xoay máy; cỡ chữ do layout quyết. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scrollbar-width: thin;
+  scrollbar-color: var(--his-mau3-control-border) transparent;
+}
+
+body {
+  background-color: var(--his-mau3-bg);
+  background-image: none;
+  color: var(--his-mau3-text);
+}
+
+::selection {
+  background: var(--his-mau3-blue);
+  color: var(--his-mau3-surface);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--his-mau3-control-border);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--his-mau3-blue);
+  background-clip: padding-box;
+}
+
+/* Liên kết trần theo xanh mẫu 3; class chữ trong component vẫn thắng
+   vì độ ưu tiên cao hơn selector phần tử. */
+a {
+  color: var(--his-mau3-blue);
+}
+
+/* Ô nhập: viền điều khiển đạt 3:1, con trỏ nhập và ô chọn theo xanh. */
+input,
+select,
+textarea {
+  border-color: var(--his-mau3-control-border);
+  caret-color: var(--his-mau3-blue);
+}
+input[type='checkbox'],
+input[type='radio'],
+progress {
+  accent-color: var(--his-mau3-blue);
+}
+
+/* Focus bàn phím luôn nhìn thấy (WCAG 2.4.7): viền xanh mẫu 3 dày
+   3px, tách khỏi phần tử 2px để không lẫn với viền điều khiển. */
+:focus-visible {
+  outline: 3px solid var(--his-mau3-blue);
+  outline-offset: 2px;
+}
+
+/* Nhuộm utility teal cũ (đếm trên nền vòng 1: bg/text/border/ring
+   teal-50..900 trong src) về một xanh mẫu 3 và xám tương ứng.
+   Các quy tắc này đứng sau @tailwind utilities nên thắng ở cùng
+   độ ưu tiên; biến thể hover/focus kèm pseudo-class như Tailwind. */
+.bg-teal-700,
+.hover\:bg-teal-800:hover,
+.focus\:bg-teal-700:focus {
+  background-color: var(--his-mau3-blue);
+}
+.text-teal-700,
+.text-teal-800,
+.text-teal-900,
+.hover\:text-teal-900:hover {
+  color: var(--his-mau3-blue);
+}
+.border-teal-700,
+.focus\:border-teal-700:focus {
+  border-color: var(--his-mau3-blue);
+}
+.bg-teal-50,
+.hover\:bg-teal-50:hover {
+  background-color: var(--his-mau3-bg);
+}
+.bg-teal-100 {
+  background-color: var(--his-mau3-header-grey);
+}
+.border-teal-200 {
+  border-color: var(--his-mau3-border);
+}
+.focus\:ring-teal-600:focus {
+  --tw-ring-color: var(--his-mau3-blue);
+}
+
+/* Xám slate sáng nhất trả về xám mẫu 3 để nền/viền/chữ phụ thống
+   nhất một bảng; slate đậm hơn giữ nguyên (vẫn là xám nghiêm túc). */
+.bg-slate-50 {
+  background-color: var(--his-mau3-bg);
+}
+.bg-slate-100,
+.hover\:bg-slate-100:hover {
+  background-color: var(--his-mau3-header-grey);
+}
+.border-slate-200 {
+  border-color: var(--his-mau3-border);
+}
+.border-slate-300 {
+  border-color: var(--his-mau3-control-border);
+}
+.text-slate-500 {
+  color: var(--his-mau3-muted);
+}
+
+/* Chống iOS tự phóng to trang khi chạm ô nhập: Safari phóng khi
+   cỡ chữ ô nhập dưới 16px. Chỉ khổ hẹp mới nâng lên 16px, khổ
+   rộng giữ cỡ chữ component đã chọn. */
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Người dùng xin tương phản cao hơn: chữ phụ và viền thường đậm
+   lên mức chữ chính/viền điều khiển, viền focus dày thêm, liên
+   kết trong nội dung chính có gạch chân không chỉ dựa vào màu. */
+@media (prefers-contrast: more) {
+  :root {
+    --his-mau3-muted: var(--his-mau3-text);
+    --his-mau3-border: var(--his-mau3-control-border);
+  }
+  :focus-visible {
+    outline-width: 4px;
+  }
+  main a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}
+
+/* Giảm chuyển động theo cài đặt hệ điều hành: gần như tắt hẳn
+   animation/transition và cuộn mượt, giữ trạng thái cuối. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Forced-colors (Windows High Contrast): trả toàn bộ về màu hệ
+   thống, không ép giữ màu thương hiệu; mục điều hướng đang chọn
+   và focus dùng Highlight để vẫn phân biệt được khi nền/viền
+   trang trí bị hệ thống loại bỏ. */
+@media (forced-colors: active) {
+  body,
+  main,
+  aside {
+    background: Canvas;
+    color: CanvasText;
+  }
+  a {
+    color: LinkText;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    background: ButtonFace;
+    color: ButtonText;
+    border-color: ButtonText;
+  }
+  aside,
+  th,
+  td {
+    border-color: CanvasText;
+  }
+  .bg-teal-700 {
+    background: Highlight;
+    color: HighlightText;
+  }
+  :focus-visible {
+    outline-color: Highlight;
+  }
+  ::selection {
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
 /* dot-320: in trang chỉ in nội dung chính — ẩn menu Shell, nút bấm, form;
    bảng hiện đủ cột, không cắt khung cuộn (cùng mẫu CIS/EMR/MRMS). */
 @media print {
@@ -31,6 +247,18 @@ body {
   }
   body {
     background: #fff;
+  }
+  /* Vòng 1 S5: in ấn bỏ bóng và liên kết in như chữ thường,
+     không gạch chân/màu xanh tốn mực và khó đọc trên giấy. */
+  *,
+  *::before,
+  *::after {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
   }
   main {
     max-width: none;
