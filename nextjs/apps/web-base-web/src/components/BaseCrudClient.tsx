@@ -1923,7 +1923,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           </thead>
           <tbody>
             {loading ? (
-              <tr><td className="px-3 py-6 text-center text-sm text-[#425466]" colSpan={columns.length + 1} role="status"><span className="his-crud-spinner" aria-hidden="true" />Đang tải dữ liệu thật…</td></tr>
+              // Vòng 48 S2 a11y: role="status" không gắn thẳng lên
+              // td — ghi đè vai trò ô bảng (cell) làm mất ngữ nghĩa
+              // bảng khi điều hướng bằng trình đọc màn hình; vùng
+              // trạng thái lịch sự nằm ở span trong ô, ô giữ nguyên
+              // vai trò gốc. Vùng bảng đã có aria-busy khi đang tải.
+              <tr><td className="px-3 py-6 text-center text-sm text-[#425466]" colSpan={columns.length + 1}><span role="status" aria-live="polite"><span className="his-crud-spinner" aria-hidden="true" />Đang tải dữ liệu thật…</span></td></tr>
             ) : rows.length === 0 ? (
               <tr>
                 <td className="px-3 py-6 text-center text-sm text-[#425466]" colSpan={columns.length + 1}>
