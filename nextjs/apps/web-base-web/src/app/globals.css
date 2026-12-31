@@ -3356,3 +3356,65 @@ html {
     border-color: GrayText;
   }
 }
+
+/* Vòng 66 S5 web-base-web — rà CSS mẫu 3 (thanh trên xanh đậm,
+   menu ngang trắng, không thanh bên, nội dung trải hết màn
+   hình, trắng/xám chủ đạo, một màu xanh, không chuyển màu).
+   Phần còn sót của vòng 62 được sửa tối thiểu tại đây, đặt cuối
+   tệp để thắng lớp trước cùng độ ưu tiên, không thêm mã màu
+   mới: vòng 62 chỉ đậm chữ phụ và viền qua token khi người dùng
+   yêu cầu tăng tương phản, và ghi rõ tiện ích mã màu cứng tại
+   chỗ không đổi. Phần lớn chữ phụ và viền nhạt của portal lại
+   khai thẳng mã màu tại chỗ, không qua token, nên yêu cầu tăng
+   tương phản chưa chạm tới chúng: bốn mã chữ phụ xám, bốn mã
+   viền nhạt, một mã viền phân cách và ba mã chữ gợi ý. Nay các
+   mã cứng đó đậm lên đúng mức token vòng 62 đã chọn: chữ phụ
+   và chữ gợi ý về màu chữ chính, viền nhạt và viền phân cách
+   về màu viền điều khiển. Bộ chọn khớp nguyên tên lớp tiện ích
+   nên chỉ chạm tiện ích thường, không chạm biến thể khi di
+   chuột, khi tắt theo aria-disabled hay biến thể khác; trạng
+   thái tắt vì vậy vẫn giữ chữ xám riêng như vòng 63, 64 đã
+   khóa. Viền đậm theo một phía (xanh mẫu 3, viền điều khiển,
+   đỏ nguy hiểm) được khai lại sau quy tắc viền chung, vì quy
+   tắc chung đặt màu cả bốn phía và đứng cuối tệp nên sẽ lấn mất
+   viền nhấn một phía nếu không khai lại. Ngoài yêu cầu tăng
+   tương phản không đổi gì. */
+@media (prefers-contrast: more) {
+  [class~='text-[#4c6272]'],
+  [class~='text-[#425466]'],
+  [class~='text-[#5A6B76]'],
+  [class~='text-[#42525E]'] {
+    color: var(--his-mau3-text);
+  }
+  [class~='placeholder:text-[#4c6272]']::placeholder,
+  [class~='placeholder:text-[#425466]']::placeholder,
+  [class~='placeholder:text-[#5A6B76]']::placeholder {
+    color: var(--his-mau3-text);
+    opacity: 1;
+  }
+  [class~='border-[#d8dde0]'],
+  [class~='border-[#D0D7DE]'],
+  [class~='border-[#d0d7de]'],
+  [class~='border-[#e5e9ec]'] {
+    border-color: var(--his-mau3-control-border);
+  }
+  [class~='divide-[#d8dde0]'] > :not([hidden]) ~ :not([hidden]) {
+    border-color: var(--his-mau3-control-border);
+  }
+  [class~='border-l-[#003087]'] {
+    border-left-color: var(--his-mau3-blue);
+  }
+  [class~='border-t-[#003087]'] {
+    border-top-color: var(--his-mau3-blue);
+  }
+  [class~='border-l-[#768692]'] {
+    border-left-color: var(--his-mau3-control-border);
+  }
+  [class~='border-l-[#B91C1C]'],
+  [class~='border-l-red-700'] {
+    border-left-color: var(--his-danger);
+  }
+  [class~='border-t-red-700'] {
+    border-top-color: var(--his-danger);
+  }
+}
