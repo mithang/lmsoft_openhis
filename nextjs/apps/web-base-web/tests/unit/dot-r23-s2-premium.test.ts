@@ -29,7 +29,7 @@ const contrast = (fg: string, bg: string) => {
 describe('vòng 23 S2 thẻ công cụ mẫu 3 (cập nhật vòng 36 S1)', () => {
   it('cả hai thẻ trắng viền xám mẫu 3, eyebrow + tiêu đề phân cấp + phạm vi chữ thường', () => {
     expect(src).not.toContain('gradient');
-    expect((src.match(/rounded-sm border border-\[#d8dde0\] border-t-4 border-t-\[#003087\] bg-white p-4 shadow-none sm:p-5/g) ?? []).length).toBe(2); // vòng 66 S2: khung panel trắng vạch trên một xanh
+    expect((src.match(/rounded-sm border border-\[#d8dde0\] border-t-4 border-t-\[#003087\] forced-colors:border-t-\[Highlight\] bg-white p-4 shadow-none sm:p-5/g) ?? []).length).toBe(2); // vòng 66 S2: khung panel trắng vạch trên một xanh
     expect(src).toContain('Danh mục thu phí');
     expect(src).toContain('BHYT · Theo tính chất');
     expect(src).toContain('Quản trị người dùng');
@@ -43,7 +43,7 @@ describe('vòng 23 S2 thẻ công cụ mẫu 3 (cập nhật vòng 36 S1)', () =
   });
 
   it('vùng nhập panel trắng viền xám mẫu 3 (vòng 65 S2 bỏ nền xám cũ)', () => {
-    expect(src).toContain('rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white p-3 shadow-none sm:grid-cols-3 sm:p-4');
+    expect(src).toContain('rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white p-3 shadow-none sm:grid-cols-3 sm:p-4');
   });
 });
 
@@ -57,7 +57,7 @@ describe('vòng 23 S2 huy hiệu trạng thái bằng chữ', () => {
   });
 
   it('chưa lưu và số cột đã chọn là huy hiệu vạch trái, giữ nguyên câu chữ', () => {
-    expect(src).toContain('border-l-4 border-l-[#003087] bg-white');
+    expect(src).toContain('border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white');
     expect(src).toContain('Có thay đổi chưa lưu');
     expect(src).toContain('Đã chọn {chosen.length} / {STAFF_EXPORT_COLS.length} cột xuất.');
     expect(src).toContain('aria-live="polite"');

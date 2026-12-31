@@ -107,12 +107,12 @@ describe('vòng 27 S3: OceanConfirmDialog giữ phím và tiêu điểm', () => 
 describe('vòng 27 S3: AppOrgAuthClient không làm rơi tiêu điểm khi ghi/tải lại', () => {
   it('ghi xong đưa tiêu điểm tới thông báo hoặc lỗi, không ở nút bị vô hiệu', () => {
     expect(appOrgAuth).toContain("pendingFocusRef.current = 'write-result';");
-    expect(appOrgAuth).toContain('(noticeRef.current ?? errorRef.current)?.focus();');
+    expect(appOrgAuth).toContain('focusFirst([noticeRef.current, errorRef.current, mainTarget()]);');
     expect(appOrgAuth).toContain('ref={noticeRef} tabIndex={-1}');
   });
   it('thử tải lại cơ sở/trạng thái cũ xong về dòng đếm hoặc lỗi', () => {
     expect(appOrgAuth).toContain("pendingFocusRef.current = 'orgs-result';");
-    expect(appOrgAuth).toContain('(countRef.current ?? errorRef.current)?.focus();');
+    expect(appOrgAuth).toContain('focusFirst([countRef.current, errorRef.current, mainTarget()]);');
     expect(appOrgAuth).toContain('ref={countRef} tabIndex={-1}');
   });
   it('thử tải lại danh sách ứng dụng xong về ô chọn ứng dụng hoặc lỗi', () => {

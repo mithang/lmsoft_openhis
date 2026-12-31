@@ -143,23 +143,46 @@ export function AppOrgAuthClient() {
   useEffect(() => {
     const pending = pendingFocusRef.current;
     if (!pending) return;
+    // Vòng 76 S3 a11y: nút thử tải lại/tải lại trạng thái tự
+    // gỡ khỏi DOM khi bấm nên tiêu điểm chờ phải tới đích
+    // thật sự nhận được: đích còn trong DOM nhưng ẩn
+    // (visibility/display) hoặc nằm trong cây inert/
+    // aria-hidden thì focus() lặng lẽ thất bại và tiêu điểm
+    // rơi về đầu trang. Kiểm từng ứng viên, xác nhận
+    // activeElement sau focus, lùi dần rồi về main.
+    const mainTarget = () =>
+      document.querySelector<HTMLElement>('main[tabindex="-1"]');
+    const focusFirst = (candidates: Array<HTMLElement | null | undefined>) => {
+      for (const el of candidates) {
+        if (!el?.isConnected) continue;
+        const style = getComputedStyle(el);
+        if (
+          style.visibility === 'hidden' ||
+          style.visibility === 'collapse' ||
+          style.display === 'none'
+        )
+          continue;
+        if (el.closest('[inert],[aria-hidden="true"]')) continue;
+        el.focus();
+        if (document.activeElement === el) return;
+      }
+    };
     if (pending === 'write-result') {
       if (busy || (!notice && !error)) return;
       pendingFocusRef.current = null;
-      (noticeRef.current ?? errorRef.current)?.focus();
+      focusFirst([noticeRef.current, errorRef.current, mainTarget()]);
     } else if (pending === 'orgs-result') {
       if (!orgs && !error) return;
       pendingFocusRef.current = null;
-      (countRef.current ?? errorRef.current)?.focus();
+      focusFirst([countRef.current, errorRef.current, mainTarget()]);
     } else {
       if (!apps && !error) return;
       pendingFocusRef.current = null;
       const appSelect = apps ? document.getElementById(appSelectId) : null;
-      if (appSelect) appSelect.focus();
       // Danh sách ứng dụng rỗng thật: không có ô chọn, lùi về
       // main thay vì để tiêu điểm rơi về đầu trang.
-      else if (apps) document.querySelector<HTMLElement>('main[tabindex="-1"]')?.focus();
-      else errorRef.current?.focus();
+      if (apps) focusFirst([appSelect, mainTarget(), errorRef.current]);
+      else focusFirst([errorRef.current, mainTarget()]);
     }
   }, [busy, notice, error, orgs, apps, appSelectId]);
 
@@ -380,9 +403,12 @@ export function AppOrgAuthClient() {
   // hộp ngoài để không lồng hai vạch, màu chữ hộp tải/thông báo là #003087
   // để vạch currentColor
   // đúng một xanh còn chữ thật trong span tối #212b32.
+  // Vòng 76 S3 a11y: placeholder ô tìm cơ sở lấy GrayText ở
+  // forced-colors; mọi vạch trái nhấn lấy Highlight ở
+  // forced-colors để không biến mất khi màu tác giả bị ép.
   if (error && !apps) {
     return (
-      <div ref={errorRef} tabIndex={-1} data-testid="app-org-auth-error" className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere] [&_[role=alert]]:!border-l-0 [&_[role=alert]]:!pl-0 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight] focus-visible:forced-colors:outline-[Highlight]">
+      <div ref={errorRef} tabIndex={-1} data-testid="app-org-auth-error" className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 forced-colors:border-l-[Highlight] bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere] [&_[role=alert]]:!border-l-0 [&_[role=alert]]:!pl-0 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight] focus-visible:forced-colors:outline-[Highlight]">
         <p role="alert">{error}</p>
         <button
           type="button"
@@ -402,14 +428,14 @@ export function AppOrgAuthClient() {
   }
   if (!apps)
     return (
-      <p data-testid="app-org-auth-loading" role="status" aria-live="polite" className="flex min-h-[96px] w-full min-w-0 max-w-none items-center gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-sm font-medium text-[#003087] shadow-none">
+      <p data-testid="app-org-auth-loading" role="status" aria-live="polite" className="flex min-h-[96px] w-full min-w-0 max-w-none items-center gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white px-4 py-4 text-sm font-medium text-[#003087] shadow-none">
         <span aria-hidden="true" className="his-crud-spinner shrink-0" />
         <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Đang tải danh sách ứng dụng…</span>
       </p>
     );
   if (apps.length === 0) {
     return (
-      <p data-testid="app-org-auth-empty" role="status" className="flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none">
+      <p data-testid="app-org-auth-empty" role="status" className="flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none">
         <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Chưa có ứng dụng hệ thống nào để ủy quyền cơ sở. Tạo ứng dụng ở mục quản trị bên dưới trước.</span>
       </p>
     );
@@ -463,13 +489,13 @@ export function AppOrgAuthClient() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Ví dụ: bệnh viện"
-            className="his-input min-h-[44px] w-full min-w-0 rounded border border-[#768692] bg-white px-3 text-base text-[#212b32] outline-none placeholder:text-[#4c6272] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]"
+            className="his-input min-h-[44px] w-full min-w-0 rounded border border-[#768692] bg-white px-3 text-base text-[#212b32] outline-none placeholder:text-[#4c6272] forced-colors:placeholder:text-[GrayText] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]"
           />
         </label>
       </div>
 
       {error ? (
-        <div ref={errorRef} tabIndex={-1} data-testid="app-org-auth-error" className="mt-3 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere] [&_[role=alert]]:!border-l-0 [&_[role=alert]]:!pl-0 font-medium focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight] focus-visible:forced-colors:outline-[Highlight]">
+        <div ref={errorRef} tabIndex={-1} data-testid="app-org-auth-error" className="mt-3 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 forced-colors:border-l-[Highlight] bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere] [&_[role=alert]]:!border-l-0 [&_[role=alert]]:!pl-0 font-medium focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight] focus-visible:forced-colors:outline-[Highlight]">
           {/* Vòng 51 S3 a11y: role="alert" chỉ bọc câu chữ lỗi, nút tải lại nằm ngoài vùng live assertive; hộp giữ tabIndex -1 nhận tiêu điểm như cũ. */}
           <p role="alert">{error}</p>
           {!orgs && appId ? (
@@ -487,7 +513,7 @@ export function AppOrgAuthClient() {
         </div>
       ) : null}
       {staleAuth ? (
-        <div data-testid="app-org-auth-stale" className="mt-3 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-sm font-medium leading-relaxed text-[#212b32] shadow-none [overflow-wrap:anywhere] [&_[role=alert]]:!border-l-0 [&_[role=alert]]:!pl-0">
+        <div data-testid="app-org-auth-stale" className="mt-3 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white px-4 py-4 text-sm font-medium leading-relaxed text-[#212b32] shadow-none [overflow-wrap:anywhere] [&_[role=alert]]:!border-l-0 [&_[role=alert]]:!pl-0">
           {/* Vòng 51 S3 a11y: role="alert" chỉ bọc câu chữ cảnh báo, nút tải lại trạng thái nằm ngoài vùng live assertive. */}
           <p role="alert">
             Ủy quyền cơ sở của ứng dụng này vừa thay đổi ở mục quản trị bên dưới. Danh sách tích
@@ -506,13 +532,13 @@ export function AppOrgAuthClient() {
         </div>
       ) : null}
       {notice ? (
-        <p ref={noticeRef} tabIndex={-1} data-testid="app-org-auth-notice" role="status" aria-live="polite" className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-sm font-medium text-[#003087] shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight] focus-visible:forced-colors:outline-[Highlight]">
+        <p ref={noticeRef} tabIndex={-1} data-testid="app-org-auth-notice" role="status" aria-live="polite" className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white px-4 py-3 text-sm font-medium text-[#003087] shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight] focus-visible:forced-colors:outline-[Highlight]">
           <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">{notice}</span>
         </p>
       ) : null}
 
       {!orgs && !error ? (
-        <p data-testid="app-org-auth-orgs-loading" role="status" aria-live="polite" className="mt-3 flex min-h-[96px] w-full min-w-0 max-w-none items-center gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-sm font-medium text-[#003087] shadow-none">
+        <p data-testid="app-org-auth-orgs-loading" role="status" aria-live="polite" className="mt-3 flex min-h-[96px] w-full min-w-0 max-w-none items-center gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white px-4 py-4 text-sm font-medium text-[#003087] shadow-none">
           <span aria-hidden="true" className="his-crud-spinner shrink-0" />
           <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Đang tải danh sách cơ sở…</span>
         </p>
@@ -547,7 +573,7 @@ export function AppOrgAuthClient() {
             </p>
           ) : null}
           {orgs.length === 0 ? (
-            <p role="status" className="mt-2 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none">
+            <p role="status" className="mt-2 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none">
               <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Chưa có cơ sở nào đang hoạt động để ủy quyền.</span>
             </p>
           ) : (
@@ -602,7 +628,7 @@ export function AppOrgAuthClient() {
                 // không được công bố đúng). Chỉ câu thông báo là
                 // vùng trạng thái lịch sự; li và nút giữ ngữ nghĩa
                 // gốc, đích chạm nút vẫn ≥44px.
-                <li className="border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium text-[#212b32]">
+                <li className="border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white px-4 py-4 text-left text-sm font-medium text-[#212b32]">
                   <p role="status" aria-live="polite">Không tìm thấy cơ sở nào khớp từ khóa hiện tại.</p>
                   <button
                     type="button"

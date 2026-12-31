@@ -86,8 +86,11 @@ async function bffPost(action: string, payload: Record<string, unknown>): Promis
 // 64–68; nhãn ô tích đã chọn thêm viền Highlight quanh nhãn
 // vì viền/nền màu tác giả phân biệt trạng thái đã tích bị
 // forced-colors ép về màu hệ thống của nhãn chưa tích.
+// Vòng 76 S3 a11y: placeholder của inputCls lấy GrayText ở
+// forced-colors (gợi ý không trông như chữ đã nhập); mọi vạch
+// nhấn trái/trên trong tệp lấy Highlight ở forced-colors.
 const inputCls =
-  'min-h-[44px] w-full min-w-0 rounded border border-[#768692] bg-white px-3 py-2 text-base text-[#212b32] shadow-none outline-none transition placeholder:text-[#4c6272] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] read-only:cursor-not-allowed read-only:bg-[#f0f4f5] read-only:forced-colors:border-[GrayText] read-only:forced-colors:text-[GrayText] sm:text-sm focus-visible:forced-colors:outline-[Highlight]';
+  'min-h-[44px] w-full min-w-0 rounded border border-[#768692] bg-white px-3 py-2 text-base text-[#212b32] shadow-none outline-none transition placeholder:text-[#4c6272] forced-colors:placeholder:text-[GrayText] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] read-only:cursor-not-allowed read-only:bg-[#f0f4f5] read-only:forced-colors:border-[GrayText] read-only:forced-colors:text-[GrayText] sm:text-sm focus-visible:forced-colors:outline-[Highlight]';
 const btnCls =
   'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded bg-[#003087] px-4 py-2 text-sm font-semibold text-white shadow-none transition hover:bg-[#00215c] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:bg-[#e5e9ec] aria-disabled:text-[#425466] aria-disabled:hover:bg-[#e5e9ec] aria-disabled:shadow-none aria-disabled:forced-colors:text-[GrayText] focus-visible:forced-colors:outline-[Highlight]';
 const btnGhostCls =
@@ -97,12 +100,12 @@ function Status({ error, notice }: { error: string; notice: string }) {
   return (
     <>
       {error ? (
-        <p role="alert" className="mt-3 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere]">
+        <p role="alert" className="mt-3 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 forced-colors:border-l-[Highlight] bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere]">
           {error}
         </p>
       ) : null}
       {notice ? (
-        <p role="status" aria-live="polite" className="mt-3 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none">
+        <p role="status" aria-live="polite" className="mt-3 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none">
           <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">{notice}</span>
         </p>
       ) : null}
@@ -270,7 +273,7 @@ export function ChargeItemYbblForm() {
   }
 
   return (
-    <section aria-label="Tỉ lệ BHYT hạng mục phí" className="mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-t-4 border-t-[#003087] bg-white p-4 shadow-none sm:p-5">
+    <section aria-label="Tỉ lệ BHYT hạng mục phí" className="mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-t-4 border-t-[#003087] forced-colors:border-t-[Highlight] bg-white p-4 shadow-none sm:p-5">
       {/* Vòng 23 S2 premium ocean (senior tự duyệt, docs/round23-s2-premium.md):
           thẻ trắng viền xám, phân cấp tiêu đề, chữ phạm vi/trạng thái
           bằng chữ; chỉ trình bày, không đổi API/nghiệp vụ/data-testid. */}
@@ -287,7 +290,7 @@ export function ChargeItemYbblForm() {
         Nhập mã hạng mục phí để tải tỉ lệ thật qua API gốc, sửa
         tỷ lệ tự trả / hạn mức / tỷ lệ vượt hạn (0–100) rồi lưu bằng API gốc.
       </p>
-      <form aria-busy={busy || undefined} onSubmit={(e) => { e.preventDefault(); if (!busy) void load(); }} className="mt-4 grid w-full min-w-0 max-w-none grid-cols-1 gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white p-3 shadow-none sm:grid-cols-3 sm:p-4">
+      <form aria-busy={busy || undefined} onSubmit={(e) => { e.preventDefault(); if (!busy) void load(); }} className="mt-4 grid w-full min-w-0 max-w-none grid-cols-1 gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white p-3 shadow-none sm:grid-cols-3 sm:p-4">
         <label htmlFor={xmbmId} className="text-sm font-semibold text-[#212b32]">
           Mã hạng mục <span aria-hidden="true" className="font-bold text-[#003087]">*</span>
           <input
@@ -323,21 +326,21 @@ export function ChargeItemYbblForm() {
             Lưu tỉ lệ BHYT
           </button>
           {dirty ? (
-            <span role="status" className="flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-3 py-1 text-left text-sm font-semibold text-[#212b32] shadow-none">
+            <span role="status" className="flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded border border-[#d8dde0] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white px-3 py-1 text-left text-sm font-semibold text-[#212b32] shadow-none">
               Có thay đổi chưa lưu
             </span>
           ) : null}
         </div>
       </form>
       {loaded && loadedCode === xmbm.trim() ? (
-        <p role="status" className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none flex-wrap items-center gap-x-2 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-sm font-medium text-[#003087] shadow-none">
+        <p role="status" className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none flex-wrap items-center gap-x-2 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white px-4 py-3 text-sm font-medium text-[#003087] shadow-none">
           <span className="min-w-0 break-words font-bold text-[#212b32] [overflow-wrap:anywhere]">Đã tải mã {loadedCode}</span>
           <span aria-hidden="true" className="text-[#003087]">·</span>
           <span className="tabular-nums text-[#212b32]">{rows.length.toLocaleString('vi-VN')} dòng tỉ lệ</span>
         </p>
       ) : null}
       {loaded && loadedCode !== xmbm.trim() ? (
-        <p role="alert" className="mt-3 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none">
+        <p role="alert" className="mt-3 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none">
           <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Mã hạng mục đã đổi so với dữ liệu tỉ lệ đang hiển thị (mã {loadedCode}). Vui lòng tải lại tỉ lệ cho mã mới trước khi lưu.</span>
         </p>
       ) : null}
@@ -399,7 +402,7 @@ export function ChargeItemYbblForm() {
         </div>
         </form>
       ) : loaded ? (
-        <p role="status" className="mt-3 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none">
+        <p role="status" className="mt-3 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none">
           <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Hạng mục này chưa có dòng tỉ lệ BHYT nào từ hệ thống gốc.</span>
         </p>
       ) : null}
@@ -479,7 +482,7 @@ export function StaffExportForm() {
   }
 
   return (
-    <section aria-label="Xuất Excel nhân viên" className="mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-t-4 border-t-[#003087] bg-white p-4 shadow-none sm:p-5">
+    <section aria-label="Xuất Excel nhân viên" className="mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-t-4 border-t-[#003087] forced-colors:border-t-[Highlight] bg-white p-4 shadow-none sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">Quản trị người dùng</p>
@@ -501,7 +504,7 @@ export function StaffExportForm() {
           Cột xuất <span aria-hidden="true" className="font-bold text-[#003087]">*</span>
         </legend>
         <div className="mb-1 flex flex-wrap items-center gap-2">
-          <p role="status" aria-live="polite" className="flex min-h-[44px] items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-sm font-semibold tabular-nums text-[#003087] shadow-none">
+          <p role="status" aria-live="polite" className="flex min-h-[44px] items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white px-4 py-2 text-sm font-semibold tabular-nums text-[#003087] shadow-none">
             <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Đã chọn {chosen.length} / {STAFF_EXPORT_COLS.length} cột xuất.</span>
           </p>
           <button
@@ -554,7 +557,7 @@ export function StaffExportForm() {
           </p>
         ) : null}
       </fieldset>
-      <div className="mt-4 grid w-full min-w-0 max-w-none grid-cols-1 gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white p-3 shadow-none sm:grid-cols-3 sm:p-4">
+      <div className="mt-4 grid w-full min-w-0 max-w-none grid-cols-1 gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white p-3 shadow-none sm:grid-cols-3 sm:p-4">
         <label htmlFor={keywordId} className="text-sm font-semibold text-[#212b32]">
           Từ khóa
           <input id={keywordId} type="search" className={inputCls} value={keyword} readOnly={busy} onChange={(e) => setKeyword(e.target.value)} placeholder="Lọc theo mã / tên" />

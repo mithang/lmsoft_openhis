@@ -17,7 +17,7 @@ import { describe, expect, it } from 'vitest';
  * #f0f4f5 phủ cả khối, hộp rỗng nền xám căn giữa, và vạch trái
  * của p[role='status'] bị globals.css gắn theo currentColor
  * (main :where(p, div)[role='status']) nên thành xám đậm
- * #212b32 thay một xanh dù class border-l-[#003087] có mặt.
+ * #212b32 thay một xanh dù class border-l-[#003087] forced-colors:border-l-[Highlight] có mặt.
  * Hộp lỗi BaseCrudClient cũng viền hồng mỏng và span
  * role="alert" lồng trong hộp bị globals.css gắn thêm vạch đỏ
  * + đệm trái thành vạch thứ hai. Nay đồng bộ tại chỗ theo đúng
@@ -55,7 +55,7 @@ const SPAN = 'min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]';
 describe('vòng 59 S2 — trạng thái hai biểu mẫu dot-160 và hộp lỗi CRUD theo hộp mẫu 3', () => {
   it('hộp lỗi trắng vạch trái đỏ, bỏ viền hồng mỏng, giữ vai trò alert', () => {
     expect(tools).toContain(
-      '<p role="alert" className="mt-3 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere]">',
+      '<p role="alert" className="mt-3 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 forced-colors:border-l-[Highlight] bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere]">',
     );
     expect(crud).toContain(
       '<div className="mt-3 flex w-full min-w-0 max-w-none flex-wrap items-center gap-2 rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [&_[role=alert]]:!border-l-0 [&_[role=alert]]:!pl-0">',
@@ -73,24 +73,24 @@ describe('vòng 59 S2 — trạng thái hai biểu mẫu dot-160 và hộp lỗi
 
   it('thông báo/cảnh báo đổi mã là hộp trắng vạch một xanh, không còn nền xám phủ khối', () => {
     expect(tools).toContain(
-      `<p role="status" aria-live="polite" className="mt-3 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none">\n          <span className="${SPAN}">{notice}</span>`,
+      `<p role="status" aria-live="polite" className="mt-3 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none">\n          <span className="${SPAN}">{notice}</span>`,
     );
     expect(tools).toContain(
       `<span className="${SPAN}">Mã hạng mục đã đổi so với dữ liệu tỉ lệ đang hiển thị (mã {loadedCode}). Vui lòng tải lại tỉ lệ cho mã mới trước khi lưu.</span>`,
     );
-    expect(tools).not.toContain('border-l-[#003087] bg-[#f0f4f5] px-4 py-3');
+    expect(tools).not.toContain('border-l-[#003087] forced-colors:border-l-[Highlight] bg-[#f0f4f5] px-4 py-3');
   });
 
   it('hộp rỗng trắng vạch xanh căn trái, không còn nền xám căn giữa', () => {
     expect(tools).toContain(
-      `<p role="status" className="mt-3 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none">\n          <span className="${SPAN}">Hạng mục này chưa có dòng tỉ lệ BHYT nào từ hệ thống gốc.</span>`,
+      `<p role="status" className="mt-3 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none">\n          <span className="${SPAN}">Hạng mục này chưa có dòng tỉ lệ BHYT nào từ hệ thống gốc.</span>`,
     );
     expect(tools).not.toContain('bg-[#f0f4f5] px-4 py-6 text-center');
   });
 
   it('vạch trái trạng thái đúng một xanh: màu chữ hộp ngoài #003087, chữ thật tối trong span', () => {
     expect(tools).toContain(
-      'className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none flex-wrap items-center gap-x-2 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-sm font-medium text-[#003087] shadow-none"',
+      'className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none flex-wrap items-center gap-x-2 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white px-4 py-3 text-sm font-medium text-[#003087] shadow-none"',
     );
     expect(tools).toContain(
       `<span className="min-w-0 break-words font-bold text-[#212b32] [overflow-wrap:anywhere]">Đã tải mã {loadedCode}</span>`,
@@ -100,10 +100,10 @@ describe('vòng 59 S2 — trạng thái hai biểu mẫu dot-160 và hộp lỗi
     );
     // Không còn p[role=status] chữ tối trực tiếp làm vạch xám đậm.
     expect(tools).not.toContain(
-      'border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#212b32]',
+      'border-l-[#003087] forced-colors:border-l-[Highlight] bg-white px-3 py-2 text-sm font-medium text-[#212b32]',
     );
     expect(tools).not.toContain(
-      'border-l-[#003087] bg-white px-3 py-2 text-sm font-semibold tabular-nums text-[#212b32]',
+      'border-l-[#003087] forced-colors:border-l-[Highlight] bg-white px-3 py-2 text-sm font-semibold tabular-nums text-[#212b32]',
     );
   });
 
