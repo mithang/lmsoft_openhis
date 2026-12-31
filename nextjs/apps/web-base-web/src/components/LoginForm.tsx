@@ -198,7 +198,8 @@ export function LoginForm() {
               Bấm “Hiện” để kiểm tra lại mật khẩu trước khi đăng nhập.
             </p>
           </div>
-          <AppButton type="submit" aria-disabled={loading} aria-busy={loading || undefined} className="min-h-[48px] min-w-[44px] rounded-sm bg-[#003087] text-white hover:bg-[#00215C] aria-disabled:cursor-not-allowed aria-disabled:bg-[#e5e9ec] aria-disabled:text-[#425466] aria-disabled:hover:bg-[#e5e9ec] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+          {/* Vòng 62 S3 a11y: nút gửi khóa bằng aria-disabled khi đang đăng nhập lấy chữ GrayText ở forced-colors — trình duyệt không tự xám aria-disabled như disabled gốc, nếu không nút đang khóa trông như bấm được. */}
+          <AppButton type="submit" aria-disabled={loading} aria-busy={loading || undefined} className="min-h-[48px] min-w-[44px] rounded-sm bg-[#003087] text-white hover:bg-[#00215C] aria-disabled:cursor-not-allowed aria-disabled:bg-[#e5e9ec] aria-disabled:text-[#425466] aria-disabled:hover:bg-[#e5e9ec] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:forced-colors:text-[GrayText]">
             {loading ? 'Đang đăng nhập…' : 'Đăng nhập'}
           </AppButton>
         </form>
