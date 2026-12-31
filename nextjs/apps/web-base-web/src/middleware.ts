@@ -128,6 +128,27 @@ export function middleware(req: NextRequest) {
     } catch {
       // Path mã hóa hỏng: giữ nguyên để so exact, không nới.
     }
+    // Vòng 54 S5: chuẩn hóa trước khi so exact hai route phá
+    // trạng thái — slash lặp (`//api/auth/...`,
+    // `/api//auth/...`), gạch chéo ngược và đoạn chấm lộ ra
+    // sau giải mã (`/api/auth/%2e%2e/auth/...`) không khớp
+    // exact nên trước đây bỏ qua kiểm Sec-Fetch-Site, trong
+    // khi Next tự chuẩn hóa slash lặp/gạch chéo ngược về
+    // route thật bằng redirect 308 và proxy cũng có thể
+    // chuẩn hóa nội bộ về đúng handler. An toàn của đường
+    // hủy/đổi phiên không được phụ thuộc vòng chuẩn hóa thứ
+    // hai có qua lại middleware hay không: biến thể chuẩn
+    // hóa về đúng hai route này thì xét CSRF như đường
+    // chuẩn, điều hướng cùng cổng vẫn qua như cũ.
+    decodedPathname = decodedPathname
+      .replace(/\\/g, '/')
+      .replace(/\/{2,}/g, '/');
+    try {
+      decodedPathname = new URL(decodedPathname, 'http://ohis.invalid')
+        .pathname.replace(/\/{2,}/g, '/');
+    } catch {
+      // Path sau chuẩn hóa vẫn hỏng: giữ nguyên để so exact.
+    }
     if (
       decodedPathname === '/api/auth/return-sso-home' ||
       decodedPathname === '/api/auth/return-sso-home/'
