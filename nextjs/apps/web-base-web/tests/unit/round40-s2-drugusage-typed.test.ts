@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DrugUsageRowsSchema } from '@/lib/baseapi';
 import {
   BasePagedSchema,
-  BaseRowsSchema,
+  WardStaffSelectRowsSchema,
   SysMedicineUsageFloatRowsSchema,
   SysMedicineUsageGridPagedSchema,
   basePagedSchemaForAction,
@@ -263,6 +263,10 @@ describe('vòng 40 S2 selector SysMedicine_GetUsageFloat typed fail-closed', () 
     );
     // Vòng 59 S4b: Duty_GetDutyList đã typed riêng nên khóa
     // action rows còn dùng chung chuyển sang Ward_Selectzccx.
-    expect(baseRowsSchemaForAction('Ward_Selectzccx')).toBe(BaseRowsSchema);
+    // Vòng 60 S4 typed Ward_Selectzccx (23/23 rows), vòng 77
+    // S4 sửa stale: không còn action rows giữ schema chung.
+    expect(baseRowsSchemaForAction('Ward_Selectzccx')).toBe(
+      WardStaffSelectRowsSchema,
+    );
   });
 });

@@ -308,6 +308,41 @@ function sameJsonValue(a: unknown, b: unknown, depth = 0): boolean {
       sameJsonValue((a as Record<string, unknown>)[key], bRec[key], depth + 1),
   );
 }
+// Vòng 77 S4: cặp alias cây thật ParentId (entity nguyên văn)
+// / parentId (TreeRow) lệch nhau đúng spec gốc — nút neo tổ
+// chức ParentId='org-top' + parentId=null, gốc nhóm thu phí
+// ParentId=0/null + parentId=null, con ParentId=1 +
+// parentId='1' — nên luật trùng hoa-thường vòng 75 chặn oan
+// (fixture vòng 57). Miễn trừ hẹp đúng hai khóa đó khi
+// parentId null (entity chuỗi/số nguyên/null) hoặc bằng dạng
+// chuỗi của ParentId; lệch thật/biến thể ngụy trang vẫn fail.
+function isTreeParentAlias(
+  firstKey: string,
+  firstValue: unknown,
+  key: string,
+  value: unknown,
+): boolean {
+  const pair =
+    (firstKey === 'ParentId' && key === 'parentId') ||
+    (firstKey === 'parentId' && key === 'ParentId');
+  if (!pair) return false;
+  const entity = firstKey === 'ParentId' ? firstValue : value;
+  const tree = firstKey === 'parentId' ? firstValue : value;
+  if (tree === null) {
+    return (
+      entity === null ||
+      typeof entity === 'string' ||
+      (typeof entity === 'number' && Number.isSafeInteger(entity))
+    );
+  }
+  return (
+    typeof tree === 'string' &&
+    tree.trim().length > 0 &&
+    (typeof entity === 'string' ||
+      (typeof entity === 'number' && Number.isSafeInteger(entity))) &&
+    String(entity) === tree
+  );
+}
 function scanUnsafeData(
   data: unknown,
   ctx: z.RefinementCtx,
@@ -446,8 +481,9 @@ function scanUnsafeData(
       if (first === undefined) {
         seenKeys.set(foldedKey, { key, value });
       } else if (
-        first.key.toLowerCase() !== key.toLowerCase() ||
-        !sameJsonValue(first.value, value)
+        (first.key.toLowerCase() !== key.toLowerCase() ||
+          !sameJsonValue(first.value, value)) &&
+        !isTreeParentAlias(first.key, first.value, key, value)
       ) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,

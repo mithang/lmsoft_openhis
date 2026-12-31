@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BASE_TYPED_PAGED_ACTIONS,
   BasePagedSchema,
+  SysMedicineGridPagedSchema,
   SurgeryGridPagedSchema,
   SysDiagnosisGridPagedSchema,
   SysGlobalConfigGridPagedSchema,
@@ -134,9 +135,11 @@ describe('vòng 54 S4 lưới danh mục typed fail-closed', () => {
       'SysGlobalConfig_GetGridJson',
     );
     // Vòng 55 S4 typed thêm bốn lưới mảng trần: 11 -> 15.
-    expect(BASE_TYPED_PAGED_ACTIONS).toHaveLength(23);
+    expect(BASE_TYPED_PAGED_ACTIONS).toHaveLength(25);
+    // Vòng 58 S4 typed hai lưới cuối: 23 -> 25/25, không còn
+    // action paged nào giữ schema chung (vòng 77 S4 sửa stale).
     expect(basePagedSchemaForAction('SysMedicine_GetGridJson')).toBe(
-      BasePagedSchema,
+      SysMedicineGridPagedSchema,
     );
     // Khóa kế thừa Object.prototype không lọt bảng typed.
     expect(basePagedSchemaForAction('constructor')).toBe(BasePagedSchema);

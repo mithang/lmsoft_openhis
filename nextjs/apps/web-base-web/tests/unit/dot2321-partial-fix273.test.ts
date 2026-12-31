@@ -113,8 +113,9 @@ describe('dot-2321 web-base-web svc SysDepartment creatorCode/createTime (partia
   it('source-lock: creatorCode/createTime deptReqStr + nullable moi trong baseapi', () => {
     const baseapi = readFileSync(join(process.cwd(), 'src/lib/baseapi.ts'), 'utf8');
     expect(baseapi).toContain('creatorCode: deptReqStr,');
-    expect(baseapi).toContain('createTime: deptReqStr,');
-    expect(baseapi).toContain('lastModifyTime: deptStrictNullableStr,');
+    // Vòng 77 S4: createTime là DateTime thật, không chỉ không trắng.
+    expect(baseapi).toContain('createTime: baseApiAuditDateTime,');
+    expect(baseapi).toContain('lastModifyTime: baseApiNullableAuditDateTime,');
     expect(baseapi).toContain('lastModifierCode: deptStrictNullableStr,');
     expect(baseapi).toContain('iscz: deptStrictNullableStr,');
     expect(baseapi).toContain('ybksbm2: deptStrictNullableStr,');

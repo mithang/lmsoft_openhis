@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BaseRowsSchema,
+  WardStaffSelectRowsSchema,
   DepartmentWardNodesSchema,
   DutyListNodesSchema,
   ItemsDataSelectRowsSchema,
@@ -82,7 +82,11 @@ describe('vòng 59 S4b bốn selector typed fail-closed', () => {
     expect(baseRowsSchemaForAction('SysMedicine_GetPcSelectJson')).toBe(
       SysMedicinePcSelectRowsSchema,
     );
-    expect(baseRowsSchemaForAction('Ward_Selectzccx')).toBe(BaseRowsSchema);
+    // Vòng 60 S4 typed Ward_Selectzccx (23/23 rows), vòng 77
+    // S4 sửa stale: không còn action rows giữ schema chung.
+    expect(baseRowsSchemaForAction('Ward_Selectzccx')).toBe(
+      WardStaffSelectRowsSchema,
+    );
   });
 
   it('Duty: [] thật, checkstate 0/>1, text/value null và trường lạ giữ nguyên', () => {

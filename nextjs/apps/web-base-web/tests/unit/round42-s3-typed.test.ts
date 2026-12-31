@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BaseRowsSchema,
+  WardStaffSelectRowsSchema,
   SysMedicineClassificationSelectRowsSchema,
   SysMedicineFormulationSelectRowsSchema,
   SysMedicineUnitSelectRowsSchema,
@@ -92,7 +92,11 @@ describe('vòng 42 S3 selector thuốc GetListSelectJson typed fail-closed', () 
     }
     // Vòng 59 S4b: Duty_GetDutyList đã typed riêng nên khóa
     // action rows còn dùng chung chuyển sang Ward_Selectzccx.
-    expect(baseRowsSchemaForAction('Ward_Selectzccx')).toBe(BaseRowsSchema);
+    // Vòng 60 S4 typed Ward_Selectzccx (23/23 rows), vòng 77
+    // S4 sửa stale: không còn action rows giữ schema chung.
+    expect(baseRowsSchemaForAction('Ward_Selectzccx')).toBe(
+      WardStaffSelectRowsSchema,
+    );
   });
 
   it('dòng thật, [] rỗng, px 0/null, mã/tên null và trường lạ giữ nguyên', () => {

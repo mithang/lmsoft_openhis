@@ -3,6 +3,7 @@ import {
   ApplicationGridPagedSchema,
   BASE_TYPED_PAGED_ACTIONS,
   BasePagedSchema,
+  SysMedicineGridPagedSchema,
   DutyGridPagedSchema,
   RehabChargeClassificationGridPagedSchema,
   RehabChargeItemGridPagedSchema,
@@ -119,9 +120,11 @@ describe('vòng 55 S4 lưới mảng trần typed fail-closed', () => {
         family.action,
       );
     }
-    expect(BASE_TYPED_PAGED_ACTIONS).toHaveLength(23);
+    expect(BASE_TYPED_PAGED_ACTIONS).toHaveLength(25);
+    // Vòng 58 S4 typed hai lưới cuối: 23 -> 25/25, không còn
+    // action paged nào giữ schema chung (vòng 77 S4 sửa stale).
     expect(basePagedSchemaForAction('SysMedicine_GetGridJson')).toBe(
-      BasePagedSchema,
+      SysMedicineGridPagedSchema,
     );
     // Khóa kế thừa Object.prototype không lọt bảng typed.
     expect(basePagedSchemaForAction('constructor')).toBe(BasePagedSchema);
@@ -191,6 +194,7 @@ describe('vòng 55 S4 lưới mảng trần typed fail-closed', () => {
         string,
         unknown
       >;
+      void _dropped;
       bad.push([missing]);
       for (const rows of bad) {
         expect(family.schema.safeParse(rows).success, family.action).toBe(

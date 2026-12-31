@@ -323,6 +323,41 @@ function sameJsonValue(a: unknown, b: unknown, depth = 0): boolean {
       sameJsonValue((a as Record<string, unknown>)[key], bRec[key], depth + 1),
   );
 }
+// Vòng 77 S4: cặp alias cây thật ParentId (entity nguyên văn)
+// / parentId (TreeRow) lệch nhau đúng spec gốc — nút neo tổ
+// chức ParentId='org-top' + parentId=null, gốc nhóm thu phí
+// ParentId=0/null + parentId=null, con ParentId=1 +
+// parentId='1' — nên luật trùng hoa-thường vòng 75 chặn oan
+// (fixture vòng 57). Miễn trừ hẹp đúng hai khóa đó khi
+// parentId null (entity chuỗi/số nguyên/null) hoặc bằng dạng
+// chuỗi của ParentId; lệch thật/biến thể ngụy trang vẫn fail.
+function isTreeParentAlias(
+  firstKey: string,
+  firstValue: unknown,
+  key: string,
+  value: unknown,
+): boolean {
+  const pair =
+    (firstKey === 'ParentId' && key === 'parentId') ||
+    (firstKey === 'parentId' && key === 'ParentId');
+  if (!pair) return false;
+  const entity = firstKey === 'ParentId' ? firstValue : value;
+  const tree = firstKey === 'parentId' ? firstValue : value;
+  if (tree === null) {
+    return (
+      entity === null ||
+      typeof entity === 'string' ||
+      (typeof entity === 'number' && Number.isSafeInteger(entity))
+    );
+  }
+  return (
+    typeof tree === 'string' &&
+    tree.trim().length > 0 &&
+    (typeof entity === 'string' ||
+      (typeof entity === 'number' && Number.isSafeInteger(entity))) &&
+    String(entity) === tree
+  );
+}
 function scanUnsafeData(data: unknown, ctx: z.RefinementCtx): void {
   const seen = new Set<object>();
   const scanEntry = (
@@ -452,8 +487,9 @@ function scanUnsafeData(data: unknown, ctx: z.RefinementCtx): void {
       if (first === undefined) {
         seenKeys.set(foldedKey, { key, value });
       } else if (
-        first.key.toLowerCase() !== key.toLowerCase() ||
-        !sameJsonValue(first.value, value)
+        (first.key.toLowerCase() !== key.toLowerCase() ||
+          !sameJsonValue(first.value, value)) &&
+        !isTreeParentAlias(first.key, first.value, key, value)
       ) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -525,6 +561,48 @@ function rejectCatalogSecretKeys<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>)
 // thiếu/trắng giữ nguyên, sai kiểu fail); lệch spec ném
 // BAD_SCHEMA -> route catalogError 502 tường minh; [] rỗng thật
 // giữ nguyên, zt='0' hợp lệ vì service không lọc zt.
+// Vòng 77 S4: thời gian audit là DateTime/DateTime? gốc .NET
+// nhưng trước đây chỉ kiểm không trắng/null nên 'x',
+// '2026-02-30T99:99:99' và LastModifyTime '' vẫn qua thành
+// bản ghi thật. Nay phải là ngày giờ lịch thật dạng serialize
+// .NET/SQL (T hoặc khoảng trắng, phần lẻ 1–7 chữ số,
+// Z/offset tùy chọn); 0001-01-01 mặc định DateTime giữ,
+// nullable chỉ null/thiếu là thật, đệm trắng là lệch spec.
+function isAuditDateTime(v: string): boolean {
+  const m =
+    /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:\.\d{1,7})?(Z|[+-]\d{2}:\d{2})?$/.exec(
+      v,
+    );
+  if (!m) return false;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  const hour = Number(m[4]);
+  const minute = Number(m[5]);
+  const second = Number(m[6]);
+  if (year < 1 || month < 1 || month > 12) return false;
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [
+    31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31,
+  ][month - 1];
+  if (day < 1 || day > daysInMonth) return false;
+  if (hour > 23 || minute > 59 || second > 59) return false;
+  const offset = m[7];
+  if (offset && offset !== 'Z') {
+    const offHour = Number(offset.slice(1, 3));
+    const offMinute = Number(offset.slice(4, 6));
+    if (offHour > 14 || offMinute > 59 || (offHour === 14 && offMinute !== 0)) {
+      return false;
+    }
+  }
+  return true;
+}
+const catalogAuditDateTime = z
+  .string()
+  .refine(isAuditDateTime, 'Thời gian không phải ngày giờ hợp lệ');
+const catalogNullableAuditDateTime = catalogAuditDateTime
+  .nullable()
+  .optional();
 const departReqStr = z
   .string()
   .refine((v) => v.trim().length > 0, 'Trường khoa bắt buộc không được để trắng');
@@ -545,8 +623,8 @@ export const DepartSchema = rejectCatalogSecretKeys(
     mzzybz: departReqInt,
     yjbz: z.boolean(),
     creatorCode: departReqStr,
-    createTime: departReqStr,
-    lastModifyTime: departStrictNullableStr,
+    createTime: catalogAuditDateTime,
+    lastModifyTime: catalogNullableAuditDateTime,
     lastModifierCode: departStrictNullableStr,
     px: departNullableInt,
     zt: departReqStr,
@@ -587,11 +665,9 @@ const refCodeStr = refNullableStr.refine(
   'Mã danh mục không hợp lệ',
 );
 const refAuditShape = {
-  createTime: z
-    .string()
-    .refine((v) => v.trim().length > 0, 'Thời gian tạo không được để trắng'),
+  createTime: catalogAuditDateTime,
   creatorCode: refNullableStr,
-  lastModifyTime: refNullableStr,
+  lastModifyTime: catalogAuditDateTime.nullable(),
   lastModifierCode: refNullableStr,
 };
 
@@ -1162,7 +1238,7 @@ export const FailedCodeMessageSchema = rejectCatalogSecretKeys(
     code: refCodeStr,
     msg: refNullableStr,
     px: refInt32.nullable(),
-    createTime: refNullableStr,
+    createTime: catalogAuditDateTime.nullable(),
   }).passthrough(),
 );
 export type FailedCodeMessage = z.infer<typeof FailedCodeMessageSchema>;
