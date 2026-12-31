@@ -96,7 +96,16 @@
  * lỗi) thay vì là dữ liệu JSON ổn định — ném TypeError theo
  * descriptor trước khi đọc giá trị; dữ liệu thường/frozen và
  * []/0/null/false thật giữ nguyên.
+ *
+ * Vòng 79 S4: Proxy giả descriptor dữ liệu trong khi trap
+ * get/ownKeys/getPrototypeOf trả giá trị khác ở lần đọc sau
+ * (hoặc revoked/trap ném lỗi) — JSON thật không bao giờ là
+ * Proxy và helper chỉ chạy phía server BFF Node nên chốt
+ * types.isProxy trước mọi trap; plain/frozen, []/0/null/
+ * false thật giữ nguyên.
  */
+import { types } from 'node:util';
+
 const ENVELOPE_RESERVED_KEYS = new Set([
   'identitysig',
   'identitynonce',
@@ -362,6 +371,12 @@ function stripValue(
   // thay bằng ký tự thay thế giả hoặc lỗi mờ thay vì lỗi rõ.
   if (typeof value === 'string' && hasLoneSurrogate(value)) {
     throw new TypeError('Dữ liệu gửi đi chứa chuỗi surrogate lẻ');
+  }
+  // Vòng 79 S4: Proxy giả descriptor dữ liệu/đối tượng thuần
+  // rồi trap get trả giá trị khác lúc entries sao chép, hoặc
+  // revoked/trap ném lỗi lạ — chốt isProxy trước mọi trap.
+  if (value && typeof value === 'object' && types.isProxy(value)) {
+    throw new TypeError('Dữ liệu gửi đi chứa Proxy');
   }
   if (Array.isArray(value)) {
     const hit = seen.get(value);
