@@ -444,6 +444,23 @@ function operatorSnapshotConsistent(snapshot: OperatorModel): boolean {
  * không gỡ được hạn chế bản sao đã chụp; đường tự đổi mật
  * khẩu ghi cờ false qua withMustChangePassword (bỏ biến thể
  * không liệt kê được) nên vẫn xóa được hạn chế khi xoay.
+ *
+ * Vòng 70 S1: biến thể fold của danh tính đứng một mình
+ * (chỉ UserId/UserCode, không khóa canonical) qua chốt nhất
+ * quán vòng 67 nhưng chốt chứng minh cùng người vòng 62
+ * chỉ đọc canonical, nên cập nhật/xoay trình một trường
+ * canonical khớp kèm biến thể của người khác được chấp
+ * nhận rồi preserveKnownIdentity ghi canonical người cũ
+ * cạnh biến thể người kia — bản lưu mơ hồ hai danh tính
+ * đúng dạng vòng 67 từ chối, đầu đọc fold/.NET hiểu người
+ * kia. Nay gom biến thể fold của hai trường danh tính về
+ * khóa canonical duy nhất trong bản sao sẽ lưu (nhất quán
+ * đã chốt ở trên nên giá trị duy nhất, không tự đoán khi
+ * lệch; null/trắng thật của biến thể duy nhất giữ nguyên
+ * giá trị) như normalizeOperator vòng 56 ở đường adopt:
+ * chốt cùng người đối chiếu được cả biến thể, bản lưu
+ * không còn khóa biến thể danh tính. Trường khác giữ
+ * nguyên biến thể nhất quán như vòng 67/68.
  */
 function snapshotOperator(
   operator: OperatorModel | null | undefined,
@@ -451,6 +468,21 @@ function snapshotOperator(
   if (!operator || typeof operator !== 'object') return null;
   const snapshot = copyOperator(operator);
   if (!operatorSnapshotConsistent(snapshot)) return null;
+  const record = snapshot as Record<string, unknown>;
+  for (const canonical of ['userId', 'userCode'] as const) {
+    const fold = canonical.toLowerCase();
+    let seen = false;
+    let value: unknown;
+    for (const key of Object.keys(record)) {
+      if (key.toLowerCase() !== fold) continue;
+      if (!seen) {
+        seen = true;
+        value = record[key];
+      }
+      if (key !== canonical) delete record[key];
+    }
+    if (seen) record[canonical] = value;
+  }
   for (const key of Reflect.ownKeys(operator)) {
     if (
       typeof key === 'string' &&
