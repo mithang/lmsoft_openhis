@@ -48,8 +48,10 @@ export function describeOperationalError(raw?: string | null): string {
  */
 /**
  * Vòng 56 S2: đệm trái tối thiểu cho nhãn trục tung của biểu đồ
- * số người khám. Nhãn cỡ chữ 12, mỗi ký tự số/dấu chấm nghìn
- * rộng tối đa khoảng 7,5px; cộng 6px khoảng cách tới trục và
+ * số người khám. Nhãn cỡ chữ 14 (vòng 85), hệ số 7,5px/ký tự
+ * vẫn đủ vì chữ số rộng khoảng 7,8px còn dấu chấm nghìn hẹp
+ * hơn nhiều nên nhãn thật luôn ngắn hơn ước lượng; cộng 6px
+ * khoảng cách tới trục và
  * 6px lề mép trái, không bao giờ nhỏ hơn đệm cũ 52 để biểu đồ
  * số nhỏ giữ nguyên hình. Hàm thuần để test khóa ngưỡng cắt chữ.
  */
@@ -143,6 +145,11 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
   // bằng chữ. Không đổi dữ liệu, nhãn truy cập hay data-testid.
   // Vòng 77 S3 a11y: vạch trái huy hiệu/ghi chú rỗng/chip chú
   // giải có Highlight (xám nội trú GrayText) ở forced-colors.
+  // Vòng 85 S2 mẫu 3: chữ SVG biểu đồ (tiêu đề trục, nhãn
+  // trục tung, nhãn tháng) từ 12–13 lên sàn 14px như mọi chữ
+  // hiển thị khác của cổng (vòng 82–83 quét text-xs nên sót
+  // thuộc tính fontSize); đệm trái động vòng 56 vẫn đủ cho
+  // nhãn ở cỡ 14, giữ nguyên hình học/màu/dữ liệu/aria.
   // Vòng 74 S2 mẫu 3: huy hiệu phạm vi và hai chip chú giải
   // thành hàng trắng hết ngang căn trái vạch trái (nội trú
   // xám phân biệt chuỗi); nét đứt chỉ còn mẫu nét nội trú.
@@ -196,11 +203,11 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
           role="img"
           aria-label={`Biểu đồ đường số lượng người khám 12 tháng: ngoại trú tổng ${formatNumber(data.outpatientTotal)} người, nội trú tổng ${formatNumber(data.inpatientTotal)} người`}
         >
-          <text x={PAD_LEFT} y={16} fontSize="13" fontWeight="600" fill="#5A6B76" className="forced-colors:[fill:CanvasText]">Số người</text>
+          <text x={PAD_LEFT} y={16} fontSize="14" fontWeight="600" fill="#5A6B76" className="forced-colors:[fill:CanvasText]">Số người</text>
           {ticks.map((f, tickIndex) => (
             <g key={f} aria-hidden="true">
               <line x1={PAD_LEFT} y1={y(max * f)} x2={W - PAD_RIGHT} y2={y(max * f)} stroke="#D0D7DE" strokeWidth="1" className="forced-colors:[stroke:GrayText]" />
-              <text x={PAD_LEFT - 6} y={y(max * f) + 4} textAnchor="end" fontSize="12" fill="#5A6B76" className="forced-colors:[fill:CanvasText]">
+              <text x={PAD_LEFT - 6} y={y(max * f) + 4} textAnchor="end" fontSize="14" fill="#5A6B76" className="forced-colors:[fill:CanvasText]">
                 {tickLabels[tickIndex]}
               </text>
             </g>
@@ -213,7 +220,7 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
               <title>{`Tháng ${m.month}: ngoại trú ${formatNumber(m.outpatient)} người, nội trú ${formatNumber(m.inpatient)} người`}</title>
               <circle cx={x(i)} cy={y(m.outpatient)} r="3.5" fill="#003087" stroke="#FFFFFF" strokeWidth="1.5" className="forced-colors:[fill:Highlight] forced-colors:[stroke:Canvas]" />
               <circle cx={x(i)} cy={y(m.inpatient)} r="3.5" fill="#768692" stroke="#FFFFFF" strokeWidth="1.5" className="forced-colors:[fill:GrayText] forced-colors:[stroke:Canvas]" />
-              <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="12" fill="#5A6B76" className="forced-colors:[fill:CanvasText]">
+              <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="14" fill="#5A6B76" className="forced-colors:[fill:CanvasText]">
                 Tháng {m.month}
               </text>
             </g>
