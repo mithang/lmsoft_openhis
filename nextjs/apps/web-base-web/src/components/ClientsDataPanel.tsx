@@ -260,8 +260,13 @@ export function ClientsDataPanel() {
           // Vòng 60 S3 (a11y, nhãn trong tên WCAG 2.5.3): chữ
           // trên nút đổi thành "Đang tải…" khi bận nên tên
           // truy cập đổi theo cùng điều kiện.
+          // Vòng 88 S3 a11y: nút tắt outline + ring box-shadow
+          // ở focus: thêm bộ bốn lớp focus:forced-colors:
+          // !outline… Highlight (mẫu vòng 67/82), tiêu điểm
+          // chuột/trả về sau tải lại không vô hình ở
+          // forced-colors.
           aria-label={loading ? 'Đang tải… — dữ liệu khởi tạo phía máy khách' : 'Tải lại dữ liệu khởi tạo phía máy khách'}
-          className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-sm bg-[#003087] px-4 py-2 text-sm font-semibold text-white shadow-none transition hover:bg-[#00215c] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] aria-disabled:cursor-not-allowed aria-disabled:bg-[#e5e9ec] aria-disabled:text-[#425466] aria-disabled:hover:bg-[#e5e9ec] aria-disabled:forced-colors:text-[GrayText]"
+          className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-sm bg-[#003087] px-4 py-2 text-sm font-semibold text-white shadow-none transition hover:bg-[#00215c] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] aria-disabled:cursor-not-allowed aria-disabled:bg-[#e5e9ec] aria-disabled:text-[#425466] aria-disabled:hover:bg-[#e5e9ec] aria-disabled:forced-colors:text-[GrayText] focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight]"
         >
           {loading ? 'Đang tải…' : 'Tải lại'}
         </button>

@@ -58,10 +58,11 @@ export function LogoutButton() {
           (hủy phiên cổng này, giữ phiên đăng nhập chung). Thẻ <a>
           thường, không next/link — prefetch không được GET hủy phiên.
           Vòng 35 S2 mẫu 3: nút trắng chữ #003087, viền xám. */}
+      {/* Vòng 88 S3 a11y: liên kết tắt outline + ring box-shadow ở focus: thêm bộ bốn lớp focus:forced-colors:!outline… Highlight như hộp lỗi dưới (mẫu vòng 67/82), tiêu điểm chuột không vô hình ở forced-colors. */}
       <a
         href="/api/auth/return-sso-home"
         aria-label="Về trang chủ SSO, giữ phiên đăng nhập chung"
-        className="his-session-action inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 py-2 text-sm font-medium text-[#003087] shadow-none transition hover:border-[#003087] hover:bg-[#F0F4F5] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]"
+        className="his-session-action inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 py-2 text-sm font-medium text-[#003087] shadow-none transition hover:border-[#003087] hover:bg-[#F0F4F5] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight]"
       >
         Về trang chủ SSO
       </a>
