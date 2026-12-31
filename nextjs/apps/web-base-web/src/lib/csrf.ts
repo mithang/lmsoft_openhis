@@ -69,14 +69,14 @@ function targetHost(headers: Headers): string | null {
   // ký tự cấu trúc URL lạ (# ? ; , = [ ] %...) trong phần
   // hostname cũng là header tự chế -> fail-closed.
   if (host.startsWith('[')) {
-    const bracketed = /^\[([^\[\]]+)\](?::(\d+))?$/.exec(host);
+    const bracketed = /^\[([^[\]]+)\](?::(\d+))?$/.exec(host);
     if (!bracketed) return null;
     if (bracketed[2] !== undefined) {
       const bracketedPort = Number(bracketed[2]);
       if (bracketedPort < 1 || bracketedPort > 65535) return null;
     }
   } else {
-    if (/[\[\]#?;,=<>\"^`{|}%!$&'()*+~]/.test(host)) return null;
+    if (/[[\]#?;,=<>"^`{|}%!$&'()*+~]/.test(host)) return null;
     const parts = host.split(':');
     if (parts.length > 2 || !parts[0]) return null;
     if (parts.length === 2) {
