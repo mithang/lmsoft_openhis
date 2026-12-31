@@ -22,6 +22,12 @@ const SSO_URL = process.env.NEXT_PUBLIC_SSO_URL ?? 'http://127.0.0.1:5208';
  * nhưng ngược lại đã đăng nhập SSO rồi thì mở portal này sẽ tự vào thẳng
  * (nhận phiên SSO qua Redis — dot-96, BFF /api/auth/sso-adopt).
  */
+// Vòng 74 S3 a11y: vạch trên thẻ đăng nhập lấy Highlight hệ
+// thống ở forced-colors (màu tác giả bị cưỡng bức về viền
+// thường); placeholder hai ô nhập lấy GrayText hệ thống ở
+// forced-colors để gợi ý không trông như dữ liệu đã nhập
+// (mẫu vòng 73); liên kết đăng nhập chung có sàn đích chạm
+// ngang 44px tường minh như nút gửi.
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -113,7 +119,7 @@ export function LoginForm() {
       {/* Vòng 36 S4 mẫu 3: globals.css cũ ép thẻ đăng nhập bo góc
           16px + bóng sâu ocean qua .his-login-shell; style nội
           tuyến trả thẻ trắng phẳng viền xám, xanh đậm chỉ vạch trên. */}
-      <div style={{ backgroundImage: 'none', boxShadow: 'none', borderRadius: '2px' }} className="his-login-card w-full min-w-0 max-w-md overflow-hidden rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-6 shadow-none sm:p-8">
+      <div style={{ backgroundImage: 'none', boxShadow: 'none', borderRadius: '2px' }} className="his-login-card w-full min-w-0 max-w-md overflow-hidden rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-6 forced-colors:border-t-[Highlight] shadow-none sm:p-8">
         <p className="mb-3 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">
           <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />
           Cổng quản trị nội bộ
@@ -155,7 +161,7 @@ export function LoginForm() {
               autoCorrect="off"
               spellCheck={false}
               placeholder="Nhập tên đăng nhập"
-              className="min-h-[48px] w-full min-w-0 rounded-sm border border-[#768692] bg-white py-2 pl-11 pr-3.5 text-base text-[#1F2A33] outline-none placeholder:text-[#5A6B76] focus:bg-white focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]"
+              className="min-h-[48px] w-full min-w-0 rounded-sm border border-[#768692] bg-white py-2 pl-11 pr-3.5 text-base text-[#1F2A33] outline-none placeholder:text-[#5A6B76] forced-colors:placeholder:text-[GrayText] focus:bg-white focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]"
             />
             </span>
             <p id="goi-y-ten-dang-nhap" className="text-xs leading-relaxed text-[#5A6B76]">
@@ -183,7 +189,7 @@ export function LoginForm() {
               required
               autoComplete="current-password"
               placeholder="Nhập mật khẩu"
-              className="min-h-[48px] w-full min-w-0 rounded-sm border border-[#768692] bg-white py-2 pl-11 pr-20 text-base text-[#1F2A33] outline-none placeholder:text-[#5A6B76] focus:bg-white focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]"
+              className="min-h-[48px] w-full min-w-0 rounded-sm border border-[#768692] bg-white py-2 pl-11 pr-20 text-base text-[#1F2A33] outline-none placeholder:text-[#5A6B76] forced-colors:placeholder:text-[GrayText] focus:bg-white focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]"
             />
             <button
               type="button"
@@ -210,16 +216,17 @@ export function LoginForm() {
           phiên đăng nhập chung riêng của chúng cho tới khi đăng xuất ở hệ thống đăng nhập chung.
         </p>
         <div className="mt-6 border-t border-[#D0D7DE] pt-4">
-          {/* Vòng 74 S2 mẫu 3: dòng phân cách bỏ căn giữa hai vạch hai bên, về hàng trắng hết ngang căn trái vạch trái một xanh #003087. */}
-          <p className="flex min-h-[44px] w-full min-w-0 max-w-none items-center border-l-4 border-l-[#003087] bg-white pl-3 text-left text-sm font-medium text-[#5A6B76]">
+          <p className="flex items-center gap-3 text-sm font-medium text-[#5A6B76]">
+            <span aria-hidden="true" className="h-px flex-1 bg-[#D0D7DE]" />
             Hoặc đăng nhập ở cổng đăng nhập chung
+            <span aria-hidden="true" className="h-px flex-1 bg-[#D0D7DE]" />
           </p>
           <div className="mt-3 flex flex-col gap-2">
             <a
               href={`${SSO_URL}/Login/Index`}
               target="_blank"
               rel="noreferrer"
-              className="flex min-h-[48px] w-full min-w-0 max-w-none items-center justify-start gap-1.5 break-words rounded-sm border border-[#003087] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#003087] shadow-none hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] focus-visible:ring-2 focus-visible:ring-[#003087]"
+              className="inline-flex min-h-[48px] min-w-[44px] items-center justify-center gap-1.5 break-words rounded-sm border border-[#003087] bg-white px-4 py-2 text-center text-sm font-semibold text-[#003087] hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] focus-visible:ring-2 focus-visible:ring-[#003087]"
             >
               <span className="min-w-0 break-words">Mở trang đăng nhập chung</span>
               <span className="sr-only"> (mở trong thẻ mới)</span>
