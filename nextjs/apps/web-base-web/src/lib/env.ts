@@ -42,9 +42,28 @@ const DEV_SESSION_SECRET = 'dev-only-change-me';
  * ('development', 'test', 'staging', 'prod',
  * 'productionx', rỗng) không phải vận hành thật — không tự
  * đoán bí danh ngoài biến thể hoa-thường/trắng.
+ *
+ * Vòng 90 S1: residual vòng 89 — helper secret đã gấp đồng
+ * dạng Cyrillic/Hy Lạp/chữ nhỏ-caps, bỏ dấu tổ hợp, gấp leet
+ * mở rộng và ký tự vô hình, nhưng nhận diện môi trường vẫn
+ * so đúng từng ký tự nên NODE_ENV giả dạng 'production'
+ * bằng một chữ đồng dạng/có dấu/leet/vô hình (gõ nhầm layout
+ * bàn phím, copy từ tài liệu, custom server đặt lệch) bị coi
+ * là ngoài vận hành thật: mọi chốt secret/phiên cùng
+ * fail-open (mặc định phát triển, phiên trần, cookie không
+ * Secure) dù ý định cấu hình rõ ràng là vận hành thật. Nay
+ * gấp NODE_ENV bằng đúng helper chuẩn hóa của chốt secret
+ * vòng 89 rồi mới so mẫu: biến thể gấp về đúng 'production'
+ * là vận hành thật, còn 'production' thật và giá trị phát
+ * triển/kiểm thử hợp lệ ('development', 'test', 'staging',
+ * 'prod', 'productionx', rỗng) giữ nguyên.
  */
 export function isProductionEnv(): boolean {
-  return (process.env.NODE_ENV?.trim().toLowerCase() ?? '') === 'production';
+  const value = process.env.NODE_ENV ?? '';
+  return [false, true].some(
+    (ambiguousAsL) =>
+      foldConfusableValue(value, ambiguousAsL) === 'production',
+  );
 }
 /**
  * dot-3382 (vòng 7 slice 1/6, mẫu web-base-hosp dot-2801/2822/
@@ -78,7 +97,7 @@ export const BFF_SESSION_SECRET_MIN_LENGTH = 32;
 const DEV_SECRET_PATTERN = 'devonlychangeme';
 const LEET_TO_LETTER: Record<string, string> = {
   '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '6': 'g',
-  '7': 't', '9': 'g', '@': 'a', '$': 's',
+  '7': 't', '9': 'g', '@': 'a', '$': 's', '!': 'i', '|': 'i',
 };
 /**
  * Vòng 89 S1: residual đồng dạng/dấu/leet mở rộng của vòng
@@ -110,7 +129,7 @@ const CONFUSABLE_TO_LATIN: Record<string, string> = {
   '\u0280': 'r', '\ua731': 's', '\u1d1b': 't', '\u1d1c': 'u',
   '\u1d20': 'v', '\u1d21': 'w', '\u028f': 'y', '\u1d22': 'z',
 };
-function foldDevSecret(value: string, ambiguousAsL: boolean): string {
+function foldConfusableValue(value: string, ambiguousAsL: boolean): string {
   const folded = [...value
     .normalize('NFKC')
     .toLowerCase()
@@ -129,7 +148,7 @@ function foldDevSecret(value: string, ambiguousAsL: boolean): string {
 }
 export function isKnownDevSessionSecret(value: string): boolean {
   return [false, true].some((ambiguousAsL) => {
-    const normalized = foldDevSecret(value, ambiguousAsL);
+    const normalized = foldConfusableValue(value, ambiguousAsL);
     if (normalized.includes(DEV_SECRET_PATTERN)) return true;
     return [...normalized].reverse().join('').includes(DEV_SECRET_PATTERN);
   });
