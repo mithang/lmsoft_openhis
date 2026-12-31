@@ -69,9 +69,8 @@ export default async function Page() {
       <section
         aria-labelledby="tu-dien-dung-chung-tieu-de"
         data-testid="tu-dien-sys-items-link"
-        className="relative mb-6 w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] bg-white p-5 pt-6 shadow-none sm:p-6 sm:pt-7"
+        className="mb-6 w-full max-w-none rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-5 shadow-none sm:p-6"
       >
-        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[#003087]" />
         <div className="flex flex-wrap items-center gap-2">
           <p className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-bold uppercase tracking-[0.14em] text-[#003087] shadow-none">
             <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#003087]" />

@@ -85,7 +85,7 @@ describe('vòng 68 S2 — hộp trạng thái trắng hết ngang mẫu 3, khôn
   it('LogoutButton: hộp lỗi khung trắng vạch trái đỏ, bỏ viền hồng mỏng', () => {
     const src = strip(read('src/components/LogoutButton.tsx'));
     expect(src).toContain(
-      'role="alert" className="inline-flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-[2px] border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-3 py-2 text-left text-sm font-medium text-red-800 shadow-none',
+      'role="alert" className="inline-flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-3 py-2 text-left text-sm font-medium text-red-800 shadow-none', // vòng 84 S2: rounded-[2px] về rounded-sm
     );
     expect(src).not.toContain('border-red-200');
     expect(src).not.toContain('bg-red-50');

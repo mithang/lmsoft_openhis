@@ -58,11 +58,10 @@ describe('vòng 31 S2 đầu trang quản lý từ điển mẫu 3 (cập nhật
   });
 
   it('thẻ xem từ điển dùng chung trắng vạch trên #003087 phẳng và nhãn phạm vi 44px', () => {
+    // Vòng 84 S2 cập nhật stale: span vạch h-1 bỏ, panel border-t-4 một xanh.
+    expect(src).not.toContain('absolute inset-x-0 top-0 h-1');
     expect(src).toContain(
-      'aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[#003087]"',
-    );
-    expect(src).toContain(
-      'relative mb-6 w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] bg-white p-5 pt-6 shadow-none',
+      'mb-6 w-full max-w-none rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-5 shadow-none sm:p-6',
     );
     expect(src).toContain('Dữ liệu dùng chung');
     expect(src).toContain('Dữ liệu thật · Chỉ đọc');

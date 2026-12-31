@@ -1891,7 +1891,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       <h2 className="break-words text-lg font-bold text-[#1f2a33] [overflow-wrap:anywhere]">{config.title}</h2>
       <p className="mt-1 break-words text-sm leading-6 text-[#425466] [overflow-wrap:anywhere]">{config.description}</p>
       {config.note ? (
-        <p className="mt-2 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#1f2a33] forced-colors:border-l-[Highlight]">
+        <p className="mt-2 rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#1f2a33] forced-colors:border-l-[Highlight]">
           {config.note}
         </p>
       ) : null}
@@ -1928,7 +1928,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         </div>
       ) : null}
       {notice ? (
-        <p ref={noticeRef} tabIndex={-1} role="status" className="mt-3 flex min-h-[44px] items-center rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] forced-colors:border-l-[Highlight]">
+        <p ref={noticeRef} tabIndex={-1} role="status" className="mt-3 flex min-h-[44px] items-center rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] forced-colors:border-l-[Highlight]">
           {notice}
         </p>
       ) : null}
@@ -1966,7 +1966,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           </label>
           {treeState === 'error' ? (
             <>
-              <p role="alert" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] forced-colors:border-l-[Highlight]">
+              <p role="alert" className="min-w-0 flex-1 basis-64 rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] forced-colors:border-l-[Highlight]">
                 <span className="text-[#1f2a33]">Không tải được cây loại từ điển. Vui lòng thử tải lại; danh sách mục chỉ hiện sau khi chọn được loại.</span>
               </p>
               <button type="button" ref={treeRetryRef} className={btnGhostCls} aria-label={`Tải lại cây loại từ điển — ${config.title}`} onClick={() => { pendingTreeFocusRef.current = true; void loadTree(); }}>
@@ -1974,7 +1974,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               </button>
             </>
           ) : treeState === 'ready' && treeOptions.length === 0 ? (
-            <p ref={treeEmptyRef} tabIndex={-1} role="status" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] forced-colors:border-l-[Highlight]">
+            <p ref={treeEmptyRef} tabIndex={-1} role="status" className="min-w-0 flex-1 basis-64 rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] forced-colors:border-l-[Highlight]">
               <span className="text-[#1f2a33]">Chưa có loại từ điển nào đang dùng để chọn.</span>
             </p>
           ) : null}
@@ -1983,7 +1983,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
       {parentField && parentState === 'error' ? (
         <div className="mt-3 flex flex-wrap items-end gap-2">
-          <p role="alert" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] forced-colors:border-l-[Highlight]">
+          <p role="alert" className="min-w-0 flex-1 basis-64 rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] forced-colors:border-l-[Highlight]">
             <span className="text-[#1f2a33]">Không tải được cây cấp cha. Danh sách vẫn xem được; khi sửa, cấp cha hiện tại được giữ nguyên cho tới khi tải lại được cây.</span>
           </p>
           <button type="button" ref={parentRetryRef} className={btnGhostCls} aria-label={`Tải lại cây cấp cha — ${config.title}`} onClick={() => { pendingParentFocusRef.current = true; void loadParentTree(); }}>
@@ -1991,14 +1991,14 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           </button>
         </div>
       ) : parentField && parentState === 'ready' && parentOptions.length === 0 ? (
-        <p role="status" className="mt-3 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] forced-colors:border-l-[Highlight]">
+        <p role="status" className="mt-3 rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] forced-colors:border-l-[Highlight]">
           <span className="text-[#1f2a33]">Chưa có cấp cha nào đang dùng để chọn.</span>
         </p>
       ) : null}
 
       {codeFields.some((f) => codeStates[f.name] === 'error') ? (
         <div className="mt-3 flex flex-wrap items-end gap-2">
-          <p role="alert" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] forced-colors:border-l-[Highlight]">
+          <p role="alert" className="min-w-0 flex-1 basis-64 rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] forced-colors:border-l-[Highlight]">
             <span className="text-[#1f2a33]">Không tải được danh sách chọn ({codeFields.filter((f) => codeStates[f.name] === 'error').map((f) => f.label).join(', ')}). Danh sách vẫn xem được; khi sửa, giá trị hiện tại được giữ nguyên cho tới khi tải lại được danh sách.</span>
           </p>
           <button type="button" ref={codeRetryRef} className={btnGhostCls} aria-label={`Tải lại danh sách chọn ${codeFields.filter((f) => codeStates[f.name] === 'error').map((f) => f.label).join(', ')} — ${config.title}`} onClick={() => { pendingCodeFocusRef.current = true; void loadCodeSelectors(); }}>
@@ -2260,7 +2260,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
       {checkPanel && checkPanel.action.checkSelector ? (
         <div
-          className="mt-4 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white p-4 shadow-none forced-colors:border-l-[Highlight]"
+          className="mt-4 rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white p-4 shadow-none forced-colors:border-l-[Highlight]"
           role="region"
           aria-label={`${checkPanel.action.label}${checkPanel.title ? ` — ${checkPanel.title}` : ''}`}
         >
@@ -2278,7 +2278,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             </p>
           ) : checkState === 'error' ? (
             <div className="mt-3 flex flex-wrap items-end gap-2">
-              <p role="alert" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] forced-colors:border-l-[Highlight]">
+              <p role="alert" className="min-w-0 flex-1 basis-64 rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] forced-colors:border-l-[Highlight]">
                 <span className="text-[#1f2a33]">Không tải được danh sách {checkPanel.action.checkSelector.label.toLowerCase()}.
                 Liên hệ hiện tại được giữ nguyên; tải lại được danh sách mới lưu được.</span>
               </p>
@@ -2304,7 +2304,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               <p className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none forced-colors:border-l-[Highlight]" role="status">
                 <span className="min-w-0 break-words tabular-nums text-[#1f2a33] [overflow-wrap:anywhere]">Đã chọn {checkPanel.selected.length.toLocaleString('vi-VN')}/{checkPanel.options.length.toLocaleString('vi-VN')} mục.</span>
               </p>
-              <div role="region" aria-label={`Danh sách chọn ${checkPanel.action.checkSelector.label.toLowerCase()}, cuộn để xem thêm mục`} tabIndex={0} className="mt-2 grid max-h-72 grid-cols-1 gap-1 overflow-y-auto rounded-none border border-[#d0d7de] bg-white p-1 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] sm:grid-cols-2 lg:grid-cols-3">
+              <div role="region" aria-label={`Danh sách chọn ${checkPanel.action.checkSelector.label.toLowerCase()}, cuộn để xem thêm mục`} tabIndex={0} className="mt-2 grid max-h-72 grid-cols-1 gap-1 overflow-y-auto rounded-sm border border-[#d0d7de] bg-white p-1 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] sm:grid-cols-2 lg:grid-cols-3">
                 {checkPanel.options.map((o) => (
                   <label
                     key={o.value}
@@ -2384,7 +2384,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       ) : null}
 
       {form && config.submitAction ? (
-        <div role="region" aria-label={`${editingId ? 'Sửa' : 'Thêm mới'} ${config.title}`} className="mt-4 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white p-4 shadow-none forced-colors:border-l-[Highlight]">
+        <div role="region" aria-label={`${editingId ? 'Sửa' : 'Thêm mới'} ${config.title}`} className="mt-4 rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white p-4 shadow-none forced-colors:border-l-[Highlight]">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <h3 className="text-base font-semibold text-[#1f2a33]">
               {editingId ? 'Sửa bản ghi' : 'Thêm mới'}

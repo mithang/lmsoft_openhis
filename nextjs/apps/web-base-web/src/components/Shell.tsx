@@ -154,7 +154,7 @@ function ChangePasswordLink() {
       prefetch={false}
       href={SHELL_CHANGE_PASSWORD_HREF}
       aria-label="Đổi mật khẩu của tài khoản đang đăng nhập"
-      className="inline-flex min-h-[44px] items-center gap-2 rounded border border-white bg-white px-3 py-2 text-sm font-semibold text-[#003087] transition-colors hover:bg-[#f0f4f5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffdd00] focus-visible:ring-offset-2 focus-visible:ring-offset-[#003087]"
+      className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-white bg-white px-3 py-2 text-sm font-semibold text-[#003087] transition-colors hover:bg-[#f0f4f5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffdd00] focus-visible:ring-offset-2 focus-visible:ring-offset-[#003087]"
     >
       <svg
         aria-hidden="true"
@@ -504,7 +504,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
             >
               <span
                 aria-hidden="true"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded bg-white text-base font-extrabold tracking-tight text-[#003087]"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-white text-base font-extrabold tracking-tight text-[#003087]"
               >
                 VH
               </span>

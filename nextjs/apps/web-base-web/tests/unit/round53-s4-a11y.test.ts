@@ -108,7 +108,7 @@ describe('vòng 53 S4 — success/connected/badge/chip không xanh lá, chữ đ
   it('thông báo thành công BaseCrud: vạch trái xanh, ≥44px, focus-visible rõ', () => {
     const crud = read('src/components/BaseCrudClient.tsx');
     expect(crud).toContain(
-      'role="status" className="mt-3 flex min-h-[44px] items-center rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] focus:outline-none ' +
+      'role="status" className="mt-3 flex min-h-[44px] items-center rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] focus:outline-none ' + // vòng 84 S2: rounded-none về rounded-sm
         OUTLINE +
         '"',
     );

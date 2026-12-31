@@ -120,7 +120,7 @@ describe('vòng 21 S4: panel chọn liên hệ tới được bằng bàn phím'
       'role="region" aria-label={`Danh sách chọn ${checkPanel.action.checkSelector.label.toLowerCase()}, cuộn để xem thêm mục`} tabIndex={0}',
     );
     expect(crud).toContain(
-      'mt-2 grid max-h-72 grid-cols-1 gap-1 overflow-y-auto rounded-none border border-[#d0d7de] bg-white p-1 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]',
+      'mt-2 grid max-h-72 grid-cols-1 gap-1 overflow-y-auto rounded-sm border border-[#d0d7de] bg-white p-1 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]', // vòng 84 S2: rounded-none về rounded-sm
     );
   });
   it('từng ô chọn và nút Lưu/Hủy nêu loại liên hệ cùng bản ghi', () => {
