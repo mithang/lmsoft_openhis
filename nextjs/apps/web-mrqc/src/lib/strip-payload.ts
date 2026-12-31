@@ -161,6 +161,9 @@ const MAX_JSON_STRING_DEPTH = 5;
  */
 const MAX_OBJECT_DEPTH = 64;
 
+/** mrqc r12 s4: trần phần tử mảng khi quét/snapshot (Proxy length giả). */
+const MAX_ARRAY_LENGTH = 5_000_000;
+
 /**
  * mrqc r10 s4: quét khóa bí mật ngay trên VĂN BẢN JSON (đã parse
  * hợp lệ) để bắt khóa trùng {"token":"x","token":null} — bản parse
@@ -200,6 +203,266 @@ function jsonTextHasSecretKey(text: string): boolean {
     i = j + 1;
   }
   return false;
+}
+
+/**
+ * mrqc r12 s4: JSON một-nháy/malformed — {'token':'x'}, {token:'x'},
+ * {"token":'x',}, thiếu ngoặc đóng, comment, giá trị trần, Python
+ * True/False/None, smart-quote/backtick — strict JSON.parse lỗi nên
+ * guard từng coi như text thường, strip giữ nguyên văn chứa bí mật.
+ * Parser lỏng dưới đây chỉ nhận container có ít nhất một cặp
+ * key:value hoàn chỉnh (hoặc container rỗng đóng đúng), ghi lại mọi
+ * cặp key/value mọi cấp để bắt khóa trùng bí mật-trước-null như
+ * jsonTextHasSecretKey; text lành tính có dấu nháy/{0} không thành
+ * container nên giữ nguyên văn. Lồng quá sâu -> overflow fail-closed
+ * như MAX_OBJECT_DEPTH thay vì tràn stack.
+ */
+interface LooseJsonParse {
+  value: unknown;
+  end: number;
+  entries: number;
+  pairs: Array<{ key: string; value: unknown }>;
+  overflow: boolean;
+}
+
+const LOOSE_QUOTE_CLOSE: Record<string, string> = {
+  '"': '"', "'": "'", '`': '`', '“': '”', '‘': '’',
+};
+
+function parseLooseJson(text: string, start = 0): LooseJsonParse | null {
+  let i = start;
+  const pairs: Array<{ key: string; value: unknown }> = [];
+  let overflow = false;
+
+  const skipWs = () => {
+    for (;;) {
+      while (i < text.length && /[\s\ufeff]/.test(text[i])) i += 1;
+      if (text.startsWith('//', i)) {
+        const nl = text.indexOf('\n', i);
+        i = nl === -1 ? text.length : nl + 1;
+      } else if (text.startsWith('/*', i)) {
+        const close = text.indexOf('*/', i + 2);
+        i = close === -1 ? text.length : close + 2;
+      } else {
+        return;
+      }
+    }
+  };
+
+  const parseString = (): string | null => {
+    const quote = text[i];
+    const close = LOOSE_QUOTE_CLOSE[quote];
+    if (!close) return null;
+    i += 1;
+    let out = '';
+    while (i < text.length) {
+      const ch = text[i];
+      if (ch === '\\' && i + 1 < text.length) {
+        const next = text[i + 1];
+        const simple: Record<string, string> = {
+          n: '\n', r: '\r', t: '\t', b: '\b', f: '\f', v: '\v', '0': '\0',
+        };
+        if (next === 'u' && /^[0-9A-Fa-f]{4}$/.test(text.slice(i + 2, i + 6))) {
+          out += String.fromCharCode(Number.parseInt(text.slice(i + 2, i + 6), 16));
+          i += 6;
+        } else if (next === 'x' && /^[0-9A-Fa-f]{2}$/.test(text.slice(i + 2, i + 4))) {
+          out += String.fromCharCode(Number.parseInt(text.slice(i + 2, i + 4), 16));
+          i += 4;
+        } else if (next === '\n') {
+          i += 2;
+        } else {
+          out += simple[next] ?? next;
+          i += 2;
+        }
+        continue;
+      }
+      if (ch === close) {
+        // Nháy đơn nhân đôi kiểu SQL ('it''s') là nháy thoát khi
+        // ký tự sau cặp nháy còn tiếp tục từ; còn lại là đóng chuỗi.
+        if (
+          quote === "'" &&
+          text[i + 1] === "'" &&
+          /[A-Za-z0-9_]/.test(text[i + 2] ?? '')
+        ) {
+          out += "'";
+          i += 2;
+          continue;
+        }
+        i += 1;
+        return out;
+      }
+      out += ch;
+      i += 1;
+    }
+    // Chuỗi thiếu nháy đóng ở cuối: lấy phần đã đọc (bí mật bị cắt
+    // cụt vẫn phải lộ diện để fail-closed).
+    return out;
+  };
+
+  const resync = () => {
+    // Bỏ tới dấu phân cách cùng cấp để cặp lành tính/bí mật phía
+    // sau một cặp malformed vẫn được xét.
+    while (i < text.length && !',;}]'.includes(text[i])) {
+      if (LOOSE_QUOTE_CLOSE[text[i]]) parseString();
+      else i += 1;
+    }
+  };
+
+  const parseValue = (depth: number): { ok: boolean; value: unknown } => {
+    skipWs();
+    if (i >= text.length) return { ok: false, value: null };
+    if (depth > MAX_OBJECT_DEPTH) {
+      overflow = true;
+      return { ok: false, value: null };
+    }
+    const ch = text[i];
+    if (ch === '{') return parseObject(depth);
+    if (ch === '[') return parseArray(depth);
+    if (LOOSE_QUOTE_CLOSE[ch]) {
+      const s = parseString();
+      return s === null ? { ok: false, value: null } : { ok: true, value: s };
+    }
+    const rest = text.slice(i);
+    const num = /^[+-]?(?:0[xX][0-9A-Fa-f]+|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/.exec(rest);
+    if (num && /[0-9]/.test(num[0])) {
+      i += num[0].length;
+      return { ok: true, value: Number(num[0]) };
+    }
+    // Giá trị trần (bare): True/False/None/undefined hoặc từ tự do
+    // tới dấu phân cách, vd {token: SECRETVAL}, {xm: Nguyễn Văn A}.
+    let j = i;
+    while (j < text.length && !',;}]'.includes(text[j])) j += 1;
+    const bare = text.slice(i, j).trim();
+    if (bare === '') return { ok: false, value: null };
+    i = j;
+    const literals: Record<string, unknown> = {
+      true: true, True: true, false: false, False: false,
+      null: null, None: null, undefined: null, nil: null,
+      NaN: null, Infinity: null,
+    };
+    return { ok: true, value: bare in literals ? literals[bare] : bare };
+  };
+
+  const parseObject = (depth: number): { ok: boolean; value: unknown } => {
+    i += 1; // {
+    const obj: Record<string, unknown> = {};
+    let entries = 0;
+    let sawContent = false;
+    for (;;) {
+      skipWs();
+      if (i >= text.length) break;
+      if (text[i] === '}') {
+        i += 1;
+        return entries > 0 || !sawContent
+          ? { ok: true, value: obj }
+          : { ok: false, value: null };
+      }
+      if (text[i] === ',' || text[i] === ';') {
+        i += 1;
+        continue;
+      }
+      sawContent = true;
+      let key: string | null;
+      if (LOOSE_QUOTE_CLOSE[text[i]]) {
+        key = parseString();
+      } else {
+        const m = /^[^\s:,}\]{[;=\/]+/.exec(text.slice(i));
+        key = m ? m[0] : null;
+        if (m) i += m[0].length;
+      }
+      skipWs();
+      if (key === null || (text[i] !== ':' && text[i] !== '=')) {
+        resync();
+        continue;
+      }
+      i += 1; // : hoặc =
+      const val = parseValue(depth + 1);
+      if (!val.ok) {
+        if (overflow) return { ok: false, value: null };
+        resync();
+        continue;
+      }
+      // defineProperty: khóa __proto__ là dữ liệu, không đổi proto.
+      Object.defineProperty(obj, key, {
+        value: val.value,
+        writable: true,
+        enumerable: true,
+        configurable: true,
+      });
+      pairs.push({ key, value: val.value });
+      entries += 1;
+      skipWs();
+      if (text[i] === ',' || text[i] === ';') i += 1;
+      // Thiếu dấu phẩy giữa hai cặp: vòng lặp tự xét cặp tiếp theo.
+    }
+    // Thiếu ngoặc đóng ở cuối: chỉ tính khi đã có cặp hoàn chỉnh.
+    return entries > 0 ? { ok: true, value: obj } : { ok: false, value: null };
+  };
+
+  const parseArray = (depth: number): { ok: boolean; value: unknown } => {
+    i += 1; // [
+    const arr: unknown[] = [];
+    let sawContent = false;
+    for (;;) {
+      skipWs();
+      if (i >= text.length) break;
+      if (text[i] === ']') {
+        i += 1;
+        return arr.length > 0 || !sawContent
+          ? { ok: true, value: arr }
+          : { ok: false, value: null };
+      }
+      if (text[i] === ',' || text[i] === ';') {
+        i += 1;
+        continue;
+      }
+      sawContent = true;
+      const val = parseValue(depth + 1);
+      if (!val.ok) {
+        if (overflow) return { ok: false, value: null };
+        resync();
+        continue;
+      }
+      arr.push(val.value);
+      skipWs();
+      if (text[i] === ',' || text[i] === ';') i += 1;
+    }
+    return arr.length > 0 ? { ok: true, value: arr } : { ok: false, value: null };
+  };
+
+  skipWs();
+  const result = parseValue(0);
+  if (overflow) return { value: null, end: i, entries: 0, pairs, overflow: true };
+  if (!result.ok) return null;
+  const isContainer = result.value !== null && typeof result.value === 'object';
+  return {
+    value: result.value,
+    end: i,
+    entries: isContainer
+      ? Array.isArray(result.value)
+        ? result.value.length
+        : Object.keys(result.value as object).length
+      : 0,
+    pairs,
+    overflow: false,
+  };
+}
+
+/** Parse lỏng toàn chuỗi: phần còn lại chỉ được là trắng/comment/; */
+function parseLooseJsonWhole(text: string): LooseJsonParse | null {
+  const trimmed = text.trimStart();
+  const parsed = parseLooseJson(trimmed);
+  if (!parsed) return null;
+  if (parsed.overflow) return parsed;
+  const rest = trimmed.slice(parsed.end).trim();
+  if (rest !== '' && rest !== ';') return null;
+  return parsed;
+}
+
+function loosePairsHaveSecret(pairs: LooseJsonParse['pairs']): boolean {
+  return pairs.some(
+    (p) => p.value !== null && p.value !== undefined && isCredentialKey(p.key),
+  );
 }
 
 /**
@@ -349,6 +612,8 @@ interface EmbeddedSegment {
   end: number;
   text: string;
   parsed: unknown;
+  /** Cặp key/value parser lỏng ghi lại (bắt khóa trùng); strict = []. */
+  pairs: LooseJsonParse['pairs'];
 }
 
 function embeddedJsonSegments(
@@ -361,21 +626,24 @@ function embeddedJsonSegments(
     return { segments: [], overflow: true };
   }
   const closed: Array<{ start: number; end: number }> = [];
+  const unmatched: number[] = [];
   let overflow = false;
   for (const stringAware of [true, false]) {
     const stack: Array<{ ch: string; at: number }> = [];
-    let inString = false;
+    // mrqc r12 s4: tôn trọng cả nháy đơn/backtick/smart-quote trong
+    // ngoặc — } nằm trong chuỗi một-nháy không đóng đoạn sớm.
+    let inStringClose: string | null = null;
     let escaped = false;
     for (let i = 0; i < text.length; i += 1) {
       const ch = text[i];
-      if (stringAware && stack.length > 0 && inString) {
+      if (stringAware && stack.length > 0 && inStringClose !== null) {
         if (escaped) escaped = false;
         else if (ch === '\\') escaped = true;
-        else if (ch === '"') inString = false;
+        else if (ch === inStringClose) inStringClose = null;
         continue;
       }
-      if (stringAware && stack.length > 0 && ch === '"') {
-        inString = true;
+      if (stringAware && stack.length > 0 && LOOSE_QUOTE_CLOSE[ch]) {
+        inStringClose = LOOSE_QUOTE_CLOSE[ch];
         continue;
       }
       if (ch === '{' || ch === '[') {
@@ -390,10 +658,11 @@ function embeddedJsonSegments(
           // Ngoặc đóng lệch trong văn xuôi: bỏ ngăn xếp hiện tại để
           // đoạn JSON thật phía sau vẫn tìm được.
           stack.length = 0;
-          inString = false;
+          inStringClose = null;
         }
       }
     }
+    for (const open of stack) unmatched.push(open.at);
   }
   // Đoạn ngoài cùng trước (start nhỏ, dài hơn trước); đoạn lồng
   // trong đoạn đã nhận không xét riêng vì bản parse đệ quy đã quét.
@@ -404,14 +673,54 @@ function embeddedJsonSegments(
     if (seg.start < coveredUntil) continue;
     const segText = text.slice(seg.start, seg.end);
     let parsed: unknown;
+    let pairs: LooseJsonParse['pairs'] = [];
     try {
       parsed = JSON.parse(segText);
     } catch {
-      continue;
+      // mrqc r12 s4: đoạn cân bằng nhưng một-nháy/malformed —
+      // parse lỏng toàn đoạn thay vì bỏ qua nguyên văn.
+      const loose = parseLooseJsonWhole(segText);
+      if (!loose) continue;
+      if (loose.overflow) {
+        overflow = true;
+        continue;
+      }
+      parsed = loose.value;
+      pairs = loose.pairs;
     }
     if (parsed === null || typeof parsed !== 'object') continue;
-    segments.push({ ...seg, text: segText, parsed });
+    segments.push({ ...seg, text: segText, parsed, pairs });
     coveredUntil = seg.end;
+  }
+  // mrqc r12 s4: đoạn cụt thiếu ngoặc đóng ở cuối text
+  // (`lỗi {"token":"x"`) không có đoạn cân bằng — parse lỏng từ
+  // ngoặc mở chưa đóng sau vùng đã phủ, chỉ nhận khi có cặp hoàn
+  // chỉnh nên văn xuôi có { dở dang lành tính không bị đụng.
+  const tailStarts = [...new Set(unmatched)]
+    .filter((at) => at >= coveredUntil)
+    .sort((a, b) => a - b)
+    .slice(0, 64);
+  for (const at of tailStarts) {
+    const loose = parseLooseJson(text, at);
+    if (!loose) continue;
+    if (loose.overflow) {
+      overflow = true;
+      break;
+    }
+    if (
+      loose.entries > 0 &&
+      loose.value !== null &&
+      typeof loose.value === 'object'
+    ) {
+      segments.push({
+        start: at,
+        end: text.length,
+        text: text.slice(at),
+        parsed: loose.value,
+        pairs: loose.pairs,
+      });
+      break;
+    }
   }
   return { segments, overflow };
 }
@@ -448,7 +757,7 @@ export function hasNonNullSecretField(
       // từng parse lỗi và bị coi như text thường, giữ nguyên bí mật.
       const text = v.trimStart();
       const first = text.charAt(0);
-      if (first === '{' || first === '[' || first === '"') {
+      if (first === '{' || first === '[' || LOOSE_QUOTE_CLOSE[first]) {
         let parsed: unknown;
         try {
           parsed = JSON.parse(text);
@@ -457,11 +766,31 @@ export function hasNonNullSecretField(
         }
         const nested =
           (parsed !== null && typeof parsed === 'object') ||
-          (typeof parsed === 'string' && ['{', '[', '"'].includes(parsed.trimStart().charAt(0)));
+          (typeof parsed === 'string' &&
+            looksLikeJsonContainerOrString(parsed));
         if (nested) {
           if (jsonDepth >= MAX_JSON_STRING_DEPTH) return true;
           // Khóa trùng bí mật-trước-null chỉ thấy trên văn bản gốc.
           return jsonTextHasSecretKey(text) || walk(parsed, seen, jsonDepth + 1, false, depth);
+        }
+        // mrqc r12 s4: JSON một-nháy/malformed toàn chuỗi — parse
+        // lỏng rồi quét như một lớp JSON; cặp key/value parser ghi
+        // lại bắt khóa trùng bí mật-trước-null. Chuỗi bọc container
+        // ('{"token":...}') quét tiếp lớp trong.
+        const loose = parseLooseJsonWhole(text);
+        if (loose?.overflow) return true;
+        if (loose) {
+          const looseNested =
+            (loose.value !== null && typeof loose.value === 'object') ||
+            (typeof loose.value === 'string' &&
+              looksLikeJsonContainerOrString(loose.value));
+          if (looseNested) {
+            if (jsonDepth >= MAX_JSON_STRING_DEPTH) return true;
+            return (
+              loosePairsHaveSecret(loose.pairs) ||
+              walk(loose.value, seen, jsonDepth + 1, false, depth)
+            );
+          }
         }
       }
       // mrqc r11 s4: chuỗi mã hóa (URL/HTML/base64/hex/\uXXXX) và
@@ -482,6 +811,7 @@ export function hasNonNullSecretField(
       for (const segment of embedded.segments) {
         if (
           jsonTextHasSecretKey(segment.text) ||
+          loosePairsHaveSecret(segment.pairs) ||
           walk(segment.parsed, seen, jsonDepth + 1, false, depth)
         ) {
           return true;
@@ -493,6 +823,11 @@ export function hasNonNullSecretField(
     if (depth > MAX_OBJECT_DEPTH) return true;
     if (seen.has(v)) return false;
     seen.add(v);
+    // mrqc r12 s4: Proxy revoked/trap ném lỗi (ownKeys/
+    // getPrototypeOf/instanceof/Map-Set-String nội bộ) fail-closed
+    // true thay vì throw ra caller.
+    try {
+    if (Array.isArray(v) && v.length > MAX_ARRAY_LENGTH) return true;
     // mrqc r10 s4: quét mọi own-key (kể cả Symbol/non-enumerable và
     // thuộc tính gắn thêm trên mảng) thay Object.entries; Map/Set/
     // String wrapper quét cả phần tử/giá trị bọc bên trong.
@@ -572,6 +907,9 @@ export function hasNonNullSecretField(
     }
     if (v instanceof String) return walk(v.valueOf(), seen, jsonDepth, false, depth);
     return false;
+    } catch {
+      return true;
+    }
   };
   return walk(value, new WeakSet<object>(), 0, true, 0);
 }
@@ -582,10 +920,13 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return proto === Object.prototype || proto === null;
 }
 
-/** Chuỗi có thể là JSON object/array, hoặc JSON string bọc thêm một lớp. */
+/**
+ * Chuỗi có thể là JSON object/array, hoặc JSON string bọc thêm một
+ * lớp (kể cả bọc một-nháy/backtick/smart-quote, mrqc r12 s4).
+ */
 function looksLikeJsonContainerOrString(value: string): boolean {
   const first = value.trimStart().charAt(0);
-  return first === '{' || first === '[' || first === '"';
+  return first === '{' || first === '[' || Boolean(LOOSE_QUOTE_CLOSE[first]);
 }
 
 /**
@@ -613,6 +954,262 @@ function hasForeignAccessor(value: object): boolean {
     owner = Object.getPrototypeOf(owner) as object | null;
   }
   return false;
+}
+
+/**
+ * mrqc r12 s4: chốt snapshot dữ liệu — Proxy get-trap/getter đếm
+ * lần đọc trả null/lành tính suốt mọi lần kiểm rồi mới lộ bí mật
+ * khi consumer đọc sau (TOCTOU), nên kiểm lại output không đủ:
+ * output phải là bản sao dữ liệu đọc đúng một lần mỗi key. Plain/
+ * array/class sao own-key thành data property (prototype class
+ * giữ, getter trên prototype được đọc một lần rồi che bằng data
+ * property cùng tên); Map/Set/Date/RegExp/wrapper thật dựng lại
+ * cùng kiểu với phần tử đã snapshot; Proxy bọc built-in không có
+ * internal slot nên ném lỗi để caller fail-closed. Chu trình giữ
+ * cấu trúc, lồng quá MAX_OBJECT_DEPTH ném lỗi. Hàm giữ nguyên
+ * tham chiếu (method/code, không phải dữ liệu payload).
+ */
+const snapshotObjects = new WeakSet<object>();
+
+export function snapshotPayloadValue(value: unknown): unknown {
+  const seen = new WeakMap<object, unknown>();
+
+  const snap = (v: unknown, depth: number): unknown => {
+    if (v === null || typeof v !== 'object') return v;
+    if (depth > MAX_OBJECT_DEPTH) {
+      throw new Error('dữ liệu lồng quá sâu');
+    }
+    if (snapshotObjects.has(v)) return v;
+    if (seen.has(v)) return seen.get(v);
+
+    const copyOwn = (out: object, skipExisting: boolean) => {
+      for (const key of Reflect.ownKeys(v)) {
+        if (skipExisting && key in out) continue;
+        const desc = Object.getOwnPropertyDescriptor(v, key);
+        const raw = (v as Record<PropertyKey, unknown>)[key];
+        // toJSON/Symbol.toPrimitive hàm tự khai được serialize/
+        // ép kiểu gọi sau snapshot — bỏ, chỉ giữ dữ liệu.
+        if ((key === 'toJSON' || key === Symbol.toPrimitive) && typeof raw === 'function') {
+          continue;
+        }
+        Object.defineProperty(out, key, {
+          value: snap(raw, depth + 1),
+          writable: true,
+          enumerable: desc?.enumerable ?? true,
+          configurable: true,
+        });
+      }
+    };
+    const register = (out: object): object => {
+      seen.set(v, out);
+      snapshotObjects.add(out);
+      return out;
+    };
+
+    if (v instanceof Date) {
+      const out = register(new Date(Date.prototype.getTime.call(v)));
+      copyOwn(out, true);
+      return out;
+    }
+    if (v instanceof Map) {
+      const out = register(new Map<unknown, unknown>());
+      for (const [key, val] of Map.prototype.entries.call(v)) {
+        (out as Map<unknown, unknown>).set(snap(key, depth + 1), snap(val, depth + 1));
+      }
+      copyOwn(out, true);
+      return out;
+    }
+    if (v instanceof Set) {
+      const out = register(new Set<unknown>());
+      for (const item of Set.prototype.values.call(v)) {
+        (out as Set<unknown>).add(snap(item, depth + 1));
+      }
+      copyOwn(out, true);
+      return out;
+    }
+    if (v instanceof String) {
+      const out = register(new String(String.prototype.valueOf.call(v)));
+      copyOwn(out, true);
+      return out;
+    }
+    if (v instanceof Number) {
+      const out = register(new Number(Number.prototype.valueOf.call(v)));
+      copyOwn(out, true);
+      return out;
+    }
+    if (v instanceof Boolean) {
+      const out = register(new Boolean(Boolean.prototype.valueOf.call(v)));
+      copyOwn(out, true);
+      return out;
+    }
+    if (v instanceof RegExp) {
+      const source = Object.getOwnPropertyDescriptor(RegExp.prototype, 'source')
+        ?.get?.call(v) as string;
+      const flags = Object.getOwnPropertyDescriptor(RegExp.prototype, 'flags')
+        ?.get?.call(v) as string;
+      const out = register(new RegExp(source, flags)) as RegExp;
+      out.lastIndex = v.lastIndex;
+      copyOwn(out, true);
+      return out;
+    }
+    if (ArrayBuffer.isView(v) || v instanceof ArrayBuffer) {
+      // Typed array/DataView/ArrayBuffer thật clone được; Proxy bọc
+      // chúng structuredClone ném lỗi -> caller fail-closed.
+      const out = register(structuredClone(v) as object);
+      copyOwn(out, true);
+      return out;
+    }
+    if (
+      v instanceof Promise ||
+      v instanceof WeakMap ||
+      v instanceof WeakSet
+    ) {
+      // Nội dung không đọc snapshot được: fail-closed.
+      throw new Error('dữ liệu không snapshot được');
+    }
+    if (Array.isArray(v)) {
+      const length = v.length;
+      if (length > MAX_ARRAY_LENGTH) throw new Error('mảng quá lớn');
+      const out = register([]) as unknown[];
+      for (let index = 0; index < length; index += 1) {
+        if (Object.getOwnPropertyDescriptor(v, String(index))) {
+          out[index] = snap(v[index], depth + 1);
+        }
+      }
+      out.length = length;
+      for (const key of Reflect.ownKeys(v)) {
+        if (key === 'length') continue;
+        if (typeof key === 'string' && /^(0|[1-9]\d*)$/.test(key) && Number(key) < length) {
+          continue;
+        }
+        const desc = Object.getOwnPropertyDescriptor(v, key);
+        Object.defineProperty(out, key, {
+          value: snap((v as unknown as Record<PropertyKey, unknown>)[key], depth + 1),
+          writable: true,
+          enumerable: desc?.enumerable ?? true,
+          configurable: true,
+        });
+      }
+      return out;
+    }
+    const proto = Object.getPrototypeOf(v) as object | null;
+    const out = register(Object.create(proto));
+    copyOwn(out, false);
+    // Getter trên prototype (class/Proxy giả prototype): đọc một
+    // lần qua instance rồi che bằng data property, lần đọc sau của
+    // consumer không gọi lại getter/trap nữa.
+    let owner: object | null = proto;
+    const seenOwners = new Set<object>();
+    while (owner !== null && owner !== Object.prototype && !seenOwners.has(owner)) {
+      seenOwners.add(owner);
+      for (const key of Reflect.ownKeys(owner)) {
+        if (key === 'constructor' || key in out) continue;
+        const desc = Object.getOwnPropertyDescriptor(owner, key);
+        if (!desc || (!desc.get && !desc.set)) continue;
+        Object.defineProperty(out, key, {
+          value: snap((v as Record<PropertyKey, unknown>)[key], depth + 1),
+          writable: true,
+          enumerable: desc.enumerable,
+          configurable: true,
+        });
+      }
+      owner = Object.getPrototypeOf(owner) as object | null;
+    }
+    // Hook serialize/ép kiểu trên prototype class cũng bị che:
+    // consumer stringify snapshot chỉ thấy dữ liệu đã chốt.
+    for (const key of ['toJSON', Symbol.toPrimitive] as const) {
+      if (typeof (out as Record<PropertyKey, unknown>)[key] === 'function') {
+        Object.defineProperty(out, key, {
+          value: undefined,
+          writable: true,
+          enumerable: false,
+          configurable: true,
+        });
+      }
+    }
+    return out;
+  };
+
+  return snap(value, 0);
+}
+
+/**
+ * mrqc r12 s4: container lạ có ổn định để trả nguyên tham chiếu
+ * không — Map/Set/Date/class thật với dữ liệu thường thì ổn định
+ * (giữ nguyên tham chiếu như vòng 10-11); Proxy (structuredClone
+ * ném lỗi/internal slot thiếu), getter lạ, hoặc phần tử lồng
+ * không ổn định thì không, caller chốt snapshot thay vì trả nguyên.
+ */
+function isStableValue(
+  value: unknown,
+  seen: Set<object> = new Set(),
+  depth = 0,
+): boolean {
+  if (value === null || typeof value !== 'object') return true;
+  if (snapshotObjects.has(value)) return true;
+  if (depth > MAX_OBJECT_DEPTH) return false;
+  if (seen.has(value)) return true;
+  seen.add(value);
+  try {
+    if (hasForeignAccessor(value)) return false;
+    // Hook toJSON/Symbol.toPrimitive tự khai (own/prototype ngoài
+    // built-in) được gọi khi serialize/ép kiểu sau kiểm — không
+    // ổn định, phải snapshot để che hook.
+    let owner: object | null = value;
+    const seenOwners = new Set<object>();
+    while (owner !== null && owner !== Object.prototype && !seenOwners.has(owner)) {
+      seenOwners.add(owner);
+      const ctor = (owner as { constructor?: unknown }).constructor;
+      const isBuiltinProto =
+        owner !== value &&
+        typeof ctor === 'function' &&
+        (ctor as { prototype?: unknown }).prototype === owner &&
+        /\[native code\]/.test(Function.prototype.toString.call(ctor));
+      if (!isBuiltinProto) {
+        for (const key of ['toJSON', Symbol.toPrimitive] as const) {
+          if (Object.getOwnPropertyDescriptor(owner, key)) return false;
+        }
+      }
+      owner = Object.getPrototypeOf(owner) as object | null;
+    }
+    if (
+      value instanceof Promise ||
+      value instanceof WeakMap ||
+      value instanceof WeakSet
+    ) {
+      return false;
+    }
+    if (value instanceof Map) Map.prototype.has.call(value, undefined);
+    if (value instanceof Set) Set.prototype.has.call(value, undefined);
+    if (value instanceof Date) Date.prototype.getTime.call(value);
+    if (value instanceof String) String.prototype.valueOf.call(value);
+    if (value instanceof Number) Number.prototype.valueOf.call(value);
+    if (value instanceof Boolean) Boolean.prototype.valueOf.call(value);
+    // Proxy mọi cấp trong graph enumerable làm clone ném lỗi; hàm/
+    // symbol enumerable cũng vậy — cả hai đều đi đường snapshot.
+    structuredClone(value);
+    for (const key of Reflect.ownKeys(value)) {
+      const desc = Object.getOwnPropertyDescriptor(value, key);
+      if (desc && (desc.get || desc.set)) return false;
+      if (!isStableValue((value as Record<PropertyKey, unknown>)[key], seen, depth + 1)) {
+        return false;
+      }
+    }
+    if (value instanceof Map) {
+      for (const [key, val] of Map.prototype.entries.call(value)) {
+        if (!isStableValue(key, seen, depth + 1)) return false;
+        if (!isStableValue(val, seen, depth + 1)) return false;
+      }
+    }
+    if (value instanceof Set) {
+      for (const item of Set.prototype.values.call(value)) {
+        if (!isStableValue(item, seen, depth + 1)) return false;
+      }
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function createStripper(preserve: readonly string[]) {
@@ -652,6 +1249,29 @@ function createStripper(preserve: readonly string[]) {
         if (inner === null) return null;
         return JSON.stringify(inner);
       }
+      // mrqc r12 s4: JSON một-nháy/malformed toàn chuỗi — strip
+      // trên bản parse lỏng; lành tính giữ nguyên văn một-nháy,
+      // có field bị loại/khóa trùng bí mật thì chuẩn hóa JSON.
+      const loose = parseLooseJsonWhole(value.trimStart());
+      if (loose?.overflow) return null;
+      if (loose && loose.value !== null && typeof loose.value === 'object') {
+        if (jsonDepth >= MAX_JSON_STRING_DEPTH) return null;
+        const stripped = walk(loose.value, jsonDepth + 1, depth + 1);
+        return !loosePairsHaveSecret(loose.pairs) &&
+          JSON.stringify(stripped) === JSON.stringify(loose.value)
+          ? value
+          : JSON.stringify(stripped);
+      }
+      if (
+        loose &&
+        typeof loose.value === 'string' &&
+        looksLikeJsonContainerOrString(loose.value)
+      ) {
+        const inner = walkString(loose.value, jsonDepth + 1, depth + 1);
+        if (inner === loose.value) return value;
+        if (inner === null) return null;
+        return JSON.stringify(inner);
+      }
     }
     // mrqc r11 s4: lớp mã hóa URL/HTML/base64/hex/\uXXXX và JSON
     // nhúng trong text tự do — strip ở lớp giải mã/đoạn nhúng rồi
@@ -678,7 +1298,10 @@ function createStripper(preserve: readonly string[]) {
       for (const segment of embedded.segments) {
         const stripped = walk(segment.parsed, jsonDepth + 1, depth + 1);
         out += value.slice(cursor, segment.start);
-        if (JSON.stringify(stripped) === JSON.stringify(segment.parsed)) {
+        if (
+          !loosePairsHaveSecret(segment.pairs) &&
+          JSON.stringify(stripped) === JSON.stringify(segment.parsed)
+        ) {
           out += segment.text;
         } else {
           out += JSON.stringify(stripped);
@@ -697,8 +1320,20 @@ function createStripper(preserve: readonly string[]) {
     if (v === null || typeof v !== 'object') return v;
     // mrqc r10 s4: lồng cực sâu null hóa nhánh, không tràn stack.
     if (depth > MAX_OBJECT_DEPTH) return null;
+    // mrqc r12 s4: Proxy revoked/trap ném lỗi ở bất kỳ thao tác
+    // nào (isArray/getPrototypeOf/entries/ownKeys) null hóa nhánh
+    // fail-closed thay vì throw ra caller.
+    try {
+      return walkObject(v, jsonDepth, depth);
+    } catch {
+      return null;
+    }
+  }
+
+  function walkObject(v: object, jsonDepth: number, depth: number): unknown {
     const cacheKey = `${jsonDepth}:${depth}`;
     if (Array.isArray(v)) {
+      if (v.length > MAX_ARRAY_LENGTH) return null;
       let byDepth = seen.get(v);
       if (byDepth?.has(cacheKey)) return byDepth.get(cacheKey);
       const out: unknown[] = [];
@@ -723,6 +1358,9 @@ function createStripper(preserve: readonly string[]) {
         const norm = normalizeKey(key);
         if (key.trim().normalize('NFKD') === '__proto__' || isCredentialKey(key)) continue;
         if (TECHNICAL_FIELDS.has(norm) && !keep.has(norm)) continue;
+        // mrqc r12 s4: toJSON hàm tự khai sẽ được JSON.stringify
+        // gọi sau strip và có thể trả bí mật — bỏ, giữ dữ liệu thật.
+        if (key === 'toJSON' && typeof val === 'function') continue;
         out[key] = walk(val, jsonDepth, depth + 1);
       }
       return out;
@@ -731,22 +1369,21 @@ function createStripper(preserve: readonly string[]) {
     // wrapper/instance) lành tính giữ nguyên; chứa bí mật non-null
     // mọi cấp thì null hóa fail-closed thay vì trả nguyên.
     if (hasNonNullSecretField(v)) return null;
-    // mrqc r11 s4: container lạ có getter (own/prototype ngoài
-    // built-in) có thể đổi giá trị sau lần kiểm trên — trả nguyên
-    // tham chiếu thì lần serialize sau mới lộ bí mật. Chốt snapshot
-    // structuredClone rồi strip bản snapshot (lần đọc thứ hai lộ
-    // bí mật cũng bị strip/null); clone lỗi thì null fail-closed.
-    // Map/Set/Date lành tính không getter lạ giữ nguyên tham chiếu.
-    if (hasForeignAccessor(v)) {
-      let snapshot: unknown;
-      try {
-        snapshot = structuredClone(v);
-      } catch {
-        return null;
-      }
-      return walk(snapshot, jsonDepth, depth + 1);
+    // mrqc r11/r12 s4: container lạ có getter/Proxy get-trap lật
+    // giá trị sau lần kiểm trên — trả nguyên tham chiếu thì lần
+    // serialize/đọc sau mới lộ bí mật. Container thật ổn định
+    // (Map/Set/Date/class dữ liệu thường) giữ nguyên tham chiếu;
+    // còn lại chốt snapshot đọc một lần rồi strip bản snapshot
+    // (snapshot lộ bí mật cũng bị strip/null), snapshot lỗi thì
+    // null fail-closed.
+    if (isStableValue(v)) return v;
+    let snapshot: unknown;
+    try {
+      snapshot = snapshotPayloadValue(v);
+    } catch {
+      return null;
     }
-    return v;
+    return walk(snapshot, jsonDepth, depth + 1);
   }
 
   /**
@@ -791,7 +1428,7 @@ function createStripper(preserve: readonly string[]) {
     try {
       parsed = JSON.parse(value.trimStart());
     } catch {
-      return onInvalid === 'null' ? null : value;
+      parsed = undefined;
     }
     if (Array.isArray(parsed) || isPlainObject(parsed)) {
       if (jsonDepth >= MAX_JSON_STRING_DEPTH) return null;
@@ -803,7 +1440,15 @@ function createStripper(preserve: readonly string[]) {
       if (inner === null || inner === undefined) return null;
       return JSON.stringify(inner);
     }
-    return value;
+    if (parsed !== undefined) return value;
+    // mrqc r12 s4: một-nháy/malformed/mã hóa/nhúng không còn giữ
+    // nguyên văn theo onInvalid=keep khi chứa bí mật — walkString
+    // strip các lớp đó; lành tính không đổi thì mới theo onInvalid
+    // (mẫu hiển thị giữ nguyên, ContentData malformed null hóa).
+    const stripped = walkString(value, jsonDepth);
+    if (stripped === null) return null;
+    if (stripped !== value) return stripped;
+    return onInvalid === 'null' ? null : value;
   }
 
   return { walk, stripJsonStringTop };
