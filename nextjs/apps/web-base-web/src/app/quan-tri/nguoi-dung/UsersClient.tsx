@@ -319,7 +319,7 @@ export function UsersClient() {
     return (
       <div ref={errorRef} tabIndex={-1} role="group" aria-label="Lỗi tải danh sách người dùng" data-testid="nguoi-dung-error" className="w-full min-w-0 max-w-none rounded-[2px] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
         <ErrorState title="Không tải được danh sách người dùng" description={loadError} onRetry={() => { pendingFocusRef.current = 'count'; void load(); }} />
-        <p className="mt-3 inline-flex min-h-[44px] max-w-full items-center rounded-[2px] border border-[#D0D7DE] bg-white px-4 py-2 text-sm font-medium text-[#003087] shadow-none">
+        <p className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-medium text-[#003087] shadow-none">
           Nguồn: danh sách người dùng từ hệ thống gốc.
         </p>
       </div>
@@ -354,7 +354,7 @@ export function UsersClient() {
         <div className="w-full min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#003087]">Quản trị · Người dùng</p>
-            <span className="inline-flex min-h-[44px] items-center gap-2 rounded-[2px] border border-[#D0D7DE] bg-white px-4 py-2 text-sm font-semibold text-[#003087]">
+            <span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#003087] shadow-none">
               Dữ liệu thật · Chỉ đọc
             </span>
           </div>
@@ -637,7 +637,7 @@ export function UsersClient() {
         </button>
       </nav>
 
-      <p className="inline-flex min-h-[44px] max-w-full items-center rounded-[2px] border border-[#D0D7DE] bg-white px-4 py-2.5 text-sm font-medium leading-6 text-[#003087] shadow-none">
+      <p className="flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2.5 text-left text-sm font-medium leading-6 text-[#003087] shadow-none">
         Nguồn: danh sách người dùng từ hệ thống gốc. Khi tên tổ chức trống trong dữ liệu gốc, cột Tổ chức hiển thị dấu gạch ngang, không hiện mã kỹ thuật.
       </p>
     </div>

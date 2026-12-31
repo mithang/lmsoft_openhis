@@ -253,7 +253,7 @@ export function FormulationUsageLink() {
       {linkedLabels.length > 0 ? (
         <ul className="mt-2 flex flex-wrap gap-2" data-testid="lien-he-codes" aria-label={`Danh sách cách dùng liên hệ với dạng bào chế ${selectedLabel}`}>
           {linkedLabels.map((label) => (
-            <li key={label} className="inline-flex min-h-[44px] items-center rounded-sm border border-[#d0d7de] bg-white px-3 py-1 text-sm font-medium text-[#1f2a33] shadow-none">
+            <li key={label} className="flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-medium text-[#1f2a33] shadow-none">
               {label}
             </li>
           ))}

@@ -166,7 +166,7 @@ export function UserDetailClient({ account }: { account: string }) {
       <section ref={identityRef} tabIndex={-1} aria-label="Định danh người dùng" className="w-full max-w-none rounded-[2px] border border-[#D0D7DE] bg-white p-5 shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
         <div className="mb-4 flex min-w-0 flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">Quản trị · Hồ sơ người dùng</p>
-          <span className="inline-flex min-h-[44px] items-center gap-2 rounded-[2px] border border-[#D0D7DE] bg-white px-3 py-1 text-sm font-bold text-[#003087]">
+          <span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-bold text-[#003087] shadow-none">
             Chỉ đọc · Dữ liệu thật
           </span>
         </div>
@@ -182,7 +182,7 @@ export function UserDetailClient({ account }: { account: string }) {
               {row.organizeName?.trim() ? ` · ${row.organizeName.trim()}` : ''}
             </p>
           </div>
-          <span className={`inline-flex min-h-[44px] shrink-0 items-center rounded-[2px] border px-3 py-1 text-sm font-bold ${row.locked === true ? 'border-[#D0D7DE] bg-white text-[#B91C1C]' : 'border-[#D0D7DE] bg-white text-[#1F2A33]'}`}>
+          <span className={`flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-[2px] border border-l-4 px-4 py-2 text-left text-sm font-bold shadow-none ${row.locked === true ? 'border-[#D0D7DE] border-l-[#B91C1C] bg-white text-[#B91C1C]' : 'border-[#D0D7DE] border-l-[#003087] bg-white text-[#1F2A33]'}`}>
             {lockText(row.locked)}{ztText(row.zt)}
           </span>
         </div>
@@ -211,7 +211,7 @@ export function UserDetailClient({ account }: { account: string }) {
         <h2 id="roles-heading" className="mt-1 flex flex-wrap items-center gap-2.5 text-lg font-bold tracking-tight text-[#1F2A33]">
           Vai trò đang giữ
           {roles !== null && !rolesError ? (
-            <span role="status" aria-live="polite" className="inline-flex min-h-[44px] items-center gap-2 rounded-[2px] border border-[#D0D7DE] bg-white px-3 py-1 text-sm font-bold tabular-nums text-[#003087]">
+            <span role="status" aria-live="polite" className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-bold tabular-nums text-[#003087] shadow-none">
               {roles.length.toLocaleString('vi-VN')} vai trò
             </span>
           ) : null}
@@ -227,7 +227,7 @@ export function UserDetailClient({ account }: { account: string }) {
           ) : (
             <ul className="flex flex-wrap gap-2">
               {roles.map((r) => (
-                <li key={r.id} className="inline-flex min-h-[44px] items-center gap-2 rounded-[2px] border border-[#D0D7DE] bg-white px-3 py-1 font-semibold text-[#1F2A33] shadow-none">
+                <li key={r.id} className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left font-semibold text-[#1F2A33] shadow-none">
                   {r.name}
                   {r.code ? <span className="font-normal tabular-nums text-[#003087]">({r.code})</span> : null}
                 </li>

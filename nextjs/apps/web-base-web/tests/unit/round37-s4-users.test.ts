@@ -48,7 +48,7 @@ describe('vòng 37 S4 mẫu 3 — người dùng web-base-web', () => {
     expect(users).toContain("hover:bg-[#00215C]");
     expect(detail).toContain('bg-[#003087] text-2xl font-bold text-white');
     expect(users).toContain("'border-[#D0D7DE] bg-white text-[#B91C1C]'");
-    expect(detail).toContain("'border-[#D0D7DE] bg-white text-[#B91C1C]'");
+    expect(detail).toContain("'border-[#D0D7DE] border-l-[#B91C1C] bg-white text-[#B91C1C]'"); // vòng 75 S2: hàng khóa hết ngang
   });
 
   it('tiêu đề trắng viền xám, chữ tối, nội dung full màn hình', () => {

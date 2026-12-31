@@ -55,7 +55,7 @@ describe('vòng 37 S3 mẫu 3 — dạng bào chế/chức vụ/khu bệnh', () 
       expect(src).toContain('bg-white');
       expect(src).toContain('shadow-none');
     }
-    expect(link).toContain('border border-[#d0d7de] bg-white');
+    expect(link).toContain('border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white'); // vòng 75 S2: hàng hết ngang
     expect(link).toContain('border-t border-[#e5e9ec]');
     expect(tabs).toContain('border-b border-[#d0d7de] bg-white');
     expect(chucVu).toContain('border border-[#d0d7de] bg-white');
@@ -83,7 +83,7 @@ describe('vòng 37 S3 mẫu 3 — dạng bào chế/chức vụ/khu bệnh', () 
     );
     expect(duty).toContain('data-testid="duty-doctors-count"');
     expect(link).toContain('data-testid="lien-he-count"');
-    expect(link).toContain('rounded-sm border border-[#d0d7de] bg-white px-3 py-1');
+    expect(link).toContain('rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-4 py-2'); // vòng 75 S2
   });
 
   it('giữ nguyên logic/API/data-testid/aria', () => {
