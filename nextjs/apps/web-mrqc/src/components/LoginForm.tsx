@@ -14,13 +14,18 @@ export function LoginForm() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // MRQC r10 S3: chỉ ô trống khi kiểm tra tại chỗ mới aria-invalid +
+  // describedby; lỗi máy chủ/mạng không đánh dấu ô nào (role=alert
+  // trong AppAlert đã thông báo), trước đây cả hai ô cùng invalid.
+  const [fieldError, setFieldError] = useState<'username' | 'password' | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     // dot-321: trống chặn tiếng Việt trong trang, không gửi đăng nhập.
-    if (!username.trim()) { setError('Vui lòng nhập tên đăng nhập'); return; }
-    if (!password) { setError('Vui lòng nhập mật khẩu'); return; }
+    if (!username.trim()) { setFieldError('username'); setError('Vui lòng nhập tên đăng nhập'); return; }
+    if (!password) { setFieldError('password'); setError('Vui lòng nhập mật khẩu'); return; }
+    setFieldError(null);
     setError(null);
     setLoading(true);
     try {
@@ -60,27 +65,27 @@ export function LoginForm() {
             </div>
           ) : null}
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Tên đăng nhập
+            Tên đăng nhập<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
             <input
               value={username}
-              onChange={(e) => { setUsername(e.target.value); setError(null); }}
+              onChange={(e) => { setUsername(e.target.value); if (fieldError === 'username') { setFieldError(null); setError(null); } }}
               required
               autoComplete="username"
-              aria-describedby={error ? 'mrqc-login-error' : undefined}
-              aria-invalid={error ? true : undefined}
+              aria-describedby={fieldError === 'username' ? 'mrqc-login-error' : undefined}
+              aria-invalid={fieldError === 'username' ? true : undefined}
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Mật khẩu
+            Mật khẩu<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
             <input
               type="password"
               value={password}
-              onChange={(e) => { setPassword(e.target.value); setError(null); }}
+              onChange={(e) => { setPassword(e.target.value); if (fieldError === 'password') { setFieldError(null); setError(null); } }}
               required
               autoComplete="current-password"
-              aria-describedby={error ? 'mrqc-login-error' : undefined}
-              aria-invalid={error ? true : undefined}
+              aria-describedby={fieldError === 'password' ? 'mrqc-login-error' : undefined}
+              aria-invalid={fieldError === 'password' ? true : undefined}
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             />
           </label>

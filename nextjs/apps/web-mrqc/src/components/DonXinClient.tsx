@@ -59,6 +59,9 @@ export function DonXinClient() {
   const [requestedStatus, setRequestedStatus] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const seqRef = useRef(0);
+  // MRQC r10 S3: phê duyệt xong nút bị disabled (hết đơn đã chọn)
+  // nên focus rơi về body — chuyển focus tới thông báo kết quả.
+  const messageRef = useRef<HTMLParagraphElement | null>(null);
 
   const load = useCallback(async (st: string) => {
     const seq = ++seqRef.current;
@@ -106,6 +109,7 @@ export function DonXinClient() {
       if (!res.ok || json?.ok !== true) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Phê duyệt thất bại');
       setMessage(`${typeof json.message === 'string' && json.message.trim() ? json.message.trim() : 'Phê duyệt thành công'} (số đơn đã duyệt: ${shbhlist})`);
       await load(loadedStatus ?? status);
+      messageRef.current?.focus();
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Phê duyệt thất bại'));
     } finally {
@@ -170,7 +174,7 @@ export function DonXinClient() {
         </p>
       ) : null}
       {message ? (
-        <p className="mt-4 rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800" role="status">
+        <p ref={messageRef} tabIndex={-1} className="mt-4 rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
           {message}
         </p>
       ) : null}

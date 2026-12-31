@@ -65,6 +65,9 @@ export function HangMucClient() {
   // chuyển focus tới tiêu đề (thông báo đang sửa hạng mục nào),
   // Hủy sửa trả focus về nút Sửa thay vì rơi về body.
   const editTriggerRef = useRef<HTMLButtonElement | null>(null);
+  // MRQC r10 S3: lưu/xóa xong nút đang focus bị disabled/biến mất
+  // theo dòng đã xóa — chuyển focus tới thông báo kết quả.
+  const messageRef = useRef<HTMLParagraphElement | null>(null);
   const editHeadingRef = useRef<HTMLHeadingElement | null>(null);
 
   const loadTypes = useCallback(async () => {
@@ -205,6 +208,7 @@ export function HangMucClient() {
       setMessage(`${typeof json.message === 'string' && json.message.trim() ? json.message.trim() : 'Đã lưu hạng mục'} (loại mẫu ${saveBlmbId})`);
       setForm({ Id: '', Name: '', Bllmbmc: '', zklx: '', Score: '0', Remark: '', Px: '' });
       await load(saveBlmbId);
+      messageRef.current?.focus();
     } catch (err) {
       setError(friendlyErrorMessage(err, 'Lưu hạng mục thất bại'));
     } finally {
@@ -230,6 +234,7 @@ export function HangMucClient() {
       if (!res.ok || json?.ok !== true) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Xóa hạng mục thất bại');
       setMessage(`${typeof json.message === 'string' && json.message.trim() ? json.message.trim() : 'Đã xóa hạng mục'} (hạng mục ${fmt(row.Name)})`);
       await load(loadedFor ?? blmbId);
+      messageRef.current?.focus();
     } catch (err) {
       setError(friendlyErrorMessage(err, 'Xóa hạng mục thất bại'));
     } finally {
@@ -300,7 +305,7 @@ export function HangMucClient() {
         </p>
       ) : null}
       {message ? (
-        <p className="mt-4 rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800" role="status">
+        <p ref={messageRef} tabIndex={-1} className="mt-4 rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
           {message}
         </p>
       ) : null}
@@ -344,8 +349,8 @@ export function HangMucClient() {
                 <span className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    aria-label={`Sửa hạng mục ${fmt(r.Name)}`}
-                    className="min-h-[44px] rounded-md border border-slate-300 px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                    aria-label={`Sửa hạng mục ${fmt(r.Name)}, mã ${fmt(r.Code)}`}
+                    className="min-h-[44px] min-w-[44px] rounded-md border border-slate-300 px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                     onClick={(e) => {
                       editTriggerRef.current = e.currentTarget;
                       setForm({
@@ -374,9 +379,9 @@ export function HangMucClient() {
                   </button>
                   <button
                     type="button"
-                    aria-label={`Xóa hạng mục ${fmt(r.Name)}`}
+                    aria-label={`Xóa hạng mục ${fmt(r.Name)}, mã ${fmt(r.Code)}`}
                     disabled={removingId !== null}
-                    className="min-h-[44px] rounded-md border border-red-300 px-3 text-sm text-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] disabled:opacity-50"
+                    className="min-h-[44px] min-w-[44px] rounded-md border border-red-300 px-3 text-sm text-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] disabled:opacity-50"
                     onClick={() => void remove(r)}
                   >
                     {removingRow === r ? 'Đang xóa…' : 'Xóa'}
