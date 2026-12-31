@@ -197,7 +197,7 @@ export function BllxTree() {
             {allExpanded ? 'Thu gọn tất cả' : 'Mở rộng tất cả'}
           </AppButton>
           {q !== '' ? (
-            <p id="mrqc-bllx-toggle-hint" className="mt-1 text-xs text-slate-500">
+            <p id="mrqc-bllx-toggle-hint" className="mt-1 text-sm text-slate-500">
               Đang tìm kiếm nên các loại khớp luôn mở; xóa từ khóa để mở/thu gọn thủ công.
             </p>
           ) : null}
@@ -355,7 +355,7 @@ export function BllxTree() {
           <dl className="mt-3 grid gap-2 md:grid-cols-2">
             {selected.rows.map(([label, value]) => (
               <div key={label} className="flex flex-col gap-0.5 border-b border-slate-100 pb-2">
-                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</dt>
+                <dt className="text-sm font-semibold uppercase tracking-wide text-slate-500">{label}</dt>
                 <dd className="break-words text-sm text-slate-800">
                   {value === '—' ? (
                       <>

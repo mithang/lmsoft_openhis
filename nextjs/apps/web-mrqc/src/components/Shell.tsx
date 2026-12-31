@@ -146,7 +146,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
         <div className="flex w-full max-w-none flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
           <div>
             <p className="text-lg font-bold leading-tight">Viet HIS — MRQC</p>
-            <p className="text-xs text-slate-200">Kiểm soát chất lượng hồ sơ bệnh án</p>
+            <p className="text-sm text-slate-200">Kiểm soát chất lượng hồ sơ bệnh án</p>
           </div>
           <div className="flex items-center gap-3">
             <p className="text-sm">
@@ -209,7 +209,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                 >
                   {g.name}
                   {g.name === 'Thông báo' ? <UnreadNoticeBadge /> : null}
-                  <span aria-hidden="true" className="text-xs">
+                  <span aria-hidden="true" className="text-sm">
                     {open ? '▴' : '▾'}
                   </span>
                 </button>
@@ -244,7 +244,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
 
       {menuFailed && !realMenu ? (
         <div
-          className="border-b border-slate-300 border-l-4 border-l-[#003087] bg-white px-4 py-2 text-xs leading-relaxed text-slate-700"
+          className="border-b border-slate-300 border-l-4 border-l-[#003087] bg-white px-4 py-2 text-sm leading-relaxed text-slate-700"
           data-testid="static-menu-note"
         >
           <p className="font-semibold">Đang dùng menu cố định.</p>
@@ -261,7 +261,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
             Menu hệ thống — quản trị viên ({realMenu.total} mục, chỉ để xem)
           </summary>
           <div
-            className="mb-2 border-l-4 border-l-[#003087] bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-800"
+            className="mb-2 border-l-4 border-l-[#003087] bg-slate-50 px-3 py-2 text-sm leading-relaxed text-slate-800"
             data-testid="admin-menu-note"
           >
             <p className="font-semibold">Menu hệ thống — chỉ dành cho quản trị viên bệnh viện.</p>
@@ -271,7 +271,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
             </p>
           </div>
           <div
-            className="mb-2 bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-700"
+            className="mb-2 bg-slate-50 px-3 py-2 text-sm leading-relaxed text-slate-700"
             data-testid="org-status"
           >
             <p className="font-semibold">Tổ chức hiện tại</p>
@@ -289,7 +289,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
               return (
                 <section key={s.workspace} aria-label={`Nhóm ${s.workspace}`} className="min-w-0">
                   {/* MRQC r9 S3: đoạn văn, không phải h2 — menu này nằm trước h1 của trang trong DOM. */}
-                  <p className="pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-[#003087]">
+                  <p className="pb-1 pt-2 text-sm font-bold uppercase tracking-wide text-[#003087]">
                     {s.workspace} ({itemCount})
                   </p>
                   {s.groups.map((g) => (
@@ -298,7 +298,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                         {g.rootName}
                       </p>
                       {g.items.length === 0 ? (
-                        <p className="pb-1 text-xs text-slate-500">(chưa có mục con)</p>
+                        <p className="pb-1 text-sm text-slate-500">(chưa có mục con)</p>
                       ) : (
                         <ul>
                           {g.items.map((n) => (
@@ -317,7 +317,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
               );
             })}
           </nav>
-          <p className="pb-2 text-xs text-slate-500">
+          <p className="pb-2 text-sm text-slate-500">
             Các mục của hệ thống gốc chưa có trang tương ứng nên chỉ hiển thị để xem (không bấm
             được).
           </p>

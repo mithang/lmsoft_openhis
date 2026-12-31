@@ -42,7 +42,7 @@ export function LogoutButton() {
         Đăng xuất
       </AppButton>
       {error ? (
-        <span role="alert" className="rounded-md bg-white px-2 py-1 text-xs font-medium text-red-800">
+        <span role="alert" className="rounded-md bg-white px-2 py-1 text-sm font-medium text-red-800">
           {error}
         </span>
       ) : null}

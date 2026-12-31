@@ -52,7 +52,7 @@ function statusNote(status: string): string {
 function GroupCodes({ result }: { result: GroupResult }) {
   const show = (v: string) => (v && v.trim() !== '' ? v : '— (bộ xử lý không trả mã)');
   return (
-    <div className="mt-4 grid grid-cols-3 gap-3" data-testid="drg-codes">
+    <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="drg-codes">
       {(
         [
           ['MDC', result.mdc],
@@ -60,8 +60,8 @@ function GroupCodes({ result }: { result: GroupResult }) {
           ['DRG', result.drg],
         ] as const
       ).map(([label, value]) => (
-        <div key={label} className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-center">
-          <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</div>
+        <div key={label} className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-4 text-center">
+          <div className="text-sm font-medium uppercase tracking-wide text-slate-500">{label}</div>
           <div className="mt-1 break-all text-2xl font-bold text-slate-900" data-testid={`drg-${label.toLowerCase()}`}>
             {show(value)}
           </div>
@@ -229,7 +229,7 @@ export function DrgGroupForm() {
             {phase === 'loading' ? 'Đang nhóm…' : 'Nhóm DRG'}
           </button>
         </form>
-        <p id="mrqc-drg-zyh-hint" className="mt-2 text-xs text-slate-500">
+        <p id="mrqc-drg-zyh-hint" className="mt-2 text-sm text-slate-600">
           Gợi ý: 01000 là số hồ sơ điền sẵn để kiểm chứng. Nhập số hồ sơ khác để kiểm tra hồ sơ khác (nếu có trong hệ thống).
         </p>
 
@@ -286,7 +286,7 @@ export function DrgGroupForm() {
                     </tr>
                     <tr className="border-t border-slate-200">
                       <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Khoa</th>
-                      <td className="py-1">{single.input.dept}</td>
+                      <td className="break-words py-1">{single.input.dept}</td>
                     </tr>
                     <tr className="border-t border-slate-200">
                       <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Số ngày nội trú</th>
@@ -294,11 +294,11 @@ export function DrgGroupForm() {
                     </tr>
                     <tr className="border-t border-slate-200">
                       <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Chẩn đoán</th>
-                      <td className="py-1">{single.input.zdList.join(', ')}</td>
+                      <td className="break-words [overflow-wrap:anywhere] py-1">{single.input.zdList.join(', ')}</td>
                     </tr>
                   </tbody>
                 </table>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-sm text-slate-500">
                   Thủ thuật trống vì dữ liệu đầu vào không có thủ thuật; trạng thái ra viện mặc định
                   &ldquo;1&rdquo; (đang nội trú) theo kiểm tra.
                 </p>
@@ -339,7 +339,8 @@ export function DrgGroupForm() {
           </p>
         )}
         {batchPhase === 'success' && batch?.results && batch.results.length > 0 && (
-          <table className="mt-4 w-full text-sm" data-testid="drg-batch-result">
+          <div className="mt-4 min-w-0 max-w-full overflow-x-auto">
+          <table className="w-full min-w-[560px] text-sm" data-testid="drg-batch-result">
             <caption className="sr-only">Kết quả chạy nhóm DRG hàng loạt</caption>
             <thead>
               <tr className="border-b border-slate-200 text-left">
@@ -368,6 +369,7 @@ export function DrgGroupForm() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
         {batchPhase === 'success' && batch?.results && (
           <div className="mt-4">

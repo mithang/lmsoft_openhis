@@ -481,7 +481,7 @@ export function ManageBrowse({
           <dl className="mt-3 grid gap-2 md:grid-cols-2">
             {details.map((d) => (
               <div key={d.key} className="flex flex-col gap-0.5 border-b border-slate-100 pb-2">
-                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{d.label}</dt>
+                <dt className="text-sm font-semibold uppercase tracking-wide text-slate-500">{d.label}</dt>
                 <dd className="break-words text-sm text-slate-800">{cellValueNode(cellText(selected, d))}</dd>
               </div>
             ))}
