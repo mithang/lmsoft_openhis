@@ -59,10 +59,42 @@ export function isProductionEnv(): boolean {
  */
 export const BFF_SESSION_SECRET_MIN_LENGTH = 32;
 
+/**
+ * Vòng 86 S1: nhận diện mặc định dev và mọi biến thể của nó
+ * dùng chung cho ba chốt secret (sessionSecret/
+ * identitySigningSecret ở file này, strongSessionSecret ở
+ * lib/session.ts) — trước đây mỗi chốt chỉ so đúng từng ký
+ * tự với mặc định rồi đếm độ dài >= 32, nên mặc định lặp
+ * hai lần, viết hoa, đổi dấu phân cách, chèn ký tự vô
+ * hình/toàn chiều/leet hay viết ngược đều qua như secret
+ * mạnh và được dùng ký cookie/identity bằng giá trị ai đọc
+ * repo cũng suy ra được. Chuẩn hóa: NFKC, hạ hoa-thường,
+ * bỏ ký tự định dạng vô hình/biến thể và mọi dấu phân cách,
+ * gấp leet; giá trị chuẩn hóa chứa mẫu mặc định (kể cả khi
+ * xét chiều ngược) là đã biết. Secret thật ngẫu nhiên không
+ * chứa mẫu này; người vận hành lỡ đặt secret chứa mẫu chỉ
+ * cần đổi secret khác (fail-closed, không khóa oan luồng).
+ */
+const DEV_SECRET_PATTERN = 'devonlychangeme';
+const LEET_TO_LETTER: Record<string, string> = {
+  '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't',
+  '@': 'a', '$': 's',
+};
+export function isKnownDevSessionSecret(value: string): boolean {
+  const normalized = value
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\p{Cf}\uFE00-\uFE0F\u{E0100}-\u{E01EF}]+/gu, '')
+    .replace(/[013457@$]/g, (ch) => LEET_TO_LETTER[ch] ?? ch)
+    .replace(/[^\p{L}\p{N}]+/gu, '');
+  if (normalized.includes(DEV_SECRET_PATTERN)) return true;
+  return [...normalized].reverse().join('').includes(DEV_SECRET_PATTERN);
+}
+
 export function sessionSecret(): string {
   const v = process.env.BFF_SESSION_SECRET?.trim() ?? '';
   if (isProductionEnv()) {
-    if (!v || v === DEV_SESSION_SECRET || v.length < BFF_SESSION_SECRET_MIN_LENGTH) {
+    if (!v || isKnownDevSessionSecret(v) || v.length < BFF_SESSION_SECRET_MIN_LENGTH) {
       throw new Error(
         'Thiếu cấu hình BFF_SESSION_SECRET riêng cho môi trường vận hành thật (không dùng giá trị mặc định phát triển)',
       );
@@ -84,7 +116,7 @@ export function sessionSecret(): string {
  */
 export function identitySigningSecret(): string | null {
   const v = process.env.BFF_SESSION_SECRET?.trim() ?? '';
-  if (!v || v === DEV_SESSION_SECRET) return null;
+  if (!v || isKnownDevSessionSecret(v)) return null;
   if (v.length < BFF_SESSION_SECRET_MIN_LENGTH) return null;
   return v;
 }
@@ -107,7 +139,7 @@ export function identityVerificationSecrets(): string[] | null {
   if (!previousRaw) return current ? [current] : null;
   if (!current) return null;
   if (
-    previousRaw === DEV_SESSION_SECRET ||
+    isKnownDevSessionSecret(previousRaw) ||
     previousRaw.length < BFF_SESSION_SECRET_MIN_LENGTH ||
     previousRaw === current
   ) {
