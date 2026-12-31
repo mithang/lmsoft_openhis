@@ -1,8 +1,13 @@
+import type { Metadata } from 'next';
 import { requireOperator } from '@/lib/require-operator';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { CatalogClient } from '../CatalogClient';
 import { CatalogPageShell } from '../CatalogPageShell';
 import { DRUG_USAGE_BFF_ROWS } from '@/lib/drug-dictionary';
+
+export const metadata: Metadata = {
+  title: 'Cách dùng thuốc | Base Web',
+};
 
 export const dynamic = 'force-dynamic';
 

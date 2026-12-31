@@ -1,8 +1,13 @@
+import type { Metadata } from 'next';
 import { requireOperator } from '@/lib/require-operator';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { CatalogClient } from '../CatalogClient';
 import { CatalogPageShell } from '../CatalogPageShell';
 import { BRXZLB_LABELS } from '@/lib/code-labels';
+
+export const metadata: Metadata = {
+  title: 'Tính chất bệnh nhân | Base Web',
+};
 
 export const dynamic = 'force-dynamic';
 

@@ -1,8 +1,13 @@
+import type { Metadata } from 'next';
 import { requireOperator } from '@/lib/require-operator';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { Shell } from '@/components/Shell';
 import { UsersClient } from './UsersClient';
 import { StaffExportForm } from '@/components/BaseDot160Tools';
+
+export const metadata: Metadata = {
+  title: 'Quản trị người dùng | Base Web',
+};
 
 export const dynamic = 'force-dynamic';
 

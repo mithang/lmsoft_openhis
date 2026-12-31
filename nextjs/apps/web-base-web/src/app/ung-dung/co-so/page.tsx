@@ -1,7 +1,12 @@
+import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { AppOrgAuthClient } from '@/components/AppOrgAuthClient';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
+
+export const metadata: Metadata = {
+  title: 'Cơ sở của ứng dụng | Base Web',
+};
 
 export const dynamic = 'force-dynamic';
 

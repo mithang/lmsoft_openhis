@@ -1,9 +1,14 @@
+import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { ServerPagedBrowse } from '@/components/ServerPagedBrowse';
 import { requireOperator } from '@/lib/require-operator';
 import { PremiumCatalogCard, PremiumCatalogHero } from '../du-lieu-co-ban/PremiumCatalogHero';
 import { PremiumGuideStrip } from './PremiumGuideStrip';
+
+export const metadata: Metadata = {
+  title: 'Danh mục thuốc | Base Web',
+};
 
 export const dynamic = 'force-dynamic';
 

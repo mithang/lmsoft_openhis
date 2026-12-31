@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { ClientsDataPanel } from '@/components/ClientsDataPanel';
@@ -8,6 +9,10 @@ import {
   SYS_ITEMS_HREF,
   SYS_ITEMS_SOURCE,
 } from '@/lib/tu-dien';
+
+export const metadata: Metadata = {
+  title: 'Quản lý từ điển | Base Web',
+};
 
 export const dynamic = 'force-dynamic';
 

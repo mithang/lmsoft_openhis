@@ -1,6 +1,11 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { Mau3LoadingState as LoadingState } from '@/components/Mau3States';
 import { LoginForm } from '@/components/LoginForm';
+
+export const metadata: Metadata = {
+  title: 'Đăng nhập | Base Web',
+};
 
 /**
  * Vòng 37 S5 mẫu 3: đăng nhập trắng sạch, full màn hình, một xanh

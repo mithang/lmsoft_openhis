@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Shell } from '@/components/Shell';
 import { DetailGroups, fmtDetail } from '@/components/DetailGroups';
@@ -13,6 +14,10 @@ import {
   fetchMedicineClassificationNameMap,
   fetchMedicineUsageNameMap,
 } from '@/lib/code-lookups-server';
+
+export const metadata: Metadata = {
+  title: 'Chi tiết thuốc | Base Web',
+};
 
 export const dynamic = 'force-dynamic';
 

@@ -1,5 +1,10 @@
+import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { requireOperator } from '@/lib/require-operator';
+
+export const metadata: Metadata = {
+  title: 'Giới thiệu nền tảng Newtouch | Base Web',
+};
 
 export const dynamic = 'force-dynamic';
 

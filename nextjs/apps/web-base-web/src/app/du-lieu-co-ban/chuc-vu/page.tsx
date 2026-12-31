@@ -1,7 +1,12 @@
+import type { Metadata } from 'next';
 import { requireOperator } from '@/lib/require-operator';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { CatalogPageShell } from '../CatalogPageShell';
 import { ChucVuClient } from './ChucVuClient';
+
+export const metadata: Metadata = {
+  title: 'Chức vụ | Base Web',
+};
 
 export const dynamic = 'force-dynamic';
 

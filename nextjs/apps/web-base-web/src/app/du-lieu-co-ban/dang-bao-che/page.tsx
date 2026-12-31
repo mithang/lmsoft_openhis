@@ -1,9 +1,14 @@
+import type { Metadata } from 'next';
 import { requireOperator } from '@/lib/require-operator';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { CatalogClient } from '../CatalogClient';
 import { CatalogPageShell } from '../CatalogPageShell';
 import { DrugFormulationTabs } from './DrugFormulationTabs';
 import { FormulationUsageLink } from './FormulationUsageLink';
+
+export const metadata: Metadata = {
+  title: 'Dạng bào chế thuốc | Base Web',
+};
 
 export const dynamic = 'force-dynamic';
 
