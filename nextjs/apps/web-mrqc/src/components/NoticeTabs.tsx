@@ -111,7 +111,7 @@ export function NoticeTabs() {
         </button>
       </div>
       {tab === 'chua-doc' ? (
-        <div role="tabpanel" id="notice-panel-chua-doc" aria-labelledby="notice-tab-chua-doc">
+        <div role="tabpanel" id="notice-panel-chua-doc" aria-labelledby="notice-tab-chua-doc" tabIndex={0} className="focus-visible:outline-offset-2 focus-visible:outline-2 focus-visible:outline-[#003087]">
         <ManageBrowse
           apiPath="/api/qc/thong-bao/chua-doc"
           defaultParams={{}}
@@ -128,7 +128,7 @@ export function NoticeTabs() {
         />
         </div>
       ) : (
-        <div role="tabpanel" id="notice-panel-cho-xu-ly" aria-labelledby="notice-tab-cho-xu-ly">
+        <div role="tabpanel" id="notice-panel-cho-xu-ly" aria-labelledby="notice-tab-cho-xu-ly" tabIndex={0} className="focus-visible:outline-offset-2 focus-visible:outline-2 focus-visible:outline-[#003087]">
         <ManageBrowse
           apiPath="/api/qc/thong-bao/cho-xu-ly"
           defaultParams={{}}

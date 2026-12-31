@@ -289,7 +289,7 @@ export function HangMucClient() {
         </p>
       ) : null}
       {message ? (
-        <p className="mt-4 rounded-md bg-teal-50 px-3 py-2 text-sm text-teal-900" role="status">
+        <p className="mt-4 rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800" role="status">
           {message}
         </p>
       ) : null}
@@ -424,6 +424,7 @@ export function HangMucClient() {
           {form.Id ? (
             <button
               type="button"
+              aria-label={`Hủy sửa hạng mục #${form.Id}`}
               className="min-h-[44px] rounded-md border border-slate-300 px-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
               onClick={() => setForm({ Id: '', Name: '', Bllmbmc: '', zklx: '', Score: '0', Remark: '', Px: '' })}
             >
