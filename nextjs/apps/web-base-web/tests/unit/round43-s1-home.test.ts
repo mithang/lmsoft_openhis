@@ -40,8 +40,9 @@ describe('vòng 43 S1 — trang chủ web-base-web theo mẫu 3', () => {
       'aria-label="Truy cập nhanh"',
       'aria-label="Chỉ số dữ liệu nền"',
       'data-testid="jwt-blocked-banner"',
-      'aria-label="Biểu đồ số lượng người khám"',
-      'aria-label="Nhóm danh mục quản trị"',
+      // Vòng 59 S3: vùng lấy tên từ tiêu đề h2 qua aria-labelledby.
+      'aria-labelledby="trang-chu-bieu-do-tieu-de"',
+      'aria-labelledby="trang-chu-nhom-danh-muc-tieu-de"',
       'data-testid="connection-status"',
       'Dữ liệu tham chiếu thật — cách dùng thuốc',
       'data-testid="formulations-error"',

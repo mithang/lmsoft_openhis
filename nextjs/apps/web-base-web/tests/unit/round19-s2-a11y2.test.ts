@@ -89,7 +89,9 @@ describe('vòng 19 S2: nút/liên kết theo dòng có ngữ cảnh riêng', () 
     );
   });
   it('liên kết tài khoản và xem chi tiết nêu tên + tài khoản người dùng', () => {
-    expect(users).toContain('aria-label={`Xem hồ sơ người dùng ${text(r.name)} (${text(r.account)})`}');
+    // Vòng 59 S3: tên liên kết mã tài khoản mở đầu bằng mã nhìn
+    // thấy (nhãn trong tên WCAG 2.5.3), vẫn nêu tên nhân viên.
+    expect(users).toContain('aria-label={`${text(r.account)} — xem hồ sơ người dùng ${text(r.name)}`}');
     expect(users).toContain('aria-label={`Xem chi tiết người dùng ${text(r.name)} (${text(r.account)})`}');
   });
   it('nút sắp xếp nêu chiều hiện tại và hành động đổi chiều', () => {
