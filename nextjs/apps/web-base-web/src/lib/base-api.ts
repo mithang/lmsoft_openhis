@@ -1,5 +1,6 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { createHash } from 'node:crypto';
+import { types } from 'node:util';
 import { z } from 'zod';
 import type { OperatorModel } from '@his-next/shared-types';
 import {
@@ -604,6 +605,23 @@ function scanUnsafeData(
     }
     if (!value || typeof value !== 'object' || seen.has(value)) return;
     seen.add(value);
+    // Vòng 79 S4: Proxy qua được chốt descriptor vòng 78 —
+    // trap getOwnPropertyDescriptor khai descriptor dữ liệu
+    // (token=null, total=0) trong khi trap get trả bí mật/
+    // tổng khác ở lần đọc của zod, ownKeys giấu khóa bí mật,
+    // getPrototypeOf giả đối tượng thuần, revoked/trap ném
+    // lỗi thoát safeParse. JSON thật (JSON.parse/Newtonsoft)
+    // không bao giờ là Proxy và client BFF chạy Node nên
+    // chốt types.isProxy trước descriptor/entries/trap dữ liệu;
+    // plain/frozen và []/0/null/false thật giữ nguyên.
+    if (types.isProxy(value)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path,
+        message: 'Dữ liệu trả về chứa Proxy không hợp lệ',
+      });
+      return;
+    }
     // Vòng 78 S4: thuộc tính accessor (get/set) không bao giờ
     // có trong JSON thật; đọc giá trị qua entries/phần tử gọi
     // getter lúc quét rồi zod/caller đọc lại lần nữa nên giá
@@ -753,9 +771,17 @@ function checkedSchema<T>(
   schema: z.ZodType<T, z.ZodTypeDef, unknown>,
   allowedTopKey?: string,
 ) {
+  // Vòng 79 S4: transform thay superRefine — superRefine
+  // chỉ đánh dấu dirty nên pipe vẫn parse tiếp input Proxy
+  // (trap get/ownKeys chạy, revoked ở trường khai báo ném
+  // khỏi safeParse); transform có issue thì pipe không chạy,
+  // schema thật chỉ chạm dữ liệu đã quét sạch Proxy/accessor.
   return z
     .unknown()
-    .superRefine((data, ctx) => scanUnsafeData(data, ctx, allowedTopKey))
+    .transform((data, ctx) => {
+      scanUnsafeData(data, ctx, allowedTopKey);
+      return data;
+    })
     .pipe(schema);
 }
 const rejectSecretKeys = makeSecretKeyRefine();
@@ -3988,7 +4014,15 @@ export function baseEnvelopeErrorMessage(env: {
  * được guard riêng ở baseAckError); data sai schema throw generic.
  */
 export function parseBaseEnvelope<T>(json: unknown, dataSchema: z.ZodType<T, z.ZodTypeDef, unknown>): T {
-  if (!json || typeof json !== 'object' || Array.isArray(json)) {
+  // Vòng 79 S4: envelope Proxy giả descriptor code/data rồi
+  // đổi giá trị ở các lần đọc sau của cổng; revoked còn ném
+  // TypeError ngay tại Array.isArray — chốt isProxy trước.
+  if (
+    !json ||
+    typeof json !== 'object' ||
+    types.isProxy(json) ||
+    Array.isArray(json)
+  ) {
     throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
   }
   const outer = json as Record<string, unknown>;
@@ -4069,7 +4103,12 @@ export function parseBaseEnvelope<T>(json: unknown, dataSchema: z.ZodType<T, z.Z
   }
   const envJson: unknown =
     'busData' in outer ? outer['busData'] : 'BusData' in outer ? outer['BusData'] : json;
-  if (!envJson || typeof envJson !== 'object' || Array.isArray(envJson)) {
+  if (
+    !envJson ||
+    typeof envJson !== 'object' ||
+    types.isProxy(envJson) ||
+    Array.isArray(envJson)
+  ) {
     throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
   }
   if (hasAccessor(envJson)) {
@@ -4115,6 +4154,15 @@ export function parseBaseEnvelope<T>(json: unknown, dataSchema: z.ZodType<T, z.Z
     throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
   }
   if (env.data === null) return null as T;
+  // Vòng 79 S4: data Proxy chốt ngay tại cổng — revoked còn
+  // ném TypeError trong zod pipeline trước khi scan chạy.
+  if (
+    env.data &&
+    typeof env.data === 'object' &&
+    types.isProxy(env.data)
+  ) {
+    throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
+  }
   // Vòng 68 S4: quét input trước parse — zod bỏ lặng khóa
   // __proto__ cấp object khai báo nên schema hậu kiểm không
   // thấy. Cho qua token cấp ngoài ở bước này vì GetToken hợp

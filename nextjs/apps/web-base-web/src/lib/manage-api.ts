@@ -1,3 +1,4 @@
+import { types } from 'node:util';
 import { z } from 'zod';
 import { ApiClient } from '@his-next/api-client';
 import { authCenterUrl, manageApiUrl } from './env';
@@ -393,6 +394,23 @@ function scanUnsafeData(
     }
     if (!value || typeof value !== 'object' || seen.has(value)) return;
     seen.add(value);
+    // Vòng 79 S4: Proxy qua được chốt descriptor vòng 78 —
+    // trap getOwnPropertyDescriptor khai descriptor dữ liệu
+    // (token=null, total=0) trong khi trap get trả bí mật/
+    // tổng khác ở lần đọc của zod, ownKeys giấu khóa bí mật,
+    // getPrototypeOf giả đối tượng thuần, revoked/trap ném
+    // lỗi thoát safeParse. JSON thật (JSON.parse/Newtonsoft)
+    // không bao giờ là Proxy và client BFF chạy Node nên
+    // chốt types.isProxy trước descriptor/entries/trap dữ liệu;
+    // plain/frozen và []/0/null/false thật giữ nguyên.
+    if (types.isProxy(value)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path,
+        message: 'Dữ liệu trả về chứa Proxy không hợp lệ',
+      });
+      return;
+    }
     // Vòng 78 S4: thuộc tính accessor (get/set) không bao giờ
     // có trong JSON thật; đọc giá trị qua entries/phần tử gọi
     // getter lúc quét rồi zod/caller đọc lại lần nữa nên giá
@@ -542,9 +560,17 @@ function checkedSchema<T>(
   schema: z.ZodType<T, z.ZodTypeDef, unknown>,
   allowedTopKey?: string,
 ) {
+  // Vòng 79 S4: transform thay superRefine — superRefine
+  // chỉ đánh dấu dirty nên pipe vẫn parse tiếp input Proxy
+  // (trap get/ownKeys chạy, revoked ở trường khai báo ném
+  // khỏi safeParse); transform có issue thì pipe không chạy,
+  // schema thật chỉ chạm dữ liệu đã quét sạch Proxy/accessor.
   return z
     .unknown()
-    .superRefine((data, ctx) => scanUnsafeData(data, ctx, allowedTopKey))
+    .transform((data, ctx) => {
+      scanUnsafeData(data, ctx, allowedTopKey);
+      return data;
+    })
     .pipe(schema);
 }
 const rejectSecretKeys = makeSecretKeyRefine();
