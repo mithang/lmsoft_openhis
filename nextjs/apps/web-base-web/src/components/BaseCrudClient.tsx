@@ -1961,8 +1961,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
       {config.itemsTypeFilter ? (
         <div className="mt-3 flex flex-wrap items-end gap-2">
-          <label htmlFor={`${formIdPrefix}-items-type`} className="min-w-0 flex-1 basis-64 text-sm font-medium text-[#1f2a33]">
-            Loại từ điển <span aria-hidden="true" className="font-bold text-[#003087]">*</span>
+          {/* Vòng 92 S3 a11y: lỗi đích aria-describedby nằm ngoài label (label chỉ bọc tiêu đề + ô chọn) để chữ lỗi không lọt vào tên truy cập rồi bị đọc lặp; khối bọc giữ nguyên lớp/hình học của label cũ. */}
+          <div className="min-w-0 flex-1 basis-64 text-sm font-medium text-[#1f2a33]">
+            <label htmlFor={`${formIdPrefix}-items-type`}>
+              Loại từ điển <span aria-hidden="true" className="font-bold text-[#003087]">*</span>
             <select
               id={`${formIdPrefix}-items-type`}
               ref={typeSelectRef}
@@ -1984,12 +1986,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 <option key={o.value} value={o.value}>{o.label}</option>
               ))}
             </select>
+            </label>
             {typeError ? (
               <span id={`${formIdPrefix}-items-type-error`} className="mt-1 block text-sm font-medium text-red-700">
                 {typeError}
               </span>
             ) : null}
-          </label>
+          </div>
           {treeState === 'error' ? (
             <>
               <p role="alert" className="min-w-0 flex-1 basis-64 rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] forced-colors:border-l-[Highlight]">
@@ -2426,7 +2429,14 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           </p>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {formFields(config.fields).filter((f) => isFieldVisible(f, form)).map((f) => (
-              <label key={f.name} htmlFor={crudFieldDomId(formIdPrefix, f.name)} className={`min-w-0 text-sm font-medium text-[#1f2a33]${f.type === 'textarea' ? ' sm:col-span-2 lg:col-span-3' : ''}`}>
+              // Vòng 92 S3 a11y: lỗi đích aria-describedby nằm
+              // ngoài label (label chỉ bọc tiêu đề + điều khiển,
+              // ô tích trạng thái vẫn trong label giữ đích chạm
+              // 44px) để chữ lỗi không lọt vào tên truy cập của
+              // trường rồi bị đọc lặp; khối bọc giữ nguyên lớp/
+              // hình học của label cũ.
+              <div key={f.name} className={`min-w-0 text-sm font-medium text-[#1f2a33]${f.type === 'textarea' ? ' sm:col-span-2 lg:col-span-3' : ''}`}>
+              <label htmlFor={crudFieldDomId(formIdPrefix, f.name)}>
                 {f.label}
                 {f.required ? <span aria-hidden="true" className="font-bold text-[#003087]"> *</span> : null}
                 {f.createOnly && editingId ? (
@@ -2558,12 +2568,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     placeholder={f.placeholder ?? f.label}
                   />
                 )}
+              </label>
                 {fieldErrors[f.name] ? (
                   <span id={crudFieldErrorId(formIdPrefix, f.name)} className="mt-1 block text-sm font-medium text-red-700">
                     {fieldErrors[f.name]}
                   </span>
                 ) : null}
-              </label>
+              </div>
             ))}
           </div>
           <div className="his-form-actions sticky bottom-0 -mx-4 -mb-4 mt-4 flex flex-wrap gap-2 border-t border-[#d0d7de] bg-white px-4 py-3 shadow-none">

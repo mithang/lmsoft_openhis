@@ -97,8 +97,11 @@ describe('vòng 81 S2 — chip/meta hết ngang căn trái, bỏ căn giữa/co 
   });
 
   it('ClientsDataPanel ô tìm từ điển hết ngang, không co cụm sm:max-w-sm', () => {
+    // Vòng 92 S3 a11y: khối bọc ngoài là div giữ nguyên lớp hết
+    // ngang của label cũ, label chỉ còn tiêu đề (gợi ý
+    // aria-describedby ra ngoài label).
     expect(code.clients).toContain(
-      '<label className="w-full min-w-0 max-w-none text-left text-sm text-[#212b32]">',
+      '<div className="w-full min-w-0 max-w-none text-left text-sm text-[#212b32]">',
     );
     expect(code.clients).not.toContain('sm:max-w-sm');
     expect(code.clients).toContain('Tìm loại hoặc mục từ điển');
