@@ -174,9 +174,9 @@ export function UserDetailClient({ account }: { account: string }) {
         </h2>
         <div className="mt-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700" data-testid="nguoi-dung-roles">
           {rolesError ? (
-            <span>Chưa tải được vai trò: {rolesError}</span>
+            <span role="alert">Chưa tải được vai trò: {rolesError}</span>
           ) : roles === null ? (
-            <span>Đang tải vai trò…</span>
+            <span role="status">Đang tải vai trò…</span>
           ) : roles.length === 0 ? (
             <span>Người dùng này chưa được gán vai trò nào trong tổ chức hiện tại.</span>
           ) : (
@@ -207,7 +207,7 @@ export function UserDetailClient({ account }: { account: string }) {
       <p className="mt-4">
         <Link prefetch={false}
           href="/nguoi-dung"
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-100"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
         >
           ← Quay lại danh sách người dùng
         </Link>

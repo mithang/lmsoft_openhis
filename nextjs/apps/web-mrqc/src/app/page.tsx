@@ -170,7 +170,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             {qcModules.map((m) => (
               <li key={m.href} className="flex flex-wrap items-start justify-between gap-2 py-3">
                 <div>
-                  <Link prefetch={false} href={m.href} className="inline-flex min-h-[44px] items-center font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+                  <Link prefetch={false} href={m.href} aria-label={`${m.name} — trạng thái ${m.status.toLowerCase()}`} className="inline-flex min-h-[44px] items-center font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
                     {m.name}
                   </Link>
                   <p className="text-sm text-slate-600">{m.desc}</p>
@@ -204,11 +204,14 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
       <section aria-label="Cách dùng thuốc">
         <AppCard title="Cách dùng thuốc (tham chiếu)" subtitle="Tìm kiếm và phân trang ở máy chủ trên danh sách thật">
-          <form method="get" className="mb-4 flex flex-wrap gap-2" role="search">
+          <form method="get" className="mb-4 flex flex-wrap gap-2" role="search" aria-label="Tìm kiếm cách dùng thuốc">
             <label className="sr-only" htmlFor="q">
               Tìm kiếm cách dùng thuốc
             </label>
             <input
+              type="search"
+              enterKeyHint="search"
+              autoComplete="off"
               id="q"
               name="q"
               defaultValue={q}
@@ -241,7 +244,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc },
                   { key: 'py', header: 'Mã vần', render: (r) => r.py ?? '—' },
                   { key: 'yplx', header: 'Loại', render: (r) => (r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : `Loại ${r.yplx ?? '—'}`) },
-                  { key: 'zt', header: 'Hiệu lực', render: (r) => (r.zt === '1' ? '✓ Hiệu lực' : r.zt === '0' ? 'Ngừng dùng' : `Hiệu lực ${r.zt ?? '—'}`) },
+                  { key: 'zt', header: 'Hiệu lực', render: (r) => (r.zt === '1' ? (<><span aria-hidden="true">✓ </span>Hiệu lực</>) : r.zt === '0' ? 'Ngừng dùng' : `Hiệu lực ${r.zt ?? '—'}`) },
                 ]}
                 rows={pageRows}
                 emptyTitle="Không tìm thấy cách dùng thuốc"

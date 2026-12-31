@@ -277,6 +277,8 @@ export function UsersClient() {
   return (
     <div>
       <form
+        role="search"
+        aria-label="Tìm kiếm người dùng"
         className="mb-4 flex flex-wrap items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();
@@ -287,6 +289,9 @@ export function UsersClient() {
         <label className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
           Tìm kiếm theo tên nhân viên / mã tài khoản
           <input
+            type="search"
+            enterKeyHint="search"
+            autoComplete="off"
             data-testid="nguoi-dung-search"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
@@ -328,7 +333,7 @@ export function UsersClient() {
             setOrder(order === 'asc' ? 'desc' : 'asc');
             setPage(1);
           }}
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
         >
           Tài khoản: {order === 'asc' ? 'A → Z' : 'Z → A'}
         </button>
@@ -353,9 +358,11 @@ export function UsersClient() {
       </form>
 
       {deptError ? (
-        <p className="mb-2 text-sm text-red-700" role="alert" data-testid="nguoi-dung-dept-error">
-          {deptError} Chưa tải đủ danh sách khoa. Danh sách khoa để lọc chưa tải được — mục “Tất cả khoa” ở trên
-          không có nghĩa là tổ chức chưa có khoa nào.{' '}
+        <div className="mb-2 text-sm text-red-700" data-testid="nguoi-dung-dept-error">
+          <span role="alert">
+            {deptError} Chưa tải đủ danh sách khoa. Danh sách khoa để lọc chưa tải được — mục “Tất cả khoa” ở trên
+            không có nghĩa là tổ chức chưa có khoa nào.
+          </span>{' '}
           <button
             type="button"
             data-testid="nguoi-dung-dept-retry"
@@ -364,7 +371,7 @@ export function UsersClient() {
           >
             Tải lại danh sách khoa
           </button>
-        </p>
+        </div>
       ) : deptTruncated ? (
         <p className="mb-2 text-sm text-slate-600" role="status">
           Danh sách khoa để lọc chỉ lấy từ 1000 người dùng đầu tiên nên có thể còn thiếu khoa; lọc theo từ khóa
@@ -398,7 +405,7 @@ export function UsersClient() {
               Đang tải lại… Bảng bên dưới là kết quả của lần tải trước, chưa phải điều kiện đang yêu cầu.
             </p>
           ) : null}
-      <p className="mb-2 text-sm text-slate-600" data-testid="nguoi-dung-count">
+      <p className="mb-2 text-sm text-slate-600" role="status" data-testid="nguoi-dung-count">
         Tổng số: {rows.length} / {total} người dùng
         {loaded?.keyword.trim() ? ` — khớp từ khóa đã tải “${loaded.keyword.trim()}”` : ''}
         {deptLabel ? ` — khoa ${deptLabel}` : ''}
@@ -421,6 +428,7 @@ export function UsersClient() {
                 trimmedCode(r.account) ? (
                   <Link prefetch={false}
                     href={`/nguoi-dung/${encodeURIComponent(trimmedCode(r.account))}`}
+                    aria-label={`Xem chi tiết người dùng ${text(r.name)} (${trimmedCode(r.account)})`}
                     data-testid={`nguoi-dung-row-${trimmedCode(r.account)}`}
                     className="inline-flex min-h-[44px] items-center font-mono text-[13px] font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   >
@@ -454,7 +462,7 @@ export function UsersClient() {
             },
             {
               key: 'detail',
-              header: '',
+              header: 'Thao tác',
               render: (r: UserRow) =>
                 trimmedCode(r.account) ? (
                   <Link prefetch={false}
@@ -478,27 +486,29 @@ export function UsersClient() {
         />
       </div>
 
-      <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600" data-testid="nguoi-dung-pagination">
+      <nav className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600" aria-label="Phân trang danh sách người dùng" data-testid="nguoi-dung-pagination">
         Trang {loaded?.page ?? page} / {totalPages} — tổng {total} người dùng{loading ? ' (đang tải lại, trang/tổng này là của lần tải trước)' : ''}.
         <button
           type="button"
           data-testid="nguoi-dung-prev"
+          aria-label={page > 1 ? `Trang trước danh sách người dùng, tới trang ${page - 1}` : 'Trang trước danh sách người dùng'}
           disabled={loading || page <= 1}
           onClick={() => setPage(page - 1)}
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-40"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] disabled:opacity-40"
         >
           Trang trước
         </button>
         <button
           type="button"
           data-testid="nguoi-dung-next"
+          aria-label={page < totalPages ? `Trang sau danh sách người dùng, tới trang ${page + 1}` : 'Trang sau danh sách người dùng'}
           disabled={loading || page >= totalPages}
           onClick={() => setPage(page + 1)}
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-40"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] disabled:opacity-40"
         >
           Trang sau
         </button>
-      </p>
+      </nav>
         </>
       )}
 
