@@ -34,6 +34,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
  * ô tìm ép về Highlight hệ thống ở forced-colors như tab dạng
  * bào chế vòng 58; tên truy cập khớp chữ hiện, đích chạm
  * 44px và pending-focus sau tải lại giữ nguyên vòng 28/60.
+ * Vòng 65 S3 a11y: vùng nhận tiêu điểm còn sót ngoài nút/ô
+ * tìm — hộp lỗi nhận tiêu điểm chương trình, vùng bảng cơ
+ * sở cuộn ngang và summary mở loại từ điển (ring box-shadow
+ * bị ép mất ở forced-colors) — ép viền tiêu điểm về
+ * Highlight hệ thống ở forced-colors như vòng 64; giao diện
+ * thường, tên truy cập khớp chữ hiện và đích chạm 44px giữ
+ * nguyên.
  */
 
 export interface ClientsTopOrganize {
@@ -258,7 +265,7 @@ export function ClientsDataPanel() {
             hộp trạng thái là #003087 để vạch currentColor của
             globals.css đúng một xanh, chữ thật trong span tối. */}
         {error ? (
-          <p ref={errorRef} tabIndex={-1} role="alert" className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+          <p ref={errorRef} tabIndex={-1} role="alert" className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]">
             {error}
           </p>
         ) : null}
@@ -289,7 +296,7 @@ export function ClientsDataPanel() {
               <p role="status" className="mt-2 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-dashed border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none"><span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Chưa có cơ sở cấp cao nhất nào.</span></p>
             ) : (
               <div
-                className="his-crud-table his-crud-scroll mt-2 overflow-x-auto rounded border border-[#d8dde0] bg-white focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                className="his-crud-table his-crud-scroll mt-2 overflow-x-auto rounded border border-[#d8dde0] bg-white focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]"
                 role="region"
                 aria-label="Bảng cơ sở cấp cao nhất"
                 tabIndex={0}
@@ -391,7 +398,7 @@ export function ClientsDataPanel() {
                           trắng trải hết chiều ngang, vạch trái một
                           xanh #003087, xám #f0f4f5 chỉ khi di chuột
                           — bỏ nền xám tĩnh phủ toàn thanh. */}
-                      <summary className="flex min-h-[44px] w-full min-w-0 max-w-none cursor-pointer flex-wrap items-center gap-2 border-l-4 border-l-[#003087] bg-white px-3 py-2 text-left text-sm text-[#212b32] shadow-none transition hover:bg-[#f0f4f5] focus:outline-none focus-visible:outline-2 focus-visible:!outline-offset-[-2px] focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#003087]">
+                      <summary className="flex min-h-[44px] w-full min-w-0 max-w-none cursor-pointer flex-wrap items-center gap-2 border-l-4 border-l-[#003087] bg-white px-3 py-2 text-left text-sm text-[#212b32] shadow-none transition hover:bg-[#f0f4f5] focus:outline-none focus-visible:outline-2 focus-visible:!outline-offset-[-2px] focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#003087] focus-visible:forced-colors:outline-[Highlight]">
                         <span className="min-w-0 break-words font-bold text-[#212b32] [overflow-wrap:anywhere]"><span className="sr-only">Loại từ điển: </span>{typeCode}</span>
                         <span className="inline-flex min-h-[44px] items-center text-sm font-semibold tabular-nums text-[#4c6272]">{entries.length.toLocaleString('vi-VN')} mục</span>
                       </summary>
