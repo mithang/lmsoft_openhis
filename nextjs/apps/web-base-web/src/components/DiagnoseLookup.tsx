@@ -13,12 +13,17 @@ import { browsePageLabel, clampCatalogPage } from './ServerPagedBrowse';
 // AA, đích chạm ≥44px cả hai chiều, viền focus-visible đặc;
 // nút phân trang biên dùng chữ phụ #425466 trên xám nhạt thay
 // mờ opacity (tương phản không phụ thuộc nền trang).
+// Vòng 63 S3 a11y: aria-disabled không phải disabled gốc nên
+// ở forced-colors trình duyệt không tự xám nút biên đang
+// khóa — chữ/viền khóa lấy GrayText hệ thống như vòng
+// 58/61/62, mang dấu ! vì lớp khóa thường dùng !text/!border,
+// giao diện thường giữ nguyên.
 const mau3PrimaryBtnCls =
   'min-h-[44px] min-w-[44px] !bg-[#003087] ![background-image:none] !text-white hover:!bg-[#00215c] hover:![background-image:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] !rounded-sm shadow-none';
 const mau3SecondaryBtnCls =
   'min-h-[44px] min-w-[44px] !bg-white ![background-image:none] !text-[#003087] !border !border-[#768692] hover:!bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] !rounded-sm shadow-none';
 const mau3PaginationDisabledCls =
-  'aria-disabled:cursor-not-allowed aria-disabled:!border-[#d0d7de] aria-disabled:!bg-[#f0f4f5] aria-disabled:!text-[#425466] aria-disabled:hover:!bg-[#f0f4f5]';
+  'aria-disabled:cursor-not-allowed aria-disabled:!border-[#d0d7de] aria-disabled:!bg-[#f0f4f5] aria-disabled:!text-[#425466] aria-disabled:hover:!bg-[#f0f4f5] aria-disabled:forced-colors:!border-[GrayText] aria-disabled:forced-colors:!text-[GrayText]';
 
 
 function cell(v: unknown): string {

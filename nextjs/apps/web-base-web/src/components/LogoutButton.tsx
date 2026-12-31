@@ -17,6 +17,10 @@ export function LogoutButton() {
   // về đầu trang, lỗi hiện ra mà không ai nhận) — aria-disabled
   // + guard busyRef đúng điều kiện cũ theo mẫu vòng 25 S4b,
   // lỗi kết quả nhận tiêu điểm qua vùng tabIndex -1.
+  // Vòng 63 S3 a11y: aria-disabled không phải disabled gốc nên
+  // ở forced-colors trình duyệt không tự xám nút đang khóa —
+  // chữ/viền khóa lấy GrayText hệ thống như vòng 58/61/62,
+  // giao diện thường giữ nguyên.
   const errorRef = useRef<HTMLSpanElement | null>(null);
   useEffect(() => {
     if (error && !busy) errorRef.current?.focus();
@@ -44,7 +48,7 @@ export function LogoutButton() {
           bên máy tính, ngoại lệ globals.css cho
           .his-session-action.text-slate-800 giữ chữ đậm này
           thay vì chữ sáng của thanh bên trên nền nút trắng. */}
-      <AppButton variant="secondary" className="his-session-action min-h-[44px] min-w-[44px] font-semibold text-[#003087] aria-disabled:cursor-not-allowed aria-disabled:border-[#d0d7de] aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#425466] aria-disabled:hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" aria-disabled={busy} aria-busy={busy || undefined} onClick={() => void logout()}>
+      <AppButton variant="secondary" className="his-session-action min-h-[44px] min-w-[44px] font-semibold text-[#003087] aria-disabled:cursor-not-allowed aria-disabled:border-[#d0d7de] aria-disabled:bg-[#f0f4f5] aria-disabled:text-[#425466] aria-disabled:hover:bg-[#f0f4f5] aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" aria-disabled={busy} aria-busy={busy || undefined} onClick={() => void logout()}>
         {busy ? 'Đang đăng xuất…' : 'Đăng xuất'}
       </AppButton>
       {/* dot-3352 mục #7 ReturnSSOHome: về trang chủ SSO sau đăng nhập
