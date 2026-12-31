@@ -3,6 +3,8 @@
 import {
   useEffect,
   useRef,
+  type FocusEvent as ReactFocusEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent,
   type ReactNode,
   type SyntheticEvent,
@@ -54,6 +56,19 @@ import { LogoutButton } from './LogoutButton';
 // khoản có mục đường dẫn riêng, chân trang ghi đúng tên trang
 // (route lạ ghi "Trang hiện tại", không gán thành Trang chủ) và
 // nút mở danh mục điện thoại hiện rõ "Đang xem: ..." có dấu.
+// Vòng 52 S2 web-base-web: rà a11y khung Shell (mẫu 3 trắng
+// trong nghiêm túc). Defect thật đã sửa: (1) hai landmark điều
+// hướng chính máy tính/điện thoại trùng một aria-label nên danh
+// sách landmark không phân biệt được; (2) nhóm menu đang xem chỉ
+// đậm/gạch chân bằng mắt, trình đọc màn hình không biết nhóm hiện
+// tại; (3) bàn phím chỉ có Tab/Escape — danh mục thả xuống không
+// đi bằng phím mũi tên/Home/End như menu ngang hệ thống bệnh viện
+// thật, và Tab qua khỏi thanh menu vẫn để danh mục mở che nội
+// dung; (4) landmark banner/main/contentinfo chưa khai tường
+// minh/tên. Nay nhãn điện thoại riêng, nhóm đang xem có chữ ẩn
+// cho trình đọc màn hình, mũi tên dọc/ngang + Home/End điều hướng
+// menu, tiêu điểm rời thanh menu thì đóng danh mục, landmark khai
+// rõ. Giữ nguyên menu/chức năng/phiên, không đổi màu/bố cục.
 // Vòng 29 S1: lối vào tự nguyện trang đổi mật khẩu (/doi-mat-khau)
 // chỉ hiện khi Shell phục vụ phiên đã đăng nhập có danh tính và
 // không ở chính trang đổi mật khẩu; phiên hạn chế
@@ -86,6 +101,27 @@ export function shellDropdownNeedsFlip(
   viewportWidth: number,
 ): boolean {
   return dropdownRight > viewportWidth - 16;
+}
+
+// Vòng 52 S2: chỉ số đích khi đi menu bằng bàn phím. Dọc
+// (ArrowDown/ArrowUp trong danh mục thả xuống), ngang
+// (ArrowLeft/ArrowRight giữa các nhóm menu ngang), Home/End về
+// đầu/cuối; vòng quanh hai đầu như menubar chuẩn. Phím khác hoặc
+// danh sách rỗng trả null để không chặn phím mặc định.
+export function shellMenuKeyIndex(
+  key: string,
+  index: number,
+  count: number,
+  orientation: 'vertical' | 'horizontal',
+): number | null {
+  if (count <= 0 || index < 0 || index >= count) return null;
+  const nextKey = orientation === 'vertical' ? 'ArrowDown' : 'ArrowRight';
+  const prevKey = orientation === 'vertical' ? 'ArrowUp' : 'ArrowLeft';
+  if (key === nextKey) return (index + 1) % count;
+  if (key === prevKey) return (index - 1 + count) % count;
+  if (key === 'Home') return 0;
+  if (key === 'End') return count - 1;
+  return null;
 }
 
 function resetShellDropdown(details: HTMLDetailsElement) {
@@ -342,6 +378,84 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
     positionShellDropdown(opened);
   };
 
+  // Vòng 52 S2: tiêu điểm rời hẳn thanh menu (Tab qua mục cuối
+  // hoặc Shift+Tab ngược ra) thì đóng danh mục đang mở để không
+  // che nội dung; relatedTarget rỗng (bấm chuột vào vùng không
+  // nhận tiêu điểm, chuyển sang cửa sổ khác) giữ nguyên vì
+  // pointerdown/Escape đã xử lý các trường hợp đó.
+  const closeMenusOnFocusLeave = (event: ReactFocusEvent<HTMLDivElement>) => {
+    const next = event.relatedTarget;
+    if (next instanceof Node && !event.currentTarget.contains(next)) {
+      event.currentTarget
+        .querySelectorAll('details[open]')
+        .forEach((d) => {
+          (d as HTMLDetailsElement).open = false;
+          resetShellDropdown(d as HTMLDetailsElement);
+        });
+    }
+  };
+
+  // Vòng 52 S2: phím mũi tên/Home/End trong thanh menu. Trên
+  // summary nhóm máy tính: ArrowDown mở danh mục và đưa tiêu
+  // điểm vào mục đầu, ArrowLeft/ArrowRight sang nhóm kề (đang mở
+  // nhóm nào thì mở luôn nhóm đích). Trên liên kết trong danh mục
+  // thả xuống/danh mục điện thoại: ArrowDown/ArrowUp/Home/End đi
+  // giữa các liên kết của chính danh mục đó. Tab/Escape giữ
+  // nguyên hành vi cũ.
+  const onMenubarKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement;
+    const summary = target.closest('summary');
+    if (summary && summary.closest('.his-menu-details')) {
+      const summaries = Array.from(
+        event.currentTarget.querySelectorAll<HTMLElement>(
+          '.his-menu-details > summary',
+        ),
+      );
+      const index = summaries.indexOf(summary as HTMLElement);
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        const details = summary.closest('details') as HTMLDetailsElement;
+        if (!details.open) details.open = true;
+        const first = details.querySelector<HTMLElement>('ul a');
+        requestAnimationFrame(() => first?.focus());
+        return;
+      }
+      const nextIndex = shellMenuKeyIndex(
+        event.key,
+        index,
+        summaries.length,
+        'horizontal',
+      );
+      if (nextIndex === null) return;
+      event.preventDefault();
+      const wasOpen = (summary.closest('details') as HTMLDetailsElement).open;
+      summaries[nextIndex].focus();
+      if (wasOpen) {
+        const nextDetails = summaries[nextIndex].closest(
+          'details',
+        ) as HTMLDetailsElement;
+        if (!nextDetails.open) nextDetails.open = true;
+      }
+      return;
+    }
+    const link = target.closest('a');
+    if (!link) return;
+    const container =
+      link.closest('.his-menu-details > ul') ??
+      link.closest('.his-nav-details > nav');
+    if (!container) return;
+    const links = Array.from(container.querySelectorAll<HTMLElement>('a'));
+    const nextIndex = shellMenuKeyIndex(
+      event.key,
+      links.indexOf(link as HTMLElement),
+      links.length,
+      'vertical',
+    );
+    if (nextIndex === null) return;
+    event.preventDefault();
+    links[nextIndex].focus();
+  };
+
   const renderItem = (item: { href: string; label: string }) => {
     const active = current?.href === item.href;
     return (
@@ -372,14 +486,14 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
       {/* Bỏ qua điều hướng — tới thẳng nội dung chính (bàn phím / screen reader). */}
       <a
         href="#base-web-main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:flex focus:min-h-[44px] focus:items-center focus:bg-[#ffdd00] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#212b32] focus:outline-none focus:ring-2 focus:ring-[#212b32]"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:flex focus:min-h-[44px] focus:min-w-[44px] focus:items-center focus:bg-[#ffdd00] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#212b32] focus:outline-none focus:ring-2 focus:ring-[#212b32]"
       >
         Bỏ qua điều hướng — tới nội dung chính
       </a>
       {/* Thanh trên xanh biển đậm phẳng một màu #003087, trải hết
           chiều ngang: thương hiệu bên trái, phiên + hành động phiên
           bên phải, xuống hàng gọn trên điện thoại. */}
-      <header className="his-topbar w-full bg-[#003087] text-white">
+      <header role="banner" className="his-topbar w-full bg-[#003087] text-white">
         <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6">
           <div className="his-brand relative min-w-0 flex-1">
             <Link
@@ -418,7 +532,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
           ngang thả xuống chứa đủ mục của nhóm. Điện thoại/máy tính
           bảng: một danh mục gọn mở ra liệt kê đủ nhóm/mục, cuộn
           trong khung nên không tràn ngang và không đẩy nội dung. */}
-      <div ref={menubarRef} className="his-menubar sticky top-0 z-30 w-full bg-white">
+      <div ref={menubarRef} onKeyDown={onMenubarKeyDown} onBlur={closeMenusOnFocusLeave} className="his-menubar sticky top-0 z-30 w-full bg-white">
         <nav aria-label="Điều hướng chính Base Web" className="hidden w-full lg:block">
           <ul className="flex w-full flex-wrap items-stretch px-2 sm:px-4">
             {NAV.map((g) => {
@@ -434,6 +548,12 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                       }`}
                     >
                       <span className="min-w-0 break-words">{g.group}</span>
+                  {current?.group === g.group ? (
+                    <span className="sr-only">(nhóm đang xem)</span>
+                  ) : null}
+                      {groupActive ? (
+                        <span className="sr-only">(nhóm đang xem)</span>
+                      ) : null}
                       <span className="shrink-0 text-xs font-medium text-[#4c6272]">
                         {g.items.length} mục
                       </span>
@@ -468,7 +588,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
             </span>
           </summary>
           <nav
-            aria-label="Điều hướng chính Base Web"
+            aria-label="Điều hướng chính Base Web trên điện thoại"
             className="max-h-[70vh] overflow-y-auto overscroll-contain border-t border-[#d8dde0] py-2"
           >
             {NAV.map((g) => (
@@ -489,6 +609,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
           giữa; chỉ đệm ngang 16px điện thoại / 24px máy tính. */}
       <main
         id="base-web-main-content"
+        aria-label="Nội dung chính"
         tabIndex={-1}
         className="his-main w-full min-w-0 flex-1 overflow-x-clip px-4 py-4 sm:px-6 sm:py-6"
       >
@@ -531,7 +652,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
           thái phiên kèm chữ, nhắc kiểm tra trước khi lưu; trải hết
           chiều ngang như nội dung, đệm dưới điện thoại tránh thanh
           điều hướng nhanh che mất (lớp vòng 35 trong globals.css). */}
-      <footer aria-label="Thông tin cổng quản trị" className="his-footer w-full bg-white px-4 py-4 text-sm text-[#4c6272] sm:px-6">
+      <footer role="contentinfo" aria-label="Thông tin cổng quản trị" className="his-footer w-full bg-white px-4 py-4 text-sm text-[#4c6272] sm:px-6">
         <div className="flex w-full min-w-0 flex-wrap items-center gap-x-5 gap-y-2">
           <p className="min-w-0 break-words">
             <strong className="font-bold text-[#003087]">Viet HIS — Base Web</strong>
