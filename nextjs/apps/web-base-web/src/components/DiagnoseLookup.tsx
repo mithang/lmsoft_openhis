@@ -275,7 +275,8 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
       </form>
 
       <section aria-label="Kết quả tra cứu chẩn đoán">
-        <p ref={totalRef} tabIndex={-1} role="status" aria-live="polite" className="flex min-h-[44px] w-full min-w-0 max-w-none flex-wrap items-center gap-2 break-words rounded-sm border border-[#d8dde0] bg-white border-l-4 border-l-[#003087] px-4 py-2 text-left forced-colors:border-l-[Highlight] text-sm font-semibold tabular-nums text-[#003087] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]" data-testid="chan-doan-total">
+        {/* Vòng 86 S3 a11y: đích tiêu điểm chương trình thêm lớp kiểu viền solid ở nhánh focus: — lớp độ dày/màu sẵn có không tự vẽ viền khi tiêu điểm không phải focus-visible (sau bấm chuột), kể cả forced-colors. */}
+        <p ref={totalRef} tabIndex={-1} role="status" aria-live="polite" className="flex min-h-[44px] w-full min-w-0 max-w-none flex-wrap items-center gap-2 break-words rounded-sm border border-[#d8dde0] bg-white border-l-4 border-l-[#003087] px-4 py-2 text-left forced-colors:border-l-[Highlight] text-sm font-semibold tabular-nums text-[#003087] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight] focus:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]" data-testid="chan-doan-total">
           <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">{loading
             ? 'Đang tải dữ liệu…'
             : result

@@ -129,9 +129,10 @@ export function OrgsClient() {
       </div>
     );
   }
+  // Vòng 86 S3 a11y: hộp tải nhận tiêu điểm chương trình khi thử tải lại thêm lớp kiểu viền solid ở nhánh focus: — lớp độ dày/màu sẵn có không tự vẽ viền khi không phải focus-visible, kể cả forced-colors.
   if (!orgs)
     return (
-      <p ref={loadingRef} tabIndex={-1} data-testid="orgs-loading" role="status" aria-live="polite" className="flex min-h-[96px] w-full min-w-0 max-w-none items-center gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight]">
+      <p ref={loadingRef} tabIndex={-1} data-testid="orgs-loading" role="status" aria-live="polite" className="flex min-h-[96px] w-full min-w-0 max-w-none items-center gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight] focus:outline">
         <span aria-hidden="true" className="his-crud-spinner shrink-0" />
         {/* Chữ trong span tối: màu chữ của hộp là #003087 để vạch trái globals.css (currentColor) đúng một xanh. */}
         <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Đang tải dữ liệu…</span>

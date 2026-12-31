@@ -265,7 +265,8 @@ export function ChargeFeeBrowse() {
         </div>
       </form>
 
-      <div ref={resultRef} tabIndex={-1} className="mt-4 w-full min-w-0 max-w-none bg-white text-left focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight]" data-testid="charge-category-result" aria-busy={loading || undefined}>
+      {/* Vòng 86 S3 a11y: đích tiêu điểm chương trình thêm lớp kiểu viền solid ở nhánh focus: — lớp độ dày/màu sẵn có không tự vẽ viền khi tiêu điểm không phải focus-visible (sau bấm chuột), kể cả forced-colors. */}
+      <div ref={resultRef} tabIndex={-1} className="mt-4 w-full min-w-0 max-w-none bg-white text-left focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight] focus:outline" data-testid="charge-category-result" aria-busy={loading || undefined}>
         {loading ? (
           <LoadingState label="Đang tải nhóm thu phí thật từ API gốc…" />
         ) : error ? (
@@ -276,7 +277,7 @@ export function ChargeFeeBrowse() {
           />
         ) : (
           <>
-            <p ref={countRef} tabIndex={-1} role="status" aria-live="polite" className="mb-3 flex min-h-[44px] w-full min-w-0 max-w-none flex-wrap items-center break-words bg-white py-2 text-left text-sm font-semibold tabular-nums text-[#1f2a33] [overflow-wrap:anywhere] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight]" data-testid="charge-category-count">
+            <p ref={countRef} tabIndex={-1} role="status" aria-live="polite" className="mb-3 flex min-h-[44px] w-full min-w-0 max-w-none flex-wrap items-center break-words bg-white py-2 text-left text-sm font-semibold tabular-nums text-[#1f2a33] [overflow-wrap:anywhere] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight] focus:outline" data-testid="charge-category-count">
               {(categories?.length ?? 0) === 0
                 ? 'Không tìm thấy nhóm thu phí nào với điều kiện trên.'
                 : `Tìm thấy ${(categories?.length ?? 0).toLocaleString('vi-VN')} nhóm thu phí thật.`}
@@ -356,7 +357,7 @@ export function ChargeFeeBrowse() {
                 <AppButton variant="secondary" aria-disabled={catPage <= 1} className={`${mau3SecondaryBtnCls} aria-disabled:cursor-not-allowed aria-disabled:!border-[#d0d7de] aria-disabled:!bg-[#f0f4f5] aria-disabled:!text-[#425466] aria-disabled:hover:!bg-[#f0f4f5] aria-disabled:forced-colors:!border-[GrayText] aria-disabled:forced-colors:!text-[GrayText]`} aria-label={browsePageLabel('prev', catPage - 1, 'nhóm thu phí', catPage <= 1 ? 'first' : undefined)} onClick={() => gotoCatPage(catPage - 1)}>
                   Trang trước
                 </AppButton>
-                <span ref={pageStatusRef} tabIndex={-1} role="status" aria-live="polite" className="inline-flex min-h-[44px] items-center px-1 py-2 text-sm font-semibold tabular-nums text-[#1f2a33] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight]">
+                <span ref={pageStatusRef} tabIndex={-1} role="status" aria-live="polite" className="inline-flex min-h-[44px] items-center px-1 py-2 text-sm font-semibold tabular-nums text-[#1f2a33] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight] focus:outline">
                   Trang {catPage.toLocaleString('vi-VN')} / {totalCatPages.toLocaleString('vi-VN')}
                 </span>
                 <AppButton
@@ -376,7 +377,7 @@ export function ChargeFeeBrowse() {
 
       {selected ? (
         <section id={panelId} aria-label="Hạng mục thu phí của nhóm đã chọn" className="mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white p-4 text-left shadow-none sm:p-5" data-testid="charge-items">
-          <h2 ref={panelHeadingRef} tabIndex={-1} className="flex w-full min-w-0 max-w-none flex-wrap items-center gap-2 rounded-sm bg-white text-left text-lg font-semibold text-[#1f2a33] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight]">
+          <h2 ref={panelHeadingRef} tabIndex={-1} className="flex w-full min-w-0 max-w-none flex-wrap items-center gap-2 rounded-sm bg-white text-left text-lg font-semibold text-[#1f2a33] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight] focus:outline">
             Hạng mục thu phí — nhóm <span className="font-mono text-sm font-semibold text-[#1f2a33]">{selected.dlCode}</span>
             <span className="min-w-0 break-words [overflow-wrap:anywhere]">({selected.dlmc})</span>
           </h2>
