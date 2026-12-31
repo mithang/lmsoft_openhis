@@ -2,7 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { formatLocalDate } from '@/lib/local-date';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { requireApiOperator } from '@/lib/require-operator';
 import { hasInvalidQueryParams } from '@/lib/query-param';
 import { hasUnexpectedBody } from '@/lib/request-body';
 import { isInvertedDateRange, queryDateParam } from '@/lib/date-param';
@@ -48,19 +48,20 @@ function monthRange(): { ksrq: string; jsrq: string } {
 }
 
 export async function GET(req: NextRequest) {
-  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
-  if (!operator) {
+  const guard = requireApiOperator(req);
+  if (!guard) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  const { operator, withRefresh } = guard;
   const sp = req.nextUrl.searchParams;
   // dot-1681: khóa query trùng/lạ bị bỏ qua im lặng + rơi mặc định.
   if (hasInvalidQueryParams(sp, ['status', 'ksrq', 'jsrq', 'dcl'])) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   // dot-1729: body GET lạ trước đây bị bỏ qua, trả dữ liệu phiên như
   // đã lọc theo body (xem lib/request-body); client thật GET không body.
   if (await hasUnexpectedBody(req)) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   const parsed = QuerySchema.safeParse({
     status: sp.get('status') ?? undefined,
@@ -69,7 +70,7 @@ export async function GET(req: NextRequest) {
     dcl: sp.get('dcl') ?? undefined,
   });
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   const range = monthRange();
   const ksrq = toDateTime(parsed.data.ksrq, false) ?? range.ksrq;
@@ -77,7 +78,7 @@ export async function GET(req: NextRequest) {
   // dot-1676: khoảng hiệu lực ngược trước đây lên gốc trả rỗng như
   // chưa gửi tin nào; nay 400.
   if (isInvertedDateRange(ksrq, jsrq)) {
-    return NextResponse.json({ ok: false, error: 'Từ ngày phải trước hoặc bằng Đến ngày' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Từ ngày phải trước hoặc bằng Đến ngày' }, { status: 400 }));
   }
   try {
     let data = await getSentNotices(
@@ -110,11 +111,11 @@ export async function GET(req: NextRequest) {
     } else {
       data = data.map(stripRow);
     }
-    return NextResponse.json({ ok: true, data, count: data.length });
+    return withRefresh(NextResponse.json({ ok: true, data, count: data.length }));
   } catch (e) {
-    return NextResponse.json(
+    return withRefresh(NextResponse.json(
       { ok: false, error: friendlyErrorMessage(e, 'Không tải được tin đã gửi') },
       { status: 502 },
-    );
+    ));
   }
 }

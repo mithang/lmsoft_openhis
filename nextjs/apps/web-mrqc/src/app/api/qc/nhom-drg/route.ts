@@ -1,6 +1,6 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
-import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { requireApiOperator } from '@/lib/require-operator';
 import { hasInvalidQueryParams } from '@/lib/query-param';
 import { hasUnexpectedBody } from '@/lib/request-body';
 import { DEMO_ORGANIZE_ID, groupByMedRecord, groupByMedRecordList } from '@/lib/manage-api';
@@ -26,20 +26,21 @@ import { buildDrgRecord, DrgRecordNotFoundError, VENDOR_EXAMPLE_RECORD } from '@
 const ZYH_RE = /^[A-Za-z0-9]{1,20}$/;
 
 export async function GET(req: NextRequest) {
-  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
-  if (!operator) {
+  const guard = requireApiOperator(req);
+  if (!guard) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  const { operator, withRefresh } = guard;
   const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
   const sp = req.nextUrl.searchParams;
   // dot-1681: khóa query trùng/lạ bị bỏ qua im lặng + rơi mặc định.
   if (hasInvalidQueryParams(sp, ['zyh', 'batch'])) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   // dot-1729: body GET lạ trước đây bị bỏ qua, trả dữ liệu phiên như
   // đã lọc theo body (xem lib/request-body); client thật GET không body.
   if (await hasUnexpectedBody(req)) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
 
   // dot-1676: batch chỉ '1' hoặc vắng (như tyzkxm dot-1668); giá trị
@@ -47,32 +48,32 @@ export async function GET(req: NextRequest) {
   // kèm zyh thì zyh bị bỏ qua im lặng. Client chỉ gửi một trong hai.
   const batch = sp.get('batch');
   if ((batch !== null && batch !== '1') || (batch === '1' && sp.get('zyh') !== null)) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
 
   try {
     if (batch === '1') {
       const real = await buildDrgRecord('01000', organizeId);
       const results = await groupByMedRecordList([real, VENDOR_EXAMPLE_RECORD], organizeId);
-      return NextResponse.json({
+      return withRefresh(NextResponse.json({
         ok: true,
         results: results.map((r) => ({
           ...r,
           isVendorExample: r.Index === VENDOR_EXAMPLE_RECORD.Index,
         })),
-      });
+      }));
     }
 
     const zyh = sp.get('zyh');
     if (!zyh || !ZYH_RE.test(zyh)) {
-      return NextResponse.json(
+      return withRefresh(NextResponse.json(
         { ok: false, error: 'Tham số zyh bắt buộc: 1–20 ký tự chữ/số (trừ khi batch=1)' },
         { status: 400 },
-      );
+      ));
     }
     const record = await buildDrgRecord(zyh, organizeId);
     const result = await groupByMedRecord(record, organizeId);
-    return NextResponse.json({
+    return withRefresh(NextResponse.json({
       ok: true,
       zyh,
       input: {
@@ -90,14 +91,14 @@ export async function GET(req: NextRequest) {
         drg: result.drg,
         messages: result.messages,
       },
-    });
+    }));
   } catch (e) {
     if (e instanceof DrgRecordNotFoundError) {
-      return NextResponse.json({ ok: false, error: e.message }, { status: 404 });
+      return withRefresh(NextResponse.json({ ok: false, error: e.message }, { status: 404 }));
     }
-    return NextResponse.json(
+    return withRefresh(NextResponse.json(
       { ok: false, error: friendlyErrorMessage(e, 'Không nhóm được DRG') },
       { status: 502 },
-    );
+    ));
   }
 }

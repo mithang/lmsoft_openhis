@@ -1,7 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { requireApiOperator } from '@/lib/require-operator';
 import { DEMO_ORGANIZE_ID, modifyApplyApprove } from '@/lib/manage-api';
 import { updateApplyStatus } from '@/lib/mrqc-api';
 import { resolveOperatorDepartmentCode } from '@/lib/baseapi';
@@ -38,26 +38,27 @@ const BodySchema = z.object({
 }).strict();
 
 export async function POST(req: NextRequest) {
-  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
-  if (!operator) {
+  const guard = requireApiOperator(req);
+  if (!guard) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  const { operator, withRefresh } = guard;
   // dot-1688: route không nhận query — khóa lạ (vd organizeId=...,
   // dryRun=1 ở POST ghi) trước đây bị bỏ qua im lặng, trả/ghi dữ liệu
   // của phiên như đã lọc/chạy thử đúng ý người gọi (dot-1681 mới chặn
   // route có param). Client thật không gửi query; 401 giữ trước 400.
   if (hasInvalidQueryParams(req.nextUrl.searchParams, [])) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   // dot-1715: body JSON nhưng Content-Type không kiểm — text/plain
   // (simple request, không preflight) vẫn parse+ghi thật; client thật
   // gửi application/json. 415 trước parse/ghi, 401/query guard vẫn trước.
   if (!hasJsonContentType(req)) {
-    return NextResponse.json({ ok: false, error: 'Định dạng nội dung yêu cầu không được hỗ trợ' }, { status: 415 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Định dạng nội dung yêu cầu không được hỗ trợ' }, { status: 415 }));
   }
   const parsed = BodySchema.safeParse(await parseJsonBody(req));
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, error: 'Thiếu danh sách đơn cần phê duyệt' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Thiếu danh sách đơn cần phê duyệt' }, { status: 400 }));
   }
   const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
   const userCode = (operator.userCode ?? operator.rygh ?? '').trim();
@@ -68,33 +69,33 @@ export async function POST(req: NextRequest) {
   // Lấy khoa thật qua BuildLoginStatusOpr (lib/baseapi); thiếu hẳn thì chặn
   // rõ TRƯỚC mọi ghi, không gửi param rỗng xuống backend, không bịa khoa.
   if (!userCode) {
-    return NextResponse.json(
+    return withRefresh(NextResponse.json(
       { ok: false, error: 'Phê duyệt thất bại, phiên đăng nhập thiếu mã người phê duyệt, vui lòng đăng nhập lại' },
       { status: 409 },
-    );
+    ));
   }
   let deptCode: string;
   try {
     deptCode = (await resolveOperatorDepartmentCode(operator)) ?? '';
   } catch {
-    return NextResponse.json(
+    return withRefresh(NextResponse.json(
       { ok: false, error: 'Phê duyệt thất bại, không lấy được khoa phê duyệt từ phiên đăng nhập, vui lòng đăng nhập lại' },
       { status: 502 },
-    );
+    ));
   }
   if (!deptCode) {
-    return NextResponse.json(
+    return withRefresh(NextResponse.json(
       { ok: false, error: 'Phê duyệt thất bại, phiên đăng nhập thiếu khoa phê duyệt, vui lòng đăng nhập lại hoặc liên hệ quản trị' },
       { status: 409 },
-    );
+    ));
   }
   try {
     const central = await modifyApplyApprove(parsed.data.shbhlist, userCode, deptCode, organizeId);
     if (!central) {
-      return NextResponse.json(
+      return withRefresh(NextResponse.json(
         { ok: false, error: 'Phê duyệt thất bại, vui lòng làm mới danh sách chờ phê duyệt' },
         { status: 409 },
-      );
+      ));
     }
     // dot-460: bước 2 trả false/ném lỗi thì KHÔNG báo thành công giả và
     // không báo thất bại toàn bộ — central đã phê duyệt, chỉ cập nhật cục
@@ -105,19 +106,19 @@ export async function POST(req: NextRequest) {
     try {
       local = await updateApplyStatus(parsed.data.shbhlist, deptCode, userCode, organizeId);
     } catch {
-      return NextResponse.json({ ok: false, error: localError }, { status: 502 });
+      return withRefresh(NextResponse.json({ ok: false, error: localError }, { status: 502 }));
     }
     if (!local) {
-      return NextResponse.json({ ok: false, error: localError }, { status: 409 });
+      return withRefresh(NextResponse.json({ ok: false, error: localError }, { status: 409 }));
     }
-    return NextResponse.json({ ok: true, message: 'Phê duyệt thành công' });
+    return withRefresh(NextResponse.json({ ok: true, message: 'Phê duyệt thành công' }));
   } catch (e) {
     // ApiClient ném "HTTP <mã>" thô khi backend lỗi transport — không đưa
     // nguyên văn ra UI, thay bằng thông báo tiếng Việt rõ (dot-460).
     const msg = friendlyErrorMessage(e, 'Phê duyệt thất bại');
-    return NextResponse.json(
+    return withRefresh(NextResponse.json(
       { ok: false, error: /^HTTP \d+$/.test(msg) ? 'Phê duyệt thất bại, máy chủ không phản hồi đúng, vui lòng thử lại' : msg },
       { status: 502 },
-    );
+    ));
   }
 }

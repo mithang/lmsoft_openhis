@@ -1,7 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { requireApiOperator } from '@/lib/require-operator';
 import { DEMO_ORGANIZE_ID, sendQcNotice } from '@/lib/manage-api';
 import { bodyDateParam } from '@/lib/date-param';
 import { hasInvalidQueryParams } from '@/lib/query-param';
@@ -59,26 +59,27 @@ const BodySchema = z.object({
 }).strict();
 
 export async function POST(req: NextRequest) {
-  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
-  if (!operator) {
+  const guard = requireApiOperator(req);
+  if (!guard) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  const { operator, withRefresh } = guard;
   // dot-1688: route không nhận query — khóa lạ (vd organizeId=...,
   // dryRun=1 ở POST ghi) trước đây bị bỏ qua im lặng, trả/ghi dữ liệu
   // của phiên như đã lọc/chạy thử đúng ý người gọi (dot-1681 mới chặn
   // route có param). Client thật không gửi query; 401 giữ trước 400.
   if (hasInvalidQueryParams(req.nextUrl.searchParams, [])) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   // dot-1715: body JSON nhưng Content-Type không kiểm — text/plain
   // (simple request, không preflight) vẫn parse+ghi thật; client thật
   // gửi application/json. 415 trước parse/ghi, 401/query guard vẫn trước.
   if (!hasJsonContentType(req)) {
-    return NextResponse.json({ ok: false, error: 'Định dạng nội dung yêu cầu không được hỗ trợ' }, { status: 415 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Định dạng nội dung yêu cầu không được hỗ trợ' }, { status: 415 }));
   }
   const parsed = BodySchema.safeParse(await parseJsonBody(req));
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, error: 'Thiếu người nhận, nội dung tin hoặc ngày kiểm soát/thời hạn xử lý không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Thiếu người nhận, nội dung tin hoặc ngày kiểm soát/thời hạn xử lý không hợp lệ' }, { status: 400 }));
   }
   try {
     const ids = await sendQcNotice(
@@ -87,11 +88,11 @@ export async function POST(req: NextRequest) {
       operator.userCode ?? operator.rygh ?? '',
       operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
     );
-    return NextResponse.json({ ok: true, message: 'Gửi tin nhắn kiểm soát chất lượng thành công', data: ids, count: ids.length });
+    return withRefresh(NextResponse.json({ ok: true, message: 'Gửi tin nhắn kiểm soát chất lượng thành công', data: ids, count: ids.length }));
   } catch (e) {
-    return NextResponse.json(
+    return withRefresh(NextResponse.json(
       { ok: false, error: friendlyErrorMessage(e, 'Gửi tin nhắn thất bại') },
       { status: 502 },
-    );
+    ));
   }
 }

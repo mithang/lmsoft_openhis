@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   fetchSysUserPage,
   findUserByAccount,
-  getUsersOperator,
   usersError,
   usersUnauthorized,
 } from '@/lib/users';
+import { requireApiOperator } from '@/lib/require-operator';
 import { stripPayload } from '@/lib/strip-payload';
 import { hasInvalidQueryParams } from '@/lib/query-param';
 import { hasUnexpectedBody } from '@/lib/request-body';
@@ -24,28 +24,29 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ account: string }> },
 ) {
-  const operator = getUsersOperator(req);
-  if (!operator) return usersUnauthorized();
+  const guard = requireApiOperator(req);
+  if (!guard) return usersUnauthorized();
+  const { operator, withRefresh } = guard;
   // dot-1688: route không nhận query — khóa lạ (vd organizeId=...,
   // dryRun=1 ở POST ghi) trước đây bị bỏ qua im lặng, trả/ghi dữ liệu
   // của phiên như đã lọc/chạy thử đúng ý người gọi (dot-1681 mới chặn
   // route có param). Client thật không gửi query; 401 giữ trước 400.
   if (hasInvalidQueryParams(req.nextUrl.searchParams, [])) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   // dot-1729: body GET lạ trước đây bị bỏ qua, trả dữ liệu phiên như
   // đã lọc theo body (xem lib/request-body); client thật GET không body.
   if (await hasUnexpectedBody(req)) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   // dot-1799: '%' trần trong segment ném URIError thành 500 thay vì
   // 400/404 — decodeAccountParam giữ nguyên segment thô khi lỗi.
   const account = decodeAccountParam((await params).account ?? '').trim();
   if (!account) {
-    return NextResponse.json(
+    return withRefresh(NextResponse.json(
       { ok: false, error: 'Thiếu mã tài khoản', kind: 'VALIDATION' },
       { status: 400 },
-    );
+    ));
   }
   try {
     // dot-1799: trước đây chỉ lấy 10 dòng đầu của keyword=account rồi
@@ -74,18 +75,18 @@ export async function GET(
       if (page.rows.length === 0 || scanned >= page.total) break;
     }
     if (!row) {
-      return NextResponse.json(
+      return withRefresh(NextResponse.json(
         { ok: false, error: 'Không tìm thấy người dùng', kind: 'NOT_FOUND' },
         { status: 404 },
-      );
+      ));
     }
-    return NextResponse.json({
+    return withRefresh(NextResponse.json({
       ok: true,
       data: stripPayload(row, ['organizeId', 'topOrganizeId']),
       source: { endpoint: 'api/sysuser/GetSysUserPage' },
       orgFiltered: true,
-    });
+    }));
   } catch (e) {
-    return usersError(e, 'thông tin người dùng');
+    return usersError(e, 'thông tin người dùng', req);
   }
 }
