@@ -46,6 +46,18 @@ export function describeOperationalError(raw?: string | null): string {
  * không trả số liệu thì hiện cảnh báo tiếng Việt có dấu kèm nút thử
  * lại/điều hướng, KHÔNG vẽ biểu đồ/bảng số 0 giả.
  */
+/**
+ * Vòng 56 S2: đệm trái tối thiểu cho nhãn trục tung của biểu đồ
+ * số người khám. Nhãn cỡ chữ 12, mỗi ký tự số/dấu chấm nghìn
+ * rộng tối đa khoảng 7,5px; cộng 6px khoảng cách tới trục và
+ * 6px lề mép trái, không bao giờ nhỏ hơn đệm cũ 52 để biểu đồ
+ * số nhỏ giữ nguyên hình. Hàm thuần để test khóa ngưỡng cắt chữ.
+ */
+export function visitNumChartPadLeft(tickLabels: string[]): number {
+  const longest = Math.max(0, ...tickLabels.map((label) => label.length));
+  return Math.max(52, Math.ceil(longest * 7.5) + 12);
+}
+
 export function VisitNumChart({ data, error }: { data: VisitNumData | null; error?: string }) {
   if (!data || !data.hasData) {
     return (
@@ -95,9 +107,21 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
   const max = Math.max(1, ...data.months.flatMap((m) => [m.outpatient, m.inpatient]));
   const W = 720;
   const H = 220;
-  const PAD = 52;
-  const x = (i: number) => PAD + (i * (W - PAD - 28)) / 11;
-  const y = (v: number) => H - PAD - (v / max) * (H - PAD * 2);
+  // Vòng 56 S2 mẫu 3: đệm trái của biểu đồ tính theo nhãn trục
+  // tung dài nhất thay vì cố định 52 — nhãn căn phải tại x=46 nên
+  // khi số khám tháng đạt 100.000 (nhãn 7 ký tự, rộng khoảng
+  // 50px ở cỡ chữ 12) chữ số đầu bị cắt khỏi mép trái SVG, số
+  // càng lớn càng mất nhiều chữ số và người xem đọc sai thang.
+  // Đệm phải 36 thay vì 28 để nhãn "Tháng 12" căn giữa tại điểm
+  // cuối không chạm mép phải. Màu trắng/xám/một xanh #003087,
+  // dữ liệu, nhãn truy cập và data-testid giữ nguyên.
+  const ticks = [0, 0.25, 0.5, 0.75, 1];
+  const tickLabels = ticks.map((f) => formatNumber(Math.round(max * f)));
+  const PAD_LEFT = visitNumChartPadLeft(tickLabels);
+  const PAD_RIGHT = 36;
+  const PAD_Y = 52;
+  const x = (i: number) => PAD_LEFT + (i * (W - PAD_LEFT - PAD_RIGHT)) / 11;
+  const y = (v: number) => H - PAD_Y - (v / max) * (H - PAD_Y * 2);
   const line = (key: 'outpatient' | 'inpatient') =>
     data.months.map((m, i) => `${x(i)},${y(m[key])}`).join(' ');
   // Vòng 35 S2 mẫu 3: trắng/xám + một xanh #003087 (nội trú xám nét
@@ -150,16 +174,16 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
           role="img"
           aria-label={`Biểu đồ đường số lượng người khám 12 tháng: ngoại trú tổng ${formatNumber(data.outpatientTotal)} người, nội trú tổng ${formatNumber(data.inpatientTotal)} người`}
         >
-          <text x={PAD} y={16} fontSize="13" fontWeight="600" fill="#5A6B76">Số người</text>
-          {[0, 0.25, 0.5, 0.75, 1].map((f) => (
+          <text x={PAD_LEFT} y={16} fontSize="13" fontWeight="600" fill="#5A6B76">Số người</text>
+          {ticks.map((f, tickIndex) => (
             <g key={f} aria-hidden="true">
-              <line x1={PAD} y1={y(max * f)} x2={W - 28} y2={y(max * f)} stroke="#D0D7DE" strokeWidth="1" />
-              <text x={PAD - 6} y={y(max * f) + 4} textAnchor="end" fontSize="12" fill="#5A6B76">
-                {formatNumber(Math.round(max * f))}
+              <line x1={PAD_LEFT} y1={y(max * f)} x2={W - PAD_RIGHT} y2={y(max * f)} stroke="#D0D7DE" strokeWidth="1" />
+              <text x={PAD_LEFT - 6} y={y(max * f) + 4} textAnchor="end" fontSize="12" fill="#5A6B76">
+                {tickLabels[tickIndex]}
               </text>
             </g>
           ))}
-          <line x1={PAD} y1={H - PAD} x2={W - 28} y2={H - PAD} stroke="#768692" />
+          <line x1={PAD_LEFT} y1={H - PAD_Y} x2={W - PAD_RIGHT} y2={H - PAD_Y} stroke="#768692" />
           <polyline points={line('outpatient')} fill="none" stroke="#003087" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
           <polyline points={line('inpatient')} fill="none" stroke="#768692" strokeWidth="2.5" strokeDasharray="6 3" strokeLinecap="round" strokeLinejoin="round" />
           {data.months.map((m, i) => (
