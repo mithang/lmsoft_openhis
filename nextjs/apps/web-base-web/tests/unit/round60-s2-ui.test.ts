@@ -164,9 +164,12 @@ describe('vòng 60 S2 — vạch trái hộp cảnh báo/trạng thái đúng m�
     );
 
     const charge = strip(read('src/components/ChargeFeeBrowse.tsx'));
+    // Vòng 70 S2: hộp gợi ý hết viền đứt, bo nhỏ trắng hết
+    // ngang căn trái, vẫn vạch trái một xanh chữ tối.
     expect(charge).toContain(
-      'border border-dashed border-[#d0d7de] bg-white border-l-4 border-l-[#003087] px-4 py-3 text-sm font-medium text-[#003087]',
+      'rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left text-sm font-medium text-[#003087] shadow-none',
     );
+    expect(charge).not.toContain('border-dashed');
     expect(charge).toContain(
       '<span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Chọn “Xem hạng mục”',
     );

@@ -32,6 +32,11 @@ import { Mau3ErrorState as ErrorState, Mau3LoadingState as LoadingState, mau3Emp
  * Highlight ở forced-colors; vùng kết quả/dòng đếm là đích
  * tiêu điểm chương trình nên dùng viền focus: thật, bấm chuột
  * tìm/phân trang xong vẫn thấy tiêu điểm ở đâu.
+ * Vòng 70 S2 mẫu 3: khung gốc/biểu mẫu tìm/vùng kết quả/
+ * dòng đếm/hàng nút/phân trang trắng trải hết chiều ngang
+ * căn trái, biểu mẫu tìm vạch trái một xanh #003087 bo nhỏ,
+ * khung bảng bỏ giới hạn chiều rộng mâu thuẫn với w-full. Chỉ trình
+ * bày — không đổi API, nghiệp vụ, route hay data-testid.
  */
 
 /**
@@ -137,7 +142,7 @@ export interface ServerPagedBrowseProps {
 // trình bày — không
 // đổi logic dữ liệu/ghi/API/aria/data-testid/đích chạm 44px.
 const mau3TableCls =
-  'his-crud-table his-crud-scroll w-full max-w-full overflow-x-auto border border-[#d0d7de] bg-white shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] [&_table]:w-full [&_table]:!bg-white [&_thead_th]:!bg-[#f0f4f5] [&_thead_th]:![background-image:none] [&_thead_th]:!text-[#1f2a33] [&_thead_th]:font-bold [&_thead_th]:!border-b [&_thead_th]:!border-[#d0d7de] [&_thead_th]:![box-shadow:inset_0_-1px_0_#d0d7de] [&_tbody_tr]:!bg-white [&_tbody_tr:hover]:!bg-[#f0f4f5] [&_tbody_tr:focus-within_td]:!bg-[#f0f4f5] [&_tbody_td]:!border-b [&_tbody_td]:!border-[#e5e9ec] [&>div]:!rounded-none [&>div]:!border-0 ![scrollbar-color:#768692_#f0f4f5] [&_.his-crud-spinner]:![border-color:#003087_#d0d7de_#d0d7de] [&_tbody_td]:!text-[#1f2a33] [&_tbody_td]:align-middle [&_button:focus-visible]:!shadow-none [&_a:focus-visible]:!shadow-none' + ' ' + mau3EmptyTableCls;
+  'his-crud-table his-crud-scroll w-full min-w-0 max-w-none overflow-x-auto rounded-sm border border-[#d0d7de] bg-white text-left shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] [&_table]:w-full [&_table]:!bg-white [&_thead_th]:!bg-[#f0f4f5] [&_thead_th]:![background-image:none] [&_thead_th]:!text-[#1f2a33] [&_thead_th]:font-bold [&_thead_th]:!border-b [&_thead_th]:!border-[#d0d7de] [&_thead_th]:![box-shadow:inset_0_-1px_0_#d0d7de] [&_tbody_tr]:!bg-white [&_tbody_tr:hover]:!bg-[#f0f4f5] [&_tbody_tr:focus-within_td]:!bg-[#f0f4f5] [&_tbody_td]:!border-b [&_tbody_td]:!border-[#e5e9ec] [&>div]:!rounded-none [&>div]:!border-0 ![scrollbar-color:#768692_#f0f4f5] [&_.his-crud-spinner]:![border-color:#003087_#d0d7de_#d0d7de] [&_tbody_td]:!text-[#1f2a33] [&_tbody_td]:align-middle [&_button:focus-visible]:!shadow-none [&_a:focus-visible]:!shadow-none' + ' ' + mau3EmptyTableCls;
 const mau3PrimaryBtnCls =
   'min-h-[44px] min-w-[44px] !bg-[#003087] ![background-image:none] !text-white hover:!bg-[#00215c] hover:![background-image:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] !rounded-sm shadow-none';
 // Vòng 61 S3 a11y: nút phân trang biên aria-disabled lấy
@@ -341,20 +346,20 @@ export function ServerPagedBrowse({
   }
 
   return (
-    <div className="his-crud mt-4 w-full max-w-none bg-white text-[#1f2a33]" data-testid="server-paged-browse">
+    <div className="his-crud mt-4 w-full min-w-0 max-w-none bg-white text-left text-[#1f2a33]" data-testid="server-paged-browse">
       <form
         onSubmit={onSubmit}
-        className="flex w-full flex-col gap-3 rounded-none border border-[#d0d7de] bg-white p-4 shadow-none"
+        className="flex w-full min-w-0 max-w-none flex-col gap-3 rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white p-4 text-left shadow-none"
         role="search"
         aria-label={`Điều kiện tìm kiếm: ${caption}`}
       >
-        <p className="text-sm leading-relaxed text-[#425466]">
+        <p className="w-full min-w-0 max-w-none bg-white text-left text-sm leading-relaxed text-[#425466]">
           Tra cứu chỉ đọc: nhập điều kiện rồi bấm nút tìm kiếm, kết quả phân trang phía máy chủ.
         </p>
         {fields.length > 0 ? (
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid w-full min-w-0 max-w-none gap-3 bg-white text-left md:grid-cols-2 xl:grid-cols-3">
             {fields.map((f) => (
-              <label key={f.name} className="flex min-w-0 flex-col gap-1 text-sm font-medium text-[#1f2a33]">
+              <label key={f.name} className="flex w-full min-w-0 max-w-none flex-col gap-1 bg-white text-left text-sm font-medium text-[#1f2a33]">
                 {f.label}
                 {f.options ? (
                   <select
@@ -385,7 +390,7 @@ export function ServerPagedBrowse({
             ))}
           </div>
         ) : null}
-        <div>
+        <div className="w-full min-w-0 max-w-none bg-white text-left">
           {/* Vòng 40 S4 a11y: như ChargeFeeBrowse — bỏ loading gốc
               (disabled gỡ tiêu điểm, mờ dưới AA), giữ aria-busy. */}
           <AppButton type="submit" aria-busy={loading || undefined} className={mau3PrimaryBtnCls} aria-label={`${searchLabel} — ${caption}`}>
@@ -394,7 +399,7 @@ export function ServerPagedBrowse({
         </div>
       </form>
 
-      <div ref={resultRef} tabIndex={-1} className="mt-4 w-full min-w-0 focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight]" data-testid="server-paged-result" aria-busy={loading || undefined}>
+      <div ref={resultRef} tabIndex={-1} className="mt-4 w-full min-w-0 max-w-none bg-white text-left focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight]" data-testid="server-paged-result" aria-busy={loading || undefined}>
         {loading ? (
           <LoadingState label="Đang tải dữ liệu thật từ API gốc…" />
         ) : error ? (
@@ -405,7 +410,7 @@ export function ServerPagedBrowse({
           />
         ) : (
           <>
-            <p ref={countRef} tabIndex={-1} role="status" aria-live="polite" className="mb-2 flex min-h-[44px] w-full max-w-full items-center break-words py-2 text-sm font-semibold tabular-nums text-[#1f2a33] [overflow-wrap:anywhere] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight]" data-testid="server-paged-count">
+            <p ref={countRef} tabIndex={-1} role="status" aria-live="polite" className="mb-2 flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words bg-white py-2 text-left text-sm font-semibold tabular-nums text-[#1f2a33] [overflow-wrap:anywhere] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight]" data-testid="server-paged-count">
               {total === 0
                 ? 'Không tìm thấy dòng dữ liệu nào với điều kiện trên.'
                 : `Tìm thấy ${total.toLocaleString('vi-VN')} dòng dữ liệu thật (đang xem trang ${page.toLocaleString('vi-VN')} / ${totalPages.toLocaleString('vi-VN')}).`}
@@ -453,7 +458,7 @@ export function ServerPagedBrowse({
             />
             </div>
             {total === 0 ? (
-              <div className="mt-3 flex flex-wrap items-center gap-2">
+              <div className="mt-3 flex w-full min-w-0 max-w-none flex-wrap items-center gap-2 bg-white text-left">
                 <button
                   type="button"
                   // Vòng 60 S3 (a11y, nhãn trong tên WCAG 2.5.3):
@@ -473,7 +478,7 @@ export function ServerPagedBrowse({
               </div>
             ) : null}
             {totalPages > 1 ? (
-              <nav aria-label={`Phân trang ${caption}`} className="mt-3 flex flex-wrap items-center gap-2" data-testid="server-pagination">
+              <nav aria-label={`Phân trang ${caption}`} className="mt-3 flex w-full min-w-0 max-w-none flex-wrap items-center gap-2 bg-white text-left" data-testid="server-pagination">
                 <AppButton variant="secondary" aria-disabled={page <= 1} className={`${mau3SecondaryBtnCls} aria-disabled:cursor-not-allowed aria-disabled:!border-[#d0d7de] aria-disabled:!bg-[#f0f4f5] aria-disabled:!text-[#425466] aria-disabled:hover:!bg-[#f0f4f5] aria-disabled:forced-colors:!border-[GrayText] aria-disabled:forced-colors:!text-[GrayText]`} aria-label={browsePageLabel('prev', page - 1, caption, page <= 1 ? 'first' : undefined)} onClick={() => gotoPage(page - 1)}>
                   Trang trước
                 </AppButton>

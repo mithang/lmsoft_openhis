@@ -116,14 +116,14 @@ describe('vòng 67 S3 — viền tiêu điểm có Highlight ở forced-colors',
 describe('vòng 67 S3 — đích tiêu điểm chương trình thấy được cả khi bấm chuột', () => {
   it('ChargeFeeBrowse: vùng kết quả/đếm/trạng thái trang/tiêu đề panel dùng viền focus:', () => {
     expect(charge).toContain(
-      'ref={resultRef} tabIndex={-1} className="mt-4 w-full min-w-0 focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight]"',
+      'ref={resultRef} tabIndex={-1} className="mt-4 w-full min-w-0 max-w-none bg-white text-left focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight]"', // vòng 70 S2: vùng kết quả trắng hết ngang căn trái
     );
     expect(count(charge, 'focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight]')).toBe(4);
   });
 
   it('ServerPagedBrowse: vùng kết quả/đếm dùng viền focus:, vùng bảng giữ focus-visible', () => {
     expect(browse).toContain(
-      'ref={resultRef} tabIndex={-1} className="mt-4 w-full min-w-0 focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight]"',
+      'ref={resultRef} tabIndex={-1} className="mt-4 w-full min-w-0 max-w-none bg-white text-left focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight]"', // vòng 70 S2: vùng kết quả trắng hết ngang căn trái
     );
     expect(count(browse, 'focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight]')).toBe(2);
     expect(browse).toContain('role="region" aria-label={`Bảng dữ liệu: ${caption}, cuộn ngang để xem thêm cột`} tabIndex={0}');

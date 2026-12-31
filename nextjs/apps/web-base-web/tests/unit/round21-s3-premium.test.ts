@@ -63,7 +63,8 @@ describe('vòng 21 S3 tra cứu mẫu 3 + chỉ đọc (cập nhật vòng 36 S1
   });
 
   it('đầu mục nhóm thu phí tiêu đề + chữ chỉ đọc đạt AA', () => {
-    expect(fee).toContain('<h2 className="min-w-0 text-lg font-bold text-[#1f2a33]">Nhóm thu phí</h2>');
+    // Vòng 70 S2: tiêu đề trắng căn trái tường minh mẫu 3.
+    expect(fee).toContain('<h2 className="min-w-0 bg-white text-left text-lg font-bold text-[#1f2a33]">Nhóm thu phí</h2>');
     expect(fee).toContain('<span className="shrink-0 text-sm font-medium text-[#425466]">Tra cứu chỉ đọc</span>');
     expect(contrast('425466', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('1F2A33', 'FFFFFF')).toBeGreaterThanOrEqual(7);
@@ -118,10 +119,13 @@ describe('vòng 21 S3 đếm/phân trang vi-VN + khung nhóm đã chọn', () =>
     expect(browse).toContain('data-testid="server-pagination"');
   });
 
-  it('hạng mục nhóm đã chọn khung trắng full chiều rộng, chưa chọn là khung đứt có hướng dẫn', () => {
+  it('hạng mục nhóm đã chọn khung trắng full chiều rộng, chưa chọn là hộp vạch trái có hướng dẫn', () => {
     expect(fee).toContain('data-testid="charge-items"');
-    expect(fee).toContain('mt-6 w-full rounded-none border border-[#d0d7de] bg-white p-4 shadow-none sm:p-5');
-    expect(fee).toContain('border border-dashed border-[#d0d7de] bg-white');
+    // Vòng 70 S2: panel/hộp gợi ý vạch trái một xanh, bo
+    // nhỏ, trắng hết ngang căn trái, hết viền đứt mẫu cũ.
+    expect(fee).toContain('mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white p-4 text-left shadow-none sm:p-5');
+    expect(fee).toContain('rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left text-sm font-medium text-[#003087] shadow-none');
+    expect(fee).not.toContain('border-dashed');
     expect(fee).toContain('Chọn “Xem hạng mục” ở 1 nhóm để xem các hạng mục thu phí thuộc nhóm đó.');
     expect(contrast('425466', 'FFFFFF')).toBeGreaterThanOrEqual(4.5);
   });
