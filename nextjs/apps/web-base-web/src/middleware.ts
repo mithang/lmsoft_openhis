@@ -50,6 +50,32 @@ import { applySecurityHeaders } from '@/lib/security-headers';
  * matcher; matcher giữ nguyên loại trừ _next/static, _next/image,
  * favicon.ico. Không mở trang/API trong nào — khóa dot3388 test.
  */
+
+/**
+ * Vòng 48 S4: hai header nội bộ chỉ middleware được đặt —
+ * x-adopt-next (route sso-adopt đọc làm đích dự phòng) và
+ * CURRENT_PATH_HEADER (requireOperator đọc làm deep link khi
+ * phiên chết). Trước đây chỉ nhánh rewrite adopt/trang có
+ * cookie phiên mới ghi đè; nhánh exempt, API có phiên và
+ * rewrite /login để giá trị client tự khai đi nguyên vẹn tới
+ * handler/trang đích như thể middleware đã đặt. Mọi nhánh qua
+ * thẳng/rewrite vì thế đều dựng request headers qua helper
+ * này: xóa cả hai, rồi chỉ đặt lại giá trị thật ở đúng nhánh
+ * cần. Next server xóa header gốc không nằm trong danh sách
+ * ghi đè của middleware, nên vắng mặt ở đây là bị chặn thật.
+ */
+const INTERNAL_REQUEST_HEADERS = ['x-adopt-next', CURRENT_PATH_HEADER] as const;
+
+function requestHeadersWithoutInternal(
+  req: NextRequest,
+  internal?: readonly [string, string],
+): Headers {
+  const headers = new Headers(req.headers);
+  for (const name of INTERNAL_REQUEST_HEADERS) headers.delete(name);
+  if (internal) headers.set(internal[0], internal[1]);
+  return headers;
+}
+
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   // Vòng 40 S5: mọi nhánh response (qua thẳng, rewrite /login,
@@ -138,7 +164,11 @@ export function middleware(req: NextRequest) {
     pathname === '/icon-512.png' ||
     pathname === '/icon-maskable-512.png'
   ) {
-    return secure(NextResponse.next());
+    return secure(
+      NextResponse.next({
+        request: { headers: requestHeadersWithoutInternal(req) },
+      }),
+    );
   }
   if (!req.cookies.get(SESSION_COOKIE)?.value) {
     if (pathname.startsWith('/api/')) {
@@ -165,13 +195,19 @@ export function middleware(req: NextRequest) {
       // Rewrite làm mất searchParams đặt trên URL (chứng minh live
       // 2026-12-13 ở dot-91: deep link rơi về `/`) — mang đích theo bằng header
       // request, route adopt đọc làm dự phòng (xem adoptTargetFromRequest).
-      const requestHeaders = new Headers(req.headers);
-      requestHeaders.set('x-adopt-next', pathname + req.nextUrl.search);
+      const requestHeaders = requestHeadersWithoutInternal(req, [
+        'x-adopt-next',
+        pathname + req.nextUrl.search,
+      ]);
       return secure(
         NextResponse.rewrite(adopt, { request: { headers: requestHeaders } }),
       );
     }
-    return secure(NextResponse.rewrite(new URL('/login', req.url)));
+    return secure(
+      NextResponse.rewrite(new URL('/login', req.url), {
+        request: { headers: requestHeadersWithoutInternal(req) },
+      }),
+    );
   }
   // Vòng 46 S1: cookie phiên còn đó nhưng record phía máy chủ
   // có thể đã chết (middleware không đọc được store) — ghi đè
@@ -179,12 +215,19 @@ export function middleware(req: NextRequest) {
   // phiên SSO đúng deep link khi lớp 2 thấy phiên chết mà
   // cookie SSO còn sống (xem lib/require-operator.ts). Ghi đè
   // vô điều kiện, không tin giá trị client tự khai; đường API
-  // giữ nguyên request như cũ (guard API tự trả 401).
+  // không đặt header này (guard API tự trả 401), chỉ xóa giá
+  // trị giả mạo theo vòng 48 S4 ở đầu file.
   if (pathname.startsWith('/api/')) {
-    return secure(NextResponse.next());
+    return secure(
+      NextResponse.next({
+        request: { headers: requestHeadersWithoutInternal(req) },
+      }),
+    );
   }
-  const requestHeaders = new Headers(req.headers);
-  requestHeaders.set(CURRENT_PATH_HEADER, pathname + req.nextUrl.search);
+  const requestHeaders = requestHeadersWithoutInternal(req, [
+    CURRENT_PATH_HEADER,
+    pathname + req.nextUrl.search,
+  ]);
   return secure(
     NextResponse.next({ request: { headers: requestHeaders } }),
   );
