@@ -40,6 +40,11 @@ import { ServerPagedBrowse, browsePageLabel } from './ServerPagedBrowse';
  * bảng bỏ giới hạn chiều rộng mâu thuẫn với w-full, nút chính/phụ bo
  * nhỏ khử bóng như ServerPagedBrowse. Chỉ trình bày — không
  * đổi API, nghiệp vụ, route hay data-testid.
+ * Vòng 75 S3 a11y: vạch trái biểu mẫu tìm/panel hạng mục/hộp
+ * gợi ý lấy Highlight và chữ gợi ý ô tìm lấy GrayText ở
+ * forced-colors, như OrgsClient/SystemAppsClient vòng 73 —
+ * màu tác giả bị cưỡng bức về màu viền/chữ thường nên vạch
+ * nhấn biến mất và gợi ý trông như dữ liệu đã nhập.
  */
 
 type CategoryRow = ChargeCategoryRow;
@@ -186,7 +191,7 @@ export function ChargeFeeBrowse() {
           pendingResultFocusRef.current = true;
           void fetchCategories(keyword);
         }}
-        className="mt-3 flex w-full min-w-0 max-w-none flex-col gap-4 rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white p-4 text-left shadow-none"
+        className="mt-3 flex w-full min-w-0 max-w-none flex-col gap-4 rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white p-4 text-left shadow-none"
         role="search"
         aria-label="Tìm kiếm nhóm thu phí"
       >
@@ -206,7 +211,7 @@ export function ChargeFeeBrowse() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: 04, Phí xét nghiệm…"
-              className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white pl-11 pr-3 text-base text-[#1f2a33] outline-none transition placeholder:text-[#425466] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] shadow-none"
+              className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white pl-11 pr-3 text-base text-[#1f2a33] outline-none transition placeholder:text-[#425466] forced-colors:placeholder:text-[GrayText] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] shadow-none"
             />
           </span>
           <span id="charge-category-search-hint" className="w-full min-w-0 max-w-none bg-white text-left text-xs font-normal leading-relaxed text-[#425466]">
@@ -356,7 +361,7 @@ export function ChargeFeeBrowse() {
       </div>
 
       {selected ? (
-        <section id={panelId} aria-label="Hạng mục thu phí của nhóm đã chọn" className="mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white p-4 text-left shadow-none sm:p-5" data-testid="charge-items">
+        <section id={panelId} aria-label="Hạng mục thu phí của nhóm đã chọn" className="mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white p-4 text-left shadow-none sm:p-5" data-testid="charge-items">
           <h2 ref={panelHeadingRef} tabIndex={-1} className="flex w-full min-w-0 max-w-none flex-wrap items-center gap-2 rounded-sm bg-white text-left text-lg font-semibold text-[#1f2a33] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight]">
             Hạng mục thu phí — nhóm <span className="font-mono text-[13px] font-semibold text-[#1f2a33]">{selected.dlCode}</span>
             <span className="min-w-0 break-words [overflow-wrap:anywhere]">({selected.dlmc})</span>
@@ -394,7 +399,7 @@ export function ChargeFeeBrowse() {
           />
         </section>
       ) : (
-        <p role="status" className="mt-6 flex min-h-[44px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-left text-sm font-medium text-[#003087] shadow-none">
+        <p role="status" className="mt-6 flex min-h-[44px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white px-4 py-3 text-left text-sm font-medium text-[#003087] shadow-none">
           <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Chọn “Xem hạng mục” ở 1 nhóm để xem các hạng mục thu phí thuộc nhóm đó.</span>
         </p>
       )}
