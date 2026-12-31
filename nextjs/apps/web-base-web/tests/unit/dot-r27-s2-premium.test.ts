@@ -25,6 +25,7 @@ const contrast = (fg: string, bg: string) => {
 describe('vòng 27 S2 nhóm chi tiết mẫu 3 (cập nhật vòng 36 S1)', () => {
   it('thẻ trắng viền xám mẫu 3, dòng phân loại + tiêu đề + đếm mục chữ thường', () => {
     expect(src).not.toContain('gradient');
+    // Vòng 78 S2 cập nhật stale: hộp rỗng DetailGroups rounded-none → rounded-sm.
     expect(src).toContain('rounded-sm border border-[#d8dde0] bg-white p-4 shadow-none sm:p-5');
     expect(src).toContain('Chi tiết · Chỉ đọc');
     expect(src).toContain(
@@ -47,7 +48,7 @@ describe('vòng 27 S2 nhóm chi tiết mẫu 3 (cập nhật vòng 36 S1)', () =
 
   it('trạng thái rỗng trắng vạch trái một xanh căn trái (vòng 61 S2), giữ nguyên câu chữ trung thực', () => {
     expect(src).toContain(
-      'rounded-none border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white',
+      'rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white',
     );
     expect(src).not.toContain('border-dashed');
     expect(src).toContain('Chưa có thông tin chi tiết để hiển thị.');

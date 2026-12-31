@@ -41,8 +41,10 @@
  * lại" thêm Highlight (ring box-shadow bị hệ thống gỡ), vòng
  * quay tải GrayText/Highlight thay vì bị ép về cùng CanvasText
  * mất đoạn nhấn, vạch trái hộp tải Highlight như DetailGroups
- * vòng 71; giao diện thường giữ nguyên. Vạch trái hộp lỗi còn
- * chờ cập nhật guard chuỗi lớp chính xác của vòng 71 S2.
+ * vòng 71; giao diện thường giữ nguyên.
+ * Vòng 78 S2: đóng residual trên — vạch trái hộp lỗi thêm
+ * Highlight forced-colors như hộp tải cùng tệp, guard chuỗi
+ * lớp vòng 71 S2 cập nhật theo.
  */
 export function Mau3LoadingState({ label = 'Đang tải…' }: { label?: string }) {
   return (
@@ -72,7 +74,7 @@ export function Mau3ErrorState({
   onRetry?: (() => void) | undefined;
 }) {
   return (
-    <div className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-left text-red-800 shadow-none">
+    <div className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-left text-red-800 shadow-none forced-colors:border-l-[Highlight]">
       {/* Vòng 56 S3 a11y: role="alert" chỉ bọc câu chữ lỗi, nút
           Thử lại nằm ngoài vùng live assertive; !border-l-0
           !pl-0 gỡ vạch/đệm trái globals.css gắn cho [role='alert']
