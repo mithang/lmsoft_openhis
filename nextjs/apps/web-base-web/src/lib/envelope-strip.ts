@@ -542,6 +542,30 @@ function hasBrokenGrapheme(text: string): boolean {
               (chars[i - 2].codePointAt(0) ?? -1) === 0x1f3f3
             : true;
       if (!flagJoined) return true;
+      // Vòng 97 S4: xe lăn tay/điện và gậy trắng sau ZWJ
+      // chỉ thuộc dãy người/đàn ông/đàn bà (modifier màu da
+      // tùy chọn trước ZWJ), áo an toàn chỉ thuộc chó
+      // nghiệp vụ, ô đen chỉ thuộc mèo/chim đen; gốc khác
+      // là vô hình thừa giữa hai glyph như tóc/cờ vòng
+      // 92–93. Thành phần đứng một mình và dãy chuẩn giữ.
+      let specializedRoot = prevCode;
+      if (specializedRoot >= 0x1f3fb && specializedRoot <= 0x1f3ff) {
+        specializedRoot =
+          i >= 2 ? (chars[i - 2].codePointAt(0) ?? -1) : -1;
+      }
+      const specializedJoined =
+        nextCode === 0x1f9bd ||
+        nextCode === 0x1f9bc ||
+        nextCode === 0x1f9af
+          ? specializedRoot === 0x1f9d1 ||
+            specializedRoot === 0x1f468 ||
+            specializedRoot === 0x1f469
+          : nextCode === 0x1f9ba
+            ? prevCode === 0x1f415
+            : nextCode === 0x2b1b
+              ? prevCode === 0x1f408 || prevCode === 0x1f426
+              : true;
+      if (!specializedJoined) return true;
       // Vòng 95 S4: thành phần emoji trình bày chữ
       // (Emoji_Presentation=false: tim/đầu lâu/dấu chuyển
       // giới/tuyết/sương/xích/mũi tên/mắt/bong bóng/y tế/
