@@ -2425,3 +2425,82 @@ khoảng trắng vào mã thật.
 Quy trình vòng 43 slice 6 đủ sáu bước Planning → Review →
 Development → Testing → Review → Publishing, ghi tại
 `docs/round43-s6-workflow.md`.
+
+## Vòng 44: ma trận 112/112 mục PASS live từ vòng 24, review 44/100, số đếm cây mã tại nền, Web MVC chưa xóa (slice 6)
+
+Vòng 44 mở từ `46e4dcb29` trên `V2.2`, branch tài liệu
+`dot-r44-baseweb-s6-docs`, worktree duy nhất
+`~/workspace/wt-r44-s6-docs`. Slice 6 chỉ sửa ma trận này,
+`docs/round44-s6-workflow.md` và guard
+`tests/unit/round44-s6-docs.test.ts`; không sửa mã nguồn trong
+`src`, không đăng nhập, không dựng bản dựng, không tự nâng
+PASS, không tự hợp nhất, không tự đẩy mã, không xóa Web MVC và
+không đụng cây HO71. Hai con số dưới đây đo hai thứ khác nhau
+và không thay thế nhau: **112/112 mục** là số mục của ma trận
+trên mẫu số hiệu lực 112 mục, còn **44/100** là số vòng review
+thật hướng tới 100 vòng.
+
+Trạng thái thật đầu vòng 44. Slice tài liệu này không tự nâng
+mục nào và không tự suy bằng chứng kiểm tra trực tiếp vòng 44;
+parent kiểm chứng bằng chứng của từng mục trước khi chốt chính
+thức:
+
+| Chỉ số | Giá trị |
+| --- | --- |
+| Mẫu số hiệu lực | **112** mục |
+| PASS-code | **112/112** |
+| PASS live | **112/112** từ vòng 24, giữ nguyên qua vòng 25 tới vòng 43 |
+| Vòng review | **44/100** — vòng 44 là vòng review tiếp theo sau vòng 43, hướng tới 100 vòng review thật, không đếm hình thức |
+| Số đếm cây mã tại nền `46e4dcb29` | 38 trang (`page.tsx`), 1 bố cục (`layout.tsx`), 35 tuyến API (`route.ts` dưới `src/app/api`), 2 tệp trang lỗi, **387 file** kiểm thử đơn vị, 7 tệp kiểm thử đầu-cuối, 126 file tài liệu, 161 tệp mã nguồn trong `src`; lệnh đếm ghi tại `docs/round44-s6-workflow.md` |
+| RAM gate | Chỉ dựng khi qua cổng bộ nhớ: heap1536, bộ nhớ khả dụng tối thiểu 1400MB, một bản dựng tại một thời điểm, không ép dựng dưới cổng |
+| Cột `Name` | Kiểu `varchar` theo bảng mã GBK làm mất dấu tiếng Việt khi lưu tên; migration `nvarchar` cho môi trường production chờ quyết định migration production, không tự làm |
+| Trình đọc màn hình thật | BLOCKED trong máy ảo (VM) vì không có NVDA, VoiceOver hay Orca; chưa kiểm bằng trình đọc màn hình thật nên không ghi thành PASS |
+| Tên cơ sở demo | Còn ký tự CJK, chờ tên bệnh viện thật mới thay được; không tự bịa tên bệnh viện |
+| Form và phiên vòng 43 | Kiểm tra trực tiếp form và phiên đăng nhập vòng 43 bị reboot cắt giữa chừng, vòng 44 đang kiểm lại; slice tài liệu không tự khẳng định kết quả |
+| Web MVC gốc | Chưa xóa, thư mục `Newtouch.HIS.Base/Newtouch.HIS.Base.Web` vẫn tồn tại tại nền |
+| Cổng xóa Web MVC | **Chưa mở** |
+
+### Sổ vòng review hướng cổng xóa Web MVC (cập nhật vòng 44)
+
+- Sổ vòng review ghi các vòng đã chạy tới vòng 43 và vòng 44 là
+  vòng review tiếp theo, tức vòng review **44/100**, hướng tới
+  mục tiêu **100 vòng** review thật. Mỗi vòng chỉ tính khi là
+  lượt kiểm tra thật trên toàn bộ web, controller, action, job
+  và lịch chạy đối chiếu Web MVC gốc, khuyết điểm phát hiện phải
+  sửa và kiểm lại; không đếm hình thức và không cộng dồn số
+  slice thành số vòng. Số vòng review thật hiện **chưa đủ 100
+  vòng**.
+- Ma trận giữ nguyên **112/112 mục** PASS live từ vòng 24 trên
+  mẫu số hiệu lực 112 mục; số mục này tách bạch với số vòng
+  44/100.
+- Cổng xóa Web MVC chưa mở dù ma trận ghi 112/112 mục, vì hai
+  điều kiện còn lại chưa đủ: số vòng review thật chưa đủ **100
+  vòng** (mới tới vòng 44, tức 44/100) và parent chưa kiểm chứng
+  xong để phê duyệt xóa. Không slice nào tự xóa Web MVC; chỉ xét
+  xóa khi đủ 100 vòng review thật, parent kiểm chứng xong và phê
+  duyệt rõ ràng. Sau khi xóa, nguồn .NET của cổng này chỉ giữ
+  API.
+- Residual còn lại giữ nguyên ghi nhận: cột `Name` kiểu
+  `varchar` theo bảng mã GBK mất dấu tiếng Việt chờ quyết định
+  migration `nvarchar` cho môi trường production, không tự làm
+  migration; kiểm thử trình đọc màn hình thật BLOCKED trong máy
+  ảo; tên cơ sở demo còn ký tự CJK chờ tên bệnh viện thật; form
+  và phiên vòng 43 bị reboot cắt đang kiểm lại vòng 44; 18 mục
+  BLOCKED và 1 mục MISSING `Login/GetUALoginAddres` vẫn ngoài
+  mẫu số hiệu lực; kiểm chứng trực tiếp vòng 44 chưa chạy trong
+  slice tài liệu này. Không dùng số 112/112 để che residual và
+  không bịa kết quả chưa kiểm.
+
+Điều kiện chạy kiểm tra trực tiếp các vòng sau giữ nguyên giao
+thức đã chốt: chỉ dựng và chạy khi qua cổng bộ nhớ (RAM gate:
+heap1536, bộ nhớ khả dụng tối thiểu 1400MB, một bản dựng tại một
+thời điểm, không ép dựng dưới cổng), đăng nhập tối đa một lần với
+giá trị băm đã kiểm tra, thăm dò không hợp lệ trước khi lưu cho
+0 lần ghi (bỏ tích hộp kiểm trạng thái đang tích sẵn trước khi
+bấm lưu), ghi duy nhất trên hàng giả đánh dấu rõ rồi khôi phục và
+dọn sạch, mã thăm dò phải thật sự không tồn tại và không đệm
+khoảng trắng vào mã thật.
+
+Quy trình vòng 44 slice 6 đủ sáu bước Planning → Review →
+Development → Testing → Review → Publishing, ghi tại
+`docs/round44-s6-workflow.md`.
