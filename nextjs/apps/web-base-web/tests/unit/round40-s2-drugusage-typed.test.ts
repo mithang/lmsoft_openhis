@@ -253,7 +253,7 @@ describe('vòng 40 S2 selector SysMedicine_GetUsageFloat typed fail-closed', () 
     );
     // Vòng 55 S4: lưới ứng dụng đã typed riêng nên khóa
     // action paged còn dùng chung chuyển sang lưới khu bệnh.
-    expect(basePagedSchemaForAction('Ward_GetGridJson')).toBe(
+    expect(basePagedSchemaForAction('SysMedicine_GetGridJson')).toBe(
       BasePagedSchema,
     );
     expect(baseRowsSchemaForAction('SysMedicine_GetUsageFloat')).toBe(

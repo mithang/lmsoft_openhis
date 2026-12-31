@@ -119,8 +119,8 @@ describe('vòng 55 S4 lưới mảng trần typed fail-closed', () => {
         family.action,
       );
     }
-    expect(BASE_TYPED_PAGED_ACTIONS).toHaveLength(15);
-    expect(basePagedSchemaForAction('Ward_GetGridJson')).toBe(
+    expect(BASE_TYPED_PAGED_ACTIONS).toHaveLength(19);
+    expect(basePagedSchemaForAction('SysMedicine_GetGridJson')).toBe(
       BasePagedSchema,
     );
     // Khóa kế thừa Object.prototype không lọt bảng typed.

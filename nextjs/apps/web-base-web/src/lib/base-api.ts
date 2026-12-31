@@ -1166,6 +1166,12 @@ function catalogGridRowsSchema<T extends Record<string, unknown>>(
   code: string | null,
   label: string,
   orgField?: string,
+  // Vòng 56 S4: codeScopeField cho họ mã chỉ duy nhất trong một
+  // phạm vi (ItemsData: trùng Code chỉ lệch khi cùng ItemId —
+  // lưới không truyền itemId chứa nhiều loại); joinDupPk cho họ
+  // SQL nhiều LEFT JOIN có thể nhân dòng cùng khóa chính + cùng
+  // mã thật (User) — chỉ chặn trùng mã giữa hai khóa khác nhau.
+  options?: { codeScopeField?: string; joinDupPk?: boolean },
 ) {
   return z
     .unknown()
@@ -1183,8 +1189,8 @@ function catalogGridRowsSchema<T extends Record<string, unknown>>(
     })
     .pipe(z.array(rowSchema))
     .transform((rows, ctx) => {
-      const seenIds = new Set<string>();
-      const seenCodes = new Set<string>();
+      const seenIds = new Map<string, string>();
+      const seenCodes = new Map<string, string>();
       let orgKey: string | null = null;
       for (const row of rows) {
         const rawId = row[pk];
@@ -1195,13 +1201,35 @@ function catalogGridRowsSchema<T extends Record<string, unknown>>(
         const rawCode = code === null ? null : row[code];
         const normalizedCode =
           typeof rawCode === 'string' ? rawCode.trim().toLowerCase() : '';
+        const rawScope =
+          options?.codeScopeField === undefined
+            ? null
+            : row[options.codeScopeField];
+        const scopeKey =
+          typeof rawScope === 'string' ? rawScope.trim().toLowerCase() : '';
+        // Mã trong phạm vi: phạm vi trắng/null không chứng minh
+        // được trùng (SQL equality null không khớp) nên bỏ qua.
+        const codeKey =
+          normalizedCode === '' ||
+          (options?.codeScopeField !== undefined && scopeKey === '')
+            ? ''
+            : options?.codeScopeField === undefined
+              ? normalizedCode
+              : `${scopeKey} ${normalizedCode}`;
         const rawOrg = orgField === undefined ? null : row[orgField];
         const rowOrgKey =
           typeof rawOrg === 'string' ? rawOrg.trim().toLowerCase() : '';
         if (orgField !== undefined && orgKey === null) orgKey = rowOrgKey;
+        const dupId =
+          seenIds.has(idKey) &&
+          !(options?.joinDupPk === true && seenIds.get(idKey) === codeKey);
+        const dupCode =
+          codeKey !== '' &&
+          seenCodes.has(codeKey) &&
+          !(options?.joinDupPk === true && seenCodes.get(codeKey) === idKey);
         if (
-          seenIds.has(idKey) ||
-          (normalizedCode !== '' && seenCodes.has(normalizedCode)) ||
+          dupId ||
+          dupCode ||
           (orgField !== undefined && rowOrgKey !== orgKey)
         ) {
           ctx.addIssue({
@@ -1210,8 +1238,8 @@ function catalogGridRowsSchema<T extends Record<string, unknown>>(
           });
           return z.NEVER;
         }
-        seenIds.add(idKey);
-        if (normalizedCode !== '') seenCodes.add(normalizedCode);
+        seenIds.set(idKey, codeKey);
+        if (codeKey !== '') seenCodes.set(codeKey, idKey);
       }
       return rows;
     });
@@ -1426,6 +1454,172 @@ export const RehabChargeItemGridPagedSchema = bareListPagedSchema(
   RehabChargeItemGridRowsSchema,
 );
 
+// Vòng 56 S4: bốn lưới tiếp theo còn qua BasePagedSchema record
+// lỏng trong khi form 'row' của chính chúng đã typed
+// (ItemsData/Organize dot-2380/2381, Ward/User dot-2382): dòng
+// {}/sai kiểu/thiếu trường, trùng khóa chính/mã và mảng thưa có
+// lỗ đều qua thành lưới giả. Spec gốc đối chiếu trực tiếp
+// HOSP.API + repo:
+// - ItemsData_GetGridJson: mảng trần hai nhánh — ScopeOrg='*'
+//   GetCommonList trả entity OrganizeId='*' không lọc zt (zt
+//   '0'/null giữ, KHÔNG có AllowEdit); còn lại GetListByOrgId
+//   trả VO zt='1', OrganizeId=@orgId hoặc '*', controller gán
+//   AllowEdit = (OrganizeId != '*') so chuỗi gốc. OrganizeId
+//   không trắng cả hai nhánh; đối tượng phân trang là lệch
+//   spec. Repo ghi chặn trùng Code trong cùng ItemId (phạm vi
+//   cơ sở/'*') nên trùng (ItemId, Code) không trắng mới lệch —
+//   cùng Code khác ItemId vẫn qua, ItemId trắng/null bỏ qua.
+// - Organize_GetGridJson: luôn Paged(...), repo
+//   GetPagintionListByTopOrg select * Sys_Organize WHERE
+//   ParentId IS NULL không lọc zt nên ParentId đúng null (không
+//   phải chuỗi trắng), zt '0'/null giữ, mảng trần là lệch spec;
+//   repo ghi chặn trùng Code trong tổ chức cấp cao nhất.
+// - Ward_GetGridJson: luôn Paged(...), SQL xt_bq WHERE
+//   OrganizeId=@organizeId (mọi dòng cùng một cơ sở không
+//   trắng) LEFT JOIN Sys_Staff lấy tên hsz_gh/kzr_gh/kfzlsz_gh
+//   (join miss null giữ), không lọc zt; repo ghi chặn trùng
+//   bqCode trong cơ sở. bqId int như form (không identity).
+// - User_GetGridJson: luôn Paged(Safe(rows), ...), SQL
+//   Sys_User LEFT JOIN staff/organize/department/logon nên
+//   gh/Name/DepartmentName/OrganizeId/OrganizeName/Description/
+//   Locked null khi join miss giữ, TopOrganizeId/LanguageType/
+//   DepartmentCode không select nên null thật, không lọc zt
+//   (zt '0'/null giữ); repo ghi chặn trùng Account trong
+//   TopOrganizeId. Nhiều LEFT JOIN có thể nhân dòng cùng Id +
+//   Account thật nên chỉ chặn trùng Account giữa hai Id khác
+//   nhau, không chặn dòng nhân do join. Id không trắng.
+// Trường còn lại cùng spec form: chuỗi null/trắng thật,
+// CreateTime không trắng, LastModifyTime/px nullable (px 0
+// giữ), mọi trường luôn có mặt, trường lạ passthrough; []
+// thật và trang vượt cuối giữ nguyên. Trùng khóa chính/mã so
+// bỏ khoảng trắng bao + không phân biệt hoa-thường theo SQL
+// Server như vòng 53-55; mã null/trắng lặp lại vẫn qua. Action
+// 'paged' khác giữ BasePagedSchema dùng chung như cũ.
+export const ItemsDataGridRowsSchema = catalogGridRowsSchema(
+  z
+    .object({
+      Id: nonBlankStr,
+      TopOrganizeId: nullableStr,
+      OrganizeId: nonBlankStr,
+      ItemId: nullableStr,
+      ParentId: nullableStr,
+      Name: nullableStr,
+      Code: nullableStr,
+      Description: nullableStr,
+      ...auditShape,
+      AllowEdit: z.boolean().optional(),
+    })
+    .passthrough()
+    .superRefine((row, ctx) => {
+      const invalid =
+        row.AllowEdit === undefined
+          ? row.OrganizeId.trim() !== '*'
+          : (typeof row.zt !== 'string' || row.zt.trim() !== '1') ||
+            row.AllowEdit !== (row.OrganizeId !== '*');
+      if (invalid) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'máy chủ trả danh sách chi tiết mục từ điển không hợp lệ',
+        });
+      }
+    }),
+  'Id',
+  'Code',
+  'chi tiết mục từ điển',
+  undefined,
+  { codeScopeField: 'ItemId' },
+);
+
+export const OrganizeGridRowsSchema = catalogGridRowsSchema(
+  z
+    .object({
+      Id: identityIdStr,
+      ParentId: z.null(),
+      TopOrganizeId: nullableStr,
+      Name: nullableStr,
+      Code: nullableStr,
+      ShortName: nullableStr,
+      CategoryCode: nullableStr,
+      ManagerCode: nullableStr,
+      TelePhone: nullableStr,
+      WeChat: nullableStr,
+      Fax: nullableStr,
+      Email: nullableStr,
+      AreaId: nullableStr,
+      Address: nullableStr,
+      Description: nullableStr,
+      gjjgdm: nullableStr,
+      ybxzqhCode: nullableStr,
+      ybxzqhName: nullableStr,
+      ...auditShape,
+    })
+    .passthrough(),
+  'Id',
+  'Code',
+  'tổ chức cấp cao nhất',
+);
+
+export const WardGridRowsSchema = catalogGridRowsSchema(
+  z
+    .object({
+      bqId: entityInt,
+      bqCode: nullableStr,
+      bqmc: nullableStr,
+      OrganizeId: nonBlankStr,
+      py: nullableStr,
+      ...auditShape,
+      kzr_gh: nullableStr,
+      hsz_gh: nullableStr,
+      kfzlsz_gh: nullableStr,
+    })
+    .passthrough(),
+  'bqId',
+  'bqCode',
+  'khu bệnh',
+  'OrganizeId',
+);
+
+export const UserGridRowsSchema = catalogGridRowsSchema(
+  z
+    .object({
+      Id: nonBlankStr,
+      TopOrganizeId: nullableStr,
+      Account: nullableStr,
+      LanguageType: nullableStr,
+      ...auditShape,
+      gh: nullableStr,
+      Name: nullableStr,
+      DepartmentCode: nullableStr,
+      DepartmentName: nullableStr,
+      OrganizeId: nullableStr,
+      OrganizeName: nullableStr,
+      Description: nullableStr,
+      Locked: z.boolean().nullable(),
+    })
+    .passthrough(),
+  'Id',
+  'Account',
+  'người dùng hệ thống',
+  undefined,
+  { joinDupPk: true },
+);
+
+export const ItemsDataGridPagedSchema = bareListPagedSchema(
+  ItemsDataGridRowsSchema,
+);
+export const OrganizeGridPagedSchema = makeBasePagedSchema(
+  OrganizeGridRowsSchema,
+  false,
+);
+export const WardGridPagedSchema = makeBasePagedSchema(
+  WardGridRowsSchema,
+  false,
+);
+export const UserGridPagedSchema = makeBasePagedSchema(
+  UserGridRowsSchema,
+  false,
+);
+
 const TYPED_PAGED_SCHEMAS: Record<
   string,
   z.ZodType<unknown, z.ZodTypeDef, unknown>
@@ -1448,9 +1642,13 @@ const TYPED_PAGED_SCHEMAS: Record<
   RehabChargeClassification_GetRehabChargeClassificationList:
     RehabChargeClassificationGridPagedSchema,
   RehabChargeItem_GetRehabChargeItemList: RehabChargeItemGridPagedSchema,
+  ItemsData_GetGridJson: ItemsDataGridPagedSchema,
+  Organize_GetGridJson: OrganizeGridPagedSchema,
+  Ward_GetGridJson: WardGridPagedSchema,
+  User_GetGridJson: UserGridPagedSchema,
 };
 
-/** Danh sách action 'paged' đã typed (cách dùng thuốc vòng 40 + sáu lưới từ điển vòng 53 + bốn lưới danh mục vòng 54 + bốn lưới mảng trần vòng 55). */
+/** Danh sách action 'paged' đã typed (cách dùng thuốc vòng 40 + sáu lưới từ điển vòng 53 + bốn lưới danh mục vòng 54 + bốn lưới mảng trần vòng 55 + bốn lưới vòng 56). */
 export const BASE_TYPED_PAGED_ACTIONS: readonly string[] = Object.freeze(
   Object.keys(TYPED_PAGED_SCHEMAS),
 );
