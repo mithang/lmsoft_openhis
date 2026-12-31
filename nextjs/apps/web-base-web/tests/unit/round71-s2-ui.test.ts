@@ -72,8 +72,9 @@ describe('vòng 71 S2 — Mau3Alert/Mau3States/TopOrgsClient mẫu 3', () => {
     expect(states).toContain(
       '<p className="min-w-0 flex-1 break-words text-left text-sm font-medium leading-relaxed text-[#212b32] [overflow-wrap:anywhere]">',
     );
+    // Vòng 78 S2 cập nhật stale: hộp lỗi thêm forced-colors Highlight.
     expect(states).toContain(
-      '<div className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-left text-red-800 shadow-none">',
+      '<div className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-left text-red-800 shadow-none forced-colors:border-l-[Highlight]">',
     );
     expect(states).toContain(
       '<p className="w-full min-w-0 max-w-none break-words text-left font-bold leading-relaxed text-red-800 [overflow-wrap:anywhere]">',

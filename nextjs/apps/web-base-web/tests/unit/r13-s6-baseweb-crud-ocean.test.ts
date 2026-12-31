@@ -53,7 +53,8 @@ describe('vòng 13 S6 — CRUD dùng chung premium xanh biển', () => {
     expect(dialog).toContain('max-h-[calc(100dvh-2rem)]');
     expect(dialog).toContain('whitespace-pre-line');
     expect(dialog).toContain('Nhấn phím Esc để hủy bỏ');
-    expect(dialog).toContain('flex flex-col gap-2 sm:flex-row');
+    // Vòng 78 S2 cập nhật stale: hàng nút hết ngang căn trái.
+    expect(dialog).toContain('flex w-full min-w-0 max-w-none flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-start');
     expect(dialog).toContain("border-t-red-700");
     expect(dialog).toContain('Hủy bỏ');
   });

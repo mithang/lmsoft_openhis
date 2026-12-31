@@ -33,6 +33,11 @@ import { focusRestoreTarget, trapFocusIndex } from '@/lib/form-a11y';
  * hoặc là phần tử gốc html) để lùi về main thay vì focus()
  * lặng lẽ thất bại; vạch trên thẻ + vạch trái mức độ có
  * Highlight ở forced-colors như DetailGroups vòng 71.
+ * Vòng 78 S2 mẫu 3: dòng mức độ/tiêu đề/nội dung/gợi ý Esc
+ * hết ngang căn trái tường minh như các hộp mẫu 3 khác,
+ * hàng nút căn trái thay sm:justify-end đẩy phải; thẻ hộp
+ * thoại max-w-md căn giữa giữ nguyên (hộp thoại xác nhận,
+ * không phải nội dung trang), đích chạm 44px giữ nguyên.
  */
 
 export interface OceanConfirmRequest {
@@ -188,22 +193,22 @@ export function OceanConfirmDialog({
       >
         {/* Vòng 35 S4 mẫu 3: mức độ là dòng chữ thường vạch trái,
             không huy hiệu màu; đỏ chỉ cho thao tác phá hủy. */}
-        <p className={`border-l-4 bg-white py-1 pl-3 text-sm font-semibold forced-colors:border-l-[Highlight] ${request.danger ? 'border-l-red-700 text-red-800' : 'border-l-[#003087] text-[#212b32]'}`}>
+        <p className={`w-full min-w-0 max-w-none break-words border-l-4 bg-white py-1 pl-3 text-left text-sm font-semibold [overflow-wrap:anywhere] forced-colors:border-l-[Highlight] ${request.danger ? 'border-l-red-700 text-red-800' : 'border-l-[#003087] text-[#212b32]'}`}>
           {request.danger ? 'Thao tác phá hủy — cần xác nhận' : 'Cần xác nhận trước khi tiếp tục'}
         </p>
         <h2
           id={titleId}
-          className="mt-3 break-words text-base font-semibold text-[#212b32] [overflow-wrap:anywhere]"
+          className="mt-3 w-full min-w-0 max-w-none break-words text-left text-base font-semibold text-[#212b32] [overflow-wrap:anywhere]"
         >
           {request.title}
         </h2>
-        <p id={messageId} className="mt-2 whitespace-pre-line break-words text-sm leading-6 text-[#212b32] [overflow-wrap:anywhere]">
+        <p id={messageId} className="mt-2 w-full min-w-0 max-w-none whitespace-pre-line break-words text-left text-sm leading-6 text-[#212b32] [overflow-wrap:anywhere]">
           {request.message}
         </p>
-        <p className="mt-2 text-xs text-[#4c6272]">
+        <p className="mt-2 w-full min-w-0 max-w-none break-words text-left text-xs text-[#4c6272] [overflow-wrap:anywhere]">
           Nhấn phím Esc để hủy bỏ và quay lại màn hình trước.
         </p>
-        <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
+        <div className="mt-4 flex w-full min-w-0 max-w-none flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-start">
           <button
             type="button"
             ref={cancelRef}

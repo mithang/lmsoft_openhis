@@ -43,7 +43,7 @@ export function DetailGroups({ groups }: { groups: DetailGroup[] }) {
   // data-testid.
   if (groups.length === 0) {
     return (
-      <p role="status" data-testid="detail-groups-empty" className="mt-4 flex min-h-[88px] w-full min-w-0 items-center rounded-none border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-6 text-left text-sm font-semibold leading-6 text-[#003087] shadow-none forced-colors:border-l-[Highlight]">
+      <p role="status" data-testid="detail-groups-empty" className="mt-4 flex min-h-[88px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-6 text-left text-sm font-semibold leading-6 text-[#003087] shadow-none forced-colors:border-l-[Highlight]">
         <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Chưa có thông tin chi tiết để hiển thị.</span>
       </p>
     );
@@ -66,6 +66,10 @@ export function DetailGroups({ groups }: { groups: DetailGroup[] }) {
   // thành "—") hiện gạch aria-hidden kèm sr-only "Chưa có dữ
   // liệu" để trình đọc màn hình không bỏ qua; vạch trái một
   // xanh ép Highlight ở forced-colors.
+  // Vòng 78 S2 mẫu 3: hai hộp rỗng về rounded-sm + max-w-none
+  // như khung nhóm/toàn cổng (trước rounded-none thiếu
+  // max-w-none); số mục thôi bị justify-between đẩy sang phải
+  // như chip co cụm, về hàng chữ căn trái dưới tiêu đề.
   // Không đổi dữ liệu gốc, nhãn truy cập hay data-testid.
   return (
     <div className="mt-4 flex w-full min-w-0 flex-col gap-6" data-testid="detail-groups">
@@ -75,19 +79,19 @@ export function DetailGroups({ groups }: { groups: DetailGroup[] }) {
           aria-labelledby={`detail-group-title-${uid}-${gi}`}
           className="w-full min-w-0 rounded-sm border border-[#d8dde0] bg-white p-4 shadow-none sm:p-5"
         >
-          <div className="flex w-full min-w-0 max-w-none flex-wrap items-start justify-between gap-3 border-b border-[#d8dde0] bg-white pb-3 text-left">
+          <div className="flex w-full min-w-0 max-w-none flex-col items-start gap-1 border-b border-[#d8dde0] bg-white pb-3 text-left">
             <div className="min-w-0 border-l-4 border-l-[#003087] pl-3 forced-colors:border-l-[Highlight]">
               <p className="text-xs font-bold uppercase tracking-[0.08em] text-[#003087]">
                 Chi tiết · Chỉ đọc
               </p>
               <h2 id={`detail-group-title-${uid}-${gi}`} className="mt-1 min-w-0 break-words text-xl font-extrabold tracking-tight text-[#212b32] [overflow-wrap:anywhere]">{g.title}</h2>
             </div>
-            <span className="inline-flex min-h-[44px] shrink-0 items-center text-sm font-semibold tabular-nums text-[#4c6272]">
+            <span className="inline-flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words text-left text-sm font-semibold tabular-nums text-[#4c6272] [overflow-wrap:anywhere]">
               {g.rows.length.toLocaleString('vi-VN')} mục thông tin
             </span>
           </div>
           {g.rows.length === 0 ? (
-            <p role="status" className="mt-3 flex min-h-[72px] w-full min-w-0 items-center rounded-none border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-3 py-4 text-left text-sm font-semibold leading-6 text-[#003087] shadow-none forced-colors:border-l-[Highlight]">
+            <p role="status" className="mt-3 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-3 py-4 text-left text-sm font-semibold leading-6 text-[#003087] shadow-none forced-colors:border-l-[Highlight]">
               <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Nhóm này chưa có thông tin chi tiết.</span>
             </p>
           ) : (

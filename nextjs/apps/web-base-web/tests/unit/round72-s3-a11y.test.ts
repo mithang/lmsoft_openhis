@@ -92,9 +92,9 @@ describe('vòng 72 S3 — Mau3States forced-colors Highlight/GrayText', () => {
     expect(loading).toContain('forced-colors:border-l-[Highlight]');
     expect(loading).toContain('role="status"');
     expect(loading).toContain('Đang tải…');
-    // Vạch trái hộp lỗi chờ cập nhật guard chuỗi lớp chính xác
-    // vòng 71 S2 (ngoài phạm vi slice này) — residual ghi rõ.
-    expect(count(states, 'forced-colors:border-l-[Highlight]')).toBe(1);
+    // Vòng 78 S2 cập nhật stale: residual trên đã đóng, hộp
+    // lỗi thêm Highlight nên đếm vạch trái 1 → 2 (tải + lỗi).
+    expect(count(states, 'forced-colors:border-l-[Highlight]')).toBe(2);
   });
 });
 
