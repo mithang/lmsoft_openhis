@@ -195,8 +195,19 @@ export function UsersClient() {
   const sortButtonRef = useRef<HTMLButtonElement>(null);
   const pageSizeSelectRef = useRef<HTMLSelectElement>(null);
   const countRef = useRef<HTMLParagraphElement>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
   const pendingFocusRef = useRef<'count' | 'search' | 'dept' | 'sort' | 'pageSize' | null>(null);
   useEffect(() => {
+    // Vòng 57 S3 (a11y): tải lại mà lỗi thì màn lỗi thay cả
+    // form/bảng, ý định tiêu điểm cũ không bao giờ áp được và
+    // tiêu điểm rơi về body (kể cả bấm "Thử lại" rồi lỗi lại).
+    // Lỗi về thì đưa tiêu điểm về vùng lỗi và xóa ý định cũ;
+    // thử lại thành công vẫn về dòng đếm như tìm kiếm.
+    if (loadError && pendingFocusRef.current) {
+      pendingFocusRef.current = null;
+      errorRef.current?.focus();
+      return;
+    }
     if (rows === null || !pendingFocusRef.current) return;
     const target = pendingFocusRef.current;
     pendingFocusRef.current = null;
@@ -205,7 +216,7 @@ export function UsersClient() {
     else if (target === 'dept') deptSelectRef.current?.focus();
     else if (target === 'sort') sortButtonRef.current?.focus();
     else pageSizeSelectRef.current?.focus();
-  }, [rows]);
+  }, [rows, loadError]);
 
   const load = useCallback(async () => {
     const token = loadReq.current.begin();
@@ -302,8 +313,8 @@ export function UsersClient() {
 
   if (loadError) {
     return (
-      <div data-testid="nguoi-dung-error" className="w-full min-w-0 max-w-none">
-        <ErrorState title="Không tải được danh sách người dùng" description={loadError} onRetry={() => void load()} />
+      <div ref={errorRef} tabIndex={-1} role="group" aria-label="Lỗi tải danh sách người dùng" data-testid="nguoi-dung-error" className="w-full min-w-0 max-w-none rounded-[2px] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+        <ErrorState title="Không tải được danh sách người dùng" description={loadError} onRetry={() => { pendingFocusRef.current = 'count'; void load(); }} />
         <p className="mt-3 inline-flex min-h-[44px] max-w-full items-center rounded-[2px] border border-[#D0D7DE] bg-white px-4 py-2 text-sm font-medium text-[#003087] shadow-none">
           Nguồn: danh sách người dùng từ hệ thống gốc.
         </p>
