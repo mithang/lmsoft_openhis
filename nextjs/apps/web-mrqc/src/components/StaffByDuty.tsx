@@ -81,7 +81,7 @@ export function StaffByDuty() {
           e.preventDefault();
           void load({ dutyCode, keyword });
         }}
-        className="mt-2 flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
+        className="mt-2 flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search" aria-label="Biểu mẫu tìm kiếm nhân viên theo chức vụ">
         <div className="grid gap-4 md:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Mã chức vụ (để trống = tất cả)

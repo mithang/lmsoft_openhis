@@ -57,6 +57,9 @@ export function BllxTree() {
   // dot-1629: thử lại tải lại tại chỗ (không reload cả trang mất từ khóa),
   // body rỗng/data sai shape là lỗi kèm HTTP, phản hồi muộn không ghi đè.
   const seqRef = useRef(0);
+  // MRQC r9 S3: nút Xem chi tiết đã mở vùng chi tiết, để Đóng trả
+  // focus về đó thay vì rơi về body.
+  const detailTriggerRef = useRef<HTMLButtonElement | null>(null);
   const load = useCallback(async () => {
     const seq = ++seqRef.current;
     setLoading(true);
@@ -246,7 +249,8 @@ export function BllxTree() {
                     type="button"
                     aria-label={`Xem chi tiết loại ${fmt(firstNonBlank(node.type.Bllxmc, node.type.Bllx))}`}
                     aria-controls="mrqc-bllx-detail"
-                    onClick={() => {
+                    onClick={(e) => {
+                      detailTriggerRef.current = e.currentTarget;
                       setSelectedType(node.type);
                       setSelectedTemplate(null);
                     }}
@@ -273,7 +277,8 @@ export function BllxTree() {
                             type="button"
                     aria-label={`Xem chi tiết mẫu ${fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} (${fmt(tpl.Mbbm)})`}
                     aria-controls="mrqc-bllx-detail"
-                            onClick={() => {
+                            onClick={(e) => {
+                              detailTriggerRef.current = e.currentTarget;
                               setSelectedTemplate(tpl);
                               setSelectedType(null);
                             }}
@@ -310,7 +315,8 @@ export function BllxTree() {
                     type="button"
                     aria-label={`Xem chi tiết mẫu ${fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} (${fmt(tpl.Mbbm)})`}
                     aria-controls="mrqc-bllx-detail"
-                    onClick={() => {
+                    onClick={(e) => {
+                      detailTriggerRef.current = e.currentTarget;
                       setSelectedTemplate(tpl);
                       setSelectedType(null);
                     }}
@@ -340,6 +346,7 @@ export function BllxTree() {
               onClick={() => {
                 setSelectedType(null);
                 setSelectedTemplate(null);
+                detailTriggerRef.current?.focus();
               }}
             >
               Đóng
