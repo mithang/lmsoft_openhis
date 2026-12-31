@@ -57,11 +57,23 @@ describe('vòng 93 S2 — trang lỗi toàn cục mẫu 3 tự chứa, tiếng V
     expect(src).not.toMatch(/gradient/i);
     expect(src).not.toContain('boxShadow');
     // Một xanh duy nhất: không màu nhấn thứ hai ngoài xám/chữ tối.
+    // Vòng 96 S2 (stale lock): thêm hai màu hover #00215C/
+    // #F0F4F5 vốn là màu hover chuẩn của error.tsx cùng cổng
+    // khi global-error bổ sung hover/focus-visible.
     const hexes = new Set(
       [...src.matchAll(/#[0-9A-Fa-f]{6}/g)].map((m) => m[0].toUpperCase()),
     );
     expect([...hexes].sort()).toEqual(
-      ['#003087', '#1F2A33', '#42525E', '#768692', '#D0D7DE', '#FFFFFF'].sort(),
+      [
+        '#00215C',
+        '#003087',
+        '#1F2A33',
+        '#42525E',
+        '#768692',
+        '#D0D7DE',
+        '#F0F4F5',
+        '#FFFFFF',
+      ].sort(),
     );
   });
 

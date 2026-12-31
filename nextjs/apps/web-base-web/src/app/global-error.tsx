@@ -17,7 +17,28 @@ import { useEffect, useRef } from 'react';
  * ngăn xếp. Tiêu đề nhận tiêu điểm khi trang lỗi hiện, như
  * error.tsx, để người dùng bàn phím/trình đọc màn hình biết
  * trang vừa chuyển thành trang lỗi.
+ *
+ * Vòng 96 S2: style nội tuyến không diễn đạt được trạng
+ * thái rê chuột/tiêu điểm nên hai hành động Thử lại/Về trang
+ * tổng quan trước đây không có hover và vòng tiêu điểm
+ * tường minh như error.tsx, tiêu đề còn bị tắt viền. Bổ
+ * sung khối style tự chứa trong phần đầu trang (vẫn không
+ * dựa tệp CSS toàn cục/Tailwind) khai hover/focus-visible
+ * đúng họ error.tsx: nút chính hover #00215C, liên kết hover
+ * #F0F4F5, outline 2px một xanh #003087, forced-colors
+ * dùng Highlight. Hover cần !important vì nền nút/liên kết
+ * khai nội tuyến thắng stylesheet thường.
  */
+const GLOBAL_ERROR_CSS = `
+button:hover{background:#00215C!important}
+a:hover{background:#F0F4F5!important}
+button:focus-visible,a:focus-visible{outline:2px solid #003087;outline-offset:2px}
+h1:focus{outline:2px solid #003087;outline-offset:2px}
+@media (forced-colors:active){
+button:focus-visible,a:focus-visible,h1:focus{outline-color:Highlight}
+}
+`;
+
 export default function GlobalError({
   error,
   reset,
@@ -38,6 +59,7 @@ export default function GlobalError({
       <head>
         <title>Đã xảy ra lỗi | Base Web</title>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <style>{GLOBAL_ERROR_CSS}</style>
       </head>
       <body
         style={{
@@ -130,7 +152,6 @@ export default function GlobalError({
                 fontWeight: 700,
                 lineHeight: 1.25,
                 color: '#1F2A33',
-                outline: 'none',
               }}
             >
               Đã xảy ra lỗi
