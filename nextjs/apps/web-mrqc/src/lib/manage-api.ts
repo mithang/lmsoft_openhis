@@ -478,18 +478,73 @@ export type DrgMedRecord = z.infer<typeof DrgMedRecordSchema>;
 /**
  * Kết quả 1 dòng engine trả — khớp đúng field response thật đã probe
  * (90-group-real.json / 90-group-example.json). `record` luôn null ở probe.
+ *
+ * mrqc r3 s4 siết fail-closed họ này (DrgGroupResult.cs /
+ * DrgMedicalRecord.cs): Index/status/mdc/adrg/drg chuỗi trần cũ cho
+ * rỗng/trắng qua thành kết quả nhóm giả (engine luôn trả mã thật,
+ * kể cả 0000/00 khi không vào nhóm, QY/*QY khi mơ hồ);
+ * `record: z.unknown().nullable()` nhận mọi non-null. Nay mã/status
+ * không trắng, record đúng shape DrgMedicalRecord (age/ageDay/
+ * weight/inHospitalTime int non-nullable — giữ 0 thật; string/
+ * zdList/ssList nullable — giữ null/[] thật), và field bí mật
+ * non-null (password/secret/token/apiKey/authorization/cookie/
+ * credential/session... mọi hoa-thường/dấu phân cách, kể cả
+ * ''/0/false/[]) ở tầng ngoài lẫn trong record fail tường minh
+ * thay vì lọt passthrough chờ stripPayload (denylist strip không
+ * phủ apiKey/authorization/sessionId). Bí mật null/thiếu và
+ * []/0/null/false của field nghiệp vụ lạ giữ nguyên.
  */
-export const DrgGroupResultSchema = z
+const drgNonBlank = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'mã/trạng thái DRG không được trắng');
+const drgInt = z.number().int().refine(Number.isSafeInteger);
+const DrgResultRecordSchema = z
   .object({
-    Index: z.string(),
-    status: z.string(),
-    messages: z.array(z.string()),
-    mdc: z.string(),
-    adrg: z.string(),
-    drg: z.string(),
-    record: z.unknown().nullable(),
+    Index: z.string().nullable(),
+    gender: z.string().nullable(),
+    age: drgInt,
+    ageDay: drgInt,
+    weight: drgInt,
+    dept: z.string().nullable(),
+    inHospitalTime: drgInt,
+    leavingType: z.string().nullable(),
+    zdList: z.array(z.string()).nullable(),
+    ssList: z.array(z.string()).nullable(),
+    remark: z.string().nullable(),
   })
   .passthrough();
+
+const DRG_SECRET_KEY_PARTS = [
+  'password', 'passwd', 'pwd', 'secret', 'token', 'apikey', 'accesskey',
+  'privatekey', 'authorization', 'cookie', 'credential', 'session',
+];
+function hasNonNullSecretField(value: unknown, seen = new WeakSet<object>()): boolean {
+  if (value === null || typeof value !== 'object' || seen.has(value)) return false;
+  seen.add(value);
+  if (Array.isArray(value)) return value.some((v) => hasNonNullSecretField(v, seen));
+  return Object.entries(value).some(([key, v]) => {
+    const norm = key.toLowerCase().replace(/[^a-z0-9]+/g, '');
+    if (v !== null && v !== undefined && DRG_SECRET_KEY_PARTS.some((p) => norm.includes(p))) return true;
+    return hasNonNullSecretField(v, seen);
+  });
+}
+
+export const DrgGroupResultSchema = z
+  .object({
+    Index: drgNonBlank,
+    status: drgNonBlank,
+    messages: z.array(z.string()),
+    mdc: drgNonBlank,
+    adrg: drgNonBlank,
+    drg: drgNonBlank,
+    record: DrgResultRecordSchema.nullable(),
+  })
+  .passthrough()
+  .superRefine((v, ctx) => {
+    if (hasNonNullSecretField(v)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'kết quả DRG chứa field bí mật không hợp lệ' });
+    }
+  });
 export type DrgGroupResult = z.infer<typeof DrgGroupResultSchema>;
 
 const DrgGroupListSchema = z.array(DrgGroupResultSchema);
