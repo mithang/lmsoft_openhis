@@ -559,8 +559,15 @@ export function AppOrgAuthClient() {
                 </li>
               ))}
               {filtered.length === 0 ? (
-                <li role="status" className="bg-[#f0f4f5] px-3 py-4 text-center text-sm font-medium text-[#212b32]">
-                  <p>Không tìm thấy cơ sở nào khớp từ khóa hiện tại.</p>
+                // Vòng 48 S2 a11y: role="status" không gắn thẳng lên
+                // li — ghi đè vai trò mục danh sách (listitem) và
+                // nuốt cả nút "Xóa từ khóa" vào vùng live (nội dung
+                // con của status bị coi là trình bày, nút có thể
+                // không được công bố đúng). Chỉ câu thông báo là
+                // vùng trạng thái lịch sự; li và nút giữ ngữ nghĩa
+                // gốc, đích chạm nút vẫn ≥44px.
+                <li className="bg-[#f0f4f5] px-3 py-4 text-center text-sm font-medium text-[#212b32]">
+                  <p role="status" aria-live="polite">Không tìm thấy cơ sở nào khớp từ khóa hiện tại.</p>
                   <button
                     type="button"
                     data-testid="app-org-auth-clear-search"
