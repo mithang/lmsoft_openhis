@@ -99,20 +99,34 @@ describe('vòng 19 S1 chốt trùng danh tính tại BFF cơ sở/ứng dụng',
     expect(BaseApiRegAppRowsSchema.parse([])).toEqual([]);
   });
 
-  it('SysOrgVoRowsSchema trùng organizeId không trống -> fail-closed, mã trống/null giữ nguyên', () => {
+  it('SysOrgVoRowsSchema trùng organizeId -> fail-closed, [] thật giữ nguyên', () => {
+    // Vòng 61 S4: BaseAPI OrgList typed từng trường (organizeId
+    // là Id khóa chính gán tay, topOrganizeId/name bắt buộc,
+    // zt='1' đúng lọc service) nên mã null/trắng và dòng {}
+    // fail; mã null thật chỉ còn ở đường Manage
+    // SysOrg/GetOrgList ở test ngay dưới.
+    const org = (organizeId: string, name: string) => ({
+      topOrganizeId: 'top-1',
+      organizeId,
+      name,
+      zt: '1',
+    });
     expect(
       SysOrgVoRowsSchema.safeParse([
-        { organizeId: ' org-1 ', name: 'Bệnh viện A' },
-        { organizeId: 'org-1', name: 'Bệnh viện B' },
+        org(' org-1 ', 'Bệnh viện A'),
+        org('org-1', 'Bệnh viện B'),
       ]).success,
     ).toBe(false);
     expect(
-      SysOrgVoRowsSchema.parse([
-        { organizeId: null, name: 'Bệnh viện A' },
-        { organizeId: '', name: 'Bệnh viện B' },
-        {},
-      ]),
-    ).toHaveLength(3);
+      SysOrgVoRowsSchema.parse([org('org-1', 'Bệnh viện A')]),
+    ).toHaveLength(1);
+    for (const bad of [
+      [{ ...org('org-1', 'Bệnh viện A'), organizeId: null }],
+      [org('', 'Bệnh viện B')],
+      [{}],
+    ]) {
+      expect(SysOrgVoRowsSchema.safeParse(bad).success).toBe(false);
+    }
     expect(SysOrgVoRowsSchema.parse([])).toEqual([]);
   });
 

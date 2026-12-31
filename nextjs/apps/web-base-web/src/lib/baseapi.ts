@@ -329,32 +329,121 @@ export const DrugUsageRowsSchema = z
     }
     return rows;
   });
-export const DrugFormulationUsageRowsSchema = baseApiTypedRows(DrugFormulationUsageSchema);
+// Vòng 61 S4: bốn action còn lại qua schema dùng chung guard
+// nuốt rác (CheckPwd, GetDrugFormulationUsageList,
+// BuildLoginStatusOpr, OrgList) typed fail-closed cục bộ tại
+// cổng này, không sửa schema dùng chung của 11 cổng. Helper
+// chung: chuỗi bắt buộc không trắng, mã danh tính thêm chặn
+// chữ Infinity/NaN (tiền lệ vòng 18/40), chuỗi nullable chặt
+// (null/thiếu/trắng thật giữ, sai kiểu fail thay nuốt null),
+// cờ bool .NET + vendor 1/0 (rác khác fail thay thành
+// null/false), mảng dòng thưa có lỗ fail tường minh như các họ
+// catalog vòng 26–34.
+const typedReqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'Trường bắt buộc không được để trắng');
+const typedIdStr = typedReqStr.refine(
+  (v) => !/^[+-]?(Infinity|NaN)$/.test(v.trim()),
+  'Mã danh tính không hợp lệ',
+);
+const typedStrictNullableStr = z.string().nullable().optional();
+const typedBoolFlag = z.preprocess(
+  (v) => (v === 1 ? true : v === 0 ? false : v),
+  z.boolean().nullable().optional(),
+);
+function denseTypedRows<T>(
+  rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  message: string,
+): z.ZodType<T[], z.ZodTypeDef, unknown> {
+  return z
+    .unknown()
+    .superRefine((value, ctx) => {
+      if (!Array.isArray(value)) return;
+      for (let i = 0; i < value.length; i += 1) {
+        if (!(i in value)) {
+          ctx.addIssue({ code: z.ZodIssueCode.custom, message });
+          return;
+        }
+      }
+    })
+    .pipe(z.array(rowSchema)) as z.ZodType<T[], z.ZodTypeDef, unknown>;
+}
+// Vòng 61 S4 (DrugFormulationUsage): spec trực tiếp
+// SystemController.GetDrugFormulationUsageList SUCCESS vô điều
+// kiện List<DrugFormulationUsageVO>; service
+// SysMedicineService.GetDrugFormulationUsageList lọc zt="1" từ
+// DrugFormulationUsageEntity (xt_yp_jxyfdy) jxCode/yfCode
+// [Required] Nullable:False, ISysEntity zt [Required] — VO
+// string? chỉ là vỏ Adapt. Trước đây guard nullableStr biến
+// số/object/bool thành mã giả/null và dòng {} qua thành liên
+// hệ dạng bào chế giả ở trang chủ + /api/drug-formulations.
+// Nay jxCode/yfCode mã bắt buộc (yfCode có thể là danh sách mã
+// cách dùng ngăn phẩy thật, giữ nguyên văn), zt phải "1" đúng
+// lọc gốc, passthrough trường lạ; [] rỗng thật giữ nguyên.
+// Không chốt trùng cặp (jxCode,yfCode): khóa chính Id không
+// nằm trong VO và chưa có chứng cứ ràng buộc duy nhất của cặp
+// trong DB nên không tự bịa khóa.
+export const DrugFormulationUsageRowSchema = DrugFormulationUsageSchema.extend({
+  jxCode: typedIdStr,
+  yfCode: typedIdStr,
+  zt: typedReqStr.refine(
+    (v) => v.trim() === '1',
+    'Trạng thái liên hệ dạng bào chế không hợp lệ',
+  ),
+}).passthrough();
+export const DrugFormulationUsageRowsSchema = denseTypedRows(
+  DrugFormulationUsageRowSchema,
+  'máy chủ trả danh sách liên hệ dạng bào chế không hợp lệ',
+);
 // Vòng 19 S1: trùng organizeId không trống (kể cả khác khoảng
 // trắng bao) là payload lệch spec OrgList List<SysOrgVo> — từng
 // qua thành số cơ sở giả ở trang chủ/connection-status, đồng bộ
-// chốt trùng phía client orgRowsState vòng 18. organizeId
-// null/trắng/thiếu thật (dòng demo upstream) và [] thật giữ
-// nguyên; guard field nullable cũ của SysOrgVoSchema không đổi.
-export const SysOrgVoRowsSchema = baseApiTypedRows(SysOrgVoSchema).transform(
-  (rows, ctx) => {
-    const seen = new Set<string>();
-    for (const row of rows) {
-      const organizeId =
-        typeof row.organizeId === 'string' ? row.organizeId.trim() : '';
-      if (!organizeId) continue;
-      if (seen.has(organizeId)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'máy chủ trả danh sách cơ sở không hợp lệ',
-        });
-        return z.NEVER;
-      }
-      seen.add(organizeId);
+// chốt trùng phía client orgRowsState vòng 18.
+// Vòng 61 S4 (OrgList): spec trực tiếp
+// OrgServiceController.OrgList SUCCESS List<SysOrgVo>; service
+// SysOrgDmnService.GetOrganizeList lọc zt="1", Adapt từ
+// SysOrganizeEntity rồi gán tay OrganizeId = Id (khóa chính),
+// TopOrganizeId/Name [Required] Nullable:False,
+// ParentId/Code/gjjgdm cột nullable. Dòng organizeId
+// null/trắng/{} mà vòng 19 giữ là của đường Manage
+// SysOrg/GetOrgList (probe dot-124, SysOrgRowsSchema riêng),
+// không phải BaseAPI OrgList này — ở đây dòng thiếu danh tính
+// là lệch spec, không thành số tổ chức giả. Nay
+// organizeId/topOrganizeId mã bắt buộc, name chuỗi bắt buộc,
+// parentId/code/gjjgdm strictNullable (null/thiếu/trắng thật
+// giữ, sai kiểu fail), zt phải "1" đúng lọc gốc, trùng
+// organizeId bỏ khoảng trắng bao + không phân biệt hoa-thường
+// theo so sánh SQL Server, mảng thưa fail; [] rỗng thật giữ.
+export const SysOrgVoRowSchema = SysOrgVoSchema.extend({
+  topOrganizeId: typedIdStr,
+  organizeId: typedIdStr,
+  code: typedStrictNullableStr,
+  name: typedReqStr,
+  parentId: typedStrictNullableStr,
+  gjjgdm: typedStrictNullableStr,
+  zt: typedReqStr.refine(
+    (v) => v.trim() === '1',
+    'Trạng thái tổ chức không hợp lệ',
+  ),
+}).passthrough();
+export const SysOrgVoRowsSchema = denseTypedRows(
+  SysOrgVoRowSchema,
+  'máy chủ trả danh sách cơ sở không hợp lệ',
+).transform((rows, ctx) => {
+  const seen = new Set<string>();
+  for (const row of rows) {
+    const organizeId = row.organizeId.trim().toLowerCase();
+    if (seen.has(organizeId)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'máy chủ trả danh sách cơ sở không hợp lệ',
+      });
+      return z.NEVER;
     }
-    return rows;
-  },
-);
+    seen.add(organizeId);
+  }
+  return rows;
+});
 // dot-2305 (partial-fix257, đóng residual verify296; mẫu
 // web-mrms dot-2300 + web-sett dot-2303 + web-base-hosp dot-2304
 // svc .extend() không chạm shared-types): đường svc
@@ -548,8 +637,29 @@ export function envelope<T>(data: T) {
  * semantics như locked) — schema dùng chung chưa khai field nên mở
  * rộng cục bộ tại cổng này, thiếu/null = không ép (backend
  * cũ/chưa DDL), rác khác fail-closed parse.
+ * Vòng 61 S4: spec trực tiếp LoginController.CheckPwd dựng
+ * SysUserVEntity chỉ Account/Id/TopOrganizeId/Locked/
+ * MustChangePassword; Id/TopOrganizeId/Account [Required]
+ * string, Locked bool?, LanguageType string? và zt string
+ * không được controller gán nên null/thiếu là thật (live zt
+ * null đã ghi ở schema dùng chung), không siết zt="1". Trước
+ * đây id/topOrganizeId/account nhận trắng (route đăng nhập
+ * phải tự chặn lại) và guard languageType/locked/zt nuốt sai
+ * kiểu thành null — locked rác thành "không rõ khóa" vẫn mint
+ * phiên. Nay ba mã bắt buộc không trắng (id/topOrganizeId
+ * thêm chặn chữ Infinity/NaN), languageType/zt
+ * strictNullable, locked bool/1/0/null/thiếu (0/false/null
+ * thật giữ, rác khác fail), trường lạ vẫn bị cắt như cũ nên
+ * userPassword/userSecretkey upstream kèm theo không lọt vào
+ * phiên.
  */
-const CheckPwdSchema = SysUserVSchema.extend({
+export const CheckPwdSchema = SysUserVSchema.extend({
+  id: typedIdStr,
+  topOrganizeId: typedIdStr,
+  account: typedReqStr,
+  languageType: typedStrictNullableStr,
+  locked: typedBoolFlag,
+  zt: typedStrictNullableStr,
   mustChangePassword: z
     .preprocess(
       (v) => (v === 1 ? true : v === 0 ? false : v),
@@ -578,8 +688,100 @@ export async function getDrugFormulationUsageList() {
 
 /* ---- JWT-GATED (401 khi chưa có JWT — chỉ dùng để probe trạng thái thật) ---- */
 
+/**
+ * Vòng 61 S4 (BuildLoginStatusOpr): spec trực tiếp
+ * LoginController.BuildLoginStatusOpr SUCCESS vô điều kiện
+ * BusResult<OperatorModel>; service
+ * SysUserVDmnService.BuildLoginStatusOpr trả null thật khi
+ * không thấy người dùng (Data=null là rỗng thật theo spec,
+ * giữ nguyên), còn lại dựng OperatorModel UserId/UserCode từ
+ * SysUserVEntity Id/Account [Required], RoleIdList
+ * List<string> từ mã vai trò ([] thật khi không vai trò),
+ * IsHospAdministrator/IsAdministrator/IsRoot/
+ * NeedChooseOrgFlag/MustChangePassword bool, field nhân viên
+ * (staffId/userName/departmentCode/organizeId/...) null thật
+ * khi admin hoặc nhiều cơ sở chưa chọn. Trước đây schema dùng
+ * chung guard nuốt rác: {} qua thành operator không danh tính
+ * (menu theo vai trò rỗng giả, enrich must-change lệch danh
+ * tính), phần tử vai trò rác bị bỏ lặng, cờ quyền rác thành
+ * false lặng. Nay field đã khai đúng kiểu chặt (chuỗi
+ * nullable, danh sách mã không trắng, cờ bool/1/0/null/thiếu),
+ * khai đủ field OperatorModel còn thiếu ở schema dùng chung
+ * (loginTime/departmentName/token/access_token/
+ * needChooseOrgFlag/mustChangePassword), biến thể PascalCase
+ * của cùng field (.NET bind không phân biệt hoa-thường, tiền
+ * lệ vòng 52/55) cũng typed và danh tính hai biến thể phải
+ * nhất quán, ít nhất một biến thể userId và userCode không
+ * trắng; passthrough trường lạ vendor thêm giữ nguyên.
+ */
+const typedCodeList = z.array(typedReqStr).nullable().optional();
+export const BaseApiOperatorModelSchema = OperatorModelSchema.extend({
+  userId: typedStrictNullableStr,
+  UserId: typedStrictNullableStr,
+  staffId: typedStrictNullableStr,
+  StaffId: typedStrictNullableStr,
+  userCode: typedStrictNullableStr,
+  UserCode: typedStrictNullableStr,
+  rygh: typedStrictNullableStr,
+  userName: typedStrictNullableStr,
+  UserName: typedStrictNullableStr,
+  departmentCode: typedStrictNullableStr,
+  DepartmentCode: typedStrictNullableStr,
+  yfbmCodeList: typedCodeList,
+  roleIdList: typedCodeList,
+  RoleIdList: typedCodeList,
+  roleCodeList: typedCodeList,
+  RoleCodeList: typedCodeList,
+  isHospAdministrator: typedBoolFlag,
+  IsHospAdministrator: typedBoolFlag,
+  isAdministrator: typedBoolFlag,
+  IsAdministrator: typedBoolFlag,
+  isRoot: typedBoolFlag,
+  IsRoot: typedBoolFlag,
+  loginIPAddress: typedStrictNullableStr,
+  LoginIPAddress: typedStrictNullableStr,
+  loginIPAddressName: typedStrictNullableStr,
+  LoginIPAddressName: typedStrictNullableStr,
+  loginTime: typedStrictNullableStr,
+  LoginTime: typedStrictNullableStr,
+  topOrganizeId: typedStrictNullableStr,
+  TopOrganizeId: typedStrictNullableStr,
+  organizeId: typedStrictNullableStr,
+  OrganizeId: typedStrictNullableStr,
+  appId: typedStrictNullableStr,
+  AppId: typedStrictNullableStr,
+  departmentName: typedStrictNullableStr,
+  DepartmentName: typedStrictNullableStr,
+  token: typedStrictNullableStr,
+  access_token: typedStrictNullableStr,
+  needChooseOrgFlag: typedBoolFlag,
+  NeedChooseOrgFlag: typedBoolFlag,
+  mustChangePassword: typedBoolFlag,
+  MustChangePassword: typedBoolFlag,
+})
+  .passthrough()
+  .superRefine((data, ctx) => {
+    const pairs: Array<[string, string | null | undefined, string | null | undefined]> = [
+      ['userId', data.userId, data.UserId],
+      ['userCode', data.userCode, data.UserCode],
+    ];
+    for (const [field, camel, pascal] of pairs) {
+      const values = [camel, pascal]
+        .filter((v): v is string => typeof v === 'string' && v.trim() !== '')
+        .map((v) => v.trim());
+      if (values.length === 0 || new Set(values).size > 1) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: [field],
+          message: 'Thông tin người dùng trả về thiếu mã danh tính',
+        });
+      }
+    }
+  })
+  .nullable();
+
 export async function buildLoginStatusOpr(userId: string) {
-  return baseApi().post('/api/login/BuildLoginStatusOpr', envelope(userId), OperatorModelSchema);
+  return baseApi().post('/api/login/BuildLoginStatusOpr', envelope(userId), BaseApiOperatorModelSchema);
 }
 
 /**
@@ -748,12 +950,24 @@ export async function getMenuList(operator: SvcOperatorContext) {
   // Session BFF chỉ có danh tính CheckPwd (không roleIdList): enrich vai trò
   // thật của người dùng đã đăng nhập qua BuildLoginStatusOpr bằng JWT dịch vụ
   // (mẫu web-sso dot-63), rồi mới xin menu theo vai trò — không menu giả.
-  const full: SvcOperatorContext =
-    operator.roleIdList && operator.roleIdList.length > 0
-      ? operator
-      : operator.userId
-        ? await baseApi().post('/api/login/BuildLoginStatusOpr', svcEnvelope(operator.userId, operator), OperatorModelSchema, auth)
-        : operator;
+  let full: SvcOperatorContext = operator;
+  if (!(operator.roleIdList && operator.roleIdList.length > 0) && operator.userId) {
+    const enriched = await baseApi().post('/api/login/BuildLoginStatusOpr', svcEnvelope(operator.userId, operator), BaseApiOperatorModelSchema, auth);
+    // Vòng 61 S4: Data=null là "không thấy người dùng" thật
+    // theo spec service — fail tường minh thay menu vai trò
+    // rỗng giả; biến thể PascalCase đã typed ở schema nên đọc
+    // cả hai biến thể cho vai trò/cờ/danh tính.
+    if (!enriched) {
+      throw new Error('Không tìm thấy thông tin người dùng để lấy danh mục');
+    }
+    full = {
+      userId: enriched.userId ?? enriched.UserId ?? operator.userId,
+      roleIdList: enriched.roleIdList ?? enriched.RoleIdList ?? [],
+      isRoot: enriched.isRoot ?? enriched.IsRoot ?? false,
+      isAdministrator:
+        enriched.isAdministrator ?? enriched.IsAdministrator ?? false,
+    };
+  }
   const req = MenuAuthRequestSchema.parse({
     RoleIdList: full.roleIdList ?? [],
     IsRoot: full.isRoot ?? false,
@@ -803,10 +1017,12 @@ async function fetchOperatorForMustChangeFlag(
   const full = await baseApi().post(
     '/api/login/BuildLoginStatusOpr',
     svcEnvelope(operator.userId, operator),
-    OperatorModelSchema,
+    BaseApiOperatorModelSchema,
     auth,
   );
-  return full as Record<string, unknown>;
+  // Vòng 61 S4: Data=null thật (không thấy người dùng) giữ
+  // null để caller trả undefined, giữ cờ snapshot/CheckPwd.
+  return full as Record<string, unknown> | null;
 }
 
 /**
