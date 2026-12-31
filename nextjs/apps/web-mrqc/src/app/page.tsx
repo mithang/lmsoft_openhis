@@ -17,7 +17,7 @@ interface PageProps {
 /**
  * Dashboard MRQC — chỉ hiển thị số liệu THẬT đã verify:
  * - Cách dùng thuốc / dạng bào chế: AllowAnonymous, dữ liệu thật từ BaseAPI
- *   (dữ liệu tham chiếu, không phải số liệu QC — ghi rõ nhãn).
+ *   (dữ liệu tham chiếu, không phải số liệu kiểm soát chất lượng — ghi rõ nhãn).
  * - Trạng thái kết nối: probe LIVE từng endpoint cần JWT (401 thật thì ghi 401).
  * - Mô-đun QC (hồ sơ, chấm điểm, tin nhắn, đơn xin, hạng mục): KHÔNG có số liệu
  *   thật trong P1 hạn chế (BLOCKED-JWT / BLOCKED-NO-API) nên chỉ liệt kê trạng
@@ -109,22 +109,29 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
 
   const qcModules: { href: string; name: string; desc: string; status: string }[] = [
-    { href: '/ho-so', name: 'Danh sách hồ sơ chờ QC', desc: 'Trung tâm kiểm soát chất lượng — danh sách bệnh nhân, cây văn bản, chẩn đoán, y lệnh.', status: 'DỮ LIỆU THẬT' },
-    { href: '/ho-so/cham-diem', name: 'Chấm điểm QC', desc: 'Chấm điểm hồ sơ theo hạng mục kiểm soát, lưu điểm vào cơ sở dữ liệu MRQC.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/ho-so', name: 'Danh sách hồ sơ chờ kiểm soát chất lượng', desc: 'Trung tâm kiểm soát chất lượng — danh sách bệnh nhân, cây văn bản, chẩn đoán, y lệnh.', status: 'DỮ LIỆU THẬT' },
+    { href: '/ho-so/cham-diem', name: 'Chấm điểm kiểm soát chất lượng', desc: 'Chấm điểm hồ sơ theo hạng mục kiểm soát, lưu điểm vào cơ sở dữ liệu MRQC.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/don-xin', name: 'Đơn xin bệnh án', desc: 'Danh sách đơn xin bệnh án và phê duyệt.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
-    { href: '/tin-nhan', name: 'Tin nhắn QC', desc: 'Gửi phản hồi thiếu sót cho bác sĩ điều trị, tra cứu tin nhắn đã gửi.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
-    { href: '/hang-muc', name: 'Hạng mục QC', desc: 'Bảo trì cây loại mẫu bệnh án và hạng mục chấm điểm.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/tin-nhan', name: 'Tin nhắn kiểm soát chất lượng', desc: 'Gửi phản hồi thiếu sót cho bác sĩ điều trị, tra cứu tin nhắn đã gửi.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/hang-muc', name: 'Bảo trì hạng mục kiểm soát chất lượng', desc: 'Bảo trì cây loại mẫu bệnh án và hạng mục chấm điểm.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/nguoi-dung', name: 'Người dùng', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân.', status: 'DỮ LIỆU THẬT' },
   ];
+
+  const greetingName = operator.userName?.trim() || operator.userCode?.trim() || '';
+  const greetingCode = operator.userCode?.trim() ?? '';
 
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <header className="mb-6">
         <h1 className="text-2xl font-bold text-slate-900">Tổng quan — Kiểm soát chất lượng hồ sơ bệnh án</h1>
         <p className="mt-1 break-words text-sm text-slate-600">
-          Xin chào <strong>{operator.userName ?? operator.userCode ?? ''}</strong>
-          {operator.userCode ? ` (${operator.userCode})` : ''} — dữ liệu thật từ hệ thống gốc.
-          Menu hiển thị theo vai trò của tài khoản đăng nhập.
+          {greetingName ? (
+            <>
+              Xin chào <strong>{greetingName}</strong>
+              {greetingCode && greetingCode !== greetingName ? ` (${greetingCode})` : ''}.{' '}
+            </>
+          ) : null}
+          Dữ liệu thật từ hệ thống gốc. Menu hiển thị theo vai trò của tài khoản đăng nhập.
         </p>
       </header>
 
@@ -132,7 +139,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <div className="mb-6" data-testid="jwt-blocked-banner">
           <AppAlert tone="danger" title={`Chưa kết nối được — ${blockedCount}/5 nguồn dữ liệu chưa kết nối được`}>
             Các nguồn dữ liệu có phân quyền yêu cầu quyền truy cập của hệ thống; trang chủ đã kết nối bằng quyền này, lỗi còn lại là lỗi kết nối thật tới hệ thống gốc. Chỉ các nguồn
-            liệt kê là chưa kết nối được ở lần tải này — mô-đun QC khác vẫn xem trạng thái thật ở từng trang.
+            liệt kê là chưa kết nối được ở lần tải này — mô-đun kiểm soát chất lượng khác vẫn xem trạng thái thật ở từng trang.
           </AppAlert>
         </div>
       ) : null}
@@ -142,8 +149,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           title="Cách dùng thuốc (tham chiếu)"
           subtitle={
             yplx
-              ? `Cách dùng thuốc ${yplx === 1 ? 'tây' : 'đông y'} theo bộ lọc loại thuốc ở bảng dưới — dữ liệu thật, không phải số liệu QC`
-              : 'Cách dùng thuốc — dữ liệu thật, không phải số liệu QC'
+              ? `Cách dùng thuốc ${yplx === 1 ? 'tây' : 'đông y'} theo bộ lọc loại thuốc ở bảng dưới — dữ liệu thật, không phải số liệu kiểm soát chất lượng`
+              : 'Cách dùng thuốc — dữ liệu thật, không phải số liệu kiểm soát chất lượng'
           }
         >
           {drugs ? <p className="text-3xl font-bold text-[#003087]">{formatNumber(drugs.length)}</p> : <ErrorState title="Không tải được số cách dùng thuốc" description="Chưa lấy được số liệu từ hệ thống gốc; thẻ trống này không có nghĩa là 0. Tải lại trang để thử lại." />}
@@ -169,7 +176,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </AppCard>
       </div>
 
-      <section aria-label="Mô-đun kiểm soát chất lượng" className="mb-6">
+      <section className="mb-6">
         <AppCard title="Mô-đun kiểm soát chất lượng" subtitle="Luồng chuẩn: danh sách hồ sơ → chấm điểm → phản hồi → thống kê. Dữ liệu thật, ghi thật qua hệ thống gốc; xem trước toàn văn vẫn chặn ở trang trước hồ sơ.">
           <ul className="divide-y divide-slate-100">
             {qcModules.map((m) => (
@@ -187,7 +194,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </AppCard>
       </section>
 
-      <section aria-label="Trạng thái kết nối hệ thống" className="mb-6" data-testid="connection-status">
+      <section className="mb-6" data-testid="connection-status">
         <AppCard title="Trạng thái kết nối hệ thống (kiểm tra trực tiếp khi tải trang)" subtitle="Nguồn dữ liệu nào bị từ chối quyền là chặn thật — không giấu, không bịa số.">
           <AppTable
             caption="Trạng thái kết nối hệ thống"
@@ -207,35 +214,35 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </AppCard>
       </section>
 
-      <section aria-label="Cách dùng thuốc">
+      <section>
         <AppCard title="Cách dùng thuốc (tham chiếu)" subtitle="Tìm kiếm và phân trang ở máy chủ trên danh sách thật">
-          <form method="get" className="mb-4 flex flex-wrap gap-2" role="search" aria-label="Tìm kiếm cách dùng thuốc">
-            <label className="sr-only" htmlFor="q">
+          <form method="get" className="mb-4 flex flex-wrap items-end gap-2" role="search" aria-label="Tìm kiếm cách dùng thuốc">
+            <label className="flex min-w-0 grow flex-col gap-1 text-sm font-medium text-slate-800" htmlFor="q">
               Tìm kiếm cách dùng thuốc
+              <input
+                type="search"
+                enterKeyHint="search"
+                autoComplete="off"
+                id="q"
+                name="q"
+                defaultValue={q}
+                placeholder="Tìm theo tên / mã / mã tra nhanh…"
+                className="w-full min-h-[44px] min-w-0 flex-1 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
+              />
             </label>
-            <input
-              type="search"
-              enterKeyHint="search"
-              autoComplete="off"
-              id="q"
-              name="q"
-              defaultValue={q}
-              placeholder="Tìm theo tên / mã / mã tra nhanh…"
-              className="min-h-[44px] min-w-0 flex-1 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
-            />
-            <label className="sr-only" htmlFor="yplx">
+            <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium text-slate-800" htmlFor="yplx">
               Loại thuốc
+              <select
+                id="yplx"
+                name="yplx"
+                defaultValue={yplx ? String(yplx) : ''}
+                className="min-h-[44px] max-w-full rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
+              >
+                <option value="">Tất cả loại thuốc</option>
+                <option value="1">Thuốc tây</option>
+                <option value="2">Thuốc đông y</option>
+              </select>
             </label>
-            <select
-              id="yplx"
-              name="yplx"
-              defaultValue={yplx ? String(yplx) : ''}
-              className="min-h-[44px] max-w-full rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
-            >
-              <option value="">Tất cả loại thuốc</option>
-              <option value="1">Thuốc tây</option>
-              <option value="2">Thuốc đông y</option>
-            </select>
             <button type="submit" className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white shadow-none hover:bg-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2">
               Tìm kiếm
             </button>
