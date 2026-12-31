@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { ManageBrowse } from '@/components/ManageBrowse';
 import { requireOperator } from '@/lib/require-operator';
@@ -10,6 +11,10 @@ export const dynamic = 'force-dynamic';
  * Mặc định: brbz=1 (đang nằm viện), khoảng ngày probe 2024-10-01 → 2024-12-31;
  * org demo hiện có 1 BN nội trú (zyh=01000).
  */
+export const metadata: Metadata = {
+  title: 'Danh sách bệnh nhân trung tâm — MRQC | Viet HIS',
+};
+
 export default async function CenterPatientsPage() {
   const operator = await requireOperator();
   return (

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { BllxTree } from '@/components/BllxTree';
 import { requireOperator } from '@/lib/require-operator';
@@ -12,6 +13,10 @@ export const dynamic = 'force-dynamic';
  * loại 1 → 4 mẫu, 3 → 4 mẫu, 2 → 2 mẫu, yzd → 2 mẫu, 5 → 1 mẫu, 4 → 1 mẫu).
  * Chỉ đọc. Khác BFF dot-60 `/api/qc/cay-loai-mau-benh-an` (6 dòng phẳng).
  */
+export const metadata: Metadata = {
+  title: 'Cây loại mẫu bệnh án — MRQC | Viet HIS',
+};
+
 export default async function BllxTreePage() {
   const operator = await requireOperator();
   return (

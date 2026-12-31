@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { DonXinClient } from '@/components/DonXinClient';
 import { requireOperator } from '@/lib/require-operator';
@@ -9,6 +10,10 @@ export const dynamic = 'force-dynamic';
  * GetBlApplyList qua MRQC.API, phê duyệt thật ApprovalApply (Manage
  * ModifyApplyApprove + cập nhật trạng thái cục bộ).
  */
+export const metadata: Metadata = {
+  title: 'Đơn xin bệnh án — MRQC | Viet HIS',
+};
+
 export default async function ApplyPage() {
   const operator = await requireOperator();
   return (

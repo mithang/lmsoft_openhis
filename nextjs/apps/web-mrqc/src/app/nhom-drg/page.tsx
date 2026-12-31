@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { DrgGroupForm } from '@/components/DrgGroupForm';
 import { requireOperator } from '@/lib/require-operator';
@@ -14,6 +15,10 @@ export const dynamic = 'force-dynamic';
  * dinh" không phải mã ICD-10 thật nên engine trả "không vào được nhóm"
  * (mdc 0000) — đó là kết quả trung thực của engine, không phải lỗi.
  */
+export const metadata: Metadata = {
+  title: 'Nhóm DRG — MRQC | Viet HIS',
+};
+
 export default async function DrgGroupPage() {
   const operator = await requireOperator();
   return (

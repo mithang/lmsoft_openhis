@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Shell } from '@/components/Shell';
 import { SysConfigClient } from '@/components/SysConfigClient';
@@ -11,6 +12,10 @@ export const dynamic = 'force-dynamic';
  * dot-1550: trống/lỗi do kết quả tải thật quyết định, không khẳng định tĩnh
  * dữ liệu mẫu có 0 dòng trên giao diện.
  */
+export const metadata: Metadata = {
+  title: 'Cài đặt hệ thống — MRQC | Viet HIS',
+};
+
 export default async function SettingsPage() {
   const operator = await requireOperator();
   return (

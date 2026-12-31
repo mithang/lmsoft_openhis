@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { requireOperator } from '@/lib/require-operator';
 import { getOrgList } from '@/lib/baseapi';
@@ -14,6 +15,10 @@ export const dynamic = 'force-dynamic';
  * trình bày là cơ sở hiện tại khi không khớp phiên; hệ thống trả nhiều cơ
  * sở thì nói đúng số lượng và việc trang này chưa hỗ trợ chuyển đổi.
  */
+export const metadata: Metadata = {
+  title: 'Chọn cơ sở y tế — MRQC | Viet HIS',
+};
+
 export default async function OrgChoosePage() {
   const operator = await requireOperator();
   const orgResult = await getOrgList(operator).then(

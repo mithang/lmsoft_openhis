@@ -182,7 +182,7 @@ export function UserDetailClient({ account }: { account: string }) {
           ) : (
             <ul className="flex flex-wrap gap-2">
               {roles.map((r) => (
-                <li key={r.id} className="rounded-full border border-[#D0D7DE] bg-[#F0F4F5] px-3 py-1 font-medium text-[#003087]">
+                <li key={r.id} className="rounded-md border border-[#D0D7DE] bg-[#F0F4F5] px-3 py-1 text-sm font-medium text-[#003087]">
                   {r.name}
                   {r.code ? <span className="ml-1 font-normal text-[#003087]">({r.code})</span> : null}
                 </li>

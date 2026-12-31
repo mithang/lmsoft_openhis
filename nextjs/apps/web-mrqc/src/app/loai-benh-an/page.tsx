@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { ManageBrowse } from '@/components/ManageBrowse';
 import { requireOperator } from '@/lib/require-operator';
@@ -12,6 +13,10 @@ export const dynamic = 'force-dynamic';
  * loại đều là gốc (IsRoot=1, ParentId null) — đúng dữ liệu gốc, không phải
  * lỗi cây.
  */
+export const metadata: Metadata = {
+  title: 'Loại bệnh án — MRQC | Viet HIS',
+};
+
 export default async function BllxPage() {
   const operator = await requireOperator();
   return (

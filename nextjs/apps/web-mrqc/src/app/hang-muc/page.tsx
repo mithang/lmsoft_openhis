@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { HangMucTypes } from '@/components/HangMucTypes';
 import { HangMucClient } from '@/components/HangMucClient';
@@ -10,6 +11,10 @@ export const dynamic = 'force-dynamic';
  * gốc, dot-143): cây loại mẫu thật + danh sách/thêm/sửa/xóa hạng mục thật
  * qua MRQC.API (GetZkxmList/SubmitForm/ZkDetailDel).
  */
+export const metadata: Metadata = {
+  title: 'Bảo trì hạng mục kiểm soát chất lượng — MRQC | Viet HIS',
+};
+
 export default async function ItemsPage() {
   const operator = await requireOperator();
   return (

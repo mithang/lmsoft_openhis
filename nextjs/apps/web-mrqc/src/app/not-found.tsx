@@ -1,3 +1,9 @@
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'Không tìm thấy trang — MRQC | Viet HIS',
+};
+
 export default function NotFound() {
   return (
     <main className="flex min-h-svh w-full max-w-none flex-col items-start justify-center bg-white px-4 py-8 sm:px-6 lg:px-8">

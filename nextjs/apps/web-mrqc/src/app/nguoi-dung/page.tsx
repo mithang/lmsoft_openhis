@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { requireOperator } from '@/lib/require-operator';
 import { Shell } from '@/components/Shell';
 import { UsersClient } from './UsersClient';
@@ -17,6 +18,10 @@ export const dynamic = 'force-dynamic';
  * Phần cây chọn user theo org/khoa CHƯA build: GetOrgUserTreeWithDept trả data=null
  * trên mọi biến thể (probe dot-56) — chờ xác minh Sys_Organize/config rồi probe lại.
  */
+export const metadata: Metadata = {
+  title: 'Người dùng hệ thống — MRQC | Viet HIS',
+};
+
 export default async function UsersPage() {
   const operator = await requireOperator();
   return (

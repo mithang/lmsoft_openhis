@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { ChamDiemClient } from '@/components/ChamDiemClient';
 import { requireOperator } from '@/lib/require-operator';
@@ -9,6 +10,10 @@ export const dynamic = 'force-dynamic';
  * ScoreFrom gốc, dot-143): bảng chấm thật Getybbxbldata + lưu điểm thật
  * SaveScoreDate qua MRQC.API.
  */
+export const metadata: Metadata = {
+  title: 'Chấm điểm kiểm soát chất lượng — MRQC | Viet HIS',
+};
+
 export default async function ScorePage({
   searchParams,
 }: {

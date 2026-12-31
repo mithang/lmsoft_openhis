@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Shell } from '@/components/Shell';
 import { SysLogGrid } from '@/components/SsoAdminGrids';
@@ -10,6 +11,10 @@ export const dynamic = 'force-dynamic';
  * api/ssoadmin/GetSysLogGridJson (BFF /api/sso-admin, lọc TopOrganizeId của
  * phiên, che secret trong Description). Mẫu web-emr dot-162.
  */
+export const metadata: Metadata = {
+  title: 'Nhật ký hệ thống — MRQC | Viet HIS',
+};
+
 export default async function LogPage() {
   const operator = await requireOperator();
   return (

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { ManageBrowse } from '@/components/ManageBrowse';
 import { requireOperator } from '@/lib/require-operator';
@@ -10,6 +11,10 @@ export const dynamic = 'force-dynamic';
  * WebAPI.Manage 8016 qua app-token. reportType jy=xét nghiệm, jc=kiểm tra;
  * mzzybz zy=nội trú (jzh là số nhập viện), mz=ngoại trú (jzh là mã khám).
  */
+export const metadata: Metadata = {
+  title: 'Cận lâm sàng — MRQC | Viet HIS',
+};
+
 export default async function InspectionExamPage({
   searchParams,
 }: {
