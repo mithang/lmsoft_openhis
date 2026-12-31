@@ -173,7 +173,9 @@ export function BllxTree() {
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
           Tìm mẫu bệnh án (tên hoặc mã mẫu)
           <input
-            type="text"
+            type="search"
+            enterKeyHint="search"
+            autoComplete="off"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -184,7 +186,7 @@ export function BllxTree() {
             }}
             placeholder="vd. 00338 hoặc Nhập viện…"
             aria-label="Tìm mẫu bệnh án (tên hoặc mã mẫu)"
-            className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+            className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
           />
         </label>
         <div>
@@ -199,7 +201,7 @@ export function BllxTree() {
         </div>
       </div>
 
-      <p className="mb-2 mt-4 text-sm text-slate-600" data-testid="bllx-tree-count">
+      <p className="mb-2 mt-4 text-sm text-slate-600" role="status" data-testid="bllx-tree-count">
         {`Tìm thấy ${tree.counts.types} loại bệnh án, ${totalTemplates} mẫu bệnh án thật.`}
         {q !== ''
           ? ` Khớp tìm kiếm “${query.trim()}”: ${shownTemplates} mẫu trong ${visibleNodes.length} loại${
@@ -233,17 +235,18 @@ export function BllxTree() {
                     aria-expanded={isOpen}
                     aria-label={`${isOpen ? 'Thu gọn' : 'Mở rộng'} loại ${fmt(firstNonBlank(node.type.Bllxmc, node.type.Bllx))}`}
                     onClick={() => setExpanded((prev) => ({ ...prev, [id]: !prev[id] }))}
-                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-300 text-base font-bold text-slate-800 outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-300 text-base font-bold text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   >
                     {isOpen ? '−' : '+'}
                   </button>
                   <button
                     type="button"
+                    aria-label={`Xem chi tiết loại ${fmt(firstNonBlank(node.type.Bllxmc, node.type.Bllx))}`}
                     onClick={() => {
                       setSelectedType(node.type);
                       setSelectedTemplate(null);
                     }}
-                    className="min-h-[44px] text-left text-base font-semibold text-slate-900 underline decoration-slate-300 underline-offset-2 outline-none focus:ring-2 focus:ring-teal-600"
+                    className="min-h-[44px] text-left text-base font-semibold text-slate-900 underline decoration-slate-300 underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   >
                     {/* dot-1969: tên loại trắng hiện '—' dù mã loại có sẵn. */}
                     {fmt(firstNonBlank(node.type.Bllxmc, node.type.Bllx))}
@@ -264,13 +267,14 @@ export function BllxTree() {
                         <li key={uniqueRowKey(trimmedCode(tpl.Id) || trimmedCode(tpl.Mbbm), tplIdx)} className="py-1">
                           <button
                             type="button"
+                    aria-label={`Xem chi tiết mẫu ${fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} (${fmt(tpl.Mbbm)})`}
                             onClick={() => {
                               setSelectedTemplate(tpl);
                               setSelectedType(null);
                             }}
-                            className="min-h-[44px] text-left text-sm text-slate-800 underline decoration-slate-300 underline-offset-2 outline-none focus:ring-2 focus:ring-teal-600"
+                            className="min-h-[44px] text-left text-sm text-slate-800 underline decoration-slate-300 underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                           >
-                            ↳ {fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} ({fmt(tpl.Mbbm)})
+                            <span aria-hidden="true">↳ </span>{fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} ({fmt(tpl.Mbbm)})
                           </button>
                         </li>
                       ))
@@ -287,7 +291,6 @@ export function BllxTree() {
         <section
           aria-label="Mẫu chưa ghép được vào loại"
           className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
-          role="status"
         >
           <p>
             {q !== ''
@@ -300,13 +303,14 @@ export function BllxTree() {
                 <li key={uniqueRowKey(trimmedCode(tpl.Id) || trimmedCode(tpl.Mbbm), tplIdx)} className="py-1">
                   <button
                     type="button"
+                    aria-label={`Xem chi tiết mẫu ${fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} (${fmt(tpl.Mbbm)})`}
                     onClick={() => {
                       setSelectedTemplate(tpl);
                       setSelectedType(null);
                     }}
-                    className="min-h-[44px] text-left text-sm text-amber-900 underline decoration-amber-300 underline-offset-2 outline-none focus:ring-2 focus:ring-teal-600"
+                    className="min-h-[44px] text-left text-sm text-amber-900 underline decoration-amber-300 underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   >
-                    ↳ {fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} ({fmt(tpl.Mbbm)})
+                    <span aria-hidden="true">↳ </span>{fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} ({fmt(tpl.Mbbm)})
                   </button>
                 </li>
               ))}
@@ -337,7 +341,16 @@ export function BllxTree() {
             {selected.rows.map(([label, value]) => (
               <div key={label} className="flex flex-col gap-0.5 border-b border-slate-100 pb-2">
                 <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</dt>
-                <dd className="break-words text-sm text-slate-800">{value}</dd>
+                <dd className="break-words text-sm text-slate-800">
+                  {value === '—' ? (
+                      <>
+                        <span aria-hidden="true">—</span>
+                        <span className="sr-only">Không có dữ liệu</span>
+                      </>
+                  ) : (
+                    value
+                  )}
+                </dd>
               </div>
             ))}
           </dl>

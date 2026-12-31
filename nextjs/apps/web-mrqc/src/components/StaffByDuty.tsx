@@ -71,7 +71,7 @@ export function StaffByDuty() {
   const loadedCurrent = loadedFor !== null && !filtersChanged;
 
   const inputCls =
-    'min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600';
+    'min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
 
   return (
     <section className="mt-6" aria-label="Nhân viên theo chức vụ">
@@ -99,9 +99,9 @@ export function StaffByDuty() {
         </div>
       </form>
       {error ? (
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
-          <span>{error} Danh sách trống ở đây không có nghĩa là không có nhân viên nào.</span>
-          <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold" disabled={loading}
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+          <span role="alert">{error} Danh sách trống ở đây không có nghĩa là không có nhân viên nào.</span>
+          <button type="button" aria-label="Thử lại tải danh sách nhân viên" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" disabled={loading}
             onClick={() => void load(requestedFor ?? { dutyCode, keyword })}>Thử lại</button>
         </div>
       ) : null}

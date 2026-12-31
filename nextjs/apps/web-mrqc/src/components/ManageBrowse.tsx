@@ -107,12 +107,31 @@ function cellText(row: Row, cell: BrowseCell): string {
   return s;
 }
 
+// MRQC r4 S3: ô trống dấu gạch trần bị trình đọc màn hình đọc là
+// "gạch ngang" hoặc bỏ qua — hiện gạch cho mắt, chữ cho trình đọc;
+// mũi tên thụt lề chỉ trang trí.
+function cellValueNode(s: string): ReactNode {
+  return s === '—' ? (
+    <>
+      <span aria-hidden="true">—</span>
+      <span className="sr-only">Không có dữ liệu</span>
+    </>
+  ) : (
+    s
+  );
+}
+
 function cellNode(row: Row, cell: BrowseCell): ReactNode {
   const s = cellText(row, cell);
   if (cell.indentIfNotRoot && rawFmt(row[cell.indentIfNotRoot]) !== '1') { // dot-2056: mảng ['1'] không còn khớp giả
-    return <span style={{ paddingLeft: 16 }}>↳ {s}</span>;
+    return (
+      <span style={{ paddingLeft: 16 }}>
+        <span aria-hidden="true">↳ </span>
+        {cellValueNode(s)}
+      </span>
+    );
   }
-  return s;
+  return cellValueNode(s);
 }
 
 export function ManageBrowse({
@@ -281,7 +300,7 @@ export function ManageBrowse({
                   <select
                     value={params[f.name] ?? ''}
                     onChange={(e) => setParams({ ...params, [f.name]: e.target.value })}
-                    className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+                    className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   >
                     {f.options.map((o) => (
                       <option key={o.value} value={o.value}>
@@ -295,7 +314,7 @@ export function ManageBrowse({
                     value={params[f.name] ?? ''}
                     onChange={(e) => setParams({ ...params, [f.name]: e.target.value })}
                     placeholder={f.placeholder}
-                    className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+                    className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   />
                 )}
               </label>
@@ -318,12 +337,14 @@ export function ManageBrowse({
             <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
               {clientSearchLabel ?? 'Tìm kiếm trong danh sách đã tải'}
               <input
-                type="text"
+                type="search"
+                enterKeyHint="search"
+                autoComplete="off"
                 value={clientQuery}
                 onChange={(e) => setClientQuery(e.target.value)}
                 placeholder="Nhập tên hoặc mã để lọc…"
                 aria-label={clientSearchLabel ?? 'Tìm kiếm trong danh sách đã tải'}
-                className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+                className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
               />
             </label>
           ) : null}
@@ -334,7 +355,7 @@ export function ManageBrowse({
                 value={clientFilterValue}
                 onChange={(e) => setClientFilterValue(e.target.value)}
                 aria-label={clientFilter.label}
-                className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+                className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
               >
                 <option value="">{clientFilter.allLabel ?? 'Tất cả'}</option>
                 {filterOptions.map((o) => (
@@ -364,7 +385,7 @@ export function ManageBrowse({
           />
         ) : (
           <>
-            <p className="mb-2 text-sm text-slate-600" data-testid="manage-browse-count">
+            <p className="mb-2 text-sm text-slate-600" role="status" data-testid="manage-browse-count">
               {countText}
             </p>
             <AppTable
@@ -396,17 +417,31 @@ export function ManageBrowse({
               emptyDescription={emptyDescription}
             />
             {filteredRows.length > PAGE_SIZE ? (
-              <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="manage-pagination">
-                <AppButton variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+              <nav
+                aria-label={`Phân trang ${caption}`}
+                className="mt-3 flex flex-wrap items-center gap-2"
+                data-testid="manage-pagination"
+              >
+                <AppButton
+                  variant="secondary"
+                  disabled={page <= 1}
+                  aria-label={page > 1 ? `Trang trước ${caption}, tới trang ${page - 1}` : `Trang trước ${caption}`}
+                  onClick={() => setPage(page - 1)}
+                >
                   Trang trước
                 </AppButton>
                 <span className="text-sm text-slate-700">
                   Trang {page} / {totalPages}
                 </span>
-                <AppButton variant="secondary" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>
+                <AppButton
+                  variant="secondary"
+                  disabled={page >= totalPages}
+                  aria-label={page < totalPages ? `Trang sau ${caption}, tới trang ${page + 1}` : `Trang sau ${caption}`}
+                  onClick={() => setPage(page + 1)}
+                >
                   Trang sau
                 </AppButton>
-              </div>
+              </nav>
             ) : null}
           </>
         )}
@@ -414,7 +449,7 @@ export function ManageBrowse({
 
       {selected ? (
         <section
-          aria-label="Chi tiết dòng đã chọn"
+          aria-label={`Chi tiết dòng đã chọn trong ${caption}`}
           data-testid="manage-detail"
           className="mt-4 rounded-md border border-slate-200 bg-white p-4"
         >
@@ -428,7 +463,7 @@ export function ManageBrowse({
             {details.map((d) => (
               <div key={d.key} className="flex flex-col gap-0.5 border-b border-slate-100 pb-2">
                 <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{d.label}</dt>
-                <dd className="break-words text-sm text-slate-800">{cellText(selected, d)}</dd>
+                <dd className="break-words text-sm text-slate-800">{cellValueNode(cellText(selected, d))}</dd>
               </div>
             ))}
           </dl>

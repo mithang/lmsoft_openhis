@@ -158,9 +158,9 @@ export function DonXinClient() {
       </section>
 
       {loadError ? (
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
-          <span>{loadError} Danh sách trống ở đây không có nghĩa là không có đơn xin nào.</span>
-          <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold" disabled={loading}
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+          <span role="alert">{loadError} Danh sách trống ở đây không có nghĩa là không có đơn xin nào.</span>
+          <button type="button" aria-label="Thử lại tải danh sách đơn xin" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" disabled={loading}
             onClick={() => void load(requestedStatus)}>Thử lại</button>
         </div>
       ) : null}

@@ -20,8 +20,8 @@ interface SysConfigRow {
   LastModifyTime?: string | null;
 }
 
-const inputCls = 'min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm';
-const btnCls = 'min-h-[44px] rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50';
+const inputCls = 'min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
+const btnCls = 'min-h-[44px] rounded-md bg-[#003087] px-4 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] disabled:opacity-50';
 
 // dot-1884: ô toàn khoảng trắng/rỗng/vắng (cột char đệm) hiện '—' như
 // text() ở SsoAdminGrids/Users, không hiện ô trắng; giá trị thật kể cả
@@ -71,19 +71,19 @@ export function SysConfigClient() {
 
   return (
     <section className="mt-4" data-testid="sys-config">
-      <form className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-3"
+      <form role="search" aria-label="Tìm kiếm cấu hình hệ thống" className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-3"
         onSubmit={(e) => { e.preventDefault(); void load(keyword); }}>
         <label className="text-sm text-slate-700">Từ khóa (Mã/Tên cấu hình)
-          <input className={inputCls} value={keyword} onChange={(e) => setKeyword(e.target.value)} />
+          <input type="search" enterKeyHint="search" autoComplete="off" className={inputCls} value={keyword} onChange={(e) => setKeyword(e.target.value)} />
         </label>
         <div className="flex items-end">
           <button className={btnCls} type="submit" disabled={loading}>{loading ? 'Đang tải…' : 'Truy vấn'}</button>
         </div>
       </form>
       {loadError ? (
-        <div role="alert" className="mb-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-          <span>{loadError} Danh sách trống ở đây không có nghĩa là chưa có dòng cấu hình nào.{trimmedCode(keyword) !== trimmedCode(requestedKeyword) ? ' Thử lại sẽ tải đúng từ khóa của lần yêu cầu trước, chưa áp dụng từ khóa hiện tại trên biểu mẫu.' : ''}</span>
-          <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold" disabled={loading}
+        <div className="mb-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+          <span role="alert">{loadError} Danh sách trống ở đây không có nghĩa là chưa có dòng cấu hình nào.{trimmedCode(keyword) !== trimmedCode(requestedKeyword) ? ' Thử lại sẽ tải đúng từ khóa của lần yêu cầu trước, chưa áp dụng từ khóa hiện tại trên biểu mẫu.' : ''}</span>
+          <button type="button" aria-label="Thử lại tải danh sách cấu hình" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" disabled={loading}
             onClick={() => void load(requestedKeyword)}>Thử lại</button>
         </div>
       ) : null}
@@ -97,7 +97,7 @@ export function SysConfigClient() {
       {loading && loadedKeyword !== null ? (
         <p className="mb-2 text-sm text-slate-600" role="status">Đang tải lại… Bảng bên dưới là kết quả của lần tải trước, chưa phải điều kiện đang yêu cầu.</p>
       ) : null}
-      <p className="mb-2 text-sm text-slate-600">
+      <p className="mb-2 text-sm text-slate-600" role="status">
         {loading && loadedKeyword === null
           ? 'Đang tải danh sách cấu hình…'
           : loadError
@@ -188,7 +188,7 @@ export function SysConfigClient() {
             <button className={btnCls} type="submit" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu cấu hình'}</button>
           </div>
         </form>
-        {msg ? <p className="mt-2 rounded-md bg-teal-50 px-3 py-2 text-sm text-teal-900">{msg}{savedCode ? ` (mã đã lưu: ${savedCode})` : ''}</p> : null}
+        {msg ? <p className="mt-2 rounded-md bg-teal-50 px-3 py-2 text-sm text-teal-900" role="status">{msg}{savedCode ? ` (mã đã lưu: ${savedCode})` : ''}</p> : null}
       </section>
     </section>
   );

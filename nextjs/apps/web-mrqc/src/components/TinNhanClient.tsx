@@ -178,7 +178,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
   }
 
   const inputCls =
-    'min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600';
+    'min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
   const fields: { name: keyof typeof form; label: string; type?: string; required?: boolean; options?: { value: string; label: string }[] }[] = [
     { name: 'xm', label: 'Họ tên bệnh nhân' },
     { name: 'jzh', label: 'Số nhập viện' },
@@ -226,9 +226,9 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
           <input value={zyysgh} onChange={(e) => setZyysgh(e.target.value)} placeholder="Mã bác sĩ điều trị" className={inputCls} />
         </label>
         {doctorsError ? (
-          <div className="flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
-            <span>{doctorsError} Danh sách bác sĩ trống ở đây không có nghĩa là chưa có bác sĩ nào — vẫn nhập mã người nhận trực tiếp được.</span>
-            <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold"
+          <div className="flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+            <span role="alert">{doctorsError} Danh sách bác sĩ trống ở đây không có nghĩa là chưa có bác sĩ nào — vẫn nhập mã người nhận trực tiếp được.</span>
+            <button type="button" aria-label="Thử lại tải danh sách bác sĩ" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
               onClick={() => void loadDoctors()}>Thử lại</button>
           </div>
         ) : null}
@@ -274,9 +274,9 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
 
       <h2 className="mt-6 text-lg font-semibold text-slate-900">Tin chờ xử lý</h2>
       {dclError ? (
-        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
-          <span>{dclError} Danh sách trống ở đây không có nghĩa là không có tin chờ xử lý nào.</span>
-          <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold" disabled={loadingLists}
+        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+          <span role="alert">{dclError} Danh sách trống ở đây không có nghĩa là không có tin chờ xử lý nào.</span>
+          <button type="button" aria-label="Thử lại tải tin chờ xử lý" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" disabled={loadingLists}
             onClick={() => void loadSent(requestedStatus)}>Thử lại</button>
         </div>
       ) : dclLoaded ? (
@@ -358,9 +358,9 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         ))}
       </div>
       {sentError ? (
-        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
-          <span>{sentError} Danh sách trống ở đây không có nghĩa là chưa có tin đã gửi nào.</span>
-          <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold" disabled={loadingLists}
+        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+          <span role="alert">{sentError} Danh sách trống ở đây không có nghĩa là chưa có tin đã gửi nào.</span>
+          <button type="button" aria-label="Thử lại tải tin đã gửi" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" disabled={loadingLists}
             onClick={() => void loadSent(requestedStatus)}>Thử lại</button>
         </div>
       ) : loadedStatus !== null ? (

@@ -103,7 +103,7 @@ export function PatientSearch() {
             <select
               value={filters.brbz}
               onChange={(e) => setFilters({ ...filters, brbz: e.target.value })}
-              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             >
               <option value="1">1 — Đang nằm viện</option>
               <option value="2">2 — Xuất viện</option>
@@ -116,7 +116,7 @@ export function PatientSearch() {
               value={filters.srz}
               onChange={(e) => setFilters({ ...filters, srz: e.target.value })}
               placeholder="Tên / số nhập viện / số giường…"
-              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
@@ -125,7 +125,7 @@ export function PatientSearch() {
               type="date"
               value={filters.ksrq}
               onChange={(e) => setFilters({ ...filters, ksrq: e.target.value })}
-              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
@@ -134,7 +134,7 @@ export function PatientSearch() {
               type="date"
               value={filters.jsrq}
               onChange={(e) => setFilters({ ...filters, jsrq: e.target.value })}
-              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
+              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             />
           </label>
         </div>
@@ -146,9 +146,9 @@ export function PatientSearch() {
       </form>
 
       {error ? (
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
-          <span>{error} Danh sách trống ở đây không có nghĩa là không có hồ sơ nào.</span>
-          <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold" disabled={loading}
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+          <span role="alert">{error} Danh sách trống ở đây không có nghĩa là không có hồ sơ nào.</span>
+          <button type="button" aria-label="Thử lại tìm hồ sơ" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" disabled={loading}
             onClick={() => void load(requestedFilters ?? filters)}>Thử lại</button>
         </div>
       ) : null}
@@ -250,7 +250,7 @@ export function PatientSearch() {
               <Link prefetch={false}
                 key={l.href}
                 href={l.href}
-                className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800"
+                className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
               >
                 {l.label}
               </Link>

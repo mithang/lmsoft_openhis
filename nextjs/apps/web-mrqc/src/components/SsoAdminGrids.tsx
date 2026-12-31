@@ -20,11 +20,11 @@ import { ssoAdminGridState } from '@/lib/sso-admin-grid';
  */
 
 const inputCls =
-  'min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600';
+  'min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
 const btnCls =
-  'inline-flex min-h-[44px] items-center justify-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] disabled:opacity-50';
 const ghostCls =
-  'inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] disabled:opacity-50';
 const PAGE_ROWS = 20;
 
 function text(v: unknown): string {
@@ -87,11 +87,14 @@ function useSsoGrid<T>(action: string) {
 }
 
 function GridChrome<T>({
-  testId, searchLabel, searchPlaceholder, state, children,
+  testId, searchLabel, searchPlaceholder, gridLabel, state, children,
 }: {
   testId: string;
   searchLabel: string;
   searchPlaceholder: string;
+  // MRQC r4 S3: tên lưới cho landmark phân trang/nút trang — hai lưới
+  // cùng trang không còn trùng tên "Phân trang"/"Trước"/"Sau".
+  gridLabel: string;
   state: ReturnType<typeof useSsoGrid<T>>;
   children: React.ReactNode;
 }) {
@@ -100,6 +103,8 @@ function GridChrome<T>({
   return (
     <div data-testid={testId}>
       <form
+        role="search"
+        aria-label={searchLabel}
         className="mb-4 flex flex-wrap items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();
@@ -113,6 +118,9 @@ function GridChrome<T>({
         <label className="flex min-w-[220px] grow flex-col gap-1 text-sm font-medium text-slate-800">
           {searchLabel}
           <input
+            type="search"
+            enterKeyHint="search"
+            autoComplete="off"
             data-testid={`${testId}-search`}
             className={inputCls}
             value={keyword}
@@ -147,17 +155,17 @@ function GridChrome<T>({
               Đang tải lại… Bảng bên dưới là kết quả của lần tải trước, chưa phải điều kiện đang yêu cầu.
             </p>
           ) : null}
-          <p className="mb-2 text-sm text-slate-600" data-testid={`${testId}-count`}>
+          <p className="mb-2 text-sm text-slate-600" role="status" data-testid={`${testId}-count`}>
             Tổng số: {grid.records} dòng · trang {grid.page}/{Math.max(1, grid.total)}
             {loadedApplied ? ` — khớp từ khóa đã tải “${loadedApplied}”` : ''}
             {loading ? ' — đang tải lại, số này là của lần tải trước' : ''}
           </p>
           {children}
-          <nav aria-label="Phân trang" className="mt-4 flex items-center justify-between text-sm text-slate-700">
+          <nav aria-label={`Phân trang ${gridLabel}`} className="mt-4 flex items-center justify-between text-sm text-slate-700">
             <span>Trang {grid.page} trên {Math.max(1, grid.total)}</span>
             <span className="flex gap-2">
-              <button type="button" className={ghostCls} disabled={loading || page <= 1} onClick={() => setPage(page - 1)}>Trước</button>
-              <button type="button" className={ghostCls} disabled={loading || page >= Math.max(1, grid.total)} onClick={() => setPage(page + 1)}>Sau</button>
+              <button type="button" className={ghostCls} disabled={loading || page <= 1} aria-label={page > 1 ? `Trang trước ${gridLabel}, tới trang ${page - 1}` : `Trang trước ${gridLabel}`} onClick={() => setPage(page - 1)}>Trước</button>
+              <button type="button" className={ghostCls} disabled={loading || page >= Math.max(1, grid.total)} aria-label={page < Math.max(1, grid.total) ? `Trang sau ${gridLabel}, tới trang ${page + 1}` : `Trang sau ${gridLabel}`} onClick={() => setPage(page + 1)}>Sau</button>
             </span>
           </nav>
         </>
@@ -191,6 +199,7 @@ export function SysLogGrid() {
       testId="sys-log"
       searchLabel="Tìm theo tài khoản"
       searchPlaceholder="Ví dụ: 000000"
+      gridLabel="nhật ký hệ thống"
       state={state}
     >
       <AppTable
@@ -222,6 +231,7 @@ export function RoleGrid() {
       testId="role-grid"
       searchLabel="Tìm vai trò (tên / mã)"
       searchPlaceholder="Ví dụ: Quản trị"
+      gridLabel="danh sách vai trò hệ thống"
       state={state}
     >
       <AppTable
