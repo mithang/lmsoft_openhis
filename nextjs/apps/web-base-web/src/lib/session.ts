@@ -267,14 +267,50 @@ function touchRecord(id: string, rec: SessionRecord): void {
  * nhận là sửa luôn danh tính của phiên trong store. Trường lồng
  * sâu (passthrough) vẫn dùng chung, đủ cho các trường danh tính/
  * quyền dạng vô hướng và mảng mã của OperatorModel.
+ *
+ * Vòng 72 S1: mảng cấp cao nhất có lỗ trống (mảng thưa) bị từ
+ * chối ngay trong lúc sao chép, trả null fail-closed. Trước
+ * đây `[...v]` trải mảng thưa thành mảng đặc đầy phần tử
+ * undefined trước mọi chốt nhất quán vòng 67–71: trường danh
+ * sách đã biết chỉ bị từ chối sau khi đã trải xong, mảng
+ * passthrough không qua chốt kiểu nào nên vào store với phần
+ * tử undefined thật, và mảng thưa độ dài lớn khuếch đại bộ
+ * nhớ tại mint/cập nhật/xoay dù số phần tử thật rất ít. Đếm
+ * khóa chỉ số liệt kê được so với độ dài (không duyệt theo độ
+ * dài) nên mảng thưa dài bị từ chối ngay không khuếch đại;
+ * phần tử không liệt kê được cũng tính là lỗ. Mảng đặc
+ * []/mã thật và passthrough đặc sao chép như cũ.
  */
-function copyOperator(operator: OperatorModel): OperatorModel {
+function isDenseArray(value: unknown[]): boolean {
+  const length = value.length;
+  let indexKeys = 0;
+  for (const key of Object.keys(value)) {
+    const index = Number(key);
+    if (
+      Number.isInteger(index) &&
+      index >= 0 &&
+      index < length &&
+      String(index) === key
+    ) {
+      indexKeys += 1;
+    }
+  }
+  return indexKeys === length;
+}
+
+function copyOperator(operator: OperatorModel): OperatorModel | null {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(operator)) {
     // Vòng 20 S5: bỏ `__proto__` — gán thẳng đổi prototype của
     // bản sao trong store (vd cờ quyền kế thừa từ object lạ).
     if (k === '__proto__') continue;
-    out[k] = Array.isArray(v) ? [...v] : v;
+    if (Array.isArray(v)) {
+      // Vòng 72 S1: mảng thưa có lỗ -> null, không trải.
+      if (!isDenseArray(v)) return null;
+      out[k] = [...v];
+    } else {
+      out[k] = v;
+    }
   }
   return out as OperatorModel;
 }
@@ -484,8 +520,10 @@ function snapshotOperator(
   operator: OperatorModel | null | undefined,
 ): OperatorModel | null {
   if (!operator || typeof operator !== 'object') return null;
+  // Vòng 72 S1: bản sao null là mảng cấp cao nhất có lỗ
+  // trống bị từ chối trong lúc sao chép (copyOperator).
   const snapshot = copyOperator(operator);
-  if (!operatorSnapshotConsistent(snapshot)) return null;
+  if (!snapshot || !operatorSnapshotConsistent(snapshot)) return null;
   const record = snapshot as Record<string, unknown>;
   // Vòng 70/71 S1: gom biến thể fold của mọi trường đã biết
   // về khóa canonical duy nhất (nhất quán đã chốt ở trên).
@@ -648,7 +686,10 @@ function preserveKnownIdentity(
   current: OperatorModel,
   next: OperatorModel,
 ): OperatorModel {
-  const merged = copyOperator(next);
+  // `next` là bản sao đã qua snapshotOperator nên không còn
+  // mảng thưa; fallback giữ nguyên chính bản sao đó (vòng 72
+  // S1) thay vì đoán giá trị thay thế.
+  const merged = copyOperator(next) ?? next;
   const blank = (value: string | null | undefined): boolean =>
     typeof value !== 'string' || !value.trim();
   if (blank(merged.userId) && !blank(current.userId)) {
@@ -709,9 +750,14 @@ export function getSession(id: string | undefined | null): OperatorModel | null 
   if (!rec) return null;
   const now = Date.now();
   if (rec.expiresAt < now) { store.delete(bareId); return null; }
+  // Vòng 72 S1: bản lưu không thể còn mảng thưa qua biên
+  // snapshot; nếu vẫn gặp thì hủy record fail-closed thay vì
+  // trả operator có phần tử undefined.
+  const copy = copyOperator(rec.operator);
+  if (!copy) { store.delete(bareId); return null; }
   slideRecord(rec, now);
   touchRecord(bareId, rec);
-  return copyOperator(rec.operator);
+  return copy;
 }
 
 /**
@@ -803,12 +849,17 @@ export function rotateSessionId(
   if (snapshot && !identityProvesSamePerson(rec.operator, snapshot)) {
     return null;
   }
+  // Vòng 72 S1: xoay không kèm operator mới sao chép bản lưu
+  // hiện hành; bản sao null (mảng thưa, không thể qua biên
+  // snapshot) thì từ chối xoay, không đụng phiên cũ.
+  const nextOperator = snapshot
+    ? preserveKnownIdentity(rec.operator, snapshot)
+    : copyOperator(rec.operator);
+  if (!nextOperator) return null;
   const id = randomUUID();
   store.delete(bareId);
   const next: SessionRecord = {
-    operator: snapshot
-      ? preserveKnownIdentity(rec.operator, snapshot)
-      : copyOperator(rec.operator),
+    operator: nextOperator,
     createdAt: rec.createdAt,
     expiresAt: rec.expiresAt,
     cookieIssuedAt: now,
