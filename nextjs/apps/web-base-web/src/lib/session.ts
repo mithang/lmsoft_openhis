@@ -458,7 +458,9 @@ export function refreshSessionCookieHeader(
  * phía server; header này đồng bộ cookie trình duyệt theo mốc
  * trượt đó, không kéo dài phiên hơn server, không mint/hồi sinh —
  * refresh trả null (chưa đến hạn throttle hoặc phiên không còn
- * sống) thì response giữ nguyên. Response 401 của guard KHÔNG bọc
+ * sống) thì không gắn Set-Cookie, nhưng response sau guard vẫn
+ * no-store khi cookie đúng dạng phiên (vòng 49 S1 ở dưới).
+ * Response 401 của guard KHÔNG bọc
  * helper này. Type cấu trúc để session.ts không phụ thuộc
  * next/server; NextRequest/NextResponse khớp.
  */
@@ -475,9 +477,22 @@ export function withSessionRefresh<T extends { headers: Headers }>(
   // đây các phút còn lại response dữ liệu đã xác thực qua
   // guard (/api/base, visit-num...) không có Cache-Control,
   // cache trung gian/trình duyệt có thể giữ và phát lại sau
-  // đăng xuất/đổi tài khoản. Cookie thiếu/rác/hết hạn thì
-  // response giữ nguyên như cũ (helper không mint/hồi sinh).
-  if (header || getSession(presented)) {
+  // đăng xuất/đổi tài khoản.
+  // Vòng 49 S1: no-store không phụ thuộc record còn sống
+  // tại lúc bọc — helper chỉ bọc response sau guard, nhưng
+  // handler await upstream ở giữa nên đăng xuất/xoay id ở
+  // tab khác làm record chết trước khi bọc, response dữ
+  // liệu đã xác thực lấy bằng phiên cũ từng trả về không
+  // no-store. Cookie đúng dạng phiên của cổng này
+  // (resolvePresentedSessionId nhận) là đủ bằng chứng
+  // response đi qua guard; phiên chết vẫn không phát
+  // Set-Cookie hồi sinh. Cookie thiếu/rác thì response giữ
+  // nguyên như cũ (khóa vòng 19 S5: guard thật không qua
+  // được bằng cookie đó, helper không mint/hồi sinh).
+  // refreshSessionCookieHeader đã trượt expiry + ghi nhận
+  // hoạt động cho phiên còn sống kể cả phút throttle nên
+  // không cần getSession lần hai chỉ để xét no-store.
+  if (header || resolvePresentedSessionId(presented)) {
     res.headers.set('Cache-Control', 'no-store');
   }
   return res;
