@@ -215,14 +215,27 @@ export function mustChangeForbidden(
  * true; lệch nhau (kể cả null/0/'true'/[] cạnh true) ->
  * false trung thực. Ack true nhất quán, false/0/null thật
  * và thiếu ack giữ nguyên.
+ *
+ * Vòng 83 S1: biến thể fold của result không phải object
+ * (null/mảng/chuỗi/số/boolean) trước đây bị bỏ qua lặng lẽ
+ * khi gom ack, nên {result:null, Result:{ack:true}} hay
+ * {ack:true, result:[]} vẫn báo đã ép dù một biến thể
+ * result tường minh không mang hình dạng result của
+ * backend và phía bind không phân biệt hoa-thường có thể
+ * hiểu chính biến thể hỏng đó. Nay mọi biến thể result có
+ * mặt phải là object không-mảng mới xét ack; result hỏng
+ * cạnh ack true -> false trung thực như thiếu ack. Không
+ * result kèm ack cấp ngoài true và result object chỉ mang
+ * message kèm ack cấp ngoài true (khóa vòng 82) giữ nguyên.
  */
 export function ackMustChangeEnforced(data: unknown): boolean {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
   const ackValues = foldedValues(data, 'mustChangeEnforced');
   for (const result of foldedValues(data, 'result')) {
-    if (result && typeof result === 'object' && !Array.isArray(result)) {
-      ackValues.push(...foldedValues(result, 'mustChangeEnforced'));
+    if (!result || typeof result !== 'object' || Array.isArray(result)) {
+      return false;
     }
+    ackValues.push(...foldedValues(result, 'mustChangeEnforced'));
   }
   return ackValues.length > 0 && ackValues.every((value) => value === true);
 }
