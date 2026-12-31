@@ -35,15 +35,24 @@ export function rejectSecretFields<S extends z.ZodTypeAny>(
 ): S {
   // Giữ nguyên kiểu S cho caller/ApiClient suy T như trước; runtime
   // là pipe kiểm input gốc rồi mới parse bằng schema thật.
+  // mrqc r11 s4: kiểm lại OUTPUT sau parse — getter đổi giá trị
+  // giữa lần kiểm input (thấy null/lành tính) và lần zod đọc để
+  // passthrough (lấy bí mật) từng lọt vào output; bí mật chỉ lộ
+  // khi nằm trong output nên quét output cùng allowTopKeys đóng
+  // đường lật giá trị mà không đổi hợp đồng field khai báo.
+  const issue = (ctx: z.RefinementCtx) => {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'dữ liệu chứa field bí mật không hợp lệ',
+    });
+  };
   return z
     .unknown()
     .superRefine((v, ctx) => {
-      if (hasNonNullSecretField(v, allowTopKeys)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'dữ liệu chứa field bí mật không hợp lệ',
-        });
-      }
+      if (hasNonNullSecretField(v, allowTopKeys)) issue(ctx);
     })
-    .pipe(schema) as unknown as S;
+    .pipe(schema)
+    .superRefine((v, ctx) => {
+      if (hasNonNullSecretField(v, allowTopKeys)) issue(ctx);
+    }) as unknown as S;
 }
