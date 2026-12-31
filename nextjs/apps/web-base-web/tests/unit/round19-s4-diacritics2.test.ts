@@ -324,6 +324,10 @@ const CJK_ALLOWLIST: Array<{ file: string; reason: string }> = [
   { file: 'tests/unit/round42-s6-docs.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
   { file: 'tests/unit/round43-s6-docs.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
   { file: 'tests/unit/round44-s6-docs.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
+  // Vòng 46 S3: tệp kiểm tra tài liệu vòng 45 thêm sau khi danh
+  // sách này chốt ở vòng 45 S1 nên guard đỏ sẵn ở nền f476ca0c6;
+  // đã đối chiếu, cũng chỉ khoảng ký tự trong biểu thức not.toMatch.
+  { file: 'tests/unit/round45-s6-docs.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
 ];
 
 function scanCjk(): Map<string, number> {

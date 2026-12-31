@@ -70,7 +70,7 @@ describe('vòng 25 S3 thẻ bác sĩ theo chức vụ mẫu 3 (cập nhật vòn
 
   it('bảng trong khung trắng đầu bảng xám nhạt, số đếm phẳng số vi-VN', () => {
     expect(src).toContain(
-      'mt-4 w-full min-w-0 max-w-none overflow-x-auto rounded-sm border border-[#d0d7de] bg-white p-2 shadow-none sm:p-3',
+      'mt-4 w-full min-w-0 max-w-none overflow-x-auto rounded-sm border border-[#d0d7de] bg-white p-2 shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] sm:p-3',
     );
     expect(src).toContain('[&_thead_th]:!bg-[#f0f4f5]');
     expect(src).toContain('[&_thead_th]:![background-image:none]');

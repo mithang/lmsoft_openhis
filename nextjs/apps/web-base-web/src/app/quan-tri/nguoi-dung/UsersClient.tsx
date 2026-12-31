@@ -482,7 +482,12 @@ export function UsersClient() {
       </p>
 
       <div role="region" aria-label="Danh sách người dùng, cuộn ngang để xem thêm cột" tabIndex={0} className="w-full min-w-0 max-w-none overflow-x-auto rounded-[2px] border border-[#D0D7DE] bg-white shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
-        <div data-testid="nguoi-dung-table" className="his-crud-table min-w-0 max-w-full overflow-x-auto rounded-[2px]">
+        {/* Vòng 46 S3 (a11y): chỉ một lớp cuộn ngang — lớp ngoài
+            role region tabIndex 0 là lớp cuộn thật; lớp trong
+            trước đây cũng overflow-x-auto nên nó mới là lớp cuộn,
+            phím mũi tên khi tiêu điểm ở vùng ngoài không cuộn
+            được nội dung khuất. */}
+        <div data-testid="nguoi-dung-table" className="his-crud-table min-w-0 max-w-full rounded-[2px]">
         <AppTable
           caption="Danh sách người dùng"
           columns={[
@@ -536,7 +541,10 @@ export function UsersClient() {
                     <span className="min-w-0 break-words">{r.organizeName.trim()}</span>
                   </span>
                 ) : (
-                  '—'
+                  // Vòng 46 S3 (a11y): ô tổ chức trống hiện dấu gạch
+                  // cho mắt nhưng trình đọc màn hình đọc rõ thay vì
+                  // chỉ đọc dấu gạch vô nghĩa (mẫu vòng 45 S3).
+                  <><span aria-hidden="true">—</span><span className="sr-only">Chưa có tên tổ chức</span></>
                 ),
             },
             {

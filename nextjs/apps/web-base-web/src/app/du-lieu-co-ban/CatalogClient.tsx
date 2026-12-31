@@ -189,12 +189,16 @@ export function CatalogClient({
 
       {/* Vòng 37 S2 mẫu 3: ba ô số liệu trắng phẳng viền xám từ dữ liệu thật (khớp lọc / tổng / trang),
           giữ nguyên data-testid + câu tổng số cho kiểm tra cũ. */}
-      <div role="status" aria-live="polite" data-testid={`${testId}-count`} className="mb-3 min-w-0">
+      {/* Vòng 46 S3 (a11y): vùng live chỉ bọc câu tổng số ở thẻ
+          đầu — trước đây role status bọc cả ba thẻ số liệu nên mỗi
+          ký tự gõ tìm kiếm trình đọc màn hình đọc lại toàn bộ tổng
+          quan; nay chỉ đọc câu tổng số khớp/tổng. */}
+      <div data-testid={`${testId}-count`} className="mb-3 min-w-0">
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Tổng quan danh mục">
           <li className="min-w-0 rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none">
             <p className="text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">Đang khớp</p>
             <p className="mt-1 text-2xl font-bold tabular-nums tracking-tight text-[#003087]">{filtered.length}</p>
-            <p className="mt-1 text-sm text-[#4c6272]">
+            <p role="status" aria-live="polite" className="mt-1 text-sm text-[#4c6272]">
               Tổng số: {filtered.length} / {rows.length} dòng
               {query.trim() ? ` — khớp từ khóa “${query.trim()}”` : ''}
             </p>

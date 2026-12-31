@@ -135,11 +135,14 @@ export function ChangePasswordClient({
       id="change-password-panel"
       tabIndex={-1}
       aria-busy={busy || undefined}
-      className="relative mt-4 w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] bg-white p-5 shadow-none sm:p-6"
-      aria-label="Đổi mật khẩu cá nhân"
+      className="relative mt-4 w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] bg-white p-5 shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] sm:p-6"
+      aria-labelledby="change-password-heading"
     >
       <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[#003087]" />
-      <h2 className="text-base font-bold text-[#1F2A33]">
+      {/* Vòng 46 S3 (a11y): section tabIndex -1 nay có viền tiêu
+          điểm khi nhận focus và lấy tên từ chính tiêu đề h2 qua
+          aria-labelledby thay aria-label trùng chữ tiêu đề. */}
+      <h2 id="change-password-heading" className="text-base font-bold text-[#1F2A33]">
         Đổi mật khẩu cá nhân
       </h2>
       {mustChangePassword ? (
