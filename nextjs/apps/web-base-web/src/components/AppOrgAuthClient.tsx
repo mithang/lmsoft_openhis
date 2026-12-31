@@ -534,6 +534,7 @@ export function AppOrgAuthClient() {
                       type="checkbox"
                       aria-label={`${org.name}${org.code ? ` (${org.code})` : ''} — ủy quyền cho ứng dụng ${appName || 'đang chọn'}`}
                       data-testid={`app-org-auth-check-${org.id}`}
+                      aria-invalid={groupError ? true : undefined}
                       aria-describedby={groupError ? groupErrorId : undefined}
                       checked={checked.has(org.id)}
                       aria-disabled={busy || staleAuth}

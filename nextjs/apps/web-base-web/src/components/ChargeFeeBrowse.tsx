@@ -185,13 +185,14 @@ export function ChargeFeeBrowse() {
             autoComplete="off"
             enterKeyHint="search"
             data-testid="charge-category-search"
+            aria-describedby="charge-category-search-hint"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: 04, Phí xét nghiệm…"
               className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white pl-11 pr-3 text-base text-[#1f2a33] outline-none transition placeholder:text-[#425466] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087]"
             />
           </span>
-          <span className="text-xs font-normal leading-relaxed text-[#425466]">
+          <span id="charge-category-search-hint" className="text-xs font-normal leading-relaxed text-[#425466]">
             Gõ một phần tên hoặc mã nhóm rồi bấm Tìm nhóm thu phí; chọn Xem hạng mục ở một dòng để xem các hạng mục thuộc nhóm đó.
           </span>
         </label>

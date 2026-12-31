@@ -37,6 +37,12 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
   const [result, setResult] = useState<DiagnosePage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Vòng 52 S6: lỗi validation tại ô tìm tách khỏi lỗi tải dữ
+  // liệu — gắn aria-invalid/aria-describedby vào chính ô nhập,
+  // giữ nguyên kết quả đang xem và không gọi BFF khi từ khóa
+  // không hợp lệ (trước đây lỗi chỉ nằm ở hộp kết quả, ô nhập
+  // không được đánh dấu và kết quả cũ bị xóa).
+  const [keywordError, setKeywordError] = useState<string | null>(null);
   const seqRef = useRef(0);
   // Vòng 22 S4: giữ tiêu điểm qua các đường tự gỡ nút (xóa từ
   // khóa) và thay bảng bằng trạng thái tải (tìm/chuyển trang).
@@ -107,14 +113,17 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
     // dot-r17-s2: chặn từ khóa quá 200 ký tự ngay tại trình duyệt (giới
     // hạn BFF vòng 15) — báo rõ giới hạn thay vì lỗi 400 chung chung.
     if (q.length > 200) {
-      setError('Từ khóa tìm kiếm tối đa 200 ký tự, vui lòng rút ngắn rồi tìm lại');
-      setResult(null);
+      // Vòng 52 S6: chặn trước khi tìm (không gọi BFF, không
+      // ghi gì), lỗi gắn vào ô nhập qua aria-describedby và
+      // kết quả đang xem giữ nguyên để sửa từ khóa tại chỗ.
+      setKeywordError('Từ khóa tìm kiếm tối đa 200 ký tự, vui lòng rút ngắn rồi tìm lại');
       // Vòng 22 S4: lỗi tại ô tìm thì tiêu điểm về chính ô tìm
       // để sửa ngay, không để người dùng tự dò lại vị trí.
       searchInputRef.current?.focus();
       searchInputRef.current?.select();
       return;
     }
+    setKeywordError(null);
     pendingResultFocusRef.current = true;
     // dot-r15-s3: bấm Tìm kiếm lại với đúng từ khóa và trang hiện tại
     // trước đây là no-op (state không đổi nên effect không chạy) — sau
@@ -141,7 +150,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
         <label htmlFor="chan-doan-search-input" className="mb-1 block text-base font-semibold text-[#212b32]">
           Tìm theo mã hoặc tên chẩn đoán
         </label>
-        <p className="mb-3 text-sm leading-relaxed text-[#4c6272]">
+        <p id="chan-doan-search-hint" className="mb-3 text-sm leading-relaxed text-[#4c6272]">
           Tra cứu chỉ đọc theo mã chẩn đoán, mã ICD-10 hoặc một phần tên chẩn đoán.
         </p>
         <div className="flex flex-col gap-3 sm:flex-row">
@@ -157,7 +166,18 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
             id="chan-doan-search-input"
             data-testid="chan-doan-search-input"
             value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
+            aria-invalid={keywordError ? true : undefined}
+            aria-describedby={
+              keywordError
+                ? 'chan-doan-search-hint chan-doan-search-error'
+                : 'chan-doan-search-hint'
+            }
+            onChange={(e) => {
+              setKeyword(e.target.value);
+              // Vòng 52 S6: bắt đầu sửa từ khóa thì gỡ đánh dấu
+              // lỗi cũ ngay, như các biểu mẫu khác trong cổng.
+              if (keywordError) setKeywordError(null);
+            }}
             placeholder="Ví dụ: A00, hoặc tên chẩn đoán"
               className="min-h-[44px] w-full min-w-0 rounded border border-[#768692] bg-white py-3 pl-11 pr-4 text-base text-[#212b32] shadow-none outline-none transition placeholder:text-[#4c6272] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] sm:text-lg"
             />
@@ -174,6 +194,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
               aria-label="Xóa từ khóa tìm kiếm chẩn đoán"
               onClick={() => {
                 setKeyword('');
+                setKeywordError(null);
                 setAppliedQ('');
                 setPage(1);
                 // Nút tự gỡ khỏi DOM sau khi xóa: trả tiêu điểm
@@ -185,6 +206,16 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
             </AppButton>
           ) : null}
         </div>
+        {keywordError ? (
+          <p
+            id="chan-doan-search-error"
+            role="alert"
+            data-testid="chan-doan-search-error"
+            className="mt-2 text-sm font-medium text-red-700"
+          >
+            {keywordError}
+          </p>
+        ) : null}
       </form>
 
       <section aria-label="Kết quả tra cứu chẩn đoán">
