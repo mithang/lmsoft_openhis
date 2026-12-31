@@ -75,7 +75,6 @@ const ALLOWLIST: Array<{ phrase: string; reason: string }> = [
   { phrase: 'ICD-10', reason: 'tên chuẩn kỹ thuật phân loại bệnh quốc tế' },
   { phrase: 'BHYT', reason: 'viết tắt bảo hiểm y tế, thuật ngữ chuẩn' },
   { phrase: 'Viet H…', reason: 'trích nguyên văn thương hiệu bị cắt trong tài liệu vòng 32' },
-  { phrase: 'chan-doan, thuoc, hang-muc-thu-phi, nhom-thu-phi-manage', reason: 'tên route kỹ thuật liệt kê trong tài liệu vòng 33' },
 ];
 
 const appRoot = join(__dirname, '..', '..');

@@ -102,7 +102,7 @@ const ALLOWLIST = [
   'Fax', 'Excel', 'Redis',
   // Vòng 36 S1: trích nguyên văn thương hiệu bị cắt, tên route
   // kỹ thuật, và "chu trình" viết không dấu là đúng chính tả.
-  'Viet H…', 'chan-doan, thuoc, hang-muc-thu-phi, nhom-thu-phi-manage',
+  'Viet H…',
   'chu trình',
 ];
 
@@ -340,6 +340,13 @@ const CJK_ALLOWLIST: Array<{ file: string; reason: string }> = [
   { file: 'tests/unit/round50-s6-docs.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
   { file: 'tests/unit/round51-s5-diacritics.test.ts', reason: 'mẫu CJK tự chứng minh bộ quét dấu tiếng Việt' },
   { file: 'tests/unit/round51-s6-docs.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
+  // Vòng 54 S6: tệp kiểm tra tài liệu vòng 52-53 thêm sau khi
+  // danh sách này chốt ở vòng 52 S1 nên guard đỏ sẵn ở nền
+  // 2aba93792; đã đối chiếu, chỉ khoảng ký tự CJK trong biểu
+  // thức not.toMatch để cấm CJK, không phải chuỗi hiển thị.
+  // Guard vòng 54 dùng mã thoát Unicode nên không thêm mục mới.
+  { file: 'tests/unit/round52-s5-docs.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
+  { file: 'tests/unit/round53-s6-docs.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
 ];
 
 function scanCjk(): Map<string, number> {

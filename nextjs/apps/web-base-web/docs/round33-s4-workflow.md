@@ -37,9 +37,9 @@ Phạm vi slice (một lỗ, họ builder/route dùng chung):
   tường minh khi không qua helper (middleware/base 401, login,
   logout, sso-adopt). Slice này áp đúng mẫu, không mint/hồi sinh
   phiên, không đổi hợp đồng body/status.
-- Ngoài phạm vi: các route danh-muc inline còn lại
-  (chan-doan, thuoc, hang-muc-thu-phi, nhom-thu-phi-manage,
-  drug-*, bac-si 400, nguoi-dung 400 validation) vẫn chưa
+- Ngoài phạm vi: các route `danh-muc` inline còn lại
+  (`chan-doan`, `thuoc`, `hang-muc-thu-phi`, `nhom-thu-phi-manage`,
+  `drug-*`, `bac-si` 400, `nguoi-dung` 400 validation) vẫn chưa
   no-store — ghi residual để vòng sau xử lý tiếp, tránh chồng
   slice song song.
 
@@ -73,10 +73,11 @@ Chỉ commit branch slice, không merge/push, không chạm HO71.
 
 ## Residual
 
-- Route danh-muc inline (chan-doan, thuoc/[ypCode],
-  hang-muc-thu-phi(+[sfxmCode]), nhom-thu-phi-manage,
-  drug-formulations, drug-usage) và nhánh 400 validation inline
-  (bac-si-theo-chuc-vu, nguoi-dung) chưa no-store/chưa qua
+- Route `danh-muc` inline (`chan-doan`, `thuoc/[ypCode]`,
+  `hang-muc-thu-phi(+[sfxmCode])`, `nhom-thu-phi-manage`,
+  `drug-formulations`, `drug-usage`) và nhánh 400 validation
+  inline (`bac-si-theo-chuc-vu`, `nguoi-dung`) chưa
+  no-store/chưa qua
   `withSessionRefresh` — vòng sau.
 - Builder catalog/users chưa trượt cookie (không có `req`);
   muốn trượt phải đổi chữ ký + ~45 call site, để vòng riêng.
