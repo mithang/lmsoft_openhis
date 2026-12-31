@@ -623,7 +623,7 @@ export function UsersClient() {
           aria-label={page <= 1 ? 'Trang trước — đã ở trang đầu tiên, không có trang trước — danh sách người dùng' : `Trang trước, tới trang ${page - 1} — danh sách người dùng`}
           aria-disabled={page <= 1}
           onClick={() => { if (page <= 1) return; pendingFocusRef.current = 'count'; setPage(page - 1); }}
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 text-sm font-semibold text-[#1F2A33] shadow-none transition hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:border-[#D0D7DE] aria-disabled:bg-[#F0F4F5] aria-disabled:text-[#5A6B76] aria-disabled:shadow-none aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText]"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 text-sm font-semibold text-[#1F2A33] shadow-none transition hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:border-[#D0D7DE] aria-disabled:bg-[#F0F4F5] aria-disabled:text-[#5A6B76] aria-disabled:hover:border-[#D0D7DE] aria-disabled:hover:bg-[#F0F4F5] aria-disabled:shadow-none aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText]"
         >
           Trang trước
         </button>
@@ -633,7 +633,7 @@ export function UsersClient() {
           aria-label={page >= totalPages ? 'Trang sau — đã ở trang cuối cùng, không có trang sau — danh sách người dùng' : `Trang sau, tới trang ${page + 1} — danh sách người dùng`}
           aria-disabled={page >= totalPages}
           onClick={() => { if (page >= totalPages) return; pendingFocusRef.current = 'count'; setPage(page + 1); }}
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 text-sm font-semibold text-[#1F2A33] shadow-none transition hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:border-[#D0D7DE] aria-disabled:bg-[#F0F4F5] aria-disabled:text-[#5A6B76] aria-disabled:shadow-none aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText]"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 text-sm font-semibold text-[#1F2A33] shadow-none transition hover:border-[#003087] hover:bg-[#F0F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:border-[#D0D7DE] aria-disabled:bg-[#F0F4F5] aria-disabled:text-[#5A6B76] aria-disabled:hover:border-[#D0D7DE] aria-disabled:hover:bg-[#F0F4F5] aria-disabled:shadow-none aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText]"
         >
           Trang sau
         </button>

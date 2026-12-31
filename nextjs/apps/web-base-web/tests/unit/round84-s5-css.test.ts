@@ -108,8 +108,11 @@ describe('vòng 84 S5 — năm cụm còn sót của năm chế độ hiển th�
     // cũng vậy, vạch đó là dấu hiệu thị giác duy nhất của nhóm
     // đang xem ngoài chữ đậm.
     expect(count('hover:text-[#003087]')).toBe(13);
-    expect(count('hover:text-[#00215C]')).toBe(1);
-    expect(count('hover:text-[#212b32]')).toBe(4);
+    // Vòng 87 S2: bỏ hover:text-[#00215C] duy nhất ở co-so và
+    // hover:text-[#212b32] x3 ở CatalogClient (nút phụ giữ một
+    // xanh khi di chuột), còn 1 ở Shell; số đếm cập nhật tại chỗ.
+    expect(count('hover:text-[#00215C]')).toBe(0);
+    expect(count('hover:text-[#212b32]')).toBe(1);
     expect(count('hover:text-[#1F2A33]')).toBe(1);
     expect(count('hover:border-[#003087]')).toBe(18);
     expect(count('decoration-[#003087]')).toBe(1);
@@ -156,7 +159,9 @@ describe('vòng 84 S5 — năm cụm còn sót của năm chế độ hiển th�
     expect(count('disabled:bg-[#F0F4F5]')).toBe(4);
     expect(count('disabled:bg-[#e5e9ec]')).toBe(4);
     expect(count('disabled:bg-[#d8dde0]')).toBe(1);
-    expect(count('disabled:hover:bg-[#f0f4f5]')).toBe(4);
+    // Vòng 87 S2: nút nguy hiểm AppOrgAuthClient thêm
+    // aria-disabled:hover:bg-[#f0f4f5] như btnDangerCls.
+    expect(count('disabled:hover:bg-[#f0f4f5]')).toBe(5);
     expect(count('disabled:hover:bg-[#e5e9ec]')).toBe(4);
     expect(layerCode).toContain(
       "[class~='disabled:text-[#425466]']:disabled,\n" +
