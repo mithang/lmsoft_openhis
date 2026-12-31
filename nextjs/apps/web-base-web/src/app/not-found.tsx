@@ -32,7 +32,7 @@ export default function NotFound() {
         <div className="mt-6 flex flex-wrap gap-3">
           <a
             href="/"
-            className="inline-flex min-h-[48px] min-w-0 flex-1 items-center justify-center break-words rounded-sm bg-[#003087] px-5 py-2.5 text-sm font-semibold text-white shadow-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 sm:flex-none"
+            className="inline-flex min-h-[48px] min-w-0 flex-1 items-center justify-center break-words rounded-sm bg-[#003087] px-5 py-2.5 text-sm font-semibold text-white shadow-none hover:bg-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2 sm:flex-none"
           >
             Về trang tổng quan
           </a>

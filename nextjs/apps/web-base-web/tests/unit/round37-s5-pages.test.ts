@@ -49,6 +49,10 @@ describe('vòng 37 S5 mẫu 3 — shell pages web-base-web', () => {
     const allowed = new Set([
       '#003087', '#FFFFFF', '#1F2A33', '#42525E', '#5A6B76',
       '#768692', '#D0D7DE', '#F0F4F5', '#B91C1C',
+      // Vòng 86 S2: #00215C chỉ là token hover:bg-[#00215C] của
+      // nút chính (hợp đồng hover mẫu 3 ở globals.css vòng 56
+      // S5: nền giữ #003087 + gạch chân), không phải màu nền mới.
+      '#00215C',
     ]);
     for (const [file, content] of Object.entries(src)) {
       for (const hex of content.match(/#[0-9A-Fa-f]{6}/g) ?? []) {
