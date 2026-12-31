@@ -90,6 +90,12 @@
  * chính sách này: merge web-check vòng 72 lấy nguyên bản
  * sửa lint từ nhánh cũ nên làm rơi NFKC/Cf; bản khôi phục
  * quét mã ký tự trực tiếp, không regex điều khiển.)
+ *
+ * Vòng 78 S4: thuộc tính accessor (get/set) trong Data gọi
+ * getter của caller lúc cắt (đổi giá trị/tác dụng phụ/ném
+ * lỗi) thay vì là dữ liệu JSON ổn định — ném TypeError theo
+ * descriptor trước khi đọc giá trị; dữ liệu thường/frozen và
+ * []/0/null/false thật giữ nguyên.
  */
 const ENVELOPE_RESERVED_KEYS = new Set([
   'identitysig',
@@ -317,6 +323,16 @@ function hasLoneSurrogate(text: string): boolean {
   return false;
 }
 
+// Vòng 78 S4: thuộc tính accessor không phải dữ liệu JSON;
+// đọc qua entries gọi getter của caller (đổi giá trị/tác
+// dụng phụ/ném lỗi) nên chốt theo descriptor trước khi đọc.
+function hasAccessorProperty(value: object): boolean {
+  return Object.values(Object.getOwnPropertyDescriptors(value)).some(
+    (descriptor) =>
+      descriptor.get !== undefined || descriptor.set !== undefined,
+  );
+}
+
 function stripValue(
   value: unknown,
   depth: number,
@@ -351,6 +367,9 @@ function stripValue(
     const hit = seen.get(value);
     if (hit !== undefined) return hit;
     if (depth > MAX_STRIP_DEPTH) return [];
+    if (hasAccessorProperty(value)) {
+      throw new TypeError('Dữ liệu gửi đi chứa thuộc tính accessor');
+    }
     // Mảng thưa: lỗ thành undefined rồi JSON thành null giả;
     // thuộc tính lạ/symbol trên mảng bị bỏ lặng thành thiếu giả.
     if (Object.getOwnPropertySymbols(value).length > 0) {
@@ -392,6 +411,9 @@ function stripValue(
       );
     }
     if (depth > MAX_STRIP_DEPTH) return {};
+    if (hasAccessorProperty(value)) {
+      throw new TypeError('Dữ liệu gửi đi chứa thuộc tính accessor');
+    }
     // Khóa symbol/không liệt kê bị Object.entries/JSON bỏ lặng
     // thành dữ liệu thiếu giả — từ chối tường minh.
     if (Object.getOwnPropertySymbols(value).length > 0) {

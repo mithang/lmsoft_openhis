@@ -37,6 +37,19 @@ export function pageClientRows<T>(
   if (!Array.isArray(rows)) {
     throw new TypeError('Danh sách phân trang phía trình duyệt phải là mảng');
   }
+  // Vòng 78 S4: phần tử accessor gọi getter lúc chụp
+  // snapshot (đổi giá trị/ném lỗi) thay vì dữ liệu JSON ổn
+  // định — chốt theo descriptor trước khi đọc phần tử nào.
+  if (
+    Object.values(Object.getOwnPropertyDescriptors(rows)).some(
+      (descriptor) =>
+        descriptor.get !== undefined || descriptor.set !== undefined,
+    )
+  ) {
+    throw new TypeError(
+      'Danh sách phân trang phía trình duyệt chứa thuộc tính accessor',
+    );
+  }
   if (Object.getOwnPropertySymbols(rows).length > 0) {
     throw new TypeError(
       'Danh sách phân trang phía trình duyệt chứa khóa symbol',
