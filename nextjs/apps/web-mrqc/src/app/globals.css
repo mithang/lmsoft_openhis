@@ -89,6 +89,14 @@ progress {
   outline-offset: 2px;
 }
 
+/* Vòng 4 S5: trong khung cuộn ngang, viền focus tách ra ngoài bị
+   mép khung cắt mất ở cột đầu/cuối bảng; vẽ vào trong phần tử để
+   vòng focus luôn đủ 3px. Độ ưu tiên cao hơn :focus-visible thường
+   nên áp cả ở forced-colors (chỉ đổi màu viền sang Highlight). */
+.overflow-x-auto :focus-visible {
+  outline-offset: -3px;
+}
+
 /* Nhuộm utility teal cũ (đếm trên nền vòng 1: bg/text/border/ring
    teal-50..900 trong src) về một xanh mẫu 3 và xám tương ứng.
    Các quy tắc này đứng sau @tailwind utilities nên thắng ở cùng
@@ -223,6 +231,25 @@ summary {
   }
 }
 
+/* Vòng 4 S5: màn thấp (điện thoại xoay ngang, cửa sổ bị thu ngắn).
+   Menu thả xuống của Shell định vị tuyệt đối dưới thanh menu: danh
+   mục dài tràn khỏi đáy khung nhìn, phải tự cuộn trong menu thay vì
+   kéo dài trang. Textarea người dùng kéo giãn cũng không được chiếm
+   hết màn, còn chỗ nhìn nhãn và nút gửi. Mục tiêu chạm giữ nguyên
+   44px của component, không thu nhỏ ở màn thấp. */
+@media (max-height: 500px) {
+  nav li > ul {
+    max-height: calc(100vh - 9rem);
+    max-height: calc(100dvh - 9rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  textarea {
+    max-height: 40vh;
+    max-height: 40dvh;
+  }
+}
+
 /* Người dùng xin tương phản cao hơn: chữ phụ và viền thường đậm
    lên mức chữ chính/viền điều khiển, viền focus dày thêm, liên
    kết trong nội dung chính có gạch chân không chỉ dựa vào màu. */
@@ -237,7 +264,16 @@ summary {
   :focus-visible {
     outline-width: 4px;
   }
-  main a {
+  /* Vòng 4 S5: viền ô nhập dày gấp đôi để ranh giới điều khiển rõ
+     như viền focus; summary bấm mở/đóng được cũng gạch chân như
+     liên kết, không chỉ dựa vào màu xanh. */
+  input,
+  select,
+  textarea {
+    border-width: 2px;
+  }
+  main a,
+  summary {
     text-decoration: underline;
     text-decoration-thickness: 2px;
     text-underline-offset: 2px;
@@ -281,13 +317,30 @@ summary {
   a:visited {
     color: VisitedText;
   }
+  /* Vòng 4 S5: liên kết đang bấm theo ActiveText của hệ thống. */
+  a:active {
+    color: ActiveText;
+  }
   button,
-  input,
   select,
-  textarea {
+  input[type='button'],
+  input[type='submit'],
+  input[type='reset'] {
     background: ButtonFace;
     color: ButtonText;
     border-color: ButtonText;
+  }
+  /* Vòng 4 S5: ô nhập chữ là vùng soạn thảo, không phải nút bấm:
+     theo Field/FieldText đúng vai trò hệ thống quy định, trước đây
+     vòng 1 gộp chung ButtonFace nên ô nhập trông như nút. Ô chọn
+     checkbox/radio giữ accent-color Highlight ở quy tắc dưới. */
+  input:not([type='checkbox']):not([type='radio']):not([type='button']):not(
+      [type='submit']
+    ):not([type='reset']),
+  textarea {
+    background: Field;
+    color: FieldText;
+    border-color: FieldText;
   }
   aside,
   th,
@@ -312,6 +365,12 @@ summary {
     background: Highlight;
     color: HighlightText;
   }
+  /* Vòng 4 S5: nút menu/cây đang mở (aria-expanded ở Shell và
+     BllxTree) gạch chân Highlight, nền mở của component bị hệ
+     thống loại bỏ nên không còn dấu hiệu nào khác. */
+  [aria-expanded='true'] {
+    border-bottom: 3px solid Highlight;
+  }
   details {
     border-color: CanvasText;
   }
@@ -321,7 +380,10 @@ summary {
   button:disabled,
   input:disabled,
   select:disabled,
-  textarea:disabled {
+  textarea:disabled,
+  /* Vòng 4 S5: phần tử khóa bằng aria-disabled (vẫn nhận focus để
+     trình đọc màn hình đọc được lý do) cũng về GrayText như disabled. */
+  [aria-disabled='true'] {
     color: GrayText;
     border-color: GrayText;
   }
@@ -435,11 +497,14 @@ summary {
   h1,
   h2,
   h3,
-  /* Vòng 3 S5: chú thích bảng đi cùng bảng, không ở lại cuối trang. */
-  caption {
+  /* Vòng 3 S5: chú thích bảng đi cùng bảng, không ở lại cuối trang.
+     Vòng 4 S5: thuật ngữ dt đi cùng định nghĩa dd ngay sau nó. */
+  caption,
+  dt {
     break-after: avoid;
   }
-  tr {
+  tr,
+  dd {
     break-inside: avoid;
   }
   /* dot-437: padding px-3/px-4 + whitespace-nowrap làm bảng vẫn tràn khổ
