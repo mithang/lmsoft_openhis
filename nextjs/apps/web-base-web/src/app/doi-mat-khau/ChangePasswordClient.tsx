@@ -21,6 +21,10 @@ import { validatePersonalPassword } from '@/lib/personal-password';
  * máy chủ/thông báo thành công nhận tiêu điểm qua vùng tabIndex
  * -1, lỗi validate chỉ hiện ở đúng ô (không banner trùng), gợi
  * ý quy tắc gắn aria-describedby, nhãn htmlFor tường minh.
+ * Vòng 58 S3 (a11y): nút gửi aria-disabled khi đang gửi lấy chữ
+ * GrayText và bỏ mờ opacity trong forced-colors (trình duyệt
+ * không tự xám aria-disabled như disabled gốc, opacity còn làm
+ * mờ thêm màu hệ thống); giao diện thường giữ nguyên.
  */
 export function ChangePasswordClient({
   account,
@@ -236,7 +240,7 @@ export function ChangePasswordClient({
             aria-controls="change-password-panel"
             aria-disabled={busy}
             aria-busy={busy || undefined}
-            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-sm bg-[#003087] px-5 py-2 text-base font-semibold text-white shadow-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-70 sm:w-auto"
+            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-sm bg-[#003087] px-5 py-2 text-base font-semibold text-white shadow-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-70 aria-disabled:forced-colors:text-[GrayText] aria-disabled:forced-colors:opacity-100 sm:w-auto"
           >
             {busy ? 'Đang đổi…' : 'Xác nhận đổi mật khẩu'}
           </button>

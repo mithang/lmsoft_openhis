@@ -148,6 +148,11 @@ export function CatalogClient({
   function gotoPage(next: number) {
     // Vòng 33 S2: nút biên aria-disabled vẫn bấm được — guard
     // chặn chuyển ngoài biên, tiêu điểm ở lại nút.
+    // Vòng 58 S3 (a11y): aria-disabled không phải disabled gốc
+    // nên ở forced-colors trình duyệt không tự xám nút biên như
+    // nút dùng được, hai trạng thái trông giống nhau; nút biên
+    // nay lấy chữ/viền GrayText (màu hệ thống cho điều khiển bị
+    // khóa) riêng trong forced-colors, giao diện thường giữ nguyên.
     if (next < 1 || next > totalPages) return;
     setPage(next);
     if (next <= 1 || next >= totalPages) pageStatusRef.current?.focus();
@@ -307,7 +312,7 @@ export function CatalogClient({
             aria-label={safePage <= 1 ? `Trang trước — đã ở trang đầu tiên, không có trang trước — ${caption}` : `Trang trước, tới trang ${safePage - 1} — ${caption}`}
             aria-disabled={safePage <= 1}
             onClick={() => gotoPage(safePage - 1)}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-3 text-sm font-semibold text-[#003087] transition-colors hover:bg-[#F0F4F5] hover:text-[#212b32] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:border-[#D0D7DE] aria-disabled:bg-[#F0F4F5] aria-disabled:text-[#4c6272]"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-3 text-sm font-semibold text-[#003087] transition-colors hover:bg-[#F0F4F5] hover:text-[#212b32] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:border-[#D0D7DE] aria-disabled:bg-[#F0F4F5] aria-disabled:text-[#4c6272] aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText]"
           >
             Trang trước
           </button>
@@ -317,7 +322,7 @@ export function CatalogClient({
             aria-label={safePage >= totalPages ? `Trang sau — đã ở trang cuối cùng, không có trang sau — ${caption}` : `Trang sau, tới trang ${safePage + 1} — ${caption}`}
             aria-disabled={safePage >= totalPages}
             onClick={() => gotoPage(safePage + 1)}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-3 text-sm font-semibold text-[#003087] transition-colors hover:bg-[#F0F4F5] hover:text-[#212b32] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:border-[#D0D7DE] aria-disabled:bg-[#F0F4F5] aria-disabled:text-[#4c6272]"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-3 text-sm font-semibold text-[#003087] transition-colors hover:bg-[#F0F4F5] hover:text-[#212b32] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] aria-disabled:cursor-not-allowed aria-disabled:border-[#D0D7DE] aria-disabled:bg-[#F0F4F5] aria-disabled:text-[#4c6272] aria-disabled:forced-colors:border-[GrayText] aria-disabled:forced-colors:text-[GrayText]"
           >
             Trang sau
           </button>
