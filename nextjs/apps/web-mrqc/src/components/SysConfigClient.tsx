@@ -111,7 +111,7 @@ export function SysConfigClient() {
         <table className="min-w-full text-left text-sm">
           <thead className="bg-slate-100"><tr>
             {['Mã', 'Tên', 'Giá trị', 'Ghi chú', 'Người sửa cuối', 'Sửa cuối lúc'].map((h) => (
-              <th key={h} className="px-3 py-2 font-semibold">{h}</th>
+              <th key={h} scope="col" className="px-3 py-2 font-semibold">{h}</th>
             ))}
           </tr></thead>
           <tbody>
@@ -119,7 +119,19 @@ export function SysConfigClient() {
             {rows.map((row, i) => (
               <tr key={uniqueRowKey(row.Code, i)} className="cursor-pointer border-t border-slate-100 hover:bg-teal-50"
                 onClick={() => { setCode(row.Code ?? ''); setValue(row.Value ?? ''); setMsg(''); setError(''); setSavedCode(''); }}>
-                <td className="break-words px-3 py-2">{text(row.Code)}</td>
+                <td className="break-words px-3 py-2">
+                  {/* MRQC r1 S3: trước đây chỉ bấm chuột cả dòng mới chọn
+                      được — bàn phím/trình đọc màn hình không tới được.
+                      Nút thật 44px, tên truy cập theo mã, focus mẫu 3. */}
+                  <button
+                    type="button"
+                    aria-label={`Chọn cấu hình ${text(row.Code)} để sửa`}
+                    onClick={() => { setCode(row.Code ?? ''); setValue(row.Value ?? ''); setMsg(''); setError(''); setSavedCode(''); }}
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center break-words rounded-sm px-1 text-left font-medium text-[#003087] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                  >
+                    {text(row.Code)}
+                  </button>
+                </td>
                 <td className="break-words px-3 py-2">{text(row.Name)}</td>
                 <td className="max-w-[240px] break-words px-3 py-2">{text(row.Value)}</td>
                 <td className="break-words px-3 py-2">{text(row.Memo)}</td>
@@ -141,7 +153,7 @@ export function SysConfigClient() {
         <h2 className="font-semibold">Cập nhật giá trị cấu hình</h2>
         <p className="mt-1 text-sm text-slate-600">
           Chỉ sửa Giá trị của dòng đã có (theo Mã, đúng tổ chức); đảo ngược bằng cách ghi lại giá trị cũ.
-          Mã không tồn tại sẽ báo lỗi rõ, không tạo dòng mới. Bấm 1 dòng ở bảng để điền sẵn.
+          Mã không tồn tại sẽ báo lỗi rõ, không tạo dòng mới. Bấm mã cấu hình ở bảng (hoặc cả dòng) để điền sẵn.
         </p>
         <form noValidate className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3"
           onSubmit={async (e) => {

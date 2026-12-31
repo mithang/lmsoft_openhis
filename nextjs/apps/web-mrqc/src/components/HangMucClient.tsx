@@ -328,7 +328,8 @@ export function HangMucClient() {
                 <span className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    className="min-h-[44px] rounded-md border border-slate-300 px-3 text-sm"
+                    aria-label={`Sửa hạng mục ${fmt(r.Name)}`}
+                    className="min-h-[44px] rounded-md border border-slate-300 px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                     onClick={() =>
                       setForm({
                         // dot-2053: preload form scalar — object/bool
@@ -350,8 +351,9 @@ export function HangMucClient() {
                   </button>
                   <button
                     type="button"
+                    aria-label={`Xóa hạng mục ${fmt(r.Name)}`}
                     disabled={removingId !== null}
-                    className="min-h-[44px] rounded-md border border-red-300 px-3 text-sm text-red-800 disabled:opacity-50"
+                    className="min-h-[44px] rounded-md border border-red-300 px-3 text-sm text-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] disabled:opacity-50"
                     onClick={() => void remove(r)}
                   >
                     {removingRow === r ? 'Đang xóa…' : 'Xóa'}

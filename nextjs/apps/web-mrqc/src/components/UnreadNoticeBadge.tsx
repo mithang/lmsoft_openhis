@@ -54,13 +54,17 @@ export function UnreadNoticeBadge() {
     };
   }, [load]);
   if (count === null) return null;
+  // MRQC r1 S3: aria-label trên span thường bị trình đọc màn hình bỏ
+  // qua — dùng chữ sr-only làm tên truy cập, số "(n)" chỉ trang trí.
   return (
-    <span
-      data-testid="unread-notice-badge"
-      aria-label={`${count} tin chưa đọc`}
-      className="ml-1 rounded-full bg-teal-700 px-2 py-0.5 text-xs font-bold text-white"
-    >
-      ({count})
+    <span data-testid="unread-notice-badge">
+      <span className="sr-only">{count} tin chưa đọc</span>
+      <span
+        aria-hidden="true"
+        className="ml-1 rounded-full bg-[#003087] px-2 py-0.5 text-xs font-bold text-white"
+      >
+        ({count})
+      </span>
     </span>
   );
 }
