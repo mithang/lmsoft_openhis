@@ -350,9 +350,18 @@ export function AppOrgAuthClient() {
   }
 
   // Vòng 51 S3 a11y: role="alert" chỉ bọc câu chữ lỗi, nút thử tải lại nằm ngoài vùng live assertive; hộp giữ tabIndex -1 nhận tiêu điểm như cũ.
+  // Vòng 57 S2 mẫu 3: các trạng thái tải/lỗi/rỗng/thông báo/cũ của component
+  // này còn dòng chữ xám trần, hộp lỗi viền hồng mỏng và nền xám #f0f4f5,
+  // lệch hộp trắng trải hết chiều ngang vạch trái một xanh #003087 (đỏ chỉ
+  // cho lỗi thật) của Mau3States vòng 55. Nay đồng bộ tại chỗ, giữ nguyên
+  // chữ, data-testid, ref/tiêu điểm, vai trò live và nút hành động; vạch
+  // globals.css gắn cho [role='alert'] trong hộp được gỡ bằng variant trên
+  // hộp ngoài để không lồng hai vạch, màu chữ hộp tải/thông báo là #003087
+  // để vạch currentColor
+  // đúng một xanh còn chữ thật trong span tối #212b32.
   if (error && !apps) {
     return (
-      <div ref={errorRef} tabIndex={-1} data-testid="app-org-auth-error" className="rounded border border-red-200 bg-white px-3 py-3 text-sm text-red-800 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+      <div ref={errorRef} tabIndex={-1} data-testid="app-org-auth-error" className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere] [&_[role=alert]]:!border-l-0 [&_[role=alert]]:!pl-0 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
         <p role="alert">{error}</p>
         <button
           type="button"
@@ -372,15 +381,15 @@ export function AppOrgAuthClient() {
   }
   if (!apps)
     return (
-      <p data-testid="app-org-auth-loading" role="status" aria-live="polite" className="text-sm font-medium text-[#4c6272]">
-        <span aria-hidden="true" className="his-crud-spinner" />
-        Đang tải danh sách ứng dụng…
+      <p data-testid="app-org-auth-loading" role="status" aria-live="polite" className="flex min-h-[96px] w-full min-w-0 max-w-none items-center gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-sm font-medium text-[#003087] shadow-none">
+        <span aria-hidden="true" className="his-crud-spinner shrink-0" />
+        <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Đang tải danh sách ứng dụng…</span>
       </p>
     );
   if (apps.length === 0) {
     return (
-      <p data-testid="app-org-auth-empty" role="status" className="rounded border border-[#d8dde0] bg-[#f0f4f5] px-3 py-3 text-sm font-medium text-[#212b32]">
-        Chưa có ứng dụng hệ thống nào để ủy quyền cơ sở. Tạo ứng dụng ở mục quản trị bên dưới trước.
+      <p data-testid="app-org-auth-empty" role="status" className="flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-dashed border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-sm font-medium text-[#003087] shadow-none">
+        <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Chưa có ứng dụng hệ thống nào để ủy quyền cơ sở. Tạo ứng dụng ở mục quản trị bên dưới trước.</span>
       </p>
     );
   }
@@ -439,7 +448,7 @@ export function AppOrgAuthClient() {
       </div>
 
       {error ? (
-        <div ref={errorRef} tabIndex={-1} data-testid="app-org-auth-error" className="mt-3 rounded border border-red-200 bg-white px-3 py-2 text-sm font-medium text-red-800 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+        <div ref={errorRef} tabIndex={-1} data-testid="app-org-auth-error" className="mt-3 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere] [&_[role=alert]]:!border-l-0 [&_[role=alert]]:!pl-0 font-medium focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
           {/* Vòng 51 S3 a11y: role="alert" chỉ bọc câu chữ lỗi, nút tải lại nằm ngoài vùng live assertive; hộp giữ tabIndex -1 nhận tiêu điểm như cũ. */}
           <p role="alert">{error}</p>
           {!orgs && appId ? (
@@ -457,7 +466,7 @@ export function AppOrgAuthClient() {
         </div>
       ) : null}
       {staleAuth ? (
-        <div data-testid="app-org-auth-stale" className="mt-3 rounded border border-[#d8dde0] border-l-4 border-l-[#003087] bg-[#f0f4f5] px-3 py-2 text-sm font-medium text-[#212b32]">
+        <div data-testid="app-org-auth-stale" className="mt-3 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-sm font-medium leading-relaxed text-[#212b32] shadow-none [overflow-wrap:anywhere] [&_[role=alert]]:!border-l-0 [&_[role=alert]]:!pl-0">
           {/* Vòng 51 S3 a11y: role="alert" chỉ bọc câu chữ cảnh báo, nút tải lại trạng thái nằm ngoài vùng live assertive. */}
           <p role="alert">
             Ủy quyền cơ sở của ứng dụng này vừa thay đổi ở mục quản trị bên dưới. Danh sách tích
@@ -476,15 +485,15 @@ export function AppOrgAuthClient() {
         </div>
       ) : null}
       {notice ? (
-        <p ref={noticeRef} tabIndex={-1} data-testid="app-org-auth-notice" role="status" aria-live="polite" className="mt-3 rounded border border-[#d8dde0] bg-[#f0f4f5] px-3 py-2 text-sm font-medium text-[#212b32] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
-          {notice}
+        <p ref={noticeRef} tabIndex={-1} data-testid="app-org-auth-notice" role="status" aria-live="polite" className="mt-3 flex min-h-[44px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-3 text-sm font-medium text-[#003087] shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+          <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">{notice}</span>
         </p>
       ) : null}
 
       {!orgs && !error ? (
-        <p data-testid="app-org-auth-orgs-loading" role="status" aria-live="polite" className="mt-3 text-sm font-medium text-[#4c6272]">
-          <span aria-hidden="true" className="his-crud-spinner" />
-          Đang tải danh sách cơ sở…
+        <p data-testid="app-org-auth-orgs-loading" role="status" aria-live="polite" className="mt-3 flex min-h-[96px] w-full min-w-0 max-w-none items-center gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-sm font-medium text-[#003087] shadow-none">
+          <span aria-hidden="true" className="his-crud-spinner shrink-0" />
+          <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Đang tải danh sách cơ sở…</span>
         </p>
       ) : null}
 
@@ -511,14 +520,14 @@ export function AppOrgAuthClient() {
               id={groupErrorId}
               role="alert"
               data-testid="app-org-auth-group-error"
-              className="mt-2 text-sm font-medium text-red-700"
+              className="mt-2 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] bg-white px-4 py-3 text-sm font-semibold text-red-700 shadow-none [overflow-wrap:anywhere]"
             >
               {groupError}
             </p>
           ) : null}
           {orgs.length === 0 ? (
-            <p role="status" className="mt-2 rounded border border-[#d8dde0] bg-[#f0f4f5] px-3 py-3 text-sm font-medium text-[#212b32]">
-              Chưa có cơ sở nào đang hoạt động để ủy quyền.
+            <p role="status" className="mt-2 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-dashed border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-sm font-medium text-[#003087] shadow-none">
+              <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Chưa có cơ sở nào đang hoạt động để ủy quyền.</span>
             </p>
           ) : (
             <ul

@@ -74,9 +74,15 @@ export function OrgsClient() {
   const selected = selectedIdx !== null ? (orgs ?? [])[selectedIdx] ?? null : null;
 
   // Vòng 51 S3 a11y: role="alert" chỉ bọc câu chữ lỗi, nút thử tải lại nằm ngoài vùng live assertive.
+  // Vòng 57 S2 mẫu 3: hộp lỗi trắng trải hết chiều ngang, vạch trái đỏ như
+  // Mau3ErrorState; vạch globals.css gắn cho [role='alert'] trong hộp được
+  // gỡ bằng variant trên hộp ngoài để không thành vạch đỏ thứ hai lồng nhau.
+  // Trạng thái tải cũng thành hộp trắng vạch trái một xanh #003087 như
+  // Mau3LoadingState (trước là dòng chữ xám trần) — giữ nguyên chữ,
+  // data-testid, ref/tiêu điểm và nút thử lại.
   if (error) {
     return (
-      <div data-testid="orgs-error" className="rounded border border-red-200 bg-white px-3 py-3 text-sm text-red-800">
+      <div data-testid="orgs-error" className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-sm font-bold leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere] [&_[role=alert]]:!border-l-0 [&_[role=alert]]:!pl-0">
         <p role="alert">{error}</p>
         <button type="button" ref={retryRef} data-testid="orgs-retry" onClick={() => { retryFocusRef.current = true; setReloadSeq((n) => n + 1); }} className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-[#768692] bg-white px-3 py-2 text-sm font-semibold text-[#003087] transition hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087]">
           Thử tải lại danh sách
@@ -86,9 +92,10 @@ export function OrgsClient() {
   }
   if (!orgs)
     return (
-      <p ref={loadingRef} tabIndex={-1} data-testid="orgs-loading" role="status" aria-live="polite" className="text-sm font-medium text-[#4c6272] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087]">
-        <span aria-hidden="true" className="his-crud-spinner" />
-        Đang tải dữ liệu…
+      <p ref={loadingRef} tabIndex={-1} data-testid="orgs-loading" role="status" aria-live="polite" className="flex min-h-[96px] w-full min-w-0 max-w-none items-center gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-sm font-medium text-[#003087] shadow-none focus:outline-2 focus:outline-offset-2 focus:outline-[#003087]">
+        <span aria-hidden="true" className="his-crud-spinner shrink-0" />
+        {/* Chữ trong span tối: màu chữ của hộp là #003087 để vạch trái globals.css (currentColor) đúng một xanh. */}
+        <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Đang tải dữ liệu…</span>
       </p>
     );
 
