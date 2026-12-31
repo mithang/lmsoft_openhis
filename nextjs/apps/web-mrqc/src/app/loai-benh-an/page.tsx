@@ -32,12 +32,12 @@ export default async function BllxPage() {
         columns={[
           { key: 'Bllxmc', label: 'Tên loại', field: 'Bllxmc' },
           { key: 'Bllx', label: 'Mã loại', field: 'Bllx' },
-          { key: 'IsRoot', label: 'Là gốc', field: 'IsRoot', map: { '1': 'Gốc', '0': '—' } },
+          { key: 'IsRoot', label: 'Vị trí trong cây', field: 'IsRoot', map: { '1': 'Loại gốc', '0': 'Không phải loại gốc' } },
         ]}
         details={[
           { key: 'Bllxmc', label: 'Tên loại', field: 'Bllxmc' },
           { key: 'Bllx', label: 'Mã loại', field: 'Bllx' },
-          { key: 'IsRoot', label: 'Là gốc', field: 'IsRoot', map: { '1': 'Gốc', '0': '—' } },
+          { key: 'IsRoot', label: 'Vị trí trong cây', field: 'IsRoot', map: { '1': 'Loại gốc', '0': 'Không phải loại gốc' } },
         ]}
         rowKeyFields={['Id']}
         caption="Loại bệnh án"

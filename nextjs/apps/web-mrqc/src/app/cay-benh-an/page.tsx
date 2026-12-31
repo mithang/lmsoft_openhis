@@ -39,15 +39,15 @@ export default async function CenterBlwsTreePage({ searchParams }: { searchParam
         ]}
         columns={[
           { key: 'Blmc', label: 'Tên văn bản / nhóm', field: 'Blmc', indentIfNotRoot: 'IsRoot' },
-          { key: 'Bllx', label: 'Loại mẫu', field: 'Bllx' },
+          { key: 'Bllx', label: 'Mã loại mẫu', field: 'Bllx' },
           { key: 'Zyh', label: 'Số nhập viện', field: 'Zyh' },
           { key: 'Docname', label: 'Người lập', field: 'Docname' },
           { key: 'Blrq', label: 'Ngày lập', field: 'Blrq' },
         ]}
         details={[
           { key: 'Blmc', label: 'Tên văn bản', field: 'Blmc' },
-          { key: 'Bllx', label: 'Loại mẫu', field: 'Bllx' },
-          { key: 'IsRoot', label: 'Là gốc', field: 'IsRoot', map: { '1': 'Gốc', '0': 'Văn bản' } },
+          { key: 'Bllx', label: 'Mã loại mẫu', field: 'Bllx' },
+          { key: 'IsRoot', label: 'Vị trí trong cây', field: 'IsRoot', map: { '1': 'Gốc', '0': 'Văn bản' } },
           { key: 'Zyh', label: 'Số nhập viện', field: 'Zyh' },
           { key: 'Doccode', label: 'Mã người lập', field: 'Doccode' },
           { key: 'Docname', label: 'Người lập', field: 'Docname' },

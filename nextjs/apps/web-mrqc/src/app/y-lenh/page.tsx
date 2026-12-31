@@ -63,7 +63,7 @@ export default async function DoctorAdvicePage({ searchParams }: { searchParams:
         ]}
         details={[
           { key: 'Yzlb', label: 'Loại y lệnh', field: 'Yzlb' },
-          { key: 'Yzlx', label: 'Loại y lệnh', field: 'Yzlx' },
+          { key: 'Yzlx', label: 'Mã loại y lệnh', field: 'Yzlx' },
           { key: 'Yzmc', label: 'Tên y lệnh / thuốc', field: 'Yzmc' },
           { key: 'Yzjl', label: 'Liều lượng', field: 'Yzjl' },
           { key: 'Yfmc', label: 'Cách dùng', field: 'Yfmc' },

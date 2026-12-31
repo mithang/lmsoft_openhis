@@ -38,7 +38,7 @@ export default async function CenterDiagPage({ searchParams }: { searchParams: P
         ]}
         columns={[
           { key: 'ZdOrder', label: 'Thứ tự', field: 'ZdOrder' },
-          { key: 'ZdType', label: 'Loại chẩn đoán', field: 'ZdType' },
+          { key: 'ZdType', label: 'Mã loại chẩn đoán', field: 'ZdType' },
           { key: 'Zddm', label: 'Mã chẩn đoán', field: 'Zddm' },
           { key: 'Zdmc', label: 'Tên chẩn đoán', field: 'Zdmc' },
           { key: 'Zdrq', label: 'Ngày chẩn đoán', field: 'Zdrq' },
@@ -47,7 +47,7 @@ export default async function CenterDiagPage({ searchParams }: { searchParams: P
         details={[
           { key: 'Zyh', label: 'Số nhập viện', field: 'Zyh' },
           { key: 'ZdOrder', label: 'Thứ tự', field: 'ZdOrder' },
-          { key: 'ZdType', label: 'Loại chẩn đoán', field: 'ZdType' },
+          { key: 'ZdType', label: 'Mã loại chẩn đoán', field: 'ZdType' },
           { key: 'Zddm', label: 'Mã chẩn đoán', field: 'Zddm' },
           { key: 'Zdmc', label: 'Tên chẩn đoán', field: 'Zdmc' },
           { key: 'Zdrq', label: 'Ngày chẩn đoán', field: 'Zdrq' },
