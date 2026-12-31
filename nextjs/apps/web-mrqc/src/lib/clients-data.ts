@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { rejectSecretFields } from './secret-guard';
 
 /**
  * ClientsData enum typed — mrqc vòng 2 S4 (mục 38 kiểm kê vòng 1,
@@ -38,23 +39,27 @@ const nonBlank = z
   .string()
   .refine((v) => v.trim().length > 0, 'field enum không được trắng');
 
-export const ClientsDataEnumItemSchema = z
+export const ClientsDataEnumItemSchema = rejectSecretFields(
+  z
   .object({
     Name: nonBlank,
     // Value là Convert.ToInt32(enum) ở gốc — int thật, không lẻ/chuỗi.
     Value: z.number().int().refine(Number.isSafeInteger),
     Desc: nonBlank,
   })
-  .passthrough();
+  .passthrough()
+);
 
 /** Shape `enums` của GetAsyncClientsDataJson — fail-closed lệch spec. */
-export const ClientsDataEnumsSchema = z.array(
-  z
-    .object({
-      Type: z.enum(['ApplyTypeEnum', 'ApplyStatusEnum']),
-      Items: z.array(ClientsDataEnumItemSchema).min(1),
-    })
-    .passthrough(),
+export const ClientsDataEnumsSchema = rejectSecretFields(
+  z.array(
+    z
+      .object({
+        Type: z.enum(['ApplyTypeEnum', 'ApplyStatusEnum']),
+        Items: z.array(ClientsDataEnumItemSchema).min(1),
+      })
+      .passthrough(),
+  ),
 );
 export interface ClientsDataEnumGroup {
   Type: 'ApplyTypeEnum' | 'ApplyStatusEnum';

@@ -4,6 +4,7 @@ import { authCenterUrl, manageApiUrl } from './env';
 import { decodeJwtExp } from './user-token';
 import { stripJsonString, stripPayload } from './strip-payload';
 import { compareSentNoticeCreateTimeDesc } from './notice-group';
+import { rejectSecretFields } from './secret-guard';
 
 /**
  * Client BFF gọi WebAPI.Manage 8016 (central API MRQC) — dot-60.
@@ -43,9 +44,12 @@ export const DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
 
 // mrqc r2 s4: token trắng lọt min(1) cũ thành Bearer trắng/cache
 // token giả — AuthCenter SUCCESS chỉ trả JWT thật không trắng.
-export const AppTokenSchema = z
-  .object({ Token: z.string().regex(/^[!-~]+$/, 'token không hợp lệ') })
-  .passthrough();
+// mrqc r5 s4: Token cấp trên cùng là giá trị hợp lệ duy nhất;
+// field bí mật lạ khác (apiKey/sessionId...) chặn fail-closed.
+export const AppTokenSchema = rejectSecretFields(
+  z.object({ Token: z.string().regex(/^[!-~]+$/, 'token không hợp lệ') }).passthrough(),
+  ['Token'],
+);
 
 let _authClient: ApiClient | null = null;
 function authClient(): ApiClient {
@@ -226,7 +230,8 @@ export function typedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
 }
 
 /** #1 — DS bệnh nhân trung tâm (ep1-patinfo.json, 1 dòng demo). */
-export const CenterPatientSchema = z
+export const CenterPatientSchema = rejectSecretFields(
+  z
   .object({
     DeptCode: nullableStr,
     DeptName: nullableStr,
@@ -256,11 +261,13 @@ export const CenterPatientSchema = z
     Ylzh: nullableStr,
     Sbkh: nullableStr,
   })
-  .passthrough();
+  .passthrough()
+);
 export type CenterPatient = z.infer<typeof CenterPatientSchema>;
 
 /** #2 — Chẩn đoán (ep2-diaglist.json, 1 dòng demo). */
-export const CenterDiagSchema = z
+export const CenterDiagSchema = rejectSecretFields(
+  z
   .object({
     Zyh: nullableStr,
     ZdOrder: nullableStrNum,
@@ -270,11 +277,13 @@ export const CenterDiagSchema = z
     Zdrq: nullableStr,
     Zdys: nullableStr,
   })
-  .passthrough();
+  .passthrough()
+);
 export type CenterDiag = z.infer<typeof CenterDiagSchema>;
 
 /** #3 — Cây bệnh án (ep3-blwstree.json, 7 node: 6 gốc + 1 văn bản). */
-export const CenterBlwsNodeSchema = z
+export const CenterBlwsNodeSchema = rejectSecretFields(
+  z
   .object({
     Id: nullableStr,
     Blzt: nullableStrNum,
@@ -290,11 +299,13 @@ export const CenterBlwsNodeSchema = z
     Mblj: nullableStr,
     IsRoot: nullableStrNum,
   })
-  .passthrough();
+  .passthrough()
+);
 export type CenterBlwsNode = z.infer<typeof CenterBlwsNodeSchema>;
 
 /** #4 — Y lệnh (ep4-advice.json, 4 dòng demo, yzlx=cq). */
-export const DoctorAdviceSchema = z
+export const DoctorAdviceSchema = rejectSecretFields(
+  z
   .object({
     Yzlb: nullableStr,
     Yzlx: nullableStrNum,
@@ -318,11 +329,13 @@ export const DoctorAdviceSchema = z
     Sl: nullableNum,
     Zycldw: nullableStr,
   })
-  .passthrough();
+  .passthrough()
+);
 export type DoctorAdvice = z.infer<typeof DoctorAdviceSchema>;
 
 /** #7 — Cây loại mẫu bệnh án (ep7-bllxtree.json, bllxmbRecord 6 dòng). */
-export const BllxTreeRecordSchema = z
+export const BllxTreeRecordSchema = rejectSecretFields(
+  z
   .object({
     Id: nullableStr,
     OrganizeId: nullableStr,
@@ -332,18 +345,21 @@ export const BllxTreeRecordSchema = z
     isroot: nullableStrNum,
     ly: nullableStrNum,
   })
-  .passthrough();
+  .passthrough()
+);
 export type BllxTreeRecord = z.infer<typeof BllxTreeRecordSchema>;
 // dot-2248: list lồng null/thiếu = rỗng thật (chỉ gán khi Count>0, xem typedRows).
-export const BllxTreeDataSchema = z
-  .object({ bllxmbRecord: typedRows(BllxTreeRecordSchema).nullish().transform((rows) => rows ?? []) })
-  .passthrough();
+export const BllxTreeDataSchema = rejectSecretFields(
+  z.object({ bllxmbRecord: typedRows(BllxTreeRecordSchema).nullish().transform((rows) => rows ?? []) })
+  .passthrough()
+);
 
 /**
  * #8 (dot-64) — Loại bệnh án (ep1-bllx.json, bllxRecord 6 dòng: bl_bllx zt=1).
  * Cùng 6 loại với cây dot-60 nhưng là bản ghi loại đầy đủ (có ParentId).
  */
-export const BllxRecordSchema = z
+export const BllxRecordSchema = rejectSecretFields(
+  z
   .object({
     Id: nullableStr,
     OrganizeId: nullableStr,
@@ -352,18 +368,21 @@ export const BllxRecordSchema = z
     ParentId: nullableStr,
     IsRoot: nullableStrNum,
   })
-  .passthrough();
+  .passthrough()
+);
 export type BllxRecord = z.infer<typeof BllxRecordSchema>;
-export const BllxDataSchema = z
-  .object({ bllxRecord: typedRows(BllxRecordSchema).nullish().transform((rows) => rows ?? []) })
-  .passthrough();
+export const BllxDataSchema = rejectSecretFields(
+  z.object({ bllxRecord: typedRows(BllxRecordSchema).nullish().transform((rows) => rows ?? []) })
+  .passthrough()
+);
 
 /**
  * #9 (dot-64) — Mẫu bệnh án (ep2-blmb.json, blmbRecord 14 dòng: bl_mblb zt=1).
  * Mblj là đường dẫn template gốc (còn tiếng Trung, vd \\File\\Template\\住院文书\\...),
  * hiển thị đúng như API trả, không dịch, không suy ra file thật.
  */
-export const BlmbRecordSchema = z
+export const BlmbRecordSchema = rejectSecretFields(
+  z
   .object({
     Id: nullableStr,
     OrganizeId: nullableStr,
@@ -374,11 +393,13 @@ export const BlmbRecordSchema = z
     Mblj: nullableStr,
     Bllx: nullableStr,
   })
-  .passthrough();
+  .passthrough()
+);
 export type BlmbRecord = z.infer<typeof BlmbRecordSchema>;
-export const BlmbDataSchema = z
-  .object({ blmbRecord: typedRows(BlmbRecordSchema).nullish().transform((rows) => rows ?? []) })
-  .passthrough();
+export const BlmbDataSchema = rejectSecretFields(
+  z.object({ blmbRecord: typedRows(BlmbRecordSchema).nullish().transform((rows) => rows ?? []) })
+  .passthrough()
+);
 
 // ---------------------------------------------------------------------------
 // 7 hàm đọc — mỗi hàm = 1 endpoint probe PASS. Param mặc định lấy từ probe.
@@ -514,23 +535,10 @@ const DrgResultRecordSchema = z
   })
   .passthrough();
 
-const DRG_SECRET_KEY_PARTS = [
-  'password', 'passwd', 'pwd', 'secret', 'token', 'apikey', 'accesskey',
-  'privatekey', 'authorization', 'cookie', 'credential', 'session',
-];
-function hasNonNullSecretField(value: unknown, seen = new WeakSet<object>()): boolean {
-  if (value === null || typeof value !== 'object' || seen.has(value)) return false;
-  seen.add(value);
-  if (Array.isArray(value)) return value.some((v) => hasNonNullSecretField(v, seen));
-  return Object.entries(value).some(([key, v]) => {
-    const norm = key.toLowerCase().replace(/[^a-z0-9]+/g, '');
-    if (v !== null && v !== undefined && DRG_SECRET_KEY_PARTS.some((p) => norm.includes(p))) return true;
-    return hasNonNullSecretField(v, seen);
-  });
-}
-
-export const DrgGroupResultSchema = z
-  .object({
+// mrqc r5 s4: dùng guard chung secret-guard (quét cả chuỗi JSON
+// lồng, residual r3) thay bản sao cục bộ chỉ quét object/mảng.
+export const DrgGroupResultSchema = rejectSecretFields(
+  z.object({
     Index: drgNonBlank,
     status: drgNonBlank,
     messages: z.array(z.string()),
@@ -538,13 +546,8 @@ export const DrgGroupResultSchema = z
     adrg: drgNonBlank,
     drg: drgNonBlank,
     record: DrgResultRecordSchema.nullable(),
-  })
-  .passthrough()
-  .superRefine((v, ctx) => {
-    if (hasNonNullSecretField(v)) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'kết quả DRG chứa field bí mật không hợp lệ' });
-    }
-  });
+  }).passthrough(),
+);
 export type DrgGroupResult = z.infer<typeof DrgGroupResultSchema>;
 
 const DrgGroupListSchema = z.array(DrgGroupResultSchema);
@@ -595,7 +598,7 @@ export async function groupByMedRecordList(
  * viện; QueueExecType 1=Ngay lập tức, 2=Trì hoãn, 3=Định kỳ; RecipientType
  * 1=Người dùng, 2=Nhóm người dùng. `px` là thứ tự sắp xếp của vendor.
  */
-export const MsgNoticeQueueSchema = z
+const MsgNoticeQueueObjectSchema = z
   .object({
     Id: nullableStr,
     NoticeId: nullableStr,
@@ -623,6 +626,7 @@ export const MsgNoticeQueueSchema = z
     zt: nullableStr,
   })
   .passthrough();
+export const MsgNoticeQueueSchema = rejectSecretFields(MsgNoticeQueueObjectSchema);
 export type MsgNoticeQueue = z.infer<typeof MsgNoticeQueueSchema>;
 
 /**
@@ -677,7 +681,8 @@ export async function getNoticeUnReadProc(organizeId: string): Promise<MsgNotice
 // Giá trị dữ liệu nguyên văn (tên/mẫu tin không dấu như hệ thống lưu).
 // ---------------------------------------------------------------------------
 
-export const NoticeGroupSchema = z
+export const NoticeGroupSchema = rejectSecretFields(
+  z
   .object({
     Id: nullableStr,
     GroupTag: nullableStr,
@@ -698,7 +703,8 @@ export const NoticeGroupSchema = z
     LastModifierCode: nullableStr,
     zt: nullableStr,
   })
-  .passthrough();
+  .passthrough()
+);
 export type NoticeGroup = z.infer<typeof NoticeGroupSchema>;
 
 /** Nhóm thông báo: POST api/MsgQueue/GetNoticeGroup, Data={} như probe. */
@@ -726,7 +732,8 @@ export async function getNoticeGroups(organizeId: string): Promise<NoticeGroup[]
 // ---------------------------------------------------------------------------
 
 /** MedicalInspectionExaminationVo — GetInspectionExaminationRecore gốc. */
-export const InspectionExamSchema = z
+export const InspectionExamSchema = rejectSecretFields(
+  z
   .object({
     OrganizeId: nullableStr,
     Xm: nullableStr,
@@ -738,7 +745,8 @@ export const InspectionExamSchema = z
     Sqsj: nullableStr,
     Bgrq: nullableStr,
   })
-  .passthrough();
+  .passthrough()
+);
 export type InspectionExam = z.infer<typeof InspectionExamSchema>;
 
 export interface InspectionExamQuery {
@@ -761,14 +769,16 @@ export async function getInspectionExamination(q: InspectionExamQuery, organizeI
 }
 
 /** Dòng tin đã gửi — MsgQueue/NoticeQuery (join nhóm, CreateTime của nhóm như gốc). */
-export const SentNoticeSchema = MsgNoticeQueueSchema.extend({
+export const SentNoticeSchema = rejectSecretFields(
+  MsgNoticeQueueObjectSchema.extend({
   GroupTag: nullableStr,
   GroupName: nullableStr,
   GroupDesc: nullableStr,
   SendFromName: nullableStr,
   RecipientName: nullableStr,
   AppName: nullableStr,
-}).passthrough();
+}).passthrough()
+);
 export type SentNotice = z.infer<typeof SentNoticeSchema>;
 
 /**
@@ -922,7 +932,8 @@ export async function sendQcNotice(
 }
 
 /** HisDoctorEntity — api/lis/HisDoctorQuery (selector bác sĩ). */
-export const HisDoctorSchema = z
+export const HisDoctorSchema = rejectSecretFields(
+  z
   .object({
     RYDM: nullableStr,
     RYXM: nullableStr,
@@ -932,7 +943,8 @@ export const HisDoctorSchema = z
     RYKSJS: nullableStr,
     RYZC: nullableStr,
   })
-  .passthrough();
+  .passthrough()
+);
 export type HisDoctor = z.infer<typeof HisDoctorSchema>;
 
 /** Danh sách bác sĩ (không tham số, không lọc tổ chức — đúng gốc Manage). */

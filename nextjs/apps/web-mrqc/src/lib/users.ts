@@ -7,6 +7,7 @@ import type { OperatorModel } from '@his-next/shared-types';
 import { baseApi } from './baseapi';
 import { getSession, SESSION_COOKIE, withSessionRefresh } from './session';
 import { BFF_APP_ID, getUserToken } from './user-token';
+import { rejectSecretFields } from './secret-guard';
 
 /**
  * Bảng người dùng chỉ-đọc — dot-111 (#120, MRQC; copy mẫu dot-56 #61 Base Web).
@@ -89,12 +90,13 @@ const looseStr = z
 
 /**
  * Schema LỎNG theo đúng 14 field thật — nhưng CHỈ 12 field trả client.
- * `userPassword`/`userSecretkey` KHÔNG có trong schema và bị loại bỏ dứt
- * khoát ở `toPublicUser` (kể cả khi vendor một ngày nào đó trả non-null).
+ * `userPassword`/`userSecretkey` KHÔNG có trong schema; vendor trả
+ * null thật nên mrqc r5 s4 chặn non-null fail-closed (secret-guard)
+ * thay vì xóa thầm ở `toPublicUser`, null vẫn bị loại khỏi output.
  * `organizeName` giữ lại (null trên demo — BFF hiển thị tên org phải tự
  * tra cứu, không trông chờ field này).
  */
-export const SysUserRowSchema = z
+const SysUserRowObjectSchema = z
   .object({
     gh: optStr,
     name: optStr,
@@ -110,6 +112,7 @@ export const SysUserRowSchema = z
     zt: looseStr,
   })
   .passthrough();
+export const SysUserRowSchema = rejectSecretFields(SysUserRowObjectSchema);
 export type SysUserRow = z.infer<typeof SysUserRowSchema>;
 
 /** Loại bỏ mọi field nhạy cảm trước khi trả client (phòng vendor đổi code). */
@@ -330,15 +333,19 @@ export interface SysUserPageResult {
 const identityStr = z
   .string()
   .refine((v) => v.trim().length > 0, 'field danh tính người dùng không được trắng');
-const SysUserPageRowSchema = SysUserRowSchema.extend({
-  id: identityStr,
-  topOrganizeId: identityStr,
-  account: identityStr,
-});
+const SysUserPageRowSchema = rejectSecretFields(
+  SysUserRowObjectSchema.extend({
+    id: identityStr,
+    topOrganizeId: identityStr,
+    account: identityStr,
+  }),
+);
 
 export function SysUserPageDataSchema(offset: number, limit: number) {
-  return z
-    .object({
+  // mrqc r5 s4: guard input để field bí mật lạ cấp trên cùng/dòng
+  // fail tường minh thay vì bị strip thầm; output giữ nguyên.
+  return rejectSecretFields(
+    z.object({
       // dot-2081: total Infinity/âm/lẻ fail-closed, không thành
       // tổng giả/JSON null; dot-2259: thêm safe-int (total C# int).
       total: z.number().int().nonnegative().refine(Number.isSafeInteger),
@@ -366,7 +373,8 @@ export function SysUserPageDataSchema(offset: number, limit: number) {
           message: `rows.length ${data.rows.length} lệch total ${data.total} ở offset ${offset}/limit ${limit}`,
         });
       }
-    });
+    }),
+  );
 }
 
 /**
