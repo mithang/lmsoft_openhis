@@ -71,7 +71,9 @@ describe('dot-3412 components mẫu 3 web-base-web (cập nhật vòng 41 S3b)',
     expect(diagnose).toContain('Thử mã ICD-10 ngắn hơn');
     expect(dot160).toContain('chưa có dòng tỉ lệ BHYT nào');
     expect(clients).toContain('his-crud-spinner');
-    expect(clients).toContain('border-dashed');
+    // Vòng 74 S2: hộp rỗng viền liền mẫu 3, bỏ viền đứt.
+    expect(clients).toContain('rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white');
+    expect(clients).not.toContain('border-dashed');
     expect(detail).toContain('data-testid="detail-groups-empty"');
     // Hộp lỗi đăng xuất mẫu 3 (S4 vòng 41): nền trắng bg-white
     // (#ffffff), viền border-red-200, chữ text-red-800 (#991b1b

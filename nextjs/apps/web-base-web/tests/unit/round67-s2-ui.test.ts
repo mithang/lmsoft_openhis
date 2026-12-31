@@ -74,7 +74,7 @@ describe('vòng 67 S2 — khung/hộp trắng hết ngang mẫu 3, căn trái m�
     expect(src).toContain('border-l-4 border-l-[#003087] bg-white p-4 shadow-none');
     expect(src).toContain('border-l-4 border-l-[#768692] bg-white p-4 shadow-none');
     expect(src).toContain(
-      '<p className="mt-2 flex w-full min-w-0 max-w-none flex-wrap justify-start gap-2 bg-white text-left text-sm font-semibold text-[#003087]">',
+      '<p className="mt-2 flex w-full min-w-0 max-w-none flex-col gap-2 bg-white text-left text-sm font-semibold text-[#003087]">', // vòng 74 S2: chú giải thành hàng hết ngang
     );
     expect(src).toContain(
       'className="mt-3 w-full min-w-0 max-w-none overflow-x-auto rounded-[2px] border border-[#D0D7DE] bg-white p-2 border-t-4 border-t-[#003087] shadow-none',

@@ -210,17 +210,16 @@ export function LoginForm() {
           phiên đăng nhập chung riêng của chúng cho tới khi đăng xuất ở hệ thống đăng nhập chung.
         </p>
         <div className="mt-6 border-t border-[#D0D7DE] pt-4">
-          <p className="flex items-center gap-3 text-sm font-medium text-[#5A6B76]">
-            <span aria-hidden="true" className="h-px flex-1 bg-[#D0D7DE]" />
+          {/* Vòng 74 S2 mẫu 3: dòng phân cách bỏ căn giữa hai vạch hai bên, về hàng trắng hết ngang căn trái vạch trái một xanh #003087. */}
+          <p className="flex min-h-[44px] w-full min-w-0 max-w-none items-center border-l-4 border-l-[#003087] bg-white pl-3 text-left text-sm font-medium text-[#5A6B76]">
             Hoặc đăng nhập ở cổng đăng nhập chung
-            <span aria-hidden="true" className="h-px flex-1 bg-[#D0D7DE]" />
           </p>
           <div className="mt-3 flex flex-col gap-2">
             <a
               href={`${SSO_URL}/Login/Index`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-[48px] min-w-0 items-center justify-center gap-1.5 break-words rounded-sm border border-[#003087] bg-white px-4 py-2 text-center text-sm font-semibold text-[#003087] hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] focus-visible:ring-2 focus-visible:ring-[#003087]"
+              className="flex min-h-[48px] w-full min-w-0 max-w-none items-center justify-start gap-1.5 break-words rounded-sm border border-[#003087] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#003087] shadow-none hover:bg-[#F0F4F5] hover:text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] focus-visible:ring-2 focus-visible:ring-[#003087]"
             >
               <span className="min-w-0 break-words">Mở trang đăng nhập chung</span>
               <span className="sr-only"> (mở trong thẻ mới)</span>
