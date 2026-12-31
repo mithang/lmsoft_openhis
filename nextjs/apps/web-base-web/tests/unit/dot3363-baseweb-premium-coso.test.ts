@@ -113,7 +113,9 @@ describe('dot-3363 UsersClient mẫu 3', () => {
 
   it('bảng cuộn trong khung, nhãn trạng thái trắng/đỏ chữ, phân trang thẻ, testid giữ nguyên', () => {
     expect(users).toContain(
-      'data-testid="nguoi-dung-table" className="his-crud-table min-w-0 max-w-full overflow-x-auto rounded-[2px]"',
+      // Vòng 46 S3: lớp trong bỏ overflow-x-auto (chỉ vùng ngoài
+      // role region tabIndex 0 cuộn ngang bằng bàn phím được).
+      'data-testid="nguoi-dung-table" className="his-crud-table min-w-0 max-w-full rounded-[2px]"',
     );
     expect(users).toContain("${r.locked === true ? 'bg-[#B91C1C]' : 'bg-[#003087]'}");
     expect(users).toContain('border border-[#D0D7DE] bg-white px-3.5 py-1.5');

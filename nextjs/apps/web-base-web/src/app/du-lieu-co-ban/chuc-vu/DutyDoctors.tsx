@@ -100,7 +100,11 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
           </p>
         </div>
       ) : (
-        <div className="mt-4 w-full min-w-0 max-w-none overflow-x-auto rounded-sm border border-[#d0d7de] bg-white p-2 shadow-none sm:p-3 [&_table]:w-full [&_table]:!bg-white [&_thead_th]:!bg-[#f0f4f5] [&_thead_th]:![background-image:none] [&_thead_th]:!text-[#1f2a33] [&_tbody_tr]:!bg-white [&_tbody_td]:!border-b [&_tbody_td]:!border-[#e5e9ec]" data-testid="duty-doctors-table">
+        {/* Vòng 46 S3 (a11y): vùng bảng cuộn ngang phải tới được
+            bằng bàn phím như mọi bảng khác của cổng — role region
+            có nhãn + tabIndex 0 + viền tiêu điểm, trước đây div
+            thường nên bàn phím không cuộn ngang xem cột khuất được. */}
+        <div role="region" aria-label="Bảng danh sách bác sĩ ngoại trú theo chức vụ, cuộn ngang để xem thêm cột" tabIndex={0} className="mt-4 w-full min-w-0 max-w-none overflow-x-auto rounded-sm border border-[#d0d7de] bg-white p-2 shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] sm:p-3 [&_table]:w-full [&_table]:!bg-white [&_thead_th]:!bg-[#f0f4f5] [&_thead_th]:![background-image:none] [&_thead_th]:!text-[#1f2a33] [&_tbody_tr]:!bg-white [&_tbody_td]:!border-b [&_tbody_td]:!border-[#e5e9ec]" data-testid="duty-doctors-table">
           <AppTable
             caption="Danh sách bác sĩ ngoại trú theo chức vụ"
             columns={[

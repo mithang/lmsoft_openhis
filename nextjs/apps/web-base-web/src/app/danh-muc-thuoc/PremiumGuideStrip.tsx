@@ -14,9 +14,12 @@ export function PremiumGuideStrip({
 }) {
   return (
     <div className="mb-5 w-full min-w-0 max-w-none rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white p-4 shadow-none sm:p-5">
-      <p className="text-sm font-bold uppercase tracking-wide text-[#003087]">
+      {/* Vòng 46 S3 (a11y): tiêu đề khối hướng dẫn là h2 thật để
+          điều hướng bằng tiêu đề tới được, trước đây chỉ là đoạn
+          văn in đậm nên trình đọc màn hình không thấy cấu trúc. */}
+      <h2 className="text-sm font-bold uppercase tracking-wide text-[#003087]">
         Cách dùng nhanh
-      </p>
+      </h2>
       <ol className="mt-3 grid min-w-0 gap-3 sm:grid-cols-3">
         {steps.map((step, index) => (
           <li

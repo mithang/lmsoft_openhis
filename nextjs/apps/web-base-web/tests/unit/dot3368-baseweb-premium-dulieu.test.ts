@@ -86,7 +86,7 @@ describe('dot-3368 bảng/nút/ô nhập dữ liệu cơ bản', () => {
   it('liên hệ cách dùng + bác sĩ theo chức vụ: select/nhãn/bảng mẫu 3, ≥44px', () => {
     expect(link).toContain('focus:border-[#003087]');
     expect(link).toContain('inline-flex min-h-[44px] items-center rounded-sm border border-[#d0d7de] bg-white');
-    expect(duty).toContain('mt-4 w-full min-w-0 max-w-none overflow-x-auto rounded-sm border border-[#d0d7de] bg-white p-2 shadow-none sm:p-3');
+    expect(duty).toContain('mt-4 w-full min-w-0 max-w-none overflow-x-auto rounded-sm border border-[#d0d7de] bg-white p-2 shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] sm:p-3');
     expect(duty).toContain('[&_thead_th]:!bg-[#f0f4f5]');
     expect(duty).toContain('text-[#003087]');
   });
