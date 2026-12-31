@@ -13,6 +13,7 @@ import {
   identitySigFields,
   stripClientIdentitySignature,
 } from './identity-sig';
+import { hasDuplicateJsonKeys } from './json-body';
 
 // dot-3382: re-export để caller/test khóa hợp đồng ký tại một
 // đầu mối (mẫu web-base-hosp base-api chứa cả hai hàm này).
@@ -188,7 +189,22 @@ export function buildBaseEnvelope(
       filtered[k] = v;
       continue;
     }
-    if (k === '__proto__' || BASE_ENVELOPE_FIELDS.has(k.toLowerCase())) continue;
+    // Vòng 70 S4: biến thể gạch dưới/khoảng trắng/dấu chấm của
+    // khóa envelope (organize_id, " token ") và khóa prototype
+    // (Constructor) còn lọt spread nguyên văn upstream.
+    const normalizedKey = k.toLowerCase().replace(/[_\-\s.]+/g, '');
+    if (
+      normalizedKey === 'proto' ||
+      normalizedKey === 'constructor' ||
+      normalizedKey === 'prototype' ||
+      normalizedKey === 'definegetter' ||
+      normalizedKey === 'definesetter' ||
+      normalizedKey === 'lookupgetter' ||
+      normalizedKey === 'lookupsetter' ||
+      BASE_ENVELOPE_FIELDS.has(normalizedKey)
+    ) {
+      continue;
+    }
     filtered[k] = v;
   }
   const rest = stripClientIdentitySignature(filtered);
@@ -288,10 +304,32 @@ const SECRET_KEYS = new Set([
 // lồng trong trường lạ (forEach bỏ qua lỗ, JSON thành null
 // giả) và giá trị không phải JSON (hàm/symbol/BigInt/số không
 // hữu hạn/object không thuần) — []/0/null thật giữ nguyên.
-const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+// Vòng 70 S4: khóa prototype chỉ exact-match nên biến thể
+// Constructor/__defineGetter__/đệm khoảng trắng vẫn lọt
+// passthrough; chuẩn hóa bỏ gạch dưới/gạch nối/khoảng trắng/
+// dấu chấm rồi so tập như envelope-strip vòng 69.
+const UNSAFE_KEYS = new Set([
+  'proto',
+  'constructor',
+  'prototype',
+  'definegetter',
+  'definesetter',
+  'lookupgetter',
+  'lookupsetter',
+]);
+function isUnsafeKey(key: string): boolean {
+  return UNSAFE_KEYS.has(key.toLowerCase().replace(/[_\-\s.]+/g, ''));
+}
 function isSecretKey(key: string): boolean {
   const normalized = key.toLowerCase().replace(/[_\-\s.]+/g, '');
-  if (normalized === 'mustchangepassword') return false;
+  // Vòng 70 S4: hậu tố còn sót biến thể tiền tố (tokenValue/
+  // secretValue/authorizationHeader/accessKeyId/apiKeyValue/
+  // cookieValue/sessionKey/credentials/jwtValue) — thêm tiền
+  // tố, riêng tokenType là nhãn loại và secretary không phải
+  // secret nên giữ nguyên.
+  if (normalized === 'mustchangepassword' || normalized === 'tokentype') {
+    return false;
+  }
   return (
     SECRET_KEYS.has(normalized) ||
     normalized.includes('password') ||
@@ -304,7 +342,23 @@ function isSecretKey(key: string): boolean {
     normalized.endsWith('privatekey') ||
     normalized.endsWith('authorization') ||
     normalized.endsWith('cookie') ||
-    normalized.endsWith('sessionid')
+    normalized.endsWith('sessionid') ||
+    normalized.startsWith('token') ||
+    (normalized.startsWith('secret') &&
+      !normalized.startsWith('secretary')) ||
+    normalized.startsWith('apikey') ||
+    normalized.startsWith('accesskey') ||
+    normalized.startsWith('privatekey') ||
+    normalized.startsWith('authorization') ||
+    normalized.startsWith('cookie') ||
+    normalized.startsWith('session') ||
+    normalized.startsWith('credential') ||
+    normalized.startsWith('bearer') ||
+    normalized.startsWith('jwt') ||
+    normalized.startsWith('passwd') ||
+    normalized.endsWith('authkey') ||
+    normalized.endsWith('signingkey') ||
+    normalized.endsWith('encryptionkey')
   );
 }
 function scanUnsafeData(
@@ -318,7 +372,7 @@ function scanUnsafeData(
     val: unknown,
     path: Array<string | number>,
   ): void => {
-    if (UNSAFE_KEYS.has(key)) {
+    if (isUnsafeKey(key)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: [...path, key],
@@ -344,7 +398,9 @@ function scanUnsafeData(
       typeof value === 'function' ||
       typeof value === 'symbol' ||
       typeof value === 'bigint' ||
-      (typeof value === 'number' && !Number.isFinite(value))
+      (typeof value === 'number' &&
+        (!Number.isFinite(value) ||
+          (Number.isInteger(value) && !Number.isSafeInteger(value))))
     ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -356,6 +412,22 @@ function scanUnsafeData(
     if (!value || typeof value !== 'object' || seen.has(value)) return;
     seen.add(value);
     if (Array.isArray(value)) {
+      // Vòng 70 S4: khóa symbol/không liệt kê bị bỏ lặng thành
+      // dữ liệu thiếu giả (mẫu envelope-strip vòng 69).
+      if (
+        Object.getOwnPropertySymbols(value).length > 0 ||
+        Object.getOwnPropertyNames(value).some(
+          (name) =>
+            name !== 'length' &&
+            !Object.prototype.propertyIsEnumerable.call(value, name),
+        )
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path,
+          message: 'Dữ liệu trả về chứa khóa không liệt kê',
+        });
+      }
       for (let i = 0; i < value.length; i += 1) {
         if (!(i in value)) {
           ctx.addIssue({
@@ -383,9 +455,18 @@ function scanUnsafeData(
       });
       return;
     }
-    for (const [key, val] of Object.entries(
-      value as Record<string, unknown>,
-    )) {
+    const entries = Object.entries(value as Record<string, unknown>);
+    if (
+      Object.getOwnPropertySymbols(value).length > 0 ||
+      Object.getOwnPropertyNames(value).length !== entries.length
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path,
+        message: 'Dữ liệu trả về chứa khóa không liệt kê',
+      });
+    }
+    for (const [key, val] of entries) {
       scanEntry(key, val, path);
     }
   };
@@ -3429,8 +3510,6 @@ export const StaffExportSchema = z
   })
   .passthrough().superRefine(rejectSecretKeys);
 
-const CLIENTS_UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-
 function isPlainRecordValue(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === 'object' && !Array.isArray(v);
 }
@@ -3440,12 +3519,27 @@ function isClientsDataValue(data: unknown): boolean {
   const keys = Object.keys(data);
   if (keys.length !== 2 || !('dataItems' in data) || !('topOrganize' in data)) return false;
   if (!isPlainRecordValue(data.dataItems) || !Array.isArray(data.topOrganize)) return false;
+  const seenTypeCodes = new Set<string>();
   for (const [typeCode, entries] of Object.entries(data.dataItems)) {
-    if (!typeCode.trim() || CLIENTS_UNSAFE_KEYS.has(typeCode) || !isPlainRecordValue(entries)) {
+    // Vòng 70 S4: mã từ điển là khóa object phía client nên
+    // biến thể prototype và trùng khác hoa-thường đều mơ hồ.
+    const typeKey = typeCode.trim().toLowerCase();
+    if (
+      !typeKey ||
+      isUnsafeKey(typeCode) ||
+      seenTypeCodes.has(typeKey) ||
+      !isPlainRecordValue(entries)
+    ) {
       return false;
     }
+    seenTypeCodes.add(typeKey);
+    const seenEntryCodes = new Set<string>();
     for (const [entryCode, entryName] of Object.entries(entries)) {
-      if (!entryCode.trim() || CLIENTS_UNSAFE_KEYS.has(entryCode)) return false;
+      const entryKey = entryCode.trim().toLowerCase();
+      if (!entryKey || isUnsafeKey(entryCode) || seenEntryCodes.has(entryKey)) {
+        return false;
+      }
+      seenEntryCodes.add(entryKey);
       if (entryName !== null && typeof entryName !== 'string') return false;
     }
   }
@@ -3653,9 +3747,9 @@ export function parseBaseEnvelope<T>(json: unknown, dataSchema: z.ZodType<T, z.Z
     ) ||
     // Vòng 68 S4: khóa prototype ở envelope/bọc ngoài là lệch
     // spec, không bỏ lặng rồi nhận phần còn lại.
-    Object.keys(outer).some((k) => UNSAFE_KEYS.has(k)) ||
+    Object.keys(outer).some((k) => isUnsafeKey(k)) ||
     Object.keys(envJson as Record<string, unknown>).some((k) =>
-      UNSAFE_KEYS.has(k),
+      isUnsafeKey(k),
     )
   ) {
     throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
@@ -3765,7 +3859,18 @@ async function postBase<T>(
       }
       let json: unknown;
       try {
-        json = await res.json();
+        // Vòng 70 S4: res.json nuốt khóa JSON trùng exact lặng
+        // ({"code":10000,"code":40004} khóa sau thắng) — đọc
+        // văn bản và quét trùng trước parse, cùng BAD_SCHEMA.
+        if (typeof res.text === 'function') {
+          const text = await res.text();
+          if (hasDuplicateJsonKeys(text)) {
+            throw new Error('Khóa JSON trùng trong dữ liệu trả về');
+          }
+          json = JSON.parse(text) as unknown;
+        } else {
+          json = await res.json();
+        }
       } catch {
         if (attempt < 1) {
           lastError = new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');

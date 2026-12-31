@@ -96,10 +96,32 @@ const SECRET_KEYS = new Set([
 // lồng trong trường lạ (forEach bỏ qua lỗ, JSON thành null
 // giả) và giá trị không phải JSON (hàm/symbol/BigInt/số không
 // hữu hạn/object không thuần) — []/0/null thật giữ nguyên.
-const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+// Vòng 70 S4: khóa prototype chỉ exact-match nên biến thể
+// Constructor/__defineGetter__/đệm khoảng trắng vẫn lọt
+// passthrough; chuẩn hóa bỏ gạch dưới/gạch nối/khoảng trắng/
+// dấu chấm rồi so tập như envelope-strip vòng 69.
+const UNSAFE_KEYS = new Set([
+  'proto',
+  'constructor',
+  'prototype',
+  'definegetter',
+  'definesetter',
+  'lookupgetter',
+  'lookupsetter',
+]);
+function isUnsafeKey(key: string): boolean {
+  return UNSAFE_KEYS.has(key.toLowerCase().replace(/[_\-\s.]+/g, ''));
+}
 function isSecretKey(key: string): boolean {
   const normalized = key.toLowerCase().replace(/[_\-\s.]+/g, '');
-  if (normalized === 'mustchangepassword') return false;
+  // Vòng 70 S4: hậu tố còn sót biến thể tiền tố (tokenValue/
+  // secretValue/authorizationHeader/accessKeyId/apiKeyValue/
+  // cookieValue/sessionKey/credentials/jwtValue) — thêm tiền
+  // tố, riêng tokenType là nhãn loại và secretary không phải
+  // secret nên giữ nguyên.
+  if (normalized === 'mustchangepassword' || normalized === 'tokentype') {
+    return false;
+  }
   return (
     SECRET_KEYS.has(normalized) ||
     normalized.includes('password') ||
@@ -112,7 +134,23 @@ function isSecretKey(key: string): boolean {
     normalized.endsWith('privatekey') ||
     normalized.endsWith('authorization') ||
     normalized.endsWith('cookie') ||
-    normalized.endsWith('sessionid')
+    normalized.endsWith('sessionid') ||
+    normalized.startsWith('token') ||
+    (normalized.startsWith('secret') &&
+      !normalized.startsWith('secretary')) ||
+    normalized.startsWith('apikey') ||
+    normalized.startsWith('accesskey') ||
+    normalized.startsWith('privatekey') ||
+    normalized.startsWith('authorization') ||
+    normalized.startsWith('cookie') ||
+    normalized.startsWith('session') ||
+    normalized.startsWith('credential') ||
+    normalized.startsWith('bearer') ||
+    normalized.startsWith('jwt') ||
+    normalized.startsWith('passwd') ||
+    normalized.endsWith('authkey') ||
+    normalized.endsWith('signingkey') ||
+    normalized.endsWith('encryptionkey')
   );
 }
 function scanUnsafeData(
@@ -126,7 +164,7 @@ function scanUnsafeData(
     val: unknown,
     path: Array<string | number>,
   ): void => {
-    if (UNSAFE_KEYS.has(key)) {
+    if (isUnsafeKey(key)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: [...path, key],
@@ -152,7 +190,9 @@ function scanUnsafeData(
       typeof value === 'function' ||
       typeof value === 'symbol' ||
       typeof value === 'bigint' ||
-      (typeof value === 'number' && !Number.isFinite(value))
+      (typeof value === 'number' &&
+        (!Number.isFinite(value) ||
+          (Number.isInteger(value) && !Number.isSafeInteger(value))))
     ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -164,6 +204,22 @@ function scanUnsafeData(
     if (!value || typeof value !== 'object' || seen.has(value)) return;
     seen.add(value);
     if (Array.isArray(value)) {
+      // Vòng 70 S4: khóa symbol/không liệt kê bị bỏ lặng thành
+      // dữ liệu thiếu giả (mẫu envelope-strip vòng 69).
+      if (
+        Object.getOwnPropertySymbols(value).length > 0 ||
+        Object.getOwnPropertyNames(value).some(
+          (name) =>
+            name !== 'length' &&
+            !Object.prototype.propertyIsEnumerable.call(value, name),
+        )
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path,
+          message: 'Dữ liệu trả về chứa khóa không liệt kê',
+        });
+      }
       for (let i = 0; i < value.length; i += 1) {
         if (!(i in value)) {
           ctx.addIssue({
@@ -191,9 +247,18 @@ function scanUnsafeData(
       });
       return;
     }
-    for (const [key, val] of Object.entries(
-      value as Record<string, unknown>,
-    )) {
+    const entries = Object.entries(value as Record<string, unknown>);
+    if (
+      Object.getOwnPropertySymbols(value).length > 0 ||
+      Object.getOwnPropertyNames(value).length !== entries.length
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path,
+        message: 'Dữ liệu trả về chứa khóa không liệt kê',
+      });
+    }
+    for (const [key, val] of entries) {
       scanEntry(key, val, path);
     }
   };
@@ -683,6 +748,19 @@ export function chargeItemPageSchemaFor(offset: number, limit: number) {
 // dùng GetChargeItemPage (phân trang server), tuyệt đối không đổ List vào bảng.
 // ---------------------------------------------------------------------------
 
+// Vòng 70 S4: mảng thưa tính lỗ vào tổng/lọc thành số dòng
+// giả, rows không phải mảng cho tổng độ dài chuỗi giả.
+function assertDenseRows(rows: unknown, label: string): void {
+  if (!Array.isArray(rows)) {
+    throw new TypeError(`${label} phải là mảng`);
+  }
+  for (let i = 0; i < rows.length; i += 1) {
+    if (!(i in rows)) {
+      throw new TypeError(`${label} chứa lỗ`);
+    }
+  }
+}
+
 export interface MedicinePageQuery {
   keyword?: string;
   /** dlCode — lọc theo nhóm thuốc (QueryParamsBase.code). */
@@ -713,9 +791,23 @@ export async function getMedicinePage(q: MedicinePageQuery, organizeId: string):
  * `?? null`). So khớp sau trim 2 phía (mã DB có thể đệm khoảng trắng).
  */
 export function pickMedicineByCode(rows: Medicine[], ypCode: string): Medicine | null {
+  // Vòng 70 S4: trùng mã (kể cả khác hoa-thường/đệm trắng theo
+  // so sánh SQL Server) là payload mơ hồ — find lấy dòng đầu
+  // lặng thành thuốc giả; mảng thưa/sai shape cũng ném rõ.
+  // Không khớp và mã trắng vẫn null thật như cũ.
+  if (typeof ypCode !== 'string') {
+    throw new TypeError('Mã thuốc phải là chuỗi');
+  }
   const want = ypCode.trim();
   if (!want) return null;
-  return rows.find((r) => r.ypCode?.trim() === want) ?? null;
+  assertDenseRows(rows, 'Danh sách thuốc');
+  const matches = rows.filter(
+    (r) => typeof r?.ypCode === 'string' && r.ypCode.trim().toLowerCase() === want.toLowerCase(),
+  );
+  if (matches.length > 1) {
+    throw new TypeError('Máy chủ trả trùng mã thuốc');
+  }
+  return matches[0] ?? null;
 }
 
 /** Chi tiết 1 thuốc: `GetMedicineList` với `ypdm=ypCode` (probe ep2b → đúng 1 dòng). */
@@ -764,9 +856,23 @@ export async function getChargeItemPage(q: ChargeItemPageQuery, organizeId: stri
 
 /** dot-3348: khớp đúng mã hạng mục sau trim 2 phía, không khớp -> null (404 thật). */
 export function pickChargeItemByCode(rows: ChargeItem[], sfxmCode: string): ChargeItem | null {
+  // Vòng 70 S4: như pickMedicineByCode — trùng mã hạng mục là
+  // payload mơ hồ, không lấy dòng đầu lặng thành hạng mục giả.
+  if (typeof sfxmCode !== 'string') {
+    throw new TypeError('Mã hạng mục thu phí phải là chuỗi');
+  }
   const want = sfxmCode.trim();
   if (!want) return null;
-  return rows.find((r) => r.sfxmCode?.trim() === want) ?? null;
+  assertDenseRows(rows, 'Danh sách hạng mục thu phí');
+  const matches = rows.filter(
+    (r) =>
+      typeof r?.sfxmCode === 'string' &&
+      r.sfxmCode.trim().toLowerCase() === want.toLowerCase(),
+  );
+  if (matches.length > 1) {
+    throw new TypeError('Máy chủ trả trùng mã hạng mục thu phí');
+  }
+  return matches[0] ?? null;
 }
 
 /**
@@ -804,6 +910,12 @@ export const HIS_DIAGNOSE_SEARCH_FIELDS = ['ZDDM', 'ZDMC', 'ZDDM_ICD10'] as cons
 
 /** Lọc contains, không phân biệt hoa/thường; keyword rỗng trả đủ danh sách. */
 export function filterDiagnoseByKeyword(rows: HisDiagnose[], keyword: string): HisDiagnose[] {
+  // Vòng 70 S4: rows/keyword sai shape ở runtime từng cho lọc
+  // giả (chuỗi thành danh sách ký tự) — ném rõ; [] thật giữ.
+  assertDenseRows(rows, 'Danh sách chẩn đoán');
+  if (typeof keyword !== 'string') {
+    throw new TypeError('Từ khóa chẩn đoán phải là chuỗi');
+  }
   const kw = keyword.trim().toLowerCase();
   if (!kw) return rows;
   return rows.filter((row) =>
@@ -829,6 +941,19 @@ export function paginateDiagnose(
   page: number,
   pageSize: number,
 ): { data: HisDiagnose[]; total: number; count: number } {
+  // Vòng 70 S4: page/pageSize NaN/Infinity/lẻ/0 và mảng thưa
+  // từng cho lát/tổng giả (NaN slice rỗng cạnh total thật) —
+  // ném rõ như medicinePageSchemaFor; []/total 0 và trang vượt
+  // cuối rỗng + total thật giữ nguyên.
+  assertDenseRows(rows, 'Danh sách chẩn đoán');
+  if (
+    !Number.isSafeInteger(page) ||
+    page < 1 ||
+    !Number.isSafeInteger(pageSize) ||
+    pageSize < 1
+  ) {
+    throw new TypeError('Tham số phân trang chẩn đoán không hợp lệ');
+  }
   const total = rows.length;
   const start = (page - 1) * pageSize;
   const data = rows.slice(start, start + pageSize);

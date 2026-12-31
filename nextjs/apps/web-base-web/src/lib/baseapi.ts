@@ -172,10 +172,32 @@ const SECRET_KEYS = new Set([
   'setcookie',
   'sessionid',
 ]);
-const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+// Vòng 70 S4: khóa prototype chỉ exact-match nên biến thể
+// Constructor/__defineGetter__/đệm khoảng trắng vẫn lọt
+// passthrough; chuẩn hóa bỏ gạch dưới/gạch nối/khoảng trắng/
+// dấu chấm rồi so tập như envelope-strip vòng 69.
+const UNSAFE_KEYS = new Set([
+  'proto',
+  'constructor',
+  'prototype',
+  'definegetter',
+  'definesetter',
+  'lookupgetter',
+  'lookupsetter',
+]);
+function isUnsafeKey(key: string): boolean {
+  return UNSAFE_KEYS.has(key.toLowerCase().replace(/[_\-\s.]+/g, ''));
+}
 function isSecretKey(key: string): boolean {
   const normalized = key.toLowerCase().replace(/[_\-\s.]+/g, '');
-  if (normalized === 'mustchangepassword') return false;
+  // Vòng 70 S4: hậu tố còn sót biến thể tiền tố (tokenValue/
+  // secretValue/authorizationHeader/accessKeyId/apiKeyValue/
+  // cookieValue/sessionKey/credentials/jwtValue) — thêm tiền
+  // tố, riêng tokenType là nhãn loại và secretary không phải
+  // secret nên giữ nguyên.
+  if (normalized === 'mustchangepassword' || normalized === 'tokentype') {
+    return false;
+  }
   return (
     SECRET_KEYS.has(normalized) ||
     normalized.includes('password') ||
@@ -188,7 +210,23 @@ function isSecretKey(key: string): boolean {
     normalized.endsWith('privatekey') ||
     normalized.endsWith('authorization') ||
     normalized.endsWith('cookie') ||
-    normalized.endsWith('sessionid')
+    normalized.endsWith('sessionid') ||
+    normalized.startsWith('token') ||
+    (normalized.startsWith('secret') &&
+      !normalized.startsWith('secretary')) ||
+    normalized.startsWith('apikey') ||
+    normalized.startsWith('accesskey') ||
+    normalized.startsWith('privatekey') ||
+    normalized.startsWith('authorization') ||
+    normalized.startsWith('cookie') ||
+    normalized.startsWith('session') ||
+    normalized.startsWith('credential') ||
+    normalized.startsWith('bearer') ||
+    normalized.startsWith('jwt') ||
+    normalized.startsWith('passwd') ||
+    normalized.endsWith('authkey') ||
+    normalized.endsWith('signingkey') ||
+    normalized.endsWith('encryptionkey')
   );
 }
 function scanUnsafeData(data: unknown, ctx: z.RefinementCtx): void {
@@ -198,7 +236,7 @@ function scanUnsafeData(data: unknown, ctx: z.RefinementCtx): void {
     val: unknown,
     path: Array<string | number>,
   ): void => {
-    if (UNSAFE_KEYS.has(key)) {
+    if (isUnsafeKey(key)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: [...path, key],
@@ -219,7 +257,9 @@ function scanUnsafeData(data: unknown, ctx: z.RefinementCtx): void {
       typeof value === 'function' ||
       typeof value === 'symbol' ||
       typeof value === 'bigint' ||
-      (typeof value === 'number' && !Number.isFinite(value))
+      (typeof value === 'number' &&
+        (!Number.isFinite(value) ||
+          (Number.isInteger(value) && !Number.isSafeInteger(value))))
     ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -231,6 +271,22 @@ function scanUnsafeData(data: unknown, ctx: z.RefinementCtx): void {
     if (!value || typeof value !== 'object' || seen.has(value)) return;
     seen.add(value);
     if (Array.isArray(value)) {
+      // Vòng 70 S4: khóa symbol/không liệt kê bị bỏ lặng thành
+      // dữ liệu thiếu giả (mẫu envelope-strip vòng 69).
+      if (
+        Object.getOwnPropertySymbols(value).length > 0 ||
+        Object.getOwnPropertyNames(value).some(
+          (name) =>
+            name !== 'length' &&
+            !Object.prototype.propertyIsEnumerable.call(value, name),
+        )
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path,
+          message: 'Dữ liệu trả về chứa khóa không liệt kê',
+        });
+      }
       for (let i = 0; i < value.length; i += 1) {
         if (!(i in value)) {
           ctx.addIssue({
@@ -258,9 +314,18 @@ function scanUnsafeData(data: unknown, ctx: z.RefinementCtx): void {
       });
       return;
     }
-    for (const [key, val] of Object.entries(
-      value as Record<string, unknown>,
-    )) {
+    const entries = Object.entries(value as Record<string, unknown>);
+    if (
+      Object.getOwnPropertySymbols(value).length > 0 ||
+      Object.getOwnPropertyNames(value).length !== entries.length
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path,
+        message: 'Dữ liệu trả về chứa khóa không liệt kê',
+      });
+    }
+    for (const [key, val] of entries) {
       scanEntry(key, val, path);
     }
   };
