@@ -112,7 +112,7 @@ describe('vòng 20 S3 không đổi nghiệp vụ/API + palette', () => {
     expect(src).toContain('regAppRowsState(json.data)');
     expect(src).toContain('filterRegApps(apps ?? [], query)');
     expect(src).toContain('authTypeLabel(r.authType)');
-    expect(src).toContain('setSelectedId(r.appId)');
+    expect(src).toContain('setSelectedId((prev) => (prev === r.appId ? null : r.appId))'); // Vòng 66 S3 a11y: disclosure đóng/mở hai chiều.
     expect(src).not.toContain("method: 'POST'");
     expect(src).not.toContain('method:"POST"');
   });

@@ -60,10 +60,10 @@ describe('vòng 20 S4: xóa từ khóa không làm mất tiêu điểm', () => {
 describe('vòng 20 S4: đóng chi tiết trả tiêu điểm về nút Xem', () => {
   it('nút Xem ghi lại nút kích hoạt, nút đóng trả tiêu điểm hoặc dự phòng ô tìm kiếm', () => {
     expect(orgs).toContain(
-      'onClick={(e) => { detailTriggerRef.current = e.currentTarget; setSelectedIdx((orgs ?? []).indexOf(r)); }}',
+      'onClick={(e) => { detailTriggerRef.current = e.currentTarget; const idx = (orgs ?? []).indexOf(r); setSelectedIdx((prev) => (prev === idx ? null : idx)); }}', // Vòng 66 S3: bấm lại dòng đang mở thì đóng panel (disclosure hai chiều).
     );
     expect(apps).toContain(
-      'onClick={(e) => { detailTriggerRef.current = e.currentTarget; setSelectedId(r.appId); }}',
+      'onClick={(e) => { detailTriggerRef.current = e.currentTarget; setSelectedId((prev) => (prev === r.appId ? null : r.appId)); }}', // Vòng 66 S3: bấm lại dòng đang mở thì đóng panel.
     );
     for (const [name, s] of both) {
       expect(s, name).toContain(
