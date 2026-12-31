@@ -519,7 +519,7 @@ export function UsersClient() {
                   // tên truy cập mở đầu bằng chính mã đó, rồi mới
                   // tới hành động và tên nhân viên.
                   aria-label={`${text(r.account)} — xem hồ sơ người dùng ${text(r.name)}`}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center break-all rounded-sm px-1 font-mono text-[13px] font-semibold text-[#003087] underline decoration-[#003087] underline-offset-4 transition hover:text-[#1F2A33] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center break-all rounded-sm px-1 font-mono text-sm font-semibold text-[#003087] underline decoration-[#003087] underline-offset-4 transition hover:text-[#1F2A33] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
                 >
                   {text(r.account)}
                 </Link>
@@ -545,7 +545,7 @@ export function UsersClient() {
                 (r.departmentName ?? '').trim() ? (
                   <span className="flex min-w-0 flex-wrap items-center gap-2">
                     <span className="min-w-0 font-semibold text-[#1F2A33]">{(r.departmentName ?? '').trim()}</span>
-                    <span className="min-w-0 break-words font-mono text-[13px] font-semibold text-[#003087]">{text(r.departmentCode)}</span>
+                    <span className="min-w-0 break-words font-mono text-sm font-semibold text-[#003087]">{text(r.departmentCode)}</span>
                   </span>
                 ) : (
                   text(r.departmentCode)

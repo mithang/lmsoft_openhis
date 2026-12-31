@@ -36,7 +36,7 @@ describe('vòng 29 S2 hồ sơ người dùng mẫu 3 (cập nhật vòng 38 S4,
     expect(src).toContain(
       'w-full max-w-none rounded-sm border border-[#D0D7DE] bg-white p-5 shadow-none',
     );
-    expect(src).toContain('text-xs font-bold uppercase tracking-[0.14em] text-[#003087]');
+    expect(src).toContain('text-sm font-bold uppercase tracking-[0.14em] text-[#003087]');
     expect(src).not.toContain('bg-[#1283C3]');
   });
 

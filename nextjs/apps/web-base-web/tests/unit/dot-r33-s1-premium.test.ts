@@ -32,7 +32,7 @@ describe('vòng 33 S1 đầu trang danh mục mẫu 3 (cập nhật vòng 38 S4)
     expect(hero).toContain(
       'mb-6 w-full min-w-0 max-w-none rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-4 shadow-none sm:p-6',
     );
-    expect(hero).toContain('text-xs font-bold uppercase tracking-[0.14em] text-[#003087]');
+    expect(hero).toContain('text-sm font-bold uppercase tracking-[0.14em] text-[#003087]');
     expect(hero).not.toContain('h-1 w-16'); // Vòng 81 S2: bỏ vạch trang trí co cụm.
     expect(hero).not.toContain('gradient');
     expect(hero).not.toContain('var(--his-ocean-');

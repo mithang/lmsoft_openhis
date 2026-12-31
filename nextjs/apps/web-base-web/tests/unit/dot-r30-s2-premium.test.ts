@@ -52,7 +52,7 @@ describe('vòng 30 S2 danh sách người dùng mẫu 3 (cập nhật vòng 38 S
   it('cột khoa/tổ chức/trạng thái thành chữ căn trái hết ô (vòng 77 S2 bỏ chip hộp), chữ trạng thái giữ nguyên', () => {
     expect(src).toContain('flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white');
     expect(src).toContain(
-      'min-w-0 break-words font-mono text-[13px] font-semibold text-[#003087]',
+      'min-w-0 break-words font-mono text-sm font-semibold text-[#003087]',
     );
     expect(src).toContain(
       'flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words text-left font-medium text-[#003087]',

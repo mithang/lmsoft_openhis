@@ -35,7 +35,7 @@ describe('vòng 25 S3 thẻ bác sĩ theo chức vụ mẫu 3 (cập nhật vòn
     expect(src).toContain(
       'mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d0d7de] bg-white p-4 text-[#1f2a33] shadow-none',
     );
-    expect(src).toContain('text-xs font-bold uppercase tracking-[0.14em] text-[#003087]');
+    expect(src).toContain('text-sm font-bold uppercase tracking-[0.14em] text-[#003087]');
     expect(src).toContain('aria-labelledby="duty-doctors-heading"');
     expect(src).toContain('Dữ liệu cơ bản · Nhân sự');
     expect(src).toContain(

@@ -200,7 +200,7 @@ describe('vòng 81 S5 — năm chế độ hiển thị còn sót', () => {
     // 16px. Khôi phục đúng cỡ khai chỉ khi có con trỏ tinh và
     // không có con trỏ thô nào, nên thiết bị cảm ứng kể cả gắn
     // chuột vẫn giữ 16px chống phóng to như vòng 73.
-    expect(source.split('text-[13px]').length - 1).toBe(12);
+    expect(source.split('text-[13px]').length - 1).toBe(9); // vòng 82 S2: 3 mã mono trong src/app lên text-sm, còn ở src/components
     expect(source.split('text-[15px]').length - 1).toBe(3);
     expect(layerCode).toContain(
       '@media (width < 1024px) and (any-pointer: fine) and (not (any-pointer: coarse)) {',

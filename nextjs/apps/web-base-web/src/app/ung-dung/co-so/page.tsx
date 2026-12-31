@@ -20,28 +20,28 @@ export default async function Page() {
       <div className="min-w-0 w-full max-w-none space-y-5">
         <section aria-labelledby="ung-dung-co-so-tieu-de" className="w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white px-5 py-6 shadow-none sm:px-7 sm:py-7">
         <div className="min-w-0 w-full max-w-none">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#003087]">Quản trị nền tảng · Ứng dụng</p>
+          <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#003087]">Quản trị nền tảng · Ứng dụng</p>
           <h1 id="ung-dung-co-so-tieu-de" className="mt-2 break-words text-2xl font-extrabold tracking-tight text-[#003087] sm:text-3xl">Cơ sở của ứng dụng</h1>
           <p className="mt-2 w-full max-w-none text-sm leading-6 text-[#42525E]">Chọn ứng dụng rồi tích các cơ sở được phép dùng ứng dụng đó, đúng thao tác ủy quyền cơ sở của hệ thống gốc. Dữ liệu thật qua API gốc.</p>
           <ul className="mt-4 flex flex-wrap gap-2" aria-label="Phạm vi trang">
-            <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-xs font-semibold text-[#1F2A33] shadow-none">Dữ liệu thật qua API gốc</li>
-            <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-xs font-semibold text-[#1F2A33] shadow-none">Ủy quyền theo từng cơ sở</li>
-            <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-xs font-semibold text-[#1F2A33] shadow-none">Cấp, thu quyền mọi cơ sở</li>
+            <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#1F2A33] shadow-none">Dữ liệu thật qua API gốc</li>
+            <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#1F2A33] shadow-none">Ủy quyền theo từng cơ sở</li>
+            <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#1F2A33] shadow-none">Cấp, thu quyền mọi cơ sở</li>
           </ul>
         </div>
         </section>
 
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Hướng dẫn sử dụng trang">
           <li className="overflow-hidden rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">Bước 1 · Chọn ứng dụng</p>
+            <p className="text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">Bước 1 · Chọn ứng dụng</p>
             <p className="mt-1.5 text-sm leading-6 text-[#1F2A33]">Chọn ứng dụng cần ủy quyền trong mục 01 trước khi tích cơ sở.</p>
           </li>
           <li className="overflow-hidden rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">Bước 2 · Tích cơ sở</p>
+            <p className="text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">Bước 2 · Tích cơ sở</p>
             <p className="mt-1.5 text-sm leading-6 text-[#1F2A33]">Mỗi cơ sở được tích là một cơ sở được phép dùng ứng dụng đã chọn.</p>
           </li>
           <li className="overflow-hidden rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">Cấp hoặc thu toàn bộ</p>
+            <p className="text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">Cấp hoặc thu toàn bộ</p>
             <p className="mt-1.5 text-sm leading-6 text-[#1F2A33]">Cấp, thu quyền mọi cơ sở dùng nút thao tác trên từng dòng ở mục 02.</p>
           </li>
         </ul>

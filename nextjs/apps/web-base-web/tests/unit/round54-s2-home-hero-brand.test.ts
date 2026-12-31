@@ -46,7 +46,7 @@ describe('vòng 54 S2 — trang chủ/hero/brand web-base-web', () => {
       'className="mt-4 flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm', // vòng 73 S2: hết chip co cụm
     );
     expect(home).toContain(
-      '<span className="mt-1 block break-words text-xs font-medium text-[#003087]">',
+      '<span className="mt-1 block break-words text-sm font-medium text-[#003087]">',
     );
   });
 

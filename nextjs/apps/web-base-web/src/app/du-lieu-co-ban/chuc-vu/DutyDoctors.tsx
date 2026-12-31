@@ -89,7 +89,7 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
     <section aria-labelledby="duty-doctors-heading" className="mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d0d7de] bg-white p-4 text-[#1f2a33] shadow-none sm:p-5" data-testid="duty-doctors">
       <div className="flex w-full min-w-0 max-w-none flex-col items-start gap-3 bg-white text-left">
         <div className="w-full min-w-0 max-w-none text-left">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">Dữ liệu cơ bản · Nhân sự</p>
+          <p className="text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">Dữ liệu cơ bản · Nhân sự</p>
           <h2 ref={headingRef} id="duty-doctors-heading" tabIndex={-1} className="mt-1 break-words rounded-sm text-xl font-bold text-[#1f2a33] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
             Bác sĩ ngoại trú — chức vụ “{dutyName || 'chưa rõ tên chức vụ'}”{dutyCode ? ` (${dutyCode})` : ''}
           </h2>

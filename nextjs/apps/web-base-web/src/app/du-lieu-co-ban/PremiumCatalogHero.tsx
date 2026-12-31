@@ -45,7 +45,7 @@ export function PremiumCatalogHero({
               {backLabel}
             </Link>
           ) : null}
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">
+          <p className="text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">
             {eyebrow}
           </p>
           <h1

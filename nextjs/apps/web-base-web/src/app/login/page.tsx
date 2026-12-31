@@ -33,17 +33,17 @@ export default function LoginPage() {
           </span>
           <p className="min-w-0 break-words text-base font-bold leading-tight text-white">
             Viet HIS
-            <span className="block text-xs font-medium text-white">Hệ thống thông tin bệnh viện</span>
+            <span className="block text-sm font-medium text-white">Hệ thống thông tin bệnh viện</span>
           </p>
         </div>
       </header>
       <section aria-label="Giới thiệu cổng quản trị" className="w-full max-w-none bg-white px-4 pt-6 sm:px-6 lg:px-8">
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">Cổng quản trị nội bộ</p>
+        <p className="text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">Cổng quản trị nội bộ</p>
         <p className="mt-1 break-words text-2xl font-bold leading-snug text-[#1F2A33] sm:text-3xl">Quản trị dữ liệu cơ sở</p>
         <p className="mt-2 w-full max-w-none text-sm leading-relaxed text-[#42525E]">
           Danh mục, tổ chức, ứng dụng và cấu hình nền dùng chung cho toàn viện — chính xác, kiểm soát được và tra cứu nhanh theo mã.
         </p>
-        <ul aria-label="Điểm chính" className="mt-4 flex flex-wrap gap-2 text-xs font-semibold text-[#1F2A33]">
+        <ul aria-label="Điểm chính" className="mt-4 flex flex-wrap gap-2 text-sm font-semibold text-[#1F2A33]">
           <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left shadow-none">Dữ liệu nền dùng chung</li>
           <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left shadow-none">Phân quyền theo cơ sở</li>
           <li className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left shadow-none">Trạng thái hiệu lực rõ ràng</li>
