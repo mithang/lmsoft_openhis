@@ -74,7 +74,7 @@ describe('vòng 61 S2 — DetailGroups mẫu 3 trắng, vạch trái một xanh'
       '<div className="mt-4 flex w-full min-w-0 flex-col gap-6" data-testid="detail-groups">',
     );
     expect(code).toContain(
-      'className="w-full min-w-0 rounded border border-[#d8dde0] bg-white p-4 shadow-none sm:p-5"',
+      'className="w-full min-w-0 rounded-sm border border-[#d8dde0] bg-white p-4 shadow-none sm:p-5"',
     );
     expect(code).toContain('border-l-4 border-l-[#003087] pl-3');
     expect(code).toContain('<dl className="mt-3 grid w-full min-w-0 gap-2 md:grid-cols-2">');

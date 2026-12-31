@@ -39,7 +39,7 @@ describe('vòng 26 S3 panel dữ liệu khởi tạo mẫu 3 (cập nhật vòng
   });
 
   it('thẻ số liệu trắng viền xám, số vi-VN đều cột từ dữ liệu thật', () => {
-    expect(src).toContain('min-h-[44px] rounded border border-[#d8dde0] bg-white px-3 py-2.5');
+    expect(src).toContain('min-h-[44px] rounded-sm border border-[#d8dde0] bg-white px-3 py-2.5');
     expect(src).toContain("Number(value).toLocaleString('vi-VN')");
     expect(src).toContain('tabular-nums');
     expect(src).toContain(
@@ -61,7 +61,7 @@ describe('vòng 26 S3 panel dữ liệu khởi tạo mẫu 3 (cập nhật vòng
 
   it('mục từ điển thành thẻ trắng, trạng thái rỗng viền liền (vòng 74 S2 bỏ viền đứt)', () => {
     expect(src).toContain(
-      'overflow-hidden rounded border border-[#d8dde0] bg-white shadow-none',
+      'overflow-hidden rounded-sm border border-[#d8dde0] bg-white shadow-none',
     );
     expect(src).toContain('rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white');
     expect(src).not.toContain('border-dashed');

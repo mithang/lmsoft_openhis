@@ -63,16 +63,16 @@ const code = Object.fromEntries(
 );
 
 const EMPTY =
-  'flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none';
+  'flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 forced-colors:border-l-[Highlight] text-left text-sm font-medium text-[#003087] shadow-none';
 
 describe('vòng 74 S2 — component mẫu 3, hết viền đứt/căn giữa/chip co cụm', () => {
   it('hộp rỗng ClientsDataPanel/DiagnoseLookup viền liền trắng hết ngang căn trái', () => {
     expect(code.clients.split(`role="status" className="mt-2 ${EMPTY}">`).length - 1).toBe(2);
     expect(code.clients).toContain(
-      'role="status" className="m-3 flex min-h-[72px] min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none"',
+      'role="status" className="m-3 flex min-h-[72px] min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 forced-colors:border-l-[Highlight] text-left text-sm font-medium text-[#003087] shadow-none"',
     );
     expect(code.diag).toContain(
-      'data-testid="chan-doan-empty" role="status" className="flex min-h-[72px] w-full min-w-0 max-w-none flex-col items-start justify-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none"',
+      'data-testid="chan-doan-empty" role="status" className="flex min-h-[72px] w-full min-w-0 max-w-none flex-col items-start justify-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 forced-colors:border-l-[Highlight] text-left text-sm font-medium text-[#003087] shadow-none"',
     );
     expect(code.clients).toContain('Chưa có cơ sở cấp cao nhất nào.');
     expect(code.clients).toContain('Loại này chưa có mục nào.');
@@ -121,7 +121,7 @@ describe('vòng 74 S2 — component mẫu 3, hết viền đứt/căn giữa/chi
   it('BaseDot160Tools chip chưa lưu thành hàng trắng hết ngang căn trái', () => {
     expect(code.dot160).toContain('<div className="flex flex-wrap items-end gap-2">');
     expect(code.dot160).toContain(
-      '<span role="status" className="flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-3 py-1 text-left text-sm font-semibold text-[#212b32] shadow-none">',
+      '<span role="status" className="flex min-h-[44px] w-full min-w-0 max-w-none items-center break-words rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-3 py-1 text-left text-sm font-semibold text-[#212b32] shadow-none">',
     );
     expect(code.dot160).toContain('Có thay đổi chưa lưu');
   });

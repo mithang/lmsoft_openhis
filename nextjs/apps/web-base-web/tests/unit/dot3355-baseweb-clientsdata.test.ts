@@ -72,7 +72,7 @@ describe('dot-3355 ClientsData/GetClientsDataJson', () => {
     expect(panel).toContain('Từ điển dùng chung');
     // Vòng 36 S1: panel mẫu 3 trắng/xám, một xanh #003087, không gradient.
     expect(panel).not.toContain('gradient');
-    expect(panel).toContain('rounded border border-[#d8dde0] bg-white shadow-none');
+    expect(panel).toContain('rounded-sm border border-[#d8dde0] bg-white shadow-none');
     expect(panel).toContain('border-b border-[#d8dde0] bg-white'); // vòng 66 S2: dải tiêu đề trắng, bỏ nền xám cũ
     expect(panel).not.toContain('border-b border-[#d8dde0] bg-[#f0f4f5]');
     expect(panel).not.toContain('#073B5C');

@@ -184,7 +184,7 @@ export function OceanConfirmDialog({
         aria-labelledby={titleId}
         aria-describedby={messageId}
         data-testid="ocean-confirm-dialog"
-        className={`his-dialog-card my-auto max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded border border-[#d8dde0] border-t-4 bg-white p-5 shadow-none forced-colors:border-t-[Highlight] ${request.danger ? 'border-t-red-700' : 'border-t-[#003087]'}`}
+        className={`his-dialog-card my-auto max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-sm border border-[#d8dde0] border-t-4 bg-white p-5 shadow-none forced-colors:border-t-[Highlight] ${request.danger ? 'border-t-red-700' : 'border-t-[#003087]'}`}
       >
         {/* Vòng 35 S4 mẫu 3: mức độ là dòng chữ thường vạch trái,
             không huy hiệu màu; đỏ chỉ cho thao tác phá hủy. */}
@@ -209,7 +209,7 @@ export function OceanConfirmDialog({
             ref={cancelRef}
             data-testid="ocean-confirm-cancel"
             onClick={onCancel}
-            className="inline-flex min-h-[44px] w-full min-w-[44px] items-center justify-center rounded border border-[#768692] bg-white px-4 py-2 text-sm font-medium text-[#212b32] sm:w-auto transition hover:bg-[#f0f4f5] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] focus:forced-colors:!outline-[Highlight]"
+            className="inline-flex min-h-[44px] w-full min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 py-2 text-sm font-medium text-[#212b32] sm:w-auto transition hover:bg-[#f0f4f5] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] focus:forced-colors:!outline-[Highlight]"
           >
             {request.cancelLabel ?? 'Hủy bỏ'}
           </button>
@@ -220,8 +220,8 @@ export function OceanConfirmDialog({
             onClick={onConfirm}
             className={
               request.danger
-                ? 'inline-flex min-h-[44px] w-full min-w-[44px] items-center justify-center rounded bg-red-700 sm:w-auto px-4 py-2 text-sm font-medium text-white transition hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 focus-visible:forced-colors:outline-[Highlight] focus:forced-colors:!outline-[Highlight]'
-                : 'inline-flex min-h-[44px] w-full min-w-[44px] items-center justify-center rounded bg-[#003087] sm:w-auto px-4 py-2 text-sm font-medium text-white transition hover:bg-[#00215c] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] focus:forced-colors:!outline-[Highlight]'
+                ? 'inline-flex min-h-[44px] w-full min-w-[44px] items-center justify-center rounded-sm bg-red-700 sm:w-auto px-4 py-2 text-sm font-medium text-white transition hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 focus-visible:forced-colors:outline-[Highlight] focus:forced-colors:!outline-[Highlight]'
+                : 'inline-flex min-h-[44px] w-full min-w-[44px] items-center justify-center rounded-sm bg-[#003087] sm:w-auto px-4 py-2 text-sm font-medium text-white transition hover:bg-[#00215c] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] focus:forced-colors:!outline-[Highlight]'
             }
           >
             {request.confirmLabel}

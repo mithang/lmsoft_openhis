@@ -73,7 +73,7 @@ export function DetailGroups({ groups }: { groups: DetailGroup[] }) {
         <section
           key={`${g.title}-${gi}`}
           aria-labelledby={`detail-group-title-${uid}-${gi}`}
-          className="w-full min-w-0 rounded border border-[#d8dde0] bg-white p-4 shadow-none sm:p-5"
+          className="w-full min-w-0 rounded-sm border border-[#d8dde0] bg-white p-4 shadow-none sm:p-5"
         >
           <div className="flex w-full min-w-0 max-w-none flex-wrap items-start justify-between gap-3 border-b border-[#d8dde0] bg-white pb-3 text-left">
             <div className="min-w-0 border-l-4 border-l-[#003087] pl-3 forced-colors:border-l-[Highlight]">
@@ -93,7 +93,7 @@ export function DetailGroups({ groups }: { groups: DetailGroup[] }) {
           ) : (
             <dl className="mt-3 grid w-full min-w-0 gap-2 md:grid-cols-2">
               {g.rows.map((r, ri) => (
-                <div key={`${r.label}-${ri}`} className="flex min-h-[44px] min-w-0 flex-col justify-center gap-0.5 rounded border border-[#d8dde0] bg-white px-3 py-2">
+                <div key={`${r.label}-${ri}`} className="flex min-h-[44px] min-w-0 flex-col justify-center gap-0.5 rounded-sm border border-[#d8dde0] bg-white px-3 py-2">
                   <dt className="flex min-w-0 items-center gap-2 break-words text-xs font-bold text-[#4c6272] [overflow-wrap:anywhere]">
                     <span className="min-w-0 break-words [overflow-wrap:anywhere]">{r.label}</span>
                   </dt>

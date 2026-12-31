@@ -261,7 +261,7 @@ export function ClientsDataPanel() {
           // trên nút đổi thành "Đang tải…" khi bận nên tên
           // truy cập đổi theo cùng điều kiện.
           aria-label={loading ? 'Đang tải… — dữ liệu khởi tạo phía máy khách' : 'Tải lại dữ liệu khởi tạo phía máy khách'}
-          className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded bg-[#003087] px-4 py-2 text-sm font-semibold text-white shadow-none transition hover:bg-[#00215c] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] aria-disabled:cursor-not-allowed aria-disabled:bg-[#e5e9ec] aria-disabled:text-[#425466] aria-disabled:hover:bg-[#e5e9ec] aria-disabled:forced-colors:text-[GrayText]"
+          className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-sm bg-[#003087] px-4 py-2 text-sm font-semibold text-white shadow-none transition hover:bg-[#00215c] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] aria-disabled:cursor-not-allowed aria-disabled:bg-[#e5e9ec] aria-disabled:text-[#425466] aria-disabled:hover:bg-[#e5e9ec] aria-disabled:forced-colors:text-[GrayText]"
         >
           {loading ? 'Đang tải…' : 'Tải lại'}
         </button>
@@ -291,7 +291,7 @@ export function ClientsDataPanel() {
                 ['Mục từ điển', entryTotal],
                 ['Cơ sở cấp cao nhất', data.topOrganize.length],
               ].map(([label, value]) => (
-                <div key={label} className="min-h-[44px] rounded border border-[#d8dde0] bg-white px-3 py-2.5">
+                <div key={label} className="min-h-[44px] rounded-sm border border-[#d8dde0] bg-white px-3 py-2.5">
                   <dt className="text-xs font-semibold uppercase tracking-wide text-[#212b32]">{label}</dt>
                   <dd className="mt-1 text-2xl font-extrabold tabular-nums text-[#212b32]">{Number(value).toLocaleString('vi-VN')}</dd>
                 </div>
@@ -305,10 +305,10 @@ export function ClientsDataPanel() {
               </span>
             </div>
             {data.topOrganize.length === 0 ? (
-              <p role="status" className="mt-2 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-dashed border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 forced-colors:border-l-[Highlight] text-left text-sm font-medium text-[#003087] shadow-none"><span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Chưa có cơ sở cấp cao nhất nào.</span></p>
+              <p role="status" className="mt-2 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 forced-colors:border-l-[Highlight] text-left text-sm font-medium text-[#003087] shadow-none"><span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Chưa có cơ sở cấp cao nhất nào.</span></p>
             ) : (
               <div
-                className="his-crud-table his-crud-scroll mt-2 overflow-x-auto rounded border border-[#d8dde0] bg-white focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]"
+                className="his-crud-table his-crud-scroll mt-2 overflow-x-auto rounded-sm border border-[#d8dde0] bg-white focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]"
                 role="region"
                 aria-label="Bảng cơ sở cấp cao nhất"
                 tabIndex={0}
@@ -357,7 +357,7 @@ export function ClientsDataPanel() {
                   onChange={(e) => setKeyword(e.target.value)}
                   placeholder="Nhập mã hoặc tên cần tìm, không cần gõ dấu"
                   aria-describedby="clients-data-search-hint"
-                  className="min-h-[44px] w-full min-w-0 rounded border border-[#768692] bg-white px-3 py-2 text-base text-[#212b32] outline-none transition placeholder:text-[#4c6272] forced-colors:placeholder:text-[GrayText] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] sm:text-sm"
+                  className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white px-3 py-2 text-base text-[#212b32] outline-none transition placeholder:text-[#4c6272] forced-colors:placeholder:text-[GrayText] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] sm:text-sm"
                 />
                 <span id="clients-data-search-hint" className="mt-1 block text-xs text-[#4c6272]">
                   Tìm theo mã hoặc tên, gõ không dấu vẫn khớp tên có dấu.
@@ -374,7 +374,7 @@ export function ClientsDataPanel() {
                     // điểm về ô tìm thay vì rơi về đầu trang.
                     searchInputRef.current?.focus();
                   }}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#212b32] transition hover:border-[#003087] hover:bg-[#f0f4f5] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#212b32] transition hover:border-[#003087] hover:bg-[#f0f4f5] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]"
                 >
                   Xóa từ khóa
                 </button>
@@ -386,7 +386,7 @@ export function ClientsDataPanel() {
                 : `Đang hiển thị ${dictionaryTypes.length.toLocaleString('vi-VN')} loại từ điển.`}
             </p>
             {dictionaryTypes.length === 0 ? (
-              <p role="status" className="mt-2 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-dashed border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 forced-colors:border-l-[Highlight] text-left text-sm font-medium text-[#003087] shadow-none"><span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">
+              <p role="status" className="mt-2 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 forced-colors:border-l-[Highlight] text-left text-sm font-medium text-[#003087] shadow-none"><span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">
                 {keyword.trim()
                   ? 'Không tìm thấy loại hoặc mục từ điển phù hợp.'
                   : 'Chưa có loại từ điển nào.'}</span>
@@ -394,7 +394,7 @@ export function ClientsDataPanel() {
             ) : (
               <ul className="mt-3 flex flex-col gap-2">
                 {dictionaryTypes.map(({ typeCode, entries }) => (
-                  <li key={typeCode} className="overflow-hidden rounded border border-[#d8dde0] bg-white shadow-none">
+                  <li key={typeCode} className="overflow-hidden rounded-sm border border-[#d8dde0] bg-white shadow-none">
                     <details>
                       {/* Vòng 49 S3 a11y: summary trải hết chiều rộng
                           li overflow-hidden, khi đóng còn chiếm hết
@@ -415,11 +415,11 @@ export function ClientsDataPanel() {
                         <span className="inline-flex min-h-[44px] items-center text-sm font-semibold tabular-nums text-[#4c6272]">{entries.length.toLocaleString('vi-VN')} mục</span>
                       </summary>
                       {entries.length === 0 ? (
-                        <p role="status" className="m-3 flex min-h-[72px] min-w-0 max-w-none items-center rounded-sm border border-dashed border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 forced-colors:border-l-[Highlight] text-left text-sm font-medium text-[#003087] shadow-none"><span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Loại này chưa có mục nào.</span></p>
+                        <p role="status" className="m-3 flex min-h-[72px] min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 forced-colors:border-l-[Highlight] text-left text-sm font-medium text-[#003087] shadow-none"><span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Loại này chưa có mục nào.</span></p>
                       ) : (
                         <ul className="grid grid-cols-1 gap-2 p-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
                           {entries.map(([code, name]) => (
-                            <li key={code} className="flex min-h-[44px] min-w-0 items-center gap-2 rounded border border-[#d8dde0] bg-white px-3 py-2 text-[#212b32]">
+                            <li key={code} className="flex min-h-[44px] min-w-0 items-center gap-2 rounded-sm border border-[#d8dde0] bg-white px-3 py-2 text-[#212b32]">
                               <span className="shrink-0 font-mono text-[13px] font-bold text-[#003087]">{code}</span>
                               <span className="min-w-0 [overflow-wrap:anywhere]">{name?.trim() || 'Chưa có tên'}</span>
                             </li>
