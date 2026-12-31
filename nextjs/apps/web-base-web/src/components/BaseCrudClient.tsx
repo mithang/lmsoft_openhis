@@ -417,6 +417,11 @@ export function crudRowActionLabel(
   row: Record<string, unknown>,
   columnKeys: readonly string[],
   idField: string,
+  // Vòng 100 S3 a11y: vị trí dòng trên trang đang xem, chỉ dùng
+  // khi dòng không có định danh nào (nhiều dòng như vậy cùng
+  // tồn tại hợp lệ) để nút Sửa/Xóa/thao tác không trùng tên
+  // truy cập; dòng có định danh bỏ qua, không bịa mã/tên.
+  unknownRowPosition?: string,
 ): string {
   const parts: string[] = [];
   for (const key of columnKeys) {
@@ -431,7 +436,9 @@ export function crudRowActionLabel(
     rowIdentity(row[idField]) ||
     rowIdentity(row.Id) ||
     rowIdentity(row.id) ||
-    'bản ghi chưa rõ mã';
+    (unknownRowPosition
+      ? `bản ghi chưa rõ mã — ${unknownRowPosition}`
+      : 'bản ghi chưa rõ mã');
   return `${actionLabel} ${title}: ${identity}`;
 }
 
@@ -2227,15 +2234,15 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     <td className="whitespace-nowrap px-3 py-2 align-middle">
                       <div className="flex flex-wrap gap-2">
                         {config.submitAction ? (
-                          <button type="button" className={btnGhostCls} aria-disabled={writeBusy || rowAllowEdit(config.fields, row) === false} title={rowAllowEdit(config.fields, row) === false ? 'Không được sửa' : undefined} aria-label={crudRowActionLabel('Sửa', config.title, row, columns.map((c) => c.key), idField) + (rowAllowEdit(config.fields, row) === false ? ' (không được sửa)' : '')} onClick={() => void openEdit(row)}>Sửa</button>
+                          <button type="button" className={btnGhostCls} aria-disabled={writeBusy || rowAllowEdit(config.fields, row) === false} title={rowAllowEdit(config.fields, row) === false ? 'Không được sửa' : undefined} aria-label={crudRowActionLabel('Sửa', config.title, row, columns.map((c) => c.key), idField, `dòng ${i + 1} trên trang ${page} của bảng`) + (rowAllowEdit(config.fields, row) === false ? ' (không được sửa)' : '')} onClick={() => void openEdit(row)}>Sửa</button>
                         ) : null}
                         {(config.rowActions ?? []).map((a) => (
-                          <button key={a.action + a.label} type="button" className={btnGhostCls} aria-disabled={writeBusy} aria-label={crudRowActionLabel(a.label, config.title, row, columns.map((c) => c.key), idField)} onClick={() => void runAction(a, row)}>
+                          <button key={a.action + a.label} type="button" className={btnGhostCls} aria-disabled={writeBusy} aria-label={crudRowActionLabel(a.label, config.title, row, columns.map((c) => c.key), idField, `dòng ${i + 1} trên trang ${page} của bảng`)} onClick={() => void runAction(a, row)}>
                             {a.label}
                           </button>
                         ))}
                         {config.deleteAction ? (
-                          <button type="button" className={btnDangerCls} aria-disabled={writeBusy} aria-label={crudRowActionLabel('Xóa', config.title, row, columns.map((c) => c.key), idField)} onClick={() => void deleteRow(row)}>Xóa</button>
+                          <button type="button" className={btnDangerCls} aria-disabled={writeBusy} aria-label={crudRowActionLabel('Xóa', config.title, row, columns.map((c) => c.key), idField, `dòng ${i + 1} trên trang ${page} của bảng`)} onClick={() => void deleteRow(row)}>Xóa</button>
                         ) : null}
                       </div>
                     </td>
