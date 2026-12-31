@@ -160,23 +160,28 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <header className="mb-6 w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-4 shadow-none sm:p-6">
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">Viet HIS — Base Web</p>
+        <p className="break-words text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">Viet HIS — Base Web</p>
         <h1 className="mt-1 break-words text-2xl font-bold leading-tight text-[#1F2A33] sm:text-3xl">Trang chủ — Quản trị dữ liệu cơ sở</h1>
         <span aria-hidden="true" className="mt-3 block h-1 w-16 bg-[#003087]" />
-        <p className="mt-2 w-full max-w-none text-sm leading-relaxed text-[#42525E]">
+        {/* Vòng 54 S2: khoảng trắng tường minh {' '} sau biểu thức lời
+            chào — JSX cắt khoảng trắng chứa xuống dòng giữa biểu thức
+            và chữ nên trước đây hero hiện dính "cơ sở.Danh mục";
+            break-words để tên người dùng dài không khoảng trắng
+            không tràn/clip trong header overflow-hidden. */}
+        <p className="mt-2 w-full max-w-none break-words text-sm leading-relaxed text-[#42525E]">
           {/* dot-3402: tên vai trò/quản trị không dấu từ DB hiện có dấu ở hero; tên thật giữ nguyên, không sửa DB. */}
           {greetingName ? (
             <>
-              Xin chào <strong className="text-[#1F2A33]">{greetingName}</strong>
+              Xin chào <strong className="break-words text-[#1F2A33]">{greetingName}</strong>
               {showGreetingCode ? ` (${operator.userCode})` : ''} — cổng quản trị dữ liệu cơ sở.
             </>
           ) : (
             'Cổng quản trị dữ liệu cơ sở.'
-          )}
+          )}{' '}
           Danh mục điều hướng gồm các nhóm quản trị hệ thống, tổ chức, dữ liệu cơ bản và chức năng bổ sung, chưa lọc theo vai trò.
           Danh mục theo vai trò lấy từ hệ thống gốc.
         </p>
-        <p className="mt-4 inline-flex items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3 py-1.5 text-xs font-semibold text-[#1F2A33]">
+        <p className="mt-4 inline-flex max-w-full items-center gap-2 break-words rounded-sm border border-[#D0D7DE] bg-white px-3 py-1.5 text-xs font-semibold text-[#1F2A33]">
           <span aria-hidden="true" className={blockedCount === 0 ? 'h-2 w-2 shrink-0 rounded-full bg-[#003087]' : 'h-2 w-2 shrink-0 rounded-full bg-red-700'} />
           {blockedCount === 0
             ? 'Trạng thái kết nối: tất cả 5 nguồn dữ liệu đang kết nối'
@@ -236,7 +241,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   {k.connected ? 'Đang kết nối' : 'Chưa kết nối'}
                 </span>
                 {k.connected ? null : <span className="sr-only">Số liệu chưa tải được, không phải bằng 0.</span>}
-                <span className="mt-1 block text-xs font-medium text-[#003087]">{k.note} ›</span>
+                <span className="mt-1 block break-words text-xs font-medium text-[#003087]">{k.note} ›</span>
               </Link>
             </li>
           ))}
