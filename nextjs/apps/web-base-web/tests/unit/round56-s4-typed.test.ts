@@ -114,7 +114,7 @@ const paged = (rows: unknown[], records = rows.length) => ({
 });
 
 describe('vòng 56 S4 lưới typed fail-closed', () => {
-  it('định tuyến theo action, khóa 19/25, action khác giữ schema chung', () => {
+  it('định tuyến theo action, khóa 23/25, action khác giữ schema chung', () => {
     expect(basePagedSchemaForAction('ItemsData_GetGridJson')).toBe(
       ItemsDataGridPagedSchema,
     );
@@ -127,7 +127,7 @@ describe('vòng 56 S4 lưới typed fail-closed', () => {
     expect(basePagedSchemaForAction('User_GetGridJson')).toBe(
       UserGridPagedSchema,
     );
-    expect(BASE_TYPED_PAGED_ACTIONS).toHaveLength(19);
+    expect(BASE_TYPED_PAGED_ACTIONS).toHaveLength(23);
     expect(basePagedSchemaForAction('SysMedicine_GetGridJson')).toBe(
       BasePagedSchema,
     );
