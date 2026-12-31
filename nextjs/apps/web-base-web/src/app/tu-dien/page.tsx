@@ -73,11 +73,11 @@ export default async function Page() {
       >
         <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[#003087]" />
         <div className="flex flex-wrap items-center gap-2">
-          <p className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3.5 py-1.5 text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">
+          <p className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-bold uppercase tracking-[0.14em] text-[#003087] shadow-none">
             <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#003087]" />
             Dữ liệu dùng chung
           </p>
-          <p className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3.5 py-1.5 text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">
+          <p className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-bold uppercase tracking-[0.14em] text-[#003087] shadow-none">
             <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#003087]" />
             Dữ liệu thật · Chỉ đọc
           </p>

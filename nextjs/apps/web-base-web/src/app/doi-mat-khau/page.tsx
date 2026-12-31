@@ -41,7 +41,7 @@ export default async function MustChangePasswordPage() {
     <main className="flex min-h-dvh w-full max-w-none flex-col justify-center bg-white px-4 py-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-6 lg:px-8">
       <header className="w-full max-w-none rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white px-5 py-6 shadow-none sm:px-6">
         <div className="min-w-0">
-          <p className="inline-flex items-center gap-2 rounded-sm border border-[#D0D7DE] bg-white px-3 py-1 text-sm font-bold uppercase tracking-wide text-[#003087]">
+          <p className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-bold uppercase tracking-wide text-[#003087] shadow-none">
             <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#003087]" />
             Bảo mật tài khoản · Base Web
           </p>
