@@ -27,7 +27,9 @@ function walk(dir: string): string[] {
 describe('vòng 52 S1 tồn kho kiểm thử/tài liệu đúng thực tế nền 7c029c263', () => {
   it('sàn tệp đơn vị/thư viện/tài liệu không thấp hơn nền, trang/tuyến/đầu-cuối đúng số', () => {
     const unit = readdirSync(join(root, 'tests/unit')).filter((f) => f.endsWith('.test.ts'));
-    expect(unit.length).toBeGreaterThanOrEqual(434);
+    // Vòng 54 S1: sàn nâng từ 434 lên 447 đúng nền 2aba93792
+    // cộng tệp khóa tồn kho vòng 54.
+    expect(unit.length).toBeGreaterThanOrEqual(447);
     expect(unit).toContain('round52-s1-stale-inventory.test.ts');
     expect(walk('src/app').filter((f) => f.endsWith('/page.tsx'))).toHaveLength(38);
     expect(walk('src/app/api').filter((f) => f.endsWith('/route.ts'))).toHaveLength(35);
@@ -37,7 +39,7 @@ describe('vòng 52 S1 tồn kho kiểm thử/tài liệu đúng thực tế nề
     expect(e2e.filter((f) => f.endsWith('.spec.ts'))).toHaveLength(4);
     expect(e2e.filter((f) => f.endsWith('.setup.ts'))).toHaveLength(3);
     expect(readdirSync(join(root, 'docs')).filter((f) => f.endsWith('.md')).length)
-      .toBeGreaterThanOrEqual(154);
+      .toBeGreaterThanOrEqual(157);
   });
 
   it('khóa cũ đã cập nhật không quay lại dạng fail-soft/stale', () => {

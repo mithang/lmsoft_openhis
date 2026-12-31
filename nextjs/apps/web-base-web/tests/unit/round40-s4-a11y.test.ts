@@ -120,12 +120,16 @@ describe('vòng 40 S4 a11y — focus hiển thị cả ở forced-colors', () =>
   it('nơi gọi AppButton chưa có outline tự khai outline tường minh', () => {
     const outline =
       'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
+    // Vòng 54 S1: vòng 53 S4 bỏ opacity-70 ở hai nút này, outline
+    // nay kề sau màu xám khóa tường minh; vẫn khóa đúng kề nhau.
     expect(read('LoginForm.tsx')).toContain(
-      `aria-disabled:opacity-70 ${outline}`,
+      `aria-disabled:hover:bg-[#e5e9ec] ${outline}`,
     );
+    expect(read('LoginForm.tsx')).not.toContain('aria-disabled:opacity-70');
     expect(read('LogoutButton.tsx')).toContain(
-      `aria-disabled:opacity-70 ${outline}`,
+      `aria-disabled:hover:bg-[#f0f4f5] ${outline}`,
     );
+    expect(read('LogoutButton.tsx')).not.toContain('aria-disabled:opacity-70');
     const diagnose = read('DiagnoseLookup.tsx');
     // Nút tìm, xóa từ khóa, trang trước, trang sau: bốn nơi gọi.
     expect(diagnose.split(outline).length - 1).toBeGreaterThanOrEqual(4);

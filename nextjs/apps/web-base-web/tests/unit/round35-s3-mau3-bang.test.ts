@@ -81,8 +81,10 @@ describe('vòng 35 S3 mẫu 3 — bảng dữ liệu web-base-web', () => {
     expect(crud).toContain('rounded-sm bg-[#003087] px-4 py-2 text-sm font-semibold text-white shadow-none transition hover:bg-[#00215c]');
     expect(crud).toContain('border border-[#768692] bg-white px-3 py-2 text-sm font-medium text-[#003087]');
     for (const src of [browse, fee]) {
-      expect(src).toContain("const mau3PrimaryBtnCls =\n  '!bg-[#003087] ![background-image:none] !text-white hover:!bg-[#00215c]");
-      expect(src).toContain("const mau3SecondaryBtnCls =\n  '!bg-white ![background-image:none] !text-[#003087] !border !border-[#768692] hover:!bg-[#f0f4f5]");
+      // Vòng 54 S1: hằng nút nay mở đầu bằng đích chạm 44px
+      // tường minh trước màu mẫu 3, khóa đúng tiền tố hiện hành.
+      expect(src).toContain("const mau3PrimaryBtnCls =\n  'min-h-[44px] min-w-[44px] !bg-[#003087] ![background-image:none] !text-white hover:!bg-[#00215c]");
+      expect(src).toContain("const mau3SecondaryBtnCls =\n  'min-h-[44px] min-w-[44px] !bg-white ![background-image:none] !text-[#003087] !border !border-[#768692] hover:!bg-[#f0f4f5]");
       expect(src).toContain('className={mau3PrimaryBtnCls}');
       expect(src).toContain('mau3SecondaryBtnCls');
     }

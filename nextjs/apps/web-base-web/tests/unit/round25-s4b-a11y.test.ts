@@ -121,14 +121,22 @@ describe('vòng 25 S4b: nhãn, API, đích chạm, tương phản không đổi'
       'min-h-[44px] min-w-[44px]',
       'focus-visible:outline-[#003087]',
       'aria-disabled:cursor-not-allowed',
-      'aria-disabled:opacity-70',
+      // Vòng 54 S1: vòng 53 S4 bỏ làm mờ opacity ở nút khóa,
+      // thay màu xám tường minh chữ #425466 trên nền #e5e9ec
+      // (6,39:1) và #f0f4f5 (7,05:1), đạt AA không cần pha mờ.
+      'aria-disabled:bg-[#e5e9ec]',
+      'aria-disabled:bg-[#f0f4f5]',
+      'aria-disabled:text-[#425466]',
     ]) {
       expect(src, token).toContain(token);
     }
     // Không còn biến thể disabled: chết trên lớp nút (nút không còn disabled gốc).
     const btnClasses = src.slice(src.indexOf('const btnCls'), src.indexOf('function Status'));
     expect(btnClasses).not.toMatch(/(?<!aria-)disabled:/);
-    expect((btnClasses.match(/aria-disabled:opacity-70/g) ?? []).length).toBe(2);
+    expect(btnClasses).not.toContain('aria-disabled:opacity-70');
+    expect((btnClasses.match(/aria-disabled:text-\[#425466\]/g) ?? []).length).toBe(2);
+    expect((btnClasses.match(/aria-disabled:bg-\[#e5e9ec\]/g) ?? []).length).toBe(1);
+    expect((btnClasses.match(/aria-disabled:bg-\[#f0f4f5\]/g) ?? []).length).toBe(1);
   });
 
   it('chữ nút đạt AA 4,5:1, outline tiêu điểm đạt 3:1', () => {

@@ -31,9 +31,13 @@ describe('vòng 35 S2 mẫu 3 — đăng nhập + trang chủ web-base-web', () 
   });
 
   it('một xanh duy nhất #003087 trên trắng/xám, đỏ chỉ cho trạng thái lỗi', () => {
+    // Vòng 54 S1: thêm mực #212B32 của biểu đồ và cặp xám khóa
+    // nút vòng 53 S4 (#425466 trên #E5E9EC, 6,39:1 đạt AA);
+    // vẫn một xanh #003087, đỏ chỉ cho lỗi.
     const allowed = new Set([
-      '#003087', '#00215C', '#FFFFFF', '#1F2A33', '#42525E',
-      '#5A6B76', '#768692', '#D0D7DE', '#F0F4F5', '#B91C1C',
+      '#003087', '#00215C', '#FFFFFF', '#1F2A33', '#212B32',
+      '#42525E', '#425466', '#5A6B76', '#768692', '#D0D7DE',
+      '#E5E9EC', '#F0F4F5', '#B91C1C',
     ]);
     for (const src of all) {
       for (const hex of src.match(/#[0-9A-Fa-f]{6}/g) ?? []) {

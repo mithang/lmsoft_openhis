@@ -19,9 +19,13 @@ import { describe, expect, it } from 'vitest';
  */
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 const shell = read('src/components/Shell.tsx');
+// Vòng 54 S1: mốc cắt cũ stale — 'his-nav-details' nay xuất
+// hiện lần đầu trong mã phím điều hướng trước khối thương hiệu
+// nên lát cắt rỗng; mốc đúng là thẻ mở khối thương hiệu và thẻ
+// details điều hướng di động sau thanh trên mẫu 3.
 const brandBlock = shell.slice(
-  shell.indexOf('his-brand'),
-  shell.indexOf('his-nav-details'),
+  shell.indexOf('<div className="his-brand'),
+  shell.indexOf('<details className="his-nav-details'),
 );
 
 function luminance(hex: string): number {
