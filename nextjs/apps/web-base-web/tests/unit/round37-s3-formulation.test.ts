@@ -79,7 +79,8 @@ describe('vòng 37 S3 mẫu 3 — dạng bào chế/chức vụ/khu bệnh', () 
     expect(duty).toContain('[&_thead_th]:![background-image:none]');
     expect(duty).toContain('[&_tbody_td]:!border-[#e5e9ec]');
     expect(duty).toContain(
-      '<span className="inline-flex min-h-[44px] shrink-0 items-center text-sm font-medium text-[#425466]">Chỉ đọc · Theo chức vụ</span>',
+      // Vòng 80 S2: chữ phạm vi xuống dưới mô tả, hết ngang căn trái.
+      '<span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center text-left text-sm font-medium text-[#425466]">Chỉ đọc · Theo chức vụ</span>',
     );
     expect(duty).toContain('data-testid="duty-doctors-count"');
     expect(link).toContain('data-testid="lien-he-count"');

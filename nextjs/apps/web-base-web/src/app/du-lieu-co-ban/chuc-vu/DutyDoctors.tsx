@@ -87,15 +87,15 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
   // data-testid hay nhãn truy cập.
   return (
     <section aria-labelledby="duty-doctors-heading" className="mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d0d7de] bg-white p-4 text-[#1f2a33] shadow-none sm:p-5" data-testid="duty-doctors">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
+      <div className="flex w-full min-w-0 max-w-none flex-col items-start gap-3 bg-white text-left">
+        <div className="w-full min-w-0 max-w-none text-left">
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#003087]">Dữ liệu cơ bản · Nhân sự</p>
           <h2 ref={headingRef} id="duty-doctors-heading" tabIndex={-1} className="mt-1 break-words rounded-sm text-xl font-bold text-[#1f2a33] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
             Bác sĩ ngoại trú — chức vụ “{dutyName || 'chưa rõ tên chức vụ'}”{dutyCode ? ` (${dutyCode})` : ''}
           </h2>
           <p className="mt-1 text-sm leading-relaxed text-[#425466]">Danh sách chỉ đọc theo chức vụ đã chọn ở bảng trên.</p>
         </div>
-        <span className="inline-flex min-h-[44px] shrink-0 items-center text-sm font-medium text-[#425466]">Chỉ đọc · Theo chức vụ</span>
+        <span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center text-left text-sm font-medium text-[#425466]">Chỉ đọc · Theo chức vụ</span>
       </div>
       {loadError ? (
         <div className="mt-4" data-testid="duty-doctors-error">

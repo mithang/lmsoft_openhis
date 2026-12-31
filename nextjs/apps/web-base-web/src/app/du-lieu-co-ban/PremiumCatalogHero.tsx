@@ -30,8 +30,8 @@ export function PremiumCatalogHero({
 }) {
   return (
     <header className="mb-6 w-full min-w-0 max-w-none rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-4 shadow-none sm:p-6">
-      <div className="flex min-w-0 items-start gap-5">
-        <div className="min-w-0 flex-1">
+      <div className="flex w-full min-w-0 max-w-none flex-col items-start gap-5 bg-white text-left">
+        <div className="w-full min-w-0 max-w-none text-left">
           {backHref && backLabel ? (
             <Link
               prefetch={false}
@@ -89,24 +89,6 @@ export function PremiumCatalogHero({
             </p>
           ) : null}
         </div>
-        <span
-          aria-hidden="true"
-          className="hidden h-16 w-16 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white text-[#003087] md:flex"
-        >
-          <svg viewBox="0 0 24 24" className="h-9 w-9" fill="none" aria-hidden="true">
-            <ellipse cx="12" cy="5.5" rx="7" ry="2.8" stroke="currentColor" strokeWidth="1.7" />
-            <path
-              d="M5 5.5v6c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8v-6"
-              stroke="currentColor"
-              strokeWidth="1.7"
-            />
-            <path
-              d="M5 11.5v6c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8v-6"
-              stroke="currentColor"
-              strokeWidth="1.7"
-            />
-          </svg>
-        </span>
       </div>
     </header>
   );

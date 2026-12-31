@@ -37,10 +37,9 @@ describe('vòng 34 S2 giới thiệu nền tảng mẫu 3 (cập nhật vòng 38
     expect(about).not.toMatch(/min-h-\[(2[0-9]|3[0-9]|4[0-3])px\]/);
   });
 
-  it('đầu trang trắng vạch trên #003087, ô biểu tượng trắng ẩn màn hình hẹp', () => {
-    expect(about).toContain(
-      'hidden h-16 w-16 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white text-[#003087] shadow-none md:flex',
-    );
+  it('đầu trang trắng vạch trên #003087, bỏ ô biểu tượng trang trí mép phải (vòng 80 S2)', () => {
+    // Vòng 80 S2: huy hiệu h-16 góc phải bỏ hẳn, đầu trang căn trái hết ngang.
+    expect(about).not.toContain('h-16 w-16');
     expect(about).toContain(
       'mb-6 w-full max-w-none rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-5 shadow-none sm:p-8',
     );
