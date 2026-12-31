@@ -195,14 +195,16 @@ export function ChargeFeeBrowse() {
         role="search"
         aria-label="Tìm kiếm nhóm thu phí"
       >
-        <label className="flex w-full min-w-0 max-w-none flex-col gap-1 bg-white text-left text-sm font-medium text-[#1f2a33]">
-          Tìm theo tên / mã nhóm
+        {/* Vòng 92 S3 a11y: label chỉ chứa tiêu đề — gợi ý đích aria-describedby nằm ngoài label để không lọt vào tên truy cập của ô tìm rồi bị đọc lặp; khối bọc giữ nguyên lớp/hình học của label cũ. */}
+        <div className="flex w-full min-w-0 max-w-none flex-col gap-1 bg-white text-left text-sm font-medium text-[#1f2a33]">
+          <label htmlFor="charge-category-search-input">Tìm theo tên / mã nhóm</label>
           <span className="relative block">
             <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[#003087]">
               <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             </span>
             <input
             ref={searchInputRef}
+            id="charge-category-search-input"
             type="search"
             autoComplete="off"
             enterKeyHint="search"
@@ -217,7 +219,7 @@ export function ChargeFeeBrowse() {
           <span id="charge-category-search-hint" className="w-full min-w-0 max-w-none bg-white text-left text-sm font-normal leading-relaxed text-[#425466]">
             Gõ một phần tên hoặc mã nhóm rồi bấm Tìm nhóm thu phí; chọn Xem hạng mục ở một dòng để xem các hạng mục thuộc nhóm đó.
           </span>
-        </label>
+        </div>
         <div className="flex w-full min-w-0 max-w-none flex-wrap gap-2 bg-white text-left">
           {/* Vòng 40 S4 a11y: không dùng loading gốc của AppButton
               (disabled gốc gỡ tiêu điểm + mờ opacity-50 còn 2,92:1);

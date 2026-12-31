@@ -296,8 +296,11 @@ export function ChargeItemYbblForm() {
         tỷ lệ tự trả / hạn mức / tỷ lệ vượt hạn (0–100) rồi lưu bằng API gốc.
       </p>
       <form aria-busy={busy || undefined} onSubmit={(e) => { e.preventDefault(); if (!busy) void load(); }} className="mt-4 grid w-full min-w-0 max-w-none grid-cols-1 gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white p-3 shadow-none sm:grid-cols-3 sm:p-4">
-        <label htmlFor={xmbmId} className="text-sm font-semibold text-[#212b32]">
-          Mã hạng mục <span aria-hidden="true" className="font-bold text-[#003087]">*</span>
+        {/* Vòng 92 S3 a11y: label chỉ chứa tiêu đề — lỗi đích aria-describedby nằm ngoài label để không lọt vào tên truy cập của ô nhập rồi bị đọc lặp; khối bọc giữ nguyên lớp/hình học của label cũ. */}
+        <div className="text-sm font-semibold text-[#212b32]">
+          <label htmlFor={xmbmId}>
+            Mã hạng mục <span aria-hidden="true" className="font-bold text-[#003087]">*</span>
+          </label>
           <input
             id={xmbmId}
             className={inputCls}
@@ -317,7 +320,7 @@ export function ChargeItemYbblForm() {
               {fieldError.message}
             </span>
           ) : null}
-        </label>
+        </div>
         <label htmlFor={xmmcId} className="text-sm font-semibold text-[#212b32]">
           Tên hạng mục
           <input id={xmmcId} className={inputCls} value={xmmc} readOnly={busy} onChange={(e) => setXmmc(e.target.value)} placeholder="Tên hạng mục phí" />

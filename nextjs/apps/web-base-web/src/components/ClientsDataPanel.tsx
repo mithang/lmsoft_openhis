@@ -352,10 +352,14 @@ export function ClientsDataPanel() {
 
             <div className="mt-5 flex w-full min-w-0 max-w-none flex-col items-start gap-3 bg-white text-left">
               <h3 className="text-base font-bold text-[#212b32]">Từ điển dùng chung</h3>
-              <label className="w-full min-w-0 max-w-none text-left text-sm text-[#212b32]">
-                <span className="mb-1 block font-medium">Tìm loại hoặc mục từ điển</span>
+              {/* Vòng 92 S3 a11y: label chỉ chứa tiêu đề — gợi ý đích aria-describedby nằm ngoài label để không lọt vào tên truy cập của ô tìm rồi bị đọc lặp; khối bọc giữ nguyên lớp/hình học của label cũ. */}
+              <div className="w-full min-w-0 max-w-none text-left text-sm text-[#212b32]">
+                <label htmlFor="clients-data-search-input">
+                  <span className="mb-1 block font-medium">Tìm loại hoặc mục từ điển</span>
+                </label>
                 <input
                   ref={searchInputRef}
+                  id="clients-data-search-input"
                   type="search"
                   autoComplete="off"
                   enterKeyHint="search"
@@ -368,7 +372,7 @@ export function ClientsDataPanel() {
                 <span id="clients-data-search-hint" className="mt-1 block text-sm text-[#4c6272]">
                   Tìm theo mã hoặc tên, gõ không dấu vẫn khớp tên có dấu.
                 </span>
-              </label>
+              </div>
               {keyword.trim() ? (
                 <button
                   type="button"
