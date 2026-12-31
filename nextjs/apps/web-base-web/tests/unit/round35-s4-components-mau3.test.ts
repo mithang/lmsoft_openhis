@@ -46,13 +46,18 @@ const FILES = [
   'BaseDot160Tools.tsx',
 ] as const;
 
+// Vòng 54 S1: thêm xám kẻ dòng/khóa nút #e5e9ec, viền #d0d7de
+// và chữ khóa #425466 của vòng 53 S4; vẫn trắng/xám một xanh.
 const PALETTE = new Set([
   '#003087',
   '#00215c',
   '#212b32',
+  '#425466',
   '#4c6272',
   '#768692',
+  '#d0d7de',
   '#d8dde0',
+  '#e5e9ec',
   '#f0f4f5',
 ]);
 

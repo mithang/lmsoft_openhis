@@ -97,7 +97,8 @@ describe('vòng 31 S1 — tương phản nút Đăng xuất mẫu 3 (cập nhậ
 
   it('nút Đăng xuất khai chữ đậm tường minh, khớp nút phiên kề bên', () => {
     expect(logout).toContain(
-      'his-session-action min-w-[44px] font-semibold text-[#003087]',
+      // Vòng 54 S1: nút nay khai cả min-h-[44px] tường minh.
+      'his-session-action min-h-[44px] min-w-[44px] font-semibold text-[#003087]',
     );
     expect(contrastRatio('#003087', '#ffffff')).toBeGreaterThanOrEqual(7);
     expect(logout).toContain("'Đăng xuất'");

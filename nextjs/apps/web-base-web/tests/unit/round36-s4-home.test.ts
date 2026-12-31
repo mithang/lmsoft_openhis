@@ -48,9 +48,12 @@ describe('vòng 36 S4 mẫu 3 — trang chủ + đăng nhập web-base-web', () 
   });
 
   it('một xanh #003087 trên trắng/xám, đỏ chỉ cho trạng thái lỗi', () => {
+    // Vòng 54 S1: thêm cặp xám khóa nút vòng 53 S4 (#425466
+    // trên #E5E9EC, 6,39:1 đạt AA); vẫn một xanh, đỏ chỉ lỗi.
     const allowed = new Set([
       '#003087', '#00215C', '#FFFFFF', '#1F2A33', '#42525E',
-      '#5A6B76', '#768692', '#D0D7DE', '#F0F4F5', '#B91C1C',
+      '#425466', '#5A6B76', '#768692', '#D0D7DE', '#E5E9EC',
+      '#F0F4F5', '#B91C1C',
     ]);
     for (const src of all) {
       for (const hex of src.match(/#[0-9A-Fa-f]{6}/g) ?? []) {

@@ -14,7 +14,12 @@ import { describe, expect, it } from 'vitest';
  * điện thoại thu đệm ngang ô như bảng CRUD.
  */
 const css = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8');
-const layer = css.slice(css.indexOf('Vòng 46 S5 web-base-web'));
+// Vòng 54 S1: lát cắt lớp phải chặn ở mốc vòng sau, nếu không
+// màu xám của lớp vòng 49/52 bị tính nhầm vào lớp vòng 46.
+const layer = css.slice(
+  css.indexOf('Vòng 46 S5 web-base-web'),
+  css.indexOf('Vòng 49 S2 web-base-web'),
+);
 const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '');
 
 function luminance(hex: string): number {

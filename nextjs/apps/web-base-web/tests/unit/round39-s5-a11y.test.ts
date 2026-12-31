@@ -84,12 +84,18 @@ describe('vòng 39 S5 a11y — tương phản trạng thái aria-disabled', () =
     expect(blendedContrast(0.7)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('không còn làm mờ 50/60 ở trạng thái khóa, đủ 15 điểm ở mức 70', () => {
+  it('không còn làm mờ 50/60; vòng 53 S4 chuyển nút khóa sang màu xám tường minh', () => {
     expect(allTsx).not.toContain('aria-disabled:opacity-50');
     expect(allTsx).not.toContain('aria-disabled:opacity-60');
     expect(allTsx).not.toContain('disabled:opacity-60');
-    expect(allTsx.match(/aria-disabled:opacity-70/g) ?? []).toHaveLength(14);
+    // Vòng 54 S1: đếm đúng hiện tại thay sàn cũ 14 — còn 5 điểm
+    // opacity-70 (1 nút đổi mật khẩu, 4 ô tích) và 1 điểm
+    // disabled:opacity-70; nút khóa còn lại dùng chữ #425466
+    // tường minh, 9 điểm thường và 5 điểm quan trọng.
+    expect(allTsx.match(/aria-disabled:opacity-70/g) ?? []).toHaveLength(5);
     expect(allTsx.match(/(?<!aria-)disabled:opacity-70/g) ?? []).toHaveLength(1);
+    expect(allTsx.match(/aria-disabled:text-\[#425466\]/g) ?? []).toHaveLength(9);
+    expect(allTsx.match(/aria-disabled:!text-\[#425466\]/g) ?? []).toHaveLength(5);
   });
 });
 

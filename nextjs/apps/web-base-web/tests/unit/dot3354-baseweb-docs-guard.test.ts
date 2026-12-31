@@ -204,11 +204,11 @@ describe('dot-3354 guard tài liệu web-base-web', () => {
       f.endsWith('.test.ts'),
     );
     // Ảnh chụp lịch sử trong ma trận là 181 tại dot-3369 (168 tại
-    // dot-3356 vẫn ghi để truy vết). Vòng 52 S1: sàn 181 đã stale
-    // xa thực tế 433 file tại nền 7c029c263 nên xóa hàng trăm test
-    // vẫn xanh fail-soft; nâng sàn lên đúng số hiện tại, slice
-    // song song thêm file thì tăng, không khóa số cứng.
-    expect(unitFiles.length).toBeGreaterThanOrEqual(433);
+    // dot-3356 vẫn ghi để truy vết). Vòng 52 S1 nâng sàn lên 433;
+    // vòng 54 S1 nâng tiếp lên 447 đúng thực tế nền 2aba93792
+    // (446 tệp) cộng tệp khóa tồn kho vòng 54, slice song song
+    // thêm tệp thì tăng, không khóa số cứng.
+    expect(unitFiles.length).toBeGreaterThanOrEqual(447);
     expect(matrix).toContain('181 file `tests/unit/*.test.ts` tại dot-3369');
     expect(matrix).toContain('168 file tại dot-3356');
     const e2e = readdirSync(join(root, 'tests/e2e'));

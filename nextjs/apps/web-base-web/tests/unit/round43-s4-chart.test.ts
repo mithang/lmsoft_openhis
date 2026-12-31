@@ -124,7 +124,8 @@ describe('vòng 43 S4 VisitNumChart: rỗng thật, nhãn trục, màu, a11y', (
   it('màu đơn sắc xanh biển + xám/trắng, không màu lạ', () => {
     const hexes = new Set([...src.matchAll(/#[0-9A-Fa-f]{6}/g)].map((m) => m[0].toUpperCase()));
     expect([...hexes].sort()).toEqual(
-      ['#00215C', '#003087', '#5A6B76', '#768692', '#D0D7DE', '#F0F4F5', '#FFFFFF'].sort(),
+      // Vòng 54 S1: thêm mực #212B32 và xám kẻ #E5E9EC hiện hành.
+      ['#00215C', '#003087', '#212B32', '#5A6B76', '#768692', '#D0D7DE', '#E5E9EC', '#F0F4F5', '#FFFFFF'].sort(),
     );
   });
 
