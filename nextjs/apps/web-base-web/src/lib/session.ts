@@ -399,11 +399,44 @@ const OPERATOR_SECRET_FIELDS = [
  * gom canonical/cờ hạn chế ở biên store so khóa qua hàm
  * này; passthrough không trùng chuẩn hóa giữ nguyên.
  */
+// Vòng 77 S1: gấp ký tự đồng dạng Cyrillic/Hy Lạp về Latin
+// như chuẩn hóa đầy đủ vòng 74 S4 (envelope-strip/baseapi) —
+// NFKC không gấp các dạng này (mustCh\u0430ngePassword,
+// t\u043eken) nên trước đây chúng lọt mọi chốt phiên trong
+// khi đầu đọc S4 đã coi là cùng trường.
+const CONFUSABLE_TO_LATIN: Record<string, string> = {
+  '\u0430': 'a', '\u0435': 'e', '\u043e': 'o', '\u0440': 'p',
+  '\u0441': 'c', '\u0445': 'x', '\u0443': 'y', '\u043a': 'k',
+  '\u043c': 'm', '\u043d': 'h', '\u0442': 't', '\u0432': 'b',
+  '\u0455': 's', '\u0456': 'i', '\u0458': 'j', '\u04bb': 'h',
+  '\u0501': 'd', '\u03b1': 'a', '\u03b5': 'e', '\u03b9': 'i',
+  '\u03ba': 'k', '\u03bd': 'v', '\u03bf': 'o', '\u03c1': 'p',
+  '\u03c4': 't', '\u03c5': 'u', '\u03c7': 'x', '\u03c9': 'w',
+  '\u017f': 's', '\u0131': 'i',
+};
+const LEET_TO_LETTER: Record<string, string> = {
+  '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't',
+  '@': 'a', '$': 's',
+};
 function foldOperatorKey(key: string): string {
-  return key
+  // Vòng 77 S1: chuẩn hóa đầy đủ như foldSecretKey(
+  // normalizeScanKey) vòng 74/76 S4 — thêm gấp đồng dạng,
+  // bỏ dấu tổ hợp (mustChangeP\u00e1ssword), gấp leet
+  // (mustChangePassw0rd, user1d, isR00t) và bỏ mọi dấu phân
+  // cách còn lại (mustChange/password). Tên trường canonical
+  // không chứa chữ số/@/$ nên fold của chính nó không đổi;
+  // passthrough không gấp trùng trường đã biết giữ nguyên.
+  const normalized = [...key
     .normalize('NFKC')
     .toLowerCase()
-    .replace(/[\p{Cf}\uFE00-\uFE0F\u{E0100}-\u{E01EF}_\-\s.]+/gu, '');
+    .replace(/[\p{Cf}\uFE00-\uFE0F\u{E0100}-\u{E01EF}_\-\s.]+/gu, '')]
+    .map((ch) => CONFUSABLE_TO_LATIN[ch] ?? ch)
+    .join('');
+  return normalized
+    .normalize('NFD')
+    .replace(/[\p{Mn}\p{Me}]+/gu, '')
+    .replace(/[013457@$]/g, (ch) => LEET_TO_LETTER[ch] ?? ch)
+    .replace(/[^\p{L}\p{N}]+/gu, '');
 }
 const OPERATOR_BOOL_FIELDS = [
   'isAdministrator',
