@@ -1,4 +1,8 @@
 'use client';
+// Vòng 83 S3 (a11y): đích nhận tiêu điểm chương trình trong tệp
+// này thêm vòng nhấn khi nhận tiêu điểm và đủ bốn lớp viền
+// Highlight ở forced-colors — trước đây nhánh tiêu điểm thường
+// tắt viền, chỉ còn viền bàn phím nên sau bấm chuột vô hình.
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { errorText, identityText } from '@/lib/identity-text';
 
@@ -90,7 +94,7 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
       <div className="flex w-full min-w-0 max-w-none flex-col items-start gap-3 bg-white text-left">
         <div className="w-full min-w-0 max-w-none text-left">
           <p className="text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">Dữ liệu cơ bản · Nhân sự</p>
-          <h2 ref={headingRef} id="duty-doctors-heading" tabIndex={-1} className="mt-1 break-words rounded-sm text-xl font-bold text-[#1f2a33] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+          <h2 ref={headingRef} id="duty-doctors-heading" tabIndex={-1} className="mt-1 break-words rounded-sm text-xl font-bold text-[#1f2a33] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight] focus-visible:forced-colors:outline-[Highlight]">
             Bác sĩ ngoại trú — chức vụ “{dutyName || 'chưa rõ tên chức vụ'}”{dutyCode ? ` (${dutyCode})` : ''}
           </h2>
           <p className="mt-1 text-sm leading-relaxed text-[#425466]">Danh sách chỉ đọc theo chức vụ đã chọn ở bảng trên.</p>
