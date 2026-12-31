@@ -2729,3 +2729,109 @@ main .overflow-x-auto:focus-visible {
     font-size: 16px;
   }
 }
+
+/* Vòng 46 S5 web-base-web — rà CSS mẫu 3 (thanh trên xanh đậm
+   #003087, menu ngang dính trên, không thanh bên, nội dung trải
+   hết màn hình, trắng trong nghiêm túc, một màu xanh, không
+   chuyển màu). Năm khiếm khuyết thật còn lại ở lớp nền được sửa
+   tối thiểu tại đây, đặt cuối tệp để thắng lớp trước cùng độ ưu
+   tiên, không thêm màu mới ngoài xanh mẫu 3, vàng tiêu điểm trên
+   nền đậm và trắng/đen in ấn:
+   (1) lớp vòng 45 khai trần chiều cao dvh cho khung bảng cuộn ở
+   cuối tệp, sau khối in ấn cũ, nên khi in trần 640px vẫn thắng
+   lệnh bỏ trần của khối in ấn cũ (cùng độ ưu tiên, đứng sau
+   thắng): bảng dài bị kẹp chiều cao, nội dung tràn đè phần dưới
+   và phân trang hỏng; khung bọc bảng his-table-wrap cũng chưa
+   được mở cuộn khi in;
+   (2) dải giới thiệu đăng nhập nền xanh đậm kèm lệnh giữ màu khi
+   in ở lớp cũ nên in ra khối xanh lớn tốn mực, chữ trắng trên
+   giấy;
+   (3) liên kết trong danh mục thả xuống của menu ngang nằm sát
+   mép khung cuộn dọc, vòng tiêu điểm lệch ra ngoài 2px bị khung
+   cắt mất hai mép, và mục đang xem nền xanh đậm thì vòng xanh
+   đậm vẽ vào trong cũng không thấy;
+   (4) khung đã bật chế độ phủ toàn màn hình của thiết bị nhưng
+   chỉ đệm vùng an toàn trên/dưới, điện thoại xoay ngang có tai
+   thỏ hai bên che mất 16px đệm nội dung, thanh trên, chân trang
+   và điều hướng nhanh;
+   (5) ảnh đã bị giới hạn trong khung chứa nhưng hình vẽ, video,
+   khung nhúng và tiêu đề/chú thích bảng chứa mã dài chưa có,
+   nên vẫn có thể đẩy tràn ngang hoặc bị cắt chữ vì thân trang
+   cắt tràn ngang; bảng thường ngoài họ CRUD trên điện thoại
+   cũng chưa được thu đệm ngang ô như bảng CRUD. */
+
+/* (1) In ấn: mở hết khung cuộn bảng, bỏ trần chiều cao dvh của
+   vòng 45 và cuộn ngang của khung bọc bảng để bảng in đủ dòng,
+   đủ cột, đầu bảng lặp mỗi trang như khối in ấn đầu tệp. */
+@media print {
+  .his-crud-scroll,
+  .his-crud-table > div,
+  .his-table-wrap,
+  main .overflow-x-auto {
+    max-height: none;
+    overflow: visible;
+  }
+  /* (2) Dải giới thiệu đăng nhập trả giấy trắng chữ đen, không
+     giữ màu nền đậm khi in. */
+  .his-login-hero {
+    background: white;
+    color: black;
+    print-color-adjust: economy;
+    -webkit-print-color-adjust: economy;
+  }
+}
+
+/* (3) Vòng tiêu điểm vẽ vào trong mép liên kết của danh mục thả
+   xuống và danh mục điện thoại, không bị khung cuộn cắt mép;
+   mục đang xem nền xanh đậm #003087 dùng vòng vàng tiêu điểm
+   (8,80:1 trên xanh đậm) thay vòng xanh cùng màu nền. */
+.his-menu-details > ul :focus-visible,
+.his-nav-details > nav :focus-visible {
+  outline: 3px solid #003087;
+  outline-offset: -3px;
+  box-shadow: none;
+}
+.his-menu-details > ul a[aria-current='page']:focus-visible,
+.his-nav-details > nav a[aria-current='page']:focus-visible {
+  outline-color: var(--his-focus-on-dark);
+}
+
+/* (4) Điện thoại xoay ngang: đệm ngang nội dung, thanh trên,
+   chân trang và điều hướng nhanh không nhỏ hơn vùng an toàn
+   hai bên của thiết bị, giữ nguyên đệm 16px khi không có tai
+   thỏ. Chỉ dưới 640px nơi đệm ngang đang là 16px; máy tính giữ
+   đệm 24px như cũ. */
+@media (width < 640px) {
+  .his-main,
+  .his-topbar > div,
+  .his-footer {
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+  .his-bottom-nav {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+}
+
+/* (5) Hình vẽ, video, khung nhúng và tranh vẽ không vượt khung
+   chứa; tiêu đề và chú thích bảng chứa mã dài xuống dòng trong
+   khung thay vì bị cắt chữ. Bọc :where để tiện ích tại chỗ chủ
+   đích vẫn thắng, riêng chiều rộng tối đa của phương tiện đặt
+   thẳng để khung chứa luôn giữ được. */
+main :where(svg, video, iframe, canvas) {
+  max-width: calc(100%);
+}
+:where(main h1, main h2, main h3, main h4, main caption) {
+  overflow-wrap: anywhere;
+}
+
+/* (5) Bảng thường trên điện thoại thu đệm ngang ô bằng bảng
+   CRUD (0,625rem) để bảng dày nhiều cột bớt phải cuộn ngang;
+   đệm dọc và cỡ chữ giữ nguyên, máy tính không đổi. */
+@media (width < 640px) {
+  main :where(th, td) {
+    padding-left: 0.625rem;
+    padding-right: 0.625rem;
+  }
+}
