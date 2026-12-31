@@ -283,11 +283,56 @@ function copyOperator(operator: OperatorModel): OperatorModel {
  * Vòng 27 S5: danh tính thật là một trong hai mã userId/userCode
  * không trắng, như hợp đồng UALogin gốc — phiên trắng danh tính
  * không được mint (createSession) hay xoay sang (rotateSessionId).
+ *
+ * Vòng 60 S1: trường danh tính có mặt phải đúng kiểu chuỗi
+ * (null/thiếu là vắng mặt hợp lệ) — trước đây chỉ cần một trường
+ * chuỗi không trắng là trường còn lại sai kiểu (số/object/mảng)
+ * vẫn được mint/cập nhật/xoay và lưu vào store, đầu xuôi gọi
+ * .trim() trên danh tính (xin JWT theo user, ký identity) là vỡ
+ * thay vì bị từ chối tại chốt phiên.
  */
 function hasOperatorIdentity(operator: OperatorModel | null | undefined): boolean {
+  if (!operator || typeof operator !== 'object') return false;
+  const { userId, userCode } = operator as {
+    userId?: unknown;
+    userCode?: unknown;
+  };
+  const fieldOk = (value: unknown): boolean =>
+    value === null || value === undefined || typeof value === 'string';
+  if (!fieldOk(userId) || !fieldOk(userCode)) return false;
   return (
-    (typeof operator?.userId === 'string' && !!operator.userId.trim()) ||
-    (typeof operator?.userCode === 'string' && !!operator.userCode.trim())
+    (typeof userId === 'string' && !!userId.trim()) ||
+    (typeof userCode === 'string' && !!userCode.trim())
+  );
+}
+
+/**
+ * Vòng 60 S1: operator mới có mâu thuẫn danh tính với record
+ * phiên đang sống không — userId hoặc userCode hai phía đều
+ * không trắng mà khác nhau (sau cắt khoảng trắng) là người
+ * khác hoặc payload mơ hồ. Trước đây updateSessionOperator/
+ * rotateSessionId chỉ kiểm danh tính không trắng (vòng 35/32)
+ * nên đưa operator người khác vào là phiên hiện hành bị
+ * thay/xoay sang danh tính người kia tại chỗ; đổi người đúng
+ * hợp đồng login/sso-adopt phải hủy phiên cũ và mint phiên
+ * mới. Trường một phía trắng/thiếu không mâu thuẫn: bổ sung
+ * trường còn thiếu cho cùng một người vẫn qua (khóa vòng 35).
+ */
+function identityConflictsWithSession(
+  current: OperatorModel,
+  next: OperatorModel,
+): boolean {
+  const conflicts = (
+    a: string | null | undefined,
+    b: string | null | undefined,
+  ): boolean => {
+    const left = typeof a === 'string' ? a.trim() : '';
+    const right = typeof b === 'string' ? b.trim() : '';
+    return !!left && !!right && left !== right;
+  };
+  return (
+    conflicts(current.userId, next.userId) ||
+    conflicts(current.userCode, next.userCode)
   );
 }
 
@@ -343,6 +388,11 @@ export function getSession(id: string | undefined | null): OperatorModel | null 
  * vẫn qua requireOperator (guard trang không xét lại danh tính)
  * và identitySig ký userCode trắng — đúng họ lỗi vòng 27/32 đã
  * đóng ở hai đường mint/xoay, còn sót ở đường cập nhật.
+ *
+ * Vòng 60 S1: operator mâu thuẫn danh tính với record đang
+ * sống (người khác) -> false, không đụng phiên cũ — cập nhật
+ * tại chỗ chỉ cho cùng một người, đổi người phải mint phiên
+ * mới như login/sso-adopt.
  */
 export function updateSessionOperator(
   presentedId: string | undefined | null,
@@ -355,6 +405,7 @@ export function updateSessionOperator(
   if (!rec) return false;
   const now = Date.now();
   if (rec.expiresAt < now) { store.delete(bareId); return false; }
+  if (identityConflictsWithSession(rec.operator, operator)) return false;
   rec.operator = copyOperator(operator);
   slideRecord(rec, now);
   touchRecord(bareId, rec);
@@ -377,6 +428,10 @@ export function updateSessionOperator(
  * Fail-closed: id lạ/hết hạn/chữ ký sai -> null, không hồi sinh;
  * operator trắng danh tính -> null và không đụng phiên cũ (caller
  * quyết định hủy + bắt đăng nhập lại, xem must-change-password).
+ * Vòng 60 S1: operator mâu thuẫn danh tính với record đang
+ * sống (người khác) cũng -> null, không đụng phiên cũ — xoay
+ * id sau đổi mật khẩu chỉ cho đúng người của phiên, đổi người
+ * phải mint phiên mới như login/sso-adopt.
  */
 export function rotateSessionId(
   presentedId: string | undefined | null,
@@ -389,6 +444,9 @@ export function rotateSessionId(
   if (!rec) return null;
   const now = Date.now();
   if (rec.expiresAt < now) { store.delete(bareId); return null; }
+  if (operator !== undefined && identityConflictsWithSession(rec.operator, operator)) {
+    return null;
+  }
   const id = randomUUID();
   store.delete(bareId);
   const next: SessionRecord = {
