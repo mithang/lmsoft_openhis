@@ -2938,3 +2938,105 @@ main :where(svg, video, iframe, canvas) {
     outline-color: Highlight;
   }
 }
+
+/* Vòng 56 S5 web-base-web — rà CSS mẫu 3 (thanh trên xanh đậm
+   #003087, menu ngang trắng, không thanh bên, nội dung trải hết
+   màn hình, trắng/xám chủ đạo, một màu xanh, không chuyển màu).
+   Bốn khiếm khuyết thật còn lại ở lớp nền được sửa tối thiểu tại
+   đây, đặt cuối tệp để thắng lớp trước cùng độ ưu tiên:
+   (1) nút chính ở component còn di chuột sang xanh đậm thứ hai
+   #00215c, trong khi nút his-btn-primary của lớp mẫu 3 giữ
+   nguyên một xanh #003087 và gạch chân; nút aria-disabled thiếu
+   quy tắc di chuột riêng còn bị nhuộm lại xanh đậm khi di chuột
+   dù đang tắt;
+   (2) nhiều điều khiển bỏ viền tiêu điểm và chỉ dựa vào vòng
+   ring bằng bóng đổ, nhưng tương phản cưỡng bức loại bỏ bóng đổ
+   nên tiêu điểm bàn phím mất hẳn dấu, kể cả liên kết bỏ qua
+   điều hướng;
+   (3) đầu bảng CRUD dính trên khi cuộn chưa được trả về tĩnh khi
+   in, nên bảng dài in ra đầu bảng dính có thể đè dòng đầu và
+   phá phân trang dù khung cuộn đã mở ở vòng 46;
+   (4) trình duyệt tự điền đăng nhập/đổi mật khẩu nhuộm nền ô
+   nhập màu riêng của trình duyệt, lệch trắng mẫu 3 và có thể
+   làm chữ tự điền khó đọc trên nền trắng của biểu mẫu. */
+
+/* (1) Một xanh duy nhất khi di chuột: giữ nền/chữ #003087 và
+   gạch chân như his-btn-primary. Bộ chọn chuỗi con khớp cả hai
+   cách viết hoa/thường của mã xanh thứ hai trong tiện ích tại
+   chỗ mà không khai thêm màu mới; biến thể dấu chấm than của
+   tiện ích cần cùng mức cưỡng bức mới thắng được. Nút đang tắt
+   theo aria-disabled giữ xám mẫu 3 khi di chuột, không gạch
+   chân, chữ phụ trên xám tiêu đề đạt 5,39:1. */
+[class*='hover:bg-[#00215']:not([aria-disabled='true']):hover {
+  background-color: #003087;
+  text-decoration-line: underline;
+  text-underline-offset: 0.18em;
+}
+[class*='hover:!bg-[#00215']:not([aria-disabled='true']):hover {
+  background-color: #003087 !important;
+  text-decoration-line: underline;
+  text-underline-offset: 0.18em;
+}
+[class*='hover:text-[#00215']:hover {
+  color: #003087;
+  text-decoration-line: underline;
+  text-underline-offset: 0.18em;
+}
+[aria-disabled='true'][class*='hover:bg-[#00215']:hover,
+[aria-disabled='true'][class*='hover:!bg-[#00215']:hover {
+  background-color: var(--his-mau3-header-grey) !important;
+  color: var(--his-mau3-muted);
+  text-decoration-line: none;
+}
+
+/* (2) Tương phản cưỡng bức: mọi phần tử có lớp nhận tiêu điểm
+   bàn phím đều có viền hệ thống thật, không phụ thuộc bóng đổ
+   ring bị hệ thống loại bỏ. Độ ưu tiên bằng tiện ích bỏ viền
+   tại chỗ và đứng cuối tệp nên thắng; các đích vẽ vòng vào
+   trong mép đã sửa ở vòng trước được khai lại ngay dưới để giữ
+   nguyên lệch âm, không bị cắt hai mép. */
+@media (forced-colors: active) {
+  [class]:focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+  .his-main:focus-visible,
+  .his-login-panel:focus-visible,
+  .his-bottom-nav a:focus-visible,
+  .his-crud-table :where(button, a):focus-visible,
+  .his-crud-scroll:focus-visible,
+  main .overflow-x-auto:focus-visible,
+  .his-menu-details > ul :focus-visible,
+  .his-nav-details > nav :focus-visible {
+    outline-offset: -3px;
+  }
+  [class~='focus-visible:outline-offset-[-2px]']:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+/* (3) In ấn: đầu bảng CRUD trả về tĩnh, lặp theo nhóm đầu bảng
+   của khối in ấn đầu tệp thay vì dính đè lên dòng dữ liệu. */
+@media print {
+  .his-crud-table thead th {
+    position: static;
+  }
+}
+
+/* (4) Tự điền của trình duyệt giữ nền trắng mẫu 3, chữ chính
+   #212b32 trên trắng đạt 14,42:1 qua token, con trỏ nhập liệu
+   một xanh #003087; tương phản cưỡng bức trả chữ hệ thống và
+   bỏ bóng phủ nền. */
+main input:-webkit-autofill,
+.his-login-shell input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+  -webkit-text-fill-color: var(--his-mau3-text);
+  caret-color: #003087;
+}
+@media (forced-colors: active) {
+  main input:-webkit-autofill,
+  .his-login-shell input:-webkit-autofill {
+    -webkit-box-shadow: none;
+    -webkit-text-fill-color: CanvasText;
+  }
+}
