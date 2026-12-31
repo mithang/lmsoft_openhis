@@ -3,7 +3,8 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { errorText, identityText } from '@/lib/identity-text';
 
 import { useEffect, useRef, useState } from 'react';
-import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+import { AppTable } from '@his-next/ui-web';
+import { Mau3ErrorState as ErrorState, Mau3LoadingState as LoadingState, mau3EmptyTableCls } from '@/components/Mau3States';
 import type { Row } from '../CatalogClient';
 
 /**
@@ -107,7 +108,7 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
               thường nên bàn phím không cuộn ngang xem cột khuất được.
               Vòng 47 S7: bọc fragment — nhánh ternary không được mở
               bằng comment JSX đứng trước phần tử (lỗi cú pháp build). */}
-          <div role="region" aria-label="Bảng danh sách bác sĩ ngoại trú theo chức vụ, cuộn ngang để xem thêm cột" tabIndex={0} className="mt-4 w-full min-w-0 max-w-none overflow-x-auto rounded-sm border border-[#d0d7de] bg-white p-2 shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] sm:p-3 [&_table]:w-full [&_table]:!bg-white [&_thead_th]:!bg-[#f0f4f5] [&_thead_th]:![background-image:none] [&_thead_th]:!text-[#1f2a33] [&_tbody_tr]:!bg-white [&_tbody_td]:!border-b [&_tbody_td]:!border-[#e5e9ec]" data-testid="duty-doctors-table">
+          <div role="region" aria-label="Bảng danh sách bác sĩ ngoại trú theo chức vụ, cuộn ngang để xem thêm cột" tabIndex={0} className={`mt-4 w-full min-w-0 max-w-none overflow-x-auto rounded-sm border border-[#d0d7de] bg-white p-2 shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] sm:p-3 [&_table]:w-full [&_table]:!bg-white [&_thead_th]:!bg-[#f0f4f5] [&_thead_th]:![background-image:none] [&_thead_th]:!text-[#1f2a33] [&_tbody_tr]:!bg-white [&_tbody_td]:!border-b [&_tbody_td]:!border-[#e5e9ec] ${mau3EmptyTableCls}`} data-testid="duty-doctors-table">
             <AppTable
               caption="Danh sách bác sĩ ngoại trú theo chức vụ"
               columns={[

@@ -1,0 +1,91 @@
+/**
+ * Vòng 55 S2 web-base-web — trạng thái tải/lỗi mẫu 3 của riêng
+ * cổng này, đóng residual vòng 46 S2 đã ghi trung thực: trạng
+ * thái tải/rỗng/lỗi của gói giao diện dùng chung còn biểu tượng
+ * cảm xúc (đồng hồ cát khi tải, tam giác cảnh báo khi lỗi, tủ hồ
+ * sơ khi bảng rỗng) kèm chữ xám xanh slate, mô tả gom giữa tối
+ * đa 28rem và nút thử lại của gói dùng chung — lệch hướng trắng
+ * trong nghiêm túc, một xanh biển duy nhất, nội dung trải hết
+ * chiều ngang của mẫu 3 (thanh trên #003087, menu ngang), lớp
+ * nhuộm globals.css chỉ trả màu chữ slate về mẫu 3 chứ không bỏ
+ * được biểu tượng cảm xúc. Hộp này thay thế tại nơi dùng như
+ * Mau3Alert vòng 46: nền trắng trải hết chiều ngang vùng chứa,
+ * viền xám nhạt, vạch trái một xanh biển đậm #003087 (đỏ chỉ
+ * cho lỗi thật), chữ tối, không biểu tượng cảm xúc, không bóng,
+ * không chuyển màu, không màu lạ.
+ *
+ * Ngữ nghĩa giữ nguyên như trạng thái cũ: tải là role="status"
+ * aria-live="polite" với nhãn chữ đầy đủ (vòng quay chỉ trang
+ * trí aria-hidden, tắt quay khi người dùng giảm chuyển động),
+ * lỗi là role="alert" tiêu đề đậm đứng trước mô tả, nút thử lại
+ * giữ nguyên chữ "Thử lại" và đích chạm 44px. Màu chữ của hộp
+ * ngoài đặt theo vạch trái để quy tắc globals.css
+ * `main [role='alert'], main div[role='status']` (vạch trái theo
+ * currentColor) cho đúng một xanh khi tải và đỏ khi lỗi, chữ
+ * trong hộp vẫn khai màu tối tường minh. Không đổi chữ, dữ
+ * liệu, liên kết hay logic của nơi dùng.
+ */
+export function Mau3LoadingState({ label = 'Đang tải…' }: { label?: string }) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex min-h-[96px] w-full min-w-0 max-w-none items-center gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-[#003087] shadow-none"
+    >
+      <span
+        aria-hidden="true"
+        className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-[#d0d7de] border-t-[#003087] motion-reduce:animate-none"
+      />
+      <p className="min-w-0 break-words text-sm font-medium leading-relaxed text-[#212b32] [overflow-wrap:anywhere]">
+        {label}
+      </p>
+    </div>
+  );
+}
+
+export function Mau3ErrorState({
+  title = 'Đã xảy ra lỗi',
+  description,
+  onRetry,
+}: {
+  title?: string | undefined;
+  description?: string | undefined;
+  onRetry?: (() => void) | undefined;
+}) {
+  return (
+    <div
+      role="alert"
+      className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-red-800 shadow-none"
+    >
+      <p className="min-w-0 break-words font-bold leading-relaxed text-red-800 [overflow-wrap:anywhere]">
+        {title}
+      </p>
+      {description ? (
+        <p className="mt-1 min-w-0 break-words text-sm leading-relaxed text-[#212b32] [overflow-wrap:anywhere]">
+          {description}
+        </p>
+      ) : null}
+      {onRetry ? (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="mt-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-4 py-2 text-sm font-semibold text-[#003087] shadow-none hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
+        >
+          Thử lại
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Trạng thái rỗng nằm trong bảng dùng chung (AppTable tự vẽ khi
+ * không có dòng) nên không thay component tại nơi dùng được;
+ * lớp này gắn vào vùng bọc bảng để bỏ biểu tượng cảm xúc tủ hồ
+ * sơ, trả tiêu đề/mô tả về căn trái trải hết chiều ngang thay
+ * vì gom giữa tối đa 28rem, đệm ngang để chữ không dính viền
+ * bảng. Chỉ chạm vùng role="status" trong vùng bọc bảng — nơi
+ * đó trạng thái rỗng là phần tử duy nhất mang vai trò này.
+ */
+export const mau3EmptyTableCls =
+  '[&_[role=status]>span:first-child]:hidden [&_[role=status]]:!items-start [&_[role=status]]:!justify-start [&_[role=status]]:!px-4 [&_[role=status]]:!text-left [&_[role=status]_p]:!max-w-none [&_[role=status]_p]:[overflow-wrap:anywhere]';

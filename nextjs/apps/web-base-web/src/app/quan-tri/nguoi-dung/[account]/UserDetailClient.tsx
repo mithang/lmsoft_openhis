@@ -4,7 +4,7 @@ import { errorText } from '@/lib/identity-text';
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ErrorState, LoadingState } from '@his-next/ui-web';
+import { Mau3ErrorState as ErrorState, Mau3LoadingState as LoadingState } from '@/components/Mau3States';
 import { lockText, ztText, type UserRow } from '../UsersClient';
 import { parseHeldRoles, type HeldRole } from '@/lib/user-roles';
 import { languageTypeLabel } from '@/lib/code-labels';

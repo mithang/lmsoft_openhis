@@ -2,7 +2,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ErrorState, LoadingState } from '@his-next/ui-web';
+import { Mau3ErrorState as ErrorState, Mau3LoadingState as LoadingState } from '@/components/Mau3States';
 import { splitLinkedUsageCodes, type CatalogRow } from '@/lib/drug-dictionary';
 import { identityText } from '@/lib/identity-text';
 
