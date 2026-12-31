@@ -18,6 +18,12 @@ import { focusRestoreTarget, trapFocusIndex } from '@/lib/form-a11y';
  * capture — Shell cũng nghe Escape trên document để đóng menu,
  * một lần Esc chỉ được hủy lớp trên cùng là hộp thoại này,
  * không đóng cả menu ở nền sau lưng aria-modal.
+ * Vòng 67 S3 a11y: viền tiêu điểm hai nút có Highlight ở
+ * forced-colors cả focus-visible lẫn focus: (ring focus: là
+ * box-shadow, forced-colors xóa mất; mở hộp thoại bằng chuột
+ * thì nút Hủy nhận tiêu điểm chương trình không phải
+ * focus-visible nên phải có viền focus: kèm ! thắng
+ * focus:outline-none, tránh tiêu điểm vô hình).
  */
 
 export interface OceanConfirmRequest {
@@ -153,7 +159,7 @@ export function OceanConfirmDialog({
             ref={cancelRef}
             data-testid="ocean-confirm-cancel"
             onClick={onCancel}
-            className="inline-flex min-h-[44px] w-full min-w-[44px] items-center justify-center rounded border border-[#768692] bg-white px-4 py-2 text-sm font-medium text-[#212b32] sm:w-auto transition hover:bg-[#f0f4f5] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+            className="inline-flex min-h-[44px] w-full min-w-[44px] items-center justify-center rounded border border-[#768692] bg-white px-4 py-2 text-sm font-medium text-[#212b32] sm:w-auto transition hover:bg-[#f0f4f5] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] focus:forced-colors:!outline-[Highlight]"
           >
             {request.cancelLabel ?? 'Hủy bỏ'}
           </button>
@@ -164,8 +170,8 @@ export function OceanConfirmDialog({
             onClick={onConfirm}
             className={
               request.danger
-                ? 'inline-flex min-h-[44px] w-full min-w-[44px] items-center justify-center rounded bg-red-700 sm:w-auto px-4 py-2 text-sm font-medium text-white transition hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700'
-                : 'inline-flex min-h-[44px] w-full min-w-[44px] items-center justify-center rounded bg-[#003087] sm:w-auto px-4 py-2 text-sm font-medium text-white transition hover:bg-[#00215c] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]'
+                ? 'inline-flex min-h-[44px] w-full min-w-[44px] items-center justify-center rounded bg-red-700 sm:w-auto px-4 py-2 text-sm font-medium text-white transition hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 focus-visible:forced-colors:outline-[Highlight] focus:forced-colors:!outline-[Highlight]'
+                : 'inline-flex min-h-[44px] w-full min-w-[44px] items-center justify-center rounded bg-[#003087] sm:w-auto px-4 py-2 text-sm font-medium text-white transition hover:bg-[#00215c] focus:outline-none focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] focus:forced-colors:!outline-[Highlight]'
             }
           >
             {request.confirmLabel}

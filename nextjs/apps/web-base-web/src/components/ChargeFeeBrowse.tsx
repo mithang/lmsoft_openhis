@@ -27,6 +27,12 @@ import { ServerPagedBrowse, browsePageLabel } from './ServerPagedBrowse';
  * trang đích và tới trang biên thì tiêu điểm về dòng trạng
  * thái trang thay vì rơi khi nút bị vô hiệu, xóa từ khóa trả
  * tiêu điểm về ô tìm, tìm xong tiêu điểm về dòng đếm kết quả.
+ * Vòng 67 S3 a11y: bấm lại nhóm đang xem thì đóng panel hạng
+ * mục đúng aria-pressed hai chiều (tiêu điểm ở nguyên nút),
+ * nhãn nói rõ bấm để đóng; mọi viền tiêu điểm màu tác giả có
+ * Highlight ở forced-colors, đích tiêu điểm chương trình
+ * (vùng kết quả/đếm/trạng thái trang/tiêu đề panel) dùng viền
+ * focus: thật để bấm chuột xong vẫn thấy tiêu điểm ở đâu.
  */
 
 type CategoryRow = ChargeCategoryRow;
@@ -41,14 +47,14 @@ type CategoryRow = ChargeCategoryRow;
 // bỏ ! vẫn giữ nguyên hiển thị. Chỉ trình bày — không đổi
 // CRUD/phân trang/tìm kiếm/API/data-testid.
 const mau3TableCls =
-  'his-crud-table his-crud-scroll w-full max-w-full overflow-x-auto border border-[#d0d7de] bg-white shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] [&_table]:w-full [&_table]:!bg-white [&_thead_th]:!bg-[#f0f4f5] [&_thead_th]:![background-image:none] [&_thead_th]:!text-[#1f2a33] [&_thead_th]:font-bold [&_thead_th]:!border-b [&_thead_th]:!border-[#d0d7de] [&_thead_th]:![box-shadow:inset_0_-1px_0_#d0d7de] [&_tbody_tr]:!bg-white [&_tbody_tr:hover]:!bg-[#f0f4f5] [&_tbody_tr:focus-within_td]:!bg-[#f0f4f5] [&_tbody_td]:!border-b [&_tbody_td]:!border-[#e5e9ec] [&>div]:!rounded-none [&>div]:!border-0' + ' ' + mau3EmptyTableCls;
+  'his-crud-table his-crud-scroll w-full max-w-full overflow-x-auto border border-[#d0d7de] bg-white shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] [&_table]:w-full [&_table]:!bg-white [&_thead_th]:!bg-[#f0f4f5] [&_thead_th]:![background-image:none] [&_thead_th]:!text-[#1f2a33] [&_thead_th]:font-bold [&_thead_th]:!border-b [&_thead_th]:!border-[#d0d7de] [&_thead_th]:![box-shadow:inset_0_-1px_0_#d0d7de] [&_tbody_tr]:!bg-white [&_tbody_tr:hover]:!bg-[#f0f4f5] [&_tbody_tr:focus-within_td]:!bg-[#f0f4f5] [&_tbody_td]:!border-b [&_tbody_td]:!border-[#e5e9ec] [&>div]:!rounded-none [&>div]:!border-0' + ' ' + mau3EmptyTableCls;
 const mau3PrimaryBtnCls =
-  'min-h-[44px] min-w-[44px] !bg-[#003087] ![background-image:none] !text-white hover:!bg-[#00215c] hover:![background-image:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
+  'min-h-[44px] min-w-[44px] !bg-[#003087] ![background-image:none] !text-white hover:!bg-[#00215c] hover:![background-image:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]';
 // Vòng 61 S3 a11y: nút phân trang biên aria-disabled lấy
 // GrayText ở forced-colors (kèm ! để thắng lớp khóa !text/
 // !border hiện có), tránh trông như bấm được khi đang khóa.
 const mau3SecondaryBtnCls =
-  'min-h-[44px] min-w-[44px] !bg-white ![background-image:none] !text-[#003087] !border !border-[#768692] hover:!bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
+  'min-h-[44px] min-w-[44px] !bg-white ![background-image:none] !text-[#003087] !border !border-[#768692] hover:!bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]';
 
 const CATEGORY_PAGE_SIZE = 10;
 
@@ -193,7 +199,7 @@ export function ChargeFeeBrowse() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: 04, Phí xét nghiệm…"
-              className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white pl-11 pr-3 text-base text-[#1f2a33] outline-none transition placeholder:text-[#425466] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087]"
+              className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white pl-11 pr-3 text-base text-[#1f2a33] outline-none transition placeholder:text-[#425466] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]"
             />
           </span>
           <span id="charge-category-search-hint" className="text-xs font-normal leading-relaxed text-[#425466]">
@@ -229,7 +235,7 @@ export function ChargeFeeBrowse() {
         </div>
       </form>
 
-      <div ref={resultRef} tabIndex={-1} className="mt-4 w-full min-w-0 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" data-testid="charge-category-result" aria-busy={loading || undefined}>
+      <div ref={resultRef} tabIndex={-1} className="mt-4 w-full min-w-0 focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight]" data-testid="charge-category-result" aria-busy={loading || undefined}>
         {loading ? (
           <LoadingState label="Đang tải nhóm thu phí thật từ API gốc…" />
         ) : error ? (
@@ -240,7 +246,7 @@ export function ChargeFeeBrowse() {
           />
         ) : (
           <>
-            <p ref={countRef} tabIndex={-1} role="status" aria-live="polite" className="mb-3 flex min-h-[44px] w-full max-w-full flex-wrap items-center py-2 text-sm font-semibold tabular-nums text-[#1f2a33] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" data-testid="charge-category-count">
+            <p ref={countRef} tabIndex={-1} role="status" aria-live="polite" className="mb-3 flex min-h-[44px] w-full max-w-full flex-wrap items-center py-2 text-sm font-semibold tabular-nums text-[#1f2a33] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight]" data-testid="charge-category-count">
               {(categories?.length ?? 0) === 0
                 ? 'Không tìm thấy nhóm thu phí nào với điều kiện trên.'
                 : `Tìm thấy ${(categories?.length ?? 0).toLocaleString('vi-VN')} nhóm thu phí thật.`}
@@ -299,8 +305,8 @@ export function ChargeFeeBrowse() {
                         className={active ? mau3PrimaryBtnCls : mau3SecondaryBtnCls}
                         aria-pressed={active}
                         aria-controls={active ? panelId : undefined}
-                        aria-label={`${active ? 'Đang xem' : 'Xem'} hạng mục của nhóm ${code}${name && name !== '—' ? ` ${name}` : ''}`}
-                        onClick={() => setSelected({ dlCode: code, dlmc: name })}
+                        aria-label={`${active ? 'Đang xem' : 'Xem'} hạng mục của nhóm ${code}${name && name !== '—' ? ` ${name}` : ''}${active ? ' — bấm để đóng' : ''}`}
+                        onClick={() => setSelected(active ? null : { dlCode: code, dlmc: name })}
                       >
                         {active ? 'Đang xem' : 'Xem hạng mục'}
                       </AppButton>
@@ -319,7 +325,7 @@ export function ChargeFeeBrowse() {
                 <AppButton variant="secondary" aria-disabled={catPage <= 1} className={`${mau3SecondaryBtnCls} aria-disabled:cursor-not-allowed aria-disabled:!border-[#d0d7de] aria-disabled:!bg-[#f0f4f5] aria-disabled:!text-[#425466] aria-disabled:hover:!bg-[#f0f4f5] aria-disabled:forced-colors:!border-[GrayText] aria-disabled:forced-colors:!text-[GrayText]`} aria-label={browsePageLabel('prev', catPage - 1, 'nhóm thu phí', catPage <= 1 ? 'first' : undefined)} onClick={() => gotoCatPage(catPage - 1)}>
                   Trang trước
                 </AppButton>
-                <span ref={pageStatusRef} tabIndex={-1} role="status" aria-live="polite" className="inline-flex min-h-[44px] items-center px-1 py-2 text-sm font-semibold tabular-nums text-[#1f2a33] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+                <span ref={pageStatusRef} tabIndex={-1} role="status" aria-live="polite" className="inline-flex min-h-[44px] items-center px-1 py-2 text-sm font-semibold tabular-nums text-[#1f2a33] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight]">
                   Trang {catPage.toLocaleString('vi-VN')} / {totalCatPages.toLocaleString('vi-VN')}
                 </span>
                 <AppButton
@@ -339,7 +345,7 @@ export function ChargeFeeBrowse() {
 
       {selected ? (
         <section id={panelId} aria-label="Hạng mục thu phí của nhóm đã chọn" className="mt-6 w-full rounded-none border border-[#d0d7de] bg-white p-4 shadow-none sm:p-5" data-testid="charge-items">
-          <h2 ref={panelHeadingRef} tabIndex={-1} className="flex flex-wrap items-center gap-2 rounded-sm text-lg font-semibold text-[#1f2a33] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+          <h2 ref={panelHeadingRef} tabIndex={-1} className="flex flex-wrap items-center gap-2 rounded-sm text-lg font-semibold text-[#1f2a33] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight]">
             Hạng mục thu phí — nhóm <span className="font-mono text-[13px] font-semibold text-[#1f2a33]">{selected.dlCode}</span>
             <span className="min-w-0 break-words [overflow-wrap:anywhere]">({selected.dlmc})</span>
           </h2>
