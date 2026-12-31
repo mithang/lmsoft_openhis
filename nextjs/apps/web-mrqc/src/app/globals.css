@@ -273,6 +273,15 @@ summary {
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+  /* Vòng 7 S5: py-8 chỉ ở main của LoginForm/error/loading/
+     not-found, py-6 chỉ ở main của Shell; ở màn thấp đệm dọc
+     2rem/1,5rem đẩy form khỏi khung nhìn, thu về 1rem. Mục tiêu
+     chạm 44px của component không đổi. */
+  .py-8,
+  .py-6 {
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+  }
 }
 
 /* Người dùng xin tương phản cao hơn: chữ phụ và viền thường đậm
@@ -323,6 +332,13 @@ summary {
   select:disabled,
   textarea:disabled {
     opacity: 1;
+  }
+  /* Vòng 7 S5: ô lỗi aria-invalid (LoginForm, SysConfigClient)
+     trước đây chỉ khác ô thường ở màu viền; viền đứt nét dày hơn
+     cho dấu hiệu hình dạng, không chỉ dựa vào màu. */
+  [aria-invalid='true'] {
+    border-width: 3px;
+    border-style: dashed;
   }
 }
 
@@ -478,6 +494,16 @@ summary {
   ::-webkit-scrollbar-thumb {
     background: CanvasText;
   }
+  /* Vòng 7 S5: viền đỏ của ô aria-invalid bị hệ thống loại bỏ ở
+     chế độ này; viền đứt nét dày giữ dấu hiệu lỗi mà không đụng
+     vòng focus Highlight. Dấu mục danh sách/summary theo CanvasText. */
+  [aria-invalid='true'] {
+    border-width: 3px;
+    border-style: dashed;
+  }
+  ::marker {
+    color: CanvasText;
+  }
 }
 
 /* dot-320: in trang chỉ in nội dung chính — ẩn menu Shell, nút bấm, form;
@@ -600,5 +626,11 @@ summary {
   [role='status'],
   [role='note'] {
     break-inside: avoid;
+  }
+  /* Vòng 7 S5: chữ trắng trên nền xanh (liên kết not-found) khi in
+     bị bỏ nền theo economy nên thành trắng trên trắng; class
+     text-white thắng selector a ở trên nên phải trả về màu chữ. */
+  .text-white {
+    color: var(--his-mau3-text) !important;
   }
 }
