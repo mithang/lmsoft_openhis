@@ -24,8 +24,10 @@ import { describe, expect, it } from 'vitest';
  *    nhưng chấm trạng thái trong dải vẫn xanh lá/vàng rất nhạt
  *    vốn dành cho nền xanh đậm (khoảng 1,52:1 và 1,44:1 trên
  *    trắng). Nay chấm trả về màu trạng thái đậm kèm chữ qua
- *    token sẵn có: --his-success trên trắng 5,48:1 và
- *    --his-warning trên trắng 7,09:1.
+ *    token sẵn có: --his-success trên trắng đạt AA và
+ *    --his-warning trên trắng 7,09:1. Vòng 53 S1 token
+ *    --his-success là xanh mẫu 3 #003087 (11,85:1 trên trắng),
+ *    không còn xanh lá lớp cũ.
  */
 const globals = readFileSync(
   join(process.cwd(), 'src/app/globals.css'),
@@ -154,14 +156,19 @@ describe('vòng 43 S3 — CSS trang chủ mẫu 3', () => {
     // Cảnh báo khai sau để thắng khi chấm mang cả hai class.
     expect(heroWarn).toBeGreaterThan(heroDot);
     // Màu sáng dành cho nền đậm không còn hiệu lực trong dải
-    // trắng ở lớp cuối; thanh bên nền đậm giữ nguyên ở lớp cũ.
+    // trắng ở lớp cuối; vòng 53 S1 bỏ hẳn xanh lá/mint khỏi tệp,
+    // chấm trên nền đậm là trắng.
     expect(block.toLowerCase()).not.toContain('#6ee7b7');
     expect(block.toLowerCase()).not.toContain('#fcd34d');
-    expect(noComments.toLowerCase()).toContain('#6ee7b7');
-    // Token trạng thái khai một lần ở đầu tệp với đúng giá trị.
-    expect(noComments).toContain('--his-success: #047857;');
+    expect(noComments.toLowerCase()).not.toContain('#6ee7b7');
+    expect(noComments.toLowerCase()).not.toContain('#047857');
+    // Token trạng thái khai một lần ở đầu tệp với đúng giá trị:
+    // trạng thái tốt trỏ về xanh mẫu 3, nền xám mẫu 3.
+    expect(noComments).toContain('--his-success: var(--his-mau3-blue);');
+    expect(noComments).toContain('--his-success-bg: var(--his-mau3-bg);');
     expect(noComments).toContain('--his-warning: #92400e;');
-    expect(contrast('047857', 'ffffff')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('003087', 'ffffff')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('003087', 'f0f4f5')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('92400e', 'ffffff')).toBeGreaterThanOrEqual(4.5);
   });
 

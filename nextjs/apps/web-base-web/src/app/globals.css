@@ -136,9 +136,12 @@ body {
   --his-sidebar-text: var(--his-mau3-surface);
   --his-sidebar-muted: var(--his-mau3-surface);
   --his-sidebar-group: var(--his-mau3-surface);
-  /* Trạng thái: luôn kèm chữ/icon, không dùng màu đơn độc. */
-  --his-success: #047857;
-  --his-success-bg: #ecfdf5;
+  /* Trạng thái: luôn kèm chữ/icon, không dùng màu đơn độc.
+     Vòng 53 S1: trạng thái tốt bỏ xanh lá lớp cũ, trả về một
+     xanh biển mẫu 3 #003087 trên nền xám #f0f4f5 (10,70:1,
+     đạt AA) để toàn tệp chỉ còn một xanh, trắng/xám chủ đạo. */
+  --his-success: var(--his-mau3-blue);
+  --his-success-bg: var(--his-mau3-bg);
   --his-warning: #92400e;
   --his-warning-bg: #fffbeb;
   --his-danger: #b91c1c;
@@ -746,13 +749,13 @@ body textarea:focus {
   width: 0.5rem;
   height: 0.5rem;
   border-radius: var(--his-radius-pill);
-  background-color: #047857;
-  box-shadow: 0 0 0 3px rgb(4 120 87 / 0.18);
+  background-color: var(--his-mau3-blue);
+  box-shadow: 0 0 0 3px rgb(0 48 135 / 0.18);
 }
 .his-sidebar .his-status-dot,
 .his-home-hero .his-status-dot {
-  background-color: #6ee7b7;
-  box-shadow: 0 0 0 3px rgb(110 231 183 / 0.22);
+  background-color: #ffffff;
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.22);
 }
 .his-status-dot--warn {
   background-color: var(--his-warning);
@@ -1621,8 +1624,8 @@ body {
   text-align: center;
 }
 
-/* Chữ trạng thái thẻ chỉ số trang chủ: viên thuốc kèm chữ, xanh lá
-   trạng thái khi đang kết nối và hổ phách khi chưa kết nối, luôn
+/* Chữ trạng thái thẻ chỉ số trang chủ: viên thuốc kèm chữ, xanh
+   biển mẫu 3 khi đang kết nối và hổ phách khi chưa kết nối, luôn
    đọc được thành chữ chứ không chỉ dựa vào chấm màu. */
 .his-kpi-status {
   display: inline-flex;
@@ -2412,13 +2415,13 @@ main .bg-white.rounded-2xl,
   box-shadow: none;
 }
 /* Vòng 43 S3: dải giới thiệu trang chủ nay nền trắng (lớp mẫu 3
-   ở trên), nên chấm trạng thái trong dải này không còn dùng xanh
-   lá/vàng rất nhạt vốn dành cho nền xanh đậm (chỉ khoảng 1,5:1
-   và 1,4:1 trên trắng, gần như không thấy). Trả về màu trạng
-   thái đậm kèm chữ: xanh lá trạng thái trên trắng 5,48:1, hổ
-   phách cảnh báo trên trắng 7,09:1, đều đạt AA và trên ngưỡng
-   3:1 của thành phần giao diện. Chấm trong thanh bên/thanh trên
-   nền xanh đậm giữ nguyên màu sáng như cũ. */
+   ở trên), nên chấm trạng thái trong dải này không còn dùng màu
+   rất nhạt vốn dành cho nền xanh đậm (chỉ khoảng 1,5:1 và 1,4:1
+   trên trắng, gần như không thấy). Trả về màu trạng thái đậm
+   kèm chữ; vòng 53 S1 token trạng thái tốt là xanh biển mẫu 3
+   #003087 trên trắng 11,85:1, hổ phách cảnh báo trên trắng
+   7,09:1, đều đạt AA và trên ngưỡng 3:1 của thành phần giao
+   diện. Chấm trong thanh bên/thanh trên nền xanh đậm là trắng. */
 .his-home-hero .his-status-dot {
   background-color: var(--his-success);
 }
@@ -2839,8 +2842,8 @@ main :where(svg, video, iframe, canvas) {
 /* Vòng 49 S2 web-base-web — rà khung mẫu 3 (thanh trên xanh đậm
    #003087, menu ngang trắng, không thanh bên, nội dung trải hết
    màn hình, trắng trong nghiêm túc, một màu xanh, không chuyển
-   màu) trên Shell/globals/trang chủ. Lệch chuẩn còn lại: chấm
-   trạng thái phiên ở chân trang trắng vẫn xanh lá #047857 của
+   màu) trên Shell/globals/trang chủ. Lệch chuẩn khi đó: chấm
+   trạng thái phiên ở chân trang trắng vẫn mang xanh lá của
    lớp cũ, trong khi chấm đang kết nối ở trang chủ đã là xanh
    mẫu 3 và chấm trên thanh trên là trắng — cùng một ý "đang
    hoạt động" mà ba màu. Nay chấm mặc định trả về một xanh
