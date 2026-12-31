@@ -3263,3 +3263,29 @@ html {
     --his-mau3-border: var(--his-mau3-control-border);
   }
 }
+
+/* Vòng 63 S5 web-base-web — rà CSS mẫu 3 (thanh trên xanh đậm
+   #003087, menu ngang trắng, không thanh bên, nội dung trải hết
+   màn hình, trắng/xám chủ đạo, một màu xanh, không chuyển màu).
+   Một khiếm khuyết thật còn lại ở lớp nền được sửa tối thiểu tại
+   đây, đặt cuối tệp để thắng lớp trước cùng độ ưu tiên, không
+   thêm mã màu mới: điều khiển tắt theo disabled gốc hoặc
+   aria-disabled còn mang độ mờ 0,7 của tiện ích tại chỗ (hai ô
+   tích lưới CRUD, ô mật khẩu khi đang gửi). Tương phản cưỡng
+   bức chỉ cưỡng bức màu, bóng đổ và nền, không cưỡng bức độ mờ,
+   nên chữ hệ thống GrayText của vòng 62 vẫn bị pha loãng thêm
+   vào nền Canvas; người dùng yêu cầu tăng tương phản cũng nhận
+   chữ điều khiển tắt mờ chồng lên chữ xám sẵn có, ngược yêu
+   cầu của họ. Nơi khác trong portal đã tự trả độ mờ về 1 tại
+   chỗ khi tương phản cưỡng bức, vòng này nâng thành lớp nền
+   chung cho mọi điều khiển tắt. Trạng thái tắt vẫn phân biệt
+   bằng chữ/viền GrayText khi cưỡng bức, chữ xám và con trỏ cấm
+   khi tăng tương phản, không dựa vào độ mờ đơn độc. Bộ chọn
+   kèm thuộc tính lớp đạt cùng độ ưu tiên với tiện ích độ mờ
+   tại chỗ và đứng cuối tệp nên thắng khi hòa. */
+@media (forced-colors: active), (prefers-contrast: more) {
+  [class]:disabled,
+  [class][aria-disabled='true'] {
+    opacity: 1;
+  }
+}
