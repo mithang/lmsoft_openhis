@@ -6357,3 +6357,101 @@ html {
     font-size: 16px;
   }
 }
+
+/* Vòng 90 S5 web-base-web — rà CSS mẫu 3 (thanh trên xanh đậm
+   #003087, menu ngang trắng, không thanh bên, nội dung trải hết
+   màn hình, trắng trong nghiêm túc, một màu xanh, không chuyển
+   màu). Năm phần còn sót của năm chế độ hiển thị được sửa tối
+   thiểu tại đây, đặt cuối tệp để thắng lớp trước cùng độ ưu
+   tiên, không thêm mã màu mới:
+   (1) lớp nền mới trả mọi liên kết nội dung về màu liên kết hệ
+   thống khi tương phản cưỡng bức, chưa khai trạng thái đã thăm
+   hay đang bấm nên hai trạng thái đó trùng màu liên kết thường;
+   (2) nhãn ô tích khai viền trong suốt chưa từng được lớp nào
+   chạm tới, nên khi tăng tương phản ranh giới nhãn chưa tích
+   vẫn vô hình trên nền trắng;
+   (3) in ấn các vòng trước mới trả đen cho chữ tối khai thường,
+   khai hoa và biến thể có tiền tố, chữ nhãn chỉ đậm khi ô đã
+   tích vẫn in xám đậm;
+   (4) giảm chuyển động vòng 73 tới 89 đã rút phần tử giả trong
+   trang, do trình duyệt tự vẽ và trạng thái riêng của từng họ
+   trình duyệt, chưa chạm ba trạng thái chuẩn tự điền, hợp lệ
+   và không hợp lệ sau khi người dùng đã tương tác;
+   (5) chữ ô tìm kiếm đã ghim 16px, nhưng nút xóa do họ WebKit
+   tự vẽ trong ô tìm vẫn giữ cỡ chữ nhỏ tại chỗ khi chạm. */
+
+/* (1) Liên kết nội dung đã thăm và đang bấm trả đúng màu hệ
+   thống dành cho từng trạng thái như liên kết thường đã trả
+   màu liên kết hệ thống ở lớp nền, nên người dùng phân biệt
+   được trang đã mở; liên kết dạng nút có nền không bị chạm
+   tới như quy tắc liên kết lớp nền, và đang bấm đứng sau đã
+   thăm để thắng khi liên kết vừa đã thăm vừa đang được bấm. */
+@media (forced-colors: active) {
+  main a:visited:not([class*='bg-']):not(.his-btn):not(.his-btn-primary) {
+    color: VisitedText;
+  }
+  main a:active:not([class*='bg-']):not(.his-btn):not(.his-btn-primary) {
+    color: ActiveText;
+  }
+}
+
+/* (2) Tăng tương phản: nhãn viền trong suốt đậm về viền điều
+   khiển mẫu 3 nên ranh giới nhãn chưa tích hiện rõ trên nền
+   trắng. Chỉ khớp nhãn nên vạch trên trong suốt của mục điều
+   hướng nhanh chưa chọn không bị chạm tới, và viền một xanh
+   khi đã tích hay di chuột vẫn thắng nhờ độ ưu tiên của tiện
+   ích tại chỗ. */
+@media (prefers-contrast: more) {
+  label[class~='border-transparent'] {
+    border-color: var(--his-mau3-control-border);
+  }
+}
+
+/* (3) In ấn chỉ còn nội dung trên giấy trắng: chữ nhãn đã tích
+   trả đen như chữ tối các vòng trước, nên nhãn đang chọn còn
+   rõ trên giấy đen trắng. */
+@media print {
+  [class~='has-[:checked]:text-[#212b32]']:has(:checked) {
+    color: black;
+  }
+}
+
+/* (4) Giảm chuyển động rút cả thời lượng, độ trễ và số vòng lặp
+   của ba trạng thái chuẩn tự điền, hợp lệ và không hợp lệ sau
+   tương tác về gần như không và một vòng, khớp vòng 44 và 73
+   tới 89, nên trạng thái cuối hiện ngay. Tách từng trạng thái
+   thành khối riêng để trình duyệt không hiểu một trạng thái
+   không bỏ cả khối; trạng thái hiển thị cuối giữ nguyên. */
+@media (prefers-reduced-motion: reduce) {
+  *:autofill {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0.01ms !important;
+  }
+  *:user-invalid {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0.01ms !important;
+  }
+  *:user-valid {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0.01ms !important;
+  }
+}
+
+/* (5) Mọi thiết bị có bất kỳ con trỏ thô nào đều nhận nút xóa
+   tìm họ WebKit tối thiểu 16px như chữ ô tìm kiếm, chống trình
+   duyệt di động tự phóng to và giữ nút dễ chạm; máy tính chỉ
+   có chuột giữ cỡ chữ tại chỗ. */
+@media (any-pointer: coarse) {
+  body input[type='search']::-webkit-search-cancel-button {
+    font-size: 16px;
+  }
+}
