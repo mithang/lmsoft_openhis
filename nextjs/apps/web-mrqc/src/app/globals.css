@@ -202,7 +202,10 @@ summary {
 @media (max-width: 767px) {
   input:not([type='checkbox']):not([type='radio']),
   select,
-  textarea {
+  textarea,
+  /* Vòng 3 S5: vùng soạn thảo contenteditable cũng bị iOS phóng to
+     khi cỡ chữ dưới 16px như ô nhập thường. */
+  [contenteditable] {
     font-size: 16px;
   }
 }
@@ -214,7 +217,8 @@ summary {
 @media (hover: none) and (pointer: coarse) {
   input:not([type='checkbox']):not([type='radio']),
   select,
-  textarea {
+  textarea,
+  [contenteditable] {
     font-size: 16px;
   }
 }
@@ -226,12 +230,16 @@ summary {
   :root {
     --his-mau3-muted: var(--his-mau3-text);
     --his-mau3-border: var(--his-mau3-control-border);
+    /* Vòng 3 S5: viền điều khiển và thanh cuộn cũng đậm lên mức chữ
+       chính, không chỉ chữ phụ và viền thường. */
+    --his-mau3-control-border: var(--his-mau3-text);
   }
   :focus-visible {
     outline-width: 4px;
   }
   main a {
     text-decoration: underline;
+    text-decoration-thickness: 2px;
     text-underline-offset: 2px;
   }
 }
@@ -241,7 +249,9 @@ summary {
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  /* Vòng 3 S5: nền mờ của hộp thoại cũng là chuyển động cần giảm. */
+  *::backdrop {
     animation-duration: 0.01ms !important;
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
@@ -291,9 +301,22 @@ summary {
   /* Vòng 2 S5: mục điều hướng đang chọn theo ngữ nghĩa aria-current
      (không chỉ dựa vào class nền), phần tử bị khóa và chữ gợi ý về
      GrayText, ô chọn và đoạn đánh dấu theo Highlight. */
-  [aria-current='page'] {
+  [aria-current='page'],
+  /* Vòng 3 S5: aria-current mọi giá trị thật, cùng nút bật/tắt và
+     thẻ đang chọn (aria-pressed/aria-selected trong src) — nền màu
+     của component bị hệ thống loại bỏ nên phải theo Highlight mới
+     còn phân biệt được trạng thái đang chọn. */
+  [aria-current]:not([aria-current='false']),
+  [aria-pressed='true'],
+  [aria-selected='true'] {
     background: Highlight;
     color: HighlightText;
+  }
+  details {
+    border-color: CanvasText;
+  }
+  summary {
+    color: CanvasText;
   }
   button:disabled,
   input:disabled,
@@ -317,8 +340,11 @@ summary {
   hr {
     border-color: CanvasText;
   }
+  /* Vòng 3 S5: outline đầy đủ vì vòng focus bằng box-shadow của
+     component bị hệ thống loại bỏ ở chế độ này. */
   :focus-visible {
-    outline-color: Highlight;
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
   }
   ::selection {
     background: Highlight;
@@ -330,11 +356,18 @@ summary {
    bảng hiện đủ cột, không cắt khung cuộn (cùng mẫu CIS/EMR/MRMS). */
 @media print {
   @page {
+    /* Vòng 3 S5: khổ giấy A4 là khổ in bệnh viện tại Việt Nam. */
+    size: A4;
     margin: 16mm;
   }
   aside,
   /* Vòng 2 S5: điều hướng ngoài aside (nếu có) cũng không in;
-     header trong main là tiêu đề trang nên giữ lại. */
+     header trong main là tiêu đề trang nên giữ lại.
+     Vòng 3 S5: thanh trên của Shell (header ngoài main, chữ trắng
+     trên xanh) và menu hệ thống dạng details ngoài main trước đây
+     vẫn lọt vào bản in; ẩn cả hai, nội dung trong main giữ nguyên. */
+  header:not(main header),
+  details:not(main details),
   nav,
   button,
   form,
@@ -401,7 +434,9 @@ summary {
   }
   h1,
   h2,
-  h3 {
+  h3,
+  /* Vòng 3 S5: chú thích bảng đi cùng bảng, không ở lại cuối trang. */
+  caption {
     break-after: avoid;
   }
   tr {
