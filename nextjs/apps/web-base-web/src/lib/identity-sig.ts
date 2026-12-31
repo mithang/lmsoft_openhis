@@ -226,7 +226,12 @@ function foldIdentityKey(key: string): string {
         ? '\u0001'
         : (LEET_TO_LETTER[ch] ?? ch),
     )
-    .replace(/[^\p{L}\p{N}\u0001]+/gu, '');
+    // Vòng 93 S7: tách theo dấu mốc rồi lọc từng đoạn —
+    // regex chứa ký tự điều khiển bị lint no-control-regex
+    // chặn build; dấu mốc vẫn được giữ nguyên như cũ.
+    .split('\u0001')
+    .map((part) => part.replace(/[^\p{L}\p{N}]+/gu, ''))
+    .join('\u0001');
 }
 
 /**
