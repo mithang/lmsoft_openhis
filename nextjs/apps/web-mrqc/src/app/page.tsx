@@ -121,7 +121,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <header className="mb-6">
         <h1 className="text-2xl font-bold text-slate-900">Tổng quan — Kiểm soát chất lượng hồ sơ bệnh án</h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 break-words text-sm text-slate-600">
           Xin chào <strong>{operator.userName ?? operator.userCode ?? ''}</strong>
           {operator.userCode ? ` (${operator.userCode})` : ''} — dữ liệu thật từ hệ thống gốc.
           Menu hiển thị theo vai trò của tài khoản đăng nhập.
@@ -174,13 +174,13 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           <ul className="divide-y divide-slate-100">
             {qcModules.map((m) => (
               <li key={m.href} className="flex flex-wrap items-start justify-between gap-2 py-3">
-                <div>
+                <div className="min-w-0">
                   <Link prefetch={false} href={m.href} aria-label={`${m.name} — trạng thái ${m.status.toLowerCase()}`} className="inline-flex min-h-[44px] items-center font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
                     {m.name}
                   </Link>
                   <p className="text-sm text-slate-600">{m.desc}</p>
                 </div>
-                <span className={`rounded-md border px-2 py-1 text-sm font-semibold ${m.status.startsWith('DỮ LIỆU THẬT') ? 'border-[#003087] bg-[#F0F4F5] text-[#003087]' : 'border-red-800 bg-white text-red-800'}`}>{m.status}</span>
+                <span className={`max-w-full break-words rounded-md border px-2 py-1 text-sm font-semibold ${m.status.startsWith('DỮ LIỆU THẬT') ? 'border-[#003087] bg-[#F0F4F5] text-[#003087]' : 'border-red-800 bg-white text-red-800'}`}>{m.status}</span>
               </li>
             ))}
           </ul>
@@ -230,7 +230,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               id="yplx"
               name="yplx"
               defaultValue={yplx ? String(yplx) : ''}
-              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
+              className="min-h-[44px] max-w-full rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
             >
               <option value="">Tất cả loại thuốc</option>
               <option value="1">Thuốc tây</option>

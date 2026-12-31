@@ -299,7 +299,7 @@ export function UsersClient() {
             className="min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+        <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium text-slate-800">
           Khoa
           <select
             data-testid="nguoi-dung-dept"
@@ -337,7 +337,7 @@ export function UsersClient() {
         >
           Tài khoản: {order === 'asc' ? 'A → Z' : 'Z → A'}
         </button>
-        <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+        <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium text-slate-800">
           Số dòng / trang
           <select
             data-testid="nguoi-dung-pagesize"
@@ -358,7 +358,7 @@ export function UsersClient() {
       </form>
 
       {deptError ? (
-        <div className="mb-2 text-sm text-red-700" data-testid="nguoi-dung-dept-error">
+        <div className="mb-2 break-words text-sm text-red-700" data-testid="nguoi-dung-dept-error">
           <span role="alert">
             {deptError} Chưa tải đủ danh sách khoa. Danh sách khoa để lọc chưa tải được — mục “Tất cả khoa” ở trên
             không có nghĩa là tổ chức chưa có khoa nào.
@@ -379,7 +379,7 @@ export function UsersClient() {
         </p>
       ) : null}
       {keywordChanged && !loading ? (
-        <p className="mb-2 text-sm text-slate-600" role="status">
+        <p className="mb-2 break-words text-sm text-slate-600" role="status">
           Từ khóa trên biểu mẫu đã thay đổi nhưng chưa được tìm; kết quả bên dưới vẫn thuộc lần tìm trước
           {appliedKeyword.trim() ? ` với từ khóa “${appliedKeyword.trim()}”` : ' (không lọc từ khóa)'}. Bấm Tìm
           kiếm để áp dụng.
@@ -405,7 +405,7 @@ export function UsersClient() {
               Đang tải lại… Bảng bên dưới là kết quả của lần tải trước, chưa phải điều kiện đang yêu cầu.
             </p>
           ) : null}
-      <p className="mb-2 text-sm text-slate-600" role="status" data-testid="nguoi-dung-count">
+      <p className="mb-2 break-words text-sm text-slate-600" role="status" data-testid="nguoi-dung-count">
         Tổng số: {rows.length} / {total} người dùng
         {loaded?.keyword.trim() ? ` — khớp từ khóa đã tải “${loaded.keyword.trim()}”` : ''}
         {deptLabel ? ` — khoa ${deptLabel}` : ''}
@@ -486,7 +486,7 @@ export function UsersClient() {
         />
       </div>
 
-      <nav className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600" aria-label="Phân trang danh sách người dùng" data-testid="nguoi-dung-pagination">
+      <nav className="mt-2 flex flex-wrap items-center gap-2 break-words text-sm text-slate-600" aria-label="Phân trang danh sách người dùng" data-testid="nguoi-dung-pagination">
         Trang {loaded?.page ?? page} / {totalPages} — tổng {total} người dùng{loading ? ' (đang tải lại, trang/tổng này là của lần tải trước)' : ''}.
         <button
           type="button"
