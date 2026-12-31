@@ -280,6 +280,25 @@ function copyOperator(operator: OperatorModel): OperatorModel {
 }
 
 /**
+ * Vòng 63 S1: chụp bản sao operator đúng một lần trước mọi
+ * chốt danh tính, và chốt/lưu trên chính bản sao đó. Trước
+ * đây chốt đọc operator sống rồi copyOperator đọc lại để lưu:
+ * danh tính chỉ kế thừa từ prototype qua chốt mint nhưng bản
+ * sao chỉ có thuộc tính riêng nên record trắng danh tính vẫn
+ * mint (trái chốt vòng 27), getter đổi giá trị giữa hai lần
+ * đọc thì chốt thấy một người, store giữ người khác — cập
+ * nhật/xoay lách cả chốt chứng minh cùng người vòng 62.
+ * Operator không phải object -> null fail-closed như trắng
+ * danh tính; mảng chụp thành object không danh tính.
+ */
+function snapshotOperator(
+  operator: OperatorModel | null | undefined,
+): OperatorModel | null {
+  if (!operator || typeof operator !== 'object') return null;
+  return copyOperator(operator);
+}
+
+/**
  * Vòng 27 S5: danh tính thật là một trong hai mã userId/userCode
  * không trắng, như hợp đồng UALogin gốc — phiên trắng danh tính
  * không được mint (createSession) hay xoay sang (rotateSessionId).
@@ -378,7 +397,9 @@ export function createSession(operator: OperatorModel): { id: string; expiresAt:
   // mint phiên trần không ký (fail-closed, mẫu hosp dot-2817).
   const secretError = productionSessionSecretError();
   if (secretError) throw new Error(secretError);
-  if (!hasOperatorIdentity(operator)) {
+  // Vòng 63 S1: kiểm chứng đúng bản sao sẽ lưu (snapshotOperator).
+  const snapshot = snapshotOperator(operator);
+  if (!snapshot || !hasOperatorIdentity(snapshot)) {
     throw new Error('Phiên đăng nhập thiếu mã người dùng');
   }
   const id = randomUUID();
@@ -386,7 +407,7 @@ export function createSession(operator: OperatorModel): { id: string; expiresAt:
   makeRoomForSession(now);
   const expiresAt = now + SESSION_TTL_MS;
   store.set(id, {
-    operator: copyOperator(operator),
+    operator: snapshot,
     createdAt: now,
     expiresAt,
     cookieIssuedAt: now,
@@ -431,21 +452,23 @@ export function getSession(id: string | undefined | null): OperatorModel | null 
  * tại chỗ chỉ cho cùng một người, đổi người phải mint phiên
  * mới như login/sso-adopt. Vòng 62 S1: operator không chứng
  * minh được cùng người (không trường danh tính nào chồng
- * khớp) cũng -> false.
+ * khớp) cũng -> false. Vòng 63 S1: chốt và lưu trên cùng
+ * một bản sao chụp một lần (snapshotOperator).
  */
 export function updateSessionOperator(
   presentedId: string | undefined | null,
   operator: OperatorModel,
 ): boolean {
-  if (!hasOperatorIdentity(operator)) return false;
+  const snapshot = snapshotOperator(operator);
+  if (!snapshot || !hasOperatorIdentity(snapshot)) return false;
   const bareId = resolvePresentedSessionId(presentedId);
   if (!bareId) return false;
   const rec = store.get(bareId);
   if (!rec) return false;
   const now = Date.now();
   if (rec.expiresAt < now) { store.delete(bareId); return false; }
-  if (!identityProvesSamePerson(rec.operator, operator)) return false;
-  rec.operator = preserveKnownIdentity(rec.operator, operator);
+  if (!identityProvesSamePerson(rec.operator, snapshot)) return false;
+  rec.operator = preserveKnownIdentity(rec.operator, snapshot);
   slideRecord(rec, now);
   touchRecord(bareId, rec);
   return true;
@@ -472,27 +495,33 @@ export function updateSessionOperator(
  * id sau đổi mật khẩu chỉ cho đúng người của phiên, đổi người
  * phải mint phiên mới như login/sso-adopt. Vòng 62 S1:
  * operator không chứng minh được cùng người (không trường
- * danh tính nào chồng khớp) cũng -> null.
+ * danh tính nào chồng khớp) cũng -> null. Vòng 63 S1: chốt
+ * và lưu trên cùng một bản sao chụp một lần
+ * (snapshotOperator).
  */
 export function rotateSessionId(
   presentedId: string | undefined | null,
   operator?: OperatorModel,
 ): { id: string; expiresAt: number } | null {
-  if (operator !== undefined && !hasOperatorIdentity(operator)) return null;
+  const snapshot =
+    operator === undefined ? undefined : snapshotOperator(operator);
+  if (snapshot !== undefined && (!snapshot || !hasOperatorIdentity(snapshot))) {
+    return null;
+  }
   const bareId = resolvePresentedSessionId(presentedId);
   if (!bareId) return null;
   const rec = store.get(bareId);
   if (!rec) return null;
   const now = Date.now();
   if (rec.expiresAt < now) { store.delete(bareId); return null; }
-  if (operator !== undefined && !identityProvesSamePerson(rec.operator, operator)) {
+  if (snapshot && !identityProvesSamePerson(rec.operator, snapshot)) {
     return null;
   }
   const id = randomUUID();
   store.delete(bareId);
   const next: SessionRecord = {
-    operator: operator
-      ? preserveKnownIdentity(rec.operator, operator)
+    operator: snapshot
+      ? preserveKnownIdentity(rec.operator, snapshot)
       : copyOperator(rec.operator),
     createdAt: rec.createdAt,
     expiresAt: rec.expiresAt,
