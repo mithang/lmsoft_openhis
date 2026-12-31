@@ -143,9 +143,11 @@ export function ChangePasswordClient({
       id="change-password-panel"
       tabIndex={-1}
       aria-busy={busy || undefined}
-      className="mt-4 w-full max-w-none rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-5 shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] sm:p-6"
+      className="mt-4 w-full max-w-none rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-5 shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus:ring-2 focus:ring-[#003087] focus:ring-offset-2 focus:forced-colors:!outline focus:forced-colors:!outline-2 focus:forced-colors:!outline-offset-2 focus:forced-colors:!outline-[Highlight] focus-visible:forced-colors:outline-[Highlight] sm:p-6"
       aria-labelledby="change-password-heading"
     >
+      {/* Vòng 91 S2: section bổ sung ring khi nhận tiêu điểm và
+          viền forced-colors như thông báo lỗi/thành công cùng tệp. */}
       {/* Vòng 46 S3 (a11y): section tabIndex -1 nay có viền tiêu
           điểm khi nhận focus và lấy tên từ chính tiêu đề h2 qua
           aria-labelledby thay aria-label trùng chữ tiêu đề. */}
