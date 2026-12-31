@@ -20,6 +20,19 @@ export function OrgsClient() {
   // dot-3397: thử tải lại tại chỗ khi lỗi.
   const [reloadSeq, setReloadSeq] = useState(0);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
+  // Vòng 95 S3 a11y (residual vòng 94 ở cặp song sinh
+  // SystemAppsClient): parser chỉ chặn trùng organizeId
+  // không trống nên nhiều dòng organizeId='' + name=''
+  // cùng hợp lệ, nhưng khóa dòng cũ `organizeId || name`
+  // thành '' trùng nhau (React tái dùng sai DOM,
+  // aria-expanded/tiêu điểm nút Xem gắn nhầm dòng), hai
+  // dòng trùng tên cũng trùng khóa, data-testid nút Xem
+  // hằng số mọi dòng và tên truy cập nút Xem/Đóng của
+  // mọi dòng chưa đặt tên giống hệt nhau. Nay dòng không
+  // mã khóa/testid kèm chỉ số như vòng 94, dòng chưa đặt
+  // tên phân biệt bằng vị trí dòng trong danh sách gốc
+  // (không bịa tên, không hiện GUID organizeId dot-1410);
+  // dòng có tên giữ nguyên nhãn cũ.
   // Vòng 66 S3 a11y: nút Xem là nút mở/đóng (disclosure,
   // aria-expanded) nên bấm lại chính dòng đang mở phải đóng
   // panel — trước đây bấm lại vẫn giữ nguyên panel trong khi
@@ -186,8 +199,8 @@ export function OrgsClient() {
               render: (r: Org) => (
                 <button
                   type="button"
-                  data-testid="org-detail-btn"
-                  aria-label={`Xem chi tiết cơ sở ${r.name || '(chưa đặt tên)'}`}
+                  data-testid={r.organizeId ? `org-detail-btn-${r.organizeId}` : `org-detail-btn-chua-co-ma-${(orgs ?? []).indexOf(r)}`}
+                  aria-label={r.name ? `Xem chi tiết cơ sở ${r.name}` : `Xem chi tiết cơ sở (chưa đặt tên) — dòng ${(orgs ?? []).indexOf(r) + 1} trong danh sách cơ sở`}
                   aria-expanded={selected !== null && selected === r}
                   aria-controls={selected !== null && selected === r ? 'org-detail-panel' : undefined}
                   onClick={(e) => { detailTriggerRef.current = e.currentTarget; const idx = (orgs ?? []).indexOf(r); setSelectedIdx((prev) => (prev === idx ? null : idx)); }}
@@ -199,7 +212,7 @@ export function OrgsClient() {
             },
           ]}
           rows={filtered}
-          getRowKey={(r: Org) => r.organizeId || r.name}
+          getRowKey={(r: Org) => r.organizeId || `chua-co-ma-${(orgs ?? []).indexOf(r)}`}
           emptyTitle={orgs.length === 0 ? 'Chưa có cơ sở nào' : 'Không tìm thấy cơ sở nào'}
           emptyDescription={
             orgs.length === 0
@@ -217,10 +230,10 @@ export function OrgsClient() {
           data-testid="org-detail"
         >
           <div className="flex w-full min-w-0 max-w-none flex-col items-start gap-2 bg-white text-left">
-            <h2 id="org-detail-title" className="min-w-0 break-words text-lg font-semibold text-[#212b32]">{selected.name || '(chưa đặt tên)'}</h2>
+            <h2 id="org-detail-title" className="min-w-0 break-words text-lg font-semibold text-[#212b32]">{selected.name || `(chưa đặt tên) — dòng ${(selectedIdx ?? 0) + 1} trong danh sách cơ sở`}</h2>
             <button
               type="button"
-              aria-label={`Đóng chi tiết cơ sở ${selected.name || '(chưa đặt tên)'}`}
+              aria-label={selected.name ? `Đóng chi tiết cơ sở ${selected.name}` : `Đóng chi tiết cơ sở (chưa đặt tên) — dòng ${(selectedIdx ?? 0) + 1} trong danh sách cơ sở`}
               onClick={() => { setSelectedIdx(null); if (detailTriggerRef.current && (getComputedStyle(detailTriggerRef.current).visibility === 'hidden' || getComputedStyle(detailTriggerRef.current).visibility === 'collapse' || detailTriggerRef.current.getClientRects().length === 0 || detailTriggerRef.current.closest('[inert],[aria-hidden="true"]'))) detailTriggerRef.current = null; if (!detailTriggerRef.current && !isFocusableTarget(searchRef.current)) focusMain(); else if (detailTriggerRef.current?.isConnected) detailTriggerRef.current.focus(); else searchRef.current?.focus(); }}
               className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-sm border border-[#768692] bg-white px-3 text-sm font-semibold text-[#212b32] transition hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:forced-colors:outline-[Highlight]"
             >
