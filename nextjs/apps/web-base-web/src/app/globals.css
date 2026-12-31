@@ -2633,3 +2633,99 @@ main .overflow-x-auto {
     scroll-behavior: auto !important;
   }
 }
+
+/* Vòng 45 S5 web-base-web — rà CSS mẫu 3 (thanh trên xanh đậm
+   #003087, menu ngang dính trên, không thanh bên, nội dung trải
+   hết màn hình, trắng trong nghiêm túc, một màu xanh, không
+   chuyển màu). Ngoặc nhọn cân bằng, chú thích đóng đúng, màu
+   hiệu lực cuối tệp vẫn chỉ xanh #003087 trên trắng/xám mẫu 3
+   cộng màu trạng thái kèm chữ. Bốn khiếm khuyết thật còn lại ở
+   lớp nền được sửa tối thiểu tại đây, đặt cuối tệp để thắng lớp
+   trước cùng độ ưu tiên, không đổi màu, không đổi bề rộng nội
+   dung: (1) chỉ có đệm cuộn phía trên cho menu ngang dính, chưa
+   có đệm cuộn phía dưới nên phần tử nhận tiêu điểm bằng bàn
+   phím hoặc neo cuối trang bị thanh điều hướng nhanh cố định
+   dưới cùng che mất trên điện thoại/máy tính bảng; (2) chiều
+   cao khung dùng đơn vị vh cũ (min-h-screen của khung và
+   max-h 70vh của danh mục thả xuống/khung bảng cuộn) tính cả
+   vùng sau thanh địa chỉ trình duyệt di động nên đáy khung và
+   mục cuối danh mục có thể nằm ngoài vùng nhìn thấy; (3) vòng
+   tiêu điểm của nút/liên kết trong khung bảng cuộn ngang lệch
+   ra ngoài 2px nên bị khung cuộn cắt mất ở hai mép trái/phải;
+   (4) ô nhập chữ nhỏ hơn 16px trên điện thoại khiến trình duyệt
+   di động tự phóng to khi chạm vào ô, làm lệch khung nội dung
+   trải hết màn hình. */
+
+/* (1) Đệm cuộn phía dưới bằng chiều cao thanh điều hướng nhanh
+   cố định (56px) cộng vùng an toàn và khoảng thở, chỉ dưới
+   1024px nơi thanh này hiện (lg:hidden trong Shell); máy tính
+   không có thanh cố định dưới nên không cần đệm. Đệm phía trên
+   5rem cho menu ngang dính đã có ở lớp trước, giữ nguyên. */
+@media (width < 1024px) {
+  html {
+    scroll-padding-bottom: calc(
+      var(--his-bottom-nav-height) + env(safe-area-inset-bottom) + 0.75rem
+    );
+  }
+}
+
+/* (2) Chiều cao theo vùng nhìn thấy thật dvh, khai vh trước làm
+   dự phòng cho trình duyệt cũ. Selector lớp thắng tiện ích
+   min-h-screen/max-h cùng độ ưu tiên nhờ đứng cuối tệp; danh
+   mục thả xuống của menu ngang và danh mục điện thoại giữ tối
+   đa 70 phần trăm vùng nhìn thấy thật, khung bảng cuộn giữ
+   nguyên trần 640px và tỉ lệ 62 phần trăm trên điện thoại hẹp
+   như lớp trước, chỉ đổi đơn vị đo. */
+.his-shell,
+.his-login-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.his-menubar .his-menu-details > ul,
+.his-menubar .his-nav-details > nav {
+  max-height: 70vh;
+  max-height: 70dvh;
+}
+.his-crud-scroll,
+.his-crud-table > div {
+  max-height: min(70vh, 640px);
+  max-height: min(70dvh, 640px);
+}
+@media (width < 640px) {
+  .his-crud-scroll,
+  .his-crud-table > div {
+    max-height: min(62vh, 520px);
+    max-height: min(62dvh, 520px);
+  }
+}
+
+/* (3) Vòng tiêu điểm vẽ vào trong mép phần tử khi nằm trong
+   khung cuộn ngang, nên không bị khung cắt ở mép trái/phải;
+   vẫn viền 3px xanh đậm #003087 như lớp mẫu 3, tương phản
+   trên trắng 11,85:1. Khung cuộn tự nhận tiêu điểm cũng vậy. */
+.his-crud-table :where(button, a):focus-visible,
+.his-crud-scroll:focus-visible,
+main .overflow-x-auto:focus-visible {
+  outline: 3px solid #003087;
+  outline-offset: -3px;
+  box-shadow: none;
+}
+
+/* (4) Điện thoại hẹp: chữ trong ô nhập, ô chọn và vùng chữ tối
+   thiểu 16px để trình duyệt di động không tự phóng to khi chạm
+   vào ô. Selector đủ nặng để thắng tiện ích cỡ chữ tại chỗ;
+   ô tích, ô chọn tròn, ô ẩn, thanh trượt, ô màu và ô tệp giữ
+   kích thước riêng như lớp điều khiển vòng 44. Chiều cao tối
+   thiểu 44px đã có nên ô không bị chật chữ. */
+@media (width < 640px) {
+  main
+    input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not(
+      [type='range']
+    ):not([type='color']):not([type='file']),
+  main select[class],
+  main textarea[class],
+  main select,
+  main textarea {
+    font-size: 16px;
+  }
+}
