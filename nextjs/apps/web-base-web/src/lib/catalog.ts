@@ -1156,8 +1156,29 @@ export function catalogOk(
       throw new TypeError('Dữ liệu danh mục chứa lỗ');
     }
   }
-  const { ok: _ok, data: _data, total: _total, source: _source, ...rest } =
-    extra ?? {};
+  // Vòng 71 S7 sửa build: lọc khóa dự trữ bằng Reflect.ownKeys
+  // + Object.fromEntries thay destructure _ok/_data/_total/
+  // _source (biến thừa bị lint no-unused-vars, rule gốc không
+  // có ignore pattern cho rest-sibling). fromEntries định nghĩa
+  // thuộc tính riêng nên __proto__ trong extra không đổi
+  // prototype, khóa symbol/không liệt kê giữ đúng như rest cũ
+  // (chỉ khóa liệt kê được sao), getter chỉ gọi một lần.
+  const extraSource = extra ?? {};
+  const rest = Object.fromEntries(
+    Reflect.ownKeys(extraSource)
+      .filter(
+        (key) =>
+          key !== 'ok' &&
+          key !== 'data' &&
+          key !== 'total' &&
+          key !== 'source' &&
+          Object.prototype.propertyIsEnumerable.call(extraSource, key),
+      )
+      .map((key) => [
+        key,
+        (extraSource as Record<string | symbol, unknown>)[key],
+      ]),
+  );
   return NextResponse.json(
     {
       ok: true,
