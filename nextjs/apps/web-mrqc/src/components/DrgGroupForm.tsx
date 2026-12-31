@@ -206,7 +206,7 @@ export function DrgGroupForm() {
           <label className="block">
             <span className="text-sm font-medium text-slate-700">Số hồ sơ</span>
             <input
-              className="mt-1 block w-48 rounded-md border border-slate-300 px-3 py-2 text-sm"
+              className="mt-1 block min-h-[44px] w-48 rounded-md border border-slate-300 px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
               value={zyh}
               onChange={(e) => setZyh(e.target.value)}
               placeholder="01000"
@@ -217,7 +217,7 @@ export function DrgGroupForm() {
           <button
             type="submit"
             disabled={phase === 'loading'}
-            className="rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+            className="min-h-[44px] rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] disabled:opacity-50"
           >
             {phase === 'loading' ? 'Đang nhóm…' : 'Nhóm DRG'}
           </button>
@@ -310,7 +310,7 @@ export function DrgGroupForm() {
           type="button"
           onClick={() => void runBatch()}
           disabled={batchPhase === 'loading'}
-          className="mt-3 rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+          className="mt-3 min-h-[44px] rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] disabled:opacity-50"
         >
           {batchPhase === 'loading' ? 'Đang nhóm…' : 'Chạy nhóm hàng loạt (2 hồ sơ mẫu kiểm chứng)'}
         </button>

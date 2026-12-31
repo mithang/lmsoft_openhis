@@ -111,14 +111,15 @@ export function DonXinClient() {
           <button
             key={s.value}
             type="button"
+            aria-pressed={status === s.value}
             onClick={() => {
               setStatus(s.value);
               setMessage(null);
               setError(null);
               void load(s.value);
             }}
-            className={`min-h-[44px] rounded-full border px-4 text-sm font-medium ${
-              status === s.value ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-300 bg-white text-slate-700'
+            className={`min-h-[44px] rounded-full border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${
+              status === s.value ? 'border-[#003087] bg-[#003087] text-white' : 'border-slate-300 bg-white text-slate-700'
             }`}
           >
             {s.label}
@@ -157,18 +158,21 @@ export function DonXinClient() {
               render: (r: Row) => {
                 const id = trimmedCode(r.Id);
                 return trimmedCode(r.ApplyStatus) === '0' && id !== '' ? (
-                  <input
-                    type="checkbox"
-                    aria-label={`Chọn đơn ${fmt(r.Id)}`}
-                    checked={checked.has(id)}
-                    onChange={(e) => {
-                      const next = new Set(checked);
-                      if (e.target.checked) next.add(id);
-                      else next.delete(id);
-                      setChecked(next);
-                    }}
-                    className="h-5 w-5"
-                  />
+                  // MRQC r1 S3: vùng chạm 44px quanh ô kiểm 20px.
+                  <label className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      aria-label={`Chọn đơn ${fmt(r.Id)}`}
+                      checked={checked.has(id)}
+                      onChange={(e) => {
+                        const next = new Set(checked);
+                        if (e.target.checked) next.add(id);
+                        else next.delete(id);
+                        setChecked(next);
+                      }}
+                      className="h-5 w-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                    />
+                  </label>
                 ) : (
                   '—'
                 );

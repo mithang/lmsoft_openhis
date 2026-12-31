@@ -342,14 +342,15 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
           <button
             key={s.value}
             type="button"
+            aria-pressed={status === s.value}
             onClick={() => {
               setStatus(s.value);
               setMessage(null);
               setError(null);
               void loadSent(s.value);
             }}
-            className={`min-h-[44px] rounded-full border px-4 text-sm font-medium ${
-              status === s.value ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-300 bg-white text-slate-700'
+            className={`min-h-[44px] rounded-full border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${
+              status === s.value ? 'border-[#003087] bg-[#003087] text-white' : 'border-slate-300 bg-white text-slate-700'
             }`}
           >
             {s.label}

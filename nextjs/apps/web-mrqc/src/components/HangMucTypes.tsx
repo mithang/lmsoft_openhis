@@ -77,7 +77,7 @@ export function HangMucTypes() {
     <section aria-label="Cây loại mẫu bệnh án" className="mt-4" data-testid="hang-muc-types">
       <p className="mb-2 text-sm text-slate-600" data-testid="hang-muc-count">
         {`Có ${summary.totalTypes} loại bệnh án, ${summary.totalTemplates} mẫu bệnh án thật. `}
-        <Link prefetch={false} href="/cay-loai-mau-benh-an" className="font-medium text-teal-800 underline underline-offset-2">
+        <Link prefetch={false} href="/cay-loai-mau-benh-an" className="inline-flex min-h-[44px] items-center rounded-sm font-medium text-[#003087] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
           Xem cây loại mẫu bệnh án đầy đủ
         </Link>
       </p>
