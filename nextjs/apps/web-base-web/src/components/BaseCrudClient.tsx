@@ -1782,7 +1782,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       {config.itemsTypeFilter ? (
         <div className="mt-3 flex flex-wrap items-end gap-2">
           <label htmlFor={`${formIdPrefix}-items-type`} className="min-w-0 flex-1 basis-64 text-sm font-medium text-[#1f2a33]">
-            Loại từ điển <span aria-hidden="true" className="text-red-700">*</span>
+            Loại từ điển <span aria-hidden="true" className="font-bold text-[#003087]">*</span>
             <select
               id={`${formIdPrefix}-items-type`}
               ref={typeSelectRef}
@@ -2230,13 +2230,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             ) : null}
           </div>
           <p className="mt-1 text-xs text-[#425466]">
-            Trường có dấu <span aria-hidden="true" className="font-semibold text-red-700">*</span> là bắt buộc.
+            Trường có dấu <span aria-hidden="true" className="font-bold text-[#003087]">*</span> là bắt buộc.
           </p>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {formFields(config.fields).filter((f) => isFieldVisible(f, form)).map((f) => (
               <label key={f.name} htmlFor={crudFieldDomId(formIdPrefix, f.name)} className={`min-w-0 text-sm font-medium text-[#1f2a33]${f.type === 'textarea' ? ' sm:col-span-2 lg:col-span-3' : ''}`}>
                 {f.label}
-                {f.required ? <span aria-hidden="true" className="text-red-700"> *</span> : null}
+                {f.required ? <span aria-hidden="true" className="font-bold text-[#003087]"> *</span> : null}
                 {f.createOnly && editingId ? (
                   <input id={crudFieldDomId(formIdPrefix, f.name)} className={formInputCls} type="password" value="******" readOnly aria-disabled="true" aria-label={`${f.label} (không đổi khi sửa)`} />
                 ) : f.type === 'textarea' ? (
