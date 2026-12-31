@@ -410,6 +410,17 @@ function hasLoneSurrogate(text: string): boolean {
 // emoji/chỉ báo vùng/modifier/keycap vẫn trôi nổi chấm
 // vòng, so khớp lệch lặng. Nay cả hai là dãy hỏng; dấu
 // sau gốc chữ/số/dấu chồng (tiếng Việt NFD) giữ nguyên.
+// Vòng 92 S4: dấu tổ hợp sau VS15/16 vẫn qua vì VS là Mn
+// nên được tính là gốc dấu chồng, và sau dấu bao Me cũng
+// trôi nổi không gốc chữ; ZWJ/ZWNJ mới xét biên/khoảng
+// trắng nên kề dấu câu/chữ số/ký hiệu, trộn chữ với emoji,
+// ZWNJ giữa emoji, ZWJ trước cờ RI/keycap đều vô hình
+// thừa; thành phần tóc emoji U+1F9B0–U+1F9B3 đứng một
+// mình/không sau ZWJ của gốc người hay VS sau tóc là dãy
+// emoji hỏng. Nay các dạng trên là dãy hỏng; tiếng Việt
+// NFD chồng dấu, emoji thật (gia đình, cờ cầu vồng/cướp
+// biển, người+tóc kể cả modifier, keycap, cờ cặp RI),
+// ZWNJ Ba Tư, ZWJ giữa chữ/virama Indic giữ nguyên.
 function hasBrokenGrapheme(text: string): boolean {
   const chars = [...text];
   for (let i = 0; i < chars.length; i += 1) {
@@ -420,6 +431,23 @@ function hasBrokenGrapheme(text: string): boolean {
     const next = i + 1 < chars.length ? chars[i + 1] : undefined;
     const nextCode = next?.codePointAt(0) ?? -1;
     if (code === 0xfffc || code === 0xfffd) return true;
+    // Vòng 92 S4: tóc emoji chỉ hợp lệ ngay sau ZWJ của
+    // gốc người (Emoji_Modifier_Base, có thể kèm modifier
+    // màu da trước ZWJ); còn lại là thành phần mồ côi.
+    if (code >= 0x1f9b0 && code <= 0x1f9b3) {
+      const base = i >= 2 ? chars[i - 2] : undefined;
+      const baseCode = base?.codePointAt(0) ?? -1;
+      if (
+        prevCode !== 0x200d ||
+        !(
+          (base !== undefined && /\p{Emoji_Modifier_Base}/u.test(base)) ||
+          (baseCode >= 0x1f3fb && baseCode <= 0x1f3ff)
+        )
+      ) {
+        return true;
+      }
+      continue;
+    }
     if (code >= 0x1f1e6 && code <= 0x1f1ff) {
       // Cờ là cặp RI: dãy RI độ dài lẻ để lại một ô chữ giả.
       if (!(prevCode >= 0x1f1e6 && prevCode <= 0x1f1ff)) {
@@ -443,7 +471,10 @@ function hasBrokenGrapheme(text: string): boolean {
         nextCode === 0x20e3;
       if (
         !keycap &&
-        !(prev !== undefined && /\p{Extended_Pictographic}/u.test(prev))
+        // Vòng 92 S4: VS sau thành phần tóc là dãy hỏng
+        // dù tóc thuộc Extended_Pictographic.
+        ((prevCode >= 0x1f9b0 && prevCode <= 0x1f9b3) ||
+          !(prev !== undefined && /\p{Extended_Pictographic}/u.test(prev)))
       ) {
         return true;
       }
@@ -458,12 +489,38 @@ function hasBrokenGrapheme(text: string): boolean {
       continue;
     }
     if (code === 0x200c || code === 0x200d) {
-      const badNeighbor = (c: string | undefined): boolean =>
-        c === undefined ||
-        c === '\u200c' ||
-        c === '\u200d' ||
-        /[\s\p{Zs}\p{Zl}\p{Zp}]/u.test(c);
-      if (badNeighbor(prev) || badNeighbor(next)) return true;
+      // Vòng 92 S4: ZWNJ chỉ nối chữ/dấu thật (Ba Tư,
+      // Indic); ZWJ hoặc nối chữ/dấu thật hoặc nối dãy
+      // emoji (gốc pictographic/modifier/VS15/16 trước,
+      // pictographic sau — cờ RI/modifier/keycap/VS sau
+      // ZWJ không phải dãy thật). Kề dấu câu/chữ số/ký
+      // hiệu/khoảng trắng/biên hay trộn chữ với emoji là
+      // vô hình thừa.
+      const textNeighbor = (c: string | undefined): boolean => {
+        if (c === undefined) return false;
+        const cCode = c.codePointAt(0) ?? 0;
+        return (
+          cCode !== 0xfe0e &&
+          cCode !== 0xfe0f &&
+          !/\p{Me}/u.test(c) &&
+          /[\p{L}\p{M}]/u.test(c)
+        );
+      };
+      const emojiPrev =
+        prev !== undefined &&
+        (/\p{Extended_Pictographic}/u.test(prev) ||
+          (prevCode >= 0x1f3fb && prevCode <= 0x1f3ff) ||
+          prevCode === 0xfe0e ||
+          prevCode === 0xfe0f) &&
+        !(prevCode >= 0x1f9b0 && prevCode <= 0x1f9b3);
+      const emojiNext =
+        next !== undefined && /\p{Extended_Pictographic}/u.test(next);
+      const joined =
+        code === 0x200c
+          ? textNeighbor(prev) && textNeighbor(next)
+          : (textNeighbor(prev) && textNeighbor(next)) ||
+            (emojiPrev && emojiNext);
+      if (!joined) return true;
       continue;
     }
     if (/\p{M}/u.test(ch)) {
@@ -480,6 +537,13 @@ function hasBrokenGrapheme(text: string): boolean {
         // câu/ký hiệu/emoji/RI/modifier/keycap đều mồ côi.
         prev === undefined ||
         prevCode === 0x20e3 ||
+        // Vòng 92 S4: VS15/16 là Mn và dấu bao Me không
+        // phải gốc chữ/số nên dấu đặt sau chúng vẫn mồ
+        // côi; dấu chồng Mn/Mc thật (tiếng Việt NFD,
+        // Devanagari) giữ nguyên.
+        prevCode === 0xfe0e ||
+        prevCode === 0xfe0f ||
+        (prev !== undefined && /\p{Me}/u.test(prev)) ||
         !/[\p{L}\p{M}\p{N}]/u.test(prev)
       ) {
         return true;
