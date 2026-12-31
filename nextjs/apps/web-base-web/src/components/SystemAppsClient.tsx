@@ -14,6 +14,21 @@ import { authTypeLabel, filterRegApps, regAppRowsState, type RegApp } from '@/li
  * (quét sót) -> 'Mã ứng dụng' (appId là mã nghiệp vụ giữ nguyên), ẩn
  * authId GUID thô, Host -> 'Địa chỉ máy chủ'.
  */
+// Vòng 87 S3 a11y: ô trống hiện dấu gạch cho mắt nhưng trình
+// đọc màn hình đọc rõ "Chưa có…" (mẫu vòng 45/85 S3) thay vì
+// ô rỗng/dấu câu bị bỏ qua; chữ thật giữ nguyên.
+function EmptyCellText({ text, srText }: { text: string; srText: string }) {
+  if (text === '—' || text === '') {
+    return (
+      <>
+        <span aria-hidden="true">—</span>
+        <span className="sr-only">{srText}</span>
+      </>
+    );
+  }
+  return <>{text}</>;
+}
+
 export function SystemAppsClient() {
   const [apps, setApps] = useState<RegApp[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -187,7 +202,7 @@ export function SystemAppsClient() {
               render: (r: RegApp) => <span className="break-all font-mono text-sm">{r.appId}</span>,
             },
             { key: 'authType', header: 'Loại', render: (r: RegApp) => authTypeLabel(r.authType) },
-            { key: 'domain', header: 'Tên miền', render: (r: RegApp) => r.domain || '—' },
+            { key: 'domain', header: 'Tên miền', render: (r: RegApp) => <EmptyCellText text={r.domain || '—'} srText="Chưa có tên miền" /> },
             { key: 'zt', header: 'Trạng thái', render: () => 'Đang hoạt động' },
             {
               key: 'detail',
@@ -257,11 +272,11 @@ export function SystemAppsClient() {
             </div>
             <div>
               <dt className="font-semibold text-[#4c6272]">Tên miền</dt>
-              <dd className="break-all text-[#212b32]">{selected.domain || '—'}</dd>
+              <dd className="break-all text-[#212b32]"><EmptyCellText text={selected.domain || '—'} srText="Chưa có tên miền" /></dd>
             </div>
             <div>
               <dt className="font-semibold text-[#4c6272]">Địa chỉ máy chủ</dt>
-              <dd className="break-all text-[#212b32]">{selected.host || '—'}</dd>
+              <dd className="break-all text-[#212b32]"><EmptyCellText text={selected.host || '—'} srText="Chưa có địa chỉ máy chủ" /></dd>
             </div>
           </dl>
         </section>

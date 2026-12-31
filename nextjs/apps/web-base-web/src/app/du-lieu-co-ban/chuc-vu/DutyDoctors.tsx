@@ -28,6 +28,21 @@ function cellText(v: unknown): string {
   return '—';
 }
 
+// Vòng 87 S3 a11y: ô trống hiện dấu gạch cho mắt nhưng trình
+// đọc màn hình đọc rõ "Chưa có…" (mẫu vòng 45/85 S3) thay vì
+// ô rỗng/dấu câu bị bỏ qua; chữ thật giữ nguyên.
+function EmptyCellText({ text, srText }: { text: string; srText: string }) {
+  if (text === '—' || text === '') {
+    return (
+      <>
+        <span aria-hidden="true">—</span>
+        <span className="sr-only">{srText}</span>
+      </>
+    );
+  }
+  return <>{text}</>;
+}
+
 export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName: string }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -131,10 +146,10 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
             <AppTable
               caption="Danh sách bác sĩ ngoại trú theo chức vụ"
               columns={[
-                { key: 'staffName', header: 'Tên bác sĩ', render: (r: Row) => cellText(r.staffName) },
-                { key: 'staffGh', header: 'Mã nhân viên', render: (r: Row) => cellText(r.staffGh) },
-                { key: 'staffPY', header: 'Mã vần', render: (r: Row) => cellText(r.staffPY) },
-                { key: 'dutyCode', header: 'Mã chức vụ', render: (r: Row) => cellText(r.dutyCode) },
+                { key: 'staffName', header: 'Tên bác sĩ', render: (r: Row) => <EmptyCellText text={cellText(r.staffName)} srText="Chưa có tên bác sĩ" /> },
+                { key: 'staffGh', header: 'Mã nhân viên', render: (r: Row) => <EmptyCellText text={cellText(r.staffGh)} srText="Chưa có mã nhân viên" /> },
+                { key: 'staffPY', header: 'Mã vần', render: (r: Row) => <EmptyCellText text={cellText(r.staffPY)} srText="Chưa có mã vần" /> },
+                { key: 'dutyCode', header: 'Mã chức vụ', render: (r: Row) => <EmptyCellText text={cellText(r.dutyCode)} srText="Chưa có mã chức vụ" /> },
               ]}
               rows={rows}
               getRowKey={(r, i) => `${identityText(r.staffGh)}-${identityText(r.dutyCode)}-${i}`}
