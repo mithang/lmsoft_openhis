@@ -42,6 +42,7 @@ import { identityText, isNonFiniteText } from '@/lib/identity-text';
 export { identityText };
 import { createLatestRequest } from '@/lib/latest-request';
 import {
+  clearCrudFieldError,
   crudEmptyState,
   crudFieldDomId,
   crudFieldErrorId,
@@ -743,14 +744,20 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
   }
   // dot-3351: sửa một trường thì xóa lỗi của chính trường đó ngay.
+  // Vòng 44 S1: banner chung cùng thông điệp với lỗi trường đó
+  // cũng tắt ngay (trước đây còn đỏ tới lần Lưu kế tiếp), và
+  // đang lưu thì mọi trường khóa đổi giá trị như nút Lưu/Hủy —
+  // gõ thêm trong lúc POST đang chạy trước đây mất lặng lẽ khi
+  // lưu xong biểu mẫu đóng, hoặc lệch giá trị đã gửi khi lưu
+  // lỗi. Đường nội bộ (xóa mật khẩu sau lưu lỗi, xóa ô số
+  // nguyên dương khi validation sai) setForm trực tiếp, không
+  // qua đây nên không bị khóa này chặn.
   function updateForm(next: Record<string, string>, fieldName: string) {
+    if (savingRef.current) return;
     setForm(next);
-    setFieldErrors((prev) => {
-      if (!prev[fieldName]) return prev;
-      const rest = { ...prev };
-      delete rest[fieldName];
-      return rest;
-    });
+    const cleared = clearCrudFieldError(fieldErrors, error, fieldName);
+    setFieldErrors(cleared.fieldErrors);
+    setError(cleared.bannerError);
   }
   // dot-3359: đóng form dùng chung cho nút Hủy (chưa sửa) và hộp
   // thoại xác nhận bỏ thay đổi (đã sửa).
@@ -2188,6 +2195,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   <input id={crudFieldDomId(formIdPrefix, f.name)} className={formInputCls} type="password" value="******" readOnly aria-disabled="true" aria-label={`${f.label} (không đổi khi sửa)`} />
                 ) : f.type === 'textarea' ? (
                   <textarea id={crudFieldDomId(formIdPrefix, f.name)} rows={3} className={formInputCls + (fieldErrors[f.name] ? inputErrorCls : '')} value={form[f.name] ?? ''} placeholder={f.placeholder ?? f.label}
+                    aria-disabled={saving || undefined}
                     aria-required={f.required || undefined}
                     aria-invalid={fieldErrors[f.name] ? true : undefined}
                     aria-describedby={fieldErrors[f.name] ? crudFieldErrorId(formIdPrefix, f.name) : undefined}
@@ -2195,10 +2203,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 ) : f.name === 'zt' || f.type === 'checkbox' ? (
                   <span className="mt-1 flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-2 rounded-sm px-2 transition hover:bg-[#f0f4f5] focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[#003087]">
                   <input id={crudFieldDomId(formIdPrefix, f.name)} type="checkbox" checked={(form[f.name] ?? f.defaultValue ?? (f.name === 'zt' ? '1' : '0')) === '1' || form[f.name] === 'true'}
+                    aria-disabled={saving || undefined}
                     aria-required={f.required || undefined}
                     aria-invalid={fieldErrors[f.name] ? true : undefined}
                     aria-describedby={fieldErrors[f.name] ? crudFieldErrorId(formIdPrefix, f.name) : undefined}
-                    onChange={(e) => updateForm(applyConditionalClear(config.fields, { ...form, [f.name]: e.target.checked ? '1' : '0' }), f.name)} className="block h-5 w-5 accent-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" />
+                    onChange={(e) => updateForm(applyConditionalClear(config.fields, { ...form, [f.name]: e.target.checked ? '1' : '0' }), f.name)} className="block h-5 w-5 accent-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-70" />
                   {/* Vòng 16 S3 (D7): hộp kiểm trạng thái kèm chữ trạng
                       thái hiện tại, không chỉ dấu tích cạnh nhãn. */}
                   {f.name === 'zt' ? (
@@ -2293,6 +2302,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   <input
                     id={crudFieldDomId(formIdPrefix, f.name)}
                     className={formInputCls + (fieldErrors[f.name] ? inputErrorCls : '')}
+                    aria-disabled={saving || undefined}
                     aria-required={f.required || undefined}
                     aria-invalid={fieldErrors[f.name] ? true : undefined}
                     aria-describedby={fieldErrors[f.name] ? crudFieldErrorId(formIdPrefix, f.name) : undefined}
@@ -2304,7 +2314,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     step={f.type === 'number' ? (f.step ?? 'any') : undefined}
                     value={form[f.name] ?? ''}
                     onChange={(e) => updateForm(applyConditionalClear(config.fields, applyAutoInitials(config.fields, form, f.name, f.digitsOnly ? digitsOnlyValue(e.target.value) : f.decimalOnly ? decimalOnlyValue(e.target.value) : e.target.value)), f.name)}
-                    onBlur={f.blurDecimals !== undefined ? () => setForm({ ...form, [f.name]: blurDecimalValue(form[f.name] ?? '', f.blurDecimals as number) }) : undefined}
+                    onBlur={f.blurDecimals !== undefined ? () => updateForm({ ...form, [f.name]: blurDecimalValue(form[f.name] ?? '', f.blurDecimals as number) }, f.name) : undefined}
                     placeholder={f.placeholder ?? f.label}
                   />
                 )}
