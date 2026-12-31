@@ -24,11 +24,11 @@ const readRepo = (p: string) => readFileSync(join(repo, p), 'utf8');
  */
 describe('dot-1571 BaseWeb Organize WeChat/Fax/Description + xóa text tùy chọn', () => {
   it('gốc Base.Web: WeChat/Fax text không required, Description textarea, grid có cả ba', () => {
-    const form = readRepo('Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/Organize/Form.cshtml');
+    const form = readRepo('nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Views/Organize/Form.cshtml');
     expect(form).toContain('<input id="WeChat" name="WeChat" type="text" class="form-control"');
     expect(form).toContain('<input id="Fax" name="Fax" type="text" class="form-control"');
     expect(form).toContain('<textarea id="Description" name="Description" class="form-control"');
-    const index = readRepo('Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/Organize/Index.cshtml');
+    const index = readRepo('nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Views/Organize/Index.cshtml');
     expect(index).toContain("{ label: 'WeChat', name: 'WeChat'");
     expect(index).toContain("{ label: 'Fax', name: 'Fax'");
     expect(index).toContain("{ label: 'Ghi chú', name: 'Description'");

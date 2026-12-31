@@ -26,7 +26,7 @@ const readRepo = (rel: string) => readFileSync(join(repoRoot, rel), 'utf8');
  */
 const page = readApp('src/app/du-lieu-co-ban/don-vi-thuoc/page.tsx');
 const controller = readRepo(
-  'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Controllers/PharmacyDrugStorage/SysMedicineUnitController.cs',
+  'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Controllers/PharmacyDrugStorage/SysMedicineUnitController.cs',
 );
 const repo = readRepo(
   'Newtouch.HIS.Base/Newtouch.HIS.Base.Infrastructure/Repository/PharmacyDrugStorage/SysMedicineUnitRepo.cs',

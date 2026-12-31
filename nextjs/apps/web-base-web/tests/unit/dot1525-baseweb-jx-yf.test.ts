@@ -31,13 +31,13 @@ describe('dot-1525 jx required + yf checkbox selector', () => {
     expect(add).toContain('<span class="required">*</span>Dạng bào chế:');
     expect(add).toContain('id="jxmc" name="jxmc" autocomplete="off" class="form-control required"');
     const view = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/SysMedicineFormulation/CorrelationUsage.cshtml',
+      'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Views/SysMedicineFormulation/CorrelationUsage.cshtml',
     );
     expect(view).toContain('showcheck: true');
     expect(view).toContain('url: "/SysMedicineFormulation/GetDosageTree"');
     expect(view).toContain('postData["yfCode"] = String($("#permissionTree").getCheckedValues())');
     const ctrl = readRepo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Controllers/PharmacyDrugStorage/SysMedicineFormulationController.cs',
+      'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Controllers/PharmacyDrugStorage/SysMedicineFormulationController.cs',
     );
     expect(ctrl).toContain('tree.value = item.yfCode;');
     expect(ctrl).toContain('tree.text = item.yfmc;');

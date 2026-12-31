@@ -120,7 +120,7 @@ describe('dot-1591 BaseWeb cột Sửa cuối LastModifierCode', () => {
   it('grid gốc 8 config: Sửa cuối giữa Thời gian tạo và Thời gian sửa cuối', () => {
     const grids: [string, string][] = [
       ...['SysNation', 'SysNationality', 'SysMedicineClassification'].map(
-        (c) => ['Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views', c] as [string, string],
+        (c) => ['nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Views', c] as [string, string],
       ),
       ...['SysChargeItem', 'Department', 'Ward', 'ChargeCategory', 'User'].map(
         (c) => ['nextjs/apps/web-base-hosp/fixtures/x34-web-snapshot/Views', c] as [string, string],
@@ -135,7 +135,7 @@ describe('dot-1591 BaseWeb cột Sửa cuối LastModifierCode', () => {
       expect(order.every((i) => i >= 0), c).toBe(true);
     }
     // Grid Base.Web của các config còn lại không có cột này (nguồn dot-1581).
-    const base = 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views';
+    const base = 'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Views';
     for (const c of [
       'SysGlobalConfig', 'Organize', 'Application', 'Duty', 'ItemsData',
       'ItemsType', 'SysDiagnosis', 'SysMedicineUsage', 'SysTCMSyndrome',

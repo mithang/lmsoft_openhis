@@ -32,7 +32,7 @@ const validPayload = {
 describe('dot-3355 ClientsData/GetClientsDataJson', () => {
   it('gốc: dataItems từ điển gồm cả vô hiệu + topOrganize cấp cao nhất', () => {
     const ctrl = repo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Controllers/ClientsDataController.cs',
+      'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Controllers/ClientsDataController.cs',
     );
     expect(ctrl).toContain('GetClientsDataJson()');
     expect(ctrl).toContain('dataItems = this.GetDataItemList()');

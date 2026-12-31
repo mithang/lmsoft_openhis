@@ -19,7 +19,7 @@ const repo = (rel: string) =>
 describe('dot-3350 Organize/GetGridJson parity', () => {
   it('gốc: lưới phẳng cấp cao nhất, keyword Tên/Mã, cột đúng Index.cshtml', () => {
     const view = repo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Views/Organize/Index.cshtml',
+      'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Views/Organize/Index.cshtml',
     );
     expect(view).toContain('url: "/Organize/GetGridJson"');
     expect(view).toContain('placeholder="Tên/Mã"');
@@ -44,7 +44,7 @@ describe('dot-3350 Organize/GetGridJson parity', () => {
       ['LastModifyTime', 'Thời gian sửa cuối'],
     ]);
     const ctrl = repo(
-      'Newtouch.HIS.Base/Newtouch.HIS.Base.Web/Controllers/Sys/OrganizeController.cs',
+      'nextjs/apps/web-base-web/fixtures/base-web-mvc-snapshot/Controllers/Sys/OrganizeController.cs',
     );
     expect(ctrl).toContain('GetPagintionListByTopOrg(pagination, keyword)');
     const repoCs = repo(

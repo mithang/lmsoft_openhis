@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 const appRoot = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const repoRoot = join(appRoot, '../../..');
-const webRoot = join(repoRoot, 'Newtouch.HIS.Base/Newtouch.HIS.Base.Web');
+const webRoot = join(appRoot, 'fixtures/base-web-mvc-snapshot');
 const doc = readFileSync(
   join(appRoot, 'docs/round25-s1-mvc-inventory.md'),
   'utf8',
@@ -151,14 +151,14 @@ describe('vòng 25 slice S1 kiểm kê Web MVC web-base-web', () => {
       join(repoRoot, 'Newtouch.HIS.Base/Newtouch.HIS.Base.sln'),
       'utf8',
     );
-    expect(sln.match(/^Project\(/gm)).toHaveLength(3);
-    expect(sln).toContain('Newtouch.HIS.Base.Web');
+    expect(sln.match(/^Project\(/gm)).toHaveLength(2);
+    expect(sln).not.toContain('Newtouch.HIS.Base.Web');
     expect(sln).toContain('Newtouch.HIS.Base.HOSP.API');
     expect(sln).toContain('Newtouch.HIS.Base.Infrastructure');
 
     const compose = readFileSync(join(repoRoot, 'docker-compose.yml'), 'utf8');
-    expect(compose).toContain('Newtouch.HIS.Base.Web.csproj');
-    expect(compose).toContain('"5238:5238"');
+    expect(compose).not.toContain('Newtouch.HIS.Base.Web.csproj');
+    expect(compose).not.toContain('"5238:5238"');
   });
 
   it('API và thư viện giữ lại còn nguyên số tệp đã kiểm kê', () => {
