@@ -323,6 +323,7 @@ export function UsersClient() {
         <button
           type="button"
           data-testid="nguoi-dung-sort"
+          aria-label={`Sắp xếp tài khoản ${order === 'asc' ? 'tăng dần A đến Z' : 'giảm dần Z đến A'}, bấm để đổi chiều sắp xếp`}
           onClick={() => {
             setOrder(order === 'asc' ? 'desc' : 'asc');
             setPage(1);
@@ -358,7 +359,7 @@ export function UsersClient() {
           <button
             type="button"
             data-testid="nguoi-dung-dept-retry"
-            className="font-medium underline"
+            className="inline-flex min-h-[44px] items-center px-2 font-medium text-[#003087] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             onClick={() => void loadDeptOptions()}
           >
             Tải lại danh sách khoa
@@ -421,7 +422,7 @@ export function UsersClient() {
                   <Link prefetch={false}
                     href={`/nguoi-dung/${encodeURIComponent(trimmedCode(r.account))}`}
                     data-testid={`nguoi-dung-row-${trimmedCode(r.account)}`}
-                    className="font-mono text-[13px] font-medium text-[#003087] underline hover:text-[#00215C]"
+                    className="inline-flex min-h-[44px] items-center font-mono text-[13px] font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   >
                     {text(r.account)}
                   </Link>
@@ -458,7 +459,8 @@ export function UsersClient() {
                 trimmedCode(r.account) ? (
                   <Link prefetch={false}
                     href={`/nguoi-dung/${encodeURIComponent(trimmedCode(r.account))}`}
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+                    aria-label={`Xem chi tiết người dùng ${text(r.name)} (${trimmedCode(r.account)})`}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   >
                     Xem chi tiết
                   </Link>

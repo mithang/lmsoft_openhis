@@ -17,7 +17,7 @@ export default async function LogPage() {
       <h1 className="text-2xl font-bold text-slate-900">Nhật ký hệ thống</h1>
       <p className="mt-1 text-sm text-slate-600">
         Nhật ký đăng nhập/thao tác của tổ chức, mới nhất trước. Tìm theo tài khoản,
-        phân trang phía máy chủ. <Link prefetch={false} className="underline" href="/cai-dat">Cài đặt hệ thống</Link>
+        phân trang phía máy chủ. <Link prefetch={false} className="inline-flex min-h-[44px] items-center font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" href="/cai-dat">Cài đặt hệ thống</Link>
       </p>
       <div className="mt-4">
         <SysLogGrid />

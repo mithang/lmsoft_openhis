@@ -32,7 +32,7 @@ export default async function PreviewPage({ searchParams }: { searchParams: Prom
         {XEM_TRUOC_LIMIT_NOTE} Dữ liệu thật từ hệ thống gốc, kết nối bằng quyền truy cập của hệ thống — chỉ đọc, không ghi. Tên văn bản là dữ liệu gốc, có thể còn tiếng Trung — hiển thị đúng như hệ thống gốc trả.
       </p>
       <p className="mt-2 text-sm">
-        <Link prefetch={false} href={XEM_TRUOC_TREE_HREF} className="font-medium text-[#003087] underline">
+        <Link prefetch={false} href={XEM_TRUOC_TREE_HREF} className="inline-flex min-h-[44px] items-center font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
           Mở trang Cây bệnh án bệnh nhân trung tâm
         </Link>{' '}
         <span className="text-slate-600">(cùng dữ liệu, trang chính của cây bệnh án)</span>

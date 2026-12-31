@@ -379,7 +379,12 @@ export function ManageBrowse({
                   key: '__detail',
                   header: 'Chi tiết',
                   render: (row: Row) => (
-                    <AppButton variant="secondary" onClick={() => setSelected(row)}>
+                    <AppButton
+                      variant="secondary"
+                      aria-pressed={selected === row}
+                      aria-label={`Xem chi tiết ${columns[0] ? cellText(row, columns[0]) : 'dòng'} trong ${caption}`}
+                      onClick={() => setSelected(row)}
+                    >
                       Xem
                     </AppButton>
                   ),
