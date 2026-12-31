@@ -75,8 +75,9 @@ describe('vòng 21 S3 hierarchy bảng: chip mã, huy hiệu phạm vi, tên đ�
   it('mã nhóm/mã phiên âm/mã chẩn đoán/mã ICD-10 là mono chữ thường, rỗng giữ dấu gạch', () => {
     expect(fee.match(/font-mono text-\[13px\] font-semibold text-\[#1f2a33\]/g)?.length).toBeGreaterThanOrEqual(3);
     expect(diag.match(/font-mono text-\[13px\] font-bold text-\[#003087\]/g)?.length).toBeGreaterThanOrEqual(2);
-    expect(fee).toContain("fmt(r.dlCode) === '—' ? '—'");
-    expect(diag).toContain("cell(row.ZDDM_ICD10) === '—' ? '—'");
+    // Vòng 85 S3: ô trống dấu gạch kèm sr-only "Chưa có…" thay dấu gạch trần.
+    expect(fee).toContain("fmt(r.dlCode) === '—' ? <><span aria-hidden=\"true\">—</span><span className=\"sr-only\">Chưa có mã nhóm</span></>");
+    expect(diag).toContain("cell(row.ZDDM_ICD10) === '—' ? <><span aria-hidden=\"true\">—</span><span className=\"sr-only\">Chưa có mã ICD-10 gốc</span></>");
     expect(diag).toContain('data-testid="chan-doan-row"');
   });
 

@@ -362,7 +362,7 @@ export function ChargeItemYbblForm() {
               {rows.map((r, i) => (
                 <tr key={identityText(r.xzId) || i} className="border-t border-[#d8dde0] transition hover:bg-[#f0f4f5]">
                   {/* dot-2054: tên/mã object/bool/Infinity -> '—'. */}
-                  <td className="px-3 py-2.5 align-middle font-semibold text-[#212b32]">{identityText(r.xzmc) || identityText(r.xzId) || '—'}</td>
+                  <td className="px-3 py-2.5 align-middle font-semibold text-[#212b32]">{identityText(r.xzmc) || identityText(r.xzId) || <><span aria-hidden="true">—</span><span className="sr-only">Chưa có tên tính chất</span></>}</td>
                   {YBBL_FIELDS.map((f) => (
                     <td key={f.name} className="px-3 py-2.5 align-middle">
                       <input
@@ -373,7 +373,7 @@ export function ChargeItemYbblForm() {
                         max={100}
                         step="any"
                         inputMode="decimal"
-                        aria-label={`${f.label} — ${identityText(r.xzmc) || identityText(r.xzId) || '—'}`}
+                        aria-label={`${f.label} — ${identityText(r.xzmc) || identityText(r.xzId) || 'chưa có tên tính chất'}`}
                         aria-invalid={fieldError?.key === `${i}-${f.name}` ? true : undefined}
                         aria-describedby={
                           fieldError?.key === `${i}-${f.name}` ? `ybbl-error-${i}-${f.name}` : undefined

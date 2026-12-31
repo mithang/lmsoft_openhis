@@ -325,23 +325,25 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                       key: 'ZDDM',
                       header: 'Mã chẩn đoán',
                       render: (row: DiagnoseRow) => (
+                        cell(row.ZDDM) === '—' ? <span data-testid="chan-doan-row"><span aria-hidden="true">—</span><span className="sr-only">Chưa có mã chẩn đoán</span></span> : (
                         <span data-testid="chan-doan-row" className="font-mono text-sm font-bold text-[#003087]">
                           {cell(row.ZDDM)}
                         </span>
+                        )
                       ),
                     },
                     {
                       key: 'ZDMC',
                       header: 'Tên chẩn đoán',
                       render: (row: DiagnoseRow) => (
-                        <span className="font-semibold text-[#212b32] [overflow-wrap:anywhere]">{cell(row.ZDMC)}</span>
+                        cell(row.ZDMC) === '—' ? <><span aria-hidden="true">—</span><span className="sr-only">Chưa có tên chẩn đoán</span></> : <span className="font-semibold text-[#212b32] [overflow-wrap:anywhere]">{cell(row.ZDMC)}</span>
                       ),
                     },
                     {
                       key: 'ZDDM_ICD10',
                       header: 'Mã ICD-10 gốc',
                       render: (row: DiagnoseRow) =>
-                        cell(row.ZDDM_ICD10) === '—' ? '—' : <span className="font-mono text-sm font-bold text-[#003087]">{cell(row.ZDDM_ICD10)}</span>,
+                        cell(row.ZDDM_ICD10) === '—' ? <><span aria-hidden="true">—</span><span className="sr-only">Chưa có mã ICD-10 gốc</span></> : <span className="font-mono text-sm font-bold text-[#003087]">{cell(row.ZDDM_ICD10)}</span>,
                     },
                   ]}
                 />
