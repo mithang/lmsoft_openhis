@@ -179,12 +179,14 @@ describe('vòng 76 S1 — guard MustChangePassword gom biến thể fold mở r�
         'ｒｅｓｕｌｔ': { 'must\u200bChangeEnforced': true },
       }),
     ).toBe(true);
-    // Lệch giá trị: một biến thể true tường minh vẫn là đã ép.
+    // Vòng 82 S1 sửa hành vi stale này: ack lệch giá trị là
+    // payload mơ hồ, không còn báo đã ép theo một biến thể
+    // true (cực tính ack ngược cờ hạn chế, xem round82).
     expect(
       ackMustChangeEnforced({
         result: { mustChangeEnforced: false, 'must-change-enforced': true },
       }),
-    ).toBe(true);
+    ).toBe(false);
     expect(
       ackMustChangeEnforced({
         result: { mustChangeEnforced: false, 'must-change-enforced': false },

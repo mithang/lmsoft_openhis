@@ -201,23 +201,30 @@ export function mustChangeForbidden(
  * trên — ack PascalCase trước đây bị báo thành chưa ép dù DB
  * đã ép thật; false/0/null thật vẫn false. Vòng 76 S1: cả
  * biến thể fold mở rộng của mustChangeEnforced/result.
+ *
+ * Vòng 82 S1: cực tính ack ngược cờ hạn chế — true ở đây là
+ * khẳng định DB đã ép thật, nên luật "một biến thể true là
+ * bật" của guard (vòng 65/76/77) thành bảo đảm giả khi áp
+ * cho ack: {mustChangeEnforced:false, biến thể:true} cấp
+ * ngoài/trong result hay hai biến thể result lệch nhau trước
+ * đây báo đã ép dù một phía tường minh nói chưa ép. Backend
+ * thật chỉ phát một khóa canonical duy nhất; lệch nhau là
+ * payload mơ hồ không chứng minh được như cờ lệch ở
+ * normalizeOperator vòng 56. Nay chỉ true khi có ít nhất một
+ * giá trị ack và mọi giá trị ack gom được đều đúng boolean
+ * true; lệch nhau (kể cả null/0/'true'/[] cạnh true) ->
+ * false trung thực. Ack true nhất quán, false/0/null thật
+ * và thiếu ack giữ nguyên.
  */
 export function ackMustChangeEnforced(data: unknown): boolean {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
-  if (
-    foldedValues(data, 'mustChangeEnforced').some((value) => value === true)
-  ) {
-    return true;
+  const ackValues = foldedValues(data, 'mustChangeEnforced');
+  for (const result of foldedValues(data, 'result')) {
+    if (result && typeof result === 'object' && !Array.isArray(result)) {
+      ackValues.push(...foldedValues(result, 'mustChangeEnforced'));
+    }
   }
-  return foldedValues(data, 'result').some(
-    (result) =>
-      Boolean(result) &&
-      typeof result === 'object' &&
-      !Array.isArray(result) &&
-      foldedValues(result as object, 'mustChangeEnforced').some(
-        (value) => value === true,
-      ),
-  );
+  return ackValues.length > 0 && ackValues.every((value) => value === true);
 }
 
 /**
