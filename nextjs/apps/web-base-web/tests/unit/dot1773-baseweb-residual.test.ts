@@ -64,7 +64,7 @@ describe('dot-1773 cxjje digits-only + lsj/pfj blur toFixed(4) như gốc', () =
     expect(Number(blurDecimalValue('1.23456', 4))).toBe(1.2346);
   });
 
-  it('FE: khai đúng 3 field, client wiring, pin formFields=8, blocked vắng mặt', () => {
+  it('FE: khai đúng 3 field, client wiring, pin formFields=9, blocked vắng mặt', () => {
     const charge = read('src/app/danh-muc-thu-phi/page.tsx');
     expect(charge).toContain(
       "{ name: 'cxjje', label: 'Số tiền vượt giá trần', type: 'number', step: 'any', digitsOnly: true, valueLabels: { '0': '0.00', '': '0.00' } }",
@@ -84,9 +84,9 @@ describe('dot-1773 cxjje digits-only + lsj/pfj blur toFixed(4) như gốc', () =
     expect(client).toContain("import { blurDecimalValue, decimalOnlyValue, digitsOnlyValue } from '@/lib/input-format';"); // dot-1808 fix-forward verify dot-1793
     expect(client).toContain('f.digitsOnly ? digitsOnlyValue(e.target.value) : f.decimalOnly ? decimalOnlyValue(e.target.value) : e.target.value'); // dot-1793 them nhanh decimalOnly
     expect(client).toContain(
-      'onBlur={f.blurDecimals !== undefined ? () => setForm({ ...form, [f.name]: blurDecimalValue(form[f.name] ?? \'\', f.blurDecimals as number) }) : undefined}',
+      'onBlur={f.blurDecimals !== undefined ? () => updateForm({ ...form, [f.name]: blurDecimalValue(form[f.name] ?? \'\', f.blurDecimals as number) }, f.name) : undefined}',
     );
-    expect(client.match(/formFields\(config\.fields\)/g)).toHaveLength(8);
+    expect(client.match(/formFields\(config\.fields\)/g)).toHaveLength(9);
     for (const name of ['flCode', 'badlCode', 'nbdlCode', 'isKss', 'kssId']) {
       expect(charge, name).not.toContain(`name: '${name}'`);
       expect(med, name).not.toContain(`name: '${name}'`);

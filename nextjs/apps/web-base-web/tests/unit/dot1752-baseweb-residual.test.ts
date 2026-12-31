@@ -92,12 +92,12 @@ describe('dot-1752 cxjje SysMedicine form+cột như ybdj/cxjje gốc', () => {
     expect(read('src/lib/base-actions.ts')).toContain("'px', 'cxjje', 'dwjls'");
   });
 
-  it('fix-forward verify dot-1745: pin formFields(config.fields) = 8 ở dot1343', () => {
+  it('fix-forward verify dot-1745: pin formFields(config.fields) = 9 ở dot1343', () => {
     const client = read('src/components/BaseCrudClient.tsx');
-    expect(client.match(/formFields\(config\.fields\)/g)).toHaveLength(8);
+    expect(client.match(/formFields\(config\.fields\)/g)).toHaveLength(9);
     const pin = read('tests/unit/dot1343-baseweb-hide-flags.test.ts');
     expect(pin).toContain(
-      'expect(client.match(/formFields\\(config\\.fields\\)/g)).toHaveLength(8);',
+      'expect(client.match(/formFields\\(config\\.fields\\)/g)).toHaveLength(9);',
     );
     for (const place of [
       'openAdd',

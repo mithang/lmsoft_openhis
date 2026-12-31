@@ -101,7 +101,7 @@ describe('dot-1808 mzzybz/crkbz/yplx nhãn cột theo formatter gốc', () => {
     expect(cellDisplayValue(yplx, '9')).toBe('9');
   });
 
-  it('fix-forward verify dot-1793 + pin 8 + blocked vắng mặt', () => {
+  it('fix-forward verify dot-1793 + pin 9 + blocked vắng mặt', () => {
     const t1773 = read('tests/unit/dot1773-baseweb-residual.test.ts');
     expect(t1773).toContain(
       "import { blurDecimalValue, decimalOnlyValue, digitsOnlyValue } from '@/lib/input-format';",
@@ -110,7 +110,7 @@ describe('dot-1808 mzzybz/crkbz/yplx nhãn cột theo formatter gốc', () => {
       "import { blurDecimalValue, digitsOnlyValue } from '@/lib/input-format';\");",
     );
     const client = read('src/components/BaseCrudClient.tsx');
-    expect(client.split('formFields(config.fields)').length - 1).toBe(8);
+    expect(client.split('formFields(config.fields)').length - 1).toBe(9);
     for (const p of [
       'src/app/du-lieu-co-ban/nhom-thu-phi/page.tsx',
       'src/app/du-lieu-co-ban/khoa/page.tsx',

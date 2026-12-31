@@ -84,11 +84,11 @@ describe('vòng 39 S5 a11y — tương phản trạng thái aria-disabled', () =
     expect(blendedContrast(0.7)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('không còn làm mờ 50/60 ở trạng thái khóa, đủ 14 điểm ở mức 70', () => {
+  it('không còn làm mờ 50/60 ở trạng thái khóa, đủ 15 điểm ở mức 70', () => {
     expect(allTsx).not.toContain('aria-disabled:opacity-50');
     expect(allTsx).not.toContain('aria-disabled:opacity-60');
     expect(allTsx).not.toContain('disabled:opacity-60');
-    expect(allTsx.match(/aria-disabled:opacity-70/g) ?? []).toHaveLength(13);
+    expect(allTsx.match(/aria-disabled:opacity-70/g) ?? []).toHaveLength(14);
     expect(allTsx.match(/(?<!aria-)disabled:opacity-70/g) ?? []).toHaveLength(1);
   });
 });
@@ -105,7 +105,7 @@ describe('vòng 39 S5 a11y — cỡ chữ tối thiểu và breadcrumb', () => {
     const shell = read('components/Shell.tsx');
     expect(shell).not.toContain('truncate');
     expect(shell).toContain(
-      '<li aria-current="page" title={current.label} className="min-w-0 break-words font-semibold text-[#212b32]">',
+      '<li aria-current="page" title={crumb.label} className="min-w-0 break-words font-semibold text-[#212b32]">',
     );
   });
 

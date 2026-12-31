@@ -50,7 +50,7 @@ describe('dot-1793 cxjje/dcxl/mbxl thuốc decimal-only oninput như gốc', () 
     expect(decimalOnlyValue('1.2.3')).toBe('1.2.3');
   });
 
-  it('FE khai đúng 3 field + wiring + pin 8 + blocked vắng mặt', () => {
+  it('FE khai đúng 3 field + wiring + pin 9 + blocked vắng mặt', () => {
     const page = read('src/app/danh-muc-thuoc/page.tsx');
     expect(page).toContain(
       "{ name: 'cxjje', label: 'Giá trần BHYT', type: 'number', step: 'any', decimalOnly: true, valueLabels: { '0': '0.00', '': '0.00' } }",
@@ -67,7 +67,7 @@ describe('dot-1793 cxjje/dcxl/mbxl thuốc decimal-only oninput như gốc', () 
     expect(client).toContain(
       'f.digitsOnly ? digitsOnlyValue(e.target.value) : f.decimalOnly ? decimalOnlyValue(e.target.value) : e.target.value',
     );
-    expect(client.match(/formFields\(config\.fields\)/g)).toHaveLength(8);
+    expect(client.match(/formFields\(config\.fields\)/g)).toHaveLength(9);
     expect(page).not.toMatch(/name: '(flCode|badlCode|nbdlCode|isKss|kssId)'/);
   });
 

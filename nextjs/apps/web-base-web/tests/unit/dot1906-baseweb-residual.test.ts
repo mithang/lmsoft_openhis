@@ -13,7 +13,7 @@ const readRepo = (p: string) => readFileSync(join(repo, p), 'utf8');
  * base V2.2 (544f734ca). dot-1896-verify-report.md xuất hiện
  * trước commit: verdict PASS tĩnh, không fix-forward code
  * bắt buộc; giữ nguyên fix dot1366 (4 ngoại lệ required +
- * exact 28) và pin formFields(config.fields) = 8.
+ * exact 28) và pin formFields(config.fields) = 9.
  *
  * Residual: 15 field number còn lại sau nhóm int? dot-1896
  * đều là decimal/decimal? gốc (dj/zfbl/cxjje
@@ -162,7 +162,7 @@ describe('dot-1906 trần decimal.MaxValue cho 15 field decimal gốc', () => {
     expect(blocked('999999999999999999999999999999')).toBe(true);
   });
 
-  it('giữ fix dot1366 exact 28 + 4 ngoại lệ, pin 8, blocked vắng mặt', () => {
+  it('giữ fix dot1366 exact 28 + 4 ngoại lệ, pin 9, blocked vắng mặt', () => {
     const t = read('tests/unit/dot1366-baseweb-issynch-locked.test.ts');
     for (const key of [
       'danh-muc-thu-phi/page.tsx:mzzybz',
@@ -173,7 +173,7 @@ describe('dot-1906 trần decimal.MaxValue cho 15 field decimal gốc', () => {
       expect(t.split(`'${key}'`).length - 1, key).toBe(2);
     }
     const client = read(CLIENT);
-    expect(client.split('formFields(config.fields)').length - 1).toBe(8);
+    expect(client.split('formFields(config.fields)').length - 1).toBe(9);
     for (const banned of [
       "{ name: 'flCode'",
       "{ name: 'badlCode'",

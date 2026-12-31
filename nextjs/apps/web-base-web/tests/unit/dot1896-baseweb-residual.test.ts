@@ -13,7 +13,7 @@ const readRepo = (p: string) => readFileSync(join(repo, p), 'utf8');
  * base V2.2 (544f734ca). Lúc mở round chưa có
  * dot-1886-verify-report.md nên không có fix-forward bắt buộc;
  * giữ nguyên fix dot1366 (4 ngoại lệ required + exact 28) và
- * pin formFields(config.fields) = 8.
+ * pin formFields(config.fields) = 9.
  *
  * Residual: (1) px trang cách dùng thuốc là px duy nhất thiếu
  * step '1' (26 px khác đều có) trong khi entity gốc
@@ -111,7 +111,7 @@ describe('dot-1896 px cách dùng thuốc step 1 + trần Int32 nhóm int?', () 
     expect(blocked('99999999999999999999')).toBe(true);
   });
 
-  it('giữ fix dot1366 exact 28 + 4 ngoại lệ, pin 8, blocked vắng mặt', () => {
+  it('giữ fix dot1366 exact 28 + 4 ngoại lệ, pin 9, blocked vắng mặt', () => {
     const t = read('tests/unit/dot1366-baseweb-issynch-locked.test.ts');
     for (const key of [
       'danh-muc-thu-phi/page.tsx:mzzybz',
@@ -122,7 +122,7 @@ describe('dot-1896 px cách dùng thuốc step 1 + trần Int32 nhóm int?', () 
       expect(t.split(`'${key}'`).length - 1, key).toBe(2);
     }
     const client = read(CLIENT);
-    expect(client.split('formFields(config.fields)').length - 1).toBe(8);
+    expect(client.split('formFields(config.fields)').length - 1).toBe(9);
     for (const banned of [
       "{ name: 'flCode'",
       "{ name: 'badlCode'",

@@ -33,7 +33,7 @@ const read = (p: string) => readFileSync(join(root, p), 'utf8');
  *    vào link, dutyCode/jxCode đệm lệch identity/trùng
  *    option '34'/'34 '. Nay rowIdentity/trim tại mọi điểm
  *    identity, payload/mật khẩu không đổi (mật khẩu không
- *    trim, createOnly không nạp), pin formFields=8,
+ *    trim, createOnly không nạp), pin formFields=9,
  *    dot1366 exact 28 + 4 ngoại lệ, trần/precision giữ.
  * Không mở flCode/badlCode/nbdlCode/isKss/kssId, không
  * đụng Application keyword/sn onkeyup/zhxz/jzlx/ypcd/zt.
@@ -170,7 +170,7 @@ describe('dot-1953 khóa ghi chéo + đóng editor cũ + identity đệm trắng
     expect(link).toContain("const code = identityText(r['jxCode']);");
   });
 
-  it('giữ dot1366 exact 28 + 4 ngoại lệ, pin 8, trần/precision/đệm trắng, blocked vắng', () => {
+  it('giữ dot1366 exact 28 + 4 ngoại lệ, pin 9, trần/precision/đệm trắng, blocked vắng', () => {
     const t = read('tests/unit/dot1366-baseweb-issynch-locked.test.ts');
     for (const key of [
       'danh-muc-thu-phi/page.tsx:mzzybz',
@@ -181,7 +181,7 @@ describe('dot-1953 khóa ghi chéo + đóng editor cũ + identity đệm trắng
       expect(t.split(`'${key}'`).length - 1, key).toBe(2);
     }
     const client = read(CLIENT);
-    expect(client.split('formFields(config.fields)').length - 1).toBe(8);
+    expect(client.split('formFields(config.fields)').length - 1).toBe(9);
     expect(client).toContain('Number(v) > 2147483647');
     expect(client).toContain('Math.abs(Number(v)) >= DECIMAL_MAX_NUMBER');
     expect(client).toContain('isDecimalPrecisionLost(v)');

@@ -61,7 +61,7 @@ function stripValue(
     (typeof value === 'number' && !Number.isFinite(value))
   ) {
     throw new TypeError(
-      'Data envelope chứa giá trị không phải JSON (hàm/symbol/BigInt/số không hữu hạn)',
+      'Dữ liệu gửi đi chứa giá trị không phải JSON (hàm/symbol/BigInt/số không hữu hạn)',
     );
   }
   if (Array.isArray(value)) {
@@ -81,7 +81,7 @@ function stripValue(
     const proto: unknown = Object.getPrototypeOf(value);
     if (proto !== Object.prototype && proto !== null) {
       throw new TypeError(
-        'Data envelope chứa object không phải plain object (Date/Map/Set/class)',
+        'Dữ liệu gửi đi chứa đối tượng không phải đối tượng thuần (Date/Map/Set/lớp)',
       );
     }
     if (depth > MAX_STRIP_DEPTH) return {};

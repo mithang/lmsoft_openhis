@@ -116,9 +116,9 @@ describe('dot-1829 ybksbm selector Occupation gốc Department', () => {
     expect(read('src/lib/base-actions.ts')).toContain("'ybksbm'");
   });
 
-  it('pin formFields=8, blocked vắng mặt ở trang khoa', () => {
+  it('pin formFields=9, blocked vắng mặt ở trang khoa', () => {
     const client = read('src/components/BaseCrudClient.tsx');
-    expect(client.split('formFields(config.fields)').length - 1).toBe(8);
+    expect(client.split('formFields(config.fields)').length - 1).toBe(9);
     const page = read('src/app/du-lieu-co-ban/khoa/page.tsx');
     for (const blocked of ['flCode', 'badlCode', 'nbdlCode', 'isKss', 'kssId']) {
       expect(page, blocked).not.toContain(`name: '${blocked}'`);

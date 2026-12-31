@@ -468,6 +468,168 @@ function treeNodesSchema<T extends { id: string; value?: unknown }>(
 export const TreeSelectNodesSchema = treeNodesSchema(TreeSelectNodeSchema, true);
 export const ItemsTypeTreeNodesSchema = treeNodesSchema(ItemsTypeTreeNodeSchema);
 
+// Vòng 42 S1: rà tiếp selector dạng cây trong allowlist — năm
+// action Node() còn lại vẫn qua BaseRowsSchema record lỏng nên
+// payload lệch (checkstate chuỗi/âm, thiếu trường Node, trùng id)
+// lọt tới giao diện rồi bị lọc lặng thành cây thiếu/rỗng giả,
+// riêng cây checkbox cách dùng/vai trò còn có thể lưu/gán sai tập
+// đã chọn. Đối chiếu spec trực tiếp HOSP.API BaseController:
+// - RehabChargeItem_GetsfflBindSelect: Node(Code, Name, Code, "0")
+//   mặc định còn lại -> như TreeSelect nhưng parentId đúng "0".
+// - SysMedicineFormulation_GetDosageTree: Node(yfId.ToString(),
+//   yfmc, yfCode, null, checkstate=Count mã đã liên hệ);
+//   Role_GetRoleList: Node(Id, Name, Code, null,
+//   checkstate=Count vai trò đang giữ). Cả hai showcheck=true,
+//   hasChildren=false, isexpand=true, img/Ex1/Code/Ex3=null;
+//   value/text null thật giữ (cột DB nullable), checkstate là
+//   int Count không âm trong trần int32.
+// - User_GetSysUserSelectorTree: TreeNode.ToNode() hỗn hợp nút
+//   cơ sở/khoa (showcheck=false, checkstate mặc định 0,
+//   hasChildren tính theo cây/khoa luôn true) và nút người dùng
+//   (showcheck=true, hasChildren=false, checkstate 0/1,
+//   Code=UserCode, Ex3=Id cơ sở); img/Ex1 luôn null, isexpand
+//   theo tham số nên chỉ khóa kiểu bool.
+// - User_GetPharmacyTree: nút dược phòng Node(Id cơ sở +
+//   "a88123jkjfwe13120j" + yfbmCode, yfbmmc, null, Id cơ sở,
+//   checkstate 0/1, isexpand=false) lẫn nút cơ sở Node(Id, Name,
+//   Code, ParentId|null, hasChildren tính theo cây,
+//   showcheck=false); Code/Ex1/Ex3/img luôn null.
+// Id trắng/'*'/Infinity/NaN/trùng (kể cả khác khoảng trắng bao)
+// và mọi lệch hình trên đều fail tại BFF (BAD_SCHEMA -> lỗi rõ
+// phía caller), không còn cây thiếu lặng; [] thật giữ nguyên.
+const treeCheckstateCount = entityInt.min(0);
+const treeCheckstateFlag = entityInt.min(0).max(1);
+
+export const RehabSfflTreeNodeSchema = z
+  .object({
+    id: treeNodeId,
+    text: nullableStr,
+    value: treeNodeId,
+    parentId: z.literal('0'),
+    isexpand: z.literal(true),
+    complete: z.literal(true),
+    showcheck: z.literal(true),
+    checkstate: z.literal(0),
+    hasChildren: z.literal(false),
+    img: z.null(),
+    Ex1: z.null(),
+    Code: z.null(),
+    Ex3: z.null(),
+  })
+  .passthrough();
+export type RehabSfflTreeNodeRow = z.infer<typeof RehabSfflTreeNodeSchema>;
+export const RehabSfflTreeNodesSchema = treeNodesSchema(RehabSfflTreeNodeSchema, true);
+
+function checkedTreeNodeSchema<T extends z.ZodTypeAny>(id: T) {
+  return z
+    .object({
+      id,
+      text: nullableStr,
+      value: nullableStr,
+      parentId: z.null(),
+      isexpand: z.literal(true),
+      complete: z.literal(true),
+      showcheck: z.literal(true),
+      checkstate: treeCheckstateCount,
+      hasChildren: z.literal(false),
+      img: z.null(),
+      Ex1: z.null(),
+      Code: z.null(),
+      Ex3: z.null(),
+    })
+    .passthrough();
+}
+
+// yfId là int nên id gốc là chuỗi nguyên thập phân (ToString()),
+// không phải GUID/mã chữ; trần int32 như cột gốc.
+const dosageTreeNodeId = z
+  .string()
+  .refine(
+    (v) => /^-?\d+$/.test(v) && Number(v) >= -2147483648 && Number(v) <= 2147483647,
+    'mã nút cây cách dùng không hợp lệ',
+  );
+
+export const DosageTreeNodeSchema = checkedTreeNodeSchema(dosageTreeNodeId);
+export type DosageTreeNodeRow = z.infer<typeof DosageTreeNodeSchema>;
+export const DosageTreeNodesSchema = treeNodesSchema(DosageTreeNodeSchema);
+
+export const RoleListTreeNodeSchema = checkedTreeNodeSchema(treeNodeId);
+export type RoleListTreeNodeRow = z.infer<typeof RoleListTreeNodeSchema>;
+export const RoleListTreeNodesSchema = treeNodesSchema(RoleListTreeNodeSchema);
+
+export const SysUserSelectorTreeNodeSchema = z
+  .object({
+    id: treeNodeId,
+    text: nullableStr,
+    value: nullableStr,
+    parentId: nullableStr,
+    isexpand: z.boolean(),
+    complete: z.literal(true),
+    showcheck: z.boolean(),
+    checkstate: treeCheckstateFlag,
+    hasChildren: z.boolean(),
+    img: z.null(),
+    Ex1: z.null(),
+    Code: nullableStr,
+    Ex3: nullableStr,
+  })
+  .passthrough()
+  .superRefine((node, ctx) => {
+    // Nút người dùng (showcheck) là lá có cha khoa + Ex3 cơ sở;
+    // nút cơ sở/khoa không bao giờ được đánh dấu đã chọn.
+    const invalid = node.showcheck
+      ? node.hasChildren ||
+        !node.parentId?.trim() ||
+        !node.Ex3?.trim()
+      : node.checkstate !== 0;
+    if (invalid) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'máy chủ trả cây chọn người dùng không hợp lệ',
+      });
+    }
+  });
+export type SysUserSelectorTreeNodeRow = z.infer<typeof SysUserSelectorTreeNodeSchema>;
+export const SysUserSelectorTreeNodesSchema = treeNodesSchema(SysUserSelectorTreeNodeSchema);
+
+export const PharmacyTreeNodeSchema = z
+  .object({
+    id: treeNodeId,
+    text: nullableStr,
+    value: nullableStr,
+    parentId: nullableStr,
+    isexpand: z.boolean(),
+    complete: z.literal(true),
+    showcheck: z.boolean(),
+    checkstate: treeCheckstateFlag,
+    hasChildren: z.boolean(),
+    img: z.null(),
+    Ex1: z.null(),
+    Code: z.null(),
+    Ex3: z.null(),
+  })
+  .passthrough()
+  .superRefine((node, ctx) => {
+    // Nút dược phòng (showcheck): value null, lá, không mở sẵn,
+    // cha là cơ sở và id mang dấu nối gốc; nút cơ sở: không
+    // checkstate, mở sẵn như Node() mặc định.
+    const invalid = node.showcheck
+      ? node.value !== null ||
+        node.isexpand ||
+        node.hasChildren ||
+        !node.parentId?.trim() ||
+        !node.id.includes('a88123jkjfwe13120j')
+      : node.checkstate !== 0 || !node.isexpand;
+    if (invalid) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'máy chủ trả cây chọn dược phòng không hợp lệ',
+      });
+    }
+  });
+export type PharmacyTreeNodeRow = z.infer<typeof PharmacyTreeNodeSchema>;
+export const PharmacyTreeNodesSchema = treeNodesSchema(PharmacyTreeNodeSchema);
+
 /** Action kind 'rows' trả Node() mặc định (value=id, showcheck=true). */
 export const BASE_TREE_SELECT_ACTIONS: readonly string[] = Object.freeze([
   'ItemsType_GetTreeSelectJson',
@@ -479,7 +641,9 @@ export const BASE_TREE_SELECT_ACTIONS: readonly string[] = Object.freeze([
 
 /**
  * Schema kind 'rows' theo action: danh sách ủy quyền, cây chọn
- * Node() (vòng 41 S5), selector cách dùng thuốc (vòng 40 S2) và
+ * Node() (vòng 41 S5 + vòng 42 S1 năm action cây còn lại,
+ * khôi phục vòng 45 S1 sau khi bị rơi lúc gộp vòng 42 S3),
+ * selector cách dùng thuốc (vòng 40 S2) và
  * selector đơn vị/phân loại/dạng bào chế thuốc GetListSelectJson
  * (vòng 42 S3, schema khai sau form tương ứng ở dưới) typed,
  * còn lại dùng chung.
@@ -490,6 +654,11 @@ export function baseRowsSchemaForAction(
   if (action === 'Organize_GetAuthOrganizeList') return AuthOrgNodesSchema;
   if (action === 'ItemsType_GetTreeJson') return ItemsTypeTreeNodesSchema;
   if (BASE_TREE_SELECT_ACTIONS.includes(action)) return TreeSelectNodesSchema;
+  if (action === 'RehabChargeItem_GetsfflBindSelect') return RehabSfflTreeNodesSchema;
+  if (action === 'SysMedicineFormulation_GetDosageTree') return DosageTreeNodesSchema;
+  if (action === 'Role_GetRoleList') return RoleListTreeNodesSchema;
+  if (action === 'User_GetSysUserSelectorTree') return SysUserSelectorTreeNodesSchema;
+  if (action === 'User_GetPharmacyTree') return PharmacyTreeNodesSchema;
   if (action === 'SysMedicine_GetUsageFloat') {
     return SysMedicineUsageFloatRowsSchema;
   }
