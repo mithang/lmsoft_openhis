@@ -53,10 +53,17 @@ describe('vòng 36 S5 mẫu 3 — bảng/form web-base-web', () => {
   });
 
   it('bảng trắng full chiều ngang, đầu bảng xám nhạt, viền mỏng, thanh cuộn xám, tắt bóng focus', () => {
+    // Vòng 70 S2: khung duyệt bỏ max-w-full mâu thuẫn, bo
+    // nhỏ căn trái; lưới CRUD ngoài phạm vi vòng 70 giữ
+    // khung cũ nên khóa riêng, không nới lỏng.
+    expect(crud).toContain(
+      'w-full max-w-full overflow-x-auto border border-[#d0d7de] bg-white shadow-none',
+    );
+    expect(browse).toContain(
+      'w-full min-w-0 max-w-none overflow-x-auto rounded-sm border border-[#d0d7de] bg-white text-left shadow-none',
+    );
+    expect(browse).not.toContain('max-w-full');
     for (const src of both) {
-      expect(src).toContain(
-        'w-full max-w-full overflow-x-auto border border-[#d0d7de] bg-white shadow-none',
-      );
       expect(src).toContain('[&_thead_th]:!bg-[#f0f4f5]');
       expect(src).toContain('[&_tbody_td]:!border-b [&_tbody_td]:!border-[#e5e9ec]');
       expect(src).toContain('![scrollbar-color:#768692_#f0f4f5]');
@@ -66,8 +73,9 @@ describe('vòng 36 S5 mẫu 3 — bảng/form web-base-web', () => {
       expect(src).toContain('[&_tbody_td]:!text-[#1f2a33] [&_tbody_td]:align-middle');
       expect(src).toContain('[&_button:focus-visible]:!shadow-none');
       expect(src).toContain('[&_a:focus-visible]:!shadow-none');
-      expect(src).toContain('max-w-none bg-white text-[#1f2a33]');
     }
+    expect(crud).toContain('max-w-none bg-white text-[#1f2a33]');
+    expect(browse).toContain('max-w-none bg-white text-left text-[#1f2a33]');
   });
 
   it('lưới CRUD: mật độ dòng py-2, biểu mẫu 3 cột màn rộng, văn bản dài trải hết hàng, thanh lưu trắng đặc', () => {
@@ -94,7 +102,8 @@ describe('vòng 36 S5 mẫu 3 — bảng/form web-base-web', () => {
   it('duyệt danh mục: nút bo góc nhỏ, ô tìm 14px màn lớn, phân trang biên không mờ opacity', () => {
     expect(browse).toContain('!bg-[#003087] ![background-image:none] !text-white');
     expect(browse).toContain('!rounded-sm shadow-none');
-    expect(browse).toContain('<div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">');
+    // Vòng 70 S2: lưới điều kiện trắng hết ngang căn trái.
+    expect(browse).toContain('<div className="grid w-full min-w-0 max-w-none gap-3 bg-white text-left md:grid-cols-2 xl:grid-cols-3">');
     expect(browse.split('placeholder:text-[#425466] shadow-none sm:text-sm')).toHaveLength(3);
     expect(browse).not.toContain('aria-disabled:opacity-50');
     expect(browse).toContain(

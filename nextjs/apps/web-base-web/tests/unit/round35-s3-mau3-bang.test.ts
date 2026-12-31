@@ -55,7 +55,6 @@ describe('vòng 35 S3 mẫu 3 — bảng dữ liệu web-base-web', () => {
   it('bảng trắng full chiều rộng, đầu bảng xám nhạt chữ đậm, kẻ dòng mỏng', () => {
     for (const src of all) {
       expect(src).toContain('const mau3TableCls =');
-      expect(src).toContain('w-full max-w-full overflow-x-auto border border-[#d0d7de] bg-white shadow-none');
       expect(src).toContain('[&_table]:w-full [&_table]:!bg-white');
       expect(src).toContain('[&_thead_th]:!bg-[#f0f4f5]');
       expect(src).toContain('[&_thead_th]:![background-image:none]');
@@ -64,7 +63,16 @@ describe('vòng 35 S3 mẫu 3 — bảng dữ liệu web-base-web', () => {
       expect(src).toContain('[&_tbody_tr]:!bg-white');
       expect(src).toContain('[&_tbody_tr:hover]:!bg-[#f0f4f5]');
       expect(src).toContain('[&_tbody_td]:!border-b [&_tbody_td]:!border-[#e5e9ec]');
-      expect(src).toContain('max-w-none bg-white text-[#1f2a33]');
+    }
+    // Vòng 70 S2: hai khung duyệt bỏ max-w-full mâu thuẫn,
+    // bo nhỏ căn trái; lưới CRUD ngoài phạm vi vòng 70 giữ
+    // khung cũ nên khóa riêng, không nới lỏng.
+    expect(crud).toContain('w-full max-w-full overflow-x-auto border border-[#d0d7de] bg-white shadow-none');
+    expect(crud).toContain('max-w-none bg-white text-[#1f2a33]');
+    for (const src of [browse, fee]) {
+      expect(src).toContain('w-full min-w-0 max-w-none overflow-x-auto rounded-sm border border-[#d0d7de] bg-white text-left shadow-none');
+      expect(src).toContain('max-w-none bg-white text-left text-[#1f2a33]');
+      expect(src).not.toContain('max-w-full');
     }
     // Lưới CRUD tự dựng bảng: đầu bảng/trang trí đúng mẫu 3 tại chỗ.
     expect(crud).toContain('className={`mt-3 ${mau3TableCls}`}');
