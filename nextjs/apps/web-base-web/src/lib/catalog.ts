@@ -51,6 +51,67 @@ import { stripEnvelopeKeys } from './envelope-strip';
 // nốt SysItem/FailedCodeMessage nên không còn caller — gỡ hẳn để
 // không họ nào trượt lại về guard lỏng.
 
+/* ---- Chặn secret passthrough cho họ catalog (vòng 65 S4) ---- */
+// Vòng 65 S4: residual vòng 64 — vòng 64 chỉ chốt họ rows trong
+// baseapi.ts, mười ba schema dòng catalog dưới đây vẫn
+// .passthrough() trần nên khóa secret/token/password biến thể
+// hoa-thường/gạch dưới/gạch nối (password/UserPassword/
+// user_password/secretKey/access_token/refreshToken/appSecret/
+// client_secret/privateKey...), kể cả lồng trong trường lạ/mảng
+// và mục con từ điển, vẫn lọt nguyên văn vào object BFF rồi ra
+// trình duyệt qua route /api/danh-muc. Spec .NET đã đối chiếu ở
+// vòng 21–32: entity/VO các họ catalog không có trường mật
+// khẩu/secret/token, .NET bind không phân biệt hoa-thường nên
+// mọi biến thể là một trường. Nay chốt dùng chung mẫu
+// rejectSecretKeys vòng 64 phía baseapi.ts: khóa secret chỉ
+// null/thiếu mới là thật, non-null kể cả chuỗi rỗng/0/false fail
+// tường minh (BAD_SCHEMA -> catalogError 502) thay giữ nguyên
+// văn; [] rỗng thật, 0/null thật và trường lạ không phải secret
+// giữ nguyên. Trùng danh tính khác nội dung đã fail ở tầng mảng
+// vòng 26–32; họ không chứng minh duy nhất mã (dân tộc, quan hệ
+// khoa–khu, từ điển/mục con) giữ nguyên quyết định spec cũ,
+// không chặn trùng mã ở vòng này.
+const CATALOG_SECRET_KEYS = new Set([
+  'token',
+  'accesstoken',
+  'refreshtoken',
+  'userpassword',
+  'usersecretkey',
+  'password',
+  'passwd',
+  'secretkey',
+  'secret',
+  'appsecret',
+  'clientsecret',
+  'privatekey',
+]);
+function rejectCatalogSecretKeys<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>) {
+  return schema.superRefine((data, ctx) => {
+    const seen = new Set<object>();
+    const scan = (value: unknown, path: Array<string | number>): void => {
+      if (!value || typeof value !== 'object' || seen.has(value)) return;
+      seen.add(value);
+      if (Array.isArray(value)) {
+        value.forEach((item, index) => scan(item, [...path, index]));
+        return;
+      }
+      for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
+        const normalized = key.toLowerCase().replace(/[_-]/g, '');
+        if (CATALOG_SECRET_KEYS.has(normalized) && val !== null && val !== undefined) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [...path, key],
+            message: 'Dữ liệu trả về chứa trường bí mật không hợp lệ',
+          });
+        } else {
+          scan(val, [...path, key]);
+        }
+      }
+    };
+    scan(data, []);
+  });
+}
+
 /* ---- Kiểu strict field-level cho DepartSchema (dot-2315) ---- */
 // dot-2315 (partial-fix267, verify307; đóng residual catalog
 // DepartSchema lỏng mà dot-2305 svc để lại, mẫu svc web-base-web
@@ -92,8 +153,8 @@ const departStrictNullableStr = z.string().nullable().optional();
 const departNullableInt = departReqInt.nullable().optional();
 
 /** Khoa — GetsysDepartList, 18 dòng probe (17 org demo + 1 org khác). */
-export const DepartSchema = z
-  .object({
+export const DepartSchema = rejectCatalogSecretKeys(
+  z.object({
     id: departReqStr,
     organizeId: departReqStr,
     topOrganizeId: departReqStr,
@@ -114,8 +175,8 @@ export const DepartSchema = z
     iscz: departStrictNullableStr,
     ybksbm2: departStrictNullableStr,
     zlks: departStrictNullableStr,
-  })
-  .passthrough();
+  }).passthrough(),
+);
 export type Depart = z.infer<typeof DepartSchema>;
 
 /* ---- Kiểu strict field-level cho dân tộc/quốc tịch (vòng 21 S5) ---- */
@@ -155,29 +216,29 @@ const refAuditShape = {
 };
 
 /** Dân tộc — GetsysNationList, 71 dòng. */
-export const NationSchema = z
-  .object({
+export const NationSchema = rejectCatalogSecretKeys(
+  z.object({
     mzId: refInt32,
     mzCode: refCodeStr,
     mzmc: refNullableStr,
     py: refNullableStr,
     zt: refNullableStr,
     ...refAuditShape,
-  })
-  .passthrough();
+  }).passthrough(),
+);
 export type Nation = z.infer<typeof NationSchema>;
 
 /** Quốc tịch — GetsysNationalityList, 262 dòng. */
-export const NationalitySchema = z
-  .object({
+export const NationalitySchema = rejectCatalogSecretKeys(
+  z.object({
     gjId: refInt32,
     gjCode: refCodeStr,
     gjmc: refNullableStr,
     py: refNullableStr,
     zt: refNullableStr,
     ...refAuditShape,
-  })
-  .passthrough();
+  }).passthrough(),
+);
 export type Nationality = z.infer<typeof NationalitySchema>;
 
 /* ---- Kiểu strict field-level cho tính chất bệnh nhân (vòng 25 S5) ---- */
@@ -209,8 +270,8 @@ const catalogZt1Str = z
   .refine((v) => /^1 *$/.test(v), 'Trạng thái không đúng dữ liệu hiệu lực');
 
 /** Tính chất bệnh nhân — GetsysPatientNatureList, 3 dòng. */
-export const PatientNatureSchema = z
-  .object({
+export const PatientNatureSchema = rejectCatalogSecretKeys(
+  z.object({
     brxzbh: refInt32,
     organizeId: catalogOrgStr,
     brxz: refCodeStr,
@@ -235,8 +296,8 @@ export const PatientNatureSchema = z
     parentId: refInt32.nullable(),
     insutype: refCodeStr,
     ...refAuditShape,
-  })
-  .passthrough();
+  }).passthrough(),
+);
 export type PatientNature = z.infer<typeof PatientNatureSchema>;
 
 /* ---- Kiểu strict field-level cho họ chức vụ (vòng 27 S4) ---- */
@@ -264,8 +325,8 @@ export type PatientNature = z.infer<typeof PatientNatureSchema>;
 // BAD_SCHEMA -> route catalogError 502 tiếng Việt có dấu; []
 // rỗng thật và passthrough field lạ giữ nguyên.
 /** Chức vụ / nhân viên theo chức vụ — GetsysStaffDutyList, 10 dòng. */
-export const StaffDutySchema = z
-  .object({
+export const StaffDutySchema = rejectCatalogSecretKeys(
+  z.object({
     staffId: refCodeStr,
     staffName: refNullableStr,
     staffPY: refNullableStr,
@@ -275,8 +336,8 @@ export const StaffDutySchema = z
     dutyName: refNullableStr,
     zt: catalogZt1Str,
     kflb: refNullableStr,
-  })
-  .passthrough();
+  }).passthrough(),
+);
 export type StaffDuty = z.infer<typeof StaffDutySchema>;
 
 /**
@@ -284,8 +345,8 @@ export type StaffDuty = z.infer<typeof StaffDutySchema>;
  * Field đúng SysDutyStaffVO (BaseAPI camelCase): chỉ có `dutyCode`,
  * KHÔNG có `dutyName`/`staffId` (dot-1308).
  */
-export const DutyStaffSchema = z
-  .object({
+export const DutyStaffSchema = rejectCatalogSecretKeys(
+  z.object({
     staffName: refNullableStr,
     staffPY: refNullableStr,
     staffGh: refCodeStr,
@@ -293,8 +354,8 @@ export const DutyStaffSchema = z
     ksmc: refNullableStr,
     kspy: refNullableStr,
     dutyCode: z.null(),
-  })
-  .passthrough();
+  }).passthrough(),
+);
 export type DutyStaff = z.infer<typeof DutyStaffSchema>;
 
 // Vòng 27 S4: chốt tầng mảng dùng chung cho họ chức vụ — mảng
@@ -401,29 +462,29 @@ export const DutyStaffRowsSchema = catalogRowsSchema(
 // Nay lệch spec ném BAD_SCHEMA -> route catalogError 502 tiếng
 // Việt có dấu; [] rỗng thật và passthrough field lạ giữ nguyên.
 /** Khu bệnh — GetsysPatiAreaList, 3 dòng. */
-export const PatiAreaSchema = z
-  .object({
+export const PatiAreaSchema = rejectCatalogSecretKeys(
+  z.object({
     bqId: refInt32,
     bqCode: refCodeStr,
     bqmc: refNullableStr,
     organizeId: catalogOrgStr,
     py: refNullableStr,
     zt: catalogZt1Str,
-  })
-  .passthrough();
+  }).passthrough(),
+);
 export type PatiArea = z.infer<typeof PatiAreaSchema>;
 
 /** Quan hệ khoa–khu — GetsysWardDeptRelation, 4 dòng. */
-export const WardDeptRelationSchema = z
-  .object({
+export const WardDeptRelationSchema = rejectCatalogSecretKeys(
+  z.object({
     ks: refCodeStr,
     ksmc: refNullableStr,
     kspy: z.null(),
     bq: refCodeStr,
     bqmc: refNullableStr,
     bqpy: z.null(),
-  })
-  .passthrough();
+  }).passthrough(),
+);
 export type WardDeptRelation = z.infer<typeof WardDeptRelationSchema>;
 
 // Vòng 31 S4: họ khu bệnh/quan hệ khoa–khu còn lỏng ở tầng
@@ -516,8 +577,8 @@ export const PatientNatureRowsSchema = catalogRowsSchema(
 // lệch spec ném BAD_SCHEMA -> route catalogError 502 tiếng
 // Việt có dấu; [] rỗng thật và passthrough field lạ giữ nguyên.
 /** Nhóm thu phí — GetsysMajorClassList, 57 dòng. */
-export const MajorClassSchema = z
-  .object({
+export const MajorClassSchema = rejectCatalogSecretKeys(
+  z.object({
     dlId: refInt32,
     dlCode: refCodeStr,
     dlmc: refNullableStr,
@@ -529,8 +590,8 @@ export const MajorClassSchema = z
     reportdlcode: refCodeStr,
     dllb: refInt32.nullable(),
     zt: catalogZt1Str,
-  })
-  .passthrough();
+  }).passthrough(),
+);
 export type MajorClass = z.infer<typeof MajorClassSchema>;
 // Vòng 30 S4: họ nhóm thu phí còn lỏng ở tầng mảng — route
 // nhom-thu-phi chỉ truyền MajorClassSchema (z.array trần) nên
@@ -572,8 +633,8 @@ export const MajorClassRowsSchema = catalogRowsSchema(
 // spec ném BAD_SCHEMA -> route catalogError 502 tiếng Việt có
 // dấu; [] rỗng thật và passthrough field lạ giữ nguyên.
 /** Hình thức trả tiền mặt — GetSysForCashPayList, 3 dòng. */
-export const CashPaySchema = z
-  .object({
+export const CashPaySchema = rejectCatalogSecretKeys(
+  z.object({
     xjzffsbh: refInt32,
     xjzffs: refCodeStr,
     xjzffsmc: refNullableStr,
@@ -581,8 +642,8 @@ export const CashPaySchema = z
     zt: catalogZt1Str,
     ...refAuditShape,
     px: refInt32.nullable(),
-  })
-  .passthrough();
+  }).passthrough(),
+);
 export type CashPay = z.infer<typeof CashPaySchema>;
 // Vòng 26 S5b: xjzffsbh là danh tính dòng nên trùng xjzffsbh
 // ở tầng mảng là payload lệch spec, từng qua thành tổng hình
@@ -661,13 +722,13 @@ const catalogReqCodeStr = z
   .refine((v) => !/^[+-]?(Infinity|NaN)$/i.test(v.trim()), 'Mã danh mục không hợp lệ');
 
 /** Mục con từ điển — SysItemDetailVO {Name?, Code?, zt}. */
-export const SysItemDetailSchema = z
-  .object({
+export const SysItemDetailSchema = rejectCatalogSecretKeys(
+  z.object({
     name: refNullableStr,
     code: refCodeStr,
     zt: catalogZt1Str,
-  })
-  .passthrough();
+  }).passthrough(),
+);
 export type SysItemDetail = z.infer<typeof SysItemDetailSchema>;
 
 /**
@@ -675,8 +736,8 @@ export type SysItemDetail = z.infer<typeof SysItemDetailSchema>;
  * (vd `OrganizeType`, `XT_YP_TSSX`). `items` luôn là mảng mục con
  * {name, code, zt} do service ToList() (nhóm rỗng → []).
  */
-export const SysItemSchema = z
-  .object({
+export const SysItemSchema = rejectCatalogSecretKeys(
+  z.object({
     type: catalogReqCodeStr,
     // Mảng items thưa có lỗ là payload lệch spec (mẫu tầng mảng
     // vòng 26/27); trùng code mục con không xét (xem trên).
@@ -685,8 +746,8 @@ export const SysItemSchema = z
       () => null,
       'máy chủ trả danh sách mục từ điển không hợp lệ',
     ),
-  })
-  .passthrough();
+  }).passthrough(),
+);
 export type SysItem = z.infer<typeof SysItemSchema>;
 
 // Tầng mảng SysItem chỉ chốt mảng thưa: trùng type không chặn
@@ -702,8 +763,8 @@ export const SysItemRowsSchema = catalogRowsSchema(
  * Field đúng SysFailedCodeMessageMappEntity: thông báo là `msg`,
  * KHÔNG có `message` (dot-1308).
  */
-export const FailedCodeMessageSchema = z
-  .object({
+export const FailedCodeMessageSchema = rejectCatalogSecretKeys(
+  z.object({
     id: refCodeStr,
     organizeId: refCodeStr,
     topOrganizeId: refCodeStr,
@@ -711,8 +772,8 @@ export const FailedCodeMessageSchema = z
     msg: refNullableStr,
     px: refInt32.nullable(),
     createTime: refNullableStr,
-  })
-  .passthrough();
+  }).passthrough(),
+);
 export type FailedCodeMessage = z.infer<typeof FailedCodeMessageSchema>;
 
 // id là khóa chính [Key] nên trùng id ở tầng mảng là payload
