@@ -3605,3 +3605,94 @@ html {
     transition-delay: 0.01ms !important;
   }
 }
+
+/* Vòng 69 S5 web-base-web — rà CSS mẫu 3 (thanh trên xanh đậm,
+   menu ngang trắng, không thanh bên, nội dung trải hết màn
+   hình, trắng trong nghiêm túc, một màu xanh, không chuyển
+   màu). Ba phần còn sót của ba chế độ hiển thị được sửa tối
+   thiểu tại đây, đặt cuối tệp để thắng lớp trước cùng độ ưu
+   tiên, không thêm mã màu mới:
+   (1) tương phản cưỡng bức vòng 61 mới trả màu hệ thống cho
+   chấm trạng thái họ his- ở chân trang, trong khi chấm trạng
+   thái khai thẳng lớp tiện ích tại chỗ (chấm tròn xanh và đỏ
+   trang chủ, chấm xám trang đăng nhập, chấm vuông tài khoản
+   khóa) bị hệ thống cưỡng bức nền về màu nền nên biến mất, và
+   vòng quay tải hai họ bị cưỡng bức mọi phía viền về cùng một
+   màu nên cung quay không còn phân biệt được;
+   (2) người dùng yêu cầu tăng tương phản đã nhận chữ, viền,
+   vùng chọn và viền cảnh báo đậm lên ở vòng 62, 66, 67, 68,
+   nhưng viền tiêu điểm bàn phím của phần lớn điều khiển vẫn
+   chỉ dày 2px theo tiện ích tại chỗ, mỏng hơn viền nền 3px
+   của mẫu 3, và vòng nền của vòng quay tải vẫn nhạt như cũ;
+   (3) in ấn đã ẩn vòng quay tải họ CRUD từ trước nhưng vòng
+   quay của trạng thái tải chung không mang lớp họ đó nên còn
+   in thành vòng tròn trống, và chấm trạng thái tại chỗ mất
+   hẳn khi trình duyệt không in nền. */
+
+/* (1) Chấm thường đặc màu chữ hệ thống, chấm nguy hiểm rỗng
+   ruột viền dày hơn, nên hai trạng thái phân biệt bằng đặc và
+   rỗng chứ không dựa vào màu đã bị cưỡng bức; luôn kèm chữ
+   trạng thái kề bên như trước. Hộp tính cả viền theo lớp nền
+   sẵn có nên kích thước ngoài của chấm không đổi. Huy hiệu
+   chữ trắng không mang lớp tròn hoặc vuông nhỏ này nên không
+   bị chạm tới. Vòng quay tải: vòng nền xám hệ thống, cung
+   trên màu chữ hệ thống, chữ đang tải kề bên vẫn nguyên. */
+@media (forced-colors: active) {
+  span[aria-hidden='true'][class~='rounded-full'][class~='bg-[#003087]'],
+  span[aria-hidden='true'][class~='rounded-full'][class~='bg-[#768692]'],
+  span[aria-hidden='true'][class~='rounded-[2px]'][class~='bg-[#003087]'] {
+    background-color: CanvasText;
+    border: 1px solid CanvasText;
+  }
+  span[aria-hidden='true'][class~='rounded-full'][class~='bg-red-700'],
+  span[aria-hidden='true'][class~='rounded-[2px]'][class~='bg-[#B91C1C]'] {
+    background-color: Canvas;
+    border: 2px solid CanvasText;
+  }
+  .his-crud-spinner,
+  [class~='animate-spin'] {
+    border-color: GrayText;
+    border-top-color: CanvasText;
+  }
+}
+
+/* (2) Tăng tương phản: viền tiêu điểm bàn phím dày 3px như
+   lớp nền mẫu 3, chỉ nâng độ dày nên kiểu và màu viền tại chỗ
+   giữ nguyên, kể cả viền vàng trên thanh xanh đậm và viền đỏ
+   của ô lỗi. Phần tử chủ đích bỏ viền để dựa vào vòng ring
+   được loại ra, không bị dựng lại viền. Vòng quay tải đậm
+   vòng nền về viền điều khiển mẫu 3, cung trên giữ một xanh
+   mẫu 3 qua token. */
+@media (prefers-contrast: more) {
+  [class]:not([class~='focus-visible:outline-none']):focus-visible {
+    outline-width: 3px;
+  }
+  .his-crud-spinner,
+  [class~='animate-spin'] {
+    border-color: var(--his-mau3-control-border);
+    border-top-color: var(--his-mau3-blue);
+  }
+}
+
+/* (3) In ấn chỉ còn nội dung trên giấy trắng: ẩn vòng quay
+   của trạng thái tải chung như vòng quay họ CRUD đã ẩn từ
+   trước, chữ đang tải vẫn in làm ngữ cảnh. Chấm thường nền
+   đen viền đen, chấm nguy hiểm rỗng ruột viền đen dày hơn;
+   trình duyệt không in nền thì viền vẫn giữ dấu chấm trên
+   giấy và độ dày viền vẫn phân biệt hai trạng thái. */
+@media print {
+  [class~='animate-spin'] {
+    display: none !important;
+  }
+  span[aria-hidden='true'][class~='rounded-full'][class~='bg-[#003087]'],
+  span[aria-hidden='true'][class~='rounded-full'][class~='bg-[#768692]'],
+  span[aria-hidden='true'][class~='rounded-[2px]'][class~='bg-[#003087]'] {
+    background-color: black;
+    border: 1px solid black;
+  }
+  span[aria-hidden='true'][class~='rounded-full'][class~='bg-red-700'],
+  span[aria-hidden='true'][class~='rounded-[2px]'][class~='bg-[#B91C1C]'] {
+    background-color: #ffffff;
+    border: 2px solid black;
+  }
+}
