@@ -101,6 +101,23 @@ export function formulationStatusNote(rows: CatalogRow[], code: string): string 
   return '';
 }
 
+// Vòng 84 S3 (a11y): tiền kiểm đích trả tiêu điểm sau thử tải
+// lại — component này sống trong tabpanel ẩn display:none khi
+// tab kia đang chọn (DrugFormulationTabs giữ cả hai mounted),
+// nên đích còn trong DOM vẫn có thể không nhận được tiêu điểm:
+// visibility hidden/collapse, display:none, rect rỗng (tổ tiên
+// display:none — computed display của chính phần tử vẫn block)
+// hoặc trong cây inert/aria-hidden. Đích không dùng được thì
+// bỏ qua ý định cũ, không cướp tiêu điểm khỏi tab đang xem.
+function isFocusableTarget(el: HTMLElement | null | undefined): el is HTMLElement {
+  if (!el?.isConnected) return false;
+  const style = getComputedStyle(el);
+  if (style.visibility === 'hidden' || style.visibility === 'collapse' || style.display === 'none') return false;
+  if (el.getClientRects().length === 0) return false;
+  if (el.closest('[inert],[aria-hidden="true"]')) return false;
+  return true;
+}
+
 export function FormulationUsageLink() {
   const [rows, setRows] = useState<CatalogRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -156,10 +173,16 @@ export function FormulationUsageLink() {
     if (!retryFocusRef.current) return;
     if (loadError) {
       retryFocusRef.current = false;
-      errorRef.current?.focus();
+      // Vòng 84 S3: panel đang ẩn (đổi tab lúc tải) thì bỏ qua,
+      // giữ tiêu điểm ở tab người dùng đang xem.
+      if (!isFocusableTarget(errorRef.current)) {
+        /* đích ẩn/inert/aria-hidden: không cướp tiêu điểm */
+      } else errorRef.current?.focus();
     } else if (rows !== null) {
       retryFocusRef.current = false;
-      (selectRef.current ?? emptyRef.current)?.focus();
+      if (!isFocusableTarget(selectRef.current ?? emptyRef.current)) {
+        /* đích ẩn/inert/aria-hidden: không cướp tiêu điểm */
+      } else (selectRef.current ?? emptyRef.current)?.focus();
     }
   }, [rows, loadError]);
 
