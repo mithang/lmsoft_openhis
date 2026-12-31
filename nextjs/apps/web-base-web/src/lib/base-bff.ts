@@ -73,23 +73,54 @@ export function baseContextFromSession(req: NextRequest): BaseCallContext | null
  * payload được chuẩn hóa tại chỗ.
  */
 export function validateBasePagination(payload: Record<string, unknown>): string | null {
+  // Vòng 80 S1: gom biến thể fold của page/rows/pagination như
+  // foldIdentityKey vòng 78 — backend BaseRequest bind property
+  // không phân biệt hoa-thường (Newtonsoft) nên {Page:-1} hay
+  // {Pagination:{page hỏng}} trước đây lách chốt 400 này rồi bị
+  // Page() phía backend lặng lẽ kẹp về mặc định. Biến thể trùng
+  // lệch giá trị là mơ hồ (binder lấy biến thể ghi sau thắng)
+  // nên lỗi tường minh; nhất quán gom về khóa canonical duy
+  // nhất. Khóa gần giống (page2, pageSize) không gấp trùng nên
+  // giữ nguyên, []/false/null/0 ngoài phân trang không đụng.
   const check = (box: Record<string, unknown>): boolean => {
-    for (const k of ['page', 'rows']) {
-      if (!(k in box)) continue;
-      const v = box[k];
-      const n = typeof v === 'string' ? intParamOf(v, NaN) : typeof v === 'number' ? v : NaN;
-      if (!Number.isSafeInteger(n) || n < 1 || n > 2147483647) return false;
-      box[k] = n;
+    for (const canonical of ['page', 'rows'] as const) {
+      const keys = Object.keys(box).filter(
+        (k) => foldIdentityKey(k) === canonical,
+      );
+      if (!keys.length) continue;
+      let normalized: number | undefined;
+      for (const k of keys) {
+        const v = box[k];
+        const n = typeof v === 'string' ? intParamOf(v, NaN) : typeof v === 'number' ? v : NaN;
+        if (!Number.isSafeInteger(n) || n < 1 || n > 2147483647) return false;
+        if (normalized !== undefined && normalized !== n) return false;
+        normalized = n;
+      }
+      for (const k of keys) if (k !== canonical) delete box[k];
+      box[canonical] = normalized;
     }
     return true;
   };
   if (!check(payload)) return 'Tham số truy vấn không hợp lệ';
-  if ('pagination' in payload) {
-    const pagination = payload['pagination'];
-    if (!pagination || typeof pagination !== 'object' || Array.isArray(pagination)) {
-      return 'Tham số truy vấn không hợp lệ';
+  const paginationKeys = Object.keys(payload).filter(
+    (k) => foldIdentityKey(k) === 'pagination',
+  );
+  if (paginationKeys.length) {
+    let kept: Record<string, unknown> | undefined;
+    for (const k of paginationKeys) {
+      const pagination = payload[k];
+      if (!pagination || typeof pagination !== 'object' || Array.isArray(pagination)) {
+        return 'Tham số truy vấn không hợp lệ';
+      }
+      const box = pagination as Record<string, unknown>;
+      if (!check(box)) return 'Tham số truy vấn không hợp lệ';
+      if (kept && JSON.stringify(kept) !== JSON.stringify(box)) {
+        return 'Tham số truy vấn không hợp lệ';
+      }
+      kept = box;
     }
-    if (!check(pagination as Record<string, unknown>)) return 'Tham số truy vấn không hợp lệ';
+    for (const k of paginationKeys) if (k !== 'pagination') delete payload[k];
+    payload['pagination'] = kept;
   }
   return null;
 }
@@ -254,14 +285,22 @@ export const DRUG_USAGE_NAME_MAX_BYTES = 50;
 export function validateDrugUsageNameByteLimit(
   payload: Record<string, unknown>,
 ): string | null {
-  const entity = payload['entity'];
-  if (!entity || typeof entity !== 'object' || Array.isArray(entity)) {
-    return null;
-  }
-  for (const [k, v] of Object.entries(entity as Record<string, unknown>)) {
-    if (k.toLowerCase() !== 'yfmc' || typeof v !== 'string') continue;
-    const error = byteLimitError('Tên cách dùng', v, DRUG_USAGE_NAME_MAX_BYTES);
-    if (error) return error;
+  // Vòng 80 S1: xét mọi hộp biến thể fold của `entity` (và
+  // khóa yfmc fold mở rộng) — backend bind Entity/ENTITY vào
+  // cùng property entity nên {Entity:{yfmc vượt byte}} trước
+  // đây lách trần này, entity ngắn cạnh Entity dài cũng vậy
+  // (binder lấy biến thể ghi sau thắng). Hộp không phải đối
+  // tượng/yfmc không phải chuỗi giữ đường cũ như vòng 21.
+  for (const [boxKey, entity] of Object.entries(payload)) {
+    if (foldIdentityKey(boxKey) !== 'entity') continue;
+    if (!entity || typeof entity !== 'object' || Array.isArray(entity)) {
+      continue;
+    }
+    for (const [k, v] of Object.entries(entity as Record<string, unknown>)) {
+      if (foldIdentityKey(k) !== 'yfmc' || typeof v !== 'string') continue;
+      const error = byteLimitError('Tên cách dùng', v, DRUG_USAGE_NAME_MAX_BYTES);
+      if (error) return error;
+    }
   }
   return null;
 }
@@ -303,29 +342,43 @@ export function validateSelfParentSubmit(
     ? SELF_PARENT_SUBMIT_LABELS[action]
     : undefined;
   if (!label) return null;
-  const entity =
-    payload['entity'] && typeof payload['entity'] === 'object' && !Array.isArray(payload['entity'])
-      ? (payload['entity'] as Record<string, unknown>)
-      : {};
+  // Vòng 80 S1: xét mọi hộp biến thể fold của `entity` và
+  // khóa keyValue/id/dlId/parentId fold mở rộng — backend
+  // bind Entity/ENTITY vào cùng property entity và Ent
+  // overlay không phân biệt hoa-thường nên {Entity:{Id,
+  // ParentId trùng}} trước đây lách chốt tự-cha này, entity
+  // hợp lệ cạnh Entity tự-cha cũng vậy (binder lấy biến thể
+  // ghi sau thắng). Cha thật/gốc 0/null/false giữ đường cũ.
+  const entities = Object.entries(payload)
+    .filter(
+      ([k, v]) =>
+        foldIdentityKey(k) === 'entity' &&
+        v &&
+        typeof v === 'object' &&
+        !Array.isArray(v),
+    )
+    .map(([, v]) => v as Record<string, unknown>);
   const selfIds = new Set<string>();
   for (const [k, v] of Object.entries(payload)) {
-    const lk = k.toLowerCase();
+    const lk = foldIdentityKey(k);
     if (lk === 'keyvalue' || lk === 'id') {
       const s = selfParentIdValue(v);
       if (s && s !== '0') selfIds.add(s);
     }
   }
-  for (const [k, v] of Object.entries(entity)) {
-    const lk = k.toLowerCase();
-    if (lk === 'id' || lk === 'dlid') {
-      const s = selfParentIdValue(v);
-      if (s && s !== '0') selfIds.add(s);
+  for (const entity of entities) {
+    for (const [k, v] of Object.entries(entity)) {
+      const lk = foldIdentityKey(k);
+      if (lk === 'id' || lk === 'dlid') {
+        const s = selfParentIdValue(v);
+        if (s && s !== '0') selfIds.add(s);
+      }
     }
   }
   if (!selfIds.size) return null;
-  for (const box of [entity, payload]) {
+  for (const box of [...entities, payload]) {
     for (const [k, v] of Object.entries(box)) {
-      if (k.toLowerCase() !== 'parentid') continue;
+      if (foldIdentityKey(k) !== 'parentid') continue;
       const parent = selfParentIdValue(v);
       if (parent && parent !== '0' && selfIds.has(parent)) {
         return `${label} không thể chọn chính bản ghi làm cấp cha, vui lòng chọn lại`;
