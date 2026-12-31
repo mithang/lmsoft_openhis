@@ -194,19 +194,22 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </AppCard>
       </section>
 
+      {/* vòng 10 S2: ô bảng bọc span break-words + anywhere (chi tiết
+          lỗi/mã/tên dài không khoảng trắng từng ép bảng tràn ngang
+          mobile), ô chọn loại thuốc w-full + min-w-0 co theo cột. */}
       <section className="mb-6" data-testid="connection-status">
         <AppCard title="Trạng thái kết nối hệ thống (kiểm tra trực tiếp khi tải trang)" subtitle="Nguồn dữ liệu nào bị từ chối quyền là chặn thật — không giấu, không bịa số.">
           <AppTable
             caption="Trạng thái kết nối hệ thống"
             columns={[
-              { key: 'name', header: 'Dữ liệu', render: (r) => r.name },
-              { key: 'endpoint', header: 'Nguồn dữ liệu', render: (r) => r.endpoint },
+              { key: 'name', header: 'Dữ liệu', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{r.name}</span> },
+              { key: 'endpoint', header: 'Nguồn dữ liệu', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{r.endpoint}</span> },
               {
                 key: 'status',
                 header: 'Trạng thái',
-                render: (r) => (r.status === 'fulfilled' ? 'Kết nối được' : 'Chưa kết nối được — xem lỗi chi tiết'),
+                render: (r) => <span className="break-words [overflow-wrap:anywhere]">{r.status === 'fulfilled' ? 'Kết nối được' : 'Chưa kết nối được — xem lỗi chi tiết'}</span>,
               },
-              { key: 'detail', header: 'Chi tiết', render: (r) => r.detail },
+              { key: 'detail', header: 'Chi tiết', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{r.detail}</span> },
             ]}
             rows={gated}
             emptyTitle="Không có nguồn dữ liệu để kiểm tra"
@@ -236,7 +239,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 id="yplx"
                 name="yplx"
                 defaultValue={yplx ? String(yplx) : ''}
-                className="min-h-[44px] max-w-full rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
+                className="min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
               >
                 <option value="">Tất cả loại thuốc</option>
                 <option value="1">Thuốc tây</option>
@@ -252,11 +255,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               <AppTable
                 caption="Danh sách cách dùng thuốc"
                 columns={[
-                  { key: 'yfCode', header: 'Mã', render: (r) => r.yfCode },
-                  { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc },
-                  { key: 'py', header: 'Mã tra nhanh', render: (r) => r.py ?? '—' },
-                  { key: 'yplx', header: 'Loại', render: (r) => (r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : `Loại ${r.yplx ?? '—'}`) },
-                  { key: 'zt', header: 'Hiệu lực', render: (r) => (r.zt === '1' ? (<><span aria-hidden="true">✓ </span>Hiệu lực</>) : r.zt === '0' ? 'Ngừng dùng' : `Hiệu lực ${r.zt ?? '—'}`) },
+                  { key: 'yfCode', header: 'Mã', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{r.yfCode}</span> },
+                  { key: 'yfmc', header: 'Tên cách dùng', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{r.yfmc}</span> },
+                  { key: 'py', header: 'Mã tra nhanh', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{r.py ?? '—'}</span> },
+                  { key: 'yplx', header: 'Loại', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : `Loại ${r.yplx ?? '—'}`}</span> },
+                  { key: 'zt', header: 'Hiệu lực', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{r.zt === '1' ? (<><span aria-hidden="true">✓ </span>Hiệu lực</>) : r.zt === '0' ? 'Ngừng dùng' : `Hiệu lực ${r.zt ?? '—'}`}</span> },
                 ]}
                 rows={pageRows}
                 emptyTitle="Không tìm thấy cách dùng thuốc"

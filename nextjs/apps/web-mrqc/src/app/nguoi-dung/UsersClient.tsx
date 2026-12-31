@@ -275,7 +275,10 @@ export function UsersClient() {
       : 'Chưa có người dùng nào trong dữ liệu trả về của tổ chức này.';
 
   return (
-    <div>
+    // vòng 10 S2: khung gốc/bảng min-w-0 + max-w-full, ô chọn khoa/
+    // số dòng w-full + min-w-0, ô chữ bảng bẻ dòng — tên khoa/tổ chức
+    // dài không khoảng trắng không còn ép tràn ngang mobile.
+    <div className="min-w-0 max-w-full">
       <form
         role="search"
         aria-label="Tìm kiếm người dùng"
@@ -308,7 +311,7 @@ export function UsersClient() {
               setDept(e.target.value);
               setPage(1);
             }}
-            className="min-h-[44px] max-w-full rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
+            className="min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
           >
             <option value="">Tất cả khoa</option>
             {deptOptions.map((d) => (
@@ -346,7 +349,7 @@ export function UsersClient() {
               setPageSize(Number(e.target.value));
               setPage(1);
             }}
-            className="min-h-[44px] max-w-full rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
+            className="min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
           >
             {PAGE_SIZES.map((n) => (
               <option key={n} value={n}>
@@ -412,7 +415,7 @@ export function UsersClient() {
         {loading ? ' — đang tải lại, số này là của lần tải trước' : ''}
       </p>
 
-      <div data-testid="nguoi-dung-table">
+      <div className="min-w-0 max-w-full" data-testid="nguoi-dung-table">
         <AppTable
           caption="Danh sách người dùng"
           columns={[
@@ -438,23 +441,24 @@ export function UsersClient() {
                   text(r.account)
                 ),
             },
-            { key: 'name', header: 'Tên nhân viên', render: (r: UserRow) => text(r.name) },
+            { key: 'name', header: 'Tên nhân viên', render: (r: UserRow) => <span className="break-words [overflow-wrap:anywhere]">{text(r.name)}</span> },
             {
               key: 'dept',
               header: 'Khoa',
-              render: (r: UserRow) =>
-                r.departmentName?.trim() ? `${r.departmentName} (${text(r.departmentCode)})` : text(r.departmentCode),
+              render: (r: UserRow) => (
+                <span className="break-words [overflow-wrap:anywhere]">{r.departmentName?.trim() ? `${r.departmentName} (${text(r.departmentCode)})` : text(r.departmentCode)}</span>
+              ),
             },
             {
               key: 'org',
               header: 'Tổ chức',
-              render: (r: UserRow) => (r.organizeName?.trim() ? r.organizeName : '—'),
+              render: (r: UserRow) => <span className="break-words [overflow-wrap:anywhere]">{r.organizeName?.trim() ? r.organizeName : '—'}</span>,
             },
             {
               key: 'status',
               header: 'Trạng thái',
               render: (r: UserRow) => (
-                <span>
+                <span className="break-words [overflow-wrap:anywhere]">
                   {lockText(r.locked)}
                   {r.zt?.trim() ? ` (${r.zt.trim() === '1' ? 'Đang dùng' : r.zt.trim() === '0' ? 'Ngừng dùng' : `Trạng thái ${r.zt}`})` : ''}
                 </span>
