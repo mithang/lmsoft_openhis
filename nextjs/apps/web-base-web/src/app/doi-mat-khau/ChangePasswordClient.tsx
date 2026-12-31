@@ -175,6 +175,14 @@ export function ChangePasswordClient({
         onSubmit={(e) => { e.preventDefault(); void submit(); }}
         className="mt-4 grid gap-4"
       >
+        {/* Vòng 100 S2 mẫu 3: dòng giải thích sao bắt buộc như
+            biểu mẫu CRUD và hai sao nhãn mật khẩu về họ sao
+            xanh đậm font-bold #003087 toàn cổng (trước đây sao
+            không class, chìm theo mực nhãn và không dòng nào
+            giải thích dấu *); giữ nguyên required/aria và logic. */}
+        <p className="text-sm text-[#42525E]">
+          Trường có dấu <span aria-hidden="true" className="font-bold text-[#003087]">*</span> là bắt buộc.
+        </p>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="change-password-account" className={labelCls}>Tài khoản</label>
           <input
@@ -189,7 +197,7 @@ export function ChangePasswordClient({
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="change-password-newpwd" className={labelCls}>Mật khẩu mới<span aria-hidden="true"> *</span></label>
+          <label htmlFor="change-password-newpwd" className={labelCls}>Mật khẩu mới<span aria-hidden="true" className="font-bold text-[#003087]"> *</span></label>
           <input
             id="change-password-newpwd"
             className={inputCls}
@@ -209,7 +217,7 @@ export function ChangePasswordClient({
           ) : null}
         </div>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="change-password-renewpwd" className={labelCls}>Xác nhận mật khẩu mới<span aria-hidden="true"> *</span></label>
+          <label htmlFor="change-password-renewpwd" className={labelCls}>Xác nhận mật khẩu mới<span aria-hidden="true" className="font-bold text-[#003087]"> *</span></label>
           <input
             id="change-password-renewpwd"
             className={inputCls}
