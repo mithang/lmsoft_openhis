@@ -20,8 +20,8 @@ import { describe, expect, it } from 'vitest';
  * Ngoại lệ có chủ đích, không phải gom nội dung: thẻ đăng nhập
  * và hộp thoại xác nhận max-w-md (biểu mẫu/hộp thoại hẹp chuẩn
  * HIS, trang bao ngoài vẫn full màn hình), ô tìm từ điển
- * sm:max-w-sm và chữ lỗi trong ô bảng max-w-40 (kích thước điều
- * khiển/ô, không phải vùng chứa trang), ô bảng max-w-[240px],
+ * ô bảng max-w-[240px] (vòng 81 S2: ô tìm từ điển và chữ lỗi
+ * ô bảng đã hết ngang, bỏ ngoại lệ sm:max-w-sm/max-w-40),
  * danh mục thả xuống của Shell, chấm trạng thái rounded-full
  * h-1.5/h-2, bóng shadow-lg duy nhất cho danh mục thả xuống
  * của Shell, vàng #ffdd00 chỉ cho tiêu điểm/bỏ qua điều hướng
@@ -75,8 +75,6 @@ const ALLOWED_HEX = new Set([
 const MAX_W_EXCEPTIONS: Record<string, string[]> = {
   'src/components/LoginForm.tsx': ['max-w-md'],
   'src/components/OceanConfirmDialog.tsx': ['max-w-md'],
-  'src/components/ClientsDataPanel.tsx': ['sm:max-w-sm'],
-  'src/components/BaseDot160Tools.tsx': ['max-w-40'],
 };
 
 describe('vòng 39 S2 — nhất quán mẫu 3 toàn cổng web-base-web', () => {

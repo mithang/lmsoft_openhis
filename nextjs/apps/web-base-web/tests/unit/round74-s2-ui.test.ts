@@ -72,7 +72,7 @@ describe('vòng 74 S2 — component mẫu 3, hết viền đứt/căn giữa/chi
       'role="status" className="m-3 flex min-h-[72px] min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 forced-colors:border-l-[Highlight] text-left text-sm font-medium text-[#003087] shadow-none"',
     );
     expect(code.diag).toContain(
-      'data-testid="chan-doan-empty" role="status" className="flex min-h-[72px] w-full min-w-0 max-w-none flex-col items-start justify-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 forced-colors:border-l-[Highlight] text-left text-sm font-medium text-[#003087] shadow-none"',
+      'data-testid="chan-doan-empty" role="status" className="flex min-h-[72px] w-full min-w-0 max-w-none flex-col items-start justify-start rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 forced-colors:border-l-[Highlight] text-left text-sm font-medium text-[#003087] shadow-none"',
     );
     expect(code.clients).toContain('Chưa có cơ sở cấp cao nhất nào.');
     expect(code.clients).toContain('Loại này chưa có mục nào.');

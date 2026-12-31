@@ -19,7 +19,7 @@ function Field({ label, value }: { label: string; value: string }) {
   // Vòng 37 S4 mẫu 3: mỗi trường là ô trắng viền xám, nhãn xám,
   // giá trị chữ tối — không thẻ màu.
   return (
-    <div className="flex min-h-[44px] min-w-0 flex-col justify-center gap-0.5 rounded-sm border border-[#D0D7DE] bg-white px-4 py-3 shadow-none">
+    <div className="flex min-h-[44px] min-w-0 flex-col justify-start gap-0.5 rounded-sm border border-[#D0D7DE] bg-white px-4 py-3 text-left shadow-none">
       <dt className="text-sm font-bold text-[#42525E]">
         {label}
       </dt>

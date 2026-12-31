@@ -40,7 +40,7 @@ describe('vòng 27 S2 nhóm chi tiết mẫu 3 (cập nhật vòng 36 S1)', () =
 
   it('dòng thông tin là khung trắng viền xám mẫu 3', () => {
     expect(src).toContain(
-      'flex min-h-[44px] min-w-0 flex-col justify-center gap-0.5 rounded-sm border border-[#d8dde0] bg-white px-3 py-2',
+      'flex min-h-[44px] min-w-0 flex-col justify-start gap-0.5 rounded-sm border border-[#d8dde0] bg-white px-3 py-2 text-left shadow-none',
     );
     expect(src).toContain('text-[#4c6272]');
     expect(src).toContain('text-[#212b32]');

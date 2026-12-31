@@ -46,7 +46,7 @@ describe('vòng 29 S2 hồ sơ người dùng mẫu 3 (cập nhật vòng 38 S4,
       'grid grid-cols-1 gap-3 rounded-sm border border-[#D0D7DE] bg-white p-4 shadow-none sm:grid-cols-2',
     );
     expect(src).toContain(
-      'flex min-h-[44px] min-w-0 flex-col justify-center gap-0.5 rounded-sm border border-[#D0D7DE] bg-white px-4 py-3 shadow-none',
+      'flex min-h-[44px] min-w-0 flex-col justify-start gap-0.5 rounded-sm border border-[#D0D7DE] bg-white px-4 py-3 text-left shadow-none',
     );
     for (const label of ['Tài khoản', 'Tên nhân viên', 'Mã nhân viên', 'Khoa', 'Tên tổ chức', 'Ngôn ngữ', 'Trạng thái khóa']) {
       expect(src).toContain(`label="${label}"`);

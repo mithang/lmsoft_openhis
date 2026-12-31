@@ -136,11 +136,11 @@ describe('vòng 77 S2 — src/app mẫu 3, hết chip co cụm/max-w-full/bo l�
     expect(code.guide).toContain(
       'className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-[#003087] text-sm font-bold text-white"',
     );
+    // Vòng 81 S2: hộp biểu tượng h-11 trang trí ở đầu trang danh
+    // mục bỏ hẳn, mũi tên quay lại giữ dạng chữ căn trái.
+    expect(code.hero).not.toContain('h-11 w-11');
     expect(code.hero).toContain(
-      'className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white text-base leading-none text-[#003087]"',
-    );
-    expect(code.hero).toContain(
-      'className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#D0D7DE] bg-white text-[#003087]"',
+      '<span aria-hidden="true" className="shrink-0 leading-none">←</span>',
     );
     // Vòng 80 S2: huy hiệu "›" góc phải thẻ chỉ số bỏ hẳn (dòng ghi chú đã có "›").
     expect(code.home).not.toContain(

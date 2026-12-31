@@ -90,7 +90,7 @@ describe('vòng 65 S2 — hộp trạng thái/bảng/form trắng mẫu 3, bỏ 
     );
     expect(users).not.toContain('bg-[#F0F4F5] shadow-none');
     expect(coSo).toContain(
-      '<code className="break-all rounded-sm border border-[#D0D7DE] bg-white px-1.5 py-0.5 font-mono text-xs font-semibold text-[#003087]">IDENTITY_SIG_INVALID</code>',
+      '<code className="break-all font-mono font-semibold text-[#003087]">IDENTITY_SIG_INVALID</code>',
     );
   });
 

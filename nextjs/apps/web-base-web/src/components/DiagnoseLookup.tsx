@@ -303,7 +303,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
             </div>
           )}
           {!loading && !error && result && result.data.length === 0 && (
-            <div data-testid="chan-doan-empty" role="status" className="flex min-h-[72px] w-full min-w-0 max-w-none flex-col items-start justify-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 forced-colors:border-l-[Highlight] text-left text-sm font-medium text-[#003087] shadow-none">
+            <div data-testid="chan-doan-empty" role="status" className="flex min-h-[72px] w-full min-w-0 max-w-none flex-col items-start justify-start rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 forced-colors:border-l-[Highlight] text-left text-sm font-medium text-[#003087] shadow-none">
               <p className="text-sm font-semibold text-[#212b32]">Không tìm thấy chẩn đoán nào khớp điều kiện tìm kiếm.</p>
               <p className="mt-1 text-sm text-[#4c6272]">Thử mã ICD-10 ngắn hơn hoặc một phần tên chẩn đoán, rồi bấm Tìm kiếm.</p>
             </div>

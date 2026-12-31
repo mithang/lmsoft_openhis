@@ -97,7 +97,7 @@ export function DetailGroups({ groups }: { groups: DetailGroup[] }) {
           ) : (
             <dl className="mt-3 grid w-full min-w-0 gap-2 md:grid-cols-2">
               {g.rows.map((r, ri) => (
-                <div key={`${r.label}-${ri}`} className="flex min-h-[44px] min-w-0 flex-col justify-center gap-0.5 rounded-sm border border-[#d8dde0] bg-white px-3 py-2">
+                <div key={`${r.label}-${ri}`} className="flex min-h-[44px] min-w-0 flex-col justify-start gap-0.5 rounded-sm border border-[#d8dde0] bg-white px-3 py-2 text-left shadow-none">
                   <dt className="flex min-w-0 items-center gap-2 break-words text-xs font-bold text-[#4c6272] [overflow-wrap:anywhere]">
                     <span className="min-w-0 break-words [overflow-wrap:anywhere]">{r.label}</span>
                   </dt>
