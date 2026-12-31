@@ -23,9 +23,9 @@ export default async function UserDetailPage({ params }: { params: Promise<{ acc
           <h1 className="mt-2 break-words text-2xl font-bold tracking-tight text-[#1F2A33] sm:text-3xl">Người dùng: <span className="break-all font-mono text-[0.82em] font-bold">{decoded}</span></h1>
           <p className="mt-2 max-w-none text-sm leading-6 text-[#42525E]">Hồ sơ người dùng — dữ liệu thật từ hệ thống gốc.</p>
           <ul className="mt-4 flex flex-wrap gap-2" aria-label="Phạm vi trang">
-            <li className="inline-flex min-h-[32px] items-center rounded-[2px] border border-[#D0D7DE] bg-white px-3 py-1 text-sm font-semibold text-[#1F2A33]">Dữ liệu thật từ hệ thống gốc</li>
-            <li className="inline-flex min-h-[32px] items-center rounded-[2px] border border-[#D0D7DE] bg-white px-3 py-1 text-sm font-semibold text-[#1F2A33]">Vai trò đang giữ: chỉ đọc</li>
-            <li className="inline-flex min-h-[32px] items-center rounded-[2px] border border-[#D0D7DE] bg-white px-3 py-1 text-sm font-semibold text-[#1F2A33]">Phiên đang mở: chưa có dữ liệu</li>
+            <li className="inline-flex min-h-[44px] items-center rounded-[2px] border border-[#D0D7DE] bg-white px-3 py-1 text-sm font-semibold text-[#1F2A33]">Dữ liệu thật từ hệ thống gốc</li>
+            <li className="inline-flex min-h-[44px] items-center rounded-[2px] border border-[#D0D7DE] bg-white px-3 py-1 text-sm font-semibold text-[#1F2A33]">Vai trò đang giữ: chỉ đọc</li>
+            <li className="inline-flex min-h-[44px] items-center rounded-[2px] border border-[#D0D7DE] bg-white px-3 py-1 text-sm font-semibold text-[#1F2A33]">Phiên đang mở: chưa có dữ liệu</li>
           </ul>
         </div>
         </section>

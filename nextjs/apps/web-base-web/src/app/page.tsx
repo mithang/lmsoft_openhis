@@ -305,7 +305,12 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             ? 'Tất cả 5 nguồn dữ liệu đã kết nối được.'
             : `${blockedCount}/5 nguồn dữ liệu chưa kết nối được — xem nguyên nhân vận hành của từng nguồn bên dưới, rồi thử tải lại trang chủ. Số liệu chưa tải được không được hiển thị thành 0.`}
         </p>
-        <div className="mt-3">
+        {/* Vòng 45 S3 a11y: bảng cuộn ngang phải tới được bằng bàn
+            phím (vùng region tabIndex 0 có nhãn + viền tiêu điểm)
+            như mọi bảng khác của cổng; trước đây hai bảng trang chủ
+            chỉ bọc div thường nên người dùng bàn phím không cuộn
+            được khi bảng tràn ngang trên màn hình hẹp. */}
+        <div role="region" aria-label="Bảng kết quả kiểm tra kết nối hệ thống, cuộn ngang để xem thêm cột" tabIndex={0} className="his-crud-table his-crud-scroll mt-3 max-w-full overflow-x-auto rounded-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
           <AppTable
             caption="Kết quả kiểm tra kết nối hệ thống"
             columns={[
@@ -386,7 +391,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           </div>
         ) : (
           <>
-            <form method="get" className="mt-3 flex flex-wrap gap-2" role="search">
+            <form method="get" className="mt-3 flex flex-wrap gap-2" role="search" aria-label="Tìm kiếm cách dùng thuốc">
               <label className="sr-only" htmlFor="q">
                 Tìm cách dùng thuốc
               </label>
@@ -409,7 +414,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 </Link>
               ) : null}
             </form>
-            <div className="mt-3">
+            <div role="region" aria-label="Bảng danh sách cách dùng thuốc, cuộn ngang để xem thêm cột" tabIndex={0} className="his-crud-table his-crud-scroll mt-3 max-w-full overflow-x-auto rounded-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
               <AppTable
                 caption="Danh sách cách dùng thuốc"
                 columns={[
